@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.8
+version: v0.9
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -125,3 +125,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.6 | 2026-11-29 | 评审三轮修复（docs-fix）：残值判据改成「抹掉占位 token 后没有字就算未填」，多槽行因此与单槽行同判，⑪ 与 §4.3 的交易对齐 · 判域按元素渲染值划，不按 `slot` 收窄，`ResolvedNode.bare` 不作读面（它整段切掉行内代码段）· 占位词表只认 `Invariant.isPlaceholder` 一份，不另印一套词法 · `#parentLineage` 迁移的判词不变写成对旧读面成员集的等价条件 · §2.3 与 §2.4 统一到「读者与 `PathShape` 都不动，区分住 `#claimSets`」 · ⑥ 改成「开与不开切片域 finding 集相同」并点明存量 `change-history-row-shape` 基线 · §4.1 补两格读不到的报文形态 | [human] · Claude Opus 5 |
 | v0.7 | 2026-11-29 | **砍掉「占位符算未填」（评审轮一两轮共三条 blocker）**：谓词三次尝试三次被实测推翻——①与骨架按位比对（列表长度不同）②恰好剩一个标记（多槽行漏过）③擦除后残值无字母（生成器的槽行带字面词，`— checkable:` / `### Task 1:` 判成已填）。根因不是措辞：「这个槽填了没有」的真值住在生成器里（哪些字符是模板），判断面看不见那条边界。按本仓先例（`single-home` · `measure-literal`：形态可判、语义不可判则不上线），该判据撤出本相位，**改为单开 issue 承载三次推翻与全量测量**，并记一条候选设计（每个填槽在注册表声明自己的模板行）。保留 4.1（拒绝报出声明形状）与 4.2（填槽自带形状）。 | [human] · Claude Opus 5 |
 | v0.8 | 2026-11-29 | 评审四轮修复（docs-fix）：§1.1 写全抬头键的读面（`CrossDocChainInvariant.#parentLineage` 与 `Boot.docFactsOf` 今天都读它），并把 `DocFacts.version` / `BoardDoc.version` 两处契约注释纳入迁移面 · 血缘等价改点名今天的未锚定读法（cell-0 任意位置的版本 token），删掉 `membershipVersions` 的误引 · §1.3 与 ④ 的骨架比对收窄到 front-matter 块，槽文字变更另立一臂 · §4.1 与 ⑩ 写死夹具（列表只带那一条）并记下混排零 finding 的边界 · §4.2 末条改成只谈生成形状，明写「填没填」不在本相位判 · 验收条目编号补洞（⑫ 改 ⑪） | [human] · Claude Opus 5 |
+| v0.9 | 2026-11-29 | **v0.7 的处置由 D106 取代**：v0.7 记的是「撤出并以独立 issue 承载三次推翻与候选设计」，用户裁定更进一步——**不判，也不立项**。填与不填是作者的义务，引擎只保证形状；留下候选设计等于给它埋一颗种子。`:::fill` 残留从此在本相位里既不是判据也不是待办，仅剩 §4.2 的「填槽自带形状」（那是骨架的形态，不是判定）。 | [human] · Claude Opus 5 |

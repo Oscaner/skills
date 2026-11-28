@@ -68,7 +68,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 不回写存量文档的抬头键：它们的 `version:` 留在原处（`presence` 放松后仍合法），删键只对新生成物生效
 - 本相位自己的这份 spec 仍带 `version: v0.1`——它要删的那条契约在翻面之前仍然活着，这是「记录不是宣言」的一处实例
 
-## Acceptance criteria
+### Acceptance criteria
 
 - ① 追加一条历史行而不抬抬头 ⇒ 派发零拒绝（改前被拒），`docFacts` 与 board 读历史表最新行（成对：把抬头抬到最新行 ⇒ 渲染字节不变）
 - ② 历史表无版本行 ⇒ 版本读抬头声明（成对：有版本行时抬头被忽略）

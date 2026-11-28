@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.4
+version: v0.5
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -14,12 +14,12 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 两处共用的判据根据已立为 D105：**记账面不阻断，可从记录面派生的值一律读时派生**。`docs/grammar/doc-body.ts#docBodyOf` 早已把 front-matter 头与 `## Change history` 整节排除在文档身份之外——写这两面不重开已评审的行；被判定为账本的同一片字节，不得反过来握住派单通道的否决权。
 
-消费面：一处读面新增、两条规则退役、骨架少一个键、`single-create` 的声明面区分文件与切片、一句注释订正。**零新增门。**
+消费面：一处读面新增、两条规则退役、骨架少一个键、`single-create` 的声明面区分文件与切片、一句注释订正，以及一条随引擎发货的培训提示词订正——`surface/render/templates.ts` 里 `docs-fix` 轮那句「新历史行同一次编辑抬抬头 `version:`，两面永远一致」在新骨架下两边都不成立。**零新增门。**
 
 ### 1. 记账面不阻断（#535）
 #### 1.1 版本读时派生
 - 一份读面：`docs/grammar/lineage.ts` 的 `Lineage`——与 `docs/grammar/doc-body.ts` 同一先例，用 rank-2 段落的正规名定位 `## Change history`、不依赖词表；`Lineage.of(text).versionOf(declared)` 答「历史表最新行（数值序，`v0.10` 高于 `v0.9`），历史表无版本行时落抬头声明」
-- 消费该读的只有 `docFacts` 的版本格（board 读它）：文档的版本从此是寄存器的最新一条，不再是被存了两份的那个键；账本记的是 `docBodyOf` 摘要，不记版本标签
+- 抬头 `version:` 的读面只剩 `CrossDocChainInvariant.#parentLineage`（下一段同批迁移）；此外消费派生值的只有 `docFacts` 的版本格（board 读它）：文档的版本从此是寄存器的最新一条，不再是被存了两份的那个键；账本记的是 `docBodyOf` 摘要，不记版本标签
 - 判据族读它已解析好的表（`JudgeContext.parsed`），不新增第二次解析：同一节的读入口可以有两个（原文 / 已解析表），而**版本数值序只有一份实现**——`docs/grammar/lineage.ts#Lineage.rankOf` 拥有它，`Invariant.versionRank` 改为委托，不再自带一份 `major · minor` 的算式
 - `CrossDocChainInvariant.#parentLineage` 同批收编：改用 `Lineage.of(content).versions` 加抬头值组集合，不再自带 `RowSource` → `docTypeParsers.overall.parse` 的第三套血缘读；判词不变，故没有任何规则的判定改变
 
@@ -29,11 +29,11 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 条件：这两个 id 不再产出任何 finding；`rules` 表里不再有它们，而被删的类不留下导出名
 
 #### 1.3 键降为坐标
-- 版本的家是 `## Change history` 首行（骨架照旧发 `v0.1`）；front-matter `version:` 键不再出现在新骨架里
-- 这是生成面的一格声明，不是 `presence` 放松的副产品：`RegistryElement` 新增 `skeleton: "emit" | "omit"`（缺省 `emit`），`docs/identity/registry.ts` 四处 `version` 元素写 `omit`；`docs/identity/project.ts#Projector.#frontmatterSlots` 读这一格决定是否投影该键
+- 版本的家是 `## Change history` 的最新行（数值序，读法见 §1.1）；front-matter `version:` 键不再出现在新骨架里。新骨架只发一行历史，那里「首行」与「最新行」恰好同一行——那是巧合，不是规则
+- 这是生成面的一格声明，不是 `presence` 放松的副产品：`RegistryElement` 新增 `skeleton: "emit" | "omit"`（缺省 `emit`），`docs/identity/registry.ts` 四处 `version` 元素写 `omit`；`docs/identity/project.ts#Projector.#frontmatterSlots` 读这一格决定是否投影该键——`parent-version` 今天那条硬编码跳过同批改写成同一格 `omit`，投影因此只有一个排除机制
 - `docs/skeleton/assembler.ts#SkeletonAssembler.#frontmatterTruth` 同批删掉它的 `version` case：键不投影，真值也就不该有说明书
 - `docs/identity/registry.ts` 四处 `version` 元素的 `presence` 仍由 `required` 放松为 `optional`，这是另一件事：不删元素，存量文档的抬头仍按 `^v\d+\.\d+$` 受 `domain` 判，新文档不强制
-- 条件：三种文档（spec / plan / overall）的新旧骨架逐字节比对，差别只有那一行 `version:`，其余字节全同；新生成的文档过 `presence`，而它们的版本格仍非空（读自历史首行）
+- 条件：四种文档（overall · plan · phase-spec · single-spec，即 `DOC_TYPE_VALUES` 的全集）的新旧骨架逐字节比对，差别只有那一行 `version:`，其余字节全同；新生成的文档过 `presence`，而它们的版本格仍非空（读自历史最新行）
 
 ### 2. 计划语法的所有权粒度（#536）
 #### 2.1 通则
@@ -54,18 +54,19 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 #### 2.4 `single-create` 的域写死为 token 同一性
 - 它判的两件事**都不需要代码存在**：同一个 token 出现两个 `Create:`；`Create:` 晚于同一 token 的更早声明。这是计划**文本的自相矛盾**，不是对树的断言
 - 它**不判**的事，明确成 Non-goal：一个文件归哪一波创建。这条只有代码落地后才可判（实现轮在自己的边界里发现文件集），故不建任何包含关系代数——切片与其内部文件是两个 token、两份声明
-- 因此只需要一件事：`FileDeclarations`（`Files` 行的读者）能认出切片 token（尾 `/`），否则切片行会静默落在域外；`PathShape.pathOf` 仍不动
+- 因此只需要一件事，而落点不在读者而在判者：丢弃发生在 `SingleCreateInvariant.#claimSets`，也就是那句 `PathShape.pathOf(declaration.path) === null` 的闸——切片 token 在这一闸上换不到路径坐标，整条声明被静默丢掉。读者不用改：`FileDeclarations.of` 的契约本来就是「照写交出每个 token，形状过滤是判据的事」，它今天已经答得出文件与切片的区分。改这道闸去问读者的区分，而不是问 `PathShape.pathOf`；`PathShape.pathOf` 仍只答「这是一个可跟随的文件坐标吗」，`file-existence` 与 `link-shape` 照旧靠它
 - 域声明要能被读到，但不新开渲染面：这句话住规则类自己的 doc comment（`SingleCreateInvariant`，与其余每条「它判什么」同址）与本 spec；`checked:` 行仍只由词表的三种结果词渲染，不加第四种文案
 
 ### 3. 措辞、消费面与非目标
 #### 3.1 `doc-drift` 的注释订正
-- 这句话是一族的，不是一处的：`the version its review bound` 出现在 `packages/cdd-engine/src/run/advance/pipeline.ts#Pipeline.#docDriftOf`、`run/advance/frame.ts`（类注释 · 状态表注 · 收口注释）、`run/advance/line-phase.ts`（`reopenedAt` · 波线读 · `driftPairOf`）、`run/advance/line-rows.ts`、`run/advance/drift-station.ts`
+- 这句话是一族的，不是一处的：`the version its review bound` 出现在 `packages/cdd-engine/src/run/advance/pipeline.ts#Pipeline.#docDriftOf` 与 `Pipeline.#reopenedRoute`、`run/advance/frame.ts`（类注释 · 状态表注 · 收口注释）、`run/advance/line-phase.ts`（`reopenedAt` · 波线读 · `LinePhase.driftPairOf`）、`run/advance/line-rows.ts`、`run/advance/drift-station.ts`
 - 比的是摘要，不是版本标签：记录的一端是文档行的 `doc_hash`——`docBodyOf` 的摘要，`run/advance/line-phase.ts#LinePhase.driftPairOf` 对两端都取它。写作 version 会让读者把「版本派生」误读成「漂移判定被削弱」
 - 一次改一族：这一族措辞统一改成 digest，不留半族；不新增渲染面，不改任何判定
-- 条件：注释点名的对象与代码比较的对象一致——改后 `grep -rn "version its review bound" packages/cdd-engine/src` 零命中
+- 条件：注释点名的对象与代码比较的对象一致——全树没有一处文字把被评审过的正文摘要称作 version。这条条件按**意思**判，不按某一行 `grep` 判：`pipeline.ts` 的 `Pipeline.#docDriftOf` 与 `Pipeline.#reopenedRoute`、`line-phase.ts` 的 `LinePhase.driftPairOf` 那几句都跨行折开，单行匹配看不见它们，而它们恰是最该改的几处
+- 还有一处不是注释，是发货的提示词：`surface/render/templates.ts` 里 `docs-fix` 轮的固定条目写着「新加一行 `## Change history` 就要同一次编辑抬抬头 `version:`——抬头是血缘的最新数值版本，两面永远不会不一致」。键不再被比较之后这句话两半都不成立，而它正是每个 docs-fix 轮拿到的那份提示词。改写成新纪律：新加的一行历史行**就是**这一版；只有文档本身仍带抬头键时才顺带抬它（§3.3 让存量文档的键继续合法）
 
 #### 3.2 board 与账本
-- board 的版本格读派生值；存量文档的抬头与历史表最新行全数一致（测量方式：逐篇比对 front-matter 与寄存器，零处不等），故渲染字节不变
+- board 的版本格读派生值。条件是：文档的抬头与其历史表最新行相等 ⇒ 该格渲染的字节不变。存量文档正是这条条件的实例（§3.3 因此不回写它们的抬头），不是它的前提；新文档没有抬头键，派生不依赖它
 - 账本记录的仍是对 `docBodyOf` 摘要：版本派生不触碰 `doc-drift` / `unchanged` 的任何一支
 
 #### 3.3 Non-goals
@@ -79,37 +80,39 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 ### 4. 拒绝必须交付它已知的形状
 #### 4.1 `presence` 报出声明形状
-- 它手里有 `RegistryElement.valuePattern` 与声明的位置查询（`element.selector`，宿主节就在 `selector.from` 那一跳里），却只印 `missing required element: Acceptance entry`：作者只能猜。实测代价——本相位 spec 的初稿因**形状**被拒三次（标题层级 · 验收条目形状 · 历史行格数），每次都是猜的
-- 形状是字段，宿主是一次小读：`valuePattern` 直接可取，宿主节要沿 `selector.from` 上溯到那一跳的标题字面——这一读今天不存在，本相位要写它
+- 它手里有 `RegistryElement.valuePattern` 与声明的位置查询（`element.selector`，宿主节从 `selector.from` 给出），却只印 `missing required element: Acceptance entry`：作者只能猜。实测代价——本相位 spec 的初稿因**形状**被拒三次（标题层级 · 验收条目形状 · 历史行格数），每次都是猜的
+- 形状是字段，宿主是一次小读：`valuePattern` 直接可取；宿主节要从 `selector.from` 的位置向上走，**落到最近的标题字面**——表行 / 表格的 `from` 是一个表位置，标题在它上面不止一跳，逐跳推算会漏，而一段散文的 `from` 就是标题本身；最近标题是两种形态同一段代码。这一读今天不存在，本相位要写它
 - 修复文案带出声明形状与宿主：`missing required element: Acceptance entry — the declared shape is ^- \`-prefixed under ### Acceptance criteria`
 - 这是**判据交付**，不是新判据：拒绝已经发生，改动只是让它可执行——与 #535 同一条方法论（机械面不得藏起它已知的东西），只是藏的是形状而非值
 
 #### 4.2 占位符算未填
-- 仍持有填槽的 occurrence 按**未填**判：同一条 `presence`，不新增规则行。今天一份满是填槽的文档能过 `presence`，因为 `- \`:::fill acceptance-entry\`` 恰好满足 `^- \``
-- 谓词是**与骨架自身逐值比对**，不是词法猜测：该 doc 类型的骨架字面按同一张注册表渲染一次，用同一条 `selector` 取出它的 occurrences；某 element 的某个 occurrence 计为未填，当且仅当被审文档里那一处的值（行首列表 / 字段标记剥除后 trim）与骨架在同一处的值相等——作者一个字也没动。填了一个字、写成自己的句子、或把槽当引文抄进散文，都与那一格字面不等，判为已填
-- 参照物只有一处：`SkeletonSlot` 长出该元素骨架槽的渲染字面（`slotBody`），`SkeletonAssembler` 改读这一格而不自带字面，`presence` 的残值读拿同一格比对。一处生成，两处读同一份字面
+- 仍持有填槽的 occurrence 按**未填**判：同一条 `presence`，不新增规则行。今天一份满是填槽的文档能过，不是因为它被判成「有值」——`presence` 从来不估值，只判有无；`- \`:::fill acceptance-entry\`` 恰好构成一个 occurrence 就够
+- 谓词是**整值等于一个占位 token**，既不与骨架比对也不做词法猜测：把值剥掉行首的列表标记 / 字段标记、去掉行内代码段的反引号、`trim`，剩下的**恰好是且仅是一个** `:::fill` token（`/^:::fill(?:\s+[a-z-]+)?$/`）即计为未填。填了一个字、写成自己的句子、或把槽当引文抄进散文，剩下的都不止一个 token，判为已填
+- 三条 presence 路径读同一份判据，谁都不独占：抬头分支（`ctx.head.value(anchor)` 取到的值同样要比）、occurrence 分支（正文里 `- \`:::fill …\`` 一类槽），以及 `PresenceInvariant.#derivedPresenceHolds` 的 task-field 分支——它今天「该字段有一行非空就算有值」，`#### Files` 只留 `:::fill file-paths` 也照样算有，剥除与整值比较同样落在这一支上
+- 不读骨架：判据里没有任何骨架渲染、任何骨架字面。骨架的槽自己就是那个 token，于是同一份判据把「一句没动的骨架」和「作者手写的 `:::fill` 残留」判成同一件事——这是特征，不是巧合
 - 只判 `slot: "content"` 的元素——那是 `:::fill` 唯一的落点；节标题、生成的真值行、表头行由生成器给出，不是作者的填位
-- `ResolvedNode.bare` 是这条判据现成的读面（散文与值因此可分），但判据落在整值比对上，不另立一套占位词法：`Invariant.isPlaceholder` 仍是工程里唯一的「占位」读法
+- `ResolvedNode.bare` 是这条判据现成的读面（散文与值因此可分），但判据落在整值比对上，不另立一套占位词法：`Invariant.isPlaceholder` 的其余分支（空值 · `Pending` · `<…>`）各自由既有判据处置，这一支只认单独成值的 `:::fill`
 - 后果：骨架的填槽在填好之前一直算缺，作者拿到的第一份拒绝就是「还有几处没填」，而不是拖到 review 轮才暴露
 - 措辞上如实：这**不是**「文档还没写完」这条新判据，是把「有值」判对
 
 #### 4.3 填槽自带形状
 - 骨架的填槽把形状带在身上：验收条目发 `- \`:::fill subject\` — :::fill claim`，历史行照旧整行四列发出，节标题照旧生成的 rank。**填字不毁形**
 - 不把骨架做成一份填好的样本文档：作者会留下样本文本，而填槽携带形状的改动面更小、可判性更强
+- 这笔交易的代价写明：一行两个槽时，残值判据判的是整行——只填了 `subject`、留着 `claim` 的行算「已填」。`填字不毁形` 优先于 `半填可判`
 
 ### Acceptance criteria
 
 - `version`（①）追加一条历史行而不抬抬头 ⇒ 派发零拒绝（改前被拒），`docFacts` 与 board 读历史表最新行（成对：把抬头抬到最新行 ⇒ 渲染字节不变）
 - `Lineage`（②）历史表无版本行 ⇒ 版本读抬头声明（成对：有版本行时抬头被忽略）
 - `rules`（③）两条规则零残座：规则表无其 id、无其导出类、夹具两格已删；且 `change-history-version-unique` 与 `change-history-newest-last` 各自仍可红
-- `presence`（④）骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`；新生成的三种文档过 `presence` 且版本格非空
+- `presence`（④）骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`，且四种文档（overall · plan · phase-spec · single-spec）的骨架逐字节比对都只少那一行 `version:`；新生成的这四种文档过 `presence` 且版本格非空
 - `single-create`（⑤）切片 token 进入判域（成对：改前判成非路径 ⇒ 零判）；同一 token 双 `Create`（文件与切片各一臂）⇒ 报；早波声明切片 + 后波在切片内声明文件 ⇒ **零拒绝**（域外，成对：把后波改成同一切片 token 的 `Create` ⇒ 报）；`Create` 晚于同一 token 的更早声明 ⇒ 报
 - `Files`（⑥）把切片语义对着存量计划仿真：用引擎自己的读面（`FileDeclarations.of`，逐个 task block 读 `Files` 行）跑遍 `docs/kairos/plans/`——存量计划里确实有切片形态的声明（反引号包住的 token 藏住尾 `/`，对原文行 grep 会漏），但它们在新判域下产出零条新 `single-create` finding，全量 `doc-contract` 零拒绝 ⇒ 切片语义对存量文档等价于精确匹配
 - `Consumes`（⑦）`Consumes`/`Produces` 只点入口的 plan 零新增机检面；计划骨架的填槽标记与 `cdd-plan` 的指导同批改准，两处措辞不各说一套
 - `RULE_REGISTRY`（⑧）规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
 - `validate`（⑨）`pnpm run validate` exit 0；changeset：`cdd-engine` minor + `kairos` minor
 - `presence`（⑩）拿一条无代码段开头的验收条目（形如本 spec 初稿的 `- ① …`）⇒ 拒，且报文含声明形状与宿主节；改成声明形状 ⇒ 零拒绝（成对）
-- `:::fill`（⑪）成对两臂：把骨架那一格原样留着（`- \`:::fill acceptance-entry\`` · `:::fill file-paths` 一类）⇒ 该元素计为未填并被拒；作者填进任何文字、或在散文 / 代码段里引用这个词（父章程 · 本 spec · 存量三根文档实测零拒绝）⇒ 零拒绝（同一条规则，规则行数不变）
+- `:::fill`（⑪）成对两臂，字面不写进 spec：把该 doc 类型的骨架（`SkeletonAssembler.compose(type)` 当场生成，`#### Files` 与验收条目那两格都在其中）原样送去判 ⇒ 槽位元素计为未填并被拒；按同一份骨架逐槽填进作者自己的文字、或在散文 / 代码段里引用这个词（父章程 · 本 spec · 存量三根文档实测零拒绝）⇒ 零拒绝（同一条规则，规则行数不变）
 - `skeleton`（⑫）按新骨架逐槽填写得到的 phase-spec 一次过 `doc-contract`（成对：把一处填槽的形状改坏 ⇒ 拒）
 ## Constraints
 
@@ -127,3 +130,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.2 | 2026-11-29 | 用户裁定两问：① 切片形态的指导落 `author-plan` 的既有 bullet（不新开节，节标题受注册表管辖），骨架例子同批；② `single-create` **不加前缀所有权**——「文件归哪一波创建」只有代码可判，与 P45 题面相反；规则收域到 token 同一性（同 token 双 `Create` · `Create` 晚于更早声明），切片与其内部文件是两个 token | [human] · Claude Opus 5 |
 | v0.3 | 2026-11-29 | 用户第三问：**骨架能否让消费者少错**。查证：骨架本身已编码三处形状（`- \`:::fill …\`` · 四列历史行 · 生成的 rank），错在作者覆盖它而非骨架缺格。但两个真洞存在且同属 #535 一族：① `presence` 手里有 `valuePattern` 与宿主节却只印元素名，作者只能猜（本 spec 因形状被拒三次）；② 没有任何门把 `:::fill` 残留算作未填，一份满是填槽的文档能过 `presence`。新增第 4 组：拒绝交付声明形状 · 占位符算未填 · 填槽自带形状（零新增规则行） | [human] · Claude Opus 5 |
 | v0.4 | 2026-11-29 | 评审一轮修复（docs-fix）：占位符谓词写死为「与骨架自身逐值比对」，引用不算槽（存量三根文档实测零拒绝）· 版本数值序收编到 `Lineage.rankOf` 且 `#parentLineage` 同批迁移 · 骨架键位改成元素上的 `skeleton` 一格声明 · `single-create` 的域声明改住规则类的 doc comment · `doc-drift` 措辞按族一次改 · 存量计划的切片声明改述为「仿真零新 finding」· 历史族补齐 `change-history-header-columns` · 去掉陈旧版本字面 · 补文件尾换行 | [human] · Claude Opus 5 |
+| v0.5 | 2026-11-29 | 评审二轮修复（docs-fix）：残值判据改成「整值恰是一个 `:::fill` token」，落到 `presence` 的三条路径（抬头 · occurrence · task-field），骨架不参与判据 · `single-create` 的落点改名为判者的 `#claimSets` 闸，读者契约不变 · ⑪ 的见证改为当场生成的骨架，字面不写进 spec · 版本的家改述为历史最新行（数值序）· 文档类型按 `DOC_TYPE_VALUES` 的全集点名 · `docs-fix` 提示词里那条版本纪律同批改写 · §3.2 由存量快照改述为条件 · `doc-drift` 一族的条件按意思判，并补上 `Pipeline.#reopenedRoute` · §4.1 的宿主读改述为「最近的标题字面」 · `parent-version` 的硬编码跳过并入同一格 `omit` | [human] · Claude Opus 5 |

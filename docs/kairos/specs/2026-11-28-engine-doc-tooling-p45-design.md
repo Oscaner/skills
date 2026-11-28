@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.1
+version: v0.2
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -44,13 +44,15 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 尾 `/` 的 token 命名一个切片（目录/切片段）；不带尾 `/` 的 token 仍是文件
 - 精确路径保留给不许猜的入口：composition root · 被重新接线的配置 · pin 所在的那一个文件 · 名字本身即契约的文件
 - 读面的分工写死：`FileDeclarations`（`Files` 行的读者）长出文件/切片的区分，`PathShape.pathOf` **不动**——它答的是「这是一个可跟随的文件坐标吗」，`file-existence` 与 `link-shape` 靠它；把目录塞进它会让那两条规则把目录当文件
+- 指导的家：`cdd-plan` 的 `### author-plan` 下加一条 bullet（既有形态：Constraints / Dependencies / Citations …），不新开节——节标题受 `skill-anatomy` 注册表严格管辖；引擎的计划骨架例子同批改，两处措辞只有一份事实
 - 波次评审的 Scope 轴照旧可判：它拿 `**Files:**` 当表面，切片 token 之下的一切在域内、之外的一切在域外，成对的越界臂因此仍然存在
 - 粗化的边界是「守一个不变式的切片」，不是任意目录
 
-#### 2.4 `single-create` 长出切片所有权
-- 今天目录形态的 `Files` 行会被 `PathShape.pathOf` 判成「不是路径」而**静默不进判域**——规则会绿因为什么都没做，故同批修：声明面区分**文件**与**切片**
-- 判据：一个切片的 `Create` 归最早声明它的波；后续波在该切片内新建文件不构成双 `Create`（创建权已由切片那一行声明）；切片被两次 `Create`、或晚于前波已声明该切片/其祖先仍报
-- 文件行沿用今日判据（同路径双 `Create` ⇒ 报；`Modify` → `Create` ⇒ 报）
+#### 2.4 `single-create` 的域写死为 token 同一性
+- 它判的两件事**都不需要代码存在**：同一个 token 出现两个 `Create:`；`Create:` 晚于同一 token 的更早声明。这是计划**文本的自相矛盾**，不是对树的断言
+- 它**不判**的事，明确成 Non-goal：一个文件归哪一波创建。这条只有代码落地后才可判（实现轮在自己的边界里发现文件集），故不建任何包含关系代数——切片与其内部文件是两个 token、两份声明
+- 因此只需要一件事：`FileDeclarations`（`Files` 行的读者）能认出切片 token（尾 `/`），否则切片行会静默落在域外；`PathShape.pathOf` 仍不动
+- 域声明要能被读到：该规则的 `checked:` 行/文案说明它判 token 同一性，不判归属
 
 ### 3. 措辞、消费面与非目标
 #### 3.1 `doc-drift` 的注释订正
@@ -63,6 +65,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 #### 3.3 Non-goals
 - **不新增任何门，也不新增任何代理判据**（D102 / D103）：不设「任务数接近模块数」一类的相似度闸；重复判据仍由评审面承担
+- **不建层级代数**：`single-create` 不判「切片内某文件归哪一波」，因为该问题只有代码可判；切片与文件是两个 token
 - **接受一处机检力下移**：`Files` 粗化后，「早波只声明了切片、后波在切片内 `Create` 某文件」不再被机检发现——创建权已在切片那一行声明，而文件清单在代码不存在时本就不可判。该判定归波次评审的 Scope 轴与真实 diff
 - 不改任何其它规则的语义、不改两棵树的结构、不动 `packages/kairos/skills/` 里与本相位无关的字节
 - 不回写存量文档的抬头键：它们的 `version:` 留在原处（`presence` 放松后仍合法），删键只对新生成物生效
@@ -74,7 +77,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `Lineage`（②）历史表无版本行 ⇒ 版本读抬头声明（成对：有版本行时抬头被忽略）
 - `rules`（③）两条规则零残座：规则表无其 id、无其导出类、夹具两格已删；且 `change-history-version-unique` 与 `change-history-newest-last` 各自仍可红
 - `presence`（④）骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`；新生成的三种文档过 `presence` 且版本格非空
-- `single-create`（⑤）目录行进入判域（成对：改前该行判成非路径 ⇒ 零判）；同一切片双 `Create` ⇒ 报；早波声明切片 + 后波在其内声明文件 ⇒ 零拒绝（成对：后波改 `Modify` ⇒ 字节不变）
+- `single-create`（⑤）切片 token 进入判域（成对：改前判成非路径 ⇒ 零判）；同一 token 双 `Create`（文件与切片各一臂）⇒ 报；早波声明切片 + 后波在切片内声明文件 ⇒ **零拒绝**（域外，成对：把后波改成同一切片 token 的 `Create` ⇒ 报）；`Create` 晚于同一 token 的更早声明 ⇒ 报
 - `Files`（⑥）存量文档的目录形态零处（测量方式：扫 plans 的 `Files` 行尾 `/`，零命中）⇒ 切片语义对它们等价于精确匹配，全量 `doc-contract` 零拒绝
 - `Consumes`（⑦）`Consumes`/`Produces` 只点入口的 plan 零新增机检面；计划骨架的例子与 `cdd-plan` 的指导同批改准，两处措辞不各说一套
 - `RULE_REGISTRY`（⑧）规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
@@ -84,10 +87,12 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 一处一读：版本的血缘读只此一份实现；两份读入口（原文 / 已解析表）可以并存，第二套版本比较不可以
 - 不设代理：任何「像不像太多」的判断都不进门（D102 / D103）
 - 折叠边界到不变式：粗化到「守一个不变式的切片」，不到任意目录；`Files` 的精确入口清单是本条的例外面，逐项可数
+- 域按 token 同一性判：任何「甲包含乙所以同主」的推导都不进门——那是代理，不是派生（D103）
 - 判据与记录分离：本相位只改判据与语法，不回写任何已闭合文档的结论面
 
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.2 | 2026-11-29 | 用户裁定两问：① 切片形态的指导落 `author-plan` 的既有 bullet（不新开节，节标题受注册表管辖），骨架例子同批；② `single-create` **不加前缀所有权**——「文件归哪一波创建」只有代码可判，与 P45 题面相反；规则收域到 token 同一性（同 token 双 `Create` · `Create` 晚于更早声明），切片与其内部文件是两个 token | [human] · Claude Opus 5 |
 | v0.1 | 2026-11-29 | 首稿：记账面不阻断（版本读时派生 + 两条规则退役 + 键降为坐标）· 计划语法的所有权粒度（通则 + 入口级 Consumes/Produces + Files 切片形态 + single-create 切片所有权）· 措辞与 Non-goals | [human] · Claude Opus 5 |

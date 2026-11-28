@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.2
+version: v0.3
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -65,11 +65,27 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 #### 3.3 Non-goals
 - **不新增任何门，也不新增任何代理判据**（D102 / D103）：不设「任务数接近模块数」一类的相似度闸；重复判据仍由评审面承担
+- **不把骨架做成填好的样本文档**：作者会留下样本文本；让填槽携带形状是更小的改动面
 - **不建层级代数**：`single-create` 不判「切片内某文件归哪一波」，因为该问题只有代码可判；切片与文件是两个 token
 - **接受一处机检力下移**：`Files` 粗化后，「早波只声明了切片、后波在切片内 `Create` 某文件」不再被机检发现——创建权已在切片那一行声明，而文件清单在代码不存在时本就不可判。该判定归波次评审的 Scope 轴与真实 diff
 - 不改任何其它规则的语义、不改两棵树的结构、不动 `packages/kairos/skills/` 里与本相位无关的字节
 - 不回写存量文档的抬头键：它们的 `version:` 留在原处（`presence` 放松后仍合法），删键只对新生成物生效
 - 本相位自己的这份 spec 仍带 `version: v0.1`——它要删的那条契约在翻面之前仍然活着，这是「记录不是宣言」的一处实例
+
+### 4. 拒绝必须交付它已知的形状
+#### 4.1 `presence` 报出声明形状
+- 它手里有 `element.valuePattern` 与宿主节，却只印 `missing required element: Acceptance entry`：作者只能猜。实测代价——本相位 spec 的初稿因**形状**被拒三次（标题层级 · 验收条目形状 · 历史行格数），每次都是猜的
+- 修复文案带出声明形状与宿主：`missing required element: Acceptance entry — the declared shape is ^- \`-prefixed under ### Acceptance criteria`
+- 这是**判据交付**，不是新判据：拒绝已经发生，改动只是让它可执行——与 #535 同一条方法论（机械面不得藏起它已知的东西），只是藏的是形状而非值
+
+#### 4.2 占位符算未填
+- 仍持有 `:::fill` 的槽按**未填**判：同一条 `presence`，不新增规则行。今天一份满是填槽的文档能过 `presence`，因为 `- \`:::fill acceptance-entry\`` 恰好满足 `^- \``
+- 后果：骨架的填槽在填好之前一直算缺，作者拿到的第一份拒绝就是「还有几处没填」，而不是拖到 review 轮才暴露
+- 措辞上如实：这**不是**「文档还没写完」这条新判据，是把「有值」判对
+
+#### 4.3 填槽自带形状
+- 骨架的填槽把形状带在身上：验收条目发 `- \`:::fill subject\` — :::fill claim`，历史行照旧整行四列发出，节标题照旧生成的 rank。**填字不毁形**
+- 不把骨架做成一份填好的样本文档：作者会留下样本文本，而填槽携带形状的改动面更小、可判性更强
 
 ### Acceptance criteria
 
@@ -82,6 +98,9 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `Consumes`（⑦）`Consumes`/`Produces` 只点入口的 plan 零新增机检面；计划骨架的例子与 `cdd-plan` 的指导同批改准，两处措辞不各说一套
 - `RULE_REGISTRY`（⑧）规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
 - `validate`（⑨）`pnpm run validate` exit 0；changeset：`cdd-engine` minor + `kairos` minor
+- `presence`（⑩）拿一条无代码段开头的验收条目（形如本 spec 初稿的 `- ① …`）⇒ 拒，且报文含声明形状与宿主节；改成声明形状 ⇒ 零拒绝（成对）
+- `:::fill`（⑪）留一处未填的槽 ⇒ 该元素计为未填并被拒；填好 ⇒ 零拒绝（成对；同一条规则，规则行数不变）
+- `skeleton`（⑫）按新骨架逐槽填写得到的 phase-spec 一次过 `doc-contract`（成对：把一处填槽的形状改坏 ⇒ 拒）
 ## Constraints
 
 - 一处一读：版本的血缘读只此一份实现；两份读入口（原文 / 已解析表）可以并存，第二套版本比较不可以
@@ -94,5 +113,6 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.2 | 2026-11-29 | 用户裁定两问：① 切片形态的指导落 `author-plan` 的既有 bullet（不新开节，节标题受注册表管辖），骨架例子同批；② `single-create` **不加前缀所有权**——「文件归哪一波创建」只有代码可判，与 P45 题面相反；规则收域到 token 同一性（同 token 双 `Create` · `Create` 晚于更早声明），切片与其内部文件是两个 token | [human] · Claude Opus 5 |
 | v0.1 | 2026-11-29 | 首稿：记账面不阻断（版本读时派生 + 两条规则退役 + 键降为坐标）· 计划语法的所有权粒度（通则 + 入口级 Consumes/Produces + Files 切片形态 + single-create 切片所有权）· 措辞与 Non-goals | [human] · Claude Opus 5 |
+| v0.2 | 2026-11-29 | 用户裁定两问：① 切片形态的指导落 `author-plan` 的既有 bullet（不新开节，节标题受注册表管辖），骨架例子同批；② `single-create` **不加前缀所有权**——「文件归哪一波创建」只有代码可判，与 P45 题面相反；规则收域到 token 同一性（同 token 双 `Create` · `Create` 晚于更早声明），切片与其内部文件是两个 token | [human] · Claude Opus 5 |
+| v0.3 | 2026-11-29 | 用户第三问：**骨架能否让消费者少错**。查证：骨架本身已编码三处形状（`- \`:::fill …\`` · 四列历史行 · 生成的 rank），错在作者覆盖它而非骨架缺格。但两个真洞存在且同属 #535 一族：① `presence` 手里有 `valuePattern` 与宿主节却只印元素名，作者只能猜（本 spec 因形状被拒三次）；② 没有任何门把 `:::fill` 残留算作未填，一份满是填槽的文档能过 `presence`。新增第 4 组：拒绝交付声明形状 · 占位符算未填 · 填槽自带形状（零新增规则行） | [human] · Claude Opus 5 |

@@ -70,16 +70,15 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 ### Acceptance criteria
 
-- ① 追加一条历史行而不抬抬头 ⇒ 派发零拒绝（改前被拒），`docFacts` 与 board 读历史表最新行（成对：把抬头抬到最新行 ⇒ 渲染字节不变）
-- ② 历史表无版本行 ⇒ 版本读抬头声明（成对：有版本行时抬头被忽略）
-- ③ 两条规则零残座：规则表无其 id、无其导出类、夹具两格已删；且 `change-history-version-unique` 与 `change-history-newest-last` 各自仍可红（删改前后各一次）
-- ④ 骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`；新生成的三种文档过 `presence` 且版本格非空
-- ⑤ 目录行进入 `single-create` 判域（成对：改前该行判成非路径 ⇒ 零判）；同一切片双 `Create` ⇒ 报；早波声明切片 + 后波在其内声明文件 ⇒ 零拒绝（成对：后波改 `Modify` ⇒ 字节不变）
-- ⑥ 存量文档的 `Files` 目录形态零处（测量方式：扫 plans 的 `Files` 行尾 `/`，零命中）⇒ 切片语义对它们等价于精确匹配，全量 `doc-contract` 零拒绝
-- ⑦ `Consumes`/`Produces` 只点入口的 plan 零新增机检面；计划骨架的例子与 `cdd-plan` 的指导同批改准，两处措辞不各说一套
-- ⑧ 规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
-- ⑨ `pnpm run validate` exit 0；changeset：`cdd-engine` minor + `kairos` minor
-
+- `version`（①）追加一条历史行而不抬抬头 ⇒ 派发零拒绝（改前被拒），`docFacts` 与 board 读历史表最新行（成对：把抬头抬到最新行 ⇒ 渲染字节不变）
+- `Lineage`（②）历史表无版本行 ⇒ 版本读抬头声明（成对：有版本行时抬头被忽略）
+- `rules`（③）两条规则零残座：规则表无其 id、无其导出类、夹具两格已删；且 `change-history-version-unique` 与 `change-history-newest-last` 各自仍可红
+- `presence`（④）骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`；新生成的三种文档过 `presence` 且版本格非空
+- `single-create`（⑤）目录行进入判域（成对：改前该行判成非路径 ⇒ 零判）；同一切片双 `Create` ⇒ 报；早波声明切片 + 后波在其内声明文件 ⇒ 零拒绝（成对：后波改 `Modify` ⇒ 字节不变）
+- `Files`（⑥）存量文档的目录形态零处（测量方式：扫 plans 的 `Files` 行尾 `/`，零命中）⇒ 切片语义对它们等价于精确匹配，全量 `doc-contract` 零拒绝
+- `Consumes`（⑦）`Consumes`/`Produces` 只点入口的 plan 零新增机检面；计划骨架的例子与 `cdd-plan` 的指导同批改准，两处措辞不各说一套
+- `RULE_REGISTRY`（⑧）规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
+- `validate`（⑨）`pnpm run validate` exit 0；changeset：`cdd-engine` minor + `kairos` minor
 ## Constraints
 
 - 一处一读：版本的血缘读只此一份实现；两份读入口（原文 / 已解析表）可以并存，第二套版本比较不可以

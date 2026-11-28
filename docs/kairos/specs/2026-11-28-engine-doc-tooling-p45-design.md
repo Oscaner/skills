@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.6
+version: v0.7
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -86,21 +86,10 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 两格读不到也写明，不留第二种文案：front-matter 元素的 `selector.from` 是 `root`（`Loc.ROOT`），没有标题可走，报文只带声明形状；没有声明 `valuePattern` 的元素没有形状半，报文只带宿主节。⑩ 只覆盖「有形状 + 有标题宿主」那一格，另两格按这条判
 - 这是**判据交付**，不是新判据：拒绝已经发生，改动只是让它可执行——与 #535 同一条方法论（机械面不得藏起它已知的东西），只是藏的是形状而非值
 
-#### 4.2 占位符算未填
-- 仍持有填槽的 occurrence 按**未填**判：同一条 `presence`，不新增规则行。今天一份满是填槽的文档能过，不是因为它被判成「有值」——`presence` 从来不估值，只判有无；`- \`:::fill acceptance-entry\`` 恰好构成一个 occurrence 就够
-- 谓词是**残值里没有字**，既不与骨架比对也不做词法猜测：把值剥掉行首的列表标记 / 字段标记、去掉行内代码段的反引号（段内文字留下）、`trim`，再抹掉其中的每个占位 token，剩下的若只有分隔符（标点 · 破折号 · 空白）而无任何字母，即计为未填。一个槽空着、或一行两个槽一起空着，残值都是分隔符，都判未填；填了一个字、写成自己的句子、或把槽当引文抄进散文，填进去的字就是残值，判为已填
-- 三条 presence 路径读同一份判据，谁都不独占：抬头分支（`ctx.head.value(anchor)` 取到的值同样要比）、occurrence 分支（正文里 `- \`:::fill …\`` 一类槽），以及 `PresenceInvariant.#derivedPresenceHolds` 的 task-field 分支——它今天「该字段有一行非空就算有值」，`#### Files` 只留 `:::fill file-paths` 也照样算有，剥除与残值判据同样落在这一支上
-- 不读骨架：判据里没有任何骨架渲染、任何骨架字面。骨架的槽自己就是那个 token，于是同一份判据把「一句没动的骨架」和「作者手写的 `:::fill` 残留」判成同一件事——这是特征，不是巧合
-- 判据落在**每个元素渲染出的值**上，不按槽类收窄：`Projector` 在各类槽里落占位符，连 link 形态的锚点也把占位符落成占位目标（`Invariant.isPlaceholder(link.target)` 早已跳过它们）。`slot: "content"` 只是其中一类，按它划范围会把没动过的节标题、表行、历史行留在判域外判成「有值」，而它们正是骨架发出来的填位
-- 读面是元素渲染出的原文值（`ResolvedNode.text`）加上述剥除，不另立一套占位词法：占位词表只有 `Invariant.isPlaceholder` 一份，这一支在它上面加残值判据。`ResolvedNode.bare` **不作**读面——`MarkdownDocument.bareOf` 按行内代码段整段切掉，而骨架唯一的填槽形态恰好整个落在那道切口里
-- 后果：骨架的填槽在填好之前一直算缺，作者拿到的第一份拒绝就是「还有几处没填」，而不是拖到 review 轮才暴露
-- 措辞上如实：这**不是**「文档还没写完」这条新判据，是把「有值」判对
-
-#### 4.3 填槽自带形状
+#### 4.2 填槽自带形状
 - 骨架的填槽把形状带在身上：验收条目发 `- \`:::fill subject\` — :::fill claim`，历史行照旧整行四列发出，节标题照旧生成的 rank。**填字不毁形**
 - 不把骨架做成一份填好的样本文档：作者会留下样本文本，而填槽携带形状的改动面更小、可判性更强
-- 多槽行与单槽行是同一形状、同一条判据（§4.2）：验收条目的 `subject` 与 `claim`、计划骨架的 `step-action` 与 `step-checkable`、历史行的整行四列，都不各有一套读法
-- 这笔交易的代价写明：一行两个槽时，残值判据判的是整行——只填了 `subject`、留着 `claim` 的行算「已填」，两个槽都空着才算未填。`填字不毁形` 优先于 `半填可判`；⑪ 的第一臂判的是**没动过的**骨架，两处说的是同一件事
+- 多槽行与单槽行是同一形状：验收条目的 `subject` 与 `claim`、计划骨架的 `step-action` 与 `step-checkable`、历史行的整行四列，都不各有一套形状
 
 ### Acceptance criteria
 
@@ -114,7 +103,6 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `RULE_REGISTRY`（⑧）规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
 - `validate`（⑨）`pnpm run validate` exit 0；changeset：`cdd-engine` minor + `kairos` minor
 - `presence`（⑩）拿一条无代码段开头的验收条目（形如本 spec 初稿的 `- ① …`）⇒ 拒，且报文含声明形状与宿主节；改成声明形状 ⇒ 零拒绝（成对）
-- `:::fill`（⑪）成对两臂，字面不写进 spec：把该 doc 类型的骨架（`SkeletonAssembler.compose(type)` 当场生成，`#### Files` 与验收条目那两格都在其中）原样送去判 ⇒ 槽位元素按未填判并被拒（多槽行一并覆盖：验收条目的两个槽都空着时残值里没有字）；按同一份骨架逐槽填进作者自己的文字、或在散文 / 代码段里引用这个词（父章程 · 本 spec · 存量三根文档实测零拒绝）⇒ 零拒绝（同一条规则，规则行数不变）
 - `skeleton`（⑫）按新骨架逐槽填写得到的 phase-spec 一次过 `doc-contract`（成对：把一处填槽的形状改坏 ⇒ 拒）
 ## Constraints
 
@@ -134,3 +122,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.4 | 2026-11-29 | 评审一轮修复（docs-fix）：占位符谓词写死为「与骨架自身逐值比对」，引用不算槽（存量三根文档实测零拒绝）· 版本数值序收编到 `Lineage.rankOf` 且 `#parentLineage` 同批迁移 · 骨架键位改成元素上的 `skeleton` 一格声明 · `single-create` 的域声明改住规则类的 doc comment · `doc-drift` 措辞按族一次改 · 存量计划的切片声明改述为「仿真零新 finding」· 历史族补齐 `change-history-header-columns` · 去掉陈旧版本字面 · 补文件尾换行 | [human] · Claude Opus 5 |
 | v0.5 | 2026-11-29 | 评审二轮修复（docs-fix）：残值判据改成「整值恰是一个 `:::fill` token」，落到 `presence` 的三条路径（抬头 · occurrence · task-field），骨架不参与判据 · `single-create` 的落点改名为判者的 `#claimSets` 闸，读者契约不变 · ⑪ 的见证改为当场生成的骨架，字面不写进 spec · 版本的家改述为历史最新行（数值序）· 文档类型按 `DOC_TYPE_VALUES` 的全集点名 · `docs-fix` 提示词里那条版本纪律同批改写 · §3.2 由存量快照改述为条件 · `doc-drift` 一族的条件按意思判，并补上 `Pipeline.#reopenedRoute` · §4.1 的宿主读改述为「最近的标题字面」 · `parent-version` 的硬编码跳过并入同一格 `omit` | [human] · Claude Opus 5 |
 | v0.6 | 2026-11-29 | 评审三轮修复（docs-fix）：残值判据改成「抹掉占位 token 后没有字就算未填」，多槽行因此与单槽行同判，⑪ 与 §4.3 的交易对齐 · 判域按元素渲染值划，不按 `slot` 收窄，`ResolvedNode.bare` 不作读面（它整段切掉行内代码段）· 占位词表只认 `Invariant.isPlaceholder` 一份，不另印一套词法 · `#parentLineage` 迁移的判词不变写成对旧读面成员集的等价条件 · §2.3 与 §2.4 统一到「读者与 `PathShape` 都不动，区分住 `#claimSets`」 · ⑥ 改成「开与不开切片域 finding 集相同」并点明存量 `change-history-row-shape` 基线 · §4.1 补两格读不到的报文形态 | [human] · Claude Opus 5 |
+| v0.7 | 2026-11-29 | **砍掉「占位符算未填」（评审轮一两轮共三条 blocker）**：谓词三次尝试三次被实测推翻——①与骨架按位比对（列表长度不同）②恰好剩一个标记（多槽行漏过）③擦除后残值无字母（生成器的槽行带字面词，`— checkable:` / `### Task 1:` 判成已填）。根因不是措辞：「这个槽填了没有」的真值住在生成器里（哪些字符是模板），判断面看不见那条边界。按本仓先例（`single-home` · `measure-literal`：形态可判、语义不可判则不上线），该判据撤出本相位，**改为单开 issue 承载三次推翻与全量测量**，并记一条候选设计（每个填槽在注册表声明自己的模板行）。保留 4.1（拒绝报出声明形状）与 4.2（填槽自带形状）。 | [human] · Claude Opus 5 |

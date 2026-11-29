@@ -1,7 +1,7 @@
 ---
 title: 'P45 · 派生或不断言：版本读时派生 · 记账面不阻断 · 所有权粒度 · 拒绝交付形状 · 断言分层'
 doc-type: plan
-version: v0.9
+version: v0.10
 date: 2026-11-29
 slug: '2026-11-28-engine-doc-tooling-p45-design'
 base: develop
@@ -423,3 +423,4 @@ none
 | v0.7 | 2026-11-29 | 评审五轮修复（docs-fix，按裁定改）：Task 7 的 `author-plan` 粒度 bullet 补上粗化边界——切片是守一个不变式的那一段，不是任意目录，故精确路径留给不许猜的入口（组合根 · 重接的配置 · pin 自己的文件 · 名字即契约的文件），该边界另成一款进 Step 4 的 checkable（轮五 F1：spec §2.3 的边界原本没有任何任务承载） · Task 7 的探针验收行改成描述编辑**之后**的状态并点名编辑前两份 `SKILL.md` 都带着那句括号，删去把绿写成既有状态的那句误陈述（轮五 F2） · Task 11 的 `Consumes` 去掉任务计数、改说本相位每个先行任务的交付面，使 Task 10 的交付（digest 注释族与 `docs-fix` 提示改写）落在清扫面内（轮五 F3） | [human] · Claude Opus 5 |
 | v0.8 | 2026-11-29 | 分支评审一轮修复（fix，按裁定改）：Task 6 的引文改成**一条读者规则覆盖两种形态**——括号里的引用与自带不声明标签的续段一律交回 token（`claim: "none"` · 动词面 `other`），括号里的文本作为所在段的引文交出、它的引号不再落进段文字（改前 `- **Files**: (`a.ts`)` 读出路径 `` `` `` 的自造 token），标签自身带括号的行（`Modify (diagram evidence):`）不夺标签；新增「读者不自造 token」一 step，类注释与 `#segmentsOf` 注释同批改述这条单一规则；第二个消费方的臂补上括号形态 | [human] · Claude Opus 5 |
 | v0.9 | 2026-11-29 | 分支评审二轮修复（fix，按裁定改）：Task 6 的标签所有权改回「段自带标签即拥有其续段」——词汇表只决定 claim、不决定所有权，故 `测试` / `Tests:` / `Note:` 的后续段一律 `claim: "none"`，p21 task 7 的测试清单不再被读成第二个 `Create:`，plan 的成对夹具补分组拼写一条（`·` 与 `；` 各一臂） · Task 8 的 `#### Files` 槽改成 `:::fill file-path-or-slice-dir/`，斜杠坐在占位符内部——作者要替换的就是带斜杠的整个 token，骨架臂 pin 整行 | [human] · Claude Opus 5 |
+| v0.10 | 2026-11-29 | **交付行（2026-11-29 · cdd-close）**：十一个任务全部闭合（T1–T11），六波实现 + 波次评审 7 轮 9 条 + 分支终审 3 轮 4 条，`fix` 轮 `rejected 0`。五十一提交 / 44 文件 / +2585−325。changesets：`cdd-engine` minor + `kairos` minor | [human] · Claude Opus 5 |

@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.18
+version: v0.19
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -161,3 +161,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.16 | 2026-11-29 | 评审十轮修复（docs-fix · 按裁定删而非增）：F1 §2.3 只留两件事——两种形态 + 一条准入条件（行文自己把 token 当作声明才进声明集；注释 · 引文 · 括号 · 依赖式 · 续写列表里指到别处的路径不算；两种形态共用），删去「不看 token 形状 / 不看分隔符哪一侧」那组判别句与重复描写丢弃点的两条 bullet；§2.4 只留两件判定事实与 Non-goal，删去描写丢弃点的锚点 bullet 与「文件形态既有误报随之停止上报」那段（实测裸续段今天就是声明，`；` 与 `·` 交出同一记录）；⑤ 的声明臂与引文臂改按「行文有没有把它标成引文」分——裸续段（`·` 与 `；` 各一臂）是声明，括号里的引用（括号内的 `；` 不切段）与自带不声明标签的续段是零判；⑥ 的两种引文形状改成括号与不声明标签，与 ⑤ 的裸续段可区分 · F2 §3.1 的两半各落一条验收：⑯ 注释族条件 + 见证（按意思判，清单外站点同样是 finding）· ⑰ `docs-fix` 条目不再教人抬一个没人比较的键，成对臂是替换它的那一行点名新加的历史行 | [human] · Claude Opus 5 |
 | v0.17 | 2026-11-29 | 评审十一轮修复（docs-fix · 按裁定删而非增）：F1 §2.3 只留一句正向条件（行文自己把 token 当作声明才进声明集），删去排除面清单——枚举一类例外就是声称清单完备，而完备与否只有读者代码可判（D107）；⑤ 只留两条钉死的边界（声明的切片 token 进判域 · 引文 token 两样都不进），裸续段与分隔符的读数一并交给 plan 的成对夹具，spec 不写第三句；⑥ 的合成夹具继续带那种自带不声明标签的引文，被删的边界不退化为无人验证 · F2 §1.1 的契约注释对补上条件与见证，新增验收 ⑱ 把散文单独判：`packages/cdd-engine/src/run/advance/frame.ts#DocFacts.version` 与 `packages/cdd-engine/src/run/index.ts#BoardDoc.version` 仍称「declared」或仍把抬头键说成来源即那一个文件为 finding（① 判值，⑱ 判散文） | [human] · Claude Opus 5 |
 | v0.18 | 2026-11-29 | 评审十二轮修复（docs-fix）：F1 §2.3 的自评面工作项补上它两个同类编辑已经有的臂——义务留、断言删写成条件，并新增验收 ⑲ 把这一对钉住：两个 skill 的 `### self-review` 都仍要求零 `:::fill` 残留，且两处都读不到「否则 doc-contract 会替你标出来」这一类断言 ⇒ 绿；任一文件仍带着那句 ⇒ 那一个文件即 finding（按**意思**判，不按单行 `grep` 判）。臂住在读 skill 字节的 kairos 探针 `packages/kairos/tests/skill-surface-consistency.test.ts` 里，不新增引擎门——断言在 skill 里，检查就住在守 skill 字节的那套套件 | [human] · Claude Opus 5 |
+| v0.19 | 2026-11-29 | **交付行（2026-11-29 · cdd-close）**：本规格的全部十九条款项在十一任务中落地并通过分支终审。变更面：规则行 33→31 · 引擎测试 614→665 · 骨架不再发 `version:` 键 · 两条较副本规则退役 · `single-create` 准入认得切片 token · 波次 Scope 轴写明子树 · `SELF_REVIEW_OBLIGATIONS` 4→6。撤出两项（未填判据 · 前缀所有权）与三次修正（标签 ownership · 幽灵 token · 槽名斜杠）已记各行 | [human] · Claude Opus 5 |

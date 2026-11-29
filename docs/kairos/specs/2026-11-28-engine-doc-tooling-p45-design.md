@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.11
+version: v0.12
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -32,6 +32,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 #### 1.3 键降为坐标
 - 版本的家是 `## Change history` 的最新行（数值序，读法见 §1.1）；front-matter `version:` 键不再出现在新骨架里。新骨架只发一行历史，那里「首行」与「最新行」恰好同一行——那是巧合，不是规则
 - 这是生成面的一格声明，不是 `presence` 放松的副产品：`RegistryElement` 新增 `skeleton: "emit" | "omit"`（缺省 `emit`），`docs/identity/registry.ts` 四处 `version` 元素写 `omit`；`docs/identity/project.ts#Projector.#frontmatterSlots` 读这一格决定是否投影该键——`parent-version` 今天那条硬编码跳过同批改写成同一格 `omit`，投影因此只有一个排除机制
+- 机制注释与机制同批改真，不留旧说法：`docs/identity/project.ts#DocSkeleton.frontmatter` 今天写着「minus the deliberately omitted `parent-version`」，`#Projector.#frontmatterSlots` 写着「`parent-version` is the single explicit exclusion」——两句都把一处硬编码当成规则在陈述。改成同一条：发不发一个 front-matter 键由该元素的 `skeleton` 格决定，`omit` 的行是 `parent-version` 与四处 `version`。下一相位的人会引这两句当规范，所以它们是工作项，不是注释散文
 - `docs/skeleton/assembler.ts#SkeletonAssembler.#frontmatterTruth` 同批删掉它的 `version` case：键不投影，真值也就不该有说明书
 - `docs/identity/registry.ts` 四处 `version` 元素的 `presence` 仍由 `required` 放松为 `optional`，这是另一件事：不删元素，存量文档的抬头仍按 `^v\d+\.\d+$` 受 `domain` 判，新文档不强制
 - 条件：四种文档（overall · plan · phase-spec · single-spec，即 `DOC_TYPE_VALUES` 的全集）的新旧骨架比对，**比的是 front-matter 块**——该块只少那一行 `version:`，其余前端字节全同；正文的槽文字另算（§2.3 改 `#### Files` 的标记文字 · §4.2 改验收条目的标记文字），它们不在这一格里判。新生成的文档过 `presence`，而它们的版本格仍非空（读自历史最新行）
@@ -46,19 +47,19 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 #### 2.3 `Files` 允许切片形态
 - 两类形态，各自一个 token：**文件**（不含尾 `/`）与**切片**（尾 `/` 且 `/` 前至少有一段，故单独的 `/` 不是切片）。精确路径保留给不许猜的入口：composition root · 被重新接线的配置 · pin 所在的那一个文件 · 名字本身即契约的文件
-- **条件（成对可判）**：一个 `Files` token 只有在**行文自己把它当作声明**时才进声明集——注释、引文、括号与依赖式里的路径一律不算。判据是「这句话是不是在声明我要改它」，不是这条 token 长什么样
+- **条件（成对可判）**：一个 `Files` token 只有在**行文自己把它当作声明**时才进声明集——注释、引文、括号、依赖式与续写列表里指到别处的路径一律不算。判据是「这句话是不是在声明我要改它」，不是这条 token 长什么样，也不是它落在哪个分隔符的哪一侧；两种形态共用这一条，切片不另立一条
 - 锚点（一处机制名）：丢弃发生在判者的闸上，**读者保持「照写交出每个 token」的契约**；`PathShape.pathOf` 不动（它答的是「这是一个可跟随的文件坐标吗」，`file-existence` 与 `link-shape` 靠它）
-- 切分的具体顺序与过滤点**不写在这里**：那是实现可反驳的事实，住 plan 的任务级断言，由它在读者代码上写死并配成对臂（§5 的第一次应用）
+- 切分的具体顺序、过滤点与它落在读者的哪一步**不写在这里**：那是实现可反驳的事实，住 plan 的任务级断言，由它在读者代码上写死并配成对臂（§5 的第一次应用）
 - 指导的家：`cdd-plan` 的 `### author-plan` 下加一条 bullet（既有形态），不新开节——节标题受 `skill-anatomy` 注册表严格管辖；引擎的计划骨架同批改，但**不加样例行**（§3.3 的非目标）：`#### Files` 仍只有那一个槽，改的是槽的标记文字——它点明两种形态
 - 消费者的自评面两侧一起改：`cdd-plan` 与 `cdd-spec-writer` 的 `### self-review` 各有一条「零 `:::fill` 残留」bullet，义务保留、括号里那句「否则 doc-contract 会替你标出来」删掉——门的边界是形状而非填没填（D106）
-- 波次评审的 Scope 轴照旧可判：它拿 `**Files:**` 当表面，切片 token 之下的一切在域内、之外的一切在域外
+- 波次评审的 Scope 轴是一条工作项，不是一句注解：`docs/judging/criteria.ts#CRITERIA_BODIES` 的波次指导今天只说「每个改动文件必须落在 brief 的 `**Files:**` 表面内」，切片 token 一旦进来，「表面」就悄悄换成了子树而指导没有跟着说。那一格要写明切片读法，并配成对臂：声明切片之下新增的文件 ⇒ 零 out-of-scope，不在任何声明切片之下的新增文件 ⇒ 报 out-of-scope（验收 ⑮）
 - 粗化的边界是「守一个不变式的切片」，不是任意目录
 
 #### 2.4 `single-create` 的域写死为 token 同一性
 - 它判的两件事都不需要代码存在：同一个 token 出现两个 `Create:`；`Create:` 晚于同一 token 的更早声明。这是计划**文本的自相矛盾**，且**只对声明段成立**（§2.3 的条件）
 - 它**不判**的事，明确成 Non-goal：一个文件归哪一波创建——只有代码落地后才可判，故不建任何包含关系代数
 - 锚点（一处机制名）：丢弃发生在 `SingleCreateInvariant` 的准入闸；读者与 `PathShape` 都不动
-- **既有误报不归本相位**：文件形态的同一类误报（引文冒充声明）今天就在，本相位只把切片的入口收在同一条件下，文件的读法一格不动
+- **既有误报不归本相位**：以引文冒充声明的文件形态实例今天就在（读者把上一段的动词借给后一段），本相位不为它配臂，也不把它的消失当成已修；新臂只覆盖切片形态与续段声明（⑤），文件形态的读法一格不动
 - 域声明住规则类自己的 doc comment（与其余每条「它判什么」同址）与本 spec；`checked:` 行仍只由词表的三种结果词渲染
 
 ### 3. 措辞、消费面与非目标
@@ -107,16 +108,16 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - plan 侧已有 `Claimed→pin`（每条行为断言必须引用同地 pin）承接下半段，不新增轴
 
 #### 5.3 本相位拿自己当第一个用例
-- §2.3 / §2.4 已按这条纪律降级：切断顺序、过滤点、继承规则全部移出 spec，只留条件与一个锚点。这是该纪律落地当轮的直接应用，也是它的第一份证据
+- §2.3 / §2.4 已按这条纪律降级：切分顺序、过滤点与继承规则（含切片入场原先的标签半）全部移出 spec，只留条件与一处锚点；读者代码上的判定次序与成对臂住 plan。这是该纪律落地当轮的直接应用，也是它的第一份证据
 
 ### Acceptance criteria
 
 - `version`（①）追加一条历史行而不抬抬头 ⇒ 派发零拒绝（改前被拒），`docFacts` 与 board 读历史表最新行（成对：把抬头抬到最新行 ⇒ 渲染字节不变）
 - `Lineage`（②）历史表无版本行 ⇒ 版本读抬头声明（成对：有版本行时抬头被忽略）
 - `rules`（③）两条规则零残座：规则表无其 id、无其导出类、夹具两格已删；且 `change-history-version-unique` 与 `change-history-newest-last` 各自仍可红
-- `presence`（④）骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`，且四种文档（overall · plan · phase-spec · single-spec）的骨架 front-matter 块比对都只少那一行 `version:`（正文的槽文字变更不是这一格的一部分：另有一臂钉住 §2.3 与 §4.2 改写后的槽标记字面）；新生成的这四种文档过 `presence` 且版本格非空
-- `single-create`（⑤）切片 token 进入判域（成对：改前判成非路径 ⇒ 零判）；同一 token 双 `Create`（文件与切片各一臂）⇒ 报；早波声明切片 + 后波在切片内声明文件 ⇒ **零拒绝**（域外，成对：把后波改成同一切片 token 的 `Create` ⇒ 报）；`Create` 晚于同一 token 的更早声明 ⇒ 报；引用不算声明（两臂并排：`Create: x.ts（记录见 docs/adr/；另见 y.ts）` 只在 `x.ts` 上产生一条 `Create:`，`docs/adr/` 与 `y.ts` 上零判；单独的 `/` ⇒ 零判）
-- `Files`（⑥）把切片语义对着存量计划仿真：用引擎自己的读面（`FileDeclarations.of`，逐个 task block 读 `Files` 行）跑遍 `docs/kairos/plans/`——存量计划里确实有切片形态的声明（反引号包住的 token 藏住尾 `/`，对原文行 grep 会漏），条件不是「零拒绝」而是**同一份判据开与不开切片域跑出的 finding 集相同**：没有一份计划因此多出一条 `single-create`；仿真跑在存量 `change-history-row-shape` 拒绝这条基线上，并把这批基线原样印出——它是既有的形状缺陷，不归本相位修，混进「零拒绝」只会让这条条件永远红，也读不出本相位有没有多加一条；普查本身走修正后的入场判据（带标签的段 + `/` 前非空），无标签段的旧读法产物不进普查（`claim` 非 `none` 的带尾 `/` 声明 42 条里，去重到 plan · task · token 后有 9 个不命名切片，见 §2.3）⇒ 切片语义对存量文档等价于精确匹配
+- `presence`（④）骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`，且四种文档（overall · plan · phase-spec · single-spec）的骨架 front-matter 块比对都只少那一行 `version:`（正文的槽文字变更不是这一格的一部分：另有一臂钉住 §2.3 与 §4.2 改写后的槽标记字面）；每个被跳过的键在其元素上带 `skeleton: "omit"`（`parent-version` 与四处 `version`）——跳过的理由写在元素上，不写在投影的代码里；新生成的这四种文档过 `presence` 且版本格非空
+- `single-create`（⑤）切片 token 进入判域（成对：改前 `PathShape.pathOf` 判成非路径 ⇒ 零判）；同一 token 双 `Create`（文件与切片各一臂）⇒ 报；早波声明切片 + 后波在切片内声明文件 ⇒ **零拒绝**（域外，成对：把后波改成同一切片 token 的 `Create` ⇒ 报）；`Create` 晚于同一 token 的更早声明 ⇒ 报。引用臂用本相位 blocker 的那份行文，三个 token 都写在行内代码段里（读者的 token 边界就是代码段：不引号时 `x.ts（记录见 docs/adr/` 是一个 token，引文那一半根本不成形）：`- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 在第二个任务里原样重现 ⇒ `docs/adr/` 与 `beta.ts` 上零判（今天读者把 `Create:` 给 `docs/adr/`，它只是被形状过滤顺带丢掉；臂要的是准入闸自己丢掉它，不是「碰巧读不出路径」）；把注记整体挪到 `；` 之后 ⇒ 同样零判；`- Create: `a.ts` · `docs/adr/`` 里的第二段是声明 ⇒ 后一任务再 `Create:` 同一切片 ⇒ 报；单独的 `/` ⇒ 零判
+- `Files`（⑥）把切片语义对着存量计划仿真：测量面是引擎自己的读者（`FileDeclarations.of`，逐个 task block 读 `Files` 行），不是对原文行的 grep——尾 `/` 藏在行内代码段里，grep 看不见。条件不是「零拒绝」而是**同一份判据开与不开切片域跑出的 finding 集相同**：没有一份计划因此多出一条 `single-create`；仿真跑在存量 `change-history-row-shape` 拒绝这条基线上，并把这批基线原样印出——它是既有的形状缺陷，不归本相位修，混进「零拒绝」只会让这条条件永远红，也读不出本相位有没有多加一条。臂把准入闸收下的声明与被丢掉的引文·注记**分开列出**，两边的数量由它自己印出；spec 不写这类树测数字，无人核对的数量在两次测量之间就腐坏了 ⇒ 切片语义对存量文档等价于精确匹配
 - `Consumes`（⑦）`Consumes`/`Produces` 只点入口的 plan 零新增机检面；计划骨架的填槽标记与 `cdd-plan` 的指导同批改准，两处措辞不各说一套
 - `RULE_REGISTRY`（⑧）规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
 - `validate`（⑨）`pnpm run validate` exit 0；changeset：`cdd-engine` minor + `kairos` minor
@@ -126,6 +127,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 - `SELF_REVIEW_OBLIGATIONS`（⑬）登记表含「断言住在能被反驳的那一层」一条，两个 writer skill 各指过去（成对：删掉该条 ⇒ kairos 的 skill-anatomy 探针红；两个 skill 之一另写一份 ⇒ 同一探针红）
 - `criteria.ts`（⑭）spec 轴问句含该问句；拿一份「只能读实现才能反驳」的断言（形如本 spec v0.10 的切分顺序那段）送去 spec 评审 ⇒ 出 finding，改成条件 + 锚点 ⇒ 零 finding（成对）
+- `CRITERIA_BODIES`（⑮）波次评审的 Scope 指导写明切片读法：一条只带切片 token 的 brief + 一份在该切片之下新增文件的 diff ⇒ 零 out-of-scope（成对：同一份 diff 另增一个不在任何声明切片之下的文件 ⇒ 报 out-of-scope）
 
 ## Constraints
 
@@ -150,3 +152,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.9 | 2026-11-29 | **v0.7 的处置由 D106 取代**：v0.7 记的是「撤出并以独立 issue 承载三次推翻与候选设计」，用户裁定更进一步——**不判，也不立项**。填与不填是作者的义务，引擎只保证形状；留下候选设计等于给它埋一颗种子。`:::fill` 残留从此在本相位里既不是判据也不是待办，仅剩 §4.2 的「填槽自带形状」（那是骨架的形态，不是判定）。 | [human] · Claude Opus 5 |
 | v0.10 | 2026-11-29 | 评审五轮修复（docs-fix）：§2.3 / §2.4 的切片入场改成两半——尾 `/` 且 `/` 前非空（单独的 `/` 不是切片）+ 所在段自带标签，`FileDeclaration` 多交一格 `labelled`，无标签的引用段不再借动词（文件形态的同一误报是既有面，不在本相位修）；§2.3 记下存量普查里不命名切片的 9 个 token，⑥ 声明普查走修正后的判据；§2.4 的「文本自相矛盾」收窄到带标签的段；§4.2 末条改为 D106 的「不判，也不立项」；§3.1 把工作项清单写成非穷尽起点并补上账本与 `brief.ts` 的同一族措辞；补 ⑫ 的等价臂；`cdd-spec-writer` 的自评 bullet 与本相位同批订正；`Constraints` 与 §4.1 的两处读法写准 | [human] · Claude Opus 5 |
 | v0.11 | 2026-11-29 | **降写法 D107（用户裁定 · 第 5 组新增）**：轮六的 blocker 第三次落在同一条切片准入规则上——根因是 spec 在写实现算法（切分顺序 · 过滤点 · 继承规则），而那条界线只在读者代码里可判。新增「断言住在能被反驳的那一层」：读设计可反驳的住 spec，读实现可反驳的住 plan（符号级 pin 承载）；spec 只点一处锚点。落点三处、零新增门：`SELF_REVIEW_OBLIGATIONS` 一条（共享义务的唯一家）+ 两个 skill 各指一句 + spec 判据体一条轴问句。§2.3/§2.4 当轮按它降级，作为第一次应用。另：`docs/kairos/WRITING.md` 经查从未存在（零文件 · 零 git 历史 · 零引用），而 issue #535 曾把它当依据引用——纪律写在消费者看不到的地方，既不会被执行，还会被引用成空权威。 | [human] · Claude Opus 5 |
+| v0.12 | 2026-11-29 | 评审六轮修复（docs-fix · D107 落地）：§2.3 删去切片入场的标签半与切分/过滤点的描写，只留条件与一处锚点（`FileDeclaration.labelled` 随之消失），条件写成形态无关并点明不看分隔符的哪一侧；⑥ 的普查改成「收下的声明与被丢掉的引文分开列出、数量由臂自己印」，两个树测数字撤出 spec，测量面写死为引擎自己的读者；§2.3 的 Scope 轴变成工作项（`docs/judging/criteria.ts#CRITERIA_BODIES` 的波次指导写明切片读法并配成对臂，新验收 ⑮）；§1.3 把 `docs/identity/project.ts#DocSkeleton.frontmatter` 与 `#Projector.#frontmatterSlots` 两条机制注释纳入同一编辑；⑤ 的引用臂改写成实测拼写（`；` 两侧的引用切片、`·` 续段的声明、单独 `/`，并点明 token 边界是行内代码段）；④ 补上「被跳过的键在元素上带 `skeleton: "omit"`」；§2.4 的既有误报边界改成不承诺修复。 | [human] · Claude Opus 5 |

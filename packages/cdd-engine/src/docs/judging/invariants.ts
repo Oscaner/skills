@@ -1904,20 +1904,23 @@ export interface FileDeclaration {
 /**
  * FileDeclarations — the `Files` row read the `single-create` rule judges. Invariant: one
  * line yields one declaration per the path tokens it can read, each carrying the reading of the
- * label its own segment states, so a `Test:` segment never re-labels the paths it follows.
+ * label its own segment states — or, for a bare continuation, the last label the line stated —
+ * so a `Test:` segment never re-labels the paths it follows.
  *
  * A token's claim is a fact of the prose, never of the token's shape — and the fact is judged
- * by the CONSUMER, never here. A CITATION is a segment the line does not state as a declaration:
- * a parenthetical span, or a continuation stating its own non-declaring label (`its twin in …` ·
- * `Note: …`). ONE rule covers both forms — the reader hands every citation token back with
- * claim `none` on the `other` face, exactly as it hands the rest back with the label's claim, so
- * `frame.ts#emptyFilesOf` still sees a `Files` row that names paths. A bare continuation segment
- * (`·` · `；` · `、` · `;`) carries the label of the LAST DECLARING segment before it and IS a
- * declaration; a citation neither claims its tokens nor re-labels the segments after it. The
- * separator split therefore runs outside parentheses and outside inline-code spans: a `；` inside
- * a citation — or a `·` inside a path — never cuts a segment. A parenthetical span is lifted OUT
- * of its segment as that segment's cited text, so a label written around one
- * (`Modify (diagram evidence):`) stays one label and its declarations survive.
+ * by the CONSUMER, never here. The vocabulary decides a label's CLAIM, never its OWNERSHIP: a
+ * segment that STATES a label owns itself and everything after it, so `Create: `a.ts` · 测试
+ * `t1.ts` · `t2.ts`` declares `a.ts` and hands the two test paths `none` — never the `Create:`
+ * from further back, because a test list is not a creation. A BARE continuation segment
+ * (`·` · `；` · `、` · `;`) states no label of its own, so it carries the last stated label and IS
+ * a declaration. A parenthetical CITATION neither claims its tokens nor re-labels the segments
+ * after it; its tokens come back with claim `none` on the `other` face, exactly as a stated
+ * label's tokens come back with that label's claim, so `frame.ts#emptyFilesOf` still sees a
+ * `Files` row that names paths. The separator split therefore runs outside parentheses and
+ * outside inline-code spans: a `；` inside a citation — or a `·` inside a path — never cuts a
+ * segment. A parenthetical span is lifted OUT of its segment as that segment's cited text, so a
+ * label written around one (`Modify (diagram evidence):`) stays one label and its declarations
+ * survive.
  *
  * The read lives beside its only consumer: the block grammar normalizes the section shapes
  * and the claim face reads the row's own spelling, so a second reader would be the drift this
@@ -2001,10 +2004,10 @@ export class FileDeclarations {
 
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper
    *  stripped, the line split into segments, and each segment read on both faces. A segment
-   *  stating a declaring label lends that label to the bare continuations after it; a segment
-   *  stating a non-declaring label is a citation, and the tokens a parenthetical span quotes are
-   *  citations of the segment they sit in. A citation neither claims its tokens nor lends
-   *  anything, and its tokens still come back. */
+   *  stating a label lends THAT label to the bare continuations after it, whatever its claim —
+   *  the vocabulary decides the claim, never the ownership. The tokens a parenthetical span
+   *  quotes are citations of the segment they sit in: a citation neither claims its tokens nor
+   *  lends anything, and its tokens still come back. */
   static #ofLine(line: string): readonly FileDeclaration[] {
     const body = line
       .replace(/^[-*+](?:\s+|$)/, "")
@@ -2016,11 +2019,12 @@ export class FileDeclarations {
     let claim: FileClaim = "none";
     for (const segment of FileDeclarations.#segmentsOf(body)) {
       const label = FileDeclarations.#labelOf(segment.text);
-      // A labelled segment reads on its OWN label; a bare continuation carries the last
-      // declaring segment's — and only a declaring label becomes the one carried forward.
+      // A labelled segment reads on its OWN label, and a label the line STATES owns the bare
+      // continuations after it whatever its claim: the vocabulary decides the claim, never the
+      // ownership, so a `测试`/`Note:` label lends `none` and never a `Create:` from further back.
       const face: FileVerb = label === null ? verb : FileDeclarations.verbOf(label.label);
       const claims: FileClaim = label === null ? claim : FileDeclarations.claimOf(label.label);
-      if (label !== null && claims !== "none") {
+      if (label !== null) {
         verb = face;
         claim = claims;
       }

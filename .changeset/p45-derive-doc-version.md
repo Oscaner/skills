@@ -44,9 +44,10 @@ satisfy a heading-shaped section. The trigger surface is unchanged: a bad entry 
 conforming ones is still zero findings, because the locator filters rows by shape.
 
 **The plan skeleton carries fill shapes rather than slot names.** `#### Files` emits
-`:::fill file-or-slice-paths` — both admitted forms in one slot line, no sample row to teach an
-author to keep — and the acceptance entry emits `- \`:::fill subject\` — :::fill claim`, so the
-declared `^- \`` shape survives a filled line.
+`:::fill file-path-or-slice-dir/` — a file token, or a slice token whose trailing `/` sits
+inside the placeholder the author replaces, one slot line and no sample row, so the form the
+reader admits is the form the fill teaches. The acceptance entry emits
+`- \`:::fill subject\` — :::fill claim`, so the declared `^- \`` shape survives a filled line.
 
 **`single-create` admits the slice form.** Its domain is token identity over two written tokens:
 a file (no trailing `/`) and a slice (a trailing `/` behind at least one non-empty segment, so
@@ -54,11 +55,12 @@ the bare `/`, an empty segment and a `<slug>/` pattern declare no location). It 
 two things a plan's own text can contradict — two `Create:` claims on one token, and a `Create:`
 landing after an earlier claim on it — and it still does not judge which file inside a slice
 belongs to which wave, because that question needs the code to exist. `FileDeclarations` gains
-the reading that admission needs: segments split outside parentheses and inline-code spans, a
-bare continuation carries the last declaring segment's label and is itself a declaration, while
-a parenthetical span or a continuation stating its own non-declaring label is a citation that
-claims nothing and re-labels nothing after it — a path drawn from a citation no longer enters
-the claim set.
+the reading that admission needs: segments split outside parentheses and inline-code spans, and
+a segment that STATES a label owns itself and every bare continuation after it, whatever that
+label claims — the vocabulary decides the claim, never the ownership, so a `测试` / `Tests:`
+grouping label lends its test list `none` rather than the `Create:` from further back. A
+parenthetical span claims nothing and re-labels nothing after it — a path drawn from a citation
+no longer enters the claim set.
 
 **The shipped prompts follow the read.** The `docs-fix` round's change-history entry now states
 that the newly added row *is* this version and that only a document still carrying the head key

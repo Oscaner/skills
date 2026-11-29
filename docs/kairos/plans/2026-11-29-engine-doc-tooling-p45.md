@@ -1,7 +1,7 @@
 ---
 title: 'P45 · 派生或不断言：版本读时派生 · 记账面不阻断 · 所有权粒度 · 拒绝交付形状 · 断言分层'
 doc-type: plan
-version: v0.8
+version: v0.9
 date: 2026-11-29
 slug: '2026-11-28-engine-doc-tooling-p45-design'
 base: develop
@@ -189,7 +189,7 @@ none
 ### Task 6: `single-create` 的准入认得切片 token
 
 #### Objective
-`Files` 允许切片形态（spec §2.3），而判者的准入闸今天把读不出文件坐标的 token 整条丢掉——切片行会静默落在域外、规则绿因为什么都没做。本任务把准入条件做出来：**行文自己把它当作声明**的 token 才进声明集，注释/引文/括号/依赖式里的路径一律不进，两种形态共用这一条；裸续段（`·` 与 `；`）是声明，括号里的引用（括号内的 `；` 不切段）与自带不声明标签的续段是引文（spec ⑤ 的两条边界，v0.16 裁定）。
+`Files` 允许切片形态（spec §2.3），而判者的准入闸今天把读不出文件坐标的 token 整条丢掉——切片行会静默落在域外、规则绿因为什么都没做。本任务把准入条件做出来：**行文自己把它当作声明**的 token 才进声明集，注释/引文/括号/依赖式里的路径一律不进，两种形态共用这一条；裸续段（`·` 与 `；`）是声明，段自带一个不声明任何东西的标签（`测试` / `Tests:` / `Note:`）时它拥有其后续段并交给它们 `claim: "none"`，括号里的引用（括号内的 `；` 不切段）不声明（spec ⑤ 的两条边界，v0.16 裁定）。
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/judging/invariants.ts`
@@ -202,13 +202,14 @@ none
 - 准入条件：一个 `Files` token 进声明集当且仅当所在语句在声明它；形态两类——文件（无尾 `/`）与切片（尾 `/` 且前缀非空，故单独的 `/` 不是切片）
 - `FileDeclarations` 与 `PathShape` 的契约不变；切片读法与切分顺序住本任务的实现，配成对夹具
 - 排除住准入，不往读者搬：读者的每条路径记录照旧交出，两种引文形态同一条答案（token 交出 · `claim: "none"` · 动词面 `other`），声明与否由 `SingleCreateInvariant#claimSets` 判——`run/advance/frame.ts#emptyFilesOf` 的 `.length === 0` 是同一读者的第二个消费方，故读者不会因为认出一条引文而少交记录
-- 续段携带的标签取自**最后一个声明它的段**：引文段既不声明自己的 token，也不接过续段的标签
+- 段自带标签即**拥有**其后续段——词汇表只决定这条标签的 claim，不决定它的所有权：`测试` / `Tests:` / `Note:` 一类不声明标签的续段一律交给 `claim: "none"`，绝不接过三个段之前的 `Create:`（测试清单不是一次创建）
+- 裸续段（自身不带标签）沿用最后一个带标签的段，仍是声明；括号整体挪出的引用既不声明自己的 token，也不接过续段的标签
 - 域声明住 `SingleCreateInvariant` 的类注释（不新开渲染面）
 
 #### Steps
 - 准入认得切片 token — checkable: `- Create: docs/adr/` 进入声明集
 - 裸续段是声明 — checkable: `- Create: ``a.ts`` · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报（`；` 续段同臂）
-- 引文不夺续段的标签 — checkable: `- Create: ``a.ts`` · Note: see the ADR · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报（引文在动词与裸续段之间，同一 finding）
+- 自带不声明标签的续段不承袭声明 — checkable: `- Create: ``a.ts`` · 测试 ``t1.test.ts`` · ``t2.test.ts`` 的测试两条路径 `claim: "none"`（`Tests:` 拼写同臂），后一任务再 `Create: ``t2.test.ts`` ⇒ 零 finding；`- Create: ``a.ts`` · Note: see the ADR · ``docs/adr/`` 同臂 ⇒ 零 finding（段自带标签就拥有其后续段，词汇表只决定 claim）
 - 引文不进 — checkable: `- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 与自带一个不声明任何东西的标签的续段都不产生第二份声明；读者对两种形态给同一条答案，故一条只有引文的 `Files` 行仍是非空声明（`frame.ts#emptyFilesOf` 的 `.length === 0` 不收它）
 - 读者不自造 token — checkable: `- **Files**: (`a.ts`)` 与 `- (`a.ts`)` 各读出恰好一条记录（路径 `a.ts` · `claim: "none"`），没有哪条记录的路径是括号被丢下后剩下的引号串；`- Create: `a.ts` (`b.ts`)` 里 `a.ts` 保 `create`、`b.ts` 取 `claim: "none"`；标签自身带括号的行（``- Modify (diagram evidence): `a.json` · `b.json` ``）仍读到声明标签，两条路径都进声明集
 - 同 token 双 `Create` 仍报 — checkable: 两个任务都 `Create: docs/adr/` ⇒ 一条 finding
@@ -216,7 +217,7 @@ none
 - 不建包含关系 — checkable: 早波声明切片 + 后波在其内声明文件 ⇒ 零 finding
 
 #### Acceptance
-- spec ⑤的成对臂：切片 token 进入判域（改前判成非路径 ⇒ 零判）；同 token 双 `Create` 报；切片内文件另起 `Create` 零拒绝；`Create` 晚于更早声明报；引文落在动词与裸续段之间 ⇒ 裸续段仍是声明（`·` 与 `；` 各一臂）
+- spec ⑤的成对臂：切片 token 进入判域（改前判成非路径 ⇒ 零判）；同 token 双 `Create` 报；切片内文件另起 `Create` 零拒绝；`Create` 晚于更早声明报；裸续段（不带自己的标签）仍是声明（`·` 与 `；` 各一臂）；自带不声明标签的续段（合成夹具，`测试` / `Tests:` / `Note:`）不承袭任何声明 ⇒ 零 finding（`·` 与 `；` 各一臂）
 - 引文两种形态的零拒绝臂（文件与切片各一）
 - 第二个消费方的臂：只有引文的 `Files` 行（括号与不声明标签各一）⇒ `emptyFileTasks` 不收该任务（读者契约不变、排除住准入），同时 `single-create` 不数那条引文
 - spec ⑥的等价臂：一份合成计划夹具（同时带文件 token 与切片 token，并带两种引文形状：括号里整体挪出的引用、`·` 续段里自带不声明标签的引用）跑两遍同一判据——切片域开与不开，`single-create` 的 finding **集**相同；臂自己印出准入收下的声明与被丢掉的引文，数字不由文档写定。不遍历 `docs/kairos/plans/**`：语料不是夹具（D101），对存量计划的普查是一次性测量，不进 Acceptance
@@ -279,13 +280,13 @@ none
 
 #### Produces
 - 验收条目发 `- \`:::fill subject\` — :::fill claim`（形状在行内）
-- `#### Files` 槽的标记文字点明两种形态（一个文件 token，或一个尾 `/` 的切片 token），不加样例行
+- `#### Files` 槽的标记文字点明两种形态（一个文件 token，或一个尾 `/` 的切片 token），且 `/` 坐在占位符**里面**（`:::fill file-path-or-slice-dir/`）——作者要替换的就是带斜杠的整个 token，不加样例行、不加槽旁散文（填槽会替换整行，散文只能留下来成为它所描述的那个 token）
 - 历史行仍整行四列发出；节标题仍为生成的 rank
 
 #### Steps
 - 验收条目改成双槽 — checkable: 生成的骨架该行以 `- \`` 开头且含两个填槽
-- `Files` 槽标记文字点明两形 — checkable: 该槽文字（与骨架其余字节同一语言，即英文）点名两种形态——一个文件 token，或一个以 `/` 结尾的切片 token；检查串取该槽自己的英文措辞，中文只住 `docs/kairos/**`
-- 不加样例行 — checkable: `#### Files` 仍只有一行槽
+- `Files` 槽标记文字点明两形 — checkable: 该槽整行等于 `:::fill file-path-or-slice-dir/`（英文，与骨架其余字节同一语言；语句 pin 住整行，故任何槽旁散文或删掉斜杠的拼写都红），`#### Files` 仍只有一行槽
+- 不加样例行 — checkable: `#### Files` 仍只有一行槽，且该槽的 `/` 在占位符内部——填槽值（如 `docs/adr/`）替换整行后仍是被读者认成切片的 token
 
 #### Acceptance
 - spec ⑪的成对臂：按新骨架逐槽填写得到的 phase-spec 一次过 `doc-contract`；把一处填槽的形状改坏 ⇒ 拒
@@ -421,3 +422,4 @@ none
 | v0.6 | 2026-11-29 | 评审四轮修复（docs-fix，按裁定改）：Task 7 的 wave 轴 Produces 改成**引用实测字节**——`CRITERIA_BODIES.wave` 的归因从句逐字留着，切片那句只加在旁边，两条读法同时成立（轮四 F1：按记忆改写那句会删掉 spec ⑮ 红臂依赖的豁免）；该 delta 在 `criteria.test.ts` 里两半各自成臂，文件补进 Task 7 的 Files，⑮ 的成对臂在三处进 Acceptance · Task 7 的 skill 字节探针改按既有整文件扫的形状，**指名被钉的字面句**「cheap hygiene the doc-contract gate would otherwise flag」并在两个文件上各自成臂（轮四 F2：按 `doc-contract` 词钉会因 `cdd-spec-writer` 的 `author-spec` 正当句永远绿不了，那句本任务不动） | [human] · Claude Opus 5 |
 | v0.7 | 2026-11-29 | 评审五轮修复（docs-fix，按裁定改）：Task 7 的 `author-plan` 粒度 bullet 补上粗化边界——切片是守一个不变式的那一段，不是任意目录，故精确路径留给不许猜的入口（组合根 · 重接的配置 · pin 自己的文件 · 名字即契约的文件），该边界另成一款进 Step 4 的 checkable（轮五 F1：spec §2.3 的边界原本没有任何任务承载） · Task 7 的探针验收行改成描述编辑**之后**的状态并点名编辑前两份 `SKILL.md` 都带着那句括号，删去把绿写成既有状态的那句误陈述（轮五 F2） · Task 11 的 `Consumes` 去掉任务计数、改说本相位每个先行任务的交付面，使 Task 10 的交付（digest 注释族与 `docs-fix` 提示改写）落在清扫面内（轮五 F3） | [human] · Claude Opus 5 |
 | v0.8 | 2026-11-29 | 分支评审一轮修复（fix，按裁定改）：Task 6 的引文改成**一条读者规则覆盖两种形态**——括号里的引用与自带不声明标签的续段一律交回 token（`claim: "none"` · 动词面 `other`），括号里的文本作为所在段的引文交出、它的引号不再落进段文字（改前 `- **Files**: (`a.ts`)` 读出路径 `` `` `` 的自造 token），标签自身带括号的行（`Modify (diagram evidence):`）不夺标签；新增「读者不自造 token」一 step，类注释与 `#segmentsOf` 注释同批改述这条单一规则；第二个消费方的臂补上括号形态 | [human] · Claude Opus 5 |
+| v0.9 | 2026-11-29 | 分支评审二轮修复（fix，按裁定改）：Task 6 的标签所有权改回「段自带标签即拥有其续段」——词汇表只决定 claim、不决定所有权，故 `测试` / `Tests:` / `Note:` 的后续段一律 `claim: "none"`，p21 task 7 的测试清单不再被读成第二个 `Create:`，plan 的成对夹具补分组拼写一条（`·` 与 `；` 各一臂） · Task 8 的 `#### Files` 槽改成 `:::fill file-path-or-slice-dir/`，斜杠坐在占位符内部——作者要替换的就是带斜杠的整个 token，骨架臂 pin 整行 | [human] · Claude Opus 5 |

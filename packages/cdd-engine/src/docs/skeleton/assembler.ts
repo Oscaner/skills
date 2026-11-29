@@ -414,12 +414,13 @@ export class SkeletonAssembler {
       ":::fill objective",
       "",
       "#### Files",
-      // The slot's NAME carries the fill's shape — both accepted forms, one file token or one
-      // slice token ending with `/` — and nothing sits beside the slot: filling replaces the
-      // whole line, so a description in that position could only be kept as content and would
-      // become the very token it describes. The section still carries one slot line: a sample
-      // row would teach the author to keep it.
-      ":::fill file-or-slice-paths",
+      // The slot's NAME carries the fill's shape — one file token, or one slice token whose
+      // trailing `/` is part of what the author replaces, so learning the form needs no prose
+      // and nothing sits beside the slot: filling replaces the whole line, and a description in
+      // that position could only be kept as content and would become the very token it
+      // describes. The section still carries one slot line: a sample row would teach the author
+      // to keep it.
+      ":::fill file-path-or-slice-dir/",
       "",
       "#### Consumes",
       ":::fill consumes",

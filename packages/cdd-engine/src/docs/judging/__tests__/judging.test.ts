@@ -875,19 +875,40 @@ describe("single-create's declared domain", () => {
     expect(findings[0]?.message).not.toContain("beta.ts");
   });
 
-  it("reads a bare continuation segment as a declaration even behind a citation", () => {
+  it("keeps a stated non-declaring label's continuations citations — never the label behind it", () => {
+    // The vocabulary decides a label's CLAIM, never its OWNERSHIP: a `Note:` segment states its
+    // own label, so the bare `docs/adr/` after it carries `none` and not the `Create:` from two
+    // segments back. A second task's `Create:` on it is therefore no double.
     for (const separator of ["·", "；"]) {
-      // The citation sits BETWEEN the verb and the bare token and states no claim of its own,
-      // so the carried label is still the last DECLARING segment's: `docs/adr/` is a `Create:`
-      // and the second task's `Create:` on it is the double the rule exists to report.
       const bytes = planWithFiles(
         `- Create: \`a.ts\` ${separator} Note: see the ADR ${separator} \`docs/adr/\``,
         "- Create: `docs/adr/`",
       );
-      expect(admittedInFiles(bytes)).toEqual(["a.ts", "docs/adr/", "docs/adr/"]);
-      const findings = singleCreateOf(bytes);
-      expect(findings).toHaveLength(1);
-      expect(findings[0]?.message).toContain("docs/adr/");
+      expect(admittedInFiles(bytes)).toEqual(["a.ts", "docs/adr/"]);
+      expect(singleCreateOf(bytes)).toEqual([]);
+    }
+  });
+
+  it("keeps a grouping label's test list out of the claim set — `测试` is not a creation", () => {
+    // The shape a plan writes for a task that extends an existing test file: the row states the
+    // new file, then a grouping label the claim table does not know, then the test paths. The
+    // label OWNS its continuations, so neither test path inherits the `Create:` three segments
+    // back; p21 task 7 reads this way, and a reader that carried the declaring label across the
+    // grouping spelling would report a second `Create:` on a plan that states none.
+    for (const label of ["测试", "Tests:"]) {
+      const row = `- Create: \`a.ts\` · ${label} \`t1.test.ts\` · \`t2.test.ts\``;
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes)).toEqual([
+        { path: "a.ts", verb: "create", claim: "create" },
+        { path: "t1.test.ts", verb: "other", claim: "none" },
+        { path: "t2.test.ts", verb: "other", claim: "none" },
+      ]);
+      // A later task re-declares the grouped path as `Create:` — a citation never met it.
+      expect(admittedInFiles(planWithFiles(row, "- Create: `t2.test.ts`"))).toEqual([
+        "a.ts",
+        "t2.test.ts",
+      ]);
+      expect(singleCreateOf(planWithFiles(row, "- Create: `t2.test.ts`"))).toEqual([]);
     }
   });
 

@@ -276,9 +276,11 @@ describe("the fill slots carry their shape", () => {
       body.push(line);
     }
     // One slot, no sample row, and NOTHING beside the slot: the fill replaces the whole line,
-    // so prose in the value position could only be kept as the content it describes.
+    // so prose in the value position could only be kept as the content it describes. The `/`
+    // sits INSIDE the placeholder — the form that makes a token a slice is part of what the
+    // author replaces, so the slot teaches it without a sentence to delete.
     expect(body).toHaveLength(1);
-    expect(body[0]).toBe(":::fill file-or-slice-paths");
+    expect(body[0]).toBe(":::fill file-path-or-slice-dir/");
   });
 });
 
@@ -301,7 +303,7 @@ const PLAN_FILLS: Readonly<Record<string, string>> = {
 };
 
 /** The `#### Files` slot exactly as the skeleton emits it. */
-const FILES_SLOT = ":::fill file-or-slice-paths";
+const FILES_SLOT = ":::fill file-path-or-slice-dir/";
 
 /** The plan's one task block, duplicated into two — the shape `single-create` judges. */
 const twoTaskPlan = (): string => {

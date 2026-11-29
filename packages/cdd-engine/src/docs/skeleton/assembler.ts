@@ -288,14 +288,12 @@ export class SkeletonAssembler {
     return this.#frontmatterTruth(skeleton, slot);
   }
 
-  /** The true value of a fixed/patterned front-matter key — the type, the injected day and the
-   *  fixed first version. An unknown truth key is a registry drift, loud never silent. */
+  /** The true value of a fixed/patterned front-matter key — the type and the injected day. An
+   *  unknown truth key is a registry drift, loud never silent. */
   #frontmatterTruth(skeleton: DocSkeleton, slot: SkeletonSlot): string {
     switch (slot.anchor) {
       case "doc-type":
         return skeleton.docType;
-      case "version":
-        return "v0.1";
       case "date":
         return this.#today;
     }

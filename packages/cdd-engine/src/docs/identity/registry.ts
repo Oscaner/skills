@@ -7,7 +7,9 @@
 // face (`project.ts`) — no hand-written duplicate of an anchor exists anywhere. The
 // elements are declared flat, one row per element, in the order a conforming document
 // carries them: the projections, the parser's section walk and the skeleton's slot order
-// all read that one order.
+// all read that one order. One cell is a generation fact rather than a judgment fact —
+// `skeleton: "omit"` on an element whose key the generated skeleton must not carry; the
+// reason sits on the element, so the projection holds no exclusion rule of its own.
 //
 // Rule zero (over the 200-line class limit): this module is a DATA table, not a class.
 // It exceeds the limit because a registry is methodology contract data — one row per
@@ -137,6 +139,12 @@ class Loc {
       : { from: Loc.ROOT, walk: "graphEdge", match };
   }
 }
+/** The declaration clause every registry table satisfies: one row states EVERY element
+ *  field, except the `skeleton` cell, which stays optional so a row that emits its key writes
+ *  nothing at all. `Required<RegistryElement>` would make the optional cell mandatory and
+ *  force an explicit `emit` on every row — the exact inverse of the declared default. */
+type RegistryRow = Required<Omit<RegistryElement, "skeleton">> & Pick<RegistryElement, "skeleton">;
+
 const OVERALL = [
   // overall — the charter: its head block, its charter facets and its four tables.
   // Header block — YAML front-matter keys (a frontmatter-home anchor IS the
@@ -157,13 +165,17 @@ const OVERALL = [
     home: "frontmatter",
     selector: Loc.frontmatter("doc-type"),
   },
+  // The version's home is the register's newest row: the head key is a coordinate the
+  // generator no longer emits, and a conforming document need not carry it. A document that
+  // still writes one keeps it, and its declared domain still judges the value.
   {
     anchor: "version",
-    presence: "required",
+    presence: "optional",
     valuePattern: "^v\\d+\\.\\d+$",
     refKind: "version-lineage",
     home: "frontmatter",
     selector: Loc.frontmatter("version"),
+    skeleton: "omit",
   },
   {
     anchor: "date",
@@ -561,7 +573,7 @@ const OVERALL = [
       3,
     ),
   },
-] as const satisfies readonly Required<RegistryElement>[];
+] as const satisfies readonly RegistryRow[];
 const PLAN = [
   // plan — the head block, the reserved task-block fields and the change register.
   // Header block — YAML front-matter keys (the frontmatter-home anchor IS the
@@ -585,11 +597,12 @@ const PLAN = [
   },
   {
     anchor: "version",
-    presence: "required",
+    presence: "optional",
     valuePattern: "^v\\d+\\.\\d+$",
     refKind: "version-lineage",
     home: "frontmatter",
     selector: Loc.frontmatter("version"),
+    skeleton: "omit",
   },
   {
     anchor: "date",
@@ -819,7 +832,7 @@ const PLAN = [
       2,
     ),
   },
-] as const satisfies readonly Required<RegistryElement>[];
+] as const satisfies readonly RegistryRow[];
 const PHASE_SPEC = [
   // phase-spec — the head block, the design double layer and the acceptance/constraint
   // surfaces.
@@ -844,11 +857,12 @@ const PHASE_SPEC = [
   },
   {
     anchor: "version",
-    presence: "required",
+    presence: "optional",
     valuePattern: "^v\\d+\\.\\d+$",
     refKind: "version-lineage",
     home: "frontmatter",
     selector: Loc.frontmatter("version"),
+    skeleton: "omit",
   },
   {
     anchor: "date",
@@ -889,6 +903,7 @@ const PHASE_SPEC = [
     refKind: "version-lineage",
     home: "frontmatter",
     selector: Loc.frontmatter("parent-version"),
+    skeleton: "omit",
   },
   // The double-layer design body.
   {
@@ -1055,7 +1070,7 @@ const PHASE_SPEC = [
       2,
     ),
   },
-] as const satisfies readonly Required<RegistryElement>[];
+] as const satisfies readonly RegistryRow[];
 const SINGLE_SPEC = [
   // single-spec — the lightest registry: the head block and four prose sections.
   // Header block — YAML front-matter keys (the frontmatter-home anchor IS the
@@ -1079,11 +1094,12 @@ const SINGLE_SPEC = [
   },
   {
     anchor: "version",
-    presence: "required",
+    presence: "optional",
     valuePattern: "^v\\d+\\.\\d+$",
     refKind: "version-lineage",
     home: "frontmatter",
     selector: Loc.frontmatter("version"),
+    skeleton: "omit",
   },
   {
     anchor: "date",
@@ -1191,7 +1207,7 @@ const SINGLE_SPEC = [
       2,
     ),
   },
-] as const satisfies readonly Required<RegistryElement>[];
+] as const satisfies readonly RegistryRow[];
 
 /** The four declared registries — the judgment data and the projection surfaces' single
  *  derivation source. */

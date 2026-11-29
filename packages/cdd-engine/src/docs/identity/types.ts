@@ -127,6 +127,10 @@ export interface RegistryElement {
   home: Home;
   /** Where the element sits — the location query, never a meaning. */
   selector: ElementLocation;
+  /** Whether the generated skeleton emits this element's key, or deliberately omits it.
+   *  Absent means `emit`. The cell lives ON THE ELEMENT so the reason a key is skipped is
+   *  declared beside the key itself, and the projection has ONE exclusion mechanism. */
+  skeleton?: "emit" | "omit";
 }
 
 /** One document type's full element registry. */

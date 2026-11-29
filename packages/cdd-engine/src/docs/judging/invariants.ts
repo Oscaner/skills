@@ -37,6 +37,7 @@ import path from "node:path";
 import type { RepoPath } from "../../env/paths/root.ts";
 import type { FrontMatter } from "../grammar/frontmatter.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
+import { Lineage } from "../grammar/lineage.ts";
 import { MarkdownTree } from "../grammar/markdown-tree.ts";
 import type { TaskBlock } from "../grammar/types.ts";
 import type {
@@ -56,6 +57,7 @@ import type {
   DeclaredRegistries,
   DocFace,
   DocType,
+  ElementLocation,
   ElementRegistry,
   RegistryElement,
 } from "../identity/types.ts";
@@ -342,10 +344,10 @@ export abstract class Invariant {
   }
 
   /** The numeric comparison rank of a version token — the lineage's newest row is a NUMERIC
-   *  read (`v0.10` outranks `v0.9`), never a lexical one. */
+   *  read (`v0.10` outranks `v0.9`), never a lexical one. The ordering itself lives in ONE
+   *  place (`Lineage.rankOf`), so this plane holds no second `major · minor` expression. */
   protected versionRank(version: string): number {
-    const [major, minor] = version.replace(/^v/, "").split(".");
-    return Number(major) * 1_000_000 + Number(minor);
+    return Lineage.rankOf(version);
   }
 
   /** The doc's Change-history row versions, in row order — the ONE lineage identity read
@@ -491,7 +493,7 @@ export class PresenceInvariant extends Invariant {
           this.finding(
             ctx,
             element.anchor,
-            `missing required element: ${element.anchor}`,
+            `missing required element: ${element.anchor}${PresenceInvariant.#declaredClause(element)}`,
             `add the "${element.anchor}" key to the document's front matter`,
           ),
         );
@@ -502,7 +504,7 @@ export class PresenceInvariant extends Invariant {
           this.finding(
             ctx,
             element.anchor,
-            `missing required element: ${element.anchor}`,
+            `missing required element: ${element.anchor}${PresenceInvariant.#declaredClause(element)}`,
             `add the "${element.anchor}" ${element.home} element to the document`,
           ),
         );
@@ -573,7 +575,10 @@ export class PresenceInvariant extends Invariant {
       .map((element) => element.anchor.slice("#### ".length));
   }
 
-  /** The per-task-block field surface — every required task-field key of a plan. */
+  /** The per-task-block field surface — every required task-field key of a plan. The repair
+   *  names the declared `#### Key` shape and never a bullet form: the section set of a
+   *  heading-shaped block is read from its headings alone, so a `- **Key**:` line could not
+   *  satisfy the element it was offered for. */
   #taskFieldPresence(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const findings: FindingDraft[] = [];
@@ -581,17 +586,57 @@ export class PresenceInvariant extends Invariant {
       const keys = new Set(block.sections.map((section) => section.key));
       for (const key of this.#requiredFieldKeys(ctx)) {
         if (keys.has(key)) continue;
+        const element = this.elementOf(ctx, `#### ${key}`);
+        const clause = element === undefined ? "" : PresenceInvariant.#declaredClause(element);
         findings.push(
           this.finding(
             ctx,
             `**${key}**`,
-            `task ${block.id} carries no **${key}** field`,
-            `add the - **${key}**: line to ### Task ${block.id}:`,
+            `task ${block.id} carries no **${key}** field${clause}`,
+            `add the "#### ${key}" heading to the task block`,
           ),
         );
       }
     }
     return findings;
+  }
+
+  /** The declared shape and host section a rejection delivers — the element's own
+   *  `valuePattern`, verbatim, plus the nearest heading literal above its declared location.
+   *  Two unreadable cells answer with the other alone: a location that starts at the document
+   *  root (a front-matter key, a task block's reserved section, a step leaf, a graph edge) has
+   *  no heading to name, and an element that declares no value shape has no shape half. */
+  static #declaredClause(element: RegistryElement): string {
+    const shape =
+      element.valuePattern === undefined ? null : `the declared shape is ${element.valuePattern}`;
+    const host = PresenceInvariant.#hostSection(element.selector.from);
+    if (shape !== null && host !== null) return ` — ${shape} under ${host}`;
+    if (shape !== null) return ` — ${shape}`;
+    if (host !== null) return ` — the element lives under ${host}`;
+    return "";
+  }
+
+  /** The nearest heading literal above one location — the host section a repair names. The
+   *  read walks the declared scope chain, so a table row (whose `from` is a table, several
+   *  hops below its section) and a prose bullet (whose `from` IS its heading) answer through
+   *  one pass. A task block's `#### Key` field is a heading literal too, so a value line under
+   *  it names that field. A pattern match names no literal and is skipped. */
+  static #hostSection(scope: "root" | ElementLocation): string | null {
+    let current: "root" | ElementLocation = scope;
+    while (current !== "root") {
+      const literal = PresenceInvariant.#headingLiteral(current);
+      if (literal !== null) return literal;
+      current = current.from;
+    }
+    return null;
+  }
+
+  /** The heading literal one location declares, when it declares one. */
+  static #headingLiteral(location: ElementLocation): string | null {
+    if (typeof location.match !== "string") return null;
+    if (location.walk === "heading") return location.match;
+    if (location.walk === "taskField" && location.match.startsWith("#")) return location.match;
+    return null;
   }
 }
 

@@ -27,8 +27,14 @@ import {
   type IndexedDocument,
 } from "../closure.ts";
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
-import type { FindingDraft, InjectedGraphIssue, Invariant, LedgerFacts } from "../invariants.ts";
-import { LinkTargetShape } from "../invariants.ts";
+import type {
+  FindingDraft,
+  InjectedGraphIssue,
+  Invariant,
+  JudgeContext,
+  LedgerFacts,
+} from "../invariants.ts";
+import { LinkTargetShape, PresenceInvariant } from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
 import {
   type DocRuleDeclaration,
@@ -748,6 +754,109 @@ describe("every declared rule's paired fixture", () => {
       expect(findings).toEqual([]);
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// the presence rejection's declared shape
+// ---------------------------------------------------------------------------
+
+/** A phase-spec whose acceptance list carries ONLY the bad entry: the list locator's own
+ *  shape (`- ` then an inline-code span) is exactly what the entry misses. */
+const BAD_ENTRY = doctored(SPEC, [["- `it passes`", "- ① the first item"]]);
+
+describe("the presence rejection's declared shape", () => {
+  it("delivers the declared shape and the host section it lives under", () => {
+    const findings = judgeOver({ registry: [rowOf("presence")] }).judge(
+      inputOf("phase-spec", BAD_ENTRY),
+    );
+    expect(findings.map((finding) => finding.field)).toEqual(["Acceptance entry"]);
+    expect(findings[0]?.message).toBe(
+      "missing required element: Acceptance entry — the declared shape is ^- ` under ### Acceptance criteria",
+    );
+  });
+
+  it("is silent once the entry carries the shape the declaration names", () => {
+    expect(judgeOver({ registry: [rowOf("presence")] }).judge(inputOf("phase-spec", SPEC))).toEqual(
+      [],
+    );
+  });
+
+  it("stays silent when the bad entry sits beside a compliant one — the measured shape", () => {
+    // The locator filters by shape, so the mixed document never becomes an absence. This arm
+    // records what the engine does; it is not a target.
+    const mixed = doctored(SPEC, [["- `it passes`", "- `it passes`\n- ① a bad item"]]);
+    expect(
+      judgeOver({ registry: [rowOf("presence")] }).judge(inputOf("phase-spec", mixed)),
+    ).toEqual([]);
+  });
+
+  it("names the shape alone where the location starts at the document root", () => {
+    // A front-matter key and a task block's reserved section share the root default, so
+    // neither has a heading to name.
+    const noTitle = doctored(SPEC, [["title: Fixture spec\n", ""]]);
+    const frontmatter = judgeOver({ registry: [rowOf("presence")] }).judge(
+      inputOf("phase-spec", noTitle),
+    );
+    expect(frontmatter.map((finding) => finding.field)).toEqual(["title"]);
+    expect(frontmatter[0]?.message).toBe(
+      "missing required element: title — the declared shape is ^.+$",
+    );
+    expect(frontmatter[0]?.message).not.toContain("under ");
+
+    const noSteps = doctored(PLAN, [["#### Steps\n\n- act — checkable: it passes\n\n", ""]]);
+    const steps = judgeOver({ registry: [rowOf("presence")] })
+      .judge(inputOf("plan", noSteps))
+      .filter((finding) => finding.field === "**Steps**");
+    expect(steps).toHaveLength(1);
+    expect(steps[0]?.message).toContain("the declared shape is ^#### Steps$");
+    expect(steps[0]?.message).not.toContain("under ");
+  });
+
+  it("names only the host when the element declares no value shape", () => {
+    const context = judgeOver({}).contextOf(inputOf("phase-spec", BAD_ENTRY));
+    const shapeless: JudgeContext = {
+      ...context,
+      registries: {
+        ...declaredRegistries,
+        "phase-spec": {
+          docType: "phase-spec",
+          elements: declaredRegistries["phase-spec"].elements.map((element) => {
+            if (element.anchor !== "Acceptance entry") return element;
+            const { valuePattern, ...rest } = element;
+            return rest as typeof element;
+          }),
+        },
+      },
+    };
+    const drafts = new PresenceInvariant().evaluate(shapeless);
+    expect(drafts.map((draft) => draft.field)).toEqual(["Acceptance entry"]);
+    expect(drafts[0]?.message).toBe(
+      "missing required element: Acceptance entry — the element lives under ### Acceptance criteria",
+    );
+    expect(drafts[0]?.message).not.toContain("the declared shape");
+  });
+
+  it("offers the reserved-section shape, never the bullet it could not satisfy", () => {
+    const noSteps = doctored(PLAN, [["#### Steps\n\n- act — checkable: it passes\n\n", ""]]);
+    const findings = judgeOver({ registry: [rowOf("presence")] })
+      .judge(inputOf("plan", noSteps))
+      .filter((finding) => finding.field === "**Steps**");
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.fix).not.toContain("- **Steps**:");
+
+    // The bullet the old repair proposed is a dead end: a `#### `-headed block's section set
+    // is read from its headings alone, so the same document still refuses.
+    const bullet = doctored(PLAN, [
+      [
+        "#### Steps\n\n- act — checkable: it passes",
+        "- **Steps**:\n\n- act — checkable: it passes",
+      ],
+    ]);
+    const still = judgeOver({ registry: [rowOf("presence")] })
+      .judge(inputOf("plan", bullet))
+      .filter((finding) => finding.field === "**Steps**");
+    expect(still).toHaveLength(1);
+  });
 });
 
 // ---------------------------------------------------------------------------

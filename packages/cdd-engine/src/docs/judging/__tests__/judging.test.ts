@@ -778,6 +778,18 @@ const declaredInFiles = (bytes: string): readonly string[] =>
     .blocks()
     .flatMap((block) => FileDeclarations.of(block).map((declaration) => declaration.path));
 
+/** The declarations the ADMISSION keeps — the reader's output minus its non-claiming records.
+ *  A citation's token comes back from the reader with claim `none` (its contract, and the
+ *  reason `emptyFileTasks` cannot move), and the gate is what drops it. */
+const admittedInFiles = (bytes: string): readonly string[] =>
+  TaskBlocks.parse(bytes, "plan")
+    .blocks()
+    .flatMap((block) =>
+      FileDeclarations.of(block)
+        .filter((declaration) => declaration.claim !== "none")
+        .map((declaration) => declaration.path),
+    );
+
 /** Every backticked token on the fixture's `Files` lines — the candidate set the admission
  *  gate chooses from, citation tokens included. */
 const filesCandidates = (bytes: string): readonly string[] => {
@@ -848,12 +860,56 @@ describe("single-create's declared domain", () => {
     expect(findings[0]?.message).not.toContain("beta.ts");
   });
 
+  it("reads a bare continuation segment as a declaration even behind a citation", () => {
+    for (const separator of ["·", "；"]) {
+      // The citation sits BETWEEN the verb and the bare token and states no claim of its own,
+      // so the carried label is still the last DECLARING segment's: `docs/adr/` is a `Create:`
+      // and the second task's `Create:` on it is the double the rule exists to report.
+      const bytes = planWithFiles(
+        `- Create: \`a.ts\` ${separator} Note: see the ADR ${separator} \`docs/adr/\``,
+        "- Create: `docs/adr/`",
+      );
+      expect(admittedInFiles(bytes)).toEqual(["a.ts", "docs/adr/", "docs/adr/"]);
+      const findings = singleCreateOf(bytes);
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.message).toContain("docs/adr/");
+    }
+  });
+
   it("keeps a continuation segment's own non-declaring label a citation", () => {
     const bytes = planWithFiles(
       "- Create: `a.ts` · its twin in `packages/engine/source/beta.ts` · see `docs/future/`",
     );
-    expect(declaredInFiles(bytes)).toEqual(["a.ts"]);
+    // The READER's contract is unchanged: every token it can read comes back, the citation's
+    // with claim `none`, so `frame.ts#emptyFilesOf` cannot move. The exclusion is the gate's.
+    expect(declaredInFiles(bytes)).toEqual([
+      "a.ts",
+      "packages/engine/source/beta.ts",
+      "docs/future/",
+    ]);
+    expect(admittedInFiles(bytes)).toEqual(["a.ts"]);
     expect(singleCreateOf(bytes)).toEqual([]);
+  });
+
+  it("keeps a citation-only `Files` row a real declaration for the reader — the second consumer", () => {
+    // `frame.ts#emptyFilesOf` reads `.length === 0` to fill `emptyFileTasks`, which the
+    // implement completion gate reads as a verification wave. A row that cites its paths must
+    // therefore still come back as a declaration, not as an empty Files cell.
+    const bytes = planWithFiles("- See `docs/adr/` for the ADRs this slice follows");
+    expect(declaredInFiles(bytes)).toEqual(["docs/adr/"]);
+    expect(admittedInFiles(bytes)).toEqual([]);
+    expect(singleCreateOf(bytes)).toEqual([]);
+  });
+
+  it("keeps the three rejections its slice read declares out of the domain", () => {
+    // The bare `/`, a pattern slice and an empty middle segment are behaviour the class
+    // comment claims and no widening of the slice read may quietly start admitting.
+    for (const token of ["/", "<slug>/", "docs//"]) {
+      expect(SingleCreateInvariant.declared(token)).toBe(false);
+      expect(
+        singleCreateOf(planWithFiles(`- Create: \`${token}\``, `- Create: \`${token}\``)),
+      ).toEqual([]);
+    }
   });
 
   it("builds no containment relation — a slice and a file inside it are two tokens", () => {
@@ -881,7 +937,7 @@ describe("single-create's declared domain", () => {
     const off = new SingleCreateInvariant((token) => PathShape.pathOf(token) !== null).evaluate(
       context,
     );
-    const admittedOn = declaredInFiles(fixture);
+    const admittedOn = admittedInFiles(fixture);
     const admittedOff = admittedOn.filter((token) => PathShape.pathOf(token) !== null);
     const candidates = filesCandidates(fixture);
     const droppedOn = without(candidates, admittedOn);

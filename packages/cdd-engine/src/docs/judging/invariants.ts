@@ -1903,13 +1903,16 @@ export interface FileDeclaration {
 
 /**
  * FileDeclarations — the `Files` row read the `single-create` rule judges. Invariant: one
- * line yields one declaration per DECLARED path token, each carrying the reading of the label
- * its own segment states, so a `Test:` segment never re-labels the paths it follows.
+ * line yields one declaration per the path tokens it can read, each carrying the reading of the
+ * label its own segment states, so a `Test:` segment never re-labels the paths it follows.
  *
- * Whether a token is declared is a fact of the prose, never of the token's shape. A bare
- * continuation segment (`·` · `；` · `、` · `;`) carries the verb of the segment before it and
- * IS a declaration; a parenthetical span and a continuation stating its own non-declaring
- * label (`its twin in …` · `Note: …`) are CITATIONS, and their tokens never enter the set.
+ * A token's claim is a fact of the prose, never of the token's shape — and the fact is judged
+ * by the CONSUMER, never here: this reader hands back the citation's tokens too, with claim
+ * `none`, so `frame.ts#emptyFilesOf` still sees a `Files` row that names paths. A bare
+ * continuation segment (`·` · `；` · `、` · `;`) carries the label of the LAST DECLARING
+ * segment before it and IS a declaration; a parenthetical span and a continuation stating its
+ * own non-declaring label (`its twin in …` · `Note: …`) are CITATIONS, and a citation neither
+ * claims its tokens nor re-labels the segments after it.
  * The separator split therefore runs outside parentheses and outside inline-code spans: a `；`
  * inside a citation — or a `·` inside a path — never cuts a segment.
  *
@@ -1995,7 +1998,8 @@ export class FileDeclarations {
 
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper
    *  stripped, the line split into segments, and each segment read on both faces. A segment
-   *  that states its own non-declaring label is a citation and contributes nothing. */
+   *  stating a declaring label lends that label to the bare continuations after it; a segment
+   *  stating a non-declaring label (a citation) neither claims its tokens nor lends anything. */
   static #ofLine(line: string): readonly FileDeclaration[] {
     const body = line
       .replace(/^[-*+](?:\s+|$)/, "")
@@ -2007,15 +2011,16 @@ export class FileDeclarations {
     let claim: FileClaim = "none";
     for (const segment of FileDeclarations.#segmentsOf(body)) {
       const label = FileDeclarations.#labelOf(segment);
-      let value = segment;
-      if (label !== null) {
-        verb = FileDeclarations.verbOf(label.label);
-        claim = FileDeclarations.claimOf(label.label);
-        value = label.rest;
+      // A labelled segment reads on its OWN label; a bare continuation carries the last
+      // declaring segment's — and only a declaring label becomes the one carried forward.
+      const face: FileVerb = label === null ? verb : FileDeclarations.verbOf(label.label);
+      const claims: FileClaim = label === null ? claim : FileDeclarations.claimOf(label.label);
+      if (label !== null && claims !== "none") {
+        verb = face;
+        claim = claims;
       }
-      if (label !== null && claim === "none") continue;
-      for (const target of FileDeclarations.#tokensOf(value)) {
-        declarations.push({ path: target, verb, claim });
+      for (const target of FileDeclarations.#tokensOf(label === null ? segment : label.rest)) {
+        declarations.push({ path: target, verb: face, claim: claims });
       }
     }
     return declarations;
@@ -2132,7 +2137,9 @@ export class SingleCreateInvariant extends Invariant {
    *  tasks whose row carries the canonical `Create:` verb. A path is counted once per task:
    *  an inline restatement of the same row is one declaration. Tokens outside the declared
    *  domain (`<slug>`, a bare word, a `#`-member, the bare `/`) name no location and claim
-   *  nothing. */
+   *  nothing. This admission is also where the prose fact is judged: the reader hands back a
+   *  citation's token with claim `none`, so the citation exclusion lives HERE, not in the
+   *  reader — `frame.ts#emptyFilesOf` keeps reading the row as a file change. */
   #claimSets(ctx: JudgeContext): ReadonlyMap<string, ReadonlyMap<number, boolean>> {
     const paths = new Map<string, Map<number, boolean>>();
     for (const block of this.tasks(ctx)) {

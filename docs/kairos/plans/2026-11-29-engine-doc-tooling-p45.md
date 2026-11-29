@@ -201,21 +201,26 @@ none
 #### Produces
 - 准入条件：一个 `Files` token 进声明集当且仅当所在语句在声明它；形态两类——文件（无尾 `/`）与切片（尾 `/` 且前缀非空，故单独的 `/` 不是切片）
 - `FileDeclarations` 与 `PathShape` 的契约不变；切片读法与切分顺序住本任务的实现，配成对夹具
+- 排除住准入，不往读者搬：读者的每条路径记录照旧交出（引文的带 `claim: "none"`），声明与否由 `SingleCreateInvariant#claimSets` 判——`run/advance/frame.ts#emptyFilesOf` 的 `.length === 0` 是同一读者的第二个消费方，读者少交一条就换了那条完成判据的输入
+- 续段携带的标签取自**最后一个声明它的段**：引文段既不声明自己的 token，也不接过续段的标签
 - 域声明住 `SingleCreateInvariant` 的类注释（不新开渲染面）
 
 #### Steps
 - 准入认得切片 token — checkable: `- Create: docs/adr/` 进入声明集
 - 裸续段是声明 — checkable: `- Create: ``a.ts`` · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报（`；` 续段同臂）
-- 引文不进 — checkable: `- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 与自带一个不声明任何东西的标签的续段都不产生第二份声明
+- 引文不夺续段的标签 — checkable: `- Create: ``a.ts`` · Note: see the ADR · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报（引文在动词与裸续段之间，同一 finding）
+- 引文不进 — checkable: `- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 与自带一个不声明任何东西的标签的续段都不产生第二份声明；读者仍交出它们的 token（`claim: "none"`），所以一条只有引文的 `Files` 行仍是非空声明（`emptyFileTasks` 不动）
 - 同 token 双 `Create` 仍报 — checkable: 两个任务都 `Create: docs/adr/` ⇒ 一条 finding
 - `Create` 晚于同一 token 的更早声明仍报 — checkable: 成对夹具红
 - 不建包含关系 — checkable: 早波声明切片 + 后波在其内声明文件 ⇒ 零 finding
 
 #### Acceptance
-- spec ⑤的成对臂：切片 token 进入判域（改前判成非路径 ⇒ 零判）；同 token 双 `Create` 报；切片内文件另起 `Create` 零拒绝；`Create` 晚于更早声明报
+- spec ⑤的成对臂：切片 token 进入判域（改前判成非路径 ⇒ 零判）；同 token 双 `Create` 报；切片内文件另起 `Create` 零拒绝；`Create` 晚于更早声明报；引文落在动词与裸续段之间 ⇒ 裸续段仍是声明（`·` 与 `；` 各一臂）
 - 引文两种形态的零拒绝臂（文件与切片各一）
+- 第二个消费方的臂：只有引文的 `Files` 行 ⇒ `emptyFileTasks` 不收该任务（读者契约不变、排除住准入），同时 `single-create` 不数那条引文
 - spec ⑥的等价臂：一份合成计划夹具（同时带文件 token 与切片 token，并带两种引文形状：括号里整体挪出的引用、`·` 续段里自带不声明标签的引用）跑两遍同一判据——切片域开与不开，`single-create` 的 finding **集**相同；臂自己印出准入收下的声明与被丢掉的引文，数字不由文档写定。不遍历 `docs/kairos/plans/**`：语料不是夹具（D101），对存量计划的普查是一次性测量，不进 Acceptance
 - 规则表行数不增
+- 切片读法的三条拒绝各一臂（零 finding 行）：`/` · `<slug>/` · `docs//` 各自被两个任务 `Create:` ⇒ 无 finding，故类注释写下的域边界有可执行的后盾
 
 #### DependsOn
 4

@@ -2086,6 +2086,22 @@ describe("the booked verdict", () => {
     );
   });
 
+  it("keeps a citation-only `Files` row a declared file change — the completion gate's input", () => {
+    // `single-create` stops counting a citation, but the ROW still names a path: it is not an
+    // empty `Files` cell, so a wave that cites its paths never reads as a verification wave —
+    // the shape that would accept a zero-commit round on evidence it never promised.
+    const fx = fixture();
+    oneTaskPlan(
+      fx,
+      [{ id: 1, dependsOn: "none" }],
+      ["- See `docs/adr/` for the ADRs this slice follows"],
+    );
+    const assembled = fx.frame.of(waveRequest());
+    expect(assembled.kind).toBe("frame");
+    if (assembled.kind !== "frame") return;
+    expect([...assembled.emptyFileTasks]).toEqual([]);
+  });
+
   it("refuses a work round whose test evidence is missing or off-contract", async () => {
     // The evidence gate is a WORK round's own debt on a task face; the file's three failure
     // shapes each book their own hard entry and withhold the target action.

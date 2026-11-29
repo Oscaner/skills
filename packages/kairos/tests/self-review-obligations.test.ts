@@ -4,7 +4,8 @@
 //
 //   ① the self-review POINTER (×2) — `cdd-spec-writer` and `cdd-plan` name the
 //      skill-anatomy contract's `SELF_REVIEW_OBLIGATIONS` registry instead of restating
-//      the four questions (the registration itself is pinned in skill-anatomy.test.ts);
+//      the registered questions (the registration itself is pinned in
+//      skill-anatomy.test.ts);
 //   ② the APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
 //      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) submits the artifact and stops;
 //   ③ the WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
@@ -24,6 +25,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+
+import { SELF_REVIEW_OBLIGATIONS } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
@@ -60,13 +63,19 @@ const TOKENS = {
  *  rule). */
 const RUBRIC_RESTATEMENTS = ["declared acceptance gate", "a legal input escapes", "set aside"];
 
-/** The four self-review questions' titles — registered in the contract (§7.1); a
- *  pointer must not carry a second copy of the body. */
-const QUESTION_TITLES = [
+/** The registered self-review questions' titles — the shipped-face baseline the
+ *  no-restatement pin below carries (§7.1). The register in `skill-anatomy.ts` is the
+ *  single home; this list may not roam from it, and the equality pin does the tying:
+ *  a registry row added, reworded or dropped without the matching edit here reddens
+ *  that pin by naming the title, so the no-restatement arm can never go quiet for an
+ *  obligation the list has not heard of. */
+const QUESTION_TITLES: readonly string[] = [
   "Evidence before assertion",
   "Two-axis self-check",
-  "Fix what the self-check finds",
+  "Fix what the self-check finds, in this round",
   "A self-check never replaces the review",
+  "An assertion lives where it can be refuted",
+  "A tree fact is checked in the round that writes it",
 ];
 
 /**
@@ -116,7 +125,7 @@ class SkillSurface {
 
 const SURFACE = SkillSurface.of();
 
-describe("P22 §7.1 — the four self-review questions are pointed at, never restated", () => {
+describe("P22 §7.1 — the self-review questions are pointed at, never restated", () => {
   it("the pointer lands in exactly the two authoring flows and in no other skill", () => {
     expect(SURFACE.carrying(TOKENS.registry)).toEqual([...SELF_REVIEW_POINTERS].sort());
   });
@@ -177,6 +186,18 @@ describe("P22 §4 — the dispatch child's output has one named home (`cdd-dev`)
     const sentence = SURFACE.clauseOf("cdd-dev", TOKENS.roundLog);
     expect(sentence).toContain(TOKENS.blockedChannel);
     expect(sentence).toContain("stderr");
+  });
+});
+
+describe("P22 §7.1 — the pinned title list is the register's, not a copy of it", () => {
+  it("every registered question is pinned, and the list pins nothing unregistered", () => {
+    const registered = SELF_REVIEW_OBLIGATIONS.map((row) => row.question);
+    const unlisted = registered.filter((question) => !QUESTION_TITLES.includes(question));
+    const unregistered = QUESTION_TITLES.filter((title) => !registered.includes(title));
+    expect(
+      { unlisted, unregistered },
+      `QUESTION_TITLES has roamed from SELF_REVIEW_OBLIGATIONS — unlisted: ${JSON.stringify(unlisted)}, unregistered: ${JSON.stringify(unregistered)}`,
+    ).toEqual({ unlisted: [], unregistered: [] });
   });
 });
 

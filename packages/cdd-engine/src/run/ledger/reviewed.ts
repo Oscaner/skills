@@ -1,8 +1,8 @@
 // packages/cdd-engine/src/run/ledger/reviewed.ts
-// Which version of its input a round reviewed.
+// Which digest of its input a round reviewed.
 //
 // A review round concludes about bytes; the line it concluded about reopens when those
-// bytes move. That requires one recorded fact — the identity of the version this round
+// bytes move. That requires one recorded fact — the identity of the digest this round
 // read — and one comparison against what the input holds now. Both live here: the record
 // is a value (kind · path · hash), and the read face answers `same` / `drift` / no fact.
 //
@@ -21,7 +21,7 @@
 // holds 40-hex cells, while a cell this tree may meet is 64 hex. The basis is therefore read
 // off the cell — its hex width — and one fold in this file answers it for the writer and the
 // reader alike. Comparing a recorded digest against a digest of another basis would answer
-// `drift` for every version the shipped engine reviewed.
+// `drift` for every digest the shipped engine reviewed.
 
 import { createHash } from "node:crypto";
 
@@ -51,7 +51,7 @@ const DIGEST_HEX: readonly (readonly [DigestBasis, RegExp])[] = [
 /** The three-value drift face: `same` · `drift` · no record (null). */
 export type Drift = "same" | "drift";
 
-/** One reviewed version — the input's identity as the round read it. */
+/** One reviewed digest — the input's identity as the round read it. */
 export interface ReviewedFacts {
   /** Which input the identity describes. */
   readonly kind: ReviewedKind;
@@ -68,7 +68,7 @@ export interface ReviewedFacts {
 }
 
 /**
- * ReviewedIdentity — the version a round reviewed. Invariant: the hash is derived from the
+ * ReviewedIdentity — the digest a round reviewed. Invariant: the hash is derived from the
  * bytes alone on the record's own basis, so two records of the same text are the same
  * identity and a changed text can never compare equal.
  */
@@ -84,7 +84,7 @@ export class ReviewedIdentity {
       throw new Error(`ReviewedIdentity: "${String(facts.kind)}" is not a reviewed input kind`);
     }
     if (facts.path.trim().length === 0) {
-      throw new Error("ReviewedIdentity: a reviewed version names no input path");
+      throw new Error("ReviewedIdentity: a reviewed digest names no input path");
     }
     const basis = ReviewedIdentity.basisOf(facts.hash);
     if (basis === null) {
@@ -114,7 +114,7 @@ export class ReviewedIdentity {
     return createHash(basis).update(content, "utf8").digest("hex");
   }
 
-  /** Whether two records describe the same version of the same input. A different kind, a
+  /** Whether two records describe the same digest of the same input. A different kind, a
    *  different path or a different basis is a drift even when the digests read alike: the
    *  identity is the whole triple, never the hash alone. */
   sameAs(other: ReviewedIdentity): boolean {
@@ -126,7 +126,7 @@ export class ReviewedIdentity {
     );
   }
 
-  /** Judge this record against the input's CURRENT bytes — `same` when the version has
+  /** Judge this record against the input's CURRENT bytes — `same` when the digest has
    *  not moved, `drift` when it has. The current bytes are digested on the recorded basis:
    *  a sha1 cell is compared against a sha1, never against a digest of another shape. */
   driftFrom(content: string): Drift {

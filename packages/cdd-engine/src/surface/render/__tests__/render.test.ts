@@ -913,7 +913,7 @@ describe("the brief", () => {
   /** The plan's ONE parse, as the caller hands it over — the short renderer owns no parser. */
   const blocksOf = () => BriefRenderer.blocksOf(PLAN);
 
-  it("projects the same plan to the same bytes twice — no render state rides the reviewed version", () => {
+  it("projects the same plan to the same bytes twice — no render state rides the reviewed digest", () => {
     const first = brief.taskBody(PLAN, blocksOf(), [1]);
     expect(brief.taskBody(PLAN, blocksOf(), [1])).toBe(first);
     const pair = brief.taskBody(PLAN, blocksOf(), [1, 2]);

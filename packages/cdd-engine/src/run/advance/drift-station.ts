@@ -3,10 +3,10 @@
 //
 // INVARIANT — the FIRST upstream face that holds the request owns the refusal, and the two
 // faces hold it in two different ways:
-//   · a DOCUMENT face holds it when it was WORKED and its document moved past the version
+//   · a DOCUMENT face holds it when it was WORKED and its document moved past the digest
 //     its review bound — the `doc-drift` row, with both digest ends;
 //   · the WAVE face holds it in two rows, the brief's movement FIRST: an OPEN batch whose
-//     task-only projection moved past the version its review bound owns the `brief-drift` row
+//     task-only projection moved past the digest its review bound owns the `brief-drift` row
 //     and the review that batch owes (never the frontier's round — a batch that is not the
 //     frontier would otherwise be told to run somebody else's review); with no open batch
 //     moved, an entered and unexhausted wave face owns the round above the request, so the
@@ -58,9 +58,9 @@ export interface DriftDiagnosis {
   /** The moved identity's coordinate, on the one repo-relative basis — a document path, or
    *  the wave line's batch key. */
   readonly line: string;
-  /** The version the completed review bound. */
+  /** The digest the completed review bound. */
   readonly recorded: string;
-  /** The version the identity holds now. */
+  /** The digest the identity holds now. */
   readonly current: string;
 }
 

@@ -9,8 +9,6 @@
 //                  phase-design-spec-is-phase-spec;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
-//                  change-history-latest-matches-front-matter ·
-//                  front-matter-version-in-lineage ·
 //                  change-history-row-not-in-other-table · list-marker-not-doubled;
 //                 the identity legs — task-id-unique · phase-id-unique;
 //                 the shape gate — line-coordinate · live-arithmetic ·
@@ -37,25 +35,24 @@ import path from "node:path";
 import type { RepoPath } from "../../env/paths/root.ts";
 import type { FrontMatter } from "../grammar/frontmatter.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
-import { MarkdownTree } from "../grammar/markdown-tree.ts";
+import { Lineage } from "../grammar/lineage.ts";
+import type { MarkdownTree } from "../grammar/markdown-tree.ts";
 import type { TaskBlock } from "../grammar/types.ts";
 import type {
   ChainLink,
   DesignGroup,
-  OverallParsed,
   ParsedDoc,
   ParsedTable,
   SectionBlock,
 } from "../identity/doc-parse.ts";
-import { docTypeParsers } from "../identity/doc-parse.ts";
 import type { DocShape, DocSkeleton, DocSlices, ElementSlice } from "../identity/project.ts";
 import { FaceMap } from "../identity/registry.ts";
 import type { Translator } from "../identity/translate.ts";
-import { RowSource } from "../identity/translate.ts";
 import type {
   DeclaredRegistries,
   DocFace,
   DocType,
+  ElementLocation,
   ElementRegistry,
   RegistryElement,
 } from "../identity/types.ts";
@@ -331,21 +328,11 @@ export abstract class Invariant {
     return table.rows.filter((row) => row.length === width);
   }
 
-  /** The anchored cell-0 versions of EVERY change-history body row, whatever its width.
-   *  Membership is the one read a shape-ragged row must not starve: when the header version
-   *  lives only on the newest row and that row hard-wraps, the version is still the
-   *  document's own lineage (its shape is a separate defect). */
-  protected membershipVersions(ctx: JudgeContext): readonly string[] {
-    return this.changeHistory(ctx)
-      .rows.map((row) => this.lineageVersion(row))
-      .filter((version) => version !== null) as readonly string[];
-  }
-
   /** The numeric comparison rank of a version token — the lineage's newest row is a NUMERIC
-   *  read (`v0.10` outranks `v0.9`), never a lexical one. */
+   *  read (`v0.10` outranks `v0.9`), never a lexical one. The ordering itself lives in ONE
+   *  place (`Lineage.rankOf`), so this plane holds no second `major · minor` expression. */
   protected versionRank(version: string): number {
-    const [major, minor] = version.replace(/^v/, "").split(".");
-    return Number(major) * 1_000_000 + Number(minor);
+    return Lineage.rankOf(version);
   }
 
   /** The doc's Change-history row versions, in row order — the ONE lineage identity read
@@ -491,7 +478,7 @@ export class PresenceInvariant extends Invariant {
           this.finding(
             ctx,
             element.anchor,
-            `missing required element: ${element.anchor}`,
+            `missing required element: ${element.anchor}${PresenceInvariant.#declaredClause(element)}`,
             `add the "${element.anchor}" key to the document's front matter`,
           ),
         );
@@ -502,7 +489,7 @@ export class PresenceInvariant extends Invariant {
           this.finding(
             ctx,
             element.anchor,
-            `missing required element: ${element.anchor}`,
+            `missing required element: ${element.anchor}${PresenceInvariant.#declaredClause(element)}`,
             `add the "${element.anchor}" ${element.home} element to the document`,
           ),
         );
@@ -573,7 +560,10 @@ export class PresenceInvariant extends Invariant {
       .map((element) => element.anchor.slice("#### ".length));
   }
 
-  /** The per-task-block field surface — every required task-field key of a plan. */
+  /** The per-task-block field surface — every required task-field key of a plan. The repair
+   *  names the declared `#### Key` shape and never a bullet form: the section set of a
+   *  heading-shaped block is read from its headings alone, so a `- **Key**:` line could not
+   *  satisfy the element it was offered for. */
   #taskFieldPresence(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const findings: FindingDraft[] = [];
@@ -581,17 +571,57 @@ export class PresenceInvariant extends Invariant {
       const keys = new Set(block.sections.map((section) => section.key));
       for (const key of this.#requiredFieldKeys(ctx)) {
         if (keys.has(key)) continue;
+        const element = this.elementOf(ctx, `#### ${key}`);
+        const clause = element === undefined ? "" : PresenceInvariant.#declaredClause(element);
         findings.push(
           this.finding(
             ctx,
             `**${key}**`,
-            `task ${block.id} carries no **${key}** field`,
-            `add the - **${key}**: line to ### Task ${block.id}:`,
+            `task ${block.id} carries no **${key}** field${clause}`,
+            `add the "#### ${key}" heading to the task block`,
           ),
         );
       }
     }
     return findings;
+  }
+
+  /** The declared shape and host section a rejection delivers — the element's own
+   *  `valuePattern`, verbatim, plus the nearest heading literal above its declared location.
+   *  Two unreadable cells answer with the other alone: a location that starts at the document
+   *  root (a front-matter key, a task block's reserved section, a step leaf, a graph edge) has
+   *  no heading to name, and an element that declares no value shape has no shape half. */
+  static #declaredClause(element: RegistryElement): string {
+    const shape =
+      element.valuePattern === undefined ? null : `the declared shape is ${element.valuePattern}`;
+    const host = PresenceInvariant.#hostSection(element.selector.from);
+    if (shape !== null && host !== null) return ` — ${shape} under ${host}`;
+    if (shape !== null) return ` — ${shape}`;
+    if (host !== null) return ` — the element lives under ${host}`;
+    return "";
+  }
+
+  /** The nearest heading literal above one location — the host section a repair names. The
+   *  read walks the declared scope chain, so a table row (whose `from` is a table, several
+   *  hops below its section) and a prose bullet (whose `from` IS its heading) answer through
+   *  one pass. A task block's `#### Key` field is a heading literal too, so a value line under
+   *  it names that field. A pattern match names no literal and is skipped. */
+  static #hostSection(scope: "root" | ElementLocation): string | null {
+    let current: "root" | ElementLocation = scope;
+    while (current !== "root") {
+      const literal = PresenceInvariant.#headingLiteral(current);
+      if (literal !== null) return literal;
+      current = current.from;
+    }
+    return null;
+  }
+
+  /** The heading literal one location declares, when it declares one. */
+  static #headingLiteral(location: ElementLocation): string | null {
+    if (typeof location.match !== "string") return null;
+    if (location.walk === "heading") return location.match;
+    if (location.walk === "taskField" && location.match.startsWith("#")) return location.match;
+    return null;
   }
 }
 
@@ -674,56 +704,6 @@ export class ChangeHistoryHeaderColumnsInvariant extends Invariant {
         "Change history",
         `the Change-history header reads "${cells.join(" | ")}" against the declared "${declared.join(" | ")}"`,
         `write the header as | ${declared.join(" | ")} | — the column set is declared, not free-form`,
-      ),
-    ];
-  }
-}
-
-/** change-history-latest-matches-front-matter — the front-matter `version:` IS the lineage's
- *  newest numeric version: appending a row lifts both in the same edit, so the two sides can
- *  never disagree. */
-export class ChangeHistoryLatestMatchesFrontMatterInvariant extends Invariant {
-  readonly name = "change-history-latest-matches-front-matter";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const headerVersion = ctx.head.version;
-    if (headerVersion === null) return [];
-    const versions = this.historyVersions(ctx);
-    if (versions.length === 0) return [];
-    const latest = versions.reduce((newest, version) =>
-      this.versionRank(version) > this.versionRank(newest) ? version : newest,
-    );
-    if (latest === headerVersion) return [];
-    return [
-      this.finding(
-        ctx,
-        "version",
-        `the header version ${headerVersion} is not the newest lineage version ${latest}`,
-        `align the two in one edit — bump the version front-matter key to ${latest}, or add the row that reaches ${headerVersion}`,
-      ),
-    ];
-  }
-}
-
-/** front-matter-version-in-lineage — the head `version:` appears in the doc's lineage. The
- *  ONE lineage judgment: the header value must occur somewhere among the Change-history row
- *  versions. Absence is the only violation — the direction, the endpoints and the age of the
- *  row carrying the value are the author's presentation choice, never a judgment input. */
-export class FrontMatterVersionInLineageInvariant extends Invariant {
-  readonly name = "front-matter-version-in-lineage";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const headerVersion = ctx.head.version;
-    if (headerVersion === null) return [];
-    const membership = this.membershipVersions(ctx);
-    if (membership.length === 0) return [];
-    if (membership.includes(headerVersion)) return [];
-    return [
-      this.finding(
-        ctx,
-        "version",
-        `the header version ${headerVersion} is outside the document's own lineage`,
-        `the version front-matter key must belong to the Change-history row versions: ${membership.join(", ")}`,
       ),
     ];
   }
@@ -1701,22 +1681,28 @@ export class CrossDocChainInvariant extends Invariant {
     return findings;
   }
 
-  /** The program overall's lineage: its head `version:` scalar + every Change-history row
-   *  version, read through the SAME row source the judged document went through (split →
-   *  canonicalize → parse), so an alias-registered table heading reads identically in both
-   *  faces. null when the parent is unreadable: a parent the world cannot read is never
-   *  evidence that a version token is foreign. */
+  /** The program overall's lineage — the member SET this arm judges against: its head
+   *  `version:` scalar (when it declares one) plus every version token the ONE lineage read
+   *  collects from the parent's own bytes, whatever the row's width. Membership is the question
+   *  the chain asks, so the answer is a set.
+   *
+   *  `Boot.docFactsOf` asks a different question and answers a different shape: ONE version —
+   *  `Lineage.versionOf(head.version)`, the register's newest row, falling back to the head key
+   *  only when the register declares no version at all. Same parse, different projection: a
+   *  parent whose head is `v0.1` and whose register reaches `v0.4` is `{v0.1, v0.4}` here and
+   *  `v0.4` there, and the head leg is not slack — a phase-spec may legitimately pin the version
+   *  its parent was at. Where the two faces must agree, the projection is membership: the
+   *  version `docFactsOf` reports is always a member of this set, never the converse.
+   *
+   *  null when the parent is unreadable: a parent the world cannot read is never evidence
+   *  that a version token is foreign. */
   static #parentLineage(ctx: JudgeContext, entry: IndexedDocument): Set<string> | null {
     const content = ctx.world.read(entry.rel);
     if (content === null) return null;
-    const { head, text } = new RowSource(ctx.translator).read(content);
-    const parsed = docTypeParsers.overall.parse(MarkdownTree.parse(text), head) as OverallParsed;
     const lineage = new Set<string>();
-    if (head.version !== null) lineage.add(head.version);
-    for (const row of parsed.tables["Change history"].rows) {
-      const match = row[0]?.match(/v\d+\.\d+/);
-      if (match !== null && match !== undefined) lineage.add(match[0]);
-    }
+    const declared = frontmatterOf(content).head.version;
+    if (declared !== null) lineage.add(declared);
+    for (const version of Lineage.of(content).versions) lineage.add(version);
     return lineage;
   }
 }
@@ -1917,8 +1903,24 @@ export interface FileDeclaration {
 
 /**
  * FileDeclarations — the `Files` row read the `single-create` rule judges. Invariant: one
- * line yields one declaration per path token, each carrying the reading of the label its own
- * segment states, so a `Test:` segment never re-labels the paths it follows.
+ * line yields one declaration per the path tokens it can read, each carrying the reading of the
+ * label its own segment states — or, for a bare continuation, the last label the line stated —
+ * so a `Test:` segment never re-labels the paths it follows.
+ *
+ * A token's claim is a fact of the prose, never of the token's shape — and the fact is judged
+ * by the CONSUMER, never here. The vocabulary decides a label's CLAIM, never its OWNERSHIP: a
+ * segment that STATES a label owns itself and everything after it, so `Create: `a.ts` · 测试
+ * `t1.ts` · `t2.ts`` declares `a.ts` and hands the two test paths `none` — never the `Create:`
+ * from further back, because a test list is not a creation. A BARE continuation segment
+ * (`·` · `；` · `、` · `;`) states no label of its own, so it carries the last stated label and IS
+ * a declaration. A parenthetical CITATION neither claims its tokens nor re-labels the segments
+ * after it; its tokens come back with claim `none` on the `other` face, exactly as a stated
+ * label's tokens come back with that label's claim, so `frame.ts#emptyFilesOf` still sees a
+ * `Files` row that names paths. The separator split therefore runs outside parentheses and
+ * outside inline-code spans: a `；` inside a citation — or a `·` inside a path — never cuts a
+ * segment. A parenthetical span is lifted OUT of its segment as that segment's cited text, so a
+ * label written around one (`Modify (diagram evidence):`) stays one label and its declarations
+ * survive.
  *
  * The read lives beside its only consumer: the block grammar normalizes the section shapes
  * and the claim face reads the row's own spelling, so a second reader would be the drift this
@@ -1936,7 +1938,8 @@ export class FileDeclarations {
   /** The claim face's MODIFY label set — the `other` spellings that claim a change. */
   static readonly MODIFY_LABELS: ReadonlySet<string> = new Set(["修改", "modified"]);
 
-  /** The inline segment separators of one `Files` value line. */
+  /** The inline segment separators of one `Files` value line, tested one character at a time
+   *  by the segment walk — a separator inside a paren or a quoted span never splits. */
   static readonly SEPARATORS = /[;；、·]/;
 
   /** The legacy cross-form's field wrapper — `- **Files**: <value>` — stripped so the value
@@ -1951,11 +1954,6 @@ export class FileDeclarations {
   /** The leading label in its BARE-word form (`- Create `x``) — the first word, taken
    *  whenever it is shaped like a label rather than like a value. */
   static readonly WORD_LABEL = /^([^:：`/.\s]{1,40})\s+/;
-
-  /** The parenthetical span of a segment — a cited example beside the row's own path, never a
-   *  second declaration. Paired with a quoted span in ONE alternation so a parenthetical is
-   *  dropped WHOLE while a quoted span outside one survives. */
-  static readonly EXAMPLE = /`([^`]+)`|[（(][^）)]*[）)]/g;
 
   /** The placeholder spellings a `Files` value line may carry INSTEAD of a path. */
   static readonly PLACEHOLDERS: ReadonlySet<string> = new Set(["", "none", "(none)"]);
@@ -2005,7 +2003,11 @@ export class FileDeclarations {
   }
 
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper
-   *  stripped, the inline separators split, and each segment read on both faces. */
+   *  stripped, the line split into segments, and each segment read on both faces. A segment
+   *  stating a label lends THAT label to the bare continuations after it, whatever its claim —
+   *  the vocabulary decides the claim, never the ownership. The tokens a parenthetical span
+   *  quotes are citations of the segment they sit in: a citation neither claims its tokens nor
+   *  lends anything, and its tokens still come back. */
   static #ofLine(line: string): readonly FileDeclaration[] {
     const body = line
       .replace(/^[-*+](?:\s+|$)/, "")
@@ -2015,32 +2017,88 @@ export class FileDeclarations {
     const declarations: FileDeclaration[] = [];
     let verb: FileVerb = "other";
     let claim: FileClaim = "none";
-    for (const raw of body.split(FileDeclarations.SEPARATORS)) {
-      const segment = raw.trim();
-      if (segment.length === 0) continue;
-      const label = FileDeclarations.#labelOf(segment);
-      let value = segment;
+    for (const segment of FileDeclarations.#segmentsOf(body)) {
+      const label = FileDeclarations.#labelOf(segment.text);
+      // A labelled segment reads on its OWN label, and a label the line STATES owns the bare
+      // continuations after it whatever its claim: the vocabulary decides the claim, never the
+      // ownership, so a `测试`/`Note:` label lends `none` and never a `Create:` from further back.
+      const face: FileVerb = label === null ? verb : FileDeclarations.verbOf(label.label);
+      const claims: FileClaim = label === null ? claim : FileDeclarations.claimOf(label.label);
       if (label !== null) {
-        verb = FileDeclarations.verbOf(label.label);
-        claim = FileDeclarations.claimOf(label.label);
-        value = label.rest;
+        verb = face;
+        claim = claims;
       }
-      for (const target of FileDeclarations.#tokensOf(value)) {
-        declarations.push({ path: target, verb, claim });
+      for (const target of FileDeclarations.#tokensOf(label === null ? segment.text : label.rest)) {
+        declarations.push({ path: target, verb: face, claim: claims });
+      }
+      // A citation's tokens come back with claim `none`, whatever its form — the exclusion is
+      // the gate's, and the record is what keeps the row a declaration for the second consumer.
+      for (const cited of segment.cited) {
+        for (const target of FileDeclarations.#tokensOf(cited)) {
+          declarations.push({ path: target, verb: "other", claim: "none" });
+        }
       }
     }
     return declarations;
   }
 
-  /** One segment's path tokens — the parenthetical example is dropped whole (a quoted path
-   *  inside it included), the quoted spans are the declaration when the segment quotes its
-   *  paths, and an unquoted value (already split at the separators) is one token. */
+  /** One `Files` value line's segments — the separator split, with each parenthetical span kept
+   *  as its segment's CITED text (a `；` inside it is prose, not a separator) and each
+   *  inline-code span kept intact (a `·` inside a path is part of the path). The span's own
+   *  delimiters never reach the segment text: a citation says what it is through its claim, not
+   *  through punctuation, so no segment can carry a token the document does not state and a
+   *  label like `Modify (diagram evidence):` stays one label. */
+  static #segmentsOf(
+    body: string,
+  ): readonly { readonly text: string; readonly cited: readonly string[] }[] {
+    const segments: { text: string; cited: string[] }[] = [];
+    let current = "";
+    let citation = "";
+    let cited: string[] = [];
+    let parens = 0;
+    let quoted = false;
+    const flush = (): void => {
+      const text = current.trim();
+      if (text.length > 0 || cited.length > 0) segments.push({ text, cited });
+      current = "";
+      cited = [];
+    };
+    for (const char of body) {
+      if (char === "`") quoted = !quoted;
+      const opens = !quoted && (char === "(" || char === "（");
+      const closes = !quoted && (char === ")" || char === "）");
+      if (opens) {
+        parens += 1;
+        if (parens === 1) citation = "";
+        else citation += char;
+        continue;
+      }
+      if (closes && parens > 0) {
+        parens -= 1;
+        if (parens === 0) {
+          cited.push(citation.trim());
+          citation = "";
+        } else citation += char;
+        continue;
+      }
+      if (parens > 0) {
+        citation += char;
+        continue;
+      }
+      if (!quoted && FileDeclarations.SEPARATORS.test(char)) {
+        flush();
+        continue;
+      }
+      current += char;
+    }
+    flush();
+    return segments;
+  }
+
+  /** One segment's path tokens — the quoted spans are the declaration when the segment quotes
+   *  its paths, and an unquoted value (already split at the separators) is one token. */
   static #tokensOf(value: string): readonly string[] {
-    const remainder = value
-      .replace(FileDeclarations.EXAMPLE, (match: string, span: string | undefined) =>
-        span === undefined ? " " : match,
-      )
-      .trim();
+    const remainder = value.trim();
     if (FileDeclarations.PLACEHOLDERS.has(remainder.toLowerCase())) return [];
     const spans = [...remainder.matchAll(/`([^`]+)`/g)]
       .map((match) => (match[1] ?? "").trim())
@@ -2062,9 +2120,43 @@ export class FileDeclarations {
  *  The rule reads the declaration SET, never a line count: a path declared twice on one row is
  *  one declaration, a path restated as `Modify:` after its `Create:` is the normal increment,
  *  and only two states are refused — more than one `Create:` row, and a `Create:` row that
- *  sits after a task which already declared the path. */
+ *  sits after a task which already declared the path.
+ *
+ *  The DOMAIN is token identity over two written forms, one sentence: a FILE (no trailing
+ *  `/`, read by the path grammar) and a SLICE (a trailing `/` behind at least one non-empty
+ *  segment, so the bare `/` names no slice and a pattern like `<slug>/` names a rule for
+ *  deriving a path rather than a location). The judgment never asks which file inside a slice
+ *  belongs to which wave — that question needs the code to exist, so no containment algebra
+ *  is derived here; `docs/adr/` and `docs/adr/x.ts` are two tokens. The domain rides an
+ *  injectable reader so the plan's synthetic fixture can run the same judgment with the slice
+ *  form switched off, proving the wider domain adds no finding (the corpus is not a fixture).
+ */
 export class SingleCreateInvariant extends Invariant {
   readonly name = "single-create";
+
+  /** The admission reader — which written token names a location this rule judges. */
+  readonly #admits: (token: string) => boolean;
+
+  constructor(admits: (token: string) => boolean = SingleCreateInvariant.declared) {
+    super();
+    this.#admits = admits;
+  }
+
+  /** The DECLARED domain, default form: the file grammar `PathShape.pathOf` and the slice
+   *  shape this rule owns. */
+  static declared(token: string): boolean {
+    return PathShape.pathOf(token) !== null || SingleCreateInvariant.#sliceOf(token) !== null;
+  }
+
+  /** The SLICE form's read — the prefix a trailing `/` leaves, or null for the bare `/`, for
+   *  an empty segment (`a//`) and for a pattern. */
+  static #sliceOf(token: string): string | null {
+    if (!token.endsWith("/") || PathShape.isPattern(token)) return null;
+    const prefix = token.slice(0, -1);
+    if (prefix === "" || prefix.includes(":")) return null;
+    if (prefix.split("/").some((segment) => segment.length === 0)) return null;
+    return prefix;
+  }
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
@@ -2077,14 +2169,17 @@ export class SingleCreateInvariant extends Invariant {
 
   /** Every claimed path of the plan, mapped to the tasks that claim it — with `true` on the
    *  tasks whose row carries the canonical `Create:` verb. A path is counted once per task:
-   *  an inline restatement of the same row is one declaration. Tokens outside the path shape
-   *  (`<slug>`, a bare word, a `#`-member) name no file and claim nothing. */
+   *  an inline restatement of the same row is one declaration. Tokens outside the declared
+   *  domain (`<slug>`, a bare word, a `#`-member, the bare `/`) name no location and claim
+   *  nothing. This admission is also where the prose fact is judged: the reader hands back a
+   *  citation's token with claim `none`, so the citation exclusion lives HERE, not in the
+   *  reader — `frame.ts#emptyFilesOf` keeps reading the row as a file change. */
   #claimSets(ctx: JudgeContext): ReadonlyMap<string, ReadonlyMap<number, boolean>> {
     const paths = new Map<string, Map<number, boolean>>();
     for (const block of this.tasks(ctx)) {
       for (const declaration of FileDeclarations.of(block)) {
         if (declaration.claim === "none") continue;
-        if (PathShape.pathOf(declaration.path) === null) continue;
+        if (!this.#admits(declaration.path)) continue;
         const tasks = paths.get(declaration.path) ?? new Map<number, boolean>();
         tasks.set(block.id, (tasks.get(block.id) ?? false) || declaration.verb === "create");
         paths.set(declaration.path, tasks);

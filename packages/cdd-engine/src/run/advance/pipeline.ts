@@ -148,7 +148,7 @@ export class Pipeline {
     });
   }
 
-  /** The route a hop reports, AFTER the drift reopen — a document that moved past the version
+  /** The route a hop reports, AFTER the drift reopen — a document that moved past the digest
    *  its review bound makes an EXIT-side route (a closure, a face-to-face handoff, no route at
    *  all) describe bytes nobody judged, so the hop becomes the review the movement owes. A
    *  still-open hop (review / fix) and the soft-cap adjudication keep their own route: a
@@ -333,7 +333,7 @@ export class Pipeline {
     return -1;
   }
 
-  /** The doc-drift cell of a hop — a doc line's own identity document moved past the version
+  /** The doc-drift cell of a hop — a doc line's own identity document moved past the digest
    *  its review bound (the branch line is judged at the plan, its identity document). Off the
    *  doc faces the cell is false: a wave line's movement is the brief cell's, a separate
    *  fact. */

@@ -127,6 +127,12 @@ export interface RegistryElement {
   home: Home;
   /** Where the element sits — the location query, never a meaning. */
   selector: ElementLocation;
+  /** Whether the generated skeleton emits this element's key, or deliberately omits it.
+   *  Absent means `emit`. The cell is the projection's ONE exclusion mechanism: whether the
+   *  head carries a key is this declaration, never a rule spelled in the projection. It
+   *  records the decision only — no type-level rule compels a reason — so each skipped key
+   *  states its own beside its declaration in `registry.ts` (`version`, `parent-version`). */
+  skeleton?: "emit" | "omit";
 }
 
 /** One document type's full element registry. */

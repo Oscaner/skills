@@ -14,7 +14,7 @@
 //     clears the door's fact, and a preview changes neither;
 //   · the six hop cells, the soft cap's ONE threshold and the wave gate's five rows with their
 //     neighbour arms and their row order;
-//   · the drift reopen and the closure terminal — a fix binds only the version its OWN commits
+//   · the drift reopen and the closure terminal — a fix binds only the digest its OWN commits
 //     produced (an untouched fix leaves the previous binding standing), and only a review opens
 //     a review batch;
 //   · the `fix` completion criterion — the coverage judgment, its one message and its three
@@ -816,7 +816,7 @@ describe("the declared failures", () => {
     // board reports the line's own rounds — "closed" is a line-leg row, never a board cell.
     const closedWave = await fx.run.advance(waveRequest());
     expect(closedWave.kind).toBe("blocked");
-    // A closed PLAN line, driven through a REAL dispatch: the round binds the version it
+    // A closed PLAN line, driven through a REAL dispatch: the round binds the digest it
     // judged, so the second request finds the line closed and UNCHANGED — the anti-spin row.
     const planRequest = { command: "review", type: "plan" as const, plan: PLAN_REL };
     expect((await fx.run.advance(planRequest)).kind).toBe("dispatch");
@@ -829,7 +829,7 @@ describe("the declared failures", () => {
   it("refuses a verb a moved document line is not at, with the frontier's own reason", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
-    // The plan line reviewed the version it then held; the document moved afterwards. The line
+    // The plan line reviewed the digest it then held; the document moved afterwards. The line
     // is REOPENED — it owes that review — so a `fix` request is not the round it would take, and
     // the refusal names the frontier's hop instead of claiming a closure.
     const planLine = RoundIdentity.lineWordOf("plan", "");
@@ -1367,7 +1367,7 @@ describe("the drift reopen and the closure terminal", () => {
     // A review round is done when its carrier carries a findings array, so the fixture
     // states the empty conclusion its carrier would hold.
     fx.carriedByKey.set("review:1", { findings: [], status: null });
-    // The reviewed version is bound by a REAL dispatch: the review round's booking writes the
+    // The reviewed digest is bound by a REAL dispatch: the review round's booking writes the
     // document line's own cell, under that line's word.
     const reviewed = await fx.run.advance({
       command: "review",
@@ -1428,7 +1428,7 @@ describe("the drift reopen and the closure terminal", () => {
     const downstream = fx.pipeline.hopOf(input());
     expect(downstream.target?.type).toBe("branch");
     expect(downstream.reason).toBe("pending-fix");
-    // The neighbour arm — the identity document's BODY moves past the version its review
+    // The neighbour arm — the identity document's BODY moves past the digest its review
     // bound. The face reopens, and the order holds it ABOVE the branch line that is also
     // waiting: `next:` names the review the identity document owes, never the branch's round.
     const spec = path.join(fx.repo, SPEC_REL);
@@ -1512,19 +1512,19 @@ describe("the drift reopen and the closure terminal", () => {
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
     expect(fix.result.round.verdict.targetAction).toBe(true);
-    // The binding moved with the round: the recorded version is the POST-fix revision, so the
+    // The binding moved with the round: the recorded digest is the POST-fix revision, so the
     // fix's own bytes are not a drift against the line it just concluded.
     expect(fx.ledger.docHashOf("phase-spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(postFix)));
     expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).not.toBe("reopened");
     // The WRITE side projects too: a registration write after the fix (a version bump) is not
-    // a body move, so the line keeps the version the fix bound.
+    // a body move, so the line keeps the digest the fix bound.
     writeFileSync(
       path.join(fx.repo, SPEC_REL),
       postFix.replace("version: v0.1", "version: v0.2"),
       "utf8",
     );
     expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
-    // ONE review batch, whatever the fix wrote: a fix moves the recorded version, it is not a
+    // ONE review batch, whatever the fix wrote: a fix moves the recorded digest, it is not a
     // second review of the line.
     expect(fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
   });
@@ -1546,7 +1546,7 @@ describe("the drift reopen and the closure terminal", () => {
     writeFileSync(path.join(fx.repo, SPEC_REL), `${reviewed}\namended out of round\n`, "utf8");
     expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("open");
     // The fix round edits only code: its own commits never touched the document it judges, so it
-    // produced no version and the review's binding stands — the movement is NOT laundered into
+    // produced no digest and the review's binding stands — the movement is NOT laundered into
     // "reviewed", and the line keeps saying the document moved.
     fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
     fx.carriedByKey.set("fix:1", {
@@ -1621,7 +1621,7 @@ describe("the drift reopen and the closure terminal", () => {
     // own coordinate names one dispatch's carrier (`…-brief.md`), so a carrier name here would
     // make `sameAs` answer false for every brief this line's own earlier round recorded.
     expect(bound?.path).toBe(PLAN_REL);
-    // The recorded version is the projection, not the landed brief: the landed bytes carry the
+    // The recorded digest is the projection, not the landed brief: the landed bytes carry the
     // round-context section, which changes with every dispatch.
     expect(bound?.hash).toBe(ReviewedIdentity.hashOf("task body\n"));
     expect(bound?.hash).not.toBe(ReviewedIdentity.hashOf(fx.briefBytes.content));
@@ -1935,7 +1935,7 @@ describe("the booked verdict", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     // The doc face's own review: the binding's gate rides the BOOKED verdict, so a child that
-    // never delivered its conclusion records no version at all.
+    // never delivered its conclusion records no digest at all.
     fx.runner.code = 1;
     const failed = await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL });
     expect(failed.kind).toBe("dispatch");
@@ -2084,6 +2084,22 @@ describe("the booked verdict", () => {
     ).toContain(
       "the implement round committed nothing — every task of this wave declares an empty `Files`, so the round concluded on its green evidence as a verification wave",
     );
+  });
+
+  it("keeps a citation-only `Files` row a declared file change — the completion gate's input", () => {
+    // `single-create` stops counting a citation, but the ROW still names a path: it is not an
+    // empty `Files` cell, so a wave that cites its paths never reads as a verification wave —
+    // the shape that would accept a zero-commit round on evidence it never promised.
+    const fx = fixture();
+    oneTaskPlan(
+      fx,
+      [{ id: 1, dependsOn: "none" }],
+      ["- See `docs/adr/` for the ADRs this slice follows"],
+    );
+    const assembled = fx.frame.of(waveRequest());
+    expect(assembled.kind).toBe("frame");
+    if (assembled.kind !== "frame") return;
+    expect([...assembled.emptyFileTasks]).toEqual([]);
   });
 
   it("refuses a work round whose test evidence is missing or off-contract", async () => {

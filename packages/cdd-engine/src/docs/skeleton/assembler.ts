@@ -220,7 +220,10 @@ export class SkeletonAssembler {
           "",
           "### Acceptance criteria",
           "",
-          "- `:::fill acceptance-entry`",
+          // The acceptance entry carries its SHAPE in the line: the list marker plus the
+          // inline-code subject is what the declared pattern (`^- \``) locates, so a filled
+          // entry cannot lose it. Two slots, one line.
+          "- `:::fill subject` — :::fill claim",
         ],
         probe,
         "### N. group heading",
@@ -288,14 +291,12 @@ export class SkeletonAssembler {
     return this.#frontmatterTruth(skeleton, slot);
   }
 
-  /** The true value of a fixed/patterned front-matter key — the type, the injected day and the
-   *  fixed first version. An unknown truth key is a registry drift, loud never silent. */
+  /** The true value of a fixed/patterned front-matter key — the type and the injected day. An
+   *  unknown truth key is a registry drift, loud never silent. */
   #frontmatterTruth(skeleton: DocSkeleton, slot: SkeletonSlot): string {
     switch (slot.anchor) {
       case "doc-type":
         return skeleton.docType;
-      case "version":
-        return "v0.1";
       case "date":
         return this.#today;
     }
@@ -413,7 +414,13 @@ export class SkeletonAssembler {
       ":::fill objective",
       "",
       "#### Files",
-      ":::fill file-paths",
+      // The slot's NAME carries the fill's shape — one file token, or one slice token whose
+      // trailing `/` is part of what the author replaces, so learning the form needs no prose
+      // and nothing sits beside the slot: filling replaces the whole line, and a description in
+      // that position could only be kept as content and would become the very token it
+      // describes. The section still carries one slot line: a sample row would teach the author
+      // to keep it.
+      ":::fill file-path-or-slice-dir/",
       "",
       "#### Consumes",
       ":::fill consumes",

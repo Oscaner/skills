@@ -22,6 +22,12 @@
 //   ⑰ sidecar file-name literal — the landing instruction points at the path the engine
 //      prints, never at a file name the orchestrator would have to derive; a literal
 //      spelling in shipped prose teaches the second expression we retired.
+//   ⑱ retired self-review claim — the writer skills' `### self-review` tail carries the
+//      obligation (zero leftover `:::fill` markers) but never the claim that the
+//      doc-contract gate flags the leftovers: the gate's boundary is shape, not fill,
+//      and a freshly generated skeleton proves the claim false. The pinned bytes are
+//      that parenthetical's own words, one arm per skill file — never the token
+//      `doc-contract`, which `cdd-spec-writer`'s `author-spec` node names legitimately.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -201,6 +207,26 @@ test("⑰ shipped skill prose carries zero sidecar file-name literal", () => {
     ).toBe(false);
   }
 });
+
+/** The retired self-review claim, one arm per writer skill. The claim said the
+ *  doc-contract gate flags leftover markers; the gate judges shape, not fill (D106), so
+ *  the obligation stays and the claim goes. Each skill is its own object, so restoring
+ *  the sentence in one file reddens that side alone. */
+const RETIRED_SELF_REVIEW_CLAIMS: readonly { skill: string; claim: string }[] = [
+  { skill: "cdd-plan", claim: "cheap hygiene the doc-contract gate would otherwise flag" },
+  { skill: "cdd-spec-writer", claim: "cheap hygiene the doc-contract gate would otherwise flag" },
+];
+
+test.each(RETIRED_SELF_REVIEW_CLAIMS)(
+  "⑱ $skill's self-review carries no retired doc-contract flagging claim",
+  ({ skill, claim }) => {
+    const text = readFileSync(path.join(SKILLS_DIR, skill, "SKILL.md"), "utf8");
+    expect(
+      text.includes(claim),
+      `${skill}/SKILL.md still claims the doc-contract gate flags leftover markers — the zero-\`:::fill\` obligation stays, the claim goes (D106)`,
+    ).toBe(false);
+  },
+);
 
 test("⑮ the SKILL prose carries zero hard-coded absolute root prefix", () => {
   // The path literals are repoRoot-relative user-facing conventions (spec §2.13);

@@ -53,6 +53,10 @@ interface DerivedElement {
   home: Home;
   /** The declared value shape, when the element carries one. */
   valuePattern?: string;
+  /** Whether the generated skeleton emits this element's key — the declared cell, with its
+   *  `emit` default materialized. It rides the derivation chain because the skeleton face
+   *  reads the DERIVED registry, so a cell dropped here would simply not be read. */
+  skeleton: "emit" | "omit";
 }
 
 // ---------------------------------------------------------------------------
@@ -271,9 +275,9 @@ export interface DocSkeleton {
   /** The required elements' slots in shape home-group order (body + the required
    *  front-matter keys). */
   slots: readonly SkeletonSlot[];
-  /** The front-matter emission list in registry order — the required head keys
-   *  plus the type's optional frontmatter-home keys, minus the deliberately
-   *  omitted `parent-version` (§4.2's shape-typed exclusion). */
+  /** The front-matter emission list in registry order — the frontmatter-home elements whose
+   *  declared `skeleton` cell is not `omit`. Which key the generator leaves out is the
+   *  element's own declaration, never a rule this projection keeps. */
   frontmatter: readonly SkeletonSlot[];
 }
 
@@ -381,7 +385,8 @@ export class Projector {
   // shared derivation chain — the chain root every projection selects from
   // -------------------------------------------------------------------------
 
-  /** Project one registry row onto the derived identity (refKind materialized to its "none" default). */
+  /** Project one registry row onto the derived identity (refKind materialized to its "none"
+   *  default, the skeleton cell to its `emit` default). */
   #deriveElement(element: RegistryElement): DerivedElement {
     return {
       anchor: element.anchor,
@@ -389,6 +394,7 @@ export class Projector {
       refKind: element.refKind ?? "none",
       home: element.home,
       valuePattern: element.valuePattern,
+      skeleton: element.skeleton ?? "emit",
     };
   }
 
@@ -514,9 +520,9 @@ export class Projector {
    *  declaration). Optional/conditional elements generate no slot — the zero
    *  conditional-residue contract mirrored at the skeleton surface. The
    *  front-matter emission list is projected independently of the slot channel
-   *  (§4.2: required head keys + the type's optional head keys; `parent-version`
-   *  is the one explicit exclusion — its `v<n>.<m>` domain admits no placeholder
-   *  form). */
+   *  (the head preserves its declared key order) and reads the declared `skeleton`
+   *  cell: an element marked `omit` is simply not emitted, so the projection needs
+   *  no exclusion rule of its own. */
   #projectDocSkeleton(registry: ElementRegistry): DocSkeleton {
     const byAnchor = new Map(
       this.#deriveRegistry(registry).map((element) => [element.anchor, element]),
@@ -533,16 +539,14 @@ export class Projector {
   }
 
   /** The front-matter emission list — the independent line set §4.2 prescribes:
-   *  every frontmatter-home required key plus the type's optional head keys
-   *  (`base` / `issues`), in registry order. `parent-version` is the single
-   *  explicit exclusion: an optional shape-typed key whose domain admits neither
-   *  placeholder form, so absence is the only legal skeleton state (the consumer
-   *  fills it when the parent version is known). */
+   *  every frontmatter-home element, in registry order, whose declared `skeleton` cell is
+   *  not `omit`. The cell is the whole exclusion mechanism: whether the head carries a key
+   *  is the element's own declaration, so no key is skipped by a rule spelled here. */
   #frontmatterSlots(registry: ElementRegistry): SkeletonSlot[] {
     const out: SkeletonSlot[] = [];
     for (const element of this.#deriveRegistry(registry)) {
       if (element.home !== "frontmatter") continue;
-      if (element.anchor === "parent-version") continue;
+      if (element.skeleton === "omit") continue;
       out.push(this.#skeletonSlot(element));
     }
     return out;

@@ -364,7 +364,7 @@ export class Cli {
     return this.brief.name(frame);
   }
 
-  /** The brief's task-only projection — the version a wave line binds. */
+  /** The brief's task-only projection — the digest a wave line binds. */
   briefBody(text: string, blocks: TaskBlocks, tasks: readonly number[]): string {
     return this.brief.taskBody(text, blocks, tasks);
   }

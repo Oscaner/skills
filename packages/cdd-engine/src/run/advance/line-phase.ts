@@ -7,7 +7,7 @@
 // belongs to the render face, so nothing here spells one. The drift-aware reopen is the ONE
 // judgment both the pipeline frontier and the dispatch gate read, and drift never outranks a
 // pending fix — a live hop keeps its round, so no face names a round another face refuses.
-// A wave line's drift compares the recorded version against TODAY's task-only projection, the
+// A wave line's drift compares the recorded digest against TODAY's task-only projection, the
 // same bytes the binding hashed, so the landed brief's round-context section never reopens it.
 //
 // A round's FACTS (its findings and its work status) arrive through an injected carrier
@@ -42,13 +42,13 @@ export type LineState =
 export interface LineReads {
   /** One line's rounds, in `(cycle, attempt)` order. */
   rounds(key: string): readonly RoundRecord[];
-  /** The recorded version against the document's CURRENT reviewed BODY. `null` when the line
+  /** The recorded digest against the document's CURRENT reviewed BODY. `null` when the line
    *  recorded none (only present facts land), so this read is also the "was it reviewed at
    *  all" cell. The bytes handed in are the projection
    *  (`docs/grammar/doc-body.ts#docBodyOf`) — front matter and `## Change history` already
    *  stripped, exactly as the recorded cell was digested — never the raw file. */
   docDriftOf(key: string, body: string): Drift | null;
-  /** The version a line recorded, whatever its kind — the wave line's `brief` identity comes
+  /** The digest a line recorded, whatever its kind — the wave line's `brief` identity comes
    *  from here, the document line's `doc_hash` from `docDriftOf`. `null` when none was
    *  recorded. */
   reviewedOf(key: string): ReviewedIdentity | null;
@@ -101,7 +101,7 @@ export interface LinePhaseOptions {
   /** TODAY's task-only projection of a wave line, rendered by the render face — the SAME
    *  projection a review bound (`Lifecycle` binds the landing's `reviewed` bytes, which the
    *  brief renderer produces from the plan's task sections). Injected because rendering it is
-   *  the render face's, and because the landed brief itself is never the compared version: its
+   *  the render face's, and because the landed brief itself is never the compared digest: its
    *  round-context section changes with every dispatch. Absent → a wave line reads no drift
    *  evidence, never a fabricated one. */
   readonly projection?: (waveKey: string) => string | null;
@@ -190,15 +190,15 @@ export class LinePhase {
   /** Whether the document's movement reopens the line onto its review lead — the ONE
    *  drift-reopen judgment. Drift never outranks a pending fix: only an EXIT-side route can
    *  be replaced, because only it predates the movement of the bytes the line reviewed. The
-   *  recorded version is the doc line's own `doc_hash` cell, which `docDriftOf` answers
+   *  recorded digest is the doc line's own `doc_hash` cell, which `docDriftOf` answers
    *  `null` for when nothing was recorded — absence needs no second guard here. */
   reopenedAt(key: string, type: TargetType, doc: string | null): boolean {
     if (this.driftPairOf(key, doc) === null) return false;
     return NextRoutes.onExitSide(this.routeOf(key, type));
   }
 
-  /** The two digest ends of one document line's movement — the version its review bound and
-   *  today's bytes, both on the recorded basis; `null` when the line recorded no version, the
+  /** The two digest ends of one document line's movement — the digest its review bound and
+   *  today's bytes, both on the recorded basis; `null` when the line recorded no digest, the
    *  document cannot be read, or the bytes have not moved. This is the drift FACT alone: the
    *  route-side judgment is `reopenedAt`'s, and the refusal's diagnosis is this read's. */
   driftPairOf(
@@ -219,8 +219,8 @@ export class LinePhase {
     return { recorded: reviewed.hash, current: ReviewedIdentity.hashOf(body, reviewed.basis) };
   }
 
-  /** Whether the line's reviewed version is still the document's — the closed line's
-   *  `unchanged` row's ONE cell. It takes a RECORDED version (a line nobody reviewed is not
+  /** Whether the line's reviewed digest is still the document's — the closed line's
+   *  `unchanged` row's ONE cell. It takes a RECORDED digest (a line nobody reviewed is not
    *  unchanged, it is unbound) and today's reviewed BODY equal to it; an unreadable document
    *  answers false, because a comparison that did not happen cannot claim equality. */
   unchangedAt(key: string, doc: string | null): boolean {
@@ -275,9 +275,9 @@ export class LinePhase {
     return this.briefDriftedAt(key) ? { kind: "review" } : route;
   }
 
-  /** Whether a wave line's task-only projection moved past the version its review bound —
+  /** Whether a wave line's task-only projection moved past the digest its review bound —
    *  the ONE brief-drift read, shared by this line's route and the pipeline's hop. The
-   *  compared version is the PROJECTION, never the landed brief: the landed bytes carry the
+   *  compared digest is the PROJECTION, never the landed brief: the landed bytes carry the
    *  round-context section, so comparing them would read drift for every wave line after its
    *  next dispatch. No recorded identity or no projection means no drift evidence, so the
    *  answer is "not drifted" — a false reopen costs a whole round. */
@@ -285,7 +285,7 @@ export class LinePhase {
     return this.briefDriftPairOf(key) !== null;
   }
 
-  /** The two digest ends of one WAVE line's movement — the version its review bound and
+  /** The two digest ends of one WAVE line's movement — the digest its review bound and
    *  today's task-only projection, both on the recorded basis; null when the line recorded no
    *  brief identity, the projection cannot be rendered or the bytes have not moved. It is the
    *  drift FACT alone (`briefDriftedAt` is this read's boolean face) and the ONE read a

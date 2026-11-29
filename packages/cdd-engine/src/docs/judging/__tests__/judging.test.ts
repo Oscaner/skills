@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatterError } from "../../grammar/frontmatter.ts";
+import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
 import { declaredRegistries } from "../../identity/registry.ts";
@@ -27,8 +28,15 @@ import {
   type IndexedDocument,
 } from "../closure.ts";
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
-import type { FindingDraft, InjectedGraphIssue, Invariant, LedgerFacts } from "../invariants.ts";
-import { LinkTargetShape } from "../invariants.ts";
+import type { FindingDraft, InjectedGraphIssue, JudgeContext, LedgerFacts } from "../invariants.ts";
+import {
+  type FileDeclaration,
+  FileDeclarations,
+  Invariant,
+  LinkTargetShape,
+  PresenceInvariant,
+  SingleCreateInvariant,
+} from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
 import {
   type DocRuleDeclaration,
@@ -502,15 +510,6 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
       ["| Version | date | summary | author |", "| Version | date | detail | author |"],
     ]),
   },
-  "change-history-latest-matches-front-matter": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [
-      [
-        "| v0.1 | 2026-01-15 | first | author |",
-        "| v0.1 | 2026-01-15 | first | author |\n| v0.2 | 2026-01-16 | second | author |",
-      ],
-    ]),
-  },
   "change-history-newest-last": {
     docKey: "single-spec",
     violation: doctored(SINGLE, [
@@ -556,10 +555,6 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
         "## Design decisions\n\nProse.\n\n## Background & root cause",
       ],
     ]),
-  },
-  "front-matter-version-in-lineage": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [["version: v0.1", "version: v0.9"]]),
   },
   continuity: {
     docKey: "plan",
@@ -748,6 +743,587 @@ describe("every declared rule's paired fixture", () => {
       expect(findings).toEqual([]);
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// single-create — the declared domain accepts the slice form
+// ---------------------------------------------------------------------------
+
+/** A plan with one task block per `Files` value, in document order — the synthetic fixture
+ *  the domain arms read. Each value may span several `Files` lines. */
+const planWithFiles = (...files: readonly string[]): string => {
+  const blocks = files.map((value, index) =>
+    taskOf(index + 1, index === 0 ? "none" : String(index), "none", value),
+  );
+  return [
+    "---",
+    "title: Fixture plan",
+    "doc-type: plan",
+    "version: v0.1",
+    "date: 2026-01-15",
+    "slug: 2026-01-15-fixture-design",
+    "---",
+    "",
+    "## Constraints",
+    "",
+    "- one rule",
+    "",
+    ...blocks.flatMap((block) => [...block, ""]),
+    ...HISTORY,
+  ].join("\n");
+};
+
+/** The declarations the engine's own `Files` reader hands back for one fixture. */
+const declaredInFiles = (bytes: string): readonly string[] =>
+  declarationsInFiles(bytes).map((declaration) => declaration.path);
+
+/** The reader's records whole — both faces of every declaration, as one fixture reads them. */
+const declarationsInFiles = (bytes: string): readonly FileDeclaration[] =>
+  TaskBlocks.parse(bytes, "plan")
+    .blocks()
+    .flatMap((block) => FileDeclarations.of(block));
+
+/** The declarations the ADMISSION keeps — the reader's output minus its non-claiming records.
+ *  A citation's token comes back from the reader with claim `none` (its contract, and the
+ *  reason `emptyFileTasks` cannot move), and the gate is what drops it. */
+const admittedInFiles = (bytes: string): readonly string[] =>
+  TaskBlocks.parse(bytes, "plan")
+    .blocks()
+    .flatMap((block) =>
+      FileDeclarations.of(block)
+        .filter((declaration) => declaration.claim !== "none")
+        .map((declaration) => declaration.path),
+    );
+
+/** Every backticked token on the fixture's `Files` lines — the candidate set the admission
+ *  gate chooses from, citation tokens included. */
+const filesCandidates = (bytes: string): readonly string[] => {
+  const candidates: string[] = [];
+  let inFiles = false;
+  for (const line of bytes.split("\n")) {
+    if (line.startsWith("#### ")) inFiles = line.trim() === "#### Files";
+    if (!inFiles) continue;
+    for (const match of line.matchAll(/`([^`]+)`/g)) candidates.push((match[1] ?? "").trim());
+  }
+  return candidates.filter((token) => token.length > 0);
+};
+
+/** The multiset difference `candidates − admitted` — the citations the gate dropped. */
+const without = (all: readonly string[], admitted: readonly string[]): readonly string[] => {
+  const rest = [...admitted];
+  return all.filter((token) => {
+    const at = rest.indexOf(token);
+    if (at === -1) return true;
+    rest.splice(at, 1);
+    return false;
+  });
+};
+
+describe("single-create's declared domain", () => {
+  const singleCreateOf = (bytes: string): readonly FindingDraft[] =>
+    new SingleCreateInvariant().evaluate(judgeOver({}).contextOf(inputOf("plan", bytes)));
+
+  it("admits the slice form a `Create:` row declares — no longer a token read as no path", () => {
+    // The pair: the admission this rule carried before the change reads the slice as no path.
+    expect(PathShape.pathOf("docs/adr/")).toBeNull();
+    const bytes = planWithFiles("- Create: `docs/adr/`", "- Create: `docs/adr/`");
+    expect(declaredInFiles(bytes)).toEqual(["docs/adr/", "docs/adr/"]);
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("docs/adr/");
+  });
+
+  it("reads a bare continuation segment as a declaration — `·` and `；`, quoted and bare", () => {
+    for (const separator of ["·", "；"]) {
+      for (const slice of ["`docs/adr/`", "docs/adr/"]) {
+        const bytes = planWithFiles(
+          `- Create: \`a.ts\` ${separator} ${slice}`,
+          "- Create: `docs/adr/`",
+        );
+        expect(declaredInFiles(bytes)).toEqual(["a.ts", "docs/adr/", "docs/adr/"]);
+        const findings = singleCreateOf(bytes);
+        expect(findings).toHaveLength(1);
+        expect(findings[0]?.message).toContain("docs/adr/");
+      }
+    }
+  });
+
+  it("keeps a parenthetical citation out of the SET, its `；` included", () => {
+    const citation =
+      "- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）";
+    const bytes = planWithFiles(citation, citation);
+    // The reader hands the cited tokens back with claim `none` — the shape a labelled citation
+    // already takes — so one rule covers both forms and no `；` inside the paren cuts a segment.
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "packages/engine/source/alpha.ts", verb: "create", claim: "create" },
+      { path: "docs/adr/", verb: "other", claim: "none" },
+      { path: "packages/engine/source/beta.ts", verb: "other", claim: "none" },
+      { path: "packages/engine/source/alpha.ts", verb: "create", claim: "create" },
+      { path: "docs/adr/", verb: "other", claim: "none" },
+      { path: "packages/engine/source/beta.ts", verb: "other", claim: "none" },
+    ]);
+    // The admission keeps ONE path per task — alpha.ts — and no token inside the paren.
+    expect(admittedInFiles(bytes)).toEqual([
+      "packages/engine/source/alpha.ts",
+      "packages/engine/source/alpha.ts",
+    ]);
+    // The repeat is judged on alpha.ts alone: the cited tokens add no finding.
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("packages/engine/source/alpha.ts");
+    expect(findings[0]?.message).not.toContain("docs/adr/");
+    expect(findings[0]?.message).not.toContain("beta.ts");
+  });
+
+  it("keeps a stated non-declaring label's continuations citations — never the label behind it", () => {
+    // The vocabulary decides a label's CLAIM, never its OWNERSHIP: a `Note:` segment states its
+    // own label, so the bare `docs/adr/` after it carries `none` and not the `Create:` from two
+    // segments back. A second task's `Create:` on it is therefore no double.
+    for (const separator of ["·", "；"]) {
+      const bytes = planWithFiles(
+        `- Create: \`a.ts\` ${separator} Note: see the ADR ${separator} \`docs/adr/\``,
+        "- Create: `docs/adr/`",
+      );
+      expect(admittedInFiles(bytes)).toEqual(["a.ts", "docs/adr/"]);
+      expect(singleCreateOf(bytes)).toEqual([]);
+    }
+  });
+
+  it("keeps a grouping label's test list out of the claim set — `测试` is not a creation", () => {
+    // The shape a plan writes for a task that extends an existing test file: the row states the
+    // new file, then a grouping label the claim table does not know, then the test paths. The
+    // label OWNS its continuations, so neither test path inherits the `Create:` three segments
+    // back; p21 task 7 reads this way, and a reader that carried the declaring label across the
+    // grouping spelling would report a second `Create:` on a plan that states none.
+    for (const label of ["测试", "Tests:"]) {
+      const row = `- Create: \`a.ts\` · ${label} \`t1.test.ts\` · \`t2.test.ts\``;
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes)).toEqual([
+        { path: "a.ts", verb: "create", claim: "create" },
+        { path: "t1.test.ts", verb: "other", claim: "none" },
+        { path: "t2.test.ts", verb: "other", claim: "none" },
+      ]);
+      // A later task re-declares the grouped path as `Create:` — a citation never met it.
+      expect(admittedInFiles(planWithFiles(row, "- Create: `t2.test.ts`"))).toEqual([
+        "a.ts",
+        "t2.test.ts",
+      ]);
+      expect(singleCreateOf(planWithFiles(row, "- Create: `t2.test.ts`"))).toEqual([]);
+    }
+  });
+
+  it("keeps a continuation segment's own non-declaring label a citation", () => {
+    const bytes = planWithFiles(
+      "- Create: `a.ts` · its twin in `packages/engine/source/beta.ts` · see `docs/future/`",
+    );
+    // The READER's contract is unchanged: every token it can read comes back, the citation's
+    // with claim `none`, so `frame.ts#emptyFilesOf` cannot move. The exclusion is the gate's.
+    expect(declaredInFiles(bytes)).toEqual([
+      "a.ts",
+      "packages/engine/source/beta.ts",
+      "docs/future/",
+    ]);
+    expect(admittedInFiles(bytes)).toEqual(["a.ts"]);
+    expect(singleCreateOf(bytes)).toEqual([]);
+  });
+
+  it("keeps a citation-only `Files` row a real declaration for the reader — the second consumer", () => {
+    // `frame.ts#emptyFilesOf` reads `.length === 0` to fill `emptyFileTasks`, which the
+    // implement completion gate reads as a verification wave. A row that cites its paths must
+    // therefore still come back as a declaration, not as an empty Files cell — and it must do
+    // so for BOTH citation forms, or the reader carries two rules instead of one.
+    for (const row of ["- See `docs/adr/` for the ADRs this slice follows", "- (`docs/adr/`)"]) {
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes)).toEqual([
+        { path: "docs/adr/", verb: "other", claim: "none" },
+      ]);
+      expect(admittedInFiles(bytes)).toEqual([]);
+      expect(singleCreateOf(bytes)).toEqual([]);
+    }
+  });
+
+  it("reads a parenthetical citation as a citation, never as one of its own delimiters", () => {
+    // The row whose only value is a parenthesised quoted path: the reader drops the delimiters
+    // WITH the citation, so no record can carry a token the document does not state — the
+    // pre-change reader produced none here, and a two-backtick path is the shape of that leak.
+    for (const row of ["- **Files**: (`a.ts`)", "- (`a.ts`)"]) {
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes)).toEqual([{ path: "a.ts", verb: "other", claim: "none" }]);
+      expect(admittedInFiles(bytes)).toEqual([]);
+      expect(singleCreateOf(bytes)).toEqual([]);
+    }
+    // A declared token beside a citation keeps its own claim; the cited one declares nothing
+    // and lends nothing to the segments after it.
+    const mixed = planWithFiles("- Create: `a.ts` (`b.ts`)");
+    expect(declarationsInFiles(mixed)).toEqual([
+      { path: "a.ts", verb: "create", claim: "create" },
+      { path: "b.ts", verb: "other", claim: "none" },
+    ]);
+    expect(admittedInFiles(mixed)).toEqual(["a.ts"]);
+  });
+
+  it("keeps a parenthetical inside a LABEL a citation, not a label break", () => {
+    // Rows written `Modify (diagram evidence):` carry the paren inside the label: a reader that
+    // splits at the span loses the label and silently drops the row's declarations — the one
+    // direction the reader's contract forbids.
+    const bytes = planWithFiles(
+      "- Modify (diagram evidence): `docs/diagrams/a.json` · `docs/diagrams/b.json`",
+    );
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "docs/diagrams/a.json", verb: "modify", claim: "modify" },
+      { path: "diagram evidence", verb: "other", claim: "none" },
+      { path: "docs/diagrams/b.json", verb: "modify", claim: "modify" },
+    ]);
+    expect(admittedInFiles(bytes)).toEqual(["docs/diagrams/a.json", "docs/diagrams/b.json"]);
+  });
+
+  it("keeps the three rejections its slice read declares out of the domain", () => {
+    // The bare `/`, a pattern slice and an empty middle segment are behaviour the class
+    // comment claims and no widening of the slice read may quietly start admitting.
+    for (const token of ["/", "<slug>/", "docs//"]) {
+      expect(SingleCreateInvariant.declared(token)).toBe(false);
+      expect(
+        singleCreateOf(planWithFiles(`- Create: \`${token}\``, `- Create: \`${token}\``)),
+      ).toEqual([]);
+    }
+  });
+
+  it("builds no containment relation — a slice and a file inside it are two tokens", () => {
+    const bytes = planWithFiles("- Create: `docs/adr/`", "- Create: `docs/adr/2026-01-15-x.md`");
+    expect(singleCreateOf(bytes)).toEqual([]);
+  });
+
+  it("still reports a `Create:` later than an earlier declaration, file and slice alike", () => {
+    for (const token of ["a.ts", "docs/adr/"]) {
+      const bytes = planWithFiles(`- Modify: \`${token}\``, `- Create: \`${token}\``);
+      const findings = singleCreateOf(bytes);
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.message).toContain(token);
+    }
+  });
+
+  it("finds the same set with the slice domain switched off — spec ⑥'s equivalence arm", () => {
+    const fixture = planWithFiles(
+      "- Create: `a.ts` · `docs/adr/` · Note: `docs/future/`\n" +
+        "- Create: `packages/engine/source/alpha.ts`（records in `docs/decisions/`；its twin in `packages/engine/source/beta.ts`）",
+      "- Create: `a.ts`",
+    );
+    const context = judgeOver({}).contextOf(inputOf("plan", fixture));
+    const on = new SingleCreateInvariant().evaluate(context);
+    const off = new SingleCreateInvariant((token) => PathShape.pathOf(token) !== null).evaluate(
+      context,
+    );
+    const admittedOn = admittedInFiles(fixture);
+    const admittedOff = admittedOn.filter((token) => PathShape.pathOf(token) !== null);
+    const candidates = filesCandidates(fixture);
+    const droppedOn = without(candidates, admittedOn);
+    const droppedOff = without(candidates, admittedOff);
+    // The arm prints its own measurement; no count is written into any document.
+    console.log("single-create domain — admitted (slice on):", admittedOn);
+    console.log("single-create domain — admitted (slice off):", admittedOff);
+    console.log("single-create domain — dropped citations (slice on):", droppedOn);
+    const summary = (findings: readonly FindingDraft[]) =>
+      findings.map((finding) => ({ field: finding.field, message: finding.message }));
+    // The finding SET is identical; the wider domain adds nothing. The shared finding is the
+    // genuine double `Create:` on `a.ts`, so both runs judged something.
+    expect(summary(on)).toEqual(summary(off));
+    expect(on).toHaveLength(1);
+    expect(on[0]?.message).toContain("a.ts");
+    // The admissions are non-empty on both runs — green because it judged, not because it
+    // dropped everything.
+    expect(admittedOn).toEqual(["a.ts", "docs/adr/", "packages/engine/source/alpha.ts", "a.ts"]);
+    expect(admittedOff).toEqual(["a.ts", "packages/engine/source/alpha.ts", "a.ts"]);
+    expect(droppedOn).toEqual([
+      "docs/future/",
+      "docs/decisions/",
+      "packages/engine/source/beta.ts",
+    ]);
+    expect(droppedOff).toEqual([
+      "docs/adr/",
+      "docs/future/",
+      "docs/decisions/",
+      "packages/engine/source/beta.ts",
+    ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the presence rejection's declared shape
+// ---------------------------------------------------------------------------
+
+/** A phase-spec whose acceptance list carries ONLY the bad entry: the list locator's own
+ *  shape (`- ` then an inline-code span) is exactly what the entry misses. */
+const BAD_ENTRY = doctored(SPEC, [["- `it passes`", "- ① the first item"]]);
+
+describe("the presence rejection's declared shape", () => {
+  it("delivers the declared shape and the host section it lives under", () => {
+    const findings = judgeOver({ registry: [rowOf("presence")] }).judge(
+      inputOf("phase-spec", BAD_ENTRY),
+    );
+    expect(findings.map((finding) => finding.field)).toEqual(["Acceptance entry"]);
+    expect(findings[0]?.message).toBe(
+      "missing required element: Acceptance entry — the declared shape is ^- ` under ### Acceptance criteria",
+    );
+  });
+
+  it("is silent once the entry carries the shape the declaration names", () => {
+    expect(judgeOver({ registry: [rowOf("presence")] }).judge(inputOf("phase-spec", SPEC))).toEqual(
+      [],
+    );
+  });
+
+  it("stays silent when the bad entry sits beside a compliant one — the measured shape", () => {
+    // The locator filters by shape, so the mixed document never becomes an absence. This arm
+    // records what the engine does; it is not a target.
+    const mixed = doctored(SPEC, [["- `it passes`", "- `it passes`\n- ① a bad item"]]);
+    expect(
+      judgeOver({ registry: [rowOf("presence")] }).judge(inputOf("phase-spec", mixed)),
+    ).toEqual([]);
+  });
+
+  it("names the shape alone where the location starts at the document root", () => {
+    // A front-matter key and a task block's reserved section share the root default, so
+    // neither has a heading to name.
+    const noTitle = doctored(SPEC, [["title: Fixture spec\n", ""]]);
+    const frontmatter = judgeOver({ registry: [rowOf("presence")] }).judge(
+      inputOf("phase-spec", noTitle),
+    );
+    expect(frontmatter.map((finding) => finding.field)).toEqual(["title"]);
+    expect(frontmatter[0]?.message).toBe(
+      "missing required element: title — the declared shape is ^.+$",
+    );
+    expect(frontmatter[0]?.message).not.toContain("under ");
+
+    const noSteps = doctored(PLAN, [["#### Steps\n\n- act — checkable: it passes\n\n", ""]]);
+    const steps = judgeOver({ registry: [rowOf("presence")] })
+      .judge(inputOf("plan", noSteps))
+      .filter((finding) => finding.field === "**Steps**");
+    expect(steps).toHaveLength(1);
+    expect(steps[0]?.message).toContain("the declared shape is ^#### Steps$");
+    expect(steps[0]?.message).not.toContain("under ");
+  });
+
+  it("names only the host when the element declares no value shape", () => {
+    const context = judgeOver({}).contextOf(inputOf("phase-spec", BAD_ENTRY));
+    const shapeless: JudgeContext = {
+      ...context,
+      registries: {
+        ...declaredRegistries,
+        "phase-spec": {
+          docType: "phase-spec",
+          elements: declaredRegistries["phase-spec"].elements.map((element) => {
+            if (element.anchor !== "Acceptance entry") return element;
+            const { valuePattern, ...rest } = element;
+            return rest as typeof element;
+          }),
+        },
+      },
+    };
+    const drafts = new PresenceInvariant().evaluate(shapeless);
+    expect(drafts.map((draft) => draft.field)).toEqual(["Acceptance entry"]);
+    expect(drafts[0]?.message).toBe(
+      "missing required element: Acceptance entry — the element lives under ### Acceptance criteria",
+    );
+    expect(drafts[0]?.message).not.toContain("the declared shape");
+  });
+
+  it("offers the reserved-section shape, never the bullet it could not satisfy", () => {
+    const noSteps = doctored(PLAN, [["#### Steps\n\n- act — checkable: it passes\n\n", ""]]);
+    const findings = judgeOver({ registry: [rowOf("presence")] })
+      .judge(inputOf("plan", noSteps))
+      .filter((finding) => finding.field === "**Steps**");
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.fix).not.toContain("- **Steps**:");
+
+    // The bullet the old repair proposed is a dead end: a `#### `-headed block's section set
+    // is read from its headings alone, so the same document still refuses.
+    const bullet = doctored(PLAN, [
+      [
+        "#### Steps\n\n- act — checkable: it passes",
+        "- **Steps**:\n\n- act — checkable: it passes",
+      ],
+    ]);
+    const still = judgeOver({ registry: [rowOf("presence")] })
+      .judge(inputOf("plan", bullet))
+      .filter((finding) => finding.field === "**Steps**");
+    expect(still).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the retired version-comparison rules
+// ---------------------------------------------------------------------------
+
+/** The document the two retired rows used to refuse: the head stops at `v0.1` while the
+ *  register reaches `v0.2`. The bookkeeping face no longer holds a veto over dispatch, so
+ *  the same document is now clean under the shipped table. */
+const STALE_HEAD = doctored(SPEC, [
+  [
+    "| v0.1 | 2026-01-15 | first | author |",
+    "| v0.1 | 2026-01-15 | first | author |\n| v0.2 | 2026-01-16 | second | author |",
+  ],
+]);
+
+describe("the retired version-comparison rules", () => {
+  it("leaves an appended history row beside a stale head alone — zero dispatch refuse", () => {
+    // The pair: before the retirement this document was refused for the head lagging the
+    // register. The version is derived now, so the two faces cannot disagree.
+    expect(
+      kindsOf(judgeOver({ registry: RULE_REGISTRY }), inputOf("phase-spec", STALE_HEAD)),
+    ).toEqual([]);
+  });
+
+  it("keeps no row and no fixture for either retired id", () => {
+    const ids = RULE_REGISTRY.map((row) => row.id);
+    for (const retired of [
+      "change-history-latest-matches-front-matter",
+      "front-matter-version-in-lineage",
+    ]) {
+      expect(ids).not.toContain(retired);
+      expect(Object.keys(RULE_CASES)).not.toContain(retired);
+    }
+    // The siblings that judge SENTENCES and ORDER stay — the retirement took the two
+    // duplicate-copy comparisons, never the family.
+    expect(ids).toContain("change-history-version-unique");
+    expect(ids).toContain("change-history-newest-last");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the parent lineage's member set
+// ---------------------------------------------------------------------------
+
+/** The program overall whose register carries a SEEDED row: `v1.2 (seeded)` is a token
+ *  inside the first cell, never the whole cell, and the head's `v0.1` is not in the table. */
+const SEEDED_PARENT = doctored(OVERALL, [
+  ["| v0.1 | 2026-01-15 | first | author |", "| v1.2 (seeded) | 2026-01-15 | first | author |"],
+]);
+
+/** The phase-spec chained to that program, carrying the seeded version as its parent token. */
+const CHAINED_SPEC = doctored(SPEC, [
+  [
+    "program: 2026-01-15-fixture-program",
+    "parent-version: v1.2\nprogram: 2026-01-15-fixture-program",
+  ],
+]);
+
+/** The first cells of every table row, read ANCHORED — the whole cell must BE the version.
+ *  The red arm of the migration's equivalence: this read drops `v1.2 (seeded)`. */
+const anchoredCells = (content: string): readonly string[] =>
+  MarkdownTree.parse(content)
+    .document.tables()
+    .flatMap((table) => table.body.map((row) => (row.cells[0] ?? "").trim()))
+    .filter((cell) => /^v\d+\.\d+$/.test(cell));
+
+describe("the cross-document chain's parent lineage", () => {
+  const files = new Map(CLEAN_FILES);
+  files.set(OVERALL_PATH, SEEDED_PARENT);
+
+  it("counts a version token that sits inside the first cell — zero findings", () => {
+    const kinds = kindsOf(
+      judgeOver({ registry: [rowOf("cross-doc-chain")], files }),
+      inputOf("phase-spec", CHAINED_SPEC),
+    );
+    expect(kinds).toEqual([]);
+  });
+
+  it("is red under the anchored whole-cell read — the member sets are the pair", () => {
+    // The equivalence: the unanchored read collects `v1.2`, the anchored read collects nothing,
+    // so a migration to the anchored read would refuse the same document.
+    expect(Lineage.of(SEEDED_PARENT).versions).toEqual(["v1.2"]);
+    expect(anchoredCells(SEEDED_PARENT)).toEqual([]);
+  });
+
+  it("keeps the head declaration in the member set — the other half of the read", () => {
+    // The parent's head is `v0.1` and its register declares only `v0.4`, so only the head read
+    // can admit `v0.1`. The register half is the pair: the same parent admits `v0.4` too.
+    const parent = doctored(OVERALL, [
+      ["| v0.1 | 2026-01-15 | first | author |", "| v0.4 | 2026-01-15 | first | author |"],
+    ]);
+    const files = new Map(CLEAN_FILES);
+    files.set(OVERALL_PATH, parent);
+    const chained = (token: string): string =>
+      doctored(SPEC, [
+        [
+          "program: 2026-01-15-fixture-program",
+          `parent-version: ${token}\nprogram: 2026-01-15-fixture-program`,
+        ],
+      ]);
+    const kindsFor = (token: string): readonly string[] =>
+      kindsOf(
+        judgeOver({ registry: [rowOf("cross-doc-chain")], files }),
+        inputOf("phase-spec", chained(token)),
+      );
+    expect(kindsFor("v0.1")).toEqual([]);
+    expect(kindsFor("v0.4")).toEqual([]);
+    // The pair: a token on neither face is refused.
+    expect(kindsFor("v9.9")).toEqual(["cross-doc-chain"]);
+  });
+
+  it("keeps a width-ragged register row in the member set", () => {
+    // A hard-wrapped cell is a SHAPE defect (`change-history-row-shape`), never a reason to
+    // drop the version from the parent's lineage.
+    const ragged = doctored(OVERALL, [
+      [
+        "| v0.1 | 2026-01-15 | first | author |",
+        "| v1.3 | 2026-01-15 | a hard-wrapped cell | author | a fifth cell |",
+      ],
+    ]);
+    const raggedFiles = new Map(CLEAN_FILES);
+    raggedFiles.set(OVERALL_PATH, ragged);
+    const chained = doctored(SPEC, [
+      [
+        "program: 2026-01-15-fixture-program",
+        "parent-version: v1.3\nprogram: 2026-01-15-fixture-program",
+      ],
+    ]);
+    expect(
+      kindsOf(
+        judgeOver({ registry: [rowOf("cross-doc-chain")], files: raggedFiles }),
+        inputOf("phase-spec", chained),
+      ),
+    ).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// one numeric ordering
+// ---------------------------------------------------------------------------
+
+/** A strategy that exposes the protected rank the plane reads — the delegation probe: the
+ *  judgment plane must answer the lineage read's own rank, never a second expression. */
+class RankProbe extends Invariant {
+  readonly name = "rank-probe";
+
+  evaluate(): FindingDraft[] {
+    return [];
+  }
+
+  rankOf(version: string): number {
+    return this.versionRank(version);
+  }
+}
+
+describe("the version rank's one implementation", () => {
+  it("answers exactly the lineage read's rank, over the numeric trap", () => {
+    const probe = new RankProbe();
+    for (const version of ["v0.1", "v0.9", "v0.10", "v1.0", "v12.34"]) {
+      expect(probe.rankOf(version)).toBe(Lineage.rankOf(version));
+    }
+    // The pair the ordering exists for: numeric, never lexical.
+    expect(probe.rankOf("v0.10")).toBeGreaterThan(probe.rankOf("v0.9"));
+  });
+
+  it("keeps the ordering's scale literal in exactly one product module", () => {
+    // A second ordering would need its own scale; the one-home read names where it lives, so
+    // a copy is a second module in this list and the list is the whole fact.
+    const rankScale = "1_000_000";
+    const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+    const homes = productFiles(sourceRoot)
+      .filter((file) => readFileSync(file, "utf8").includes(rankScale))
+      .map((file) => path.relative(sourceRoot, file).split(path.sep).join("/"));
+    expect(homes).toEqual(["docs/grammar/lineage.ts"]);
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -12,10 +12,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { TaskBlocks } from "../../grammar/task-blocks.ts";
 import { Projector } from "../../identity/project.ts";
 import { declaredRegistries } from "../../identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../../identity/types.ts";
 import { Documents, type DocumentsOptions } from "../../index.ts";
+import { FileDeclarations } from "../../judging/invariants.ts";
 import { SkeletonAssembler } from "../assembler.ts";
 
 /** The docs slice's root — the filesystem-boundary scan's basis. */
@@ -153,5 +155,205 @@ describe("the slice's boundary", () => {
     const type: DocType = "single-spec";
     const { documents } = documentsWith();
     expect(documents.skeletonOf(type).length).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the fill slots carry their shape
+// ---------------------------------------------------------------------------
+
+/** The coordinate a filled phase-spec is judged under. */
+const SPEC_TARGET = "docs/kairos/specs/filled.md" as RepoPath;
+
+/** The parent overall a filled phase-spec names — its `program:` reference resolves. */
+const PARENT_PATH = "docs/kairos/overalls/parent.md" as RepoPath;
+const PARENT = [
+  "---",
+  "title: Parent program",
+  "doc-type: overall",
+  "version: v0.1",
+  "date: 2026-01-01",
+  "slug: parent",
+  "author: author",
+  "---",
+  "",
+  "## Change history",
+  "",
+  "| Version | date | summary | author |",
+  "| --- | --- | --- | --- |",
+  "| v0.1 | 2026-01-01 | first | author |",
+].join("\n");
+
+/** One world: the parent overall, indexed and readable — the only document a filled
+ *  phase-spec reads. */
+const parentWorld = () => ({
+  documents: () => [{ rel: PARENT_PATH, slug: "parent", docType: "overall" as const }],
+  read: (read: RepoPath) => (read === PARENT_PATH ? PARENT : null),
+  exists: (read: RepoPath) => read === PARENT_PATH,
+  list: () => [],
+  roots: () => ({
+    overalls: "docs/kairos/overalls" as RepoPath,
+    specs: "docs/kairos/specs" as RepoPath,
+    plans: "docs/kairos/plans" as RepoPath,
+  }),
+  complete: () => true,
+});
+
+/** The legal value each fill slot takes — the "fill by slot" act, never a sample document. */
+const FILLS: Readonly<Record<string, string>> = {
+  title: "Filled spec",
+  slug: "2026-01-15-filled-spec",
+  "design-intro": "Prose intro.",
+  "group-title": "First layer",
+  "item-title": "First item",
+  "item-body": "Prose body.",
+  subject: "it passes",
+  claim: "and it holds",
+  constraint: "one rule",
+  summary: "first",
+  author: "author",
+};
+
+/** Fill one skeleton's slots — every placeholder replaced by its legal value, the longest slot
+ *  name first so `step-action` never eats the front of `step-action-2`. */
+const fillSlots = (bytes: string, fills: Readonly<Record<string, string>>): string => {
+  let text = bytes;
+  for (const [slot, value] of Object.entries(fills).sort(
+    ([one], [two]) => two.length - one.length,
+  )) {
+    text = text.split(`:::fill ${slot}`).join(value);
+  }
+  return text;
+};
+
+/** Fill one skeleton's slots — every placeholder replaced by its legal value. */
+const filledOf = (bytes: string): string =>
+  fillSlots(bytes.replace("<overall-slug>", "parent"), FILLS);
+
+describe("the fill slots carry their shape", () => {
+  const judgeFilled = (bytes: string) =>
+    documentsWith({ world: parentWorld() }).documents.judge({
+      docKey: "phase-spec",
+      path: SPEC_TARGET,
+      content: filledOf(bytes),
+    });
+
+  it("fills by slot into a phase-spec that passes the whole contract", () => {
+    const skeleton = documentsWith().documents.skeletonOf("phase-spec");
+    // The fill is a real fill: no placeholder survives, so the zero-finding answer below is
+    // about the filled document and not about the holder exemption.
+    expect(filledOf(skeleton)).not.toContain(":::fill");
+    expect(judgeFilled(skeleton)).toEqual([]);
+  });
+
+  it("is refused once one slot's shape is broken — the pair", () => {
+    // The shape is IN the line: drop the inline-code subject and the filled entry no longer
+    // holds the declared `^- \`` shape, so the acceptance surface turns into an absence.
+    const skeleton = documentsWith().documents.skeletonOf("phase-spec");
+    const broken = skeleton.replace(
+      "- `:::fill subject` — :::fill claim",
+      "- :::fill subject — :::fill claim",
+    );
+    expect(broken).not.toBe(skeleton);
+    expect(judgeFilled(broken).map((finding) => finding.field)).toContain("Acceptance entry");
+  });
+
+  it("emits the acceptance entry as one line carrying both slots", () => {
+    const bytes = documentsWith().documents.skeletonOf("phase-spec");
+    expect(bytes.split("\n").find((line) => line.includes(":::fill subject"))).toBe(
+      "- `:::fill subject` — :::fill claim",
+    );
+  });
+
+  it("names both Files forms in the slot's NAME — one slot line, nothing beside it", () => {
+    const lines = documentsWith().documents.skeletonOf("plan").split("\n");
+    const at = lines.indexOf("#### Files");
+    expect(at).toBeGreaterThan(-1);
+    const body: string[] = [];
+    for (const line of lines.slice(at + 1)) {
+      if (line.startsWith("#")) break;
+      if (line.trim() === "") continue;
+      body.push(line);
+    }
+    // One slot, no sample row, and NOTHING beside the slot: the fill replaces the whole line,
+    // so prose in the value position could only be kept as the content it describes. The `/`
+    // sits INSIDE the placeholder — the form that makes a token a slice is part of what the
+    // author replaces, so the slot teaches it without a sentence to delete.
+    expect(body).toHaveLength(1);
+    expect(body[0]).toBe(":::fill file-path-or-slice-dir/");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// a filled plan still declares its files
+// ---------------------------------------------------------------------------
+
+/** The plan's own fill values — the same "fill by slot" act over the plan skeleton's slots. */
+const PLAN_FILLS: Readonly<Record<string, string>> = {
+  base: "main",
+  "task-title": "One task",
+  objective: "Prose objective.",
+  consumes: "the reader",
+  produces: "the value",
+  "step-action": "do one thing",
+  "step-checkable": "it shows",
+  "step-action-2": "do another thing",
+  "step-checkable-2": "it shows too",
+  acceptance: "- it holds",
+};
+
+/** The `#### Files` slot exactly as the skeleton emits it. */
+const FILES_SLOT = ":::fill file-path-or-slice-dir/";
+
+/** The plan's one task block, duplicated into two — the shape `single-create` judges. */
+const twoTaskPlan = (): string => {
+  const lines = documentsWith().documents.skeletonOf("plan").split("\n");
+  const start = lines.findIndex((line) => line.startsWith("### Task "));
+  const end = lines.indexOf("## Change history");
+  const block = lines.slice(start, end - 1);
+  const second = block.map((line, at) =>
+    at === 0 ? line.replace("### Task 1:", "### Task 2:") : line,
+  );
+  return [...lines.slice(0, start), ...block, "", ...second, ...lines.slice(end - 1)].join("\n");
+};
+
+/** Fill every plan slot, one `#### Files` value per task block in document order. */
+const filledPlanWith = (...files: readonly string[]): string => {
+  const queue = [...files];
+  return fillSlots(twoTaskPlan(), { ...FILLS, ...PLAN_FILLS })
+    .split("\n")
+    .map((line) => (line.trim() === FILES_SLOT ? (queue.shift() ?? line) : line))
+    .join("\n");
+};
+
+describe("a filled plan still declares its files", () => {
+  const PLAN_TARGET = "docs/kairos/plans/filled.md" as RepoPath;
+
+  const judgePlan = (bytes: string) =>
+    documentsWith({ world: parentWorld() }).documents.judge({
+      docKey: "plan",
+      path: PLAN_TARGET,
+      content: bytes,
+    });
+
+  const declaredOf = (bytes: string): readonly string[] =>
+    TaskBlocks.parse(bytes, "plan")
+      .blocks()
+      .flatMap((block) => FileDeclarations.of(block).map((declaration) => declaration.path));
+
+  it("keeps the path a filled `#### Files` slot names — the declaration is not swallowed", () => {
+    const bytes = filledPlanWith("- Create: `a.ts`", "- Modify: `a.ts`");
+    expect(bytes).not.toContain(":::fill");
+    // One declaration per task block, each read as a path: `single-create` reads THIS set, so a
+    // fill that produced no token would turn the rule green without judging anything.
+    expect(declaredOf(bytes)).toEqual(["a.ts", "a.ts"]);
+    // The compliant pair — one creation, one increment — is silent on that rule.
+    expect(judgePlan(bytes).filter((finding) => finding.kind === "single-create")).toEqual([]);
+  });
+
+  it("reds `single-create` when both filled task blocks create the same path", () => {
+    const bytes = filledPlanWith("- Create: `a.ts`", "- Create: `a.ts`");
+    const reds = judgePlan(bytes).filter((finding) => finding.kind === "single-create");
+    expect(reds.length).toBeGreaterThan(0);
   });
 });

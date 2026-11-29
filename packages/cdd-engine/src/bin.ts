@@ -439,7 +439,7 @@ export class Boot {
     return RoundIdentity.splitLineWord(word).kind === "wave";
   }
 
-  /** The requested wave's task-only brief projection — the version a wave review binds today.
+  /** The requested wave's task-only brief projection — the digest a wave review binds today.
    *  The wave line's plan is the phase's own plan document, read through the same read face
    *  the dispatch reads. */
   static projectionOf(reads: GraphReads, env: Env, slug: string, waveKey: string): string | null {

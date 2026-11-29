@@ -4,13 +4,13 @@
 //
 // INVARIANT — two rows, two questions, one shape:
 //   · ELSEWHERE — the request asks for a verb the line is not at, and the line's document moved
-//     past the version its review bound. The row is not a closure (the line is not closed) and
+//     past the digest its review bound. The row is not a closure (the line is not closed) and
 //     not a drift table of its own: it prints the frontier hop's own reason and, when that
 //     reason names a movement, the hop target's diagnosis — the SAME two cells the drift station
 //     reads, from the SAME read. A line refuted here owes the round the hop names, so a caller
 //     that took the closure row instead would be told "nothing here" about work that is owed.
 //   · CLOSED — the line's rounds lie on the closure side with nothing owed: `unchanged` for a
-//     document shape whose reviewed version is still the document's (the anti-spin row: the
+//     document shape whose reviewed digest is still the document's (the anti-spin row: the
 //     requested round would re-judge bytes a review already judged), `face-closed` for every
 //     other line (a branch, a wave, or a document no review ever bound).
 //
@@ -55,7 +55,7 @@ export class LineRows {
   }
 
   /** The row a closed line owes: `unchanged` when the requested face is a document shape whose
-   *  reviewed version is still the document's, `face-closed` otherwise. */
+   *  reviewed digest is still the document's, `face-closed` otherwise. */
   closedOf(request: LineRowRequest): LineRowRefusal {
     const unchanged =
       TargetFaces.isDocShape(request.type) && this.#lines.unchangedAt(request.key, request.doc);

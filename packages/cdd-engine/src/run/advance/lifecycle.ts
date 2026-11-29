@@ -43,15 +43,15 @@
 //     the dispatch segment's checked read (a digest mismatch throws there), so a tampered
 //     carrier is never judged as if the round had produced those bytes.
 //
-//   · THE REVIEWED VERSION IS BOUND TO ITS OWN LINE, ON A COMPLETED ROUND. A round's input
+//   · THE REVIEWED DIGEST IS BOUND TO ITS OWN LINE, ON A COMPLETED ROUND. A round's input
 //     is bound at the booking, under the LINE's word (never the document path — the ledger keys
 //     a row by the line, and a path-keyed row would answer a line that is not a target type at
 //     all), and only when the booked verdict holds its target action. Each line kind has ONE
 //     cell: a document line records `doc_hash`, a wave line records the task-only `brief`
-//     projection that landed for that dispatch. `review` and `branch-review` bind the version
-//     they judged; `fix` binds the version it PRODUCED, so its own edits cannot reopen the line
+//     projection that landed for that dispatch. `review` and `branch-review` bind the digest
+//     they judged; `fix` binds the digest it PRODUCED, so its own edits cannot reopen the line
 //     it just closed — which is why a fix binds only when its own commits touched the input it
-//     judges: a fix that edited nothing produced no version, and recording the bytes some
+//     judges: a fix that edited nothing produced no digest, and recording the bytes some
 //     out-of-round movement left behind would launder them as reviewed; an implement round binds
 //     nothing. An UNMEASURABLE range is not that case — nothing was measured, so the binding
 //     stands and the round books `WRITE_BACK_UNMEASURED`.
@@ -213,16 +213,16 @@ export type DispatchFrameRead = DispatchAssemblyOutcome | { readonly kind: "no-h
 export interface BriefLanding {
   readonly name: string;
   readonly content: string;
-  /** The task-only projection the brief was rendered from — the stable version a wave round
+  /** The task-only projection the brief was rendered from — the stable digest a wave round
    *  binds. The landed bytes also carry the round-context section, which changes with every
    *  dispatch, so hashing THEM would read drift for every wave line after its next round.
    *  Absent when the projection cannot be derived: present facts only, so the binding then
-   *  records nothing rather than a version no later round could match. */
+   *  records nothing rather than a digest no later round could match. */
   readonly reviewed?: string;
 }
 
 /** The landed brief — the repository coordinate the write face answered and the projection the
- *  round binds. A review round binds that projection as the version it reviewed, so the landing
+ *  round binds. A review round binds that projection as the digest it reviewed, so the landing
  *  is handed to the booking rather than re-rendered there; the landed BYTES are not a cell, so a
  *  later round compares the projection instead of the round-context section that moved. */
 interface LandedBrief {
@@ -244,12 +244,12 @@ export interface LifecycleLedger {
   recordRound(line: string, init: RoundRecordInit): RoundRecord;
   closeWave(line: string, planTasks: readonly number[]): void;
   recordDocReview(line: string, doc: string, body: string): void;
-  /** Record the version a FIX round produced — the same `doc_hash` cell a review writes, with
-   *  the line's review-batch counter untouched: a fix moves the version it edited, but it opens
+  /** Record the digest a FIX round produced — the same `doc_hash` cell a review writes, with
+   *  the line's review-batch counter untouched: a fix moves the digest it edited, but it opens
    *  no review batch. */
   recordReviewedDoc(line: string, doc: string, body: string): void;
-  /** Record the version a WAVE line reviewed — its task-only brief projection. Each line kind
-   *  has ONE reviewed cell: a document line's version is the ledger's own `doc_hash`
+  /** Record the digest a WAVE line reviewed — its task-only brief projection. Each line kind
+   *  has ONE reviewed cell: a document line's digest is the ledger's own `doc_hash`
    *  (`recordDocReview` / `recordReviewedDoc`), a wave line's is this `brief` identity, and no
    *  line writes both. */
   recordReviewed(line: string, reviewed: ReviewedIdentity): void;
@@ -273,7 +273,7 @@ export interface LifecycleReads {
    *  this read. The assembly is the dispatch segment's own; this segment forwards its answer
    *  and translates nothing. */
   readonly dispatchFrame: (frame: FrameFacts, briefPath: string) => DispatchFrameRead;
-  /** The brief's name, its bytes and the task-only projection the wave line's reviewed version
+  /** The brief's name, its bytes and the task-only projection the wave line's reviewed digest
    *  hashes (one render, three cells). */
   readonly brief: (frame: FrameFacts) => BriefLanding;
   /** The workspace's text write face (workspace basis). */
@@ -285,7 +285,7 @@ export interface LifecycleReads {
   readonly priorFindings: (frame: FrameFacts) => readonly RoundFinding[];
   /** The plan's task set, read at the closure point (a wave row's historical snapshot). */
   readonly planTasks: () => readonly number[];
-  /** The reviewed document's CURRENT bytes, for the review line's version binding; null when
+  /** The reviewed document's CURRENT bytes, for the review line's digest binding; null when
    *  the frame has no document. These are the FILE's bytes: the binding projects them onto the
    *  reviewed body (`docs/grammar/doc-body.ts#docBodyOf`) before recording, which is the same
    *  slice the drift read compares. */
@@ -717,21 +717,21 @@ export class Lifecycle {
     return this.#reads.touchedDoc(frame, base);
   }
 
-  /** Bind the version this round reviewed to its OWN line — the one written fact a drift
+  /** Bind the digest this round reviewed to its OWN line — the one written fact a drift
    *  reopen reads back. The binding rides the BOOKED verdict (`targetAction`): a round that
    *  withheld its target action reviewed or produced nothing, so it binds nothing. Each line
    *  kind has ONE cell: a document line records `doc_hash`, a wave line records the task-only
    *  `brief` projection that landed for that dispatch, and no line writes both.
    *
-   *  A `review` / `branch-review` binds the version it JUDGED. A `fix` is in the set because it
+   *  A `review` / `branch-review` binds the digest it JUDGED. A `fix` is in the set because it
    *  EDITS the input it judges — without its own binding a completed fix would leave the pre-fix
    *  revision on record and its own bytes would read as an out-of-round drift the moment it
-   *  closed its line — so it binds the version it PRODUCED, and only when its OWN commits
-   *  touched that input: a fix that edited nothing produced no version, and binding the current
+   *  closed its line — so it binds the digest it PRODUCED, and only when its OWN commits
+   *  touched that input: a fix that edited nothing produced no digest, and binding the current
    *  bytes anyway would record an out-of-round movement as reviewed and close a line no round
    *  has read. An UNMEASURABLE range is not that case: nothing was measured, so the bind stands
    *  and the round has booked `WRITE_BACK_UNMEASURED`. Only a review OPENS a batch: a fix moves
-   *  the recorded version and leaves the line's review-batch counter alone. */
+   *  the recorded digest and leaves the line's review-batch counter alone. */
   #bindReviewed(
     frame: FrameFacts,
     landed: LandedBrief,
@@ -758,7 +758,7 @@ export class Lifecycle {
     }
     const text = frame.doc === null ? null : this.#reads.docText(frame);
     if (frame.doc === null || text === null) return;
-    // The bound version is the document's reviewed BODY — the projection that strips the
+    // The bound digest is the document's reviewed BODY — the projection that strips the
     // front-matter head and the `## Change history` register, which is the slice `LinePhase`'s
     // drift read compares and the slice every consumer workspace's cell was digested from. A
     // raw binding would leave a line reopening on the next registration write. The coordinate

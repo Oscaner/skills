@@ -29,7 +29,13 @@ import {
 } from "../closure.ts";
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
 import type { FindingDraft, InjectedGraphIssue, JudgeContext, LedgerFacts } from "../invariants.ts";
-import { Invariant, LinkTargetShape, PresenceInvariant } from "../invariants.ts";
+import {
+  FileDeclarations,
+  Invariant,
+  LinkTargetShape,
+  PresenceInvariant,
+  SingleCreateInvariant,
+} from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
 import {
   type DocRuleDeclaration,
@@ -736,6 +742,177 @@ describe("every declared rule's paired fixture", () => {
       expect(findings).toEqual([]);
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// single-create — the declared domain accepts the slice form
+// ---------------------------------------------------------------------------
+
+/** A plan with one task block per `Files` value, in document order — the synthetic fixture
+ *  the domain arms read. Each value may span several `Files` lines. */
+const planWithFiles = (...files: readonly string[]): string => {
+  const blocks = files.map((value, index) =>
+    taskOf(index + 1, index === 0 ? "none" : String(index), "none", value),
+  );
+  return [
+    "---",
+    "title: Fixture plan",
+    "doc-type: plan",
+    "version: v0.1",
+    "date: 2026-01-15",
+    "slug: 2026-01-15-fixture-design",
+    "---",
+    "",
+    "## Constraints",
+    "",
+    "- one rule",
+    "",
+    ...blocks.flatMap((block) => [...block, ""]),
+    ...HISTORY,
+  ].join("\n");
+};
+
+/** The declarations the engine's own `Files` reader hands back for one fixture. */
+const declaredInFiles = (bytes: string): readonly string[] =>
+  TaskBlocks.parse(bytes, "plan")
+    .blocks()
+    .flatMap((block) => FileDeclarations.of(block).map((declaration) => declaration.path));
+
+/** Every backticked token on the fixture's `Files` lines — the candidate set the admission
+ *  gate chooses from, citation tokens included. */
+const filesCandidates = (bytes: string): readonly string[] => {
+  const candidates: string[] = [];
+  let inFiles = false;
+  for (const line of bytes.split("\n")) {
+    if (line.startsWith("#### ")) inFiles = line.trim() === "#### Files";
+    if (!inFiles) continue;
+    for (const match of line.matchAll(/`([^`]+)`/g)) candidates.push((match[1] ?? "").trim());
+  }
+  return candidates.filter((token) => token.length > 0);
+};
+
+/** The multiset difference `candidates − admitted` — the citations the gate dropped. */
+const without = (all: readonly string[], admitted: readonly string[]): readonly string[] => {
+  const rest = [...admitted];
+  return all.filter((token) => {
+    const at = rest.indexOf(token);
+    if (at === -1) return true;
+    rest.splice(at, 1);
+    return false;
+  });
+};
+
+describe("single-create's declared domain", () => {
+  const singleCreateOf = (bytes: string): readonly FindingDraft[] =>
+    new SingleCreateInvariant().evaluate(judgeOver({}).contextOf(inputOf("plan", bytes)));
+
+  it("admits the slice form a `Create:` row declares — no longer a token read as no path", () => {
+    // The pair: the admission this rule carried before the change reads the slice as no path.
+    expect(PathShape.pathOf("docs/adr/")).toBeNull();
+    const bytes = planWithFiles("- Create: `docs/adr/`", "- Create: `docs/adr/`");
+    expect(declaredInFiles(bytes)).toEqual(["docs/adr/", "docs/adr/"]);
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("docs/adr/");
+  });
+
+  it("reads a bare continuation segment as a declaration — `·` and `；`, quoted and bare", () => {
+    for (const separator of ["·", "；"]) {
+      for (const slice of ["`docs/adr/`", "docs/adr/"]) {
+        const bytes = planWithFiles(
+          `- Create: \`a.ts\` ${separator} ${slice}`,
+          "- Create: `docs/adr/`",
+        );
+        expect(declaredInFiles(bytes)).toEqual(["a.ts", "docs/adr/", "docs/adr/"]);
+        const findings = singleCreateOf(bytes);
+        expect(findings).toHaveLength(1);
+        expect(findings[0]?.message).toContain("docs/adr/");
+      }
+    }
+  });
+
+  it("keeps a parenthetical citation out of the set, its `；` included", () => {
+    const citation =
+      "- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）";
+    const bytes = planWithFiles(citation, citation);
+    // The citation declares ONE path — alpha.ts — and neither token inside the paren.
+    expect(declaredInFiles(bytes)).toEqual([
+      "packages/engine/source/alpha.ts",
+      "packages/engine/source/alpha.ts",
+    ]);
+    // The repeat is judged on alpha.ts alone: the cited tokens add no finding.
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("packages/engine/source/alpha.ts");
+    expect(findings[0]?.message).not.toContain("docs/adr/");
+    expect(findings[0]?.message).not.toContain("beta.ts");
+  });
+
+  it("keeps a continuation segment's own non-declaring label a citation", () => {
+    const bytes = planWithFiles(
+      "- Create: `a.ts` · its twin in `packages/engine/source/beta.ts` · see `docs/future/`",
+    );
+    expect(declaredInFiles(bytes)).toEqual(["a.ts"]);
+    expect(singleCreateOf(bytes)).toEqual([]);
+  });
+
+  it("builds no containment relation — a slice and a file inside it are two tokens", () => {
+    const bytes = planWithFiles("- Create: `docs/adr/`", "- Create: `docs/adr/2026-01-15-x.md`");
+    expect(singleCreateOf(bytes)).toEqual([]);
+  });
+
+  it("still reports a `Create:` later than an earlier declaration, file and slice alike", () => {
+    for (const token of ["a.ts", "docs/adr/"]) {
+      const bytes = planWithFiles(`- Modify: \`${token}\``, `- Create: \`${token}\``);
+      const findings = singleCreateOf(bytes);
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.message).toContain(token);
+    }
+  });
+
+  it("finds the same set with the slice domain switched off — spec ⑥'s equivalence arm", () => {
+    const fixture = planWithFiles(
+      "- Create: `a.ts` · `docs/adr/` · Note: `docs/future/`\n" +
+        "- Create: `packages/engine/source/alpha.ts`（records in `docs/decisions/`；its twin in `packages/engine/source/beta.ts`）",
+      "- Create: `a.ts`",
+    );
+    const context = judgeOver({}).contextOf(inputOf("plan", fixture));
+    const on = new SingleCreateInvariant().evaluate(context);
+    const off = new SingleCreateInvariant((token) => PathShape.pathOf(token) !== null).evaluate(
+      context,
+    );
+    const admittedOn = declaredInFiles(fixture);
+    const admittedOff = admittedOn.filter((token) => PathShape.pathOf(token) !== null);
+    const candidates = filesCandidates(fixture);
+    const droppedOn = without(candidates, admittedOn);
+    const droppedOff = without(candidates, admittedOff);
+    // The arm prints its own measurement; no count is written into any document.
+    console.log("single-create domain — admitted (slice on):", admittedOn);
+    console.log("single-create domain — admitted (slice off):", admittedOff);
+    console.log("single-create domain — dropped citations (slice on):", droppedOn);
+    const summary = (findings: readonly FindingDraft[]) =>
+      findings.map((finding) => ({ field: finding.field, message: finding.message }));
+    // The finding SET is identical; the wider domain adds nothing. The shared finding is the
+    // genuine double `Create:` on `a.ts`, so both runs judged something.
+    expect(summary(on)).toEqual(summary(off));
+    expect(on).toHaveLength(1);
+    expect(on[0]?.message).toContain("a.ts");
+    // The admissions are non-empty on both runs — green because it judged, not because it
+    // dropped everything.
+    expect(admittedOn).toEqual(["a.ts", "docs/adr/", "packages/engine/source/alpha.ts", "a.ts"]);
+    expect(admittedOff).toEqual(["a.ts", "packages/engine/source/alpha.ts", "a.ts"]);
+    expect(droppedOn).toEqual([
+      "docs/future/",
+      "docs/decisions/",
+      "packages/engine/source/beta.ts",
+    ]);
+    expect(droppedOff).toEqual([
+      "docs/adr/",
+      "docs/future/",
+      "docs/decisions/",
+      "packages/engine/source/beta.ts",
+    ]);
+  });
 });
 
 // ---------------------------------------------------------------------------

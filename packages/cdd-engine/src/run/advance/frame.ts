@@ -122,7 +122,10 @@ export interface DocFacts {
   readonly docType: TargetType | null;
   /** The `program:` the document declares (the parent charter's slug). */
   readonly program: string | null;
-  /** The declared `version:`, when the document states one — the board row's `v<n>` cell. */
+  /** The document's version cell — the `## Change history` register's newest row, ordered
+   *  numerically (`v0.10` outranks `v0.9`); the head's declared `version:` answers only when
+   *  the register carries no version row, and the cell is null when neither does. Derived at
+   *  read time, never a stored second copy — the board row's `v<n>` cell prints THIS value. */
   readonly version: string | null;
   /** The declared `status:`, when the document states one — the board row's second cell. */
   readonly status: string | null;
@@ -171,7 +174,7 @@ export interface FrameLines {
 export interface FrameOptions {
   readonly reads: FrameReads;
   readonly lines: FrameLines;
-  /** Whether a document ABOVE this request moved past the version its review bound — the ONE
+  /** Whether a document ABOVE this request moved past the digest its review bound — the ONE
    *  drift station's answer, injected so this assembly holds no second drift judgment. A
    *  closed line is not automatically undispatchable: when a face above it moved, the movement
    *  is the refusal's own cause and the request still assembles a frame for the line leg to
@@ -242,7 +245,7 @@ export interface FrameFacts extends FrameScene {
   /** Where the line SITS for this request, and the cell the line leg's document rows read
    *  (`run/advance/line-rows.ts`):
    *    · `open` — a dispatchable round the frame names;
-   *    · `reopened` — the line's document moved past the version its review bound, so the round
+   *    · `reopened` — the line's document moved past the digest its review bound, so the round
    *      it owes is that review: the requested verb is refused with the frontier hop's reason;
    *    · `closed` — nothing is owed, so the closure's own token answers.
    *  The frame still names the phase the request ASKS for in the last two states (the
@@ -634,7 +637,7 @@ export class Frame {
     }
     const open = this.#lines.walk.phaseOf(key, type);
     if (open !== null) return open;
-    // A document line's closure is as OF the version its review bound: a document that moved
+    // A document line's closure is as OF the digest its review bound: a document that moved
     // past it owes that review, and the pipeline hop already names the round. So a REVIEW
     // re-enters the line's review lead on exactly that drift (the one row that ADMITS the
     // review the movement owes), while every other verb keeps asking for its own phase — an
@@ -651,7 +654,7 @@ export class Frame {
   }
 
   /** Where the line sits for a request whose open round the walk did not answer. A document
-   *  line whose reviewed version its document moved past is REOPENED — it owes the review the
+   *  line whose reviewed digest its document moved past is REOPENED — it owes the review the
    *  pipeline hop already names — and every other such line is CLOSED. The reopen is asked of
    *  the SAME walk read the frame's phase is (`reopenedAt`), never of a second comparison. */
   #stateOf(cells: {

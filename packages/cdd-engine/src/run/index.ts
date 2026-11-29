@@ -7,7 +7,7 @@
 //
 // Four segments carry that invariant, each with its own:
 //   ledger/   — the facts and the identity: a round's coordinate, the wave lines, the
-//               document review lines, the branch line, the version a round reviewed, the
+//               document review lines, the branch line, the digest a round reviewed, the
 //               artifact identities, the rulings and re-grades. Its sentence: one fact,
 //               one home — one record written from one place.
 //   gate/     — refusal and authorization: the one closed gate row set (the structural
@@ -315,7 +315,9 @@ export interface BoardRound {
 export interface BoardDoc {
   /** The document's name (its path's last segment). */
   readonly name: string;
-  /** The declared `version:`, or null when the document states none. */
+  /** The document's version cell — the register's newest row, ordered numerically; the
+   *  head's declared `version:` answers only when the register carries no version row, and
+   *  the cell is null when neither does. Derived at read time, never a stored second copy. */
   readonly version: string | null;
   /** The declared `status:`, or null when the document states none. */
   readonly status: string | null;

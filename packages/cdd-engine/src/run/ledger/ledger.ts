@@ -1,6 +1,6 @@
 // packages/cdd-engine/src/run/ledger/ledger.ts
 // The fact layer: round identities, wave lines, document review lines, the branch line,
-// reviewed versions, artifact identities, rulings and re-grades.
+// reviewed digests, artifact identities, rulings and re-grades.
 //
 // INVARIANT — one fact, one home; one record, one writer. Every fact below is written
 // through this class's ONE persist point and read back through ONE accessor, so no second
@@ -14,10 +14,10 @@
 //   · a wave line's plan-task snapshot is a HISTORICAL fact: it is written once at the
 //     closure point and never re-derived (a plan that later gains tasks must not erase the
 //     append-vs-stall evidence), and an unclosed wave line answers no snapshot;
-//   · a document line remembers the version its LATEST review read (`doc_hash`, rewritten
+//   · a document line remembers the DIGEST its LATEST review read (`doc_hash`, rewritten
 //     by that review and frozen between reviews) and the number of review batches it took;
-//     the drift read compares the recorded version against the document's current bytes, so
-//     a drift read always answers against the newest reviewed version, never the first;
+//     the drift read compares the recorded digest against the document's current bytes, so
+//     a drift read always answers against the newest reviewed digest, never the first;
 //   · an artifact's path is a FUNCTION of its record's identity — never a stored cell — so
 //     `carrierPathOf` is the only accessor of that fact;
 //   · the observation set is a RECORD sequence, not a listing of the workspace: a sidecar
@@ -105,7 +105,7 @@ export const COUNTER_ZERO = {
   harnessAbortCount: 0,
 } as const;
 
-/** The persisted reviewed-version cell — the frozen document's own union: a document line
+/** The persisted reviewed-digest cell — the frozen document's own union: a document line
  *  binds a `doc-revision`, a wave line a `brief-revision`, and the two never mix on one row. */
 export type PersistedReviewed =
   | { readonly kind: "doc-revision"; readonly doc: string; readonly doc_hash: string }
@@ -168,7 +168,7 @@ export interface WaveLine {
   readonly rounds: readonly RoundRecord[];
   /** The plan's task set when the wave CLOSED; null while the wave is still open. */
   readonly planTasks: readonly number[] | null;
-  /** The reviewed brief version, when one was recorded. */
+  /** The reviewed brief digest, when one was recorded. */
   readonly reviewed: ReviewedIdentity | null;
 }
 
@@ -178,11 +178,11 @@ export interface DocLine {
   readonly line: string;
   /** The line's rounds, in `(cycle, attempt)` order. */
   readonly rounds: readonly RoundRecord[];
-  /** The reviewed document version's digest; null before the first review. */
+  /** The reviewed document's digest; null before the first review. */
   readonly docHash: string | null;
   /** How many review batches the line has taken (0 = none). */
   readonly batch: number;
-  /** The reviewed version, when one was recorded. */
+  /** The reviewed digest, when one was recorded. */
   readonly reviewed: ReviewedIdentity | null;
 }
 
@@ -192,7 +192,7 @@ export interface BranchLine {
   readonly line: string;
   /** The line's rounds, in `(cycle, attempt)` order. */
   readonly rounds: readonly RoundRecord[];
-  /** The reviewed plan version the branch was judged at, when one was recorded. */
+  /** The reviewed plan digest the branch was judged at, when one was recorded. */
   readonly reviewed: ReviewedIdentity | null;
 }
 
@@ -407,7 +407,7 @@ export class Ledger {
     });
   }
 
-  /** The document review lines, in the document's first-write order. The reviewed version
+  /** The document review lines, in the document's first-write order. The reviewed digest
    *  is DERIVED from the row's one persisted cell — one fact, one read face. */
   docLines(): readonly DocLine[] {
     return this.#rowsOf("doc").map((row) => {
@@ -434,7 +434,7 @@ export class Ledger {
   }
 
   // -------------------------------------------------------------------------
-  // the wave line's closure fact and the reviewed version
+  // the wave line's closure fact and the reviewed digest
   // -------------------------------------------------------------------------
 
   /** Close one wave line by recording its plan-task snapshot. IDEMPOTENT by design: an
@@ -452,7 +452,7 @@ export class Ledger {
     return snapshot === undefined ? null : [...snapshot];
   }
 
-  /** Record the version one line reviewed. */
+  /** Record the digest one line reviewed. */
   recordReviewed(line: string, reviewed: ReviewedIdentity): void {
     const document = this.read() ?? this.empty();
     this.#write(
@@ -463,16 +463,16 @@ export class Ledger {
     );
   }
 
-  /** The version one line reviewed, or null when none was recorded. */
+  /** The digest one line reviewed, or null when none was recorded. */
   reviewedOf(line: string): ReviewedIdentity | null {
     return Ledger.#reviewedOf(Ledger.rowOf(this.read(), line) ?? { wave: line });
   }
 
-  /** Record one document review batch: the version it read and the increment of the line's
+  /** Record one document review batch: the digest it read and the increment of the line's
    *  batch counter. A document's SECOND review is batch 2 — the counter is the line's own
-   *  history, never a re-derivation from its rounds. The version cell is the LATEST reviewed
+   *  history, never a re-derivation from its rounds. The digest cell is the LATEST reviewed
    *  one: each review overwrites it, so the drift read always compares against the newest
-   *  review rather than the first one. Only a review opens a batch — a fix moves the version
+   *  review rather than the first one. Only a review opens a batch — a fix moves the digest
    *  through `recordReviewedDoc` and leaves this counter alone. `doc` is the reviewed
    *  document's path and `body` is its PROJECTED body (`docs/grammar/doc-body.ts#docBodyOf`),
    *  the slice `docDriftOf` compares. The ledger cannot derive the coordinate from the line —
@@ -490,8 +490,8 @@ export class Ledger {
     );
   }
 
-  /** Record the version a FIX round produced — the SAME version cell a review writes, with
-   *  the line's review-batch counter untouched. A fix moves the recorded version (it edits the
+  /** Record the digest a FIX round produced — the SAME digest cell a review writes, with
+   *  the line's review-batch counter untouched. A fix moves the recorded digest (it edits the
    *  document it judges) but it is no review batch: only `recordDocReview` opens one, so the
    *  counter counts reviews and nothing else. */
   recordReviewedDoc(line: string, doc: string, body: string): void {
@@ -514,8 +514,8 @@ export class Ledger {
     return reviewed !== null && reviewed.kind === "document" ? reviewed.hash : null;
   }
 
-  /** The drift read: the recorded reviewed version against the document's CURRENT reviewed
-   *  body. Null when the line recorded no comparable version (only present facts land). The
+  /** The drift read: the recorded reviewed digest against the document's CURRENT reviewed
+   *  body. Null when the line recorded no comparable digest (only present facts land). The
    *  comparison is the record's own — it digests the current bytes on the basis the recorded
    *  cell was written on, so a document the shipped engine reviewed is judged against that
    *  engine's sha1 rather than read as "no record". `body` is the projection the caller made
@@ -767,10 +767,10 @@ export class Ledger {
     };
   }
 
-  /** One row's persisted reviewed version, or null when the row records none this tree can
+  /** One row's persisted reviewed digest, or null when the row records none this tree can
    *  compare. The digest cell is the frozen one, and a digest of another algorithm (or no
    *  digest at all) is not a fact this read can judge against: the answer is null — "no
-   *  recorded version" — never a fabricated drift. */
+   *  recorded digest" — never a fabricated drift. */
   static #reviewedOf(row: LedgerRow): ReviewedIdentity | null {
     const ref = row.reviewedRevision;
     if (ref === undefined) return null;

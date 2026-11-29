@@ -343,6 +343,8 @@ none
 - Modify: `packages/cdd-engine/src/surface/render/brief.ts`
 - Modify: `packages/cdd-engine/src/surface/render/templates.ts`
 - Modify: `packages/cdd-engine/src/surface/render/__tests__/render.test.ts`
+- Modify: `packages/cdd-engine/src/surface/index.ts`
+- Modify: `packages/cdd-engine/src/bin.ts`
 
 #### Consumes
 - spec §3.1 的条件与见证（`run/ledger/ledger.ts#Ledger` 与 `run/ledger/reviewed.ts#ReviewedIdentity` 是清单里的两处）；`templates.ts` 的 `docs-fix` 固定条目；`frame.ts#DocFacts.version` 与 `run/index.ts#BoardDoc.version` 的契约注释

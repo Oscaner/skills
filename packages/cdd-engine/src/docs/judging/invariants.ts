@@ -1903,8 +1903,15 @@ export interface FileDeclaration {
 
 /**
  * FileDeclarations — the `Files` row read the `single-create` rule judges. Invariant: one
- * line yields one declaration per path token, each carrying the reading of the label its own
- * segment states, so a `Test:` segment never re-labels the paths it follows.
+ * line yields one declaration per DECLARED path token, each carrying the reading of the label
+ * its own segment states, so a `Test:` segment never re-labels the paths it follows.
+ *
+ * Whether a token is declared is a fact of the prose, never of the token's shape. A bare
+ * continuation segment (`·` · `；` · `、` · `;`) carries the verb of the segment before it and
+ * IS a declaration; a parenthetical span and a continuation stating its own non-declaring
+ * label (`its twin in …` · `Note: …`) are CITATIONS, and their tokens never enter the set.
+ * The separator split therefore runs outside parentheses and outside inline-code spans: a `；`
+ * inside a citation — or a `·` inside a path — never cuts a segment.
  *
  * The read lives beside its only consumer: the block grammar normalizes the section shapes
  * and the claim face reads the row's own spelling, so a second reader would be the drift this
@@ -1922,7 +1929,8 @@ export class FileDeclarations {
   /** The claim face's MODIFY label set — the `other` spellings that claim a change. */
   static readonly MODIFY_LABELS: ReadonlySet<string> = new Set(["修改", "modified"]);
 
-  /** The inline segment separators of one `Files` value line. */
+  /** The inline segment separators of one `Files` value line, tested one character at a time
+   *  by the segment walk — a separator inside a paren or a quoted span never splits. */
   static readonly SEPARATORS = /[;；、·]/;
 
   /** The legacy cross-form's field wrapper — `- **Files**: <value>` — stripped so the value
@@ -1937,11 +1945,6 @@ export class FileDeclarations {
   /** The leading label in its BARE-word form (`- Create `x``) — the first word, taken
    *  whenever it is shaped like a label rather than like a value. */
   static readonly WORD_LABEL = /^([^:：`/.\s]{1,40})\s+/;
-
-  /** The parenthetical span of a segment — a cited example beside the row's own path, never a
-   *  second declaration. Paired with a quoted span in ONE alternation so a parenthetical is
-   *  dropped WHOLE while a quoted span outside one survives. */
-  static readonly EXAMPLE = /`([^`]+)`|[（(][^）)]*[）)]/g;
 
   /** The placeholder spellings a `Files` value line may carry INSTEAD of a path. */
   static readonly PLACEHOLDERS: ReadonlySet<string> = new Set(["", "none", "(none)"]);
@@ -1991,7 +1994,8 @@ export class FileDeclarations {
   }
 
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper
-   *  stripped, the inline separators split, and each segment read on both faces. */
+   *  stripped, the line split into segments, and each segment read on both faces. A segment
+   *  that states its own non-declaring label is a citation and contributes nothing. */
   static #ofLine(line: string): readonly FileDeclaration[] {
     const body = line
       .replace(/^[-*+](?:\s+|$)/, "")
@@ -2001,9 +2005,7 @@ export class FileDeclarations {
     const declarations: FileDeclaration[] = [];
     let verb: FileVerb = "other";
     let claim: FileClaim = "none";
-    for (const raw of body.split(FileDeclarations.SEPARATORS)) {
-      const segment = raw.trim();
-      if (segment.length === 0) continue;
+    for (const segment of FileDeclarations.#segmentsOf(body)) {
       const label = FileDeclarations.#labelOf(segment);
       let value = segment;
       if (label !== null) {
@@ -2011,6 +2013,7 @@ export class FileDeclarations {
         claim = FileDeclarations.claimOf(label.label);
         value = label.rest;
       }
+      if (label !== null && claim === "none") continue;
       for (const target of FileDeclarations.#tokensOf(value)) {
         declarations.push({ path: target, verb, claim });
       }
@@ -2018,15 +2021,45 @@ export class FileDeclarations {
     return declarations;
   }
 
-  /** One segment's path tokens — the parenthetical example is dropped whole (a quoted path
-   *  inside it included), the quoted spans are the declaration when the segment quotes its
-   *  paths, and an unquoted value (already split at the separators) is one token. */
+  /** One `Files` value line's segments — the separator split, with each parenthetical span
+   *  dropped WHOLE (a `；` inside it is prose, not a separator) and each inline-code span kept
+   *  intact (a `·` inside a path is part of the path). A parenthetical is a citation: the
+   *  caller receives no segment for its content. */
+  static #segmentsOf(body: string): readonly string[] {
+    const segments: string[] = [];
+    let current = "";
+    let parens = 0;
+    let quoted = false;
+    for (const char of body) {
+      if (char === "`") {
+        quoted = !quoted;
+        current += char;
+        continue;
+      }
+      if (parens === 0 && !quoted && FileDeclarations.SEPARATORS.test(char)) {
+        segments.push(current);
+        current = "";
+        continue;
+      }
+      if (!quoted && (char === "(" || char === "（")) {
+        parens += 1;
+        continue;
+      }
+      if (!quoted && parens > 0 && (char === ")" || char === "）")) {
+        parens -= 1;
+        continue;
+      }
+      if (parens > 0) continue;
+      current += char;
+    }
+    segments.push(current);
+    return segments.map((segment) => segment.trim()).filter((segment) => segment.length > 0);
+  }
+
+  /** One segment's path tokens — the quoted spans are the declaration when the segment quotes
+   *  its paths, and an unquoted value (already split at the separators) is one token. */
   static #tokensOf(value: string): readonly string[] {
-    const remainder = value
-      .replace(FileDeclarations.EXAMPLE, (match: string, span: string | undefined) =>
-        span === undefined ? " " : match,
-      )
-      .trim();
+    const remainder = value.trim();
     if (FileDeclarations.PLACEHOLDERS.has(remainder.toLowerCase())) return [];
     const spans = [...remainder.matchAll(/`([^`]+)`/g)]
       .map((match) => (match[1] ?? "").trim())
@@ -2048,9 +2081,43 @@ export class FileDeclarations {
  *  The rule reads the declaration SET, never a line count: a path declared twice on one row is
  *  one declaration, a path restated as `Modify:` after its `Create:` is the normal increment,
  *  and only two states are refused — more than one `Create:` row, and a `Create:` row that
- *  sits after a task which already declared the path. */
+ *  sits after a task which already declared the path.
+ *
+ *  The DOMAIN is token identity over two written forms, one sentence: a FILE (no trailing
+ *  `/`, read by the path grammar) and a SLICE (a trailing `/` behind at least one non-empty
+ *  segment, so the bare `/` names no slice and a pattern like `<slug>/` names a rule for
+ *  deriving a path rather than a location). The judgment never asks which file inside a slice
+ *  belongs to which wave — that question needs the code to exist, so no containment algebra
+ *  is derived here; `docs/adr/` and `docs/adr/x.ts` are two tokens. The domain rides an
+ *  injectable reader so the plan's synthetic fixture can run the same judgment with the slice
+ *  form switched off, proving the wider domain adds no finding (the corpus is not a fixture).
+ */
 export class SingleCreateInvariant extends Invariant {
   readonly name = "single-create";
+
+  /** The admission reader — which written token names a location this rule judges. */
+  readonly #admits: (token: string) => boolean;
+
+  constructor(admits: (token: string) => boolean = SingleCreateInvariant.declared) {
+    super();
+    this.#admits = admits;
+  }
+
+  /** The DECLARED domain, default form: the file grammar `PathShape.pathOf` and the slice
+   *  shape this rule owns. */
+  static declared(token: string): boolean {
+    return PathShape.pathOf(token) !== null || SingleCreateInvariant.#sliceOf(token) !== null;
+  }
+
+  /** The SLICE form's read — the prefix a trailing `/` leaves, or null for the bare `/`, for
+   *  an empty segment (`a//`) and for a pattern. */
+  static #sliceOf(token: string): string | null {
+    if (!token.endsWith("/") || PathShape.isPattern(token)) return null;
+    const prefix = token.slice(0, -1);
+    if (prefix === "" || prefix.includes(":")) return null;
+    if (prefix.split("/").some((segment) => segment.length === 0)) return null;
+    return prefix;
+  }
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
@@ -2063,14 +2130,15 @@ export class SingleCreateInvariant extends Invariant {
 
   /** Every claimed path of the plan, mapped to the tasks that claim it — with `true` on the
    *  tasks whose row carries the canonical `Create:` verb. A path is counted once per task:
-   *  an inline restatement of the same row is one declaration. Tokens outside the path shape
-   *  (`<slug>`, a bare word, a `#`-member) name no file and claim nothing. */
+   *  an inline restatement of the same row is one declaration. Tokens outside the declared
+   *  domain (`<slug>`, a bare word, a `#`-member, the bare `/`) name no location and claim
+   *  nothing. */
   #claimSets(ctx: JudgeContext): ReadonlyMap<string, ReadonlyMap<number, boolean>> {
     const paths = new Map<string, Map<number, boolean>>();
     for (const block of this.tasks(ctx)) {
       for (const declaration of FileDeclarations.of(block)) {
         if (declaration.claim === "none") continue;
-        if (PathShape.pathOf(declaration.path) === null) continue;
+        if (!this.#admits(declaration.path)) continue;
         const tasks = paths.get(declaration.path) ?? new Map<number, boolean>();
         tasks.set(block.id, (tasks.get(block.id) ?? false) || declaration.verb === "create");
         paths.set(declaration.path, tasks);

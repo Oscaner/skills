@@ -1,7 +1,7 @@
 ---
 title: 'P45 · 派生或不断言：版本读时派生 · 记账面不阻断 · 所有权粒度 · 拒绝交付形状 · 断言分层'
 doc-type: plan
-version: v0.3
+version: v0.4
 date: 2026-11-29
 slug: '2026-11-28-engine-doc-tooling-p45-design'
 base: develop
@@ -281,10 +281,10 @@ none
 #### DependsOn
 2
 
-### Task 9: 断言分层落地（`SELF_REVIEW_OBLIGATIONS` · spec 轴问句）
+### Task 9: 两条纪律落地（D107 断言分层 · D108 plan 必核 · spec 轴问句）
 
 #### Objective
-把 D107 落成两处可执行的纪律（spec §5）：写作侧是共享自检义务表的一条，审核侧是 spec 轴的一条问句。零新增门。
+把 D107 与 D108 落成可执行的纪律（spec §5 · 宪章 D108）：写作侧是共享自检义务表的**两条**——D107「断言住在能被反驳的那一层」与 D108「树的事实当轮核过一次，凭记忆写下的视为未写」；审核侧是 spec 轴的一条问句。零新增门。
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/identity/skill-anatomy.ts`
@@ -298,19 +298,19 @@ none
 - `SELF_REVIEW_OBLIGATIONS`（共享义务的唯一家）· `CRITERIA_BODIES` 的 spec 轴 · 两个 skill 的 `### self-review`
 
 #### Produces
-- `SELF_REVIEW_OBLIGATIONS` 增一条：断言住在能被反驳的那一层（读设计可反驳的住 spec；读实现可反驳的住 plan，以符号级 pin 承载；spec 只点一处锚点）
+- `SELF_REVIEW_OBLIGATIONS` 增**两条**：① 断言住在能被反驳的那一层（读设计可反驳的住 spec；读实现可反驳的住 plan，以符号级 pin 承载；spec 只点一处锚点）；② 树的事实当轮核过一次——路径是否存在 · 某文件里有几处 · 某个方法读什么 · 某条规则今天判不判；凭记忆写下的树事实视为未写（D108）
 - spec 轴增一条问句：有没有一条断言只能读实现才能反驳
 - 两个 skill 的 self-review 指过去（各一句，不复制正文）——消费面**不写**登记表规模的数字（spec §5 · 轮九 F1 裁定）；登记表自己的注释（接口注释与 `SELF_REVIEW_OBLIGATIONS` 头注释）同批去掉规模数字——条件覆盖登记表与两处消费面（spec ⑬）
 
 #### Steps
-- 登记表加一条 — checkable: 该表长度 +1 且新条正文只有条件句
+- 登记表加两条 — checkable: 该表长度 +2，两条正文都是条件句（不含计数、不含站点枚举）
 - spec 轴加问句 — checkable: `CRITERIA_BODIES.spec` 含该问句
 - 两个 skill 各指一句 — checkable: 两处都不复述正文
 - 新条目的问句标题落进 `self-review-obligations.test.ts` 的 `QUESTION_TITLES` — checkable: 该清单含新问句，故任一 skill 复述它 ⇒ 不复述 pin 红（spec ⑬ 的前提：那一半按清单判，标题不进清单就永不发红）
 - 消费面零旧数字 — checkable: 两个 skill 的指针句与 `skill-anatomy.ts` 里陈述规模的注释（接口注释与 `SELF_REVIEW_OBLIGATIONS` 头注释）都不再写「四条」一类计数
 
 #### Acceptance
-- spec ⑬的成对臂：登记表含该条且两个 skill 指过去；删掉该条 ⇒ `skill-anatomy.test.ts` 的 id 表 pin 红；任一 skill 另写一份原文 ⇒ `self-review-obligations.test.ts` 的不复述 pin 红（它按 `QUESTION_TITLES` 判，新问句标题先落进那份清单才可能变红）；两处指针句与登记表注释都不写规模
+- spec ⑬的成对臂：登记表含 D107 与 D108 两条且两个 skill 各指过去；删掉该条 ⇒ `skill-anatomy.test.ts` 的 id 表 pin 红；任一 skill 另写一份原文 ⇒ `self-review-obligations.test.ts` 的不复述 pin 红（它按 `QUESTION_TITLES` 判，新问句标题先落进那份清单才可能变红）；两处指针句与登记表注释都不写规模
 - spec ⑭的成对臂：一份「只能读实现才能反驳」的断言在 spec 评审中出 finding；改成条件 + 锚点 ⇒ 零 finding
 - `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
 
@@ -399,3 +399,4 @@ none
 | v0.1 | 2026-11-29 | 首稿：11 任务 / 8 波。注释与固定条目改真单列一任务（覆盖臂 ⑯⑰⑱，首稿曾漏）；探针路径对齐 spec ⑲ 的声明；派生读 → 骨架删键 → 拒绝交付形状（三支并行起步）；两条规则退役与血缘读迁移；准入认切片；消费者面与探针；填槽自带形状；断言分层；changesets 与全量验证 | [human] · Claude Opus 5 |
 | v0.2 | 2026-11-29 | 评审一轮修复（docs-fix，按裁定改）：Task 1 的 `versions` 改成 cell-0 **未锚定**读（`v1.2 (seeded)` 读出 `v1.2`，成员集与今日 `#parentLineage` 逐 token 相同），成对臂随之翻面 · Task 2 给 `parent-version` 同批写 `skeleton: "omit"`、机制注释改按全树条件判而不写计数、骨架比对按 `DOC_TYPE_VALUES` 的全集，新增 `identity.test.ts` 承载骨架臂 · Task 6 恢复 spec ⑤ 的拆分（裸续段是声明，括号与自带不声明标签的续段是引文），Acceptance 改回合成夹具的开/关切片域等价臂，语料普查退出验收 · Task 7 的探针改成 `Modify` 既有文件（既有的四类探针原样留着），`author-plan` 补 `Consumes`/`Produces` 入口级一条 · Task 8 的测试路径改 `skeleton.test.ts` · Task 9 补 `self-review-obligations.test.ts` 与 `QUESTION_TITLES` 一步，登记表注释同批去规模 · Task 10 的 Files 补 `line-rows` / `drift-station` / `lifecycle` / `brief`，Objective 改按全树条件写 | [human] · Claude Opus 5 |
 | v0.3 | 2026-11-29 | 评审二轮修复（docs-fix，按裁定改）：Task 2 的字节臂按 spec §1.3 收窄成 **front-matter 块**比对（正文槽文字归 Task 8 自己的臂），并声明 Task 8 不碰 `identity.test.ts` · Task 3 的三处报文站点齐备（occurrence · `Loc.ROOT` · `#taskFieldPresence`），补 heading-shape 缺节的拒绝臂 · Task 4 的保留清单补 `change-history-header-columns` · Task 10 的 `docs-fix` 条目两半齐（历史行即这一版，仍带抬头键才顺带抬它），Files 补三份仍带该族的测试文件 · Task 11 删去语料普查那一行验收，与无步骤落地的 `judging.test.ts` 改动 | [human] · Claude Opus 5 |
+| v0.4 | 2026-11-29 | 用户裁定立 D108 后的 backfill：Task 9 由「D107 落地」扩为「两条纪律落地」，登记表增两条（D107 断言分层 · D108 plan 必核），两个 skill 各指一句，spec 轴问句不变。结构面（任务 id 集与 DependsOn 集）不动。 | [human] · Claude Opus 5 |

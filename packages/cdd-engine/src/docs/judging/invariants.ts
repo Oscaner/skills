@@ -1907,14 +1907,17 @@ export interface FileDeclaration {
  * label its own segment states, so a `Test:` segment never re-labels the paths it follows.
  *
  * A token's claim is a fact of the prose, never of the token's shape — and the fact is judged
- * by the CONSUMER, never here: this reader hands back the citation's tokens too, with claim
- * `none`, so `frame.ts#emptyFilesOf` still sees a `Files` row that names paths. A bare
- * continuation segment (`·` · `；` · `、` · `;`) carries the label of the LAST DECLARING
- * segment before it and IS a declaration; a parenthetical span and a continuation stating its
- * own non-declaring label (`its twin in …` · `Note: …`) are CITATIONS, and a citation neither
- * claims its tokens nor re-labels the segments after it.
- * The separator split therefore runs outside parentheses and outside inline-code spans: a `；`
- * inside a citation — or a `·` inside a path — never cuts a segment.
+ * by the CONSUMER, never here. A CITATION is a segment the line does not state as a declaration:
+ * a parenthetical span, or a continuation stating its own non-declaring label (`its twin in …` ·
+ * `Note: …`). ONE rule covers both forms — the reader hands every citation token back with
+ * claim `none` on the `other` face, exactly as it hands the rest back with the label's claim, so
+ * `frame.ts#emptyFilesOf` still sees a `Files` row that names paths. A bare continuation segment
+ * (`·` · `；` · `、` · `;`) carries the label of the LAST DECLARING segment before it and IS a
+ * declaration; a citation neither claims its tokens nor re-labels the segments after it. The
+ * separator split therefore runs outside parentheses and outside inline-code spans: a `；` inside
+ * a citation — or a `·` inside a path — never cuts a segment. A parenthetical span is lifted OUT
+ * of its segment as that segment's cited text, so a label written around one
+ * (`Modify (diagram evidence):`) stays one label and its declarations survive.
  *
  * The read lives beside its only consumer: the block grammar normalizes the section shapes
  * and the claim face reads the row's own spelling, so a second reader would be the drift this
@@ -1999,7 +2002,9 @@ export class FileDeclarations {
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper
    *  stripped, the line split into segments, and each segment read on both faces. A segment
    *  stating a declaring label lends that label to the bare continuations after it; a segment
-   *  stating a non-declaring label (a citation) neither claims its tokens nor lends anything. */
+   *  stating a non-declaring label is a citation, and the tokens a parenthetical span quotes are
+   *  citations of the segment they sit in. A citation neither claims its tokens nor lends
+   *  anything, and its tokens still come back. */
   static #ofLine(line: string): readonly FileDeclaration[] {
     const body = line
       .replace(/^[-*+](?:\s+|$)/, "")
@@ -2010,7 +2015,7 @@ export class FileDeclarations {
     let verb: FileVerb = "other";
     let claim: FileClaim = "none";
     for (const segment of FileDeclarations.#segmentsOf(body)) {
-      const label = FileDeclarations.#labelOf(segment);
+      const label = FileDeclarations.#labelOf(segment.text);
       // A labelled segment reads on its OWN label; a bare continuation carries the last
       // declaring segment's — and only a declaring label becomes the one carried forward.
       const face: FileVerb = label === null ? verb : FileDeclarations.verbOf(label.label);
@@ -2019,46 +2024,71 @@ export class FileDeclarations {
         verb = face;
         claim = claims;
       }
-      for (const target of FileDeclarations.#tokensOf(label === null ? segment : label.rest)) {
+      for (const target of FileDeclarations.#tokensOf(label === null ? segment.text : label.rest)) {
         declarations.push({ path: target, verb: face, claim: claims });
+      }
+      // A citation's tokens come back with claim `none`, whatever its form — the exclusion is
+      // the gate's, and the record is what keeps the row a declaration for the second consumer.
+      for (const cited of segment.cited) {
+        for (const target of FileDeclarations.#tokensOf(cited)) {
+          declarations.push({ path: target, verb: "other", claim: "none" });
+        }
       }
     }
     return declarations;
   }
 
-  /** One `Files` value line's segments — the separator split, with each parenthetical span
-   *  dropped WHOLE (a `；` inside it is prose, not a separator) and each inline-code span kept
-   *  intact (a `·` inside a path is part of the path). A parenthetical is a citation: the
-   *  caller receives no segment for its content. */
-  static #segmentsOf(body: string): readonly string[] {
-    const segments: string[] = [];
+  /** One `Files` value line's segments — the separator split, with each parenthetical span kept
+   *  as its segment's CITED text (a `；` inside it is prose, not a separator) and each
+   *  inline-code span kept intact (a `·` inside a path is part of the path). The span's own
+   *  delimiters never reach the segment text: a citation says what it is through its claim, not
+   *  through punctuation, so no segment can carry a token the document does not state and a
+   *  label like `Modify (diagram evidence):` stays one label. */
+  static #segmentsOf(
+    body: string,
+  ): readonly { readonly text: string; readonly cited: readonly string[] }[] {
+    const segments: { text: string; cited: string[] }[] = [];
     let current = "";
+    let citation = "";
+    let cited: string[] = [];
     let parens = 0;
     let quoted = false;
+    const flush = (): void => {
+      const text = current.trim();
+      if (text.length > 0 || cited.length > 0) segments.push({ text, cited });
+      current = "";
+      cited = [];
+    };
     for (const char of body) {
-      if (char === "`") {
-        quoted = !quoted;
-        current += char;
-        continue;
-      }
-      if (parens === 0 && !quoted && FileDeclarations.SEPARATORS.test(char)) {
-        segments.push(current);
-        current = "";
-        continue;
-      }
-      if (!quoted && (char === "(" || char === "（")) {
+      if (char === "`") quoted = !quoted;
+      const opens = !quoted && (char === "(" || char === "（");
+      const closes = !quoted && (char === ")" || char === "）");
+      if (opens) {
         parens += 1;
+        if (parens === 1) citation = "";
+        else citation += char;
         continue;
       }
-      if (!quoted && parens > 0 && (char === ")" || char === "）")) {
+      if (closes && parens > 0) {
         parens -= 1;
+        if (parens === 0) {
+          cited.push(citation.trim());
+          citation = "";
+        } else citation += char;
         continue;
       }
-      if (parens > 0) continue;
+      if (parens > 0) {
+        citation += char;
+        continue;
+      }
+      if (!quoted && FileDeclarations.SEPARATORS.test(char)) {
+        flush();
+        continue;
+      }
       current += char;
     }
-    segments.push(current);
-    return segments.map((segment) => segment.trim()).filter((segment) => segment.length > 0);
+    flush();
+    return segments;
   }
 
   /** One segment's path tokens — the quoted spans are the declaration when the segment quotes

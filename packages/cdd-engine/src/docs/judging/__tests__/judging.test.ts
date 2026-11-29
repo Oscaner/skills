@@ -30,6 +30,7 @@ import {
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
 import type { FindingDraft, InjectedGraphIssue, JudgeContext, LedgerFacts } from "../invariants.ts";
 import {
+  type FileDeclaration,
   FileDeclarations,
   Invariant,
   LinkTargetShape,
@@ -774,9 +775,13 @@ const planWithFiles = (...files: readonly string[]): string => {
 
 /** The declarations the engine's own `Files` reader hands back for one fixture. */
 const declaredInFiles = (bytes: string): readonly string[] =>
+  declarationsInFiles(bytes).map((declaration) => declaration.path);
+
+/** The reader's records whole — both faces of every declaration, as one fixture reads them. */
+const declarationsInFiles = (bytes: string): readonly FileDeclaration[] =>
   TaskBlocks.parse(bytes, "plan")
     .blocks()
-    .flatMap((block) => FileDeclarations.of(block).map((declaration) => declaration.path));
+    .flatMap((block) => FileDeclarations.of(block));
 
 /** The declarations the ADMISSION keeps — the reader's output minus its non-claiming records.
  *  A citation's token comes back from the reader with claim `none` (its contract, and the
@@ -843,12 +848,22 @@ describe("single-create's declared domain", () => {
     }
   });
 
-  it("keeps a parenthetical citation out of the set, its `；` included", () => {
+  it("keeps a parenthetical citation out of the SET, its `；` included", () => {
     const citation =
       "- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）";
     const bytes = planWithFiles(citation, citation);
-    // The citation declares ONE path — alpha.ts — and neither token inside the paren.
-    expect(declaredInFiles(bytes)).toEqual([
+    // The reader hands the cited tokens back with claim `none` — the shape a labelled citation
+    // already takes — so one rule covers both forms and no `；` inside the paren cuts a segment.
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "packages/engine/source/alpha.ts", verb: "create", claim: "create" },
+      { path: "docs/adr/", verb: "other", claim: "none" },
+      { path: "packages/engine/source/beta.ts", verb: "other", claim: "none" },
+      { path: "packages/engine/source/alpha.ts", verb: "create", claim: "create" },
+      { path: "docs/adr/", verb: "other", claim: "none" },
+      { path: "packages/engine/source/beta.ts", verb: "other", claim: "none" },
+    ]);
+    // The admission keeps ONE path per task — alpha.ts — and no token inside the paren.
+    expect(admittedInFiles(bytes)).toEqual([
       "packages/engine/source/alpha.ts",
       "packages/engine/source/alpha.ts",
     ]);
@@ -894,11 +909,51 @@ describe("single-create's declared domain", () => {
   it("keeps a citation-only `Files` row a real declaration for the reader — the second consumer", () => {
     // `frame.ts#emptyFilesOf` reads `.length === 0` to fill `emptyFileTasks`, which the
     // implement completion gate reads as a verification wave. A row that cites its paths must
-    // therefore still come back as a declaration, not as an empty Files cell.
-    const bytes = planWithFiles("- See `docs/adr/` for the ADRs this slice follows");
-    expect(declaredInFiles(bytes)).toEqual(["docs/adr/"]);
-    expect(admittedInFiles(bytes)).toEqual([]);
-    expect(singleCreateOf(bytes)).toEqual([]);
+    // therefore still come back as a declaration, not as an empty Files cell — and it must do
+    // so for BOTH citation forms, or the reader carries two rules instead of one.
+    for (const row of ["- See `docs/adr/` for the ADRs this slice follows", "- (`docs/adr/`)"]) {
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes)).toEqual([
+        { path: "docs/adr/", verb: "other", claim: "none" },
+      ]);
+      expect(admittedInFiles(bytes)).toEqual([]);
+      expect(singleCreateOf(bytes)).toEqual([]);
+    }
+  });
+
+  it("reads a parenthetical citation as a citation, never as one of its own delimiters", () => {
+    // The row whose only value is a parenthesised quoted path: the reader drops the delimiters
+    // WITH the citation, so no record can carry a token the document does not state — the
+    // pre-change reader produced none here, and a two-backtick path is the shape of that leak.
+    for (const row of ["- **Files**: (`a.ts`)", "- (`a.ts`)"]) {
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes)).toEqual([{ path: "a.ts", verb: "other", claim: "none" }]);
+      expect(admittedInFiles(bytes)).toEqual([]);
+      expect(singleCreateOf(bytes)).toEqual([]);
+    }
+    // A declared token beside a citation keeps its own claim; the cited one declares nothing
+    // and lends nothing to the segments after it.
+    const mixed = planWithFiles("- Create: `a.ts` (`b.ts`)");
+    expect(declarationsInFiles(mixed)).toEqual([
+      { path: "a.ts", verb: "create", claim: "create" },
+      { path: "b.ts", verb: "other", claim: "none" },
+    ]);
+    expect(admittedInFiles(mixed)).toEqual(["a.ts"]);
+  });
+
+  it("keeps a parenthetical inside a LABEL a citation, not a label break", () => {
+    // Rows written `Modify (diagram evidence):` carry the paren inside the label: a reader that
+    // splits at the span loses the label and silently drops the row's declarations — the one
+    // direction the reader's contract forbids.
+    const bytes = planWithFiles(
+      "- Modify (diagram evidence): `docs/diagrams/a.json` · `docs/diagrams/b.json`",
+    );
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "docs/diagrams/a.json", verb: "modify", claim: "modify" },
+      { path: "diagram evidence", verb: "other", claim: "none" },
+      { path: "docs/diagrams/b.json", verb: "modify", claim: "modify" },
+    ]);
+    expect(admittedInFiles(bytes)).toEqual(["docs/diagrams/a.json", "docs/diagrams/b.json"]);
   });
 
   it("keeps the three rejections its slice read declares out of the domain", () => {

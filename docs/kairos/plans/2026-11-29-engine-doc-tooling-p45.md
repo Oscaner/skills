@@ -1,7 +1,7 @@
 ---
 title: 'P45 · 派生或不断言：版本读时派生 · 记账面不阻断 · 所有权粒度 · 拒绝交付形状 · 断言分层'
 doc-type: plan
-version: v0.7
+version: v0.8
 date: 2026-11-29
 slug: '2026-11-28-engine-doc-tooling-p45-design'
 base: develop
@@ -201,7 +201,7 @@ none
 #### Produces
 - 准入条件：一个 `Files` token 进声明集当且仅当所在语句在声明它；形态两类——文件（无尾 `/`）与切片（尾 `/` 且前缀非空，故单独的 `/` 不是切片）
 - `FileDeclarations` 与 `PathShape` 的契约不变；切片读法与切分顺序住本任务的实现，配成对夹具
-- 排除住准入，不往读者搬：读者的每条路径记录照旧交出（引文的带 `claim: "none"`），声明与否由 `SingleCreateInvariant#claimSets` 判——`run/advance/frame.ts#emptyFilesOf` 的 `.length === 0` 是同一读者的第二个消费方，读者少交一条就换了那条完成判据的输入
+- 排除住准入，不往读者搬：读者的每条路径记录照旧交出，两种引文形态同一条答案（token 交出 · `claim: "none"` · 动词面 `other`），声明与否由 `SingleCreateInvariant#claimSets` 判——`run/advance/frame.ts#emptyFilesOf` 的 `.length === 0` 是同一读者的第二个消费方，故读者不会因为认出一条引文而少交记录
 - 续段携带的标签取自**最后一个声明它的段**：引文段既不声明自己的 token，也不接过续段的标签
 - 域声明住 `SingleCreateInvariant` 的类注释（不新开渲染面）
 
@@ -209,7 +209,8 @@ none
 - 准入认得切片 token — checkable: `- Create: docs/adr/` 进入声明集
 - 裸续段是声明 — checkable: `- Create: ``a.ts`` · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报（`；` 续段同臂）
 - 引文不夺续段的标签 — checkable: `- Create: ``a.ts`` · Note: see the ADR · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报（引文在动词与裸续段之间，同一 finding）
-- 引文不进 — checkable: `- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 与自带一个不声明任何东西的标签的续段都不产生第二份声明；读者仍交出它们的 token（`claim: "none"`），所以一条只有引文的 `Files` 行仍是非空声明（`emptyFileTasks` 不动）
+- 引文不进 — checkable: `- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 与自带一个不声明任何东西的标签的续段都不产生第二份声明；读者对两种形态给同一条答案，故一条只有引文的 `Files` 行仍是非空声明（`frame.ts#emptyFilesOf` 的 `.length === 0` 不收它）
+- 读者不自造 token — checkable: `- **Files**: (`a.ts`)` 与 `- (`a.ts`)` 各读出恰好一条记录（路径 `a.ts` · `claim: "none"`），没有哪条记录的路径是括号被丢下后剩下的引号串；`- Create: `a.ts` (`b.ts`)` 里 `a.ts` 保 `create`、`b.ts` 取 `claim: "none"`；标签自身带括号的行（``- Modify (diagram evidence): `a.json` · `b.json` ``）仍读到声明标签，两条路径都进声明集
 - 同 token 双 `Create` 仍报 — checkable: 两个任务都 `Create: docs/adr/` ⇒ 一条 finding
 - `Create` 晚于同一 token 的更早声明仍报 — checkable: 成对夹具红
 - 不建包含关系 — checkable: 早波声明切片 + 后波在其内声明文件 ⇒ 零 finding
@@ -217,7 +218,7 @@ none
 #### Acceptance
 - spec ⑤的成对臂：切片 token 进入判域（改前判成非路径 ⇒ 零判）；同 token 双 `Create` 报；切片内文件另起 `Create` 零拒绝；`Create` 晚于更早声明报；引文落在动词与裸续段之间 ⇒ 裸续段仍是声明（`·` 与 `；` 各一臂）
 - 引文两种形态的零拒绝臂（文件与切片各一）
-- 第二个消费方的臂：只有引文的 `Files` 行 ⇒ `emptyFileTasks` 不收该任务（读者契约不变、排除住准入），同时 `single-create` 不数那条引文
+- 第二个消费方的臂：只有引文的 `Files` 行（括号与不声明标签各一）⇒ `emptyFileTasks` 不收该任务（读者契约不变、排除住准入），同时 `single-create` 不数那条引文
 - spec ⑥的等价臂：一份合成计划夹具（同时带文件 token 与切片 token，并带两种引文形状：括号里整体挪出的引用、`·` 续段里自带不声明标签的引用）跑两遍同一判据——切片域开与不开，`single-create` 的 finding **集**相同；臂自己印出准入收下的声明与被丢掉的引文，数字不由文档写定。不遍历 `docs/kairos/plans/**`：语料不是夹具（D101），对存量计划的普查是一次性测量，不进 Acceptance
 - 规则表行数不增
 - 切片读法的三条拒绝各一臂（零 finding 行）：`/` · `<slug>/` · `docs//` 各自被两个任务 `Create:` ⇒ 无 finding，故类注释写下的域边界有可执行的后盾
@@ -419,3 +420,4 @@ none
 | v0.5 | 2026-11-29 | 评审三轮修复（docs-fix，按裁定改）：Task 2 把 `skeleton` 声明为**可选**格并在读处 `?? "emit"`，指名派生链透传（`DerivedElement` / `#deriveElement` / `#deriveRegistry`）与四个 `satisfies` 子句收窄为 `Required<Omit<RegistryElement, "skeleton">>`，新增「格穿过派生链」一步，格臂证明的是投影端到端读到它 · Task 10 的 Files 与站点表补 `run/advance/reads.ts#AdvanceReads#docText`（`lifecycle.ts` 的孪生句，⑯ 的见证在清单之外） · Task 7 给 spec §2.1 的通则单独一处落地与单独一条 checkable，与 §2.2 的入口级纪律分开 · Task 7 与 Task 8 命名字面量的 checkable 改取消费者面自己的语言（英文），中文只住 `docs/kairos/**` | [human] · Claude Opus 5 |
 | v0.6 | 2026-11-29 | 评审四轮修复（docs-fix，按裁定改）：Task 7 的 wave 轴 Produces 改成**引用实测字节**——`CRITERIA_BODIES.wave` 的归因从句逐字留着，切片那句只加在旁边，两条读法同时成立（轮四 F1：按记忆改写那句会删掉 spec ⑮ 红臂依赖的豁免）；该 delta 在 `criteria.test.ts` 里两半各自成臂，文件补进 Task 7 的 Files，⑮ 的成对臂在三处进 Acceptance · Task 7 的 skill 字节探针改按既有整文件扫的形状，**指名被钉的字面句**「cheap hygiene the doc-contract gate would otherwise flag」并在两个文件上各自成臂（轮四 F2：按 `doc-contract` 词钉会因 `cdd-spec-writer` 的 `author-spec` 正当句永远绿不了，那句本任务不动） | [human] · Claude Opus 5 |
 | v0.7 | 2026-11-29 | 评审五轮修复（docs-fix，按裁定改）：Task 7 的 `author-plan` 粒度 bullet 补上粗化边界——切片是守一个不变式的那一段，不是任意目录，故精确路径留给不许猜的入口（组合根 · 重接的配置 · pin 自己的文件 · 名字即契约的文件），该边界另成一款进 Step 4 的 checkable（轮五 F1：spec §2.3 的边界原本没有任何任务承载） · Task 7 的探针验收行改成描述编辑**之后**的状态并点名编辑前两份 `SKILL.md` 都带着那句括号，删去把绿写成既有状态的那句误陈述（轮五 F2） · Task 11 的 `Consumes` 去掉任务计数、改说本相位每个先行任务的交付面，使 Task 10 的交付（digest 注释族与 `docs-fix` 提示改写）落在清扫面内（轮五 F3） | [human] · Claude Opus 5 |
+| v0.8 | 2026-11-29 | 分支评审一轮修复（fix，按裁定改）：Task 6 的引文改成**一条读者规则覆盖两种形态**——括号里的引用与自带不声明标签的续段一律交回 token（`claim: "none"` · 动词面 `other`），括号里的文本作为所在段的引文交出、它的引号不再落进段文字（改前 `- **Files**: (`a.ts`)` 读出路径 `` `` `` 的自造 token），标签自身带括号的行（`Modify (diagram evidence):`）不夺标签；新增「读者不自造 token」一 step，类注释与 `#segmentsOf` 注释同批改述这条单一规则；第二个消费方的臂补上括号形态 | [human] · Claude Opus 5 |

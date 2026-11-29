@@ -1,7 +1,7 @@
 ---
 title: 'P45 · 派生或不断言：版本读时派生 · 记账面不阻断 · 所有权粒度 · 拒绝交付形状 · 断言分层'
 doc-type: plan
-version: v0.6
+version: v0.7
 date: 2026-11-29
 slug: '2026-11-28-engine-doc-tooling-p45-design'
 base: develop
@@ -243,7 +243,7 @@ none
 #### Produces
 - wave 轴补一句切片读法（**只补 delta**）：`CRITERIA_BODIES.wave` 今天带的那句归因从句逐字留着——「every changed file must fall within the wave brief's file surface (`**Files:**` seams) or be attributable to the plan / reviewed intent; an unattributable changed file is a candidate finding」；切片那句只加在它旁边，两条读法同时成立——brief 声明了切片 token 时，那个「表面」成为子树
 - `cdd-plan` 的 `author-plan` 落 spec §2.1 的通则：plan 只断言代码尚不存在时可判的事——任务边界 · 波边 · 验收条件 · 冻结的消费面字节；逐模块的交付归属不在此列，它在实现轮给出、由波次评审对着真实 diff 判
-- 同一节另两条 bullet：一条写 `Files` 可写切片（尾 `/`）或精确路径，精确路径留给不许猜的入口；一条写 `Consumes`/`Produces` 收到入口级——写切片的公开门与数据面常量，不写每个模块（§2.2；指导与骨架那格说同一份事实）
+- 同一节另两条 bullet：一条写 `Files` 可写切片（尾 `/`）或精确路径，并在同一句点明粗化的边界——切片是守一个不变式的那一段，不是任意目录，故精确路径留给不许猜的入口（组合根 · 重接的配置 · pin 自己的文件 · 名字即契约的文件）；一条写 `Consumes`/`Produces` 收到入口级——写切片的公开门与数据面常量，不写每个模块（§2.2；指导与骨架那格说同一份事实）
 - 两个 skill 的 `### self-review` 删掉 `- **Do**:` 尾句括号里的字面句「cheap hygiene the doc-contract gate would otherwise flag」，而该尾句的义务半（zero leftover `:::fill` markers）原样留着（D106：门的边界是形状，不是填没填）
 - `skill-surface-consistency.test.ts` **既有**探针族（header 行 ⑭/⑮/⑯/⑰）新增一条：逐个 skill 读整份 `SKILL.md`，断言该文件里**不含**字面句「cheap hygiene the doc-contract gate would otherwise flag」，两臂各自成对象（把该句加回任一份 ⇒ 只那一侧红）；钉的是这句括号的字节，不是 `doc-contract` 这个词——`cdd-spec-writer/SKILL.md` 的 `author-spec` 节点里有一句正当的「the docs-lane doc-contract gate asserts the version-lineage on every reviewed spec」，本任务不动它，探针也不得因它变红；该文件既有探针原样留着，新探针加入它们的对照族
 
@@ -251,14 +251,14 @@ none
 - wave 轴补 delta — checkable: `CRITERIA_BODIES.wave` 里那句归因从句逐字仍在（`or be attributable to the plan / reviewed intent; an unattributable changed file is a candidate finding`），切片那句写在它旁边、点明 brief 声明切片 token 时表面成为子树
 - 两半在 `criteria.test.ts` 各自成臂 — checkable: 删掉切片那句 ⇒ 红；把归因从句改写（例如删去 `an unattributable changed file is a candidate finding` 半句）⇒ 红——两条断言互不覆盖，故「只补 delta」是机检的
 - `author-plan` 落 §2.1 的通则 — checkable: 该节有一句把 plan 的断言面限定在代码尚不存在时可判的范围（任务边界 · 波边 · 验收条件 · 冻结的消费面字节），并写明逐模块的交付归属不在此列、留给实现轮与波次评审的真实 diff
-- `author-plan` 加 `Files` 与 `Consumes`/`Produces` 两条 bullet — checkable: 该节以**英文**写出切片形态与精确入口两句，并含一句英文的「写切片的公开门与数据面常量，不写每个模块」——检查串取该 skill 自己的英文措辞（消费者面 English-primary，中文只住 `docs/kairos/**`）
+- `author-plan` 加 `Files` 与 `Consumes`/`Produces` 两条 bullet — checkable: 该节以**英文**写出切片形态与精确入口两句，并含一句英文的「写切片的公开门与数据面常量，不写每个模块」，以及一句英文的粒度边界——切片是守一个不变式的那一段、不是任意目录——检查串取该 skill 自己的英文措辞（消费者面 English-primary，中文只住 `docs/kairos/**`）
 - 两个 skill 删括号 — checkable: 两个 `SKILL.md` 都读不到字面句「cheap hygiene the doc-contract gate would otherwise flag」，而「zero leftover `:::fill` markers」那半句仍在
 - 探针断言两侧同真 — checkable: 把该字面句加回 `cdd-plan/SKILL.md` 或 `cdd-spec-writer/SKILL.md` 任一份 ⇒ 只那一侧红、另一侧仍绿；`author-spec` 节点里那句正当的 `doc-contract` 句子不动探针
 
 #### Acceptance
 - spec ⑮的成对臂：一条只带切片 token 的 brief + 一份在该切片之下新增文件的 diff ⇒ 零 out-of-scope；同一份 diff 另增一个既不在任何声明切片之下、也不可归因于计划或已评审意图的文件 ⇒ 仍报 out-of-scope——指导里原有的归因从句逐句仍在，切片那句只加在它旁边，两条读法同时成立
 - spec ⑦的成对臂：`Consumes`/`Produces` 只点入口的 plan 零新增机检面；骨架槽的标记文字与讲解同批
-- 探针两臂：现状绿（两份 `SKILL.md` 都不带那句括号）；把该字面句放回任一份 ⇒ 那一侧红。`cdd-spec-writer/SKILL.md` 的 `author-spec` 那句正当的 `doc-contract` 句子不随本次编辑变动
+- 探针两臂：本轮删掉之后两份 `SKILL.md` 都读不到那句括号（编辑前**两份都带着它**，绿的是编辑后的状态，不是现状）；把该字面句放回任一份 ⇒ 那一侧红。`cdd-spec-writer/SKILL.md` 的 `author-spec` 那句正当的 `doc-contract` 句子不随本次编辑变动
 - kairos 套件全绿（`skill-anatomy` 不因新 bullet 变红）
 
 #### DependsOn
@@ -388,7 +388,7 @@ none
 - Create: `.changeset/p45-claim-granularity.md`
 
 #### Consumes
-- 前九个任务的交付面
+- 本相位每个先行任务的交付面
 
 #### Produces
 - `cdd-engine` minor（版本改派生 + 规则退役 + 骨架改形 + 准入认切片 + 拒绝交付形状）
@@ -418,3 +418,4 @@ none
 | v0.4 | 2026-11-29 | 用户裁定立 D108 后的 backfill：Task 9 由「D107 落地」扩为「两条纪律落地」，登记表增两条（D107 断言分层 · D108 plan 必核），两个 skill 各指一句，spec 轴问句不变。结构面（任务 id 集与 DependsOn 集）不动。 | [human] · Claude Opus 5 |
 | v0.5 | 2026-11-29 | 评审三轮修复（docs-fix，按裁定改）：Task 2 把 `skeleton` 声明为**可选**格并在读处 `?? "emit"`，指名派生链透传（`DerivedElement` / `#deriveElement` / `#deriveRegistry`）与四个 `satisfies` 子句收窄为 `Required<Omit<RegistryElement, "skeleton">>`，新增「格穿过派生链」一步，格臂证明的是投影端到端读到它 · Task 10 的 Files 与站点表补 `run/advance/reads.ts#AdvanceReads#docText`（`lifecycle.ts` 的孪生句，⑯ 的见证在清单之外） · Task 7 给 spec §2.1 的通则单独一处落地与单独一条 checkable，与 §2.2 的入口级纪律分开 · Task 7 与 Task 8 命名字面量的 checkable 改取消费者面自己的语言（英文），中文只住 `docs/kairos/**` | [human] · Claude Opus 5 |
 | v0.6 | 2026-11-29 | 评审四轮修复（docs-fix，按裁定改）：Task 7 的 wave 轴 Produces 改成**引用实测字节**——`CRITERIA_BODIES.wave` 的归因从句逐字留着，切片那句只加在旁边，两条读法同时成立（轮四 F1：按记忆改写那句会删掉 spec ⑮ 红臂依赖的豁免）；该 delta 在 `criteria.test.ts` 里两半各自成臂，文件补进 Task 7 的 Files，⑮ 的成对臂在三处进 Acceptance · Task 7 的 skill 字节探针改按既有整文件扫的形状，**指名被钉的字面句**「cheap hygiene the doc-contract gate would otherwise flag」并在两个文件上各自成臂（轮四 F2：按 `doc-contract` 词钉会因 `cdd-spec-writer` 的 `author-spec` 正当句永远绿不了，那句本任务不动） | [human] · Claude Opus 5 |
+| v0.7 | 2026-11-29 | 评审五轮修复（docs-fix，按裁定改）：Task 7 的 `author-plan` 粒度 bullet 补上粗化边界——切片是守一个不变式的那一段，不是任意目录，故精确路径留给不许猜的入口（组合根 · 重接的配置 · pin 自己的文件 · 名字即契约的文件），该边界另成一款进 Step 4 的 checkable（轮五 F1：spec §2.3 的边界原本没有任何任务承载） · Task 7 的探针验收行改成描述编辑**之后**的状态并点名编辑前两份 `SKILL.md` 都带着那句括号，删去把绿写成既有状态的那句误陈述（轮五 F2） · Task 11 的 `Consumes` 去掉任务计数、改说本相位每个先行任务的交付面，使 Task 10 的交付（digest 注释族与 `docs-fix` 提示改写）落在清扫面内（轮五 F3） | [human] · Claude Opus 5 |

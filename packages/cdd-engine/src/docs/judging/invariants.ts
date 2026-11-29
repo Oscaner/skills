@@ -9,8 +9,6 @@
 //                  phase-design-spec-is-phase-spec;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
-//                  change-history-latest-matches-front-matter ·
-//                  front-matter-version-in-lineage ·
 //                  change-history-row-not-in-other-table · list-marker-not-doubled;
 //                 the identity legs — task-id-unique · phase-id-unique;
 //                 the shape gate — line-coordinate · live-arithmetic ·
@@ -38,21 +36,18 @@ import type { RepoPath } from "../../env/paths/root.ts";
 import type { FrontMatter } from "../grammar/frontmatter.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { Lineage } from "../grammar/lineage.ts";
-import { MarkdownTree } from "../grammar/markdown-tree.ts";
+import type { MarkdownTree } from "../grammar/markdown-tree.ts";
 import type { TaskBlock } from "../grammar/types.ts";
 import type {
   ChainLink,
   DesignGroup,
-  OverallParsed,
   ParsedDoc,
   ParsedTable,
   SectionBlock,
 } from "../identity/doc-parse.ts";
-import { docTypeParsers } from "../identity/doc-parse.ts";
 import type { DocShape, DocSkeleton, DocSlices, ElementSlice } from "../identity/project.ts";
 import { FaceMap } from "../identity/registry.ts";
 import type { Translator } from "../identity/translate.ts";
-import { RowSource } from "../identity/translate.ts";
 import type {
   DeclaredRegistries,
   DocFace,
@@ -331,16 +326,6 @@ export abstract class Invariant {
     const width = table.headerRow?.length ?? 0;
     if (width === 0) return [];
     return table.rows.filter((row) => row.length === width);
-  }
-
-  /** The anchored cell-0 versions of EVERY change-history body row, whatever its width.
-   *  Membership is the one read a shape-ragged row must not starve: when the header version
-   *  lives only on the newest row and that row hard-wraps, the version is still the
-   *  document's own lineage (its shape is a separate defect). */
-  protected membershipVersions(ctx: JudgeContext): readonly string[] {
-    return this.changeHistory(ctx)
-      .rows.map((row) => this.lineageVersion(row))
-      .filter((version) => version !== null) as readonly string[];
   }
 
   /** The numeric comparison rank of a version token — the lineage's newest row is a NUMERIC
@@ -719,56 +704,6 @@ export class ChangeHistoryHeaderColumnsInvariant extends Invariant {
         "Change history",
         `the Change-history header reads "${cells.join(" | ")}" against the declared "${declared.join(" | ")}"`,
         `write the header as | ${declared.join(" | ")} | — the column set is declared, not free-form`,
-      ),
-    ];
-  }
-}
-
-/** change-history-latest-matches-front-matter — the front-matter `version:` IS the lineage's
- *  newest numeric version: appending a row lifts both in the same edit, so the two sides can
- *  never disagree. */
-export class ChangeHistoryLatestMatchesFrontMatterInvariant extends Invariant {
-  readonly name = "change-history-latest-matches-front-matter";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const headerVersion = ctx.head.version;
-    if (headerVersion === null) return [];
-    const versions = this.historyVersions(ctx);
-    if (versions.length === 0) return [];
-    const latest = versions.reduce((newest, version) =>
-      this.versionRank(version) > this.versionRank(newest) ? version : newest,
-    );
-    if (latest === headerVersion) return [];
-    return [
-      this.finding(
-        ctx,
-        "version",
-        `the header version ${headerVersion} is not the newest lineage version ${latest}`,
-        `align the two in one edit — bump the version front-matter key to ${latest}, or add the row that reaches ${headerVersion}`,
-      ),
-    ];
-  }
-}
-
-/** front-matter-version-in-lineage — the head `version:` appears in the doc's lineage. The
- *  ONE lineage judgment: the header value must occur somewhere among the Change-history row
- *  versions. Absence is the only violation — the direction, the endpoints and the age of the
- *  row carrying the value are the author's presentation choice, never a judgment input. */
-export class FrontMatterVersionInLineageInvariant extends Invariant {
-  readonly name = "front-matter-version-in-lineage";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const headerVersion = ctx.head.version;
-    if (headerVersion === null) return [];
-    const membership = this.membershipVersions(ctx);
-    if (membership.length === 0) return [];
-    if (membership.includes(headerVersion)) return [];
-    return [
-      this.finding(
-        ctx,
-        "version",
-        `the header version ${headerVersion} is outside the document's own lineage`,
-        `the version front-matter key must belong to the Change-history row versions: ${membership.join(", ")}`,
       ),
     ];
   }
@@ -1746,22 +1681,18 @@ export class CrossDocChainInvariant extends Invariant {
     return findings;
   }
 
-  /** The program overall's lineage: its head `version:` scalar + every Change-history row
-   *  version, read through the SAME row source the judged document went through (split →
-   *  canonicalize → parse), so an alias-registered table heading reads identically in both
-   *  faces. null when the parent is unreadable: a parent the world cannot read is never
-   *  evidence that a version token is foreign. */
+  /** The program overall's lineage: its head `version:` scalar (when it declares one) plus
+   *  every version token the ONE lineage read collects from the parent's own bytes. One fact,
+   *  two readers: this arm and `Boot.docFactsOf` answer the same member set, so a parent cannot
+   *  read one way for the board and another for the chain. null when the parent is unreadable:
+   *  a parent the world cannot read is never evidence that a version token is foreign. */
   static #parentLineage(ctx: JudgeContext, entry: IndexedDocument): Set<string> | null {
     const content = ctx.world.read(entry.rel);
     if (content === null) return null;
-    const { head, text } = new RowSource(ctx.translator).read(content);
-    const parsed = docTypeParsers.overall.parse(MarkdownTree.parse(text), head) as OverallParsed;
     const lineage = new Set<string>();
-    if (head.version !== null) lineage.add(head.version);
-    for (const row of parsed.tables["Change history"].rows) {
-      const match = row[0]?.match(/v\d+\.\d+/);
-      if (match !== null && match !== undefined) lineage.add(match[0]);
-    }
+    const declared = frontmatterOf(content).head.version;
+    if (declared !== null) lineage.add(declared);
+    for (const version of Lineage.of(content).versions) lineage.add(version);
     return lineage;
   }
 }

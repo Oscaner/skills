@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatterError } from "../../grammar/frontmatter.ts";
+import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
 import { declaredRegistries } from "../../identity/registry.ts";
@@ -27,14 +28,8 @@ import {
   type IndexedDocument,
 } from "../closure.ts";
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
-import type {
-  FindingDraft,
-  InjectedGraphIssue,
-  Invariant,
-  JudgeContext,
-  LedgerFacts,
-} from "../invariants.ts";
-import { LinkTargetShape, PresenceInvariant } from "../invariants.ts";
+import type { FindingDraft, InjectedGraphIssue, JudgeContext, LedgerFacts } from "../invariants.ts";
+import { Invariant, LinkTargetShape, PresenceInvariant } from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
 import {
   type DocRuleDeclaration,
@@ -508,15 +503,6 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
       ["| Version | date | summary | author |", "| Version | date | detail | author |"],
     ]),
   },
-  "change-history-latest-matches-front-matter": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [
-      [
-        "| v0.1 | 2026-01-15 | first | author |",
-        "| v0.1 | 2026-01-15 | first | author |\n| v0.2 | 2026-01-16 | second | author |",
-      ],
-    ]),
-  },
   "change-history-newest-last": {
     docKey: "single-spec",
     violation: doctored(SINGLE, [
@@ -562,10 +548,6 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
         "## Design decisions\n\nProse.\n\n## Background & root cause",
       ],
     ]),
-  },
-  "front-matter-version-in-lineage": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [["version: v0.1", "version: v0.9"]]),
   },
   continuity: {
     docKey: "plan",
@@ -856,6 +838,182 @@ describe("the presence rejection's declared shape", () => {
       .judge(inputOf("plan", bullet))
       .filter((finding) => finding.field === "**Steps**");
     expect(still).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the retired version-comparison rules
+// ---------------------------------------------------------------------------
+
+/** The document the two retired rows used to refuse: the head stops at `v0.1` while the
+ *  register reaches `v0.2`. The bookkeeping face no longer holds a veto over dispatch, so
+ *  the same document is now clean under the shipped table. */
+const STALE_HEAD = doctored(SPEC, [
+  [
+    "| v0.1 | 2026-01-15 | first | author |",
+    "| v0.1 | 2026-01-15 | first | author |\n| v0.2 | 2026-01-16 | second | author |",
+  ],
+]);
+
+describe("the retired version-comparison rules", () => {
+  it("leaves an appended history row beside a stale head alone — zero dispatch refuse", () => {
+    // The pair: before the retirement this document was refused for the head lagging the
+    // register. The version is derived now, so the two faces cannot disagree.
+    expect(
+      kindsOf(judgeOver({ registry: RULE_REGISTRY }), inputOf("phase-spec", STALE_HEAD)),
+    ).toEqual([]);
+  });
+
+  it("keeps no row and no fixture for either retired id", () => {
+    const ids = RULE_REGISTRY.map((row) => row.id);
+    for (const retired of [
+      "change-history-latest-matches-front-matter",
+      "front-matter-version-in-lineage",
+    ]) {
+      expect(ids).not.toContain(retired);
+      expect(Object.keys(RULE_CASES)).not.toContain(retired);
+    }
+    // The siblings that judge SENTENCES and ORDER stay — the retirement took the two
+    // duplicate-copy comparisons, never the family.
+    expect(ids).toContain("change-history-version-unique");
+    expect(ids).toContain("change-history-newest-last");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the parent lineage's member set
+// ---------------------------------------------------------------------------
+
+/** The program overall whose register carries a SEEDED row: `v1.2 (seeded)` is a token
+ *  inside the first cell, never the whole cell, and the head's `v0.1` is not in the table. */
+const SEEDED_PARENT = doctored(OVERALL, [
+  ["| v0.1 | 2026-01-15 | first | author |", "| v1.2 (seeded) | 2026-01-15 | first | author |"],
+]);
+
+/** The phase-spec chained to that program, carrying the seeded version as its parent token. */
+const CHAINED_SPEC = doctored(SPEC, [
+  [
+    "program: 2026-01-15-fixture-program",
+    "parent-version: v1.2\nprogram: 2026-01-15-fixture-program",
+  ],
+]);
+
+/** The first cells of every table row, read ANCHORED — the whole cell must BE the version.
+ *  The red arm of the migration's equivalence: this read drops `v1.2 (seeded)`. */
+const anchoredCells = (content: string): readonly string[] =>
+  MarkdownTree.parse(content)
+    .document.tables()
+    .flatMap((table) => table.body.map((row) => (row.cells[0] ?? "").trim()))
+    .filter((cell) => /^v\d+\.\d+$/.test(cell));
+
+describe("the cross-document chain's parent lineage", () => {
+  const files = new Map(CLEAN_FILES);
+  files.set(OVERALL_PATH, SEEDED_PARENT);
+
+  it("counts a version token that sits inside the first cell — zero findings", () => {
+    const kinds = kindsOf(
+      judgeOver({ registry: [rowOf("cross-doc-chain")], files }),
+      inputOf("phase-spec", CHAINED_SPEC),
+    );
+    expect(kinds).toEqual([]);
+  });
+
+  it("is red under the anchored whole-cell read — the member sets are the pair", () => {
+    // The equivalence: the unanchored read collects `v1.2`, the anchored read collects nothing,
+    // so a migration to the anchored read would refuse the same document.
+    expect(Lineage.of(SEEDED_PARENT).versions).toEqual(["v1.2"]);
+    expect(anchoredCells(SEEDED_PARENT)).toEqual([]);
+  });
+
+  it("keeps the head declaration in the member set — the other half of the read", () => {
+    // The parent's head is `v0.1` and its register declares only `v0.4`, so only the head read
+    // can admit `v0.1`. The register half is the pair: the same parent admits `v0.4` too.
+    const parent = doctored(OVERALL, [
+      ["| v0.1 | 2026-01-15 | first | author |", "| v0.4 | 2026-01-15 | first | author |"],
+    ]);
+    const files = new Map(CLEAN_FILES);
+    files.set(OVERALL_PATH, parent);
+    const chained = (token: string): string =>
+      doctored(SPEC, [
+        [
+          "program: 2026-01-15-fixture-program",
+          `parent-version: ${token}\nprogram: 2026-01-15-fixture-program`,
+        ],
+      ]);
+    const kindsFor = (token: string): readonly string[] =>
+      kindsOf(
+        judgeOver({ registry: [rowOf("cross-doc-chain")], files }),
+        inputOf("phase-spec", chained(token)),
+      );
+    expect(kindsFor("v0.1")).toEqual([]);
+    expect(kindsFor("v0.4")).toEqual([]);
+    // The pair: a token on neither face is refused.
+    expect(kindsFor("v9.9")).toEqual(["cross-doc-chain"]);
+  });
+
+  it("keeps a width-ragged register row in the member set", () => {
+    // A hard-wrapped cell is a SHAPE defect (`change-history-row-shape`), never a reason to
+    // drop the version from the parent's lineage.
+    const ragged = doctored(OVERALL, [
+      [
+        "| v0.1 | 2026-01-15 | first | author |",
+        "| v1.3 | 2026-01-15 | a hard-wrapped cell | author | a fifth cell |",
+      ],
+    ]);
+    const raggedFiles = new Map(CLEAN_FILES);
+    raggedFiles.set(OVERALL_PATH, ragged);
+    const chained = doctored(SPEC, [
+      [
+        "program: 2026-01-15-fixture-program",
+        "parent-version: v1.3\nprogram: 2026-01-15-fixture-program",
+      ],
+    ]);
+    expect(
+      kindsOf(
+        judgeOver({ registry: [rowOf("cross-doc-chain")], files: raggedFiles }),
+        inputOf("phase-spec", chained),
+      ),
+    ).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// one numeric ordering
+// ---------------------------------------------------------------------------
+
+/** A strategy that exposes the protected rank the plane reads — the delegation probe: the
+ *  judgment plane must answer the lineage read's own rank, never a second expression. */
+class RankProbe extends Invariant {
+  readonly name = "rank-probe";
+
+  evaluate(): FindingDraft[] {
+    return [];
+  }
+
+  rankOf(version: string): number {
+    return this.versionRank(version);
+  }
+}
+
+describe("the version rank's one implementation", () => {
+  it("answers exactly the lineage read's rank, over the numeric trap", () => {
+    const probe = new RankProbe();
+    for (const version of ["v0.1", "v0.9", "v0.10", "v1.0", "v12.34"]) {
+      expect(probe.rankOf(version)).toBe(Lineage.rankOf(version));
+    }
+    // The pair the ordering exists for: numeric, never lexical.
+    expect(probe.rankOf("v0.10")).toBeGreaterThan(probe.rankOf("v0.9"));
+  });
+
+  it("keeps the ordering's scale literal in exactly one product module", () => {
+    // A second ordering would need its own scale; the one-home read names where it lives, so
+    // a copy is a second module in this list and the list is the whole fact.
+    const rankScale = "1_000_000";
+    const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+    const homes = productFiles(sourceRoot)
+      .filter((file) => readFileSync(file, "utf8").includes(rankScale))
+      .map((file) => path.relative(sourceRoot, file).split(path.sep).join("/"));
+    expect(homes).toEqual(["docs/grammar/lineage.ts"]);
   });
 });
 

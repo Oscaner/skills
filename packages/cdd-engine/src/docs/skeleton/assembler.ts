@@ -220,7 +220,10 @@ export class SkeletonAssembler {
           "",
           "### Acceptance criteria",
           "",
-          "- `:::fill acceptance-entry`",
+          // The acceptance entry carries its SHAPE in the line: the list marker plus the
+          // inline-code subject is what the declared pattern (`^- \``) locates, so a filled
+          // entry cannot lose it. Two slots, one line.
+          "- `:::fill subject` — :::fill claim",
         ],
         probe,
         "### N. group heading",
@@ -411,7 +414,10 @@ export class SkeletonAssembler {
       ":::fill objective",
       "",
       "#### Files",
-      ":::fill file-paths",
+      // The slot's marker text names BOTH forms the fill may take — one file token, or one
+      // slice token ending with `/` — so filling by slot cannot grow a third shape. The
+      // section still carries one slot line: a sample row would teach the author to keep it.
+      ":::fill file-paths — a file token, or a slice token ending with /",
       "",
       "#### Consumes",
       ":::fill consumes",

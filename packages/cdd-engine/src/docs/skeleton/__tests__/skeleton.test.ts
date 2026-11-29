@@ -155,3 +155,122 @@ describe("the slice's boundary", () => {
     expect(documents.skeletonOf(type).length).toBeGreaterThan(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// the fill slots carry their shape
+// ---------------------------------------------------------------------------
+
+/** The coordinate a filled phase-spec is judged under. */
+const SPEC_TARGET = "docs/kairos/specs/filled.md" as RepoPath;
+
+/** The parent overall a filled phase-spec names — its `program:` reference resolves. */
+const PARENT_PATH = "docs/kairos/overalls/parent.md" as RepoPath;
+const PARENT = [
+  "---",
+  "title: Parent program",
+  "doc-type: overall",
+  "version: v0.1",
+  "date: 2026-01-01",
+  "slug: parent",
+  "author: author",
+  "---",
+  "",
+  "## Change history",
+  "",
+  "| Version | date | summary | author |",
+  "| --- | --- | --- | --- |",
+  "| v0.1 | 2026-01-01 | first | author |",
+].join("\n");
+
+/** One world: the parent overall, indexed and readable — the only document a filled
+ *  phase-spec reads. */
+const parentWorld = () => ({
+  documents: () => [{ rel: PARENT_PATH, slug: "parent", docType: "overall" as const }],
+  read: (read: RepoPath) => (read === PARENT_PATH ? PARENT : null),
+  exists: (read: RepoPath) => read === PARENT_PATH,
+  list: () => [],
+  roots: () => ({
+    overalls: "docs/kairos/overalls" as RepoPath,
+    specs: "docs/kairos/specs" as RepoPath,
+    plans: "docs/kairos/plans" as RepoPath,
+  }),
+  complete: () => true,
+});
+
+/** The legal value each fill slot takes — the "fill by slot" act, never a sample document. */
+const FILLS: Readonly<Record<string, string>> = {
+  title: "Filled spec",
+  slug: "2026-01-15-filled-spec",
+  "design-intro": "Prose intro.",
+  "group-title": "First layer",
+  "item-title": "First item",
+  "item-body": "Prose body.",
+  subject: "it passes",
+  claim: "and it holds",
+  constraint: "one rule",
+  summary: "first",
+  author: "author",
+};
+
+/** Fill one skeleton's slots — every placeholder replaced by its legal value. */
+const filledOf = (bytes: string): string => {
+  let text = bytes.replace("<overall-slug>", "parent");
+  for (const [slot, value] of Object.entries(FILLS)) {
+    text = text.split(`:::fill ${slot}`).join(value);
+  }
+  return text;
+};
+
+describe("the fill slots carry their shape", () => {
+  const judgeFilled = (bytes: string) =>
+    documentsWith({ world: parentWorld() }).documents.judge({
+      docKey: "phase-spec",
+      path: SPEC_TARGET,
+      content: filledOf(bytes),
+    });
+
+  it("fills by slot into a phase-spec that passes the whole contract", () => {
+    const skeleton = documentsWith().documents.skeletonOf("phase-spec");
+    // The fill is a real fill: no placeholder survives, so the zero-finding answer below is
+    // about the filled document and not about the holder exemption.
+    expect(filledOf(skeleton)).not.toContain(":::fill");
+    expect(judgeFilled(skeleton)).toEqual([]);
+  });
+
+  it("is refused once one slot's shape is broken — the pair", () => {
+    // The shape is IN the line: drop the inline-code subject and the filled entry no longer
+    // holds the declared `^- \`` shape, so the acceptance surface turns into an absence.
+    const skeleton = documentsWith().documents.skeletonOf("phase-spec");
+    const broken = skeleton.replace(
+      "- `:::fill subject` — :::fill claim",
+      "- :::fill subject — :::fill claim",
+    );
+    expect(broken).not.toBe(skeleton);
+    expect(judgeFilled(broken).map((finding) => finding.field)).toContain("Acceptance entry");
+  });
+
+  it("emits the acceptance entry as one line carrying both slots", () => {
+    const bytes = documentsWith().documents.skeletonOf("phase-spec");
+    expect(bytes.split("\n").find((line) => line.includes(":::fill subject"))).toBe(
+      "- `:::fill subject` — :::fill claim",
+    );
+  });
+
+  it("names both Files forms in the slot's marker text, still one slot line", () => {
+    const lines = documentsWith().documents.skeletonOf("plan").split("\n");
+    const at = lines.indexOf("#### Files");
+    expect(at).toBeGreaterThan(-1);
+    const body: string[] = [];
+    for (const line of lines.slice(at + 1)) {
+      if (line.startsWith("#")) break;
+      if (line.trim() === "") continue;
+      body.push(line);
+    }
+    // One slot, no sample row: the marker text carries the shape, not an example the author
+    // would keep.
+    expect(body).toHaveLength(1);
+    expect(body[0]).toContain(":::fill file-paths");
+    expect(body[0]).toContain("a file token");
+    expect(body[0]).toContain("a slice token ending with /");
+  });
+});

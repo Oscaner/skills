@@ -1,7 +1,7 @@
 ---
 title: 'P45 · 派生或不断言：版本读时派生 · 记账面不阻断 · 所有权粒度 · 拒绝交付形状 · 断言分层'
 doc-type: plan
-version: v0.1
+version: v0.2
 date: 2026-11-29
 slug: '2026-11-28-engine-doc-tooling-p45-design'
 base: develop
@@ -14,7 +14,7 @@ base: develop
 - **断言分层**（D107 · spec §5）：本计划可以写符号、过滤点、文件；**spec 不允许**。任何一步在实现时发现 spec 在描述实现，回填 spec 而不是加注释。
 - **不新增门**（D102/D103 · spec §3.3）：不设「任务数接近模块数」「够不够概括」一类代理判据；形状规则的净行数只减不增。
 - **域按 token 同一性判**（spec §2.4）：`single-create` 不判「切片内某文件归哪一波」，不建包含关系代数。
-- **既有误报同批收口**（spec §2.3 · 轮九 F2 裁定）：引文冒充声明的**两种形态**共用同一条准入条件；文件形态的假阳性随之消失（判定只减不增，不会有文档新增 finding）。
+- **引文不声明**（spec §2.3 · ⑤ · v0.16 裁定）：括号里的引用与自带不声明标签的续段共用同一条准入条件（零判）；裸续段（`·` 与 `；`）是**声明**——今天读者就把动词带过去，故没有可退役的误报，⑤ 的声明臂即这条拼写。
 - **一处一读**（spec §1.1）：数值排序只有一处实现；判断族沿用已解析表，不新增第二次解析。
 
 ### Task 1: `docs/grammar` 的血缘读
@@ -31,11 +31,11 @@ base: develop
 - `docs/grammar/markdown-tree.ts#MarkdownTree`（等值于今日 `doc-body.ts` 用的那一段段读面）：`sections()` · `document.tables()`
 
 #### Produces
-- `Lineage`：`of(content)` 交出血缘读；`versions` 是**每一个**首格为锚定版本 token（`^v\d+\.\d+$`）的正文行，**不论行格宽**（spec §1.1 · 轮七 F1 裁定：语料里恰有宽度不齐的最新行，按表头宽度筛会让派生值在那两篇上静默回落到陈旧抬头）；`latest` 按**数值序**取最新；`versionOf(declared)` = `latest ?? declared`；`rankOf(version)` 是**全仓唯一的数值排序实现**（今日 `Invariant.versionRank` 改为委托它）
+- `Lineage`：`of(content)` 交出血缘读；`versions` 是**每一个** cell-0 里**任意位置**带版本 token 的正文行——**未锚定**，故 `| v1.2 (seeded) |` 读出 `v1.2`，首格没有 token 的行不贡献（spec §1.1：这条读法与今日 `CrossDocChainInvariant.#parentLineage` 的 `row[0]` 搜索逐 token 相同，不是 `Invariant.lineageVersion` 的整格锚定）；同时**不论行格宽**（轮七 F1 裁定：语料里恰有宽度不齐的最新行，按表头宽度筛会让派生值在那两篇上静默回落到陈旧抬头）；`latest` 按**数值序**取最新；`versionOf(declared)` = `latest ?? declared`；`rankOf(version)` 是**全仓唯一的数值排序实现**（今日 `Invariant.versionRank` 改为委托它）
 
 #### Steps
 - 建 `Lineage`，三段读面齐全（`versions` · `latest` · `versionOf`）— checkable: 空寄存器时 `latest === null`、`versionOf(x) === x`
-- `versions` 收全部锚定版本行，不按表头宽度过滤 — checkable: 一条 3 格的 `v0.2` 行与一条 4 格的 `v0.1` 行同在一表时，`versions` 收两条
+- `versions` 收全部带 token 的行（cell-0 未锚定匹配），不按表头宽度过滤 — checkable: 一条 3 格的 `v0.2` 行与一条 4 格的 `v0.1` 行同在一表时，`versions` 收两条
 - `latest` 按数值序而非行序或字典序 — checkable: `v0.9` 与 `v0.10` 并存时 `latest === "v0.10"`
 - 从 `docs/index.ts` 导出该读 — checkable: 包外可 `import { Lineage } from ".../docs/index.ts"`
 
@@ -43,7 +43,7 @@ base: develop
 - `docs/grammar/__tests__/lineage.test.ts` 覆盖 spec ②的成对臂：无版本行 ⇒ 落抬头；有版本行 ⇒ 抬头被忽略
 - 数值序成对臂：`v0.9` / `v0.10` 同表 ⇒ `latest === "v0.10"`（字典序会错）
 - 格宽不成对臂：宽度不齐的最新行走沿 `versions` 收进（spec §1.1 的裁定点，红臂=按宽度筛）
-- 锚定成对臂：`| spec v0.4 |` 这类散文中提及的 token 不入 `versions`
+- 未锚定成对臂：`| spec v0.4 |` 这类行**入** `versions` 且读出 `v0.4`、`| v1.2 (seeded) |` 读出 `v1.2`，而 cell-0 里没有版本 token 的行一条都不入——成员集与今日 `#parentLineage` 逐 token 相同（spec ⑫ 的等价条件；红臂=整格锚定读法）
 - `pnpm -C packages/cdd-engine exec vitest run src/docs/grammar` 绿
 
 #### DependsOn
@@ -59,26 +59,28 @@ none
 - Modify: `packages/cdd-engine/src/docs/identity/registry.ts`
 - Modify: `packages/cdd-engine/src/docs/identity/project.ts`
 - Modify: `packages/cdd-engine/src/docs/skeleton/assembler.ts`
+- Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts`
 
 #### Consumes
 - `docs/identity/types.ts#RegistryElement`（新增 `skeleton` 格）· `docs/identity/project.ts#Projector#frontmatterSlots` · `docs/skeleton/assembler.ts#SkeletonAssembler#frontmatterTruth`
 
 #### Produces
-- `RegistryElement.skeleton: "emit" | "omit"`（缺省 `emit`）；四处 `version` 元素写 `omit`，其 `presence` 由 `required` 放松为 `optional`
-- `Projector#frontmatterSlots` 读该格（不再靠硬编码跳过 `parent-version`）；`SkeletonAssembler#frontmatterTruth` 丢掉 `version` 分支
-- `project.ts` 两处陈述该机制的注释同批改真（轮六 F4：陈述规则的注释是工作项）
+- `RegistryElement.skeleton: "emit" | "omit"`（缺省 `emit`）；四处 `version` 元素与 `parent-version` 元素都写 `omit`（spec ④：跳过的理由写在元素上），四处 `version` 的 `presence` 由 `required` 放松为 `optional`
+- `Projector#frontmatterSlots` 读该格（不再靠硬编码跳过 `parent-version`，硬编码跳过与格读法同批落地）；`SkeletonAssembler#frontmatterTruth` 丢掉 `version` 分支
+- `project.ts` 里**每一处**陈述该机制的注释同批改真：条件是全树不再把 front-matter 键的跳过陈述成硬编码的排除规则，站点由实现对着树枚举、不写计数（轮六 F4 与本轮 F6：陈述规则的注释是工作项）
 
 #### Steps
-- 新增 `skeleton` 格并给四处 `version` 写 `omit` — checkable: 生成器不再为该键取值
+- 新增 `skeleton` 格并给四处 `version` 与 `parent-version` 都写 `omit` — checkable: 生成器不再为这些键取值，且删掉硬编码跳过后四种骨架仍能组出
 - `presence` 四处放松为 `optional` — checkable: 一份新骨架文档不带 `version:` 仍过 `presence`
-- `Projector#frontmatterSlots` 改读 `skeleton` 格 — checkable: 三种骨架各少且仅少 `version:` 一行（逐字节 diff 成对）
+- `Projector#frontmatterSlots` 改读 `skeleton` 格，旧硬编码跳过同批删除 — checkable: 四种骨架（`DOC_TYPE_VALUES` 的全集）各少且仅少 `version:` 一行（逐字节 diff 成对）
 - `#frontmatterTruth` 删 `version` 分支 — checkable: 该函数无 `version` 分支
-- 两处机制注释改真 — checkable: 两处不再陈述「硬编码跳过 `parent-version`」
+- 机制注释改真 — checkable: `project.ts` 里读不到一处把 front-matter 键的跳过陈述成硬编码排除规则的注释
 
 #### Acceptance
 - spec ④的成对臂：四种文档类型的骨架各少**且仅少** `version:` 一行，其余字节全同
 - 新生成的 spec / plan / overall / single-spec 四种骨架均过 `presence`
-- 版本格非空：新文档的 board 版本读历史首行 `v0.1`（与 Task 3 合起来证）
+- 版本格非空：新文档的 board 版本读历史首行 `v0.1`（与 Task 4 合起来证——那一格的接线归 Task 4，本任务只造出历史行）
+- 上述臂住本任务 Files 里的 `identity.test.ts`，按 `DOC_TYPE_VALUES` 逐型陈述
 - 存量文档的抬头键不回写、仍合法
 
 #### DependsOn
@@ -180,7 +182,7 @@ none
 ### Task 6: `single-create` 的准入认得切片 token
 
 #### Objective
-`Files` 允许切片形态（spec §2.3），而判者的准入闸今天把读不出文件坐标的 token 整条丢掉——切片行会静默落在域外、规则绿因为什么都没做。本任务把准入条件做出来：**行文自己把它当作声明**的 token 才进声明集，注释/引文/括号/依赖式里的路径一律不进，两种形态共用这一条（轮九 F2 裁定：文件的既有假阳性随之消失）。
+`Files` 允许切片形态（spec §2.3），而判者的准入闸今天把读不出文件坐标的 token 整条丢掉——切片行会静默落在域外、规则绿因为什么都没做。本任务把准入条件做出来：**行文自己把它当作声明**的 token 才进声明集，注释/引文/括号/依赖式里的路径一律不进，两种形态共用这一条；裸续段（`·` 与 `；`）是声明，括号里的引用（括号内的 `；` 不切段）与自带不声明标签的续段是引文（spec ⑤ 的两条边界，v0.16 裁定）。
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/judging/invariants.ts`
@@ -196,7 +198,8 @@ none
 
 #### Steps
 - 准入认得切片 token — checkable: `- Create: docs/adr/` 进入声明集
-- 引文不进 — checkable: `- Create: x.ts（记录见 docs/adr/）` 与 `- Create: x.ts · docs/adr/` 的后者都不产生第二份声明
+- 裸续段是声明 — checkable: `- Create: ``a.ts`` · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报（`；` 续段同臂）
+- 引文不进 — checkable: `- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 与自带一个不声明任何东西的标签的续段都不产生第二份声明
 - 同 token 双 `Create` 仍报 — checkable: 两个任务都 `Create: docs/adr/` ⇒ 一条 finding
 - `Create` 晚于同一 token 的更早声明仍报 — checkable: 成对夹具红
 - 不建包含关系 — checkable: 早波声明切片 + 后波在其内声明文件 ⇒ 零 finding
@@ -204,7 +207,7 @@ none
 #### Acceptance
 - spec ⑤的成对臂：切片 token 进入判域（改前判成非路径 ⇒ 零判）；同 token 双 `Create` 报；切片内文件另起 `Create` 零拒绝；`Create` 晚于更早声明报
 - 引文两种形态的零拒绝臂（文件与切片各一）
-- 存量计划的模拟（测量面=引擎读者）：本判据在这些计划上**零新增 finding**
+- spec ⑥的等价臂：一份合成计划夹具（同时带文件 token 与切片 token，并带两种引文形状：括号里整体挪出的引用、`·` 续段里自带不声明标签的引用）跑两遍同一判据——切片域开与不开，`single-create` 的 finding **集**相同；臂自己印出准入收下的声明与被丢掉的引文，数字不由文档写定。不遍历 `docs/kairos/plans/**`：语料不是夹具（D101），对存量计划的普查是一次性测量，不进 Acceptance
 - 规则表行数不增
 
 #### DependsOn
@@ -213,26 +216,26 @@ none
 ### Task 7: 消费者面（波次指导 · 作者指导 · 自评面 · 探针）
 
 #### Objective
-三处消费者面同批改准，避免「引擎改了、指导还在教旧写法」（spec §2.3 · §3.1）：波次评审的 Scope 轴要点明切片之下的域；`cdd-plan` 的 `author-plan` 长出 `Files` 粒度一条；两个 writer skill 的自评面删掉那句已被实测推翻的「否则 doc-contract 会替你标出来」。
+三处消费者面同批改准，避免「引擎改了、指导还在教旧写法」（spec §2.3 · §3.1）：波次评审的 Scope 轴要点明切片之下的域；`cdd-plan` 的 `author-plan` 长出两条——`Files` 的粒度与 `Consumes`/`Produces` 的入口级纪律；两个 writer skill 的自评面删掉那句已被实测推翻的「否则 doc-contract 会替你标出来」。
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/judging/criteria.ts`
 - Modify: `packages/kairos/skills/cdd-plan/SKILL.md`
 - Modify: `packages/kairos/skills/cdd-spec-writer/SKILL.md`
-- Create: `packages/kairos/tests/skill-surface-consistency.test.ts`
+- Modify: `packages/kairos/tests/skill-surface-consistency.test.ts`
 
 #### Consumes
 - `criteria.ts#CRITERIA_BODIES` 的 wave 轴；两个 skill 的 `### self-review` 与 `### author-plan`
 
 #### Produces
 - wave 轴补一句切片读法（**只补 delta**：表面为切片时为子树形；声明之外的文件仍是 finding）
-- `cdd-plan` 的 `author-plan` 一条 bullet：`Files` 可写切片（尾 `/`）或精确路径，精确路径留给不许猜的入口
+- `cdd-plan` 的 `author-plan` 两条 bullet：一条写 `Files` 可写切片（尾 `/`）或精确路径，精确路径留给不许猜的入口；另一条写 `Consumes`/`Produces` 收到入口级——写切片的公开门与数据面常量，不写每个模块（spec §2.1 的通则与 §2.2 在同一处，指导与骨架那格说同一份事实）
 - 两个 skill 的自评面删除「`:::fill` 残留会被 doc-contract 标出」的括号（D106：门的边界是形状，不是填没填）
-- `skill-surface-consistency.test.ts` 探针：两个 skill 的自评面都不含该断言（成对：加回去 ⇒ 红）
+- `skill-surface-consistency.test.ts` **既有**探针族（header 行 ⑭/⑮/⑯/⑰）新增一条：两个 skill 的自评面都不含该断言（成对：加回去 ⇒ 红）；该文件既有探针原样留着，新探针加入它们的对照族
 
 #### Steps
 - wave 轴补 delta — checkable: 轴问句仍含「声明之外的文件是 finding」
-- `author-plan` 加 bullet — checkable: 该节含切片形态与精确入口两句
+- `author-plan` 加两条 bullet — checkable: 该节含切片形态与精确入口两句，且含「写切片的公开门与数据面常量，不写每个模块」一句
 - 两个 skill 删括号 — checkable: 两处都不再声称门会标出残留
 - 探针断言两侧同真 — checkable: 任一 skill 重新写回 ⇒ 探针红
 
@@ -251,7 +254,7 @@ none
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/skeleton/assembler.ts`
-- Modify: `packages/cdd-engine/src/docs/skeleton/__tests__/assembler.test.ts`
+- Modify: `packages/cdd-engine/src/docs/skeleton/__tests__/skeleton.test.ts`
 
 #### Consumes
 - Task 2 的骨架改动；今日 `:::fill acceptance-entry` 与 `:::fill file-paths` 两个槽
@@ -285,6 +288,7 @@ none
 - Modify: `packages/kairos/skills/cdd-plan/SKILL.md`
 - Modify: `packages/kairos/skills/cdd-spec-writer/SKILL.md`
 - Modify: `packages/kairos/tests/skill-anatomy.test.ts`
+- Modify: `packages/kairos/tests/self-review-obligations.test.ts`
 
 #### Consumes
 - `SELF_REVIEW_OBLIGATIONS`（共享义务的唯一家）· `CRITERIA_BODIES` 的 spec 轴 · 两个 skill 的 `### self-review`
@@ -292,16 +296,17 @@ none
 #### Produces
 - `SELF_REVIEW_OBLIGATIONS` 增一条：断言住在能被反驳的那一层（读设计可反驳的住 spec；读实现可反驳的住 plan，以符号级 pin 承载；spec 只点一处锚点）
 - spec 轴增一条问句：有没有一条断言只能读实现才能反驳
-- 两个 skill 的 self-review 指过去（各一句，不复制正文）——消费面**不写**登记表规模的数字（spec §5 · 轮九 F1 裁定）
+- 两个 skill 的 self-review 指过去（各一句，不复制正文）——消费面**不写**登记表规模的数字（spec §5 · 轮九 F1 裁定）；登记表自己的注释（接口注释与 `SELF_REVIEW_OBLIGATIONS` 头注释）同批去掉规模数字——条件覆盖登记表与两处消费面（spec ⑬）
 
 #### Steps
 - 登记表加一条 — checkable: 该表长度 +1 且新条正文只有条件句
 - spec 轴加问句 — checkable: `CRITERIA_BODIES.spec` 含该问句
 - 两个 skill 各指一句 — checkable: 两处都不复述正文
-- 消费面零旧数字 — checkable: 两个 skill 不再写「四条自检义务」一类计数
+- 新条目的问句标题落进 `self-review-obligations.test.ts` 的 `QUESTION_TITLES` — checkable: 该清单含新问句，故任一 skill 复述它 ⇒ 不复述 pin 红（spec ⑬ 的前提：那一半按清单判，标题不进清单就永不发红）
+- 消费面零旧数字 — checkable: 两个 skill 的指针句与 `skill-anatomy.ts` 里陈述规模的注释（接口注释与 `SELF_REVIEW_OBLIGATIONS` 头注释）都不再写「四条」一类计数
 
 #### Acceptance
-- spec ⑬的成对臂：登记表含该条且两个 skill 指过去；删掉该条 ⇒ kairos 探针红；任一 skill 另写一份原文 ⇒ 同一探针红
+- spec ⑬的成对臂：登记表含该条且两个 skill 指过去；删掉该条 ⇒ `skill-anatomy.test.ts` 的 id 表 pin 红；任一 skill 另写一份原文 ⇒ `self-review-obligations.test.ts` 的不复述 pin 红（它按 `QUESTION_TITLES` 判，新问句标题先落进那份清单才可能变红）；两处指针句与登记表注释都不写规模
 - spec ⑭的成对臂：一份「只能读实现才能反驳」的断言在 spec 评审中出 finding；改成条件 + 锚点 ⇒ 零 finding
 - `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
 
@@ -311,15 +316,19 @@ none
 ### Task 10: 陈述被取代机制的注释与固定条目改真
 
 #### Objective
-三处**陈述旧机制**的字节同批改真（spec §1.1 工作项 · §3.1 · 臂 ⑯⑰⑱）：被评审正文摘要的注释族不再把它称作 version；`docs-fix` 轮的固定条目不再教「同一次编辑抬抬头」；两处契约注释把版本格说成寄存器的最新行。陈述规则的注释是工作项，不是旁注——留着旧说法等于给下一个读代码的人一份错的地图。
+陈述旧机制的字节按**条件**同批改真（spec §1.1 工作项 · §3.1 · 臂 ⑯⑰⑱）：全树没有一处注释仍把被评审正文摘要称作 version（§3.1 的清单只是起点，不在清单里的站点仍是 finding）；`docs-fix` 轮的固定条目不再教「同一次编辑抬抬头」；两处契约注释把版本格说成寄存器的最新行。陈述规则的注释是工作项，不是旁注——留着旧说法等于给下一个读代码的人一份错的地图。
 
 #### Files
 - Modify: `packages/cdd-engine/src/run/advance/pipeline.ts`
 - Modify: `packages/cdd-engine/src/run/advance/line-phase.ts`
+- Modify: `packages/cdd-engine/src/run/advance/line-rows.ts`
+- Modify: `packages/cdd-engine/src/run/advance/drift-station.ts`
+- Modify: `packages/cdd-engine/src/run/advance/lifecycle.ts`
 - Modify: `packages/cdd-engine/src/run/ledger/ledger.ts`
 - Modify: `packages/cdd-engine/src/run/ledger/reviewed.ts`
 - Modify: `packages/cdd-engine/src/run/advance/frame.ts`
 - Modify: `packages/cdd-engine/src/run/index.ts`
+- Modify: `packages/cdd-engine/src/surface/render/brief.ts`
 - Modify: `packages/cdd-engine/src/surface/render/templates.ts`
 
 #### Consumes
@@ -332,7 +341,7 @@ none
 - 本任务**不改判定语义**：只改散文与固定条目
 
 #### Steps
-- 注释族改称 digest — checkable: 见证两处（`ledger.ts#Ledger` · `reviewed.ts#ReviewedIdentity`）的散文读不到「version its review bound/read」一类说法
+- 注释族改称 digest — checkable: 见证两处（`ledger.ts#Ledger` · `reviewed.ts#ReviewedIdentity`）的散文读不到「version its review bound/read」一类说法；同族其余站点（`pipeline.ts#Pipeline` · `line-phase.ts#LinePhase` · `line-rows.ts` · `drift-station.ts` · `lifecycle.ts` · `frame.ts` · `brief.ts`）一并按意思改到 digest
 - `templates.ts` 条目两半齐 — checkable: 读不到抬抬头、读得到「那一行历史行就是这一版」
 - 两处契约注释改真 — checkable: 都不再把该格称作 declared、都不再把抬头键说成来源
 
@@ -382,3 +391,4 @@ none
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-11-29 | 首稿：11 任务 / 8 波。注释与固定条目改真单列一任务（覆盖臂 ⑯⑰⑱，首稿曾漏）；探针路径对齐 spec ⑲ 的声明；派生读 → 骨架删键 → 拒绝交付形状（三支并行起步）；两条规则退役与血缘读迁移；准入认切片；消费者面与探针；填槽自带形状；断言分层；changesets 与全量验证 | [human] · Claude Opus 5 |
+| v0.2 | 2026-11-29 | 评审一轮修复（docs-fix，按裁定改）：Task 1 的 `versions` 改成 cell-0 **未锚定**读（`v1.2 (seeded)` 读出 `v1.2`，成员集与今日 `#parentLineage` 逐 token 相同），成对臂随之翻面 · Task 2 给 `parent-version` 同批写 `skeleton: "omit"`、机制注释改按全树条件判而不写计数、骨架比对按 `DOC_TYPE_VALUES` 的全集，新增 `identity.test.ts` 承载骨架臂 · Task 6 恢复 spec ⑤ 的拆分（裸续段是声明，括号与自带不声明标签的续段是引文），Acceptance 改回合成夹具的开/关切片域等价臂，语料普查退出验收 · Task 7 的探针改成 `Modify` 既有文件（既有的四类探针原样留着），`author-plan` 补 `Consumes`/`Produces` 入口级一条 · Task 8 的测试路径改 `skeleton.test.ts` · Task 9 补 `self-review-obligations.test.ts` 与 `QUESTION_TITLES` 一步，登记表注释同批去规模 · Task 10 的 Files 补 `line-rows` / `drift-station` / `lifecycle` / `brief`，Objective 改按全树条件写 | [human] · Claude Opus 5 |

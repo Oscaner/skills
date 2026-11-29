@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.17
+version: v0.18
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -51,7 +51,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - **条件（成对可判）**：一个 `Files` token 只有在**行文自己把它当作声明**时才进声明集；两种形态共用这一条，切片不另立一条。条件只有这一句：不列排除面——枚举一类例外就是声称那份清单完备，而完备与否只有读者代码可判（D107），两端的实例由 ⑤ 的成对臂与 ⑥ 的合成夹具钉
 - 锚点（一处机制名）：判定发生在 `SingleCreateInvariant#claimSets` 的准入；怎样认出一段在声明住 plan 的成对臂（D107），spec 只点这一处锚点
 - 指导的家：`cdd-plan` 的 `### author-plan` 下加一条 bullet（既有形态），不新开节——节标题受 `skill-anatomy` 注册表严格管辖；引擎的计划骨架同批改，但**不加样例行**（§3.3 的非目标）：`#### Files` 仍只有那一个槽，改的是槽的标记文字——它点明两种形态
-- 消费者的自评面两侧一起改：`cdd-plan` 与 `cdd-spec-writer` 的 `### self-review` 各有一条「零 `:::fill` 残留」bullet，义务保留、括号里那句「否则 doc-contract 会替你标出来」删掉——门的边界是形状而非填没填（D106）
+- 消费者的自评面同批改，义务留、断言删：`cdd-plan` 与 `cdd-spec-writer` 的 `### self-review` 把「零 `:::fill` 残留」收在同一 `- **Do**:` bullet 的尾句里，义务原样留着；删的是它括号里那句「否则 doc-contract 会替你标出来」——门的边界是形状而非填没填（D106），而那句话在实测面前也不成立：新生成的骨架自带填槽标记，文档门对它零 finding，于是残留从不被任何门读回。要判的因此是**文本**，臂也住在读 skill 字节的那套探针里：任一 skill 的 `### self-review` 里仍带着「doc-contract 会标出残留」这一类断言 ⇒ 那一个文件就是 finding；两处都读不到它 ⇒ 绿（验收 ⑲）
 - 波次评审的 Scope 轴是一条工作项，不是一句注解：`docs/judging/criteria.ts#CRITERIA_BODIES` 的波次指导已经写明「每个改动文件必须落在 brief 的 `**Files:**` 表面内，**或可归因于计划 / 已评审意图**；一个不可归因的改动文件是候选 finding」——归因那一半原样留着，本相位不重写它。本相位引入的 delta 只有一处：brief 声明了切片 token 时，那个「表面」成为子树。指导里只加这一句 delta，不重写归因从句。成对：声明切片之下新增的文件 ⇒ 零 out-of-scope；不在任何声明切片之下、也不可归因于计划或已评审意图的新增文件 ⇒ 仍报 out-of-scope（验收 ⑮）
 - 粗化的边界是「守一个不变式的切片」，不是任意目录
 
@@ -129,6 +129,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `doc-drift`（⑯）注释族落成条件加见证：见证是一处仍把被评审过的正文摘要称作 version 的注释（`the version its review read` 一类，`run/ledger/ledger.ts#Ledger` 与 `run/ledger/reviewed.ts#ReviewedIdentity` 是清单里的两处）⇒ 记为 finding（成对：同一句改成 digest ⇒ 那一条不再成立）；条件按**意思**判而非某一行 `grep`——`Pipeline.#docDriftOf` / `Pipeline.#reopenedRoute` 与 `LinePhase.driftPairOf` 的几句跨行折开，单行匹配看不见它们。站点名册由 plan 对树枚举，§3.1 的清单只是起点，清单外后发现的站点同样是一条 finding
 - `templates.ts`（⑰）`docs-fix` 轮的固定条目钉成一对：`packages/cdd-engine/src/surface/render/templates.ts` 的这一条里读不到「新加一行 `## Change history` 就要同一次编辑抬抬头 `version:`」（键已不被比较）且读得到「新加的那一行历史行就是这一版」⇒ 绿；两半缺一即 finding
 - `DocFacts.version`（⑱）两处契约注释的散文臂：`packages/cdd-engine/src/run/advance/frame.ts#DocFacts.version` 与 `packages/cdd-engine/src/run/index.ts#BoardDoc.version` 都把这一格说成寄存器的最新行（`## Change history` 最新行的版本，数值序；无版本行时落抬头声明；两者都没有时才为 null）⇒ 绿；哪一处仍称作「declared」、或仍把抬头键说成它的来源 ⇒ 那一个文件就是 finding（成对：改写成派生读 ⇒ 该 finding 不再成立）；① 判这一格的值，本条判它的散文
+- `self-review`（⑲）自评面的文本臂：`packages/kairos/skills/cdd-plan/SKILL.md` 与 `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `### self-review` 都仍要求零 `:::fill` 残留（义务在），且两处都读不到「否则 doc-contract 会替你标出来」这一类断言 ⇒ 绿（成对：把那一句放回任一文件 ⇒ `packages/kairos/tests/skill-surface-consistency.test.ts` 的 skill 字节探针红，那一个文件即 finding）；条件按**意思**判，不按某一行 `grep` 判——换动词、折行或改写句式仍在陈述同一个断言时，那条断言依然成立
 
 ## Constraints
 
@@ -159,3 +160,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.15 | 2026-11-29 | 评审九轮修复（docs-fix）：F1 `parent-version` 的机制注释不再点数——§1.3 与 ④ 改成条件「全树没有一处注释仍把键的跳过写成硬编码排除规则」，站点由 plan 对树枚举 · F2 引文的排除对两种形态同一条并认领后果——§2.3 / §2.4 / ⑤ 记下文件形态的既有误报随之停止上报（没有文档多出一条 finding，只有文档少掉一条错的），成对臂＝引文指到的文件 token 零 finding / 声明的切片 token 应报 · F3 撤回 `pathOf` 的调用方清单，§2.3 只留准入这一处锚点，接线住 plan · F4 ⑥ 的切片仿真改到合成夹具，不遍历语料（D101），等值条件保留 | [human] · Claude Opus 5 |
 | v0.16 | 2026-11-29 | 评审十轮修复（docs-fix · 按裁定删而非增）：F1 §2.3 只留两件事——两种形态 + 一条准入条件（行文自己把 token 当作声明才进声明集；注释 · 引文 · 括号 · 依赖式 · 续写列表里指到别处的路径不算；两种形态共用），删去「不看 token 形状 / 不看分隔符哪一侧」那组判别句与重复描写丢弃点的两条 bullet；§2.4 只留两件判定事实与 Non-goal，删去描写丢弃点的锚点 bullet 与「文件形态既有误报随之停止上报」那段（实测裸续段今天就是声明，`；` 与 `·` 交出同一记录）；⑤ 的声明臂与引文臂改按「行文有没有把它标成引文」分——裸续段（`·` 与 `；` 各一臂）是声明，括号里的引用（括号内的 `；` 不切段）与自带不声明标签的续段是零判；⑥ 的两种引文形状改成括号与不声明标签，与 ⑤ 的裸续段可区分 · F2 §3.1 的两半各落一条验收：⑯ 注释族条件 + 见证（按意思判，清单外站点同样是 finding）· ⑰ `docs-fix` 条目不再教人抬一个没人比较的键，成对臂是替换它的那一行点名新加的历史行 | [human] · Claude Opus 5 |
 | v0.17 | 2026-11-29 | 评审十一轮修复（docs-fix · 按裁定删而非增）：F1 §2.3 只留一句正向条件（行文自己把 token 当作声明才进声明集），删去排除面清单——枚举一类例外就是声称清单完备，而完备与否只有读者代码可判（D107）；⑤ 只留两条钉死的边界（声明的切片 token 进判域 · 引文 token 两样都不进），裸续段与分隔符的读数一并交给 plan 的成对夹具，spec 不写第三句；⑥ 的合成夹具继续带那种自带不声明标签的引文，被删的边界不退化为无人验证 · F2 §1.1 的契约注释对补上条件与见证，新增验收 ⑱ 把散文单独判：`packages/cdd-engine/src/run/advance/frame.ts#DocFacts.version` 与 `packages/cdd-engine/src/run/index.ts#BoardDoc.version` 仍称「declared」或仍把抬头键说成来源即那一个文件为 finding（① 判值，⑱ 判散文） | [human] · Claude Opus 5 |
+| v0.18 | 2026-11-29 | 评审十二轮修复（docs-fix）：F1 §2.3 的自评面工作项补上它两个同类编辑已经有的臂——义务留、断言删写成条件，并新增验收 ⑲ 把这一对钉住：两个 skill 的 `### self-review` 都仍要求零 `:::fill` 残留，且两处都读不到「否则 doc-contract 会替你标出来」这一类断言 ⇒ 绿；任一文件仍带着那句 ⇒ 那一个文件即 finding（按**意思**判，不按单行 `grep` 判）。臂住在读 skill 字节的 kairos 探针 `packages/kairos/tests/skill-surface-consistency.test.ts` 里，不新增引擎门——断言在 skill 里，检查就住在守 skill 字节的那套套件 | [human] · Claude Opus 5 |

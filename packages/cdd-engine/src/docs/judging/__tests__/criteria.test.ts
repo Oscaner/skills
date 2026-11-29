@@ -4,7 +4,8 @@
 // Five groups: the lens question table (every kind answers questions, every label is unique,
 // and the referential question has exactly ONE home in the tree) · the wave guidance's scope
 // readings (the attribution clause stands byte for byte while the slice reading is added
-// beside it, two arms that do not cover each other) · the completion criteria (an implement
+// beside it, and the slice's admission — one segment before the slash, three written forms
+// rejected — is pinned where the form is taught; arms that do not cover each other) · the completion criteria (an implement
 // round with no commit is a violation; a review whose findings array is empty is APPROVED) ·
 // the wave-width ceiling (an over-wide dependency layer is named, and the read follows the
 // graph's own decomposition) · the task graph's four edge-failure classes and its wave
@@ -187,6 +188,15 @@ describe("the wave guidance's scope readings", () => {
    *  the subtree beneath it. */
   const SLICE_READING = "makes the declared surface the whole subtree beneath it";
 
+  /** The admission the slice sentence teaches — the positive condition `#sliceOf` reads
+   *  before it answers a prefix: a trailing `/` behind a segment, never the bare one. */
+  const SLICE_SEGMENT = "a trailing `/` sits behind at least one non-empty segment";
+
+  /** The same admission's three rejections, named where the form is taught — the engine
+   *  admits none of them, so the guidance must not call them declarations. */
+  const SLICE_REJECTIONS =
+    "the bare `/`, an empty segment (`docs//`) and a pattern (`<slug>/`) declare no slice";
+
   it("keeps the attribution clause byte for byte", () => {
     // Its own arm: deleting the slice sentence leaves this one green.
     expect(CRITERIA_BODIES.wave).toContain(ATTRIBUTION);
@@ -195,6 +205,19 @@ describe("the wave guidance's scope readings", () => {
   it("names the declared slice token's subtree as the surface", () => {
     // Its own arm: rewording the attribution clause leaves this one green.
     expect(CRITERIA_BODIES.wave).toContain(SLICE_READING);
+  });
+
+  it("reads a slice only behind at least one non-empty segment", () => {
+    // Its own arm: the positive condition the slice read answers before any prefix — the
+    // guidance teaches the machine's form rather than "anything ending in /".
+    expect(CRITERIA_BODIES.wave).toContain(SLICE_SEGMENT);
+  });
+
+  it("names the three written forms its slice read rejects", () => {
+    // Its own arm: `SingleCreateInvariant` keeps the three rejections (`/`, an empty segment,
+    // a pattern) out of the domain in judging.test.ts; this arm holds the guidance to the
+    // same three, so an author reading the criteria can predict the machine.
+    expect(CRITERIA_BODIES.wave).toContain(SLICE_REJECTIONS);
   });
 });
 

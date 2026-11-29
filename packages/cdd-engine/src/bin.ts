@@ -31,6 +31,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { type FrontMatter, frontmatterOf } from "./docs/grammar/frontmatter.ts";
+import { Lineage } from "./docs/grammar/lineage.ts";
 import { TaskBlocks } from "./docs/grammar/task-blocks.ts";
 import { isLegalSlug } from "./docs/identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./docs/identity/types.ts";
@@ -438,7 +439,7 @@ export class Boot {
     return RoundIdentity.splitLineWord(word).kind === "wave";
   }
 
-  /** The requested wave's task-only brief projection — the version a wave review binds today.
+  /** The requested wave's task-only brief projection — the digest a wave review binds today.
    *  The wave line's plan is the phase's own plan document, read through the same read face
    *  the dispatch reads. */
   static projectionOf(reads: GraphReads, env: Env, slug: string, waveKey: string): string | null {
@@ -589,7 +590,11 @@ export class Boot {
           ? (declared as DocType)
           : null,
       program: head.program,
-      version: head.version,
+      // The version is DERIVED, never stored twice: the register's newest row (numeric order)
+      // is the document's version, and the head key answers only when the register declares
+      // no version at all — the bookkeeping face cannot hold a second authority over the
+      // same bytes.
+      version: Lineage.of(text).versionOf(head.version),
       // The declared status is a head value, not a typed getter: the charter's own
       // `status:` is an arbitrary scalar, and the board prints it verbatim.
       status: head.value("status"),

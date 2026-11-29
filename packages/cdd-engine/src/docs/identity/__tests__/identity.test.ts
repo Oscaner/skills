@@ -25,6 +25,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
+import { SkeletonAssembler } from "../../skeleton/assembler.ts";
 import {
   type DesignGroup,
   docTypeParsers,
@@ -253,6 +254,181 @@ describe("the six projections", () => {
     expect(base).toContain("## Constraints");
     expect(moved).not.toContain("## Constraints");
     expect(moved.length).toBe(base.length - 1);
+  });
+});
+
+/** A `Documents` over ONE fabricated document — the world answers the one coordinate it was
+ *  handed, so a generated skeleton can be judged as a document without a filesystem. */
+const documentsWithDoc = (target: RepoPath, content: string): Documents =>
+  new Documents({
+    readText: (read) =>
+      read === target
+        ? { kind: "text", target: read, value: content }
+        : { kind: "read-failure", target: read },
+    today: "2026-01-01",
+    textWriter: (written) => ({ kind: "written", target: written }),
+    world: {
+      documents: () => [],
+      read: (read) => (read === target ? content : null),
+      exists: (read) => read === target,
+      list: () => [],
+      roots: () => ({
+        overalls: "docs/kairos/overalls" as RepoPath,
+        specs: "docs/kairos/specs" as RepoPath,
+        plans: "docs/kairos/plans" as RepoPath,
+      }),
+      complete: () => true,
+    },
+  });
+
+/** One skeleton's front-matter block — the lines between the delimiting fences. */
+const frontmatterBlockOf = (bytes: string): readonly string[] => {
+  const lines = bytes.split("\n");
+  return lines.slice(1, lines.indexOf("---", 1));
+};
+
+/** The four front-matter blocks as the generator emitted them BEFORE the version key left —
+ *  the pre-change bytes, frozen so the comparison below is a byte pair and not a reading of
+ *  the code under test. The version line is the ONE line the pair removes. */
+const OLD_FRONTMATTER: Readonly<Record<DocType, readonly string[]>> = {
+  overall: [
+    "title: ':::fill title'",
+    "doc-type: overall",
+    "version: v0.1",
+    "date: 2026-01-01",
+    "slug: ':::fill slug'",
+    "author: ':::fill author'",
+  ],
+  plan: [
+    "title: ':::fill title'",
+    "doc-type: plan",
+    "version: v0.1",
+    "date: 2026-01-01",
+    "slug: ':::fill slug'",
+    "base: ':::fill base'",
+  ],
+  "phase-spec": [
+    "title: ':::fill title'",
+    "doc-type: phase-spec",
+    "version: v0.1",
+    "date: 2026-01-01",
+    "slug: ':::fill slug'",
+    "program: <overall-slug>",
+    "author: ':::fill author'",
+  ],
+  "single-spec": [
+    "title: ':::fill title'",
+    "doc-type: single-spec",
+    "version: v0.1",
+    "date: 2026-01-01",
+    "slug: ':::fill slug'",
+    "author: ':::fill author'",
+    "issues: ':::fill issues'",
+  ],
+};
+
+/** The version line the pre-change head carried. */
+const VERSION_LINE = "version: v0.1";
+
+describe("the skeleton's front-matter emission", () => {
+  /** One registry whose version element declares the given skeleton cell. */
+  const registryWithVersionCell = (cell: "emit" | "omit"): DeclaredRegistries => ({
+    ...declaredRegistries,
+    overall: {
+      docType: "overall",
+      elements: declaredRegistries.overall.elements.map((element) =>
+        element.anchor === "version" ? { ...element, skeleton: cell } : element,
+      ),
+    },
+  });
+
+  it("declares the skip on the element, and nowhere else", () => {
+    for (const type of DOC_TYPE_VALUES) {
+      const skipped = declaredRegistries[type].elements
+        .filter((element) => element.skeleton !== undefined)
+        .map((element) => ({ anchor: element.anchor, skeleton: element.skeleton }));
+      const expected =
+        type === "phase-spec"
+          ? [
+              { anchor: "version", skeleton: "omit" },
+              { anchor: "parent-version", skeleton: "omit" },
+            ]
+          : [{ anchor: "version", skeleton: "omit" }];
+      expect(skipped).toEqual(expected);
+      // The head key is no longer required: an existing key stays legal, a new document owes
+      // it nothing (its version lives in the history table).
+      expect(
+        declaredRegistries[type].elements.find((row) => row.anchor === "version")?.presence,
+      ).toBe("optional");
+    }
+  });
+
+  it("reads the cell through the derived chain, not from the declared row", () => {
+    // The pair: the declared cell omits the slot, and the SAME projection over a registry
+    // whose element says `emit` puts it back — so the end-to-end answer is the cell's.
+    expect(new Projector(declaredRegistries).skeleton().overall.frontmatter).not.toContainEqual(
+      expect.objectContaining({ anchor: "version" }),
+    );
+    expect(
+      new Projector(registryWithVersionCell("emit")).skeleton().overall.frontmatter,
+    ).toContainEqual(expect.objectContaining({ anchor: "version" }));
+  });
+
+  it("keeps `parent-version` out because its own domain admits no placeholder", () => {
+    // The omission is a constraint, not a taste: emit the key and the generated phase-spec
+    // is refused by the element's OWN domain — `:::fill parent-version` is no version.
+    const emitted: DeclaredRegistries = {
+      ...declaredRegistries,
+      "phase-spec": {
+        docType: "phase-spec",
+        elements: declaredRegistries["phase-spec"].elements.map((element) =>
+          element.anchor === "parent-version" ? { ...element, skeleton: "emit" } : element,
+        ),
+      },
+    };
+    const assembler = new SkeletonAssembler({
+      projection: new Projector(emitted).skeleton(),
+      today: "2026-01-01",
+      textWriter: (target) => ({ kind: "written", target }),
+    });
+    const content = assembler.compose("phase-spec");
+    expect(content).toContain("parent-version: ':::fill parent-version'");
+    const target = "docs/kairos/skeletons/phase-spec.md" as RepoPath;
+    const findings = documentsWithDoc(target, content).judge({
+      docKey: "phase-spec",
+      path: target,
+      content,
+    });
+    expect(findings.map((finding) => `${finding.kind}:${finding.field}`)).toContain(
+      "domain:parent-version",
+    );
+  });
+
+  it("leaves exactly one line out of every family's front-matter block", () => {
+    for (const type of DOC_TYPE_VALUES) {
+      const block = frontmatterBlockOf(documents().skeletonOf(type));
+      expect(block).toEqual(OLD_FRONTMATTER[type].filter((line) => line !== VERSION_LINE));
+      // The removed line is the whole difference: every other byte is unchanged, and the
+      // version key is the only front-matter key the head lost.
+      expect(block.some((line) => line.startsWith("version:"))).toBe(false);
+      expect(OLD_FRONTMATTER[type].length - block.length).toBe(1);
+    }
+  });
+
+  it("generates documents that pass presence, with a non-empty version cell", () => {
+    for (const type of DOC_TYPE_VALUES) {
+      const target = `docs/kairos/skeletons/${type}.md` as RepoPath;
+      const content = documents().skeletonOf(type);
+      const findings = documentsWithDoc(target, content).judge({
+        docKey: type,
+        path: target,
+        content,
+      });
+      expect(findings.map((finding) => finding.kind)).not.toContain("presence");
+      // The version's home is the register's newest row — the head key is gone, the row is
+      // there, and that row is what the board's version cell reads.
+      expect(content).toContain(`| v0.1 | 2026-01-01 | :::fill summary | :::fill author |`);
+    }
   });
 });
 

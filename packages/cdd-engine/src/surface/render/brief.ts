@@ -3,7 +3,7 @@
 //
 // INVARIANT — one plan text plus one task list render ONE brief, and the task-only
 // projection is the same assembly the landed bytes start from: a brief is byte-stable for
-// the same plan and the same task group, so the wave's reviewed version and the child's file
+// the same plan and the same task group, so the wave's reviewed digest and the child's file
 // can never describe two different plans.
 //
 // Two products, one assembly:

@@ -19,9 +19,10 @@
 //     usage vocabulary — `docs/` knows no round and imports no `run/`, so the word that
 //     a failure renders as belongs to the face that knows the command.
 //
-// Four segments are in place: `grammar/` (the markdown tree, the body projection, the front
-// matter and the task-block grammar, all pure text reads) · `identity/` (the four document
-// types and their declared registries, the location vocabulary, the six derived projections,
+// Four segments are in place: `grammar/` (the markdown tree, the body projection, the
+// lineage read, the front matter and the task-block grammar, all pure text reads) ·
+// `identity/` (the four document types and their declared registries, the location
+// vocabulary, the six derived projections,
 // the four parse faces, the recognition layer and the `SKILL.md` anatomy contract) ·
 // `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
@@ -71,6 +72,7 @@ export {
   HomeExtractor,
 } from "./grammar/extract.ts";
 export { FrontMatter, FrontMatterError, frontmatterOf } from "./grammar/frontmatter.ts";
+export { Lineage } from "./grammar/lineage.ts";
 export { MarkdownDocument } from "./grammar/markdown-document.ts";
 export { type HeadingBranch, MarkdownTree } from "./grammar/markdown-tree.ts";
 export { TaskBlockGrammar, TaskBlocks } from "./grammar/task-blocks.ts";

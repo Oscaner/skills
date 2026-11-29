@@ -145,8 +145,8 @@ export interface SkillAnatomyContract {
   edgeConditionWords: readonly string[];
 }
 
-/** One self-review obligation (§7.1) — one of the four questions every authoring
- *  flow holds itself to before it dispatches. */
+/** One self-review obligation (§7.1) — one question every authoring flow holds
+ *  itself to before it dispatches. */
 export interface SelfReviewObligation {
   /** The obligation's stable registry key. */
   readonly id: string;
@@ -156,7 +156,7 @@ export interface SelfReviewObligation {
   readonly body: string;
 }
 
-/** The four self-review questions — registered ONCE here (§7.1), the contract plane's
+/** The self-review questions — registered ONCE here (§7.1), the contract plane's
  *  single home: the `cdd-spec-writer` and `cdd-plan` `self-review` nodes POINT at this
  *  registry and never restate its body, so the consumer surface carries no second copy
  *  to drift. Registration only: no digraph fact, no node and no growth-boundary
@@ -182,6 +182,16 @@ export const SELF_REVIEW_OBLIGATIONS: readonly SelfReviewObligation[] = [
     id: "self-check-is-not-review",
     question: "A self-check never replaces the review",
     body: "The downstream review still has to happen: the self-check removes noise, it does not grant approval.",
+  },
+  {
+    id: "assertion-refutable-layer",
+    question: "An assertion lives where it can be refuted",
+    body: "Ask what would refute the assertion before writing it down: when reading the design alone refutes it — an invariant, a condition, the bytes a consumer receives, a failure shape, a boundary — it belongs in the spec; when only reading the implementation refutes it — which symbol, which filter, what order, which file — it belongs in the plan, carried by a symbol-level pin, and the spec names at most one anchor so the plan can find it. What the tree looks like today belongs to neither document.",
+  },
+  {
+    id: "tree-fact-checked-in-round",
+    question: "A tree fact is checked in the round that writes it",
+    body: "Every tree fact the document states — whether a path exists, how many places a file states something, what a method reads, whether a rule fires today — is checked against the tree in the round that writes it; if it was written from memory instead, it counts as unwritten.",
   },
 ];
 

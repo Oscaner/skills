@@ -399,7 +399,7 @@ export class AdvanceReads implements LifecycleReads {
     return blocks === null ? [] : blocks.blocks().map((block) => block.id);
   }
 
-  /** The judged document's current FILE bytes — the review line's version binding. */
+  /** The judged document's current FILE bytes — the review line's digest binding. */
   docText(frame: FrameFacts): string | null {
     return frame.doc === null ? null : this.#readRel(frame.doc);
   }

@@ -13,6 +13,9 @@
 //   · the rank-2 `## Change history` section — located through the tree's rank-2 read,
 //     never a bare regex over the whole text, so a fenced sample of that heading inside
 //     the body stays part of the body.
+// Which heading counts as that section is `namesChangeHistory`, this module's own export:
+// the lineage read (`lineage.ts`) calls the same predicate, so the projection's strip and
+// the version read cannot disagree about where the register begins.
 // With neither face present the projection returns its input verbatim — byte-identical
 // by construction, never an empty document. Every line keeps the `\r` a CRLF text gave
 // it (`lineSplitOf` / `lineJoinOf`), so the projection is the same byte slice the
@@ -21,9 +24,21 @@
 import { headFenceOf, lineJoinOf, lineSplitOf } from "./frontmatter.ts";
 import { MarkdownTree } from "./markdown-tree.ts";
 
-/** The normalized rank-2 heading of the registration section — the one section name
- *  the projection strips. */
+/** The normalized rank-2 heading of the registration section — the one section name the
+ *  projection strips and the lineage read locates. */
 const CHANGE_HISTORY = "change history";
+
+/** Whether a heading line names the registration section — markers and whitespace dropped,
+ *  case folded. The ONE spelling of that comparison: this module strips the section and
+ *  `Lineage` reads it, so a change to the literal is visible in one place. */
+export const namesChangeHistory = (heading: string): boolean => {
+  const name = heading
+    .trim()
+    .replace(/^#+\s*/, "")
+    .trim()
+    .toLowerCase();
+  return name === CHANGE_HISTORY;
+};
 
 /** Project a document onto its reviewed body. */
 export const docBodyOf = (content: string): string => {
@@ -36,8 +51,8 @@ export const docBodyOf = (content: string): string => {
   return lineJoinOf(bodyLines.filter((_, index) => !dropped.has(index)));
 };
 
-/** The body projection's one decision, kept beside the projection so the module holds
- *  one spelling of it. */
+/** The body projection's line-dropping decision, kept beside the projection. Which section
+ *  it drops is the module's shared `namesChangeHistory`, never a second comparison. */
 // biome-ignore lint/complexity/noStaticOnlyClass: one pure judgment over one line array; there is no per-instance state to hold.
 class DocBody {
   /** The body-relative line indices of every `## Change history` section — the heading
@@ -45,22 +60,11 @@ class DocBody {
   static changeHistoryLines(body: readonly string[]): ReadonlySet<number> {
     const dropped = new Set<number>();
     for (const section of MarkdownTree.parse(lineJoinOf(body)).sections()) {
-      if (!DocBody.#isChangeHistory(section.text)) continue;
+      if (!namesChangeHistory(section.text)) continue;
       for (let index = section.line - 1; index < section.line + section.lines.length; index += 1) {
         dropped.add(index);
       }
     }
     return dropped;
-  }
-
-  /** Whether a heading names the registration section — markers and whitespace
-   *  dropped, case folded. */
-  static #isChangeHistory(heading: string): boolean {
-    const name = heading
-      .trim()
-      .replace(/^#+\s*/, "")
-      .trim()
-      .toLowerCase();
-    return name === CHANGE_HISTORY;
   }
 }

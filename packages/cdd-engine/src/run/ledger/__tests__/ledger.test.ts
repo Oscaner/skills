@@ -3,7 +3,7 @@
 //
 // Six groups of facts are pinned here, one per recorded thing the ledger owns: the round
 // identity's injectivity · the wave line's closure and its historical snapshot · the
-// document line's `doc_hash` and its batch · the reviewed version's drift read · the
+// document line's `doc_hash` and its batch · the reviewed digest's drift read · the
 // artifact identity's derived name and refused duplicate · the rulings and re-grades. Then
 // the two carrier-side faces: the carrier-integrity line (one spelling, two readers) and the
 // artifact read (four states, one source). Finally the observation and orphan faces, and the
@@ -164,7 +164,7 @@ describe("the document review line", () => {
     expect(first?.docHash).toBe(ReviewedIdentity.hashOf("the body as reviewed"));
     expect(first?.batch).toBe(1);
     // The SECOND review hands over DIFFERENT bytes: `doc_hash` is the newest reviewed
-    // version (each review rewrites it, frozen between reviews), so the drift read answers
+    // digest (each review rewrites it, frozen between reviews), so the drift read answers
     // against v2 — a write-once cell would keep answering against v1.
     ledger.recordDocReview("phase-spec", SPEC_DOC, "the body as re-reviewed");
     const second = ledger.docLines()[0];
@@ -194,10 +194,10 @@ describe("the document review line", () => {
     ).toBe(true);
   });
 
-  it("moves the version a fix produced without opening a review batch", () => {
+  it("moves the digest a fix produced without opening a review batch", () => {
     const { ledger } = fixture();
     ledger.recordDocReview("phase-spec", SPEC_DOC, "the body as reviewed");
-    // A fix edits the document it judges: the recorded version follows its bytes, but the
+    // A fix edits the document it judges: the recorded digest follows its bytes, but the
     // line's review-batch counter counts reviews — one review plus one fix is ONE batch.
     ledger.recordReviewedDoc("phase-spec", SPEC_DOC, "the body after the fix");
     const line = ledger.docLines()[0];
@@ -215,7 +215,7 @@ describe("the document review line", () => {
     expect(ledger.docDriftOf("overall", "anything")).toBeNull();
   });
 
-  it("records the version a wave line reviewed and reads it back", () => {
+  it("records the digest a wave line reviewed and reads it back", () => {
     const { ledger, workspace } = fixture();
     const reviewed = ReviewedIdentity.record(
       "brief",
@@ -285,7 +285,7 @@ describe("the frozen progress document", () => {
     expect(ledger.planTasksOf("tasks-1")).toEqual([1]);
     expect(ledger.nodeRecordsOf(document)).toHaveLength(3);
     expect(ledger.branchLine()?.line).toBe("branch");
-    // A digest of another algorithm is no comparable version — null, never a fabricated
+    // A digest of another algorithm is no comparable digest — null, never a fabricated
     // drift against this engine's own hash.
     expect(ledger.reviewedOf("tasks-1")).toBeNull();
   });
@@ -293,7 +293,7 @@ describe("the frozen progress document", () => {
   it("compares a recorded revision on the cell's own digest basis", () => {
     // The cell is frozen, so its ALGORITHM is the contract: a 40-hex cell is a sha1 and a
     // 64-hex cell a sha256. A reader that can only compare its own basis answers "no
-    // recorded version" for every digest the shipped engine wrote, which reads a moved
+    // recorded digest" for every digest the shipped engine wrote, which reads a moved
     // document as a closed line (the wrong `next:` face) and a moved projection as no
     // drift.
     const body = "the reviewed body\n";

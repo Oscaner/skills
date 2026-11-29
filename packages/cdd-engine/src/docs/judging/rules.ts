@@ -27,7 +27,6 @@ import type { Invariant, LedgerRule } from "./invariants.ts";
 import {
   ChangeHistoryDateShapeInvariant,
   ChangeHistoryHeaderColumnsInvariant,
-  ChangeHistoryLatestMatchesFrontMatterInvariant,
   ChangeHistoryNewestLastInvariant,
   ChangeHistoryRowShapeInvariant,
   ChangeHistoryVersionUniqueInvariant,
@@ -38,7 +37,6 @@ import {
   DependsOnCycleInvariant,
   DomainInvariant,
   FileExistenceInvariant,
-  FrontMatterVersionInLineageInvariant,
   HollowInvariant,
   LedgerLayeringRule,
   LedgerTaskSetRule,
@@ -143,15 +141,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     skipWhenClosed: false,
     create: () => new ChangeHistoryHeaderColumnsInvariant(),
   },
-  {
-    scope: "doc",
-    id: "change-history-latest-matches-front-matter",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new ChangeHistoryLatestMatchesFrontMatterInvariant(),
-  },
   // The ORDER leg of the same table. Its id is historical (it names the retired "the newest
   // row is last" assertion); the judgment is monotonicity, and the direction never enters
   // it. A closed document is exempt: re-sorting a closed history is pure churn, and the rule
@@ -209,15 +198,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new SectionOrderInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "front-matter-version-in-lineage",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new FrontMatterVersionInLineageInvariant(),
   },
   {
     scope: "doc",

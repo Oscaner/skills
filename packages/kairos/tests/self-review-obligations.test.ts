@@ -4,7 +4,8 @@
 //
 //   ① the self-review POINTER (×2) — `cdd-spec-writer` and `cdd-plan` name the
 //      skill-anatomy contract's `SELF_REVIEW_OBLIGATIONS` registry instead of restating
-//      the four questions (the registration itself is pinned in skill-anatomy.test.ts);
+//      the registered questions (the registration itself is pinned in
+//      skill-anatomy.test.ts);
 //   ② the APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
 //      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) submits the artifact and stops;
 //   ③ the WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
@@ -60,13 +61,16 @@ const TOKENS = {
  *  rule). */
 const RUBRIC_RESTATEMENTS = ["declared acceptance gate", "a legal input escapes", "set aside"];
 
-/** The four self-review questions' titles — registered in the contract (§7.1); a
- *  pointer must not carry a second copy of the body. */
+/** The registered self-review questions' titles — one home, the contract (§7.1); a
+ *  pointer must not carry a second copy of the body. A new obligation's title lands
+ *  here in the same change, or the no-restatement pin can never go red for it. */
 const QUESTION_TITLES = [
   "Evidence before assertion",
   "Two-axis self-check",
   "Fix what the self-check finds",
   "A self-check never replaces the review",
+  "An assertion lives where it can be refuted",
+  "A tree fact is checked in the round that writes it",
 ];
 
 /**
@@ -116,7 +120,7 @@ class SkillSurface {
 
 const SURFACE = SkillSurface.of();
 
-describe("P22 §7.1 — the four self-review questions are pointed at, never restated", () => {
+describe("P22 §7.1 — the self-review questions are pointed at, never restated", () => {
   it("the pointer lands in exactly the two authoring flows and in no other skill", () => {
     expect(SURFACE.carrying(TOKENS.registry)).toEqual([...SELF_REVIEW_POINTERS].sort());
   });

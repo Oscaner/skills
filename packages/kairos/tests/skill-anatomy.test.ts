@@ -498,8 +498,8 @@ test("the six SKILL.md products pass the skill-anatomy contract (the live green 
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
 
-test("the self-review obligations are registered once — four questions, no digraph fact", () => {
-  // P22 §7.1 — the four questions have ONE home (this contract plane); the
+test("the self-review obligations are registered once — one home, no digraph fact", () => {
+  // P22 §7.1 — the questions have ONE home (this contract plane); the
   // `cdd-spec-writer` / `cdd-plan` pointer pins live in the self-review-obligations
   // suite, and the registration adds no node, no edge and no growth-boundary crossing.
   expect(SELF_REVIEW_OBLIGATIONS.map((row) => row.id)).toEqual([
@@ -507,6 +507,8 @@ test("the self-review obligations are registered once — four questions, no dig
     "two-axis-self-check",
     "fix-in-round",
     "self-check-is-not-review",
+    "assertion-refutable-layer",
+    "tree-fact-checked-in-round",
   ]);
   for (const row of SELF_REVIEW_OBLIGATIONS) {
     expect(row.question.length, `${row.id} carries no question`).toBeGreaterThan(0);

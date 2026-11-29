@@ -8,8 +8,9 @@
 // elements are declared flat, one row per element, in the order a conforming document
 // carries them: the projections, the parser's section walk and the skeleton's slot order
 // all read that one order. One cell is a generation fact rather than a judgment fact —
-// `skeleton: "omit"` on an element whose key the generated skeleton must not carry; the
-// reason sits on the element, so the projection holds no exclusion rule of its own.
+// `skeleton: "omit"` on an element whose key the generated skeleton must not carry. The
+// cell records the decision only; each skipped key states its reason beside its own row
+// (`version`, `parent-version`), so the projection holds no exclusion rule of its own.
 //
 // Rule zero (over the 200-line class limit): this module is a DATA table, not a class.
 // It exceeds the limit because a registry is methodology contract data — one row per
@@ -896,6 +897,10 @@ const PHASE_SPEC = [
     home: "frontmatter",
     selector: Loc.frontmatter("author"),
   },
+  // `parent-version` is not emitted because its declared domain (`^v\d+\.\d+$`) admits no
+  // placeholder form: an emitted line would be projected as `:::fill parent-version`, a value
+  // the key's own domain rejects. Absence is therefore the only legal skeleton state — the
+  // consumer writes the key when the parent version is known.
   {
     anchor: "parent-version",
     presence: "optional",

@@ -2,10 +2,10 @@
 // The lineage read: a document's own bytes answer which versions its history table
 // declares, and which one is the newest.
 //
-// Same precedent as `doc-body.ts`: the `## Change history` section is located through the
-// tree's rank-2 section read, by the section's normalized name, never through the
-// recognition vocabulary and never through a bare regex over the whole text — a fenced
-// sample of that heading inside the body stays prose.
+// Same precedent as `doc-body.ts`, and the same predicate: the `## Change history` section
+// is located through the tree's rank-2 section read, by the section's normalized name
+// (`namesChangeHistory`), never through the recognition vocabulary and never through a bare
+// regex over the whole text — a fenced sample of that heading inside the body stays prose.
 //
 // Two reads are deliberate, and each is the arm a "tidier" version would break:
 //   · the version token is read ANYWHERE in the row's first cell. `| v1.2 (seeded) |` reads
@@ -19,12 +19,9 @@
 // `rankOf` is the ONE numeric ordering implementation of a version token: the judgment plane
 // delegates to it instead of carrying a second `major · minor` expression.
 
+import { namesChangeHistory } from "./doc-body.ts";
 import { MarkdownTree } from "./markdown-tree.ts";
 import type { TableRecord } from "./types.ts";
-
-/** The normalized rank-2 heading of the registration section — the one section this read
- *  locates. */
-const CHANGE_HISTORY = "change history";
 
 /** The version token shape — unanchored on purpose (see the module comment). */
 const VERSION_TOKEN = /v\d+\.\d+/;
@@ -90,7 +87,7 @@ export class Lineage {
     const tree = MarkdownTree.parse(content);
     const spans = tree
       .sections()
-      .filter((section) => Lineage.#namesChangeHistory(section.text))
+      .filter((section) => namesChangeHistory(section.text))
       .map((section) => ({
         from: section.line,
         to: section.line + section.lines.length,
@@ -99,17 +96,5 @@ export class Lineage {
     return tree.document
       .tables()
       .filter((table) => spans.some((span) => table.from >= span.from && table.from <= span.to));
-  }
-
-  /** Whether a heading line names the registration section — markers and whitespace
-   *  dropped, case folded (the same literal comparison `doc-body.ts` makes). */
-  static #namesChangeHistory(heading: string): boolean {
-    return (
-      heading
-        .trim()
-        .replace(/^#+\s*/, "")
-        .trim()
-        .toLowerCase() === CHANGE_HISTORY
-    );
   }
 }

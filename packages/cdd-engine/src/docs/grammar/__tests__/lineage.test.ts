@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Lineage as FacadeLineage } from "../../index.ts";
+import { docBodyOf, namesChangeHistory } from "../doc-body.ts";
 import { Lineage } from "../lineage.ts";
 
 /** One document over one change-history row set — the register and nothing else. */
@@ -108,5 +109,44 @@ describe("the lineage's section boundary", () => {
 
   it("is reachable through the slice's one entrance", () => {
     expect(FacadeLineage).toBe(Lineage);
+  });
+});
+
+describe("the register's name — one predicate, two readers", () => {
+  /** The heading form is not the literal: markers, surrounding whitespace and case are folded
+   *  by the predicate both readers call. */
+  const RENAMED = "##   CHANGE HISTORY  ";
+
+  it("reads the same heading as the register in the projection and in the lineage read", () => {
+    const content = [
+      RENAMED,
+      "",
+      "| Version | date | summary | author |",
+      "| --- | --- | --- | --- |",
+      "| v0.4 | 2026-01-15 | first | author |",
+      "",
+      "## Design",
+      "",
+      "body",
+    ].join("\n");
+    expect(namesChangeHistory(RENAMED)).toBe(true);
+    expect(Lineage.of(content).versions).toEqual(["v0.4"]);
+    expect(docBodyOf(content)).not.toContain("CHANGE HISTORY");
+  });
+
+  it("keeps a fenced sample of the heading out of the register for both readers", () => {
+    const content = [
+      "## Design",
+      "",
+      "prose",
+      "",
+      "```markdown",
+      "## Change history",
+      "",
+      "| v9.9 | 2026-01-15 | a shown row | author |",
+      "```",
+    ].join("\n");
+    expect(Lineage.of(content).versions).toEqual([]);
+    expect(docBodyOf(content)).toContain("## Change history");
   });
 });

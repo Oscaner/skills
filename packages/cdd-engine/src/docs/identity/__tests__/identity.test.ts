@@ -25,6 +25,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
+import { SkeletonAssembler } from "../../skeleton/assembler.ts";
 import {
   type DesignGroup,
   docTypeParsers,
@@ -371,6 +372,36 @@ describe("the skeleton's front-matter emission", () => {
     expect(
       new Projector(registryWithVersionCell("emit")).skeleton().overall.frontmatter,
     ).toContainEqual(expect.objectContaining({ anchor: "version" }));
+  });
+
+  it("keeps `parent-version` out because its own domain admits no placeholder", () => {
+    // The omission is a constraint, not a taste: emit the key and the generated phase-spec
+    // is refused by the element's OWN domain — `:::fill parent-version` is no version.
+    const emitted: DeclaredRegistries = {
+      ...declaredRegistries,
+      "phase-spec": {
+        docType: "phase-spec",
+        elements: declaredRegistries["phase-spec"].elements.map((element) =>
+          element.anchor === "parent-version" ? { ...element, skeleton: "emit" } : element,
+        ),
+      },
+    };
+    const assembler = new SkeletonAssembler({
+      projection: new Projector(emitted).skeleton(),
+      today: "2026-01-01",
+      textWriter: (target) => ({ kind: "written", target }),
+    });
+    const content = assembler.compose("phase-spec");
+    expect(content).toContain("parent-version: ':::fill parent-version'");
+    const target = "docs/kairos/skeletons/phase-spec.md" as RepoPath;
+    const findings = documentsWithDoc(target, content).judge({
+      docKey: "phase-spec",
+      path: target,
+      content,
+    });
+    expect(findings.map((finding) => `${finding.kind}:${finding.field}`)).toContain(
+      "domain:parent-version",
+    );
   });
 
   it("leaves exactly one line out of every family's front-matter block", () => {

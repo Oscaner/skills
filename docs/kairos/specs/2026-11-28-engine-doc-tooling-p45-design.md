@@ -1,7 +1,7 @@
 ---
 title: 引擎判据面与计划语法的「派生或不断言」
 doc-type: phase-spec
-version: v0.16
+version: v0.17
 date: 2026-11-29
 slug: 2026-11-28-engine-doc-tooling-p45-design
 program: 2026-10-10-engine-doc-tooling
@@ -21,7 +21,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 一份读面：`docs/grammar/lineage.ts` 的 `Lineage`——与 `docs/grammar/doc-body.ts` 同一先例，用 rank-2 段落的正规名定位 `## Change history`、不依赖词表；`Lineage.of(text).versionOf(declared)` 答「历史表最新行（数值序，`v0.10` 高于 `v0.9`），历史表无版本行时落抬头声明」
 - 血缘行是**每一行正文行**，不论其格数：与表头格数不一致的行（硬折行的 cell）仍是血缘行，它的形状由 `change-history-row-shape` 单独报，不从版本读里被剔除——库存里最新历史行折行的文档（`docs/kairos/specs/2026-10-10-engine-doc-tooling-p24-design.md` · `docs/kairos/plans/2026-10-10-engine-doc-tooling-p24.md`）派生出的版本因此仍是它们抬头声明的那个值，不回落到更旧的一行；`versionOf` 读 cell-0 的方式与下面的 `versions` 逐字相同（cell-0 里任意位置的版本 token，`v1.2 (seeded)` 读出 `v1.2`），不是 `Invariant.lineageVersion` 的整格锚定
 - 抬头 `version:` 今天的读面不止血缘那一处：`CrossDocChainInvariant.#parentLineage`（下一段同批迁移）与 `packages/cdd-engine/src/bin.ts#Boot.docFactsOf` 都在读它——后者把 `head.version` 直接填进 `DocFacts` 的版本格，于是「派生」在迁移前对无抬头键的文档恰是空值。两处同批改读派生值：文档的版本从此是寄存器的最新一条，不再是被存了两份的那个键；board 读这一格；账本记的是 `docBodyOf` 摘要，不记版本标签
-- 派生值的两处契约注释同批改真，不留旧说法：`packages/cdd-engine/src/run/advance/frame.ts#DocFacts.version` 与 `packages/cdd-engine/src/run/index.ts#BoardDoc.version` 今天都写作「The declared `version:`」，后者还补了「or null when the document states none」。迁移后两处都答派生值——`## Change history` 最新行的版本（数值序），无版本行时落抬头声明，两者都没有时才为 null；无抬头键而有历史行的文档版本格非空，就是这条读法的实例
+- 派生值的两处契约注释同批改真，不留旧说法：`packages/cdd-engine/src/run/advance/frame.ts#DocFacts.version` 与 `packages/cdd-engine/src/run/index.ts#BoardDoc.version` 今天都写作「The declared `version:`」，后者还补了「or null when the document states none」。迁移后两处都答派生值——`## Change history` 最新行的版本（数值序），无版本行时落抬头声明，两者都没有时才为 null；无抬头键而有历史行的文档版本格非空，就是这条读法的实例。条件：两处注释点名的来源是寄存器的最新行，不是抬头键——哪一处仍把这一格称作「declared」，或仍把抬头键说成它的来源，哪一处就是 finding（① 判这一格的值，本条判它的散文）
 - 判据族读它已解析好的表（`JudgeContext.parsed`），不新增第二次解析：同一节的读入口可以有两个（原文 / 已解析表），而**版本数值序只有一份实现**——`docs/grammar/lineage.ts#Lineage.rankOf` 拥有它，`Invariant.versionRank` 改为委托，不再自带一份 `major · minor` 的算式
 - `CrossDocChainInvariant.#parentLineage` 同批收编：改用 `Lineage.of(content).versions`，不再自带 `RowSource` → `docTypeParsers.overall.parse` 的第三套血缘读。它的判词不变的**条件**写死为一条等价：`Lineage` 收的成员集必须与今天那个读面逐 token 相同——抬头 `version:` 的值（存在时）加上 `## Change history` 每一行 cell-0 里**任意位置**的版本 token，**不论该行的格数**（今天 `CrossDocChainInvariant.#parentLineage` 的读法：`row[0]?.match(/v\d+\.\d+/)` 是未锚定的搜索，`v1.2 (seeded)` 也收 `v1.2`）。这不是 `Invariant.membershipVersions` 的读法——它范围上确实不按表头宽度筛（`changeHistory(...).rows` 全取），但每一格走 `Invariant.lineageVersion`，那要求整格恰是一个版本 token（`^v\d+\.\d+$`），`v1.2 (seeded)` 这样的格会掉 token，按它实现就是判定改变。只有今天的 `#parentLineage` 是这条等价的基准。旧实现是这条等价的对账基准：新读面少收一个 token 就是判定改变，届时由迁移自己的臂（⑫）裁决，不靠这条句子代办
 
@@ -48,7 +48,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 #### 2.3 `Files` 允许切片形态
 - 两类形态，各自一个 token：**文件**（不含尾 `/`）与**切片**（尾 `/` 且 `/` 前至少有一段，故单独的 `/` 不是切片）；精确路径保留给不许猜的入口：composition root · 被重新接线的配置 · pin 所在的那一个文件 · 名字本身即契约的文件
-- **条件（成对可判）**：一个 `Files` token 只有在**行文自己把它当作声明**时才进声明集——注释、引文、括号、依赖式与续写列表里指到别处的路径一律不算；两种形态共用这一条，切片不另立一条
+- **条件（成对可判）**：一个 `Files` token 只有在**行文自己把它当作声明**时才进声明集；两种形态共用这一条，切片不另立一条。条件只有这一句：不列排除面——枚举一类例外就是声称那份清单完备，而完备与否只有读者代码可判（D107），两端的实例由 ⑤ 的成对臂与 ⑥ 的合成夹具钉
 - 锚点（一处机制名）：判定发生在 `SingleCreateInvariant#claimSets` 的准入；怎样认出一段在声明住 plan 的成对臂（D107），spec 只点这一处锚点
 - 指导的家：`cdd-plan` 的 `### author-plan` 下加一条 bullet（既有形态），不新开节——节标题受 `skill-anatomy` 注册表严格管辖；引擎的计划骨架同批改，但**不加样例行**（§3.3 的非目标）：`#### Files` 仍只有那一个槽，改的是槽的标记文字——它点明两种形态
 - 消费者的自评面两侧一起改：`cdd-plan` 与 `cdd-spec-writer` 的 `### self-review` 各有一条「零 `:::fill` 残留」bullet，义务保留、括号里那句「否则 doc-contract 会替你标出来」删掉——门的边界是形状而非填没填（D106）
@@ -114,7 +114,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `Lineage`（②）历史表无版本行 ⇒ 版本读抬头声明（成对：有版本行时抬头被忽略）
 - `rules`（③）两条规则零残座：规则表无其 id、无其导出类、夹具两格已删、`packages/cdd-engine/src/docs/judging/invariants.ts` 的模块头注释里也不再出现这两个 id（文本残留即红）；且 `change-history-version-unique` 与 `change-history-newest-last` 各自仍可红
 - `presence`（④）骨架不再发 `version:` 键，注册表四处 `presence` 读作 `optional`，且四种文档（overall · plan · phase-spec · single-spec）的骨架 front-matter 块比对都只少那一行 `version:`（正文的槽文字变更不是这一格的一部分：另有一臂钉住 §2.3 与 §4.2 改写后的槽标记字面）；每个被跳过的键在其元素上带 `skeleton: "omit"`（`parent-version` 与四处 `version`）——跳过的理由写在元素上，不写在投影的代码里；新生成的这四种文档过 `presence` 且版本格非空；且全树没有一处机制注释仍把 front-matter 键的跳过写成硬编码排除规则（站点由 plan 对树枚举，spec 不点名计数）
-- `single-create`（⑤）切片 token 进入判域（成对：准入今天把切片 token 判成非路径 ⇒ 零判；两种形态同一条条件，引文 token 两样都不进）；同一 token 双 `Create`（文件与切片各一臂）⇒ 报；早波声明切片 + 后波在切片内声明文件 ⇒ **零拒绝**（域外，成对：把后波改成同一切片 token 的 `Create` ⇒ 报）；`Create` 晚于同一 token 的更早声明 ⇒ 报。声明臂与引文臂的分界是**行文有没有把这一段标成引文**，不是分隔符；四段行文都把 token 写在行内代码段里。声明臂：`- Create: `a.ts` · `docs/adr/`` 与 `- Create: `a.ts`；`docs/adr/`` 的第二段都没有任何引文标记 ⇒ 都是声明 ⇒ 后一任务再 `Create:` 同一切片 ⇒ 报（两个分隔符各一臂，同一份判据）。引文臂：`- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 在第二个任务里原样重现 ⇒ `docs/adr/` 与 `beta.ts` 上零判——括号内的 `；` 不切段（今天读者把它切成一段裸 token 并给了 `Create:`，只因 `PathShape` 读不出切片路径才碰巧零；切片进域后它必须仍零）；把同一段注记连括号整体挪到 `；` 之后 ⇒ 同样零判；自带一个不声明任何东西的标签的续段（`Note: `docs/adr/x.ts``）⇒ 零判；单独的 `/` ⇒ 零判
+- `single-create`（⑤）切片 token 进入判域（成对：准入今天把切片 token 判成非路径 ⇒ 零判；两种形态同一条条件，引文 token 两样都不进）；同一 token 双 `Create`（文件与切片各一臂）⇒ 报；早波声明切片 + 后波在切片内声明文件 ⇒ **零拒绝**（域外，成对：把后波改成同一切片 token 的 `Create` ⇒ 报）；`Create` 晚于同一 token 的更早声明 ⇒ 报。声明臂与引文臂只有两条边界：**行文自己把 token 当作声明** ⇒ 进声明集（`- Create: `a.ts` · `docs/adr/`` 里的切片 token 在后一任务再被 `Create:` ⇒ 报）；**行文把它标成引文** ⇒ 两样都不进（`- Create: `packages/engine/source/alpha.ts`（records in `docs/adr/`；its twin in `packages/engine/source/beta.ts`）` 在第二个任务里原样重现 ⇒ `docs/adr/` 与 `beta.ts` 上零判；今天读者把括号里的 `；` 切成一段裸 token 并给了 `Create:`，只因 `PathShape` 读不出切片路径才碰巧零，切片进域后它必须仍零）。续段与分隔符如何读数住 plan 的成对夹具，spec 不写第三句
 - `Files`（⑥）切片语义用**合成夹具**判，不遍历 `docs/kairos/plans/**`：语料不是夹具——闭合文档会漂，spec 也不能把仓库自己的文档当测试输入（D101），对着存量计划的普查因此是一次性测量，不进门。夹具是一份同时带文件 token 与切片 token、并带两种引文形状（括号里整体挪出的引用、`·` 续段里自带一个不声明任何东西的标签的引用）的合成计划；测量面是引擎自己的读者（`FileDeclarations.of`，逐个 task block 读 `Files` 行），不是对原文行的 grep——尾 `/` 藏在行内代码段里，grep 看不见。条件不是「零拒绝」而是**同一份判据开与不开切片域跑出的 finding 集相同**：夹具上没有一个 token 因此多出一条 `single-create`。臂把准入闸收下的声明与被丢掉的引文·注记**分开列出**，数量由它自己印出，spec 不写这类数字（无人核对的数量在两次测量之间就腐坏） ⇒ 切片语义在本相位引入的域上等价于精确匹配
 - `Consumes`（⑦）`Consumes`/`Produces` 只点入口的 plan 零新增机检面；计划骨架的填槽标记与 `cdd-plan` 的指导同批改准，两处措辞不各说一套
 - `RULE_REGISTRY`（⑧）规则表行数只减不增：本相位净减两行，`single-create` 的切片面是同一条规则的读法扩张，不新增行
@@ -128,6 +128,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `CRITERIA_BODIES`（⑮）波次评审的 Scope 指导写明切片读法：一条只带切片 token 的 brief + 一份在该切片之下新增文件的 diff ⇒ 零 out-of-scope（成对：同一份 diff 另增一个不在任何声明切片之下、也不可归因于计划或已评审意图的文件 ⇒ 仍报 out-of-scope；指导里原有的归因从句逐句仍在，切片那句只是加在它旁边）
 - `doc-drift`（⑯）注释族落成条件加见证：见证是一处仍把被评审过的正文摘要称作 version 的注释（`the version its review read` 一类，`run/ledger/ledger.ts#Ledger` 与 `run/ledger/reviewed.ts#ReviewedIdentity` 是清单里的两处）⇒ 记为 finding（成对：同一句改成 digest ⇒ 那一条不再成立）；条件按**意思**判而非某一行 `grep`——`Pipeline.#docDriftOf` / `Pipeline.#reopenedRoute` 与 `LinePhase.driftPairOf` 的几句跨行折开，单行匹配看不见它们。站点名册由 plan 对树枚举，§3.1 的清单只是起点，清单外后发现的站点同样是一条 finding
 - `templates.ts`（⑰）`docs-fix` 轮的固定条目钉成一对：`packages/cdd-engine/src/surface/render/templates.ts` 的这一条里读不到「新加一行 `## Change history` 就要同一次编辑抬抬头 `version:`」（键已不被比较）且读得到「新加的那一行历史行就是这一版」⇒ 绿；两半缺一即 finding
+- `DocFacts.version`（⑱）两处契约注释的散文臂：`packages/cdd-engine/src/run/advance/frame.ts#DocFacts.version` 与 `packages/cdd-engine/src/run/index.ts#BoardDoc.version` 都把这一格说成寄存器的最新行（`## Change history` 最新行的版本，数值序；无版本行时落抬头声明；两者都没有时才为 null）⇒ 绿；哪一处仍称作「declared」、或仍把抬头键说成它的来源 ⇒ 那一个文件就是 finding（成对：改写成派生读 ⇒ 该 finding 不再成立）；① 判这一格的值，本条判它的散文
 
 ## Constraints
 
@@ -157,3 +158,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.14 | 2026-11-29 | 评审八轮修复（docs-fix）：F1 把登记表规模从消费面撤下——§5.1 与 ⑬ 写成条件「任何消费面都不得写出规模」，指针句与登记表注释都不带数字，成对臂＝条目在且无旧数字 / 条目加了仍写旧数字则那一个文件即 finding（旧数字站点由 plan 对树自找，不枚举）· F2 撤回 `PathShape.pathOf` 的冻结依据（实测它只有准入一个非测试调用方，`file-existence` / `link-shape` 走同族 `relOf` / `normalize`），§2.3 / §2.4 / ⑤ 改述为「准入区分文件 token 与切片 token、引文两样都不进」，`pathOf` 的处分住 plan · F3 修正波次 Scope 指导的引文（归因从句原样保留），§2.3 只加「表面成为子树」这一句 delta，⑮ 的红半加「不可归因」限定。 | [human] · Claude Opus 5 |
 | v0.15 | 2026-11-29 | 评审九轮修复（docs-fix）：F1 `parent-version` 的机制注释不再点数——§1.3 与 ④ 改成条件「全树没有一处注释仍把键的跳过写成硬编码排除规则」，站点由 plan 对树枚举 · F2 引文的排除对两种形态同一条并认领后果——§2.3 / §2.4 / ⑤ 记下文件形态的既有误报随之停止上报（没有文档多出一条 finding，只有文档少掉一条错的），成对臂＝引文指到的文件 token 零 finding / 声明的切片 token 应报 · F3 撤回 `pathOf` 的调用方清单，§2.3 只留准入这一处锚点，接线住 plan · F4 ⑥ 的切片仿真改到合成夹具，不遍历语料（D101），等值条件保留 | [human] · Claude Opus 5 |
 | v0.16 | 2026-11-29 | 评审十轮修复（docs-fix · 按裁定删而非增）：F1 §2.3 只留两件事——两种形态 + 一条准入条件（行文自己把 token 当作声明才进声明集；注释 · 引文 · 括号 · 依赖式 · 续写列表里指到别处的路径不算；两种形态共用），删去「不看 token 形状 / 不看分隔符哪一侧」那组判别句与重复描写丢弃点的两条 bullet；§2.4 只留两件判定事实与 Non-goal，删去描写丢弃点的锚点 bullet 与「文件形态既有误报随之停止上报」那段（实测裸续段今天就是声明，`；` 与 `·` 交出同一记录）；⑤ 的声明臂与引文臂改按「行文有没有把它标成引文」分——裸续段（`·` 与 `；` 各一臂）是声明，括号里的引用（括号内的 `；` 不切段）与自带不声明标签的续段是零判；⑥ 的两种引文形状改成括号与不声明标签，与 ⑤ 的裸续段可区分 · F2 §3.1 的两半各落一条验收：⑯ 注释族条件 + 见证（按意思判，清单外站点同样是 finding）· ⑰ `docs-fix` 条目不再教人抬一个没人比较的键，成对臂是替换它的那一行点名新加的历史行 | [human] · Claude Opus 5 |
+| v0.17 | 2026-11-29 | 评审十一轮修复（docs-fix · 按裁定删而非增）：F1 §2.3 只留一句正向条件（行文自己把 token 当作声明才进声明集），删去排除面清单——枚举一类例外就是声称清单完备，而完备与否只有读者代码可判（D107）；⑤ 只留两条钉死的边界（声明的切片 token 进判域 · 引文 token 两样都不进），裸续段与分隔符的读数一并交给 plan 的成对夹具，spec 不写第三句；⑥ 的合成夹具继续带那种自带不声明标签的引文，被删的边界不退化为无人验证 · F2 §1.1 的契约注释对补上条件与见证，新增验收 ⑱ 把散文单独判：`packages/cdd-engine/src/run/advance/frame.ts#DocFacts.version` 与 `packages/cdd-engine/src/run/index.ts#BoardDoc.version` 仍称「declared」或仍把抬头键说成来源即那一个文件为 finding（① 判值，⑱ 判散文） | [human] · Claude Opus 5 |

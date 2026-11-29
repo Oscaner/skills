@@ -12,10 +12,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { TaskBlocks } from "../../grammar/task-blocks.ts";
 import { Projector } from "../../identity/project.ts";
 import { declaredRegistries } from "../../identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../../identity/types.ts";
 import { Documents, type DocumentsOptions } from "../../index.ts";
+import { FileDeclarations } from "../../judging/invariants.ts";
 import { SkeletonAssembler } from "../assembler.ts";
 
 /** The docs slice's root — the filesystem-boundary scan's basis. */
@@ -212,14 +214,21 @@ const FILLS: Readonly<Record<string, string>> = {
   author: "author",
 };
 
-/** Fill one skeleton's slots — every placeholder replaced by its legal value. */
-const filledOf = (bytes: string): string => {
-  let text = bytes.replace("<overall-slug>", "parent");
-  for (const [slot, value] of Object.entries(FILLS)) {
+/** Fill one skeleton's slots — every placeholder replaced by its legal value, the longest slot
+ *  name first so `step-action` never eats the front of `step-action-2`. */
+const fillSlots = (bytes: string, fills: Readonly<Record<string, string>>): string => {
+  let text = bytes;
+  for (const [slot, value] of Object.entries(fills).sort(
+    ([one], [two]) => two.length - one.length,
+  )) {
     text = text.split(`:::fill ${slot}`).join(value);
   }
   return text;
 };
+
+/** Fill one skeleton's slots — every placeholder replaced by its legal value. */
+const filledOf = (bytes: string): string =>
+  fillSlots(bytes.replace("<overall-slug>", "parent"), FILLS);
 
 describe("the fill slots carry their shape", () => {
   const judgeFilled = (bytes: string) =>
@@ -256,7 +265,7 @@ describe("the fill slots carry their shape", () => {
     );
   });
 
-  it("names both Files forms in the slot's marker text, still one slot line", () => {
+  it("names both Files forms in the slot's NAME — one slot line, nothing beside it", () => {
     const lines = documentsWith().documents.skeletonOf("plan").split("\n");
     const at = lines.indexOf("#### Files");
     expect(at).toBeGreaterThan(-1);
@@ -266,11 +275,83 @@ describe("the fill slots carry their shape", () => {
       if (line.trim() === "") continue;
       body.push(line);
     }
-    // One slot, no sample row: the marker text carries the shape, not an example the author
-    // would keep.
+    // One slot, no sample row, and NOTHING beside the slot: the fill replaces the whole line,
+    // so prose in the value position could only be kept as the content it describes.
     expect(body).toHaveLength(1);
-    expect(body[0]).toContain(":::fill file-paths");
-    expect(body[0]).toContain("a file token");
-    expect(body[0]).toContain("a slice token ending with /");
+    expect(body[0]).toBe(":::fill file-or-slice-paths");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// a filled plan still declares its files
+// ---------------------------------------------------------------------------
+
+/** The plan's own fill values — the same "fill by slot" act over the plan skeleton's slots. */
+const PLAN_FILLS: Readonly<Record<string, string>> = {
+  base: "main",
+  "task-title": "One task",
+  objective: "Prose objective.",
+  consumes: "the reader",
+  produces: "the value",
+  "step-action": "do one thing",
+  "step-checkable": "it shows",
+  "step-action-2": "do another thing",
+  "step-checkable-2": "it shows too",
+  acceptance: "- it holds",
+};
+
+/** The `#### Files` slot exactly as the skeleton emits it. */
+const FILES_SLOT = ":::fill file-or-slice-paths";
+
+/** The plan's one task block, duplicated into two — the shape `single-create` judges. */
+const twoTaskPlan = (): string => {
+  const lines = documentsWith().documents.skeletonOf("plan").split("\n");
+  const start = lines.findIndex((line) => line.startsWith("### Task "));
+  const end = lines.indexOf("## Change history");
+  const block = lines.slice(start, end - 1);
+  const second = block.map((line, at) =>
+    at === 0 ? line.replace("### Task 1:", "### Task 2:") : line,
+  );
+  return [...lines.slice(0, start), ...block, "", ...second, ...lines.slice(end - 1)].join("\n");
+};
+
+/** Fill every plan slot, one `#### Files` value per task block in document order. */
+const filledPlanWith = (...files: readonly string[]): string => {
+  const queue = [...files];
+  return fillSlots(twoTaskPlan(), { ...FILLS, ...PLAN_FILLS })
+    .split("\n")
+    .map((line) => (line.trim() === FILES_SLOT ? (queue.shift() ?? line) : line))
+    .join("\n");
+};
+
+describe("a filled plan still declares its files", () => {
+  const PLAN_TARGET = "docs/kairos/plans/filled.md" as RepoPath;
+
+  const judgePlan = (bytes: string) =>
+    documentsWith({ world: parentWorld() }).documents.judge({
+      docKey: "plan",
+      path: PLAN_TARGET,
+      content: bytes,
+    });
+
+  const declaredOf = (bytes: string): readonly string[] =>
+    TaskBlocks.parse(bytes, "plan")
+      .blocks()
+      .flatMap((block) => FileDeclarations.of(block).map((declaration) => declaration.path));
+
+  it("keeps the path a filled `#### Files` slot names — the declaration is not swallowed", () => {
+    const bytes = filledPlanWith("- Create: `a.ts`", "- Modify: `a.ts`");
+    expect(bytes).not.toContain(":::fill");
+    // One declaration per task block, each read as a path: `single-create` reads THIS set, so a
+    // fill that produced no token would turn the rule green without judging anything.
+    expect(declaredOf(bytes)).toEqual(["a.ts", "a.ts"]);
+    // The compliant pair — one creation, one increment — is silent on that rule.
+    expect(judgePlan(bytes).filter((finding) => finding.kind === "single-create")).toEqual([]);
+  });
+
+  it("reds `single-create` when both filled task blocks create the same path", () => {
+    const bytes = filledPlanWith("- Create: `a.ts`", "- Create: `a.ts`");
+    const reds = judgePlan(bytes).filter((finding) => finding.kind === "single-create");
+    expect(reds.length).toBeGreaterThan(0);
   });
 });

@@ -1681,11 +1681,21 @@ export class CrossDocChainInvariant extends Invariant {
     return findings;
   }
 
-  /** The program overall's lineage: its head `version:` scalar (when it declares one) plus
-   *  every version token the ONE lineage read collects from the parent's own bytes. One fact,
-   *  two readers: this arm and `Boot.docFactsOf` answer the same member set, so a parent cannot
-   *  read one way for the board and another for the chain. null when the parent is unreadable:
-   *  a parent the world cannot read is never evidence that a version token is foreign. */
+  /** The program overall's lineage — the member SET this arm judges against: its head
+   *  `version:` scalar (when it declares one) plus every version token the ONE lineage read
+   *  collects from the parent's own bytes, whatever the row's width. Membership is the question
+   *  the chain asks, so the answer is a set.
+   *
+   *  `Boot.docFactsOf` asks a different question and answers a different shape: ONE version —
+   *  `Lineage.versionOf(head.version)`, the register's newest row, falling back to the head key
+   *  only when the register declares no version at all. Same parse, different projection: a
+   *  parent whose head is `v0.1` and whose register reaches `v0.4` is `{v0.1, v0.4}` here and
+   *  `v0.4` there, and the head leg is not slack — a phase-spec may legitimately pin the version
+   *  its parent was at. Where the two faces must agree, the projection is membership: the
+   *  version `docFactsOf` reports is always a member of this set, never the converse.
+   *
+   *  null when the parent is unreadable: a parent the world cannot read is never evidence
+   *  that a version token is foreign. */
   static #parentLineage(ctx: JudgeContext, entry: IndexedDocument): Set<string> | null {
     const content = ctx.world.read(entry.rel);
     if (content === null) return null;

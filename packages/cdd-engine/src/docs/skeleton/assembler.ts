@@ -414,10 +414,12 @@ export class SkeletonAssembler {
       ":::fill objective",
       "",
       "#### Files",
-      // The slot's marker text names BOTH forms the fill may take — one file token, or one
-      // slice token ending with `/` — so filling by slot cannot grow a third shape. The
-      // section still carries one slot line: a sample row would teach the author to keep it.
-      ":::fill file-paths — a file token, or a slice token ending with /",
+      // The slot's NAME carries the fill's shape — both accepted forms, one file token or one
+      // slice token ending with `/` — and nothing sits beside the slot: filling replaces the
+      // whole line, so a description in that position could only be kept as content and would
+      // become the very token it describes. The section still carries one slot line: a sample
+      // row would teach the author to keep it.
+      ":::fill file-or-slice-paths",
       "",
       "#### Consumes",
       ":::fill consumes",

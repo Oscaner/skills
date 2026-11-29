@@ -1,7 +1,7 @@
 ---
 title: 'P45 · 派生或不断言：版本读时派生 · 记账面不阻断 · 所有权粒度 · 拒绝交付形状 · 断言分层'
 doc-type: plan
-version: v0.2
+version: v0.3
 date: 2026-11-29
 slug: '2026-11-28-engine-doc-tooling-p45-design'
 base: develop
@@ -72,15 +72,15 @@ none
 #### Steps
 - 新增 `skeleton` 格并给四处 `version` 与 `parent-version` 都写 `omit` — checkable: 生成器不再为这些键取值，且删掉硬编码跳过后四种骨架仍能组出
 - `presence` 四处放松为 `optional` — checkable: 一份新骨架文档不带 `version:` 仍过 `presence`
-- `Projector#frontmatterSlots` 改读 `skeleton` 格，旧硬编码跳过同批删除 — checkable: 四种骨架（`DOC_TYPE_VALUES` 的全集）各少且仅少 `version:` 一行（逐字节 diff 成对）
+- `Projector#frontmatterSlots` 改读 `skeleton` 格，旧硬编码跳过同批删除 — checkable: 四种骨架（`DOC_TYPE_VALUES` 的全集）的 front-matter 块各少且仅少 `version:` 一行（块内逐字节 diff 成对）
 - `#frontmatterTruth` 删 `version` 分支 — checkable: 该函数无 `version` 分支
 - 机制注释改真 — checkable: `project.ts` 里读不到一处把 front-matter 键的跳过陈述成硬编码排除规则的注释
 
 #### Acceptance
-- spec ④的成对臂：四种文档类型的骨架各少**且仅少** `version:` 一行，其余字节全同
+- spec ④的成对臂：四种文档类型的骨架**比 front-matter 块**——该块少**且仅少** `version:` 一行，块内其余前端字节全同；正文的槽文字不在这一格里判（`#### Files` 的标记文字与验收条目的标记文字归 Task 8 自己的臂，本臂不冻结它们）
 - 新生成的 spec / plan / overall / single-spec 四种骨架均过 `presence`
 - 版本格非空：新文档的 board 版本读历史首行 `v0.1`（与 Task 4 合起来证——那一格的接线归 Task 4，本任务只造出历史行）
-- 上述臂住本任务 Files 里的 `identity.test.ts`，按 `DOC_TYPE_VALUES` 逐型陈述
+- 上述臂住本任务 Files 里的 `identity.test.ts`，按 `DOC_TYPE_VALUES` 逐型陈述；该文件不在 Task 8 的 Files 里，故 W2 的槽改造不落在它上面——比对因此只能是 front-matter 块，不能是整份骨架的金本
 - 存量文档的抬头键不回写、仍合法
 
 #### DependsOn
@@ -89,7 +89,7 @@ none
 ### Task 3: 拒绝交付声明的形状
 
 #### Objective
-`presence` 的拒绝从「你缺了 `Acceptance entry`」变成「它该长这样，住在那一节」——它手里有 `valuePattern` 与 `selector`，却一个字都没印（spec §4.1）。这是判据交付，不是新判据。
+`presence` 的拒绝从「你缺了 `Acceptance entry`」变成「它该长这样，住在那一节」——它手里有 `valuePattern` 与 `selector`，却一个字都没印（spec §4.1）。这是判据交付，不是新判据。三处报文站点同批改真：前两处缺字，第三处（`PresenceInvariant#taskFieldPresence`）教了一个填不满的填法。
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/judging/invariants.ts`
@@ -101,17 +101,21 @@ none
 #### Produces
 - `presence` 的修复文案带出声明形状与宿主节；宿主节由 `selector.from` 向上取**最近的标题字面**（表行的 `from` 是表位置，逐跳推算会漏；散文的 `from` 就是标题本身）
 - 两格读不到时各自的文案：`from === Loc.ROOT` 的（front-matter 元素与 `Loc.taskField` / `Loc.taskStep` / `Loc.graphEdge`）只带形状；无 `valuePattern` 的只带宿主
+- `PresenceInvariant#taskFieldPresence` 的 task-field 分支走同一条拼接：它今天印 `add the - **${key}**: line to ### Task ${id}:`，而带 `#### ` 标题的块，节集只由标题读出，那条 bullet 永远填不满它
 - 触发面不变：`Loc.list` 仍按形状筛行，混排的坏条目不因此变红（spec §4.1 末条）
 
 #### Steps
 - 修复文案拼接形状与宿主 — checkable: 一条无代码段开头的验收条目被拒时，报文含 `^- `` 与该节标题
 - `Loc.ROOT` 分支只带形状 — checkable: front-matter 元素缺失的报文不含宿主节
 - 无 `valuePattern` 分支只带宿主 — checkable: 该类报文不含形状
+- `#taskFieldPresence` 分支按同一规则拼接 — checkable: 该分支的报文带声明的 `valuePattern`，宿主取最近的 `#### ` 标题字面，不再出现 `- **${key}**:` 的填法提示
+- heading-shape 块缺一个保留节 — checkable: 报文带形状、不含宿主节（与 `Loc.ROOT` 分支同一条规则），且照旧写 `- **Steps**:` 一行改不回绿
 - 触发面不动 — checkable: 合规条目夹一条坏条目的夹具照旧零 finding
 
 #### Acceptance
 - spec ⑩的成对臂：只有那一条坏条目的 phase-spec 被拒且报文含形状+宿主；改成声明形状 ⇒ 零拒绝
 - 邻臂保持：坏条目混排 ⇒ 零 finding（实测形态，非目标）
+- 第三处站点臂：一份 heading-shape 的 plan 块（`#### Objective` 等齐备、缺一个保留节）被拒时报文带该元素的 `valuePattern`、不含宿主节——与 `Loc.ROOT` 分支同一条判据；补上那一行 `- **Steps**:` 而不补标题 ⇒ 仍拒（填法提示不再把人送回回环）
 - 既有 `presence` 夹具全绿
 
 #### DependsOn
@@ -136,7 +140,7 @@ none
 - `Boot.docFactsOf` 的版本格 = `Lineage.of(text).versionOf(head.version)`
 - 退役：`change-history-latest-matches-front-matter` · `front-matter-version-in-lineage` 两条规则行、两个类、夹具两格、只为后者存在的 `membershipVersions` 助手
 - 模块头注释（`invariants.ts` 12–13 行的族名册）同批改真——陈述规则的注释是工作项（轮七 F3）
-- 保留：`change-history-version-unique` · `change-history-newest-last` · `change-history-row-shape`
+- 保留：`change-history-version-unique` · `change-history-newest-last` · `change-history-row-shape` · `change-history-header-columns`（表头列名与声明一致）——它们判的是句子与顺序，不是两份副本的一致性
 
 #### Steps
 - 版本格改派生 — checkable: 抬头 `v0.52` + 历史行到 `v0.53` 的文档，事实读到 `v0.53`
@@ -328,26 +332,30 @@ none
 - Modify: `packages/cdd-engine/src/run/ledger/reviewed.ts`
 - Modify: `packages/cdd-engine/src/run/advance/frame.ts`
 - Modify: `packages/cdd-engine/src/run/index.ts`
+- Modify: `packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts`
+- Modify: `packages/cdd-engine/src/run/advance/__tests__/advance.test.ts`
 - Modify: `packages/cdd-engine/src/surface/render/brief.ts`
 - Modify: `packages/cdd-engine/src/surface/render/templates.ts`
+- Modify: `packages/cdd-engine/src/surface/render/__tests__/render.test.ts`
 
 #### Consumes
 - spec §3.1 的条件与见证（`run/ledger/ledger.ts#Ledger` 与 `run/ledger/reviewed.ts#ReviewedIdentity` 是清单里的两处）；`templates.ts` 的 `docs-fix` 固定条目；`frame.ts#DocFacts.version` 与 `run/index.ts#BoardDoc.version` 的契约注释
 
 #### Produces
 - 注释族：凡把**被评审过的正文摘要**称作 version 的散文改成 digest（条件按**意思**判，不按某一行 grep——原句会跨行折行，单行 grep 看不见）
-- `templates.ts` 的 `docs-fix` 条目：删掉「抬抬头 `version:`」，写明「新加的那一行历史行就是这一版」
+- 同族的测试站点一并改到 digest：`run/ledger/__tests__/ledger.test.ts` 的模块头 · `run/advance/__tests__/advance.test.ts` 的模块头与两处用例注释 · `surface/render/__tests__/render.test.ts` 的一条用例标题——⑯ 的条件是全树的，见证在清单之外也在本任务的域内
+- `templates.ts` 的 `docs-fix` 条目：删掉「同一次编辑抬抬头 `version:`」，写明「新加的那一行历史行就是这一版」；仍带抬头键的文档才顺带抬它，不带的文档不动它（spec §3.3 让存量文档的键继续合法）
 - 两处契约注释：版本格 = 寄存器的最新行（数值序；无版本行时落抬头声明；两者都无时为 null）
 - 本任务**不改判定语义**：只改散文与固定条目
 
 #### Steps
-- 注释族改称 digest — checkable: 见证两处（`ledger.ts#Ledger` · `reviewed.ts#ReviewedIdentity`）的散文读不到「version its review bound/read」一类说法；同族其余站点（`pipeline.ts#Pipeline` · `line-phase.ts#LinePhase` · `line-rows.ts` · `drift-station.ts` · `lifecycle.ts` · `frame.ts` · `brief.ts`）一并按意思改到 digest
-- `templates.ts` 条目两半齐 — checkable: 读不到抬抬头、读得到「那一行历史行就是这一版」
+- 注释族改称 digest — checkable: 见证两处（`ledger.ts#Ledger` · `reviewed.ts#ReviewedIdentity`）的散文读不到「version its review bound/read」一类说法；同族其余站点（`pipeline.ts#Pipeline` · `line-phase.ts#LinePhase` · `line-rows.ts` · `drift-station.ts` · `lifecycle.ts` · `frame.ts` · `brief.ts`）一并按意思改到 digest；三份测试文件的散文与用例标题同批改到 digest（`ledger.test.ts` · `advance.test.ts` · `render.test.ts`）
+- `templates.ts` 条目两半齐 — checkable: 读不到「同一次编辑抬抬头」，读得到「新加的那一行历史行就是这一版」，也读得到「仍带抬头键时才顺带抬它」
 - 两处契约注释改真 — checkable: 都不再把该格称作 declared、都不再把抬头键说成来源
 
 #### Acceptance
-- spec ⑯的成对臂：一处仍称 version 的注释 ⇒ finding；同一句改成 digest ⇒ 不成立（条件按意思判，不以单行 grep 为证）
-- spec ⑰的成对臂：`templates.ts` 那一条读不到抬抬头、且读得到新口径 ⇒ 绿；缺一半即 finding
+- spec ⑯的成对臂：一处仍称 version 的注释 ⇒ finding；同一句改成 digest ⇒ 不成立（条件按意思判，不以单行 grep 为证；测试文件里的散文与用例标题同样是见证）
+- spec ⑰的成对臂：`templates.ts` 那一条两半齐 ⇒ 绿——读得到「新加的那一行历史行就是这一版」，也读得到「仍带抬头键时才顺带抬它」；写成无条件抬抬头，或缺了哪一半，即 finding
 - spec ⑱的成对臂：两处契约注释都说「寄存器最新行」⇒ 绿；哪一处仍称 declared ⇒ 那个文件即 finding
 - 引擎套件绿（散文改动不影响任何判定）
 
@@ -362,7 +370,6 @@ none
 #### Files
 - Create: `.changeset/p45-derive-doc-version.md`
 - Create: `.changeset/p45-claim-granularity.md`
-- Modify: `packages/cdd-engine/src/docs/judging/__tests__/judging.test.ts`
 
 #### Consumes
 - 前九个任务的交付面
@@ -381,7 +388,6 @@ none
 #### Acceptance
 - spec ⑨：`pnpm run validate` exit 0，changeset 两包齐备
 - spec ⑧：`RULE_REGISTRY` 行数只减不增（净 −2）
-- spec ⑥：本相位触碰的判据面上零新 finding（测量面=引擎读者，不写树测数字）
 
 #### DependsOn
 5, 8, 9, 10
@@ -392,3 +398,4 @@ none
 | --- | --- | --- | --- |
 | v0.1 | 2026-11-29 | 首稿：11 任务 / 8 波。注释与固定条目改真单列一任务（覆盖臂 ⑯⑰⑱，首稿曾漏）；探针路径对齐 spec ⑲ 的声明；派生读 → 骨架删键 → 拒绝交付形状（三支并行起步）；两条规则退役与血缘读迁移；准入认切片；消费者面与探针；填槽自带形状；断言分层；changesets 与全量验证 | [human] · Claude Opus 5 |
 | v0.2 | 2026-11-29 | 评审一轮修复（docs-fix，按裁定改）：Task 1 的 `versions` 改成 cell-0 **未锚定**读（`v1.2 (seeded)` 读出 `v1.2`，成员集与今日 `#parentLineage` 逐 token 相同），成对臂随之翻面 · Task 2 给 `parent-version` 同批写 `skeleton: "omit"`、机制注释改按全树条件判而不写计数、骨架比对按 `DOC_TYPE_VALUES` 的全集，新增 `identity.test.ts` 承载骨架臂 · Task 6 恢复 spec ⑤ 的拆分（裸续段是声明，括号与自带不声明标签的续段是引文），Acceptance 改回合成夹具的开/关切片域等价臂，语料普查退出验收 · Task 7 的探针改成 `Modify` 既有文件（既有的四类探针原样留着），`author-plan` 补 `Consumes`/`Produces` 入口级一条 · Task 8 的测试路径改 `skeleton.test.ts` · Task 9 补 `self-review-obligations.test.ts` 与 `QUESTION_TITLES` 一步，登记表注释同批去规模 · Task 10 的 Files 补 `line-rows` / `drift-station` / `lifecycle` / `brief`，Objective 改按全树条件写 | [human] · Claude Opus 5 |
+| v0.3 | 2026-11-29 | 评审二轮修复（docs-fix，按裁定改）：Task 2 的字节臂按 spec §1.3 收窄成 **front-matter 块**比对（正文槽文字归 Task 8 自己的臂），并声明 Task 8 不碰 `identity.test.ts` · Task 3 的三处报文站点齐备（occurrence · `Loc.ROOT` · `#taskFieldPresence`），补 heading-shape 缺节的拒绝臂 · Task 4 的保留清单补 `change-history-header-columns` · Task 10 的 `docs-fix` 条目两半齐（历史行即这一版，仍带抬头键才顺带抬它），Files 补三份仍带该族的测试文件 · Task 11 删去语料普查那一行验收，与无步骤落地的 `judging.test.ts` 改动 | [human] · Claude Opus 5 |

@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.13
+version: v5.14
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -671,3 +671,4 @@ Legend:
 | v5.11 | 2026-11-30 | **P46 ⑫ 的底料回填（规格评审 r19–r22 的收敛）**：⑫ 原文写「按 `FindingDraft` 已有的 `(path, field)` 聚合」——两处都错：`FindingDraft` 是门内的**内存草稿**，持久化的是载体里的 finding 行；树里也没有 `field`，`FINDING` 架构早就有 `section` / `line` 两格（给已存在的格起新名字，正是本相位在治的那件事）。回填到最终形状：底料 = **评审载体**的 finding 行、`Handoff.findingsOf` 加拷 `section` / `line`、聚合键 = `(该轮目标文档, section)`、门 = 累计条数 `N ≥ 3`（不是轮数：一轮三条比三轮各一条是更强的信号）。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-11-30） |
 | v5.12 | 2026-11-30 | **P46 ⑩ 交付面回填 + 平面写进格子的存在性**：① 宪章 ⑩ 原写「`reach:` 进 fix / implement 的 brief」，与规格 §7 的「下一轮」不一致 —— 以 §7 为准（fix 的 brief 在它派发**之前**组装，它的改动那时还不存在）。② 规格评审 r23 的 blocker 是本相位的第四次平面遗漏，且发生在我上一轮刚修过的同一函数（`#roundRoute`）：只给读者④加了平面词、读者①没加。裁定改成**结构性**的 —— 平面写进 `concluded` 的**存在性**（只在 judge 读面设置，work 读面不设该格），于是任何读者都不必知道平面，逐条「在 work 平面上不参与」的限定全部删除。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-11-30） |
 | v5.13 | 2026-11-30 | **P46 规格线收敛（v0.1 → v2.11 · 27 轮）· 用户裁定「review 无 blocker 有 warn ⇒ fix 完收敛」**：按该规则，规格线在「r27 零 blocker + fix 27 `fixed 1 · rejected 0`」处**收敛**，不再按引擎的 `next: review` 继续 —— 引擎之所以还要一轮，是 `Lifecycle` 的收尾顺序（`routeOf` 在 `#bindReviewed` **之前**）让 doc 线的每轮 fix 必然触发 `doc-drift`（已立 #560 记录该顺序与两种修法）。**残余（有界）**：fix 27 改过的那几行没有 review 读过 —— 带 pin 的条款由实现轮兜住，纯散文条款漏掉。**规模入账**：27 轮 · 130 条 finding（22 blocker）· `fix` 轮 `rejected 0` · 三次「范围扩张」（⑧ `concluded` 读者 · ⑨–⑫ 四条文档能力 · ⑬⑭ 两条写作纪律）全部由评审或用户裁定逼出，无一条是初稿自带的。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-11-30） |
+| v5.14 | 2026-11-30 | **撤回 v5.13 的「规格线收敛」句 —— 引擎正常，账在写作侧**：v5.13 按「review 无 blocker 有 warn ⇒ fix 完收敛」把规格线记为收敛，并在同批立了 #560 指控 `doc-drift` 的顺序。用户指出后者是设计行为：fix 改过的那份字节**确实没有任何一轮 review 读过**，`#reopenedRoute` 的注释写的正是这件事；`#bindReviewed` 排在 `routeOf` 之后是让**下一轮**换基准，不是给本轮豁免。#560 已以 `not planned` 关闭并写明理由。因此：**规格线未收敛**，`next:` 仍打印 `review`；doc 线的终点是「一轮 review 返回 0 条 finding」，而 P46 至今每轮返回 2–7 条 —— 那是初稿的欠账。v5.13 的「收敛」与「残余」两句作废，规模数字保留。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-11-30） |

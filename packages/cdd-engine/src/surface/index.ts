@@ -482,7 +482,8 @@ export class Cli {
   /**
    * One dispatch step's declared answer — its capsule on the standard stream and the
    * `checked:` rows on the diagnostic one, in the order a real dispatch reports them: the
-   * status line with its summary and its two route rows, then the rows that ran.
+   * status line with its summary, the target document's growth and its route rows, then the
+   * rows that ran.
    *
    * The cells are the step's OWN (`AdvanceOutcome#face`), so this face spells no status word
    * and no route: the conclusion is the carrier's, the hop is the pipeline's, and the fix
@@ -530,11 +531,18 @@ export class Cli {
     // DID something, and no `op` overrides that — a work carrier that concluded and was then
     // cut short is still a failure here.
     const summary = failed ? undefined : this.#summaryOf(outcome.capsule);
+    // The failure face's two cells, the record's growth and the ending's own coordinate are
+    // MOVED here and derived nowhere: the stop word and the ending sentence arrive as one
+    // value, the growth key's presence is the measurement, and the log path is the ending's
+    // address. The capsule therefore reaches all three through `facts` alone.
     const rows = this.capsuleRows({
       status: face.status,
       handoff: face.handoff,
       ...(summary === undefined ? {} : { summary }),
       ...(face.crashRecord ? { crashRecord: true } : {}),
+      ...(face.stop === undefined ? {} : { stop: face.stop }),
+      ...(face.doc === undefined ? {} : { doc: face.doc }),
+      logPath: face.end.logPath,
       hop: face.hop,
     });
     this.#writeLines("stdout", rows, 0);

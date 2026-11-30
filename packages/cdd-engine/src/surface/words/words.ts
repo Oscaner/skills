@@ -115,6 +115,17 @@ export interface CapsuleWords {
   readonly lines: Readonly<Record<"next" | "reason", string>>;
   /** The printed slot order — the capsule contract's sequence. */
   readonly order: readonly CapsuleSlot[];
+  /** The explicit absence of a carrier — the `handoff:` cell's ONE declared value for a round
+   *  that wrote none, so the slot states the absence instead of printing an empty half. */
+  readonly absentCarrier: string;
+  /** The `reason:` row's grammar beyond its label: the two fixed prefixes a reader can find
+   *  (the line's own `reason: ` and the coordinate cell's `log: `) are declared here or in
+   *  `lines`, and `sanitizedSeparator` is the byte a free-text cell's own separator is
+   *  rewritten to — the row keeps exactly the separators ITS cell order declares. */
+  readonly reason: {
+    readonly logPrefix: string;
+    readonly sanitizedSeparator: string;
+  };
   /** The stderr anchors of the diagnostics channels. */
   readonly stations: Readonly<Record<StationKind, string>>;
 }
@@ -427,6 +438,12 @@ export const WORDS = {
     lines: { next: "next:", reason: "reason:" },
     /** The printed slot order — `status` → summary → `next:` → `reason:`. */
     order: ["status", "summary", "next", "reason"],
+    /** The `handoff:` cell's value when the round wrote no carrier — a stated absence, never
+     *  an empty half of the line. */
+    absentCarrier: "(none — the round wrote no carrier)",
+    /** The `reason:` row's two fixed prefixes and the substitution a free-text cell takes
+     *  before it joins the row. */
+    reason: { logPrefix: "log: ", sanitizedSeparator: " / " },
     stations: {
       next: "next:",
       reason: "reason:",
@@ -685,6 +702,21 @@ export class Words {
   /** One route line label (`next:` · `reason:`). */
   capsuleLine(line: "next" | "reason"): string {
     return WORDS.capsule.lines[line];
+  }
+
+  /** The explicit absence of a carrier — the `handoff:` cell's declared value. */
+  capsuleAbsentCarrier(): string {
+    return WORDS.capsule.absentCarrier;
+  }
+
+  /** The `reason:` row's coordinate prefix (`log: `). */
+  capsuleLogPrefix(): string {
+    return WORDS.capsule.reason.logPrefix;
+  }
+
+  /** The byte a free-text `reason:` cell's own separator is rewritten to. */
+  capsuleNoteSeparator(): string {
+    return WORDS.capsule.reason.sanitizedSeparator;
   }
 
   /** The status vocabulary — the six handoff-conclusion values. */

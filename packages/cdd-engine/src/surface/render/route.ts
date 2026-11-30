@@ -14,7 +14,8 @@
 // this file owns are the layout — the column widths and the joins between a row's own cells.
 //
 // The parts, and who reads them:
-//   · `nextValue` / `reasonValue` — the hop's two VALUES (`route` payload + named reason);
+//   · `nextValue` / `reasonValue` — the hop's two VALUES, and `reasonValue` the FAILURE face's
+//     as well (the round's stop word, its ending sentence and its log coordinate);
 //   · `capsuleRows` — the capsule's `next:` / `reason:` rows;
 //   · `boardRows` — the board's own two columns for the same hop;
 //   · `checkedBlock` — the `checked:` heading plus one line per row of the caller's row set
@@ -43,6 +44,7 @@ import type {
   PreFlightReason,
   PreFlightVerdict,
 } from "../../run/gate/preflight.ts";
+import type { StopWord } from "../../run/ledger/ledger.ts";
 import type { Words } from "../words/words.ts";
 import { type GraphTree, GraphView } from "./graph.ts";
 
@@ -76,6 +78,15 @@ export type LineVerdict = WaveVerdict | LineRowRefusal;
 /** One refusal, as this face reads it: the structure leg's verdict, the wave gate's, or the
  *  line leg's drift row. */
 export type RefusalVerdict = PreFlightVerdict | LineVerdict;
+
+/** The failure face's two cells, exactly as `run/advance/lifecycle.ts#DispatchFace.stop`
+ *  carries them: the RECORD side's stop word (the `reason:` row's first cell) and the round's
+ *  ending sentence (its message cell). The render side takes both from this value — it judges
+ *  neither and falls back to nothing. */
+export interface RouteStop {
+  readonly cause: StopWord;
+  readonly note: string;
+}
 
 /**
  * RouteRenderer — the route face's whole byte surface (see the file's header). Invariant:
@@ -115,25 +126,53 @@ export class RouteRenderer {
     return this.#words.routeWord("done");
   }
 
-  /** The `reason:` VALUE of one hop — the named fact that selected it. */
-  reasonValue(hop: NextHop): string {
-    return hop.reason;
+  /** The `reason:` VALUE — the named fact that selected a hop, and, on the FAILURE face, the
+   *  round's ending at the very same row. The cell order is the contract: the head cell (the
+   *  hop's reason, else the stop word), then the ending sentence when the round stopped, then
+   *  the log coordinate behind its fixed `log: ` prefix. A caller that supplies nothing the row
+   *  could say answers `null` — no row, never an empty one. */
+  reasonValue(hop: NextHop | null, stop?: RouteStop, logPath?: string): string | null {
+    const cells: string[] = [];
+    const head = hop?.reason ?? stop?.cause;
+    if (head !== undefined) cells.push(head);
+    if (stop !== undefined) cells.push(this.#noteCell(stop.note));
+    if (logPath !== undefined && logPath !== "") {
+      cells.push(`${this.#words.capsuleLogPrefix()}${logPath}`);
+    }
+    return cells.length === 0 ? null : cells.join(this.#words.capsuleSeparator());
   }
 
-  /** The capsule's two route rows: `next: <value>` then `reason: <token>`. An absent hop
-   *  prints neither row, and the two rows are read off the SAME hop, so they cannot
-   *  disagree. */
-  capsuleRows(hop: NextHop | null): readonly string[] {
+  /** One free-text cell, scrubbed before it joins a row: every line break and control
+   *  character becomes a space (a row is one line), and the row's own separator becomes the
+   *  declared alternative — a note can never forge a cell the row did not declare. */
+  #noteCell(note: string): string {
+    const separator = this.#words.capsuleSeparator();
+    return note
+      .replace(/[\p{Cc}\p{Cf}]+/gu, " ")
+      .split(separator)
+      .join(this.#words.capsuleNoteSeparator());
+  }
+
+  /** The capsule's route rows: `next: <value>` when the hop renders one, then the `reason:`
+   *  row. The two rows are read off the SAME hop, so they cannot disagree. A round that ENDED
+   *  has no hop and still owns its `reason:` row — it reports how the round ended and where its
+   *  log lies — so an absent hop suppresses the `next:` row alone, never the pair: the `reason:`
+   *  row prints whenever a hop rendered a value or the failure face supplied its stop cell. */
+  capsuleRows(hop: NextHop | null, stop?: RouteStop, logPath?: string): readonly string[] {
     const value = this.nextValue(hop);
-    if (hop === null || value === null) return [];
-    return [
-      `${this.#words.capsuleLine("next")} ${value}`,
-      `${this.#words.capsuleLine("reason")} ${this.reasonValue(hop)}`,
-    ];
+    const reason = this.reasonValue(hop, stop, logPath);
+    const rows: string[] = [];
+    if (value !== null) rows.push(`${this.#words.capsuleLine("next")} ${value}`);
+    if (reason !== null && (value !== null || stop !== undefined)) {
+      rows.push(`${this.#words.capsuleLine("reason")} ${reason}`);
+    }
+    return rows;
   }
 
-  /** The board's two rows for the same hop. `next:` prints the `(none)` degradation when no
-   *  hop exists and NO `reason:` row — a half-built pair is never printed. */
+  /** The board's two rows for the same hop. `next:` prints the `(none)` degradation when no hop
+   *  exists and NO `reason:` row — a half-built pair is never printed. The board carries no
+   *  failure cells and no log coordinate (a tree-level hop has neither), so the two faces print
+   *  different row sets on the failure face: that difference is declared, not drift. */
   boardRows(hop: NextHop | null): readonly string[] {
     const value = this.nextValue(hop);
     if (hop === null || value === null) return [`${BOARD_NEXT}${BOARD_NO_NEXT}`];

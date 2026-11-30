@@ -39,7 +39,7 @@ import type {
 } from "../../../run/index.ts";
 import type { ArtifactRead } from "../../../run/ledger/artifact-reads.ts";
 import { Cli } from "../../index.ts";
-import { Words } from "../../words/words.ts";
+import { WORDS, Words } from "../../words/words.ts";
 import { type BoardValue, BoardView, FOLDED_BOARD } from "../board.ts";
 import { BriefRenderer } from "../brief.ts";
 import { Capsule } from "../capsule.ts";
@@ -47,7 +47,7 @@ import { type GraphTree, GraphView } from "../graph.ts";
 import { type InitFacts, InitRenderer } from "../init.ts";
 import { IssueBodyRenderer } from "../issue.ts";
 import { Preview, type PreviewPass } from "../preview.ts";
-import { RouteRenderer } from "../route.ts";
+import { RouteRenderer, type RouteStop } from "../route.ts";
 import { PromptBandsRenderer, REVIEW_VARIANTS, TEMPLATE_PROMPT, WORK_MODES } from "../templates.ts";
 import { FAILURE_REASONS, type FailureValue, USAGE_BYTES, UsageFace } from "../usage.ts";
 
@@ -351,6 +351,47 @@ describe("the capsule", () => {
       note,
     );
   });
+
+  it("prints the growth row off the record's own key, before the route rows", () => {
+    const rows = capsule.emit({
+      status: "APPROVED",
+      handoff: "h.json",
+      summary: "regraded 1 finding",
+      doc: { added: 12, removed: 3 },
+      hop: FIX_HOP,
+    });
+    expect(rows[1]).toBe("regraded 1 finding");
+    expect(rows[2]).toBe("doc: +12/−3");
+    expect(rows[3]).toMatch(/^next: /);
+    // The key's ABSENCE is the whole presence rule — no second measurement, no `+0/−0`.
+    const bare = capsule.emit({ status: "APPROVED", handoff: "h.json", hop: FIX_HOP });
+    expect(bare.some((row) => row.startsWith("doc:"))).toBe(false);
+    // The row belongs to the capsule alone: the board prints the same tree without it, so
+    // one value is never tokenised twice.
+    const board = new BoardView(words, route).render(boardValue(), FOLDED_BOARD);
+    expect(board.join("\n")).not.toContain("doc:");
+  });
+
+  it("states an absent carrier with the word table's own bytes", () => {
+    const [statusLine] = capsule.emit({ status: "APPROVED", handoff: "" });
+    expect(statusLine).toBe(`status: APPROVED · handoff: ${words.capsuleAbsentCarrier()}`);
+    expect(words.capsuleAbsentCarrier()).toBe(WORDS.capsule.absentCarrier);
+  });
+
+  it("prints a round that ended as its status line plus the `reason:` row alone", () => {
+    // The failure face has no hop but two cells of its own: the stop word and the ending
+    // sentence fill the SAME row a hop's reason fills, and the log coordinate closes it.
+    const rows = capsule.emit({
+      status: "BLOCKED",
+      handoff: "",
+      stop: { cause: "round-blocked", note: "the carrier declared the round blocked" },
+      logPath: "round.log",
+    });
+    expect(rows).toEqual([
+      "status: BLOCKED",
+      "reason: round-blocked · the carrier declared the round blocked · log: round.log",
+    ]);
+  });
 });
 
 describe("the route face — one assembly point", () => {
@@ -391,6 +432,36 @@ describe("the route face — one assembly point", () => {
   it("prints the board's `(none)` degradation with no reason row", () => {
     expect(route.boardRows(null)).toEqual(["  next:    (none)"]);
     expect(route.capsuleRows(null)).toEqual([]);
+    // …while the capsule's absent hop still owns its `reason:` row once the failure face
+    // supplies the two cells that row reports.
+    const stop: RouteStop = { cause: "round-blocked", note: "the carrier declared it blocked" };
+    expect(route.capsuleRows(null, stop, "round.log")).toEqual([
+      "reason: round-blocked · the carrier declared it blocked · log: round.log",
+    ]);
+  });
+
+  it("spells the `reason:` row's cells in one order behind their fixed prefixes", () => {
+    const stop: RouteStop = { cause: "child-exit", note: "the child exited with code 3" };
+    // The success face: the hop's own reason, then the ending's coordinate.
+    expect(route.reasonValue(FIX_HOP, undefined, "round.log")).toBe("pending-fix · log: round.log");
+    // The failure face: the stop word, the ending sentence, then the coordinate.
+    expect(route.reasonValue(null, stop)).toBe("child-exit · the child exited with code 3");
+    const value = route.reasonValue(null, stop, "round.log") ?? "";
+    expect(value).toBe("child-exit · the child exited with code 3 · log: round.log");
+    // The LAST ` log: ` opens exactly the coordinate — nothing before it can move that cell.
+    const prefix = words.capsuleLogPrefix();
+    expect(value.slice(value.lastIndexOf(` ${prefix}`) + prefix.length + 1)).toBe("round.log");
+    // A caller that supplied nothing the row could say answers no row at all.
+    expect(route.reasonValue(null)).toBeNull();
+  });
+
+  it("scrubs a note before it joins the row — no second separator, no second line", () => {
+    const stop: RouteStop = { cause: "signal", note: "timed out\n · killed \u0007by the host" };
+    const value = route.reasonValue(null, stop, "round.log") ?? "";
+    // Exactly the row's own two separators survive: a note forgers no third cell.
+    expect(value.split(words.capsuleSeparator())).toHaveLength(3);
+    expect(value).toBe("signal · timed out  / killed  by the host · log: round.log");
+    expect(value).not.toContain("\n");
   });
 
   it("renders the checked block from the row set it is handed", () => {

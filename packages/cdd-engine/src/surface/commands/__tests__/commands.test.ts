@@ -31,6 +31,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
 import type { BaseArtifact, BaseRead, BaseWrite } from "../../../env/workspace/base-artifact.ts";
 import type { FrameRequest } from "../../../run/advance/frame.ts";
+import { AdvanceReads } from "../../../run/advance/reads.ts";
 import type {
   AdvanceOutcome,
   NextHop,
@@ -41,6 +42,7 @@ import type {
 import type { RoundEnd } from "../../../run/ledger/ledger.ts";
 import { Cli, FAILURE_REASONS, USAGE_BYTES } from "../../index.ts";
 import type { InitLine } from "../../render/init.ts";
+import { WORDS } from "../../words/words.ts";
 import { BaseCommand } from "../base.ts";
 import { BoardCommand } from "../board.ts";
 import {
@@ -622,10 +624,10 @@ describe("the exit-code table", () => {
   });
 
   it("renders one dispatch step's capsule from the step's own cells, then the rows that ran", async () => {
-    // The shell composes nothing: the conclusion word, the carrier coordinate and the hop are
-    // the step's own, so this face prints three slots and two route rows without deciding
-    // either. The `checked:` rows ride the diagnostic stream, where a real dispatch reports
-    // them.
+    // The shell composes nothing: the conclusion word, the carrier coordinate, the target
+    // document's growth and the hop are the step's own, so this face prints three slots, the
+    // growth row and two route rows without deciding any of them. The `checked:` rows ride the
+    // diagnostic stream, where a real dispatch reports them.
     const calls: RunCalls = { advance: [], preview: [] };
     const harness = new Harness({
       run: stubRun(calls, {
@@ -638,6 +640,7 @@ describe("the exit-code table", () => {
             end: ROUND_END,
             handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
             crashRecord: false,
+            doc: { added: 4, removed: 2 },
             hop: REVIEW_HOP,
           },
           checked: [{ row: "tree-clean", reading: { kind: "ran" } }],
@@ -648,17 +651,23 @@ describe("the exit-code table", () => {
     expect(code).toBe(0);
     expect(harness.stdout.split("\n")).toEqual([
       "status: APPROVED · handoff: .kairos/cdd/p9/tasks-1-implement-1.c1.json",
+      // The growth row is the record's own key, moved through the door and printed here —
+      // never re-measured at this face.
+      "doc: +4/−2",
       "next: review --type phase-spec --spec docs/kairos/specs/p9-design.md",
-      "reason: task-open",
+      // The `reason:` row carries the ending's coordinate in its own fixed `log: ` cell, so
+      // the hop's own reason bytes stay where they were.
+      "reason: task-open · log: round.log",
       "",
     ]);
     expect(harness.stderr).toContain("tree-clean");
   });
 
-  it("prints a failure round's status word alone and exits 1", async () => {
-    // The failure face carries no hop (a capsule that ended a round prints no route row) and
-    // writes no crash record, so the status line is the whole capsule — exactly the declared
-    // failure shape, never a `handoff:` coordinate the round did not write.
+  it("prints a failure round's status word with its `reason:` row and exits 1", async () => {
+    // The failure face carries no hop (a capsule that ended a round points nowhere) and writes
+    // no crash record, so the status line prints its two slots… and the ending still prints:
+    // the stop word, the sentence the record already quotes, and the log's coordinate fill the
+    // one row a hop's reason would have filled.
     const calls: RunCalls = { advance: [], preview: [] };
     const harness = new Harness({
       run: stubRun(calls, {
@@ -666,14 +675,24 @@ describe("the exit-code table", () => {
           kind: "dispatch",
           result: DISPATCH_RESULT,
           capsule: {},
-          face: { status: "BLOCKED", end: ROUND_END, handoff: "", crashRecord: false, hop: null },
+          face: {
+            status: "BLOCKED",
+            end: ROUND_END,
+            stop: { cause: "round-blocked", note: AdvanceReads.END_NOTE_EMPTY },
+            handoff: "",
+            crashRecord: false,
+            hop: null,
+          },
           checked: [],
         },
       }),
     });
     const code = await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(1);
-    expect(harness.stdout).toBe("status: BLOCKED\n");
+    expect(harness.stdout).toBe(
+      `status: BLOCKED\nreason: round-blocked · ${AdvanceReads.END_NOTE_EMPTY} · log: round.log\n`,
+    );
+    expect(harness.stdout).not.toContain("next:");
   });
 
   it("prints a judge round's UNREAD word with its carrier coordinate and no route row", async () => {
@@ -813,7 +832,7 @@ describe("the exit-code table", () => {
     // Both slots stay on the line — the absence is stated, never shortened out of the shape —
     // and the VALUE that fills the carrier slot belongs to the word table, not to this face.
     const [statusLine] = harness.stdout.split("\n");
-    expect(statusLine?.startsWith("status: APPROVED · handoff: ")).toBe(true);
+    expect(statusLine).toBe(`status: APPROVED · handoff: ${WORDS.capsule.absentCarrier}`);
   });
 
   it("exits 1 on a round that stopped, printing its carrier's word and no summary row", async () => {

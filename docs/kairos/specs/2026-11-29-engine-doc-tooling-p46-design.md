@@ -164,6 +164,14 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - **不判**：散文好坏 —— 它数的是评审注意力落在哪里，把一个「这段该重写、不该再打补丁」的信号做成派生事实，而不是给句子长度定一条代理规则（D103 禁止后者）。
 - **依据**（本相位 §2.1 那一段的读数，取自本相位自身的评审产物、不可复跑，**只作动机、不作验收依据**）：那一段在 r5–r12 共吸引 19 条 finding；若当时有这一行，重写会发生在 r6 而不是 r13。那份读数与本行的计数总体是**同一条** —— 两者都是评审载体里的 finding 行，因此那些数字用得上来：同一个坐标被反复打中就是该重写的信号。
 
+### 10. 两条写作纪律注册成问句，不注册成门（A · B）
+- **A `domain-before-rule`**：任何「从 A 推出 B」的规则，写之前先答四问 —— **空值时？未变时？一对多时？旧记录缺这一格时？** 本相位的规格线在这条上犯过五次（三轴压成四支 · 不变式少平面限定 · `dispatchBase = null` 未定义 · `hot:` 的门看条数还是轮数 · `reach:` 的「名单为空」与「目标未变」混成一条）。
+- **B `field-provenance`**：核一个格不是核「它存在吗」，而是核「**谁写它 · 谁读它 · 它在哪一步被折叠掉**」。本相位犯过三次，每次都是核了一半就下结论（读了内存草稿当持久化面 · 假设载体进账本 · 给一个已存在的格发明了新名字）。
+- **注册形态**：两条进入 `docs/identity/skill-anatomy.ts#SELF_REVIEW_OBLIGATIONS`（6 → 8 行），沿用该注册表的 `{ id · question · body }` 形状。**唯一的机械检查是「问句集合没漂」**（`packages/kairos/tests/self-review-obligations.test.ts` 钉住 `QUESTION_TITLES` 与注册表一一对应），不检查任何一句答案。
+- **判据（本相位立）**：一条纪律可以注册成**问句**的充要条件是**回答它需要读树**。若回答它需要判断一个句子，它只能作为义务存在，**没有检查者**。
+- **明确禁止的形状**：**一条在散文里找某个词来确认语义主张的规则**。它是可被谎言满足的 —— 作者写一句「null 时印缺席」就能过门，无论那句话是否真；而 D103 记的失败形态更糟：作者会收敛到被接受的措辞，事实一次都没核过。
+- **两个 writer skill 不改**：它们已经写「apply every registered question」，不含清单（P45 删掉计数的那一次）。本相位因此不增规则行、不改 skill 文本。
+
 ### Acceptance criteria
 
 - `end` 六词闭集 —— 一条 `over-budget` 轮在 `progress.json` 上可读 `end.cause: "over-budget"`（改前该键不存在）
@@ -212,6 +220,10 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 增长账在（成对，两个位置同一值）—— 已派发且有目标文档的轮（fix 一条、judge 一条）胶囊印 `doc: +N/−M`，行位在摘要格与 `next:` 行之间，与 `git diff --stat` 在同一 `dispatchBase..HEAD` 区间的数字一致；失败族同样印（载体 `BLOCKED` 又被砍断的轮也有这一行）；反向两条是 `dispatchBase === null` 的轮与目标文档不存在的轮 —— 都不印这一行，且不是 `+0/−0`；板面上同一格在该轮行末、取该轮自己区间的 `+N/−M`（同一轮在两处的数字相同，不是整相位累计），管道里一条已记账轮次都没有时这一行不出现、也不印 `+0/−0` 占位
 - 命中跨度在（成对，门钉在条数）—— 三轮的评审载体各写一条 `section` 相同的 finding（目标文档取各轮 §7 那张表给出的那一篇，三条都在同一篇上）⇒ 累计到 3 条时评审轮的 brief 印 `hot:` 行，行里 `N` 与 `K` 都印而门只看 `N`（一轮在同一「目标文档 + `section`」上打出 3 条 ⇒ 印，读作 `3 findings across 1 rounds`）；反向是同一「目标文档 + `section`」只累计 2 条 ⇒ 不印；读投影带得出**两格**：同一份载体经 `run/dispatch/handoff.ts#Handoff.findingsOf` 重建后那条 finding 仍带 `section` 与 `line`（改前两格都被白名单丢掉）；键不看 `line` —— 同一 `section` 上 `line` 不同或缺席仍归同一堆（`line` 只在行上显示）；`run/dispatch/handoff.ts#Handoff.priorFindingsOf` 那个「最近一份非空集」的答案不被当历史用（跨轮聚合走遍每一份更早的载体）；`RoundFinding` 缺 `section` 的 finding 不参与聚合；同一坐标在下一轮的载体里又出现 ⇒ 记为一条新的命中（不是同一条在变老）；账本上 `RoundRecord.violations` 不动，`doc-contract` 的 baseline 软违规不进这个总数；胶囊与板面都不印这一行（§2.1 的行集不变）
 - 四条以材料交付 —— 本相位不新增规则行
+- 两条问句在册 —— `SELF_REVIEW_OBLIGATIONS` 由 6 行变 8 行，新行 id 为 `domain-before-rule` 与 `field-provenance`
+- 问句集合未漂 —— `self-review-obligations.test.ts` 的 `QUESTION_TITLES` 与注册表一一对应（成对：从注册表删一行而测试不改 ⇒ 红）
+- 零新增门（成对）—— 规则表仍是 31 行；两条纪律没有任何一条带检查器
+- skill 文本不变 —— 两个 writer skill 的内容面零改动（它们说的仍是「every registered question」）
 - 消费面定级 —— `cdd-engine` minor（记录新增一个可选 `end` 键三个事实、`RoundFinding` 两格 `section` / `line`（读投影，载体现有的两个可选写槽早已声明）、报文变化、胶囊与板面的 `doc:` 格、评审轮 brief 的 `hot:` 行、brief / `--dry-run` 的 `refs:` 与 `reach:` 段 —— 全是加法，零新增门）与 `kairos` minor（skill 文本）
 
 ## Constraints

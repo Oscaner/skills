@@ -76,6 +76,8 @@ const QUESTION_TITLES: readonly string[] = [
   "A self-check never replaces the review",
   "An assertion lives where it can be refuted",
   "A tree fact is checked in the round that writes it",
+  "A derived rule answers four questions first",
+  "A field is checked by its provenance",
 ];
 
 /**

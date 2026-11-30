@@ -187,7 +187,7 @@ Task 1, Task 2
 - 成对：`end.cause === "completed"` 且载体缺失的 judge 轮 ⇒ 抛接线不变式；`end.cause === "completed"` 的 implement 轮无载体 ⇒ 不抛
 
 #### DependsOn
-Task 1, Task 2, Task 3
+Task 1, Task 2, Task 3, Task 6
 
 ### Task 5: `refusalBody` 穷尽化，`undefined` 绝迹
 
@@ -303,7 +303,7 @@ Task 1
 - 成对：`doc:` 只落在胶囊 —— 同一份带 `docGrowth` 的记录，胶囊印出那一行，而板面输出里没有 `doc:` 字节（副面不为「同一个值」自己拆 token）
 
 #### DependsOn
-Task 4, Task 6
+Task 4, Task 6, Task 10
 
 ### Task 8: 语料的 `change-history-row-shape` 归零
 

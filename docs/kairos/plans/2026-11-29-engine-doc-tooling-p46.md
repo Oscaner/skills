@@ -1,7 +1,7 @@
 ---
 title: 'P46 · 记录必须说清它怎么结束：终止面 · 失败可见 · 语料 · 四条材料能力 · 两条写作纪律'
 doc-type: plan
-version: v0.5
+version: v0.6
 date: 2026-12-01
 slug: '2026-11-29-engine-doc-tooling-p46-design'
 base: develop
@@ -27,6 +27,7 @@ base: develop
 - Modify: `packages/cdd-engine/src/run/ledger/ledger.ts`
 - Modify: `packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts`
 - Modify: `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts`
+- Modify: `packages/cdd-engine/src/run/advance/__tests__/advance.test.ts`
 
 #### Consumes
 - `run/ledger/ledger.ts#RoundRecord` · `run/ledger/ledger.ts#RoundRecordInit` · `run/ledger/ledger.ts#Ledger#recordRound`（记录今日的格：`op` · `cycle` · `attempt` · `dispatchBase` · `verdict` · `violations` · `carrierDigest` · `carrierPath?`；`RoundRecordInit` 是 `recordRound` 的入参，`RoundRecord` 是它的返回类型，所以新格两处都要透传）
@@ -39,7 +40,7 @@ base: develop
 - `RoundDocGrowth = { readonly added: number; readonly removed: number }`
 - `RoundRecord` 新增 `readonly end?: RoundEnd` 与 `readonly docGrowth?: RoundDocGrowth`（**都是可选键**，不是 `| null`）；同一对键同时上 `RoundRecordInit`，`Ledger#recordRound` 的字面量逐格透传 —— 只改 `RoundRecord` 时这一格写不进去（编译先拦下）
 - **两个新格的写点唯一**：`run/advance/lifecycle.ts#Lifecycle#book` 经 `Ledger#recordRound` 记那一次。`end` 由派发结果组出（Task 2），`docGrowth` 由 `docGrowthOf` 的 `range` 答案写入（Task 10）；本任务把这两个格定义成可写的形状，写入点各自落在拥有那一处的任务里
-- **#561 的欠账（spec §11）**：`LifecycleReads#touchedDoc` 的调用点测试 —— 「doc 线上一轮真的编辑了 `frame.doc` 的 fix，收口时 `next:` 是 `close`」。hotfix 已落地（`16ca36a7`），本条补的是**那个调用点**：账本层测试覆盖不到「守卫取错路径」
+- **#561 的欠账（spec §11）**：`LifecycleReads#touchedDoc` 的调用点测试 —— 「doc 线上一轮真的编辑了 `frame.doc` 的 fix，收口时 `next:` 是 `close`」。hotfix 已落地（`16ca36a7`），本条补的是**那个调用点**：账本层测试覆盖不到「守卫取错路径」。这条臂的宿主是 `run/advance/__tests__/advance.test.ts` —— 只有它建得出真 `Lifecycle` 与真 git 树、断言得到 `next:` 那一行，`reads.test.ts` 只钉 `touchedDoc` 的布尔半边
 
 #### Steps
 - 六词闭集与两个类型落在 `ledger.ts` 的类型区 — checkable: `EndedCause` 的成员恰为六个，`"blocked"` 不在其中
@@ -47,6 +48,7 @@ base: develop
 - 旧记录读法：缺键时读侧不派生 — checkable: 一份无 `end` 的记录读回后 `end === undefined`，且没有任何派生函数把它补成 `completed`
 - 尾的两态落在类型区 — checkable: `{ kind: "tail", lines: [...] }` 与 `{ kind: "unreadable" }` 两种答案各是一份合法的 `RoundLogTail`，而把它写成 `readonly string[]` 的构造不再通过类型检查
 - 两个新格经 `RoundRecordInit` 与 `recordRound` 的字面量透传 — checkable: 一份带 `end` 与 `docGrowth` 的 `RoundRecordInit` 记出来的记录上两格都在，缺其中一格时记录上就没有它
+- #561 的两半各落在声明的那两个文件里 — checkable: 路由断言（`next:` 答 `close`）写在 `run/advance/__tests__/advance.test.ts`，`touchedDoc` 的布尔半边可留在 `reads.test.ts`；`reads.test.ts` 不承担路由断言
 
 #### Acceptance
 - 一条 `over-budget` 轮在 `progress.json` 上可读 `end.cause === "over-budget"`
@@ -76,9 +78,9 @@ none
 #### Produces
 - `LifecycleReads#logTailOf(log: string): RoundLogTail` —— 新读：从那个坐标指向的文件取末尾 20 行、上限 4 KB，超长单行保留**头部**且不切开 UTF-8 序列；**原样保留空行**；读不出时答 `{ kind: "unreadable" }`，不答一个空数组
 - `#book` 的四支取词：① `termination !== null` ⇒ 取它 ② `termination === null && code === null` ⇒ `spawn-failure` ③ `termination === null && code !== 0` ⇒ `child-exit` ④ 其余 ⇒ `completed`
-- `run/ledger/ledger.ts#StopWord` —— **记录面 crash 词的闭集，一处定义**：`Exclude<EndedCause, "completed"> | "round-blocked" | "contract-violation"`。左半是停止事实（`child-exit` · `spawn-failure` 与三个终止因），右半是记录面的两个拒绝词 —— `round-blocked` 是 child 跑完、载体宣告拒绝那一轮的首格词，`contract-violation` 是判轮载体交不出结论、回落到第一条 HARD 违规得到的词。`completed` 不在其中：一个「完成了」的轮没有停止词，它的首格由记录面的拒绝词接住，而这两词都不是停止因 —— 这正是这一集要治的那一步。`run/ledger/ledger.ts#CrashedRound.cause` 与 `run/ledger/ledger.ts#Ledger#crashedOf` 的返回类型随之收窄到它，于是这一格的答案可以直接读，读的人不必写断言
+- `run/ledger/ledger.ts#StopWord` —— **记录面 crash 词的闭集，一处定义**：`Exclude<EndedCause, "completed"> | "round-blocked" | "contract-violation"`。左半是停止事实（`child-exit` · `spawn-failure` 与三个终止因），右半是记录面的两个拒绝词 —— `round-blocked` 是 child 跑完、载体宣告拒绝那一轮的首格词，`contract-violation` 是判轮载体交不出结论、回落到第一条 HARD 违规得到的词。`completed` 不在其中：一个「完成了」的轮没有停止词，它的首格由记录面的拒绝词接住，而这两词都不是停止因 —— 这正是这一集要治的那一步。`run/ledger/ledger.ts#CrashedRound.cause` 与 `run/ledger/ledger.ts#Ledger#crashedOf` 的返回类型随之收窄到它，于是这一格的答案可以直接读，读的人不必写断言。**取值是一张覆盖全部输入的全映射，不是一次 cast**：`round-blocked` · `contract-violation` · `child-exit` · `spawn-failure` 与三个终止因各直传，**其余一律落到 `contract-violation`**（记面之外的 cause 只可能来自违规面），访问器因此既不写 `as`、也印不出闭集之外的词
 - `run/ledger/ledger.ts#Ledger#carrierPathOf` 的**三态收紧**（这一格语义的唯一定义处）：它今天只在 `readJson` 答 `ok` 时给坐标，`malformed` 与「这一轮没写载体」由同一个 `""` 接住，两个事实因此不可分。收紧后 `""` 只留给「坐标解析不到」（`carrierPath` 缺席、final 与 draft 两名都 `missing`）；文件在盘上却解析不出 JSON 时**答它自己的坐标**。这条语义属于访问器、不属于某一个读者：凡读这一格的面（胶囊的 `handoff:` 格、板面的产物清单与孤儿面、路由的请求载体坐标）都跟着它走，没有第二个实现处
-- **停止词到达两个读面**（一个事实一个名字）：① `run/advance/lifecycle.ts#Lifecycle#dispatchViolationsOf` 推的那条 hard 违规，`cause` 取上面选出的停止词（`code === null` 的那一支因此记 `spawn-failure`，不再硬编码 `child-exit`），同一轮两条 hard 违规取到同一个词时只记一条；② `run/ledger/ledger.ts#Ledger#crashedOf` 先读 `record.end?.cause` —— 非 `completed` 时它就是答案，只有 `completed` 时才回落到第一条 HARD 违规（顺序不可交换，板面的 `crashed:` 行与胶囊的 `reason:` 首格由同一条规则取词）
+- **停止词到达两个读面**（一个事实一个名字）：① `run/advance/lifecycle.ts#Lifecycle#dispatchViolationsOf` 推的那条 hard 违规，`cause` 取上面选出的停止词（`code === null` 的那一支因此记 `spawn-failure`，不再硬编码 `child-exit`），同一轮两条 hard 违规取到同一个词时只记一条；② `run/ledger/ledger.ts#Ledger#crashedOf` 先读 `record.end?.cause` —— 非 `completed` 时它就是答案，只有 `completed` 时才回落到第一条 HARD 违规（顺序不可交换，板面的 `crashed:` 行与胶囊的 `reason:` 首格由同一条规则取词）；回落得到的那条 `cause` 与直读的 `end.cause` 过同一张全映射，`run/ledger/ledger.ts#StopWord` 的类型收窄只落在这一处
 
 #### Steps
 - 四支覆盖 `code` 的两种取值与 `termination` 的有无 — checkable: 四个 `(code, termination)` 组合各得一词，无组合落到第五支
@@ -88,8 +90,10 @@ none
 - 取词只看派发结果与退出码 — checkable: 同一条被砍断、草稿通过 schema 校验且 `findings` 非空的 review 轮，`end.cause` 是那个砍断因而不是 `completed`；把那份草稿换成无效的一份再取一次，`end.cause` 不动（派生结论不进停止词）
 - 闭集装得下记录面的两个拒绝词 — checkable: 一条 `end.cause: "completed"` 且只记了一条 `contract-violation` 违规的判轮，`crashedOf` 答 `contract-violation` 而那一格的声明类型是 `StopWord`；反向把 `completed` 写进那一格时 `tsc` 报错（它不在成员里）
 - 取词有方向 — checkable: 一条 `end.cause: "completed"` 且记了 `round-blocked` 违规的轮，`crashedOf` 答 `round-blocked`；一条 `end.cause: "over-budget"` 且同样记了那条违规的轮答 `over-budget`
+- 闭集的取值是全映射 — checkable: 一条 `cause` 为 `stalled` 的 HARD 违规经 `crashedOf` 答 `stalled`，一条 `cause` 是任意其它串的 HARD 违规答 `contract-violation`；`RoundViolation.cause` 仍是 `string`，而这一格的声明类型是 `StopWord`，赋值点没有 `as StopWord`
 - 三态在访问器上收口 — checkable: 一份在盘上、JSON 解析不出的载体，`carrierPathOf` 答它的坐标而不是 `""`；同一轮把那个文件删掉后答 `""`；两个答案都由同一次读的 `kind` 决定，读者侧没有第二个判据
 - 同批更新类型检查得到的字面量 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 绿，`packages/cdd-engine/src/run/advance/__tests__/advance.test.ts` 里那个 `LifecycleReads` 字面量带上新的读（不靠 `as` 断言绕过）
+- `run/ledger/ledger.ts#CrashedRound` 与 `Ledger#crashedOf` 的 docstring 同批改 — checkable: 那句「the cause is the FIRST hard violation」改成先读 `record.end?.cause`、只在 `completed` 时回落到第一条 HARD，并写明取到的词来自那张全映射；改后那句与实现逐句同义
 
 #### Acceptance
 - 一条 `spawn-failure` 轮的记录可读 `end.cause === "spawn-failure"` 且 `end.logTail` 的 `kind` 是 `"tail"`（读不出那一支是 `"unreadable"`）
@@ -115,7 +119,7 @@ Task 1
 - Task 1 的 `RoundEnd` · Task 2 的 `logTailOf`
 
 #### Produces
-- `LifecycleReads#endNoteOf(frame)` —— **读面，不是私有方法**：生产实现住在 `run/advance/reads.ts#AdvanceReads`，尾经 Task 2 的 `logTailOf` 取。报文取 `tail` 那一支的最后一条非空白行，截断 200 **字符**（与 4 KB 的**字节**上限并写，单位差别明说）。落在读面上是因为胶囊那一格必须读得它 —— `surface/` 读不到 `run/advance/lifecycle.ts` 的私有方法
+- `LifecycleReads#endNoteOf(end: RoundEnd)` —— **读面，不是私有方法**，入参是 `#book` 刚组好的那**一个** `RoundEnd`（帧不带它：`FrameFacts` 上既没日志坐标也没尾，读面因此不吃帧）。生产实现住在 `run/advance/reads.ts#AdvanceReads`，尾经 Task 2 的 `logTailOf` 取 —— 同一次读的答案既是记录上的 `end.logTail`，也是这句话的来源。报文取 `tail` 那一支的最后一条非空白行，截断 200 **字符**（与 4 KB 的**字节**上限并写，单位差别明说）。落在读面上是因为胶囊那一格必须读得它 —— `surface/` 读不到 `run/advance/lifecycle.ts` 的私有方法
 - 两条空尾句子按**答案的支**分，不按日志的字节数分：`kind: "tail"` 且没有任何非空白行 ⇒ 「这一轮没有留下任何输出」；`kind: "unreadable"` ⇒ 报文说的是读不出这件事本身（坐标可能是 `Child#openLog` 的 fail-open 支留下的，记录只指路、不担保那个文件开得出来）
 - **那一句只有一个产出者**：记录上那条 hard 违规的 `message` 与胶囊 `reason:` 行的报文格是同一份字节 —— 后者由 `Lifecycle#faceOf` 把这条读面的答案搬进 face 的 `stop` 格（Task 4），胶囊读那一格、不重算尾、不另写句子（`surface/render/route.ts#RouteRenderer.reasonValue` 只摆位置与消毒，句子的字节不归它组）
 - **签名一并挪**：`#violationsOf` 与 `#dispatchViolationsOf` 由 `static #` 改为实例私有 —— 两条路径要看 `end` 与派发结果，只挪字符串会在参数表上撞墙
@@ -128,6 +132,7 @@ Task 1
 - 两个面引用同一读面 — checkable: 改 `LifecycleReads#endNoteOf` 的那一句，记录报文与胶囊 `reason:` 格同时变；渲染侧没有第二个承载这句话的字面
 - 同批更新类型检查得到的字面量 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 绿，`packages/cdd-engine/src/run/advance/__tests__/advance.test.ts` 里那个 `LifecycleReads` 字面量带上 `endNoteOf`（不靠 `as` 断言绕过）
 - `#book` 的两处静态调用改为实例调用 — checkable: 全仓 `static #violationsOf` 与 `static #dispatchViolationsOf` 零出现
+- `#book` 先在组 `end` 时读一次尾，再组吃它的违规列 — checkable: `endNoteOf` 的入参就是那条写进记录的 `end`，那一轮的尾在 `#book` 里只读一次（`logTailOf` 的调用点不多于一处）；一条空尾轮与一条读不出轮各得各自那一句
 
 #### Acceptance
 - 三处记录报文都非空（改前 `child-exit` 为空串）
@@ -156,7 +161,7 @@ Task 1, Task 2
 - `DispatchFace` 增两格，两格都由 `run/advance/lifecycle.ts#Lifecycle#faceOf` 在组 face 那一处写入：`end: RoundEnd`（**必填**）与 `stop?: { readonly cause: StopWord; readonly note: string }` —— 失败族的**两样输出同在一格**：停止词作 `reason:` 行的首格、报文作同一个 `reason:` 行的报文格，胶囊读这一格、不自己重算；`stop.cause` 答的是**记录面的 crash 词**（`run/ledger/ledger.ts#StopWord`：停止事实与两个拒绝词同在一集），不是 `end.cause` 那六个停止因本身 —— BLOCKED 轮与判轮的两词因此装得进这一格，读它的人不需要断言。板面的 `crashed:` 行读 `Ledger#crashedOf`、不读这一格：两处共的是同一条回落规则，不是同一个格子（`run/advance/lifecycle.ts#Lifecycle#faceOf` 从那个访问器取答案，本任务不另写实现）。`doc?: RoundDocGrowth` **不在这里** —— 那一格归 Task 10（它产 `docGrowthOf` 与记账写点），本任务不声称它
 - `hop` 的规则写成单向蕴含 —— `failed ⇒ hop === null`，与下面那条谓词同源，同一次 `Lifecycle#faceOf` 里改
 - **`end` 必填与记录上可选之间的收窄写在构造处**：`Lifecycle#faceOf` 在组 face 那一处断言 `record.end`（本树每条记录都带它），不新增第二种读法；旧记录缺键那一支由读旧记录的一方处理，胶囊永见不到它
-- `stop` 的取法：**不重推**。停止词读 `run/ledger/ledger.ts#Ledger#crashedOf` 的答案 —— 那一处是回落的唯一家（先读 `record.end?.cause`，只有 `completed` 时回落到第一条 HARD），`Lifecycle#faceOf` 只取它的答案，同一份记录在板面的 `crashed:` 行与胶囊的首格因此同词；报文取 Task 3 的 `LifecycleReads#endNoteOf(frame)` 的答案。两样一起写进 `stop` 格，`run/advance/lifecycle.ts` 里没有第二份回落判断
+- `stop` 的取法：**不重推**。停止词读 `run/ledger/ledger.ts#Ledger#crashedOf` 的答案 —— 那一处是回落的唯一家（先读 `record.end?.cause`，只有 `completed` 时回落到第一条 HARD），`Lifecycle#faceOf` 只取它的答案，同一份记录在板面的 `crashed:` 行与胶囊的首格因此同词；报文取 Task 3 的 `LifecycleReads#endNoteOf(round.end)` 的答案（一条记录只组一个 `RoundEnd`，那句话与 `end.logTail` 因此同源）。两样一起写进 `stop` 格，`run/advance/lifecycle.ts` 里没有第二份回落判断
 - `failed = (end.cause !== "completed") || (status === "BLOCKED") || (status === "UNREAD")` —— 三支各管一类合法输入
 - 退出码按 `failed`；摘要行的主子也是 `failed`（`#reportCapsule` 先短路），`op` 只在成功族内决定有没有摘要格
 - `CAPSULE_READS_ABSENT` 的**两格都留着**、按平面分半求值：**跳那一格**在 `!failed` 上求值（与平面无关，成功族里的空跳永远是未接线），**载体那一格**只在 `!failed` 且 judge 平面上求值 —— 平面从本轮记录的 `op` 读（`branch-review` 折成 `review`，与 `Lifecycle.opOf` 同一个折法），不由状态词推
@@ -175,6 +180,7 @@ Task 1, Task 2
 - 跳那一格与平面无关 — checkable: `surface/commands/__tests__/commands.test.ts` 里「有坐标、无跳」那条 pin 继续绿（那一条喂的是 judge 平面，跳那一格本来就不看平面）
 - `commands.test.ts` 的编辑按断言分工 — checkable: 本任务只改状态行与退出码那批断言，行字节那批归 Task 7，两批不重叠
 - `DispatchFace.hop` 的 docstring 同批改 — checkable: 那一句不再说失败面不印路由行，改成「印不出 `next:` 行、那条 `reason:` 行报的是事后事实」，与那条谓词同一批落文
+- `DispatchFace.status` 的 docstring 同批改 — checkable: 那句把 `UNREAD` 与其它成员并列成「这个词由谁产出」（judge 读面的结论槽缺席），读者不再按「工作载体的自报状态 / 判轮 findings 的 roll-up」二选一猜
 
 #### Acceptance
 - 一条 `child-exit` 轮的胶囊第一行不是 `APPROVED`，退出码为 1（失败族那几行的字节由 Task 7 的臂钉）
@@ -338,6 +344,7 @@ none
 - Modify: `packages/kairos/skills/cdd-dev/SKILL.md`
 - Modify: `packages/cdd-engine/src/docs/identity/skill-anatomy.ts`
 - Modify: `packages/kairos/tests/self-review-obligations.test.ts`
+- Modify: `packages/kairos/tests/skill-anatomy.test.ts`
 
 #### Consumes
 - Task 4 与 Task 7 落定的行集与语法
@@ -347,7 +354,7 @@ none
 - **界线先行**：那个集合只定义在**已派发**的轮次上；派发前的拒绝面不在集合内（它说的是「没有轮次可结束」）。`CDD_BLOCKED:` 只由派发前的拒绝面打印，`reportCapsule` 一个字节的锚都不打 —— 已派发的轮里，载体宣告 `BLOCKED` 走的是 `status: BLOCKED` + `reason:` 这一支
 - 界线逐项点名（不得省）：`surface/index.ts#CDD_BLOCKED_GATES` 点名的七行带锚 · `graph` 与 `plan-ledger` 两条印裸 `cdd <verb>: <body>` · 行腿拒绝那一行 stderr 既无锚、无 `reason:` 行 —— 三者都属于派发前，一律在集合之外；逐支的字节清单留在 spec §2.1，不抄进 skill
 - **行与 token 的区分**：胶囊的 `next:` 是 stdout 冲左的一行；拒绝面的 `next:` 是 stderr 单行里的后缀
-- `SELF_REVIEW_OBLIGATIONS` 6 → 8 两行：`domain-before-rule`（派生规则先答四问：空值 · 未变 · 一对多 · 旧记录缺格）与 `field-provenance`（核到「谁写 · 谁读 · 在哪一步折叠」），`QUESTION_TITLES` 同步加两条；**规则表不新增一行**
+- `SELF_REVIEW_OBLIGATIONS` 6 → 8 两行：`domain-before-rule`（派生规则先答四问：空值 · 未变 · 一对多 · 旧记录缺格）与 `field-provenance`（核到「谁写 · 谁读 · 在哪一步折叠」），`QUESTION_TITLES` 同步加两条；**规则表不新增一行**。两处 pin 同批加：`packages/kairos/tests/skill-anatomy.test.ts` 钉的是那个 id 数组的**精确字面量**（标题「the self-review obligations are registered once — one home, no digraph fact」），`packages/kairos/tests/self-review-obligations.test.ts` 钉的是 `QUESTION_TITLES` 与两个 token —— 只加注册表两行而不同批改前一处，那个 suite 就变红
 - 既有两句的**更正**：`**Round logs**` 子句保留 `CDD_BLOCKED`（无冒号）与 `stderr` 两个 token（`self-review-obligations.test.ts` 的 pin），追加「已派发轮的结局由胶囊的 `reason:` + `end.logPath` 交付」；同族的 `**Read**` 句 —— `packages/kairos/skills/cdd-dev/SKILL.md` 的 `implement-wave` 节点里「a BLOCKED round's reason rides stderr」—— 同批改成与追加句同义（已派发失败轮的 `reason:` 行与日志坐标在 stdout 胶囊里）
 
 #### Steps
@@ -355,6 +362,7 @@ none
 - 界线不被省掉 — checkable: 新子句里 `CDD_BLOCKED_GATES` 的七行与两条裸 `cdd <verb>:` 行**并列出现**，而 `CDD_BLOCKED` 不在已派发轮的宣告集合里
 - 两个 token 仍在 — checkable: `clauseOf("cdd-dev", ".kairos/cdd/<slug>/logs/")` 仍含 `CDD_BLOCKED` 与 `stderr`
 - 注册表 6 → 8、问句集合未漂 — checkable: 从注册表删一行而测试不改 ⇒ 红
+- id 数组的 pin 与注册表同批走 — checkable: `packages/kairos/tests/skill-anatomy.test.ts` 里 `expect(SELF_REVIEW_OBLIGATIONS.map((row) => row.id))` 的字面量带上两条新 id，并且该文件在本任务的 Files 里；只加注册表两行而不改那一行字面量跑该 suite ⇒ 红
 
 #### Acceptance
 - `skill-anatomy` 与 `self-review-obligations` 两套 pin 都绿
@@ -389,11 +397,11 @@ Task 4, Task 7
 - `env/vcs/git.ts#GitClient#diffOf(base: string, path: string)` —— 第六个读：一个区间过滤到**一篇路径**的 diff，答 `{ added, removed, changedLines }` 或 `null`（读不出、或那篇不在版本控制里）；这是今日 `topLevel` · `isClean` · `head` · `pathsSince` · `commitsSince` 之外唯一新增的那一条
 - `LifecycleReads#docGrowthOf(frame, base: string | null)` —— 三态：`{ kind: "range", added, removed, changedLines }` · `{ kind: "unreadable" }` · `{ kind: "absent" }`；基线是**显式入参**，帧上只有目标文档那一格（帧上没有、也不该有 `dispatchBase`）；生产实现住在 `run/advance/reads.ts#AdvanceReads`
 - `LifecycleReads#brief` 的返回类型由同步改为 `(frame: FrameFacts) => Promise<BriefLanding>` —— 那一次区间读要等 git
-- `refs:` 表（brief 与 `--dry-run`）：路径形状的 token 交 `world.exists`，`#` 段按**原样子串**判在场（无声明形态清单）；两个面印的是**同一份派生** —— 表由 `LifecycleReads#brief` 在那一次答案里组出，落在 `run/advance/lifecycle.ts#BriefLanding` 新增的一格 `readonly refs?: string`（表本身，不是字节的再解析）；预览面由 `run/index.ts#Run#previewOf` 把这一格原样搬进 pass 支的 `refs` 格、`surface/render/preview.ts#Preview.passBlock` 摆一行。这一格的唯一产出处是 `AdvanceReads#brief`：预览侧不另判一次在场、也不重读 brief 的字节
-- `reach:` 段（**只给 wave 面的 brief**）：`docGrowthOf(frame, 上一轮的 base)` 的 `changedLines` 的 token → 计划里其余含它的行
+- `refs:` 表（brief 与 `--dry-run`）：路径形状的 token 交 `world.exists`，`#` 段按**原样子串**判在场（无声明形态清单）；两个面印的是**同一份派生** —— 表由 `LifecycleReads#brief` 在那一次答案里组出，落在 `run/advance/lifecycle.ts#BriefLanding` 新增的**三格**：`readonly refs?: string`（表本身，不是字节的再解析）· `readonly reach?: string` · `readonly hot?: string`。brief 的字节只有一处组：`run/advance/reads.ts#AdvanceReads#brief` 把这三格拼进 `content`（`reach:` 段与 `hot:` 行按 `refs:` 之后、`## Notes` 之前的顺序），`surface/render/brief.ts#BriefRenderer#render` 的第四个参数不承载它们，渲染侧不二次拼装。预览面由 `run/index.ts#Run#previewOf` 把 `refs` 这一格原样搬进 pass 支的 `refs` 格、`surface/render/preview.ts#Preview.passBlock` 摆一行 —— `reach` 与 `hot` 两格只进 wave 面的 brief，预览面不搬它们。这一格的唯一产出处是 `AdvanceReads#brief`：预览侧不另判一次在场、也不重读 brief 的字节
+- `reach:` 段（**只给 wave 面的 brief**）：`docGrowthOf(frame, 上一轮的 base)` 的 `changedLines` 的 token → 计划里其余含它的行；段落本身落在 `BriefLanding.reach` 这一格，与 `refs` 同一次答案
 - `DispatchFace.doc?: RoundDocGrowth` 一格 —— 由 `run/advance/lifecycle.ts#Lifecycle#faceOf` 从 `record.docGrowth` 照搬（不判条件）：这一格的所有者是本任务，Task 4 不声称它；胶囊那一行的打印者归 Task 7
 - `doc:` 格（胶囊）**读记录上的键**，不在渲染侧重算：值只来自 `face.doc`，在场判定只有一条 —— 键在；渲染侧不读 git、不问第二种在场
-- `hot:` 行：聚合住在 `run/advance/reads.ts#AdvanceReads`（走本线自己的 review 载体、按 cycle 序），行形 `hot: <path>#<section> — N findings across K rounds`，`line` 只随行显示、不进键；交付面是**任何 wave 面的 brief**（评审轮与 implement 轮的 brief 同一条规则，不按轮种收窄）
+- `hot:` 行：聚合住在 `run/advance/reads.ts#AdvanceReads`（走本线自己的 review 载体、按 cycle 序），行形 `hot: <path>#<section> — N findings across K rounds`，`line` 只随行显示、不进键；交付面是**任何 wave 面的 brief**（评审轮与 implement 轮的 brief 同一条规则，不按轮种收窄）；行本身落在 `BriefLanding.hot` 这一格
 
 #### Steps
 - token 的形状两条并要求 — checkable: 一份 token 至少含一个 `/` 且以已知扩展名（`.ts` · `.md` · `.json` · `.yml`）结尾；`end.cause` 这类成员访问与 `progress.json` 这种裸文件名既不算 resolved 也不算 unresolved
@@ -407,6 +415,7 @@ Task 4, Task 7
 - `reach:` 的名单有界 — checkable: 行号名单至多 12 个，超出时先列前 12 个、其后接 `… · <N> total`（`N` 是那个 token 在目标文档里被其余行提到的总行数）；一个被多行提到的 token 印出的名单不随文档长度增长
 - `Lifecycle#land` 的调用点加 `await` — checkable: 全仓没有同步消费 `LifecycleReads#brief` 的调用点
 - `refs:` 表在预览面与 brief 面各印一次 — checkable: 轮次 brief 与 `--dry-run` 各印一张 `refs:` 表，两处读同一派生 —— `Run#previewOf` 把 `BriefLanding.refs` 那一格原样搬进 `PreviewPass` 的 `refs` 格（不是自己再判一次在场），`Preview.passBlock` 只摆行；改一处，两个面的表同时变。成对的一侧是一份桩 `brief` 答出含某个 token 的表 ⇒ 落地的 brief 与预览印出的那一行逐字节相等，而 `Run#previewOf` 里没有第二次 `world.exists` 调用
+- 三样材料在 brief 的字节里各有一处 — checkable: 一条 `refs` / `reach` / `hot` 三格都非空的轮，落地的 brief 含这三样且 `reach:` 在 `refs:` 之后、`## Notes` 之前；同一轮 `--dry-run` 印的那张表与 brief 那张逐字节相等，`AdvanceReads#brief` 之外没有第二处拼这三样
 - 同批更新类型检查得到的字面量 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 绿，`packages/cdd-engine/src/run/advance/__tests__/advance.test.ts` 里那个 `LifecycleReads` 字面量带上 `docGrowthOf` 与改后的异步 `brief`（不靠 `as` 断言绕过）
 - 零新增门 — checkable: 规则表不新增一行
 
@@ -457,3 +466,4 @@ Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 10
 | v0.3 | 2026-12-01 | docs-fix 二轮 —— 评审 5 条 blocker 与 6 条 warn 按裁定落文：`run/advance/lifecycle.ts` 进 Task 4 的 Files，`Lifecycle#faceOf` 的三处写入（`end` 的断言 · `stop` 的推导 · `hop` 的蕴含）与 `DispatchFace.hop` 的 docstring 写成 Task 4 的 Step · `DispatchFace.doc` 那一格从 Task 4 移到 Task 10，Task 4 只留 `end` 与 `stop` · `run/advance/__tests__/advance.test.ts` 进 Task 2 · Task 6 · Task 10 的 Files，`docs/judging/__tests__/criteria.test.ts` 进 Task 6，三任务各加「同批更新类型检查得到的字面量」一条 · `carrierPathOf` 的三态收紧（只有 `missing` 读作缺席）归 Task 2 的 Produces 与 Steps，Task 4 改为引用 · 失败族行字节与显式缺席的臂从 Task 4 移到 Task 7，`commands.test.ts` 按断言分工并进 Task 7 的 Files · `doc: +N/−M` 的打印者归 Task 7（`CapsuleFacts.doc` 与 `Capsule#emit` 落位在摘要格之后）· 三处描述旧形状的注释各归其文件的拥有者 · Task 6 的 `#conclusionOf` 按存在性规则重写并点名 `FindingsCriterion` 的新报文一句、旧句退场 · 记录报文与胶囊 `reason:` 格同一读面 · `reach:` 的名单阈值与总数格式、四支落地与两条成对臂进 Task 10。 | [human] · Claude Opus 5 |
 | v0.4 | 2026-12-01 | docs-fix 三轮 —— 评审 4 条 blocker 与 2 条 warn 按裁定落文：`packages/cdd-engine/src/run/index.ts` 与 `packages/cdd-engine/src/surface/render/preview.ts` 进 Task 10 的 Files，`refs:` 表在预览面与 brief 面各印一次、读同一派生写成一步 · `#endNoteOf` 变成 `LifecycleReads` 上的读（`endNoteOf(frame)`），Task 3 的 Files 带上 `reads.ts` 与它的测试，face 的 `stop` 格承载停止词与那句报文、胶囊读 face 不重算 · Task 4 删掉与 `carrierPathOf` 语义重复的那条 `missing` 步 · Task 4 的 `stop` 改成读 `Ledger#crashedOf` 的答案，停止词回落只留一处 · `capsuleRows(null)` 的现实写成空行集、`next: (none)` 归板面且旧行为不动 · Task 11 那条「删掉 changeset 让检查变红」的臂换成点名包名与级别的可红臂。 | [human] · Claude Opus 5 |
 | v0.5 | 2026-12-01 | docs-fix 四轮 —— 评审 1 条 blocker 与 3 条 warn 按裁定落文：`StopWord` 由 Task 2 在 `run/ledger/ledger.ts` 一处定义（`EndedCause` 去掉 `completed`，再并上 `round-blocked` 与 `contract-violation` 两个记录面拒绝词），`CrashedRound.cause` 与 `Ledger#crashedOf` 的返回类型随之收窄，Task 4 的 `stop` 格改用它、`reasonValue` 首格不再需要断言 · `CapsuleFacts` 增第三格 `logPath`（值来自 `face.end.logPath`），`Capsule#emit` 把它转给 `capsuleRows`，坐标因此有了到渲染面的路径 · `BriefLanding` 增一格 `refs`，`Run#previewOf` 原样搬它、预览侧不重判在场 · spec 里没有任务承载的那几条臂逐条指派：promotion 不降级归 Task 2、不复活写者与摘要行按 `failed` 归 Task 4、板面不印 `doc:` 归 Task 7、死因可读与报文取日志自己那一行归 Task 3 · 同轮按 notes 收齐措辞：Task 4 那一句「胶囊与板面都读这一格」改成两处共的是同一条回落规则而不是同一个格子。 | [human] · Claude Opus 5 |
+| v0.6 | 2026-12-01 | docs-fix 五轮 —— 评审 1 条 blocker 与 6 条 warn 按裁定落文（6 条 warn 里 `DependsOn` 那一条归编排者的结构面，本轮只登记不写）：`packages/kairos/tests/skill-anatomy.test.ts` 进 Task 9 的 Files，id 数组的精确字面量 pin 写成同批的一步 · `Ledger#crashedOf` 的取值写成覆盖全部输入的全映射（「其余一律落 `contract-violation`」，未知 cause 因此不靠 cast 入闭集），Task 2 把 `CrashedRound` 与 `#crashedOf` 的 docstring 同批改写成步 · `endNoteOf(end: RoundEnd)` 改吃 `#book` 刚组好的那一个 `RoundEnd`（帧不带尾，读面因此不吃帧），Task 4 的调用点与 `#book` 的一次尾读同批写 · `run/advance/__tests__/advance.test.ts` 进 Task 1 的 Files，#561 的调用点臂点名宿主 · `BriefLanding` 加三格（`refs` · `reach` · `hot`），brief 字节的组装点与「预览面只搬 `refs`」写成一步 · `DispatchFace.status` 的 docstring 归 Task 4 的步。 | [human] · Claude Opus 5 |

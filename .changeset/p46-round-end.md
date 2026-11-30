@@ -24,6 +24,21 @@ a value inferred from a status word.
   sentence instead of a blank slot, and a record carrying `docGrowth` prints `doc: +N/−M` after
   the summary row and before the route rows. `cdd board` prints no `reason:` row and keeps
   `next: (none)` when it has no hop; with a hop it prints `next: <value>` and `reason: <reason>`.
+- **A carrier on disk that does not parse is a carrier, not an absence.** The ledger's carrier
+  lookup answers a coordinate from three states instead of two: the record's own `carrierPath`,
+  then the finalized carrier, then the draft the round wrote — and only a MISSING file reads as
+  absent. A file that is on disk while its JSON does not parse now answers ITS OWN path, where it
+  used to answer the empty coordinate that also meant "this round wrote no carrier". Four readings
+  move with it: the capsule's `handoff:` cell prints that path instead of the absent-carrier
+  sentence; `cdd board`'s artifact list gains a row for a broken review carrier (it can name the
+  coordinate now); its orphan list loses one, because a carrier on disk whose name carries no
+  round identity and whose bytes do not parse now reads as claimed; and a fix round's requesting
+  carrier resolves instead of landing on the absent side — the findings it reads stay empty, so
+  the dispositions a fix round owes are unchanged. The round-token content cell is unchanged: it
+  parses the JSON itself, so a broken carrier still reads `NO_CARRIER` there. The absent-carrier
+  sentence therefore means exactly one thing now — this round wrote no carrier. Older records are
+  untouched: a carrier that is not on disk (never written, or deleted since) still reads absent,
+  `carrierPath` stays optional, and nothing is backfilled.
 - **A new status word.** `UNREAD` joins the carrier statuses for a judge round whose carrier
   cannot be read, so "the conclusion was requested" and "the carrier handed none over" no longer
   share a spelling.

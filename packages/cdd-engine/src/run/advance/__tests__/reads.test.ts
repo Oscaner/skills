@@ -819,10 +819,16 @@ describe("the brief's material sections", () => {
     repoWrite(wired.repo, SPEC_REL, `${current}${text}\n`);
   };
 
-  /** `rounds` review records on the line, each carrier carrying one finding on `section`. */
-  const seedReviews = (wired: Wired, rounds: readonly number[], section: string): void => {
+  /** `rounds` review records on `line` (this wave line unless named), each carrier carrying one
+   *  finding on `section`. */
+  const seedReviews = (
+    wired: Wired,
+    rounds: readonly number[],
+    section: string,
+    line = "tasks-1",
+  ): void => {
     for (const cycle of rounds) {
-      wired.workspace.writeJson(`tasks-1-review-${cycle}.json`, {
+      wired.workspace.writeJson(`${line}-review-${cycle}.json`, {
         findings: [
           {
             severity: "warn",
@@ -833,7 +839,7 @@ describe("the brief's material sections", () => {
           },
         ],
       });
-      wired.ledger.recordRound("tasks-1", {
+      wired.ledger.recordRound(line, {
         op: "review",
         cycle,
         attempt: 1,
@@ -1051,6 +1057,32 @@ describe("the brief's material sections", () => {
     // Three findings across three rounds: N and K both print, and the row names the target
     // document plus the section — the two key cells — never the finding's line.
     const above = await wired.reads.brief({ ...wired.frame, round: 4 });
+    expect(above.hot).toBe(
+      "hot: docs/kairos/specs/p9-design.md#§3 — 3 findings across 3 rounds · lines 12",
+    );
+  }, 120_000);
+
+  it("aggregates this LINE's carriers only — a neighbour line on the same document stays out", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The plan line of the same slug judges the SAME document and lands three findings on §3:
+    // the count the gate reads would be reached the moment the aggregation crossed lines. The
+    // exclusion is the LINE's boundary, not the document's — the two lines judge one plan.
+    seedReviews(wired, [1, 2, 3], "§3", "plan");
+    // This wave line carries two of its own, one short of the gate.
+    seedReviews(wired, [1, 2], "§3");
+    const below = await wired.reads.brief({ ...wired.frame, round: 4 });
+    expect(below.hot).toBeUndefined();
+    // Those three neighbour carriers are REAL and readable — the silence above is the line's
+    // boundary, not an unread carrier (an unread one would count as zero just as quietly).
+    expect(
+      wired.carriers
+        .factsOf("plan", { op: "review", cycle: 1, attempt: 1 })
+        .findings?.map((finding) => finding.section),
+    ).toEqual(["§3"]);
+    // One more of THIS line's own findings reaches the gate, and `K` counts this line's rounds
+    // alone: the neighbour's three rounds never enter either number.
+    seedReviews(wired, [3], "§3");
+    const above = await wired.reads.brief({ ...wired.frame, round: 5 });
     expect(above.hot).toBe(
       "hot: docs/kairos/specs/p9-design.md#§3 — 3 findings across 3 rounds · lines 12",
     );

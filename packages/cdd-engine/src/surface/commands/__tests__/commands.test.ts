@@ -32,6 +32,7 @@ import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/ini
 import type { BaseArtifact, BaseRead, BaseWrite } from "../../../env/workspace/base-artifact.ts";
 import type { FrameRequest } from "../../../run/advance/frame.ts";
 import { AdvanceReads } from "../../../run/advance/reads.ts";
+import type { PreFlightVerdict } from "../../../run/gate/preflight.ts";
 import type {
   AdvanceOutcome,
   NextHop,
@@ -621,6 +622,52 @@ describe("the exit-code table", () => {
     expect(code).toBe(1);
     expect(harness.stderr.startsWith("CDD_BLOCKED: ")).toBe(true);
     expect(harness.stderr).toContain("pid 42");
+  });
+
+  it("chooses the structure leg's channel per row — anchored, bare, and the no-row gap", async () => {
+    // The anchor is ONE judgment over the verdict's row, so all three kinds read through the
+    // same shell: a row `CDD_BLOCKED_GATES` names keeps the anchor, `graph` keeps its own bare
+    // `cdd <verb>:` face, and the gate-less double-gap verdict — a LEGAL structure pass with no
+    // row behind it — lands on that same bare anchor with the word table's sentence. The body's
+    // own bytes are pinned in `render.test.ts`; what this file decides is the PREFIX they print
+    // under, which is why the two faces cannot substitute for each other.
+    const blocked = async (
+      verdict: PreFlightVerdict,
+    ): Promise<{ readonly code: number; readonly stderr: string }> => {
+      const harness = new Harness({
+        run: stubRun(
+          { advance: [], preview: [] },
+          { advance: { kind: "blocked", leg: "structure", verdict, checked: [] } },
+        ),
+      });
+      const code = await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
+      return { code, stderr: harness.stderr };
+    };
+    const anchored = await blocked({
+      ok: false,
+      gate: "tree-clean",
+      reason: "dirty-tree",
+      order: ["tree-clean"],
+      checked: [],
+    });
+    expect(anchored.code).toBe(1);
+    expect(anchored.stderr.startsWith("CDD_BLOCKED: tree-clean")).toBe(true);
+    const bare = await blocked({
+      ok: false,
+      gate: "graph",
+      reason: "graph",
+      order: ["tree-clean", "graph"],
+      checked: [],
+    });
+    expect(bare.code).toBe(1);
+    expect(bare.stderr.startsWith("cdd implement: graph")).toBe(true);
+    expect(bare.stderr).not.toContain("CDD_BLOCKED");
+    // The third cell is the one a row-shaped reading misses: no `gate`, one declared sentence,
+    // and no byte degrading into `undefined`.
+    const gap = await blocked({ ok: true, order: ["tree-clean"], checked: [] });
+    expect(gap.code).toBe(1);
+    expect(gap.stderr.split("\n")[0]).toBe(`cdd implement: ${WORDS.refusal.doubleGap}`);
+    expect(gap.stderr).not.toContain("undefined");
   });
 
   it("renders one dispatch step's capsule from the step's own cells, then the rows that ran", async () => {

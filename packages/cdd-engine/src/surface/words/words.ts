@@ -171,6 +171,10 @@ export interface RefusalWords {
   /** The `no-host` station's sentence — the one pre-dispatch row whose conclusion is a
    *  whole sentence rather than a fill of the round's own facts. */
   readonly noHost: string;
+  /** The takeover request that no leg could authorize — the double-gap sentence. It is the
+   *  ONE refusal body with no ROW behind it: its verdict passed the structure leg, so it
+   *  carries no `gate`, and this cell is the whole declared answer. */
+  readonly doubleGap: string;
   /** The carrier-mismatch station's token (the sentence itself is the carrier line's). */
   readonly carrier: string;
 }
@@ -475,6 +479,7 @@ export const WORDS = {
     },
     carrier: "carrier-mismatch",
     noHost: "no host harness detected (run cdd from within a supported harness)",
+    doubleGap: "cannot dispatch --recover — nothing to take over · nothing to reopen",
   },
   checked: {
     heading: "checked:",
@@ -743,6 +748,11 @@ export class Words {
    *  their own names (the gate's closed vocabulary IS the printed word). */
   refusalRow(row: PreFlightGateName): string {
     return (WORDS.refusal.stations as Readonly<Record<string, string>>)[row] ?? row;
+  }
+
+  /** The double-gap takeover's sentence — the refusal body of a verdict that carries no row. */
+  refusalDoubleGap(): string {
+    return WORDS.refusal.doubleGap;
   }
 
   /** One named refusal reason's word. `held` answers the held report's template (the

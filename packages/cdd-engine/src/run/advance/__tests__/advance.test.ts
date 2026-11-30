@@ -1529,6 +1529,53 @@ describe("the drift reopen and the closure terminal", () => {
     expect(fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
   });
 
+  it("routes a closed document line to the closure when its fix bound its own bytes, and to the review when it did not", async () => {
+    // The hop after a fix on a document line, read off `NextRoutes#nextOf` through the
+    // injected `touchedDoc` fixture — the BOOLEAN's routing consequence, not the guard that
+    // produced it (the guard itself is pinned on the production read in `reads.test.ts`).
+    const hopAfterFix = async (touched: boolean) => {
+      const fx = fixture();
+      oneTaskPlan(fx);
+      fx.carriedByKey.set("review:1", {
+        findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+        status: null,
+      });
+      expect(
+        (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
+      ).toBe("dispatch");
+      const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+      writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
+      fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+      fx.carriedByKey.set("fix:1", {
+        findings: null,
+        status: "APPROVED",
+        dispositions: { F1: { status: "fixed" } },
+      });
+      fx.touchedDoc.value = touched;
+      expect(
+        (await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL })).kind,
+      ).toBe("dispatch");
+      const frame = fx.frame.of({ command: "review", type: "phase-spec", spec: SPEC_REL });
+      expect(frame.kind).toBe("frame");
+      if (frame.kind !== "frame") throw new Error("the fixture's frame did not assemble");
+      // The doc line's own seat: a phase whose plan is not written yet is exactly the #561
+      // shape (`planPath === null`), so the hop is read over that input.
+      return fx.pipeline.hopOf({ ...frame.pipeline, graph: null, planPath: null });
+    };
+    // Touched: the fix bound the bytes it produced, so the line closes on them and the hop is
+    // the closure side — no dispatchable hop, the closed line's own entry.
+    const bound = await hopAfterFix(true);
+    expect(bound.reason).toBe("closed-line");
+    expect(bound.hop).toBeNull();
+    expect(NextRoutes.onExitSide(bound.route)).toBe(true);
+    expect(bound.route).not.toEqual({ kind: "review" });
+    // Untouched: nothing was bound, the document moved past the reviewed digest, and the SAME
+    // fixture answers the drift reopen.
+    const unbound = await hopAfterFix(false);
+    expect(unbound.route).toEqual({ kind: "review" });
+    expect(unbound.reason).toBe("doc-drift");
+  });
+
   it("keeps an untouched fix from binding bytes it never delivered", async () => {
     const fx = fixture();
     oneTaskPlan(fx);

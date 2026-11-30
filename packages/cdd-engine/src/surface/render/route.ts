@@ -39,6 +39,7 @@ import type {
   CheckedReading,
   CheckedRow,
   InFlightWord,
+  PreFlightGateName,
   PreFlightReason,
   PreFlightVerdict,
 } from "../../run/gate/preflight.ts";
@@ -194,16 +195,57 @@ export class RouteRenderer {
     return words.inFlightTargetGone((targetGone ?? []) as readonly TargetFact[]);
   }
 
-  /** The refusal's ONE line, without the channel anchor: `<token> · <sentence>`. `fill` is
-   *  the template's own value where the reason word carries one — a graph refusal's
+  /** The refusal's ONE line, without the channel anchor: `<token> · <sentence>` — or, on the
+   *  verdict that carries no row, the word table's double-gap sentence alone.
+   *
+   *  TWO ANCHOR FACES read this body, and which one prints it is decided by the ROW:
+   *  `surface/index.ts#writeStructureBlocked` puts the `CDD_BLOCKED:` anchor in front of the
+   *  rows that own that channel (`CDD_BLOCKED_GATES`) and the `cdd <verb>:` command anchor in
+   *  front of the two that keep their own face (`graph` · `plan-ledger`). The no-gate verdict
+   *  takes the command anchor: it is not a row refusing, so no channel owns it. That absence
+   *  is NOT an error — a `--recover` dispatch whose takeover no leg authorizes answers a
+   *  structure leg that PASSED, and its sentence is the declared `WORDS.refusal.doubleGap`.
+   *  `fill` is the template's own value where the reason word carries one — a graph refusal's
    *  violation count, or the filled holder report a `held` refusal prints (the gate's own
    *  reading carries the pid, never the holder's command line). An absent fill never leaves a
    *  `{slot}` in the byte: the row falls back to the closed form the checked face prints. */
   refusalBody(verdict: RefusalVerdict, fill?: string | null): string {
     if (RouteRenderer.isLine(verdict)) return RouteRenderer.#lineCause(verdict);
-    const stage = verdict.gate;
+    const stage = RouteRenderer.#rowWord(verdict.gate, this.#words);
+    if (verdict.gate === undefined) return stage;
     const sentence = this.#reasonSentence(verdict, fill ?? null);
-    return sentence === null ? `${stage}` : `${stage} · ${sentence}`;
+    return sentence === null ? stage : `${stage}${this.#words.refusalWords().join}${sentence}`;
+  }
+
+  /** One structure refusal's row word — an EXHAUSTIVE read of the gate's closed row set, so a
+   *  row that joins the vocabulary does not compile here until it names its word. `undefined`
+   *  is a DECLARED arm, not a default: it is the double-gap takeover, a legal verdict that
+   *  passed the structure leg and therefore carries no row. The `default` arm receives `never`
+   *  at compile time and exists only for a value constructed outside the set (`as`), which a
+   *  closed union cannot forbid at runtime — it throws WITH the offending value as the cause,
+   *  so a byte never degrades into the string `undefined`. */
+  static #rowWord(gate: PreFlightGateName | undefined, words: Words): string {
+    switch (gate) {
+      case undefined:
+        return words.refusalDoubleGap();
+      case "tree-clean":
+      case "in-flight":
+      case "graph":
+      case "plan-ledger":
+      case "doc-contract":
+      case "no-host":
+      case "carrier":
+      case "dispatch-input":
+      case "artifact":
+        return words.refusalRow(gate);
+      default: {
+        const unclassified: never = gate;
+        throw new Error(
+          `RouteRenderer: "${String(unclassified)}" is not a declared pre-flight row`,
+          { cause: unclassified },
+        );
+      }
+    }
   }
 
   /** The refusal's detail rows, already indented as the channel prints them. The wave gate's

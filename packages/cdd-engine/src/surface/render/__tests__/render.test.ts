@@ -21,6 +21,7 @@ import { regradeNote } from "../../../docs/judging/criteria.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { ProvisionStep } from "../../../env/provision/init.ts";
+import type { LineRowRefusal } from "../../../run/advance/drift-station.ts";
 import type { UsageReason } from "../../../run/advance/frame.ts";
 import type { NextHop } from "../../../run/advance/next.ts";
 import type { WaveVerdict } from "../../../run/advance/wave.ts";
@@ -480,6 +481,84 @@ describe("the route face — one assembly point", () => {
     expect(route.refusalBody(graph, "3")).toBe(
       `graph · ${words.refusalReason("graph").replace("{count}", "3")}`,
     );
+  });
+
+  it("renders the no-row verdict as the declared double-gap sentence, never `undefined`", () => {
+    // The double-gap takeover — `--recover` on a clean tree with no record to take over and no
+    // reopen request. The structure leg PASSED, so the verdict carries no row: a LEGAL input,
+    // which is why `undefined` is a declared arm of the row read rather than a default.
+    const doubleGap: PreFlightVerdict = { ok: true, order: ["tree-clean"], checked: [] };
+    const body = route.refusalBody(doubleGap);
+    // The word table owns the whole sentence (the `cdd <verb>:` anchor belongs to the
+    // surface's `cdd <verb>:` branch, so the cell starts at the command word).
+    expect(body).toBe(words.refusalWords().doubleGap);
+    expect(body.startsWith("cannot dispatch --recover")).toBe(true);
+    expect(body).not.toContain("undefined");
+    // The NEIGHBOUR arm: a verdict that carries a row keeps its own row bytes and never takes
+    // this cell — a row that refused is not a takeover the tree could not authorize.
+    const row: PreFlightVerdict = {
+      ok: false,
+      gate: "tree-clean",
+      reason: "dirty-tree",
+      order: ["tree-clean"],
+      checked: [],
+    };
+    expect(route.refusalBody(row)).not.toBe(words.refusalWords().doubleGap);
+    expect(route.refusalBody(row)).toBe(`tree-clean · ${words.refusalReason("dirty-tree")}`);
+  });
+
+  it("keeps the four legitimate refusal faces byte-identical", () => {
+    // The structure leg (a named reason).
+    const structure: PreFlightVerdict = {
+      ok: false,
+      gate: "graph",
+      reason: "graph",
+      order: ["tree-clean", "graph"],
+      checked: [],
+    };
+    expect(route.refusalBody(structure, "2")).toBe(
+      `graph · ${words.refusalReason("graph").replace("{count}", "2")}`,
+    );
+    // A station row: the row word IS its body, and the conclusion it carries prints as the
+    // first detail row after the anchor.
+    const station: PreFlightVerdict = {
+      ok: false,
+      gate: "no-host",
+      order: ["tree-clean", "no-host"],
+      checked: [],
+      details: [words.refusalWords().noHost],
+    };
+    expect(route.refusalBody(station)).toBe(words.refusalRow("no-host"));
+    // The station's own body is printed with the two-space anchor gap the surface's byte
+    // contract carries (`  derived:` and its siblings), so the row keeps its indentation.
+    expect(route.refusalDetails(station)).toEqual([`  ${words.refusalWords().noHost}`]);
+    // The wave gate's line verdict.
+    const wave: WaveVerdict = { ok: false, reason: "split", open: [1], phases: [] };
+    expect(route.refusalBody(wave)).toBe("split");
+    // A closed document line's own row.
+    const closed: LineRowRefusal = { ok: false, leg: "line", reason: "closed-line" };
+    expect(route.refusalBody(closed)).toBe("closed-line");
+  });
+
+  it("throws with the offending value as the cause on a verdict built outside the closed set", () => {
+    // The closed union cannot forbid an `as`-constructed value, so the one shape the compiler
+    // cannot reach is guarded at runtime — and it must never degrade into the byte `undefined`.
+    const forged = {
+      ok: false,
+      gate: "not-a-row",
+      order: [],
+      checked: [],
+    } as unknown as PreFlightVerdict;
+    let caught: unknown = null;
+    try {
+      route.refusalBody(forged);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    const thrown = caught as Error;
+    expect(thrown.message).toContain(`"not-a-row" is not a declared pre-flight row`);
+    expect(thrown.cause).toBe("not-a-row");
   });
 
   it("renders the wave board's three sections with the table's markers and legend", () => {

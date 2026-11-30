@@ -32,7 +32,7 @@ import { ArtifactReads } from "../artifact-reads.ts";
 import { ArtifactIdentity, Artifacts } from "../artifacts.ts";
 import { CarrierLine, CarrierMismatchError } from "../carrier-line.ts";
 import { RoundIdentity } from "../identity.ts";
-import { Ledger, type RoundRecord } from "../ledger.ts";
+import { type EndedCause, Ledger, type RoundLogTail, type RoundRecord } from "../ledger.ts";
 import { ReviewedIdentity } from "../reviewed.ts";
 import { Rulings } from "../rulings.ts";
 
@@ -122,6 +122,69 @@ describe("the round identity", () => {
     expect(
       () => new RoundIdentity({ line: "tasks-1", op: "implement", cycle: 0, attempt: 1 }),
     ).toThrow(/positive integer/);
+  });
+});
+
+describe("the two round cells", () => {
+  it("passes `end` and `docGrowth` from the init through the record literal", () => {
+    const { ledger } = fixture();
+    const end = {
+      cause: "over-budget" as const,
+      logPath: ".kairos/cdd/p9/tasks-1-implement-1.log",
+      logTail: { kind: "tail" as const, lines: ["one", "two"] },
+    };
+    ledger.recordRound("tasks-1", {
+      op: "implement",
+      cycle: 1,
+      end,
+      docGrowth: { added: 12, removed: 3 },
+    });
+    // The record is read BACK from the workspace document, so these are the persisted cells.
+    const [record] = ledger.rounds("tasks-1");
+    expect(record?.end).toEqual(end);
+    expect(record?.docGrowth).toEqual({ added: 12, removed: 3 });
+  });
+
+  it("leaves an unsupplied cell ABSENT — no derivation, no backfill", () => {
+    const { ledger } = fixture();
+    // One cell supplied, the other not: only the second is a missing key.
+    ledger.recordRound("tasks-1", {
+      op: "implement",
+      cycle: 1,
+      docGrowth: { added: 1, removed: 0 },
+    });
+    const [record] = ledger.rounds("tasks-1");
+    expect(record?.end).toBeUndefined();
+    // The KEY is absent, not null-filled: presence is the whole fact this column carries.
+    expect(record !== undefined && "end" in record).toBe(false);
+    expect(record?.docGrowth).toEqual({ added: 1, removed: 0 });
+  });
+
+  it("declares exactly six ended causes, none of them a verdict word", () => {
+    const causes: readonly EndedCause[] = [
+      "completed",
+      "child-exit",
+      "spawn-failure",
+      "over-budget",
+      "stalled",
+      "signal",
+    ];
+    expect(new Set(causes).size).toBe(6);
+    // `blocked` answers WHETHER the round passed, not HOW it stopped — it is not a cause.
+    // @ts-expect-error — the closed set refuses the verdict vocabulary.
+    const verdictWord: EndedCause = "blocked";
+    expect(verdictWord).toBe("blocked");
+  });
+
+  it("carries the log tail's two facts apart — a read tail and an unreadable one", () => {
+    const read: RoundLogTail = { kind: "tail", lines: [] };
+    const unreadable: RoundLogTail = { kind: "unreadable" };
+    expect(read.kind).toBe("tail");
+    expect(unreadable.kind).toBe("unreadable");
+    // A bare string list cannot answer "could not read" — the second fact needs its own arm.
+    // @ts-expect-error — `readonly string[]` is no longer a legal tail.
+    const bare: RoundLogTail = [];
+    expect(bare).toEqual([]);
   });
 });
 

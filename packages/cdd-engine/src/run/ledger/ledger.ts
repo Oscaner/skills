@@ -63,6 +63,41 @@ export interface RoundViolation {
   readonly message: string;
 }
 
+/** How one dispatched round STOPPED — the six words that answer only `how`, never `whether`.
+ *  A round that ran to the end and failed its judgment is `completed`: losing the verdict is
+ *  not a way of stopping, which is why `contract-violation` is not a member. The last three
+ *  words are the dispatch seam's own termination vocabulary (`over-budget` · `stalled` ·
+ *  `signal`); the first three are this record's — who ended the round. */
+export type EndedCause =
+  | "completed"
+  | "child-exit"
+  | "spawn-failure"
+  | "over-budget"
+  | "stalled"
+  | "signal";
+
+/** The round log's tail AS THAT ONE READ ANSWERED IT — two facts, never one: a log that read
+ *  (even with no non-blank line in it) and a log that could not be read at all. A single
+ *  string list cannot carry both, and each face that prints a tail owes its own sentence. */
+export type RoundLogTail =
+  | { readonly kind: "tail"; readonly lines: readonly string[] }
+  | { readonly kind: "unreadable" };
+
+/** How one round ended, as the booking step recorded it: the deciding cause, the log's own
+ *  coordinate and the tail the step read at close time. */
+export interface RoundEnd {
+  readonly cause: EndedCause;
+  readonly logPath: string;
+  readonly logTail: RoundLogTail;
+}
+
+/** The growth the round's target document took across the round's own range — measured ONCE
+ *  at booking time by the one diff read, never re-derived from a file at read time. */
+export interface RoundDocGrowth {
+  readonly added: number;
+  readonly removed: number;
+}
+
 /** One dispatched round's record: its identity cells, the dispatch baseline, the verdict,
  *  its graded violations and the carrier digest the engine wrote. */
 export interface RoundRecord {
@@ -81,6 +116,12 @@ export interface RoundRecord {
    *  remembers is the file the round actually wrote, which a re-dispatch's ladder can no
    *  longer derive. */
   readonly carrierPath?: string | null;
+  /** How the round ended. ABSENT means the column did not exist when the record was written:
+   *  no reader derives one, fills one in, or folds an absent key into `completed`. */
+  readonly end?: RoundEnd;
+  /** The document growth the round measured — same absence rule as `end`: the key's presence
+   *  is the only fact that says a measurement happened. */
+  readonly docGrowth?: RoundDocGrowth;
 }
 
 /** The writable shape of one round record — the identity cells a seeding caller may leave
@@ -93,6 +134,8 @@ export interface RoundRecordInit {
   readonly verdict?: RoundVerdict;
   readonly violations?: readonly RoundViolation[];
   readonly carrierDigest?: string | null;
+  readonly end?: RoundEnd;
+  readonly docGrowth?: RoundDocGrowth;
 }
 
 /** The progress document's four counter cells — the frozen key set at zero. This tree
@@ -339,6 +382,10 @@ export class Ledger {
       verdict: init.verdict ?? { treeClean: true, targetAction: true },
       violations: init.violations ?? [],
       carrierDigest: init.carrierDigest ?? null,
+      // A cell the caller did not supply leaves NO key: presence is the fact, so an absent
+      // measurement must serialize as an absent key rather than a null a reader could fill.
+      ...(init.end === undefined ? {} : { end: init.end }),
+      ...(init.docGrowth === undefined ? {} : { docGrowth: init.docGrowth }),
     };
     const at = records.findIndex(
       (candidate) =>

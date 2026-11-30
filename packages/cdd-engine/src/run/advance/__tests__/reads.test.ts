@@ -40,6 +40,7 @@ import {
 import { Env } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
+import { GitClient } from "../../../env/vcs/git.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Child } from "../../dispatch/child.ts";
@@ -196,6 +197,22 @@ const NO_BAND_PROMPTS: PromptBandReads = {
   clauses: () => ({}),
 };
 
+/** The git seam stand-in: ONLY `pathsSince` is scripted. Every other read stays the real
+ *  `GitClient` over the temp tree, so this arm is about the one range the guard measures and
+ *  the stub cannot vouch for a fact it does not answer. */
+class ScriptedGit extends GitClient {
+  readonly #answer: readonly string[] | null;
+
+  constructor(cwd: string, answer: readonly string[] | null) {
+    super(cwd);
+    this.#answer = answer;
+  }
+
+  override async pathsSince(): Promise<readonly string[] | null> {
+    return this.#answer;
+  }
+}
+
 /** One wired step over a temp tree. */
 interface Wired {
   readonly repo: string;
@@ -210,7 +227,11 @@ interface Wired {
 /** One dispatch step over a fresh fixture, with the prompt band fixed to `prompts`. The host
  *  is a READ FUNCTION because the environment can move between the gate and the frame read —
  *  the one shape the step's re-judge exists for. */
-const wire = (prompts: PromptBandReads, host: string | (() => string) = "claude"): Wired => {
+const wire = (
+  prompts: PromptBandReads,
+  host: string | (() => string) = "claude",
+  gitOf: (repo: string) => GitClient = (repo) => new GitClient(repo),
+): Wired => {
   const repo = fixtureRepo();
   const env = new Env({ baseName: "base.json", cwd: repo });
   const clock = env.process.clock;
@@ -244,7 +265,7 @@ const wire = (prompts: PromptBandReads, host: string | (() => string) = "claude"
     paths: env.paths,
     workspace,
     clock,
-    git: env.vcs.git,
+    git: gitOf(repo),
     ledger,
     lines,
     carriers,
@@ -384,8 +405,43 @@ describe("the dispatch frame's production read", () => {
   }, 120_000);
 });
 
-/** The frame facts' own shape guard — a step read without a graph cannot judge the wave. */
-describe("the fixture's frame", () => {
+/** The round's own-bytes read — the ONE guard that decides whether a fix bound the input it
+ *  edits. Each arm drives `AdvanceReads#touchedDoc` itself (the production read), over a git
+ *  seam whose only scripted answer is the range's path set. */
+describe("the touched-document read", () => {
+  it("answers true when the frame's DOCUMENT is the touched path, with no plan to fall back to", async () => {
+    const wired = wire(
+      new PromptBandsRenderer(),
+      "claude",
+      (repo) => new ScriptedGit(repo, [SPEC_REL]),
+    );
+    // A document-binding frame with NO plan: the document is the input the round edits, so the
+    // read must measure `doc` and not only the plan a fallback would name.
+    expect(await wired.reads.touchedDoc({ ...wired.frame, planPath: null }, "base-sha")).toBe(true);
+  }, 120_000);
+
+  it("answers true on the fallback arm — no document, the plan is the touched path", async () => {
+    const wired = wire(
+      new PromptBandsRenderer(),
+      "claude",
+      (repo) => new ScriptedGit(repo, [PLAN_REL]),
+    );
+    expect(await wired.reads.touchedDoc({ ...wired.frame, doc: null }, "base-sha")).toBe(true);
+  }, 120_000);
+
+  it("answers false when the range touched another path", async () => {
+    const wired = wire(
+      new PromptBandsRenderer(),
+      "claude",
+      (repo) => new ScriptedGit(repo, [PLAN_REL]),
+    );
+    expect(await wired.reads.touchedDoc({ ...wired.frame, planPath: null }, "base-sha")).toBe(
+      false,
+    );
+  }, 120_000);
+});
+
+/** The frame facts' own shape guard — a step read without a graph cannot judge the wave. */ describe("the fixture's frame", () => {
   it("declares the graph the step judges (a silent fixture would pass vacuously)", () => {
     const wired = wire(NO_BAND_PROMPTS);
     expect(wired.frame.graph).not.toBeNull();

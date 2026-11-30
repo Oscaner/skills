@@ -186,6 +186,22 @@ class CountingRunner implements ChildRunner {
   }
 }
 
+/** The git seam stand-in for the range read: records every baseline it was asked to measure
+ *  from and answers a range with no change. Both material readers go through it, so the two
+ *  ends one round asks for are visible in one list. */
+class RecordingGit extends GitClient {
+  readonly bases: string[] = [];
+
+  override async diffOf(base: string): Promise<{
+    added: number;
+    removed: number;
+    changedLines: readonly number[];
+  }> {
+    this.bases.push(base);
+    return { added: 0, removed: 0, changedLines: [] };
+  }
+}
+
 /** A prompt-band read that declares NO band: the render an environment with no matching row
  *  produces. It is the injection point that makes the empty-render arm reachable without a
  *  fabricated document — the band table itself is a render face, not this segment's. */
@@ -345,6 +361,29 @@ const wire = (
   return { repo, env, workspace, carriers, reads, lifecycle, ledger, runner, frame };
 };
 
+/** One logged file in the fixture's workspace, answering its repo-relative coordinate. The
+ *  workspace's text write face does not create intermediate directories (its callers land a
+ *  file in the workspace root), so the log's own segment is made here. */
+const logged = (wired: Wired, text: string): string => {
+  mkdirSync(path.join(wired.workspace.path, "logs"), { recursive: true });
+  wired.workspace.writeText("logs/round.log", text);
+  return String(wired.workspace.relOf("logs/round.log"));
+};
+
+/** One file written on the REPO basis — the document a read scans, not a workspace artifact. */
+const repoWrite = (repo: string, rel: string, text: string): void => {
+  const absolute = path.join(repo, rel);
+  mkdirSync(path.dirname(absolute), { recursive: true });
+  writeFileSync(absolute, text, "utf8");
+};
+
+/** Commit every pending change in one fixture repo — the range a growth read measures. */
+const commitAll = (repo: string, message: string): void => {
+  const identity = ["-c", "user.name=reads", "-c", "user.email=reads@oscaner.dev"];
+  spawnSync("git", ["-C", repo, ...identity, "add", "-A"], { encoding: "utf8" });
+  spawnSync("git", ["-C", repo, ...identity, "commit", "-qm", message], { encoding: "utf8" });
+};
+
 afterEach(() => {
   for (const directory of created.splice(0)) rmSync(directory, { recursive: true, force: true });
 });
@@ -448,15 +487,6 @@ describe("the touched-document read", () => {
  *  the production `AdvanceReads#logTailOf` over a file the fixture really wrote, so both limits
  *  and both answer states are the shipped ones. */
 describe("the round log's tail read", () => {
-  /** One logged file in the fixture's workspace, answering its repo-relative coordinate. */
-  const logged = (wired: Wired, text: string): string => {
-    // The workspace's text write face does not create intermediate directories (its callers
-    // land a file in the workspace root), so the log's own segment is made here.
-    mkdirSync(path.join(wired.workspace.path, "logs"), { recursive: true });
-    wired.workspace.writeText("logs/round.log", text);
-    return String(wired.workspace.relOf("logs/round.log"));
-  };
-
   /** The UTF-8 length of one text, as the read measures it. */
   const bytesOf = (text: string): number => Buffer.byteLength(text, "utf8");
 
@@ -530,6 +560,402 @@ describe("the round log's tail read", () => {
     expect(wired.reads.logTailOf("logs/absent.log")).toEqual({ kind: "unreadable" });
     const empty = logged(wired, "");
     expect(wired.reads.logTailOf(empty)).toEqual({ kind: "tail", lines: [] });
+  }, 120_000);
+});
+
+/** The ending's ONE sentence — the message both hard entries book and the bytes the capsule's
+ *  `reason:` cell prints. Every arm drives the production read over the tail the production
+ *  tail read answered, so the pair under test is the shipped chain, never a hand-built value. */
+describe("the round's end note", () => {
+  /** The note one log's ending earns, through the production tail read. */
+  const noteOf = (wired: Wired, log: string): string =>
+    wired.reads.endNoteOf({
+      cause: "child-exit",
+      logPath: log,
+      logTail: wired.reads.logTailOf(log),
+    });
+
+  it("answers ONE sentence for both shapes of an empty tail — no lines and all-blank lines", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The two shapes are the same FACT (the tail read, and nothing to read in it), so the
+    // sentence is divided by the answer's arm and not by what the log happened to contain.
+    const empty = noteOf(wired, logged(wired, ""));
+    const blank = noteOf(wired, logged(wired, "\n\n  \n"));
+    expect(empty).toBe(AdvanceReads.END_NOTE_EMPTY);
+    expect(blank).toBe(empty);
+  }, 120_000);
+
+  it("answers a DIFFERENT, non-empty sentence for a coordinate that could not be read", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // A coordinate the record points at without guaranteeing it opens (`Child#openLog`'s
+    // fail-open arm) is the second fact, never the first one's sentence.
+    const missing = wired.reads.endNoteOf({
+      cause: "spawn-failure",
+      logPath: "logs/absent.log",
+      logTail: wired.reads.logTailOf("logs/absent.log"),
+    });
+    expect(missing).toBe(AdvanceReads.END_NOTE_UNREADABLE);
+    expect(missing).not.toBe(AdvanceReads.END_NOTE_EMPTY);
+  }, 120_000);
+
+  it("takes the last NON-BLANK line and cuts it to 200 characters, not bytes and not the line", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // 5 KB on one line: the tail read keeps the line's head (4 KB of bytes), and the note cuts
+    // THAT to 200 characters. A byte cut of 200 would answer a shorter prefix on any multi-byte
+    // text, and the whole line is what the note exists to shorten.
+    const line = `last-line-${"y".repeat(5000)}`;
+    const note = noteOf(wired, logged(wired, `earlier\n${line}\n`));
+    expect(note).toBe(line.slice(0, AdvanceReads.END_NOTE_CHARS));
+    expect(note).toHaveLength(200);
+    expect(note).not.toBe(line);
+  }, 120_000);
+
+  it("names the log's own last line even after the line ceiling dropped the earlier ones", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const lines = Array.from({ length: 25 }, (_unused, index) => `line-${index}`);
+    // The tail keeps the last twenty; the note is the log's END, never the oldest surviving row
+    // and never a line the ceiling already dropped.
+    const note = noteOf(wired, logged(wired, `${lines.join("\n")}\n`));
+    expect(note).toBe("line-24");
+    expect(note).not.toBe("line-0");
+    expect(note).not.toBe("line-5");
+  }, 120_000);
+});
+
+/** The target document's growth — the read both the record's `docGrowth` key and the `reach:`
+ *  section derive from. Three answers, and the arms below keep them apart. */
+describe("the target document's growth read", () => {
+  it("answers `absent` when there is no baseline or no target document", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // No baseline: nothing to measure the range FROM, which is not a zero change.
+    expect(await wired.reads.docGrowthOf(wired.frame, null)).toEqual({ kind: "absent" });
+    // No target document: nothing to measure the range ON.
+    expect(await wired.reads.docGrowthOf({ ...wired.frame, doc: null }, "base-sha")).toEqual({
+      kind: "absent",
+    });
+  }, 120_000);
+
+  it("answers `unreadable` for a path the range cannot measure", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const base = await new GitClient(wired.repo).head();
+    if (base === null) throw new Error("the fixture repo has no head");
+    // A document outside version control has no range: a zero diff here would report a file
+    // nobody measured as untouched, which is the one thing this read refuses to say.
+    const absent = { ...wired.frame, doc: "docs/kairos/specs/untracked.md" as RepoPath };
+    expect(await wired.reads.docGrowthOf(absent, base)).toEqual({ kind: "unreadable" });
+    // …and a baseline the repository cannot resolve is the same answer.
+    expect(await wired.reads.docGrowthOf(wired.frame, "no-such-sha")).toEqual({
+      kind: "unreadable",
+    });
+  }, 120_000);
+
+  it("answers the range's counts and the CURRENT lines it covers", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const base = await new GitClient(wired.repo).head();
+    if (base === null) throw new Error("the fixture repo has no head");
+    repoWrite(wired.repo, SPEC_REL, "line one\nline two\nline three\n");
+    commitAll(wired.repo, "seed the three lines");
+    const before = await new GitClient(wired.repo).head();
+    if (before === null) throw new Error("the seeded commit has no head");
+    // Line 2 rewritten, line 4 appended — the two edits one round would have produced.
+    repoWrite(wired.repo, SPEC_REL, "line one\nline TWO\nline three\nline four\n");
+    commitAll(wired.repo, "edit the spec");
+    expect(await wired.reads.docGrowthOf(wired.frame, before)).toEqual({
+      kind: "range",
+      added: 2,
+      removed: 1,
+      changedLines: [2, 4],
+    });
+    // The baseline is the ARGUMENT, not a frame cell: the same tree measured from its first
+    // commit answers the whole edit, which is the pair that proves the caller picks the range.
+    expect(await wired.reads.docGrowthOf(wired.frame, base)).toEqual({
+      kind: "range",
+      added: 4,
+      removed: 10,
+      changedLines: [1, 2, 3, 4],
+    });
+  }, 120_000);
+});
+
+/** The `refs:` table — the five shape rules and the two bases, each pinned by a token the
+ *  fixture's own document carries. */
+describe("the refs table", () => {
+  /** The engine slice file the fixture's document references — the SECOND base's target. */
+  const ENGINE_REL = "packages/cdd-engine/src/run/advance/reads.ts";
+
+  /** The one engine text both a slice-relative and a repo-root token are judged against. The
+   *  private member is declared with its `#`, and the document spells it without one. */
+  const ENGINE_TEXT = [
+    "export interface LifecycleReads {}",
+    "export class AdvanceReads {",
+    "  #faceOf(): void {}",
+    "  #endNoteOf(): void {}",
+    "}",
+    "",
+  ].join("\n");
+
+  /** A document whose code spans exercise every rule: two resolved bases, a stripped call, a
+   *  dotted segment, a private member, and the two unresolved shapes. */
+  const TOKENS = [
+    "# spec",
+    "",
+    "`docs/kairos/specs/p9-design.md` — the judged document itself.",
+    "`run/advance/reads.ts#LifecycleReads#endNoteOf` — the slice base.",
+    "`docs/kairos/plans/p9.md` — the repository base.",
+    "`packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#endNoteOf(end)` — brackets off.",
+    "`run/advance/reads.ts#AdvanceReads.endNoteOf` — dotted, both parts.",
+    "`run/advance/reads.ts#AdvanceReads#faceOf` — a private member, spelled without its `#`.",
+    "`docs/kairos/gone.md` — a file that is not there.",
+    "`run/advance/ghost.ts#Ghost` — a file that is not there, with a member.",
+    "`end.cause` and `progress.json` are not references at all.",
+    "",
+  ].join("\n");
+
+  /** One wired fixture holding the engine slice file and the token document. */
+  const wiredTokens = (): Wired => {
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, ENGINE_REL, ENGINE_TEXT);
+    repoWrite(wired.repo, SPEC_REL, TOKENS);
+    return wired;
+  };
+
+  it("judges every rule of the shape and names each unresolved token with its host line", () => {
+    const wired = wiredTokens();
+    // Six resolved (lines 3–8), two unresolved (lines 9 and 10). The member access and the bare
+    // file name on line 11 enter neither side: a table counts references, not dotted words.
+    expect(wired.reads.refsOf(wired.frame)).toBe(
+      "refs: 6 resolved · 2 unresolved — docs/kairos/gone.md (line 9); run/advance/ghost.ts#Ghost (line 10)",
+    );
+  }, 120_000);
+
+  it("counts a document with nothing stale as `N resolved · 0 unresolved`", () => {
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(
+      wired.repo,
+      SPEC_REL,
+      "# spec\n\n`docs/kairos/plans/p9.md`\n`docs/kairos/specs/p9-design.md`\n",
+    );
+    expect(wired.reads.refsOf(wired.frame)).toBe("refs: 2 resolved · 0 unresolved");
+  }, 120_000);
+
+  it("scans the document this round JUDGES, not the plan its brief renders", () => {
+    const wired = wiredTokens();
+    // The frame carries BOTH: the stale token lives in `doc` (the spec), while the plan text —
+    // what the brief is rendered from on a spec round — is clean. The table therefore lists the
+    // spec's token, which is the pair that proves which document the read scans.
+    expect(wired.frame.planText).not.toContain("docs/kairos/gone.md");
+    expect(wired.reads.refsOf(wired.frame)).toContain("docs/kairos/gone.md (line 9)");
+    // The wave side of the same pair: the plan IS the judged document, so its own token is the
+    // table's subject.
+    repoWrite(
+      wired.repo,
+      PLAN_REL,
+      PLAN_TEXT.replace("- the fixture", "- see `docs/kairos/gone.md`"),
+    );
+    const planFrame = { ...wired.frame, doc: PLAN_REL };
+    expect(wired.reads.refsOf(planFrame)).toBe(
+      "refs: 0 resolved · 1 unresolved — docs/kairos/gone.md (line 11)",
+    );
+  }, 120_000);
+
+  it("answers no table for a round with no target document", () => {
+    const wired = wire(new PromptBandsRenderer());
+    expect(wired.reads.refsOf({ ...wired.frame, doc: null })).toBe("");
+  }, 120_000);
+
+  it("asks the range read twice per wave round, from the two DIFFERENT left ends", async () => {
+    // One mechanism, two consumers: the brief's `reach:` measures from the last recorded
+    // round's baseline, the booking's `docGrowth` from the round's own. Sharing the read is
+    // not sharing the call — the two ranges are different questions about one document.
+    const recording: RecordingGit[] = [];
+    const wired = wire(new PromptBandsRenderer(), "claude", (repo) => {
+      const git = new RecordingGit(repo);
+      recording.push(git);
+      return git;
+    });
+    const git = recording[0];
+    if (git === undefined) throw new Error("the fixture wired no recording git");
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      dispatchBase: "previous-base",
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    await wired.reads.brief({ ...wired.frame, round: 2 });
+    await wired.reads.docGrowthOf(wired.frame, "own-base");
+    expect(git.bases).toEqual(["previous-base", "own-base"]);
+  }, 120_000);
+});
+
+/** The brief's three material sections — `refs:` → `reach:` → `hot:`, appended at the render's
+ *  end, each its own paragraph. Every arm reads a REAL `AdvanceReads#brief` over a staged
+ *  repository, so the chain under test is the shipped one (range read included). */
+describe("the brief's material sections", () => {
+  /** One line appended to the fixture's spec, on the REPO basis — the document the read scans. */
+  const appendTo = (wired: Wired, text: string): void => {
+    const current = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
+    repoWrite(wired.repo, SPEC_REL, `${current}${text}\n`);
+  };
+
+  /** `rounds` review records on the line, each carrier carrying one finding on `section`. */
+  const seedReviews = (wired: Wired, rounds: readonly number[], section: string): void => {
+    for (const cycle of rounds) {
+      wired.workspace.writeJson(`tasks-1-review-${cycle}.json`, {
+        findings: [
+          {
+            severity: "warn",
+            lens: "correctness",
+            summary: `again on ${section}`,
+            section,
+            line: 12,
+          },
+        ],
+      });
+      wired.ledger.recordRound("tasks-1", {
+        op: "review",
+        cycle,
+        attempt: 1,
+        dispatchBase: "sha",
+        verdict: { treeClean: true, targetAction: true },
+        violations: [],
+      });
+    }
+  };
+
+  it("appends refs → reach → hot at the render's end, and prints no Notes heading", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The document first gains an OLD mention of the token, committed before the round the
+    // reach section measures: that mention is what "still mentioned elsewhere" means.
+    appendTo(wired, "\n`docs/kairos/plans/p9.md` — an older mention.");
+    commitAll(wired.repo, "an older mention");
+    const base = await new GitClient(wired.repo).head();
+    if (base === null) throw new Error("the fixture repo has no head");
+    // Now the round's own edit: the same token on its own new line, and a stale one.
+    appendTo(
+      wired,
+      "\n`docs/kairos/plans/p9.md` — a changed token.\n`docs/kairos/gone.md` — stale.",
+    );
+    commitAll(wired.repo, "stage the spec");
+    seedReviews(wired, [1, 2, 3], "§3");
+    // The last record before the dispatch carries the baseline the reach section measures from.
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 4,
+      attempt: 1,
+      dispatchBase: base,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const landing = await wired.reads.brief({ ...wired.frame, round: 5 });
+    // The older mention sits on line 12; lines 14 and 15 are the round's own edit.
+    const refs = "refs: 1 resolved · 1 unresolved — docs/kairos/gone.md (line 15)";
+    const reach = [
+      "reach: you changed `docs/kairos/plans/p9.md`; these lines still mention it: 12",
+      "reach: you changed `docs/kairos/gone.md`; these lines still mention it: (none)",
+    ].join("\n");
+    const hot = "hot: docs/kairos/specs/p9-design.md#§3 — 3 findings across 3 rounds · lines 12";
+    expect(landing.refs).toBe(refs);
+    expect(landing.reach).toBe(reach);
+    expect(landing.hot).toBe(hot);
+    // One paragraph each, in that order, after the renderer's own bytes — and no `## Notes`
+    // heading anywhere, because the production path hands the renderer no notes at all.
+    expect(landing.content.trimEnd().endsWith(`${refs}\n\n${reach}\n\n${hot}`)).toBe(true);
+    expect(landing.content).toContain("## Constraints");
+    expect(landing.content).not.toContain("## Notes");
+    expect(landing.content.endsWith("\n")).toBe(true);
+  }, 120_000);
+
+  it("drops the reach section when no earlier round carries a baseline", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const landing = await wired.reads.brief(wired.frame);
+    // No baseline means no range: the section is ABSENT, not a paragraph about an absent range.
+    expect(landing.reach).toBeUndefined();
+    expect(landing.content).not.toContain("reach:");
+  }, 120_000);
+
+  it("speaks when the range cannot be read, and stays silent when the range changed no token", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // A recorded baseline the repository cannot resolve: the range is unreadable, which is a
+    // fact to PRINT — silence here was the shipped complaint this section exists for.
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      dispatchBase: "no-such-sha",
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const unreadable = await wired.reads.brief({ ...wired.frame, round: 2 });
+    expect(unreadable.reach).toBe("reach: this round's change range cannot be read");
+    // A readable range whose changed lines carry no token is NO change to report: the section
+    // is absent, which is not the same answer as an empty mention list.
+    const plain = wire(new PromptBandsRenderer());
+    const base = await new GitClient(plain.repo).head();
+    if (base === null) throw new Error("the fixture repo has no head");
+    plain.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      dispatchBase: base,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const text = readFileSync(path.join(plain.repo, SPEC_REL), "utf8");
+    repoWrite(plain.repo, SPEC_REL, `${text}a sentence with no code span.\n`);
+    commitAll(plain.repo, "a tokenless edit");
+    const silent = await plain.reads.brief({ ...plain.frame, round: 2 });
+    expect(silent.reach).toBeUndefined();
+    expect(silent.content).not.toContain("reach:");
+  }, 120_000);
+
+  it("prints a hot row once the section's count reaches three, and never below it", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    seedReviews(wired, [1, 2], "§3");
+    // Two findings across two rounds are below the gate: the count is what it gates on.
+    const below = await wired.reads.brief({ ...wired.frame, round: 3 });
+    expect(below.hot).toBeUndefined();
+    seedReviews(wired, [3], "§3");
+    // Three findings across three rounds: N and K both print, and the row names the target
+    // document plus the section — the two key cells — never the finding's line.
+    const above = await wired.reads.brief({ ...wired.frame, round: 4 });
+    expect(above.hot).toBe(
+      "hot: docs/kairos/specs/p9-design.md#§3 — 3 findings across 3 rounds · lines 12",
+    );
+  }, 120_000);
+
+  it("keeps one bucket per section when the findings' lines differ or are missing", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The same section, three rounds, three different (and one absent) `line` cell: the key is
+    // the section, so the row still counts three findings across three rounds.
+    const lines: readonly (number | undefined)[] = [12, 40, undefined];
+    for (const [index, line] of lines.entries()) {
+      const cycle = index + 1;
+      wired.workspace.writeJson(`tasks-1-review-${cycle}.json`, {
+        findings: [
+          {
+            severity: "warn",
+            lens: "correctness",
+            summary: "same section",
+            section: "§3",
+            ...(line === undefined ? {} : { line }),
+          },
+        ],
+      });
+      wired.ledger.recordRound("tasks-1", {
+        op: "review",
+        cycle,
+        attempt: 1,
+        dispatchBase: "sha",
+        verdict: { treeClean: true, targetAction: true },
+        violations: [],
+      });
+    }
+    const landing = await wired.reads.brief({ ...wired.frame, round: 4 });
+    expect(landing.hot).toBe(
+      "hot: docs/kairos/specs/p9-design.md#§3 — 3 findings across 3 rounds · lines 12, 40",
+    );
   }, 120_000);
 });
 

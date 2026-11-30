@@ -7,9 +7,10 @@
 //
 // Three entries, one per `kind` the preview read answers:
 //   · the PASS block — the header plus five rows (`step:` · `reads:` · `would write:` ·
-//     `would record:` · `child:`). The `checked:` rows a real dispatch prints are NOT in
-//     this block: a passing preview reports them on the diagnostic stream, exactly where
-//     the real dispatch reports them;
+//     `would record:` · `child:`), then the material rows the round carries (the `refs:`
+//     table, in the same bytes the brief appends). The `checked:` rows a real dispatch prints
+//     are NOT in this block: a passing preview reports them on the diagnostic stream, exactly
+//     where the real dispatch reports them;
 //   · the HELD block — the header, the `lock:` row (holder · unreadable lock · free), the
 //     dead holder's takeover hint, the corrupt-lock sentence when the lock is still on
 //     disk, then the checked rows at the tail;
@@ -62,6 +63,10 @@ export interface PreviewPass {
   readonly ledger: RoundWrite;
   /** The workspace names no recorded round claims. */
   readonly orphans?: readonly string[];
+  /** The `refs:` table of the document this round would judge — `refsOf`'s answer, the SAME
+   *  bytes the brief appends, so the forecast and the landed brief cannot disagree about a
+   *  stale reference. Absent when the round has no target document to scan. */
+  readonly refs?: string;
 }
 
 /**
@@ -77,7 +82,8 @@ export class Preview {
     this.#route = route;
   }
 
-  /** The passing block — the header plus the five rows, and nothing else. */
+  /** The passing block — the header, the five rows, and the material rows the round carries
+   *  (the `refs:` table, printed as the bytes the brief appends rather than re-derived here). */
   passBlock(pass: PreviewPass): readonly string[] {
     const frame = pass.frame;
     const rows: readonly (readonly [string, string])[] = [
@@ -87,9 +93,11 @@ export class Preview {
       ["would record:", this.#recordsOf(frame, pass.ledger)],
       ["child:", this.#childOf(pass.host)],
     ];
+    const material = pass.refs === undefined || pass.refs === "" ? [] : [`  ${pass.refs}`];
     return [
       this.#header(frame.command),
       ...rows.map(([label, value]) => `  ${label.padEnd(LABEL_WIDTH)} ${value}`),
+      ...material,
     ];
   }
 

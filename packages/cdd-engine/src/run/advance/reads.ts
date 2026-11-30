@@ -19,11 +19,16 @@
 // Rule zero (over the 200-line class limit): this class is the one adapter from the assembled
 // four slices to ONE interface (`LifecycleReads`). Every member reads the same handful of
 // collaborators, and splitting it would hand each half its own copy of the workspace, the
-// ledger and the value assembly — the drift the one-assembly invariant exists to forbid.
+// ledger and the value assembly — the drift the one-assembly invariant exists to forbid. The
+// material cells (`refs:` · `reach:` · `hot:`) ride here for the same reason: their own
+// producers are this step's reads, and the token judgment they share lives in
+// `ReferenceTable`, which owns the one invariant they need (one document, one judgment).
 //
-// Module-level exports are types and the class — zero behaviour-carrying bare functions.
+// Module-level exports are types, the constants the material sections are named by, and the
+// classes — zero behaviour-carrying bare functions.
 
 import { frontmatterOf } from "../../docs/grammar/frontmatter.ts";
+import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../../docs/identity/types.ts";
 import type { JudgeInput } from "../../docs/index.ts";
@@ -53,13 +58,31 @@ import { type ArtifactRead, ArtifactReads } from "../ledger/artifact-reads.ts";
 import { ArtifactIdentity, type Artifacts } from "../ledger/artifacts.ts";
 import { CarrierLine } from "../ledger/carrier-line.ts";
 import { RoundIdentity } from "../ledger/identity.ts";
-import type { Ledger, RoundLogTail, RoundRecord, WaveLine } from "../ledger/ledger.ts";
+import type { Ledger, RoundEnd, RoundLogTail, RoundRecord, WaveLine } from "../ledger/ledger.ts";
 import type { FrameFacts } from "./frame.ts";
-import type { BriefLanding, DispatchFrameRead, EvidenceFile, LifecycleReads } from "./lifecycle.ts";
+import type {
+  BriefLanding,
+  DispatchFrameRead,
+  DocGrowthRead,
+  EvidenceFile,
+  LifecycleReads,
+} from "./lifecycle.ts";
 import type { CarriedFacts, LinePhase } from "./line-phase.ts";
 import type { NextHop } from "./next.ts";
 import type { Pipeline } from "./pipeline.ts";
 import { TargetFaces, type TargetType } from "./target-faces.ts";
+
+/** The brief's three material labels — the bytes each appended section is named by. */
+const REFS_LABEL = "refs:";
+const REACH_LABEL = "reach:";
+const HOT_LABEL = "hot:";
+
+/** The changed-line list's ceiling — past it the list stops and names the total. */
+const REACH_LINE_LIMIT = 12;
+
+/** The finding count one `hot:` section must reach before it prints. The gate counts FINDINGS,
+ *  never rounds: one round landing three findings on a section is the stronger signal. */
+const HOT_THRESHOLD = 3;
 
 /** One round-context declaration's exigibility arm, as the prompt band declares it. */
 export interface ExigibleArmRead {
@@ -263,6 +286,131 @@ export class CarrierReads {
   }
 }
 
+/** One code-span token of a document: its text and the 1-based line it sits on. */
+export interface CodeSpan {
+  readonly token: string;
+  readonly line: number;
+}
+
+/**
+ * ReferenceTable — one document's `refs:` table. Invariant: every token that passes the shape
+ * test is judged exactly ONCE and lands on exactly one side of the table, so the brief's
+ * section and the `--dry-run` row are one answer printed twice, never two judgments.
+ *
+ * The shape is the document's own spelling, not a grammar: `path(#segment)*` where the path
+ * holds a `/` and ends with a known extension. That is the rule that keeps a member access
+ * (`end.cause`) and a bare file name (`progress.json`) out of the table entirely — they are
+ * neither resolved nor unresolved, because the table counts the FILES AND SYMBOLS a document
+ * references, not every dotted word it happens to contain.
+ */
+export class ReferenceTable {
+  /** The known tails a token's path must end with. */
+  static readonly EXTENSIONS: readonly string[] = [".ts", ".md", ".json", ".yml"];
+
+  /** The two bases a path is tried against, in this order: the repository root first, then the
+   *  engine slice's own root (a spec spells `run/advance/reads.ts`, a plan spells
+   *  `packages/cdd-engine/src/run/advance/reads.ts`, and both are legal in one table). Only
+   *  these two: a third guess would judge a coordinate no reader of the document could
+   *  reproduce. */
+  static readonly BASES: readonly string[] = ["", "packages/cdd-engine/src"];
+
+  readonly #world: DocWorld;
+  readonly #text: string;
+
+  constructor(opts: { readonly world: DocWorld; readonly text: string }) {
+    this.#world = opts.world;
+    this.#text = opts.text;
+  }
+
+  /** Every token one text's INLINE-CODE spans carry, in document order, filtered to the
+   *  reference shape — the ONE extraction both `refs:` and `reach:` read. The spans come from
+   *  the parsed document, never from a first-backtick guess. */
+  static spansOf(text: string): readonly CodeSpan[] {
+    const spans: CodeSpan[] = [];
+    for (const node of MarkdownDocument.parse(text).collect("inlineCode")) {
+      const line = node.position?.start?.line;
+      const token = typeof node.value === "string" ? node.value.trim() : "";
+      if (line === undefined || ReferenceTable.#shapeOf(token) === null) continue;
+      spans.push({ token, line });
+    }
+    return spans;
+  }
+
+  /** The table's bytes: the counts line, then one row per unresolved token with its host line.
+   *  The label is the CALLER's (the brief prepends it, the preview's own row is the same
+   *  bytes), so the table stays one value both faces print byte for byte. */
+  table(): string {
+    const judged = new Map<string, { readonly line: number; readonly resolved: boolean }>();
+    for (const span of ReferenceTable.spansOf(this.#text)) {
+      if (judged.has(span.token)) continue;
+      judged.set(span.token, { line: span.line, resolved: this.#resolves(span.token) });
+    }
+    const rows = [...judged.entries()];
+    const unresolved = rows.filter(([, row]) => !row.resolved);
+    const head = `${rows.length - unresolved.length} resolved · ${unresolved.length} unresolved`;
+    if (unresolved.length === 0) return head;
+    const items = unresolved.map(([token, row]) => `${token} (line ${row.line})`);
+    return `${head} — ${items.join("; ")}`;
+  }
+
+  /** Whether one token is on record: the path (on one of the two bases) and, when the token
+   *  names a member, every segment as a plain substring of that file's text. Substring only —
+   *  this judges what the file CONTAINS, never what any class scope says about it. */
+  #resolves(token: string): boolean {
+    const shape = ReferenceTable.#shapeOf(token);
+    if (shape === null) return false;
+    const rel = this.#pathOf(shape.path);
+    if (rel === null) return false;
+    if (shape.segments.length === 0) return true;
+    const text = this.#world.read(rel);
+    if (text === null) return false;
+    return shape.segments.every((segment) => ReferenceTable.#segmentLivesIn(segment, text));
+  }
+
+  /** The first base that holds the path. */
+  #pathOf(tokenPath: string): RepoPath | null {
+    for (const base of ReferenceTable.BASES) {
+      const rel = (base === "" ? tokenPath : `${base}/${tokenPath}`) as RepoPath;
+      if (this.#world.exists(rel)) return rel;
+    }
+    return null;
+  }
+
+  /** One segment's presence: the trailing call / index brackets come off first (they name an
+   *  invocation or a lookup, never a declaration), a segment that strips to nothing takes no
+   *  part in the judgment, and a dotted segment is judged part by part. */
+  static #segmentLivesIn(segment: string, text: string): boolean {
+    const bare = ReferenceTable.#bareOf(segment);
+    if (bare === "") return true;
+    return bare
+      .split(".")
+      .filter((part) => part !== "")
+      .every((part) => text.includes(part));
+  }
+
+  /** A segment with its trailing `(...)` and `[...]` groups removed — repeatedly, so
+   *  `#member(args)[index]` reads as `member`. */
+  static #bareOf(segment: string): string {
+    let bare = segment;
+    for (;;) {
+      const next = bare.replace(/\([^()]*\)$/, "").replace(/\[[^[\]]*\]$/, "");
+      if (next === bare) return bare;
+      bare = next;
+    }
+  }
+
+  /** A token's two halves, or null when the text is not a reference at all. */
+  static #shapeOf(
+    token: string,
+  ): { readonly path: string; readonly segments: readonly string[] } | null {
+    if (token === "" || /\s/.test(token)) return null;
+    const [path, ...segments] = token.split("#");
+    if (path === undefined || !path.includes("/")) return null;
+    if (!ReferenceTable.EXTENSIONS.some((extension) => path.endsWith(extension))) return null;
+    return { path, segments };
+  }
+}
+
 /** The construction facts — every collaborator is the composition root's own instance. */
 export interface AdvanceReadsOptions {
   readonly paths: Paths;
@@ -364,19 +512,151 @@ export class AdvanceReads implements LifecycleReads {
     });
   }
 
-  /** The brief's three cells: its name, its bytes and the task-only projection a wave round
-   *  binds. */
-  brief(frame: FrameFacts): BriefLanding {
+  /** The brief's six cells: its name, its bytes, the task-only projection a wave round binds,
+   *  and the three MATERIAL sections appended at the render's end (`refs:` → `reach:` → `hot:`,
+   *  each its own paragraph). Asynchronous because `reach:` needs a range read and the
+   *  repository is a subprocess. The renderer's fourth parameter carries none of the three: the
+   *  notes section is a different fact, and the production path passes `[]`, so anchoring on
+   *  that heading would anchor on a heading no landed brief prints. */
+  async brief(frame: FrameFacts): Promise<BriefLanding> {
     const text = frame.planText ?? "";
     const blocks = AdvanceReads.#blocksOf(text);
     const reviewed =
       blocks === null ? undefined : this.#o.brief.taskBody(text, blocks, frame.tasks);
-    const content = blocks === null ? text : this.#o.brief.render(text, blocks, frame.tasks, []);
+    const rendered = blocks === null ? text : this.#o.brief.render(text, blocks, frame.tasks, []);
+    const { refs, reach, hot } = await this.#materialsOf(frame);
+    const sections = [refs, reach, hot].filter(
+      (section): section is string => section !== undefined,
+    );
     return {
       name: this.#briefName(frame),
-      content,
+      content:
+        sections.length === 0 ? rendered : `${rendered.trimEnd()}\n\n${sections.join("\n\n")}\n`,
       ...(reviewed === undefined ? {} : { reviewed }),
+      ...(refs === undefined ? {} : { refs }),
+      ...(reach === undefined ? {} : { reach }),
+      ...(hot === undefined ? {} : { hot }),
     };
+  }
+
+  /** The three material sections of one brief — each ABSENT when the round has nothing to say,
+   *  so an absent cell shortens the brief by one paragraph instead of printing an empty row.
+   *  `refs` is the table of the document this round judges; `reach` and `hot` are the wave
+   *  face's own materials, because a brief lands nowhere else. */
+  async #materialsOf(frame: FrameFacts): Promise<{ refs?: string; reach?: string; hot?: string }> {
+    const refs = this.refsOf(frame);
+    const section = refs === "" ? undefined : refs;
+    if (!TargetFaces.advancesBatch(frame.type))
+      return section === undefined ? {} : { refs: section };
+    const reach = await this.#reachOf(frame);
+    const hot = this.#hotOf(frame);
+    return {
+      ...(section === undefined ? {} : { refs: section }),
+      ...(reach === "" ? {} : { reach }),
+      ...(hot === "" ? {} : { hot }),
+    };
+  }
+
+  /** The `reach:` section — the tokens this range CHANGED and the other lines of the same
+   *  document that still mention them. Four landings, and they are not folded: `absent` (no
+   *  earlier baseline, or no target document) prints nothing; `unreadable` prints a section
+   *  that says the range could not be read; a range that changed no token prints nothing (that
+   *  is not an empty list, it is no change to report); and a range that changed tokens prints
+   *  one line per token, whose list MAY be empty ("nothing else mentions this" is a fact). */
+  async #reachOf(frame: FrameFacts): Promise<string> {
+    const growth = await this.docGrowthOf(frame, this.#earlierBaseOf(frame));
+    if (growth.kind === "absent") return "";
+    if (growth.kind === "unreadable") {
+      return `${REACH_LABEL} this round's change range cannot be read`;
+    }
+    const text = this.docText(frame);
+    if (text === null || growth.changedLines.length === 0) return "";
+    const spans = ReferenceTable.spansOf(text);
+    const changed = new Set(growth.changedLines);
+    const tokens = [
+      ...new Set(spans.filter((span) => changed.has(span.line)).map((span) => span.token)),
+    ];
+    return tokens
+      .map(
+        (token) =>
+          `${REACH_LABEL} you changed \`${token}\`; these lines still mention it: ${AdvanceReads.#mentionsOf(spans, token, changed)}`,
+      )
+      .join("\n");
+  }
+
+  /** The OTHER lines of one document that mention one token — the list is bounded, and a
+   *  bounded list names its total so a long document cannot grow the row. */
+  static #mentionsOf(
+    spans: readonly CodeSpan[],
+    token: string,
+    changed: ReadonlySet<number>,
+  ): string {
+    const lines = [
+      ...new Set(
+        spans
+          .filter((span) => span.token === token && !changed.has(span.line))
+          .map((span) => span.line),
+      ),
+    ].sort((left, right) => left - right);
+    if (lines.length === 0) return "(none)";
+    const shown = lines.slice(0, REACH_LINE_LIMIT);
+    const rest = lines.length > shown.length ? ` · … · ${lines.length} total` : "";
+    return `${shown.join(" · ")}${rest}`;
+  }
+
+  /** The `hot:` rows — this LINE's own review carriers, aggregated by section. The gate reads
+   *  the finding COUNT and never the round count (one round landing three findings on a
+   *  section is the stronger signal), while both numbers print; a finding's `line` rides the row
+   *  for display and never enters the key, because it stops meaning anything the moment the
+   *  document is edited. */
+  #hotOf(frame: FrameFacts): string {
+    if (frame.doc === null) return "";
+    interface Bucket {
+      count: number;
+      readonly rounds: Set<string>;
+      readonly lines: Set<number>;
+    }
+    const buckets = new Map<string, Bucket>();
+    for (const record of this.#recordsOf(frame)) {
+      if (record.op !== "review" || !AdvanceReads.#before(record, frame)) continue;
+      const round = `${record.cycle}.${record.attempt}`;
+      for (const finding of this.#findingsOf(frame, record) ?? []) {
+        const section = finding.section;
+        if (section === undefined) continue;
+        const bucket = buckets.get(section) ?? { count: 0, rounds: new Set(), lines: new Set() };
+        bucket.count += 1;
+        bucket.rounds.add(round);
+        if (finding.line !== undefined) bucket.lines.add(finding.line);
+        buckets.set(section, bucket);
+      }
+    }
+    return [...buckets.entries()]
+      .filter(([, bucket]) => bucket.count >= HOT_THRESHOLD)
+      .sort(([leftSection, left], [rightSection, right]) =>
+        left.count === right.count
+          ? leftSection.localeCompare(rightSection)
+          : right.count - left.count,
+      )
+      .map(([section, bucket]) => {
+        const hits =
+          bucket.lines.size === 0
+            ? ""
+            : ` · lines ${[...bucket.lines].sort((a, b) => a - b).join(", ")}`;
+        return `${HOT_LABEL} ${String(frame.doc)}#${section} — ${bucket.count} findings across ${bucket.rounds.size} rounds${hits}`;
+      })
+      .join("\n");
+  }
+
+  /** The baseline `reach:` measures from — the LAST round recorded on this line before this
+   *  frame, never this round's own (a brief is assembled before the round is booked, so its
+   *  own baseline does not exist yet). */
+  #earlierBaseOf(frame: FrameFacts): string | null {
+    let base: string | null = null;
+    for (const record of this.#recordsOf(frame)) {
+      if (!AdvanceReads.#before(record, frame)) continue;
+      if (record.dispatchBase !== null) base = record.dispatchBase;
+    }
+    return base;
   }
 
   /** The dispatched brief's landing — the workspace's own text write face. */
@@ -421,6 +701,18 @@ export class AdvanceReads implements LifecycleReads {
   /** The judged document's current FILE bytes — the review line's digest binding. */
   docText(frame: FrameFacts): string | null {
     return frame.doc === null ? null : this.#readRel(frame.doc);
+  }
+
+  /** The `refs:` table of the document this round JUDGES — the ONE production point, read by
+   *  the brief's appended section and by the `--dry-run` row alike, so the two faces cannot
+   *  disagree about which reference is stale (and a face prints the answer verbatim: it is a
+   *  row already, label included). The bytes are `frame.doc`'s, never the brief's plan text: on
+   *  a spec round the plan text is the slug-derived PLAN, not the spec under review. A frame
+   *  with no target document answers the empty string — no document, no table. */
+  refsOf(frame: FrameFacts): string {
+    const text = this.docText(frame);
+    if (text === null) return "";
+    return `${REFS_LABEL} ${new ReferenceTable({ world: this.#o.world, text }).table()}`;
   }
 
   /** Whether the tree carries a stale record naming the round this frame dispatches. */
@@ -505,6 +797,18 @@ export class AdvanceReads implements LifecycleReads {
     return paths.some((path) => this.#o.paths.root.relativize(path) === wanted);
   }
 
+  /** The target document's growth across ONE explicit range. The baseline is an ARGUMENT and
+   *  never read off the frame: `dispatchBase` lives only on a round record, and the two readers
+   *  ask different questions of the same read (the booking this round's range, the `reach:`
+   *  cell the previous round's). Three answers, never two — `absent` (no baseline or no target
+   *  document) and `unreadable` (nothing could be measured) both stay out of `range`, so a
+   *  zero count can only ever mean a measured, unchanged document. */
+  async docGrowthOf(frame: FrameFacts, base: string | null): Promise<DocGrowthRead> {
+    if (frame.doc === null || base === null) return { kind: "absent" };
+    const diff = await this.#o.git.diffOf(base, String(this.#o.paths.root.relativize(frame.doc)));
+    return diff === null ? { kind: "unreadable" } : { kind: "range", ...diff };
+  }
+
   /** The round's test-evidence file, read once — the artifact identity's own name. */
   evidence(frame: FrameFacts): EvidenceFile {
     const identity = this.#identityOf(frame);
@@ -533,6 +837,32 @@ export class AdvanceReads implements LifecycleReads {
     if (read.kind !== "text") return { kind: "unreadable" };
     return AdvanceReads.#tailOf(read.value);
   }
+
+  /** The ONE sentence a round's ending is explained by — the message both hard entries that
+   *  quote the ending book, and the very bytes the capsule's `reason:` cell prints. The two
+   *  empty tails have two sentences, divided by the ANSWER's arm and never by the log's size:
+   *  a tail that read with no non-blank line left the round without output, while a coordinate
+   *  that could not be read says exactly that (the coordinate may come from `Child#openLog`'s
+   *  fail-open arm, so the record points at the file without guaranteeing it opens). A tail
+   *  WITH content answers its LAST non-blank line, cut to `END_NOTE_CHARS` CHARACTERS — a
+   *  character ceiling, deliberately not the tail's own 4 KB byte ceiling: the two limits are
+   *  different facts, and the note stays inside the line the tail kept. */
+  endNoteOf(end: RoundEnd): string {
+    if (end.logTail.kind === "unreadable") return AdvanceReads.END_NOTE_UNREADABLE;
+    const last = [...end.logTail.lines].reverse().find((line) => line.trim() !== "");
+    if (last === undefined) return AdvanceReads.END_NOTE_EMPTY;
+    return [...last].slice(0, AdvanceReads.END_NOTE_CHARS).join("");
+  }
+
+  /** The character ceiling of one end note — see `endNoteOf` for why it is not a byte count. */
+  static readonly END_NOTE_CHARS = 200;
+
+  /** The empty-tail sentence: the tail READ and held no non-blank line. */
+  static readonly END_NOTE_EMPTY = "the round left no output in its log tail";
+
+  /** The unreadable-tail sentence: the coordinate answered no bytes at all. */
+  static readonly END_NOTE_UNREADABLE =
+    "the round log could not be read, so the last thing it said is unknown";
 
   /** The line ceiling of one tail — the reader's own declaration. */
   static readonly LOG_TAIL_LINES = 20;

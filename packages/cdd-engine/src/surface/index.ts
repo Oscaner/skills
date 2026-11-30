@@ -678,6 +678,7 @@ export class Cli {
         writes: outcome.writes,
         ledger: outcome.ledger,
         orphans: outcome.orphans,
+        refs: outcome.refs,
       }),
       0,
     );

@@ -39,6 +39,12 @@
 //     and the round's hard entry — a round never pays for two reads of one file, and a round
 //     can never be refused on evidence the criterion called green.
 //
+//   · THE ENDING IS COMPOSED ONCE AND QUOTED, NEVER RE-DERIVED. The booking composes the
+//     record's `end` value (the stop word, the log's coordinate, the tail ONE read answered)
+//     before the graded entries, and both hard entries that speak about how the round stopped
+//     take their message from that same value's `endNoteOf`. A second read of the log, or a
+//     second sentence, would let a record and the capsule print two stories about one ending.
+//
 //   · THE CARRIER READ-BACK IS CHECKED. The round's findings and work status arrive through
 //     the dispatch segment's checked read (a digest mismatch throws there), so a tampered
 //     carrier is never judged as if the round had produced those bytes.
@@ -104,6 +110,8 @@ import type {
 } from "../gate/preflight.ts";
 import type {
   EndedCause,
+  RoundDocGrowth,
+  RoundEnd,
   RoundLogTail,
   RoundRecord,
   RoundRecordInit,
@@ -175,6 +183,11 @@ export interface DispatchFace {
    *  faces cannot state two hops. Null on the failure face, where a capsule prints no route
    *  row at all. */
   readonly hop: NextHop | null;
+  /** The round's own target-document growth — the record's `docGrowth` cell carried over
+   *  unchanged, because the key's PRESENCE is the one fact that says a measurement happened.
+   *  The capsule's `doc:` row is printed off this cell; the surface re-measures nothing and
+   *  asks no second question about presence. */
+  readonly doc?: RoundDocGrowth;
 }
 
 /** One step's answer — the closed set the facade hands the shell. */
@@ -231,7 +244,33 @@ export interface BriefLanding {
    *  Absent when the projection cannot be derived: present facts only, so the binding then
    *  records nothing rather than a digest no later round could match. */
   readonly reviewed?: string;
+  /** The `refs:` table — `refsOf`'s answer, the table itself rather than a second parse of any
+   *  bytes. Absent when the round has no target document to scan (no document, no table). */
+  readonly refs?: string;
+  /** The `reach:` section — the changed tokens and the OTHER lines that still mention them.
+   *  Wave faces only (a brief lands nowhere else), and absent when there is nothing to report:
+   *  no range, or a range that changed no token. */
+  readonly reach?: string;
+  /** The `hot:` rows — this line's own review carriers aggregated by section, one row per
+   *  section the evidence crossed the print threshold on. Wave faces only. */
+  readonly hot?: string;
 }
+
+/** One target document's growth across one explicit range — the three answers a range read can
+ *  give. `absent` (no baseline or no target document) and `unreadable` (the repository or the
+ *  path cannot be measured) are NOT a zero change: only `range` with zero counts is that, and
+ *  folding them together would report a document nobody measured as untouched. */
+export type DocGrowthRead =
+  | {
+      readonly kind: "range";
+      readonly added: number;
+      readonly removed: number;
+      /** The 1-based lines of the CURRENT document the range covers — where the `reach:`
+       *  section takes its changed tokens from. */
+      readonly changedLines: readonly number[];
+    }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "absent" };
 
 /** The landed brief — the repository coordinate the write face answered and the projection the
  *  round binds. A review round binds that projection as the digest it reviewed, so the landing
@@ -286,8 +325,10 @@ export interface LifecycleReads {
    *  and translates nothing. */
   readonly dispatchFrame: (frame: FrameFacts, briefPath: string) => DispatchFrameRead;
   /** The brief's name, its bytes and the task-only projection the wave line's reviewed digest
-   *  hashes (one render, three cells). */
-  readonly brief: (frame: FrameFacts) => BriefLanding;
+   *  hashes (one render, three cells). Asynchronous because the `reach:` cell needs a range read
+   *  and the repository is a subprocess: the LEFT end of that range is the previous recorded
+   *  round's baseline, so the step's own `HEAD` read point does not move. */
+  readonly brief: (frame: FrameFacts) => Promise<BriefLanding>;
   /** The workspace's text write face (workspace basis). */
   readonly writeText: (name: string, content: string) => WriteOutcome;
   /** The checked carrier read of the round this frame dispatched. */
@@ -345,6 +386,24 @@ export interface LifecycleReads {
    *  the two answer states belong to the read (`run/advance/reads.ts#AdvanceReads#logTailOf`),
    *  so the step asks for a tail and spells none of it. */
   readonly logTailOf: (log: string) => RoundLogTail;
+  /** The ONE sentence a round's ENDING is explained by — the message both hard entries that
+   *  quote the ending book (`round-blocked` and the stop word), and the very bytes the capsule's
+   *  `reason:` cell prints. The two empty tails have two sentences, divided by the ANSWER's arm
+   *  rather than by the log's size, and a tail that read with content answers its LAST non-blank
+   *  line, cut to a character ceiling. One producer: a face that prints this sentence reads it
+   *  here and composes none of its own. */
+  readonly endNoteOf: (end: RoundEnd) => string;
+  /** The target document's growth across ONE explicit range. Three answers, never two: a range
+   *  (`added` · `removed` · `changedLines`), `unreadable` (nothing could be measured) and
+   *  `absent` (no baseline, or no target document). The baseline is an ARGUMENT because the two
+   *  readers ask different questions of the same read: the booking measures THIS round's range
+   *  from the record it is about to write, while the `reach:` cell measures from the previous
+   *  recorded round. */
+  readonly docGrowthOf: (frame: FrameFacts, base: string | null) => Promise<DocGrowthRead>;
+  /** The `refs:` table of the document THIS round judges — the ONE producer, so the brief and
+   *  the `--dry-run` row cannot disagree about which reference is stale. Empty when the frame
+   *  carries no target document (no document, no table). */
+  readonly refsOf: (frame: FrameFacts) => string;
   /** The consecutive-blocker run the round at `frame.round` closes — the soft cap's ONE
    *  counter, read off the line's completed review rounds. */
   readonly blockerRun: (frame: FrameFacts) => number;
@@ -565,7 +624,7 @@ export class Lifecycle {
     if (!TargetFaces.advancesBatch(frame.type)) {
       return { kind: "landed", landed: { path: "" } };
     }
-    const brief = this.#reads.brief(frame);
+    const brief = await this.#reads.brief(frame);
     const outcome = this.#reads.writeText(brief.name, brief.content);
     if (outcome.kind === "write-failure") {
       return { kind: "write-failure", target: String(outcome.target) };
@@ -667,10 +726,22 @@ export class Lifecycle {
     // fix counts read the SAME pair back, so a row the round was never judged on is not
     // counted on the summary line either.
     const facts = await this.#completionFactsOf(frame, carried, dispatch.base, evidence);
-    const stop = Lifecycle.#stopWordOf(dispatch);
+    // THE ROUND'S ENDING IS COMPOSED ONCE, BEFORE THE ENTRIES THAT QUOTE IT. The log's tail is
+    // read here and nowhere else, and both hard entries that speak about how the round stopped
+    // take their message from THIS value — the same one the record writes — so a record and its
+    // capsule can never explain one ending two ways.
+    const end: RoundEnd = {
+      cause: Lifecycle.#stopWordOf(dispatch),
+      logPath: dispatch.log,
+      logTail: this.#reads.logTailOf(dispatch.log),
+    };
+    // The growth cell is measured ONCE, from this round's own baseline, and written only when a
+    // range was actually read: `absent` and `unreadable` leave the key out rather than landing a
+    // `+0/−0` that would read as "measured, nothing changed".
+    const growth = await this.#reads.docGrowthOf(frame, dispatch.base);
     const violations = [
-      ...Lifecycle.#violationsOf(carried, dispatch.findings),
-      ...Lifecycle.#dispatchViolationsOf(stop),
+      ...this.#violationsOf(carried, dispatch.findings, end),
+      ...this.#dispatchViolationsOf(end),
       ...this.#completionOf(frame, facts),
       ...Lifecycle.#evidenceOf(evidence),
       ...Lifecycle.#writeBackOf(touched),
@@ -685,7 +756,10 @@ export class Lifecycle {
       // The round's OWN ending: the word it stopped under, the coordinate of its log and the
       // tail that one read answered. Three cells, one key — a "how did it end" a reader can
       // read instead of infer, and an absent key when the record predates this column.
-      end: { cause: stop, logPath: dispatch.log, logTail: this.#reads.logTailOf(dispatch.log) },
+      end,
+      ...(growth.kind === "range"
+        ? { docGrowth: { added: growth.added, removed: growth.removed } }
+        : {}),
       verdict: {
         treeClean: true,
         targetAction: !violations.some((violation) => violation.grade === "hard"),
@@ -715,7 +789,9 @@ export class Lifecycle {
    *  line's one hop. The word is the carrier's own (`BLOCKED` / `APPROVED` on a work round),
    *  else the judge carrier's findings rolled up by the dispatch segment's ONE conclusion; the
    *  hop is the injected pipeline assembly, and the FAILURE face carries none, because a
-   *  capsule that ended a round prints no route row (the route's absence is the crossing). */
+   *  capsule that ended a round prints no route row (the route's absence is the crossing). The
+   *  growth cell is carried over from the record UNJUDGED: the key's presence is the whole
+   *  presence rule, and a face that re-decided it would be a second answer to one question. */
   #faceOf(frame: FrameFacts, carried: CarriedFacts, round: RoundRecord): DispatchFace {
     const status = Lifecycle.#conclusionOf(carried);
     const failed = Lifecycle.failureStatusOf(status);
@@ -724,6 +800,7 @@ export class Lifecycle {
       handoff: this.#ledger.handoffOf?.(frame.key, round) ?? "",
       crashRecord: false,
       hop: failed ? null : (this.#reads.hopOf?.(frame) ?? null),
+      doc: round.docGrowth,
     };
   }
 
@@ -865,17 +942,24 @@ export class Lifecycle {
   /** The round's graded violations: a breaching carrier is the hard one, and every BLOCK
    *  finding the APPROVED gate already reported is a SOFT baseline observation (the round
    *  owns only what it added). A judge round's findings never become violations here — its
-   *  conclusion is the carrier's own. */
-  static #violationsOf(
+   *  conclusion is the carrier's own. The `round-blocked` message is NOT this method's own
+   *  sentence: it is the round's ending read once, so the record and the capsule print one
+   *  string (an instance member because that read is). */
+  #violationsOf(
     carried: CarriedFacts,
     gateFindings: readonly RoundFinding[],
+    end: RoundEnd,
   ): readonly RoundViolation[] {
     const violations: RoundViolation[] = [];
     for (const finding of gateFindings) {
       violations.push({ grade: "soft", cause: "doc-contract", message: finding.summary ?? "" });
     }
     if (carried.status === "BLOCKED") {
-      violations.push({ grade: "hard", cause: "round-blocked", message: "" });
+      violations.push({
+        grade: "hard",
+        cause: "round-blocked",
+        message: this.#reads.endNoteOf(end),
+      });
     }
     return violations;
   }
@@ -897,12 +981,14 @@ export class Lifecycle {
   /** The dispatch's own hard fact: the round's stop word, ONE graded entry — a round whose
    *  child exited non-zero once carried `child-exit` here whatever else happened, and the
    *  `code === null` branch spelled `child-exit` where the word is `spawn-failure`. The word is
-   *  the record's own (`#stopWordOf`), so the ledger's `end.cause` and this violation can never
+   *  the record's own (`end.cause`), so the ledger's `end.cause` and this violation can never
    *  name two ends, and a pair of conditions landing on the same word books one entry, not
-   *  two. A round that ran to the end books nothing. */
-  static #dispatchViolationsOf(stop: EndedCause): readonly RoundViolation[] {
-    if (stop === "completed") return [];
-    return [{ grade: "hard", cause: stop, message: "" }];
+   *  two. Its message is the round's ending read once (`endNoteOf`), the same bytes the
+   *  `round-blocked` entry and the capsule's `reason:` cell carry. A round that ran to the end
+   *  books nothing. */
+  #dispatchViolationsOf(end: RoundEnd): readonly RoundViolation[] {
+    if (end.cause === "completed") return [];
+    return [{ grade: "hard", cause: end.cause, message: this.#reads.endNoteOf(end) }];
   }
 
   /** The round's completion judgment — the frame's OWN verb, judged by that verb's criterion

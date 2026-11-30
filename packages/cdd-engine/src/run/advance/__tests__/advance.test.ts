@@ -79,7 +79,12 @@ import { Ledger, type RoundViolation } from "../../ledger/ledger.ts";
 import { ReviewedIdentity } from "../../ledger/reviewed.ts";
 import { DriftStation } from "../drift-station.ts";
 import { type DocFacts, Frame, type FrameFacts, type FrameRequest } from "../frame.ts";
-import { type AdvanceOutcome, Lifecycle, type LifecycleReads } from "../lifecycle.ts";
+import {
+  type AdvanceOutcome,
+  type DocGrowthRead,
+  Lifecycle,
+  type LifecycleReads,
+} from "../lifecycle.ts";
 import type { CarriedFacts } from "../line-phase.ts";
 import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
@@ -110,6 +115,10 @@ const SLUG = "p9";
 const PLAN_REL = "docs/kairos/plans/p9.md" as RepoPath;
 const SPEC_REL = "docs/kairos/specs/2026-01-01-p9.md" as RepoPath;
 const OVERALL_REL = "docs/kairos/overalls/2026-01-01-p9.md" as RepoPath;
+
+/** The ending's ONE sentence, as the fixture's end-note read answers it (see the `reads`
+ *  literal): the record's hard messages and the capsule's `reason:` cell both print it. */
+const END_NOTE = "the round left no output in its log tail";
 
 /** The temp repos this file made. */
 const created: string[] = [];
@@ -330,6 +339,12 @@ interface Fixture {
   /** The brief face's two renders: the landed bytes (which carry the round context) and the
    *  task-only projection a wave round binds. */
   readonly briefBytes: { content: string; reviewed: string };
+  /** The target document's growth read — its three-state script and the baseline each caller
+   *  passed (the booking's own range against the `reach:` cell's previous-round range). */
+  readonly growth: { value: DocGrowthRead; bases: (string | null)[] };
+  /** The `refs:` row the read answers — the ONE value both faces print, plus how many times
+   *  the read was asked (the brief's appended section and the `--dry-run` row share it). */
+  readonly refsTable: { value: string; calls: number };
   readonly lifecycle: Lifecycle;
   readonly options: RunOptions;
   readonly waveInputOf: (frame: FrameFacts) => WaveInput;
@@ -382,6 +397,11 @@ const fixture = (): Fixture => {
   // own failure, so no completion pin has to pay for a fact it is not about.
   const evidence: { read: EvidenceRead; reads: number } = { read: { kind: "ok" }, reads: 0 };
   const briefBytes = { content: "brief bytes\n", reviewed: "task body\n" };
+  const growth: { value: DocGrowthRead; bases: (string | null)[] } = {
+    value: { kind: "absent" },
+    bases: [],
+  };
+  const refsTable = { value: "refs: 0 resolved · 0 unresolved", calls: 0 };
   const lines = new LinePhase({
     facts: ledger,
     carried: (_line, record) => carriedFor(record.op, record.cycle),
@@ -468,7 +488,14 @@ const fixture = (): Fixture => {
         log: { file: path.join(root.path, "round.log"), path: "round.log" as RepoPath },
       },
     }),
-    brief: () => ({ name: "brief.md", content: briefBytes.content, reviewed: briefBytes.reviewed }),
+    brief: async () => ({
+      name: "brief.md",
+      content: `${briefBytes.content}\n${refsTable.value}\n`,
+      reviewed: briefBytes.reviewed,
+      // The material cell the production render appends: the ONE row both the brief and the
+      // `--dry-run` forecast print, so a pin can state the two faces read one answer.
+      refs: refsTable.value,
+    }),
     writeText: (name, content) => {
       writes.count += 1;
       if (writes.fail) return { kind: "write-failure", target: name as RepoPath };
@@ -511,6 +538,21 @@ const fixture = (): Fixture => {
     // The round log's tail read: the dispatch's own coordinate comes back in the answer, so a
     // pin can state that the booking read the log IT dispatched rather than another round's.
     logTailOf: (log) => ({ kind: "tail", lines: [`tail of ${log}`] }),
+    // The ending's ONE sentence, as the record's messages and (downstream) the capsule's
+    // `reason:` cell print it. A literal here makes a second sentence visible: every pin about
+    // an ending message compares against this one string.
+    endNoteOf: () => END_NOTE,
+    // The target document's growth — the three-state script, plus the baseline each caller
+    // passed. The two calls of one wave round carry DIFFERENT ends (the brief's previous round,
+    // the booking's own), which is the fact this seam records.
+    docGrowthOf: async (_facts, base) => {
+      growth.bases.push(base);
+      return growth.value;
+    },
+    refsOf: () => {
+      refsTable.calls += 1;
+      return refsTable.value;
+    },
     blockerRun: (facts) => lines.blockerRunOf(facts.key, facts.type, facts.round),
     // The pipeline's own hop — the object the refusal and the board both render.
     hopOf: (facts) => pipeline.hopOf(facts.pipeline),
@@ -583,6 +625,8 @@ const fixture = (): Fixture => {
     touchedDoc,
     evidence,
     briefBytes,
+    growth,
+    refsTable,
     lifecycle,
     options,
     waveInputOf,
@@ -1082,6 +1126,21 @@ describe("the pre-dispatch refusals", () => {
     if (blockedDispatch.leg === "structure") {
       expect(blockedDispatch.verdict.gate).toBe("tree-clean");
     }
+  });
+
+  it("prints the ONE refs row on both the brief and the preview", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.refsTable.value = "refs: 1 resolved · 1 unresolved — docs/gone.md (line 2)";
+    const preview = await fx.run.previewOf(waveRequest());
+    expect(preview.kind).toBe("pass");
+    if (preview.kind !== "pass") return;
+    const landing = await fx.options.stepReads.brief(preview.frame);
+    // ONE read answers both faces: a line that lands no brief still gets its table, and the row
+    // the forecast prints is the byte-identical cell the landed brief appends.
+    expect(preview.refs).toBe(landing.refs);
+    expect(preview.refs).toBe(fx.refsTable.value);
+    expect(landing.content).toContain(`${fx.refsTable.value}\n`);
   });
 
   it("answers a held tree from both entries with one kind", async () => {
@@ -2295,6 +2354,84 @@ describe("the round's recorded ending", () => {
     };
     expect(await read([{ severity: "warn", summary: "a row" }])).toBe("over-budget");
     expect(await read(null)).toBe("over-budget");
+  });
+
+  it("books the ending's ONE sentence on both hard entries, and the round-blocked round is non-silent", async () => {
+    // The carrier-declared refusal: before this round the message cell was the empty string, so
+    // an operator read a `round-blocked` row that said nothing about the round.
+    const blocked = fixture();
+    oneTaskPlan(blocked);
+    expect((await blocked.run.advance(waveRequest())).kind).toBe("dispatch");
+    blocked.carriedByKey.set("review:1", { findings: [], status: "BLOCKED" });
+    const sentinel = await blocked.run.advance(waveReviewRequest());
+    const roundBlocked = hardOf(sentinel).find((row) => row.cause === "round-blocked");
+    expect(roundBlocked?.message).toBe(END_NOTE);
+    // …and the stopped round prints the SAME bytes: one read answers both entries, so a second
+    // sentence would have to be written here to pass.
+    const exited = fixture();
+    oneTaskPlan(exited);
+    exited.runner.code = 1;
+    const stopped = await exited.run.advance(waveRequest());
+    const childExit = hardOf(stopped).find((row) => row.cause === "child-exit");
+    expect(childExit?.message).toBe(END_NOTE);
+    expect(childExit?.message).toBe(roundBlocked?.message);
+    // A round that ran to the end books no such entry at all.
+    const clean = fixture();
+    oneTaskPlan(clean);
+    const done = await clean.run.advance(waveRequest());
+    expect(hardOf(done).some((row) => row.message === END_NOTE)).toBe(false);
+  });
+
+  it("leaves `contract-violation` on its own read — the paired half of the convergence", async () => {
+    const empty = fixture();
+    oneTaskPlan(empty);
+    empty.commits.count = 0;
+    const rejected = await empty.run.advance(waveRequest());
+    // The criterion's sentence is not the ending's: the two hard entries above were the only
+    // empty cells, and this one keeps the bytes it always had.
+    const contract = hardOf(rejected).find((row) => row.cause === "contract-violation");
+    expect(contract?.message).toBe("the group committed nothing since its baseline base");
+    expect(contract?.message).not.toBe(END_NOTE);
+  });
+});
+
+describe("the round's recorded growth", () => {
+  /** The BOOKED round of the dispatch a case just ran — the newest record on the wave line. */
+  const booked = (fx: Fixture) => fx.ledger.rounds(RoundIdentity.lineWordOf("wave", "1")).at(-1);
+
+  it("writes the range's pair into `docGrowth`, and omits the key on the other two answers", async () => {
+    const ranged = fixture();
+    oneTaskPlan(ranged);
+    ranged.growth.value = { kind: "range", added: 3, removed: 1, changedLines: [7, 8] };
+    const outcome = await ranged.run.advance(waveRequest());
+    expect(outcome.kind).toBe("dispatch");
+    if (outcome.kind !== "dispatch") return;
+    // The record holds the PAIR (the growth cell is a count, not a line list) and the face
+    // carries the record's cell over unchanged: one fact, one home.
+    expect(booked(ranged)?.docGrowth).toEqual({ added: 3, removed: 1 });
+    expect(outcome.face.doc).toEqual({ added: 3, removed: 1 });
+    // `absent` and `unreadable` leave the key OUT — never a `+0/−0` that would read as a
+    // measured, unchanged document.
+    for (const value of [{ kind: "absent" }, { kind: "unreadable" }] as const) {
+      const fx = fixture();
+      oneTaskPlan(fx);
+      fx.growth.value = value;
+      const stepped = await fx.run.advance(waveRequest());
+      expect(stepped.kind).toBe("dispatch");
+      if (stepped.kind !== "dispatch") continue;
+      expect("docGrowth" in (booked(fx) ?? {})).toBe(false);
+      expect(stepped.face.doc).toBeUndefined();
+    }
+  });
+
+  it("measures the booking's range from the dispatch's OWN baseline", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    // The read takes its left end as an ARGUMENT: the booking passes the HEAD this dispatch
+    // measured (the value its record will hold), never a baseline read off the frame.
+    fx.head.value = "own-baseline";
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    expect(fx.growth.bases).toEqual(["own-baseline"]);
   });
 });
 

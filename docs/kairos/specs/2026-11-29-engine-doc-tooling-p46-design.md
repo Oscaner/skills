@@ -104,10 +104,10 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `RefusalVerdict` 是 `PreFlightVerdict | LineVerdict` 的联合（`LineVerdict = WaveVerdict | LineRowRefusal`；扁平写法同集，读树时按别名走），判别格只在行腿的成员上 —— 所以穷尽面不建在一个不存在的判别格上：`surface/render/route.ts#RouteRenderer.isLine` 先把行腿挑出来，结构腿按自己的面穷尽，两支都加 `never` 检查与一个不可能到达的默认支，抛一条**带 cause** 的错误，绝不插值出字面量 `undefined`。结构腿的穷尽面要说准：`PreFlightVerdict` 不是一个判别联合（一个接口 + 可选 `gate`），可穷尽的闭集是 `PreFlightGateName`，缺席的 `gate` 落进那个默认支 —— 实现者去 `PreFlightVerdict` 上找 `never` 会找空。
 - 不给联合加 `unclassified` 变体 —— 那会把「漏了一个 case」变成合法的最终形态，与 `undefined` 同一类宽容。
 
-#### 3.2 不可达臂靠越界构造成对测
-- 运行期分支永不可达，因此测试直接构造一个 `as RefusalVerdict` 的伪造 verdict 喂进去，断言抛出的错**带 cause**、且输出里没有 `undefined`。
-- 成对：合法的四类拒绝面输出逐字节不变。
-
+#### 3.2 两种分支：声明的与真正不可达的
+- **double-gap 是一个声明的分支，不是不可达**（实现轮实测：它是**类型合法的普通值**，同一份文档里两处 gap 并列即到达）。它有自己的句子与固定字节，走普通分支，不抛。
+- 只有**真正无法表示**的值（联合新增成员而忘了加分支）才落 throw：`never` 检查 + 一个带 cause 的错误。测试用 `as RefusalVerdict` 伪造这样一个值喂进去，断言抛出的错**带 cause**、且输出里没有 `undefined`。
+- 成对：合法的四类拒绝面输出逐字节不变；double-gap 的句子由它自己的臂钉住。
 ### 4. 语料归一化（#549）
 #### 4.1 测量由引擎读者给出
 - 权威读数是 `doc-contract` 的 findings，不是文本扫描 —— 本节写**取数方式**，不写数字。两件事分开写：**判法**就是 `doc-contract` 那条门所调的那一次读 —— `run/gate/preflight.ts#PreFlight` 的 `doc-contract` 腿走到 `docs/index.ts#Documents#judge`，派发一份 phase-spec 时它带的 `docKey` 是 `phase-spec`；**主体集合**是语料里的每一篇，逐篇用同一条判法判一遍，每次调用带那一篇自己的 `docKey`（语料跨 `overall` · `phase-spec` · `plan` 三个键）。主体集合是这些调用报出 finding 的**并集**，不是其中某一次调用的输出 —— `docs/index.ts#Documents#judge` 一次只判一篇（吃一个 `JudgeInput`、只读它的 `path`），所以拿单次调用的 finding 集合当篇目集合，逐篇一栏就只剩一篇、其余各篇的 block 级 finding 仍然拒绝各自的派发 —— 语料今天在四个规则 id 上出 block 级 finding：`change-history-row-shape`（主体）、`presence`、`cross-doc-chain`、`change-history-version-unique`，四条都声明 `severity: "block"`、`seat: ["dispatch","close"]`，所以每一类都单独让一篇的派发与收尾停下。本节只定取数方式，这四类里哪几类由本相位修、哪几类不在它的范围里，由 §4.2 逐类裁定。任何被引用的数字必须由**引用它的那一轮**按这条逐篇走法产出。两边数出来的不是同一个集合 —— 文本面数竖线、引擎读单元格，而**代码跨度里的 `|` 在引擎里照样断格**：单元格切分按未转义的 `|` 走、内联代码不被保护，所以转义那一格是 §4.2 修法的一部分；这条缝写进测量产物，不留给读者自己推，也不在规格里预填一份读数。
@@ -308,3 +308,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v2.26 | 2026-11-30 | docs-fix 四十二轮 —— 评审三条按编排者的裁定落文：§2.1 的合成点按「一个合成点、两种调用」重写 —— `reasonValue` 的坐标、失败族首格那个停止词与失败族的 §1.3 报文都是它的可选入参，胶囊的调用点按支供入、板面的调用点一件都不供，并点名跑 `end.cause` → 第一条 HARD 违规那条回落的座位是装配侧的 `run/advance/lifecycle.ts#Lifecycle#faceOf`（不落在 `surface/render/route.ts`：板面调用点既没有 `end` 也没有 `violations`）；§7 的目标文档表改按线类型与轮类型逐格给 —— wave 线的 implement · review · fix 三格都取该波任务所属的计划，只写 implement 一格会让那两轮落进「没有目标文档」并丢掉 `doc:` / `reach:` / `hot:`；§9 的载体命名按线词逐条给出 —— `phase-spec-review-*` · `plan-review-*` · `single-spec-review-*` 各属一条线（`run/ledger/identity.ts#RoundIdentity#lineWordOf` 把非 wave 的类型原样作线词），「`phase-spec-review-*` 那一族」不再盖住三条线，交付面仍只落在 wave 线 | [human] · Claude Opus 5 |
 | v2.27 | 2026-11-30 | 并入 #561 的 hotfix 与它欠的测试（§11 + 验收 ⑮）：`LifecycleReads#touchedDoc` 量 `frame.planPath` 而 doc 线的 fix 编辑 `frame.doc`，于是每一轮 clean fix 跳过摘要重绑、被 `doc-drift` 掀回收口 —— doc 线无法在自己的 fix 上收口（本线 42 轮每轮如此）。修法一行已作 hotfix 落地（`16ca36a7` · changeset patch），账本层测试覆盖不到「调用点取错路径」，验收 ⑮ 钉住那条调用点测试。 | [human] · Claude Opus 5 |
 | v2.28 | 2026-11-30 | docs-fix 四十三轮 —— 评审四条按编排者的裁定落文：Design 的域声明补上 §11 并写明它不另立一类（§1–§5 条件 · §6–§9 材料 · §10 纪律 · §11 并入的一处引擎修法与它欠的测试，节号到几、域就到几）；停止词的生产者与交接处只说一次 —— `run/advance/lifecycle.ts#Lifecycle#faceOf` 推出它、放进 face 新增的 `stop` 那一格，胶囊的调用点只读不产出，「停止词与坐标走同一条路」那半句删除；`run/advance/frame.ts#Frame#judgedDocOf` 的 credit 改回它真正答的那一格（判定目标），`frame.planPath` 是回落路径、两个名字不互换，§11 的修法同向改写；§7 ⑤ 的「落不到一篇」按线类型分写（doc 线是它自己那篇判定文档解析不到，wave 线是计划路径解析不出），定义域 ② 的括注收窄到 wave 面。同轮带上评审 notes 的三处措辞纠正：胶囊夹具的「同文件第三条」换成点名的测试标题、`#failureStatus` 改前决定的那几格按名点出、§11 的 `LifecycleReads` 拼法与 §7 / §8 统一。 | [human] · Claude Opus 5 |
+| v2.29 | 2026-12-01 | **回填 §3.2（波 1 实现实测）**：原文说「运行期分支永不可达」——错。double-gap（同一份文档两处 gap 并列）是**类型合法的普通值**，实现轮给了它一个**声明的分支**与固定句子；只有真正无法表示的值（联合新增成员而忘加分支）才落 throw。§3.2 因此拆成两支，与实现的字节一致。 | [human] · Claude Opus 5 |

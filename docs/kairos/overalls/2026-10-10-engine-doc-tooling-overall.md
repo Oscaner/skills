@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.05
+version: v5.06
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -201,7 +201,7 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | P43 | [#517] | **引擎自证面退役（2026-11-23 注册 · D101 · 单 phase-spec 预期）**：pin 门整条撤 + 测试不再规训本仓文档 + 生成物一致收归 `emit:check` + AGENTS.md 立规范。实测依据在 issue 正文：pin 门一个相位的产出里大多数 finding 是「缺宿主」（裸符号在非 TS 仓里索引不到）与「本阶段正要退役的符号」（`ForwardPaths` 只读 `Create:` 行），而消息把它们一律说成「树上不存在」。**#518 并入本相位**（board 的 notes 折叠：同一族的输出面——把每轮的实现叙述原样内联进进度格，使一个「一眼看进度」的面板以散文为主体）。 |
 | P44 | （#520 · #521） | **引擎接手面的授权收窄 + 读数脱钩记账（2026-11-25 注册 · D102 · 单 phase-spec 预期）**：① 接手授权面收窄——leg ① 的授权由「整段结构门通过」改为「in-flight 门自己放过 stale ∧ `--recover`」· ② stale holder 的目标已消失成为独立形态 · ③ 读数与指称物脱钩只记账、不立门 · ④ 上游 review lens 借鉴 · ⑤ 已发布死指称改真 · ⑥ `single-home` 整条退役 · ⑦ 轮次的写权边界 |
 | P45 | （#535 · #536） | **派生或不断言（2026-11-28 注册 · D105 · 单 phase-spec 预期）**：两条 issue 是同一条方法论的两次应用——文档断言了一件引擎自己能派生的事实。① 版本号是重复事实（front-matter 键 + 历史表最新行），两条规则在两者不一时阻断派单，而引擎早已算出该值；改为读时派生并退役两条规则（#535）。② 计划的所有权粒度：`Files` 逐模块罗列与 `Consumes`/`Produces` 的 prose 交付声明，在代码尚不存在时不可判，plan 循环因此不收敛（61 轮）；粗化到守边界的切片与入口，并把「plan 只断言代码尚不存在时可判的事」立为通则（#536）。 |
-| P46 | （#459 · #548 · #549） | **记录必须说清它怎么结束的（2026-11-29 注册 · 现场取证驱动）**：三条 issue 在取证后收敛为同一条不变式——**一轮结束时，记录必须能回答「它是完成了，还是被中断了」**，而今天三个面都答不出。① #459：`termination` 从未落盘（708 轮中 0 条），它只活在 `StepResult`，在写盘边界被丢掉；同一条 issue 的另一半是外层协议（引擎从不承诺 terminal status line），不是引擎缺陷。② #548：child 崩溃（模型 API 502 / DNS）被记成 `cause: child-exit` 但 `message` 为空，界面再把它替换成无关的接线不变式（`capsule has no carrier coordinate or no hop`），锁不放，`--recover` 渲染出字面量 `undefined`。③ #549：存量计划的历史表行形状（15 篇 / 文本扫 51 行 vs 引擎 32 条），且归一化会改变「最新行 ragged」那些文档报出的版本。 | P46（Phase inventory/Dependency graph）+ 本表 + Change history v5.03 |
+| P46 | （#459 · #548 · #549） | **记录必须说清它怎么结束的（2026-11-29 注册 · 现场取证驱动）**：三条 issue 在取证后收敛为同一条不变式——**一轮结束时，记录必须能回答「它是完成了，还是被中断了」**，而今天三个面都答不出。① #459：`termination` 从未落盘（708 轮中 0 条），它只活在 `StepResult`，在写盘边界被丢掉；同一条 issue 的另一半是外层协议（引擎从不承诺 terminal status line），不是引擎缺陷。② #548：child 崩溃（模型 API 502 / DNS）被记成 `cause: child-exit` 但 `message` 为空，界面再把它替换成无关的接线不变式（`capsule has no carrier coordinate or no hop`），锁不放，`--recover` 渲染出字面量 `undefined`。③ #549：存量计划的历史表行形状（**实测**：引擎面 31 条 `change-history-row-shape` 落在 7 篇；文本面 51 行 / 15 篇 —— 缝在数法，引擎读单元格、文本数竖线），且归一化会改变「最新行 ragged」那些文档报出的版本。 | P46（Phase inventory/Dependency graph）+ 本表 + Change history v5.03 |
 
 ## Phase inventory
 
@@ -663,3 +663,4 @@ Legend:
 | v5.03 | 2026-11-29 | **P46 注册（记录必须说清它怎么结束的 · github#459 + #548 + #549）**：四表同步——Issue inventory 与 Phase inventory 各加一行，依赖图加 `P46 ‖` 节点，版本抬到 v5.03。注册由**现场取证**驱动而非提案驱动：#459 的 comment 三分法在 `pbn-miniapp-goal-module-p11` 的 708 条记录上验了两轮，得出三件事——`termination` 从未落盘（0/708，只活在 `StepResult`）；#548 那轮引擎**知道** child 死了（`cause: child-exit`）但 `message` 为空，而 246 字节的 round log 持有真凶（模型 API 502 / DNS），界面再把它替换成无关的接线不变式；#459 正文描述的 c38–41 五轮其实是**真完成**（`ta=true` `viol=0` `digest` 有），属外层协议而非引擎缺陷。三条 issue 因此收敛为同一条不变式（一轮结束必须能回答「完成还是被中断」），#549 的语料归一化并入同一相位但保留其独有约束（派生版本可能移动）。 | Oscaner M. · Claude（kairos:cdd-design · 2026-11-29） |
 | v5.04 | 2026-11-30 | **P46 规格评审 r1 的裁定回填（宪章与 spec 的取代关系）**：spec 评审把相位行 ① 的形状改了两次，宪章必须同源，否则两份文档对同一个键的名字与缺席编码各说各话（F8）。**`termination: TerminationCause \| null` 被 `end?: { cause · logPath · logTail }` 取代**：`cause` 收到五词（`blocked` 出局 —— 它回答的是结论不是停止方式，语料里那 10 条 `round-blocked` 的轮派发过、child 跑完、`code: 0`），缺席编码由「显式 `null`」改为「键不存在」。**同批撤出两条**：§2.2 的崩溃写者（新树 `DispatchFace.crashRecord` 是字面 `false`，P39 重建时掉了写者，本相位不复活，事后事实落记录面）；§2.3 的锁释放（`InFlight#occupy` 每个结局都放锁，该验收臂今天即绿、无轮能让它红 —— 提了一条永不红的臂）。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-11-30） |
 | v5.05 | 2026-11-30 | **P46 规格评审 r2/r3 的两处扩张回填**：① `end.cause` 由**五**词扩到**六**词 —— 加 `spawn-failure`（`code: null` 且无终止因；`code: null` 的另一半语义「was signalled」已由 `signal` 接住）。`blocked` 仍在集外：它回答结论不回答停止。② 同一事实只留一个名字 —— spawn 失败的 hard 违规 `cause` 取 `end.cause`，不再被记成 `child-exit`（一个事实两个词，正是本相位在治的分散面）。宪章与规格对同一个键因此只有一个说法。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-11-30） |
+| v5.06 | 2026-11-30 | **P46 语料读数改为实测**：注册时引用的 `32 条 / 15 篇` 是 issue 的读数、未在本仓量过；规格评审轮内实测得**引擎面 31 条落在 7 篇**（全部 `change-history-row-shape`），文本面仍是 51 行 / 15 篇。两个面的缝在**数法**：引擎按单元格读、文本按竖线数，代码跨度里的 `|` 只在文本面算列。宪章的 P46 期行③ 因此写成两个维度各自给读数，不再把一个面的 finding 数配另一个面的文档数。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-11-30） |

@@ -180,6 +180,12 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - **明确禁止的形状**：**一条在散文里找某个词来确认语义主张的规则**。它是可被谎言满足的 —— 作者写一句「null 时印缺席」就能过门，无论那句话是否真；而 D103 记的失败形态更糟：作者会收敛到被接受的措辞，事实一次都没核过。
 - **两个 writer skill 不改**：`packages/kairos/skills/cdd-spec-writer/SKILL.md` 与 `packages/kairos/skills/cdd-plan/SKILL.md` 都已经写「apply every registered **item**」—— 指向注册表、不复述清单（P45 删掉计数的那一次）。本相位因此不增规则行、不改 skill 文本。
 
+### 11. 并入的一处 hotfix（#561）
+- **缺陷**：`run/advance/reads.ts#LifecycleReads#touchedDoc` 量的是 `frame.planPath`，而 doc 线上这一轮绑定并编辑的是 `frame.doc`。`planPath` 为 `null`（一条还没写计划的 phase-spec 线）时它**立即答 `false`** ⇒ `run/advance/lifecycle.ts#Lifecycle#bindReviewed` 跳过重绑 ⇒ 记录的 `doc_hash` 停在 fix 之前 ⇒ 这一轮提议收口时 `doc-drift` 必然为真 ⇒ 收口被改写成 review。**doc 线无法在自己的 fix 上收口。**
+- **为什么它必须被防住**：`#bindReviewed` 的 docstring 原文 ——「without its own binding a completed fix would leave the pre-fix revision on record and its own bytes would read as an out-of-round drift the moment it closed its line」。机制对，守卫量错了路径。
+- **修法**（已作 hotfix 落地 `16ca36a7`，changeset `cdd-engine` patch）：`const bound = frame.doc ?? frame.planPath;` —— doc 线取文档，wave 与 plan 线回落到计划。
+- **欠的测试**：账本层的 `ledger.test.ts` 只覆盖 API（先 `recordReviewedDoc` 再比），覆盖不到「调用点取错路径」。本相位验收 ⑮ 钉住它。
+
 ### Acceptance criteria
 
 - `end` 六词闭集 —— 一条 `over-budget` 轮在 `progress.json` 上可读 `end.cause: "over-budget"`（改前该键不存在）
@@ -237,6 +243,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 问句集合未漂 —— `self-review-obligations.test.ts` 的 `QUESTION_TITLES` 与注册表一一对应（成对：从注册表删一行而测试不改 ⇒ 红）
 - 零新增门（成对）—— 规则表不新增一行；两条纪律没有任何一条带检查器
 - skill 文本不变 —— 两个 writer skill 的内容面零改动（`packages/kairos/skills/cdd-spec-writer/SKILL.md` 与 `packages/kairos/skills/cdd-plan/SKILL.md` 里那一句仍是「apply every registered **item**」，不是「question」）
+- #561 的调用点测试在（成对）—— 一条 doc 线上，一轮真的编辑了 `frame.doc` 的 fix 收口时 `next:` 是 `close`；未编辑的那一轮同样 `close` 且 `touchedDoc` 答 `false`（两条都不能回到 `review`）
 - 消费面定级 —— `cdd-engine` minor（记录新增一个可选 `end` 键三个事实、一个可选 `docGrowth` 格（§8 那一对数字记在记账那一刻）、`RoundFinding` 两格 `section` / `line`（读投影，载体现有的两个可选写槽早已声明）、报文变化、胶囊的 `doc:` 格（板面不印它）、wave 面 brief 的 `hot:` 行、`refs:` 表（brief 与 `--dry-run`）与 wave 面 brief 的 `reach:` 段 —— 全是加法，零新增门）与 `kairos` minor（skill 文本）
 
 ## Constraints
@@ -299,3 +306,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v2.24 | 2026-11-30 | docs-fix 四十轮 —— 评审三条按裁定落文：`reach:` 与 `hot:` 的交付面收窄到它真实存在的那一处 —— brief 只在任务面落地（`run/advance/lifecycle.ts#Lifecycle#land` 在非 batch 面早退），所以 §7 的 `reach:` 与 §9 的 `hot:` 只进 wave 面的 brief，doc 与 branch 线没有 brief、也就没有读者，§7 的目标文档表与 §9 的交付句同批改，验收臂按「wave 面有、doc / branch 面没有」成对钉；`reach:` 的三种答案各钉各的落地 —— `absent` 段完全不出现、`range` 段在、`unreadable` 段在并说读不出，原先把它两支并成一条臂的写法删掉（§7 交付 · §7 ① 与 ③ · §8 同向）；`(none — the round wrote no carrier)` 点名它的家 —— 该字面量住 `surface/words/words.ts` 的 `WORDS`，由词表提供，规格只引用不定义，验收补一条成对臂钉「引用它的臂都指同一格」 | [human] · Claude Opus 5 |
 | v2.25 | 2026-11-30 | docs-fix 四十一轮 —— 评审三条按编排者的裁定落文：§9 的遍历范围改按**读它的那条线**写 —— 范围的键是线而不是「review 载体」这个词，doc 线读自己的 review 载体、wave 线读自己的 `tasks-<ids>-*` 行，wave 线里供计数的是它自己的 review 轮（`run/advance/line-phase.ts#LinePhase#wavePhaseOf` 把 review hop 记成 `review`，judge 平面的载体才带 `findings` 槽），implement 轮的 work 平面载体不供计数、聚合也不为它换线；排除改成**线的边界**而不是篇的边界（两条线可能判同一篇），验收臂的遍历范围邻臂同向改写、计数样本落在 `tasks-1-review-1` 那一族上；`reach:` 的左端只定义一次 —— 同一条线上一条已记账轮次的 `dispatchBase`（不论那条轮次是 review 还是 fix），§7 ① 与「派生什么」统一到这一句，§1 ⑩ · §7 交付 · §8 与两条验收臂里另起一种读法的「上一轮」全部改成指向 §7 ①；`reach:` 的验收示例改到真能跑的那条线 —— wave 线上的 fix 改计划里的 `skeleton`（`docs/kairos/plans/2026-11-29-engine-doc-tooling-p45.md` 通篇提到该 token）之后再派这条线的下一个 wave 面轮次，样本不再拿只出现在规格里的 `reason:` | [human] · Claude Opus 5 |
 | v2.26 | 2026-11-30 | docs-fix 四十二轮 —— 评审三条按编排者的裁定落文：§2.1 的合成点按「一个合成点、两种调用」重写 —— `reasonValue` 的坐标、失败族首格那个停止词与失败族的 §1.3 报文都是它的可选入参，胶囊的调用点按支供入、板面的调用点一件都不供，并点名跑 `end.cause` → 第一条 HARD 违规那条回落的座位是装配侧的 `run/advance/lifecycle.ts#Lifecycle#faceOf`（不落在 `surface/render/route.ts`：板面调用点既没有 `end` 也没有 `violations`）；§7 的目标文档表改按线类型与轮类型逐格给 —— wave 线的 implement · review · fix 三格都取该波任务所属的计划，只写 implement 一格会让那两轮落进「没有目标文档」并丢掉 `doc:` / `reach:` / `hot:`；§9 的载体命名按线词逐条给出 —— `phase-spec-review-*` · `plan-review-*` · `single-spec-review-*` 各属一条线（`run/ledger/identity.ts#RoundIdentity#lineWordOf` 把非 wave 的类型原样作线词），「`phase-spec-review-*` 那一族」不再盖住三条线，交付面仍只落在 wave 线 | [human] · Claude Opus 5 |
+| v2.26 | 2026-11-30 | 并入 #561 的 hotfix 与它欠的测试（§11 + 验收 ⑮）：`LifecycleReads#touchedDoc` 量 `frame.planPath` 而 doc 线的 fix 编辑 `frame.doc`，于是每一轮 clean fix 跳过摘要重绑、被 `doc-drift` 掀回收口 —— doc 线无法在自己的 fix 上收口（本线 42 轮每轮如此）。修法一行已作 hotfix 落地（`16ca36a7` · changeset patch），账本层测试覆盖不到「调用点取错路径」，验收 ⑮ 钉住那条调用点测试。 | [human] · Claude Opus 5 |

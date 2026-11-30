@@ -194,8 +194,12 @@ export interface DispatchFace {
    *  UNREAD round fits here without an assertion, and why a reader never has to judge
    *  `end.cause` first. It is the ledger's own answer (`Ledger#crashedOf`, taken through the
    *  `LifecycleLedger#crashedOf` seam) and `note` is the very sentence the round's hard entry
-   *  quoted (`LifecycleReads#endNoteOf`), so the capsule re-derives neither. ABSENT when the
-   *  booked record is not a crash record — a round can stop without crashing. */
+   *  quoted (`LifecycleReads#endNoteOf`), so the capsule re-derives neither. ABSENT only when
+   *  the booked record carries no hard entry — nothing stopped and the criterion refused
+   *  nothing. A STOPPED round always carries it: a non-`completed` ending books one hard entry
+   *  at the same construction site, so stopping and crashing are ONE fact on the record, never
+   *  two, and the cell is never a second failure signal. A `completed` round the criterion
+   *  refused carries it as well (its `cause` is that refusal's word) without being `failed`. */
   readonly stop?: { readonly cause: StopWord; readonly note: string };
   /** The round's carrier coordinate — the `handoff:` slot. Empty when the ledger answers no
    *  path for the record (a round that wrote no carrier, or a step wired without the read). */
@@ -857,9 +861,10 @@ export class Lifecycle {
 
   /** The failure family's two cells, taken — never recomputed. The stop word comes from the
    *  seam that delegates to the ledger's ONE fallback rule, and the note is the very sentence
-   *  the round's hard entry quoted. An empty answer means this record is not a crash record
-   *  (it stopped, or it ran to the end), so the cell is left unset rather than filled with a
-   *  word nobody produced. */
+   *  the round's hard entry quoted. An empty answer means the record carries no hard entry —
+   *  nothing stopped and the criterion refused nothing — so the cell is left unset rather than
+   *  filled with a word nobody produced. A stopped round always answers, which is why this
+   *  read never falls back to `end.cause` on its own account. */
   #stopOf(
     round: RoundRecord,
     end: RoundEnd,

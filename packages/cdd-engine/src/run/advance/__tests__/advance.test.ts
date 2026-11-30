@@ -2337,6 +2337,56 @@ describe("the round's recorded ending", () => {
     expect(hardOf(done)).toEqual([]);
   });
 
+  it("answers the face's stop cell with the ledger's crash word and the ending's sentence", async () => {
+    // The capsule prints this ONE cell as its failure `reason:` row, so neither half may be a
+    // second derivation: the word is the ledger's own answer — the board's `crashed:` row reads
+    // the same call — and the sentence is the one the round's hard entry quoted.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.runner.code = 1;
+    const stopped = await fx.run.advance(waveRequest());
+    expect(stopped.kind).toBe("dispatch");
+    if (stopped.kind !== "dispatch") return;
+    expect(stopped.face.stop).toEqual({ cause: "child-exit", note: END_NOTE });
+    const record = booked(fx);
+    expect(record).toBeDefined();
+    if (record === undefined) return;
+    expect(stopped.face.stop?.cause).toBe(fx.ledger.crashedOf([record])[0]?.cause);
+  });
+
+  it("leaves the stop cell unset on a round that ran to the end — the paired arm", async () => {
+    // A `completed` round books no entry for its ending, so the failure family has nothing to
+    // print. The cell is absent rather than filled with the word `completed`, which is not a
+    // stop word at all.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    const done = await fx.run.advance(waveRequest());
+    expect(done.kind).toBe("dispatch");
+    if (done.kind !== "dispatch") return;
+    expect(done.face.end.cause).toBe("completed");
+    expect(done.face.stop).toBeUndefined();
+  });
+
+  it("carries the cell on a `completed` round the criterion refused, which is not thereby failed", async () => {
+    // Presence is the LEDGER's rule, not a second failure signal: the record's ending says
+    // `completed` while its carrier declared BLOCKED, so the criterion books one hard entry and
+    // the crash read answers a refusal word. A reader who took "only a stopped round carries
+    // it" from the cell's docstring would re-derive the word `completed` into this row.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    fx.carriedByKey.set("review:1", { findings: [], status: "BLOCKED" });
+    const blocked = await fx.run.advance(waveReviewRequest());
+    expect(blocked.kind).toBe("dispatch");
+    if (blocked.kind !== "dispatch") return;
+    expect(blocked.face.end.cause).toBe("completed");
+    expect(blocked.face.stop).toEqual({ cause: "round-blocked", note: END_NOTE });
+    const record = booked(fx);
+    expect(record).toBeDefined();
+    if (record === undefined) return;
+    expect(blocked.face.stop?.cause).toBe(fx.ledger.crashedOf([record])[0]?.cause);
+  });
+
   it("books ONE hard row when a cut-short child also exited non-zero", async () => {
     const fx = fixture();
     oneTaskPlan(fx);

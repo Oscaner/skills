@@ -130,6 +130,29 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 不新增规则行，不新增 skill heading。
 - 不在本相位重新讨论写回判据（已由 P32 收口）与目标消失的释放（已由 #520 收口）。
 
+### 6. 引用解析：把被引用的 token 核一遍（C1）
+- **派生什么**：文档里每个**路径形状**的反引号 token（`run/x/y.ts` · `docs/kairos/z.md`）与每个 `path#Symbol`；路径交 `docs/judging/closure.ts#DocumentWorld#exists(rel)`，符号交同一个接口的 `#read(rel)` 后按声明形态判在场（`class` / `const` / `interface` / `type` / `readonly`）。两处能力在本树里都已存在，本相位不新增端口。
+- **不设门，理由是本相位裁决的**：一条「每个被引用的路径都存在」的规则会误伤两类合法输入 —— ① 计划里 `Create:` 声明的是**将要存在**的文件；② 散文合法地举反例（本规格自己引 `docs/kairos/WRITING.md` 作为「被引却不存在的文件」）。要避开这两类就得建声明代数，而 §2 已经把那条路判掉了。
+- **交付**：轮次 brief 与 `--dry-run` 印一张 `refs:` 表（`N resolved · M unresolved`，unresolved 逐个给出 token 与其宿主行号）；评审面拿同一张表。
+- **现状**：`docs/judging/invariants.ts#FileExistenceInvariant` 只判 markdown 链接的目标，不判代码引用 —— 本相位**不扩**它，规则表因此仍是 31 行。
+
+### 7. 改动波及：把「其余提到它的地方」交出来（C2）
+- **派生什么**：`dispatchBase..HEAD` 的改动行 → 这些行上的反引号 token（用 `docs/grammar/markdown-document.ts#MarkdownDocument` 的 inlineCode 跨度，不靠首尾反引号猜）→ 目标文档里**其他**含同一 token 的行。
+- **交付**：fix 与 implement 轮的 brief 里一段 `reach:`（`you changed <token>; these lines still mention it: 12 · 34 · 61 · …`，超过阈值只列前若干并给总数）。
+- **不判**：那些行现在是否错了。判它是评审的事；指出它们是派发的责任。
+- **依据**：本相位规格线实测，69 条 finding 里 33 条（48%）是「两处说法不一致」—— 它们全部需要第二处存在才成立，因此都由追加制造。这一段把那份名单交到作者手里，而不是靠作者自觉。
+
+### 8. 增长账：让「追加而非替换」在发生时可见（C3）
+- **派生什么**：每轮对目标文档的 `+N/−M`（同一 `dispatchBase..HEAD`），随轮次记录进胶囊与板面一行 `doc: +N/−M`。
+- **不拒**：增长是合法的（新范围就该长）；它只让「用追加代替替换」这件事在它发生的那一轮可见，而不是等到第十六轮才被看出来。
+- **依据**：本相位规格线前十二轮 `+64` 行产生 66 条 finding；改用「收敛不追加」的两次 fix（`+3` · `+0` 行）产生 6 条。
+
+### 9. 命中跨度：数评审注意力落在哪（C4）
+- **派生什么**：`docs/judging/invariants.ts#FindingDraft` 已有 `path` 与 `field`（锚点 token 或节名），按 `(path, field)` 跨轮聚合命中次数。**零 schema 变更。**
+- **交付**：评审轮与板面印 `hot: <path>#<field> — N findings across K rounds`，只在 `N ≥ 3` 时印。
+- **不判**：散文好坏 —— 它数的是评审注意力落在哪里，把一个「这段该重写、不该再打补丁」的信号做成派生事实，而不是给句子长度定一条代理规则（D103 禁止后者）。
+- **依据**：本相位 §2.1 那一段在 r5–r12 共吸引 19 条 finding；若当时有这一行，重写会发生在 r6 而不是 r13。
+
 ### Acceptance criteria
 
 - `end` 六词闭集 —— 一条 `over-budget` 轮在 `progress.json` 上可读 `end.cause: "over-budget"`（改前该键不存在）
@@ -172,6 +195,12 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 取代关系被记下 —— §1 逐条记下宪章 P46 的 ①（v5.04 已按 `end` / 缺席键回填，本相位在其上把 `cause` 从五词扩到六词，第六词由 v5.05 回填）、④（锁面撤出，今日已绿）与 ⑤（崩溃写者不复活，事后事实落记录面）
 - 文档面不新增 heading —— `skill-anatomy.test.ts` 绿，`cdd-dev/SKILL.md` 的 heading 集合不变
 - 提交顺序 —— `end` 落盘的提交先于 `SKILL.md` 的提交
+- `refs:` 表在 —— 一份引用不存在符号的规格，`--dry-run` 的 `refs:` 表把它列为 unresolved 并给出行号（成对：全部可解析时该行为 `N resolved · 0 unresolved`）
+- refs 不设门（成对）—— 一份含 `Create:` 未来路径的计划**不**因该 token 不存在而 red；同一份文档里 markdown 链接指向不存在的文件仍由 `file-existence` red
+- `reach:` 表在 —— 一次 fix 改动 `reason:` 之后，下一轮 brief 的 `reach:` 列出目标文档其余提到 `reason:` 的行号
+- 增长账在 —— 胶囊印 `doc: +N/−M`，与 `git diff --stat` 在同一 `dispatchBase..HEAD` 区间的数字一致
+- 命中跨度在（成对）—— 同一 `(path, field)` 被三轮打中时印 `hot:` 行；只被一轮打中时不印
+- 四条以材料交付 —— 本相位不新增规则行
 - 消费面定级 —— `cdd-engine` minor（记录新增一个可选 `end` 键、三个事实 + 报文变化）与 `kairos` minor（skill 文本）
 
 ## Constraints
@@ -181,7 +210,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - **D106 / D107 / D108 继续适用**：不建判据不存在的门；断言住在能被反驳的那一层（§1–§3 住 spec，符号与文件住 plan）；plan 的树事实当轮核。
 - **语言面**：`packages/kairos/skills/**` 与生成的骨架是 English-primary，`docs/kairos/**` 是中文 —— `SKILL.md` 的新句子用英文，与同段其余子句一致。
 - **不退役别人的面**：`stderrTail` / `stdoutTail` 是存量崩溃记录的格子，本树没有它们的读者 —— 所以本相位既不新增也不退役，只做加法。
-- **零新增门**：本相位不新增任何规则行。
+- **零新增门**：本相位不新增任何规则行。§6–§9 四条能力全部以**材料**交付（brief · 胶囊 · 板面），没有一条是拒绝面 —— 让作者看见，不让句子被判。
 
 ## Change history
 

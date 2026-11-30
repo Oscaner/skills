@@ -23,7 +23,9 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 ### 1. 记录说清它怎么结束（#459 的引擎半边）
 #### 1.1 一格穷尽闭集
 - `RoundRecord` 新增 `readonly ended?: EndedCause`，`EndedCause = "completed" | "blocked" | "child-exit" | "over-budget" | "stalled" | "signal"`。六词只回答「怎么停下」，不回答「结论好不好」：`contract-violation` 不进 —— 那一轮跑完了、只是判定失败。
-- 终断因在对外面上从 `StepResult` 与 `Child` 退场，读侧改用 `ended`；内存里三词仍由 `Child.causeOf` 产出，落盘只落 `ended`。
+- 终止因在对外面上从 `StepResult` 与 `Child` 退场，读侧改用 `ended`；内存里三词仍由 `Child.causeOf` 产出，落盘只落 `ended`。
+- **两格正交**：`ended` 记「怎么停下」，`verdict` 记「结论从哪来」。D53 的终止轮 promotion（草稿有效且至少一条 finding 时仍从 handoff 派生结论）因此不降级 `ended` —— 砍断的轮記 `over-budget`，哪怕它的结论有效。把砍断写成 `completed` 会抹掉操作员最需要的那条事实。
+- **同轮可多因**：child 死亡且另有 `contract-violation` 违规时，`ended` 取「怎么停下」（`child-exit`），违规面照常保留 —— 两者不是同一个问题。
 - 新记录必带 `ended`。写点唯一（轮次记录的构造处），输入是「派发结果的终止因 + 退出码 + 是否派发过」三件早已在场的事实。
 
 #### 1.2 缺席即缺席
@@ -34,6 +36,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 #### 1.3 三处空报文收敛成一个读面
 - 一处 `#endNoteOf(ended, log)` 供三条路径共用：`round-blocked`、`child-exit`、终止因。
 - 报文取 round log 的**最后一条非空行**，截断 200 字符；`logPath` 一并进记录，调试靠它指向的全量。200 是「够认出来」，不是「够调试」。
+- **零字节日志不得回到空报文**：一条什么都没写的日志，报文说的是这个事实（「这一轮没有留下任何输出」），而不是空串。现场确实有一份零字节日志（`tasks-30-review-1.log`）—— 通道开了、什么也没写，本身就是一条要报的事实。
 - `ended: "blocked"` 记 `blocked`，不记 `completed` —— 那 10 条 `round-blocked` 的轮根本没派发，记完成是撒谎。
 
 ### 2. 失败必须被看见（#548）
@@ -90,6 +93,9 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 缺席不派生 —— 一条无 `ended` 键的记录仍可读、不被改写、不触发接线不变式
 - 接线不变式收窄（成对）—— `ended: "completed"` 且载体缺失 ⇒ 必红；`ended: "child-exit"` 且载体缺失 ⇒ 不红
 - 三处报文收敛 —— `round-blocked` / `child-exit` / 终止因的记录报文都非空
+- 零字节日志有话说（成对）—— 一份零字节 round log 的记录报文仍非空，且它陈述的是「没有输出」而不是一个死因
+- promotion 不降级 —— 一条被砍断但结论有效的轮 `ended` 仍为 `over-budget`（成对：`verdict` 面仍记 promotion）
+- 同轮多因 —— `child-exit` 与 `contract-violation` 并存时，`ended` 为 `child-exit`、违规面两条都在
 - 报文面不变（成对）—— `contract-violation` 的报文仍由它自己的读面给出
 - 死因可读 —— `child-exit` 轮的 `message` 含日志末条非空行的前 200 字符
 - 胶囊四支 —— `blocked` 报拒绝本体、不报载体；`child-exit` 报死因 + 日志尾 + `logPath`
@@ -122,3 +128,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-11-30 | 初稿 —— grilling 十四裁定落文：一格穷尽闭集 `ended`（六词、`contract-violation` 不进）· 缺席即缺席（旧记录不派生不回填）· 三处空报文收敛为一个读面 · 胶囊按 `ended` 四支且恒不再抛接线不变式 · 崩溃记录覆盖 review 轮并加 `logTail` · 锁随 child 死亡释放且不自动重试 · `refusalBody` 穷尽化（`never` + 带 cause 的抛错）· 不可达臂靠越界构造成对测 · 语料测量以引擎读者为权威、转义内层竖线、派生版本移动逐篇声明 · `Output contract` 进既有段且排在 §1 之后 | [human] · Claude Opus 5 |
+| v0.2 | 2026-11-30 | 自评三修 —— **Q16 的裁定补回**：`ended` 与 `verdict` 两格正交，D53 终止轮 promotion 不降级 `ended`；**零字节目志**补上（现场真有一份，「取末条非空行」在无输出时又变空报文）；**同轮多因**写明（`child-exit` 与 `contract-violation` 并存时各归各位）。「终断因」统一为「终止因」。臂 22 → 25 | [human] · Claude Opus 5 |

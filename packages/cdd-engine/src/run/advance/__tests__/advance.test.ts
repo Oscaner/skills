@@ -2367,11 +2367,11 @@ describe("the round's recorded ending", () => {
     expect(done.face.stop).toBeUndefined();
   });
 
-  it("carries the cell on a `completed` round the criterion refused, which is not thereby failed", async () => {
-    // Presence is the LEDGER's rule, not a second failure signal: the record's ending says
-    // `completed` while its carrier declared BLOCKED, so the criterion books one hard entry and
-    // the crash read answers a refusal word. A reader who took "only a stopped round carries
-    // it" from the cell's docstring would re-derive the word `completed` into this row.
+  it("carries the cell on a `completed` round whose carrier declared BLOCKED — the status branch", async () => {
+    // The ending says `completed`, so the cell is not there because the round stopped: the
+    // carrier declared the refusal, the second branch of `failedOf` holds, and the ledger
+    // answers `round-blocked`. A reader who judged the cell off `end.cause` alone would print
+    // no failure row at all for this round.
     const fx = fixture();
     oneTaskPlan(fx);
     expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
@@ -2385,6 +2385,45 @@ describe("the round's recorded ending", () => {
     expect(record).toBeDefined();
     if (record === undefined) return;
     expect(blocked.face.stop?.cause).toBe(fx.ledger.crashedOf([record])[0]?.cause);
+  });
+
+  it("leaves the cell unset on a `completed` round the criterion refused — the success family", async () => {
+    // The mirrored arm: the criterion refused this round (`targetAction` false, one hard
+    // `contract-violation`) while its carrier concluded APPROVED and its child ran to the end.
+    // `failed` is false on all three branches, so the failure family supplies nothing — the
+    // success `reason:` row keeps its two cells (hop reason, coordinate) and never quotes the
+    // log's last free-text line as a conclusion. The refusal is delivered by `targetAction`
+    // and the board's `crashed:` row, which this arm states so the absence is not misread as
+    // "nothing was wrong".
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("review:1", {
+      findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+      status: null,
+    });
+    expect(
+      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
+    ).toBe("dispatch");
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+    fx.carriedByKey.set("fix:1", {
+      findings: null,
+      status: "APPROVED",
+      // `F9` names no requested finding, so the round is refused for it.
+      dispositions: { F1: { status: "fixed" }, F9: { status: "fixed" } },
+    });
+    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    expect(fix.kind).toBe("dispatch");
+    if (fix.kind !== "dispatch") return;
+    // The hard entry exists — the record was refused — and the failure predicate still says no.
+    expect(fix.result.round.verdict.targetAction).toBe(false);
+    expect(hardOf(fix).map((row) => row.cause)).toEqual(["contract-violation"]);
+    expect(fix.face.end.cause).toBe("completed");
+    expect(fix.face.status).toBe("APPROVED");
+    expect(Lifecycle.failedOf(fix.face)).toBe(false);
+    // Both failure-face cells follow that ONE answer: no stop cell, and the hop a succeeded
+    // round still owes its `next:` row.
+    expect(fix.face.stop).toBeUndefined();
+    expect(fix.face.hop).not.toBeNull();
   });
 
   it("books ONE hard row when a cut-short child also exited non-zero", async () => {

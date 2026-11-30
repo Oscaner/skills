@@ -392,6 +392,24 @@ describe("the capsule", () => {
       "reason: round-blocked · the carrier declared the round blocked · log: round.log",
     ]);
   });
+
+  it("prints two cells on the success family — the cell count follows the stop's presence", () => {
+    // The paired arm: a succeeded round supplies no stop cell (a `completed` round the
+    // criterion refused is one of those), so its `reason:` row is exactly the hop's reason and
+    // the coordinate. Nothing between them can appear — a third cell could only be a note the
+    // face never handed over.
+    const rows = capsule.emit({
+      status: "APPROVED",
+      handoff: "h.json",
+      hop: FIX_HOP,
+      logPath: "round.log",
+    });
+    const reasonRow = rows.find((row) => row.startsWith(`${words.capsuleLine("reason")} `)) ?? "";
+    expect(reasonRow).toBe(
+      `${words.capsuleLine("reason")} ${FIX_HOP.reason}${words.capsuleSeparator()}${words.capsuleLogPrefix()}round.log`,
+    );
+    expect(reasonRow.split(words.capsuleSeparator())).toHaveLength(2);
+  });
 });
 
 describe("the route face — one assembly point", () => {

@@ -194,12 +194,14 @@ export interface DispatchFace {
    *  UNREAD round fits here without an assertion, and why a reader never has to judge
    *  `end.cause` first. It is the ledger's own answer (`Ledger#crashedOf`, taken through the
    *  `LifecycleLedger#crashedOf` seam) and `note` is the very sentence the round's hard entry
-   *  quoted (`LifecycleReads#endNoteOf`), so the capsule re-derives neither. ABSENT only when
-   *  the booked record carries no hard entry — nothing stopped and the criterion refused
-   *  nothing. A STOPPED round always carries it: a non-`completed` ending books one hard entry
-   *  at the same construction site, so stopping and crashing are ONE fact on the record, never
-   *  two, and the cell is never a second failure signal. A `completed` round the criterion
-   *  refused carries it as well (its `cause` is that refusal's word) without being `failed`. */
+   *  quoted (`LifecycleReads#endNoteOf`), so the capsule re-derives neither. PRESENT exactly
+   *  when the round FAILED — the one predicate `Lifecycle#failedOf` answers, and every branch
+   *  of it books a hard entry at the same construction site (a non-`completed` ending, the
+   *  `round-blocked` refusal and the judge plane's unread conclusion). So the cell follows
+   *  `failed`, never the ledger's "a hard entry exists" reading: ABSENT on every succeeded
+   *  round, the `completed` round the criterion refused included — that round prints the
+   *  success shape, its refusal delivered by `targetAction` and the board's `crashed:` row, so
+   *  the success `reason:` row keeps its two cells instead of ending in the log's last line. */
   readonly stop?: { readonly cause: StopWord; readonly note: string };
   /** The round's carrier coordinate — the `handoff:` slot. Empty when the ledger answers no
    *  path for the record (a round that wrote no carrier, or a step wired without the read). */
@@ -827,15 +829,15 @@ export class Lifecycle {
   }
 
   /** The capsule's own cells — the round's conclusion word, how it ended, the failure family's
-   *  two outputs when the record crashed, its carrier coordinate and the line's one hop. The
-   *  word is the carrier's own (`BLOCKED` / `APPROVED` on a work round), else the judge
-   *  carrier's findings rolled up by the dispatch segment's ONE conclusion; `end` is the
-   *  record's own cell read at its one construction site; `stop` is the ledger's answer taken
-   *  through the seam; the hop is the injected pipeline assembly, and the FAILURE face carries
-   *  none, because a capsule that ended a round prints no `next:` row (the route's absence is
-   *  the crossing). The growth cell is carried over from the record UNJUDGED: the key's
-   *  presence is the whole presence rule, and a face that re-decided it would be a second
-   *  answer to one question. */
+   *  two outputs on a failed round, its carrier coordinate and the line's one hop. The word is
+   *  the carrier's own (`BLOCKED` / `APPROVED` on a work round), else the judge carrier's
+   *  findings rolled up by the dispatch segment's ONE conclusion; `end` is the record's own
+   *  cell read at its one construction site; `stop` is the ledger's answer taken through the
+   *  seam and supplied ONLY on the failure family; the hop is the injected pipeline assembly,
+   *  and the FAILURE face carries none, because a capsule that ended a round prints no `next:`
+   *  row (the route's absence is the crossing). The growth cell is carried over from the record
+   *  UNJUDGED: the key's presence is the whole presence rule, and a face that re-decided it
+   *  would be a second answer to one question. */
   #faceOf(frame: FrameFacts, carried: CarriedFacts, round: RoundRecord): DispatchFace {
     // THE RECORD'S ENDING IS READ HERE, ONCE, AND ASSERTED AT THE SAME SITE. The face requires
     // the cell and the record leaves it optional, so this assertion is the WHOLE narrowing
@@ -844,7 +846,13 @@ export class Lifecycle {
     const end = round.end;
     if (end === undefined) throw new Error(RECORD_END_ABSENT);
     const status = Lifecycle.#conclusionOf(carried);
-    const stop = this.#stopOf(round, end);
+    // ONE predicate decides both failure-face cells: the stop cell is supplied iff the round
+    // FAILED, never on the ledger's "a hard entry exists" reading — a `completed` round the
+    // criterion refused is a succeeded round (its refusal rides `targetAction` and the board's
+    // `crashed:` row), so its `reason:` row keeps the success family's two cells instead of
+    // quoting the log's last free-text line as a conclusion.
+    const failed = Lifecycle.failedOf({ status, end });
+    const stop = failed ? this.#stopOf(round, end) : undefined;
     return {
       status,
       end,
@@ -854,17 +862,17 @@ export class Lifecycle {
       // The one-way rule: a failed round prints no `next:` row, so the hop cell is null here
       // and nowhere else — a null hop on a succeeded round is an UNWIRED read the surface
       // refuses by name.
-      hop: Lifecycle.failedOf({ status, end }) ? null : (this.#reads.hopOf?.(frame) ?? null),
+      hop: failed ? null : (this.#reads.hopOf?.(frame) ?? null),
       doc: round.docGrowth,
     };
   }
 
   /** The failure family's two cells, taken — never recomputed. The stop word comes from the
    *  seam that delegates to the ledger's ONE fallback rule, and the note is the very sentence
-   *  the round's hard entry quoted. An empty answer means the record carries no hard entry —
-   *  nothing stopped and the criterion refused nothing — so the cell is left unset rather than
-   *  filled with a word nobody produced. A stopped round always answers, which is why this
-   *  read never falls back to `end.cause` on its own account. */
+   *  the round's hard entry quoted. Called only for a round that FAILED (that predicate is the
+   *  presence rule at the construction site), and every branch of it books a hard entry, so an
+   *  empty answer is left unset rather than filled with a word nobody produced — this read
+   *  never falls back to `end.cause` on its own account. */
   #stopOf(
     round: RoundRecord,
     end: RoundEnd,

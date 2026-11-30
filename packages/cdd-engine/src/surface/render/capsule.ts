@@ -48,7 +48,8 @@ export interface CapsuleFacts {
   readonly hop?: NextHop | null;
   /** The failure face's two cells, carried unchanged from `DispatchFace.stop`: the stop word
    *  and the round's ending sentence. Both fill the ONE `reason:` row, so this face reads
-   *  neither a fallback nor the record; absent on the success face, which stopped nowhere. */
+   *  neither a fallback nor the record; absent on the success face, because the cell follows
+   *  the round's `failed` answer rather than the ledger's entry count. */
   readonly stop?: RouteStop;
   /** The record's `docGrowth` key, carried unchanged: its presence IS the measurement, so no
    *  second presence question is asked here. */

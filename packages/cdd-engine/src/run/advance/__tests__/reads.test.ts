@@ -905,12 +905,48 @@ describe("the brief's material sections", () => {
     expect(landing.refs).toBe(refs);
     expect(landing.reach).toBe(reach);
     expect(landing.hot).toBe(hot);
+    // The WAVE side of the pair: all three materials land on a wave line, while the doc-line
+    // case below states the other side — its refs table alone.
     // One paragraph each, in that order, after the renderer's own bytes — and no `## Notes`
     // heading anywhere, because the production path hands the renderer no notes at all.
     expect(landing.content.trimEnd().endsWith(`${refs}\n\n${reach}\n\n${hot}`)).toBe(true);
     expect(landing.content).toContain("## Constraints");
     expect(landing.content).not.toContain("## Notes");
     expect(landing.content.endsWith("\n")).toBe(true);
+  }, 120_000);
+
+  it("holds the refs table on a doc line and withholds the two wave-only materials", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The judged document: one live reference and one stale one.
+    repoWrite(
+      wired.repo,
+      SPEC_REL,
+      "# spec\n\n`docs/kairos/plans/p9.md`\n`docs/kairos/gone.md` — stale.\n",
+    );
+    appendTo(wired, "\n`docs/kairos/plans/p9.md` — an older mention.");
+    commitAll(wired.repo, "an older mention");
+    // BOTH wave materials are STAGED, so their absence below is the face's answer and not an
+    // empty tree: three findings on one section (a `hot:` row would print) and a recorded
+    // baseline the range cannot resolve (a `reach:` row would print).
+    seedReviews(wired, [1, 2, 3], "§3");
+    const docFrame: FrameFacts = {
+      ...wired.frame,
+      type: "phase-spec",
+      command: "review",
+      target: { type: "phase-spec", id: String(SPEC_REL) },
+      round: 4,
+    };
+    const landing = await wired.reads.brief(docFrame);
+    // The doc side of the wave pair: the table is the JUDGED document's own, and it is the
+    // SAME answer the `--dry-run` row prints — a doc line lands no brief, so the forecast is
+    // the only face its table reaches.
+    expect(landing.refs).toBe(wired.reads.refsOf(docFrame));
+    expect(landing.refs).toBe("refs: 1 resolved · 1 unresolved — docs/kairos/gone.md (line 4)");
+    expect(landing.reach).toBeUndefined();
+    expect(landing.hot).toBeUndefined();
+    expect(landing.content.trimEnd().endsWith(landing.refs ?? "")).toBe(true);
+    expect(landing.content).not.toContain("reach:");
+    expect(landing.content).not.toContain("hot:");
   }, 120_000);
 
   it("drops the reach section when no earlier round carries a baseline", async () => {

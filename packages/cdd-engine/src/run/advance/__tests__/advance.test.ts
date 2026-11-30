@@ -1143,6 +1143,25 @@ describe("the pre-dispatch refusals", () => {
     expect(landing.content).toContain(`${fx.refsTable.value}\n`);
   });
 
+  it("answers a doc line's forecast from that same read, asked exactly once", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.refsTable.value = "refs: 1 resolved · 1 unresolved — docs/gone.md (line 2)";
+    // A doc line lands no brief, so the forecast's row is the ONLY face its table reaches —
+    // which is why the preview cannot be the place that skips it, and why it asks the read
+    // ONCE: no second reference judgment, and no brief composed for a round that lands none.
+    const preview = await fx.run.previewOf({
+      command: "review",
+      type: "phase-spec",
+      spec: SPEC_REL,
+    });
+    expect(preview.kind).toBe("pass");
+    if (preview.kind !== "pass") return;
+    expect(preview.brief).toBe("");
+    expect(preview.refs).toBe(fx.refsTable.value);
+    expect(fx.refsTable.calls).toBe(1);
+  });
+
   it("answers a held tree from both entries with one kind", async () => {
     const fx = fixture();
     oneTaskPlan(fx);

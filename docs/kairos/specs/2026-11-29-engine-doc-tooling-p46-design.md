@@ -9,7 +9,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 ## Design
 
-一轮结束时引擎必须能回答一个问题：**这一轮是完成了，还是被中断了。** 今天它答不出，四个面各答错一种情形 —— 本相位要的不是某一批语料有多少条记录，而是四条**必须成立的条件**，每一条都能在本树的符号与判据上复核。
+一轮结束时引擎必须能回答一个问题：**这一轮是完成了，还是被中断了。** 今天它答不出，四个面各答错一种情形 —— 本相位要的不是某一批语料有多少条记录，而是**八条必须成立的条件**（§1.1 · §1.2 · §1.3 · §2.1 · §2.2 · §3 · §4 · §5）加**四条文档能力**（§6 · §7 · §8 · §9，以材料交付、不设门），每一条都能在本树的符号与判据上复核。
 
 - **`termination` 从未落盘。** `TerminationCause`（`over-budget` · `stalled` · `signal`）只活在 `run/dispatch/child.ts#Child` 与 `run/advance/lifecycle.ts#StepResult` 上，`run/ledger/ledger.ts#RoundRecord` 的持久化形状没有它 —— 条件是一轮怎么停下可以在记录上读到，而不是只在内存里（§1.1）。
 - **死因是空的。** `Lifecycle` 把三条不同的失败都压成 `message: ""` 的 hard 违规 —— `round-blocked`、`child-exit`、终止因 —— 条件是一条 hard 违规的报文非空、且只陈述这一个事实（§1.3）。
@@ -18,9 +18,9 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 **取证材料的归属**：本相位注册时引用过另一个项目的语料 —— `.kairos/` 下的轮次记录与 round log —— 作为**动机说明**。那批文件住在 gitignored 的目录里、不可复跑：本仓没有任何一轮能重新量出同一批数字，读者也复核不出当时的分母与分子。所以它只作动机，**不构成本相位的验收依据**，也不进任何臂。本相位钉的是条件，而条件在树上可复核：记录面能回答「这一轮是怎么结束的」，每个读者对同一份载体说同一句话（§1 · §2.1）。
 
-共用的一条不变式：**一轮的结局必须是一个被记录的事实，不是一个能从两处推断出来的值。** 它派生出三条写作面约束 —— 缺席只能被报告、不能被推出；拒绝必须交付它已知的形状；派发者据以判断这一轮结束的宣告集合必须由一条规则给出，不按个数枚举（§5.1）。
+共用的一条不变式：**一轮的结局必须是一个被记录的事实，不是一个能从两处推断出来的值。** 它派生出三条写作面约束 —— 缺席只能被报告、不能被推出；拒绝必须交付它已知的形状；派发者据以判断这一轮结束的宣告集合必须由一条规则给出，不按个数枚举（§5.1）。§6–§9 的四条文档能力**不在这条不变式之内**：它们交材料、不设门，因此既不新增拒绝面，也不受「缺席只能被报告」的约束 —— 把材料读成条件的读者会去为它建门，而本相位明写零新增门。
 
-消费面：轮次记录新增一个可选 `end` 键（一个键三种事实，旧记录不受影响）、三处空报文收敛成一个读面、拒绝的形态穷尽化（`undefined` 绝迹）、`concluded` 成为一条读侧规则（judge 平面的空壳载体不再被卷成通过）、胶囊新增一个声明词 `UNREAD` 与一条取代词表长度的失败谓词、崩溃的事后事实就近落在记录上、存量计划的 `## Change history` 行形状（#549 的读数：引擎面 31 条 finding 落在 7 篇，全是 `change-history-row-shape`；文本面 51 行 / 15 篇 —— 两处分量的缝由 §4.1 定为第一件事；引擎那个读数由本相位实测，宪章 P46 行里转引的「引擎 32 条」是注册时的 issue 读数，归属见 §4.1）。**零新增门。**
+消费面：轮次记录新增一个可选 `end` 键（一个键三种事实，旧记录不受影响）、三处空报文收敛成一个读面、拒绝的形态穷尽化（`undefined` 绝迹）、`concluded` 成为一条读侧规则（judge 平面的空壳载体不再被卷成通过）、胶囊新增一个声明词 `UNREAD` 与一条取代词表长度的失败谓词、崩溃的事后事实就近落在记录上、存量计划的 `## Change history` 行形状（#549 的读数：引擎面 31 条 finding 落在 7 篇，全是 `change-history-row-shape`；文本面 51 行 / 15 篇 —— 两处分量的缝由 §4.1 定为第一件事；引擎那个读数由本相位实测，宪章 P46 行里转引的「引擎 32 条」是注册时的 issue 读数，归属见 §4.1）、brief 与 `--dry-run` 的一张 `refs:` 表（§6）、brief 里一段 `reach:`（§7）、胶囊与板面的一行 `doc: +N/−M`（§8）、评审轮与板面的一行 `hot:`（§9）—— 这四项随 brief / `--dry-run` / 胶囊 / 板面的既有行出行。**零新增门，但新增两格持久化面（`end` 与 `RoundFinding.path` / `field`）。**
 
 ### 1. 记录说清它怎么结束（#459 的引擎半边）
 
@@ -65,6 +65,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
   - **轴一 · `end.cause`（怎么停下）**：`completed` / `child-exit` / `spawn-failure` / `over-budget` / `stalled` / `signal`。
   - **轴二 · 载体的结论（`DispatchFace.status`）**：`BLOCKED` / `APPROVED` / `CHANGES_REQUESTED` / `REVIEW_FIX` / `UNREAD` —— 逐项点名，不写「除 `BLOCKED` 外」这类补集说法：补集不是取值，`UNREAD` 一进联合就落进补集里，每个格子于是凭空多出一类合法输入、每个格子都要为它再判一次。行集分三类：`BLOCKED` 自成一格（拒绝）；`UNREAD` 自成一格（读不出可继续的结论）；三个结论词（`APPROVED` / `CHANGES_REQUESTED` / `REVIEW_FIX`）共占成功族那一格 —— 三者行集与跳相同，差的只有状态词本身。`UNREAD` 由「读不出可继续的结论」定义（见下面「载体没写出来」那一段），且只由 judge 平面的读面产出 —— judge 轮的 `{}` 正落在这一格，不是它的例外（work 轮的 `{"status":"MAYBE"}` 不落，理由见同段那条「`UNREAD` 与 `concluded` 只属 judge 平面」）。
   - **轴三 · 摘要事实**：`run/advance/lifecycle.ts#Lifecycle#capsuleOf` 对 `implement` 一律答 `{}` —— 那一轮没有摘要事实，所以**没有摘要行**（不是省略，是那一轮没有可印的东西）；`fix` 只在载体带处置表时才答 `dispositionCounts`，`review` / `branch-review` 只在有 re-grade note 时才答 `summary`。
+- **`doc:` 行不属三轴，按派发事实选**：它是 §8 增长账落在胶囊上的那一格，凡**已派发且目标文档存在**的轮都印 —— 成功族与失败族都印，因为它报的是一条事实而不是一段总结（摘要行的主子才是 `failed`）；未派发的轮本来没有胶囊，无目标文档的 implement 波轮（它写的是 wave brief 点名的任务文件）不印。它在打印顺序里占摘要格之后、路由行之前：`surface/words/words.ts#CapsuleSlot` 因此多一个 `doc` 槽，`WORDS.capsule.order` 的顺序是 `status` → `summary` → `doc` → `next` → `reason`。选它的**不是** `Words#capsuleKeys`（那一张按状态词选行集），而是构造胶囊的那一侧按「已派发」与「目标文档存在」两件事实追加这一行；字面 `doc: ` 由词表的槽名给，取值为 `+N/−M`（§8 的定义域）。§5.1 那句行集因此把这一行一起说出来，本节各支的整条流断言（`surface/commands/__tests__/commands.test.ts` 的胶囊夹具）也都多这一行 —— 凡夹具喂的是已派发且有目标文档的轮。
 - **`reason:` 行的语法是契约，一处写、其余指针**：这一行是 `end.logPath` 的唯一落点 —— 凡已派发的轮（成功族与失败族同一条规则）都由它给出坐标，`status:` 与 `handoff:` 两行**永不**承载它，也不承载 `end.logTail`；§5.1 那句「派发者从胶囊读日志坐标、不从 stderr 找那一行」与本节逐支的行表是同一条事实，逐支的每一支都写出这条坐标，不许只在部分分支给。cell 顺序固定三段：`[跳的 reason | 停止词] · [§1.3 报文] · log: <end.logPath>`；分隔符恒为 ` · `；坐标那一格带固定前缀 `log: `，所以派发者取坐标的规则是「取最后一个 ` log: ` 之后的部分」，与前面各格的内容无关。第一格：成功族是 `run/advance/lifecycle.ts#Lifecycle#faceOf` 给出的那条跳自己的 reason，失败族是停止词 —— 取 §1.1 那条取词方向的答案（`end.cause` 非 `completed` 时是它，`completed` 时回落到第一条 HARD 违规的 `cause`）。第二格**只属失败族**：§1.3 的报文陈述的是「这一轮怎么没成」，把它放进最常见的那一轮（轴一完成、载体给出结论词）的路由行，就是把日志里任意一行自由文本当成结论的注脚 —— 成功族因此不印这一格。§1.3 的报文是自由文本，进这一行前先消毒：换行与控制字符替换成空格、` · ` 替换成 ` / `，否则它自己就能把分隔符带进行里、把后面那格挤错位。顺序、前缀与消毒这条义务由规格钉，具体字面（分隔符、`log: ` 前缀、消毒替换成的字）由 plan 点名。板面的 `reason:` 列由同一个合成点拼出（`surface/render/route.ts#RouteRenderer` 的 `#reasonValue`），但那个调用点不供坐标（见「失败族不印 `next:`」那一段），所以坐标在板面上不落地 —— 一个合成点不等于同一个值，`end.logPath` 仍然只有一个落点。
 - 每个轴的取值各定自己的行，不由别的轴推：
   - 轴二 `BLOCKED` ⇒ 状态行 + 一条 `reason:` 行（取失败族形态：`end.cause` 为 `completed` 时首格是 `round-blocked`，报文格是拒绝本体）；**没有 `next:` 行**，也没有载体行。
@@ -115,7 +116,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 ### 5. 派发契约的文档面（#459 的另一半）
 #### 5.1 `Output contract` 进既有段
-- `packages/kairos/skills/cdd-dev/SKILL.md` 的 `**Invocation discipline**` 段内追加一个 `**Output contract**` 子句：句子写的是一条规则，不是一张成员表：**一个已派发轮次结束时，派发者可据以等待或继续的宣告，就是这个集合的全部** —— 成员由「这一轮结束了、派发者该做什么」决定，不按个数枚举，也不给「另有一个同类信号」留位置。**界线先划**：这个集合只定义在**已派发**的轮次上；派发前的拒绝面不属于它，它说的是「没有轮次可结束」。那个面的字节按行给，先给成员再谈量词：`surface/index.ts#CDD_BLOCKED_GATES` 点名的七行（`tree-clean` · `in-flight` · `doc-contract` · `no-host` · `carrier` · `dispatch-input` · `artifact`）带 `CDD_BLOCKED:` 锚；同在结构腿上的 `graph` 与 `plan-ledger` 两行**不带锚**，`surface/index.ts#writeStructureBlocked` 对它们印的是裸 `cdd <verb>: <body>`；行腿拒绝由 `surface/index.ts#reportBlocked` 的 `leg === "line"` 支打印 `surface/render/route.ts#RouteRenderer#lineRefusalText` 的一行 stderr：`cdd <verb>: cannot dispatch a <phase> round — <reject>`，`<reject>` 有两种形态 —— 那一行的 hop 有值（`reportBlocked` 把 `outcome.hop` 传进去）时是 `<cause> · next: <value>`，hop 无值时是裸 `<cause>`；这一行既没有 `CDD_BLOCKED:`、也没有 `reason:` 行。这三种字节都没有轮次（这一轮从未派发），本相位一个字节都不动它们 —— 所以「结构腿的 gate 拒绝带 `CDD_BLOCKED:` 锚」不是通例：锚只属于上面那七行，任何「一律」「全部」的写法只许出现在成员清单之后。写进 `SKILL.md` 的界线因此按此逐项点名：集合覆盖的是已派发的轮次，而带锚的那七行、`graph` / `plan-ledger` 两条裸 `cdd <verb>:` 行与行腿拒绝**都属于派发前**，一律在集合之外。成员各属于不同的面，不得混称：`CDD_BLOCKED:` 只由**派发前**的拒绝面打印（`surface/index.ts#writeStructureBlocked` 的锚行、`#reportHeld`、`#normalizeExit`），`surface/index.ts#reportCapsule` 一个字节的锚都不打；**派发过**的轮里，载体宣告 `BLOCKED` 走的是 `status: BLOCKED` + `reason:` 这一支，不打印 `CDD_BLOCKED:`。「拒绝支」这个词因此在 `SKILL.md` 里不能用 —— 它把这两个面折成一个名称。落地形状按支：成功支（轴一 `completed` + 载体给出一个结论词，`APPROVED` / `CHANGES_REQUESTED` / `REVIEW_FIX`）给 `next:` + `reason:`，胶囊行集**以 `status: <结论词>` 开头**；载体宣告 `BLOCKED` 的轮给 `status: BLOCKED` + `reason:`，无 `next:`；载体 `UNREAD` 的轮给 `status: UNREAD` + `reason:`，无 `next:`；死亡族与砍断族只给 `reason:` 而无 `next:`（§2.1）。上面每一支的 `reason:` 行都按 §2.1 那条语法给出日志坐标 —— 派发者取坐标只读这一行，而「取最后一个 ` log: ` 之后的部分」就是那条语法里的取法。派发者视角的判据因此只是「能不能继续」，而不是「有没有结论」：给 `next:` = 这一轮有可继续的结论；给 `reason:` 而无 `next:` = 有结论但不可继续（拒绝 · 死亡 · 砍断 · 读不出）；派发前的那三种字节（带锚的七行、`graph` / `plan-ledger` 两条裸 `cdd <verb>:` 行、行腿拒绝）= 这一轮从没派发 —— 它们在 stdout 上既不带 `next:` 行、也不带 `reason:` 行，前缀是 `CDD_BLOCKED:` 或 `cdd <verb>:`。这条排除说的是**行**、不是 token：胶囊的 `next:` 是 stdout 上一行冲左的行，行腿拒绝那个 `next:` 是 stderr 单行里的后缀（`<cause> · next: <value>`，那条跳自己的续跑线索），它既不是胶囊的 `next:` 行、也不表示有轮次被派发过 —— 派发者扫一行判「以 `next:` 开头」，不扫 token。判据只问胶囊那两行在不在，不涉及结论的好坏 —— 载体宣告 `BLOCKED` 的轮是「有结论、不可继续」，落「有 `reason:` 而无 `next:`」那一条，不落「给了 `next:`」那一条。派发者读到集合里任一条即可判定「这一轮结束了」；集合之外不再有另一个宣布同一件事的信号，等别的答案就是等成「挂死」。一轮**怎么结束的**以记录为权威（`end` 上的死因、日志尾、砍断因），胶囊从记录把它渲染出来 —— 流上印的是胶囊的行集（状态行、死因或砍断的 `reason:` 行、成功支的路由两行），不是记录本身。这个工项不是「追加一句」，是「追加 + 纠正两句既有相反的话」：`**Round logs**` 那句「a failing round's `CDD_BLOCKED` line on stderr names that path: read the child's output there, never from stdout」把一个**派发前**的拒绝锚安在一个已派发的失败轮上，`implement-wave` 节点 `**Read**` 那句「a BLOCKED round's reason rides stderr」与它同族（同形的句子若出现在别的节点，按同一条改写）；两句必须与新子句同义 —— 派发过的失败轮的 `reason:` 行与日志坐标在 stdout 胶囊里，`CDD_BLOCKED:` 留给派发前的拒绝面，读日志走胶囊给出的坐标而不是「去 stderr 找那一行」。只追加不纠正，同一份 `SKILL.md` 会同时教两套读法，而 #459 的原始症状正是派发者等错信号（当前树里 `surface/` 没有一处打印日志路径，那句今天已是陈句，本相位只是让它从陈旧变成与新句直接相悖）。要原样写进 `SKILL.md` 的是规则那一句、界线那几句与每支的字节，规格与 `SKILL.md` 同义 —— 不得把界线省掉，不得把 `CDD_BLOCKED_GATES` 那七行的锚说成整个结构腿的锚（`graph` / `plan-ledger` 两条裸行因此必须与七行并列写出），也不得把某支的字节写成另一个锚。
+- `packages/kairos/skills/cdd-dev/SKILL.md` 的 `**Invocation discipline**` 段内追加一个 `**Output contract**` 子句：句子写的是一条规则，不是一张成员表：**一个已派发轮次结束时，派发者可据以等待或继续的宣告，就是这个集合的全部** —— 成员由「这一轮结束了、派发者该做什么」决定，不按个数枚举，也不给「另有一个同类信号」留位置。**界线先划**：这个集合只定义在**已派发**的轮次上；派发前的拒绝面不属于它，它说的是「没有轮次可结束」。那个面的字节按行给，先给成员再谈量词：`surface/index.ts#CDD_BLOCKED_GATES` 点名的七行（`tree-clean` · `in-flight` · `doc-contract` · `no-host` · `carrier` · `dispatch-input` · `artifact`）带 `CDD_BLOCKED:` 锚；同在结构腿上的 `graph` 与 `plan-ledger` 两行**不带锚**，`surface/index.ts#writeStructureBlocked` 对它们印的是裸 `cdd <verb>: <body>`；行腿拒绝由 `surface/index.ts#reportBlocked` 的 `leg === "line"` 支打印 `surface/render/route.ts#RouteRenderer#lineRefusalText` 的一行 stderr：`cdd <verb>: cannot dispatch a <phase> round — <reject>`，`<reject>` 有两种形态 —— 那一行的 hop 有值（`reportBlocked` 把 `outcome.hop` 传进去）时是 `<cause> · next: <value>`，hop 无值时是裸 `<cause>`；这一行既没有 `CDD_BLOCKED:`、也没有 `reason:` 行。这三种字节都没有轮次（这一轮从未派发），本相位一个字节都不动它们 —— 所以「结构腿的 gate 拒绝带 `CDD_BLOCKED:` 锚」不是通例：锚只属于上面那七行，任何「一律」「全部」的写法只许出现在成员清单之后。写进 `SKILL.md` 的界线因此按此逐项点名：集合覆盖的是已派发的轮次，而带锚的那七行、`graph` / `plan-ledger` 两条裸 `cdd <verb>:` 行与行腿拒绝**都属于派发前**，一律在集合之外。成员各属于不同的面，不得混称：`CDD_BLOCKED:` 只由**派发前**的拒绝面打印（`surface/index.ts#writeStructureBlocked` 的锚行、`#reportHeld`、`#normalizeExit`），`surface/index.ts#reportCapsule` 一个字节的锚都不打；**派发过**的轮里，载体宣告 `BLOCKED` 走的是 `status: BLOCKED` + `reason:` 这一支，不打印 `CDD_BLOCKED:`。「拒绝支」这个词因此在 `SKILL.md` 里不能用 —— 它把这两个面折成一个名称。落地形状按支：成功支（轴一 `completed` + 载体给出一个结论词，`APPROVED` / `CHANGES_REQUESTED` / `REVIEW_FIX`）给 `next:` + `reason:`，胶囊行集**以 `status: <结论词>` 开头**；载体宣告 `BLOCKED` 的轮给 `status: BLOCKED` + `reason:`，无 `next:`；载体 `UNREAD` 的轮给 `status: UNREAD` + `reason:`，无 `next:`；死亡族与砍断族只给 `reason:` 而无 `next:`（§2.1）。上面每一支的 `reason:` 行都按 §2.1 那条语法给出日志坐标 —— 派发者取坐标只读这一行，而「取最后一个 ` log: ` 之后的部分」就是那条语法里的取法。派发者视角的判据因此只是「能不能继续」，而不是「有没有结论」：给 `next:` = 这一轮有可继续的结论；给 `reason:` 而无 `next:` = 有结论但不可继续（拒绝 · 死亡 · 砍断 · 读不出）；派发前的那三种字节（带锚的七行、`graph` / `plan-ledger` 两条裸 `cdd <verb>:` 行、行腿拒绝）= 这一轮从没派发 —— 它们在 stdout 上既不带 `next:` 行、也不带 `reason:` 行，前缀是 `CDD_BLOCKED:` 或 `cdd <verb>:`。这条排除说的是**行**、不是 token：胶囊的 `next:` 是 stdout 上一行冲左的行，行腿拒绝那个 `next:` 是 stderr 单行里的后缀（`<cause> · next: <value>`，那条跳自己的续跑线索），它既不是胶囊的 `next:` 行、也不表示有轮次被派发过 —— 派发者扫一行判「以 `next:` 开头」，不扫 token。判据只问胶囊那两行在不在，不涉及结论的好坏 —— 载体宣告 `BLOCKED` 的轮是「有结论、不可继续」，落「有 `reason:` 而无 `next:`」那一条，不落「给了 `next:`」那一条。派发者读到集合里任一条即可判定「这一轮结束了」；集合之外不再有另一个宣布同一件事的信号，等别的答案就是等成「挂死」。一轮**怎么结束的**以记录为权威（`end` 上的死因、日志尾、砍断因），胶囊从记录把它渲染出来 —— 流上印的是胶囊的行集（状态行、摘要格、已派发且有目标文档那一轮上的 `doc: +N/−M` 行、死因或砍断的 `reason:` 行、成功支的路由两行），不是记录本身。这个工项不是「追加一句」，是「追加 + 纠正两句既有相反的话」：`**Round logs**` 那句「a failing round's `CDD_BLOCKED` line on stderr names that path: read the child's output there, never from stdout」把一个**派发前**的拒绝锚安在一个已派发的失败轮上，`implement-wave` 节点 `**Read**` 那句「a BLOCKED round's reason rides stderr」与它同族（同形的句子若出现在别的节点，按同一条改写）；两句必须与新子句同义 —— 派发过的失败轮的 `reason:` 行与日志坐标在 stdout 胶囊里，`CDD_BLOCKED:` 留给派发前的拒绝面，读日志走胶囊给出的坐标而不是「去 stderr 找那一行」。只追加不纠正，同一份 `SKILL.md` 会同时教两套读法，而 #459 的原始症状正是派发者等错信号（当前树里 `surface/` 没有一处打印日志路径，那句今天已是陈句，本相位只是让它从陈旧变成与新句直接相悖）。要原样写进 `SKILL.md` 的是规则那一句、界线那几句与每支的字节，规格与 `SKILL.md` 同义 —— 不得把界线省掉，不得把 `CDD_BLOCKED_GATES` 那七行的锚说成整个结构腿的锚（`graph` / `plan-ledger` 两条裸行因此必须与七行并列写出），也不得把某支的字节写成另一个锚。
 - 不新增 heading —— `packages/kairos/tests/skill-anatomy.test.ts` 的 registry 严格匹配，新增 heading 会红。
 
 #### 5.2 排在 §1 之后
@@ -131,27 +132,33 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 不在本相位重新讨论写回判据（已由 P32 收口）与目标消失的释放（已由 #520 收口）。
 
 ### 6. 引用解析：把被引用的 token 核一遍（C1）
-- **派生什么**：文档里每个**路径形状**的反引号 token（`run/x/y.ts` · `docs/kairos/z.md`）与每个 `path#Symbol`；路径交 `docs/judging/closure.ts#DocumentWorld#exists(rel)`，符号交同一个接口的 `#read(rel)` 后按声明形态判在场（`class` / `const` / `interface` / `type` / `readonly`）。两处能力在本树里都已存在，本相位不新增端口。
+- **token 的形状按文档自己的写法定**：token 是 `path(#segment)*` —— `path` 部分匹配 `^[a-z][\w.-]*(/[\w.-]+)*\.[a-z]+$`，`segment` 是 `#` 之后的一段、可含 `.`，所以本规格与本仓计划实际写出的 `run/advance/lifecycle.ts#Lifecycle#faceOf` 与 `path#Class.staticMember` 都是合法 token。不合这个形状的反引号 token 不进 `refs:` 表（散文里的命令、词表里的单个单词因此不参与）。
+- **怎么判在场**：路径交 `docs/judging/closure.ts#DocumentWorld#exists(rel)`，答案假即 unresolved；每一段 `#` 交同一个接口的 `#read(rel)` 之后按声明形态判 —— `class` / `const` / `interface` / `type` / `readonly` / 方法名各算一次声明，含 `.` 的段按 `.` 拆开逐级判（`#Class.staticMember` 因此要求 `Class` 与 `staticMember` 都在那个文件里以声明出现）。只有 `path`、没有 `#` 段的 token 只判路径。
+- **哪一半是旧能力**：两个端口在本树里都已存在 —— `docs/judging/closure.ts#DocumentWorld#exists` 与 `#read`，本相位不新增端口；在 `#read` 的文本里按上面那张声明形态清单判在场是**新机器**，本相位新增的是它，不是端口。
 - **不设门，理由是本相位裁决的**：一条「每个被引用的路径都存在」的规则会误伤两类合法输入 —— ① 计划里 `Create:` 声明的是**将要存在**的文件；② 散文合法地举反例（本规格自己引 `docs/kairos/WRITING.md` 作为「被引却不存在的文件」）。要避开这两类就得建声明代数，而 §2 已经把那条路判掉了。
 - **交付**：轮次 brief 与 `--dry-run` 印一张 `refs:` 表（`N resolved · M unresolved`，unresolved 逐个给出 token 与其宿主行号）；评审面拿同一张表。
 - **现状**：`docs/judging/invariants.ts#FileExistenceInvariant` 只判 markdown 链接的目标，不判代码引用 —— 本相位**不扩**它，规则表因此仍是 31 行。
 
 ### 7. 改动波及：把「其余提到它的地方」交出来（C2）
+- **「目标文档」是哪一篇**：该轮派发载体点名的那一篇 —— fix 轮（docs-fix 同族）与 judge 轮（`review` / `branch-review`）都看同一组 `INPUT_PLAN` / `INPUT_SPEC` / `INPUT_OVERALL`。implement 波轮**没有**目标文档：它写的是 wave brief 点名的任务文件，不是一篇文档 —— 拿它去扫全仓是把「这段文档的其他提及」换成了另一个问题。
+- **定义域三条**：① `run/ledger/ledger.ts#RoundRecord.dispatchBase === null` ⇒ 既不印 `reach:` 也不印 `doc:` —— 没有区间就没有派生，缺席不是 `+0/−0`；② 轮没有目标文档（implement 波）⇒ 两者都不印；③ 目标文档在 `dispatchBase..HEAD` 里**未变** ⇒ `doc: +0/−0` 照印（「没变」是要报的事实），`reach:` 段在但名单为空（没有改动行就没有 token）。`reach:` 只在目标文档内计算，代码文件的改动不进入它。
 - **派生什么**：`dispatchBase..HEAD` 的改动行 → 这些行上的反引号 token（用 `docs/grammar/markdown-document.ts#MarkdownDocument` 的 inlineCode 跨度，不靠首尾反引号猜）→ 目标文档里**其他**含同一 token 的行。
-- **交付**：fix 与 implement 轮的 brief 里一段 `reach:`（`you changed <token>; these lines still mention it: 12 · 34 · 61 · …`，超过阈值只列前若干并给总数）。
+- **交付**：fix 轮的 brief 里一段 `reach:`（`you changed <token>; these lines still mention it: 12 · 34 · 61 · …`，超过阈值只列前若干并给总数）。
 - **不判**：那些行现在是否错了。判它是评审的事；指出它们是派发的责任。
-- **依据**：本相位规格线实测，69 条 finding 里 33 条（48%）是「两处说法不一致」—— 它们全部需要第二处存在才成立，因此都由追加制造。这一段把那份名单交到作者手里，而不是靠作者自觉。
+- **依据**（本相位规格线自身的记录 —— 取自本相位自己的评审产物、住在不可复跑的 `.kairos/**` 里，**只作动机、不作验收依据**，与 Design 那段归属同一条）：规格线实测的 69 条 finding 里 33 条是「两处说法不一致」—— 它们全部需要第二处存在才成立，因此都由追加制造。这一段把那份名单交到作者手里，而不是靠作者自觉；验收臂不读这些数字。
 
 ### 8. 增长账：让「追加而非替换」在发生时可见（C3）
-- **派生什么**：每轮对目标文档的 `+N/−M`（同一 `dispatchBase..HEAD`），随轮次记录进胶囊与板面一行 `doc: +N/−M`。
+- **派生什么**：每轮对**目标文档**的 `+N/−M`（同一 `dispatchBase..HEAD`），随轮次记录进胶囊与板面一行 `doc: +N/−M`；这一行的定义域与 `reach:` 同一条（§7）—— `dispatchBase === null` 与无目标文档两支不印，目标文档未变印 `+0/−0`。它在胶囊里的槽位与哪一张词表选它，写在 §2.1 那一行；板面上是同形的一行。
 - **不拒**：增长是合法的（新范围就该长）；它只让「用追加代替替换」这件事在它发生的那一轮可见，而不是等到第十六轮才被看出来。
-- **依据**：本相位规格线前十二轮 `+64` 行产生 66 条 finding；改用「收敛不追加」的两次 fix（`+3` · `+0` 行）产生 6 条。
+- **依据**（本相位规格线自身的记录，不可复跑，**只作动机、不作验收依据**）：本相位规格线前十二轮 `+64` 行产生 66 条 finding；改用「收敛不追加」的两次 fix（`+3` · `+0` 行）产生 6 条。
 
 ### 9. 命中跨度：数评审注意力落在哪（C4）
-- **派生什么**：`docs/judging/invariants.ts#FindingDraft` 已有 `path` 与 `field`（锚点 token 或节名），按 `(path, field)` 跨轮聚合命中次数。**零 schema 变更。**
-- **交付**：评审轮与板面印 `hot: <path>#<field> — N findings across K rounds`，只在 `N ≥ 3` 时印。
+- **派生什么**：`run/dispatch/handoff.ts#RoundFinding` 加两个可选格 `path?` / `field?`（锚点 token 或节名；缺席读作「这条 finding 没有坐标」，与 `end` 的缺席语义同一条），`run/advance/lifecycle.ts#Lifecycle#baselineOf` 在把 `docs/judging/invariants.ts#FindingDraft` 折叠成 `RoundFinding` 时把这两格带上。跨轮聚合因此是**新增的持久化面**（`RoundFinding` 从两格变四格），不是对既有面的重读 —— 本相位不声称「零 schema 变更」。`path` 或 `field` 缺一的 finding 不参与聚合。
+- **计数总体是记录上的 finding**：聚合读的是记账后的 `RoundFinding` 行，今天的生产者是 `doc-contract` 这条门（它的 `FindingDraft` 带 `path` / `field`）；评审载体上的 `section` 是载体自己的可写槽，不是这一格的来源，本相位不新增那条接线。
+- **门钉在条数，不钉在轮数**：印 `hot: <path>#<field> — N findings across K rounds`，`N` 是这条 `(path, field)` 上累计的 finding 条数、`K` 是打中它的轮数，两个数都印，**门只看 `N`**（累计到 3 条即印）。一轮在同一 `(path, field)` 上打出三条比三轮各打一条是更强的信号，按轮数立门会把强信号漏掉。
+- **交付**：评审轮与板面印这一行。
 - **不判**：散文好坏 —— 它数的是评审注意力落在哪里，把一个「这段该重写、不该再打补丁」的信号做成派生事实，而不是给句子长度定一条代理规则（D103 禁止后者）。
-- **依据**：本相位 §2.1 那一段在 r5–r12 共吸引 19 条 finding；若当时有这一行，重写会发生在 r6 而不是 r13。
+- **依据**（本相位 §2.1 那一段的读数，取自本相位自身的评审产物、不可复跑，**只作动机、不作验收依据**）：那一段在 r5–r12 共吸引 19 条 finding；若当时有这一行，重写会发生在 r6 而不是 r13。那份读数的总体（评审载体）与本行的计数总体不同（记录上的 `RoundFinding`），两者指同一件事：同一个坐标被反复打中就是该重写的信号。
 
 ### Acceptance criteria
 
@@ -195,13 +202,13 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 取代关系被记下 —— §1 逐条记下宪章 P46 的 ①（v5.04 已按 `end` / 缺席键回填，本相位在其上把 `cause` 从五词扩到六词，第六词由 v5.05 回填）、④（锁面撤出，今日已绿）与 ⑤（崩溃写者不复活，事后事实落记录面）
 - 文档面不新增 heading —— `skill-anatomy.test.ts` 绿，`cdd-dev/SKILL.md` 的 heading 集合不变
 - 提交顺序 —— `end` 落盘的提交先于 `SKILL.md` 的提交
-- `refs:` 表在 —— 一份引用不存在符号的规格，`--dry-run` 的 `refs:` 表把它列为 unresolved 并给出行号（成对：全部可解析时该行为 `N resolved · 0 unresolved`）
+- `refs:` 表在（成对）—— 一份引用不存在符号的规格，`--dry-run` 的 `refs:` 表把它列为 unresolved 并给出宿主行号；全部可解析时该行为 `N resolved · 0 unresolved`；成员深度逐级判：`path#Class#member` 在成员声明存在时 resolved、成员不存在时 unresolved（同一文件的 `path#Class` 仍 resolved）；非上述形状的反引号 token 既不算 resolved 也不算 unresolved
 - refs 不设门（成对）—— 一份含 `Create:` 未来路径的计划**不**因该 token 不存在而 red；同一份文档里 markdown 链接指向不存在的文件仍由 `file-existence` red
-- `reach:` 表在 —— 一次 fix 改动 `reason:` 之后，下一轮 brief 的 `reach:` 列出目标文档其余提到 `reason:` 的行号
-- 增长账在 —— 胶囊印 `doc: +N/−M`，与 `git diff --stat` 在同一 `dispatchBase..HEAD` 区间的数字一致
-- 命中跨度在（成对）—— 同一 `(path, field)` 被三轮打中时印 `hot:` 行；只被一轮打中时不印
+- `reach:` 表在（成对，定义域三条各一格）—— 一次 fix 改动 `reason:` 之后，下一轮 brief 的 `reach:` 列出目标文档其余提到 `reason:` 的行号；`dispatchBase === null` 的轮既不印这一段也不印 `doc:`；implement 波轮（无目标文档）两者都不印，也不扫全仓；定义域之内而目标文档未变 ⇒ `doc: +0/−0` 在、`reach:` 名单为空；代码文件的改动不进 `reach:`
+- 增长账在（成对）—— 已派发且有目标文档的轮（fix 一条、judge 一条）胶囊印 `doc: +N/−M`，行位在摘要格与 `next:` 行之间，与 `git diff --stat` 在同一 `dispatchBase..HEAD` 区间的数字一致；失败族同样印（载体 `BLOCKED` 又被砍断的轮也有这一行）；反向两条是 `dispatchBase === null` 的轮与 implement 波轮 —— 都不印这一行，且不是 `+0/−0`
+- 命中跨度在（成对，门钉在条数）—— 同一 `(path, field)` 累计到 3 条 finding 时印 `hot:` 行，行里 `N` 与 `K` 都印而门只看 `N`（一轮在同一 `(path, field)` 上打出 3 条 ⇒ 印，读作 `3 findings across 1 rounds`）；反向是同一 `(path, field)` 只累计 2 条 ⇒ 不印；`RoundFinding` 缺 `path` 或 `field` 的 finding 不参与聚合
 - 四条以材料交付 —— 本相位不新增规则行
-- 消费面定级 —— `cdd-engine` minor（记录新增一个可选 `end` 键、三个事实 + 报文变化）与 `kairos` minor（skill 文本）
+- 消费面定级 —— `cdd-engine` minor（记录新增一个可选 `end` 键三个事实、`RoundFinding` 两格 `path` / `field`、报文变化、胶囊与板面的 `doc:` 与 `hot:` 行、brief / `--dry-run` 的 `refs:` 与 `reach:` 段 —— 全是加法，零新增门）与 `kairos` minor（skill 文本）
 
 ## Constraints
 
@@ -210,7 +217,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - **D106 / D107 / D108 继续适用**：不建判据不存在的门；断言住在能被反驳的那一层（§1–§3 住 spec，符号与文件住 plan）；plan 的树事实当轮核。
 - **语言面**：`packages/kairos/skills/**` 与生成的骨架是 English-primary，`docs/kairos/**` 是中文 —— `SKILL.md` 的新句子用英文，与同段其余子句一致。
 - **不退役别人的面**：`stderrTail` / `stdoutTail` 是存量崩溃记录的格子，本树没有它们的读者 —— 所以本相位既不新增也不退役，只做加法。
-- **零新增门**：本相位不新增任何规则行。§6–§9 四条能力全部以**材料**交付（brief · 胶囊 · 板面），没有一条是拒绝面 —— 让作者看见，不让句子被判。
+- **零新增门**：本相位不新增任何规则行。§6–§9 四条能力全部以**材料**交付（brief · `--dry-run` · 胶囊 · 板面），没有一条是拒绝面 —— 让作者看见，不让句子被判。与「零新增门」并写的是**新增两格持久化面**：记录上的 `end` 与 `RoundFinding` 的 `path` / `field` —— 它们是材料的数据来源，不是门。
 
 ## Change history
 
@@ -235,3 +242,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v1.7 | 2026-11-30 | docs-fix 十五轮 —— 评审两条按裁定落文：§2.1 撤掉「板面不变」—— `end.logPath` 进 `reason:` 后是两面都进，因为 `surface/render/route.ts#RouteRenderer` 的 `#reasonValue` 同时供给 `#capsuleRows` 与 `#boardRows`，而那个类的头注释明写按消费面拆分这个合成就是本类存在要消除的漂移；正文因此写成「一处组出、胶囊与板面同值」并写明该约束的出处，板面 `next:` 列仍是 `next: (none)`，验收臂加「板面 `reason:` 列与胶囊同值」；`surface/commands/__tests__/commands.test.ts` 的胶囊夹具补成四类 —— 成功那条断言整条流、含 `reason: task-open`，字节变而非「继续绿」，`end` 又是 `DispatchFace` 的必填格，该文件四个 `face:` 字面量（三处单夹具 + `names the absence` 遍历的双面数组）都要机械补一格。 | [human] · Claude Opus 5 |
 | v1.8 | 2026-11-30 | docs-fix 十六轮 —— 评审三条按裁定落文：§2.1 撤掉 r15 的「两面都进」——`#reasonValue` 的坐标改为**可选**入参，胶囊的调用点供 `end.logPath` 与 §1.3 的报文、板面的调用点不供（板面的 hop 由 `run/index.ts` 用 `pipeline.hopOf(scene.pipeline)` 组出，作用域里没有轮、没有 `RoundRecord`、没有 `end`，`run/advance/next.ts#NextHop` 也不带坐标格），所以「一个合成点」不等于「同一个值」；板面在失败族上的行集随之写开 —— hop 缺席时只印 `next: (none)`、不印 `reason:` 行（半对不印），失败族的胶囊照印 `reason:` 行，板面的 `next:` 列不再恒为 `next: (none)`（hop 在时印跳值），验收臂拆成 hop 在、hop 缺席两格。§1.3 钉死截断的端与单位 —— 超长单行**保留头部**、按完整码位回退（不切开 UTF-8），4 KB 数**字节**、200 数**字符**，两个单位并写，验收补「截后是原行的前缀」一条独立 pin。零输出日志的触发器改为「`end.logTail` 里没有任何非空白行」（零字节与只含换行同判），并写死 `end.logTail` **原样保留空行**；验收从一份夹具扩成两份成对（零字节、只含换行），两处都是同一句话。 | [human] · Claude Opus 5 |
 | v1.9 | 2026-11-30 | docs-fix 十七轮 —— 评审三条按裁定落文，并把散在正文与验收里的 `reason:` 叙述收敛成一处语法 + 其余指针（本轮行数增量不为正）：§2.1 把「日志坐标只有一条行承载」升级为 `reason:` 行的**契约语法** —— cell 顺序固定为「跳的 reason 或停止词」·「§1.3 报文」·「带 `log: ` 前缀的坐标」，分隔符恒为 ` · `，派发者取坐标的规则因此是「取最后一个 ` log: ` 之后的部分」（不依赖前面各格），§1.3 的报文进这一行前先消毒（换行与控制字符替换成空格、` · ` 替换成 ` / `）；报文格**只属失败族**（死亡 / 砍断 / 读不出三类），成功族的 `reason:` 只有跳自己的 reason + 坐标（D50 那段与轴线、交叉点、验收臂同向改齐，最常见那一轮不再携带任意日志行）；§5.1 撤回「派发前的字节既不带 `next:` 也不带 `reason:`」这条不成立的排除句，改为**行与 token 的区分** —— 胶囊的 `next:` 是 stdout 上一行冲左的行，行腿拒绝的 `next:` 是 stderr 单行里的后缀，并把 `<reject>` 展开成 hop 有值 / 无值两种形态；验收补一条消毒成对臂（报文自带分隔符与像路径的 token 时坐标仍取得到）。 | [human] · Claude Opus 5 |
+| v2.0 | 2026-11-30 | docs-fix 十八轮 —— 评审七条按裁定落文：`hot:` 的门改钉在**条数**（同一 `(path, field)` 累计 3 条 finding 即印，行里 `N` 与 `K` 都印而门只看 `N`），验收臂补「一轮 3 条 ⇒ 印」的成对侧；`run/dispatch/handoff.ts#RoundFinding` 加两个可选格 `path` / `field`（`Lifecycle#baselineOf` 折叠 `FindingDraft` 时带上，缺一不参与聚合），「零 schema 变更」删除并把计数总体写成记录上的 finding；`doc:` 行进 §2.1 的轴线行集（`CapsuleSlot` 加一槽、`WORDS.capsule.order` 钉在摘要格与路由行之间、只在已派发且目标文档存在的轮上印），§5.1 的行集句与验收成对臂同向；§7 / §8 的定义域写死三条（`dispatchBase === null` 与无目标文档两支不印、目标文档未变印 `+0/−0`、`reach:` 只算目标文档内且 implement 波上为空），并点名「目标文档」在各类轮上是哪一篇；§6 的 token 形状按文档自身写法定义（`path(#segment)*`、段含 `.` 时逐级判，两个端口是旧能力、声明匹配器是新机器）；三条「依据」各自标明取自本相位自身的记录、不可复跑、只作动机，验收臂不依赖那些数字；Design 的总括改为八条条件加四条文档能力加三条写作约束，「消费面」补上 `refs:` / `reach:` / `doc:` / `hot:` 四个新面，「零新增门」与「新增两格持久化面」并写。 | [human] · Claude Opus 5 |

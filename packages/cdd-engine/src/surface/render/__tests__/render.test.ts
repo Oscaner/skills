@@ -1110,6 +1110,26 @@ describe("the preview", () => {
     expect(rows.join("\n")).not.toContain("test-evidence");
   });
 
+  it("prints the refs table as a material row in the brief's own bytes, and none when absent", () => {
+    // The pair the acceptance names: the passing block's material row and the paragraph the
+    // landed brief appends are ONE value (`PreviewPass.refs` / `BriefLanding.refs`), so the row
+    // prints that value verbatim behind the label column's two-space indent — never a second
+    // rendering of the table. `AdvanceReads#brief` appends the very same `table` bytes as its
+    // own paragraph, which is why a re-derived row could disagree about a single character.
+    const table = "refs: 2 resolved · 0 unresolved — docs/kairos/gone.md (line 4)";
+    const withTable = preview.passBlock(wavePass({ refs: table }));
+    expect(withTable.at(-1)).toBe(`  ${table}`);
+    // The row set is otherwise unchanged: without a table the block is the header plus five
+    // rows, and the material row is the ONE row a present table adds.
+    const bare = preview.passBlock(wavePass());
+    expect(bare).toHaveLength(6);
+    expect(withTable).toHaveLength(bare.length + 1);
+    expect(withTable.slice(0, bare.length)).toEqual(bare);
+    // An EMPTY table is the absent cell, not a row of nothing (`refsOf` answers "" for a round
+    // with no target document).
+    expect(preview.passBlock(wavePass({ refs: "" }))).toEqual(bare);
+  });
+
   it("appends the orphan drafts to the reads row, and zero bytes when there are none", () => {
     const bare = preview.passBlock(wavePass({ host: "" }));
     expect(bare[2]).not.toContain("orphan drafts");

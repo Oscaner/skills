@@ -694,38 +694,58 @@ describe("the refs table", () => {
     "",
   ].join("\n");
 
+  /** The dispatch file the index-bracket token names. Its text holds the symbol the token spells
+   *  OUTSIDE the brackets and deliberately not the word inside them, so a reader that judged the
+   *  bracket's content would call the token unresolved. */
+  const HANDOFF_REL = "packages/cdd-engine/src/run/dispatch/handoff.ts";
+  const HANDOFF_TEXT = [
+    "export const PLANE_CONCLUSION: Record<string, string> = {};",
+    "export const PLANE_WORDS: Record<string, string> = {};",
+    "",
+  ].join("\n");
+
   /** A document whose code spans exercise every rule: two resolved bases, a stripped call, a
-   *  dotted segment, a private member, and the two unresolved shapes. */
+   *  stripped index, a segment that strips to nothing, a dotted segment, a private member, and
+   *  the two unresolved shapes. */
   const TOKENS = [
     "# spec",
     "",
     "`docs/kairos/specs/p9-design.md` — the judged document itself.",
     "`run/advance/reads.ts#LifecycleReads#endNoteOf` — the slice base.",
     "`docs/kairos/plans/p9.md` — the repository base.",
-    "`packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#endNoteOf(end)` — brackets off.",
+    "`packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#endNoteOf(end)` — call brackets off.",
     "`run/advance/reads.ts#AdvanceReads.endNoteOf` — dotted, both parts.",
     "`run/advance/reads.ts#AdvanceReads#faceOf` — a private member, spelled without its `#`.",
+    "`run/dispatch/handoff.ts#PLANE_CONCLUSION[plane]` — index brackets off, the word inside not judged.",
+    "`docs/kairos/specs/p9-design.md#(x)` — strips to nothing, so the segment takes no part.",
     "`docs/kairos/gone.md` — a file that is not there.",
     "`run/advance/ghost.ts#Ghost` — a file that is not there, with a member.",
     "`end.cause` and `progress.json` are not references at all.",
     "",
   ].join("\n");
 
-  /** One wired fixture holding the engine slice file and the token document. */
+  /** One wired fixture holding the engine slice files and the token document. */
   const wiredTokens = (): Wired => {
     const wired = wire(new PromptBandsRenderer());
     repoWrite(wired.repo, ENGINE_REL, ENGINE_TEXT);
+    repoWrite(wired.repo, HANDOFF_REL, HANDOFF_TEXT);
     repoWrite(wired.repo, SPEC_REL, TOKENS);
     return wired;
   };
 
   it("judges every rule of the shape and names each unresolved token with its host line", () => {
     const wired = wiredTokens();
-    // Six resolved (lines 3–8), two unresolved (lines 9 and 10). The member access and the bare
-    // file name on line 11 enter neither side: a table counts references, not dotted words.
+    // Eight resolved (lines 3–10), two unresolved (lines 11 and 12). The member access and the
+    // bare file name on line 13 enter neither side: a table counts references, not dotted words.
     expect(wired.reads.refsOf(wired.frame)).toBe(
-      "refs: 6 resolved · 2 unresolved — docs/kairos/gone.md (line 9); run/advance/ghost.ts#Ghost (line 10)",
+      "refs: 8 resolved · 2 unresolved — docs/kairos/gone.md (line 11); run/advance/ghost.ts#Ghost (line 12)",
     );
+    // The two bracket arms, pinned as a group: the index bracket is stripped like the call
+    // bracket (the word INSIDE it, `plane`, is nowhere in that file), and a segment that strips
+    // to nothing takes no part in the judgment at all.
+    const table = wired.reads.refsOf(wired.frame);
+    expect(table).not.toContain("PLANE_CONCLUSION");
+    expect(table).not.toContain("#(x)");
   }, 120_000);
 
   it("counts a document with nothing stale as `N resolved · 0 unresolved`", () => {
@@ -744,7 +764,7 @@ describe("the refs table", () => {
     // what the brief is rendered from on a spec round — is clean. The table therefore lists the
     // spec's token, which is the pair that proves which document the read scans.
     expect(wired.frame.planText).not.toContain("docs/kairos/gone.md");
-    expect(wired.reads.refsOf(wired.frame)).toContain("docs/kairos/gone.md (line 9)");
+    expect(wired.reads.refsOf(wired.frame)).toContain("docs/kairos/gone.md (line 11)");
     // The wave side of the same pair: the plan IS the judged document, so its own token is the
     // table's subject.
     repoWrite(
@@ -824,6 +844,32 @@ describe("the brief's material sections", () => {
     }
   };
 
+  /** One committed mention of the fixture's plan token, on its own line. */
+  const MENTION = "`docs/kairos/plans/p9.md` — mention";
+
+  /** `count` mentions committed BEFORE the measured round, then one mention the round itself
+   *  changed — the document whose mention list the cap bounds. The round's baseline is the
+   *  commit that closed the seeded mentions, so exactly one line falls in the range. */
+  const boundedMentions = async (count: number): Promise<Wired> => {
+    const wired = wire(new PromptBandsRenderer());
+    const seeded = Array.from({ length: count }, (_unused, index) => `${MENTION} ${index + 1}.`);
+    appendTo(wired, `\n${seeded.join("\n")}`);
+    commitAll(wired.repo, "seed the mentions");
+    const base = await new GitClient(wired.repo).head();
+    if (base === null) throw new Error("the fixture repo has no head");
+    appendTo(wired, `\n${MENTION} changed by this round.`);
+    commitAll(wired.repo, "the round's own edit");
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      dispatchBase: base,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    return wired;
+  };
+
   it("appends refs → reach → hot at the render's end, and prints no Notes heading", async () => {
     const wired = wire(new PromptBandsRenderer());
     // The document first gains an OLD mention of the token, committed before the round the
@@ -873,6 +919,55 @@ describe("the brief's material sections", () => {
     // No baseline means no range: the section is ABSENT, not a paragraph about an absent range.
     expect(landing.reach).toBeUndefined();
     expect(landing.content).not.toContain("reach:");
+  }, 120_000);
+
+  it("measures from the round booked IMMEDIATELY before, and reads an empty baseline as `absent`", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    appendTo(wired, "\n`docs/kairos/plans/p9.md` — an older mention.");
+    commitAll(wired.repo, "an older mention");
+    const base = await new GitClient(wired.repo).head();
+    if (base === null) throw new Error("the fixture repo has no head");
+    // Cycle 1 recorded a real baseline; cycle 2 — the round IMMEDIATELY before this brief —
+    // recorded none (the tail read's fail-open arm, or a legacy row folded in as `null`).
+    const seeded: readonly (readonly [number, string | null])[] = [
+      [1, base],
+      [2, null],
+    ];
+    for (const [cycle, dispatchBase] of seeded) {
+      wired.ledger.recordRound("tasks-1", {
+        op: "review",
+        cycle,
+        attempt: 1,
+        dispatchBase,
+        verdict: { treeClean: true, targetAction: true },
+        violations: [],
+      });
+    }
+    // This round's own edit IS a token change the older baseline would report as reached.
+    appendTo(wired, "\n`docs/kairos/plans/p9.md` — the round's own edit.");
+    commitAll(wired.repo, "this round's own edit");
+    const landing = await wired.reads.brief({ ...wired.frame, round: 3 });
+    // The left end is the immediately previous record's `dispatchBase`, taken as recorded: a
+    // `null` there is no interval at all, never a range measured from cycle 1's baseline.
+    expect(landing.reach).toBeUndefined();
+    expect(landing.content).not.toContain("reach:");
+  }, 120_000);
+
+  it("bounds the mention list at twelve lines and names the total beyond it", async () => {
+    // Thirteen other lines mention the token and one changed line carries it: the row prints its
+    // first twelve and the total, so a long document cannot grow the line.
+    const long = await boundedMentions(13);
+    const capped = await long.reads.brief({ ...long.frame, round: 2 });
+    expect(capped.reach).toBe(
+      "reach: you changed `docs/kairos/plans/p9.md`; these lines still mention it: 12 · 13 · 14 · 15 · 16 · 17 · 18 · 19 · 20 · 21 · 22 · 23 · … · 13 total",
+    );
+    // The pair: twelve mentions fit, so the row carries them all and names no total.
+    const short = await boundedMentions(12);
+    const whole = await short.reads.brief({ ...short.frame, round: 2 });
+    expect(whole.reach).toBe(
+      "reach: you changed `docs/kairos/plans/p9.md`; these lines still mention it: 12 · 13 · 14 · 15 · 16 · 17 · 18 · 19 · 20 · 21 · 22 · 23",
+    );
+    expect(whole.reach).not.toContain("total");
   }, 120_000);
 
   it("speaks when the range cannot be read, and stays silent when the range changed no token", async () => {

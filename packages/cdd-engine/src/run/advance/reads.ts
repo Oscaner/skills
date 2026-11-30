@@ -647,16 +647,16 @@ export class AdvanceReads implements LifecycleReads {
       .join("\n");
   }
 
-  /** The baseline `reach:` measures from — the LAST round recorded on this line before this
-   *  frame, never this round's own (a brief is assembled before the round is booked, so its
-   *  own baseline does not exist yet). */
+  /** The baseline `reach:` measures from — the record booked IMMEDIATELY before this frame on
+   *  this line, taken as recorded and never skipped for an empty one: that round's own baseline
+   *  is what the section measures from, so a null there is the `absent` answer, not an
+   *  invitation to measure from an older round's baseline. Never this round's own record (a
+   *  brief is assembled before the round is booked, so its own baseline does not exist yet). */
   #earlierBaseOf(frame: FrameFacts): string | null {
-    let base: string | null = null;
-    for (const record of this.#recordsOf(frame)) {
-      if (!AdvanceReads.#before(record, frame)) continue;
-      if (record.dispatchBase !== null) base = record.dispatchBase;
-    }
-    return base;
+    // `#recordsOf` answers in `(cycle, attempt)` order, so the last record before this frame is
+    // the previous round on the line.
+    const earlier = this.#recordsOf(frame).filter((record) => AdvanceReads.#before(record, frame));
+    return earlier.at(-1)?.dispatchBase ?? null;
   }
 
   /** The dispatched brief's landing — the workspace's own text write face. */

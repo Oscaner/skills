@@ -627,7 +627,7 @@ describe("the board", () => {
       op: "implement",
       cycle: 2,
       attempt: 1,
-      cause: "no commits",
+      cause: "child-exit",
     };
     const rows = board.render(
       boardValue({
@@ -637,7 +637,7 @@ describe("the board", () => {
     );
     const body = rows.join("\n");
     expect(body).toContain("orphan: draft.json — no recorded round owns it");
-    expect(body).toContain("crashed: implement 2·a1 no commits");
+    expect(body).toContain("crashed: implement 2·a1 child-exit");
     const clean = board.render(boardValue({ rows: [docRow("plan")] })).join("\n");
     expect(clean).not.toContain("orphan:");
     expect(clean).not.toContain("crashed:");

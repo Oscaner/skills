@@ -53,7 +53,7 @@ import { type ArtifactRead, ArtifactReads } from "../ledger/artifact-reads.ts";
 import { ArtifactIdentity, type Artifacts } from "../ledger/artifacts.ts";
 import { CarrierLine } from "../ledger/carrier-line.ts";
 import { RoundIdentity } from "../ledger/identity.ts";
-import type { Ledger, RoundRecord, WaveLine } from "../ledger/ledger.ts";
+import type { Ledger, RoundLogTail, RoundRecord, WaveLine } from "../ledger/ledger.ts";
 import type { FrameFacts } from "./frame.ts";
 import type { BriefLanding, DispatchFrameRead, EvidenceFile, LifecycleReads } from "./lifecycle.ts";
 import type { CarriedFacts, LinePhase } from "./line-phase.ts";
@@ -180,12 +180,12 @@ export class CarrierReads {
   factsOf(line: string, record: RoundCoordinate): CarriedFacts {
     const path = this.pathOf(line, record);
     const text = path === null ? null : this.#textOf(path);
-    if (path === null || text === null) return { findings: null, status: null, readable: false };
+    if (path === null || text === null) return CarrierReads.#unread(record);
     let draft: unknown;
     try {
       draft = JSON.parse(text);
     } catch {
-      return { findings: null, status: null, readable: false };
+      return CarrierReads.#unread(record);
     }
     const identity = CarrierReads.identityOf(line, record);
     const status = (draft as { readonly status?: unknown } | null)?.status;
@@ -193,6 +193,13 @@ export class CarrierReads {
       readable: true,
       findings: record.op === "review" ? Handoff.findingsOf(draft) : null,
       status: status === "APPROVED" || status === "BLOCKED" ? status : null,
+      // The judge plane's ONE conclusion cell, set HERE and nowhere else: a parsed draft that
+      // does not declare `findings` in its own shape handed over no conclusion, whatever else
+      // it wrote. The work plane sets no such cell — its `status` already carries that fact, so
+      // a reader comparing planes would be writing the same condition twice.
+      ...(record.op === "review"
+        ? { concluded: Handoff.declaresConclusion(draft, Handoff.planeOf(record.op)) }
+        : {}),
       ...(record.op === "review"
         ? {
             requesting: {
@@ -208,6 +215,18 @@ export class CarrierReads {
             ),
           }
         : {}),
+    };
+  }
+
+  /** The facts of a carrier that was NOT read — the coordinate resolved no file, or the bytes
+   *  do not parse. A judge round states the FALSE conclusion cell explicitly (nothing declared
+   *  a conclusion because nothing was read); the work plane declares none. */
+  static #unread(record: RoundCoordinate): CarriedFacts {
+    return {
+      findings: null,
+      status: null,
+      readable: false,
+      ...(record.op === "review" ? { concluded: false } : {}),
     };
   }
 
@@ -499,6 +518,83 @@ export class AdvanceReads implements LifecycleReads {
   /** The consecutive-blocker run the round at `frame.round` closes. */
   blockerRun(frame: FrameFacts): number {
     return this.#o.lines.blockerRunOf(frame.key, frame.type, frame.round);
+  }
+
+  /** The tail of the round log at the coordinate the dispatch answered — a NEW read, because
+   *  the stopping fact is only useful beside the bytes that explain it. TWO limits bind, and
+   *  whichever binds first wins: the last `LOG_TAIL_LINES` lines, within `LOG_TAIL_BYTES` of
+   *  UTF-8. A line too long for the whole ceiling keeps its HEAD (a prefix — a tail cut would
+   *  print the middle of the failure), pulled back off a multi-byte boundary so no code point
+   *  is split, and blank lines are kept as blank lines: they are where a log's structure lives.
+   *  A coordinate that cannot be read answers the declared `unreadable` value, never an empty
+   *  list — "the log held nothing" and "the log could not be read" are two facts. */
+  logTailOf(log: string): RoundLogTail {
+    const read = this.#o.workspace.readText(log as RepoPath);
+    if (read.kind !== "text") return { kind: "unreadable" };
+    return AdvanceReads.#tailOf(read.value);
+  }
+
+  /** The line ceiling of one tail — the reader's own declaration. */
+  static readonly LOG_TAIL_LINES = 20;
+
+  /** The byte ceiling of one tail, in UTF-8 bytes. */
+  static readonly LOG_TAIL_BYTES = 4096;
+
+  /** One log's last lines within both ceilings, blank lines kept. The walk runs BACKWARDS
+   *  from the end, so the newest line always survives and the oldest dropped is the boundary
+   *  the two limits meet. */
+  static #tailOf(text: string): RoundLogTail {
+    const lines = text.split("\n");
+    // A trailing newline CLOSES the last line rather than opening an empty one.
+    if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+    const kept: string[] = [];
+    let bytes = 0;
+    for (const line of lines.slice(-AdvanceReads.LOG_TAIL_LINES).reverse()) {
+      const size = AdvanceReads.#utf8SizeOf(line);
+      const joined = kept.length === 0 ? size : bytes + 1 + size;
+      if (joined <= AdvanceReads.LOG_TAIL_BYTES) {
+        kept.unshift(line);
+        bytes = joined;
+        continue;
+      }
+      // The first line that does not fit alone takes the whole ceiling as its head, and ends
+      // the walk: everything earlier is older than the bytes the ceiling already bought.
+      if (kept.length === 0) {
+        kept.unshift(AdvanceReads.#headOf(line, AdvanceReads.LOG_TAIL_BYTES));
+      }
+      break;
+    }
+    return { kind: "tail", lines: kept };
+  }
+
+  /** One text's length in UTF-8 bytes — measured per code point, so a multi-byte character
+   *  is never counted as one byte. */
+  static #utf8SizeOf(text: string): number {
+    let size = 0;
+    for (const char of text) size += AdvanceReads.#utf8SizeOfChar(char);
+    return size;
+  }
+
+  /** One code point's UTF-8 length. */
+  static #utf8SizeOfChar(char: string): number {
+    const code = char.codePointAt(0) ?? 0;
+    if (code < 0x80) return 1;
+    if (code < 0x800) return 2;
+    return code < 0x10000 ? 3 : 4;
+  }
+
+  /** The HEAD of one line within a byte ceiling — a prefix cut at a code-point boundary, so
+   *  the answer is always valid text and never half a character. */
+  static #headOf(line: string, limit: number): string {
+    let bytes = 0;
+    let head = "";
+    for (const char of line) {
+      const size = AdvanceReads.#utf8SizeOfChar(char);
+      if (bytes + size > limit) break;
+      bytes += size;
+      head += char;
+    }
+    return head;
   }
 
   /** The line's ONE next hop — the very object the board's `next:` row renders. */

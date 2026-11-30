@@ -41,6 +41,7 @@ import { Env } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { GitClient } from "../../../env/vcs/git.ts";
+import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Child } from "../../dispatch/child.ts";
@@ -217,6 +218,8 @@ class ScriptedGit extends GitClient {
 interface Wired {
   readonly repo: string;
   readonly env: Env;
+  readonly workspace: Workspace;
+  readonly carriers: CarrierReads;
   readonly reads: AdvanceReads;
   readonly lifecycle: Lifecycle;
   readonly ledger: Ledger;
@@ -339,7 +342,7 @@ const wire = (
     attempt: 1,
     reviews: null,
   };
-  return { repo, env, reads, lifecycle, ledger, runner, frame };
+  return { repo, env, workspace, carriers, reads, lifecycle, ledger, runner, frame };
 };
 
 afterEach(() => {
@@ -438,6 +441,171 @@ describe("the touched-document read", () => {
     expect(await wired.reads.touchedDoc({ ...wired.frame, planPath: null }, "base-sha")).toBe(
       false,
     );
+  }, 120_000);
+});
+
+/** The round log's tail read — the ONE read a stopped round is explained by. Every arm drives
+ *  the production `AdvanceReads#logTailOf` over a file the fixture really wrote, so both limits
+ *  and both answer states are the shipped ones. */
+describe("the round log's tail read", () => {
+  /** One logged file in the fixture's workspace, answering its repo-relative coordinate. */
+  const logged = (wired: Wired, text: string): string => {
+    // The workspace's text write face does not create intermediate directories (its callers
+    // land a file in the workspace root), so the log's own segment is made here.
+    mkdirSync(path.join(wired.workspace.path, "logs"), { recursive: true });
+    wired.workspace.writeText("logs/round.log", text);
+    return String(wired.workspace.relOf("logs/round.log"));
+  };
+
+  /** The UTF-8 length of one text, as the read measures it. */
+  const bytesOf = (text: string): number => Buffer.byteLength(text, "utf8");
+
+  it("keeps the LAST twenty lines — the line ceiling binds before the byte one", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const lines = Array.from({ length: 25 }, (_unused, index) => `line-${index}`);
+    const tail = wired.reads.logTailOf(logged(wired, `${lines.join("\n")}\n`));
+    expect(tail.kind).toBe("tail");
+    if (tail.kind !== "tail") return;
+    expect(tail.lines).toHaveLength(20);
+    expect(tail.lines[0]).toBe("line-5");
+    expect(tail.lines[19]).toBe("line-24");
+  }, 120_000);
+
+  it("stops at the byte ceiling from the END, dropping the oldest whole lines", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const row = "x".repeat(2000);
+    const tail = wired.reads.logTailOf(logged(wired, [row, row, row].join("\n")));
+    expect(tail.kind).toBe("tail");
+    if (tail.kind !== "tail") return;
+    // 2000 + 1 + 2000 fits in 4096; a third line would not.
+    expect(tail.lines).toHaveLength(2);
+    expect(bytesOf(tail.lines.join("\n"))).toBeLessThanOrEqual(4096);
+  }, 120_000);
+
+  it("keeps the HEAD of a line longer than the whole ceiling — a prefix, never a tail cut", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const line = `head-${"y".repeat(5000)}`;
+    const tail = wired.reads.logTailOf(logged(wired, line));
+    expect(tail.kind).toBe("tail");
+    if (tail.kind !== "tail") return;
+    expect(tail.lines).toHaveLength(1);
+    const [kept] = tail.lines;
+    expect(kept?.length).toBe(4096);
+    // The answer is the original line's PREFIX: a tail reading would end where the line ends.
+    expect(line.startsWith(kept ?? "")).toBe(true);
+    expect(line.endsWith(kept ?? "")).toBe(false);
+  }, 120_000);
+
+  it("cuts a multi-byte line on a code-point boundary, and never inside a character", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // 2000 three-byte characters: the ceiling lands mid-character unless the cut is pulled back.
+    const line = "字".repeat(2000);
+    const tail = wired.reads.logTailOf(logged(wired, line));
+    expect(tail.kind).toBe("tail");
+    if (tail.kind !== "tail") return;
+    const [kept] = tail.lines;
+    expect(kept).toBe("字".repeat(1365));
+    expect(bytesOf(kept ?? "")).toBeLessThanOrEqual(4096);
+    // A split code point would decode as the replacement character.
+    expect(kept).not.toContain("\ufffd");
+  }, 120_000);
+
+  it("keeps blank lines as blank lines — a log of nothing but newlines still reads", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const tail = wired.reads.logTailOf(logged(wired, "\n\n\n"));
+    expect(tail.kind).toBe("tail");
+    if (tail.kind !== "tail") return;
+    // Three lines the newlines close — an empty list would be the "held nothing" fact.
+    expect(tail.lines.length).toBeGreaterThan(0);
+    expect(tail.lines).toEqual(["", "", ""]);
+    // An interior blank line survives the same way.
+    const spaced = wired.reads.logTailOf(logged(wired, "first\n\nlast\n"));
+    expect(spaced).toEqual({ kind: "tail", lines: ["first", "", "last"] });
+  }, 120_000);
+
+  it("answers the declared `unreadable` value for a coordinate that is not there", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // Zero bytes on disk is a READ (both ceilings agree on nothing); the coordinate missing
+    // entirely is the other fact, and it is never an empty line list.
+    expect(wired.reads.logTailOf("logs/absent.log")).toEqual({ kind: "unreadable" });
+    const empty = logged(wired, "");
+    expect(wired.reads.logTailOf(empty)).toEqual({ kind: "tail", lines: [] });
+  }, 120_000);
+});
+
+/** The carrier's conclusion cell — the ONE fact that says a judge carrier declared its
+ *  conclusion, beside the work plane's silence about it. */
+describe("the carrier's conclusion cell", () => {
+  /** One carrier draft the fixture's workspace really holds, as the production read answers. */
+  const read = (wired: Wired, draft: unknown, op: "implement" | "review" = "review") => {
+    wired.workspace.writeJson("tasks-1-review-1.json", draft);
+    wired.workspace.writeJson("tasks-1-implement-1.json", draft);
+    return wired.carriers.factsOf("tasks-1", { op, cycle: 1, attempt: 1 });
+  };
+
+  it("is set on the judge plane only — a work round's facts carry no such cell", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const facts = read(wired, { status: "APPROVED", artifacts: {} }, "implement");
+    expect(facts.status).toBe("APPROVED");
+    // The work plane's `status` already answers this; a second cell would be one fact twice.
+    expect("concluded" in facts).toBe(false);
+  }, 120_000);
+
+  it("answers whether the carrier DECLARED its slot, not whether a file exists", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // A carrier that parsed and declared nothing: the bytes are there, the conclusion is not.
+    const empty = read(wired, {});
+    expect(empty.readable).toBe(true);
+    expect(empty.concluded).toBe(false);
+    // One empty findings array IS the conclusion — emptiness is a valid approval.
+    const declared = read(wired, { findings: [] });
+    expect(declared.concluded).toBe(true);
+    expect(declared.findings).toEqual([]);
+    // A slot of the wrong shape declared nothing either.
+    expect(read(wired, { findings: "none" }).concluded).toBe(false);
+  }, 120_000);
+
+  it("states `false` on both early exits rather than leaving the cell absent", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // No carrier at all — the coordinate resolves nothing.
+    expect(
+      wired.carriers.factsOf("tasks-1", { op: "review", cycle: 9, attempt: 1 }).concluded,
+    ).toBe(false);
+    // A carrier whose bytes do not parse.
+    wired.workspace.writeText("tasks-1-review-1.json", "{ not json");
+    const broken = wired.carriers.factsOf("tasks-1", { op: "review", cycle: 1, attempt: 1 });
+    expect(broken.readable).toBe(false);
+    expect(broken.concluded).toBe(false);
+  }, 120_000);
+
+  it("drops a row outside the severity ladder without unreading the carrier", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const facts = read(wired, {
+      findings: [
+        { severity: "fatal", lens: "correctness", summary: "not a tier" },
+        { severity: "warn", lens: "correctness", summary: "a real row" },
+      ],
+    });
+    // One bad ROW costs that row; the carrier still declared its conclusion.
+    expect(facts.concluded).toBe(true);
+    expect(facts.findings?.map((finding) => finding.summary)).toEqual(["a real row"]);
+  }, 120_000);
+
+  it("carries a row's section and line through the projection, judged by their own shapes", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const facts = read(wired, {
+      findings: [
+        { severity: "warn", lens: "correctness", summary: "anchored", section: "§3.2", line: 42 },
+        { severity: "warn", lens: "correctness", summary: "off-shape", section: 7, line: 1.5 },
+      ],
+    });
+    // The two coordinates ride along: a reader three layers downstream (the `hot:` aggregation)
+    // keys by the section and prints the line.
+    expect(facts.findings?.[0]).toMatchObject({ section: "§3.2", line: 42 });
+    // A cell that does not keep its own declaration reads ABSENT — never a fabricated value;
+    // the two cells are judged one by one, so one bad cell does not cost the other.
+    expect(facts.findings?.[1]?.section).toBeUndefined();
+    expect(facts.findings?.[1]?.line).toBeUndefined();
   }, 120_000);
 });
 

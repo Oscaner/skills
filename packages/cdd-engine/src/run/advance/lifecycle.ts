@@ -102,7 +102,13 @@ import type {
   PreFlightContext,
   PreFlightVerdict,
 } from "../gate/preflight.ts";
-import type { RoundRecord, RoundRecordInit, RoundViolation } from "../ledger/ledger.ts";
+import type {
+  EndedCause,
+  RoundLogTail,
+  RoundRecord,
+  RoundRecordInit,
+  RoundViolation,
+} from "../ledger/ledger.ts";
 import { ReviewedIdentity } from "../ledger/reviewed.ts";
 import type { DriftStation, LineRowRefusal } from "./drift-station.ts";
 import type { FrameFacts, UsageReason } from "./frame.ts";
@@ -148,10 +154,13 @@ export interface CapsuleFacts {
  *  have to invent the round's conclusion word and its hop, which is the one thing a render
  *  face must never do. */
 export interface DispatchFace {
-  /** The round's conclusion word — the work carrier's own declared status, or a judge
-   *  carrier's findings rolled up through the dispatch segment's ONE conclusion
-   *  (`run/dispatch/handoff.ts#Handoff#conclusionOf`). */
-  readonly status: HandoffConclusion | "BLOCKED";
+  /** The round's conclusion word — the work carrier's own declared status, a judge carrier's
+   *  findings rolled up through the dispatch segment's ONE conclusion
+   *  (`run/dispatch/handoff.ts#Handoff#conclusionOf`), or `UNREAD`: a judge carrier that was
+   *  read but did not declare its conclusion slot handed over nothing to judge. Only the judge
+   *  read face produces `UNREAD` (`run/advance/reads.ts#CarrierReads#factsOf`'s `concluded`
+   *  cell); the work plane never carries that cell, so its absence is not a second state. */
+  readonly status: HandoffConclusion | "BLOCKED" | "UNREAD";
   /** The round's carrier coordinate — the `handoff:` slot. Empty when the ledger answers no
    *  path for the record (a round that wrote no carrier, or a step wired without the read). */
   readonly handoff: string;
@@ -328,6 +337,11 @@ export interface LifecycleReads {
   /** The round's test-evidence file as the evidence gate reads it. Read once in the booking;
    *  a face that owes no evidence file is never asked. */
   readonly evidence: (frame: FrameFacts) => EvidenceFile;
+  /** The tail of the round log at a repo-relative coordinate — the bytes a stopped round is
+   *  read through, beside the word that says how it stopped. The two limits, the head cut and
+   *  the two answer states belong to the read (`run/advance/reads.ts#AdvanceReads#logTailOf`),
+   *  so the step asks for a tail and spells none of it. */
+  readonly logTailOf: (log: string) => RoundLogTail;
   /** The consecutive-blocker run the round at `frame.round` closes — the soft cap's ONE
    *  counter, read off the line's completed review rounds. */
   readonly blockerRun: (frame: FrameFacts) => number;
@@ -598,6 +612,7 @@ export class Lifecycle {
       findings: Lifecycle.#baselineOf(verdict.findings ?? []),
       code: occupancy.value.code,
       termination: occupancy.value.termination,
+      log: occupancy.value.log,
       base,
     });
     return {
@@ -628,6 +643,8 @@ export class Lifecycle {
       readonly findings: readonly RoundFinding[];
       readonly code: number | null;
       readonly termination: TerminationCause | null;
+      /** The round log's coordinate — the file the stop word's tail is read from. */
+      readonly log: string;
       /** The dispatch baseline this round records — the group's start when no earlier record
        *  carries one. */
       readonly base: string | null;
@@ -647,9 +664,10 @@ export class Lifecycle {
     // fix counts read the SAME pair back, so a row the round was never judged on is not
     // counted on the summary line either.
     const facts = await this.#completionFactsOf(frame, carried, dispatch.base, evidence);
+    const stop = Lifecycle.#stopWordOf(dispatch);
     const violations = [
       ...Lifecycle.#violationsOf(carried, dispatch.findings),
-      ...Lifecycle.#dispatchViolationsOf(dispatch),
+      ...Lifecycle.#dispatchViolationsOf(stop),
       ...this.#completionOf(frame, facts),
       ...Lifecycle.#evidenceOf(evidence),
       ...Lifecycle.#writeBackOf(touched),
@@ -661,6 +679,10 @@ export class Lifecycle {
       // The dispatch baseline belongs to the RECORD, not to a local: it is the group baseline
       // the completion judgment reads back on every later round of this line.
       dispatchBase: dispatch.base,
+      // The round's OWN ending: the word it stopped under, the coordinate of its log and the
+      // tail that one read answered. Three cells, one key — a "how did it end" a reader can
+      // read instead of infer, and an absent key when the record predates this column.
+      end: { cause: stop, logPath: dispatch.log, logTail: this.#reads.logTailOf(dispatch.log) },
       verdict: {
         treeClean: true,
         targetAction: !violations.some((violation) => violation.grade === "hard"),
@@ -704,9 +726,14 @@ export class Lifecycle {
 
   /** The round's conclusion word. The work carrier DECLARES it (`BLOCKED` withholds the
    *  round's target action); a judge carrier declares findings instead, so the word is their
-   *  roll-up — the two planes' ONE source, never a second judgment. */
-  static #conclusionOf(carried: CarriedFacts): HandoffConclusion | "BLOCKED" {
+   *  roll-up — the two planes' ONE source, never a second judgment. A judge carrier that
+   *  declared no findings slot handed nothing over to roll up, and that fact reaches this read
+   *  as the absence of the conclusion cell: `UNREAD`, checked as `concluded === false` and
+   *  never against a plane (the work read face sets no such cell, so the condition cannot fire
+   *  on a work round). */
+  static #conclusionOf(carried: CarriedFacts): DispatchFace["status"] {
     if (carried.status === "BLOCKED") return "BLOCKED";
+    if (carried.concluded === false) return "UNREAD";
     return Handoff.conclusionOf(carried.findings ?? []);
   }
 
@@ -835,21 +862,29 @@ export class Lifecycle {
     return violations;
   }
 
-  /** The dispatch's own hard facts: a child that exited non-zero never produced its target
-   *  action, and a round cut short by a termination cause carries that cause as its entry.
-   *  Both withhold the completion verdict, so neither is a silent absence. */
-  static #dispatchViolationsOf(dispatch: {
+  /** The round's stop word — the ONE derivation, over the dispatch's own two cells. Four
+   *  branches cover every `(code, termination)` pair: a termination cause claims the word first
+   *  (the engine ended the round); then a child that never spawned; then a non-zero exit; and
+   *  only a round that exited 0 with no termination cause is `completed`. Nothing else can be
+   *  the fifth answer, which is why no arm falls through. */
+  static #stopWordOf(dispatch: {
     readonly code: number | null;
     readonly termination: TerminationCause | null;
-  }): readonly RoundViolation[] {
-    const violations: RoundViolation[] = [];
-    if (dispatch.code !== 0) {
-      violations.push({ grade: "hard", cause: "child-exit", message: "" });
-    }
-    if (dispatch.termination !== null) {
-      violations.push({ grade: "hard", cause: dispatch.termination, message: "" });
-    }
-    return violations;
+  }): EndedCause {
+    if (dispatch.termination !== null) return dispatch.termination;
+    if (dispatch.code === null) return "spawn-failure";
+    return dispatch.code !== 0 ? "child-exit" : "completed";
+  }
+
+  /** The dispatch's own hard fact: the round's stop word, ONE graded entry — a round whose
+   *  child exited non-zero once carried `child-exit` here whatever else happened, and the
+   *  `code === null` branch spelled `child-exit` where the word is `spawn-failure`. The word is
+   *  the record's own (`#stopWordOf`), so the ledger's `end.cause` and this violation can never
+   *  name two ends, and a pair of conditions landing on the same word books one entry, not
+   *  two. A round that ran to the end books nothing. */
+  static #dispatchViolationsOf(stop: EndedCause): readonly RoundViolation[] {
+    if (stop === "completed") return [];
+    return [{ grade: "hard", cause: stop, message: "" }];
   }
 
   /** The round's completion judgment — the frame's OWN verb, judged by that verb's criterion
@@ -890,6 +925,11 @@ export class Lifecycle {
       commits: groupBase === null ? 0 : await this.#reads.commits(groupBase),
       groupBase,
       carrierWritten: carried.status !== null || carried.findings !== null,
+      // The judge plane's ONE conclusion cell, beside the carrier's presence: a parsed judge
+      // carrier that declared no conclusion slot hands nothing over, and `false` is the only
+      // answer the criterion needs. Absent on the work read face, so this read never asks a
+      // plane. `docs/` still imports nothing from `run/`.
+      concluded: carried.concluded === true,
       findings: carried.findings,
       waveTasks: frame.tasks,
       // The empty-`Files` cell is the PLAN's own declaration, read once at the frame assembly

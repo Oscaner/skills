@@ -32,7 +32,14 @@ import { ArtifactReads } from "../artifact-reads.ts";
 import { ArtifactIdentity, Artifacts } from "../artifacts.ts";
 import { CarrierLine, CarrierMismatchError } from "../carrier-line.ts";
 import { RoundIdentity } from "../identity.ts";
-import { type EndedCause, Ledger, type RoundLogTail, type RoundRecord } from "../ledger.ts";
+import {
+  type EndedCause,
+  Ledger,
+  type RoundLogTail,
+  type RoundRecord,
+  type RoundViolation,
+  type StopWord,
+} from "../ledger.ts";
 import { ReviewedIdentity } from "../reviewed.ts";
 import { Rulings } from "../rulings.ts";
 
@@ -188,6 +195,26 @@ describe("the two round cells", () => {
     // @ts-expect-error — `readonly string[]` is no longer a legal tail.
     const bare: RoundLogTail = [];
     expect(bare).toEqual([]);
+  });
+
+  it("declares the crash words as its own closed set — `completed` is not one of them", () => {
+    // The pin is the TYPE: one row per member, no row outside it. A word dropped from the set,
+    // or a seventh added, breaks `tsc` instead of outliving the table.
+    const words = {
+      "child-exit": true,
+      "spawn-failure": true,
+      "over-budget": true,
+      stalled: true,
+      signal: true,
+      "round-blocked": true,
+      "contract-violation": true,
+    } satisfies Record<StopWord, true>;
+    expect(Object.keys(words)).toHaveLength(7);
+    // A round that ran to the end has no stop word: the record side's own refusal word catches
+    // its first cell, which is why the ended set's `completed` cannot be written here.
+    // @ts-expect-error — `completed` answers HOW a round stopped, and it did not stop.
+    const completed: StopWord = "completed";
+    expect(completed).toBe("completed");
   });
 });
 
@@ -775,6 +802,54 @@ describe("the orphan face", () => {
   });
 });
 
+describe("the carrier coordinate's three answers", () => {
+  /** One booked implement round on a wave line, as the accessor reads it. */
+  const booked = (ledger: Ledger): RoundRecord => {
+    ledger.recordRound("tasks-1", { op: "implement", cycle: 1, attempt: 1 });
+    const record = ledger.rounds("tasks-1")[0];
+    if (record === undefined) throw new Error("the round is on record");
+    return record;
+  };
+
+  it("answers the coordinate of a carrier that is on disk but does not parse", () => {
+    const { ledger, workspace } = fixture();
+    const record = booked(ledger);
+    // Nothing landed yet: the coordinate does not resolve, and `""` is that fact alone.
+    expect(ledger.carrierPathOf("wave", "1", record)).toBe("");
+    // The file IS the round's carrier even though its bytes are not JSON — the reader that
+    // opens it judges the bytes, and folding this into `""` would erase a carrier the round
+    // really wrote (and hand the orphan face a file it then cannot attribute).
+    workspace.writeText("tasks-1-implement-1.json", "{ not json");
+    expect(ledger.carrierPathOf("wave", "1", record)).toBe(
+      ".kairos/cdd/p9/tasks-1-implement-1.json",
+    );
+    // Delete the same file and the answer returns to `""`: both answers come from the one
+    // read's `kind`, so no reader keeps a second judgment beside it.
+    rmSync(path.join(workspace.path, "tasks-1-implement-1.json"));
+    expect(ledger.carrierPathOf("wave", "1", record)).toBe("");
+  });
+
+  it("prefers the finalized carrier to the child's draft, and the record's own path to both", () => {
+    const { ledger, workspace } = fixture();
+    const record = booked(ledger);
+    workspace.writeText("tasks-1-implement-1.json", "{}");
+    workspace.writeJson("tasks-1-implement-1.c1.json", { status: "APPROVED" });
+    expect(ledger.carrierPathOf("wave", "1", record)).toBe(
+      ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
+    );
+    // Step ① answers a path the record REMEMBERS — a legacy cycle-less carrier is the file that
+    // round wrote, which no derivation from its identity may replace. A malformed file on that
+    // remembered coordinate answers the remembered coordinate too.
+    workspace.writeText("tasks-1-implement.json", ")broken");
+    expect(
+      ledger.carrierPathOf("wave", "1", {
+        ...record,
+        carrierPath: path.join(workspace.path, "tasks-1-implement.json"),
+      }),
+    ).toBe(".kairos/cdd/p9/tasks-1-implement.json");
+  });
+});
+
 describe("the crashed rounds", () => {
   /** One booked round record, as `recordRound` would have written it. */
   const record = (over: Partial<RoundRecord>): RoundRecord => ({
@@ -817,6 +892,61 @@ describe("the crashed rounds", () => {
       record({ cycle: 1, violations: [hard("b")] }),
     ]);
     expect(cells.map((cell) => cell.cycle)).toEqual([1, 2]);
+  });
+
+  it("reads the record's OWN end first, and falls back only when it says `completed`", () => {
+    const { ledger } = fixture();
+    const ended = (cause: EndedCause, over: Partial<RoundRecord> = {}): RoundRecord =>
+      record({
+        end: { cause, logPath: "round.log", logTail: { kind: "tail", lines: [] } },
+        ...over,
+      });
+    // The recorded word is the answer — the first hard violation does not get a second vote.
+    expect(
+      ledger.crashedOf([ended("over-budget", { violations: [hard("round-blocked")] })]),
+    ).toEqual([{ op: "implement", cycle: 1, attempt: 1, cause: "over-budget" }]);
+    // A stopped round whose violation names a different word still answers its own ending.
+    expect(
+      ledger
+        .crashedOf([ended("spawn-failure", { violations: [hard("contract-violation")] })])
+        .map((cell) => cell.cause),
+    ).toEqual(["spawn-failure"]);
+    // `completed` is not a stop word: the record side's first refusal answers instead.
+    expect(
+      ledger
+        .crashedOf([ended("completed", { violations: [hard("round-blocked")] })])
+        .map((cell) => cell.cause),
+    ).toEqual(["round-blocked"]);
+    // A record with no `end` column (an older engine's row) falls back the same way.
+    expect(
+      ledger
+        .crashedOf([record({ violations: [hard("contract-violation")] })])
+        .map((cell) => cell.cause),
+    ).toEqual(["contract-violation"]);
+  });
+
+  it("maps a cause from outside the closed set to the record side's own refusal word", () => {
+    const { ledger } = fixture();
+    const causeOf = (words: readonly string[]): StopWord | undefined =>
+      ledger.crashedOf([record({ violations: words.map((word) => hard(word)) })])[0]?.cause;
+    // Every declared word passes through, including the three termination causes.
+    for (const word of [
+      "round-blocked",
+      "contract-violation",
+      "child-exit",
+      "spawn-failure",
+      "over-budget",
+      "stalled",
+      "signal",
+    ]) {
+      expect(causeOf([word])).toBe(word);
+    }
+    // A violation's cause is still an open `string` — the map is what closes the cell, so the
+    // accessor prints no word the closed set does not declare and needs no cast to say so.
+    const open: RoundViolation = { grade: "hard", cause: "graph", message: "" };
+    expect(open.cause).toBe("graph");
+    expect(causeOf(["graph"])).toBe("contract-violation");
+    expect(causeOf([""])).toBe("contract-violation");
   });
 });
 

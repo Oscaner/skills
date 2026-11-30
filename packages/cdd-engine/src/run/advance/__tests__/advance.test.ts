@@ -75,11 +75,11 @@ import { Refusal } from "../../gate/refusal.ts";
 import { type BoardOutcome, type BoardRow, Run, type RunOptions } from "../../index.ts";
 import { CarrierLine } from "../../ledger/carrier-line.ts";
 import { RoundIdentity } from "../../ledger/identity.ts";
-import { Ledger } from "../../ledger/ledger.ts";
+import { Ledger, type RoundViolation } from "../../ledger/ledger.ts";
 import { ReviewedIdentity } from "../../ledger/reviewed.ts";
 import { DriftStation } from "../drift-station.ts";
 import { type DocFacts, Frame, type FrameFacts, type FrameRequest } from "../frame.ts";
-import { Lifecycle, type LifecycleReads } from "../lifecycle.ts";
+import { type AdvanceOutcome, Lifecycle, type LifecycleReads } from "../lifecycle.ts";
 import type { CarriedFacts } from "../line-phase.ts";
 import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
@@ -272,9 +272,15 @@ class FakeJudgment implements DocJudgment {
   }
 }
 
-/** The child seam stand-in — a scripted exit code and a spawn count. */
+/** The child seam stand-in — a scripted exit code, a scripted termination fact set and a
+ *  spawn count. */
 class FakeRunner implements ChildRunner {
   code: number | null = 0;
+  facts: { overBudget: boolean; stopped: boolean; signal: string | null } = {
+    overBudget: false,
+    stopped: false,
+    signal: null,
+  };
   spawns = 0;
 
   async run(): Promise<{
@@ -284,12 +290,7 @@ class FakeRunner implements ChildRunner {
     facts: { overBudget: boolean; stopped: boolean; signal: string | null };
   }> {
     this.spawns += 1;
-    return {
-      code: this.code,
-      stdout: "",
-      stderr: "",
-      facts: { overBudget: false, stopped: false, signal: null },
-    };
+    return { code: this.code, stdout: "", stderr: "", facts: { ...this.facts } };
   }
 }
 
@@ -356,6 +357,19 @@ const fixture = (): Fixture => {
   const workspace = root.at(SLUG);
   const ledger = new Ledger({ workspace, names: () => [] });
   const carriedByKey = new Map<string, CarriedFacts>();
+  /** One round's scripted carrier facts, as BOTH carrier readers of this fixture answer them.
+   *  The map stands in for the dispatch segment's checked read, so it owes that read's shape:
+   *  a judge round declares its conclusion slot exactly when its scripted `findings` is an
+   *  array (a fact with no findings handed nothing over, and states `false`). A case that wants
+   *  the other side says `concluded` itself. */
+  const carriedFor = (op: string, cycle: number): CarriedFacts => {
+    const facts: CarriedFacts = carriedByKey.get(`${op}:${cycle}`) ?? {
+      findings: null,
+      status: null,
+    };
+    if (op !== "review" || facts.concluded !== undefined) return facts;
+    return { ...facts, concluded: facts.findings !== null };
+  };
   const prior: { findings: readonly RoundFinding[] } = { findings: [] };
   const requesting: {
     findings: readonly RoundFinding[];
@@ -375,8 +389,7 @@ const fixture = (): Fixture => {
   const briefBytes = { content: "brief bytes\n", reviewed: "task body\n" };
   const lines = new LinePhase({
     facts: ledger,
-    carried: (_line, record) =>
-      carriedByKey.get(`${record.op}:${record.cycle}`) ?? { findings: null, status: null },
+    carried: (_line, record) => carriedFor(record.op, record.cycle),
     text: (target) => {
       try {
         return readFileSync(path.join(repo, target), "utf8");
@@ -466,8 +479,7 @@ const fixture = (): Fixture => {
       if (writes.fail) return { kind: "write-failure", target: name as RepoPath };
       return workspace.writeText(name, content);
     },
-    carried: async (facts) =>
-      carriedByKey.get(`${opOf(facts.phase)}:${facts.round}`) ?? { findings: null, status: null },
+    carried: async (facts) => carriedFor(opOf(facts.phase), facts.round),
     priorFindings: () => prior.findings,
     planTasks: () => {
       try {
@@ -501,6 +513,9 @@ const fixture = (): Fixture => {
       evidence.reads += 1;
       return { target: `evidence-${facts.round}.json`, read: evidence.read };
     },
+    // The round log's tail read: the dispatch's own coordinate comes back in the answer, so a
+    // pin can state that the booking read the log IT dispatched rather than another round's.
+    logTailOf: (log) => ({ kind: "tail", lines: [`tail of ${log}`] }),
     blockerRun: (facts) => lines.blockerRunOf(facts.key, facts.type, facts.round),
     // The pipeline's own hop — the object the refusal and the board both render.
     hopOf: (facts) => pipeline.hopOf(facts.pipeline),
@@ -1725,6 +1740,7 @@ describe("the fix completion criterion", () => {
     commits: 1,
     groupBase: "base",
     carrierWritten: true,
+    concluded: true,
     findings: null,
     waveTasks: [],
     emptyFileTasks: new Set(),
@@ -2020,7 +2036,7 @@ describe("the booked verdict", () => {
     expect(lost.result.round.verdict.targetAction).toBe(false);
     expect(
       lost.result.round.violations.filter((row) => row.grade === "hard").map((row) => row.message),
-    ).toContain("the review round persisted no judge carrier");
+    ).toContain("the round handed over no conclusion in the shape it declared");
     expect(review.ledger.planTasksOf(RoundIdentity.lineWordOf("wave", "1"))).toBeNull();
     expect(review.lines.waveClosedAt("1")).toBe(false);
 
@@ -2195,6 +2211,145 @@ describe("the booked verdict", () => {
     const messages = reviewed.result.round.violations.map((row) => row.message);
     expect(messages.some((message) => message.includes("test evidence"))).toBe(false);
     expect(fx.evidence.reads).toBe(0);
+  });
+});
+
+describe("the round's recorded ending", () => {
+  /** The BOOKED round of the dispatch a case just ran — the newest record on the wave line. */
+  const booked = (fx: Fixture) => fx.ledger.rounds(RoundIdentity.lineWordOf("wave", "1")).at(-1);
+
+  /** The hard rows a dispatch booked — the crash predicate's input. */
+  const hardOf = (outcome: AdvanceOutcome): readonly RoundViolation[] =>
+    outcome.kind === "dispatch"
+      ? outcome.result.round.violations.filter((row) => row.grade === "hard")
+      : [];
+
+  it("books `spawn-failure` — and the same word in the hard row — for a child that never spawned", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    // The seam's own spawn-failure arm: an exit code of null with no termination cause.
+    fx.runner.code = null;
+    const stepped = await fx.run.advance(waveRequest());
+    expect(stepped.kind).toBe("dispatch");
+    if (stepped.kind !== "dispatch") return;
+    // The record says HOW the round ended, beside the coordinate and the tail that ONE read
+    // answered — three cells under one key, none of them derived at read time.
+    expect(booked(fx)?.end).toEqual({
+      cause: "spawn-failure",
+      logPath: "round.log",
+      logTail: { kind: "tail", lines: ["tail of round.log"] },
+    });
+    // The hard row and the board's `crashed:` cell are the SAME word: one fact, one name.
+    expect(hardOf(stepped).map((row) => row.cause)).toEqual(["spawn-failure"]);
+    expect(
+      fx.ledger.crashedOf(fx.ledger.nodeRecordsOf(fx.ledger.read())).map((cell) => cell.cause),
+    ).toEqual(["spawn-failure"]);
+  });
+
+  it("books `child-exit` for a non-zero exit and `completed` for a clean one", async () => {
+    const failed = fixture();
+    oneTaskPlan(failed);
+    failed.runner.code = 1;
+    const stopped = await failed.run.advance(waveRequest());
+    expect(stopped.kind).toBe("dispatch");
+    if (stopped.kind !== "dispatch") return;
+    expect(booked(failed)?.end?.cause).toBe("child-exit");
+    expect(hardOf(stopped).map((row) => row.cause)).toEqual(["child-exit"]);
+    // …and the clean side of the same pair: exit 0, no termination cause, `completed`.
+    const clean = fixture();
+    oneTaskPlan(clean);
+    const done = await clean.run.advance(waveRequest());
+    expect(done.kind).toBe("dispatch");
+    expect(booked(clean)?.end?.cause).toBe("completed");
+    expect(hardOf(done)).toEqual([]);
+  });
+
+  it("books ONE hard row when a cut-short child also exited non-zero", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    // Both conditions hold — a non-zero exit AND an external signal — and they name ONE
+    // stop word, so the round books one entry rather than two spellings of one ending.
+    fx.runner.code = 143;
+    fx.runner.facts.signal = "SIGKILL";
+    const stepped = await fx.run.advance(waveRequest());
+    expect(stepped.kind).toBe("dispatch");
+    if (stepped.kind !== "dispatch") return;
+    expect(hardOf(stepped).map((row) => row.cause)).toEqual(["signal"]);
+    expect(booked(fx)?.end?.cause).toBe("signal");
+  });
+
+  it("takes the stop word from the dispatch alone — a derived conclusion never moves it", async () => {
+    // A review round that was cut short: whatever its carrier rolled up to, the recorded
+    // ending is the cut. The second half proves the other direction — an INVALID carrier (no
+    // findings to roll up) leaves the same word in place, so the derived conclusion is not
+    // an input.
+    const read = async (findings: readonly RoundFinding[] | null) => {
+      const fx = fixture();
+      oneTaskPlan(fx);
+      fx.carriedByKey.set("implement:1", { findings: [], status: null });
+      expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+      fx.carriedByKey.set("review:1", {
+        findings,
+        status: null,
+        ...(findings === null ? { concluded: false } : {}),
+      });
+      fx.runner.facts.overBudget = true;
+      const stepped = await fx.run.advance(waveReviewRequest());
+      expect(stepped.kind).toBe("dispatch");
+      return booked(fx)?.end?.cause;
+    };
+    expect(await read([{ severity: "warn", summary: "a row" }])).toBe("over-budget");
+    expect(await read(null)).toBe("over-budget");
+  });
+});
+
+describe("the judge plane's conclusion", () => {
+  it("answers UNREAD, books the refusal and closes nothing for a carrier that declared nothing", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("implement:1", { findings: [], status: null });
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    // The carrier parsed and declared no conclusion slot: `{}` is the shape a `findings`-less
+    // draft has on disk, and the fixture's own rule reads it as `concluded: false`.
+    fx.carriedByKey.set("review:1", { findings: [], status: null, concluded: false });
+    const unread = await fx.run.advance(waveReviewRequest());
+    expect(unread.kind).toBe("dispatch");
+    if (unread.kind !== "dispatch") return;
+    // The conclusion word says what happened; the record withholds the target action; the
+    // line closes nothing — one fact on three faces.
+    expect(unread.face.status).toBe("UNREAD");
+    expect(unread.result.round.verdict.targetAction).toBe(false);
+    expect(
+      unread.result.round.violations.filter((row) => row.grade === "hard").map((row) => row.cause),
+    ).toContain("contract-violation");
+    expect(fx.lines.waveClosedAt("1")).toBe(false);
+  });
+
+  it("answers the roll-up for a carrier that DID declare its slot — the paired arm", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("implement:1", { findings: [], status: null });
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    fx.carriedByKey.set("review:1", { findings: [], status: null, concluded: true });
+    const approved = await fx.run.advance(waveReviewRequest());
+    expect(approved.kind).toBe("dispatch");
+    if (approved.kind !== "dispatch") return;
+    expect(approved.face.status).toBe("APPROVED");
+    expect(approved.result.round.verdict.targetAction).toBe(true);
+    expect(fx.lines.waveClosedAt("1")).toBe(true);
+  });
+
+  it("answers no closure from a judged carrier that declared nothing, and `done` when it did", () => {
+    const fx = fixture();
+    const line = RoundIdentity.lineWordOf("wave", "1");
+    // The rounds are booked directly: this arm is about the LINE WALK's read of the conclusion
+    // cell, not about a dispatch that books it.
+    fx.ledger.recordRound(line, { op: "implement", cycle: 1 });
+    fx.ledger.recordRound(line, { op: "review", cycle: 1 });
+    fx.carriedByKey.set("review:1", { findings: [], status: null, concluded: false });
+    expect(fx.lines.waveClosedAt("1")).toBe(false);
+    fx.carriedByKey.set("review:1", { findings: [], status: null, concluded: true });
+    expect(fx.lines.waveClosedAt("1")).toBe(true);
   });
 });
 

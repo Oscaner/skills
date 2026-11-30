@@ -99,9 +99,12 @@ export interface CapsuleWords {
     readonly failure: readonly CapsuleKey[];
     readonly handoff: CapsuleKey;
   };
-  /** The failure statuses — a failure capsule prints `status` alone. */
+  /** The failure statuses — the words whose capsule prints `status` alone. This is the ROW
+   *  SET's selector, not the round's judgment: whether a round failed is a fact about its
+   *  conclusion, and `run/advance/lifecycle.ts#Lifecycle#failureStatusOf` answers that one. */
   readonly failureStatuses: readonly string[];
-  /** The five-value status vocabulary — the conclusion a round can print. */
+  /** The six-value status vocabulary — every conclusion word a round can print, so a word
+   *  outside it is a word no face may render. */
   readonly statuses: readonly string[];
   /** The `·` separator of the capsule line. */
   readonly separator: string;
@@ -415,8 +418,9 @@ export const WORDS = {
       handoff: "handoff",
     },
     failureStatuses: ["BLOCKED", "TIMEOUT"],
-    /** The five handoff-conclusion values. */
-    statuses: ["APPROVED", "BLOCKED", "CHANGES_REQUESTED", "REVIEW_FIX", "TIMEOUT"],
+    /** The six handoff-conclusion values (`UNREAD` is the judge plane's — a carrier that
+     *  handed no conclusion over). */
+    statuses: ["APPROVED", "BLOCKED", "CHANGES_REQUESTED", "REVIEW_FIX", "TIMEOUT", "UNREAD"],
     separator: " · ",
     slots: { status: "status", handoff: "handoff", summary: "summary" },
     lines: { next: "next:", reason: "reason:" },
@@ -682,7 +686,7 @@ export class Words {
     return WORDS.capsule.lines[line];
   }
 
-  /** The status vocabulary — the five handoff-conclusion values. */
+  /** The status vocabulary — the six handoff-conclusion values. */
   statusVocab(): readonly string[] {
     return WORDS.capsule.statuses;
   }

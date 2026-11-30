@@ -358,18 +358,13 @@ const fixture = (): Fixture => {
   const ledger = new Ledger({ workspace, names: () => [] });
   const carriedByKey = new Map<string, CarriedFacts>();
   /** One round's scripted carrier facts, as BOTH carrier readers of this fixture answer them.
-   *  The map stands in for the dispatch segment's checked read, so it owes that read's shape:
-   *  a judge round declares its conclusion slot exactly when its scripted `findings` is an
-   *  array (a fact with no findings handed nothing over, and states `false`). A case that wants
-   *  the other side says `concluded` itself. */
-  const carriedFor = (op: string, cycle: number): CarriedFacts => {
-    const facts: CarriedFacts = carriedByKey.get(`${op}:${cycle}`) ?? {
-      findings: null,
-      status: null,
-    };
-    if (op !== "review" || facts.concluded !== undefined) return facts;
-    return { ...facts, concluded: facts.findings !== null };
-  };
+   *  The map stands in for the dispatch segment's checked read and hands the script over
+   *  VERBATIM: the `concluded` cell the production read face writes for a judge round is the
+   *  script's to state, so a case that scripts no such cell exercises the absent-cell reading
+   *  both faces share — and a case that scripts `false` gets the refusal. Deriving the cell here
+   *  would let this fixture's rule stand in for the read face's and hide a divergence. */
+  const carriedFor = (op: string, cycle: number): CarriedFacts =>
+    carriedByKey.get(`${op}:${cycle}`) ?? { findings: null, status: null };
   const prior: { findings: readonly RoundFinding[] } = { findings: [] };
   const requesting: {
     findings: readonly RoundFinding[];
@@ -2310,19 +2305,45 @@ describe("the judge plane's conclusion", () => {
     fx.carriedByKey.set("implement:1", { findings: [], status: null });
     expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
     // The carrier parsed and declared no conclusion slot: `{}` is the shape a `findings`-less
-    // draft has on disk, and the fixture's own rule reads it as `concluded: false`.
+    // draft has on disk, and the read face states that as `concluded: false`.
     fx.carriedByKey.set("review:1", { findings: [], status: null, concluded: false });
     const unread = await fx.run.advance(waveReviewRequest());
     expect(unread.kind).toBe("dispatch");
     if (unread.kind !== "dispatch") return;
     // The conclusion word says what happened; the record withholds the target action; the
-    // line closes nothing — one fact on three faces.
+    // line closes nothing — one fact on three faces. The hop is withheld too: a capsule that
+    // ended a round prints no route row.
     expect(unread.face.status).toBe("UNREAD");
+    expect(unread.face.hop).toBeNull();
     expect(unread.result.round.verdict.targetAction).toBe(false);
     expect(
       unread.result.round.violations.filter((row) => row.grade === "hard").map((row) => row.cause),
     ).toContain("contract-violation");
     expect(fx.lines.waveClosedAt("1")).toBe(false);
+  });
+
+  it("reads an ABSENT conclusion cell as the optimistic default on both faces", async () => {
+    // The cell is optional, so a facts record that does not model the plane's conclusion slot
+    // is SAYING the carrier declared one — the same optimistic default `CarriedFacts.readable`
+    // states. One carrier therefore hands one conclusion to both readers: the capsule rolls the
+    // findings up and the criterion books no refusal. A fold reading the absence as `false`
+    // would print the word of a refusal that was never booked.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("implement:1", { findings: [], status: null });
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    fx.carriedByKey.set("review:1", {
+      findings: [{ severity: "warn", summary: "a row" }],
+      status: null,
+    });
+    const outcome = await fx.run.advance(waveReviewRequest());
+    expect(outcome.kind).toBe("dispatch");
+    if (outcome.kind !== "dispatch") return;
+    // The capsule's word is the findings' own roll-up…
+    expect(outcome.face.status).toBe("REVIEW_FIX");
+    // …and the criterion that produced the round's verdict agrees with it.
+    expect(outcome.result.round.verdict.targetAction).toBe(true);
+    expect(outcome.result.round.violations.some((row) => row.grade === "hard")).toBe(false);
   });
 
   it("answers the roll-up for a carrier that DID declare its slot — the paired arm", async () => {

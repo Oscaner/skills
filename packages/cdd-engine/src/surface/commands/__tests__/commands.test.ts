@@ -660,6 +660,43 @@ describe("the exit-code table", () => {
     expect(harness.stdout).toBe("status: BLOCKED\n");
   });
 
+  it("prints a judge round's UNREAD word with its carrier coordinate and no route row", async () => {
+    // A judge carrier that handed over no conclusion is a FAILURE that DID write a carrier,
+    // so the status line carries the word and the coordinate — and the route rows stay
+    // absent: there is no conclusion to point onward from, and a `next:` here would route a
+    // script off a refusal. The exit code follows the same word.
+    const calls: RunCalls = { advance: [], preview: [] };
+    const harness = new Harness({
+      run: stubRun(calls, {
+        advance: {
+          kind: "dispatch",
+          result: DISPATCH_RESULT,
+          capsule: {},
+          face: {
+            status: "UNREAD",
+            handoff: ".kairos/cdd/p9/tasks-1-review-1.c1.json",
+            crashRecord: false,
+            hop: null,
+          },
+          checked: [],
+        },
+      }),
+    });
+    const code = await harness.cli.run([
+      "review",
+      "--type",
+      "wave",
+      "--tasks",
+      "1",
+      "--plan",
+      "p.md",
+    ]);
+    expect(code).toBe(1);
+    expect(harness.stdout).toBe(
+      "status: UNREAD · handoff: .kairos/cdd/p9/tasks-1-review-1.c1.json\n",
+    );
+  });
+
   it("names the absence when a completed round's capsule has no carrier coordinate or no hop", async () => {
     // The two cells are the run's own reads. Printing `handoff: ` or dropping the route rows
     // would look almost right, so an unwired step refuses BY NAME instead — the same rule the

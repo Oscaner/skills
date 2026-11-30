@@ -715,13 +715,28 @@ export class Lifecycle {
    *  capsule that ended a round prints no route row (the route's absence is the crossing). */
   #faceOf(frame: FrameFacts, carried: CarriedFacts, round: RoundRecord): DispatchFace {
     const status = Lifecycle.#conclusionOf(carried);
-    const failed = status === "BLOCKED";
+    const failed = Lifecycle.failureStatusOf(status);
     return {
       status,
       handoff: this.#ledger.handoffOf?.(frame.key, round) ?? "",
       crashRecord: false,
       hop: failed ? null : (this.#reads.hopOf?.(frame) ?? null),
     };
+  }
+
+  /** Whether one conclusion word is a FAILURE: the capsule prints no route row, no summary row,
+   *  and the step exits 1. Two of the declared words are failures — `BLOCKED` (the carrier
+   *  declared a refusal) and `UNREAD` (a judge carrier handed no conclusion over) — and every
+   *  other concluded word is a success.
+   *
+   *  Read off the CONCLUSION, never off the word table's `failureStatuses`: that row set answers
+   *  which cells a status LINE prints, so a round judged by it is judged by the shape of its own
+   *  line — `UNREAD` renders the success pair and would print as one. Both faces that carry the
+   *  round's exit (this one, which nulls the hop, and `surface/index.ts#reportCapsule`, which
+   *  picks the bytes and the code) read THIS answer, so no round can be one face's success and
+   *  the other's failure. */
+  static failureStatusOf(status: DispatchFace["status"]): boolean {
+    return status === "BLOCKED" || status === "UNREAD";
   }
 
   /** The round's conclusion word. The work carrier DECLARES it (`BLOCKED` withholds the
@@ -928,8 +943,10 @@ export class Lifecycle {
       // The judge plane's ONE conclusion cell, beside the carrier's presence: a parsed judge
       // carrier that declared no conclusion slot hands nothing over, and `false` is the only
       // answer the criterion needs. Absent on the work read face, so this read never asks a
-      // plane. `docs/` still imports nothing from `run/`.
-      concluded: carried.concluded === true,
+      // plane — and ABSENT reads as declared (`#conclusionOf`'s optimistic default for the same
+      // cell), so one carrier cannot hand two conclusions to two readers. `docs/` still imports
+      // nothing from `run/`.
+      concluded: carried.concluded !== false,
       findings: carried.findings,
       waveTasks: frame.tasks,
       // The empty-`Files` cell is the PLAN's own declaration, read once at the frame assembly

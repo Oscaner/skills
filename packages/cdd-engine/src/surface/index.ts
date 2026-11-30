@@ -38,6 +38,7 @@ import { Clock } from "../env/process/clock.ts";
 import type { Provisioner } from "../env/provision/init.ts";
 import type { LineRowRefusal } from "../run/advance/drift-station.ts";
 import type { FrameFacts, FrameRequest } from "../run/advance/frame.ts";
+import { Lifecycle } from "../run/advance/lifecycle.ts";
 import type { NextHop } from "../run/advance/next.ts";
 import { TargetFaces } from "../run/advance/target-faces.ts";
 import type { WaveVerdict } from "../run/advance/wave.ts";
@@ -511,7 +512,7 @@ export class Cli {
    *  ran, then its exit code. */
   #reportCapsule(outcome: Extract<AdvanceOutcome, { kind: "dispatch" }>): number {
     const face = outcome.face;
-    const failed = this.#failureStatus(face.status);
+    const failed = Lifecycle.failureStatusOf(face.status);
     // A completed round always states its carrier coordinate and its hop: the ledger resolves
     // one path for every booked round and the step derives one hop per dispatch. A missing
     // cell is therefore an UNWIRED read, and a capsule with `handoff: ` or without its route
@@ -541,15 +542,6 @@ export class Cli {
     const counts = capsule.dispositionCounts;
     if (counts === undefined) return undefined;
     return this.words.dispositionsSummary(counts.fixed, counts.rejected);
-  }
-
-  /** Whether one conclusion word belongs to the capsule's failure family — READ OFF the word
-   *  table's own key rows (a failure status drops the `handoff` key, so the two reads differ
-   *  by that one row), never a second list of statuses in this file. */
-  #failureStatus(status: string): boolean {
-    return (
-      this.words.capsuleKeys(status, false).length !== this.words.capsuleKeys(status, true).length
-    );
   }
 
   /** The in-flight gate's hold — the `CDD_BLOCKED` anchor, the holder's own report, then the

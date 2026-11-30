@@ -164,9 +164,12 @@ export interface DispatchFace {
   /** The round's carrier coordinate — the `handoff:` slot. Empty when the ledger answers no
    *  path for the record (a round that wrote no carrier, or a step wired without the read). */
   readonly handoff: string;
-  /** Whether the failure face wrote a crash record — the failure capsule's second key. The new
-   *  tree keeps no crash writer, so an engine round answers `false`: the failure face prints
-   *  its status word alone, never a coordinate it did not write. */
+  /** Whether the failure face wrote a crash record — the failure capsule's second key, and only
+   *  that: it decides whether `handoff` joins the row set of a word INSIDE
+   *  `surface/words/words.ts#WORDS.capsule.failureStatuses`. The new tree keeps no crash
+   *  writer, so an engine round answers `false`; a failure word outside that row set
+   *  (`UNREAD`, the judge plane's) prints the success pair either way, coordinate included,
+   *  because a carrier the round did write is never reported as absent. */
   readonly crashRecord: boolean;
   /** The line's ONE next hop — the very object the board's `next:` row renders, so the two
    *  faces cannot state two hops. Null on the failure face, where a capsule prints no route

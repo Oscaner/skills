@@ -161,15 +161,18 @@ describe("the two round cells", () => {
   });
 
   it("declares exactly six ended causes, none of them a verdict word", () => {
-    const causes: readonly EndedCause[] = [
-      "completed",
-      "child-exit",
-      "spawn-failure",
-      "over-budget",
-      "stalled",
-      "signal",
-    ];
-    expect(new Set(causes).size).toBe(6);
+    // The pin is the TYPE, not a copy of it: `satisfies Record<EndedCause, true>` demands one
+    // row per member and admits no row outside the union, so a seventh word (or a member the
+    // set drops) breaks `tsc` instead of silently outliving this table.
+    const causes = {
+      completed: true,
+      "child-exit": true,
+      "spawn-failure": true,
+      "over-budget": true,
+      stalled: true,
+      signal: true,
+    } satisfies Record<EndedCause, true>;
+    expect(Object.keys(causes)).toHaveLength(6);
     // `blocked` answers WHETHER the round passed, not HOW it stopped — it is not a cause.
     // @ts-expect-error — the closed set refuses the verdict vocabulary.
     const verdictWord: EndedCause = "blocked";

@@ -471,11 +471,16 @@ export class AdvanceReads implements LifecycleReads {
   }
 
   /** Whether this round's own commits touched the input the round binds. Three answers:
-   *  `true` / `false` off a READABLE range, `null` when nothing was measured. */
+   *  `true` / `false` off a READABLE range, `null` when nothing was measured. The bound path is
+   *  the line's OWN binding target — its document on a doc line, the plan where the line binds
+   *  no document (a wave, and a plan line whose identity read excludes plan docs) — because a
+   *  fix EDITS what it binds: measuring the plan on a `phase-spec` line would answer `false` for
+   *  the very edit the binding exists to record, leaving the pre-fix digest on record and
+   *  reopening the fix's own close as drift (#561). */
   async touchedDoc(frame: FrameFacts, base: string | null): Promise<boolean | null> {
     const paths = await this.#o.git.pathsSince(base);
     if (paths === null) return null;
-    const bound = frame.planPath;
+    const bound = frame.doc ?? frame.planPath;
     if (bound === null) return false;
     const wanted = this.#o.paths.root.relativize(bound);
     return paths.some((path) => this.#o.paths.root.relativize(path) === wanted);

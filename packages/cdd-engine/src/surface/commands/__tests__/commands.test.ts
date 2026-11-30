@@ -624,10 +624,12 @@ describe("the exit-code table", () => {
   });
 
   it("renders one dispatch step's capsule from the step's own cells, then the rows that ran", async () => {
-    // The shell composes nothing: the conclusion word, the carrier coordinate, the target
-    // document's growth and the hop are the step's own, so this face prints three slots, the
-    // growth row and two route rows without deciding any of them. The `checked:` rows ride the
-    // diagnostic stream, where a real dispatch reports them.
+    // The shell composes nothing: the conclusion word, the carrier coordinate and the hop are
+    // the step's own, so this face prints two slots and two route rows without deciding any of
+    // them. The `checked:` rows ride the diagnostic stream, where a real dispatch reports them.
+    // No growth row here, and that is the fixture's own fact rather than an omission: its
+    // record is `DISPATCH_RESULT`, whose `dispatchBase` is `null`, so the booking wrote no
+    // `docGrowth` key and there is no cell to move through the door.
     const calls: RunCalls = { advance: [], preview: [] };
     const harness = new Harness({
       run: stubRun(calls, {
@@ -640,7 +642,6 @@ describe("the exit-code table", () => {
             end: ROUND_END,
             handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
             crashRecord: false,
-            doc: { added: 4, removed: 2 },
             hop: REVIEW_HOP,
           },
           checked: [{ row: "tree-clean", reading: { kind: "ran" } }],
@@ -651,9 +652,6 @@ describe("the exit-code table", () => {
     expect(code).toBe(0);
     expect(harness.stdout.split("\n")).toEqual([
       "status: APPROVED · handoff: .kairos/cdd/p9/tasks-1-implement-1.c1.json",
-      // The growth row is the record's own key, moved through the door and printed here —
-      // never re-measured at this face.
-      "doc: +4/−2",
       "next: review --type phase-spec --spec docs/kairos/specs/p9-design.md",
       // The `reason:` row carries the ending's coordinate in its own fixed `log: ` cell, so
       // the hop's own reason bytes stay where they were.
@@ -695,11 +693,18 @@ describe("the exit-code table", () => {
     expect(harness.stdout).not.toContain("next:");
   });
 
-  it("prints a judge round's UNREAD word with its carrier coordinate and no route row", async () => {
-    // A judge carrier that handed over no conclusion is a FAILURE that DID write a carrier,
-    // so the status line carries the word and the coordinate — and the route rows stay
-    // absent: there is no conclusion to point onward from, and a `next:` here would route a
-    // script off a refusal. The exit code follows the same word.
+  it("prints a judge round's UNREAD word, its carrier coordinate and the failure `reason:` row", async () => {
+    // A judge carrier that handed over no conclusion is a FAILURE that DID write a carrier, so
+    // the round prints the failure family's declared row set and nothing else: the status line
+    // (`status: UNREAD` plus the carrier coordinate), then ONE `reason:` row — and no `next:`
+    // row, because there is no conclusion to point onward from and routing a script off a
+    // refusal is exactly what that row would do. The exit code follows the same word.
+    //
+    // The stop cell is the one a real round of this shape carries: the booking refused the
+    // carrier, so it wrote a hard `contract-violation` entry while `end.cause` stayed
+    // `completed` — `Lifecycle#stopOf` answers that entry's word, which is why this face has a
+    // first cell at all. The note is the sentence `LifecycleReads#endNoteOf` quotes from the
+    // same ending: `ROUND_END` read an empty tail.
     const calls: RunCalls = { advance: [], preview: [] };
     const harness = new Harness({
       run: stubRun(calls, {
@@ -710,6 +715,7 @@ describe("the exit-code table", () => {
           face: {
             status: "UNREAD",
             end: ROUND_END,
+            stop: { cause: "contract-violation", note: AdvanceReads.END_NOTE_EMPTY },
             handoff: ".kairos/cdd/p9/tasks-1-review-1.c1.json",
             crashRecord: false,
             hop: null,
@@ -729,8 +735,14 @@ describe("the exit-code table", () => {
     ]);
     expect(code).toBe(1);
     expect(harness.stdout).toBe(
-      "status: UNREAD · handoff: .kairos/cdd/p9/tasks-1-review-1.c1.json\n",
+      [
+        "status: UNREAD · handoff: .kairos/cdd/p9/tasks-1-review-1.c1.json",
+        `reason: contract-violation · ${AdvanceReads.END_NOTE_EMPTY} · log: round.log`,
+        "",
+      ].join("\n"),
     );
+    // The paired half of the same rule: the failure family prints this row INSTEAD of a route.
+    expect(harness.stdout).not.toContain("next:");
   });
 
   it("names the absence when a succeeded round's capsule has no hop, on either plane", async () => {

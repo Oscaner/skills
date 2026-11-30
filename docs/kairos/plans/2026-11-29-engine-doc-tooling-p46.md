@@ -295,7 +295,7 @@ none
 #### DependsOn
 Task 4, Task 7
 
-### Task 11: 四条材料能力
+### Task 10: 四条材料能力
 
 #### Objective
 `refs:` · `reach:` · `doc:` · `hot:` 四条以**材料**交付：一条新读产出改动区间，四个面各自印出。
@@ -329,7 +329,7 @@ Task 4, Task 7
 #### DependsOn
 Task 1, Task 2
 
-### Task 12: changesets 与全量验证
+### Task 11: changesets 与全量验证
 
 #### Objective
 两包的变更集与最终验证。
@@ -354,7 +354,7 @@ Task 1, Task 2
 - 成对：把任一 changeset 删掉，`changeset-levels` 的检查变红
 
 #### DependsOn
-Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 11
+Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 10
 
 ## Change history
 

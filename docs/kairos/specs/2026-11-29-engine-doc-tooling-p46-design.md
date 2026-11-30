@@ -34,7 +34,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - **退场按符号点名**：退场的是「`TerminationCause` 会在持久化形状里被读到」这条读法 —— `run/ledger/ledger.ts#RoundRecord` 从来没有这一格（Design 的首条事实），所以没有可删的字段，只有 `end.cause` 取代它成为记录面的停止词，读侧改读 `end.cause`；`run/advance/lifecycle.ts#StepResult.termination`、`run/dispatch/child.ts#Child.causeOf` 与 `DispatchOutcome.termination` **都保留** —— 它们是写点的输入，选词规则仍只在那里推导一次，`run/index.ts` 的 `TerminationCause` 导出随它们保留。
 - **两格正交**：`end.cause` 记「怎么停下」，`verdict` 记「结论从哪来」。D53 的终止轮 promotion（草稿有效且至少一条 finding 时仍从 handoff 派生结论）因此不降级 `end.cause` —— 砍断的轮记 `over-budget`，哪怕它的结论有效。把砍断写成 `completed` 会抹掉操作员最需要的那条事实。
 - **同轮可多因**：child 死亡且另有 `contract-violation` 违规时，`end.cause` 取「怎么停下」（`child-exit`），违规面照常保留 —— 两者不是同一个问题。
-- **违规面的词取同一条停止词**：`run/advance/lifecycle.ts#Lifecycle#dispatchViolationsOf` 推的那条 hard 违规，`cause` 取上面选出的停止词（当它不是 `completed` 时），所以 `spawn-failure` 不再被记成 `child-exit` —— 一个事实只有一个名字。同一轮那两条 hard 违规（`code !== 0` 那条与终止因那条）取到同一个停止词时只记一条：两行说的是同一件事、报文也同一条，落两次账就成了一条事实两个位置。两个持久化面因此对同一轮说同一个词：记录面的 `end.cause` 与 `run/ledger/ledger.ts#Ledger#crashedOf` 读回的 hard cause 一致，`surface/render/board.ts` 的 `crashed:` 行也就印 `spawn-failure`，操作员不必记两套映射。
+- **违规面的词取同一条停止词**：`run/advance/lifecycle.ts#Lifecycle#dispatchViolationsOf` 推的那条 hard 违规，`cause` 取上面选出的停止词（当它不是 `completed` 时），所以 `spawn-failure` 不再被记成 `child-exit` —— 一个事实只有一个名字。同一轮那两条 hard 违规（`code !== 0` 那条与终止因那条）取到同一个停止词时只记一条：两行说的是同一件事、报文也同一条，落两次账就成了一条事实两个位置。两个持久化面因此对同一轮说同一个词，但这一致有**方向**：`run/ledger/ledger.ts#Ledger#crashedOf` 先读 `record.end?.cause` —— 非 `completed` 时它就是答案（`spawn-failure` / `child-exit` / 砍断三因），只有 `completed` 时才回落到第一条 HARD 违规。`surface/render/board.ts` 的 `crashed:` 行因此印 `spawn-failure`，操作员不必记两套映射。顺序不可交换：`Lifecycle#violationsOf` 把 `round-blocked` 推在 `#dispatchViolationsOf` 之前，只取「第一条 HARD」会把一条宣告 `BLOCKED` 之后又被砍断的轮印成 `round-blocked`、把砍断因藏起来。BLOCKED 轮两个字的分工因此写明：记录面 `end.cause: "completed"`（child 跑完了），板面 `crashed:` 行 `round-blocked`（载体申报了拒绝）—— 这不是漂移，是「结论不进停止词」这条划分在读侧的投影。
 - 新记录必带 `end`。写点唯一：`run/advance/lifecycle.ts#Lifecycle#book` 经 `run/ledger/ledger.ts#Ledger.recordRound`（契约原句「Record one dispatched round」）。到了这个写点，「是否派发过」已是常量 `true`，选不出任何词；真正选词的是两件早已在场的事实 —— `DispatchOutcome.termination` 与退出码，四条支路覆盖 `DispatchOutcome.code`（`number | null`）的全部取值：
   - ① `termination !== null` ⇒ 取它（`over-budget` | `stalled` | `signal`）；`code` 那半句「was signalled」也落在这一支。
   - ② `termination === null` 且 `code === null` ⇒ `spawn-failure`：seam 从没把 child spawn 起来。
@@ -49,7 +49,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 旧记录里的死词 `interrupted`（现树无写入点）不映射、不拒绝：读者不认它，与不认任何未声明的键一致。
 
 #### 1.3 三处空报文收敛成一个读面
-- 一处 `#endNoteOf(end)` 供三条路径共用：`round-blocked`、`child-exit`、终止因；`spawn-failure` 走 `child-exit` 那条（两者都是「child 没跑完」，报文一样非空）。
+- 一处 `#endNoteOf(end)` 供三条路径共用：`round-blocked`、`child-exit`、终止因；`spawn-failure` 走 `child-exit` 那条（两者都是「child 没跑完」，报文一样非空）。收敛的不只是报文：`run/advance/lifecycle.ts#Lifecycle#violationsOf` 与 `#dispatchViolationsOf` 今天都是静态方法，拿不到 `end`、也拿不到 `DispatchOutcome`，所以这条收敛同时挪签名 —— 实现者按「只挪字符串」动手会撞在参数表上。
 - 报文取 `end.logTail` 的**最后一条非空行**，截断 200 字符；调试靠 `end.logPath` 指向的全量。那个坐标是**坐标、不是存在性证明**：`run/dispatch/child.ts#Child.#openLog` 的 fail-open 支答 `null` 时，`Child#dispatch` 仍返回 `frame.log.path`，于是记录能点出一个开不出来的文件 —— 读侧因此不得把这条路径读成「日志在那儿」。三个事实在 §1.1 一处声明。200 是「够认出来」，不是「够调试」。
 - **两个上限谁先到谁生效**：20 行是**计数**上限、4 KB 是**字节**上限，`end.logTail` 两个都不超。超出时从**最旧的行**开始丢，直到装下；单行本身就超 4 KB 时，把该行截到 4 KB —— 永不跳行留空洞、永不跨行拼接。没留下的行没有第二条读面，全量只在 `end.logPath` 指向的日志里。
 - **零字节日志不得回到空报文**：一条什么都没写的日志，报文说的是这个事实（「这一轮没有留下任何输出」），而不是空串。**同一句话在两个面上都说**：流上死亡支那条 `reason:` 行在 `end.logTail` 为空时印的也是这句话（§2.1），零字节日志不得在任一面上表现为沉默 —— 沉默正是 #459 的原始症状之一（事后无法判定 child 做到了哪一步）。现场确实有一份零字节日志（`tasks-30-review-1.log`）—— 通道开了、什么也没写，本身就是一条要报的事实。
@@ -57,26 +57,37 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 ### 2. 失败必须被看见（#548）
 #### 2.1 胶囊按记录穷尽，缺席不进胶囊
-- **`end` 从 `DispatchFace` 进胶囊**：记录已经是 step 自己的值（`run/advance/lifecycle.ts#StepResult.round: RoundRecord` 随 `AdvanceOutcome.dispatch.result` 到达），而 face 是胶囊唯一的输入 —— 所以 face 增一格 `end: RoundEnd`，**必填**。必填不是抹掉旧记录的缺席，而是把它挡在门外：胶囊只吃本 run 记账的那条记录，而本树记下的每条记录都带 `end`（§1.1）；旧记录缺键那一支由**读旧记录的一方**处理，本相位不新增那一方，所以胶囊永远见不到它。写一个没有合法输入的拒绝臂，正是本仓库规则里拒绝的无主机制。`surface/index.ts#reportCapsule` 只从 face 读它 —— face 的 docstring 已经写明「The surface renders one capsule from this value and composes nothing」，胶囊不去别处取记录。
-- 分支改由**记录的已声明成员**选中，四支各有自己的行集：
-  - `DispatchFace.status === "BLOCKED"` ⇒ 状态行 + 一条 `reason:` 行；`reason:` 承载拒绝本体（§1.3 收敛出的那条报文），**没有 `next:` 行**，也没有载体行。
-  - `end.cause === "completed"` 且非拒绝支 ⇒ 状态行（带载体坐标）+ `next:` 行 + `reason:` 行；跳由 `run/advance/lifecycle.ts#Lifecycle#faceOf` 的 `hop` 给，`reason:` 是那条跳自己的 reason。
-  - `child-exit` / `spawn-failure` ⇒ 状态行 + 一条 `reason:` 行，三项事后事实都落在这条行上：死因（`end.cause`）、§1.3 那条报文（`end.logTail` 的末条非空行；零字节时是「这一轮没有留下任何输出」）、`end.logPath` 的坐标；**没有 `next:` 行**。
-  - `over-budget` / `stalled` / `signal` ⇒ 与死亡支同形：状态行 + 一条 `reason:` 行（砍断因 + `end.logPath`），**没有 `next:` 行**；不印已用时长 —— 面没有那个格，时间事实住在 `end.logPath` 指向的日志文件自己的 mtime 上：记录只指路，不复制可派生的事实。
+- **`end` 从 `DispatchFace` 进胶囊**：记录已经是 step 自己的值（`run/advance/lifecycle.ts#StepResult.round: RoundRecord` 随 `AdvanceOutcome.dispatch.result` 到达），而 face 是胶囊唯一的输入 —— 所以 face 增一格 `end: RoundEnd`，**必填**。必填不是抹掉旧记录的缺席，而是把它挡在门外：胶囊只吃本 run 记账的那条记录，而本树记下的每条记录都带 `end`（§1.1）；旧记录缺键那一支由**读旧记录的一方**处理，本相位不新增那一方，所以胶囊永远见不到它。写一个没有合法输入的拒绝臂，正是本仓库规则里拒绝的无主机制。`surface/index.ts#reportCapsule` 只从 face 读它 —— face 的 docstring 已经写明「The surface renders one capsule from this value and composes nothing」，胶囊不去别处取记录。这里有一处收窄要写下来：face 的 `end` 必填，而 `RoundRecord.end` 是可选的，收窄只剩两条路 —— 在构造 face 的那一侧对 `record.end` 断言，或让 `Ledger#recordRound` 的返回类型带上必填 `end`；本 spec 不选，plan 点名。
+- 行集不按「支」划分 —— 「四支各有自己的行集」会假装一个划分：`end.cause`（六值）、载体的结论（拒绝 / 非拒绝）、摘要事实是三块彼此独立的格，任取交叉都合法，而一条宣告 `BLOCKED` 之后又被 `over-budget` 砍断的轮同时落两格。三轴各列取值：
+  - **轴一 · `end.cause`（怎么停下）**：`completed` / `child-exit` / `spawn-failure` / `over-budget` / `stalled` / `signal`。
+  - **轴二 · 载体的结论（`DispatchFace.status`）**：`BLOCKED` / 非 `BLOCKED`。
+  - **轴三 · 摘要事实**：`run/advance/lifecycle.ts#Lifecycle#capsuleOf` 对 `implement` 一律答 `{}` —— 那一轮没有摘要事实，所以**没有摘要行**（不是省略，是那一轮没有可印的东西）；`fix` 只在载体带处置表时才答 `dispositionCounts`，`review` / `branch-review` 只在有 re-grade note 时才答 `summary`。
+- 每个轴的取值各定自己的行，不由别的轴推：
+  - 轴二 `BLOCKED` ⇒ 状态行 + 一条 `reason:` 行；`reason:` 承载拒绝本体（§1.3 收敛出的那条报文），**没有 `next:` 行**，也没有载体行。
+  - 轴一 `completed` 且轴二非拒绝 ⇒ 状态行（带载体坐标）+ `next:` 行 + `reason:` 行；跳由 `run/advance/lifecycle.ts#Lifecycle#faceOf` 的 `hop` 给，`reason:` 是那条跳自己的 reason。
+  - 轴一 `child-exit` / `spawn-failure` ⇒ 状态行 + 一条 `reason:` 行，三项事后事实都落在这条行上：死因（`end.cause`）、§1.3 那条报文（`end.logTail` 的末条非空行；零字节时是「这一轮没有留下任何输出」）、`end.logPath` 的坐标；**没有 `next:` 行**。
+  - 轴一 `over-budget` / `stalled` / `signal` ⇒ 与死亡支同形：状态行 + 一条 `reason:` 行（砍断因 + `end.logPath`），**没有 `next:` 行**；不印已用时长 —— 面没有那个格，时间事实住在 `end.logPath` 指向的日志文件自己的 mtime 上：记录只指路，不复制可派生的事实。
+  - 轴三带摘要事实 ⇒ 摘要行在；`implement` 轮无论轴一是哪一格都**没有摘要行**。
+- **交叉点逐条钉**（每一条都有验收臂，见 §Acceptance criteria）：
+  - `BLOCKED` + 砍断（`over-budget` / `stalled` / `signal`）：轴一胜 —— `reason:` 行报**砍断因 + `end.logPath`**（被砍这件事必须被看见，整个砍断族都建在这一条上），拒绝本体改由记录上的 `round-blocked` HARD 违规交付；不印载体行、不印 `next:` 行、不印摘要行。板面的 `crashed:` 行也印这条砍断因（§1.1 的取词方向）。
+  - 非拒绝 + `child-exit` / `spawn-failure`：死因支的行集（上一段），载体行按后面「载体行照印」那一段的规则照印、值为显式缺席。
+  - 载体写了 `APPROVED` + 砍断：行集按轴一（一条 `reason:` 报砍断因），退出码 1（下一段的谓词左支）；摘要行仍归轴三 —— `fix` / `review` / `branch-review` 有，`implement` 没有。
+  - `child-exit` + `contract-violation` 并存：`end.cause` 取 `child-exit`，违规面两条都在，报文各由自己的读面给出。
+  - `implement` + 非 `completed`：`reason:` 行照报停止因，摘要行仍没有 —— 轴三的结论与轴一无关。
 - **失败族不印 `next:`，判据在册（D50）**：`next` 取决于本轮的结论，没有结论可判的时候印出来就是伪造 —— `--dry-run` 当年正是以这一条不印 `next:`。省下的是 `next:` 行，`reason:` 行照出：它报的是事实，不是指路。跳因此只在 `completed` 那一支上被读，`Lifecycle#faceOf` 的 `hop` 与这一族对齐（失败族为 `null`）；`DispatchFace.hop` 的 docstring 原句（「Null on the failure face, where a capsule prints no route row at all」）随这一族改成「印不出 `next:` 行，那条 `reason:` 行报的是事后事实」—— 注释不描述一个不再存在的面。`surface/render/route.ts#RouteRenderer#capsuleRows` 因此不再只在有跳时出行：有跳时两行成对，`hop` 为 `null` 且调用方给了那条报文值时就出这一行 `reason:`；板面不变（`boardRows` 仍印 `next: (none)`，不印半对）。
-- **载体行照印，缺席写成显式缺席**：行集由状态词选（`surface/words/words.ts#Words#capsuleKeys` 对每个成功状态一律答 `["status","handoff"]`），所以 `child-exit` / `spawn-failure` / 砍断三支**不改这个行集**，只改该行的值 —— 没有载体时印 `handoff: (none — the round wrote no carrier)`。静默少一行在 #459 里被读成「这个面没接线」；因此凡行集含 `handoff` 的支，该行都在，值要么是真实路径、要么是这条显式缺席。`BLOCKED` 支的行集本就不含它（失败状态），那句「不印载体行」是行集的推论；`next:` 行的缺席另有判据，由上一段的分支表逐支钉死。
-- 接线不变式**两格都留着**：`CAPSULE_READS_ABSENT` 的条件仍是 `face.handoff === ""` **或** `face.hop === null` —— 一格是载体坐标、一格是跳，两个已声明成员一个都不退役，`surface/commands/__tests__/commands.test.ts` 那两条 fixture（无坐标、有坐标无跳）继续绿。收窄只发生在**求值分支**：两个格只在 `end.cause === "completed"` 且非拒绝支上求值 —— 那一支的胶囊必须给出真实坐标与真的跳，缺任何一个都是未接线的读；失败族本来不印 `next:`（上一段），那里的空跳是已声明的形状，不是未接线。所以 `completed` 支上「有坐标、无跳」仍然红，而那正是第二条 fixture 那一格。
-- **一个谓词取代 `#failureStatus`**：`failed` 由两个事实的**并**定义 —— `failed = (end.cause !== "completed") || (载体的结论是拒绝)`。左支抓住「死掉或被砍断、但载体写了 APPROVED」；右支抓住「载体宣告 BLOCKED、而 `end.cause` 是 `completed`」。任一支单独成判都不够：只看 cause 会让一张 BLOCKED 的载体以 exit 0 收场并印出摘要行，只看结论会让一次 `child-exit` 以 exit 0 收场 —— 死因报了，退出码却说成功。两个消费字节都已声明：退出码（`failed` ⇒ 1，否则 0）与摘要行（`failed` ⇒ 不印，否则 `#summaryOf`）。状态词仍只从 `DispatchFace.status` 的已声明联合里读，词表长度比较不再参与判定。
+- **载体行照印，缺席写成显式缺席**：行集由状态词选（`surface/words/words.ts#Words#capsuleKeys` 对每个成功状态一律答 `["status","handoff"]`），所以 `child-exit` / `spawn-failure` / 砍断三支**不改这个行集**，只改该行的值 —— 没有载体时印 `handoff: (none — the round wrote no carrier)`。静默少一行在 #459 里被读成「这个面没接线」；因此凡行集含 `handoff` 的支，该行都在，值要么是真实路径、要么是这条显式缺席。`BLOCKED` 支的行集本就不含它（失败状态），那句「不印载体行」是行集的推论；`next:` 行的缺席另有判据，由上一段的三轴与交叉点逐条钉死。
+- 接线不变式**两格都留着**：`CAPSULE_READS_ABSENT` 的条件仍是 `face.handoff === ""` **或** `face.hop === null` —— 一格是载体坐标、一格是跳，两个已声明成员一个都不退役，`surface/commands/__tests__/commands.test.ts` 那两条 fixture（无坐标、有坐标无跳）继续绿。同文件第三条（「prints a failure round's status word alone and exits 1」）把 `status: BLOCKED\n` 钉成整条流，而拒绝支这一步多出一条 `reason:` 行 —— 它**必须改**（钉状态行 + `reason:` 行），不在「继续绿」之列。收窄只发生在**求值分支**：两个格只在 `end.cause === "completed"` 且非拒绝支上求值 —— 那一支的胶囊必须给出真实坐标与真的跳，缺任何一个都是未接线的读；失败族本来不印 `next:`（上一段），那里的空跳是已声明的形状，不是未接线。所以 `completed` 支上「有坐标、无跳」仍然红，而那正是第二条 fixture 那一格。
+- **一个谓词取代 `#failureStatus`**：`failed` 由两个事实的**并**定义 —— `failed = (end.cause !== "completed") || (载体的结论是拒绝)`。左支抓住「死掉或被砍断、但载体写了 APPROVED」；右支抓住「载体宣告 BLOCKED、而 `end.cause` 是 `completed`」。任一支单独成判都不够：只看 cause 会让一张 BLOCKED 的载体以 exit 0 收场并印出摘要行，只看结论会让一次 `child-exit` 以 exit 0 收场 —— 死因报了，退出码却说成功。两个消费字节都已声明，但主子不同：退出码按 `failed`（⇒ 1，否则 0）；摘要行归轴三 —— `surface/index.ts#reportCapsule` 先按 `failed` 短路（失败族不总结），再问 `#summaryOf(capsule)`，而那个函数对 `implement` 恒答 `undefined`，所以一条 `completed` 的 implement 轮印状态行与路由两行、没有摘要行。这一格不能写成「`completed` + 非拒绝 ⇒ 印摘要行」：`implement` 是流水线主路，那样写就把一个合法输入判成两种字节。状态词仍只从 `DispatchFace.status` 的已声明联合里读，词表长度比较不再参与判定。
 
 #### 2.2 崩溃的事后事实落在记录上，不复活写者
 - 前提修正：新树**没有崩溃写者** —— `run/advance/lifecycle.ts#DispatchFace.crashRecord` 是字面量 `false`，docstring 写着「The new tree keeps no crash writer」；`run/ledger/artifacts.ts#ArtifactIdentity` 是唯一知道这个名字的地方（静态 `nameOf(round, kind)` 渲染 `crash-<stem>.json`，`name` getter 与它同源，反向解析由静态 `attribute` 给出 —— `Artifacts` 是索引，它的 `attribute` 只委托），没有一处创建它。语料里那些 `crash-*.json` 是换代前写的，其中就有 review 轮的。
 - 裁定：本相位**不复活那个写者**。崩溃的事后事实走记录面 —— §1.1 的 `end` 对象（`cause` · `logPath` · `logTail`）与它同一列族，一个键三种事实；`StepResult.log` 仍是它的来源，但记录读回来时不再依赖那一步活着，进程死了照样可读。
-- 崩溃在这棵树里是**派生**的，落在读侧：`run/ledger/ledger.ts#Ledger#crashedOf` 以 `verdict.targetAction === false` 且至少一条 HARD 违规为判据、cause 取第一条 hard 的（`CrashedRound` 就是它的格）。本相位不改这个判据，只把它缺的事后事实（`end`）补在记录上。
+- 崩溃在这棵树里是**派生**的，落在读侧：`run/ledger/ledger.ts#Ledger#crashedOf` 的判据不变（`verdict.targetAction === false` 且至少一条 HARD 违规，`CrashedRound` 就是它的格），但 **cause 的取法本相位改**：先读 `record.end?.cause`，非 `completed` 时以它为准，只有 `completed` 时才回落到第一条 hard（§1.1）。不改这一格，「一个事实一个词」在拒绝类上就是假的：记 `end.cause: "completed"`、板面 `crashed:` 行却读 `round-blocked`，读者只能自己拼两套映射。
 - 旧的 tail 格没有面可保：`stderrTail` / `stdoutTail` / `logTail` 在 `packages/` 与 `scripts/` 里零出现 —— 没有读者，也没有类型 —— 所以 `end.logTail` 是**新格**，没有前身可保，也没有面可退役。旧语料住在 gitignored 的 `.kairos/**` 里，任何测试套件都不该依赖它，本相位不为它立臂（§5.3）。`crash` 这个 artifact kind 留着，只因名字规则认得 `crash-<stem>.json`。
 
 ### 3. 拒绝的形态必须穷尽
 #### 3.1 `refusalBody` 的 `never` 检查
-- `RefusalVerdict` 是 `PreFlightVerdict | WaveVerdict | LineRowRefusal` 的联合，判别格只在行腿的成员上 —— 所以穷尽面不建在一个不存在的判别格上：`surface/render/route.ts#RouteRenderer.isLine` 先把行腿挑出来，结构腿按自己的面穷尽，两支都加 `never` 检查与一个不可能到达的默认支，抛一条**带 cause** 的错误，绝不插值出字面量 `undefined`。
+- `RefusalVerdict` 是 `PreFlightVerdict | WaveVerdict | LineRowRefusal` 的联合，判别格只在行腿的成员上 —— 所以穷尽面不建在一个不存在的判别格上：`surface/render/route.ts#RouteRenderer.isLine` 先把行腿挑出来，结构腿按自己的面穷尽，两支都加 `never` 检查与一个不可能到达的默认支，抛一条**带 cause** 的错误，绝不插值出字面量 `undefined`。结构腿的穷尽面要说准：`PreFlightVerdict` 不是一个判别联合（一个接口 + 可选 `gate`），可穷尽的闭集是 `PreFlightGateName`，缺席的 `gate` 落进那个默认支 —— 实现者去 `PreFlightVerdict` 上找 `never` 会找空。
 - 不给联合加 `unclassified` 变体 —— 那会把「漏了一个 case」变成合法的最终形态，与 `undefined` 同一类宽容。
 
 #### 3.2 不可达臂靠越界构造成对测
@@ -96,7 +107,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 
 ### 5. 派发契约的文档面（#459 的另一半）
 #### 5.1 `Output contract` 进既有段
-- `packages/kairos/skills/cdd-dev/SKILL.md` 的 `**Invocation discipline**` 段内追加一个 `**Output contract**` 子句：引擎用两行宣布**哪一支**（`next:` 与 `CDD_BLOCKED`），没有第三行可等 —— 引擎从不打印 terminal status line，等第三行的派发者会等成「挂死」；一轮**怎么结束的**以记录为权威（`end` 上的死因、日志尾、砍断因），胶囊从记录把它渲染出来 —— 流上印的是胶囊的行集（状态行、死因或砍断的 `reason:` 行、成功支的路由两行），不是记录本身；而拒绝支与失败族**不印 `next:`**（§2.1），所以派发者等的不是「总有一行 `next:`」，是「这一轮要么给 `next:`、要么给 `reason:` 的事实」，这半句要写进 `SKILL.md` 的新句子。
+- `packages/kairos/skills/cdd-dev/SKILL.md` 的 `**Invocation discipline**` 段内追加一个 `**Output contract**` 子句：引擎用两行宣布**哪一支**（`next:` 与 `CDD_BLOCKED`），没有第三行可等 —— 胶囊的行集**以 `status: <结论>` 开头**（所以引擎当然打印状态行），引擎**不打印**的是「在 `next:` 与 `CDD_BLOCKED` 之外另有一行宣布这一轮结束了」，等第三行的派发者会等成「挂死」；一轮**怎么结束的**以记录为权威（`end` 上的死因、日志尾、砍断因），胶囊从记录把它渲染出来 —— 流上印的是胶囊的行集（状态行、死因或砍断的 `reason:` 行、成功支的路由两行），不是记录本身；而拒绝支与失败族**不印 `next:`**（§2.1），所以派发者等的不是「总有一行 `next:`」，是「这一轮要么给 `next:`、要么给 `reason:` 的事实」，这半句要写进 `SKILL.md` 的新句子。
 - 不新增 heading —— `packages/kairos/tests/skill-anatomy.test.ts` 的 registry 严格匹配，新增 heading 会红。
 
 #### 5.2 排在 §1 之后
@@ -116,6 +127,7 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - `end` 六词闭集 —— 一条 `over-budget` 轮在 `progress.json` 上可读 `end.cause: "over-budget"`（改前该键不存在）
 - spawn 失败有词（两面对齐）—— 一条 seam 答 `code: null`、无终止因的轮读 `end.cause: "spawn-failure"`，不是 `completed`、也不是 `child-exit`；同一轮的 hard 违规 `cause` 与 board 的 `crashed:` 行印的都是 `spawn-failure`
 - 结论不进停止词 —— 一条 `round-blocked` 轮读 `end.cause: "completed"`，拒绝由它自己的 hard 违规承载（改前记录面两件都没有）
+- 读侧取词有方向（成对）—— 一条宣告 `BLOCKED` 又被 `over-budget` 砍断的轮：板面 `crashed:` 行印 `over-budget`（不是 `round-blocked`）；同一条 `BLOCKED` 轮未被砍断时板面印 `round-blocked`（`end.cause` 为 `completed`，回落到第一条 HARD）
 - 缺席不派生 —— 一条无 `end` 键的记录仍可读、不被改写、不被回填
 - 接线不变式收窄（成对，两格都不退役）—— `end.cause: "completed"` 且非拒绝支、载体缺失 ⇒ 必红；同一支上有坐标、无跳 ⇒ 也必红；`end.cause: "child-exit"` 且载体缺失 ⇒ 不红（失败族不印 `next:`，空跳是已声明的形状）
 - 缺席不进胶囊 —— face 的 `end` 是必填格，胶囊只吃本 run 记账的那条记录；旧记录缺 `end` 键那一支由读旧记录的一方处理，本相位不新增那一方
@@ -125,8 +137,10 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 - 同轮多因 —— `child-exit` 与 `contract-violation` 并存时，`end.cause` 为 `child-exit`、违规面两条都在
 - 报文面不变（成对）—— `contract-violation` 的报文仍由它自己的读面给出
 - 死因可读 —— `child-exit` 轮的 `message` 含 `end.logTail` 末条非空行的前 200 字符
-- 胶囊逐支（四支各钉，`next:` 行逐支钉在与不在）—— `BLOCKED` 轮报拒绝本体、不印载体行、**不印 `next:` 行**（`reason:` 行在）；`completed` 轮报载体坐标，**`next:` 与 `reason:` 两行都在**；`child-exit` / `spawn-failure` 的 `reason:` 行报死因 + `end.logTail` + `end.logPath`、**不印 `next:` 行**；`over-budget` / `stalled` / `signal` 的 `reason:` 行报砍断因 + `end.logPath`、**不印 `next:` 行**，不印已用时长；凡行集含 `handoff` 的支该行都在，值或为真实路径、或为 `(none — the round wrote no carrier)`
-- 退出码与摘要按支钉死（成对）—— `completed` + 非拒绝 ⇒ exit 0 且印摘要行；`completed` + 拒绝 ⇒ exit 1 且无摘要行；`completed` 以外的停止因（载体写 APPROVED 也算）⇒ exit 1 且无摘要行
+- 胶囊逐轴（三轴各钉，`next:` 行与摘要行逐轴钉在与不在）—— 轴二 `BLOCKED` 轮报拒绝本体、不印载体行、**不印 `next:` 行**（`reason:` 行在）；轴一 `completed` 且非拒绝轮报载体坐标，**`next:` 与 `reason:` 两行都在**；轴一 `child-exit` / `spawn-failure` 的 `reason:` 行报死因 + `end.logTail` + `end.logPath`、**不印 `next:` 行**；轴一 `over-budget` / `stalled` / `signal` 的 `reason:` 行报砍断因 + `end.logPath`、**不印 `next:` 行**，不印已用时长；凡行集含 `handoff` 的轴该行都在，值或为真实路径、或为 `(none — the round wrote no carrier)`
+- 交叉点成对钉 —— `BLOCKED` + `over-budget` ⇒ `reason:` 行报砍断因（不是拒绝本体）、无载体行、无 `next:` 行、无摘要行，而拒绝本体仍在记录的 `round-blocked` 违规里；载体 `APPROVED` + `over-budget` ⇒ `reason:` 行报砍断因、exit 1，摘要行仍归 `op`；`child-exit` + `contract-violation` 并存 ⇒ `end.cause` 为 `child-exit`、两条违规都在
+- 退出码按支钉死（成对）—— `completed` + 非拒绝 ⇒ exit 0；`completed` + 拒绝 ⇒ exit 1；`completed` 以外的停止因（载体写 APPROVED 也算）⇒ exit 1
+- 摘要行按 `op` 钉，不按失败族钉（成对）—— `implement` 轮（`completed`、载体 `APPROVED`）⇒ exit 0 且**无摘要行**（`#capsuleOf` 答 `{}`，那一轮没有摘要事实）；`fix` 轮带处置表 ⇒ 有摘要行，不带 ⇒ 无；`review` / `branch-review` 轮带 re-grade note ⇒ 有，不带 ⇒ 无；失败族一律无摘要行
 - 一个谓词取代词表比较 —— 判定只有 §2.1 那条谓词，`surface/words/words.ts#Words#capsuleKeys` 的字表长度比较不再参与（改前它决定两处字节）
 - 崩溃事实在记录上 —— 一条崩溃轮（child 非零退出）的记录读得回 `end.cause` / `end.logPath` / `end.logTail`，进程已死也一样（改前记录面三个都没有）
 - 不复活写者（成对）—— 任何轮都不写新的 `crash-*.json`；`DispatchFace.crashRecord` 仍是常量 `false`
@@ -162,3 +176,4 @@ author: "[human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer · 202
 | v0.4 | 2026-11-30 | docs-fix 二轮 —— 评审六条全采纳：§2.1 把「`#failureStatus` 退场」改写成**被一个谓词取代**（停止因非 `completed`，或载体结论为拒绝），并按分支钉死退出码与摘要行；停止词闭集加回第六词 `spawn-failure`，写点选词写成四条支路覆盖退出码 `number` / `null` 两种取值，与 `ending` 判据同向；§2.1 删掉「读面未接线」那半（本树没有那个机制），缺席只剩旧记录缺键一条，并点明 `end` 经 `DispatchFace` 进胶囊；`end.logTail` 的两个上限写成「谁先到谁生效、从最旧的行开始丢、单行超限截该行」，并删掉指向 §2.2 的悬空指针；§1 逐条记下宪章 P46 ④（锁面撤出）与 ⑤（崩溃写者反转为不复活、事后事实落记录面）；§4.1 与 Design 的语料读数按两个维度各自给出（引擎面 31 条 finding 落在 7 篇，文本面 51 行 / 15 篇），裁定表以 7 篇为主体并说出两集合的差。 | [human] · Claude Opus 5 |
 | v0.5 | 2026-11-30 | docs-fix 三轮 —— 评审七条按裁定落文：胶囊砍断支改报砍断因 + `end.logPath`（面没有耗时格，时间事实住在日志的 mtime 上，记录只指路）；`handoff:` 行照印，无载体时写显式缺席 `(none — the round wrote no carrier)`，行集不变、只改值；§1 的取代段改述为宪章 v5.04 已回填、本相位再把 `cause` 从五词扩到六词；hard 违规的 `cause` 取同一条停止词，`spawn-failure` 不再记成 `child-exit`；胶囊的两支缺席全删，face 的 `end` 改为必填（旧记录那一支由读旧记录的一方处理，本相位不新增）；删掉无主体的旧 tail 保面臂，§2.2 的锚点改成 `ArtifactIdentity`。 | [human] · Claude Opus 5 |
 | v0.6 | 2026-11-30 | docs-fix 四轮 —— 评审四条按裁定落文：胶囊的四支各钉自己的行集（`completed` 印 `next:` + `reason:`；拒绝支与失败族省 `next:`、由一条 `reason:` 行报事实，判据引 D50），验收行逐支钉 `next:` 行在与不在；接线不变式的两格都留着（载体坐标与跳一个不退役），收窄只发生在求值分支（`completed` 且非拒绝支），既有的两条 pin 继续绿、`completed` 支上「有坐标无跳」仍红；零字节日志在两个面上说同一句话（记录报文与流上的 `reason:` 行）；§4.1 写清两个读数的归属（本相位实测 31 条 / 7 篇 vs 注册时转引的 engine 读数 32 条，宪章行由编排者回填）。同轮带上评审 notes 的六处措辞纠正：`TerminationCause` 的退场是读法退场而非删字段、同一停止词重复落账只记一条、`logPath` 是坐标不是存在性证明、`RefusalVerdict` 的穷尽面经 `isLine` 收窄、§5.1 的「流上只有摘要」改为胶囊行集并把某几支不印 `next:` 的半句写进 `SKILL.md`。 | [human] · Claude Opus 5 |
+| v0.7 | 2026-11-30 | docs-fix 五轮 —— 评审四条按裁定落文：胶囊的「四支表」框架撤掉（`end.cause`、载体结论、摘要事实是三块独立的格，任取交叉均合法），改为三轴取值 + 交叉点逐条钉（`BLOCKED` + 砍断由停止词轴胜、`reason:` 报砍断因，拒绝本体回落到 `round-blocked` 违规）；摘要行的主子按 `op` 钉 —— `Lifecycle#capsuleOf` 对 `implement` 一律答 `{}`，那一轮没有摘要行，`fix` / 判轮各按自己的摘要格，验收拆成退出码一条与摘要行一条；取词方向写明 —— `Ledger#crashedOf` 先读 `record.end?.cause`，只有 `completed` 才回落到第一条 HARD，§2.2 的「本相位不改这个判据」删掉；§5.1 改为「行集以 `status:` 开头，引擎不打印的是 `next:` 之外另有一行宣布这一轮结束」。同轮带上评审 notes 的四处措辞纠正：`commands.test.ts` 第三条胶囊 fixture 必须改、`DispatchFace.end` 必填与 `RoundRecord.end` 可选之间的收窄归 plan 点名、`#endNoteOf` 的收敛同时挪静态方法签名、`PreFlightVerdict` 不是判别联合（可穷尽的是 `PreFlightGateName`）。 | [human] · Claude Opus 5 |

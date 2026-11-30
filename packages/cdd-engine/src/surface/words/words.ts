@@ -101,7 +101,8 @@ export interface CapsuleWords {
   };
   /** The failure statuses — the words whose capsule prints `status` alone. This is the ROW
    *  SET's selector, not the round's judgment: whether a round failed is a fact about its
-   *  conclusion, and `run/advance/lifecycle.ts#Lifecycle#failureStatusOf` answers that one. */
+   *  ending and its conclusion, and `run/advance/lifecycle.ts#Lifecycle#failedOf` answers that
+   *  one. */
   readonly failureStatuses: readonly string[];
   /** The six-value status vocabulary — every conclusion word a round can print, so a word
    *  outside it is a word no face may render. */

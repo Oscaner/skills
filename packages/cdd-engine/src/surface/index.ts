@@ -487,8 +487,8 @@ export class Cli {
    * The cells are the step's OWN (`AdvanceOutcome#face`), so this face spells no status word
    * and no route: the conclusion is the carrier's, the hop is the pipeline's, and the fix
    * round's summary is the word table's template filled with the counts the criterion judged.
-   * The exit code follows the same value: a failure conclusion exits 1 and a completed round
-   * exits 0.
+   * The exit code follows the same value: `Lifecycle#failedOf` reads the round's ending, its
+   * conclusion word and its plane, and a failed round exits 1 while a succeeded one exits 0.
    */
   #reportAdvance(outcome: AdvanceOutcome, request: FrameRequest): number {
     if (outcome.kind === "dispatch") return this.#reportCapsule(outcome);
@@ -509,18 +509,26 @@ export class Cli {
   }
 
   /** One round's capsule — the step's own cells, the ONE summary composition and the rows it
-   *  ran, then its exit code. */
+   *  ran, then its exit code. `failed` is computed FIRST and short-circuits everything a
+   *  succeeded round owns: its summary row and the two wiring invariants below. */
   #reportCapsule(outcome: Extract<AdvanceOutcome, { kind: "dispatch" }>): number {
     const face = outcome.face;
-    const failed = Lifecycle.failureStatusOf(face.status);
-    // A completed round always states its carrier coordinate and its hop: the ledger resolves
-    // one path for every booked round and the step derives one hop per dispatch. A missing
-    // cell is therefore an UNWIRED read, and a capsule with `handoff: ` or without its route
-    // rows is the plausible-looking wrong byte this face exists to refuse.
-    if (!failed && (face.handoff === "" || face.hop === null))
-      throw new Error(CAPSULE_READS_ABSENT);
+    const failed = Lifecycle.failedOf(face);
+    // The two wires a SUCCEEDED round's capsule cannot do without. The hop cell is
+    // plane-independent — a succeeded round with no hop is an unwired read on either plane —
+    // while the carrier cell is the JUDGE plane's alone: a work round's carrier coordinate is
+    // derived from the round's own identity, so an empty one there is the declared absence of
+    // a file the round never wrote, and printing it is the honest byte. The plane comes from
+    // the booked record's `op` (already folded: `branch-review` books as `review`), never from
+    // the status word — a word would have to be classified a second time to answer it.
+    if (!failed) {
+      if (face.hop === null || (outcome.result.round.op === "review" && face.handoff === "")) {
+        throw new Error(CAPSULE_READS_ABSENT);
+      }
+    }
     // A failing round states its conclusion alone: the summary slot describes a round that
-    // DID something, and a failure face carries no route rows either.
+    // DID something, and no `op` overrides that — a work carrier that concluded and was then
+    // cut short is still a failure here.
     const summary = failed ? undefined : this.#summaryOf(outcome.capsule);
     const rows = this.capsuleRows({
       status: face.status,
@@ -892,10 +900,11 @@ export class Cli {
   }
 }
 
-/** The two cells a completed round's capsule cannot do without, as the surface would
- *  otherwise print them empty: the carrier coordinate (`LifecycleLedger#handoffOf`) and the
- *  line's hop (`LifecycleReads#hopOf`). Both are the advance segment's readings, so a surface
- *  wired without them names the absence instead of printing a capsule with a missing slot. */
+/** The two cells a SUCCEEDED round's capsule cannot do without, as the surface would otherwise
+ *  print them empty: the line's hop (`LifecycleReads#hopOf`, on both planes) and — on the
+ *  judge plane only — the carrier coordinate (`LifecycleLedger#handoffOf`). Both are the
+ *  advance segment's readings, so a surface wired without them names the absence instead of
+ *  printing a capsule with a missing slot. */
 const CAPSULE_READS_ABSENT =
   "cdd: the dispatch step's capsule has no carrier coordinate or no hop — the run's handoff " +
   "read and its hop read are not wired on this surface";

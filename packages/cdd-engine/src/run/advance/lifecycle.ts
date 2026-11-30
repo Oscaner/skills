@@ -81,6 +81,14 @@
 const WRITE_BACK_UNMEASURED =
   "the reviewed-revision write-back could not measure whether this round touched the document (no dispatch baseline or an unreadable repository) — the current bytes were bound";
 
+/** The record side's own ending, asserted at the ONE face-construction site. Every record this
+ *  tree books carries `end`, so the record half of `DispatchFace.end` has exactly one reading:
+ *  a record written by an older tree (whose `end` column did not exist) is that reader's to
+ *  interpret, and the capsule never sees one. */
+const RECORD_END_ABSENT =
+  "cdd: the booked round declares no `end` — a record written by this tree always states how " +
+  "the round stopped";
+
 import { docBodyOf } from "../../docs/grammar/doc-body.ts";
 import {
   CompletionCriteria,
@@ -109,6 +117,7 @@ import type {
   PreFlightVerdict,
 } from "../gate/preflight.ts";
 import type {
+  CrashedRound,
   EndedCause,
   RoundDocGrowth,
   RoundEnd,
@@ -116,6 +125,7 @@ import type {
   RoundRecord,
   RoundRecordInit,
   RoundViolation,
+  StopWord,
 } from "../ledger/ledger.ts";
 import { ReviewedIdentity } from "../ledger/reviewed.ts";
 import type { DriftStation, LineRowRefusal } from "./drift-station.ts";
@@ -162,13 +172,31 @@ export interface CapsuleFacts {
  *  have to invent the round's conclusion word and its hop, which is the one thing a render
  *  face must never do. */
 export interface DispatchFace {
-  /** The round's conclusion word — the work carrier's own declared status, a judge carrier's
-   *  findings rolled up through the dispatch segment's ONE conclusion
-   *  (`run/dispatch/handoff.ts#Handoff#conclusionOf`), or `UNREAD`: a judge carrier that was
-   *  read but did not declare its conclusion slot handed over nothing to judge. Only the judge
-   *  read face produces `UNREAD` (`run/advance/reads.ts#CarrierReads#factsOf`'s `concluded`
-   *  cell); the work plane never carries that cell, so its absence is not a second state. */
+  /** The round's conclusion word, one member per PRODUCER of it: a work carrier's own declared
+   *  status (`BLOCKED` withholds the round's target action); a judge carrier's findings rolled
+   *  up through the dispatch segment's ONE conclusion
+   *  (`run/dispatch/handoff.ts#Handoff#conclusionOf`); or `UNREAD`, which is the absence of the
+   *  judge read face's conclusion slot (`run/advance/reads.ts#CarrierReads#factsOf`'s `concluded`
+   *  cell) — a carrier that was read but declared no findings handed nothing over to roll up.
+   *  Only that face sets the slot, so the work plane's absence of the cell is not a state of
+   *  its own. */
   readonly status: HandoffConclusion | "BLOCKED" | "UNREAD";
+  /** How the round ENDED — the record's `end` carried over unchanged, and REQUIRED here while
+   *  optional on the record: the booking always composes one (`Lifecycle#faceOf` asserts the
+   *  cell at that single construction site), and a record that predates the column is the
+   *  old-record reader's business, never the capsule's. It is the third fact the failure
+   *  predicate reads, so a round that stopped is a failure even when its carrier concluded. */
+  readonly end: RoundEnd;
+  /** The failure family's TWO outputs in ONE cell: the record side's closed stop word (the
+   *  `reason:` row's first slot) and the round's ending sentence (that same row's message
+   *  slot). `cause` answers the RECORD side's crash word — the stopping facts plus the two
+   *  refusal words `round-blocked` and `contract-violation`, which is why a BLOCKED or an
+   *  UNREAD round fits here without an assertion, and why a reader never has to judge
+   *  `end.cause` first. It is the ledger's own answer (`Ledger#crashedOf`, taken through the
+   *  `LifecycleLedger#crashedOf` seam) and `note` is the very sentence the round's hard entry
+   *  quoted (`LifecycleReads#endNoteOf`), so the capsule re-derives neither. ABSENT when the
+   *  booked record is not a crash record — a round can stop without crashing. */
+  readonly stop?: { readonly cause: StopWord; readonly note: string };
   /** The round's carrier coordinate — the `handoff:` slot. Empty when the ledger answers no
    *  path for the record (a round that wrote no carrier, or a step wired without the read). */
   readonly handoff: string;
@@ -180,8 +208,10 @@ export interface DispatchFace {
    *  because a carrier the round did write is never reported as absent. */
   readonly crashRecord: boolean;
   /** The line's ONE next hop — the very object the board's `next:` row renders, so the two
-   *  faces cannot state two hops. Null on the failure face, where a capsule prints no route
-   *  row at all. */
+   *  faces cannot state two hops. Null on the failure face: a failed round prints no `next:`
+   *  row, and the `reason:` row it does print reports the ending as an after-the-fact. The
+   *  rule is one-way and holds at this one write point — `failed ⇒ hop === null`, the same
+   *  predicate `Lifecycle#failedOf` answers — never "a null hop means the round failed". */
   readonly hop: NextHop | null;
   /** The round's own target-document growth — the record's `docGrowth` cell carried over
    *  unchanged, because the key's PRESENCE is the one fact that says a measurement happened.
@@ -310,6 +340,13 @@ export interface LifecycleLedger {
    *  carried read takes it). Absent leaves the slot with the empty coordinate rather than a
    *  path no writer produced. */
   readonly handoffOf?: (line: string, record: RoundRecord) => string;
+  /** The crashed rounds as cells — the SAME read the board's `crashed:` row takes, so one
+   *  record has ONE stop word. This cell delegates the whole fallback rule (the record's own
+   *  `end.cause` first, else the first HARD violation's cause, both through the one total map)
+   *  to `run/ledger/ledger.ts#Ledger#crashedOf`, and `#faceOf` only takes its answer: a step
+   *  that re-derived the word here would let the capsule's `reason:` row and the board print
+   *  two words for one ending. */
+  readonly crashedOf?: (records: readonly RoundRecord[]) => readonly CrashedRound[];
 }
 
 /** The step's reads and side-effect seams — every one of them is a fact the composition root
@@ -785,38 +822,66 @@ export class Lifecycle {
     };
   }
 
-  /** The capsule's own cells — the round's conclusion word, its carrier coordinate and the
-   *  line's one hop. The word is the carrier's own (`BLOCKED` / `APPROVED` on a work round),
-   *  else the judge carrier's findings rolled up by the dispatch segment's ONE conclusion; the
-   *  hop is the injected pipeline assembly, and the FAILURE face carries none, because a
-   *  capsule that ended a round prints no route row (the route's absence is the crossing). The
-   *  growth cell is carried over from the record UNJUDGED: the key's presence is the whole
-   *  presence rule, and a face that re-decided it would be a second answer to one question. */
+  /** The capsule's own cells — the round's conclusion word, how it ended, the failure family's
+   *  two outputs when the record crashed, its carrier coordinate and the line's one hop. The
+   *  word is the carrier's own (`BLOCKED` / `APPROVED` on a work round), else the judge
+   *  carrier's findings rolled up by the dispatch segment's ONE conclusion; `end` is the
+   *  record's own cell read at its one construction site; `stop` is the ledger's answer taken
+   *  through the seam; the hop is the injected pipeline assembly, and the FAILURE face carries
+   *  none, because a capsule that ended a round prints no `next:` row (the route's absence is
+   *  the crossing). The growth cell is carried over from the record UNJUDGED: the key's
+   *  presence is the whole presence rule, and a face that re-decided it would be a second
+   *  answer to one question. */
   #faceOf(frame: FrameFacts, carried: CarriedFacts, round: RoundRecord): DispatchFace {
+    // THE RECORD'S ENDING IS READ HERE, ONCE, AND ASSERTED AT THE SAME SITE. The face requires
+    // the cell and the record leaves it optional, so this assertion is the WHOLE narrowing
+    // between the two — no second read, no re-derivation, no default word for a record that
+    // declares none.
+    const end = round.end;
+    if (end === undefined) throw new Error(RECORD_END_ABSENT);
     const status = Lifecycle.#conclusionOf(carried);
-    const failed = Lifecycle.failureStatusOf(status);
+    const stop = this.#stopOf(round, end);
     return {
       status,
+      end,
+      ...(stop === undefined ? {} : { stop }),
       handoff: this.#ledger.handoffOf?.(frame.key, round) ?? "",
       crashRecord: false,
-      hop: failed ? null : (this.#reads.hopOf?.(frame) ?? null),
+      // The one-way rule: a failed round prints no `next:` row, so the hop cell is null here
+      // and nowhere else — a null hop on a succeeded round is an UNWIRED read the surface
+      // refuses by name.
+      hop: Lifecycle.failedOf({ status, end }) ? null : (this.#reads.hopOf?.(frame) ?? null),
       doc: round.docGrowth,
     };
   }
 
-  /** Whether one conclusion word is a FAILURE: the capsule prints no route row, no summary row,
-   *  and the step exits 1. Two of the declared words are failures — `BLOCKED` (the carrier
-   *  declared a refusal) and `UNREAD` (a judge carrier handed no conclusion over) — and every
-   *  other concluded word is a success.
+  /** The failure family's two cells, taken — never recomputed. The stop word comes from the
+   *  seam that delegates to the ledger's ONE fallback rule, and the note is the very sentence
+   *  the round's hard entry quoted. An empty answer means this record is not a crash record
+   *  (it stopped, or it ran to the end), so the cell is left unset rather than filled with a
+   *  word nobody produced. */
+  #stopOf(
+    round: RoundRecord,
+    end: RoundEnd,
+  ): { readonly cause: StopWord; readonly note: string } | undefined {
+    const crash = this.#ledger.crashedOf?.([round])[0];
+    if (crash === undefined) return undefined;
+    return { cause: crash.cause, note: this.#reads.endNoteOf(end) };
+  }
+
+  /** Whether one round FAILED — three facts, each with its own producer, and a legal round can
+   *  reach this answer through any of them: the round's ending stopped somewhere other than
+   *  `completed` (the record's own `end.cause`); its work carrier declared `BLOCKED`; or a
+   *  judge carrier handed no conclusion over (`UNREAD`). Every other reading is a success.
    *
-   *  Read off the CONCLUSION, never off the word table's `failureStatuses`: that row set answers
-   *  which cells a status LINE prints, so a round judged by it is judged by the shape of its own
-   *  line — `UNREAD` renders the success pair and would print as one. Both faces that carry the
-   *  round's exit (this one, which nulls the hop, and `surface/index.ts#reportCapsule`, which
-   *  picks the bytes and the code) read THIS answer, so no round can be one face's success and
-   *  the other's failure. */
-  static failureStatusOf(status: DispatchFace["status"]): boolean {
-    return status === "BLOCKED" || status === "UNREAD";
+   *  Read off the round's own two cells, never off the word table's `failureStatuses`: that row
+   *  set answers which cells a status LINE prints, so a round judged by it is judged by the
+   *  shape of its own line — `UNREAD` renders the success pair and would print as one. Both
+   *  faces that carry the round's exit (this one, which nulls the hop, and
+   *  `surface/index.ts#reportCapsule`, which picks the bytes and the code) read THIS answer, so
+   *  no round can be one face's success and the other's failure. */
+  static failedOf(face: Pick<DispatchFace, "status" | "end">): boolean {
+    return face.end.cause !== "completed" || face.status === "BLOCKED" || face.status === "UNREAD";
   }
 
   /** The round's conclusion word. The work carrier DECLARES it (`BLOCKED` withholds the

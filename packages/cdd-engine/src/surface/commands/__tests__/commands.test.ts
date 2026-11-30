@@ -31,7 +31,6 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
 import type { BaseArtifact, BaseRead, BaseWrite } from "../../../env/workspace/base-artifact.ts";
 import type { FrameRequest } from "../../../run/advance/frame.ts";
-import type { DispatchFace } from "../../../run/advance/lifecycle.ts";
 import type {
   AdvanceOutcome,
   NextHop,
@@ -39,6 +38,7 @@ import type {
   Run,
   StepResult,
 } from "../../../run/index.ts";
+import type { RoundEnd } from "../../../run/ledger/ledger.ts";
 import { Cli, FAILURE_REASONS, USAGE_BYTES } from "../../index.ts";
 import type { InitLine } from "../../render/init.ts";
 import { BaseCommand } from "../base.ts";
@@ -133,6 +133,21 @@ const DISPATCH_RESULT: StepResult = {
     violations: [],
   } as never,
   route: { kind: "review" },
+};
+
+/** One round's ending, as the step hands it over — the cell the capsule reads instead of
+ *  inferring how the round stopped. `completed` is the word that says it ran to the end. */
+const ROUND_END: RoundEnd = {
+  cause: "completed",
+  logPath: "round.log",
+  logTail: { kind: "tail", lines: [] },
+};
+
+/** The same dispatch result booked under the JUDGE plane's op (`branch-review` folds to the
+ *  same word) — the plane the capsule's carrier cell is judged on. */
+const REVIEW_RESULT: StepResult = {
+  ...DISPATCH_RESULT,
+  round: { ...DISPATCH_RESULT.round, op: "review" },
 };
 
 /** One line's next hop — the object both the capsule and the board render, so the pin asserts
@@ -620,6 +635,7 @@ describe("the exit-code table", () => {
           capsule: {},
           face: {
             status: "APPROVED",
+            end: ROUND_END,
             handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
             crashRecord: false,
             hop: REVIEW_HOP,
@@ -650,7 +666,7 @@ describe("the exit-code table", () => {
           kind: "dispatch",
           result: DISPATCH_RESULT,
           capsule: {},
-          face: { status: "BLOCKED", handoff: "", crashRecord: false, hop: null },
+          face: { status: "BLOCKED", end: ROUND_END, handoff: "", crashRecord: false, hop: null },
           checked: [],
         },
       }),
@@ -674,6 +690,7 @@ describe("the exit-code table", () => {
           capsule: {},
           face: {
             status: "UNREAD",
+            end: ROUND_END,
             handoff: ".kairos/cdd/p9/tasks-1-review-1.c1.json",
             crashRecord: false,
             hop: null,
@@ -697,24 +714,28 @@ describe("the exit-code table", () => {
     );
   });
 
-  it("names the absence when a completed round's capsule has no carrier coordinate or no hop", async () => {
-    // The two cells are the run's own reads. Printing `handoff: ` or dropping the route rows
-    // would look almost right, so an unwired step refuses BY NAME instead — the same rule the
-    // surface follows for an unwired entry.
-    for (const face of [
-      { status: "APPROVED", handoff: "", crashRecord: false, hop: REVIEW_HOP },
-      {
-        status: "APPROVED",
-        handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
-        crashRecord: false,
-        hop: null,
-      },
-    ] satisfies readonly DispatchFace[]) {
+  it("names the absence when a succeeded round's capsule has no hop, on either plane", async () => {
+    // The hop cell is plane-INDEPENDENT and is read on `!failed` alone: a round that concluded
+    // with no route row is an unwired step whichever plane booked it, and printing a capsule
+    // without its `next:` would look almost right.
+    for (const result of [DISPATCH_RESULT, REVIEW_RESULT]) {
       const harness = new Harness({
         run: stubRun(
           { advance: [], preview: [] },
           {
-            advance: { kind: "dispatch", result: DISPATCH_RESULT, capsule: {}, face, checked: [] },
+            advance: {
+              kind: "dispatch",
+              result,
+              capsule: {},
+              face: {
+                status: "APPROVED",
+                end: ROUND_END,
+                handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
+                crashRecord: false,
+                hop: null,
+              },
+              checked: [],
+            },
           },
         ),
       });
@@ -722,6 +743,111 @@ describe("the exit-code table", () => {
       expect(code).toBe(1);
       expect(harness.stdout).toBe("");
       expect(harness.stderr).toContain("the run's handoff read and its hop read are not wired");
+    }
+  });
+
+  it("names the absence when a succeeded JUDGE round's capsule has no carrier coordinate", async () => {
+    // The carrier cell is the judge plane's alone: a judge round always writes the carrier its
+    // findings were read from, so an empty coordinate there is an unwired read rather than a
+    // byte. The plane comes from the booked record's `op`, never from the status word.
+    const harness = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        {
+          advance: {
+            kind: "dispatch",
+            result: REVIEW_RESULT,
+            capsule: {},
+            face: {
+              status: "APPROVED",
+              end: ROUND_END,
+              handoff: "",
+              crashRecord: false,
+              hop: REVIEW_HOP,
+            },
+            checked: [],
+          },
+        },
+      ),
+    });
+    const code = await harness.cli.run([
+      "review",
+      "--type",
+      "wave",
+      "--tasks",
+      "1",
+      "--plan",
+      "p.md",
+    ]);
+    expect(code).toBe(1);
+    expect(harness.stdout).toBe("");
+    expect(harness.stderr).toContain("the run's handoff read and its hop read are not wired");
+  });
+
+  it("prints a completed work round's empty carrier coordinate and exits 0", async () => {
+    // A work round's carrier is derived from its own identity, so an empty coordinate is the
+    // DECLARED absence of a file that round never wrote — a printable fact, not a wiring gap,
+    // and not a second failure the work plane would have to classify.
+    const harness = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        {
+          advance: {
+            kind: "dispatch",
+            result: DISPATCH_RESULT,
+            capsule: {},
+            face: {
+              status: "APPROVED",
+              end: ROUND_END,
+              handoff: "",
+              crashRecord: false,
+              hop: REVIEW_HOP,
+            },
+            checked: [],
+          },
+        },
+      ),
+    });
+    const code = await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
+    expect(code).toBe(0);
+    // Both slots stay on the line — the absence is stated, never shortened out of the shape —
+    // and the VALUE that fills the carrier slot belongs to the word table, not to this face.
+    const [statusLine] = harness.stdout.split("\n");
+    expect(statusLine?.startsWith("status: APPROVED · handoff: ")).toBe(true);
+  });
+
+  it("exits 1 on a round that stopped, printing its carrier's word and no summary row", async () => {
+    // The ending is a fact of its own: a round whose child exited, never spawned or was cut
+    // short FAILS even when its carrier concluded APPROVED — so the status line keeps the
+    // carrier's own conclusion word while the code and the omitted summary follow `failed`,
+    // whatever `op` booked the round.
+    for (const cause of ["child-exit", "spawn-failure", "signal"] as const) {
+      const harness = new Harness({
+        run: stubRun(
+          { advance: [], preview: [] },
+          {
+            advance: {
+              kind: "dispatch",
+              result: DISPATCH_RESULT,
+              capsule: { summary: "regraded 1 finding" },
+              face: {
+                status: "APPROVED",
+                end: { ...ROUND_END, cause },
+                handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
+                crashRecord: false,
+                hop: null,
+              },
+              checked: [],
+            },
+          },
+        ),
+      });
+      const code = await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
+      expect(code, cause).toBe(1);
+      expect(harness.stdout.split("\n")).toEqual([
+        "status: APPROVED · handoff: .kairos/cdd/p9/tasks-1-implement-1.c1.json",
+        "",
+      ]);
     }
   });
 
@@ -737,6 +863,7 @@ describe("the exit-code table", () => {
           capsule: { dispositionCounts: { fixed: 3, rejected: 1 } },
           face: {
             status: "APPROVED",
+            end: ROUND_END,
             handoff: ".kairos/cdd/p9/tasks-1-fix-1.c1.json",
             crashRecord: false,
             hop: REVIEW_HOP,

@@ -315,7 +315,7 @@ class SkillAnatomyCheck {
    *  the shared NEXT-LOOP hub + its single self-loop and NO handoff-* terminal (the
    *  closure routes through the engine's next face, D33); the close/onepass families
    *  are the explicit no-self-loop exceptions (cdd-close ends at the finish semantic
-   *  gate + terminal · cdd-report one-shot toolchain · cdd-design forked-routing
+   *  gate + terminal · cdd-docs-review one-shot review procedure · cdd-design forked-routing
    *  one-pass flow). */
   #familyShapeFindings(
     name: string,

@@ -2,10 +2,10 @@
 // P22 §7 (design spec "消费面义务"). The obligations live on the shipped SKILL.md face
 // and nowhere else in the engine, so they are pinned by grep over the six products:
 //
-//   ① the self-review POINTER (×2) — `cdd-spec-writer` and `cdd-plan` name the
-//      skill-anatomy contract's `SELF_REVIEW_OBLIGATIONS` registry instead of restating
-//      the registered questions (the registration itself is pinned in
-//      skill-anatomy.test.ts);
+//   ① the self-review POINTER (×3) — `cdd-docs-review` and the two authoring flows
+//      (`cdd-spec-writer` / `cdd-plan`) name the skill-anatomy contract's
+//      `SELF_REVIEW_OBLIGATIONS` registry instead of restating the registered
+//      questions (the registration itself is pinned in skill-anatomy.test.ts);
 //   ② the APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
 //      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) submits the artifact and stops;
 //   ③ the WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
@@ -36,8 +36,8 @@ const ROSTER = [
   "cdd-close",
   "cdd-design",
   "cdd-dev",
+  "cdd-docs-review",
   "cdd-plan",
-  "cdd-report",
   "cdd-spec-writer",
 ] as const;
 
@@ -45,8 +45,10 @@ const ROSTER = [
  *  points) — the approval gate, the write authority and the submission line. */
 const DISPATCH_OWNERS = ["cdd-spec-writer", "cdd-plan", "cdd-dev"] as const;
 
-/** The flows whose `self-review` node points at the contract's registry (§7.1). */
-const SELF_REVIEW_POINTERS = ["cdd-spec-writer", "cdd-plan"] as const;
+/** The flows that carry the contract's registry pointer (§7.1): the document-review
+ *  procedure itself plus the two authoring flows that have not yet swapped their
+ *  pointer for an import of that skill. */
+const SELF_REVIEW_POINTERS = ["cdd-docs-review", "cdd-plan", "cdd-spec-writer"] as const;
 
 /** The pinned surface tokens — one spelling per obligation (the shipped word face). */
 const TOKENS = {
@@ -128,7 +130,7 @@ class SkillSurface {
 const SURFACE = SkillSurface.of();
 
 describe("P22 §7.1 — the self-review questions are pointed at, never restated", () => {
-  it("the pointer lands in exactly the two authoring flows and in no other skill", () => {
+  it("the pointer lands in the review procedure and the two authoring flows, and in no other skill", () => {
     expect(SURFACE.carrying(TOKENS.registry)).toEqual([...SELF_REVIEW_POINTERS].sort());
   });
 });

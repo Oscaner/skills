@@ -397,6 +397,48 @@ for (const [rel, pin] of Object.entries(MIGRATION_NOTES)) {
   });
 }
 
+// The `### Fix dispositions` contract is a consumer-facing instruction too: a fix round's table
+// pairs each requested finding by its one-based ordinal in the requesting carrier or by its
+// summary text, and a key two findings resolve to covers neither. The sentence is pinned PAIRED
+// per language — the ordinal half and the summary half carry their own assertion, so dropping
+// either form fails here, and so does the shared-key refusal (the engine refuses such a round
+// and names the pair).
+const FIX_DISPOSITION_KEYS: Record<
+  string,
+  { heading: string; ordinal: RegExp; summary: RegExp; shared: RegExp }
+> = {
+  "packages/cdd-engine/README.md": {
+    heading: "### Fix dispositions",
+    ordinal: /one-based ordinal in the requesting carrier/,
+    summary: /`summary` text verbatim/,
+    shared: /two findings resolve to the same key/,
+  },
+  "packages/cdd-engine/README.zh-CN.md": {
+    heading: "### fix 的逐条处置",
+    ordinal: /一基序号/,
+    summary: /`summary` 原文/,
+    shared: /两条 finding 解到同一行/,
+  },
+};
+
+for (const [rel, pin] of Object.entries(FIX_DISPOSITION_KEYS)) {
+  test(`dispositions contract: ${rel} names both pairing keys and the shared-key refusal`, () => {
+    const section = sectionOf(read(rel), pin.heading);
+    expect(
+      section,
+      `${rel}: the ordinal key form (one-based position in the requesting carrier) must be named`,
+    ).toMatch(pin.ordinal);
+    expect(
+      section,
+      `${rel}: the summary key form must be named as the second legal spelling`,
+    ).toMatch(pin.summary);
+    expect(
+      section,
+      `${rel}: a key two findings resolve to must be documented as a refusal that names the pair`,
+    ).toMatch(pin.shared);
+  });
+}
+
 // The rulings-sidecar migration is a consumer-facing instruction like the identity flip above:
 // a sidecar written under the retired spelling sits off the path a fix dispatch derives, so the
 // first dispatch after an upgrade stops with `CDD_BLOCKED: artifact-identity`. The pin is two-part

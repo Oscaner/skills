@@ -52,7 +52,7 @@ A charter is judged by charter criteria only: each phase's scope is a program in
 
 ### Fix dispositions
 
-A fix round answers the requesting review handoff finding by finding: one disposition per finding, keyed by the finding's `summary` text verbatim and valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` (`rejected` requires the reason). The map rides the round's own work carrier under `dispositions`. A missing slot, a key set that differs from the input set, a key outside it, an unreadable review handoff, or a `rejected` without a reason fails the round. The review handoff stays read-only apart from appending a ruling line to its `notes`; its `findings` are never rewritten.
+A fix round answers the requesting review handoff finding by finding: one disposition per finding, keyed by the finding's one-based ordinal in the requesting carrier's `findings` array (`"1"`, `"2"`, …) or by its `summary` text verbatim, and valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` (`rejected` requires the reason). The map rides the round's own work carrier under `dispositions`. One row answers one finding: when two findings resolve to the same key — the same summary, or a summary that spells another finding's ordinal — neither is covered and the refusal names the pair. A missing slot, a key set that differs from the input set, a key outside it, an unreadable review handoff, or a `rejected` without a reason fails the round. The review handoff stays read-only apart from appending a ruling line to its `notes`; its `findings` are never rewritten.
 
 ### Wave width
 

@@ -56,7 +56,7 @@ npm install @oscaner-skills/cdd-engine
 ### fix 的逐条处置
 
 
-fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处置，键为该 finding `summary` 的原文，值为 `{ "status": "fixed" | "rejected", "reason"?: "…" }`（`rejected` 必须带理由）。该映射走本轮 work 载体的 `dispositions` 槽。槽缺失、键集与输入集不等、键不属于输入集、请求方载体不可读、`rejected` 缺理由——任一即判该轮失败。请求方 review 载体除在其 `notes` 追加裁定行外保持只读；其 `findings` 永不改写。
+fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处置，键取该 finding 在请求方载体 `findings` 数组里的一基序号（`"1"`、`"2"`、…），或它的 `summary` 原文，值为 `{ "status": "fixed" | "rejected", "reason"?: "…" }`（`rejected` 必须带理由）。该映射走本轮 work 载体的 `dispositions` 槽。一行只盖一条 finding：两条 finding 解到同一行——同一段 `summary`，或一条 `summary` 恰好拼成另一条的序号——则两条都不盖，判据拒收并点名那一对。槽缺失、键集与输入集不等、键不属于输入集、请求方载体不可读、`rejected` 缺理由——任一即判该轮失败。请求方 review 载体除在其 `notes` 追加裁定行外保持只读；其 `findings` 永不改写。
 
 ### 波内任务上限
 

@@ -17,7 +17,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 #### 1.1 派发表的两面
 
-`env/process/host.ts#DISPATCH` 给 `wave` 与 `branch` 指派 `mattpocock-skills:code-review`；`spec` / `plan` / `overall` 三面无行，其 docstring 自陈「the review criteria ride the prompt's criteria body」。而那段 criteria body 就是 `surface/render/templates.ts#REVIEW_FRAME` 里的一整段 —— 判什么 · findings 写哪 · 结论归引擎 · 只读四条 · single agent · scratch 放哪，**六件事挤在一段，零条写作纪律**。
+`env/process/host.ts#DISPATCH` 给 `wave` 与 `branch` 指派 `mattpocock-skills:code-review`；`spec` / `plan` / `overall` 三面无行，其 docstring 自陈「the review criteria ride the prompt's criteria body」。而那段 criteria body 由两半拼成：`surface/render/templates.ts#REVIEW_FRAME` 的**末段**（判什么 · findings 写哪 · 结论归引擎 · 只读四条 · single agent · scratch 放哪 —— 六件事挤在一段，零条写作纪律），加上 `#reviewShell` 从 `LENS_QUESTION_ROWS` 逐 target 派生的判据表。**两半都没有一条写作纪律**：前一半是合同，后一半是问句，而问句住在 prompt 的字节里。
 
 一个面没有被指派程序，它的判据就只能住在 prompt 里；而 prompt 是 pin-break 面：P47 为改两句 `**Rulings:**` 付了五次「同一事实两份说法」的账。
 
@@ -31,7 +31,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 P47 的规格线 24 条 finding 里 **12 条是「谁写、谁读、流到哪」**，含唯一 blocker：规格称 `id` 有三处声明，树上有四个读者加一条消费者可见的 prompt 契约。而 `refs:` 表只回答「这个 token 存在吗」—— 它替那三处各印一个 ✓，然后什么都不再说。
 
-`refs:` 的存在把「树事实没核」压到 25%，却顺手制造了一种它会回答后一类问题的错觉。**一个只回答存在性的材料面，会让作者以为存在性就是问题。**
+`refs:` 只回答存在性。它是当前唯一让作者「去读树」的材料面，而「谁写、谁读、流到哪」这个问句它从不回答 —— 存在性不是那一类问题的答案。**一个只回答存在性的材料面，会让作者以为存在性就是问题。**
 
 ### 2. 一份程序，三处消费者
 
@@ -135,3 +135,4 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-01 | 首版：五组 —— 空位诊断（派发表三格 · A 与 B 的落点在作者侧 · P47 的 12 条 B 类代价）· 一份程序三处消费者（三面判据 · 失败形态目录 · 输出合同让位）· 十一问退休（切点 · Σ 对齐 · lens 不能进技能）· prompt 只留合同（六句判据 · reference face 留）· 两个自审节点（五问留原地 · 指路句搬走 · 会话内直写也 import） | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.2 | 2026-12-01 | 自审两修：① §1.1 说「那段 criteria body 就是 `REVIEW_FRAME` 里的一整段」—— 不准：`reviewShell` 另从 `LENS_QUESTION_ROWS` 派生判据表，两半是两处；② 删掉「`refs:` 把树事实类压到 25%」这条因果断言（差异是真的，归因不可隔离，属于既不该说也说不准的断言）。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |

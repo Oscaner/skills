@@ -44,19 +44,23 @@ const DISTRIBUTION_RETIREMENTS: Readonly<Record<string, string>> = {
 };
 
 /** The journey source's chain-card facts per language: the retired wording, the retired seat's
- *  bare name, and the word each language uses for the procedure that took the seat. */
+ *  bare name, the word each language uses for the procedure that took the seat, and the
+ *  five-stage chain sentence that identifies the card carrying all three. The sentence is the
+ *  locator, not one of the judged facts — the arm reads the card it names, wherever it sits. */
 const JOURNEY_CHAIN_CELLS: Readonly<
-  Record<string, { retired: string; seat: RegExp; review: string }>
+  Record<string, { retired: string; seat: RegExp; review: string; chain: string }>
 > = {
   "docs/diagrams/src/journey.en.json": {
     retired: "stands outside the chain",
     seat: /\breport\b/,
     review: "document review",
+    chain: "orchestrators in order",
   },
   "docs/diagrams/src/journey.zh-CN.json": {
     retired: "站在链外",
     seat: /\breport\b/,
     review: "文档评审",
+    chain: "编排器依次为",
   },
 };
 
@@ -522,6 +526,19 @@ const enumerationCellOf = (repoRel: string): string => {
   return cells[0] ?? "";
 };
 
+/** The cell the journey arm judges: the card item carrying the five-stage chain sentence.
+ *  Located by that identity, never by its position — a card inserted ahead of it leaves the
+ *  read face on the sentence the arm names, and a source that loses the sentence reddens here
+ *  instead of passing on a neighbour. */
+const journeyChainCellOf = (repoRel: string, chain: string): string => {
+  const cells = cardItemsOf(repoRel).filter((item) => item.includes(chain));
+  expect(
+    cells,
+    `${repoRel}: exactly one card item must carry the chain sentence \`${chain}\``,
+  ).toHaveLength(1);
+  return cells[0] ?? "";
+};
+
 /** The names a cell enumerates: the prose predicate before the last em dash is dropped, the
  *  first name after it joins the remaining slots in order. The predicate stays at the head of
  *  the sentence and never participates in the comparison, so a copy opening with "runs seven
@@ -565,9 +582,9 @@ describe("the distribution copy claims what the package actually ships", () => {
 
 describe("the journey card's outside-the-chain sentence", () => {
   for (const [repoRel, face] of Object.entries(JOURNEY_CHAIN_CELLS)) {
-    const cell = (): string => cardItemsOf(repoRel)[0] ?? "";
+    const cell = (): string => journeyChainCellOf(repoRel, face.chain);
 
-    it(`${repoRel}: the first card no longer places the seat outside the chain`, () => {
+    it(`${repoRel}: the chain card no longer places the seat outside the chain`, () => {
       expect(cell(), `${repoRel}: the retired outside-the-chain claim survives`).not.toContain(
         face.retired,
       );

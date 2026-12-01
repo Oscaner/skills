@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-Six `cdd-*` skills that carry a change from design to close, plus the engine that judges every round they dispatch. Packaged as an installable plugin for AI coding harnesses (verified on **Claude Code** and **Pi**).
+Six `cdd-*` skills: five orchestrators that move a change through design → spec → plan → dev → close, and `cdd-docs-review`, which reviews the documents those stages produce — plus the engine that judges every round they dispatch. Packaged as an installable plugin for AI coding harnesses (verified on **Claude Code** and **Pi**).
 
 ## The kairos philosophy
 
@@ -14,7 +14,7 @@ kairos is the distribution vehicle for a cdd-first methodology: it packages **co
 
 ## Skills
 
-Six skills share the `cdd-*` family name. Five carry a phase of the chain; `cdd-docs-review` stands outside it.
+Six skills share the `cdd-*` family name. Five orchestrators carry a phase of the chain; `cdd-docs-review` is the document review procedure the engine dispatches by `TargetType`.
 
 | Skill | Type | Description |
 |-------|------|-------------|
@@ -23,7 +23,7 @@ Six skills share the `cdd-*` family name. Five carry a phase of the chain; `cdd-
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
-| `cdd-docs-review` | Utility | Files one aggregate GitHub issue for CDD-session bugs and enhancement opportunities (gh CLI, dedup-aware); one-shot chain; manual trigger |
+| `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the eight self-check obligation ids |
 
 Every orchestrator presents its artifact — together with the self-check conclusion that approved it — and stops for your explicit approval before its first dispatch.
 
@@ -84,14 +84,14 @@ Nothing else needs setting up. Every skill fetches the engine on demand, and run
 
 ## CDD engine CLI
 
-The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (implement / review / fix / base / schema / issue / board / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
+The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (implement / review / fix / base / schema / board / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
 
 | Identifier | CLI binary | Host marker | Ship |
 |------------|------------|-------------|------|
 | claude | `claude` | `CLAUDE_CODE_SESSION_ID` | full |
 | pi | `pi` | `AI_AGENT=pi` | full |
 
-`cdd schema get <type>` prints the engine's canonical doc-structure schema straight to stdout (discovery-only, byte-identical to the shipped schema), and `cdd issue render` builds an aggregate issue body from stdin findings (pure rendering, zero enforcement). The full reference is [the cdd-engine README](../cdd-engine/README.md).
+`cdd schema get <type>` prints the engine's canonical doc-structure schema straight to stdout (discovery-only, byte-identical to the shipped schema). The full reference is [the cdd-engine README](../cdd-engine/README.md).
 
 ## Co-existing with upstream plugins
 

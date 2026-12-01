@@ -9,7 +9,7 @@ Guidance for coding agents in this repository. `CLAUDE.md` is a symlink to this 
 The home of **CDD (continuously-discovered development)** and the vehicle that distributes it: the practice encoded as skills and driven by the `cdd` engine, released as installable plugins for Claude Code and pi. The marketplace is **Package-as-source** — each `package.json#oscaner` is the single source of truth for its plugin, and every consumer manifest is derived from it.
 
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family plus the engine.
-- `packages/cdd-engine/` — the eight-command `cdd` CLI: implement / review / fix / base / schema / issue / board / init.
+- `packages/cdd-engine/` — the seven-command `cdd` CLI: implement / review / fix / base / schema / board / init.
 - Superpowers and mattpocock-skills are **upstream third-party** plugins — never vendored here; they install via their own official commands. kairos orchestrators reference their skills as `/`-prefixed `plugin:skill` names.
 
 ## Toolchain
@@ -21,7 +21,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 
 | Path | Owns |
 |---|---|
-| `packages/kairos/skills/` | the six skills (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-plan` · `cdd-report` · `cdd-spec-writer`) — `SKILL.md` + optional `docs/` |
+| `packages/kairos/skills/` | the six skills (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-review` · `cdd-plan` · `cdd-spec-writer`) — `SKILL.md` + optional `docs/` |
 | `packages/kairos/tests/` | the kairos suite (skill anatomy, word faces, behaviour trees, pi-package contract) |
 | `packages/cdd-engine/src/` | engine source: four slices `docs/` `env/` `run/` `surface/` + `bin.ts` (composition root) |
 | `packages/cdd-engine/src/<slice>/__tests__/` | engine tests, colocated per slice |

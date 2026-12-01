@@ -2,10 +2,11 @@
 // P22 §7 (design spec "消费面义务"). The obligations live on the shipped SKILL.md face
 // and nowhere else in the engine, so they are pinned by grep over the six products:
 //
-//   ① the self-review POINTER (×3) — `cdd-docs-review` and the two authoring flows
-//      (`cdd-spec-writer` / `cdd-plan`) name the skill-anatomy contract's
-//      `SELF_REVIEW_OBLIGATIONS` registry instead of restating the registered
-//      questions (the registration itself is pinned in skill-anatomy.test.ts);
+//   ① the self-review POINTER (×1, `cdd-docs-review`) — the review procedure names the
+//      skill-anatomy contract's `SELF_REVIEW_OBLIGATIONS` registry instead of restating
+//      the registered questions (the registration itself is pinned in skill-anatomy.test.ts);
+//      the authoring flows import that procedure for their own self-review, so the
+//      registry's name resolves to one shipped file;
 //   ② the APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
 //      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) submits the artifact and stops;
 //   ③ the WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
@@ -51,9 +52,16 @@ const ROSTER = [
 const DISPATCH_OWNERS = ["cdd-spec-writer", "cdd-plan", "cdd-dev"] as const;
 
 /** The flows that carry the contract's registry pointer (§7.1): the document-review
- *  procedure itself plus the two authoring flows that have not yet swapped their
- *  pointer for an import of that skill. */
-const SELF_REVIEW_POINTERS = ["cdd-docs-review", "cdd-plan", "cdd-spec-writer"] as const;
+ *  procedure, and no other shipped file. */
+const SELF_REVIEW_POINTERS = ["cdd-docs-review"] as const;
+
+/** The authoring flows whose `self-review` node imports the review procedure instead of
+ *  naming the registry — one import, in both harness spellings. */
+const SELF_REVIEW_IMPORTERS = ["cdd-spec-writer", "cdd-plan"] as const;
+
+/** The one import's two spellings: the Claude Code plugin form and pi's flat namespace. */
+const DOCS_REVIEW_REF = "/kairos:cdd-docs-review";
+const DOCS_REVIEW_PI_REF = "/skill:cdd-docs-review";
 
 /** The pinned surface tokens — one spelling per obligation (the shipped word face). */
 const TOKENS = {
@@ -90,6 +98,10 @@ const QUESTION_TITLES: readonly string[] = [
 /** The heading the document-face question block opens with — the only anchor this pin reads. */
 const DOC_FACE_HEAD = "**The document-face questions**";
 
+/** The heading the self-check obligations block opens with — the ids it lists are the
+ *  registry's, and this block is where a shipped file states them. */
+const OBLIGATION_HEAD = "**The self-check obligations**";
+
 /** The block's expected length — the eleven document-side rows of the lens table. */
 const DOC_FACE_COUNT = 11;
 
@@ -121,6 +133,39 @@ const questionBlockOf = (text: string): readonly QuestionEntry[] => {
     });
   }
   return entries;
+};
+
+/** One node's segment — from its own H3 heading to the next H3 heading, or to the next H2
+ *  section when the node is the section's last (a whole-file substring would let a sibling
+ *  node or a table satisfy a pin this node must carry itself). */
+const nodeOf = (text: string, name: string): string => {
+  const start = text.indexOf(`### \`${name}\``);
+  if (start === -1) return "";
+  const bounds = ["\n### ", "\n## "]
+    .map((marker) => text.indexOf(marker, start + 1))
+    .filter((index) => index !== -1);
+  return text.slice(start, bounds.length === 0 ? text.length : Math.min(...bounds));
+};
+
+/** How many times a segment states a token — the import pin counts ONE import, and its two
+ *  harness spellings are the two tokens it is counted in. */
+const countOf = (segment: string, token: string): number => segment.split(token).length - 1;
+
+/** The ids the procedure lists in its self-check obligations block: the bullet ids under
+ *  `OBLIGATION_HEAD`, up to the first non-bullet paragraph after them. */
+const obligationIdsOf = (text: string): readonly string[] => {
+  const head = text.indexOf(OBLIGATION_HEAD);
+  if (head === -1) return [];
+  const ids: string[] = [];
+  for (const line of text.slice(head).split("\n").slice(1)) {
+    const match = /^- `([a-z][a-z-]*)` — /.exec(line);
+    if (match !== null) {
+      ids.push(match[1] ?? "");
+      continue;
+    }
+    if (ids.length > 0 && line.trim().length > 0) break;
+  }
+  return ids;
 };
 
 /** The document-side ids the lens table registers — the node faces excluded, because their
@@ -276,6 +321,42 @@ describe("P22 §2 — the severity rubric is stated once, in the engine", () => 
         ).toBe(false);
       }
     }
+  });
+});
+
+describe("P48 — the two authoring flows import the procedure, they no longer name the registry", () => {
+  it("each `self-review` node carries one import and zero registry mentions", () => {
+    for (const skill of SELF_REVIEW_IMPORTERS) {
+      const node = nodeOf(SURFACE.text(skill), "self-review");
+      expect(node.length, `${skill} carries no self-review node`).toBeGreaterThan(0);
+      expect(
+        countOf(node, TOKENS.registry),
+        `${skill}'s self-review still names ${TOKENS.registry} instead of importing the procedure`,
+      ).toBe(0);
+      // One import, counted in both spellings: the Claude Code plugin form and pi's flat form.
+      expect(countOf(node, DOCS_REVIEW_REF), `${skill}'s self-review imports no procedure`).toBe(1);
+      expect(countOf(node, DOCS_REVIEW_PI_REF), `${skill}'s self-review pairs no pi form`).toBe(1);
+    }
+  });
+});
+
+describe("P48 — the eight ids the procedure lists are the registry's, both ways", () => {
+  const listed = obligationIdsOf(SURFACE.text("cdd-docs-review"));
+
+  it("lists the eight registered ids, and no id the registry does not know", () => {
+    const registered = SELF_REVIEW_OBLIGATIONS.map((row) => row.id);
+    const missing = registered.filter((id) => !listed.includes(id));
+    const extra = listed.filter((id) => !registered.includes(id));
+    expect(
+      { missing, extra },
+      `the obligation block has roamed from SELF_REVIEW_OBLIGATIONS — missing: ${JSON.stringify(missing)}, extra: ${JSON.stringify(extra)}`,
+    ).toEqual({ missing: [], extra: [] });
+  });
+
+  it("lists eight ids, so a dropped row is named rather than absorbed", () => {
+    expect(listed, "the obligation block must list every registered id").toHaveLength(
+      SELF_REVIEW_OBLIGATIONS.length,
+    );
   });
 });
 

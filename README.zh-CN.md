@@ -37,8 +37,8 @@
 
 一个将 AI 编程技能打包为可安装插件的市场，并附带这些技能所运行的引擎。三样东西一起交付：
 
-- **六个 `cdd-*` 技能**——把一次变更从设计带到收口的编排器，另加 `cdd-report`，用于把会话自身出的问题记录成 issue。
-- **`cdd` CLI**——`implement` · `review` · `fix` · `base` · `schema` · `issue` · `board` · `init`。它掌管前置门禁、计划账本、轮次记录与进度看板。
+- **六个 `cdd-*` 技能**——五个编排器把一次变更从设计带到收口，另加 `cdd-docs-review`，即引擎派发来评审这些阶段所写文档的程序。
+- **`cdd` CLI**——`implement` · `review` · `fix` · `base` · `schema` · `board` · `init`。它掌管前置门禁、计划账本、轮次记录与进度看板。
 - **市场打包**——第一方插件在本仓库构建并由我们发布；上游插件从各自的发布方安装，编排器以 `/plugin:skill` 引用它们（例如 `/superpowers:brainstorming`）。
 
 ## 流程
@@ -53,7 +53,7 @@
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-report` 站在链外：它会话在自身工具链中发现的问题与改进，聚合成一个 issue 提交。
+`cdd-docs-review` 是被派发的，而不在链条上：每一种文档面——phase-spec、single-spec、plan、overall——都按引擎的 `TargetType` 派发行解析到它，于是一套程序评审链条产出的 spec、计划与 charter。
 
 ### 一轮如何被判定
 

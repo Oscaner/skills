@@ -541,7 +541,7 @@
       "dot": "cyan",
       "title": "一条链，一次收口",
       "items": [
-        "五段编排器依次为：design → spec-writer → plan → dev → close；report 站在链外",
+        "五段编排器依次为：design → spec-writer → plan → dev → close；文档评审由引擎按 `TargetType` 派发，判定它们写出的文档",
         "每个编排器都先呈上产物，并在首次派发前停下来等待作者的明确批准",
         "交接的依据是引擎的 next: 行——收敛的产物才继续，被阻断的不继续"
       ]

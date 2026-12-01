@@ -723,8 +723,11 @@ export class Boot {
     return null;
   }
 
-  /** Whether one invocation reads the phase graph — the six commands whose bodies consult the
-   *  ledger, the gate or the documents through it. `schema`, `issue` and `init` do not. */
+  /** Whether one invocation reads the phase graph — the commands whose bodies consult the
+   *  ledger, the gate or the documents through it: implement, review, fix, board, base.
+   *  `schema` and `init` do not. The roster is named rather than counted, because a count
+   *  beside it is a second statement of the list and drifts from it (this one said "six"
+   *  beside five names). */
   static needsRun(argv: readonly string[]): boolean {
     return ["implement", "review", "fix", "board", "base"].includes(argv[0] ?? "");
   }

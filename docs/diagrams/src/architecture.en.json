@@ -194,7 +194,7 @@
       "type": "backend",
       "label": "cdd engine CLI",
       "sublabel": "dispatch · judge · record",
-      "tag": "8 commands",
+      "tag": "7 commands",
       "pos": [
         760,
         290
@@ -564,14 +564,14 @@
       "items": [
         "package.json#oscaner is the only hand-written source — emit derives source.json, every harness manifest and the issue forms",
         "emit:check fails CI on any drift, so a generated product is never hand-edited",
-        "kairos ships the skills; cdd-engine ships the CLI and its templates to npm"
+        "kairos ships the skills; cdd-engine ships the CLI to npm"
       ]
     },
     {
       "dot": "emerald",
       "title": "Execution",
       "items": [
-        "The engine runs eight commands — implement · review · fix · base · schema · issue · board · init",
+        "The engine runs seven commands — implement · review · fix · base · schema · board · init",
         "Every dispatch passes the same gate order first: tree-clean → in-flight → graph → plan-ledger → wave → doc-contract",
         "The child receives a static shell, a frozen return block and one round-context zone, so the prompt-cache prefix stays byte-stable",
         "A plan's task waves are at most three tasks wide — the engine refuses a wider wave rather than splitting it"

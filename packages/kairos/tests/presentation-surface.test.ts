@@ -157,7 +157,7 @@ test("CLAUDE.md: positioning sentence + surviving single-source wording", () => 
   // the command enumeration plus its count wording, and nothing else — the consumer-facing CLI
   // reference stays in the README family, gated below. This line's enumeration ORDER and its
   // count wording must therefore both agree with `CLI_COMMANDS`; the two are the same fact, so
-  // "eight-command" next to a seven-name enumeration (or the reverse) fails here.
+  // "seven-command" next to an enumeration of another width (or the reverse) fails here.
   expect(md, "Package-as-source wording must remain").toMatch(/Package-as-source/);
   expect(md, "single-source wording must remain").toMatch(/single source/i);
   const engineLine = md.split("\n").find((line) => /`packages\/cdd-engine\/`/.test(line));
@@ -169,11 +169,8 @@ test("CLAUDE.md: positioning sentence + surviving single-source wording", () => 
     engineLine,
     `CLAUDE.md engine line must enumerate the CLI surface in CLI_COMMANDS order (${CDD_SUBCOMMANDS.join(" / ")})`,
   ).toContain(CDD_SUBCOMMANDS.join(" / "));
-  expect(engineLine, "CLAUDE.md engine line must carry the eight-command count wording").toContain(
-    "eight-command",
-  );
-  expect(md, "CLAUDE.md must not keep the retired seven-command count wording").not.toMatch(
-    /seven-command/,
+  expect(engineLine, "CLAUDE.md engine line must carry the seven-command count wording").toContain(
+    "seven-command",
   );
 });
 
@@ -641,12 +638,11 @@ const KAIROS_README_SURFACES: Record<string, string> = {
 };
 
 for (const [rel, heading] of Object.entries(KAIROS_README_SURFACES)) {
-  test(`P4.1 behavior: ${rel} names the full CLI surface (issue render included)`, () => {
+  test(`P4.1 behavior: ${rel} names the full CLI surface (cdd schema get included)`, () => {
     const cli = sectionOf(read(rel), heading);
     const surface = CDD_SUBCOMMANDS.join(" / ");
     expect(cli, `${rel}: must name the full CLI surface (${surface})`).toContain(surface);
     expect(cli, `${rel}: must mention cdd schema get`).toMatch(/cdd schema get/);
-    expect(cli, `${rel}: must mention cdd issue render`).toMatch(/cdd issue render/);
   });
 }
 
@@ -824,4 +820,85 @@ test("zero osuperpowers residue on the README family (namespace retired with the
       `${rel} must carry zero osuperpowers tokens (plugin namespace retired → kairos)`,
     ).not.toMatch(/osuperpowers/);
   }
+});
+
+// ---------------------------------------------------------------------------
+// The BARE skill identity — the retired seat's name, spelled without a prefix
+// ---------------------------------------------------------------------------
+//
+// A bare name is the one spelling no other arm reads: the diagram retired-spelling table
+// holds count wording, the diagram `copy` leg only proves a declaration appeared, and the
+// prefixed-identity pin above reads only `/kairos:` and `/skill:` forms. So a seat that
+// changed hands on the bare face needs its own pin, on both faces it lands on.
+
+/** The retired seat — the session-report skill whose command this release retires. The
+ *  citation is the only occurrence this suite may carry, and the tree scan below excludes
+ *  this file for exactly that reason: a citation is not a hit. */
+const RETIRED_SKILL_NAME = "cdd-report";
+
+/** The seat that replaced it — the document review procedure every dispatch row of a
+ *  document face resolves to. */
+const DOCS_REVIEW_SKILL = "cdd-docs-review";
+
+/** The prose faces that name the roster: the agent guide, the two root README languages and
+ *  the two kairos README languages. Each must name the current seat and no other. */
+const SKILL_ROSTER_SURFACES = [
+  "AGENTS.md",
+  "README.md",
+  "README.zh-CN.md",
+  "packages/kairos/README.md",
+  "packages/kairos/README.zh-CN.md",
+] as const;
+
+/** The two trees where the retired name must not survive at all — comments included, because
+ *  a name's retirement is not a prose-only fact. */
+const RETIRED_NAME_TREES = ["packages/cdd-engine/src", "packages/kairos/tests"] as const;
+
+/** The file suffixes a name can live in — sources, shipped prose and data alike. */
+const TEXT_SUFFIXES = [".ts", ".md", ".json", ".yml", ".yaml", ".txt"] as const;
+
+/** Every text file under a repo-relative directory, walked in document order; `node_modules`
+ *  is skipped because an installed package's bytes are not this repository's names. */
+const textFilesUnder = (repoRel: string): string[] => {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules") continue;
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else if (TEXT_SUFFIXES.some((suffix) => entry.name.endsWith(suffix))) out.push(abs);
+    }
+  };
+  walk(path.join(REPO, repoRel));
+  return out.sort();
+};
+
+test("the roster's prose faces name the document review procedure", () => {
+  for (const rel of SKILL_ROSTER_SURFACES) {
+    expect(
+      read(rel),
+      `${rel}: the prose face must name the seat that replaced the retired one`,
+    ).toContain(DOCS_REVIEW_SKILL);
+  }
+});
+
+test("zero retired skill name on the roster's prose faces", () => {
+  for (const rel of SKILL_ROSTER_SURFACES) {
+    expect(
+      read(rel),
+      `${rel}: the retired seat's name must not survive on a prose face`,
+    ).not.toContain(RETIRED_SKILL_NAME);
+  }
+});
+
+test("the retired skill name survives nowhere but this pin's own citation", () => {
+  // The constant above IS the name being retired, so this file is the one citation the scan
+  // expects. Anywhere else the same bytes are a statement that the seat still ships.
+  const self = path.relative(REPO, fileURLToPath(import.meta.url));
+  const hits = RETIRED_NAME_TREES.flatMap((tree) =>
+    textFilesUnder(tree)
+      .filter((abs) => readFileSync(abs, "utf8").includes(RETIRED_SKILL_NAME))
+      .map((abs) => path.relative(REPO, abs)),
+  );
+  expect(hits, `the retired skill name survives in: ${hits.join(", ")}`).toEqual([self]);
 });

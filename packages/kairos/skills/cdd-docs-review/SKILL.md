@@ -48,7 +48,13 @@ flowchart TD
   B --> C{defect?}
   C -->|clean| E((APPROVED: clean))
   C -->|defect found| D[carry]
-  D --> F((APPROVED: findings))
+  D -->|dispatch round| F((findings carried))
+  D -->|author-side self-check| G((defects fixed in place))
+  A -->|missing input| X((BLOCKED: named blocking reason))
+  B -->|unanswerable question| X
+  C -->|incomplete judgement| X
+  D -->|refused carrier field| X
+  X -->|return to judge| B
 ```
 
 ## Node Definitions
@@ -62,7 +68,7 @@ flowchart TD
 
 ### `judge`
 
-- **Do**: Judge the target on three faces, in this order — **world face**: every tree fact the document states, and for each one whether the symbol or path exists, how many places state it, and who writes it, who reads it, at which step is it folded away; **self-consistency face**: the same fact's second statement, whether that second home is the bilingual README pair, a doc comment, two adjacent sentences or a count against the items it counts; **contract-conformance face**: never re-judge the contract — the decisions the engine already renders stand as given, and this face only asks whether the prose agrees with the decision. Then answer the eleven numbered questions above, one by one, against the same reading. Then hold the failure catalogue below as identification questions — a document exhibiting one is defective even when every face read green:
+- **Do**: Judge the target on three faces, in this order — **world face**: every tree fact the document states, and for each one whether the symbol or path exists, how many places state it, and who writes it, who reads it, at which step is it folded away; **self-consistency face**: the same fact's second statement, whether that second home is the bilingual README pair, a doc comment, two adjacent sentences or a count against the items it counts; **contract-conformance face**: never re-judge the contract — the decisions the engine already renders stand as given, and this face only asks whether the prose agrees with the decision. In a dispatch round, then answer the eleven numbered questions above, one by one, against the same reading. Then hold the failure catalogue below as identification questions — a document exhibiting one is defective even when every face read green:
   - **An assertion the tree does not support** — does this sentence survive a check against the tree as it stands?
   - **One fact, two statements** — do both statements still agree, and would the reader go wrong if only one were taken?
   - **A criterion narrower than what it governs** — does the rule cover every case it claims, or only the case its author had in mind?
@@ -71,7 +77,7 @@ flowchart TD
   - **A number counted from prose** — where was this count read from, and does it move the day the thing it counts moves?
   - **A gate that passes because it does nothing** — could this check stay green on the very violation it names?
 - **Read**: the target document; the tree facts it asserts; the criteria rows the round context named
-- **Exit**: every face read, every numbered question answered and the failure catalogue walked → `defect?`
+- **Exit**: every face read, in a dispatch round every numbered question answered, and the failure catalogue walked → `defect?`
 - **Fail**: a question cannot be answered from the inputs the round context named → BLOCKED (report the question and the input it needs)
 
 ### `defect?`
@@ -85,7 +91,7 @@ flowchart TD
 
 - **Do**: Dispatch round — one finding per defect, each carrying its summary, the tree fact it rests on, the severity the round context's rubric assigns and the `lens` field from the criteria row that raised it; write them into the round's findings carrier and stop. Author-side self-check — fix the defect in place in the document under review, in this round, and read the touched clause back.
 - **Read**: the judgement record; the carrier schema the round context names (a dispatch round only)
-- **Exit**: findings written, or defects fixed in place → the APPROVED terminal
+- **Exit**: findings written → the `findings carried` terminal (dispatch round); defects fixed in place → the `defects fixed in place` terminal (author-side self-check)
 - **Fail**: the carrier refuses a finding (a required field missing or mistyped) → BLOCKED (report the refused field, never a carrier the schema does not accept)
 
 ## Invariants

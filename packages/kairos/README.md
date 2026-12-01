@@ -14,7 +14,7 @@ kairos is the distribution vehicle for a cdd-first methodology: it packages **co
 
 ## Skills
 
-Six skills share the `cdd-*` family name. Five carry a phase of the chain; `cdd-report` stands outside it.
+Six skills share the `cdd-*` family name. Five carry a phase of the chain; `cdd-docs-review` stands outside it.
 
 | Skill | Type | Description |
 |-------|------|-------------|
@@ -23,7 +23,7 @@ Six skills share the `cdd-*` family name. Five carry a phase of the chain; `cdd-
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
-| `cdd-report` | Utility | Files one aggregate GitHub issue for CDD-session bugs and enhancement opportunities (gh CLI, dedup-aware); one-shot chain; manual trigger |
+| `cdd-docs-review` | Utility | Files one aggregate GitHub issue for CDD-session bugs and enhancement opportunities (gh CLI, dedup-aware); one-shot chain; manual trigger |
 
 Every orchestrator presents its artifact — together with the self-check conclusion that approved it — and stops for your explicit approval before its first dispatch.
 

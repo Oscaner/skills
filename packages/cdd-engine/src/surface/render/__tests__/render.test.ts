@@ -7,7 +7,7 @@
 // face (the one `next:` / `checked:` / refusal assembly), the wave board, the board (two
 // display states, the tree fact block, the artifact inventory, the program layout), the brief
 // (the projection a wave line binds and the bytes its child reads), the preview's three blocks,
-// the issue contract, the init exits and the usage table.
+// the init exits and the usage table.
 //
 // Every fixture value is built here, from the same declared shapes the renderers read, so the
 // suite measures the renderer and never this repository's own documents.
@@ -45,7 +45,6 @@ import { BriefRenderer } from "../brief.ts";
 import { Capsule } from "../capsule.ts";
 import { type GraphTree, GraphView } from "../graph.ts";
 import { type InitFacts, InitRenderer } from "../init.ts";
-import { IssueBodyRenderer } from "../issue.ts";
 import { Preview, type PreviewPass } from "../preview.ts";
 import { RouteRenderer, type RouteStop } from "../route.ts";
 import { PromptBandsRenderer, REVIEW_VARIANTS, TEMPLATE_PROMPT, WORK_MODES } from "../templates.ts";
@@ -312,6 +311,35 @@ describe("the prompt bands", () => {
     for (const mode of ["fix", "docs-fix"] as const) {
       const band = renderer.prompt(mode);
       for (const phrase of owed) expect(band, `${mode}: ${phrase}`).toContain(phrase);
+    }
+  });
+
+  // The review band's SHAPE — one expected line count per target type, typed here because
+  // the three blocks it composes (`REVIEW_FRAME`, the two derived lines, `REVIEW_TAIL`) are
+  // module-private: an inserted sentence moves a count even when it mentions none of the
+  // five obligations below, while a presence count alone would stay green and the band would
+  // then hand a dispatched child a second assignment beside its ref. Uniqueness is the line
+  // count's job; the five phrases only pin survival.
+  it("renders each review band at its pinned line count with the five obligations intact", () => {
+    const renderer = new PromptBandsRenderer();
+    const counts: Readonly<Record<string, number>> = {
+      wave: 42,
+      branch: 42,
+      "phase-spec": 41,
+      "single-spec": 41,
+      plan: 41,
+      overall: 43,
+    };
+    const owed = ["Read-only", "Single agent", "The engine derives the conclusion"];
+    const owedPaths = ["OUTPUT_HANDOFF", "scratch/"];
+    // Every declared type owes a count, and no count lands on a type the table does not hold.
+    expect(Object.keys(counts).sort()).toEqual([...TARGET_TYPE_VALUES].sort());
+    for (const type of TARGET_TYPE_VALUES) {
+      const band = renderer.review(type);
+      expect(band.split("\n").length, `${type}: band line count`).toBe(counts[type]);
+      for (const phrase of [...owed, ...owedPaths]) {
+        expect(band.includes(phrase), `${type} carries no "${phrase}"`).toBe(true);
+      }
     }
   });
 });
@@ -1334,107 +1362,6 @@ describe("the preview", () => {
   });
 });
 
-describe("the issue body and its contract", () => {
-  const issue = new IssueBodyRenderer(words);
-
-  /** One legal payload — the smallest shape the contract accepts. */
-  const payload = (): Record<string, unknown> => ({
-    harness: "claude",
-    findings: [
-      {
-        type: "bug",
-        lang: "en",
-        context: "context",
-        problem: "problem",
-        impact: "impact",
-        suggestedFix: "fix",
-        meta: { skill: "cdd-dev", step: "implement" },
-      },
-    ],
-    related: {
-      open: [{ issue: 1, component: "cdd-engine", reason: "same cell" }],
-      closed: [{ issue: 9 }],
-      program: { issue: 2 },
-    },
-  });
-
-  it("renders a legal payload on stdout with exit 0", () => {
-    const report = issue.report(JSON.stringify(payload()));
-    expect(report.stream).toBe("stdout");
-    expect(report.exitCode).toBe(0);
-    expect(report.text).toBe(
-      [
-        "# CDD aggregate issue",
-        "",
-        "- Harness: claude",
-        "",
-        "## Context",
-        "",
-        "context",
-        "",
-        "## Problem",
-        "",
-        "problem",
-        "",
-        "## Impact",
-        "",
-        "impact",
-        "",
-        "## Suggested fix",
-        "",
-        "fix",
-        "",
-        "- Skill: cdd-dev",
-        "- Step: implement",
-        "",
-        "## Dedup",
-        "- Dedup → #1 (open)：cdd-engine · same cell",
-        "",
-        "## Related",
-        "- Regression / follow-up of #9 (closed)",
-        "- Program: #2",
-        "",
-      ].join("\n"),
-    );
-  });
-
-  it("accepts an extra key — the contract reads the fields, it is not a closed object", () => {
-    const withExtra = { ...payload(), unmodelled: { anything: true } };
-    expect(issue.report(JSON.stringify(withExtra)).exitCode).toBe(0);
-  });
-
-  it("refuses malformed JSON on ONE line, exit 1", () => {
-    const report = issue.report("{ not json");
-    expect(report.stream).toBe("stderr");
-    expect(report.exitCode).toBe(1);
-    expect(report.text.split("\n").filter((line) => line !== "")).toHaveLength(1);
-    expect(report.text.startsWith("cdd issue render: invalid input JSON — ")).toBe(true);
-  });
-
-  it("refuses missing keys and type errors as one indented line per violation, exit 1", () => {
-    const { harness: _harness, findings: _findings, ...rest } = payload();
-    const report = issue.report(JSON.stringify({ ...rest, findings: [{ type: "bug" }] }));
-    expect(report.exitCode).toBe(1);
-    const lines = report.text.split("\n");
-    expect(lines[0]).toBe("cdd issue render: invalid input:");
-    expect(lines[1]?.startsWith("  harness: ")).toBe(true);
-    expect(report.text).toContain("  findings[0].lang: ");
-    expect(report.text).toContain("  findings[0].meta: ");
-    expect(report.text).not.toContain("invalid input JSON");
-  });
-
-  it("refuses a malformed related tail with its field path", () => {
-    const report = issue.report(JSON.stringify({ ...payload(), related: { open: "nope" } }));
-    expect(report.exitCode).toBe(1);
-    expect(report.text).toContain("related.open: array of open hits expected");
-  });
-
-  it("derives the type and language vocabularies from one declaration", () => {
-    expect(issue.types).toEqual(words.issueTypes());
-    expect(issue.langs()).toContain("en");
-  });
-});
-
 describe("the init face's four exits", () => {
   const renderer = new InitRenderer();
   const steps: readonly ProvisionStep[] = [
@@ -1662,7 +1589,7 @@ describe("the surface door", () => {
     }
   });
 
-  it("routes a misuse through the usage face and the body through the issue face", async () => {
+  it("routes a misuse through the usage face and names the brief off the frame", async () => {
     const cli = new Cli({ clock: CLOCK, usageLine: (path) => `Usage: cdd ${path}` });
     expect(
       cli.usageReport({ kind: "usage", reason: { kind: "read-failure", target: "a.md" } }).text,
@@ -1670,7 +1597,6 @@ describe("the surface door", () => {
     expect(
       cli.usageReport({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }, "board").text,
     ).toBe("Usage: cdd board\nerror: cdd board: pass --plan and/or --spec\n");
-    expect(cli.issueReport("{ not json").exitCode).toBe(1);
     expect(cli.briefName(passFrame())).toBe("tasks-1-brief.md");
   });
 });
@@ -1700,7 +1626,7 @@ describe("the render folder's wording discipline", () => {
 
   it("carries no copy of a word-table row in the render modules that read the table", () => {
     const readers = renderSources().filter(
-      (source) => !["templates.ts", "issue.ts", "init.ts"].includes(source.rel),
+      (source) => !["templates.ts", "init.ts"].includes(source.rel),
     );
     expect(readers.length).toBeGreaterThan(0);
     for (const row of proseRows()) {

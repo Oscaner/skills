@@ -80,8 +80,15 @@ export interface ReviewDispatchRow {
 export interface DispatchTable {
   /** The implement phase's reference key. */
   implement: string;
-  /** The review phase rows — the task/branch reference keys. */
-  review: Readonly<Record<"wave" | "branch", ReviewDispatchRow>>;
+  /** The review phase rows, keyed by the target type. The six target-type words ARE the key
+   *  domain here, spelled as a literal union rather than left open as a string map: the frame
+   *  resolves `frame.type`, so a row hung on any other key (the review KIND `spec`, the natural
+   *  slip) is a row no frame ever reads, and the union turns that into a compile error at the
+   *  table's own `satisfies` instead of a silent miss. `run/dispatch/frame-assembly.ts`
+   *  re-pins the domain through the runtime vocabulary on the consumer side. */
+  review: Readonly<
+    Record<"phase-spec" | "single-spec" | "plan" | "overall" | "wave" | "branch", ReviewDispatchRow>
+  >;
 }
 
 /** The per-harness slash forms of one reference key. */
@@ -123,14 +130,18 @@ export const HOSTS = {
 } as const satisfies Readonly<Record<HostId, HostRow>>;
 
 /** The dispatch table — the phase/type → skill-ref resolution. The fix face carries no
- *  skill ref (its discipline rides the fix prompt's typed instructions); a spec/plan
- *  review resolves no skill ref either (the review criteria ride the prompt's criteria
- *  body). */
+ *  skill ref (its discipline rides the fix prompt's typed instructions); the six review
+ *  rows split two ways, the two node faces onto the code review and the four document
+ *  faces onto the document review. */
 export const DISPATCH = {
   implement: "mattpocock-skills:implement",
   review: {
     wave: { ref: "mattpocock-skills:code-review" },
     branch: { ref: "mattpocock-skills:code-review" },
+    "phase-spec": { ref: "kairos:cdd-docs-review" },
+    "single-spec": { ref: "kairos:cdd-docs-review" },
+    plan: { ref: "kairos:cdd-docs-review" },
+    overall: { ref: "kairos:cdd-docs-review" },
   },
 } as const satisfies DispatchTable;
 
@@ -147,7 +158,7 @@ export const REF_KEYS = [
   "kairos:cdd-plan",
   "kairos:cdd-dev",
   "kairos:cdd-close",
-  "kairos:cdd-report",
+  "kairos:cdd-docs-review",
 ] as const;
 
 /** One reference key. */

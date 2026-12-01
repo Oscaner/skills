@@ -655,17 +655,6 @@ export const GUARD_BAN_WORDS = {
 /** One guard-ban family. */
 export type GuardFamily = keyof typeof GUARD_BAN_WORDS;
 
-// ---------------------------------------------------------------------------
-// issue types
-// ---------------------------------------------------------------------------
-
-/** The issue type set — the ONE source an issue body's `types` derives from (a consumer's
- *  declared type domain reads this, never a second hand-written list). */
-export const ISSUE_TYPES = ["bug", "enhancement", "chore"] as const;
-
-/** One issue type. */
-export type IssueType = (typeof ISSUE_TYPES)[number];
-
 /**
  * Words — the word table's access face. Invariant: every accessor answers a row of `WORDS`
  * (or a row of it filled), so a caller never holds a second copy of a byte this table owns.
@@ -913,11 +902,6 @@ export class Words {
   /** The fix hop's readback sentence, with the rulings sidecar's path in its slot. */
   fixReadbackWord(path: string): string {
     return WORDS.route.fixReadback.replace("{path}", path);
-  }
-
-  /** The issue type set — derived from its ONE declaration, never re-typed. */
-  issueTypes(): readonly IssueType[] {
-    return ISSUE_TYPES;
   }
 
   /** The guard ban rows of one family. */

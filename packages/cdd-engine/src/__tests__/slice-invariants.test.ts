@@ -227,14 +227,145 @@ describe("the entry classes state their slice's invariant, judged by content", (
 // ② the depth criterion
 // ---------------------------------------------------------------------------
 
-/** The prototype's function-valued members — a forwarding row. The constructor is not a row,
+/** The one-field value type the return-type arm hands back — a method whose signature ends in an
+ *  object type rather than in a bare name. */
+interface Stamp {
+  readonly count: number;
+}
+
+/** The prototype's function-valued members — one candidate row. The constructor is not a row,
  *  an accessor carries no `value` and so is not a row, and an injected collaborator is an
  *  instance field and so never reaches the prototype. */
-const forwardingRowsOf = (entry: { readonly prototype: object }): readonly string[] =>
+const rowsOf = (entry: { readonly prototype: object }): readonly string[] =>
   Object.getOwnPropertyNames(entry.prototype).filter((name) => {
     if (name === "constructor") return false;
     return typeof Object.getOwnPropertyDescriptor(entry.prototype, name)?.value === "function";
   });
+
+/** The three quote characters a source's literals open with — a brace or a paren inside one is
+ *  text, never structure. */
+const QUOTES = new Set(['"', "'", "`"]);
+
+/** The index just past the comment opening at `start` — a line comment or a block one. */
+const pastComment = (source: string, start: number): number => {
+  if (source[start + 1] === "/") {
+    const end = source.indexOf("\n", start);
+    return end === -1 ? source.length : end + 1;
+  }
+  const end = source.indexOf("*/", start + 2);
+  return end === -1 ? source.length : end + 2;
+};
+
+/** The index just past the quoted literal opening at `start`. */
+const pastLiteral = (source: string, start: number): number => {
+  const quote = source[start] ?? "";
+  let index = start + 1;
+  while (index < source.length) {
+    if (source[index] === "\\") {
+      index += 2;
+      continue;
+    }
+    if (source[index] === quote) return index + 1;
+    index += 1;
+  }
+  return source.length;
+};
+
+/** The index of the `)` closing the source's PARAMETER list — the first one where the depth the
+ *  opening `(` began returns to zero. Scanning rather than `indexOf(")")` keeps a parameter's own
+ *  braces inside the signature they belong to: `acquire(record, options = {})` is one signature,
+ *  not a body that starts inside the argument list. */
+const signatureEndOf = (source: string): number => {
+  let index = source.indexOf("(");
+  let depth = 0;
+  while (index !== -1 && index < source.length) {
+    const char = source[index] ?? "";
+    if (char === "/" && (source[index + 1] === "/" || source[index + 1] === "*")) {
+      index = pastComment(source, index);
+    } else if (QUOTES.has(char)) {
+      index = pastLiteral(source, index);
+    } else {
+      if (char === "(") depth += 1;
+      if (char === ")") {
+        depth -= 1;
+        if (depth === 0) return index;
+      }
+      index += 1;
+    }
+  }
+  return -1;
+};
+
+/** The index of the `}` matching the `{` at `open`, counting structure only. */
+const closingBraceOf = (source: string, open: number): number => {
+  let index = open;
+  let depth = 0;
+  while (index < source.length) {
+    const char = source[index] ?? "";
+    if (char === "/" && (source[index + 1] === "/" || source[index + 1] === "*")) {
+      index = pastComment(source, index);
+    } else if (QUOTES.has(char)) {
+      index = pastLiteral(source, index);
+    } else {
+      if (char === "{") depth += 1;
+      if (char === "}") {
+        depth -= 1;
+        if (depth === 0) return index;
+      }
+      index += 1;
+    }
+  }
+  return -1;
+};
+
+/** One row's body as the entry file writes it: `Function.prototype.toString` answers a class
+ *  method's source, so the body is what sits between the two braces that bound it — the last
+ *  character of the source is the body's own `}`, and the `{` whose matching `}` is that one
+ *  opens it. The search begins after the signature's closing paren, so a parameter carrying an
+ *  object type (`options: { readonly recover?: boolean } = {}`) no longer lends its brace to the
+ *  cut, and a candidate `{` that closes before the last character — an object return type — is
+ *  passed over. Residual limit, stated rather than implied: a regex literal holding an unbalanced
+ *  brace or paren would still mislead the scan, and no entry class in this tree writes one. */
+const bodyOf = (entry: { readonly prototype: object }, row: string): string => {
+  const method = (entry.prototype as Record<string, unknown>)[row];
+  if (typeof method !== "function") return "";
+  const source = method.toString();
+  const end = source.replace(/\s+$/, "").length - 1;
+  if (source[end] !== "}") return "";
+  const from = signatureEndOf(source) + 1;
+  for (let open = source.indexOf("{", from); open !== -1 && open < end; ) {
+    if (closingBraceOf(source, open) === end) {
+      return source
+        .slice(open + 1, end)
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+    open = source.indexOf("{", open + 1);
+  }
+  return "";
+};
+
+/** A hand-off row's body: one `return`, one statement — the method hands a single value back and
+ *  the entry contributes nothing but the call. A body that also loops, switches or catches
+ *  carries a second `;`, so it implements its row in place and is not a hand-off. */
+const HAND_OFF = /^return [^;]*;$/;
+
+/** Whether one row hands its work to another owner. The judgment is DERIVED from the entry
+ *  class's own bodies: a name list of own rows is a second copy of the entry, and it stops
+ *  seeing a hand-off the moment that hand-off borrows an excluded name (`report` inside `run/`,
+ *  say), which is a row the depth bound would then never count. */
+const isHandOff = (entry: { readonly prototype: object }, row: string): boolean =>
+  HAND_OFF.test(bodyOf(entry, row));
+
+/** The rows that forward to a module — the hand-offs. */
+const forwardedRowsOf = (entry: { readonly prototype: object }): readonly string[] =>
+  rowsOf(entry).filter((row) => isHandOff(entry, row));
+
+/** The entry's OWN rows — the behaviours the entry implements itself rather than handing over.
+ *  On the surface door that is `run` · `report` · `progress`: rows, but not forwarders, which
+ *  is why the criterion keeps them out of the numerator. */
+const ownRowsOf = (entry: { readonly prototype: object }): readonly string[] =>
+  rowsOf(entry).filter((row) => !isHandOff(entry, row));
 
 /** One slice's non-test modules, the entry's own file excluded: the entry is where the rows
  *  live, not a module that backs them. */
@@ -261,27 +392,34 @@ const SLICE_DEPTHS: readonly SliceDepth[] = [
   { slice: "surface", entry: Cli, name: "Cli" },
 ];
 
-/** The criterion: a slice's forwarding rows never outnumber the modules that back them. */
-const exceedsDepth = (rows: readonly string[], files: readonly string[]): boolean =>
-  rows.length > files.length;
+/** The criterion: a slice's HAND-OFF rows never outnumber the modules that back them. The rows
+ *  the entry implements itself are out of the numerator by derivation, so an entry's own surface
+ *  cannot stand in for a forwarder that has no module behind it.
+ *
+ *  The bound is a count of hand-offs against a count of modules, not a per-row backing map, so a
+ *  slice with spare modules keeps a margin: `surface/` is the tight one at 17 hand-offs against
+ *  19 modules, which is what leaves the last arm something to overflow. A wider margin is a
+ *  wider blind spot and belongs stated here rather than implied by a constant. */
+const exceedsDepth = (forwarded: readonly string[], files: readonly string[]): boolean =>
+  forwarded.length > files.length;
 
 describe("a slice's entry forwards one row per module, never more", () => {
   for (const row of SLICE_DEPTHS) {
     it(`${row.slice}/#${row.name} stays within its own implementation count`, () => {
-      const rows = forwardingRowsOf(row.entry);
+      const forwarded = forwardedRowsOf(row.entry);
       const files = implementationFilesOf(row.slice);
       expect(files.length, `${row.slice}/ backs nothing — the read is not empty`).toBeGreaterThan(
         0,
       );
       expect(
-        rows.length,
-        `${row.slice}/#${row.name} forwards ${rows.join(", ")}`,
+        forwarded.length,
+        `${row.slice}/#${row.name} forwards ${forwarded.join(", ")}`,
       ).toBeLessThanOrEqual(files.length);
     });
   }
 
   it("counts prototype functions only — not the constructor, an accessor, an injected field", () => {
-    const rows = forwardingRowsOf(Cli);
+    const rows = rowsOf(Cli);
     expect(rows).not.toContain("constructor");
     // An accessor is on the prototype and is NOT a row: `get program` is the builder
     // implementation's read-only handle, not a line of its own.
@@ -291,19 +429,69 @@ describe("a slice's entry forwards one row per module, never more", () => {
     const injected = Object.keys(new Cli());
     expect(injected.length).toBeGreaterThan(0);
     for (const field of injected) expect(rows).not.toContain(field);
-    // The facade's own command / output / progress rows ARE rows: dropping them would put
-    // the count below the module count and the boundary arm could no longer go red.
-    for (const row of ["run", "report", "progress"]) expect(rows).toContain(row);
+  });
+
+  it("finds the entry's own rows by their bodies, and its hand-offs beside them", () => {
+    // The facade's command / output / progress rows ARE rows — they are simply not forwarders,
+    // and the derived set is what says so: each one's body implements the row in place, while a
+    // one-line delegation sits in the forwarded set instead.
+    const own = ownRowsOf(Cli);
+    for (const row of ["run", "report", "progress"]) expect(own).toContain(row);
+    expect(forwardedRowsOf(Cli)).not.toContain("run");
+    expect(forwardedRowsOf(Cli)).toContain("capsuleRows");
+    expect(own).not.toContain("capsuleRows");
+  });
+
+  it("counts a hand-off that borrows an own row's name — the name is not the judgment", () => {
+    // The shape the typed-over exclusion missed: a slice whose hand-off is spelled `report`, a
+    // name that used to be dropped from the numerator in EVERY slice. The derivation reads the
+    // body, so the borrowed name changes nothing.
+    const inner = { report: (): number => 0, progress: (): number => 0 };
+    class Borrowing {
+      readonly #inner = inner;
+      report(): number {
+        return this.#inner.report();
+      }
+      progress(): number {
+        return this.#inner.progress();
+      }
+    }
+    expect(forwardedRowsOf(Borrowing)).toEqual(["report", "progress"]);
+    expect(ownRowsOf(Borrowing)).toEqual([]);
+  });
+
+  it("reads a body past the braces its signature and its return type bring", () => {
+    // Two shapes the tree already writes. The first is `run/dispatch/inflight.ts#InFlight#acquire`'s
+    // own signature: `options: { readonly recover?: boolean } = {}` puts a brace inside the
+    // parameter list, so a cut at the source's first brace lands in the signature and the
+    // delegation stops matching. The second is an object return type — a `{` before the body's
+    // own, whose matching `}` is not the source's last character.
+    const inner = { report: (): Stamp => ({ count: 1 }), progress: (): number => 0 };
+    class Shaped {
+      readonly #inner = inner;
+      report(_options: { readonly loud?: boolean } = {}): Stamp {
+        return this.#inner.report();
+      }
+      progress(): number {
+        return this.#inner.progress();
+      }
+    }
+    expect(forwardedRowsOf(Shaped)).toEqual(["report", "progress"]);
+    expect(ownRowsOf(Shaped)).toEqual([]);
+    expect(bodyOf(Shaped, "report")).toBe("return this.#inner.report();");
   });
 
   it("goes red one row past the count, and green when that row's module lands with it", () => {
-    const rows = forwardingRowsOf(Cli);
+    const forwarded = forwardedRowsOf(Cli);
     const files = implementationFilesOf("surface");
-    // Today `surface/` is the one slice where the two sides are equal, which is why this is
-    // where the boundary arm bites; the other three sit below their own count.
-    expect(exceedsDepth(rows, files)).toBe(false);
-    expect(exceedsDepth([...rows, "anExtraRow"], files)).toBe(true);
-    expect(exceedsDepth([...rows, "anExtraRow"], [...files, "render/extra.ts"])).toBe(false);
+    // `surface/` sits closest to its own count of the four slices, which is where the boundary
+    // arm can still bite. The overflow is derived from the gap rather than typed, so the arm
+    // keeps measuring the criterion instead of a remembered slack.
+    const slack = files.length - forwarded.length;
+    const overflow = Array.from({ length: slack + 1 }, (_, index) => `unbackedRow${index}`);
+    expect(exceedsDepth(forwarded, files)).toBe(false);
+    expect(exceedsDepth([...forwarded, ...overflow], files)).toBe(true);
+    expect(exceedsDepth([...forwarded, ...overflow], [...files, "render/extra.ts"])).toBe(false);
   });
 });
 

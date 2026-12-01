@@ -9,7 +9,7 @@ Guidance for coding agents in this repository. `CLAUDE.md` is a symlink to this 
 The home of **CDD (continuously-discovered development)** and the vehicle that distributes it: the practice encoded as skills and driven by the `cdd` engine, released as installable plugins for Claude Code and pi. The marketplace is **Package-as-source** — each `package.json#oscaner` is the single source of truth for its plugin, and every consumer manifest is derived from it.
 
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family plus the engine.
-- `packages/cdd-engine/` — the eight-command `cdd` CLI: implement / review / fix / base / schema / issue / board / init.
+- `packages/cdd-engine/` — the seven-command `cdd` CLI: implement / review / fix / base / schema / board / init.
 - Superpowers and mattpocock-skills are **upstream third-party** plugins — never vendored here; they install via their own official commands. kairos orchestrators reference their skills as `/`-prefixed `plugin:skill` names.
 
 ## Toolchain
@@ -21,11 +21,11 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 
 | Path | Owns |
 |---|---|
-| `packages/kairos/skills/` | the six skills (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-plan` · `cdd-report` · `cdd-spec-writer`) — `SKILL.md` + optional `docs/` |
+| `packages/kairos/skills/` | the six skills (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-review` · `cdd-plan` · `cdd-spec-writer`) — `SKILL.md` + optional `docs/` |
 | `packages/kairos/tests/` | the kairos suite (skill anatomy, word faces, behaviour trees, pi-package contract) |
 | `packages/cdd-engine/src/` | engine source: four slices `docs/` `env/` `run/` `surface/` + `bin.ts` (composition root) |
 | `packages/cdd-engine/src/<slice>/__tests__/` | engine tests, colocated per slice |
-| `packages/cdd-engine/templates/report/` | shipped templates, incl. `issue-body.json` — the **only** source of the repo's issue forms |
+| `templates/report/` | the repo-side issue-body template, `issue-body.json` — the **only** source of the repo's issue forms |
 | `scripts/` | repo automation: `run.ts` (emit / emit-check / version-sync), `emit.ts`, `lib/`; tests in `scripts/__tests__/` |
 | `docs/kairos/{overalls,specs,plans}/` | internal program docs (Chinese) |
 | `docs/diagrams/` | bilingual diagrams — see below, the HTML is generated |
@@ -84,13 +84,13 @@ Kairos skills invoke `npx -y @oscaner-skills/cdd-engine@latest <subcommand>` —
 | `.claude-plugin/` (whole dir) | first-party `package.json#oscaner` rows |
 | `packages/kairos/.claude-plugin/plugin.json` | `packages/kairos/package.json` |
 | `marketplace/source.json` | the derived first-party registry |
-| `.github/ISSUE_TEMPLATE/{bug_report,enhancement}.yml` | `packages/cdd-engine/templates/report/issue-body.json` |
+| `.github/ISSUE_TEMPLATE/{bug_report,enhancement}.yml` | `templates/report/issue-body.json` |
 
 Hand-maintained neighbours (safe to edit): `marketplace/README.md`, `marketplace/source.schema.json`.
 
 Also generated / off-limits: `packages/cdd-engine/dist/` (build output, gitignored), `docs/diagrams/*.html` (and the Archify gate receipts, gitignored — machine-specific). Regenerate diagrams with `pnpm run emit` — the same batch as every other generated product, rendered from `docs/diagrams/src/*.json`; [`docs/diagrams/README.md`](docs/diagrams/README.md) carries the manual `archify finalize` full-gate command. Never hand-edit the HTML.
 
-**Re-emit triggers:** any first-party `package.json#oscaner` or version change, a change to `packages/cdd-engine/templates/report/issue-body.json`, or a change to `docs/diagrams/src/*.json` → `pnpm run emit`, then commit the result. `pnpm run emit:check` is the gate (exit 1 on drift).
+**Re-emit triggers:** any first-party `package.json#oscaner` or version change, a change to `templates/report/issue-body.json`, or a change to `docs/diagrams/src/*.json` → `pnpm run emit`, then commit the result. `pnpm run emit:check` is the gate (exit 1 on drift).
 
 No hand-written version literals in shipped docs: the README plugin table must not carry a version (a kairos-suite probe enforces it). Version single source = `package.json` → emit products → npm.
 

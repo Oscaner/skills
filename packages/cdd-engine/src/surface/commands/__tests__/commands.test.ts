@@ -4,7 +4,7 @@
 //   · the declaration: one flag spelling per row, the `--type` domain derived rather than
 //     typed, the scope rows derived from the command scopes, and no flag row carrying a
 //     reason of its own (a reason on a flag row would be a field no reader reaches);
-//   · the eight shells: each does three things — read the parsed cells, call ONE entry, hand
+//   · the seven shells: each does three things — read the parsed cells, call ONE entry, hand
 //     the value over — with the `schema` shell the one declared two-entry exception;
 //   · the three misuse layers, kept apart because their bytes are: the parse layer's single
 //     line, the conditional-required layer's single line, and the body layer's usage line
@@ -58,7 +58,6 @@ import {
 import { FixCommand } from "../fix.ts";
 import { ImplementCommand } from "../implement.ts";
 import { InitCommand } from "../init.ts";
-import { IssueCommand } from "../issue.ts";
 import { CommandTreeBuilder, ScopeGuard } from "../projection.ts";
 import { ReviewCommand } from "../review.ts";
 import { SchemaCommand } from "../schema.ts";
@@ -187,14 +186,13 @@ class Harness {
 }
 
 describe("the declaration", () => {
-  it("declares the eight command words and one row per flag spelling", () => {
+  it("declares the seven command words and one row per flag spelling", () => {
     expect(CLI_COMMANDS.map((spec) => spec.name)).toEqual([
       "implement",
       "review",
       "fix",
       "base",
       "schema",
-      "issue",
       "board",
       "init",
     ]);
@@ -391,28 +389,6 @@ describe("the shells — three actions and no fourth", () => {
     });
     shell.run(parsed({ commandPath: "base get", leaf: "get", args: { plan: "p.md" } }));
     expect(report.outcomes[0]?.outcome).toEqual(refusal);
-  });
-
-  it("issue: one stdin read, one render, one report", () => {
-    const reads: string[] = [];
-    const renderer = {
-      report: (stdin: string) => {
-        reads.push(stdin);
-        return { stream: "stdout" as const, text: "body\n", exitCode: 0 };
-      },
-    };
-    const report = new RecordingReporter();
-    const shell = new IssueCommand({
-      renderer: renderer as never,
-      stdin: () => '{"type":"bug"}',
-      report,
-    });
-    shell.run(parsed({ commandPath: "issue render", leaf: "render" }));
-    expect(reads).toEqual(['{"type":"bug"}']);
-    expect(report.outcomes[0]?.outcome).toEqual({
-      kind: "issue-report",
-      report: { stream: "stdout", text: "body\n", exitCode: 0 },
-    });
   });
 
   it("init: one plan, one onStep per step BEFORE its spawn, and the failure report from apply's code", async () => {
@@ -1091,7 +1067,6 @@ describe("the skeleton landing", () => {
       const harness = new Harness({
         documents,
         relative: (raw) => raw as RepoPath,
-        stdin: () => "",
       });
       const code = await harness.cli.run(["schema", "get", "plan", "--output", "skeleton", target]);
       expect(code).toBe(0);

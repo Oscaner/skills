@@ -16,7 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILLS_ROOT = path.resolve(HERE, "..", "skills");
 
 // The loop-family carriers — the four skills whose review-fix rhythm carries the clean-tree
-// obligation (cdd-close ends at the finish gate and cdd-report is a one-shot chain — neither has a
+// obligation (cdd-close ends at the finish gate and cdd-docs-review is a one-shot review procedure — neither has a
 // review-fix loop and both are intentionally not in the set).
 const CARRIERS = ["cdd-spec-writer", "cdd-plan", "cdd-dev", "cdd-design"];
 

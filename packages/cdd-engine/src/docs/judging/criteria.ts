@@ -262,8 +262,11 @@ const docCharterAxes = (guide: string): string =>
   `Follow URC: single-cycle, lens-tagged findings (scope/inventory/dependency/acceptance/boundary) — judge the charter as a program charter, on six criteria and nothing it does not own. (1) Scope is a program increment — every phase's Scope names what the PROGRAM gains there (a capability, a boundary, a contract), never implementation detail such as a file list or a step-by-step walkthrough; a scope that descends to code is a scope finding. (2) Inventory, graph and order agree — every Phase inventory row has a Dependency graph node and every node a row, each edge is marked hard or soft and matches the row's Dependency cell, and the documented execution order is one the edges allow: a soft edge that hides a serial dependency, or an order no edge set permits, is a dependency finding. (3) Acceptance cells are phase-judgeable — each row's acceptance names an outcome a reviewer can decide when that phase closes, never a placeholder (TBD, a restated goal, a criterion only the program's end can settle); an undecidable cell is an acceptance finding. (4) Non-goals fence the program — every registered phase sits inside the boundary the Non-goals draw, and a non-goal drawn so loosely that it excludes nothing is a boundary finding. (5) The change record is a decision record — each entry states what was decided and why (its decision id where the program keeps one), never a work log of rounds and dispatches; a diary entry is an inventory finding. (6) Ledger and reality agree — a phase the tree shows closed is marked Done, a phase still in flight is not, and work no registered phase carries never appears as a delivered increment; a drift between the inventory and the tree is an inventory finding. ${guide}`;
 
 /** One lens question row — the `(review kind, lens)` cells it answers. `reviewKinds` is
- *  multi-valued exactly where kinds share one question: the wave / branch four carry both,
- *  so their text is stored once and expanded per kind. */
+ *  multi-valued exactly where kinds share one row: the wave / branch four carry both, so
+ *  their text is stored once and expanded per kind. The `question` cell is the two node
+ *  faces' own prose; on the document faces the row carries only its identity and its lens,
+ *  because the question is the shipped review procedure's to state — a prompt that printed
+ *  it twice would be a second copy of a sentence a procedure already owns. */
 export interface LensQuestionRow {
   /** The row's stable identity — shared rows are referenced by both their kinds. */
   readonly id: string;
@@ -271,8 +274,9 @@ export interface LensQuestionRow {
   readonly reviewKinds: readonly ReviewKind[];
   /** The lens the question judges under (the label every finding carries). */
   readonly lens: string;
-  /** The question — what counts as crossing into functional impact under this lens. */
-  readonly question: string;
+  /** The question — what counts as crossing into functional impact under this lens. The two
+   *  node faces carry it; the document faces answer it from the review procedure instead. */
+  readonly question?: string;
   /** The question's execution surface — always the rendered review prompt. */
   readonly face: "numbered";
 }
@@ -316,85 +320,66 @@ export const LENS_QUESTION_ROWS: readonly LensQuestionRow[] = [
     id: "plan-completeness",
     reviewKinds: ["plan"],
     lens: "completeness",
-    question:
-      "Is a spec requirement owned by no task, so implementation skips it silently and the requirement never ships?",
     face: "numbered",
   },
   {
     id: "plan-decomposition",
     reviewKinds: ["plan"],
     lens: "decomposition",
-    question:
-      "Does the task granularity make a step impossible to verify on its own, so a defect crosses steps with nobody noticing?",
     face: "numbered",
   },
   {
     id: "plan-buildability",
     reviewKinds: ["plan"],
     lens: "buildability",
-    question:
-      "Is a step of the plan not executable against the tree as it stands — a missing prerequisite, a command that does not exist, an order no edge permits?",
     face: "numbered",
   },
   {
     id: "spec-completeness",
     reviewKinds: ["spec"],
     lens: "completeness",
-    question:
-      "Is a condition that must hold left unwritten, so the downstream author can only guess — and guessing wrong changes behaviour?",
     face: "numbered",
   },
   {
     id: "spec-consistency",
     reviewKinds: ["spec"],
     lens: "consistency",
-    question:
-      "Do two places state the same fact differently, so the downstream reader goes wrong whichever one is taken — and when a document gives a reading (a count, a list, an enumeration), which items does it count, and are those items still on the tree?",
     face: "numbered",
   },
   {
     id: "spec-clarity",
     reviewKinds: ["spec"],
     lens: "clarity",
-    question:
-      "Can a statement be read two reasonable ways, and do the two readings derive different implementations?",
     face: "numbered",
   },
   {
     id: "overall-scope",
     reviewKinds: ["overall"],
     lens: "scope",
-    question:
-      "Does the phase's scope descend to implementation detail, leaving the increment that phase delivers undecidable?",
     face: "numbered",
   },
   {
     id: "overall-inventory",
     reviewKinds: ["overall"],
     lens: "inventory",
-    question: 'Does the registry disagree with the tree, so "delivered" stops being credible?',
     face: "numbered",
   },
   {
     id: "overall-dependency",
     reviewKinds: ["overall"],
     lens: "dependency",
-    question:
-      "Does a dependency edge disagree with the actual serial order, so the schedule collides?",
     face: "numbered",
   },
   {
     id: "overall-acceptance",
     reviewKinds: ["overall"],
     lens: "acceptance",
-    question: "Is an acceptance cell undecidable when the phase closes?",
     face: "numbered",
   },
   {
     id: "overall-boundary",
     reviewKinds: ["overall"],
     lens: "boundary",
-    question: "Is a non-goal drawn so loosely that it filters nothing?",
     face: "numbered",
   },
 ];
@@ -422,22 +407,28 @@ export class LensQuestions {
     return row;
   }
 
-  /** One kind's questions, in declaration order — a shared row expands once per kind. A
-   *  blank question throws: the list is prompt bytes, never an empty item. */
+  /** One kind's questions, in declaration order — a shared row expands once per kind. A row
+   *  that still carries a `question` must carry text: that list is prompt bytes, never an
+   *  empty item. A row without one is legal — its question lives in the review procedure. */
   forKind(kind: ReviewKind): readonly LensQuestionRow[] {
     const rows = this.#rows.filter((row) => row.reviewKinds.includes(kind));
     for (const row of rows) {
-      if (row.question.trim().length === 0) {
+      if (row.question !== undefined && row.question.trim().length === 0) {
         throw new Error(`lens question "${row.id}" is blank — every row reaches the prompt`);
       }
     }
     return rows;
   }
 
-  /** One kind's numbered list — `1. …` lines, the projection the prompt appends. */
+  /** One kind's numbered list — one line per row, the projection the prompt appends. The two
+   *  node faces print the question beside its number; the document faces print `id (lens)`
+   *  alone, so the procedure that states the question is the only place it is stated. */
   blockOf(kind: ReviewKind): string {
+    const codeFace = kind === "wave" || kind === "branch";
     return this.forKind(kind)
-      .map((row, index) => `${index + 1}. ${row.question}`)
+      .map((row, index) =>
+        codeFace ? `${index + 1}. ${row.question ?? ""}` : `${index + 1}. ${row.id} (${row.lens})`,
+      )
       .join("\n");
   }
 }

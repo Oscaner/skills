@@ -1,7 +1,7 @@
 // scripts/emit.ts — the single emit orchestrator. ONE stateless domain
 // service derives the first-party marketplace + harness manifests from
 // `packages/<name>/package.json#oscaner` (package-as-source) and renders the
-// .github issue forms from the engine's canonical issue-body template. The
+// .github issue forms from the repository's own issue-body template. The
 // orchestrator folds the old emit tree's thin wrapper modules into one module:
 // the product writer, the derivation families and the drift comparer live here.
 // The committed products are byte-stable — the products scripts emits are
@@ -314,14 +314,11 @@ export class EmitService {
   }
 
   /** The .github/ISSUE_TEMPLATE forms — rendered from the canonical issue-body.json
-   *  (the engine's shipped template — the repo governance reads the engine's
-   *  canonical data one-way; the form field definitions live solely in that file). */
+   *  (the repository's own template — the repo governance reads it one-way; the form field
+   *  definitions live solely in that file, so the engine ships none of it). */
   writeIssueTemplates(outRoot: string, generatedPaths: string[]): void {
     const meta = JSON.parse(
-      readFileSync(
-        join(REPO_ROOT, "packages", "cdd-engine", "templates", "report", "issue-body.json"),
-        "utf8",
-      ),
+      readFileSync(join(REPO_ROOT, "templates", "report", "issue-body.json"), "utf8"),
     ) as { components?: unknown; formFieldDefs: Record<string, unknown> };
     for (const name of Object.keys(meta.formFieldDefs)) {
       const rel = `.github/ISSUE_TEMPLATE/${name}.yml`;

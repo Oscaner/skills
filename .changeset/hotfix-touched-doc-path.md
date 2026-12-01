@@ -11,5 +11,8 @@ measurement answered `false`, the binding was skipped, and every clean fix was r
 `doc-drift` — a line could never close on its own fix. Measured on P46's spec line: every fix
 with no blocker printed `next: review · reason: doc-drift`.
 
-The caller-level test this defect asks for (a doc-line fix that edits its document must close) is
-owed and tracked in #561; it lands with the phase's own review of this hotfix.
+The caller-level test this defect asks for (a doc-line fix that edits its document must close)
+landed in this branch: the read level in `run/advance/__tests__/reads.test.ts` (the `touchedDoc`
+unit test pins the doc branch, the `planPath` fallback and a foreign path) and the routing pair in
+`run/advance/__tests__/advance.test.ts` (an edited document's fix lands in the closed class with
+its `reason` reading `closed-line`, an unedited one reopens the line as `doc-drift`).

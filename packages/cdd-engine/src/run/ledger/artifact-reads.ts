@@ -26,7 +26,7 @@ import type { RepoPath } from "../../env/paths/root.ts";
 import { ArtifactIdentity, type ArtifactKind, type Artifacts } from "./artifacts.ts";
 import { CarrierLine, CarrierMismatchError } from "./carrier-line.ts";
 import type { RoundIdentity } from "./identity.ts";
-import { type RulingRecord, Rulings } from "./rulings.ts";
+import type { RulingRecord } from "./rulings.ts";
 
 /** The workspace read faces the artifact reads are taken over — `env.workspace` supplies
  *  them in production (`names` through the composed root, `readText`/`relOf` directly), a
@@ -79,7 +79,7 @@ export class ArtifactReads {
 
   /** Read one artifact of one round. `carrier` is the artifact's own carrier reference —
    *  the bytes whose digest the record remembers — and is REQUIRED to judge a `rulings`
-   *  sidecar, because a ruling's finding ids come from the carrier it answers. */
+   *  sidecar's ORIGIN: the sidecar answers that carrier, not one beside it. */
   read(round: RoundIdentity, kind: ArtifactKind, carrier: CarrierRef | null = null): ArtifactRead {
     const identity = new ArtifactIdentity(round, kind);
     const rendered = this.#source.relOf(identity.name);
@@ -90,13 +90,14 @@ export class ArtifactReads {
     const text = this.#source.readText(rendered);
     if (text === null) return { kind: "absent" };
     if (kind !== "rulings") return { kind: "ok", path: rendered, rulings: [] };
-    return this.#judgeSidecar(rendered, text, carrier);
+    return this.#judgeSidecar(rendered, carrier);
   }
 
-  /** The sidecar's strict read — a schema violation is `invalid` with the reason verbatim,
-   *  never a partially accepted set of rulings. A carrier mismatch leaves before the
-   *  schema is consulted: the ids a ruling names would come from bytes nobody can trust. */
-  #judgeSidecar(rendered: RepoPath, text: string, carrier: CarrierRef | null): ArtifactRead {
+  /** The sidecar's ORIGIN read — one leg, and only one: the carrier a sidecar answers must be
+   *  the carrier the record froze (`CarrierLine.read` compares the payload digest). The
+   *  sidecar's own bytes are never parsed: a ruling is material the fix child reads, so the
+   *  engine answers existence and the coordinate, and holds no opinion about the prose. */
+  #judgeSidecar(rendered: RepoPath, carrier: CarrierRef | null): ArtifactRead {
     if (carrier === null) {
       return { kind: "invalid", path: rendered, reason: "the sidecar answers no carrier" };
     }
@@ -107,21 +108,7 @@ export class ArtifactReads {
       if (!(raw instanceof CarrierMismatchError)) throw raw;
       return { kind: "invalid", path: rendered, reason: raw.message };
     }
-    const verdict = Rulings.read(
-      text,
-      ArtifactReads.baseNameOf(carrier.path),
-      ArtifactReads.findingIdsOf(carrierText),
-    );
-    switch (verdict.kind) {
-      case "ok":
-        return { kind: "ok", path: rendered, rulings: verdict.rulings };
-      case "invalid":
-        return { kind: "invalid", path: rendered, reason: verdict.reason };
-      case "absent":
-        // The file was there a moment ago and is gone now: a read race, never "there is no
-        // sidecar" — the ordinary absence already answered above, before this branch.
-        return { kind: "invalid", path: rendered, reason: "unreadable" };
-    }
+    return { kind: "ok", path: rendered, rulings: [] };
   }
 
   /** Every name in the workspace that attributes to this exact artifact, in the read

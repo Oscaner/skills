@@ -46,8 +46,9 @@
 // that carry no reason, and the reasons of those that do. The two sets partition one
 // judgment, so a display face prints the mark and the reasons from one criterion instead of
 // re-deciding which row was downgraded. The reference is the most recent record whose
-// findings are non-empty (a clean round in between never resets it), and the engine-written
-// `id` is a row number — it narrows a multi-row match and is never the pairing key.
+// findings are non-empty (a clean round in between never resets it), and a multi-row match is
+// narrowed by the coordinates the current row states (`section` · `line`) — a more precise
+// identification, never a veto: coordinates no candidate shares leave the wide match standing.
 //
 // Module-level exports are types, the declared key sets and the class — zero
 // behaviour-carrying bare functions.
@@ -125,8 +126,6 @@ export interface RoundFinding {
   /** The line in that section the finding points at. Same rule as `section`: carried when the
    *  child declared an integer, absent otherwise. */
   readonly line?: number;
-  /** The engine-written row number — a narrowing fact, never the pairing key. */
-  readonly id?: string;
   /** The blocker's reproducible scenario — the other pairing key, and the reference a
    *  downgrade is read against. */
   readonly impact?: { readonly scenario: string; readonly test?: string };
@@ -221,13 +220,13 @@ interface SchemaNode {
 }
 
 /** One judge finding row as the child is shown it — the three owed cells plus the optional
- *  columns a review may fill. The engine owns `id` (it rewrites the row number), so the
- *  child owes nothing there. */
+ *  columns a review may fill. The row carries no identifier the engine writes: a finding is
+ *  named by its position in the carrier or by its summary, and either spelling lives in the
+ *  reader, never in the row. */
 const FINDING: SchemaNode = {
   type: "object",
   required: ["severity", "lens", "summary"],
   properties: {
-    id: { type: "string" },
     severity: { type: "string", enum: ["blocker", "warn"] },
     lens: { type: "string" },
     section: { type: "string" },
@@ -428,7 +427,6 @@ export class Handoff {
         summary?: unknown;
         section?: unknown;
         line?: unknown;
-        id?: unknown;
         impact?: { scenario?: unknown; test?: unknown } | null;
         regrade?: unknown;
       } | null;
@@ -436,7 +434,6 @@ export class Handoff {
       if (severity !== "blocker" && severity !== "warn" && severity !== "nit") continue;
       const lens = Handoff.#textOf(row?.lens);
       const summary = Handoff.#textOf(row?.summary);
-      const id = Handoff.#textOf(row?.id);
       const regrade = Handoff.#textOf(row?.regrade);
       const section = Handoff.#textOf(row?.section);
       const at = Handoff.#lineOf(row?.line);
@@ -447,7 +444,6 @@ export class Handoff {
         ...(summary === undefined ? {} : { summary }),
         ...(section === undefined ? {} : { section }),
         ...(at === undefined ? {} : { line: at }),
-        ...(id === undefined ? {} : { id }),
         ...(impact === undefined ? {} : { impact }),
         ...(regrade === undefined ? {} : { regrade }),
       });
@@ -514,7 +510,7 @@ export class Handoff {
   }
 
   /** The earlier row a current row was graded below — absent for every row that is not a
-   *  downgrade. Two pairing keys, then the id narrowing, then the two exclusions: an
+   *  downgrade. Two pairing keys, then the coordinate narrowing, then the two exclusions: an
    *  unchanged or raised grade is no downgrade, and a reference whose own scenario was empty
    *  has nothing to compare against. */
   static #downgradeReference(
@@ -528,7 +524,7 @@ export class Handoff {
           candidate.impact.scenario === row.impact?.scenario),
     );
     if (matches.length === 0) return undefined;
-    const narrowed = matches.filter((candidate) => row.id !== undefined && candidate.id === row.id);
+    const narrowed = matches.filter((candidate) => Handoff.#sharesCoordinates(candidate, row));
     const reference = (narrowed.length > 0 ? narrowed : matches)[0];
     if (reference === undefined) return undefined;
     if (Handoff.#tierRankOf(row.severity) >= Handoff.#tierRankOf(reference.severity)) {
@@ -536,6 +532,16 @@ export class Handoff {
     }
     if (Handoff.#textOf(reference.impact?.scenario) === undefined) return undefined;
     return reference;
+  }
+
+  /** Whether a candidate carries every coordinate the current row states — the narrowing that
+   *  tells two same-summary findings of one document apart. All three arms are deliberate: a row
+   *  stating no coordinate matches every candidate (the wide read), a candidate that disagrees
+   *  on any stated coordinate is out, and coordinates no candidate shares leave the wide set
+   *  standing — the narrowing is a more precise identification, never a veto. */
+  static #sharesCoordinates(candidate: RoundFinding, row: RoundFinding): boolean {
+    if (row.section !== undefined && candidate.section !== row.section) return false;
+    return row.line === undefined || candidate.line === row.line;
   }
 
   /** The tier ladder's rank — higher is more severe. */

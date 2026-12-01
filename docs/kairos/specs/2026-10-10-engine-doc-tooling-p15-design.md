@@ -6,7 +6,6 @@ date: 2026-10-20
 slug: 2026-10-10-engine-doc-tooling-p15
 program: 2026-10-10-engine-doc-tooling
 author: Oscaner M. · Claude（kairos:cdd-design [P15] 会话 · 用户七前提 mandate · grilling settled · 2026-10-20）
-parent-version: v2.66
 ---
 
 ## Design

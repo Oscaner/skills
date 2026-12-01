@@ -5,7 +5,6 @@ version: v0.3
 date: 2026-11-06
 slug: 2026-10-10-engine-doc-tooling-p27
 program: 2026-10-10-engine-doc-tooling
-parent-version: v3.28
 author: '[human] 裁定 · Claude（本会话 · 2026-11-06）'
 ---
 

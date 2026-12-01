@@ -94,6 +94,7 @@ import {
   CompletionCriteria,
   type CompletionFacts,
   DispositionsCriterion,
+  type FixDisposition,
   type FixSummary,
 } from "../../docs/judging/completion.ts";
 import { regradeNote } from "../../docs/judging/criteria.ts";
@@ -1129,11 +1130,12 @@ export class Lifecycle {
     };
     if (Lifecycle.opOf(frame.phase) !== "fix") return facts;
     const requesting = this.#reads.requesting(frame);
+    const dispositions = carried.dispositions ?? null;
     return {
       ...facts,
-      dispositions: carried.dispositions ?? null,
+      dispositions,
       requested: requesting.findings,
-      matchedBySummary: Lifecycle.#pairedBySummary(requesting.findings),
+      matchedBySummary: Lifecycle.#pairedBySummary(requesting.findings, dispositions),
     };
   }
 
@@ -1162,11 +1164,18 @@ export class Lifecycle {
     return [{ grade: "soft", cause: CONTRACT_VIOLATION, message: WRITE_BACK_UNMEASURED }];
   }
 
-  /** Whether the requesting carrier carried no finding id, so the dispositions pair by
-   *  summary — a bookkeeping fact, never a gate. */
-  static #pairedBySummary(requested: readonly RoundFinding[]): boolean {
-    if (requested.length === 0) return false;
-    return requested.every((finding) => (finding.id ?? "").trim().length === 0);
+  /** Whether the round paired at least one requested finding by its summary rather than by its
+   *  ordinal in the requesting carrier — a bookkeeping fact about the table's spelling, never a
+   *  gate. Read through the criterion's own pairing predicate, so this observation and the
+   *  coverage judgment can never disagree about which key a row sits under. */
+  static #pairedBySummary(
+    requested: readonly RoundFinding[],
+    dispositions: Readonly<Record<string, FixDisposition>> | null,
+  ): boolean {
+    const keys = Object.keys(dispositions ?? {});
+    return requested.some(
+      (finding, index) => DispositionsCriterion.pairOf(index, finding, keys) === "summary",
+    );
   }
 
   /** The round facts the count table reads. */

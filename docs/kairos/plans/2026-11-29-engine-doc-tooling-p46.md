@@ -1,7 +1,7 @@
 ---
 title: 'P46 · 记录必须说清它怎么结束：终止面 · 失败可见 · 语料 · 四条材料能力 · 两条写作纪律'
 doc-type: plan
-version: v0.10
+version: v0.11
 date: 2026-12-01
 slug: '2026-11-29-engine-doc-tooling-p46-design'
 base: develop
@@ -42,7 +42,7 @@ base: develop
 - `RoundRecord` 新增 `readonly end?: RoundEnd` 与 `readonly docGrowth?: RoundDocGrowth`（**都是可选键**，不是 `| null`）；同一对键同时上 `RoundRecordInit`，`Ledger#recordRound` 的字面量逐格透传 —— 只改 `RoundRecord` 时这一格写不进去（编译先拦下）
 - **两个新格的写点唯一**：`run/advance/lifecycle.ts#Lifecycle#book` 经 `Ledger#recordRound` 记那一次。`end` 由派发结果组出（Task 2），`docGrowth` 由 `docGrowthOf` 的 `range` 答案写入（Task 10）；本任务把这两个格定义成可写的形状，写入点各自落在拥有那一处的任务里
 - **#561 的欠账（spec §11）**：`LifecycleReads#touchedDoc` 的**读级**测试落在 `run/advance/__tests__/reads.test.ts`（该文件今日零 `touchedDoc` 命中，这条欠账正好补在这里），三条成对、都走生产实现 `run/advance/reads.ts#AdvanceReads#touchedDoc`：① 帧 `doc` 是那篇路径、`planPath` 为 `null`，一份 git stub 让 `pathsSince` 答那条路径 ⇒ `true`；② 帧 `doc` 为 `null`、`planPath` 是那条路径，`pathsSince` 仍答那条路径 ⇒ `true`（回落支）；③ `pathsSince` 答别的一条路径 ⇒ `false`。stub 由 `env/vcs/git.ts#GitClient` 派生、只覆写 `pathsSince`，不是断言塞进那一格的对象字面量。`run/advance/__tests__/advance.test.ts` 的夹具把 `touchedDoc` 注入成 `async (_frame, base) => touchedDoc.value`，它证明的是**给定布尔值时的路由**（`next:` 那一行），永远触不到这道守卫 —— 把 hotfix 的 `frame.doc ?? frame.planPath` 改回 `frame.planPath`，① 必红（② 是回落支，改回后仍答 `true`），路由臂仍绿
-- **规格侧一处待回填，要写进去的字节备在这里**：spec §11 的「`#561` 的调用点测试在（成对）」一条仍写着「fix 收口时 `next:` 是 `close`、未编辑的那一轮同样 `close`」—— 与本节交付的路由断言不同义，照它收口会先把 `run/advance/__tests__/advance.test.ts` 的 `closed-line` 臂判红。回填后的那一句是：一条 doc 线上，一轮真的编辑了 `frame.doc` 的 fix 收口时 `run/advance/next.ts#NextRoutes#nextOf` 的 `route` 格落在闭合类、`reason` 格是 `closed-line`；未编辑的那一轮同样落在闭合类、`touchedDoc` 答 `false`（两条都不回到 `{ kind: "review" }`）；印出的行字节不在断言之内（D108）。规格不在本文件的写权内，回填归编排者（v0.8 已登记这条欠账，本行把它从「待回填」写成可照抄的字节；同批登记的 §3.1 那一句已由 spec v2.30 回填，只剩这半句）。
+- **规格侧一处待回填，要写进去的字节备在这里**：spec §11 的「`#561` 的调用点测试在（成对）」一条仍写着「fix 收口时 `next:` 是 `close`、未编辑的那一轮同样 `close`」—— 与本节交付的路由断言不同义，照它回填会先把 `run/advance/__tests__/advance.test.ts` 的 `doc-drift` 臂判红。回填后的那一句是：一条 doc 线上，一轮真的编辑了 `frame.doc` 的 fix 收口时 `run/advance/next.ts#NextRoutes#nextOf` 的 `route` 格落在闭合类 —— 那一格是这条 doc 线自己的 `run/advance/next.ts#PIPELINE_NEXT` 行交出的跳，判据因此取 `run/advance/next.ts#NextRoutes#onExitSide`（`NextRoutes#routeClosed` 对跳答假），`hop` 为 `null`、`reason` 格是 `closed-line`；同一夹具把 `touchedDoc` 答假时 `route` 格回到 `{ kind: "review" }`、`reason` 格是 `doc-drift` —— 未编辑的那一轮就是那次 reopen，它正是 `#561` 修掉的那个形状，也是这条成对臂存在的原因；印出的行字节不在断言之内（D108）。规格不在本文件的写权内，回填归编排者（v0.8 已登记这条欠账，本行把它从「待回填」写成可照抄的字节；同批登记的 §3.1 那一句已由 spec v2.30 回填，只剩这半句）。
 
 #### Steps
 - 六词闭集与两个类型落在 `ledger.ts` 的类型区 — checkable: `EndedCause` 的成员恰为六个，`"blocked"` 不在其中
@@ -50,13 +50,13 @@ base: develop
 - 旧记录读法：缺键时读侧不派生 — checkable: 一份无 `end` 的记录读回后 `end === undefined`，且没有任何派生函数把它补成 `completed`
 - 尾的两态落在类型区 — checkable: `{ kind: "tail", lines: [...] }` 与 `{ kind: "unreadable" }` 两种答案各是一份合法的 `RoundLogTail`，而把它写成 `readonly string[]` 的构造不再通过类型检查
 - 两个新格经 `RoundRecordInit` 与 `recordRound` 的字面量透传 — checkable: 一份带 `end` 与 `docGrowth` 的 `RoundRecordInit` 记出来的记录上两格都在，缺其中一格时记录上就没有它
-- #561 的两半各落在声明的那两个文件里 — checkable: 读级三条成对用例写在 `run/advance/__tests__/reads.test.ts`、都经生产实现 `AdvanceReads#touchedDoc`（git stub 只覆写 `pathsSince`）；路由断言写在 `run/advance/__tests__/advance.test.ts` 的注入夹具上，那一处不声称测到了这道守卫 —— 一条关闭的 doc 线，其 ready batch 在任务面之外为空，`run/advance/next.ts#NextRoutes#nextOf` 的 `route` 格因此是闭合类（`{ kind: "done" }` 那一家）、`reason` 格是那条 `closed-line` 的 token，**成对**断言它不是 `{ kind: "review" }`（把 hotfix 的 `frame.doc ?? frame.planPath` 改回 `frame.planPath` 时它变 `review`）
+- #561 的两半各落在声明的那两个文件里 — checkable: 读级三条成对用例写在 `run/advance/__tests__/reads.test.ts`、都经生产实现 `AdvanceReads#touchedDoc`（git stub 只覆写 `pathsSince`）；路由断言写在 `run/advance/__tests__/advance.test.ts` 的注入夹具上，那一处不声称测到了这道守卫 —— 一条关闭的 doc 线，其 ready batch 在任务面之外为空，`run/advance/next.ts#NextRoutes#nextOf` 的 `route` 格因此落在闭合类 —— 那是这条 doc 线自己的 `run/advance/next.ts#PIPELINE_NEXT` 行交出的跳，所以谓词取 `run/advance/next.ts#NextRoutes#onExitSide`（闭合的 doc 线交出跳，`NextRoutes#routeClosed` 对跳答假），`hop` 为 `null`，`reason` 格是那条 `closed-line` 的 token；**成对**的那一臂是同一夹具把 `touchedDoc` 答假时 `route` 格回到 `{ kind: "review" }`、`reason` 格是 `doc-drift`（把 hotfix 的 `frame.doc ?? frame.planPath` 改回 `frame.planPath` 时它变 `review`）
 - 路由断言写成路由、不写成印出的字 — checkable: 这一处断言的是 `nextOf` 的 `route` / `reason` 格，不是任何行字节；印出的 `next:` 与 `reason:` 字节由实现轮当轮读出后写进夹具（D108），本计划不预先声明它们，因此断言里没有一处把某个词当成 `next:` 的行值
 
 #### Acceptance
 - 一条 `over-budget` 轮在 `progress.json` 上可读 `end.cause === "over-budget"`
 - 成对：一条无 `end` 键的记录读回后仍是 `undefined`（不被回填、不被推断）
-- #561 的读级臂在（成对）—— `doc` 为该篇、`planPath` 为 `null` 的帧在 `pathsSince` 答出该篇时 `touchedDoc` 答 `true`；把 `frame.doc ?? frame.planPath` 改回 `frame.planPath` 时这一条必红（`planPath` 的回落支仍答 `true`）；`pathsSince` 答别的路径那一条答 `false`。路由半边由 `run/advance/__tests__/advance.test.ts` 的注入夹具钉：`touchedDoc` 答真的那一轮，`run/advance/next.ts#NextRoutes#nextOf` 的 `route` 格是闭合类（`{ kind: "done" }` 那一家）且 `reason` 格是 `closed-line`；成对的反向臂是同一夹具把它答假时 `route` 格是 `{ kind: "review" }` —— 两臂断言的都是路由，行字节由实现轮当轮读出（D108），本相位不为它们改词表
+- #561 的读级臂在（成对）—— `doc` 为该篇、`planPath` 为 `null` 的帧在 `pathsSince` 答出该篇时 `touchedDoc` 答 `true`；把 `frame.doc ?? frame.planPath` 改回 `frame.planPath` 时这一条必红（`planPath` 的回落支仍答 `true`）；`pathsSince` 答别的路径那一条答 `false`。路由半边由 `run/advance/__tests__/advance.test.ts` 的注入夹具钉：`touchedDoc` 答真的那一轮，`run/advance/next.ts#NextRoutes#nextOf` 的 `route` 格落在闭合类（`run/advance/next.ts#NextRoutes#onExitSide` 答真）、`hop` 为 `null` 且 `reason` 格是 `closed-line`；成对的反向臂是同一夹具把它答假时 `route` 格是 `{ kind: "review" }` 且 `reason` 格是 `doc-drift` —— 两臂断言的都是路由，行字节由实现轮当轮读出（D108），本相位不为它们改词表
 
 #### DependsOn
 none
@@ -215,7 +215,6 @@ Task 1, Task 2, Task 3, Task 6
 - `default` 支收 `never` 并抛一条**带 cause** 的错误：它守护的是「联合新增一个成员而忘了加分支」，以及越界构造出来的值 —— double-gap 不走这一支
 - **不加** `unclassified` 变体（那会把「漏了一个 case」变成合法的最终形态）
 - `surface/render/route.ts#RouteRenderer.refusalBody` 的 docstring 同批写：两个锚面（`CDD_BLOCKED_GATES` 上的行与 `cdd <verb>:` 那一支）各自何时被选，以及 no-gate 那一支为什么不是错误
-- **规格侧待回填**：spec §3.1 那句「缺席的 `gate` 落进那个默认支」写的是本节改掉的那个形状 —— double-gap 那一支是声明的分支，不是「不可达」。这一句本计划改不动（规格不在本轮的写权内），回填归编排者
 
 #### Steps
 - 穷尽检查在编译期成立 — checkable: 删掉一个 `PreFlightGateName` 成员，`tsc` 报错；`PreFlightVerdict` 是接口 + 可选 `gate`，其上的 `never` 写不出来（行腿那一侧由 `RouteRenderer.isLine` 收窄后另断）
@@ -372,14 +371,14 @@ none
 #### Produces
 - `**Output contract**` 子句：一条规则 + 它的界线。规则句 —— 一个已派发轮次结束时，派发者可据以等待或继续的宣告就是这个集合的全部，成员由「这一轮结束了、派发者该做什么」定，不按个数枚举
 - **界线先行**：那个集合只定义在**已派发**的轮次上；派发前的拒绝面不在集合内（它说的是「没有轮次可结束」）。`CDD_BLOCKED:` 只由派发前的拒绝面打印，`reportCapsule` 一个字节的锚都不打 —— 已派发的轮里，载体宣告 `BLOCKED` 走的是 `status: BLOCKED` + `reason:` 这一支
-- 界线逐项点名（不得省）：`surface/index.ts#CDD_BLOCKED_GATES` 点名的七行带锚 · `graph` 与 `plan-ledger` 两条印裸 `cdd <verb>: <body>` · 行腿拒绝那一行 stderr 既无锚、无 `reason:` 行 —— 三者都属于派发前，一律在集合之外；逐支的字节清单留在 spec §2.1，不抄进 skill
+- 界线逐项点名（不得省）：`surface/index.ts#CDD_BLOCKED_GATES` 点名的七行带锚 · `graph` 与 `plan-ledger` 两条印裸 `cdd <verb>: <body>` · double-gap 那一句（`--recover` 派到结构腿通过、两条接管腿都不认领，`run/gate/authority.ts#Authority#takeover` 答 `{ kind: "blocked" }`、verdict 因此不带 `gate`，句子里没有行词可插）· 行腿拒绝那一行 stderr 既无锚、无 `reason:` 行 —— 都属于派发前，一律在集合之外，其中 double-gap 与那两条裸行同走裸 `cdd <verb>:` 锚；逐支的字节清单留在 spec §2.1，不抄进 skill
 - **行与 token 的区分**：胶囊的 `next:` 是 stdout 冲左的一行；拒绝面的 `next:` 是 stderr 单行里的后缀
 - `SELF_REVIEW_OBLIGATIONS` 6 → 8 两行：`domain-before-rule`（派生规则先答四问：空值 · 未变 · 一对多 · 旧记录缺格）与 `field-provenance`（核到「谁写 · 谁读 · 在哪一步折叠」），`QUESTION_TITLES` 同步加两条；**规则表不新增一行**。两处 pin 同批加：`packages/kairos/tests/skill-anatomy.test.ts` 钉的是那个 id 数组的**精确字面量**（标题「the self-review obligations are registered once — one home, no digraph fact」），`packages/kairos/tests/self-review-obligations.test.ts` 钉的是 `QUESTION_TITLES` 与两个 token —— 只加注册表两行而不同批改前一处，那个 suite 就变红
 - 既有两句的**更正**：`**Round logs**` 子句保留 `CDD_BLOCKED`（无冒号）与 `stderr` 两个 token（`self-review-obligations.test.ts` 的 pin），追加「已派发轮的结局由胶囊的 `reason:` + `end.logPath` 交付」；同族的 `**Read**` 句 —— `packages/kairos/skills/cdd-dev/SKILL.md` 的 `implement-wave` 节点里「a BLOCKED round's reason rides stderr」—— 同批改成与追加句同义（已派发失败轮的 `reason:` 行与日志坐标在 stdout 胶囊里）
 
 #### Steps
 - 不新增 heading — checkable: `skill-anatomy.test.ts` 绿，heading 集合不变
-- 界线不被省掉 — checkable: 新子句里 `CDD_BLOCKED_GATES` 的七行与两条裸 `cdd <verb>:` 行**并列出现**，而 `CDD_BLOCKED` 不在已派发轮的宣告集合里
+- 界线不被省掉 — checkable: 新子句里 `CDD_BLOCKED_GATES` 的七行、两条裸 `cdd <verb>:` 行、double-gap 那一句（带它同走裸锚的理由）与行腿拒绝**并列出现**，而 `CDD_BLOCKED` 不在已派发轮的宣告集合里
 - 两个 token 仍在 — checkable: `clauseOf("cdd-dev", ".kairos/cdd/<slug>/logs/")` 仍含 `CDD_BLOCKED` 与 `stderr`
 - 注册表 6 → 8、问句集合未漂 — checkable: 从注册表删一行而测试不改 ⇒ 红
 - id 数组的 pin 与注册表同批走 — checkable: `packages/kairos/tests/skill-anatomy.test.ts` 里 `expect(SELF_REVIEW_OBLIGATIONS.map((row) => row.id))` 的字面量带上两条新 id，并且该文件在本任务的 Files 里；只加注册表两行而不改那一行字面量跑该 suite ⇒ 红
@@ -423,7 +422,7 @@ Task 4, Task 7
 - `reach:` 段（**只给 wave 面的 brief**）：`docGrowthOf(frame, 上一轮的 base)` 的 `changedLines` 的 token → 计划里其余含它的行；段落本身落在 `BriefLanding.reach` 这一格，与 `refs` 同一次答案
 - `DispatchFace.doc?: RoundDocGrowth` 一格 —— 由 `run/advance/lifecycle.ts#Lifecycle#faceOf` 从 `record.docGrowth` 照搬（不判条件）：这一格的所有者是本任务，Task 4 不声称它；胶囊那一行的打印者归 Task 7
 - `doc:` 格（胶囊）**读记录上的键**，不在渲染侧重算：值只来自 `face.doc`，在场判定只有一条 —— 键在；渲染侧不读 git、不问第二种在场
-- `hot:` 行：聚合住在 `run/advance/reads.ts#AdvanceReads`（走本线自己的 review 载体、按 cycle 序），行形 `hot: <path>#<section> — N findings across K rounds`，`line` 只随行显示、不进键；交付面是**任何 wave 面的 brief**（评审轮与 implement 轮的 brief 同一条规则，不按轮种收窄）；行本身落在 `BriefLanding.hot` 这一格
+- `hot:` 行：聚合住在 `run/advance/reads.ts#AdvanceReads`（走本线自己的 review 载体、按 cycle 序），行形 `hot: <path>#<section> — N findings across K rounds`，其后按有无 `line` 追加一格 ` · lines <n>[, <m>…]`（升序，那一堆里的 finding 带 `line` 时印它、一条都没有时整格不出现），`line` 只随行显示、不进键（键是目标文档 + `section`，本条与 spec §9 同向）；交付面是**任何 wave 面的 brief**（评审轮与 implement 轮的 brief 同一条规则，不按轮种收窄）；行本身落在 `BriefLanding.hot` 这一格
 
 #### Steps
 - token 的形状两条并要求 — checkable: 一份 token 至少含一个 `/` 且以已知扩展名（`.ts` · `.md` · `.json` · `.yml`）结尾；`end.cause` 这类成员访问与 `progress.json` 这种裸文件名既不算 resolved 也不算 unresolved
@@ -435,6 +434,7 @@ Task 4, Task 7
 - 记账那一处把 `docGrowthOf` 的 `range` 答案写进 `docGrowth` — checkable: `range` 的记录上有这一格，`absent` 与 `unreadable` 的两份都没有（不是 `+0/−0`）
 - 四种落地按「存在与为空」分开 — checkable: `absent` ⇒ 这一段完全不出现；`unreadable` ⇒ 段在、说的是「这一段的改动读不出」；`range` 且 `changedLines` 为空 ⇒ 段不出现（不是空名单）；`range` 且 `changedLines` 非空而别处没有再提那个 token ⇒ 段在、名单空着 —— 四支各有自己的夹具
 - `hot:` 只走本线自己的载体 — checkable: 同一 slug 里另一条线（同一篇计划上的 `plan-review-*` 那一族）在同一 `section` 上也命中时，这条 wave 线的 brief 不出现该 `hot:` 行 —— 排除的是**线的边界**，不是篇的边界（两条线可以判同一篇）；宿主 `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts`，把聚合的记录来源换成板面的跨线收集器 `run/ledger/ledger.ts#Ledger#nodeRecordsOf` 时那一条必红
+- `hot:` 的行形两态各有字节 — checkable: 那一堆的 finding 带 `line` 时行尾印升序的 ` · lines …` 一格，一条 `line` 都不带时整格不出现、行尾停在 `rounds`；宿主 `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts` 的既有 pin 是这两态的见证，改行形时它先红
 - `reach:` 的名单有界 — checkable: 行号名单至多 12 个，超出时先列前 12 个、其后接 `… · <N> total`（`N` 是那个 token 在目标文档里被其余行提到的总行数）；一个被多行提到的 token 印出的名单不随文档长度增长
 - `Lifecycle#land` 的调用点加 `await` — checkable: 全仓没有同步消费 `LifecycleReads#brief` 的调用点
 - `refs:` 扫的是被评审的那一份文档 — checkable: 一个 spec 轮（`frame.doc` 是那份规格、`frame.planText` 是它派生出的计划）的 `--dry-run` 把**规格**里那个过期的 token 列为 unresolved 并给出它的宿主行；成对的一侧是一条 wave 轮，它的判定目标与 `frame.doc` 同为那份计划，表列的是计划自己的 token。改 `refsOf` 的那一次读，两个面同时变
@@ -498,3 +498,4 @@ Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 10
 | v0.8 | 2026-12-01 | docs-fix 七轮 —— 评审三条 blocker 与一条 warn 全按裁定落文：`packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 进 Task 2 的 Files，那个 `CrashedRound` 字面量的 `cause` 改成声明的成员 `child-exit`、它 pin 的板面行随之改名，同批写在 Step 里 · Task 5 把 `undefined` 那一支收成**声明的一支**（double-gap 接管的两段 gap 并列，句子的字节落在 `WORDS.refusal.doubleGap`，`surface/words/words.ts` 因此进 Files），`never` 与 throw 只守闭集表达不出的值，成对臂改成「合法输入印声明句 · 伪造 verdict 抛错」· `refs:` 的生产点改为 `LifecycleReads#refsOf(frame)`（扫 `frame.doc`，无目标文档的轮答空表），`BriefLanding.refs` 装它的答案、`Run#previewOf` 原样搬，spec 轮与 wave 轮各一条成对臂 · `#561` 的路由断言改成 `next:` 答 `done`（不是 `review`），成对侧是 `touchedDoc` 答假时答 `review`。规格侧两句待回填：§3.1 的「缺席的 `gate` 落进那个默认支」与 §11 的「`next:` 是 `close`」，回填归编排者。 | [human] · Claude Opus 5 |
 | v0.9 | 2026-12-01 | docs-fix 八轮 —— 评审四条 warn 全按裁定落文：`#561` 的路由断言按**路由**写而不按印出的字写（`NextRoutes#nextOf` 的 `route` 格是闭合类、`reason` 格是 `closed-line`，成对断言它不是 `{ kind: "review" }`），印出的字节留实现轮当轮读出（D108）、计划不预先声明，另加一条「不把某个词当 `next:` 行值」的步 · `RoundFinding` 改为**增** `section?` 与 `line?` 两格、`findingsOf` 两格一起抄，读投影那条步改成「载体草稿 → `RoundFinding` → `hot:` 聚合三层逐层可见」 · Task 4 的停止词改从面所经的 seam 读（`LifecycleLedger` 增一格 `crashedOf`，只委托 `Ledger#crashedOf`），「不持有第二份回落」写在 Step 里，Task 2 的 `crashedOf` 仍是回落的家 · `commands.test.ts` 的四类胶囊夹具逐类给处置（① 字节变 · ② 仍红不动 · ③ 仍红但夹具改成判轮 · ④ 必须改），Task 4 的分工步改为指针，四类没有一类无主。 | [human] · Claude Opus 5 |
 | v0.10 | 2026-12-01 | branch 轮修 —— 评审五条 warn 全按裁定落文：`hot:` 的**范围邻臂**补进 `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts`（同一 slug 另一条线在同一 `section` 上也命中时它不参与聚合；把记录来源换成板面跨线收集器那一条必红）· 结构腿拒绝的**通道臂**补进 `packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts`（带锚行 · 裸 `cdd <verb>:` 行 · 无 row 的 double-gap 三格），Task 5 的 Files 与 Steps 同批登记 · `.changeset/p46-round-end.md` 补载体三态收紧的四处后果（胶囊 `handoff:` 格 · 板面产物清单 · 孤儿面 · fix 轮请求载体），并写明「载体不在盘上仍是缺席、旧记录不回填」· `#561` 的规格侧欠账写成可照抄的字节（§11 那一句回填成路由断言，§3.1 已由 spec v2.30 回填），回填归编排者 · `AGENTS.md` 那条仓库级约定登记为随行治理变更（phase-external · 用户当轮要求 · 未占本相位任何任务验收），宪章收口行与 PR 正文两处记录归编排者。 | [human] · Claude Opus 5 |
+| v0.11 | 2026-12-01 | docs-fix 九轮 —— 评审五条 warn 全按裁定落文：`#561` 的规格侧回填字节改按**已实现的路由断言**写 —— 编辑过 `frame.doc` 的那一轮落在闭合类（判据是 `NextRoutes#onExitSide`：闭合的 doc 线交出的是 `PIPELINE_NEXT` 那一行自己的跳，`routeClosed` 对跳答假）、`hop` 为 `null`、`reason` 是 `closed-line`，成对的反向臂回到 `{ kind: "review" }` 且 `reason` 是 `doc-drift`，未编辑的那一轮就是那次 reopen；回填字节 · Step · Acceptance 三处不再点名闭合类的具体成员 · Task 5 的「规格侧待回填」bullet 删除（§3.1 已由 spec v2.30 回填，不再引用一句已经不在的句子）· Task 9 的派发前界线补成四族（七行带锚 · 两条裸 `cdd <verb>:` 行 · double-gap 那一句与它同走裸锚的理由 · 行腿拒绝），不写个数收尾 · Task 10 的 `hot:` 行形补上实现已在印的那一格 ` · lines <n>[, <m>…]`（一条 `line` 都不带时不出现），两态的 pin 写成一步，「`line` 不进键」那半保留。 | [human] · Claude Opus 5 |

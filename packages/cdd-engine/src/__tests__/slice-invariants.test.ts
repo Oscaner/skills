@@ -227,14 +227,48 @@ describe("the entry classes state their slice's invariant, judged by content", (
 // ② the depth criterion
 // ---------------------------------------------------------------------------
 
-/** The prototype's function-valued members — a forwarding row. The constructor is not a row,
+/** The prototype's function-valued members — one candidate row. The constructor is not a row,
  *  an accessor carries no `value` and so is not a row, and an injected collaborator is an
  *  instance field and so never reaches the prototype. */
-const forwardingRowsOf = (entry: { readonly prototype: object }): readonly string[] =>
+const rowsOf = (entry: { readonly prototype: object }): readonly string[] =>
   Object.getOwnPropertyNames(entry.prototype).filter((name) => {
     if (name === "constructor") return false;
     return typeof Object.getOwnPropertyDescriptor(entry.prototype, name)?.value === "function";
   });
+
+/** One row's body as the entry file writes it: `Function.prototype.toString` answers a class
+ *  method's source, so trimming to the outer braces gives the body without a parser. */
+const bodyOf = (entry: { readonly prototype: object }, row: string): string => {
+  const method = (entry.prototype as Record<string, unknown>)[row];
+  if (typeof method !== "function") return "";
+  const source = method.toString();
+  return source
+    .slice(source.indexOf("{") + 1, source.lastIndexOf("}"))
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+/** A hand-off row's body: one `return`, one statement — the method hands a single value back and
+ *  the entry contributes nothing but the call. A body that also loops, switches or catches
+ *  carries a second `;`, so it implements its row in place and is not a hand-off. */
+const HAND_OFF = /^return [^;]*;$/;
+
+/** Whether one row hands its work to another owner. The judgment is DERIVED from the entry
+ *  class's own bodies: a name list of own rows is a second copy of the entry, and it stops
+ *  seeing a hand-off the moment that hand-off borrows an excluded name (`report` inside `run/`,
+ *  say), which is a row the depth bound would then never count. */
+const isHandOff = (entry: { readonly prototype: object }, row: string): boolean =>
+  HAND_OFF.test(bodyOf(entry, row));
+
+/** The rows that forward to a module — the hand-offs. */
+const forwardedRowsOf = (entry: { readonly prototype: object }): readonly string[] =>
+  rowsOf(entry).filter((row) => isHandOff(entry, row));
+
+/** The entry's OWN rows — the behaviours the entry implements itself rather than handing over.
+ *  On the surface door that is `run` · `report` · `progress`: rows, but not forwarders, which
+ *  is why the criterion keeps them out of the numerator. */
+const ownRowsOf = (entry: { readonly prototype: object }): readonly string[] =>
+  rowsOf(entry).filter((row) => !isHandOff(entry, row));
 
 /** One slice's non-test modules, the entry's own file excluded: the entry is where the rows
  *  live, not a module that backs them. */
@@ -261,39 +295,34 @@ const SLICE_DEPTHS: readonly SliceDepth[] = [
   { slice: "surface", entry: Cli, name: "Cli" },
 ];
 
-/** The entry's OWN rows — the behaviours the entry implements itself (`run` · `report` ·
- *  `progress` on the surface door). They answer to the entry's own file, which the module count
- *  deliberately excludes, so they are rows but not FORWARDERS; the neighbour arm below proves
- *  all three are rows. */
-const OWN_ROWS: readonly string[] = ["run", "report", "progress"];
-
-/** The rows that forward to a module — the prototype's rows minus the entry's own. */
-const forwardedRowsOf = (rows: readonly string[]): readonly string[] =>
-  rows.filter((row) => !OWN_ROWS.includes(row));
-
-/** The criterion: a slice's FORWARDED rows never outnumber the modules that back them. The
- *  entry's own rows are taken out first, so the entry's own surface cannot stand in for a
- *  forwarder that has no module behind it. */
-const exceedsDepth = (rows: readonly string[], files: readonly string[]): boolean =>
-  forwardedRowsOf(rows).length > files.length;
+/** The criterion: a slice's HAND-OFF rows never outnumber the modules that back them. The rows
+ *  the entry implements itself are out of the numerator by derivation, so an entry's own surface
+ *  cannot stand in for a forwarder that has no module behind it.
+ *
+ *  The bound is a count of hand-offs against a count of modules, not a per-row backing map, so a
+ *  slice with spare modules keeps a margin: `surface/` is the tight one at 17 hand-offs against
+ *  19 modules, which is what leaves the last arm something to overflow. A wider margin is a
+ *  wider blind spot and belongs stated here rather than implied by a constant. */
+const exceedsDepth = (forwarded: readonly string[], files: readonly string[]): boolean =>
+  forwarded.length > files.length;
 
 describe("a slice's entry forwards one row per module, never more", () => {
   for (const row of SLICE_DEPTHS) {
     it(`${row.slice}/#${row.name} stays within its own implementation count`, () => {
-      const rows = forwardingRowsOf(row.entry);
+      const forwarded = forwardedRowsOf(row.entry);
       const files = implementationFilesOf(row.slice);
       expect(files.length, `${row.slice}/ backs nothing — the read is not empty`).toBeGreaterThan(
         0,
       );
       expect(
-        forwardedRowsOf(rows).length,
-        `${row.slice}/#${row.name} forwards ${forwardedRowsOf(rows).join(", ")}`,
+        forwarded.length,
+        `${row.slice}/#${row.name} forwards ${forwarded.join(", ")}`,
       ).toBeLessThanOrEqual(files.length);
     });
   }
 
   it("counts prototype functions only — not the constructor, an accessor, an injected field", () => {
-    const rows = forwardingRowsOf(Cli);
+    const rows = rowsOf(Cli);
     expect(rows).not.toContain("constructor");
     // An accessor is on the prototype and is NOT a row: `get program` is the builder
     // implementation's read-only handle, not a line of its own.
@@ -303,22 +332,48 @@ describe("a slice's entry forwards one row per module, never more", () => {
     const injected = Object.keys(new Cli());
     expect(injected.length).toBeGreaterThan(0);
     for (const field of injected) expect(rows).not.toContain(field);
-    // The facade's own command / output / progress rows ARE rows — they are simply not
-    // forwarders, which is why the criterion takes them out of the numerator.
-    for (const row of OWN_ROWS) expect(rows).toContain(row);
+  });
+
+  it("finds the entry's own rows by their bodies, and its hand-offs beside them", () => {
+    // The facade's command / output / progress rows ARE rows — they are simply not forwarders,
+    // and the derived set is what says so: each one's body implements the row in place, while a
+    // one-line delegation sits in the forwarded set instead.
+    const own = ownRowsOf(Cli);
+    for (const row of ["run", "report", "progress"]) expect(own).toContain(row);
+    expect(forwardedRowsOf(Cli)).not.toContain("run");
+    expect(forwardedRowsOf(Cli)).toContain("capsuleRows");
+    expect(own).not.toContain("capsuleRows");
+  });
+
+  it("counts a hand-off that borrows an own row's name — the name is not the judgment", () => {
+    // The shape the typed-over exclusion missed: a slice whose hand-off is spelled `report`, a
+    // name that used to be dropped from the numerator in EVERY slice. The derivation reads the
+    // body, so the borrowed name changes nothing.
+    const inner = { report: (): number => 0, progress: (): number => 0 };
+    class Borrowing {
+      readonly #inner = inner;
+      report(): number {
+        return this.#inner.report();
+      }
+      progress(): number {
+        return this.#inner.progress();
+      }
+    }
+    expect(forwardedRowsOf(Borrowing)).toEqual(["report", "progress"]);
+    expect(ownRowsOf(Borrowing)).toEqual([]);
   });
 
   it("goes red one row past the count, and green when that row's module lands with it", () => {
-    const rows = forwardingRowsOf(Cli);
+    const forwarded = forwardedRowsOf(Cli);
     const files = implementationFilesOf("surface");
     // `surface/` sits closest to its own count of the four slices, which is where the boundary
     // arm can still bite. The overflow is derived from the gap rather than typed, so the arm
     // keeps measuring the criterion instead of a remembered slack.
-    const slack = files.length - forwardedRowsOf(rows).length;
+    const slack = files.length - forwarded.length;
     const overflow = Array.from({ length: slack + 1 }, (_, index) => `unbackedRow${index}`);
-    expect(exceedsDepth(rows, files)).toBe(false);
-    expect(exceedsDepth([...rows, ...overflow], files)).toBe(true);
-    expect(exceedsDepth([...rows, ...overflow], [...files, "render/extra.ts"])).toBe(false);
+    expect(exceedsDepth(forwarded, files)).toBe(false);
+    expect(exceedsDepth([...forwarded, ...overflow], files)).toBe(true);
+    expect(exceedsDepth([...forwarded, ...overflow], [...files, "render/extra.ts"])).toBe(false);
   });
 });
 

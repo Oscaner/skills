@@ -80,11 +80,15 @@ export interface ReviewDispatchRow {
 export interface DispatchTable {
   /** The implement phase's reference key. */
   implement: string;
-  /** The review phase rows, keyed by the target type. The key domain stays a plain string
-   *  HERE: this slice may not reach `docs/identity/types.ts` for the `TargetType`
-   *  vocabulary, so the six-word completeness pin lives on the consumer side, as
-   *  `run/dispatch/frame-assembly.ts#REVIEW_SLOTS` over the same table. */
-  review: Readonly<Record<string, ReviewDispatchRow>>;
+  /** The review phase rows, keyed by the target type. The six target-type words ARE the key
+   *  domain here, spelled as a literal union rather than left open as a string map: the frame
+   *  resolves `frame.type`, so a row hung on any other key (the review KIND `spec`, the natural
+   *  slip) is a row no frame ever reads, and the union turns that into a compile error at the
+   *  table's own `satisfies` instead of a silent miss. `run/dispatch/frame-assembly.ts`
+   *  re-pins the domain through the runtime vocabulary on the consumer side. */
+  review: Readonly<
+    Record<"phase-spec" | "single-spec" | "plan" | "overall" | "wave" | "branch", ReviewDispatchRow>
+  >;
 }
 
 /** The per-harness slash forms of one reference key. */

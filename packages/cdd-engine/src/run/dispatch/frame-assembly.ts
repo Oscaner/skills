@@ -179,10 +179,12 @@ const promptOf = (
   return filled(zones.join("\n\n"), values, clauses);
 };
 
-/** The dispatch table's review rows, keyed by the target vocabulary — the completeness pin.
- *  `env/process/host.ts` declares the rows without naming `TargetType` (its slice boundary
- *  forbids reaching `docs`), so this assignment is where a target type the table forgot fails
- *  to compile, before any frame can render a prefix-less prompt. */
+/** The dispatch table's review rows, keyed by the runtime target vocabulary — the consumer-side
+ *  half of the table's own key domain. `env/process/host.ts` spells those six words as a literal
+ *  union, so a missing row already fails there; this assignment re-reads the same six through
+ *  `TargetType`, which is what makes the two spellings one domain: a word the table and the
+ *  vocabulary ever disagree on fails to compile before any frame can render a prefix-less
+ *  prompt. */
 const REVIEW_SLOTS: Readonly<Record<TargetType, ReviewDispatchRow>> = DISPATCH.review;
 
 /** The dispatch slot of one frame — the review faces read the phase/type row of the dispatch

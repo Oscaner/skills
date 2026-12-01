@@ -30,8 +30,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { LENS_QUESTION_ROWS } from "../../cdd-engine/src/docs/judging/criteria.ts";
 import { SELF_REVIEW_OBLIGATIONS } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { LENS_QUESTION_ROWS } from "../../cdd-engine/src/docs/judging/criteria.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");

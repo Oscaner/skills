@@ -295,6 +295,25 @@ describe("the prompt bands", () => {
     expect(band).toContain(TEMPLATE_PROMPT.return.RETURN_PROSE[0] ?? "");
     expect(renderer.prompt("implement")).toBe(band);
   });
+
+  // The two tables a fix child writes are described by prose inside these bands, and nothing
+  // else in the tree reads that prose: the disposition key contract (both legal spellings, plus
+  // the shared-key refusal the judgment also answers) and the ruling key contract (a ruling
+  // names its finding by the same key a disposition uses). Both work modes that carry a
+  // dispositions table are asserted, so a rewrite that lands on one band only fails here.
+  it("states the disposition and ruling key contracts on both fix bands", () => {
+    const renderer = new PromptBandsRenderer();
+    const owed = [
+      "one row answers one finding: two findings that resolve to the same key cover neither",
+      "names that finding by the same key a disposition uses",
+      "one-based ordinal in the requesting carrier or its summary text verbatim",
+      "`section` only disambiguates, it never names",
+    ];
+    for (const mode of ["fix", "docs-fix"] as const) {
+      const band = renderer.prompt(mode);
+      for (const phrase of owed) expect(band, `${mode}: ${phrase}`).toContain(phrase);
+    }
+  });
 });
 
 describe("the capsule", () => {
@@ -430,7 +449,7 @@ describe("the route face — one assembly point", () => {
   });
 
   it("appends the fix readback sentence only when the hop consumed a rulings sidecar", () => {
-    const rulings = rel(".kairos/cdd/p9/spec-review-1.c1.rulings.json");
+    const rulings = rel(".kairos/cdd/p9/spec-review-1.c1.rulings.md");
     const bare = route.nextValue(FIX_HOP) ?? "";
     // A hop with no sidecar ends at its `--reviews` path: the sentence is omitted whole.
     expect(bare.endsWith(".c1.json")).toBe(true);
@@ -785,9 +804,7 @@ describe("the board", () => {
   it("prints the healthy round only under --artifacts, with its coordinate and `ok`", () => {
     const healthy = boardValue({
       rows: [docRow("phase-spec")],
-      observed: [
-        observation({ kind: "ok", path: rel(".kairos/cdd/p9/rulings.json"), rulings: [] }),
-      ],
+      observed: [observation({ kind: "ok", path: rel(".kairos/cdd/p9/rulings.json") })],
     });
     expect(board.render(healthy).join("\n")).not.toContain("art:");
     const open = board.render(healthy, { notes: false, artifacts: true }).join("\n");
@@ -811,8 +828,8 @@ describe("the board", () => {
       observed: [
         observation({
           kind: "misplaced",
-          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json"),
-          names: [rel(".kairos/cdd/p9/phase-spec-review-1.rulings.json")],
+          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
+          names: [rel(".kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md")],
         }),
       ],
     });
@@ -821,10 +838,31 @@ describe("the board", () => {
     // The block's two continuation rows, byte for byte against §2.2's face 6: the labels are
     // the board's own column (no colon, two spaces) and BOTH cells are repo-relative
     // coordinates — the `found` cell is the arm that once printed the bare workspace name.
+    expect(rows).toContain("           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
     expect(rows).toContain(
-      "           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.json",
+      "           found    .kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md",
     );
-    expect(rows).toContain("           found    .kairos/cdd/p9/phase-spec-review-1.rulings.json");
+  });
+
+  it("prints an unreadable sidecar's reason on the default face — the invalid state", () => {
+    // The pair to the read-layer arm: `ArtifactReads#read` answers `invalid` on either carrier
+    // leg it keeps, and this is the face that PRINTS it. The reason below is that leg's own
+    // sentence, so the two layers are pinned by the same bytes: one proves the read is still
+    // produced, this one proves the board still shows it.
+    const value = boardValue({
+      rows: [docRow("phase-spec")],
+      observed: [
+        observation({
+          kind: "invalid",
+          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
+          reason: "the sidecar answers no carrier",
+        }),
+      ],
+    });
+    const rows = board.render(value);
+    expect(rows).toContain("  art:     phase-spec · rulings   ! invalid");
+    expect(rows).toContain("           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
+    expect(rows).toContain("           reason   the sidecar answers no carrier");
   });
 
   it("lays the program board out as the charter row, its phase rows and the program terminal", () => {

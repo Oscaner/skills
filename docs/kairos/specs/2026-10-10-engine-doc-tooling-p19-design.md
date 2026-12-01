@@ -6,7 +6,6 @@ date: 2026-10-23
 slug: 2026-10-10-engine-doc-tooling-p19
 program: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude（kairos:cdd-design [P19] grilling → cdd-spec-writer · 2026-10-23）"
-parent-version: v2.77
 ---
 
 ## Design
@@ -100,14 +99,14 @@ P19 是两件互不依赖、但同属「派发面契约」的收口：
 
 ### Acceptance criteria
 
-- **TTL 契约（claude）**：检测为 claude 时，child 的 spawn 环境含 `FORCE_PROMPT_CACHING_5M=1`；`HOSTS.claude.env` 的数据 pin 与 spawn 面断言同时成立。
-- **TTL 契约（pi）**：检测为 pi 时，child 的 spawn 环境含 `PI_CACHE_RETENTION=short`；继承环境中的相反值被引擎值覆盖（覆盖语义有测试 pin）。
-- **零分支**：`Terminator` 不按 host 分支；env 合并只有 `{ ...process.env, ...run.env }` 一处。
-- **引擎面零 cursor**：`HostId` 联合仅 `claude | pi`；`HOSTS` / `REFS` / detect 序无 cursor；`CURSOR_TRACE_ID` 仅出现在「不再被识别」的负向回归 pin 中；`cursor-agent` 仅存于 `face/words.ts` 的 ban 行。
-- **发行面零 cursor**：cursor 的 marketplace 清单产物 与 kairos 的 cursor plugin 清单产物 删除；`scripts/emit.ts` 无 cursor 机制；`marketplace/source.schema.json` 无 cursor 定义且 `required` 不含 `cursor`；`scripts/lib/first-party.ts` 无 `cursor` 字段；`packages/kairos/.version-bump.json` 无 `.cursor-plugin` 条目；`oscaner.harnesses` / `files` 正确；`git grep -i cursor -- marketplace scripts` 仅命中 `scripts/__tests__/emit.test.ts` 的反向断言；`pnpm run emit` 后 `emit:check` 绿。
-- **消费面一致**：四份 README claim 为 Claude Code + Pi；`git grep -i cursor -- README.md README.zh-CN.md packages/kairos/README.md packages/kairos/README.zh-CN.md CLAUDE.md` 零命中；nominal 表无 cursor 行；`presentation-surface.test.ts` 全绿；两份架构图源 JSON 与生成 HTML 均无 cursor 支持声明。
-- **回归**：`pnpm -C packages/cdd-engine test` 全绿；`pnpm run typecheck` ×3 通过；`pnpm run version-sync` 绿（`VersionSync.run` 遍历 `.version-bump.json` 全部条目）；`pnpm run validate` ALL PASS。
-- **发布面**：cdd-engine 与 kairos 各一条 minor changeset；仓内不应用版本。
+- `TTL 契约（claude）`：检测为 claude 时，child 的 spawn 环境含 `FORCE_PROMPT_CACHING_5M=1`；`HOSTS.claude.env` 的数据 pin 与 spawn 面断言同时成立。
+- `TTL 契约（pi）`：检测为 pi 时，child 的 spawn 环境含 `PI_CACHE_RETENTION=short`；继承环境中的相反值被引擎值覆盖（覆盖语义有测试 pin）。
+- `零分支`：`Terminator` 不按 host 分支；env 合并只有 `{ ...process.env, ...run.env }` 一处。
+- `引擎面零 cursor`：`HostId` 联合仅 `claude | pi`；`HOSTS` / `REFS` / detect 序无 cursor；`CURSOR_TRACE_ID` 仅出现在「不再被识别」的负向回归 pin 中；`cursor-agent` 仅存于 `face/words.ts` 的 ban 行。
+- `发行面零 cursor`：cursor 的 marketplace 清单产物 与 kairos 的 cursor plugin 清单产物 删除；`scripts/emit.ts` 无 cursor 机制；`marketplace/source.schema.json` 无 cursor 定义且 `required` 不含 `cursor`；`scripts/lib/first-party.ts` 无 `cursor` 字段；`packages/kairos/.version-bump.json` 无 `.cursor-plugin` 条目；`oscaner.harnesses` / `files` 正确；`git grep -i cursor -- marketplace scripts` 仅命中 `scripts/__tests__/emit.test.ts` 的反向断言；`pnpm run emit` 后 `emit:check` 绿。
+- `消费面一致`：四份 README claim 为 Claude Code + Pi；`git grep -i cursor -- README.md README.zh-CN.md packages/kairos/README.md packages/kairos/README.zh-CN.md CLAUDE.md` 零命中；nominal 表无 cursor 行；`presentation-surface.test.ts` 全绿；两份架构图源 JSON 与生成 HTML 均无 cursor 支持声明。
+- `回归`：`pnpm -C packages/cdd-engine test` 全绿；`pnpm run typecheck` ×3 通过；`pnpm run version-sync` 绿（`VersionSync.run` 遍历 `.version-bump.json` 全部条目）；`pnpm run validate` ALL PASS。
+- `发布面`：cdd-engine 与 kairos 各一条 minor changeset；仓内不应用版本。
 
 ## Constraints
 

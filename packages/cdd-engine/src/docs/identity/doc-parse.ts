@@ -89,9 +89,6 @@ export interface ChainRoot {
   /** The `program:` slug reference (phase-spec only) — the parent charter's `slug:`
    *  value, never a path. */
   readonly programLink: ChainLink | null;
-  /** The version tokens on `parent-version:` (the lineage of the program the reference
-   *  names). */
-  readonly parentTokens: readonly string[];
   /** The overall's phase-inventory rows — the chain's anchor set (overall only). */
   readonly phases: readonly ChainPhase[];
 }
@@ -319,7 +316,6 @@ export class OverallParser extends DocParser<OverallParsed> {
       chain: {
         docType: "overall",
         programLink: null,
-        parentTokens: [],
         phases: this.#phaseRows(tables["Phase inventory"]),
       },
     };
@@ -375,7 +371,7 @@ export class PlanParser extends DocParser<PlanParsed> {
       sections: this.sectionsOf(tree),
       taskBlocks: this.taskBlocksOf(tree),
       tables: { "Change history": this.tableSection(tree, "## Change history") },
-      chain: { docType: "plan", programLink: null, parentTokens: [], phases: [] },
+      chain: { docType: "plan", programLink: null, phases: [] },
     };
   }
 }
@@ -388,7 +384,6 @@ export class PhaseSpecParser extends DocParser<PhaseSpecParsed> {
 
   parse(tree: MarkdownTree, head: FrontMatter | null = null): PhaseSpecParsed {
     const program = head?.program ?? null;
-    const parent = head?.value("parent-version") ?? null;
     return {
       docType: "phase-spec",
       head,
@@ -399,7 +394,6 @@ export class PhaseSpecParser extends DocParser<PhaseSpecParsed> {
       chain: {
         docType: "phase-spec",
         programLink: program === null ? null : { target: program },
-        parentTokens: parent === null ? [] : [parent],
         phases: [],
       },
     };
@@ -482,7 +476,7 @@ export class SingleSpecParser extends DocParser<SingleSpecParsed> {
       title: head?.title ?? "",
       sections: this.sectionsOf(tree),
       tables: { "Change history": this.tableSection(tree, "## Change history") },
-      chain: { docType: "single-spec", programLink: null, parentTokens: [], phases: [] },
+      chain: { docType: "single-spec", programLink: null, phases: [] },
     };
   }
 }

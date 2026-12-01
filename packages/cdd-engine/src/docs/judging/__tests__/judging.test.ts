@@ -1190,99 +1190,25 @@ describe("the retired version-comparison rules", () => {
 });
 
 // ---------------------------------------------------------------------------
-// the parent lineage's member set
+// the retired `parent-version` pointer
 // ---------------------------------------------------------------------------
 
-/** The program overall whose register carries a SEEDED row: `v1.2 (seeded)` is a token
- *  inside the first cell, never the whole cell, and the head's `v0.1` is not in the table. */
-const SEEDED_PARENT = doctored(OVERALL, [
-  ["| v0.1 | 2026-01-15 | first | author |", "| v1.2 (seeded) | 2026-01-15 | first | author |"],
-]);
-
-/** The phase-spec chained to that program, carrying the seeded version as its parent token. */
-const CHAINED_SPEC = doctored(SPEC, [
+/** A phase-spec carrying `parent-version: v9.99` — a token the program's lineage never
+ *  declared. The key is retired: no face reads it, so no face can judge it. */
+const STALE_PARENT_SPEC = doctored(SPEC, [
   [
     "program: 2026-01-15-fixture-program",
-    "parent-version: v1.2\nprogram: 2026-01-15-fixture-program",
+    "parent-version: v9.99\nprogram: 2026-01-15-fixture-program",
   ],
 ]);
 
-/** The first cells of every table row, read ANCHORED — the whole cell must BE the version.
- *  The red arm of the migration's equivalence: this read drops `v1.2 (seeded)`. */
-const anchoredCells = (content: string): readonly string[] =>
-  MarkdownTree.parse(content)
-    .document.tables()
-    .flatMap((table) => table.body.map((row) => (row.cells[0] ?? "").trim()))
-    .filter((cell) => /^v\d+\.\d+$/.test(cell));
-
-describe("the cross-document chain's parent lineage", () => {
-  const files = new Map(CLEAN_FILES);
-  files.set(OVERALL_PATH, SEEDED_PARENT);
-
-  it("counts a version token that sits inside the first cell — zero findings", () => {
+describe("the retired parent-version pointer", () => {
+  it("refuses nothing for a stale token — an unread key is no finding", () => {
     const kinds = kindsOf(
-      judgeOver({ registry: [rowOf("cross-doc-chain")], files }),
-      inputOf("phase-spec", CHAINED_SPEC),
+      judgeOver({ registry: [rowOf("cross-doc-chain")], files: CLEAN_FILES }),
+      inputOf("phase-spec", STALE_PARENT_SPEC),
     );
     expect(kinds).toEqual([]);
-  });
-
-  it("is red under the anchored whole-cell read — the member sets are the pair", () => {
-    // The equivalence: the unanchored read collects `v1.2`, the anchored read collects nothing,
-    // so a migration to the anchored read would refuse the same document.
-    expect(Lineage.of(SEEDED_PARENT).versions).toEqual(["v1.2"]);
-    expect(anchoredCells(SEEDED_PARENT)).toEqual([]);
-  });
-
-  it("keeps the head declaration in the member set — the other half of the read", () => {
-    // The parent's head is `v0.1` and its register declares only `v0.4`, so only the head read
-    // can admit `v0.1`. The register half is the pair: the same parent admits `v0.4` too.
-    const parent = doctored(OVERALL, [
-      ["| v0.1 | 2026-01-15 | first | author |", "| v0.4 | 2026-01-15 | first | author |"],
-    ]);
-    const files = new Map(CLEAN_FILES);
-    files.set(OVERALL_PATH, parent);
-    const chained = (token: string): string =>
-      doctored(SPEC, [
-        [
-          "program: 2026-01-15-fixture-program",
-          `parent-version: ${token}\nprogram: 2026-01-15-fixture-program`,
-        ],
-      ]);
-    const kindsFor = (token: string): readonly string[] =>
-      kindsOf(
-        judgeOver({ registry: [rowOf("cross-doc-chain")], files }),
-        inputOf("phase-spec", chained(token)),
-      );
-    expect(kindsFor("v0.1")).toEqual([]);
-    expect(kindsFor("v0.4")).toEqual([]);
-    // The pair: a token on neither face is refused.
-    expect(kindsFor("v9.9")).toEqual(["cross-doc-chain"]);
-  });
-
-  it("keeps a width-ragged register row in the member set", () => {
-    // A hard-wrapped cell is a SHAPE defect (`change-history-row-shape`), never a reason to
-    // drop the version from the parent's lineage.
-    const ragged = doctored(OVERALL, [
-      [
-        "| v0.1 | 2026-01-15 | first | author |",
-        "| v1.3 | 2026-01-15 | a hard-wrapped cell | author | a fifth cell |",
-      ],
-    ]);
-    const raggedFiles = new Map(CLEAN_FILES);
-    raggedFiles.set(OVERALL_PATH, ragged);
-    const chained = doctored(SPEC, [
-      [
-        "program: 2026-01-15-fixture-program",
-        "parent-version: v1.3\nprogram: 2026-01-15-fixture-program",
-      ],
-    ]);
-    expect(
-      kindsOf(
-        judgeOver({ registry: [rowOf("cross-doc-chain")], files: raggedFiles }),
-        inputOf("phase-spec", chained),
-      ),
-    ).toEqual([]);
   });
 });
 

@@ -47,6 +47,7 @@ import {
   type CompletionFacts,
   DispositionsCriterion,
   docBodyOf,
+  FIX_LEGACY_INPUT,
   FIX_ZERO_COMMITS,
   type Finding,
   type FixDisposition,
@@ -1579,7 +1580,7 @@ describe("the drift reopen and the closure terminal", () => {
     // A warn-only review routes the fix hop; the fix edits the spec, covers the request and
     // starts the re-review hop the same warn would have named.
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+      findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
     expect(
@@ -1588,11 +1589,11 @@ describe("the drift reopen and the closure terminal", () => {
     const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
     const postFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-    fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
-      dispositions: { F1: { status: "fixed" } },
+      dispositions: { "1": { status: "fixed" } },
     });
     // The fix's own commit touched the document it judges.
     fx.touchedDoc.value = true;
@@ -1625,7 +1626,7 @@ describe("the drift reopen and the closure terminal", () => {
       const fx = fixture();
       oneTaskPlan(fx);
       fx.carriedByKey.set("review:1", {
-        findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+        findings: [{ severity: "warn", summary: "a warn" }],
         status: null,
       });
       expect(
@@ -1633,11 +1634,11 @@ describe("the drift reopen and the closure terminal", () => {
       ).toBe("dispatch");
       const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
       writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
-      fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+      fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
       fx.carriedByKey.set("fix:1", {
         findings: null,
         status: "APPROVED",
-        dispositions: { F1: { status: "fixed" } },
+        dispositions: { "1": { status: "fixed" } },
       });
       fx.touchedDoc.value = touched;
       expect(
@@ -1668,7 +1669,7 @@ describe("the drift reopen and the closure terminal", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+      findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
     expect(
@@ -1683,11 +1684,11 @@ describe("the drift reopen and the closure terminal", () => {
     // The fix round edits only code: its own commits never touched the document it judges, so it
     // produced no digest and the review's binding stands — the movement is NOT laundered into
     // "reviewed", and the line keeps saying the document moved.
-    fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
-      dispositions: { F1: { status: "fixed" } },
+      dispositions: { "1": { status: "fixed" } },
     });
     fx.touchedDoc.value = false;
     const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
@@ -1704,7 +1705,7 @@ describe("the drift reopen and the closure terminal", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+      findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
     expect(
@@ -1713,11 +1714,11 @@ describe("the drift reopen and the closure terminal", () => {
     const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
     const postFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-    fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
-      dispositions: { F1: { status: "fixed" } },
+      dispositions: { "1": { status: "fixed" } },
     });
     // The range cannot be read (no baseline, or an unreadable repository): NOTHING was measured,
     // which is not the same fact as "measured, and it touched nothing".
@@ -1770,7 +1771,7 @@ describe("the drift reopen and the closure terminal", () => {
     fx.carriedByKey.set("implement:1", { findings: [], status: null });
     // A blocker-carrying review leaves the wave owing a fix — the hop drift can reopen.
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "blocker", summary: "row", id: "F1" }],
+      findings: [{ severity: "blocker", summary: "row" }],
       status: null,
     });
     expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
@@ -1823,66 +1824,152 @@ describe("the fix completion criterion", () => {
 
   it("is done exactly when the dispositions cover the request", () => {
     const criterion = CompletionCriteria.of("fix");
-    const requested = [{ id: "F1", summary: "the first thing" }];
+    const requested = [{ summary: "the first thing" }];
     expect(
-      criterion.judge(facts({ dispositions: { F1: { status: "fixed" } }, requested })),
+      criterion.judge(facts({ dispositions: { "1": { status: "fixed" } }, requested })),
     ).toEqual({ kind: "done", observations: [] });
+  });
+
+  it("pairs on the finding's ordinal in the requesting carrier — and books nothing", () => {
+    // An ordinal-keyed table is the NORMAL form, never a migration trace: a round that pairs
+    // every finding by its position concludes with zero observations.
+    const criterion = new DispositionsCriterion();
+    const requested = [{ summary: "the first thing" }, { summary: "the second thing" }];
+    expect(
+      criterion.judge(
+        facts({
+          dispositions: {
+            "1": { status: "fixed" },
+            "2": { status: "rejected", reason: "not a defect" },
+          },
+          requested,
+        }),
+      ),
+    ).toEqual({ kind: "done", observations: [] });
+  });
+
+  it("still pairs on the summary, and books that pairing once", () => {
+    const criterion = new DispositionsCriterion();
+    const verdict = criterion.judge(
+      facts({
+        dispositions: { "the first thing": { status: "fixed" } },
+        requested: [{ summary: "the first thing" }],
+        matchedBySummary: true,
+      }),
+    );
+    expect(verdict.kind).toBe("done");
+    if (verdict.kind !== "done") return;
+    expect(verdict.observations).toEqual([{ grade: "soft", message: FIX_LEGACY_INPUT }]);
+  });
+
+  it("refuses a retired row name as a key — no dual track, it is neither ordinal nor summary", () => {
+    const criterion = new DispositionsCriterion();
+    const verdict = criterion.judge(
+      facts({
+        dispositions: { F1: { status: "fixed" } },
+        requested: [{ summary: "the first thing" }],
+      }),
+    );
+    expect(verdict.kind).toBe("violation");
+    if (verdict.kind !== "violation") return;
+    // ONE message names both sides: the finding the table missed, and the key it invented.
+    expect(verdict.message).toContain("missing: 1: the first thing");
+    expect(verdict.message).toContain("F1 unknown");
   });
 
   it("names both sides of the difference in ONE message", () => {
     const criterion = new DispositionsCriterion();
     const verdict = criterion.judge(
       facts({
-        dispositions: { F1: { status: "fixed" }, F9: { status: "fixed" } },
-        requested: [
-          { id: "F1", summary: "kept" },
-          { id: "F2", summary: "the missing thing. And more." },
-        ],
+        dispositions: { "1": { status: "fixed" }, F9: { status: "fixed" } },
+        requested: [{ summary: "kept" }, { summary: "the missing thing. And more." }],
       }),
     );
     expect(verdict.kind).toBe("violation");
     if (verdict.kind !== "violation") return;
-    expect(verdict.message).toContain("F2: the missing thing.");
+    expect(verdict.message).toContain("2: the missing thing.");
     expect(verdict.message).toContain("F9 unknown");
     expect(verdict.message).not.toContain("\n");
+  });
+
+  it("refuses two findings that resolve to one row, and names the pair", () => {
+    const criterion = new DispositionsCriterion();
+    // `FINDING` holds no uniqueness rule for a summary, so two findings can spell one text.
+    // One row would then answer BOTH of them: the judgment would say `done` and no face would
+    // report the finding nobody disposed of, so the row is refused as covering neither.
+    const requested = [{ summary: "the guard is missing" }, { summary: "the guard is missing" }];
+    const table = { "the guard is missing": { status: "fixed" as const } };
+    const verdict = criterion.judge(facts({ dispositions: table, requested }));
+    expect(verdict.kind).toBe("violation");
+    if (verdict.kind !== "violation") return;
+    expect(verdict.message).toContain('conflict: 1 · 2 both name "the guard is missing"');
+    // The counts read the same occupancy table: the shared row counts on neither finding.
+    expect(DispositionsCriterion.summaryOf(table, requested)).toEqual({ fixed: 0, rejected: 0 });
+    // Paired arm: the same two findings, one ordinal-keyed row each — the round concludes and
+    // both rows are counted.
+    const owned = {
+      "1": { status: "fixed" as const },
+      "2": { status: "rejected" as const, reason: "not a defect" },
+    };
+    expect(criterion.judge(facts({ dispositions: owned, requested })).kind).toBe("done");
+    expect(DispositionsCriterion.summaryOf(owned, requested)).toEqual({ fixed: 1, rejected: 1 });
+  });
+
+  it("refuses a summary that spells another finding's ordinal — one row, two claimants", () => {
+    const criterion = new DispositionsCriterion();
+    // Finding 1 pairs on its ordinal `"1"`; finding 2's summary is the text `"1"`, so it pairs
+    // on the same row. The collision is between the two key KINDS, not two summaries.
+    const requested = [{ summary: "the guard is missing" }, { summary: "1" }];
+    const verdict = criterion.judge(
+      facts({ dispositions: { "1": { status: "fixed" } }, requested }),
+    );
+    expect(verdict.kind).toBe("violation");
+    if (verdict.kind !== "violation") return;
+    expect(verdict.message).toContain('conflict: 1 · 2 both name "1"');
+    // Paired arm: number both rows and each finding pairs on its OWN ordinal — the collision
+    // only exists because finding 2 has no ordinal row to pair on.
+    const owned = criterion.judge(
+      facts({
+        dispositions: { "1": { status: "fixed" }, "2": { status: "fixed" } },
+        requested,
+      }),
+    );
+    expect(owned.kind).toBe("done");
   });
 
   it("refuses a reasonless rejection and counts the two statuses", () => {
     const criterion = new DispositionsCriterion();
     const rejected = criterion.judge(
       facts({
-        dispositions: { F1: { status: "rejected" } },
-        requested: [{ id: "F1", summary: "a" }],
+        dispositions: { "1": { status: "rejected" } },
+        requested: [{ summary: "a" }],
       }),
     );
     expect(rejected.kind).toBe("violation");
-    const requested = [
-      { id: "F1", summary: "a" },
-      { id: "F2", summary: "b" },
-    ];
+    const requested = [{ summary: "a" }, { summary: "b" }];
     const summary = DispositionsCriterion.summaryOf(
       {
-        F1: { status: "fixed" },
-        F2: { status: "rejected", reason: "not a defect" },
+        "1": { status: "fixed" },
+        "2": { status: "rejected", reason: "not a defect" },
       },
       requested,
     );
     expect(summary).toEqual({ fixed: 1, rejected: 1 });
-    expect(DispositionsCriterion.summaryOf({ F1: { status: "fixed" } }, requested)).toEqual({
+    expect(DispositionsCriterion.summaryOf({ "1": { status: "fixed" } }, requested)).toEqual({
       fixed: 1,
       rejected: 0,
     });
   });
 
   it("counts only the requested rows when the table also carries an unknown key", () => {
-    // The request names `F1` alone: `F9` is a row no finding names, so the round is refused
+    // The request names one finding: `F9` is a row no finding names, so the round is refused
     // for it AND the summary line must not report it — both faces read the same pair.
     expect(
-      DispositionsCriterion.summaryOf({ F1: { status: "fixed" }, F9: { status: "fixed" } }, [
-        { id: "F1", summary: "the only row" },
+      DispositionsCriterion.summaryOf({ "1": { status: "fixed" }, F9: { status: "fixed" } }, [
+        { summary: "the only row" },
       ]),
     ).toEqual({ fixed: 1, rejected: 0 });
-    expect(DispositionsCriterion.summaryOf({ F1: { status: "fixed" } }, [])).toEqual({
+    expect(DispositionsCriterion.summaryOf({ "1": { status: "fixed" } }, [])).toEqual({
       fixed: 0,
       rejected: 0,
     });
@@ -1892,25 +1979,23 @@ describe("the fix completion criterion", () => {
     const criterion = new DispositionsCriterion();
     // The frozen dispatch prompt declares the cell as `{ "status": "fixed" | "rejected" }`, so
     // any other word is a shape refusal — never a row the summary counts as neither value.
-    const wrongWord = { F1: { decision: "fixed" } } as unknown as Readonly<
+    const wrongWord = { "1": { decision: "fixed" } } as unknown as Readonly<
       Record<string, FixDisposition>
     >;
     const verdict = criterion.judge(
-      facts({ dispositions: wrongWord, requested: [{ id: "F1", summary: "a" }] }),
+      facts({ dispositions: wrongWord, requested: [{ summary: "a" }] }),
     );
     expect(verdict.kind).toBe("violation");
     if (verdict.kind !== "violation") return;
-    expect(verdict.message).toContain('disposition "F1" declares status undefined');
+    expect(verdict.message).toContain('disposition "1" declares status undefined');
   });
 
-  it("books the empty input, the summary pairing and the zero commits as observations", () => {
+  it("books the empty input and the zero commits as observations", () => {
     const criterion = new DispositionsCriterion();
-    const verdict = criterion.judge(
-      facts({ dispositions: {}, requested: [], matchedBySummary: true, commits: 0 }),
-    );
+    const verdict = criterion.judge(facts({ dispositions: {}, requested: [], commits: 0 }));
     expect(verdict.kind).toBe("done");
     if (verdict.kind !== "done") return;
-    expect(verdict.observations.map((row) => row.grade)).toEqual(["soft", "soft", "soft"]);
+    expect(verdict.observations.map((row) => row.grade)).toEqual(["soft", "soft"]);
   });
 
   it("refuses a tampered requesting carrier rather than judging it", () => {
@@ -1930,11 +2015,11 @@ describe("the capsule summary", () => {
     fx.ledger.recordRound(RoundIdentity.lineWordOf("wave", "1"), { op: "implement", cycle: 1 });
     fx.carriedByKey.set("implement:1", { findings: [], status: null });
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "warn", summary: "row", id: "F1", impact: { scenario: "repro" } }],
+      findings: [{ severity: "warn", summary: "row", impact: { scenario: "repro" } }],
       status: null,
     });
     const prior: readonly RoundFinding[] = [
-      { severity: "blocker", summary: "row", id: "F1", impact: { scenario: "repro" } },
+      { severity: "blocker", summary: "row", impact: { scenario: "repro" } },
     ];
     fx.prior.findings = prior;
     const note = regradeNote(1, []);
@@ -1956,7 +2041,6 @@ describe("the capsule summary", () => {
         {
           severity: "warn",
           summary: "row",
-          id: "F1",
           impact: { scenario: "repro" },
           regrade: "narrowed scope",
         },
@@ -1977,7 +2061,7 @@ describe("the capsule summary", () => {
     });
     unchanged.carriedByKey.set("implement:1", { findings: [], status: null });
     unchanged.carriedByKey.set("review:1", {
-      findings: [{ severity: "blocker", summary: "row", id: "F1", impact: { scenario: "repro" } }],
+      findings: [{ severity: "blocker", summary: "row", impact: { scenario: "repro" } }],
       status: null,
     });
     unchanged.prior.findings = prior;
@@ -1991,22 +2075,22 @@ describe("the capsule summary", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+      findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
     expect(
       (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
     ).toBe("dispatch");
     fx.requesting.findings = [
-      { severity: "warn", summary: "a warn", id: "F1" },
-      { severity: "warn", summary: "another", id: "F2" },
+      { severity: "warn", summary: "a warn" },
+      { severity: "warn", summary: "another" },
     ];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
       dispositions: {
-        F1: { status: "fixed" },
-        F2: { status: "rejected", reason: "not a defect" },
+        "1": { status: "fixed" },
+        "2": { status: "rejected", reason: "not a defect" },
       },
     });
     const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
@@ -2024,18 +2108,18 @@ describe("the capsule summary", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+      findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
     expect(
       (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
     ).toBe("dispatch");
-    fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
       dispositions: {
-        F1: { status: "fixed" },
+        "1": { status: "fixed" },
         // No finding names this row: the round is REFUSED for it, and the summary line reads
         // the same table-and-request pair — so the capsule never overstates a refused round.
         F9: { status: "fixed" },
@@ -2398,18 +2482,18 @@ describe("the round's recorded ending", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", {
-      findings: [{ severity: "warn", summary: "a warn", id: "F1" }],
+      findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
     expect(
       (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
     ).toBe("dispatch");
-    fx.requesting.findings = [{ severity: "warn", summary: "a warn", id: "F1" }];
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
       // `F9` names no requested finding, so the round is refused for it.
-      dispositions: { F1: { status: "fixed" }, F9: { status: "fixed" } },
+      dispositions: { "1": { status: "fixed" }, F9: { status: "fixed" } },
     });
     const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
@@ -2625,20 +2709,20 @@ describe("the fix completion judgment", () => {
     oneTaskPlan(fx);
     fixableWave(fx);
     fx.requesting.findings = [
-      { severity: "blocker", summary: "the first thing", id: "F1" },
-      { severity: "blocker", summary: "the second thing", id: "F2" },
+      { severity: "blocker", summary: "the first thing" },
+      { severity: "blocker", summary: "the second thing" },
     ];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: null,
-      dispositions: { F1: { status: "fixed" } },
+      dispositions: { "1": { status: "fixed" } },
     });
     const outcome = await fx.run.advance(waveRequest({ command: "fix" }));
     expect(outcome.kind).toBe("dispatch");
     if (outcome.kind !== "dispatch") return;
     expect(outcome.result.round.verdict.targetAction).toBe(false);
     const hard = outcome.result.round.violations.filter((row) => row.grade === "hard");
-    expect(hard.map((row) => row.message).join(" ")).toContain("F2: the second thing");
+    expect(hard.map((row) => row.message).join(" ")).toContain("2: the second thing");
     const crashed = fx.ledger.crashedOf(fx.ledger.nodeRecordsOf(fx.ledger.read()));
     expect(crashed.some((row) => row.op === "fix")).toBe(true);
     // The line still owes the fix: the failed round closes nothing.
@@ -2652,11 +2736,11 @@ describe("the fix completion judgment", () => {
     const waveLine = fixableWave(fx);
     // The fix carrier declares no findings slot; the blockers the hop judges are the SOURCE
     // review's input findings.
-    fx.requesting.findings = [{ severity: "blocker", summary: "the only row", id: "F1" }];
+    fx.requesting.findings = [{ severity: "blocker", summary: "the only row" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
-      dispositions: { F1: { status: "fixed" } },
+      dispositions: { "1": { status: "fixed" } },
     });
     const outcome = await fx.run.advance(waveRequest({ command: "fix" }));
     expect(outcome.kind).toBe("dispatch");
@@ -2672,18 +2756,43 @@ describe("the fix completion judgment", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fixableWave(fx);
-    fx.requesting.findings = [{ severity: "blocker", summary: "the only thing", id: "F1" }];
+    fx.requesting.findings = [{ severity: "blocker", summary: "the only thing" }];
     fx.commits.count = 0;
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
-      dispositions: { F1: { status: "fixed" } },
+      dispositions: { "1": { status: "fixed" } },
     });
     const outcome = await fx.run.advance(waveRequest({ command: "fix" }));
     expect(outcome.kind).toBe("dispatch");
     if (outcome.kind !== "dispatch") return;
     expect(outcome.result.round.verdict.targetAction).toBe(true);
     expect(outcome.result.round.violations.map((row) => row.message)).toContain(FIX_ZERO_COMMITS);
+    // An ordinal-keyed table books nothing about the retired id column: the ordinal is the
+    // normal pairing form, so this round's only observations are its own two facts.
+    expect(outcome.result.round.violations.map((row) => row.message)).not.toContain(
+      FIX_LEGACY_INPUT,
+    );
+  });
+
+  it("books the summary pairing as one soft observation on the round's own face", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fixableWave(fx);
+    fx.requesting.findings = [{ severity: "blocker", summary: "the only thing" }];
+    fx.carriedByKey.set("fix:1", {
+      findings: null,
+      status: "APPROVED",
+      dispositions: { "the only thing": { status: "fixed" } },
+    });
+    const outcome = await fx.run.advance(waveRequest({ command: "fix" }));
+    expect(outcome.kind).toBe("dispatch");
+    if (outcome.kind !== "dispatch") return;
+    expect(outcome.result.round.verdict.targetAction).toBe(true);
+    const soft = outcome.result.round.violations
+      .filter((row) => row.grade === "soft")
+      .map((row) => row.message);
+    expect(soft).toContain(FIX_LEGACY_INPUT);
   });
 });
 

@@ -1033,8 +1033,9 @@ export class AdvanceReads implements LifecycleReads {
     return this.#o.world.exists(this.#o.paths.root.relativize(value)) ? null : "target-absent";
   }
 
-  /** The `artifact` row's two shapes: a present-but-unreadable sidecar, or a sidecar sitting
-   *  off the name the record renders. */
+  /** The `artifact` row's two shapes: a sidecar whose carrier leg fails — it answers no carrier,
+   *  or the carrier's bytes disagree with the record — or a sidecar sitting off the name the
+   *  record renders. The sidecar's own bytes are never parsed. */
   #artifactDetailOf(artifact: ArtifactSnapshot): string | null {
     if (artifact.kind !== "read") return null;
     const read = artifact.read;
@@ -1160,7 +1161,8 @@ export class AdvanceReads implements LifecycleReads {
 
   /** The ruling sidecar's read — the fix face alone carries one. The carrier reference is the
    *  requesting path with the digest the record remembers, `null` when it remembers none: the
-   *  sidecar's findings are still judged against the carrier's own ids, with zero comparison. */
+   *  sidecar's own prose enters no judgment, so the reference buys exactly one comparison —
+   *  the carrier's bytes still digesting to what the record froze. */
   #sidecarOf(requester: RequestingCarrierRead | null): ArtifactRead {
     if (requester?.path == null || requester.identity == null) return { kind: "absent" };
     const reads = new ArtifactReads({ artifacts: this.#o.artifacts, source: this.#sourceOf() });

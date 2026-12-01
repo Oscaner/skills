@@ -52,7 +52,7 @@ A charter is judged by charter criteria only: each phase's scope is a program in
 
 ### Fix dispositions
 
-A fix round answers the requesting review handoff finding by finding: one disposition per finding, keyed by the finding's `summary` text verbatim and valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` (`rejected` requires the reason). The map rides the round's own work carrier under `dispositions`. A missing slot, a key set that differs from the input set, a key outside it, an unreadable review handoff, or a `rejected` without a reason fails the round. The review handoff stays read-only apart from appending a ruling line to its `notes`; its `findings` are never rewritten.
+A fix round answers the requesting review handoff finding by finding: one disposition per finding, keyed by the finding's one-based ordinal in the requesting carrier's `findings` array (`"1"`, `"2"`, …) or by its `summary` text verbatim, and valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` (`rejected` requires the reason). The map rides the round's own work carrier under `dispositions`. One row answers one finding: when two findings resolve to the same key — the same summary, or a summary that spells another finding's ordinal — neither is covered and the refusal names the pair. A missing slot, a key set that differs from the input set, a key outside it, an unreadable review handoff, or a `rejected` without a reason fails the round. The review handoff stays read-only apart from appending a ruling line to its `notes`; its `findings` are never rewritten.
 
 ### Wave width
 
@@ -76,25 +76,34 @@ Document identity is the front-matter `slug:` key. This retired the file-name-de
 
 ### Rulings sidecars written before this release
 
-A fix dispatch reads the orchestrator's rulings from one sidecar whose name carries the reviewed round's cycle: `<line>-<op>-<n>.c<N>.rulings.json`, in the directory of the review carrier it answers. A sidecar written under the retired spelling — `<line>-<op>-<n>.rulings.json` — sits off that path, so the first dispatch after upgrading stops with `CDD_BLOCKED: artifact-identity` and prints both paths. The engine never moves and never rewrites an artifact, so the rename is a one-time action you run by hand:
+A fix dispatch reads the orchestrator's rulings from one sidecar whose name carries the reviewed round's cycle: `<line>-<op>-<n>.c<N>.rulings.md`, in the directory of the review carrier it answers. The sidecar is prose: the engine answers whether it exists and what its path is, and holds no opinion about what it says — no key set, no schema, no finding membership.
+
+A sidecar written under a retired spelling — `<line>-<op>-<n>.rulings.json`, or the `<line>-<op>-<n>.c<N>.rulings.json` the release immediately before this one rendered — belongs to no artifact kind at all: the `.json` branch of the name grammar reads it as a draft stem with no round coordinate, so it attributes to nothing. Nothing stops: the file shows up as one unattributed observation, and the fix dispatch prints `INPUT_RULINGS: none`. A sidecar left unrenamed is therefore never read again — the round runs without it. The engine never moves and never rewrites an artifact, so the rename is a one-time action you run by hand:
 
 ```sh
-# For every <line>-<op>-<n>.rulings.json whose directory also holds the final carrier
-# <line>-<op>-<n>.c<N>.json, rename it to <line>-<op>-<n>.c<N>.rulings.json.
-for side in .kairos/cdd/*/*.rulings.json; do
-  [ -e "$side" ] || continue
+# Move every sidecar in either retired spelling onto the prose name
+# <line>-<op>-<n>.c<N>.rulings.md — taking <N> from the name's own tag when it carries one,
+# and from the final carrier <line>-<op>-<n>.c<N>.json beside it otherwise.
+find .kairos/cdd -mindepth 2 -maxdepth 2 -name '*.rulings.json' -type f | sort |
+while IFS= read -r side; do
+  target=""
   stem=${side%.rulings.json}
-  case "$stem" in *.c[0-9]*) continue ;; esac    # already names its reviewed cycle
-  for final in "$stem".c[0-9]*.json; do
-    case "$final" in *.rulings.json) continue ;; esac
-    [ -e "$final" ] || continue
-    mv -n "$side" "${final%.json}.rulings.json"   # -n: never clobber an already-renamed sidecar
-    break
-  done
+  case "$stem" in
+    *.c[0-9]*) target="${stem}.rulings.md" ;;      # the previous engine's own spelling
+    *) dir=$(dirname "$stem"); base=$(basename "$stem")
+       carrier=$(find "$dir" -maxdepth 1 -name "$base.c[0-9]*.json" \
+         ! -name '*.rulings.json' | sort | head -n 1)
+       [ -n "$carrier" ] && target="${carrier%.json}.rulings.md" ;;
+  esac
+  [ -n "$target" ] || continue
+  [ -e "$target" ] && continue                    # never clobber an already-renamed sidecar
+  mv -n "$side" "$target"
 done
 ```
 
-**Re-judge after the rename.** Run the same dispatch with `--dry-run` and compare what it reads back with the sidecar: a mismatch that survives the rename means the entries deviate beyond the name, and the orchestrator repairs the content — the engine only refuses.
+Both listings come from `find` rather than from a shell glob, because the two shells disagree about an unmatched one: `bash` and `sh` keep it as a literal, while `zsh` — the default shell on macOS — aborts the enclosing loop on it. The glob form would therefore rename nothing from the first sidecar that has a retired spelling and no final carrier beside it, and print no more than one line that scrolls away.
+
+**Re-judge after the rename.** The engine no longer compares the sidecar against anything, so nothing downstream will tell you whether what it says is still true. Run the same dispatch with `--dry-run`, confirm `INPUT_RULINGS` names the renamed file rather than `none`, and read the prose against the findings it answers: repairing what it says is the orchestrator's work, and the engine only reports the path.
 
 ## Development
 

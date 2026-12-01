@@ -1,6 +1,6 @@
 // packages/cdd-engine/src/run/ledger/ledger.ts
 // The fact layer: round identities, wave lines, document review lines, the branch line,
-// reviewed digests, artifact identities, rulings and re-grades.
+// reviewed digests and artifact identities.
 //
 // INVARIANT — one fact, one home; one record, one writer. Every fact below is written
 // through this class's ONE persist point and read back through ONE accessor, so no second
@@ -20,8 +20,8 @@
 //     a drift read always answers against the newest reviewed digest, never the first;
 //   · an artifact's path is a FUNCTION of its record's identity — never a stored cell — so
 //     `carrierPathOf` is the only accessor of that fact;
-//   · the observation set is a RECORD sequence, not a listing of the workspace: a sidecar
-//     no record claims stays on the orphan face and never enters it.
+//   · the observation set is a RECORD sequence, not a listing of the workspace: a name no
+//     record claims never enters it.
 //
 // Writing goes through `env/workspace`'s atomic write (`Workspace#writeJson`); the one
 // read face `env/workspace` does not own — a listing of the workspace's own children — is
@@ -33,7 +33,12 @@
 // tree wrote that document, every consumer workspace holds one, and the corpus fixtures
 // declare it, so a reader of another shape would answer `null` on a legal tree and reset the
 // history it was supposed to carry. What this tree ADDS is additive: a row may also carry
-// the review-batch count, the rulings and the re-grades.
+// the review-batch count.
+//
+// Rulings are prose the fix child reads, not a fact this class keeps: the retired `Rulings`
+// value class and its two record types are off the tree, and the `rulings` / `regrades`
+// cells an older document carries on a row are READ BY NOTHING — they ride the row's spread
+// through every write-back untouched, so an upgrade never rewrites a consumer's history.
 //
 // Rule zero (over the 200-line class limit): the ledger is ONE object with one invariant
 // (one fact, one writer) and one persist point; splitting it by reader would put the same
@@ -45,7 +50,6 @@ import { type ArtifactRead, ArtifactReads, type ArtifactSource } from "./artifac
 import { ArtifactIdentity, type ArtifactKind, type Artifacts } from "./artifacts.ts";
 import { ROUND_OPS, RoundIdentity, type RoundOp } from "./identity.ts";
 import { type Drift, ReviewedIdentity, type ReviewedKind } from "./reviewed.ts";
-import { type RegradeRecord, type RulingRecord, Rulings } from "./rulings.ts";
 
 /** The terminal verdict of one dispatched round — the completion flag and the tree-clean
  *  observation. */
@@ -176,8 +180,6 @@ interface LedgerRow {
   /** The line's review-batch count — this tree's own cell (the frozen document counts
    *  nothing per line), absent on a row no review opened. */
   readonly batch?: number;
-  readonly rulings?: readonly RulingRecord[];
-  readonly regrades?: readonly RegradeRecord[];
 }
 
 /** The legacy `rounds` planes the frozen document declares — a per-mode cycle array
@@ -593,42 +595,6 @@ export class Ledger {
   }
 
   // -------------------------------------------------------------------------
-  // rulings and re-grades
-  // -------------------------------------------------------------------------
-
-  /** Record one ruling on a finding of a line. */
-  recordRuling(line: string, ruling: RulingRecord): void {
-    const document = this.read() ?? this.empty();
-    const rulings = this.rulingsOf(line).record(ruling);
-    this.#write(
-      this.#withRow(document, line, (row) => ({
-        ...row,
-        rulings: rulings.rulings(),
-        regrades: rulings.regrades(),
-      })),
-    );
-  }
-
-  /** Record one re-grade — both ends of the grade change and the reason. */
-  recordRegrade(line: string, regrade: RegradeRecord): void {
-    const document = this.read() ?? this.empty();
-    const rulings = this.rulingsOf(line).regrade(regrade);
-    this.#write(
-      this.#withRow(document, line, (row) => ({
-        ...row,
-        rulings: rulings.rulings(),
-        regrades: rulings.regrades(),
-      })),
-    );
-  }
-
-  /** One line's recorded rulings and re-grades, read back as one value. */
-  rulingsOf(line: string): Rulings {
-    const row = Ledger.rowOf(this.read(), line);
-    return Rulings.of({ rulings: row?.rulings, regrades: row?.regrades });
-  }
-
-  // -------------------------------------------------------------------------
   // artifacts — the path accessor, the observation set, the orphan face
   // -------------------------------------------------------------------------
 
@@ -693,10 +659,13 @@ export class Ledger {
 
   /** The observation set: every REVIEW round of the ledger's own lines, one entry each
    *  `{line, kind, cycle, attempt, carrier, read}`, ordered by `(cycle, attempt)`. The set is
-   *  a record sequence — a `*.rulings.json` no record claims stays on the orphan face and
-   *  never enters here. The SEAT is the caller's choice of ledger instance (a node board
-   *  reads the node's workspace, the program board the program's): two seats are two names,
-   *  never a positional argument. An instance with no artifact index answers nothing.
+   *  a record sequence, never a listing of the workspace: a rendered sidecar no record claims
+   *  is neither an observed round nor an orphan (it is an attributable name, so the board owns
+   *  it as its own attachment), while the retired `.rulings.json` spelling belongs to no kind
+   *  and therefore lands on the orphan face — an unattributed observation, listed. The SEAT is
+   *  the caller's choice of ledger instance (a node board reads the node's workspace, the
+   *  program board the program's): two seats are two names, never a positional argument. An
+   *  instance with no artifact index answers nothing.
    *
    *  `lines` is the SCOPE the caller's face observes — the board's own row words — so a row
    *  the face does not print never enters the inventory. A round whose carrier resolves to no
@@ -761,6 +730,7 @@ export class Ledger {
    *  `final`) that no record claims — a carrier already on disk the ledger never booked stays
    *  visible, so a recovery pass can see it. Every other attributable name (a report, a log,
    *  a sidecar, a legacy cycle-less report) is the board's own attachment, not a carrier. The
+   *  retired `.rulings.json` spelling renders no kind, so it falls in (i) and IS listed. The
    *  candidate set is the workspace's FILES: a directory is not an artifact, and the engine's
    *  own `scratch/` must not read as an unattributed one. A ledger with no artifact index
    *  answers the empty set: attribution is the index's, and "no index" has no second name

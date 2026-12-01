@@ -17,7 +17,18 @@
 // verification and publish-source reproducibility carry the acceptance semantics (see the
 // pi-harness overall spec P1). This comment is the P4 continuation of that registration.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
@@ -397,15 +408,61 @@ for (const [rel, pin] of Object.entries(MIGRATION_NOTES)) {
   });
 }
 
+// The `### Fix dispositions` contract is a consumer-facing instruction too: a fix round's table
+// pairs each requested finding by its one-based ordinal in the requesting carrier or by its
+// summary text, and a key two findings resolve to covers neither. The sentence is pinned PAIRED
+// per language — the ordinal half and the summary half carry their own assertion, so dropping
+// either form fails here, and so does the shared-key refusal (the engine refuses such a round
+// and names the pair).
+const FIX_DISPOSITION_KEYS: Record<
+  string,
+  { heading: string; ordinal: RegExp; summary: RegExp; shared: RegExp }
+> = {
+  "packages/cdd-engine/README.md": {
+    heading: "### Fix dispositions",
+    ordinal: /one-based ordinal in the requesting carrier/,
+    summary: /`summary` text verbatim/,
+    shared: /two findings resolve to the same key/,
+  },
+  "packages/cdd-engine/README.zh-CN.md": {
+    heading: "### fix 的逐条处置",
+    ordinal: /一基序号/,
+    summary: /`summary` 原文/,
+    shared: /两条 finding 解到同一行/,
+  },
+};
+
+for (const [rel, pin] of Object.entries(FIX_DISPOSITION_KEYS)) {
+  test(`dispositions contract: ${rel} names both pairing keys and the shared-key refusal`, () => {
+    const section = sectionOf(read(rel), pin.heading);
+    expect(
+      section,
+      `${rel}: the ordinal key form (one-based position in the requesting carrier) must be named`,
+    ).toMatch(pin.ordinal);
+    expect(
+      section,
+      `${rel}: the summary key form must be named as the second legal spelling`,
+    ).toMatch(pin.summary);
+    expect(
+      section,
+      `${rel}: a key two findings resolve to must be documented as a refusal that names the pair`,
+    ).toMatch(pin.shared);
+  });
+}
+
 // The rulings-sidecar migration is a consumer-facing instruction like the identity flip above:
-// a sidecar written under the retired spelling sits off the path a fix dispatch derives, so the
-// first dispatch after an upgrade stops with `CDD_BLOCKED: artifact-identity`. The pin is two-part
-// and section-scoped per language — (a) the one-time rename command that moves each
-// `<line>-<op>-<n>.rulings.json` to `<line>-<op>-<n>.c<N>.rulings.json`, (b) the sentence that the
-// rename must be re-judged (the name was never the only possible deviation). A migration section
-// that keeps the identity-flip bullets while dropping the rename instruction fails here. The
-// command must also be non-clobbering: the retired and the renamed spelling of one round can sit
-// side by side, and an unguarded rename would overwrite the sidecar already on the derived path.
+// a sidecar written under a retired spelling belongs to no artifact kind, so nothing stops the
+// round — the file lands as one unattributed observation and the fix dispatch prints
+// `INPUT_RULINGS: none`, which means an unrenamed sidecar is never read again. The pin is
+// two-part and section-scoped per language — (a) the one-time rename command that moves BOTH
+// retired spellings (`<line>-<op>-<n>.rulings.json`, and the
+// `<line>-<op>-<n>.c<N>.rulings.json` the release before this one rendered) onto the prose name
+// `<line>-<op>-<n>.c<N>.rulings.md`, (b) the sentence that the rename must be re-judged (the
+// engine now compares the prose against nothing, so only the orchestrator can say whether it
+// still holds). A migration section that keeps the identity-flip bullets while dropping the
+// rename instruction fails here. The command must also be non-clobbering: the retired and the
+// renamed spelling of one round can sit side by side, and an unguarded rename would overwrite
+// the sidecar already on the rendered path.
 const RULING_SIDECAR_MIGRATION: Record<string, { heading: string; rejudge: RegExp }> = {
   "packages/cdd-engine/README.md": {
     heading: "## Migration",
@@ -418,7 +475,7 @@ const RULING_SIDECAR_MIGRATION: Record<string, { heading: string; rejudge: RegEx
 };
 
 for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
-  test(`P36 ruling sidecar migration: ${rel} documents the one-time rename command`, () => {
+  test(`P47 ruling sidecar migration: ${rel} documents the one-time rename command`, () => {
     const section = sectionOf(read(rel), pin.heading);
     expect(
       section,
@@ -426,14 +483,18 @@ for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
     ).toMatch(/<line>-<op>-<n>\.rulings\.json/);
     expect(
       section,
-      `${rel} migration section must name the renamed form \`<line>-<op>-<n>.c<N>.rulings.json\``,
+      `${rel} migration section must name the previous release's form \`<line>-<op>-<n>.c<N>.rulings.json\``,
     ).toMatch(/<line>-<op>-<n>\.c<N>\.rulings\.json/);
+    expect(
+      section,
+      `${rel} migration section must name the prose target \`<line>-<op>-<n>.c<N>.rulings.md\``,
+    ).toMatch(/<line>-<op>-<n>\.c<N>\.rulings\.md/);
     expect(section, `${rel} migration section must carry a runnable rename command`).toMatch(
       /mv -n "\$side"/,
     );
   });
 
-  test(`P36 ruling sidecar migration: ${rel} says the rename must be re-judged`, () => {
+  test(`P47 ruling sidecar migration: ${rel} says the rename must be re-judged`, () => {
     const section = sectionOf(read(rel), pin.heading);
     expect(
       section,
@@ -441,9 +502,135 @@ for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
     ).toMatch(pin.rejudge);
     expect(
       section,
-      `${rel} migration section must name the pre-dispatch stop an unrenamed sidecar causes`,
-    ).toMatch(/CDD_BLOCKED: artifact-identity/);
+      `${rel} migration section must name the face an unrenamed sidecar really lands on`,
+    ).toMatch(/INPUT_RULINGS: none/);
+    expect(section, `${rel} migration section must retire the old pre-dispatch stop`).not.toMatch(
+      /CDD_BLOCKED: artifact-identity/,
+    );
   });
+}
+
+// The documented rename command must not depend on the reader's shell, so the pin above is not
+// enough: this arm RUNS the fence over the three roles the command has to tell apart — a retired
+// spelling with no tag and no final carrier (left alone), one with a final carrier beside it
+// (renamed onto that carrier's cycle), the previous engine's own tagged spelling (renamed onto its
+// own tag), and the final carriers themselves (never moved). `bash` and `sh` leave an unmatched
+// glob as a literal, but `zsh` — macOS's default — aborts the enclosing loop on one, so a glob
+// form renames nothing past the first round without a carrier while printing one line that
+// scrolls away. A second run over the same tree proves the non-clobbering guard: the sidecar
+// already sitting on the rendered path keeps its bytes. Shells absent on this host are skipped;
+// `bash` and `sh` ship everywhere the suite runs.
+//
+// A second tree feeds the one input the first tree never reaches: the carrier scan's
+// `! -name '*.rulings.json'` clause. That clause is the only thing between an untagged retired
+// sidecar and the tagged spelling sitting beside it — the two are siblings in one directory, and
+// without the exclusion the scan reads its own kind back as a final carrier and moves the sidecar
+// onto `<line>-<op>-<n>.c<N>.rulings.rulings.md`, a name belonging to no kind at all. The first
+// tree cannot show this: there the tagged spelling renames successfully, so it never sits on disk
+// beside an untagged one. Only the tree where the no-clobber guard already skipped the tagged
+// spelling puts both on disk at once.
+const RENAME_SHELLS: readonly string[] = ["bash", "zsh", "sh"];
+
+const renameCommandOf = (rel: string) => {
+  const section = sectionOf(read(rel), RULING_SIDECAR_MIGRATION[rel].heading);
+  const fenced = /```sh\n([\s\S]*?)```/.exec(section);
+  expect(fenced, `${rel}: the migration section carries no \`\`\`sh fence`).not.toBeNull();
+  return fenced === null ? "" : fenced[1];
+};
+
+type RenameFixture = ReadonlyArray<readonly [string, string]>;
+
+const RENAME_FIXTURE: RenameFixture = [
+  ["plan-review-1.rulings.json", "no carrier beside it\n"],
+  ["spec-review-1.rulings.json", "first bytes\n"],
+  ["spec-review-1.c1.json", "carrier\n"],
+  ["plan-review-3.c2.rulings.json", "tagged bytes\n"],
+  ["plan-review-3.c2.json", "carrier\n"],
+];
+
+// The tree the first fixture cannot build: the tagged spelling is still on disk next to an
+// untagged one, because its prose target already exists and the no-clobber guard skipped it.
+const RENAME_CARRIER_SCAN_FIXTURE: RenameFixture = [
+  ["spec-review-1.c1.rulings.md", "already renamed\n"],
+  ["spec-review-1.c1.rulings.json", "tagged bytes\n"],
+  ["spec-review-1.rulings.json", "stale bytes\n"],
+];
+
+const renameTree = (fixture: RenameFixture) => {
+  const root = mkdtempSync(path.join(tmpdir(), "cdd-rename-"));
+  const dir = path.join(root, ".kairos", "cdd", "p9");
+  mkdirSync(dir, { recursive: true });
+  for (const [name, body] of fixture) writeFileSync(path.join(dir, name), body);
+  return { root, dir };
+};
+
+const runRename = (shell: string, root: string, command: string) => {
+  const script = path.join(root, "rename.sh");
+  writeFileSync(script, command);
+  return spawnSync(shell, [script], { cwd: root, encoding: "utf8" });
+};
+
+for (const rel of Object.keys(RULING_SIDECAR_MIGRATION)) {
+  for (const shell of RENAME_SHELLS) {
+    test(`P47 ruling sidecar migration: the documented rename command runs under ${shell} (${rel})`, () => {
+      if (spawnSync(shell, ["-c", "true"]).error !== undefined) return; // shell not on this host
+      const { root, dir } = renameTree(RENAME_FIXTURE);
+      try {
+        const command = renameCommandOf(rel);
+        const first = runRename(shell, root, command);
+        expect(first.status, `${shell} exited non-zero: ${first.stderr}`).toBe(0);
+        expect(readdirSync(dir).sort()).toEqual([
+          // the carrierless round is left for its orchestrator to place by hand
+          "plan-review-1.rulings.json",
+          "plan-review-3.c2.json",
+          "plan-review-3.c2.rulings.md",
+          "spec-review-1.c1.json",
+          "spec-review-1.c1.rulings.md",
+        ]);
+        // a second round's sidecar lands on a name already taken: it must not clobber it
+        writeFileSync(path.join(dir, "spec-review-1.rulings.json"), "second bytes\n");
+        const second = runRename(shell, root, command);
+        expect(second.status, `${shell} exited non-zero: ${second.stderr}`).toBe(0);
+        expect(readFileSync(path.join(dir, "spec-review-1.c1.rulings.md"), "utf8")).toBe(
+          "first bytes\n",
+        );
+        expect(existsSync(path.join(dir, "spec-review-1.rulings.json"))).toBe(true);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  }
+}
+
+// The carrier scan must not read a retired sidecar back as a final carrier. Same fence, same
+// shells — only the input differs: a tagged spelling the no-clobber guard already skipped, sitting
+// beside an untagged one. Deleting `! -name '*.rulings.json'` makes every arm below move the
+// untagged sidecar onto an unattributable name.
+for (const rel of Object.keys(RULING_SIDECAR_MIGRATION)) {
+  for (const shell of RENAME_SHELLS) {
+    test(`P47 ruling sidecar migration: the carrier scan skips retired sidecars under ${shell} (${rel})`, () => {
+      if (spawnSync(shell, ["-c", "true"]).error !== undefined) return; // shell not on this host
+      const { root, dir } = renameTree(RENAME_CARRIER_SCAN_FIXTURE);
+      try {
+        const run = runRename(shell, root, renameCommandOf(rel));
+        expect(run.status, `${shell} exited non-zero: ${run.stderr}`).toBe(0);
+        expect(readdirSync(dir).sort()).toEqual([
+          // the tagged spelling the no-clobber guard skipped, still under its retired name
+          "spec-review-1.c1.rulings.json",
+          // the prose target that guard was protecting, byte-identical
+          "spec-review-1.c1.rulings.md",
+          // the untagged sidecar: no final carrier beside it once its own kind is excluded
+          "spec-review-1.rulings.json",
+        ]);
+        expect(readFileSync(path.join(dir, "spec-review-1.c1.rulings.md"), "utf8")).toBe(
+          "already renamed\n",
+        );
+        expect(existsSync(path.join(dir, "spec-review-1.rulings.json"))).toBe(true);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  }
 }
 
 // The kairos README surface sentence is its own consumer-facing surface, independent of the

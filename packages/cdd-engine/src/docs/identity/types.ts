@@ -131,7 +131,7 @@ export interface RegistryElement {
    *  Absent means `emit`. The cell is the projection's ONE exclusion mechanism: whether the
    *  head carries a key is this declaration, never a rule spelled in the projection. It
    *  records the decision only — no type-level rule compels a reason — so each skipped key
-   *  states its own beside its declaration in `registry.ts` (`version`, `parent-version`). */
+   *  states its own beside its declaration in `registry.ts` (`version`). */
   skeleton?: "emit" | "omit";
 }
 

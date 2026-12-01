@@ -56,7 +56,7 @@ import type {
   ElementRegistry,
   RegistryElement,
 } from "../identity/types.ts";
-import type { DocumentIndex, DocumentWorld, IndexedDocument } from "./closure.ts";
+import type { DocumentIndex, DocumentWorld } from "./closure.ts";
 import { docNamespaceOf, docRootNamesOf } from "./closure.ts";
 import type { ResolvedNode, SelectorEngine } from "./selectors.ts";
 import { PathShape } from "./shape-rules.ts";
@@ -1528,7 +1528,7 @@ export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
           ctx,
           `Phase inventory · ${phase.id}`,
           PhaseDesignSpecIsPhaseSpecInvariant.#messageOf(phase.id, docType),
-          "either register this design as a phase document (doc-type: phase-spec, with program: and parent-version: naming this program) or drop the row from the Phase inventory",
+          "either register this design as a phase document (doc-type: phase-spec, with the program: key naming this program) or drop the row from the Phase inventory",
         ),
       );
     }
@@ -1597,18 +1597,17 @@ export class SlugRefInvariant extends Invariant {
   }
 }
 
-/** cross-doc-chain — the identity chain resolves and its lineage tokens belong to the
- *  program the document names. The chain is expressed in identity keys only: a plan is
- *  chained to the identity document sharing its `slug:`, and a phase-spec is chained to the
- *  overall its `program:` names (the `slug-ref` rule judges that the reference resolves; this
- *  strategy judges its lineage). */
+/** cross-doc-chain — the identity chain resolves. The chain is expressed in identity keys
+ *  only: a plan is chained to the identity document sharing its `slug:`, and a dispatch phase
+ *  must be registered in the parent overall's inventory. Two arms, one per chain-root face; a
+ *  document that is neither roots no chain and is judged by no arm here. */
 export class CrossDocChainInvariant extends Invariant {
   readonly name = "cross-doc-chain";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey === "overall") return this.#overallChain(ctx);
     if (ctx.docKey === "plan") return this.#planChain(ctx);
-    return this.#specChain(ctx);
+    return [];
   }
 
   /** The overall chain-root face: a dispatch phase must be registered in the inventory. */
@@ -1652,58 +1651,6 @@ export class CrossDocChainInvariant extends Invariant {
         `add a spec document declaring slug: ${slug} (its doc-type is overall / phase-spec / single-spec)`,
       ),
     ];
-  }
-
-  /** The phase-spec chain face — the `program:` reference's lineage tokens must belong to the
-   *  overall it names. The reference's own resolution is the `slug-ref` rule's judgment; this
-   *  arm only judges the version facts once the target is resolved. */
-  #specChain(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "phase-spec");
-    if (data === null) return [];
-    const findings: FindingDraft[] = [];
-    const programLink = data.chain.programLink;
-    if (programLink === null) return findings;
-    const program = ctx.index.overallOf(programLink.target);
-    if (program === null) return findings;
-    const lineage = CrossDocChainInvariant.#parentLineage(ctx, program);
-    if (lineage === null) return findings;
-    for (const token of data.chain.parentTokens) {
-      if (lineage.has(token)) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          "program",
-          `the parent-version token ${token} does not belong to the program's lineage: ${programLink.target}`,
-          `use a version the program overall declares (its version front-matter or a Change-history row): ${[...lineage].join(", ")}`,
-        ),
-      );
-    }
-    return findings;
-  }
-
-  /** The program overall's lineage — the member SET this arm judges against: its head
-   *  `version:` scalar (when it declares one) plus every version token the ONE lineage read
-   *  collects from the parent's own bytes, whatever the row's width. Membership is the question
-   *  the chain asks, so the answer is a set.
-   *
-   *  `Boot.docFactsOf` asks a different question and answers a different shape: ONE version —
-   *  `Lineage.versionOf(head.version)`, the register's newest row, falling back to the head key
-   *  only when the register declares no version at all. Same parse, different projection: a
-   *  parent whose head is `v0.1` and whose register reaches `v0.4` is `{v0.1, v0.4}` here and
-   *  `v0.4` there, and the head leg is not slack — a phase-spec may legitimately pin the version
-   *  its parent was at. Where the two faces must agree, the projection is membership: the
-   *  version `docFactsOf` reports is always a member of this set, never the converse.
-   *
-   *  null when the parent is unreadable: a parent the world cannot read is never evidence
-   *  that a version token is foreign. */
-  static #parentLineage(ctx: JudgeContext, entry: IndexedDocument): Set<string> | null {
-    const content = ctx.world.read(entry.rel);
-    if (content === null) return null;
-    const lineage = new Set<string>();
-    const declared = frontmatterOf(content).head.version;
-    if (declared !== null) lineage.add(declared);
-    for (const version of Lineage.of(content).versions) lineage.add(version);
-    return lineage;
   }
 }
 

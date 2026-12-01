@@ -25,7 +25,6 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
-import { SkeletonAssembler } from "../../skeleton/assembler.ts";
 import {
   type DesignGroup,
   docTypeParsers,
@@ -347,14 +346,7 @@ describe("the skeleton's front-matter emission", () => {
       const skipped = declaredRegistries[type].elements
         .filter((element) => element.skeleton !== undefined)
         .map((element) => ({ anchor: element.anchor, skeleton: element.skeleton }));
-      const expected =
-        type === "phase-spec"
-          ? [
-              { anchor: "version", skeleton: "omit" },
-              { anchor: "parent-version", skeleton: "omit" },
-            ]
-          : [{ anchor: "version", skeleton: "omit" }];
-      expect(skipped).toEqual(expected);
+      expect(skipped).toEqual([{ anchor: "version", skeleton: "omit" }]);
       // The head key is no longer required: an existing key stays legal, a new document owes
       // it nothing (its version lives in the history table).
       expect(
@@ -372,36 +364,6 @@ describe("the skeleton's front-matter emission", () => {
     expect(
       new Projector(registryWithVersionCell("emit")).skeleton().overall.frontmatter,
     ).toContainEqual(expect.objectContaining({ anchor: "version" }));
-  });
-
-  it("keeps `parent-version` out because its own domain admits no placeholder", () => {
-    // The omission is a constraint, not a taste: emit the key and the generated phase-spec
-    // is refused by the element's OWN domain — `:::fill parent-version` is no version.
-    const emitted: DeclaredRegistries = {
-      ...declaredRegistries,
-      "phase-spec": {
-        docType: "phase-spec",
-        elements: declaredRegistries["phase-spec"].elements.map((element) =>
-          element.anchor === "parent-version" ? { ...element, skeleton: "emit" } : element,
-        ),
-      },
-    };
-    const assembler = new SkeletonAssembler({
-      projection: new Projector(emitted).skeleton(),
-      today: "2026-01-01",
-      textWriter: (target) => ({ kind: "written", target }),
-    });
-    const content = assembler.compose("phase-spec");
-    expect(content).toContain("parent-version: ':::fill parent-version'");
-    const target = "docs/kairos/skeletons/phase-spec.md" as RepoPath;
-    const findings = documentsWithDoc(target, content).judge({
-      docKey: "phase-spec",
-      path: target,
-      content,
-    });
-    expect(findings.map((finding) => `${finding.kind}:${finding.field}`)).toContain(
-      "domain:parent-version",
-    );
   });
 
   it("leaves exactly one line out of every family's front-matter block", () => {
@@ -452,12 +414,7 @@ describe("the parse faces", () => {
   it("extracts the plan's task blocks and their dependency lines", () => {
     const parsed = new PlanParser("plan").parse(MarkdownTree.parse(PLAN_BODY));
     expect(parsed.taskBlocks.map((block) => block.id)).toEqual([1]);
-    expect(parsed.chain).toEqual({
-      docType: "plan",
-      programLink: null,
-      parentTokens: [],
-      phases: [],
-    });
+    expect(parsed.chain).toEqual({ docType: "plan", programLink: null, phases: [] });
   });
 
   it("extracts the phase-spec's design double layer and the head's chain anchors", () => {
@@ -474,7 +431,9 @@ describe("the parse faces", () => {
       },
     ]);
     expect(parsed.chain.programLink).toEqual({ target: "p-program" });
-    expect(parsed.chain.parentTokens).toEqual(["v0.1"]);
+    // The retired `parent-version` key on that head is read by NOTHING: the chain the phase
+    // parser answers carries the reference and the two empty halves, and no token slot at all.
+    expect(Object.keys(parsed.chain).sort()).toEqual(["docType", "phases", "programLink"]);
   });
 
   it("extracts the overall's phase rows into the chain's anchor set", () => {

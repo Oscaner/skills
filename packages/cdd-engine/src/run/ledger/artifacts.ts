@@ -77,10 +77,13 @@ const CYCLELESS_STEM = new RegExp(`^(?<line>${LINE_WORDS})-(?<op>${ROUND_OPS.joi
 const CYCLE_TAG = /^(?<stem>.+)\.c(?<cycle>\d+)$/;
 
 /** The name tails the reverse parse tries after the `crash-` prefix — the longest
- *  suffixes first, so `.rulings.json` never reads as a draft. */
+ *  suffixes first, so a name is read by its whole tail rather than by a shorter one that
+ *  happens to end it. A sidecar is prose (`.rulings.md`); the retired machine-value
+ *  spelling `.rulings.json` is declared here NOWHERE — it belongs to no kind, so it
+ *  attributes to nothing and lands as an unattributed observation. */
 const TAILS: readonly { readonly suffix: string; readonly kind: ArtifactKind }[] = [
   { suffix: "-test-evidence.json", kind: "evidence" },
-  { suffix: ".rulings.json", kind: "rulings" },
+  { suffix: ".rulings.md", kind: "rulings" },
   { suffix: "-report.md", kind: "report" },
   { suffix: ".log", kind: "log" },
 ];
@@ -138,7 +141,7 @@ export class ArtifactIdentity {
       case "evidence":
         return `${stem}-test-evidence.json`;
       case "rulings":
-        return `${stem}.c${round.cycle}.rulings.json`;
+        return `${stem}.c${round.cycle}.rulings.md`;
     }
   }
 

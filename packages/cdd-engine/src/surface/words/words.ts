@@ -138,7 +138,8 @@ export interface CapsuleWords {
  *  continuation contract. Two-space column, colon inside it: the §2.4 bytes, distinct from
  *  the board's own continuation labels below. */
 export interface ArtifactReportWords {
-  /** A present-but-unreadable sidecar — the reason word over the row. */
+  /** The carrier leg's reason word over the row — the sidecar answers no carrier, or the
+   *  carrier's bytes disagree with the record. The sidecar's own bytes are never parsed. */
   readonly invalid: string;
   /** The misplaced sidecar's conclusion line. */
   readonly reason: string;

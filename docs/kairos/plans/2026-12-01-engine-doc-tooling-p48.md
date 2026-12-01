@@ -1,3 +1,19 @@
+---
+title: 'P48 · 消费面缺一件与多三件：cdd-docs-review · 十一问退休 · 自有工具退场'
+doc-type: plan
+date: 2026-12-01
+slug: '2026-12-01-engine-doc-tooling-p48'
+base: develop
+---
+
+## Constraints
+
+- **不新增判据**：本相位只搬与删。任何一条「再加一条规则」的诉求要先把它的面说清（结构面归引擎、散文面归技能、纪律无判官）
+- **技能是消费者面**：English-primary · 零相位号 · 零重构史 · 零「为什么否决了 X」
+- **零复述**：技能与两个 authoring skill 都不复述八条义务正文与严重度 rubric（`RUBRIC_RESTATEMENTS` 的既有禁则扩到技能面）
+- **退役就是删**：不留半边的机械（渲染器搬而判断丢、词表留而读者亡）
+- 语料零改动：不动 `docs/kairos/specs|plans/**` 的任何既有文档
+
 ### Task 1: 座位换人 —— 一个新技能，一个旧技能
 
 #### Objective

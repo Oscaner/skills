@@ -28,7 +28,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 |---|---|---|
 | 派发合同 | `surface/render/templates.ts#REVIEW_FRAME` 的末段 | 判什么 · findings 写哪 · 结论归引擎 · 只读四条 · single agent · scratch |
 | **权威面与严重度面** | `docs/judging/criteria.ts#CRITERIA` 的 `bodyOf(kind)` | pin 纪律（行号不是 pin）· count 惯例 · narrative 规则 · assertion-refutable-layer · 严重度 rubric · finding 纪律（set-aside 清单 · 分轴上报 · 不许跳轴排序）· program conformance · closed waves |
-| **问句** | `#LENS_QUESTIONS` 的 `blockOf(kind)`，逐 target | 每类三条编号问句 |
+| **问句** | `#LENS_QUESTIONS` 的 `blockOf(kind)`，逐 target | 文档侧十一行（spec 3 · plan 3 · overall 5），wave / branch 各四行问句正文 |
 
 所以「文档评审的 prompt 里没有写作纪律」是**假话**：它有一整套 —— 严重度怎么分 · 断言住哪一层 · 一条 finding 欠什么，D107 的正文就在里面。**它缺的只有一面：世界面。** 而那一面正是 #557 的 A 与 B。
 
@@ -68,7 +68,16 @@ P47 的规格线共 24 条 finding，其中 **12 条是「谁写、谁读、流�
 
 #### 2.3 输出合同让位
 
-`mattpocock-skills:code-review` 的核心是**并行子 agent 的两轴评审**，而本引擎的评审派发明文禁止开子 agent。技能的正文因此写明覆盖：**一次评审一个 agent；结论由引擎从载体派生，评审从不自判 status；findings 写进 `OUTPUT_HANDOFF`，永不打印。**
+`mattpocock-skills:code-review` 的核心是**并行子 agent 的两轴评审**，而本引擎的评审派发明文禁止开子 agent。技能的正文因此写明覆盖 —— **只在派发轮的 review 面上**：一次评审一个 agent；结论由引擎从载体派生，评审从不自判 status；findings 写进 `OUTPUT_HANDOFF`，永不打印。
+
+技能还有**两个作者侧消费者**（§5 的两个 `self-review` 节点、§5.3 的设计会话），它们的既有合同与派发面**相反**：那两处自陈「this is a pre-commit self-check inside this flow, not a review round (no `next:` dispatch, no findings carrier)」，缺陷就地改在被审文件里。所以正文并列两种模式，读者按调用点选一：
+
+| 调用点 | 取什么 | 缺陷落在哪 | 载体 | status | 打印 |
+|---|---|---|---|---|---|
+| 派发轮的 review 面（§2.4 的文档面四格）| 三面判据 · 失败形态目录 · 八条义务 id | `OUTPUT_HANDOFF` 的 findings | 有 | 引擎从载体派生 | 从不 |
+| `self-review` 节点 · 设计会话的规格节点（§5）| 三面判据 · 八条义务 id 作自审清单 | 就地改在被审文件里 | 零 | 零 | 零 |
+
+两种模式都在正文里，正文不许只写头一行 —— 只写派发面，那两个节点就被要求写一个流程从未定义过的载体。
 
 #### 2.4 三处消费者
 
@@ -125,7 +134,9 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 
 #### 4.2 reference face 的处置
 
-那一句可以搬进技能，但搬走后技能缺失即**无从知道该读哪个 `INPUT_*`**。因此：**它留在 prompt，并追加一句指派技能** —— 技能的正文不得重复 reference face 表，只写「按 round context 指名的面判」。
+那一句可以搬进技能，但搬走后技能缺失即**无从知道该读哪个 `INPUT_*`**。因此：**它留在 prompt** —— 技能的正文不得重复 reference face 表，只写「按 round context 指名的面判」。
+
+prompt 里的技能指派**不是一句散文**，它就是 §2.4 的两处接线：`DISPATCH` 的文档面四行给出 ref，`REF_KEYS` 的键让 `REFS` 收下它，`childPromptOf` 把 ref 前缀送进 prompt。`REVIEW_FRAME` 一个字都不加 —— 六个 review shell 逐字复用那段散文（`REVIEW_SHELLS` 只换 `**Lens labels:**` 与 `**Criteria — <type>:**` 两行），加一句即六格共用，wave / branch 的 prompt 会同时收到 `code-review` 的 ref 与那一句散文的双重指派，而那段散文没有任何门钉住。
 
 ### 5. 两个自审节点
 
@@ -139,6 +150,8 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 
 两个节点末尾那句「apply every registered item; this file does not restate them」改成一次 **import 技能**；`SELF_REVIEW_POINTERS` 的守卫随之改指技能文件 —— 「谁复述正文谁红」这条不许随着搬家一起消失。
 
+导入的是 §2.3 的**作者侧模式**：自审清单，缺陷就地改在被审文件里，零载体 · 零 status · 零打印。这与两个节点今天自陈的「no findings carrier」同一口径，不是派发面的输出合同。
+
 #### 5.3 会话内直写也要 import
 
 `cdd-design` 的规格节点本来就 import `cdd-spec-writer`；本相位追加：**编排者在设计会话里直写规格时，提交前必须 import 技能做一次自审。** 便利保留（小规格不必为走流程而走流程），义务不再依赖「某个 skill 恰好被加载」。
@@ -151,6 +164,8 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 
 两件都退。提 issue 回到 `.github/ISSUE_TEMPLATE` 的人手填写 —— 表单留着，所以入口不是「没有」，而是「不再自动」。
 
+**词表跟着渲染器走。** `surface/words/words.ts#ISSUE_TYPES`（连同 `IssueType` 与 `Words#issueTypes`）的唯一真读者就是退役的那个渲染器：`surface/render/issue.ts` 读 `words.issueTypes()`，`surface/index.ts` 只做 barrel 再导出，`surface/words/__tests__/words.test.ts` 有一组断言钉它非空，而唯一把它与消费面绑起来的 `packages/kairos/tests/issue-type-contract.test.ts` 随技能退役。四处同批退役 —— 否则发布包里留一份自陈「the ONE source an issue body's `types` derives from」而没有读者的死词表，而没有任何门会为它红。
+
 **丢掉的纪律写进宪章收口记录，不写进技能**：去重对开着的 issue · 关掉的标成回归而非重开 · 一条聚合而不是三条碎 issue。它属于仓库，不属于消费者。
 
 #### 6.2 发布包只装消费者读的东西
@@ -161,16 +176,16 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 
 **搬空即删。** `templates/` 下的唯一条目就是这个模板，它搬走之后那行声明指向一个空目录 —— 所以 `files` 的 `templates/` 条目同批删除，发布面只留 `dist/`，`npm pack --dry-run` 的文件清单与 `files` 声明的条目集一致。这四处散文声明着这个位置，同批搬到新位置：`AGENTS.md` 的 layout 行（那句「shipped templates, incl. …」）· 生成面源表的源列 · re-emit 触发那段路径，以及根 `README.md` 与 `README.zh-CN.md` 构建树里的注释行。留一处旧路径，下一次改模板的人就去旧位置改，而 `emit:check` 报的是新位置的漂移。
 
-同一批还要清掉这份源里的**退役名**：`packages/cdd-engine/templates/report/issue-body.json` 的 components 枚举第一项是 `kairos:cdd-report`，emit 出的 `.github/ISSUE_TEMPLATE/bug_report.yml` 与 `enhancement.yml` 各有一行。不动它，退役之后人手提 issue 的下拉里仍有一个已不存在的组件。
+同一批还要清掉这份源里的**退役名**：`packages/cdd-engine/templates/report/issue-body.json` 的 components 枚举里 `kairos:cdd-report` 是**六个技能项里的第五个（枚举第七项）**，两个固定头 `kairos (general)` 与 `cdd-engine` 占前两位；emit 出的 `.github/ISSUE_TEMPLATE/bug_report.yml` 与 `enhancement.yml` 各有一行。不动它，退役之后人手提 issue 的下拉里仍有一个已不存在的组件。
 
-这一格是**换名，不是删名**：`kairos:cdd-report` 换成 `kairos:cdd-docs-review`，枚举仍是八项 —— 两个固定头（`kairos (general)` · `cdd-engine`）加六个技能，第一项的位置由新技能接。只删不补位会得到七项，而下拉里一次也不出现新技能，消费者为新技能报缺陷时只能落到 `kairos (general)`。全仓没有一条检查把该枚举与 `SKILL_ROSTER` 对起来（这一处手抄的八串属于缺门的那一类），所以只能靠同批改口；本相位不加门，把这一笔记进宪章收口。`pnpm run emit` 重生成两表并同批提交。
+这一格是**换名，不是删名**：`kairos:cdd-report` **原地**换成 `kairos:cdd-docs-review`，枚举仍是八项 —— 两个固定头留在前两位，六个技能项各自不动位置。只删不补位会得到七项，而下拉里一次也不出现新技能，消费者为新技能报缺陷时只能落到 `kairos (general)`。全仓没有一条检查把该枚举与 `SKILL_ROSTER` 对起来（这一处手抄的八串属于缺门的那一类），所以只能靠同批改口；本相位不加门，把这一笔记进宪章收口。`pnpm run emit` 重生成两表并同批提交。
 
 #### 6.3 表述面与指路
 
 命令数 8 → 7 是消费者可见事实，表述面按**被改的事实**分组、同批改完，不按文件列：
 
 - **命令数**：`AGENTS.md` 的 cdd-engine 行把那句 `eight-command` 措辞翻成七条。
-- **命令枚举**：`packages/cdd-engine/src/surface/commands/declare.ts#CLI_COMMANDS` 的 `issue` 行（命令枚举的声明，也就是 help 文本的派生源）· `packages/cdd-engine/src/surface/index.ts#Cli` 里那个 `case "issue render"`（分派，删枚举而不删它，类型检查与边框不变量会红）· `packages/cdd-engine/src/bin.ts` 中 `needsRun` 那条把 `schema` / `issue` / `init` 列为例外的注释（它随退役失真，但不在枚举与分派里 —— 只有这条注释在那儿）· 根 `README.md` 的 CLI 枚举 · `packages/cdd-engine/README.md` 与 `packages/cdd-engine/README.zh-CN.md` 的 `issue` 行 · `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 的 CLI 段。
+- **命令枚举**：`packages/cdd-engine/src/surface/commands/declare.ts#CLI_COMMANDS` 的 `issue` 行（命令枚举的声明，也就是 help 文本的派生源）· `packages/cdd-engine/src/surface/index.ts#Cli` 里那个 `case "issue render"`（分派，删枚举而不删它，类型检查与边框不变量会红）· `packages/cdd-engine/src/bin.ts#needsRun` 那条把 `schema` / `issue` / `init` 列为例外的注释 —— **它今天已经数错**，不是随退役才失真：注释说「the six commands」，而 `needsRun` 的名单是 `implement` / `review` / `fix` / `board` / `base`，数对不上，与本次退役无关。同批改成只列名单（或写成正确的那条数），只把 `issue` 从例外里删掉会让这几个数继续对不上。这条注释不在枚举与分派里 —— 只有它在那儿· 根 `README.md` 的 CLI 枚举 · `packages/cdd-engine/README.md` 与 `packages/cdd-engine/README.zh-CN.md` 的 `issue` 行 · `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 的 CLI 段。
 - **技能花名册**：根 `README.md` 的「Six `cdd-*` skills … plus `cdd-report`」一句 · 两份 kairos README 的技能段与 `cdd-report` 表行 · `AGENTS.md` 的六技能名册（出 `cdd-report`，入 `cdd-docs-review`，席位不变）。
 - **链外段**：根 `README.md` 与 `README.zh-CN.md` 各一处提到该技能在链路之外的句子。
 
@@ -197,26 +212,29 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 - `SELF_REVIEW_OBLIGATIONS` 的 Σ 臂 — 该注册表的 id 集合与技能列出的 id 集合双向相等（与十一问同一形状），双向任一侧多一个或漏一个即红
 - `SELF_REVIEW_OBLIGATIONS` — 八行正文与 id 顺序不变（`skill-anatomy.test.ts` 的 id pin 仍绿）
 - `CRITERIA.bodyOf(kind)` — spec / plan / overall 三种 kind 的 body 逐字不变（严重度 rubric 与 finding 纪律的引擎唯一源）
-- `REVIEW_FRAME` — `Read-only` / `Single agent` / `the engine derives the conclusion` / `OUTPUT_HANDOFF` / `scratch/` 五处文字仍在 prompt 里
+- `REVIEW_FRAME` — `Read-only` / `Single agent` / `the engine derives the conclusion` / `OUTPUT_HANDOFF` / `scratch/` 五处文字仍在 prompt 里，且没有新增任何指派技能的句子（指派只经 `DISPATCH` 的 ref 前缀）
+- 技能正文的两种模式 — 派发面那一格含 `OUTPUT_HANDOFF`，**作者侧模式那一格不含** `OUTPUT_HANDOFF`、不含「自判 status」、不要求打印
 - `SKILL_ANATOMY` — 新技能登记 `role: "utility"` / `family: "onepass"`，`skill-anatomy.test.ts` 全绿（标题注册表零表外标题 · `SKILL_ROSTER` 仍是六人闭合集）
 
 - `cdd issue render` — 今天从 stdin 产出聚合 body；落地后该子命令不存在，`surface/render/issue.ts` 与 `surface/commands/issue.ts` 零残留
+- `ISSUE_TYPES` / `IssueType` / `Words#issueTypes` — 同批退役，`packages/cdd-engine/src` 侧零命中（含 `surface/index.ts` 的两行再导出），`surface/words/__tests__/words.test.ts` 里那组 issue 类型断言同批删除，不带一条残留断言
 - `templates/report/` — `npm pack --dry-run` 的文件清单里零命中，且清单与 `files` 声明的条目集一致（`templates/` 条目随模板搬空而同批删除）；`.github/ISSUE_TEMPLATE` 两表仍由 emit 派生且 `emit:check` fresh
-- `issue-body.json` 的 components 枚举 — 双向：`kairos:cdd-docs-review` 在、`kairos:cdd-report` 不在，枚举仍是八项（两个固定头加六个技能）；`.github/ISSUE_TEMPLATE` 两表重生成后同为此形
+- `issue-body.json` 的 components 枚举 — 双向：`kairos:cdd-docs-review` 在、`kairos:cdd-report` 不在，枚举仍是八项（两个固定头加六个技能），两个固定头仍在前两位、新名接原来那一项的位置（原地换名，不是搬到头部）；`.github/ISSUE_TEMPLATE` 两表重生成后同为此形
 - 带前缀形态零命中 — `kairos:cdd-report` 在 `REF_KEYS` / `cdd-dev` 的 `Fail` / `packages/cdd-engine/templates/report/issue-body.json` 零命中，`.github/ISSUE_TEMPLATE` 两表重生成后同为零；`.claude-plugin` 与 `marketplace/source.json` 重生成后无该技能
-- 裸名零命中（双向）— `cdd-report` 在 `AGENTS.md` 的名册句 / 根 `README.md` 与 `README.zh-CN.md` 的花名册与链外句 / `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 的家族段与表行 / `SKILL_ANATOMY` 的 roster 键 / `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 句零命中，且前六面都含 `cdd-docs-review`（只扫带前缀的形对它们改前改后都绿，所以这一条自带自己的扫描臂）
+- 裸名零命中（双向）— `cdd-report` 在 `AGENTS.md` 的名册句 / 根 `README.md` 与 `README.zh-CN.md` 的花名册与链外句 / `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 的家族段与表行 / `SKILL_ANATOMY` 的 roster 键 / `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 句零命中；上述除 `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 句以外的每一处都含 `cdd-docs-review`（只扫带前缀的形对它们改前改后都绿，所以这一条自带自己的扫描臂）
 - `cdd-plan` 的 `author-plan` 句 — 不再是「`cdd-report` resolves …」的写法，仍含「first hop」这条事实；`packages/kairos/tests/cdd-plan-spec.test.ts` 的 expect 标题与技能同批改口，套件绿
 - `self-review-obligations.test.ts` 的 `ROSTER` — 换成新六人册（`cdd-docs-review` 进、`cdd-report` 出），模块级读取不再指向已删目录
 - `cdd-report-create-flags.test.ts` 与 `issue-type-contract.test.ts` — 随 `cdd-report` 退役，两文件零命中那条路径
 - `presentation-surface.test.ts` — 计数措辞与 `AGENTS.md` 同批改口（七条口径 · `/seven-command/` 禁则退役），`CLI_COMMANDS` 派生臂仍在（命令名 join 成 `" / "`）；kairos 两份 README 的两条 `cdd issue render` expect 删掉，`cdd schema get` 与派生臂保留
 - `cdd --help` — 命令清单七条，`issue` 不在其中
+- `bin.ts#needsRun` 的注释 — 不再自称「six commands」（今天已与五项名单不符），只列名单或写成与名单相符的那条数
 
 ## Constraints
 
 - 技能是**消费者面**：English-primary，零相位号、零重构史、零「为什么否决了 X」（`AGENTS.md` 的铁律）
 - **不新增判据**：本相位只搬与删。任何「再加一条规则」的冲动都要先回答它住在哪一面
 - 技能不得复述八条义务正文与严重度 rubric（`RUBRIC_RESTATEMENTS` 的既有禁则扩到它）
-- 一次评审一个 agent：技能正文覆盖 code-review 的并行默认，prompt 的同一条 directive 保留
+- **派发面一次评审一个 agent**：技能正文覆盖 code-review 的并行默认，prompt 的同一条 directive 保留；§2.3 的作者侧模式取的是自审清单，不涉及开不开子 agent
 - **退役就是删**：不搬进 `scripts/` 保留半边 —— 渲染器搬走而判断丢掉，正是本相位在治的半残形态
 - 语料零改动：本相位不动 `docs/kairos/specs|plans/**` 的任何既有文档
 
@@ -231,3 +249,4 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 | v0.5 | 2026-12-01 | 范围扩到第二主体（用户追加「退役 `cdd-report` 和 `cdd issue render`」）：新增 §6 三节 —— 一对不能退一半（技能 I5 指名渲染器 · 提 issue 回到表单 · 丢掉的纪律写进宪章不写进技能）· 发布包只装消费者读的东西（`files` 把本仓 issue 表单模板发给消费者）· 表述面与指路三处（第三处是失败路径的措辞，没有引用解析会替它红）。导语改成对称句：**缺一件与多三件**，同一判据。验收 8 → 12 条。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.6 | 2026-12-01 | 评审第一轮十修（四条 blocker + 六条 warn，裁定全接受）：① 派发表的文档面键域写成 `TargetType` 四词，`DispatchTable.review` 键型随之拓宽，验收四格并加静默 miss 反臂；② `question` 的三个门内读者同批处置 —— `forKind` 守卫收窄 · `blockOf` 文档侧渲 `id` + `lens` 编号表 · `criteria.test.ts` 两臂；③ `presentation-surface.test.ts` 的 `eight-command` 措辞与 `/seven-command/` 禁则同批改口；④ 两条 `cdd issue render` 的 expect 删掉；⑤ §5.1 明写反转宪章 ③ 及理由，宪章由编排器 backfill；⑥ 表述面按被改事实分组（命令数 · 命令枚举 · 技能花名册 · 链外段），验收点名具体路径；⑦ 三个按路径读 `cdd-report` 的门随技能退役，`ROSTER` 换新六人册；⑧ `issue-body.json` 的 components 枚举与两件 emit 产物并入同批；⑨ `REF_KEYS` 增键，接线点改正为两处；⑩ 新技能声明 `role` / `family` | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.7 | 2026-12-01 | 评审第二轮七修（1 blocker + 6 warn，裁定全接受）：① 零命中判据拆两半 —— 带前缀形态与裸名（双向，含 `cdd-docs-review`），并写明 `OLD_KAIROS_SKILL_NAMES` 只覆盖前缀、裸名自带一条臂；② `cdd-plan` 的 author-plan 句改为不依赖该技能的表述，并入指路面与零命中集，`cdd-plan-spec.test.ts` 同批改口；③ `templates/` 搬空即删，`files` 的条目同批删除，`AGENTS.md` 三处与根 README 两语同批搬到新位置，验收补 `npm pack --dry-run` 与 `files` 一致；④ components 枚举换名不删名（仍八项），验收写成双向；⑤ 命令枚举的接线点改正为 `declare.ts#CLI_COMMANDS` 与 `surface/index.ts#Cli` 的 `case "issue render"`，`bin.ts` 的 `needsRun` 注释同批；⑥ 八条义务加与十一问同形的双向集合相等，技能逐条列 id；⑦ §1.3 的 blocker 由「唯一」改为三条，并写明 24 与 12 的按载体重算口径 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.8 | 2026-12-01 | 评审第三轮七修（1 blocker + 6 warn，裁定全接受）：① §2.3 把三条输出条款限定到「派发轮的 review 面」，同节并列写死**作者侧模式** —— 两个 `self-review` 节点与设计会话只取三面判据加八条义务 id 作自审清单，缺陷就地改在被审文件里，零载体 · 零 status · 零打印，验收补「作者侧模式不含 `OUTPUT_HANDOFF`」；② §6.2 的 components 位置改正 —— `kairos:cdd-report` 是六个技能项里的第五个（枚举第七项），原地换名，两个固定头留在前两位，删掉「第一项的位置由新技能接」；③ §1.1 的问句格改成「文档侧十一行（spec 3 · plan 3 · overall 5）」；④ 裸名臂的「前六面」改成点名集合 —— 除 `cdd-plan` 的 `author-plan` 句以外的每一处都含新名；⑤ §6.1 补词表退役 —— `ISSUE_TYPES` / `IssueType` / `Words#issueTypes` 连同 `surface/index.ts` 的再导出与 `words.test.ts` 的三条断言同批退役，验收补零命中臂；⑥ §6.3 写明 `bin.ts#needsRun` 的注释**今天已经数错**（自称六条、名单五条），同批改成只列名单；⑦ §4.2 删掉「追加一句指派技能」—— 指派就是 `DISPATCH` 与 `REF_KEYS` 两处接线，`REVIEW_FRAME` 不新增句子，验收补一条 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |

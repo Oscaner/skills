@@ -295,6 +295,25 @@ describe("the prompt bands", () => {
     expect(band).toContain(TEMPLATE_PROMPT.return.RETURN_PROSE[0] ?? "");
     expect(renderer.prompt("implement")).toBe(band);
   });
+
+  // The two tables a fix child writes are described by prose inside these bands, and nothing
+  // else in the tree reads that prose: the disposition key contract (both legal spellings, plus
+  // the shared-key refusal the judgment also answers) and the ruling key contract (a ruling
+  // names its finding by the same key a disposition uses). Both work modes that carry a
+  // dispositions table are asserted, so a rewrite that lands on one band only fails here.
+  it("states the disposition and ruling key contracts on both fix bands", () => {
+    const renderer = new PromptBandsRenderer();
+    const owed = [
+      "one row answers one finding: two findings that resolve to the same key cover neither",
+      "names that finding by the same key a disposition uses",
+      "one-based ordinal in the requesting carrier or its summary text verbatim",
+      "`section` only disambiguates, it never names",
+    ];
+    for (const mode of ["fix", "docs-fix"] as const) {
+      const band = renderer.prompt(mode);
+      for (const phrase of owed) expect(band, `${mode}: ${phrase}`).toContain(phrase);
+    }
+  });
 });
 
 describe("the capsule", () => {

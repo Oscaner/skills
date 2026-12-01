@@ -33,6 +33,11 @@ longer reads a `parent-version` pointer.
   names the ordinal as the direct form; a table keyed `"1"`…`"n"` records no such observation,
   because it is what a current carrier produces rather than a trace of the retired column. A
   disposition keyed by a retired `id` (`"F1"`) is not a third form and covers nothing.
+- **The dispatch prompts carry the same key contract.** The `**Dispositions:**` sentence in
+  both the `fix` and the `docs-fix` band names the two legal keys and the shared-key refusal the
+  criterion answers, and the `**Rulings:**` sentence beside it names a ruling's finding by that
+  same key — the one-based ordinal in the requesting carrier or the summary verbatim — stating
+  that `section` only disambiguates. A render pin holds both bands to both sentences.
 - **`cross-doc-chain` loses its phase-spec arm.** `parent-version` leaves `PHASE_SPEC`'s element
   table together with the head-token read it depended on, so the invariant judges two chain roots —
   the overall's phase inventory and the plan's same-slug identity document — instead of three. A

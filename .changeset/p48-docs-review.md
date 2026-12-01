@@ -6,13 +6,13 @@
 The document reviews move from the engine's renderer to a shipped review procedure, and the CLI
 loses its issue face.
 
-- **A seventh skill, `cdd-docs-review`, takes the retired `cdd-report` seat.** The roster is the
-  same six orchestrators plus one document-review procedure; `cdd-report` and its reference key
-  are off the tree, and the reference set and the two repository issue forms carry the new name.
-  The engine now ROUTES all four document target types (`plan` ·
-  `phase-spec` · `single-spec` · `overall`) at `kairos:cdd-docs-review`, so a document review is
-  dispatched instead of being refused for resolving no skill; the `wave` and `branch` rows keep
-  resolving the code-review skill, because a wave is judged by the code it changed. What the
+- **`cdd-docs-review` takes the retired `cdd-report` seat.** The roster stays six — five
+  orchestrators plus one document-review procedure, the count unmoved by the swap; `cdd-report` and
+  its reference key are off the tree, and the reference set and the two repository issue forms carry
+  the new name. The engine now ROUTES all four document target types (`plan` · `phase-spec` ·
+  `single-spec` · `overall`) at `kairos:cdd-docs-review`, so a document review's child receives the
+  procedure's prefix instead of carrying the criteria in the prompt alone; the `wave` and `branch`
+  rows keep resolving the code-review skill, because a wave is judged by the code it changed. What the
   procedure JUDGES is the procedure's: the eleven lens questions (plan's three, spec's three, the
   charter's five) are stated in that skill and nowhere else, so the prompt never prints a second
   copy of a sentence the procedure owns.

@@ -967,7 +967,6 @@ describe("the value assembly — one composition, one basis", () => {
         read: {
           kind: "ok",
           path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json" as RepoPath,
-          rulings: [],
         },
       },
     );

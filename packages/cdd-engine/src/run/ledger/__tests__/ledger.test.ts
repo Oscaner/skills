@@ -703,7 +703,7 @@ describe("the artifact read", () => {
       attempt: 1,
     });
     const carrierName = ArtifactIdentity.nameOf(carrierRound, "final");
-    const carrier = { findings: [{ id: "F1", severity: "blocker", summary: "the guard" }] };
+    const carrier = { findings: [{ severity: "blocker", summary: "the guard" }] };
     fixtureOf.workspace.writeJson(carrierName, carrier);
     const digest = CarrierLine.digestOf(carrier);
     const reads = new ArtifactReads({
@@ -726,16 +726,34 @@ describe("the artifact read", () => {
     expect(reads.read(carrierRound, "rulings", carrierRef)).toEqual({ kind: "absent" });
   });
 
-  it("answers `ok` with the rulings a conforming sidecar carries", () => {
+  it("answers `ok` with the coordinate alone — a sidecar's prose is never parsed", () => {
     const { reads, workspace, carrierRound, carrierRef } = reviewFixture();
-    workspace.writeJson("phase-spec-review-1.c1.rulings.json", {
-      carrier: "phase-spec-review-1.c1.json",
-      rulings: [{ finding: "F1", verdict: "fixed", ruling: "fixed at the door" }],
+    // The sidecar answers the carrier its record froze; nothing in its own bytes is a value
+    // this read hands back, so a human-written ruling is as readable as a machine one.
+    workspace.writeText(
+      "phase-spec-review-1.c1.rulings.json",
+      "carrier: phase-spec-review-1.c1.json\n\nF1 — the guard is in place now.\n",
+    );
+    expect(reads.read(carrierRound, "rulings", carrierRef)).toEqual({
+      kind: "ok",
+      path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json",
     });
-    const read = reads.read(carrierRound, "rulings", carrierRef);
-    expect(read.kind).toBe("ok");
-    if (read.kind !== "ok") throw new Error("unreachable");
-    expect(read.rulings[0]?.finding).toBe("F1");
+  });
+
+  it("refuses no ruling by the finding it names — the carrier's own set is never read", () => {
+    // The carrier above carries no finding id (the shape this phase ships), and this sidecar
+    // names a row that is not in it at all: with the id column retired there is no membership
+    // check left to fail, so the read answers the coordinate and nothing else. The arm above is
+    // its pair — the same answer on a sidecar that names a real row.
+    const { reads, workspace, carrierRound, carrierRef } = reviewFixture();
+    workspace.writeText(
+      "phase-spec-review-1.c1.rulings.json",
+      "carrier: phase-spec-review-1.c1.json\n\nruling #9 answers a row this carrier never named.\n",
+    );
+    expect(reads.read(carrierRound, "rulings", carrierRef)).toEqual({
+      kind: "ok",
+      path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json",
+    });
   });
 
   it("answers `misplaced` when a second name attributes to the same artifact", () => {
@@ -749,15 +767,15 @@ describe("the artifact read", () => {
     expect(read.names).toEqual([".kairos/cdd/p9/phase-spec-review-1.rulings.json"]);
   });
 
-  it("answers `invalid` rather than half a value: a violated sidecar and a tampered carrier", () => {
+  it("answers `invalid` on either leg it keeps: no carrier, or a tampered one", () => {
     const { reads, workspace, carrierRound, carrierRef } = reviewFixture();
-    workspace.writeJson("phase-spec-review-1.c1.rulings.json", {
-      carrier: "another.json",
-      rulings: [],
+    workspace.writeText("phase-spec-review-1.c1.rulings.json", "any prose at all\n");
+    // A sidecar the record cannot attach to a carrier has no origin to answer.
+    expect(reads.read(carrierRound, "rulings", null)).toMatchObject({
+      kind: "invalid",
+      reason: "the sidecar answers no carrier",
     });
-    expect(reads.read(carrierRound, "rulings", carrierRef)).toMatchObject({ kind: "invalid" });
     // The tampered carrier folds into `invalid` carrying the ONE carrier line.
-    workspace.writeJson("phase-spec-review-1.c1.rulings.json", { rulings: [] });
     const tampered = { ...carrierRef, digest: "0".repeat(64) };
     const read = reads.read(carrierRound, "rulings", tampered);
     expect(read.kind).toBe("invalid");

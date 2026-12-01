@@ -217,14 +217,23 @@ const firstSentence = (text: string): string => {
   return (head ?? text).trim();
 };
 
+/** One requested finding's resolved pairing: the table key each finding names, in the
+ *  carrier's own row order, and the keys MORE THAN ONE finding resolved to. A shared key
+ *  covers no single finding — one row cannot answer two requests — so the coverage judgment
+ *  refuses it and the counts skip it, both off this one table. */
+interface Pairing {
+  readonly keys: readonly (string | null)[];
+  readonly shared: ReadonlySet<string>;
+}
+
 /**
  * DispositionsCriterion — the fix round's completion. Invariant: the round is done when its
- * disposition table covers the requested finding set EXACTLY — a missing key and an unknown
- * key are both refusals, and both differences ride ONE message so the child receives the whole
- * repair list at once. A finding is named by ONE of two keys, decided by `pairOf`: its one-based
- * ordinal in the requesting carrier, or its summary text. Beyond coverage, a row must keep the
- * table's shape: the cell is the wire word the dispatch prompt declares, and a rejection states
- * its reason.
+ * disposition table covers the requested finding set EXACTLY — a missing key, a key two
+ * findings resolve to, and an unknown key are all refusals, and the differences ride ONE
+ * message so the child receives the whole repair list at once. A finding is named by ONE of
+ * two keys, decided by `pairOf`: its one-based ordinal in the requesting carrier, or its
+ * summary text. Beyond coverage, a row must keep the table's shape: the cell is the wire word
+ * the dispatch prompt declares, and a rejection states its reason.
  */
 export class DispositionsCriterion implements CompletionCriterion {
   judge(facts: CompletionFacts): CompletionVerdict {
@@ -232,15 +241,16 @@ export class DispositionsCriterion implements CompletionCriterion {
     if (dispositions === null) return { kind: "violation", message: NO_DISPOSITIONS };
     const requested = facts.requested ?? [];
     const tableKeys = Object.keys(dispositions);
-    const pairs = requested.map((finding, index) =>
-      DispositionsCriterion.#keyOf(index, finding, tableKeys),
+    const pairing = DispositionsCriterion.#pairingOf(requested, tableKeys);
+    const pairs = pairing.keys;
+    const paired = new Set(
+      pairs.filter((key): key is string => key !== null && !pairing.shared.has(key)),
     );
-    const paired = new Set(pairs.filter((key): key is string => key !== null));
-    const unknown = tableKeys.filter((key) => !paired.has(key));
-    if (pairs.includes(null) || unknown.length > 0) {
+    const unknown = tableKeys.filter((key) => !paired.has(key) && !pairing.shared.has(key));
+    if (pairs.includes(null) || pairing.shared.size > 0 || unknown.length > 0) {
       return {
         kind: "violation",
-        message: DispositionsCriterion.#coverageMessage(requested, pairs, unknown),
+        message: DispositionsCriterion.#coverageMessage(requested, pairs, unknown, pairing.shared),
       };
     }
     const shape = DispositionsCriterion.#shapeRefusal(dispositions);
@@ -266,25 +276,22 @@ export class DispositionsCriterion implements CompletionCriterion {
   }
 
   /** The two counts the round's summary line renders — counts only; the words are the word
-   *  table's and the slots are the render face's. It reads the SAME predicate and the same
-   *  pair the judgment reads — the table and the requested finding set, intersected through
-   *  `pairOf` — so a row no finding names is never counted on a round the criterion refused
-   *  for naming it, and a covered table never prints zero.
+   *  table's and the slots are the render face's. It reads the SAME occupancy table the
+   *  judgment reads — the requested finding set intersected with the table through `pairOf`,
+   *  minus the keys two findings claim — so a row no finding names is never counted on a round
+   *  the criterion refused for naming it, a shared row counts on neither finding, and a covered
+   *  table never prints zero.
    */
   static summaryOf(
     dispositions: Readonly<Record<string, FixDisposition>>,
     requested: readonly RequestedFinding[],
   ): FixSummary {
     const tableKeys = Object.keys(dispositions);
-    // The paired KEYS, then their rows: two findings that spell one summary count one row, and
-    // a key no finding names counts none. The judgment reads the same intersection.
-    const pairedKeys = new Set(
-      requested.flatMap((finding, index) => {
-        const key = DispositionsCriterion.#keyOf(index, finding, tableKeys);
-        return key === null ? [] : [key];
-      }),
-    );
-    const rows = [...pairedKeys]
+    const pairing = DispositionsCriterion.#pairingOf(requested, tableKeys);
+    // The paired KEYS, then their rows. A key is kept only when exactly one finding resolved to
+    // it, so the table and the counts agree about a row that answers nothing.
+    const rows = pairing.keys
+      .filter((key): key is string => key !== null && !pairing.shared.has(key))
       .map((key) => dispositions[key])
       .filter((row): row is FixDisposition => row !== undefined);
     return {
@@ -315,6 +322,26 @@ export class DispositionsCriterion implements CompletionCriterion {
       : DispositionsCriterion.#summaryKey(finding);
   }
 
+  /** The ONE occupancy table the judgment and the counts share: every requested finding's
+   *  resolved key, plus the keys more than one finding resolved to. `pairOf` answers per
+   *  finding, so it cannot see that two findings landed on one row — the carrier holds no
+   *  uniqueness rule for a summary, and a summary may spell another finding's ordinal. A shared
+   *  key therefore covers NEITHER finding: one row cannot answer two requests, and a round that
+   *  accepted it would book a finding nobody disposed of. */
+  static #pairingOf(requested: readonly RequestedFinding[], tableKeys: readonly string[]): Pairing {
+    const keys = requested.map((finding, index) =>
+      DispositionsCriterion.#keyOf(index, finding, tableKeys),
+    );
+    const claims = new Map<string, number>();
+    for (const key of keys) {
+      if (key !== null) claims.set(key, (claims.get(key) ?? 0) + 1);
+    }
+    const shared = new Set(
+      [...claims.entries()].flatMap(([key, count]) => (count > 1 ? [key] : [])),
+    );
+    return { keys, shared };
+  }
+
   /** The table's own SHAPE — the two refusals a row can carry beyond a missing key, each
    *  naming its row: a `status` outside the declared vocabulary, and a rejection with no reason.
    *  Read off the parsed carrier, so the cell is `unknown` here: the type states the declared
@@ -334,12 +361,14 @@ export class DispositionsCriterion implements CompletionCriterion {
     return null;
   }
 
-  /** ONE message naming both sides of the difference: the missing findings with their ordinal
-   *  and their summary's first sentence, and the unknown keys marked as such. */
+  /** ONE message naming every side of the difference: the missing findings with their ordinal
+   *  and their summary's first sentence, the pairs of findings that resolved to one key, and the
+   *  unknown keys marked as such. */
   static #coverageMessage(
     requested: readonly RequestedFinding[],
     pairs: readonly (string | null)[],
     unknown: readonly string[],
+    shared: ReadonlySet<string>,
   ): string {
     const parts: string[] = [];
     const missing = requested.flatMap((finding, index) =>
@@ -351,6 +380,17 @@ export class DispositionsCriterion implements CompletionCriterion {
         return summary.length === 0 ? ordinal : `${ordinal}: ${summary}`;
       });
       parts.push(`missing: ${named.join(" · ")}`);
+    }
+    if (shared.size > 0) {
+      // The claimants are named by ordinal: the row's key alone would leave a child guessing
+      // which of the two findings it answered.
+      const conflicts = [...shared].map((key) => {
+        const owners = pairs.flatMap((pair, index) =>
+          pair === key ? [DispositionsCriterion.#ordinalOf(index)] : [],
+        );
+        return `${owners.join(" · ")} both name "${key}"`;
+      });
+      parts.push(`conflict: ${conflicts.join(" · ")}`);
     }
     if (unknown.length > 0)
       parts.push(`unknown: ${unknown.map((key) => `${key} unknown`).join(" · ")}`);

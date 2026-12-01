@@ -1892,6 +1892,51 @@ describe("the fix completion criterion", () => {
     expect(verdict.message).not.toContain("\n");
   });
 
+  it("refuses two findings that resolve to one row, and names the pair", () => {
+    const criterion = new DispositionsCriterion();
+    // `FINDING` holds no uniqueness rule for a summary, so two findings can spell one text.
+    // One row would then answer BOTH of them: the judgment would say `done` and no face would
+    // report the finding nobody disposed of, so the row is refused as covering neither.
+    const requested = [{ summary: "the guard is missing" }, { summary: "the guard is missing" }];
+    const table = { "the guard is missing": { status: "fixed" as const } };
+    const verdict = criterion.judge(facts({ dispositions: table, requested }));
+    expect(verdict.kind).toBe("violation");
+    if (verdict.kind !== "violation") return;
+    expect(verdict.message).toContain('conflict: 1 · 2 both name "the guard is missing"');
+    // The counts read the same occupancy table: the shared row counts on neither finding.
+    expect(DispositionsCriterion.summaryOf(table, requested)).toEqual({ fixed: 0, rejected: 0 });
+    // Paired arm: the same two findings, one ordinal-keyed row each — the round concludes and
+    // both rows are counted.
+    const owned = {
+      "1": { status: "fixed" as const },
+      "2": { status: "rejected" as const, reason: "not a defect" },
+    };
+    expect(criterion.judge(facts({ dispositions: owned, requested })).kind).toBe("done");
+    expect(DispositionsCriterion.summaryOf(owned, requested)).toEqual({ fixed: 1, rejected: 1 });
+  });
+
+  it("refuses a summary that spells another finding's ordinal — one row, two claimants", () => {
+    const criterion = new DispositionsCriterion();
+    // Finding 1 pairs on its ordinal `"1"`; finding 2's summary is the text `"1"`, so it pairs
+    // on the same row. The collision is between the two key KINDS, not two summaries.
+    const requested = [{ summary: "the guard is missing" }, { summary: "1" }];
+    const verdict = criterion.judge(
+      facts({ dispositions: { "1": { status: "fixed" } }, requested }),
+    );
+    expect(verdict.kind).toBe("violation");
+    if (verdict.kind !== "violation") return;
+    expect(verdict.message).toContain('conflict: 1 · 2 both name "1"');
+    // Paired arm: number both rows and each finding pairs on its OWN ordinal — the collision
+    // only exists because finding 2 has no ordinal row to pair on.
+    const owned = criterion.judge(
+      facts({
+        dispositions: { "1": { status: "fixed" }, "2": { status: "fixed" } },
+        requested,
+      }),
+    );
+    expect(owned.kind).toBe("done");
+  });
+
   it("refuses a reasonless rejection and counts the two statuses", () => {
     const criterion = new DispositionsCriterion();
     const rejected = criterion.judge(

@@ -785,9 +785,7 @@ describe("the board", () => {
   it("prints the healthy round only under --artifacts, with its coordinate and `ok`", () => {
     const healthy = boardValue({
       rows: [docRow("phase-spec")],
-      observed: [
-        observation({ kind: "ok", path: rel(".kairos/cdd/p9/rulings.json"), rulings: [] }),
-      ],
+      observed: [observation({ kind: "ok", path: rel(".kairos/cdd/p9/rulings.json") })],
     });
     expect(board.render(healthy).join("\n")).not.toContain("art:");
     const open = board.render(healthy, { notes: false, artifacts: true }).join("\n");

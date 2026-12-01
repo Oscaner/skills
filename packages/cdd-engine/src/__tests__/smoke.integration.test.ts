@@ -91,7 +91,6 @@ const SPEC_TEXT = [
   `program: ${SLUG}-overall`,
   "status: Draft",
   "author: '[human]'",
-  "parent-version: v1.0",
   "---",
   "",
   "## Design",

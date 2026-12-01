@@ -35,14 +35,16 @@ packages/cdd-engine/src/run/dispatch/handoff.ts · packages/cdd-engine/src/docs/
 - 先写失败测试：一份 `findings` 行不带 `id` 的 review 载体，其 dispositions 以 `"1"`…`"n"` 为键 ⇒ `DispositionsCriterion` 判完成，且**不记 `FIX_LEGACY_INPUT`**（序号键是常态，不是迁移痕迹；少了这一半臂，一份序号键的表每轮都会记一条关于已退休列的注记）—— checkable: 该测试在 `run/advance/__tests__/advance.test.ts` 上红（判据的测试住在这里，`docs/judging/__tests__/judging.test.ts` 里没有它的测试可跑）
 - 再写失败测试：同一载体、dispositions 以 summary 文本为键 ⇒ 仍判完成，且 `FIX_LEGACY_INPUT` 出现一条 `soft` 观察 —— checkable: 该测试在同一个文件里红
 - 再写失败测试：`Handoff.findingsOf` 对一行带 `id` 的旧载体 ⇒ 返回值里没有该成员 —— checkable: `run/dispatch/__tests__/dispatch.test.ts` 红
-- 从 `FINDING` 删 `id` 格、从 `RoundFinding` 与 `RequestedFinding` 删该成员、删 `findingsOf` 的 id 透传 —— checkable: 第三条转绿；前两条要等 `pairOf` 落地（删掉 `id` 之后 `keyOf` 再读它就编译不过）
-- 写 `pairOf` 并把它的两个读者改成它（覆盖比对与 `summaryOf` 计数），签名把序号与 dispositions 的键集交进来 —— checkable: 前两条转绿；一条 finding 同时被序号与 summary 命中时只计一次；一张 `"1"`…`"n"` 为键的表判 `done` 时 `summaryOf` 的两数等于表内两类的行数（判据与计数同一谓词，一份表不会判 `done` 而胶囊印零）
+- 再写失败测试：同一载体、dispositions 以旧名 `F1` 为键 ⇒ 判据拒收，且一条报文里既印出缺失的那条 finding、也印出未知键 `F1`；任何双轨回退（认旧 id 为一等键）都会让这条臂绿不了 —— checkable: 该测试在 `run/advance/__tests__/advance.test.ts` 上红，转绿只发生在 `pairOf` 落地之后
+- 从 `FINDING` 删 `id` 格、从 `RoundFinding` 与 `RequestedFinding` 删该成员、删 `findingsOf` 的 id 透传 —— checkable: 第三条转绿；第一条、第二条与第四条要等 `pairOf` 落地（删掉 `id` 之后 `keyOf` 再读它就编译不过）
+- 写 `pairOf` 并把它的两个读者改成它（覆盖比对与 `summaryOf` 计数），签名把序号与 dispositions 的键集交进来 —— checkable: 第一条、第二条与第四条转绿；一条 finding 同时被序号与 summary 命中时只计一次；一张 `"1"`…`"n"` 为键的表判 `done` 时 `summaryOf` 的两数等于表内两类的行数（判据与计数同一谓词，一份表不会判 `done` 而胶囊印零）
+- 重写 `run/advance/__tests__/advance.test.ts` 里 `DispositionsCriterion` 的既有臂：它们的 `requested` fixture 带 `id`、dispositions 以同一个 id 为键，`pairOf` 之后那个键既不是序号也不是 summary，于是每条都退成未知键 —— 把表键改成该 finding 在 `requested` 里的序号，逐条保留断言的**主语**（覆盖判 `done` · 一条报文里的两侧 · 无理由的拒收 · `summaryOf` 的两个计数 · 未知键不进计数 · 状态词表外的格被拒）—— checkable: 该文件里 `id: "F` 的 fixture 零命中，且每条臂断言的仍是改名之前那件事（改名不改判断）
 - 改 `CompletionFacts.matchedBySummary` 的事实来源与它的两句注释：事实从「载体一个 `id` 都没有」换成「本轮至少一条 finding 是靠 summary 配上的」，`CompletionFacts.dispositions` 那句「keyed by the requested finding's id」同批改 —— checkable: `completion.ts` 里 `carried no ids` 与 `keyed by the requested finding's id` 零命中
 - 重写 `FIX_LEGACY_INPUT` 的报文句：它今天说的是「the requesting review carrier carries no finding id」，即一个已退休的格；改成说 summary 配对 —— checkable: 该报文的两个读者（`docs/index.ts` 的导出与判据的观察面）读到的句子不再要求读者知道一个不存在的 `id`
 - 改 `Lifecycle#pairedBySummary` 的读面：它以 dispositions 的键集与请求载体的事实判，而不是以载体有没有 `id`，`#factsOf` 把 dispositions 交进来 —— checkable: 一份序号键的 fix 轮不产生该观察、一份 summary 键的产生一条 `soft`，两者都在 `run/advance/__tests__/advance.test.ts` 的观察面上看得见
 - 改 `#downgradeReference` 的收窄谓词：当前行两格（`section` / `line`）都缺 ⇒ 宽匹配；否则只比较它携带的格，候选缺同一格即不中 —— checkable: 「只带 section」的行在两条同 summary 的候选里唯一命中
 - 改 `templates.ts` 四处 prompt 句：两处 `**Dispositions:**` 去掉「keyed by its `id`」，改述为「按 finding 在请求载体里的序号，或它的 summary」；两处 `**Rulings:**` 去掉「answers one finding id」，改述为散文裁定的指称方式 —— checkable: `grep -n 'finding id\|keyed by its' packages/cdd-engine/src/surface/render/templates.ts` 零命中（今日那两句 `**Rulings:**` 带前者、那两句 `**Dispositions:**` 带后者）。树里没有一条 prompt 字节 pin 要同步 —— `render.test.ts` 里那几处 `Rulings` 是 `NextHop` 变量名、不是 prompt 断言；若某个测试真拥有一条 prompt pin，则同批改它
-- 删 `handoff.ts` 三处与 `completion.ts` 三处「engine-written」注释 —— checkable: 两个文件里该词零命中
+- 清扫指称已退役 `id` 的散文：删 `handoff.ts` 三处与 `completion.ts` 三处「engine-written」注释，并把同一批三句改成说事实 —— `run/dispatch/handoff.ts#downgradeReference` 的「Two pairing keys, then the id narrowing」（同一任务正把这道收窄换成 `section` / `line`）、`docs/judging/completion.ts` 里 `firstSentence` 的「the id already identifies the row」、`run/advance/reads.ts` 里 `#sidecarOf` 的「still judged against the carrier's own ids」（§2.2 已退：散文裁定不被引擎读内容）—— checkable: `grep -rn 'engine-written'` 在 `handoff.ts` 与 `completion.ts` 零命中，且这三句的原文串在各自文件里零命中；点名保留的两处真话（`run/dispatch/values.ts` 的 brief 路径、`env/workspace/workspace.ts` 的引擎自写产物）不动
 
 #### Acceptance
 无 `id` 的载体派发 fix 轮时 dispositions 判完成（今天靠 child 自觉写 id）；summary 键仍可配上并记 `FIX_LEGACY_INPUT`；以旧名 `F1` 为键的表**不再配上**（不双轨，列进迁移面）；`FINDING` / `RoundFinding` / `RequestedFinding` 三处声明零 `id`；`handoff.ts` 与 `completion.ts` 的「engine-written」零命中；`FIX_LEGACY_INPUT` 只在「至少一条 finding 靠 summary 配上」时出现——序号键的表零观察，而报文说的也是这件事；`pairOf` 的序号由调用方交进来，覆盖比对与 `summaryOf` 走同一个签名。
@@ -94,7 +96,7 @@ docs/kairos/specs/2026-10-10-engine-doc-tooling-p19-design.md · docs/kairos/spe
 
 #### Steps
 - 先记基线：两篇各跑一次 `node packages/cdd-engine/src/bin.ts review --type phase-spec --spec <path> --dry-run`，抄下 `presence` 与 `change-history-version-unique` 的报文 —— checkable: `p19` 报 `Acceptance entry`、`p44` 报 `duplicate change-history version: v0.11`。一轮在飞时全部规则读 `skipped (not judged)`，所以这份读数在轮外取（编排者在波次前后取）；轮内取的是文件自己的字节事实
-- 把 `p19` 的 8 条条目改成「反引号包标题 + 冒号 + 原判据」的形状（今日是粗体标题），判据文字逐条照抄、次序不动 —— checkable: `grep '^- \*\*' docs/kairos/specs/2026-10-10-engine-doc-tooling-p19-design.md` 零命中（今日每一条都中），条目改由反引号起头；轮外那次 `review` 的 `presence` 转绿
+- 把 `p19` 的条目改成「反引号包标题 + 冒号 + 原判据」的形状（今日是粗体标题），判据文字逐条照抄、次序不动 —— checkable: 按节取 `sed -n '/^### Acceptance criteria/,/^## /p' docs/kairos/specs/2026-10-10-engine-doc-tooling-p19-design.md | grep -c '^- \*\*'` 答零，并数出同节里以「连字符 + 空格 + 反引号」起头的条目（今日零，改后为该节今日的条目数），下一次轮外 `review` 的 `presence` 转绿。判据的元素是节域的：`docs/identity/registry.ts` 的 `Acceptance entry` 选择器是 `Loc.list(Loc.heading("### Acceptance criteria"), …)`，值形状要求条目以「连字符 + 空格 + 反引号」起头，所以 `## Design` 与 `## Constraints` 下那两条同样以粗体条目开头的行**不在**本相位的形状改动面内
 - 把 `p44` 的 closeout 行版本号改为 `v0.12` —— checkable: 两条历史行的版本格不再同字，closeout 行在后且版本更大；轮外那次 `review` 的 `change-history-version-unique` 转绿，派生版本读出 v0.12
 - 清掉 `docs/kairos/specs/` 每一篇里的 `parent-version:` 行（它们只被退掉的那个血缘臂读，留着就是继续教一个不再声明的键）—— checkable: `grep -rn '^parent-version:' docs/kairos` 零命中（今日非零）
 - 记录读数移动：把「`…-p44-design.md` 的派生版本 v0.11 → v0.12」写进本轮的测量产物，不写进规格 —— checkable: 测量产物里有这一行；同一份产物里记下这批清行不移动任何派生版本
@@ -111,7 +113,7 @@ none
 裁定文件从机器值退成材料：名字后缀 `.rulings.json` → `.rulings.md`（两处同字）、读面只回答存在与路径（内容腿随 `Rulings` 值类退，载体腿保留）、`Ledger` 的三个组装成员退掉而 `progress.json` 的两格留着不读。
 
 #### Files
-packages/cdd-engine/src/run/ledger/artifacts.ts · packages/cdd-engine/src/run/ledger/artifact-reads.ts · packages/cdd-engine/src/run/ledger/rulings.ts · packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/docs/judging/shape-rules.ts · packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts · scripts/__tests__/monitor-dispatch.test.ts · packages/cdd-engine/README.md · packages/cdd-engine/README.zh-CN.md · packages/kairos/tests/presentation-surface.test.ts
+packages/cdd-engine/src/run/ledger/artifacts.ts · packages/cdd-engine/src/run/ledger/artifact-reads.ts · packages/cdd-engine/src/run/ledger/rulings.ts · packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/docs/judging/shape-rules.ts · packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts · packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts · scripts/__tests__/monitor-dispatch.test.ts · packages/cdd-engine/README.md · packages/cdd-engine/README.zh-CN.md · packages/kairos/tests/presentation-surface.test.ts · packages/kairos/tests/skill-surface-consistency.test.ts
 
 #### Consumes
 `ArtifactIdentity#nameOf` 的 `case "rulings"` 与 `TAILS` 尾串表；`ArtifactReads#read` / `#judgeSidecar` / `#findingIdsOf`；`Rulings` 值类与它的两个记录类型；`Ledger#recordRuling` / `#recordRegrade` / `#rulingsOf`。
@@ -120,22 +122,24 @@ packages/cdd-engine/src/run/ledger/artifacts.ts · packages/cdd-engine/src/run/l
 - `ArtifactKind` 的 `"rulings"` 名字以 `.rulings.md` 结尾，`nameOf` 与 `TAILS` 两处同字。
 - `ArtifactRead` 的 `ok` 只带 `path`（不带 `rulings` 值）；`invalid` 只剩载体腿。
 - 树上不再有 `Rulings` / `RulingRecord` / `RegradeRecord` / `RULING_VERDICTS` / `GRADES`；`Ledger` 不再有那三个成员；`LedgerRow` 的 `rulings` / `regrades` 两格**声明删掉**——`#rowOf` 的 spread 把未声明的格带过、`#withRow` 照原样写回，旧行里那两格因此仍在、值不变、无人读。
-- `packages/cdd-engine/README.md` 与它的 zh 镜像里的目标名都以 `.rulings.md` 结尾（旧拼写只出现在「退役拼写」的语境里），`presentation-surface.test.ts` 的 pin 断言同一个名字。
+- `packages/cdd-engine/README.md` 与它的 zh 镜像里的目标名都以 `.rulings.md` 结尾，而它们的迁移段说的是本相位真实产出的面：旧侧车归不到任何 kind（`ArtifactIdentity#lineAndKindOf` 答 null），落成一条无名观察，派发照 P38 把 `INPUT_RULINGS` 印成 `none`——不再有一行 `CDD_BLOCKED: artifact-identity`；一次性改名命令同时覆盖两代拼写（`<line>-<op>-<n>.rulings.json` 与上一版引擎渲染的 `<line>-<op>-<n>.c<N>.rulings.json`）；`packages/kairos/tests/presentation-surface.test.ts` 的 pin 钉的是这个新面。
 
 #### Steps
 - 先写失败测试：在一轮身份上渲染 rulings 产物名 ⇒ 以 `.rulings.md` 结尾，且 `nameOf` 与 `TAILS` 的反解互逆 —— checkable: 该测试在 `run/ledger/__tests__/ledger.test.ts` 上红
 - 再写失败测试：`ArtifactReads#read(kind: "rulings")` 对一份散文 `.rulings.md` ⇒ `ok` 且只带 `path` —— checkable: 同一文件红
-- 再写失败测试：一份旧名 `.rulings.json` ⇒ 不进 `read` 的 rulings 分支，落 `orphanHandoffs` —— checkable: 红
-- 改 `TAILS` 与 `nameOf` 两处后缀 —— checkable: 第一条转绿
-- 把 `Rulings` 与两个记录类型整体删除，`read` 的 rulings 分支只回路径，`#findingIdsOf` 与它的头注释一并删 —— checkable: 第二、三条转绿
+- 先重指既有臂：`run/ledger/__tests__/ledger.test.ts` 的 `misplaced` 臂今天拿一份无 cycle 的 `phase-spec-review-1.rulings.json` 当「同一 artifact 的第二个名字」——尾串走掉后它归不到任何 kind，这条臂就不再证明那件事；把它换成仍能归因的同轮名：首轮的 `-a1` 段（名字规则规定首轮不带该段，故它是同一 artifact 的第二个拼写）—— checkable: 该臂在改后缀之前与之后都答 `misplaced`，且 `names` 只有那一个文件名
+- 再写失败测试：同一份侧车的旧名 `.rulings.json`（无 cycle）⇒ `ArtifactReads#read` 答 `absent`（不进 rulings 分支）、`ArtifactIdentity#lineAndKindOf` 对该名答 null（观测面上是一条无名观察，不静默归成 rulings）—— checkable: 该测试在同一文件里红，转绿于尾串换后缀那一步
+- 改 `TAILS` 与 `nameOf` 两处后缀 —— checkable: 第一条与第四条转绿
+- 把 `Rulings` 与两个记录类型整体删除，`read` 的 rulings 分支只回路径，`#findingIdsOf` 与它的头注释一并删 —— checkable: 第二条转绿；该文件里原本断言 `read.rulings` 内容的 `ok` 臂改为只断言 `path`
 - 退 `Ledger` 的三个成员、删 `LedgerRow` 的两格声明、退 `run/index.ts` 的对应端口项 —— checkable: 一条带 `rulings` / `regrades` 两格的旧行经一次写回后两格仍在、值不变（写回臂，这就是「留着不读」的可执行形式），类型检查通过
 - 改 `ledger.test.ts` 里那个「侧车违规 + 载体被篡改」的测试：删掉 schema 那一半，保留「载体被篡改」的一半作为独立臂 —— checkable: 该臂断言 `invalid` 的 `reason` 以 `carrier-mismatch · line=` 起头；板面 `art:` 块的 invalid 理由行仍有一条测试喂它
 - 换三处把旧后缀当例子的注释：`artifacts.ts` 的 `TAILS` 文件头（与尾串表同址）、`ledger.ts#observedArtifacts` 的孤儿面句、`docs/judging/shape-rules.ts#pathOf` 的后缀例子 —— checkable: `grep -rn '\.rulings\.json' --include=*.ts packages/cdd-engine/src` 只在测试 fixture 与退役说明里命中，不再有以它为例子的散文
-- 改消费面文档：`README.md` 的 fix 段与 Migration 段的目标名换成 `.rulings.md`（迁移脚本从旧名搬到新名），zh 镜像同步；`presentation-surface.test.ts` 的 pin 跟着换 —— checkable: 两语 README 里给出目标名的句子都以 `.rulings.md` 结尾、`.rulings.json` 只出现在退役/改名语境里，`pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 绿
+- 重写两语 README 的迁移段（`## Migration` / `## 迁移` 下的旧拼写裁定 sidecar 小节），并以同一步改它的 pin：段子讲本相位真实产出的失败面——旧名侧车不再归到 `rulings` 这个 kind（`run/ledger/artifacts.ts#TAILS` 里没了它的尾串，`ArtifactIdentity#splitName` 的 `.json` 分支把 `…c<N>.rulings` 读成一个没有轮次坐标的 draft 茎，`#attribute` 与 `#lineAndKindOf` 都答 null），于是它只以一条无名观察露面，fix 派发的 `INPUT_RULINGS` 印 `none`，**没有**一次停在 `CDD_BLOCKED: artifact-identity`；同时把一次性改名命令扩到两代拼写（`<line>-<op>-<n>.rulings.json` 与上一版引擎渲染的 `<line>-<op>-<n>.c<N>.rulings.json`，后者今日被 `case "$stem" in *.c[0-9]*) continue` 跳过），目标名一律 `.rulings.md`；`packages/kairos/tests/presentation-surface.test.ts` 的 pin 从 `CDD_BLOCKED: artifact-identity` 重指到新面（旧名 ⇒ `INPUT_RULINGS: none` 且不改名就永远不会被读到），zh 镜像同步 —— checkable: 两语迁移段里 `artifact-identity` 零命中、`.rulings.json` 只以退役拼写或改名源的身份出现而目标名一律 `.rulings.md`，且 `pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 绿（旧的 pin 断言若原封不动即红）
 - 改 `scripts/__tests__/monitor-dispatch.test.ts` 的 rulings fixture：它拿 `.c2.rulings.json` 当输入，而 `monitor-dispatch.ts#rulingsOf` 从 `ArtifactIdentity.nameOf` 推期望名（同一后缀改完两边就对不上）—— checkable: 该文件的 rulings 用例以新后缀为 fixture 且全绿
+- 改消费面守卫：`packages/kairos/tests/skill-surface-consistency.test.ts` 的 `⑰ shipped skill prose carries zero sidecar file-name literal` 今天只匹配 `.rulings.json`，而本相位之后 skill 可能抄下的拼写是 `.rulings.md`——守卫会继续绿，而它存在的理由已经回来了；改成匹配族（两种拼写任一命中即红），报文同批改 —— checkable: 该用例对两种拼写都红（shipped skill 散文今日对两者都零命中，故现有套件仍绿）
 
 #### Acceptance
-散文裁定 + 无 `id` 载体 ⇒ `cdd fix` 派发成功；旧名 `.rulings.json` 落孤儿面且不静默通过；`ArtifactRead.invalid` 只剩载体腿（内容腿随 `Rulings` 退），而载体腿仍被一条测试锁着（载体被篡改 ⇒ `carrier-mismatch`）；`Rulings` 值类与两个记录类型不在树上；`LedgerRow` 不再声明 `rulings` / `regrades`，一条旧行经一次写回后两格仍在、值不变、不派生、不回填；两语 README 与 `presentation-surface.test.ts` 的 pin 说的是新后缀。
+散文裁定 + 无 `id` 载体 ⇒ `cdd fix` 派发成功；旧名 `.rulings.json` 落无名孤儿观察且不静默通过；`ArtifactRead.invalid` 只剩载体腿（内容腿随 `Rulings` 退），而载体腿仍被一条测试锁着（载体被篡改 ⇒ `carrier-mismatch`）；`Rulings` 值类与两个记录类型不在树上；`LedgerRow` 不再声明 `rulings` / `regrades`，一条旧行经一次写回后两格仍在、值不变、不派生、不回填；两语 README 的迁移段说的是孤儿观察加 `INPUT_RULINGS: none` 这个真实停面（`artifact-identity` 零命中）、一次性改名命令覆盖已发布引擎渲染的 `.c<N>.rulings.json` 拼写，`presentation-surface.test.ts` 的 pin 钉同一个面。
 
 #### DependsOn
 Task 1
@@ -171,3 +175,4 @@ Task 1, Task 2, Task 3, Task 4
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-01 | 首版：五个任务 / 三层波次。T1 `id` 退役与 disposition 配对谓词 · T2 `parent-version` 二臂退役 · T3 语料两篇 · T4 裁定成为散文 · T5 changeset 与全量验证 | [human] 裁定 · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.2 | 2026-12-01 | plan 评审首轮整改（十一条 findings 全采纳：四条 blocker、七条 warn）：T3 增 `parent-version:` 清行一步（checkable 是零命中），Constraint 的「留着自己烂但不再被读」收窄到消费者侧、本仓由 T3 清空 · T1 补 `FIX_LEGACY_INPUT` 的整条触发面（事实源与它的两句注释 · 报文句 · `#pairedBySummary` 读面）与序号键的负半臂，`pairOf` 签名把序号交进来并写明理由，`summaryOf` 补「判 `done` 不许印花零」的臂，`templates.ts` 的 checkable 换成真实 grep 臂 · T4 的 Files 补 README 两语与它的 zh 镜像、`presentation-surface.test.ts`、`shape-rules.ts`、`ledger.test.ts`、monitor 的 rulings fixture；`LedgerRow` 两格改成删声明并以写回臂验（`#rowOf` spread 带过、`#withRow` 写回），载体腿的 `invalid` 测试保留半腿 · 每个任务的 Files 列出它要写/改的测试文件，T1 的失败测试指到 `advance.test.ts` 与 `dispatch.test.ts`（判据的测试住那里，不是 judging 那一篇）· T5 的消费者形态命令补 `--type` / `--spec` 且每次只断言一个面 | Oscaner M. · Claude（kairos:cdd-fix） |
+| v0.3 | 2026-12-01 | plan 评审次轮整改（六条 findings 全采纳：一条 blocker、五条 warn）：T4 增一条具名的迁移段重写步骤——两语 README 的失败面从 `CDD_BLOCKED: artifact-identity` 改成孤儿观察加 `INPUT_RULINGS: none`，一次性改名命令扩到已发布引擎渲染的 `.c<N>.rulings.json` 拼写，`presentation-surface.test.ts` 的 pin 重指新面，整步的 checkable 盖失败面而不只盖目标名 · T3 的 p19 形状 checkable 改成按节取（`### Acceptance criteria` 之外那两条粗体条目不在改动面内，判据的选择器是节域的） · T1 补第四条失败测试（以 `F1` 为键的表判拒、证明无双轨回退）与既有判据臂的具名重写（表键改序号、断言主语不动） · T1 的清扫面从 `engine-written` 一个词扩到三句仍指称 `id` 的散文（`#downgradeReference` · `firstSentence` · `#sidecarOf`），`run/advance/reads.ts` 进 T4 的 Files · T4 的 Files 补 `dispatch.test.ts` 与 `skill-surface-consistency.test.ts`，旧名那一步拆成「先重指 `misplaced` 臂到首轮的 `-a1` 拼写、再加无名孤儿臂」两步，⑰ 守卫改成匹配 `.rulings.json` 与 `.rulings.md` 这一族 | Oscaner M. · Claude（kairos:cdd-fix） |

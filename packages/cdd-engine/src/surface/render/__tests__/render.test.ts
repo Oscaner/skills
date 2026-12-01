@@ -21,6 +21,7 @@ import { regradeNote } from "../../../docs/judging/criteria.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { ProvisionStep } from "../../../env/provision/init.ts";
+import type { LineRowRefusal } from "../../../run/advance/drift-station.ts";
 import type { UsageReason } from "../../../run/advance/frame.ts";
 import type { NextHop } from "../../../run/advance/next.ts";
 import type { WaveVerdict } from "../../../run/advance/wave.ts";
@@ -38,7 +39,7 @@ import type {
 } from "../../../run/index.ts";
 import type { ArtifactRead } from "../../../run/ledger/artifact-reads.ts";
 import { Cli } from "../../index.ts";
-import { Words } from "../../words/words.ts";
+import { WORDS, Words } from "../../words/words.ts";
 import { type BoardValue, BoardView, FOLDED_BOARD } from "../board.ts";
 import { BriefRenderer } from "../brief.ts";
 import { Capsule } from "../capsule.ts";
@@ -46,7 +47,7 @@ import { type GraphTree, GraphView } from "../graph.ts";
 import { type InitFacts, InitRenderer } from "../init.ts";
 import { IssueBodyRenderer } from "../issue.ts";
 import { Preview, type PreviewPass } from "../preview.ts";
-import { RouteRenderer } from "../route.ts";
+import { RouteRenderer, type RouteStop } from "../route.ts";
 import { PromptBandsRenderer, REVIEW_VARIANTS, TEMPLATE_PROMPT, WORK_MODES } from "../templates.ts";
 import { FAILURE_REASONS, type FailureValue, USAGE_BYTES, UsageFace } from "../usage.ts";
 
@@ -350,6 +351,65 @@ describe("the capsule", () => {
       note,
     );
   });
+
+  it("prints the growth row off the record's own key, before the route rows", () => {
+    const rows = capsule.emit({
+      status: "APPROVED",
+      handoff: "h.json",
+      summary: "regraded 1 finding",
+      doc: { added: 12, removed: 3 },
+      hop: FIX_HOP,
+    });
+    expect(rows[1]).toBe("regraded 1 finding");
+    expect(rows[2]).toBe("doc: +12/−3");
+    expect(rows[3]).toMatch(/^next: /);
+    // The key's ABSENCE is the whole presence rule — no second measurement, no `+0/−0`.
+    const bare = capsule.emit({ status: "APPROVED", handoff: "h.json", hop: FIX_HOP });
+    expect(bare.some((row) => row.startsWith("doc:"))).toBe(false);
+    // The row belongs to the capsule alone: the board prints the same tree without it, so
+    // one value is never tokenised twice.
+    const board = new BoardView(words, route).render(boardValue(), FOLDED_BOARD);
+    expect(board.join("\n")).not.toContain("doc:");
+  });
+
+  it("states an absent carrier with the word table's own bytes", () => {
+    const [statusLine] = capsule.emit({ status: "APPROVED", handoff: "" });
+    expect(statusLine).toBe(`status: APPROVED · handoff: ${words.capsuleAbsentCarrier()}`);
+    expect(words.capsuleAbsentCarrier()).toBe(WORDS.capsule.absentCarrier);
+  });
+
+  it("prints a round that ended as its status line plus the `reason:` row alone", () => {
+    // The failure face has no hop but two cells of its own: the stop word and the ending
+    // sentence fill the SAME row a hop's reason fills, and the log coordinate closes it.
+    const rows = capsule.emit({
+      status: "BLOCKED",
+      handoff: "",
+      stop: { cause: "round-blocked", note: "the carrier declared the round blocked" },
+      logPath: "round.log",
+    });
+    expect(rows).toEqual([
+      "status: BLOCKED",
+      "reason: round-blocked · the carrier declared the round blocked · log: round.log",
+    ]);
+  });
+
+  it("prints two cells on the success family — the cell count follows the stop's presence", () => {
+    // The paired arm: a succeeded round supplies no stop cell (a `completed` round the
+    // criterion refused is one of those), so its `reason:` row is exactly the hop's reason and
+    // the coordinate. Nothing between them can appear — a third cell could only be a note the
+    // face never handed over.
+    const rows = capsule.emit({
+      status: "APPROVED",
+      handoff: "h.json",
+      hop: FIX_HOP,
+      logPath: "round.log",
+    });
+    const reasonRow = rows.find((row) => row.startsWith(`${words.capsuleLine("reason")} `)) ?? "";
+    expect(reasonRow).toBe(
+      `${words.capsuleLine("reason")} ${FIX_HOP.reason}${words.capsuleSeparator()}${words.capsuleLogPrefix()}round.log`,
+    );
+    expect(reasonRow.split(words.capsuleSeparator())).toHaveLength(2);
+  });
 });
 
 describe("the route face — one assembly point", () => {
@@ -390,6 +450,36 @@ describe("the route face — one assembly point", () => {
   it("prints the board's `(none)` degradation with no reason row", () => {
     expect(route.boardRows(null)).toEqual(["  next:    (none)"]);
     expect(route.capsuleRows(null)).toEqual([]);
+    // …while the capsule's absent hop still owns its `reason:` row once the failure face
+    // supplies the two cells that row reports.
+    const stop: RouteStop = { cause: "round-blocked", note: "the carrier declared it blocked" };
+    expect(route.capsuleRows(null, stop, "round.log")).toEqual([
+      "reason: round-blocked · the carrier declared it blocked · log: round.log",
+    ]);
+  });
+
+  it("spells the `reason:` row's cells in one order behind their fixed prefixes", () => {
+    const stop: RouteStop = { cause: "child-exit", note: "the child exited with code 3" };
+    // The success face: the hop's own reason, then the ending's coordinate.
+    expect(route.reasonValue(FIX_HOP, undefined, "round.log")).toBe("pending-fix · log: round.log");
+    // The failure face: the stop word, the ending sentence, then the coordinate.
+    expect(route.reasonValue(null, stop)).toBe("child-exit · the child exited with code 3");
+    const value = route.reasonValue(null, stop, "round.log") ?? "";
+    expect(value).toBe("child-exit · the child exited with code 3 · log: round.log");
+    // The LAST ` log: ` opens exactly the coordinate — nothing before it can move that cell.
+    const prefix = words.capsuleLogPrefix();
+    expect(value.slice(value.lastIndexOf(` ${prefix}`) + prefix.length + 1)).toBe("round.log");
+    // A caller that supplied nothing the row could say answers no row at all.
+    expect(route.reasonValue(null)).toBeNull();
+  });
+
+  it("scrubs a note before it joins the row — no second separator, no second line", () => {
+    const stop: RouteStop = { cause: "signal", note: "timed out\n · killed \u0007by the host" };
+    const value = route.reasonValue(null, stop, "round.log") ?? "";
+    // Exactly the row's own two separators survive: a note forgers no third cell.
+    expect(value.split(words.capsuleSeparator())).toHaveLength(3);
+    expect(value).toBe("signal · timed out  / killed  by the host · log: round.log");
+    expect(value).not.toContain("\n");
   });
 
   it("renders the checked block from the row set it is handed", () => {
@@ -482,6 +572,84 @@ describe("the route face — one assembly point", () => {
     );
   });
 
+  it("renders the no-row verdict as the declared double-gap sentence, never `undefined`", () => {
+    // The double-gap takeover — `--recover` on a clean tree with no record to take over and no
+    // reopen request. The structure leg PASSED, so the verdict carries no row: a LEGAL input,
+    // which is why `undefined` is a declared arm of the row read rather than a default.
+    const doubleGap: PreFlightVerdict = { ok: true, order: ["tree-clean"], checked: [] };
+    const body = route.refusalBody(doubleGap);
+    // The word table owns the whole sentence (the `cdd <verb>:` anchor belongs to the
+    // surface's `cdd <verb>:` branch, so the cell starts at the command word).
+    expect(body).toBe(words.refusalWords().doubleGap);
+    expect(body.startsWith("cannot dispatch --recover")).toBe(true);
+    expect(body).not.toContain("undefined");
+    // The NEIGHBOUR arm: a verdict that carries a row keeps its own row bytes and never takes
+    // this cell — a row that refused is not a takeover the tree could not authorize.
+    const row: PreFlightVerdict = {
+      ok: false,
+      gate: "tree-clean",
+      reason: "dirty-tree",
+      order: ["tree-clean"],
+      checked: [],
+    };
+    expect(route.refusalBody(row)).not.toBe(words.refusalWords().doubleGap);
+    expect(route.refusalBody(row)).toBe(`tree-clean · ${words.refusalReason("dirty-tree")}`);
+  });
+
+  it("keeps the four legitimate refusal faces byte-identical", () => {
+    // The structure leg (a named reason).
+    const structure: PreFlightVerdict = {
+      ok: false,
+      gate: "graph",
+      reason: "graph",
+      order: ["tree-clean", "graph"],
+      checked: [],
+    };
+    expect(route.refusalBody(structure, "2")).toBe(
+      `graph · ${words.refusalReason("graph").replace("{count}", "2")}`,
+    );
+    // A station row: the row word IS its body, and the conclusion it carries prints as the
+    // first detail row after the anchor.
+    const station: PreFlightVerdict = {
+      ok: false,
+      gate: "no-host",
+      order: ["tree-clean", "no-host"],
+      checked: [],
+      details: [words.refusalWords().noHost],
+    };
+    expect(route.refusalBody(station)).toBe(words.refusalRow("no-host"));
+    // The station's own body is printed with the two-space anchor gap the surface's byte
+    // contract carries (`  derived:` and its siblings), so the row keeps its indentation.
+    expect(route.refusalDetails(station)).toEqual([`  ${words.refusalWords().noHost}`]);
+    // The wave gate's line verdict.
+    const wave: WaveVerdict = { ok: false, reason: "split", open: [1], phases: [] };
+    expect(route.refusalBody(wave)).toBe("split");
+    // A closed document line's own row.
+    const closed: LineRowRefusal = { ok: false, leg: "line", reason: "closed-line" };
+    expect(route.refusalBody(closed)).toBe("closed-line");
+  });
+
+  it("throws with the offending value as the cause on a verdict built outside the closed set", () => {
+    // The closed union cannot forbid an `as`-constructed value, so the one shape the compiler
+    // cannot reach is guarded at runtime — and it must never degrade into the byte `undefined`.
+    const forged = {
+      ok: false,
+      gate: "not-a-row",
+      order: [],
+      checked: [],
+    } as unknown as PreFlightVerdict;
+    let caught: unknown = null;
+    try {
+      route.refusalBody(forged);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    const thrown = caught as Error;
+    expect(thrown.message).toContain(`"not-a-row" is not a declared pre-flight row`);
+    expect(thrown.cause).toBe("not-a-row");
+  });
+
   it("renders the wave board's three sections with the table's markers and legend", () => {
     const board = new GraphView(words).render(tree());
     expect(board.split("\n")[0]).toBe("graph: docs/kairos/plans/p9.md");
@@ -548,7 +716,7 @@ describe("the board", () => {
       op: "implement",
       cycle: 2,
       attempt: 1,
-      cause: "no commits",
+      cause: "child-exit",
     };
     const rows = board.render(
       boardValue({
@@ -558,7 +726,7 @@ describe("the board", () => {
     );
     const body = rows.join("\n");
     expect(body).toContain("orphan: draft.json — no recorded round owns it");
-    expect(body).toContain("crashed: implement 2·a1 no commits");
+    expect(body).toContain("crashed: implement 2·a1 child-exit");
     const clean = board.render(boardValue({ rows: [docRow("plan")] })).join("\n");
     expect(clean).not.toContain("orphan:");
     expect(clean).not.toContain("crashed:");
@@ -1029,6 +1197,26 @@ describe("the preview", () => {
       '  would record: progress.waves["phase-spec"].rounds += { op: fix, cycle: 1, attempt: 1 } · reviewedRevision(doc)',
     );
     expect(rows.join("\n")).not.toContain("test-evidence");
+  });
+
+  it("prints the refs table as a material row in the brief's own bytes, and none when absent", () => {
+    // The pair the acceptance names: the passing block's material row and the paragraph the
+    // landed brief appends are ONE value (`PreviewPass.refs` / `BriefLanding.refs`), so the row
+    // prints that value verbatim behind the label column's two-space indent — never a second
+    // rendering of the table. `AdvanceReads#brief` appends the very same `table` bytes as its
+    // own paragraph, which is why a re-derived row could disagree about a single character.
+    const table = "refs: 2 resolved · 0 unresolved — docs/kairos/gone.md (line 4)";
+    const withTable = preview.passBlock(wavePass({ refs: table }));
+    expect(withTable.at(-1)).toBe(`  ${table}`);
+    // The row set is otherwise unchanged: without a table the block is the header plus five
+    // rows, and the material row is the ONE row a present table adds.
+    const bare = preview.passBlock(wavePass());
+    expect(bare).toHaveLength(6);
+    expect(withTable).toHaveLength(bare.length + 1);
+    expect(withTable.slice(0, bare.length)).toEqual(bare);
+    // An EMPTY table is the absent cell, not a row of nothing (`refsOf` answers "" for a round
+    // with no target document).
+    expect(preview.passBlock(wavePass({ refs: "" }))).toEqual(bare);
   });
 
   it("appends the orphan drafts to the reads row, and zero bytes when there are none", () => {

@@ -13,9 +13,10 @@
 //     VERIFICATION wave with green evidence (P30 §2.4): a wave whose every task declares an
 //     empty `Files` changes no file by design, so its green evidence IS its completion and a
 //     `committed nothing` refusal there would be a cross-attempt false negative;
-//   · `review` is done when its carrier's `findings` is an ARRAY — an EMPTY array is a valid
-//     APPROVED conclusion, so emptiness is never a violation while an absent carrier or a
-//     non-array `findings` is.
+//   · `review` is done when its carrier handed over a conclusion in the shape it declared —
+//     the `concluded` cell — and that conclusion is a `findings` ARRAY. An EMPTY array is a
+//     valid APPROVED conclusion, so emptiness is never a violation while a carrier that
+//     declared no conclusion at all is.
 //
 // The registry's three rows are the three verbs. `fix` is done when the round's own
 // DISPOSITIONS cover every finding the requesting review carrier carries — the input set is
@@ -78,6 +79,13 @@ export interface CompletionFacts {
   /** Whether the round persisted a carrier at all. An implement round is judged by its
    *  COMMITS, so an absent carrier is an observation, never a refusal. */
   readonly carrierWritten: boolean;
+  /** Whether the round HANDED OVER a conclusion in the shape it declared. A judge round's
+   *  carrier must declare its `findings` slot for anything to roll up: a carrier that parsed
+   *  but declared no conclusion (or never parsed, or never resolved) handed nothing over. The
+   *  cell is computed beside `carrierWritten`, from the dispatch side's own read — `docs/`
+   *  never imports `run/`, so the plane stays on the reading face and this one boolean is what
+   *  the criterion sees. */
+  readonly concluded: boolean;
   /** The round's carrier `findings` array, or null when the round persisted no carrier. */
   readonly findings: readonly unknown[] | null;
   /** The task ids the round's line declares — the wave's members. Empty for a line that
@@ -316,17 +324,20 @@ export class DispositionsCriterion implements CompletionCriterion {
   }
 }
 
-/** The review criterion — a round is done when its carrier carries a `findings` array. An
- *  empty array is a valid approval. */
+/** The review criterion's ONE refusal — the round handed over no conclusion in the shape it
+ *  declared. Three ways reach it (no carrier coordinate, bytes that do not parse, a parsed
+ *  carrier with no declared conclusion slot) and they are ONE fact to the operator: nothing
+ *  was closed out, so nothing can be rolled up. The sentence that named the persisted carrier
+ *  retired with the old read: the criterion no longer asks the disk, it asks the cell. */
+export const REVIEW_NO_CONCLUSION = "the round handed over no conclusion in the shape it declared";
+
+/** The review criterion — a round is done when its carrier handed over a conclusion in the
+ *  shape it declared, and that conclusion carries a `findings` array. An empty array is a
+ *  valid approval. */
 export class FindingsCriterion implements CompletionCriterion {
   judge(facts: CompletionFacts): CompletionVerdict {
-    if (facts.findings !== null) return { kind: "done", observations: [] };
-    // The old tree's TWO refusals (no carrier at all / a carrier whose `findings` is not an
-    // array) collapse into this one sentence: `CompletionFacts#findings` is
-    // `unknown[] | null`, so a non-array slot cannot reach the criterion — the carrier read
-    // that fills the cell decides shape and hands over an array or nothing. The sentence is
-    // the old module's first refusal, byte for byte; the second is preserved by the type.
-    return { kind: "violation", message: "the review round persisted no judge carrier" };
+    if (facts.concluded && facts.findings !== null) return { kind: "done", observations: [] };
+    return { kind: "violation", message: REVIEW_NO_CONCLUSION };
   }
 }
 

@@ -99,9 +99,13 @@ export interface CapsuleWords {
     readonly failure: readonly CapsuleKey[];
     readonly handoff: CapsuleKey;
   };
-  /** The failure statuses — a failure capsule prints `status` alone. */
+  /** The failure statuses — the words whose capsule prints `status` alone. This is the ROW
+   *  SET's selector, not the round's judgment: whether a round failed is a fact about its
+   *  ending and its conclusion, and `run/advance/lifecycle.ts#Lifecycle#failedOf` answers that
+   *  one. */
   readonly failureStatuses: readonly string[];
-  /** The five-value status vocabulary — the conclusion a round can print. */
+  /** The six-value status vocabulary — every conclusion word a round can print, so a word
+   *  outside it is a word no face may render. */
   readonly statuses: readonly string[];
   /** The `·` separator of the capsule line. */
   readonly separator: string;
@@ -111,6 +115,17 @@ export interface CapsuleWords {
   readonly lines: Readonly<Record<"next" | "reason", string>>;
   /** The printed slot order — the capsule contract's sequence. */
   readonly order: readonly CapsuleSlot[];
+  /** The explicit absence of a carrier — the `handoff:` cell's ONE declared value for a round
+   *  that wrote none, so the slot states the absence instead of printing an empty half. */
+  readonly absentCarrier: string;
+  /** The `reason:` row's grammar beyond its label: the two fixed prefixes a reader can find
+   *  (the line's own `reason: ` and the coordinate cell's `log: `) are declared here or in
+   *  `lines`, and `sanitizedSeparator` is the byte a free-text cell's own separator is
+   *  rewritten to — the row keeps exactly the separators ITS cell order declares. */
+  readonly reason: {
+    readonly logPrefix: string;
+    readonly sanitizedSeparator: string;
+  };
   /** The stderr anchors of the diagnostics channels. */
   readonly stations: Readonly<Record<StationKind, string>>;
 }
@@ -171,6 +186,10 @@ export interface RefusalWords {
   /** The `no-host` station's sentence — the one pre-dispatch row whose conclusion is a
    *  whole sentence rather than a fill of the round's own facts. */
   readonly noHost: string;
+  /** The takeover request that no leg could authorize — the double-gap sentence. It is the
+   *  ONE refusal body with no ROW behind it: its verdict passed the structure leg, so it
+   *  carries no `gate`, and this cell is the whole declared answer. */
+  readonly doubleGap: string;
   /** The carrier-mismatch station's token (the sentence itself is the carrier line's). */
   readonly carrier: string;
 }
@@ -411,13 +430,20 @@ export const WORDS = {
       handoff: "handoff",
     },
     failureStatuses: ["BLOCKED", "TIMEOUT"],
-    /** The five handoff-conclusion values. */
-    statuses: ["APPROVED", "BLOCKED", "CHANGES_REQUESTED", "REVIEW_FIX", "TIMEOUT"],
+    /** The six handoff-conclusion values (`UNREAD` is the judge plane's — a carrier that
+     *  handed no conclusion over). */
+    statuses: ["APPROVED", "BLOCKED", "CHANGES_REQUESTED", "REVIEW_FIX", "TIMEOUT", "UNREAD"],
     separator: " · ",
     slots: { status: "status", handoff: "handoff", summary: "summary" },
     lines: { next: "next:", reason: "reason:" },
     /** The printed slot order — `status` → summary → `next:` → `reason:`. */
     order: ["status", "summary", "next", "reason"],
+    /** The `handoff:` cell's value when the round wrote no carrier — a stated absence, never
+     *  an empty half of the line. */
+    absentCarrier: "(none — the round wrote no carrier)",
+    /** The `reason:` row's two fixed prefixes and the substitution a free-text cell takes
+     *  before it joins the row. */
+    reason: { logPrefix: "log: ", sanitizedSeparator: " / " },
     stations: {
       next: "next:",
       reason: "reason:",
@@ -475,6 +501,7 @@ export const WORDS = {
     },
     carrier: "carrier-mismatch",
     noHost: "no host harness detected (run cdd from within a supported harness)",
+    doubleGap: "cannot dispatch --recover — nothing to take over · nothing to reopen",
   },
   checked: {
     heading: "checked:",
@@ -677,7 +704,22 @@ export class Words {
     return WORDS.capsule.lines[line];
   }
 
-  /** The status vocabulary — the five handoff-conclusion values. */
+  /** The explicit absence of a carrier — the `handoff:` cell's declared value. */
+  capsuleAbsentCarrier(): string {
+    return WORDS.capsule.absentCarrier;
+  }
+
+  /** The `reason:` row's coordinate prefix (`log: `). */
+  capsuleLogPrefix(): string {
+    return WORDS.capsule.reason.logPrefix;
+  }
+
+  /** The byte a free-text `reason:` cell's own separator is rewritten to. */
+  capsuleNoteSeparator(): string {
+    return WORDS.capsule.reason.sanitizedSeparator;
+  }
+
+  /** The status vocabulary — the six handoff-conclusion values. */
   statusVocab(): readonly string[] {
     return WORDS.capsule.statuses;
   }
@@ -743,6 +785,11 @@ export class Words {
    *  their own names (the gate's closed vocabulary IS the printed word). */
   refusalRow(row: PreFlightGateName): string {
     return (WORDS.refusal.stations as Readonly<Record<string, string>>)[row] ?? row;
+  }
+
+  /** The double-gap takeover's sentence — the refusal body of a verdict that carries no row. */
+  refusalDoubleGap(): string {
+    return WORDS.refusal.doubleGap;
   }
 
   /** One named refusal reason's word. `held` answers the held report's template (the

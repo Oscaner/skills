@@ -452,6 +452,10 @@ export type PreviewOutcome =
       /** The workspace names no recorded round claims — the `reads:` row's orphan-draft
        *  suffix, read off the SAME accessor the board's `orphan:` rows use. */
       readonly orphans: readonly string[];
+      /** The `refs:` table of the document the round would judge — the SAME read the brief's
+       *  appended section takes, so a line that lands no brief still gets its table. Empty
+       *  when the round has no target document. */
+      readonly refs: string;
     }
   /** The in-flight gate holds the tree. */
   | {
@@ -777,6 +781,10 @@ export class Run {
       // The preview names them because the round it forecasts would read that workspace, and
       // a re-attachment the operator can only see on a board is one the forecast hides.
       orphans: this.#ledger.orphanHandoffs(),
+      // The material the round carries before it is dispatched: the SAME `refsOf` answer the
+      // brief appends, so a line that lands no brief (a doc or branch line) still gets the
+      // table, and neither face judges a reference the other did not.
+      refs: this.#stepReads.refsOf(frame),
     };
   }
 

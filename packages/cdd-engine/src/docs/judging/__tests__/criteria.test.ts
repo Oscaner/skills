@@ -6,7 +6,8 @@
 // readings (the attribution clause stands byte for byte while the slice reading is added
 // beside it, and the slice's admission — one segment before the slash, three written forms
 // rejected — is pinned where the form is taught; arms that do not cover each other) · the completion criteria (an implement
-// round with no commit is a violation; a review whose findings array is empty is APPROVED) ·
+// round with no commit is a violation; a review whose findings array is empty is APPROVED,
+// and one that handed over no conclusion is refused by its own sentence) ·
 // the wave-width ceiling (an over-wide dependency layer is named, and the read follows the
 // graph's own decomposition) · the task graph's four edge-failure classes and its wave
 // decomposition / frontier.
@@ -20,6 +21,7 @@ import {
   type CompletionFacts,
   IMPLEMENT_CARRIER_ABSENT,
   IMPLEMENT_VERIFICATION_WAVE,
+  REVIEW_NO_CONCLUSION,
 } from "../completion.ts";
 import {
   CRITERIA,
@@ -227,11 +229,13 @@ describe("the completion criteria", () => {
   const BASELINE = "4f1c2ab";
 
   /** A round's fact record — a plain implement round that wrote its carrier unless a case
-   *  overrides a cell. */
+   *  overrides a cell. `concluded` defaults to `true` because every judge case below hands
+   *  over a carrier that declared its slot; the arm that hands nothing over states `false`. */
   const factsOf = (over: Partial<CompletionFacts> = {}): CompletionFacts => ({
     commits: 0,
     groupBase: BASELINE,
     carrierWritten: true,
+    concluded: true,
     findings: null,
     waveTasks: [],
     emptyFileTasks: new Set(),
@@ -326,11 +330,26 @@ describe("the completion criteria", () => {
       kind: "done",
       observations: [],
     });
-    // An absent carrier is the violation — "no findings" and "nobody looked" differ.
-    expect(CompletionCriteria.judge("review", factsOf({ findings: null }))).toEqual({
-      kind: "violation",
-      message: "the review round persisted no judge carrier",
-    });
+  });
+
+  it("refuses a round that handed over no conclusion, whatever the carrier did", () => {
+    // ONE sentence for the three ways the conclusion cell can be false: the coordinate
+    // resolved nothing, the bytes did not parse, or the parsed draft declared no slot. The
+    // operator's question is the same in all three — nothing was closed out.
+    for (const over of [
+      { concluded: false, findings: null },
+      { concluded: false, findings: [] },
+    ]) {
+      expect(CompletionCriteria.judge("review", factsOf(over))).toEqual({
+        kind: "violation",
+        message: REVIEW_NO_CONCLUSION,
+      });
+    }
+    // The retired sentence — the old read asked the disk, this one asks the cell.
+    expect(REVIEW_NO_CONCLUSION).toBe(
+      "the round handed over no conclusion in the shape it declared",
+    );
+    expect(REVIEW_NO_CONCLUSION).not.toContain("persisted no judge carrier");
   });
 
   it("answers every declared verb, and throws at lookup for one outside the registry", () => {

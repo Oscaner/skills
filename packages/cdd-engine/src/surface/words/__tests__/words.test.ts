@@ -13,9 +13,8 @@
 //     apart (the current wave's row annotation is a separate word);
 //   · the board's fact block and artifact rows — every label readable, and the two
 //     continuation contracts (the board's and the gate's) kept apart;
-//   · the issue type set and the word-table class — the types derived from ONE declaration,
-//     and the in-flight rows computed through the INJECTED clock, so a frozen clock answers
-//     the same bytes twice.
+//   · the word-table class — the in-flight rows computed through the INJECTED clock, so a
+//     frozen clock answers the same bytes twice.
 //
 // Zero module-level bare functions — the helpers below are `const` arrows.
 
@@ -32,7 +31,7 @@ import {
   PRE_FLIGHT_REASONS,
   ROW_STATIONS,
 } from "../../../run/gate/preflight.ts";
-import { FIX_DISPOSITIONS_SUMMARY, ISSUE_TYPES, WORDS, Words } from "../words.ts";
+import { FIX_DISPOSITIONS_SUMMARY, WORDS, Words } from "../words.ts";
 
 /** The engine's `src` root — the scan set. */
 const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -360,14 +359,7 @@ describe("the in-flight family", () => {
   });
 });
 
-describe("the issue type set and the word-table class", () => {
-  it("declares the issue types once and serves them from the table", () => {
-    const words = new Words({ clock: pinnedClock() });
-    expect(words.issueTypes()).toBe(ISSUE_TYPES);
-    expect(new Set(ISSUE_TYPES).size).toBe(ISSUE_TYPES.length);
-    for (const type of ISSUE_TYPES) expect(type.length).toBeGreaterThan(0);
-  });
-
+describe("the word-table class", () => {
   it("answers the same bytes twice for the same row under a frozen clock", () => {
     const words = new Words({ clock: pinnedClock() });
     expect(words.statusVocab()).toEqual(words.statusVocab());

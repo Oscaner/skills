@@ -16,7 +16,11 @@
 //   ⑤ the ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
 //      and which line names that path on failure;
 //   ⑥ ZERO RESTATEMENT — no shipped SKILL.md re-words the severity rubric (the engine's
-//      single source), so the consumer surface carries no second copy to drift.
+//      single source), so the consumer surface carries no second copy to drift;
+//   ⑦ THE DOCUMENT-FACE QUESTIONS (×1, `cdd-docs-review`) — the eleven questions the review
+//      prompt routes on by id live in the procedure's own numbered block: eleven entries,
+//      each keyed by a registered document-side id, the two id sets equal both ways, and a
+//      question body in every entry.
 //
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
@@ -26,6 +30,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { LENS_QUESTION_ROWS } from "../../cdd-engine/src/docs/judging/criteria.ts";
 import { SELF_REVIEW_OBLIGATIONS } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
@@ -81,6 +86,49 @@ const QUESTION_TITLES: readonly string[] = [
   "A derived rule answers four questions first",
   "A field is checked by its provenance",
 ];
+
+/** The heading the document-face question block opens with — the only anchor this pin reads. */
+const DOC_FACE_HEAD = "**The document-face questions**";
+
+/** The block's expected length — the eleven document-side rows of the lens table. */
+const DOC_FACE_COUNT = 11;
+
+/** One numbered entry of the document-face question block. */
+interface QuestionEntry {
+  readonly number: string;
+  readonly id: string;
+  readonly body: string;
+}
+
+/** The document-face question block, read off a shipped procedure's text: the numbered items
+ *  under `DOC_FACE_HEAD`, each carrying its ordinal, the id the engine routes on and the
+ *  sentence the question asks. The block ends at the first line that is not one of its own
+ *  entries once it has started — the next bolded paragraph. */
+const questionBlockOf = (text: string): readonly QuestionEntry[] => {
+  const head = text.indexOf(DOC_FACE_HEAD);
+  if (head === -1) return [];
+  const entries: QuestionEntry[] = [];
+  for (const line of text.slice(head).split("\n").slice(1)) {
+    const match = /^(\d+)\. `([a-z][a-z-]*)` — ?(.*)$/.exec(line);
+    if (match === null) {
+      if (entries.length > 0) break;
+      continue;
+    }
+    entries.push({
+      number: match[1] ?? "",
+      id: match[2] ?? "",
+      body: (match[3] ?? "").trim(),
+    });
+  }
+  return entries;
+};
+
+/** The document-side ids the lens table registers — the node faces excluded, because their
+ *  questions stay in the engine and never move to a procedure. */
+const documentQuestionIds = (): readonly string[] =>
+  LENS_QUESTION_ROWS.filter(
+    (row) => !row.reviewKinds.includes("wave") && !row.reviewKinds.includes("branch"),
+  ).map((row) => row.id);
 
 /**
  * The shipped SKILL.md face — read once, queried per skill. `carrying` / `sentenceOf`
@@ -227,6 +275,37 @@ describe("P22 §2 — the severity rubric is stated once, in the engine", () => 
           `${skill} restates the severity rubric ("${phrase}")`,
         ).toBe(false);
       }
+    }
+  });
+});
+
+describe("P48 — the document-face questions are the procedure's, one block of eleven", () => {
+  const entries = questionBlockOf(SURFACE.text("cdd-docs-review"));
+
+  it("lists eleven entries, numbered 1 to 11 in order", () => {
+    expect(entries.map((entry) => entry.number)).toEqual(
+      Array.from({ length: DOC_FACE_COUNT }, (_, index) => String(index + 1)),
+    );
+  });
+
+  it("keys every entry by a registered document id, and registers none the block omits", () => {
+    // Both directions, each naming its own offenders: a row the block forgets and an id the
+    // table does not know are different defects with different repairs.
+    const registered = documentQuestionIds();
+    const shipped = entries.map((entry) => entry.id);
+    const missing = registered.filter((id) => !shipped.includes(id));
+    const extra = shipped.filter((id) => !registered.includes(id));
+    expect(
+      { missing, extra },
+      `the question block has roamed from LENS_QUESTION_ROWS — missing: ${JSON.stringify(missing)}, extra: ${JSON.stringify(extra)}`,
+    ).toEqual({ missing: [], extra: [] });
+  });
+
+  it("carries a question body in every entry", () => {
+    // Presence, never content: an id set alone stays green while every sentence is dropped
+    // or rewritten, and after the projection change the prompt prints the id and the lens.
+    for (const entry of entries) {
+      expect(entry.body.length, `the entry "${entry.id}" carries no question`).toBeGreaterThan(0);
     }
   });
 });

@@ -6,7 +6,7 @@
     "kairos:cdd-spec-writer",
     "kairos:cdd-plan",
     "kairos:cdd-dev",
-    "kairos:cdd-report",
+    "kairos:cdd-docs-review",
     "kairos:cdd-close"
   ],
   "formFieldDefs": {

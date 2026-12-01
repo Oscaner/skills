@@ -36,7 +36,14 @@
 
 import type { TargetType } from "../../docs/identity/types.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
-import { DISPATCH, HOSTS, type HostId, type PromptForm, REFS } from "../../env/process/host.ts";
+import {
+  DISPATCH,
+  HOSTS,
+  type HostId,
+  type PromptForm,
+  REFS,
+  type ReviewDispatchRow,
+} from "../../env/process/host.ts";
 import type { DispatchFrame, DispatchLog, RoundPhase } from "./child.ts";
 
 /** One round-context record — the flat `string` record the pre-frame assembly composes
@@ -172,14 +179,19 @@ const promptOf = (
   return filled(zones.join("\n\n"), values, clauses);
 };
 
+/** The dispatch table's review rows, keyed by the target vocabulary — the completeness pin.
+ *  `env/process/host.ts` declares the rows without naming `TargetType` (its slice boundary
+ *  forbids reaching `docs`), so this assignment is where a target type the table forgot fails
+ *  to compile, before any frame can render a prefix-less prompt. */
+const REVIEW_SLOTS: Readonly<Record<TargetType, ReviewDispatchRow>> = DISPATCH.review;
+
 /** The dispatch slot of one frame — the review faces read the phase/type row of the dispatch
- *  table, the implement face reads its single string slot, and the fix face plus the spec /
- *  plan reviews carry none (their discipline rides the prompt body). */
+ *  table (every target type has one), the implement face reads its single string slot, and
+ *  the fix face carries none (its discipline rides the prompt body). */
 const dispatchSlotOf = (frame: DispatchFrameSource): string | null => {
   if (frame.phase === "implement") return DISPATCH.implement;
   if (frame.phase === "review" || frame.phase === "branch-review") {
-    const rows: Readonly<Record<string, { readonly ref: string }>> = DISPATCH.review;
-    return rows[frame.type]?.ref ?? null;
+    return REVIEW_SLOTS[frame.type].ref;
   }
   return null;
 };

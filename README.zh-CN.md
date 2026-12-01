@@ -94,13 +94,14 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ## 架构与实现
 
 ```
-packages/
-├── kairos/        # 插件：六个 cdd-* 技能（编排器、spec writer、report）
-│   ├── skills/    # 每个技能一份 SKILL.md——对外的交付面
-│   └── tests/     # 结构解剖、词面与行为树探针
-└── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI
-    ├── src/       # 四个切片：docs · env · run · surface
-    └── templates/ # 随包发布的 report 与 issue-body 模板
+.
+├── packages/
+│   ├── kairos/        # 插件：六个 cdd-* 技能（编排器、spec writer、文档评审）
+│   │   ├── skills/    # 每个技能一份 SKILL.md——对外的交付面
+│   │   └── tests/     # 结构解剖、词面与行为树探针
+│   └── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI
+│       └── src/       # 四个切片：docs · env · run · surface
+└── templates/         # 本仓 issue 表单背后的 issue-body 模板
 ```
 
 市场采用**包即源**模式。元数据位于各第一方 `package.json#oscaner`；一个 emit 步骤派生全部产物，因此清单不可能与它所描述的包不一致：

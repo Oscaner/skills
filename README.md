@@ -90,13 +90,14 @@ Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the e
 ## How it is built
 
 ```
-packages/
-├── kairos/        # plugin: six cdd-* skills (orchestrators, spec writer, report)
-│   ├── skills/    # SKILL.md per skill — the shipped consumer surface
-│   └── tests/     # anatomy, word-face and behaviour-tree probes
-└── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
-    ├── src/       # four slices: docs · env · run · surface
-    └── templates/ # shipped report and issue-body templates
+.
+├── packages/
+│   ├── kairos/        # plugin: six cdd-* skills (orchestrators, spec writer, docs review)
+│   │   ├── skills/    # SKILL.md per skill — the shipped consumer surface
+│   │   └── tests/     # anatomy, word-face and behaviour-tree probes
+│   └── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
+│       └── src/       # four slices: docs · env · run · surface
+└── templates/         # the issue-body template behind this repo's issue forms
 ```
 
 The marketplace is **package-as-source**. Metadata lives in each first-party `package.json#oscaner`; one emit step derives every product, so a manifest can never disagree with the package it describes:

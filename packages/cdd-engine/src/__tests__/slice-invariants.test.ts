@@ -261,9 +261,21 @@ const SLICE_DEPTHS: readonly SliceDepth[] = [
   { slice: "surface", entry: Cli, name: "Cli" },
 ];
 
-/** The criterion: a slice's forwarding rows never outnumber the modules that back them. */
+/** The entry's OWN rows — the behaviours the entry implements itself (`run` · `report` ·
+ *  `progress` on the surface door). They answer to the entry's own file, which the module count
+ *  deliberately excludes, so they are rows but not FORWARDERS; the neighbour arm below proves
+ *  all three are rows. */
+const OWN_ROWS: readonly string[] = ["run", "report", "progress"];
+
+/** The rows that forward to a module — the prototype's rows minus the entry's own. */
+const forwardedRowsOf = (rows: readonly string[]): readonly string[] =>
+  rows.filter((row) => !OWN_ROWS.includes(row));
+
+/** The criterion: a slice's FORWARDED rows never outnumber the modules that back them. The
+ *  entry's own rows are taken out first, so the entry's own surface cannot stand in for a
+ *  forwarder that has no module behind it. */
 const exceedsDepth = (rows: readonly string[], files: readonly string[]): boolean =>
-  rows.length > files.length;
+  forwardedRowsOf(rows).length > files.length;
 
 describe("a slice's entry forwards one row per module, never more", () => {
   for (const row of SLICE_DEPTHS) {
@@ -274,8 +286,8 @@ describe("a slice's entry forwards one row per module, never more", () => {
         0,
       );
       expect(
-        rows.length,
-        `${row.slice}/#${row.name} forwards ${rows.join(", ")}`,
+        forwardedRowsOf(rows).length,
+        `${row.slice}/#${row.name} forwards ${forwardedRowsOf(rows).join(", ")}`,
       ).toBeLessThanOrEqual(files.length);
     });
   }
@@ -291,19 +303,22 @@ describe("a slice's entry forwards one row per module, never more", () => {
     const injected = Object.keys(new Cli());
     expect(injected.length).toBeGreaterThan(0);
     for (const field of injected) expect(rows).not.toContain(field);
-    // The facade's own command / output / progress rows ARE rows: dropping them would put
-    // the count below the module count and the boundary arm could no longer go red.
-    for (const row of ["run", "report", "progress"]) expect(rows).toContain(row);
+    // The facade's own command / output / progress rows ARE rows — they are simply not
+    // forwarders, which is why the criterion takes them out of the numerator.
+    for (const row of OWN_ROWS) expect(rows).toContain(row);
   });
 
   it("goes red one row past the count, and green when that row's module lands with it", () => {
     const rows = forwardingRowsOf(Cli);
     const files = implementationFilesOf("surface");
-    // Today `surface/` is the one slice where the two sides are equal, which is why this is
-    // where the boundary arm bites; the other three sit below their own count.
+    // `surface/` sits closest to its own count of the four slices, which is where the boundary
+    // arm can still bite. The overflow is derived from the gap rather than typed, so the arm
+    // keeps measuring the criterion instead of a remembered slack.
+    const slack = files.length - forwardedRowsOf(rows).length;
+    const overflow = Array.from({ length: slack + 1 }, (_, index) => `unbackedRow${index}`);
     expect(exceedsDepth(rows, files)).toBe(false);
-    expect(exceedsDepth([...rows, "anExtraRow"], files)).toBe(true);
-    expect(exceedsDepth([...rows, "anExtraRow"], [...files, "render/extra.ts"])).toBe(false);
+    expect(exceedsDepth([...rows, ...overflow], files)).toBe(true);
+    expect(exceedsDepth([...rows, ...overflow], [...files, "render/extra.ts"])).toBe(false);
   });
 });
 

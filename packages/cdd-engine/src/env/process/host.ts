@@ -80,8 +80,11 @@ export interface ReviewDispatchRow {
 export interface DispatchTable {
   /** The implement phase's reference key. */
   implement: string;
-  /** The review phase rows — the task/branch reference keys. */
-  review: Readonly<Record<"wave" | "branch", ReviewDispatchRow>>;
+  /** The review phase rows, keyed by the target type. The key domain stays a plain string
+   *  HERE: this slice may not reach `docs/identity/types.ts` for the `TargetType`
+   *  vocabulary, so the six-word completeness pin lives on the consumer side, as
+   *  `run/dispatch/frame-assembly.ts#REVIEW_SLOTS` over the same table. */
+  review: Readonly<Record<string, ReviewDispatchRow>>;
 }
 
 /** The per-harness slash forms of one reference key. */
@@ -123,14 +126,18 @@ export const HOSTS = {
 } as const satisfies Readonly<Record<HostId, HostRow>>;
 
 /** The dispatch table — the phase/type → skill-ref resolution. The fix face carries no
- *  skill ref (its discipline rides the fix prompt's typed instructions); a spec/plan
- *  review resolves no skill ref either (the review criteria ride the prompt's criteria
- *  body). */
+ *  skill ref (its discipline rides the fix prompt's typed instructions); the six review
+ *  rows split two ways, the two node faces onto the code review and the four document
+ *  faces onto the document review. */
 export const DISPATCH = {
   implement: "mattpocock-skills:implement",
   review: {
     wave: { ref: "mattpocock-skills:code-review" },
     branch: { ref: "mattpocock-skills:code-review" },
+    "phase-spec": { ref: "kairos:cdd-docs-review" },
+    "single-spec": { ref: "kairos:cdd-docs-review" },
+    plan: { ref: "kairos:cdd-docs-review" },
+    overall: { ref: "kairos:cdd-docs-review" },
   },
 } as const satisfies DispatchTable;
 

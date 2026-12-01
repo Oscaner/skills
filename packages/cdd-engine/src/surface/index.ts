@@ -6,7 +6,7 @@
 // a renderer only connects the table.
 //
 // This entrance is the surface's ONE door. It exposes the declared words (the table, the
-// guard-ban vocabulary and the issue type set), the render classes, and ONE entry per render
+// guard-ban vocabulary), the render classes, and ONE entry per render
 // step, so a command shell never reaches into the render folder: it hands a value in and
 // prints what comes back.
 //
@@ -16,7 +16,6 @@
 //   · `capsuleRows` — one round's capsule;
 //   · `boardRows` — one tree's board (node or program, with the two display switches);
 //   · `previewPass` / `previewHeld` / `previewBlocked` — the dry-run face's three blocks;
-//   · `issueReport` — the stdin findings contract and the aggregate body;
 //   · `briefName` / `briefBody` / `briefBytes` — the wave brief's three products;
 //   · `initPreview` / `initProgress` / `initGreen` / `initFailure` — the bootstrap face's
 //     four exits, each carrying its own stream;
@@ -59,7 +58,6 @@ import type {
 import { FixCommand } from "./commands/fix.ts";
 import { ImplementCommand } from "./commands/implement.ts";
 import { InitCommand } from "./commands/init.ts";
-import { IssueCommand, type StdinRead } from "./commands/issue.ts";
 import { CommandTreeBuilder, ScopeGuard } from "./commands/projection.ts";
 import { ReviewCommand } from "./commands/review.ts";
 import { type RelativePath, SchemaCommand } from "./commands/schema.ts";
@@ -72,8 +70,6 @@ import type { GraphTree } from "./render/graph.ts";
 import { GraphView } from "./render/graph.ts";
 import type { InitLine } from "./render/init.ts";
 import { InitRenderer } from "./render/init.ts";
-import type { IssueReport } from "./render/issue.ts";
-import { IssueBodyRenderer } from "./render/issue.ts";
 import type { PreviewPass } from "./render/preview.ts";
 import { Preview } from "./render/preview.ts";
 import type { RefusalVerdict } from "./render/route.ts";
@@ -98,14 +94,6 @@ export { BriefRenderer } from "./render/brief.ts";
 export { Capsule, type CapsuleFacts } from "./render/capsule.ts";
 export { type GraphTree, GraphView } from "./render/graph.ts";
 export { type InitFacts, type InitLine, InitRenderer } from "./render/init.ts";
-export {
-  ISSUE_LABEL_ROWS,
-  IssueBodyRenderer,
-  type IssueLabelRow,
-  type IssueReport,
-  type IssueReportInput,
-  type ReportFindingInput,
-} from "./render/issue.ts";
 export { Preview, type PreviewPass } from "./render/preview.ts";
 export type { RefusalVerdict } from "./render/route.ts";
 export { type RouteChannelRow, type RouteChannels, RouteRenderer } from "./render/route.ts";
@@ -144,8 +132,6 @@ export {
   type GuardBanWord,
   type GuardFamily,
   type InFlightWords,
-  ISSUE_TYPES,
-  type IssueType,
   type ProgressWords,
   type RefusalWords,
   type RouteWordKind,
@@ -181,8 +167,6 @@ export interface CliOptions {
   readonly boardType?: TargetTypeRead;
   /** The one relativize landing the schema target takes. */
   readonly relative?: RelativePath;
-  /** The stdin read the issue face consumes. */
-  readonly stdin?: StdinRead;
   /** The harness provisioner the `init` face drives. */
   readonly provisioner?: Provisioner;
 }
@@ -192,7 +176,7 @@ export interface CliOptions {
  * the ONE word table this door holds, so a second table is unreachable by construction.
  *
  * Class size: the 200-line cap is exceeded because this class IS the declared output face —
- * the eight shells' single handover, the two prompt bands, and the per-command exit code all
+ * the seven shells' single handover, the two prompt bands, and the per-command exit code all
  * land in one place, and the render classes it holds are the STATE those bytes are composed
  * from. Splitting the accessors out would leave each half holding a copy of the same wiring;
  * the shells are the split (each one is a class of its own), so the door stays one class and
@@ -211,8 +195,6 @@ export class Cli {
   readonly capsule: Capsule;
   /** The dry-run face's three blocks. */
   readonly preview: Preview;
-  /** The issue body and its stdin contract. */
-  readonly issue: IssueBodyRenderer;
   /** The wave brief's three products. */
   readonly brief: BriefRenderer;
   /** The bootstrap face's four exits. */
@@ -249,7 +231,6 @@ export class Cli {
     this.capsule = new Capsule(this.words, this.route);
     this.board = new BoardView(this.words, this.route);
     this.preview = new Preview(this.words, this.route);
-    this.issue = new IssueBodyRenderer(this.words);
     this.brief = new BriefRenderer();
     this.init = new InitRenderer();
     this.graph = new GraphView(this.words);
@@ -261,7 +242,6 @@ export class Cli {
       base: opts.base,
       boardType: opts.boardType,
       relative: opts.relative,
-      stdin: opts.stdin,
       provisioner: opts.provisioner,
     };
     Cli.#wireOutput(this.#builder.program, this.#io);
@@ -355,11 +335,6 @@ export class Cli {
     return this.route.lineRefusalText(verb, phase, verdict, hop);
   }
 
-  /** The stdin findings contract and the aggregate issue body. */
-  issueReport(stdin: string): IssueReport {
-    return this.issue.report(stdin);
-  }
-
   /** The brief's workspace-relative name. */
   briefName(frame: FrameFacts): string {
     return this.brief.name(frame);
@@ -438,8 +413,6 @@ export class Cli {
           return this.#write("stdout", `${outcome.value.target}\n`);
         }
         return this.#reportUsage(outcome.value, commandPath);
-      case "issue-report":
-        return this.#write(outcome.report.stream, outcome.report.text, outcome.report.exitCode);
       case "init":
         this.progress(outcome.lines);
         return outcome.exitCode;
@@ -731,7 +704,6 @@ export class Cli {
     attach(Cli.#nodeOf(this.#builder.program, "base", "set"), "set");
     attach(Cli.#nodeOf(this.#builder.program, "base", "get"), "get");
     attach(Cli.#nodeOf(this.#builder.program, "schema", "get"), "get");
-    attach(Cli.#nodeOf(this.#builder.program, "issue", "render"), "render");
   }
 
   /** One node of the assembled tree, by verb and (when it is a leaf) by its own name. */
@@ -779,12 +751,6 @@ export class Cli {
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      case "issue render":
-        return new IssueCommand({
-          renderer: this.issue,
-          stdin: this.#need("stdin"),
-          report,
-        }).run(parsed);
       default:
         return await new InitCommand({
           provisioner: this.#need("provisioner"),
@@ -805,7 +771,7 @@ export class Cli {
     this.#entries.relative?.(reviews);
   }
 
-  /** The reporter this surface hands every shell — the same instance for all eight, so no
+  /** The reporter this surface hands every shell — the same instance for all seven, so no
    *  shell can hold a second output face. */
   get #reporter(): CommandReporter {
     return {
@@ -949,6 +915,5 @@ interface CommandEntries {
   readonly base?: (planArg: string) => BaseResolution;
   readonly boardType?: TargetTypeRead;
   readonly relative?: RelativePath;
-  readonly stdin?: StdinRead;
   readonly provisioner?: Provisioner;
 }

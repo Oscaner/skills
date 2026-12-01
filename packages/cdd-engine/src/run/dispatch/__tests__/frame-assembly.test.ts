@@ -16,7 +16,8 @@
 //     moves the prompt's bytes while the command stands still, the directory is the path
 //     basis' absolute root, and the log's two spellings are one file;
 //   · the skill ref — the dispatch slot plus the per-host slash form, prefixed onto the ONE
-//     positional; a face with no slot (fix, and the spec / plan reviews) carries no prefix;
+//     positional. Every target type has a dispatch row (the closed `TargetType` set is the
+//     guard), and a face with no slot (fix) carries no prefix;
 //   · the single source — a text scan over the assembly module: no reference key, invoke
 //     prefix or child-env key is spelled there, so the tables stay the only copy of them.
 //
@@ -34,6 +35,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
 import { Paths } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
@@ -467,30 +469,33 @@ describe("the skill ref", () => {
       expect(ref.length).toBeGreaterThan(0);
       expect(positionalOf(frame)).toBe(`${ref} ${promptOf(values)}`);
     }
-    // A review whose type has no dispatch row (the spec and plan reviews) carries no slot,
-    // so no prefix — the same rule the fix face gets.
+    // The four document faces resolve the document review's row, so each carries THAT ref's
+    // prefix — the same rule the node faces get, read through the same table.
     for (const type of ["phase-spec", "plan", "overall", "single-spec"] as const) {
       const values = valuesOf({ ROLE: "review", TARGET_TYPE: type });
-      const frame = frameFor(inputsOf({ frame: frameOf({ phase: "review", type }), values }));
-      expect(positionalOf(frame)).toBe(promptOf(values));
-      expect((DISPATCH.review as Readonly<Record<string, unknown>>)[type]).toBeUndefined();
+      for (const host of HOST_IDS) {
+        const frame = frameFor(
+          inputsOf({ host, frame: frameOf({ phase: "review", type }), values }),
+        );
+        const ref = REFS[DISPATCH.review[type].ref]?.[host] ?? "";
+        expect(ref.length, type).toBeGreaterThan(0);
+        expect(positionalOf(frame), type).toBe(`${ref} ${promptOf(values)}`);
+      }
     }
+  });
+
+  it("declares one dispatch row per target type, so no review face loses its prefix", () => {
+    // The closed-set guard: a `TargetType` with no row resolves no slot and then drops its
+    // prefix without a word, so the missing type is named here rather than rendered away.
+    const rows = DISPATCH.review as Readonly<Record<string, { readonly ref: string } | undefined>>;
+    const missing = TARGET_TYPE_VALUES.filter((type) => rows[type]?.ref === undefined);
+    expect(missing).toEqual([]);
   });
 
   it("carries no prefix on the fix face", () => {
     const values = valuesOf({ ROLE: "fix", TARGET_TYPE: "phase-spec" });
     const frame = frameFor(
       inputsOf({ frame: frameOf({ phase: "fix", type: "phase-spec" }), values }),
-    );
-    expect(positionalOf(frame)).toBe(promptOf(values));
-  });
-
-  it("carries no prefix when the phase resolves no slot at all", () => {
-    // A branch review resolves the branch row, a branch-review of a type with no row does
-    // not: the slot source is the table, not the phase word alone.
-    const values = valuesOf({ ROLE: "review", TARGET_TYPE: "plan" });
-    const frame = frameFor(
-      inputsOf({ frame: frameOf({ phase: "branch-review", type: "plan" }), values }),
     );
     expect(positionalOf(frame)).toBe(promptOf(values));
   });

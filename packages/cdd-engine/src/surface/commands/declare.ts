@@ -39,7 +39,6 @@ import type { FrameRequest } from "../../run/advance/frame.ts";
 import type { AdvanceOutcome, BoardOutcome, PreviewOutcome } from "../../run/index.ts";
 import type { BoardDisplay } from "../render/board.ts";
 import type { InitLine } from "../render/init.ts";
-import type { IssueReport } from "../render/issue.ts";
 import type { UsageInput } from "../render/usage.ts";
 
 /** The component-value types of the argv channel (the CLI parse validates by these). */
@@ -219,19 +218,11 @@ export class InvalidArgumentValue extends Error {
   }
 }
 
-/** The eight subcommand words — the command face. */
-export type CliVerb =
-  | "implement"
-  | "review"
-  | "fix"
-  | "schema"
-  | "issue"
-  | "base"
-  | "board"
-  | "init";
+/** The seven subcommand words — the command face. */
+export type CliVerb = "implement" | "review" | "fix" | "schema" | "base" | "board" | "init";
 
 /** The nested leaf words — the sub-command surfaces of the pure commands. */
-export type CliLeafName = "get" | "set" | "render";
+export type CliLeafName = "get" | "set";
 
 /** A per-command value-type override — the one declared key whose value shape differs from
  *  the channel's global typing (`base set`'s `--base` carries a branch name). */
@@ -247,7 +238,7 @@ export interface CliArgSpec {
   readonly valueType?: CliValueOverride;
 }
 
-/** One nested leaf command (`base set|get` · `schema get` · `issue render`). */
+/** One nested leaf command (`base set|get` · `schema get`). */
 export interface CliLeafSpec {
   readonly name: CliLeafName;
   readonly description: string;
@@ -277,7 +268,7 @@ export interface CliCommandSpec {
   readonly example?: string;
 }
 
-/** The eight subcommand declarations. */
+/** The seven subcommand declarations. */
 export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   {
     name: "implement",
@@ -351,20 +342,6 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
           "print the derived doc-structure schema for <type> (the --output json face, default) or render the derived doc skeleton into <target> (the --output skeleton face)",
         keys: [{ key: "plan" }, { key: "output" }],
         positionals: [{ key: "type", required: true }, { key: "target" }],
-      },
-    ],
-  },
-  {
-    name: "issue",
-    description: "aggregate issue-body rendering (cdd issue render, zero enforcement)",
-    scope: "pure",
-    example: "cdd issue render < findings.json",
-    keys: [],
-    leaves: [
-      {
-        name: "render",
-        description: "render the aggregate issue body (stdin findings JSON → stdout)",
-        keys: [],
       },
     ],
   },
@@ -506,8 +483,6 @@ export type CliOutcome =
   | { readonly kind: "projection"; readonly value: ProjectionResult }
   /** The skeleton landing. */
   | { readonly kind: "skeleton"; readonly value: SkeletonWrite }
-  /** The issue body's own report (its three cells are the renderer's, not a `kind`). */
-  | { readonly kind: "issue-report"; readonly report: IssueReport }
   /** One `init` render's lines, each carrying its own stream, and the run's exit code. */
   | { readonly kind: "init"; readonly lines: readonly InitLine[]; readonly exitCode: number };
 

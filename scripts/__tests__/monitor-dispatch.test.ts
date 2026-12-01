@@ -370,13 +370,13 @@ describe("INPUT_RULINGS is not owed, and is still compared when it names a path"
   });
 
   it("accepts the round's own rulings name", () => {
-    const reading = read(withRulings(`${WORKSPACE_DIR}/branch-fix-2.c2.rulings.json`));
+    const reading = read(withRulings(`${WORKSPACE_DIR}/branch-fix-2.c2.rulings.md`));
     expect(reading.verdict).toBe("OK");
     expect(reading.cells.find((cell) => cell.token === "INPUT_RULINGS")?.state).toBe("present");
   });
 
   it("goes red on a sidecar path that names another round's file", () => {
-    const reading = read(withRulings(`${WORKSPACE_DIR}/branch-fix-3.c2.rulings.json`));
+    const reading = read(withRulings(`${WORKSPACE_DIR}/branch-fix-3.c2.rulings.md`));
     expect(reading.rule).toBe("cells");
     expect(reading.detail).toContain("INPUT_RULINGS");
   });

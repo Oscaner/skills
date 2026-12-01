@@ -5,7 +5,6 @@ version: v0.2
 date: 2026-11-07
 slug: 2026-10-10-engine-doc-tooling-p29
 program: 2026-10-10-engine-doc-tooling
-parent-version: v3.38
 author: '[human] 裁定 · Claude（kairos:cdd-design · 2026-11-07）'
 ---
 

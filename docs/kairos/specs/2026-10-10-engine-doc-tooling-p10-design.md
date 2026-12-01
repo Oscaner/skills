@@ -70,7 +70,6 @@ version: v0.9
 date: 2026-10-17
 spec: docs/kairos/specs/2026-10-10-engine-doc-tooling-p10-design.md
 parent-program: docs/kairos/specs/2026-10-10-engine-doc-tooling-overall.md
-parent-version: v2.46
 depends-on: P9
 ---
 ```

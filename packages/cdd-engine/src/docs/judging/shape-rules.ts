@@ -77,7 +77,7 @@ export class PathShape {
     if (groups === undefined) return null;
     const file = groups.file;
     // A leading-dot or leading-dash token with no separator names a SUFFIX
-    // (`.rulings.json` · `.md` · `-overall.md`): it is a word about names, not a name. A
+    // (`.rulings.md` · `-overall.md` · `-report.md`): it is a word about names, not a name. A
     // prefixed PATH (`.github/workflows/x.yml`, `docs/kairos/specs/<slug>-overall.md`)
     // still carries its separator and stays a coordinate.
     if ((file.startsWith(".") || file.startsWith("-")) && !file.includes("/")) return null;

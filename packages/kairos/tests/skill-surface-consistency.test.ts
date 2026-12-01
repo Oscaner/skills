@@ -198,11 +198,13 @@ test("⑯ the ruling landing instruction is ONE sentence across the three orches
 
 test("⑰ shipped skill prose carries zero sidecar file-name literal", () => {
   // The instruction says WHERE the ruling goes by naming the path the engine prints in
-  // `next:` — a file-name literal here would restore the derivation the engine retired.
+  // `next:` — a file-name literal here would restore the derivation the engine retired. Both
+  // spellings are covered: the tree's own `.rulings.md` and the retired `.rulings.json` a
+  // stale sentence would copy back in.
   for (const file of skillProseFiles()) {
     const text = readFileSync(file, "utf8");
     expect(
-      text.includes(".rulings.json"),
+      /\.rulings\.(?:md|json)/.test(text),
       `${path.relative(SKILLS_DIR, file)} spells the sidecar artifact file name — the landing instruction points at the printed path, never at a name to derive`,
     ).toBe(false);
   }

@@ -45,13 +45,11 @@ export interface FixDisposition {
   readonly reason?: string;
 }
 
-/** One requested finding, as the requesting review's carrier declares it: the engine-written
- *  id (absent on a carrier older than the id column) and the summary the fallback pairing
- *  reads. */
+/** One requested finding, as the requesting review's carrier declares it: the summary a
+ *  disposition may pair on (the carrier's own row order is the other pairing key, and it lives
+ *  in the array, never on the finding). */
 export interface RequestedFinding {
-  /** The engine-written row id. */
-  readonly id?: string;
-  /** The finding's summary — the pairing key when no id was written. */
+  /** The finding's summary — one of the two pairing keys. */
   readonly summary?: string;
 }
 
@@ -98,14 +96,15 @@ export interface CompletionFacts {
   /** Whether this round's test evidence already passed its own schema check — the gate that
    *  judged it is the caller's, so the criterion never re-reads an evidence file. */
   readonly evidenceOk: boolean;
-  /** The fix round's own disposition table, keyed by the requested finding's id; null when
-   *  the round wrote no working carrier. Read by the `fix` criterion only. */
+  /** The fix round's own disposition table, keyed by the requested finding's ordinal in the
+   *  requesting carrier or by its summary text; null when the round wrote no working carrier.
+   *  Read by the `fix` criterion only. */
   readonly dispositions?: Readonly<Record<string, FixDisposition>> | null;
   /** The findings the REQUESTING review carrier holds — the set a fix round owes one
    *  disposition each. Absent → the round owes nothing. */
   readonly requested?: readonly RequestedFinding[];
-  /** Whether the request carried no ids, so the pairing fell back to the summary — a
-   *  bookkeeping observation, never a gate. */
+  /** Whether at least one requested finding was paired by its summary rather than by its
+   *  ordinal — a bookkeeping observation about the table's spelling, never a gate. */
   readonly matchedBySummary?: boolean;
 }
 
@@ -194,13 +193,14 @@ export class CommitsCriterion implements CompletionCriterion {
   }
 }
 
-/** The fix round's two bookkeeping observations — a round with nothing to dispose of, and an
- *  input whose ids predate the id column. Both are facts about the input, never a defect. */
+/** The fix round's two bookkeeping observations — a round with nothing to dispose of, and a
+ *  table that paired at least one finding by its summary instead of its ordinal. Both are
+ *  facts about the input, never a defect. */
 export const FIX_EMPTY_INPUT =
   "the requesting review carrier carries no finding — the fix round owed no disposition";
 
 export const FIX_LEGACY_INPUT =
-  "the requesting review carrier carries no finding id — the dispositions were paired by summary";
+  "at least one disposition paired on the finding's summary — the direct form is the finding's ordinal in the requesting carrier";
 
 export const FIX_ZERO_COMMITS =
   "the fix round committed nothing — the dispositions are its own statement";
@@ -211,31 +211,46 @@ const NO_DISPOSITIONS =
   "the fix round persisted no dispositions — the round is judged by what it did with each finding";
 
 /** The first sentence of a summary — the message's pairing form (a long summary would make
- *  the one message unreadable, and the id already identifies the row). */
+ *  the one message unreadable, and the finding's ordinal already identifies the row). */
 const firstSentence = (text: string): string => {
   const [head] = text.split(/(?<=\.)\s/);
   return (head ?? text).trim();
 };
 
+/** One requested finding's resolved pairing: the table key each finding names, in the
+ *  carrier's own row order, and the keys MORE THAN ONE finding resolved to. A shared key
+ *  covers no single finding — one row cannot answer two requests — so the coverage judgment
+ *  refuses it and the counts skip it, both off this one table. */
+interface Pairing {
+  readonly keys: readonly (string | null)[];
+  readonly shared: ReadonlySet<string>;
+}
+
 /**
  * DispositionsCriterion — the fix round's completion. Invariant: the round is done when its
- * disposition table covers the requested finding set EXACTLY — a missing key and an unknown
- * key are both refusals, and both differences ride ONE message so the child receives the whole
- * repair list at once. Beyond coverage, a row must keep the table's shape: the cell is the
- * wire word the dispatch prompt declares, and a rejection states its reason.
+ * disposition table covers the requested finding set EXACTLY — a missing key, a key two
+ * findings resolve to, and an unknown key are all refusals, and the differences ride ONE
+ * message so the child receives the whole repair list at once. A finding is named by ONE of
+ * two keys, decided by `pairOf`: its one-based ordinal in the requesting carrier, or its
+ * summary text. Beyond coverage, a row must keep the table's shape: the cell is the wire word
+ * the dispatch prompt declares, and a rejection states its reason.
  */
 export class DispositionsCriterion implements CompletionCriterion {
   judge(facts: CompletionFacts): CompletionVerdict {
     const dispositions = facts.dispositions ?? null;
     if (dispositions === null) return { kind: "violation", message: NO_DISPOSITIONS };
     const requested = facts.requested ?? [];
-    const keys = requested.map((finding) => DispositionsCriterion.keyOf(finding));
-    const missing = keys.filter((key) => dispositions[key] === undefined);
-    const unknown = Object.keys(dispositions).filter((key) => !keys.includes(key));
-    if (missing.length > 0 || unknown.length > 0) {
+    const tableKeys = Object.keys(dispositions);
+    const pairing = DispositionsCriterion.#pairingOf(requested, tableKeys);
+    const pairs = pairing.keys;
+    const paired = new Set(
+      pairs.filter((key): key is string => key !== null && !pairing.shared.has(key)),
+    );
+    const unknown = tableKeys.filter((key) => !paired.has(key) && !pairing.shared.has(key));
+    if (pairs.includes(null) || pairing.shared.size > 0 || unknown.length > 0) {
       return {
         kind: "violation",
-        message: DispositionsCriterion.#coverageMessage(requested, keys, missing, unknown),
+        message: DispositionsCriterion.#coverageMessage(requested, pairs, unknown, pairing.shared),
       };
     }
     const shape = DispositionsCriterion.#shapeRefusal(dispositions);
@@ -243,22 +258,88 @@ export class DispositionsCriterion implements CompletionCriterion {
     return { kind: "done", observations: DispositionsCriterion.#observations(facts, requested) };
   }
 
+  /**
+   * The ONE pairing predicate: which kind of key this finding's disposition sits under, or
+   * null when the table names neither. The ordinal comes from the CALLER because a finding's
+   * position in the requesting carrier's `findings` array is not a fact about the finding —
+   * `(finding, keys)` alone cannot compute it. The judgment and the counts both read THIS
+   * predicate, so a table can never be covered for one face and uncovered for the other.
+   */
+  static pairOf(
+    index: number,
+    finding: RequestedFinding,
+    keys: readonly string[],
+  ): "ordinal" | "summary" | null {
+    if (keys.includes(DispositionsCriterion.#ordinalOf(index))) return "ordinal";
+    const summary = DispositionsCriterion.#summaryKey(finding);
+    return summary.length > 0 && keys.includes(summary) ? "summary" : null;
+  }
+
   /** The two counts the round's summary line renders — counts only; the words are the word
-   *  table's and the slots are the render face's. It reads the SAME pair the judgment reads —
-   *  the table and the requested finding set, intersected through `keyOf` — so a row no
-   *  finding names is never counted on a round the criterion refused for naming it. */
+   *  table's and the slots are the render face's. It reads the SAME occupancy table the
+   *  judgment reads — the requested finding set intersected with the table through `pairOf`,
+   *  minus the keys two findings claim — so a row no finding names is never counted on a round
+   *  the criterion refused for naming it, a shared row counts on neither finding, and a covered
+   *  table never prints zero.
+   */
   static summaryOf(
     dispositions: Readonly<Record<string, FixDisposition>>,
     requested: readonly RequestedFinding[],
   ): FixSummary {
-    const wanted = new Set(requested.map((finding) => DispositionsCriterion.keyOf(finding)));
-    const rows = Object.entries(dispositions)
-      .filter(([key]) => wanted.has(key))
-      .map(([, row]) => row);
+    const tableKeys = Object.keys(dispositions);
+    const pairing = DispositionsCriterion.#pairingOf(requested, tableKeys);
+    // The paired KEYS, then their rows. A key is kept only when exactly one finding resolved to
+    // it, so the table and the counts agree about a row that answers nothing.
+    const rows = pairing.keys
+      .filter((key): key is string => key !== null && !pairing.shared.has(key))
+      .map((key) => dispositions[key])
+      .filter((row): row is FixDisposition => row !== undefined);
     return {
       fixed: rows.filter((row) => row.status === "fixed").length,
       rejected: rows.filter((row) => row.status === "rejected").length,
     };
+  }
+
+  /** The one-based ordinal a finding's position in the requesting carrier gives it — derived
+   *  from the carrier's own row order, never written into the row, and the key a `"1"`…`"n"`
+   *  table spells. */
+  static #ordinalOf(index: number): string {
+    return String(index + 1);
+  }
+
+  /** The summary a finding pairs by, trimmed; empty when the carrier declared none. */
+  static #summaryKey(finding: RequestedFinding): string {
+    return (finding.summary ?? "").trim();
+  }
+
+  /** The table key one requested finding paired on, or null — `pairOf`'s decision, resolved
+   *  to the key the table actually carries. */
+  static #keyOf(index: number, finding: RequestedFinding, keys: readonly string[]): string | null {
+    const kind = DispositionsCriterion.pairOf(index, finding, keys);
+    if (kind === null) return null;
+    return kind === "ordinal"
+      ? DispositionsCriterion.#ordinalOf(index)
+      : DispositionsCriterion.#summaryKey(finding);
+  }
+
+  /** The ONE occupancy table the judgment and the counts share: every requested finding's
+   *  resolved key, plus the keys more than one finding resolved to. `pairOf` answers per
+   *  finding, so it cannot see that two findings landed on one row — the carrier holds no
+   *  uniqueness rule for a summary, and a summary may spell another finding's ordinal. A shared
+   *  key therefore covers NEITHER finding: one row cannot answer two requests, and a round that
+   *  accepted it would book a finding nobody disposed of. */
+  static #pairingOf(requested: readonly RequestedFinding[], tableKeys: readonly string[]): Pairing {
+    const keys = requested.map((finding, index) =>
+      DispositionsCriterion.#keyOf(index, finding, tableKeys),
+    );
+    const claims = new Map<string, number>();
+    for (const key of keys) {
+      if (key !== null) claims.set(key, (claims.get(key) ?? 0) + 1);
+    }
+    const shared = new Set(
+      [...claims.entries()].flatMap(([key, count]) => (count > 1 ? [key] : [])),
+    );
+    return { keys, shared };
   }
 
   /** The table's own SHAPE — the two refusals a row can carry beyond a missing key, each
@@ -280,28 +361,36 @@ export class DispositionsCriterion implements CompletionCriterion {
     return null;
   }
 
-  /** The pairing key of one requested finding — the engine-written id, else the summary. */
-  static keyOf(finding: RequestedFinding): string {
-    const id = (finding.id ?? "").trim();
-    return id.length > 0 ? id : (finding.summary ?? "").trim();
-  }
-
-  /** ONE message naming both sides of the difference: the missing keys with their summary's
-   *  first sentence, and the unknown keys marked as such. */
+  /** ONE message naming every side of the difference: the missing findings with their ordinal
+   *  and their summary's first sentence, the pairs of findings that resolved to one key, and the
+   *  unknown keys marked as such. */
   static #coverageMessage(
     requested: readonly RequestedFinding[],
-    keys: readonly string[],
-    missing: readonly string[],
+    pairs: readonly (string | null)[],
     unknown: readonly string[],
+    shared: ReadonlySet<string>,
   ): string {
     const parts: string[] = [];
+    const missing = requested.flatMap((finding, index) =>
+      pairs[index] === null ? [{ finding, ordinal: DispositionsCriterion.#ordinalOf(index) }] : [],
+    );
     if (missing.length > 0) {
-      const named = missing.map((key) => {
-        const finding = requested[keys.indexOf(key)];
-        const summary = firstSentence(finding?.summary ?? "");
-        return summary.length === 0 ? key : `${key}: ${summary}`;
+      const named = missing.map(({ finding, ordinal }) => {
+        const summary = firstSentence(finding.summary ?? "");
+        return summary.length === 0 ? ordinal : `${ordinal}: ${summary}`;
       });
       parts.push(`missing: ${named.join(" · ")}`);
+    }
+    if (shared.size > 0) {
+      // The claimants are named by ordinal: the row's key alone would leave a child guessing
+      // which of the two findings it answered.
+      const conflicts = [...shared].map((key) => {
+        const owners = pairs.flatMap((pair, index) =>
+          pair === key ? [DispositionsCriterion.#ordinalOf(index)] : [],
+        );
+        return `${owners.join(" · ")} both name "${key}"`;
+      });
+      parts.push(`conflict: ${conflicts.join(" · ")}`);
     }
     if (unknown.length > 0)
       parts.push(`unknown: ${unknown.map((key) => `${key} unknown`).join(" · ")}`);

@@ -698,13 +698,22 @@ describe("the conclusion — three ways, derived from the findings", () => {
       Handoff.findingsOf({ findings: [{ severity: "critical", lens: "l", summary: "s" }] }),
     ).toEqual([]);
   });
+
+  it("carries no row number: a retired `id` cell reads back absent", () => {
+    // The column is retired, not renamed: a carrier written before the retirement may still
+    // hold one, and the projection keeps none of it — no downstream reader can pair on it.
+    expect(
+      Handoff.findingsOf({
+        findings: [{ severity: "warn", lens: "l", summary: "s", id: "F1" }],
+      }),
+    ).toEqual([{ severity: "warn", lens: "l", summary: "s" }]);
+  });
 });
 
 describe("the downgrade judgment — two reads of one comparison", () => {
   const prior: readonly RoundFinding[] = [
     {
       severity: "blocker",
-      id: "F1",
       summary: "the guard is missing",
       impact: { scenario: "no guard" },
     },
@@ -712,7 +721,7 @@ describe("the downgrade judgment — two reads of one comparison", () => {
 
   it("marks a lowered grade that states no reason, and reports nothing as a reason", () => {
     const lowered: readonly RoundFinding[] = [
-      { severity: "warn", id: "F1", summary: "the guard is missing" },
+      { severity: "warn", summary: "the guard is missing" },
     ];
     expect(Handoff.downgrades(prior, lowered)).toEqual(lowered);
     expect(Handoff.regradeReasons(prior, lowered)).toEqual([]);
@@ -722,7 +731,6 @@ describe("the downgrade judgment — two reads of one comparison", () => {
     const reasoned: readonly RoundFinding[] = [
       {
         severity: "warn",
-        id: "F1",
         summary: "the guard is missing",
         regrade: "reworded to a warning",
       },
@@ -735,7 +743,7 @@ describe("the downgrade judgment — two reads of one comparison", () => {
     expect(Handoff.downgrades(prior, prior)).toEqual([]);
     expect(Handoff.regradeReasons(prior, prior)).toEqual([]);
     const raised: readonly RoundFinding[] = [
-      { severity: "blocker", id: "F1", summary: "the guard is missing", impact: { scenario: "x" } },
+      { severity: "blocker", summary: "the guard is missing", impact: { scenario: "x" } },
     ];
     expect(
       Handoff.downgrades(
@@ -745,17 +753,62 @@ describe("the downgrade judgment — two reads of one comparison", () => {
     ).toEqual([]);
   });
 
-  it("pairs on the summary or the earlier scenario, never on the engine's row number", () => {
-    // A re-numbered carrier still pairs: the summary survives, the id moved.
-    const renumbered: readonly RoundFinding[] = [
-      { severity: "warn", id: "F9", summary: "the guard is missing" },
+  it("pairs on the summary or the earlier scenario — a row number is not a key at all", () => {
+    // A re-ordered carrier still pairs: the summary survives the move.
+    const reordered: readonly RoundFinding[] = [
+      { severity: "warn", summary: "the guard is missing" },
     ];
-    expect(Handoff.downgrades(prior, renumbered)).toHaveLength(1);
+    expect(Handoff.downgrades(prior, reordered)).toHaveLength(1);
     // The scenario is the second key: a reworded summary still pairs on it.
     const reworded: readonly RoundFinding[] = [
       { severity: "warn", summary: "the guard is absent", impact: { scenario: "no guard" } },
     ];
     expect(Handoff.downgrades(prior, reworded)).toHaveLength(1);
+  });
+
+  it("narrows a same-summary match by the coordinates the current row states", () => {
+    // Two rows share one summary; the current row names the section it is about, so the
+    // reference is that candidate and not merely the first match in carrier order. Read off
+    // the mark: the `B` row held, the `A` row fell.
+    const twoSections: readonly RoundFinding[] = [
+      {
+        severity: "warn",
+        summary: "the guard is missing",
+        section: "B",
+        impact: { scenario: "n" },
+      },
+      {
+        severity: "blocker",
+        summary: "the guard is missing",
+        section: "A",
+        impact: { scenario: "n" },
+      },
+    ];
+    const inA: readonly RoundFinding[] = [
+      { severity: "warn", summary: "the guard is missing", section: "A" },
+    ];
+    expect(Handoff.downgrades(twoSections, inA)).toEqual(inA);
+  });
+
+  it("keeps the wide reference when no candidate shares the stated coordinate", () => {
+    // Coordinates narrow the reference; they never veto it. A row whose section names no
+    // candidate falls back to the wide match, so the downgrade is still marked.
+    const elsewhere: readonly RoundFinding[] = [
+      {
+        severity: "blocker",
+        summary: "the guard is missing",
+        section: "B",
+        impact: { scenario: "n" },
+      },
+    ];
+    const inA: readonly RoundFinding[] = [
+      { severity: "warn", summary: "the guard is missing", section: "A" },
+    ];
+    expect(Handoff.downgrades(elsewhere, inA)).toHaveLength(1);
+    // The other half of the wide arm: a row stating NO coordinate compares against every
+    // candidate, so the same pair marks the downgrade.
+    const bare: readonly RoundFinding[] = [{ severity: "warn", summary: "the guard is missing" }];
+    expect(Handoff.downgrades(elsewhere, bare)).toHaveLength(1);
   });
 
   it("takes the reference off the most recent non-empty finding set — a clean round never resets it", () => {
@@ -913,13 +966,12 @@ describe("the value assembly — one composition, one basis", () => {
         reviewsPath: "/repo/.kairos/cdd/p9/phase-spec-review-1.c1.json",
         read: {
           kind: "ok",
-          path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json" as RepoPath,
-          rulings: [],
+          path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md" as RepoPath,
         },
       },
     );
     expect(values.INPUT_REVIEWS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.json");
-    expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json");
+    expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
     expect(values.ROLE).toBe("docs-fix");
   });
 

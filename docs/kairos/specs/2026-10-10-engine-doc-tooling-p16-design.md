@@ -6,7 +6,6 @@ date: 2026-10-21
 slug: 2026-10-10-engine-doc-tooling-p16
 program: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5（kairos:cdd-design [P16] grilling → cdd-spec-writer · 2026-10-21）"
-parent-version: v2.69
 ---
 
 ## Design

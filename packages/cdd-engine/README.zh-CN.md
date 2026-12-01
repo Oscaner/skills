@@ -56,7 +56,7 @@ npm install @oscaner-skills/cdd-engine
 ### fix 的逐条处置
 
 
-fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处置，键为该 finding `summary` 的原文，值为 `{ "status": "fixed" | "rejected", "reason"?: "…" }`（`rejected` 必须带理由）。该映射走本轮 work 载体的 `dispositions` 槽。槽缺失、键集与输入集不等、键不属于输入集、请求方载体不可读、`rejected` 缺理由——任一即判该轮失败。请求方 review 载体除在其 `notes` 追加裁定行外保持只读；其 `findings` 永不改写。
+fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处置，键取该 finding 在请求方载体 `findings` 数组里的一基序号（`"1"`、`"2"`、…），或它的 `summary` 原文，值为 `{ "status": "fixed" | "rejected", "reason"?: "…" }`（`rejected` 必须带理由）。该映射走本轮 work 载体的 `dispositions` 槽。一行只盖一条 finding：两条 finding 解到同一行——同一段 `summary`，或一条 `summary` 恰好拼成另一条的序号——则两条都不盖，判据拒收并点名那一对。槽缺失、键集与输入集不等、键不属于输入集、请求方载体不可读、`rejected` 缺理由——任一即判该轮失败。请求方 review 载体除在其 `notes` 追加裁定行外保持只读；其 `findings` 永不改写。
 
 ### 波内任务上限
 
@@ -83,25 +83,33 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 ### 旧拼写的裁定 sidecar
 
-fix 派发只从一个 sidecar 读编排者的裁定，其名字携带被评审那一轮的 cycle：`<line>-<op>-<n>.c<N>.rulings.json`，与被它回答的 review 载体同目录。按退役拼写写下的 sidecar——`<line>-<op>-<n>.rulings.json`——落在该路径之外，升级后的首次派发会以 `CDD_BLOCKED: artifact-identity` 停下，并同时印出两条路径。引擎从不移动、也不改写产物，故改名是你手工执行的一次性动作：
+fix 派发只从一个 sidecar 读编排者的裁定，其名字携带被评审那一轮的 cycle：`<line>-<op>-<n>.c<N>.rulings.md`，与被它回答的 review 载体同目录。这个 sidecar 是散文：引擎只回答它是否存在、路径在哪，对内容不持任何意见——不规定键集，不校验 schema，不比对 finding 归属。
+
+按退役拼写写下的 sidecar——`<line>-<op>-<n>.rulings.json`，或紧邻的上一版引擎渲染的 `<line>-<op>-<n>.c<N>.rulings.json`——归不到任何 kind：名字语法的 `.json` 分支把它读成一个没有轮次坐标的 draft 茎，于是它什么都归因不上。但什么都不会停：它只以一条无名观察露面，fix 派发会印出 `INPUT_RULINGS: none`。不改名的 sidecar 因此再也不会被读到——那一轮就在没有它的情形下跑完。引擎从不移动、也不改写产物，故改名是你手工执行的一次性动作：
 
 ```sh
-# 对每个 <line>-<op>-<n>.rulings.json，若同目录存在终稿载体 <line>-<op>-<n>.c<N>.json，
-# 改名为 <line>-<op>-<n>.c<N>.rulings.json。
-for side in .kairos/cdd/*/*.rulings.json; do
-  [ -e "$side" ] || continue
+# 把两种退役拼写的 sidecar 都改到散文名 <line>-<op>-<n>.c<N>.rulings.md 上：
+# 名字自带的 .c<N> 标签就是 <N>；没有标签时从旁边的终稿载体取。
+find .kairos/cdd -mindepth 2 -maxdepth 2 -name '*.rulings.json' -type f | sort |
+while IFS= read -r side; do
+  target=""
   stem=${side%.rulings.json}
-  case "$stem" in *.c[0-9]*) continue ;; esac    # already names its reviewed cycle
-  for final in "$stem".c[0-9]*.json; do
-    case "$final" in *.rulings.json) continue ;; esac
-    [ -e "$final" ] || continue
-    mv -n "$side" "${final%.json}.rulings.json"   # -n: never clobber an already-renamed sidecar
-    break
-  done
+  case "$stem" in
+    *.c[0-9]*) target="${stem}.rulings.md" ;;      # 上一版引擎自己的拼写
+    *) dir=$(dirname "$stem"); base=$(basename "$stem")
+       carrier=$(find "$dir" -maxdepth 1 -name "$base.c[0-9]*.json" \
+         ! -name '*.rulings.json' | sort | head -n 1)
+       [ -n "$carrier" ] && target="${carrier%.json}.rulings.md" ;;
+  esac
+  [ -n "$target" ] || continue
+  [ -e "$target" ] && continue                    # 绝不覆盖已改名的 sidecar
+  mv -n "$side" "$target"
 done
 ```
 
-**改名后必须复判。** 用 `--dry-run` 跑同一条派发，把它读回的内容与 sidecar 比对：改名后仍然不一致，说明条目除名字之外还有偏差——内容归编排器修，引擎只拒不改。
+两处列举都用 `find` 而不用 shell 的 glob，因为两种 shell 对「未匹配的 glob」处理相反：`bash` 与 `sh` 把它当字面量留着，而 `zsh`（macOS 的默认 shell）会因此中止整个循环。用 glob 的写法于是会从第一份「有退役拼写、旁边没有终稿载体」的 sidecar 起什么也不改，只多印一行滚过去就不再出现的报错。
+
+**改名后必须复判。** 引擎不再把 sidecar 与任何东西比对，所以下游不会再告诉你它写的内容是否仍然成立。用 `--dry-run` 跑同一条派发，确认 `INPUT_RULINGS` 点名的是改名后的文件而不是 `none`，再把散文对着它回答的 findings 读一遍：内容对不对归编排器修，引擎只报路径。
 
 ## 开发说明
 

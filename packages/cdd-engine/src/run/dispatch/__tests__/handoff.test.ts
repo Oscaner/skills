@@ -8,7 +8,7 @@
 // walk no longer matches.
 //
 // The recorded bytes are this pin's own: `Handoff#sectionText`'s four combinations are
-// compared byte-for-byte against the literals below — 1045 · 455 · 1655 · 1065 characters
+// compared byte-for-byte against the literals below — 1045 · 455 · 1632 · 1042 characters
 // for work/true · work/false · judge/true · judge/false.
 
 import { describe, expect, it } from "vitest";
@@ -36,7 +36,7 @@ const WORK_FENCE =
 /** The judge plane's carrier fence — `findings` (with its nested finding node), `artifacts`,
  *  `notes`. */
 const JUDGE_FENCE =
-  '{"type":"object","required":["findings"],"properties":{"findings":{"type":"array","items":{"type":"object","required":["severity","lens","summary"],"properties":{"id":{"type":"string"},"severity":{"type":"string","enum":["blocker","warn"]},"lens":{"type":"string"},"section":{"type":"string"},"line":{"type":"integer"},"summary":{"type":"string"},"fix":{"type":"string"},"impact":{"type":"object","required":["scenario"],"properties":{"scenario":{"type":"string"},"test":{"type":"string"}}},"regrade":{"type":"string"},"contract":{"type":"object","required":["path","anchor"],"properties":{"path":{"type":"string"},"anchor":{"type":"string"}}},"evidence":{"type":"object","required":["repro"],"properties":{"repro":{"type":"string"},"output":{"type":"string"}}}}}},"artifacts":{"type":"object"},"notes":{"type":"array","items":{"type":"string"}}}}';
+  '{"type":"object","required":["findings"],"properties":{"findings":{"type":"array","items":{"type":"object","required":["severity","lens","summary"],"properties":{"severity":{"type":"string","enum":["blocker","warn"]},"lens":{"type":"string"},"section":{"type":"string"},"line":{"type":"integer"},"summary":{"type":"string"},"fix":{"type":"string"},"impact":{"type":"object","required":["scenario"],"properties":{"scenario":{"type":"string"},"test":{"type":"string"}}},"regrade":{"type":"string"},"contract":{"type":"object","required":["path","anchor"],"properties":{"path":{"type":"string"},"anchor":{"type":"string"}}},"evidence":{"type":"object","required":["repro"],"properties":{"repro":{"type":"string"},"output":{"type":"string"}}}}}},"artifacts":{"type":"object"},"notes":{"type":"array","items":{"type":"string"}}}}';
 
 /** The evidence file's fence — the one schema both planes show. */
 const EVIDENCE_FENCE =
@@ -64,8 +64,8 @@ describe("the `## Handoff schema` fence the dispatch prompt carries", () => {
     const withoutEvidence = Handoff.sectionText("judge", false);
     expect(withoutEvidence).toBe(expected(JUDGE_FENCE, false));
     expect(withEvidence).toBe(expected(JUDGE_FENCE, true));
-    expect(withEvidence.length).toBe(1655);
-    expect(withoutEvidence.length).toBe(1065);
+    expect(withEvidence.length).toBe(1632);
+    expect(withoutEvidence.length).toBe(1042);
   });
 
   it("shows only the slots the read-back validates — the plane's writable subset", () => {

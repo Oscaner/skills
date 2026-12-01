@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.31
+version: v5.32
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -696,3 +696,4 @@ Legend:
 | v5.29 | 2026-12-01 | **P48 分支终审 F1 回填：把反转传到它没到达的三处（编排者的面，branch fix 无权改）**。v5.28 把两处反转写进了 Phase 行的 Scope 与历史行，而同一份宪章另有三处仍在说反转前的事实：Issue 行的「`spec` / `plan` / `overall` 三面**一格都没有**」与「两处各自的五问收进技能」· Phase 行 Acceptance ① 的「spec/plan/overall 三格」· 依赖图的「P48 只填 spec/plan/overall 三格」。四处同批改成登记的事实 —— **四个 `TargetType` 面**（点名 `phase-spec` 与 `single-spec`）与**五问留原地、只搬指路句**。**一条反转落在三处之一，另外三处就是它的第二个声音** —— 而这三处都没有门，只有评审读得出来。 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-01） |
 | v5.30 | 2026-12-01 | **P48 收口（cdd-close · 七任务四波全闭合 · `branch ✔ closed`）**：Phase inventory 两格转 `✔ Done`，交付证据入 Acceptance 格。全量 `pnpm run validate` **exit 0**（root **77** · kairos **132** · engine **749** · emit fresh · version-sync OK）。**收口的三个事实**：① 文档评审第一次有程序 —— 四个 `TargetType` 面解析到 `kairos:cdd-docs-review`，而在此之前它们是「被派发但没有前缀」，不是「被拒」（changeset 曾把这两件事写混，分支终审抓出）。② 消费面少三件自有工具（`cdd-report` · `cdd issue render` · 发布包里的 issue 表单模板），命令数 8 → 7。③ `rejected 2`，两次都正确。**同一缺陷类在本相位抓了 20+ 次**：*「我声明的东西，树上是另一个」* —— 而它最后一次落在收口前：一个用来判「树的事实」的新工具（`slice-invariants.test.ts#bodyOf`）自己凭一个未核的假设读取方法体。**一条 phase-external 的发现随相位入账**：commit 闸的 pre-commit 在裸 PATH 上跑不起 `pnpm`（exit 127），于是 `--no-verify` 成了这条线的常态 —— 一个跑不起来的闸，看起来与一个通过的闸一模一样。 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-01） |
 | v5.31 | 2026-12-01 | **P48 发布后的验收发现：验收判据 ① 只验了字节，没验行为**。用户在发布后追问「有没有真核过评审轮是否引用了 `cdd-docs-review`」—— 核完的答案是**零轮真的加载过**。三个环节分别取证：① 发布包有效（`--skill <路径>` ⇒ 逐字答出三面判据）；② `/skill:name` 前缀机制有效（`/skill:cdd-plan` 在已装的 1.12.0 上 ⇒ 逐字引 Invariants I1 全文并答对 digraph 起点）；③ `cdd-docs-review` 在本机**不可发现**（它只存在于仓库树——不是发现根——与未安装的发布包 1.13.0）。而验收判据 ① 写的是「child 的 prompt **带技能名**」，`ref-prefixed` 把它放在第一个字节，于是**它被字面满足**。**`skillRefOf` 不检查那个名字在目标环境能否解析** —— 一条「名字在 prompt 里」的 pin，不是一条「程序被应用了」的 pin。这是本程序第 18 次同形现身，而它落在相位自己的中心主张上。**下一相位该加的一条验收**：让引擎真派发一次评审，然后读孩子的报告里有没有程序的痕迹 —— dry-run 不够，它从不派发。 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-01） |
+| v5.32 | 2026-12-01 | **P48 中心交付物的闭环验证（v5.31 那条 finding 的收尾，不动它）**：用户把本机 kairos 升到 1.13.0（六技能 · `cdd-report` 出 · `cdd-docs-review` 进）之后，上一行记的同一条探针 —— 与引擎 `childPromptOf` 的 `ref-prefixed` **完全同形**的 `/skill:cdd-docs-review` 前缀 —— 答出了**正文级**证据：它说「该技能在 `judge` 节点里申报了三个判读面」（`judge` 只出现在正文的节点定义里），并逐条给出世界面的「谁写、谁读、在哪一步被折叠」与自洽面的四类第二处清单（双语 README 对 · 文档注释 · 相邻两句 · 一个计数与被计数的条目）。**探针设计的一条教训**：头一版问「说出三面」是**弱判别**——技能的 `description` 本身就写了三面，pi 会把名字与描述注入系统提示；是 `judge` 这个词与那张四类清单把答案钉在正文上。**v5.31 的 finding 仍然成立**：P48 自己的 28 轮评审里零轮加载过它，因为那时它只在仓库树（不是发现根）与未安装的 1.13.0 里；闭环是**装了包**才达成的，不是任何代码改动带来的。 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-01） |

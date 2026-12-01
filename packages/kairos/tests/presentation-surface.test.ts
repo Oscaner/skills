@@ -520,6 +520,15 @@ for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
 // scrolls away. A second run over the same tree proves the non-clobbering guard: the sidecar
 // already sitting on the rendered path keeps its bytes. Shells absent on this host are skipped;
 // `bash` and `sh` ship everywhere the suite runs.
+//
+// A second tree feeds the one input the first tree never reaches: the carrier scan's
+// `! -name '*.rulings.json'` clause. That clause is the only thing between an untagged retired
+// sidecar and the tagged spelling sitting beside it — the two are siblings in one directory, and
+// without the exclusion the scan reads its own kind back as a final carrier and moves the sidecar
+// onto `<line>-<op>-<n>.c<N>.rulings.rulings.md`, a name belonging to no kind at all. The first
+// tree cannot show this: there the tagged spelling renames successfully, so it never sits on disk
+// beside an untagged one. Only the tree where the no-clobber guard already skipped the tagged
+// spelling puts both on disk at once.
 const RENAME_SHELLS: readonly string[] = ["bash", "zsh", "sh"];
 
 const renameCommandOf = (rel: string) => {
@@ -529,7 +538,9 @@ const renameCommandOf = (rel: string) => {
   return fenced === null ? "" : fenced[1];
 };
 
-const RENAME_FIXTURE: ReadonlyArray<readonly [string, string]> = [
+type RenameFixture = ReadonlyArray<readonly [string, string]>;
+
+const RENAME_FIXTURE: RenameFixture = [
   ["plan-review-1.rulings.json", "no carrier beside it\n"],
   ["spec-review-1.rulings.json", "first bytes\n"],
   ["spec-review-1.c1.json", "carrier\n"],
@@ -537,11 +548,19 @@ const RENAME_FIXTURE: ReadonlyArray<readonly [string, string]> = [
   ["plan-review-3.c2.json", "carrier\n"],
 ];
 
-const renameTree = () => {
+// The tree the first fixture cannot build: the tagged spelling is still on disk next to an
+// untagged one, because its prose target already exists and the no-clobber guard skipped it.
+const RENAME_CARRIER_SCAN_FIXTURE: RenameFixture = [
+  ["spec-review-1.c1.rulings.md", "already renamed\n"],
+  ["spec-review-1.c1.rulings.json", "tagged bytes\n"],
+  ["spec-review-1.rulings.json", "stale bytes\n"],
+];
+
+const renameTree = (fixture: RenameFixture) => {
   const root = mkdtempSync(path.join(tmpdir(), "cdd-rename-"));
   const dir = path.join(root, ".kairos", "cdd", "p9");
   mkdirSync(dir, { recursive: true });
-  for (const [name, body] of RENAME_FIXTURE) writeFileSync(path.join(dir, name), body);
+  for (const [name, body] of fixture) writeFileSync(path.join(dir, name), body);
   return { root, dir };
 };
 
@@ -555,7 +574,7 @@ for (const rel of Object.keys(RULING_SIDECAR_MIGRATION)) {
   for (const shell of RENAME_SHELLS) {
     test(`P47 ruling sidecar migration: the documented rename command runs under ${shell} (${rel})`, () => {
       if (spawnSync(shell, ["-c", "true"]).error !== undefined) return; // shell not on this host
-      const { root, dir } = renameTree();
+      const { root, dir } = renameTree(RENAME_FIXTURE);
       try {
         const command = renameCommandOf(rel);
         const first = runRename(shell, root, command);
@@ -574,6 +593,37 @@ for (const rel of Object.keys(RULING_SIDECAR_MIGRATION)) {
         expect(second.status, `${shell} exited non-zero: ${second.stderr}`).toBe(0);
         expect(readFileSync(path.join(dir, "spec-review-1.c1.rulings.md"), "utf8")).toBe(
           "first bytes\n",
+        );
+        expect(existsSync(path.join(dir, "spec-review-1.rulings.json"))).toBe(true);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  }
+}
+
+// The carrier scan must not read a retired sidecar back as a final carrier. Same fence, same
+// shells — only the input differs: a tagged spelling the no-clobber guard already skipped, sitting
+// beside an untagged one. Deleting `! -name '*.rulings.json'` makes every arm below move the
+// untagged sidecar onto an unattributable name.
+for (const rel of Object.keys(RULING_SIDECAR_MIGRATION)) {
+  for (const shell of RENAME_SHELLS) {
+    test(`P47 ruling sidecar migration: the carrier scan skips retired sidecars under ${shell} (${rel})`, () => {
+      if (spawnSync(shell, ["-c", "true"]).error !== undefined) return; // shell not on this host
+      const { root, dir } = renameTree(RENAME_CARRIER_SCAN_FIXTURE);
+      try {
+        const run = runRename(shell, root, renameCommandOf(rel));
+        expect(run.status, `${shell} exited non-zero: ${run.stderr}`).toBe(0);
+        expect(readdirSync(dir).sort()).toEqual([
+          // the tagged spelling the no-clobber guard skipped, still under its retired name
+          "spec-review-1.c1.rulings.json",
+          // the prose target that guard was protecting, byte-identical
+          "spec-review-1.c1.rulings.md",
+          // the untagged sidecar: no final carrier beside it once its own kind is excluded
+          "spec-review-1.rulings.json",
+        ]);
+        expect(readFileSync(path.join(dir, "spec-review-1.c1.rulings.md"), "utf8")).toBe(
+          "already renamed\n",
         );
         expect(existsSync(path.join(dir, "spec-review-1.rulings.json"))).toBe(true);
       } finally {

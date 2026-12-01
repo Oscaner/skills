@@ -17,7 +17,18 @@
 // verification and publish-source reproducibility carry the acceptance semantics (see the
 // pi-harness overall spec P1). This comment is the P4 continuation of that registration.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
@@ -497,6 +508,79 @@ for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
       /CDD_BLOCKED: artifact-identity/,
     );
   });
+}
+
+// The documented rename command must not depend on the reader's shell, so the pin above is not
+// enough: this arm RUNS the fence over the three roles the command has to tell apart — a retired
+// spelling with no tag and no final carrier (left alone), one with a final carrier beside it
+// (renamed onto that carrier's cycle), the previous engine's own tagged spelling (renamed onto its
+// own tag), and the final carriers themselves (never moved). `bash` and `sh` leave an unmatched
+// glob as a literal, but `zsh` — macOS's default — aborts the enclosing loop on one, so a glob
+// form renames nothing past the first round without a carrier while printing one line that
+// scrolls away. A second run over the same tree proves the non-clobbering guard: the sidecar
+// already sitting on the rendered path keeps its bytes. Shells absent on this host are skipped;
+// `bash` and `sh` ship everywhere the suite runs.
+const RENAME_SHELLS: readonly string[] = ["bash", "zsh", "sh"];
+
+const renameCommandOf = (rel: string) => {
+  const section = sectionOf(read(rel), RULING_SIDECAR_MIGRATION[rel].heading);
+  const fenced = /```sh\n([\s\S]*?)```/.exec(section);
+  expect(fenced, `${rel}: the migration section carries no \`\`\`sh fence`).not.toBeNull();
+  return fenced === null ? "" : fenced[1];
+};
+
+const RENAME_FIXTURE: ReadonlyArray<readonly [string, string]> = [
+  ["plan-review-1.rulings.json", "no carrier beside it\n"],
+  ["spec-review-1.rulings.json", "first bytes\n"],
+  ["spec-review-1.c1.json", "carrier\n"],
+  ["plan-review-3.c2.rulings.json", "tagged bytes\n"],
+  ["plan-review-3.c2.json", "carrier\n"],
+];
+
+const renameTree = () => {
+  const root = mkdtempSync(path.join(tmpdir(), "cdd-rename-"));
+  const dir = path.join(root, ".kairos", "cdd", "p9");
+  mkdirSync(dir, { recursive: true });
+  for (const [name, body] of RENAME_FIXTURE) writeFileSync(path.join(dir, name), body);
+  return { root, dir };
+};
+
+const runRename = (shell: string, root: string, command: string) => {
+  const script = path.join(root, "rename.sh");
+  writeFileSync(script, command);
+  return spawnSync(shell, [script], { cwd: root, encoding: "utf8" });
+};
+
+for (const rel of Object.keys(RULING_SIDECAR_MIGRATION)) {
+  for (const shell of RENAME_SHELLS) {
+    test(`P47 ruling sidecar migration: the documented rename command runs under ${shell} (${rel})`, () => {
+      if (spawnSync(shell, ["-c", "true"]).error !== undefined) return; // shell not on this host
+      const { root, dir } = renameTree();
+      try {
+        const command = renameCommandOf(rel);
+        const first = runRename(shell, root, command);
+        expect(first.status, `${shell} exited non-zero: ${first.stderr}`).toBe(0);
+        expect(readdirSync(dir).sort()).toEqual([
+          // the carrierless round is left for its orchestrator to place by hand
+          "plan-review-1.rulings.json",
+          "plan-review-3.c2.json",
+          "plan-review-3.c2.rulings.md",
+          "spec-review-1.c1.json",
+          "spec-review-1.c1.rulings.md",
+        ]);
+        // a second round's sidecar lands on a name already taken: it must not clobber it
+        writeFileSync(path.join(dir, "spec-review-1.rulings.json"), "second bytes\n");
+        const second = runRename(shell, root, command);
+        expect(second.status, `${shell} exited non-zero: ${second.stderr}`).toBe(0);
+        expect(readFileSync(path.join(dir, "spec-review-1.c1.rulings.md"), "utf8")).toBe(
+          "first bytes\n",
+        );
+        expect(existsSync(path.join(dir, "spec-review-1.rulings.json"))).toBe(true);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  }
 }
 
 // The kairos README surface sentence is its own consumer-facing surface, independent of the

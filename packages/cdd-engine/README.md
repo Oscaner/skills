@@ -84,25 +84,24 @@ A sidecar written under a retired spelling — `<line>-<op>-<n>.rulings.json`, o
 # Move every sidecar in either retired spelling onto the prose name
 # <line>-<op>-<n>.c<N>.rulings.md — taking <N> from the name's own tag when it carries one,
 # and from the final carrier <line>-<op>-<n>.c<N>.json beside it otherwise.
-for side in .kairos/cdd/*/*.rulings.json; do
-  [ -e "$side" ] || continue
+find .kairos/cdd -mindepth 2 -maxdepth 2 -name '*.rulings.json' -type f | sort |
+while IFS= read -r side; do
+  target=""
   stem=${side%.rulings.json}
   case "$stem" in
     *.c[0-9]*) target="${stem}.rulings.md" ;;      # the previous engine's own spelling
-    *) target=""
-       for final in "$stem".c[0-9]*.json; do
-         case "$final" in *.rulings.json) continue ;; esac
-         [ -e "$final" ] || continue
-         target="${final%.json}.rulings.md"
-         break
-       done ;;
+    *) dir=$(dirname "$stem"); base=$(basename "$stem")
+       carrier=$(find "$dir" -maxdepth 1 -name "$base.c[0-9]*.json" \
+         ! -name '*.rulings.json' | sort | head -n 1)
+       [ -n "$carrier" ] && target="${carrier%.json}.rulings.md" ;;
   esac
   [ -n "$target" ] || continue
   [ -e "$target" ] && continue                    # never clobber an already-renamed sidecar
   mv -n "$side" "$target"
-  target=""
 done
 ```
+
+Both listings come from `find` rather than from a shell glob, because the two shells disagree about an unmatched one: `bash` and `sh` keep it as a literal, while `zsh` — the default shell on macOS — aborts the enclosing loop on it. The glob form would therefore rename nothing from the first sidecar that has a retired spelling and no final carrier beside it, and print no more than one line that scrolls away.
 
 **Re-judge after the rename.** The engine no longer compares the sidecar against anything, so nothing downstream will tell you whether what it says is still true. Run the same dispatch with `--dry-run`, confirm `INPUT_RULINGS` names the renamed file rather than `none`, and read the prose against the findings it answers: repairing what it says is the orchestrator's work, and the engine only reports the path.
 

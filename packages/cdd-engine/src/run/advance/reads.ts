@@ -1033,8 +1033,9 @@ export class AdvanceReads implements LifecycleReads {
     return this.#o.world.exists(this.#o.paths.root.relativize(value)) ? null : "target-absent";
   }
 
-  /** The `artifact` row's two shapes: a present-but-unreadable sidecar, or a sidecar sitting
-   *  off the name the record renders. */
+  /** The `artifact` row's two shapes: a sidecar whose carrier leg fails — it answers no carrier,
+   *  or the carrier's bytes disagree with the record — or a sidecar sitting off the name the
+   *  record renders. The sidecar's own bytes are never parsed. */
   #artifactDetailOf(artifact: ArtifactSnapshot): string | null {
     if (artifact.kind !== "read") return null;
     const read = artifact.read;

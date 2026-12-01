@@ -90,25 +90,24 @@ fix 派发只从一个 sidecar 读编排者的裁定，其名字携带被评审�
 ```sh
 # 把两种退役拼写的 sidecar 都改到散文名 <line>-<op>-<n>.c<N>.rulings.md 上：
 # 名字自带的 .c<N> 标签就是 <N>；没有标签时从旁边的终稿载体取。
-for side in .kairos/cdd/*/*.rulings.json; do
-  [ -e "$side" ] || continue
+find .kairos/cdd -mindepth 2 -maxdepth 2 -name '*.rulings.json' -type f | sort |
+while IFS= read -r side; do
+  target=""
   stem=${side%.rulings.json}
   case "$stem" in
     *.c[0-9]*) target="${stem}.rulings.md" ;;      # 上一版引擎自己的拼写
-    *) target=""
-       for final in "$stem".c[0-9]*.json; do
-         case "$final" in *.rulings.json) continue ;; esac
-         [ -e "$final" ] || continue
-         target="${final%.json}.rulings.md"
-         break
-       done ;;
+    *) dir=$(dirname "$stem"); base=$(basename "$stem")
+       carrier=$(find "$dir" -maxdepth 1 -name "$base.c[0-9]*.json" \
+         ! -name '*.rulings.json' | sort | head -n 1)
+       [ -n "$carrier" ] && target="${carrier%.json}.rulings.md" ;;
   esac
   [ -n "$target" ] || continue
   [ -e "$target" ] && continue                    # 绝不覆盖已改名的 sidecar
   mv -n "$side" "$target"
-  target=""
 done
 ```
+
+两处列举都用 `find` 而不用 shell 的 glob，因为两种 shell 对「未匹配的 glob」处理相反：`bash` 与 `sh` 把它当字面量留着，而 `zsh`（macOS 的默认 shell）会因此中止整个循环。用 glob 的写法于是会从第一份「有退役拼写、旁边没有终稿载体」的 sidecar 起什么也不改，只多印一行滚过去就不再出现的报错。
 
 **改名后必须复判。** 引擎不再把 sidecar 与任何东西比对，所以下游不会再告诉你它写的内容是否仍然成立。用 `--dry-run` 跑同一条派发，确认 `INPUT_RULINGS` 点名的是改名后的文件而不是 `none`，再把散文对着它回答的 findings 读一遍：内容对不对归编排器修，引擎只报路径。
 

@@ -21,7 +21,11 @@
 //   ⑦ THE DOCUMENT-FACE QUESTIONS (×1, `cdd-docs-review`) — the eleven questions the review
 //      prompt routes on by id live in the procedure's own numbered block: eleven entries,
 //      each keyed by a registered document-side id, the two id sets equal both ways, and a
-//      question body in every entry.
+//      question body in every entry;
+//   ⑧ THE TWO MODES (×1, `cdd-docs-review`) — the procedure's body splits at its two bolded
+//      mode headings, and the split is asserted as a pair: the dispatch mode names the carrier
+//      (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
+//      neither, the shared preamble names no carrier at all, and neither mode prints.
 //
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
@@ -104,6 +108,36 @@ const OBLIGATION_HEAD = "**The self-check obligations**";
 
 /** The block's expected length — the eleven document-side rows of the lens table. */
 const DOC_FACE_COUNT = 11;
+
+/** The two bolded mode headings the procedure's body splits at — the boundary this pin reads.
+ *  `dispatch` is the mode a review round runs in, `authorSide` the checklist a writing flow
+ *  holds itself to before submitting. */
+const MODE_HEADS = {
+  dispatch: "**Dispatch round**",
+  authorSide: "**Author-side self-check**",
+} as const;
+
+/** The mode segment of one shipped text: from its bolded heading to the next bolded paragraph
+ *  start, so a clause reads as belonging to the mode it sits in rather than to the whole file. */
+const modeSegmentOf = (text: string, head: string): string => {
+  const start = text.indexOf(head);
+  if (start === -1) return "";
+  const rest = text.slice(start + head.length);
+  const next = rest.search(/\n\*\*[A-Z]/);
+  return next === -1 ? rest : rest.slice(0, next);
+};
+
+/** The round's findings carrier — a path only the dispatch mode may name. */
+const CARRIER_TOKEN = "OUTPUT_HANDOFF";
+
+/** The status vocabulary — the engine's to speak, never a mode's own claim. */
+const STATUS_TOKENS = ["APPROVED", "BLOCKED"] as const;
+
+/** The no-print clause each mode states in its own words. */
+const NO_PRINT = /\bprints nothing\b|\bno printing\b/;
+
+/** The imperative a mode that printed its findings would carry. */
+const PRINT_IMPERATIVE = /\bprint (?:the|a|an|its|your)\b/;
 
 /** One numbered entry of the document-face question block. */
 interface QuestionEntry {
@@ -357,6 +391,62 @@ describe("P48 — the eight ids the procedure lists are the registry's, both way
     expect(listed, "the obligation block must list every registered id").toHaveLength(
       SELF_REVIEW_OBLIGATIONS.length,
     );
+  });
+});
+
+describe("P48 — the procedure's two modes are separated by name, one clause each", () => {
+  const text = SURFACE.text("cdd-docs-review");
+  const dispatch = modeSegmentOf(text, MODE_HEADS.dispatch);
+  const authorSide = modeSegmentOf(text, MODE_HEADS.authorSide);
+  const preamble = text.slice(0, text.indexOf(MODE_HEADS.dispatch));
+
+  it("carries both modes, each as its own paragraph", () => {
+    expect(dispatch.length, "the procedure carries no dispatch mode").toBeGreaterThan(0);
+    expect(authorSide.length, "the procedure carries no author-side mode").toBeGreaterThan(0);
+  });
+
+  it("the dispatch mode names the carrier and hands the status to the engine", () => {
+    expect(dispatch, "the dispatch mode names no carrier").toContain(CARRIER_TOKEN);
+    expect(dispatch, "the dispatch mode does not hand the status to the engine").toMatch(
+      /\bthe engine's to derive\b/,
+    );
+  });
+
+  it("the author-side mode names no carrier and no status of its own", () => {
+    // Both directions of the same clause: the carrier is absent, and so is any status a
+    // self-check could report — the mode says so itself rather than staying silent.
+    expect(authorSide, "the author-side mode names the round's carrier").not.toContain("OUTPUT_");
+    for (const token of STATUS_TOKENS) {
+      expect(authorSide, `the author-side mode speaks the status word ${token}`).not.toContain(
+        token,
+      );
+    }
+    expect(authorSide, "the author-side mode does not deny itself a carrier").toMatch(
+      /\bno carrier\b/,
+    );
+    expect(authorSide, "the author-side mode does not deny itself a status").toMatch(
+      /\bno status\b/,
+    );
+  });
+
+  it("the clauses shared by both modes carry no carrier, which is one mode's alone", () => {
+    // The promotion this arm forbids: lift the carrier sentence into the shared preamble and
+    // every per-mode assertion above stays green while both consumers are told to write a
+    // carrier the authoring flows never define.
+    expect(preamble.length, "the dispatch heading opens the body").toBeGreaterThan(0);
+    expect(preamble, "the shared preamble carries the round's carrier").not.toContain(
+      CARRIER_TOKEN,
+    );
+  });
+
+  it("neither mode prints, and neither carries a print imperative", () => {
+    for (const [mode, segment] of [
+      ["dispatch", dispatch],
+      ["author-side", authorSide],
+    ] as const) {
+      expect(segment, `the ${mode} mode does not state that it prints nothing`).toMatch(NO_PRINT);
+      expect(segment, `the ${mode} mode carries a print imperative`).not.toMatch(PRINT_IMPERATIVE);
+    }
   });
 });
 

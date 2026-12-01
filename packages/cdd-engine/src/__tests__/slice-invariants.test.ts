@@ -227,6 +227,12 @@ describe("the entry classes state their slice's invariant, judged by content", (
 // ② the depth criterion
 // ---------------------------------------------------------------------------
 
+/** The one-field value type the return-type arm hands back — a method whose signature ends in an
+ *  object type rather than in a bare name. */
+interface Stamp {
+  readonly count: number;
+}
+
 /** The prototype's function-valued members — one candidate row. The constructor is not a row,
  *  an accessor carries no `value` and so is not a row, and an injected collaborator is an
  *  instance field and so never reaches the prototype. */
@@ -236,16 +242,107 @@ const rowsOf = (entry: { readonly prototype: object }): readonly string[] =>
     return typeof Object.getOwnPropertyDescriptor(entry.prototype, name)?.value === "function";
   });
 
+/** The three quote characters a source's literals open with — a brace or a paren inside one is
+ *  text, never structure. */
+const QUOTES = new Set(['"', "'", "`"]);
+
+/** The index just past the comment opening at `start` — a line comment or a block one. */
+const pastComment = (source: string, start: number): number => {
+  if (source[start + 1] === "/") {
+    const end = source.indexOf("\n", start);
+    return end === -1 ? source.length : end + 1;
+  }
+  const end = source.indexOf("*/", start + 2);
+  return end === -1 ? source.length : end + 2;
+};
+
+/** The index just past the quoted literal opening at `start`. */
+const pastLiteral = (source: string, start: number): number => {
+  const quote = source[start] ?? "";
+  let index = start + 1;
+  while (index < source.length) {
+    if (source[index] === "\\") {
+      index += 2;
+      continue;
+    }
+    if (source[index] === quote) return index + 1;
+    index += 1;
+  }
+  return source.length;
+};
+
+/** The index of the `)` closing the source's PARAMETER list — the first one where the depth the
+ *  opening `(` began returns to zero. Scanning rather than `indexOf(")")` keeps a parameter's own
+ *  braces inside the signature they belong to: `acquire(record, options = {})` is one signature,
+ *  not a body that starts inside the argument list. */
+const signatureEndOf = (source: string): number => {
+  let index = source.indexOf("(");
+  let depth = 0;
+  while (index !== -1 && index < source.length) {
+    const char = source[index] ?? "";
+    if (char === "/" && (source[index + 1] === "/" || source[index + 1] === "*")) {
+      index = pastComment(source, index);
+    } else if (QUOTES.has(char)) {
+      index = pastLiteral(source, index);
+    } else {
+      if (char === "(") depth += 1;
+      if (char === ")") {
+        depth -= 1;
+        if (depth === 0) return index;
+      }
+      index += 1;
+    }
+  }
+  return -1;
+};
+
+/** The index of the `}` matching the `{` at `open`, counting structure only. */
+const closingBraceOf = (source: string, open: number): number => {
+  let index = open;
+  let depth = 0;
+  while (index < source.length) {
+    const char = source[index] ?? "";
+    if (char === "/" && (source[index + 1] === "/" || source[index + 1] === "*")) {
+      index = pastComment(source, index);
+    } else if (QUOTES.has(char)) {
+      index = pastLiteral(source, index);
+    } else {
+      if (char === "{") depth += 1;
+      if (char === "}") {
+        depth -= 1;
+        if (depth === 0) return index;
+      }
+      index += 1;
+    }
+  }
+  return -1;
+};
+
 /** One row's body as the entry file writes it: `Function.prototype.toString` answers a class
- *  method's source, so trimming to the outer braces gives the body without a parser. */
+ *  method's source, so the body is what sits between the two braces that bound it — the last
+ *  character of the source is the body's own `}`, and the `{` whose matching `}` is that one
+ *  opens it. The search begins after the signature's closing paren, so a parameter carrying an
+ *  object type (`options: { readonly recover?: boolean } = {}`) no longer lends its brace to the
+ *  cut, and a candidate `{` that closes before the last character — an object return type — is
+ *  passed over. Residual limit, stated rather than implied: a regex literal holding an unbalanced
+ *  brace or paren would still mislead the scan, and no entry class in this tree writes one. */
 const bodyOf = (entry: { readonly prototype: object }, row: string): string => {
   const method = (entry.prototype as Record<string, unknown>)[row];
   if (typeof method !== "function") return "";
   const source = method.toString();
-  return source
-    .slice(source.indexOf("{") + 1, source.lastIndexOf("}"))
-    .replace(/\s+/g, " ")
-    .trim();
+  const end = source.replace(/\s+$/, "").length - 1;
+  if (source[end] !== "}") return "";
+  const from = signatureEndOf(source) + 1;
+  for (let open = source.indexOf("{", from); open !== -1 && open < end; ) {
+    if (closingBraceOf(source, open) === end) {
+      return source
+        .slice(open + 1, end)
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+    open = source.indexOf("{", open + 1);
+  }
+  return "";
 };
 
 /** A hand-off row's body: one `return`, one statement — the method hands a single value back and
@@ -361,6 +458,27 @@ describe("a slice's entry forwards one row per module, never more", () => {
     }
     expect(forwardedRowsOf(Borrowing)).toEqual(["report", "progress"]);
     expect(ownRowsOf(Borrowing)).toEqual([]);
+  });
+
+  it("reads a body past the braces its signature and its return type bring", () => {
+    // Two shapes the tree already writes. The first is `run/dispatch/inflight.ts#InFlight#acquire`'s
+    // own signature: `options: { readonly recover?: boolean } = {}` puts a brace inside the
+    // parameter list, so a cut at the source's first brace lands in the signature and the
+    // delegation stops matching. The second is an object return type — a `{` before the body's
+    // own, whose matching `}` is not the source's last character.
+    const inner = { report: (): Stamp => ({ count: 1 }), progress: (): number => 0 };
+    class Shaped {
+      readonly #inner = inner;
+      report(_options: { readonly loud?: boolean } = {}): Stamp {
+        return this.#inner.report();
+      }
+      progress(): number {
+        return this.#inner.progress();
+      }
+    }
+    expect(forwardedRowsOf(Shaped)).toEqual(["report", "progress"]);
+    expect(ownRowsOf(Shaped)).toEqual([]);
+    expect(bodyOf(Shaped, "report")).toBe("return this.#inner.report();");
   });
 
   it("goes red one row past the count, and green when that row's module lands with it", () => {

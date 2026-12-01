@@ -83,25 +83,34 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 ### 旧拼写的裁定 sidecar
 
-fix 派发只从一个 sidecar 读编排者的裁定，其名字携带被评审那一轮的 cycle：`<line>-<op>-<n>.c<N>.rulings.json`，与被它回答的 review 载体同目录。按退役拼写写下的 sidecar——`<line>-<op>-<n>.rulings.json`——落在该路径之外，升级后的首次派发会以 `CDD_BLOCKED: artifact-identity` 停下，并同时印出两条路径。引擎从不移动、也不改写产物，故改名是你手工执行的一次性动作：
+fix 派发只从一个 sidecar 读编排者的裁定，其名字携带被评审那一轮的 cycle：`<line>-<op>-<n>.c<N>.rulings.md`，与被它回答的 review 载体同目录。这个 sidecar 是散文：引擎只回答它是否存在、路径在哪，对内容不特任何意见——不规定键集，不校验 schema，不比对 finding 归属。
+
+按退役拼写写下的 sidecar——`<line>-<op>-<n>.rulings.json`，或紧邻的上一版引擎渲染的 `<line>-<op>-<n>.c<N>.rulings.json`——归不到任何 kind：名字语法的 `.json` 分支把它读成一个没有轮次坐标的 draft 荗，于是它什么都归因不上。但什么都不会停：它只以一条无名观察露面，fix 派发印出的 `INPUT_RULINGS: none`。不改名的 sidecar 因此再也不会被读到——那一轮就在没有它的情形下跑完。引擎从不移动、也不改写产物，故改名是你手工执行的一次性动作：
 
 ```sh
-# 对每个 <line>-<op>-<n>.rulings.json，若同目录存在终稿载体 <line>-<op>-<n>.c<N>.json，
-# 改名为 <line>-<op>-<n>.c<N>.rulings.json。
+# 把两种退役拼写的 sidecar 都改到散文名 <line>-<op>-<n>.c<N>.rulings.md 上：
+# 名字自带的 .c<N> 标签就是 <N>；没有标签时从旁边的终稿载体取。
 for side in .kairos/cdd/*/*.rulings.json; do
   [ -e "$side" ] || continue
   stem=${side%.rulings.json}
-  case "$stem" in *.c[0-9]*) continue ;; esac    # already names its reviewed cycle
-  for final in "$stem".c[0-9]*.json; do
-    case "$final" in *.rulings.json) continue ;; esac
-    [ -e "$final" ] || continue
-    mv -n "$side" "${final%.json}.rulings.json"   # -n: never clobber an already-renamed sidecar
-    break
-  done
+  case "$stem" in
+    *.c[0-9]*) target="${stem}.rulings.md" ;;      # 上一版引擎自己的拼写
+    *) target=""
+       for final in "$stem".c[0-9]*.json; do
+         case "$final" in *.rulings.json) continue ;; esac
+         [ -e "$final" ] || continue
+         target="${final%.json}.rulings.md"
+         break
+       done ;;
+  esac
+  [ -n "$target" ] || continue
+  [ -e "$target" ] && continue                    # 绝不覆盖已改名的 sidecar
+  mv -n "$side" "$target"
+  target=""
 done
 ```
 
-**改名后必须复判。** 用 `--dry-run` 跑同一条派发，把它读回的内容与 sidecar 比对：改名后仍然不一致，说明条目除名字之外还有偏差——内容归编排器修，引擎只拒不改。
+**改名后必须复判。** 引擎不再把 sidecar 与任何东西比对，所以下游不会再告诉你它写的内容是否仍然成立。用 `--dry-run` 跑同一条派发，确认 `INPUT_RULINGS` 点名的是改名后的文件而不是 `none`，再把散文对着它回答的 findings 读一遍：内容对不对归编排器修，引擎只报路径。
 
 ## 开发说明
 

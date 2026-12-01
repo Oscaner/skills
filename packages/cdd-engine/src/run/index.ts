@@ -8,8 +8,8 @@
 // Four segments carry that invariant, each with its own:
 //   ledger/   — the facts and the identity: a round's coordinate, the wave lines, the
 //               document review lines, the branch line, the digest a round reviewed, the
-//               artifact identities, the rulings and re-grades. Its sentence: one fact,
-//               one home — one record written from one place.
+//               artifact identities. Its sentence: one fact, one home — one record written
+//               from one place.
 //   gate/     — refusal and authorization: the one closed gate row set (the structural
 //               legs and the four pre-dispatch stations), the tree-level refusal fact with
 //               its two expiry triggers, and the takeover's three legs. Its sentence: a
@@ -77,7 +77,6 @@ import {
   type WaveLine,
 } from "./ledger/ledger.ts";
 import type { Drift, ReviewedIdentity } from "./ledger/reviewed.ts";
-import type { Rulings } from "./ledger/rulings.ts";
 
 export {
   type BoardMiss,
@@ -266,7 +265,6 @@ export type {
   LedgerDocument,
   ReviewedIdentity,
   RoundRecord,
-  Rulings,
   WaveLine,
 };
 
@@ -287,7 +285,6 @@ export type FactReads = Pick<
   | "reviewedOf"
   | "docHashOf"
   | "docDriftOf"
-  | "rulingsOf"
   | "carrierPathOf"
   | "observedArtifacts"
   | "orphanHandoffs"

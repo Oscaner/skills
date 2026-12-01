@@ -966,12 +966,12 @@ describe("the value assembly — one composition, one basis", () => {
         reviewsPath: "/repo/.kairos/cdd/p9/phase-spec-review-1.c1.json",
         read: {
           kind: "ok",
-          path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json" as RepoPath,
+          path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md" as RepoPath,
         },
       },
     );
     expect(values.INPUT_REVIEWS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.json");
-    expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json");
+    expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
     expect(values.ROLE).toBe("docs-fix");
   });
 

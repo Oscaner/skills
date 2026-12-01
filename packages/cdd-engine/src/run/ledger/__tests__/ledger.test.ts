@@ -4,10 +4,10 @@
 // Six groups of facts are pinned here, one per recorded thing the ledger owns: the round
 // identity's injectivity · the wave line's closure and its historical snapshot · the
 // document line's `doc_hash` and its batch · the reviewed digest's drift read · the
-// artifact identity's derived name and refused duplicate · the rulings and re-grades. Then
-// the two carrier-side faces: the carrier-integrity line (one spelling, two readers) and the
-// artifact read (four states, one source). Finally the observation and orphan faces, and the
-// slice's own boundary — `run/ledger` imports no later segment and touches no filesystem.
+// artifact identity's derived name and refused duplicate · the frozen document's write-back.
+// Then the two carrier-side faces: the carrier-integrity line (one spelling, two readers) and
+// the artifact read (four states, one source). Finally the observation and orphan faces, and
+// the slice's own boundary — `run/ledger` imports no later segment and touches no filesystem.
 //
 // Every case drives a real `Workspace` over a temp git tree: "all records land through
 // `env.workspace`" is only a fact if the writes are the workspace's own.
@@ -41,7 +41,6 @@ import {
   type StopWord,
 } from "../ledger.ts";
 import { ReviewedIdentity } from "../reviewed.ts";
-import { Rulings } from "../rulings.ts";
 
 /** The `src`-relative directory this file pins. */
 const LEDGER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -483,6 +482,35 @@ describe("the frozen progress document", () => {
     expect(raw.waves[0].rounds).toEqual([round("implement"), stamped]);
   });
 
+  it("keeps the retired rulings and re-grades cells when it rewrites the row", () => {
+    // A document the shipped engine wrote carries two row-level cells this tree declares
+    // nowhere: `rulings` and `regrades`. They are neither derived nor backfilled nor read —
+    // they ride the row's spread through every write-back, so an upgrade never rewrites a
+    // consumer's history.
+    const { ledger, workspace } = fixture();
+    const base = frozen().waves[0] as Record<string, unknown>;
+    const rulings = [{ finding: "F1", verdict: "fixed", ruling: "the guard now runs" }];
+    const regrades = [{ finding: "F2", from: "blocker", to: "warn", reason: "no byte moves" }];
+    workspace.writeJson(Ledger.FILE, {
+      ...frozen(),
+      waves: [{ ...base, rulings, regrades }],
+    });
+    // A write of the row's own round plane comes through `read()` and the row's spread.
+    ledger.recordRound("tasks-1", { op: "fix", cycle: 2, attempt: 1 });
+    const raw = JSON.parse(readFileSync(workspace.resolve(Ledger.FILE), "utf8"));
+    expect(raw.waves[0].rounds).toHaveLength(3);
+    expect(raw.waves[0].rulings).toEqual(rulings);
+    expect(raw.waves[0].regrades).toEqual(regrades);
+    // And the read shape declares neither: the cell is present on disk and unchanged, but
+    // `LedgerRow` declares no such cell — a typed reader cannot ask for it, which is what
+    // "kept but no longer read" means. The assertion below is the executable form of that
+    // removal: the type refuses the read while the value is still there.
+    const row = Ledger.rowOf(ledger.read(), "tasks-1");
+    // @ts-expect-error — the retired `rulings` cell is declared nowhere on `LedgerRow`.
+    const untyped = row?.rulings;
+    expect(untyped).toEqual(rulings);
+  });
+
   it("writes the document back in the frozen shape, on the frozen row key", () => {
     const { ledger, workspace } = fixture();
     workspace.writeJson(Ledger.FILE, frozen());
@@ -516,9 +544,12 @@ describe("the artifact identity", () => {
     const final = new ArtifactIdentity(round, "final");
     expect(final.name).toBe("tasks-1-implement-1-a2.c1.json");
     expect(ArtifactIdentity.nameOf(round, "draft")).toBe("tasks-1-implement-1-a2.json");
-    expect(ArtifactIdentity.nameOf(round, "rulings")).toBe(
-      "tasks-1-implement-1-a2.c1.rulings.json",
-    );
+    expect(ArtifactIdentity.nameOf(round, "rulings")).toBe("tasks-1-implement-1-a2.c1.rulings.md");
+    // The render and the reverse parse are inverses: a rendered sidecar name attributes back
+    // to the round it was rendered from, kind included.
+    const sidecar = ArtifactIdentity.attribute(ArtifactIdentity.nameOf(round, "rulings"));
+    expect(sidecar?.round.key).toBe(round.key);
+    expect(sidecar?.kind).toBe("rulings");
     const read = ArtifactIdentity.attribute(final.name);
     expect(read?.round.key).toBe(round.key);
     expect(read?.kind).toBe("final");
@@ -598,77 +629,6 @@ describe("the prescribed write set", () => {
   });
 });
 
-describe("the rulings and re-grades", () => {
-  it("lands a ruling and reads it back", () => {
-    const { ledger } = fixture();
-    ledger.recordRuling("phase-spec", {
-      finding: "F1",
-      verdict: "fixed",
-      ruling: "the guard now runs",
-    });
-    const read = ledger.rulingsOf("phase-spec").of("F1");
-    expect(read?.verdict).toBe("fixed");
-    expect(read?.ruling).toBe("the guard now runs");
-    // One finding, one ruling: the second supersedes, it never stacks.
-    ledger.recordRuling("phase-spec", {
-      finding: "F1",
-      verdict: "rejected",
-      ruling: "the review misread the call",
-      probe: "npm test -- --filter guard",
-    });
-    expect(ledger.rulingsOf("phase-spec").rulings()).toHaveLength(1);
-    expect(ledger.rulingsOf("phase-spec").of("F1")?.probe).toBe("npm test -- --filter guard");
-  });
-
-  it("keeps both ends of a re-grade and refuses one that states no reason", () => {
-    const { ledger } = fixture();
-    ledger.recordRegrade("phase-spec", {
-      finding: "F2",
-      from: "blocker",
-      to: "warn",
-      reason: "the acceptance sentence is stated but no consumer byte moves",
-    });
-    expect(ledger.rulingsOf("phase-spec").regradeOf("F2")).toEqual({
-      finding: "F2",
-      from: "blocker",
-      to: "warn",
-      reason: "the acceptance sentence is stated but no consumer byte moves",
-    });
-    expect(() =>
-      ledger.recordRegrade("phase-spec", { finding: "F2", from: "warn", to: "warn", reason: "no" }),
-    ).toThrow(/keeps the warn grade/);
-    expect(() =>
-      ledger.recordRegrade("phase-spec", {
-        finding: "F3",
-        from: "blocker",
-        to: "warn",
-        reason: " ",
-      }),
-    ).toThrow(/states no reason/);
-  });
-
-  it("refuses a rejected ruling with no probe, and a sidecar with one bad row", () => {
-    expect(() =>
-      Rulings.empty().record({ finding: "F1", verdict: "rejected", ruling: "no" }),
-    ).toThrow(/owes a probe/);
-    const ids = new Set(["F1", "F2"]);
-    const good = JSON.stringify({ rulings: [{ finding: "F1", verdict: "fixed", ruling: "ok" }] });
-    expect(Rulings.read(good, "c.json", ids).kind).toBe("ok");
-    const unknownKey = JSON.stringify({
-      rulings: [{ finding: "F1", verdict: "fixed", ruling: "ok", x: 1 }],
-    });
-    expect(Rulings.read(unknownKey, "c.json", ids)).toMatchObject({ kind: "invalid" });
-    const phantom = JSON.stringify({
-      rulings: [{ finding: "F9", verdict: "fixed", ruling: "ok" }],
-    });
-    expect(Rulings.read(phantom, "c.json", ids)).toMatchObject({
-      kind: "invalid",
-      reason: expect.stringContaining("not a finding of the carrier"),
-    });
-    expect(Rulings.read(null, "c.json", ids)).toEqual({ kind: "absent" });
-  });
-});
-
 describe("the carrier line", () => {
   it("composes the thrown message and the flat facts from one spelling", () => {
     const recorded = CarrierLine.digestOf({ status: "APPROVED", findings: [] });
@@ -731,12 +691,12 @@ describe("the artifact read", () => {
     // The sidecar answers the carrier its record froze; nothing in its own bytes is a value
     // this read hands back, so a human-written ruling is as readable as a machine one.
     workspace.writeText(
-      "phase-spec-review-1.c1.rulings.json",
+      "phase-spec-review-1.c1.rulings.md",
       "carrier: phase-spec-review-1.c1.json\n\nF1 — the guard is in place now.\n",
     );
     expect(reads.read(carrierRound, "rulings", carrierRef)).toEqual({
       kind: "ok",
-      path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json",
+      path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md",
     });
   });
 
@@ -747,29 +707,41 @@ describe("the artifact read", () => {
     // its pair — the same answer on a sidecar that names a real row.
     const { reads, workspace, carrierRound, carrierRef } = reviewFixture();
     workspace.writeText(
-      "phase-spec-review-1.c1.rulings.json",
+      "phase-spec-review-1.c1.rulings.md",
       "carrier: phase-spec-review-1.c1.json\n\nruling #9 answers a row this carrier never named.\n",
     );
     expect(reads.read(carrierRound, "rulings", carrierRef)).toEqual({
       kind: "ok",
-      path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json",
+      path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md",
     });
   });
 
   it("answers `misplaced` when a second name attributes to the same artifact", () => {
     const { reads, workspace, carrierRound, carrierRef } = reviewFixture();
-    // The sidecar without its `.c<cycle>` tag is the same ARTIFACT written under a second
-    // name — the rendered name is the only legal spelling, so this is not a read of either.
-    workspace.writeJson("phase-spec-review-1.rulings.json", { rulings: [] });
+    // A first attempt's `-a1` segment is the same ARTIFACT written under a second spelling —
+    // the naming rule renders no attempt segment for a first attempt, and the rendered name is
+    // the only legal one, so this is not a read of either.
+    workspace.writeJson("phase-spec-review-1-a1.c1.rulings.md", { rulings: [] });
     const read = reads.read(carrierRound, "rulings", carrierRef);
     expect(read.kind).toBe("misplaced");
     if (read.kind !== "misplaced") throw new Error("unreachable");
-    expect(read.names).toEqual([".kairos/cdd/p9/phase-spec-review-1.rulings.json"]);
+    expect(read.names).toEqual([".kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md"]);
+  });
+
+  it("answers `absent` on the retired spelling — an old-name sidecar belongs to no kind", () => {
+    const { reads, workspace, carrierRound, carrierRef } = reviewFixture();
+    // The `.rulings.json` tail is no kind's any more: the read never enters the rulings branch,
+    // and the observation face gets the same nothing — the name is an unattributed observation,
+    // not a silently classified sidecar.
+    workspace.writeText("phase-spec-review-1.c1.rulings.json", "any prose at all\n");
+    expect(reads.read(carrierRound, "rulings", carrierRef)).toEqual({ kind: "absent" });
+    expect(ArtifactIdentity.attribute("phase-spec-review-1.c1.rulings.json")).toBeNull();
+    expect(ArtifactIdentity.lineAndKindOf("phase-spec-review-1.c1.rulings.json")).toBeNull();
   });
 
   it("answers `invalid` on either leg it keeps: no carrier, or a tampered one", () => {
     const { reads, workspace, carrierRound, carrierRef } = reviewFixture();
-    workspace.writeText("phase-spec-review-1.c1.rulings.json", "any prose at all\n");
+    workspace.writeText("phase-spec-review-1.c1.rulings.md", "any prose at all\n");
     // A sidecar the record cannot attach to a carrier has no origin to answer.
     expect(reads.read(carrierRound, "rulings", null)).toMatchObject({
       kind: "invalid",
@@ -974,10 +946,10 @@ describe("the observation set", () => {
     ledger.recordRound("phase-spec", { op: "review", cycle: 2, attempt: 1 });
     ledger.recordRound("phase-spec", { op: "review", cycle: 1, attempt: 1 });
     workspace.writeJson("phase-spec-review-1.c1.json", { findings: [{ id: "F1" }] });
-    workspace.writeJson("phase-spec-review-1.c1.rulings.json", {
-      carrier: "phase-spec-review-1.c1.json",
-      rulings: [{ finding: "F1", verdict: "fixed", ruling: "done" }],
-    });
+    workspace.writeText(
+      "phase-spec-review-1.c1.rulings.md",
+      "carrier: phase-spec-review-1.c1.json\n\nF1 — the guard is done.\n",
+    );
     const observed = ledger.observedArtifacts();
     // Cycle 2 resolves NO carrier at all, so it contributes no observation: the set names the
     // files that exist, and an empty name is the orphan face's business, never an `absent` row
@@ -1002,10 +974,7 @@ describe("the observation set", () => {
     const { ledger, workspace } = fixture();
     ledger.recordRound("tasks-1,2", { op: "review", cycle: 1, attempt: 1 });
     workspace.writeJson("tasks-1,2-review-1.c1.json", { findings: [] });
-    workspace.writeJson("tasks-1,2-review-1.c1.rulings.json", {
-      carrier: "tasks-1,2-review-1.c1.json",
-      rulings: [],
-    });
+    workspace.writeText("tasks-1,2-review-1.c1.rulings.md", "no ruling this round\n");
     const record = ledger.rounds("tasks-1,2")[0] as RoundRecord;
     const [observed] = ledger.observedArtifacts();
     expect(observed?.carrier).toBe(ledger.carrierPathOf("wave", "1,2", record));
@@ -1013,12 +982,18 @@ describe("the observation set", () => {
     expect(observed?.read.kind).toBe("ok");
   });
 
-  it("never enters a sidecar no record claims — the contract contradicts nothing, it just records", () => {
+  it("records the rendered name as no observation and lists the retired spelling as an orphan", () => {
     const { ledger, workspace } = fixture();
-    // A review round on disk with no record: its sidecar stays an orphan observation.
-    workspace.writeJson("plan-review-1.c1.rulings.json", { rulings: [] });
+    // A review round on disk with no record: its sidecar is attributable, so it enters no
+    // observation and sits on no orphan list — the ledger records, it does not judge.
+    workspace.writeText("plan-review-1.c1.rulings.md", "no ruling this round\n");
     expect(ledger.observedArtifacts()).toEqual([]);
     expect(ledger.orphanHandoffs()).toEqual([]);
+    // The retired machine-value spelling belongs to no kind at all, so the same judgment puts
+    // it on the orphan face — an unattributed observation, never a silently read sidecar.
+    workspace.writeText("plan-review-1.c1.rulings.json", "{}\n");
+    expect(ledger.observedArtifacts()).toEqual([]);
+    expect(ledger.orphanHandoffs()).toEqual(["plan-review-1.c1.rulings.json"]);
     // …and no artifacts index means no observation at all.
     expect(new Ledger({ workspace, names: () => [] }).observedArtifacts()).toEqual([]);
   });

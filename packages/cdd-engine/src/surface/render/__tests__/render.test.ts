@@ -430,7 +430,7 @@ describe("the route face — one assembly point", () => {
   });
 
   it("appends the fix readback sentence only when the hop consumed a rulings sidecar", () => {
-    const rulings = rel(".kairos/cdd/p9/spec-review-1.c1.rulings.json");
+    const rulings = rel(".kairos/cdd/p9/spec-review-1.c1.rulings.md");
     const bare = route.nextValue(FIX_HOP) ?? "";
     // A hop with no sidecar ends at its `--reviews` path: the sentence is omitted whole.
     expect(bare.endsWith(".c1.json")).toBe(true);
@@ -809,8 +809,8 @@ describe("the board", () => {
       observed: [
         observation({
           kind: "misplaced",
-          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.json"),
-          names: [rel(".kairos/cdd/p9/phase-spec-review-1.rulings.json")],
+          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
+          names: [rel(".kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md")],
         }),
       ],
     });
@@ -819,10 +819,31 @@ describe("the board", () => {
     // The block's two continuation rows, byte for byte against §2.2's face 6: the labels are
     // the board's own column (no colon, two spaces) and BOTH cells are repo-relative
     // coordinates — the `found` cell is the arm that once printed the bare workspace name.
+    expect(rows).toContain("           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
     expect(rows).toContain(
-      "           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.json",
+      "           found    .kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md",
     );
-    expect(rows).toContain("           found    .kairos/cdd/p9/phase-spec-review-1.rulings.json");
+  });
+
+  it("prints an unreadable sidecar's reason on the default face — the invalid state", () => {
+    // The pair to the read-layer arm: `ArtifactReads#read` answers `invalid` on either carrier
+    // leg it keeps, and this is the face that PRINTS it. The reason below is that leg's own
+    // sentence, so the two layers are pinned by the same bytes: one proves the read is still
+    // produced, this one proves the board still shows it.
+    const value = boardValue({
+      rows: [docRow("phase-spec")],
+      observed: [
+        observation({
+          kind: "invalid",
+          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
+          reason: "the sidecar answers no carrier",
+        }),
+      ],
+    });
+    const rows = board.render(value);
+    expect(rows).toContain("  art:     phase-spec · rulings   ! invalid");
+    expect(rows).toContain("           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
+    expect(rows).toContain("           reason   the sidecar answers no carrier");
   });
 
   it("lays the program board out as the charter row, its phase rows and the program terminal", () => {

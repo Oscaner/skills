@@ -440,14 +440,18 @@ for (const [rel, pin] of Object.entries(FIX_DISPOSITION_KEYS)) {
 }
 
 // The rulings-sidecar migration is a consumer-facing instruction like the identity flip above:
-// a sidecar written under the retired spelling sits off the path a fix dispatch derives, so the
-// first dispatch after an upgrade stops with `CDD_BLOCKED: artifact-identity`. The pin is two-part
-// and section-scoped per language — (a) the one-time rename command that moves each
-// `<line>-<op>-<n>.rulings.json` to `<line>-<op>-<n>.c<N>.rulings.json`, (b) the sentence that the
-// rename must be re-judged (the name was never the only possible deviation). A migration section
-// that keeps the identity-flip bullets while dropping the rename instruction fails here. The
-// command must also be non-clobbering: the retired and the renamed spelling of one round can sit
-// side by side, and an unguarded rename would overwrite the sidecar already on the derived path.
+// a sidecar written under a retired spelling belongs to no artifact kind, so nothing stops the
+// round — the file lands as one unattributed observation and the fix dispatch prints
+// `INPUT_RULINGS: none`, which means an unrenamed sidecar is never read again. The pin is
+// two-part and section-scoped per language — (a) the one-time rename command that moves BOTH
+// retired spellings (`<line>-<op>-<n>.rulings.json`, and the
+// `<line>-<op>-<n>.c<N>.rulings.json` the release before this one rendered) onto the prose name
+// `<line>-<op>-<n>.c<N>.rulings.md`, (b) the sentence that the rename must be re-judged (the
+// engine now compares the prose against nothing, so only the orchestrator can say whether it
+// still holds). A migration section that keeps the identity-flip bullets while dropping the
+// rename instruction fails here. The command must also be non-clobbering: the retired and the
+// renamed spelling of one round can sit side by side, and an unguarded rename would overwrite
+// the sidecar already on the rendered path.
 const RULING_SIDECAR_MIGRATION: Record<string, { heading: string; rejudge: RegExp }> = {
   "packages/cdd-engine/README.md": {
     heading: "## Migration",
@@ -460,7 +464,7 @@ const RULING_SIDECAR_MIGRATION: Record<string, { heading: string; rejudge: RegEx
 };
 
 for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
-  test(`P36 ruling sidecar migration: ${rel} documents the one-time rename command`, () => {
+  test(`P47 ruling sidecar migration: ${rel} documents the one-time rename command`, () => {
     const section = sectionOf(read(rel), pin.heading);
     expect(
       section,
@@ -468,14 +472,18 @@ for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
     ).toMatch(/<line>-<op>-<n>\.rulings\.json/);
     expect(
       section,
-      `${rel} migration section must name the renamed form \`<line>-<op>-<n>.c<N>.rulings.json\``,
+      `${rel} migration section must name the previous release's form \`<line>-<op>-<n>.c<N>.rulings.json\``,
     ).toMatch(/<line>-<op>-<n>\.c<N>\.rulings\.json/);
+    expect(
+      section,
+      `${rel} migration section must name the prose target \`<line>-<op>-<n>.c<N>.rulings.md\``,
+    ).toMatch(/<line>-<op>-<n>\.c<N>\.rulings\.md/);
     expect(section, `${rel} migration section must carry a runnable rename command`).toMatch(
       /mv -n "\$side"/,
     );
   });
 
-  test(`P36 ruling sidecar migration: ${rel} says the rename must be re-judged`, () => {
+  test(`P47 ruling sidecar migration: ${rel} says the rename must be re-judged`, () => {
     const section = sectionOf(read(rel), pin.heading);
     expect(
       section,
@@ -483,8 +491,11 @@ for (const [rel, pin] of Object.entries(RULING_SIDECAR_MIGRATION)) {
     ).toMatch(pin.rejudge);
     expect(
       section,
-      `${rel} migration section must name the pre-dispatch stop an unrenamed sidecar causes`,
-    ).toMatch(/CDD_BLOCKED: artifact-identity/);
+      `${rel} migration section must name the face an unrenamed sidecar really lands on`,
+    ).toMatch(/INPUT_RULINGS: none/);
+    expect(section, `${rel} migration section must retire the old pre-dispatch stop`).not.toMatch(
+      /CDD_BLOCKED: artifact-identity/,
+    );
   });
 }
 

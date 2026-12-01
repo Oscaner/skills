@@ -210,4 +210,5 @@ Task 1 · Task 2 · Task 3 · Task 4 · Task 5 · Task 6
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.1 | 2026-12-01 | 首版：九任务四波（W1{T1 座位换人 · T2 派发四格 · T3 十一问退休} · W2{T4 作者侧指向它 · T5 两句指路} · W3{T6 渲染器与词表 · T7 模板离开发布包} · W4{T8 消费者面 · T9 changeset 与验证}）—— 分波假设「任务编号成组即一波」，被 `wave-width-at-most-three` 当场驳回 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.2 | 2026-12-01 | 七任务四波 —— 首版按任务编号看成四波，而引擎按 `DependsOn` 推波：五个任务都只依赖 T1，于是全落进同一波（5 > 3），`wave-width-at-most-three` 当场红。重排后只合并真实相关的两对（渲染器+模板 → T4 自有工具退场 · 两处指路 → T5 作者侧与失败路径），不靠编造边来削波。波：W1{T1} · W2{T2,T3,T4} · W3{T5,T6} · W4{T7} | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |

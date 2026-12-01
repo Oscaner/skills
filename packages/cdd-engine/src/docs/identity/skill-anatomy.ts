@@ -193,6 +193,16 @@ export const SELF_REVIEW_OBLIGATIONS: readonly SelfReviewObligation[] = [
     question: "A tree fact is checked in the round that writes it",
     body: "Every tree fact the document states — whether a path exists, how many places a file states something, what a method reads, whether a rule fires today — is checked against the tree in the round that writes it; if it was written from memory instead, it counts as unwritten.",
   },
+  {
+    id: "domain-before-rule",
+    question: "A derived rule answers four questions first",
+    body: "Before writing a rule that derives B from A, answer the four boundary questions in order: what happens when the value is empty, what happens when it is unchanged, what happens when the relation is one-to-many, and what happens when an old record is missing the field altogether — a rule that leaves any of the four undefined is the shape the tree will break on.",
+  },
+  {
+    id: "field-provenance",
+    question: "A field is checked by its provenance",
+    body: "Checking a field is not asking whether it exists — it is answering who writes it, who reads it and at which step it is folded away; and a comment that describes a row set or a shape is the shape's second copy, so it moves in the same change as the shape itself.",
+  },
 ];
 
 /** The section-heading registry — the strict `## `/`### ` allowlist (public +

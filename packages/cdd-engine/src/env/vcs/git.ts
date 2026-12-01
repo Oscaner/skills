@@ -1,6 +1,7 @@
 // packages/cdd-engine/src/env/vcs/git.ts
 // The git read face: the two judgments the engine needs from the repository (where it
-// is, and whether it is clean), plus the commit facts a dispatch records.
+// is, and whether it is clean), the commit facts a dispatch records, and the one range
+// filtered to one path that a round's own growth is measured by.
 //
 // Every read is FAIL-OPEN on the boundary the engine cares about: a non-repo, a missing
 // branch or an unreadable git answers the declared empty value (null / false / []) and
@@ -12,6 +13,16 @@
 // The class is stateless: construction is cheap and collaborators receive it injected.
 
 import { simpleGit } from "simple-git";
+
+/** One range's diff filtered to ONE path — the shape a round's own edit is read through.
+ *  `changedLines` are the 1-based line numbers in the path's CURRENT version that a hunk
+ *  covers; a pure deletion reports the line the hole sits at, because that is where a reader
+ *  looks for what left. */
+export interface PathDiff {
+  readonly added: number;
+  readonly removed: number;
+  readonly changedLines: readonly number[];
+}
 
 /** One commit as the engine records it — the sha and the subject line. */
 export interface GitCommit {
@@ -87,6 +98,62 @@ export class GitClient {
     } catch {
       return null;
     }
+  }
+
+  /** One range's diff, filtered to ONE path — the read a round's growth is measured by. THREE
+   *  answers and they stay apart: a readable range answers its counts (zero included); an
+   *  unreadable repo or an absent base answers null; and a path that is not in version control
+   *  at HEAD answers null too, because an untracked file has no range to be measured over and
+   *  a zero diff there would report it as unchanged. */
+  async diffOf(base: string, target: string, cwd: string = this.#cwd): Promise<PathDiff | null> {
+    try {
+      const tracked = await this.#git(cwd).raw([
+        "ls-tree",
+        "-r",
+        "--name-only",
+        "HEAD",
+        "--",
+        target,
+      ]);
+      if (tracked.trim() === "") return null;
+      const raw = await this.#git(cwd).raw(["diff", "--unified=0", `${base}..HEAD`, "--", target]);
+      return GitClient.#diffOf(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  /** A hunk header — `@@ -a,b +c,d @@`. The NEW side's start and count are the only cells the
+   *  line numbers are read from; the old side answers nothing a caller here asks. */
+  static readonly HUNK = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;
+
+  /** The counts and the covered line numbers of one `--unified=0` diff. The body walk starts at
+   *  the FIRST hunk, so the `+++` / `---` file headers above it never read as a changed line. */
+  static #diffOf(raw: string): PathDiff {
+    let added = 0;
+    let removed = 0;
+    let inHunk = false;
+    const changed = new Set<number>();
+    for (const line of raw.split("\n")) {
+      const hunk = GitClient.HUNK.exec(line);
+      if (hunk !== null) {
+        inHunk = true;
+        const start = Number(hunk[1]);
+        const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
+        // A hunk that only REMOVES new lines (count 0) still points at the line the hole sits
+        // at, so the reader of that region is told where the document moved.
+        for (let offset = 0; offset < Math.max(count, 1); offset += 1) changed.add(start + offset);
+        continue;
+      }
+      if (!inHunk) continue;
+      if (line.startsWith("+")) added += 1;
+      else if (line.startsWith("-")) removed += 1;
+    }
+    return {
+      added,
+      removed,
+      changedLines: [...changed].sort((left, right) => left - right),
+    };
   }
 
   /** The commits added after `base`, oldest first. An absent base or an unreadable repo

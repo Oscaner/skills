@@ -117,6 +117,38 @@ describe("the git reads", () => {
     expect(await client.pathsSince(null)).toBeNull();
     expect(await client.pathsSince(await client.head())).toEqual([]);
   });
+
+  it("diffs one range filtered to one path, and answers null when the path is not editable", async () => {
+    const repo = tempRepo("vcs-diff-");
+    writeFileSync(path.join(repo, "a.txt"), "one\ntwo\nthree\n", "utf8");
+    writeFileSync(path.join(repo, "b.txt"), "b\n", "utf8");
+    git(repo, ["add", "-A"]);
+    git(repo, ["commit", "-q", "-m", "seed"]);
+    const client = new GitClient(repo);
+    const base = await client.head();
+    if (base === null) throw new Error("the fixture's seed commit has no head");
+    writeFileSync(path.join(repo, "a.txt"), "one\nTWO\nthree\nfour\n", "utf8");
+    writeFileSync(path.join(repo, "b.txt"), "b2\n", "utf8");
+    git(repo, ["add", "-A"]);
+    git(repo, ["commit", "-q", "-m", "edit"]);
+    // The range filtered to `a.txt`: line 2 rewritten, line 4 appended. The `+++` header above
+    // the hunks never counts as an added line, and another path's edit never reaches this one.
+    expect(await client.diffOf(base, "a.txt")).toEqual({
+      added: 2,
+      removed: 1,
+      changedLines: [2, 4],
+    });
+    expect(await client.diffOf(base, "b.txt")).toEqual({
+      added: 1,
+      removed: 1,
+      changedLines: [1],
+    });
+    // A path outside version control has no range — the answer is null, never a zero diff.
+    writeFileSync(path.join(repo, "c.txt"), "c\n", "utf8");
+    expect(await client.diffOf(base, "c.txt")).toBeNull();
+    // An unreadable base is the same declared null.
+    expect(await client.diffOf("no-such-sha", "a.txt")).toBeNull();
+  });
 });
 
 describe("the plan source", () => {

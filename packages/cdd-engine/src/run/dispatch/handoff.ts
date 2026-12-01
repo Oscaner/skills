@@ -73,13 +73,24 @@ export const PLANE_SLOTS: Readonly<Record<HandoffPlane, readonly HandoffKey[]>> 
   judge: ["findings", "artifacts", "notes"],
 };
 
+/** The plane → the ONE slot that carries a round's conclusion. A work carrier declares
+ *  `status`; a judge carrier declares `findings`. This table is the ONLY place that fact is
+ *  written down: the write face's required set is built from it, and the read face asks it
+ *  whether the draft declared that slot, so neither face can spell a second answer. */
+export const PLANE_CONCLUSION: Readonly<Record<HandoffPlane, HandoffKey>> = {
+  work: "status",
+  judge: "findings",
+};
+
 /** The plane → required slots. A work carrier owes its conclusion and the artifact index it
- *  touched; a judge carrier owes the findings its conclusion rolls up from.
+ *  touched; a judge carrier owes the findings its conclusion rolls up from. The conclusion
+ *  member is READ OFF `PLANE_CONCLUSION`, so the write face and the read face judge one
+ *  declaration rather than two that could drift.
  *  `dispositions` stays optional: a fix round's dispositions criterion judges their absence,
  *  so an implement round is never asked to declare them. */
 export const PLANE_REQUIRED: Readonly<Record<HandoffPlane, readonly HandoffKey[]>> = {
-  work: ["status", "artifacts"],
-  judge: ["findings"],
+  work: [PLANE_CONCLUSION.work, "artifacts"],
+  judge: [PLANE_CONCLUSION.judge],
 };
 
 /** The one cause word both refusal arms carry. */
@@ -107,6 +118,13 @@ export interface RoundFinding {
   readonly lens?: string;
   /** The defect's description — one of the two pairing keys. */
   readonly summary?: string;
+  /** The document section the finding anchors on — carried through the projection so a reader
+   *  downstream of the carrier (the `hot:` aggregation) can key by it. Absent when the child
+   *  wrote none. */
+  readonly section?: string;
+  /** The line in that section the finding points at. Same rule as `section`: carried when the
+   *  child declared an integer, absent otherwise. */
+  readonly line?: number;
   /** The engine-written row number — a narrowing fact, never the pairing key. */
   readonly id?: string;
   /** The blocker's reproducible scenario — the other pairing key, and the reference a
@@ -395,7 +413,9 @@ export class Handoff {
 
   /** The findings a draft carries, projected onto the two judgments' facts: an unknown
    *  severity is dropped (it names no tier the ladder can rank), and a cell that does not
-   *  keep its declared shape reads absent rather than fabricated. */
+   *  keep its declared shape reads absent rather than fabricated. `section` and `line` ride
+   *  along so a reader three layers downstream still has the finding's coordinates — dropping
+   *  either here would lose it for every reader, not just this one. */
   static findingsOf(draft: unknown): readonly RoundFinding[] {
     if (typeof draft !== "object" || draft === null || Array.isArray(draft)) return [];
     const rows = (draft as { findings?: unknown }).findings;
@@ -406,6 +426,8 @@ export class Handoff {
         severity?: unknown;
         lens?: unknown;
         summary?: unknown;
+        section?: unknown;
+        line?: unknown;
         id?: unknown;
         impact?: { scenario?: unknown; test?: unknown } | null;
         regrade?: unknown;
@@ -416,17 +438,33 @@ export class Handoff {
       const summary = Handoff.#textOf(row?.summary);
       const id = Handoff.#textOf(row?.id);
       const regrade = Handoff.#textOf(row?.regrade);
+      const section = Handoff.#textOf(row?.section);
+      const at = Handoff.#lineOf(row?.line);
       const impact = Handoff.#impactOf(row?.impact);
       findings.push({
         severity,
         ...(lens === undefined ? {} : { lens }),
         ...(summary === undefined ? {} : { summary }),
+        ...(section === undefined ? {} : { section }),
+        ...(at === undefined ? {} : { line: at }),
         ...(id === undefined ? {} : { id }),
         ...(impact === undefined ? {} : { impact }),
         ...(regrade === undefined ? {} : { regrade }),
       });
     }
     return findings;
+  }
+
+  /** Whether one parsed draft declared its plane's conclusion slot in that slot's own shape —
+   *  the ONE read of `PLANE_CONCLUSION`. A judge carrier declares findings (an array, empty or
+   *  not); a work carrier declares a status inside the closed vocabulary. Anything else is a
+   *  draft that handed over no conclusion, whatever else it wrote. */
+  static declaresConclusion(draft: unknown, plane: HandoffPlane): boolean {
+    if (typeof draft !== "object" || draft === null || Array.isArray(draft)) return false;
+    const value = (draft as Record<string, unknown>)[PLANE_CONCLUSION[plane]];
+    return plane === "judge"
+      ? Array.isArray(value)
+      : (WORK_STATUSES as readonly unknown[]).includes(value);
   }
 
   /** The conclusion the findings roll up to — blockers first, then a non-empty set, then
@@ -662,6 +700,11 @@ export class Handoff {
   /** A non-blank string cell, else undefined — the projection's ONE blank test. */
   static #textOf(value: unknown): string | undefined {
     return typeof value === "string" && value.trim().length > 0 ? value : undefined;
+  }
+
+  /** An integer cell, else undefined — the finding's `line`, judged by its own declaration. */
+  static #lineOf(value: unknown): number | undefined {
+    return typeof value === "number" && Number.isInteger(value) ? value : undefined;
   }
 
   /** The blocker's scenario cell when it keeps its declared shape — a scenario-less impact

@@ -71,6 +71,13 @@ export interface CarriedFacts {
   readonly findings: readonly RoundFinding[] | null;
   /** A work round's conclusion; null on a judge round. */
   readonly status: "APPROVED" | "BLOCKED" | null;
+  /** Whether a JUDGE round's carrier declared its conclusion slot. Set only by the judge read
+   *  face (`run/advance/reads.ts#CarrierReads#factsOf`): a judge carrier that was read but
+   *  declared no `findings` slot handed over no conclusion, and the two early exits (no
+   *  coordinate, no parseable bytes) state `false` explicitly. The work read face sets no such
+   *  cell — its `status` already carries that fact — so a reader asking `concluded === false`
+   *  needs no plane and can never misread a work round. */
+  readonly concluded?: boolean;
   /** The carrier coordinates a `fix` hop hands the next round; absent when the round wrote
    *  no carrier. */
   readonly requesting?: FixRequest;
@@ -387,6 +394,10 @@ export class LinePhase {
     // open (`null` is not the closure side). Answering `done` from an absent carrier would
     // close a line on a file nobody read.
     if (carried.readable === false) return null;
+    // A judge carrier that declared no conclusion slot is the same refusal one step later: the
+    // bytes parsed, and still nothing was handed over to close a line on. The test is the
+    // cell's ABSENCE-shape (`false`), never a plane comparison — see `CarriedFacts.concluded`.
+    if (carried.concluded === false) return null;
     return this.#routes.routeOf({
       phase: record.op,
       status: carried.status,

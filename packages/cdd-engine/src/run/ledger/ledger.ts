@@ -63,6 +63,51 @@ export interface RoundViolation {
   readonly message: string;
 }
 
+/** How one dispatched round STOPPED — the six words that answer only `how`, never `whether`.
+ *  A round that ran to the end and failed its judgment is `completed`: losing the verdict is
+ *  not a way of stopping, which is why `contract-violation` is not a member. The last three
+ *  words are the dispatch seam's own termination vocabulary (`over-budget` · `stalled` ·
+ *  `signal`); the first three are this record's — who ended the round. */
+export type EndedCause =
+  | "completed"
+  | "child-exit"
+  | "spawn-failure"
+  | "over-budget"
+  | "stalled"
+  | "signal";
+
+/** The crash word one CRASHED round's cell carries — the record side's closed set, declared
+ *  here and nowhere else. The left half is a STOPPING fact (`child-exit` · `spawn-failure` and
+ *  the three termination causes); the right half is the record side's two refusal words:
+ *  `round-blocked` is a child that ran to the end and whose carrier refused the round, and
+ *  `contract-violation` is a round that handed over no conclusion, answered from the FIRST
+ *  HARD violation. `completed` is NOT a member: a round that ran to the end has no stop word,
+ *  and its first cell is caught by the record side's own refusal word — exactly the step
+ *  `EndedCause` leaves to this set. */
+export type StopWord = Exclude<EndedCause, "completed"> | "round-blocked" | "contract-violation";
+
+/** The round log's tail AS THAT ONE READ ANSWERED IT — two facts, never one: a log that read
+ *  (even with no non-blank line in it) and a log that could not be read at all. A single
+ *  string list cannot carry both, and each face that prints a tail owes its own sentence. */
+export type RoundLogTail =
+  | { readonly kind: "tail"; readonly lines: readonly string[] }
+  | { readonly kind: "unreadable" };
+
+/** How one round ended, as the booking step recorded it: the deciding cause, the log's own
+ *  coordinate and the tail the step read at close time. */
+export interface RoundEnd {
+  readonly cause: EndedCause;
+  readonly logPath: string;
+  readonly logTail: RoundLogTail;
+}
+
+/** The growth the round's target document took across the round's own range — measured ONCE
+ *  at booking time by the one diff read, never re-derived from a file at read time. */
+export interface RoundDocGrowth {
+  readonly added: number;
+  readonly removed: number;
+}
+
 /** One dispatched round's record: its identity cells, the dispatch baseline, the verdict,
  *  its graded violations and the carrier digest the engine wrote. */
 export interface RoundRecord {
@@ -81,6 +126,12 @@ export interface RoundRecord {
    *  remembers is the file the round actually wrote, which a re-dispatch's ladder can no
    *  longer derive. */
   readonly carrierPath?: string | null;
+  /** How the round ended. ABSENT means the column did not exist when the record was written:
+   *  no reader derives one, fills one in, or folds an absent key into `completed`. */
+  readonly end?: RoundEnd;
+  /** The document growth the round measured — same absence rule as `end`: the key's presence
+   *  is the only fact that says a measurement happened. */
+  readonly docGrowth?: RoundDocGrowth;
 }
 
 /** The writable shape of one round record — the identity cells a seeding caller may leave
@@ -93,6 +144,8 @@ export interface RoundRecordInit {
   readonly verdict?: RoundVerdict;
   readonly violations?: readonly RoundViolation[];
   readonly carrierDigest?: string | null;
+  readonly end?: RoundEnd;
+  readonly docGrowth?: RoundDocGrowth;
 }
 
 /** The progress document's four counter cells — the frozen key set at zero. This tree
@@ -201,8 +254,10 @@ export interface CrashedRound {
   readonly op: RoundOp;
   readonly cycle: number;
   readonly attempt: number;
-  /** The first HARD violation's cause, in the round's own record order. */
-  readonly cause: string;
+  /** The round's stop word: the record's OWN `end.cause` when that column says the round
+   *  stopped, else the FIRST hard violation's cause, both folded to the closed set. A reader
+   *  of this cell needs no assertion — the closed word IS the answer. */
+  readonly cause: StopWord;
 }
 
 /** One artifact observation — a review round's sidecar, its carrier and its read. */
@@ -339,6 +394,10 @@ export class Ledger {
       verdict: init.verdict ?? { treeClean: true, targetAction: true },
       violations: init.violations ?? [],
       carrierDigest: init.carrierDigest ?? null,
+      // A cell the caller did not supply leaves NO key: presence is the fact, so an absent
+      // measurement must serialize as an absent key rather than a null a reader could fill.
+      ...(init.end === undefined ? {} : { end: init.end }),
+      ...(init.docGrowth === undefined ? {} : { docGrowth: init.docGrowth }),
     };
     const at = records.findIndex(
       (candidate) =>
@@ -366,7 +425,12 @@ export class Ledger {
 
   /** The crashed rounds as cells, one per round identity, in `(cycle, attempt)` order: a
    *  round crashed when its verdict withheld the target action AND at least one violation is
-   *  HARD, and the cause is the FIRST hard violation in the round's own record order. */
+   *  HARD. The cause is read in ONE order — the record's own `end.cause` first (`completed` is
+   *  not a stop word, so only a round that really stopped answers here), then the FIRST hard
+   *  violation in the round's own record order. Both ends pass the same total map, so this
+   *  accessor prints the closed vocabulary and never an `as` assertion. The order is not
+   *  exchangeable: the board's `crashed:` row and the capsule's `reason:` cell take their word
+   *  from this one rule. */
   crashedOf(records: readonly RoundRecord[]): readonly CrashedRound[] {
     const seen = new Set<string>();
     const cells: CrashedRound[] = [];
@@ -378,12 +442,11 @@ export class Ledger {
       const key = `${record.op}\u0000${record.cycle}\u0000${record.attempt}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const cause = record.violations.find(Ledger.#hard);
       cells.push({
         op: record.op,
         cycle: record.cycle,
         attempt: record.attempt,
-        cause: cause?.cause ?? "",
+        cause: Ledger.#stopWordOf(record),
       });
     }
     return cells;
@@ -587,13 +650,18 @@ export class Ledger {
     );
   }
 
-  /** The carrier path one record resolves — THE only accessor of that fact. Step ① answers
-   *  the path the RECORD remembers (`carrierPath`, a historical fact this tree never writes
-   *  but every older row carries): the file that round actually wrote, which no derivation
-   *  from its identity may replace — a re-dispatched cycle wrote its own name, so a ladder
-   *  seeded from the identity would answer a sibling attempt's file. Step ② otherwise reads
-   *  the finalized carrier first (the round's answer) and the child's draft second, and
-   *  answers `""` when neither landed. */
+  /** The carrier path one record resolves — THE only accessor of that fact, and the ONE home
+   *  of its THREE answers. Step ① answers the path the RECORD remembers (`carrierPath`, a
+   *  historical fact this tree never writes but every older row carries): the file that round
+   *  actually wrote, which no derivation from its identity may replace — a re-dispatched cycle
+   *  wrote its own name, so a ladder seeded from the identity would answer a sibling attempt's
+   *  file. Step ② otherwise reads the finalized carrier first (the round's answer) and the
+   *  child's draft second; a name that is ON DISK answers its own coordinate even when its
+   *  bytes do not parse (the reader that opens it judges the bytes), and only a coordinate no
+   *  file answers leaves `""`. The two facts — "no carrier coordinate" and "a carrier whose
+   *  JSON does not parse" — are therefore never folded into the same empty string; every face
+   *  that reads this cell (the capsule's `handoff:` slot, the board's artifact list and its
+   *  orphan face, the route's requesting carrier) follows this one reading. */
   carrierPathOf(type: string, key: string, record: RoundRecord): RepoPath | "" {
     const recorded = record.carrierPath;
     if (typeof recorded === "string" && recorded.length > 0) {
@@ -607,7 +675,10 @@ export class Ledger {
     });
     for (const kind of ["final", "draft"] as const) {
       const name = ArtifactIdentity.nameOf(round, kind);
-      if (this.#workspace.readJson(name).kind === "ok") return this.#workspace.relOf(name);
+      // `missing` is the only answer that leaves the coordinate unresolved: a file that is
+      // there and does not parse is still the round's carrier, and the byte-level judgment
+      // belongs to whoever reads it.
+      if (this.#workspace.readJson(name).kind !== "missing") return this.#workspace.relOf(name);
     }
     return "";
   }
@@ -904,5 +975,33 @@ export class Ledger {
   /** Whether one violation is HARD — the crash predicate's one cell. */
   static #hard(violation: RoundViolation): boolean {
     return violation.grade === "hard";
+  }
+
+  /** The stop word of one crashed round — the ONE read of the order above. A record whose
+   *  `end` column says the round STOPPED answers that word; an absent column, or one that says
+   *  `completed`, falls back to the first hard violation. */
+  static #stopWordOf(record: RoundRecord): StopWord {
+    const ended = record.end?.cause;
+    if (ended !== undefined && ended !== "completed") return Ledger.#stopWordCauseOf(ended);
+    return Ledger.#stopWordCauseOf(record.violations.find(Ledger.#hard)?.cause ?? "");
+  }
+
+  /** The TOTAL map from a cause word to the record side's closed set: the seven declared
+   *  words pass through, and every other word is `contract-violation` — a cause from outside
+   *  this face can only be the violation plane's, so the map can neither print a word outside
+   *  the set nor need a cast to close the type. */
+  static #stopWordCauseOf(cause: string): StopWord {
+    switch (cause) {
+      case "round-blocked":
+      case "contract-violation":
+      case "child-exit":
+      case "spawn-failure":
+      case "over-budget":
+      case "stalled":
+      case "signal":
+        return cause;
+      default:
+        return "contract-violation";
+    }
   }
 }

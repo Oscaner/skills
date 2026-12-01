@@ -374,6 +374,12 @@ describe("the issue type set and the word-table class", () => {
     expect(words.capsuleKeys("APPROVED", false)).toEqual(["status", "handoff"]);
     expect(words.capsuleKeys("BLOCKED", false)).toEqual(["status"]);
     expect(words.capsuleKeys("BLOCKED", true)).toEqual(["status", "handoff"]);
+    // A judge round's refusal prints the SUCCESS row set: the word says "no conclusion", the
+    // coordinate still holds a file the round wrote. Its failure is judged on the round's
+    // conclusion, never on this row set — so the word joins the vocabulary without joining
+    // `failureStatuses`.
+    expect(words.capsuleKeys("UNREAD", false)).toEqual(["status", "handoff"]);
+    expect(words.statusVocab()).toContain("UNREAD");
     expect(words.routeWord("done")).toBe("done");
     expect(words.handoffRefWord("/skill:x")).toBe("route to /skill:x skill");
   });

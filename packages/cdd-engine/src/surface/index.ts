@@ -38,6 +38,7 @@ import { Clock } from "../env/process/clock.ts";
 import type { Provisioner } from "../env/provision/init.ts";
 import type { LineRowRefusal } from "../run/advance/drift-station.ts";
 import type { FrameFacts, FrameRequest } from "../run/advance/frame.ts";
+import { Lifecycle } from "../run/advance/lifecycle.ts";
 import type { NextHop } from "../run/advance/next.ts";
 import { TargetFaces } from "../run/advance/target-faces.ts";
 import type { WaveVerdict } from "../run/advance/wave.ts";
@@ -481,13 +482,14 @@ export class Cli {
   /**
    * One dispatch step's declared answer — its capsule on the standard stream and the
    * `checked:` rows on the diagnostic one, in the order a real dispatch reports them: the
-   * status line with its summary and its two route rows, then the rows that ran.
+   * status line with its summary, the target document's growth and its route rows, then the
+   * rows that ran.
    *
    * The cells are the step's OWN (`AdvanceOutcome#face`), so this face spells no status word
    * and no route: the conclusion is the carrier's, the hop is the pipeline's, and the fix
    * round's summary is the word table's template filled with the counts the criterion judged.
-   * The exit code follows the same value: a failure conclusion exits 1 and a completed round
-   * exits 0.
+   * The exit code follows the same value: `Lifecycle#failedOf` reads the round's ending, its
+   * conclusion word and its plane, and a failed round exits 1 while a succeeded one exits 0.
    */
   #reportAdvance(outcome: AdvanceOutcome, request: FrameRequest): number {
     if (outcome.kind === "dispatch") return this.#reportCapsule(outcome);
@@ -508,24 +510,39 @@ export class Cli {
   }
 
   /** One round's capsule — the step's own cells, the ONE summary composition and the rows it
-   *  ran, then its exit code. */
+   *  ran, then its exit code. `failed` is computed FIRST and short-circuits everything a
+   *  succeeded round owns: its summary row and the two wiring invariants below. */
   #reportCapsule(outcome: Extract<AdvanceOutcome, { kind: "dispatch" }>): number {
     const face = outcome.face;
-    const failed = this.#failureStatus(face.status);
-    // A completed round always states its carrier coordinate and its hop: the ledger resolves
-    // one path for every booked round and the step derives one hop per dispatch. A missing
-    // cell is therefore an UNWIRED read, and a capsule with `handoff: ` or without its route
-    // rows is the plausible-looking wrong byte this face exists to refuse.
-    if (!failed && (face.handoff === "" || face.hop === null))
-      throw new Error(CAPSULE_READS_ABSENT);
+    const failed = Lifecycle.failedOf(face);
+    // The two wires a SUCCEEDED round's capsule cannot do without. The hop cell is
+    // plane-independent — a succeeded round with no hop is an unwired read on either plane —
+    // while the carrier cell is the JUDGE plane's alone: a work round's carrier coordinate is
+    // derived from the round's own identity, so an empty one there is the declared absence of
+    // a file the round never wrote, and printing it is the honest byte. The plane comes from
+    // the booked record's `op` (already folded: `branch-review` books as `review`), never from
+    // the status word — a word would have to be classified a second time to answer it.
+    if (!failed) {
+      if (face.hop === null || (outcome.result.round.op === "review" && face.handoff === "")) {
+        throw new Error(CAPSULE_READS_ABSENT);
+      }
+    }
     // A failing round states its conclusion alone: the summary slot describes a round that
-    // DID something, and a failure face carries no route rows either.
+    // DID something, and no `op` overrides that — a work carrier that concluded and was then
+    // cut short is still a failure here.
     const summary = failed ? undefined : this.#summaryOf(outcome.capsule);
+    // The failure face's two cells, the record's growth and the ending's own coordinate are
+    // MOVED here and derived nowhere: the stop word and the ending sentence arrive as one
+    // value, the growth key's presence is the measurement, and the log path is the ending's
+    // address. The capsule therefore reaches all three through `facts` alone.
     const rows = this.capsuleRows({
       status: face.status,
       handoff: face.handoff,
       ...(summary === undefined ? {} : { summary }),
       ...(face.crashRecord ? { crashRecord: true } : {}),
+      ...(face.stop === undefined ? {} : { stop: face.stop }),
+      ...(face.doc === undefined ? {} : { doc: face.doc }),
+      logPath: face.end.logPath,
       hop: face.hop,
     });
     this.#writeLines("stdout", rows, 0);
@@ -541,15 +558,6 @@ export class Cli {
     const counts = capsule.dispositionCounts;
     if (counts === undefined) return undefined;
     return this.words.dispositionsSummary(counts.fixed, counts.rejected);
-  }
-
-  /** Whether one conclusion word belongs to the capsule's failure family — READ OFF the word
-   *  table's own key rows (a failure status drops the `handoff` key, so the two reads differ
-   *  by that one row), never a second list of statuses in this file. */
-  #failureStatus(status: string): boolean {
-    return (
-      this.words.capsuleKeys(status, false).length !== this.words.capsuleKeys(status, true).length
-    );
   }
 
   /** The in-flight gate's hold — the `CDD_BLOCKED` anchor, the holder's own report, then the
@@ -686,6 +694,7 @@ export class Cli {
         writes: outcome.writes,
         ledger: outcome.ledger,
         orphans: outcome.orphans,
+        refs: outcome.refs,
       }),
       0,
     );
@@ -899,10 +908,11 @@ export class Cli {
   }
 }
 
-/** The two cells a completed round's capsule cannot do without, as the surface would
- *  otherwise print them empty: the carrier coordinate (`LifecycleLedger#handoffOf`) and the
- *  line's hop (`LifecycleReads#hopOf`). Both are the advance segment's readings, so a surface
- *  wired without them names the absence instead of printing a capsule with a missing slot. */
+/** The two cells a SUCCEEDED round's capsule cannot do without, as the surface would otherwise
+ *  print them empty: the line's hop (`LifecycleReads#hopOf`, on both planes) and — on the
+ *  judge plane only — the carrier coordinate (`LifecycleLedger#handoffOf`). Both are the
+ *  advance segment's readings, so a surface wired without them names the absence instead of
+ *  printing a capsule with a missing slot. */
 const CAPSULE_READS_ABSENT =
   "cdd: the dispatch step's capsule has no carrier coordinate or no hop — the run's handoff " +
   "read and its hop read are not wired on this surface";

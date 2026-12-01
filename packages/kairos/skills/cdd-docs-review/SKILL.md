@@ -5,11 +5,11 @@ description: Reviews one CDD document — a phase spec, a single spec, a plan or
 
 # Kairos CDD-Docs-Review
 
-The document face's review procedure — one pass from the target to its terminal. It reads what a document says about the tree, and it never re-judges what the engine already decides: the criteria rows a round context names are the authority, and this procedure supplies the judgement those rows ask for.
+The document face's review procedure — one pass from the target to its terminal. It reads what a document says about the tree, and it never re-judges what the engine already decides: the criteria rows the dispatch prompt's `**Criteria — <type>:**` body carries are the authority, and this procedure supplies the judgement those rows ask for.
 
 **Invocation discipline** — every engine command runs as a background dispatch: launch it in the background and await the completion notification — never poll — then read the full output (stdout/stderr). Output filtering is forbidden — no piping to `tail`/`head`, no `2>&1 |`, no `EXIT=$?` capture. **Dispatch boundary** — the obligation runs both ways: a dispatched child carries every verification / build command to completion inside its own turn, never ending that turn to await a background task it launched itself — ending the turn terminates the child, so the awaited notification never arrives and the round dies half-finished while still looking successful; the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. **Failure face** — cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior.
 
-**Dispatch round** — the mode a review round uses. Take the three faces, the failure catalogue, the eleven questions and the eight obligation ids from this procedure. A defect becomes a finding that carries its summary, the tree fact it rests on, the severity from the rubric the round context quotes and the `lens` field the finding schema declares, taken from the criteria row that raised it; the findings are written into the round's findings carrier — `OUTPUT_HANDOFF`, the path the round context names — and the round stops there. The round's status is the engine's to derive from that carrier: the reviewer never judges the status of its own round, and it prints nothing — no verdict, no summary, no finding list on stdout or stderr.
+**Dispatch round** — the mode a review round uses. Take the three faces, the failure catalogue, the eleven questions and the eight obligation ids from this procedure. A defect becomes a finding that carries its summary, the tree fact it rests on, the severity from the rubric the prompt's `**Criteria — <type>:**` body carries and the `lens` field the finding schema declares, taken from the criteria row that raised it; the findings are written into the round's findings carrier — `OUTPUT_HANDOFF`, the path the round context names — and the round stops there. The round's status is the engine's to derive from that carrier: the reviewer never judges the status of its own round, and it prints nothing — no verdict, no summary, no finding list on stdout or stderr.
 
 **Author-side self-check** — the mode a writing flow uses before it hands a document off. Take the three faces, the failure catalogue and the eight obligation ids as a checklist. A defect is fixed in place in the document under review, inside the same round, and the touched clause is read back afterwards. There is no carrier, no status and no printing here: this is a self-check inside the flow, not a review round, and it grants no approval — the downstream review still has to happen.
 
@@ -61,8 +61,8 @@ flowchart TD
 
 ### `read-target`
 
-- **Do**: Read the target and the facts the judgement rests on — the target document's own bytes, every tree fact it asserts (does the path exist, is the symbol there, how many places state the same thing) and the criteria rows the round context names. In an author-side self-check the target is the document being written in this session and no criteria rows are read.
-- **Read**: the target document; the tree paths and symbols it names; the round context's criteria rows (a dispatch round only)
+- **Do**: Read the target and the facts the judgement rests on — the target document's own bytes, every tree fact it asserts (does the path exist, is the symbol there, how many places state the same thing) and the criteria rows the dispatch prompt's `**Criteria — <type>:**` body carries. In an author-side self-check the target is the document being written in this session and no criteria rows are read.
+- **Read**: the target document; the tree paths and symbols it names; the prompt's `**Criteria — <type>:**` body (a dispatch round only)
 - **Exit**: every asserted tree fact has been checked against the tree as it stands → `judge`
 - **Fail**: the target cannot be resolved, or a face the round context names has no readable input → BLOCKED (a judgement is never invented from a missing input)
 
@@ -76,7 +76,7 @@ flowchart TD
   - **A split or an ownership that hides work** — is a requirement owned by no task, or owned by two?
   - **A number counted from prose** — where was this count read from, and does it move the day the thing it counts moves?
   - **A gate that passes because it does nothing** — could this check stay green on the very violation it names?
-- **Read**: the target document; the tree facts it asserts; the criteria rows the round context named
+- **Read**: the target document; the tree facts it asserts; the criteria rows the prompt's `**Criteria — <type>:**` body carried
 - **Exit**: every face read, in a dispatch round every numbered question answered, and the failure catalogue walked → `defect?`
 - **Fail**: a question cannot be answered from the inputs the round context named → BLOCKED (report the question and the input it needs)
 
@@ -89,8 +89,8 @@ flowchart TD
 
 ### `carry`
 
-- **Do**: Dispatch round — one finding per defect, each carrying its summary, the tree fact it rests on, the severity the round context's rubric assigns and the `lens` field from the criteria row that raised it; write them into the round's findings carrier and stop. Author-side self-check — fix the defect in place in the document under review, in this round, and read the touched clause back.
-- **Read**: the judgement record; the carrier schema the round context names (a dispatch round only)
+- **Do**: Dispatch round — one finding per defect, each carrying its summary, the tree fact it rests on, the severity the prompt's `**Criteria — <type>:**` body assigns and the `lens` field from the criteria row that raised it; write them into the round's findings carrier and stop. Author-side self-check — fix the defect in place in the document under review, in this round, and read the touched clause back.
+- **Read**: the judgement record; the carrier schema the prompt's `## Handoff schema` declares (a dispatch round only)
 - **Exit**: findings written → the `findings carried` terminal (dispatch round); defects fixed in place → the `defects fixed in place` terminal (author-side self-check)
 - **Fail**: the carrier refuses a finding (a required field missing or mistyped) → BLOCKED (report the refused field, never a carrier the schema does not accept)
 
@@ -103,7 +103,7 @@ flowchart TD
 | I3 | **The reviewer never judges its own round** — in a dispatch round the status is derived by the engine from the findings carrier, and nothing is printed |
 | I4 | **One reviewer per round** — a round on the document face runs one agent and never fans out into parallel sub-agents |
 | I5 | **A missing input is reported, never filled in** — a face the round context does not name, a target that does not resolve or a question its inputs cannot answer is a BLOCKED round |
-| I6 | **No second vocabulary** — this procedure carries no per-criterion label set and no table of the faces a round reads; both come from the round context |
+| I6 | **No second vocabulary** — this procedure carries no per-criterion label set and no table of the faces a round reads; the label set is the prompt's `**Lens labels:**` line and the faces are the round context's |
 
 ## Failure Modes
 

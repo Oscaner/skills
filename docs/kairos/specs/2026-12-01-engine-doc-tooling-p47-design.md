@@ -11,7 +11,7 @@ author: '[human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01）'
 
 本相位治**同一种形态**两次：一个被保存下来的东西，它的唯一消费者是它自己那道判官，而那道判官会假红。
 
-`*.rulings.json` 是一份**机器值**：引擎为它维持一个 305 行的值类、三条严格读、一个 id 集合的交叉检查——而引擎对它的实质需求只有**一个路径**（印给编排者的 trailing 措辞 + 交给 fix 轮 child 的 `INPUT_RULINGS`）与**一个身份**（`run/ledger/artifacts.ts#TAILS` 给的名字）。`parent-version` 是一根**指针**：文档头记下「写于父版本 vX」，唯一判官 `CrossDocChainInvariant#specChain` 检查这个 token 还在父表的血缘里——而父表会缩，文档不会动。
+`*.rulings.json` 是一份**机器值**：引擎为它维持一个专门的值类、一份逐格断言的严格读、一个 id 集合的交叉检查——而引擎对它的实质需求只有**一个路径**（印给编排者的 trailing 措辞 + 交给 fix 轮 child 的 `INPUT_RULINGS`）与**一个身份**（`run/ledger/artifacts.ts#TAILS` 与 `ArtifactIdentity#nameOf` 共守的那一份名字规则）。`parent-version` 是一根**指针**：文档头记下「写于父版本 vX」，唯一判官 `CrossDocChainInvariant#specChain` 检查这个 token 还在父表的血缘里——而父表会缩，文档不会动。
 
 两处的修法都是**删除**，不是增补：把该是材料的东西交回材料（散文 `.md`，child 读它），把该不存的事实删掉（一个既无人读、又会被父表缩水打假红的指针）。
 
@@ -19,11 +19,17 @@ author: '[human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01）'
 
 #### 1.1 引擎对裁定文件的需求只剩一个路径加一个身份
 
-路径由两处携带，都不改契约：`run/advance/next.ts#NextRoutes.#fixRoute` 把 `requesting.rulings` 带进 `Route`，`surface/render/route.ts` 用它在 `next:` 行后拼 `Words#fixReadback`（「if a finding needs a ruling, record it at {path}」）；`run/dispatch/values.ts#DispatchValues` 的 `INPUT_RULINGS` 取 `ArtifactReads#read` 的 `path`，缺席照 P38 记 `none`。身份由 `run/ledger/artifacts.ts#TAILS` 一行给出：后缀从 `.rulings.json` 改为 `.rulings.md`，`ArtifactKind` 的 `"rulings"` 成员保留。
+路径由两处携带，都不改契约：`run/advance/next.ts#NextRoutes` 的 `#fixRoute` 把 `requesting.rulings` 带进 `Route`，`surface/render/route.ts` 用它在 `next:` 行后拼 `surface/words/words.ts#WORDS` 的 `route.fixReadback`（「if a finding needs a ruling, record it at {path}」，槽位替换由 `Words#fixReadbackWord` 承担）；`run/dispatch/values.ts#DispatchValues` 的 `INPUT_RULINGS` 取 `ArtifactReads#read` 的 `path`，缺席照 P38 记 `none`。
 
-#### 1.2 裁定属于非 JSON 产物一类
+**身份有两个家，两处必须同字**：`run/ledger/artifacts.ts#TAILS` 的尾串表（反解——一个磁盘名归哪个 kind）与 `ArtifactIdentity#nameOf` 的 `case "rulings"`（正解——一个 kind 渲染成哪个名）。后缀从 `.rulings.json` 改为 `.rulings.md`，两处同批改，`ArtifactKind` 的 `"rulings"` 成员保留。
 
-它与 `-report.md` / `.log` 同族：摘要基准取**原字节**，不走 `docBodyOf`（那是带 front-matter 的文档的读法），文件**不带 front-matter**。`Rulings.read` 与它服务的 `ArtifactReads` 的 `rulings` 分支随之退：读面只回答**存在与路径**，不再回答内容。
+这是一条要成立的条件，不是一个实现细节。只改尾串表而 `nameOf` 仍渲染旧名，`ArtifactReads#read` 就对一份命名正确的散文答 `misplaced`（名字认得出、身份对得上、渲染名不是那一个），`artifact` 站以「the round's `{kind}` sidecar sits off its rendered name」拒派发，唯一的出路是让操作者把文件改回旧名——正是本相位要删掉的那个名字。
+
+#### 1.2 散文裁定不被引擎摘要
+
+要成立的条件：**引擎不摘要求裁定文件的字节**。全 `src/` 只有两个摘要器——`run/ledger/reviewed.ts#ReviewedIdentity.hashOf`（对文档与 brief，基准是 `RECORDED_BASIS`，读法 `docBodyOf`）与 `run/ledger/carrier-line.ts#CarrierLine.digestOf`（对载体 payload 的 sha256）。`-report.md` · `.log` · 裁定三者都不被摘要，也不存在一个「非 JSON 产物」的摘要族可以挂进去。
+
+因此这里没有摘要基准要选，也没有 `docBodyOf` 的读法问题：不做这件事，就不会有这件事的问题。文件不带 front-matter 的理由同样不在摘要，而在读面——`Rulings.read` 与它服务的 `ArtifactReads` 的 `rulings` 分支随之退：读面只回答**存在与路径**，不再回答内容，所以也没有一个抬头会被谁读到。
 
 #### 1.3 kind 保留，只改后缀
 
@@ -31,17 +37,38 @@ author: '[human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01）'
 
 ### 2. `Rulings` 值类退休
 
-#### 2.1 三条严格读随文件形态一起退
+#### 2.1 逐格断言的严格读随文件形态一起退
 
-`run/ledger/rulings.ts` 的 `Rulings` 值类连同 `RulingRecord` / `RegradeRecord` / `RULING_VERDICTS` / `GRADES` 整条退休。它维持的三条检查——行完整、`rejected` 欠 probe、regrade 的 `from` 必须是上一轮的档——都不是引擎的行为判据，而是一份机器可读文件的自证形状；文件成散文后它们无处安放。
+`run/ledger/rulings.ts` 的 `Rulings` 值类连同 `RulingRecord` / `RegradeRecord` / `RULING_VERDICTS` / `GRADES` 整条退休。它机械把门的是这些，按 `Rulings.read`（`#rulingOf` 与 `#valueRefusal`）与两个值断言（`#assertRuling` / `#assertRegrade`）的实际检查逐条列出：
 
-#### 2.2 id 交叉检查退休：它是同一事实的第三个守卫
+- **行的形状**：一条裁定是 JSON 对象 · 无未知键 · `finding` 与 `id` 两种拼写只承载一个 · `finding` / `ruling` 是非空字符串。
+- **闭集与类型**：`verdict` 在 `RULING_VERDICTS` 内，`probe` / `at` / `by` 是有则字符串。
+- **`rejected` 欠 probe**：`rejected` 而 `probe` 为空即拒。
+- **regrade 两端在 `GRADES` 内**，且 `from` 与 `to` 不同。
+- **regrade 的 reason 非空**。
+- **点名的 finding 属于载体的 id 集合**——§2.2 退掉的那一条。
 
-`ArtifactReads#findingIdsOf` 从载体正文取 `findings[].id`，`Rulings.read` 用它拒收点名了「载体里不存在的 finding」的裁定。这条守卫要守的「这份裁定属于这一轮」已由两道既存事实覆盖：**文件名**带有那一轮自己的 cycle 段（`ArtifactIdentity` 渲染、不读），**载体摘要**由记录冻结（`run/ledger/reviewed.ts#RECORDED_BASIS`，sha1 之上的 `docBodyOf`）。三处守同一件事时，多的那一处只增加了唯一的失败模式——它能把整条线锁死：`review` 说先 fix，`fix` 说你的裁定点不到 finding。
+「regrade 的 `from` 必须是上一轮的档」今天**没有**机械面：`Rulings` 不认识「上一轮」，它只判两端都在词表内且不相等。把这条算进退役清单，等于把一句散文义务记成了一道门。
+
+文件成散文后这些检查无处安放，而它们守的都不是引擎的行为判据，是一份机器可读文件的自证形状。宪章 ⑥ 对两处义务的裁定落在正文：**`rejected` 欠 probe** 降为散文材料里的一句写作要求（一份拒收裁定必须写清它拒的是什么以及依据），**无 checker**——内容不可机检，宁缺不伪装成门；**reason 非空**与**两端不同**同样只剩写作纪律，由读到它的编排者与下一轮 child 把关。做 probe 与不做 probe 的裁定在引擎眼里同形，这是本相位要付的价，记在 §2.2 那张账上。
+
+#### 2.2 id 交叉检查退休：散文之后内容面没有判官
+
+`ArtifactReads#findingIdsOf` 从载体正文取 `findings[].id`，`Rulings.read` 用它拒收点名了「载体里不存在的 finding」的裁定。它判的是**内容成员资格**：一个字符串是否属于另一份文件里的一组字符串。裁定成散文之后引擎不读它的内容，内容面因此没有判官——这不是「同一事实的第三个副本」，而是**引擎没有资格判的那一类问题**。§3 让 `id` 连根走之后 `findingIdsOf` 连输入都不再有：载体里没有 id 集合可收集。
+
+载体字节的冻结是另一件事，它继续在：`run/ledger/carrier-line.ts#CarrierLine.digestOf` 的 payload sha256 与 `RoundRecord#carrierDigest` 比对，`ArtifactReads` 的侧车读在 schema 之前就离开（载体不匹配时它不判裁定）。那不是 `ReviewedIdentity` 的 `RECORDED_BASIS`——后者是 sha1 之上 `docBodyOf` 的审阅摘要，对象是文档与 brief，与本文件无关。
+
+**诚实的损失**（宪章 ⑥ 的同一张账）：一份散文裁定把引用写错（点一条载体里不存在的 finding），零信号——没有任何面报它。文件名绑轮次判的是「这份文件属于哪一轮」，载体摘要判的是「这是不是那一轮的字节」，两者都不判内容的指向。今天的这道守卫能把整条线锁死（`review` 说先 fix，`fix` 说你的裁定点不到 finding），退它是对的；代价要记账，不要假装它已被覆盖。
 
 #### 2.3 引擎保留的东西
 
 存在性与路径。`INPUT_RULINGS` 的声明与 `none` 表示法（P38 · `{absent, requiredOn}` 两维）一字不改：散文之后 `Rulings.read` 的 `invalid` 一态消失，只剩**有**与**没有**——**存在但读不出**不再是一个状态，引擎不打开它（内容不归引擎读）；「`next:` 已点名但文件不在」继续是 `none`，不升为派发前拒绝——一轮 review 可以零裁定，「我没有要裁定的」与「我忘了写」对下一轮 child 的影响相同：没有裁定可读。
+
+#### 2.4 组装点同批退，`progress.json` 的两格留着不读
+
+`Rulings` 不是孤立的值类：`run/ledger/ledger.ts#Ledger` 的 `recordRuling` / `recordRegrade` / `rulingsOf` 三个成员以它为入参与返回值，`LedgerRow.rulings` / `LedgerRow.regrades` 两格把两类记录持久化在 `progress.json` 的行里。**三个成员与值类同批退**——留一个恒返空值的 `rulingsOf` 只是把死代码换个名字。
+
+两格相反：**留在文件里，不再读**。这是宪章 ⑤ 的原词（不派生、不回填、不 fallback），也是「旧文件不迁移」在记录面的同一处置。`Ledger#withRow` 的写回按旧行铺开，所以两格在一次写回后仍在、值不变，成为无主的历史数据：没有任何面读它，也没有任何面删它。验收因此不说「零引用」，说**类型声明与值类不在树上**——具名的类型与那个类消失，文件里的旧格不被任何人碰。
 
 ### 3. `id` 连根走
 
@@ -57,6 +84,16 @@ author: '[human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01）'
 
 名字。它原来要写 `F3`，唯一来源是自己读载体数到第三行——数错一位，裁定就绑到错的 finding 上，而 `Rulings.read` 照收（名字确实在集合里）。散文之后它写「第三条：…」，child 按顺序读；`next:` 的 trailing 措辞继续告诉它**在哪记**。这不是失去一个能力，是停止要求一次推断。
 
+#### 3.4 这个名字还有五个读者
+
+`id` 不只是载体里的一格：dispositions 的**键契约**架在它上面。树上有五个站点，退 `id` 就得逐站给答案。
+
+- `surface/render/templates.ts` 的两处 `**Dispositions:**` 段（review 与 fix 两轮的 prompt，同一句话）逐字要求「keyed by its `id` exactly as the requesting carrier prints it」。**替身约定**：键改成 finding 在请求方载体的 `findings` 数组里的**一基序号**（`1` 到 `n`），prompt 按此改写。
+- `docs/judging/completion.ts#DispositionsCriterion.keyOf` 今天是「id 否则 summary」。改成读序号；summary 作**回退**保留——一份按 summary 键的表仍然完成本轮，`FIX_LEGACY_INPUT` 记下这次退回。
+- `run/advance/lifecycle.ts#Lifecycle` 的 `#pairedBySummary` 今天的事实是「载体一个 id 都没有」；ids 退休后它恒真，每轮都记一条 no-op 观察。改成「没有任何序号键命中，配对退回了 summary」——同一句话，读的是 dispositions 的键而不是载体。
+- `run/dispatch/handoff.ts#Handoff` 的 `#downgradeReference` 用 id 收窄多行匹配。改成按 `section` + `line` 收窄（两格都在 `RoundFinding` 上，是载体携带的事实）；两格都缺的行退回宽匹配，与今天的 `narrowed` 空集分支同义。
+- 旧载体里以 `F1` 为键的 dispositions **不再被认**：不双轨、不做兼容回退，与本相位「旧文件不迁移」同一处置。它读作 `missing` / `unknown` 而被拒——可见的拒收面，列进迁移面，不静默通过。
+
 ### 4. `parent-version` 整体退役
 
 #### 4.1 机制：父表会缩，文档不会动
@@ -69,7 +106,11 @@ author: '[human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01）'
 
 #### 4.3 保留与不新增
 
-`CrossDocChainInvariant` 保留 `#overallChain`（相位已登记于父表）与 `#planChain`（计划有身份文档）两臂；`RefKind` 的 `version-lineage` 成员随唯一使用处退出。`registry.ts` 中引用 `parent-version:` 的那句 hint 文案同步改写（它原来教读者「用 `program:` 和 `parent-version:` 命名本程序」，后者不再存在）。
+`CrossDocChainInvariant` 保留 `#overallChain`（相位已登记于父表）与 `#planChain`（计划有身份文档）两臂；`#specChain` 与它专用的 `#parentLineage` 同批退。
+
+`RefKind` 的 `version-lineage` 成员**保留**：`registry.ts` 里还有十余处登记表元素声明它（`version` 抬头 · Change history 行 · Version token · Backfill clause 等），退 `parent-version` 只拿走其中一个使用者。成员是声明面的事实，删它要在其余每一行上把 `refKind` 改写成 `none` 才通得过类型检查，换来的是零行为变化——投影里少一格、无人判它。
+
+`registry.ts` 里没有引 `parent-version:` 的散文提示，只有两处注释：键清单与「不发射」的理由，后者随元素一起退。树里唯一教作者写这个键的散文在 `docs/judging/invariants.ts#PhaseDesignSpecIsPhaseSpecInvariant` 的建议句（「…with program: and parent-version: naming this program」），随本节同批把该键从句中删掉——否则它教的是一个不再声明的键。
 
 **不新增**「未声明 front-matter 键即红」的规则：加它会让任何消费者升一次版本就把自己的历史文档判红，而收益只是文件更整洁——正是内容判据禁的那一类。
 
@@ -93,13 +134,14 @@ author: '[human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01）'
 
 ### Acceptance criteria
 
-- `ArtifactIdentity` 渲染出的裁定名以 `.rulings.md` 结尾，且 `ArtifactReads#read` 对 `kind: "rulings"` 只回答存在与路径 —— 不读内容、不校 id
-- 一份散文 `.rulings.md` + 一个**不带 `id`** 的 review 载体 ⇒ `cdd fix` 派发成功（今天被 `CDD_BLOCKED: artifact · rulings sidecar` 拒）
+- `ArtifactIdentity#nameOf` 的 `rulings` 分支与 `run/ledger/artifacts.ts#TAILS` 的尾串同字，渲染出的裁定名以 `.rulings.md` 结尾（成对：只改其中一处即红）；`ArtifactReads#read` 对 `kind: "rulings"` 只回答存在与路径 —— 不读内容、不校 id
+- 成对两名：同一份散文裁定写进旧名 `…c<N>.rulings.json` ⇒ 今天被 `artifact` 站拒（`CDD_BLOCKED: artifact · rulings sidecar`）；写进 `…c<N>.rulings.md` ⇒ 落地后 `cdd fix` 派发成功。放进新名的「今天红」不存在，别按它写基线 pin
 - 成对邻臂：同一份散文裁定配一个旧 `.rulings.json` 文件名 ⇒ 引擎不认出它，落孤儿面且**不静默通过**
-- `FINDING` 架构里不再有 `id` 格，`RoundFinding` 不再有该成员，全仓 grep 「engine-written」零命中
-- `Rulings` 值类与其记录类型在树上零引用；`run/ledger/rulings.ts` 不再作为值的家存在
+- dispositions 的键契约：一份按 `findings` 序号（`1` 到 `n`）键的表 ⇒ 判据 `done` 且不记 `FIX_LEGACY_INPUT`；一份按 summary 键的表 ⇒ 仍 `done`，`FIX_LEGACY_INPUT` 记的是「退回 summary 配对」而不是「载体没有 id」；一份按 `F1` 键的表 ⇒ 读作 `missing` / `unknown` 而被拒
+- `FINDING` 架构里不再有 `id` 格，`RoundFinding` 不再有该成员，`run/dispatch/handoff.ts` 的三处 finding-id 注释随之退（grep 「engine-written」在该文件零命中——`run/dispatch/values.ts` 的 brief 路径与 `env/workspace/workspace.ts` 的引擎自写产物两处是真话，不动）
+- `Rulings` 值类、`RulingRecord` / `RegradeRecord` / `RULING_VERDICTS` / `GRADES` 与 `Ledger#recordRuling` / `#recordRegrade` / `#rulingsOf` 同批退：类型声明与值类不在树上。`LedgerRow.rulings` / `regrades` 两格**留且不读** —— 一条带两格的旧行经一次写回后两格仍在、值不变、不派生
 - 语料零 `parent-version:` 行（今天不是零）；`…-p36-design.md` 的四条 block 规则全绿（今天红在 `cross-doc-chain`）
-- `CrossDocChainInvariant` 只剩两臂，`#specChain` 与 `RefKind` 的 `version-lineage` 不在树上；消费者文档里残留的 `parent-version:` **不拒、不读、不报**
+- `CrossDocChainInvariant` 只剩两臂（`#overallChain` / `#planChain`），`#specChain` 与 `#parentLineage` 不在树上；`PHASE_SPEC` 里没有 `parent-version` 元素，而 `RefKind` 的 `version-lineage` 成员**仍在**（其余登记表元素还在用它）；消费者文档里残留的 `parent-version:` **不拒、不读、不报**
 - `…-p19-design.md` 有 `## Acceptance criteria` 一节，其判据与宪章 P19 行的验收格一致（成对：正文比宪章多一条或改判一条即失败）
 - `…-p44-design.md` 的两条历史行版本号不再相同，且 closeout 行在后、版本更大
 - `pnpm run validate` exit 0 · `emit:check` 报告 fresh · 一条 `cdd-engine` **minor** changeset（后缀与一条拒收面是消费者可见变化，D74）
@@ -117,3 +159,4 @@ author: '[human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01）'
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-01 | 首版：grilling 七裁定落定（Q1 kind 保留只改后缀 · Q2 改为 `parent-version` 整体退役 · Q3 closeout 改 v0.12 · Q4 缺席仍 `none` · Q5 不恢复被折走的章史 · Q6 语料删行且不新增拒绝规则 · Q7 p19 从宪章验收格回填） | [human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.2 | 2026-12-01 | phase-spec 评审首轮整改（九条 findings 全采纳 · 一条 blocker 八条 warn）：§3.4 补 dispositions 的五个站点与序号键替身（`F1` 键不再被认）· §1.1 点名名字规则的两个家（`TAILS` 与 `nameOf` 必须同字）· §2.2 换成真理由（散文之后引擎不读内容，内容面无判官）并把「指向写错零信号」记进诚实的损失 · §4.3 改为只退 `parent-version` 元素、`RefKind` 的 `version-lineage` 保留、去掉不存在的 hint 并点名树上真实的建议句 · §2 点名 `Ledger` 三成员同批退、两格留着不读 · §2.1 按实际机械检查重列并把 probe 义务落成写作纪律 · §1.2 改成「引擎不摘要求裁定字节」的条件 · 验收第 2 条改成成对两名、第 4 条 grep 收到 `handoff.ts`、第 7 条下调为「`PHASE_SPEC` 无该元素」 | [human] 裁定 · Claude（kairos:cdd-spec-writer · 2026-12-01） |

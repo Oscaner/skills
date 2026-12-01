@@ -1,7 +1,7 @@
 ---
 title: 'P46 · 记录必须说清它怎么结束：终止面 · 失败可见 · 语料 · 四条材料能力 · 两条写作纪律'
 doc-type: plan
-version: v0.13
+version: v0.14
 date: 2026-12-01
 slug: '2026-11-29-engine-doc-tooling-p46-design'
 base: develop
@@ -505,3 +505,4 @@ Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 10
 | v0.11 | 2026-12-01 | docs-fix 九轮 —— 评审五条 warn 全按裁定落文：`#561` 的规格侧回填字节改按**已实现的路由断言**写 —— 编辑过 `frame.doc` 的那一轮落在闭合类（判据是 `NextRoutes#onExitSide`：闭合的 doc 线交出的是 `PIPELINE_NEXT` 那一行自己的跳，`routeClosed` 对跳答假）、`hop` 为 `null`、`reason` 是 `closed-line`，成对的反向臂回到 `{ kind: "review" }` 且 `reason` 是 `doc-drift`，未编辑的那一轮就是那次 reopen；回填字节 · Step · Acceptance 三处不再点名闭合类的具体成员 · Task 5 的「规格侧待回填」bullet 删除（§3.1 已由 spec v2.30 回填，不再引用一句已经不在的句子）· Task 9 的派发前界线补成四族（七行带锚 · 两条裸 `cdd <verb>:` 行 · double-gap 那一句与它同走裸锚的理由 · 行腿拒绝），不写个数收尾 · Task 10 的 `hot:` 行形补上实现已在印的那一格 ` · lines <n>[, <m>…]`（一条 `line` 都不带时不出现），两态的 pin 写成一步，「`line` 不进键」那半保留。 | [human] · Claude Opus 5 |
 | v0.12 | 2026-12-01 | branch 轮修 —— 评审两条 warn 按编排者的裁定落文：`#561` 的验收侧欠账从「spec 一条」扩成**三处同批回填**，每处字节可照抄 —— spec `### Acceptance criteria` 的「`#561` 的调用点测试在（成对）」一条、宪章 P46 相位行的验收格 ⑮、同一行设计格 ⑮ 的末句；三处一律按**路由 + `reason` 词**写（编辑了 `frame.doc` 的 fix 收口时 `route` 落在闭合类、`reason` 是 `closed-line`；未编辑的那一轮 `touchedDoc` 答假、`route` 回到 `{ kind: "review" }` 且 `reason` 是 `doc-drift`）—— 写成 `next:` 那一行的值的那种旧说法不再出现，行字节仍不进断言 · `.changeset/hotfix-touched-doc-path.md` 的欠账句改成完成时并点名宿主（`reads.test.ts` 的 `touchedDoc` 单元臂 + `advance.test.ts` 的路由对臂）。回填归编排者，本文件的写权只到登记字节。 | [human] · Claude Opus 5 |
 | v0.13 | 2026-12-01 | docs-fix 十轮 —— 评审两条 warn 按编排者的裁定落文：Task 8 的 `#### Produces` 与 `#### Steps` 各补两条 —— 测量产物写明**按哪几个规则 id 分别测**（`change-history-row-shape` 归零，`presence` · `cross-doc-chain` · `change-history-version-unique` 三条各自计数不变）与**读数的出处**（哪一列是本相位的实测读数、哪一列是注册时转引的 issue 读数），`#### Acceptance` 那条成对臂因此读得出来 · `LifecycleReads#docGrowthOf` 的声明改成 `(frame: FrameFacts, base: string \| null): Promise<DocGrowthRead>` —— 它 `await` `env/vcs/git.ts#GitClient#diffOf`，与 `brief` 同族；裁定写的类型名是 `DocGrowthAnswer`，树里 `run/advance/lifecycle.ts` 声明的是 `DocGrowthRead`，按树写；`refsOf` 明写同步（答 `string`、不等 git），同批把那条类型字面量步与 `await` 步拆开写（`refsOf` 同步、`docGrowthOf` 与 `brief` 异步，三格不再同组）。 | [human] · Claude Opus 5 |
+| v0.14 | 2026-12-01 | **交付行（cdd-close）**：11 个任务 / 7 波全部闭合，波次评审 12 轮 24 条、分支终审 3 轮 7 条，`fix` 轮两次 `rejected` 均正确（结构面 · 编排者的宪章记录）。plan 线 10 轮 65 条。**plan 的两处错误被实现层捕获并回填**：T9 的「派发前界线三族」（spec 要四族）· T4 的验收臂字节与 spec 相反。 | [human] · Claude Opus 5 |

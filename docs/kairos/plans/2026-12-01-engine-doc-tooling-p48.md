@@ -11,6 +11,8 @@ base: develop
 - **不新增判据**：本相位只搬与删。任何一条「再加一条规则」的诉求要先把它的面说清（结构面归引擎、散文面归技能、纪律无判官）
 - **技能是消费者面**：English-primary · 零相位号 · 零重构史 · 零「为什么否决了 X」
 - **零复述**：技能与两个 authoring skill 都不复述八条义务正文与严重度 rubric（`RUBRIC_RESTATEMENTS` 的既有禁则扩到技能面）
+- **技能不自立 lens 词表**：`lens` 是每个 finding 的字段，也是引擎的枚举 —— 散文不拥有一个引擎的枚举，否则「哪个 lens 合法」就有了第二个家，而 finding 的 schema 只认一个
+- **技能不带 reference face 表**：那张按 `INPUT_*` 指面的表留在 prompt 里（技能缺失时它必须仍然成立），技能只写「按 round context 指名的面判」
 - **退役就是删**：不留半边的机械（渲染器搬而判断丢、词表留而读者亡）
 - 语料零改动：不动 `docs/kairos/specs|plans/**` 的任何既有文档
 
@@ -20,16 +22,17 @@ base: develop
 `SKILL_ROSTER` 是六人闭合集，且 `skill-anatomy.test.ts` 要求「目录扫描 == 名册」。所以「出一个」与「进一个」必须落在同一个提交里：删 `cdd-report` 的目录与名册行、建 `cdd-docs-review` 的目录与名册行，同批把 `REF_KEYS` 的键换掉。新技能按本仓 `SKILL_ANATOMY` 写全（digraph · 节点四元素 · 不变式表 · 失败面表），并携带**两种模式**（派发轮 / 作者侧自审）。
 
 #### Files
-packages/kairos/skills/cdd-report/ · packages/kairos/skills/cdd-docs-review/SKILL.md · packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/src/env/process/host.ts · packages/kairos/tests/cdd-report-create-flags.test.ts · packages/kairos/tests/issue-type-contract.test.ts · packages/kairos/tests/self-review-obligations.test.ts
+packages/kairos/skills/cdd-report/ · packages/kairos/skills/cdd-docs-review/SKILL.md · packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/src/env/process/host.ts · packages/kairos/tests/cdd-report-create-flags.test.ts · packages/kairos/tests/issue-type-contract.test.ts · packages/kairos/tests/self-review-obligations.test.ts · packages/kairos/tests/skill-anatomy.test.ts · packages/kairos/tests/review-loop-clean-tree.test.ts
 
 #### Consumes
 `SKILL_ROSTER` 的六格 · `skill-anatomy.test.ts` 的目录扫描臂 · `self-review-obligations.test.ts#ROSTER` 的模块级 `readFileSync` · `REF_KEYS`。
 
 #### Produces
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` —— 一份评审程序，`role: "utility"` / `family: "onepass"`（一次性流程、无自环、无 `NEXT-LOOP` 枢纽）
-- 它的**两种模式**：派发轮模式（有载体 · 结论归引擎 · findings 写 `OUTPUT_HANDOFF` · 不打印）与作者侧模式（只取三面判据与八条义务 id 作自审清单 · 缺陷就地改 · 零载体零 status 零打印）
+- 它的**两种模式**：派发轮模式（有载体 · 结论归引擎 · findings 写 `OUTPUT_HANDOFF` · 不打印 · **一次评审一个 agent**，覆盖 `code-review` 的并行默认）与作者侧模式（只取三面判据与八条义务 id 作自审清单 · 缺陷就地改 · 零载体零 status 零打印）
 - 八条 `SELF_REVIEW_OBLIGATIONS` 的 id 逐条列出
-- `SKILL_ROSTER` 的 `cdd-report` 行换成 `cdd-docs-review`；`REF_KEYS` 同批换键
+- **十一问的问句正文**，按 `LENS_QUESTION_ROWS` 的 id 携带（`plan-completeness` … `overall-boundary`），各带原句 —— 引擎侧那十一行由 Task 3 退场，于是这次移动的接收方先就位
+- `SKILL_ROSTER` 的 `cdd-report` 行换成 `cdd-docs-review`；`REF_KEYS` 同批换键；`SKILL_ANATOMY` 的 `enderShapeRule` 措辞与名册头注释里那个举例同批换到新席位（规则本身一字不改，换的是它举的例子）
 
 #### Steps
 - 先建目录与最小 `SKILL.md`，同时把名册行换掉 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 在换行的瞬间是绿的；只建目录不换名册（7 目录 vs 6 行）或只换名册不建目录（6 目录 vs 7 行）各红一次
@@ -39,9 +42,12 @@ packages/kairos/skills/cdd-report/ · packages/kairos/skills/cdd-docs-review/SKI
 - 逐条列出八条义务的 id（`evidence-before-assertion` … `field-provenance`），正文不复述 —— checkable: 八个 id 各命中一次；技能里不出现 `RUBRIC_RESTATEMENTS` 的三个锚句
 - 删 `cdd-report` 目录；同名删除两个按路径读它的测试（`cdd-report-create-flags.test.ts` · `issue-type-contract.test.ts`）—— checkable: 删目录而不删这两份测试时，两文件各自红一次（用例内 `readFileSync` 抛 ENOENT）
 - 把 `self-review-obligations.test.ts#ROSTER` 换成新的六人册 —— checkable: 该文件在删目录后仍能加载（模块级 `readFileSync` 不再指向一个不存在的路径）
+- 技能携带十一问：按 `LENS_QUESTION_ROWS` 的 id 各列一条，问句原句照抄，不带 lens 值 —— checkable: 十一个 id 在技能里各出现一次；退役句 `Is a condition that must hold left unwritten` 在技能里答 1（该句在 `src` 侧归零是 Task 3 的验收，本任务只判接收方就位）
+- 同批把裸名从四处非散文面换掉：`skill-anatomy.ts` 的名册头注释与 `enderShapeRule` 举例、`skill-anatomy.test.ts` 与 `review-loop-clean-tree.test.ts` 的注释 —— checkable: 这四个位置 `grep -c 'cdd-report'` 各答 0，且 `enderShapeRule` 的举例读 `cdd-docs-review`（`family: "onepass"` 的事实不变）
+- 写两种模式时把负向面钉住：一次评审一个 agent · 不自立 lens 词表 · 不复述 reference face 表 —— checkable: 技能里没有逐 lens 的标签集、没有 `INPUT_*` 表
 
 #### Acceptance
-`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts tests/self-review-obligations.test.ts` 全绿；`ls packages/kairos/skills` 是六个目录且含 `cdd-docs-review`、不含 `cdd-report`；`grep -c 'kairos:cdd-report' packages/cdd-engine/src/env/process/host.ts` 答 0 且 `grep -c 'kairos:cdd-docs-review'` 答 1。
+`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts tests/self-review-obligations.test.ts` 全绿；`ls packages/kairos/skills` 是六个目录且含 `cdd-docs-review`、不含 `cdd-report`；`grep -c 'kairos:cdd-report' packages/cdd-engine/src/env/process/host.ts` 答 0 且 `grep -c 'kairos:cdd-docs-review'` 答 1；十一问的 id 在技能里各出现一次；`cdd-report` 在 `skill-anatomy.ts` 与两份测试文件的注释里零命中；技能不带 `INPUT_*` 表、不带 lens 词表。
 
 #### DependsOn
 none
@@ -49,26 +55,28 @@ none
 ### Task 2: 派发面的四格
 
 #### Objective
-`DISPATCH.review` 今天只有 `wave` / `branch` 两行。把文档面四格填上 —— **键是 `TargetType`**（`frame.type`），不是 review kind：写成 `spec` 会静默 miss（`rows[frame.type]?.ref ?? null`，不抛不红）。
+`DISPATCH.review` 今天只有 `wave` / `branch` 两行。把文档面四格填上 —— **键是 `TargetType`**（`frame.type`），不是 review kind：写成 `spec` 会静默 miss（`rows[frame.type]?.ref ?? null`，不抛不红）。填这一面会让两条今天钉住「文档面无行」的门同时红，所以它们同批改口：那半条反面契约守的是「没有行就不许加前缀」，不是「文档面不许有行」。
 
 #### Files
-packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
+packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts · packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts
 
 #### Consumes
-`DISPATCH` · `DispatchTable` 的 `review` 键型 · `run/dispatch/frame-assembly.ts#dispatchSlotOf` 与 `#skillRefOf`。
+`DISPATCH` · `DispatchTable` 的 `review` 键型 · `run/dispatch/frame-assembly.ts#dispatchSlotOf`（`assembleDispatchFrame` 是这条面的测试入口：`skillRefOf` 是模块私有，不导出）· `TargetType` 的 `TARGET_TYPE_VALUES` 闭集 · `channel-closure.guard.test.ts` 的派发 ref 集臂。
 
 #### Produces
 - `DISPATCH.review` 的键域是 `phase-spec` / `single-spec` / `plan` / `overall` 四格，值同指 `kairos:cdd-docs-review`；`wave` / `branch` 不动
 - `DispatchTable.review` 的键型从 `Record<"wave" | "branch", …>` 拓宽到覆盖四词
-- `skillRefOf` 对 `--type phase-spec` 返回 per-harness 形态（`/kairos:cdd-docs-review` · `/skill:cdd-docs-review`）
+- `frame-assembly.test.ts`：文档面四类各经 `assembleDispatchFrame` 带上该 ref 的前缀（ref 经 `REFS` 的 per-harness 形态：`/kairos:cdd-docs-review` · `/skill:cdd-docs-review`）；「`TARGET_TYPE_VALUES` 每一类都有行」成为新的反面守护；「无 slot 不加前缀」的契约留在 `dispatchSlotOf` 不认的相位那条臂
+- `channel-closure.guard.test.ts` 的派发 ref 集加上 `kairos:cdd-docs-review`，`REFS` 两形同批派生
 
 #### Steps
-- 先写失败测试：`skillRefOf` 对 `phase-spec` / `single-spec` / `plan` / `overall` 四类各返回一个非 null 的 ref —— checkable: 落地前四支全 null，`run/dispatch/__tests__/dispatch.test.ts` 红
+- 先写失败测试（`frame-assembly.test.ts`）：文档面四类 `TargetType` 各解析出该 ref 的前缀 —— checkable: 落地前该臂红并指名缺的那一格（失败消息带上该 `TargetType`）
 - 填四行并拓宽键型 —— checkable: 上条转绿；`npx tsc --noEmit -p packages/cdd-engine` 绿（键型不拓宽时四行编译不过）
-- 加一条**静默 miss 的反臂**：四格任一缺失时 `skillRefOf` 答 null —— checkable: 临时注释掉一格，该臂指名缺的是哪一格（只答 null 而不指名，下一次同样查不出是谁掉了）
+- 改写 `frame-assembly.test.ts` 的两条既有臂：`reads the review faces' slot from the phase and type row` 的后半从「文档面无行、不加前缀」改成「四类各解析出该 ref」；`carries no prefix when the phase resolves no slot at all` 举的例子（`branch-review` + `plan`）在新表下已有行，改挂到 `dispatchSlotOf` 不认的相位（`fix`）—— checkable: 两条臂各自可红（抽掉一格 → 闭集臂指名那一格；把 `fix` 塞进 `dispatchSlotOf` 的射程 → 无 slot 臂红）
+- `channel-closure.guard.test.ts` 的期望集加 `kairos:cdd-docs-review` —— checkable: 该文件全绿；漏加时该臂红并报出差的成员
 
 #### Acceptance
-`DISPATCH.review` 四格 + 两格 code-review 共六格；两 harness 形态各一条断言；`pnpm -C packages/cdd-engine exec vitest run src/run/dispatch/__tests__/dispatch.test.ts` 全绿。
+`pnpm -C packages/cdd-engine exec vitest run src/run/dispatch/__tests__/frame-assembly.test.ts src/surface/commands/__tests__/channel-closure.guard.test.ts` 全绿；`DISPATCH.review` 覆盖全部六个 `TargetType`，文档面四格同指 `kairos:cdd-docs-review`；两 harness 形态各一条断言；`TARGET_TYPE_VALUES` 每一类都在表里有行。
 
 #### DependsOn
 Task 1
@@ -79,26 +87,30 @@ Task 1
 文档侧十一行的 `question` 退场（spec 3 · plan 3 · overall 5），引擎只留 `{ id, reviewKinds, lens }`；prompt 的 `**Criteria — <type>:**` 改成 `id (lens)` 编号表，问句正文住技能。`bodyOf(kind)` **不动** —— 严重度 rubric 与 finding 纪律是引擎唯一源。
 
 #### Files
-packages/cdd-engine/src/docs/judging/criteria.ts · packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
+packages/cdd-engine/src/docs/judging/criteria.ts · packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/kairos/tests/self-review-obligations.test.ts
 
 #### Consumes
-`LensQuestionRow` 的 `{ id, reviewKinds, lens, question, face }` · `#forKind` 的空 question 守卫 · `#blockOf` 的拼装 · `CRITERIA.textOf`。
+`LensQuestionRow` 的 `{ id, reviewKinds, lens, question, face }` · `#forKind` 的空 question 守卫 · `#blockOf` 的拼装 · `CRITERIA.textOf` · `templates.ts#REVIEW_FRAME` 与共享的 `reviewShell`（本任务只给它一条守卫，不改它的字节）。
 
 #### Produces
 - `LensQuestionRow.question` 对文档侧三类退场（wave/branch 四行保留）
 - `#forKind` 的守卫收窄成「仍带 `question` 的行才校验」
 - `#blockOf` 对文档 kind 渲 `id (lens)` 编号表
 - `criteria.test.ts` 的非空臂按「有 question 的 kind」收窄；**单源臂改成跨包 home**（`src` 侧零命中才是正确结果）
+- **十一问的 Σ 臂**（搭在 `self-review-obligations.test.ts`，与八条义务同形）：`LENS_QUESTION_ROWS` 的文档侧 id 集合 ⇄ 技能列出的 id 集合，双向相等、缺或多各指名成员 —— 跨包单源臂是**第二条独立臂**，它只判 `src` 侧零命中，技能新增问句时不动，所以它看不见集合漂移
+- `REVIEW_FRAME` 字节不变，六个 review shell 仍各带那五处文字一次（`Read-only` · `Single agent` · `the engine derives the conclusion` · `OUTPUT_HANDOFF` · `scratch/`），且不新增任何指派句 —— `templates.ts` 在 `#### Files` 里只为这条守卫；投影改动住在 `blockOf`
 
 #### Steps
 - 先写失败测试：`phase-spec` / `plan` / `overall` 三类的 prompt 投影是 `id (lens)` 编号表 —— checkable: 落地前它印的是问句正文，`render.test.ts` 红
 - 先写失败测试：`forKind` 对一行无 `question` 的文档 kind 行不抛错 —— checkable: 落地前它抛 `lens question "<id>" is blank`，`criteria.test.ts` 红
 - 删三类问句正文、收窄守卫、改 `#blockOf` —— checkable: 前两条转绿；`grep -c 'Is a condition that must hold left unwritten' packages/cdd-engine/src` 答 0
 - 把单源臂改成跨包：问句住在技能，`src` 侧零命中 —— checkable: 该臂在技能新增问句时仍绿、在 `src` 里重新出现问句时红
+- 写十一问的 Σ 臂：技能列出的 id 集合与 `LENS_QUESTION_ROWS` 的文档侧 id 集合双向相等 —— checkable: 技能少列一个 id 或注册表多一行，该臂红并点名那名成员；把技能里一条 id 改拼一格，红
+- 用 `render.test.ts` 钉住 `REVIEW_FRAME` 与六条 shell 的文字 —— checkable: 那五处文字在每条 review shell 里各命中一次，`REVIEW_FRAME` 的 `git diff` 零改动；临时在 `REVIEW_FRAME` 里加一句指派散文，该臂红（wave / branch 的 prompt 会同时收到 ref 与那句话的双重指派）
 - `bodyOf` 三种 kind 逐字不变 —— checkable: `git diff` 在 `#bodies` 上零改动
 
 #### Acceptance
-`pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/criteria.test.ts src/surface/render/__tests__/render.test.ts` 全绿；prompt 投影里文档侧是 11 个 `id (lens)`、wave/branch 四行仍是问句正文；`bodyOf` 零改动。
+`pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/criteria.test.ts src/surface/render/__tests__/render.test.ts` 全绿；`pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 全绿；prompt 投影里文档侧是 11 个 `id (lens)`、wave/branch 四行仍是问句正文；十一问的 id 集合与技能列出的双向相等；`REVIEW_FRAME` 字节不变且六个 review shell 各带那五处文字、无新增指派句；`bodyOf` 零改动。
 
 #### DependsOn
 Task 1
@@ -106,10 +118,10 @@ Task 1
 ### Task 4: 自有工具退场 —— 渲染器、词表、模板与枚举
 
 #### Objective
-`cdd issue render` 的唯一调用者是 `cdd-report`，后者已退；渲染器再留着就是半边的机械。同批退掉它唯一读的词表 `ISSUE_TYPES`（docstring 自陈「the ONE source」），并把 `templates/report/issue-body.json` 移出发布包 —— 它唯一的读者是 `scripts/emit.ts`，生成**本仓**的 `.github/ISSUE_TEMPLATE` 两表。搬空即删 `files` 的 `templates/` 条目。components 枚举里 `kairos:cdd-report` **原地换名**（第八项、技能项第五），枚举仍 8 项、两个固定头仍在前两位。
+`cdd issue render` 的唯一调用者是 `cdd-report`，后者已退；渲染器再留着就是半边的机械。同批退掉它唯一读的词表 `ISSUE_TYPES`（docstring 自陈「the ONE source」），并把 `templates/report/issue-body.json` 移出发布包 —— 它唯一的读者是 `scripts/emit.ts`，生成**本仓**的 `.github/ISSUE_TEMPLATE` 两表。搬空即删 `files` 的 `templates/` 条目。components 枚举里 `kairos:cdd-report` **按字符串原地换名**（不按位置 —— 那个序数已经漂过一次），枚举仍 8 项、两个固定头仍在前两位。
 
 #### Files
-packages/cdd-engine/src/surface/render/issue.ts · packages/cdd-engine/src/surface/commands/issue.ts · packages/cdd-engine/src/surface/commands/declare.ts · packages/cdd-engine/src/surface/index.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts · packages/cdd-engine/templates/ · packages/cdd-engine/package.json · scripts/emit.ts · templates/report/issue-body.json · .github/ISSUE_TEMPLATE/
+packages/cdd-engine/src/surface/render/issue.ts · packages/cdd-engine/src/surface/commands/issue.ts · packages/cdd-engine/src/surface/commands/declare.ts · packages/cdd-engine/src/surface/index.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts · packages/cdd-engine/templates/ · packages/cdd-engine/package.json · scripts/emit.ts · templates/report/issue-body.json · .github/ISSUE_TEMPLATE/ · AGENTS.md · README.md · README.zh-CN.md
 
 #### Consumes
 `CLI_COMMANDS` · `CliOutcome` 的 `issue-report` 成员 · `IssueCommand` / `IssueReport` / `IssueReportInput` 的导入与再导出 · `issueReport()` 门面 · `Words#issueTypes` · `emit.ts` 的 `issue-body.json` 路径与 `renderIssueYml` · `enums.components` · `files` 声明。
@@ -120,17 +132,19 @@ packages/cdd-engine/src/surface/render/issue.ts · packages/cdd-engine/src/surfa
 - 模板住仓库侧（根 `templates/report/issue-body.json`）；`cdd-engine` 的 `files` 只剩 `["dist/"]`
 - components 枚举 8 项：两个固定头 + 六个技能，第五个技能项是 `kairos:cdd-docs-review`
 - `.github/ISSUE_TEMPLATE/{bug_report,enhancement}.yml` 重新生成，各含新名、不含旧名
+- 四处散文同批搬到新位置：`AGENTS.md` 的 layout 行 · 生成面源表的源列 · re-emit 触发那段路径，以及根 `README.md` 与 `README.zh-CN.md` 构建树里那行注释 —— 散文跟着文件走，留一处旧路径，下一次改模板的人就去旧位置改
 
 #### Steps
 - 先写失败测试：`cdd issue` 不再是合法命令 —— checkable: 落地前它是合法命令，`commands.test.ts` 红
 - 删两个源文件、四个符号族、门面与分派 —— checkable: 上条转绿，且 `npx tsc --noEmit -p packages/cdd-engine` 绿（漏一处 typecheck 红并点名）
-- 删 `ISSUE_TYPES` 与三条断言、删渲染器与分派的既有测试臂（`render.test.ts` 的 `cdd issue render: invalid input` 两臂 · `commands.test.ts` 的 `issue render` 一臂）—— checkable: `grep -c 'ISSUE_TYPES' packages/cdd-engine/src` 答 0，两文件全绿
+- 删 `ISSUE_TYPES` 与三条断言，删渲染器与分派的整块测试面：`render.test.ts` 的整个 `the issue body and its contract` describe 连同它的模块级 `IssueBodyRenderer` 导入（该 describe 的每条臂都读这个渲染器：`words` fixture、`issue.types` 与 `issue.langs()` 都在里面），`commands.test.ts` 的 `issue render` 一臂连同 `IssueCommand` 导入 —— checkable: `grep -c 'ISSUE_TYPES' packages/cdd-engine/src` 答 0；两文件全绿且无悬空导入（留着模块级 import 时套件收不上，报 `Cannot find module`）
 - 移模板、改 `emit.ts` 路径、删 `files` 的 `templates/` 条目 —— checkable: `pnpm run emit` 仍产出两份形态一致的表单，`pnpm run emit:check` fresh
+- 同批把四处散文改到新位置 —— checkable: `grep -c 'cdd-engine/templates\|templates/report' AGENTS.md README.md README.zh-CN.md` 各答 0；`pnpm run emit:check` 仍 fresh（散文不在它的射程内，所以这条靠 grep，不靠门）
 - 枚举原地换名 —— checkable: 反臂 —— 把新名再改回旧名，`pnpm run emit` 后两份表单出现 `kairos:cdd-report`（双向都验）
 - 反向验证发布面 —— checkable: `npm pack --dry-run` 的文件清单里 `templates/` 零命中，且清单与 `files` 声明的条目集一致
 
 #### Acceptance
-`pnpm -C packages/cdd-engine exec vitest run` 全绿；四个符号与 `ISSUE_TYPES` 在 `src` 零命中；`npm pack --dry-run` 里 `templates/` 零命中；两份 `.github/ISSUE_TEMPLATE` 由 emit 生成、含新名不含旧名、两个固定头仍在前两位。
+`pnpm -C packages/cdd-engine exec vitest run` 全绿；四个符号与 `ISSUE_TYPES` 在 `src` 零命中；`npm pack --dry-run` 里 `templates/` 零命中；两份 `.github/ISSUE_TEMPLATE` 由 emit 生成、含新名不含旧名、两个固定头仍在前两位；`packages/cdd-engine/templates` 与 `templates/report/issue-body.json` 在 `AGENTS.md` 与两份根 README 里零命中。
 
 #### DependsOn
 Task 1
@@ -158,7 +172,7 @@ packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-pl
 - 先写失败测试：技能列出的八个 id 与注册表 id 集合双向相等 —— checkable: 技能少列一条即红并点名那一条
 - 先写失败测试：`cdd-dev` 的 `Fail` 行含一个非 `kairos:` 的收件人 —— checkable: 落地前括注里是 `kairos:cdd-report`，红
 - 改两处节点：换掉那句指路，五问与机械尾巴一字不动 —— checkable: `git diff` 在两处五问段落上零改动
-- 改写 `cdd-plan` 那句并改 `cdd-plan-spec.test.ts` —— checkable: `grep -c 'cdd-report' packages/kairos/skills/cdd-plan/SKILL.md` 答 0，`grep -c 'first hop'` 仍答 1，该测试文件全绿
+- 改写 `cdd-plan` 那句并改 `cdd-plan-spec.test.ts` —— checkable: `grep -c 'cdd-report' packages/kairos/skills/cdd-plan/SKILL.md` 答 0，`grep -c 'first hop'` 仍答 1，`grep -c 'cdd-report' packages/kairos/tests/cdd-plan-spec.test.ts` 答 0（头注释与 expect 标题同批改口 —— Task 6 的裸名臂扫到这两棵树，这一处不归零它红），该测试文件全绿
 - 改 `cdd-dev` 的收件人、给 `cdd-design` 加那句、改 `SELF_REVIEW_POINTERS` 并新增 Σ 臂 —— checkable: 前三条转绿；`grep -c 'cdd-docs-review' packages/kairos/skills/cdd-design/SKILL.md` 答 1
 
 #### Acceptance
@@ -183,16 +197,19 @@ AGENTS.md · README.md · README.zh-CN.md · packages/kairos/README.md · packag
 - 消费者 README 不再介绍 `cdd issue render`；`cdd schema get` 臂保留
 - 根 README 两语的花名册与链外句、`AGENTS.md` 的名册句、两份 kairos README 的技能段与表行、`packages/cdd-engine/README{,.zh-CN}.md` 的 `issue` 行 —— 全部换名并改数
 - `bin.ts` 的 `needsRun` 注释改成不带计数的名单（并承认它今天已经数错）
-- 新增一条**裸名臂**：上述散文面含 `cdd-docs-review`、不含 `cdd-report`（双向）
+- 根 `README.md` 与 `README.zh-CN.md` 的 CLI 枚举两处删掉 `issue`（行读 `declare.ts#CLI_COMMANDS` 的七条，与 `presentation-surface.test.ts` 的派生臂同源，不靠手抄）
+- 新增一条**裸名臂**，扫描面分两半：上列散文面含 `cdd-docs-review`、不含 `cdd-report`（双向）；`cdd-report` 在 `packages/cdd-engine/src` 与 `packages/kairos/tests` 整树零命中（**注释也算** —— 一个名字的退场不该只扫散文）。臂自身若引用旧名（把它写进 `OLD_KAIROS_SKILL_NAMES`），那一处是引用不是命中：扫描面把它排掉，否则这条臂被自己的引文绑红
 
 #### Steps
 - 先写失败测试：裸名臂 —— 上述每处含新名、不含旧名 —— checkable: 落地前每处都红
 - 先写失败测试：`AGENTS.md` 说七条命令 —— checkable: 落地前它红（且旧门同时红：`eight-command` 臂与 `/seven-command/` 禁则要求它说八条 —— 两条门必须同批改口，否则改也红、不改也红）
 - 同批改四条门与全部散文面 —— checkable: 上述两条转绿；`git diff --stat` 的散文面清单与本节 `#### Files` 一致
+- 根 README 两语的 CLI 枚举行删掉 `issue` —— checkable: 该行列出七条且不含 `issue`；`presentation-surface.test.ts` 的 `CLI_COMMANDS` 派生臂全绿
+- 裸名臂扩到 `packages/cdd-engine/src` 与 `packages/kairos/tests` —— checkable: 反向验证 —— 往 `skill-anatomy.ts` 的一条注释里临时写回旧名，该臂红并指名那个文件
 - 改 `bin.ts` 注释 —— checkable: 注释不再出现 `six commands` 与 `issue`
 
 #### Acceptance
-四组事实（命令数 · 命令枚举 · 技能花名册 · 链外段）在两语面上一致；裸名臂双向绿；`presentation-surface.test.ts` 全绿；`cdd --help` 七条且无 `issue`。
+四组事实（命令数 · 命令枚举 · 技能花名册 · 链外段）在两语面上一致；裸名臂双向绿，且 `cdd-report` 在 `packages/cdd-engine/src` 与 `packages/kairos/tests` 零命中（含注释）；根 README 两语的命令行七条且不含 `issue`；`presentation-surface.test.ts` 全绿；`cdd --help` 七条且无 `issue`。
 
 #### DependsOn
 Task 1 · Task 4
@@ -214,7 +231,7 @@ Task 1 · Task 4
 
 #### Steps
 - 写 changeset，写清四个消费者可见面（新技能 · 命令消失 · 发布包少一个模板 · `refs:` 判据表改成 id+lens）—— checkable: `pnpm run emit:check` fresh
-- 跑全量 —— checkable: `pnpm run validate` exit 0，且四套件计数只在新技能那个测试文件上增加
+- 跑全量 —— checkable: `pnpm run validate` exit 0；**不比对套件计数**（本相位删两个 kairos 测试文件、删引擎的 issue 臂、又给自审义务加臂，计数同时上下动），退役是否完成由三条零命中判定：`ls packages/kairos/tests | grep -c 'cdd-report'` 答 0 · `IssueReport` / `IssueReportInput` / `IssueCommand` / `issue-report` / `ISSUE_TYPES` 在 `packages/cdd-engine/src` 零命中 · `cdd-report` 在 `AGENTS.md` 与两份根 README 零命中
 
 #### Acceptance
 `pnpm run validate` exit 0；`emit:check` fresh；changeset 两条 minor。
@@ -228,3 +245,4 @@ Task 1 · Task 2 · Task 3 · Task 4 · Task 5 · Task 6
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-01 | 首版：九任务四波（W1{T1 座位换人 · T2 派发四格 · T3 十一问退休} · W2{T4 作者侧指向它 · T5 两句指路} · W3{T6 渲染器与词表 · T7 模板离开发布包} · W4{T8 消费者面 · T9 changeset 与验证}）—— 分波假设「任务编号成组即一波」，被 `wave-width-at-most-three` 当场驳回 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.2 | 2026-12-01 | 七任务四波 —— 首版按任务编号看成四波，而引擎按 `DependsOn` 推波：五个任务都只依赖 T1，于是全落进同一波（5 > 3），`wave-width-at-most-three` 当场红。重排后只合并真实相关的两对（渲染器+模板 → T4 自有工具退场 · 两处指路 → T5 作者侧与失败路径），不靠编造边来削波。波：W1{T1} · W2{T2,T3,T4} · W3{T5,T6} · W4{T7} | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
+| v0.10 | 2026-12-01 | 评审第一轮十修（2 blocker + 8 warn，裁定全接受）：① 填四行会撞红的两条门（`frame-assembly.test.ts` 与 `channel-closure.guard.test.ts`）进 T2 的文件与步骤，而「无行的类型」在新表下已不存在（六词闭集全有行），那半条守护因此改成闭集臂，「无 slot 不加前缀」留在 `fix` 相位那条臂；② 十一问的落点在 T1（Produces · 步骤 · 验收），`src` 侧的归零留在 T3 的验收；③ 十一问的 Σ 臂（双向集合相等）进 T3，跨包单源臂作第二条独立臂；④ 模板旧路径的四处散文归 T4，根 README 的命令枚举归 T6；⑤ `render.test.ts` 的删除面按整块点名（describe 加模块级导入）；⑥ 裸名臂扩到 `packages/cdd-engine/src` 与 `packages/kairos/tests`（注释也算），四处举例的换名归 T1；⑦ components 枚举去掉序号，只留按字符串换名；⑧ 技能的负向面（一次评审一个 agent · 无 lens 词表 · 无 reference face 表）进 T1 与 Constraints；⑨ `REVIEW_FRAME` 五处文字与「不新增指派句」成为 T3 的守卫；⑩ T7 的套件计数换成 validate exit 0 加三条零命中 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |

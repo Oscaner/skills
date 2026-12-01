@@ -102,7 +102,7 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 
 #### 5.1 五问留原地
 
-`cdd-spec-writer` 与 `cdd-plan` 的 `self-review` 各有一套**类型特有**的五问：规格问 capture / sufficiency / consistency / failure-modes / proportion，计划问 coverage / step decidability / consistency / failure-mode coverage / proportion。它们塞进技能会让技能长成两半互相打架。**留原地。** 机械尾巴（零 `:::fill` · 零尖括号字面）也留原地。
+`cdd-spec-writer` 与 `cdd-plan` 的 `self-review` 各有一套**类型特有**的五问：规格问 capture / sufficiency / consistency / failure-modes / proportion，计划问 coverage / step decidability / consistency / failure-mode coverage / proportion。它们塞进技能会让技能长成两半互相打架。**留原地。** 机械尾巴（零残留占位标记 · 零尖括号字面）也留原地。
 
 #### 5.2 指路句搬走
 
@@ -136,3 +136,4 @@ prompt 在问句退场后仍印 **id + lens** 的编号表：路由保持可见�
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-01 | 首版：五组 —— 空位诊断（派发表三格 · A 与 B 的落点在作者侧 · P47 的 12 条 B 类代价）· 一份程序三处消费者（三面判据 · 失败形态目录 · 输出合同让位）· 十一问退休（切点 · Σ 对齐 · lens 不能进技能）· prompt 只留合同（六句判据 · reference face 留）· 两个自审节点（五问留原地 · 指路句搬走 · 会话内直写也 import） | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.2 | 2026-12-01 | 自审两修：① §1.1 说「那段 criteria body 就是 `REVIEW_FRAME` 里的一整段」—— 不准：`reviewShell` 另从 `LENS_QUESTION_ROWS` 派生判据表，两半是两处；② 删掉「`refs:` 把树事实类压到 25%」这条因果断言（差异是真的，归因不可隔离，属于既不该说也说不准的断言）。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.3 | 2026-12-01 | 自审第三修：§5.1 原本以反引号引用那个占位标记字面，于是「零残留」这一条 checkable 会被自己的引用绊红 —— 改成描述而不引用（一条判据的强度不该由它引用了什么决定）。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |

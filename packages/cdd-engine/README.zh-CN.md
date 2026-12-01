@@ -83,9 +83,9 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 ### 旧拼写的裁定 sidecar
 
-fix 派发只从一个 sidecar 读编排者的裁定，其名字携带被评审那一轮的 cycle：`<line>-<op>-<n>.c<N>.rulings.md`，与被它回答的 review 载体同目录。这个 sidecar 是散文：引擎只回答它是否存在、路径在哪，对内容不特任何意见——不规定键集，不校验 schema，不比对 finding 归属。
+fix 派发只从一个 sidecar 读编排者的裁定，其名字携带被评审那一轮的 cycle：`<line>-<op>-<n>.c<N>.rulings.md`，与被它回答的 review 载体同目录。这个 sidecar 是散文：引擎只回答它是否存在、路径在哪，对内容不持任何意见——不规定键集，不校验 schema，不比对 finding 归属。
 
-按退役拼写写下的 sidecar——`<line>-<op>-<n>.rulings.json`，或紧邻的上一版引擎渲染的 `<line>-<op>-<n>.c<N>.rulings.json`——归不到任何 kind：名字语法的 `.json` 分支把它读成一个没有轮次坐标的 draft 荗，于是它什么都归因不上。但什么都不会停：它只以一条无名观察露面，fix 派发印出的 `INPUT_RULINGS: none`。不改名的 sidecar 因此再也不会被读到——那一轮就在没有它的情形下跑完。引擎从不移动、也不改写产物，故改名是你手工执行的一次性动作：
+按退役拼写写下的 sidecar——`<line>-<op>-<n>.rulings.json`，或紧邻的上一版引擎渲染的 `<line>-<op>-<n>.c<N>.rulings.json`——归不到任何 kind：名字语法的 `.json` 分支把它读成一个没有轮次坐标的 draft 茎，于是它什么都归因不上。但什么都不会停：它只以一条无名观察露面，fix 派发会印出 `INPUT_RULINGS: none`。不改名的 sidecar 因此再也不会被读到——那一轮就在没有它的情形下跑完。引擎从不移动、也不改写产物，故改名是你手工执行的一次性动作：
 
 ```sh
 # 把两种退役拼写的 sidecar 都改到散文名 <line>-<op>-<n>.c<N>.rulings.md 上：

@@ -4,7 +4,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-六个 `cdd-*` 技能把一次变更从设计带到收口，外加为它们所派发的每一轮做出判定的引擎。以可安装插件形式发布，供 AI 编程 harness 使用（已在 **Claude Code** 与 **Pi** 上验证）。
+六个 `cdd-*` 技能：五个编排器把一次变更走完 design → spec → plan → dev → close 五个阶段，另加负责评审这些阶段所出文档的 `cdd-docs-review`——外加为它们所派发的每一轮做出判定的引擎。以可安装插件形式发布，供 AI 编程 harness 使用（已在 **Claude Code** 与 **Pi** 上验证）。
 
 ## kairos 理念导览
 
@@ -16,7 +16,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 
 ## 技能
 
-六个技能共用 `cdd-*` 家族名。五个承载链条上的一个阶段，`cdd-report` 站在链外。
+六个技能共用 `cdd-*` 家族名。五个编排器承载链条上的一个阶段，`cdd-docs-review` 是引擎按 `TargetType` 派发的文档评审程序。
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
@@ -25,7 +25,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
-| `cdd-report` | 工具 | 为 CDD 会话中的缺陷与改进机会提交一个聚合 GitHub issue（gh CLI，可去重）；一次性链；手动触发 |
+| `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 八条自检义务 id |
 
 每个编排器都会先呈上产物——连同批准它的自检结论——并在首次派发之前停下来等待你的明确批准。
 
@@ -86,14 +86,14 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 ## CDD 引擎 CLI
 
-引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（implement / review / fix / base / schema / issue / board / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
+引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（implement / review / fix / base / schema / board / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
 
 | 标识符 | CLI 二进制 | 宿主 marker | 交付状态 |
 |--------|------------|-------------|----------|
 | claude | `claude` | `CLAUDE_CODE_SESSION_ID` | full |
 | pi | `pi` | `AI_AGENT=pi` | full |
 
-`cdd schema get <type>` 直出引擎的 canonical 文档结构 schema（发现型、与原 schema 文件同字节）；`cdd issue render` 依据 stdin 发现渲染聚合 issue 正文（纯渲染、零执法）。完整参考见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
+`cdd schema get <type>` 直出引擎的 canonical 文档结构 schema（发现型、与原 schema 文件同字节）。完整参考见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
 
 ## 与上游插件共存
 

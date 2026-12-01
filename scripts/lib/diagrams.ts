@@ -259,18 +259,21 @@ const ROOT_BY_TYPE: Readonly<Record<string, "components" | "states" | "nodes">> 
   workflow: "nodes",
 };
 
-/** The retired seven-command spellings — the diagram surface states eight commands now.
- *  The English `seven` form is in the set because the tag alone cannot catch it: a tag
- *  saying eight beside a body saying "runs seven commands" is a two-voice surface. The
- *  table lives here beside the product derivation because its only reader is the render
- *  comparison — the source bytes are the engine semantic gate's subject, the rendered
- *  artifact is this module's. */
+/** The retired eight-command spellings (seven forms) — the diagram surface states seven
+ *  commands now. The English `eight` form stays in the set because the tag alone cannot catch
+ *  it: a tag saying seven beside a body saying "runs eight commands" is a two-voice surface.
+ *  The Chinese numeral spelling `七条` stays for the same reason it always held the numeral
+ *  form: what it governs is never "seven" but "a count written as a numeral word", so both
+ *  zh surfaces spell their count in digits. The table lives here beside the product
+ *  derivation because its only reader is the render comparison — the source bytes are the
+ *  engine semantic gate's subject, the rendered artifact is this module's. */
 export const DIAGRAM_RETIRED_SPELLINGS: readonly string[] = [
-  "7 commands",
-  "7 条命令",
-  "七条命令",
-  "seven commands",
-  "runs seven",
+  "8 commands",
+  "eight commands",
+  "runs eight",
+  "8 条命令",
+  "八条命令",
+  "八条",
   "七条",
 ];
 

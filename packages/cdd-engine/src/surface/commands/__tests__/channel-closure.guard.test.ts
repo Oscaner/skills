@@ -78,8 +78,11 @@ describe("the dispatch and refs derivation", () => {
     };
     push(DISPATCH.implement);
     for (const slot of Object.values(DISPATCH.review)) push(slot);
-    // The shape is the closed pair, and both review slots name one ref key.
+    // Six `TargetType` review rows resolve two ref keys (the two node faces name the code
+    // review, the four document faces the document review), and the implement face adds the
+    // third — so the set is three members, each registered in the per-harness table.
     expect([...new Set(refs)].sort()).toEqual([
+      "kairos:cdd-docs-review",
       "mattpocock-skills:code-review",
       "mattpocock-skills:implement",
     ]);

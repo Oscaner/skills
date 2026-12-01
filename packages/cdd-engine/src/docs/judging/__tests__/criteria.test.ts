@@ -1,8 +1,9 @@
 // packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts
 // The judging tables' pins.
 //
-// Five groups: the lens question table (every kind answers questions, every label is unique,
-// and the referential question has exactly ONE home in the tree) · the wave guidance's scope
+// Five groups: the lens table (every kind answers with a lens list, every label is unique, a
+// stored question is never blank, and the referential question's home sits outside the engine)
+// · the wave guidance's scope
 // readings (the attribution clause stands byte for byte while the slice reading is added
 // beside it, and the slice's admission — one segment before the slash, three written forms
 // rejected — is pinned where the form is taught; arms that do not cover each other) · the completion criteria (an implement
@@ -26,8 +27,8 @@ import {
 import {
   CRITERIA,
   CRITERIA_BODIES,
+  LENS_QUESTION_ROWS,
   LENS_QUESTIONS,
-  LensQuestions,
   REVIEW_KINDS,
   ReviewCriteria,
   reviewKindOf,
@@ -116,15 +117,19 @@ const planOf = (tasks: readonly { id: number; deps?: string }[]): string =>
     "| v0.1 | 2026-01-01 | :::fill | :::fill |",
   ].join("\n");
 
-describe("the lens question table", () => {
-  it("answers every kind with non-empty questions and unique labels", () => {
+describe("the lens table", () => {
+  it("answers every kind with unique labels, and a stored question is never blank", () => {
     for (const kind of REVIEW_KINDS) {
       const rows = LENS_QUESTIONS.forKind(kind);
       expect(rows.length).toBeGreaterThan(0);
       const labels = rows.map((row) => row.lens);
       expect(new Set(labels).size).toBe(labels.length);
       for (const row of rows) {
-        expect(row.question.trim().length).toBeGreaterThan(0);
+        // Only the rows that still STORE a question are judged here: the document faces
+        // answer from the shipped review procedure, so this table holds no text to measure.
+        if (row.question !== undefined) {
+          expect(row.question.trim().length, row.id).toBeGreaterThan(0);
+        }
         expect(row.reviewKinds).toContain(kind);
       }
     }
@@ -140,21 +145,27 @@ describe("the lens question table", () => {
     expect(shared.question).toBe(LENS_QUESTIONS.of("branch", "standards").question);
   });
 
-  it("gives the referential question exactly one home in the tree", () => {
-    // The `spec-consistency` row carries the referential reading ("when a document gives a
-    // reading … which items does it count"), and copying that sentence anywhere else is a
-    // second spelling of one criterion. The scan is the pin: the whole `src` product tree,
-    // one occurrence. Restricting it to `criteria.ts` (or to its own slice) would restate
-    // the literal it already holds instead of judging where else it landed — and a
-    // prompt renderer composing a review prompt is the copy the title forbids.
-    const literal = new LensQuestions().of("spec", "consistency").question;
+  it("keeps a stored question to the two node faces' four rows, and nothing more", () => {
+    // The set, never a grep: the eleven document questions left this table for the review
+    // procedure, so a document row that still stores one has shipped a second copy — while a
+    // node row that lost its text prints a bare `1. ` in the prompt it composes.
+    const stored = LENS_QUESTION_ROWS.filter((row) => row.question !== undefined).map(
+      (row) => row.id,
+    );
+    const nodeRows = LENS_QUESTION_ROWS.filter(
+      (row) => row.reviewKinds.includes("wave") || row.reviewKinds.includes("branch"),
+    ).map((row) => row.id);
+    expect(stored).toEqual(nodeRows);
+    expect(stored.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the referential question out of the engine — its one home is the procedure", () => {
+    // The `spec-consistency` question's second half ("when a document gives a reading …
+    // which items does it count") now lives in the shipped `cdd-docs-review` procedure — the
+    // bytes the reviewer actually answers from. Zero hits in `src` is therefore the correct
+    // answer, and it stays green when that procedure rewords its own sentence.
     const marker = "which items does it count";
-    expect(literal).toContain(marker);
-    expect(new ProductScan(SRC_DIR).filesMentioning(marker)).toEqual([
-      path.join("docs", "judging", "criteria.ts"),
-    ]);
-    // …and the row's own question carries it exactly once.
-    expect(literal.split(marker).length - 1).toBe(1);
+    expect(new ProductScan(SRC_DIR).filesMentioning(marker)).toEqual([]);
   });
 
   it("maps the two spec-shaped targets onto ONE criteria body", () => {
@@ -166,13 +177,25 @@ describe("the lens question table", () => {
     expect(reviewKindOf("overall")).toBe("overall");
   });
 
-  it("composes one kind's criteria text from the body and the numbered lens list", () => {
-    const text = CRITERIA.textOf("plan");
-    expect(text).toContain("Follow URC");
-    const rows = LENS_QUESTIONS.forKind("plan");
-    rows.forEach((row, index) => {
-      expect(text).toContain(`${index + 1}. ${row.question}`);
-    });
+  it("projects each kind's lens list in that kind's own shape", () => {
+    // The document faces are `id (lens)`: the question belongs to the procedure, so the
+    // prompt names the id the engine routes on and the label every finding carries.
+    for (const kind of ["spec", "plan", "overall"] as const) {
+      const text = CRITERIA.textOf(kind);
+      expect(text).toContain(CRITERIA_BODIES[kind]);
+      LENS_QUESTIONS.forKind(kind).forEach((row, index) => {
+        expect(text, `${kind} · ${row.id}`).toContain(`${index + 1}. ${row.id} (${row.lens})`);
+      });
+    }
+    // The two node faces still print the question itself — the whole sentence, at its number.
+    for (const kind of ["wave", "branch"] as const) {
+      const text = CRITERIA.textOf(kind);
+      expect(text).toContain(CRITERIA_BODIES[kind]);
+      LENS_QUESTIONS.forKind(kind).forEach((row, index) => {
+        expect(row.question, `${kind} · ${row.id} stores no question`).toBeTruthy();
+        expect(text, `${kind} · ${row.id}`).toContain(`${index + 1}. ${row.question}`);
+      });
+    }
     // A blank body throws rather than rendering an empty criteria line.
     const empty = new ReviewCriteria({ bodies: { ...CRITERIA_BODIES, plan: " " } });
     expect(() => empty.textOf("plan")).toThrow(/blank/);

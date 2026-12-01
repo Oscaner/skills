@@ -115,7 +115,7 @@ export interface SkillRosterRow {
    *  `loop` = the five-chain unified skeleton (NEXT-LOOP hub + self-loop + terminals);
    *  `close` = ends at the finish gate + terminal (no self-loop);
    *  `onepass` = one-pass · no self-loop (a one-shot toolchain or a forked-routing
-   *  flow — covers both the linear cdd-report toolchain and the forked cdd-design
+   *  flow — covers both the linear cdd-docs-review procedure and the forked cdd-design
    *  routing; no self-loop either way). */
   family: "loop" | "close" | "onepass";
 }
@@ -157,11 +157,12 @@ export interface SelfReviewObligation {
 }
 
 /** The self-review questions — registered ONCE here (§7.1), the contract plane's
- *  single home: the `cdd-spec-writer` and `cdd-plan` `self-review` nodes POINT at this
- *  registry and never restate its body, so the consumer surface carries no second copy
- *  to drift. Registration only: no digraph fact, no node and no growth-boundary
- *  crossing — `cdd-design` gains nothing (its charter/sync path dispatches no round,
- *  so its self-check is a session obligation rather than a node). */
+ *  single home: the `cdd-docs-review` procedure names this registry and never restates its
+ *  body, while the authoring flows import that procedure for their own `self-review` node
+ *  — so the consumer surface carries no second copy to drift. Registration only: no
+ *  digraph fact, no node and no growth-boundary crossing — `cdd-design` gains nothing (its
+ *  charter/sync path dispatches no round, so its self-check is a session obligation rather
+ *  than a node). */
 export const SELF_REVIEW_OBLIGATIONS: readonly SelfReviewObligation[] = [
   {
     id: "evidence-before-assertion",
@@ -228,7 +229,7 @@ const SKILL_ROSTER: Readonly<Record<string, SkillRosterRow>> = {
   "cdd-plan": { role: "orchestrator", family: "loop" },
   "cdd-dev": { role: "executor", family: "loop" },
   "cdd-close": { role: "orchestrator", family: "close" },
-  "cdd-report": { role: "utility", family: "onepass" },
+  "cdd-docs-review": { role: "utility", family: "onepass" },
 };
 
 /** The skill-anatomy contract — one typed constant: the structure facts + the
@@ -329,7 +330,7 @@ export const SKILL_ANATOMY = {
     loopShapeRule:
       "the five-chain unified skeleton — every loop-family skill digraph carries the shared NEXT-LOOP hub; the hub carries TWO out-edges (the `until next is terminal` self-loop · the `no next` BLOCKED face) and NO handoff-* terminal — its closure routes through the engine's next face (the dissolved handoff, D33) (digraph↔Node Definitions↔text-reference consistency, shared node names must never drift)",
     enderShapeRule:
-      "the explicit no-self-loop exceptions — cdd-close ends at the finish semantic gate + terminal, cdd-report is a one-shot toolchain, cdd-design is a forked-routing one-pass flow; a NEXT-LOOP self-loop in any of them is a shape violation",
+      "the explicit no-self-loop exceptions — cdd-close ends at the finish semantic gate + terminal, cdd-docs-review is a one-shot review procedure, cdd-design is a forked-routing one-pass flow; a NEXT-LOOP self-loop in any of them is a shape violation",
     edgeConditionRule:
       "decision edges carry explicit condition labels — the NEXT-LOOP hub's out-edges ARE the pinned loop conditions (`until next is terminal` → self-loop · `no next` → BLOCKED) and every edge out of a decision node is condition-labeled; an unlabeled decision edge, a bare NEXT-LOOP self-loop, or a NEXT-LOOP out-edge count/condition that deviates from the pinned shape is a shape violation (the edge-zero-state-label rule retired v1.20)",
     routeFactRule:

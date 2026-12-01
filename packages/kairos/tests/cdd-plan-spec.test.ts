@@ -8,12 +8,12 @@
 // retired). That key is real machinery, not prose:
 //   - spec and plan resolve as one run (the engine keys the workspace
 //     `.kairos/cdd/<slug>/` and the board entry on the declared `slug:`);
-//   - the plan declares no attribution key of its own — cdd-report resolves
-//     program attribution through `progress.json#plan` → the plan's `slug:` →
-//     the spec of that slug → the spec's `program:` → the overall, with
-//     `progress.json#plan` as the chain's first hop. The SKILL states the first
-//     hop as "the workspace plan record" (orchestrating skills speak the record,
-//     never the ledger file name).
+//   - the plan declares no attribution key of its own — a program attribution
+//     resolves through `progress.json#plan` → the plan's `slug:` → the spec of
+//     that slug → the spec's `program:` → the overall, with `progress.json#plan`
+//     as the chain's first hop. The SKILL states the first hop as "the workspace
+//     plan record" (orchestrating skills speak the record, never the ledger file
+//     name).
 //
 // ② The closed-wave discipline (P30 §2.7): the `NEXT-LOOP` hop — the skill's only
 // fix-dispatch node — carries the duty that a finding on an already-closed task
@@ -70,7 +70,7 @@ test("author-plan node mandates the plan-header `slug:` identity key convention"
   expect(body, "the attribution chain must resolve through the same-slug spec `program:`").toMatch(
     /`program:`/,
   );
-  expect(body, "convention must record the cdd-report first-hop dependency").toMatch(
+  expect(body, "convention must state the plan record as its program chain's first hop").toMatch(
     /plan record.*first hop/,
   );
   expect(body, "retired `spec:` header key must not survive in author-plan").not.toMatch(/`spec:`/);

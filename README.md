@@ -33,8 +33,8 @@ Every finding carries a severity — **blocker** or **warn** — and a lens. **R
 
 A marketplace that packages AI coding skills as installable plugins, plus the engine those skills run on. Three things ship together:
 
-- **Six `cdd-*` skills** — orchestrators that carry a change from design to close, plus `cdd-report` for filing what the session itself got wrong.
-- **The `cdd` CLI** — `implement` · `review` · `fix` · `base` · `schema` · `issue` · `board` · `init`. It owns the pre-flight gates, the plan ledger, the round records, and the progress board.
+- **Six `cdd-*` skills** — five orchestrators that carry a change from design to close, plus `cdd-docs-review`, the procedure the engine dispatches to review the documents those stages author.
+- **The `cdd` CLI** — `implement` · `review` · `fix` · `base` · `schema` · `board` · `init`. It owns the pre-flight gates, the plan ledger, the round records, and the progress board.
 - **Marketplace packaging** — first-party plugins are built here and published by us; upstream plugins are installed from their own publishers and referenced by orchestrators as `/plugin:skill` (for example `/superpowers:brainstorming`).
 
 ## The flow
@@ -49,7 +49,7 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-`cdd-report` stands outside the chain: it files one aggregate issue for the bugs and improvements a session discovered in its own tooling.
+`cdd-docs-review` is dispatched rather than chained: every document face — phase-spec, single-spec, plan, overall — resolves to it through the engine's `TargetType` dispatch row, so one procedure reviews the spec, the plan and the charter the chain produces.
 
 ### How a round is judged
 
@@ -90,13 +90,14 @@ Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the e
 ## How it is built
 
 ```
-packages/
-├── kairos/        # plugin: six cdd-* skills (orchestrators, spec writer, report)
-│   ├── skills/    # SKILL.md per skill — the shipped consumer surface
-│   └── tests/     # anatomy, word-face and behaviour-tree probes
-└── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
-    ├── src/       # four slices: docs · env · run · surface
-    └── templates/ # shipped report and issue-body templates
+.
+├── packages/
+│   ├── kairos/        # plugin: six cdd-* skills (orchestrators, spec writer, docs review)
+│   │   ├── skills/    # SKILL.md per skill — the shipped consumer surface
+│   │   └── tests/     # anatomy, word-face and behaviour-tree probes
+│   └── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
+│       └── src/       # four slices: docs · env · run · surface
+└── templates/         # the issue-body template behind this repo's issue forms
 ```
 
 The marketplace is **package-as-source**. Metadata lives in each first-party `package.json#oscaner`; one emit step derives every product, so a manifest can never disagree with the package it describes:

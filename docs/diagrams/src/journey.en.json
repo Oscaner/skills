@@ -541,7 +541,7 @@
       "dot": "cyan",
       "title": "One chain, one closure",
       "items": [
-        "Five orchestrators in order: design → spec-writer → plan → dev → close; report stands outside the chain",
+        "Five orchestrators in order: design → spec-writer → plan → dev → close; the document review the engine dispatches by `TargetType` judges the documents they author",
         "Each one presents its artifact and stops for the author's explicit approval before its first dispatch",
         "The handoff is the engine's next: line — a converged artifact moves on, a blocked one does not"
       ]

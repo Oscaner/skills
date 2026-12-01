@@ -17,6 +17,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CLI_COMMANDS } from "../../packages/cdd-engine/src/surface/commands/declare.ts";
 import { emitService, REPO_ROOT } from "../emit.ts";
 import {
   DIAGRAM_SRC_DIR,
@@ -24,6 +25,44 @@ import {
   DiagramProducts,
   DiagramTwins,
 } from "../lib/diagrams.ts";
+
+/** The two architecture sources — the card cells below are read off both languages. */
+const ARCHITECTURE_CARD_SOURCES = [
+  "docs/diagrams/src/architecture.en.json",
+  "docs/diagrams/src/architecture.zh-CN.json",
+];
+
+/** The command this release retires — the cell that enumerates the CLI must not name it. */
+const RETIRED_COMMAND = "issue";
+
+/** The distribution claim each language used to make, and no longer may: the templates left
+ *  the published package. `模板` is the zh spelling — an arm judging only the English word
+ *  answers zero on the cell that has a second voice. */
+const DISTRIBUTION_RETIREMENTS: Readonly<Record<string, string>> = {
+  "docs/diagrams/src/architecture.en.json": "templates",
+  "docs/diagrams/src/architecture.zh-CN.json": "模板",
+};
+
+/** The journey source's chain-card facts per language: the retired wording, the retired seat's
+ *  bare name, the word each language uses for the procedure that took the seat, and the
+ *  five-stage chain sentence that identifies the card carrying all three. The sentence is the
+ *  locator, not one of the judged facts — the arm reads the card it names, wherever it sits. */
+const JOURNEY_CHAIN_CELLS: Readonly<
+  Record<string, { retired: string; seat: RegExp; review: string; chain: string }>
+> = {
+  "docs/diagrams/src/journey.en.json": {
+    retired: "stands outside the chain",
+    seat: /\breport\b/,
+    review: "document review",
+    chain: "orchestrators in order",
+  },
+  "docs/diagrams/src/journey.zh-CN.json": {
+    retired: "站在链外",
+    seat: /\breport\b/,
+    review: "文档评审",
+    chain: "编排器依次为",
+  },
+};
 
 /** One source document's product face, read straight from the source bytes. */
 const sourceFace = (file: string): { type: string; out: string; quality: string } => {
@@ -360,7 +399,7 @@ const twinTampered = (faithful: string, source: TwinSource, tamper: Tamper): str
       return faithful.split(escapeOf(tag)).join("");
     }
     case "retired-spelling":
-      return faithful.replace("</body>", "<p>7 commands</p></body>");
+      return faithful.replace("</body>", "<p>8 commands</p></body>");
     case "drop-reference":
       return withEvidence(faithful, (evidence) => {
         const [first] = Object.keys(evidence.nodes);
@@ -454,4 +493,108 @@ describe("DiagramTwins — the five generation-consistency legs (emit:check's fa
       expect(first?.startsWith(`${leg}:`)).toBe(true);
     }
   });
+});
+
+// ---------------------------------------------------------------------------
+// The counted claims the two legs above cannot see
+// ---------------------------------------------------------------------------
+//
+// `retired-tag` reads count wording and `copy` only proves a declaration appeared — neither
+// judges whether a cell is still TRUE. These arms read the cell itself: the enumeration's
+// member list, the distribution claim, and the journey card's one sentence about the seat
+// outside the chain. Each is derived from the engine's own declaration where a declaration
+// exists, so the copy is never a second hand-typed roster.
+
+/** One architecture source's card items — every `cards[].items[]` cell, in document order. */
+const cardItemsOf = (repoRel: string): readonly string[] => {
+  const doc = JSON.parse(readFileSync(path.join(REPO_ROOT, repoRel), "utf8")) as {
+    cards?: { items?: string[] }[];
+  };
+  return (doc.cards ?? []).flatMap((card) => card.items ?? []);
+};
+
+/** The cell that enumerates the CLI: its ` · ` member list has one slot per command. Located
+ *  by that shape, never by the names the arm is about to judge it on. */
+const enumerationCellOf = (repoRel: string): string => {
+  const cells = cardItemsOf(repoRel).filter(
+    (item) => item.split(" · ").length === CLI_COMMANDS.length,
+  );
+  expect(
+    cells,
+    `${repoRel}: exactly one card item must enumerate ${CLI_COMMANDS.length} commands`,
+  ).toHaveLength(1);
+  return cells[0] ?? "";
+};
+
+/** The cell the journey arm judges: the card item carrying the five-stage chain sentence.
+ *  Located by that identity, never by its position — a card inserted ahead of it leaves the
+ *  read face on the sentence the arm names, and a source that loses the sentence reddens here
+ *  instead of passing on a neighbour. */
+const journeyChainCellOf = (repoRel: string, chain: string): string => {
+  const cells = cardItemsOf(repoRel).filter((item) => item.includes(chain));
+  expect(
+    cells,
+    `${repoRel}: exactly one card item must carry the chain sentence \`${chain}\``,
+  ).toHaveLength(1);
+  return cells[0] ?? "";
+};
+
+/** The names a cell enumerates: the prose predicate before the last em dash is dropped, the
+ *  first name after it joins the remaining slots in order. The predicate stays at the head of
+ *  the sentence and never participates in the comparison, so a copy opening with "runs seven
+ *  commands — implement · …" is judged on its members and not on its first word. */
+const enumeratedNamesOf = (cell: string): readonly string[] => {
+  const [head, ...tail] = cell.split(" · ");
+  const dash = (head ?? "").lastIndexOf("\u2014");
+  expect(dash, `the enumeration cell carries no em dash: ${cell}`).toBeGreaterThan(-1);
+  return [(head ?? "").slice(dash + 1).trim(), ...tail];
+};
+
+describe("the architecture copy states the CLI it ships", () => {
+  for (const repoRel of ARCHITECTURE_CARD_SOURCES) {
+    it(`${repoRel}: the enumeration cell lists the CLI_COMMANDS names in order`, () => {
+      const names = enumeratedNamesOf(enumerationCellOf(repoRel));
+      expect(
+        names,
+        `${repoRel}: the enumerated commands must equal the CLI_COMMANDS declaration, in order`,
+      ).toEqual(CLI_COMMANDS.map((command) => command.name));
+    });
+
+    it(`${repoRel}: the enumeration cell names no retired command`, () => {
+      const cell = enumerationCellOf(repoRel);
+      expect(cell, `${repoRel}: the enumeration still names the retired command`).not.toContain(
+        RETIRED_COMMAND,
+      );
+    });
+  }
+});
+
+describe("the distribution copy claims what the package actually ships", () => {
+  // Per language, because the two cells are written in two languages: an English-word-only
+  // arm answers zero on the zh cell no matter what it claims.
+  for (const [repoRel, token] of Object.entries(DISTRIBUTION_RETIREMENTS)) {
+    it(`${repoRel}: no card item still claims the CLI ships ${token}`, () => {
+      const hits = cardItemsOf(repoRel).filter((item) => item.includes(token));
+      expect(hits, `${repoRel}: a card item still claims ${token} ships with the CLI`).toEqual([]);
+    });
+  }
+});
+
+describe("the journey card's outside-the-chain sentence", () => {
+  for (const [repoRel, face] of Object.entries(JOURNEY_CHAIN_CELLS)) {
+    const cell = (): string => journeyChainCellOf(repoRel, face.chain);
+
+    it(`${repoRel}: the chain card no longer places the seat outside the chain`, () => {
+      expect(cell(), `${repoRel}: the retired outside-the-chain claim survives`).not.toContain(
+        face.retired,
+      );
+      // The stale spelling is the bare word — no other leg reads it, so this one does.
+      expect(cell(), `${repoRel}: the card still names the retired seat`).not.toMatch(face.seat);
+    });
+
+    it(`${repoRel}: the card names what the seat is now — a TargetType dispatch`, () => {
+      expect(cell(), `${repoRel}: the card must name the document review`).toContain(face.review);
+      expect(cell(), `${repoRel}: the card must name the dispatch key`).toContain("TargetType");
+    });
+  }
 });

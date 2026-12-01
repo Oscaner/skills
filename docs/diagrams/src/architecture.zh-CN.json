@@ -194,7 +194,7 @@
       "type": "backend",
       "label": "cdd 引擎 CLI",
       "sublabel": "派发 · 判定 · 记录",
-      "tag": "8 条命令",
+      "tag": "7 条命令",
       "pos": [
         760,
         290
@@ -564,14 +564,14 @@
       "items": [
         "package.json#oscaner 是唯一手写的来源——emit 派生 source.json、每一份 harness 清单与 issue 表单",
         "emit:check 在任何漂移时让 CI 失败，因此派生产物永远不会被手改",
-        "kairos 交付技能；cdd-engine 把 CLI 与它的模板发布到 npm"
+        "kairos 交付技能；cdd-engine 把 CLI 发布到 npm"
       ]
     },
     {
       "dot": "emerald",
       "title": "执行",
       "items": [
-        "引擎运行八条命令——implement · review · fix · base · schema · issue · board · init",
+        "引擎运行 7 条命令——implement · review · fix · base · schema · board · init",
         "每次派发都先过同一套门禁顺序：tree-clean → in-flight → graph → plan-ledger → wave → doc-contract",
         "子进程收到静态外壳、冻结返回块与一个轮次上下文档，提示词缓存前缀因此保持字节稳定",
         "计划的每个任务波次至多三个任务——更宽的波次引擎会拒绝，而不是拆分它"

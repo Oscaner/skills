@@ -27,7 +27,6 @@
 // Module-level exports are `Boot`, `main` and the two boot literals — zero behaviour-carrying
 // bare functions.
 
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { type FrontMatter, frontmatterOf } from "./docs/grammar/frontmatter.ts";
@@ -102,14 +101,13 @@ interface GraphReads {
   readonly world: DocWorld;
 }
 
-/** The seams a caller may substitute for one invocation — the surface's two writers and stdin
- *  read, and `env/`'s own injection points (the child seam, the provisioning step runner, the
- *  host probe and its environment view). The production boot substitutes none of them, so a
+/** The seams a caller may substitute for one invocation — the surface's two writers, and
+ *  `env/`'s own injection points (the child seam, the provisioning step runner, the host probe
+ *  and its environment view). The production boot substitutes none of them, so a
  *  capability keeps one instantiation path; a harness drives the SAME composition over
  *  hermetic substitutes instead of building a second one. */
 export interface BootSeams {
   readonly io?: import("./surface/commands/declare.ts").TextStreams;
-  readonly stdin?: () => string;
   readonly runner?: import("./env/process/child-runner.ts").ChildRunner;
   readonly stepRunner?: import("./env/provision/init.ts").StepRunner;
   readonly hostProbe?: import("./env/process/host.ts").HostProbe;
@@ -199,7 +197,6 @@ export class Boot {
       // commands (`schema get --output skeleton <target>`) and the `--reviews` report read the
       // same out-of-tree fact the work commands' frame does.
       relative: (raw) => env.paths.root.callerPath(raw),
-      stdin: seams.stdin ?? (() => readFileSync(0, "utf8")),
       provisioner: env.provision,
       ...(seams.io === undefined ? {} : { io: seams.io }),
     });
@@ -726,8 +723,11 @@ export class Boot {
     return null;
   }
 
-  /** Whether one invocation reads the phase graph — the six commands whose bodies consult the
-   *  ledger, the gate or the documents through it. `schema`, `issue` and `init` do not. */
+  /** Whether one invocation reads the phase graph — the commands whose bodies consult the
+   *  ledger, the gate or the documents through it: implement, review, fix, board, base.
+   *  `schema` and `init` do not. The roster is named rather than counted, because a count
+   *  beside it is a second statement of the list and drifts from it (this one said "six"
+   *  beside five names). */
   static needsRun(argv: readonly string[]): boolean {
     return ["implement", "review", "fix", "board", "base"].includes(argv[0] ?? "");
   }

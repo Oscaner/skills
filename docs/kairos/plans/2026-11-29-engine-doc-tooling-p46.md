@@ -1,7 +1,7 @@
 ---
 title: 'P46 · 记录必须说清它怎么结束：终止面 · 失败可见 · 语料 · 四条材料能力 · 两条写作纪律'
 doc-type: plan
-version: v0.12
+version: v0.13
 date: 2026-12-01
 slug: '2026-11-29-engine-doc-tooling-p46-design'
 base: develop
@@ -340,12 +340,16 @@ Task 4, Task 6, Task 10
 - 转义后的行（内层 `|` → `\|`）
 - 逐篇一行的测量，按规则 id 分列：路径 · `change-history-row-shape` 的 findings 数 · 另三条各自一列（`presence` · `cross-doc-chain` · `change-history-version-unique`，残量因此看得见）· 派生版本 before → after · 是否移动
 - 另起一栏「文本面认到而引擎没认到的篇目」，并写出两个集合的**差** —— before 只从引擎读者的测量输出取，不取自手写
+- 产物写明**按哪几个规则 id 分别测**：`change-history-row-shape` 归零，`presence` · `cross-doc-chain` · `change-history-version-unique` 三条**各自计数不变** —— 归零的只有一条，另三条的残量留在表里看得见，`#### Acceptance` 那条成对臂因此读得出来
+- 产物写明**读数的出处**：哪一列是本相位的实测读数、哪一列是注册时从登记 issue 转引的读数，两者各带一句 —— 转引的那一份不被读成本相位的测量
 
 #### Steps
 - 测量逐篇走一遍 — checkable: 每篇用**它自己的** `docKey` 调一次 `Documents#judge`
 - 读数一字不改 — checkable: 每篇的版本 / 日期 / 摘要 / 作者四列逐字比对通过
 - 转义只加 `\` — checkable: 改后行与改前行的差异只在多出的反斜线，四列读数逐字相等
 - 位移逐篇声明 — checkable: 「最新行 ragged」的文档在表里给出 before → after
+- 归零与不变各占自己那一列 — checkable: 产物按规则 id 分列，`change-history-row-shape` 那一列归零，另三条各自那一列的残量与测量前相等，归零不被写成整个 `doc-contract` 归零
+- 出处逐列声明 — checkable: 产物的表头注明哪一列是本相位的实测读数、哪一列是注册时转引的 issue 读数，两列各有自己的来源句
 
 #### Acceptance
 - `change-history-row-shape` 的 findings 归零
@@ -415,9 +419,9 @@ Task 4, Task 7
 
 #### Produces
 - `env/vcs/git.ts#GitClient#diffOf(base: string, path: string)` —— 第六个读：一个区间过滤到**一篇路径**的 diff，答 `{ added, removed, changedLines }` 或 `null`（读不出、或那篇不在版本控制里）；这是今日 `topLevel` · `isClean` · `head` · `pathsSince` · `commitsSince` 之外唯一新增的那一条
-- `LifecycleReads#docGrowthOf(frame, base: string | null)` —— 三态：`{ kind: "range", added, removed, changedLines }` · `{ kind: "unreadable" }` · `{ kind: "absent" }`；基线是**显式入参**，帧上只有目标文档那一格（帧上没有、也不该有 `dispatchBase`）；生产实现住在 `run/advance/reads.ts#AdvanceReads`
+- `LifecycleReads#docGrowthOf(frame: FrameFacts, base: string | null): Promise<DocGrowthRead>` —— **异步**的一格（与 `brief` 同族，不与同步的 `refsOf` 同组）：它 `await` `env/vcs/git.ts#GitClient#diffOf`，所以声明类型是 `Promise<DocGrowthRead>`，生产实现 `run/advance/reads.ts#AdvanceReads` 上那一处是 `async`，记账那一处与 `reach:` 那一处都 `await` 它；答**三态**：`{ kind: "range", added, removed, changedLines }` · `{ kind: "unreadable" }` · `{ kind: "absent" }`；基线是**显式入参**，帧上只有目标文档那一格（帧上没有、也不该有 `dispatchBase`）
 - `LifecycleReads#brief` 的返回类型由同步改为 `(frame: FrameFacts) => Promise<BriefLanding>` —— 那一次区间读要等 git
-- `LifecycleReads#refsOf(frame: FrameFacts)` —— `refs:` 表的**唯一生产点**，一个读：它扫本轮**被评审的那一份文档**（`frame.doc`，字节经 `run/advance/reads.ts#AdvanceReads#docText` 取；帧上没有目标文档 ⇒ 空表）。判在场的规则：路径形状的 token 交 `world.exists`，`#` 段按**原样子串**判在场（无声明形态清单），两个基址先仓库根后 `packages/cdd-engine/src`。表**不**来自 brief 的正文：`AdvanceReads#brief` 渲染的是 `frame.planText`，在规格轮上那是 slug 派生出的计划、不是被评审的那份规格，所以这句的来源只能是 `frame.doc`；两个面因此读 `refsOf` 的**同一份答案**，没有第二个扫文档的读者
+- `LifecycleReads#refsOf(frame: FrameFacts): string` —— **同步**的一格（只读本地文档与 `world.exists`，不等 git）：`refs:` 表的**唯一生产点**，一个读：它扫本轮**被评审的那一份文档**（`frame.doc`，字节经 `run/advance/reads.ts#AdvanceReads#docText` 取；帧上没有目标文档 ⇒ 空表）。判在场的规则：路径形状的 token 交 `world.exists`，`#` 段按**原样子串**判在场（无声明形态清单），两个基址先仓库根后 `packages/cdd-engine/src`。表**不**来自 brief 的正文：`AdvanceReads#brief` 渲染的是 `frame.planText`，在规格轮上那是 slug 派生出的计划、不是被评审的那份规格，所以这句的来源只能是 `frame.doc`；两个面因此读 `refsOf` 的**同一份答案**，没有第二个扫文档的读者
 - `run/advance/lifecycle.ts#BriefLanding` 新增**三格**：`readonly refs?: string`（`refsOf` 的答案，表本身、不是字节的再解析）· `readonly reach?: string` · `readonly hot?: string`。brief 的字节只有一处组：`run/advance/reads.ts#AdvanceReads#brief` 把这三格**追加到** `surface/render/brief.ts#BriefRenderer#render` 答出的字节**末尾**，顺序固定 `refs:` → `reach:` → `hot:`、各占自己的段落（段落之间一个空行）；插入点因此是「渲染输出的末尾」，与 `## Notes` 是否出现无关 —— 生产路径的 notes 参数恒为 `[]`，那个标题在每一份落地的 brief 上都不印。`BriefRenderer#render` 的第四个参数不承载这三样，渲染侧不二次拼装。预览面不走 brief：`run/index.ts#Run#previewOf` 调同一个 `refsOf(frame)`、把它答出的表原样搬进 pass 支的 `refs` 格（`surface/render/preview.ts#Preview.passBlock` 摆一行）—— 一个轮次哪怕不落 brief（doc 线与 branch 线就是这样），`--dry-run` 也拿得到这张表；`reach` 与 `hot` 两格只进 wave 面的 brief，预览面不搬它们。预览侧不另判一次在场、也不读 brief 的字节
 - `reach:` 段（**只给 wave 面的 brief**）：`docGrowthOf(frame, 上一轮的 base)` 的 `changedLines` 的 token → 计划里其余含它的行；段落本身落在 `BriefLanding.reach` 这一格，与 `refs` 同一次答案
 - `DispatchFace.doc?: RoundDocGrowth` 一格 —— 由 `run/advance/lifecycle.ts#Lifecycle#faceOf` 从 `record.docGrowth` 照搬（不判条件）：这一格的所有者是本任务，Task 4 不声称它；胶囊那一行的打印者归 Task 7
@@ -436,11 +440,11 @@ Task 4, Task 7
 - `hot:` 只走本线自己的载体 — checkable: 同一 slug 里另一条线（同一篇计划上的 `plan-review-*` 那一族）在同一 `section` 上也命中时，这条 wave 线的 brief 不出现该 `hot:` 行 —— 排除的是**线的边界**，不是篇的边界（两条线可以判同一篇）；宿主 `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts`，把聚合的记录来源换成板面的跨线收集器 `run/ledger/ledger.ts#Ledger#nodeRecordsOf` 时那一条必红
 - `hot:` 的行形两态各有字节 — checkable: 那一堆的 finding 带 `line` 时行尾印升序的 ` · lines …` 一格，一条 `line` 都不带时整格不出现、行尾停在 `rounds`；宿主 `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts` 的既有 pin 是这两态的见证，改行形时它先红
 - `reach:` 的名单有界 — checkable: 行号名单至多 12 个，超出时先列前 12 个、其后接 `… · <N> total`（`N` 是那个 token 在目标文档里被其余行提到的总行数）；一个被多行提到的 token 印出的名单不随文档长度增长
-- `Lifecycle#land` 的调用点加 `await` — checkable: 全仓没有同步消费 `LifecycleReads#brief` 的调用点
+- 两个异步读的调用点各加 `await` — checkable: 全仓没有同步消费 `LifecycleReads#brief` 的调用点，也没有同步消费 `LifecycleReads#docGrowthOf` 的调用点（记账那一处与 `reach:` 那一处都 `await`）；把其中一处改回同步调用时 `tsc` 报错
 - `refs:` 扫的是被评审的那一份文档 — checkable: 一个 spec 轮（`frame.doc` 是那份规格、`frame.planText` 是它派生出的计划）的 `--dry-run` 把**规格**里那个过期的 token 列为 unresolved 并给出它的宿主行；成对的一侧是一条 wave 轮，它的判定目标与 `frame.doc` 同为那份计划，表列的是计划自己的 token。改 `refsOf` 的那一次读，两个面同时变
 - `refs:` 表在预览面与 brief 面各印一次 — checkable: 轮次 brief 与 `--dry-run` 各印一张 `refs:` 表，两处读 `refsOf` 的同一份答案 —— brief 的追加读 `BriefLanding.refs`，`Run#previewOf` 调同一个读、把它答出的表原样搬进 `PreviewPass` 的 `refs` 格（不是自己再判一次在场，也不为一张表去组一份不落地的 brief），`Preview.passBlock` 只摆行。成对的一侧是一份桩 `refsOf` 答出含某个 token 的表 ⇒ 落地的 brief 与预览印出的那一行逐字节相等，而 `Run#previewOf` 里没有第二次 `world.exists` 调用；一条不落 brief 的 spec 轮同样印得出一张表
 - 三样材料在 brief 的字节里各有一处 — checkable: 一条 `refs` / `reach` / `hot` 三格都非空的轮，落地的 brief 在渲染输出末尾依次含 `refs:` → `reach:` → `hot:` 三段、各成一个段落，且不含 `## Notes` 标题；同一轮 `--dry-run` 印的那张表与 brief 那张逐字节相等，`AdvanceReads#brief` 之外没有第二处拼这三样
-- 同批更新类型检查得到的字面量 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 绿，`packages/cdd-engine/src/run/advance/__tests__/advance.test.ts` 里那个 `LifecycleReads` 字面量带上 `docGrowthOf` · `refsOf` 与改后的异步 `brief`（不靠 `as` 断言绕过）
+- 同批更新类型检查得到的字面量 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 绿，`packages/cdd-engine/src/run/advance/__tests__/advance.test.ts` 里那个 `LifecycleReads` 字面量三格各按声明的形状实现 —— 异步的 `docGrowthOf` 答 `Promise<DocGrowthRead>`、同步的 `refsOf` 答 `string`（与两个异步读不同组）、改后的异步 `brief` 答 `Promise<BriefLanding>`（不靠 `as` 断言绕过）
 - 零新增门 — checkable: 规则表不新增一行
 
 #### Acceptance
@@ -500,3 +504,4 @@ Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 10
 | v0.10 | 2026-12-01 | branch 轮修 —— 评审五条 warn 全按裁定落文：`hot:` 的**范围邻臂**补进 `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts`（同一 slug 另一条线在同一 `section` 上也命中时它不参与聚合；把记录来源换成板面跨线收集器那一条必红）· 结构腿拒绝的**通道臂**补进 `packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts`（带锚行 · 裸 `cdd <verb>:` 行 · 无 row 的 double-gap 三格），Task 5 的 Files 与 Steps 同批登记 · `.changeset/p46-round-end.md` 补载体三态收紧的四处后果（胶囊 `handoff:` 格 · 板面产物清单 · 孤儿面 · fix 轮请求载体），并写明「载体不在盘上仍是缺席、旧记录不回填」· `#561` 的规格侧欠账写成可照抄的字节（§11 那一句回填成路由断言，§3.1 已由 spec v2.30 回填），回填归编排者 · `AGENTS.md` 那条仓库级约定登记为随行治理变更（phase-external · 用户当轮要求 · 未占本相位任何任务验收），宪章收口行与 PR 正文两处记录归编排者。 | [human] · Claude Opus 5 |
 | v0.11 | 2026-12-01 | docs-fix 九轮 —— 评审五条 warn 全按裁定落文：`#561` 的规格侧回填字节改按**已实现的路由断言**写 —— 编辑过 `frame.doc` 的那一轮落在闭合类（判据是 `NextRoutes#onExitSide`：闭合的 doc 线交出的是 `PIPELINE_NEXT` 那一行自己的跳，`routeClosed` 对跳答假）、`hop` 为 `null`、`reason` 是 `closed-line`，成对的反向臂回到 `{ kind: "review" }` 且 `reason` 是 `doc-drift`，未编辑的那一轮就是那次 reopen；回填字节 · Step · Acceptance 三处不再点名闭合类的具体成员 · Task 5 的「规格侧待回填」bullet 删除（§3.1 已由 spec v2.30 回填，不再引用一句已经不在的句子）· Task 9 的派发前界线补成四族（七行带锚 · 两条裸 `cdd <verb>:` 行 · double-gap 那一句与它同走裸锚的理由 · 行腿拒绝），不写个数收尾 · Task 10 的 `hot:` 行形补上实现已在印的那一格 ` · lines <n>[, <m>…]`（一条 `line` 都不带时不出现），两态的 pin 写成一步，「`line` 不进键」那半保留。 | [human] · Claude Opus 5 |
 | v0.12 | 2026-12-01 | branch 轮修 —— 评审两条 warn 按编排者的裁定落文：`#561` 的验收侧欠账从「spec 一条」扩成**三处同批回填**，每处字节可照抄 —— spec `### Acceptance criteria` 的「`#561` 的调用点测试在（成对）」一条、宪章 P46 相位行的验收格 ⑮、同一行设计格 ⑮ 的末句；三处一律按**路由 + `reason` 词**写（编辑了 `frame.doc` 的 fix 收口时 `route` 落在闭合类、`reason` 是 `closed-line`；未编辑的那一轮 `touchedDoc` 答假、`route` 回到 `{ kind: "review" }` 且 `reason` 是 `doc-drift`）—— 写成 `next:` 那一行的值的那种旧说法不再出现，行字节仍不进断言 · `.changeset/hotfix-touched-doc-path.md` 的欠账句改成完成时并点名宿主（`reads.test.ts` 的 `touchedDoc` 单元臂 + `advance.test.ts` 的路由对臂）。回填归编排者，本文件的写权只到登记字节。 | [human] · Claude Opus 5 |
+| v0.13 | 2026-12-01 | docs-fix 十轮 —— 评审两条 warn 按编排者的裁定落文：Task 8 的 `#### Produces` 与 `#### Steps` 各补两条 —— 测量产物写明**按哪几个规则 id 分别测**（`change-history-row-shape` 归零，`presence` · `cross-doc-chain` · `change-history-version-unique` 三条各自计数不变）与**读数的出处**（哪一列是本相位的实测读数、哪一列是注册时转引的 issue 读数），`#### Acceptance` 那条成对臂因此读得出来 · `LifecycleReads#docGrowthOf` 的声明改成 `(frame: FrameFacts, base: string \| null): Promise<DocGrowthRead>` —— 它 `await` `env/vcs/git.ts#GitClient#diffOf`，与 `brief` 同族；裁定写的类型名是 `DocGrowthAnswer`，树里 `run/advance/lifecycle.ts` 声明的是 `DocGrowthRead`，按树写；`refsOf` 明写同步（答 `string`、不等 git），同批把那条类型字面量步与 `await` 步拆开写（`refsOf` 同步、`docGrowthOf` 与 `brief` 异步，三格不再同组）。 | [human] · Claude Opus 5 |

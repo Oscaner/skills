@@ -360,7 +360,7 @@ export interface LifecycleLedger {
  *  wires from `env/`, `docs/` or `surface/`, so this file assembles nothing itself. */
 export interface LifecycleReads {
   /** The gate context of this dispatch (the plan graph, the ledger fact bundle, the document
-   *  target and the four station rows). */
+   *  target and the station rows). */
   readonly preflight: (frame: FrameFacts, holding: InFlightState) => PreFlightContext;
   /** The child's frame — the argv, the environment and the log's coordinate — or the
    *  refusal of an EMPTY rendered prompt, which names the brief the round was measured

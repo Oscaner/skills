@@ -11,7 +11,7 @@
 //               artifact identities. Its sentence: one fact, one home — one record written
 //               from one place.
 //   gate/     — refusal and authorization: the one closed gate row set (the structural
-//               legs and the four pre-dispatch stations), the tree-level refusal fact with
+//               legs and the pre-dispatch stations), the tree-level refusal fact with
 //               its two expiry triggers, and the takeover's three legs. Its sentence: a
 //               refusal is a fact about the TREE, never about a round, and at most one
 //               stands at a time.

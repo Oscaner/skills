@@ -8,7 +8,7 @@
 //
 // The families, one per face:
 //   · `capsule`  — the capsule's stations, slots and status vocabulary;
-//   · `refusal`  — the `CDD_BLOCKED:` face: the anchor, the four refusal stations (the
+//   · `refusal`  — the `CDD_BLOCKED:` face: the anchor, the refusal stations (the
 //                  gate's own `RowStation` SET, keyed by that type so a station the gate
 //                  adopts cannot be missing here), the five refusal reasons (two of them
 //                  references into the in-flight family — the held report and the
@@ -168,9 +168,13 @@ export interface RefusalWords {
   readonly prefix: string;
   /** The station → conclusion join. */
   readonly join: string;
-  /** The four pre-dispatch stations' own words, keyed by the gate's set: a station the gate
+  /** The pre-dispatch stations' own words, keyed by the gate's set: a station the gate
    *  adopts must be named here or the table does not type-check. */
   readonly stations: Readonly<Record<RowStation, string>>;
+  /** The `skill-ref` station's sentence template — `{keys}` renders the reference keys that
+   *  resolve to no install row. The keys are named because the station's whole judgment is
+   *  "which key has no home", and a bare station name would withhold it. */
+  readonly skillRef: string;
   /** The five named reasons' words, keyed by the gate's own reason set. The `held` row is
    *  the in-flight report's TEMPLATE — a renderer fills it through `Words#inFlightHeld` and
    *  never prints it raw — and `corrupt-record` is the in-flight family's corrupt-lock
@@ -456,14 +460,17 @@ export const WORDS = {
   refusal: {
     prefix: "CDD_BLOCKED:",
     join: " · ",
-    /** The four stations' words. The station word IS the row's own name, so the row set and
-     *  the printed vocabulary cannot disagree. */
+    /** The stations' words. The station word IS the row's own name, so the row set and the
+     *  printed vocabulary cannot disagree. */
     stations: {
       "no-host": "no-host",
       carrier: "carrier",
       "dispatch-input": "dispatch-input",
       artifact: "artifact",
+      "skill-ref": "skill-ref",
     },
+    skillRef:
+      "reference key(s) {keys} resolve to no install row — the plugin that ships them is missing from the install contract, so the dispatch is refused before a child exists",
     /** The five named reasons — each row is the sentence the reason stands for. Two rows are
      *  NOT a sentence but the in-flight family's own word: `held` is the held report's
      *  template (the gate's detail for that reason is the report filled from the record's
@@ -771,8 +778,8 @@ export class Words {
     return WORDS.refusal.stations[station];
   }
 
-  /** One gate ROW's word — the four stations have rows in the table; the structure legs are
-   *  their own names (the gate's closed vocabulary IS the printed word). */
+  /** One gate ROW's word — the stations have rows in the table; the structure legs are their
+   *  own names (the gate's closed vocabulary IS the printed word). */
   refusalRow(row: PreFlightGateName): string {
     return (WORDS.refusal.stations as Readonly<Record<string, string>>)[row] ?? row;
   }

@@ -10,11 +10,12 @@
 // workspace, the host from `env/process`, the plan text from the injected read, the git facts
 // from `env/vcs`, and the round-context declarations from the injected prompt band.
 //
-// The four pre-dispatch stations are judged HERE because this is the producer of their input
+// The pre-dispatch stations are judged HERE because this is the producer of their input
 // face: `no-host` reads the detected host, `carrier` reads the requested carrier's integrity,
 // `dispatch-input` reads the round-context declarations' exigibility arms against the value
-// record, and `artifact` reads the ruling sidecar's own name judgment. All four answer the
-// same closed `RowStation` vocabulary the gate refuses on.
+// record, `artifact` reads the ruling sidecar's own name judgment, and `skill-ref` resolves
+// every reference key to an install row of the plugin roster. All of them answer the same
+// closed `RowStation` vocabulary the gate refuses on.
 //
 // Rule zero (over the 200-line class limit): this class is the one adapter from the assembled
 // four slices to ONE interface (`LifecycleReads`). Every member reads the same handful of
@@ -40,7 +41,8 @@ import type { DocWorld } from "../../docs/world.ts";
 import type { Paths } from "../../env/index.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
 import type { Clock } from "../../env/process/clock.ts";
-import { isHostId } from "../../env/process/host.ts";
+import { isHostId, REF_KEYS } from "../../env/process/host.ts";
+import { PluginRoster } from "../../env/provision/plugins.ts";
 import type { GitClient } from "../../env/vcs/git.ts";
 import { RoundLogLayout } from "../../env/workspace/round-log.ts";
 import type { Workspace, WriteOutcome } from "../../env/workspace/workspace.ts";
@@ -135,6 +137,8 @@ export interface StationWording {
   readonly join: string;
   /** The `no-host` station's whole sentence. */
   readonly noHost: string;
+  /** The `skill-ref` station's sentence template — `{keys}` is the unresolved key list. */
+  readonly skillRef: string;
   readonly dispatchInput: {
     readonly station: string;
     readonly segment: string;
@@ -462,8 +466,8 @@ export class AdvanceReads implements LifecycleReads {
   // the gate context
   // -------------------------------------------------------------------------
 
-  /** The gate context of one dispatch: the four station rows, the plan/ledger bundle, the
-   *  judged document and the tree's occupancy. */
+  /** The gate context of one dispatch: the station rows, the plan/ledger bundle, the judged
+   *  document and the tree's occupancy. */
   preflight(frame: FrameFacts, holding: InFlightState): PreFlightContext {
     this.#frame = frame;
     const artifact = this.#artifactOf(frame);
@@ -967,17 +971,17 @@ export class AdvanceReads implements LifecycleReads {
 
   /** Whether one wave frame has an input face at all — the plan's derived open batch is the
    *  wave the dispatch would run, and an empty one means the request names no batch: no `WAVE`
-   *  cell, no brief, nothing for the four station rows to judge. */
+   *  cell, no brief, nothing for the station rows to judge. */
   static #hasOpenBatch(frame: FrameFacts, pipeline: Pipeline): boolean {
     if (frame.graph === null) return false;
     return frame.graph.frontier(pipeline.closedTasks()).length > 0;
   }
 
-  /** The four pre-dispatch stations, in the gate's declared order — every violation in one
-   *  pass, so a refused round is repaired once instead of one row per dispatch. Null when the
-   *  face has NO input face: a wave dispatch whose derived open batch is empty names no
-   *  `WAVE` cell and no brief, so the four rows judge nothing and stand down (the line leg
-   *  owns that request — a station refusing the empty cells would mask it). */
+  /** The pre-dispatch stations, in the gate's declared order — every violation in one pass,
+   *  so a refused round is repaired once instead of one row per dispatch. Null when the face
+   *  has NO input face: a wave dispatch whose derived open batch is empty names no `WAVE`
+   *  cell and no brief, so the station rows judge nothing and stand down (the line leg owns
+   *  that request — a station refusing the empty cells would mask it). */
   #stationsOf(
     frame: FrameFacts,
     values: Readonly<Record<string, string>>,
@@ -994,6 +998,13 @@ export class AdvanceReads implements LifecycleReads {
     if (inputDetail !== null) rows.push({ station: "dispatch-input", detail: inputDetail });
     const artifactDetail = this.#artifactDetailOf(artifact);
     if (artifactDetail !== null) rows.push({ station: "artifact", detail: artifactDetail });
+    const unresolved = PluginRoster.unresolved(REF_KEYS);
+    if (unresolved.length > 0) {
+      rows.push({
+        station: "skill-ref",
+        detail: this.#o.wording.skillRef.replace("{keys}", unresolved.join(", ")),
+      });
+    }
     return rows;
   }
 

@@ -276,6 +276,7 @@ export class RouteRenderer {
       case "carrier":
       case "dispatch-input":
       case "artifact":
+      case "skill-ref":
         return words.refusalRow(gate);
       default: {
         const unclassified: never = gate;

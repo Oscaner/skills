@@ -71,7 +71,7 @@ export interface RefusalFacts {
   readonly cycle: number;
   /** The attempt the refused dispatch would have consumed (same sense as `cycle`). */
   readonly attempt: number;
-  /** Which row refused — the gate's own row set (nine values), so every refusal names a row
+  /** Which row refused — the gate's own row set, so every refusal names a row
    *  the gate can actually judge. */
   readonly station: PreFlightGateName;
   /** The row's conclusion as DATA — ONE line, never led by the station word (the station is

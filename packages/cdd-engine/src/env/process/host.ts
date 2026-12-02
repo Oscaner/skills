@@ -145,14 +145,14 @@ export const DISPATCH = {
   },
 } as const satisfies DispatchTable;
 
-/** Every cross-skill reference key the engine dispatches to or names in a prompt. */
+/** Every cross-skill reference key the engine dispatches to or names in a prompt. Every key
+ *  belongs to ONE install row of `env/provision/plugins.ts` — the key's namespace segment IS
+ *  that row's `name`, which is what the pre-dispatch `skill-ref` station resolves. */
 export const REF_KEYS = [
-  "superpowers:brainstorming",
-  "superpowers:writing-plans",
-  "superpowers:finishing-a-development-branch",
   "mattpocock-skills:implement",
   "mattpocock-skills:code-review",
   "mattpocock-skills:grilling",
+  "mattpocock-skills:pr",
   "kairos:cdd-design",
   "kairos:cdd-spec-writer",
   "kairos:cdd-plan",

@@ -402,6 +402,7 @@ export class Boot {
     return {
       join: refusal.join,
       noHost: refusal.noHost,
+      skillRef: refusal.skillRef,
       dispatchInput: refusal.dispatchInput,
       artifact: refusal.artifact,
       identityWords: (round) => words.identityWords(round),

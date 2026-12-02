@@ -905,6 +905,7 @@ const CDD_BLOCKED_GATES: readonly string[] = [
   "carrier",
   "dispatch-input",
   "artifact",
+  "skill-ref",
 ];
 
 /** The entries a shell calls — every one injected by the composition root, none constructed

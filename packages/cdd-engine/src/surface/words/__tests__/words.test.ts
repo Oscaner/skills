@@ -1,7 +1,7 @@
 // packages/cdd-engine/src/surface/words/__tests__/words.test.ts
 // The word table's pins, one group per fact it owns:
 //
-//   · the refusal sets — the four stations ARE the gate's own set (members of its row set,
+//   · the refusal sets — the stations ARE the gate's own set (members of its row set,
 //     never a set beside it), every named reason has its row, and the two rows that ARE an
 //     in-flight word (`held`, `corrupt-record`) reference the family rather than repeat it;
 //   · the `checked:` face — the five in-flight state rows, and the fourth state NOT among

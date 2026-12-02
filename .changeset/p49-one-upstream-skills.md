@@ -22,6 +22,11 @@ kairos references one upstream instead of two, and each flow owns the writing it
   state one upstream package, drop the superpowers install row, point at the first two rows as
   the install contract and call the flag's base the core two. Nothing to uninstall on a tree that
   already carries superpowers.
-- **`cdd-docs-review` points at twelve obligation ids**, its four old "eight" readouts included;
+- **`cdd-docs-review` points at twelve obligation ids** — its old "eight" readouts move in
+  the same pass (`description:` · **Dispatch round** · **Author-side self-check** · the
+  obligation block's head · invariant I1);
   the three-face judgment, the failure catalogue, the eleven questions and the three negative
   rules are byte-unchanged.
+- **`cdd-dev` names the whole refusal channel.** The `CDD_BLOCKED_GATES` roster that
+  instruction spells out one row at a time gains `skill-ref`, so the pre-dispatch refusal
+  face a dispatcher reads about is the set the engine actually carries.

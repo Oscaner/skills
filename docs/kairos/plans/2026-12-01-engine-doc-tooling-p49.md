@@ -62,10 +62,10 @@ none
 superpowers 从引用键与安装契约里整块退场、`mattpocock-skills:pr` 入册；派发前多一个 `skill-ref` 站点，解析不到的键走 `refused:` 而不是静默派发；站点计数的散文不再写个数。
 
 #### Files
-packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/env/provision/plugins.ts · packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/gate/__tests__/gate.test.ts · packages/cdd-engine/src/run/gate/refusal.ts · packages/cdd-engine/src/surface/render/route.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/run/advance/next.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/bin.ts
+packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/env/provision/plugins.ts · packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/gate/__tests__/gate.test.ts · packages/cdd-engine/src/run/gate/refusal.ts · packages/cdd-engine/src/surface/render/route.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/run/advance/next.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/bin.ts · packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/tests/skill-surface-consistency.test.ts
 
 #### Consumes
-`REF_KEYS` 十二项 · `PreFlightGateName` 的闭集与 `PRE_FLIGHT_GATE_NAMES` · `ProvisionStep` 的安装登记 · `RouteRenderer#rowWord` 的穷尽读 · `rowsOf` 的逐面行集
+`REF_KEYS` 的键集 · `PreFlightGateName` 的闭集与 `PRE_FLIGHT_GATE_NAMES` · `ProvisionStep` 的安装登记 · `RouteRenderer#rowWord` 的穷尽读 · `rowsOf` 的逐面行集
 
 #### Produces
 - `REF_KEYS`：superpowers 三键不在，`mattpocock-skills:pr` 在册
@@ -75,6 +75,7 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/env/provi
 - 一个「引用键 → 安装项」的解析面，粒度钉死为**命名空间 → 安装行**：`REF_KEYS` 的键按 `:` 前的命名空间段归属 `PLUGINS` 的一行（`PluginRow` 只有 `name` · `tier` 与两条宿主命令形状，没有逐技能清单），解析不到 ⇒ `refused: skill-ref`。**不在引擎里造第二份 `REF_KEYS` 明细表**——同一事实写出两个家，就是本相位自己在删的那种漂移
 - 那份待解析的键集是 `run/advance/reads.ts#AdvanceReadsOptions` 的一个**读函数** `refKeys`（与 `host` · `planText` · `baseBranch` 同形）：站点判定的输入由步骤注入、`bin.ts` 交出 `REF_KEYS`，于是「一个键没有安装行」在测试里可以真到达，而不必改模块常量（两个模块常量今天一致，不注入就没有任何臂走进 `replace("{keys}", …)` 那一支）
 - 站点计数的散文不再出现个数：`the four (pre-)dispatch stations` 一族 · 逐面行数 · `run/gate/refusal.ts#RefusalFacts.station` 注释里的行集个数（**删数，不改数**——那个集合的身份住在 `preflight.ts#PreFlightGateName` 与它的运行时伴生 `PRE_FLIGHT_GATE_NAMES`，散文里的数字是它的第二个家）
+- `cdd-dev` 的名册补上 `skill-ref`：`CDD_BLOCKED_GATES` 的第二处读者就是那份指令文档，它逐行点名该通道的面，本相位给集合加行却没有派活给它。名册与 `surface/index.ts#CDD_BLOCKED_GATES` 判**集合相等**，由 `packages/kairos/tests/skill-surface-consistency.test.ts` 的一条派生臂承担——引擎持集合、指令文档逐行读它，是一条可派生的一致性；两个裸动词行（`graph` · `plan-ledger`）留在名册外也由同一条臂的反向判住
 
 #### Steps
 - `REF_KEYS` 删三键、加 `mattpocock-skills:pr` —— checkable: `grep -c "superpowers:" packages/cdd-engine/src/env/process/host.ts` 为 0 且该常量含 `mattpocock-skills:pr`
@@ -86,9 +87,10 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/env/provi
 - `run/gate/refusal.ts#RefusalFacts.station` 的注释**删掉行集个数，不改写成一个新数**：那个集合的身份住在 `preflight.ts#PreFlightGateName` 与 `PRE_FLIGHT_GATE_NAMES`，注释里的数字是它的第二个家，`skill-ref` 一入册它就旧了 —— checkable: `grep -c 'nine values' packages/cdd-engine/src/run/gate/refusal.ts` 为 0，且该注释仍点名集合（`PreFlightGateName`），`PRE_FLIGHT_GATE_NAMES` 的成员枚举完整（这是本相位在自己身上适用 `count-is-not-identity`：删数，不改数）
 - **一次真派发（探针，不是 review 轮）**：以 `/skill:cdd-docs-review` 派发一次，问「同一事实的第二处是哪几类」—— checkable: 孩子的回答同时含 `bilingual README pair` 与 `doc comment`；`--dry-run` 不算（它从不派发子进程）
 - 跑引擎套件 —— checkable: `pnpm -C packages/cdd-engine exec vitest run` 绿
+- `cdd-dev` 的名册补上 `skill-ref` 并配派生臂 —— checkable: `grep -c 'skill-ref' packages/kairos/skills/cdd-dev/SKILL.md` 为 1，且 `pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts` 绿；成对两向：把那行名册里的 `skill-ref` 删掉 ⇒ 红，把裸动词行 `graph` 加进名册 ⇒ 也红（集合相等，不是包含）
 
 #### Acceptance
-三键零残座 · `pr` 在册 · 解析粒度是命名空间 → 安装行，引擎里没有第二份 `REF_KEYS` 明细 · `skill-ref` 是闭集成员且可红（临时把 `superpowers:*` 键加回 `REF_KEYS` ⇒ 拒；`kairos:no-such-skill` 不算反臂——按命名空间它落到 `kairos` 行）· `skill-ref` 是 `ROW_STATIONS` 成员而非结构行（`PreFlight.isStation` 为真，随其余站点一次判定）· `skill-ref` 的拒绝句只有一个家（词表模板），`StationWording` 与 `Boot#wordingOf` 同批接上，缺安装项时报文含该句与解析不到的键（键集由 `refKeys` 读函数注入，两个方向各有臂：注入一个无安装项的键 ⇒ 该行出、句子被填、`{keys}` 零命中；默认键集全可解析 ⇒ 该行不出） · 闭环静态臂是 `PRE_FLIGHT_GATE_NAMES` 的成员读（锁住的树上也能读），`--dry-run` 的 `checked:` 面只在空闲树上冒烟 · 计数散文的三条臂并存且各自零命中：主干 grep（`grep -rni "the four.*station"`，大小写不敏感）· 闭集字面逐条（不用正则近似）· `plan dispatch nine`——**族由前两条的并集量出**（主干在每条字面上答零，字面表不收主干，上一轮评审量出的幸存者正是这样漏掉的），`run/gate/refusal.ts#RefusalFacts.station` 的行集个数删而不改写，而 `PRE_FLIGHT_GATE_NAMES` 的成员枚举仍完整 · 探针派发的回答含两个正文独有 token · `tsc` 与引擎套件绿
+三键零残座 · `pr` 在册 · 解析粒度是命名空间 → 安装行，引擎里没有第二份 `REF_KEYS` 明细 · `skill-ref` 是闭集成员且可红（临时把 `superpowers:*` 键加回 `REF_KEYS` ⇒ 拒；`kairos:no-such-skill` 不算反臂——按命名空间它落到 `kairos` 行）· `skill-ref` 是 `ROW_STATIONS` 成员而非结构行（`PreFlight.isStation` 为真，随其余站点一次判定）· `skill-ref` 的拒绝句只有一个家（词表模板），`StationWording` 与 `Boot#wordingOf` 同批接上，缺安装项时报文含该句与解析不到的键（键集由 `refKeys` 读函数注入，两个方向各有臂：注入一个无安装项的键 ⇒ 该行出、句子被填、`{keys}` 零命中；默认键集全可解析 ⇒ 该行不出） · 闭环静态臂是 `PRE_FLIGHT_GATE_NAMES` 的成员读（锁住的树上也能读），`--dry-run` 的 `checked:` 面只在空闲树上冒烟 · 计数散文的三条臂并存且各自零命中：主干 grep（`grep -rni "the four.*station"`，大小写不敏感）· 闭集字面逐条（不用正则近似）· `plan dispatch nine`——**族由前两条的并集量出**（主干在每条字面上答零，字面表不收主干，上一轮评审量出的幸存者正是这样漏掉的），`run/gate/refusal.ts#RefusalFacts.station` 的行集个数删而不改写，而 `PRE_FLIGHT_GATE_NAMES` 的成员枚举仍完整 · 探针派发的回答含两个正文独有 token · `cdd-dev` 的 `CDD_BLOCKED_GATES` 名册与引擎的通道行集**逐行相等**（派生臂，成对两向：漏一行 ⇒ 红，把裸动词行点进来 ⇒ 也红）· `tsc` 与引擎套件绿
 
 #### DependsOn
 none
@@ -211,7 +213,7 @@ Task 2 的 `plugins.ts` 退场与 Task 5 的 `cdd-close` 改动 · 规格 §6.2 
 - `AGENTS.md`：上游那句收窄为一个上游、一个引用家族
 - 图源 `architecture.{en,zh-CN}.json` 的 `sublabel` 只列一个上游，`pnpm run emit` 重生 HTML
 - `scripts/emit.ts` 的 marketplace 描述同批改准
-- `.changeset/` 两条：`cdd-engine` minor 与 `kairos` minor，正文各写自己的面与迁移面
+- `.changeset/` 两条：`cdd-engine` minor 与 `kairos` minor，正文各写自己的面与迁移面；正文写集合成员而不写个数——`cdd-docs-review` 那五处旧 `eight` 读数逐处点名，`REF_KEYS` 那一条只点名退场的家族与入册的键，都不给计数
 
 #### Steps
 - 逐面改 kairos README 两语五件（首句只写一个上游 · 行数指面句 · 表行 · `core three` 改 `core two` · 共存段的语法示例改 `/mattpocock-skills:*`） —— checkable 两半并存：① **文件级**零 `superpowers`——`grep -c superpowers README.md README.zh-CN.md packages/kairos/README.md packages/kairos/README.zh-CN.md` 四行读数各为 0（`43a527ff` 已把共存段示例换成 `/mattpocock-skills:*`，本臂因此不再有例外段）；② 五件逐件读出——两语各由 `grep -cE '^\| (kairos|mattpocock-skills) \|'` 读出幸存的安装行，并逐件对上：首句只写一个上游 · 指面句指前两行 · superpowers 表行零（`grep -c '^| superpowers |'`）· `core three` 改 `core two` · 共存段示例为 `/mattpocock-skills:*`，同页一致与两语一致各自成立。**这两半在本树上已绿**（`10a6033f` 落了安装契约面、`43a527ff` 落了共存段示例），故这条臂读作**回归护栏**：它判的是这五件不被后续改写带回去，这一步的交付因此是「保住并逐件读准」，不是「把它们变绿」
@@ -269,3 +271,4 @@ Task 1 · Task 2
 | v0.9 | 2026-12-01 | 评审 r6（`doc-drift` 重开）三条全部落稿（0 blocker + 3 warn），三条同一形状——臂在步骤跑之前就绿，于是判不了这一步做了没有：Task 6 的根 README 步补成三件读数（两语一致 · 首句的同页一致 · 表行零命中），Acceptance 与步骤对齐、只声明步骤真正承载的读数（kairos 与根不再同形）· Task 6 的图源步改为源与产物各读一次（两份 JSON 源与两份重生 HTML 各零 `superpowers`），`emit` + `emit:check` 降为相邻的派生半 · Task 5 的 `finish?` 步改读四个选项各自的**做法段**，四个选项词与严格 typed-discard 门写成「本来就有的、本步不改」的成对臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.10 | 2026-12-01 | **分支终审 r1 的两条编排者侧改动**：① Task 6 的 Produces 与 Acceptance 按已落地的树改准——共存段的语法示例已由 `43a527ff` 换成 `/mattpocock-skills:*`，于是四条 README 文件各零 `superpowers`，计划里那句「留在两语里」的例外取消（这是一次**事实对齐**，不是新增交付）· ② 追加 **Task 7**：`surface/index.ts#CDD_BLOCKED_GATES` 是同一站点集合的第五个手工副本，本相位把 `skill-ref` 手抄进去而那个文件不在 Task 2 的写权面里；另三处都由编译器强制，只有这一处不强制、也没有臂读它。Task 2 已闭合，故按计划自己的规矩以新任务进场（`DependsOn: Task 1 · Task 2`；按 `docs/judging/task-graph.ts#batches()` 的实际派生，它与 Task 4 / Task 5 同层——`[1,2,3] · [4,5,7] · [6]`——而那两个已交付、已波次评审、已闭合，故 Task 7 单独成一批派发，不是第 4 波） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.11 | 2026-12-01 | 评审 r7（`doc-drift` 重开）三条全部落稿（0 blocker + 3 warn）：Task 6 的 kairos README 步回改准——删去「不在本臂射程（两语各保留）」那半句，条目表由四件改五件（补「共存段语法示例改 `/mattpocock-skills:*`」），臂写成文件级零 `superpowers` 加五件逐件读出，并声明两半在本树上已绿、按回归护栏读，Acceptance 的 kairos 半边同步到同一组读数 · Task 7 的臂换成一条可判的等式——`CDD_BLOCKED_GATES` 加 `export`，臂现算 `PRE_FLIGHT_GATE_NAMES` 减例外名单并断言深等，两向都可红，不再要求「仿真站点 +1」（常量在模块加载时算定，push 落在派生之后，那一半在正确实现上就红） · v0.10 行的波次说法改真：Task 7 与 Task 4 / Task 5 同层，那两个已闭合，故它单独成一批派发 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
+| v0.12 | 2026-12-01 | 分支终审 r2 三条 warn 全部落稿（`rejected 0`），三条是同一个形状——同一份事实的另一个读者没有人给它派活：① `cdd-dev` 的 `CDD_BLOCKED_GATES` 名册补上 `skill-ref`，该文件进 Task 2 的 Files（它是同一个集合的第二处读者，本相位漏派了它），并配一条派生臂——名册与 `surface/index.ts#CDD_BLOCKED_GATES` 判集合相等，两向可红（漏一行 · 点进裸动词行），住 `packages/kairos/tests/skill-surface-consistency.test.ts` 的 ⑲ 臂；② `mattpocock-skills:pr` 的 pin 落在 `env/process/__tests__/process.test.ts` 的 ref 臂上（与三个 `DISPATCH` ref 同形），成对臂是把它移出 `REF_KEYS` ⇒ 红；③ 两条 changeset 的计数改写为集合成员（`cdd-docs-review` 的五处旧 `eight` 读数逐处点名；`REF_KEYS` 那条删数），Task 6 的 Produces 同批写明这条写作面 · **一次出 finding 面的事实修正**：Task 2 的 Consumes 把 `REF_KEYS` 写成十二项（实为十项，十二是注册表的读数），按本相位自己的 `count-is-not-identity` 删数而不改数 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01）

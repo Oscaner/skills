@@ -28,6 +28,10 @@
 //      and a freshly generated skeleton proves the claim false. The pinned bytes are
 //      that parenthetical's own words, one arm per skill file — never the token
 //      `doc-contract`, which `cdd-spec-writer`'s `author-spec` node names legitimately.
+//   ⑲ refusal-channel roster — `cdd-dev` spells the `CDD_BLOCKED_GATES` rows out one by
+//      one; the engine owns that set (`surface/index.ts` derives it from the gate's
+//      closed row vocabulary), so the shipped roster is pinned against it row for row
+//      rather than against a typed copy.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -36,6 +40,7 @@ import { expect, test } from "vitest";
 import { DOC_ROOT_SEGMENTS } from "../../cdd-engine/src/env/paths/doc-roots.ts";
 import { REFS } from "../../cdd-engine/src/env/process/host.ts";
 import { WorkspaceRoot } from "../../cdd-engine/src/env/workspace/workspace.ts";
+import { CDD_BLOCKED_GATES } from "../../cdd-engine/src/surface/index.ts";
 
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
@@ -241,4 +246,39 @@ test("⑮ the SKILL prose carries zero hard-coded absolute root prefix", () => {
       `${path.relative(SKILLS_DIR, file)} carries an absolute root prefix — the ONE path shape is repoRoot-relative`,
     ).toBe(false);
   }
+});
+
+/** The sentence in `cdd-dev` that spells the refusal channel out row by row — the anchor
+ *  naming the channel, and the clause closing the enumeration. */
+const ROSTER_ANCHOR = "the gate rows under `CDD_BLOCKED_GATES`";
+const ROSTER_CLOSE = "— carry the anchor";
+
+/** The roster a skill spells between its anchor and its closing clause: the backticked row
+ *  names, in the order the sentence prints them (empty when either half is absent). */
+const blockedRosterOf = (text: string): string[] => {
+  const start = text.indexOf(ROSTER_ANCHOR);
+  if (start < 0) return [];
+  const tail = text.slice(start);
+  const close = tail.indexOf(ROSTER_CLOSE);
+  if (close < 0) return [];
+  return [...tail.slice(0, close).matchAll(/`([^`]+)`/g)]
+    .map((match) => match[1]!)
+    .filter((row) => row !== "CDD_BLOCKED_GATES");
+};
+
+test("⑲ cdd-dev spells every row the CDD_BLOCKED channel carries, and no row it does not", () => {
+  // The engine owns the set: `CDD_BLOCKED_GATES` derives from the gate's closed row
+  // vocabulary minus the two rows that keep their own bare `cdd <verb>:` face. The
+  // instruction document reads it out, so the roster is pinned as a set equality — a row
+  // that joins the channel unseen reddens this arm, and so does naming an excluded row.
+  const text = readFileSync(path.join(SKILLS_DIR, "cdd-dev", "SKILL.md"), "utf8");
+  const roster = blockedRosterOf(text);
+  expect(
+    roster.length,
+    "cdd-dev/SKILL.md carries no `CDD_BLOCKED_GATES` roster — the excluded face is named row by row there, and nowhere else in the shipped prose",
+  ).toBeGreaterThan(0);
+  expect(
+    [...roster].sort(),
+    "cdd-dev/SKILL.md's `CDD_BLOCKED_GATES` roster drifted from the engine's channel rows — the instruction must name every row the channel carries, and no row it does not",
+  ).toEqual([...CDD_BLOCKED_GATES].sort());
 });

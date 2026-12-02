@@ -1,11 +1,11 @@
 ---
 name: cdd-design
-description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Consumes the /superpowers:brainstorming（pi：/skill:brainstorming） flow inline as this session's baseline (one import per session), judges which program owns the change and gates on phase registration, runs grilling, and dispatches the parameterized spec-writer（/kairos:cdd-spec-writer） under one template (single-spec / phase-spec / overall charter). Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
+description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context in this session, judges which program owns the change and gates on phase registration, runs grilling, and dispatches the parameterized spec-writer（/kairos:cdd-spec-writer） under one template (single-spec / phase-spec / overall charter). Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
 ---
 
 # Kairos CDD-Design
 
-Full brainstorm flow orchestration, callable standalone — the imported brainstorm flow lands the request's design context, and the `mode?` gate then judges OWNERSHIP: does this change fall inside a registered program's charter scope? Belongs ⇒ `phase-within-program`, which gates on whether the phase is registered in the parent overall; belongs to no registered program ⇒ `new-program`, which routes straight to grilling with no inventory check.
+Full brainstorm flow orchestration, callable standalone — this flow's own `explore-context` lands the request's design context, and the `mode?` gate then judges OWNERSHIP: does this change fall inside a registered program's charter scope? Belongs ⇒ `phase-within-program`, which gates on whether the phase is registered in the parent overall; belongs to no registered program ⇒ `new-program`, which routes straight to grilling with no inventory check.
 
 **Invocation discipline** — every engine command runs as a background dispatch: launch it in the background and await the completion notification — never poll — then read the full output (stdout/stderr). Output filtering is forbidden — no piping to `tail`/`head`, no `2>&1 |`, no `EXIT=$?` capture. **Dispatch boundary** — the obligation runs both ways: a dispatched child carries every verification / build command to completion inside its own turn, never ending that turn to await a background task it launched itself — ending the turn terminates the child, so the awaited notification never arrives and the round dies half-finished while still looking successful; the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. **Round rhythm** — one review pass per dispatch; a fix round re-enters the review while the route is not done; ensure the working tree is clean before entering review (dirty → BLOCKED; the orchestrator writes no tree during dispatch). **Failure face** — cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior.
 
@@ -13,9 +13,7 @@ Full brainstorm flow orchestration, callable standalone — the imported brainst
 
 ```mermaid
 flowchart TD
-  A[run-cdd-design-session] --> B[explore-context]
-  A --> Z1((BLOCKED: upstream plugin missing))
-  B --> M{mode?}
+  A[explore-context] --> M{mode?}
   M -->|belongs to a registered program · phase-within-program| P{phase-registered?}
   M -->|belongs to no registered program · new-program| G[run-grilling-session]
   P -->|not registered| S[run-cdd-charter · sync]
@@ -32,13 +30,6 @@ flowchart TD
 ```
 
 ## Node Definitions
-
-### `run-cdd-design-session`
-
-- **Do**: Import `/superpowers:brainstorming`（pi：/skill:brainstorming）; it lands the design context this flow routes on — the request's scope and its exploration surface. It settles no mode: which program owns the change is the `mode?` gate's judgment, never the import's default
-- **Read**: nothing before the import; the import resolves the design context
-- **Exit**: Import landed → `explore-context`
-- **Fail**: Upstream superpowers plugin missing → BLOCKED (no downgrade, no skip, no inline restatement)
 
 ### `explore-context`
 
@@ -70,7 +61,7 @@ flowchart TD
 
 ### `run-grilling-session`
 
-- **Do**: Import `/mattpocock-skills:grilling`（pi：/skill:grilling）, scoped by mode: `new-program` → scope-level grilling (each candidate phase's scope / dependencies / acceptance / issue ownership, one grilling pass); `phase-within-program` → enumerate-then-grill: enumerate the requirements registered for the phase in the parent overall item by item (each requirement's status — `[Pending]` / Done / dropped), restate the full list to the user, and enter the grilling frontier several passes after the user confirms the enumerated coverage is complete. It lands the grilling outcome; the size judgment (`size?`) routes on it. Register-before-grill is guaranteed by the `phase-registered?` gate.
+- **Do**: State the alternatives before the frontier — two or three candidate approaches, each with the reason it dies (`alternatives-before-design`). Then import `/mattpocock-skills:grilling`（pi：/skill:grilling）, scoped by mode: `new-program` → scope-level grilling (each candidate phase's scope / dependencies / acceptance / issue ownership, one grilling pass); `phase-within-program` → enumerate-then-grill: enumerate the requirements registered for the phase in the parent overall item by item (each requirement's status — `[Pending]` / Done / dropped), restate the full list to the user, and enter the grilling frontier several passes after the user confirms the enumerated coverage is complete. It lands the grilling outcome; the size judgment (`size?`) routes on it. Register-before-grill is guaranteed by the `phase-registered?` gate.
 - **Read**: landed grilling outcome + the `mode?` ownership verdict + gate verdict
 - **Exit**: Grilling outcome landed → the size judgment
 - **Fail**: Grilling an unregistered phase → register-gate violation (BLOCKED upstream at `phase-registered?`)
@@ -123,7 +114,6 @@ flowchart TD
 
 | failure | behavior | reason |
 |---|---|---|
-| Upstream superpowers plugin missing | BLOCKED (install superpowers — see the kairos README's installation table) | Block policy: no silent fallback |
 | Grilling plugin missing | BLOCKED (install mattpocock-skills — see the kairos README's installation table) | Block policy: no degradation |
 | Phase inventory missing / unparseable | BLOCKED (overall-sync-failed) | Registration gate cannot run |
 | Registering with predecessor Design spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |

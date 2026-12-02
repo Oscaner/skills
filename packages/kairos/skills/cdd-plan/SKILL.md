@@ -1,6 +1,6 @@
 ---
 name: cdd-plan
-description: Independent plan-writing orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Consumes the /superpowers:writing-plans（pi：/skill:writing-plans） flow inline as this session's baseline, backfills the design spec on substantive drift before authoring, commits the authored plan before the review-fix loop, and runs the loop following the engine's next face — the engine's next directive carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-plan（pi：/skill:cdd-plan）.
+description: Independent plan-writing orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Drafts the plan from the approved spec in this session, backfills the design spec on substantive drift before authoring, commits the authored plan before the review-fix loop, and runs the loop following the engine's next face — the engine's next directive carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-plan（pi：/skill:cdd-plan）.
 ---
 
 # Kairos CDD-Plan
@@ -13,9 +13,7 @@ Writes a plan document from an approved spec, backfills the design when planning
 
 ```mermaid
 flowchart TD
-  A[run-cdd-plan-session] --> B[backfill-design]
-  A --> Z1((BLOCKED: upstream plugin missing))
-  B --> C[author-plan]
+  A[backfill-design] --> C[author-plan]
   C --> S[self-review]
   S --> K[commit-plan]
   K --> L[NEXT-LOOP]
@@ -25,17 +23,10 @@ flowchart TD
 
 ## Node Definitions
 
-### `run-cdd-plan-session`
-
-- **Do**: Import `/superpowers:writing-plans`（pi：/skill:writing-plans） to plan the approved spec; it lands the draft plan (session-call; the upstream document is not read)
-- **Read**: nothing before the import; the import plans from the approved spec and lands the draft plan
-- **Exit**: Import landed → `backfill-design`
-- **Fail**: Upstream superpowers plugin missing → BLOCKED (no downgrade, no skip, no inline restatement)
-
 ### `backfill-design`
 
-- **Do**: Check the drafted plan against the approved design. Substantive drift (factual error / missing constraint / a new implementation step the design does not cover) → **backfill the design spec first** — revise the spec + record the drift — so spec and plan agree before plan-review (the design-backfill rule). Cross-phase matters still backfill to the parent overall per Boundary rules
-- **Read**: approved spec + landed plan draft
+- **Do**: Read the approved spec, draft the plan from it, then check that draft against the approved design. Substantive drift (factual error / missing constraint / a new implementation step the design does not cover) → **backfill the design spec first** — revise the spec + record the drift — so spec and plan agree before plan-review (the design-backfill rule). Cross-phase matters still backfill to the parent overall per Boundary rules
+- **Read**: approved spec + the design decisions landed in this session
 - **Exit**: spec ↔ plan consistent → `author-plan`
 - **Fail**: Entering plan-review with an un-backfilled drift → violates the design-backfill rule
 
@@ -91,7 +82,6 @@ flowchart TD
 
 | failure | behavior | reason |
 |---|---|---|
-| Upstream superpowers plugin missing | BLOCKED (install superpowers — see the kairos README's installation table) | Block policy: no silent fallback |
 | review re-run after a closure conclusion (REVIEW_FIX / APPROVED) | Violates I1 (Review Convergence) — stop + report to user | A fix commit opens a new review, never a re-run of a closed one |
 | Entering review with an un-backfilled drift | Violates the design-backfill rule — stop + backfill first | Spec and plan must agree before review |
 | Git commit error | report + fail-open | Do not block user plan review |

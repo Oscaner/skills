@@ -38,8 +38,7 @@ const SOURCE_TOP = {
   name: "oscaner-skills",
   owner: { name: "Oscaner Miao" },
   metadata: {
-    description:
-      "Personal skill collection: superpowers/mattpocock-skills overrides and standalone skills.",
+    description: "Personal skill collection: mattpocock-skills overrides and standalone skills.",
   },
 } as const;
 

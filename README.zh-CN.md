@@ -70,12 +70,11 @@
 
 ### 会装什么
 
-`cdd init` **按序**安装三个插件，并且走该 harness 自己的命令渠道（`claude plugin *` / `pi *`），所以安装过程不会绕过它所要装入的 harness：
+`cdd init` **按序**安装这套插件，并且走该 harness 自己的命令渠道（`claude plugin *` / `pi *`），所以安装过程不会绕过它所要装入的 harness：
 
 | 插件 | 来源 |
 |------|------|
 | **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。六个 `cdd-*` 技能及 CDD 引擎 |
-| **superpowers** | 上游——[obra/superpowers](https://github.com/obra/superpowers)。工作流技能 |
 | **mattpocock-skills** | 上游——[mattpocock/skills](https://github.com/mattpocock/skills)。精准工具：`grilling`、`tdd` |
 
 上游版本遵循各自的发布节奏——`cdd init` 安装各发布方当前发布的版本。

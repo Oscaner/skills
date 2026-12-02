@@ -40,7 +40,7 @@ flowchart TD
 
 - **Do**: Run the finish menu and gate the landed outcome — the orchestration semantic gate, a human decision surface: the decision landed (merged / PR / kept / discarded) routes `close-issues`; an unrecognized outcome that exhausted the menu routes the BLOCKED terminal. The strict typed-discard gate: the literal `discard` only (case-sensitive, no leading/trailing whitespace); any other input falls back to the menu without resetting its presentation counter — 3 attempts max → BLOCKED (menu exhausted). This gate is not next-driven — the human decision is the terminal authority, and the flow ends here: no review self-loop, no engine route to consume. The menu follows the closeout backfill, and each of its four options carries its own action:
   - **merge** — merge the branch into base locally, run the tests on the merged result, and delete the branch only once they pass
-  - **PR** — push the branch and open the pull request; its body is authored under `mattpocock-skills:pr`（pi：/skill:pr） — `## Summary` · `## Evidence` · `## Merge Danger`, whose door in this repository is real (`feat → develop` a two-way door, `develop → main` a one-way one). PR selected in an environment without that plugin reports the readable missing the reference names instead of proceeding silently, and `close-issues` is still reached; PR not selected leaves the whole close-out untouched by that reference
+  - **PR** — push the branch and open the pull request; its body is authored under `mattpocock-skills:pr`（pi：/skill:pr） — `## Summary` · `## Evidence` · `## Merge Danger`, whose door in this repository is real (`feat → develop` a two-way door, `develop → main` a one-way one). What this option does when that plugin is missing lives in the Failure Modes table's row for it — cross-node failure handling has one home; PR not selected leaves the whole close-out untouched by that reference
   - **keep** — change nothing; the branch is left as it stands and the user finishes it
   - **discard** — offered only on the user's explicit request
 - **Read**: the landed finish decision
@@ -69,5 +69,6 @@ flowchart TD
 |---|---|---|
 | Tests red before merge | BLOCKED (fix tests) | Do not merge/PR a red branch |
 | Menu unrecognized input reaches the 3-attempt limit | BLOCKED (menu exhausted) | Cannot obtain user decision |
-| Merge conflict / push rejected / PR failure | implicit fail-open (stop + report; branch and base retained; user recovers then re-runs cdd-close) | Do not auto-resolve |
+| Merge conflict / push rejected / PR open failure | implicit fail-open (stop + report; branch and base retained; user recovers then re-runs cdd-close) | Do not auto-resolve |
+| `mattpocock-skills` missing while the menu selected PR | report the readable missing the reference names, open the PR with a plainly authored body, and keep `close-issues` reachable | The reference owns the body's shape, never this merge's value |
 | Closeout backfill fails (dirty tree / write error) | stop + report + fail-open | Do not enter the finish menu with an uncommitted closeout |

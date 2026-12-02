@@ -76,6 +76,16 @@ export interface ReviewDispatchRow {
   ref: string;
 }
 
+/** One fix dispatch slot — either the ref key the code-fix group resolves to, or the explicit
+ *  statement that this target's fix face carries none. The empty answer is a VALUE: a target
+ *  whose fix face carries no reference still HAS a fix face, which is not the same fact as
+ *  "this phase has no face at all". A bare `string` cannot say that — its only empty spelling
+ *  (the empty string) would be read as a reference by the frame assembler, and it is
+ *  indistinguishable from a cell nobody filled. */
+export type FixDispatchRow =
+  | { readonly kind: "ref"; readonly ref: string }
+  | { readonly kind: "none" };
+
 /** The dispatch table — the phase/type → skill-ref resolution. */
 export interface DispatchTable {
   /** The implement phase's reference key. */
@@ -88,6 +98,19 @@ export interface DispatchTable {
    *  re-pins the domain through the runtime vocabulary on the consumer side. */
   review: Readonly<
     Record<"phase-spec" | "single-spec" | "plan" | "overall" | "wave" | "branch", ReviewDispatchRow>
+  >;
+  /** The fix phase rows, keyed by the target type. The six target-type words ARE the key
+   *  domain here, spelled as a literal union rather than left open as a string map, so a row
+   *  hung on any other word is a compile error at this table's own `satisfies` rather than a
+   *  slot no frame reads; `run/dispatch/frame-assembly.ts` re-pins the domain through the
+   *  runtime target vocabulary on the consumer side. The row type is NOT the review row: the
+   *  fix face splits into two groups, and the document group carries no reference —
+   *  `FixDispatchRow` states that absence as a value instead of borrowing the review row's
+   *  ref-only shape. Which targets are documents is answered by the identity vocabulary
+   *  (`run/dispatch/values.ts#DispatchValues.#roleOf` owns that grouping), never by a second
+   *  split here. */
+  fix: Readonly<
+    Record<"phase-spec" | "single-spec" | "plan" | "overall" | "wave" | "branch", FixDispatchRow>
   >;
 }
 
@@ -129,10 +152,12 @@ export const HOSTS = {
   },
 } as const satisfies Readonly<Record<HostId, HostRow>>;
 
-/** The dispatch table — the phase/type → skill-ref resolution. The fix face carries no
- *  skill ref (its discipline rides the fix prompt's typed instructions); the six review
- *  rows split two ways, the two node faces onto the code review and the four document
- *  faces onto the document review. */
+/** The dispatch table — the phase/type → skill-ref resolution. Every face answers: the
+ *  implement face its single key, the review rows split two ways (the two node faces onto
+ *  the code review and the four document faces onto the document review), and the fix rows
+ *  split on the same grouping — the code-fix group onto the debugging discipline, whose
+ *  signal is a failing test or a reproduction, while the docs-fix group answers `none`
+ *  because its signal is a structural gate's line, already in hand. */
 export const DISPATCH = {
   implement: "mattpocock-skills:implement",
   review: {
@@ -143,6 +168,14 @@ export const DISPATCH = {
     plan: { ref: "kairos:cdd-docs-review" },
     overall: { ref: "kairos:cdd-docs-review" },
   },
+  fix: {
+    wave: { kind: "ref", ref: "mattpocock-skills:diagnosing-bugs" },
+    branch: { kind: "ref", ref: "mattpocock-skills:diagnosing-bugs" },
+    "phase-spec": { kind: "none" },
+    "single-spec": { kind: "none" },
+    plan: { kind: "none" },
+    overall: { kind: "none" },
+  },
 } as const satisfies DispatchTable;
 
 /** Every cross-skill reference key the engine dispatches to or names in a prompt. Every key
@@ -151,6 +184,7 @@ export const DISPATCH = {
 export const REF_KEYS = [
   "mattpocock-skills:implement",
   "mattpocock-skills:code-review",
+  "mattpocock-skills:diagnosing-bugs",
   "mattpocock-skills:grilling",
   "mattpocock-skills:pr",
   "kairos:cdd-design",

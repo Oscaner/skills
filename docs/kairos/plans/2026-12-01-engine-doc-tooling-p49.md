@@ -206,7 +206,7 @@ README.md · README.zh-CN.md · packages/kairos/README.md · packages/kairos/REA
 Task 2 的 `plugins.ts` 退场与 Task 5 的 `cdd-close` 改动 · 规格 §6.2 的六面清单
 
 #### Produces
-- `packages/kairos/README.md` 与 `.zh-CN.md`：安装表首句只装一个上游 · 表内 superpowers 行各删 · 「the first three rows below」改前两行 · `--include-recommends` 那句的 `core three` 改 `core two`（zh 同步）
+- `packages/kairos/README.md` 与 `.zh-CN.md`：安装表首句只装一个上游 · 表内 superpowers 行各删 · 「the first three rows below」改前两行 · `--include-recommends` 那句的 `core three` 改 `core two`（zh 同步） · 共存段的语法示例（`/superpowers:*`）改为仍在用的 `/mattpocock-skills:*`（zh 同步）
 - 根 `README.md` 与 `README.zh-CN.md`：首句不写插件个数 · 表内 superpowers 行各删
 - `AGENTS.md`：上游那句收窄为一个上游、一个引用家族
 - 图源 `architecture.{en,zh-CN}.json` 的 `sublabel` 只列一个上游，`pnpm run emit` 重生 HTML
@@ -222,10 +222,36 @@ Task 2 的 `plugins.ts` 退场与 Task 5 的 `cdd-close` 改动 · 规格 §6.2 
 - 写两条 changeset —— checkable: `pnpm exec changeset status` 的**输出**同时列出 `@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos`（同一条命令、同一份输出可判两半：只写 `kairos` 一条时它只列一个包）。**退出码抓不到这一半**：本树上零条 changeset 才让它 exit 1、一条就 exit 0，于是 `pnpm run validate` 与 `changeset status` 都放过「`cdd-engine` 的字节变了却没有账」；`version-sync` 证的是版本号收敛，它不读 `.changeset/`。可判的只有输出里的包名
 
 #### Acceptance
-六面逐面改准 · 同页一致与两语一致各自成立 · 两条 README 臂各自只声明它那一步承载的读数（kairos：「表行零命中 + 四件逐件读出」；根：「两语一致 + 首句的同页一致 + 表行零命中」），都不是文件级零 `superpowers`——共存段的语法示例留在两语里 · 图源两语与两份重生 HTML 各零 `superpowers` · `emit:check` fresh（它只证生成物新鲜），且两个 marketplace 产物的 `metadata.description` 不再点名 superpowers · 两条 changeset 各点名一个包，判据是 `pnpm exec changeset status` 的输出里两个包名同时出现（成对：只写 `kairos` 一条 ⇒ 同一份输出只剩一个包名，而 `validate` 与退出码仍绿）
+六面逐面改准 · 同页一致与两语一致各自成立 · 两条 README 臂各自只声明它那一步承载的读数（kairos：「表行零命中 + 四件逐件读出」；根：「两语一致 + 首句的同页一致 + 表行零命中」）——四个 README 文件（两份根 + 两份 kairos）各零 `superpowers`，共存段的语法示例也换成仍在用的那条上游 · 图源两语与两份重生 HTML 各零 `superpowers` · `emit:check` fresh（它只证生成物新鲜），且两个 marketplace 产物的 `metadata.description` 不再点名 superpowers · 两条 changeset 各点名一个包，判据是 `pnpm exec changeset status` 的输出里两个包名同时出现（成对：只写 `kairos` 一条 ⇒ 同一份输出只剩一个包名，而 `validate` 与退出码仍绿）
 
 #### DependsOn
 Task 2 · Task 5
+
+### Task 7: `CDD_BLOCKED_GATES` 从闭集派生，不再手抄
+
+#### Objective
+`surface/index.ts` 的 `CDD_BLOCKED_GATES` 是同一份站点集合的**第五个手工副本**：本相位把 `skill-ref` 追加进它，而那个文件不在 Task 2 的写权面里。同一件事的另外三处都由编译器强制（`RowStation` 联合 · `WORDS.refusal.stations` 按该类型键控 · `RouteRenderer#rowWord` 的穷尽 `switch`），只有这一处不强制、也没有任何臂读它。改成从闭集派生。
+
+#### Files
+packages/cdd-engine/src/surface/index.ts · packages/cdd-engine/src/surface/__tests__/
+
+#### Consumes
+`run/gate/preflight.ts#PreFlightGateName` 与 `PRE_FLIGHT_GATE_NAMES` · `ROW_STATIONS` · `STRUCTURE_ROWS`
+
+#### Produces
+- `CDD_BLOCKED_GATES` 由 `PRE_FLIGHT_GATE_NAMES` 派生：取结构与站点全集，减去**明写在注释里**的两个自有面行（`graph` · `plan-ledger`，它们保留 `cdd <verb>:` 形态）
+- 一个臂：新增一个站点 ⇒ 它自动进入 `CDD_BLOCKED_GATES`；把 `graph` 或 `plan-ledger` 从减法名单里拿掉 ⇒ 红
+
+#### Steps
+- 把常量改成派生式，`graph` / `plan-ledger` 的减法写成一处带注释的名单 —— checkable: `pnpm -C packages/cdd-engine exec tsc --noEmit` 绿，且 `grep -c '"skill-ref"' packages/cdd-engine/src/surface/index.ts` 为 0（不再手抄任何成员）
+- 写臂：仿真站点集合 +1（在 `PRE_FLIGHT_GATE_NAMES` 的同伴上做，不改生产面）⇒ 派生结果同步 +1 —— checkable: 该臂在两向都红得起来
+- 跑 `surface` 切片 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface` 绿
+
+#### Acceptance
+`CDD_BLOCKED_GATES` 里没有任何手抄成员（`skill-ref` 与其余站点名都不以字面出现）· 派生式在站点增删时自动跟随（成对：把 `graph` 从减法名单移走 ⇒ 红）· `surface` 切片绿
+
+#### DependsOn
+Task 1 · Task 2
 
 ## Change history
 
@@ -240,3 +266,4 @@ Task 2 · Task 5
 | v0.7 | 2026-12-01 | 评审 r5 三条全部落稿（0 blocker + 3 warn）：Task 2 的普查补进五处幸存者（`run/advance/reads.ts` 的 `so the four rows judge nothing and stand down` · `run/gate/preflight.ts` 的 `then all four yield and judge nothing` · `run/gate/__tests__/gate.test.ts` 的两行 `stands all four stations down` · `run/gate/refusal.ts` 的行集计数），并把「族的成员由 ① 量出」改为「由 ① 与 ② 的并集量出」，同批写明「新幸存者 ⇒ ② 同批加一行」的维护面；`packages/cdd-engine/src/run/gate/refusal.ts` 进 Task 2 的 Files 并单列一步，把 `RefusalFacts.station` 注释里的行集个数删掉而不改数（那个集合的身份住在 `preflight.ts#PreFlightGateName` 与 `PRE_FLIGHT_GATE_NAMES`）；Task 6 的 marketplace 描述臂改读两个生成产物（`metadata.description` 零 superpowers），`emit:check` 降为相邻的派生半；Task 6 的 changeset 成对臂改读 `changeset status` 的输出（两个包名同时出现），并写明 validate 与 `changeset status` 的退出码都抓不到这一半 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.8 | 2026-12-01 | 波次评审（W1）r1 两条全部落稿（0 blocker + 2 warn）：Task 1 补上 kairos README 两语的 `cdd-docs-review` 表行——注册表长到十二之后那一行仍写「八条」，而计划里没有任务点它（Task 1 的五处 `eight` 是程序自己的读数、Task 6 的 kairos README 面只覆盖安装表），Files / Produces / Steps / Acceptance 同批补，臂写成 `eight` 与「八条」各零命中；Task 2 的 `skill-ref` 臂拆成两半——拒绝句由 `RefusalWords.skillRef` 派生（断言模板被填过：输出里 `{keys}` 零命中且不等于模板原样），生产者那半由 `reads.ts#stationsOf` 的 `refKeys` 读函数注入一个解析不到的键来真到达，成对臂是默认键集全可解析时该行不出现 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.9 | 2026-12-01 | 评审 r6（`doc-drift` 重开）三条全部落稿（0 blocker + 3 warn），三条同一形状——臂在步骤跑之前就绿，于是判不了这一步做了没有：Task 6 的根 README 步补成三件读数（两语一致 · 首句的同页一致 · 表行零命中），Acceptance 与步骤对齐、只声明步骤真正承载的读数（kairos 与根不再同形）· Task 6 的图源步改为源与产物各读一次（两份 JSON 源与两份重生 HTML 各零 `superpowers`），`emit` + `emit:check` 降为相邻的派生半 · Task 5 的 `finish?` 步改读四个选项各自的**做法段**，四个选项词与严格 typed-discard 门写成「本来就有的、本步不改」的成对臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
+| v0.10 | 2026-12-01 | **分支终审 r1 的两条编排者侧改动**：① Task 6 的 Produces 与 Acceptance 按已落地的树改准——共存段的语法示例已由 `43a527ff` 换成 `/mattpocock-skills:*`，于是四条 README 文件各零 `superpowers`，计划里那句「留在两语里」的例外取消（这是一次**事实对齐**，不是新增交付）· ② 追加 **Task 7**：`surface/index.ts#CDD_BLOCKED_GATES` 是同一站点集合的第五个手工副本，本相位把 `skill-ref` 手抄进去而那个文件不在 Task 2 的写权面里；另三处都由编译器强制，只有这一处不强制、也没有臂读它。Task 2 已闭合，故按计划自己的规矩以新任务进场（`DependsOn: Task 1 · Task 2`，派生第 4 波） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |

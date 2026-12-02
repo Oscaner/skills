@@ -48,60 +48,37 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispa
 #### DependsOn
 none
 
-### Task 2: 两处 `**Write authority**` 收紧 + 三个想法进节点 Do
+### Task 2: 三份技能正文 —— 收紧一处措辞 · 三个借来的想法 · 收掉 `delegated`
 
 #### Objective
-两件事，落在同一对文件的**两个不同位置**：① `**Invocation discipline**` 段里 `**Write authority**` 那一句**收紧**（收紧，不是新增——这条规则在这两个文件里各自已经有一个家）；② 三个借来的想法进节点 Do，**不新开任何 `##` 节、不新开任何 `###` 节点**。
+三份 `SKILL.md` 的散文面，一次落完（同一件事的三个读者，合起来仍是一个上下文窗口）：① 两个 writer 的 `**Invocation discipline**` 段里 `**Write authority**` 那一句**收紧**（收紧，不是新增 —— 这条规则在这两个文件里各自已经有一个家）；② 三个借来的想法进两个 `author-*` 节点，**不新开任何 `##` 节、不新开任何 `###` 节点**；③ `cdd-design` 收掉把「交给 delegated writer」当作可选安排的每一处说法。
 
 #### Files
-packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · .changeset/p50-author-discipline-skills.md
+packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-design/SKILL.md · .changeset/p50-skills-prose.md
 
 #### Consumes
-规格 §4.2（三个想法的落点与「为什么不开新节」）· §4.3（三者都不带判据）· §9（作者纪律的规则、理由与物证的形状）· 宪章 D110 · `packages/kairos/tests/skill-anatomy.test.ts` 的节与节点白名单
+规格 §4.2（三个想法的落点与「为什么不开新节」）· §4.3（三者都不带判据）· §9.4（落点按文件切 · 规则陈述与合规断言的分界 · 节点名的实况）· §9.1 的规则 · 宪章 D110 · `packages/kairos/tests/skill-anatomy.test.ts` 的节与节点白名单
 
 #### Produces
-两个文件的 `**Write authority**` 各收紧成一句（措辞逐字同一条）· `cdd-spec-writer#author-spec` 的 Do：seam 段 · `cdd-plan#author-plan` 的 Do：`**Task sizing**` + `**Wide refactors**` · `kairos` 的 changeset（本条枚举这两处措辞与三个想法；同包的另一条随 Task 3 的 `cdd-design` 改动落地，本任务不写那个文件）
+两个文件的 `**Write authority**` 各收紧成一句（措辞逐字同一条）· `cdd-spec-writer#author-spec` 的 Do：seam 段 · `cdd-plan#author-plan` 的 Do：`**Task sizing**` + `**Wide refactors**` · `cdd-design` 的 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3` 四处去掉那个说法 · `kairos` 的 changeset（枚举这三份正文的改动）
 
 #### Steps
-- 读全这一处现状再改：两个文件的 `**Invocation discipline**` 段里，`**Write authority**` 是这条规则的陈述，approval gate 那句「this document was written by the orchestrator in this session」是合规断言 —— 两者不是同一个言语行为，前者收紧、后者留着 —— checkable: 两个文件里 `grep -c "Write authority"` 各为 1、`grep -c "written by the orchestrator in this session"` 各为 1（读全的定义：两处都在，且能说清各自是什么）
-- 收紧 `**Write authority**` 那一句：把「never handed wholesale」换成点名**实际发生的形态**的说法——交给一个**只有 brief 的子进程**也算，理由一句话、通用原则（裁定的理由住在会话里，而 brief 不是文档的一部分，转述的走样没有任何读者能看见）。位置不动，不新增句子 —— checkable: 两个文件里那一句 `diff` 为空；两个文件里这条规则**仍只有一个陈述**（`grep -c "Write authority"` 各为 1，且 `**Invocation discipline**` 段外零处出现「in this session」「sub-process」「subagent」的组合说法）
-- `author-spec` 加 seam 段：写验收之前先点这一相位在哪测——优先既有缝、取能达到该行为的最高一道、缝集越小越好；用户确认走既有 approval gate，不新开一次确认；验收行点的是缝 —— checkable: 该节点段内 `grep -c seam` 非零，且 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
+- 读全两处再改：两个 writer 文件的 `**Invocation discipline**` 段里，`**Write authority**` 是这条规则的陈述，approval gate 那句「this document was written by the orchestrator in this session」是合规断言 —— 两者不是同一个言语行为，前者收紧、后者留着 —— checkable: 两个文件里 `grep -c "Write authority"` 各为 1、`grep -c "written by the orchestrator in this session"` 各为 1
+- 收紧 `**Write authority**`：把「never handed wholesale」换成点名**实际发生的形态**的说法 —— 交给一个**只有 brief 的子进程**也算，理由一句话、通用原则（裁定的理由住在会话里，而 brief 不是文档的一部分，转述的走样没有任何读者能看见）。位置不动，不新增句子 —— checkable: 两个文件里那一句 `diff` 为空；两个文件 `grep -c "Write authority"` 仍各为 1，且 `**Invocation discipline**` 段外零处出现这条规则的第二个陈述
+- `author-spec` 加 seam 段：写验收之前先点这一相位在哪测 —— 优先既有缝、取能达到该行为的最高一道、缝集越小越好；用户确认走既有 approval gate，不新开一次确认；验收行点的是缝 —— checkable: 该节点段内 `grep -c seam` 非零，且 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
 - `author-plan` 加 `**Task sizing**` 与 `**Wide refactors**` 两条，与节点里既有的粗体小面同形；wide refactor 的边只许用 `#### DependsOn` 表达，不新增 slot、不新增字段 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -c "\*\*Task sizing\*\*\|\*\*Wide refactors\*\*" packages/kairos/skills/cdd-plan/SKILL.md` 为 2
-- 确认结构面零变化：两个文件的 `##` 与 `###` 集合不变，且不出现相位号与程序史 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -nE "P[0-9]+|相位 [0-9]" packages/kairos/skills/cdd-spec-writer/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md` 零命中
-- 写 `.changeset/p50-author-discipline-skills.md`（枚举两处 `Write authority` 的收紧与三个借来的写法）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
+- `cdd-design`：先把四个位置的现有说法读全，把 `delegated` 在这个文件里承担的**每一种**含义列出来 —— 它们不一定同义：两处节点正文说的是「谁来写」，`I1` 与 `I3` 说的是「流程结束在哪」，而裁决只针对前者把「交出去」当成可选安排那一种 —— checkable: `grep -c delegated packages/kairos/skills/cdd-design/SKILL.md` 的读数与列出后的处数相等（列不出就等于没读全）
+- 逐处改：`run-cdd-spec` 与 `run-cdd-charter` 的 Do 把 writer 写成「在本会话 import 的那个程序」；`I1` 与 `I3` 的收尾只改称呼，实质一字不动 —— checkable: `grep -n "instead of delegated\|the delegated writer" packages/kairos/skills/cdd-design/SKILL.md` 零命中；`git diff` 的 hunk 只落在这四处
+- 确认结构面零变化：三份文件的 `##` 与 `###` 集合不变，且不出现相位号与程序史 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -nE "P[0-9]+|相位 [0-9]" packages/kairos/skills/cdd-spec-writer/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md packages/kairos/skills/cdd-design/SKILL.md` 零命中
+- 写 `.changeset/p50-skills-prose.md`（枚举：两处 `Write authority` 的收紧 · 三个借来的写法 · `cdd-design` 四处措辞）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
 
 #### Acceptance
-这条纪律在两个文件里各只有一个**规则的陈述**（`Write authority`），且逐字同一条、点名「只有 brief 的子进程」这个形态 · approval gate 那句作为**合规断言**留着，不算第二个陈述（成对：在 `Invocation discipline` 段外再写一个陈述 ⇒ 红；把门那句删掉 ⇒ 批准动作失去凭据，同样不算通过） · `author-spec` 含 seam 段；`author-plan` 含 `**Task sizing**` 与 `**Wide refactors**`，后者的边只用 `#### DependsOn` · 两个 `SKILL.md` 的 `##` 与 `###` 集合与相位前逐字相同 · `rules.ts` 的规则行零新增（三个想法都不带判据） · 两个文件不出现相位号与程序史
+这条纪律在两个 writer 文件里各只有一个**规则的陈述**（`Write authority`），逐字同一条、点名「只有 brief 的子进程」这个形态 · approval gate 那句作为**合规断言**留着，不算第二个陈述（成对：在 `Invocation discipline` 段外再写一个陈述 ⇒ 红；把门那句删掉 ⇒ 批准动作失去凭据，同样不算通过） · `author-spec` 含 seam 段；`author-plan` 含 `**Task sizing**` 与 `**Wide refactors**`，后者的边只用 `#### DependsOn` · `delegated` 在 `cdd-design` 里不再作为「一种可选的安排」出现，四处都读过、改动逐处可指，而 `I1` 的实质（design first · 零实现派发）与 `I3` 的实质（spec 批准即提交）逐字不变 · `run-cdd-spec` 仍把自检程序指向 `cdd-spec-writer` · 三份文件的 `##` 与 `###` 集合与相位前逐字相同 · `rules.ts` 的规则行零新增（三个想法都不带判据） · 三份文件都不出现相位号与程序史
 
 #### DependsOn
 none
 
-### Task 3: `cdd-design` —— 收掉「delegated」作为可选安排
-
-#### Objective
-`cdd-design` 今天把「在这一会话里写」与「交给 delegated writer」并列成一种可选安排。作者纪律裁定之后那个并列不存在了：writer 是这个会话 import 的程序，不是它交出去的活。本任务收掉这个说法在该文件里的每一处，实质（design first · 零实现派发 · 流结束在 writer 流）一字不动。规格 §9.4 的 B 行写着同一个错名（`run-cdd-overall`）：规格不在本计划的写权限内，那一处走编排器的 backfill 回灌，本任务不就地改规格。
-
-#### Files
-packages/kairos/skills/cdd-design/SKILL.md · .changeset/p50-delegated-wording-skills.md
-
-#### Consumes
-规格 §9.4 的 B 行与 §9.1 的规则 · 宪章 D110 · `cdd-design` 现有的 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3` 四处措辞
-
-#### Produces
-`run-cdd-spec` 与 `run-cdd-charter` 的正文：writer 写成「在本会话 import 的那个程序」· `I1` 的收尾与 `I3` 同批去掉那个说法，实质句不动 · `kairos` 的 changeset（本条只枚举 `cdd-design` 的正文改动）
-
-#### Steps
-- 先把 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3` 的现有说法读全，把 `delegated` 在这个文件里承担的**每一种**含义列出来——它们不一定同义：两处节点正文说的是「谁来写」，`I1` 与 `I3` 说的是「流程结束在哪」，而裁决只针对前者把「交出去」当成可选安排那一种 —— checkable: `grep -c delegated packages/kairos/skills/cdd-design/SKILL.md` 的读数与读全后列出的处数相等（列不出就等于没读全，这一步不通过）
-- 逐处改成「本会话 import 的程序」；`I1` 与 `I3` 的实质句保持不动 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`git diff` 的 hunk 只落在 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3`
-- 复核：这个文件里不再有把稿子交出去作为一种可选做法的说法，且 `run-cdd-spec` 仍指向 `cdd-spec-writer` 的自检程序 —— checkable: `grep -n "instead of delegated\|the delegated writer" packages/kairos/skills/cdd-design/SKILL.md` 零命中；同一次读取里 `cdd-spec-writer` 仍在 `run-cdd-spec` 段内
-
-#### Acceptance
-`delegated` 在该文件里不再作为「一种可选的安排」出现——`run-cdd-spec` · `run-cdd-charter` · `I1` · `I3` 都读过，改动逐处可指 · `I1` 的实质（design first · 零实现派发）与 `I3` 的实质（spec 批准即提交）逐字不变 · `run-cdd-spec` 仍把自检程序指向 `cdd-spec-writer` · 文件的 `##` 与 `###` 集合与相位前逐字相同
-
-#### DependsOn
-none
-
-### Task 4: `--round` 退役 —— 一棵没有读者的旗标
+### Task 3: `--round` 退役 —— 一棵没有读者的旗标
 
 #### Objective
 `--round` 今天进 `cdd review --help`，声称是「the review/fix round number」，而轮号与 attempt 都由账本派生，引擎里没有任何一处读它；`fix` 也没有声明它。本任务删掉它两侧的声明。这是本相位唯一的减法，也是唯一一处消费面字节会变的地方。
@@ -110,13 +87,13 @@ none
 packages/cdd-engine/src/surface/commands/declare.ts · .changeset/p50-round-flag-engine.md
 
 #### Consumes
-规格 §10 的全部（它是什么 · 没有读者 · 为什么不该有读者 · 三件随记 · 落点与成对臂）
+规格 §10 的全部（它是什么 · 没有读者 · 为什么不该有读者 · 三件随记 · 落点与成对臂）· 宪章 D111
 
 #### Produces
 `ARGV_CHANNEL` 少一行 · `review` 的键集少一条 · `cdd review --help` 少一行 · 引擎 changeset（枚举被删的两侧）
 
 #### Steps
-- 先确认它真的没有读者，把这一步的读数写进提交信息（不是写进文档）：`round` 作为键名在非测试源码里的命中只有它自己那条声明，测试面零命中；同时确认 `Frame` 的 `#roundOf` 与 `Lines` 的 `#attemptOf` 是轮号与 attempt 的来源 —— checkable: `grep -rn '"round"' packages/cdd-engine/src --include=*.ts | grep -v __tests__` 只命中 `declare.ts` 的通道行与键集行两处
+- 先确认它真的没有读者，把读数写进提交信息（不是写进文档）：`round` 作为键名在非测试源码里只命中两处 —— 通道行与 `review` 键集那一条，测试面零命中；同时确认轮号与 attempt 的来源是 `Frame` 的 `#roundOf` 与 `run/advance/frame.ts#FrameLines.attemptOf`（接口上的公开只读成员）—— checkable: `grep -rn '"round"' packages/cdd-engine/src --include=*.ts | grep -v __tests__` 恰好两处；`grep -c "attemptOf" packages/cdd-engine/src/run/advance/frame.ts` 非零
 - 两侧同删：`ARGV_CHANNEL` 的那一行与 `review` 键集里的那一条 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands` 绿（`channel-closure` 的闭包臂在两侧同删后仍闭合）；`node packages/cdd-engine/src/bin.ts review --help` 的输出里零 `--round` 行，而 `--type` 与 `--dry-run` 仍在
 - 反向读一次，证明这条臂真的管着这件事：只删键集那一侧（把通道行留回去）⇒ 闭包臂必红；恢复原状再只删通道那一侧 ⇒ 同一条臂必红 —— checkable: 两次红都看见，然后两侧同删回到绿（这一对是既有臂的证明，不新写臂）
 - 写 `.changeset/p50-round-flag-engine.md`（枚举：`ARGV_CHANNEL` 的一行 · `review` 键集的一条 · `--help` 少一行）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
@@ -127,12 +104,12 @@ packages/cdd-engine/src/surface/commands/declare.ts · .changeset/p50-round-flag
 #### DependsOn
 none
 
-
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.2 | 2026-12-02 | 评审第一轮的意见全部落进正文：Task 1 第 3 步的 CLI 成对臂改成 `frame-assembly.test.ts` 的 ref 臂（并写明 `cdd fix --dry-run` 跑不出 `child:` 行）· 零残座门按主干取并点名 `host.ts` 的原话 · `FIX_SLOTS` 的「同形」收窄成域的写法（fix 行自带带判别词的值类型）· review 六行不变进验收 · `channel-closure.guard.test.ts` 的注释重写成推导全集 · 既有臂的成对条件补上命名空间 · Task 3 的第二个 writer 节点改成 `run-cdd-charter`、规格 §9.4 的同一处错名走 backfill · 两个 `kairos` changeset 各随它的任务 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.1 | 2026-12-02 | 初稿（本会话写出，宪章 D110）：三个任务一层一波 —— ① fix 面有行了（`DISPATCH.fix` 按 target 种类分两组 · `dispatchSlotOf` 相位穷尽 · 新引用键 · 五处改口 · 两条臂扩面 · 一条 pin）② 两个 writer 节点的三个借用想法与作者纪律 ③ `cdd-design` 收掉 delegated 那个可选安排。`Steps` 每步带 `checkable:`；成对臂写在验收里 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.2 | 2026-12-02 | 评审第一轮的意见全部落进正文：Task 1 第 3 步的 CLI 成对臂改成 `frame-assembly.test.ts` 的 ref 臂（并写明 `cdd fix --dry-run` 跑不出 `child:` 行）· 零残座门按主干取并点名 `host.ts` 的原话 · `FIX_SLOTS` 的「同形」收窄成域的写法（fix 行自带带判别词的值类型）· review 六行不变进验收 · `channel-closure.guard.test.ts` 的注释重写成推导全集 · 既有臂的成对条件补上命名空间 · Task 3 的第二个 writer 节点改成 `run-cdd-charter`、规格 §9.4 的同一处错名走 backfill · 两个 `kairos` changeset 各随它的任务 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.3 | 2026-12-02 | **Task 4 追加（用户裁定 · 并入本相位）**：`--round` 退役 —— 一棵没有读者的旗标（规格 §10）。`Files` 只有 `declare.ts` 与一条 engine changeset，与前三任务不共享文件 ⇒ `DependsOn` 空。同批改正两处约束：**依赖层是一层，派发批次是 3 + 1**（波宽上限 `MAX_TASKS_PER_WAVE`，层与批不合并叙述）；changeset 改成**四条各随它的任务**（原先整包一份会漏 Task 4 那一份账）。第 3 步要求先做两次反向读再同删 —— 既有 `channel-closure` 闭包臂的证明，不新写臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.4 | 2026-12-02 | 规格 v0.5（§9.4 换了落点形状）后按它回填：**Task 2 从「新增第一条作者纪律」改成「收紧已有的 `**Write authority**` 一句」** —— 那条规则在两个技能里各自已经有一个家，本节原计划要加第三句；同批把 approval gate 那句定性为**合规断言**（不是规则的第二个陈述）并写进两行验收的范围，第 1 步改成「读全再改」（两处都在，且能说清各自是什么）。宪章 D110 的落点列同步回填（收紧那句，不是三处节点措辞）| Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.5 | 2026-12-02 | 两处形状修正（都由门与规格回灌逼出来）：① **四个任务并成三个** —— 旧 Task 3（`cdd-design` 的 delegated 措辞）并入旧 Task 2，因为 `wave-width-at-most-three` 红在「四个任务同层」上（真实的层宽上限是三），而把 Task 4 挂一个假依赖会换掉这条门的意义；合并后的 Task 2 是三份技能正文的一次落完。② **历史行按版本排序**（`change-history-newest-last` 红：修复轮把 v0.2 写在了 v0.1 之前）。同批把两处已过时的树事实改准：Task 3 第 1 步的 attempt 读者写成 `run/advance/frame.ts#FrameLines.attemptOf`（`Lines` 与 `#attemptOf` 都不存在），并删掉旧 Task 3 里那句「规格 §9.4 仍写着错名」（规格 v0.5 已改）| Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

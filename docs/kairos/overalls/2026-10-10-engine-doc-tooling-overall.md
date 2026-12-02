@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.37
+version: v5.38
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -705,3 +705,4 @@ Legend:
 | v5.35 | 2026-12-01 | **P49 规格评审 r2 的编排者侧回填（W5）**：P49 行 ③ 自称「digraph · 四个终端 · 节点集不变」，而 `cdd-close` 的 digraph 只有**三个**终端（`Z1((BLOCKED: upstream plugin missing))` · `Z2((BLOCKED: menu exhausted))` · `K((APPROVED))`）；本相位删 `Z1`，落地后剩两个。**登记的计数是活的，写下的那一刻就该核**——同一件事在 r1 的 W9（站点「五处」）上刚发生过一次，两次都是我把一个数当成了身份而不是当下的读数。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v5.36 | 2026-12-01 | **P49 规格评审 r3 的编排者侧回填（B1）**：P49 验收 ⑨ 只点名一个 changeset（`kairos` minor），而本相位的引擎面全在 `packages/cdd-engine`——`env/provision/plugins.ts` 的 superpowers 行（`cdd init` 读的那一行）· `env/process/host.ts#REF_KEYS` 的三键 · `docs/identity/types.ts#Presence` 的第四值与其投影 · `run/gate/preflight.ts` 的新站点。按 changesets 的规则，**没被 changeset 点名的包不发版**，于是头部消费者变化（`cdd init` 少装一个上游）与已登记的能力面增量会一个版本都不出。裁定：**两条 changeset**，`cdd-engine` minor + `kairos` minor。 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v5.37 | 2026-12-02 | **P49 收口（`cdd-close` · 六任务三波 + 追加 Task 7 全闭合 · 分支终审第三次 `APPROVED` 0 findings）**：Phase inventory 两格转 `✔ Done`，交付证据入 Acceptance 格。全量 `pnpm run validate` exit 0（root 77 · kairos **133** · engine **761** · emit fresh · version-sync 绿）· 20 轮评审 75 条（13B）`rejected 0` · 35 提交 52 文件 +1276/−234。**本相位最贵的一课**：四次 `doc-drift` 全由「计划的 `Files` 是事前断言、改完才知道漏了谁」触发 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
+| v5.38 | 2026-12-02 | **P49 收口后的第 76 条 finding（用户提出 · 不在任何评审轮的账上）**：`cdd-close` 的 PR 选项写 `its body is authored **under** \`mattpocock-skills:pr\``，而仓里其余每一处上游引用都带 `Import` 这个动词（`Import \`/mattpocock-skills:grilling\`` · `Import \`/kairos:cdd-docs-review\``）。用户读发布正文时问「使用上游技能的措辞不是 import /xxx 吗？」。修法：`author its body by importing \`/mattpocock-skills:pr\` … and following that template`（`63225cca`）——**同一个动词，不建节点**（import 节点的形状只为「整个节点就是那次 import」而设，`finish?` 是四选项菜单 + 自己的门，拆节点被规格 §4.1 判掉）。**它与前 75 条不同类**：那 75 条是「同一事实的第二个说法」（有普查可做），这一条是「同一句法的第二种动词」——**没有任何臂读它**，三轮分支评审与 75 条都没有。**流程面的事实**：这次修复无法在带内被审计 —— 引擎对分支面答 `face-closed`，而这个改动落在 SKILL.md（不是被判文档），`doc-drift` 因此不会重开任何面；I4 的第 4 步（resume 时带内审计）没有 resume 可用。审计落回作者自己读发布正文，而那也正是它被发现的方式。若下一相位要治，判据很薄且可枚举：**同一个上游引用在一个仓里只许一种动词形**（形态规则，不是内容判断）。全量 `pnpm run validate` 复跑 exit 0（root 77 · kairos 133 · engine 761 · emit fresh） | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |

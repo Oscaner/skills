@@ -43,6 +43,7 @@ import { RepoRoot } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { FileOps } from "../../../env/workspace/atomic.ts";
 import { NodeFileOps, WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import { Words } from "../../../surface/words/words.ts";
 import { WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { Authority } from "../authority.ts";
@@ -450,23 +451,22 @@ describe("the gate row set", () => {
     expect(approved.ok).toBe(true);
     expect(approved.checked.map((row) => row.row)).toContain("skill-ref");
 
-    const refused = await gate.vet(
-      contextOf({
-        rows: [
-          {
-            station: "skill-ref",
-            detail:
-              "reference key(s) superpowers:brainstorming resolve to no install row — the plugin that ships them is missing from the install contract, so the dispatch is refused before a child exists",
-          },
-        ],
-      }),
-    );
+    // The sentence the station produces has ONE home — the word table's template — and this
+    // arm takes its fixture from that home instead of typing a second copy: a copy would pass
+    // for whatever sentence the table happened to hold and would never observe the gate
+    // passing the conclusion through. The fill itself belongs to the producer and is pinned
+    // there (`run/advance/__tests__/reads.test.ts`), on the real step.
+    const template = new Words({ clock: new Clock(() => FIXED_NOW) }).refusalWords().skillRef;
+    expect(template).toContain("{keys}");
+    const detail = template.replace("{keys}", "superpowers:brainstorming");
+    const refused = await gate.vet(contextOf({ rows: [{ station: "skill-ref", detail }] }));
     expect(refused.ok).toBe(false);
     expect(refused.gate).toBe("skill-ref");
     expect(refused.reason).toBeUndefined();
-    // The conclusion cell carries the sentence the station produced — key names included, not
-    // the station's own name alone.
-    expect(refused.record?.detail).toContain("superpowers:brainstorming");
+    // The conclusion cell IS the station's sentence — the gate adds the row name once and
+    // spells no conclusion of its own.
+    expect(refused.record?.detail).toBe(detail);
+    expect(refused.record?.detail).not.toContain("{keys}");
   });
 
   it("makes every declared reason reachable through a row", async () => {

@@ -41,7 +41,7 @@ import type { DocWorld } from "../../docs/world.ts";
 import type { Paths } from "../../env/index.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
 import type { Clock } from "../../env/process/clock.ts";
-import { isHostId, REF_KEYS } from "../../env/process/host.ts";
+import { isHostId } from "../../env/process/host.ts";
 import { PluginRoster } from "../../env/provision/plugins.ts";
 import type { GitClient } from "../../env/vcs/git.ts";
 import { RoundLogLayout } from "../../env/workspace/round-log.ts";
@@ -433,6 +433,9 @@ export interface AdvanceReadsOptions {
   readonly wording: StationWording;
   /** The dispatch host the one probe read ("" = no harness). */
   readonly host: () => string;
+  /** The reference keys this dispatch must resolve to an install row — a READ, so the list the
+   *  `skill-ref` station judges is an input of the step rather than a module reach inside it. */
+  readonly refKeys: () => readonly string[];
   /** One repo-relative file's text, or null — the plan read. */
   readonly planText: (rel: RepoPath) => string | null;
   /** The base artifact's branch name, "" when absent. */
@@ -998,7 +1001,7 @@ export class AdvanceReads implements LifecycleReads {
     if (inputDetail !== null) rows.push({ station: "dispatch-input", detail: inputDetail });
     const artifactDetail = this.#artifactDetailOf(artifact);
     if (artifactDetail !== null) rows.push({ station: "artifact", detail: artifactDetail });
-    const unresolved = PluginRoster.unresolved(REF_KEYS);
+    const unresolved = PluginRoster.unresolved(this.#o.refKeys());
     if (unresolved.length > 0) {
       rows.push({
         station: "skill-ref",

@@ -40,10 +40,13 @@ import {
 import { Env } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
+import { REF_KEYS } from "../../../env/process/host.ts";
+import { PluginRoster } from "../../../env/provision/plugins.ts";
 import { GitClient } from "../../../env/vcs/git.ts";
 import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
 import { InFlight } from "../../dispatch/inflight.ts";
 import { Authority } from "../../gate/authority.ts";
@@ -250,6 +253,7 @@ const wire = (
   prompts: PromptBandReads,
   host: string | (() => string) = "claude",
   gitOf: (repo: string) => GitClient = (repo) => new GitClient(repo),
+  refKeys: () => readonly string[] = () => REF_KEYS,
 ): Wired => {
   const repo = fixtureRepo();
   const env = new Env({ baseName: "base.json", cwd: repo });
@@ -296,6 +300,7 @@ const wire = (
     prompts,
     wording: Boot.wordingOf(clock),
     host: typeof host === "function" ? host : () => host,
+    refKeys,
     planText: readRepo,
     baseBranch: () => "main",
   });
@@ -445,6 +450,60 @@ describe("the dispatch frame's production read", () => {
     expect(full.frame.args.join(" ")).toContain("OUTPUT_HANDOFF");
     expect(full.frame.log.path).toContain(`.kairos/cdd/${SLUG}/`);
   }, 120_000);
+});
+
+/** The `skill-ref` station's sentence — the ONE word-table template, filled by the step. Every
+ *  arm below drives `Lifecycle#advance`, because the producer is the step's own station read:
+ *  a station handed a detail by the test proves only that the gate passes text through, never
+ *  that anything filled the template. */
+describe("the skill-ref station's sentence", () => {
+  /** The template, read from its own home — every expectation below is derived from this value,
+   *  so no arm types a second copy of the sentence. */
+  const templateOf = (wired: Wired): string =>
+    new Words({ clock: wired.env.process.clock }).refusalWords().skillRef;
+
+  it("is the word table's template, handed over by the composition root", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const template = templateOf(wired);
+    // One fill point, and one wiring: `Boot#wordingOf` is the `StationWording` construction
+    // site, so a copy-paste onto a sibling cell (seven same-typed strings) reds here.
+    expect(template).toContain("{keys}");
+    expect(Boot.wordingOf(wired.env.process.clock).skillRef).toBe(template);
+  });
+
+  it("refuses a key no install row owns — the template really filled, the key named", async () => {
+    const unresolvedKey = "superpowers:brainstorming";
+    const wired = wire(new PromptBandsRenderer(), "claude", undefined, () => [
+      ...REF_KEYS,
+      unresolvedKey,
+    ]);
+    const outcome = await wired.lifecycle.advance(wired.frame);
+    expect(outcome.kind).toBe("blocked");
+    if (outcome.kind !== "blocked") return;
+    expect(outcome.leg).toBe("structure");
+    if (outcome.leg !== "structure") return;
+    expect(outcome.verdict.gate).toBe("skill-ref");
+    // The conclusion is the template with its one fill point FILLED: the literal `{keys}`
+    // survives nowhere, and the sentence is neither the template nor the station's own name.
+    const template = templateOf(wired);
+    const detail = outcome.verdict.record?.detail ?? "";
+    expect(detail).toBe(template.replace("{keys}", unresolvedKey));
+    expect(detail).not.toContain("{keys}");
+    expect(detail).not.toBe(template);
+    // A station refusal is pre-dispatch: no child, no record, no booked round.
+    expect(wired.runner.spawns).toBe(0);
+    expect(existsSync(path.join(wired.env.workspace.at(SLUG).path, InFlight.FILE))).toBe(false);
+  }, 120_000);
+
+  it("puts no skill-ref row on a tree whose every key resolves — the paired half", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The shipped list resolves in full, so the arm above is red only because one injected key
+    // does not — this half pins the branch's own condition, not its absence by luck.
+    expect(PluginRoster.unresolved(REF_KEYS)).toEqual([]);
+    const context = wired.reads.preflight(wired.frame, { kind: "absent" });
+    const stations = (context.rows ?? []).map((row) => row.station);
+    expect(stations).not.toContain("skill-ref");
+  });
 });
 
 /** The round's own-bytes read — the ONE guard that decides whether a fix bound the input it

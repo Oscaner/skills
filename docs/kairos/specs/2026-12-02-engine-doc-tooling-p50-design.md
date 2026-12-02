@@ -48,7 +48,9 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02）
 
 ### 3. fix 面：新增一个面，按 target 种类分两组
 
-今天 `DispatchTable` 只有两个面：`implement` 是一个串，`review` 是一张按 `TargetType` 键住的表。fix 相位落到 `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#dispatchSlotOf` 的最后一个 `return null` —— 它的注释原样写着「the fix face carries none (its discipline rides the prompt body)」。这是本相位唯一的结构性增量。
+**本节写的是本相位改动之前的状态**；交付的形态指向 Acceptance criteria 与树，不用现在时重述一遍。
+
+改动之前 `DispatchTable` 只有两个面：`implement` 是一个串，`review` 是一张按 `TargetType` 键住的表。fix 相位落到 `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#dispatchSlotOf` 的最后一个 `return null` —— 它的注释原样写着「the fix face carries none (its discipline rides the prompt body)」。这是本相位唯一的结构性增量。交付之后，`#dispatchSlotOf` 已对 `RoundPhase` 穷尽，那个落空的 `return null` 不在树上了；文件里剩下的唯一 `return null` 在 `frame-assembly.ts#skillRefOf` 的 `kind === "none"` 分支，那是另一个面的事。
 
 **「同形」指的是域的写法，不是行类型相同**：一张 `Readonly<Record<TargetType, …>>`、键域是 `TargetType` 的**字面 union**、落在 `satisfies` 上（写错键在 `satisfies` 处是编译错，不是静默 miss），与 `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#REVIEW_SLOTS` 的域同形。
 
@@ -63,7 +65,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02）
 
 **取行只走一条路**：`frame-assembly.ts` 增一个与 `#REVIEW_SLOTS` 同形的域重钉（`FIX_SLOTS`），`dispatchSlotOf` 于是对 `RoundPhase` 穷尽 —— implement 取串、fix 取 fix 行、review 与 branch-review 取 review 行；落空的 `return null` 退场，因为 fix 面现在有行了。fix 行的文档面答 `{ kind: "none" }` 是那张表自己的答案，不再是「这个相位没有面」—— 取行读到它就不给 positional 加前缀。
 
-**散文面同批改口**：「fix 面没有引用」这句话在本相位之后描述的是一个不存在的行为。按位置点名：`host.ts#DISPATCH` 的注释、`frame-assembly.ts#dispatchSlotOf` 的注释，以及 `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts` 里断言同一件退休事实的每一处 —— 文件头注释 · fix 面 positional pin 的行内注释 · 那个测试标题。测试文件里的这几处 pin 的是 docs-fix 面（`type: "phase-spec"`），相位之后照样绿，而它们给的理由已被退休：**要改的是理由，不是行为** —— docs-fix 的 prompt 仍不带前缀，退休的是「因为 fix 面没有槽」这个解释（fix 面现在有槽，只是文档面那一格是空的）。存活下来的规则据此写成：fix 面在 `wave` / `branch` 上带引用，在 `DocType` 的成员上不带。`DispatchTable` 接口的注释只声明 `implement` 与 `review` 的形状，不改。
+**散文面同批改口**：「fix 面没有引用」这句话在本相位之后描述的是一个不存在的行为。按位置点名：`host.ts#DISPATCH` 的注释、`frame-assembly.ts#dispatchSlotOf` 的注释，以及 `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts` 里断言同一件退休事实的每一处 —— 文件头注释 · fix 面 positional pin 的行内注释 · 那个测试标题。测试文件里的这几处 pin 的是 docs-fix 面（`type: "phase-spec"`），相位之后照样绿，而它们给的理由已被退休：**要改的是理由，不是行为** —— docs-fix 的 prompt 仍不带前缀，退休的是「因为 fix 面没有槽」这个解释（fix 面现在有槽，只是文档面那一格是空的）。存活下来的规则据此写成：fix 面在 `wave` / `branch` 上带引用，在 `DocType` 的成员上不带。`DispatchTable` 接口的注释在改动之前只声明 `implement` 与 `review` 的形状；交付之后 `fix` 成员带着自己的注释（形态见 Acceptance criteria，此处不重述）。
 
 **这一格的内容不变量交给一条 pin，不交给类型表达**：「文档面不带引用」把六个键拆成两张相交的表可以在编译期钉住，但那会让取行多一步分组推导，而分组判据已经住在 `roleOf` 一处。这里的取舍是一个键域、一条取行、一条 pin。
 
@@ -305,7 +307,7 @@ type SlotWord = (typeof SLOT_WORDS)[number];
 interface DispatchTable { … review: Readonly<Record<SlotWord, ReviewDispatchRow>>; fix: Readonly<Record<SlotWord, FixDispatchRow>>; … }
 ```
 
-**它仍然是零 import**，而六个词在这个文件里只出现一次。值那一份拼法保留（`as const satisfies DispatchTable` 要看住它）。
+**它仍然是零 import**，而**能收成一处的只有类型面**：`DispatchTable` 的两个面从两行手拼的并集收成一个由元组派生的类型，六个词作为类型的来源只写一次。**值面仍是字面量拼法**，保留不动 —— `as const` 要的就是字面量键 —— 而它不是第三个家：它是被 `satisfies DispatchTable` **检查的那一侧**，少一行、多一行、拼错一个词都在那里红。于是这个文件里六个词仍然出现于元组那一处（类型面）与两行对象键（`DISPATCH.review` 与 `DISPATCH.fix` 的值面）；要收成一处的是前者，后两者是刻意的字面量，不能从元组派生 —— 派生会让那条 `satisfies` 失去被检查的对象。
 
 #### 11.4 裁定二：对账留在唯一能看见两边的地方，且名字要说出来
 
@@ -313,7 +315,7 @@ interface DispatchTable { … review: Readonly<Record<SlotWord, ReviewDispatchRo
 
 但名字与注释要说清角色：它们是对账（pin），不是数据。**并且规格要记下它们能抓到什么、抓不到什么**（不许把它写成覆盖）：
 
-- 加一个词到 `TargetType` 而不动表 ⇒ 这一行报 missing property（**这一向只有它管得住**：直接索引一张六键的表时，多出来的词是「取值可能是 undefined」，而 `REVIEW_SLOTS[frame.type]` 的报错位置在 `dispatchSlotOf` 里面，读者要绕一圈才知道问题在表上）；
+- 加一个词到 `TargetType` 而不动表 ⇒ 这一行报 missing property。**没有这条对账时，同一个错仍在**：`dispatchSlotOf` 里的 `REVIEW_SLOTS[frame.type]` 会报 `TS7053 Property '…' does not exist`（这张表只有六个键，多出来的那个词索引不到，不是「取值可能是 undefined」），读者要绕一圈才知道问题在表上。**有了它，同一个错出现在表与词汇对账的那一行** —— 两个机制都抓得住这一向，**对账换的是错误的位置，不是覆盖**；
 - 表比词汇宽（表多一个键）⇒ `satisfies DispatchTable` 先抓，对账不参与；
 - 少一个词于 `TargetType` ⇒ 两边都过，谁都不管（记为边界）。
 
@@ -347,8 +349,8 @@ interface DispatchTable { … review: Readonly<Record<SlotWord, ReviewDispatchRo
 - `code-review` 在 implement 子进程的 brief 正文里既不被要求也不被禁止（成对：同值臂 —— 相位前后同值；它是一条前向护栏，不是一次核查；评审 prompt 的判据提到 `code-review` 属于评审面，不判这一条）
 - `ARGV_CHANNEL` 的键集与任何命令的键集里都不再出现 `round`；`cdd review --help` 不再印出那一行；**一个携带该旗标的调用在相位之后以非零退出，且错误信息点出 `--round` 这个选项名** —— 渲染面与解析面各一件：前者是那一行没了，后者是同一个调用从被接受变成被拒绝（成对：只删键集那一侧 ⇒ `channel-closure` 的闭包臂红；只删通道那一侧 ⇒ 同一条臂红 —— 这一对既是那条臂存在的理由，也是宪章 P50 行第 ⑥ 条验收所点的；而 `--type` 与 `--dry-run` 等其它旗标在 `--help` 里仍在）
 - 发布面：`packages/cdd-engine/README.md` 与 `packages/cdd-engine/README.zh-CN.md` 的选项举例里都不再有它，且两语同形（成对：只改一语的举例 ⇒ 两语不再一致；其它选项举例仍在）
-- `env/process/host.ts` 里那六个目标词只出现**一处**（一个常量元组 + 由它派生的类型），`DispatchTable` 的两个面都按它键住，而该文件仍然**零 import**（成对：把元组里改一个词 ⇒ 值里仍写原词 ⇒ `satisfies DispatchTable` 处编译错；删掉元组里的一个词 ⇒ 两个面各缺一行 ⇒ 同一个命令红）
-- `run/dispatch/frame-assembly.ts` 的两个对账各一行、各带 `Record<TargetType, …>` 的类型标注，且注释与名字说清它们是**对账**不是数据（成对：把 `TargetType` 加一个词而不动表 ⇒ `pnpm run typecheck` 在那两行报 missing property；这一向只有对账管得住，规格 §11.4 记下它抓不到的那一向）
+- `env/process/host.ts` 的**类型面只有一个来源**：`DispatchTable` 的两个面都按一个常量元组派生的并集键住，六个词作为类型的来源只写一次，而该文件仍然**零 import**；**值面是字面量**（`as const` 要的就是字面量键），`DISPATCH.review` 与 `DISPATCH.fix` 的键各自写着原词，由 `satisfies DispatchTable` 对着那一处类型检查（成对：把元组里改一个词 ⇒ 值里仍写原词 ⇒ `satisfies DispatchTable` 处编译错 —— 这条正是值面被检查的证据；删掉元组里的一个词 ⇒ 两个面各缺一行 ⇒ 同一个命令红；把值改写成从元组派生 ⇒ 那条 `satisfies` 失去被检查的对象，`ReviewDispatchRow` 的多余属性臂不再成立）
+- `run/dispatch/frame-assembly.ts` 的两个对账各一行、各带 `Record<TargetType, …>` 的类型标注，且注释与名字说清它们是**对账**不是数据（成对：把 `TargetType` 加一个词而不动表 ⇒ `pnpm run typecheck` 在那两行报 missing property；对账换的是报错的位置，不是覆盖 —— 规格 §11.4 记下它抓不到的那一向）
 - 规格 §11.4 的三向表与 §11.5 的两条被否路线都在正文里（成对：把对账写成「覆盖」⇒ 与本节的「独占价值是位置不是覆盖」相抵，评审面据此判）
 - `pnpm run validate` — exit 0；**changeset 随交付**：每条交付随它自己声明的那份改动落地，级别按 D74 判 minor，正文枚举它自己那份清单、不给计数 —— fix 面那份枚举 `DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 两条既有臂的覆盖扩面；`--round` 那份枚举三面 —— 被删的两侧（`ARGV_CHANNEL` 那一行与 `review` 键集里那一条）· 解析面那一半（携带该旗标的调用从静默忽略变成 usage 拒绝）· 发布面那一半（两份随包 README 的选项举例里都不再有它，两语同形）；技能面正文那份枚举它自己改的那几处（成对：对每一条交付都能指到一份 changeset 且它的正文枚举了这条改动；某一处字节变了而没有任何一份 changeset 枚举它 ⇒ 红）
 
@@ -375,10 +377,11 @@ interface DispatchTable { … review: Readonly<Record<SlotWord, ReviewDispatchRo
 - **一条规则一个家**：三个借用想法各住一处正文；技能的正文点 id 或符号，不复述义务正文（那些正文仍只住在 `SELF_REVIEW_OBLIGATIONS`）。
 - **`count-is-not-identity`**：能用类型或集合命名的地方不写计数 —— fix 面按 `DocType` 的成员资格命名，不按「两个」与「四个」命名。
 - **消费面纯度**：`packages/kairos/skills/**` 不带程序史、相位号、重构理由；理由只写成通用原则。
+- **时态**：设计面用「改动之前」写它要改的状态，用「改动之后」或指向 Acceptance criteria 与树写它交付的形态 —— 不用现在时描述一个本相位已经改掉的事实。一份用现在时描述旧状态的文档，在读者手里就是一条假的可核事实。
 - **不新增评审判据**：本相位只做接线、借正文、一条新 dispatch 面，以及 `cdd-spec-writer#author-spec` · `cdd-plan#author-plan` · `cdd-design` 里的作者纪律措辞；`rules.ts` 的规则行零新增。
 - **changeset 随交付**：每条随它自己声明的那份改动落地，级别按 D74 判 minor，正文各枚举清单、不给计数；份数由任务切分决定，本文档不点它的数（那是计划的事实）。
 - **语言**：`docs/kairos/**` 中文；引擎侧的标识符与任何随 `cdd-engine` 发布的字段是英文。
-- **宪章的边界面**：P50 的 Phase inventory 行已注册，两格是 `[Pending]`，闭口时回填；本相位的裁定住决策表的 **D110**（§9 的作者纪律）与 **D111**（§10 的旗标退役），**那一格已经补上，不再欠回填**：宪章 v5.44（`12530093`）把 D111 的落点列补到三面 —— `declare.ts` 的通道行与 `review` 键集（两侧同删，闭包臂管着）· 解析面（键集空了它就按构造被拒）· 发布面（两份随包 README 的选项举例，没有字节臂、只能按位置点名核）；同批把 P50 行第 ⑥ 条验收从「两个键集与 help 那一行」扩到四面（含「携带它的调用按构造被拒」与发布面）。判一致的判据与 §9.4 同形：**读活的落点列，永不读历史行**。本稿写的是设计面，落点两处（§9 · §10）。**一条用户裁定并进来的要求若不落进父表，闭合时它既无法记账也无法验证** —— 这就是这一格要早于闭合被移动的理由。
+- **宪章的边界面**：P50 的 Phase inventory 行已注册，两格已回填成 `✔ Done`（`2026-12-02-engine-doc-tooling-p50-design.md` · `2026-12-02-engine-doc-tooling-p50.md`）—— 本相位已交付并闭合过一次，而 §11 与它带的那条追加任务是**交付之后并进来的**（用户提问带出）；第二次闭合时由收口重新落证据，两格不回退成 `[Pending]`；本相位的裁定住决策表的 **D110**（§9 的作者纪律）与 **D111**（§10 的旗标退役），**那一格已经补上，不再欠回填**：宪章 v5.44（`12530093`）把 D111 的落点列补到三面 —— `declare.ts` 的通道行与 `review` 键集（两侧同删，闭包臂管着）· 解析面（键集空了它就按构造被拒）· 发布面（两份随包 README 的选项举例，没有字节臂、只能按位置点名核）；同批把 P50 行第 ⑥ 条验收从「两个键集与 help 那一行」扩到四面（含「携带它的调用按构造被拒」与发布面）。判一致的判据与 §9.4 同形：**读活的落点列，永不读历史行**。本稿写的是设计面，落点两处（§9 · §10）。**一条用户裁定并进来的要求若不落进父表，闭合时它既无法记账也无法验证** —— 这就是那一格在第一次闭合之前就被移动的理由。
 
 ## Change history
 
@@ -395,3 +398,4 @@ interface DispatchTable { … review: Readonly<Record<SlotWord, ReviewDispatchRo
 | v0.9 | 2026-12-02 | 规格评审第五轮的三条 warn 全部落进正文：§10.5 与那份 `--round` changeset 的验收行统一成三面（渲染 · 解析 · 发布），枚举只留在验收行、本节只指路 · §3 把 `channel-closure` 那条臂的失效条件改真 —— 期望集与收集循环只落一侧即红、两侧都不动才绿，于是「新槽进名册」是内容义务而不是这条臂能单独担保的事，§3 与验收行同改 · Constraints 与 §10.5 点名宪章 v5.44（`12530093`）的回填，不再声称父表不欠 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
 | v0.10 | 2026-12-02 | **交付（`cdd-close`）**：`DISPATCH.fix` 两组 · `dispatchSlotOf` 穷尽 · `--round` 三面退役 · 三份技能正文；规格 5 轮评审 20 条（1B）· 全相位 11 轮 39 条（5B）· `rejected 0`。`pnpm run validate` exit 0 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.11 | 2026-12-02 | **§11 新增（用户提问带出的要求 · 交付后并入本相位）**：一张表、两份拼法、两条对账。现状是 `DISPATCH`（数据）+ `REVIEW_SLOTS`/`FIX_SLOTS`（各一条带类型的对账）；根因是 `env/process/host.ts` 零 import，六个目标词在那个文件里被拼了两遍。裁定一：立一个常量元组，六个词只拼一次（仍然零 import）。裁定二：对账保留，一条对账管一个面、第三个键住的面要第三条 —— 并把「它能抓到什么、抓不到什么」写成三向表，**不许写成覆盖**。§11.5 否掉两条更彻底的路（让叶子 import 契约层 · 把 `TargetType` 下沉为共享词表）并写明理由 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
+| v0.12 | 2026-12-02 | 规格评审第六轮的四条 warn 全部落进正文：§11.3 与验收行改准 —— 能收成一处的是**类型面**，值面仍是字面量（`as const` 要求）且由 `satisfies DispatchTable` 对着那一处检查，不再声称六个词只拼成一处 · §11.4 三向表头一行改真：没有对账时同一个错是 `TS7053`、位置在索引那一处，对账换的是位置不是覆盖 —— 正文与验收行里那句覆盖claim一并删掉 · Constraints 的宪章边界面改事实：两格已是 `✔ Done`，§11 与它的任务是交付后并进来的追加，第二次收口重落证据而不回退成 `[Pending]` · 给本文档立一条时态纪律（Constraints 的「时态」），§3 三处现在时改成「改动之前」并加一句本节读法 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |

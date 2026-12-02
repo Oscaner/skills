@@ -113,7 +113,7 @@ none
 ### Task 4: 六个目标词只拼一次，两条对账各说各的角色
 
 #### Objective
-`env/process/host.ts` 是零 import 的叶子，于是它把六个目标词在 `DispatchTable` 的两个面上各拼了一遍 —— 同一事实在同一个文件里三个家（两个接口面 + 值）。本任务在不动那条叶子性质的前提下把拼法收成一次，并把 `run/dispatch/frame-assembly.ts` 的两条对账在名字与注释上说清是**对账**，不是第二份数据。
+`env/process/host.ts` 是零 import 的叶子，于是它把六个目标词在 `DispatchTable` 的两个面上各拼了一遍 —— 同一事实在同一个文件里三个家（两个接口面 + 值）。本任务在不动那条叶子性质的前提下把拼法收成一次，并把 `run/dispatch/frame-assembly.ts` 的两条对账在名字与注释上说清是**对账**，不是第二份数据。**它依赖 Task 1，且是真依赖**：本任务改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件，而「把六个目标词的键域收成一处」在 fix 面存在之前没有意义（收的是两个面的拼法）—— 同一层就是对同一文件的双写。
 
 #### Files
 packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispatch/frame-assembly.ts · .changeset/p50-dispatch-words-engine.md
@@ -135,7 +135,7 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispa
 `host.ts` 里那六个词只出现一处（元组 + 派生类型），两个面都按它键住，且该文件零 import · 两条对账各一行、带规范类型标注、角色在名字与注释里说清 · 规格 §11.4 的三向表与 §11.5 的两条被否路线都在正文里 · 成对：元组改词 ⇒ `satisfies` 处红；元组删词 ⇒ 两个面各缺一行；去掉类型标注 ⇒ 报错位置从表退到 `dispatchSlotOf`（位置变化肉眼确认，写进提交信息） · 不新增任何运行期判据（对账的臂是 `pnpm run typecheck`）
 
 #### DependsOn
-Task 1 —— **真依赖，不是波宽凑数**：Task 4 改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件；而「把六个目标词的键域收成一处」这件事在 fix 面存在之前没有意义（收的是 `review` 与 `fix` 两个面的拼法）。两个任务改同一对文件，落在不同层是必须的 —— 同一层就是对同一文件的双写。
+Task 1
 
 
 ## Change history
@@ -153,3 +153,4 @@ Task 1 —— **真依赖，不是波宽凑数**：Task 4 改的 `host.ts` 与 `
 | v0.9 | 2026-12-02 | **交付（`cdd-close`）**：三任务一批（engine fix 面 · 三份技能正文 · `--round` 退役），波次评审 0 条、分支评审 0 条；计划 4 轮评审 19 条（4B）。`pnpm run validate` exit 0（engine 761 → 763）| Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.10 | 2026-12-02 | **Task 4 追加（用户提问带出的要求 · 交付后并入本相位）**：六个目标词只拼一次、两条对账各说各的角色（规格 §11）。`Files` 是 `host.ts` 与 `frame-assembly.ts` —— 与 Task 1 各出现一次，故层仍一层、批次是它自己的一批。第 3 步要求把「去掉类型标注之后报错位置会从表退到 `dispatchSlotOf`」**肉眼确认一次并写进提交信息**：那是这条对账唯一独占的东西（位置），而它不是一条能自动判的臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.11 | 2026-12-02 | `wave-width-at-most-three` 红在「四个任务同层」上（`DependsOn` 层 {1,2,3,4} 超过三）。改的是**结构面**（编排器的写权限）：Task 4 的 `DependsOn` 从 `none` 改成 `Task 1` —— 而这是**真依赖**，不是为过门凑的：Task 4 改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件，且「把六个目标词的键域收成一处」在 fix 面存在之前没有意义；同一层就是对同一文件的双写。层因此是 {1,2,3} · {4}（层宽 3 / 1），派发批次 3 + 1。v0.10 那句「层仍是一层」是错的，同批改写 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.12 | 2026-12-02 | `graph` 红：`self-loop@T4` —— `DependsOn` 块里我把理由写成了散文，而理由里点了 `Task 4`，解析器按 `Task <n>` 取边，于是任务 4 依赖自己。**`DependsOn` 块只放引用**（`Task 1`），理由搬进 `Objective`。这一条是形状教训：一个由解析器读的格，正文里的每个 `Task <n>` 都是一条边 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

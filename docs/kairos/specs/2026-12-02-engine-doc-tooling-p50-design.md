@@ -1,0 +1,245 @@
+---
+title: 'kairos 只剩一个上游：mattpocock 能力面逐个落位（P50 · 三面派发 · 借三个想法 · 两个空槽归家）'
+doc-type: phase-spec
+date: 2026-12-02
+slug: 2026-12-02-engine-doc-tooling-p50
+program: 2026-10-10-engine-doc-tooling
+author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02）
+---
+
+## Design
+
+判据承 #558：**一个上游能力可留，当且仅当它不与引擎的可生成骨架争同一个位置。** 骨架可生成、可判、可漂移检测；被描述的形状只能靠读。P49 把这条用在 import 面上（撤掉教文档文体的三处 import），本相位把同一条用在**能力**面上：一个能力被派发，就是一条形状落在某处——与我们有同一位置的要裁「谁活」，有位置而空的要裁「要不要填」，两类都不许两个家。
+
+判据有第二句，与第一句同等重要：**「形态同构」不是留下的理由。** 上游某个技能的输入契约可以和我们长得一样（spec + 带阻塞关系的任务图 + 恒有可领取的 frontier），而机制相斥（它要 issue tracker 上的 tickets、子代理扇出、每个 ticket 一个 worktree），那么同构只是巧合，留下的成本却按天计。§1.1 与 §3.1 的两次否决都落在这第二句上。
+
+本相位与父程序的 P50 行对齐：该行的验收列——`DISPATCH.implement` 指向哪一个上游技能并附「另一个为什么不选」的可核理由 · 首尾两段各给出一个选择并带一条判据句 · 两个缺口各有归属 · 两个空槽各有定论 · `REF_KEYS` 与安装表的对应有机械面——逐列对应下面的一节。相位范围也与该行一致：它的登记材料已把 ADR 的门槛与两个空槽写进「登记时已带的裁定材料」，本相位只把这些裁成定论、不移动范围，因此本次写作不触发父表同步。
+
+### 1. 能力面：三面派发，与 fix 面的两组
+
+一张总表，后三节各自展开：
+
+| 面 | 键域 | 指向 |
+|---|---|---|
+| implement | 一个串 | `mattpocock-skills:implement` |
+| review | `TargetType` 的字面键 | `wave` · `branch` → `mattpocock-skills:code-review`；`DocType` 的那些面 → `kairos:cdd-docs-review` |
+| fix（本相位新增） | `TargetType` 的字面键 | `wave` · `branch` → `mattpocock-skills:diagnosing-bugs`；`DocType` 的那些面 → 无引用 |
+
+#### 1.1 implement 面：留 `mattpocock-skills:implement`，连同它的尾巴
+
+`packages/cdd-engine/src/env/process/host.ts#DISPATCH.implement` 指向 `mattpocock-skills:implement`，而 `HOSTS` 的两行都是 `promptForm: "ref-prefixed"`——引用以 `/` 形前缀在那个唯一的 positional 前面（`run/dispatch/frame-assembly.ts#childPromptOf`），所以 implement 的子进程今天已经在照那份技能的正文执行。那份正文的收尾是三件事：提交 → 调 `code-review` → 把修复补提交上。
+
+裁定：**保留**。它构成两段式的第一段（作者先自审一遍），判官始终是引擎后面那一轮独立评审——与本仓 `cdd-docs-review` 的作者侧自检同形：产出方自己走一遍，另一个子进程独立判一遍。§2 写它带来的两条后果。
+
+**否掉 `implement-spec`**，理由是三条可核的机制相斥，不是「它写得不如」：
+
+- 它的正文要求 issue tracker 上的 ticket 与 triage 标签词汇，产物落在 tracker 上；而引擎的文档面读仓内 `docs/kairos/**`，`doc-contract` 与 `INPUT_SPEC` 对 tracker 不可见。
+- 它明写「每个 implementer 子代理各在自己的 worktree、自己的分支上」，并另有一个 merger 子代理；而 `AGENTS.md` 与 `cdd-close` 的 I1 都禁 worktree，引擎又一轮一个子进程，没有扇出的面。
+- 它的任务图住在 tracker 上；而我们任务图的家在计划文档的 `#### DependsOn`——同一张图放进 tracker 就是同一事实的第二处。
+
+它还以 `/to-spec` 与 `/to-tickets` 为输入契约，所以留下它等于把 §3.1 否掉的那条链一并留下。
+
+#### 1.2 review 面：零改动
+
+`DISPATCH.review` 的六行——`wave` · `branch` 到 `mattpocock-skills:code-review`，`DocType` 的那些面到 `kairos:cdd-docs-review`——本相位逐字不动。「谁活」的裁定不能顺手把评审面也挪一格：那是 P48 落下的面，键域与派发都没变。
+
+#### 1.3 fix 面：新增一个面，按 target 种类分两组
+
+今天 `DispatchTable` 只有两个面：`implement` 是一个串，`review` 是一张按 `TargetType` 键住的表。fix 相位落到 `run/dispatch/frame-assembly.ts#dispatchSlotOf` 的最后一个 `return null`——它的注释写着「the fix face carries none (its discipline rides the prompt body)」。这是本相位唯一的结构性增量。
+
+新面与 `review` 同形，**闭集写成字面 union**（写错键在 `satisfies` 处是编译错，不是静默 miss）：
+
+| 键（`TargetType` 的一个词） | 组 | `ref` |
+|---|---|---|
+| `wave` · `branch` | code-fix | `mattpocock-skills:diagnosing-bugs` |
+| `DocType` 的那些面 | docs-fix | 无（这一组不带引用） |
+
+**分组判据不是新立的**：`run/dispatch/values.ts#DispatchValues#roleOf` 今天已经按 `DOC_TYPE_VALUES` 的成员资格把 fix 面切成 `docs-fix` 与 `fix` 两个工作词。fix 行集的两个组必须读同一个归属——「哪几个面是文档」只许有一个定义。上表左栏因此写 `DocType` 的成员，不写「两个」与「四个」。
+
+**取行只走一条路**：`frame-assembly.ts` 增一个与 `REVIEW_SLOTS` 同形的域重钉（`FIX_SLOTS`，类型是按 `TargetType` 键住的表），`dispatchSlotOf` 于是对 `RoundPhase` 穷尽——implement 取串、fix 取 fix 行、review 与 branch-review 取 review 行；落空的 `return null` 退场，因为 fix 面现在有行了。fix 行的文档面答 `null` 是那张表自己的答案，不再是「这个相位没有面」。
+
+**散文面同批改口**：「fix 面没有引用」这句话在本相位之后描述的是一个不存在的行为。两处按位置点名——`host.ts#DISPATCH` 的注释与 `frame-assembly.ts#dispatchSlotOf` 的注释；`DispatchTable` 接口的注释只声明两个面的形状，不改。
+
+**这一格的内容不变量由一条 pin 读，不由类型表达**：「文档面不带引用」把六个键拆成两张相交的表可以在编译期钉住，但那会让取行多一步分组推导，而分组判据已经住在 `roleOf` 一处。这里的取舍是一个键域、一条取行、一条 pin。
+
+`REF_KEYS` 增 `mattpocock-skills:diagnosing-bugs`；安装表零改动（它的命名空间是已经装着的 `mattpocock-skills` 行），所以 `skill-ref` 站点当场解析得到。
+
+**消费面可见的两处**：code-fix 子进程的单个 positional 现在以该技能的 per-harness 形起头（claude `/mattpocock-skills:diagnosing-bugs`，pi `/skill:diagnosing-bugs`）；docs-fix 的 prompt 与今天逐字相同（没有前缀）。爆炸半径只在 code-fix 面。
+
+两条既有臂随新行变化，两条都不新增判据：`packages/cdd-engine/src/env/process/__tests__/process.test.ts` 的「每个被派发的引用键都在册、表里没有孤儿槽」扩到 fix 行；`packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts` 的 per-harness 名册期望集多一名成员，而它注释里那句「the set is three members」是计数落在枚举旁边，删数。
+
+### 2. implement 面的那一段自审
+
+#### 2.1 第一段与判官是两个子进程
+
+上游正文的收尾（提交 → `code-review` → 补提交修复）是**第一段**：它由产出方自己走。判官是**后面那一轮独立评审**：`DISPATCH.review.wave` 指向 `mattpocock-skills:code-review`，那是一个新子进程，带自己的 brief 与 round context。两段式不是「评审两次」，是「作者一遍、判官一遍」，而判官不读作者的自我评价，只读 diff。
+
+与本仓 `cdd-docs-review` 的作者侧自检同形：自检属于产出回合，独立评审属于评审回合。这条同形就是本节留下的判据句。
+
+#### 2.2 两条后果
+
+- **评审轮读到的 diff 已经含着自审修复。** 这是设计意图，不是越界：波次评审的 Scope 轴判的是「每个改动文件须落在 brief 的 `**Files:**` 面内，或可归因于被审意图」，而自审修复可归因于被审意图。把「作者自审改过的东西」判成越界，就是把两段式判成一次。
+- **我们的 implement brief 不得禁止 `code-review`。** 今天引擎的 prompt 面零处提到它（既没要求也没禁止），所以这一条是**前向护栏**，相位前后同值——写成条件，不写成一次核查。它没有机械面：判「一份 brief 有没有禁止某件事」要读句子，而那种规则被禁止；这一半归评审面读。
+
+### 3. 首尾两段：不 import，借三个想法
+
+#### 3.1 `to-spec` / `to-tickets` 为什么都不 import
+
+三条理由各指一处可核的事实：
+
+- **产物发到 issue tracker。** 引擎的文档面读仓内 `docs/kairos/**`；tracker 上的 spec 对 `doc-contract` 与 `INPUT_SPEC` 不可见。
+- **七节散文模板对一份可生成的骨架。** `to-spec` 的正文给一份固定的七节模板（问题陈述 · 方案 · 用户故事 · 实现决定 · 测试决定 · 范围外 · 备注），而引擎从登记表经 `docs/identity/project.ts#Projector#projectDocSkeleton` 投影出骨架，消费面明写「structure stays as generated」。同一个位置上两个作者，其一只能被判失——承 #558 判据。
+- **`to-tickets` 明写禁止文件路径与代码片段**（「they go stale fast」），而计划任务的 `**Files:**` 正是本仓唯一写在事前、可被事后推翻的断言面。把路径从任务里拿走，等于拿走那个能被推翻的东西。
+
+结论：这两段继续**自建**（我们已经是自建），不 import。判据句就是 §1 的第一句。
+
+#### 3.2 三个想法住进 writer 已有的正文
+
+借的是想法，不是文体；三处都是正文里的一段，不新开任何 `##` 节、不新开任何 `### ` 节点。
+
+| 想法 | 落点（文件 + 节点） | 落成的样子 |
+|---|---|---|
+| **先点 seam 再写验收** | `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` 节点 Do | 写验收之前先点出这一相位在哪测——优先用既有缝、取能达到该行为的最高一道、缝集越小越好；验收行点的是缝。用户对这些缝的确认由**既有的 approval gate** 承担，不新开一次确认 |
+| **任务按一个上下文窗口定大小** | `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 节点 Do，新增一条与既有粗体小面同形的 `**Task sizing**` | 一个任务是一个上下文窗口装得下的工作；装不下就拆，而拆完的每一半仍要能自己验证 |
+| **wide refactor 走 expand–contract** | 同一节点的下一条 `**Wide refactors**` | 一次机械改动、爆炸半径横贯整棵树的那类工作不塞进一个绿切片：expand → migrate → contract，边用既有的 `#### DependsOn` 表达（expand 无前置，每个 migrate 批次指向 expand，contract 指向每一个 migrate 批次）。零新字段、零新 slot |
+
+**为什么不开新的 `##` 节**：`## ` 的集合是 `docs/identity/skill-anatomy.ts#SKILL_ANATOMY.sectionRegistry` 的 `public` 白名单，`packages/kairos/tests/skill-anatomy.test.ts` 对白名单外的 `## ` 标题报 `unregistered ## heading(s)` 并逐份红。三个想法是写作方法，不是结构——多开一节要动那份白名单，而白名单声明的是「这份技能的骨架有哪几节」，不是一块可随手扩的空地。
+
+**为什么不开新的 `### ` 节点**：`### ` 只有节点名一种形态（同一个注册表的 `headingKinds.nodeName`），节点是流程步骤；这三个都是写作方法，落在节点正文里才是它们的位置。
+
+#### 3.3 三个想法都不带判据
+
+它们不新增 severity、不新增判定器、不新增 `packages/cdd-engine/src/docs/judging/rules.ts` 的一行。判「一条验收点名了缝还是一句散文」要读内容，而那种规则本仓一律不建（在散文里找某个词来确认语义的规则可被谎言满足，且收敛到被接受的措辞）。它们是无检查者的写作义务，与注册表里那些纪律同一类。
+
+### 4. 两个缺口
+
+#### 4.1 `tdd` 随 `implement` 传递进来
+
+`mattpocock-skills:implement` 的正文里有一句「Call the Skill tool with "tdd" where possible, at pre-agreed seams」——它随 implement 的派发进入执行。为它加一个 `REF_KEYS` 键，只多一个检查同一条安装行的点（同一命名空间、同一行），零新覆盖。
+
+要写下的事实是：**传递依赖是 `skill-ref` 看不见的。** 站点只解析 `REF_KEYS` 里的 key；`implement` 正文里点到的技能不在键表里，因此它们的在场不被判。§5.2 把这一条列进「不解析什么」。
+
+#### 4.2 `diagnosing-bugs`：只接 code-fix 面
+
+**code-fix 的信号是测试或 `repro`**，而那正是该技能的本行：它的第一相要求「先造出一个在这个 bug 上会红的 pass/fail 信号」，造不出就不许猜。fix 轮的载体带着 findings 的 `repro`（blocker 必填），所以那一面天然喂得进它。
+
+**docs-fix 的信号是结构门的一行**，而这一行本来就有——`doc-contract` 报出规则 id 与位置。把调试的程序交给它，等于让一轮修复先去造一个会红的信号，而信号已经在手里——那是把工具配错了地方。于是 fix 面的两组不是折衷，是两个信号类的分界。
+
+自写一份调试纪律同样不做：本相位只接线，不写第二份调试程序。
+
+### 5. 在场判据：`skill-ref` 解析什么、不解析什么
+
+#### 5.1 解析粒度是命名空间，不是技能名
+
+站点行取 `PluginRoster.unresolved(refKeys)`：`env/provision/plugins.ts#PluginRoster#installRowOf` 拿 key 的第一个 `:` 之前的段当命名空间，在 `PLUGINS` 里按行 `name` 找行；解析不到 ⇒ 派发前 `refused: skill-ref`，派发不发生。
+
+因此粒度是**命名空间 → 安装行**：行不按技能列清单，所以一个键通过，判的是「这份安装在场」，不是「这个技能名在场」。
+
+#### 5.2 三件它不解析的事
+
+- **安装单元内部的技能名**——上一段的直接后果：一个键写错了技能名，只要命名空间有行，它就通过。
+- **传递引用**——§4.1：`REF_KEYS` 之外的点名（`implement` 正文里的 `tdd`）不被判。
+- **版本**——§5.3。
+
+这三件是**已知的边界**，不是待修的缺陷：修第一件要在安装行里列技能清单（同一事实的第二份），修第二件要在散文里判「技能有没有被点名」（被禁止），修第三件没有可读的版本（下一节）。写清它们，是为了让下一个读者知道这条门判到哪为止。
+
+#### 5.3 不 pin 版本
+
+两个渠道都不暴露可读版本：claude 侧 `mattpocock-skills@mattpocock` 是 marketplace 别名（安装序列先 `marketplace add`，再 `install` 一个「包名加 `@` 加 marketplace 名」的串），pi 侧 `pi install git:github.com/mattpocock/skills` 跟 HEAD。
+
+于是「pin 最低版本」会是一条**只会通过的门**（没有可读版本可比），而「只 pin 一半平台」比不 pin 更坏——它让人以为这件事被管住了。我们依赖的是**技能名与其契约形状**，不是版本；「在场」的判据留在 `skill-ref`，本相位只增一个键。
+
+### 6. 共享词汇与两个空槽
+
+#### 6.1 `codebase-design` / `writing-for-agents` 都不留指针
+
+- `codebase-design` 的 deep module / interface / seam 词汇与 `AGENTS.md` 的 OOP-first 是同一套词，而后者是**规则**，不是词汇表——两份都已经在我们这里。
+- `writing-for-agents` 的两个负载（context load · cognitive load）与「一分支一触发」我们已经在做：`packages/kairos/tests/self-review-obligations.test.ts` 的 `RUBRIC_RESTATEMENTS` 罚的「技能只点 id、不复述正文」就是它的另一种说法。
+
+留指针的唯一效果是让 `REF_KEYS` 多一个**不被任何一轮派发使用**的 key：`skill-ref` 会为它留一个解析点，而没有任何一轮因为它变好。
+
+#### 6.2 ADR：三条门槛管长度，不管存在
+
+ADR 的对应物是宪章的决策表，不是第二个目录。三条门槛（难反转 · 无上下文会显得奇怪 · 真有过替代方案）是那张表的**写作尺子**：
+
+- **每条裁定仍有行。** 门槛判的是这几行写多长，不判它该不该存在。
+- 过门槛的写长论证，不通过的写一行。
+- **否掉「不通过就不写」**：它的代价是沉默，而沉默在判据链上没有形态，与「没人问过」无从区分。
+
+**也否掉本相位做文件化。** 长裁定的文件形态（一个以 `D` 编号与 slug 命名的文件：表里一句话加落点、文件里长论证，中间一条必须被解析的指针）已另开 issue（github#582）；本相位只记它的形态与那两个前提，不实现。
+
+这条是写作纪律，落点是宪章文档自身的写作纪律；零机械面——判一条裁定过不过门槛要读内容。本相位因此不改树上任何一条决策行：这条尺子先作为写作纪律成立，此后写下的决策行按它写。
+
+#### 6.3 不建 `GLOSSARY`
+
+本仓零 glossary，而**封闭词表已经在代码里**：`docs/identity/types.ts` 的文档类型与 `Presence`、`run/gate/preflight.ts` 的 `RowStation` 与 `PreFlightGateName`——那些词有家、`grep` 得到。没有家的只是散文领域词，而那个代价**从未被测量到**：翻不到一条 finding 是因为词义多义而红的。
+
+于是给一条**可反驳的触发条件**代替一个感觉：同一个散文词在一轮评审的两份输入里被读成两个意思——出现一次就建。触发条件是条件，不是一次观察。
+
+于是两个空槽都不建，本仓的封闭词表继续住在代码里。
+
+### 7. 推导：`grill-with-docs` 关闭
+
+它的正文只有一行：调用 `grilling` 与 `domain-modeling`。而 `domain-modeling` 的两个产物正是 §6.2 与 §6.3 否掉的那两个（文件化的 ADR · `GLOSSARY`）。于是它等于 `grilling` 加上两个我们不要的产物，而 `grilling` 我们自己已经在用（`REF_KEYS` 在册，`cdd-design` 的 `run-grilling-session` 派发它）。
+
+**这一条是推导，不是一条独立裁定**：它没有自己的理由，它的理由就是 §6.2 与 §6.3。§8 因此不把它列成一项「不做」——它已经是前两项的结果。同一个推导也覆盖 `domain-modeling` 本身：它的两个产物正是 §6.2 与 §6.3 拒掉的那两个，接进来只会产出一个我们不要的文件，所以它同样不留指针。
+
+这条关闭不改任何一句字节：`grill-with-docs` 与 `domain-modeling` 在 `REF_KEYS` 与 `packages/kairos/skills/` 的每一份里零命中，所以它记的是一个理由，不是一个动作。
+
+### 8. 本相位不做的，与它的指针
+
+- 长裁定的文件化 → github#582（§6.2）
+- 任何「照上游抄一份骨架」的形态（#558 判据的相位级禁令）
+- pin 上游版本（§5.3）
+- `GLOSSARY` 与 `docs/adr/`（§6.2 · §6.3）
+- 自写一份调试纪律（§4.2）
+
+### Acceptance criteria
+
+- `packages/cdd-engine/src/env/process/host.ts#DISPATCH.implement` — 仍是 `mattpocock-skills:implement`，`DISPATCH.review` 的不变行逐字不动；`implement-spec` 在派发面上零命中（成对：它要求的 tracker ticket 与 worktree 机制在派发输入面同样零命中——留下它就必须先留下那条链）
+- `packages/cdd-engine/src/env/process/host.ts#DispatchTable` — 新增 fix 行集，键域是 `TargetType` 的字面值（与 review 同形）；`wave` · `branch` 指向 `mattpocock-skills:diagnosing-bugs`，`DocType` 的那些面不带引用（成对：一条 pin 读这六个值，把文档面挂到诊断键上即红；把不是 `TargetType` 的词当键 ⇒ `satisfies` 处编译错）
+- `packages/cdd-engine/src/env/process/host.ts#REF_KEYS` — `mattpocock-skills:diagnosing-bugs` 在册（成对：它解析到已有的 `mattpocock-skills` 安装行，`env/provision/plugins.ts` 因此零改动）
+- `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#dispatchSlotOf` — 对 `RoundPhase` 穷尽：implement 取串、fix 取 fix 行、review 与 branch-review 取 review 行；落空的 `return null` 零残座（成对：code-fix 子进程的单个 positional 以该技能的 per-harness 形起头；docs-fix 的 prompt 与今天逐字相同）
+- `packages/cdd-engine/src/run/dispatch/values.ts#DispatchValues#roleOf` — 「哪几个面是文档」仍只由 `DOC_TYPE_VALUES` 的归属回答，fix 行集不新立第二份（成对：把一个文档面写成带引用 ⇒ 同一轮会同时拿到 `docs-fix` 的角色词与一个调试技能的引用，两个读者读得出矛盾）
+- 「fix 面没有引用」在两处散文面零残座：`host.ts#DISPATCH` 的注释与 `frame-assembly.ts#dispatchSlotOf` 的注释（成对：那两句描述的是本相位之后不存在的行为了；按「fix face」「fix prompt」搜全 `src/`，命中的散文面即这两处，其余是 `--reviews` 输入面的说明）
+- `packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts` — 名册含 fix 行的每一个带引用的槽，per-harness 形逐行相等，注释里的「three members」删数（成对：加一个带引用的槽而不登名册 ⇒ 红）
+- `packages/cdd-engine/src/env/process/__tests__/process.test.ts` — 「每个被派发的引用键都在册、表里没有孤儿槽」这条臂覆盖 fix 行（成对：把 fix 行的引用换成一个 `REF_KEYS` 之外的键 ⇒ 红，而 `skill-ref` 站点同时并不因此变红——它判的是命名空间）
+- `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` — Do 含 seam 段：优先既有缝、取能达到该行为的最高一道、缝集越小越好、用户确认走既有 approval gate，验收行点缝（成对：新开一个 `## ` 节 ⇒ `packages/kairos/tests/skill-anatomy.test.ts` 报 `unregistered ## heading(s)`）
+- `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` — Do 含 `**Task sizing**` 与 `**Wide refactors**` 两条，后者只用 `#### DependsOn` 表达边；零新 slot、零新字段（成对：`## ` 与 `### ` 的集合都不变，计划的登记元素集同批不变）
+- 三个借用想法各零判据：`packages/cdd-engine/src/docs/judging/rules.ts` 的规则行零新增（成对：要判「一条验收点名了缝还是一句散文」必须读内容，那种规则被禁止）
+- `packages/kairos/skills/**` — 三处借用的正文不带程序史与相位号，理由只写成通用原则（成对：出现相位号或程序史 ⇒ 那份文件不再是指令文档，评审面据此判）
+- `docs/identity/registry.ts#DOC_FACES` 与登记元素集本相位零新增（成对：`schema get phase-spec --output skeleton` 的节集与节序与今天相同，只有 `date:` 取当天——多一个槽那条节序就变）
+- `grill-with-docs` 与 `domain-modeling` 在 `REF_KEYS` 与 `packages/kairos/skills/` 的每一份里零命中（成对：同值臂——§7 的关闭不改任何一句字节，它记的是推导；把这两个名字写进任一份技能即破这条臂）
+- `mattpocock-skills:tdd` 不在 `REF_KEYS`（成对：同值臂——它今天也不在；这一条记录的是「传递依赖不被 `skill-ref` 判」这个边界，不是一次改动的证明）
+- 评审轮的 Scope 轴判据零改动，`code-review` 在 implement brief 面零处被禁止（成对：同值臂——今天也零处提到它；这条是前向护栏，写成条件不写成核查）
+- `pnpm run validate` — exit 0；changeset **两条**：`cdd-engine` minor（`DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 两条既有臂的覆盖扩面）与 `kairos` minor（两处 `SKILL.md` 的正文借用），正文各枚举自己的清单、不给计数（成对：只写一条 ⇒ 另一包的字节变了却没有账）
+
+## Rejected approaches
+
+- **`implement-spec`** —— 留下它要一并留下 tracker ticket、子代理扇出与每个 ticket 一个 worktree：撞 worktree 禁令、撞一轮一个子进程的派发模型、把任务图搬出计划文档。形态同构不是留下的理由（§1.1）。
+- **import `to-spec` / `to-tickets`** —— 产物发到 tracker（对文档面不可见）· 七节散文模板与可生成的骨架争位 · 禁止文件路径，而 `**Files:**` 是本仓唯一可被事后推翻的事前断言（§3.1）。
+- **为 `tdd` 加一个 `REF_KEYS` 键** —— 它随 implement 的正文传递进来，加键只多一个检查同一条安装行的点（§4.1）。
+- **`diagnosing-bugs` 也接 docs-fix 面** —— docs-fix 的信号是结构门的一行，本来就有；调试程序要求先造一个信号，那是把工具配错地方（§4.2）。
+- **自写一份调试纪律** —— 同一位置两个作者，其一只能被判失；本相位只接线（§4.2）。
+- **给 `codebase-design` / `writing-for-agents` 留指针** —— 两者的负载我们已经承担；指针只让 `REF_KEYS` 多一个不被任何一轮派发使用的 key（§6.1）。
+- **pin 上游版本** —— 两个渠道都没有可读版本，那条门会永远通过；只 pin 一半平台比不 pin 更坏（§5.3）。
+- **「不过门槛的裁定就不写」** —— 代价是沉默，而沉默与「没人问过」无从区分（§6.2）。
+- **本相位把长裁定文件化** —— 已另开 github#582；它的前置是表里一句话加落点、文件里长论证、中间一条必须被解析的指针（§6.2）。
+- **建 `GLOSSARY`** —— 封闭词表已经在代码里；散文领域词的代价从未被测量到，给触发条件而不是先建一座库（§6.3）。
+- **在 writer 里新开一个 `##` 节承载借用** —— `## ` 是 `SKILL_ANATOMY.sectionRegistry` 的公开白名单，白名单外的标题逐份红；写作方法住节点正文（§3.2）。
+
+## Constraints
+
+- **不给坐标**：本相位与它的产出不写行号、不写测试标题清单、不写活文件算式——`line-coordinate` 与 `live-arithmetic` 是既有 block 规则，本相位不新判一次；测量方式住在提交信息里。
+- **一条规则一个家**：三个借用想法各住一处正文；技能的正文点 id 或符号，不复述义务正文（那些正文仍只住在 `SELF_REVIEW_OBLIGATIONS`）。
+- **`count-is-not-identity`**：能用类型或集合命名的地方不写计数——fix 面按 `DocType` 的成员资格命名，不按「两个」与「四个」命名。
+- **消费面纯度**：`packages/kairos/skills/**` 不带程序史、相位号、重构理由；理由只写成通用原则。
+- **不新增评审判据**：本相位只做接线、借正文、一条新 dispatch 面；`packages/cdd-engine/src/docs/judging/rules.ts` 的规则行零新增。
+- **两条 changeset**：`packages/cdd-engine` 与 `packages/kairos` 各一条，级别按 D74 判 minor；正文各枚举自己的清单，不给计数。
+- **语言**：`docs/kairos/**` 中文；引擎侧的标识符与任何随 `cdd-engine` 发布的字段是英文。
+
+## Change history
+
+| Version | date | summary | author |
+| --- | --- | --- | --- |
+| v0.1 | 2026-12-02 | 初稿：判据承 #558 用到能力面 · 三面派发（implement 留、review 零改动、fix 面新增并按 `DocType` 分两组）· implement 面的两段式与两条后果 · 首尾两段不 import 而借三个想法进已有正文 · 两个缺口（`tdd` 传递 · `diagnosing-bugs` 只接 code-fix 面）· 在场判据的解析粒度与三件不解析的事 · 两个空槽归家与 `grill-with-docs` 的推导关闭 · 不做清单与 github#582 的指针 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |

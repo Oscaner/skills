@@ -97,6 +97,10 @@ const QUESTION_TITLES: readonly string[] = [
   "A tree fact is checked in the round that writes it",
   "A derived rule answers four questions first",
   "A field is checked by its provenance",
+  "Alternatives before design",
+  "Facets before filling",
+  "A count is not an identity",
+  "One todo per sentence",
 ];
 
 /** The heading the document-face question block opens with — the only anchor this pin reads. */
@@ -374,10 +378,10 @@ describe("P48 — the two authoring flows import the procedure, they no longer n
   });
 });
 
-describe("P48 — the eight ids the procedure lists are the registry's, both ways", () => {
+describe("P48 — the registered ids the procedure lists are the registry's, both ways", () => {
   const listed = obligationIdsOf(SURFACE.text("cdd-docs-review"));
 
-  it("lists the eight registered ids, and no id the registry does not know", () => {
+  it("lists the registered ids, and no id the registry does not know", () => {
     const registered = SELF_REVIEW_OBLIGATIONS.map((row) => row.id);
     const missing = registered.filter((id) => !listed.includes(id));
     const extra = listed.filter((id) => !registered.includes(id));
@@ -387,7 +391,7 @@ describe("P48 — the eight ids the procedure lists are the registry's, both way
     ).toEqual({ missing: [], extra: [] });
   });
 
-  it("lists eight ids, so a dropped row is named rather than absorbed", () => {
+  it("lists every registered id, so a dropped row is named rather than absorbed", () => {
     expect(listed, "the obligation block must list every registered id").toHaveLength(
       SELF_REVIEW_OBLIGATIONS.length,
     );

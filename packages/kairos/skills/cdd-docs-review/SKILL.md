@@ -1,6 +1,6 @@
 ---
 name: cdd-docs-review
-description: Reviews one CDD document — a phase spec, a single spec, a plan or a program charter — against the tree it describes. Judges three faces (the world the document asserts, the document's self-consistency, conformance with the decisions the engine already renders), a seven-form failure catalogue, the eleven questions of the document face and the eight self-check obligations. One procedure serves two consumers — a dispatched review round (one reviewer per round, findings into the round's carrier, status derived by the engine, nothing printed) and an author-side self-check inside a writing flow (defects fixed in place, no carrier, no status, nothing printed). One-pass procedure, no self-loop, not a workflow stage of its own.
+description: Reviews one CDD document — a phase spec, a single spec, a plan or a program charter — against the tree it describes. Judges three faces (the world the document asserts, the document's self-consistency, conformance with the decisions the engine already renders), a seven-form failure catalogue, the eleven questions of the document face and the self-check obligations. One procedure serves two consumers — a dispatched review round (one reviewer per round, findings into the round's carrier, status derived by the engine, nothing printed) and an author-side self-check inside a writing flow (defects fixed in place, no carrier, no status, nothing printed). One-pass procedure, no self-loop, not a workflow stage of its own.
 ---
 
 # Kairos CDD-Docs-Review
@@ -9,9 +9,9 @@ The document face's review procedure — one pass from the target to its termina
 
 **Invocation discipline** — every engine command runs as a background dispatch: launch it in the background and await the completion notification — never poll — then read the full output (stdout/stderr). Output filtering is forbidden — no piping to `tail`/`head`, no `2>&1 |`, no `EXIT=$?` capture. **Dispatch boundary** — the obligation runs both ways: a dispatched child carries every verification / build command to completion inside its own turn, never ending that turn to await a background task it launched itself — ending the turn terminates the child, so the awaited notification never arrives and the round dies half-finished while still looking successful; the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. **Failure face** — cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior.
 
-**Dispatch round** — the mode a review round uses. Take the three faces, the failure catalogue, the eleven questions and the eight obligation ids from this procedure. A defect becomes a finding that carries its summary, the tree fact it rests on, the severity from the rubric the prompt's `**Criteria — <type>:**` body carries and the `lens` field the finding schema declares, taken from the criteria row that raised it; the findings are written into the round's findings carrier — `OUTPUT_HANDOFF`, the path the round context names — and the round stops there. The round's status is the engine's to derive from that carrier: the reviewer never judges the status of its own round, and it prints nothing — no verdict, no summary, no finding list on stdout or stderr.
+**Dispatch round** — the mode a review round uses. Take the three faces, the failure catalogue, the eleven questions and the obligation ids from this procedure. A defect becomes a finding that carries its summary, the tree fact it rests on, the severity from the rubric the prompt's `**Criteria — <type>:**` body carries and the `lens` field the finding schema declares, taken from the criteria row that raised it; the findings are written into the round's findings carrier — `OUTPUT_HANDOFF`, the path the round context names — and the round stops there. The round's status is the engine's to derive from that carrier: the reviewer never judges the status of its own round, and it prints nothing — no verdict, no summary, no finding list on stdout or stderr.
 
-**Author-side self-check** — the mode a writing flow uses before it hands a document off. Take the three faces, the failure catalogue and the eight obligation ids as a checklist. A defect is fixed in place in the document under review, inside the same round, and the touched clause is read back afterwards. There is no carrier, no status and no printing here: this is a self-check inside the flow, not a review round, and it grants no approval — the downstream review still has to happen.
+**Author-side self-check** — the mode a writing flow uses before it hands a document off. Take the three faces, the failure catalogue and the obligation ids as a checklist. A defect is fixed in place in the document under review, inside the same round, and the touched clause is read back afterwards. There is no carrier, no status and no printing here: this is a self-check inside the flow, not a review round, and it grants no approval — the downstream review still has to happen.
 
 **One reviewer per round** — a round on the document face runs one agent and never fans out into parallel sub-agents; the generic two-axis code review fans out by default, and that default is overridden here, on the document face only. **Named, never listed** — which faces a round reads is named by its round context; this procedure carries no table of them, so a face the engine adds needs no edit here. **No second vocabulary** — this procedure owns neither a per-criterion label set nor a severity scale: both are the engine's, and a call site that restates them has shipped a second copy.
 
@@ -29,7 +29,7 @@ The document face's review procedure — one pass from the target to its termina
 10. `overall-acceptance` — Is an acceptance cell undecidable when the phase closes?
 11. `overall-boundary` — Is a non-goal drawn so loosely that it filters nothing?
 
-**The self-check obligations** — eight ids, the checklist an author-side run holds itself to. The body of each lives in the engine's registry (`SELF_REVIEW_OBLIGATIONS`) and is not repeated here; the question beside an id is what the id asks in this procedure's own words:
+**The self-check obligations** — the obligation ids, the checklist an author-side run holds itself to. The body of each lives in the engine's registry (`SELF_REVIEW_OBLIGATIONS`) and is not repeated here; the question beside an id is what the id asks in this procedure's own words:
 
 - `evidence-before-assertion` — did I run it and read its whole output, or am I reporting an intention?
 - `two-axis-self-check` — does this hold against both the repository's existing standard and the document it was authored from?
@@ -39,6 +39,10 @@ The document face's review procedure — one pass from the target to its termina
 - `tree-fact-checked-in-round` — was this tree fact checked against the tree in this round, or written from memory?
 - `domain-before-rule` — does the rule define the empty value, the unchanged value, the one-to-many relation and the record missing the field?
 - `field-provenance` — who writes this field, who reads it, and at which step is it folded away?
+- `alternatives-before-design` — are the rejected approaches stated with the death of each, before the first design line?
+- `facets-before-filling` — are the faces all listed before any one of them is filled?
+- `count-is-not-identity` — is a count standing where a type or a set could name the same fact?
+- `one-todo-per-sentence` — does a sentence carry two todos, so a reader acting on it can finish only one?
 
 ## Flow Digraph
 
@@ -98,7 +102,7 @@ flowchart TD
 
 | # | Invariant |
 |---|---|
-| I1 | **One home for the judgement** — the three faces, the failure catalogue, the eleven questions and the eight obligation ids are stated once, here; a call site takes them from this procedure instead of restating them |
+| I1 | **One home for the judgement** — the three faces, the failure catalogue, the eleven questions and the obligation ids are stated once, here; a call site takes them from this procedure instead of restating them |
 | I2 | **No contract re-judgement** — a decision the engine already renders (`presence` · `change-history-*` · `cross-doc-chain` · `residue`) stands as given; the contract-conformance face only asks whether the prose agrees with it |
 | I3 | **The reviewer never judges its own round** — in a dispatch round the status is derived by the engine from the findings carrier, and nothing is printed |
 | I4 | **One reviewer per round** — a round on the document face runs one agent and never fans out into parallel sub-agents |

@@ -12,9 +12,9 @@
 // harness.
 
 import { describe, expect, it } from "vitest";
-import { HOST_IDS } from "../../process/host.ts";
+import { HOST_IDS, REF_KEYS } from "../../process/host.ts";
 import { Provisioner, SPAWN_FAILURE_CODE, type StepRunner } from "../init.ts";
-import { PLUGINS, type PluginRow } from "../plugins.ts";
+import { PLUGINS, PluginRoster, type PluginRow } from "../plugins.ts";
 
 /** A step runner that records every argv it was asked to run. */
 class RecordingRunner implements StepRunner {
@@ -110,6 +110,30 @@ describe("the provisioning plan", () => {
     expect(() =>
       new Provisioner().plan("pi", { shape: "reinstall" as never, recommended: false }),
     ).toThrow(/not a declared command shape/);
+  });
+});
+
+describe("the reference keys resolve to an install row", () => {
+  it("resolves every declared key by its namespace segment — the roster is the only table", () => {
+    // Granularity is the NAMESPACE: the segment before the key's `:` IS a row's `name`. No
+    // per-key list exists in the engine, so a key cannot name a skill the roster does not ship.
+    for (const key of REF_KEYS) {
+      const row = PluginRoster.installRowOf(key);
+      expect(row?.name, `${key} resolves to no install row`).toBe(PluginRoster.namespaceOf(key));
+      expect(PLUGINS.map((candidate) => candidate.name)).toContain(row?.name);
+    }
+    expect(PluginRoster.unresolved(REF_KEYS)).toEqual([]);
+  });
+
+  it("names a key whose namespace no row carries — the pair of the arm above", () => {
+    // The reverse arm the pre-dispatch `skill-ref` station reads: a namespace with no row
+    // answers the key itself, so a refusal can print which reference has no home.
+    expect(PluginRoster.installRowOf("superpowers:brainstorming")).toBeNull();
+    expect(PluginRoster.unresolved(["kairos:cdd-plan", "superpowers:writing-plans"])).toEqual([
+      "superpowers:writing-plans",
+    ]);
+    // The retired upstream's rows are gone from the roster, not merely un-referenced.
+    expect(PLUGINS.map((row) => row.name)).not.toContain("superpowers");
   });
 });
 

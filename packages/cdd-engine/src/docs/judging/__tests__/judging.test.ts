@@ -1995,3 +1995,50 @@ const productFiles = (root: string): readonly string[] => {
   walk(root);
   return out;
 };
+
+// ---------------------------------------------------------------------------
+// the alternative surface — recommended, never required
+// ---------------------------------------------------------------------------
+
+/** The clean phase-spec carrying the alternative surface, in its declared position. */
+const WITH_ALTERNATIVES = doctored(SPEC, [
+  [
+    "## Constraints",
+    [
+      "## Rejected approaches",
+      "",
+      "Rejected: a second document-shape author — it competes with the generated skeleton, so",
+      "two writers would classify the same section differently.",
+      "",
+      "## Constraints",
+    ].join("\n"),
+  ],
+]);
+
+/** The clean phase-spec with its `## Constraints` section removed — the required-section arm. */
+const WITHOUT_CONSTRAINTS = SPEC.replace("## Constraints\n\n- one rule\n\n", "");
+
+describe("the alternative surface — recommended, never required", () => {
+  const documents = documentsOver();
+
+  it("judges a phase-spec that fills the section clean", () => {
+    expect(WITH_ALTERNATIVES).toContain("## Rejected approaches");
+    expect(documents.judge(inputOf("phase-spec", WITH_ALTERNATIVES))).toEqual([]);
+  });
+
+  it("judges the same document clean with the whole section gone — presence never reads it", () => {
+    // The pair of the arm above: `recommended` is what makes the deletion legal, and the
+    // skeleton still emits the section so the author sees the position.
+    expect(SPEC).not.toContain("## Rejected approaches");
+    expect(documents.judge(inputOf("phase-spec", SPEC))).toEqual([]);
+  });
+
+  it("still reports a dropped REQUIRED section — the neighbour arm", () => {
+    expect(WITHOUT_CONSTRAINTS).not.toContain("## Constraints");
+    const fields = documents
+      .judge(inputOf("phase-spec", WITHOUT_CONSTRAINTS))
+      .map((finding) => finding.field);
+    expect(fields).toContain("## Constraints");
+    expect(fields).not.toContain("## Rejected approaches");
+  });
+});

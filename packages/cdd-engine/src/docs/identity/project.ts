@@ -250,8 +250,9 @@ export type SlotKind =
 export interface SkeletonSlot {
   /** The machine anchor token. */
   anchor: string;
-  /** The element's declared presence — always required in the body slot list;
-   *  the front-matter emission list also carries the type's optional keys. */
+  /** The element's declared presence — `required` or `recommended` in the body slot list
+   *  (those are the two values the skeleton emits); the front-matter emission list also
+   *  carries the type's optional keys. */
   presence: Presence;
   /** The document surface the anchor lives in. */
   home: Home;
@@ -272,8 +273,8 @@ export interface SkeletonSlot {
 export interface DocSkeleton {
   /** The doc-type identity the projection derives from. */
   docType: DocType;
-  /** The required elements' slots in shape home-group order (body + the required
-   *  front-matter keys). */
+  /** The emitted elements' slots in shape home-group order (the `required` and
+   *  `recommended` ones — body + the required front-matter keys). */
   slots: readonly SkeletonSlot[];
   /** The front-matter emission list in registry order — the frontmatter-home elements whose
    *  declared `skeleton` cell is not `omit`. Which key the generator leaves out is the
@@ -514,15 +515,16 @@ export class Projector {
   // the skeleton face — the doc-skeleton projection (spec §4.1/§4.2)
   // -------------------------------------------------------------------------
 
-  /** Project one registry onto its doc-skeleton face — the required elements'
-   *  slots in the shape's home-group order (the shape walk is the ordering
-   *  source: group sequence + within-group registry order, never a second order
-   *  declaration). Optional/conditional elements generate no slot — the zero
-   *  conditional-residue contract mirrored at the skeleton surface. The
-   *  front-matter emission list is projected independently of the slot channel
-   *  (the head preserves its declared key order) and reads the declared `skeleton`
-   *  cell: an element marked `omit` is simply not emitted, so the projection needs
-   *  no exclusion rule of its own. */
+  /** Project one registry onto its doc-skeleton face — the emitted elements' slots in the
+   *  shape's home-group order (the shape walk is the ordering source: group sequence +
+   *  within-group registry order, never a second order declaration). A slot is emitted when
+   *  its presence is `required` OR `recommended`: `recommended` is the one value that separates
+   *  "the skeleton shows the position" from "a judgment requires it". Optional/conditional
+   *  elements generate no slot — the zero conditional-residue contract mirrored at the
+   *  skeleton surface. The front-matter emission list is projected independently of the slot
+   *  channel (the head preserves its declared key order) and reads the declared `skeleton`
+   *  cell: an element marked `omit` is simply not emitted, so the projection needs no
+   *  exclusion rule of its own. */
   #projectDocSkeleton(registry: ElementRegistry): DocSkeleton {
     const byAnchor = new Map(
       this.#deriveRegistry(registry).map((element) => [element.anchor, element]),
@@ -531,7 +533,7 @@ export class Projector {
     for (const group of this.#projectDocShape(registry).structure) {
       for (const element of group.elements) {
         const derived = byAnchor.get(element.anchor)!;
-        if (derived.presence !== "required") continue;
+        if (derived.presence !== "required" && derived.presence !== "recommended") continue;
         slots.push(this.#skeletonSlot(derived));
       }
     }

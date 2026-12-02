@@ -27,7 +27,8 @@
 // The collaborators are constructed HERE and nowhere else — one word table, one route
 // renderer, every renderer over them — so the capsule and the board cannot read two tables.
 //
-// Module-level exports are types and the class — zero behaviour-carrying bare functions.
+// Module-level exports are types, the derived row vocabulary, and the class — zero
+// behaviour-carrying bare functions.
 
 import { writeSync } from "node:fs";
 import { type Command, CommanderError } from "commander";
@@ -42,7 +43,13 @@ import type { NextHop } from "../run/advance/next.ts";
 import { TargetFaces } from "../run/advance/target-faces.ts";
 import type { WaveVerdict } from "../run/advance/wave.ts";
 import type { InFlightState } from "../run/dispatch/inflight.ts";
-import type { CheckedRow, InFlightReading, PreFlightVerdict } from "../run/gate/preflight.ts";
+import {
+  type CheckedRow,
+  type InFlightReading,
+  PRE_FLIGHT_GATE_NAMES,
+  type PreFlightGateName,
+  type PreFlightVerdict,
+} from "../run/gate/preflight.ts";
 import type { AdvanceOutcome, BoardOutcome, PreviewOutcome, Run } from "../run/index.ts";
 import { CarrierMismatchError } from "../run/ledger/carrier-line.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
@@ -895,17 +902,17 @@ const CDD_PHASE_OF = {
   },
 };
 
-/** The pre-flight rows that own the `CDD_BLOCKED` channel. The other refusing rows (`graph` ·
- *  `plan-ledger`) keep their own `cdd <verb>:` face. */
-const CDD_BLOCKED_GATES: readonly string[] = [
-  "tree-clean",
-  "in-flight",
-  "doc-contract",
-  "no-host",
-  "carrier",
-  "dispatch-input",
-  "artifact",
-];
+/** The refusing rows that keep their own `cdd <verb>:` face instead of the `CDD_BLOCKED`
+ *  channel — the two structural legs whose verdict reads as a command anchor. The only
+ *  hand-written list on this channel: the surviving members come from the gate's row set. */
+const OWN_FACE_ROWS: readonly PreFlightGateName[] = ["graph", "plan-ledger"];
+
+/** The pre-flight rows that own the `CDD_BLOCKED` channel — the gate's closed row set minus
+ *  the rows above, derived here at module load so a station the gate gains joins this channel
+ *  without a second typed copy. */
+export const CDD_BLOCKED_GATES: readonly string[] = PRE_FLIGHT_GATE_NAMES.filter(
+  (row) => !OWN_FACE_ROWS.includes(row),
+);
 
 /** The entries a shell calls — every one injected by the composition root, none constructed
  *  here. A surface built without one refuses that command by name instead of guessing. */

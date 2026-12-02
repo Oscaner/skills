@@ -70,6 +70,9 @@ const SINGLE_SPEC_BODY = [
   "## Acceptance",
   "prose",
   "",
+  "## Rejected approaches",
+  "prose",
+  "",
   "## Constraints",
   "prose",
   "",
@@ -207,6 +210,38 @@ describe("the registry and the doc faces", () => {
       "single-spec": DOC_FACES["single-spec"].filter((entry) => entry.anchor !== "## Acceptance"),
     };
     expect(FaceMap.gaps(doctored)).toEqual([{ docType: "single-spec", anchor: "## Acceptance" }]);
+  });
+
+  it("reports a lost role on the alternative surface as a gap — the pair of its declaration", () => {
+    // The declaration row is what keeps the section JUDGED: dropping it leaves the registry
+    // element with no role, and `gaps()` names it instead of silently judging nothing.
+    const doctored = {
+      ...DOC_FACES,
+      "phase-spec": DOC_FACES["phase-spec"].filter(
+        (entry) => entry.anchor !== "## Rejected approaches",
+      ),
+    };
+    expect(FaceMap.gaps(doctored)).toEqual([
+      { docType: "phase-spec", anchor: "## Rejected approaches" },
+    ]);
+    // …and with the declaration in place the same anchor resolves to the `decision` face, so
+    // the section's prose is judged rather than falling through to line-coordinate.
+    expect(FaceMap.roleOf("phase-spec", "## Rejected approaches")).toBe("decision");
+  });
+
+  it("emits the alternative surface into the three document faces and never into the plan", () => {
+    const projector = new Projector(declaredRegistries);
+    const slotsOf = (type: DocType): readonly string[] =>
+      projector.skeleton()[type].slots.map((slot) => slot.anchor);
+    for (const type of ["overall", "phase-spec", "single-spec"] as const) {
+      expect(slotsOf(type)).toContain("## Rejected approaches");
+    }
+    expect(slotsOf("plan")).not.toContain("## Rejected approaches");
+    // The emitted slot is the declared `recommended` cell, not a `required` reclassification.
+    const slot = projector
+      .skeleton()
+      ["phase-spec"].slots.find((candidate) => candidate.anchor === "## Rejected approaches");
+    expect(slot?.presence).toBe("recommended");
   });
 
   it("places a field under its task block, so the innermost heading wins", () => {

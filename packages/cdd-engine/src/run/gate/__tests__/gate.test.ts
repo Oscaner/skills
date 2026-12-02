@@ -1,7 +1,7 @@
 // packages/cdd-engine/src/run/gate/__tests__/gate.test.ts
 // The gate's pins, one group per fact the gate owns:
 //
-//   · the row set — one closed vocabulary derived from ONE declaration, the four stations as
+//   · the row set — one closed vocabulary derived from ONE declaration, the stations as
 //     MEMBERS of it, each face's row count as that face's own function, and the record's name
 //     derived from the artifact matrix;
 //   · the `graph` leg — the injected graph's own failure set, never a second edge rule;
@@ -18,8 +18,8 @@
 //   · the door's expiry — the door's clear, the read that does not clear, and the idempotent
 //     fail-open call (the release point's clearance belongs to `InFlight#release`, T12);
 //   · the three takeover legs — each one's own authorization condition;
-//   · the two yielding conditions — a face with no input face stands all four stations down,
-//     and a refusal before them records none of them;
+//   · the two yielding conditions — a face with no input face stands every station down, and a
+//     refusal before them records none of them;
 //   · the checked face's readings — the plan-ahead count on the `plan-ledger` row, and a REAL
 //     `Documents` behind the gate rather than only the dictated double;
 //   · the segment boundary — no later `run/` segment and no consumer byte, read by resolving
@@ -43,6 +43,7 @@ import { RepoRoot } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { FileOps } from "../../../env/workspace/atomic.ts";
 import { NodeFileOps, WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import { Words } from "../../../surface/words/words.ts";
 import { WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { Authority } from "../authority.ts";
@@ -397,7 +398,7 @@ afterEach(() => {
 });
 
 describe("the gate row set", () => {
-  it("is one closed vocabulary, and the four stations are MEMBERS of it", () => {
+  it("is one closed vocabulary, and the stations are MEMBERS of it", () => {
     // Containment, never equality: the stations are part of the gate's row set, not a second
     // set standing beside it.
     for (const station of ROW_STATIONS) expect(PRE_FLIGHT_GATE_NAMES).toContain(station);
@@ -422,7 +423,7 @@ describe("the gate row set", () => {
     expect(new Set([counts.get("plan"), counts.get("wave"), counts.get("branch")]).size).toBe(3);
     // …and the approved verdict's own order is that derivation, so a row inserted into the
     // vocabulary without a leg reds here instead of passing silently. This context carries no
-    // input face, so the four pre-dispatch stations stand down and the order is the derivation
+    // input face, so the pre-dispatch stations stand down and the order is the derivation
     // MINUS them — the same subtraction the wave face applies to a batch-less dispatch.
     const verdict = await gate.vet(
       contextOf({ type: "wave", graph: TaskGraph.parse(planText({ 1: "none" })) }),
@@ -432,6 +433,40 @@ describe("the gate row set", () => {
       (row) => !(ROW_STATIONS as readonly string[]).includes(row),
     );
     expect(verdict.order).toEqual(standing);
+  });
+
+  it("carries skill-ref as a station row — checked on every face, refusing by its own name", async () => {
+    // The row is a STATION, not a structure leg: it is judged once with the stations, and it
+    // names itself as the refusing row rather than a reason word from the structure leg.
+    expect(PreFlight.isStation("skill-ref")).toBe(true);
+    expect(PRE_FLIGHT_GATE_NAMES).toContain("skill-ref");
+    const { gate } = fixture();
+    const approved = await gate.vet(
+      contextOf({
+        type: "plan",
+        graph: TaskGraph.parse(planText({ 1: "none" })),
+        rows: [],
+      }),
+    );
+    expect(approved.ok).toBe(true);
+    expect(approved.checked.map((row) => row.row)).toContain("skill-ref");
+
+    // The sentence the station produces has ONE home — the word table's template — and this
+    // arm takes its fixture from that home instead of typing a second copy: a copy would pass
+    // for whatever sentence the table happened to hold and would never observe the gate
+    // passing the conclusion through. The fill itself belongs to the producer and is pinned
+    // there (`run/advance/__tests__/reads.test.ts`), on the real step.
+    const template = new Words({ clock: new Clock(() => FIXED_NOW) }).refusalWords().skillRef;
+    expect(template).toContain("{keys}");
+    const detail = template.replace("{keys}", "superpowers:brainstorming");
+    const refused = await gate.vet(contextOf({ rows: [{ station: "skill-ref", detail }] }));
+    expect(refused.ok).toBe(false);
+    expect(refused.gate).toBe("skill-ref");
+    expect(refused.reason).toBeUndefined();
+    // The conclusion cell IS the station's sentence — the gate adds the row name once and
+    // spells no conclusion of its own.
+    expect(refused.record?.detail).toBe(detail);
+    expect(refused.record?.detail).not.toContain("{keys}");
   });
 
   it("makes every declared reason reachable through a row", async () => {
@@ -828,8 +863,8 @@ describe("the three takeover legs", () => {
 });
 
 describe("the two yielding conditions", () => {
-  it("stands all four stations down when the face has no input face", async () => {
-    // A wave dispatch whose derived open batch is empty names no input face at all: the four
+  it("stands every station down when the face has no input face", async () => {
+    // A wave dispatch whose derived open batch is empty names no input face at all: the station
     // rows did not RUN, so they are absent from both the order and the checked face — a yield
     // would report a judgment the tree never made.
     const { gate } = fixture();
@@ -841,7 +876,7 @@ describe("the two yielding conditions", () => {
     }
   });
 
-  it("records none of the four when a row before them refused", async () => {
+  it("records no station when a row before them refused", async () => {
     const { gate } = fixture({ clean: false });
     const verdict = await gate.vet(
       contextOf({ rows: [{ station: "no-host", detail: "no harness detected" }] }),

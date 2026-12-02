@@ -3,7 +3,7 @@
   "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
   "name": "oscaner-skills",
   "metadata": {
-    "description": "Personal skill collection: superpowers/mattpocock-skills overrides and standalone skills."
+    "description": "Personal skill collection: mattpocock-skills overrides and standalone skills."
   },
   "owner": {
     "name": "Oscaner Miao"

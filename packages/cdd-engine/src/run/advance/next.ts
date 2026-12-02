@@ -130,11 +130,12 @@ export const DISPATCH_REASON = {
   graph: { token: "graph", leg: "structure" },
   planLedger: { token: "plan-ledger", leg: "structure" },
   docContract: { token: "doc-contract", leg: "structure" },
-  // structure — the four pre-dispatch stations (their token IS the station word)
+  // structure — the pre-dispatch stations (their token IS the station word)
   noHost: { token: "no-host", leg: "structure" },
   carrier: { token: "carrier", leg: "structure" },
   dispatchInput: { token: "dispatch-input", leg: "structure" },
   artifact: { token: "artifact", leg: "structure" },
+  skillRef: { token: "skill-ref", leg: "structure" },
   // line — the wave gate's five rows
   mixedBatch: { token: "mixed-batch", leg: "line" },
   waveTooWide: { token: "wave-too-wide", leg: "line" },

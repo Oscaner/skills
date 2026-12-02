@@ -259,6 +259,17 @@ const OVERALL = [
     home: "section",
     selector: Loc.heading("## Boundary rules"),
   },
+  // The alternative surface — RECOMMENDED: the skeleton emits the section so the author
+  // sees the position, while no judgment requires it (an author may delete the whole
+  // section and the document still passes).
+  {
+    anchor: "## Rejected approaches",
+    presence: "recommended",
+    valuePattern: "^## Rejected approaches$",
+    refKind: "none",
+    home: "section",
+    selector: Loc.heading("## Rejected approaches"),
+  },
   // The constraint surface (Form A delta-only) — the retired overall Constraints
   // header bullet normalised to the body section + its delta bullet (the body
   // anchor must be declared before the skeleton composes it, §2.4).
@@ -938,6 +949,16 @@ const PHASE_SPEC = [
     home: "design-body",
     selector: Loc.list(Loc.heading("### Acceptance criteria"), /^- `/),
   },
+  // The alternative surface — RECOMMENDED: emitted into the skeleton, never required (the
+  // author may drop it; the presence rule skips every non-`required` value).
+  {
+    anchor: "## Rejected approaches",
+    presence: "recommended",
+    valuePattern: "^## Rejected approaches$",
+    refKind: "none",
+    home: "section",
+    selector: Loc.heading("## Rejected approaches"),
+  },
   // The inheritance-point constraint surface (delta-only).
   {
     anchor: "## Constraints",
@@ -1150,6 +1171,15 @@ const SINGLE_SPEC = [
     home: "section",
     selector: Loc.heading("## Acceptance"),
   },
+  // The alternative surface — RECOMMENDED: emitted into the skeleton, never required.
+  {
+    anchor: "## Rejected approaches",
+    presence: "recommended",
+    valuePattern: "^## Rejected approaches$",
+    refKind: "none",
+    home: "section",
+    selector: Loc.heading("## Rejected approaches"),
+  },
   {
     anchor: "## Constraints",
     presence: "required",
@@ -1222,6 +1252,7 @@ export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
     { anchor: "### Non-goals", face: "decision" },
     { anchor: "### Cross-cutting", face: "decision" },
     { anchor: "## Boundary rules", face: "decision" },
+    { anchor: "## Rejected approaches", face: "decision" },
     { anchor: "## Constraints", face: "decision" },
     { anchor: "## Maintenance", face: "decision" },
     { anchor: "## File paths", face: "registration" },
@@ -1250,6 +1281,7 @@ export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
     { anchor: "### N. group heading", face: "decision" },
     { anchor: "#### N.M item heading", face: "decision" },
     { anchor: "### Acceptance criteria", face: "decision" },
+    { anchor: "## Rejected approaches", face: "decision" },
     { anchor: "## Constraints", face: "decision" },
     { anchor: "## Deviations", face: "record" },
     { anchor: "## Incremental warning", face: "record" },
@@ -1261,6 +1293,7 @@ export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
     { anchor: "## Background & root cause", face: "decision" },
     { anchor: "## Design decisions", face: "decision" },
     { anchor: "## Acceptance", face: "decision" },
+    { anchor: "## Rejected approaches", face: "decision" },
     { anchor: "## Constraints", face: "decision" },
     { anchor: "## Change history", face: "record" },
   ],

@@ -1,6 +1,6 @@
 ---
 name: cdd-plan
-description: Independent plan-writing orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Consumes the /superpowers:writing-plans（pi：/skill:writing-plans） flow inline as this session's baseline, backfills the design spec on substantive drift before authoring, commits the authored plan before the review-fix loop, and runs the loop following the engine's next face — the engine's next directive carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-plan（pi：/skill:cdd-plan）.
+description: Independent plan-writing orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Drafts the plan from the approved spec in this session, backfills the design spec on substantive drift before authoring, commits the authored plan before the review-fix loop, and runs the loop following the engine's next face — the engine's next directive carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-plan（pi：/skill:cdd-plan）.
 ---
 
 # Kairos CDD-Plan
@@ -13,10 +13,8 @@ Writes a plan document from an approved spec, backfills the design when planning
 
 ```mermaid
 flowchart TD
-  A[run-cdd-plan-session] --> B[backfill-design]
-  A --> Z1((BLOCKED: upstream plugin missing))
-  B --> C[author-plan]
-  C --> S[self-review]
+  A[backfill-design] --> C[author-plan]
+  C --> S[run-cdd-docs-review-session]
   S --> K[commit-plan]
   K --> L[NEXT-LOOP]
   L -->|until next is terminal| L
@@ -25,23 +23,16 @@ flowchart TD
 
 ## Node Definitions
 
-### `run-cdd-plan-session`
-
-- **Do**: Import `/superpowers:writing-plans`（pi：/skill:writing-plans） to plan the approved spec; it lands the draft plan (session-call; the upstream document is not read)
-- **Read**: nothing before the import; the import plans from the approved spec and lands the draft plan
-- **Exit**: Import landed → `backfill-design`
-- **Fail**: Upstream superpowers plugin missing → BLOCKED (no downgrade, no skip, no inline restatement)
-
 ### `backfill-design`
 
-- **Do**: Check the drafted plan against the approved design. Substantive drift (factual error / missing constraint / a new implementation step the design does not cover) → **backfill the design spec first** — revise the spec + record the drift — so spec and plan agree before plan-review (the design-backfill rule). Cross-phase matters still backfill to the parent overall per Boundary rules
-- **Read**: approved spec + landed plan draft
+- **Do**: Read the approved spec, draft the plan from it, then check that draft against the approved design. Substantive drift (factual error / missing constraint / a new implementation step the design does not cover) → **backfill the design spec first** — revise the spec + record the drift — so spec and plan agree before plan-review (the design-backfill rule). Cross-phase matters still backfill to the parent overall per Boundary rules
+- **Read**: approved spec + the design decisions landed in this session
 - **Exit**: spec ↔ plan consistent → `author-plan`
 - **Fail**: Entering plan-review with an un-backfilled drift → violates the design-backfill rule
 
 ### `author-plan`
 
-- **Do**: Write the complete plan document to `docs/kairos/plans/YYYY-MM-DD-<feature>.md` — generate the canonical skeleton first (`npx -y @oscaner-skills/cdd-engine@latest schema get plan --output skeleton <target path>`) and fill its slots in place; the structure stays as generated. Plan header MUST carry the document identity in its front-matter `slug:` key, **inherited from the approved spec it plans** — the same value the spec carries, so spec and plan resolve as one run (the generated skeleton emits the `slug:` key for you to fill). The plan declares no attribution key of its own: its program chain is implied by the identity document of the same slug, so a program attribution resolves through that chain (workspace plan record → the plan's `slug:` → the identity document of that slug, read through its own attribution — a phase-spec's `program:`, or, for an overall / single-spec, its own inventory), the plan record being the first hop of its program chain. Plan assertions stay inside what is judgeable while the code does not yet exist — task boundaries, wave edges, acceptance conditions, frozen consumer-surface bytes; per-module delivery attribution is not one of them, arriving in the implement round and judged by the wave review against the real diff.
+- **Do**: Write the complete plan document to `docs/kairos/plans/YYYY-MM-DD-<feature>.md` — generate the canonical skeleton first (`npx -y @oscaner-skills/cdd-engine@latest schema get plan --output skeleton <target path>`) and fill its slots in place; the structure stays as generated. Plan header MUST carry the document identity in its front-matter `slug:` key, **inherited from the approved spec it plans** — the same value the spec carries, so spec and plan resolve as one run (the generated skeleton emits the `slug:` key for you to fill). The plan declares no attribution key of its own: its program chain is implied by the identity document of the same slug, so a program attribution resolves through that chain (workspace plan record → the plan's `slug:` → the identity document of that slug, read through its own attribution — a phase-spec's `program:`, or, for an overall / single-spec, its own inventory), the plan record being the first hop of its program chain. Plan assertions stay inside what is judgeable while the code does not yet exist — task boundaries, wave edges, acceptance conditions, frozen consumer-surface bytes; per-module delivery attribution is not one of them, arriving in the implement round and judged by the wave review against the real diff. Registered disciplines bind while filling: `facets-before-filling` · `one-todo-per-sentence` · `count-is-not-identity`.
   - **Constraints** — the `## Constraints` section declares the constraint surface the implement child reads — zero separately materialized constraints file; declaring no constraint rows never blocks a dispatch — no silent fallback, no phantom rules file.
   - **Dependencies** — declare each task's dependencies as the single directed edge in its task record's `#### DependsOn` section — one line of comma-separated task ids under that heading (any existing task id; forward references are legal; `none` = the explicit no-dependency declaration); the declared edges group the tasks into dispatch waves.
   - **Appending work** — work that surfaces after the plan has been reviewed enters as new tasks whose `DependsOn` edges point only at already-closed tasks, so the engine derives a fresh dispatch wave for them; never rewrite the content of an already-closed task (a closed wave's content is history — later work enters as a new task); a user adjudication that re-scopes a closed task is the one exception and lands under Plan write authority (I3); an appended task declares its `Acceptance` exactly like any other.
@@ -53,15 +44,15 @@ flowchart TD
   - **count** — a count carries no mechanical face — no census registry exists and no gate compares the value; a bare integer plus a count unit in prose is the writing convention, not a refusal — while an arithmetic over live counts still is; naming the guard that maintains the value is the reason for the reference, not its form
   - **narrative** — a present-tense description of the tree as it stands belongs to neither document: what belongs to the plan is the work item (`- Modify: <path>`), never a prose `path:line`; the condition that must hold belongs to the spec, so restate such a description as that condition (`line-coordinate`)
 - **Read**: approved spec + `backfill-design` output + the plan's structural contract (the same structure fact the review reads)
-- **Exit**: File written → `self-review`
+- **Exit**: File written → `run-cdd-docs-review-session`
 - **Fail**: Schema read fails or the draft plan is unusable → BLOCKED (missing plan input)
 
-### `self-review`
+### `run-cdd-docs-review-session`
 
-- **Do**: Review the just-written plan before committing — run five checks, substance first: (1) **coverage** — every approved-spec requirement maps to a task; (2) **step decidability** — each step lets the implementer write exactly one reasonable thing (a line that decides nothing, or a signature-and-tests-determined transcript, is a defect); (3) **consistency** — task ids / `DependsOn` edges / naming agree; (4) **failure-mode coverage** — every failure mode the spec implies has a task whose checkable exercises it; (5) **proportion** — the plan is not many times the length of the spec it implements. Then the mechanical tail: zero leftover `:::fill` markers, zero angle-bracket literals outside link-anchor slots. Issues found are fixed inline on the same file; this is a pre-commit self-check inside this flow, not a review round (no `next:` dispatch, no findings carrier). The self-review questions this flow holds itself to live in the docs review procedure — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations; this file does not restate them.
-- **Read**: the written plan document + the approved spec it implements
-- **Exit**: Self-check clean (issues fixed inline) → `commit-plan`
-- **Fail**: Unresolvable defect needing design input → BLOCKED (missing plan input)
+- **Do**: Import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and run its author-side self-check mode over the just-written plan before committing; it lands the self-check verdict. This variant's supplement holds what the procedure leaves to the flow — the five checks, substance first: (1) **coverage** — every approved-spec requirement maps to a task; (2) **step decidability** — each step lets the implementer write exactly one reasonable thing (a line that decides nothing, or a signature-and-tests-determined transcript, is a defect); (3) **consistency** — task ids / `DependsOn` edges / naming agree; (4) **failure-mode coverage** — every failure mode the spec implies has a task whose checkable exercises it; (5) **proportion** — the plan is not many times the length of the spec it implements. Then the mechanical tail: zero leftover `:::fill` markers, zero angle-bracket literals outside link-anchor slots. Issues found are fixed inline on the same file; this is a pre-commit self-check inside this flow, not a review round (no `next:` dispatch, no findings carrier).
+- **Read**: nothing before the import
+- **Exit**: verdict landed → `commit-plan`
+- **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table); an unresolvable defect needing design input → BLOCKED (missing plan input)
 
 ### `commit-plan`
 
@@ -91,7 +82,6 @@ flowchart TD
 
 | failure | behavior | reason |
 |---|---|---|
-| Upstream superpowers plugin missing | BLOCKED (install superpowers — see the kairos README's installation table) | Block policy: no silent fallback |
 | review re-run after a closure conclusion (REVIEW_FIX / APPROVED) | Violates I1 (Review Convergence) — stop + report to user | A fix commit opens a new review, never a re-run of a closed one |
 | Entering review with an un-backfilled drift | Violates the design-backfill rule — stop + backfill first | Spec and plan must agree before review |
 | Git commit error | report + fail-open | Do not block user plan review |

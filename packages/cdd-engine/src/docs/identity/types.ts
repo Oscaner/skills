@@ -19,9 +19,11 @@
 // Types and the two declared vocabularies only — no behaviour, so a consumer of the
 // vocabulary never pulls an implementation in through it.
 
-/** The presence category of an element: carried unconditionally, optionally, or only
- *  while its declared condition holds. */
-export type Presence = "required" | "optional" | "conditional";
+/** The presence category of an element: carried unconditionally, optionally, only while its
+ *  declared condition holds, or emitted into the skeleton while no judgment requires it
+ *  (`recommended` — the generated skeleton shows the position, the contract never refuses its
+ *  absence). */
+export type Presence = "required" | "optional" | "conditional" | "recommended";
 
 /** The four document types the engine validates. */
 export type DocType = "overall" | "plan" | "phase-spec" | "single-spec";

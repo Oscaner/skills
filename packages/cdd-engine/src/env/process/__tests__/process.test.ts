@@ -190,6 +190,11 @@ describe("the host contract", () => {
     expect(REF_KEYS).toContain(DISPATCH.implement);
     expect(REF_KEYS).toContain(DISPATCH.review.wave.ref);
     expect(REF_KEYS).toContain(DISPATCH.review.branch.ref);
+    // `cdd-close`'s PR route names this key in prose, not through `DISPATCH`, so it is
+    // pinned here by name: retiring it silently leaves that route pointing at a reference
+    // no install row backs, and the `skill-ref` station cannot see it (REF_KEYS is its
+    // input, never a second observation of it).
+    expect(REF_KEYS).toContain("mattpocock-skills:pr");
   });
 });
 

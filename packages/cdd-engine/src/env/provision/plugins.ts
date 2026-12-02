@@ -50,24 +50,6 @@ export type PluginRow = {
  *  engine's own plugin last, then the opt-in capability packages). */
 export const PLUGINS = [
   {
-    name: "superpowers",
-    tier: "core",
-    claude: {
-      install: [
-        ["claude", "plugin", "marketplace", "add", "obra/superpowers-marketplace"],
-        ["claude", "plugin", "install", "superpowers@superpowers-marketplace"],
-      ],
-      update: [
-        ["claude", "plugin", "marketplace", "update", "superpowers-marketplace"],
-        ["claude", "plugin", "update", "superpowers@superpowers-marketplace"],
-      ],
-    },
-    pi: {
-      install: [["pi", "install", "git:github.com/obra/superpowers"]],
-      update: [["pi", "update", "git:github.com/obra/superpowers"]],
-    },
-  },
-  {
     name: "mattpocock-skills",
     tier: "core",
     claude: {
@@ -161,3 +143,31 @@ export const PLUGINS = [
     },
   },
 ] as const satisfies readonly PluginRow[];
+
+/**
+ * PluginRoster — the resolver face over the roster, and the ONE reading of "which install row
+ * owns this reference key". Its granularity is pinned to the NAMESPACE: a `REF_KEYS` key
+ * belongs to the row whose `name` is the segment before its first `:`, and a row carries no
+ * per-skill list, so a key and a skill cannot disagree here. A second per-key table in the
+ * engine would be a second home for the same fact — the drift this resolver exists to avoid.
+ */
+// biome-ignore lint/complexity/noStaticOnlyClass: the resolver is a pure reading of the declared roster — the zero-bare-function discipline admits no standalone functions, and it holds no state.
+export class PluginRoster {
+  /** The namespace segment of a reference key — the text before its first `:`. */
+  static namespaceOf(key: string): string {
+    const at = key.indexOf(":");
+    return at === -1 ? key : key.slice(0, at);
+  }
+
+  /** The install row that owns a reference key, or null when no row carries its namespace. */
+  static installRowOf(key: string): PluginRow | null {
+    const namespace = PluginRoster.namespaceOf(key);
+    return PLUGINS.find((row) => row.name === namespace) ?? null;
+  }
+
+  /** Every key of the given list that resolves to no install row, in the list's own order —
+   *  the pre-dispatch `skill-ref` station's whole input. */
+  static unresolved(keys: readonly string[]): readonly string[] {
+    return keys.filter((key) => PluginRoster.installRowOf(key) === null);
+  }
+}

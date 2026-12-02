@@ -158,7 +158,8 @@ export interface SelfReviewObligation {
 
 /** The self-review questions — registered ONCE here (§7.1), the contract plane's
  *  single home: the `cdd-docs-review` procedure names this registry and never restates its
- *  body, while the authoring flows import that procedure for their own `self-review` node
+ *  body, while the authoring flows import that procedure for their own
+ *  `run-cdd-docs-review-session` node
  *  — so the consumer surface carries no second copy to drift. Registration only: no
  *  digraph fact, no node and no growth-boundary crossing — `cdd-design` gains nothing (its
  *  charter/sync path dispatches no round, so its self-check is a session obligation rather
@@ -203,6 +204,26 @@ export const SELF_REVIEW_OBLIGATIONS: readonly SelfReviewObligation[] = [
     id: "field-provenance",
     question: "A field is checked by its provenance",
     body: "Checking a field is not asking whether it exists — it is answering who writes it, who reads it and at which step it is folded away; and a comment that describes a row set or a shape is the shape's second copy, so it moves in the same change as the shape itself.",
+  },
+  {
+    id: "alternatives-before-design",
+    question: "Alternatives before design",
+    body: "State at least two rejected approaches and why each one fails before you write the first design — a first draft carrying a single approach counts as undiverged.",
+  },
+  {
+    id: "facets-before-filling",
+    question: "Facets before filling",
+    body: "List all four faces before filling any of them: `Files`, `Steps`, `Acceptance`, and `Consumes`/`Produces`.",
+  },
+  {
+    id: "count-is-not-identity",
+    question: "A count is not an identity",
+    body: "Do not write a count where a type or a set can name the same fact — a count as a step in the sentence is allowed, a count as the identity of the thing is not.",
+  },
+  {
+    id: "one-todo-per-sentence",
+    question: "One todo per sentence",
+    body: "Split a sentence that carries two todos — a reader acting on it can only finish one of them.",
   },
 ];
 

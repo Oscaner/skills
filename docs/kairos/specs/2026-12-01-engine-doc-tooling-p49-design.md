@@ -74,7 +74,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 **「正文有没有被抄进技能」没有机械面**：`QUESTION_TITLES` 比的是 `question` 标题（§2.1 的两栏已把两者分开，`body` 不进这份清单），把某条 id 的 `body` 抄到指路点不会让任何一条臂红；而在散文里找某个词来判语义的规则本相位一律不建（D102）。这一半是评审面的事，由 `cdd-docs-review` 的三面判据读。于是本条的纪律分两半：**id 出现在指路点**是机械可判的一半，**正文零复述**是写作纪律。
 
-于是 `cdd-docs-review` 的义务指路清单从八条增到十二条（**指路，不是正文**——正文仍只在 `SELF_REVIEW_OBLIGATIONS`），连带四处「eight」读数同批改准：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段的段首，加 invariant I1 那一句。三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面**逐字零改动**。
+于是 `cdd-docs-review` 的义务指路清单从八条增到十二条（**指路，不是正文**——正文仍只在 `SELF_REVIEW_OBLIGATIONS`），连带五处「eight」读数同批**删数，不改数**（照 §6.3：同一行已枚举身份，数只是它的第二处）：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段的段首 · invariant I1 那一句。指路清单十二条仍是那个身份的枚举面，测量是成对的两条（`grep -cE '\b(eight|twelve)\b'` 为 0，且该清单仍十二条）。三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面**逐字零改动**。
 
 四个 id 的适用面不齐，**不要求每个 id 在每个面都出现**：
 
@@ -315,7 +315,7 @@ The row therefore reads `| I7 | **Requirement lands in the documents first** —
 - `docs/identity/skill-anatomy.ts#SELF_REVIEW_OBLIGATIONS` — 十二行，`question` 集合 pin 绿（成对：删掉一行即红）
 - `packages/kairos/tests/self-review-obligations.test.ts` — 断言名不再写个数：`the eight registered ids` 一族改成 `the registered ids`，或以 `SELF_REVIEW_OBLIGATIONS.length` 派生（成对：把长度臂改成字面 `8` 去「对齐标题」⇒ 掉一行时不再红，本条不许这种对齐）
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` — 义务指路清单十二条，与注册表双向等长（成对：给注册表加一行而不改本文件 ⇒ `obligationIdsOf` 的 missing/extra 与长度两条臂同时红）
-- `packages/kairos/skills/cdd-docs-review/SKILL.md` — 该文件的 diff 只落在指路清单与四处「eight」读数（`description:` · **Dispatch round** · **Author-side self-check** · **The self-check obligations** 段首）加 invariant I1 一句；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面的字节 diff 为空（成对：那五处改准后，判据面与失败目录的字节零变化）
+- `packages/kairos/skills/cdd-docs-review/SKILL.md` — 该文件的 diff 只落在指路清单与五处「eight」读数的**删数**（`description:` · **Dispatch round** · **Author-side self-check** · **The self-check obligations** 段首 · invariant I1 一句），删法照 §6.3（同一行已枚举身份，数只是它的第二处）；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面的字节 diff 为空（成对：那五处删数后 `grep -cE '\b(eight|twelve)\b'` 为 0 而指路清单仍十二条、判据面与失败目录的字节零变化）
 - 四条新纪律各至少一处被点到 id，适用面按 §2.3 的表逐行读出（成对：注册表加一行而不改 `packages/kairos/tests/skill-anatomy.test.ts` 与 `QUESTION_TITLES` ⇒ 两条相等臂同时红）。正文零复述没有机械臂，归评审面读
 - `docs/identity/types.ts#Presence` — `recommended` 在闭集里，且三类文档的骨架发出 `## Rejected approaches`，发的是「节标题 + 一行 `:::fill`」（成对：`plan` 不发；整节删掉 ⇒ 零拒绝；留着 `:::fill` 不动 ⇒ 被两个 writer 的 `run-cdd-docs-review-session` 机械尾拦下，而 presence 判据不读这一节）
 - `docs/identity/project.ts#Projector` — 投影谓词发 `required` 与 `recommended`（成对：`conditional` 仍不发）
@@ -351,7 +351,7 @@ The row therefore reads `| I7 | **Requirement lands in the documents first** —
 
 - **不新增任何门**（D102）：四条新纪律是无检查者的义务；机械面只有既有的三条臂——`packages/kairos/tests/skill-anatomy.test.ts` 的 id 数组、`QUESTION_TITLES` 的 `question` 集合、`cdd-docs-review` 的义务指路清单与注册表双向等长——它们判集合，不判任何答案。正文零复述没有机械面，归评审面读
 - **不为纪律建任何正则**：在散文里找某个词来确认语义主张的规则一律禁止（可被谎言满足，且收敛到被接受的措辞）
-- **`cdd-docs-review` 只有一处随本相位变**：义务 id 的**指路清单**从八条增到十二条（指路，不是正文；正文只在 `SELF_REVIEW_OBLIGATIONS`），连带 `description:` 与四处「eight」读数同批改准；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面**逐字零改动**
+- **`cdd-docs-review` 只有一处随本相位变**：义务 id 的**指路清单**从八条增到十二条（指路，不是正文；正文只在 `SELF_REVIEW_OBLIGATIONS`），连带 `description:` · **Dispatch round** 段 · **Author-side self-check** 段 · 义务块段首 · invariant I1 这五处的「eight」读数同批**删数**（§6.3 的同一读法，不改数）；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面**逐字零改动**
 - **不改其它相位的存量文档**：本程序里除本相位之外的既有 spec / plan / overall 既不被判也不被回填；`## Rejected approaches` 只对**新写**的文档生效。**本相位自己的 spec 与 plan 不在这一条的射程内**——相位重开时它们就是需求要落进去的那两份文档，面域与落成形态见 D109，§7 只补「为什么」与读法
 - **#559 不在本相位**：mattpocock 深度结合只登记材料，本相位只接它的一条 `pr`
 - **语言政策**：`packages/kairos/skills/**`、生成的骨架与 `docs/identity/skill-anatomy.ts` 的注册表字段（`question` · `body`，随 `cdd-engine` 发布）为 English-primary；`docs/kairos/**` 的内部 spec 用中文
@@ -376,3 +376,4 @@ The row therefore reads `| I7 | **Requirement lands in the documents first** —
 | v0.14 | 2026-12-02 | **规格评审 r6 六条全部落稿**（其中 W1 的裁定已由编排者先落在父程序：决策 **D109** · P49 行第 ⑨ 项 · 历史行 v5.39）：§7 开头增一句只指路 D109 的账句，并写清账与工作的分工——裁定与历史行走父程序回填，计划与波次承工作 · 新增 §7.4「已经闭合的相位」：`mid-phase` 与已闭合同域且两格 `✔ Done` 之后进来的需求重开相位 · spec 先 plan 后 · 落成 `## Design` 下的一个组而不是一行 `## Change history`（v0.12 那一行写了修复而无设计面，因此不算写进设计面）· `doc-drift` 重开文档面且收口要重新落证据 · §7.2 的表增「谁读」列：plan / spec 评审读文档对顺序，分支终审读树对文档，并写清波次评审只读正形那一步 · §7.1 与 §7.3 的机制主张同批收窄为「这次改动没有一波可以判它，已闭合的面上没有任何一轮会判它」，随包正文的面域同批写到「相位进行中或已闭合」 · §7.3 只引单元格正文并写明 id 住首格，验收格改成整行读法 · kairos changeset 增第七行不变量的 bullet，§6.2 与验收格的枚举同批补上（计划侧 Task 9 的同形改正由编排者回填） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.15 | 2026-12-02 | **计划评审 r9 的 W1 —— 一条需求没有设计面**：Task 8 承接「PR 引用的动词形」，而规格的 `## Design` 从未写过这个决定（只在 v0.12 的历史行里），而 §7.4 恰好把那种行点名为「树先动、文档后补」的自供。补 §4.3 的设计条款（引用形必须用一个动词带出；`REF_KEYS` 里唯一不是 import 节点的那个引用）与一条验收。这是 D109/I7 在它自己被违反时的第一次纠正 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.16 | 2026-12-02 | **规格评审 r7 五条全部落稿**：D109 成为 §7 的唯一家——开头改写为「本节只持有 D109 承载不了的那半」（`§7.1` 的为什么 · `§7.2` 的为什么可判与读法 · `§7.3` 的正文 · `§7.4` 的证据重落 · 本节验收），`§7.4` 的面域 bullet 收成一句指路 · `§7.2` 第一行的读者换成真正能读到它的那一个（`git log` 对着文档的历史行：一行引了哪些 sha、那些 sha 是否早于写下这一行的提交），`Files` 面与 spec 的组那一格移回第二行（它判的本来就是「文档里没有这件事」）· §4.3 删掉「`REF_KEYS` 里唯一不是 import 节点」这个树事实（`run-grilling-session` 同样不是 import 节点，而那正是反臂用它的理由），改为「唯一坐在一个站的一项动作的正文里的上游引用」· §4.3 与验收格给出同一个 code span 的整句，并写明键带前导斜杠、方言注记属于这句 · Constraints 收窄为「其它相位的存量文档」，本相位自己的 spec / plan 随相位重开（面域见 D109） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.17 | 2026-12-02 | **分支终审 r5 的唯一一条 warn 落稿**（`rejected 0`）：同一份设计来源对同一类读数持两套处理——§2.3、它的验收条目与不变量块仍规定把「eight」读数改准（且写作「四处」），而 §6.3 与已交付的树都说「删数，不改数」。三处同批改成 §6.3 的读法，并把「四处」改成**五处**逐个枚举（`description:` · **Dispatch round** · **Author-side self-check** · 义务块段首 · invariant I1）；指路清单十二条仍是那个身份的枚举面，测量臂仍是计划的成对（`grep -cE '\b(eight|twelve)\b'` 为 0 · 该清单十二条） | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-02） |

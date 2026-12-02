@@ -31,24 +31,24 @@ packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/sr
 - 十二行注册表：新 id 为 `alternatives-before-design` · `facets-before-filling` · `count-is-not-identity` · `one-todo-per-sentence`，`question` 取规格 §2.1 第一栏、`body` 取第二栏英文原文
 - `Presence = "required" | "optional" | "conditional" | "recommended"`；`#projectDocSkeleton` 的谓词为「`required` 或 `recommended` 才发」
 - `registry.ts` 的 `overall` / `phase-spec` / `single-spec` 各一节 `## Rejected approaches`（`presence: "recommended"`，位置按规格 §3.2 的邻居表：`overall` 在 `## Boundary rules` 与 `## Constraints` 之间 · `phase-spec` 在 `## Design` 与 `## Constraints` 之间 · `single-spec` 在 `## Acceptance` 与 `## Constraints` 之间）；`plan` 不加
-- `SkeletonAssembler` 的逐类节序按同一位置插入该节，体为一行 `:::fill`
+- `DOC_FACES` 三类各一行面行 `{ anchor: "## Rejected approaches", face: "decision" }` —— 角色**必须选**，选定 `decision`：§3.2 把被否方案算作设计材料，而 `ProseFace.judge` 只走 `decision` 面，选 `record` 等于把这节的散文整段挡在形判之外（`registration` 同理不对）；不写这一行，`FaceMap.gaps()` 当场报出三个锚，`ProseFace.gaps` 再把它变成 `line-coordinate`——那是 `severity: "block"` 的行，于是作者**填了**该节的文档反而被 `doc-contract` 拒收
+- `SkeletonAssembler` 的逐类节序按同一位置插入该节，体为一行 `:::fill`；它与上两条**同一步落**——`#assertConsumed` 只按「`home !== "frontmatter"` 且未在发出集合里」判，`presence` 不在它的过滤里，所以未发出的 `recommended` 槽与 `required` 槽一样抛错
 - `packages/kairos/tests/skill-anatomy.test.ts` 的 id 相等臂十二项；`self-review-obligations.test.ts` 的 `QUESTION_TITLES` 十二项，三条断言名不再声明个数
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` 的义务指路清单十二条（**指路，不是正文**），加五处「eight」读数改准：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段首 · invariant I1 一句；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面逐字不动
 
 #### Steps
 - 按规格 §2.1 逐行写入四条新行 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` **此时必红**，其 `toEqual` 的失败信息把注册表的十二个 id 逐个印出、四个新 id 在其中（这条臂住在 `packages/kairos/tests/skill-anatomy.test.ts` 的 id 相等读里；引擎的 `src/docs/identity` 切片全场不提 `SELF_REVIEW_OBLIGATIONS`，跑它绿了也不证明注册表被验过）
-- 把 `skill-anatomy.test.ts` 的 id 数组期待改成十二项（顺序同注册表）· `QUESTION_TITLES` 补到十二项（文案逐字取 `question`）· 三条断言名去个数 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts tests/self-review-obligations.test.ts` 绿（id 相等臂与 `QUESTION_TITLES` 相等臂同批转绿），且 `grep -c eight packages/kairos/tests/self-review-obligations.test.ts` 为 0
+- 把 `skill-anatomy.test.ts` 的 id 数组期待改成十二项（顺序同注册表）· `QUESTION_TITLES` 补到十二项（文案逐字取 `question`）· 三条断言名去个数 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿，加 `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts -t "the pinned title list is the register's"` 绿（只挑 `QUESTION_TITLES` 相等臂），且 `grep -c eight packages/kairos/tests/self-review-obligations.test.ts` 为 0。**同一文件里 `P48 — the eight ids` 那一组此刻必红**（注册表十二项、义务块仍八条），它归本任务「指路清单补四条 id」那一步交付——所以这一步不读整文件，也不把它的红当成本步失败
 - `Presence` 加第四值，`#projectDocSkeleton` 谓词收成「`required` 或 `recommended`」—— checkable: `tsc --noEmit` 绿；`conditional` 的槽仍不被发出（成对臂在 `skeleton/__tests__`）
-- `registry.ts` 三类按邻居表插入该节，`plan` 不加 —— checkable: 三类骨架的节序读出该节在指定邻居之间，`plan` 的骨架不含它
-- `SkeletonAssembler` 的逐类节序插入该节、体为一行 `:::fill` —— checkable: `node packages/cdd-engine/src/bin.ts schema get phase-spec --output skeleton /tmp/p.md` 后 `/tmp/p.md` 含 `## Rejected approaches` 与紧随的一行 `:::fill`
-- 成对臂：整节删掉 ⇒ `cdd review` 对同一文档零拒绝；删掉一个 `required` 节 ⇒ 仍红 —— checkable: 两条臂在 `judging/__tests__` 上绿
-- 指路清单补四条 id —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 的双向等长臂绿
+- **三步一步落**：`SkeletonAssembler` 的逐类节序发出该节（体为一行 `:::fill`），`registry.ts` 三类按邻居表插入该节（`plan` 不加），`DOC_FACES` 三类各补一行面行，且 `identity/__tests__` 的 `SINGLE_SPEC_BODY` 同步补上该节（不补则它那条「解析出的标题集 == 声明的 `## ` 集」臂当场红）—— checkable: `node packages/cdd-engine/src/bin.ts schema get phase-spec --output skeleton /tmp/p.md` 后 `/tmp/p.md` 含 `## Rejected approaches` 与紧随的一行 `:::fill`，三类骨架的节序读出该节在指定邻居之间、`plan` 的骨架不含它，`FaceMap.gaps()` 答案为空，`pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿。先登记再教 assembler 发它的两步序**不允许**：`compose()` 在 `#assertConsumed` 处抛，每一步骨架读取都抛，连本步自己的读取也跑不了
+- 成对臂，两面各一对：判据面——一份填了该节的 `phase-spec` 夹具零拒绝，同一份夹具把面行从声明里挖掉后 `FaceMap.gaps(doctored)` 报出该锚、判据以 `line-coordinate` 拒收那份文档；存在面——整节删掉 ⇒ `cdd review` 对同一文档零拒绝，删掉一个 `required` 节 ⇒ 仍红 —— checkable: 四臂在 `judging/__tests__` 与 `identity/__tests__` 上绿
+- 指路清单补四条 id —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` **整文件**绿（`P48 — the eight ids` 那一组的缺失/长度双向等长臂在此转绿；注册表与它最后一个读者到这一步才对齐，这也是本任务持有该读者的理由）
 - 五处「eight」读数改准 —— checkable: `grep -c eight packages/kairos/skills/cdd-docs-review/SKILL.md` 为 0
 - 复核该文件未动面 —— checkable: `git diff` 的 hunk 只落在指路清单与那五处，三面判据与失败目录的字节 diff 为空
 - 跑 docs 四切片 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs` 绿
 
 #### Acceptance
-十二行在册 · 三条读者臂同批绿 · `recommended` 在闭集且三类骨架发出该节（`plan` 不发）· `presence` 判据零改动即放过它 · 整节删掉零拒绝（成对：删一个 `required` 节仍红；临时删一行注册表 ⇒ 两条相等臂同时红） · 义务指路清单十二条与注册表双向等长，五处读数不再写八，判据面与失败目录字节零变化
+十二行在册 · 两条相等臂（`id` 数组 · `QUESTION_TITLES`）在注册表步同批绿，义务块的双向等长臂在指路清单步绿——三臂都在本任务内，交付者就是本任务，没有一条声称在它自己交付之前 · `## Rejected approaches` 三类各一行 `DOC_FACES` 面行且角色是 `decision`，`FaceMap.gaps()` 为空 · `recommended` 在闭集且三类骨架发出该节（`plan` 不发）· `presence` 判据零改动即放过它 · 填了该节的文档零拒绝，整节删掉也零拒绝（成对：删一个 `required` 节仍红；把面行从声明里挖掉 ⇒ 报出该锚、带该节的文档被拒收；临时删一行注册表 ⇒ 两条相等臂同时红） · 义务指路清单十二条与注册表双向等长，五处读数不再写八，判据面与失败目录字节零变化
 
 #### DependsOn
 none
@@ -68,21 +68,21 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/env/provi
 - `REF_KEYS`：superpowers 三键不在，`mattpocock-skills:pr` 在册
 - `env/provision/plugins.ts`：superpowers 条目整块删除（不是注释掉）
 - `PreFlightGateName` 的新成员 `skill-ref`，其词由 `Words#refusalRow` 给出
-- 一个「引用键 → 安装项」的解析面：每个 `REF_KEYS` 键归属一个安装登记项，解析不到 ⇒ `refused: skill-ref`
+- 一个「引用键 → 安装项」的解析面，粒度钉死为**命名空间 → 安装行**：`REF_KEYS` 的键按 `:` 前的命名空间段归属 `PLUGINS` 的一行（`PluginRow` 只有 `name` · `tier` 与两条宿主命令形状，没有逐技能清单），解析不到 ⇒ `refused: skill-ref`。**不在引擎里造第二份 `REF_KEYS` 明细表**——同一事实写出两个家，就是本相位自己在删的那种漂移
 - 站点计数的散文不再出现个数（`the four (pre-)dispatch stations` 一族与逐面行数）
 
 #### Steps
 - `REF_KEYS` 删三键、加 `mattpocock-skills:pr` —— checkable: `grep -c "superpowers:" packages/cdd-engine/src/env/process/host.ts` 为 0 且该常量含 `mattpocock-skills:pr`
 - `plugins.ts` 的 superpowers 条目整块删除 —— checkable: `grep -c superpowers packages/cdd-engine/src/env/provision/plugins.ts` 为 0
 - `skill-ref` 以**站点行**入册（规格 §6.3 的「与既有的 `no-host` · `carrier` · `dispatch-input` · `artifact` 同形」只容这一读法）：`run/gate/preflight.ts#RowStation` 联合与 `ROW_STATIONS` 各加一项，`surface/words/words.ts#RefusalWords.stations` 给它一个词，`surface/render/route.ts#RouteRenderer#rowWord` 的穷尽读跟上；它**不**走 `PreFlightReason`，也**不**以结构行身份拒绝 —— checkable: `pnpm -C packages/cdd-engine exec tsc --noEmit` 绿，且 `PreFlight.isStation("skill-ref")` 为 true、`PRE_FLIGHT_GATE_NAMES` 含它（成对：走结构行读法 ⇒ 它落在逐段串行的结构遍里、不随站点一次判定，而这条读法红）
-- `rowsOf` 的逐面行集把 `skill-ref` 放进去 —— checkable: `--dry-run` 的 `checked:` 面在文档派发上印出 `skill-ref`
-- 解析面：键归属安装项，解析不到 ⇒ `refused: skill-ref` 的 verdict —— checkable: 把某个键临时改成 `kairos:no-such-skill`，派发被拒且报文含 `skill-ref`；恢复后绿
+- `rowsOf` 的逐面行集把 `skill-ref` 放进去 —— checkable（机制臂，锁住的树上也能读）: `PreFlight.rowsOf("plan", { graph: true })` 含 `skill-ref`、`PRE_FLIGHT_GATE_NAMES` 含它，且 `run/gate/__tests__/gate.test.ts` 里一条臂断言 `vet` 的 `checked:` 行集带着它。**`--dry-run` 的 `checked:` 面不是闭环臂**，它是空闲树上的冒烟、由编排者在轮外跑：`PRE_FLIGHT_GATE_NAMES` 是 `STRUCTURE_ROWS` 接 `ROW_STATIONS`，`tree-clean` 与 `in-flight` 排在站点之前，`vet` 在第一条拒绝处就返回——持锁的一轮永远停在自己那把锁上，站点行根本印不出来
+- 解析面：键按命名空间归属安装行，解析不到 ⇒ `refused: skill-ref` 的 verdict —— checkable: 把任意一个 `superpowers:*` 键临时加回 `REF_KEYS`，派发被 `refused: skill-ref` 拒（命名空间 `superpowers` 已没有安装行），恢复后绿。这条反臂同时证明退场的三个键真的不可解析。**`kairos:no-such-skill` 不算反臂**：按命名空间读法它落到 `kairos` 行，派发照走、臂绿着，而「这条检查能红」正是本相位对外的中心主张
 - 删站点计数的散文（那一族说法与逐面行数） —— checkable: `grep -rn "four.*station" packages/cdd-engine/src` 与 `grep -rn "plan dispatch nine" packages/cdd-engine/src` 均无输出（射程等于事实的范围：`the four stations` · `four station rows` · `all four stations down` · `the four refusal stations` 同一族，臂不挑其中最易绿的一支拼写；成对臂是 `PRE_FLIGHT_GATE_NAMES` 的成员枚举仍完整）
 - **一次真派发（探针，不是 review 轮）**：以 `/skill:cdd-docs-review` 派发一次，问「同一事实的第二处是哪几类」—— checkable: 孩子的回答同时含 `bilingual README pair` 与 `doc comment`；`--dry-run` 不算（它从不派发子进程）
 - 跑引擎套件 —— checkable: `pnpm -C packages/cdd-engine exec vitest run` 绿
 
 #### Acceptance
-三键零残座 · `pr` 在册 · `skill-ref` 是闭集成员且可红（喂不存在的键 ⇒ 拒）· `skill-ref` 是 `ROW_STATIONS` 成员而非结构行（`PreFlight.isStation` 为真，随其余站点一次判定）· 计数拼写按 `four.*station` 全族与 `plan dispatch nine` 两支分别零命中，而成员枚举仍完整 · 探针派发的回答含两个正文独有 token · `tsc` 与引擎套件绿
+三键零残座 · `pr` 在册 · 解析粒度是命名空间 → 安装行，引擎里没有第二份 `REF_KEYS` 明细 · `skill-ref` 是闭集成员且可红（临时把 `superpowers:*` 键加回 `REF_KEYS` ⇒ 拒；`kairos:no-such-skill` 不算反臂——按命名空间它落到 `kairos` 行）· `skill-ref` 是 `ROW_STATIONS` 成员而非结构行（`PreFlight.isStation` 为真，随其余站点一次判定）· 闭环静态臂是 `PRE_FLIGHT_GATE_NAMES` 的成员读（锁住的树上也能读），`--dry-run` 的 `checked:` 面只在空闲树上冒烟 · 计数拼写按 `four.*station` 全族与 `plan dispatch nine` 两支分别零命中，而成员枚举仍完整 · 探针派发的回答含两个正文独有 token · `tsc` 与引擎套件绿
 
 #### DependsOn
 none
@@ -103,16 +103,18 @@ packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-wr
 - `cdd-spec-writer`：根为 `author-spec`，**Read** 为「本次会话落地的设计决策 + the target's structural contract（phase-spec/overall 变体另读父 overall）」，**Do** 首句改为 from the design decisions landed in this session 并**承接「目标即会话参数」那半句**（三种 target 各选 schema target、scope gates 与 handoff——这句随被删节点一起消失就再无处安放），**Fail** 首句改为设计决策不可用或写错
 - `cdd-plan`：根为 `backfill-design`，它自己起草草稿并把草稿对回设计，**Read** 不再指 landed plan draft
 - 三份各零 `superpowers` 命中，digraph 各自单根
+- 两份 intro 的句子同批改口（它们本来就不含 `superpowers` token，文件级零命中看不见它们，而它俩正是每份文件第一段里把 import 说成真源的那一句）：`cdd-design` 的 `the imported brainstorm flow lands the request's design context` 改为「流自己的 `explore-context` 落地请求的设计上下文」；`cdd-spec-writer` 的 `Writes the target spec from the writing-spec import` 改为「spec 从本次会话落地的设计决策写出」
 
 #### Steps
 - `cdd-design`：删节点与其 `Z1`、Failure Modes 行，digraph 根改 `explore-context`；给 `run-grilling-session` 加护栏那一句 —— checkable: 该文件零 `superpowers`，mermaid 首行为 `A[explore-context]`，且 Do 里出现 `alternatives-before-design` 这个 id
 - `cdd-spec-writer`：删节点与其 `Z1`、Failure Modes 行，`author-spec` 的 Read/Do/Fail 三字段按 Produces 改写 —— checkable: 该文件零 `superpowers`，且 `author-spec` 的 Do / Read / Fail 三个字段内按大小写不敏感零 `session output`（该字段族里三处：Do 一处小写，Read 与 Fail 各一处大写——只查小写会漏两处）（**臂只罩本任务改的那三个字段**：`self-review` 的 Read 里那一处属 Task 4，文件级的零命中因此归第二波，不在这里）
 - `author-spec` 的 Do 承接「目标即会话参数」半句 —— checkable: 该 Do 里出现 `session parameter`，且 `single-spec` · `phase-spec` · `overall` 三个 target 词都在这一句里（成对：半句随节点消失 ⇒ 整个流不再说明三种变体按什么选出来）
 - `cdd-plan`：删节点与其 `Z1`、Failure Modes 行，`backfill-design` 吸收草稿（Do 四步 · Read 两条）—— checkable: 该文件零 `superpowers` 且零 `landed plan draft`
+- 两份 intro 改口 —— checkable: `grep -c 'the imported brainstorm flow' packages/kairos/skills/cdd-design/SKILL.md` 与 `grep -c 'from the writing-spec import' packages/kairos/skills/cdd-spec-writer/SKILL.md` 均为 0（臂点名那两句：`superpowers` 文件级零命中对它们无效，那两行本来就没这个 token）
 - 三份形检查 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿（节点标签与 `###` 标题双向绑定）
 
 #### Acceptance
-三份零 `superpowers` · 三个 digraph 单根且无 `Z1` · 没有节点声明一个无人生产的输入 · `author-spec` 的 Do 承接「目标即会话参数」（三种 target 各选 schema target / scope gates / handoff）· `alternatives-before-design` 只以 id 出现在 grilling 入口（成对：任一节点的 Read 点名一个前序已删节点的产物 ⇒ 本任务未完成；`author-spec` 的 Do 只说 from the design decisions 而不接那半句 ⇒ 该变体选择规则无家）
+三份零 `superpowers` · 两处 intro 不再把 import 说成真源（臂点名那两句）· 三个 digraph 单根且无 `Z1` · 没有节点声明一个无人生产的输入 · `author-spec` 的 Do 承接「目标即会话参数」（三种 target 各选 schema target / scope gates / handoff）· `alternatives-before-design` 只以 id 出现在 grilling 入口（成对：任一节点的 Read 点名一个前序已删节点的产物 ⇒ 本任务未完成；`author-spec` 的 Do 只说 from the design decisions 而不接那半句 ⇒ 该变体选择规则无家）
 
 #### DependsOn
 none
@@ -123,7 +125,7 @@ none
 两份 writer 的 `self-review` 改写成 import 节点：节点名带它 import 的技能、Do 以 import 起句、Read 为空、Fail 首条是目标缺失；五问与**机械尾**逐字留作本变体的补充。
 
 #### Files
-packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/tests/self-review-obligations.test.ts
+packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/kairos/tests/self-review-obligations.test.ts
 
 #### Consumes
 Task 3 之后的两份节点链 · `self-review-obligations.test.ts` 的 `SELF_REVIEW_IMPORTERS` 与 `nodeOf(…, "self-review")`
@@ -132,6 +134,7 @@ Task 3 之后的两份节点链 · `self-review-obligations.test.ts` 的 `SELF_R
 - 两份文件各三处同名物改准：digraph 矩形标签 · 前一节点的 **Exit** 目标 · `###` 标题
 - 节点 `run-cdd-docs-review-session`：Do（import 起句 + 五问与机械尾作补充）· Read（`nothing before the import`）· Exit（→ `commit-spec` / `commit-plan`）· Fail（目标技能缺失 → BLOCKED，第二条是需设计输入才可解的缺陷）
 - 测试侧的节点名字面同批改准
+- 三处注释里的节点旧名同批改口（没有一条臂读它们，所以必须点名）：`docs/identity/skill-anatomy.ts` 的 `SELF_REVIEW_OBLIGATIONS` 注册表头（`the authoring flows import that procedure for their own \`self-review\` node`）· `self-review-obligations.test.ts` 的文件头（同句） · `SELF_REVIEW_IMPORTERS` 的常量注释；importer 那一组测试自己的标题与失败信息也把节点叫旧名，同批改
 - 三个适用面指针（规格 §2.3 的表逐行读出，**只点 id，不复述正文**）：`author-spec` 的 Do 与 `author-plan` 的 Do 各点 `facets-before-filling` · `one-todo-per-sentence` · `count-is-not-identity`——两个写作节点各一次；`cdd-docs-review` 的义务清单是 id 的清单面，不抵这三个指针
 - 文件级零 `session output` 归本任务：`self-review` 的 Read（`the written spec document + the session output it was authored from`）是 Task 3 的臂够不着的那一处，随本任务退场
 
@@ -139,13 +142,14 @@ Task 3 之后的两份节点链 · `self-review-obligations.test.ts` 的 `SELF_R
 - 逐份改三处同名物（标签 · 前一节点 Exit · 标题）—— checkable: anatomy 的双向绑定臂绿，且 `grep -c "self-review" packages/kairos/skills/cdd-spec-writer/SKILL.md` 为 0（标题与标签都已换名）
 - 改 Do 为 import 起句，把五问**与机械尾**写在本变体的补充里 —— checkable: Do 的第一个字节是 import 的 ref；`:::fill` 与 angle-bracket 两类机械尾字面仍在节点内
 - 改 Read / Exit / Fail 三字段 —— checkable: Read 恰为 `nothing before the import`；Fail 首条含 `BLOCKED (install kairos`
-- 改 `self-review-obligations.test.ts` 的节点名字面与名单 —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 绿
+- 改 `self-review-obligations.test.ts` 的节点名字面与名单 —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 绿（文件里的义务块双向等长臂归 Task 1、第一波已交付，本步只读节点名与名单）
+- 改三处注释与 importer 那组测试标题里的节点名 —— checkable: `grep -rn 'self-review' packages/cdd-engine/src/docs/identity/skill-anatomy.ts packages/kairos/tests/self-review-obligations.test.ts | grep -c node` 为 0（臂只罩**节点名**：`self-review question(s)` / `self-review obligations` 这类概念指称留着，它们说的是义务集合，不是节点）
 - 两份 writer 的写作节点各点三个 id（`facets-before-filling` · `one-todo-per-sentence` · `count-is-not-identity`），一句一次、不进节点标题、不抄任一条的 `body` —— checkable: 三个 id 在 `author-spec` 与 `author-plan` 各自的 Do 里各出现一次，且三者的 `body` 字面在两份文件里零命中（**可判的只有前半**：`QUESTION_TITLES` 比的是标题，正文零复述归评审面）
 - 文件级残留收口（本任务持有最后一处）—— checkable: `grep -ci 'session output' packages/kairos/skills/cdd-spec-writer/SKILL.md` 为 0
 - 成对自检：把标签漏改一处 —— checkable: `dangling node without a ### node definition` 或 `orphan ### section` 红；补回后绿
 
 #### Acceptance
-两份各一个 `run-cdd-docs-review-session`，三处同名物齐 · 五问与机械尾逐字在册 · 两个写作节点各点三个新 id 一次，且三条 `body` 零复述 · `cdd-spec-writer` 全文件按大小写不敏感零 `session output` · 测试绿（成对：漏改标签 ⇒ anatomy 两臂逐份红；漏改 Exit ⇒ 作者节点路由到不存在的名字；把 import 从该节点删掉 ⇒ 义务块臂红；任一份漏点某个 id ⇒ 该 id 的适用面在 §2.3 的表里空一行）
+两份各一个 `run-cdd-docs-review-session`，三处同名物齐 · 节点旧名在这两份文件的注释与测试标题面零命中（只罩节点名，义务集合的概念指称留着） · 五问与机械尾逐字在册 · 两个写作节点各点三个新 id 一次，且三条 `body` 零复述 · `cdd-spec-writer` 全文件按大小写不敏感零 `session output` · 测试绿（成对：漏改标签 ⇒ anatomy 两臂逐份红；漏改 Exit ⇒ 作者节点路由到不存在的名字；把 import 从该节点删掉 ⇒ 义务块臂红；任一份漏点某个 id ⇒ 该 id 的适用面在 §2.3 的表里空一行）
 
 #### DependsOn
 Task 3
@@ -176,7 +180,7 @@ Task 2 落地的 `REF_KEYS` 与 `mattpocock-skills:pr` · 规格 §4.1–§4.3
 - PR 分支点 `mattpocock-skills:pr`，并把两半失败面都写成节点内的句子（缺插件 ⇒ 可读的缺失且 `close-issues` 仍可达；未选 PR ⇒ 不受影响）—— checkable: 该 ref 在文件内出现一次，且两种情形的句子都在，`close-issues` 的 Do 不因它改变
 - 改 `description:` 的指称 —— checkable: `grep -c superpowers packages/kairos/skills/cdd-close/SKILL.md` 为 0
 - 残留收口 —— checkable: `grep -in upstream packages/kairos/skills/cdd-close/SKILL.md` 无输出（大小写不敏感才看得见那两处大写），且 `grep -c superpowers packages/kairos/skills/cdd-close/SKILL.md` 为 0
-- 跑 kairos 套件 —— checkable: `pnpm -C packages/kairos exec vitest run` 绿
+- 跑 kairos 套件 —— checkable: `pnpm -C packages/kairos exec vitest run` 绿（义务块的双向等长臂归 Task 1、第一波已交付，本任务不重开它）
 
 #### Acceptance
 `upstream` 按大小写不敏感零命中（五处逐处消失，两处大写在内）· 文件级零 `superpowers`（`description:` 在内）· `git worktree` 与 `GIT_COMMON` 仍零命中（同值臂，只证今天也没有）· 四选项齐备 · typed-discard 成对臂 · `## Test Plan` 零残留 · `pr` ref 在册 · PR 面两半各自成立（成对：缺插件且选中 PR ⇒ 可读缺失而 `close-issues` 仍可达；未选 PR ⇒ 收尾不受该引用影响），且两半都不由 `skill-ref` 承载
@@ -224,3 +228,4 @@ Task 2 · Task 5
 | v0.1 | 2026-12-01 | 七任务三波（波宽 3 / 3 / 1，由 `DependsOn` 派生）：引擎的声明面（注册表 8→12 + 第四个 presence 值 + 三类骨架的 `## Rejected approaches`）· 引用键与派发前可解析 · 三个 import 节点删除 · `run-cdd-docs-review-session` 改写 · `cdd-close` 自持菜单 · `cdd-docs-review` 指路清单 · 消费面六面与两条 changeset | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.2 | 2026-12-01 | 评审 r1 九条全部落稿：三个适用面指针归 Task 4（`author-spec` / `author-plan` 的 Do 各点三个 id）· Task 3 的 `session output` 臂收窄到它改的三个字段，文件级那条归 Task 4 · Task 5 的残留臂改为 `upstream` 大小写不敏感五处零命中加文件级零 `superpowers`，Failure Modes 表行单列一步 · Task 2 的计数臂换成 `four.*station` 全族 · Task 1 第一步换成会红在注册表上的 id 相等臂 · Task 5 的 PR 面补齐两半并声明不由 `skill-ref` 承载 · Task 3 补「目标即会话参数」的承接与其臂 · Task 7 的 kairos README 臂改为表行零命中加四件逐件 · `skill-ref` 钉为站点行 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.3 | 2026-12-01 | **编排者的结构面改动（计划评审 r2 的 B1）**：Task 6（`cdd-docs-review` 的指路清单 8 → 12）整块并入 Task 1，消费面任务重编号 7 → 6，波宽由 3/3/1 变为 3/2/1。理由：`self-review-obligations.test.ts` 同时持有 `QUESTION_TITLES` 的相等臂与 `obligationIdsOf` 的缺失/长度臂，注册表加四行会让它红，而唯一能让它绿的改动在 `cdd-docs-review` 那份文件里——于是 Task 1 在波 1 声称的绿、与 Task 4 / Task 5 在波 2 声称的绿，都压在一个波 2 才交付的任务上。**注册表与它的每一个读者必须在同一次提交里动** | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
+| v0.4 | 2026-12-01 | 评审 r2 七条全部落稿：Task 1 的读数按臂切开（注册表步只挑 `id` 数组与 `QUESTION_TITLES` 两支，义务块双向等长臂在指路清单步转绿，整文件绿留到那一步）· Task 1 补 `DOC_FACES` 三类面行并钉角色 `decision`，补上「填了该节的文档零拒收／面行挖掉即拒收」的成对臂 · Task 1 的 registry 行与 assembler 发出合成一步（`#assertConsumed` 认槽不认 `presence`，分两步中间态每次骨架读取都抛）· Task 2 的解析粒度钉为命名空间 → 安装行，反臂换成把 `superpowers:*` 键加回 `REF_KEYS`（`kairos:no-such-skill` 按命名空间会命中 `kairos` 行、绿着）· Task 2 的静态臂改为 `PRE_FLIGHT_GATE_NAMES` 的成员读，`--dry-run` 降为空闲树上的冒烟 · Task 3 补两份 intro 的改口与点名那两句的臂 · Task 4 把 `docs/identity/skill-anatomy.ts` 与三处注释、importer 那组测试标题的节点旧名纳入（臂只罩节点名，义务集合的概念指称留着） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |

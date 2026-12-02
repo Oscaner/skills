@@ -205,7 +205,13 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 | **A** | `cdd-spec-writer` 的 `**Invocation discipline**` 与 `author-spec` + `cdd-plan` 的同两处 | 借的想法（seam 段 · `**Task sizing**` · `**Wide refactors**`，写进节点 Do）**与** `**Write authority**` 的措辞收紧（点名「只有 brief 的子进程」） |
 | **B** | `cdd-design` 的 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3` | 收掉「delegated」作为「一种可选的安排」的每一处说法：writer 写成流程 import 的那个程序（写在这会话里），`I1` 的收尾仍说「流程结束在 writer 流，不结束在实现」而不再用那个说法 |
 
-**这条纪律不新写第三句 —— 它在两个技能文件里各自已经有一个家。** 每份技能的 `**Invocation discipline**` 段里已经有 `**Write authority**`（spec 那一份写「the document is written in this session … never handed wholesale to a subagent」，plan 那一份写「written in this session and never handed wholesale to a subagent」），同一段的 approval gate 还写着「this document was written by the orchestrator in this session」。在节点 Do 里再加一句，就是同一条规则的又一处陈述、换了一个限定词（`只有 brief 的子进程` 对 `wholesale`）而让原来那两句逐字留着 —— 那正是本节为节点碰撞给出的理由：一条规则一处家，两处不等价就是 drift。
+**这条纪律不新写第三句 —— 它在两个技能文件里各自已经有一个家。** 每份技能的 `**Invocation discipline**` 段里已经有 `**Write authority**`（spec 那一份写「the document is written in this session … never handed wholesale to a subagent」，plan 那一份写「written in this session and never handed wholesale to a subagent」）。同一段的 approval gate 里还有一句「this document was written by the orchestrator in this session」—— 它**不是**这条规则的第二个陈述，理由见下一段。
+
+**先分开两种言语行为，再收「一个家」的范围。** `**Write authority**` 是**规则的陈述**：它说谁可以写这份稿、什么形态交出去就不算写；它也是这条规则在该文件里唯一的陈述，本相位收紧的正是它。approval gate 那句是**合规断言**：它在批准那一刻记录「这份稿是本会话写的」，是那道门自己要核的那一行，而不是把规则再说一遍 —— 它留着（它必须留着，它是批准动作的凭据本身），也不算第二个家。
+
+所以「一个家」只判规则陈述：**这条规则在文件里只有一个陈述（`Write authority` 那一句）；在 `**Invocation discipline**` 段外再写一个陈述 ⇒ 红；approval gate 那句作为合规断言留着不算第二个陈述。** 在节点 Do 里再加一句，就是这条规则在新位置的又一个陈述 —— 换了一个限定词（`只有 brief 的子进程` 对 `wholesale`）而让原处那句逐字留着，那正是本节为节点碰撞给出的理由：一条规则一处家，两处不等价就是 drift。
+
+不分开的代价是具体的：后来改 `Write authority` 的人会看见旁边另有一句同样的话，然后合理地以为那是另一件事；规则与合规断言的区别一旦丢失，下一个读者就会在门那一侧把规则重新发明一次。
 
 于是这一相位做的是**收紧一处措辞，不是新增第一条**：`**Write authority**` 那句「never handed wholesale」换成点名**实际发生的形态**的说法 —— 交给一个**只有 brief 的子进程**也算，因为裁定的理由住在会话里，而 brief 不是文档的一部分，转述的走样没有任何读者能看见。位置不动（它已经在每份技能最先读到的那一段里），两个文件的 `##` 与 `###` 集合、节点 Do 的结构都不动。
 
@@ -246,7 +252,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 #### 10.4 三件随之记录、不随之为动作的事
 
 - **帮助文本点名了 `fix`**，而 `fix` 不接受这面旗。删掉之后这句错话一并消失；不删则它会一直说一件不成立的事。
-- **这条债没有看守它的臂**：一个「声明了但没有读者」的输入在今天的门里是隐形的。本相位**不为它新增判据** —— 判「有没有人读这个键」要读访问，而那种规则可被任何一次读取满足，本仓不建。这条债的发现面因此仍然是人的阅读，来历住 `docs/kairos/plans/2026-12-01-engine-doc-tooling-p49.md` 的 change history（v0.15 · v0.16 两行记的那条 finding）。
+- **这条债没有看守它的臂**：一个「声明了但没有读者」的输入在今天的门里是隐形的。本相位**不为它新增判据** —— 判「有没有人读这个键」要读访问，而那种规则可被任何一次读取满足，本仓不建。这条债的发现面因此仍然是人的阅读。**它的来历只写到可核为止**：本相位的普查（§10.2）就是那次观察 —— 读者缺席由 grep 建立在树上。**「它在相位之前是否被观察到」本稿不立**：可核的只有今天没有读者、没有一条臂会红、本相位的计划初稿被它误导过；再往前补一个我没有核过的来源，与那条旗标本身是同一个病 —— 一件事被说成成立，而没有人核过它。
 - **本相位的计划初稿曾被它误导**：它写了一个不存在的 `--round-id`，评审第一轮以 blocker 退回。一个死旗标不只不做事，它还**教人以为它做某事**。
 
 #### 10.5 落点与它的成对臂
@@ -265,10 +271,10 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - 「fix 面没有引用」零残座，按位置点名：`host.ts#DISPATCH` 的注释 · `frame-assembly.ts#dispatchSlotOf` 的注释 · `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts` 的文件头注释 · 那个 fix 面 positional pin 的行内注释 · 那个测试标题（成对：那几处描述的是本相位之后不存在的行为 —— 改的是理由不是行为，docs-fix 的 prompt 仍不带前缀，而「因为 fix 面没有槽」这个解释不再出现在任何一处；测试标题改说 `wave` / `branch` 带引用而 `DocType` 的成员不带）
 - `packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts` — 名册含 fix 行的每一个带引用的槽，per-harness 形逐行相等，**收集循环一并扩到 fix 行带引用的那一组**，注释里的计数改写成枚举（成对：加一个带引用的槽而不登名册 ⇒ 红；循环不扩到 fix 行 ⇒ 新槽不被这条臂读到、臂照样绿而覆盖缺了一组，所以这两步要同时落）
 - `packages/cdd-engine/src/env/process/__tests__/process.test.ts` — 「每个被派发的引用键都在册、表里没有孤儿槽」覆盖 fix 行（成对：把 fix 行的引用换成一个 `REF_KEYS` 之外的键 ⇒ 红；而 `skill-ref` 站点并不因此变红 —— 它判的是命名空间，两臂判的不是同一件事）
-- `packages/kairos/skills/cdd-spec-writer/SKILL.md` — `author-spec` 的 Do 含 seam 段（优先既有缝、取最高一道、缝集越小越好、确认走既有 approval gate、验收行点缝），且 `**Invocation discipline**` 的 `**Write authority**` 收紧成点名「只有 brief 的子进程」的一句（成对：`**Invocation discipline**` 之外再出现同一纪律的第二句 ⇒ 同一个家两份措辞，红；新开一个 `## ` 节 ⇒ `packages/kairos/tests/skill-anatomy.test.ts` 逐份报一条 finding）
+- `packages/kairos/skills/cdd-spec-writer/SKILL.md` — `author-spec` 的 Do 含 seam 段（优先既有缝、取最高一道、缝集越小越好、确认走既有 approval gate、验收行点缝），且 `**Invocation discipline**` 的 `**Write authority**` 收紧成点名「只有 brief 的子进程」的一句（成对：`**Invocation discipline**` 段外再出现这条规则的一个陈述 ⇒ 同一个家两份措辞，红；新开一个 `## ` 节 ⇒ `packages/kairos/tests/skill-anatomy.test.ts` 逐份报一条 finding）
 - `packages/kairos/skills/cdd-plan/SKILL.md` — `author-plan` 的 Do 含 `**Task sizing**` 与 `**Wide refactors**` 两条（后者只用 `#### DependsOn` 表达边），且 `**Write authority**` 与 `cdd-spec-writer` 那一份**逐字同一条**（成对：两份措辞不同 ⇒ 同一个家两个版本，红；`## ` 与 `### ` 的集合都不变，计划的登记元素集同批不变）
 - `packages/kairos/skills/cdd-design/SKILL.md` — 「delegated」在该文件里不再作为「一种可选的安排」出现：`run-cdd-spec` 与 `run-cdd-charter` 的 Do 把 writer 写成它 import 的那个程序、写在这会话里，`I1` 与 `I3` 的收尾不再用它称呼 writer 而 `I1` 仍说「流程结束在 writer 流，不结束在实现」（成对：该节点仍 import `cdd-spec-writer` 并保留「指向 `cdd-docs-review` 的自检义务」那一句，`I1` 的实质「design first、零实现派发」一字不动）
-- 作者纪律在两个 writer 文件里各只有一个家 —— `**Invocation discipline**` 的 `**Write authority**`，措辞点名「只有 brief 的子进程」并给出通用理由（「brief 不是文档的一部分，转述的走样没有读者能看见」），不带相位号与程序史（成对：同一份文件里读得出这条纪律的第二句 ⇒ 同一个家两份措辞，红；`packages/kairos/skills/**` 出现相位号或程序史 ⇒ 那份文件不再是指令文档）
+- 作者纪律在两个 writer 文件里各只有一个家 —— `**Invocation discipline**` 的 `**Write authority**`，措辞点名「只有 brief 的子进程」并给出通用理由（「brief 不是文档的一部分，转述的走样没有读者能看见」），不带相位号与程序史（成对：`**Invocation discipline**` 段外再出现这条规则的一个陈述 ⇒ 同一个家两份措辞，红；approval gate 那句是合规断言，不是这条规则的一个陈述，不计入这一对；`packages/kairos/skills/**` 出现相位号或程序史 ⇒ 那份文件不再是指令文档）
 - 三个借用想法各零判据：`packages/cdd-engine/src/docs/judging/rules.ts` 的规则行零新增（成对：要判「一条验收点名了缝还是一句散文」必须读内容，那种规则本仓不建）
 - `packages/kairos/skills/**` — `cdd-spec-writer` 的 `**Invocation discipline**` 与 `author-spec` · `cdd-plan` 的同两处 · `cdd-design#run-cdd-spec` 的正文改动都不带程序史与相位号，理由只写成通用原则（成对：出现相位号或程序史 ⇒ 那份文件不再是指令文档）
 - `docs/identity/registry.ts#DOC_FACES` 与登记元素集本相位零新增（成对：`schema` 面取 phase-spec 的节集与节序与今天相同，只有 `date:` 取当天 —— 多一个槽那条节序就变）
@@ -293,7 +299,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - **建 `GLOSSARY`** —— 封闭词表已经在代码里；散文领域词的代价从未被测量到，给触发条件而不是先建一座库（§7.3）。
 - **在 writer 里新开一个 `##` 节承载借用** —— `## ` 是技能骨架注册表的白名单，集合外的标题逐份红；写作方法住节点正文（§4.2）。
 - **把 spec / plan 派给只有 brief 的子进程** —— 理由不在文档里，转述的走样没有任何读者能看见（§9）。这一稿的第一版就是那样写的，见 §9.3。
-- **在节点 Do 里新写一句作者纪律** —— 那条句子早就在每份技能的 `**Invocation discipline**` 里（`**Write authority**` 与 approval gate 两句）；再加一处就是同一条规则的第三处陈述、换了一个限定词而让前两处逐字留着 —— 收紧那一句就够（§9.4）。
+- **在节点 Do 里新写一句作者纪律** —— 这条规则在每份技能的 `**Invocation discipline**` 里已经有一个陈述（`**Write authority**`；approval gate 那句是合规断言，不是陈述）；再加一处就是同一个家的第二个陈述、换了一个限定词而让原处逐字留着 —— 收紧那一句就够（§9.4）。
 
 ## Constraints
 
@@ -314,3 +320,4 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 | v0.2 | 2026-12-02 | 评审第一轮的意见全部落进正文：计数换成枚举（§9.4 的「想法」、Constraints 与两行验收改成点名节点）· 删掉那句两遍都写错的 `## Invariants` 前提，改成本相位只动节点 Do · 「fix 面没有引用」的退休面从两处注释扩到测试文件里断言同一事实的文件头 · 行内注释与测试标题，理由改成「文档面那一格是空的」· §5.1 改成裁决句「不为它加键」· Task B 覆盖 `delegated` 在 `cdd-design` 的每一处说法 · `code-review` 的前向护栏收窄到 implement brief 正文，评审判据点名另算一面 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
 | v0.3 | 2026-12-02 | **§10 新增（用户裁定 · 并入本相位）**：`--round` 退役 —— 一棵没有读者的旗标。它进 `cdd review --help`、帮助文本还点名了不接受它的 `fix`，而轮号与 attempt 都由账本派生 ⇒ 传它什么也不发生，若被读则是轮次身份的第二处。落点是两侧同删，成对臂是既有的 `channel-closure` 闭包臂；消费面的 `--help` 字节变化没有任何 pin 看守（记为边界，不补门）。随记三件：帮助文本的错话 · 没有一条臂会红 · 本相位的计划初稿曾被它误导（写了不存在的 `--round-id`）| Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
 | v0.4 | 2026-12-02 | 评审第二轮的六条意见与五条 notes 全部落进正文：§9.4 三处节点名改成 `run-cdd-charter`（含计划已先对的那一步序事实） · 作者纪律不新写第三句，改成收紧两个技能 `**Invocation discipline**` 里 `**Write authority**` 的措辞（点名「只有 brief 的子进程」），并把「先修矛盾、再修措辞」记下 · §3 把 fix 行的值写成一个带判别词的闭集，明写不沿用 `ReviewDispatchRow`、空串与 `null` 都不是答案 · §10.2 的普查从「只出现一次」改成两处（通道行与 `review` 键集）· §10.2 的第二个 pin 改成 `run/advance/frame.ts` 的 `FrameLines.attemptOf` · §10 与 Constraints 指向 D111、P50 行已带第四个判据面与第 ⑥ 条验收，「本稿不移动父表」删除 · notes 收五处：§10.4 的 bullet 标题收窄到这条债 · §7.1 的 `RUBRIC_RESTATEMENTS` 改成「正文复述即红」· 第 76 条 finding 补上路径指针 · §3 的 `channel-closure` 注释改成计数改写为枚举并补收集循环的扩面 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
+| v0.5 | 2026-12-02 | 规格评审第三轮的两条 warn 落进正文：§9.4 先把「规则的陈述」与「合规断言」分开 —— `**Write authority**` 是这条规则唯一的陈述（本相位收紧它），approval gate 那句是门自己要核的合规断言、不算第二个家 —— 两行验收的范围收成同一个并只判规则陈述 · §10.4 删掉指向 P49 计划 change history（v0.15 · v0.16）的来源指针，改成「本相位的普查即那次观察」并明写「它在相位之前是否被观察到」本稿不立（父表 D111 已同批改准） | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |

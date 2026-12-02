@@ -18,7 +18,7 @@ base: develop
 - **计数写成枚举**（`count-is-not-identity`）：凡出现一组事物的地方点名成员，不写数字；既有的计数散文面（`channel-closure.guard.test.ts` 的注释）同批重写成推导全集的形状，删数是它的副产品。
 - **一处改动一个提交**：任务之间不合并提交；`pnpm run validate` 是最终门，中间态不要求全绿——`process.test.ts` 与 `frame-assembly.test.ts` 的红点正是任务 1 的工作。
 - **changeset 随交付**：每条交付随它自己声明的那份改动落地，正文各枚举清单、不给计数，级别按 D74 判 minor —— fix 面那份枚举 `DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 既有臂的覆盖扩面 · 改口的那几处注释与测试标题；`--round` 那份枚举三面 —— 被删的两侧 · 解析面那一半（携带该旗标的调用从静默忽略变成 usage 拒绝）· 发布面那一半（两份随包 README 的选项举例里都不再有它，两语同形）；技能面正文那份枚举两个 writer 的 `**Write authority**` 收紧 · 三个借来的想法 · `cdd-design` 的 `delegated` 收口。份数由任务切分决定，本计划不点它的数 —— 同包条目的合并由 `changeset version` 负责，它们是各自的账，不是同一条账的两处。
-- **波次**：四个任务的 `DependsOn` 全空，但 Task 4 与 Task 1 都落在引擎的派发面上（`host.ts` 与 `frame-assembly.ts` 在两条里各出现一次）⇒ **层仍是一层**，而派发批次受波宽上限约束（`MAX_TASKS_PER_WAVE`）：Task 1–3 已交付，Task 4 是它自己的一批。层与批是两件事，不合并叙述。
+- **波次**：`DependsOn` 派生出**两层** —— {1,2,3} 与 {4}（Task 4 依赖 Task 1：同一对文件，且 fix 面必须先存在）。层宽 3 / 1，都在 `MAX_TASKS_PER_WAVE` 之内；实际派发批次是 3 + 1 —— Task 1–3 已交付，Task 4 是它自己的一批。层与批都由 `TaskGraph#batches()` 派生（派发与波宽门读同一次分解），说成两件事，但不说成两个值。
 - 引擎命令走本地源码 `node packages/cdd-engine/src/bin.ts`，不是 `npx …@latest`。
 - **语言政策**：`packages/kairos/skills/**` 为英文；`docs/kairos/**` 用中文；引擎侧标识符英文。
 
@@ -135,7 +135,7 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispa
 `host.ts` 里那六个词只出现一处（元组 + 派生类型），两个面都按它键住，且该文件零 import · 两条对账各一行、带规范类型标注、角色在名字与注释里说清 · 规格 §11.4 的三向表与 §11.5 的两条被否路线都在正文里 · 成对：元组改词 ⇒ `satisfies` 处红；元组删词 ⇒ 两个面各缺一行；去掉类型标注 ⇒ 报错位置从表退到 `dispatchSlotOf`（位置变化肉眼确认，写进提交信息） · 不新增任何运行期判据（对账的臂是 `pnpm run typecheck`）
 
 #### DependsOn
-none
+Task 1 —— **真依赖，不是波宽凑数**：Task 4 改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件；而「把六个目标词的键域收成一处」这件事在 fix 面存在之前没有意义（收的是 `review` 与 `fix` 两个面的拼法）。两个任务改同一对文件，落在不同层是必须的 —— 同一层就是对同一文件的双写。
 
 
 ## Change history
@@ -152,3 +152,4 @@ none
 | v0.8 | 2026-12-02 | 计划评审第四轮的三条 warn 全部落进正文：① `--round` 的第三个消费面是**发布面** —— Task 3 的 `Files` 加两份随包 README，`Produces`、新增的一步与验收各带一件，那份 changeset 的枚举从两面改成三面（渲染 · 解析 · 发布），Constraints 的 changeset 账同批改齐 ② Task 2 写下替代裁定并让步序跟上：三块仍落进同一个原子提交，但实施序与规格 §9.4 同向（先修 `cdd-design` 的矛盾，再收紧 `**Write authority**`），`Steps` 与 `Produces` 按此重排 ③ Task 1 第 2 步的 checkable 改跑 `src/env/provision`（`PluginRoster` 的解析臂住在 `provision.test.ts`），「解析臂」不再写成 `src/env/process` 的事；验收补上「解析到已有的 `mattpocock-skills` 安装行（`PluginRoster.unresolved(REF_KEYS)` 为空）」 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.9 | 2026-12-02 | **交付（`cdd-close`）**：三任务一批（engine fix 面 · 三份技能正文 · `--round` 退役），波次评审 0 条、分支评审 0 条；计划 4 轮评审 19 条（4B）。`pnpm run validate` exit 0（engine 761 → 763）| Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.10 | 2026-12-02 | **Task 4 追加（用户提问带出的要求 · 交付后并入本相位）**：六个目标词只拼一次、两条对账各说各的角色（规格 §11）。`Files` 是 `host.ts` 与 `frame-assembly.ts` —— 与 Task 1 各出现一次，故层仍一层、批次是它自己的一批。第 3 步要求把「去掉类型标注之后报错位置会从表退到 `dispatchSlotOf`」**肉眼确认一次并写进提交信息**：那是这条对账唯一独占的东西（位置），而它不是一条能自动判的臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.11 | 2026-12-02 | `wave-width-at-most-three` 红在「四个任务同层」上（`DependsOn` 层 {1,2,3,4} 超过三）。改的是**结构面**（编排器的写权限）：Task 4 的 `DependsOn` 从 `none` 改成 `Task 1` —— 而这是**真依赖**，不是为过门凑的：Task 4 改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件，且「把六个目标词的键域收成一处」在 fix 面存在之前没有意义；同一层就是对同一文件的双写。层因此是 {1,2,3} · {4}（层宽 3 / 1），派发批次 3 + 1。v0.10 那句「层仍是一层」是错的，同批改写 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

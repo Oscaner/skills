@@ -298,12 +298,12 @@ packages/kairos/skills/cdd-dev/SKILL.md
 - 表内不新增节、不改既有六行
 
 #### Steps
-- 在 `## Invariants` 表尾追加 I7 一行，正文取规格 §7.3 引的那段单元格正文 —— checkable: `grep -c '^| I7 | \*\*Requirement lands in the documents first\*\* — ' packages/kairos/skills/cdd-dev/SKILL.md` 为 1（一条臂读整行起头：加粗只包名字、正文紧跟破折号 ⇒ 整格加粗或正文被改写都归零），且 `grep -c '^| I[1-7] ' packages/kairos/skills/cdd-dev/SKILL.md` 为 7
+- 在 `## Invariants` 表尾追加 I7 一行，正文取规格 §7.3 引的那段单元格正文 —— checkable **两条臂，各判一个事实、互不代答**：**起头臂**只判首格的 id 与加粗边界 —— `grep -c '^| I7 | \*\*Requirement lands in the documents first\*\* — ' packages/kairos/skills/cdd-dev/SKILL.md` 为 1（整格加粗、把正文裹进加粗 ⇒ 答 0 而红；**正文被改写的行仍答 1，本臂对它不表态**）；**正文相等臂**判规格那格要的逐字一致 —— `diff <(grep '^> \*\*Requirement lands in the documents first\*\*' docs/kairos/specs/2026-12-01-engine-doc-tooling-p49-design.md | sed 's/^> //') <(sed -n 's/^| I7 | //p' packages/kairos/skills/cdd-dev/SKILL.md | sed 's/ |$//')` 输出为空（改写一个词 ⇒ 非空而红；这一半没有别的命令承载它）；表行自首行连续到 I7 —— `grep -c '^| I[1-7] ' packages/kairos/skills/cdd-dev/SKILL.md` 为 7
 - 复核消费面纯净 —— checkable: 该行内零相位号（`P4[0-9]`）、零程序历史措辞、零 `superpowers`
 - 跑 kairos 套件 —— checkable: `pnpm -C packages/kairos exec vitest run` 绿
 
 #### Acceptance
-I7 在册，且该行以 `| I7 | **Requirement lands in the documents first** — ` 起头——加粗只包住名字，整格加粗或被改写的正文都让这条读数归零 · 不变量表恰七行 · 该行不含相位号与程序历史（成对：把「需求先落文档」写成一句提示而不进表 ⇒ 表仍六行，本条不成立）
+I7 在册，且该行以 `| I7 | **Requirement lands in the documents first** — ` 起头——加粗只包住名字，整格加粗让这条读数归零（起头臂只判这一半，**正文被改写它看不见**）· 该行第二格与规格 §7.3 引的单元格正文逐字一致，**这条相等由第 1 步的正文相等臂（那条 `diff`）承载**：输出为空即成立，改写一个词即非空 · 不变量表恰七行 · 该行不含相位号与程序历史（成对：把「需求先落文档」写成一句提示而不进表 ⇒ 表仍六行，本条不成立）
 
 #### DependsOn
 Task 8
@@ -331,3 +331,4 @@ Task 8
 | v0.17 | 2026-12-02 | **任务集追加 Task 9**（`DependsOn: Task 8`）：同一批要求带进来的第二条 —— `cdd-dev` 补 I7。波次因此为 {1,2,3} · {4,5,7} · {6,8} · {9}，宽 3/3/2/1。Task 9 排在 Task 8 之后有语义理由：**这条纪律正是 Task 8 那次修复的成文** | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.18 | 2026-12-02 | 计划评审 r9 三条 warn 全部落稿（`rejected 0`）：Task 8 的 `Consumes` 补上**规格 §4.3 的引用形条款**（这个任务的唯一设计来源，由规格 v0.15 补写、v0.16 收紧），`Objective` 同批点名该条款为依据 · Task 8 的 `Objective` 换成树上的实际拼写——另一处上游引用是**小写、句中**的动词形，只有第一方引用是句首 `Import`，两类分开记；第 2 步的臂改为点名 `cdd-design` 里那处 grilling 引用（未改 ⇒ 1 · 改成介词形 ⇒ 0），并删掉「其余三处上游引用」这个计数——那三条命中全是第一方引用 · Task 9 的验收加一条**整行字节臂**（读该行的格界与加粗边界：整格加粗或被改写的正文都归零），删掉没有命令承载的「逐字一致」措辞——v0.14 记下的欠账本条结清 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.19 | 2026-12-02 | 波次评审（W8）r1 的唯一一条 warn 落稿（`rejected 0`）：Task 8 的 `Objective` 换回树上的实况——第一方形的句首载体点 `cdd-plan` 与 `cdd-spec-writer`（`cdd-design` 那两处句首 `Import` 点的是 `kairos:cdd-spec-writer`，它对 `cdd-docs-review` 的引用是小写、句中），grilling 那一处点 `run-grilling-session` 而不是本相位已删的 `run-cdd-design-session`。这条不动一个交付字节：`Files` / `Produces` / `Steps` / `Acceptance` 全部不变 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.20 | 2026-12-02 | 计划评审 r10 的唯一一条 warn 落稿（`rejected 0`）：Task 9 的第 1 步与验收把一格拆成两条臂——**起头臂**只判首格 id 与加粗边界（整格加粗 ⇒ 归零；正文被改写的行仍答 1，它对这一半不表态），**正文相等臂**用一条 `diff` 判该行第二格与规格 §7.3 引文的逐字一致（输出为空即成立、改写一个词即非空），两个结论各归各自的命令，验收里那句「逐字一致」同批点名由这条 diff 承载；v0.18 删掉该措辞留下的那格欠账由这条可跑的相等结清——规格那格要的事实现在有命令读它，而不是被措辞删掉 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

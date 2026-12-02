@@ -259,13 +259,13 @@ Task 1 · Task 2
 ### Task 8: 给唯一那个非节点引用补上动词形
 
 #### Objective
-`cdd-close` 的 `finish?` PR 选项写 `its body is authored under \`mattpocock-skills:pr\``，而仓里其余每一处上游引用都带一个动词（`Import \`/mattpocock-skills:grilling\`` · `Import \`/kairos:cdd-docs-review\``）。`under` 可以被读成「以它的风格」，而「风格」正是本相位撤掉上游的理由；同时引擎把 `pr` 完全当成 import 那一类（在 `REF_KEYS` 里、由 `skill-ref` 站点解析）——**引擎说这是一次引用，散文说 under**。同一个动词，不建节点。
+`cdd-close` 的 `finish?` PR 选项写 `its body is authored under \`mattpocock-skills:pr\``，而依据是**规格 §4.3 的引用形条款**：引擎把 `pr` 当成 import 那一类（在 `env/process/host.ts#REF_KEYS` 里、由派发前的 `skill-ref` 站点解析），所以散文也必须用一个**动词**带出它，不能用一个介词。`under` 可以被读成「以它的风格」，而「风格」正是本相位撤掉上游的理由。树上的先例要分两类读：第一方引用以 `Import` 起句（`cdd-design` 与 `cdd-plan` 的 `Import \`/kairos:cdd-docs-review\``），而另一处上游引用是**小写、句中**的动词形——`cdd-design` 的 `run-cdd-design-session` Do 里写作 `Then import \`/mattpocock-skills:grilling\``，不在句首。**引擎说这是一次引用，散文说 under**；同一个动词，不建节点。
 
 #### Files
 packages/kairos/skills/cdd-close/SKILL.md
 
 #### Consumes
-`finish?` 的 PR 选项（Task 5 交付的四选项之一）· `env/process/host.ts#REF_KEYS` 里的 `mattpocock-skills:pr`
+**规格 §4.3 的引用形条款**（`## Design` 下「引用形与仓里其余上游引用一致」那一条——本任务的唯一设计来源）· `finish?` 的 PR 选项（Task 5 交付的四选项之一）· `env/process/host.ts#REF_KEYS` 里的 `mattpocock-skills:pr`
 
 #### Produces
 - PR 选项的正文形从 `its body is authored under \`mattpocock-skills:pr\`（pi：/skill:pr）` 改成 `author its body by importing \`/mattpocock-skills:pr\`（pi：/skill:pr） and following that template`
@@ -273,11 +273,11 @@ packages/kairos/skills/cdd-close/SKILL.md
 
 #### Steps
 - 改那一句的动词形，保留两个拼写与三节名 —— checkable: `grep -c 'by importing \`/mattpocock-skills:pr\`' packages/kairos/skills/cdd-close/SKILL.md` 为 1，且 `grep -c 'authored under' ...` 为 0
-- 复核同形：其余三处上游引用仍以 `Import` 起句 —— checkable: `grep -c 'Import \`/' packages/kairos/skills/cdd-{design,plan,spec-writer}/SKILL.md` 各 ≥ 1
+- 复核同形：另一处上游引用（`cdd-design` 的 grilling）仍是小写句中动词形 —— checkable: `grep -c 'import \`/mattpocock-skills:grilling\`' packages/kairos/skills/cdd-design/SKILL.md` 为 1（成对：把那一处改成介词形 ⇒ 归零，本步红）
 - 跑 kairos 套件 —— checkable: `pnpm -C packages/kairos exec vitest run` 绿
 
 #### Acceptance
-PR 选项以 `importing` 带出引用，`authored under` 零命中 · 三节名与 Failure Modes 的指路句未动 · 其余三处上游引用仍是 `Import` 形（成对：把任一处改回 under 形 ⇒ 同形被破坏，由评审读出）
+PR 选项以 `importing` 带出引用，`authored under` 零命中 · 三节名与 Failure Modes 的指路句未动 · `cdd-design` 的 grilling 引用仍是小写句中动词 `import`（成对：把那一处改成介词形 ⇒ 该读数为 0，本步红）
 
 #### DependsOn
 Task 5
@@ -294,16 +294,16 @@ packages/kairos/skills/cdd-dev/SKILL.md
 `cdd-dev` 的 I1–I6（尤其 I4 与 I5 的分工）· 规格 §7 的判据表
 
 #### Produces
-- 不变量表新增 **I7 — Requirement lands in the documents first**（英文，与既有六行同形；正文逐字取规格 §7.3）
+- 不变量表新增 **I7 — Requirement lands in the documents first**（英文，与既有六行同形；正文取规格 §7.3 引的那段单元格正文）
 - 表内不新增节、不改既有六行
 
 #### Steps
-- 在 `## Invariants` 表尾追加 I7 一行，正文逐字取规格 §7.3 —— checkable: `grep -c 'Requirement lands in the documents first' packages/kairos/skills/cdd-dev/SKILL.md` 为 1，且 `grep -c '^| I[1-7] ' packages/kairos/skills/cdd-dev/SKILL.md` 为 7
+- 在 `## Invariants` 表尾追加 I7 一行，正文取规格 §7.3 引的那段单元格正文 —— checkable: `grep -c '^| I7 | \*\*Requirement lands in the documents first\*\* — ' packages/kairos/skills/cdd-dev/SKILL.md` 为 1（一条臂读整行起头：加粗只包名字、正文紧跟破折号 ⇒ 整格加粗或正文被改写都归零），且 `grep -c '^| I[1-7] ' packages/kairos/skills/cdd-dev/SKILL.md` 为 7
 - 复核消费面纯净 —— checkable: 该行内零相位号（`P4[0-9]`）、零程序历史措辞、零 `superpowers`
 - 跑 kairos 套件 —— checkable: `pnpm -C packages/kairos exec vitest run` 绿
 
 #### Acceptance
-I7 在册且正文与规格 §7.3 逐字一致 · 不变量表恰七行 · 该行不含相位号与程序历史（成对：把「需求先落文档」写成一句提示而不进表 ⇒ 表仍六行，本条不成立）
+I7 在册，且该行以 `| I7 | **Requirement lands in the documents first** — ` 起头——加粗只包住名字，整格加粗或被改写的正文都让这条读数归零 · 不变量表恰七行 · 该行不含相位号与程序历史（成对：把「需求先落文档」写成一句提示而不进表 ⇒ 表仍六行，本条不成立）
 
 #### DependsOn
 Task 8
@@ -329,3 +329,4 @@ Task 8
 | v0.15 | 2026-12-02 | **收口后的第 76 条 finding（用户提出 · 非评审轮）**：`cdd-close` PR 选项的 `authored under` 改为 `by importing … and following that template`（由 **Task 8** 承接；收口后那次裸提交 `63225cca` 已撤销，因为无 diff 可判）。**流程事实**：引擎对分支面答 `face-closed`，改动落在 SKILL.md 故不出 `doc-drift`，I4 的带内审计没有 resume 可用——审计落回作者读发布正文。`pnpm run validate` 复跑 exit 0 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.16 | 2026-12-02 | **把第 76 条 finding 收回流程**：追加 **Task 8**（`DependsOn: Task 5`）承接那句动词形；同时撤销收口后那次裸提交 `63225cca`——**一轮评审需要一个可判的 diff，而裸改让 diff 为空**。Task 8 的 `Files` 只有 `cdd-close/SKILL.md` 一处 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.17 | 2026-12-02 | **任务集追加 Task 9**（`DependsOn: Task 8`）：同一批要求带进来的第二条 —— `cdd-dev` 补 I7。波次因此为 {1,2,3} · {4,5,7} · {6,8} · {9}，宽 3/3/2/1。Task 9 排在 Task 8 之后有语义理由：**这条纪律正是 Task 8 那次修复的成文** | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.18 | 2026-12-02 | 计划评审 r9 三条 warn 全部落稿（`rejected 0`）：Task 8 的 `Consumes` 补上**规格 §4.3 的引用形条款**（这个任务的唯一设计来源，由规格 v0.15 补写、v0.16 收紧），`Objective` 同批点名该条款为依据 · Task 8 的 `Objective` 换成树上的实际拼写——另一处上游引用是**小写、句中**的动词形，只有第一方引用是句首 `Import`，两类分开记；第 2 步的臂改为点名 `cdd-design` 里那处 grilling 引用（未改 ⇒ 1 · 改成介词形 ⇒ 0），并删掉「其余三处上游引用」这个计数——那三条命中全是第一方引用 · Task 9 的验收加一条**整行字节臂**（读该行的格界与加粗边界：整格加粗或被改写的正文都归零），删掉没有命令承载的「逐字一致」措辞——v0.14 记下的欠账本条结清 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

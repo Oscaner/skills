@@ -22,7 +22,7 @@ base: develop
 两件同属「引擎对文档形状的声明」的事一次落：注册表长到十二行并把它名下三个读者改准；`Presence` 增第四值 `recommended`，使「骨架发出来让人看见」与「判据不强制」可以并存，并让三类文档的骨架各发一节 `## Rejected approaches`。
 
 #### Files
-packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/src/docs/identity/types.ts · packages/cdd-engine/src/docs/identity/project.ts · packages/cdd-engine/src/docs/identity/registry.ts · packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/docs/identity/__tests__/ · packages/cdd-engine/src/docs/skeleton/__tests__/ · packages/cdd-engine/src/docs/judging/__tests__/ · packages/kairos/tests/skill-anatomy.test.ts · packages/kairos/tests/self-review-obligations.test.ts
+packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/src/docs/identity/types.ts · packages/cdd-engine/src/docs/identity/project.ts · packages/cdd-engine/src/docs/identity/registry.ts · packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/docs/identity/__tests__/ · packages/cdd-engine/src/docs/skeleton/__tests__/ · packages/cdd-engine/src/docs/judging/__tests__/ · packages/kairos/tests/skill-anatomy.test.ts · packages/kairos/tests/self-review-obligations.test.ts · packages/kairos/skills/cdd-docs-review/SKILL.md
 
 #### Consumes
 `SELF_REVIEW_OBLIGATIONS` 的既有八行 · `Presence` 的三值闭集 · `Projector#projectDocSkeleton` 的发射谓词 · 三类文档在 `registry.ts` 的节序列 · `SkeletonAssembler` 的逐类节序
@@ -33,6 +33,7 @@ packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/sr
 - `registry.ts` 的 `overall` / `phase-spec` / `single-spec` 各一节 `## Rejected approaches`（`presence: "recommended"`，位置按规格 §3.2 的邻居表：`overall` 在 `## Boundary rules` 与 `## Constraints` 之间 · `phase-spec` 在 `## Design` 与 `## Constraints` 之间 · `single-spec` 在 `## Acceptance` 与 `## Constraints` 之间）；`plan` 不加
 - `SkeletonAssembler` 的逐类节序按同一位置插入该节，体为一行 `:::fill`
 - `packages/kairos/tests/skill-anatomy.test.ts` 的 id 相等臂十二项；`self-review-obligations.test.ts` 的 `QUESTION_TITLES` 十二项，三条断言名不再声明个数
+- `packages/kairos/skills/cdd-docs-review/SKILL.md` 的义务指路清单十二条（**指路，不是正文**），加五处「eight」读数改准：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段首 · invariant I1 一句；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面逐字不动
 
 #### Steps
 - 按规格 §2.1 逐行写入四条新行 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` **此时必红**，其 `toEqual` 的失败信息把注册表的十二个 id 逐个印出、四个新 id 在其中（这条臂住在 `packages/kairos/tests/skill-anatomy.test.ts` 的 id 相等读里；引擎的 `src/docs/identity` 切片全场不提 `SELF_REVIEW_OBLIGATIONS`，跑它绿了也不证明注册表被验过）
@@ -41,10 +42,13 @@ packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/sr
 - `registry.ts` 三类按邻居表插入该节，`plan` 不加 —— checkable: 三类骨架的节序读出该节在指定邻居之间，`plan` 的骨架不含它
 - `SkeletonAssembler` 的逐类节序插入该节、体为一行 `:::fill` —— checkable: `node packages/cdd-engine/src/bin.ts schema get phase-spec --output skeleton /tmp/p.md` 后 `/tmp/p.md` 含 `## Rejected approaches` 与紧随的一行 `:::fill`
 - 成对臂：整节删掉 ⇒ `cdd review` 对同一文档零拒绝；删掉一个 `required` 节 ⇒ 仍红 —— checkable: 两条臂在 `judging/__tests__` 上绿
+- 指路清单补四条 id —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 的双向等长臂绿
+- 五处「eight」读数改准 —— checkable: `grep -c eight packages/kairos/skills/cdd-docs-review/SKILL.md` 为 0
+- 复核该文件未动面 —— checkable: `git diff` 的 hunk 只落在指路清单与那五处，三面判据与失败目录的字节 diff 为空
 - 跑 docs 四切片 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs` 绿
 
 #### Acceptance
-十二行在册 · 三条读者臂同批绿 · `recommended` 在闭集且三类骨架发出该节（`plan` 不发）· `presence` 判据零改动即放过它 · 整节删掉零拒绝（成对：删一个 `required` 节仍红；临时删一行注册表 ⇒ 两条相等臂同时红）
+十二行在册 · 三条读者臂同批绿 · `recommended` 在闭集且三类骨架发出该节（`plan` 不发）· `presence` 判据零改动即放过它 · 整节删掉零拒绝（成对：删一个 `required` 节仍红；临时删一行注册表 ⇒ 两条相等臂同时红） · 义务指路清单十二条与注册表双向等长，五处读数不再写八，判据面与失败目录字节零变化
 
 #### DependsOn
 none
@@ -180,34 +184,7 @@ Task 2 落地的 `REF_KEYS` 与 `mattpocock-skills:pr` · 规格 §4.1–§4.3
 #### DependsOn
 Task 2
 
-### Task 6: `cdd-docs-review` 的义务指路清单 8 → 12
-
-#### Objective
-注册表长到十二行，而这份程序是它的指路面：清单与五处「eight」读数同批改准，其余字节一字不动。
-
-#### Files
-packages/kairos/skills/cdd-docs-review/SKILL.md
-
-#### Consumes
-Task 1 的十二行注册表 · `self-review-obligations.test.ts#obligationIdsOf`（双向按长度比对）
-
-#### Produces
-- 义务指路清单十二条（指路，不是正文）
-- 五处「eight」读数改准：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段首 · invariant I1 一句
-- 三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面逐字不动
-
-#### Steps
-- 指路清单补四条 id —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 的双向等长臂绿
-- 五处读数改准 —— checkable: `grep -c eight packages/kairos/skills/cdd-docs-review/SKILL.md` 为 0
-- 复核未动面 —— checkable: `git diff` 的 hunk 只落在指路清单与那五处；三面判据与失败目录的字节 diff 为空
-
-#### Acceptance
-十二条与注册表双向等长 · 五处读数不再写八 · 判据面与失败目录字节零变化（成对：注册表加一行而不改本文件 ⇒ 该臂红）
-
-#### DependsOn
-Task 1
-
-### Task 7: 消费面六个面与两条 changeset
+### Task 6: 消费面六个面与两条 changeset
 
 #### Objective
 安装契约的事实落到它每一个消费面，同一页上的兄弟语句一起改准；两个包各有一条 changeset，因为没被点名的包不发版。
@@ -246,3 +223,4 @@ Task 2 · Task 5
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-01 | 七任务三波（波宽 3 / 3 / 1，由 `DependsOn` 派生）：引擎的声明面（注册表 8→12 + 第四个 presence 值 + 三类骨架的 `## Rejected approaches`）· 引用键与派发前可解析 · 三个 import 节点删除 · `run-cdd-docs-review-session` 改写 · `cdd-close` 自持菜单 · `cdd-docs-review` 指路清单 · 消费面六面与两条 changeset | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.2 | 2026-12-01 | 评审 r1 九条全部落稿：三个适用面指针归 Task 4（`author-spec` / `author-plan` 的 Do 各点三个 id）· Task 3 的 `session output` 臂收窄到它改的三个字段，文件级那条归 Task 4 · Task 5 的残留臂改为 `upstream` 大小写不敏感五处零命中加文件级零 `superpowers`，Failure Modes 表行单列一步 · Task 2 的计数臂换成 `four.*station` 全族 · Task 1 第一步换成会红在注册表上的 id 相等臂 · Task 5 的 PR 面补齐两半并声明不由 `skill-ref` 承载 · Task 3 补「目标即会话参数」的承接与其臂 · Task 7 的 kairos README 臂改为表行零命中加四件逐件 · `skill-ref` 钉为站点行 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
+| v0.3 | 2026-12-01 | **编排者的结构面改动（计划评审 r2 的 B1）**：Task 6（`cdd-docs-review` 的指路清单 8 → 12）整块并入 Task 1，消费面任务重编号 7 → 6，波宽由 3/3/1 变为 3/2/1。理由：`self-review-obligations.test.ts` 同时持有 `QUESTION_TITLES` 的相等臂与 `obligationIdsOf` 的缺失/长度臂，注册表加四行会让它红，而唯一能让它绿的改动在 `cdd-docs-review` 那份文件里——于是 Task 1 在波 1 声称的绿、与 Task 4 / Task 5 在波 2 声称的绿，都压在一个波 2 才交付的任务上。**注册表与它的每一个读者必须在同一次提交里动** | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |

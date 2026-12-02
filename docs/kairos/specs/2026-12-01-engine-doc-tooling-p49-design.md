@@ -113,7 +113,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 - 作者填了 ⇒ 绿
 - 作者整节删掉 ⇒ 绿（`recommended` 不判 presence）
-- 作者留着 `:::fill` 不动 ⇒ **红**，红在两个 writer 的 `self-review` 机械尾（残留占位标记），不是红在这一节的 presence
+- 作者留着 `:::fill` 不动 ⇒ **红**，红在两个 writer 的 `run-cdd-docs-review-session` 机械尾（残留占位标记），不是红在这一节的 presence
 
 第三条界定了「可选」的确切含义：可选的是**这一节的内容**，不是那个占位标记；作者只需整节删除，不必为满足占位而编造一个被否掉的方案。
 
@@ -184,7 +184,7 @@ P48 把两个 writer 的 `self-review` 指向了 `kairos:cdd-docs-review`，但*
 
 这个缺陷能活过 P48，因为**那条 pin 读的是「在场」，而缺陷在「首要」**：`packages/kairos/tests/self-review-obligations.test.ts` 的 `SELF_REVIEW_IMPORTERS` 与 `nodeOf(…, "self-review")` 断言该节点里两个拼写的 import **都在**——它一直是绿的，而节点把那份 import 放在了从属位置。一条判「名字在不在」的 pin，不是一条判「动作是不是主体」的 pin。
 
-两个 writer 里该节点因此按 **import 节点的形状**自持——形状按字段判，**不按既有节点的个数判**（本相位之后存活的 import 节点只有它自己：§5.1 删掉两个，§4.2 让 `run-cdd-close-session` 不再以 import 起句）：
+两个 writer 里该节点因此按 **import 节点的形状**自持——形状按字段判，**不按既有节点的个数判**：§5.1 删的是 `run-cdd-design-session` · `run-writing-spec-session` · `run-cdd-plan-session` 三个上游文体 import 节点，§4.2 让 `run-cdd-close-session` 由 import 起句改成自持，本相位之后每个 writer 里以 import 起句的节点只剩这一个。
 
 - 节点名**带它 import 的技能**——这是 import 节点的识别特征
 - **Do** 以 import 起句，机械尾之后再无第二个动作
@@ -203,7 +203,14 @@ P48 把两个 writer 的 `self-review` 指向了 `kairos:cdd-docs-review`，但*
 
 **五问不搬走**（P48 v5.28 已裁：类型特有——规格问「下游能不能不猜」，计划问「每步是否只决定一件事」，塞进技能会让技能长成互相打架的两半）。它们从「节点的主体」降为「本变体的补充」，仍逐字留在节点里。
 
-改名牵动两处同名物，随同一次写入改准：`self-review-obligations.test.ts` 里那个名字字面，以及 `cdd-plan` 的同形节点。
+改名面按**字段**点名，两份文件同形，随同一次写入改准：
+
+| 文件 | 三处同名物（按字段） |
+|---|---|
+| `cdd-spec-writer` | digraph 的矩形标签 `S[self-review]` · `author-spec` 的 **Exit** 目标 `self-review` · `### ` 标题 `self-review` |
+| `cdd-plan` | digraph 的矩形标签 `S[self-review]` · `author-plan` 的 **Exit** 目标 `self-review` · `### ` 标题 `self-review` |
+
+漏改各有机械后果：漏改标签 ⇒ `packages/kairos/tests/skill-anatomy.test.ts` 的 anatomy 检查逐份红两条臂（`dangling node without a ### node definition` 与 `orphan ### section with no digraph node`）；漏改 **Exit** ⇒ 该 writer 的作者节点路由到一个不再存在的名字。测试侧那一处是 `packages/kairos/tests/self-review-obligations.test.ts` 的节点名字面——`SELF_REVIEW_IMPORTERS` 名单与 `nodeOf(…, "self-review")` 的第二个实参——同批改准后仍绿。
 
 **不新增判据**：判「指路句是不是主句」要读句子，而「在散文里找某个词」的规则被禁止——这条归评审面。
 
@@ -226,11 +233,17 @@ digraph 里的 `Z1((BLOCKED: upstream plugin missing))` 终端**不含该字面*
 - **`AGENTS.md`**：上游那句从两个上游、两个引用家族收窄为一个上游、一个引用家族
 - **图源 `docs/diagrams/src/architecture.en.json` 与 `architecture.zh-CN.json`**：上游节点的 `"sublabel": "superpowers · mattpocock"` 重标为一个上游，并由 `pnpm run emit` 同批重生 HTML——`emit:check` 是这道门
 - **`scripts/emit.ts`** 的 marketplace 描述
-- **command help 的字节**
+
+`init` 的 help 字节不在该清单里，且不随本相位变：`surface/commands/declare.ts#CLI_COMMANDS` 的 `init` 行只声明「install or update the kairos plugin set for a harness」（无计数、无上游名），它声明的旗标（`--harness` · `--update` · `--include-recommends`）同样不含二者；一次运行印出的步数由 `InitRenderer#summaryOf` 从收到的 `ProvisionStep` 派生，删掉 superpowers 行后这个数自行跟随，无需手改。
 
 同一事实的每一处必须同批改准：只改首句而留下表行，同一页相邻两行自相矛盾；只删表行而不改指面句，那句话指向的仍是已删的行；只改图源而不重生，发布出去的页面仍画着两个上游。
 
-**这是消费者可见的安装契约变更**，按 D74 取 `kairos` minor 的下限，并在 changeset 正文写明迁移面（已装 superpowers 的消费者无需卸载，残留无害）。
+**这是消费者可见的安装契约变更，而它的字节落在两个包里**；按 D74 各取 minor 的下限，changeset 正文各写自己的面与迁移面（已装 superpowers 的消费者无需卸载，残留无害）：
+
+- `cdd-engine` **minor** —— 安装契约本体与已登记的能力面增量：`env/provision/plugins.ts` 的 superpowers 行退场 · `env/process/host.ts#REF_KEYS` 的三键退场与 `mattpocock-skills:pr` 入册 · `docs/identity/types.ts#Presence` 的第四值 `recommended` 与其骨架投影 · `run/gate/preflight.ts` 的 `skill-ref` 站点
+- `kairos` **minor** —— 技能流面：四份 `SKILL.md` 的节点删除与 `run-cdd-docs-review-session` 改写 · 四份 `description:` · `cdd-close` 的自持菜单 · 安装表
+
+没被点名的包不发版：只写 `kairos` 一条，上面那些引擎字节变化与能力面增量就一个版本都不出。
 
 #### 6.3 可解析：派发前拒绝 + 探针派发
 
@@ -251,7 +264,7 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` — 义务指路清单十二条，与注册表双向等长（成对：给注册表加一行而不改本文件 ⇒ `obligationIdsOf` 的 missing/extra 与长度两条臂同时红）
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` — 该文件的 diff 只落在指路清单与四处「eight」读数（`description:` · **Dispatch round** · **Author-side self-check** · **The self-check obligations** 段首）加 invariant I1 一句；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面的字节 diff 为空（成对：那五处改准后，判据面与失败目录的字节零变化）
 - 四条新纪律各至少一处被点到 id，适用面按 §2.3 的表逐行读出（成对：注册表加一行而不改 `packages/kairos/tests/skill-anatomy.test.ts` 与 `QUESTION_TITLES` ⇒ 两条相等臂同时红）。正文零复述没有机械臂，归评审面读
-- `docs/identity/types.ts#Presence` — `recommended` 在闭集里，且三类文档的骨架发出 `## Rejected approaches`，发的是「节标题 + 一行 `:::fill`」（成对：`plan` 不发；整节删掉 ⇒ 零拒绝；留着 `:::fill` 不动 ⇒ 两个 writer 的 `self-review` 机械尾红）
+- `docs/identity/types.ts#Presence` — `recommended` 在闭集里，且三类文档的骨架发出 `## Rejected approaches`，发的是「节标题 + 一行 `:::fill`」（成对：`plan` 不发；整节删掉 ⇒ 零拒绝；留着 `:::fill` 不动 ⇒ 两个 writer 的 `run-cdd-docs-review-session` 机械尾红）
 - `docs/identity/project.ts#Projector` — 投影谓词发 `required` 与 `recommended`（成对：`conditional` 仍不发）
 - `docs/judging/invariants.ts#PresenceInvariant` — 零改动即放过 `recommended`（成对：删掉一个 `required` 节仍红）
 - `packages/kairos/skills/cdd-close/SKILL.md` — `finish?` 的四选项齐备；`git worktree` 与 `GIT_COMMON` 在该技能零命中；I1 的结论保留、上游指称零残留
@@ -268,13 +281,13 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - `packages/kairos/skills/cdd-plan/SKILL.md` — `run-cdd-plan-session` 与其 `Z1` 终端零残座，根为 `backfill-design`，它自己起草计划草稿并在其后回填设计，Read 不再指一个无人产出的 landed plan draft（成对：digraph 仍单根）
 - 三处随行的 `Z1((BLOCKED: upstream plugin missing))` 终端与三条「Upstream superpowers plugin missing」Failure Modes 行同批删除（`cdd-design` · `cdd-spec-writer` · `cdd-plan`）（成对：四份 `SKILL.md` 零 `superpowers` 命中即为其结果）
 - `packages/kairos/skills/cdd-design/SKILL.md` — `run-grilling-session` 点 `alternatives-before-design` 的 id 而不复述其正文
-- `packages/kairos/skills/{cdd-spec-writer,cdd-plan}/SKILL.md` — `self-review` 改名 `run-cdd-docs-review-session`，Do 以 import 起句、Read 为空、Fail 首条是 target-missing（成对：五问逐字仍在，作为本变体的补充）
+- `packages/kairos/skills/{cdd-spec-writer,cdd-plan}/SKILL.md` — `self-review` 逐份改名为 `run-cdd-docs-review-session`，三处同名物同批改准（digraph 矩形标签 · `author-spec` / `author-plan` 的 **Exit** 目标 · `### ` 标题），Do 以 import 起句、Read 为空、Fail 首条是 target-missing（成对：漏改标签 ⇒ anatomy 的 dangling / orphan 两臂逐份红；漏改 **Exit** ⇒ 作者节点路由到不存在的名字；五问逐字仍在，作为本变体的补充）
 - `packages/kairos/tests/self-review-obligations.test.ts` — 节点名字面与名单同批改准后仍绿（成对：把 import 从该节点删掉 ⇒ 红）
 - `packages/kairos/README.md` 与 `.zh-CN.md` — 安装表首句只装一个上游 · 表内 superpowers 行两语各删 · 「the first three rows below」改为前两行（推荐档那句的六行不变）（成对：两语一致）
 - `README.md` 与 `README.zh-CN.md` — 安装表首句不写插件个数 · 表内 superpowers 行两语各删（成对：两语一致）
 - `AGENTS.md` — 上游那句只登记一个上游、一个引用家族（成对：`superpowers` 的引用面不再出现在该句）
 - `docs/diagrams/src/architecture.{en,zh-CN}.json` — 上游节点的 `sublabel` 只列一个上游；`pnpm run emit` 同批重生 HTML 后 `pnpm run emit:check` 绿（成对：两语同批）
-- `pnpm run validate` — exit 0；changeset `kairos` minor 且正文写明迁移面
+- `pnpm run validate` — exit 0；changeset **两条**，各点名一个包——`cdd-engine` minor（`env/provision/plugins.ts` 的 superpowers 行 · `env/process/host.ts#REF_KEYS` 三键 · `docs/identity/types.ts#Presence` 第四值与其投影 · `run/gate/preflight.ts` 的 `skill-ref` 站点）与 `kairos` minor（技能流面与四份 `description:` · `cdd-close` 自持菜单 · 安装表），正文各写明迁移面（成对：只写 `kairos` 一条 ⇒ 红，`cdd-engine` 的字节变了却没有账）
 
 ## Constraints
 
@@ -294,3 +307,4 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 | v0.2 | 2026-12-01 | `self-review` 改写成 import 节点（`run-cdd-docs-review-session`）：同一形状换所有者，五问降为本变体的补充 · `REF_KEYS` 的树事实改正为十二项 · `description:` 的去处收成「进入会话上下文」（注入通道不判）· §3.2 补节的登记位置 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.3 | 2026-12-01 | 评审 r1 十条全部落稿：`cdd-docs-review` 只动义务指路清单（八增到十二）且机械面改写为两条成对臂 · 删除清单改为三处 import 节点（补 `cdd-plan` 的 `run-cdd-plan-session`，根由 `backfill-design` 承接）· 「目标即会话参数」搬进 `author-spec` 的 Do 首句 · `run-cdd-close-session` 保留并自持两个前置 · `## Rejected approaches` 逐类写死邻居、骨架体写成一节标题加一行 `:::fill` 及三条行为 · 能力面增量引父程序 P49 行第 ⑧ 项 · 四条 id 改按 (id × 面) 适用表 · 补严格 typed-discard 与 README 表行两条验收成对臂 · 站点改按种类枚举 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.4 | 2026-12-01 | 评审 r2 七条全部落稿：§5.1 三个流的根各自生产下游要读的输入（`author-spec` 的 Read/Do 改写，`backfill-design` 吸收并自己起草计划草稿，删掉「与 `explore-context` 同形」那句）· §6.2 安装契约扩成六个消费面（补根 README 两语、`AGENTS.md`、图源 `sublabel` 与 `pnpm run emit` 重生）· §2.3 机械面按臂点名并声明「正文零复述没有机械面」· §6.3 去掉行序数、只写站点身份 `skill-ref` · §4.2 引用父程序 P49 行 ③ 的终端裁定（宪章 v5.35）· §4.3 补分支局部失败面的成对臂 · 「一次真派发」拆成静态臂与探针动态臂 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.5 | 2026-12-01 | 评审 r3 四条全部落稿：§6.2 与验收末条改为**两条 changeset、各点名一个包**——`cdd-engine` minor 承安装契约本体与已登记的能力面增量，`kairos` minor 承技能流面，正文各写迁移面，成对臂是只写 `kairos` 一条即红 · §6.2 删掉「command help 的字节」一面，与父程序 P49 验收 ⑥ 对齐：`init` 的 help 字节与本相位无关，印出的步数是 `InitRenderer#summaryOf` 的派生值 · §5.4 的 import 节点改按节点名枚举（§5.1 删三个上游文体节点 · §4.2 让 `run-cdd-close-session` 自持 · 每个 writer 只剩一个以 import 起句的节点）· §5.4 的改名面按字段点名，两份文件各三处（digraph 矩形标签 · 作者节点的 **Exit** 目标 · 节点标题）加测试的节点名字面，§3.3 与 `presence` 验收里的旧名换成 `run-cdd-docs-review-session` | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |

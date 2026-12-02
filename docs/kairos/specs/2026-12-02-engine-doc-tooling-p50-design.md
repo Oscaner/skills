@@ -194,7 +194,18 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 
 这不是笔误。**它是转述**：子进程确实读了树，然后把读到的东西重写了一遍，而它没有理由对那次重写负责 —— 因为它的活是「写一份文档」，不是「保住一个裁定」。作者是会话时，同一处错误不会发生：那串字符要么被复制，要么被写成一个符号名。
 
-#### 9.4 落点：三处措辞，零新节
+#### 9.4 落点：三处措辞，两个任务，不是三个
+
+**文件碰撞先定**：§4.2 借的两个想法改的正是 `author-spec` 与 `author-plan` 两个节点，而本节的作者纪律改的也是这两个节点。**两个任务改同一个节点、落在不同波次就是 drift 的形状**（本程序的七次 `doc-drift` 大半由此而来）。所以落点按文件切，不按条文切：
+
+| 任务 | 文件与节点 | 内容 |
+|---|---|---|
+| **A** | `cdd-spec-writer#author-spec` + `cdd-plan#author-plan` | 借的两个想法（seam 段 · `**Task sizing**` 与 `**Wide refactors**`）**与**作者纪律（本会话写、不交给只有 brief 的子进程） |
+| **B** | `cdd-design#run-cdd-spec` | 收掉把「in this session」与「delegated」并列的那个选择，只留本会话 |
+
+**A 里那条纪律要写在节点 Do 的第一条**，不是附注。理由就是用户这一轮的判断：**写这份规格的编排者（持有全场上下文）都派了子进程；消费者手里只有一个技能文件，一定会派。** 纪律必须出现在「他在挑做法」的那一眼之前，而不是在他已经决定之后作为一句提醒。
+
+`cdd-spec-writer` 自己与 `cdd-plan` 的 `## Invariants` 不受影响：它们的 I1 已经是「design first / 零实现派发」，本相位不改判据。
 
 - `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` 节点：写明这份稿由本会话写，**不交给一个只有 brief 的子进程**，并给出 §9.2 的一句理由（理由写成通用原则，不带本仓程序史）。
 - `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 节点：同一条。
@@ -204,7 +215,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 
 #### 9.5 为什么落在这里而不是别处
 
-因为它是**写作纪律**，不是结构判据：判「这份稿是不是本会话写的」要读会话，而会话不在文档里。能落成机械面的只有一件事 —— 文档里出现「曾派子进程写」这种自述时没有一处该写它（它属于程序史，而 `packages/kairos/skills/**` 是消费面）。所以这一条与 §4.3 的三个想法同类：**有义务、无检查者**，归评审面读。
+因为它是**写作纪律**，不是结构判据：判「这份稿是不是本会话写的」要读会话，而会话不在文档里。**裁定住宪章决策表的 D110**，本节只承载它的设计面（为什么、物证、落点）；两处各有其家，不重复论证。能落成机械面的只有一件事 —— 文档里出现「曾派子进程写」这种自述时没有一处该写它（它属于程序史，而 `packages/kairos/skills/**` 是消费面）。所以这一条与 §4.3 的三个想法同类：**有义务、无检查者**，归评审面读。
 
 ### Acceptance criteria
 
@@ -219,6 +230,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` — Do 含 seam 段（优先既有缝、取最高一道、缝集越小越好、确认走既有 approval gate、验收行点缝），且含「本会话写、不交给子进程」一条（成对：新开一个 `## ` 节 ⇒ `packages/kairos/tests/skill-anatomy.test.ts` 逐份报一条 finding）
 - `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` — Do 含 `**Task sizing**` 与 `**Wide refactors**` 两条（后者只用 `#### DependsOn` 表达边），且含同一条作者纪律（成对：`## ` 与 `### ` 的集合都不变，计划的登记元素集同批不变）
 - `packages/kairos/skills/cdd-design/SKILL.md` 的 `run-cdd-spec` — 不再把「in this session」与「delegated」并列成选择，只留本会话（成对：该节点仍指向 `cdd-spec-writer` 的自检程序，漂移条款不丢）
+- `author-spec` 与 `author-plan` 两个节点各含作者纪律，且它是 Do 的**第一条**，理由写成通用原则（「brief 不是文档的一部分，转述的走样没有读者能看见」），不带相位号与程序史（成对：这条纪律若被排到 Do 的末尾或写成附注 ⇒ 读者在挑做法那一眼看不到它；`packages/kairos/skills/**` 出现相位号或程序史 ⇒ 那份文件不再是指令文档）
 - 三个借用想法各零判据：`packages/cdd-engine/src/docs/judging/rules.ts` 的规则行零新增（成对：要判「一条验收点名了缝还是一句散文」必须读内容，那种规则本仓不建）
 - `packages/kairos/skills/**` — 四处正文改动都不带程序史与相位号，理由只写成通用原则（成对：出现相位号或程序史 ⇒ 那份文件不再是指令文档）
 - `docs/identity/registry.ts#DOC_FACES` 与登记元素集本相位零新增（成对：`schema` 面取 phase-spec 的节集与节序与今天相同，只有 `date:` 取当天 —— 多一个槽那条节序就变）
@@ -251,10 +263,10 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - **不新增评审判据**：本相位只做接线、借正文、一条新 dispatch 面、四处作者纪律措辞；`rules.ts` 的规则行零新增。
 - **两条 changeset**：`cdd-engine` 与 `kairos` 各一条，级别按 D74 判 minor；正文各枚举自己的清单，不给计数。
 - **语言**：`docs/kairos/**` 中文；引擎侧的标识符与任何随 `cdd-engine` 发布的字段是英文。
-- **本相位不改宪章**：P50 行已注册（v5.41），两格是 `[Pending]`，闭口时回填；本稿不移动父表。
+- **宪章的边界面**：P50 的 Phase inventory 行已注册（v5.41 → v5.42 只增 D110），两格是 `[Pending]`，闭口时回填；本稿不移动父表，裁定住 D110、设计面住本稿 §9。
 
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.1 | 2026-12-02 | 初稿（本会话重写）：判据承 #558 用到能力面 · 三面派发（implement 留、review 零改动、fix 面新增并按 `DocType` 分两组）· implement 面的两段式与两条后果 · 首尾两段不 import 而借三个想法进已有正文 · 两个缺口（`tdd` 传递 · `diagnosing-bugs` 只接 code-fix 面）· 在场判据的粒度与三件不解析的事 · 两个空槽归家与 `grill-with-docs` 的推导关闭 · **§9 文档的作者是本会话**（含本相位自己的物证与三处措辞落点）· 不做清单与 github#582 的指针 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
+| v0.1 | 2026-12-02 | 初稿（本会话重写）：判据承 #558 用到能力面 · 三面派发（implement 留、review 零改动、fix 面新增并按 `DocType` 分两组）· implement 面的两段式与两条后果 · 首尾两段不 import 而借三个想法进已有正文 · 两个缺口（`tdd` 传递 · `diagnosing-bugs` 只接 code-fix 面）· 在场判据的粒度与三件不解析的事 · 两个空槽归家与 `grill-with-docs` 的推导关闭 · **§9 文档的作者是本会话**（宪章 D110 · 本相位自己的物证 · 落点按文件切成 A/B 两个任务，因 §4.2 与本节改的是同两个节点）· 不做清单与 github#582 的指针 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |

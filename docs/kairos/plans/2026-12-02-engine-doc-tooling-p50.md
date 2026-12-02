@@ -15,7 +15,7 @@ base: develop
 - **计数写成枚举**（`count-is-not-identity`）：凡出现一组事物的地方点名成员，不写数字；既有的计数散文面（`channel-closure.guard.test.ts` 的注释）同批重写成推导全集的形状，删数是它的副产品。
 - **一处改动一个提交**：任务之间不合并提交；`pnpm run validate` 是最终门，中间态不要求全绿——`process.test.ts` 与 `frame-assembly.test.ts` 的红点正是任务 1 的工作。
 - **changeset 各随它的任务**：引擎面的随任务 1，技能面的两条各随它自己声明的那份改动（Task 2 一条枚举两个 writer 节点的正文，Task 3 一条枚举 `cdd-design` 的正文）。三条都枚举、都不给计数；级别按 D74 判 minor。两份同包条目的合并由 `changeset version` 负责——它们是两条账，不是同一条账的两处。
-- **波次**：每个任务的 `DependsOn` 全空且不共享文件 ⇒ 同一层，一波派发。波次评审判三份改动的并集，之后走 `cdd-dev` 的既有链（implement → review → fix → branch review → close）；相位闭合时回填宪章 P50 行的两格并把交付证据写进该行的验收列。
+- **波次**：四个任务的 `DependsOn` 全空且两两不共享文件 ⇒ **依赖层是一层**；而派发批次受波宽上限约束（`MAX_TASKS_PER_WAVE`），实际派发是 **3 + 1** 两批 —— 层与批是两件事，不合并叙述。波次评审判那一批改动的并集；之后走 `cdd-dev` 的既有链（implement → review → fix → branch review → close）；相位闭合时回填宪章 P50 行的两格并把交付证据写进该行的验收列。
 - 引擎命令走本地源码 `node packages/cdd-engine/src/bin.ts`，不是 `npx …@latest`。
 - **语言政策**：`packages/kairos/skills/**` 为英文；`docs/kairos/**` 用中文；引擎侧标识符英文。
 
@@ -101,9 +101,37 @@ packages/kairos/skills/cdd-design/SKILL.md · .changeset/p50-delegated-wording-s
 #### DependsOn
 none
 
+### Task 4: `--round` 退役 —— 一棵没有读者的旗标
+
+#### Objective
+`--round` 今天进 `cdd review --help`，声称是「the review/fix round number」，而轮号与 attempt 都由账本派生，引擎里没有任何一处读它；`fix` 也没有声明它。本任务删掉它两侧的声明。这是本相位唯一的减法，也是唯一一处消费面字节会变的地方。
+
+#### Files
+packages/cdd-engine/src/surface/commands/declare.ts · .changeset/p50-round-flag-engine.md
+
+#### Consumes
+规格 §10 的全部（它是什么 · 没有读者 · 为什么不该有读者 · 三件随记 · 落点与成对臂）
+
+#### Produces
+`ARGV_CHANNEL` 少一行 · `review` 的键集少一条 · `cdd review --help` 少一行 · 引擎 changeset（枚举被删的两侧）
+
+#### Steps
+- 先确认它真的没有读者，把这一步的读数写进提交信息（不是写进文档）：`round` 作为键名在非测试源码里的命中只有它自己那条声明，测试面零命中；同时确认 `Frame` 的 `#roundOf` 与 `Lines` 的 `#attemptOf` 是轮号与 attempt 的来源 —— checkable: `grep -rn '"round"' packages/cdd-engine/src --include=*.ts | grep -v __tests__` 只命中 `declare.ts` 的通道行与键集行两处
+- 两侧同删：`ARGV_CHANNEL` 的那一行与 `review` 键集里的那一条 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands` 绿（`channel-closure` 的闭包臂在两侧同删后仍闭合）；`node packages/cdd-engine/src/bin.ts review --help` 的输出里零 `--round` 行，而 `--type` 与 `--dry-run` 仍在
+- 反向读一次，证明这条臂真的管着这件事：只删键集那一侧（把通道行留回去）⇒ 闭包臂必红；恢复原状再只删通道那一侧 ⇒ 同一条臂必红 —— checkable: 两次红都看见，然后两侧同删回到绿（这一对是既有臂的证明，不新写臂）
+- 写 `.changeset/p50-round-flag-engine.md`（枚举：`ARGV_CHANNEL` 的一行 · `review` 键集的一条 · `--help` 少一行）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
+
+#### Acceptance
+`ARGV_CHANNEL` 与任何命令的键集里都不再有 `round` · `cdd review --help` 不再印出那一行，其它旗标不因此消失 · 两侧同删后 `channel-closure` 的闭包臂绿，而只删一侧必红（两次都验过） · changeset 一份，枚举被删的两侧，不带数字 · **不新增任何判据**（本相位不为「声明了但没有读者」立门）
+
+#### DependsOn
+none
+
+
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.2 | 2026-12-02 | 评审第一轮的意见全部落进正文：Task 1 第 3 步的 CLI 成对臂改成 `frame-assembly.test.ts` 的 ref 臂（并写明 `cdd fix --dry-run` 跑不出 `child:` 行）· 零残座门按主干取并点名 `host.ts` 的原话 · `FIX_SLOTS` 的「同形」收窄成域的写法（fix 行自带带判别词的值类型）· review 六行不变进验收 · `channel-closure.guard.test.ts` 的注释重写成推导全集 · 既有臂的成对条件补上命名空间 · Task 3 的第二个 writer 节点改成 `run-cdd-charter`、规格 §9.4 的同一处错名走 backfill · 两个 `kairos` changeset 各随它的任务 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.1 | 2026-12-02 | 初稿（本会话写出，宪章 D110）：三个任务一层一波 —— ① fix 面有行了（`DISPATCH.fix` 按 target 种类分两组 · `dispatchSlotOf` 相位穷尽 · 新引用键 · 五处改口 · 两条臂扩面 · 一条 pin）② 两个 writer 节点的三个借用想法与作者纪律 ③ `cdd-design` 收掉 delegated 那个可选安排。`Steps` 每步带 `checkable:`；成对臂写在验收里 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.3 | 2026-12-02 | **Task 4 追加（用户裁定 · 并入本相位）**：`--round` 退役 —— 一棵没有读者的旗标（规格 §10）。`Files` 只有 `declare.ts` 与一条 engine changeset，与前三任务不共享文件 ⇒ `DependsOn` 空。同批改正两处约束：**依赖层是一层，派发批次是 3 + 1**（波宽上限 `MAX_TASKS_PER_WAVE`，层与批不合并叙述）；changeset 改成**四条各随它的任务**（原先整包一份会漏 Task 4 那一份账）。第 3 步要求先做两次反向读再同删 —— 既有 `channel-closure` 闭包臂的证明，不新写臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

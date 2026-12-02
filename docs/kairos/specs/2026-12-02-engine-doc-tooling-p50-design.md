@@ -215,6 +215,36 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 
 因为它是**写作纪律**，不是结构判据：判「这份稿是不是本会话写的」要读会话，而会话不在文档里。**裁定住宪章决策表的 D110**，本节只承载它的设计面（为什么、物证、落点）；两处各有其家，不重复论证。能落成机械面的只有一件事 —— 文档里出现「曾派子进程写」这种自述时没有一处该写它（它属于程序史，而 `packages/kairos/skills/**` 是消费面）。所以这一条与 §4.3 的三个想法同类：**有义务、无检查者**，归评审面读。
 
+### 10. 一棵没有读者的旗标：`--round` 退役
+
+#### 10.1 它是什么
+
+`ARGV_CHANNEL` 里有一行声明 `--round`（帮助文本写「the review/fix round number」），`review` 的键集引用它 —— 于是它出现在 `cdd review --help` 里，是一个消费面看得见的旋钮。而 `fix` **没有**声明它：帮助文本点名了一个不接受它的命令。
+
+#### 10.2 没有读者
+
+全引擎的非测试源码里，`round` 作为键名只出现一次 —— 就是它自己那条声明。轮号与 attempt 都从账本派生（`Frame` 的 `#roundOf` 与 `Lines` 的 `#attemptOf`），不由入参携带；测试面零命中。
+
+于是它今天的行为是：**传它什么也不发生。**
+
+#### 10.3 为什么它不该有读者
+
+轮次身份是账本派生的（`(line, op, cycle, attempt)`，P34 收的形态）。一个传进来的轮号若被读，就是同一身份的第二处 —— `count-is-not-identity` 的同一类：编号成了某物的身份的第二个家。
+
+所以正确的修法不是「让它被读」，而是**删掉它**。一个没有被任何一种读取承担的声明，删掉它不损失任何能力。
+
+#### 10.4 三件随之记录、不随之为动作的事
+
+- **帮助文本点名了 `fix`**，而 `fix` 不接受这面旗。删掉之后这句错话一并消失；不删则它会一直说一件不成立的事。
+- **没有一条臂会红**：一个「声明了但没有读者」的输入在今天的门里是隐形的。本相位**不为它新增判据** —— 判「有没有人读这个键」要读访问，而那种规则可被任何一次读取满足，本仓不建。这条债的发现面因此仍然是人的阅读，与第 76 条 finding 同源。
+- **本相位的计划初稿曾被它误导**：它写了一个不存在的 `--round-id`，评审第一轮以 blocker 退回。一个死旗标不只不做事，它还**教人以为它做某事**。
+
+#### 10.5 落点与它的成对臂
+
+删两侧：`ARGV_CHANNEL` 的那一行，与 `review` 键集里的那一条。**两侧必须同删**，而这件事已经有一条既有臂管着 —— `channel-closure` 的闭包臂要求「每个被声明的键都在通道里，且每一行非程序通道都被声明」：只删键集那一侧 ⇒ 那一行成了孤儿 ⇒ 红；只删通道那一侧 ⇒ 键集指向不存在的行 ⇒ 红。
+
+本相位不新写这条臂，它已经在。消费面的代价是 `--help` 的字节变化，而**没有任何 pin 看守它**（那句帮助文本在树上只出现在它自己的声明里）—— 这是已知的、被记下的边界，不是一个待补的门。
+
 ### Acceptance criteria
 
 - `packages/cdd-engine/src/env/process/host.ts#DISPATCH.implement` — 仍是 `mattpocock-skills:implement`；`DISPATCH.review` 的六行逐字不动（成对：`implement-spec` 在派发面零命中，且它要求的 tracker ticket 与 worktree 机制在树的任何一处都不存在 —— 留下它就必须先留下那条链）
@@ -235,7 +265,8 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - `grill-with-docs` 与 `domain-modeling` 在 `REF_KEYS` 与 `packages/kairos/skills/` 的每一份里零命中（成对：同值臂 —— §8 的关闭不改任何一句字节，把这两个名字写进任一份技能即破）
 - `mattpocock-skills:tdd` 不在 `REF_KEYS`（成对：同值臂 —— 它今天也不在；这一条记录的是「传递依赖不被 `skill-ref` 判」这个边界，不是一次改动的证明）
 - `code-review` 在 implement 子进程的 brief 正文里既不被要求也不被禁止（成对：同值臂 —— 相位前后同值；它是一条前向护栏，不是一次核查；评审 prompt 的判据提到 `code-review` 属于评审面，不判这一条）
-- `pnpm run validate` — exit 0；changeset **两条**：`cdd-engine` minor（`DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 两条既有臂的覆盖扩面）与 `kairos` minor（`cdd-spec-writer#author-spec` · `cdd-plan#author-plan` · `cdd-design` 的正文），正文各枚举自己的清单、不给计数（成对：只写一条 ⇒ 另一包的字节变了却没有账）
+- `ARGV_CHANNEL` 的键集与任何命令的键集里都不再出现 `round`；`cdd review --help` 不再印出那一行（成对：只删键集那一侧 ⇒ `channel-closure` 的闭包臂红；只删通道那一侧 ⇒ 同一条臂红 —— 这一对正是那条臂存在的理由；而 `--type` 与 `--dry-run` 等其它旗标在 `--help` 里仍在）
+- `pnpm run validate` — exit 0；changeset 各随它的任务：`cdd-engine` 两份（fix 面那一份枚举 `DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 两条既有臂的覆盖扩面；`--round` 那一份枚举被删的两侧）与 `kairos` 两份（两个 writer 节点的正文一份 · `cdd-design` 的正文一份），正文各枚举自己的清单、不给计数（成对：漏一份 ⇒ 某处的字节变了却没有账）
 
 ## Rejected approaches
 
@@ -244,6 +275,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - **为 `tdd` 加一个 `REF_KEYS` 键** —— 它随 implement 的正文传递进来，加键只多一个检查同一条安装行的点（§5.1）。
 - **`diagnosing-bugs` 也接 docs-fix 面** —— docs-fix 的信号是结构门的一行，本来就有；调试程序要求先造一个信号，那是把工具配错地方（§5.2）。
 - **自写一份调试纪律** —— 同一位置两个作者，其一只能被判失；本相位只接线（§5.2）。
+- **让 `--round` 被读起来**（而不是删掉它）—— 轮次身份是账本派生的，一个被读的入参号码就是同一身份的第二处；它今天没有读者，而它进 `--help` 说的是一件不成立的事（§10）
 - **给 `codebase-design` / `writing-for-agents` 留指针** —— 两者的负载我们已经承担；指针只让 `REF_KEYS` 多一个不被任何一轮派发使用的 key（§7.1）。
 - **pin 上游版本** —— 两个渠道都没有可读版本，那条门会永远通过；只 pin 一半平台比不 pin 更坏（§6.3）。
 - **「不过门槛的裁定就不写」** —— 代价是沉默，而沉默与「没人问过」无从区分（§7.2）。
@@ -259,7 +291,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - **`count-is-not-identity`**：能用类型或集合命名的地方不写计数 —— fix 面按 `DocType` 的成员资格命名，不按「两个」与「四个」命名。
 - **消费面纯度**：`packages/kairos/skills/**` 不带程序史、相位号、重构理由；理由只写成通用原则。
 - **不新增评审判据**：本相位只做接线、借正文、一条新 dispatch 面，以及 `cdd-spec-writer#author-spec` · `cdd-plan#author-plan` · `cdd-design` 里的作者纪律措辞；`rules.ts` 的规则行零新增。
-- **两条 changeset**：`cdd-engine` 与 `kairos` 各一条，级别按 D74 判 minor；正文各枚举自己的清单，不给计数。
+- **changeset 各随它的任务**：`cdd-engine` 两份（fix 面 · `--round` 退役）、`kairos` 两份（两个 writer 节点 · `cdd-design`）；级别按 D74 判 minor，正文各枚举自己的清单、不给计数。
 - **语言**：`docs/kairos/**` 中文；引擎侧的标识符与任何随 `cdd-engine` 发布的字段是英文。
 - **宪章的边界面**：P50 的 Phase inventory 行已注册（v5.41 → v5.42 只增 D110），两格是 `[Pending]`，闭口时回填；本稿不移动父表，裁定住 D110、设计面住本稿 §9。
 
@@ -269,3 +301,4 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-02 | 初稿（本会话重写）：判据承 #558 用到能力面 · 三面派发（implement 留、review 零改动、fix 面新增并按 `DocType` 分两组）· implement 面的两段式与两条后果 · 首尾两段不 import 而借三个想法进已有正文 · 两个缺口（`tdd` 传递 · `diagnosing-bugs` 只接 code-fix 面）· 在场判据的粒度与三件不解析的事 · 两个空槽归家与 `grill-with-docs` 的推导关闭 · **§9 文档的作者是本会话**（宪章 D110 · 本相位自己的物证 · 落点按文件切成 A/B 两个任务，因 §4.2 与本节改的是同两个节点）· 不做清单与 github#582 的指针 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
 | v0.2 | 2026-12-02 | 评审第一轮的意见全部落进正文：计数换成枚举（§9.4 的「想法」、Constraints 与两行验收改成点名节点）· 删掉那句两遍都写错的 `## Invariants` 前提，改成本相位只动节点 Do · 「fix 面没有引用」的退休面从两处注释扩到测试文件里断言同一事实的文件头 · 行内注释与测试标题，理由改成「文档面那一格是空的」· §5.1 改成裁决句「不为它加键」· Task B 覆盖 `delegated` 在 `cdd-design` 的每一处说法 · `code-review` 的前向护栏收窄到 implement brief 正文，评审判据点名另算一面 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
+| v0.3 | 2026-12-02 | **§10 新增（用户裁定 · 并入本相位）**：`--round` 退役 —— 一棵没有读者的旗标。它进 `cdd review --help`、帮助文本还点名了不接受它的 `fix`，而轮号与 attempt 都由账本派生 ⇒ 传它什么也不发生，若被读则是轮次身份的第二处。落点是两侧同删，成对臂是既有的 `channel-closure` 闭包臂；消费面的 `--help` 字节变化没有任何 pin 看守（记为边界，不补门）。随记三件：帮助文本的错话 · 没有一条臂会红 · 本相位的计划初稿曾被它误导（写了不存在的 `--round-id`）| Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |

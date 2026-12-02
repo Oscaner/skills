@@ -74,7 +74,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 **「正文有没有被抄进技能」没有机械面**：`QUESTION_TITLES` 比的是 `question` 标题（§2.1 的两栏已把两者分开，`body` 不进这份清单），把某条 id 的 `body` 抄到指路点不会让任何一条臂红；而在散文里找某个词来判语义的规则本相位一律不建（D102）。这一半是评审面的事，由 `cdd-docs-review` 的三面判据读。于是本条的纪律分两半：**id 出现在指路点**是机械可判的一半，**正文零复述**是写作纪律。
 
-于是 `cdd-docs-review` 的义务指路清单从八条增到十二条（**指路，不是正文**——正文仍只在 `SELF_REVIEW_OBLIGATIONS`），连带五处「eight」读数同批**删数，不改数**（照 §6.3：同一行已枚举身份，数只是它的第二处）：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段的段首 · invariant I1 那一句。指路清单十二条仍是那个身份的枚举面，测量是成对的两条（`grep -cE '\b(eight|twelve)\b'` 为 0，且该清单仍十二条）。三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面**逐字零改动**。
+于是 `cdd-docs-review` 的义务指路清单从八条增到十二条（**指路，不是正文**——正文仍只在 `SELF_REVIEW_OBLIGATIONS`），连带五处「eight」读数同批**删数，不改数**（照 §6.3：同一行已枚举身份，数只是它的第二处）：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段的段首 · invariant I1 那一句。指路清单十二条仍是那个身份的枚举面，测量是成对的两条（`grep -cE '\b(eight\|twelve)\b'` 为 0，且该清单仍十二条）。三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面**逐字零改动**。
 
 四个 id 的适用面不齐，**不要求每个 id 在每个面都出现**：
 

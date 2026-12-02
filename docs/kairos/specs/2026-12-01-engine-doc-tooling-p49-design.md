@@ -107,9 +107,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 节名不与 `single-spec` 已有的 `## Design decisions` 合并：前者是「没选的」，后者是「选了的」，两件事。
 
-位置由登记顺序定（`section-order` 是既有判据）。三类逐类写死邻居，不用相对句——`overall` 的登记序里 `- `packages/kairos/skills/cdd-dev/SKILL.md` — `## Invariants` 恰七行，I7 的正文与 §7.3 逐字一致（成对：写成一句提示而不进表 ⇒ 表仍六行，本条不成立；该行含相位号或程序历史 ⇒ 消费面纯净被破坏）
-
-## Constraints` 在 `## Maintenance` 之前，一句「在 Maintenance 之前」会同时容下两个位置：
+位置由登记顺序定（`section-order` 是既有判据）。三类逐类写死邻居，不用相对句——`overall` 的登记序里 `## Constraints` 在 `## Maintenance` 之前，一句「在 Maintenance 之前」会同时容下两个位置：
 
 | doc type | 前一个邻居 | 后一个邻居 |
 |---|---|---|
@@ -334,6 +332,8 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - `AGENTS.md` — 上游那句只登记一个上游、一个引用家族（成对：`superpowers` 的引用面不再出现在该句）
 - `docs/diagrams/src/architecture.{en,zh-CN}.json` — 上游节点的 `sublabel` 只列一个上游；`pnpm run emit` 同批重生 HTML 后 `pnpm run emit:check` 绿（成对：两语同批）
 - `pnpm run validate` — exit 0；changeset **两条**，各点名一个包——`cdd-engine` minor（`env/provision/plugins.ts` 的 superpowers 行 · `env/process/host.ts#REF_KEYS` 三键 · `docs/identity/types.ts#Presence` 第四值与其投影 · `run/gate/preflight.ts` 的 `skill-ref` 站点）与 `kairos` minor（技能流面与四份 `description:` · `cdd-close` 自持菜单 · 安装表），正文各写明迁移面（成对：只写 `kairos` 一条 ⇒ 红，`cdd-engine` 的字节变了却没有账）
+
+- `packages/kairos/skills/cdd-dev/SKILL.md` — `## Invariants` 恰七行，I7 的正文与 §7.3 逐字一致（成对：写成一句提示而不进表 ⇒ 表仍六行，本条不成立；该行含相位号或程序历史 ⇒ 消费面纯净被破坏）
 
 ## Constraints
 

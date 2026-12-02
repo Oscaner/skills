@@ -38,6 +38,7 @@ import type { TargetType } from "../../docs/identity/types.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
 import {
   DISPATCH,
+  type FixDispatchRow,
   HOSTS,
   type HostId,
   type PromptForm,
@@ -187,23 +188,34 @@ const promptOf = (
  *  prompt. */
 const REVIEW_SLOTS: Readonly<Record<TargetType, ReviewDispatchRow>> = DISPATCH.review;
 
-/** The dispatch slot of one frame — the review faces read the phase/type row of the dispatch
- *  table (every target type has one), the implement face reads its single string slot, and
- *  the fix face carries none (its discipline rides the prompt body). */
-const dispatchSlotOf = (frame: DispatchFrameSource): string | null => {
-  if (frame.phase === "implement") return DISPATCH.implement;
-  if (frame.phase === "review" || frame.phase === "branch-review") {
-    return REVIEW_SLOTS[frame.type].ref;
+/** The dispatch table's fix rows, re-pinned through the same runtime target vocabulary as the
+ *  review rows: the document group answers `none` and the code group answers a key, and both
+ *  answers are the table's own — nothing here groups the targets again. */
+const FIX_SLOTS: Readonly<Record<TargetType, FixDispatchRow>> = DISPATCH.fix;
+
+/** The dispatch slot of one frame — every round phase answers, and the answer is the table's
+ *  row rather than a null: the implement face reads its single key, the review and
+ *  branch-review faces read the phase/type review row, and the fix face reads its own row,
+ *  which is either a key (the code group) or the explicit `none` (the document group). */
+const dispatchSlotOf = (frame: DispatchFrameSource): FixDispatchRow => {
+  switch (frame.phase) {
+    case "implement":
+      return { kind: "ref", ref: DISPATCH.implement };
+    case "review":
+    case "branch-review":
+      return { kind: "ref", ref: REVIEW_SLOTS[frame.type].ref };
+    case "fix":
+      return FIX_SLOTS[frame.type];
   }
-  return null;
 };
 
-/** The frame's skill-ref in the host's own slash form, or null when the frame resolves no slot
- *  (no slot, no prefix — never a guessed reference). */
+/** The frame's skill-ref in the host's own slash form, or null when the frame's slot carries no
+ *  reference (the fix face's document group) or the key has no row for this host — never a
+ *  guessed reference, and never a prefix without a key behind it. */
 const skillRefOf = (host: HostId, frame: DispatchFrameSource): string | null => {
   const slot = dispatchSlotOf(frame);
-  if (slot === null) return null;
-  return REFS[slot]?.[host] ?? null;
+  if (slot.kind === "none") return null;
+  return REFS[slot.ref]?.[host] ?? null;
 };
 
 /** The child's single prompt argument, per the host's `promptForm` column: the ref-prefixed form

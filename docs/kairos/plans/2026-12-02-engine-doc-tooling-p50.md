@@ -48,10 +48,10 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispa
 #### DependsOn
 none
 
-### Task 2: `author-spec` 与 `author-plan` —— 三个想法与作者纪律
+### Task 2: 两处 `**Write authority**` 收紧 + 三个想法进节点 Do
 
 #### Objective
-把三个借来的想法与作者纪律落进两个 writer 节点的 Do，**不新开任何 `##` 节、不新开任何 `###` 节点**：一处是写验收前先点缝，两处在计划作者那一侧（任务大小、wide refactor 的 expand–contract）；作者纪律是这两处的第一条——spec 与 plan 由本会话写，不交给只有 brief 的子进程。
+两件事，落在同一对文件的**两个不同位置**：① `**Invocation discipline**` 段里 `**Write authority**` 那一句**收紧**（收紧，不是新增——这条规则在这两个文件里各自已经有一个家）；② 三个借来的想法进节点 Do，**不新开任何 `##` 节、不新开任何 `###` 节点**。
 
 #### Files
 packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · .changeset/p50-author-discipline-skills.md
@@ -60,18 +60,18 @@ packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-pl
 规格 §4.2（三个想法的落点与「为什么不开新节」）· §4.3（三者都不带判据）· §9（作者纪律的规则、理由与物证的形状）· 宪章 D110 · `packages/kairos/tests/skill-anatomy.test.ts` 的节与节点白名单
 
 #### Produces
-`cdd-spec-writer#author-spec` 的 Do：作者纪律（第一条）+ seam 段 · `cdd-plan#author-plan` 的 Do：作者纪律（第一条）+ `**Task sizing**` + `**Wide refactors**` · `kairos` 的 changeset（本条只枚举两个 writer 节点的正文；同包的另一条随 Task 3 的 `cdd-design` 改动落地，本任务不写那个文件）
+两个文件的 `**Write authority**` 各收紧成一句（措辞逐字同一条）· `cdd-spec-writer#author-spec` 的 Do：seam 段 · `cdd-plan#author-plan` 的 Do：`**Task sizing**` + `**Wide refactors**` · `kairos` 的 changeset（本条枚举这两处措辞与三个想法；同包的另一条随 Task 3 的 `cdd-design` 改动落地，本任务不写那个文件）
 
 #### Steps
-- `author-spec` 的 Do 开头加作者纪律：这份稿由本会话写，不交给一个只有 brief 的子进程；理由一句话、通用原则（brief 不是文档的一部分，转述的走样没有读者能看见）。位置是 Do 的第一条，不是附注 —— checkable: `sed -n "/^### \`author-spec\`/,/^### /p" packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `**Do**` 行里，这条纪律排在所有其它分句之前
-- 同一个节点加 seam 段：写验收之前先点这一相位在哪测——优先既有缝、取能达到该行为的最高一道、缝集越小越好；用户确认走既有 approval gate，不新开一次确认；验收行点的是缝 —— checkable: 同一次读取里该节点含 seam 这一个词承载的要求（`grep -c seam` 在该节点段内非零），且 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
-- `author-plan` 的 Do 开头放同一条作者纪律，**逐字同一条**（不写成第二个版本——两处措辞漂移就是两份纪律）—— checkable: 两个文件里这条纪律的那句话 `diff` 为空
-- 同一个节点加 `**Task sizing**` 与 `**Wide refactors**` 两条，与节点里既有的粗体小面同形；wide refactor 的边只许用 `#### DependsOn` 表达，不新增 slot、不新增字段 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿（该测试还读节点的元素集，缺元素即红）；`grep -c "\*\*Task sizing\*\*\|\*\*Wide refactors\*\*" packages/kairos/skills/cdd-plan/SKILL.md` 为 2
-- 确认结构面零变化：两个文件不出现相位号与程序史 —— checkable: `grep -nE "P[0-9]+|阶段|相位 [0-9]" packages/kairos/skills/cdd-spec-writer/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md` 零命中
-- 写 `.changeset/p50-author-discipline-skills.md`（枚举：两个 writer 节点的正文 · 一条作者纪律 · 三个借来的想法）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
+- 读全这一处现状再改：两个文件的 `**Invocation discipline**` 段里，`**Write authority**` 是这条规则的陈述，approval gate 那句「this document was written by the orchestrator in this session」是合规断言 —— 两者不是同一个言语行为，前者收紧、后者留着 —— checkable: 两个文件里 `grep -c "Write authority"` 各为 1、`grep -c "written by the orchestrator in this session"` 各为 1（读全的定义：两处都在，且能说清各自是什么）
+- 收紧 `**Write authority**` 那一句：把「never handed wholesale」换成点名**实际发生的形态**的说法——交给一个**只有 brief 的子进程**也算，理由一句话、通用原则（裁定的理由住在会话里，而 brief 不是文档的一部分，转述的走样没有任何读者能看见）。位置不动，不新增句子 —— checkable: 两个文件里那一句 `diff` 为空；两个文件里这条规则**仍只有一个陈述**（`grep -c "Write authority"` 各为 1，且 `**Invocation discipline**` 段外零处出现「in this session」「sub-process」「subagent」的组合说法）
+- `author-spec` 加 seam 段：写验收之前先点这一相位在哪测——优先既有缝、取能达到该行为的最高一道、缝集越小越好；用户确认走既有 approval gate，不新开一次确认；验收行点的是缝 —— checkable: 该节点段内 `grep -c seam` 非零，且 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
+- `author-plan` 加 `**Task sizing**` 与 `**Wide refactors**` 两条，与节点里既有的粗体小面同形；wide refactor 的边只许用 `#### DependsOn` 表达，不新增 slot、不新增字段 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -c "\*\*Task sizing\*\*\|\*\*Wide refactors\*\*" packages/kairos/skills/cdd-plan/SKILL.md` 为 2
+- 确认结构面零变化：两个文件的 `##` 与 `###` 集合不变，且不出现相位号与程序史 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -nE "P[0-9]+|相位 [0-9]" packages/kairos/skills/cdd-spec-writer/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md` 零命中
+- 写 `.changeset/p50-author-discipline-skills.md`（枚举两处 `Write authority` 的收紧与三个借来的写法）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
 
 #### Acceptance
-两个节点的 Do 第一条都是作者纪律，理由写成通用原则，不带相位号与程序史 · `author-spec` 含 seam 段；`author-plan` 含 `**Task sizing**` 与 `**Wide refactors**`，后者的边只用 `#### DependsOn` · 两个 `SKILL.md` 的 `##` 与 `###` 集合与相位前逐字相同（`skill-anatomy.test.ts` 全绿是执行面） · `rules.ts` 的规则行零新增（三个想法都不带判据） · 两个文件不出现相位号与程序史
+这条纪律在两个文件里各只有一个**规则的陈述**（`Write authority`），且逐字同一条、点名「只有 brief 的子进程」这个形态 · approval gate 那句作为**合规断言**留着，不算第二个陈述（成对：在 `Invocation discipline` 段外再写一个陈述 ⇒ 红；把门那句删掉 ⇒ 批准动作失去凭据，同样不算通过） · `author-spec` 含 seam 段；`author-plan` 含 `**Task sizing**` 与 `**Wide refactors**`，后者的边只用 `#### DependsOn` · 两个 `SKILL.md` 的 `##` 与 `###` 集合与相位前逐字相同 · `rules.ts` 的规则行零新增（三个想法都不带判据） · 两个文件不出现相位号与程序史
 
 #### DependsOn
 none
@@ -135,3 +135,4 @@ none
 | v0.2 | 2026-12-02 | 评审第一轮的意见全部落进正文：Task 1 第 3 步的 CLI 成对臂改成 `frame-assembly.test.ts` 的 ref 臂（并写明 `cdd fix --dry-run` 跑不出 `child:` 行）· 零残座门按主干取并点名 `host.ts` 的原话 · `FIX_SLOTS` 的「同形」收窄成域的写法（fix 行自带带判别词的值类型）· review 六行不变进验收 · `channel-closure.guard.test.ts` 的注释重写成推导全集 · 既有臂的成对条件补上命名空间 · Task 3 的第二个 writer 节点改成 `run-cdd-charter`、规格 §9.4 的同一处错名走 backfill · 两个 `kairos` changeset 各随它的任务 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.1 | 2026-12-02 | 初稿（本会话写出，宪章 D110）：三个任务一层一波 —— ① fix 面有行了（`DISPATCH.fix` 按 target 种类分两组 · `dispatchSlotOf` 相位穷尽 · 新引用键 · 五处改口 · 两条臂扩面 · 一条 pin）② 两个 writer 节点的三个借用想法与作者纪律 ③ `cdd-design` 收掉 delegated 那个可选安排。`Steps` 每步带 `checkable:`；成对臂写在验收里 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.3 | 2026-12-02 | **Task 4 追加（用户裁定 · 并入本相位）**：`--round` 退役 —— 一棵没有读者的旗标（规格 §10）。`Files` 只有 `declare.ts` 与一条 engine changeset，与前三任务不共享文件 ⇒ `DependsOn` 空。同批改正两处约束：**依赖层是一层，派发批次是 3 + 1**（波宽上限 `MAX_TASKS_PER_WAVE`，层与批不合并叙述）；changeset 改成**四条各随它的任务**（原先整包一份会漏 Task 4 那一份账）。第 3 步要求先做两次反向读再同删 —— 既有 `channel-closure` 闭包臂的证明，不新写臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.4 | 2026-12-02 | 规格 v0.5（§9.4 换了落点形状）后按它回填：**Task 2 从「新增第一条作者纪律」改成「收紧已有的 `**Write authority**` 一句」** —— 那条规则在两个技能里各自已经有一个家，本节原计划要加第三句；同批把 approval gate 那句定性为**合规断言**（不是规则的第二个陈述）并写进两行验收的范围，第 1 步改成「读全再改」（两处都在，且能说清各自是什么）。宪章 D110 的落点列同步回填（收紧那句，不是三处节点措辞）| Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

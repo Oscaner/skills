@@ -107,7 +107,9 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 节名不与 `single-spec` 已有的 `## Design decisions` 合并：前者是「没选的」，后者是「选了的」，两件事。
 
-位置由登记顺序定（`section-order` 是既有判据）。三类逐类写死邻居，不用相对句——`overall` 的登记序里 `## Constraints` 在 `## Maintenance` 之前，一句「在 Maintenance 之前」会同时容下两个位置：
+位置由登记顺序定（`section-order` 是既有判据）。三类逐类写死邻居，不用相对句——`overall` 的登记序里 `- `packages/kairos/skills/cdd-dev/SKILL.md` — `## Invariants` 恰七行，I7 的正文与 §7.3 逐字一致（成对：写成一句提示而不进表 ⇒ 表仍六行，本条不成立；该行含相位号或程序历史 ⇒ 消费面纯净被破坏）
+
+## Constraints` 在 `## Maintenance` 之前，一句「在 Maintenance 之前」会同时容下两个位置：
 
 | doc type | 前一个邻居 | 后一个邻居 |
 |---|---|---|
@@ -269,6 +271,36 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - **静态臂**：派发前印出 `skill-ref` 且该键已解析；未解析的键 ⇒ `refused: skill-ref`，派发不发生（其成对臂即 `REF_KEYS` 那条「喂一个不存在的键」）
 - **动态臂（探针派发，不是 review 轮）**：以 `/skill:` 前缀对 `cdd-docs-review` 派发一次，问题只可能由该技能的正文作答——问「同一事实的第二处是哪几类」；答案须同时含 `bilingual README pair` 与 `doc comment` 两个正文独有 token（该技能的 `description:` 不含它们）。只看文本命中即判，不看它有没有自称用了哪个技能。`--dry-run` 不算：它从不派发子进程，只能印预览
 
+### 7. 新纪律：需求先落文档，再落树（`cdd-dev` 的 I7）
+
+#### 7.1 它是一条不变量，不是一句提示
+
+`cdd-dev` 已有 I1–I6。其中 I5（Mid-Flight Backfill）管的是**文档**的回填时机（立即落地 · 独立提交 · 干净后再续 · 续上时带内审计），I4（No Controller Bypass）管的是**控制流**不许手写。**两者之间空着一格**：一条**用户在相位进行中提出的需求**属于哪一类？
+
+它既不是「一份文档的回填」（它是新内容），也不是「绕过派发」（它根本不经过派发）。它落进树的那一刻，**没有任何一轮评审见过它** —— 因为评审判的是**派发出的 diff**，而它是被直接写进树的。
+
+所以它必须是一条不变量，带一条可判的形状：**需求先住进 spec 与 plan，树只经由 `next:` 派生的一批派发而变。**
+
+#### 7.2 判据是可判的形状，不是态度
+
+这一条之所以能写成不变量，是因为它判的是**先后**，不是意图：
+
+| 违规的形状 | 为什么可判 |
+|---|---|
+| 先改树、后补文档 | 文档的历史行里会出现一个指向一个**在它之前就存在**的提交的修复记录 —— 顺序在提交图上是可见的 |
+| 需求改了树而 spec 没有对应的组／条目 | spec 的正文里找不到这件事，而树上有它的字节 |
+| 需求改了树而 plan 没有对应的任务 | 那一批派发的 `Files` 面里没有那个文件 |
+
+成对的正形：**一份需求进来 ⇒ spec 多一段或一条、plan 多一个任务（或既有任务的一条验收）⇒ implement 轮产出那个 diff ⇒ 波次评审判它。** 四步的顺序本身就是判据。
+
+#### 7.3 它落在 `cdd-dev` 的不变量表里
+
+新增一行（英文，与既有六行同形）：
+
+> **I7 — Requirement lands in the documents first** — a requirement the user adds or adjusts mid-phase never enters the tree directly: it is written into the current phase's spec (the design face) and plan (a new task, or the acceptance of an existing one), and the tree changes only through the wave a `next:`-derived dispatch produces. A commit that changes shipped surface for a user-raised requirement before those two documents have said it violates this invariant — the review round that would have judged the change has no diff to read, and a change no round judged is indistinguishable from one nobody wrote.
+
+**不写相位号、不写程序历史**：`packages/kairos/skills/**` 是消费面，理由只能以通用原理陈述。
+
 ### Acceptance criteria
 
 - `packages/kairos/skills/*/SKILL.md` — 四份共零 `superpowers` 命中，**`description:` 在内**（成对：新引用 `mattpocock-skills:pr` 在册且可解析）
@@ -328,3 +360,4 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 | v0.8 | 2026-12-01 | 评审 r5 五条全部落稿：① §6.3 新增散文面站点计数的普查——`skill-ref` 入集后，引擎里「the four (pre-)dispatch stations」一族与逐面行数拼写同批**删数**而非改数（同一行已枚举成员，`rowsOf` 才是从面派生的生产者），验收是引擎源码里那些拼写字面零命中，成对臂是 `PRE_FLIGHT_GATE_NAMES` 的成员枚举完整 · ② §2.3 补上 `self-review-obligations.test.ts` 那几条写着「eight」的断言名（长度臂从 `SELF_REVIEW_OBLIGATIONS.length` 派生，永不红），改成不写个数或从长度派生 · ③ §4.2 的 worktree 臂换成 `upstream` 零命中——`git worktree` 与 `GIT_COMMON` 今天就是零，同值臂只能当重新 import 的前向护栏 · ④ §5.1 的 `author-spec` Read 只替换 `session output` 那一条子句，`the target's structural contract` 与父 overall 半句随行保留（Do 仍在读父 overall 的四张表）· ⑤ §2.1 四条新纪律的 `body` 改为英文逐字给定（字段随 `cdd-engine` 发布，与既有八行同形），形状声明改为「命令式一句 + 至多一句后果」，语言政策点名 `docs/identity/skill-anatomy.ts` | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.11 | 2026-12-02 | **交付（`cdd-close`）**：六任务三波 + 追加 Task 7 全闭合 · 分支终审第三次 0 findings · `pnpm run validate` exit 0（root 77 · kairos 133 · engine 761）· 规格线 5 轮 31 条（6B）· 计划线 8 轮 35 条（7B · 4 次 `doc-drift`）· 波次 4 轮 4 条 · 分支 3 轮 5 条 · 全相位 75 条 `rejected 0` | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.12 | 2026-12-02 | **收口后的第 76 条 finding（用户提出 · 非评审轮）**：`cdd-close` 的 PR 选项缺 `Import` 动词形——仓里其余上游引用都带它。修复由 **Task 8** 承接（同一个动词，不建节点；裸提交已撤销）。此条与前 75 条不同类：前 75 条是「同一事实的第二个说法」，这一条是「同一句法的第二种动词」，没有任何臂读它。`pnpm run validate` 复跑 exit 0（root 77 · kairos 133 · engine 761） | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
+| v0.13 | 2026-12-02 | **用户新增需求（相位进行中）**：`cdd-dev` 补 **I7 — 需求先落文档，再落树**。I4 管控制流、I5 管文档回填，两者之间空着「用户提出的需求」：它落进树的那一刻没有任何一轮评审见过它。§7 给判据（先后的可判形状）与逐字正文；`packages/kairos/skills/**` 是消费面，故正文只用通用原理，不带相位号与程序历史 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

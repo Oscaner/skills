@@ -282,6 +282,32 @@ PR 选项以 `importing` 带出引用，`authored under` 零命中 · 三节名�
 #### DependsOn
 Task 5
 
+### Task 9: `cdd-dev` 的 I7 —— 需求先落文档，再落树
+
+#### Objective
+`cdd-dev` 的不变量表在 I4（控制流不许手写）与 I5（文档回填的时机）之间空着一格：**用户在相位进行中提出的需求**。它既不是一份文档的回填，也不经过派发——它落进树的那一刻没有任何一轮评审见过它，而评审判的正是派发出的 diff。补上 I7，让「先后」成为可判的形状。
+
+#### Files
+packages/kairos/skills/cdd-dev/SKILL.md
+
+#### Consumes
+`cdd-dev` 的 I1–I6（尤其 I4 与 I5 的分工）· 规格 §7 的判据表
+
+#### Produces
+- 不变量表新增 **I7 — Requirement lands in the documents first**（英文，与既有六行同形；正文逐字取规格 §7.3）
+- 表内不新增节、不改既有六行
+
+#### Steps
+- 在 `## Invariants` 表尾追加 I7 一行，正文逐字取规格 §7.3 —— checkable: `grep -c 'Requirement lands in the documents first' packages/kairos/skills/cdd-dev/SKILL.md` 为 1，且 `grep -c '^| I[1-7] ' packages/kairos/skills/cdd-dev/SKILL.md` 为 7
+- 复核消费面纯净 —— checkable: 该行内零相位号（`P4[0-9]`）、零程序历史措辞、零 `superpowers`
+- 跑 kairos 套件 —— checkable: `pnpm -C packages/kairos exec vitest run` 绿
+
+#### Acceptance
+I7 在册且正文与规格 §7.3 逐字一致 · 不变量表恰七行 · 该行不含相位号与程序历史（成对：把「需求先落文档」写成一句提示而不进表 ⇒ 表仍六行，本条不成立）
+
+#### DependsOn
+Task 8
+
 ## Change history
 
 | Version | date | summary | author |
@@ -302,3 +328,4 @@ Task 5
 | v0.14 | 2026-12-02 | **交付（`cdd-close`）**：六个 `### Task` 块 + 追加 Task 7，波宽 3 / 3 / 1 与 Task 7 单批 · 35 提交 52 文件 +1276/−234 · 分支终审 3 轮后 APPROVED（0 findings）· `pnpm run validate` exit 0 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.15 | 2026-12-02 | **收口后的第 76 条 finding（用户提出 · 非评审轮）**：`cdd-close` PR 选项的 `authored under` 改为 `by importing … and following that template`（由 **Task 8** 承接；收口后那次裸提交 `63225cca` 已撤销，因为无 diff 可判）。**流程事实**：引擎对分支面答 `face-closed`，改动落在 SKILL.md 故不出 `doc-drift`，I4 的带内审计没有 resume 可用——审计落回作者读发布正文。`pnpm run validate` 复跑 exit 0 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.16 | 2026-12-02 | **把第 76 条 finding 收回流程**：追加 **Task 8**（`DependsOn: Task 5`）承接那句动词形；同时撤销收口后那次裸提交 `63225cca`——**一轮评审需要一个可判的 diff，而裸改让 diff 为空**。Task 8 的 `Files` 只有 `cdd-close/SKILL.md` 一处 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.17 | 2026-12-02 | **任务集追加 Task 9**（`DependsOn: Task 8`）：同一批要求带进来的第二条 —— `cdd-dev` 补 I7。波次因此为 {1,2,3} · {4,5,7} · {6,8} · {9}，宽 3/3/2/1。Task 9 排在 Task 8 之后有语义理由：**这条纪律正是 Task 8 那次修复的成文** | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

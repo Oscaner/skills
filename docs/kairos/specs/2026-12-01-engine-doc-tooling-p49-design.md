@@ -37,14 +37,16 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 #### 2.1 四条新纪律
 
-`docs/identity/skill-anatomy.ts#SELF_REVIEW_OBLIGATIONS` 今天八行，每行 `{ id, question, body }`。本相位增四条，**一律问句式、一句身、无检查者**：
+`docs/identity/skill-anatomy.ts#SELF_REVIEW_OBLIGATIONS` 今天八行，每行 `{ id, question, body }`。本相位增四条，**一问、至多一句后果、无检查者**：
 
-| id | 它问的那件事 |
-|---|---|
-| `alternatives-before-design` | 写第一个设计之前，是否已陈述至少两个被否掉的方案与各自的失败原因？只有一个方案的初稿视为未发散 |
-| `facets-before-filling` | 填之前，`Files` · `Steps` · `Acceptance` · `Consumes`/`Produces` 这四面是否已列全？ |
-| `count-is-not-identity` | 这个数是不是在充当身份？能用类型或集合指代的地方不写个数；个数当身份禁，当转折允 |
-| `one-todo-per-sentence` | 这句话里是不是塞了两个待办？ |
+| id | `question`（短标题，与既有八行同形） | `body`（一问，至多一句后果） |
+|---|---|---|
+| `alternatives-before-design` | `Alternatives before design` | 写第一个设计之前，是否已陈述至少两个被否掉的方案与各自的失败原因？只有一个方案的初稿视为未发散 |
+| `facets-before-filling` | `Facets before filling` | 填之前，`Files` · `Steps` · `Acceptance` · `Consumes`/`Produces` 这四面是否已列全？ |
+| `count-is-not-identity` | `A count is not an identity` | 这个数是不是在充当身份？能用类型或集合指代的地方不写个数——个数当转折允 |
+| `one-todo-per-sentence` | `One todo per sentence` | 这句话里是不是塞了两个待办？ |
+
+两栏各归其字段：第一栏是注册表的 `question`（短标题，与既有八行走同一形状），第二栏是 `body`（那一问的正文）。**后果半句是故意保留的**——它是护栏，不是装饰：`只有一个方案的初稿视为未发散` 正是 #558 记下的失效点，按「一句身」把它删掉，注册表就只剩下半句没有判据的问。
 
 四条都不是新判据，而是**已有纪律在写作面的展开**：`count-is-not-identity` 是 `field-provenance` 第二半（「描述一组行或一个形状的注释就是那个形状的第二份副本」）在计数上的同一条；`alternatives-before-design` 是 `#558` 点名本会话失效过的那条护栏。
 
@@ -59,10 +61,10 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 四条新纪律的正文只住在注册表。消费面**点 id，不复述正文**。机械面按**臂**逐条点名，不写成一句总数——注册表加行会红的臂落在两个文件：
 
 - **id 数组 pin**（`packages/kairos/tests/skill-anatomy.test.ts`）：注册表的 id 集合按相等比对，加一行即红
-- **`question` 集合 pin**（`packages/kairos/tests/self-review-obligations.test.ts` 的 `QUESTION_TITLES`）：它是注册表 `question` 字段的一份手抄清单，相等臂在注册表加行时先红——四条新问句因此必须与注册表同批写进这份清单
+- **`question` 集合 pin**（`packages/kairos/tests/self-review-obligations.test.ts` 的 `QUESTION_TITLES`）：它是注册表 `question` 字段的一份手抄清单，相等臂在注册表加行时先红——四条新问句（§2.1 表的第一栏，逐字）因此必须与注册表同批写进这份清单
 - **义务块 pin**（既有 · 同一文件的 `SkillSurface#obligationIdsOf`）：把 `cdd-docs-review` 的义务指路清单与注册表**双向按长度**比对——注册表加行而不改该文件，当场红
 
-**「正文有没有被抄进技能」没有机械面**：`QUESTION_TITLES` 比的是 `question` 标题，把某条 id 的 `body` 抄到指路点不会让任何一条臂红；而在散文里找某个词来判语义的规则本相位一律不建（D102）。这一半是评审面的事，由 `cdd-docs-review` 的三面判据读。于是本条的纪律分两半：**id 出现在指路点**是机械可判的一半，**正文零复述**是写作纪律。
+**「正文有没有被抄进技能」没有机械面**：`QUESTION_TITLES` 比的是 `question` 标题（§2.1 的两栏已把两者分开，`body` 不进这份清单），把某条 id 的 `body` 抄到指路点不会让任何一条臂红；而在散文里找某个词来判语义的规则本相位一律不建（D102）。这一半是评审面的事，由 `cdd-docs-review` 的三面判据读。于是本条的纪律分两半：**id 出现在指路点**是机械可判的一半，**正文零复述**是写作纪律。
 
 于是 `cdd-docs-review` 的义务指路清单从八条增到十二条（**指路，不是正文**——正文仍只在 `SELF_REVIEW_OBLIGATIONS`），连带四处「eight」读数同批改准：`description:` 行 · **Dispatch round** 段 · **Author-side self-check** 段 · **The self-check obligations** 段的段首，加 invariant I1 那一句。三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面**逐字零改动**。
 
@@ -155,7 +157,7 @@ I2 今天装两件事：**conventional commits / 无 attribution**，与 **PR �
 | 技能 | 被删的节点 | 落点 |
 |---|---|---|
 | `cdd-design` | `run-cdd-design-session` | 根由 `explore-context` 承接——它本来就在做侦察，侦察出的上下文就是它下游要读的东西 |
-| `cdd-spec-writer` | `run-writing-spec-session` | 根由 `author-spec` 承接：**Read** 改为「本次会话落地的设计决策——由 `cdd-design` 派发时来自它的 grilling，独立调用时来自用户请求本身」，**Do** 首句由「from the session output」改为「from the design decisions landed in this session」，并承接目标即会话参数那半句（它选 schema target、scope gates 与 handoff） |
+| `cdd-spec-writer` | `run-writing-spec-session` | 根由 `author-spec` 承接：**Read** 改为「本次会话落地的设计决策——由 `cdd-design` 派发时来自它的 grilling，独立调用时来自用户请求本身」，**Do** 首句由「from the session output」改为「from the design decisions landed in this session」，**Fail** 首句由「Session output unusable」改为「the landed design decisions unusable or write error → BLOCKED (missing design input)」——节点的失败面必须与它的 **Read** 指同一个东西，而它今天点名的 `session output` 由本相位删掉的那个节点生产，别处不再有；并承接目标即会话参数那半句（它选 schema target、scope gates 与 handoff） |
 | `cdd-plan` | `run-cdd-plan-session` | 根由 `backfill-design` 承接，并**吸收那份草稿**：**Do** 改为「读批准的规格 → 起草计划 → 把草稿对回设计 → 有实质漂移就先回填设计」，**Read** 改为「批准的规格 + 本次会话落地的设计决策」；`author-plan` 不动 |
 
 删掉节点不能留下一个没人生产的输入：三个流的根**各自生产**它下游要读的东西——`explore-context` 侦察出的上下文、`author-spec` 从本次会话设计决策写出的规格、`backfill-design` 自己起草的计划草稿——没有一个根只消费上游产物。
@@ -191,12 +193,14 @@ P48 把两个 writer 的 `self-review` 指向了 `kairos:cdd-docs-review`，但*
 | 面 | 改后 |
 |---|---|
 | 节点名 | `run-cdd-docs-review-session` —— **名字里带它 import 的技能**，这是 import 节点的识别特征 |
-| **Do** | Import `/kairos:cdd-docs-review`（pi：`/skill:cdd-docs-review`） and run its author-side self-check mode; it lands the self-check verdict —— 再加本变体的补充 |
+| **Do** | Import `/kairos:cdd-docs-review`（pi：`/skill:cdd-docs-review`） and run its author-side self-check mode; it lands the self-check verdict —— 再加本变体的补充：五问与机械尾 |
 | **Read** | `nothing before the import` —— 本字段的形态，不依某个既有节点取例 |
 | **Exit** | verdict landed → `commit-spec` |
 | **Fail** | 目标技能缺失 → `BLOCKED (install kairos — see the kairos README's installation table)`；原有的「需上游设计输入才可解的缺陷」保留为第二条 |
 
 **五问不搬走**（P48 v5.28 已裁：类型特有——规格问「下游能不能不猜」，计划问「每步是否只决定一件事」，塞进技能会让技能长成互相打架的两半）。它们从「节点的主体」降为「本变体的补充」，仍逐字留在节点里。
+
+**「本变体的补充」是两半，不是一半：五问与机械尾。** 机械尾是既有那一条——零残留 `:::fill` 标记、链接锚点之外零尖括号字面——同样逐字留在节点里、同样排在 import 之后。少了它，§3.3 的第三条行为就没有落点（作者留着 `:::fill` 不动 ⇒ 由两个 writer 的这个尾拦下），而全仓没有第二个判据读残留占位：doc-contract 只判形状不判填（D106），`ResidueInvariant` 只判 `conditional` 家的槽。
 
 改名面按**字段**点名，两份文件同形，随同一次写入改准：
 
@@ -223,7 +227,7 @@ digraph 里的 `Z1((BLOCKED: upstream plugin missing))` 终端**不含该字面*
 
 `env/provision/plugins.ts` 的上游登记里，superpowers 那一项整块删除。同一个事实在消费面上各有一处，逐面枚举、同批改准：
 
-- **`packages/kairos/README.md` 与 `.zh-CN.md`**：安装表首句（「kairos 与它的两个上游」→ 一个）· 表内 `| superpowers | … |` 行两语各删 · 按行数指面的那句「the first three rows below are that install contract」→ 前两行（zh「下表前三行」同改）。推荐档那一句「The six rows after them」/「其后六行」**不改**：删掉的那一行不在推荐档里
+- **`packages/kairos/README.md` 与 `.zh-CN.md`**：安装表首句（「kairos 与它的两个上游」→ 一个）· 表内 `| superpowers | … |` 行两语各删 · 按行数指面的那句「the first three rows below are that install contract」→ 前两行（zh「下表前三行」同改）· 推荐档说明里 `--include-recommends` 那句「installs them beside the core three」（zh「会把它们连同核心三行一起装上」）→ `core two`（zh「核心两行」）。最后一处是同页的第三个说法，漏掉它，收口后的页面就一边把安装契约写成两行、一边说推荐档装在核心三行旁边。而推荐档那一句「The six rows after them」/「其后六行」**不改**：删掉的那一行不在推荐档里，故那个数不动
 - **根 `README.md` 与 `README.zh-CN.md`**：首句那条活计数「`cdd init` installs three plugins」改写为不写个数（zh「按序安装三个插件」同改）· 表内 `| **superpowers** | Upstream — obra/superpowers |` 行两语各删
 - **`AGENTS.md`**：上游那句从两个上游、两个引用家族收窄为一个上游、一个引用家族
 - **图源 `docs/diagrams/src/architecture.en.json` 与 `architecture.zh-CN.json`**：上游节点的 `"sublabel": "superpowers · mattpocock"` 重标为一个上游，并由 `pnpm run emit` 同批重生 HTML——`emit:check` 是这道门
@@ -232,6 +236,8 @@ digraph 里的 `Z1((BLOCKED: upstream plugin missing))` 终端**不含该字面*
 `init` 的 help 字节不在该清单里，且不随本相位变：`surface/commands/declare.ts#CLI_COMMANDS` 的 `init` 行只声明「install or update the kairos plugin set for a harness」（无计数、无上游名），它声明的旗标（`--harness` · `--update` · `--include-recommends`）同样不含二者；一次运行印出的步数由 `InitRenderer#summaryOf` 从收到的 `ProvisionStep` 派生，删掉 superpowers 行后这个数自行跟随，无需手改。
 
 同一事实的每一处必须同批改准：只改首句而留下表行，同一页相邻两行自相矛盾；只删表行而不改指面句，那句话指向的仍是已删的行；只改图源而不重生，发布出去的页面仍画着两个上游。
+
+**同页一致与两语一致是两条臂，不能互相代替。** 同一页上凡出现这个计数的语句，收口后要么都不写个数、要么写同一个——而两语一致判的是 en 与 zh 两份镜像彼此相符，两份镜像完全可以一起写错同一个数（这一处就是：两语都写三，所以它们彼此一致，却都与上表不一致）。
 
 **这是消费者可见的安装契约变更，而它的字节落在两个包里**；按 D74 各取 minor 的下限，changeset 正文各写自己的面与迁移面（已装 superpowers 的消费者无需卸载，残留无害）：
 
@@ -272,13 +278,13 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - **静态臂** — 派发前的 `checked:` 印出 `skill-ref` 且已解析（成对：未解析的键 ⇒ `refused: skill-ref`，派发不发生）
 - **动态臂** — 一次 `/skill:cdd-docs-review` 探针派发（不是 review 轮，`--dry-run` 不算：它从不派发子进程），问「同一事实的第二处是哪几类」，答案同时含 `bilingual README pair` 与 `doc comment` 两个正文独有 token；只看文本命中，不看它是否自称用了该技能
 - `packages/kairos/skills/cdd-design/SKILL.md` — `run-cdd-design-session` 与其 `Z1` 终端零残座，根由 `explore-context` 承接（成对：digraph 仍单根）
-- `packages/kairos/skills/cdd-spec-writer/SKILL.md` — `run-writing-spec-session` 零残座，`author-spec` 的 Do 首句承接「目标即会话参数」且不再写「from the session output」，Read 为本次会话落地的设计决策，D29 bootstrap 字面仍在（成对：该节点不读任何无人生产的输入）
+- `packages/kairos/skills/cdd-spec-writer/SKILL.md` — `run-writing-spec-session` 零残座，`author-spec` 的 Do 首句承接「目标即会话参数」且不再写「from the session output」，Read 为本次会话落地的设计决策，Fail 首句不再点名 `session output`、改指设计决策不可用或写错，D29 bootstrap 字面仍在（成对：该节点不读任何无人生产的输入，且它的失败面与它的 Read 指同一个东西）
 - `packages/kairos/skills/cdd-plan/SKILL.md` — `run-cdd-plan-session` 与其 `Z1` 终端零残座，根为 `backfill-design`，它自己起草计划草稿并在其后回填设计，Read 不再指一个无人产出的 landed plan draft（成对：digraph 仍单根）
 - 三处随行的 `Z1((BLOCKED: upstream plugin missing))` 终端与三条「Upstream superpowers plugin missing」Failure Modes 行同批删除（`cdd-design` · `cdd-spec-writer` · `cdd-plan`）（成对：四份 `SKILL.md` 零 `superpowers` 命中即为其结果）
 - `packages/kairos/skills/cdd-design/SKILL.md` — `run-grilling-session` 点 `alternatives-before-design` 的 id 而不复述其正文
-- `packages/kairos/skills/{cdd-spec-writer,cdd-plan}/SKILL.md` — `self-review` 逐份改名为 `run-cdd-docs-review-session`，三处同名物同批改准（digraph 矩形标签 · `author-spec` / `author-plan` 的 **Exit** 目标 · `### ` 标题），Do 以 import 起句、Read 为空、Fail 首条是 target-missing（成对：漏改标签 ⇒ anatomy 的 dangling / orphan 两臂逐份红；漏改 **Exit** ⇒ 作者节点路由到不存在的名字；五问逐字仍在，作为本变体的补充）
+- `packages/kairos/skills/{cdd-spec-writer,cdd-plan}/SKILL.md` — `self-review` 逐份改名为 `run-cdd-docs-review-session`，三处同名物同批改准（digraph 矩形标签 · `author-spec` / `author-plan` 的 **Exit** 目标 · `### ` 标题），Do 以 import 起句、Read 为空、Fail 首条是 target-missing（成对：漏改标签 ⇒ anatomy 的 dangling / orphan 两臂逐份红；漏改 **Exit** ⇒ 作者节点路由到不存在的名字；五问与机械尾逐字仍在，作为本变体的补充）
 - `packages/kairos/tests/self-review-obligations.test.ts` — 节点名字面与名单同批改准后仍绿（成对：把 import 从该节点删掉 ⇒ 红）
-- `packages/kairos/README.md` 与 `.zh-CN.md` — 安装表首句只装一个上游 · 表内 superpowers 行两语各删 · 「the first three rows below」改为前两行（推荐档那句的六行不变）（成对：两语一致）
+- `packages/kairos/README.md` 与 `.zh-CN.md` — 安装表首句只装一个上游 · 表内 superpowers 行两语各删 · 「the first three rows below」改为前两行 · `--include-recommends` 那句的 `core three` 改为 `core two`（zh「核心三行」→「核心两行」），推荐档那句的六行不变（成对两条臂：**同页一致**——同一页上凡出现该计数的语句，收口后要么都不写个数、要么写同一个，只改前两处而留下第三处 ⇒ 红；**两语一致**——en 与 zh 两语同改。两条臂分开，因为两语一致判的是镜像，两份镜像可以一起写错同一个数）
 - `README.md` 与 `README.zh-CN.md` — 安装表首句不写插件个数 · 表内 superpowers 行两语各删（成对：两语一致）
 - `AGENTS.md` — 上游那句只登记一个上游、一个引用家族（成对：`superpowers` 的引用面不再出现在该句）
 - `docs/diagrams/src/architecture.{en,zh-CN}.json` — 上游节点的 `sublabel` 只列一个上游；`pnpm run emit` 同批重生 HTML 后 `pnpm run emit:check` 绿（成对：两语同批）
@@ -304,3 +310,4 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 | v0.4 | 2026-12-01 | 评审 r2 七条全部落稿：§5.1 三个流的根各自生产下游要读的输入（`author-spec` 的 Read/Do 改写，`backfill-design` 吸收并自己起草计划草稿，删掉「与 `explore-context` 同形」那句）· §6.2 安装契约扩成六个消费面（补根 README 两语、`AGENTS.md`、图源 `sublabel` 与 `pnpm run emit` 重生）· §2.3 机械面按臂点名并声明「正文零复述没有机械面」· §6.3 去掉行序数、只写站点身份 `skill-ref` · §4.2 引用父程序 P49 行 ③ 的终端裁定（宪章 v5.35）· §4.3 补分支局部失败面的成对臂 · 「一次真派发」拆成静态臂与探针动态臂 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.5 | 2026-12-01 | 评审 r3 四条全部落稿：§6.2 与验收末条改为**两条 changeset、各点名一个包**——`cdd-engine` minor 承安装契约本体与已登记的能力面增量，`kairos` minor 承技能流面，正文各写迁移面，成对臂是只写 `kairos` 一条即红 · §6.2 删掉「command help 的字节」一面，与父程序 P49 验收 ⑥ 对齐：`init` 的 help 字节与本相位无关，印出的步数是 `InitRenderer#summaryOf` 的派生值 · §5.4 的 import 节点改按节点名枚举（§5.1 删三个上游文体节点 · §4.2 让 `run-cdd-close-session` 自持 · 每个 writer 只剩一个以 import 起句的节点）· §5.4 的改名面按字段点名，两份文件各三处（digraph 矩形标签 · 作者节点的 **Exit** 目标 · 节点标题）加测试的节点名字面，§3.3 与 `presence` 验收里的旧名换成 `run-cdd-docs-review-session` | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.6 | 2026-12-01 | 派发前按 `cdd-docs-review` 的 author-side 模式自审（八条义务，非五问）：抓到两处三轮补丁的接缝——① §5.4 把 import 节点的四个字段写了两遍（清单一遍、表一遍），删清单留表；② §3.3 与一条验收把「留着占位标记」写成**红**，而没有任何判据读这一节，改成「被两个 writer 的 `run-cdd-docs-review-session` 机械尾拦下，presence 判据不读这一节」 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.7 | 2026-12-01 | 评审 r4 五条全部落稿：① §6.2 的 kairos README 面补上同页第三个计数说法（`--include-recommends` 那句的 `core three` 改为 `core two`），并新增一条「同页一致」成对臂与「两语一致」分开——两语一致判的是镜像，镜像可以一起写错同一个数 · ② §5.4 的「本变体的补充」写成两半：五问与机械尾，Do 行与验收格同批改口 · ③④ §2.1 的四条改为两栏表（`question` 短标题 · `body` 一问至多一句后果），形状声明从「一句身」改为「至多一句后果」，并写明后果半句故意保留、是 #558 记下的护栏；§2.3 的 `QUESTION_TITLES` 由此有了逐字来源，而「正文零机械面」仍真 · ⑤ §5.1 的 `author-spec` 补上 **Fail** 字段：不再点名本相位删掉的 `session output`，失败面与 Read 同指 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |

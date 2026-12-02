@@ -29,7 +29,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 #### 1.3 撤完之后的上游是一条
 
-`env/process/host.ts#REF_KEYS` 今天登记六个跨技能引用，其中三个是 superpowers。撤完之后 superpowers 侧零键，mattpocock 侧三个（`implement` · `code-review` · `grilling`）加本相位新增的一个（`pr`，§4.3），kairos 侧无一变化。
+`env/process/host.ts#REF_KEYS` 今天登记十二项：superpowers 三个、mattpocock 三个、kairos 自己的技能各一。撤完之后 superpowers 侧零键，mattpocock 侧三个（`implement` · `code-review` · `grilling`）加本相位新增的一个（`pr`，§4.3），kairos 侧无一变化。
 
 **kairos 从此只依赖一条上游。** 这句话不是修辞：`env/provision/plugins.ts` 的上游登记表里，superpowers 那一项整块删除（不是注释掉），`cdd init` 只装 kairos 与 mattpocock-skills。
 
@@ -121,13 +121,37 @@ D29 的 author-entry bootstrap pin 挂在 `author-spec` / `author-plan` 上（`d
 
 调研五份 mattpocock 技能：`wayfinder`（跨会话 decision tickets 上 issue tracker）· `to-spec`（把当前对话综合成 spec **并发布到 issue tracker**，明确 no interview）· `research`（外部资料）· `grill-with-docs`（访谈 + 产 ADR/glossary）· `handoff`（压缩成交接文档）。**没有一份的职责是「land 设计上下文」**；最接近的 `to-spec` 与我们的 `cdd-spec-writer` 同位置，接进来就是本相位要治的竞争。故不接。
 
+#### 5.4 `self-review` 改写成 import 节点：同一个形状，换一个所有者
+
+**与 §5.1 不矛盾。** §5.1 删的是 import **上游文体技能**的节点；本条建的是 import **我们自己的程序**的节点。机制留用，对象换主人。
+
+P48 把两个 writer 的 `self-review` 指向了 `kairos:cdd-docs-review`，但**节点形状没跟着换**：它仍是一个自持五问的节点，import 写在 Do 的最后一句、机械尾之后。于是执行者读完五问就停——**本相位就是如此**：五问跑完，程序没有 import。
+
+这个缺陷能活过 P48，因为**那条 pin 读的是「在场」，而缺陷在「首要」**：`packages/kairos/tests/self-review-obligations.test.ts` 的 `SELF_REVIEW_IMPORTERS` 与 `nodeOf(…, "self-review")` 断言该节点里两个拼写的 import **都在**——它一直是绿的，而节点把那份 import 放在了从属位置。一条判「名字在不在」的 pin，不是一条判「动作是不是主体」的 pin。
+
+两个 writer 里该节点因此对齐既有的三个 import 节点（`run-cdd-close-session` · `run-cdd-design-session` · `run-writing-spec-session`）：
+
+| 面 | 改后 |
+|---|---|
+| 节点名 | `run-cdd-docs-review-session` —— **名字里带它 import 的技能**，这是 import 节点的识别特征 |
+| **Do** | Import `/kairos:cdd-docs-review`（pi：`/skill:cdd-docs-review`） and run its author-side self-check mode; it lands the self-check verdict —— 再加本变体的补充 |
+| **Read** | `nothing before the import` —— 与三个既有 import 节点同形 |
+| **Exit** | verdict landed → `commit-spec` |
+| **Fail** | 目标技能缺失 → `BLOCKED (install kairos — see the kairos README's installation table)`；原有的「需上游设计输入才可解的缺陷」保留为第二条 |
+
+**五问不搬走**（P48 v5.28 已裁：类型特有——规格问「下游能不能不猜」，计划问「每步是否只决定一件事」，塞进技能会让技能长成互相打架的两半）。它们从「节点的主体」降为「本变体的补充」，仍逐字留在节点里。
+
+改名牵动两处同名物，随同一次写入改准：`self-review-obligations.test.ts` 里那个名字字面，以及 `cdd-plan` 的同形节点。
+
+**不新增判据**：判「指路句是不是主句」要读句子，而「在散文里找某个词」的规则被禁止——这条归评审面。
+
 ### 6. 站点、安装契约、可解析
 
 #### 6.1 站点是五处，`description:` 在最前面
 
 四份 `SKILL.md` 里 `superpowers` 的出现不止 Do 与 Fail。逐份实测：`cdd-close` 三处，`cdd-design` / `cdd-plan` / `cdd-spec-writer` 各四处（`cdd-close` 无独立 `Fail` 行，故四份不同形）。
 
-而**四份的 `description:` 都带 import** —— 它是 pi **每次会话都注入系统提示**的那一处。撤 import 而不改它，等于在每个消费者的每个会话里留一句指向已撤技能的话，而那个技能已不在安装表里。故 6.1 的清单把 `description:` 放在第一位。
+而**四份的 `description:` 都带 import** —— 它是技能清单里**每次会话都进入上下文**的那一处（探针实测其措辞能左右模型对技能内容的回答；具体注入通道本相位不判，只判它随包发布）。撤 import 而不改它，等于在每个消费者的每个会话里留一句指向已撤技能的话，而那个技能已不在安装表里。故 6.1 的清单把 `description:` 放在第一位。
 
 #### 6.2 `cdd init` 收成一条上游
 
@@ -161,6 +185,8 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - `packages/kairos/skills/cdd-design/SKILL.md` — `run-cdd-design-session` 与其 `Z1` 终端零残座，根由 `explore-context` 承接（成对：digraph 仍单根）
 - `packages/kairos/skills/cdd-spec-writer/SKILL.md` — `run-writing-spec-session` 零残座，且 `author-spec` 的 D29 bootstrap 字面仍在
 - `packages/kairos/skills/cdd-design/SKILL.md` — `run-grilling-session` 点 `alternatives-before-design` 的 id 而不复述其正文
+- `packages/kairos/skills/{cdd-spec-writer,cdd-plan}/SKILL.md` — `self-review` 改名 `run-cdd-docs-review-session`，Do 以 import 起句、Read 为空、Fail 首条是 target-missing（成对：五问逐字仍在，作为本变体的补充）
+- `packages/kairos/tests/self-review-obligations.test.ts` — 节点名字面与名单同批改准后仍绿（成对：把 import 从该节点删掉 ⇒ 红）
 - `packages/kairos/README.md` 与 `.zh-CN.md` — 安装表首句只装一个上游（成对：两语一致）
 - `pnpm run validate` — exit 0；changeset `kairos` minor 且正文写明迁移面
 
@@ -179,3 +205,4 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-01 | 初稿：判据 · 四个 import 的处置（两处反转）· 注册表 8→12 · 第四个 presence 值 `recommended` · `cdd-close` 自持菜单与 I2 拆半 · 两个 import 节点删除 · 引用键可解析前置 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.2 | 2026-12-01 | `self-review` 改写成 import 节点（`run-cdd-docs-review-session`）：同一形状换所有者，五问降为本变体的补充 · `REF_KEYS` 的树事实改正为十二项 · `description:` 的去处收成「进入会话上下文」（注入通道不判）· §3.2 补节的登记位置 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |

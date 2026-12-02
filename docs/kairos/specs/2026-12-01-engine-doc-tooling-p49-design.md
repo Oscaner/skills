@@ -157,6 +157,7 @@ I2 今天装两件事：**conventional commits / 无 attribution**，与 **PR �
 - PR 正文的家是 `mattpocock-skills:pr`（`## Summary` · `## Evidence` · `## Merge Danger`），`REF_KEYS` 增该键
 - `## Merge Danger` 的 `Door` 在这个仓有意义：`feat → develop` 是双向门，`develop → main` 是单向门
 - **失败面按分支存在**（成对臂，验收见下）：缺 `mattpocock-skills` 的环境里菜单选中 PR ⇒ 该分支报出可读的缺失；菜单未选 PR ⇒ 整条收尾流程不因该引用受任何影响，`close-issues` 照常走完
+- **引用形与仓里其余上游引用一致**：这个键被引擎当成 import 那一类（它在 `REF_KEYS` 里、由派发前的 `skill-ref` 站点解析），所以散文也必须用一个**动词**带出它，不能用一个介词（`authored under` 可被读成「以它的风格」，而「风格」正是本相位撤掉上游的理由）。写法是 `author its body by importing `/mattpocock-skills:pr`（pi：/skill:pr） and following that template`——**同一个动词，不建节点**：import 节点的形状只为「整个节点就是那次 import」而设，而 `finish?` 是四选项菜单加自己的门。**它是 `REF_KEYS` 里唯一不是 import 节点的那一个引用**，所以这条形只有它能试出来
 
 ### 5. 撤 import 之后三个流的前段
 
@@ -349,6 +350,8 @@ The row therefore reads `| I7 | **Requirement lands in the documents first** —
 
 - `packages/kairos/skills/cdd-dev/SKILL.md` — `## Invariants` 恰七行，该行读作 `| I7 | **Requirement lands in the documents first** — … |`：id 在首格、加粗的只有名字，正文与 §7.3 引的单元格正文逐字一致（成对：写成一句提示而不进表 ⇒ 表仍六行，本条不成立；该行含相位号或程序历史 ⇒ 消费面纯净被破坏）。这条纪律的账落在父程序的 **D109** 与本规格的历史行上，本节不自述它的裁定
 
+- `packages/kairos/skills/cdd-close/SKILL.md` — PR 选项以一个动词带出该引用（`by importing `/mattpocock-skills:pr``），`authored under` 零命中；其余三处第一方引用仍是 `Import` 起句（成对：把 `mattpocock-skills:grilling` 那处改成介词形 ⇒ 该形被破坏，由评审读出）
+
 ## Constraints
 
 - **不新增任何门**（D102）：四条新纪律是无检查者的义务；机械面只有既有的三条臂——`packages/kairos/tests/skill-anatomy.test.ts` 的 id 数组、`QUESTION_TITLES` 的 `question` 集合、`cdd-docs-review` 的义务指路清单与注册表双向等长——它们判集合，不判任何答案。正文零复述没有机械面，归评审面读
@@ -376,3 +379,4 @@ The row therefore reads `| I7 | **Requirement lands in the documents first** —
 | v0.12 | 2026-12-02 | **收口后的第 76 条 finding（用户提出 · 非评审轮）**：`cdd-close` 的 PR 选项缺 `Import` 动词形——仓里其余上游引用都带它。修复由 **Task 8** 承接（同一个动词，不建节点；裸提交已撤销）。此条与前 75 条不同类：前 75 条是「同一事实的第二个说法」，这一条是「同一句法的第二种动词」，没有任何臂读它。`pnpm run validate` 复跑 exit 0（root 77 · kairos 133 · engine 761） | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.13 | 2026-12-02 | **用户新增需求（相位进行中）**：`cdd-dev` 补 **I7 — 需求先落文档，再落树**。I4 管控制流、I5 管文档回填，两者之间空着「用户提出的需求」：它落进树的那一刻没有任何一轮评审见过它。§7 给判据（先后的可判形状）与逐字正文；`packages/kairos/skills/**` 是消费面，故正文只用通用原理，不带相位号与程序历史 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.14 | 2026-12-02 | **规格评审 r6 六条全部落稿**（其中 W1 的裁定已由编排者先落在父程序：决策 **D109** · P49 行第 ⑨ 项 · 历史行 v5.39）：§7 开头增一句只指路 D109 的账句，并写清账与工作的分工——裁定与历史行走父程序回填，计划与波次承工作 · 新增 §7.4「已经闭合的相位」：`mid-phase` 与已闭合同域且两格 `✔ Done` 之后进来的需求重开相位 · spec 先 plan 后 · 落成 `## Design` 下的一个组而不是一行 `## Change history`（v0.12 那一行写了修复而无设计面，因此不算写进设计面）· `doc-drift` 重开文档面且收口要重新落证据 · §7.2 的表增「谁读」列：plan / spec 评审读文档对顺序，分支终审读树对文档，并写清波次评审只读正形那一步 · §7.1 与 §7.3 的机制主张同批收窄为「这次改动没有一波可以判它，已闭合的面上没有任何一轮会判它」，随包正文的面域同批写到「相位进行中或已闭合」 · §7.3 只引单元格正文并写明 id 住首格，验收格改成整行读法 · kairos changeset 增第七行不变量的 bullet，§6.2 与验收格的枚举同批补上（计划侧 Task 9 的同形改正由编排者回填） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.15 | 2026-12-02 | **计划评审 r9 的 W1 —— 一条需求没有设计面**：Task 8 承接「PR 引用的动词形」，而规格的 `## Design` 从未写过这个决定（只在 v0.12 的历史行里），而 §7.4 恰好把那种行点名为「树先动、文档后补」的自供。补 §4.3 的设计条款（引用形必须用一个动词带出；`REF_KEYS` 里唯一不是 import 节点的那个引用）与一条验收。这是 D109/I7 在它自己被违反时的第一次纠正 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

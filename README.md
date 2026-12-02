@@ -35,7 +35,7 @@ A marketplace that packages AI coding skills as installable plugins, plus the en
 
 - **Six `cdd-*` skills** — five orchestrators that carry a change from design to close, plus `cdd-docs-review`, the procedure the engine dispatches to review the documents those stages author.
 - **The `cdd` CLI** — `implement` · `review` · `fix` · `base` · `schema` · `board` · `init`. It owns the pre-flight gates, the plan ledger, the round records, and the progress board.
-- **Marketplace packaging** — first-party plugins are built here and published by us; upstream plugins are installed from their own publishers and referenced by orchestrators as `/plugin:skill` (for example `/superpowers:brainstorming`).
+- **Marketplace packaging** — first-party plugins are built here and published by us; upstream plugins are installed from their own publishers and referenced by orchestrators as `/plugin:skill` (for example `/mattpocock-skills:grilling`).
 
 ## The flow
 

@@ -96,7 +96,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 ## 与上游插件共存
 
-kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性的而非约定性的：pi 的扁平命名空间没有限定语法，而唯一的裸名让每个 kairos 技能在任意上游插件旁都无可歧义。inline 引用按 harness 条件化——Claude Code 会把 `/superpowers:*` 这类插件限定引用解析到属主包，pi 只调用裸 `/skill:<name>`，由 `cdd-*` 的唯一性承担同样的保证。
+kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性的而非约定性的：pi 的扁平命名空间没有限定语法，而唯一的裸名让每个 kairos 技能在任意上游插件旁都无可歧义。inline 引用按 harness 条件化——Claude Code 会把 `/mattpocock-skills:*` 这类插件限定引用解析到属主包，pi 只调用裸 `/skill:<name>`，由 `cdd-*` 的唯一性承担同样的保证。
 
 仓库架构与开发者/引擎旅程见双语[图表集](../../docs/diagrams/index.html)。
 

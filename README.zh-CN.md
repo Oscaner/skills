@@ -39,7 +39,7 @@
 
 - **六个 `cdd-*` 技能**——五个编排器把一次变更从设计带到收口，另加 `cdd-docs-review`，即引擎派发来评审这些阶段所写文档的程序。
 - **`cdd` CLI**——`implement` · `review` · `fix` · `base` · `schema` · `board` · `init`。它掌管前置门禁、计划账本、轮次记录与进度看板。
-- **市场打包**——第一方插件在本仓库构建并由我们发布；上游插件从各自的发布方安装，编排器以 `/plugin:skill` 引用它们（例如 `/superpowers:brainstorming`）。
+- **市场打包**——第一方插件在本仓库构建并由我们发布；上游插件从各自的发布方安装，编排器以 `/plugin:skill` 引用它们（例如 `/mattpocock-skills:grilling`）。
 
 ## 流程
 

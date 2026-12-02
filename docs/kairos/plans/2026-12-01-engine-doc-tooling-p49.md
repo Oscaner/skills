@@ -256,6 +256,32 @@ packages/cdd-engine/src/surface/index.ts · packages/cdd-engine/src/surface/__te
 #### DependsOn
 Task 1 · Task 2
 
+### Task 8: 给唯一那个非节点引用补上动词形
+
+#### Objective
+`cdd-close` 的 `finish?` PR 选项写 `its body is authored under \`mattpocock-skills:pr\``，而仓里其余每一处上游引用都带一个动词（`Import \`/mattpocock-skills:grilling\`` · `Import \`/kairos:cdd-docs-review\``）。`under` 可以被读成「以它的风格」，而「风格」正是本相位撤掉上游的理由；同时引擎把 `pr` 完全当成 import 那一类（在 `REF_KEYS` 里、由 `skill-ref` 站点解析）——**引擎说这是一次引用，散文说 under**。同一个动词，不建节点。
+
+#### Files
+packages/kairos/skills/cdd-close/SKILL.md
+
+#### Consumes
+`finish?` 的 PR 选项（Task 5 交付的四选项之一）· `env/process/host.ts#REF_KEYS` 里的 `mattpocock-skills:pr`
+
+#### Produces
+- PR 选项的正文形从 `its body is authored under \`mattpocock-skills:pr\`（pi：/skill:pr）` 改成 `author its body by importing \`/mattpocock-skills:pr\`（pi：/skill:pr） and following that template`
+- 三节字形（`## Summary` · `## Evidence` · `## Merge Danger`）与「缺插件时的结局住 Failure Modes」两句均不动
+
+#### Steps
+- 改那一句的动词形，保留两个拼写与三节名 —— checkable: `grep -c 'by importing \`/mattpocock-skills:pr\`' packages/kairos/skills/cdd-close/SKILL.md` 为 1，且 `grep -c 'authored under' ...` 为 0
+- 复核同形：其余三处上游引用仍以 `Import` 起句 —— checkable: `grep -c 'Import \`/' packages/kairos/skills/cdd-{design,plan,spec-writer}/SKILL.md` 各 ≥ 1
+- 跑 kairos 套件 —— checkable: `pnpm -C packages/kairos exec vitest run` 绿
+
+#### Acceptance
+PR 选项以 `importing` 带出引用，`authored under` 零命中 · 三节名与 Failure Modes 的指路句未动 · 其余三处上游引用仍是 `Import` 形（成对：把任一处改回 under 形 ⇒ 同形被破坏，由评审读出）
+
+#### DependsOn
+Task 5
+
 ## Change history
 
 | Version | date | summary | author |
@@ -274,4 +300,5 @@ Task 1 · Task 2
 | v0.12 | 2026-12-01 | 分支终审 r2 三条 warn 全部落稿（`rejected 0`），三条是同一个形状——同一份事实的另一个读者没有人给它派活：① `cdd-dev` 的 `CDD_BLOCKED_GATES` 名册补上 `skill-ref`，该文件进 Task 2 的 Files（它是同一集合在随包散文里的唯一读者，本相位漏派了它），并配一条派生臂——名册与 `surface/index.ts#CDD_BLOCKED_GATES` 判集合相等，两向可红（漏一行 · 点进裸动词行），住 `packages/kairos/tests/skill-surface-consistency.test.ts` 的 ⑲ 臂；② `mattpocock-skills:pr` 的 pin 落在 `env/process/__tests__/process.test.ts` 的 ref 臂上（与三个 `DISPATCH` ref 同形），成对臂是把它移出 `REF_KEYS` ⇒ 红；③ 两条 changeset 的计数改写为集合成员（`cdd-docs-review` 的五处旧 `eight` 读数逐处点名；`REF_KEYS` 那条删数），Task 6 的 Produces 同批写明这条写作面 · **一次出 finding 面的事实修正**：Task 2 的 Consumes 把 `REF_KEYS` 写成十二项（实为十项，十二是注册表的读数），按本相位自己的 `count-is-not-identity` 删数而不改数 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.13 | 2026-12-01 | 评审 r8（`doc-drift` 重开）三条 warn 全部落稿（`rejected 0`），三条都是 `count-is-not-identity` 落在本相位自己写的东西上：① Task 6 的 changeset 子句改成对已交付的两份 note 的**描述**而不是期许——集合用成员点名，`REF_KEYS` 那一条点名 `superpowers:brainstorming` · `superpowers:writing-plans` · `superpowers:finishing-a-development-branch` 与入册的 `mattpocock-skills:pr`，`cdd-docs-review` 那一条逐条点名新入册的义务 id，两份 note 的正文同批改成枚举（与 `cdd-dev` 那一条、`Three upstream writing-style imports leave the flows` 这类句中步序计数分开记），并写明这条面没有机械臂、成对臂记在评审面，不冒充机械臂 · ② 同一个事实的两个读者派活不均——`packages/cdd-engine/src/env/process/__tests__/process.test.ts` 进 Task 2 的 Files，`REF_KEYS` 那一步点名该 ref 臂与它的成对红，Acceptance 的「`pr` 在册」改成点名那条 pin，并写明 `provision.test.ts` 的解析臂循环 `REF_KEYS` 自己、退役与 pin 会一起走 · ③ `cdd-dev` 条目里的「`CDD_BLOCKED_GATES` 的第二处读者」两种读法都不成立，改成「随包散文里的唯一读者」并带上 `grep -rl dispatch-input packages/kairos/skills` 那一条读法；同批对齐评审 note 里的措辞不一致：Produces 写「集合相等」而 Acceptance 写「逐行相等」，臂先排序再比，Acceptance 改为集合相等；同批把 v0.12 行里同一句序数改正（「第二处读者」改为「随包散文里的唯一读者」），并补回该行末尾的单元分隔符（它的单元格数现在与表头一致）；历史行不再复逃被驳倒的说法 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-01） |
 | v0.14 | 2026-12-02 | **交付（`cdd-close`）**：六个 `### Task` 块 + 追加 Task 7，波宽 3 / 3 / 1 与 Task 7 单批 · 35 提交 52 文件 +1276/−234 · 分支终审 3 轮后 APPROVED（0 findings）· `pnpm run validate` exit 0 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
-| v0.15 | 2026-12-02 | **收口后的第 76 条 finding（用户提出 · 非评审轮）**：`cdd-close` PR 选项的 `authored under` 改为 `by importing … and following that template`（`63225cca`）。**流程事实**：引擎对分支面答 `face-closed`，改动落在 SKILL.md 故不出 `doc-drift`，I4 的带内审计没有 resume 可用——审计落回作者读发布正文。`pnpm run validate` 复跑 exit 0 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
+| v0.15 | 2026-12-02 | **收口后的第 76 条 finding（用户提出 · 非评审轮）**：`cdd-close` PR 选项的 `authored under` 改为 `by importing … and following that template`（由 **Task 8** 承接；收口后那次裸提交 `63225cca` 已撤销，因为无 diff 可判）。**流程事实**：引擎对分支面答 `face-closed`，改动落在 SKILL.md 故不出 `doc-drift`，I4 的带内审计没有 resume 可用——审计落回作者读发布正文。`pnpm run validate` 复跑 exit 0 | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
+| v0.16 | 2026-12-02 | **把第 76 条 finding 收回流程**：追加 **Task 8**（`DependsOn: Task 5`）承接那句动词形；同时撤销收口后那次裸提交 `63225cca`——**一轮评审需要一个可判的 diff，而裸改让 diff 为空**。Task 8 的 `Files` 只有 `cdd-close/SKILL.md` 一处 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

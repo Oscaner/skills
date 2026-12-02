@@ -259,7 +259,7 @@ Task 1 · Task 2
 ### Task 8: 给唯一那个非节点引用补上动词形
 
 #### Objective
-`cdd-close` 的 `finish?` PR 选项写 `its body is authored under \`mattpocock-skills:pr\``，而依据是**规格 §4.3 的引用形条款**：引擎把 `pr` 当成 import 那一类（在 `env/process/host.ts#REF_KEYS` 里、由派发前的 `skill-ref` 站点解析），所以散文也必须用一个**动词**带出它，不能用一个介词。`under` 可以被读成「以它的风格」，而「风格」正是本相位撤掉上游的理由。树上的先例要分两类读：第一方引用以 `Import` 起句（`cdd-design` 与 `cdd-plan` 的 `Import \`/kairos:cdd-docs-review\``），而另一处上游引用是**小写、句中**的动词形——`cdd-design` 的 `run-cdd-design-session` Do 里写作 `Then import \`/mattpocock-skills:grilling\``，不在句首。**引擎说这是一次引用，散文说 under**；同一个动词，不建节点。
+`cdd-close` 的 `finish?` PR 选项写 `its body is authored under \`mattpocock-skills:pr\``，而依据是**规格 §4.3 的引用形条款**：引擎把 `pr` 当成 import 那一类（在 `env/process/host.ts#REF_KEYS` 里、由派发前的 `skill-ref` 站点解析），所以散文也必须用一个**动词**带出它，不能用一个介词。`under` 可以被读成「以它的风格」，而「风格」正是本相位撤掉上游的理由。树上的先例要分两类读：第一方引用以 `Import` 起句（`cdd-plan` 与 `cdd-spec-writer` 的 Do 里各一处 `Import \`/kairos:cdd-docs-review\``；`cdd-design` 那两处句首 `Import` 点的是 `kairos:cdd-spec-writer`，它对 `cdd-docs-review` 的引用是小写、句中），而另一处上游引用是**小写、句中**的动词形——`cdd-design` 的 `run-grilling-session` Do 里写作 `Then import \`/mattpocock-skills:grilling\``，不在句首。**引擎说这是一次引用，散文说 under**；同一个动词，不建节点。
 
 #### Files
 packages/kairos/skills/cdd-close/SKILL.md
@@ -330,3 +330,4 @@ Task 8
 | v0.16 | 2026-12-02 | **把第 76 条 finding 收回流程**：追加 **Task 8**（`DependsOn: Task 5`）承接那句动词形；同时撤销收口后那次裸提交 `63225cca`——**一轮评审需要一个可判的 diff，而裸改让 diff 为空**。Task 8 的 `Files` 只有 `cdd-close/SKILL.md` 一处 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.17 | 2026-12-02 | **任务集追加 Task 9**（`DependsOn: Task 8`）：同一批要求带进来的第二条 —— `cdd-dev` 补 I7。波次因此为 {1,2,3} · {4,5,7} · {6,8} · {9}，宽 3/3/2/1。Task 9 排在 Task 8 之后有语义理由：**这条纪律正是 Task 8 那次修复的成文** | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.18 | 2026-12-02 | 计划评审 r9 三条 warn 全部落稿（`rejected 0`）：Task 8 的 `Consumes` 补上**规格 §4.3 的引用形条款**（这个任务的唯一设计来源，由规格 v0.15 补写、v0.16 收紧），`Objective` 同批点名该条款为依据 · Task 8 的 `Objective` 换成树上的实际拼写——另一处上游引用是**小写、句中**的动词形，只有第一方引用是句首 `Import`，两类分开记；第 2 步的臂改为点名 `cdd-design` 里那处 grilling 引用（未改 ⇒ 1 · 改成介词形 ⇒ 0），并删掉「其余三处上游引用」这个计数——那三条命中全是第一方引用 · Task 9 的验收加一条**整行字节臂**（读该行的格界与加粗边界：整格加粗或被改写的正文都归零），删掉没有命令承载的「逐字一致」措辞——v0.14 记下的欠账本条结清 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.19 | 2026-12-02 | 波次评审（W8）r1 的唯一一条 warn 落稿（`rejected 0`）：Task 8 的 `Objective` 换回树上的实况——第一方形的句首载体点 `cdd-plan` 与 `cdd-spec-writer`（`cdd-design` 那两处句首 `Import` 点的是 `kairos:cdd-spec-writer`，它对 `cdd-docs-review` 的引用是小写、句中），grilling 那一处点 `run-grilling-session` 而不是本相位已删的 `run-cdd-design-session`。这条不动一个交付字节：`Files` / `Produces` / `Steps` / `Acceptance` 全部不变 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

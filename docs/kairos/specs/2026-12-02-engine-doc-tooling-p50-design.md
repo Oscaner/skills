@@ -50,7 +50,9 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02）
 
 今天 `DispatchTable` 只有两个面：`implement` 是一个串，`review` 是一张按 `TargetType` 键住的表。fix 相位落到 `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#dispatchSlotOf` 的最后一个 `return null` —— 它的注释原样写着「the fix face carries none (its discipline rides the prompt body)」。这是本相位唯一的结构性增量。
 
-新面与 `#REVIEW_SLOTS`（`frame-assembly.ts` 里那张 `Readonly<Record<TargetType, ReviewDispatchRow>>`）同形，**闭集写成字面 union**：写错键在 `satisfies` 处是编译错，不是静默 miss。
+**「同形」指的是域的写法，不是行类型相同**：一张 `Readonly<Record<TargetType, …>>`、键域是 `TargetType` 的**字面 union**、落在 `satisfies` 上（写错键在 `satisfies` 处是编译错，不是静默 miss），与 `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#REVIEW_SLOTS` 的域同形。
+
+**这个值沿用不了 `ReviewDispatchRow`**：那个类型只装得下 `ref: string`，它能表达的唯一事实是「这一格有一个引用」；而 fix 面的两组里有一组本来就不带引用。所以 fix 行的值是一个**带判别词的闭集**，两种形态各一个成员 —— `{ kind: "ref", ref: string }` 与 `{ kind: "none" }`。空串不是答案（它会被 `dispatchSlotOf` 当成引用带进 positional），`null` 也不是（它装不进 `ref: string`）：**「这一格不带引用」是一个值，不是一个缺席**。
 
 | 键（`TargetType` 的一个词） | 组 | `ref` |
 |---|---|---|
@@ -59,7 +61,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02）
 
 **分组判据不是新立的**：`packages/cdd-engine/src/run/dispatch/values.ts#DispatchValues#roleOf` 今天已经按 `DOC_TYPE_VALUES`（`overall` · `plan` · `phase-spec` · `single-spec`）的成员资格把 fix 面切成两个工作词。fix 行集的两组必须读同一个归属 —— 「哪几个面是文档」只许有一个定义。上表左栏因此写 `DocType` 的成员，不写「两个」与「四个」。
 
-**取行只走一条路**：`frame-assembly.ts` 增一个与 `#REVIEW_SLOTS` 同形的域重钉（`FIX_SLOTS`），`dispatchSlotOf` 于是对 `RoundPhase` 穷尽 —— implement 取串、fix 取 fix 行、review 与 branch-review 取 review 行；落空的 `return null` 退场，因为 fix 面现在有行了。fix 行的文档面答 `null` 是那张表自己的答案，不再是「这个相位没有面」。
+**取行只走一条路**：`frame-assembly.ts` 增一个与 `#REVIEW_SLOTS` 同形的域重钉（`FIX_SLOTS`），`dispatchSlotOf` 于是对 `RoundPhase` 穷尽 —— implement 取串、fix 取 fix 行、review 与 branch-review 取 review 行；落空的 `return null` 退场，因为 fix 面现在有行了。fix 行的文档面答 `{ kind: "none" }` 是那张表自己的答案，不再是「这个相位没有面」—— 取行读到它就不给 positional 加前缀。
 
 **散文面同批改口**：「fix 面没有引用」这句话在本相位之后描述的是一个不存在的行为。按位置点名：`host.ts#DISPATCH` 的注释、`frame-assembly.ts#dispatchSlotOf` 的注释，以及 `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts` 里断言同一件退休事实的每一处 —— 文件头注释 · fix 面 positional pin 的行内注释 · 那个测试标题。测试文件里的这几处 pin 的是 docs-fix 面（`type: "phase-spec"`），相位之后照样绿，而它们给的理由已被退休：**要改的是理由，不是行为** —— docs-fix 的 prompt 仍不带前缀，退休的是「因为 fix 面没有槽」这个解释（fix 面现在有槽，只是文档面那一格是空的）。存活下来的规则据此写成：fix 面在 `wave` / `branch` 上带引用，在 `DocType` 的成员上不带。`DispatchTable` 接口的注释只声明 `implement` 与 `review` 的形状，不改。
 
@@ -69,7 +71,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02）
 
 **消费面可见的两处**：code-fix 子进程的单个 positional 现在以该技能的 per-harness 形起头；docs-fix 的 prompt 与今天逐字相同（没有前缀）。爆炸半径只在 code-fix 面。
 
-两条既有臂随新行变化，两条都不新增判据：`packages/cdd-engine/src/env/process/__tests__/process.test.ts` 那条「每个被派发的引用键都在册、表里没有孤儿槽」扩到 fix 行；`packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts` 的 per-harness 名册期望集多一名成员，而它注释里那句「the set is three members」是计数落在枚举旁边，**删数**。
+两条既有臂随新行变化，两条都不新增判据：`packages/cdd-engine/src/env/process/__tests__/process.test.ts` 那条「每个被派发的引用键都在册、表里没有孤儿槽」扩到 fix 行；`packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts` 的 per-harness 名册期望集多一名成员 —— 而它的收集循环今天只走 `DISPATCH.implement` 与 `Object.values(DISPATCH.review)`，来了 fix 面就得一并走 fix 行里带引用的那一组：**只加一名成员而不扩循环，新槽根本没进名册**，臂照样绿而覆盖缺了一组。同一个文件注释里的那几个计数（review 的行数 · `REF_KEYS` 的键数 · 节点面与文档面的个数）都是计数落在枚举旁边 —— 注释改写成枚举，数不保留。
 
 ### 4. 首尾两段：不 import，借三个想法
 
@@ -142,7 +144,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02）
 #### 7.1 共享词汇：`codebase-design` / `writing-for-agents` 都不留指针
 
 - `codebase-design` 的 deep module / interface / seam 词汇与 `AGENTS.md` 的 OOP-first 是同一套词，而后者是**规则**，不是词汇表 —— 两份都已经在我们这里。
-- `writing-for-agents` 的两个负载（context load · cognitive load）与「一分支一触发」我们已经在做：`packages/kairos/tests/self-review-obligations.test.ts` 的 `RUBRIC_RESTATEMENTS` 罚的「技能只点 id、不复述正文」就是它的另一种说法。
+- `writing-for-agents` 的两个负载（context load · cognitive load）与「一分支一触发」我们已经在做：`packages/kairos/tests/self-review-obligations.test.ts` 的 `RUBRIC_RESTATEMENTS` 红的那一份，是**正文里复述了分级正文**的技能（命中注册正文里那几个短语），只点 id 的不红 —— 那是它的另一种说法。
 
 留指针的唯一效果是让 `REF_KEYS` 多一个**不被任何一轮派发使用**的 key：`skill-ref` 会为它留一个解析点，而没有任何一轮因为它变好。
 
@@ -196,20 +198,28 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 
 #### 9.4 落点：按文件切，不按条文切
 
-**文件碰撞先定**：§4.2 借进 writer 正文的想法（seam 段 · `**Task sizing**` · `**Wide refactors**`）改的正是 `author-spec` 与 `author-plan`，而本节的作者纪律也落在 `author-spec` 与 `author-plan` 上。**同一节点的改动拆给两个任务、落在不同波次就是 drift 的形状**（本程序的 `doc-drift` 大半由此而来）。所以落点按文件切，不按条文切：
+**文件碰撞先定**：§4.2 借进 writer 正文的想法（seam 段 · `**Task sizing**` · `**Wide refactors**`）改的正是 `author-spec` 与 `author-plan`，而本节的作者纪律落的是同一对文件里的 `**Invocation discipline**` 那一句。**同一文件的改动拆给两个任务、落在不同波次就是 drift 的形状**（本程序的 `doc-drift` 大半由此而来）。所以落点按文件切，不按条文切：
 
 | 任务 | 文件与节点 | 内容 |
 |---|---|---|
-| **A** | `cdd-spec-writer#author-spec` + `cdd-plan#author-plan` | 借的想法（seam 段 · `**Task sizing**` · `**Wide refactors**`）**与**作者纪律（本会话写、不交给只有 brief 的子进程） |
-| **B** | `cdd-design` 的 `run-cdd-spec` · `run-cdd-overall` · `I1` · `I3` | 收掉「delegated」作为「一种可选的安排」的每一处说法：writer 写成流程 import 的那个程序（写在这会话里），`I1` 的收尾仍说「流程结束在 writer 流，不结束在实现」而不再用那个说法 |
+| **A** | `cdd-spec-writer` 的 `**Invocation discipline**` 与 `author-spec` + `cdd-plan` 的同两处 | 借的想法（seam 段 · `**Task sizing**` · `**Wide refactors**`，写进节点 Do）**与** `**Write authority**` 的措辞收紧（点名「只有 brief 的子进程」） |
+| **B** | `cdd-design` 的 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3` | 收掉「delegated」作为「一种可选的安排」的每一处说法：writer 写成流程 import 的那个程序（写在这会话里），`I1` 的收尾仍说「流程结束在 writer 流，不结束在实现」而不再用那个说法 |
 
-**A 里那条纪律要写在节点 Do 的第一条**，不是附注。理由就是用户这一轮的判断：**写这份规格的编排者（持有全场上下文）都派了子进程；消费者手里只有一个技能文件，一定会派。** 纪律必须出现在「他在挑做法」的那一眼之前，而不是在他已经决定之后作为一句提醒。
+**这条纪律不新写第三句 —— 它在两个技能文件里各自已经有一个家。** 每份技能的 `**Invocation discipline**` 段里已经有 `**Write authority**`（spec 那一份写「the document is written in this session … never handed wholesale to a subagent」，plan 那一份写「written in this session and never handed wholesale to a subagent」），同一段的 approval gate 还写着「this document was written by the orchestrator in this session」。在节点 Do 里再加一句，就是同一条规则的又一处陈述、换了一个限定词（`只有 brief 的子进程` 对 `wholesale`）而让原来那两句逐字留着 —— 那正是本节为节点碰撞给出的理由：一条规则一处家，两处不等价就是 drift。
 
-`cdd-spec-writer` 与 `cdd-plan` 本相位只动节点 Do —— 它们的 `## Invariants` 不在落点表里，也就没有一行改动。
+于是这一相位做的是**收紧一处措辞，不是新增第一条**：`**Write authority**` 那句「never handed wholesale」换成点名**实际发生的形态**的说法 —— 交给一个**只有 brief 的子进程**也算，因为裁定的理由住在会话里，而 brief 不是文档的一部分，转述的走样没有任何读者能看见。位置不动（它已经在每份技能最先读到的那一段里），两个文件的 `##` 与 `###` 集合、节点 Do 的结构都不动。
 
-- `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` 节点：写明这份稿由本会话写，**不交给一个只有 brief 的子进程**，并给出 §9.2 的一句理由（理由写成通用原则，不带本仓程序史）。
-- `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 节点：同一条。
-- `packages/kairos/skills/cdd-design/SKILL.md`：`run-cdd-spec` 的 Do 今天把「in this session」与「delegated」并列成一个选择（「A spec written in this session instead of delegated is self-checked by …」），而同一节点的前半句仍把 writer 叫「The delegated writer」，`run-cdd-overall` 的 Do 与 `I3` 的收尾同形，`I1` 的收尾还写着「the delegated writer flows」。**这个说法在该文件的每一处都收掉**：`run-cdd-spec` 与 `run-cdd-overall` 的 Do 把 writer 写成它 import 的那个程序、写在这会话里；`I1` 与 `I3` 的收尾只改称呼，实质一字不动 —— `I1` 仍说「流程结束在 writer 流，不结束在实现」。
+**这一轮学到的**：那句「绝不」一直都在，而它没拦住本稿的第一版 —— 因为派发方从未加载那份技能，它只是把技能名交给了子进程。真正的漏洞不在句子的位置，在另一侧：`cdd-design` 把「delegated」列成了一个可选项。所以**先修矛盾（B），再修措辞（A）** —— 一个说「绝不」、另一个说「或者交出去」，只改措辞就是让一句更硬的话与一句相反的话并排站着。
+
+`cdd-spec-writer` 与 `cdd-plan` 本相位动的是 `**Invocation discipline**` 的一段措辞与节点 Do 里的分句 —— `## Invariants`、`## ` 与 `### ` 的集合都不在落点表里，也就没有一行改动。
+
+- `packages/kairos/skills/cdd-spec-writer/SKILL.md`：把 `**Invocation discipline**` 的 `**Write authority**` 收紧成点名「只有 brief 的子进程」的说法，并给出 §9.2 的一句理由（理由写成通用原则，不带本仓程序史）；`author-spec` 的 Do 只承接 §4.2 的 seam 段。
+- `packages/kairos/skills/cdd-plan/SKILL.md`：收紧同一句 `**Write authority**`，措辞与 spec-writer 那一份**逐字同一条**；`author-plan` 的 Do 只承接 `**Task sizing**` 与 `**Wide refactors**`。
+- `packages/kairos/skills/cdd-design/SKILL.md`：`run-cdd-spec` 的 Do 今天把「in this session」与「delegated」并列成一个选择（「A spec written in this session instead of delegated is self-checked by …」），而同一节点的前半句仍把 writer 叫「The delegated writer」，`run-cdd-charter` 的 Do 与 `I3` 的收尾同形，`I1` 的收尾还写着「the delegated writer flows」。**这个说法在该文件的每一处都收掉**：`run-cdd-spec` 与 `run-cdd-charter` 的 Do 把 writer 写成它 import 的那个程序、写在这会话里；`I1` 与 `I3` 的收尾只改称呼，实质一字不动 —— `I1` 仍说「流程结束在 writer 流，不结束在实现」。
+
+**节点名的一步序事实**：`cdd-design` 里两个 writer 节点是 `run-cdd-spec` 与 `run-cdd-charter`，而「the delegated writer lands the document's front-matter `slug:`」那一句住在 `run-cdd-charter` 的 Do 上 —— 这个文件里没有第三个 writer 节点。这个名字在计划里已经是对的（计划修复 v0.2 改的），错只在本文档：修复落在本节，不再作为计划的问题重开。
+
+**回填侧**：宪章 D110 的落点列写的是两个 writer 节点的名字，而本轮的措辞落在 `**Invocation discipline**`；那一格与计划 Task 2 的 `Produces` · `Steps` 随编排器回填对齐 —— 本文档只写设计面，不代为修改后两者。
 
 #### 9.5 为什么落在这里而不是别处
 
@@ -223,7 +233,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 
 #### 10.2 没有读者
 
-全引擎的非测试源码里，`round` 作为键名只出现一次 —— 就是它自己那条声明。轮号与 attempt 都从账本派生（`Frame` 的 `#roundOf` 与 `Lines` 的 `#attemptOf`），不由入参携带；测试面零命中。
+全引擎的非测试源码里，`round` 作为键名只出现在两处 —— `ARGV_CHANNEL.round` 声明这面旗，`review` 的键集引用它 —— 而两处都只服务这一面旗，没有第三个读者。轮号与 attempt 都从账本派生（`run/advance/frame.ts` 的 `Frame#roundOf` 与 `FrameLines.attemptOf`），不由入参携带；测试面零命中。
 
 于是它今天的行为是：**传它什么也不发生。**
 
@@ -231,12 +241,12 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 
 轮次身份是账本派生的（`(line, op, cycle, attempt)`，P34 收的形态）。一个传进来的轮号若被读，就是同一身份的第二处 —— `count-is-not-identity` 的同一类：编号成了某物的身份的第二个家。
 
-所以正确的修法不是「让它被读」，而是**删掉它**。一个没有被任何一种读取承担的声明，删掉它不损失任何能力。
+所以正确的修法不是「让它被读」，而是**删掉它**（裁定住宪章决策表的 **D111**）。一个没有被任何一种读取承担的声明，删掉它不损失任何能力。
 
 #### 10.4 三件随之记录、不随之为动作的事
 
 - **帮助文本点名了 `fix`**，而 `fix` 不接受这面旗。删掉之后这句错话一并消失；不删则它会一直说一件不成立的事。
-- **没有一条臂会红**：一个「声明了但没有读者」的输入在今天的门里是隐形的。本相位**不为它新增判据** —— 判「有没有人读这个键」要读访问，而那种规则可被任何一次读取满足，本仓不建。这条债的发现面因此仍然是人的阅读，与第 76 条 finding 同源。
+- **这条债没有看守它的臂**：一个「声明了但没有读者」的输入在今天的门里是隐形的。本相位**不为它新增判据** —— 判「有没有人读这个键」要读访问，而那种规则可被任何一次读取满足，本仓不建。这条债的发现面因此仍然是人的阅读，来历住 `docs/kairos/plans/2026-12-01-engine-doc-tooling-p49.md` 的 change history（v0.15 · v0.16 两行记的那条 finding）。
 - **本相位的计划初稿曾被它误导**：它写了一个不存在的 `--round-id`，评审第一轮以 blocker 退回。一个死旗标不只不做事，它还**教人以为它做某事**。
 
 #### 10.5 落点与它的成对臂
@@ -248,25 +258,25 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 ### Acceptance criteria
 
 - `packages/cdd-engine/src/env/process/host.ts#DISPATCH.implement` — 仍是 `mattpocock-skills:implement`；`DISPATCH.review` 的六行逐字不动（成对：`implement-spec` 在派发面零命中，且它要求的 tracker ticket 与 worktree 机制在树的任何一处都不存在 —— 留下它就必须先留下那条链）
-- `packages/cdd-engine/src/env/process/host.ts#DispatchTable` — 新增 fix 行集，键域是 `TargetType` 的字面值，与 review 同形；`wave` · `branch` 指向 `mattpocock-skills:diagnosing-bugs`，`DocType` 的成员不带引用（成对：一条 pin 读这六个值，把文档面挂到诊断键上即红；把不是 `TargetType` 的词当键 ⇒ `satisfies` 处编译错）
+- `packages/cdd-engine/src/env/process/host.ts#DispatchTable` — 新增 fix 行集，键域是 `TargetType` 的字面值，**域**与 review 同形而**行类型不同**：fix 行的值是带判别词的闭集，带引用的一组答引用、`DocType` 的成员答一个显式的「没有」，不沿用 `ReviewDispatchRow`；`wave` · `branch` 指向 `mattpocock-skills:diagnosing-bugs`（成对：一条 pin 读 fix 行的每一个键，把文档面挂到诊断键上即红；把文档面那格写成空串、或把行类型换回 `ReviewDispatchRow` ⇒ `satisfies` 处编译错；把不是 `TargetType` 的词当键 ⇒ 同样的编译错）
 - `packages/cdd-engine/src/env/process/host.ts#REF_KEYS` — `mattpocock-skills:diagnosing-bugs` 在册（成对：它解析到已有的 `mattpocock-skills` 安装行，`env/provision/plugins.ts` 因此零改动）
 - `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#dispatchSlotOf` — 对 `RoundPhase` 穷尽：implement 取串、fix 取 fix 行、review 与 branch-review 取 review 行；那个落空的 `return null` 兜底分支删掉、不留座位 —— 不是「不再返回 null」，而是这个分支不再存在，因为 fix 面每一格都有答案（成对：code-fix 子进程的单个 positional 以该技能的 per-harness 形起头；docs-fix 的 prompt 与今天逐字相同）
 - `packages/cdd-engine/src/run/dispatch/values.ts#DispatchValues#roleOf` — 「哪几个面是文档」仍只由 `DOC_TYPE_VALUES` 的归属回答，fix 行集不立第二份（成对：把一个文档面写成带引用 ⇒ 同一轮同时拿到 `docs-fix` 的角色词与一个调试技能的引用，两个读者读得出矛盾）
 - 「fix 面没有引用」零残座，按位置点名：`host.ts#DISPATCH` 的注释 · `frame-assembly.ts#dispatchSlotOf` 的注释 · `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts` 的文件头注释 · 那个 fix 面 positional pin 的行内注释 · 那个测试标题（成对：那几处描述的是本相位之后不存在的行为 —— 改的是理由不是行为，docs-fix 的 prompt 仍不带前缀，而「因为 fix 面没有槽」这个解释不再出现在任何一处；测试标题改说 `wave` / `branch` 带引用而 `DocType` 的成员不带）
-- `packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts` — 名册含 fix 行的每一个带引用的槽，per-harness 形逐行相等，注释里那句计数删掉（成对：加一个带引用的槽而不登名册 ⇒ 红）
+- `packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts` — 名册含 fix 行的每一个带引用的槽，per-harness 形逐行相等，**收集循环一并扩到 fix 行带引用的那一组**，注释里的计数改写成枚举（成对：加一个带引用的槽而不登名册 ⇒ 红；循环不扩到 fix 行 ⇒ 新槽不被这条臂读到、臂照样绿而覆盖缺了一组，所以这两步要同时落）
 - `packages/cdd-engine/src/env/process/__tests__/process.test.ts` — 「每个被派发的引用键都在册、表里没有孤儿槽」覆盖 fix 行（成对：把 fix 行的引用换成一个 `REF_KEYS` 之外的键 ⇒ 红；而 `skill-ref` 站点并不因此变红 —— 它判的是命名空间，两臂判的不是同一件事）
-- `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` — Do 含 seam 段（优先既有缝、取最高一道、缝集越小越好、确认走既有 approval gate、验收行点缝），且含「本会话写、不交给子进程」一条（成对：新开一个 `## ` 节 ⇒ `packages/kairos/tests/skill-anatomy.test.ts` 逐份报一条 finding）
-- `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` — Do 含 `**Task sizing**` 与 `**Wide refactors**` 两条（后者只用 `#### DependsOn` 表达边），且含同一条作者纪律（成对：`## ` 与 `### ` 的集合都不变，计划的登记元素集同批不变）
-- `packages/kairos/skills/cdd-design/SKILL.md` — 「delegated」在该文件里不再作为「一种可选的安排」出现：`run-cdd-spec` 与 `run-cdd-overall` 的 Do 把 writer 写成它 import 的那个程序、写在这会话里，`I1` 与 `I3` 的收尾不再用它称呼 writer 而 `I1` 仍说「流程结束在 writer 流，不结束在实现」（成对：该节点仍 import `cdd-spec-writer` 并保留「指向 `cdd-docs-review` 的自检义务」那一句，`I1` 的实质「design first、零实现派发」一字不动）
-- `author-spec` 与 `author-plan` 两个节点各含作者纪律，且它是 Do 的**第一条**，理由写成通用原则（「brief 不是文档的一部分，转述的走样没有读者能看见」），不带相位号与程序史（成对：这条纪律若被排到 Do 的末尾或写成附注 ⇒ 读者在挑做法那一眼看不到它；`packages/kairos/skills/**` 出现相位号或程序史 ⇒ 那份文件不再是指令文档）
+- `packages/kairos/skills/cdd-spec-writer/SKILL.md` — `author-spec` 的 Do 含 seam 段（优先既有缝、取最高一道、缝集越小越好、确认走既有 approval gate、验收行点缝），且 `**Invocation discipline**` 的 `**Write authority**` 收紧成点名「只有 brief 的子进程」的一句（成对：`**Invocation discipline**` 之外再出现同一纪律的第二句 ⇒ 同一个家两份措辞，红；新开一个 `## ` 节 ⇒ `packages/kairos/tests/skill-anatomy.test.ts` 逐份报一条 finding）
+- `packages/kairos/skills/cdd-plan/SKILL.md` — `author-plan` 的 Do 含 `**Task sizing**` 与 `**Wide refactors**` 两条（后者只用 `#### DependsOn` 表达边），且 `**Write authority**` 与 `cdd-spec-writer` 那一份**逐字同一条**（成对：两份措辞不同 ⇒ 同一个家两个版本，红；`## ` 与 `### ` 的集合都不变，计划的登记元素集同批不变）
+- `packages/kairos/skills/cdd-design/SKILL.md` — 「delegated」在该文件里不再作为「一种可选的安排」出现：`run-cdd-spec` 与 `run-cdd-charter` 的 Do 把 writer 写成它 import 的那个程序、写在这会话里，`I1` 与 `I3` 的收尾不再用它称呼 writer 而 `I1` 仍说「流程结束在 writer 流，不结束在实现」（成对：该节点仍 import `cdd-spec-writer` 并保留「指向 `cdd-docs-review` 的自检义务」那一句，`I1` 的实质「design first、零实现派发」一字不动）
+- 作者纪律在两个 writer 文件里各只有一个家 —— `**Invocation discipline**` 的 `**Write authority**`，措辞点名「只有 brief 的子进程」并给出通用理由（「brief 不是文档的一部分，转述的走样没有读者能看见」），不带相位号与程序史（成对：同一份文件里读得出这条纪律的第二句 ⇒ 同一个家两份措辞，红；`packages/kairos/skills/**` 出现相位号或程序史 ⇒ 那份文件不再是指令文档）
 - 三个借用想法各零判据：`packages/cdd-engine/src/docs/judging/rules.ts` 的规则行零新增（成对：要判「一条验收点名了缝还是一句散文」必须读内容，那种规则本仓不建）
-- `packages/kairos/skills/**` — `cdd-spec-writer#author-spec` · `cdd-plan#author-plan` · `cdd-design#run-cdd-spec` 的正文改动都不带程序史与相位号，理由只写成通用原则（成对：出现相位号或程序史 ⇒ 那份文件不再是指令文档）
+- `packages/kairos/skills/**` — `cdd-spec-writer` 的 `**Invocation discipline**` 与 `author-spec` · `cdd-plan` 的同两处 · `cdd-design#run-cdd-spec` 的正文改动都不带程序史与相位号，理由只写成通用原则（成对：出现相位号或程序史 ⇒ 那份文件不再是指令文档）
 - `docs/identity/registry.ts#DOC_FACES` 与登记元素集本相位零新增（成对：`schema` 面取 phase-spec 的节集与节序与今天相同，只有 `date:` 取当天 —— 多一个槽那条节序就变）
 - `grill-with-docs` 与 `domain-modeling` 在 `REF_KEYS` 与 `packages/kairos/skills/` 的每一份里零命中（成对：同值臂 —— §8 的关闭不改任何一句字节，把这两个名字写进任一份技能即破）
 - `mattpocock-skills:tdd` 不在 `REF_KEYS`（成对：同值臂 —— 它今天也不在；这一条记录的是「传递依赖不被 `skill-ref` 判」这个边界，不是一次改动的证明）
 - `code-review` 在 implement 子进程的 brief 正文里既不被要求也不被禁止（成对：同值臂 —— 相位前后同值；它是一条前向护栏，不是一次核查；评审 prompt 的判据提到 `code-review` 属于评审面，不判这一条）
-- `ARGV_CHANNEL` 的键集与任何命令的键集里都不再出现 `round`；`cdd review --help` 不再印出那一行（成对：只删键集那一侧 ⇒ `channel-closure` 的闭包臂红；只删通道那一侧 ⇒ 同一条臂红 —— 这一对正是那条臂存在的理由；而 `--type` 与 `--dry-run` 等其它旗标在 `--help` 里仍在）
-- `pnpm run validate` — exit 0；changeset 各随它的任务：`cdd-engine` 两份（fix 面那一份枚举 `DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 两条既有臂的覆盖扩面；`--round` 那一份枚举被删的两侧）与 `kairos` 两份（两个 writer 节点的正文一份 · `cdd-design` 的正文一份），正文各枚举自己的清单、不给计数（成对：漏一份 ⇒ 某处的字节变了却没有账）
+- `ARGV_CHANNEL` 的键集与任何命令的键集里都不再出现 `round`；`cdd review --help` 不再印出那一行（成对：只删键集那一侧 ⇒ `channel-closure` 的闭包臂红；只删通道那一侧 ⇒ 同一条臂红 —— 这一对既是那条臂存在的理由，也是宪章 P50 行第 ⑥ 条验收所点的；而 `--type` 与 `--dry-run` 等其它旗标在 `--help` 里仍在）
+- `pnpm run validate` — exit 0；changeset 各随它的任务：`cdd-engine` 两份（fix 面那一份枚举 `DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 两条既有臂的覆盖扩面；`--round` 那一份枚举被删的两侧）与 `kairos` 两份（两个 writer 文件的正文一份 · `cdd-design` 的正文一份），正文各枚举自己的清单、不给计数（成对：漏一份 ⇒ 某处的字节变了却没有账）
 
 ## Rejected approaches
 
@@ -283,6 +293,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - **建 `GLOSSARY`** —— 封闭词表已经在代码里；散文领域词的代价从未被测量到，给触发条件而不是先建一座库（§7.3）。
 - **在 writer 里新开一个 `##` 节承载借用** —— `## ` 是技能骨架注册表的白名单，集合外的标题逐份红；写作方法住节点正文（§4.2）。
 - **把 spec / plan 派给只有 brief 的子进程** —— 理由不在文档里，转述的走样没有任何读者能看见（§9）。这一稿的第一版就是那样写的，见 §9.3。
+- **在节点 Do 里新写一句作者纪律** —— 那条句子早就在每份技能的 `**Invocation discipline**` 里（`**Write authority**` 与 approval gate 两句）；再加一处就是同一条规则的第三处陈述、换了一个限定词而让前两处逐字留着 —— 收紧那一句就够（§9.4）。
 
 ## Constraints
 
@@ -293,7 +304,7 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 - **不新增评审判据**：本相位只做接线、借正文、一条新 dispatch 面，以及 `cdd-spec-writer#author-spec` · `cdd-plan#author-plan` · `cdd-design` 里的作者纪律措辞；`rules.ts` 的规则行零新增。
 - **changeset 各随它的任务**：`cdd-engine` 两份（fix 面 · `--round` 退役）、`kairos` 两份（两个 writer 节点 · `cdd-design`）；级别按 D74 判 minor，正文各枚举自己的清单、不给计数。
 - **语言**：`docs/kairos/**` 中文；引擎侧的标识符与任何随 `cdd-engine` 发布的字段是英文。
-- **宪章的边界面**：P50 的 Phase inventory 行已注册（v5.41 → v5.42 只增 D110），两格是 `[Pending]`，闭口时回填；本稿不移动父表，裁定住 D110、设计面住本稿 §9。
+- **宪章的边界面**：P50 的 Phase inventory 行已注册，两格是 `[Pending]`，闭口时回填；本相位的裁定住决策表的 **D110**（§9 的作者纪律）与 **D111**（§10 的旗标退役），两行与 P50 行的第四个判据面（CLI 入参面）、第 ⑥ 条验收同批落在宪章的那次移动里。本稿写的是设计面，落点两处（§9 · §10）。**一条用户裁定并进来的要求若不落进父表，闭合时它既无法记账也无法验证** —— 这就是这一格要早于闭合被移动的理由。
 
 ## Change history
 
@@ -302,3 +313,4 @@ brief 是唯一载体，而**它不是文档的一部分**：评审轮读文档�
 | v0.1 | 2026-12-02 | 初稿（本会话重写）：判据承 #558 用到能力面 · 三面派发（implement 留、review 零改动、fix 面新增并按 `DocType` 分两组）· implement 面的两段式与两条后果 · 首尾两段不 import 而借三个想法进已有正文 · 两个缺口（`tdd` 传递 · `diagnosing-bugs` 只接 code-fix 面）· 在场判据的粒度与三件不解析的事 · 两个空槽归家与 `grill-with-docs` 的推导关闭 · **§9 文档的作者是本会话**（宪章 D110 · 本相位自己的物证 · 落点按文件切成 A/B 两个任务，因 §4.2 与本节改的是同两个节点）· 不做清单与 github#582 的指针 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
 | v0.2 | 2026-12-02 | 评审第一轮的意见全部落进正文：计数换成枚举（§9.4 的「想法」、Constraints 与两行验收改成点名节点）· 删掉那句两遍都写错的 `## Invariants` 前提，改成本相位只动节点 Do · 「fix 面没有引用」的退休面从两处注释扩到测试文件里断言同一事实的文件头 · 行内注释与测试标题，理由改成「文档面那一格是空的」· §5.1 改成裁决句「不为它加键」· Task B 覆盖 `delegated` 在 `cdd-design` 的每一处说法 · `code-review` 的前向护栏收窄到 implement brief 正文，评审判据点名另算一面 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
 | v0.3 | 2026-12-02 | **§10 新增（用户裁定 · 并入本相位）**：`--round` 退役 —— 一棵没有读者的旗标。它进 `cdd review --help`、帮助文本还点名了不接受它的 `fix`，而轮号与 attempt 都由账本派生 ⇒ 传它什么也不发生，若被读则是轮次身份的第二处。落点是两侧同删，成对臂是既有的 `channel-closure` 闭包臂；消费面的 `--help` 字节变化没有任何 pin 看守（记为边界，不补门）。随记三件：帮助文本的错话 · 没有一条臂会红 · 本相位的计划初稿曾被它误导（写了不存在的 `--round-id`）| Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |
+| v0.4 | 2026-12-02 | 评审第二轮的六条意见与五条 notes 全部落进正文：§9.4 三处节点名改成 `run-cdd-charter`（含计划已先对的那一步序事实） · 作者纪律不新写第三句，改成收紧两个技能 `**Invocation discipline**` 里 `**Write authority**` 的措辞（点名「只有 brief 的子进程」），并把「先修矛盾、再修措辞」记下 · §3 把 fix 行的值写成一个带判别词的闭集，明写不沿用 `ReviewDispatchRow`、空串与 `null` 都不是答案 · §10.2 的普查从「只出现一次」改成两处（通道行与 `review` 键集）· §10.2 的第二个 pin 改成 `run/advance/frame.ts` 的 `FrameLines.attemptOf` · §10 与 Constraints 指向 D111、P50 行已带第四个判据面与第 ⑥ 条验收，「本稿不移动父表」删除 · notes 收五处：§10.4 的 bullet 标题收窄到这条债 · §7.1 的 `RUBRIC_RESTATEMENTS` 改成「正文复述即红」· 第 76 条 finding 补上路径指针 · §3 的 `channel-closure` 注释改成计数改写为枚举并补收集循环的扩面 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-02） |

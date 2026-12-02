@@ -75,14 +75,14 @@ flowchart TD
 
 ### `run-cdd-spec`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). The delegated writer lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent overall's `slug:`) on the phase-spec target. A spec written in this session instead of delegated is self-checked by the same procedure the delegated writer imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent overall's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations
 - **Read**: grilling output + exploration context
 - **Exit**: Handoff executed → `handoff-next`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
 
 ### `run-cdd-charter`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the overall target; the delegated writer lands the document's front-matter `slug:` — an overall declares no `program:` (it is the program)
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the overall target; that program runs in this session and lands the document's front-matter `slug:` — an overall declares no `program:` (it is the program)
 - **Read**: grilling output + parent overall (oversized phase-within-program case)
 - **Exit**: Handoff executed → `handoff-phase-design`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
@@ -105,9 +105,9 @@ flowchart TD
 
 | # | Invariant |
 |---|---|
-| I1 | **Design first** — zero implementation dispatch: no code commits, no implement dispatch; the flow ends in the delegated writer flows, never in implementation |
+| I1 | **Design first** — zero implementation dispatch: no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation |
 | I2 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; a fix commit opens a new review, never a re-run of a closed one |
-| I3 | **Spec commit discipline** — spec approved = commit immediately; do not wait for dev merge (enforced inside the delegated writer flows) |
+| I3 | **Spec commit discipline** — spec approved = commit immediately; do not wait for dev merge (enforced inside the spec-writer flows) |
 | I4 | **Mid-Flight Backfill** — a user-raised backfill of overall/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **commit on its own** — a standalone change, never mixed with implementation commits; (3) **pause the loop until clean** — an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED); (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
 
 ## Failure Modes

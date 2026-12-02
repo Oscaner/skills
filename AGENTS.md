@@ -10,7 +10,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family plus the engine.
 - `packages/cdd-engine/` — the seven-command `cdd` CLI: implement / review / fix / base / schema / board / init.
-- Superpowers and mattpocock-skills are **upstream third-party** plugins — never vendored here; they install via their own official commands. kairos orchestrators reference their skills as `/`-prefixed `plugin:skill` names.
+- mattpocock-skills is an **upstream third-party** plugin — never vendored here; it installs via its own official commands. kairos orchestrators reference its skills as `/`-prefixed `plugin:skill` names.
 
 ## Toolchain
 

@@ -511,6 +511,10 @@ test("the self-review obligations are registered once — one home, no digraph f
     "tree-fact-checked-in-round",
     "domain-before-rule",
     "field-provenance",
+    "alternatives-before-design",
+    "facets-before-filling",
+    "count-is-not-identity",
+    "one-todo-per-sentence",
   ]);
   for (const row of SELF_REVIEW_OBLIGATIONS) {
     expect(row.question.length, `${row.id} carries no question`).toBeGreaterThan(0);

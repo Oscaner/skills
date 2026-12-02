@@ -5,8 +5,8 @@
 //   ① the self-review POINTER (×1, `cdd-docs-review`) — the review procedure names the
 //      skill-anatomy contract's `SELF_REVIEW_OBLIGATIONS` registry instead of restating
 //      the registered questions (the registration itself is pinned in skill-anatomy.test.ts);
-//      the authoring flows import that procedure for their own self-review, so the
-//      registry's name resolves to one shipped file;
+//      the authoring flows import that procedure for their own
+//      `run-cdd-docs-review-session` node, so the registry's name resolves to one shipped file;
 //   ② the APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
 //      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) submits the artifact and stops;
 //   ③ the WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
@@ -59,8 +59,8 @@ const DISPATCH_OWNERS = ["cdd-spec-writer", "cdd-plan", "cdd-dev"] as const;
  *  procedure, and no other shipped file. */
 const SELF_REVIEW_POINTERS = ["cdd-docs-review"] as const;
 
-/** The authoring flows whose `self-review` node imports the review procedure instead of
- *  naming the registry — one import, in both harness spellings. */
+/** The authoring flows whose `run-cdd-docs-review-session` node imports the review procedure
+ *  instead of naming the registry — one import, in both harness spellings. */
 const SELF_REVIEW_IMPORTERS = ["cdd-spec-writer", "cdd-plan"] as const;
 
 /** The one import's two spellings: the Claude Code plugin form and pi's flat namespace. */
@@ -97,6 +97,10 @@ const QUESTION_TITLES: readonly string[] = [
   "A tree fact is checked in the round that writes it",
   "A derived rule answers four questions first",
   "A field is checked by its provenance",
+  "Alternatives before design",
+  "Facets before filling",
+  "A count is not an identity",
+  "One todo per sentence",
 ];
 
 /** The heading the document-face question block opens with — the only anchor this pin reads. */
@@ -359,25 +363,34 @@ describe("P22 §2 — the severity rubric is stated once, in the engine", () => 
 });
 
 describe("P48 — the two authoring flows import the procedure, they no longer name the registry", () => {
-  it("each `self-review` node carries one import and zero registry mentions", () => {
+  it("each `run-cdd-docs-review-session` node carries one import and zero registry mentions", () => {
     for (const skill of SELF_REVIEW_IMPORTERS) {
-      const node = nodeOf(SURFACE.text(skill), "self-review");
-      expect(node.length, `${skill} carries no self-review node`).toBeGreaterThan(0);
+      const node = nodeOf(SURFACE.text(skill), "run-cdd-docs-review-session");
+      expect(
+        node.length,
+        `${skill} carries no \`run-cdd-docs-review-session\` node`,
+      ).toBeGreaterThan(0);
       expect(
         countOf(node, TOKENS.registry),
-        `${skill}'s self-review still names ${TOKENS.registry} instead of importing the procedure`,
+        `${skill}'s \`run-cdd-docs-review-session\` still names ${TOKENS.registry} instead of importing the procedure`,
       ).toBe(0);
       // One import, counted in both spellings: the Claude Code plugin form and pi's flat form.
-      expect(countOf(node, DOCS_REVIEW_REF), `${skill}'s self-review imports no procedure`).toBe(1);
-      expect(countOf(node, DOCS_REVIEW_PI_REF), `${skill}'s self-review pairs no pi form`).toBe(1);
+      expect(
+        countOf(node, DOCS_REVIEW_REF),
+        `${skill}'s \`run-cdd-docs-review-session\` imports no procedure`,
+      ).toBe(1);
+      expect(
+        countOf(node, DOCS_REVIEW_PI_REF),
+        `${skill}'s \`run-cdd-docs-review-session\` pairs no pi form`,
+      ).toBe(1);
     }
   });
 });
 
-describe("P48 — the eight ids the procedure lists are the registry's, both ways", () => {
+describe("P48 — the registered ids the procedure lists are the registry's, both ways", () => {
   const listed = obligationIdsOf(SURFACE.text("cdd-docs-review"));
 
-  it("lists the eight registered ids, and no id the registry does not know", () => {
+  it("lists the registered ids, and no id the registry does not know", () => {
     const registered = SELF_REVIEW_OBLIGATIONS.map((row) => row.id);
     const missing = registered.filter((id) => !listed.includes(id));
     const extra = listed.filter((id) => !registered.includes(id));
@@ -387,7 +400,7 @@ describe("P48 — the eight ids the procedure lists are the registry's, both way
     ).toEqual({ missing: [], extra: [] });
   });
 
-  it("lists eight ids, so a dropped row is named rather than absorbed", () => {
+  it("lists every registered id, so a dropped row is named rather than absorbed", () => {
     expect(listed, "the obligation block must list every registered id").toHaveLength(
       SELF_REVIEW_OBLIGATIONS.length,
     );

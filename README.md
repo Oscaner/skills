@@ -35,7 +35,7 @@ A marketplace that packages AI coding skills as installable plugins, plus the en
 
 - **Six `cdd-*` skills** — five orchestrators that carry a change from design to close, plus `cdd-docs-review`, the procedure the engine dispatches to review the documents those stages author.
 - **The `cdd` CLI** — `implement` · `review` · `fix` · `base` · `schema` · `board` · `init`. It owns the pre-flight gates, the plan ledger, the round records, and the progress board.
-- **Marketplace packaging** — first-party plugins are built here and published by us; upstream plugins are installed from their own publishers and referenced by orchestrators as `/plugin:skill` (for example `/superpowers:brainstorming`).
+- **Marketplace packaging** — first-party plugins are built here and published by us; upstream plugins are installed from their own publishers and referenced by orchestrators as `/plugin:skill` (for example `/mattpocock-skills:grilling`).
 
 ## The flow
 
@@ -66,12 +66,11 @@ Requires Node ≥ 24 — the engine's floor, since it runs its TypeScript entry 
 
 ### What gets installed
 
-`cdd init` installs three plugins **in order**, through the harness's own command channel (`claude plugin *` / `pi *`), so nothing bypasses the harness it is installing into:
+`cdd init` installs the plugin set **in order**, through the harness's own command channel (`claude plugin *` / `pi *`), so nothing bypasses the harness it is installing into:
 
 | Plugin | Source |
 |--------|--------|
 | **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). Six `cdd-*` skills plus the CDD engine |
-| **superpowers** | Upstream — [obra/superpowers](https://github.com/obra/superpowers). Workflow skills |
 | **mattpocock-skills** | Upstream — [mattpocock/skills](https://github.com/mattpocock/skills). Precision tools: `grilling`, `tdd` |
 
 Upstream versions follow their own release schedules — `cdd init` installs whatever each publisher currently publishes.

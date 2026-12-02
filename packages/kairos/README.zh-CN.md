@@ -25,7 +25,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
-| `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 八条自检义务 id |
+| `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 自检义务 id |
 
 每个编排器都会先呈上产物——连同批准它的自检结论——并在首次派发之前停下来等待你的明确批准。
 
@@ -36,13 +36,12 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=claude
 npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ```
 
-`cdd init` 按序安装 `kairos` 及其两个上游包（superpowers、mattpocock-skills），经该 harness 自己的命令渠道——下表前三行即这份安装契约。其后六行是推荐档：这些能力 Claude Code 原生具备，pi 需要相应包，且只在你传入 `--include-recommends` 时才安装。加 `--update` 即刷新已安装集合而不是新装；`cdd` 已全局安装后可省去 `npx -y @oscaner-skills/cdd-engine@latest` 前缀。
+`cdd init` 按序安装 `kairos` 及其上游包（mattpocock-skills），经该 harness 自己的命令渠道——下表前两行即这份安装契约。其后六行是推荐档：这些能力 Claude Code 原生具备，pi 需要相应包，且只在你传入 `--include-recommends` 时才安装。加 `--update` 即刷新已安装集合而不是新装；`cdd` 已全局安装后可省去 `npx -y @oscaner-skills/cdd-engine@latest` 前缀。
 
 不经引擎、手工安装时，请逐条执行单元格中的命令——`；` 只是并列分隔，不是 shell 分隔符；`—` 表示该 harness 不需要这个包：
 
 | Package | Claude Code | Pi |
 |---------|-------------|-----|
-| superpowers | `claude plugin marketplace add obra/superpowers-marketplace；claude plugin install superpowers@superpowers-marketplace` | `pi install git:github.com/obra/superpowers` |
 | mattpocock-skills | `claude plugin marketplace add mattpocock/skills；claude plugin install mattpocock-skills@mattpocock` | `pi install git:github.com/mattpocock/skills` |
 | kairos | `claude plugin marketplace add oscaner/skills；claude plugin install kairos@oscaner-skills` | `pi install npm:@oscaner-skills/kairos` |
 | pi-fff | — | `pi install npm:@ff-labs/pi-fff` |
@@ -63,7 +62,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 - `pi-background-tasks` — 后台任务
 - `pi-agentsmd` — 工作流所依赖的 `AGENTS.md` 项目指令注入
 
-它们是可选档：`cdd init --harness=pi --include-recommends` 会把它们连同核心三行一起装上，`cdd init --harness=pi --update --include-recommends` 刷新已装集合。Claude Code 既不需要这个旗标，也不需要这些包。
+它们是可选档：`cdd init --harness=pi --include-recommends` 会把它们连同核心两行一起装上，`cdd init --harness=pi --update --include-recommends` 刷新已装集合。Claude Code 既不需要这个旗标，也不需要这些包。
 
 ## 快速开始
 
@@ -97,7 +96,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 ## 与上游插件共存
 
-kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性的而非约定性的：pi 的扁平命名空间没有限定语法，而唯一的裸名让每个 kairos 技能在任意上游插件旁都无可歧义。inline 引用按 harness 条件化——Claude Code 会把 `/superpowers:*` 这类插件限定引用解析到属主包，pi 只调用裸 `/skill:<name>`，由 `cdd-*` 的唯一性承担同样的保证。
+kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性的而非约定性的：pi 的扁平命名空间没有限定语法，而唯一的裸名让每个 kairos 技能在任意上游插件旁都无可歧义。inline 引用按 harness 条件化——Claude Code 会把 `/mattpocock-skills:*` 这类插件限定引用解析到属主包，pi 只调用裸 `/skill:<name>`，由 `cdd-*` 的唯一性承担同样的保证。
 
 仓库架构与开发者/引擎旅程见双语[图表集](../../docs/diagrams/index.html)。
 

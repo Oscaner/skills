@@ -170,6 +170,7 @@ export class SkeletonAssembler {
     lines.push(...this.#section("## Phase inventory", this.#phaseTable(probe), probe));
     lines.push(...this.#section("## Dependency graph", this.#dependencyGraph(probe), probe));
     lines.push(...this.#section("## Boundary rules", ["- :::fill boundary-rule"], probe));
+    lines.push(...this.#section("## Rejected approaches", [":::fill rejected-approaches"], probe));
     lines.push(
       ...this.#section(
         "## Constraints",
@@ -202,7 +203,8 @@ export class SkeletonAssembler {
   }
 
   /** The phase-spec skeleton: the head, the Design double layer (one group, one item and the
-   *  acceptance surface), the constraints section and the change history. */
+   *  acceptance surface), the alternative surface, the constraints section and the change
+   *  history. */
   #renderPhaseSpec(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];
     this.#pushFrontmatter(skeleton, lines);
@@ -232,6 +234,7 @@ export class SkeletonAssembler {
         "Acceptance entry",
       ),
     );
+    lines.push(...this.#section("## Rejected approaches", [":::fill rejected-approaches"], probe));
     lines.push(
       ...this.#section(
         "## Constraints",
@@ -244,7 +247,7 @@ export class SkeletonAssembler {
     return lines;
   }
 
-  /** The single-spec skeleton: the head, the four prose sections and the change history. No
+  /** The single-spec skeleton: the head, the prose sections and the change history. No
    *  `### N.` outline and no `program:` key — the single-spec's deliberate deviations. */
   #renderSingleSpec(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];
@@ -254,6 +257,7 @@ export class SkeletonAssembler {
     );
     lines.push(...this.#section("## Design decisions", [":::fill design-ruling"], probe));
     lines.push(...this.#section("## Acceptance", [":::fill acceptance"], probe));
+    lines.push(...this.#section("## Rejected approaches", [":::fill rejected-approaches"], probe));
     lines.push(...this.#section("## Constraints", [":::fill constraints"], probe));
     lines.push(...this.#section("## Change history", this.#historyTable(probe), probe));
     return lines;

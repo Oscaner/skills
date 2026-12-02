@@ -42,6 +42,7 @@ import { Env } from "./env/index.ts";
 import type { RepoPath } from "./env/paths/root.ts";
 import type { SlugIndex } from "./env/paths/slug-index.ts";
 import { Clock } from "./env/process/clock.ts";
+import { REF_KEYS } from "./env/process/host.ts";
 import type { PlanText } from "./env/vcs/plan-source.ts";
 import { Workspace } from "./env/workspace/workspace.ts";
 import { DriftStation } from "./run/advance/drift-station.ts";
@@ -291,6 +292,7 @@ export class Boot {
       prompts: new PromptBandsRenderer(),
       wording: Boot.wordingOf(clock),
       host: () => env.process.host(),
+      refKeys: () => REF_KEYS,
       planText: reads.readRepo,
       baseBranch: () => Boot.baseBranchOf(workspace),
     });
@@ -402,6 +404,7 @@ export class Boot {
     return {
       join: refusal.join,
       noHost: refusal.noHost,
+      skillRef: refusal.skillRef,
       dispatchInput: refusal.dispatchInput,
       artifact: refusal.artifact,
       identityWords: (round) => words.identityWords(round),

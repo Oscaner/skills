@@ -209,6 +209,7 @@ const FILLS: Readonly<Record<string, string>> = {
   "item-body": "Prose body.",
   subject: "it passes",
   claim: "and it holds",
+  "rejected-approaches": "Rejected: the second author — it competes with the generated shape.",
   constraint: "one rule",
   summary: "first",
   author: "author",

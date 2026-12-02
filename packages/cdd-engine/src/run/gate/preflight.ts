@@ -9,22 +9,23 @@
 // THE ROW SET is one closed vocabulary in two parts, and the parts are the SAME set:
 //   · the structural legs — `tree-clean` · `in-flight` · `graph` · `plan-ledger` ·
 //     `doc-contract`;
-//   · the four pre-dispatch stations — `no-host` · `carrier` · `dispatch-input` ·
-//     `artifact`, the rows that used to be judged inside the dispatch body. Merging them
+//   · the pre-dispatch stations — `no-host` · `carrier` · `dispatch-input` · `artifact` ·
+//     `skill-ref`, the rows that used to be judged inside the dispatch body. Merging them
 //     here is the point: one row set, one verdict, one place a refusal is recorded.
 // `PRE_FLIGHT_GATE_NAMES` is that set's runtime companion and `rowsOf` derives a face's
-// rows from it — a face hits as many rows as ITS OWN reading says (a plan dispatch nine, a
-// wave eight, a branch or a document seven on a ready plan), never a constant count.
+// rows from it — a face hits exactly the rows ITS OWN reading names, never a constant
+// count (the enumeration above is the membership, and no prose here repeats how many
+// rows a face hits).
 //
 // Each row is judged by its OWN authority, and this file adjudicates none of them twice:
 //   · `graph` reads the injected `TaskGraph#validate()` failure set and renders it through
 //     `TaskGraph.detailLine()` — the gate `new`s no second edge rule;
 //   · `plan-ledger` and `doc-contract` hand their injected facts to the document slice's
 //     own entry (`judgeLedger` / `judge`) and read the stamped findings back;
-//   · the four stations arrive as a VALUE (`DispatchRowReading[]`) from the face that
-//     assembled the dispatch's values, or as `null` when the face has NO input face at all
-//     (a wave dispatch with no predicted batch) — then all four YIELD, one reading each,
-//     and judge nothing.
+//   · the stations arrive as a VALUE (`DispatchRowReading[]`) from the face that assembled
+//     the dispatch's values, or as `null` when the face has NO input face at all (a wave
+//     dispatch with no predicted batch) — then every station YIELDS, one reading each, and
+//     judges nothing.
 //
 // THE CHECKED FACE is data, not bytes: one row per gate and one per declared rule, each
 // carrying its reading as a value. The words a consumer prints for those readings belong to
@@ -86,9 +87,10 @@ export const STRUCTURE_ROWS = [
   "doc-contract",
 ] as const satisfies readonly StructureRow[];
 
-/** The four pre-dispatch stations — MEMBERS of the gate's row set, never a second set
- *  beside it. Each is one judgment over the dispatch's own input face. */
-export type RowStation = "no-host" | "carrier" | "dispatch-input" | "artifact";
+/** The pre-dispatch stations — MEMBERS of the gate's row set, never a second set beside it.
+ *  Each is one judgment over the dispatch's own input face; `skill-ref` is the row that
+ *  resolves every reference key to an install row before a child exists. */
+export type RowStation = "no-host" | "carrier" | "dispatch-input" | "artifact" | "skill-ref";
 
 /** The declared stations, in judgment order. */
 export const ROW_STATIONS = [
@@ -96,9 +98,10 @@ export const ROW_STATIONS = [
   "carrier",
   "dispatch-input",
   "artifact",
+  "skill-ref",
 ] as const satisfies readonly RowStation[];
 
-/** THE gate row set: the structural legs and the four stations, one closed vocabulary. */
+/** THE gate row set: the structural legs and the stations, one closed vocabulary. */
 export type PreFlightGateName = StructureRow | RowStation;
 
 /** The runtime companion of `PreFlightGateName` — the closed set, in judgment order. A row
@@ -108,7 +111,7 @@ export const PRE_FLIGHT_GATE_NAMES: readonly PreFlightGateName[] = [
   ...ROW_STATIONS,
 ];
 
-/** The named refusal rows — the reason one structural leg refused. The four stations carry
+/** The named refusal rows — the reason one structural leg refused. The stations carry
  *  no word from this set: their station IS the row, and their detail is the row's own
  *  conclusion (a fifth vocabulary would name one refusal twice). Every declared reason is
  *  reachable through the row set: `dirty-tree` ← `tree-clean` · `held` and `corrupt-record`
@@ -306,8 +309,8 @@ export interface PreFlightContext {
   /** The document row's target; `null` when the doc read produced no text (the row renders
    *  `unreadable` and the byte, if any, is the usage face's). */
   readonly doc: JudgeInput | null;
-  /** The four stations' reading of this dispatch, or `null` when the face has NO input
-   *  face — then all four yield and judge nothing. */
+  /** The stations' reading of this dispatch, or `null` when the face has NO input face —
+   *  then every station yields and judges nothing. */
   readonly rows: readonly DispatchRowReading[] | null;
 }
 
@@ -408,9 +411,9 @@ export class PreFlight {
 
   /** The rows one face judges, in judgment order — DERIVED from the closed set, so a row
    *  that joins the vocabulary joins every face's reading at once. `graph` is the one row
-   *  whose presence also depends on the read being ready; the four stations are always
-   *  listed in the face's row set, and a dispatch whose face has NO input face (a wave with no
-   *  derived open batch) stands them down at judgment time instead. */
+   *  whose presence also depends on the read being ready; the stations are always listed in
+   *  the face's row set, and a dispatch whose face has NO input face (a wave with no derived
+   *  open batch) stands them down at judgment time instead. */
   static rowsOf(type: TargetType, opts: { readonly graph: boolean }): readonly PreFlightGateName[] {
     return PRE_FLIGHT_GATE_NAMES.filter((row) => PreFlight.applies(row, type, opts.graph));
   }
@@ -433,8 +436,8 @@ export class PreFlight {
   /** vet(context) — walk the face's rows in order and answer the whole verdict. PURE: no
    *  record is written and none cleared (that is `settle`'s one call), so a preview reads a
    *  tree without changing it. The structural legs judge in sequence and the first violation
-   *  refuses; the four stations judge TOGETHER, in one pass, so a refused round is repaired
-   *  once instead of one row per dispatch. */
+   *  refuses; the stations judge TOGETHER, in one pass, so a refused round is repaired once
+   *  instead of one row per dispatch. */
   async vet(ctx: PreFlightContext): Promise<PreFlightVerdict> {
     const order: PreFlightGateName[] = [];
     const checked: CheckedRow[] = [];
@@ -473,7 +476,7 @@ export class PreFlight {
   }
 
   /** One row's judgment — what it read, what it refused (if anything) and the outcomes the
-   *  rule rows quote. The four stations are ONE step: the first station judges all four. */
+   *  rule rows quote. The stations are ONE step: the first station judges them all. */
   async #judge(
     row: PreFlightGateName,
     ctx: PreFlightContext,
@@ -629,18 +632,19 @@ export class PreFlight {
     };
   }
 
-  /** The four stations — ONE step, judged on the first station only (the set is a unit).
-   *  With no input face all four stand down and record nothing; otherwise every violation is
+  /** The stations — ONE step, judged on the first station only (the set is a unit). With no
+   *  input face every station stands down and records nothing; otherwise every violation is
    *  reported in one pass and the FIRST row owns the verdict, the rest riding as details. */
   static #stations(row: RowStation, ctx: PreFlightContext, carried: RowCarried): RowStep {
     if (row !== ROW_STATIONS[0]) {
-      // The four rows were judged together by the first station; the remaining rows of the
+      // The stations were judged together by the first one; the remaining rows of the
       // face's list add nothing and must not report a second time.
       return { ran: [], checked: [], doc: carried.doc, ledger: carried.ledger, refusal: null };
     }
-    // A face with NO input face stands the four rows down ENTIRELY: they did not run, so they
-    // are absent from the face — the same state a row that never ran behind an earlier refusal
-    // is in. Rendering four yields would report a judgment the tree never made.
+    // A face with NO input face stands the station rows down ENTIRELY: they did not run, so
+    // they are absent from the face — the same state a row that never ran behind an earlier
+    // refusal is in. Rendering a yield per station would report a judgment the tree never
+    // made.
     if (ctx.rows === null) {
       return { ran: [], checked: [], doc: carried.doc, ledger: carried.ledger, refusal: null };
     }

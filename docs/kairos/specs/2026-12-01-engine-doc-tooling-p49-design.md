@@ -252,7 +252,7 @@ digraph 里的 `Z1((BLOCKED: upstream plugin missing))` 终端**不含该字面*
 **这是消费者可见的安装契约变更，而它的字节落在两个包里**；按 D74 各取 minor 的下限，changeset 正文各写自己的面与迁移面（已装 superpowers 的消费者无需卸载，残留无害）：
 
 - `cdd-engine` **minor** —— 安装契约本体与已登记的能力面增量：`env/provision/plugins.ts` 的 superpowers 行退场 · `env/process/host.ts#REF_KEYS` 的三键退场与 `mattpocock-skills:pr` 入册 · `docs/identity/types.ts#Presence` 的第四值 `recommended` 与其骨架投影 · `run/gate/preflight.ts` 的 `skill-ref` 站点
-- `kairos` **minor** —— 技能流面：四份 `SKILL.md` 的节点删除与 `run-cdd-docs-review-session` 改写 · 四份 `description:` · `cdd-close` 的自持菜单 · 安装表
+- `kairos` **minor** —— 技能流面：四份 `SKILL.md` 的节点删除与 `run-cdd-docs-review-session` 改写 · 四份 `description:` · `cdd-close` 的自持菜单 · 安装表 · `cdd-dev` 的第七行不变量
 
 没被点名的包不发版：只写 `kairos` 一条，上面那些引擎字节变化与能力面增量就一个版本都不出。
 
@@ -271,11 +271,13 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 
 ### 7. 新纪律：需求先落文档，再落树（`cdd-dev` 的 I7）
 
+这条纪律的裁定由父程序持有：决策 **D109**（判据 · 面域 · 两个读者各是谁）与它的历史行。本节只指路，不复述那条裁定的内容。账与工作分工也不同：裁定与历史行由父程序的回填承接（编排者落），计划与它的派发波次承本节的工作。
+
 #### 7.1 它是一条不变量，不是一句提示
 
 `cdd-dev` 已有 I1–I6。其中 I5（Mid-Flight Backfill）管的是**文档**的回填时机（立即落地 · 独立提交 · 干净后再续 · 续上时带内审计），I4（No Controller Bypass）管的是**控制流**不许手写。**两者之间空着一格**：一条**用户在相位进行中提出的需求**属于哪一类？
 
-它既不是「一份文档的回填」（它是新内容），也不是「绕过派发」（它根本不经过派发）。它落进树的那一刻，**没有任何一轮评审见过它** —— 因为评审判的是**派发出的 diff**，而它是被直接写进树的。
+它既不是「一份文档的回填」（它是新内容），也不是「绕过派发」（它根本不经过派发）。它落进树的那一刻，**没有任何一轮评审见过它** —— 因为这次改动没有一波可以判它（波次评审读的是派发出的 diff，而它不经过派发），而在一个已经闭合的面上，没有任何一轮会判它。
 
 所以它必须是一条不变量，带一条可判的形状：**需求先住进 spec 与 plan，树只经由 `next:` 派生的一批派发而变。**
 
@@ -283,21 +285,33 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 
 这一条之所以能写成不变量，是因为它判的是**先后**，不是意图：
 
-| 违规的形状 | 为什么可判 |
-|---|---|
-| 先改树、后补文档 | 文档的历史行里会出现一个指向一个**在它之前就存在**的提交的修复记录 —— 顺序在提交图上是可见的 |
-| 需求改了树而 spec 没有对应的组／条目 | spec 的正文里找不到这件事，而树上有它的字节 |
-| 需求改了树而 plan 没有对应的任务 | 那一批派发的 `Files` 面里没有那个文件 |
+| 违规的形状 | 为什么可判 | 谁读 |
+|---|---|---|
+| 先改树、后补文档（文档的历史行指向一个在它之前就存在的提交） | 顺序在提交图上是可见的 | **plan / spec 评审**：`Files` 面与 spec 的组对不上即违规 |
+| 需求改了树而 spec 没有对应的组／条目，或 plan 没有对应的任务 | spec 的正文里找不到这件事而树上有它的字节；那一批派发的 `Files` 面里没有那个文件 | **分支终审**：它的读法就是「活树对基分支」——树上有字节、文档里没有，是它的射程 |
 
 成对的正形：**一份需求进来 ⇒ spec 多一段或一条、plan 多一个任务（或既有任务的一条验收）⇒ implement 轮产出那个 diff ⇒ 波次评审判它。** 四步的顺序本身就是判据。
 
+正形那一步的读者是**波次评审**——它读的是派发出的 diff。违规形状按构造不产出波次，所以表里每一行各自点名读它的那一面，波次评审只读正形那一步。
+
 #### 7.3 它落在 `cdd-dev` 的不变量表里
 
-新增一行（英文，与既有六行同形）：
+新增一行（英文，与既有六行同形）。下面引的是**单元格正文**；id 住在表的第一格，换进表时补上 `| I7 | ` 前缀：
 
-> **I7 — Requirement lands in the documents first** — a requirement the user adds or adjusts mid-phase never enters the tree directly: it is written into the current phase's spec (the design face) and plan (a new task, or the acceptance of an existing one), and the tree changes only through the wave a `next:`-derived dispatch produces. A commit that changes shipped surface for a user-raised requirement before those two documents have said it violates this invariant — the review round that would have judged the change has no diff to read, and a change no round judged is indistinguishable from one nobody wrote.
+> **Requirement lands in the documents first** — a requirement the user adds or adjusts, whether the phase is in flight or already closed, never enters the tree directly: it is written into the current phase's spec (the design face) and plan (a new task, or the acceptance of an existing one), and the tree changes only through the wave a `next:`-derived dispatch produces. A commit that changes shipped surface for a user-raised requirement before those two documents have said it violates this invariant: that change has no wave to judge it, and where the face is already closed no round reads it either — and a change no round judged is indistinguishable from one nobody wrote.
+
+The row therefore reads `| I7 | **Requirement lands in the documents first** — … |`, the shape the existing six keep: the id in the first cell, only the name in bold.
 
 **不写相位号、不写程序历史**：`packages/kairos/skills/**` 是消费面，理由只能以通用原理陈述。
+
+#### 7.4 已经闭合的相位
+
+本相位自己就是这个难例：两条需求都在两格 `✔ Done` 之后才进来（收口后的第 76 条 finding、以及本节所在的这条纪律）。所以这一格的面域要写死，读者不必猜：
+
+- **面域**：`mid-phase` 与**已闭合**同域。两条 Phase inventory 格都 `✔ Done` 之后进来的需求**重开该相位**——「相位已交付」不是另一条路。
+- **先落哪份**：spec 在前（它是设计面），plan 在后（它从 spec 派生任务）。
+- **落成什么**：spec 里是 `## Design` 下的**一个组，带自己的验收条目**；**不是一行 `## Change history`**。历史行记的是发生过的修复，不是设计面——v0.12 那一行写了修复却没有设计面，按 §7.2 的第一条形状读就是「树先动、文档后补」的自供，因此不算「写进了 spec 的设计面」。
+- **然后谁读**：两份文档一变，`doc-drift` 重开文档面，此后与别的改动同路；相位在两格仍写 `✔ Done` 时，收口要把证据重新落一次——本次改动之前的证据早于它，替它作不了证。
 
 ### Acceptance criteria
 
@@ -331,9 +345,9 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - `README.md` 与 `README.zh-CN.md` — 安装表首句不写插件个数 · 表内 superpowers 行两语各删（成对：两语一致）
 - `AGENTS.md` — 上游那句只登记一个上游、一个引用家族（成对：`superpowers` 的引用面不再出现在该句）
 - `docs/diagrams/src/architecture.{en,zh-CN}.json` — 上游节点的 `sublabel` 只列一个上游；`pnpm run emit` 同批重生 HTML 后 `pnpm run emit:check` 绿（成对：两语同批）
-- `pnpm run validate` — exit 0；changeset **两条**，各点名一个包——`cdd-engine` minor（`env/provision/plugins.ts` 的 superpowers 行 · `env/process/host.ts#REF_KEYS` 三键 · `docs/identity/types.ts#Presence` 第四值与其投影 · `run/gate/preflight.ts` 的 `skill-ref` 站点）与 `kairos` minor（技能流面与四份 `description:` · `cdd-close` 自持菜单 · 安装表），正文各写明迁移面（成对：只写 `kairos` 一条 ⇒ 红，`cdd-engine` 的字节变了却没有账）
+- `pnpm run validate` — exit 0；changeset **两条**，各点名一个包——`cdd-engine` minor（`env/provision/plugins.ts` 的 superpowers 行 · `env/process/host.ts#REF_KEYS` 三键 · `docs/identity/types.ts#Presence` 第四值与其投影 · `run/gate/preflight.ts` 的 `skill-ref` 站点）与 `kairos` minor（技能流面与四份 `description:` · `cdd-close` 自持菜单 · 安装表 · `cdd-dev` 的第七行不变量），正文各写明迁移面（成对：只写 `kairos` 一条 ⇒ 红，`cdd-engine` 的字节变了却没有账；第七行不变量在 kairos changeset 里零命中 ⇒ 一条消费面没有账）
 
-- `packages/kairos/skills/cdd-dev/SKILL.md` — `## Invariants` 恰七行，I7 的正文与 §7.3 逐字一致（成对：写成一句提示而不进表 ⇒ 表仍六行，本条不成立；该行含相位号或程序历史 ⇒ 消费面纯净被破坏）
+- `packages/kairos/skills/cdd-dev/SKILL.md` — `## Invariants` 恰七行，该行读作 `| I7 | **Requirement lands in the documents first** — … |`：id 在首格、加粗的只有名字，正文与 §7.3 引的单元格正文逐字一致（成对：写成一句提示而不进表 ⇒ 表仍六行，本条不成立；该行含相位号或程序历史 ⇒ 消费面纯净被破坏）。这条纪律的账落在父程序的 **D109** 与本规格的历史行上，本节不自述它的裁定
 
 ## Constraints
 
@@ -361,3 +375,4 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 | v0.11 | 2026-12-02 | **交付（`cdd-close`）**：六任务三波 + 追加 Task 7 全闭合 · 分支终审第三次 0 findings · `pnpm run validate` exit 0（root 77 · kairos 133 · engine 761）· 规格线 5 轮 31 条（6B）· 计划线 8 轮 35 条（7B · 4 次 `doc-drift`）· 波次 4 轮 4 条 · 分支 3 轮 5 条 · 全相位 75 条 `rejected 0` | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.12 | 2026-12-02 | **收口后的第 76 条 finding（用户提出 · 非评审轮）**：`cdd-close` 的 PR 选项缺 `Import` 动词形——仓里其余上游引用都带它。修复由 **Task 8** 承接（同一个动词，不建节点；裸提交已撤销）。此条与前 75 条不同类：前 75 条是「同一事实的第二个说法」，这一条是「同一句法的第二种动词」，没有任何臂读它。`pnpm run validate` 复跑 exit 0（root 77 · kairos 133 · engine 761） | Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
 | v0.13 | 2026-12-02 | **用户新增需求（相位进行中）**：`cdd-dev` 补 **I7 — 需求先落文档，再落树**。I4 管控制流、I5 管文档回填，两者之间空着「用户提出的需求」：它落进树的那一刻没有任何一轮评审见过它。§7 给判据（先后的可判形状）与逐字正文；`packages/kairos/skills/**` 是消费面，故正文只用通用原理，不带相位号与程序历史 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.14 | 2026-12-02 | **规格评审 r6 六条全部落稿**（其中 W1 的裁定已由编排者先落在父程序：决策 **D109** · P49 行第 ⑨ 项 · 历史行 v5.39）：§7 开头增一句只指路 D109 的账句，并写清账与工作的分工——裁定与历史行走父程序回填，计划与波次承工作 · 新增 §7.4「已经闭合的相位」：`mid-phase` 与已闭合同域且两格 `✔ Done` 之后进来的需求重开相位 · spec 先 plan 后 · 落成 `## Design` 下的一个组而不是一行 `## Change history`（v0.12 那一行写了修复而无设计面，因此不算写进设计面）· `doc-drift` 重开文档面且收口要重新落证据 · §7.2 的表增「谁读」列：plan / spec 评审读文档对顺序，分支终审读树对文档，并写清波次评审只读正形那一步 · §7.1 与 §7.3 的机制主张同批收窄为「这次改动没有一波可以判它，已闭合的面上没有任何一轮会判它」，随包正文的面域同批写到「相位进行中或已闭合」 · §7.3 只引单元格正文并写明 id 住首格，验收格改成整行读法 · kairos changeset 增第七行不变量的 bullet，§6.2 与验收格的枚举同批补上（计划侧 Task 9 的同形改正由编排者回填） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

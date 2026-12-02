@@ -32,3 +32,9 @@ kairos references one upstream instead of two, and each flow owns the writing it
 - **`cdd-dev` names the whole refusal channel.** The `CDD_BLOCKED_GATES` roster that
   instruction spells out one row at a time gains `skill-ref`, so the pre-dispatch refusal
   face a dispatcher reads about is the set the engine actually carries.
+- **`cdd-dev` gains an invariant: a user-raised requirement lands in the documents before the
+  tree.** A change the user asks for mid-phase — or after the phase has closed — goes into the
+  spec's design face and into the plan first, and the tree moves only through the wave a
+  `next:`-derived dispatch produces. A commit that changes shipped surface ahead of those two
+  documents breaks the discipline: that change has no wave to judge it, and a change no round
+  judged is indistinguishable from one nobody wrote.

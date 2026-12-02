@@ -113,7 +113,7 @@ author: Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01）
 
 - 作者填了 ⇒ 绿
 - 作者整节删掉 ⇒ 绿（`recommended` 不判 presence）
-- 作者留着 `:::fill` 不动 ⇒ **红**，红在两个 writer 的 `run-cdd-docs-review-session` 机械尾（残留占位标记），不是红在这一节的 presence
+- 作者留着 `:::fill` 不动 ⇒ **被两个 writer 的 `run-cdd-docs-review-session` 机械尾拦下**（残留占位标记），**不是**被这一节的 presence 判据判红——没有判据读这一节
 
 第三条界定了「可选」的确切含义：可选的是**这一节的内容**，不是那个占位标记；作者只需整节删除，不必为满足占位而编造一个被否掉的方案。
 
@@ -185,11 +185,6 @@ P48 把两个 writer 的 `self-review` 指向了 `kairos:cdd-docs-review`，但*
 这个缺陷能活过 P48，因为**那条 pin 读的是「在场」，而缺陷在「首要」**：`packages/kairos/tests/self-review-obligations.test.ts` 的 `SELF_REVIEW_IMPORTERS` 与 `nodeOf(…, "self-review")` 断言该节点里两个拼写的 import **都在**——它一直是绿的，而节点把那份 import 放在了从属位置。一条判「名字在不在」的 pin，不是一条判「动作是不是主体」的 pin。
 
 两个 writer 里该节点因此按 **import 节点的形状**自持——形状按字段判，**不按既有节点的个数判**：§5.1 删的是 `run-cdd-design-session` · `run-writing-spec-session` · `run-cdd-plan-session` 三个上游文体 import 节点，§4.2 让 `run-cdd-close-session` 由 import 起句改成自持，本相位之后每个 writer 里以 import 起句的节点只剩这一个。
-
-- 节点名**带它 import 的技能**——这是 import 节点的识别特征
-- **Do** 以 import 起句，机械尾之后再无第二个动作
-- **Read** 为 `nothing before the import`
-- **Exit** / **Fail** 的形态：成功指向下游节点，失败的首条是「目标技能缺失 ⇒ BLOCKED」，不降级、不内联重述
 
 四个字段逐条落到本节点：
 
@@ -264,7 +259,7 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` — 义务指路清单十二条，与注册表双向等长（成对：给注册表加一行而不改本文件 ⇒ `obligationIdsOf` 的 missing/extra 与长度两条臂同时红）
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` — 该文件的 diff 只落在指路清单与四处「eight」读数（`description:` · **Dispatch round** · **Author-side self-check** · **The self-check obligations** 段首）加 invariant I1 一句；三面判据 · 七类失败目录 · 十一问 · 两种模式 · 三条负面的字节 diff 为空（成对：那五处改准后，判据面与失败目录的字节零变化）
 - 四条新纪律各至少一处被点到 id，适用面按 §2.3 的表逐行读出（成对：注册表加一行而不改 `packages/kairos/tests/skill-anatomy.test.ts` 与 `QUESTION_TITLES` ⇒ 两条相等臂同时红）。正文零复述没有机械臂，归评审面读
-- `docs/identity/types.ts#Presence` — `recommended` 在闭集里，且三类文档的骨架发出 `## Rejected approaches`，发的是「节标题 + 一行 `:::fill`」（成对：`plan` 不发；整节删掉 ⇒ 零拒绝；留着 `:::fill` 不动 ⇒ 两个 writer 的 `run-cdd-docs-review-session` 机械尾红）
+- `docs/identity/types.ts#Presence` — `recommended` 在闭集里，且三类文档的骨架发出 `## Rejected approaches`，发的是「节标题 + 一行 `:::fill`」（成对：`plan` 不发；整节删掉 ⇒ 零拒绝；留着 `:::fill` 不动 ⇒ 被两个 writer 的 `run-cdd-docs-review-session` 机械尾拦下，而 presence 判据不读这一节）
 - `docs/identity/project.ts#Projector` — 投影谓词发 `required` 与 `recommended`（成对：`conditional` 仍不发）
 - `docs/judging/invariants.ts#PresenceInvariant` — 零改动即放过 `recommended`（成对：删掉一个 `required` 节仍红）
 - `packages/kairos/skills/cdd-close/SKILL.md` — `finish?` 的四选项齐备；`git worktree` 与 `GIT_COMMON` 在该技能零命中；I1 的结论保留、上游指称零残留
@@ -308,3 +303,4 @@ P48 实测：28 轮派发的前缀解析到空，全程**无红、无提示、�
 | v0.3 | 2026-12-01 | 评审 r1 十条全部落稿：`cdd-docs-review` 只动义务指路清单（八增到十二）且机械面改写为两条成对臂 · 删除清单改为三处 import 节点（补 `cdd-plan` 的 `run-cdd-plan-session`，根由 `backfill-design` 承接）· 「目标即会话参数」搬进 `author-spec` 的 Do 首句 · `run-cdd-close-session` 保留并自持两个前置 · `## Rejected approaches` 逐类写死邻居、骨架体写成一节标题加一行 `:::fill` 及三条行为 · 能力面增量引父程序 P49 行第 ⑧ 项 · 四条 id 改按 (id × 面) 适用表 · 补严格 typed-discard 与 README 表行两条验收成对臂 · 站点改按种类枚举 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.4 | 2026-12-01 | 评审 r2 七条全部落稿：§5.1 三个流的根各自生产下游要读的输入（`author-spec` 的 Read/Do 改写，`backfill-design` 吸收并自己起草计划草稿，删掉「与 `explore-context` 同形」那句）· §6.2 安装契约扩成六个消费面（补根 README 两语、`AGENTS.md`、图源 `sublabel` 与 `pnpm run emit` 重生）· §2.3 机械面按臂点名并声明「正文零复述没有机械面」· §6.3 去掉行序数、只写站点身份 `skill-ref` · §4.2 引用父程序 P49 行 ③ 的终端裁定（宪章 v5.35）· §4.3 补分支局部失败面的成对臂 · 「一次真派发」拆成静态臂与探针动态臂 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
 | v0.5 | 2026-12-01 | 评审 r3 四条全部落稿：§6.2 与验收末条改为**两条 changeset、各点名一个包**——`cdd-engine` minor 承安装契约本体与已登记的能力面增量，`kairos` minor 承技能流面，正文各写迁移面，成对臂是只写 `kairos` 一条即红 · §6.2 删掉「command help 的字节」一面，与父程序 P49 验收 ⑥ 对齐：`init` 的 help 字节与本相位无关，印出的步数是 `InitRenderer#summaryOf` 的派生值 · §5.4 的 import 节点改按节点名枚举（§5.1 删三个上游文体节点 · §4.2 让 `run-cdd-close-session` 自持 · 每个 writer 只剩一个以 import 起句的节点）· §5.4 的改名面按字段点名，两份文件各三处（digraph 矩形标签 · 作者节点的 **Exit** 目标 · 节点标题）加测试的节点名字面，§3.3 与 `presence` 验收里的旧名换成 `run-cdd-docs-review-session` | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |
+| v0.6 | 2026-12-01 | 派发前按 `cdd-docs-review` 的 author-side 模式自审（八条义务，非五问）：抓到两处三轮补丁的接缝——① §5.4 把 import 节点的四个字段写了两遍（清单一遍、表一遍），删清单留表；② §3.3 与一条验收把「留着占位标记」写成**红**，而没有任何判据读这一节，改成「被两个 writer 的 `run-cdd-docs-review-session` 机械尾拦下，presence 判据不读这一节」 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-01） |

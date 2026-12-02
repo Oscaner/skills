@@ -158,7 +158,8 @@ export interface SelfReviewObligation {
 
 /** The self-review questions — registered ONCE here (§7.1), the contract plane's
  *  single home: the `cdd-docs-review` procedure names this registry and never restates its
- *  body, while the authoring flows import that procedure for their own `self-review` node
+ *  body, while the authoring flows import that procedure for their own
+ *  `run-cdd-docs-review-session` node
  *  — so the consumer surface carries no second copy to drift. Registration only: no
  *  digraph fact, no node and no growth-boundary crossing — `cdd-design` gains nothing (its
  *  charter/sync path dispatches no round, so its self-check is a session obligation rather

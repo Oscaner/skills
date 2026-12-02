@@ -13,7 +13,7 @@ Writes the target spec from the design decisions the session lands — single-sp
 
 ```mermaid
 flowchart TD
-  A[author-spec] --> S[self-review]
+  A[author-spec] --> S[run-cdd-docs-review-session]
   S --> C[commit-spec]
   C --> L[NEXT-LOOP]
   L -->|until next is terminal| L
@@ -31,20 +31,22 @@ flowchart TD
 
   The target (single-spec / phase-spec / overall) is the session parameter: it selects the schema target, the scope gates and the handoff of the flow.
 
+  Registered disciplines bind while filling: `facets-before-filling` · `one-todo-per-sentence` · `count-is-not-identity`.
+
   State the condition, never a snapshot of today's tree — three claim shapes, one line each:
   - **pin** — a behavior claim cites a colocated pin by module path + symbol name; a line coordinate is not a pin (`line-coordinate`)
   - **count** — a count carries no mechanical face — no census registry exists and no gate compares the value; a bare integer plus a count unit in prose is the writing convention, not a refusal — while an arithmetic over live counts still is; naming the guard that maintains the value is the reason for the reference, not its form
   - **narrative** — a present-tense description of the tree as it stands belongs to neither document: what belongs to the plan is the work item (`- Modify: <path>`), never a prose `path:line`; the condition that must hold belongs to the spec, so restate such a description as that condition (`line-coordinate`)
 - **Read**: the design decisions landed in this session + the target's structural contract (phase-spec/overall variants also read the parent overall)
-- **Exit**: File written → `self-review`
+- **Exit**: File written → `run-cdd-docs-review-session`
 - **Fail**: The landed design decisions unusable or write error → BLOCKED (missing design input)
 
-### `self-review`
+### `run-cdd-docs-review-session`
 
-- **Do**: Review the just-written spec before committing — run five checks, substance first: (1) **capture** — every design decision the session landed is in the spec, every ruling recorded; (2) **sufficiency** — could the downstream plan author act without guessing? Name each place where a wrong guess would change what gets built; (3) **consistency** — doc-type / naming / cross-references agree; (4) **failure modes** — the design addresses the failure modes and edge conditions it implies; (5) **proportion** — the spec carries decisions, not a transcript of the work. Then the mechanical tail: zero leftover `:::fill` markers, zero angle-bracket literals outside link-anchor slots. Issues found are fixed inline on the same file; this is a pre-commit self-check inside this flow, not a review round (no `next:` dispatch, no findings carrier). The self-review questions this flow holds itself to live in the docs review procedure — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations; this file does not restate them.
-- **Read**: the written spec document + the session output it was authored from
-- **Exit**: Self-check clean (issues fixed inline) → `commit-spec`
-- **Fail**: Unresolvable defect needing upstream design input → BLOCKED (missing design input)
+- **Do**: Import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and run its author-side self-check mode over the just-written spec before committing; it lands the self-check verdict. This variant's supplement holds what the procedure leaves to the flow — the five checks, substance first: (1) **capture** — every design decision the session landed is in the spec, every ruling recorded; (2) **sufficiency** — could the downstream plan author act without guessing? Name each place where a wrong guess would change what gets built; (3) **consistency** — doc-type / naming / cross-references agree; (4) **failure modes** — the design addresses the failure modes and edge conditions it implies; (5) **proportion** — the spec carries decisions, not a transcript of the work. Then the mechanical tail: zero leftover `:::fill` markers, zero angle-bracket literals outside link-anchor slots. Issues found are fixed inline on the same file; this is a pre-commit self-check inside this flow, not a review round (no `next:` dispatch, no findings carrier).
+- **Read**: nothing before the import
+- **Exit**: verdict landed → `commit-spec`
+- **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table); an unresolvable defect needing design input → BLOCKED (missing design input)
 
 ### `commit-spec`
 

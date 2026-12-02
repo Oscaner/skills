@@ -22,8 +22,8 @@
 //   ⑰ sidecar file-name literal — the landing instruction points at the path the engine
 //      prints, never at a file name the orchestrator would have to derive; a literal
 //      spelling in shipped prose teaches the second expression we retired.
-//   ⑱ retired self-review claim — the writer skills' `### self-review` tail carries the
-//      obligation (zero leftover `:::fill` markers) but never the claim that the
+//   ⑱ retired self-review claim — the writer skills' `run-cdd-docs-review-session` tail
+//      carries the obligation (zero leftover `:::fill` markers) but never the claim that the
 //      doc-contract gate flags the leftovers: the gate's boundary is shape, not fill,
 //      and a freshly generated skeleton proves the claim false. The pinned bytes are
 //      that parenthetical's own words, one arm per skill file — never the token

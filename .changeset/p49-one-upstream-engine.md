@@ -10,8 +10,9 @@ is now resolved before the round starts.
   prints one step fewer; the step count is derived from the roster, never declared. **Migration:**
   an already-installed superpowers needs no action — the row's absence removes it from future
   installs and updates, and nothing reads the package at runtime.
-- **`REF_KEYS` loses the superpowers family.** The three superpowers keys leave and
-  `mattpocock-skills:pr` joins the three remaining mattpocock keys; every `kairos:` key is
+- **`REF_KEYS` loses the superpowers family.** `superpowers:brainstorming` ·
+  `superpowers:writing-plans` · `superpowers:finishing-a-development-branch` leave, and
+  `mattpocock-skills:pr` joins the remaining mattpocock keys; every `kairos:` key is
   unchanged.
 - **A new pre-dispatch station, `skill-ref`.** `run/gate/preflight.ts#PreFlightGateName` gains the
   value beside `no-host` · `carrier` · `dispatch-input` · `artifact`. Every dispatched key is

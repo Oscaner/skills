@@ -70,6 +70,9 @@ export interface ChainPhase {
   readonly designCell: string;
   /** The Implementation-plan cell text (link tokens). */
   readonly planCell: string;
+  /** The Record cell text (link tokens) — the phase's record address, resolved by the same
+   *  chain read as the two document cells. */
+  readonly recordCell: string;
   /** The Dependency cell text. */
   readonly dependencyCell: string;
 }
@@ -333,6 +336,7 @@ export class OverallParser extends DocParser<OverallParsed> {
     if (columns.get("phase") === undefined) return [];
     const design = columns.get("design spec");
     const plan = columns.get("implementation plan");
+    const record = columns.get("record");
     const dependency = columns.get("dependency");
     const phases: ChainPhase[] = [];
     for (const row of table.rows) {
@@ -342,6 +346,7 @@ export class OverallParser extends DocParser<OverallParsed> {
         id,
         designCell: design === undefined ? "" : (row[design] ?? ""),
         planCell: plan === undefined ? "" : (row[plan] ?? ""),
+        recordCell: record === undefined ? "" : (row[record] ?? ""),
         dependencyCell: dependency === undefined ? "" : (row[dependency] ?? ""),
       });
     }

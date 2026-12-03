@@ -123,9 +123,9 @@ const OVERALL_BODY = [
   "prose",
   "",
   "## Phase inventory",
-  "| Phase | Design spec | Implementation plan | Dependency |",
-  "| --- | --- | --- | --- |",
-  "| P1 | [spec](docs/kairos/specs/p1.md) | [plan](docs/kairos/plans/p1.md) | none |",
+  "| Phase | Design spec | Implementation plan | Record | Dependency |",
+  "| --- | --- | --- | --- | --- |",
+  "| P1 | [spec](docs/kairos/specs/p1.md) | [plan](docs/kairos/plans/p1.md) | [record](docs/kairos/records/p1.md) | none |",
   "",
   "## Change history",
   "| Version | date | summary | author |",
@@ -566,6 +566,8 @@ describe("the parse faces", () => {
         id: "P1",
         designCell: "[spec](docs/kairos/specs/p1.md)",
         planCell: "[plan](docs/kairos/plans/p1.md)",
+        // The record address is read by header NAME, like the two document cells.
+        recordCell: "[record](docs/kairos/records/p1.md)",
         dependencyCell: "none",
       },
     ]);

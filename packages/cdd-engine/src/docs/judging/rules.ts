@@ -34,6 +34,10 @@ import {
   CrossDocChainInvariant,
   CrosslinkInvariant,
   DanglingTaskRefInvariant,
+  DecisionAddressUniqueInvariant,
+  DecisionIdUniqueInvariant,
+  DecisionIndexRowShapeInvariant,
+  DependencyCellGrammarInvariant,
   DependsOnCycleInvariant,
   DomainInvariant,
   FileExistenceInvariant,
@@ -47,6 +51,7 @@ import {
   PhaseDesignSpecIsPhaseSpecInvariant,
   PhaseIdUniqueInvariant,
   PresenceInvariant,
+  RecordNotDocRootEntryInvariant,
   ResidueInvariant,
   RowHomeInvariant,
   SectionOrderInvariant,
@@ -141,6 +146,18 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     skipWhenClosed: false,
     create: () => new ChangeHistoryHeaderColumnsInvariant(),
   },
+  // The Decision-index table's own shape: its declared row width and its header's column
+  // set. One row for both arms — the index's four columns are one declaration and the spec
+  // fixes the shape, not the count of implementation rows.
+  {
+    scope: "doc",
+    id: "decision-index-row-shape",
+    docTypes: ["overall"],
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new DecisionIndexRowShapeInvariant(),
+  },
   // The ORDER leg of the same table. Its id is historical (it names the retired "the newest
   // row is last" assertion); the judgment is monotonicity, and the direction never enters
   // it. A closed document is exempt: re-sorting a closed history is pure churn, and the rule
@@ -174,6 +191,24 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   },
   {
     scope: "doc",
+    id: "decision-id-unique",
+    docTypes: ["overall"],
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new DecisionIdUniqueInvariant(),
+  },
+  {
+    scope: "doc",
+    id: "decision-address-unique",
+    docTypes: ["overall"],
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new DecisionAddressUniqueInvariant(),
+  },
+  {
+    scope: "doc",
     id: "domain",
     docTypes: "all",
     severity: "block",
@@ -189,6 +224,18 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new CrosslinkInvariant(),
+  },
+  // The dependency cell's clause grammar — the one shape a declaration cannot carry: its
+  // annotations are free text, so the cell's `valuePattern` is a locator and this row reads
+  // the RAW cell. `domain` therefore never judges this column's grammar.
+  {
+    scope: "doc",
+    id: "dependency-cell-grammar",
+    docTypes: ["overall"],
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new DependencyCellGrammarInvariant(),
   },
   {
     scope: "doc",
@@ -252,6 +299,17 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new SiblingScanInvariant(),
+  },
+  // The record face's own ban: a record link that names a DIRECT entry of a document root
+  // drops the world scan's completeness, so it is judged at the address, not at the family.
+  {
+    scope: "doc",
+    id: "record-not-doc-root-entry",
+    docTypes: ["overall"],
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new RecordNotDocRootEntryInvariant(),
   },
   {
     scope: "doc",

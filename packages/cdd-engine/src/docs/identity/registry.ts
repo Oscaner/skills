@@ -499,6 +499,14 @@ const OVERALL = [
   // never refused. The `#` cell is the marker AND the address: the cell must BE one link
   // (whole-cell anchored — an unanchored pattern accepts `见 [D5](…)`), and the identity
   // token declares the row's leading bracketed marker without constraining its spelling.
+  //
+  // The three CELL elements below locate by TABLE AND COLUMN only — their row locator
+  // carries no match. A row filter shaped like a link would drop every row whose first cell
+  // is blank or prose BEFORE the cell walk ran, so the whole-cell shapes would never execute
+  // on exactly the cells they exist to judge. `Loc.row`'s default `tableBody` guard keeps the
+  // header row out of the candidates, and `Decision row` stays the VALUE-SHAPED table locator
+  // (a `table` walk carries no such guard), so the first cell's shape is judged once by
+  // `Decision link cell` and never a second time by a row element.
   {
     anchor: "Decision index columns",
     presence: "recommended",
@@ -524,11 +532,7 @@ const OVERALL = [
     valuePattern: "^\\[[^\\]]+\\]",
     refKind: "markdown-link",
     home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Decision index"), /^\|\s*\[[^\]]+\]\(/)),
-      /.*/,
-      1,
-    ),
+    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 1),
   },
   {
     anchor: "Decision link cell",
@@ -536,11 +540,7 @@ const OVERALL = [
     valuePattern: "^\\[[^\\]]+\\]\\([^)]+\\)$",
     refKind: "markdown-link",
     home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Decision index"), /^\|\s*\[[^\]]+\]\(/)),
-      /.*/,
-      1,
-    ),
+    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 1),
   },
   {
     anchor: "Status cell",
@@ -548,11 +548,7 @@ const OVERALL = [
     valuePattern: "^(accepted|superseded|deprecated)$",
     refKind: "none",
     home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Decision index"), /^\|\s*\[[^\]]+\]\(/)),
-      /.*/,
-      4,
-    ),
+    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 4),
   },
   // File paths artifact table.
   {
@@ -1380,6 +1376,14 @@ export class FaceMap {
   /** The derived rows, in declaration order (document type, then declared order). */
   static readonly ROWS: readonly FaceRow[] = FaceMap.#derive();
 
+  /** The derived rows over an INJECTED registry set — the same derivation the static ROWS
+   *  answer, with the element table replaced. A caller hands a doctored set to ask what
+   *  REMOVING an element reports: `#derive` joins the two tables, so a face row whose anchor
+   *  names no element derives no row and the element's role disappears with it. */
+  static rows(registries: DeclaredRegistries = declaredRegistries): readonly FaceRow[] {
+    return FaceMap.#derive(DOC_FACES, registries);
+  }
+
   /** The role of one heading line in one document type's face map. The INNERMOST
    *  matching element wins (a `####` field over the `### Task N:` block containing it). A
    *  heading no element places INHERITS the role of its nearest registered ancestor —
@@ -1390,19 +1394,31 @@ export class FaceMap {
     heading: string,
     ancestors: readonly string[] = [],
   ): DocFace | "unmapped" {
-    const own = FaceMap.#matchOf(docType, FaceMap.#normalize(heading));
+    return FaceMap.roleIn(FaceMap.ROWS, docType, heading, ancestors);
+  }
+
+  /** The role of one heading line over INJECTED rows — the same innermost-wins and
+   *  inheritance rule `roleOf` applies to the declared map, so a doc judgment reads the
+   *  rows its own injected registries derive. */
+  static roleIn(
+    rows: readonly FaceRow[],
+    docType: DocType,
+    heading: string,
+    ancestors: readonly string[] = [],
+  ): DocFace | "unmapped" {
+    const own = FaceMap.#matchOf(rows, docType, FaceMap.#normalize(heading));
     if (own !== undefined) return own.face;
     for (const ancestor of ancestors) {
-      const inherited = FaceMap.#matchOf(docType, FaceMap.#normalize(ancestor));
+      const inherited = FaceMap.#matchOf(rows, docType, FaceMap.#normalize(ancestor));
       if (inherited !== undefined) return inherited.face;
     }
     return "unmapped";
   }
 
   /** The innermost row of one document type that places a normalized heading line. */
-  static #matchOf(docType: DocType, line: string): FaceRow | undefined {
+  static #matchOf(rows: readonly FaceRow[], docType: DocType, line: string): FaceRow | undefined {
     let winner: FaceRow | undefined;
-    for (const row of FaceMap.ROWS) {
+    for (const row of rows) {
       if (row.docType !== docType) continue;
       if (!row.headingMatch.test(line)) continue;
       if (winner === undefined || FaceMap.#levelOf(row.anchor) > FaceMap.#levelOf(winner.anchor)) {
@@ -1441,10 +1457,11 @@ export class FaceMap {
    *  uncovered, which is the loud face, never a role about nothing. */
   static #derive(
     declaration: Readonly<Record<DocType, readonly DocFaceEntry[]>> = DOC_FACES,
+    registries: DeclaredRegistries = declaredRegistries,
   ): readonly FaceRow[] {
     const rows: FaceRow[] = [];
     for (const docType of DOC_TYPE_VALUES) {
-      const elements = declaredRegistries[docType].elements;
+      const elements = registries[docType].elements;
       for (const entry of declaration[docType]) {
         const element = elements.find((candidate) => candidate.anchor === entry.anchor);
         if (element === undefined) continue;

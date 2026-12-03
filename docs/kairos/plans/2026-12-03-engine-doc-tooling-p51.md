@@ -183,7 +183,32 @@ packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/do
 #### DependsOn
 Task 1
 
-### Task 7: changeset 与全量验证
+### Task 7: 两条通路的纪律写进三份 skill
+
+#### Objective
+把 D112 的两条通路写进 `cdd-design` 的 I2 与两个 writer 的写权段（规格 §7）：人说的决定由编排器直接落文档，评审 finding 与 rulings 经 sidecar 由修复轮应用，两半不可互换。消费面只写一般原则，不写本相位历史，不新增结构性章节，不加判据。
+
+#### Files
+packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md
+
+#### Consumes
+规格 §7 的三处落点与逐字句子 · D112 的裁定本体
+
+#### Produces
+`cdd-design` 的 I2 含 `Two lanes, and no borrowing between them` 一句与它的机制理由；两个 writer 的写权段分成两半并互相点名
+
+#### Steps
+- `cdd-design` 的 I2 正文补那条正面规则（逐字按规格 §7）与一句 `doc-drift` 的机制理由，与既有的 `must not edit in place as a substitute` 并排 —— checkable: `grep -c "Two lanes, and no borrowing between them" packages/kairos/skills/cdd-design/SKILL.md` 为 1；`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
+- `cdd-spec-writer` 与 `cdd-plan` 的写权段分成「作者写文档 / 修复轮写处置」两半、互相点名，既有的「不得整份交给只握 brief 的子进程」保留 —— checkable: 两份文件各含 `the fix round` 与 `sidecar` 的同段共现；`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
+- 结构面零变化：三份文件的 `##` / `###` 集合与相位前逐字相同，且不出现相位号与程序史 —— checkable: `grep -nE "P[0-9]+|相位 [0-9]" packages/kairos/skills/cdd-design/SKILL.md packages/kairos/skills/cdd-spec-writer/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md` 零命中
+
+#### Acceptance
+I2 含那句正面规则与机制理由 · 两个 writer 的写权段两半互点名 · 三份文件的标题集不变 · 零相位号与程序史 · 无新判据 · `tests/skill-anatomy.test.ts` 绿
+
+#### DependsOn
+Task 1
+
+### Task 8: changeset 与全量验证
 
 #### Objective
 两包各一份 `minor` changeset（正文含消费者宪章的迁移说明），跑全量门，并把引擎侧的净减读数写进收口证据。
@@ -205,7 +230,7 @@ Task 1–Task 5 的全部改动
 两份 changeset 各点名一包、minor、正文无计数且含迁移说明 · `pnpm run validate` exit 0 · `emit:check` fresh · 净减读数在收口证据里
 
 #### DependsOn
-Task 5, Task 6
+Task 5, Task 6, Task 7
 
 ## Change history
 
@@ -233,3 +258,4 @@ Task 5, Task 6
 | v0.20 | 2026-12-03 | 评审 8 的收敛轮（`cdd:docs-fix`）：四条意见由 v0.19 已改入正文，本版收敛三处残留 —— **行定位的放宽从 Task 1 移到 Task 2**（Task 1 已交付，未交付的字节改不进去；Task 2 的 `Files` 补 `registry.ts`，补一条带「空白 `#` 格」与「`见 [D1](…)`」两臂的步骤与对应验收行），Task 1 的验收句改成对交付字节成立的措辞（格选择器宽、行定位仍与值相关，放宽归 Task 2）· 注册行门删掉 `Rejected approaches` 与 `P49` 这两个零命中项（§6 第 7 项要那个节名作为枚举项留在行里），并补一条读 `## Phase inventory` 的 P49 行第 ⑧ 项的真门 · `CLEAN_FILES` 两份记录文件各点名（`p1.md` · `d1.md`） | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.21 | 2026-12-03 | 评审 9 的全部意见落地（本会话亲手改）：干净夹具要**三份**记录文件（`p1` · `p2` · `d1`）· `identity/__tests__/identity.test.ts` 进 Task 2 的 `Files`（`ChainPhase` 的 `toEqual` 会因多一个键失败）· 行定位放宽必须**排除表头行**（否则每份合法宪章多 4 条 finding）· `## Maintenance` 的「决策索引一项进」补上（只删不加会让清单与句子互相拆台）· 重排理由要**指回决策记录** · 决策表的行宽门改锚在 `[D`（旧锚在改写后零命中，门会在形状到位那一刻失效） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.22 | 2026-12-03 | 评审 9 的收敛轮（`cdd:docs-fix`）：六条意见由 v0.21 已改入正文，本版收敛五处残留 —— 干净夹具的 `CLEAN_FILES` 逐个点名三条记录目标（三条都写成 repo-root 形式），并把 `phase-id-unique` 与 `crosslink` 两条反面臂改成从夹具自己的行构造（迁到子句文法后靠 `\| none \|` / `\| P1 \|` 旧字面替换会静默成空操作）· `identity/__tests__/identity.test.ts` 的 `toEqual` 随 `ChainPhase.recordCell` 同批补键，那条步骤的门同跑 `src/docs/identity`，验收同步 · 行定位的放宽只挂在三条**格**元素上（`Loc.row` 默认的 `tableBody` 守卫自己挡掉表头），`Decision row` 仍是表级定位，一个坏格恰好两条 finding · `## Maintenance` 的「决策索引一项进」补一条区间门 · 三段重排所覆盖的四格补一条读依赖格的门，验收同步 · 决策表行宽门改锚在身份 token 上（`\[?` 让改写前后的两种形态都命中） | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
+| v0.23 | 2026-12-03 | 用户裁定把 **#594 并入本相位**：新增 **Task 7**（两条通路的纪律写进三份 skill，规格 §7），原 changeset 任务改为 **Task 8** 并依赖它 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

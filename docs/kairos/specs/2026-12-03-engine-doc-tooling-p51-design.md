@@ -259,6 +259,16 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 
 **界线的另一半：`## Change history` 的行是记录，不改写。** 一行变更历史保留它写下那天政府的说法，所以母宪章最末那个 `v5.47` 行仍写着 `### 设计决策留存` 升为表、 `superseded-by` 用新 refKind `decision-id`、骨架净减的旧读数 —— 那是注册当天的说法，不是活面的断言。**活面的权威是 front-matter 的 `version` 与上面点名的两行注册行**，本相位保证的是那两处；上列旧读数在活面上已改准，历史行不改因此不构成「两处各说一套」。这与 `## Change history` 里的历史提及按记录保留、§3.3(e) 第 (5) 条不动是同一条纪律：活的那一列是权威，历史行是记录。
 
+### 7. 两条通路的纪律（自 #594 并入）
+
+宪章已立 D112（`docs/kairos/records/d112.md`）：**人说出的决定由编排器直接落文档**（那些理由只存在于会话里），**评审的 finding 与编排器的 rulings 一律经 sidecar、由修复轮应用**（原位改会把 doc digest 推离评审记录的那一份，引擎判 `doc-drift` 把同一面挡回来）。本条把这条纪律写进三份 skill 的正文 —— 消费面只写一般原则，不写本相位的历史。
+
+落点与要写的句子（英文主源，逐字）：
+
+- **`cdd-design`** —— I2 的正文里补一条正面规则，可与既有的「must not edit in place as a substitute」并排：`Two lanes, and no borrowing between them: a decision the human states lands on the page, because it exists nowhere else; a finding a review names lands in the sidecar and is applied by the fix round, because an in-place edit moves the document's digest away from the review that recorded it.` 并给一句机制上的为什么（`doc-drift` 会把同一面挡回来）。
+- **`cdd-spec-writer`** 与 **`cdd-plan`** —— 写权那一小段分成两半：作者写**文档**（本会话），修复轮写**对 finding 的处置**（sidecar）；两半不可互换。既有的「不得整份交给只握 brief 的子进程」保留，本条补的是反向那一半：**也不得由作者代劳修复轮**。
+- **不加新门**：这条纪律的红面已经存在（一条被原位改掉的 finding 会在下一次派发时以 `doc-drift` 回来）。三份文件都不新增结构性章节。
+
 ### Acceptance criteria
 
 - `overall` 的声明元素 — `## Dependency graph` · `Hard edge` · `Soft edge` · `Graph legend` · `## Rejected approaches` 不再声明；**`### 设计决策留存` 不退役**：它保留为 legacy 声明（`presence: "optional"` · 它那条 `registration` face 行仍在册），所以旧宪章里那个标题仍解析得到、不被 `line-coordinate` 拒；新的 `## Decision index` 是**另一条**元素（`home: "section"` · 标题 `^## Decision index$` · `presence: "recommended"` · 四列 `#` / `Decision` / `Ruling` / `Status`），元素槽位定在 `OVERALL` 数组里紧随 `## Program charter` 的那一项；决策侧只有 `#` 格（标记即地址，`refKind: markdown-link` + 整格锚点链接形状）与 `Status` 格，**没有 `记录` 格**；`Phase inventory` 的 `记录` 格另成一个声明元素 —— 形状按 §4.1 的三类分工判（闭值集由 `domain` 面 · 自由文本文法由一条读原始格的判据 · 跨格事实读原始行/列）；元素总数由 `declaredRegistries` 现读并进收口证据，验收不复述这个数
@@ -273,6 +283,7 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 - 成对臂 — §4.2 的每条判据各有一条夹具红在反面，且违规串都落在**原始格文本**里：删掉一行里的一格（行形状）· 表头换一个列名（同一判据的第二臂）· 两行都写 `[D5](…)`（标记不重复）· 两个决策的 `#` 格用两条各别的合法写法（repo-root 形式 · 文件相对形式）指向同一个文件（一条裁定一个地址 —— 按解析后的文件身份比）· `#` 格 / 相位 `记录` 格 / `Status` 格**留空**（空格必须被定位到、锚点才执行 —— 状态格留空即红）· 写成「见第 1 卷」、指向不存在的文件、直接躺在 doc root 里（记录地址的形状半与解析半二臂）· 一条合法记录链接零 finding（同族判据的豁免臂）· 一个不在三词闭值集里的状态值（状态的另一臂 —— `superseded` 单独出现是**合法值**，没有第四种形态要悬空）· 一条合法 `depends-on` 格零拒绝、一格 `P3 -> P4` 恰一条红、P 号不在相位表内即红（依赖目标的三臂）；同一夹具里的合法行不被同批违规行连坐
 - writer 的正文 — `cdd-spec-writer` · `cdd-plan` · `cdd-design` 两节点写「一行断言、文件解释」，且 `packages/kairos/skills/**` 不新增结构性章节
 - 本仓宪章 — 决策全部进索引、相位散文全部进记录、依赖格改写完成、执行序整句已删；本相位自己的注册行里的旧读数随本相位同批改写（清单见 §6）
+- 两条通路的纪律 — `cdd-design` 的 I2 正文含 `Two lanes, and no borrowing between them` 这一句（连同 why），`cdd-spec-writer` 与 `cdd-plan` 的写权段分成「作者写文档 / 修复轮写处置」两半且互相点名；三份文件的 `##` 与 `###` 集合不变；不加判据
 - changeset — `@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 各一份 `minor`（身份层元素与判据 · 技能文件的计数词），正文含消费者宪章的迁移说明；级别按 D74（消费面可见的字节变化仍是 minor）
 - 骨架的行模板 — 一条臂：把 `cdd schema get overall --output skeleton` 生成的整体骨架逐槽填满，然后让**整份契约**在**真实世界**里判它零 finding —— 夹具世界不得替它造出样例行点名的那些记录坐标（被夹具补上的前置条件只能证明夹具：`dN` / `pN` / `pM` 这几个名字在树里没有文件，是占位形让两道链接判据跳过它们，臂才真的绿）。缺了它 §2.1 描述的失败形态在 `pnpm run validate` 上永远是绿的：`SkeletonAssembler.#assertConsumed` 只比对锚点、不比对字节，现成的「填满后过契约」臂只覆盖 phase-spec 与 plan 两支，`overall` 一支都没有
 - `pnpm run validate` — exit 0
@@ -337,3 +348,4 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 | v0.31 | 2026-12-03 | 评审 18 的全部意见落地（本会话亲手改）：样例行目标改成**占位形**（`[DN](<docs/kairos/records/dN.md>)` —— 两道链接判据都跳过 placeholder，否则生成的宪章会被我们自己的 `指向不存在的文件 ⇒ 红` 拒）+ 代码与骨架臂同步；§4.1 三类的第二类改准 —— `^.+$` 不是「不参与判定」，它**只禁空**（空格即红），只是不判文法；并给全文加一条**时态声明**（「今天」= 本相位改动之前），那条 37 的测量改成过去时并点明它是证据不是读数 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.32 | 2026-12-03 | 评审 18 的签收轮（`cdd:docs-fix`）：三条裁定逐条核过树上字节 —— 时态声明已在、那条 37 的测量已是过去时并标明是证据不是读数，不改；只补 v0.31 没跟上的三处残留 —— §2.1 的样例行仍写成**具体路径**（`[DN](docs/kairos/records/dN.md)`），改成占位形 `[DN](<docs/kairos/records/dN.md>)` 并写明占位形的契约（`isPlaceholder` 认哪几类记号、与「尖括号一律拒」不冲突、留着不填也不被拒），验收的骨架臂改成在**真实世界**里判、夹具世界不得替它造出样例行点名的坐标；§4.2 末段、§4.1 第二类与验收的 `Dependency` 格仍说 `valuePattern`「只作定位」，改成**只禁空**，并给判据 4 与验收补上「一格留空 ⇒ 红」的臂（窄选择器定位不到空格，`^.+$` 会成死声明）；§4.1 那句「值在不在形状内的规则写进元素里就永远红不了」收窄到**选择器带值形状**的情形，与同一段「宽定位 + 整格锚点 = 完整形状判据」的结论对齐 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.33 | 2026-12-03 | 评审 19 的裁定落地（`cdd:docs-fix`）：**占位形的真相写准** —— 整格包在尖括号里的目标是 `isPlaceholder` 认的共享占位形之一，`LinkShapeInvariant` 与 `FileExistenceInvariant` 两处链接判据都在判定之前先跳过它，所以存在性与「不得是三个文档根的直系条目」对它都**不判**；「尖括号一律拒」这句话从 §2.1 · 判据 2 · 验收三处删掉，只留「尖括号在路径**里面**才违形状」（实测 `docs/kairos/records/<d1>.md` 由链接形状判据拒），并把「留着尖括号的格是未判的格、骨架是建议」写进 §2.1 与 §4.3 的明账 · **依赖格的宽度分家**：`<class>` 与 `<annotation>` 之间的冒号**不具规范性**（全角 `：` 与 ASCII `:` 都收，与 `DependencyClauses` 一致），规范只给括号 —— 一律全角 `（）`（§3.1 · 验收）· §6 补一条界线：`## Change history` 的行是记录、保留它写下那天的说法，活面的权威是 front-matter 的 `version` 与两行注册行，所以 `v5.47` 行里被作废的读数不必回改，也不构成「两处各说一套」 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
+| v0.34 | 2026-12-03 | 用户裁定把 **#594 并入本相位**（通路一：人↔编排者的决定直接落文档）：新增 §7「两条通路的纪律」—— `cdd-design` 的 I2 补一句正面规则（`Two lanes, and no borrowing between them`）+ 机制上的为什么；`cdd-spec-writer` 与 `cdd-plan` 的写权段分成「作者写文档 / 修复轮写处置」两半并互相点名；**不加新门**（`doc-drift` 已是红面）；验收补一行 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

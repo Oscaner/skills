@@ -235,10 +235,10 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 7. 「四处净减」→ 枚举即计数（它的枚举列了五项：`## Dependency graph` + 三个 graph 元素 + `## Rejected approaches`）；改成枚举，不写数。
 8. 「四条判据各带成对臂」→ §4.2 交付**六条**（多出「身份列唯一」与「一条裁定一个地址」）；改成「§4.2 的每条判据各带成对臂」。
 9. 「`## Decision index` 的列写作 `# / 决策 / 定案 / 状态 / 记录`」→ 四列，地址住 `#` 格的链接（§1.1 · §1.3）。
-12. 「`### 设计决策留存` **升为** `## Decision index` 表」（`## Issue inventory` 行）与「由 facet 变 table」（`## Phase inventory` 行）→ 改成「旧 facet 保留为 legacy 声明（`presence: optional`），`## Decision index` 是另一条 `home: section` 的元素」——两条元素并存是 v0.24 的裁定。
-10. 「新增 refKind `decision-id`，与 `phase-id` 同形」与「给决策身份一个 `decision-id`」（`## Issue inventory` 行与 `## Phase inventory` 行各一处）→ 撤掉：`RefKind` 成员集不变（v0.17 撤、v0.19 连带删掉它的三形态）。
-11. 「实测 8/50 相位的入边对不上」→ 删数：本相位注册之后分母已变，且这种比法没有 census 登记面持有它；改成「图的边与依赖格逐行对读，能读出行与行之间的不一致」（条件 + 复跑方式）。
-12. 「字面仅 3% 重合」→ 删数：它没有任何复跑方式，正是 Constraints 拒绝的那种断言；「两个家互不覆盖」由 §3.4 的逐行反例证明，不需要这个数。
+10. 「`### 设计决策留存` **升为** `## Decision index` 表」（`## Issue inventory` 行）与「由 facet 变 table」（`## Phase inventory` 行）→ 改成「旧 facet 保留为 legacy 声明（`presence: optional`），`## Decision index` 是另一条 `home: section` 的元素」——两条元素并存是 v0.24 的裁定。
+11. 「新增 refKind `decision-id`，与 `phase-id` 同形」与「给决策身份一个 `decision-id`」（`## Issue inventory` 行与 `## Phase inventory` 行各一处）→ 撤掉：`RefKind` 成员集不变（v0.17 撤、v0.19 连带删掉它的三形态）。
+12. 「实测 8/50 相位的入边对不上」→ 删数：本相位注册之后分母已变，且这种比法没有 census 登记面持有它；改成「图的边与依赖格逐行对读，能读出行与行之间的不一致」（条件 + 复跑方式）。
+13. 「字面仅 3% 重合」→ 删数：它没有任何复跑方式，正是 Constraints 拒绝的那种断言；「两个家互不覆盖」由 §3.4 的逐行反例证明，不需要这个数。
 
 注册行是状态，规格变了它就跟着变；不改就是两处各说一套。
 
@@ -312,3 +312,4 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 | v0.23 | 2026-12-03 | 评审 14 的签收轮（`cdd:docs-fix`）：四条裁定逐条核过树上字节，均已由上一版亲手落地（形状种类三类分工连同 `probe2.ts` 的实测 · `## Decision index` 的 `home: section` 与 `^## Decision index$` 整格锚点 · 旧锚点的 face 行保留、改名降为写作纪律 · 「形态」成为第二个搜索点的关键词），只补三处残留 —— §4.2 判据 4 与验收的 `Dependency` 格一行把子句文法说成「从 `Dependency cell` 的声明取」，与同一份规格新写的「自由文本上的文法 declarable 不了、`valuePattern` 降为定位」相反，改成按 §3.1 的字面量持有；§1.2 说「改口」全篇零命中，实测它的命中落在相位行与变更历史里，改成「不中任何决策标题」 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.24 | 2026-12-03 | 计划评审 3 的第 5 条打中规格本身：v0.22/v0.23 说「旧锚点的 **face 行**保留」，而 `FaceMap.#derive` 对「anchor 找不到对应元素」是静默跳过 —— **留 face 行而不留元素等于什么都没留**。改成：`### 设计决策留存` 这个**元素**不退役、变换为 legacy 声明（`presence: "optional"`：声明合法、骨架不发射、契约不拒缺席），与新 `## Decision index` 并存；旧宪章的旧标题因此仍解析到 `registration` 面、不被 `line-coordinate` 拒。§4.1 的退役/新增两张清单随之分开写 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.25 | 2026-12-03 | 评审 15 的全部意见落地（本会话亲手改）：v0.24 的 legacy 变更没传到位三处 —— 验收第 1 项改成**两条元素并存**（旧 facet 保 `presence: optional`、新节是另一条 `home: section` 的元素），并删掉决策侧那个**不存在的 `记录` 格**（四列，地址住 `#` 格）· §1.1 的理由句改成「新旧两条元素并存」而不是「face 行保留」· §6 补第 12 项（两行注册行里「升为表 / 由 facet 变 table」的读数） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.26 | 2026-12-03 | 评审 15 的签收轮（`cdd:docs-fix`）：三条裁定逐条核过树上字节，均已由上一版亲手落地（验收第 1 项的「两条元素并存」与「决策侧没有 `记录` 格」· §1.1 的「新旧两条元素并存」· §6 的 legacy 项），只补一处残留 —— §6 插入 legacy 项时沿用了裁定里的序号，与既有末项重号、又夹在第 9 项与第 10 项之间；编号改成连续（legacy 项紧随第 9 项，其余顺位后移），与 v0.22 那次重排同一条纪律 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

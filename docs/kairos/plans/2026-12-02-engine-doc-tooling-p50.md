@@ -132,7 +132,7 @@ packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispa
 - 写 `.changeset/p50-dispatch-words-engine.md`（枚举：`DispatchTable` 的键域收成一处 · 两条对账的名字与注释 · 零 import 未变）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
 
 #### Acceptance
-`DispatchTable` 的两个面都按一个常量元组派生的并集键住 —— `TargetType` 的成员作为类型的来源只写一次 —— 而值面是字面量、由 `satisfies DispatchTable` 对着那一处检查，且该文件零 import · 两条对账各一行、带规范类型标注、角色在名字与注释里说清，且注释点出它抓不到的那一向（不把对账写成覆盖） · 成对：元组改词 ⇒ `satisfies` 处红；元组删词 ⇒ 两个面各缺一行；`TargetType` 加一个词而不动表 ⇒ 带标注的那一行在表处报 missing property，同一条件下再把它那条标注去掉 ⇒ 同一个错退到 `dispatchSlotOf` 的索引处（读数写进提交信息） · 不新增任何运行期判据（对账的臂是 `pnpm run typecheck`）
+`DispatchTable` 的两个面都按一个常量元组派生的并集键住 —— `TargetType` 的成员作为类型的来源只写一次 —— 而值面是字面量、由 `satisfies DispatchTable` 对着那一处检查，且该文件零 import · 两条对账各一行、带规范类型标注、角色在名字与注释里说清，且注释点出它抓不到的那一向（不把对账写成覆盖） · 成对（**按「谁多了谁少了」写，不按「会不会红」写**）：元组改一个词而值里保留原词 ⇒ `satisfies DispatchTable` 处**多余属性**的红；元组**删**一个词而值保留原行 ⇒ 每个面各**多**一行（同一个红）；元组**加**一个词而值保留原行 ⇒ 每个面各**缺**一行；`TargetType` 加一个词而不动表 ⇒ 带标注的那一行在表处报 missing property，同一条件下再把它那条标注去掉 ⇒ 同一个错退到 `dispatchSlotOf` 的索引处（读数写进提交信息） · 不新增任何运行期判据（对账的臂是 `pnpm run typecheck`）
 
 #### DependsOn
 Task 1
@@ -155,3 +155,4 @@ Task 1
 | v0.11 | 2026-12-02 | `wave-width-at-most-three` 红在「四个任务同层」上（`DependsOn` 层 {1,2,3,4} 超过三）。改的是**结构面**（编排器的写权限）：Task 4 的 `DependsOn` 从 `none` 改成 `Task 1` —— 而这是**真依赖**，不是为过门凑的：Task 4 改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件，且「把六个目标词的键域收成一处」在 fix 面存在之前没有意义；同一层就是对同一文件的双写。层因此是 {1,2,3} · {4}（层宽 3 / 1），派发批次 3 + 1。v0.10 那句「层仍是一层」是错的，同批改写 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.12 | 2026-12-02 | `graph` 红：`self-loop@T4` —— `DependsOn` 块里我把理由写成了散文，而理由里点了 `Task 4`，解析器按 `Task <n>` 取边，于是任务 4 依赖自己。**`DependsOn` 块只放引用**（`Task 1`），理由搬进 `Objective`。这一条是形状教训：一个由解析器读的格，正文里的每个 `Task <n>` 都是一条边 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.13 | 2026-12-02 | 计划评审第五轮的一条 blocker 与三条 warn 全部落进正文：① Task 4 的标题、Objective 与验收第一格按规格 v0.12 改准 —— 收成一处的只有**类型面**，值面是刻意的字面量、正是 `satisfies DispatchTable` 检查的那一侧；成员按 `TargetType` 点名而不写计数，不再声称它们只拼一处 ② 删掉验收里那一格指向冻结规格的「三向表与被否路线都在正文里」，把它真正要的那件事搬进第 3 步的 checkable —— 对账的注释点出它抓不到的那一向，不许写成覆盖 ③ Constraints 的变更清单补上 `--round` 三面与类型面收拢，changeset 账改成随交付叙述（类型面那份由 Task 4 自己声明，汇总不复述） ④ 第 3 步与验收里「位置会移动」那一读法改成一条带前提的顺序实验：加词于词汇 ⇒ 表处报；同条件下再去掉标注 ⇒ 同一个错退到索引处；复原 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-02） |
+| v0.14 | 2026-12-02 | 波次评审（Task 4）第 1 轮的裁定 3 由编排器回填：验收行的成对臂原来写「元组删词 ⇒ 两个面各缺一行」—— **方向反了**（删词让每个面各**多**一行，加词才**缺**一行）。改成按「谁多了谁少了」写四个方向，并写上那条判据句：一条成对臂的方向必须由「谁多了谁少了」写，不能由「会不会红」写（本相位在 `channel-closure` 的假绿态上已栽过一次同类）| Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |

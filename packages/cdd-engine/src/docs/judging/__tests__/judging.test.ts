@@ -162,7 +162,10 @@ const PHASE_ROW_2 =
 const DECISION_ROW =
   "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds | accepted |";
 
-/** A clean overall: every declared section, the four tables, the facets and the decision ledger. */
+/**
+ * A clean overall: every declared section, the table sections (the decision ledger among them) and
+ * the facets.
+ */
 const OVERALL = [
   "---",
   "title: Fixture program",

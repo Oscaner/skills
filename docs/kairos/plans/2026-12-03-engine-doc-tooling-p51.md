@@ -39,7 +39,7 @@ packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
 - 骨架两侧同批：`#renderOverall` 删那两节与 `#dependencyGraph`/两个 probe/`TRUTH_LINES` 的作废行；`#phaseTable` 的行模板换成 `Conclusion` + `Record` 两列、依赖格发子句文法；加索引节的发射（位置在 `## Program charter` 之后）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿；两份**生成物**各自判（不是 grep 源目录：`## Rejected approaches` 在 `phase-spec` 与 `single-spec` 两个注册表里仍是 `recommended`、装配器必须继续为它们发射 —— 源里零命中是判不到的）：`schema get overall … --output skeleton` 的产物里那两个节名零命中，`schema get phase-spec … --output skeleton` 的产物里 `## Rejected approaches` 仍在；`node packages/cdd-engine/src/bin.ts schema get overall docs/kairos/scratch/p51-skel.md --output skeleton` 的产物里新表头逐字节出现、索引节紧随 `## Program charter`
 - 退役 `graphEdge` 这条 walk 的**整条链**：`packages/cdd-engine/src/docs/identity/types.ts` 的 `Walk` 成员 · `selectors.ts` 的 `case`/`#matchesText` 比较/`edgeClass` 形参/`#edgeCandidates`/公有 `edges()`/`Candidate.edgeClass` · `invariants.ts` 里 `CrosslinkInvariant` 的图边循环（删了 `Walk` 成员却不删这些，比较就成了 TS2367 的无重叠比较）· `judging.test.ts` 的 `WALKS` 九项与「每个 walk 在干净夹具上答得出」两条断言—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿
 - 两张登记面同批：解析器加 `## Decision index` 的表记录（`parsed.tables` 里可达）、`OVERALL_TABLE_NAMES` 补 `"Decision index"`；`DOC_FACES.overall` 删两条、给新节补一条 `face: "registration"`；`docs/judging/__tests__` 里带旧四列表头与 `## Dependency graph` 的夹具同批改到新形状（`OVERALL_TABLE_NAMES` 与它们同属一套，不一边一个）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity src/docs/judging` 绿；hollow 面在新表上判得出来（夹具里一条空表红一条）
-- 记下净减读数供收口证据用 —— checkable: 把 `declaredRegistries.overall.elements.length` 的读数写进 Task 8 的收口证据（本文档不复述这个数）
+- 记下净减读数供 Task 8 落笔用 —— checkable: 把 `declaredRegistries.overall.elements.length` 的读数（由 Task 8 写进 `docs/kairos/records/p51.md` 的 `## 结果与证据`；本文档不复述这个数）
 
 #### Acceptance
 四个 graph 元素与 `overall` 的 `Rejected approaches` 不再声明 · `### 设计决策留存` 以 legacy 且 `presence: "optional"` 在册、它那条 face 行仍解析得到 · `## Decision index` 声明齐（`home: section` · 锚点标题 · 四列 · `Status` 格）· 决策 `#` 格与相位 `Record` 格各两半齐全且整格锚点（决策侧没有 `记录` 格） · 三个格元素的**格**选择器与值无关且能定位空格（`/.*/` 一类 —— `/./` 让空格在定位那一步就被滤掉）；已交付字节里它们所挂的决策**行**定位仍要求第一格以链接开头（非链接的 `#` 格会连同整行被 `#matchesText` 丢掉）—— 行定位的放宽与那两条臂由 Task 2 持有，本波不声称 · `Dependency cell` 的 `valuePattern` 是定位 · 表头字节与规格 §2.1 同字 · 骨架两侧同批改完、两份生成物各判各的定界：`schema get overall … --output skeleton` 的产物里那两个节名零命中，`schema get phase-spec … --output skeleton` 的产物里 `## Rejected approaches` 仍在（`docs/skeleton/` 源目录不判 —— 另两个 doc type 仍要发射它） · 解析器与 `OVERALL_TABLE_NAMES` 都登记了新表 · `## Decision index` 的元素槽位**在 `OVERALL` 数组里紧随 `## Program charter`**（不追加到末尾：`SectionOrderInvariant` 按数组序给期望位次） · `docs/judging` 的旧表头与 `## Dependency graph` 夹具同批改准 · `docs/identity` · `docs/skeleton` 与 `docs/judging` 全绿
@@ -211,23 +211,23 @@ Task 3
 ### Task 8: changeset 与全量验证
 
 #### Objective
-两包各一份 `minor` changeset（正文含消费者宪章的迁移说明），跑全量门，并把引擎侧的净减读数写进收口证据。
+两包各一份 `minor` changeset（正文含消费者宪章的迁移说明），跑全量门，并把引擎侧的净减读数写进 `docs/kairos/records/p51.md` 的 `## 结果与证据`。
 
 #### Files
-.changeset/
+.changeset/ · docs/kairos/records/p51.md
 
 #### Consumes
 Task 1–Task 7 的全部改动
 
 #### Produces
-两份 changeset；`pnpm run validate` exit 0；`emit:check` fresh；净减读数
+两份 changeset；`pnpm run validate` exit 0；`emit:check` fresh；净减读数写进 `docs/kairos/records/p51.md` 的 `## 结果与证据`
 
 #### Steps
 - 写 `.changeset/p51-index-engine.md`（元素退役/legacy 变换/新增 · 六条判据与直系条目禁令 · 骨架两侧 · 判据体三句 · 解析器与 hollow 两张登记面）与 `.changeset/p51-index-skills.md`（两技能清单与计数词 · 三个 writer 面的纪律 · 两条通路的纪律：`cdd-design` 的 I2 正面规则、`cdd-spec-writer` 与 `cdd-plan` 的写权两半），正文枚举不写数、含迁移说明 —— checkable: `pnpm exec changeset status` 列出两包与 minor
-- 跑全量门与净减读数 —— checkable: `pnpm run validate` exit 0；`pnpm run emit:check` 报 fresh；`declaredRegistries.overall.elements.length` 的读数写进收口证据（本文档不复述这个数）
+- 跑全量门与净减读数 —— checkable: `pnpm run validate` exit 0；`pnpm run emit:check` 报 fresh；`declaredRegistries.overall.elements.length` 的读数写进 `docs/kairos/records/p51.md` 的 `## 结果与证据`（本文档不复述这个数）
 
 #### Acceptance
-两份 changeset 各点名一包、minor、正文无计数且含迁移说明，覆盖范围逐项对得上规格 Constraints 的「changeset 随交付」那一条枚举 · `pnpm run validate` exit 0 · `emit:check` fresh · 净减读数在收口证据里
+两份 changeset 各点名一包、minor、正文无计数且含迁移说明，覆盖范围逐项对得上规格 Constraints 的「changeset 随交付」那一条枚举 · `pnpm run validate` exit 0 · `emit:check` fresh · 净减读数在 `docs/kairos/records/p51.md` 的 `## 结果与证据` 里
 
 #### DependsOn
 Task 3, Task 5, Task 6, Task 7
@@ -265,3 +265,4 @@ Task 3, Task 5, Task 6, Task 7
 | v0.27 | 2026-12-03 | 结构面由编排器落（评审 12 的第 2 条）：Task 8 的 `DependsOn` 补 `Task 3` —— 按边求闭包原为 {1,2,4,5,6,7}，而 changeset 覆盖的正是 Task 3 的判据体与三份 skill。修复轮按写权拒改这一行（拒得对：`DependsOn` 是结构面），故本行记它的归属 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.28 | 2026-12-03 | 评审 12 的重跑轮（`cdd:docs-fix`）：两条裁定逐条复核，各自在树上归位 —— 第 1 条的 pin 与明账在 v0.26（`shapeOf("Dependency cell").test("") === false` 才是「空即红」的凭据），第 2 条的 `DependsOn` 边由编排器在 v0.27 落在 Task 8。本版只收紧明账的措辞：空依赖格的成对臂归引擎源码面（`judging/__tests__/judging.test.ts`），计划侧记未闭合、不再挂在「另开任务」这句上，闭合以该臂两向实跑为准 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.29 | 2026-12-03 | 结构面由编排器落：Task 6 与 Task 7 的 `DependsOn` 由 `Task 1` 改为 `Task 3` —— 它们原先与**已闭合的 Task 2** 同层，而波次门对「一个静态批次混着闭合与开启的任务」判 `mixed-batch`（一批作为单位闭合）。改后依赖是**真的**：两个任务都与 Task 3 改同一批文件（`docs/skeleton/` · 三份 skill） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.30 | 2026-12-03 | 评审 13 的裁定落地（`cdd:docs-fix`）：**收口证据点名到文件与节** —— 它是相位记录 `docs/kairos/records/p51.md` 的 `## 结果与证据`，不是比喻；简称让落点消失过一次。Task 8 的 `#### Files` 补 `docs/kairos/records/p51.md`（原先只有 `.changeset/`，那截读数没有送达的写面），`Objective` · `Produces` · 第 2 步的 checkable 与 `Acceptance` 四处一律改写成「写进 `docs/kairos/records/p51.md` 的 `## 结果与证据`」；Task 1 最后一组步骤里指回 Task 8 的那半句同步点名同一节，免得再次落到无主之地 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

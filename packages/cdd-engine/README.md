@@ -47,7 +47,7 @@ Each review target selects one criteria body:
 | `plan` (the plan document) | the plan body — URC, spec conformance, verification evidence, claim pins |
 | `overall` (the program charter) | the charter body — see below |
 
-A charter is judged by charter criteria only: each phase's scope is a program increment, the Phase inventory and the dependency graph and the execution order agree, every acceptance cell is decidable when its phase closes, the Non-goals fence the program, the change record records decisions rather than work, and the inventory agrees with the tree. A charter review is never asked for implementation evidence — no typecheck or test-command run, no per-claim `path:line` pin. The two spec-shaped document targets share the one narrative body, so nothing is written twice.
+A charter is judged by charter criteria only: each phase row's conclusion is a program increment, the Phase inventory and its dependency cells and the reasons recorded there agree, every phase row's record names the outcome and evidence its close can decide, the Non-goals fence the program, the change record records decisions rather than work, and the inventory agrees with the tree. A charter review is never asked for implementation evidence — no typecheck or test-command run, no per-claim `path:line` pin. The two spec-shaped document targets share the one narrative body, so nothing is written twice.
 
 ### Fix dispositions
 

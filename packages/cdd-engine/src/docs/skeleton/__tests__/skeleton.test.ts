@@ -358,3 +358,106 @@ describe("a filled plan still declares its files", () => {
     expect(reds.length).toBeGreaterThan(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// a filled overall still closes its contract
+// ---------------------------------------------------------------------------
+
+/** The coordinate a filled overall is judged under — a charter names no parent. */
+const OVERALL_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
+
+/** The generated charter points at no real record: its sample targets are placeholder-shaped
+ *  (`<...>`), which both link judgments skip — a suggestion must not resolve. This world
+ *  therefore registers NO coordinate at all: `read` answers null and `exists` answers false for
+ *  every path, sample targets included. The arm proves what the acceptance names — a filled
+ *  skeleton still closes its contract in a world holding none of the records its rows name — and
+ *  the pair below (`the bare spelling`) is what keeps that proof from being the world's gift: a
+ *  world that manufactures the sample coordinates makes the same arm green for a skeleton whose
+ *  sample rows lost the placeholder brackets. A record is never a document: the world holds no
+ *  `doc-type` for it, so it enters no scan. */
+const overallWorld = () => ({
+  documents: () => [],
+  read: () => null,
+  exists: () => false,
+  list: () => [],
+  roots: () => ({
+    overalls: "docs/kairos/overalls" as RepoPath,
+    specs: "docs/kairos/specs" as RepoPath,
+    plans: "docs/kairos/plans" as RepoPath,
+  }),
+  complete: () => true,
+});
+
+/** The legal value each charter fill slot takes — the "fill by slot" act over the overall's
+ *  slots, never a sample document. */
+const OVERALL_FILLS: Readonly<Record<string, string>> = {
+  title: "Filled charter",
+  slug: "2026-01-15-filled-charter",
+  author: "author",
+  "document-scope": "The one program this charter describes.",
+  "goal-description": "One capability the program gains.",
+  "non-goal-description": "No second program.",
+  "cross-cutting-description": "One rule every phase keeps.",
+  "decision-title": "The first decision",
+  "decision-ruling": "one line asserts",
+  "issue-title": "the first issue",
+  "phase-name": "The first phase",
+  conclusion: "The program gains one capability.",
+  "boundary-rule": "One boundary the program keeps.",
+  constraint: "one constraint",
+  "maintenance-note": "one note",
+  summary: "first",
+};
+
+describe("a filled overall still closes its contract", () => {
+  const judgeOverall = (bytes: string) =>
+    documentsWith({ world: overallWorld() }).documents.judge({
+      docKey: "overall",
+      path: OVERALL_TARGET,
+      content: fillSlots(bytes, OVERALL_FILLS),
+    });
+
+  it("fills every slot into a charter the whole contract judges to zero findings", () => {
+    const skeleton = documentsWith().documents.skeletonOf("overall");
+    // A real fill: no placeholder survives, so the zero below is about the filled document
+    // and not about a holder exemption swallowing the slots.
+    expect(fillSlots(skeleton, OVERALL_FILLS)).not.toContain(":::fill");
+    expect(fillSlots(skeleton, OVERALL_FILLS)).not.toContain("<overall-slug>");
+    expect(judgeOverall(skeleton)).toEqual([]);
+  });
+
+  it("reds `file-existence` on the sample targets once their brackets go — the pair", () => {
+    // The arm above is green BECAUSE the sample targets are placeholder-shaped: both link
+    // judgments skip a placeholder before they judge, so the world needs no record. Strip the
+    // brackets — the spelling a sample row carries if the exemption is ever read as permission —
+    // and the same world reds every sample target. Without this half the zero above would also
+    // hold for a skeleton that names files (a fixture that answered `exists` for the sample
+    // coordinates would hide exactly this).
+    const skeleton = documentsWith().documents.skeletonOf("overall");
+    const filled = fillSlots(skeleton, OVERALL_FILLS);
+    const bare = filled
+      .replaceAll("(<docs/kairos/records/", "(docs/kairos/records/")
+      .replaceAll(".md>)", ".md)");
+    expect(bare).not.toBe(filled);
+    const existence = judgeOverall(bare).filter((finding) => finding.kind === "file-existence");
+    expect(existence.map((finding) => finding.field).sort()).toEqual([
+      "Decision index",
+      "Phase inventory · P1",
+      "Phase inventory · P2",
+    ]);
+  });
+
+  it("is refused once one column's bytes leave the declared shape — the pair", () => {
+    // The shape is IN the row: the index's `Status` cell is one of the three declared words,
+    // so a filled value that reads as prose is a shape the contract refuses. The arm names
+    // the column it broke, so a future widening of that cell cannot pass silently.
+    const skeleton = documentsWith().documents.skeletonOf("overall");
+    const broken = fillSlots(skeleton, OVERALL_FILLS).replace(
+      "| accepted |",
+      "| accepted（legacy） |",
+    );
+    expect(broken).not.toBe(fillSlots(skeleton, OVERALL_FILLS));
+    const reds = judgeOverall(broken);
+    expect(reds.map((finding) => finding.field)).toContain("Status cell");
+  });
+});

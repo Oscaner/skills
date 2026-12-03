@@ -2,8 +2,8 @@
 // The four parse faces: one class per document type, each extracting structure into a
 // typed record and deciding nothing.
 //
-//   overall      → the four tables (File paths · Issue inventory · Phase inventory ·
-//                  Change history) and the chain root's anchor set;
+//   overall      → its declared table sections (File paths · Issue inventory · Phase
+//                  inventory · Decision index · Change history) and the chain root's anchor set;
 //   plan         → the `### Task N:` blocks and their reserved fields, plus the shared
 //                  change register;
 //   phase-spec   → the `## Design` double layer (groups + items) and the head's chain
@@ -70,6 +70,9 @@ export interface ChainPhase {
   readonly designCell: string;
   /** The Implementation-plan cell text (link tokens). */
   readonly planCell: string;
+  /** The Record cell text (link tokens) — the phase's record address, resolved by the same
+   *  chain read as the two document cells. */
+  readonly recordCell: string;
   /** The Dependency cell text. */
   readonly dependencyCell: string;
 }
@@ -93,7 +96,7 @@ export interface ChainRoot {
   readonly phases: readonly ChainPhase[];
 }
 
-/** The overall parse record — the head, the four tables and the chain root. */
+/** The overall parse record — the head, the table sections and the chain root. */
 export interface OverallParsed {
   readonly docType: "overall";
   /** The typed head, or null when parsed without one. */
@@ -107,6 +110,7 @@ export interface OverallParsed {
     readonly "File paths": ParsedTable;
     readonly "Issue inventory": ParsedTable;
     readonly "Phase inventory": ParsedTable;
+    readonly "Decision index": ParsedTable;
     readonly "Change history": ParsedTable;
   };
   /** The cross-doc chain root (its Phase-inventory rows are the anchor set). */
@@ -295,7 +299,7 @@ export abstract class DocParser<P extends ParsedDoc> {
 }
 
 /**
- * OverallParser — the charter: the four tables and the chain's anchor set.
+ * OverallParser — the charter: the table sections and the chain's anchor set.
  */
 export class OverallParser extends DocParser<OverallParsed> {
   readonly docTypeName = "overall" as const;
@@ -305,6 +309,7 @@ export class OverallParser extends DocParser<OverallParsed> {
       "File paths": this.tableSection(tree, "## File paths"),
       "Issue inventory": this.tableSection(tree, "## Issue inventory"),
       "Phase inventory": this.tableSection(tree, "## Phase inventory"),
+      "Decision index": this.tableSection(tree, "## Decision index"),
       "Change history": this.tableSection(tree, "## Change history"),
     };
     return {
@@ -321,7 +326,9 @@ export class OverallParser extends DocParser<OverallParsed> {
     };
   }
 
-  /** The Phase-inventory rows as chain phases — header-driven column mapping. */
+  /** The Phase-inventory rows as chain phases — header-driven column mapping. The header is
+   *  not taken on trust: `phase-inventory-row-shape` holds it to the declared column set, so
+   *  a stale name reds there instead of answering "" here and switching two faces off. */
   #phaseRows(table: ParsedTable): ChainPhase[] {
     if (table.headerRow === null) return [];
     const columns = new Map<string, number>();
@@ -331,6 +338,7 @@ export class OverallParser extends DocParser<OverallParsed> {
     if (columns.get("phase") === undefined) return [];
     const design = columns.get("design spec");
     const plan = columns.get("implementation plan");
+    const record = columns.get("record");
     const dependency = columns.get("dependency");
     const phases: ChainPhase[] = [];
     for (const row of table.rows) {
@@ -340,6 +348,7 @@ export class OverallParser extends DocParser<OverallParsed> {
         id,
         designCell: design === undefined ? "" : (row[design] ?? ""),
         planCell: plan === undefined ? "" : (row[plan] ?? ""),
+        recordCell: record === undefined ? "" : (row[record] ?? ""),
         dependencyCell: dependency === undefined ? "" : (row[dependency] ?? ""),
       });
     }

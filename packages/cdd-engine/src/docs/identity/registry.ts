@@ -132,13 +132,6 @@ class Loc {
         : { from: Loc.ROOT, walk: "taskStep", when };
     return match === undefined ? location : { ...location, match };
   }
-
-  /** One dependency-graph edge — a `hard` / `soft` class literal or a line pattern. */
-  static graphEdge(match?: "hard" | "soft" | RegExp): ElementLocation {
-    return match === undefined
-      ? { from: Loc.ROOT, walk: "graphEdge" }
-      : { from: Loc.ROOT, walk: "graphEdge", match };
-  }
 }
 /** The declaration clause every registry table satisfies: one row states EVERY element
  *  field, except the `skeleton` cell, which stays optional so a row that emits its key writes
@@ -147,7 +140,7 @@ class Loc {
 type RegistryRow = Required<Omit<RegistryElement, "skeleton">> & Pick<RegistryElement, "skeleton">;
 
 const OVERALL = [
-  // overall — the charter: its head block, its charter facets and its four tables.
+  // overall — the charter: its head block, its charter facets and its table sections.
   // Header block — YAML front-matter keys (a frontmatter-home anchor IS the
   // front-matter key name; the value patterns are scalar shapes, §2.3).
   {
@@ -227,6 +220,21 @@ const OVERALL = [
     home: "section",
     selector: Loc.heading("## Program charter"),
   },
+  // The decision ledger of the charter — the index whose rows carry one assertion each, with
+  // the reasoning living in the linked record file. Declared RECOMMENDED (the skeleton shows
+  // the position, the contract never refuses its absence): every overall document that
+  // predates this section legitimately lacks it, so `required` would refuse the whole corpus.
+  // The slot sits HERE, right after `## Program charter`: `SectionOrderInvariant` reads the
+  // `## ` anchors in registry order, so appending it would report an order fallback for
+  // every later section.
+  {
+    anchor: "## Decision index",
+    presence: "recommended",
+    valuePattern: "^## Decision index$",
+    refKind: "none",
+    home: "section",
+    selector: Loc.heading("## Decision index"),
+  },
   {
     anchor: "## Issue inventory",
     presence: "required",
@@ -244,31 +252,12 @@ const OVERALL = [
     selector: Loc.heading("## Phase inventory"),
   },
   {
-    anchor: "## Dependency graph",
-    presence: "required",
-    valuePattern: "^## Dependency graph( \\(ASCII\\))?$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Dependency graph"),
-  },
-  {
     anchor: "## Boundary rules",
     presence: "required",
     valuePattern: "^## Boundary rules$",
     refKind: "none",
     home: "section",
     selector: Loc.heading("## Boundary rules"),
-  },
-  // The alternative surface — RECOMMENDED: the skeleton emits the section so the author
-  // sees the position, while no judgment requires it (an author may delete the whole
-  // section and the document still passes).
-  {
-    anchor: "## Rejected approaches",
-    presence: "recommended",
-    valuePattern: "^## Rejected approaches$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Rejected approaches"),
   },
   // The constraint surface (Form A delta-only) — the retired overall Constraints
   // header bullet normalised to the body section + its delta bullet (the body
@@ -334,11 +323,14 @@ const OVERALL = [
     home: "facet",
     selector: Loc.heading("### Cross-cutting"),
   },
-  // The registration ledger of the charter — declared OPTIONAL on purpose: every
-  // overall document that predates this element legitimately lacks it, so a required
-  // declaration would refuse the whole corpus. Its `valuePattern` is a PREFIX (the
-  // corpus writes a dated suffix after the heading), so a suffixed heading still
-  // resolves — the judgment reads the pattern, never the anchor literal.
+  // The LEGACY registration facet of the charter — `### 设计决策留存`. It keeps its
+  // OPTIONAL declaration and its `registration` face row on purpose: the decision index
+  // above is the surface an author writes today, and this facet is what an earlier charter
+  // still carries. `FaceMap.#derive` silently skips a face row whose anchor names no
+  // element, so retiring the element would retire the role with it and turn the old
+  // heading's `path:line` lines into prose-shape findings. Its `valuePattern` is a PREFIX
+  // (the corpus writes a dated suffix after the heading), so a suffixed heading resolves —
+  // the judgment reads the pattern, never the anchor literal.
   {
     anchor: "### 设计决策留存",
     presence: "optional",
@@ -412,12 +404,12 @@ const OVERALL = [
     anchor: "Phase inventory columns",
     presence: "required",
     valuePattern:
-      "^\\| # \\| Phase \\| Scope \\| Design spec \\| Implementation plan \\| Acceptance criteria \\| Dependency \\|$",
+      "^\\| # \\| Phase \\| Conclusion \\| Design spec \\| Implementation plan \\| Record \\| Dependency \\|$",
     refKind: "none",
     home: "table",
     selector: Loc.table(
       Loc.heading("## Phase inventory"),
-      /^\| # \| Phase \| Scope \| Design spec \| Implementation plan \| Acceptance criteria \| Dependency \|$/,
+      /^\| # \| Phase \| Conclusion \| Design spec \| Implementation plan \| Record \| Dependency \|$/,
     ),
   },
   {
@@ -466,43 +458,100 @@ const OVERALL = [
       4,
     ),
   },
+  // The phase row's record address — the `Record` column the `Conclusion` / `Scope` swap
+  // introduced. Two halves: the `markdown-link` ref kind plus the whole-cell anchored link
+  // shape. `refKind` alone is a label (the judgment plane holds no refKind → shape map), so
+  // the shape lives in `valuePattern`; the CELL match is value-independent (`/.*/`) so an
+  // EMPTY cell is located too, and the anchored shape then runs on the blank arm — `/./`
+  // locates no empty cell, which would leave that arm permanently green.
+  {
+    anchor: "Phase record cell",
+    presence: "required",
+    valuePattern: "^\\[[^\\]]+\\]\\([^)]+\\)$",
+    refKind: "markdown-link",
+    home: "table",
+    selector: Loc.cell(
+      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
+      /.*/,
+      6,
+    ),
+  },
+  // The dependency cell carries a clause grammar whose annotations are free text, so its
+  // shape is NOT declarable here: `valuePattern` bans the empty cell only (`^.+$`) and says
+  // nothing about the grammar — a pattern shaped like the grammar would red every legal
+  // annotation. It is not a dead declaration: the selector is value-independent (`.*`), so a
+  // blank cell is located too, and the `domain` face judges exactly one thing in this column —
+  // the cell is not empty. That is also why `^.+$` may not be dropped: a blank dependency cell
+  // slips past both halves at once, the grammar holding over zero clauses being vacuous. The
+  // clause grammar has exactly one home: the rule that reads the RAW cell text.
   {
     anchor: "Dependency cell",
     presence: "required",
-    valuePattern: "^P\\d+(\\.\\d+)*\\s*->",
+    valuePattern: "^.+$",
     refKind: "phase-id",
     home: "table",
     selector: Loc.cell(
       Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^P\d+(\.\d+)*\s*->/,
+      /.*/,
       7,
     ),
   },
-  // Dependency graph edges + legend.
+  // Decision index table — the charter's decision ledger. Every row here is RECOMMENDED for
+  // the same reason the section row is: the skeleton emits the slot (only `required` and
+  // `recommended` generate one), while an overall document written before this section is
+  // never refused. The `#` cell is the marker AND the address: the cell must BE one link
+  // (whole-cell anchored — an unanchored pattern accepts `见 [D5](…)`), and the identity
+  // token declares the row's leading bracketed marker without constraining its spelling.
+  //
+  // The three CELL elements below locate by TABLE AND COLUMN only — their row locator
+  // carries no match. A row filter shaped like a link would drop every row whose first cell
+  // is blank or prose BEFORE the cell walk ran, so the whole-cell shapes would never execute
+  // on exactly the cells they exist to judge. `Loc.row`'s default `tableBody` guard keeps the
+  // header row out of the candidates, and `Decision row` stays the VALUE-SHAPED table locator
+  // (a `table` walk carries no such guard), so the first cell's shape is judged once by
+  // `Decision link cell` and never a second time by a row element.
   {
-    anchor: "Hard edge",
-    presence: "required",
-    valuePattern: "^P\\d+(\\.\\d+)*\\s*->\\s*P\\d+(\\.\\d+)*",
-    refKind: "phase-id",
-    home: "graph",
-    selector: Loc.graphEdge("hard"),
-  },
-  {
-    anchor: "Soft edge",
-    presence: "optional",
-    valuePattern: "^P\\d+(\\.\\d+)*\\s*->\\s*P\\d+(\\.\\d+)*\\s*\\(?\\s*soft\\s*\\)?",
-    refKind: "phase-id",
-    home: "graph",
-    selector: Loc.graphEdge("soft"),
-  },
-  {
-    anchor: "Graph legend",
-    presence: "required",
-    valuePattern:
-      "^(?:- )?`?->\\s*(?:\\(soft\\))?\\s*`? = hard block|^(?:- )?`?->\\s*\\(soft\\)\\s*`? = suggestion only",
+    anchor: "Decision index columns",
+    presence: "recommended",
+    valuePattern: "^\\| # \\| Decision \\| Ruling \\| Status \\|$",
     refKind: "none",
-    home: "graph",
-    selector: Loc.graphEdge(/->`?\s*=\s*hard block/),
+    home: "table",
+    selector: Loc.table(
+      Loc.heading("## Decision index"),
+      /^\| # \| Decision \| Ruling \| Status \|$/,
+    ),
+  },
+  {
+    anchor: "Decision row",
+    presence: "recommended",
+    valuePattern: "^\\|\\s*\\[[^\\]]+\\]\\(",
+    refKind: "markdown-link",
+    home: "table",
+    selector: Loc.table(Loc.heading("## Decision index"), /^\|\s*\[[^\]]+\]\(/),
+  },
+  {
+    anchor: "Decision id token",
+    presence: "recommended",
+    valuePattern: "^\\[[^\\]]+\\]",
+    refKind: "markdown-link",
+    home: "table",
+    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 1),
+  },
+  {
+    anchor: "Decision link cell",
+    presence: "recommended",
+    valuePattern: "^\\[[^\\]]+\\]\\([^)]+\\)$",
+    refKind: "markdown-link",
+    home: "table",
+    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 1),
+  },
+  {
+    anchor: "Status cell",
+    presence: "recommended",
+    valuePattern: "^(accepted|superseded|deprecated)$",
+    refKind: "none",
+    home: "table",
+    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 4),
   },
   // File paths artifact table.
   {
@@ -1242,17 +1291,17 @@ export const declaredRegistries: DeclaredRegistries = {
 
 /** The whole face map, per document type. Its domain is the ONE formula §1.1 states:
  *  every registry element whose anchor STARTS with a heading literal (`## ` · `### ` ·
- *  `#### `). List items, token anchors, table rows, front-matter keys and graph edges are
+ *  `#### `). List items, token anchors, table rows and front-matter keys are
  *  outside it — their role follows the section they sit in, so they owe no row. */
 export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
   overall: [
     { anchor: "## Document scope", face: "decision" },
     { anchor: "## Program charter", face: "decision" },
+    { anchor: "## Decision index", face: "registration" },
     { anchor: "### Goal", face: "decision" },
     { anchor: "### Non-goals", face: "decision" },
     { anchor: "### Cross-cutting", face: "decision" },
     { anchor: "## Boundary rules", face: "decision" },
-    { anchor: "## Rejected approaches", face: "decision" },
     { anchor: "## Constraints", face: "decision" },
     { anchor: "## Maintenance", face: "decision" },
     { anchor: "## File paths", face: "registration" },
@@ -1260,7 +1309,6 @@ export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
     { anchor: "#### [MFRBEN] group", face: "registration" },
     { anchor: "#### Upstream Endorsements", face: "registration" },
     { anchor: "## Phase inventory", face: "registration" },
-    { anchor: "## Dependency graph", face: "registration" },
     { anchor: "### 设计决策留存", face: "registration" },
     { anchor: "## Change history", face: "record" },
   ],
@@ -1331,6 +1379,14 @@ export class FaceMap {
   /** The derived rows, in declaration order (document type, then declared order). */
   static readonly ROWS: readonly FaceRow[] = FaceMap.#derive();
 
+  /** The derived rows over an INJECTED registry set — the same derivation the static ROWS
+   *  answer, with the element table replaced. A caller hands a doctored set to ask what
+   *  REMOVING an element reports: `#derive` joins the two tables, so a face row whose anchor
+   *  names no element derives no row and the element's role disappears with it. */
+  static rows(registries: DeclaredRegistries = declaredRegistries): readonly FaceRow[] {
+    return FaceMap.#derive(DOC_FACES, registries);
+  }
+
   /** The role of one heading line in one document type's face map. The INNERMOST
    *  matching element wins (a `####` field over the `### Task N:` block containing it). A
    *  heading no element places INHERITS the role of its nearest registered ancestor —
@@ -1341,19 +1397,31 @@ export class FaceMap {
     heading: string,
     ancestors: readonly string[] = [],
   ): DocFace | "unmapped" {
-    const own = FaceMap.#matchOf(docType, FaceMap.#normalize(heading));
+    return FaceMap.roleIn(FaceMap.ROWS, docType, heading, ancestors);
+  }
+
+  /** The role of one heading line over INJECTED rows — the same innermost-wins and
+   *  inheritance rule `roleOf` applies to the declared map, so a doc judgment reads the
+   *  rows its own injected registries derive. */
+  static roleIn(
+    rows: readonly FaceRow[],
+    docType: DocType,
+    heading: string,
+    ancestors: readonly string[] = [],
+  ): DocFace | "unmapped" {
+    const own = FaceMap.#matchOf(rows, docType, FaceMap.#normalize(heading));
     if (own !== undefined) return own.face;
     for (const ancestor of ancestors) {
-      const inherited = FaceMap.#matchOf(docType, FaceMap.#normalize(ancestor));
+      const inherited = FaceMap.#matchOf(rows, docType, FaceMap.#normalize(ancestor));
       if (inherited !== undefined) return inherited.face;
     }
     return "unmapped";
   }
 
   /** The innermost row of one document type that places a normalized heading line. */
-  static #matchOf(docType: DocType, line: string): FaceRow | undefined {
+  static #matchOf(rows: readonly FaceRow[], docType: DocType, line: string): FaceRow | undefined {
     let winner: FaceRow | undefined;
-    for (const row of FaceMap.ROWS) {
+    for (const row of rows) {
       if (row.docType !== docType) continue;
       if (!row.headingMatch.test(line)) continue;
       if (winner === undefined || FaceMap.#levelOf(row.anchor) > FaceMap.#levelOf(winner.anchor)) {
@@ -1392,10 +1460,11 @@ export class FaceMap {
    *  uncovered, which is the loud face, never a role about nothing. */
   static #derive(
     declaration: Readonly<Record<DocType, readonly DocFaceEntry[]>> = DOC_FACES,
+    registries: DeclaredRegistries = declaredRegistries,
   ): readonly FaceRow[] {
     const rows: FaceRow[] = [];
     for (const docType of DOC_TYPE_VALUES) {
-      const elements = declaredRegistries[docType].elements;
+      const elements = registries[docType].elements;
       for (const entry of declaration[docType]) {
         const element = elements.find((candidate) => candidate.anchor === entry.anchor);
         if (element === undefined) continue;

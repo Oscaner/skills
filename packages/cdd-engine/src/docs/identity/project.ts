@@ -236,7 +236,7 @@ export type SlotKind =
    *  (a literal `N` would puncture the declared digit-shaped value pattern). */
   | "numeric-heading"
   /** A pattern-typed truth row — an enum domain's true literal (the `doc-type`
-   *  key) or a graph row (hard edge / legend) — a conforming row, not a fill. */
+   *  key) — a conforming row, not a fill. */
   | "generator-truth"
   /** A table column-header row. */
   | "table-header"
@@ -577,14 +577,13 @@ export class Projector {
    *                       literal `N` (a literal `N` punctures the declared
    *                       digit-shaped value pattern);
    *   · generator-truth — a pattern-typed value row: a fully-anchored enum domain
-   *                       (the `doc-type` key's closed `DOC_TYPE_VALUES` set) or a
-   *                       graph row (hard edge / legend conforming lines);
+   *                       (the `doc-type` key's closed `DOC_TYPE_VALUES` set);
    *   · table-header / table-row / scaffold — the table column headers, the data
    *                       rows and the fixed scaffold rows (the version line, the
    *                       table version/date tokens, the fixed structure headings);
    *   · content        — the remaining free-text value positions — the ONLY
    *                       `:::fill` landing class (pure content slots carry zero
-   *                       fully-anchored enum / graph elements).
+   *                       fully-anchored enum elements).
    */
   #skeletonSlotOf(element: DerivedElement): SlotKind {
     // The link-typed anchor slots are the front-matter slug references (the
@@ -604,15 +603,12 @@ export class Projector {
     // The front-matter version and date rows are fixed scaffold — the same class
     // as the table version/date tokens.
     if (element.anchor === "version" || element.anchor === "date") return "scaffold";
-    if (element.home === "graph" || Projector.#isEnumPattern(element.valuePattern))
-      return "generator-truth";
+    if (Projector.#isEnumPattern(element.valuePattern)) return "generator-truth";
     if (element.home === "table") {
       if (element.anchor.endsWith(" columns")) return "table-header";
       if (element.anchor.endsWith(" row")) return "table-row";
-      // The dependency cell is a free-text cell value (`:::fill` — a P->P shape to
-      // fill, not a structural token) — every other table token (version / date /
-      // phase id) is fixed scaffold.
-      if (element.anchor === "Dependency cell") return "content";
+      // Every table token (version / date / phase id / status / record address) is fixed
+      // scaffold — the value is a true literal of its declared domain, never a fill.
       return "scaffold";
     }
     // The front-matter content keys (the title plus the other free-text head

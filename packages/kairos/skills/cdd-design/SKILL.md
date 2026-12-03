@@ -54,10 +54,10 @@ flowchart TD
 
 ### `run-cdd-charter · sync`
 
-- **Do**: Run the charter sync variant of the parameterized writer — the phase registration as a four-table sync of the parent overall (issue inventory / phase inventory / dependency graph / version bump + change history), then flow back to `phase-registered?` for the re-judge — the landed registry entry routes the re-entry, not a re-import. Registration reflow — not the terminal overall write (`run-cdd-charter` is)
+- **Do**: Run the charter sync variant of the parameterized writer — the phase registration as a sync of the parent overall (issue inventory / phase inventory / version bump + change history), then flow back to `phase-registered?` for the re-judge — the landed registry entry routes the re-entry, not a re-import. Registration reflow — not the terminal overall write (`run-cdd-charter` is)
 - **Read**: the parent overall
 - **Exit**: Sync landed → `phase-registered?`
-- **Fail**: four-table sync inconsistent → BLOCKED (overall-sync-failed)
+- **Fail**: overall sync inconsistent → BLOCKED (overall-sync-failed)
 
 ### `run-grilling-session`
 
@@ -75,14 +75,14 @@ flowchart TD
 
 ### `run-cdd-spec`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent overall's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent overall's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the phase and decision records carry the reasoning behind them
 - **Read**: grilling output + exploration context
 - **Exit**: Handoff executed → `handoff-next`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
 
 ### `run-cdd-charter`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the overall target; that program runs in this session and lands the document's front-matter `slug:` — an overall declares no `program:` (it is the program)
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the overall target; that program runs in this session and lands the document's front-matter `slug:` — an overall declares no `program:` (it is the program). The charter follows one discipline — one line asserts, the record explains: a phase row asserts the identity, the conclusion, the status and the relation, and its record explains what the phase was for and what proved it done; a decision row asserts the marker, the decision, the ruling and the status, and its record explains why
 - **Read**: grilling output + parent overall (oversized phase-within-program case)
 - **Exit**: Handoff executed → `handoff-phase-design`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
@@ -106,7 +106,7 @@ flowchart TD
 | # | Invariant |
 |---|---|
 | I1 | **Design first** — zero implementation dispatch: no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation |
-| I2 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; a fix commit opens a new review, never a re-run of a closed one |
+| I2 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; a fix commit opens a new review, never a re-run of a closed one. Two lanes, and no borrowing between them: a decision the human states lands on the page, because it exists nowhere else; a finding a review names lands in the sidecar and is applied by the fix round, because an in-place edit moves the document's digest away from the review that recorded it — the engine answers `doc-drift` and hands the same face back on the next dispatch, so the shortcut costs a round and changes nothing |
 | I3 | **Spec commit discipline** — spec approved = commit immediately; do not wait for dev merge (enforced inside the spec-writer flows) |
 | I4 | **Mid-Flight Backfill** — a user-raised backfill of overall/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **commit on its own** — a standalone change, never mixed with implementation commits; (3) **pause the loop until clean** — an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED); (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
 
@@ -118,5 +118,5 @@ flowchart TD
 | Phase inventory missing / unparseable | BLOCKED (overall-sync-failed) | Registration gate cannot run |
 | Registering with predecessor Design spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |
 | A `phase-within-program` path producing a `single-spec` | BLOCKED (stop before the write, re-judge the ownership) | Shape contradicts ownership |
-| Four-table sync inconsistent | BLOCKED (overall-sync-failed) | Refuse to register an inconsistent phase |
+| Overall sync inconsistent | BLOCKED (overall-sync-failed) | Refuse to register an inconsistent phase |
 | Completed round with no `next:` line (not BLOCKED/TIMEOUT) | HARD_ERROR — report the carried reason, re-run the same command to continue | No dispatchable next |

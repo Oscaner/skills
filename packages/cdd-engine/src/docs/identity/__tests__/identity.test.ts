@@ -15,7 +15,13 @@
 //   · the `SKILL.md` anatomy contract is one declaration, readable as data;
 //   · the four parse faces extract what the grammar holds (a task block, a design group,
 //     a phase row) and nothing more — including the rows a blank line detaches from
-//     their table, which mdast reports as no table node at all.
+//     their table, which mdast reports as no table node at all;
+//   · each column-sequence constant the judging face's table-shape arm judges a header by
+//     equals the columns its declaration spells — the constant is a reader of the
+//     declaration, never a second home for the column order;
+//   · every table element whose value shape is one literal header line LOCATES that table on a
+//     clean fixture — the roster is derived from the registries, so a table that declares a
+//     header joins the arm without an edit here.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -25,6 +31,8 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
+import { DECISION_INDEX_COLUMNS, PHASE_INVENTORY_COLUMNS } from "../../judging/invariants.ts";
+import { SelectorEngine } from "../../judging/selectors.ts";
 import {
   type DesignGroup,
   docTypeParsers,
@@ -37,7 +45,12 @@ import { Projector } from "../project.ts";
 import { DOC_FACES, declaredRegistries, FaceMap, isLegalSlug } from "../registry.ts";
 import { SKILL_ANATOMY } from "../skill-anatomy.ts";
 import { Translator } from "../translate.ts";
-import { type DeclaredRegistries, DOC_TYPE_VALUES, type DocType } from "../types.ts";
+import {
+  type DeclaredRegistries,
+  DOC_TYPE_VALUES,
+  type DocType,
+  type RegistryElement,
+} from "../types.ts";
 
 /** The engine package root — the `src/**` scans' basis. */
 const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -123,9 +136,9 @@ const OVERALL_BODY = [
   "prose",
   "",
   "## Phase inventory",
-  "| Phase | Design spec | Implementation plan | Dependency |",
-  "| --- | --- | --- | --- |",
-  "| P1 | [spec](docs/kairos/specs/p1.md) | [plan](docs/kairos/plans/p1.md) | none |",
+  "| Phase | Design spec | Implementation plan | Record | Dependency |",
+  "| --- | --- | --- | --- | --- |",
+  "| P1 | [spec](docs/kairos/specs/p1.md) | [plan](docs/kairos/plans/p1.md) | [record](docs/kairos/records/p1.md) | none |",
   "",
   "## Change history",
   "| Version | date | summary | author |",
@@ -229,13 +242,16 @@ describe("the registry and the doc faces", () => {
     expect(FaceMap.roleOf("phase-spec", "## Rejected approaches")).toBe("decision");
   });
 
-  it("emits the alternative surface into the three document faces and never into the plan", () => {
+  it("emits the alternative surface into the two prose faces and into neither ledger", () => {
     const projector = new Projector(declaredRegistries);
     const slotsOf = (type: DocType): readonly string[] =>
       projector.skeleton()[type].slots.map((slot) => slot.anchor);
-    for (const type of ["overall", "phase-spec", "single-spec"] as const) {
+    for (const type of ["phase-spec", "single-spec"] as const) {
       expect(slotsOf(type)).toContain("## Rejected approaches");
     }
+    // The charter's rejected approaches moved into the decision records, and the plan owns no
+    // such surface at all — one retired declaration, one never-declared one.
+    expect(slotsOf("overall")).not.toContain("## Rejected approaches");
     expect(slotsOf("plan")).not.toContain("## Rejected approaches");
     // The emitted slot is the declared `recommended` cell, not a `required` reclassification.
     const slot = projector
@@ -288,6 +304,233 @@ describe("the six projections", () => {
     expect(base).toContain("## Constraints");
     expect(moved).not.toContain("## Constraints");
     expect(moved.length).toBe(base.length - 1);
+  });
+});
+
+/** The overall registry row of one anchor — the declaration face under test. */
+const overallElement = (anchor: string) =>
+  declaredRegistries.overall.elements.find((element) => element.anchor === anchor);
+
+/** One element's declared value shape, compiled — the shape a cell's raw text is judged on. */
+const shapeOf = (anchor: string): RegExp => {
+  const element = overallElement(anchor);
+  if (element?.valuePattern === undefined) throw new Error(`no declared shape for ${anchor}`);
+  return new RegExp(element.valuePattern);
+};
+
+/** One element's selector match, when the declaration carries one. */
+const matchOf = (anchor: string): RegExp => {
+  const match = overallElement(anchor)?.selector.match;
+  if (!(match instanceof RegExp)) throw new Error(`no pattern selector on ${anchor}`);
+  return match;
+};
+
+/** The cell sequence a column-line declaration spells: the literal header it anchors, split on
+ *  the ESCAPED pipes the source form writes it with. */
+const columnsOf = (anchor: string): string[] => {
+  const segments = shapeOf(anchor).source.split("\\|");
+  // `^\| a \| b \|$` — the first and the last segment are the two anchors together with the
+  // table's outer pipes, never a cell.
+  return segments.slice(1, -1).map((cell) => cell.trim());
+};
+
+/** The Phase-inventory column header of the index-based charter — joined from the declared
+ *  sequence, so the header has no literal copy here to drift from it. */
+const PHASE_HEADER = `| ${PHASE_INVENTORY_COLUMNS.join(" | ")} |`;
+
+/** The decision index's column header, joined from its own declared sequence — the same
+ *  construction as `PHASE_HEADER`, one table over. */
+const DECISION_HEADER = `| ${DECISION_INDEX_COLUMNS.join(" | ")} |`;
+
+describe("the index-based charter's declarations", () => {
+  it("retires the graph surface and the charter's rejected-approaches section", () => {
+    for (const retired of [
+      "## Dependency graph",
+      "Hard edge",
+      "Soft edge",
+      "Graph legend",
+      "## Rejected approaches",
+    ]) {
+      expect(overallElement(retired)).toBeUndefined();
+    }
+    // The legacy facet survives: it is what a charter written before the index still carries,
+    // and its face row needs the element to keep resolving the old heading's role.
+    expect(overallElement("### 设计决策留存")?.presence).toBe("optional");
+  });
+
+  it("declares the index right after the charter, recommended rather than required", () => {
+    const index = overallElement("## Decision index");
+    expect(index?.home).toBe("section");
+    expect(index?.presence).toBe("recommended");
+    expect(shapeOf("## Decision index").test("## Decision index")).toBe(true);
+    // The slot's POSITION is itself a judgment: section order reads the registry sequence.
+    const sections = declaredRegistries.overall.elements
+      .filter((element) => element.anchor.startsWith("## "))
+      .map((element) => element.anchor);
+    expect(sections.indexOf("## Decision index")).toBe(sections.indexOf("## Program charter") + 1);
+  });
+
+  it("declares the two record cells as whole-cell links, locatable while blank", () => {
+    for (const anchor of ["Decision link cell", "Phase record cell"]) {
+      expect(overallElement(anchor)?.refKind).toBe("markdown-link");
+      const shape = shapeOf(anchor);
+      expect(shape.test("[D1](docs/kairos/records/d1.md)")).toBe(true);
+      // The pair: a cell that merely CONTAINS a link is outside the declared shape, and so is
+      // the blank cell the record requirement has to catch.
+      expect(shape.test("见 [D1](docs/kairos/records/d1.md)")).toBe(false);
+      expect(shape.test("")).toBe(false);
+      // A value-shaped selector would filter the illegal value out BEFORE the shape ran, so
+      // the locator must be value-independent and must reach the empty cell.
+      expect(matchOf(anchor).test("")).toBe(true);
+    }
+  });
+
+  it("declares the status cell as an anchored three-word closure", () => {
+    const shape = shapeOf("Status cell");
+    for (const word of ["accepted", "superseded", "deprecated"])
+      expect(shape.test(word)).toBe(true);
+    // Suffixed and blank values are the two arms the anchored pattern is there for.
+    expect(shape.test("accepted（旧）")).toBe(false);
+    expect(shape.test("")).toBe(false);
+    expect(matchOf("Status cell").test("")).toBe(true);
+  });
+
+  it("keeps the dependency cell's pattern a locator and the header the spec's literal", () => {
+    expect(shapeOf("Dependency cell").source).toBe("^.+$");
+    expect(shapeOf("Dependency cell").test("")).toBe(false);
+    // The width pin: `^.+$` reaches the blank cell only because the locator carries no value
+    // shape. Narrow the locator to the value and the declaration above becomes dead — the
+    // blank cell is filtered out before the shape runs, and no arm below ever fires.
+    expect(matchOf("Dependency cell").test("")).toBe(true);
+    expect(shapeOf("Phase inventory columns").test(PHASE_HEADER)).toBe(true);
+    // Both declaration sites carry the header — the value shape and the row selector — so a
+    // header edited in one place only cannot leave a locator that finds nothing.
+    expect(matchOf("Phase inventory columns").test(PHASE_HEADER)).toBe(true);
+  });
+
+  it("binds both column-sequence constants to the columns their declarations spell", () => {
+    // Each declared column line has two readers: the registry (its value shape and its row
+    // selector, bound to each other just above) and the constant the judging face's
+    // `TableShape` arm judges a table's rows and header by. This equality is what makes the
+    // constant a READER of the declaration rather than a second home for the column order:
+    // rename a column on either side and the arm refuses a header the declaration accepts, so
+    // the drift reds here instead of shipping as an enforced order nothing declares.
+    expect(columnsOf("Decision index columns")).toEqual([...DECISION_INDEX_COLUMNS]);
+    expect(columnsOf("Phase inventory columns")).toEqual([...PHASE_INVENTORY_COLUMNS]);
+  });
+
+  it("pins the index table's header line at both declaration sites, from its column constant", () => {
+    // The index table's `Loc.table` selector and its value shape are two declarations of one
+    // header line. Nothing read the SELECTOR until this pin: a rename inside the selector's
+    // literal left `pnpm -C packages/cdd-engine exec vitest run src/docs` green while the new
+    // charter's `Decision index columns` located zero candidates and the `domain` face judged
+    // nothing on that table — silence, not a red.
+    expect(shapeOf("Decision index columns").test(DECISION_HEADER)).toBe(true);
+    expect(matchOf("Decision index columns").test(DECISION_HEADER)).toBe(true);
+  });
+});
+
+/** One column-line declaration: the table element, the document type declaring it, and the
+ *  header line its value shape spells. */
+interface ColumnLine {
+  readonly docType: DocType;
+  readonly element: RegistryElement;
+  readonly header: string;
+}
+
+/** The line a value shape spells when that shape is ONE literal header row: its two anchors
+ *  dropped and each punctuation escape restored to the character it stands for. Null when the
+ *  shape carries regex SYNTAX — a quantifier, an alternation, a class escape (`\s` · `\d`) or a
+ *  character class: those shapes judge a value, not a header row. */
+const headerLineOf = (valuePattern: string): string | null => {
+  if (!valuePattern.startsWith("^") || !valuePattern.endsWith("$")) return null;
+  const body = valuePattern.slice(1, -1);
+  let line = "";
+  for (let index = 0; index < body.length; index += 1) {
+    const character = body[index] as string;
+    if (character === "\\") {
+      const escaped = body[index + 1];
+      if (escaped === undefined || /[A-Za-z0-9]/.test(escaped)) return null;
+      line += escaped;
+      index += 1;
+      continue;
+    }
+    if (/[.*+?()[\]{}|^$]/.test(character)) return null;
+    line += character;
+  }
+  return line;
+};
+
+/** The roster of column-line declarations, DERIVED from the registries: every `table` element
+ *  whose value shape is one literal header line. A table that declares its header joins this
+ *  arm by being declared — no name is listed here, so the arm cannot fall behind the registry. */
+const columnLines = (): readonly ColumnLine[] =>
+  DOC_TYPE_VALUES.flatMap((docType) =>
+    declaredRegistries[docType].elements.flatMap((element) => {
+      const header = element.valuePattern === undefined ? null : headerLineOf(element.valuePattern);
+      if (element.selector.walk !== "table" || header === null) return [];
+      return [{ docType, element, header }];
+    }),
+  );
+
+/** The section heading a column locator scopes itself to, read off the registry's OWN heading
+ *  element: the parent location's match must be a declared section of that document type, so a
+ *  fixture cannot invent one and the two declarations cannot drift apart unnoticed. Null for a
+ *  root-scoped table, which needs no section to sit under. */
+const sectionLineOf = (line: ColumnLine): string | null => {
+  const { from } = line.element.selector;
+  if (from === "root") return null;
+  const section = declaredRegistries[line.docType].elements.find(
+    (candidate) =>
+      candidate.home === "section" &&
+      candidate.selector.walk === "heading" &&
+      candidate.selector.match === from.match,
+  );
+  if (section === undefined) {
+    throw new Error(
+      `${line.element.anchor}: its section is not a declared ${line.docType} heading`,
+    );
+  }
+  return section.anchor;
+};
+
+/** A conforming body for one declaration: the section it scopes itself to (when it has one),
+ *  the header line its value shape spells, and the delimiter row GFM needs for the run to BE a
+ *  table at all. */
+const fixtureOf = (line: ColumnLine): string => {
+  const cells = line.header.slice(1, -1).split("|").length;
+  const delimiter = `| ${Array.from({ length: cells }, () => "---").join(" | ")} |`;
+  const section = sectionLineOf(line);
+  return [...(section === null ? [] : [section, ""]), line.header, delimiter].join("\n");
+};
+
+/** The declaration-named roster: every `… columns` element. The two halves — the shape-derived
+ *  roster and the name-derived one — must name the same set, so a declaration whose header line
+ *  the reconstruction stopped reading reds here instead of shrinking the arm below silently. */
+const columnNamedElements = (): readonly string[] =>
+  DOC_TYPE_VALUES.flatMap((docType) =>
+    declaredRegistries[docType].elements
+      .filter((element) => element.anchor.endsWith(" columns"))
+      .map((element) => `${docType}/${element.anchor}`),
+  );
+
+describe("the column-line locatability arm", () => {
+  it("locates every declared header line's own table, on a fixture built from declarations", () => {
+    const roster = columnLines();
+    expect(roster.map((line) => `${line.docType}/${line.element.anchor}`)).toEqual(
+      columnNamedElements(),
+    );
+    for (const line of roster) {
+      const located = new SelectorEngine(MarkdownTree.parse(fixtureOf(line))).occurrences(
+        line.element.selector,
+      );
+      // Exactly one row: the header the declaration spells. A selector literal that drifted from
+      // it locates zero candidates — the silent state this arm exists to turn into a red.
+      expect(
+        located.map((node) => node.text),
+        `${line.docType}/${line.element.anchor}`,
+      ).toEqual([line.header]);
+    }
   });
 });
 
@@ -478,6 +721,8 @@ describe("the parse faces", () => {
         id: "P1",
         designCell: "[spec](docs/kairos/specs/p1.md)",
         planCell: "[plan](docs/kairos/plans/p1.md)",
+        // The record address is read by header NAME, like the two document cells.
+        recordCell: "[record](docs/kairos/records/p1.md)",
         dependencyCell: "none",
       },
     ]);

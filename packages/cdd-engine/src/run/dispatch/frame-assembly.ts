@@ -180,17 +180,14 @@ const promptOf = (
   return filled(zones.join("\n\n"), values, clauses);
 };
 
-/** The dispatch table's review rows, keyed by the runtime target vocabulary — the consumer-side
- *  half of the table's own key domain. `env/process/host.ts` spells those six words as a literal
- *  union, so a missing row already fails there; this assignment re-reads the same six through
- *  `TargetType`, which is what makes the two spellings one domain: a word the table and the
- *  vocabulary ever disagree on fails to compile before any frame can render a prefix-less
- *  prompt. */
+/** The review face's PIN, not a second copy of its rows: a `TargetType` word the table lacks
+ *  fails HERE, at the table, instead of at the index below — the error's location moves, it is
+ *  not covered (a word DROPPED from the vocabulary passes both sides). */
 const REVIEW_SLOTS: Readonly<Record<TargetType, ReviewDispatchRow>> = DISPATCH.review;
 
-/** The dispatch table's fix rows, re-pinned through the same runtime target vocabulary as the
- *  review rows: the document group answers `none` and the code group answers a key, and both
- *  answers are the table's own — nothing here groups the targets again. */
+/** The fix face's PIN, on the same terms: it guards THIS face's key domain, so a word added to
+ *  the vocabulary and missing here fails at the table rather than at the index below — and a
+ *  word dropped from the vocabulary passes both, the direction no pin can see. */
 const FIX_SLOTS: Readonly<Record<TargetType, FixDispatchRow>> = DISPATCH.fix;
 
 /** The dispatch slot of one frame — every round phase answers, and the answer is the table's

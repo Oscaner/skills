@@ -10,15 +10,15 @@ base: develop
 
 - 规格是唯一设计来源：`docs/kairos/specs/2026-12-02-engine-doc-tooling-p50-design.md`。本计划只给落点与步序，不复述设计理由；设计面的改动一律回规格改，不在这里另起一段论证（宪章 D110 的同一个读法）。
 - **本计划的作者是本会话**（D110）：spec 与 plan 不交给只有 brief 的子进程。这条同时约束读者——要改设计面，改的是规格。
-- **不新增任何评审判据**：`packages/cdd-engine/src/docs/judging/rules.ts` 的规则行零新增。本相位落的是接线（一个 dispatch 面、一个引用键）与技能正文（`cdd-spec-writer#author-spec` · `cdd-plan#author-plan` 两个 writer 节点，以及 `cdd-design` 的 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3`）。
+- **不新增任何评审判据**：`packages/cdd-engine/src/docs/judging/rules.ts` 的规则行零新增。本相位落的是接线（一个 dispatch 面、一个引用键）· 技能正文（`cdd-spec-writer#author-spec` · `cdd-plan#author-plan` 两个 writer 节点，以及 `cdd-design` 的 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3`）· `--round` 的三面退役（`declare.ts` 的通道行与 `review` 键集两侧同删，外加两份随包 README 的选项举例）· `host.ts` 的类型面收拢（`DispatchTable` 的键域由一个常量元组派生）与 `frame-assembly.ts` 两条对账的角色注释。
 - **写作义务没有检查者**：三个借用想法、作者纪律与 `cdd-design` 的 `delegated` 收口都是读起来该是这样的义务。执行面按各自真正落的位置写，不合成一句，也不写成在文中找词：
   - `**Write authority**` 的收紧 —— 规则在每份文件里只有一个陈述，位置在 `**Invocation discipline**` 段；评审面读「只有一个陈述」与「那段外没有第二个陈述」。
   - 三个借来的想法（`author-spec` 的 seam 段 · `author-plan` 的 `**Task sizing**` 与 `**Wide refactors**`）—— 落在两个 `author-*` 节点的正文里，**不规定位置**（规格 §4.2 只要求落在节点正文里）；评审面读「节点里有它」。
   - `delegated` 说法的收口 —— `cdd-design` 的 `run-cdd-spec` · `run-cdd-charter` · `I1` · `I3` 按位置点名，逐处可指。
 - **计数写成枚举**（`count-is-not-identity`）：凡出现一组事物的地方点名成员，不写数字；既有的计数散文面（`channel-closure.guard.test.ts` 的注释）同批重写成推导全集的形状，删数是它的副产品。
 - **一处改动一个提交**：任务之间不合并提交；`pnpm run validate` 是最终门，中间态不要求全绿——`process.test.ts` 与 `frame-assembly.test.ts` 的红点正是任务 1 的工作。
-- **changeset 随交付**：每条交付随它自己声明的那份改动落地，正文各枚举清单、不给计数，级别按 D74 判 minor —— fix 面那份枚举 `DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 既有臂的覆盖扩面 · 改口的那几处注释与测试标题；`--round` 那份枚举三面 —— 被删的两侧 · 解析面那一半（携带该旗标的调用从静默忽略变成 usage 拒绝）· 发布面那一半（两份随包 README 的选项举例里都不再有它，两语同形）；技能面正文那份枚举两个 writer 的 `**Write authority**` 收紧 · 三个借来的想法 · `cdd-design` 的 `delegated` 收口。份数由任务切分决定，本计划不点它的数 —— 同包条目的合并由 `changeset version` 负责，它们是各自的账，不是同一条账的两处。
-- **波次**：Task 1 · Task 2 · Task 3 的 `DependsOn` 全空且两两不共享文件 ⇒ **依赖层是一层**，而那一层的宽度在波宽上限（`MAX_TASKS_PER_WAVE`）之内 ⇒ **一层即一批**，一次 `--tasks 1,2,3` 派完整批。层与批都由 `packages/cdd-engine/src/docs/judging/task-graph.ts` 的 `TaskGraph#batches()` 派生，`packages/cdd-engine/src/docs/judging/wave-width.ts` 的波宽门与派发读的是同一次分解 —— 所以「编一个第四任务」不会得到任何派发，只会得到一份错账。波次评审判那一批改动的并集；之后走 `cdd-dev` 的既有链（implement → review → fix → branch review → close）；相位闭合时回填宪章 P50 行的两格并把交付证据写进该行的验收列。
+- **changeset 随交付**：每条交付随它自己声明的那份改动落地，正文各枚举清单、不给计数，级别按 D74 判 minor —— fix 面那份枚举 `DISPATCH` 的 fix 面 · `REF_KEYS` 的新键 · `dispatchSlotOf` 的相位穷尽 · 既有臂的覆盖扩面 · 改口的那几处注释与测试标题；`--round` 那份枚举三面 —— 被删的两侧 · 解析面那一半（携带该旗标的调用从静默忽略变成 usage 拒绝）· 发布面那一半（两份随包 README 的选项举例里都不再有它，两语同形）；技能面正文那份枚举两个 writer 的 `**Write authority**` 收紧 · 三个借来的想法 · `cdd-design` 的 `delegated` 收口；类型面那份由 Task 4 自己声明（枚举 `DispatchTable` 的键域收成一处 · 两条对账的名字与注释 · 零 import 未变），本汇总不复述它 —— 一条交付一份账，一个家。份数由任务切分决定，本计划不点它的数 —— 同包条目的合并由 `changeset version` 负责，它们是各自的账，不是同一条账的两处。
+- **波次**：`DependsOn` 派生出**两层** —— {1,2,3} 与 {4}（Task 4 依赖 Task 1：同一对文件，且 fix 面必须先存在）。层宽 3 / 1，都在 `MAX_TASKS_PER_WAVE` 之内；实际派发批次是 3 + 1 —— Task 1–3 已交付，Task 4 是它自己的一批。层与批都由 `TaskGraph#batches()` 派生（派发与波宽门读同一次分解），说成两件事，但不说成两个值。
 - 引擎命令走本地源码 `node packages/cdd-engine/src/bin.ts`，不是 `npx …@latest`。
 - **语言政策**：`packages/kairos/skills/**` 为英文；`docs/kairos/**` 用中文；引擎侧标识符英文。
 
@@ -110,6 +110,34 @@ packages/cdd-engine/src/surface/commands/declare.ts · packages/cdd-engine/READM
 #### DependsOn
 none
 
+### Task 4: `TargetType` 的成员在类型面只有一个来源，两条对账各说各的角色
+
+#### Objective
+`env/process/host.ts` 是零 import 的叶子，于是它把 `TargetType` 的成员（`phase-spec` · `single-spec` · `plan` · `overall` · `wave` · `branch`）在 `DispatchTable` 的两个面上各拼了一遍 —— 同一个事实在**类型面**有两个家（两个接口面各拼一遍）。本任务在不动那条叶子性质的前提下把**类型面**收成一次：一个常量元组派生一个并集类型，`DispatchTable` 的两个面都按它键住。**值面不是第三个家**：`as const` 要的就是字面量键，`DISPATCH` 的两行仍各写原词，而它正是 `satisfies DispatchTable` 检查的那一侧（少一行、多一行、拼错一个词都在那里红）——「收成一处」说的是类型，不是值。同批把 `run/dispatch/frame-assembly.ts` 的两条对账在名字与注释上说清是**对账**，不是第二份数据。**它依赖 Task 1，且是真依赖**：本任务改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件，而「把目标词的键域收成一处」在 fix 面存在之前没有意义（收的是两个面的拼法）—— 同一层就是对同一文件的双写。
+
+#### Files
+packages/cdd-engine/src/env/process/host.ts · packages/cdd-engine/src/run/dispatch/frame-assembly.ts · .changeset/p50-dispatch-words-engine.md
+
+#### Consumes
+规格 §11 的全部（三个名字的现状 · 零 import 的根因 · 两条裁定 · §11.4 的三向表 · §11.5 被否的两条路）
+
+#### Produces
+`host.ts` 的一个常量元组 + 由它派生的并集类型；`DispatchTable` 的两个面按它键住；该文件仍零 import · `frame-assembly.ts` 的两条对账各一行、带规范类型标注、名字与注释说清角色 · 引擎 changeset
+
+#### Steps
+- 在 `host.ts` 里立 `TargetType` 成员那个常量元组并派生类型，把 `DispatchTable.review` 与 `.fix` 的键域换成它。值那一份 `as const satisfies DispatchTable` 保留 —— 它看住的是「每一行都在、且没有多出来的行」—— checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 绿；`grep -c "phase-spec\|single-spec" packages/cdd-engine/src/env/process/host.ts` 的读数只来自那个元组与值（把元组里改一个词、值里保留原词 ⇒ 同一个命令在 `satisfies` 处红）
+- 确认那条叶子性质没被顺手破坏 —— checkable: `grep -cE "^import" packages/cdd-engine/src/env/process/host.ts` 为 0
+- 把 `frame-assembly.ts` 的两条对账收成「名字 + 一行类型标注 + 一句角色注释」：它们是对账（每个键住的面一条），不是第二份数据；注释里写清它管得住的那一向（`TargetType` 加了词而表没加）与它管不住的那一向（词汇少一个词，两边都过），并写明它换到的是报错的位置而不是覆盖 —— checkable: `pnpm run typecheck` 绿；两条赋值各带 `Readonly<Record<TargetType, …>>` 的标注。**「对账换的是位置」这句要按顺序做一遍才算验过，且每一步都自带使它可观察的前提**：① 给 `TargetType` 加一个词而不动那两张表 ⇒ `pnpm exec tsc --noEmit -p packages/cdd-engine` 在带标注的那一行报 missing property；② 同一条件（那个词仍不在表里）下把这一条的 `Readonly<Record<TargetType, …>>` 标注去掉、改成直接索引 ⇒ 同一个错退到 `dispatchSlotOf` 里 `REVIEW_SLOTS[frame.type]` 那一处（属性不存在、索引不到）；③ 两处都复原 ⇒ 同一个命令绿。只做第 ② 步而词汇不变则两边都不报（`SlotWord` 覆盖 `TargetType`，索引合法）—— 单变量的读数复现不出来，这三处读数是那条结论的唯一证据，要写进提交信息。两条注释与这条读数说的是同一件事（位置，不是覆盖）：写成覆盖即与它相抵，评审面据此判
+- 跑三个面 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/env src/run/dispatch` 绿
+- 写 `.changeset/p50-dispatch-words-engine.md`（枚举：`DispatchTable` 的键域收成一处 · 两条对账的名字与注释 · 零 import 未变）—— checkable: `pnpm exec changeset status` 列出该包与 minor 级别；正文不出现数字
+
+#### Acceptance
+`DispatchTable` 的两个面都按一个常量元组派生的并集键住 —— `TargetType` 的成员作为类型的来源只写一次 —— 而值面是字面量、由 `satisfies DispatchTable` 对着那一处检查，且该文件零 import · 两条对账各一行、带规范类型标注、角色在名字与注释里说清，且注释点出它抓不到的那一向（不把对账写成覆盖） · 成对（**按「谁多了谁少了」写，不按「会不会红」写**）：元组改一个词而值里保留原词 ⇒ `satisfies DispatchTable` 处**多余属性**的红；元组**删**一个词而值保留原行 ⇒ 每个面各**多**一行（同一个红）；元组**加**一个词而值保留原行 ⇒ 每个面各**缺**一行；`TargetType` 加一个词而不动表 ⇒ 带标注的那一行在表处报 missing property，同一条件下再把它那条标注去掉 ⇒ 同一个错退到 `dispatchSlotOf` 的索引处（读数写进提交信息） · **这一格是清单副本，设计来源在规格**：方向的设计来源是规格 `§11` 的类型面验收格（`env/process/host.ts#DispatchTable` 的键域那一格），本计划照着写一遍只是为了让只读 brief 的实施者自己读得出方向；**两者不一致时以规格为准**，回改的是本计划这一行，而不是规格（判据同前：方向由「谁多了谁少了」写，不由「会不会红」写） · 不新增任何运行期判据（对账的臂是 `pnpm run typecheck`）
+
+#### DependsOn
+Task 1
+
+
 ## Change history
 
 | Version | date | summary | author |
@@ -123,3 +151,10 @@ none
 | v0.7 | 2026-12-02 | 计划评审第三轮的一条 blocker 与三条 warn 落进正文：① 「两个文件 `grep -c "Write authority"` 各为 1」改成**按段取句** —— `cdd-plan` 里这个标签带在两处，另一处在 `author-plan` 的 Do 里（中途裁定的改写权，Plan write authority (I3)），是**另一条规则**；门与验收改为只读 `**Invocation discipline**` 段内的那一句，并写下判据句「粗体标签是形状，不是身份」② 验收把 `run-cdd-spec` 的写稿与自检拆成两句：仍 import `cdd-spec-writer`，而自检那一句仍指向 `cdd-docs-review`（与规格 §9.4 的成对臂同字）③ 第六处残座点名进第 3、4 步：`frame-assembly.ts#skillRefOf` 是 `dispatchSlotOf` 唯一的调用者，随它的穷尽一起窄化、注释同步改口，门读六句字面量 ④ `delegated` 的门换成读该词的**每一处**（不区分大小写）并要求零命中 —— 原先两个小写拼法漏掉句首大写的 `The delegated writer` | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.8 | 2026-12-02 | 计划评审第四轮的三条 warn 全部落进正文：① `--round` 的第三个消费面是**发布面** —— Task 3 的 `Files` 加两份随包 README，`Produces`、新增的一步与验收各带一件，那份 changeset 的枚举从两面改成三面（渲染 · 解析 · 发布），Constraints 的 changeset 账同批改齐 ② Task 2 写下替代裁定并让步序跟上：三块仍落进同一个原子提交，但实施序与规格 §9.4 同向（先修 `cdd-design` 的矛盾，再收紧 `**Write authority**`），`Steps` 与 `Produces` 按此重排 ③ Task 1 第 2 步的 checkable 改跑 `src/env/provision`（`PluginRoster` 的解析臂住在 `provision.test.ts`），「解析臂」不再写成 `src/env/process` 的事；验收补上「解析到已有的 `mattpocock-skills` 安装行（`PluginRoster.unresolved(REF_KEYS)` 为空）」 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
 | v0.9 | 2026-12-02 | **交付（`cdd-close`）**：三任务一批（engine fix 面 · 三份技能正文 · `--round` 退役），波次评审 0 条、分支评审 0 条；计划 4 轮评审 19 条（4B）。`pnpm run validate` exit 0（engine 761 → 763）| Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |
+| v0.10 | 2026-12-02 | **Task 4 追加（用户提问带出的要求 · 交付后并入本相位）**：六个目标词只拼一次、两条对账各说各的角色（规格 §11）。`Files` 是 `host.ts` 与 `frame-assembly.ts` —— 与 Task 1 各出现一次，故层仍一层、批次是它自己的一批。第 3 步要求把「去掉类型标注之后报错位置会从表退到 `dispatchSlotOf`」**肉眼确认一次并写进提交信息**：那是这条对账唯一独占的东西（位置），而它不是一条能自动判的臂 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.11 | 2026-12-02 | `wave-width-at-most-three` 红在「四个任务同层」上（`DependsOn` 层 {1,2,3,4} 超过三）。改的是**结构面**（编排器的写权限）：Task 4 的 `DependsOn` 从 `none` 改成 `Task 1` —— 而这是**真依赖**，不是为过门凑的：Task 4 改的 `host.ts` 与 `frame-assembly.ts` 正是 Task 1 改的同一对文件，且「把六个目标词的键域收成一处」在 fix 面存在之前没有意义；同一层就是对同一文件的双写。层因此是 {1,2,3} · {4}（层宽 3 / 1），派发批次 3 + 1。v0.10 那句「层仍是一层」是错的，同批改写 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.12 | 2026-12-02 | `graph` 红：`self-loop@T4` —— `DependsOn` 块里我把理由写成了散文，而理由里点了 `Task 4`，解析器按 `Task <n>` 取边，于是任务 4 依赖自己。**`DependsOn` 块只放引用**（`Task 1`），理由搬进 `Objective`。这一条是形状教训：一个由解析器读的格，正文里的每个 `Task <n>` 都是一条边 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.13 | 2026-12-02 | 计划评审第五轮的一条 blocker 与三条 warn 全部落进正文：① Task 4 的标题、Objective 与验收第一格按规格 v0.12 改准 —— 收成一处的只有**类型面**，值面是刻意的字面量、正是 `satisfies DispatchTable` 检查的那一侧；成员按 `TargetType` 点名而不写计数，不再声称它们只拼一处 ② 删掉验收里那一格指向冻结规格的「三向表与被否路线都在正文里」，把它真正要的那件事搬进第 3 步的 checkable —— 对账的注释点出它抓不到的那一向，不许写成覆盖 ③ Constraints 的变更清单补上 `--round` 三面与类型面收拢，changeset 账改成随交付叙述（类型面那份由 Task 4 自己声明，汇总不复述） ④ 第 3 步与验收里「位置会移动」那一读法改成一条带前提的顺序实验：加词于词汇 ⇒ 表处报；同条件下再去掉标注 ⇒ 同一个错退到索引处；复原 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-02） |
+| v0.14 | 2026-12-02 | 波次评审（Task 4）第 1 轮的裁定 3 由编排器回填：验收行的成对臂原来写「元组删词 ⇒ 两个面各缺一行」—— **方向反了**（删词让每个面各**多**一行，加词才**缺**一行）。改成按「谁多了谁少了」写四个方向，并写上那条判据句：一条成对臂的方向必须由「谁多了谁少了」写，不能由「会不会红」写（本相位在 `channel-closure` 的假绿态上已栽过一次同类）| Oscaner M. · Claude（kairos:cdd-plan · 2026-12-02） |
+| v0.15 | 2026-12-02 | 计划评审第七轮的唯一一条 warn 按裁定落进正文：Task 4 验收里的成对臂**保留**「谁多了谁少了」的读数（它现在的方向是对的），并补上**优先级条款** —— 这一格是**清单副本**，方向的设计来源是规格 `§11` 的类型面验收格（`env/process/host.ts#DispatchTable` 的键域那一格，规格 v0.13 已按同一判据改准），**两者不一致时以规格为准**，回改的是本计划这一行。理由：「清单副本 + 明确优先级」与「两处各自独立地断言」不是一件事 —— 后者会漂，前者漂了有判据；而只读 brief 的实施者仍需自己读得出方向 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-02） |
+| v0.16 | 2026-12-02 | **第二次交付（`cdd-close`）**：Task 4（六个目标词的类型来源收成一处 · 两条对账各说角色）单独一批，波次评审 3 条 + 修复 3/3；计划本段 7 轮 24 条。成对臂改成按「谁多了谁少了」写四向，并加优先级条款（清单副本以规格为准）| Oscaner M. · Claude（kairos:cdd-close · 2026-12-02） |

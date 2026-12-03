@@ -118,7 +118,9 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · 八轮 gri
 | 记录族 | 标题集 |
 | --- | --- |
 | 相位记录（`Phase inventory` 的 `记录` 格） | `## 意图` · `## 结果与证据` |
-| 决策记录（`## Decision index` 的 `#` 格链接） | `## 为什么` · `## 落点` · `## 被否的方案` · `## 被取代`（仅在被取代时存在） |
+| 决策记录（`## Decision index` 的 `#` 格链接） | `## 为什么` · `## 落点` —— **每份都有**；`## 被否的方案` · `## 被取代` —— **该内容存在时才写**的成员 |
+
+后两节今天各零实例，且可复跑：对着 `docs/kairos/records/` 数这两个标题即可 —— 没有一条裁定迁入过被否方案，也没有一条裁定被取代。**这是明账，不是漏写**：它们是标题集里的词，不是清单上的必填节，所以 §4.1 与验收把 `## Rejected approaches` 的存量条目送去 `## 被否的方案` 时，指的是**真有被否方案的那份记录**，不是给每份记录补一个空节。
 
 相位记录**不设** `## 依赖` 节：关系的理由住在依赖格里，与关系的断言是同一句话（§3.1 · §3.2）。
 
@@ -178,7 +180,7 @@ depends-on <target>（<class>：<annotation>）
 
 - `## Dependency graph`（required · section）与它的三个 graph 元素：`Hard edge` · `Soft edge` · `Graph legend`。
 - `### 设计决策留存` —— **不退役，变换为 legacy 声明**（上面 §3.3(b) 的第三半）：它保留 `presence: "optional"` 与它那条 `registration` face 行，只失去「语料作者该往这里写」的地位；新的 `## Decision index` 是另一条元素。
-- `## Rejected approaches` —— **只在 `overall` 的声明里退役**。它在三个注册表里各有声明；`phase-spec` 与 `single-spec` 零改动，理由是被否方案的去向对它们不成立：相位 spec 没有决策账，它自己的 `## Rejected approaches` 就是它的决策记录（本 spec 自己就留着这一节）。`overall` 上它的内容去向一并写死：存量条目按其所属裁定并进对应决策记录的 `## 被否的方案`（一条一地址）；退役声明之后留着这一节，该 `##` 在面图里落成 `unmapped`，`line-coordinate` 的 gap 臂为这个标题报**一条** finding（按标题去重，不是每行一条；它之下的行也不进形状文法 —— `ProseFace.judge` 只判 `decision` 面的行），所以「原地留下」不是选项。本仓实况：本程序的宪章今天没有这一节，回填面为零 —— 计划不为一次不存在的内容迁移立任务。
+- `## Rejected approaches` —— **只在 `overall` 的声明里退役**。它在三个注册表里各有声明；`phase-spec` 与 `single-spec` 零改动，理由是被否方案的去向对它们不成立：相位 spec 没有决策账，它自己的 `## Rejected approaches` 就是它的决策记录（本 spec 自己就留着这一节）。`overall` 上它的内容去向一并写死：存量条目按其所属裁定并进对应决策记录的 `## 被否的方案`（一条一地址；该节按 §2.3 是**有内容才写**的成员 —— 没有被否方案的裁定不补空节）；退役声明之后留着这一节，该 `##` 在面图里落成 `unmapped`，`line-coordinate` 的 gap 臂为这个标题报**一条** finding（按标题去重，不是每行一条；它之下的行也不进形状文法 —— `ProseFace.judge` 只判 `decision` 面的行），所以「原地留下」不是选项。本仓实况：本程序的宪章今天没有这一节，回填面为零 —— 计划不为一次不存在的内容迁移立任务。
 
 新增：
 
@@ -254,11 +256,11 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 11. 「新增 refKind `decision-id`，与 `phase-id` 同形」与「给决策身份一个 `decision-id`」（`## Issue inventory` 行与 `## Phase inventory` 行各一处）→ 撤掉：`RefKind` 成员集不变（v0.17 撤、v0.19 连带删掉它的三形态）。
 12. 「实测 8/50 相位的入边对不上」→ 删数：本相位注册之后分母已变，且这种比法没有 census 登记面持有它；改成「图的边与依赖格逐行对读，能读出行与行之间的不一致」（条件 + 复跑方式）。
 13. 「字面仅 3% 重合」→ 删数：它没有任何复跑方式，正是 Constraints 拒绝的那种断言；「两个家互不覆盖」由 §3.4 的逐行反例证明，不需要这个数。
-14. 「scope 只列 ①–⑤」→ 本相位把 §7 并进来之后，两个注册行在收口时把这一项并进各自的 scope 句：`packages/kairos` 三份 skill 的消费者可见正文改动（§5 两个 writer 的写作纪律 · §7 两条通路的纪律），与其余各条同批改写。它不另起候选集，也不在别处再写一遍。
+14. 「scope 只列 ①–⑤，`#594` 不在册」→ 两个注册行各补一项 **两条通路的纪律**（`packages/kairos` 三份 skill 的消费者可见正文：§5 两个 writer 的写作纪律 · §7 两条通路的纪律）：`## Issue inventory` 的 scope 句加这一项，`## Phase inventory` 的 conclusion 句补同一句；`#594` 按它已关闭的事实写成「（原 #594，已并入本相位）」，不再当外部追单引。**批只开一次**：这一项与上列各条同属本相位的交付批 —— 何时落地由本相位定，不另开「收口时再改」的第二批；收口时只核活面，不重写注册句。同批改准 `docs/kairos/records/d112.md` 的 `## 落点` 末句：它写下时正当（该项确在本相位的 spec 范围之外），用户裁定把 `#594` 并入之后，那句「不在 P51 的 spec 范围内」就成了活面上的第二个读数，改成由 §7 承接。
 
 注册行是状态，规格变了它就跟着变；不改就是两处各说一套。
 
-**界线的另一半：`## Change history` 的行是记录，不改写。** 一行变更历史保留它写下那天政府的说法，所以母宪章最末那个 `v5.47` 行仍写着 `### 设计决策留存` 升为表、 `superseded-by` 用新 refKind `decision-id`、骨架净减的旧读数 —— 那是注册当天的说法，不是活面的断言。**活面的权威是 front-matter 的 `version` 与上面点名的两行注册行**，本相位保证的是那两处；上列旧读数在活面上已改准，历史行不改因此不构成「两处各说一套」。这与 `## Change history` 里的历史提及按记录保留、§3.3(e) 第 (5) 条不动是同一条纪律：活的那一列是权威，历史行是记录。
+**界线的另一半：`## Change history` 的行是记录，不改写。** 一行变更历史保留它写下那天政府的说法，所以母宪章那个 `v5.47` 注册行仍写着 `### 设计决策留存` 升为表、 `superseded-by` 用新 refKind `decision-id`、骨架净减的旧读数 —— 那是注册当天的说法，不是活面的断言。**活面的权威是 front-matter 的 `version` 与上面点名的两行注册行**，本相位保证的是那两处；上列旧读数在活面上已改准，历史行不改因此不构成「两处各说一套」。这与 `## Change history` 里的历史提及按记录保留、§3.3(e) 第 (5) 条不动是同一条纪律：活的那一列是权威，历史行是记录。
 
 ### 7. 两条通路的纪律（自 #594 并入）
 
@@ -273,7 +275,7 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 ### Acceptance criteria
 
 - `overall` 的声明元素 — `## Dependency graph` · `Hard edge` · `Soft edge` · `Graph legend` · `## Rejected approaches` 不再声明；**`### 设计决策留存` 不退役**：它保留为 legacy 声明（`presence: "optional"` · 它那条 `registration` face 行仍在册），所以旧宪章里那个标题仍解析得到、不被 `line-coordinate` 拒；新的 `## Decision index` 是**另一条**元素（`home: "section"` · 标题 `^## Decision index$` · `presence: "recommended"` · 四列 `#` / `Decision` / `Ruling` / `Status`），元素槽位定在 `OVERALL` 数组里紧随 `## Program charter` 的那一项；决策侧只有 `#` 格（标记即地址，`refKind: markdown-link` + 整格锚点链接形状）与 `Status` 格，**没有 `记录` 格**；`Phase inventory` 的 `记录` 格另成一个声明元素 —— 形状按 §4.1 的三类分工判（闭值集由 `domain` 面 · 自由文本文法由一条读原始格的判据 · 跨格事实读原始行/列）；元素总数由 `declaredRegistries` 现读并进收口证据，验收不复述这个数
-- `## Rejected approaches` 的退役只作用于 `overall`；`phase-spec` 与 `single-spec` 的该节保留；`overall` 的存量条目并进对应决策记录的 `## 被否的方案`（退役后留着该节，该 `##` 落成 `unmapped`，`line-coordinate` 的 gap 臂为这个标题报一条 finding；本仓宪章无此节，回填面为零）
+- `## Rejected approaches` 的退役只作用于 `overall`；`phase-spec` 与 `single-spec` 的该节保留；`overall` 的存量条目并进对应决策记录的 `## 被否的方案`（§2.3 的**有内容才写**成员，不补空节；退役后留着该节，该 `##` 落成 `unmapped`，`line-coordinate` 的 gap 臂为这个标题报一条 finding；本仓宪章无此节，回填面为零）
 - `## Decision index` — 列 `#` / `Decision` / `Ruling` / `Status`（决策侧没有独立的 `Record` 列：地址住 `#` 格的链接里），presence `recommended`（骨架发位置、契约不拒缺席；`optional` 与骨架发射互斥），行形状判据只对写了这一节的文档生效；表头逐字节匹配四列的声明序列（`#` · `Decision` · `Ruling` · `Status`，决策侧没有独立的 `Record` 列）、格数与列数不符即红（由参数化的行形状判据读**原始行**判定，不是靠邻格错位偶然红，换名或换序也即红）；`#` 在索引内唯一（两行同号即红），`#` 格里的链接目标不重复（两行指同一文件即红）；`DOC_FACES.overall` 有它自己的一条 face 行，`face` 为 `registration`
 - 决策表回填 — 逐格按 §1.1 的映射落地（`落点` 进记录、`定案` 主情形只留粗体断言且其后正文进记录 `## 为什么`、`D1` · `D4` · `D69` 这类例外行由回填者撰写一次索引断言、原格全文进 `## 为什么`）；回填前先把行形状修成声明的形状（`D93` 一类跨行行并回一行 · 格内裸 `|` 转义；并回是作者工作，判据 1 看不见那一形态 —— 语法层不给它表记录，见 §1.1）
 - `Phase inventory` 新表头 — 逐字节 `| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |`；`Scope` 换 `Conclusion`、`Acceptance criteria` 换 `Record`，列数与列序不变
@@ -351,3 +353,4 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 | v0.33 | 2026-12-03 | 评审 19 的裁定落地（`cdd:docs-fix`）：**占位形的真相写准** —— 整格包在尖括号里的目标是 `isPlaceholder` 认的共享占位形之一，`LinkShapeInvariant` 与 `FileExistenceInvariant` 两处链接判据都在判定之前先跳过它，所以存在性与「不得是三个文档根的直系条目」对它都**不判**；「尖括号一律拒」这句话从 §2.1 · 判据 2 · 验收三处删掉，只留「尖括号在路径**里面**才违形状」（实测 `docs/kairos/records/<d1>.md` 由链接形状判据拒），并把「留着尖括号的格是未判的格、骨架是建议」写进 §2.1 与 §4.3 的明账 · **依赖格的宽度分家**：`<class>` 与 `<annotation>` 之间的冒号**不具规范性**（全角 `：` 与 ASCII `:` 都收，与 `DependencyClauses` 一致），规范只给括号 —— 一律全角 `（）`（§3.1 · 验收）· §6 补一条界线：`## Change history` 的行是记录、保留它写下那天的说法，活面的权威是 front-matter 的 `version` 与两行注册行，所以 `v5.47` 行里被作废的读数不必回改，也不构成「两处各说一套」 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.34 | 2026-12-03 | 用户裁定把 **#594 并入本相位**（通路一：人↔编排者的决定直接落文档）：新增 §7「两条通路的纪律」—— `cdd-design` 的 I2 补一句正面规则（`Two lanes, and no borrowing between them`）+ 机制上的为什么；`cdd-spec-writer` 与 `cdd-plan` 的写权段分成「作者写文档 / 修复轮写处置」两半并互相点名；**不加新门**（`doc-drift` 已是红面）；验收补一行 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.35 | 2026-12-03 | 评审 20 的全部意见落地（`cdd:docs-fix`）：**骨架臂的夹具不再替样例行造坐标** —— `RECORD_PATHS` 删掉 `dN` / `pN` / `pM`，世界对任何路径都答 `null` / `false`，并补上另一半臂（样例行去掉尖括号的裸拼写 ⇒ 相位两行与决策索引各一条 `file-existence`），那个零才由占位形豁免挣来 · §6 补第 14 项：P51 两个注册行在收口时把 §7（三份 skill 的消费者可见正文）并进各自的 scope 句 · §1.2 的复跑方式分改动前后（决策索引只留粗体断言，同样的搜索改在 `docs/kairos/records/` 上跑）· §4.1 把 `Dependency cell` 注释的改准写成交付项（`^.+$` 只禁空、不是「不判」，空格也在这一列里）· `docs/kairos/records/d112.md` 的 `## 判据` 并进 `## 为什么`（记录后于规格写：改记录不改规格，一份新记录不该为一个新标题去改全语料的契约）· changeset 的覆盖范围收成 Constraints 一处枚举，并补上 §5 与 §7 的三份 skill 正文（验收那一行改为指向该枚举） | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
+| v0.36 | 2026-12-03 | 评审 21 的两条意见落地（`cdd:docs-fix`）：**记录标题集分两半** —— `## 为什么` 与 `## 落点` 每份都有，`## 被否的方案` 与 `## 被取代` 是**该内容存在时才写**的成员（今天各零实例，明账不是漏写），§4.1 与验收的同一句改成指向这条条件、不补空节 · **§6 第 14 项把批定死一次**：§7 并进 P51 两个注册行的 scope 句与 conclusion 句（`#594` 写成「（原 #594，已并入本相位）」，它已关闭、不再是追单），不另开「收口时再改」的第二批，同批改准 `docs/kairos/records/d112.md` 的 `## 落点` 末句，母宪章 `v5.48` 行记下这两行；§6 界线句里那个「最末的 `v5.47` 行」随之改成「`v5.47` 注册行」 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

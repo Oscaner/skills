@@ -50,6 +50,7 @@ import {
   LiveArithmeticInvariant,
   PhaseDesignSpecIsPhaseSpecInvariant,
   PhaseIdUniqueInvariant,
+  PhaseInventoryRowShapeInvariant,
   PresenceInvariant,
   RecordNotDocRootEntryInvariant,
   ResidueInvariant,
@@ -157,6 +158,20 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new DecisionIndexRowShapeInvariant(),
+  },
+  // The Phase-inventory table's own shape, the same two arms: its declared row width and its
+  // header's column set. The header arm is load-bearing beyond a cosmetic one — the parser
+  // takes the `Record` and `Dependency` cells BY HEADER NAME, so a header that kept the
+  // migration-era names would silently switch off the record and dependency faces while the
+  // contract reported zero findings. A lookup by name is safe only while the name is judged.
+  {
+    scope: "doc",
+    id: "phase-inventory-row-shape",
+    docTypes: ["overall"],
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new PhaseInventoryRowShapeInvariant(),
   },
   // The ORDER leg of the same table. Its id is historical (it names the retired "the newest
   // row is last" assertion); the judgment is monotonicity, and the direction never enters

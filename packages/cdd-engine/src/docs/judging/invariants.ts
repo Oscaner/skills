@@ -12,6 +12,7 @@
 //                  change-history-row-not-in-other-table · list-marker-not-doubled;
 //                 the identity legs — task-id-unique · phase-id-unique · decision-id-unique;
 //                 the decision index — decision-index-row-shape · decision-address-unique;
+//                 the table shapes — phase-inventory-row-shape;
 //                 the dependency cell — dependency-cell-grammar;
 //                 the record face — record-not-doc-root-entry;
 //                 the shape gate — line-coordinate · live-arithmetic ·
@@ -44,6 +45,7 @@ import type { TaskBlock } from "../grammar/types.ts";
 import type {
   ChainLink,
   DesignGroup,
+  OverallParsed,
   ParsedDoc,
   ParsedTable,
   SectionBlock,
@@ -745,54 +747,116 @@ export class ChangeHistoryHeaderColumnsInvariant extends Invariant {
  *  has no `Record` column of its own, because the address lives inside the `#` cell's link. */
 export const DECISION_INDEX_COLUMNS = ["#", "Decision", "Ruling", "Status"] as const;
 
-/** decision-index-row-shape — the Decision-index table's own row and header shape, read off
- *  the parser's table record (never a second per-line scan: the record already joins the
- *  headerless continuation runs a blank line detaches). Two arms, both SHAPE facts the cell
- *  patterns cannot express: a row whose cell count disagrees with the declared columns (a
- *  dropped or hard-wrapped cell), and a header that does not carry the declared column set
- *  byte for byte (a renamed or reordered column silently redefines every row). An absent
- *  section is not a shape defect — the section is `recommended`, and `hollow` owns the
- *  present-but-empty arm. */
-export class DecisionIndexRowShapeInvariant extends Invariant {
-  readonly name = "decision-index-row-shape";
+/** The DECLARED `## Phase inventory` column set — same contract as the index: the header must
+ *  equal it cell for cell (after `trim`), and every data row must carry its width. Seven
+ *  columns, because `Scope` became `Conclusion` and `Acceptance criteria` became `Record`. */
+export const PHASE_INVENTORY_COLUMNS = [
+  "#",
+  "Phase",
+  "Conclusion",
+  "Design spec",
+  "Implementation plan",
+  "Record",
+  "Dependency",
+] as const;
+
+/** The declared shape of one charter table: where its parse record lives, the column set its
+ *  header must equal, and the labels its findings carry. */
+interface TableShape {
+  /** The parsed-table key this shape judges. */
+  readonly table: keyof OverallParsed["tables"];
+  /** The declared column set, in column order. */
+  readonly columns: readonly string[];
+  /** The table's name as the finding prose spells it (`Decision-index`). */
+  readonly title: string;
+  /** The finding's field. */
+  readonly field: string;
+}
+
+/** The two shape arms ONE charter table owes: its declared row width and its header's column
+ *  set, read off the parser's table record (never a second per-line scan: the record already
+ *  joins the headerless continuation runs a blank line detaches). Both are SHAPE facts the
+ *  cell patterns cannot express: a row whose cell count disagrees with the declared columns (a
+ *  dropped or hard-wrapped cell), and a header that does not carry the declared column set byte
+ *  for byte (a renamed or reordered column silently redefines every row).
+ *
+ *  The header arm is what makes a NAME-KEYED cell read safe. `OverallParser.#phaseRows` takes
+ *  the `Record` and `Dependency` cells by header name, so a header that kept the migration-era
+ *  names would resolve neither: the two faces reading those cells would judge nothing while
+ *  the contract reported zero findings. A lookup by name is only safe when the name is itself
+ *  a judged fact — that is this arm. An absent section is not a shape defect: presence owns
+ *  the missing table and `hollow` the present-but-empty one. */
+abstract class TableShapeInvariant extends Invariant {
+  /** The declared shape this judgment holds the table to. */
+  protected abstract readonly shape: TableShape;
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     const data = this.record(ctx, "overall");
     if (data === null) return [];
-    const table = data.tables["Decision index"];
+    const table = data.tables[this.shape.table];
     // The parse record's empty table carries no heading: the section is absent, not broken.
     if (table.heading === "") return [];
-    const declared = DECISION_INDEX_COLUMNS;
-    const findings: FindingDraft[] = [];
+    return [...this.#headerFindings(ctx, table), ...this.#widthFindings(ctx, table)];
+  }
+
+  /** The header arm: the table's own column line, cell for cell, after `trim`. */
+  #headerFindings(ctx: JudgeContext, table: ParsedTable): FindingDraft[] {
     const header = table.headerRow;
-    if (header !== null) {
-      const cells = header.map((cell) => cell.trim());
-      const conforms =
-        cells.length === declared.length && cells.every((cell, index) => cell === declared[index]);
-      if (!conforms) {
-        findings.push(
-          this.finding(
-            ctx,
-            "## Decision index",
-            `the Decision-index header reads "${cells.join(" | ")}" against the declared "${declared.join(" | ")}"`,
-            `write the header as | ${declared.join(" | ")} | — the column set is declared, not free-form`,
-          ),
-        );
-      }
-    }
-    for (const row of table.rows) {
-      if (row.length === declared.length) continue;
-      findings.push(
+    if (header === null) return [];
+    const declared = this.shape.columns;
+    const cells = header.map((cell) => cell.trim());
+    const conforms =
+      cells.length === declared.length && cells.every((cell, index) => cell === declared[index]);
+    if (conforms) return [];
+    return [
+      this.finding(
+        ctx,
+        this.shape.field,
+        `the ${this.shape.title} header reads "${cells.join(" | ")}" against the declared "${declared.join(" | ")}"`,
+        `write the header as | ${declared.join(" | ")} | — the column set is declared, not free-form`,
+      ),
+    ];
+  }
+
+  /** The width arm: every data row against the declared column count. */
+  #widthFindings(ctx: JudgeContext, table: ParsedTable): FindingDraft[] {
+    const declared = this.shape.columns;
+    return table.rows
+      .filter((row) => row.length !== declared.length)
+      .map((row) =>
         this.finding(
           ctx,
-          "## Decision index",
-          `a Decision-index row carries ${row.length} cells against the ${declared.length}-column header`,
+          this.shape.field,
+          `a ${this.shape.title} row carries ${row.length} cells against the ${declared.length}-column header`,
           "keep the row on one line with one cell per declared column — a hard-wrapped cell parses as a row of its own",
         ),
       );
-    }
-    return findings;
   }
+}
+
+/** decision-index-row-shape — the `## Decision index` table's own shape. */
+export class DecisionIndexRowShapeInvariant extends TableShapeInvariant {
+  readonly name = "decision-index-row-shape";
+  protected readonly shape: TableShape = {
+    table: "Decision index",
+    columns: DECISION_INDEX_COLUMNS,
+    title: "Decision-index",
+    field: "## Decision index",
+  };
+}
+
+/** phase-inventory-row-shape — the `## Phase inventory` table's own shape. A charter that
+ *  keeps the pre-rename header would otherwise never reach a judgment: the `Phase inventory
+ *  columns` element's locator matches the declared line, so a stale one locates no candidate,
+ *  while the parser's name-keyed cell reads answer "" for both renamed columns. */
+export class PhaseInventoryRowShapeInvariant extends TableShapeInvariant {
+  readonly name = "phase-inventory-row-shape";
+  protected readonly shape: TableShape = {
+    table: "Phase inventory",
+    columns: PHASE_INVENTORY_COLUMNS,
+    title: "Phase-inventory",
+    field: "Phase inventory",
+  };
 }
 
 /** change-history-row-not-in-other-table — a change-history row stays in its table. Any

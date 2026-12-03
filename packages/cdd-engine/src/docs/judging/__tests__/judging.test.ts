@@ -152,6 +152,11 @@ const PLAN = [
   ...HISTORY,
 ].join("\n");
 
+/** The declared Phase-inventory header every clean fixture carries — the column set
+ *  `phase-inventory-row-shape` holds a charter to, byte for byte. */
+const PHASE_HEADER =
+  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
+
 /** The two Phase-inventory rows of the clean charter — the declared seven columns, the
  *  record address and the dependency cell written exactly as the contract reads them: one
  *  `‖` clause for the phase with no hard dependency, one `depends-on` clause for the phase
@@ -221,7 +226,7 @@ const OVERALL = [
   "",
   "## Phase inventory",
   "",
-  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+  PHASE_HEADER,
   "| --- | --- | --- | --- | --- | --- | --- |",
   PHASE_ROW_1,
   PHASE_ROW_2,
@@ -572,6 +577,18 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
       [DECISION_ROW, "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds |"],
     ]),
   },
+  "phase-inventory-row-shape": {
+    docKey: "overall",
+    // The migration-era header: `Scope` / `Acceptance criteria` where the declared set says
+    // `Conclusion` / `Record`. Every row keeps its seven cells, so the header arm is the only
+    // one that can report — one finding, naming the line.
+    violation: doctored(OVERALL, [
+      [
+        PHASE_HEADER,
+        "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+      ],
+    ]),
+  },
   "decision-id-unique": {
     docKey: "overall",
     violation: doctored(OVERALL, [[DECISION_ROW, `${DECISION_ROW}\n${DECISION_ROW}`]]),
@@ -863,6 +880,9 @@ const kindsOver = (
 /** The index section whole — the heading, the header and the one row. */
 const DECISION_INDEX = `## Decision index\n\n| # | Decision | Ruling | Status |\n| --- | --- | --- | --- |\n${DECISION_ROW}\n\n`;
 
+/** The Phase-inventory section whole — the heading, the declared header, both rows. */
+const PHASE_INVENTORY = `## Phase inventory\n\n${PHASE_HEADER}\n| --- | --- | --- | --- | --- | --- | --- |\n${PHASE_ROW_1}\n${PHASE_ROW_2}\n\n`;
+
 /** The one decision row with its first cell's value swapped. */
 const decisionRowWith = (cell: string): string =>
   `| ${cell} | One assertion | The ruling holds | accepted |`;
@@ -893,6 +913,39 @@ describe("the Decision index's row shape", () => {
 
   it("is silent on the clean neighbour", () => {
     expect(fieldsOf("decision-index-row-shape", OVERALL)).toEqual([]);
+  });
+});
+
+describe("the Phase inventory's row and header shape", () => {
+  /** A phase row that lost its dependency cell — six cells against the seven-column header. */
+  const shortRow =
+    "| P1 | First phase | first outcome | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | [P1](docs/kairos/records/p1.md) |";
+
+  it("reports a row that lost a cell", () => {
+    const dropped = doctored(OVERALL, [[PHASE_ROW_1, shortRow]]);
+    expect(fieldsOf("phase-inventory-row-shape", dropped)).toEqual(["Phase inventory"]);
+  });
+
+  it("reports the migration-era header, and names it once", () => {
+    // `Scope` / `Acceptance criteria` are the pre-rename names. The rows keep their seven
+    // cells, so the width arm stays silent and the header alone is reported: this is the arm
+    // that keeps a name-keyed cell read safe (`OverallParser.#phaseRows`).
+    const stale = doctored(OVERALL, [
+      [
+        PHASE_HEADER,
+        "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+      ],
+    ]);
+    expect(fieldsOf("phase-inventory-row-shape", stale)).toEqual(["Phase inventory"]);
+  });
+
+  it("is silent when the section is absent — presence owns that arm", () => {
+    const absent = doctored(OVERALL, [[PHASE_INVENTORY, ""]]);
+    expect(fieldsOf("phase-inventory-row-shape", absent)).toEqual([]);
+  });
+
+  it("is silent on the clean neighbour", () => {
+    expect(fieldsOf("phase-inventory-row-shape", OVERALL)).toEqual([]);
   });
 });
 

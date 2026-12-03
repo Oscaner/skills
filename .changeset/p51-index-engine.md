@@ -15,7 +15,10 @@ in linked record files, and the dependency graph's hand-written second copy reti
   criteria` → `Record`, a decision row's `#` cell is the address itself, and the new `Phase
   record cell` declares the phase row's own. `Home` loses `graph`; `Walk` loses `graphEdge`.
 - **The judgments the new shape owes.** `decision-index-row-shape` fixes the index's header and
-  row width; `decision-id-unique` holds the marker to one row per index;
+  row width, and `phase-inventory-row-shape` holds the Phase-inventory table to the same two
+  arms against its own seven-column set — the header arm is load-bearing, because the parser
+  takes the `Record` and `Dependency` cells by header name, so an old header would otherwise
+  switch the record and dependency faces off while the contract reported nothing; `decision-id-unique` holds the marker to one row per index;
   `decision-address-unique` holds one ruling to one resolved file, compared by parsed file
   identity so a repo-root spelling and a doc-relative spelling of the same path still collide;
   `dependency-cell-grammar`
@@ -47,7 +50,9 @@ in linked record files, and the dependency graph's hand-written second copy reti
   ledger criteria as they were.
 
 **Migration — what an old charter needs before it passes again.** The `Phase inventory` header
-must carry the new column names, and each row's `Dependency` cell must state the clause grammar
+must carry the new column names — a header that keeps `Scope` / `Acceptance criteria` is
+refused once, on the line, instead of silently losing the record-address and dependency
+judgments — and each row's `Dependency` cell must state the clause grammar
 (`depends-on <target>（hard|satisfied：<annotation>）`, or `‖（<annotation>）` when nothing blocks
 it) instead of the retired arrow form; each row's `Record` cell must be one whole markdown link
 to an existing record file, written as a bare relative path, never a file sitting directly in

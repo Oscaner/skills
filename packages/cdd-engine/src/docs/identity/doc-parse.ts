@@ -326,7 +326,9 @@ export class OverallParser extends DocParser<OverallParsed> {
     };
   }
 
-  /** The Phase-inventory rows as chain phases — header-driven column mapping. */
+  /** The Phase-inventory rows as chain phases — header-driven column mapping. The header is
+   *  not taken on trust: `phase-inventory-row-shape` holds it to the declared column set, so
+   *  a stale name reds there instead of answering "" here and switching two faces off. */
   #phaseRows(table: ParsedTable): ChainPhase[] {
     if (table.headerRow === null) return [];
     const columns = new Map<string, number>();

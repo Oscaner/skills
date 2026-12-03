@@ -72,18 +72,25 @@ describe("the host-marker closure — the detect env keys plus PATH", () => {
 describe("the dispatch and refs derivation", () => {
   it("registers every ref-shaped dispatch slot and derives both per-harness forms", () => {
     const refs: string[] = [];
-    const push = (value: string | { readonly ref: string }): void => {
-      const ref = typeof value === "string" ? value : value.ref;
+    const push = (ref: string): void => {
       if (refSpelling.test(ref)) refs.push(ref);
     };
     push(DISPATCH.implement);
-    for (const slot of Object.values(DISPATCH.review)) push(slot);
-    // Six `TargetType` review rows resolve two ref keys (the two node faces name the code
-    // review, the four document faces the document review), and the implement face adds the
-    // third — so the set is three members, each registered in the per-harness table.
+    for (const slot of Object.values(DISPATCH.review)) push(slot.ref);
+    // The fix face joins the collection through its own row shape: the code group answers a
+    // key, the document group answers `none`, which is a value and names no reference.
+    for (const slot of Object.values(DISPATCH.fix)) {
+      if (slot.kind === "ref") push(slot.ref);
+    }
+    // The roster, member by member: the implement face names `mattpocock-skills:implement`;
+    // the review rows resolve two keys — the two node faces name
+    // `mattpocock-skills:code-review`, the document faces `kairos:cdd-docs-review`; the fix
+    // face's code group names `mattpocock-skills:diagnosing-bugs` while its document group
+    // contributes no member. Each member must be registered in the per-harness table.
     expect([...new Set(refs)].sort()).toEqual([
       "kairos:cdd-docs-review",
       "mattpocock-skills:code-review",
+      "mattpocock-skills:diagnosing-bugs",
       "mattpocock-skills:implement",
     ]);
     for (const ref of refs) {

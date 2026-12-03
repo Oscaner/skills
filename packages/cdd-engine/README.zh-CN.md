@@ -36,7 +36,7 @@ npm install @oscaner-skills/cdd-engine
 | `board` | `cdd board --plan <path> / --spec <path>` | 渲染入口文档的进度板（overall/phase-spec/single-spec/plan/wave/branch；纯读、零执法） |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | 为指定 harness 安装或更新 kairos 插件集（与 repo 无关，三流继承） |
 
-用 `cdd <command> --help` 查看某命令的完整选项列表（例如 `cdd review --tasks` / `--spec` / `--plan` / `--round`）。
+用 `cdd <command> --help` 查看某命令的完整选项列表（例如 `cdd review --tasks` / `--spec` / `--plan` / `--recover`）。
 
 ### 评审判据
 

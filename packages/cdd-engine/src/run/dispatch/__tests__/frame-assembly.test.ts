@@ -17,7 +17,8 @@
 //     basis' absolute root, and the log's two spellings are one file;
 //   · the skill ref — the dispatch slot plus the per-host slash form, prefixed onto the ONE
 //     positional. Every target type has a dispatch row (the closed `TargetType` set is the
-//     guard), and a face with no slot (fix) carries no prefix;
+//     guard), and the fix face splits by target kind: the code group carries the debugging
+//     key's prefix while the document group answers `none` and carries none;
 //   · the single source — a text scan over the assembly module: no reference key, invoke
 //     prefix or child-env key is spelled there, so the tables stay the only copy of them.
 //
@@ -35,13 +36,20 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
+import { DOC_TYPE_VALUES, TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
 import { Paths } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
 import type { ChildOutcome, ChildRun, ChildRunner } from "../../../env/process/child-runner.ts";
 import { Clock } from "../../../env/process/clock.ts";
-import { DISPATCH, HOST_IDS, HOSTS, type HostId, REFS } from "../../../env/process/host.ts";
+import {
+  DISPATCH,
+  type FixDispatchRow,
+  HOST_IDS,
+  HOSTS,
+  type HostId,
+  REFS,
+} from "../../../env/process/host.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import {
   PromptBandsRenderer,
@@ -235,8 +243,8 @@ afterEach(() => {
 
 describe("the dispatch frame's prompt", () => {
   it("carries the rendered band as the ONE positional, byte for byte", () => {
-    // The fix face resolves no dispatch slot, so its positional IS the band's bytes — the
-    // form in which "byte-equal to the render" is a direct comparison.
+    // The fix face's document group answers `none`, so its positional IS the band's bytes —
+    // the form in which "byte-equal to the render" is a direct comparison.
     const values = valuesOf({ ROLE: "fix", TARGET_TYPE: "phase-spec" });
     const frame = frameFor(
       inputsOf({ frame: frameOf({ phase: "fix", type: "phase-spec" }), values }),
@@ -492,12 +500,59 @@ describe("the skill ref", () => {
     expect(missing).toEqual([]);
   });
 
-  it("carries no prefix on the fix face", () => {
+  it("answers a reference on the fix face's node targets and none on its document targets", () => {
     const values = valuesOf({ ROLE: "fix", TARGET_TYPE: "phase-spec" });
     const frame = frameFor(
       inputsOf({ frame: frameOf({ phase: "fix", type: "phase-spec" }), values }),
     );
     expect(positionalOf(frame)).toBe(promptOf(values));
+  });
+
+  it("prefixes the fix face's code group with the debugging discipline's slash form", () => {
+    // One positional pin, two frames: the SAME fix phase resolves a key on the code group and
+    // `none` on the document group, so the prefix appears on exactly one of them. A row whose
+    // reference was dropped makes the first expectation fail while the second still passes.
+    for (const host of HOST_IDS) {
+      const codeValues = valuesOf({ ROLE: "fix", TARGET_TYPE: "wave" });
+      const codeFrame = frameFor(
+        inputsOf({
+          host,
+          frame: frameOf({ phase: "fix", type: "wave" }),
+          values: codeValues,
+        }),
+      );
+      const codeRef = REFS[DISPATCH.fix.wave.kind === "ref" ? DISPATCH.fix.wave.ref : ""]?.[host];
+      expect(codeRef?.length ?? 0).toBeGreaterThan(0);
+      expect(positionalOf(codeFrame)).toBe(`${codeRef} ${promptOf(codeValues)}`);
+
+      const docValues = valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "phase-spec" });
+      const docFrame = frameFor(
+        inputsOf({
+          host,
+          frame: frameOf({ phase: "fix", type: "phase-spec" }),
+          values: docValues,
+        }),
+      );
+      expect(positionalOf(docFrame)).toBe(promptOf(docValues));
+    }
+  });
+
+  it("gives a reference to exactly the fix face's code group", () => {
+    // The row set's own content invariant, read off the table: the targets that are documents
+    // answer `none`, every other target answers a key. Which targets are documents is
+    // `DOC_TYPE_VALUES`'s answer — the same membership `roleOf` splits the fix face by, never a
+    // second grouping table here. Filling the document group with a key fails this arm.
+    const rows = DISPATCH.fix as Readonly<Record<string, FixDispatchRow | undefined>>;
+    expect(TARGET_TYPE_VALUES.filter((type) => rows[type] === undefined)).toEqual([]);
+    for (const type of TARGET_TYPE_VALUES) {
+      const isDocument = (DOC_TYPE_VALUES as readonly string[]).includes(type);
+      expect(rows[type]?.kind, type).toBe(isDocument ? "none" : "ref");
+    }
+    const keys = TARGET_TYPE_VALUES.filter((type) => rows[type]?.kind === "ref");
+    for (const type of keys) {
+      const row = rows[type];
+      expect(row?.kind === "ref" ? row.ref : "", type).toBe("mattpocock-skills:diagnosing-bugs");
+    }
   });
 });
 

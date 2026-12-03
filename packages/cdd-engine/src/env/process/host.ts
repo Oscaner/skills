@@ -9,7 +9,9 @@
 //     the detect marker · capability columns · the dispatch env). The detect rows are
 //     the ONLY copy of the host-marker environment keys: a channel-closure guard
 //     derives its whitelist from them, never from a second table.
-//   · `DISPATCH` — the skill-ref each dispatch face resolves to.
+//   · `DISPATCH` — the skill-ref each dispatch face resolves to, and `SLOT_WORDS` the ONE
+//     type-face spelling of its key domain (both of the table's faces derive from it; the
+//     value side stays literal, because literal keys are what `satisfies DispatchTable` checks).
 //   · `REFS` — the per-harness slash form of every cross-skill reference key. Both
 //     forms are DERIVABLE from the key (`<namespace>:<skill>` → `/namespace:skill` on
 //     claude, `/skill:<skill>` on pi), so the table is built from the key list instead
@@ -70,25 +72,65 @@ export interface HostRow {
   env: Readonly<Record<string, string>>;
 }
 
+/** The target-type words `DispatchTable` is keyed by — the ONE spelling of them as a TYPE, so
+ *  the table's two faces share one key domain instead of each re-typing the union. A tuple
+ *  rather than a type alias, so the derived union has a single literal source.
+ *
+ *  The value side (`DISPATCH.review` · `DISPATCH.fix`) still spells its keys as literals: an
+ *  `as const` object needs literal keys, and those two rows are exactly what
+ *  `satisfies DispatchTable` checks — deriving them from this tuple would leave that check
+ *  with nothing to check. One source for the TYPE, one literal spelling per value row.
+ *
+ *  Module-local on purpose, and neither the tuple nor its union is exported: this is the KEY
+ *  DOMAIN of `DISPATCH`, not the home of the target vocabulary — `docs/identity/types.ts#TargetType`
+ *  is that home. An exported, ordered list of the same words would read as a second canonical
+ *  table, and the reconciliation pins only catch the one direction (a word added to the
+ *  vocabulary and missing from the table), never "two tables exist". The order here is the
+ *  review band's reading order, which is NOT the identity vocabulary's canonical order; nobody
+ *  outside this file keys off either name. */
+const SLOT_WORDS = ["phase-spec", "single-spec", "plan", "overall", "wave", "branch"] as const;
+
+/** One dispatch slot word — the key domain of both dispatch-table faces, module-local like the
+ *  tuple it derives from. */
+type SlotWord = (typeof SLOT_WORDS)[number];
+
 /** One review dispatch slot — the ref key the review phase resolves to. */
 export interface ReviewDispatchRow {
   /** The reference key. */
   ref: string;
 }
 
+/** One fix dispatch slot — either the ref key the code-fix group resolves to, or the explicit
+ *  statement that this target's fix face carries none. The empty answer is a VALUE: a target
+ *  whose fix face carries no reference still HAS a fix face, which is not the same fact as
+ *  "this phase has no face at all". A bare `string` cannot say that — its only empty spelling
+ *  (the empty string) would be read as a reference by the frame assembler, and it is
+ *  indistinguishable from a cell nobody filled. */
+export type FixDispatchRow =
+  | { readonly kind: "ref"; readonly ref: string }
+  | { readonly kind: "none" };
+
 /** The dispatch table — the phase/type → skill-ref resolution. */
 export interface DispatchTable {
   /** The implement phase's reference key. */
   implement: string;
-  /** The review phase rows, keyed by the target type. The six target-type words ARE the key
-   *  domain here, spelled as a literal union rather than left open as a string map: the frame
-   *  resolves `frame.type`, so a row hung on any other key (the review KIND `spec`, the natural
-   *  slip) is a row no frame ever reads, and the union turns that into a compile error at the
-   *  table's own `satisfies` instead of a silent miss. `run/dispatch/frame-assembly.ts`
-   *  re-pins the domain through the runtime vocabulary on the consumer side. */
-  review: Readonly<
-    Record<"phase-spec" | "single-spec" | "plan" | "overall" | "wave" | "branch", ReviewDispatchRow>
-  >;
+  /** The review phase rows, keyed by `SlotWord`. The key domain is not left open as a string
+   *  map: the frame resolves `frame.type`, so a row hung on any other key (the review KIND
+   *  `spec`, the natural slip) is a row no frame ever reads, and the closed domain turns that
+   *  into a compile error at the table's own `satisfies` instead of a silent miss.
+   *  `run/dispatch/frame-assembly.ts` re-pins the domain through the runtime vocabulary on the
+   *  consumer side. */
+  review: Readonly<Record<SlotWord, ReviewDispatchRow>>;
+  /** The fix phase rows, keyed by `SlotWord` — the same closed domain as the review rows, so a
+   *  row hung on any other word is a compile error at this table's own `satisfies` rather than
+   *  a slot no frame reads; `run/dispatch/frame-assembly.ts` re-pins the domain through the
+   *  runtime target vocabulary on the consumer side. The row type is NOT the review row: the
+   *  fix face splits into two groups, and the document group carries no reference —
+   *  `FixDispatchRow` states that absence as a value instead of borrowing the review row's
+   *  ref-only shape. Which targets are documents is answered by the identity vocabulary
+   *  (`run/dispatch/values.ts#DispatchValues.#roleOf` owns that grouping), never by a second
+   *  split here. */
+  fix: Readonly<Record<SlotWord, FixDispatchRow>>;
 }
 
 /** The per-harness slash forms of one reference key. */
@@ -129,10 +171,12 @@ export const HOSTS = {
   },
 } as const satisfies Readonly<Record<HostId, HostRow>>;
 
-/** The dispatch table — the phase/type → skill-ref resolution. The fix face carries no
- *  skill ref (its discipline rides the fix prompt's typed instructions); the six review
- *  rows split two ways, the two node faces onto the code review and the four document
- *  faces onto the document review. */
+/** The dispatch table — the phase/type → skill-ref resolution. Every face answers: the
+ *  implement face its single key, the review rows split two ways (the two node faces onto
+ *  the code review and the four document faces onto the document review), and the fix rows
+ *  split on the same grouping — the code-fix group onto the debugging discipline, whose
+ *  signal is a failing test or a reproduction, while the docs-fix group answers `none`
+ *  because its signal is a structural gate's line, already in hand. */
 export const DISPATCH = {
   implement: "mattpocock-skills:implement",
   review: {
@@ -143,6 +187,14 @@ export const DISPATCH = {
     plan: { ref: "kairos:cdd-docs-review" },
     overall: { ref: "kairos:cdd-docs-review" },
   },
+  fix: {
+    wave: { kind: "ref", ref: "mattpocock-skills:diagnosing-bugs" },
+    branch: { kind: "ref", ref: "mattpocock-skills:diagnosing-bugs" },
+    "phase-spec": { kind: "none" },
+    "single-spec": { kind: "none" },
+    plan: { kind: "none" },
+    overall: { kind: "none" },
+  },
 } as const satisfies DispatchTable;
 
 /** Every cross-skill reference key the engine dispatches to or names in a prompt. Every key
@@ -151,6 +203,7 @@ export const DISPATCH = {
 export const REF_KEYS = [
   "mattpocock-skills:implement",
   "mattpocock-skills:code-review",
+  "mattpocock-skills:diagnosing-bugs",
   "mattpocock-skills:grilling",
   "mattpocock-skills:pr",
   "kairos:cdd-design",

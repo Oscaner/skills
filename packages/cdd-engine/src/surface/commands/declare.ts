@@ -97,7 +97,6 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     help: "the target face of the round",
   },
   base: { flag: "--base", type: "string", values: [], help: "the base artifact branch name" },
-  round: { flag: "--round", type: "int", values: [], help: "the review/fix round number" },
   source: {
     flag: "--source",
     type: "enum",
@@ -287,7 +286,6 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       { key: "tasks" },
       { key: "plan" },
       { key: "spec" },
-      { key: "round" },
       { key: "recover" },
     ],
   },

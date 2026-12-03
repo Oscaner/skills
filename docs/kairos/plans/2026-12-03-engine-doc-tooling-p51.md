@@ -63,8 +63,8 @@ Task 1 的声明与登记面 · 规格 §4.2 的六条判据与各自的成对�
 
 #### Steps
 - 判据 1（行形状 + 表头）：照 `ChangeHistoryRowShapeInvariant` 参数化，读**解析器的表记录**（`ctx.parsed.tables["Decision index"]`，续段并回同一条），表头逐字节判**四列**；节缺席时不红 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿；删一格红、表头换名红、整节缺席零 finding
-- 判据 2 的形状半与判据 3：走 `domain` 面（元素声明整格锚点、选择器 `/./`）—— checkable: 夹具里 `记录` 格写成「见第 1 卷」红一条、状态值 `accepted（旧）` 红一条（锚点生效）、三词之一零 finding
-- 先把干净夹具迁到新文法：`judging.test.ts` 的 `OVERALL` 夹具四列表头换成七列、`none` / `P1` 两格依赖格换成子句文法、**相位行的 `记录` 格写成一条目标在夹具 world 里存在的 markdown 链接**（判据 2 的两半都落在同一行上：形状半要整格是链接，解析半要它解析得到 —— `CLEAN_FILES` 要加那份记录文件）—— checkable: 该测试在新判据下仍绿
+- 判据 2 的形状半与判据 3：走 `domain` 面（元素声明整格锚点、选择器 `/./`）—— checkable: 夹具里 `#` 格 / `Record` 格写成「见第 1 卷」红一条、空白 `Status` 格红一条、状态值 `accepted（旧）` 红一条（锚点生效）、三词之一零 finding
+- 先把干净夹具迁到新文法：`judging.test.ts` 的 `OVERALL` 夹具四列表头换成七列、`none` / `P1` 两格依赖格换成子句文法、**相位行的 `Record` 格写成一条目标在夹具 world 里存在的 markdown 链接**（判据 2 的两半都落在同一行上：形状半要整格是链接，解析半要它解析得到 —— `CLEAN_FILES` 要加那份记录文件）—— checkable: 该测试在新判据下仍绿
 - 判据 4 的第一半：一条读**原始格文本**的判据，文法按 §3.1 的字面量持有（**不住 `Dependency cell` 的 `valuePattern`**）；`domain` 面不再判这一列 —— checkable: 夹具里 `P3 -> P4` 恰一条红（不是两条）；一条合法 `depends-on P<n>（hard：<附注含 · >）` 零拒绝
 - `chainLinks` 加两处来源（先补数据面：`ChainPhase.recordCell` + 解析器表项在 Task 1 已落）、同族判据对记录链接豁免、直系条目禁令另立一条 —— checkable: 夹具里记录链接指向不存在的文件红一条；指向根的子目录零 finding；直接躺在 doc root 里红一条；一条合法记录链接在 `sibling-scan` 上零 finding
 - 判据 5（标记不重复）· 判据 6（一条裁定一个地址，**按解析后的文件身份比**）—— checkable: 两行都写 `[D5](…)` 红一条；两条合法写法指向同一文件也红一条
@@ -91,7 +91,7 @@ Task 1 的骨架与登记面 · Task 2 的判据（骨架臂要它们在位）·
 `docCharterAxes` 第 (1)(2)(3) 条改写、第 (5) 条不动；README 双语整句改准；两技能零 `four-table`、清单不再枚举依赖图；三个 writer 面持那条纪律；一条骨架臂
 
 #### Steps
-- 改 `docCharterAxes` 第 (1)(2)(3) 条：Scope→结论 · 依赖图/边→依赖格 · 验收格→记录地址；第 (5) 条（`the change record`，即 `## Change history`）逐字不动 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/criteria.test.ts` 绿；`grep -c "Dependency graph" packages/cdd-engine/src/docs/judging/criteria.ts` 为 0；`grep -c "every phase's Scope\|each row's acceptance" packages/cdd-engine/src/docs/judging/criteria.ts` 为 0（两条旧半句都改掉）
+- 改 `docCharterAxes` 第 (1)(2)(3) 条：Scope→Conclusion · 依赖图/边→依赖格 · 验收格→Record 地址；第 (5) 条（`the change record`，即 `## Change history`）逐字不动 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/criteria.test.ts` 绿；`grep -c "Dependency graph" packages/cdd-engine/src/docs/judging/criteria.ts` 为 0；`grep -c "every phase's Scope\|each row's acceptance" packages/cdd-engine/src/docs/judging/criteria.ts` 为 0（两条旧半句都改掉）
 - README 双语那一整句按三处改准（结论 · 记录地址 · 依赖格），两份成对 —— checkable: `grep -c "dependency graph\|Dependency graph\|依赖图" packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md` 为零；`grep -c "each phase's scope is a program increment\|every acceptance cell is decidable\|每个 phase 的 scope 是程序增量\|验收格在该相位收口时可判" packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md` 为零
 - 两技能文件各删同步清单里的一项、**四处**计数词（含一处大写开头）改成点名清单 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -ric "four-table" packages/kairos/skills/ | grep -v ":0"` 零行
 - 三个 writer 面写「一行断言、文件解释」（两个文件正文 + `cdd-design` 两个节点），不新增结构性章节 —— checkable: `grep -rl "one line asserts, the record explains" packages/kairos/skills/ | wc -l` 为 3
@@ -129,7 +129,7 @@ Task 1 的声明 · Task 2 的六条判据（此刻门已在位）
 #### DependsOn
 Task 1, Task 2
 
-### Task 5: 语料回填 —— 相位（依赖格 + 结论 + 记录 + 章节改写 + 注册行）
+### Task 5: 语料回填 —— 相位（依赖格 + Conclusion + Record + 章节改写 + 注册行）
 
 #### Objective
 把相位行的 `Scope` / `Acceptance criteria` 换成 `Conclusion` / `Record`，散文搬进相位记录；依赖格逐行合并两处的字节（`P48` · `P39` · `P1`/`P2` · 三段重排理由 · 无附注的九行）；删 `## Dependency graph` 整节并改准 `## Document scope` 与 `## Maintenance`；回填本相位注册行（§6 的清单逐项）。

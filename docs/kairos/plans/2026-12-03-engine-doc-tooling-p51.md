@@ -8,43 +8,46 @@ base: develop
 
 ## Constraints
 
-- **先声明、后搬语料。** 声明面（Task 1）与判据面（Task 2）先落，语料回填（Task 4 · Task 5）后落 —— 没有行形状的格子上装不了任何判据，而回填本身要先修形状再搬内容（`D93` 一类跨行行并回一行、格内裸 `|` 转义）。
+- **先声明、后搬语料。** 声明面与判据面先落，语料回填后落 —— 没有行形状的格子上装不了任何判据，而回填本身要先修形状再搬内容。
+- **退役一个元素必须同批删掉骨架对它的发射**：`SkeletonAssembler#assertConsumed` 对「probe 名不在已注册槽位集里」是当场 throw，所以声明与骨架发射不能分在两波。
 - **一条纪律顶三套机制**：索引行断言（身份 · 一句结论 · 状态 · 关系），记录文件承载理由与证据。不新增结构性章节。
 - **判据只判结构**（行形状 · 路径解析 · 闭值集 · 身份存在）。哪句话进索引、哪句进记录是内容，不立门。
 - **记录文件不是文档**：无 frontmatter · 无 slug · 无 doc-type；两类记录都住 `docs/kairos/records/`（与三个文档根并列），文件名由作者定。孤儿不判。
-- **落地顺序**：`chainLinks` 的来源扩展先落，然后**先在一份小样上验链**（一条相位记录 + 一条决策记录），确认零 finding 之后再批量搬 —— 该面在语料上零命中，从未对真实文档跑过。
-- **changeset 随交付**：`@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 各一份 `minor`（D74：消费面可见的字节变化仍是 minor），正文含消费者宪章的迁移说明。
+- **`chainLinks` 的来源扩展先落**，然后**先在一份小样上验链**（一条相位记录 + 一条决策记录），确认零 finding 之后再批量搬 —— 该面在语料上零命中，从未对真实文档跑过。
+- **语料面的 checkable 一律写成字节谓词**（`grep` / `awk` / 文件存在），不写 `cdd review --dry-run` —— 本相位的 implement 轮自己持有锁，preview 在飞行中逐行 `skipped`、零 finding，用它当门是空判。判由波次评审做。
+- **changeset 随交付**：`@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 各一份 `minor`（D74），正文含消费者宪章的迁移说明。
 - `docs/kairos/**` 中文；`packages/kairos/skills/**` 与生成的骨架英文主源。不出现相位号与程序史。
 
-### Task 1: 声明面 —— 五个元素退役 · 决策索引与两个记录格入册 · 新 refKind
+### Task 1: 声明面与骨架的移除侧 —— 五个元素退役 · 索引与两个记录格入册 · 新 refKind
 
 #### Objective
-把规格 §4.1 的声明面一次落齐：退役 `## Dependency graph` 与它的三个 graph 元素、退役 `overall` 的 `## Rejected approaches`；把 `### 设计决策留存` 变换为 `## Decision index`（列 · 行 · 身份 token · 状态格 · 记录格），给 `Phase inventory` 添 `记录` 格，改它的表头字面量；`RefKind` 加 `decision-id`；`DOC_FACES.overall` 删两条、补一条。
+把规格 §4.1 的声明面一次落齐，并在**同一波**里删掉骨架对被退役元素的发射（否则 `#assertConsumed` 当场 throw）：退役 `## Dependency graph` 与三个 graph 元素、退役 `overall` 的 `## Rejected approaches`；`### 设计决策留存` 变换为 `## Decision index`（列 · 行 · 身份 token · 状态格 · 记录格，`presence: optional`），`Phase inventory` 添 `记录` 格并改表头字面量；`RefKind` 加 `decision-id`；`DOC_FACES.overall` 删两条、补一条。
 
 #### Files
-packages/cdd-engine/src/docs/identity/
+packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
 
 #### Consumes
-规格 §1.1–§1.3 · §2.1 · §4.1 的元素清单与槽位要求
+规格 §1.1–§1.3 · §2.1 · §4.1 的元素清单与槽位要求 · `SkeletonAssembler` 的 probe 与 `TRUTH_LINES`
 
 #### Produces
-`OVERALL` 里五个元素消失、六个元素出现（索引列 · 索引行 · 身份 token · 状态格 · 两个记录格），`## Decision index` 的槽位紧随 `## Program charter`；`RefKind` 多一个成员；`DOC_FACES.overall` 的 face 行与元素面一一对上
+`OVERALL` 里五个元素消失、六个元素出现（索引列 · 索引行 · 身份 token · 状态格 · 两个记录格），索引节的槽位紧随 `## Program charter`；`RefKind` 多一个成员；`DOC_FACES.overall` 与新元素面一一对上；骨架不再发射那两节、不再 probe 那些锚点
 
 #### Steps
-- 退役五个元素，`## Decision index` 的元素槽位放在 `OVERALL` 数组里**紧随 `## Program charter`** 那一位（不追加到末尾、不照旧 facet 的槽位）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿；`node packages/cdd-engine/src/bin.ts schema get overall <repo-inner-target> --output skeleton` 生成的文档里没有 `## Dependency graph` 与 `## Rejected approaches`，且 `## Decision index` 出现在 `## Program charter` 之后
-- 两个 `记录` 格**两半都声明**（`refKind: "markdown-link"` + 链接形状的 `valuePattern`），`状态` 格声明三种完整形态的析取；`Phase inventory columns` 的字面量改成 `| # | Phase | 结论 | Design spec | Implementation plan | 记录 | Dependency |` —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿；对既有宪章跑 `node packages/cdd-engine/src/bin.ts review --type overall --spec docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md --dry-run` 只在**预期的那几面**报红（旧表头与旧依赖格形），不出现「元素未被任何判据读到」
-- `RefKind` 加 `decision-id`，`DOC_FACES.overall` 删 `## Dependency graph` 与 `## Rejected approaches` 两条、给 `## Decision index` 补一条 `face: "registration"` —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿；`node packages/cdd-engine/src/bin.ts schema get overall <repo-inner-target> --output skeleton` 之后 `docs/identity` 的 face 图 `gaps()` 为空
+- 退役五个元素；`## Decision index` 的元素声明含列 · 行 · 身份 token · 状态格 · 记录格，且 `presence: "optional"`（理由写进元素注释：required 会拒绝每一份早于本相位的消费者宪章）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿
+- 两个 `记录` 格**两半都声明**（`refKind: "markdown-link"` + 链接形状的 `valuePattern`），`状态` 格声明三种完整形态的析取；`Phase inventory columns` 的字面量改成 `| # | Phase | 结论 | Design spec | Implementation plan | 记录 | Dependency |` —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿；`grep -c '| # | Phase | 结论 | Design spec | Implementation plan | 记录 | Dependency |' packages/cdd-engine/src/docs/identity/registry.ts` 为 1
+- 同批删掉骨架的发射侧：`#renderOverall` 里那两节、`#dependencyGraph`、它 probe 的两个锚点、`TRUTH_LINES` 里随之作废的行 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿；`grep -c "Dependency graph\|Rejected approaches" packages/cdd-engine/src/docs/skeleton/` 为零
+- `RefKind` 加 `decision-id`；`DOC_FACES.overall` 删两条、给 `## Decision index` 补一条 `face: "registration"` —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿；`node packages/cdd-engine/src/bin.ts schema get overall docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md --output skeleton` 退出码 0（不 throw），且产物里没有那两节
 
 #### Acceptance
-五个声明元素不再声明 · 六个新元素各在其位（索引节在 `## Program charter` 之后）· 两个 `记录` 格既有 `refKind` 又有 `valuePattern` · 状态格的形态集是析取 · `Phase inventory` 表头字节与规格 §2.1 同字 · `RefKind` 有 `decision-id` · `DOC_FACES.overall` 与新元素面一一对上且 `gaps()` 为空 · `docs/identity` 全绿
+五个声明元素不再声明 · 六个新元素各在其位且索引节 `presence: optional` · 两个 `记录` 格既有 `refKind` 又有 `valuePattern` · 状态格形态集是析取 · `Phase inventory` 表头字节与规格 §2.1 同字 · `RefKind` 有 `decision-id` · `DOC_FACES.overall` 与新元素面一一对上 · 骨架不再发射那两节、不再 probe 它们、`docs/skeleton/` 里零命中那两个节名 · `docs/identity` 与 `docs/skeleton` 全绿
 
 #### DependsOn
 none
 
-### Task 2: 判据面 —— 六条判据 · `chainLinks` 扩两处来源 · 同族豁免
+### Task 2: 判据面 —— 六条判据 · `chainLinks` 扩两处来源 · 同族豁免 · 文档根直系禁令
 
 #### Objective
-落规格 §4.2 的六条判据，全部读**原始格文本**（形状从元素声明取，不走元素的选择器）；解析面把相位与决策的 `记录` 格接进既有 `chainLinks`，并让同族判据对记录链接豁免。
+落规格 §4.2 的六条判据，全部读**原始格文本**（形状从元素声明取、不走元素的选择器）；解析面把相位与决策的 `记录` 格接进既有 `chainLinks` 并让同族判据对记录链接豁免；「记录不得是三个文档根的直系条目」另有一条判据（同族与存在两条都放它过去）。
 
 #### Files
 packages/cdd-engine/src/docs/judging/
@@ -53,41 +56,42 @@ packages/cdd-engine/src/docs/judging/
 Task 1 的元素声明（形状声明在元素上）· 规格 §4.2 的六条判据与各自的成对臂
 
 #### Produces
-六条判据各一条夹具红在反面；`chainLinks` 的来源由两格变四格；`SiblingScanInvariant` 不为记录链接报红
+六条判据各一条夹具红在反面；`chainLinks` 的来源由两格变四格；`SiblingScanInvariant` 不为记录链接报红；直系条目禁令有机制而不是一句陈述
 
 #### Steps
-- 判据 1（行形状 + 表头）：照 `ChangeHistoryRowShapeInvariant` 的形状参数化到表名与列声明，读**原始行**，对 `## Decision index` 挂上 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿；夹具里删掉一格红一条、表头换一个列名红一条
-- 判据 2（记录地址两半）· 判据 3（状态）· 判据 4 的第一半（依赖格语法）：三条都读原始格文本、形状从声明取 —— checkable: 夹具里非法状态值红、`superseded-by D<n>` 指向不存在编号红、依赖格落在子句文法外红、合法记录链接零 finding
-- `chainLinks` 的来源加相位 `记录` 格与决策索引 `记录` 格（一处扩展，`LinkShapeInvariant` 与 `FileExistenceInvariant` 共用），同族判据对记录链接豁免 —— checkable: 夹具里记录链接指向不存在的文件红一条；指向根的子目录不红；一条合法记录链接在 `sibling-scan` 上零 finding
-- 判据 5（身份列唯一）· 判据 6（一条裁定一个地址）照 `PhaseIdUniqueInvariant` / `TaskIdUniqueInvariant` 的形状挂上，`decision-id` 的可解析由既有 cross-link 面兑现 —— checkable: 夹具里两行同号红、两个决策指向同一文件红；`superseded-by` 的编号存在性判据不因编号重复而通过
+- 判据 1（行形状 + 表头）：照 `ChangeHistoryRowShapeInvariant` 的形状参数化到表名与列声明，读**原始行**，挂到 `## Decision index`；节缺席时不红 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿；夹具里删掉一格红一条、表头换一个列名红一条、整节缺席零 finding
+- 判据 2 的形状半 · 判据 3（状态）· 判据 4 的第一半（依赖格语法）：三条都读原始格文本、形状从声明取 —— checkable: 夹具里 `记录` 格写成「见第 1 卷」红一条；非法状态值红一条；`superseded-by D<n>` 指向不存在编号红一条；依赖格落在子句文法外红一条
+- `chainLinks` 的来源加相位 `记录` 格与决策索引 `记录` 格（一处扩展，`LinkShapeInvariant` 与 `FileExistenceInvariant` 共用），同族判据对记录链接豁免 —— checkable: 夹具里记录链接指向不存在的文件红一条、合法记录链接在 `sibling-scan` 上零 finding、指向根的子目录不红
+- 直系条目禁令另立一条：`记录` 格的解析目标若**直接躺在** `docs/kairos/{overalls,specs,plans}/` 下即红（同族与存在两条都不拦它）；判据 5（身份列唯一）· 判据 6（一条裁定一个地址）照 `PhaseIdUniqueInvariant` / `TaskIdUniqueInvariant` 的形状挂上 —— checkable: 夹具里直系条目红一条；两行同号红；两个决策指向同一文件红；`superseded-by` 的编号存在性不因编号重复而通过
 
 #### Acceptance
-六条判据各有反面臂且都读原始格文本 · `chainLinks` 认四个来源 · 合法记录链接零 finding（同族豁免生效）· 记录链接不得指向三个文档根的直系条目，指向子目录不判 · 判据 5 与判据 6 在夹具上各红一次 · `docs/judging` 全绿
+六条判据 + 直系条目禁令各有反面臂且都读原始格文本 · `chainLinks` 认四个来源 · 合法记录链接零 finding · 直系条目红、子目录不红 · 索引节缺席时不红 · `docs/judging` 全绿
 
 #### DependsOn
 Task 1
 
-### Task 3: 骨架与消费面字节 —— 行模板 · 判据体三句 · 两个技能 · 双语 README · 骨架臂
+### Task 3: 骨架的新增侧与消费面字节 —— 行模板 · 索引节 · 判据体三句 · 两个技能 · 双语 README · 写作纪律 · 骨架臂
 
 #### Objective
-把「同一套列语义」的第三份（骨架行模板）与它的消费面字节同批改准，并给骨架补一条臂：生成的 `overall` 骨架逐槽填满后，整份契约判它零 finding。
+把「同一套列语义」的第三份（骨架行模板）与索引节的新增侧落进骨架；改准判据体与 README 双语；把「一行断言、文件解释」这条纪律写进三个 writer 面；给骨架补一条臂：生成的 `overall` 骨架逐槽填满后，整份契约判它零 finding。
 
 #### Files
-packages/cdd-engine/src/docs/skeleton/ · packages/cdd-engine/src/docs/judging/criteria.ts · packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/cdd-engine/README.md · packages/cdd-engine/README.zh-CN.md
+packages/cdd-engine/src/docs/skeleton/ · packages/cdd-engine/src/docs/judging/criteria.ts · packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/cdd-engine/README.md · packages/cdd-engine/README.zh-CN.md
 
 #### Consumes
-Task 1 的列声明与表头字节 · 规格 §2.1 的「三份同批改」· §3.3(e)(f) 的消费面清单
+Task 1 的列声明与表头字节 · 规格 §2.1「三份同批改」· §3.3(e)(f) 的消费面清单 · §5 的写作纪律
 
 #### Produces
-骨架行模板发新列名与新依赖文法；`docCharterAxes` 的第 (1)(2)(3) 条按新形状改写、第 (5) 条原样保留；两个技能文件的同步清单各删一项、四处计数词改成点名清单；README 双语整句改准；一条骨架臂
+骨架行模板发新列名与新依赖文法、索引节出现在 `## Program charter` 之后；`docCharterAxes` 第 (1)(2)(3) 条按新形状改写、第 (5) 条逐字不动；两个技能文件的同步清单各删一项、四处计数词（含一处大写 `Four-table`）改成点名清单；README 双语整句改准；三个 writer 面写上同一条纪律；一条骨架臂
 
 #### Steps
-- 改 `SkeletonAssembler.#phaseTable` 的行模板：`结论` 与 `记录` 两列、依赖格发子句文法；`## Decision index` 进骨架 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿；生成的骨架逐字节含新表头，且不含 `:::fill acceptance-criteria`
-- 补骨架臂：把生成的 `overall` 骨架逐槽填满，让整份契约判它零 finding —— checkable: 该臂在 `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 里红一次（把门收紧到某一列的字节后）再绿回来
-- 改 `docCharterAxes` 第 (1)(2)(3) 条，第 (5) 条不动；两个技能文件各删清单里的一项、四处 `four-table` 改成点名清单；README 双语那一整句按结论 / 记录地址 / 依赖格三处改准 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -rc "four-table" packages/kairos/skills/` 零命中；`grep -n "Dependency graph" packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md` 零命中
+- 改 `SkeletonAssembler.#phaseTable` 的行模板（`结论` 与 `记录` 两列、依赖格发子句文法），并让索引节出现在 `## Program charter` 之后 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿；生成的骨架逐字节含新表头，不含 `:::fill acceptance-criteria`；节序里 `## Decision index` 紧随 `## Program charter`
+- 补骨架臂：生成的 `overall` 骨架逐槽填满后，整份契约判它零 finding —— checkable: 该臂在把某一列的字节收紧一次后红、恢复后绿
+- 改 `docCharterAxes` 第 (1)(2)(3) 条（第 (5) 条不动）；两个技能文件各删清单里的一项、**四处**计数词改成点名清单（其中一处是大写开头）；README 双语那一整句按结论 / 记录地址 / 依赖格三处改准 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -ric "four-table" packages/kairos/skills/ | grep -v ":0"` 零行；`grep -c "Dependency graph" packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md` 为零
+- 三个 writer 面写「一行断言、文件解释」这条纪律（`cdd-spec-writer` · `cdd-plan` 两个文件的正文 + `cdd-design` 的 `run-cdd-spec` / `run-cdd-charter` 两个节点），不新增结构性章节 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`grep -rc "one line asserts" packages/kairos/skills/ | grep -v ":0"` 命中数等于写它的文件数
 
 #### Acceptance
-骨架行模板与列声明、宪章表三份同字 · 骨架臂存在且能红能绿 · 判据体第 (1)(2)(3) 条已改、第 (5) 条逐字不变 · 两个技能文件零 `four-table`、同步清单不再枚举依赖图 · README 双语整句改准且两份同形
+骨架行模板与列声明、宪章表三份同字 · 索引节在骨架里的位置正确 · 骨架臂存在且能红能绿 · 判据体第 (1)(2)(3) 条已改、第 (5) 条逐字不变 · 两个技能文件零 `four-table`（含大写）· README 双语整句改准且两份同形 · 三个 writer 面都持那条纪律且不新增结构章节
 
 #### DependsOn
 Task 1
@@ -101,18 +105,18 @@ Task 1
 docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md · docs/kairos/records/
 
 #### Consumes
-Task 2 的六条判据（此时门已在位）· Task 3 的骨架臂 · 规格 §1.1 的逐格映射与例外面
+Task 2 的六条判据与直系条目禁令（此时门已在位）· 规格 §1.1 的逐格映射与例外面
 
 #### Produces
 宪章的 `### 设计决策留存` 变成 `## Decision index`，每条决策一份记录文件；小样先验链
 
 #### Steps
-- 先修形状：`D93` 一类被空行切断的行并回一行，格内裸 `|` 转义，13 行补齐到声明的列数 —— checkable: 判据 1 在宪章上零 finding
-- 落一条小样：把一条决策的正文搬进 `docs/kairos/records/` 的一份文件，索引行挂 `记录` 链接 —— checkable: `node packages/cdd-engine/src/bin.ts review --type overall --spec docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md --dry-run` 在 `file-existence` 与 `sibling-scan` 上零 finding
-- 批量搬：`定案` 只留粗体那一句（`D1` · `D4` · `D69` 三行由作者撰写一次索引断言）、其余正文进 `## 为什么`，`落点` 进 `## 落点`，状态默认 `accepted`、讲子项或理由作废的行仍是 `accepted` —— checkable: 判据 1 · 2 · 3 在宪章上零 finding；`docs/kairos/records/` 下每条索引行各有一份文件，无重复路径
+- 先修形状：`D93` 一类被空行切断的行并回一行、格内裸 `|` 转义、行补齐到声明的列数 —— checkable: `awk -F'|' '/^\\| D[0-9]+ \\|/{print NF-2}' docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md | sort -u` 只输出 `5`
+- 落一条小样：把一条决策的正文搬进 `docs/kairos/records/` 的一份文件，索引行挂 `记录` 链接 —— checkable: 该记录文件存在；`grep -c 'records/' docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md` 至少为 1；记录文件里零 `slug:` 与零 `doc-type:`
+- 批量搬：`定案` 只留粗体那一句（`D1` · `D4` · `D69` 由作者撰写一次索引断言）、其余正文进 `## 为什么`，`落点` 进 `## 落点`，状态默认 `accepted`、讲子项或理由作废的行仍是 `accepted` —— checkable: 索引行的 `记录` 列路径两两不同（`awk` 取列后 `sort | uniq -d` 为空）；`docs/kairos/records/` 下每份决策记录都含 `## 为什么` 与 `## 落点`；索引里 `记录` 列的非空行数等于记录文件数
 
 #### Acceptance
-索引表头与列声明同字 · 每条决策都有记录文件且路径唯一 · `定案` 每行一句断言 · 三行例外由作者撰写且记录里留原文 · 状态值全在建制内、`superseded-by` 目标均存在 · 判据 1 · 2 · 3 · 5 · 6 在宪章上零 finding
+索引表头与列声明同字 · 每条决策都有记录文件且路径唯一 · `定案` 每行一句断言 · 三行例外由作者撰写且记录里留原文 · 状态值全在建制内、`superseded-by` 目标均存在 · 决策表的行格数与声明一致
 
 #### DependsOn
 Task 1
@@ -120,7 +124,7 @@ Task 1
 ### Task 5: 语料回填 —— 相位（依赖格 + 结论 + 记录 + 章节改写 + 注册行）
 
 #### Objective
-把相位行的 `Scope` / `Acceptance criteria` 换成 `结论` / `记录`，两列散文搬进相位记录；依赖格改子句文法（含 `P48` 的自相矛盾、`P39` 的两种产生式都不占、三组重排的理由）；删 `## Dependency graph` 整节并改准 `## Document scope` 与 `## Maintenance`；回填本相位自己的注册行。
+把相位行的 `Scope` / `Acceptance criteria` 换成 `结论` / `记录`，两列散文搬进相位记录；依赖格逐行合并两处的字节（含 `P48` 的自相矛盾 · `P39` 的两种产生式都不占 · `P1`/`P2` 的跨程序格 · 三组重排的理由）；删 `## Dependency graph` 整节并改准 `## Document scope` 与 `## Maintenance`；回填本相位自己的注册行（§6 的十项）。
 
 #### Files
 docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md · docs/kairos/records/
@@ -129,16 +133,16 @@ docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md · docs/kairos/rec
 Task 4 之后的行（同一份文档，串行）· 规格 §2.1 · §3.1–§3.4 · §6
 
 #### Produces
-相位表七列新语义；依赖图整节与执行序段消失；50 份相位记录；注册行里六处旧读数改准
+相位表七列新语义；依赖图整节与执行序段消失；每行相位一份记录；注册行十处旧读数改准
 
 #### Steps
-- 依赖格逐行合并两处的字节：`P48` 按图写成 `depends-on P47（hard：…）`、`P39` 补 `‖`、`P4`–`P12` 与 `P41`–`P43` 的理由从被删的图行搬进格、三组重排（`P40` · `P41`–`P43` · `P44`）的理由补足 —— checkable: 判据 4 在宪章上零 finding；`grep -c "无硬依赖（" docs/kairos/overalls/*.md` 为 1（只剩回填后的合法形不算的话为 0）
-- `Scope` → `结论`（一句）、`Acceptance criteria` → `记录`（地址格），两列散文搬进相位记录（`## 意图` / `## 结果与证据`），注册时写意图、收口时写证据 —— checkable: 判据 1 · 2 在宪章上零 finding；50 行相位各有一份记录文件
-- 删 `## Dependency graph` 整节（含执行序段与 legend）、跨程序注记归决策记录；改准 `## Document scope`（三处节名 + 重排授权的新指称）与 `## Maintenance`（依赖图一项去掉、决策索引一项进）—— checkable: `grep -c "Dependency graph" docs/kairos/overalls/*.md` 的命中只落在 `## Change history` 与 `## Issue inventory` 的历史提及里
-- 回填本相位自己的注册行六处旧读数（§6 的清单），并把生成的收口证据写进变更历史 —— checkable: 注册行里零 `44 → 39`、零 `同形`、零裸 `superseded`、零 `三个 writer`、零「理由进相位记录」
+- 依赖格逐行合并：`P48` 按图写成 `depends-on P47（hard：…）`、`P39` 补 `‖`、`P1`/`P2` 的跨程序格改成 `‖` 并在附注指向 D8、`P4`–`P12` 与 `P41`–`P43` 的理由从被删的图行搬进格、三组重排（`P40` · `P41`–`P43` · `P44`）的理由补足 —— checkable: `grep -c "无硬依赖（" docs/kairos/overalls/*.md` 为 0；`grep -c -- "->(" docs/kairos/overalls/*.md` 为 0；依赖格非空率等于行数
+- `Scope` → `结论`（一句）、`Acceptance criteria` → `记录`（地址格），两列散文搬进相位记录（`## 意图` / `## 结果与证据`）—— checkable: `awk -F'|' '/^\\| P[0-9]+ \\|/{print NF-2}' docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md | sort -u` 只输出 `7`；每行相位的 `记录` 列都指向一个存在的文件（行数等于记录数）
+- 删 `## Dependency graph` 整节（含执行序段与 legend），跨程序注记归决策记录；改准 `## Document scope`（三处节名 + 重排授权的新指称）与 `## Maintenance`（依赖图一项去掉、决策索引一项进）—— checkable: `grep -c "Dependency graph\|执行序" docs/kairos/overalls/*.md` 的命中只落在 `## Change history` 与 `## Issue inventory` 的历史提及里；`grep -c "五表" docs/kairos/overalls/*.md` 为 0 或与新清单同字
+- 回填本相位注册行 **§6 的十项**：「四处净减」改成枚举不写数 · 「四条判据」改成「§4.2 的每条判据」 · 删 `8/50` 比法（改成条件 + 复跑方式）· 删 `3%` 重合率 · 以及 `44 → 39` · `同形` · 裸 `superseded` · `三个 writer` · 「理由进相位记录」五处 —— checkable: `grep -c "44 → 39\|四条判据\|8/50\|3%\|三个 writer" docs/kairos/overalls/*.md` 为 0
 
 #### Acceptance
-相位表七列新语义且逐字节表头匹配 · 依赖格全部落在子句文法内、理由逐字保留 · `## Dependency graph` 与执行序段消失 · `## Document scope` 与 `## Maintenance` 改准 · 50 份相位记录各被一行引用 · 注册行六处改准 · 六条判据在宪章上零 finding
+相位表七列新语义且逐字节表头匹配 · 依赖格全部落在子句文法内、理由逐字保留 · `## Dependency graph` 与执行序段消失 · `## Document scope` 与 `## Maintenance` 改准 · 每行相位各有一份记录且路径唯一 · 注册行十项改准 · 六条判据与直系条目禁令在宪章上零 finding（由波次评审判）
 
 #### DependsOn
 Task 4
@@ -158,7 +162,7 @@ Task 1–Task 5 的全部改动
 两份 changeset；`pnpm run validate` exit 0；`emit:check` fresh
 
 #### Steps
-- 写 `.changeset/p51-index-engine.md`（元素退役与新增 · 六条判据 · 骨架行模板 · 判据体三句 · 新 refKind）与 `.changeset/p51-index-skills.md`（两个技能文件的清单与计数词），正文各枚举清单、不写数，含一句消费者迁移说明 —— checkable: `pnpm exec changeset status` 列出两包与 minor 级别
+- 写 `.changeset/p51-index-engine.md`（元素退役与新增 · 六条判据与直系条目禁令 · 骨架移除与新增两侧 · 判据体三句 · 新 refKind）与 `.changeset/p51-index-skills.md`（两个技能文件的清单与计数词 · 三个 writer 面的纪律），正文各枚举清单、不写数，含消费者迁移说明 —— checkable: `pnpm exec changeset status` 列出两包与 minor 级别
 - 跑全量门 —— checkable: `pnpm run validate` exit 0；`pnpm run emit:check` 报 fresh
 
 #### Acceptance
@@ -171,4 +175,5 @@ Task 5
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.1 | 2026-12-03 | 初稿（本会话撰写 · D110）：六个任务、五层依赖（声明面 → 判据面与骨架面并行 → 决策回填 → 相位回填 → changeset）。分层依据：判据面与骨架面都需要声明面先落，而两份语料回填改同一份文档必须串行；`chainLinks` 的来源扩展与骨架臂各自进它所在的任务。 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.1 | 2026-12-03 | 初稿（本会话撰写 · D110）：六个任务、五层依赖。 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.2 | 2026-12-03 | 评审 1 的全部意见落地（本会话亲手改，结构有变）：**骨架的移除侧并入 Task 1**（退役元素必须同批删掉骨架对它的发射，否则 `#assertConsumed` 当场 throw），新增侧留在 Task 3 · **语料 checkable 全部改成字节谓词**（`--dry-run` 在本相位的 implement 轮里是 held 预览、逐行 skipped，用它当门是空判） · `four-table` 的门改成大小写不敏感（第四处是大写开头） · Task 3 补 `cdd-plan/SKILL.md` 与三个 writer 面的写作纪律 · Task 5 的注册行回填改成 §6 的十项并扩 checkable · 相位记录数去掉计数、改成「行数等于记录数」 · `无硬依赖（` 的门改成目标 0 · Task 2 补判据 2 两半的反面臂与**直系条目禁令的独立机制**（同族与存在两条都放它过去） · Task 1 钉住索引节 `presence: optional`、判据 1 补「节缺席时不红」 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

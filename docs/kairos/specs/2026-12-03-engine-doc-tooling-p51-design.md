@@ -36,7 +36,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · 八轮 gri
 - `落点` → 进记录文件（`## 落点`）。索引**不留**这一列：它是指向语料的散文，与「一行断言」相冲。
 - 新增 `状态` 一列。`状态` 只取闭值集的三个词（§1.2），**不带后缀、不带编号**；`状态` 的填法写死，回填者不自行发明：默认 `accepted`，只有**裁定本身**被推翻的行才写 `superseded` 或 `deprecated` —— 讲子项或理由作废的行仍是 `accepted`（作废的是它的某个子项或某条理由，不是这条裁定）。`状态` 列的闭值集只判「值合不合法」，不判「填得对不对」：「这条裁定还活着吗」是回填者的判断，不成门。
 
-`## Decision index` 的 presence 是 **`recommended`**，不是 `optional` —— 词汇表给 `recommended` 的定义正是我们要的两半：「生成的骨架显示这个位置，契约从不拒绝它缺席」。`optional` 做不到：`Projector#projectDocSkeleton` 只为 `required` 与 `recommended` 生成槽位，而 `SkeletonAssembler.#assertConsumed` 对「探到未注册的槽位」当场 throw —— 于是「`optional`」与「骨架发射它」互斥，只能取一。取 `recommended`：新宪章由骨架给出索引位置，早于本相位的消费者宪章不被拒。required 则不行：它会拒绝每一份早于本相位的消费者宪章。于是行形状判据的**适用范围**是「写了这一节的文档」，不是「所有 overall 文档」—— 这一条要明写，不隐去。每条相位都有记录，由本仓语料的回填兑现，不由 required 兑现。
+`## Decision index` 的 presence 是 **`recommended`**（旧标题的 face 行保留，所以旧宪章不被拒 —— 两件事要一起成立），不是 `optional` —— 词汇表给 `recommended` 的定义正是我们要的两半：「生成的骨架显示这个位置，契约从不拒绝它缺席」。`optional` 做不到：`Projector#projectDocSkeleton` 只为 `required` 与 `recommended` 生成槽位，而 `SkeletonAssembler.#assertConsumed` 对「探到未注册的槽位」当场 throw —— 于是「`optional`」与「骨架发射它」互斥，只能取一。取 `recommended`：新宪章由骨架给出索引位置，早于本相位的消费者宪章不被拒。required 则不行：它会拒绝每一份早于本相位的消费者宪章。于是行形状判据的**适用范围**是「写了这一节的文档」，不是「所有 overall 文档」—— 这一条要明写，不隐去。每条相位都有记录，由本仓语料的回填兑现，不由 required 兑现。
 
 回填前先把行形状修成声明的形状，再搬内容 —— 与 Constraints 的「先声明、后搬语料」同一条。今天的决策表不是整齐的四格语料：有行只拆出三格，有行拆出五格或六格，还有一行（`D93`）被空行切成段落、续行又不以 `|` 开头。这两件事的落点不同，别混成一件：格数不符与格内未转义的 `|` 是**新行形状判据要判的形状**（判据 1 读解析器并回续段之后的那条表记录，格数不符即红）；`D93` 那一形态则根本不成表 —— 语法层不给它表记录，判据 1 因此看不见它，回填时由作者并回，其证据是逐行对照 D 编号 → 索引行 → 记录文件。所以前者是判据判的形状，后者是有界的作者工作，两者都不是内容取舍。
 
@@ -45,7 +45,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · 八轮 gri
 今天同一个行形状同时装着活着的与被收回的裁定：索引行里既有语义为 `accepted` 的行，也有把「作废」写在散文里的行，两者在形状上无从区分。填法见 §1.1 —— 默认 `accepted`，只有裁定本身被推翻才写后两种形态。「在决策表里搜『作废』」是**搜索点，不是填法**：每一处命中都要读，判断死的是这条裁定还是它的一个子项；语料里落在这个词上的行讲的都是子项或理由作废（`D28` 的 review-1 被 drift 作废 · `D64` 的注册期「先 `git stash`」作废 · `D98` 的第三臂随 D101 作废 · `D101` 的该理由随本裁定作废 · `D104` 的该理由随 D101 作废），按 §1.1 的填法它们仍取 `accepted`。这份清单是从树上读来的（在决策表里搜那个词），不是回忆。**但它只覆盖一种情形，而且另外两种形态在本仓语料里今天没有实例** —— 这是明账，不是漏填：
 
 - `superseded` 与 `deprecated` 都要求**整条裁定**被推翻，而语料里最接近的一条是 `D95`（`D104` 把它的形态整条替换成「带再抽象的复刻」）—— 但 `D95` 那一行还带着仍然活着的注册，死的是它写的那条形态，所以它仍取 `accepted`。
-- **第二个搜索点**：整条裁定被替换的那一类不写「作废」这个词（`D95` 那一行里「作废」「取代」一个都没有），所以搜索面还必须加一条 —— 读那些标题里写着「重裁定」「改口」「形态重裁定」的行，逐条判断死的是这条裁定还是它的一个子项。
+- **第二个搜索点**：整条裁定被替换的那一类不写「作废」这个词（`D95` 那一行里「作废」「取代」一个都没有），所以搜索面还必须加一条 —— 读那些标题里写着「形态」或「重裁定」的行 —— **`形态` 是关键那个词**：`D95`（`P39 注册与形态裁定`）与 `D104`（`P39 形态重裁定`）都中，而「重裁定」只中后者、「改口」全篇零命中，逐条判断死的是这条裁定还是它的一个子项。
 - 于是本仓回填之后索引以 `accepted` 收口是**正确结果**，不是漏判：这一列存在的理由是让**将来**被推翻的裁定有地方可写，而今天没有这样的裁定。
 
 `状态` 格的值只取三个**词**，组成一个闭值集：
@@ -145,7 +145,7 @@ depends-on <target>（<class>：<annotation>）
 `## Dependency graph` 还有手写的第二份散在消费面上，逐处点名，六处都进本相位的交付范围：
 
 - **消费面字节** — (a) `packages/kairos/skills/cdd-design/SKILL.md` 的章程同步节点写着「four-table sync … issue inventory / phase inventory / dependency graph / version bump + change history」，同文件的 Fail 行挂着 `overall-sync-failed`；`packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 phase-spec 条目把 `Dependency graph` 列进同一句。两处改成退役后的表名**清单**（issue inventory / phase inventory / version bump + change history，不再枚举依赖图），`overall-sync-failed` 这个 token 名不动。**与清单同处一句的计数词也要改**：`cdd-design` 的正文、它的 Fail 行、失败表行各一处，`cdd-spec-writer` 的 phase-spec 条目一处 —— 四处「four-table」在清单从四项掉到三项之后就成了假数，而**数它数的清单分处两个家**，正是本相位要收掉的那种第二份。改成点名清单，不写数。
-- **`DOC_FACES.overall`** — (b) `## Dependency graph` 与 `## Rejected approaches` 两条 face 行退役；`## Decision index` 补一条自己的 face 行，`face` 定 `registration`（理由见 §4.1）。`FaceMap.#derive` 对「指向不存在元素的 anchor」是静默跳过，所以漏删不报、漏补在 `gaps()` 里报 —— 两半都要改，靠的是这一份清单。**还有第三半：`### 设计决策留存` 退役之后不许在原地留下。** 留着这个标题的文档（消费者宪章）里，它靠 `FaceMap.roleOf` 的祖先继承落成 `decision` 面（祖先 `## Program charter` 是 `decision`），于是它之下的每一行随即进散文形状文法 —— 本仓决策表里落在非代码段的行内坐标（`cli.ts:1370` 这类）在 `registration` 面下不判，换面之后逐条变成 `line-coordinate` 的 finding。所以迁移必须把这个标题改成 `## Decision index` 并挂上它自己的 face 行。
+- **`DOC_FACES.overall`** — (b) `## Dependency graph` 与 `## Rejected approaches` 两条 face 行退役；`## Decision index` 补一条自己的 face 行，`face` 定 `registration`（理由见 §4.1）。`FaceMap.#derive` 对「指向不存在元素的 anchor」是静默跳过，所以漏删不报、漏补在 `gaps()` 里报 —— 两半都要改，靠的是这一份清单。**第三半反过来：旧锚点那条 face 行要留着。** `### 设计决策留存` 在早于本相位的消费者宪章里仍然存在，而 §1.1 取 `recommended` 的全部理由就是「不让它被拒」—— 删掉那条 face 行会让这些宪章靠祖先继承落成 `decision` 面、其下每行进散文形状文法，逐条变成 `line-coordinate`（`severity: block`）的 finding，即**恰好被拒**。所以：旧锚点的 face 行保留（它是 legacy 声明），**改名成 `## Decision index` 是写作纪律，不是门**。
 - **宪章 `## Maintenance`** — (c) 「五表随每 phase 回填」那张清单随之改准：依赖图一项去掉，决策索引一项进。
 - **宪章 `## Document scope`** — (d) 这一段里那个节名出现**三处**，逐处改写：排序规则括号里的「`## Dependency graph` 之后的「执行序：」段」删（该段与它一并消失）；同一句的「其余依 Dependency graph 的 hard 边」改成「其余依相位行的依赖格」；下一句末尾「该兄弟程序已收拢，见 Dependency graph」的指针改成指向对应的决策记录。**重排的授权保留，被指的段落换掉**：重排须由该相位的依赖格（连同它指向的决策记录）写出理由 —— 不再有「执行序段」这个被指段落。语料里声明过重排的是**三组**：`P40` 排在 `P39` 之前 · `P41`–`P43` 排在 `P39` 之前 · `P44` 排在 `P39` 之前。其中只有 `P44` 那一格的附注已经持着理由（「排在 `P39` 之前 —— 同 D96『先修后搬』」）；`P40` 那一格写的是 `P38 ->（hard · 门由 P38 交付，缺陷由该门暴露）`，`P41`–`P43` 是裸 `‖`。**两组都没有落在格里的重排理由，但两组的理由住在不同的家，回填不能按同一句处理**：`P41`–`P43` 的理由写在退役的图行里（`P41` · `P42` · `P43` 三条图行各自写着「执行串行，排在 `P39` 之前」连同理由）；`P40` 的理由不在图行里 —— 图里只有 `P38 -> P40` 那条依赖边，重排的理由写在 `## Change history` 的注册行（「执行序上排在 `P39` 之前——`P39` 会重写同一批接缝」），而 `## Change history` 按本条保留、不随图退役。回填把两组各自的理由搬进对应的依赖格（与 §3.1「被删的家如果留着唯一的字节，删之前先搬」同一条），并让格指回它所依据的决策记录。不补，这条授权就成一纸空文。回填后这一段不再有这个节名；`## Change history` 与 `## Issue inventory` 里的历史提及按记录保留。
 - **评审判据体** — (e) `packages/cdd-engine/src/docs/judging/criteria.ts` 的 `docCharterAxes`（即 `CRITERIA_BODIES.overall` 渲染进 `cdd review --type overall` prompt 的那一段）要按本相位的形状**整段清查** —— 同一体里不只第 (2) 条，逐句点名：
@@ -171,7 +171,7 @@ depends-on <target>（<class>：<annotation>）
 
 新增与变换：
 
-- `### 设计决策留存` 由 facet 变换为 table，并为其声明列、行与身份列 token —— 元素槽位定在 `OVERALL` 数组里**紧随 `## Program charter`** 的那一项（`## Decision index` 是 `## ` 节，`SectionOrderInvariant` 取 `## ` 锚点、按数组序给出期望位次；文档里的位置仍是今天这个 facet 所在处，即 `## Program charter` 之后、`## Issue inventory` 之前）。不把它追加到 `OVERALL` 数组末尾，也不照旧 facet 的槽位注册 —— 位次本身是一条判据：旧 facet 的槽位在 `## ` 块之后，照它注册会让其后各节各报一条位次回落。
+- `### 设计决策留存` 变换为 `## Decision index`，**`home: "section"`**（不是 `table`：`overallTableHeadings()` 的第一道过滤是 `home === "section"`，定成 `table` 会让「登记进 `OVERALL_TABLE_NAMES`」变成空判）+ 标题形状整格锚点 `^## Decision index$`（旧标题带日期后缀，新标题不带；`##` 节名是声明值，不随语料漂）。并为其声明列、行与身份 token —— 元素槽位定在 `OVERALL` 数组里**紧随 `## Program charter`** 的那一项（`## Decision index` 是 `## ` 节，`SectionOrderInvariant` 取 `## ` 锚点、按数组序给出期望位次；文档里的位置仍是今天这个 facet 所在处，即 `## Program charter` 之后、`## Issue inventory` 之前）。不把它追加到 `OVERALL` 数组末尾，也不照旧 facet 的槽位注册 —— 位次本身是一条判据：旧 facet 的槽位在 `## ` 块之后，照它注册会让其后各节各报一条位次回落。
 - `## Decision index` 的 `状态` 格 —— 一个声明元素；`valuePattern` 是 §1.2 那三个词的析取，**且整格加锚**：`^(accepted|superseded|deprecated)$`。锚点是形状的一部分 —— 树里的判据是 `new RegExp(pattern).test(cell)` 打整格（先例 `ChangeHistoryDateShapeInvariant`），**没有锚点的模式判的是「含」不是「是」**，于是 `accepted（旧）` 会落进模式里。合法形状声明在这一个元素上，那是它的**唯一家**；判据从声明取形状、作用在原始格文本上（见下段两分）。
 - `## Decision index` 的 `#` 格 —— 一个声明元素，**两半都要声明**：`refKind: markdown-link` 加承载链接形状的 `valuePattern`，**整格加锚**：`^\[[^\]]+\]\([^)]+\)$`。不加锚时 `见 [D5](docs/kairos/records/d5.md)` 也算命中 —— 那一格会从「是一条链接」退化成「含一条链接」。`refKind` 只是标签 —— 判据平面没有 refKind→形状的映射，所以「这一格必须是一条链接」这条形状只能由 `valuePattern` 承载。**决策侧没有独立的 `记录` 列**：地址就住这一格。
 - `Phase inventory` 的 `记录` 格 —— 一个声明元素，同两半（`refKind: markdown-link` + 同一个**加锚**的 `valuePattern`）。
@@ -183,9 +183,15 @@ depends-on <target>（<class>：<annotation>）
 - **定位面**（元素 + `selector` / `valuePattern`）判「被定位到的那个值对不对」。它天然看不见「值不在形状里」：`Loc.cell` 的 `match` 先过滤候选格，`DomainInvariant` 只判 `carrierNodes` 定位到的节点 —— 一条非法值在被定位的那一步就被挡在门外，永不上报。
 - **形状面**（读**原始格文本**的判据）判「这一格的值是否在建制内」。仓里两处先例正是踩过同一个坑才另起一条机制：`ChangeHistoryDateShapeInvariant` 读原始行 `row[1]`，`SectionScopedDomainInvariant.#issueScopedRefs` 循环 `table.body` 的原始格文本 —— 两处都是为了让「不合法」也能被看见。
 
-所以本相位的三条格级规则（`状态` · 决策 `记录` · 相位 `记录`）与判据 1（行格数与表头）、判据 4 的第一半（`Dependency cell`）都属**形状面**：它们判的正是「值在不在建制内」，各由一条读原始格文本的判据兑现（三条格级规则见 §4.2 判据 2/3，行形状与表头见判据 1），**不走元素的选择器**。
+**拿哪条面判，由形状的种类决定，不由口味决定**（评审实测过：把 `Dependency cell` 的 `valuePattern` 换成子句文法而选择器一字不动，今天的 37 个箭头格会同时报 37 条 `domain` finding）：
 
-这里有一条容易写反的分工，写死它：「形状」与「判」各只有一个家 —— **形状**声明在元素上（`valuePattern` 是它的唯一家，不另抄一份到判据里）；**判**由一条读原始格文本的机制做（它从声明取形状，不看选择器定位到谁）。于是既没有第二份合法集，也没有「形状驱动选择器」那个永不上报的坑。`Dependency cell` 同理：它的声明承载子句文法，判据读原始格文本。`记录` 格与 `FileExistenceInvariant.chainLinks` 的关系见 §2.2，不在这里重写一遍。
+- **闭值集形状**（状态三词 · 一条链接 · 一格一格判得了的东西）⇒ 声明成元素的 `valuePattern`，**选择器写成与值无关的宽定位**（`Loc.cell(…, /./, n)`），由既有 `DomainInvariant` 判。它只判「被定位到的那些格」，所以定位必须宽 —— **宽定位 + 整格锚点 = 完整的形状判据**，不需要第二条读原始格的机制。
+- **自由文本上的文法**（依赖格的子句文法：附注是自由文本）⇒ **declarable 不了**：任何正则都只是「含」的粗筛，会连合法附注一起拒。这类由一条读原始格文本的判据判，元素的 `valuePattern` 只作定位（`^.+$`），**不参与判定** —— 这是全规格唯一的例外，理由是形状的种类，不是偏好。
+- **跨格的集合事实**（行格数与表头字节 · 标记不重复 · 一条裁定一个地址）⇒ 一个格的模式表达不了，只能读原始行 / 原始列。
+
+所以三条格级规则里，`状态` 与两条「记录」链接走第一条路（宽定位 + 锚点，`domain` 判）；判据 4 的第一半走第二条路（读原始格）；判据 1 · 5 · 6 走第三条路。
+
+**「形状驱动选择器」那个坑因此不是靠另起一条读原始格的机制绕开的，是靠把定位放宽**：选择器一旦与值无关，被定位到的就是这一列的全部非空格，`domain` 面才判得全。反过来，若选择器带着值形状，非法值在定位那一步就被滤掉 —— 那才是永不上报。**形状仍只有一个家**（可声明的声明在 `valuePattern`，不可声明的由那一条读原始格的判据持有），而「谁判」由上面三类决定。`记录` 格与 `FileExistenceInvariant.chainLinks` 的关系见 §2.2，不在这里重写一遍。
 
 frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries.overall.elements.length` 现读，并把读数写进收口证据 —— 本文档不点数：那个数没有 census 登记面持有它，写进正文就是一条读者既不能复跑也不能反驳的断言。
 
@@ -194,15 +200,15 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 每条先写它读的是**形状面**（原始格文本）还是**定位 / 解析面**（`Loc` 定位到的节点与解析结果）。
 
 1. **行形状（列声明）** — 形状面，读**原始行**。机制是一条按表读取行宽的形状判据：照 `ChangeHistoryRowShapeInvariant` 的形状参数化（表名 · 列声明）并对 `## Decision index` 挂上 —— 索引行的格数与列声明一致，缺一格即红；表头本身也是被判的事实 —— 逐字节匹配声明的列序列（`#` · `决策` · `定案` · `状态` —— **四列**，决策侧没有独立的 `记录` 列），换名或换序即红（同形状的先例是 `ChangeHistoryHeaderColumnsInvariant`，它让表头成为一条可判事实）。今天没有一条通用的可挂：既有的那条绑死在 `parsed.tables["Change history"]`（`ChangeHistoryRowShapeInvariant.evaluate` 直接读 `this.changeHistory(ctx)`）。**读哪一份表记录要写死**：判据 1 读解析器的表记录（`ctx.parsed.tables["Decision index"]`，它把被空行切断的无表头续段并回同一条 —— 本仓决策表今天就是被切成六段的那张），**不是** `MarkdownDocument.tables()` 的逐段视图；而 `overall` 的解析记录今天只有四张表，`## Decision index` 不在其中 ⇒ **给解析器加这张表**是本相位的交付项（与声明面同批），`rules.ts` 的规则表里其余行没有一条判表宽。参数化既有那条或新增一条都行（规则表新增一行 —— 规则表的行**不是** §4.1 的声明元素，不进那个元素总数），规格只定「按声明列序列判原始行与表头的形状判据」，不定实现份数。
-2. **记录地址** — 两件事分属两面。形状面读**原始格文本**：每行的 `#` 格（决策）与 `记录` 格（相位）必须是一条 markdown 链接（`[<标记>](<路径>)`），不是链接即红。解析面走既有面加一处扩展 —— `FileExistenceInvariant.chainLinks` 今天只认 `phase.designCell` 与 `phase.planCell`，本相位把相位 `记录` 格与决策 `#` 格接进它的来源，一处扩展两面共用（`LinkShapeInvariant` 与 `FileExistenceInvariant` 读同一份 `chainLinks`）：声明路径必须解析得到，且不得作为三个文档根的直系条目。合法写法是一条 bare relative path —— repo-root 形式（`docs/kairos/records/x.md`）或文件相对形式（`../records/x.md`），解析顺序先 repo-root、再 doc-dir 相对；前导 `/` · 空格 · URL（`://`）· 尖括号一律拒。反面臂逐条：指向不存在的文件 ⇒ 红；直接躺在 `docs/kairos/{overalls,specs,plans}/` 里 ⇒ 红（原因：直系 `.md` 条目会进 `DocWorld.#scan` 的那一次读层，认不出 `doc-type` ⇒ `discarded` ⇒ 扫描不完整 ⇒ 别的判据静默降级；根的子目录不被那次读层看到，因此不受这条约束 —— 禁的不是整个前缀）；指向根的子目录里的文件 ⇒ 不红；一条合法记录链接 ⇒ 零 finding，同族判据不得为它报红。
-3. **状态** — 形状面，读**原始格文本**，机制同判据 1：从元素的声明取合法形状（唯一家），作用在这一列的每个原始格上 —— 值必须是 §1.2 那三个词之一。不拿元素的选择器当判据（否则裸 `superseded` 一个都定位不到）。反面一条：非法值 ⇒ 红。**不读第二个格、不查集合** —— 「被谁取代」不住这一格（§1.2），所以这里没有存在半，也没有任何集合要查。
+2. **记录地址** — 两件事分属两面。形状面走 §4.1 的第一类：元素声明整格锚点的链接形状、选择器与值无关，`DomainInvariant` 判「这一格就是一条链接」（`见 [D5](…)` 那种含链接的散文不在形状内）。解析面走既有面加一处扩展 —— `FileExistenceInvariant.chainLinks` 今天只认 `phase.designCell` 与 `phase.planCell`，本相位把相位 `记录` 格与决策 `#` 格接进它的来源，一处扩展两面共用（`LinkShapeInvariant` 与 `FileExistenceInvariant` 读同一份 `chainLinks`）：声明路径必须解析得到，且不得作为三个文档根的直系条目。合法写法是一条 bare relative path —— repo-root 形式（`docs/kairos/records/x.md`）或文件相对形式（`../records/x.md`），解析顺序先 repo-root、再 doc-dir 相对；前导 `/` · 空格 · URL（`://`）· 尖括号一律拒。反面臂逐条：指向不存在的文件 ⇒ 红；直接躺在 `docs/kairos/{overalls,specs,plans}/` 里 ⇒ 红（原因：直系 `.md` 条目会进 `DocWorld.#scan` 的那一次读层，认不出 `doc-type` ⇒ `discarded` ⇒ 扫描不完整 ⇒ 别的判据静默降级；根的子目录不被那次读层看到，因此不受这条约束 —— 禁的不是整个前缀）；指向根的子目录里的文件 ⇒ 不红；一条合法记录链接 ⇒ 零 finding，同族判据不得为它报红。
+3. **状态** — 走 §4.1 的第一类：元素声明整格锚点的三词析取、选择器与值无关（`/./`），由既有 `DomainInvariant` 判这一列每个非空格 —— 值必须是 §1.2 那三个词之一。不拿元素的选择器当判据（否则裸 `superseded` 一个都定位不到）。反面一条：非法值 ⇒ 红。**不读第二个格、不查集合** —— 「被谁取代」不住这一格（§1.2），所以这里没有存在半，也没有任何集合要查。
 4. **依赖目标** — 两半分属两面。第一半是形状面，读**原始格文本**：从 `Dependency cell` 的声明取 §3.1 的子句文法，作用在每一行的依赖格上 —— 每个依赖格的值必须逐子句落在文法内，任一子句越界即红。第二半在解析面：每条 `depends-on` 子句的 P 号指向已注册相位（`Phase inventory` 的行）。
 5. **标记不重复** — 形状面，读**原始格文本**的 `#` 列的链接文字，机制照树里已有的两条身份腿（`PhaseIdUniqueInvariant` · `TaskIdUniqueInvariant`）。它判的是**标记**不重（同一张表里两个 `D5` 会让人的引用歧义），不是 id 匹配：没有任何判据拿标记去解析任何东西。反面臂：两行都写 `[D5](…)` ⇒ 红。
 6. **一条裁定一个地址** — 形状面，读**原始格文本**的链接目标，**按解析后的文件身份比**（不是按字符串）：判据 2 的解析面接受两种合法写法（repo-root 形式与文件相对形式），于是 `[D5](docs/kairos/records/d5.md)` 与 `[D6](../records/d5.md)` 是两条合法链接、同一个文件 —— 字符串口径会放过它，文件口径才判得出「一条裁定两个地址」。它把 `## Rejected approaches` 里从 ADR 借来的那条结构性质（一条一地址 · 记录可外置）判据化。反面臂：两个决策的 `#` 格指向同一个文件 ⇒ 红 —— 两条合法写法（repo-root 形式与文件相对形式）解析到同一个文件，同样红。
 
 判据 2 的解析面落在既有判据上，且只有一条落法：`chainLinks` 今天只认得 `phase.designCell` 与 `phase.planCell`，本相位把相位 `记录` 格与决策 `#` 格接进同一个 `chainLinks`，并让同族判据对记录链接豁免（§2.2）—— 这是本相位的任务、不是附带。判据 4 的第二半不在这里，它由既有判据兑现（见下段）。
 
-`Dependency cell` 的**声明承载 §3.1 的子句文法** —— 形状的唯一家，与 §4.1 的分工同一条；判据 4 的第一半从声明取文法、作用在每一行的**原始格文本**上（与判据 1/2/3 同一条路）。元素的 `selector` 不承担合法性判定：它今天的前缀正则（`Loc.cell(…, /^P\d+(\.\d+)*\s*->/, 7)`）与退役的箭头文法同形，迁移后的 `depends-on …` / `‖ …` 格一个都定位不到，而定位面本来也看不见「值不在形状里」（见 §4.1 的两分）。放宽 `selector` 换不来这条判据 —— 同一格不能既定位又判形状。
+`Dependency cell` 走 §4.1 的第二类（自由文本上的文法）：它的 `valuePattern` **降为定位**（`^.+$`），子句文法由判据 4 的第一半持有、读每一行的**原始格文本**。**选择器今天是值形状的**（`Loc.cell(…, /^P\d+(\.\d+)*\s*->/, 7)`）：它会把退役的箭头格定位到、却一个都碰不到 `depends-on …` / `‖ …`，所以要么放宽到 `/./` 而 `domain` 面不判值，要么保持窄而只作废它的判定力 —— 两条都行，**规格只要求 `domain` 面不再判这一列**（否则今天的 37 个箭头格会各报一条，与判据 4 重复）。
 
 已交付的第二半不是待办：「格内每个编号都要解析」今天由 `CrosslinkInvariant.#overallCrosslinks` 兑现 —— 它对每一行的 `phase.dependencyCell`（`identity/doc-parse.ts` 按**表头名**定位那三列（`#phaseRows` 先把表头逐格小写成名字→下标的 map，再按名字取格）读原始格文本，与格文法无关）跑 `#phaseTokens`。这一条指过去即可，不重写、也不列进本相位的任务。
 
@@ -241,7 +247,7 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 - `## Decision index` — 列 `#` / `决策` / `定案` / `状态`（决策侧没有独立的 `记录` 列：地址住 `#` 格的链接里），presence `recommended`（骨架发位置、契约不拒缺席；`optional` 与骨架发射互斥），行形状判据只对写了这一节的文档生效；表头逐字节匹配四列的声明序列（`#` · `决策` · `定案` · `状态`，决策侧没有独立的 `记录` 列）、格数与列数不符即红（由参数化的行形状判据读**原始行**判定，不是靠邻格错位偶然红，换名或换序也即红）；`#` 在索引内唯一（两行同号即红），`#` 格里的链接目标不重复（两行指同一文件即红）；`DOC_FACES.overall` 有它自己的一条 face 行，`face` 为 `registration`
 - 决策表回填 — 逐格按 §1.1 的映射落地（`落点` 进记录、`定案` 主情形只留粗体断言且其后正文进记录 `## 为什么`、`D1` · `D4` · `D69` 这类例外行由回填者撰写一次索引断言、原格全文进 `## 为什么`）；回填前先把行形状修成声明的形状（`D93` 一类跨行行并回一行 · 格内裸 `|` 转义；并回是作者工作，判据 1 看不见那一形态 —— 语法层不给它表记录，见 §1.1）
 - `Phase inventory` 新表头 — 逐字节 `| # | Phase | 结论 | Design spec | Implementation plan | 记录 | Dependency |`；`Scope` 换 `结论`、`Acceptance criteria` 换 `记录`，列数与列序不变
-- 状态 — 值只取 `accepted` · `superseded` · `deprecated` 三个词（由读**原始格文本**的形状判据判，不靠选择器定位）；判据不读第二个格、不查任何集合 —— 「被谁取代」住记录文件的 `## 被取代`
+- 状态 — 值只取 `accepted` · `superseded` · `deprecated` 三个词（宽定位 + 整格锚点，由既有 `DomainInvariant` 判 —— §4.1 的第一类）；判据不读第二个格、不查任何集合 —— 「被谁取代」住记录文件的 `## 被取代`
 - 记录地址 — 决策的 `#` 格与相位的 `记录` 格各声明一个 markdown 链接（**原始格值不是链接即红**），引擎判它解析得到；指向不存在的文件即红；直接躺在 `docs/kairos/{overalls,specs,plans}/` 里（直系条目）即红，根的子目录不判（原因与界线见 §4.2 判据 2）；一条合法记录链接零 finding —— 同族判据不为它报红；合法写法是 bare relative path（repo-root 形式或文件相对形式，解析顺序先 repo-root 再 doc-dir 相对，前导 `/` · 空格 · URL · 尖括号拒）；落地顺序是先在一份小样上验链（一条相位记录 + 一条决策记录），确认零 finding 之后再批量搬 —— 否则一次整批的哨声会盖住真正的原因
 - `Dependency` 格 — 一条或多条 `depends-on <target>（<class>：<annotation>）` 子句，以 ` · ` 分隔，且**切分只认括号外的 ` · `**、括号里的属于 `<annotation>`、`‖` 整格即一条子句（§3.1：语料里合法附注本身就含这个分隔符）；`<target>` 是 `P<n>`（可带 `.m` 子相位），**不设跨程序目标槽**（§3.1）；`<class>` 是 `hard` · `satisfied`；`<annotation>` 非空，理由与出处逐字保留；无硬依赖时写 `‖（<annotation>）`，单独出现、不与 `depends-on` 子句混写，理由留在格内（依赖格是理由的唯一家，相位记录不设 `## 依赖`）；格值落在这一文法之外即红（由读**原始格文本**的形状判据判，形状从 `Dependency cell` 的声明取 —— 声明是形状的唯一家；元素的 `selector` 不承担合法性判定）；每条子句的 P 号不在 `Phase inventory` 内即红；括号形态按 §3.1 的字面量随回填统一
 - `## Dependency graph` — 骨架不再生成它，宪章正文不再有这一节，也不再有指向它的排序规则与执行序段；执行序整句、legend、跨程序注记一并消失；`## Change history` 与 `## Issue inventory` 里的历史提及按记录保留，不算违规；六处第二份（两个技能文件 · `DOC_FACES.overall` · `## Maintenance` · `## Document scope` · `CRITERIA_BODIES.overall` 的 `docCharterAxes` 第 (1)(2)(3) 条（第 (5) 条不动，§3.3(e)） · 引擎 README 双语那一整句（结论 · 记录地址 · 依赖格三处））同步改准

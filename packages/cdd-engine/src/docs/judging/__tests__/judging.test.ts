@@ -1000,6 +1000,51 @@ describe("the dependency cell's clause grammar", () => {
   });
 });
 
+describe("the dependency cell's one paren model", () => {
+  /** One phase row whose dependency cell is `depends-on P2（` followed by `body`. */
+  const dependencyCell = (body: string): string =>
+    doctored(OVERALL, [[PHASE_ROW_1, phaseRowWith(`depends-on P2（${body}`)]]);
+
+  it("reads an ASCII pair inside the annotation as annotation, never as a clause boundary", () => {
+    // The separator sits inside the ASCII pair, so the splitter keeps one clause and the
+    // reader reads one annotation — the two halves of the class answer the same question.
+    expect(kindsOver(["dependency-cell-grammar"], dependencyCell("hard：A (note) · B）"))).toEqual(
+      [],
+    );
+  });
+
+  it("reads a separator inside a body whose annotation carries an ASCII paren", () => {
+    expect(kindsOver(["dependency-cell-grammar"], dependencyCell("hard：A (b） · C）"))).toEqual(
+      [],
+    );
+  });
+
+  it("reads a body closed by either width of the paren character", () => {
+    expect(kindsOver(["dependency-cell-grammar"], dependencyCell("hard：A (note) · B)"))).toEqual(
+      [],
+    );
+  });
+
+  it("still reports a paren that never closes — one model, one verdict", () => {
+    // Not a boundary question: under the one depth model the paren is simply unclosed, so the
+    // split keeps the cell whole and the read refuses it.
+    expect(kindsOver(["dependency-cell-grammar"], dependencyCell("hard：a (b） · c"))).toEqual([
+      "dependency-cell-grammar",
+    ]);
+  });
+});
+
+describe("the dependency cell's non-empty half — the one judgment `domain` keeps", () => {
+  it("reports a blank dependency cell exactly once", () => {
+    const blank = doctored(OVERALL, [[PHASE_ROW_1, phaseRowWith("")]]);
+    expect(fieldsOf("domain", blank)).toEqual(["Dependency cell"]);
+  });
+
+  it("is silent on the neighbouring row that writes the ‖ form", () => {
+    expect(fieldsOf("domain", OVERALL)).toEqual([]);
+  });
+});
+
 describe("the dependency crosslink reads clause targets only", () => {
   const withTarget = (value: string): string =>
     doctored(OVERALL, [

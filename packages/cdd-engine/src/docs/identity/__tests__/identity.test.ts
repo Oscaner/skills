@@ -372,6 +372,10 @@ describe("the index-based charter's declarations", () => {
   it("keeps the dependency cell's pattern a locator and the header the spec's literal", () => {
     expect(shapeOf("Dependency cell").source).toBe("^.+$");
     expect(shapeOf("Dependency cell").test("")).toBe(false);
+    // The width pin: `^.+$` reaches the blank cell only because the locator carries no value
+    // shape. Narrow the locator to the value and the declaration above becomes dead — the
+    // blank cell is filtered out before the shape runs, and no arm below ever fires.
+    expect(matchOf("Dependency cell").test("")).toBe(true);
     expect(shapeOf("Phase inventory columns").test(PHASE_HEADER)).toBe(true);
     // Both declaration sites carry the header — the value shape and the row selector — so a
     // header edited in one place only cannot leave a locator that finds nothing.

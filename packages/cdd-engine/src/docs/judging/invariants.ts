@@ -1184,6 +1184,13 @@ export interface DependencyClause {
  * is never read for a number — the grammar's only target is the one a `depends-on` head
  * spells.
  *
+ * ONE paren model serves both halves. The splitter (where a ` · ` separates two clauses) and
+ * the reader (where a clause's body opens and closes) walk the same depth step, so a cell one
+ * of them keeps whole is never read by the other as something else. Both paren widths count:
+ * 「括号一律全角」 is the writing rule, not a judgment — an annotation written with an ASCII
+ * pair is still one annotation, and a paren left unclosed is a depth that never returns to
+ * zero under the same one model, whoever typed it.
+ *
  * This grammar cannot live on the element's `valuePattern`: any pattern over free text is a
  * coarse "contains" filter that would refuse every legal annotation along with the illegal
  * clause. That is why the cell's declared value shape is a locator only and the judgment is
@@ -1224,17 +1231,32 @@ export class DependencyClauses {
     );
   }
 
-  /** The clauses of one cell — the separator split outside parentheses, over both paren
-   *  widths (an ASCII pair still delimits a reason; the grammar's own literal is judged
-   *  later, by the clause read). */
+  /** The ONE paren model of this class: a character's contribution to the paren depth, both
+   *  widths present. The splitter and the reader read it through `#depthStep` and nothing
+   *  else, so the two can no longer hold two answers to "is this parenthesis structural". */
+  static readonly PAREN_DEPTH: ReadonlyMap<string, 1 | -1> = new Map<string, 1 | -1>([
+    ["（", 1],
+    ["(", 1],
+    ["）", -1],
+    [")", -1],
+  ]);
+
+  /** One character's paren-depth step — the single reader of `PAREN_DEPTH`. */
+  static #depthStep(char: string): 1 | -1 | 0 {
+    return DependencyClauses.PAREN_DEPTH.get(char) ?? 0;
+  }
+
+  /** The clauses of one cell — the separator split at depth ZERO, per the class's one paren
+   *  model: a separator inside ANY paren body belongs to the annotation, not between clauses. */
   static #split(cell: string): readonly string[] {
     const out: string[] = [];
     let current = "";
     let depth = 0;
     for (let at = 0; at < cell.length; at += 1) {
       const char = cell[at] ?? "";
-      if (char === "（" || char === "(") depth += 1;
-      if ((char === "）" || char === ")") && depth > 0) depth -= 1;
+      const step = DependencyClauses.#depthStep(char);
+      if (step > 0) depth += step;
+      else if (step < 0 && depth > 0) depth += step;
       if (depth === 0 && cell.startsWith(DependencyClauses.SEPARATOR, at)) {
         out.push(current);
         current = "";
@@ -1261,16 +1283,18 @@ export class DependencyClauses {
   }
 
   /** One clause's head and its paren body — the body must be the clause's LAST span, so a
-   *  trailing token after the closing paren is outside the grammar. */
+   *  trailing token after the closing paren is outside the grammar. The body opens at the
+   *  declared `（` and closes where the class's one depth model returns to zero, which is what
+   *  keeps this reader on the same model as the splitter that handed it this clause. */
   static #partsOf(text: string): { readonly head: string; readonly body: string } | null {
     const open = text.indexOf("（");
     if (open < 0) return null;
     let depth = 0;
     for (let at = open; at < text.length; at += 1) {
-      const char = text[at] ?? "";
-      if (char === "（") depth += 1;
-      else if (char === "）") {
-        depth -= 1;
+      const step = DependencyClauses.#depthStep(text[at] ?? "");
+      if (step > 0) depth += step;
+      else if (step < 0) {
+        depth += step;
         if (depth > 0) continue;
         if (text.slice(at + 1).trim() !== "") return null;
         return { head: text.slice(0, open).trim(), body: text.slice(open + 1, at) };

@@ -321,9 +321,11 @@ export class SkeletonAssembler {
    *  The target carries a literal `N` rather than a number: the directory is the convention (one
    *  records directory beside the doc roots), the FILE NAME is the author's — a sample that names
    *  `d1.md` would teach a naming rule no judgment holds. `N` also keeps the sample from resolving
-   *  to whatever the first decision happens to be. */
+   *  to whatever the first decision happens to be. Two sample rows need two distinct targets
+   *  (one address per row), hence `N` and `M` — both are placeholders, not a rule: the engine
+   *  judges the directory nowhere and the file name nowhere. */
   static #recordLink(marker: string): string {
-    return `[${marker}](docs/kairos/records/${marker.toLowerCase()}N.md)`;
+    return `[${marker}](docs/kairos/records/${marker.slice(0, 1).toLowerCase()}${marker.slice(1)}.md)`;
   }
 
   /** One markdown section — the heading (probed), a blank, the body and a trailing blank. */
@@ -382,7 +384,7 @@ export class SkeletonAssembler {
     return [
       "| # | Decision | Ruling | Status |",
       "| --- | --- | --- | --- |",
-      `| ${SkeletonAssembler.#recordLink("D1")} | :::fill decision-title | :::fill decision-ruling | ${SkeletonAssembler.#truth("Status cell")} |`,
+      `| ${SkeletonAssembler.#recordLink("DN")} | :::fill decision-title | :::fill decision-ruling | ${SkeletonAssembler.#truth("Status cell")} |`,
     ];
   }
 
@@ -397,13 +399,13 @@ export class SkeletonAssembler {
     probe.add("Design spec cell");
     probe.add("Phase record cell");
     probe.add("Dependency cell");
-    const row = (phase: string, dependency: string): string =>
-      `| ${phase} | :::fill phase-name | :::fill conclusion | ${SkeletonAssembler.#truth("Design spec cell")} | ${SkeletonAssembler.#truth("Implementation plan cell")} | ${SkeletonAssembler.#recordLink(phase)} | ${dependency} |`;
+    const row = (phase: string, dependency: string, record: string): string =>
+      `| ${phase} | :::fill phase-name | :::fill conclusion | ${SkeletonAssembler.#truth("Design spec cell")} | ${SkeletonAssembler.#truth("Implementation plan cell")} | ${SkeletonAssembler.#recordLink(record)} | ${dependency} |`;
     return [
       "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
       "| --- | --- | --- | --- | --- | --- | --- |",
-      row("P1", "‖（no hard dependency）"),
-      row("P2", "depends-on P1（hard：delivers the seam P2 extends）"),
+      row("P1", "‖（no hard dependency）", "PN"),
+      row("P2", "depends-on P1（hard：delivers the seam P2 extends）", "PM"),
     ];
   }
 

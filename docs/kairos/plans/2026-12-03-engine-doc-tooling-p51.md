@@ -42,7 +42,7 @@ packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
 - 记下净减读数供收口证据用 —— checkable: 把 `declaredRegistries.overall.elements.length` 的读数写进 Task 6 的收口证据（本文档不复述这个数）
 
 #### Acceptance
-四个 graph 元素与 `overall` 的 `Rejected approaches` 不再声明 · `### 设计决策留存` 以 legacy 且 `presence: "optional"` 在册、它那条 face 行仍解析得到 · `## Decision index` 声明齐（`home: section` · 锚点标题 · 四列 · `Status` 格）· 决策 `#` 格与相位 `Record` 格各两半齐全且整格锚点（决策侧没有 `记录` 格） · `Dependency cell` 的 `valuePattern` 是定位 · 表头字节与规格 §2.1 同字 · 骨架两侧同批改完、两份生成物各判各的定界：`schema get overall … --output skeleton` 的产物里那两个节名零命中，`schema get phase-spec … --output skeleton` 的产物里 `## Rejected approaches` 仍在（`docs/skeleton/` 源目录不判 —— 另两个 doc type 仍要发射它） · 解析器与 `OVERALL_TABLE_NAMES` 都登记了新表 · `## Decision index` 的元素槽位**在 `OVERALL` 数组里紧随 `## Program charter`**（不追加到末尾：`SectionOrderInvariant` 按数组序给期望位次） · `docs/judging` 的旧表头与 `## Dependency graph` 夹具同批改准 · `docs/identity` · `docs/skeleton` 与 `docs/judging` 全绿
+四个 graph 元素与 `overall` 的 `Rejected approaches` 不再声明 · `### 设计决策留存` 以 legacy 且 `presence: "optional"` 在册、它那条 face 行仍解析得到 · `## Decision index` 声明齐（`home: section` · 锚点标题 · 四列 · `Status` 格）· 决策 `#` 格与相位 `Record` 格各两半齐全且整格锚点（决策侧没有 `记录` 格） · 三个格元素的选择器与值无关且能定位空格（`/.*/` 一类 —— `/./` 让空格在定位那一步就被滤掉） · `Dependency cell` 的 `valuePattern` 是定位 · 表头字节与规格 §2.1 同字 · 骨架两侧同批改完、两份生成物各判各的定界：`schema get overall … --output skeleton` 的产物里那两个节名零命中，`schema get phase-spec … --output skeleton` 的产物里 `## Rejected approaches` 仍在（`docs/skeleton/` 源目录不判 —— 另两个 doc type 仍要发射它） · 解析器与 `OVERALL_TABLE_NAMES` 都登记了新表 · `## Decision index` 的元素槽位**在 `OVERALL` 数组里紧随 `## Program charter`**（不追加到末尾：`SectionOrderInvariant` 按数组序给期望位次） · `docs/judging` 的旧表头与 `## Dependency graph` 夹具同批改准 · `docs/identity` · `docs/skeleton` 与 `docs/judging` 全绿
 
 #### DependsOn
 none
@@ -63,16 +63,16 @@ Task 1 的声明与登记面 · 规格 §4.2 的六条判据与各自的成对�
 
 #### Steps
 - 判据 1（行形状 + 表头）：照 `ChangeHistoryRowShapeInvariant` 参数化，读**解析器的表记录**（`ctx.parsed.tables["Decision index"]`，续段并回同一条），表头逐字节判**四列**；节缺席时不红 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿；删一格红、表头换名红、整节缺席零 finding
-- 判据 2 的形状半与判据 3：走 `domain` 面（元素声明整格锚点、选择器能定位空格 —— `/.*/` 一类）—— checkable: 夹具里 `#` 格 / `Record` 格写成「见第 1 卷」红一条、空白 `Status` 格红一条、状态值 `accepted（旧）` 红一条（锚点生效）、三词之一零 finding
+- 判据 2 的形状半与判据 3：走 `domain` 面（元素声明整格锚点、选择器能定位空格 —— `/.*/` 一类）—— checkable: 夹具里 `#` 格 / `Record` 格写成「见第 1 卷」红一条、三格各留空一条（空白 `Status` 格 · 空白 `#` 格 · 空白相位 `Record` 格各红一条 —— 宽定位才把空格定位到）、状态值 `accepted（旧）` 红一条（锚点生效）、三词之一零 finding
 - 先把干净夹具迁到新文法：`judging.test.ts` 的 `OVERALL` 夹具四列表头换成七列、`none` / `P1` 两格依赖格换成子句文法、**相位行的 `Record` 格写成一条目标在夹具 world 里存在的 markdown 链接**（判据 2 的两半都落在同一行上：形状半要整格是链接，解析半要它解析得到 —— `CLEAN_FILES` 要加那份记录文件）—— checkable: 该测试在新判据下仍绿
-- 判据 4 的第二半**变了**：规格 §4.2 把「格内每个编号都要解析」从「指过去即可」改成交付项 —— `CrosslinkInvariant.#overallCrosslinks` 的整格扫要收窄到 `depends-on` 子句的目标，`<annotation>` 里的相位号不判（附注按 §3.1 逐字保留，回填搬进去的理由里就有相位号）—— checkable: 夹具里一条附注含未注册相位号的合法格零 finding；一条 `depends-on` 目标未注册红一条
+- 判据 4 的第二半**变了**：规格 §4.2 把「格内每个编号都要解析」从「指过去即可」改成交付项 —— `CrosslinkInvariant.#overallCrosslinks` 的整格扫要收窄到 `depends-on` 子句的目标，`<annotation>` 里的相位号不判（附注按 §3.1 逐字保留，回填搬进去的理由里就有相位号）；子句读取与判据 4 第一半共用同一份，不从附注里二次取号 —— checkable: 夹具里一条附注含未注册相位号的合法格零 finding；一条 `depends-on` 目标未注册红一条
 - 判据 4 的第一半：一条读**原始格文本**的判据，文法按 §3.1 的字面量持有（**不住 `Dependency cell` 的 `valuePattern`**）；`domain` 面不再判这一列 —— checkable: 夹具里 `P3 -> P4` 恰一条红（不是两条）；一条合法 `depends-on P<n>（hard：<附注含 · >）` 零拒绝
 - `chainLinks` 加两处来源（先补数据面：`ChainPhase.recordCell` + 解析器表项在 Task 1 已落）、同族判据对记录链接豁免、直系条目禁令另立一条 —— checkable: 夹具里记录链接指向不存在的文件红一条；指向根的子目录零 finding；直接躺在 doc root 里红一条；一条合法记录链接在 `sibling-scan` 上零 finding
 - 判据 5（标记不重复）· 判据 6（一条裁定一个地址，**按解析后的文件身份比**）—— checkable: 两行都写 `[D5](…)` 红一条；两条合法写法指向同一文件也红一条
 - legacy 锚点臂：一份只写旧标题 `### 设计决策留存`（节内带一处路径加行号的坐标 token）的 `overall` 夹具在 `line-coordinate` 上零 finding；把 legacy 元素从注册表拿掉后同一条夹具红 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿；该臂两向各验一次（留元素绿、去元素红）
 
 #### Acceptance
-六条判据 + 直系条目禁令各有反面臂、且合法值零 finding · 依赖格只由那一条读原始格的判据判（`domain` 面不再判这一列）· `chainLinks` 认四个来源 · 索引节缺席时不红 · 只写旧标题的宪章在 `line-coordinate` 上零 finding（去元素则红）· `docs/judging` 全绿
+六条判据 + 直系条目禁令各有反面臂、且合法值零 finding · 一格留空 ⇒ 红落在三个格上（空白 `Status` 格 · 空白 `#` 格 · 空白相位 `Record` 格），这三条臂正是宽定位才造得出来 · 依赖格只由那一条读原始格的判据判（`domain` 面不再判这一列）· `chainLinks` 认四个来源 · 索引节缺席时不红 · 只写旧标题的宪章在 `line-coordinate` 上零 finding（去元素则红）· `docs/judging` 全绿
 
 #### DependsOn
 Task 1
@@ -133,7 +133,7 @@ Task 1, Task 2
 ### Task 5: 语料回填 —— 相位（依赖格 + Conclusion + Record + 章节改写 + 注册行）
 
 #### Objective
-把相位行的 `Scope` / `Acceptance criteria` 换成 `Conclusion` / `Record`，散文搬进相位记录；依赖格逐行合并两处的字节（`P48` · `P39` · `P1`/`P2` · 三段重排理由 · 无附注的九行）；删 `## Dependency graph` 整节并改准 `## Document scope` 与 `## Maintenance`；回填本相位注册行（§6 的清单逐项）。
+把相位行的 `Scope` / `Acceptance criteria` 换成 `Conclusion` / `Record`，散文搬进相位记录；依赖格逐行合并两处的字节（`P48` · `P39` · `P1`/`P2` · 三段重排理由 · 无附注的十格）；删 `## Dependency graph` 整节并改准 `## Document scope` 与 `## Maintenance`；回填本相位注册行（§6 的清单逐项）。
 
 #### Files
 docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md · docs/kairos/records/
@@ -147,7 +147,7 @@ Task 4 之后的行（同一份文档，串行）· 规格 §2.1 · §3.1–§3.
 #### Steps
 - 依赖格逐行合并：`P48` 按图写 `depends-on P47（hard：…）` · `P39` 补 `‖` · `P1`/`P2` 的跨程序格改成 `‖` 并指向 D8 · **十格**的理由从被删的图行搬进格（`P4`–`P12` 九格整格只有类标；**`P3` 的第一条子句 `P1 ->(hard)` 同样无附注**，理由只在 `P1 -> P3 (hard: P3 commander 框架化须 P1 face 重塑先行…)` 那一行）· `P41`–`P43` 三行同理 · 三段重排（`P40` · `P41`–`P43` · `P44`）的理由补足 —— checkable: `grep -c "无硬依赖（" docs/kairos/overalls/*.md` 为 0；`grep -c -- "->(" docs/kairos/overalls/*.md` 为 0
 - `Scope` → `Conclusion`（一句）、`Acceptance criteria` → `Record`（地址格），散文搬进相位记录 —— checkable: `awk -F'|' '/^## Phase inventory/{f=1;next} /^## /{f=0} f&&/^\| P[0-9]+ \|/{gsub(/\\\|/,"")} f&&/^\| P[0-9]+ \|/{print NF-2}' docs/kairos/overalls/…-overall.md | sort -u` 只输出 `7`（按节定界、先抹转义再数格）；表头逐字节等于 `| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |`
-- 删 `## Dependency graph` 整节（含执行序段与 legend）、跨程序注记归决策记录；改准 `## Document scope`（**四处**：三处节名 + 那句「仅 `P1 ‖ P2` 无硬依赖（…）」改成指向两格的依赖格）+ 重排授权的新指称，与 `## Maintenance` 那张表清单 —— checkable: `grep -c "^## Dependency graph" docs/kairos/overalls/*.md` 为 0；`grep -c -- "->(" docs/kairos/overalls/*.md` 为 0；命中面按节说清、不用全域零命中：`awk '/^## Document scope/,/^## File paths/' docs/kairos/overalls/*.md | grep -c -F "Dependency graph"` 为 0，`awk '/^## Maintenance/,/^## Change history/' docs/kairos/overalls/*.md | grep -c -F "Dependency graph"` 为 0（这两节正是本步改写的两节，`## Maintenance` 的清单与 `## Document scope` 的四处都在命中面上）；三处历史登记之外零命中：`awk '/^## Program charter/{h=1} /^## Phase inventory/{h=0} /^## Change history/{h=1} !h' docs/kairos/overalls/*.md | grep -c -F "Dependency graph"` 为 0（**四处**豁免：`## Program charter` 的裁定行 · `## Issue inventory` · **`## Phase inventory` 的 P51 注册行**（§6 第 7 项要把它改写成枚举，枚举的第一项正是这个节名）· `## Change history`）；**`执行序` 不在门里** —— `P39` 的依赖格把那句「执行序排末位」原样搬进 `‖（<annotation>）`（§3.1 的逐字保留），它合法地留在相位表里；门的命中面是那两个**节名与箭头形**，不是那个词
+- 删 `## Dependency graph` 整节（含执行序段与 legend）、跨程序注记归决策记录；改准 `## Document scope`（**四处**：三处节名 + 那句「仅 `P1 ‖ P2` 无硬依赖（…）」改成指向两格的依赖格）+ 重排授权的新指称，与 `## Maintenance` 那张表清单 —— checkable: `grep -c "^## Dependency graph" docs/kairos/overalls/*.md` 为 0；`grep -c -- "->(" docs/kairos/overalls/*.md` 为 0；命中面按节说清、不用全域零命中：`awk '/^## Document scope/,/^## File paths/' docs/kairos/overalls/*.md | grep -c -F "Dependency graph"` 为 0，`awk '/^## Maintenance/,/^## Change history/' docs/kairos/overalls/*.md | grep -c -F "Dependency graph"` 为 0（这两节正是本步改写的两节，`## Maintenance` 的清单与 `## Document scope` 的四处都在命中面上）；四处登记之外零命中：`awk '/^## Program charter/{h=1} /^## Phase inventory/{h=0} /^## Change history/{h=1} !h && $0 !~ /^\| P51 \|/' docs/kairos/overalls/*.md | grep -c -F "Dependency graph"` 为 0（**四处**豁免：`## Program charter` 的裁定行 · `## Issue inventory` · **`## Phase inventory` 的 P51 注册行**（§6 第 7 项要把它改写成枚举，枚举的第一项正是这个节名）· `## Change history`）；**`执行序` 不在门里** —— `P39` 的依赖格把那句「执行序排末位」原样搬进 `‖（<annotation>）`（§3.1 的逐字保留），它合法地留在相位表里；门的命中面是那两个**节名与箭头形**，不是那个词
 - 回填本相位注册行，**§6 的清单逐项**（含「索引列写作五列」与两处 `decision-id`）—— checkable: `awk '/^\| P51 \|/' docs/kairos/overalls/*.md | grep -c '44 → 39\|四条判据\|8/50\|3%\|三个 writer\|同形\|今天的形状\|decision-id\|状态 / 记录\|superseded-by\|被否方案\|理由进相位记录\|facet 变 table\|升为 `## Decision index`\|四处净减'` 为 0
 
 #### Acceptance
@@ -199,3 +199,4 @@ Task 5
 | v0.13 | 2026-12-03 | 评审 4 的签收轮（`cdd:docs-fix`）：八条裁定逐条核过树上字节与文档正文，主体已由 v0.12 亲手落地；补两处残留 —— Task 1 的验收把「`docs/skeleton/` 里那两节名零命中」改成与步骤同一定界（`overall` 与 `phase-spec` 两份生成物各判各的，源目录不判），`Files` 里 `WALKS` 的项数改回与裁定一致的九项。 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.14 | 2026-12-03 | 评审 5 的签收轮（`cdd:docs-fix`）：六条裁定逐条核过树上字节 —— 四条已由 v0.13 亲手落地（`## Document scope` 的第四处改写点与规格 §3.3(d) 同步 · 注册行门的 `四处净减` · 干净夹具的 `Record` 记录链接与 `CLEAN_FILES` · 改名有主的一步与两条 checkable），另两条落地后各留一处残留、本版收敛 —— Task 1 的 `Files` 把 `invariants.ts` 那两条互相矛盾的注记并成一条（前一条仍写「只 `OVERALL_TABLE_NAMES` 一处」，与后一条的「不止」相冲）；Task 5 第 3 步把按节定界的门从散文括注改成可跑的 `awk` 区间，并把历史提及的许由两节放宽到三处登记（`## Program charter` 的裁定行本就在说这个节名，窄许下的门永不绿），另加一条「三处之外零命中」的补集门。同时补记此前没有版本行的列名对齐（`Conclusion` · `Record` · `Status` 随骨架走）。 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.16 | 2026-12-03 | 评审 6 的全部意见落地（本会话亲手改）：计划两处的选择器仍写 `/./`（`Loc.cell` 的 `match` 在定位那一步就过滤，空串匹配不到 ⇒ 三条「空 ⇒ 红」的臂造不出来），改成能定位空格的 `/.*/` · 补集门漏第四处豁免（`## Phase inventory` 的 P51 注册行 —— §6 第 7 项要把它改写成枚举，枚举第一项就是那个节名）· `#phaseTokens` 收窄到子句目标的交付项补上 · 无附注的 `hard` 子句改十格（`P3` 的第一条子句也在内） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.17 | 2026-12-03 | 评审 6 的补落轮（`cdd:docs-fix`）：四条意见逐条核过树上字节与文档正文，两处已由 v0.16 亲手落地（选择器改成能定位空格的 `/.*/` · `#phaseTokens` 收窄到子句目标并补两条臂），另四处残留本版收敛 —— 「一格留空 ⇒ 红」的三条臂提进 Task 1 与 Task 2 的 Acceptance（原本只住在 Task 2 的 checkable 里，与自己的选择器相冲）· 补集门的 `awk` 真的把 P51 注册行排掉（原文写了四处豁免，表达式却仍让该行落在零命中那一侧，门永不绿），并把「三处历史登记之外」改回四处 · Task 5 的 Objective 与第 1 步同字改成「无附注的十格」 · 判据 4 第二半写明子句读取与第一半共用一份，不从附注里二次取号 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

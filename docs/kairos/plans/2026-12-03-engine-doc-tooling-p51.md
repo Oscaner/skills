@@ -39,7 +39,7 @@ packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
 - 骨架两侧同批：`#renderOverall` 删那两节与 `#dependencyGraph`/两个 probe/`TRUTH_LINES` 的作废行；`#phaseTable` 的行模板换成 `Conclusion` + `Record` 两列、依赖格发子句文法；加索引节的发射（位置在 `## Program charter` 之后）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿；两份**生成物**各自判（不是 grep 源目录：`## Rejected approaches` 在 `phase-spec` 与 `single-spec` 两个注册表里仍是 `recommended`、装配器必须继续为它们发射 —— 源里零命中是判不到的）：`schema get overall … --output skeleton` 的产物里那两个节名零命中，`schema get phase-spec … --output skeleton` 的产物里 `## Rejected approaches` 仍在；`node packages/cdd-engine/src/bin.ts schema get overall docs/kairos/scratch/p51-skel.md --output skeleton` 的产物里新表头逐字节出现、索引节紧随 `## Program charter`
 - 退役 `graphEdge` 这条 walk 的**整条链**：`packages/cdd-engine/src/docs/identity/types.ts` 的 `Walk` 成员 · `selectors.ts` 的 `case`/`#matchesText` 比较/`edgeClass` 形参/`#edgeCandidates`/公有 `edges()`/`Candidate.edgeClass` · `invariants.ts` 里 `CrosslinkInvariant` 的图边循环（删了 `Walk` 成员却不删这些，比较就成了 TS2367 的无重叠比较）· `judging.test.ts` 的 `WALKS` 九项与「每个 walk 在干净夹具上答得出」两条断言—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿
 - 两张登记面同批：解析器加 `## Decision index` 的表记录（`parsed.tables` 里可达）、`OVERALL_TABLE_NAMES` 补 `"Decision index"`；`DOC_FACES.overall` 删两条、给新节补一条 `face: "registration"`；`docs/judging/__tests__` 里带旧四列表头与 `## Dependency graph` 的夹具同批改到新形状（`OVERALL_TABLE_NAMES` 与它们同属一套，不一边一个）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity src/docs/judging` 绿；hollow 面在新表上判得出来（夹具里一条空表红一条）
-- 记下净减读数供收口证据用 —— checkable: 把 `declaredRegistries.overall.elements.length` 的读数写进 Task 6 的收口证据（本文档不复述这个数）
+- 记下净减读数供收口证据用 —— checkable: 把 `declaredRegistries.overall.elements.length` 的读数写进 Task 8 的收口证据（本文档不复述这个数）
 
 #### Acceptance
 四个 graph 元素与 `overall` 的 `Rejected approaches` 不再声明 · `### 设计决策留存` 以 legacy 且 `presence: "optional"` 在册、它那条 face 行仍解析得到 · `## Decision index` 声明齐（`home: section` · 锚点标题 · 四列 · `Status` 格）· 决策 `#` 格与相位 `Record` 格各两半齐全且整格锚点（决策侧没有 `记录` 格） · 三个格元素的**格**选择器与值无关且能定位空格（`/.*/` 一类 —— `/./` 让空格在定位那一步就被滤掉）；已交付字节里它们所挂的决策**行**定位仍要求第一格以链接开头（非链接的 `#` 格会连同整行被 `#matchesText` 丢掉）—— 行定位的放宽与那两条臂由 Task 2 持有，本波不声称 · `Dependency cell` 的 `valuePattern` 是定位 · 表头字节与规格 §2.1 同字 · 骨架两侧同批改完、两份生成物各判各的定界：`schema get overall … --output skeleton` 的产物里那两个节名零命中，`schema get phase-spec … --output skeleton` 的产物里 `## Rejected approaches` 仍在（`docs/skeleton/` 源目录不判 —— 另两个 doc type 仍要发射它） · 解析器与 `OVERALL_TABLE_NAMES` 都登记了新表 · `## Decision index` 的元素槽位**在 `OVERALL` 数组里紧随 `## Program charter`**（不追加到末尾：`SectionOrderInvariant` 按数组序给期望位次） · `docs/judging` 的旧表头与 `## Dependency graph` 夹具同批改准 · `docs/identity` · `docs/skeleton` 与 `docs/judging` 全绿
@@ -162,23 +162,23 @@ Task 4
 ### Task 6: 骨架样例行的占位形
 
 #### Objective
-把 `SkeletonAssembler` 的样例行从「具体编号的路径」（`docs/kairos/records/d1.md`）改成**占位形**（`dN.md` / `pN.md` / `pM.md`）：样例只示意「记录住哪、地址是一条链接」，不教文件名 —— 判据既不读目录也不读文件名。两行相位样例用不同占位，因为「一条一地址」是索引的真不变量。
+把 `SkeletonAssembler` 的样例行从「具体编号的路径」（`docs/kairos/records/d1.md`）改成**占位形**（`dN.md` / `pN.md` / `pM.md`）：样例只示意「记录住哪、地址是一条链接」，不教文件名 —— 判据既不读目录也不读文件名。两行相位样例用不同占位，因为「一条一地址」是索引的真不变量。占位形的拼法是**整格包在一对尖括号里**：两道链接判据都在判定之前跳过它（§2.1），所以骨架臂的零 finding 由这条豁免挣来，而不是由夹具替样例行把文件造出来。
 
 #### Files
 packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/docs/skeleton/__tests__/skeleton.test.ts
 
 #### Consumes
-规格 v0.30 的样例行一句 · Task 1 已交付的索引节与行模板
+规格 §2.1 的占位形（整格包在尖括号里的目标是「还没写」）· §4.3 的不判清单 · 骨架的行模板那一条验收（夹具世界一条记录坐标都不登记）· Task 1 已交付的索引节与行模板
 
 #### Produces
-样例行发 `[DN](docs/kairos/records/dN.md)` · `[PN](…pN.md)` · `[PM](…pM.md)`；骨架臂的夹具 world 相应提供那三个坐标
+样例行发整格占位形 `[DN](<docs/kairos/records/dN.md>)` · `[PN](<docs/kairos/records/pN.md>)` · `[PM](<docs/kairos/records/pM.md>)`；骨架臂的夹具 world 一条记录坐标都不登记（`read` 一律 `null`、`exists` 一律 `false`），同一夹具带成对臂
 
 #### Steps
-- `#recordLink` 保持 marker 的字形（首字母小写、其余原样），`row()` 收一个独立的记录标记参数 —— checkable: `node packages/cdd-engine/src/bin.ts schema get overall <仓内一次性路径> --output skeleton` 的产物里三处样例行逐字节是 `[DN](docs/kairos/records/dN.md)` · `[PN](…/pN.md)` · `[PM](…/pM.md)`
-- 骨架臂的 `RECORD_PATHS` 改成那三个占位坐标 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿（17 项）
+- `SkeletonAssembler.#recordLink` 发整格占位形：marker 的字形保持（首字母小写、其余原样），目标路径包在一对尖括号里；`SkeletonAssembler.#phaseTable` 的 `row()` 收一个独立的记录标记参数，两行相位样例各用一个占位 —— checkable: `node packages/cdd-engine/src/bin.ts schema get overall <仓内一次性路径> --output skeleton` 的产物里三处样例行逐字节是 `[DN](<docs/kairos/records/dN.md>)` · `[PN](<docs/kairos/records/pN.md>)` · `[PM](<docs/kairos/records/pM.md>)`
+- 骨架臂写成两半：夹具 world 一条记录坐标都不登记 —— 不按路径白名单答「有」，样例行点名的坐标也算在内；同一夹具上补成对臂 —— 整格占位形 ⇒ 填满后零 finding，样例行去掉尖括号的裸拼写 ⇒ `Decision index` 与相位两行各一条 `file-existence` —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿（18 项），且那条成对臂的期望三元组逐字是 `Decision index` · `Phase inventory · P1` · `Phase inventory · P2`
 
 #### Acceptance
-样例行三处逐字节是占位形 · 骨架臂夹具与之同坐标且全绿 · 引擎侧没有任何判据读目录或文件名（`grep -rn "records/" packages/cdd-engine/src/docs/identity/registry.ts` 零命中）
+样例行三处逐字节是整格占位形（目标路径在尖括号里）· 骨架臂的夹具 world 一条记录坐标都不登记、成对臂在位（占位形零 finding，去掉尖括号 ⇒ `Decision index` 与相位两行各一条 `file-existence`）· 引擎侧没有任何判据读目录或文件名（`grep -rn "records/" packages/cdd-engine/src/docs/identity/registry.ts` 零命中）
 
 #### DependsOn
 Task 1
@@ -199,11 +199,11 @@ packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-wr
 
 #### Steps
 - `cdd-design` 的 I2 正文补那条正面规则（逐字按规格 §7）与一句 `doc-drift` 的机制理由，与既有的 `must not edit in place as a substitute` 并排 —— checkable: `grep -c "Two lanes, and no borrowing between them" packages/kairos/skills/cdd-design/SKILL.md` 为 1；`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
-- `cdd-spec-writer` 与 `cdd-plan` 的写权段分成「作者写文档 / 修复轮写处置」两半、互相点名，既有的「不得整份交给只握 brief 的子进程」保留 —— checkable: 两份文件各含 `the fix round` 与 `sidecar` 的同段共现；`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
+- `cdd-spec-writer` 与 `cdd-plan` 的写权段分成「作者写文档 / 修复轮写处置」两半、互相点名，既有的「不得整份交给只握 brief 的子进程」保留 —— checkable: 两份文件各含逐字句 `The author writes the document; the fix round writes the dispositions.` 一次（它把两半写在同一句里，缺任一半这句就不成立），且必须住在 `**Write authority**` 那一段里：`grep -F "**Write authority**" <file> | grep -c -F "The author writes the document; the fix round writes the dispositions."` 与 `grep -c -F "The author writes the document; the fix round writes the dispositions." <file>` 两份文件各为 1；`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿
 - 结构面零变化：三份文件的 `##` / `###` 集合与相位前逐字相同，且不出现相位号与程序史 —— checkable: `grep -nE "P[0-9]+|相位 [0-9]" packages/kairos/skills/cdd-design/SKILL.md packages/kairos/skills/cdd-spec-writer/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md` 零命中
 
 #### Acceptance
-I2 含那句正面规则与机制理由 · 两个 writer 的写权段两半互点名 · 三份文件的标题集不变 · 零相位号与程序史 · 无新判据 · `tests/skill-anatomy.test.ts` 绿
+I2 含那句正面规则与机制理由 · 两个 writer 的写权段两半互点名，且逐字句 `The author writes the document; the fix round writes the dispositions.` 各一次住在写权段里 · 三份文件的标题集不变 · 零相位号与程序史 · 无新判据 · `tests/skill-anatomy.test.ts` 绿
 
 #### DependsOn
 Task 1
@@ -217,17 +217,17 @@ Task 1
 .changeset/
 
 #### Consumes
-Task 1–Task 5 的全部改动
+Task 1–Task 7 的全部改动
 
 #### Produces
 两份 changeset；`pnpm run validate` exit 0；`emit:check` fresh；净减读数
 
 #### Steps
-- 写 `.changeset/p51-index-engine.md`（元素退役/legacy 变换/新增 · 六条判据与直系条目禁令 · 骨架两侧 · 判据体三句 · 解析器与 hollow 两张登记面）与 `.changeset/p51-index-skills.md`（两技能清单与计数词 · 三个 writer 面的纪律），正文枚举不写数、含迁移说明 —— checkable: `pnpm exec changeset status` 列出两包与 minor
+- 写 `.changeset/p51-index-engine.md`（元素退役/legacy 变换/新增 · 六条判据与直系条目禁令 · 骨架两侧 · 判据体三句 · 解析器与 hollow 两张登记面）与 `.changeset/p51-index-skills.md`（两技能清单与计数词 · 三个 writer 面的纪律 · 两条通路的纪律：`cdd-design` 的 I2 正面规则、`cdd-spec-writer` 与 `cdd-plan` 的写权两半），正文枚举不写数、含迁移说明 —— checkable: `pnpm exec changeset status` 列出两包与 minor
 - 跑全量门与净减读数 —— checkable: `pnpm run validate` exit 0；`pnpm run emit:check` 报 fresh；`declaredRegistries.overall.elements.length` 的读数写进收口证据（本文档不复述这个数）
 
 #### Acceptance
-两份 changeset 各点名一包、minor、正文无计数且含迁移说明 · `pnpm run validate` exit 0 · `emit:check` fresh · 净减读数在收口证据里
+两份 changeset 各点名一包、minor、正文无计数且含迁移说明，覆盖范围逐项对得上规格 Constraints 的「changeset 随交付」那一条枚举 · `pnpm run validate` exit 0 · `emit:check` fresh · 净减读数在收口证据里
 
 #### DependsOn
 Task 5, Task 6, Task 7
@@ -259,3 +259,4 @@ Task 5, Task 6, Task 7
 | v0.21 | 2026-12-03 | 评审 9 的全部意见落地（本会话亲手改）：干净夹具要**三份**记录文件（`p1` · `p2` · `d1`）· `identity/__tests__/identity.test.ts` 进 Task 2 的 `Files`（`ChainPhase` 的 `toEqual` 会因多一个键失败）· 行定位放宽必须**排除表头行**（否则每份合法宪章多 4 条 finding）· `## Maintenance` 的「决策索引一项进」补上（只删不加会让清单与句子互相拆台）· 重排理由要**指回决策记录** · 决策表的行宽门改锚在 `[D`（旧锚在改写后零命中，门会在形状到位那一刻失效） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.22 | 2026-12-03 | 评审 9 的收敛轮（`cdd:docs-fix`）：六条意见由 v0.21 已改入正文，本版收敛五处残留 —— 干净夹具的 `CLEAN_FILES` 逐个点名三条记录目标（三条都写成 repo-root 形式），并把 `phase-id-unique` 与 `crosslink` 两条反面臂改成从夹具自己的行构造（迁到子句文法后靠 `\| none \|` / `\| P1 \|` 旧字面替换会静默成空操作）· `identity/__tests__/identity.test.ts` 的 `toEqual` 随 `ChainPhase.recordCell` 同批补键，那条步骤的门同跑 `src/docs/identity`，验收同步 · 行定位的放宽只挂在三条**格**元素上（`Loc.row` 默认的 `tableBody` 守卫自己挡掉表头），`Decision row` 仍是表级定位，一个坏格恰好两条 finding · `## Maintenance` 的「决策索引一项进」补一条区间门 · 三段重排所覆盖的四格补一条读依赖格的门，验收同步 · 决策表行宽门改锚在身份 token 上（`\[?` 让改写前后的两种形态都命中） | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.23 | 2026-12-03 | 用户裁定把 **#594 并入本相位**：新增 **Task 7**（两条通路的纪律写进三份 skill，规格 §7），原 changeset 任务改为 **Task 8** 并依赖它 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.24 | 2026-12-03 | 评审 10 的四条裁定全部落地（`cdd:docs-fix`）：**Task 6 改到已交付的整格占位形** —— 三处样例行逐字节是 `[DN](<docs/kairos/records/dN.md>)` 这类尖括号包住的整格，夹具 world 一条记录坐标都不登记（`read` 一律 `null` · `exists` 一律 `false`），并写成对臂（去掉尖括号 ⇒ `Decision index` 与相位两行各一条 `file-existence`），`RECORD_PATHS` 那一步删掉（常量已不在树上），套件计数改准 · **Task 8 的 `Consumes` 改成 Task 1–Task 7**，changeset 正文清单补上两条通路的纪律（§7 的 I2 正面规则与写权两半），验收改成对得上 Constraints 的枚举 · **净减读数的收口证据从 Task 6 改指 Task 8** · **Task 7 的 checkable 钉成逐字句** `The author writes the document; the fix round writes the dispositions.` 并钉在写权段里 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

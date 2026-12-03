@@ -159,7 +159,31 @@ Task 4 之后的行（同一份文档，串行）· 规格 §2.1 · §3.1–§3.
 #### DependsOn
 Task 4
 
-### Task 6: changeset 与全量验证
+### Task 6: 骨架样例行的占位形
+
+#### Objective
+把 `SkeletonAssembler` 的样例行从「具体编号的路径」（`docs/kairos/records/d1.md`）改成**占位形**（`dN.md` / `pN.md` / `pM.md`）：样例只示意「记录住哪、地址是一条链接」，不教文件名 —— 判据既不读目录也不读文件名。两行相位样例用不同占位，因为「一条一地址」是索引的真不变量。
+
+#### Files
+packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/docs/skeleton/__tests__/skeleton.test.ts
+
+#### Consumes
+规格 v0.30 的样例行一句 · Task 1 已交付的索引节与行模板
+
+#### Produces
+样例行发 `[DN](docs/kairos/records/dN.md)` · `[PN](…pN.md)` · `[PM](…pM.md)`；骨架臂的夹具 world 相应提供那三个坐标
+
+#### Steps
+- `#recordLink` 保持 marker 的字形（首字母小写、其余原样），`row()` 收一个独立的记录标记参数 —— checkable: `node packages/cdd-engine/src/bin.ts schema get overall <仓内一次性路径> --output skeleton` 的产物里三处样例行逐字节是 `[DN](docs/kairos/records/dN.md)` · `[PN](…/pN.md)` · `[PM](…/pM.md)`
+- 骨架臂的 `RECORD_PATHS` 改成那三个占位坐标 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿（17 项）
+
+#### Acceptance
+样例行三处逐字节是占位形 · 骨架臂夹具与之同坐标且全绿 · 引擎侧没有任何判据读目录或文件名（`grep -rn "records/" packages/cdd-engine/src/docs/identity/registry.ts` 零命中）
+
+#### DependsOn
+Task 1
+
+### Task 7: changeset 与全量验证
 
 #### Objective
 两包各一份 `minor` changeset（正文含消费者宪章的迁移说明），跑全量门，并把引擎侧的净减读数写进收口证据。
@@ -181,7 +205,7 @@ Task 1–Task 5 的全部改动
 两份 changeset 各点名一包、minor、正文无计数且含迁移说明 · `pnpm run validate` exit 0 · `emit:check` fresh · 净减读数在收口证据里
 
 #### DependsOn
-Task 5
+Task 5, Task 6
 
 ## Change history
 

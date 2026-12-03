@@ -89,6 +89,8 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · 八轮 gri
 
 `Scope` 就地换成 `Conclusion`（一句断言），`Acceptance criteria` 就地换成 `Record`（地址格）；列数与列序不变。`Phase inventory columns` 的 `valuePattern` 是整条表头的字面量匹配，所以这一行必须与骨架同批落地 —— 回填者不自行选列序，也不自行决定 `记录` 摆在哪一列。
 
+骨架的**样例行**以占位形给出记录地址（`[DN](docs/kairos/records/dN.md)` 这类）：它示意的只有「记录住哪里、它的地址是一条链接」，**不教文件名** —— 判据既不读目录也不读文件名（§4.3），所以样例行里出现什么名字都不构成规则；两行样例行用不同占位（`N` / `M`）只因为「一条一地址」是索引的真不变量。
+
 同一套列语义有**三份**，必须同批改：`Phase inventory columns` 的声明（判据读它）· 宪章里那张表（语料）· **骨架的行模板**（`SkeletonAssembler.#phaseTable`，它今天发的是一行 `:::fill scope | … | :::fill acceptance-criteria | :::fill dependency`）。漏掉第三份的话，`cdd schema get overall --output skeleton` 生成出来的相位表仍教旧列名与退役的箭头文法，消费者照槽名填出的宪章会被判据 2 的形状半（`记录` 格不是链接）与判据 4 的形状半（格值不在子句文法内）各判一条 —— **骨架教的形状会与它自己那扇门的形状相反**。
 
 #### 2.2 复用既有的解析面，接一个来源

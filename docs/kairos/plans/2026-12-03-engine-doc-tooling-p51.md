@@ -230,7 +230,7 @@ Task 1–Task 7 的全部改动
 两份 changeset 各点名一包、minor、正文无计数且含迁移说明，覆盖范围逐项对得上规格 Constraints 的「changeset 随交付」那一条枚举 · `pnpm run validate` exit 0 · `emit:check` fresh · 净减读数在收口证据里
 
 #### DependsOn
-Task 5, Task 6, Task 7
+Task 3, Task 5, Task 6, Task 7
 
 ## Change history
 
@@ -262,3 +262,4 @@ Task 5, Task 6, Task 7
 | v0.24 | 2026-12-03 | 评审 10 的四条裁定全部落地（`cdd:docs-fix`）：**Task 6 改到已交付的整格占位形** —— 三处样例行逐字节是 `[DN](<docs/kairos/records/dN.md>)` 这类尖括号包住的整格，夹具 world 一条记录坐标都不登记（`read` 一律 `null` · `exists` 一律 `false`），并写成对臂（去掉尖括号 ⇒ `Decision index` 与相位两行各一条 `file-existence`），`RECORD_PATHS` 那一步删掉（常量已不在树上），套件计数改准 · **Task 8 的 `Consumes` 改成 Task 1–Task 7**，changeset 正文清单补上两条通路的纪律（§7 的 I2 正面规则与写权两半），验收改成对得上 Constraints 的枚举 · **净减读数的收口证据从 Task 6 改指 Task 8** · **Task 7 的 checkable 钉成逐字句** `The author writes the document; the fix round writes the dispositions.` 并钉在写权段里 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.25 | 2026-12-03 | 评审 11 的三条裁定全部落地（`cdd:docs-fix`）：**Task 2** 的两处「`domain` 面不再判这一列」改成「只判空」—— 文法归读原始格的判据，`domain` 面在这一列保留恰好一条判定（这一格不为空），与 `registry.ts` 的已交付注释同句；判据 4 的第二条反面臂有了归属（相位行把依赖格写空 ⇒ 恰好一条 `domain`，相邻 `‖（no hard dependency）` 行零 finding；`identity/__tests__/identity.test.ts` 依赖格那条 `it` 补 `matchOf("Dependency cell").test("")`），验收的「一格留空 ⇒ 红」补齐到四个格并写明这一条靠 `^.+$` 加宽定位两半 · **Task 7** 的验证集补 `tests/self-review-obligations.test.ts`，并把「两半不得在写权子句内部开新的加粗子句起点」写成一步的约束（`clauseOf` 截到下一个 ` **大写`，加粗标签会把子句截短）· **Task 6** 的引擎级凭据改成扫 `identity/` 与 `judging/` 两个切片（`__tests__` 排除在外 —— 夹具里的记录路径是合法的，不排除则这条门永不会绿；同一条扫描下 `readdirSync` / `readFileSync` 也给一条臂） | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.26 | 2026-12-03 | 评审 12 的两条裁定（`cdd:docs-fix`）：**Task 2 的依赖格 pin** 改准 —— 已交付的是 `shapeOf("Dependency cell").test("") === false`（`^.+$` 不匹配空串 ⇒ 空即红），原句写的 `matchOf(...)` 为 `true` 那一条不在树上，且 `matchOf` 读的是 `/.*/` 选择器、只答得出 `true`，本版把「选择器宽度」这半写明无 pin；小样复验（把 `Dependency cell` 的 cell `match` 收成值形状之后 `src/docs/identity` 与 `src/docs/judging` 仍全绿）证明空依赖格这条断言没有夹具，故 Task 2 的步骤与验收改成「行为成立、臂未交付」，该臂连同它的两向验证记入明账、由编排器另开任务兑现 · **Task 8 的 `DependsOn` 缺 `Task 3`**：裁定要补这条边，但任务集与 `DependsOn` 属结构面、引擎在派发时快照并在收口比对，本轮的 `may.amend = content` 落不了它 —— 交回编排器回填，本轮据此记 BLOCKED | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
+| v0.27 | 2026-12-03 | 结构面由编排器落（评审 12 的第 2 条）：Task 8 的 `DependsOn` 补 `Task 3` —— 按边求闭包原为 {1,2,4,5,6,7}，而 changeset 覆盖的正是 Task 3 的判据体与三份 skill。修复轮按写权拒改这一行（拒得对：`DependsOn` 是结构面），故本行记它的归属 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

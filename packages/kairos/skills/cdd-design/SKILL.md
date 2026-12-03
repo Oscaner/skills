@@ -54,10 +54,10 @@ flowchart TD
 
 ### `run-cdd-charter · sync`
 
-- **Do**: Run the charter sync variant of the parameterized writer — the phase registration as a four-table sync of the parent overall (issue inventory / phase inventory / dependency graph / version bump + change history), then flow back to `phase-registered?` for the re-judge — the landed registry entry routes the re-entry, not a re-import. Registration reflow — not the terminal overall write (`run-cdd-charter` is)
+- **Do**: Run the charter sync variant of the parameterized writer — the phase registration as a sync of the parent overall (issue inventory / phase inventory / version bump + change history), then flow back to `phase-registered?` for the re-judge — the landed registry entry routes the re-entry, not a re-import. Registration reflow — not the terminal overall write (`run-cdd-charter` is)
 - **Read**: the parent overall
 - **Exit**: Sync landed → `phase-registered?`
-- **Fail**: four-table sync inconsistent → BLOCKED (overall-sync-failed)
+- **Fail**: overall sync inconsistent → BLOCKED (overall-sync-failed)
 
 ### `run-grilling-session`
 
@@ -75,14 +75,14 @@ flowchart TD
 
 ### `run-cdd-spec`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent overall's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent overall's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the phase and decision records carry the reasoning behind them
 - **Read**: grilling output + exploration context
 - **Exit**: Handoff executed → `handoff-next`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
 
 ### `run-cdd-charter`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the overall target; that program runs in this session and lands the document's front-matter `slug:` — an overall declares no `program:` (it is the program)
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the overall target; that program runs in this session and lands the document's front-matter `slug:` — an overall declares no `program:` (it is the program). The charter follows one discipline — one line asserts, the record explains: a phase row asserts the identity, the conclusion, the status and the relation, and its record explains what the phase was for and what proved it done; a decision row asserts the marker, the decision, the ruling and the status, and its record explains why
 - **Read**: grilling output + parent overall (oversized phase-within-program case)
 - **Exit**: Handoff executed → `handoff-phase-design`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
@@ -118,5 +118,5 @@ flowchart TD
 | Phase inventory missing / unparseable | BLOCKED (overall-sync-failed) | Registration gate cannot run |
 | Registering with predecessor Design spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |
 | A `phase-within-program` path producing a `single-spec` | BLOCKED (stop before the write, re-judge the ownership) | Shape contradicts ownership |
-| Four-table sync inconsistent | BLOCKED (overall-sync-failed) | Refuse to register an inconsistent phase |
+| Overall sync inconsistent | BLOCKED (overall-sync-failed) | Refuse to register an inconsistent phase |
 | Completed round with no `next:` line (not BLOCKED/TIMEOUT) | HARD_ERROR — report the carried reason, re-run the same command to continue | No dispatchable next |

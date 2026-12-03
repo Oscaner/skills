@@ -26,7 +26,7 @@ flowchart TD
 
 - **Do**: Write the target spec document from the design decisions landed in this session — `overall` lands in `docs/kairos/overalls/`, `phase-spec` and `single-spec` in `docs/kairos/specs/` — generate the canonical skeleton first for the target type (`npx -y @oscaner-skills/cdd-engine@latest schema get <overall|phase-spec|single-spec> --output skeleton <target path>`) and fill its slots in place; the structure stays as generated. The landed document carries its identity in the front-matter `slug:` key (the engine keys the workspace and the board on it, never on the file name); a **phase-spec** additionally carries `program:` — the parent overall's `slug:`, the phase's attribution to its program. Per the target variant:
   - **single-spec** — the free-form spec form; the docs-lane doc-contract gate asserts the version-lineage on every reviewed spec
-  - **phase-spec** — the phase scope is an increment only: when the phase scope changed vs the parent overall, sync the parent overall (Issue/Phase inventory + Dependency graph + version bump + change history) BEFORE writing (the four-table sync ordering; the sync is the registration gate, never a silent skip)
+  - **phase-spec** — the phase scope is an increment only: when the phase scope changed vs the parent overall, sync the parent overall (Issue/Phase inventory + version bump + change history) BEFORE writing (the sync ordering across those tables; the sync is the registration gate, never a silent skip)
   - **overall** — the phase registration for a new phase is the parent's own table sync (see run-cdd-design's `run-cdd-charter · sync`)
 
   The target (single-spec / phase-spec / overall) is the session parameter: it selects the schema target, the scope gates and the handoff of the flow.
@@ -34,6 +34,8 @@ flowchart TD
   Before writing the acceptance, name where this phase is tested: prefer a seam that already exists, take the highest one able to reach the behaviour, and keep the seam set as small as it goes — the user confirms those seams through the existing approval gate, never a second confirmation round, and an acceptance line points at its seam.
 
   Registered disciplines bind while filling: `facets-before-filling` · `one-todo-per-sentence` · `count-is-not-identity`.
+
+  Every row the run lands follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the phase and decision records carry the reasoning behind them.
 
   State the condition, never a snapshot of today's tree — three claim shapes, one line each:
   - **pin** — a behavior claim cites a colocated pin by module path + symbol name; a line coordinate is not a pin (`line-coordinate`)

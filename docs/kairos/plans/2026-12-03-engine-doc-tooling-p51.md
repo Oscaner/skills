@@ -181,7 +181,7 @@ packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/do
 样例行三处逐字节是整格占位形（目标路径在尖括号里）· 骨架臂的夹具 world 一条记录坐标都不登记、成对臂在位（占位形零 finding，去掉尖括号 ⇒ `Decision index` 与相位两行各一条 `file-existence`）· 引擎侧没有任何判据读目录或文件名（`grep -rn "records/" packages/cdd-engine/src/docs/identity/ packages/cdd-engine/src/docs/judging/ --exclude-dir=__tests__` 零命中；同一对切片上 `grep -rn "readdirSync\|readFileSync" packages/cdd-engine/src/docs/identity/ packages/cdd-engine/src/docs/judging/ --exclude-dir=__tests__` 也零命中 —— `__tests__` 排除在外：夹具里出现记录路径是合法的，这条门判的是判据与声明源码不点名那个目录、也不自己读盘）
 
 #### DependsOn
-Task 1
+Task 3
 
 ### Task 7: 两条通路的纪律写进三份 skill
 
@@ -206,7 +206,7 @@ packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-wr
 I2 含那句正面规则与机制理由 · 两个 writer 的写权段两半互点名，且逐字句 `The author writes the document; the fix round writes the dispositions.` 各一次住在写权段里 · 写权子句未被截短（两半不开新的加粗子句起点，`pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 绿） · 三份文件的标题集不变 · 零相位号与程序史 · 无新判据 · `tests/skill-anatomy.test.ts` 绿
 
 #### DependsOn
-Task 1
+Task 3
 
 ### Task 8: changeset 与全量验证
 
@@ -264,3 +264,4 @@ Task 3, Task 5, Task 6, Task 7
 | v0.26 | 2026-12-03 | 评审 12 的两条裁定（`cdd:docs-fix`）：**Task 2 的依赖格 pin** 改准 —— 已交付的是 `shapeOf("Dependency cell").test("") === false`（`^.+$` 不匹配空串 ⇒ 空即红），原句写的 `matchOf(...)` 为 `true` 那一条不在树上，且 `matchOf` 读的是 `/.*/` 选择器、只答得出 `true`，本版把「选择器宽度」这半写明无 pin；小样复验（把 `Dependency cell` 的 cell `match` 收成值形状之后 `src/docs/identity` 与 `src/docs/judging` 仍全绿）证明空依赖格这条断言没有夹具，故 Task 2 的步骤与验收改成「行为成立、臂未交付」，该臂连同它的两向验证记入明账、由编排器另开任务兑现 · **Task 8 的 `DependsOn` 缺 `Task 3`**：裁定要补这条边，但任务集与 `DependsOn` 属结构面、引擎在派发时快照并在收口比对，本轮的 `may.amend = content` 落不了它 —— 交回编排器回填，本轮据此记 BLOCKED | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.27 | 2026-12-03 | 结构面由编排器落（评审 12 的第 2 条）：Task 8 的 `DependsOn` 补 `Task 3` —— 按边求闭包原为 {1,2,4,5,6,7}，而 changeset 覆盖的正是 Task 3 的判据体与三份 skill。修复轮按写权拒改这一行（拒得对：`DependsOn` 是结构面），故本行记它的归属 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.28 | 2026-12-03 | 评审 12 的重跑轮（`cdd:docs-fix`）：两条裁定逐条复核，各自在树上归位 —— 第 1 条的 pin 与明账在 v0.26（`shapeOf("Dependency cell").test("") === false` 才是「空即红」的凭据），第 2 条的 `DependsOn` 边由编排器在 v0.27 落在 Task 8。本版只收紧明账的措辞：空依赖格的成对臂归引擎源码面（`judging/__tests__/judging.test.ts`），计划侧记未闭合、不再挂在「另开任务」这句上，闭合以该臂两向实跑为准 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
+| v0.29 | 2026-12-03 | 结构面由编排器落：Task 6 与 Task 7 的 `DependsOn` 由 `Task 1` 改为 `Task 3` —— 它们原先与**已闭合的 Task 2** 同层，而波次门对「一个静态批次混着闭合与开启的任务」判 `mixed-batch`（一批作为单位闭合）。改后依赖是**真的**：两个任务都与 Task 3 改同一批文件（`docs/skeleton/` · 三份 skill） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

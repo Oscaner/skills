@@ -2,7 +2,7 @@
 title: '章程索引化：决策与相位记录外置 · 依赖图退役（P51 实施计划）'
 doc-type: plan
 date: 2026-12-03
-slug: 2026-12-03-engine-doc-tooling-p51
+slug: 2026-12-03-engine-doc-tooling-p51-design
 base: develop
 ---
 

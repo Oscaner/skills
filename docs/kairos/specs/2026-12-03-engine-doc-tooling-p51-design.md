@@ -102,14 +102,16 @@ depends-on P<n>（hard） · depends-on P<m>（satisfied：<理由>）
 
 边的**理由**进相位记录的 `## 依赖`；**执行序整句**删（它是边的拓扑排序，派生视图）；**legend** 死（它是格形状的渲染）；**跨程序注记**归记录（它是历史，不是关系）。重排的理由同样住在相位记录的 `## 依赖` 加它指向的决策记录 —— 关系与它的理由合成一处，被删掉的排序句不需要替代者。
 
-#### 3.3 退役的第二份也有四处
+#### 3.3 退役的第二份逐处点名
 
-`## Dependency graph` 至少还有四处手写的第二份，四处都进本相位的交付范围：
+`## Dependency graph` 还有手写的第二份散在消费面上，逐处点名，六处都进本相位的交付范围：
 
-- **消费面字节** — `packages/kairos/skills/cdd-design/SKILL.md` 的章程同步节点写着「four-table sync … issue inventory / phase inventory / dependency graph / version bump + change history」，同文件的 Fail 行挂着 `overall-sync-failed`；`packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 phase-spec 条目把 `Dependency graph` 列进同一句。两处改成退役后的表名清单（issue inventory / phase inventory / version bump + change history，不再枚举依赖图），`overall-sync-failed` 这个 token 名不动。
-- **`DOC_FACES.overall`** — `## Dependency graph` 与 `## Rejected approaches` 两条 face 行退役；`## Decision index` 补一条自己的 face 行并选好 face。`FaceMap.#derive` 对「指向不存在元素的 anchor」是静默跳过，所以漏删不报、漏补在 `gaps()` 里报 —— 两半都要改，靠的是这一份清单。
-- **宪章 `## Maintenance`** — 「五表随每 phase 回填」那张清单随之改准：依赖图一项去掉，决策索引一项进。
-- **宪章 `## Document scope`** — 排序规则指着 `## Dependency graph` 之后的「执行序：」段，而该段与本句一并消失；句子改写成条件，重排理由的新家写在 §3.2 那句（相位记录的 `## 依赖` + 决策记录）。
+- **消费面字节** — (a) `packages/kairos/skills/cdd-design/SKILL.md` 的章程同步节点写着「four-table sync … issue inventory / phase inventory / dependency graph / version bump + change history」，同文件的 Fail 行挂着 `overall-sync-failed`；`packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 phase-spec 条目把 `Dependency graph` 列进同一句。两处改成退役后的表名清单（issue inventory / phase inventory / version bump + change history，不再枚举依赖图），`overall-sync-failed` 这个 token 名不动。
+- **`DOC_FACES.overall`** — (b) `## Dependency graph` 与 `## Rejected approaches` 两条 face 行退役；`## Decision index` 补一条自己的 face 行，`face` 定 `registration`（理由见 §4.1）。`FaceMap.#derive` 对「指向不存在元素的 anchor」是静默跳过，所以漏删不报、漏补在 `gaps()` 里报 —— 两半都要改，靠的是这一份清单。
+- **宪章 `## Maintenance`** — (c) 「五表随每 phase 回填」那张清单随之改准：依赖图一项去掉，决策索引一项进。
+- **宪章 `## Document scope`** — (d) 排序规则指着 `## Dependency graph` 之后的「执行序：」段，而该段与本句一并消失；句子改写成条件，重排理由的新家写在 §3.2 那句（相位记录的 `## 依赖` + 决策记录）。
+- **评审判据体** — (e) `packages/cdd-engine/src/docs/judging/criteria.ts` 的 `docCharterAxes`（即 `CRITERIA_BODIES.overall` 渲染进 `cdd review --type overall` prompt 的那一段）第 (2) 条，今天逐字要求每一行相位都有依赖图节点、每个节点都有行、每条边标 hard 或 soft 且与该行的 `Dependency` 格相符。它改写成「每一行都有依赖格，且每个 `depends-on` 的编号都能解析、类标在建制内」，不再要求 graph 节点，也不再要求执行序与边集合互相允许 —— 章程序言与章节形状同批落地，否则退役之后每一次章程评审都会命中一条判定不了的判据。
+- **引擎 README 双语** — (f) `packages/cdd-engine/README.md` 与 `packages/cdd-engine/README.zh-CN.md` 的同一句（「the Phase inventory and the dependency graph and the execution order agree」与「Phase inventory 与依赖图与执行序三者一致」）改成两者：Phase inventory 与它的依赖格及其理由。README 家族是字节级消费面，两份成对同步。
 
 #### 3.4 依据是实测的
 
@@ -122,12 +124,17 @@ depends-on P<n>（hard） · depends-on P<m>（satisfied：<理由>）
 退役的声明元素，逐个点名：
 
 - `## Dependency graph`（required · section）与它的三个 graph 元素：`Hard edge` · `Soft edge` · `Graph legend`。
-- `## Rejected approaches` —— **只在 `overall` 的声明里退役**。它在三个注册表里各有声明；`phase-spec` 与 `single-spec` 零改动，理由是被否方案的去向对它们不成立：相位 spec 没有决策账，它自己的 `## Rejected approaches` 就是它的决策记录（本 spec 自己就留着这一节）。
+- `## Rejected approaches` —— **只在 `overall` 的声明里退役**。它在三个注册表里各有声明；`phase-spec` 与 `single-spec` 零改动，理由是被否方案的去向对它们不成立：相位 spec 没有决策账，它自己的 `## Rejected approaches` 就是它的决策记录（本 spec 自己就留着这一节）。`overall` 上它的内容去向一并写死：存量条目按其所属裁定并进对应决策记录的 `## 被否的方案`（一条一地址）；退役声明之后留着这一节会因 `line-coordinate` 红（该 `##` 不再被任何注册元素声明，落在它之下的每一行都算），所以「原地留下」不是选项。本仓实况：本程序的宪章今天没有这一节，回填面为零 —— 计划不为一次不存在的内容迁移立任务。
 
 新增与变换：
 
 - `### 设计决策留存` 由 facet 变换为 table，并为其声明列、行与身份列 token。
-- `## Decision index` 的 presence 是 `optional`（见 §1.1），`DOC_FACES.overall` 需要它自己的一条 face 行。
+- `## Decision index` 的 `状态` 格 —— 一个声明元素，`valuePattern` 是 §1.2 三种完整形态的合取。
+- `## Decision index` 的 `记录` 格 —— 一个声明元素，`refKind: markdown-link`（§1.3 判据 2）。
+- `Phase inventory` 的 `记录` 格 —— 一个声明元素，同 `refKind`（§2.1 判据 2）。
+- `## Decision index` 的 presence 是 `optional`（见 §1.1），`DOC_FACES.overall` 需要它自己的一条 face 行，`face` 定 **`registration`**：决策索引是表格而不是散文面，选 `decision` 会把每一行的 `定案` 与记录地址送进散文形状文法（`line-coordinate` · `live-arithmetic` 一类），那是把「一行断言」当散文判，与 §5 的纪律相反。
+
+格级规则住在格级元素里，不自造第二套判据 —— 同一张注册表里每条格取值形状各占一个元素，先例是 `Design spec cell` · `Implementation plan cell` · `Dependency cell`；`记录` 格与 `FileExistenceInvariant.chainLinks` 的关系见 §2.2，不在这里重写一遍。
 
 frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries.overall.elements.length` 现读，并把读数写进收口证据 —— 本文档不点数：那个数没有 census 登记面持有它，写进正文就是一条读者既不能复跑也不能反驳的断言。
 
@@ -138,7 +145,11 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 3. **状态** — 值必须是 §1.2 的三种完整形态之一；`superseded-by D<n>` 的编号在索引身份列内存在。反面两半：非法值 ⇒ 红；悬空的 `superseded-by` ⇒ 红。
 4. **依赖目标** — 每条 `depends-on` 子句的 P 号指向已注册相位（`Phase inventory` 的行）。
 
-判据 2 与判据 4 都落在解析面的改动上，是本相位的任务、不是附带：`chainLinks` 今天只认得 `phase.designCell` 与 `phase.planCell`，`记录` 格要在同一面内被认识，或单开一条判据；`Dependency cell` 的 `refKind: phase-id` 已存在，本相位改的是它的 `valuePattern`（子句文法）与「格内每个编号都要解析」。
+判据 2 与判据 4 都落在解析面的改动上，是本相位的任务、不是附带：`chainLinks` 今天只认得 `phase.designCell` 与 `phase.planCell`，`记录` 格要在同一面内被认识，或单开一条判据。
+
+`Dependency cell` 的两半必须一起改，判据 4 才不是惰性的。该元素同时声明 `valuePattern` 与 `selector`，而 `DomainInvariant` 只判 `selector` 定位到的节点 —— `selector` 的前缀正则（`Loc.cell(…, /^P\d+(\.\d+)*\s*->/, 7)`）带着与 `valuePattern` 同一套箭头前缀，所以两者同批换成子句文法；只改 `valuePattern` 时，迁移后的 `depends-on …` 与 `‖ …` 格一个都定位不到，新文法没有任何判定。判据 4 因此有两条腿：格值落在 §3.1 的文法之外即红（这是新增的那半，靠 `selector` 与 `valuePattern` 同批改动兑现），`depends-on` 子句的编号在 `Phase inventory` 内存在（这半已经交付，不改）。
+
+已交付的那半不是待办：「格内每个编号都要解析」今天由 `CrosslinkInvariant.#overallCrosslinks` 兑现 —— 它对每一行的 `phase.dependencyCell`（`identity/doc-parse.ts` 按列索引读原始格文本，与格文法无关）跑 `#phaseTokens`。这一条指过去即可，不重写、也不列进本相位的任务。
 
 #### 4.3 三条不判
 
@@ -148,20 +159,32 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 
 `cdd-spec-writer` · `cdd-plan` 两个 writer 文件，加 `cdd-design` 里两个 writer 节点（`run-cdd-spec` · `run-cdd-charter`）—— 它们的正文写「一行断言、文件解释」：宪章的行断言（身份 · 一句结论 · 状态 · 关系），相位与决策的记录解释。不新增结构性章节 —— 这不是第五个章节，是既有格子的写法。
 
+### 6. 本相位自己注册行的回填
+
+母宪章的 P51 注册行（`## Issue inventory` 与 `## Phase inventory` 各一行）里有五处读数已被本规格作废，它们随本相位交付同批改写 —— 改写的对象是注册句本身，不是把新读数搬进相位记录：
+
+1. 声明元素的净减读数（章程原文写作 `44 → 39`）→ 「从 `declaredRegistries` 现读」（§4.1 已写明验收不复述这个数）。
+2. 「`记录` 格复用既有的 `markdown-link`」并称相位记录与 `Design spec` / `Implementation plan` 两格「同形」→ 「装的是既有判据，语料零命中；`Design spec` 格保持 `refKind: none`」（§2.2）。
+3. 「状态闭值集且 `superseded` 必带 `superseded-by`」→ 三种完整形态 `accepted` · `deprecated` · `superseded-by D<n>`（§1.2）。
+4. 「三个 writer」→ 点名集合（§5：`cdd-spec-writer` · `cdd-plan` · `cdd-design` 的两个 writer 节点）。
+5. 「被否方案进决策记录」→ 与 §4.1 同一说法：并进决策记录的 `## 被否的方案`，本仓零迁移。
+
+注册行是状态，规格变了它就跟着变；不改就是两处各说一套。
+
 ### Acceptance criteria
 
-- `overall` 的声明元素 — `## Dependency graph` · `Hard edge` · `Soft edge` · `Graph legend` · `## Rejected approaches` 不再声明；`### 设计决策留存` 变换为 table 并声明列、行与身份列 token；元素总数由 `declaredRegistries` 现读并进收口证据，验收不复述这个数
-- `## Rejected approaches` 的退役只作用于 `overall`；`phase-spec` 与 `single-spec` 的该节保留
-- `## Decision index` — 列 `#` / `决策` / `定案` / `状态` / `记录`，presence `optional`，行形状判据只对写了这一节的文档生效；格数与列数不符即红；`DOC_FACES.overall` 有它自己的一条 face 行
+- `overall` 的声明元素 — `## Dependency graph` · `Hard edge` · `Soft edge` · `Graph legend` · `## Rejected approaches` 不再声明；`### 设计决策留存` 变换为 table 并声明列、行与身份列 token；`## Decision index` 的 `状态` 与 `记录` 两格、`Phase inventory` 的 `记录` 格各成一个声明元素（格级规则住在格级元素里）；元素总数由 `declaredRegistries` 现读并进收口证据，验收不复述这个数
+- `## Rejected approaches` 的退役只作用于 `overall`；`phase-spec` 与 `single-spec` 的该节保留；`overall` 的存量条目并进对应决策记录的 `## 被否的方案`（留着该节会因 `line-coordinate` 红；本仓宪章无此节，回填面为零）
+- `## Decision index` — 列 `#` / `决策` / `定案` / `状态` / `记录`，presence `optional`，行形状判据只对写了这一节的文档生效；格数与列数不符即红；`DOC_FACES.overall` 有它自己的一条 face 行，`face` 为 `registration`
 - 决策表回填 — 逐格按 §1.1 的映射落地（`落点` 进记录、`定案` 只留粗体断言、粗体之后的正文进记录 `## 为什么`）；回填前先把行形状修成声明的形状（`D93` 一类跨行行并回一行 · 格内裸 `|` 转义）
 - `Phase inventory` 新表头 — 逐字节 `| # | Phase | 结论 | Design spec | Implementation plan | 记录 | Dependency |`；`Scope` 换 `结论`、`Acceptance criteria` 换 `记录`，列数与列序不变
 - 状态 — 值只取 `accepted` · `deprecated` · `superseded-by D<n>` 三种完整形态；第三种形态里的编号必须在索引身份列内存在
 - 记录地址 — 每行的 `记录` 格声明一个 markdown 链接，引擎判它解析得到；指向不存在的文件即红；指向 `docs/kairos/{overalls,specs,plans}/` 之下即红
-- `Dependency` 格 — 一条或多条 `depends-on P<n>（hard|satisfied）` 子句，以 ` · ` 分隔，或单独一个 `‖`；每条子句的 P 号不在 `Phase inventory` 内即红
-- `## Dependency graph` — 骨架不再生成它，宪章不再有它；执行序整句、legend、跨程序注记一并消失；四处第二份（两个技能文件 · `DOC_FACES.overall` · `## Maintenance` · `## Document scope`）同步改准
-- 成对臂 — §4.2 的每条判据各有一条夹具红在反面：删掉一行里的一格（行形状）· 指向不存在的文件与指向 doc root 之下（记录地址的两半）· 非法状态值与悬空的 `superseded-by`（状态的两半）· P 号不在相位表内（依赖目标）
+- `Dependency` 格 — 一条或多条 `depends-on P<n>（hard|satisfied）` 子句，以 ` · ` 分隔；无硬依赖时写 `‖（无硬依赖：<理由>）`，单独出现、不与 `depends-on` 子句混写，理由留在格内；格值落在这一文法之外即红；每条子句的 P 号不在 `Phase inventory` 内即红
+- `## Dependency graph` — 骨架不再生成它，宪章不再有它；执行序整句、legend、跨程序注记一并消失；六处第二份（两个技能文件 · `DOC_FACES.overall` · `## Maintenance` · `## Document scope` · `CRITERIA_BODIES.overall` 的 `docCharterAxes` 第 (2) 条 · 引擎 README 双语那句）同步改准
+- 成对臂 — §4.2 的每条判据各有一条夹具红在反面：删掉一行里的一格（行形状）· 指向不存在的文件与指向 doc root 之下（记录地址的两半）· 非法状态值与悬空的 `superseded-by`（状态的两半）· 一条合法 `depends-on` 格零拒绝、一条越界形态的格恰一条红与 P 号不在相位表内即红（依赖目标的两半）
 - writer 的正文 — `cdd-spec-writer` · `cdd-plan` · `cdd-design` 两节点写「一行断言、文件解释」，且 `packages/kairos/skills/**` 不新增结构性章节
-- 本仓宪章 — 决策全部进索引、相位散文全部进记录、依赖格改写完成、执行序整句已删
+- 本仓宪章 — 决策全部进索引、相位散文全部进记录、依赖格改写完成、执行序整句已删；本相位自己的注册行里五处旧读数随本相位同批改写（§6）
 - `pnpm run validate` — exit 0
 
 ## Rejected approaches
@@ -190,3 +213,4 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-03 | 初稿（本会话撰写 · D110）：决策与相位记录外置（地址由行声明 · 名字自由 · 只判解析得到 · 孤儿不判）· `### 设计决策留存` 升为 `## Decision index`（状态闭值集 + `decision-id`）· 相位记录与既有两格同形 · `## Dependency graph` 与 `## Rejected approaches` 退役 · 依赖方向定 `depends-on` · 执行序整句删 · 一条纪律（一行断言、文件解释） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.2 | 2026-12-03 | 评审 1 的全部意见落地：删除正文全部对活计数的算式，改为「条件 + 复跑方式」，并把它写进 Constraints · 记录格不得位于三个文档根之下，并入判据 2 的第二臂 · 决策表逐格列映射与回填前的形状修复 · `Phase inventory` 新表头逐字节定死 · `## Decision index` presence 定 `optional` 并写明适用范围 · §2.2 改为「复用既有判据、接一个新来源」 · 状态格改为三种完整形态（`superseded-by D<n>` 同一格）· 成对臂补上行形状与「两半」 · `## Dependency graph` 的四处第二份进交付范围 · 依赖格改为子句文法 · writer 点名集合不写数量 · `## Rejected approaches` 的退役限定在 `overall` | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
+| v0.3 | 2026-12-03 | 评审 2 的全部意见落地：退役清单扩到六处并点名 `CRITERIA_BODIES.overall` 的 `docCharterAxes` 第 (2) 条与引擎 README 双语那句 · `## Rejected approaches` 的内容去向定死（并进决策记录 `## 被否的方案`，本仓零迁移）· 声明面补上三条格级元素 · `## Decision index` 的 face 定为 `registration` 并写明理由 · 依赖格的 `‖（无硬依赖：<理由>）` 两处统一 · `Dependency cell` 的 `selector` 与 `valuePattern` 同批改，已交付的编号解析改为「指过去」· 新增 §6 收拢本相位自己注册行的五处回填 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

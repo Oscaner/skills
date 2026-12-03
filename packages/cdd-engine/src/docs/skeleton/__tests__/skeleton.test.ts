@@ -368,23 +368,17 @@ const OVERALL_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
 
 /** The generated charter points at no real record: its sample targets are placeholder-shaped
  *  (`<...>`), which both link judgments skip — a suggestion must not resolve. This world
- *  therefore holds no records at all, and the arm proves that a filled skeleton still closes
- *  its contract with none of them present. A record is never a document: the world holds no
+ *  therefore registers NO coordinate at all: `read` answers null and `exists` answers false for
+ *  every path, sample targets included. The arm proves what the acceptance names — a filled
+ *  skeleton still closes its contract in a world holding none of the records its rows name — and
+ *  the pair below (`the bare spelling`) is what keeps that proof from being the world's gift: a
+ *  world that manufactures the sample coordinates makes the same arm green for a skeleton whose
+ *  sample rows lost the placeholder brackets. A record is never a document: the world holds no
  *  `doc-type` for it, so it enters no scan. */
-const RECORD_PATHS = [
-  "docs/kairos/records/dN.md",
-  "docs/kairos/records/pN.md",
-  "docs/kairos/records/pM.md",
-] as const;
-
-/** Whether one coordinate is one of the records the charter's rows name. */
-const isRecord = (read: RepoPath): boolean => RECORD_PATHS.some((rel) => rel === read);
-
-/** The program world a filled overall reads: the three records its rows name. */
 const overallWorld = () => ({
   documents: () => [],
-  read: (read: RepoPath) => (isRecord(read) ? `# ${read}\n` : null),
-  exists: (read: RepoPath) => isRecord(read),
+  read: () => null,
+  exists: () => false,
   list: () => [],
   roots: () => ({
     overalls: "docs/kairos/overalls" as RepoPath,
@@ -430,6 +424,27 @@ describe("a filled overall still closes its contract", () => {
     expect(fillSlots(skeleton, OVERALL_FILLS)).not.toContain(":::fill");
     expect(fillSlots(skeleton, OVERALL_FILLS)).not.toContain("<overall-slug>");
     expect(judgeOverall(skeleton)).toEqual([]);
+  });
+
+  it("reds `file-existence` on the sample targets once their brackets go — the pair", () => {
+    // The arm above is green BECAUSE the sample targets are placeholder-shaped: both link
+    // judgments skip a placeholder before they judge, so the world needs no record. Strip the
+    // brackets — the spelling a sample row carries if the exemption is ever read as permission —
+    // and the same world reds every sample target. Without this half the zero above would also
+    // hold for a skeleton that names files (a fixture that answered `exists` for the sample
+    // coordinates would hide exactly this).
+    const skeleton = documentsWith().documents.skeletonOf("overall");
+    const filled = fillSlots(skeleton, OVERALL_FILLS);
+    const bare = filled
+      .replaceAll("(<docs/kairos/records/", "(docs/kairos/records/")
+      .replaceAll(".md>)", ".md)");
+    expect(bare).not.toBe(filled);
+    const existence = judgeOverall(bare).filter((finding) => finding.kind === "file-existence");
+    expect(existence.map((finding) => finding.field).sort()).toEqual([
+      "Decision index",
+      "Phase inventory · P1",
+      "Phase inventory · P2",
+    ]);
   });
 
   it("is refused once one column's bytes leave the declared shape — the pair", () => {

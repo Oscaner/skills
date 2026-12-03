@@ -477,10 +477,13 @@ const OVERALL = [
     ),
   },
   // The dependency cell carries a clause grammar whose annotations are free text, so its
-  // shape is NOT declarable here: `valuePattern` is a locator only (`^.+$`) and its selector
-  // is value-independent, so the `domain` face judges nothing in this column — a pattern
-  // shaped like the grammar would red every legal annotation. The clause grammar has exactly
-  // one home: the rule that reads the RAW cell text.
+  // shape is NOT declarable here: `valuePattern` bans the empty cell only (`^.+$`) and says
+  // nothing about the grammar — a pattern shaped like the grammar would red every legal
+  // annotation. It is not a dead declaration: the selector is value-independent (`.*`), so a
+  // blank cell is located too, and the `domain` face judges exactly one thing in this column —
+  // the cell is not empty. That is also why `^.+$` may not be dropped: a blank dependency cell
+  // slips past both halves at once, the grammar holding over zero clauses being vacuous. The
+  // clause grammar has exactly one home: the rule that reads the RAW cell text.
   {
     anchor: "Dependency cell",
     presence: "required",

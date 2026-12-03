@@ -367,12 +367,13 @@ describe("a filled plan still declares its files", () => {
 const OVERALL_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
 
 /** The three record files the generated charter points at — the rows' addresses, one per
- *  row, exist and nothing else does. A record is never a document: the world holds no
+ *  row, exist and nothing else does. The sample targets carry a literal `N` (the directory is
+ *  the convention, the file name is the author's), so this world answers exactly those. A record is never a document: the world holds no
  *  `doc-type` for it, so it enters no scan. */
 const RECORD_PATHS = [
-  "docs/kairos/records/d1.md",
-  "docs/kairos/records/p1.md",
-  "docs/kairos/records/p2.md",
+  "docs/kairos/records/d1N.md",
+  "docs/kairos/records/p1N.md",
+  "docs/kairos/records/p2N.md",
 ] as const;
 
 /** Whether one coordinate is one of the records the charter's rows name. */

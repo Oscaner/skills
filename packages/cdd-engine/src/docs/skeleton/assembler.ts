@@ -316,9 +316,14 @@ export class SkeletonAssembler {
 
   /** One record address — a marker and the link that carries it, composed together so the
    *  marker and the target cannot disagree. The declared cell judges the WHOLE cell as a
-   *  link (`^\[[^\]]+\]\([^)]+\)$`), so the skeleton teaches the shape by being one. */
+   *  link (`^\[[^\]]+\]\([^)]+\)$`), so the skeleton teaches the shape by being one.
+   *
+   *  The target carries a literal `N` rather than a number: the directory is the convention (one
+   *  records directory beside the doc roots), the FILE NAME is the author's — a sample that names
+   *  `d1.md` would teach a naming rule no judgment holds. `N` also keeps the sample from resolving
+   *  to whatever the first decision happens to be. */
   static #recordLink(marker: string): string {
-    return `[${marker}](docs/kairos/records/${marker.toLowerCase()}.md)`;
+    return `[${marker}](docs/kairos/records/${marker.toLowerCase()}N.md)`;
   }
 
   /** One markdown section — the heading (probed), a blank, the body and a trailing blank. */

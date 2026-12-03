@@ -79,18 +79,20 @@ export interface HostRow {
  *  The value side (`DISPATCH.review` · `DISPATCH.fix`) still spells its keys as literals: an
  *  `as const` object needs literal keys, and those two rows are exactly what
  *  `satisfies DispatchTable` checks — deriving them from this tuple would leave that check
- *  with nothing to check. One source for the TYPE, one literal spelling per value row. */
-export const SLOT_WORDS = [
-  "phase-spec",
-  "single-spec",
-  "plan",
-  "overall",
-  "wave",
-  "branch",
-] as const;
+ *  with nothing to check. One source for the TYPE, one literal spelling per value row.
+ *
+ *  Module-local on purpose, and neither the tuple nor its union is exported: this is the KEY
+ *  DOMAIN of `DISPATCH`, not the home of the target vocabulary — `docs/identity/types.ts#TargetType`
+ *  is that home. An exported, ordered list of the same words would read as a second canonical
+ *  table, and the reconciliation pins only catch the one direction (a word added to the
+ *  vocabulary and missing from the table), never "two tables exist". The order here is the
+ *  review band's reading order, which is NOT the identity vocabulary's canonical order; nobody
+ *  outside this file keys off either name. */
+const SLOT_WORDS = ["phase-spec", "single-spec", "plan", "overall", "wave", "branch"] as const;
 
-/** One dispatch slot word — the key domain of both dispatch-table faces. */
-export type SlotWord = (typeof SLOT_WORDS)[number];
+/** One dispatch slot word — the key domain of both dispatch-table faces, module-local like the
+ *  tuple it derives from. */
+type SlotWord = (typeof SLOT_WORDS)[number];
 
 /** One review dispatch slot — the ref key the review phase resolves to. */
 export interface ReviewDispatchRow {

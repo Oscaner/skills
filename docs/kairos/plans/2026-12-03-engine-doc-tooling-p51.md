@@ -168,7 +168,7 @@ Task 4
 packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/docs/skeleton/__tests__/skeleton.test.ts
 
 #### Consumes
-规格 §2.1 的占位形（整格包在尖括号里的目标是「还没写」）· §4.3 的不判清单 · 骨架的行模板那一条验收（夹具世界一条记录坐标都不登记）· Task 1 已交付的索引节与行模板
+规格 §2.1 的占位形（整格包在尖括号里的目标是「还没写」）· §4.3 的不判清单 · 骨架的行模板那一条验收（夹具世界一条记录坐标都不登记）· Task 1 已交付的索引节与行模板 · **真实的内容前置是 `Task 3`**：`docs/skeleton/__tests__/` 的成对臂与 `SkeletonAssembler` 的样例行由它写进树上，本任务的占位形改的是那批字节。`DependsOn` 的另一条边 `Task 5` 是**批次闭合边**、不是内容前置 —— 它是最后一个已闭合的任务，两个开启的任务必须排在它之后才独占一层。
 
 #### Produces
 样例行发整格占位形 `[DN](<docs/kairos/records/dN.md>)` · `[PN](<docs/kairos/records/pN.md>)` · `[PM](<docs/kairos/records/pM.md>)`；骨架臂的夹具 world 一条记录坐标都不登记（`read` 一律 `null`、`exists` 一律 `false`），同一夹具带成对臂
@@ -192,7 +192,7 @@ Task 3, Task 5
 packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md
 
 #### Consumes
-规格 §7 的三处落点与逐字句子 · D112 的裁定本体
+规格 §7 的三处落点与逐字句子 · D112 的裁定本体 · **真实的内容前置是 `Task 3`**：三份 `SKILL.md` 的「一行断言、文件解释」由它写进树上，本任务在同一批文件上加两条通路。`DependsOn` 的另一条边 `Task 5` 是**批次闭合边**、不是内容前置 —— 它是最后一个已闭合的任务，两个开启的任务必须排在它之后才独占一层。
 
 #### Produces
 `cdd-design` 的 I2 含 `Two lanes, and no borrowing between them` 一句与它的机制理由；两个 writer 的写权段分成两半并互相点名
@@ -268,3 +268,4 @@ Task 3, Task 5, Task 6, Task 7
 | v0.30 | 2026-12-03 | 评审 13 的裁定落地（`cdd:docs-fix`）：**收口证据点名到文件与节** —— 它是相位记录 `docs/kairos/records/p51.md` 的 `## 结果与证据`，不是比喻；简称让落点消失过一次。Task 8 的 `#### Files` 补 `docs/kairos/records/p51.md`（原先只有 `.changeset/`，那截读数没有送达的写面），`Objective` · `Produces` · 第 2 步的 checkable 与 `Acceptance` 四处一律改写成「写进 `docs/kairos/records/p51.md` 的 `## 结果与证据`」；Task 1 最后一组步骤里指回 Task 8 的那半句同步点名同一节，免得再次落到无主之地 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.31 | 2026-12-03 | 结构面由编排器落（第二次，`mixed-batch` 的同一根因）：Task 6 与 Task 7 的 `DependsOn` 由 `Task 3` 改为 **`Task 5`**。**这条依赖是结构性的、不是内容性的** —— 波次门拒绝「一个静态批次混着闭合与开启的任务」，而 Task 5 是最后一个已闭合的任务，两个开启的任务必须排在它之后才独占一层（`{6,7}` 然后是 `{8}`）。写进本行是因为下一个读它的人会问「skew 样例依赖相位语料？」—— 不，它依赖的是**批次的闭合单位** | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.32 | 2026-12-03 | 结构面由编排器落（评审 14）：Task 6 · Task 7 的 `DependsOn` 写成 **`Task 3, Task 5`** —— 两个理由不同、都要在图上：**Task 3 是内容依赖**（同一批文件：`skeleton.test.ts` · 三份 `SKILL.md`）· **Task 5 是结构依赖**（波次门要求开启的任务排在最后一个已闭合任务之后，否则该静态批次混着闭合与开启） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.33 | 2026-12-03 | 评审 14 的裁定落地（`cdd:docs-fix`）：结构面已由编排器在 v0.32 落成 `DependsOn: Task 3, Task 5`，本版补内容面的那句话 —— Task 6 与 Task 7 的 `#### Consumes` 各点名 **`Task 3` 是真实的内容前置**（同批文件的字节由它写进树上：`docs/skeleton/__tests__/` 与 `SkeletonAssembler` 之于 Task 6，三份 `SKILL.md` 之于 Task 7）与 **`Task 5` 是批次闭合边**（最后一个已闭合任务之后，两个开启的任务才独占一层）。派发简报只带任务块时，这两句也读得到那条边的成因 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

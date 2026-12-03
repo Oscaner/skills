@@ -158,7 +158,7 @@ depends-on P<n>（hard） · depends-on P<m>（satisfied：<理由>）
 新增与变换：
 
 - `### 设计决策留存` 由 facet 变换为 table，并为其声明列、行与身份列 token —— 元素槽位定在 `OVERALL` 数组里**紧随 `## Program charter`** 的那一项（`## Decision index` 是 `## ` 节，`SectionOrderInvariant` 取 `## ` 锚点、按数组序给出期望位次；文档里的位置仍是今天这个 facet 所在处，即 `## Program charter` 之后、`## Issue inventory` 之前）。不把它追加到 `OVERALL` 数组末尾，也不照旧 facet 的槽位注册 —— 位次本身是一条判据：旧 facet 的槽位在 `## ` 块之后，照它注册会让其后各节各报一条位次回落。
-- `## Decision index` 的 `状态` 格 —— 一个声明元素；`valuePattern` 是 §1.2 三种完整形态的**析取**（三种形态互斥，正则只能是 `|`，不是合取）。
+- `## Decision index` 的 `状态` 格 —— 一个声明元素；`valuePattern` 是 §1.2 三种完整形态的**析取**（三种形态互斥，正则只能是 `|`，不是合取）。合法形状声明在这一个元素上，那是它的**唯一家**；判据从声明取形状、作用在原始格文本上（见下段两分）。
 - `## Decision index` 的 `记录` 格 —— 一个声明元素，`refKind: markdown-link`（§1.3 判据 2）。
 - `Phase inventory` 的 `记录` 格 —— 一个声明元素，同 `refKind`（§2.1 判据 2）。
 - `## Decision index` 的 presence 是 `optional`（见 §1.1），`DOC_FACES.overall` 需要它自己的一条 face 行，`face` 定 **`registration`**：决策索引是表格而不是散文面，选 `decision` 会把每一行的 `定案` 与记录地址送进散文形状文法（`line-coordinate` · `live-arithmetic` 一类），那是把「一行断言」当散文判，与 §5 的纪律相反。
@@ -168,7 +168,9 @@ depends-on P<n>（hard） · depends-on P<m>（satisfied：<理由>）
 - **定位面**（元素 + `selector` / `valuePattern`）判「被定位到的那个值对不对」。它天然看不见「值不在形状里」：`Loc.cell` 的 `match` 先过滤候选格，`DomainInvariant` 只判 `carrierNodes` 定位到的节点 —— 一条非法值在被定位的那一步就被挡在门外，永不上报。
 - **形状面**（读**原始格文本**的判据）判「这一格的值是否在建制内」。仓里两处先例正是踩过同一个坑才另起一条机制：`ChangeHistoryDateShapeInvariant` 读原始行 `row[1]`，`SectionScopedDomainInvariant.#issueScopedRefs` 循环 `table.body` 的原始格文本 —— 两处都是为了让「不合法」也能被看见。
 
-所以本相位的三条格级规则（`状态` · 决策 `记录` · 相位 `记录`）与判据 1（行格数与表头）、判据 4 的第一半（`Dependency cell`）都属**形状面**：它们判的正是「值在不在建制内」，各由一条读原始格文本的判据兑现（三条格级规则见 §4.2 判据 2/3，行形状与表头见判据 1），不拿 `valuePattern` 当判据。注册元素仍然要声明 —— 形状面的判据需要一个声明的落点（表名、列、身份列）—— 但判值不走元素的选择器，`Dependency cell` 也只是这样一个落点。`记录` 格与 `FileExistenceInvariant.chainLinks` 的关系见 §2.2，不在这里重写一遍。
+所以本相位的三条格级规则（`状态` · 决策 `记录` · 相位 `记录`）与判据 1（行格数与表头）、判据 4 的第一半（`Dependency cell`）都属**形状面**：它们判的正是「值在不在建制内」，各由一条读原始格文本的判据兑现（三条格级规则见 §4.2 判据 2/3，行形状与表头见判据 1），**不走元素的选择器**。
+
+这里有一条容易写反的分工，写死它：「形状」与「判」各只有一个家 —— **形状**声明在元素上（`valuePattern` 是它的唯一家，不另抄一份到判据里）；**判**由一条读原始格文本的机制做（它从声明取形状，不看选择器定位到谁）。于是既没有第二份合法集，也没有「形状驱动选择器」那个永不上报的坑。`Dependency cell` 同理：它的声明承载子句文法，判据读原始格文本。`记录` 格与 `FileExistenceInvariant.chainLinks` 的关系见 §2.2，不在这里重写一遍。
 
 frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries.overall.elements.length` 现读，并把读数写进收口证据 —— 本文档不点数：那个数没有 census 登记面持有它，写进正文就是一条读者既不能复跑也不能反驳的断言。
 
@@ -178,8 +180,8 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 
 1. **行形状（列声明）** — 形状面，读**原始行**。机制是一条按表读取行宽的形状判据：照 `ChangeHistoryRowShapeInvariant` 的形状参数化（表名 · 列声明）并对 `## Decision index` 挂上 —— 索引行的格数与列声明一致，缺一格即红；表头本身也是被判的事实 —— 逐字节匹配声明的列序列（`#` · `决策` · `定案` · `状态` · `记录`），换名或换序即红（同形状的先例是 `ChangeHistoryHeaderColumnsInvariant`，它让表头成为一条可判事实）。今天没有一条通用的可挂：既有的那条绑死在 `parsed.tables["Change history"]`（`ChangeHistoryRowShapeInvariant.evaluate` 直接读 `this.changeHistory(ctx)`），`rules.ts` 的规则表里其余行没有一条判表宽。参数化既有那条或新增一条都行（规则表新增一行 —— 规则表的行**不是** §4.1 的声明元素，不进那个元素总数），规格只定「按声明列序列判原始行与表头的形状判据」，不定实现份数。
 2. **记录地址** — 两件事分属两面。形状面读**原始格文本**：每行的 `记录` 格必须是一条 markdown 链接（`[<任意名>](<路径>)`），不是链接即红。解析面走既有面加一处扩展 —— `FileExistenceInvariant.chainLinks` 今天只认 `phase.designCell` 与 `phase.planCell`，本相位把相位记录格与决策索引记录格接进它的来源，一处扩展两面共用（`LinkShapeInvariant` 与 `FileExistenceInvariant` 读同一份 `chainLinks`）：声明路径必须解析得到，且不得作为三个文档根的直系条目。合法写法是一条 bare relative path —— repo-root 形式（`docs/kairos/records/x.md`）或文件相对形式（`../records/x.md`），解析顺序先 repo-root、再 doc-dir 相对；前导 `/` · 空格 · URL（`://`）· 尖括号一律拒。反面臂逐条：指向不存在的文件 ⇒ 红；直接躺在 `docs/kairos/{overalls,specs,plans}/` 里 ⇒ 红（原因：直系 `.md` 条目会进 `DocWorld.#scan` 的那一次读层，认不出 `doc-type` ⇒ `discarded` ⇒ 扫描不完整 ⇒ 别的判据静默降级；根的子目录不被那次读层看到，因此不受这条约束 —— 禁的不是整个前缀）；指向根的子目录里的文件 ⇒ 不红；一条合法记录链接 ⇒ 零 finding，同族判据不得为它报红。
-3. **状态** — 形状面，读**原始格文本**，机制同判据 1：值必须是 §1.2 的三种完整形态之一。`状态` 元素不拿选择器当判据（否则裸 `superseded` 一个都定位不到，本就无反向臂）。反面两半：非法值 ⇒ 红；`superseded-by D<n>` 的编号不在索引身份列内 ⇒ 红。
-4. **依赖目标** — 两半分属两面。第一半是形状面，读**原始格文本**：每个依赖格的值必须逐子句落在 §3.1 的文法内，任一子句越界即红。第二半在解析面：每条 `depends-on` 子句的 P 号指向已注册相位（`Phase inventory` 的行）。
+3. **状态** — 形状面，读**原始格文本**，机制同判据 1：从元素的声明取合法形状（唯一家），作用在这一列的每个原始格上 —— 值必须是 §1.2 的三种完整形态之一。不拿元素的选择器当判据（否则裸 `superseded` 一个都定位不到，本就无反向臂）。反面两半：非法值 ⇒ 红；`superseded-by D<n>` 的编号不在索引身份列内 ⇒ 红。
+4. **依赖目标** — 两半分属两面。第一半是形状面，读**原始格文本**：从 `Dependency cell` 的声明取 §3.1 的子句文法，作用在每一行的依赖格上 —— 每个依赖格的值必须逐子句落在文法内，任一子句越界即红。第二半在解析面：每条 `depends-on` 子句的 P 号指向已注册相位（`Phase inventory` 的行）。
 5. **身份列唯一** — 形状面，读**原始格文本**的身份列，机制照树里已有的两条身份腿：`PhaseIdUniqueInvariant` 与 `TaskIdUniqueInvariant` 各对一种文档的身份列判重复，`#` 这条照同一形状挂到 `## Decision index` 上（block）。反面臂：两行同号 `D5` ⇒ 红；`superseded-by D<n>` 的「编号存在」不得因为编号重复了就算成立。
 6. **一条裁定一个地址** — 形状面，读**原始格文本**的 `记录` 列：同一路径在索引内出现两次即红。它把 `## Rejected approaches` 里从 ADR 借来的那条结构性质（一条一地址 · 记录可外置）判据化。反面臂：两个决策的 `记录` 格指向同一个文件 ⇒ 红。
 
@@ -258,3 +260,4 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 | v0.5 | 2026-12-03 | 评审 4 的全部意见落地：记录格的解析面收成一条路（接进既有 `chainLinks`），并写明同族判据必须豁免记录链接 · `docCharterAxes` 的清查补第 (3) 条，引擎 README 那句整句重写（带 scope 与验收格两处退役面的半句一并改准）· §6 补「理由进相位记录」这一处相反的读数，「五处」改成清单即计数 · `定案` 映射补例外面（`D1` · `D4` · `D69` 由回填者撰写一次索引断言）· 依赖格只作落点、判据读原始格文本（定位面不再判值）· 判据由四条扩为六条（身份列唯一 · 一条裁定一个地址），判据 1 兼判表头换名换序 · 文档根禁令收窄到直系条目并改正它给的理由 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.6 | 2026-12-03 | 评审 5 的全部意见落地：`## Decision index` 的元素槽位定在 `OVERALL` 数组里紧随 `## Program charter` 的那一项（位次本身是判据，照旧 facet 的槽位注册会让其后各节各报一条位次回落，文档位置不变）· Constraints 里那条禁令的操作半句收窄到三个文档根的直系条目，与 §4.2 判据 2 同句 · §1.1 补 `状态` 的填法（默认 `accepted`，只有裁定本身被推翻才写后两种形态），§1.2 把「搜『作废』」降级为搜索点并点名为子项作废的活裁定 · 判据 2 的机制句改成「既有面加一处扩展」（`chainLinks` 的来源接两处，两面共用），补 bare relative path 的合法写法与解析顺序 · 记录的目录 `docs/kairos/records/` 标为写作约定、不成判据 · 验收补落地顺序（先在小样上验链再批量搬） | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.7 | 2026-12-03 | 本会话补落一条落地顺序（**先一条相位 + 一条决策的小样验链，再批量搬**）。它是本会话裁出的决定、没有任何评审点过，却被写进了上一轮的裁定文件 —— 修复轮丢了它，只因为本会话回头核了一遍才发现。据此定下一条界线：裁定文件只装「评审点了名的缺陷 + 作者对它的裁定」，作者自己裁出的决定由作者另起一次提交落，不塞进任何一轮的输入 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.8 | 2026-12-03 | 本会话自查抓到一处内部矛盾并亲手改：§4.1 一边把 `状态` 的 `valuePattern` 声明为三种形态的析取，一边写「不拿 `valuePattern` 当判据」——那让合法形状有了两个家（声明一处、判据一处）或一个死声明。改成一条分工：**形状声明在元素上（唯一家）· 判由读原始格文本的机制做（从声明取形状、不看选择器）**；判据 3 与判据 4 的第一半同步改准 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

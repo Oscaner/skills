@@ -227,7 +227,6 @@ export {
   type Candidate,
   type ResolvedNode,
   SelectorEngine,
-  type TreeEdge,
 } from "./judging/selectors.ts";
 export { type PathForm, PathShape } from "./judging/shape-rules.ts";
 export {

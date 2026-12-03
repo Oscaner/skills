@@ -1,6 +1,6 @@
 // packages/cdd-engine/src/docs/judging/selectors.ts
 // The SELECTOR EVALUATION of the tree: `from` a parent location (or the document root),
-// `walk` one of the nine structural surfaces, apply `match`, then the `when` guard. A
+// `walk` one of the eight structural surfaces, apply `match`, then the `when` guard. A
 // selector answers WHERE, never WHAT — the engine returns resolved nodes and the judgment
 // plane decides what they mean.
 //
@@ -48,18 +48,6 @@ export interface Candidate extends ResolvedNode {
   readonly to: number;
   /** The table row is a column-header row (the `tableBody` guard excludes it). */
   readonly header?: boolean;
-  /** The graph edge class (`hard` / `soft`) — the graphEdge walk's literal match. */
-  readonly edgeClass?: "hard" | "soft";
-}
-
-/** One `## Dependency graph` edge line — the graph surface's leaf record. */
-export interface TreeEdge {
-  /** The edge's from-phase token (`P<n>`, a `.digits` suffix included). */
-  readonly from: string;
-  /** The edge's to-phase token. */
-  readonly to: string;
-  /** Whether the edge blocks (a hard edge) or only suggests (a soft edge). */
-  readonly hard: boolean;
 }
 
 /** One line span a child walk may be scoped to. */
@@ -74,7 +62,7 @@ interface LineSpan {
  * parse it was constructed with, so a selector and the parse face can never disagree about
  * the structure.
  *
- * Rule zero (over the 200-line class limit): the nine walks stay one class because they
+ * Rule zero (over the 200-line class limit): the eight walks stay one class because they
  * share the candidate / match / guard machinery and each is a pure read of the same index —
  * a per-surface split would only move surface area.
  */
@@ -145,24 +133,10 @@ export class SelectorEngine {
     return out;
   }
 
-  /** The `## Dependency graph` edges of the document, in document order. */
-  edges(): readonly TreeEdge[] {
-    return this.#edgeCandidates()
-      .filter((candidate) => candidate.edgeClass !== undefined)
-      .map((candidate) => {
-        const match = /^P(\d+(?:\.\d+)*)\s*->\s*P(\d+(?:\.\d+)*)/.exec(candidate.text);
-        return {
-          from: `P${match?.[1]}`,
-          to: `P${match?.[2]}`,
-          hard: candidate.edgeClass !== "soft",
-        };
-      });
-  }
-
   /** Whether a text conforms to a location's match face (the section / registry conformance
    *  read — the same match semantics the walks apply). */
   matches(location: ElementLocation, text: string): boolean {
-    return SelectorEngine.#matchesText(location.walk, location.match, text, undefined);
+    return SelectorEngine.#matchesText(location.walk, location.match, text);
   }
 
   // -------------------------------------------------------------------------
@@ -176,12 +150,7 @@ export class SelectorEngine {
     if (parents !== null && parents.length === 0) return [];
     const walked = this.#walk(location.walk, parents);
     const matched = walked.filter((candidate) =>
-      SelectorEngine.#matchesText(
-        location.walk,
-        location.match,
-        candidate.text,
-        candidate.edgeClass,
-      ),
+      SelectorEngine.#matchesText(location.walk, location.match, candidate.text),
     );
     return this.#guard(SelectorEngine.#inColumn(matched, location.column), location.when);
   }
@@ -205,8 +174,6 @@ export class SelectorEngine {
         return SelectorEngine.#inScope(this.#fieldCandidates(), parents);
       case "taskStep":
         return SelectorEngine.#inScope(this.#stepCandidates(), parents);
-      case "graphEdge":
-        return SelectorEngine.#inScope(this.#edgeCandidates(), parents);
     }
   }
 
@@ -254,18 +221,11 @@ export class SelectorEngine {
     return candidates.filter((candidate) => candidate.column === column);
   }
 
-  /** The match face: a literal (exact line, or a heading anchor's line prefix), a RegExp
-   *  over the raw line, and — for the graphEdge walk — the edge-class literal
-   *  (`hard` / `soft`). */
-  static #matchesText(
-    walk: Walk,
-    match: string | RegExp | undefined,
-    text: string,
-    edgeClass: "hard" | "soft" | undefined,
-  ): boolean {
+  /** The match face: a literal (exact line, or a heading anchor's line prefix) or a RegExp
+   *  over the raw line. */
+  static #matchesText(walk: Walk, match: string | RegExp | undefined, text: string): boolean {
     if (match === undefined) return true;
     if (match instanceof RegExp) return match.test(text);
-    if (walk === "graphEdge" && (match === "hard" || match === "soft")) return edgeClass === match;
     if (walk === "frontmatter") return text === match;
     return text === match || text.startsWith(match);
   }
@@ -465,36 +425,6 @@ export class SelectorEngine {
           line: entry.line,
           from: block.range.start,
           to: block.range.end,
-        });
-      }
-    }
-    return out;
-  }
-
-  /** The graph surface's candidates — one per non-empty body line of a dependency graph
-   *  section (the repository's graph rows live in a code fence, so the fence lines are
-   *  skipped and the edge / legend lines are the nodes). A `P<n> -> P<m>` line is classified
-   *  as a hard or soft edge; a legend / prose line stays unclassified (its shape is the
-   *  legend element's own declared pattern). */
-  #edgeCandidates(): readonly Candidate[] {
-    const out: Candidate[] = [];
-    for (const section of this.#document.sections()) {
-      if (!/^## Dependency graph/.test(section.text.trim())) continue;
-      for (const [index, text] of section.lines.entries()) {
-        const trimmed = text.trim();
-        if (trimmed === "" || /^```/.test(trimmed)) continue;
-        const line = section.line + index + 1;
-        const arrow = /^P\d+(\.\d+)*\s*->\s*P\d+(\.\d+)*/.test(trimmed);
-        out.push({
-          text: trimmed,
-          bare: trimmed,
-          lines: [trimmed],
-          line,
-          from: section.line,
-          to: section.line + section.lines.length,
-          ...(arrow
-            ? { edgeClass: /\bsoft\b/.test(trimmed.slice(trimmed.indexOf("->"))) ? "soft" : "hard" }
-            : {}),
         });
       }
     }

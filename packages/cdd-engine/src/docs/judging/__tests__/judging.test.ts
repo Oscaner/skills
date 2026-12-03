@@ -151,7 +151,18 @@ const PLAN = [
   ...HISTORY,
 ].join("\n");
 
-/** A clean overall: every declared section, the three tables, the facets and one hard edge. */
+/** The two Phase-inventory rows of the clean charter — the declared seven columns, the
+ *  record address and the dependency cell written exactly as the contract reads them. */
+const PHASE_ROW_1 =
+  "| P1 | First phase | first outcome | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | [P1](docs/kairos/records/p1.md) | none |";
+const PHASE_ROW_2 =
+  "| P2 | Second phase | second outcome | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | [P2](docs/kairos/records/p2.md) | P1 |";
+
+/** The one Decision-index row of the clean charter — the marker IS the address. */
+const DECISION_ROW =
+  "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds | accepted |";
+
+/** A clean overall: every declared section, the four tables, the facets and the decision ledger. */
 const OVERALL = [
   "---",
   "title: Fixture program",
@@ -186,6 +197,12 @@ const OVERALL = [
   "",
   "the axis",
   "",
+  "## Decision index",
+  "",
+  "| # | Decision | Ruling | Status |",
+  "| --- | --- | --- | --- |",
+  DECISION_ROW,
+  "",
   "## Issue inventory",
   "",
   "| Phase | Issue (ref) | Title summary |",
@@ -194,18 +211,10 @@ const OVERALL = [
   "",
   "## Phase inventory",
   "",
-  "| Phase | Design spec | Implementation plan | Dependency |",
-  "| --- | --- | --- | --- |",
-  "| P1 | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | none |",
-  "| P2 | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | P1 |",
-  "",
-  "## Dependency graph",
-  "",
-  "```",
-  "P1 -> P2",
-  "```",
-  "",
-  "-> = hard block",
+  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+  "| --- | --- | --- | --- | --- | --- | --- |",
+  PHASE_ROW_1,
+  PHASE_ROW_2,
   "",
   "## Boundary rules",
   "",
@@ -528,10 +537,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
   "phase-id-unique": {
     docKey: "overall",
     violation: doctored(OVERALL, [
-      [
-        "| P2 | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | P1 |",
-        "| P2 | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | P1 |\n| P1 | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | P2 |",
-      ],
+      [PHASE_ROW_2, `${PHASE_ROW_2}\n${PHASE_ROW_1.replace("| none |", "| P2 |")}`],
     ]),
   },
   domain: {
@@ -540,12 +546,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
   },
   crosslink: {
     docKey: "overall",
-    violation: doctored(OVERALL, [
-      [
-        "| P2 | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | P1 |",
-        "| P2 | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | P9 |",
-      ],
-    ]),
+    violation: doctored(OVERALL, [[PHASE_ROW_2, PHASE_ROW_2.replace("| P1 |", "| P9 |")]]),
   },
   "section-order": {
     docKey: "single-spec",
@@ -743,6 +744,26 @@ describe("every declared rule's paired fixture", () => {
       expect(findings).toEqual([]);
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// the hollow arm on the Decision index table
+// ---------------------------------------------------------------------------
+
+describe("the hollow arm on the Decision index", () => {
+  const judge = (content: string): readonly FindingDraft[] =>
+    judgeOver({ registry: [rowOf("hollow")] }).judge(inputOf("overall", content));
+
+  it("is red when the index section carries no data rows", () => {
+    // The section stays, its header row stays, its one data row goes: the table is present
+    // and empty, which is exactly the reading the registered table name arms.
+    const empty = doctored(OVERALL, [[`${DECISION_ROW}\n`, ""]]);
+    expect(judge(empty).map((finding) => finding.field)).toEqual(["## Decision index"]);
+  });
+
+  it("is silent on the clean neighbour — one row is not hollow", () => {
+    expect(judge(OVERALL)).toEqual([]);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1475,7 +1496,7 @@ describe("the document-syntax refusal", () => {
 // the locator engine's coverage
 // ---------------------------------------------------------------------------
 
-/** The nine walks the engine must cover — the contract this pin holds it to. */
+/** The eight walks the engine must cover — the contract this pin holds it to. */
 const WALKS = [
   "frontmatter",
   "heading",
@@ -1485,7 +1506,6 @@ const WALKS = [
   "list",
   "taskField",
   "taskStep",
-  "graphEdge",
 ] as const;
 
 describe("the locator engine", () => {
@@ -1509,7 +1529,7 @@ describe("the locator engine", () => {
   it("answers every walk on the clean fixtures", () => {
     // Each walked surface answers at least one node over the composite corpus: the fixture set
     // carries a document per doc type, so every surface (the plan's task fields and steps, the
-    // charter's graph edges, the tables) has material to resolve against.
+    // charter's tables) has material to resolve against.
     const engines = (Object.keys(CLEAN) as DocType[]).map((docType) => {
       const tree = MarkdownTree.parse(CLEAN[docType]);
       return new SelectorEngine(tree, TaskBlocks.of(tree));

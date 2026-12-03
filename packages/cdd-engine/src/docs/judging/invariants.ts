@@ -194,8 +194,13 @@ export interface LedgerRule {
 // the abstract strategy base
 // ---------------------------------------------------------------------------
 
-/** The three-table section heading anchors of the overall the hollow rule reads. */
-const OVERALL_TABLE_NAMES = ["Issue inventory", "Phase inventory", "Change history"];
+/** The table section heading anchors of the overall the hollow rule reads. */
+const OVERALL_TABLE_NAMES = [
+  "Issue inventory",
+  "Phase inventory",
+  "Decision index",
+  "Change history",
+];
 
 /** Home surfaces the presence rule judges — the structural doc surface (table
  *  rows/columns/tokens are judged by hollow / section-scoped strategies). */
@@ -203,7 +208,6 @@ const PRESENCE_HOMES: ReadonlySet<string> = new Set([
   "frontmatter",
   "section",
   "facet",
-  "graph",
   "task-block",
   "task-field",
   "task-step",
@@ -343,7 +347,7 @@ export abstract class Invariant {
       .filter((version) => version !== null) as readonly string[];
   }
 
-  /** The three-table section heading anchors of the overall (registry-declared). */
+  /** The overall's table section heading anchors (registry-declared). */
   protected overallTableHeadings(ctx: JudgeContext): readonly string[] {
     if (ctx.docKey !== "overall") return [];
     return ctx.registries.overall.elements
@@ -589,7 +593,7 @@ export class PresenceInvariant extends Invariant {
   /** The declared shape and host section a rejection delivers — the element's own
    *  `valuePattern`, verbatim, plus the nearest heading literal above its declared location.
    *  Two unreadable cells answer with the other alone: a location that starts at the document
-   *  root (a front-matter key, a task block's reserved section, a step leaf, a graph edge) has
+   *  root (a front-matter key, a task block's reserved section, a step leaf) has
    *  no heading to name, and an element that declares no value shape has no shape half. */
   static #declaredClause(element: RegistryElement): string {
     const shape =
@@ -966,7 +970,7 @@ export class CrosslinkInvariant extends Invariant {
     return [];
   }
 
-  /** The overall's in-doc reference surfaces: issue rows + graph edges + dependency cells. */
+  /** The overall's in-doc reference surfaces: issue rows + dependency cells. */
   #overallCrosslinks(ctx: JudgeContext): FindingDraft[] {
     const data = this.record(ctx, "overall");
     if (data === null) return [];
@@ -981,30 +985,6 @@ export class CrosslinkInvariant extends Invariant {
             "Issue inventory",
             `issue row phase ${JSON.stringify(phaseCell)} is not a Phase-inventory id`,
             "set the Issue-inventory Phase column to a registered phase id",
-          ),
-        );
-      }
-    }
-    // Graph edges: every from/to token must be a registered phase id (the tree's edge read —
-    // the graph surface's ONE parse).
-    for (const edge of ctx.selector.edges()) {
-      if (!ids.has(edge.from.toLowerCase())) {
-        findings.push(
-          this.finding(
-            ctx,
-            "Dependency graph",
-            `graph edge from ${edge.from} is not a Phase-inventory id`,
-            `register ${edge.from} in the Phase inventory or fix the edge`,
-          ),
-        );
-      }
-      if (!ids.has(edge.to.toLowerCase())) {
-        findings.push(
-          this.finding(
-            ctx,
-            "Dependency graph",
-            `graph edge to ${edge.to} is not a Phase-inventory id`,
-            `register ${edge.to} in the Phase inventory or fix the edge`,
           ),
         );
       }

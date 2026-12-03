@@ -229,13 +229,16 @@ describe("the registry and the doc faces", () => {
     expect(FaceMap.roleOf("phase-spec", "## Rejected approaches")).toBe("decision");
   });
 
-  it("emits the alternative surface into the three document faces and never into the plan", () => {
+  it("emits the alternative surface into the two prose faces and into neither ledger", () => {
     const projector = new Projector(declaredRegistries);
     const slotsOf = (type: DocType): readonly string[] =>
       projector.skeleton()[type].slots.map((slot) => slot.anchor);
-    for (const type of ["overall", "phase-spec", "single-spec"] as const) {
+    for (const type of ["phase-spec", "single-spec"] as const) {
       expect(slotsOf(type)).toContain("## Rejected approaches");
     }
+    // The charter's rejected approaches moved into the decision records, and the plan owns no
+    // such surface at all — one retired declaration, one never-declared one.
+    expect(slotsOf("overall")).not.toContain("## Rejected approaches");
     expect(slotsOf("plan")).not.toContain("## Rejected approaches");
     // The emitted slot is the declared `recommended` cell, not a `required` reclassification.
     const slot = projector
@@ -288,6 +291,91 @@ describe("the six projections", () => {
     expect(base).toContain("## Constraints");
     expect(moved).not.toContain("## Constraints");
     expect(moved.length).toBe(base.length - 1);
+  });
+});
+
+/** The overall registry row of one anchor — the declaration face under test. */
+const overallElement = (anchor: string) =>
+  declaredRegistries.overall.elements.find((element) => element.anchor === anchor);
+
+/** One element's declared value shape, compiled — the shape a cell's raw text is judged on. */
+const shapeOf = (anchor: string): RegExp => {
+  const element = overallElement(anchor);
+  if (element?.valuePattern === undefined) throw new Error(`no declared shape for ${anchor}`);
+  return new RegExp(element.valuePattern);
+};
+
+/** One element's selector match, when the declaration carries one. */
+const matchOf = (anchor: string): RegExp => {
+  const match = overallElement(anchor)?.selector.match;
+  if (!(match instanceof RegExp)) throw new Error(`no pattern selector on ${anchor}`);
+  return match;
+};
+
+/** The Phase-inventory column header of the index-based charter — the spec's literal bytes. */
+const PHASE_HEADER =
+  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
+
+describe("the index-based charter's declarations", () => {
+  it("retires the graph surface and the charter's rejected-approaches section", () => {
+    for (const retired of [
+      "## Dependency graph",
+      "Hard edge",
+      "Soft edge",
+      "Graph legend",
+      "## Rejected approaches",
+    ]) {
+      expect(overallElement(retired)).toBeUndefined();
+    }
+    // The legacy facet survives: it is what a charter written before the index still carries,
+    // and its face row needs the element to keep resolving the old heading's role.
+    expect(overallElement("### 设计决策留存")?.presence).toBe("optional");
+  });
+
+  it("declares the index right after the charter, recommended rather than required", () => {
+    const index = overallElement("## Decision index");
+    expect(index?.home).toBe("section");
+    expect(index?.presence).toBe("recommended");
+    expect(shapeOf("## Decision index").test("## Decision index")).toBe(true);
+    // The slot's POSITION is itself a judgment: section order reads the registry sequence.
+    const sections = declaredRegistries.overall.elements
+      .filter((element) => element.anchor.startsWith("## "))
+      .map((element) => element.anchor);
+    expect(sections.indexOf("## Decision index")).toBe(sections.indexOf("## Program charter") + 1);
+  });
+
+  it("declares the two record cells as whole-cell links, locatable while blank", () => {
+    for (const anchor of ["Decision link cell", "Phase record cell"]) {
+      expect(overallElement(anchor)?.refKind).toBe("markdown-link");
+      const shape = shapeOf(anchor);
+      expect(shape.test("[D1](docs/kairos/records/d1.md)")).toBe(true);
+      // The pair: a cell that merely CONTAINS a link is outside the declared shape, and so is
+      // the blank cell the record requirement has to catch.
+      expect(shape.test("见 [D1](docs/kairos/records/d1.md)")).toBe(false);
+      expect(shape.test("")).toBe(false);
+      // A value-shaped selector would filter the illegal value out BEFORE the shape ran, so
+      // the locator must be value-independent and must reach the empty cell.
+      expect(matchOf(anchor).test("")).toBe(true);
+    }
+  });
+
+  it("declares the status cell as an anchored three-word closure", () => {
+    const shape = shapeOf("Status cell");
+    for (const word of ["accepted", "superseded", "deprecated"])
+      expect(shape.test(word)).toBe(true);
+    // Suffixed and blank values are the two arms the anchored pattern is there for.
+    expect(shape.test("accepted（旧）")).toBe(false);
+    expect(shape.test("")).toBe(false);
+    expect(matchOf("Status cell").test("")).toBe(true);
+  });
+
+  it("keeps the dependency cell's pattern a locator and the header the spec's literal", () => {
+    expect(shapeOf("Dependency cell").source).toBe("^.+$");
+    expect(shapeOf("Dependency cell").test("")).toBe(false);
+    expect(shapeOf("Phase inventory columns").test(PHASE_HEADER)).toBe(true);
+    // Both declaration sites carry the header — the value shape and the row selector — so a
+    // header edited in one place only cannot leave a locator that finds nothing.
+    expect(matchOf("Phase inventory columns").test(PHASE_HEADER)).toBe(true);
   });
 });
 

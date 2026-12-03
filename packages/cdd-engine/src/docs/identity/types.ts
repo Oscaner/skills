@@ -70,7 +70,6 @@ export type Home =
   | "section"
   | "facet"
   | "table"
-  | "graph"
   | "task-block"
   | "task-field"
   | "task-step"
@@ -86,8 +85,7 @@ export type Walk =
   | "cell"
   | "list"
   | "taskField"
-  | "taskStep"
-  | "graphEdge";
+  | "taskStep";
 
 /** The positional guards a walk may carry. */
 export type When = "first" | "last" | "tableBody" | "inTaskBlock";

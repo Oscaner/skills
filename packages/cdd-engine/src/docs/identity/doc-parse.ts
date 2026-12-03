@@ -2,8 +2,8 @@
 // The four parse faces: one class per document type, each extracting structure into a
 // typed record and deciding nothing.
 //
-//   overall      → the four tables (File paths · Issue inventory · Phase inventory ·
-//                  Change history) and the chain root's anchor set;
+//   overall      → the five tables (File paths · Issue inventory · Phase inventory ·
+//                  Decision index · Change history) and the chain root's anchor set;
 //   plan         → the `### Task N:` blocks and their reserved fields, plus the shared
 //                  change register;
 //   phase-spec   → the `## Design` double layer (groups + items) and the head's chain
@@ -93,7 +93,7 @@ export interface ChainRoot {
   readonly phases: readonly ChainPhase[];
 }
 
-/** The overall parse record — the head, the four tables and the chain root. */
+/** The overall parse record — the head, the five tables and the chain root. */
 export interface OverallParsed {
   readonly docType: "overall";
   /** The typed head, or null when parsed without one. */
@@ -107,6 +107,7 @@ export interface OverallParsed {
     readonly "File paths": ParsedTable;
     readonly "Issue inventory": ParsedTable;
     readonly "Phase inventory": ParsedTable;
+    readonly "Decision index": ParsedTable;
     readonly "Change history": ParsedTable;
   };
   /** The cross-doc chain root (its Phase-inventory rows are the anchor set). */
@@ -295,7 +296,7 @@ export abstract class DocParser<P extends ParsedDoc> {
 }
 
 /**
- * OverallParser — the charter: the four tables and the chain's anchor set.
+ * OverallParser — the charter: the five tables and the chain's anchor set.
  */
 export class OverallParser extends DocParser<OverallParsed> {
   readonly docTypeName = "overall" as const;
@@ -305,6 +306,7 @@ export class OverallParser extends DocParser<OverallParsed> {
       "File paths": this.tableSection(tree, "## File paths"),
       "Issue inventory": this.tableSection(tree, "## Issue inventory"),
       "Phase inventory": this.tableSection(tree, "## Phase inventory"),
+      "Decision index": this.tableSection(tree, "## Decision index"),
       "Change history": this.tableSection(tree, "## Change history"),
     };
     return {

@@ -51,13 +51,14 @@ const FRONT_MATTER_LINKS: Record<string, string> = {
 
 /** The generator truths of the pattern-typed body slots — hand-pinned legal literals
  *  consistent with each declared value domain (the `none` issue-ref default, the two pending
- *  forms, the conforming graph rows) and the shared history header. */
+ *  forms, the closed status vocabulary) and the shared history header. A record-address cell
+ *  (`#`-shaped marker plus a link target) is NOT pinned here: its two halves must agree, so
+ *  `#recordLink` composes both from the one marker. */
 const TRUTH_LINES: Record<string, string> = {
   "Issue ref cell": "none",
   "Implementation plan cell": "Pending",
   "Design spec cell": "[Pending]",
-  "Hard edge": "P1 -> P2",
-  "Graph legend": "- `->` = hard block",
+  "Status cell": "accepted",
 };
 
 /** The change-history table scaffold — the shared header row. */
@@ -159,18 +160,17 @@ export class SkeletonAssembler {
   // the per-type compositions — the document's section sequence
   // -------------------------------------------------------------------------
 
-  /** The overall skeleton: the head, the three table sections, the charter facets, the graph,
-   *  the Form-A constraints surface and the change history. */
+  /** The overall skeleton: the head, the table sections, the charter facets, the decision
+   *  index, the Form-A constraints surface and the change history. */
   #renderOverall(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];
     this.#pushFrontmatter(skeleton, lines);
     lines.push(...this.#section("## Document scope", [":::fill document-scope"], probe));
     lines.push(...this.#section("## Program charter", this.#programCharter(probe), probe));
+    lines.push(...this.#section("## Decision index", this.#decisionTable(probe), probe));
     lines.push(...this.#section("## Issue inventory", this.#issueTable(probe), probe));
     lines.push(...this.#section("## Phase inventory", this.#phaseTable(probe), probe));
-    lines.push(...this.#section("## Dependency graph", this.#dependencyGraph(probe), probe));
     lines.push(...this.#section("## Boundary rules", ["- :::fill boundary-rule"], probe));
-    lines.push(...this.#section("## Rejected approaches", [":::fill rejected-approaches"], probe));
     lines.push(
       ...this.#section(
         "## Constraints",
@@ -314,6 +314,13 @@ export class SkeletonAssembler {
     return truth;
   }
 
+  /** One record address — a marker and the link that carries it, composed together so the
+   *  marker and the target cannot disagree. The declared cell judges the WHOLE cell as a
+   *  link (`^\[[^\]]+\]\([^)]+\)$`), so the skeleton teaches the shape by being one. */
+  static #recordLink(marker: string): string {
+    return `[${marker}](docs/kairos/records/${marker.toLowerCase()}.md)`;
+  }
+
   /** One markdown section — the heading (probed), a blank, the body and a trailing blank. */
   #section(
     heading: string,
@@ -358,29 +365,41 @@ export class SkeletonAssembler {
     ];
   }
 
-  /** The Phase-inventory table — the registered columns and two rows, so the graph edge
-   *  cross-links both ids. */
+  /** The Decision-index table — the registered four columns and one row: the marker cell
+   *  carries its address as the link itself, the two prose cells are fills, and the status
+   *  cell carries a true member of the closed vocabulary. */
+  #decisionTable(probe: Set<string>): string[] {
+    probe.add("Decision index columns");
+    probe.add("Decision row");
+    probe.add("Decision id token");
+    probe.add("Decision link cell");
+    probe.add("Status cell");
+    return [
+      "| # | Decision | Ruling | Status |",
+      "| --- | --- | --- | --- |",
+      `| ${SkeletonAssembler.#recordLink("D1")} | :::fill decision-title | :::fill decision-ruling | ${SkeletonAssembler.#truth("Status cell")} |`,
+    ];
+  }
+
+  /** The Phase-inventory table — the registered columns and two rows. The conclusion is the
+   *  row's one assertion, the record cell its address, and the dependency cell emits the
+   *  clause grammar (`‖` alone, or `depends-on <target>（<class>：<annotation>）`). */
   #phaseTable(probe: Set<string>): string[] {
     probe.add("Phase inventory columns");
     probe.add("Phase row");
     probe.add("Phase id token");
     probe.add("Implementation plan cell");
     probe.add("Design spec cell");
+    probe.add("Phase record cell");
     probe.add("Dependency cell");
-    const row = `:::fill phase-name | :::fill scope | ${SkeletonAssembler.#truth("Design spec cell")} | ${SkeletonAssembler.#truth("Implementation plan cell")} | :::fill acceptance-criteria | :::fill dependency`;
+    const row = (phase: string, dependency: string): string =>
+      `| ${phase} | :::fill phase-name | :::fill conclusion | ${SkeletonAssembler.#truth("Design spec cell")} | ${SkeletonAssembler.#truth("Implementation plan cell")} | ${SkeletonAssembler.#recordLink(phase)} | ${dependency} |`;
     return [
-      "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+      "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
       "| --- | --- | --- | --- | --- | --- | --- |",
-      `| P1 | ${row} |`,
-      `| P2 | ${row} |`,
+      row("P1", "‖（no hard dependency）"),
+      row("P2", "depends-on P1（hard：delivers the seam P2 extends）"),
     ];
-  }
-
-  /** The Dependency-graph block — the hard-edge truth row and the legend line. */
-  #dependencyGraph(probe: Set<string>): string[] {
-    probe.add("Hard edge");
-    probe.add("Graph legend");
-    return [SkeletonAssembler.#truth("Hard edge"), SkeletonAssembler.#truth("Graph legend")];
   }
 
   /** The Change-history table — the header, the separator and the first-row scaffold. */

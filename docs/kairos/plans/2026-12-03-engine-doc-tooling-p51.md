@@ -31,7 +31,7 @@ packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
 规格 §1.1–§1.3 · §2.1 · §4.1 的元素清单与三类形状分工 · `SkeletonAssembler` 的 probe/`TRUTH_LINES` · `HollowInvariant#tableHollow`
 
 #### Produces
-五退役 + 一 legacy 变换 + 六新增（索引列 · 索引行 · 身份 token · 状态格 · 两个记录格）；骨架两侧同批改完（删两节、加索引节与行模板）；解析器与 hollow 两张登记面各有新表
+五退役 + 一 legacy 变换 + 六新增（索引列 · 索引行 · 身份 token · 状态格 · 决策 `#` 格 · 相位 `记录` 格）；骨架两侧同批改完（删两节、加索引节与行模板）；解析器与 hollow 两张登记面各有新表
 
 #### Steps
 - 退役四个 graph 元素与 `overall` 的 `## Rejected approaches`；`### 设计决策留存` 变换为 legacy（`presence: "optional"`，保留它那条 face 行），新增 `## Decision index`（`home: "section"` · 标题 `^## Decision index$` · `presence: "recommended"` · 声明列/行/身份 token/状态格）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿
@@ -41,7 +41,7 @@ packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
 - 记下净减读数供收口证据用 —— checkable: 把 `declaredRegistries.overall.elements.length` 的读数写进 Task 6 的收口证据（本文档不复述这个数）
 
 #### Acceptance
-四个 graph 元素与 `overall` 的 `Rejected approaches` 不再声明 · `### 设计决策留存` 以 legacy 且 `presence: "optional"` 在册、它那条 face 行仍解析得到 · `## Decision index` 声明齐（`home: section` · 锚点标题 · 四列 · 状态格）· 两个记录格两半齐全且整格锚点 · `Dependency cell` 的 `valuePattern` 是定位 · 表头字节与规格 §2.1 同字 · 骨架两侧同批改完、`docs/skeleton/` 里那两节名零命中 · 解析器与 `OVERALL_TABLE_NAMES` 都登记了新表 · `docs/identity` 与 `docs/skeleton` 全绿
+四个 graph 元素与 `overall` 的 `Rejected approaches` 不再声明 · `### 设计决策留存` 以 legacy 且 `presence: "optional"` 在册、它那条 face 行仍解析得到 · `## Decision index` 声明齐（`home: section` · 锚点标题 · 四列 · 状态格）· 决策 `#` 格与相位 `记录` 格各两半齐全且整格锚点（决策侧没有 `记录` 格） · `Dependency cell` 的 `valuePattern` 是定位 · 表头字节与规格 §2.1 同字 · 骨架两侧同批改完、`docs/skeleton/` 里那两节名零命中 · 解析器与 `OVERALL_TABLE_NAMES` 都登记了新表 · `docs/identity` 与 `docs/skeleton` 全绿
 
 #### DependsOn
 none

@@ -181,7 +181,7 @@ packages/cdd-engine/src/docs/skeleton/assembler.ts · packages/cdd-engine/src/do
 样例行三处逐字节是整格占位形（目标路径在尖括号里）· 骨架臂的夹具 world 一条记录坐标都不登记、成对臂在位（占位形零 finding，去掉尖括号 ⇒ `Decision index` 与相位两行各一条 `file-existence`）· 引擎侧没有任何判据读目录或文件名（`grep -rn "records/" packages/cdd-engine/src/docs/identity/ packages/cdd-engine/src/docs/judging/ --exclude-dir=__tests__` 零命中；同一对切片上 `grep -rn "readdirSync\|readFileSync" packages/cdd-engine/src/docs/identity/ packages/cdd-engine/src/docs/judging/ --exclude-dir=__tests__` 也零命中 —— `__tests__` 排除在外：夹具里出现记录路径是合法的，这条门判的是判据与声明源码不点名那个目录、也不自己读盘）
 
 #### DependsOn
-Task 5
+Task 3, Task 5
 
 ### Task 7: 两条通路的纪律写进三份 skill
 
@@ -206,7 +206,7 @@ packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-spec-wr
 I2 含那句正面规则与机制理由 · 两个 writer 的写权段两半互点名，且逐字句 `The author writes the document; the fix round writes the dispositions.` 各一次住在写权段里 · 写权子句未被截短（两半不开新的加粗子句起点，`pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 绿） · 三份文件的标题集不变 · 零相位号与程序史 · 无新判据 · `tests/skill-anatomy.test.ts` 绿
 
 #### DependsOn
-Task 5
+Task 3, Task 5
 
 ### Task 8: changeset 与全量验证
 
@@ -267,3 +267,4 @@ Task 3, Task 5, Task 6, Task 7
 | v0.29 | 2026-12-03 | 结构面由编排器落：Task 6 与 Task 7 的 `DependsOn` 由 `Task 1` 改为 `Task 3` —— 它们原先与**已闭合的 Task 2** 同层，而波次门对「一个静态批次混着闭合与开启的任务」判 `mixed-batch`（一批作为单位闭合）。改后依赖是**真的**：两个任务都与 Task 3 改同一批文件（`docs/skeleton/` · 三份 skill） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.30 | 2026-12-03 | 评审 13 的裁定落地（`cdd:docs-fix`）：**收口证据点名到文件与节** —— 它是相位记录 `docs/kairos/records/p51.md` 的 `## 结果与证据`，不是比喻；简称让落点消失过一次。Task 8 的 `#### Files` 补 `docs/kairos/records/p51.md`（原先只有 `.changeset/`，那截读数没有送达的写面），`Objective` · `Produces` · 第 2 步的 checkable 与 `Acceptance` 四处一律改写成「写进 `docs/kairos/records/p51.md` 的 `## 结果与证据`」；Task 1 最后一组步骤里指回 Task 8 的那半句同步点名同一节，免得再次落到无主之地 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.31 | 2026-12-03 | 结构面由编排器落（第二次，`mixed-batch` 的同一根因）：Task 6 与 Task 7 的 `DependsOn` 由 `Task 3` 改为 **`Task 5`**。**这条依赖是结构性的、不是内容性的** —— 波次门拒绝「一个静态批次混着闭合与开启的任务」，而 Task 5 是最后一个已闭合的任务，两个开启的任务必须排在它之后才独占一层（`{6,7}` 然后是 `{8}`）。写进本行是因为下一个读它的人会问「skew 样例依赖相位语料？」—— 不，它依赖的是**批次的闭合单位** | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.32 | 2026-12-03 | 结构面由编排器落（评审 14）：Task 6 · Task 7 的 `DependsOn` 写成 **`Task 3, Task 5`** —— 两个理由不同、都要在图上：**Task 3 是内容依赖**（同一批文件：`skeleton.test.ts` · 三份 `SKILL.md`）· **Task 5 是结构依赖**（波次门要求开启的任务排在最后一个已闭合任务之后，否则该静态批次混着闭合与开启） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

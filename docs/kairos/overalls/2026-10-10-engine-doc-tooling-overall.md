@@ -144,6 +144,7 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | [D109](docs/kairos/records/d109.md) | 需求先落文档，再落树 —— 用户要求的增补与调整一律回落 spec 与 plan（2026-12-02 · 用户裁定 · 承 D107/D108 的写作纪律面） | **判据**：一条用户在相位进行中提出的需求（新增或调整）**不直接进树**。 | accepted |
 | [D110](docs/kairos/records/d110.md) | 文档的作者是本会话 —— spec 与 plan 不派给子进程（2026-12-02 · 用户裁定 · P50 design） | **判据**：一份文档由**持有它裁定理由的那个会话**自己写。 | accepted |
 | [D111](docs/kairos/records/d111.md) | 一棵没有读者的旗标要删，不是要接线（`--round` 退役 · 2026-12-02 · 用户裁定 · P50） | **判据**：一个被声明的入参，若没有任何一处读取承担它，就删掉它——不要「让它被读起来」。 | accepted |
+| [D112](docs/kairos/records/d112.md) | 两条通路的纪律：人↔编排者可直接落文档，编排器↔child（findings · rulings）走 sidecar（2026-12-03 · 用户裁定 · P51 实施期） | **判据**：编排器不把评审意见原位改进文档 —— 裁定写进 rulings 载体、由修复轮应用；人说出的决定由编排器直接落文档。 | accepted |
 
 ## Issue inventory
 

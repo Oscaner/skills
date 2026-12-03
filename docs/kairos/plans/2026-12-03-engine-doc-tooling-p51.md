@@ -21,7 +21,7 @@ base: develop
 ### Task 1: 声明面与骨架的移除侧 —— 五个元素退役 · 索引与两个记录格入册 · 新 refKind
 
 #### Objective
-把规格 §4.1 的声明面一次落齐，并在**同一波**里删掉骨架对被退役元素的发射（否则 `#assertConsumed` 当场 throw）：退役 `## Dependency graph` 与三个 graph 元素、退役 `overall` 的 `## Rejected approaches`；`### 设计决策留存` 变换为 `## Decision index`（列 · 行 · 身份 token · 状态格 · 记录格，`presence: optional`），`Phase inventory` 添 `记录` 格并改表头字面量；`RefKind` 加 `decision-id`；`DOC_FACES.overall` 删两条、补一条。
+把规格 §4.1 的声明面一次落齐，并在**同一波**里删掉骨架对被退役元素的发射（否则 `#assertConsumed` 当场 throw）：退役 `## Dependency graph` 与三个 graph 元素、退役 `overall` 的 `## Rejected approaches`；`### 设计决策留存` 变换为 `## Decision index`（列 · 行 · 身份 token · 状态格 · 记录格，`presence: recommended`），`Phase inventory` 添 `记录` 格并改表头字面量；`DOC_FACES.overall` 删两条、补一条。
 
 #### Files
 packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
@@ -30,7 +30,7 @@ packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
 规格 §1.1–§1.3 · §2.1 · §4.1 的元素清单与槽位要求 · `SkeletonAssembler` 的 probe 与 `TRUTH_LINES`
 
 #### Produces
-`OVERALL` 里五个元素消失、六个元素出现（索引列 · 索引行 · 身份 token · 状态格 · 两个记录格），索引节的槽位紧随 `## Program charter`；`RefKind` 多一个成员；`DOC_FACES.overall` 与新元素面一一对上；骨架不再发射那两节、不再 probe 那些锚点
+`OVERALL` 里五个元素消失、六个元素出现（索引列 · 索引行 · 身份 token · 状态格 · 两个记录格），索引节的槽位紧随 `## Program charter`；`DOC_FACES.overall` 与新元素面一一对上；骨架不再发射那两节、不再 probe 那些锚点
 
 #### Steps
 - 退役五个元素；`## Decision index` 的元素声明含列 · 行 · 身份 token · 状态格 · 记录格，且 `presence: "recommended"`（理由写进元素注释：`projectDocSkeleton` 只为 required 与 recommended 生成槽，而 `#assertConsumed` 对未注册的槽位当场 throw —— 「optional」与「让骨架发射这一节」互斥；required 会拒绝每一份早于本相位的消费者宪章）—— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity` 绿
@@ -51,7 +51,7 @@ none
 落规格 §4.2 的六条判据，全部读**原始格文本**（形状从元素声明取、不走元素的选择器）；解析面把相位与决策的 `记录` 格接进既有 `chainLinks` 并让同族判据对记录链接豁免；「记录不得是三个文档根的直系条目」另有一条判据（同族与存在两条都放它过去）。
 
 #### Files
-packages/cdd-engine/src/docs/judging/invariants.ts · packages/cdd-engine/src/docs/judging/shape-rules.ts · packages/cdd-engine/src/docs/judging/rules.ts · packages/cdd-engine/src/docs/judging/__tests__/
+packages/cdd-engine/src/docs/judging/invariants.ts · packages/cdd-engine/src/docs/judging/shape-rules.ts · packages/cdd-engine/src/docs/judging/rules.ts · packages/cdd-engine/src/docs/judging/__tests__/ · packages/cdd-engine/src/docs/identity/doc-parse.ts（解析面：`ChainPhase.recordCell` 与 `OverallParser.tables` 的新表项落在这里）
 
 #### Consumes
 Task 1 的元素声明（形状声明在元素上）· 规格 §4.2 的六条判据与各自的成对臂
@@ -181,3 +181,4 @@ Task 5
 | v0.3 | 2026-12-03 | 评审 1 的签收轮：十一条意见在 v0.2 已全部改对，本轮只补四处被自身改法带坏的判据与一处验收读回 —— Task 1 的骨架 checkable 把目标从母章章本改成一次性的仓外路径（`--output skeleton` 是真写，指到章章会把它换成骨架） · Task 2 的 `Files` 从目录收紧到四个具体文件（不再与 Task 3 的 `criteria.ts` 重叠） · Task 3 的 README 门改成大小写不敏感并带上中文「依赖图」（原门的大写形态今天零命中，是空判） · Task 5 第 4 步补齐 §6 里原先没主的那一项（被否方案并进决策记录的 `## 被否的方案`）并把门收窄到两行 P51 注册行（`## Change history` 的历史提及按记录保留） · Task 5 的 Acceptance 补 `P1` / `P2` 附注指向 D8 的按行读回 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.4 | 2026-12-03 | 评审 2 的全部意见落地（本会话亲手改）：行宽门**按节定界** + 表头逐字节门 · 表头 grep 改判**生成物** · `presence` 由 `optional` 改 `recommended`（骨架只为 required/recommended 生成槽，未注册槽位 throw）· `Dependency cell` 的声明改写补进 Task 1 · `chainLinks` 的数据面补进 Task 2 · 小样的零 finding 交给波次评审 · 判据体与纪律的门改准 · 注册行门补「同形」那一半 · 判据 4 补绿臂 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.5 | 2026-12-03 | 跟规格 v0.17：撤掉 `RefKind` 的 `decision-id`（存在性改由一条判据读状态格查索引列），Task 1 的 `RefKind` 步骤与验收同步去掉它；判据 3 的反面臂写明它是**一条判据**而不是 refKind | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.6 | 2026-12-03 | 评审 2 的签收轮（十条意见在 v0.4 已全部改对，本轮只核与签收，不重写已正确的段落）：两处残留同步补上 —— Task 1 的 Objective 仍写 `presence: optional`，与第 1 步和验收矛盾，改成 `recommended`；Task 2 的 `Files` 补上 `doc-parse.ts`（解析面 `ChainPhase.recordCell` 与 `OverallParser.tables` 的落点，不补则该步改到波次 `Files` 之外的文档）。Task 1 的 Objective 与 Produces 里残留的 `decision-id` 表述按 v0.5 一并删掉，`RefKind` 的成员集因此全篇一致 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |

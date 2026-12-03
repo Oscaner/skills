@@ -15,7 +15,10 @@
 //   · the `SKILL.md` anatomy contract is one declaration, readable as data;
 //   · the four parse faces extract what the grammar holds (a task block, a design group,
 //     a phase row) and nothing more — including the rows a blank line detaches from
-//     their table, which mdast reports as no table node at all.
+//     their table, which mdast reports as no table node at all;
+//   · each column-sequence constant the judging face's table-shape arm judges a header by
+//     equals the columns its declaration spells — the constant is a reader of the
+//     declaration, never a second home for the column order.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -25,6 +28,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
+import { DECISION_INDEX_COLUMNS, PHASE_INVENTORY_COLUMNS } from "../../judging/invariants.ts";
 import {
   type DesignGroup,
   docTypeParsers,
@@ -312,9 +316,18 @@ const matchOf = (anchor: string): RegExp => {
   return match;
 };
 
-/** The Phase-inventory column header of the index-based charter — the spec's literal bytes. */
-const PHASE_HEADER =
-  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
+/** The cell sequence a column-line declaration spells: the literal header it anchors, split on
+ *  the ESCAPED pipes the source form writes it with. */
+const columnsOf = (anchor: string): string[] => {
+  const segments = shapeOf(anchor).source.split("\\|");
+  // `^\| a \| b \|$` — the first and the last segment are the two anchors together with the
+  // table's outer pipes, never a cell.
+  return segments.slice(1, -1).map((cell) => cell.trim());
+};
+
+/** The Phase-inventory column header of the index-based charter — joined from the declared
+ *  sequence, so the header has no literal copy here to drift from it. */
+const PHASE_HEADER = `| ${PHASE_INVENTORY_COLUMNS.join(" | ")} |`;
 
 describe("the index-based charter's declarations", () => {
   it("retires the graph surface and the charter's rejected-approaches section", () => {
@@ -380,6 +393,17 @@ describe("the index-based charter's declarations", () => {
     // Both declaration sites carry the header — the value shape and the row selector — so a
     // header edited in one place only cannot leave a locator that finds nothing.
     expect(matchOf("Phase inventory columns").test(PHASE_HEADER)).toBe(true);
+  });
+
+  it("binds both column-sequence constants to the columns their declarations spell", () => {
+    // Each declared column line has two readers: the registry (its value shape and its row
+    // selector, bound to each other just above) and the constant the judging face's
+    // `TableShape` arm judges a table's rows and header by. This equality is what makes the
+    // constant a READER of the declaration rather than a second home for the column order:
+    // rename a column on either side and the arm refuses a header the declaration accepts, so
+    // the drift reds here instead of shipping as an enforced order nothing declares.
+    expect(columnsOf("Decision index columns")).toEqual([...DECISION_INDEX_COLUMNS]);
+    expect(columnsOf("Phase inventory columns")).toEqual([...PHASE_INVENTORY_COLUMNS]);
   });
 });
 

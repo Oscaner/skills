@@ -42,7 +42,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · 八轮 gri
 
 #### 1.2 状态是一个闭值集
 
-今天同一个行形状同时装着活着的与被收回的裁定：索引行里既有语义为 `accepted` 的行，也有把「作废」写在散文里的行，两者在形状上无从区分。填法见 §1.1 —— 默认 `accepted`，只有裁定本身被推翻才写后两种形态。「在决策表里搜『作废』」是**搜索点，不是填法**：每一处命中都要读，判断死的是这条裁定还是它的一个子项；语料里落在这个词上的行讲的都是子项或理由作废（例如 `D21` 的「内容清理」· `D28` 的 review-1 被 drift 作废 · `D64` 的注册期「先 `git stash`」作废 · `D98` 的第三臂随 D101 作废 · `D101` 的该理由随本裁定作废 · `D104` 的该理由随 D101 作废），按 §1.1 的填法它们仍取 `accepted`。
+今天同一个行形状同时装着活着的与被收回的裁定：索引行里既有语义为 `accepted` 的行，也有把「作废」写在散文里的行，两者在形状上无从区分。填法见 §1.1 —— 默认 `accepted`，只有裁定本身被推翻才写后两种形态。「在决策表里搜『作废』」是**搜索点，不是填法**：每一处命中都要读，判断死的是这条裁定还是它的一个子项；语料里落在这个词上的行讲的都是子项或理由作废（`D28` 的 review-1 被 drift 作废 · `D64` 的注册期「先 `git stash`」作废 · `D98` 的第三臂随 D101 作废 · `D101` 的该理由随本裁定作废 · `D104` 的该理由随 D101 作废），按 §1.1 的填法它们仍取 `accepted`。这份清单是从树上读来的（在决策表里搜那个词），不是回忆 —— 回填者用同一次搜索复跑它。
 
 `状态` 格的值只取三种**完整形态**：
 
@@ -110,16 +110,17 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · 八轮 gri
 
 #### 3.1 关系进依赖格
 
-`## Dependency graph` 里那一节不是图，是四件东西：边 · 并行对 · 逐相位的「无硬依赖」陈述 · 一条执行序整句。关系改由 `Dependency` 格声明，文法是一条或多条子句，子句之间以 ` · ` 分隔：
+`## Dependency graph` 里那一节不是图，是四件东西：边 · 并行对 · 逐相位的「无硬依赖」陈述 · 一条执行序整句。关系改由 `Dependency` 格声明，文法是一条或多条子句，子句之间以 ` · ` 分隔。**切分只认括号外的 ` · `** —— 括号里的 ` · ` 属于 `<annotation>` 的内容（语料里 `sweep · 拆 pin` · `已 Done · 其 deferred 变更集随本 phase 折叠` · `Done（… · 2026-11-15）` 都是附注本身），不是子句界；`‖` 那一形式整格即一条子句。
 
 ```
 depends-on <target>（<class>：<annotation>）
 ‖（<annotation>）
 ```
 
-- **`<target>`** — 本程序的相位号 `P<n>`（可带 `.m` 子相位），或一个已声明的兄弟程序 `跨程序 <name>`。语料里 `P1` / `P2` 各有一条 `P2 ->(sweep · 拆 pin)` 指向兄弟程序：`sweep` 不是类标，是那个目标的名字。
+- **`<target>`** — 本程序的相位号 `P<n>`（可带 `.m` 子相位）。**不设跨程序目标槽**：语料里唯一的两条（`P1` / `P2` 的 `依赖升级与 src 更名程序 P2 ->(sweep · 拆 pin)`）指向一个**已收拢**的兄弟程序，树上没有活的对应项（`sweep` 是那条边的名字与理由的一半，不是目标名；类标不在格里）。回填把这两格改成 `‖（<annotation>）`，附注记下那条依赖已收拢并指向它的决策记录（D8）。为一个个案都已经不存在的形态设槽，等于给不存在的东西留位置。
 - **`<class>`** — 闭值集 `hard` · `satisfied`。
 - **`<annotation>`** — 非空自由文本：这条边的理由，连同它的出处与日期。**逐字保留** —— 它是这条边理由的唯一家（§3.2），回填不许按文法的字面把它删掉。
+- **没有附注的 hard 子句** — 语料里 `P4`–`P12` 那九格的括号内只有类标（`P3 ->(hard)` 这类），理由只写在随本相位退役的图行里（`P3 -> P4 (hard: …)`）。回填把这些理由**搬进格内**：搬的是字节不是裁定 —— 与三条裸 `‖`（`P41`–`P43`）同一条处理，**被删的家如果留着唯一的字节，删之前先搬**。
 - **括号形态** — 一律全角 `（）`。语料今天不是一种形态，回填归的是**形状**不是内容：27 行把类标与附注写在同一对括号里（`P13 ->(hard · P13 Design spec 已 Done)` 这类九行 ASCII、`P21 ->（hard · …）` 这类十八行全角）；另有一行 `‖ 无硬依赖（…）· 注册 · issue`、两行 `‖（#<issue> · …）` 不带引导词；还有三行只有裸 `‖`，理由只在被删的图行里 —— 那三条的理由随之搬进格内。附注逐字进 `<annotation>`。
 
 `‖` 单独出现，不与 `depends-on` 子句混写。一条格可以并列多条边 —— 宪章 `P3` 那一格今天就是一条 `hard` 加一条 `satisfied`，后者带着「deferred 变更集随本相位折叠」这段历史，它必须留下，且**留在格里**：依赖格是这条边理由的唯一家（§3.2）。方向定为 **`depends-on`**，与 plan 的 `DependsOn` 同词 —— 一个词、两份文档。
@@ -140,14 +141,13 @@ depends-on <target>（<class>：<annotation>）
   - 第 (1) 条今天要求「every phase's Scope names what the PROGRAM gains there」，并把落到代码的 scope 判成 finding —— `Scope` 一列就地换成 `结论`（§2.1），该句改成「每一行的结论说的是本相位为程序挣到了什么」。
   - 第 (2) 条今天逐字要求每一行相位都有依赖图节点、每个节点都有行、每条边标 hard 或 soft 且与该行的 `Dependency` 格相符 —— 改成「每一行都有依赖格，且每个 `depends-on` 的编号都能解析、类标在建制内」，不再要求 graph 节点，也不再要求执行序与边集合互相允许（§3.1）。
   - 第 (3) 条今天要求「each row's acceptance names an outcome a reviewer can decide when that phase closes」—— `Acceptance criteria` 一列就地换成 `记录`（§2.1），索引行里不再有验收格，该句改成「每一行的记录地址给出该相位收口时的结果与证据所在」。
-  - 第 (5) 条今天要求「each entry states what was decided and why」—— 索引行只陈述结论，为什么在记录里（§1.1），该句改成「每条决策给出编号、一句结论与它的记录地址」。
 
-  章程序言与章节形状同批落地，否则退役之后每一次章程评审都会命中一条判定不了的判据 —— 这条理由对第 (1) · (2) · (3) · (5) 条同样成立。
-- **引擎 README 双语** — (f) `packages/cdd-engine/README.md` 与 `packages/cdd-engine/README.zh-CN.md` 里由 `A charter is judged by charter criteria only` 起头的那一整句（ZH 是「章程只按章程判据判」那一句）跟着判据体**整句改准**，不是只改依赖图半句 —— 同一句还逐字写着两处本相位退役的面：「each phase's scope is a program increment」改成「each phase row's conclusion is a program increment」；「every acceptance cell is decidable when its phase closes」改成「every phase row's record names the outcome and evidence its close can decide」；「the Phase inventory and the dependency graph and the execution order agree」改成「the Phase inventory and its dependency cells and their reasons agree」。ZH 同句三处一并改（结论 · 记录地址 · 依赖格）。这三处正是 `docCharterAxes` 第 (1) · (2) · (3) 条的第二份；README 家族是字节级消费面，两份成对同步。
+  章程序言与章节形状同批落地，否则退役之后每一次章程评审都会命中一条判定不了的判据 —— **第 (5) 条不动**：判据原文说的是 `the change record`，即 `## Change history`，而本相位不改变更历史 —— 决策索引不是它的对象。以上理由对第 (1) · (2) · (3) 条成立。
+- **引擎 README 双语** — (f) `packages/cdd-engine/README.md` 与 `packages/cdd-engine/README.zh-CN.md` 里由 `A charter is judged by charter criteria only` 起头的那一整句（ZH 是「章程只按章程判据判」那一句）跟着判据体**整句改准**，不是只改依赖图半句 —— 同一句还逐字写着两处本相位退役的面：「each phase's scope is a program increment」改成「each phase row's conclusion is a program increment」；「every acceptance cell is decidable when its phase closes」改成「every phase row's record names the outcome and evidence its close can decide」；「the Phase inventory and the dependency graph and the execution order agree」改成「the Phase inventory and its dependency cells and their reasons agree」。ZH 同句三处一并改（结论 · 记录地址 · 依赖格）。这三处正是 `docCharterAxes` 第 (1) · (2) · (3) 条的第二份。同一句还带着第 (5) 条的子句（`the change record records decisions rather than work`），而本相位不改 `## Change history` —— **那半句原样保留，别把它算进要改的三处**。README 家族是字节级消费面，两份成对同步。
 
 #### 3.4 依据是实测的
 
-图与格是同一关系的两个手写家，而它们对不上：图的边只覆盖到较早的相位，较晚相位的依赖陈述只存在于格里；两边的字面也互不重合。复跑方式：把图的 `from→to` 与每行的依赖格对读。它们不是副本，所以只能靠人同步，而人没同步。这不是「重复所以合并」，是「两个都不是那份权威」。
+图与格是同一关系的两个手写家，而它们**互相覆盖不全**：`P4`–`P12` 九格只有类标、理由只在图行里（`P3 -> P4 (hard: …)`）；`P41`–`P43` 三格只有裸 `‖`、理由也只在图行里；反过来，`P44`–`P51` 的格里有完整理由与出处，而图里那几行只写一句 `‖`。**两个家各有一些对方没有的字节** —— 所以删任一个都丢内容，回填是**合并**，不是二选一。复跑方式：把图的每条边与对应行的依赖格对读，看谁的理由更全。它们不是副本，所以只能靠人同步，而人没同步。这不是「重复所以合并」，是「两个都不是那份权威」。
 
 ### 4. 骨架的净减与判据
 
@@ -213,6 +213,9 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 5. 「被否方案进决策记录」→ 与 §4.1 同一说法：并进决策记录的 `## 被否的方案`，本仓零迁移。
 6. 「理由进相位记录」（注册行 ③ 的括注）→ 「理由留在依赖格内；相位记录不设 `## 依赖` 节」，与 §3.1 · §3.2 同句。
 
+7. 「四处净减」→ 枚举即计数（它的枚举列了五项：`## Dependency graph` + 三个 graph 元素 + `## Rejected approaches`）；改成枚举，不写数。
+8. 「四条判据各带成对臂」→ §4.2 交付**六条**（多出「身份列唯一」与「一条裁定一个地址」）；改成「§4.2 的每条判据各带成对臂」。
+
 注册行是状态，规格变了它就跟着变；不改就是两处各说一套。
 
 ### Acceptance criteria
@@ -265,3 +268,4 @@ frontmatter 一个键都不加。落地后的元素总数从 `declaredRegistries
 | v0.7 | 2026-12-03 | 本会话补落一条落地顺序（**先一条相位 + 一条决策的小样验链，再批量搬**）。它是本会话裁出的决定、没有任何评审点过，却被写进了上一轮的裁定文件 —— 修复轮丢了它，只因为本会话回头核了一遍才发现。据此定下一条界线：裁定文件只装「评审点了名的缺陷 + 作者对它的裁定」，作者自己裁出的决定由作者另起一次提交落，不塞进任何一轮的输入 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.8 | 2026-12-03 | 本会话自查抓到一处内部矛盾并亲手改：§4.1 一边把 `状态` 的 `valuePattern` 声明为三种形态的析取，一边写「不拿 `valuePattern` 当判据」——那让合法形状有了两个家（声明一处、判据一处）或一个死声明。改成一条分工：**形状声明在元素上（唯一家）· 判由读原始格文本的机制做（从声明取形状、不看选择器）**；判据 3 与判据 4 的第一半同步改准 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.9 | 2026-12-03 | 评审 6 的全部意见落地（本会话亲手改）：**依赖格文法重写** —— 理由有槽（`<annotation>` 非空、逐字保留）、目标含 `跨程序 <name>`、类标闭值集 `hard`/`satisfied`、括号一律全角；并改正「语料写 ASCII `(hard)`」这个假陈述（27 行把类标与附注写在同一对括号里，另有四种不规则形，回填归形状不归内容）· `four-table` 那个计数词四处一并改（数它数的清单分处两个家）· `### 设计决策留存` 退役后不许原地留下（祖先继承 `decision` 面 ⇒ 每行进散文形状文法 ⇒ 行内坐标逐条红），迁移必须改名并挂自己的 face 行 · §4.2 末段的 v0.4 残留删掉，与 v0.8 的「形状声明在元素上、判由读原始格文本的机制做」对齐 · 补上「每条决策都有记录」（由 `记录` 列声明 + 判据 2 的形状半兑现） | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.10 | 2026-12-03 | 评审 7 的全部意见落地（本会话亲手改）：**切分规则**写死 —— 只认括号外的 ` · `，括号里的属于 `<annotation>`（语料里 13 条附注本身含该分隔符）；**九条无附注的 hard 子句**（`P4`–`P12`）的理由从被删的图行搬进格内（搬字节不搬裁定）· **撤掉跨程序目标槽** —— 语料里唯一两条指向一个已收拢的兄弟程序，树上没有活的对应项，回填改成 `‖` 并指向 D8；§3.4 的方向写反了：图与格**互相**覆盖不全（九格只有类标、三格裸 `‖`；反过来较晚相位的格有完整理由而图行只写 `‖`），所以回填是合并不是二选一 · `docCharterAxes` 第 (5) 条管的是 `## Change history`，本相位不动它 —— 从清查清单撤下，(f) 里那半句改成「保留、不算进要改的三处」 · §6 补两个计数词（「四处净减」的枚举实列五项 · 「四条判据」实交付六条）· §1.2 的证人列删掉 `D21`（那一行没有那个词），并写明清单从树上读来、可复跑 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

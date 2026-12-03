@@ -323,9 +323,12 @@ export class SkeletonAssembler {
    *  `d1.md` would teach a naming rule no judgment holds. `N` also keeps the sample from resolving
    *  to whatever the first decision happens to be. Two sample rows need two distinct targets
    *  (one address per row), hence `N` and `M` — both are placeholders, not a rule: the engine
-   *  judges the directory nowhere and the file name nowhere. */
+   *  judges the directory nowhere and the file name nowhere. The target is wrapped in angle
+   *  brackets so it IS one of the shared placeholder forms: both link judgments skip a
+   *  placeholder, so a generated charter is not refused for naming a file that does not exist
+   *  yet — which is exactly what a suggestion must not do. */
   static #recordLink(marker: string): string {
-    return `[${marker}](docs/kairos/records/${marker.slice(0, 1).toLowerCase()}${marker.slice(1)}.md)`;
+    return `[${marker}](<docs/kairos/records/${marker.slice(0, 1).toLowerCase()}${marker.slice(1)}.md>)`;
   }
 
   /** One markdown section — the heading (probed), a blank, the body and a trailing blank. */

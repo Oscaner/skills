@@ -366,9 +366,10 @@ describe("a filled plan still declares its files", () => {
 /** The coordinate a filled overall is judged under — a charter names no parent. */
 const OVERALL_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
 
-/** The three record files the generated charter points at — the rows' addresses, one per
- *  row, exist and nothing else does. The sample targets carry a literal `N` (the directory is
- *  the convention, the file name is the author's), so this world answers exactly those. A record is never a document: the world holds no
+/** The generated charter points at no real record: its sample targets are placeholder-shaped
+ *  (`<...>`), which both link judgments skip — a suggestion must not resolve. This world
+ *  therefore holds no records at all, and the arm proves that a filled skeleton still closes
+ *  its contract with none of them present. A record is never a document: the world holds no
  *  `doc-type` for it, so it enters no scan. */
 const RECORD_PATHS = [
   "docs/kairos/records/dN.md",

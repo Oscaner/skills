@@ -140,7 +140,7 @@ class Loc {
 type RegistryRow = Required<Omit<RegistryElement, "skeleton">> & Pick<RegistryElement, "skeleton">;
 
 const OVERALL = [
-  // overall — the charter: its head block, its charter facets and its four tables.
+  // overall — the charter: its head block, its charter facets and its table sections.
   // Header block — YAML front-matter keys (a frontmatter-home anchor IS the
   // front-matter key name; the value patterns are scalar shapes, §2.3).
   {

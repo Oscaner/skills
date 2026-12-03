@@ -1208,7 +1208,7 @@ export class HollowInvariant extends Invariant {
     return [...this.#tableHollow(ctx), ...this.#taskHollow(ctx), ...this.#designHollow(ctx)];
   }
 
-  /** The overall's three tables: a present table section with zero data rows is hollow. */
+  /** The overall's table sections: one that is present with zero data rows is hollow. */
   #tableHollow(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "overall") return [];
     const findings: FindingDraft[] = [];

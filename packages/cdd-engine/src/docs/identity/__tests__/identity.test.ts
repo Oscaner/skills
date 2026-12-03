@@ -18,7 +18,10 @@
 //     their table, which mdast reports as no table node at all;
 //   · each column-sequence constant the judging face's table-shape arm judges a header by
 //     equals the columns its declaration spells — the constant is a reader of the
-//     declaration, never a second home for the column order.
+//     declaration, never a second home for the column order;
+//   · every table element whose value shape is one literal header line LOCATES that table on a
+//     clean fixture — the roster is derived from the registries, so a table that declares a
+//     header joins the arm without an edit here.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -29,6 +32,7 @@ import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
 import { DECISION_INDEX_COLUMNS, PHASE_INVENTORY_COLUMNS } from "../../judging/invariants.ts";
+import { SelectorEngine } from "../../judging/selectors.ts";
 import {
   type DesignGroup,
   docTypeParsers,
@@ -41,7 +45,12 @@ import { Projector } from "../project.ts";
 import { DOC_FACES, declaredRegistries, FaceMap, isLegalSlug } from "../registry.ts";
 import { SKILL_ANATOMY } from "../skill-anatomy.ts";
 import { Translator } from "../translate.ts";
-import { type DeclaredRegistries, DOC_TYPE_VALUES, type DocType } from "../types.ts";
+import {
+  type DeclaredRegistries,
+  DOC_TYPE_VALUES,
+  type DocType,
+  type RegistryElement,
+} from "../types.ts";
 
 /** The engine package root — the `src/**` scans' basis. */
 const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -329,6 +338,10 @@ const columnsOf = (anchor: string): string[] => {
  *  sequence, so the header has no literal copy here to drift from it. */
 const PHASE_HEADER = `| ${PHASE_INVENTORY_COLUMNS.join(" | ")} |`;
 
+/** The decision index's column header, joined from its own declared sequence — the same
+ *  construction as `PHASE_HEADER`, one table over. */
+const DECISION_HEADER = `| ${DECISION_INDEX_COLUMNS.join(" | ")} |`;
+
 describe("the index-based charter's declarations", () => {
   it("retires the graph surface and the charter's rejected-approaches section", () => {
     for (const retired of [
@@ -404,6 +417,120 @@ describe("the index-based charter's declarations", () => {
     // the drift reds here instead of shipping as an enforced order nothing declares.
     expect(columnsOf("Decision index columns")).toEqual([...DECISION_INDEX_COLUMNS]);
     expect(columnsOf("Phase inventory columns")).toEqual([...PHASE_INVENTORY_COLUMNS]);
+  });
+
+  it("pins the index table's header line at both declaration sites, from its column constant", () => {
+    // The index table's `Loc.table` selector and its value shape are two declarations of one
+    // header line. Nothing read the SELECTOR until this pin: a rename inside the selector's
+    // literal left `pnpm -C packages/cdd-engine exec vitest run src/docs` green while the new
+    // charter's `Decision index columns` located zero candidates and the `domain` face judged
+    // nothing on that table — silence, not a red.
+    expect(shapeOf("Decision index columns").test(DECISION_HEADER)).toBe(true);
+    expect(matchOf("Decision index columns").test(DECISION_HEADER)).toBe(true);
+  });
+});
+
+/** One column-line declaration: the table element, the document type declaring it, and the
+ *  header line its value shape spells. */
+interface ColumnLine {
+  readonly docType: DocType;
+  readonly element: RegistryElement;
+  readonly header: string;
+}
+
+/** The line a value shape spells when that shape is ONE literal header row: its two anchors
+ *  dropped and each punctuation escape restored to the character it stands for. Null when the
+ *  shape carries regex SYNTAX — a quantifier, an alternation, a class escape (`\s` · `\d`) or a
+ *  character class: those shapes judge a value, not a header row. */
+const headerLineOf = (valuePattern: string): string | null => {
+  if (!valuePattern.startsWith("^") || !valuePattern.endsWith("$")) return null;
+  const body = valuePattern.slice(1, -1);
+  let line = "";
+  for (let index = 0; index < body.length; index += 1) {
+    const character = body[index] as string;
+    if (character === "\\") {
+      const escaped = body[index + 1];
+      if (escaped === undefined || /[A-Za-z0-9]/.test(escaped)) return null;
+      line += escaped;
+      index += 1;
+      continue;
+    }
+    if (/[.*+?()[\]{}|^$]/.test(character)) return null;
+    line += character;
+  }
+  return line;
+};
+
+/** The roster of column-line declarations, DERIVED from the registries: every `table` element
+ *  whose value shape is one literal header line. A table that declares its header joins this
+ *  arm by being declared — no name is listed here, so the arm cannot fall behind the registry. */
+const columnLines = (): readonly ColumnLine[] =>
+  DOC_TYPE_VALUES.flatMap((docType) =>
+    declaredRegistries[docType].elements.flatMap((element) => {
+      const header = element.valuePattern === undefined ? null : headerLineOf(element.valuePattern);
+      if (element.selector.walk !== "table" || header === null) return [];
+      return [{ docType, element, header }];
+    }),
+  );
+
+/** The section heading a column locator scopes itself to, read off the registry's OWN heading
+ *  element: the parent location's match must be a declared section of that document type, so a
+ *  fixture cannot invent one and the two declarations cannot drift apart unnoticed. Null for a
+ *  root-scoped table, which needs no section to sit under. */
+const sectionLineOf = (line: ColumnLine): string | null => {
+  const { from } = line.element.selector;
+  if (from === "root") return null;
+  const section = declaredRegistries[line.docType].elements.find(
+    (candidate) =>
+      candidate.home === "section" &&
+      candidate.selector.walk === "heading" &&
+      candidate.selector.match === from.match,
+  );
+  if (section === undefined) {
+    throw new Error(
+      `${line.element.anchor}: its section is not a declared ${line.docType} heading`,
+    );
+  }
+  return section.anchor;
+};
+
+/** A conforming body for one declaration: the section it scopes itself to (when it has one),
+ *  the header line its value shape spells, and the delimiter row GFM needs for the run to BE a
+ *  table at all. */
+const fixtureOf = (line: ColumnLine): string => {
+  const cells = line.header.slice(1, -1).split("|").length;
+  const delimiter = `| ${Array.from({ length: cells }, () => "---").join(" | ")} |`;
+  const section = sectionLineOf(line);
+  return [...(section === null ? [] : [section, ""]), line.header, delimiter].join("\n");
+};
+
+/** The declaration-named roster: every `… columns` element. The two halves — the shape-derived
+ *  roster and the name-derived one — must name the same set, so a declaration whose header line
+ *  the reconstruction stopped reading reds here instead of shrinking the arm below silently. */
+const columnNamedElements = (): readonly string[] =>
+  DOC_TYPE_VALUES.flatMap((docType) =>
+    declaredRegistries[docType].elements
+      .filter((element) => element.anchor.endsWith(" columns"))
+      .map((element) => `${docType}/${element.anchor}`),
+  );
+
+describe("the column-line locatability arm", () => {
+  it("locates every declared header line's own table, on a fixture built from declarations", () => {
+    const roster = columnLines();
+    expect(roster.map((line) => `${line.docType}/${line.element.anchor}`)).toEqual(
+      columnNamedElements(),
+    );
+    for (const line of roster) {
+      const located = new SelectorEngine(MarkdownTree.parse(fixtureOf(line))).occurrences(
+        line.element.selector,
+      );
+      // Exactly one row: the header the declaration spells. A selector literal that drifted from
+      // it locates zero candidates — the silent state this arm exists to turn into a red.
+      expect(
+        located.map((node) => node.text),
+        `${line.docType}/${line.element.anchor}`,
+      ).toEqual([line.header]);
+    }
   });
 });
 

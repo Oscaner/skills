@@ -21,7 +21,7 @@ base: develop
 ### Task 1: 声明面与骨架的移除侧 —— 五个元素退役 · 索引与记录格入册 · 新 refKind
 
 #### Objective
-把规格 §4.1 的声明面一次落齐，并在**同一波**里删掉骨架对被退役元素的发射（否则 `#assertConsumed` 当场 throw）：退役 `## Dependency graph` 与三个 graph 元素、退役 `overall` 的 `## Rejected approaches`；`### 设计决策留存` 变换为 `## Decision index`（列 `#` / `决策` / `定案` / `状态` —— **决策侧没有独立的 `记录` 列**，地址住 `#` 格的链接里；`#` 格与相位 `记录` 格各两半、状态格是三词闭值集，`presence: recommended`），`Phase inventory` 添 `记录` 格并改表头字面量；`DOC_FACES.overall` 删两条、补一条。
+把规格 §4.1 的声明面一次落齐，并在**同一波**里删掉骨架对被退役元素的发射（否则 `#assertConsumed` 当场 throw）：退役 `## Dependency graph` 与三个 graph 元素、退役 `overall` 的 `## Rejected approaches`；`### 设计决策留存` 变换为 `## Decision index`（列 `#` / `决策` / `定案` / `状态` —— **决策侧没有独立的 `记录` 列**，地址住 `#` 格的链接里；`#` 格与相位 `记录` 格各两半（**宽定位 `/./` + 整格锚点的链接形状**，由 `domain` 面判）、状态格是三词闭值集（同样宽定位 + 锚点）、元素 `home: "section"` + 整格锚点标题，`presence: recommended`），`Phase inventory` 添 `记录` 格并改表头字面量；`DOC_FACES.overall` 删两条、补一条。
 
 #### Files
 packages/cdd-engine/src/docs/identity/ · packages/cdd-engine/src/docs/skeleton/
@@ -61,8 +61,9 @@ Task 1 的元素声明（形状声明在元素上）· 规格 §4.2 的六条判
 六条判据各一条夹具红在反面；`chainLinks` 的来源由两格变四格；`SiblingScanInvariant` 不为记录链接报红；直系条目禁令有机制而不是一句陈述
 
 #### Steps
+- 判据 2 的形状半 · 判据 3（状态）：走 §4.1 的第一类 —— 元素声明整格锚点的形状、选择器与值无关，由**既有 `DomainInvariant`** 判，不另起读原始格的机制 —— checkable: 夹具里 `记录` 格写成「见第 1 卷」红一条、状态值 `accepted（旧）` 红一条（锚点生效）
 - 判据 1（行形状 + 表头）：照 `ChangeHistoryRowShapeInvariant` 的形状参数化到表名与列声明，读**解析器的表记录**（`ctx.parsed.tables["Decision index"]` —— 它把被空行切断的续段并回同一条；不是 `MarkdownDocument.tables()` 的逐段视图），挂到 `## Decision index`；表头逐字节判四列（`#` · `决策` · `定案` · `状态`）；节缺席时不红 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/judging` 绿；夹具里删掉一格红一条、表头换一个列名红一条、整节缺席零 finding
-- 判据 2 的形状半 · 判据 3（状态）· 判据 4 的第一半（依赖格语法）：三条都读原始格文本、形状从声明取（判据 3 只判「值是不是那三个词之一」—— **不读第二个格、不查集合**（没有存在半）） —— checkable: 夹具里 `记录` 格写成「见第 1 卷」红一条；非法状态值红一条；一个不在三词闭值集里的状态值红一条（`superseded` 单独出现是**合法值**；没有第四种形态、没有存在半）；依赖格落在子句文法外红一条；一条合法 `depends-on P<n>（hard：<附注含 · >）` 零拒绝（回填产出的正是这种形，按 ` · ` 全局切分就会写坏它）
+- 判据 4 的第一半（依赖格语法）：走 §4.1 的第二类 —— 自由文本上的文法 declarable 不了，由一条读原始格的判据判，元素 `valuePattern` 降为定位 `^.+$`，且 **`domain` 面不再判这一列**（否则今天的箭头格会与判据 4 各报一条） —— checkable: 夹具里 一个不在三词闭值集里的状态值红一条（`superseded` 单独出现是**合法值**；没有第四种形态、没有存在半）；依赖格落在子句文法外红一条；一条合法 `depends-on P<n>（hard：<附注含 · >）` 零拒绝（回填产出的正是这种形，按 ` · ` 全局切分就会写坏它）
 - 解析面先补数据：`ChainPhase` 加 `recordCell`、`OverallParser.tables` 认 `## Decision index`（否则 `chainLinks` 读不到那两格）；再把两处 `记录` 格接进 `chainLinks`（一处扩展，`LinkShapeInvariant` 与 `FileExistenceInvariant` 共用），并给每条链接带来处（哪一格）以便同族判据豁免记录链接 —— checkable: 夹具里记录链接指向不存在的文件红一条、合法记录链接在 `sibling-scan` 上零 finding、指向根的子目录不红
 - 直系条目禁令另立一条：`记录` 格的解析目标若**直接躺在** `docs/kairos/{overalls,specs,plans}/` 下即红（同族与存在两条都不拦它）；判据 5（身份列唯一）· 判据 6（一条裁定一个地址）照 `PhaseIdUniqueInvariant` / `TaskIdUniqueInvariant` 的形状挂上 —— checkable: 夹具里直系条目红一条；两行同号红；两个决策指向同一文件红；`superseded-by` 的编号存在性不因编号重复而通过
 
@@ -87,6 +88,7 @@ Task 1 的列声明与表头字节 · 规格 §2.1「三份同批改」· §3.3(
 骨架行模板发新列名与新依赖文法、索引节出现在 `## Program charter` 之后；`docCharterAxes` 第 (1)(2)(3) 条按新形状改写、第 (5) 条逐字不动；两个技能文件的同步清单各删一项、四处计数词（含一处大写 `Four-table`）改成点名清单；README 双语整句改准；三个 writer 面写上同一条纪律；一条骨架臂
 
 #### Steps
+- 旧锚点 `### 设计决策留存` 的 face 行**保留**（legacy 声明），改名成 `## Decision index` 靠写作纪律不靠门 —— 否则旧宪章会靠祖先继承落成 `decision` 面、其下每行 `line-coordinate` 报红即被拒，与取 `recommended` 的理由矛盾
 - 改 `SkeletonAssembler.#phaseTable` 的行模板（`结论` 与 `记录` 两列、依赖格发子句文法），并让索引节出现在 `## Program charter` 之后 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/skeleton` 绿；生成的骨架逐字节含新表头，不含 `:::fill acceptance-criteria`；节序里 `## Decision index` 紧随 `## Program charter`
 - 补骨架臂：生成的 `overall` 骨架逐槽填满后，整份契约判它零 finding —— checkable: 该臂在把某一列的字节收紧一次后红、恢复后绿
 - 改 `docCharterAxes` 第 (1)(2)(3) 条（第 (5) 条不动）；两个技能文件各删清单里的一项、**四处**计数词改成点名清单（其中一处是大写开头）；README 双语那一整句按结论 / 记录地址 / 依赖格三处改准 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿；`pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/criteria.test.ts` 绿；`grep -c "Dependency graph" packages/cdd-engine/src/docs/judging/criteria.ts` 为 0；`grep -ric "four-table" packages/kairos/skills/ | grep -v ":0"` 零行；`grep -ic "dependency graph\|依赖图" packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md | grep -v ":0"` 零行（那一整句在 README 里是小写的 `the dependency graph` 与中文「依赖图」，大写形态今天零命中，按大写判是空判）
@@ -185,3 +187,4 @@ Task 5
 | v0.6 | 2026-12-03 | 评审 2 的签收轮（十条意见在 v0.4 已全部改对，本轮只核与签收，不重写已正确的段落）：两处残留同步补上 —— Task 1 的 Objective 仍写 `presence: optional`，与第 1 步和验收矛盾，改成 `recommended`；Task 2 的 `Files` 补上 `doc-parse.ts`（解析面 `ChainPhase.recordCell` 与 `OverallParser.tables` 的落点，不补则该步改到波次 `Files` 之外的文档）。Task 1 的 Objective 与 Produces 里残留的 `decision-id` 表述按 v0.5 一并删掉，`RefKind` 的成员集因此全篇一致 | Oscaner M. · Claude（cdd:docs-fix · 2026-12-03） |
 | v0.7 | 2026-12-03 | 跟规格 v0.19：决策侧**标记即地址**（`#` 格是链接，取消独立的 `记录` 列），Task 1 与 Task 4 同步；状态收成三个闭值集的词，判据 3 删掉「从状态格里解析编号」那条臂 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v0.8 | 2026-12-03 | 跟规格 v0.20：Task 1 补「解析器表记录 + `OVERALL_TABLE_NAMES` 同批登记」（否则新表半接入，且成为唯一「在席但零数据行」不报的表）；判据 1 写死读解析器的表记录、表头四列；判据 3 明确没有存在半；Task 5 的注册行回填补五列那一处 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
+| v0.9 | 2026-12-03 | 跟规格 v0.22：判据的机制按**形状的种类**分三路写清（闭值集 ⇒ 宽定位 + 锚点由 `domain` 判 · 自由文本文法 ⇒ 一条读原始格的判据 · 跨格事实 ⇒ 读原始行/列）；元素 `home: "section"` + 整格锚点标题；旧锚点的 face 行保留并写明理由 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |

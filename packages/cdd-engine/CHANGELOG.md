@@ -1,5 +1,31 @@
 # @oscaner-skills/cdd-engine
 
+## 4.27.0
+
+### Minor Changes
+
+- [#585](https://github.com/Oscaner/skills/pull/585) [`20a164b`](https://github.com/Oscaner/skills/commit/20a164baf1f2371592b55bca88c1b07071365132) Thanks [@Oscaner](https://github.com/Oscaner)! - The dispatch table's key domain is spelled once as a TYPE: `SLOT_WORDS` derives `SlotWord`, and both faces of `DispatchTable` key off it.
+  
+  - `env/process/host.ts` — `SLOT_WORDS` is the one spelling of the target-type words as a type, and `DispatchTable.review` / `DispatchTable.fix` both key their rows by the derived `SlotWord`. Both names stay module-local: the tuple is `DISPATCH`'s key domain, not the home of the target vocabulary (that home is the identity module's `TargetType`), so nothing outside this file keys off either. The value rows still spell their keys as literals: an `as const` table needs literal keys, and those rows are exactly what `satisfies DispatchTable` checks — deriving them would leave the check with nothing to check. A tuple word changed at the type face while the values keep the original now reds at that `satisfies`.
+  - `run/dispatch/frame-assembly.ts` — `REVIEW_SLOTS` / `FIX_SLOTS` keep their names and comments as PINS, one per keyed face, not a second copy of the rows. A target-type word added to the vocabulary and missing from the table now fails at the pin instead of at the index below — the error's location moves, it is not covered, and a word dropped from the vocabulary passes both sides.
+  - The leaf property is unchanged: `env/process/host.ts` still imports nothing, so the host contract stays replaceable without dragging the identity vocabulary in.
+
+- [#584](https://github.com/Oscaner/skills/pull/584) [`b6fcd54`](https://github.com/Oscaner/skills/commit/b6fcd54560de60553a5495bbe3b99f6694f70259) Thanks [@Oscaner](https://github.com/Oscaner)! - The fix dispatch face answers: `DISPATCH` gains a `fix` row set keyed by the target type, and `dispatchSlotOf` becomes exhaustive over the round phases — the fall-through `return null` retires because every phase now has an answer.
+  
+  - `DISPATCH.fix` — the code-fix group (`wave` · `branch`) points at `mattpocock-skills:diagnosing-bugs`; the docs-fix group (the document targets) answers an explicit `none`, so "this target's fix face carries no reference" is a value rather than the absence of a face. The row type is its own discriminated union, not the review row's ref-only shape.
+  - `REF_KEYS` gains `mattpocock-skills:diagnosing-bugs`; the install roster is unchanged, since the key's namespace is an already-declared row.
+  - Code-fix child prompts now open their single positional with the debugging discipline's per-harness form; docs-fix prompts are byte-identical to before.
+  - Both existing exercise arms widen to the new rows: the orphan-slot arm covers the fix rows, and the per-harness roster derives its members from the fix face's referenced group as well.
+  - The prose that explained the retirement changes with it — the dispatch table's comment, the slot resolution's comment and its caller's doc comment, the assembly pin's file header, its inline comment and its test title — each now states the surviving rule: the fix face carries a reference on the node targets and none on the document targets.
+
+- [#584](https://github.com/Oscaner/skills/pull/584) [`2962af6`](https://github.com/Oscaner/skills/commit/2962af678dd82031984b6a4106b3a3110a04cbd8) Thanks [@Oscaner](https://github.com/Oscaner)! - `--round` retires: the flag had no reader, and a flag nothing reads teaches its readers that it does something.
+  
+  - The declaration's both sides go together — the argv channel's row and the `review` key set's entry that referenced it. The existing channel-closure arm guards the pair: leaving either side alone turns it red, because an orphan channel row and a key naming no row are the same defect from opposite directions.
+  - The parse face changes from silent to loud: a call carrying the flag used to be accepted with its value discarded, and now exits non-zero with a usage refusal that names `--round`. That half is what a consumer is most likely to meet.
+  - The publish face follows: the shipped README's option example names a declared key instead (`--recover`), in both languages, so the two stay the same shape.
+  
+  The round and its attempt stay ledger-derived — `--round` never fed them, which is why deleting it costs no capability.
+
 ## 4.26.0
 
 ### Minor Changes

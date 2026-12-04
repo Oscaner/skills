@@ -1468,9 +1468,11 @@ export class AdvanceReads implements LifecycleReads {
   // -------------------------------------------------------------------------
 
   /** The tree's occupancy as the gate's row reads it — the same three states, with the
-   *  record's own target facts folded to their names. */
+   *  record's own target facts folded to their names. The `absent` arm carries the carrier
+   *  fact through unchanged: a record that never landed still left one behind, and the gate
+   *  has no other way to tell that tree from a free one. */
   static #inflightOf(state: InFlightState): PreFlightContext["inflight"] {
-    if (state.kind === "absent") return { kind: "absent" };
+    if (state.kind === "absent") return { kind: "absent", locked: state.locked };
     if (state.kind === "corrupt") return { kind: "corrupt", locked: state.locked };
     return {
       kind: "held",

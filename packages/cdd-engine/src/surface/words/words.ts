@@ -218,11 +218,13 @@ export interface CheckedWords {
   readonly skipped: Readonly<Record<SkipReason, string>>;
   /** The `plan-ledger` gate row's plan-ahead info (`{count}` fill slot). */
   readonly planAhead: string;
-  /** The in-flight gate row's five state words. The fourth state (a stale holder whose
+  /** The in-flight gate row's six state words. The fourth state (a stale holder whose
    *  target is gone) does NOT ride a row of its own: it renders through
-   *  `inFlight.targetGone`, and a sixth row here would be a second spelling of it. */
+   *  `inFlight.targetGone`, and a row here would be a second spelling of it. `carrierOnly`
+   *  is a different fact, not that state's second spelling: the record is absent while its
+   *  carrier still stands, so the tree is neither free nor unreadable. */
   readonly inFlight: Readonly<
-    Record<"free" | "held" | "stale" | "corruptLocked" | "corruptUnlocked", string>
+    Record<"free" | "carrierOnly" | "held" | "stale" | "corruptLocked" | "corruptUnlocked", string>
   >;
 }
 
@@ -527,6 +529,8 @@ export const WORDS = {
     planAhead: "plan-ledger: info (plan leads ledger by {count} tasks)",
     inFlight: {
       free: "free — no dispatch holds this tree",
+      carrierOnly:
+        "carrier-only — the lock carrier stands with no record behind it (re-run with --cutover to take it over)",
       held: "held — pid {pid}",
       stale: "stale holder — pid {pid} (re-run with --cutover to take over)",
       corruptLocked: "unreadable record — lock on disk",

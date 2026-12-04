@@ -217,7 +217,7 @@ const contextOf = (over: Partial<PreFlightContext> = {}): PreFlightContext => ({
   op: "implement",
   cycle: 1,
   attempt: 1,
-  inflight: { kind: "absent" },
+  inflight: { kind: "absent", locked: false },
   graph: null,
   planLedger: null,
   doc: null,
@@ -918,6 +918,39 @@ describe("the three takeover legs", () => {
     ).toEqual({
       kind: "structure",
     });
+  });
+});
+
+describe("the in-flight row's two absences", () => {
+  /** One checked reading of the in-flight row, as the gate renders it. */
+  const readingOf = (verdict: PreFlightVerdict): unknown =>
+    verdict.checked.find((row) => row.row === "in-flight")?.reading;
+
+  it("reads `carrier-only` for a record absent while its carrier stands, and `free` without one", async () => {
+    // ONE fixture, two cells: only the carrier's presence differs, so the pair separates
+    // "the tree is free" from "a dispatch left its mark". `free` claims no dispatch holds the
+    // tree; a standing lock carrier is exactly the trace that refuses to say so.
+    const carrierOnly = await fixture().gate.vet(
+      contextOf({ inflight: { kind: "absent", locked: true } }),
+    );
+    expect(carrierOnly.ok).toBe(true);
+    expect(readingOf(carrierOnly)).toEqual({ kind: "in-flight", state: "carrier-only" });
+    const free = await fixture().gate.vet(
+      contextOf({ inflight: { kind: "absent", locked: false } }),
+    );
+    expect(free.ok).toBe(true);
+    expect(readingOf(free)).toEqual({ kind: "in-flight", state: "free" });
+  });
+
+  it("still refuses no absence — the carrier reading changes the word, not the door", async () => {
+    // The gate judges occupancies, not residue: an absent record passes with or without a
+    // carrier behind it, and the takeover flag is not what lifts it. The word's own reader is
+    // the `checked:` face, so this pair pins the door against a second refusal.
+    const carrierOnly = await fixture().gate.vet(
+      contextOf({ inflight: { kind: "absent", locked: true } }),
+    );
+    expect(carrierOnly.gate).toBeUndefined();
+    expect(carrierOnly.reason).toBeUndefined();
   });
 });
 

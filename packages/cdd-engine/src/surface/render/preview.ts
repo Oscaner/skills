@@ -103,10 +103,14 @@ export class Preview {
     ];
   }
 
-  /** The held block — the lock row (or none for a dead record), the corrupt-lock sentence,
-   *  then the checked rows at the tail. */
+  /** The held block — the lock row (or none when the tree claims no holder), the corrupt-lock
+   *  sentence, then the checked rows at the tail. A record that read DEAD and a record that is
+   *  absent while its carrier stands are the same answer here: neither names a holder, so the
+   *  identity row has nothing to say and the `checked:` row speaks alone. An absence with no
+   *  carrier behind it still prints the free row — not every absence is a holder's ghost. */
   heldBlock(verb: string, state: InFlightState, checked: readonly CheckedRow[]): readonly string[] {
-    const dead = state.kind === "held" && !state.alive;
+    const dead =
+      (state.kind === "held" && !state.alive) || (state.kind === "absent" && state.locked);
     const rows = [this.#header(verb)];
     // A dead record names a holder that is gone: the identity row and the takeover hint say the
     // same thing the `checked:` row says, so neither is printed here.

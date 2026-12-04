@@ -581,8 +581,9 @@ export class Cli {
 
   /** The held sentence of one occupancy — the holder's own report with the word table's
    *  slots filled, the stale word for a record that reads DEAD (the fourth state's line when a
-   *  target fact is gone), the corrupt-lock row when the record could not be read, or the free
-   *  sentence when nothing claims the tree. */
+   *  target fact is gone), the corrupt-lock row when the record could not be read, the
+   *  `carrier-only` word when the record is absent while its carrier still stands (something
+   *  claims the tree, so it is not free), or the free sentence when nothing claims it. */
   #heldReport(state: InFlightState): string {
     if (state.kind === "held") {
       const record = state.record;
@@ -598,7 +599,8 @@ export class Cli {
       });
     }
     if (state.kind === "corrupt") return this.words.refusalReason("corrupt-record");
-    return this.words.checkedWords().inFlight.free;
+    const inFlight = this.words.checkedWords().inFlight;
+    return state.locked ? inFlight.carrierOnly : inFlight.free;
   }
 
   /** A refused dispatch — the structure leg's own channel or the line leg's one line, its

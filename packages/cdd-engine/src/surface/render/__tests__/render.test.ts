@@ -1324,6 +1324,17 @@ describe("the preview", () => {
     expect(gone).toEqual(dead);
   });
 
+  it("prints no identity row for a record absent while its carrier stands — and the free row without one", () => {
+    // The tree claims no HOLDER either way, so the identity row has nothing to name; the two
+    // absences still differ. With the carrier on disk the block is byte-identical to a dead
+    // record's — the lock row would name a holder that does not exist — while a bare absence
+    // prints the free row: not every absence is a holder's ghost.
+    const carrierOnly = preview.heldBlock("implement", { kind: "absent", locked: true }, []);
+    expect(carrierOnly).toEqual(["cdd implement: preview (no repo changes)", "checked:"]);
+    const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
+    expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
+  });
+
   it("appends the corrupt-lock sentence after the lock row when the lock is still on disk", () => {
     const rows = preview.heldBlock("implement", { kind: "corrupt", locked: true }, []);
     expect(rows.slice(0, 3)).toEqual([

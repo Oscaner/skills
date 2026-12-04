@@ -119,10 +119,11 @@ describe("the refusal sets", () => {
 });
 
 describe("the checked face", () => {
-  it("carries the five in-flight state rows", () => {
+  it("carries the six in-flight state rows", () => {
     const rows = WORDS.checked.inFlight;
     expect(Object.keys(rows)).toEqual([
       "free",
+      "carrierOnly",
       "held",
       "stale",
       "corruptLocked",

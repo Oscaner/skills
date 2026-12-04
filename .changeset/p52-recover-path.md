@@ -28,7 +28,11 @@ dispatch refusal and the preview read one answer.
   two faces a dispatch and a preview reach, and both read the same `InFlight.inspect` answer;
   the structure leg prints through the same dead-holder sentence (`Cli#heldReportOf`), the
   stale word has one filler (`Words#inFlightStale`), and the lock layer gains no liveness read.
-  A live holder keeps its identity sentence on every face.
+  A live holder keeps its identity sentence on every face. A record that is absent while its
+  carrier still stands is a state of its own: the `checked:` row prints `carrier-only` instead
+  of `free` — `free` is left for a tree no dispatch claims — so a preview over that tree takes
+  the held face and prints no `would record:` row, and the real dispatch's refusal says the same
+  thing with the flag it takes to clear the residue.
 - **The retired promise leaves the source.** No comment in `run/gate/authority.ts` or
   `run/dispatch/` says a killed round is folded into the ledger any more, each deleted half is
   replaced by the shape that holds, and the `COUNTER_ZERO` note states the truth again now that

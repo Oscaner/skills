@@ -1214,6 +1214,29 @@ describe("the pre-dispatch refusals", () => {
     expect(dispatched.checked).toEqual(preview.checked);
   });
 
+  it("routes a carrier-only tree to the held face, and a bare absence to the pass face", async () => {
+    // A record that never landed but left its carrier behind is the tree the `carrier-only`
+    // word names: the structure leg passes (no holder to refuse), yet the tree is not free.
+    // The preview routes it to the held face — `would record:` never claims a tree something
+    // still holds — and the `checked:` row it prints is that exact reading.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    mkdirSync(Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE)), {
+      recursive: true,
+    });
+    const carrierOnly = await fx.run.previewOf(waveRequest());
+    expect(carrierOnly.kind).toBe("held");
+    if (carrierOnly.kind !== "held") return;
+    const row = carrierOnly.checked.find((checked) => checked.row === "in-flight");
+    expect(row?.reading).toEqual({ kind: "in-flight", state: "carrier-only" });
+    // The paired half: the SAME tree with the carrier removed is free, so the preview is the
+    // pass face. The route condition is the carrier fact, not the absence.
+    rmSync(Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE)), {
+      recursive: true,
+    });
+    expect((await fx.run.previewOf(waveRequest())).kind).toBe("pass");
+  });
+
   it("returns the write failure of the brief landing untouched", async () => {
     const fx = fixture();
     oneTaskPlan(fx);

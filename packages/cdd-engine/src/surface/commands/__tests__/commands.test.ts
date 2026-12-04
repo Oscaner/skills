@@ -702,6 +702,52 @@ describe("the exit-code table", () => {
     expect(harness.stdout.split(stale)).toHaveLength(2);
   });
 
+  it("names a carrier-only hold with its own word — never `free`, never a `lock:` row", async () => {
+    // One fixture, two absences: only `locked` differs, so the pair separates "a dispatch left
+    // its mark" from "the tree is free". `#heldReport`'s absent arm is where that choice
+    // lives, and the cheapest wrong implementation — a one-line `return carrierOnly` — leaves
+    // the second arm red while every other reader still passes.
+    const inFlight = WORDS.checked.inFlight;
+    const preview = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        {
+          preview: {
+            kind: "held",
+            state: { kind: "absent", locked: true },
+            checked: [{ row: "in-flight", reading: { kind: "in-flight", state: "carrier-only" } }],
+          },
+        },
+      ),
+    });
+    expect(
+      await preview.cli.run(["implement", "--tasks", "1", "--plan", "p.md", "--dry-run"]),
+    ).toBe(1);
+    // The state has ONE home in the output — the `checked:` row — exactly as a dead record's
+    // does: no `lock:` row (there is no holder to name) and no `would record:` claim.
+    expect(preview.stdout).toContain(inFlight.carrierOnly);
+    expect(preview.stdout.split(inFlight.carrierOnly)).toHaveLength(2);
+    expect(preview.stdout).not.toContain("would record:");
+    expect(preview.stdout).not.toContain("  lock:");
+
+    const dispatch = async (locked: boolean): Promise<string> => {
+      const harness = new Harness({
+        run: stubRun(
+          { advance: [], preview: [] },
+          { advance: { kind: "held", state: { kind: "absent", locked }, checked: [] } },
+        ),
+      });
+      await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
+      return harness.stderr;
+    };
+    const carried = await dispatch(true);
+    expect(carried).toContain(inFlight.carrierOnly);
+    expect(carried).not.toContain(inFlight.free);
+    const free = await dispatch(false);
+    expect(free).toContain(inFlight.free);
+    expect(free).not.toContain(inFlight.carrierOnly);
+  });
+
   it("chooses the structure leg's channel per row — anchored, bare, and the no-row gap", async () => {
     // The anchor is ONE judgment over the verdict's row, so all three kinds read through the
     // same shell: a row `CDD_BLOCKED_GATES` names keeps the anchor, `graph` keeps its own bare

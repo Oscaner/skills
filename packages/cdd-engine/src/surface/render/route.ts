@@ -217,8 +217,10 @@ export class RouteRenderer {
     return "";
   }
 
-  /** The in-flight row's five words. The fourth state is the in-flight family's own naked
-   *  line (the same renderer the board and the preview read), never a sixth word here. */
+  /** The in-flight row's six words. The fourth state is the in-flight family's own naked
+   *  line (the same renderer the board and the preview read), never a seventh word here;
+   *  `carrier-only` IS the sixth — a record absent while its carrier stands — so it maps to
+   *  the table's own row rather than riding the target-gone fallback. */
   static #inFlightWord(
     words: Words,
     state: InFlightWord,
@@ -227,6 +229,7 @@ export class RouteRenderer {
   ): string {
     const checked = words.checkedWords().inFlight;
     if (state === "free") return checked.free;
+    if (state === "carrier-only") return checked.carrierOnly;
     if (state === "held") return checked.held.replace("{pid}", String(pid ?? 0));
     if (state === "stale") return words.inFlightStale(pid ?? 0);
     if (state === "corrupt-locked") return checked.corruptLocked;

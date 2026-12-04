@@ -744,6 +744,14 @@ export class Run {
         ? { kind: "held", state: holding, checked: verdict.checked }
         : { kind: "blocked", verdict, checked: verdict.checked };
     }
+    // The `carrier-only` reading — a record absent while its carrier still stands — passes the
+    // structure leg (there is no holder to refuse), but the tree is not free: the preview
+    // routes it to the held face so `would record:` never claims a tree something still holds.
+    // The route reads the checked face the gate just produced, never the occupancy a second
+    // time, so the route and the `checked:` row cannot name different states.
+    if (Run.#carrierOnly(verdict.checked)) {
+      return { kind: "held", state: holding, checked: verdict.checked };
+    }
     const refused = this.#lifecycle.lineRefusalOf(frame);
     if (refused !== null) {
       return {
@@ -783,6 +791,18 @@ export class Run {
       // table, and neither face judges a reference the other did not.
       refs: this.#stepReads.refsOf(frame),
     };
+  }
+
+  /** Whether the checked face names the `carrier-only` state — the record is absent while its
+   *  carrier still stands. Read off the reading the gate produced, so the preview's route and
+   *  the `checked:` row it prints can never disagree about one tree. */
+  static #carrierOnly(checked: readonly CheckedRow[]): boolean {
+    return checked.some(
+      (row) =>
+        row.row === "in-flight" &&
+        row.reading.kind === "in-flight" &&
+        row.reading.state === "carrier-only",
+    );
   }
 
   /** The board's three declared cells, read off the fact layer alone. The four failure arms

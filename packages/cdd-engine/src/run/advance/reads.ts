@@ -481,7 +481,7 @@ export class AdvanceReads implements LifecycleReads {
       op: AdvanceReads.#opOf(frame),
       cycle: frame.round,
       attempt: frame.attempt,
-      ...(frame.recover ? { recover: true } : {}),
+      ...(frame.cutover ? { cutover: true } : {}),
       inflight: AdvanceReads.#inflightOf(holding),
       graph: frame.graph,
       planLedger: this.#planLedgerOf(frame),
@@ -722,9 +722,24 @@ export class AdvanceReads implements LifecycleReads {
     return `${REFS_LABEL} ${new ReferenceTable({ world: this.#o.world, text }).table()}`;
   }
 
-  /** Whether the tree carries a stale record naming the round this frame dispatches. */
-  stale(frame: FrameFacts, holding: InFlightState): boolean {
-    if (holding.kind !== "held" || holding.alive) return false;
+  /** Whether the tree holds a record a dispatch may take over — the authorization's own fact,
+   *  answered off the state's three arms: a record that reads DEAD (written by a holder that is
+   *  gone), a record that cannot be READ at all, and a leftover carrier with no record behind
+   *  it. Identity takes no part: a dead record naming another round is still takeable, and only
+   *  the counter asks which round it named (`namesThisRound`). A LIVE holder answers false — the
+   *  one reading this leg never crosses. */
+  takeable(holding: InFlightState): boolean {
+    if (holding.kind === "held") return !holding.alive;
+    if (holding.kind === "corrupt") return true;
+    return holding.locked;
+  }
+
+  /** Whether a standing record NAMES the round this frame dispatches — the four identity cells
+   *  all equal. The answer decides one thing only: whether taking that record over is this
+   *  round's abort, so the killed attempt lands on the counter that names it. It authorizes
+   *  nothing; a record of another round is taken over all the same. */
+  namesThisRound(frame: FrameFacts, holding: InFlightState): boolean {
+    if (holding.kind !== "held") return false;
     const record = holding.record;
     return (
       record.slug === frame.slug &&
@@ -1267,7 +1282,7 @@ export class AdvanceReads implements LifecycleReads {
    *  (`<line>-review-<cycle>[-a<attempt>].json`, the child's own draft) unless the finalized
    *  `.c<cycle>` sibling is on the disk face, which then wins as the round's answer. The
    *  FINAL-only spelling this read used to answer made a workspace recoverable in the shipped
-   *  engine (`--recover`'s draft-with-no-record state) read as an absent carrier here — a
+   *  engine (`--cutover`'s draft-with-no-record state) read as an absent carrier here — a
    *  repair the engine cannot perform, because the bytes are on disk under the name it reads.
    *  It never carries the asking dispatch's attempt: a fix retried at attempt 2 would otherwise
    *  ask for an `-a2` name the cycle's review never wrote, and a cycle with no review record
@@ -1464,6 +1479,8 @@ export class AdvanceReads implements LifecycleReads {
       startedAt: state.record.startedAt,
       wave: state.record.wave,
       slug: state.record.slug,
+      cycle: state.record.cycle,
+      attempt: state.record.attempt,
       alive: state.alive,
       targetGone: state.targetGone.map(String),
     };

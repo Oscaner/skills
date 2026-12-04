@@ -23,12 +23,13 @@
 // refusal fact a finished tree can no longer justify; the ABNORMAL end (a non-zero child
 // exit, a kill, a timeout, an uncaught throw) drops the lock ALONE and leaves the record
 // standing as the postmortem fact both shipped readers need — the board's `in-flight:` row
-// names the dead holder, and the `--recover` path takes the record over. The takeover clears
+// names the dead holder, and the `--cutover` path takes the record over. The takeover clears
 // the carrier and removes the record; it books no round. A round is booked when and only
 // when the body returned (see `occupy`), so a killed attempt leaves no wave row — its count
-// is the `aborts` seam below, written on the takeover path before the child exists. No
-// ending may leave the lock carrier behind: a handle that outlived its round holds a carrier
-// nothing will release.
+// is the `aborts` seam below, written on the takeover path before the child exists, and only
+// when the taken record NAMED this round (`booksAbort`; the identity decides the count, never
+// the authorization). No ending may leave the lock carrier behind: a handle that outlived its
+// round holds a carrier nothing will release.
 //
 // `release`'s expiry criterion is the STATION NAME: only a `standing` record whose station
 // is `in-flight` is cleared — a refusal about another row belongs to another occasion, and
@@ -95,8 +96,9 @@ export type InFlightBody = Omit<InFlightRecord, "startedAt">;
 
 /** The three states of a judgment-time read of the record. */
 export type InFlightState =
-  /** Nothing on disk — no dispatch claims the tree. */
-  | { readonly kind: "absent" }
+  /** No record on disk. `locked` is the leftover lock carrier: with no record behind it, that
+   *  carrier is the only trace of a dispatch — residue, and a record a takeover may sweep. */
+  | { readonly kind: "absent"; readonly locked: boolean }
   /** A readable record stands; `alive` folds an unreadable start time to `true` (a
    *  takeover is never authorized by a fact that could not be read), and `targetGone`
    *  names the record's own target facts that read out missing. */
@@ -126,8 +128,12 @@ export type RoundEnding = "normal" | "abnormal";
  *  by omission, and the two endings are not interchangeable (one leaves a postmortem fact,
  *  the other removes it). */
 export interface OccupyOptions<T> {
-  /** The explicit takeover, threaded from the gate's authorization. */
-  readonly recover?: boolean;
+  /** The liveness authorization — the gate's answer to "this record does not read as a LIVE
+   *  holder". It ALONE decides whether the standing record is taken over. */
+  readonly authorized: boolean;
+  /** Whether a record the takeover removed NAMED this round. Identity's one job: it decides
+   *  whether the killed attempt lands on the abort counter, never whether it is taken over. */
+  readonly booksAbort: boolean;
   /** The caller's ending judgment over the body's own value. */
   readonly ending: (value: T) => RoundEnding;
 }
@@ -173,9 +179,9 @@ type RecordRead =
   | { readonly kind: "corrupt" }
   | { readonly kind: "absent" };
 
-/** How one takeover step ended: `dead` took over a record that read out stale (a killed
- *  round, counted), while `swept` cleared a leftover carrier with no stale record behind it
- *  (residue, not a round), and `none` found nothing stale to clear. */
+/** How one takeover step ended: `dead` took over a record that read out dead (a killed
+ *  round, counted), while `swept` cleared a leftover carrier or an unreadable record (residue,
+ *  not a round), and `none` found nothing to clear. */
 type TakeoverEnd = "dead" | "swept" | "none";
 
 /**
@@ -241,7 +247,9 @@ export class InFlight {
         targetGone: this.#targetGone(read.record),
       };
     }
-    if (read.kind === "absent") return { kind: "absent" };
+    if (read.kind === "absent") {
+      return { kind: "absent", locked: existsSync(Lock.carrierOf(this.path())) };
+    }
     return { kind: "corrupt", locked: existsSync(Lock.carrierOf(this.path())) };
   }
 
@@ -251,14 +259,19 @@ export class InFlight {
    *  (zero write) so the refusal names a holder instead of a mystery lock. */
   async acquire(
     record: InFlightRecord,
-    options: { readonly recover?: boolean } = {},
+    options: { readonly authorized: boolean; readonly booksAbort: boolean },
   ): Promise<AcquireOutcome> {
     this.#root.ensure();
     // The takeover's own count is written HERE — on the path that clears a killed attempt's
     // record and before the child exists — because a round the harness abort kills never
-    // returns: the booking that follows the body would never run for it. A takeover that
-    // finds only residue counts nothing (nothing was killed for it to book).
-    if (options.recover === true && (await this.#takeOverStale()) === "dead") this.#aborts();
+    // returns: the booking that follows the body would never run for it. AUTHORIZATION is the
+    // liveness answer alone (a dead record, an unreadable one, a carrier with no record); the
+    // count is a second question — did the record name THIS round — so a dead record of
+    // another round is swept without counting. A takeover that finds only residue counts
+    // nothing either (nothing was killed for it to book).
+    if (options.authorized && (await this.#takeOverStale()) === "dead" && options.booksAbort) {
+      this.#aborts();
+    }
     const standing = await this.inspect();
     if (standing.kind === "held" && standing.alive) {
       return { kind: "held", record: standing.record };
@@ -328,12 +341,13 @@ export class InFlight {
     this.#refusal.clear();
   }
 
-  /** The explicit takeover's own step — a dead holder, a corrupt record with a leftover
-   *  lock, or a lock remnant with no record. A LIVE holder is never displaced (the lock
-   *  then refuses the acquisition). Whether a takeover is authorized at all is the gate's
-   *  judgment (`run/gate/authority.ts`), which the caller threads in as `recover`. The
-   *  answer names which of the three closings happened, so the counter is written for the
-   *  dead RECORD alone: sweeping residue is not a killed attempt. */
+  /** The explicit takeover's own step — a dead holder, an unreadable record, or a lock
+   *  remnant with no record. A LIVE holder is never displaced (the lock then refuses the
+   *  acquisition). Whether a takeover is authorized at all is the gate's judgment
+   *  (`run/gate/authority.ts`), which the caller threads in as `authorized`; whether it counts
+   *  as an abort is the caller's `booksAbort`. The answer names which of the three closings
+   *  happened, so the counter is written for the dead RECORD alone: sweeping residue is not a
+   *  killed attempt. */
   async #takeOverStale(): Promise<TakeoverEnd> {
     const read = this.#readRecord();
     if (read.kind === "ok") {

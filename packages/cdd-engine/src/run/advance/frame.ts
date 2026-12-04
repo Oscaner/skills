@@ -104,9 +104,9 @@ export interface FrameRequest {
   readonly plan?: string;
   /** `--spec`, verbatim. */
   readonly spec?: string;
-  /** The explicit takeover flag. It never crosses a live holder — the gate's own in-flight
-   *  row decides that. */
-  readonly recover?: boolean;
+  /** The explicit takeover flag. It authorizes a takeover of a record that does not read as a
+   *  LIVE holder — the gate's own in-flight row and the liveness read decide that. */
+  readonly cutover?: boolean;
   /** `--reviews`, verbatim (the fix face's requesting carrier). The flag's VALUE alone: which
    *  carrier the round actually reads is the three-branch priority
    *  (`AdvanceReads#reviewsPathOf`), so this assembly decides nothing about it. */
@@ -193,7 +193,7 @@ export interface FrameScene {
   /** The command word the caller typed. */
   readonly command: string;
   /** Whether the explicit takeover flag was given. */
-  readonly recover: boolean;
+  readonly cutover: boolean;
   /** The `--reviews` value the caller named, projected onto the repository basis; null when
    *  the request named none. The fix face's requesting carrier — carried, never interpreted
    *  here. */
@@ -366,7 +366,7 @@ export class Frame {
     const key = this.#keyOf(request.type, taskIds.ids, graph);
     const scene: FrameScene = {
       command: request.command,
-      recover: request.recover === true,
+      cutover: request.cutover === true,
       reviews:
         request.reviews === undefined ? null : String(this.#reads.root.callerPath(request.reviews)),
       type: request.type,

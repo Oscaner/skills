@@ -5,8 +5,9 @@
 // home — its quoted rows ARE the release form, which is where a ban word legitimately lives.
 //
 // Two further legs ride beside the ban scan:
-//   · the takeover flag's hard cut — `--recover` replaced `--steal-stale`, and the retired
-//     lexeme appears nowhere on the source plane but a test's own negative assertion;
+//   · the takeover flag's hard cut — the current spelling is the only one the rows carry, and
+//     the two retired lexemes (`--steal-stale`, `--recover`) appear nowhere on the source
+//     plane but a test's own negative assertion;
 //   · the fourth state's row has ONE renderer — no face reads the row's cells instead of
 //     asking the table's renderer, so the sentence cannot be assembled in two places.
 //
@@ -90,7 +91,7 @@ describe("the engine-literal word-face audit", () => {
   });
 });
 
-describe("the takeover flag's hard cut — `--recover` replaced `--steal-stale`, zero alias", () => {
+describe("the takeover flag's hard cut — one spelling, zero alias", () => {
   it("renders the hint rows under the current spelling", () => {
     const words = new Words({ clock: new Clock(() => 0) });
     const rows = [
@@ -101,13 +102,15 @@ describe("the takeover flag's hard cut — `--recover` replaced `--steal-stale`,
       words.inFlightTargetGone([...TARGET_FACTS]),
     ];
     for (const row of rows) {
-      expect(row).toContain("--recover");
+      expect(row).toContain("--cutover");
       expect(row).not.toContain("--steal-stale");
+      expect(row).not.toContain("--recover");
     }
   });
 
-  it("leaves the retired lexeme nowhere on the source plane", () => {
+  it("leaves both retired lexemes nowhere on the source plane", () => {
     expect(scanHits("--steal-stale")).toEqual([]);
+    expect(scanHits("--recover")).toEqual([]);
   });
 });
 

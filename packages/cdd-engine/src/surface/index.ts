@@ -573,6 +573,8 @@ export class Cli {
       command: holding.command,
       startedAt: holding.startedAt,
       wave: holding.wave,
+      cycle: holding.cycle,
+      attempt: holding.attempt,
       slug: holding.slug,
     });
   }
@@ -590,6 +592,8 @@ export class Cli {
         command: record.command,
         startedAt: record.startedAt,
         wave: record.wave,
+        cycle: record.cycle,
+        attempt: record.attempt,
         slug: record.slug,
       });
     }

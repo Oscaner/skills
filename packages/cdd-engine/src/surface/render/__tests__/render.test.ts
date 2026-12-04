@@ -174,7 +174,7 @@ const NO_FACTS: BoardFacts = { orphans: [], crashed: [], refusal: { kind: "absen
 const boardValue = (over: Partial<BoardValue> = {}): BoardValue => ({
   slug: "p9",
   rows: [
-    { kind: "in-flight", state: { kind: "absent" } },
+    { kind: "in-flight", state: { kind: "absent", locked: false } },
     { kind: "next", hop: FIX_HOP },
     docRow("plan"),
   ],
@@ -595,6 +595,8 @@ describe("the route face — one assembly point", () => {
         startedAt: 0,
         wave: "1",
         slug: "p9",
+        cycle: 1,
+        attempt: 1,
         alive: true,
         targetGone: [],
       },
@@ -620,7 +622,7 @@ describe("the route face — one assembly point", () => {
   });
 
   it("renders the no-row verdict as the declared double-gap sentence, never `undefined`", () => {
-    // The double-gap takeover — `--recover` on a clean tree with no record to take over and no
+    // The double-gap takeover — `--cutover` on a clean tree with no record to take over and no
     // reopen request. The structure leg PASSED, so the verdict carries no row: a LEGAL input,
     // which is why `undefined` is a declared arm of the row read rather than a default.
     const doubleGap: PreFlightVerdict = { ok: true, order: ["tree-clean"], checked: [] };
@@ -628,7 +630,7 @@ describe("the route face — one assembly point", () => {
     // The word table owns the whole sentence (the `cdd <verb>:` anchor belongs to the
     // surface's `cdd <verb>:` branch, so the cell starts at the command word).
     expect(body).toBe(words.refusalWords().doubleGap);
-    expect(body.startsWith("cannot dispatch --recover")).toBe(true);
+    expect(body.startsWith("cannot dispatch --cutover")).toBe(true);
     expect(body).not.toContain("undefined");
     // The NEIGHBOUR arm: a verdict that carries a row keeps its own row bytes and never takes
     // this cell — a row that refused is not a takeover the tree could not authorize.
@@ -721,7 +723,7 @@ describe("the board", () => {
     const notes = ["the guard is missing", "the guard is missing twice"];
     const value = boardValue({
       rows: [
-        { kind: "in-flight", state: { kind: "absent" } },
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
         waveRow([1], false, true, [round({ op: "review", notes })]),
       ],
     });
@@ -787,7 +789,7 @@ describe("the board", () => {
     expect(rows[index("crashed:") + 1]).toBe("");
     const occupancyOnly = board.render(
       boardValue({
-        rows: [{ kind: "in-flight", state: { kind: "absent" } }, docRow("plan")],
+        rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }, docRow("plan")],
       }),
     );
     expect(occupancyOnly[2]).toContain("in-flight:");
@@ -903,7 +905,7 @@ describe("the board", () => {
     };
     const value = boardValue({
       rows: [
-        { kind: "in-flight", state: { kind: "absent" } },
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
         docRow("overall", {
           doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
           rounds: [round({ op: "review" })],
@@ -946,7 +948,7 @@ describe("the board", () => {
       .renderProgram(
         boardValue({
           rows: [
-            { kind: "in-flight", state: { kind: "absent" } },
+            { kind: "in-flight", state: { kind: "absent", locked: false } },
             docRow("overall", {
               doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
             }),
@@ -967,7 +969,7 @@ describe("the board", () => {
       .renderProgram(
         boardValue({
           rows: [
-            { kind: "in-flight", state: { kind: "absent" } },
+            { kind: "in-flight", state: { kind: "absent", locked: false } },
             docRow("overall", {
               doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
             }),
@@ -984,7 +986,7 @@ describe("the board", () => {
     const two = board.render(
       boardValue({
         rows: [
-          { kind: "in-flight", state: { kind: "absent" } },
+          { kind: "in-flight", state: { kind: "absent", locked: false } },
           waveRow([1], true, false),
           waveRow([2], false, false),
         ],
@@ -999,7 +1001,7 @@ describe("the board", () => {
     const passed = board.render(
       boardValue({
         rows: [
-          { kind: "in-flight", state: { kind: "absent" } },
+          { kind: "in-flight", state: { kind: "absent", locked: false } },
           waveRow([1], false, true),
           waveRow([2], true, false),
         ],
@@ -1009,7 +1011,7 @@ describe("the board", () => {
     expect(passed).toContain(`           W2 {2}  ${markers.current}`);
     // A tree with no wave line prints the absence, never nothing at all.
     const none = board.render(
-      boardValue({ rows: [{ kind: "in-flight", state: { kind: "absent" } }] }),
+      boardValue({ rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }] }),
     );
     expect(none).toContain(`  wave     ${words.boardWords().absent}`);
   });
@@ -1018,7 +1020,7 @@ describe("the board", () => {
     const rows = board.render(
       boardValue({
         rows: [
-          { kind: "in-flight", state: { kind: "absent" } },
+          { kind: "in-flight", state: { kind: "absent", locked: false } },
           { kind: "next", hop: FIX_HOP },
           docRow("overall", {
             doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
@@ -1294,7 +1296,7 @@ describe("the preview", () => {
   });
 
   it("renders the lock row for a live holder and leaves a dead record to the checked face", () => {
-    const free = preview.heldBlock("implement", { kind: "absent" }, []);
+    const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
     expect(free[2]).toBe("checked:");
     const held = preview.heldBlock(
@@ -1358,7 +1360,9 @@ describe("the preview", () => {
     const checked: readonly CheckedRow[] = [{ row: "tree-clean", reading: { kind: "ran" } }];
     const block = route.checkedBlock(checked);
     expect(
-      preview.heldBlock("implement", { kind: "absent" }, checked).slice(-block.length),
+      preview
+        .heldBlock("implement", { kind: "absent", locked: false }, checked)
+        .slice(-block.length),
     ).toEqual(block);
     expect(preview.blockedBlock("implement", "body", [], checked).slice(-block.length)).toEqual(
       block,

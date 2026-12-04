@@ -242,7 +242,7 @@ export class RouteRenderer {
    *  rows that own that channel (`CDD_BLOCKED_GATES`) and the `cdd <verb>:` command anchor in
    *  front of the two that keep their own face (`graph` · `plan-ledger`). The no-gate verdict
    *  takes the command anchor: it is not a row refusing, so no channel owns it. That absence
-   *  is NOT an error — a `--recover` dispatch whose takeover no leg authorizes answers a
+   *  is NOT an error — a `--cutover` dispatch whose takeover no leg authorizes answers a
    *  structure leg that PASSED, and its sentence is the declared `WORDS.refusal.doubleGap`.
    *  `fill` is the template's own value where the reason word carries one — a graph refusal's
    *  violation count, or the filled holder report a `held` refusal prints (the gate's own

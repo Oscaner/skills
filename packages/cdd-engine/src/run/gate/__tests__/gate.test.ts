@@ -337,6 +337,8 @@ const writtenRefusals = (): readonly WrittenRefusal[] => {
           startedAt: 0,
           wave: "1",
           slug: "p9",
+          cycle: 1,
+          attempt: 1,
           alive: true,
           targetGone: [],
         },
@@ -483,6 +485,8 @@ describe("the gate row set", () => {
           startedAt: 0,
           wave: "1",
           slug: "p9",
+          cycle: 1,
+          attempt: 1,
           alive: true,
           targetGone: [],
         },
@@ -750,7 +754,7 @@ describe("the three takeover legs", () => {
     const { gate } = fixture();
     const verdict = await gate.vet(
       contextOf({
-        recover: true,
+        cutover: true,
         inflight: {
           kind: "held",
           pid: 4242,
@@ -758,16 +762,18 @@ describe("the three takeover legs", () => {
           startedAt: 0,
           wave: "1",
           slug: "p9",
+          cycle: 1,
+          attempt: 1,
           alive: true,
           targetGone: [],
         },
       }),
     );
     expect(verdict.gate).toBe("in-flight");
-    // …and the leg is false on both cells: the record is not stale, and the gate refused the
+    // …and the leg is false on both cells: the record is not takeable, and the gate refused the
     // row it rests on.
-    expect(new Authority().abortAllowed({ verdict, stale: false })).toBe(false);
-    expect(new Authority().abortAllowed({ verdict, stale: true })).toBe(false);
+    expect(new Authority().abortAllowed({ verdict, takeable: false })).toBe(false);
+    expect(new Authority().abortAllowed({ verdict, takeable: true })).toBe(false);
   });
 
   it("holds a dead record without the flag, and prints the one command that lifts it", async () => {
@@ -781,6 +787,8 @@ describe("the three takeover legs", () => {
       startedAt: 0,
       wave: "1",
       slug: "p9",
+      cycle: 1,
+      attempt: 1,
       alive: false,
       targetGone: [],
     };
@@ -789,8 +797,26 @@ describe("the three takeover legs", () => {
     expect(refused.gate).toBe("in-flight");
     expect(refused.reason).toBe("held");
     // …and the flag lifts exactly that reading, so the two arms differ by one cell.
-    const lifted = await fixture().gate.vet(contextOf({ recover: true, inflight: record }));
+    const lifted = await fixture().gate.vet(contextOf({ cutover: true, inflight: record }));
     expect(lifted.ok).toBe(true);
+  });
+
+  it("lifts an unreadable record under the flag — and never needs it when no lock stands", async () => {
+    // The second takeable arm at the gate: an unreadable record is a holder only while its
+    // carrier corroborates it. With the lock on disk the flag is what lifts the refusal; with
+    // nothing behind it, there is no holder for the flag to cross.
+    const locked = await fixture().gate.vet(
+      contextOf({ inflight: { kind: "corrupt", locked: true } }),
+    );
+    expect(locked.reason).toBe("corrupt-record");
+    const lifted = await fixture().gate.vet(
+      contextOf({ cutover: true, inflight: { kind: "corrupt", locked: true } }),
+    );
+    expect(lifted.ok).toBe(true);
+    const unlocked = await fixture().gate.vet(
+      contextOf({ inflight: { kind: "corrupt", locked: false } }),
+    );
+    expect(unlocked.ok).toBe(true);
   });
 
   it("still holds when a document gate refuses after the in-flight gate passed", async () => {
@@ -798,7 +824,7 @@ describe("the three takeover legs", () => {
     docs.doc = [finding("presence")];
     const verdict = await gate.vet(
       contextOf({
-        recover: true,
+        cutover: true,
         type: "phase-spec",
         doc: { docKey: "phase-spec", path: DOC_REL, content: "body" },
         rows: [],
@@ -806,14 +832,14 @@ describe("the three takeover legs", () => {
     );
     expect(verdict.gate).toBe("doc-contract");
     // The record is about the TREE: the in-flight gate passed, so the takeover stands.
-    expect(new Authority().abortAllowed({ verdict, stale: true })).toBe(true);
+    expect(new Authority().abortAllowed({ verdict, takeable: true })).toBe(true);
   });
 
   it("holds legs ② and ③ back when the structure leg refused", async () => {
     const { gate } = fixture();
     const verdict = await gate.vet(
       contextOf({
-        recover: true,
+        cutover: true,
         inflight: {
           kind: "held",
           pid: 9,
@@ -821,6 +847,8 @@ describe("the three takeover legs", () => {
           startedAt: 0,
           wave: "1",
           slug: "p9",
+          cycle: 1,
+          attempt: 1,
           alive: false,
           targetGone: ["plan"],
         },
@@ -828,13 +856,13 @@ describe("the three takeover legs", () => {
     );
     expect(verdict.ok).toBe(true);
     expect(verdict.gate).toBeUndefined();
-    // The gate passed the stale record: leg ① holds…
-    expect(new Authority().abortAllowed({ verdict, stale: true })).toBe(true);
+    // The gate passed the takeable record: leg ① holds…
+    expect(new Authority().abortAllowed({ verdict, takeable: true })).toBe(true);
     // …and with a structural refusal instead, the reopen waits for the tree:
     const refused = await fixture({ clean: false }).gate.vet(contextOf());
     const answer = new Authority().takeover({
       verdict: refused,
-      stale: false,
+      takeable: false,
       reopenRequested: true,
     });
     expect(answer).toEqual({ kind: "structure" });
@@ -855,31 +883,39 @@ describe("the three takeover legs", () => {
       checked: [],
     };
     // Leg ① alone.
-    expect(authority.takeover({ verdict: approved, stale: true, reopenRequested: false })).toEqual({
+    expect(
+      authority.takeover({ verdict: approved, takeable: true, reopenRequested: false }),
+    ).toEqual({
       kind: "allowed",
       aborted: true,
       reopened: false,
     });
     // Legs stack.
-    expect(authority.takeover({ verdict: approved, stale: true, reopenRequested: true })).toEqual({
+    expect(
+      authority.takeover({ verdict: approved, takeable: true, reopenRequested: true }),
+    ).toEqual({
       kind: "allowed",
       aborted: true,
       reopened: true,
     });
     // Leg ② alone.
-    expect(authority.takeover({ verdict: approved, stale: false, reopenRequested: true })).toEqual({
+    expect(
+      authority.takeover({ verdict: approved, takeable: false, reopenRequested: true }),
+    ).toEqual({
       kind: "allowed",
       aborted: false,
       reopened: true,
     });
     // Leg ③: neither leg, and the structure leg passed.
-    expect(authority.takeover({ verdict: approved, stale: false, reopenRequested: false })).toEqual(
-      {
-        kind: "blocked",
-      },
-    );
+    expect(
+      authority.takeover({ verdict: approved, takeable: false, reopenRequested: false }),
+    ).toEqual({
+      kind: "blocked",
+    });
     // The first refuser rules instead of the double-gap message.
-    expect(authority.takeover({ verdict: refused, stale: false, reopenRequested: false })).toEqual({
+    expect(
+      authority.takeover({ verdict: refused, takeable: false, reopenRequested: false }),
+    ).toEqual({
       kind: "structure",
     });
   });

@@ -396,9 +396,9 @@ export const FIX_DISPOSITIONS_SUMMARY = "fixed {fixed} · rejected {rejected}";
  *  sentence. Referencing them keeps one spelling per fact; a row repeated here would be a
  *  second sentence no face could print. */
 const IN_FLIGHT = {
-  held: "a dispatch is already in flight — pid {pid} · command: {command} · started: {startedAt} · running for {uptime} · wave: {wave} · slug: {slug}",
+  held: "a dispatch is already in flight — pid {pid} · command: {command} · started: {startedAt} · running for {uptime} · wave: {wave} · cycle: {cycle} · attempt: {attempt} · slug: {slug}",
   stealable:
-    "the holding process is gone — re-run the same command with --recover to take the in-flight record over",
+    "the holding process is gone — re-run the same command with --cutover to take the in-flight record over",
   targetGone: {
     lead: "the dispatch's target is gone —",
     cells: {
@@ -406,12 +406,12 @@ const IN_FLIGHT = {
       workspace: "the record's workspace directory is not on this tree",
     },
     separator: " · ",
-    takeover: "re-run the same command with --recover to take the in-flight record over",
+    takeover: "re-run the same command with --cutover to take the in-flight record over",
   },
   corruptLocked:
-    "the in-flight record is unreadable and its lock is still on disk — re-run with --recover to take it over",
+    "the in-flight record is unreadable and its lock is still on disk — re-run with --cutover to take it over",
   corruptUnlocked:
-    "the in-flight record is unreadable and no lock is left behind — re-run with --recover to take it over",
+    "the in-flight record is unreadable and no lock is left behind — re-run with --cutover to take it over",
   lockHeld:
     "held by pid {pid} · command: {command} · started: {startedAt} · wave: {wave} · slug: {slug}",
   lockOnly: "held by an unreadable in-flight record — the lock is still on disk",
@@ -509,7 +509,7 @@ export const WORDS = {
     },
     carrier: "carrier-mismatch",
     noHost: "no host harness detected (run cdd from within a supported harness)",
-    doubleGap: "cannot dispatch --recover — nothing to take over · nothing to reopen",
+    doubleGap: "cannot dispatch --cutover — nothing to take over · nothing to reopen",
   },
   checked: {
     heading: "checked:",
@@ -528,7 +528,7 @@ export const WORDS = {
     inFlight: {
       free: "free — no dispatch holds this tree",
       held: "held — pid {pid}",
-      stale: "stale holder — pid {pid} (re-run with --recover to take over)",
+      stale: "stale holder — pid {pid} (re-run with --cutover to take over)",
       corruptLocked: "unreadable record — lock on disk",
       corruptUnlocked: "unreadable record — no lock behind",
     },
@@ -813,12 +813,15 @@ export class Words {
 
   /** The held report of one record — the single filler of the row's slots. The two instants
    *  are the injected clock's: `startedAt` formatted, `uptime` the holder process's age in
-   *  whole minutes. */
+   *  whole minutes. The round cells take the declared `none` word when the record names no
+   *  round — the same answer the wave cell gives, never a printed `null`. */
   inFlightHeld(facts: {
     readonly pid: number;
     readonly command: string;
     readonly startedAt: number;
     readonly wave: string | null;
+    readonly cycle: number | null;
+    readonly attempt: number | null;
     readonly slug: string;
   }): string {
     const uptimeMinutes = Math.max(0, Math.floor((this.#clock.now() - facts.startedAt) / 60_000));
@@ -828,6 +831,8 @@ export class Words {
       .replace("{startedAt}", this.#clock.isoOf(facts.startedAt))
       .replace("{uptime}", `${uptimeMinutes}m`)
       .replace("{wave}", facts.wave ?? "none")
+      .replace("{cycle}", String(facts.cycle ?? "none"))
+      .replace("{attempt}", String(facts.attempt ?? "none"))
       .replace("{slug}", facts.slug);
   }
 

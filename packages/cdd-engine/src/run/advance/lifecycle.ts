@@ -387,9 +387,13 @@ export interface LifecycleReads {
    *  reviewed body (`docs/grammar/doc-body.ts#docBodyOf`) before recording, which is the same
    *  slice the drift read compares. */
   readonly docText: (frame: FrameFacts) => string | null;
-  /** Whether a stale in-flight record names the round this frame dispatches (the abort
-   *  takeover's own factual cell). */
-  readonly stale: (frame: FrameFacts, holding: InFlightState) => boolean;
+  /** Whether the tree holds a record a dispatch may take over — the abort takeover's
+   *  AUTHORIZATION cell: a record that reads dead, an unreadable one, or a leftover carrier
+   *  with no record behind it. Identity takes no part here (see `namesThisRound`). */
+  readonly takeable: (holding: InFlightState) => boolean;
+  /** Whether a standing record NAMES the round this frame dispatches — the abort's COUNT cell.
+   *  It decides whether the takeover lands on the abort counter and nothing else. */
+  readonly namesThisRound: (frame: FrameFacts, holding: InFlightState) => boolean;
   /** Whether the drifted line asks for a reopen — the takeover's second leg's factual cell. */
   readonly reopenRequested: (frame: FrameFacts) => boolean;
   /** The requesting review's carrier, as a fix round reads it: the findings its dispositions
@@ -602,25 +606,29 @@ export class Lifecycle {
     // THE settle point: after the judgment, before the takeover authorization.
     this.#gate.settle(verdict);
     if (!verdict.ok) return Lifecycle.#refused(verdict, holding);
-    // The takeover is the EXPLICIT flag's path, and only its path: without `--recover` the
+    // The takeover is the EXPLICIT flag's path, and only its path: without `--cutover` the
     // legs are not consulted at all, so an ordinary dispatch is never stopped by the
     // double-gap row (that row is what a takeover request earns when no leg holds). Leg ① is
-    // carried out of this block as a BOOLEAN: the dispatch below is reached through a call
-    // outside it, and `#dispatch` must receive the LEG, not the whole authorization (the other
-    // two legs decide writes, not occupancy) and not the frame's bare request flag either. The
-    // right side narrows on `kind` so the cell reads as a boolean — `blocked` has already
-    // returned, and the `structure` arm is still in the union.
-    let aborted = false;
-    if (frame.recover) {
+    // carried out of this block as TWO named answers, not as the request flag: `authorized`
+    // is the liveness authorization (a record that does not read as a live holder), and
+    // `booksAbort` is identity's one question (did the record name this round). The identity
+    // read has to happen HERE because `holding` is in scope only here — `#dispatch` receives
+    // the two booleans and reads no record of its own. The right side narrows on `kind` so the
+    // cell reads as a boolean — `blocked` has already returned, and the `structure` arm is
+    // still in the union.
+    let authorized = false;
+    let booksAbort = false;
+    if (frame.cutover) {
       const authorization = this.#authority.takeover({
         verdict,
-        stale: this.#reads.stale(frame, holding),
+        takeable: this.#reads.takeable(holding),
         reopenRequested: this.#reads.reopenRequested(frame),
       });
       if (authorization.kind === "blocked") {
         return { kind: "blocked", leg: "structure", verdict, checked: verdict.checked };
       }
-      aborted = authorization.kind === "allowed" && authorization.aborted;
+      authorized = authorization.kind === "allowed" && authorization.aborted;
+      booksAbort = this.#reads.namesThisRound(frame, holding);
     }
     // The line leg, on the same read-only `checked` rows: a request the line leg refuses is
     // never dispatched, and the response is the same refusal a preview answers.
@@ -662,7 +670,10 @@ export class Lifecycle {
     if (assembled.kind === "empty-prompt") {
       return { kind: "write-failure", target: String(assembled.briefPath) };
     }
-    return this.#dispatch(frame, landing.landed, verdict, base, assembled.frame, aborted);
+    return this.#dispatch(frame, landing.landed, verdict, base, assembled.frame, {
+      authorized,
+      booksAbort,
+    });
   }
 
   /** Land the brief, or answer its declared failure — the ONE write before the child exists.
@@ -693,7 +704,7 @@ export class Lifecycle {
     verdict: PreFlightVerdict,
     base: string | null,
     dispatchFrame: DispatchFrame,
-    aborted: boolean,
+    takeover: { readonly authorized: boolean; readonly booksAbort: boolean },
   ): Promise<AdvanceOutcome> {
     const record = await this.#inflight.recordOf({
       pid: process.pid,
@@ -715,10 +726,10 @@ export class Lifecycle {
       {
         ending: (outcome) =>
           outcome.code === 0 && outcome.termination === null ? "normal" : "abnormal",
-        // The gate's OWN authorization, never the bare `frame.recover`: the takeover step
-        // judges which round the stale record names, and a request flag alone would clear a
-        // record that names another round.
-        ...(aborted ? { recover: true } : {}),
+        // The two named answers the step computed — never the bare `frame.cutover`. The
+        // request alone could not speak for liveness (a live holder's record would be
+        // displaced) nor for identity (which round the counter books).
+        ...takeover,
       },
     );
     if (occupancy.kind === "held") {

@@ -311,7 +311,7 @@ describe("the occupancy — zero records before the child exists, no residue aft
         seen.push((await inflight.inspect()).kind);
         return child.dispatch(frame);
       },
-      { ending: endingOf },
+      { authorized: false, booksAbort: false, ending: endingOf },
     );
     expect(occupancy.kind).toBe("ran");
     expect(seen).toEqual(["held"]);
@@ -325,6 +325,8 @@ describe("the occupancy — zero records before the child exists, no residue aft
     const runner = new StubRunner(async () => childOutcome({ code: null, stderr: "ENOENT" }));
     const { inflight, child, frame, record } = fixture({ runner });
     const occupancy = await inflight.occupy(record, () => child.dispatch(frame), {
+      authorized: false,
+      booksAbort: false,
       ending: endingOf,
     });
     if (occupancy.kind !== "ran") throw new Error("the occupancy was refused");
@@ -343,13 +345,15 @@ describe("the occupancy — zero records before the child exists, no residue aft
     );
     const { inflight, child, frame, record } = fixture({ runner });
     const occupancy = await inflight.occupy(record, () => child.dispatch(frame), {
+      authorized: false,
+      booksAbort: false,
       ending: endingOf,
     });
     if (occupancy.kind !== "ran") throw new Error("the occupancy was refused");
     expect(occupancy.value.termination).toBe("stalled");
     expect(occupancy.value.code).toBeNull();
     // The postmortem fact: the record stands, with the cells the two shipped readers need
-    // (the board's `in-flight:` row and the `--recover` takeover, which books no round).
+    // (the board's `in-flight:` row and the `--cutover` takeover, which books no round).
     const state = await inflight.inspect();
     expect(state.kind).toBe("held");
     if (state.kind !== "held") return;
@@ -369,7 +373,7 @@ describe("the occupancy — zero records before the child exists, no residue aft
         async () => {
           throw new Error("the body failed");
         },
-        { ending: endingOf },
+        { authorized: false, booksAbort: false, ending: endingOf },
       ),
     ).rejects.toThrow("the body failed");
     // An ending nobody judged is the abnormal one: the record is the only fact left behind.
@@ -391,6 +395,8 @@ describe("the occupancy — zero records before the child exists, no residue aft
       detail: "the tree refused",
     });
     const occupancy = await inflight.occupy(record, () => child.dispatch(frame), {
+      authorized: false,
+      booksAbort: false,
       ending: endingOf,
     });
     if (occupancy.kind !== "ran") throw new Error("the occupancy was refused");
@@ -401,7 +407,7 @@ describe("the occupancy — zero records before the child exists, no residue aft
 
   it("refuses to enter a tree a live holder occupies — the body never runs", async () => {
     const { inflight, record } = fixture();
-    const first = await inflight.acquire(record);
+    const first = await inflight.acquire(record, { authorized: false, booksAbort: false });
     expect(first.kind).toBe("acquired");
     let ran = false;
     const refused = await inflight.occupy(
@@ -410,7 +416,7 @@ describe("the occupancy — zero records before the child exists, no residue aft
         ran = true;
         return "never";
       },
-      { ending: () => "normal" },
+      { authorized: false, booksAbort: false, ending: () => "normal" },
     );
     expect(refused.kind).toBe("held");
     expect(ran).toBe(false);
@@ -418,7 +424,7 @@ describe("the occupancy — zero records before the child exists, no residue aft
   });
 });
 
-describe("the abort takeover's count — the killed attempt, never the round", () => {
+describe("the abort takeover's two answers — liveness authorizes, identity counts", () => {
   /** One record on disk, READ OUT DEAD by an arm whose liveness answer says so (`pid` 1 plus
    *  the fixture instant is the shape; whether it reads dead is the arm's pinned answer, so no
    *  real process has to die). The record is hand-written on purpose: the takeover judges a
@@ -432,15 +438,32 @@ describe("the abort takeover's count — the killed attempt, never the round", (
     );
   };
 
-  it("a takeover that completes the round bumps the abort count", async () => {
+  it("a takeover of the record that names this round bumps the abort count", async () => {
     const fx = fixture({ live: async () => false });
     seedRecord(fx.inflight, fx.record);
     const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      authorized: true,
+      booksAbort: true,
       ending: endingOf,
-      recover: true,
     });
     expect(occupancy.kind).toBe("ran");
     expect(fx.aborts.count).toBe(1);
+  });
+
+  it("a takeover of a record naming ANOTHER round sweeps it without counting", async () => {
+    // The split's whole point: authorization answers \"nobody holds this record\" and takes it
+    // over; the counter asks identity's own question and answers no. A version that folded the
+    // two into one boolean would either refuse this takeover or count it.
+    const fx = fixture({ live: async () => false });
+    seedRecord(fx.inflight, { ...fx.record, cycle: 9 });
+    const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      authorized: true,
+      booksAbort: false,
+      ending: endingOf,
+    });
+    expect(occupancy.kind).toBe("ran");
+    expect(fx.aborts.count).toBe(0);
+    expect(existsSync(fx.inflight.path())).toBe(false);
   });
 
   it("a takeover whose round is killed still bumps the abort count", async () => {
@@ -454,23 +477,44 @@ describe("the abort takeover's count — the killed attempt, never the round", (
         async () => {
           throw new Error("the harness killed the round");
         },
-        { ending: endingOf, recover: true },
+        { authorized: true, booksAbort: true, ending: endingOf },
       ),
     ).rejects.toThrow("the harness killed the round");
     expect(fx.aborts.count).toBe(1);
   });
 
   it("no takeover leaves the abort count at zero", async () => {
-    // A live holder is never displaced, whatever the flag says: nothing was killed for this
-    // dispatch to count.
+    // A live holder is never displaced, whatever the authorization says: the class's own
+    // fail-closed guard refuses it before the lock, so nothing was killed for this dispatch to
+    // count — and `booksAbort` being true cannot buy a count without a takeover.
     const fx = fixture();
     seedRecord(fx.inflight, { ...fx.record, pid: process.pid });
     const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      authorized: true,
+      booksAbort: true,
       ending: endingOf,
-      recover: true,
     });
     expect(occupancy.kind).toBe("held");
     expect(fx.aborts.count).toBe(0);
+  });
+
+  it("an unreadable record with a carrier is taken over — the count does not move", async () => {
+    // The second takeable arm: the record cannot be READ at all, and the carrier beside it is
+    // the only corroborating fact. A version that required a readable dead record would leave
+    // this tree wedged with no way out.
+    const fx = fixture({ live: async () => false });
+    mkdirSync(path.dirname(fx.inflight.path()), { recursive: true });
+    writeFileSync(fx.inflight.path(), "{ not a record\n", "utf8");
+    mkdirSync(Lock.carrierOf(fx.inflight.path()), { recursive: true });
+    const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      authorized: true,
+      booksAbort: true,
+      ending: endingOf,
+    });
+    expect(occupancy.kind).toBe("ran");
+    expect(fx.aborts.count).toBe(0);
+    expect(existsSync(fx.inflight.path())).toBe(false);
+    expect(existsSync(Lock.carrierOf(fx.inflight.path()))).toBe(false);
   });
 
   it("a takeover with a carrier but no record sweeps and does not count", async () => {
@@ -480,24 +524,43 @@ describe("the abort takeover's count — the killed attempt, never the round", (
     const fx = fixture({ live: async () => false });
     mkdirSync(Lock.carrierOf(fx.inflight.path()), { recursive: true });
     const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      authorized: true,
+      booksAbort: true,
       ending: endingOf,
-      recover: true,
     });
     expect(occupancy.kind).toBe("ran");
     expect(fx.aborts.count).toBe(0);
     expect(existsSync(Lock.carrierOf(fx.inflight.path()))).toBe(false);
   });
+
+  it("the same carrier-only tree refuses without the takeover — the paired half", async () => {
+    // Nothing is swept on authorization's absence: the lock finds the carrier, the acquisition
+    // is refused, and both the carrier and the tree's emptiness stay as they were.
+    const fx = fixture({ live: async () => false });
+    mkdirSync(Lock.carrierOf(fx.inflight.path()), { recursive: true });
+    const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      authorized: false,
+      booksAbort: false,
+      ending: endingOf,
+    });
+    expect(occupancy.kind).toBe("held");
+    expect(fx.aborts.count).toBe(0);
+    expect(existsSync(Lock.carrierOf(fx.inflight.path()))).toBe(true);
+  });
 });
 
 describe("the record's three states", () => {
-  it("answers absent with nothing on disk", async () => {
+  it("answers absent with nothing on disk, and names the leftover carrier when there is one", async () => {
     const { inflight } = fixture();
-    expect(await inflight.inspect()).toEqual({ kind: "absent" });
+    expect(await inflight.inspect()).toEqual({ kind: "absent", locked: false });
+    // A carrier with no record behind it is the third takeable state's own corroborating fact.
+    mkdirSync(Lock.carrierOf(inflight.path()), { recursive: true });
+    expect(await inflight.inspect()).toEqual({ kind: "absent", locked: true });
   });
 
   it("answers held with the record, its holder's liveness and its target facts", async () => {
     const { inflight, record } = fixture();
-    await inflight.acquire(record);
+    await inflight.acquire(record, { authorized: false, booksAbort: false });
     const state = await inflight.inspect();
     expect(state.kind).toBe("held");
     if (state.kind !== "held") return;
@@ -510,7 +573,10 @@ describe("the record's three states", () => {
 
   it("names the missing target fact instead of a boolean", async () => {
     const { inflight, record, root } = fixture();
-    await inflight.acquire({ ...record, plan: "docs/kairos/plans/absent.md", dispatchBase: "abc" });
+    await inflight.acquire(
+      { ...record, plan: "docs/kairos/plans/absent.md", dispatchBase: "abc" },
+      { authorized: false, booksAbort: false },
+    );
     const state = await inflight.inspect();
     if (state.kind !== "held") throw new Error("the record did not stand");
     // The plan cell is repo-relative, so it resolves through the ONE basis…
@@ -537,7 +603,9 @@ describe("the record's three states", () => {
     const { inflight, record } = fixture();
     writeFileSync(inflight.path(), "{}", "utf8");
     expect((await inflight.inspect()).kind).toBe("corrupt");
-    expect((await inflight.acquire(record)).kind).toBe("acquired");
+    expect((await inflight.acquire(record, { authorized: false, booksAbort: false })).kind).toBe(
+      "acquired",
+    );
     expect((await inflight.inspect()).kind).toBe("held");
     await inflight.release();
   });
@@ -1184,6 +1252,8 @@ describe("the refusal books no round", () => {
         startedAt: 0,
         wave: "1",
         slug: "p9",
+        cycle: 1,
+        attempt: 1,
         alive: true,
         targetGone: [],
       },

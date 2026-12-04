@@ -104,11 +104,11 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     help: "the base artifact's source channel",
   },
   force: { flag: "--force", type: "bool", values: [], help: "override the existing base artifact" },
-  recover: {
-    flag: "--recover",
+  cutover: {
+    flag: "--cutover",
     type: "bool",
     values: [],
-    help: "take over a standing in-flight record whose holder is dead (the only takeover path)",
+    help: "take over a standing in-flight record nobody holds — a dead holder · an unreadable record · a leftover carrier (the only takeover path)",
   },
   harness: {
     flag: "--harness",
@@ -274,7 +274,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     description: `run the task implement phase — at most ${MAX_TASKS_PER_WAVE} tasks per wave`,
     scope: "dispatch",
     example: "cdd implement --tasks 1,2 --plan <path>",
-    keys: [{ key: "tasks", required: true }, { key: "plan", required: true }, { key: "recover" }],
+    keys: [{ key: "tasks", required: true }, { key: "plan", required: true }, { key: "cutover" }],
   },
   {
     name: "review",
@@ -286,7 +286,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       { key: "tasks" },
       { key: "plan" },
       { key: "spec" },
-      { key: "recover" },
+      { key: "cutover" },
     ],
   },
   {
@@ -300,7 +300,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       { key: "reviews" },
       { key: "spec" },
       { key: "plan" },
-      { key: "recover" },
+      { key: "cutover" },
     ],
   },
   {

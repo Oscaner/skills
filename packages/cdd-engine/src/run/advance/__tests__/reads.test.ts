@@ -342,7 +342,7 @@ const wire = (
     kind: "frame",
     state: "open",
     command: "implement",
-    recover: false,
+    cutover: false,
     type: "wave",
     slug: SLUG,
     key: "tasks-1",
@@ -457,9 +457,12 @@ describe("the dispatch frame's production read", () => {
  *  arm below drives `Lifecycle#advance`, because the producer is the step's own station read:
  *  a station handed a detail by the test proves only that the gate passes text through, never
  *  that anything filled the template. */
-describe("the stale record's identity — the four cells the takeover rests on", () => {
+/** The stale record's two questions — AUTHORIZATION by liveness (`takeable`) and the COUNTER by
+ *  identity (`namesThisRound`). The split is the decision: a dead record naming another round
+ *  is taken over all the same, and only the count asks which round it named. */
+describe("the takeover's two reads — liveness authorizes, identity counts", () => {
   /** A record naming THIS dispatch's round, read out dead. The liveness cell is stated, not
-   *  measured: `AdvanceReads#stale` judges the record's IDENTITY, and the liveness judgment
+   *  measured: `AdvanceReads#takeable` judges the STATE's arm, and the liveness judgment
    *  belongs to whoever produced the reading. */
   const holding = (
     over: Partial<InFlightRecord> = {},
@@ -482,34 +485,50 @@ describe("the stale record's identity — the four cells the takeover rests on",
     },
   });
 
-  it("answers true when all four cells name this dispatch and the record reads dead", () => {
+  it("authorizes a DEAD record, whatever round it names", () => {
     const wired = wire(NO_BAND_PROMPTS);
-    expect(wired.reads.stale(wired.frame, holding())).toBe(true);
+    // The record of another round is still takeable — identity takes no part in this answer.
+    expect(wired.reads.takeable(holding({ cycle: 9, slug: "another-phase" }))).toBe(true);
+    expect(wired.reads.takeable(holding())).toBe(true);
   });
 
-  it("answers false for a record of another slug", () => {
+  it("never authorizes a LIVE holder", () => {
     const wired = wire(NO_BAND_PROMPTS);
-    expect(wired.reads.stale(wired.frame, holding({ slug: "another-phase" }))).toBe(false);
+    expect(wired.reads.takeable({ ...holding(), alive: true })).toBe(false);
   });
 
-  it("answers false for a record of another phase", () => {
+  it("authorizes an unreadable record, and a bare carrier with no record behind it", () => {
     const wired = wire(NO_BAND_PROMPTS);
-    expect(wired.reads.stale(wired.frame, holding({ phase: "review" }))).toBe(false);
+    expect(wired.reads.takeable({ kind: "corrupt", locked: false })).toBe(true);
+    expect(wired.reads.takeable({ kind: "corrupt", locked: true })).toBe(true);
+    expect(wired.reads.takeable({ kind: "absent", locked: true })).toBe(true);
   });
 
-  it("answers false for a record of another cycle", () => {
+  it("authorizes nothing on a tree with neither record nor carrier", () => {
     const wired = wire(NO_BAND_PROMPTS);
-    expect(wired.reads.stale(wired.frame, holding({ cycle: 2 }))).toBe(false);
+    expect(wired.reads.takeable({ kind: "absent", locked: false })).toBe(false);
   });
 
-  it("answers false for a record of another attempt", () => {
+  it("counts a record that names all four cells of this dispatch", () => {
     const wired = wire(NO_BAND_PROMPTS);
-    expect(wired.reads.stale(wired.frame, holding({ attempt: 2 }))).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding())).toBe(true);
   });
 
-  it("answers false for a LIVE holder naming this round — the takeover never rests on identity alone", () => {
+  it("does not count a record of another slug, phase, cycle or attempt", () => {
     const wired = wire(NO_BAND_PROMPTS);
-    expect(wired.reads.stale(wired.frame, { ...holding(), alive: true })).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ slug: "another-phase" }))).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ phase: "review" }))).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ cycle: 2 }))).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ attempt: 2 }))).toBe(false);
+  });
+
+  it("asks identity alone — liveness is not its question — and counts nothing without a record", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    // The counter's cell reads the four identity cells; whether the holder is alive is the
+    // authorizing read's answer, and folding it in here would make two questions one.
+    expect(wired.reads.namesThisRound(wired.frame, { ...holding(), alive: true })).toBe(true);
+    expect(wired.reads.namesThisRound(wired.frame, { kind: "absent", locked: true })).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, { kind: "corrupt", locked: true })).toBe(false);
   });
 });
 
@@ -557,7 +576,7 @@ describe("the skill-ref station's sentence", () => {
     // The shipped list resolves in full, so the arm above is red only because one injected key
     // does not — this half pins the branch's own condition, not its absence by luck.
     expect(PluginRoster.unresolved(REF_KEYS)).toEqual([]);
-    const context = wired.reads.preflight(wired.frame, { kind: "absent" });
+    const context = wired.reads.preflight(wired.frame, { kind: "absent", locked: false });
     const stations = (context.rows ?? []).map((row) => row.station);
     expect(stations).not.toContain("skill-ref");
   });

@@ -189,6 +189,11 @@ export type InFlightReading =
       readonly wave: string | null;
       /** The phase workspace that holds the tree. */
       readonly slug: string;
+      /** The round's cycle, as the record names it; null when it names none. Its own filler
+       *  prints the declared `none` word for the empty cell. */
+      readonly cycle: number | null;
+      /** The round's attempt, as the record names it; null when it names none. */
+      readonly attempt: number | null;
       /** Whether the holder process is live (an unreadable start time folds to `true`). */
       readonly alive: boolean;
       /** The record's own target cells that read out missing; empty when every one stands. */
@@ -295,9 +300,9 @@ export interface PreFlightContext {
   readonly cycle: number;
   /** The attempt the refused dispatch would have consumed. */
   readonly attempt: number;
-  /** The explicit takeover flag. It never crosses a LIVE holder: a dead record or a
-   *  corrupt-record-with-lock passes only under it. */
-  readonly recover?: boolean;
+  /** The explicit takeover flag. It never crosses a LIVE holder: a record that reads dead, an
+   *  unreadable record, and a leftover carrier with no record behind it pass only under it. */
+  readonly cutover?: boolean;
   /** The tree's occupancy reading (`run/dispatch/inflight.ts` in production). */
   readonly inflight: InFlightReading;
   /** The plan's graph when the plan read is ready; `null` off the graph faces and on a
@@ -516,7 +521,7 @@ export class PreFlight {
    *  lets a dead holder (or a corrupt record whose lock is still on disk) pass; it never
    *  crosses a live one. */
   async #inFlight(ctx: PreFlightContext, carried: RowCarried): Promise<RowStep> {
-    const reason = PreFlight.#inFlightRefusal(ctx.inflight, ctx.recover === true);
+    const reason = PreFlight.#inFlightRefusal(ctx.inflight, ctx.cutover === true);
     return {
       ran: ["in-flight" as const],
       checked: [{ row: "in-flight", reading: PreFlight.#inFlightReading(ctx.inflight) }],
@@ -690,16 +695,17 @@ export class PreFlight {
   }
 
   /** The in-flight row's refusal — the three-state judgment plus the explicit takeover flag.
-   *  A live holder is always refused (the flag never crosses "alive"); a dead holder or a
-   *  corrupt-record-with-lock passes only under `recover`; a corrupt record with no lock
-   *  behind it is no holder at all. */
-  static #inFlightRefusal(state: InFlightReading, recover: boolean): PreFlightReason | null {
+   *  A live holder is always refused (the flag never crosses "alive"); a dead holder, an
+   *  unreadable record with its lock on disk, and a leftover carrier with no record behind it
+   *  pass only under `cutover`; an unreadable record with no lock behind it is no holder at
+   *  all. */
+  static #inFlightRefusal(state: InFlightReading, cutover: boolean): PreFlightReason | null {
     if (state.kind === "absent") return null;
     if (state.kind === "corrupt") {
-      return state.locked && !recover ? "corrupt-record" : null;
+      return state.locked && !cutover ? "corrupt-record" : null;
     }
     if (state.alive) return "held";
-    return recover ? null : "held";
+    return cutover ? null : "held";
   }
 
   /** Assemble the refusal verdict — the record's cells ride IN the verdict and are written

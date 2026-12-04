@@ -90,6 +90,53 @@ test("grep sweep: subagent-driven-development in non-vendor code → 0 hits", ()
   expect(count, `subagent-driven-development has ${count} non-vendor hits`).toBe(0);
 });
 
+// The consumer-surface purity sweep: the shipped skill prose names what a consumer TYPES,
+// never the module that implements it (a consumer installs a package; it has no
+// `packages/cdd-engine/src/`). Three internal-name shapes are pinned at zero — an engine
+// source path (`surface/render/route.ts`, `run/advance/lifecycle.ts`), a registry name
+// (`CLI_COMMANDS`, `CommandScope`), and an engine class followed by a member marker
+// (`Cli#heldReport`, `InFlight.inspect`). The first two are the delivery gate; the third is
+// a forward guard — the shipped prose carries no member marker today, so a hit means one
+// was just introduced. Prose about code — `implement`, a flag, a rendered line — is the
+// form the gate asks for and never matches.
+test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", () => {
+  const pathShape =
+    "surface/[a-z/]+\\.ts|run/[a-z/]+\\.ts|src/[a-z/]+\\.ts|CLI_COMMANDS|CommandScope";
+  const memberShape = "[A-Z][A-Za-z0-9]+[#.][a-z][A-Za-z0-9]*";
+  const hits = (expr: string): number =>
+    parseInt(
+      execSync(
+        `grep -rnoE '${expr}' packages/kairos/skills/ --include="*.md" 2>/dev/null | wc -l`,
+        {
+          cwd: REPO,
+          encoding: "utf8",
+        },
+      ).trim(),
+      10,
+    );
+  // The scan set is live: six shipped SKILL.md files answer this control, so a zero below is
+  // the prose's zero and not an empty scan.
+  expect(hits("implement")).toBeGreaterThanOrEqual(6);
+  expect(hits(pathShape), `engine source paths and registry names: ${hits(pathShape)} hits`).toBe(
+    0,
+  );
+  expect(hits(memberShape), `engine class + member markers: ${hits(memberShape)} hits`).toBe(0);
+  // The shapes separate an internal name from prose: the same expressions match the bytes
+  // the gate exists for, and leave the consumer form (`implement`, `--dry-run`) alone.
+  for (const sample of ["`surface/commands/declare.ts`", "`CommandScope`", "`Cli#heldReport`"]) {
+    expect(
+      new RegExp(pathShape).test(sample) || new RegExp(memberShape).test(sample),
+      `the sweep must catch ${sample}`,
+    ).toBe(true);
+  }
+  for (const sample of ["`implement` · `review` · `fix`", "`--dry-run`"]) {
+    expect(
+      new RegExp(pathShape).test(sample) || new RegExp(memberShape).test(sample),
+      `the sweep must leave ${sample} alone`,
+    ).toBe(false);
+  }
+});
+
 // P7 §8.4 — the consumer-face lexicon sweep. The engine retired the commit-sha scope
 // vocabulary (WAVE_BASE / FIX_BASE / INPUT_RANGE / INPUT_PLAN / OUTPUT_BRIEF) and the
 // branch review's `--head` flag; the consumer prose that ships to harness users (the

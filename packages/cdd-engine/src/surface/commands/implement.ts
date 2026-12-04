@@ -28,7 +28,7 @@ export class ImplementCommand {
       type: "wave",
       ...(parsed.args.tasks === undefined ? {} : { tasks: parsed.args.tasks }),
       ...(parsed.args.plan === undefined ? {} : { plan: parsed.args.plan }),
-      ...(parsed.args.recover === "true" ? { recover: true } : {}),
+      ...(parsed.args.cutover === "true" ? { cutover: true } : {}),
     };
     const outcome: CliOutcome = parsed.dryRun
       ? { kind: "preview-entry", value: await this.#run.previewOf(request), request }

@@ -113,7 +113,9 @@ No hand-written version literals in shipped docs: the README plugin table must n
   a `#private` method. The internal name belongs in the spec's landing line and the plan's `Files`,
   which the orchestrator reads; the skill says what the reader can observe. Write the observable
   property, not its implementation: *the three verbs that take the tree* rather than the registry
-  whose `scope` field classifies them.
+  whose `scope` field classifies them. The zero that holds this rule is the shape sweep in
+  `packages/kairos/tests/grep-sweep-regression.test.ts` — engine source paths, registry names and
+  class-plus-member markers are pinned at zero across the shipped skill prose.
 - **Language policy.** Skills and `docs/*.md` are **English-primary** with no `.zh-CN.md` mirrors. `docs/kairos/{overalls,specs,plans}/*.md` are internal specs and `docs/kairos/records/*.md` are their records — both written in **Chinese**. The only `.zh-CN.md` mirrors in the repo are the README family — root `README.zh-CN.md`, `packages/kairos/README.zh-CN.md`, `packages/cdd-engine/README.zh-CN.md` — each kept in sync with its English twin.
 - **No session memory.** Never write to `~/.claude/projects/<repo>/memory/` or any per-user store. Durable lessons go into `docs/kairos/` specs/plans.
 - Reviewing from the post-publish consumer's standpoint matters: the consumer env has no monorepo layout and none of this repo's toolchain.

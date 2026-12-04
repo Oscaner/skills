@@ -258,14 +258,14 @@ describe("the shells — three actions and no fourth", () => {
     const calls: RunCalls = { advance: [], preview: [] };
     const answer: AdvanceOutcome = {
       kind: "held",
-      state: { kind: "absent" },
+      state: { kind: "absent", locked: false },
       checked: [],
     };
     const report = new RecordingReporter();
     const shell = new ImplementCommand({ run: stubRun(calls, { advance: answer }), report });
-    await shell.run(parsed({ args: { tasks: "1,2", plan: "p.md", recover: "true" } }));
+    await shell.run(parsed({ args: { tasks: "1,2", plan: "p.md", cutover: "true" } }));
     expect(calls.advance).toEqual([
-      { command: "implement", type: "wave", tasks: "1,2", plan: "p.md", recover: true },
+      { command: "implement", type: "wave", tasks: "1,2", plan: "p.md", cutover: true },
     ]);
     expect(calls.preview).toEqual([]);
     expect(report.outcomes).toHaveLength(1);
@@ -591,7 +591,7 @@ describe("the exit-code table", () => {
           },
           checked: [],
         },
-        preview: { kind: "held", state: { kind: "absent" }, checked: [] },
+        preview: { kind: "held", state: { kind: "absent", locked: false }, checked: [] },
       }),
     });
     const code = await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
@@ -604,7 +604,7 @@ describe("the exit-code table", () => {
     // ONE fixture, two cells: only `alive` differs, so the pair separates "select the word by
     // the record" from "always print the stale word". The refuse face is the vehicle both
     // bytes are read off: `#reportHeld` is the occupancy's hold, the path a dead record takes
-    // when `--recover` is absent.
+    // when `--cutover` is absent.
     const hold = async (alive: boolean): Promise<string> => {
       const harness = new Harness({
         run: stubRun(
@@ -644,6 +644,12 @@ describe("the exit-code table", () => {
     const live = await hold(true);
     expect(live).toContain("a dispatch is already in flight");
     expect(live).not.toContain(stale);
+    // The refusal REPORTS the facts of who blocks the tree — the command, the round (cycle and
+    // attempt) and the slug — so a consumer can judge liveness itself instead of being told a
+    // verdict about it.
+    expect(live).toContain("command: cdd implement --tasks 1");
+    expect(live).toContain("cycle: 1 · attempt: 1");
+    expect(live).toContain("slug: p9");
   });
 
   it("says one thing about a dead record in a preview — the checked row, never the lock row", async () => {

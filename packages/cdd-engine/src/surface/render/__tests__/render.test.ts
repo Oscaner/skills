@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
-import { regradeNote } from "../../../docs/judging/criteria.ts";
+import { regradeNote, reviewGuideOf, reviewKindOf } from "../../../docs/judging/criteria.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { ProvisionStep } from "../../../env/provision/init.ts";
@@ -325,10 +325,10 @@ describe("the prompt bands", () => {
     const counts: Readonly<Record<string, number>> = {
       wave: 42,
       branch: 42,
-      "phase-spec": 41,
-      "single-spec": 41,
-      plan: 41,
-      overall: 43,
+      "phase-spec": 36,
+      "single-spec": 36,
+      plan: 36,
+      overall: 36,
     };
     const owed = ["Read-only", "Single agent", "The engine derives the conclusion"];
     const owedPaths = ["OUTPUT_HANDOFF", "scratch/"];
@@ -340,6 +340,54 @@ describe("the prompt bands", () => {
       for (const phrase of [...owed, ...owedPaths]) {
         expect(band.includes(phrase), `${type} carries no "${phrase}"`).toBe(true);
       }
+    }
+  });
+
+  // The prompt carries the TARGET TYPE and the shared severity calibration, never a second
+  // spelling of the criteria a document review is graded by: the tool whose procedure owns
+  // that spelling holds it, and the lens vocabulary departs with it. The two code faces keep
+  // both, because their procedure is a foreign code review that read them here.
+  it("keeps the lens labels and the numbered list on the code faces alone", () => {
+    const renderer = new PromptBandsRenderer();
+    const numbered = /^\d+\. /;
+    for (const type of ["wave", "branch"] as const) {
+      const band = renderer.review(type);
+      expect(band, `${type} carries no lens label row`).toContain("**Lens labels:**");
+      expect(band.split("\n").filter((line) => numbered.test(line)).length).toBe(4);
+    }
+    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+      const band = renderer.review(type);
+      expect(band, `${type} still carries a lens label row`).not.toContain("**Lens labels:**");
+      expect(
+        band.split("\n").filter((line) => numbered.test(line)),
+        `${type} still carries a numbered criteria list`,
+      ).toEqual([]);
+    }
+  });
+
+  it("leaves the document faces the shared calibration alone, under the target's own word", () => {
+    const renderer = new PromptBandsRenderer();
+    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+      expect(renderer.review(type)).toContain(
+        `**Criteria — ${type}:** ${reviewGuideOf(reviewKindOf(type))}`,
+      );
+    }
+  });
+
+  // The review clause names where the criteria live. The code faces still read them below;
+  // a document face no longer has a `below`, so its clause points at the review procedure's
+  // branch for that type instead of promising criteria the band does not carry.
+  it("points the review clause at its own criteria home, per face family", () => {
+    const renderer = new PromptBandsRenderer();
+    for (const type of ["wave", "branch"] as const) {
+      expect(renderer.review(type)).toContain("review the criteria below");
+    }
+    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+      const band = renderer.review(type);
+      expect(band, `${type} still points below for criteria`).not.toContain(
+        "review the criteria below",
+      );
+      expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
     }
   });
 });

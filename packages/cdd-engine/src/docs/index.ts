@@ -53,6 +53,7 @@ import { type LocalizedWord, Translator } from "./identity/translate.ts";
 import { DOC_TYPE_VALUES, type DocType, type ElementRegistry } from "./identity/types.ts";
 import { ClosedDocument, type DocumentWorld } from "./judging/closure.ts";
 import {
+  type CodeReviewKind,
   CRITERIA,
   type LensQuestionRow,
   type ReviewCriteria,
@@ -114,7 +115,7 @@ export {
   isLegalSlug,
   SLUG_VALUE_PATTERN,
 } from "./identity/registry.ts";
-export { SELF_REVIEW_OBLIGATIONS, SKILL_ANATOMY } from "./identity/skill-anatomy.ts";
+export { SKILL_ANATOMY } from "./identity/skill-anatomy.ts";
 export {
   type CanonicalDocument,
   type LocalizedWord,
@@ -167,7 +168,7 @@ export {
 } from "./judging/completion.ts";
 export {
   CALIBRATION_TAIL,
-  CLOSED_WAVE_DISCIPLINE,
+  type CodeReviewKind,
   CRITERIA,
   CRITERIA_BODIES,
   type CriteriaFace,
@@ -175,12 +176,14 @@ export {
   type CriteriaTier,
   CriteriaTiers,
   displayReason,
+  isCodeReviewKind,
   LENS_QUESTIONS,
   type LensQuestionRow,
   LensQuestions,
   REGRADE_MARK,
   REGRADE_NOTE_SEPARATOR,
   REVIEW_BODY_TEXT,
+  REVIEW_CODE_KINDS,
   REVIEW_KINDS,
   ReviewCriteria,
   type ReviewKind,
@@ -425,10 +428,11 @@ export class Documents {
     };
   }
 
-  /** One review kind's criteria text — the body with its numbered lens list, the bytes the
-   *  prompt's `**Criteria — <type>:**` line carries. An unregistered kind throws: a prompt
-   *  can never read a body that was never declared. */
-  criteriaOf(kind: ReviewKind): string {
+  /** One CODE-face kind's criteria text — the body with its numbered lens list, the bytes
+   *  the prompt's `**Criteria — <type>:**` line carries. The parameter is the code-face key
+   *  set: a document face has no criteria text here, and passing one is a compile error
+   *  rather than a runtime refusal, because no caller can reach it with one. */
+  criteriaOf(kind: CodeReviewKind): string {
     return this.#criteria.textOf(kind);
   }
 

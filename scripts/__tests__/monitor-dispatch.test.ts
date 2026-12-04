@@ -41,6 +41,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TEMPLATE_PROMPT } from "../../packages/cdd-engine/src/surface/render/templates.ts";
 import {
   DispatchMonitor,
   type DispatchReading,
@@ -108,7 +109,9 @@ const promptOf = (fixture: Fixture): string => {
   if (fixture.body !== undefined) return fixture.body;
   const lines = [
     ...(fixture.prefix ?? []),
-    ...(fixture.omitVersion === true ? [] : [`$version ${fixture.version ?? 27}`]),
+    ...(fixture.omitVersion === true
+      ? []
+      : [`$version ${fixture.version ?? TEMPLATE_PROMPT.$version}`]),
     ...(fixture.blankAfterVersion === true ? [""] : []),
     fixture.heading,
     "",
@@ -468,7 +471,7 @@ describe("the read face is one band", () => {
     // The criterion is placement, not "any second version line": a repeat of the band's own
     // number is redundant, a different number is a broken band.
     expect(read({ ...IMPLEMENT, strayVersion: 26 }).rule).toBe("structure");
-    expect(read({ ...IMPLEMENT, strayVersion: 27 }).verdict).toBe("OK");
+    expect(read({ ...IMPLEMENT, strayVersion: TEMPLATE_PROMPT.$version }).verdict).toBe("OK");
   });
 
   it("locates the body at its heading, so a prepended bootstrap still reads OK", () => {

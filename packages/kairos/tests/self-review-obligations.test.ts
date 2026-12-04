@@ -1,28 +1,24 @@
-// packages/kairos/tests/self-review-obligations.test.ts — the consumer-surface pins for
-// P22 §7 (design spec "消费面义务"). The obligations live on the shipped SKILL.md face
-// and nowhere else in the engine, so they are pinned by grep over the six products:
+// packages/kairos/tests/self-review-obligations.test.ts — the consumer-surface pins for the
+// discipline clauses. The obligations are instruction prose, so they live on the shipped face
+// and nowhere else in the engine:
 //
-//   ① the self-review POINTER (×1, `cdd-docs-review`) — the review procedure names the
-//      skill-anatomy contract's `SELF_REVIEW_OBLIGATIONS` registry instead of restating
-//      the registered questions (the registration itself is pinned in skill-anatomy.test.ts);
-//      the authoring flows import that procedure for their own
-//      `run-cdd-docs-review-session` node, so the registry's name resolves to one shipped file;
-//   ② the APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
+//   ① THE APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
 //      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) submits the artifact and stops;
-//   ③ the WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
+//   ② THE WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
 //      the orchestrator, content-face amendment to the dispatched round, structure face
 //      to the orchestrator alone);
-//   ④ the SUBMISSION declaration (×3) — the approval-gate sentence itself names the
+//   ③ THE SUBMISSION declaration (×3) — the approval-gate sentence itself names the
 //      authorship (`this document was written by the orchestrator in this session`);
-//   ⑤ the ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
+//   ④ THE ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
 //      and which line names that path on failure;
-//   ⑥ ZERO RESTATEMENT — no shipped SKILL.md re-words the severity rubric (the engine's
-//      single source), so the consumer surface carries no second copy to drift;
-//   ⑦ THE DOCUMENT-FACE QUESTIONS (×1, `cdd-docs-review`) — the eleven questions the review
-//      prompt routes on by id live in the procedure's own numbered block: eleven entries,
-//      each keyed by a registered document-side id, the two id sets equal both ways, and a
-//      question body in every entry;
-//   ⑧ THE TWO MODES (×1, `cdd-docs-review`) — the procedure's body splits at its two bolded
+//   ⑤ ZERO RESTATEMENT — no shipped consumer file re-words the severity rubric (the
+//      engine's single source), so the surface carries no second copy to drift. The scan
+//      reads each skill's `SKILL.md` AND the branch files its review procedure ships;
+//   ⑥ THE ID RESOLUTION (one direction) — every discipline id a writing flow cites must
+//      resolve in the review procedure's own id block, which is the id's one definition
+//      home. The block may carry ids no flow cites: a discipline is cited where a step
+//      binds to it, so equality between the two sides is never the fact;
+//   ⑦ THE TWO MODES (×1, `cdd-docs-review`) — the procedure's body splits at its two bolded
 //      mode headings, and the split is asserted as a pair: the dispatch mode names the carrier
 //      (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
 //      neither, the shared preamble names no carrier at all, and neither mode prints.
@@ -30,13 +26,22 @@
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
 
-import { readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-
-import { SELF_REVIEW_OBLIGATIONS } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
-import { LENS_QUESTION_ROWS } from "../../cdd-engine/src/docs/judging/criteria.ts";
+import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { DOC_TYPE_VALUES, TARGET_TYPE_VALUES } from "../../cdd-engine/src/docs/identity/types.ts";
+import { RULE_REGISTRY } from "../../cdd-engine/src/docs/judging/rules.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
@@ -55,13 +60,14 @@ const ROSTER = [
  *  points) — the approval gate, the write authority and the submission line. */
 const DISPATCH_OWNERS = ["cdd-spec-writer", "cdd-plan", "cdd-dev"] as const;
 
-/** The flows that carry the contract's registry pointer (§7.1): the document-review
- *  procedure, and no other shipped file. */
-const SELF_REVIEW_POINTERS = ["cdd-docs-review"] as const;
-
 /** The authoring flows whose `run-cdd-docs-review-session` node imports the review procedure
- *  instead of naming the registry — one import, in both harness spellings. */
+ *  instead of restating its obligations. */
 const SELF_REVIEW_IMPORTERS = ["cdd-spec-writer", "cdd-plan"] as const;
+
+/** The flows that CITE a discipline id — the reference side of the one-directional check.
+ *  `cdd-design` is here because its grilling node names `alternatives-before-design`; a pair
+ *  of writer flows alone would leave that citation unwatched. */
+const CITING_SKILLS = ["cdd-design", "cdd-plan", "cdd-spec-writer"] as const;
 
 /** The one import's two spellings: the Claude Code plugin form and pi's flat namespace. */
 const DOCS_REVIEW_REF = "/kairos:cdd-docs-review";
@@ -69,7 +75,6 @@ const DOCS_REVIEW_PI_REF = "/skill:cdd-docs-review";
 
 /** The pinned surface tokens — one spelling per obligation (the shipped word face). */
 const TOKENS = {
-  registry: "SELF_REVIEW_OBLIGATIONS",
   approvalGate: "**Approval gate**",
   writeAuthority: "**Write authority**",
   submission: "this document was written by the orchestrator in this session",
@@ -77,41 +82,14 @@ const TOKENS = {
   blockedChannel: "`CDD_BLOCKED`",
 } as const;
 
-/** The severity rubric's anchor phrases — the engine's ONE source; a SKILL.md that
+/** The severity rubric's anchor phrases — the engine's ONE source; a consumer file that
  *  repeats any of them has shipped a second copy of the rubric (§2's zero-restatement
  *  rule). */
 const RUBRIC_RESTATEMENTS = ["declared acceptance gate", "a legal input escapes", "set aside"];
 
-/** The registered self-review questions' titles — the shipped-face baseline the
- *  no-restatement pin below carries (§7.1). The register in `skill-anatomy.ts` is the
- *  single home; this list may not roam from it, and the equality pin does the tying:
- *  a registry row added, reworded or dropped without the matching edit here reddens
- *  that pin by naming the title, so the no-restatement arm can never go quiet for an
- *  obligation the list has not heard of. */
-const QUESTION_TITLES: readonly string[] = [
-  "Evidence before assertion",
-  "Two-axis self-check",
-  "Fix what the self-check finds, in this round",
-  "A self-check never replaces the review",
-  "An assertion lives where it can be refuted",
-  "A tree fact is checked in the round that writes it",
-  "A derived rule answers four questions first",
-  "A field is checked by its provenance",
-  "Alternatives before design",
-  "Facets before filling",
-  "A count is not an identity",
-  "One todo per sentence",
-];
-
-/** The heading the document-face question block opens with — the only anchor this pin reads. */
-const DOC_FACE_HEAD = "**The document-face questions**";
-
 /** The heading the self-check obligations block opens with — the ids it lists are the
- *  registry's, and this block is where a shipped file states them. */
+ *  definition home, and this block is where the procedure states them. */
 const OBLIGATION_HEAD = "**The self-check obligations**";
-
-/** The block's expected length — the eleven document-side rows of the lens table. */
-const DOC_FACE_COUNT = 11;
 
 /** The two bolded mode headings the procedure's body splits at — the boundary this pin reads.
  *  `dispatch` is the mode a review round runs in, `authorSide` the checklist a writing flow
@@ -143,35 +121,24 @@ const NO_PRINT = /\bprints nothing\b|\bno printing\b/;
 /** The imperative a mode that printed its findings would carry. */
 const PRINT_IMPERATIVE = /\bprint (?:the|a|an|its|your)\b/;
 
-/** One numbered entry of the document-face question block. */
-interface QuestionEntry {
-  readonly number: string;
-  readonly id: string;
-  readonly body: string;
-}
+/** The id shape a discipline citation is written in: lowercase words joined by hyphens. One
+ *  backticked token of that shape is a citation unless another declaration owns the name. */
+const ID_SHAPE = /`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g;
 
-/** The document-face question block, read off a shipped procedure's text: the numbered items
- *  under `DOC_FACE_HEAD`, each carrying its ordinal, the id the engine routes on and the
- *  sentence the question asks. The block ends at the first line that is not one of its own
- *  entries once it has started — the next bolded paragraph. */
-const questionBlockOf = (text: string): readonly QuestionEntry[] => {
-  const head = text.indexOf(DOC_FACE_HEAD);
-  if (head === -1) return [];
-  const entries: QuestionEntry[] = [];
-  for (const line of text.slice(head).split("\n").slice(1)) {
-    const match = /^(\d+)\. `([a-z][a-z-]*)` — ?(.*)$/.exec(line);
-    if (match === null) {
-      if (entries.length > 0) break;
-      continue;
-    }
-    entries.push({
-      number: match[1] ?? "",
-      id: match[2] ?? "",
-      body: (match[3] ?? "").trim(),
-    });
-  }
-  return entries;
-};
+/** The kebab-case names a citing file may carry that are NOT discipline citations, because
+ *  another declaration already owns each: the engine's rule ids, its document and target
+ *  words, its skill roster, plus the two names declared outside every table this file can
+ *  read — the `doc-drift` route station (`run/advance/next.ts`) and `cdd-design`'s two
+ *  routing modes. A token of the id shape outside this set is a citation. */
+const DECLARED_NON_CITATIONS: readonly string[] = [
+  ...RULE_REGISTRY.map((row) => row.id),
+  ...DOC_TYPE_VALUES,
+  ...TARGET_TYPE_VALUES,
+  ...Object.keys(SKILL_ANATOMY.skills.registry),
+  "doc-drift",
+  "new-program",
+  "phase-within-program",
+];
 
 /** One node's segment — from its own H3 heading to the next H3 heading, or to the next H2
  *  section when the node is the section's last (a whole-file substring would let a sibling
@@ -185,12 +152,17 @@ const nodeOf = (text: string, name: string): string => {
   return text.slice(start, bounds.length === 0 ? text.length : Math.min(...bounds));
 };
 
+/** The node names one shipped text declares — the names its own anatomy headings own. */
+const nodeNamesOf = (text: string): readonly string[] =>
+  [...text.matchAll(/^### `([^`]+)`/gm)].map((match) => match[1] ?? "");
+
 /** How many times a segment states a token — the import pin counts ONE import, and its two
  *  harness spellings are the two tokens it is counted in. */
 const countOf = (segment: string, token: string): number => segment.split(token).length - 1;
 
 /** The ids the procedure lists in its self-check obligations block: the bullet ids under
- *  `OBLIGATION_HEAD`, up to the first non-bullet paragraph after them. */
+ *  `OBLIGATION_HEAD`, up to the first non-bullet paragraph after them. This IS the definition
+ *  home — an id resolves here or it resolves nowhere. */
 const obligationIdsOf = (text: string): readonly string[] => {
   const head = text.indexOf(OBLIGATION_HEAD);
   if (head === -1) return [];
@@ -206,15 +178,88 @@ const obligationIdsOf = (text: string): readonly string[] => {
   return ids;
 };
 
-/** The document-side ids the lens table registers — the node faces excluded, because their
- *  questions stay in the engine and never move to a procedure. */
-const documentQuestionIds = (): readonly string[] =>
-  LENS_QUESTION_ROWS.filter(
-    (row) => !row.reviewKinds.includes("wave") && !row.reviewKinds.includes("branch"),
-  ).map((row) => row.id);
+/**
+ * ObligationRefs — the reference side's one-directional check: an id a shipped skill cites
+ * must resolve in the definition block. The direction is the fact the two sides are: the block
+ * states what each discipline asks (its definition), a flow cites the disciplines one of its
+ * steps binds to (its reference), and a flow binds to a subset by nature. Requiring equality
+ * would redden on that subset and stay silent about a citation that resolves nowhere.
+ */
+class ObligationRefs {
+  readonly #defined: ReadonlySet<string>;
+  readonly #declared: ReadonlySet<string>;
+
+  constructor(defined: readonly string[], declared: readonly string[]) {
+    this.#defined = new Set(defined);
+    this.#declared = new Set(declared);
+  }
+
+  /** Every id-shaped backticked token in one shipped text, minus the names another
+   *  declaration owns — the caller passes the names the text's own anatomy headings declare. */
+  cited(text: string, owned: readonly string[] = []): readonly string[] {
+    const owners = new Set([...owned, ...this.#declared]);
+    const cited = new Set<string>();
+    for (const match of text.matchAll(ID_SHAPE)) {
+      const id = match[1] ?? "";
+      if (!owners.has(id)) cited.add(id);
+    }
+    return [...cited].sort();
+  }
+
+  /** The cited ids that resolve nowhere — an empty list is the pass, and every unresolved id
+   *  is named, so one dead citation does not stand in for the rest. */
+  unresolved(cited: readonly string[]): readonly string[] {
+    return cited.filter((id) => !this.#defined.has(id));
+  }
+}
 
 /**
- * The shipped SKILL.md face — read once, queried per skill. `carrying` / `sentenceOf`
+ * RubricScan — the severity rubric's single-home scan over one skills root. Two facts it
+ * reads: a skill ships a `SKILL.md`, and a review procedure ships its per-type branch files
+ * beside it. A branch file carries the criteria prose for one target type, so it is a consumer
+ * surface exactly like the SKILL.md that names it — and the scan root is the ship, not a list,
+ * so a branch file cannot enter the package unread.
+ */
+class RubricScan {
+  readonly #root: string;
+
+  constructor(root: string) {
+    this.#root = root;
+  }
+
+  /** The scanned consumer files, root-relative, in roster order — each vendor's `SKILL.md`
+   *  then its `branches/*.md`. A directory with neither contributes nothing. */
+  files(): readonly string[] {
+    if (!existsSync(this.#root)) return [];
+    const found: string[] = [];
+    for (const entry of readdirSync(this.#root, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const skill = path.join(this.#root, entry.name);
+      if (existsSync(path.join(skill, "SKILL.md"))) {
+        found.push(path.join(entry.name, "SKILL.md"));
+      }
+      const branches = path.join(skill, "branches");
+      if (!existsSync(branches)) continue;
+      for (const file of readdirSync(branches).sort()) {
+        if (file.endsWith(".md")) found.push(path.join(entry.name, "branches", file));
+      }
+    }
+    return found;
+  }
+
+  /** The scanned files restating an anchor phrase — empty is the pass. */
+  violations(phrases: readonly string[] = RUBRIC_RESTATEMENTS): readonly string[] {
+    const offending: string[] = [];
+    for (const rel of this.files()) {
+      const text = readFileSync(path.join(this.#root, rel), "utf8");
+      if (phrases.some((phrase) => text.includes(phrase))) offending.push(rel);
+    }
+    return offending;
+  }
+}
+
+/**
+ * The shipped SKILL.md face — read once, queried per skill. `carrying` / `clauseOf`
  * are the two grep shapes the pins need (a file hit vs the ONE sentence that carries a
  * clause, so "the submission line sits inside the approval-gate sentence" is checkable).
  */
@@ -259,12 +304,6 @@ class SkillSurface {
 }
 
 const SURFACE = SkillSurface.of();
-
-describe("P22 §7.1 — the self-review questions are pointed at, never restated", () => {
-  it("the pointer lands in the review procedure and the two authoring flows, and in no other skill", () => {
-    expect(SURFACE.carrying(TOKENS.registry)).toEqual([...SELF_REVIEW_POINTERS].sort());
-  });
-});
 
 describe("P22 §7.2 — the approval gate lives with the dispatcher, in exactly three flows", () => {
   it("the gate sentence lands in the authoring flows and the executor, and nowhere else", () => {
@@ -324,56 +363,44 @@ describe("P22 §4 — the dispatch child's output has one named home (`cdd-dev`)
   });
 });
 
-describe("P22 §7.1 — the pinned title list is the register's, not a copy of it", () => {
-  it("every registered question is pinned, and the list pins nothing unregistered", () => {
-    const registered = SELF_REVIEW_OBLIGATIONS.map((row) => row.question);
-    const unlisted = registered.filter((question) => !QUESTION_TITLES.includes(question));
-    const unregistered = QUESTION_TITLES.filter((title) => !registered.includes(title));
-    expect(
-      { unlisted, unregistered },
-      `QUESTION_TITLES has roamed from SELF_REVIEW_OBLIGATIONS — unlisted: ${JSON.stringify(unlisted)}, unregistered: ${JSON.stringify(unregistered)}`,
-    ).toEqual({ unlisted: [], unregistered: [] });
-  });
-});
-
-describe("P22 §7.1 — the pointers carry no second copy of the questions", () => {
-  it("no shipped SKILL.md restates a self-review question", () => {
-    for (const skill of ROSTER) {
-      for (const title of QUESTION_TITLES) {
-        expect(
-          SURFACE.text(skill).includes(title),
-          `${skill} restates the question "${title}" instead of pointing at the registry`,
-        ).toBe(false);
-      }
-    }
-  });
-});
-
 describe("P22 §2 — the severity rubric is stated once, in the engine", () => {
-  it("no shipped SKILL.md restates a rubric anchor phrase", () => {
-    for (const skill of ROSTER) {
-      for (const phrase of RUBRIC_RESTATEMENTS) {
-        expect(
-          SURFACE.text(skill).includes(phrase),
-          `${skill} restates the severity rubric ("${phrase}")`,
-        ).toBe(false);
-      }
+  it("no shipped consumer file restates a rubric anchor phrase", () => {
+    // The scan root is the ship: each skill's SKILL.md plus the branch files its procedure
+    // carries. A restatement in a branch file is the same defect as one in the SKILL.md — the
+    // criteria prose is where a branch file speaks, so it is where a copy would land.
+    expect(new RubricScan(SKILLS_DIR).violations()).toEqual([]);
+  });
+
+  it("reads the branch files — a planted restatement under `branches/` goes red", () => {
+    // The arm the shipped-green one cannot give: with no branch file in the tree yet, the
+    // scan could be reading nothing at all. The planted fixture names the file it reads and
+    // then names the phrase it caught.
+    const root = mkdtempSync(path.join(tmpdir(), "rubric-scan-"));
+    try {
+      const branches = path.join(root, "cdd-plan", "branches");
+      mkdirSync(branches, { recursive: true });
+      writeFileSync(path.join(root, "cdd-plan", "SKILL.md"), "# cdd-plan\n");
+      const branchFile = path.join("cdd-plan", "branches", "plan.md");
+      writeFileSync(path.join(root, branchFile), "- the declared acceptance gate holds\n");
+      const scan = new RubricScan(root);
+      expect(scan.files()).toContain(branchFile);
+      expect(scan.violations()).toEqual([branchFile]);
+      writeFileSync(path.join(root, branchFile), "- every mapped task answers the spec\n");
+      expect(scan.violations()).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });
 
-describe("P48 — the two authoring flows import the procedure, they no longer name the registry", () => {
-  it("each `run-cdd-docs-review-session` node carries one import and zero registry mentions", () => {
+describe("P48 — the two authoring flows import the procedure instead of restating it", () => {
+  it("each `run-cdd-docs-review-session` node carries one import, in both spellings", () => {
     for (const skill of SELF_REVIEW_IMPORTERS) {
       const node = nodeOf(SURFACE.text(skill), "run-cdd-docs-review-session");
       expect(
         node.length,
         `${skill} carries no \`run-cdd-docs-review-session\` node`,
       ).toBeGreaterThan(0);
-      expect(
-        countOf(node, TOKENS.registry),
-        `${skill}'s \`run-cdd-docs-review-session\` still names ${TOKENS.registry} instead of importing the procedure`,
-      ).toBe(0);
       // One import, counted in both spellings: the Claude Code plugin form and pi's flat form.
       expect(
         countOf(node, DOCS_REVIEW_REF),
@@ -387,23 +414,33 @@ describe("P48 — the two authoring flows import the procedure, they no longer n
   });
 });
 
-describe("P48 — the registered ids the procedure lists are the registry's, both ways", () => {
-  const listed = obligationIdsOf(SURFACE.text("cdd-docs-review"));
+describe("P53 — a cited discipline id resolves in the procedure's own definition block", () => {
+  const defined = obligationIdsOf(SURFACE.text("cdd-docs-review"));
+  const refs = new ObligationRefs(defined, DECLARED_NON_CITATIONS);
 
-  it("lists the registered ids, and no id the registry does not know", () => {
-    const registered = SELF_REVIEW_OBLIGATIONS.map((row) => row.id);
-    const missing = registered.filter((id) => !listed.includes(id));
-    const extra = listed.filter((id) => !registered.includes(id));
-    expect(
-      { missing, extra },
-      `the obligation block has roamed from SELF_REVIEW_OBLIGATIONS — missing: ${JSON.stringify(missing)}, extra: ${JSON.stringify(extra)}`,
-    ).toEqual({ missing: [], extra: [] });
+  it("states the definition block, so the check has a side to resolve against", () => {
+    expect(defined.length).toBeGreaterThan(0);
+    expect(new Set(defined).size, "the definition block repeats an id").toBe(defined.length);
   });
 
-  it("lists every registered id, so a dropped row is named rather than absorbed", () => {
-    expect(listed, "the obligation block must list every registered id").toHaveLength(
-      SELF_REVIEW_OBLIGATIONS.length,
-    );
+  it("resolves every id the three citing flows name — cited ⊆ defined", () => {
+    for (const skill of CITING_SKILLS) {
+      const text = SURFACE.text(skill);
+      const cited = refs.cited(text, nodeNamesOf(text));
+      expect(cited.length, `${skill} cites no discipline id`).toBeGreaterThan(0);
+      expect(refs.unresolved(cited), `${skill} cites an id no definition block carries`).toEqual(
+        [],
+      );
+    }
+  });
+
+  it("bites on a planted citation — an undefined id is named, not absorbed", () => {
+    // The arm the shipped-green check cannot give: an id nothing defines must be reported by
+    // name. Without it, a scan that reads no token at all would still answer "empty".
+    const planted = "Bind `facets-before-filling` here, and `domain-before-rules` beside it.";
+    const cited = refs.cited(planted);
+    expect(cited).toEqual(["domain-before-rules", "facets-before-filling"]);
+    expect(refs.unresolved(cited)).toEqual(["domain-before-rules"]);
   });
 });
 
@@ -459,37 +496,6 @@ describe("P48 — the procedure's two modes are separated by name, one clause ea
     ] as const) {
       expect(segment, `the ${mode} mode does not state that it prints nothing`).toMatch(NO_PRINT);
       expect(segment, `the ${mode} mode carries a print imperative`).not.toMatch(PRINT_IMPERATIVE);
-    }
-  });
-});
-
-describe("P48 — the document-face questions are the procedure's, one block of eleven", () => {
-  const entries = questionBlockOf(SURFACE.text("cdd-docs-review"));
-
-  it("lists eleven entries, numbered 1 to 11 in order", () => {
-    expect(entries.map((entry) => entry.number)).toEqual(
-      Array.from({ length: DOC_FACE_COUNT }, (_, index) => String(index + 1)),
-    );
-  });
-
-  it("keys every entry by a registered document id, and registers none the block omits", () => {
-    // Both directions, each naming its own offenders: a row the block forgets and an id the
-    // table does not know are different defects with different repairs.
-    const registered = documentQuestionIds();
-    const shipped = entries.map((entry) => entry.id);
-    const missing = registered.filter((id) => !shipped.includes(id));
-    const extra = shipped.filter((id) => !registered.includes(id));
-    expect(
-      { missing, extra },
-      `the question block has roamed from LENS_QUESTION_ROWS — missing: ${JSON.stringify(missing)}, extra: ${JSON.stringify(extra)}`,
-    ).toEqual({ missing: [], extra: [] });
-  });
-
-  it("carries a question body in every entry", () => {
-    // Presence, never content: an id set alone stays green while every sentence is dropped
-    // or rewritten, and after the projection change the prompt prints the id and the lens.
-    for (const entry of entries) {
-      expect(entry.body.length, `the entry "${entry.id}" carries no question`).toBeGreaterThan(0);
     }
   });
 });

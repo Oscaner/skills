@@ -28,17 +28,17 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 规格 §1.1 · §1.3 · Constraints 的「代码面不动」与「校准片留一个家」
 
 #### Produces
-四个文档面的 shell 行：无 `**Lens labels:**` · 判据行只承载共享校准 · review 子句按类型落在自己的 shell 行；`PROMPT_VERSION` 抬一次；代码面两个 shell 行内容不变。
+四个文档面的 shell 行：无 `**Lens labels:**` · 判据行只承载共享校准 · review 子句按类型落在自己的 shell 行；`PROMPT_VERSION` 抬一次；代码面两个 shell 行内容不变（它们渲染出的 band 只在 `$version` 那一行与落笔前不同）。
 
 #### Steps
-- 文档面的 shell 行不产出 `**Lens labels:**`，判据行只拼共享校准片 —— checkable: 两臂各判渲染结果（不判源码字面）—— 四个文档面经渲染器产出的 band 不含 `**Lens labels:**`；`wave` / `branch` 产出的 band 含该行，且与落笔前逐字节相同（同一次运行内对照）
-- 把那句 `**review:** review the criteria below …` 从 `REVIEW_FRAME` 移到按类型的 shell 行：文档面一条（判据在 procedure 为该类型的那一支里）、代码面保留现行句 —— checkable: 代码面两个 band 的渲染字节与落笔前逐字节相同（同一次运行内对照）
-- 把 `templates.ts` 那条「表是判据拼法的唯一 家」的注释**反转**成「prompt 不携带判据的拼法，只携带类型」—— checkable: 该文件里旧形态零命中（旧形态的判据词是「the only place that spelling lives」）
+- 文档面的 shell 行不产出 `**Lens labels:**`，判据行只拼共享校准片 —— checkable: 两臂各判渲染结果（不判源码字面）—— 四个文档面经渲染器产出的 band 不含 `**Lens labels:**`；`wave` / `branch` 的 shell 行数组与落笔前逐字节相同，且它们渲染出的 band 除首行 `$version` token 外与落笔前逐字节相同（同一次运行内对照）
+- 把那句 `**review:** review the criteria below …` 从 `REVIEW_FRAME` 移到按类型的 shell 行：文档面一条（判据在 procedure 为该类型的那一支里）、代码面保留现行句 —— checkable: `REVIEW_SHELLS.wave` 与 `REVIEW_SHELLS.branch` 的 shell 行与落笔前逐字节相同，两个 band 渲染出的结果只在首行 `$version` token 上不同（同一次运行内对照）
+- 把 `templates.ts` 的**两处**注释反转成「prompt 只携带类型与跨类型共享校准，类型专属判据住在 procedure 为该类型的那一支」：`reviewShell` 的 doc comment（旧形态的判据词是「the only place that spelling lives」）与模块头那段「两个目标之间的差异由判据表派生」的叙述（旧形态含 lens 词表与编号列表的括注）—— checkable: 「the only place that spelling lives」·「DERIVED from the judging slice's criteria table」·「lens label set」三句在该文件里各 `grep -c` 落笔后为 0
 - `PROMPT_VERSION` 抬一次 —— checkable: `templates.ts` 的 `PROMPT_VERSION` 为 28，且 `$version` 的读取路径（该常量与经 `row(...)` 取它的六个 band）上旧值零命中；`scripts/__tests__/monitor-dispatch.test.ts` 里那两个合成 fixture 字面量不在射程内
-- 重钉 `render.test.ts` 的 per-type band 行数与「每个 review prompt 含判据行」那条臂 —— checkable: 改动前那两条必红，改动后同一次运行全绿
+- 重钉 `render.test.ts`：per-type band 行数臂随 band 收窄重算；`**Lens labels:**` 的文档面不含 / 代码面含由 step 1 建的那条臂承担，它是这一轮唯一的**落笔前红**新臂 —— 判据行没有离场、只余共享校准，所以 `toContain("**Criteria — <type>:**")` 那条两头都绿，它只作「判据行仍在」的守值 —— checkable: 改动前只有 per-type band 行数与 `**Lens labels:**` 文档面那条会红，含入断言今天即绿且落笔后仍绿；改动后同一次运行全绿
 
 #### Acceptance
-四个文档面的 prompt 不再含 lens 标签行、不含该类型的判据散文与编号列表；「文档面不含 lens 行」由一条判渲染结果的臂断言，不只由 band 行数间接覆盖；共享校准仍在一行里；代码面两个 band 字节不变；`PROMPT_VERSION` 已抬且六个 shell 同值。
+四个文档面的 prompt 不再含 lens 标签行、不含该类型的判据散文与编号列表；「文档面不含 lens 行」由一条判渲染结果的臂断言，不只由 band 行数间接覆盖；共享校准仍在一行里；代码面两个 shell 行逐字节不变，其渲染出的 band 与落笔前只差 `$version` 那一行；`PROMPT_VERSION` 已抬且六个 shell 同值；`templates.ts` 的模块头不再陈述「差异由判据表派生」。
 
 #### DependsOn
 none
@@ -59,13 +59,14 @@ packages/cdd-engine/src/docs/judging/criteria.ts · packages/cdd-engine/src/docs
 
 #### Steps
 - `CRITERIA_BODIES` 收成 `Partial`，只声明 `wave` / `branch` —— checkable: `tsc -p packages/cdd-engine` 对删除的三个键零报错，且对代码面两个键仍完整
-- `bodyOf` 对文档 kind 抛具名拒绝 —— checkable: 一条臂断言 `textOf("plan")` 抛出的消息里点名 procedure 的分支，而不是 `blank` 或 TypeError
-- `blockOf` 收窄到代码面 —— checkable: 签名收窄后文档 kind 在类型层即被 `tsc` 拒绝，且调用点没有 `as` 断言；「文档 kind 不打印空串」那一臂由 `textOf("plan")` 的具名拒绝承担，不再硬跑五个 kind
+- `bodyOf` 对文档 kind 抛具名拒绝 —— checkable: 一条臂断言 `bodyOf("plan")` 抛出的消息里点名 procedure 的分支，而不是 `blank` 或 TypeError（`bodyOf` 是收文档 kind 的唯一访问器；`textOf` 收窄之后 `textOf("plan")` 是 `tsc` 错，不是运行期抛出）
+- `blockOf` 收窄到代码面 —— checkable: 签名收窄后文档 kind 在类型层即被 `tsc` 拒绝，且调用点没有 `as` 断言；「文档 kind 不打印空串」那一臂由 `bodyOf("plan")` 的具名拒绝承担，不再硬跑五个 kind
 - `Documents#criteriaOf` 与 `textOf` 收窄到同一键集 —— checkable: 把一个文档 kind 传给 `criteriaOf` 是 `tsc` 错，不是运行期拒绝
-- 重钉 `criteria.test.ts`：删除文档 kind 的 `textOf` 投影臂，`answers every kind` 那条按 kind 拆成两臂 —— checkable: 代码面两个 kind 的 `rows.length > 0` 且每行问句非空；文档面三个 kind 的 `forKind` 返回空列表（合法态）；落笔前按 kind 二分必红，落笔后两臂各绿
+- 重钉 `criteria.test.ts`：删除文档 kind 的 `textOf` 投影臂；今天的空白守卫臂（`empty.textOf("plan")`）由这一步移交 —— 改成代码面 kind 的空白 body 或改调 `bodyOf("plan")`，否则收窄之后它是 `tsc` 阶段的错而没有一条步骤拥有；`answers every kind` 那条按 kind 拆成两臂 —— checkable: `grep -c 'textOf("plan")' packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts` 落笔后为 0；`pnpm run typecheck` exit 0；代码面两个 kind 的 `rows.length > 0` 且每行问句非空；文档面三个 kind 的 `forKind` 返回空列表（合法态）；落笔前按 kind 二分必红，落笔后两臂各绿
+- 改写 `criteria.ts` 的模块头：删掉「每个 kind 的 body 由 prompt 折进 `**Criteria — <type>:**` 行」与「body 逐 KIND 声明、两个 spec 形目标共享 `spec` body」这两句，换成「只有代码面两个 kind 有 body；文档 kind 的判据住在 procedure 为该类型的那一支，prompt 只带跨类型共享校准」—— checkable: 该文件头里 `folds this file's body` 与 `declared per KIND, not per target` 落笔后零命中
 
 #### Acceptance
-判据表不再有文档面的 body 与行；`reviewKindOf` 与其两个板面读者未改；三个文档 kind 的访问路径给出具名拒绝；`criteriaOf` 与 `textOf` 同键集；代码面四行与 `of()` 与落笔前逐字节相同。
+判据表不再有文档面的 body 与行；`reviewKindOf` 与其两个板面读者未改；三个文档 kind 的访问路径给出具名拒绝；`criteriaOf` 与 `textOf` 同键集；代码面四行与 `of()` 与落笔前逐字节相同；该文件的模块头不再陈述旧世界的拼法（prompt 折叠 body · body 逐 kind 声明）。
 
 #### DependsOn
 none
@@ -76,16 +77,17 @@ none
 `SELF_REVIEW_OBLIGATIONS` 从契约面移除、内部桶的再导出同批去掉，以它为对象的三条臂退役；引用面继续被机械判，但由两向等值改为单向（被引用的 id 必须能在 procedure 的定义块里解析）。
 
 #### Files
-packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/src/docs/index.ts · packages/cdd-engine/src/docs/identity/__tests__/skill-anatomy.test.ts · packages/kairos/tests/self-review-obligations.test.ts · packages/kairos/tests/skill-anatomy.test.ts
+packages/cdd-engine/src/docs/identity/skill-anatomy.ts · packages/cdd-engine/src/docs/index.ts · packages/kairos/tests/self-review-obligations.test.ts · packages/kairos/tests/skill-anatomy.test.ts（id 钉面的家：注册表的十二条 id 由这一块断言，引擎侧没有第二份）
 
 #### Consumes
 规格 §1.4 · 章程 P53 第 ④ 项 · 评审 2 的 W9（该导出到不了任何消费者）
 
 #### Produces
-契约面不再有声明的义务表；procedure 的 id 块成为定义的唯一家；一条单向检查（引用侧 `cdd-plan` · `cdd-spec-writer` · `cdd-design` 的每个 id 都能在 procedure 的定义块里解析）；十一问那一整块 describe 与 `DOC_FACE_COUNT` 同批退役；rubric 单家守卫的扫描根扩到 `branches/`。
+契约面不再有声明的义务表；procedure 的 id 块成为定义的唯一家；一条单向检查（引用侧 `cdd-plan` · `cdd-spec-writer` · `cdd-design` 的每个 id 都能在 procedure 的定义块里解析）；十一问那一整块 describe 与 `DOC_FACE_COUNT` 同批退役；以该注册表为对象的三条臂与 `skill-anatomy.test.ts` 那一块里的两条 id 断言同批退役（growth boundary 三条保留）；rubric 单家守卫的扫描根扩到 `branches/`。
 
 #### Steps
 - 移除契约面的注册表与桶里的再导出 —— checkable: `grep -rn "SELF_REVIEW_OBLIGATIONS" packages/cdd-engine/src` 与 `packages/kairos/tests` 落笔后为 0
+- 切 `packages/kairos/tests/skill-anatomy.test.ts` 的那一块：删掉 `SELF_REVIEW_OBLIGATIONS` 的 import 与以它为对象的两条断言（id 数组等式 · 逐行的 question/body 遍历），**保留**同一块里 growth-boundary 三条断言（`nodeLimit` · `edgeLimit` · `crossings` 为空，Constraints 明写保持原样），并把块标题改写成它此后实际断言的事（这次退役没有移动 growth boundary 或 crossing registry）—— 不留一个描述不存在之物的标题 —— checkable: `grep -c "SELF_REVIEW_OBLIGATIONS" packages/kairos/tests/skill-anatomy.test.ts` 落笔后为 0；`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 绿，且 `growthBoundary` 的三条断言仍在同一次运行里绿
 - 退役 `the pinned title list is the register's` 与 `no shipped SKILL.md restates a self-review question` 两块 —— checkable: 这两个 describe 标题在 `packages/kairos/tests/self-review-obligations.test.ts` 上落笔后零命中
 - id 块改锚成单向 `cited ⊆ defined` —— checkable: `cdd-design` · `cdd-plan` · `cdd-spec-writer` 的 id 全集必须能在 procedure 的定义块里解析；一条**植入违例**的臂（把一个未被 procedure 定义的 id 塞进引用侧）必须红；长度等式臂（`lists every registered id, so a dropped row is named rather than absorbed`）退役，两向等值不许以并存方式留下
 - 退役 `P48 — the document-face questions are the procedure's, one block of eleven` 整个 describe 块与 `DOC_FACE_COUNT` —— checkable: 三条臂（`lists eleven entries, numbered 1 to 11 in order` · `keys every entry by a registered document id, and registers none the block omits` · `carries a question body in every entry`）与 `DOC_FACE_COUNT` 在 `packages/kairos/tests/self-review-obligations.test.ts` 上落笔后零命中；`documentQuestionIds()` 随 `keys every entry` 失去读者
@@ -108,14 +110,14 @@ procedure 的 SKILL.md 不再把判据指向派发 prompt 的 body，也不再�
 packages/kairos/skills/cdd-docs-review/SKILL.md
 
 #### Consumes
-规格 §2.3 · §2.4 · §2.5 · 评审 2 的 W7（四处「十一问」的数）· 评审 1 的 B4（七处悬空指称）
+规格 §2.3 · §2.4 · §2.5 · 评审 2 的 W7（「十一问」的数是五处：正文四处加 front-matter 一处）· 评审 1 的 B4（七处悬空指称）
 
 #### Produces
-七处指称按 5 + 2 改写（五处改指该类型的分支文件，两处严重度来源改指 prompt 的共享校准）；四处「十一问」的数删除；`Named, never listed` 整句反转；I1 与 I6 按新承诺改写且不重复陈述同一件事；description 不再给问句数量；`read-target` 的 Do/Read 增加「读该类型的那一支」。
+七处指称按 5 + 2 改写（五处改指该类型的分支文件，两处严重度来源改指 prompt 的共享校准）；五处「十一问」的数删除（正文四处 + front-matter `description` 一处）；`Named, never listed` 整句反转；I1 与 I6 按新承诺改写且不重复陈述同一件事；description 不再给问句数量；`read-target` 的 Do/Read 增加「读该类型的那一支」。
 
 #### Steps
 - 七处指称逐处改写，拆成 5 + 2 —— checkable: 五处改指该类型的分支文件；两处严重度来源（`Dispatch round` 的 severity 来源与 `carry` 的 severity 来源）改写为指名 prompt 上那片共享校准，且一条臂断言这两处不带分支路径；`grep -c "Criteria —" packages/kairos/skills/cdd-docs-review/SKILL.md` 落笔后为 0
-- 四处「十一问」的数删除，问题块整体离场 —— checkable: `grep -c "eleven" packages/kairos/skills/cdd-docs-review/SKILL.md` 落笔后为 0
+- 五处「十一问」的数删除（正文四处 + front-matter `description` 一处，规格 §2.5 把后者与前者分开说），问题块整体离场 —— checkable: `grep -c "eleven" packages/kairos/skills/cdd-docs-review/SKILL.md` 落笔后为 0（整份文件零命中，不按处数对账）
 - `read-target` 的 Do/Read 加「读 procedure 为该类型的那一支」 —— checkable: 该节仍带齐 Do / Read / Exit / Fail 四要素（anatomy 的断言绿）
 - `Named, never listed` 整句按新承诺反转，I1 与 I6 改写 —— checkable: `grep -c "needs no edit here" packages/kairos/skills/cdd-docs-review/SKILL.md` 落笔后为 0；新形态（点名类型 · 按类型分支 · 加面要改它所属的分支）在场；「面表由谁持有」这句话在文件里只出现一次
 
@@ -140,7 +142,7 @@ packages/kairos/skills/cdd-docs-review/branches/phase-spec.md · packages/kairos
 两份分支文件：`phase-spec` 五节点（advance face · carrier sweep · reading evaluation · whole-doc self-read · resolution check），`single-spec` 四节点并指向 `phase-spec.md` 写差量；两份都自述它服务的类型并声明它用的 lens 词；两份都逐句承接被退役 body 里属于本支的判据散文（六族逐族点名，哪族与本支无关就写明为什么无关）；两份都写明本支的枚举义务形状（句子编号 · 三态结论 · 清单留在该轮 report）。
 
 #### Steps
-- 写 `phase-spec.md`：自述头 + lens 词表 + 五节点，每节点带 Do/Exit —— checkable: 五个节点的 `Exit` 逐条能在规格 §4.2 里指回一句，且涉及集合比较的 `Exit` 都要求两侧成员数
+- 写 `phase-spec.md`：自述头 + lens 词表 + 五节点，每节点带 Do/Exit —— checkable: 每个节点的 `Exit` 都写成结论形态并由支文件自足声明（规格 §2.2 把它写在它自己的分支文件里）；只有支的最后一个节点（`resolution check`）的 `Exit` 要指回规格 §4.2 里 `phase-spec` 支那一句（载体清单的逐条结论与每条带参数读数的代入结果；该结论由 carrier sweep 算出、由末节点收口），且涉及集合比较的 `Exit` 都要求两侧成员数
 - 逐句承接被退役 body 里属于本支的判据散文 —— checkable: 六族（URC 的单轮与 lens 标记 · 双证据 · `Claimed→pin` · 现在时拒收 · 程序一致性 · 闭合波次纪律）在支文件里各至少指得到一处（与本支无关的族写明为什么无关），并与 `packages/cdd-engine/src/docs/judging/criteria.ts` 退役前的对应句逐句对照
 - 写明本支的枚举义务形状 —— checkable: 支文件里三态词（`核过` / `红` / `未核`）与 `report` 一词在位
 - 写 `single-spec.md`：指向 `phase-spec.md`，只写差量（一项：没有 `resolution check`）—— checkable: 差量条目数为 1（不是 2），且它点名的被指向文件存在
@@ -173,7 +175,7 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md
 - 写 mapping sweep 的**上游纪律**：`Consumes` 里的规格锚点按集合重述、与树上符号与前序任务交付分开列 —— checkable: 该段明文写出三种输入各自的写法，且不含任何新增的文档字段或门（规格验收 `计划 · Consumes 纪律`）
 - 逐句承接被退役 body 里属于本支的判据散文 —— checkable: 六族（URC 的单轮与 lens 标记 · 双证据 · `Claimed→pin` · 现在时拒收 · 程序一致性 · 闭合波次纪律）在支文件里各至少指得到一处（与本支无关的族写明为什么无关），并与 `packages/cdd-engine/src/docs/judging/criteria.ts` 退役前的对应句逐句对照
 - 写明本支的枚举义务形状 —— checkable: 支文件里三态词（`核过` / `红` / `未核`）与 `report` 一词在位
-- 写另三节点 —— checkable: 每个 `Exit` 都能指回规格 §4.2 的一句
+- 写另三节点 —— checkable: 每个 `Exit` 都写成结论形态并由支文件自足声明（规格 §2.2 的家）；只有支的最后一个节点（`marker sweep`）的 `Exit` 指回规格 §4.2 里 `plan` 支那一句（读数集与归属并集的两侧成员数与差集；该结论由 mapping sweep 算出、由末节点收口），且它要求两侧成员数
 - 纯净扫与自述类型 —— checkable: 零命中；文件头点名 `plan`
 
 #### Acceptance
@@ -225,7 +227,7 @@ docs/kairos/records/p53.md · docs/kairos/overalls/2026-10-10-engine-doc-tooling
 
 #### Steps
 - 记录逐条回填 —— checkable: 记录抽出的锚点集与规格 `### Acceptance criteria` 的锚点集**相等**（两侧成员数都要报）
-- 章程两格与历史行 —— checkable: `cdd review --type overall --dry-run` exit 0
+- 章程两格与历史行 —— checkable: `node packages/cdd-engine/src/bin.ts review --type overall --spec docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md --dry-run` 的 `checked:` 段里 `presence` 不再 skip；该命令必须在**没有在飞记录**时跑 —— 评审轮自身占着 in-flight 记录时它以 `in-flight: held` 结束，缺 `--spec` 时它以 `--spec required when --type overall` 结束，两种都不是证据（同 phase-spec fix 轮与 `plan-fix-1` 记录过的限制）
 - 两份 changeset —— checkable: `pnpm run changeset status` 列出两个包；两份都无数字，且其中一份的正文写明**两个包同批升级**（判据的家已离开引擎包）
 - 全量闸 —— checkable: `pnpm run validate` exit 0
 
@@ -241,3 +243,4 @@ docs/kairos/records/p53.md · docs/kairos/overalls/2026-10-10-engine-doc-tooling
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-05 | 初稿：八个任务分四波 —— 派发面与判据表同波（改字节与改钉面同时落地）· 三份分支文件一波 · 义务退役与 procedure 改写一波 · 收口一波 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-05） |
 | v0.2 | 2026-12-05 | 计划评审 1 的全部 13 条裁定逐条落笔（零驳回）：分支文件逐句承接六族判据散文并写明枚举义务形状（T5/T6/T7）· 七处指称拆成 5 + 2，两处严重度来源仍指 prompt 的共享校准（T4）· 十一问块与 `DOC_FACE_COUNT` 的退役移进 T3，id 块改锚成单向，长度等式臂退役 · rubric 单家守卫的扫描根扩到 `branches/`（T3）· `Named, never listed` 整句反转（T4）· `Documents#criteriaOf` 进 T2 的 `Files` 并与 `textOf` 同键集 · `answers every kind` 按 kind 拆两臂 · `blockOf` 只留类型层拒绝 · 五条 checkable 与树对齐（lens 行的两臂 · `PROMPT_VERSION` 读取路径 · `LENS_QUESTIONS.of(` 计数 · 分支路径只进 `read-target` 的 Do 散文） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-05） |
+| v0.3 | 2026-12-05 | 计划评审 2 的全部 8 条裁定逐条落笔（零驳回）：T3 的 `Files` 删掉引擎侧不存在的测试路径，并把 `packages/kairos/tests/skill-anatomy.test.ts` 那一块怎么切写进步骤（删注册表断言 · 保留 growth-boundary 三条 · 改写块标题）· 具名拒绝的臂改调 `bodyOf("plan")`，`criteria.test.ts` 的空白守卫臂点名给 T2 的步骤 · 「代码面字节不变」按规格 §1.1 改成 shell 行不变、渲染只差 `$version` 这一格（T1 的两条步骤与 Acceptance）· T1 重钉步骤只把 per-type band 行数与 `Lens labels` 文档面那条写成落笔前红臂，含入断言降为守值 · T8 的收口 checkable 写全 `--spec` 并注明在飞限制 · T5 与 T6 的 `Exit` 改成支文件自足、只有支级末节点指回规格 §4.2 · T4 的「十一问」按五处写（正文四处加 front-matter 一处）· `templates.ts` 与 `criteria.ts` 的模块头各归其任务改写并带 checkable | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-05） |

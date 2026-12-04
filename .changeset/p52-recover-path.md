@@ -2,16 +2,20 @@
 "@oscaner-skills/cdd-engine": minor
 ---
 
-`--recover` reaches the lock carrier, a killed attempt is counted rather than booked, and the
+`--cutover` takes over any dead holder, a killed attempt is counted rather than booked, and the
 dispatch refusal and the preview read one answer.
 
 - **The takeover is wired, not rebuilt.** The gate's authorization threads through `occupy` to
-  `InFlight`'s existing stale takeover, so a dispatch carrying `--recover` over a dead record
-  with a lock carrier clears the carrier through `Lock.discardCarrier()` and proceeds; without
-  the flag the same record is still refused. What is threaded is the authorization's
-  own leg ① — the gate's answer that this record is stale and reopen was requested — never the
-  bare flag, so a stale record naming another round is not swept by a dispatch that has no
-  claim on it.
+  `InFlight`'s existing stale takeover, so a dispatch carrying `--cutover` over a record whose
+  holder is gone clears the carrier through `Lock.discardCarrier()` and proceeds; without the
+  flag the same record is still refused. The record whose holder is gone is one of three shapes
+  the takeover already closed on — a dead pid, an unreadable record with its carrier still on
+  disk, a carrier left with no record behind it — and all three are taken over now. What is
+  threaded is the authorization, never the bare flag: `occupy` receives two named answers,
+  `authorized` and `booksAbort`. `authorized` is liveness alone — this record is not a live
+  holder — so a dead record naming another round is taken over as well; `booksAbort` is
+  identity, so only a takeover of this round's own killed attempt increments
+  `harnessAbortCount`.
 - **The killed attempt is counted, not booked.** `Ledger#recordAbort` becomes the one writer of
   `harnessAbortCount`, called from the takeover path before the child starts; the killed attempt
   books no `waves` row, exactly like a refusal does — a round is booked when `occupy` returns

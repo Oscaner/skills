@@ -36,5 +36,5 @@ write authority is split.
 
 **Migration** — nothing to run: these are instruction bytes for the flow that reads them. The
 recovery sentences that describe how to settle a half-finished working tree are untouched, and
-a dispatch blocked by a stale record still relies on the engine's `--recover` takeover rather
-than on a manual sweep of the record and the lock carrier.
+the discipline holds no sweep of the record and the lock carrier: a dispatch is refused while
+the in-flight holder is alive, and a record whose holder is gone is taken over by `--cutover`.

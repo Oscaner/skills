@@ -19,26 +19,33 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 ### 1. 引擎的文档面不再携带判据
 
-#### 1.1 离开 prompt 的是哪两行
-- 文档面（`plan` · `phase-spec` · `single-spec` · `overall`）的评审 prompt 不再产出 `**Lens labels:** …` 与 `**Criteria — <type>:**` 这两行。落点是既有的一条按类型分离的行，不是新机制也不是新分支：`templates.ts#REVIEW_SHELLS` 本来就是 `Readonly<Record<TargetType, readonly string[]>>`，四个文档面的记录项此后不由 `templates.ts#reviewShell` 拼出这两句，代码面的两个记录项照旧。
+#### 1.1 `**Lens labels:**` 整行离场，`**Criteria — <type>:**` 瘦成共享校准片
+- `**Lens labels:** …` 整行离场：文档面的 findings 标签词表此后只住在该类型的分支文件里（见 2.3 ②）。
+- `**Criteria — <type>:**` **不整行删除，而是瘦成只带那片共享的严重度校准**。那一片是 `docs/judging/criteria.ts#SEVERITY_RUBRIC`（`RUBRIC_PREAMBLE` 加 `CriteriaTiers.render()` 加 `CALIBRATION_TAIL`，经同模块的 `reviewGuideOf` 按 kind 代入 `REVIEW_BODY_TEXT` 的两个槽位）—— 它对代码面同样生效，而代码面在本相位不动，所以它留在引擎、并留在四个文档面的 prompt 里：一行一个事实，一个家。离场的是这一行上的类型专属部分 —— 该类型的判据散文与它那串编号列表。
+- 落点是既有的一条按类型分离的行，不是新机制也不是新分支：`templates.ts#REVIEW_SHELLS` 本来就是 `Readonly<Record<TargetType, readonly string[]>>`，四个文档面的记录项此后不再由 `templates.ts#reviewShell` 拼出 `**Lens labels:**` 行与编号列表，`**Criteria — <type>:**` 行改由 `reviewGuideOf(kind)` 填出那片校准，代码面的两个记录项照旧。
 - 「值变空、于是那一行自动消失」这条路不存在，别按它写：`run/dispatch/frame-assembly.ts#laidOut` 只折叠 `parts.layout`（round context 的格子），`#promptOf` 对 `parts.fixed` 是零过滤的直接 `join`；把 body 变空更早一步就在 `docs/judging/criteria.ts#ReviewCriteria.textOf` 抛错（`the ${kind} criteria body is blank`）。因此本相位改的是 shell 行的组成，round context 的格子一格不动，`laidOut` 与 `#promptOf` 都不参与。
-- 固定帧里那句 review 子句随之改写（它不是「留下不变」的那一类）：今天它对六个类型都说「review the criteria below」，而文档面此后再没有「below」。改写或按类型分支，二者择一，且代码面的字节不动。
-- `PROMPT_VERSION` 抬一次，不进「身份不变」那一格：`templates.ts` 自己的规则是这个值随 band 契约的组成变化而抬，四个文档 shell 各少两行正是这四个 band 的组成变化，所以从 27 抬到 28，六个 band 的版本 token 同批换。`wave` / `branch` 的 shell 行内容不变，它们的 prompt 在字节上只差版本 token 这一格。
+- 固定帧里那句 review 子句**按类型分支，且只有这一条路**：它今天住在 `templates.ts#REVIEW_FRAME` 里，而六个 band 共用这一个帧 —— 就地改写它必然改掉代码面的字节，那与「代码面不动」直接冲突。因此这一句从共享帧移到**按类型的片段**（`templates.ts#REVIEW_SHELLS` 的记录项旁的一个片段，不进共享帧）：文档面换成不指「below」的措辞（它此后没有 below，判据散文在自己的分支文件里），代码面保留今天的句子，字节因此不动。
+- `PROMPT_VERSION` 抬一次，不进「身份不变」那一格：`templates.ts` 自己的规则是这个值随 band 契约的组成变化而抬，四个文档 shell 的行组成各变（`**Lens labels:**` 整行离场 · `**Criteria — <type>:**` 行只余校准片）正是这四个 band 的组成变化，所以从 27 抬到 28，六个 band 的版本 token 同批换。`wave` / `branch` 的 shell 行内容不变，它们的 prompt 在字节上只差版本 token 这一格。
 - prompt 的其余每一格都留下，且它们的身份不变：固定帧（Fixed contract · Scope lock）· `## Round context` 的全部格子（`ROLE` · `TARGET_TYPE` · `INPUT_*` · `OUTPUT_*` · `WORKSPACE_*`）· 十一条纪律片 · `## Handoff schema` · `## Return`。它们是派发侧的运行机械，与判据无关。
 - 代码面（`wave` · `branch`）不动：它们四行的问句正文仍印在 prompt 里，因为它们的 procedure 是外来的 code review，不是本 procedure。
 
 #### 1.2 criteria 表失去文档面的三成
-- 判据表退役的部分：三份文档面的 body（`spec` 与 `overall` 由 `docNarrativeAxes` / `docCharterAxes` 合成，`plan` 是单句）· 文档面那 11 行 `LENS_QUESTIONS` · 面向文档面的严重度校准片。
+- 判据表退役的部分：三份文档面的 body（`spec` 与 `overall` 由 `docNarrativeAxes` / `docCharterAxes` 合成，`plan` 是单句）· 文档面那 11 行 `LENS_QUESTIONS`。共享的严重度校准片**不退役**：它不属任何单一类型的拼法（六个类型同一份，`reviewGuideOf` 只替它换两个槽位值），且它的读者在代码面 —— 因此它留在引擎，也留在四个文档面的 prompt 行里（见 1.1）；随它留下的还有 `REVIEW_BODY_TEXT` 的槽位值，它填的是槽位而不是判据散文。
+- 键集与失败面，按四格写全：
+  - **空的**不是合法态：没有空串这条路。空串会让 `ReviewCriteria.textOf` 走到自己的空白守卫上抛错，缺键会让它在 `undefined` 上调用 `.trim()` 抛 TypeError —— 两者都是把「文档面故意没有 body」写成了一次运行期事故。
+  - **未变的**是两个代码面 kind：`wave` 与 `branch` 的 body 字节不动，`textOf` 对它们照旧产出 body 加编号列表。
+  - **一对多**是 `spec` 这一个 kind 服务 `phase-spec` 与 `single-spec` 两个目标：两个目标此后都不读引擎的 body，而 `reviewKindOf` 的这个映射原样保留（`board.ts` 的两个读者靠它）。
+  - **记录缺字段**是文档面在判据表里故意缺席，且访问器说出为什么：`CRITERIA_BODIES` 的类型收窄成只声明两个代码面 kind 的 `Partial<Record<ReviewKind, string>>`（不是删键 —— 删键是 TS2741，不是设计），`bodyOf(kind)` 对文档面 kind 抛一条**具名拒绝**（「该类型的判据住在 procedure 的哪一支」），`textOf` 与 `Documents#criteriaOf` 收窄到同一键集。文档面那片校准由 `reviewGuideOf(kind)` 直接产出，不经过 `textOf`。
 - 保留的部分与它们的读者：`RUBRIC` 的**枚举值**（carrier 里 `severity` 仍是必填字符串，形状不变）· 代码面的四行 `question`（它们的 prompt 正文）· `reviewKindOf` 原样保留。它不是只为代码面服务的：`surface/render/board.ts#NodeBoard.#programRows` 用它挑 program 板面的 charter 行，`#labelOf` 用它把一行映射成板面 DOC-KIND 词。本相位让文档面的 body 失去读者，既不收窄这个映射，也不改 `board.ts`。
-- 判据表的 `textOf` 对文档面不再产生字节；一次文档面评审的 prompt 因此不含判据，只含类型。
+- 判据表的 `textOf` 对文档面不再产生字节 —— 它拒绝，而不是产出空字节；一次文档面评审的 prompt 因此不含类型专属的判据，只含类型与那一片共享校准。
 
 #### 1.3 反转的那条不变式
-- `templates.ts` 今天写着「criteria 的拼法只有一个家，就在这张表里，于是评审 prompt 不可能带上它所依据的判据的第二种拼法」。本相位把它反转为：**prompt 不携带判据的任何拼法**，只携带类型；拼法住在 procedure 该类型的分支里。「拼法」在这里指整份判据面，不只是那张扁平表：该类型的判据散文与它的 lens 词表都住在它那一支里（见 2.3），因此 2.3 的内容规则必须与这条不变式同宽 —— 只写节点、顺序与 `Exit` 的分支文件会让判据消失。
-- 反转之后这句陈述**更强**而不是更弱：从前它约束「副本只能有一份且必须来自表」，现在它约束「prompt 一份都不带」。规格要求这句话以反转后的形态存在，不留旧形态。
+- `templates.ts` 今天写着「criteria 的拼法只有一个家，就在这张表里，于是评审 prompt 不可能带上它所依据的判据的第二种拼法」。本相位把它反转为：**prompt 不携带任何类型专属的判据拼法**，只携带类型与那一片跨类型共享的严重度校准；类型专属的拼法住在 procedure 该类型的分支里。「拼法」在这里指整份类型专属判据面，不只是那张扁平表：该类型的判据散文与它的 lens 词表都住在它那一支里（见 2.3），因此 2.3 的内容规则必须与这条不变式同宽 —— 只写节点、顺序与 `Exit` 的分支文件会让判据消失。
+- 反转之后这句陈述**更强**而不是更弱：从前它约束「副本只能有一份且必须来自表」，现在它约束「prompt 一份类型专属的拼法都不带」；共享校准片之所以仍在那行上，是因为它只有一份，且不属任何单一类型。规格要求这句话以反转后的形态存在，不留旧形态。
 - `LensQuestionRow` 的既有注释（文档面上这一行只带身份与 lens，问句归 procedure）与本设计同向，本相位只把它推到它的结论：**身份也交出去**。
 
 #### 1.4 id 退役，lens 只留形状
-- 文档面的 `id` 退役：它今天没有读者 —— 不在路由上（路由在 `kind`）、不在 carrier 里（finding 不带 id）、不在校验里；`LensQuestions.of()` 只被一个测试调用。一棵没有读者的旗标要删，不是要接线。
+- 文档面的 `id` 退役：它今天没有读者 —— 不在路由上（路由在 `kind`）、不在 carrier 里（finding 不带 id）、不在校验里；`LensQuestions.of()` 的唯一调用处是一条代码面断言，与文档面的行无关。一棵没有读者的旗标要删，不是要接线。
 - `lens` 降为形状字段：carrier 里 `lens` 仍是必填字符串，但引擎不持闭词表 —— 今天它也不持（`type: "string"`，无枚举）。词表随分支文件走。
 - 判据（本相位四次追到底之后定稿的那一条）：**一个 id 配存在的条件是有引用者，且引用能解析到一处定义**；一处两侧比对只有在两侧是**两个不同的事实**时才成立，两侧是同一事实的两份副本时，那条比对保护的是副本本身。
 - 用它判两处：文档面的 id（`plan-completeness` 那一族）的引用只出现在已交付的文档里，没有活的引用面，定义家就是随判据表迁走的那张表 —— 因此它跟着表一起退役，而引用它的历史文档不编辑；十二个自检义务的 id 被随包技能点名，因此定义必须有一处活的落点，即 procedure 自己那份清单。
@@ -57,9 +64,10 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 2.2 四条分支各自是一条节点链
 - 每支的节点顺序、每个节点映射到哪个面、以及每个节点的 `Exit`，写在它自己的分支文件里。`single-spec` 与 `phase-spec` 共享开头两个节点（前者是后者的真子集），区分落在各自的节点集、尾节点与 `Exit` 上 —— 「四种类型共用一个顺序」的反面是每支自己那条链，不需要一句更强的全称。
+- SKILL.md 这一侧留下的仍是共享骨架：`read-target` · `judge` · `defect?` · `carry` 四节节点定义与画着它们的 digraph 都留原位，digraph 只多一个选支节点与一个读分支节点的位置。各支自己的节点只活在分支文件里，**不画进 SKILL.md 的 digraph** —— 所以 anatomy 的「每个 rect 节点必有一个同名节点定义节」那条断言的对象不变，而分支文件承担的是该类型的步骤顺序与 `Exit`，不是 digraph 节点。
 - `plan` 支的节点顺序是映射优先：先算读数集与任务归属并集的差集，再看写面，再看与规格的字面对齐，最后看时态标记。
 - `phase-spec` 支的节点顺序是「先看引擎已渲染的面，再看载体」；`single-spec` 支是它的真子集（没有「移交计划」那一格，因为它的下游直接是实现面）；`overall` 支的五个节点各对应一个判据面。
-- 公共词汇零新增：今天那三个面（world · self-consistency · contract-conformance）就是三支的节点；新增的节点各对应一个被实测过的缺陷类。
+- 公共词汇零新增：那三个面（world · self-consistency · contract-conformance）是规格支使用的词汇；`plan` 与 `overall` 各带来自己的面。新增的节点各对应一个被实测过的缺陷类。
 - 四支的节点名如下；每支的 `Exit` 形态见 4.2，分支文件按此逐节点写。节点名是计划要落的字节，不是示意：
 
 | 支 | 节点，按读取顺序 |
@@ -73,12 +81,12 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - **本设计的一处失败形态**：判据离开 prompt 之后，唯一的家是分支文件，一份坏的分支文件会让一整轮没有判据。缓解不是加一道门（门判不了「判据对不对」），而是让分支文件成为本 procedure 自己的产品 —— 它随包发布、进入消费者面纯净扫，且它的文件名与 digraph 的边是同一个词。
 
 #### 2.3 十一问解散，判据搬到分支
-- SKILL.md 里那张扁平表解散：`plan` 的三问进 `branches/plan.md` · `spec` 的三问进 `phase-spec.md` 与 `single-spec.md` · `overall` 的五问进 `overall.md`。
-- 一支文件的内容规则是四样，不是一样：① 该类型的**判断散文** —— 从 `docs/judging/criteria.ts#docNarrativeAxes` · `#docCharterAxes` · `#CRITERIA_BODIES` 的 `plan` 项退役的 body 逐句搬来，搬而不重写；② 它用的 **lens 词表** —— 该支 findings 携带的全部标签，也是 `**Lens labels:**` 行离场后这份信息的唯一去处；③ 节点、顺序与每个节点的 `Exit`；④ 该类型的枚举义务形状。
-- ① 为什么必须写死：退役的 body 里除十一问以外还有实质判据 —— URC 的单轮与 lens 标记、双证据（评审者跑仓库的 typecheck 与 test 并自报两侧）、`Claimed→pin`（每条行为断言按模块路径加符号名同地钉住；计数不持机械面；现在时的树描述在 spec 与 plan 里都被拒收；机制散文至多一个锚点）、程序一致性（相位须落在父章程 Phase inventory 登记的范围内）、闭合波次纪律、严重度校准片。这些句子在 SKILL.md 里零命中，本规格别处也不替代它们。若分支文件只写节点、顺序与 `Exit`，它们搬走即消失，而每一格验收仍会全绿 —— 这是本相位最重的失败形态。
+- SKILL.md 里那张扁平表解散：`plan` 的三问进 `branches/plan.md` · `spec` 的三问进 `branches/phase-spec.md` · `overall` 的五问进 `branches/overall.md`。`single-spec.md` 不另存一份规格类散文：它指向 `phase-spec.md` 并只写自己的差量（没有 `resolution check`，也没有「移交计划」那一格），理由见 Constraints 的「一处事实一处家」。
+- 一支文件的内容规则是四样，不是一样：① 该类型的**判断散文** —— 从 `docs/judging/criteria.ts#docNarrativeAxes` · `#docCharterAxes` · `#CRITERIA_BODIES` 的 `plan` 项退役的 body 逐句搬来，搬而不重写；搬的是该类型独有的那一半，共享的严重度校准片不搬（它留在引擎、留在 prompt 里，见 1.1），所以分支文件里没有它的第二份。而散文到了新家就要守目的地自己的规矩：分支文件随包发布、进入消费者面纯净扫，那条扫把 `packages/kairos/skills/` 下任何 `.md` 里的 `词#词` 形状钉成零 —— 搬到分支文件里的这类指针一律重锚成「路径加 section 名」的文字形式。这是目的地的一条规矩，不是对散文的改写；② 它用的 **lens 词表** —— 该支 findings 携带的全部标签，也是 `**Lens labels:**` 行离场后这份信息的唯一去处；③ 节点、顺序与每个节点的 `Exit`；④ 该类型的枚举义务形状。
+- ① 为什么必须写死：退役的 body 里除十一问以外还有实质判据 —— URC 的单轮与 lens 标记、双证据（评审者跑仓库的 typecheck 与 test 并自报两侧）、`Claimed→pin`（每条行为断言按模块路径加符号名同地钉住；计数不持机械面；现在时的树描述在 spec 与 plan 里都被拒收；机制散文至多一个锚点）、程序一致性（相位须落在父章程 Phase inventory 登记的范围内）、闭合波次纪律。这些句子在 SKILL.md 里零命中，本规格别处也不替代它们。若分支文件只写节点、顺序与 `Exit`，它们搬走即消失，而每一格验收仍会全绿 —— 这是本相位最重的失败形态。（共享校准片不在本清单里：它不搬，见 1.1。）
 - SKILL.md 保留的只有真正跨类型的共享词汇与入口：两种模式 · 三个面 · 七形失败目录 · 十二个自检义务的 id 与各自的一句话问句（id 留作别处文档引用这些纪律时的句柄，定义就在这里；引擎那份副本退役，见 1.4） · invariants · digraph。某一类型的判据散文一概不在 SKILL.md 里。
-- 一支文件不复述共享词汇。
-- **procedure 自己的指称同批改写**：`SKILL.md` 把判据指向派发 prompt 的 `**Criteria — <type>:**` body 或 `**Lens labels:**` 行的每一处，都在同一轮里改指该类型的分支文件 —— 开场那句「never re-judges what the engine already decides」的宾语 · `Dispatch round` 段的严重度与 lens 来源 · `read-target` 的 `Do` 与 `Read` · `judge` 的 `Read` · `carry` 的 `Do` · I6 的标签词表。改完之后权威从 prompt body 移到分支；`read-target` 的 `Read` 尤其不能留，它让子代理去读一个此后不存在的 body，而本 procedure 自己的 `Fail` 面把「点名的面没有可读输入」判成 BLOCKED —— 带着悬空指称发布，等于每一轮在起点就没有判据。
+- 一支文件不复述共享词汇，也不复述共享的严重度校准片。
+- **procedure 自己的指称同批改写**：`SKILL.md` 把判据指向派发 prompt 的 `**Criteria — <type>:**` body 或 `**Lens labels:**` 行的每一处，都在同一轮里改指该类型的分支文件 —— 开场那句「never re-judges what the engine already decides」的宾语 · `Dispatch round` 段的 lens 来源（严重度来源仍指 prompt 的那片共享校准）· `read-target` 的 `Do` 与 `Read` · `judge` 的 `Read` · `carry` 的 `Do` · I6 的标签词表。同一个理由还管 `SKILL.md` 正文里那个问句数：`Dispatch round` 段、问题块段首、`judge` 的 `Do` 里「answer the numbered questions above」与 I1 的「stated once, here」四处同批消失或改成按分支的说法 —— 事实变成集合之后，那个数就是第二份会漂移的副本（见 2.5）。改完之后权威从 prompt body 移到分支；`read-target` 的 `Read` 尤其不能留，它让子代理去读一个此后不存在的 body，而本 procedure 自己的 `Fail` 面把「点名的面没有可读输入」判成 BLOCKED —— 带着悬空指称发布，等于每一轮在起点就没有判据。
 
 #### 2.4 `Named, never listed` 的承诺反转
 - 那句今天的原文是「一轮读哪些面由轮次上下文点名；本 procedure 不带面表，于是引擎加一个面不需要改这里」。它同时是守门人（procedure 不长成一张面表）和缺陷（四种类型被迫共用一个顺序）。
@@ -88,6 +96,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 #### 2.5 description 不再数
 - front-matter description 里「the eleven questions」这个数在分支之后不再存在，改为按分支说。
 - 同一个理由贯穿：一个数在事实变成集合之后就是第二份会漂移的副本。
+- 同一条判据也管正文：`Dispatch round` 段、问题块段首、`judge` 的 `Do` 与 I1 里那个同一个数随 2.3 的改指清单一并消失；验收以整份文件上该词的零命中判，front-matter 与正文同批。
 
 ### 3. 分辨率：一份规格断言什么
 
@@ -119,18 +128,18 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 ### Acceptance criteria
 
-- `引擎 · 判据离场` — 四个文档面的 shell 行不再含 `**Lens labels:**` 与 `**Criteria — <type>:**` 这两行，且固定帧的 review 子句不再对文档面说「看下面的判据」；改的是 `templates.ts#REVIEW_SHELLS` 的四个文档记录项，不为文档面新造判据出口，round context 的格子与 `laidOut` 都不参与；round context 的格子、纪律片、handoff schema 与 Return 逐格不变；`PROMPT_VERSION` 同批抬一次（六个 band 的版本 token 一起换），`wave` / `branch` 的 shell 行内容不变、其 prompt 的 delta 只有版本 token 那一格。
-- `引擎 · 表缩小` — 判据表不再有文档面的 body 与文档面那些 `LENS_QUESTIONS` 行；`ReviewKind` 的 body 读者只剩 `wave` · `branch`，而 `reviewKindOf` 仍是唯一的 `TargetType → ReviewKind` 映射、`board.ts#NodeBoard.#programRows` 与 `#labelOf` 两个读者不动；`textOf` 对文档面不再产生字节。
-- `引擎 · 不变式反转` — `templates.ts` 那句陈述以「prompt 不携带判据的任何拼法，只携带类型」的形态存在，旧形态不留。
-- `引擎 · id 退役` — 没有任何文档面的 `id` 到达 prompt；carrier 里 `lens` 仍是必填字符串且引擎不持闭词表；`LensQuestions.of()` 若只被测试调用，它与文档面的行同批退役。
-- `技能 · 入口` — SKILL.md 的扁平十一问表消失，剩下的只有两种模式、三个面、七形目录、十二个义务的 id 与一句话问句、invariants 与 digraph；SKILL.md 里不再有把判据指向 prompt body 或 `**Lens labels:**` 行的指称（`Criteria — <type>` 在 `packages/kairos/skills/cdd-docs-review/SKILL.md` 上零命中），且每一处指称都解析到该类型的分支文件 —— procedure 不带着悬空指称发布。
-- `技能 · 四支` — `branches/{plan,phase-spec,single-spec,overall}.md` 四份文件存在，各是一条第节点链，节点顺序彼此不同；每支声明它自己的 lens 词表，该词表就是该支 findings 携带的全部标签；每支逐条承接被退役 body 里属于它的判据散文 —— URC 的单轮与 lens 标记 · 双证据 · `Claimed→pin` · 现在时拒收 · 程序一致性 · 闭合波次纪律，缺一条即可见。
+- `引擎 · 判据离场` — 四个文档面的 shell 行不再含 `**Lens labels:**`，`**Criteria — <type>:**` 行只余共享的严重度校准片（`SEVERITY_RUBRIC` 经 `reviewGuideOf` 的槽位代入），不带该类型的判据散文与编号列表；「review the criteria below」那句从共享帧移到按类型的片段，文档面换掉指「below」的措辞、代码面保留今天的字节；改的是 `templates.ts#REVIEW_SHELLS` 的四个文档记录项加一个按类型片段，不为文档面新造判据出口，round context 的格子与 `laidOut` 都不参与；round context 的格子、纪律片、handoff schema 与 Return 逐格不变；`PROMPT_VERSION` 同批抬一次（六个 band 的版本 token 一起换），`wave` / `branch` 的 shell 行内容不变、其 prompt 的 delta 只有版本 token 那一格。
+- `引擎 · 表缩小` — 判据表只声明两个代码面 kind（`CRITERIA_BODIES` 的类型是 `Partial<Record<ReviewKind, string>>`，既不删键也不留空串），不再有文档面的 body 与文档面那些 `LENS_QUESTIONS` 行；`bodyOf` 与 `textOf` 对文档面 kind 以一条具名消息拒绝（说明该类型的判据住在 procedure 的哪一支），不退化成空串或 `undefined`；`textOf` 与 `Documents#criteriaOf` 收窄到同一键集，字段缺失是文档面的故意缺席；`wave` / `branch` 的 body 字节不变，`reviewKindOf` 仍是唯一的 `TargetType → ReviewKind` 映射、`board.ts#NodeBoard.#programRows` 与 `#labelOf` 两个读者不动；文档面的校准片由 `reviewGuideOf(kind)` 直接产出，不经过 `textOf`。
+- `引擎 · 不变式反转` — `templates.ts` 那句陈述以「prompt 不携带任何类型专属的判据拼法，只携带类型与那一片共享校准」的形态存在，旧形态不留。
+- `引擎 · id 退役` — 没有任何文档面的 `id` 到达 prompt；carrier 里 `lens` 仍是必填字符串且引擎不持闭词表；`LensQuestions.of()` 与它那一臂保留（它唯一的调用处是代码面的一臂），退役的只是文档面那 11 行。
+- `技能 · 入口` — SKILL.md 的扁平十一问表消失，剩下的只有两种模式、三个面、七形目录、十二个义务的 id 与一句话问句、`read-target` / `judge` / `defect?` / `carry` 四节节点定义、invariants 与 digraph；`eleven` 在 `packages/kairos/skills/cdd-docs-review/SKILL.md` 上零命中（front-matter 与正文同批）；SKILL.md 里不再有把判据指向 prompt body 或 `**Lens labels:**` 行的指称（`Criteria — <type>` 同上零命中），且每一处指称都解析到该类型的分支文件 —— procedure 不带着悬空指称发布。
+- `技能 · 四支` — `branches/{plan,phase-spec,single-spec,overall}.md` 四份文件存在，各是一条第节点链，节点顺序彼此不同；每支声明它自己的 lens 词表，该词表就是该支 findings 携带的全部标签；每支逐条承接被退役 body 里属于它的判据散文 —— URC 的单轮与 lens 标记 · 双证据 · `Claimed→pin` · 现在时拒收 · 程序一致性 · 闭合波次纪律，缺一条即可见；规格类的散文只在 `branches/phase-spec.md`，`branches/single-spec.md` 指向它并只写自己的差量（没有 `resolution check`、没有「移交计划」那一格）；没有任何一支复述共享的严重度校准片；四份文件在消费者面纯净扫上零命中（`词#词` 形状为零）。
 - `技能 · 文件名即类型` — digraph 的边是「读 `branches/` 下与该类型同名的文件」，没有任何映射表；`wave` 与 `branch` 不进本 procedure。
 - `技能 · 退出条件` — 每支最后一个节点的 `Exit` 是结论形态，且凡涉及集合比较的都要求两侧成员数。
 - `技能 · 承诺反转` — `Named, never listed` 与 I6 以「点名类型 · 按类型分支 · 加面要改它所属的分支」的形态存在，且两者不重复陈述同一件事。
 - `技能 · description` — front-matter description 不再给问句的数量，也不声称四种类型共享一套判据。
 - `计划 · Consumes 纪律` — 规格锚点按集合重述为可算差集的形态；纪律落在 plan 支的节点里，没有新增文档字段，也没有新增门。
-- `引擎 · 义务注册表退役` — `SELF_REVIEW_OBLIGATIONS` 从契约面移除，`docs/index.ts` 的再导出同批去掉（minor），以它为对象的两条测试（标题 roam · 不许复述问句）与 `skill-anatomy` 里钉 id 序列的那条断言一并退役；而「id 对账」那条**改锚成单向** —— 凡被 `cdd-plan` 或 `cdd-spec-writer` 点名的 id 必须能在 procedure 自己的定义块里解析（`cited ⊆ defined`），不要求等式：引用侧只点名登记 id 的一部分，两向等式恒假；procedure 的十二问（含它们的 id）用它自己的话成为唯一的定义家 —— id 被随包技能点名，因此定义必须落在活文档上；procedure 不再点名任何引擎内部符号；这次退役是父章程 P53 登记行的第四个增量（引擎侧一个已发布导出消失 · 一次 minor · 三处测试退役 · 一条判据），章程已以 v5.58 回填，规格不越过登记范围。
+- `引擎 · 义务注册表退役` — `SELF_REVIEW_OBLIGATIONS` 从契约面移除，`docs/index.ts` 的再导出同批去掉（minor，D74），以它为对象的两条测试（标题 roam · 不许复述问句）与 `skill-anatomy` 里钉 id 序列的那条断言一并退役；而「id 对账」那条**改锚成单向** —— 凡被 `cdd-plan` 或 `cdd-spec-writer` 点名的 id 必须能在 procedure 自己的定义块里解析（`cited ⊆ defined`），不要求等式：引用侧只点名登记 id 的一部分，两向等式恒假；procedure 的十二问（含它们的 id）用它自己的话成为唯一的定义家 —— id 被随包技能点名，因此定义必须落在活文档上；procedure 不再点名任何引擎内部符号；这次退役是父章程 P53 登记行的第四个增量（引擎内部桶的一个导出与钉住它的那几条测试退役 · 该包已发布入口 `cdd` 与它发布的 `bin` 映射不变 · 一次 minor · 一条判据），而 minor 的依据是 D74 的方法学契约变化，不是发布面破坏 —— 该包的 `exports` 只有 `.` → `./dist/bin.js` 与 `./package.json`、`files` 只有 `dist/`，没有库入口，消费者没有任何已发布路径能到达 `docs/index.ts` 这个内部桶，因此这次退役不是一次消费者可见的导出消失；章程已以 v5.58 回填，规格不越过登记范围。
 - `边界 · 配对升级` — 规格写明判据的家离开引擎包所带来的版本耦合与它的两条处置（发布说明同批升级 · 每份分支文件自述它服务的类型），且引擎侧不留任何判据退路。
 - `边界 · 零机械化` — 全相位不新增任何机械门、不新增文档字段；语义面的判据全部落在散文里，且退役只发生在「两侧是同一事实的两份副本」处，标题登记表这类结构面不动。
 
@@ -140,7 +149,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 **② 新增 `Covers:` 字段。** 给每个任务一行「覆盖了规格的哪几节」，让「无主」变成集合差。否决：文档契约里 `#### Files` 与 `#### Consumes` 都是 `presence: required`，新增必填字段会让既有计划整批变红；而它要解决的完整性不是存在性能判的 —— 一行 `Covers:` 存在而不全，正是「只因为什么都没做才通过」的门。改为 `Consumes` 的纪律与评审读出来的差集。
 
-**③ 保留那十二条自检义务的引擎注册表。** 曾以两条理由被两次否决，两次都错。第一次的理由「它们被另外两份 flow 引用」是假的 —— 那两份 flow 的自检节点都已委托给本 procedure，没有任何 skill 列这些义务。第二次的理由「它是对账的另一侧，搬走会让等值退化成同义反复」只保住了 id，而 body 仍然零读者，并且 procedure 那句「body 住在引擎的注册表里」把消费者指向了引擎内部符号 —— 消费者面违规。追到底之后判据只有一条：**凡是「读者只有那份对账」的东西就退役**，对账只有在两侧是两个不同的事实时才成立。注册表与 procedure 的 id 列表是同一个事实的两份副本，因此整个注册表退役：body 与 title 本就没有读者，id 的读者只有那份与它自己对账的测试。代价是一个已发布的导出消失，按 D74 记为 minor。而 `SKILL_ANATOMY` 的标题登记表不受此判，它比对的是结构而非散文副本。
+**③ 保留那十二条自检义务的引擎注册表。** 曾以两条理由被两次否决，两次都错。第一次的理由「它们被另外两份 flow 引用」是假的 —— 那两份 flow 的自检节点都已委托给本 procedure，没有任何 skill 列这些义务。第二次的理由「它是对账的另一侧，搬走会让等值退化成同义反复」只保住了 id，而 body 仍然零读者，并且 procedure 那句「body 住在引擎的注册表里」把消费者指向了引擎内部符号 —— 消费者面违规。追到底之后判据只有一条：**凡是「读者只有那份对账」的东西就退役**，对账只有在两侧是两个不同的事实时才成立。注册表与 procedure 的 id 列表是同一个事实的两份副本，因此整个注册表退役：body 与 title 本就没有读者，id 的读者只有那份与它自己对账的测试。代价是已发布包的一次内部结构删除（该包没有库入口，消费者到不了 `docs/index.ts`），方法学契约因此改变，按 D74 记为 minor。而 `SKILL_ANATOMY` 的标题登记表不受此判，它比对的是结构而非散文副本。
 
 **④ 每条 blocker 附一条可执行反驳器。** 由提出它的 issue 自己撤回，理由是三次反例：改前后都绿的普查 · 反读不可能红 · 参数下永不成立的读数。本相位采纳这次撤回：闭合由下一轮重读那两句判，不由重跑一条命令判。
 
@@ -152,17 +161,19 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 ## Constraints
 
-- **语义面零机械化**：本相位不新增任何机械门。可以新增的只有结构事实（标题登记、随包文件、纯净扫的覆盖），且它们不判断任何一句话的真假。
-- **一处事实一处家**：`criteria` 的拼法、每个面的问句、每支的退出条件，各自只有一个家。分支文件不得复述 SKILL.md 的共享词汇。
+- **语义面零机械化**：本相位不新增任何机械门。可以新增的只有结构事实（标题登记、随包文件、纯净扫的覆盖），且它们不判断任何一句话的真假；把 rubric 单家守卫的扫描根扩到 `branches/` 属于「纯净扫的覆盖」，不是新门。
+- **一处事实一处家**：`criteria` 的拼法、每个面的问句、每支的退出条件，各自只有一个家。分支文件不得复述 SKILL.md 的共享词汇，也不得复述共享的严重度校准片（它一个家，在引擎的 `SEVERITY_RUBRIC`，随 prompt 送出）。**本相位唯一一处显式接受的多家**：`spec` 这一 kind 服务 `phase-spec` 与 `single-spec` 两个目标，而分支文件必须自足 —— 两个目标的差量恰好就是这个指向本身，所以规格类散文只住在 `branches/phase-spec.md`，`single-spec.md` 指向它并只写自己的差量。漂移由机械面看住而不是靠自觉：rubric 单家守卫的扫描根从 `SKILL.md` 扩到 `branches/`，它读的是随包文件集合，不判散文。
 - **既有消费者形态不破**：`--type` 的四个文档词、round context 的格子名、handoff schema 的字段名与必填性、严重度枚举都不变。
 - **代码面不动**：`wave` / `branch` 的 prompt 字节与它们的 procedure 都不在本相位范围内。
-- **判据的家离开引擎的包，因此引入一处版本耦合，且它是本相位的真实代价**：`kairos` 对 `cdd-engine` 没有任何依赖声明，而消费者面上引擎通常以 latest 取用、技能是本机已装的那一版 —— 于是「新引擎 + 旧技能」是常态而非边角。今天无害（prompt 自带判据），本相位之后判据只住在分支文件里。处置有两条，缺一不可：发布说明写明两个包同批升级；每份分支文件在开头**自述它服务哪个类型**，于是一份旧的仍读得懂自己，失配是可见的而不是静默的。
+- **判据的家离开引擎的包，因此引入一处版本耦合，且它是本相位的真实代价**：`kairos` 对 `cdd-engine` 没有任何依赖声明，而消费者面上引擎通常以 latest 取用、技能是本机已装的那一版 —— 于是「新引擎 + 旧技能」是常态而非边角。今天无害（prompt 自带判据），本相位之后类型专属的判据只住在分支文件里（共享校准片仍随 prompt，见 1.1）。处置有两条，缺一不可：发布说明写明两个包同批升级；每份分支文件在开头**自述它服务哪个类型**，于是一份旧的仍读得懂自己，失配是可见的而不是静默的。
 - **判据的迁移不改变任何一轮的通过条件**：轮次的通过仍由引擎从 findings carrier 推导；本相位搬的是判据的家，不是判定权。
-- **本改动会撞红的钉面（逐条点名，处置写死）** —— 这四处今天就在树上，规格不点就会在改完之后才第一次出现，而计划的 `Files` 是唯一写在事前、可被事后推翻的断言面：
-  - `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 按类型钉死 band 行数，并在 CLI 段断言每个 review prompt 含 `**Criteria — <type>:**` —— 四个文档面各少两行，四个钉住的数随之改，含入断言拆成「代码面含 · 文档面不含」两臂。
-  - `packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts` 里 `projects each kind's lens list in that kind's own shape`（对文档 kind 走 `CRITERIA.textOf` 逐行投影 `id (lens)`）与那条把只住在退役 body 里的句子当产品树零命中扫的臂 —— 两者随文档面的 body 与 `LensQuestions` 行同批退役，代码面那半条断言保留。
-  - `packages/kairos/tests/self-review-obligations.test.ts` 里拿 procedure 的文档面问题 id 与 `LENS_QUESTION_ROWS` 对账的那条 —— 另一侧正在退役，这条对账退役，改接 `cited ⊆ defined` 的单向检查（见 1.4）。
-  - `packages/kairos/tests/skill-anatomy.test.ts` 钉死的 `SKILL_ANATOMY.growthBoundary`（`nodeLimit` 与 `edgeLimit`）—— 2.1 给 digraph 加类型分支会撞红它，处置是抬限，并在同一次改动里留下抬限的理由。
+- **本改动会撞上的钉面（逐条点名，撞不撞红与处置都写死）** —— 这些今天就在树上，规格不点就会在改完之后才第一次出现，而计划的 `Files` 是唯一写在事前、可被事后推翻的断言面：
+  - `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 按类型钉死 band 行数，并在 CLI 段断言每个 review prompt 含 `**Criteria — <type>:**` —— 四个文档面的行数各减一（`**Lens labels:**` 整行离场是唯一改变行数的部分；`**Criteria — <type>:**` 那一行留着、只是内容变短），四个钉住的数随之改；CLI 段那条含入断言对六个类型仍然成立，需要拆成两臂的是 `**Lens labels:**`（代码面含 · 文档面不含）。
+  - `packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts` 里 `projects each kind's lens list in that kind's own shape`（对文档 kind 走 `CRITERIA.textOf` 逐行投影 `id (lens)`）与那条把只住在退役 body 里的句子当产品树零命中扫的臂 —— 前者随文档面的 body 与 `LensQuestions` 行同批退役，代码面那半条断言保留；后者仍是有效的零命中扫（它扫的句子全部来自搬走的散文）。`LENS_QUESTIONS.of()` 与它那一臂**不在**退役之列：它的唯一调用处是代码面的「同一句问句只存一次」一臂（`wave` 与 `branch` 共享同一句），退役 `of()` 会连带删掉一条代码面断言。
+  - `packages/kairos/tests/self-review-obligations.test.ts` 里拿 procedure 的文档面问题 id 与 `LENS_QUESTION_ROWS` 对账的那条 —— 另一侧正在退役，这条对账退役，改接 `cited ⊆ defined` 的单向检查（见 1.4）。同一个文件里 `SELF_REVIEW_POINTERS` 那条（`SURFACE.carrying(TOKENS.registry)` 只准命中 `cdd-docs-review`）随之撞红：procedure 不再点名 `SELF_REVIEW_OBLIGATIONS` 这个引擎符号，处置是把这条指针断言退役（它的对象已不在契约面上），而不是把符号名留在 procedure 里。同一个文件里 rubric 单家守卫的扫描根同批扩到 `branches/`（见「一处事实一处家」）。
+  - `packages/kairos/tests/skill-anatomy.test.ts` 钉死的 `SKILL_ANATOMY.growthBoundary`（`nodeLimit` · `edgeLimit` · 空的 `crossings`）**不撞红**，本面也无处置：要求的只是加两个节点之后那条界仍不被越过，而代入读数落在界内 —— `cdd-docs-review` 的 digraph 今天 8 节点 / 11 边（六份技能里最大的 `cdd-design` 是 11 / 14），界是 15 / 17，`2.1` 加一个选支 diamond 与一个读分支文件的 rect 后的读数是 10 / 14。两个限值、两个数与空的 `crossings` 都保持原样；将来真越界时，处置是登记一次 crossing，不是抬限。
+  - `packages/kairos/tests/skill-anatomy.test.ts` 的「每个 rect 节点必有一个同名节点定义节」断言与四要素契约 —— SKILL.md 保留 `read-target` · `judge` · `defect?` · `carry` 四节定义，digraph 只多一个选支节点与一个读分支节点；各支自己的节点不画进 SKILL.md 的 digraph，因此这条断言的对象不变。
+  - `packages/kairos/tests/grep-sweep-regression.test.ts` 的消费者面纯净扫（member 形 `[A-Za-z][A-Za-z0-9]*#[a-z][A-Za-z0-9]*`，扫描根 `packages/kairos/skills/` 下递归的 `*.md`）把命中钉成 0，而四份分支文件随包进入这条扫的覆盖。处置：共享校准片不搬，于是 `evidence-missing` 那一行里的 `doc.md#section` 不进分支文件；搬入的散文里任何 `词#词` 指针一律重锚成「路径加 section 名」的文字形式 —— 这是目的地自己的规矩，不是对散文的改写。
 - 分支文件随 `files: ["skills/"]` 发布，并进入消费者面纯净扫的覆盖；`skill-anatomy` 只扫 SKILL.md，兄弟文件不需要登记标题。
 
 ## Change history
@@ -171,3 +182,4 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-04 | 初稿：grilling 九条裁定落文档 —— 判据离场 · 按类型分支 · 分辨率 · 枚举与退出条件 · 四条 Rejected | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-04） |
 | v0.2 | 2026-12-04 | 规格评审 1 的全部裁定逐条落笔（零驳回）：判据离场的真实落点是 `REVIEW_SHELLS` 的按类型记录而不是空值丢行 · `reviewKindOf` 保留 `board.ts` 的两个读者 · 2.3 内容规则扩到四样（判据散文 · lens 词表 · 节点与顺序 · `Exit`）并对齐 1.3 · procedure 自己的指称同批改指分支 · 删掉「四支首节点互不相同」 · Constraints 新增一节逐条点名会撞红的钉面 · id 对账改为单向 `cited ⊆ defined` · 删掉「只被一份计划引用」的计数 · 每支声明 lens 词表 · 章程第四个增量已回填 · `PROMPT_VERSION` 抬到 28 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-04） |
+| v0.3 | 2026-12-04 | 规格评审 2 的全部裁定逐条落笔（零驳回）：共享严重度校准片不搬，留在引擎并留在文档面的 `**Criteria — <type>:**` 行上（该行瘦身而非删除），分支文件只承接类型独有的散文 · `CRITERIA_BODIES` 收窄为 `Partial<Record<ReviewKind, string>>`，`bodyOf` 与 `textOf` 对文档面 kind 具名拒绝，四格（空的 · 未变的 · 一对多的 · 记录缺字段）写全 · `spec` 散文只住 `phase-spec.md`，`single-spec.md` 指向并只写差量 · digraph 仍在既有边界内（10 / 14 对 15 / 17），不抬限也不登记 crossing · 撞红清单补齐 `SELF_REVIEW_POINTERS` 指针臂、`LensQuestions.of()` 代码面一臂、节点定义四节与纯净扫的 `词#词` 形状 · review 子句移到按类型片段（共享帧就地改写必然改代码面字节，故无第二选项） · `eleven` 在正文四处同批消失，验收以整份文件零命中判 · 三个面只属规格支，`plan` 与 `overall` 各带自己的面 · 退役理由改为已发布包的内部结构删除（minor 依 D74，非消费者可见的导出消失） | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-04） |

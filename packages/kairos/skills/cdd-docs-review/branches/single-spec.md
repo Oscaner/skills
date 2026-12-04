@@ -46,7 +46,7 @@ The families below are this type's criteria, and each of them is carried in `pha
 - **Program conformance — not applicable to this type.** The reason is this file's own, because there is no upstream copy to point at: the document carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not a phase, so no charter row exists for it to sit inside.
 - **Closed waves are history.** Binds to `whole-doc self-read`.
 
-**No sentence of this file is a second home.** Read it against `phase-spec.md` as text rather than as meaning: a sentence standing in both files is a copy, and the copy is deleted from this side. The comparison is of sentences, so a wording that is this file's own passes even where it points at the same rule, and a sentence lifted whole from that file does not. Headings are structure and the branch files share them by design, so a shared `##` or `###` line is not what this arm reads; prose is.
+**No sentence of this file is a second home.** Read it against `phase-spec.md` as text rather than as meaning: a sentence standing in both files is a copy, and the copy is deleted from this side. The comparison is of sentences, so a wording that is this file's own passes even where it points at the same rule, and a sentence lifted whole from that file does not. Headings are structure and the branch files share them by design, so a shared `##` or `###` line is not what this comparison reads; prose is.
 
 ## Enumeration obligation
 

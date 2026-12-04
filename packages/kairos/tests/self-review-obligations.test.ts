@@ -14,10 +14,12 @@
 //   ⑤ ZERO RESTATEMENT — no shipped consumer file re-words the severity rubric (the
 //      engine's single source), so the surface carries no second copy to drift. The scan
 //      reads each skill's `SKILL.md` AND the branch files its review procedure ships;
-//   ⑥ THE ID RESOLUTION (one direction) — every discipline id a writing flow cites must
-//      resolve in the review procedure's own id block, which is the id's one definition
-//      home. The block may carry ids no flow cites: a discipline is cited where a step
-//      binds to it, so equality between the two sides is never the fact;
+//   ⑥ THE ID RESOLUTION (one direction) — every discipline id a writing flow cites at its
+//      declared citation site must resolve in the review procedure's own id block, which is the
+//      id's one definition home. The site is a POSITION, not a token: a kebab word anywhere else
+//      in the flow is never read, so an ordinary name (a route station, a mode) needs no entry
+//      anywhere. The block may carry ids no flow cites: a discipline is cited where a step binds
+//      to it, so equality between the two sides is never the fact;
 //   ⑦ THE TWO MODES (×1, `cdd-docs-review`) — the procedure's body splits at its two bolded
 //      mode headings, and the split is asserted as a pair: the dispatch mode names the carrier
 //      (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
@@ -25,7 +27,13 @@
 //   ⑧ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — severity is cross-type and stays on
 //      the prompt's shared calibration, the label set is per-type and lives in the branch. Both
 //      severity sources name the calibration and no branch path, and each branch file declares
-//      that type's lens words while the entry declares none.
+//      that type's lens words while the entry declares none;
+//   ⑨ THE BRANCH SELECTOR (×1, `cdd-docs-review`) — the criteria leave the prompt, so the branch
+//      file is the only place a document round reads its criteria from. Three structural facts
+//      keep that reachable: one file per document type, the reading node naming
+//      `branches/<TARGET_TYPE>.md` with no mapping table beside it, and each file opening by
+//      naming the type it serves. A deleted pointer or a renamed file reddens here instead of
+//      reaching a published pair whose every document round starts with no criteria.
 //
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
@@ -43,9 +51,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
-import { DOC_TYPE_VALUES, TARGET_TYPE_VALUES } from "../../cdd-engine/src/docs/identity/types.ts";
-import { RULE_REGISTRY } from "../../cdd-engine/src/docs/judging/rules.ts";
+import { DOC_TYPE_VALUES } from "../../cdd-engine/src/docs/identity/types.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
@@ -125,24 +131,33 @@ const NO_PRINT = /\bprints nothing\b|\bno printing\b/;
 /** The imperative a mode that printed its findings would carry. */
 const PRINT_IMPERATIVE = /\bprint (?:the|a|an|its|your)\b/;
 
-/** The id shape a discipline citation is written in: lowercase words joined by hyphens. One
- *  backticked token of that shape is a citation unless another declaration owns the name. */
+/** The id shape a discipline citation is written in: lowercase words joined by hyphens. Only a
+ *  token inside a declared citation site is read — see `CITATION_SITES` for why. */
 const ID_SHAPE = /`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g;
 
-/** The kebab-case names a citing file may carry that are NOT discipline citations, because
- *  another declaration already owns each: the engine's rule ids, its document and target
- *  words, its skill roster, plus the two names declared outside every table this file can
- *  read — the `doc-drift` route station (`run/advance/next.ts`) and `cdd-design`'s two
- *  routing modes. A token of the id shape outside this set is a citation. */
-const DECLARED_NON_CITATIONS: readonly string[] = [
-  ...RULE_REGISTRY.map((row) => row.id),
-  ...DOC_TYPE_VALUES,
-  ...TARGET_TYPE_VALUES,
-  ...Object.keys(SKILL_ANATOMY.skills.registry),
-  "doc-drift",
-  "new-program",
-  "phase-within-program",
+/** Each citing flow's declared citation site: the words the site opens with. A flow cites a
+ *  discipline where one of its steps binds to it, so a citation is a position in the prose and
+ *  not a token that may sit anywhere — a kebab word elsewhere in the paragraph (a route station,
+ *  a mode name) is not a citation and is not looked at. This is a position list, not an
+ *  exemption list: a flow that gains a second citation site adds it here, which is one place to
+ *  edit rather than a name to silence, because a site that quietly stopped being read would be
+ *  a citation nobody resolves. */
+const CITATION_SITES: readonly (readonly [skill: string, opens: string])[] = [
+  ["cdd-design", "State the alternatives before the frontier"],
+  ["cdd-plan", "Registered disciplines bind while filling:"],
+  ["cdd-spec-writer", "Registered disciplines bind while filling:"],
 ];
+
+/** The one sentence a declared site opens: from its opening words to the full stop that ends it
+ *  (or to the end of the text when it never closes). A site whose wording moved reads as empty
+ *  rather than as green, and a token written beside the site stays out of it. */
+const siteSentenceOf = (text: string, opens: string): string => {
+  const start = text.indexOf(opens);
+  if (start === -1) return "";
+  const rest = text.slice(start);
+  const end = rest.search(/\.(?:\s|$)/);
+  return end === -1 ? rest : rest.slice(0, end);
+};
 
 /** One node's segment — from its own H3 heading to the next H3 heading, or to the next H2
  *  section when the node is the section's last (a whole-file substring would let a sibling
@@ -168,6 +183,14 @@ const BRANCH_PATH_TOKEN = "branches/";
 
 /** The branches directory the review procedure ships its per-type files in. */
 const BRANCHES_DIR = path.join(SKILLS_DIR, "cdd-docs-review", "branches");
+
+/** The branch selector the reading node states — the round context's cell, expanded into the
+ *  path shape, so the file's name IS the type rather than a lookup's answer. */
+const BRANCH_SELECTOR = "branches/<TARGET_TYPE>.md";
+
+/** How much of a branch file its opening declaration lives in: the heading plus the paragraphs
+ *  under it, before the type's own prose begins. */
+const BRANCH_OPENING_BLOCKS = 3;
 
 /** One sentence around a token, within one segment: back to the previous clause boundary and
  *  forward to the next, so a clause wrapped across lines stays whole and a sibling sentence
@@ -230,10 +253,6 @@ const lensWordsOf = (text: string): readonly string[] => {
 const entryLensWordsOf = (text: string, words: readonly string[]): readonly string[] =>
   words.filter((word) => text.includes(`\`${word}\``));
 
-/** The node names one shipped text declares — the names its own anatomy headings own. */
-const nodeNamesOf = (text: string): readonly string[] =>
-  [...text.matchAll(/^### `([^`]+)`/gm)].map((match) => match[1] ?? "");
-
 /** How many times a segment states a token — the import pin counts ONE import, and its two
  *  harness spellings are the two tokens it is counted in. */
 const countOf = (segment: string, token: string): number => segment.split(token).length - 1;
@@ -257,35 +276,40 @@ const obligationIdsOf = (text: string): readonly string[] => {
 };
 
 /**
- * ObligationRefs — the reference side's one-directional check: an id a shipped skill cites
- * must resolve in the definition block. The direction is the fact the two sides are: the block
- * states what each discipline asks (its definition), a flow cites the disciplines one of its
- * steps binds to (its reference), and a flow binds to a subset by nature. Requiring equality
- * would redden on that subset and stay silent about a citation that resolves nowhere.
+ * CitationSites — the reference side's one-directional check: an id a shipped skill cites must
+ * resolve in the definition block. Each side is one fact of its own: the block states what each
+ * discipline asks (its definition), and a flow names the disciplines the step at its declared
+ * site binds to (its citation). A flow binds to a subset by nature, so requiring equality would
+ * redden on that subset while staying silent about a citation that resolves nowhere. The scanned
+ * surface is the declared site alone — see `CITATION_SITES` for the boundary it draws.
  */
-class ObligationRefs {
+class CitationSites {
   readonly #defined: ReadonlySet<string>;
-  readonly #declared: ReadonlySet<string>;
 
-  constructor(defined: readonly string[], declared: readonly string[]) {
+  constructor(defined: readonly string[]) {
     this.#defined = new Set(defined);
-    this.#declared = new Set(declared);
   }
 
-  /** Every id-shaped backticked token in one shipped text, minus the names another
-   *  declaration owns — the caller passes the names the text's own anatomy headings declare. */
-  cited(text: string, owned: readonly string[] = []): readonly string[] {
-    const owners = new Set([...owned, ...this.#declared]);
+  /** One shipped text's declared site sentences, in registry order — empty for a flow the
+   *  registry does not name, which is the state of a flow that cites no discipline. */
+  sites(text: string, skill: string): readonly string[] {
+    return CITATION_SITES.filter(([owner]) => owner === skill).map(([, opens]) =>
+      siteSentenceOf(text, opens),
+    );
+  }
+
+  /** The ids cited at those sites — the id-shaped backticked tokens inside them and nowhere
+   *  else, so a kebab word written beside a site is prose rather than a citation. */
+  cited(sites: readonly string[]): readonly string[] {
     const cited = new Set<string>();
-    for (const match of text.matchAll(ID_SHAPE)) {
-      const id = match[1] ?? "";
-      if (!owners.has(id)) cited.add(id);
+    for (const site of sites) {
+      for (const match of site.matchAll(ID_SHAPE)) cited.add(match[1] ?? "");
     }
     return [...cited].sort();
   }
 
-  /** The cited ids that resolve nowhere — an empty list is the pass, and every unresolved id
-   *  is named, so one dead citation does not stand in for the rest. */
+  /** The cited ids that resolve nowhere — an empty list is the pass, and every unresolved id is
+   *  named, so one dead citation does not stand in for the rest. */
   unresolved(cited: readonly string[]): readonly string[] {
     return cited.filter((id) => !this.#defined.has(id));
   }
@@ -534,18 +558,25 @@ describe("P48 — the two authoring flows import the procedure instead of restat
 
 describe("P53 — a cited discipline id resolves in the procedure's own definition block", () => {
   const defined = obligationIdsOf(SURFACE.text("cdd-docs-review"));
-  const refs = new ObligationRefs(defined, DECLARED_NON_CITATIONS);
+  const refs = new CitationSites(defined);
 
   it("states the definition block, so the check has a side to resolve against", () => {
     expect(defined.length).toBeGreaterThan(0);
     expect(new Set(defined).size, "the definition block repeats an id").toBe(defined.length);
   });
 
-  it("resolves every id the three citing flows name — cited ⊆ defined", () => {
+  it("resolves every id cited at a flow's declared site — cited ⊆ defined", () => {
     for (const skill of CITING_SKILLS) {
-      const text = SURFACE.text(skill);
-      const cited = refs.cited(text, nodeNamesOf(text));
-      expect(cited.length, `${skill} cites no discipline id`).toBeGreaterThan(0);
+      const sites = refs.sites(SURFACE.text(skill), skill);
+      expect(sites.length, `${skill} declares no citation site`).toBeGreaterThan(0);
+      expect(
+        sites.every((site) => site.length > 0),
+        `${skill}'s declared citation site no longer reads`,
+      ).toBe(true);
+      const cited = refs.cited(sites);
+      expect(cited.length, `${skill} cites no discipline id at its declared site`).toBeGreaterThan(
+        0,
+      );
       expect(refs.unresolved(cited), `${skill} cites an id no definition block carries`).toEqual(
         [],
       );
@@ -554,11 +585,24 @@ describe("P53 — a cited discipline id resolves in the procedure's own definiti
 
   it("bites on a planted citation — an undefined id is named, not absorbed", () => {
     // The arm the shipped-green check cannot give: an id nothing defines must be reported by
-    // name. Without it, a scan that reads no token at all would still answer "empty".
-    const planted = "Bind `facets-before-filling` here, and `domain-before-rules` beside it.";
-    const cited = refs.cited(planted);
+    // name. Without it, a scan that reads no site at all would still answer "empty".
+    const planted =
+      "Registered disciplines bind while filling: `facets-before-filling` · `domain-before-rules`.";
+    const cited = refs.cited(refs.sites(planted, "cdd-plan"));
     expect(cited).toEqual(["domain-before-rules", "facets-before-filling"]);
     expect(refs.unresolved(cited)).toEqual(["domain-before-rules"]);
+  });
+
+  it("reads only the declared site — a kebab word beside it is prose, not a citation", () => {
+    // The neighbour arm: the allow-list this replaced made every kebab word in the flow a
+    // citation and then silenced the ordinary ones by name. Here a route station and a mode
+    // word written outside the site never reach the scan, so neither reddens nor needs a
+    // registration — while the id inside the site still resolves.
+    const planted =
+      "Route `doc-drift` or `phase-within-program` at this station. Registered disciplines bind while filling: `facets-before-filling`. A later `unregistered-name` stays prose.";
+    const sites = refs.sites(planted, "cdd-plan");
+    expect(sites).toEqual(["Registered disciplines bind while filling: `facets-before-filling`"]);
+    expect(refs.unresolved(refs.cited(sites))).toEqual([]);
   });
 });
 
@@ -678,6 +722,50 @@ describe("P53 — severity stays with the prompt, the lens set with the branch",
     ]) {
       const segments = new Map([["dispatch", planted]]);
       expect(new SeveritySplit(segments, lens).branchPointers()).toEqual(["dispatch"]);
+    }
+  });
+});
+
+describe("P53 — every document type ships its branch file, and the reading node names it", () => {
+  const files = branchTextsOf();
+  const entry = SURFACE.text("cdd-docs-review");
+
+  it("ships one branch file per document type, and no file a type does not name", () => {
+    // Both directions of one fact: a type whose file is missing has no criteria to read, and a
+    // file no type names is criteria nothing selects. The file name is the type, so the
+    // comparison is between the directory and the target vocabulary, not against a list here,
+    // and either side is named rather than folded into a count.
+    const onDisk = [...files.keys()].sort();
+    const expected = DOC_TYPE_VALUES.map((type) => `${type}.md`).sort();
+    const missing = expected.filter((file) => !onDisk.includes(file));
+    const extra = onDisk.filter((file) => !expected.includes(file));
+    expect({ missing, extra }, "the branch directory and the document types disagree").toEqual({
+      missing: [],
+      extra: [],
+    });
+  });
+
+  it("the reading node names the branch the type selects, with no mapping table", () => {
+    // Structural only: the pointer exists. Which branch a type reads is the type's own name —
+    // there is nothing here to keep in step, and nothing to consult between the two cells.
+    const node = nodeOf(entry, "read-target");
+    expect(node.length, "the procedure carries no `read-target` node").toBeGreaterThan(0);
+    expect(node, "`read-target` names no branch file for the type").toContain(BRANCH_SELECTOR);
+  });
+
+  it("each branch file opens by naming the type it serves", () => {
+    // The stale-pair handling the pairing release relies on: a branch that says which type it
+    // serves makes an old skill under a new engine read as a missing branch rather than as a
+    // document that passed. Judged on the head, where the declaration lives.
+    for (const type of DOC_TYPE_VALUES) {
+      const text = files.get(`${type}.md`) ?? "";
+      const opening = text.split("\n\n").slice(0, BRANCH_OPENING_BLOCKS).join("\n\n");
+      expect(text.split("\n")[0], `branches/${type}.md does not open on its own type`).toBe(
+        `# ${type} branch`,
+      );
+      expect(opening, `branches/${type}.md does not declare the type it serves`).toContain(
+        `serves the target type \`${type}\``,
+      );
     }
   });
 });

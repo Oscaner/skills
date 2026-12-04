@@ -25,12 +25,15 @@ faces, and the self-review obligation registry retires.
 - **The obligation registry leaves the contract surface.** `SELF_REVIEW_OBLIGATIONS` is deleted
   from `docs/judging`'s contract and from the internal barrel's re-exports: its bodies and titles
   had no reader, and its ids' only reader was the test reconciling them with the procedure's own
-  id block. The procedure is now the one definition home, and the reconciliation is one-directional
-  — every discipline id a shipped flow cites must resolve in that block; the block may carry ids no
-  flow cites. Nothing a consumer installs reached the retired export: this package publishes a
-  `bin` and `dist/`, with no library entry, so no published path led to the internal barrel. The
-  channels, the round-context cells, the handoff schema, the severity scale and every pass
-  condition stay as they were — this changes where the criteria live, never who decides a round.
+  id block. `CLOSED_WAVE_DISCIPLINE` leaves that barrel in the same pass — the two document-face
+  bodies retired here were its only readers, so it has no reader left to serve. That is two
+  exports, not one. The procedure is now the one definition home, and the reconciliation is
+  one-directional — every discipline id a shipped flow cites must resolve in that block; the block
+  may carry ids no flow cites. Nothing a consumer installs reached either retired export: this
+  package publishes a `bin` and `dist/`, with no library entry, so no published path led to the
+  internal barrel. The channels, the round-context cells, the handoff schema, the severity scale
+  and every pass condition stay as they were — this changes where the criteria live, never who
+  decides a round.
 
 **Upgrade both packages in the same batch.** `@oscaner-skills/kairos` ships the branch files that
 now hold each type's criteria; this package no longer carries them in the prompt. An engine newer

@@ -22,7 +22,7 @@ base: develop
 文档面的评审 prompt 不再携带该类型的判据，只携带类型与共享的严重度校准；固定帧那句 review 子句从共享行移到按类型的 shell 行，代码面字节不动。
 
 #### Files
-packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
+packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · scripts/__tests__/monitor-dispatch.test.ts（`PROMPT_VERSION` 抬升的连带：两个合成 fixture 从 `TEMPLATE_PROMPT.$version` 读版本，不写死旧号）
 
 #### Consumes
 规格 §1.1 · §1.3 · Constraints 的「代码面不动」与「校准片留一个家」
@@ -34,7 +34,7 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 - 文档面的 shell 行不产出 `**Lens labels:**`，判据行只拼共享校准片 —— checkable: 两臂各判渲染结果（不判源码字面）—— 四个文档面经渲染器产出的 band 不含 `**Lens labels:**`；`wave` / `branch` 的 shell 行数组与落笔前逐字节相同，且它们渲染出的 band 除首行 `$version` token 外与落笔前逐字节相同（同一次运行内对照）
 - 把那句 `**review:** review the criteria below …` 从 `REVIEW_FRAME` 移到按类型的 shell 行：文档面一条（判据在 procedure 为该类型的那一支里）、代码面保留现行句 —— checkable: `REVIEW_SHELLS.wave` 与 `REVIEW_SHELLS.branch` 的 shell 行与落笔前逐字节相同，两个 band 渲染出的结果只在首行 `$version` token 上不同（同一次运行内对照）
 - 把 `templates.ts` 的**两处**注释反转成「prompt 只携带类型与跨类型共享校准，类型专属判据住在 procedure 为该类型的那一支」：`reviewShell` 的 doc comment（旧形态的判据词是「the only place that spelling lives」）与模块头那段「两个目标之间的差异由判据表派生」的叙述（旧形态含 lens 词表与编号列表的括注）—— checkable: 「the only place that spelling lives」·「DERIVED from the judging slice's criteria table」·「lens label set」三句在该文件里各 `grep -c` 落笔后为 0
-- `PROMPT_VERSION` 抬一次 —— checkable: `templates.ts` 的 `PROMPT_VERSION` 为 28，且 `$version` 的读取路径（该常量与经 `row(...)` 取它的六个 band）上旧值零命中；`scripts/__tests__/monitor-dispatch.test.ts` 里那两个合成 fixture 字面量不在射程内
+- `PROMPT_VERSION` 抬一次 —— checkable: `templates.ts` 的 `PROMPT_VERSION` 为 28，且 `$version` 的读取路径（该常量与经 `row(...)` 取它的六个 band）上旧值零命中；`scripts/__tests__/monitor-dispatch.test.ts` 里那两个合成 fixture 字面量与 `strayVersion` 那条臂**在射程内**都必须改：版本一到 28，写死的旧号会让「重复本 band 的号是冗余」这条断言变成「不同的号 = 坏 band」，于是 fixture 与那条臂都从 `TEMPLATE_PROMPT.$version` 读版本，数字不回落到字面量
 - 重钉 `render.test.ts`：per-type band 行数臂随 band 收窄重算；`**Lens labels:**` 的文档面不含 / 代码面含由 step 1 建的那条臂承担，它是这一轮唯一的**落笔前红**新臂 —— 判据行没有离场、只余共享校准，所以 `toContain("**Criteria — <type>:**")` 那条两头都绿，它只作「判据行仍在」的守值 —— checkable: 改动前只有 per-type band 行数与 `**Lens labels:**` 文档面那条会红，含入断言今天即绿且落笔后仍绿；改动后同一次运行全绿
 
 #### Acceptance
@@ -49,7 +49,7 @@ none
 判据表的文档面 body 与文档面那 11 行退役，访问器对文档 kind 给出具名拒绝而不是空串或 TypeError；`reviewKindOf` 与 `board.ts` 的两个读者原样保留。
 
 #### Files
-packages/cdd-engine/src/docs/judging/criteria.ts · packages/cdd-engine/src/docs/index.ts · packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts
+packages/cdd-engine/src/docs/judging/criteria.ts · packages/cdd-engine/src/docs/index.ts · packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts · packages/kairos/tests/claim-shapes.test.ts（`docNarrativeAxes` 与两份文档面 body 删除的连带：模块头把第三家写成现在时）
 
 #### Consumes
 规格 §1.2 · §1.4 · Constraints 的「四格要写全」
@@ -217,22 +217,23 @@ packages/kairos/skills/cdd-docs-review/branches/overall.md
 把这一相位的交付记进记录与章程，并按 D74 出两份 minor changeset。
 
 #### Files
-docs/kairos/records/p53.md · docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md · .changeset/p53-criteria-leave.md · .changeset/p53-review-branches.md
+docs/kairos/records/p53.md · docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md · .changeset/p53-criteria-leave.md · .changeset/p53-review-branches.md · packages/cdd-engine/README.md · packages/cdd-engine/README.zh-CN.md · AGENTS.md（章程 v5.57 登记的那条「结构可机械化，内容不可」纪律的落地）
 
 #### Consumes
 规格 §Acceptance criteria 的 14 条锚点 · 本计划的八个任务
 
 #### Produces
-记录的 `## 结果与证据` 与规格锚点集相等；章程 P53 两格 `✔ Done` 与一条历史行；两份 changeset 各自枚举、不计数。
+记录的 `## 结果与证据` 与规格锚点集相等；章程 P53 两格 `✔ Done` 与一条历史行；两份引擎 README 的判据节改成「四个文档面各读它那一支」；两份 changeset 各自枚举、不计数。
 
 #### Steps
 - 记录逐条回填 —— checkable: 记录抽出的锚点集与规格 `### Acceptance criteria` 的锚点集**相等**（两侧成员数都要报）
 - 章程两格与历史行 —— 把 P53 行的 `Design spec` 与 `Implementation plan` 两格填成 `✔ Done`，并在 `## Change history` 末尾追加本相位的版本行；这两件都是文件字节，不经过任何门 —— checkable: 直接读章程，P53 行那两格的值是 `✔ Done` 而不是 `[Pending]` / `Pending`，且 `## Change history` 的最后一行是本次追加的那一行（落笔前它不存在）。章程的 `review --type overall --spec docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md --dry-run` **不在本任务里跑**：每个 review / fix 轮都占着树上唯一的在飞记录，该命令对本轮恒以 `in-flight: held` 结束，`presence` 也随之 skip（同 phase-spec fix 轮与 `plan-fix-1` 记录过的限制）—— 它是编排器在两次派发之间的验证，不是任务的一步
 - 两份 changeset —— checkable: `pnpm run changeset status` 列出两个包；两份都无数字，且其中一份的正文写明**两个包同批升级**（判据的家已离开引擎包）
+- 两份引擎 README 的「Review criteria」/「评审判据」节同批改写 —— 四个文档面的判据住在 procedure 为该类型的那一支（`branches/<TARGET_TYPE>.md`），引擎侧只剩共享校准与轮次的机械，代码面那一行仍写四轴 —— checkable: 两语该节都点名 `branches/<TARGET_TYPE>.md`，而 `Each review target selects one criteria body` / `每个评审目标各选一份判据体` 在两份文件上零命中
 - 全量闸 —— checkable: `pnpm run validate` exit 0
 
 #### Acceptance
-记录与规格锚点集相等；章程两格已回填；两份 minor changeset 存在；全量闸绿。
+记录与规格锚点集相等；章程两格已回填；两份引擎 README 的判据节不再声称「每个目标各选一份判据体」；两份 minor changeset 存在；全量闸绿。
 
 #### DependsOn
 1, 2, 3, 4, 5, 6, 7
@@ -245,3 +246,4 @@ docs/kairos/records/p53.md · docs/kairos/overalls/2026-10-10-engine-doc-tooling
 | v0.2 | 2026-12-05 | 计划评审 1 的全部 13 条裁定逐条落笔（零驳回）：分支文件逐句承接六族判据散文并写明枚举义务形状（T5/T6/T7）· 七处指称拆成 5 + 2，两处严重度来源仍指 prompt 的共享校准（T4）· 十一问块与 `DOC_FACE_COUNT` 的退役移进 T3，id 块改锚成单向，长度等式臂退役 · rubric 单家守卫的扫描根扩到 `branches/`（T3）· `Named, never listed` 整句反转（T4）· `Documents#criteriaOf` 进 T2 的 `Files` 并与 `textOf` 同键集 · `answers every kind` 按 kind 拆两臂 · `blockOf` 只留类型层拒绝 · 五条 checkable 与树对齐（lens 行的两臂 · `PROMPT_VERSION` 读取路径 · `LENS_QUESTIONS.of(` 计数 · 分支路径只进 `read-target` 的 Do 散文） | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-05） |
 | v0.3 | 2026-12-05 | 计划评审 2 的全部 8 条裁定逐条落笔（零驳回）：T3 的 `Files` 删掉引擎侧不存在的测试路径，并把 `packages/kairos/tests/skill-anatomy.test.ts` 那一块怎么切写进步骤（删注册表断言 · 保留 growth-boundary 三条 · 改写块标题）· 具名拒绝的臂改调 `bodyOf("plan")`，`criteria.test.ts` 的空白守卫臂点名给 T2 的步骤 · 「代码面字节不变」按规格 §1.1 改成 shell 行不变、渲染只差 `$version` 这一格（T1 的两条步骤与 Acceptance）· T1 重钉步骤只把 per-type band 行数与 `Lens labels` 文档面那条写成落笔前红臂，含入断言降为守值 · T8 的收口 checkable 写全 `--spec` 并注明在飞限制 · T5 与 T6 的 `Exit` 改成支文件自足、只有支级末节点指回规格 §4.2 · T4 的「十一问」按五处写（正文四处加 front-matter 一处）· `templates.ts` 与 `criteria.ts` 的模块头各归其任务改写并带 checkable | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-05） |
 | v0.4 | 2026-12-05 | 计划评审 3 的全部 4 条裁定逐条落笔（零驳回）：T4 的 `Consumes` 补 §2.1、T6 的补 §3.3，差集只剩两个定义节 · T3 step 5 的 before-state 改正 —— 该臂在本任务的时刻是绿的，退役理由是它的对象离场而非它变红 · T8 step 2 的 checkable 改成直读章程字节（两格 `✔ Done` 与末尾新历史行），章程的 `review --dry-run` 明写归编排器在两次派发之间跑 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-05） |
+| v0.5 | 2026-12-05 | 分支评审 1 的 W4 落笔（裁定接受）：三个无主改动按类补进 `Files` —— `scripts/__tests__/monitor-dispatch.test.ts` 进 T1（`PROMPT_VERSION` 抬升的连带）· `packages/kairos/tests/claim-shapes.test.ts` 进 T2（`docNarrativeAxes` 删除的连带）· `AGENTS.md` 进 T8（章程 v5.57 登记的那条「结构可机械化，内容不可」纪律的落地）· T1 step 4 那句「不在射程内」按事实改掉：两个合成 fixture 与 `strayVersion` 臂都改读 `TEMPLATE_PROMPT.$version`，写死旧号会让「不同的号 = 坏 band」变成真的断言 · T8 补两份引擎 README 的判据节改写（B1），`Produces` 与 `Acceptance` 同步 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-05） |

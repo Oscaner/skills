@@ -184,7 +184,7 @@ packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/run/gate
 引擎之外还有 `--recover` 的活站点：六份 skill（5 处）· 内部文档（20 份）· README（1 处）。把它们换成 `--cutover`，并把每一处**承诺**改成**事实**（谁挡着）。记录与历史文档**不回溯改** —— 它们是历史陈述。
 
 #### Files
-packages/kairos/skills/（5 处）· docs/kairos/specs · docs/kairos/plans · docs/kairos/overalls（活文档）· packages/cdd-engine/README.md · docs/kairos/records/p52.md（证据行）
+packages/kairos/skills/（5 处）· docs/kairos/specs · docs/kairos/plans · docs/kairos/overalls（活文档）· packages/cdd-engine/README.md · **.changeset/p52-recover-path.md · .changeset/p52-loop-disciplines.md**（仍按 v0.6 语义写的两处）· docs/kairos/records/p52.md（证据行）
 
 #### Consumes
 Task 6 落地的新名字与拒语 · 规格 §1.2 的措辞要求
@@ -194,6 +194,7 @@ Task 6 落地的新名字与拒语 · 规格 §1.2 的措辞要求
 
 #### Steps
 - 六份 skill 的 5 处：`--recover` → `--cutover`，并把「re-run with --recover」这类承诺改成「拒语报出挡着的命令与轮次；已死则 `--cutover` 接管」。**动手前先记红**：`grep -rc "recover" packages/kairos/skills/*/SKILL.md | grep -v ":0" | wc -l` 今日 3 —— checkable: 落笔后 0
+- 两份 changeset：`p52-recover-path.md` 仍把 `--recover` 当旗标并明写「a stale record naming another round is not swept」—— 那是本相位推翻的判定。按 `--cutover` 与「别轮的死记录也接管」重写，枚举不写数。**动手前先记红**：`grep -c "naming another round is not swept" .changeset/p52-recover-path.md` 今日 1 —— checkable: 落笔后 0
 - 内部活文档与 README：同上。**动手前先记红**：`grep -rl "recover" docs/kairos/specs docs/kairos/plans docs/kairos/overalls packages/cdd-engine/README.md | wc -l` 今日 21 —— checkable: 落笔后 0（`docs/kairos/records/` 与历史行不动）
 - `docs/kairos/records/p52.md` 补证据：`--cutover` 的起因是那条死记录（`cdd implement --tasks 5 --recover` ⇒ `cannot dispatch --recover`）—— checkable: 记录里含该拒语原文
 
@@ -268,3 +269,4 @@ packages/kairos/skills/cdd-plan/SKILL.md
 | v0.10 | 2026-12-04 | Task 5 的「13 对 13」是硬编码的计数（v0.7 之后已过期）—— 改成「本步只判自己那一条，集合相等留给最后一条改动的步」 | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.11 | 2026-12-04 | 加 Task 8（闭线四态，dependsOn 7）：三份环退出按用户裁定的四态重写，并把记录锚点集的相等判定移到它（最后一条改动） | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.12 | 2026-12-04 | 用户裁定：板面把已闭的波显示成 current，根因是后补任务重写了层（`DependsOn: none` / 指向更早任务）。Task 5、6 改指 4（append-only），并加 Task 9 把这条纪律写进 `cdd-plan` | Oscaner M. · Claude（编排器 · 2026-12-04） |
+| v0.13 | 2026-12-04 | Task 7 纳入两份 changeset（它们仍按 v0.6 语义写）并加一步 | Oscaner M. · Claude（编排器 · 2026-12-04） |

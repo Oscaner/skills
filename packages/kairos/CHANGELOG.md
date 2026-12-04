@@ -1,5 +1,14 @@
 # @oscaner-skills/kairos
 
+## 1.19.0
+
+### Minor Changes
+
+- [#607](https://github.com/Oscaner/skills/pull/607) [`6d84e11`](https://github.com/Oscaner/skills/commit/6d84e119464319a2701171f98480fe4ff64af797) Thanks [@Oscaner](https://github.com/Oscaner)! - The plan review's `write-surface sweep` now follows a shape change to its callers: a request
+  or response shape, a function signature or a field set that changes carries the production call
+  sites and the existing tests it will red, counted both ways. A plan that asserts "the tests still
+  pass" without naming them has not looked — the callers are what makes the change costly.
+
 ## 1.18.0
 
 ### Minor Changes

@@ -35,7 +35,8 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 #### 1.4 id 退役，lens 只留形状
 - 文档面的 `id` 退役：它今天没有读者 —— 不在路由上（路由在 `kind`）、不在 carrier 里（finding 不带 id）、不在校验里；`LensQuestions.of()` 只被一个测试调用。一棵没有读者的旗标要删，不是要接线。
 - `lens` 降为形状字段：carrier 里 `lens` 仍是必填字符串，但引擎不持闭词表 —— 今天它也不持（`type: "string"`，无枚举）。词表随分支文件走。
-- 这条退役与「保留 procedure 那份 id 列表」是同一个判据的两面：**一个 id 只在有一处两侧比对时才配存在**。prompt 里那份没有任何比对，删；procedure 那份由三条测试两向对账（缺的报 missing、多的报 extra、长度相等），留 —— 那条比对判的是集合而非散文，属可机械化的那一半。
+- 判据（本相位三次追到底的那一条）：**凡是「读者只有那份对账」的东西，退役它 —— 对账不是在守约束，它是在替代约束。** 一处两侧比对只有在两侧是**两个不同的事实**时才成立；两侧是同一个事实的两份副本时，那条比对保护的是副本本身。
+- 用它判三处，得到三个结论：prompt 的编号列表没有任何比对，删；`SELF_REVIEW_OBLIGATIONS` 的 id 与 procedure 的 id 列表是同一个事实的两份副本，两侧一起退役；`SKILL_ANATOMY` 的标题登记表不受此判，因为它比对的是**结构**（一份 SKILL.md 允许出现哪些标题），不是一份散文的副本。
 - 因此「该答几问」不再由 prompt 回答，而由 procedure 的分支回答；prompt 里那份编号列表是同一件事的第二个家，删掉它不减少任何评审者拿得到的信息 —— 子代理的 prompt 首词就是 `kairos:cdd-docs-review`，技能本来就在它的手里。
 
 ### 2. 评审程序按 doc-type 分支
@@ -64,7 +65,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 2.3 十一问解散
 - SKILL.md 里那张扁平表解散：`plan` 的三问进 `branches/plan.md` · `spec` 的三问进 `phase-spec.md` 与 `single-spec.md` · `overall` 的五问进 `overall.md`。
-- SKILL.md 保留的只有共享词汇与入口：两种模式 · 三个面 · 七形失败目录 · 十二个自检义务的 id 与它们在本 procedure 里的一句话问句 · invariants · digraph。
+- SKILL.md 保留的只有共享词汇与入口：两种模式 · 三个面 · 七形失败目录 · 十二个自检义务各自的一句话问句（用本 procedure 自己的话；id 与引擎注册表一并退役，见 1.4） · invariants · digraph。
 - 一支文件不复述共享词汇；它只写自己的节点、顺序、`Exit` 与该类型的枚举义务形状。
 
 #### 2.4 `Named, never listed` 的承诺反转
@@ -117,7 +118,8 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - `技能 · 承诺反转` — `Named, never listed` 与 I6 以「点名类型 · 按类型分支 · 加面要改它所属的分支」的形态存在，且两者不重复陈述同一件事。
 - `技能 · description` — front-matter description 不再给问句的数量，也不声称四种类型共享一套判据。
 - `计划 · Consumes 纪律` — 规格锚点按集合重述为可算差集的形态；纪律落在 plan 支的节点里，没有新增文档字段，也没有新增门。
-- `边界 · 零机械化` — 全相位不新增任何机械门、不新增文档字段、不搬动那十二条自检义务；语义面的判据全部落在散文里。
+- `引擎 · 义务注册表退役` — `SELF_REVIEW_OBLIGATIONS` 从契约面移除，`docs/index.ts` 的再导出同批去掉（minor），三条以它为对象的测试与 `skill-anatomy` 里钉 id 序列的那条断言一并退役；procedure 的十二问用它自己的话成为唯一 的家，且它不再点名任何引擎内部符号。
+- `边界 · 零机械化` — 全相位不新增任何机械门、不新增文档字段；语义面的判据全部落在散文里，且退役只发生在「两侧是同一事实的两份副本」处，标题登记表这类结构面不动。
 
 ## Rejected approaches
 
@@ -125,7 +127,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 **② 新增 `Covers:` 字段。** 给每个任务一行「覆盖了规格的哪几节」，让「无主」变成集合差。否决：文档契约里 `#### Files` 与 `#### Consumes` 都是 `presence: required`，新增必填字段会让既有计划整批变红；而它要解决的完整性不是存在性能判的 —— 一行 `Covers:` 存在而不全，正是「只因为什么都没做才通过」的门。改为 `Consumes` 的纪律与评审读出来的差集。
 
-**③ 搬走那十二条自检义务。** 表面看与 1.1 同形（引擎持注册表、技能持 id 与问句）。否决，且理由不是「它们被别的 flow 引用」—— 那份 flow 的自检节点都已委托给本 procedure，没有任何 skill 列这些义务。真实理由是它们**不构成重复而是对账的另一侧**：procedure 列出的 id 与注册表由三条测试两向比对，缺的报 missing、多的报 extra、再加长度相等，另有一条断言任何随包 SKILL.md 不复述自检问句。搬走之后全局只剩一侧，那条等值退化成同义反复。这也让本相位有一条可复用的判据：一个 id 只在有一处两侧比对时才配存在。
+**③ 保留那十二条自检义务的引擎注册表。** 曾以两条理由被两次否决，两次都错。第一次的理由「它们被另外两份 flow 引用」是假的 —— 那两份 flow 的自检节点都已委托给本 procedure，没有任何 skill 列这些义务。第二次的理由「它是对账的另一侧，搬走会让等值退化成同义反复」只保住了 id，而 body 仍然零读者，并且 procedure 那句「body 住在引擎的注册表里」把消费者指向了引擎内部符号 —— 消费者面违规。追到底之后判据只有一条：**凡是「读者只有那份对账」的东西就退役**，对账只有在两侧是两个不同的事实时才成立。注册表与 procedure 的 id 列表是同一个事实的两份副本，因此整个注册表退役：body 与 title 本就没有读者，id 的读者只有那份与它自己对账的测试。代价是一个已发布的导出消失，按 D74 记为 minor。而 `SKILL_ANATOMY` 的标题登记表不受此判，它比对的是结构而非散文副本。
 
 **④ 每条 blocker 附一条可执行反驳器。** 由提出它的 issue 自己撤回，理由是三次反例：改前后都绿的普查 · 反读不可能红 · 参数下永不成立的读数。本相位采纳这次撤回：闭合由下一轮重读那两句判，不由重跑一条命令判。
 

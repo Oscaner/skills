@@ -37,8 +37,9 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 #### 1.4 id 退役，lens 只留形状
 - 文档面的 `id` 退役：它今天没有读者 —— 不在路由上（路由在 `kind`）、不在 carrier 里（finding 不带 id）、不在校验里；`LensQuestions.of()` 只被一个测试调用。一棵没有读者的旗标要删，不是要接线。
 - `lens` 降为形状字段：carrier 里 `lens` 仍是必填字符串，但引擎不持闭词表 —— 今天它也不持（`type: "string"`，无枚举）。词表随分支文件走。
-- 判据（本相位三次追到底的那一条）：**凡是「读者只有那份对账」的东西，退役它 —— 对账不是在守约束，它是在替代约束。** 一处两侧比对只有在两侧是**两个不同的事实**时才成立；两侧是同一个事实的两份副本时，那条比对保护的是副本本身。
-- 用它判三处，得到三个结论：prompt 的编号列表没有任何比对，删；`SELF_REVIEW_OBLIGATIONS` 的 id 与 procedure 的 id 列表是同一个事实的两份副本，两侧一起退役；`SKILL_ANATOMY` 的标题登记表不受此判，因为它比对的是**结构**（一份 SKILL.md 允许出现哪些标题），不是一份散文的副本。
+- 判据（本相位四次追到底之后定稿的那一条）：**一个 id 配存在的条件是有引用者，且引用能解析到一处定义**；一处两侧比对只有在两侧是**两个不同的事实**时才成立，两侧是同一事实的两份副本时，那条比对保护的是副本本身。
+- 用它判两处：文档面的 id（`plan-completeness` 那一族）只被一份已交付的计划引用过，引用随落地成历史，定义家是随判据表迁走的那张表 —— 因此它跟着表一起退役，而引用它的历史文档不编辑；十二个自检义务的 id 被多处文档引用，因此定义必须有一处活的落点，即 procedure 自己那份清单。
+- 三处推论：prompt 的编号列表没有任何比对也没有引用者，删；`SELF_REVIEW_OBLIGATIONS` 与 procedure 的 id 列表是同一事实的两份副本，引擎那份退役而 procedure 那份留作定义家；`SKILL_ANATOMY` 的标题登记表不受此判，它比对的是**结构**（一份 SKILL.md 允许出现哪些标题）。
 - 因此「该答几问」不再由 prompt 回答，而由 procedure 的分支回答；prompt 里那份编号列表是同一件事的第二个家，删掉它不减少任何评审者拿得到的信息 —— 子代理的 prompt 首词就是 `kairos:cdd-docs-review`，技能本来就在它的手里。
 
 ### 2. 评审程序按 doc-type 分支
@@ -67,7 +68,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 2.3 十一问解散
 - SKILL.md 里那张扁平表解散：`plan` 的三问进 `branches/plan.md` · `spec` 的三问进 `phase-spec.md` 与 `single-spec.md` · `overall` 的五问进 `overall.md`。
-- SKILL.md 保留的只有共享词汇与入口：两种模式 · 三个面 · 七形失败目录 · 十二个自检义务各自的一句话问句（用本 procedure 自己的话；id 与引擎注册表一并退役，见 1.4） · invariants · digraph。
+- SKILL.md 保留的只有共享词汇与入口：两种模式 · 三个面 · 七形失败目录 · 十二个自检义务的 id 与各自的一句话问句（id 留作别处文档引用这些纪律时的句柄，定义就在这里；引擎那份副本退役，见 1.4） · invariants · digraph。
 - 一支文件不复述共享词汇；它只写自己的节点、顺序、`Exit` 与该类型的枚举义务形状。
 
 #### 2.4 `Named, never listed` 的承诺反转
@@ -120,7 +121,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - `技能 · 承诺反转` — `Named, never listed` 与 I6 以「点名类型 · 按类型分支 · 加面要改它所属的分支」的形态存在，且两者不重复陈述同一件事。
 - `技能 · description` — front-matter description 不再给问句的数量，也不声称四种类型共享一套判据。
 - `计划 · Consumes 纪律` — 规格锚点按集合重述为可算差集的形态；纪律落在 plan 支的节点里，没有新增文档字段，也没有新增门。
-- `引擎 · 义务注册表退役` — `SELF_REVIEW_OBLIGATIONS` 从契约面移除，`docs/index.ts` 的再导出同批去掉（minor），三条以它为对象的测试与 `skill-anatomy` 里钉 id 序列的那条断言一并退役；procedure 的十二问用它自己的话成为唯一的家，且它不再点名任何引擎内部符号。
+- `引擎 · 义务注册表退役` — `SELF_REVIEW_OBLIGATIONS` 从契约面移除，`docs/index.ts` 的再导出同批去掉（minor），三条以它为对象的测试与 `skill-anatomy` 里钉 id 序列的那条断言一并退役；procedure 的十二问（含它们的 id）用它自己的话成为唯一的定义家 —— id 被多处文档引用，因此定义必须落在活文档上；procedure 不再点名任何引擎内部符号。
 - `边界 · 配对升级` — 规格写明判据的家离开引擎包所带来的版本耦合与它的两条处置（发布说明同批升级 · 每份分支文件自述它服务的类型），且引擎侧不留任何判据退路。
 - `边界 · 零机械化` — 全相位不新增任何机械门、不新增文档字段；语义面的判据全部落在散文里，且退役只发生在「两侧是同一事实的两份副本」处，标题登记表这类结构面不动。
 

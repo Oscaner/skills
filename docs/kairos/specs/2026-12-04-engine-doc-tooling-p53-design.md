@@ -59,7 +59,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 | `overall` | ① scope ② inventory ③ dependency ④ acceptance ⑤ boundary |
 
 - 面映射与新增节点的分工：`advance face` 是今天的 contract-conformance 面，`carrier sweep` 是 world 面，`whole-doc self-read` 是 self-consistency 面；`resolution check` 只在 `phase-spec` 支出现，因为只有它的下游有一份计划可以承接更低的粒度。
-- **本设计的一处失败形态**：判据离开 prompt 之后，唯一 的家是分支文件，一份坏的分支文件会让一整轮没有判据。缓解不是加一道门（门判不了「判据对不对」），而是让分支文件成为本 procedure 自己的产品 —— 它随包发布、进入消费者面纯净扫，且它的文件名与 digraph 的边是同一个词。
+- **本设计的一处失败形态**：判据离开 prompt 之后，唯一的家是分支文件，一份坏的分支文件会让一整轮没有判据。缓解不是加一道门（门判不了「判据对不对」），而是让分支文件成为本 procedure 自己的产品 —— 它随包发布、进入消费者面纯净扫，且它的文件名与 digraph 的边是同一个词。
 
 #### 2.3 十一问解散
 - SKILL.md 里那张扁平表解散：`plan` 的三问进 `branches/plan.md` · `spec` 的三问进 `phase-spec.md` 与 `single-spec.md` · `overall` 的五问进 `overall.md`。

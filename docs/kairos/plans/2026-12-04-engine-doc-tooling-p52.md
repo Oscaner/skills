@@ -11,14 +11,16 @@ base: develop
 - **接管不新建机制。** 树上已有 `InFlight.acquire` → `#takeOverStale()` → `Lock.discardCarrier()` → `acquire()` 这条链，缺的是 `Lifecycle.#dispatch` 把它接上。任何「在 `Lock` 上加一个 recovery 输入」或「在 gate 里清 carrier」的写法都超出本相位：前者绕不过 `discardCarrier()` 的两条规矩（本实例持锁时拒清 · 失败放行），后者把 gate 变成 carrier 的所有者。
 - **授权送腿①，不送裸 flag。** `OccupyOptions.recover` 的注释写的是「the explicit takeover, threaded from the gate's authorization」—— 送 `Authority.takeover` 算出的 `aborted`，不送 `frame.recover`：`#takeOverStale()` 不判记录指向哪一轮，裸 flag 会清掉一条指别轮的陈旧记录。
 - **全称必带触发点。** 一句写成「总是 / 一定」的话，先问它的触发点是什么：入账的触发点是 occupancy 返回 `ran`（被 harness abort 杀掉的轮什么都不返回）；「代价」的主语是 `CommandScope` 为 `dispatch` 的那三行（读命令与预览不取锁）。规格 v0.4 的五条评审意见里三条栽在这一条上。
-- **一处承诺只许有一个家。** 「折进账本」这句作废的承诺在四处注释与一条测试注释里（`inflight.ts` 头 · `authority.ts` 头 leg① · `Takeover#aborted` doc · `abortAllowed` doc · `dispatch.test.ts:332`），删一处比不删更坏。
+- **一处承诺只许有一个家。** 「折进账本」这句作废的承诺在四处注释与一条测试注释里（`inflight.ts` 头 · `authority.ts` 头 leg① · `Takeover#aborted` doc · `Authority#abortAllowed` doc · `dispatch.test.ts` 的 abort-fold 注释），删一处比不删更坏。同一句话在 `run/ledger/ledger.ts` 的 `COUNTER_ZERO` 上留着反话 ——「这棵树一个计数都不递增」—— 本相位新增 `harnessAbortCount` 的写入者之后它必须改成真形，否则同一文件里一个人被精心删净、另一个人说着反话。
+- **零残留门按被关住的那处的字面写。** 一个通用词干（`fold`）会把同词的其他正当用法一并算进去（`rounds` 旧形折叠 · 行键折叠 · 摘要折叠 · verb 折叠），门于是永远红、或逼人改与这条承诺无关的散文；每条门对应一处原句，再留一条反向臂证明词干本身不是判据。
+- **checkable 必须动手之前是红的。** 一条门写完先跑一次：今天就已经绿的 checkable 不是证据 —— 它把交付物留给分支评审逐份读散文去发现。命中数写在同一步里，作为「本步之前为红」的凭据。
 - **消费者面纯度。** 六份 SKILL.md 不出现相位号、程序史、被否方案的叙述；理由写成通用原则。不新增小节（`skill-anatomy` 的标题注册表会拒）。
 - **两份 changeset 各写枚举，不写数。**
 
 ### Task 1: 引擎 · 把已有的接管接上 · 杀掉的轮不入账 · 作废承诺的五处
 
 #### Objective
-让 `--recover` 走到 `Lock.discardCarrier()`：`Lifecycle.#dispatch` 把 `Authority.takeover` 的腿①（`aborted`）送进 `occupy` 的 options；被杀的尝试**不入轮**（触发点是 occupancy 返回 `ran`，被杀的那次什么都不返回），其次数由 `harnessAbortCount` 记 —— 它今天有类型、有零值、有解析而**没有写入者**；同时删掉「收编被杀的那一轮」这条承诺的**全部五处**（它承诺的东西不存在：`Ledger#recordRound` 的唯一调用者是 `#book`）。
+让 `--recover` 走到 `Lock.discardCarrier()`：`Lifecycle.#dispatch` 把 `Authority.takeover` 的腿①（`aborted`）送进 `occupy` 的 options；被杀的尝试**不入轮**（触发点是 occupancy 返回 `ran`，被杀的那次什么都不返回），其次数由 `harnessAbortCount` 记 —— 它今天有类型、有零值、有解析而**没有写入者**；同时删掉「收编被杀的那一轮」这条承诺的**全部五处**（它承诺的东西不存在：`Ledger#recordRound` 的唯一调用者是 `#book`），并在删掉的位置各留一句真形，连同 `COUNTER_ZERO` 上那句反话一起改写成真形。
 
 #### Files
 packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/dispatch/inflight.ts · packages/cdd-engine/src/run/gate/authority.ts · packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts
@@ -27,16 +29,17 @@ packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/
 规格 §1.1–§1.4 · `OccupyOptions.recover` 的注释 · `Authority.takeover` 的三条腿 · `Ledger#recordRound` 的唯一调用者 `#book`
 
 #### Produces
-`--recover` 带死记录 + carrier 时派发进行且 carrier 被清 · 被杀的那次不进账本（`waves` 不多一行）· `harnessAbortCount` 有写入点 · 五处作废承诺删净
+`--recover` 带死记录 + carrier 时派发进行且 carrier 被清 · 被杀的那次不进账本（`waves` 不多一行）· `harnessAbortCount` 有写入点 · 五处作废承诺删净、删掉的位置各留一句真形（接管不记轮 · 入账只在 `ran`）
 
 #### Steps
-- `Lifecycle.#dispatch` 组 options 时带上腿①的授权：`occupy(record, body, { ending, ...(authorization.aborted ? { recover: true } : {}) })` —— 授权来自 `Lifecycle.advance` 已经算出的 `authorization`（它今天只用了 `kind === "blocked"`），把它传递到 `#dispatch` 的入参上，不在 `#dispatch` 里重算 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/advance` 绿
+- `Lifecycle.#dispatch` 组 options 时带上腿①的授权，分两句落。① 在 `Lifecycle.advance` 的 `if (frame.recover)` 块内先收一个布尔：`const aborted = authorization.kind === "allowed" && authorization.aborted;` —— `authorization` 声明在块内、`#dispatch` 的调用点在块外，照抄会「Cannot find name」，而它的类型是联合（`blocked` 已被提前返回收窄，`structure` 支仍在），故必须显式收窄成一个布尔。② 把这个布尔（不是整个 `authorization`，也不在 `#dispatch` 里重算）传进 `#dispatch` 的入参，`#dispatch` 里只组 `occupy(record, body, { ending, ...(aborted ? { recover: true } : {}) })` —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/advance` 绿，且 `pnpm exec tsc --noEmit -p packages/cdd-engine` exit 0（套件经 esbuild 跑源码，类型错看不见，所以这一条不能推迟到全量闸）
 - 对「没有返回 `ran` 的轮」记账：`harnessAbortCount` 的写入点在账本的那一次写上（`Ledger` 的单一写点），由腿①的接管触发；被杀的尝试**不写 wave 行** —— checkable: 新增臂「a killed attempt leaves no wave row and bumps the abort counter」，并保持既有臂「books `child-exit` for a non-zero exit and `completed` for a clean one」绿
-- 删五处作废承诺，逐处点名：`run/dispatch/inflight.ts` 头注释 · `run/gate/authority.ts` 文件头 leg① · 同文件 `Takeover#aborted` doc · 同文件 `abortAllowed` doc · `run/dispatch/__tests__/dispatch.test.ts:332` 注释 —— checkable: `grep -rn "fold" packages/cdd-engine/src/run/ | grep -v __tests__ | wc -l` 为 0，且 `grep -rn "folded into the ledger" packages/cdd-engine/src | wc -l` 为 0
+- 删五处作废承诺，逐处点名：`run/dispatch/inflight.ts` 文件头 · `run/gate/authority.ts` 文件头的 leg① 段 · 同文件 `Takeover#aborted` 的 doc · 同文件 `Authority#abortAllowed` 的 doc · `run/dispatch/__tests__/dispatch.test.ts` 的 abort-fold 注释。`run/ledger/ledger.ts` 的 `COUNTER_ZERO` doc 不在这一行删，它改写真形（下一条）—— checkable: 五条字面门各 0，门只按被关住的那处的字面写 —— `grep -rn "folded into the ledger" packages/cdd-engine/src | wc -l` · `grep -rn "fold books the killed round" packages/cdd-engine/src | wc -l` · `grep -rn "and folded when it names the killed round" packages/cdd-engine/src | wc -l` · `grep -rn "never folded" packages/cdd-engine/src/run/gate/ | wc -l`（`run/dispatch/handoff.ts` 的 `missing is never folded` 是同词的另一处、不在五处名单内，所以这一条按 `run/gate/` 定域） · `grep -rn "abort fold" packages/cdd-engine/src | wc -l`；反向臂：`grep -rn "fold" packages/cdd-engine/src/run/ | grep -v __tests__ | wc -l` 仍大于 0（词干不是判据，今日它就不是 0）
 - 成对臂：活持有者 + `--recover` 仍拒（既有臂「never crosses a live holder, whatever the flag says」不动）；死持有者 + carrier + 无 flag 仍拒且印 `--recover` 那句 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/gate src/run/dispatch`
+- 删掉的位置各留一句真形（删一处、补一处）：`run/gate/authority.ts` 的 leg① 头注与 `Takeover#aborted` 的 doc 在去掉 fold 分句后写出 —— 接管一条读成陈旧的记录、为这次派发放行、不替它记一轮，入账只发生在 occupancy 返 `ran` 的那一轮，被杀的次数留在 `harnessAbortCount` 上（leg① 头注里钉住 `the takeover books no round`）；`run/dispatch/inflight.ts` 文件头把 fold 那句换成 `the takeover clears the carrier and removes the record; it books no round`；`COUNTER_ZERO` 的 doc 换成真形 —— 本相位起 `harnessAbortCount` 由 `Ledger` 的单一写点递增，另三个计数仍原样透传（由 shipped engine 写）；`dispatch.test.ts` 的注释只删 fold 分句，测试注释不承担真形 —— checkable: `grep -c "the takeover books no round" packages/cdd-engine/src/run/gate/authority.ts` 为 1 · `grep -c "it books no round" packages/cdd-engine/src/run/dispatch/inflight.ts` 为 1（两条今日各 0）· `grep -rn "increments none" packages/cdd-engine/src | wc -l` 为 0，且 `harnessAbortCount` 的写点在第 2 步的臂里被断言过一次
 
 #### Acceptance
-`--recover` 在「死记录 + carrier」上放行，且**没有第二份 `rmSync`** —— carrier 只由 `Lock.discardCarrier()` 清，`Lock` 一个字节不动 · 被杀的尝试在 `waves` 里零行，`harnessAbortCount` 增一 · 五处作废承诺零命中 · 活持有者照旧拒绝
+`--recover` 在「死记录 + carrier」上放行，且**没有第二份 `rmSync`** —— carrier 只由 `Lock.discardCarrier()` 清，`Lock` 一个字节不动 · 被杀的尝试在 `waves` 里零行，`harnessAbortCount` 增一 · 五处作废承诺零命中、删掉的位置各有一句真形 · 活持有者照旧拒绝
 
 #### DependsOn
 none
@@ -47,7 +50,7 @@ none
 同一个 `InFlight.inspect` 的状态被读不止一次（门一次 · 占位在 `held` 后一次 · 取锁失败再一次），而两个面今天把「记录已死」印成持有者身份句。把选字点改成按记录的活性选：`held` 只在记录读成活着时印；记录读成死时印那一行本来就有的 stale 形态（目标事实缺失走第四态）。不并成一次读 —— 并了之后拒面会印出门那一刻的记录，而另一个派发可能在两次读之间赢得锁。
 
 #### Files
-packages/cdd-engine/src/surface/render/preview.ts · packages/cdd-engine/src/surface/index.ts · packages/cdd-engine/src/surface/__tests__/（或既有 render 测试）· packages/cdd-engine/src/run/gate/__tests__/gate.test.ts（若拒面文案的臂住在那里）
+packages/cdd-engine/src/surface/render/preview.ts · packages/cdd-engine/src/surface/index.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-engine/src/run/gate/__tests__/gate.test.ts（若拒面文案的臂住在那里）
 
 #### Consumes
 规格 §1.5 · `IN_FLIGHT.lockHeld` / `IN_FLIGHT.held` / `IN_FLIGHT.stealable` / `IN_FLIGHT.targetGone` 的词表 · `Cli#heldReportOf` 的入参类型 `Extract<InFlightReading, {kind:"held"}>`
@@ -56,8 +59,8 @@ packages/cdd-engine/src/surface/render/preview.ts · packages/cdd-engine/src/sur
 预览与真派发拒面对同一个状态给出同一句话 · 状态词表零改动
 
 #### Steps
-- `Preview.#lockValueOf` 不再无条件调 `inFlightLock(record)`：记录读成死时选 stale 那一族（`targetGone` 非空走第四态，否则 stale）—— checkable: 新臂「the preview says one thing about a dead record」（同一份输出里不再同时出现 `held by pid` 与 `the holding process is gone`）
-- `Cli#reportHeld` 与 `Cli#heldReportOf` 的 `inFlightHeld` 填充按同一判据收窄（`#writeStructureBlocked` 自己一个字段也不填）；不带新词、不加字段 —— checkable: 新臂「a stale holder's refusal names the state, not a holder」
+- `Preview.#lockValueOf` 不再无条件调 `inFlightLock(record)`：记录读成死时选 stale 那一族（`targetGone` 非空走第四态，否则 stale）。同文件 `Preview.#heldBlock` 的那行提示一并处置：`inFlightTakeoverHint` 在 `targetGone` 非空时返回的正是 `inFlightTargetGone`，改完之后两行会逐字节相同；所以选一个面 —— 第四态句子只由 `#lockValueOf` 的 `lock:` 行承载，`#heldBlock` 在记录读成死时不再 append 提示行（一行一个事实；`stale` 一支同理，不把「re-run with --recover」在 `lock:` 行与提示行各说一遍）—— checkable: 新臂「the preview says one thing about a dead record」—— 同一份输出里不再同时出现 `held by pid` 与 `the holding process is gone`，且第四态句子在该份输出里的出现次数为 1
+- `Cli#heldReport` 与 `Cli#heldReportOf` 的 `inFlightHeld` 填充按同一判据收窄（`#reportHeld` 只是调 `#heldReport` 的一层，字段填充在 `#heldReport`；`#writeStructureBlocked` 自己一个字段也不填）；不带新词、不加字段 —— checkable: 新臂「a stale holder's refusal names the state, not a holder」
 - 既有臂全绿（`pnpm -C packages/cdd-engine exec vitest run src/surface src/run/gate`）
 
 #### Acceptance
@@ -81,10 +84,10 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 六份派发段各带代价与读法 · 三份带账本按线与闭线条件 · 三处写权只点 `doc-drift`
 
 #### Steps
-- 六份：把「Output filtering is forbidden — no piping to …」那串换成顺序规则；把「同步跑的后果」写进派发义务那句（主语 = 派发级命令）—— checkable: `grep -c "no piping to" packages/kairos/skills/*/SKILL.md` 全为 0，且每份都含「读一次」与「dispatch」两个事实（`grep -l "dispatch" packages/kairos/skills/*/SKILL.md` 六份齐全）
+- 六份：把「Output filtering is forbidden — no piping to …」那串换成顺序规则（整份读一次在前、查询不是首次读）；把「同步跑的后果」写进派发义务那句，主语 = `CommandScope` 为 `dispatch` 的那三行（前台跑会被杀而不是变慢，abort 留下一条挡住下次派发的 in-flight 记录）—— checkable 只钉这两件事的字节，`dispatch` 这个到处都在的词不作证据，四条门本步之前各为红（今日 `no piping to` 六份各 1，另三条各 0，先跑一次记下）：`grep -c "no piping to" packages/kairos/skills/*/SKILL.md` 六份各 0 · `grep -c "a dispatch-scope command is killed, not slow" packages/kairos/skills/*/SKILL.md` 六份各 1 · `grep -c "read the whole output once" packages/kairos/skills/*/SKILL.md` 六份各 1 · `grep -c "the query may never be the first read" packages/kairos/skills/*/SKILL.md` 六份各 1
 - 三份环（`cdd-dev` · `cdd-plan` · `cdd-spec-writer`）：环退出加闭线条件（无 blocker 的评审 + 修复落地 ⇒ 闭；返回过 blocker ⇒ 修复后一次确认性评审；由 `next:` 指路）—— checkable: `pnpm -C packages/kairos exec vitest run` 绿（`skill-anatomy` 的标题注册表拒新标题）
 - 三份的账本句各按自己那条线写；`cdd-dev` 写两条（wave + branch），另两份写 document —— checkable: `grep -c "end.cause" packages/kairos/skills/*/SKILL.md` 为 3
-- 三处写权只点 `doc-drift`，不复述机制（机制在 `cdd-design` I2）—— checkable: `grep -c "hands the same face back" packages/kairos/skills/*/SKILL.md` 为 1（只在 `cdd-design`）
+- 三处写权只点 `doc-drift`，不复述机制（机制在 `cdd-design` I2）：落在 `cdd-dev` I2 · `cdd-plan` I3 · `cdd-spec-writer` 派发段的 `**Write authority**` 半段，不在两处 I1 复述行 —— checkable 两条一起才关得住「只点答复、不复述机制」（`doc-drift` 今日三份各 0，`hands the same face back` 今日只有 `cdd-design` 一处）：`grep -c "doc-drift" packages/kairos/skills/{cdd-dev,cdd-plan,cdd-spec-writer}/SKILL.md` 三份各至少 1 · `grep -c "hands the same face back" packages/kairos/skills/*/SKILL.md` 逐份读，`cdd-design` 为 1、其余五份各 0
 
 #### Acceptance
 六份各写自己那句、无整段复制 · 三份带闭线与按线账本 · `doc-drift` 的机制解释仍只有一个家 · `skill-anatomy` 与 kairos 全套绿
@@ -107,8 +110,8 @@ Task 1–3 的交付 · 规格的 Acceptance criteria
 两条 changeset · 记录的第二节
 
 #### Steps
-- 两条 changeset：引擎那条写 `--recover` 的接管接上、被杀不入账与计数、两处报告一致；kairos 那条写六份派发段与三项环纪律 —— checkable: `pnpm run changeset status` 两个包各在其中，`pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` 绿
-- `p52.md` 追加 `## 结果与证据`，逐条对上规格的八条验收 —— checkable: 文件含该节且八项各有对应句
+- 两条 changeset：引擎那条写 `--recover` 的接管接上、被杀不入账与计数、两处报告一致；kairos 那条写六份派发段与三项环纪律 —— checkable 按文件名判存在（两条文件今日都不存在，所以这两条动手之前是红的）：`ls .changeset/p52-*.md | wc -l` 为 2，且 `grep -c '^"@oscaner-skills/cdd-engine": minor' .changeset/p52-recover-path.md` 为 1、`grep -c '^"@oscaner-skills/kairos": minor' .changeset/p52-loop-disciplines.md` 为 1；`pnpm run changeset status` 只作「形状能读」的辅证（P51 的两条仍待消费，它今天就会说这两个包，当不了「存在」的证据），`pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` 绿
+- `p52.md` 追加 `## 结果与证据`：逐条列规格 `### Acceptance criteria` 的条目，每条一行结论。条目以规格那一节为唯一来源 —— 不写数，也不手抄一份自己的清单 —— checkable: 文件含该节，且规格该节的每个反引号锚点在记录里各有一行对应（从规格该节抽锚点、逐一对上记录行；判的是「每个锚点都有行」，不留一个没有归属的验收）
 - 全量闸 —— checkable: `pnpm run validate` exit 0
 
 #### Acceptance
@@ -122,3 +125,4 @@ Task 1–3 的交付 · 规格的 Acceptance criteria
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-04 | 首版：四个任务（接管接上 · 一个事实一个答案 · 六份派发段与三个环 · 变更集），波次 {1,2} → {3} → {4} | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-04） |
+| v0.2 | 2026-12-04 | 评审 1 的九条全部接受，共同形状是「门必须按字面钉、且在动手之前是红的」：Task 1 第 1 步改成块内收窄的布尔再送 `#dispatch` 并补 `tsc --noEmit` · 第 3 步词干门换上五条字面门（词干只留反向臂）· 新增「替换句」步（`Authority` leg① · `inflight.ts` 头 · `COUNTER_ZERO` 各留真形）· Task 2 第 1 步补 `Preview.#heldBlock` 提示行的处置与「第四态句只出现一次」的臂 · Task 3 第 1 步换成四条字节门、第 4 步补三份 `doc-drift` 的正向门 · Task 4 第 1 步改成按文件名判两条 changeset、第 2 步改成按规格 Acceptance 的成员逐条列（不写数）· Constraints 补「零残留门按字面写」与「checkable 先证明动手之前是红的」 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-1） |

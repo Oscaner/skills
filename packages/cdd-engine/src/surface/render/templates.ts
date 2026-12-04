@@ -12,10 +12,11 @@
 //     mode word the round context's ROLE carries;
 //   · `reviews` — one row per target type the review mode can be asked for, so the six
 //     review prompts are six declared rows rather than one row with a branch. A review row
-//     shares one frame and one tail; what differs between two targets is DERIVED from the
-//     judging slice's criteria table (the lens label set and the `**Criteria — <type>:**`
-//     body, numbered lens list included), never re-spelled here — the reviewer is graded by
-//     that table, so a second copy would be a second grading.
+//     shares one frame and one tail; what differs between two targets is the TARGET TYPE it
+//     serves and the criteria home its clause names, never a second spelling of the criteria
+//     it is graded by: a document face's type-specific criteria live in the review
+//     procedure's branch for that type, and the prompt carries the shared cross-type
+//     severity calibration alone — the one fragment no single type owns.
 //
 // `$version` is the band's own version: it rides the first line of every rendered prompt
 // (`$version <n>`) and is bumped by a change to the band contract itself, never by a change
@@ -46,7 +47,13 @@
 //
 // Module-level exports are types, the declared table and the class — zero bare functions.
 
-import { CRITERIA, LENS_QUESTIONS, reviewKindOf } from "../../docs/judging/criteria.ts";
+import {
+  CRITERIA,
+  isCodeReviewKind,
+  LENS_QUESTIONS,
+  reviewGuideOf,
+  reviewKindOf,
+} from "../../docs/judging/criteria.ts";
 import type { TargetType } from "../../run/advance/target-faces.ts";
 
 /** The three work-mode rows of the dispatch table — every work mode except `review`,
@@ -281,8 +288,9 @@ const MODE_SHELLS = {
 } as const;
 
 /** The review rows' shared frame — the fixed text every review dispatch carries, up to and
- *  including the reference-face paragraph. The two lines that follow it are the ones the
- *  review criteria table derives per target, so they are not part of this frame. */
+ *  including the reference-face paragraph. The review clause that follows it is the one line
+ *  a face family states for itself (`reviewClause`), and the two lines after that belong to
+ *  the row's own type; none of the three is part of this frame. */
 const REVIEW_FRAME: readonly string[] = [
   "# CDD dispatch — review round",
   "",
@@ -290,8 +298,31 @@ const REVIEW_FRAME: readonly string[] = [
   "",
   "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
   "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
-  "**review:** review the criteria below against the reference face named in the round context. A wave review judges `INPUT_WAVE_BRIEF` (the complete plan mirror, plus the previous review round's `## Notes` section when it left any — a note changes no conclusion); the plan review judges the plan at `INPUT_PLAN`; the branch review judges the live tree against its base branch (`INPUT_PLAN` is its plan-conformance reference); the spec review judges the spec at `INPUT_SPEC`; the overall review judges the charter at `INPUT_OVERALL`; and a face whose spec carries a `program:` also carries the parent charter at `INPUT_OVERALL`. Write findings into the draft at `OUTPUT_HANDOFF` per `## Handoff schema` (never print them); empty `findings` = approved. The engine derives the conclusion from the draft's findings (blocker → CHANGES_REQUESTED · warn → REVIEW_FIX · none → APPROVED) — a review never declares its own status. **Read-only:** never mutate tracked content, the index, HEAD, or branch state — the prescribed `OUTPUT_*` artifacts are a review's only writes, and committing belongs to the orchestrator — read history through `git show` / `git diff` / `git log`, and inspect another revision in a separate directory rather than moving HEAD here; repairs belong to the fix round, never to a review. **Single agent:** do the whole review yourself — never spawn a subagent for part of the diff or for a second opinion; this overrides any dispatched skill's parallel-sub-agent default.\n\nAnything that is not a round artifact — analysis scripts, one-off scans, intermediate JSON/TSV — goes under the round context's `WORKSPACE_DIR` in `scratch/<round-id>/` (create it with `mkdir -p` before writing), never at the workspace root, where `<round-id>` is the stem your `OUTPUT_HANDOFF` path in that same round context carries with its `-a<n>` attempt segment stripped, nothing there is evidence, nothing there is read back, and this round's artifacts are exactly the `OUTPUT_*` paths that round context lists.",
 ];
+
+/** The review clause's fixed second half — where findings are written, who derives the
+ *  status, the read-only rule and the single-agent rule. Both face families carry it, so the
+ *  clause a document face states differs from the code face's in one thing only: where its
+ *  criteria are. */
+const REVIEW_CLAUSE_REST =
+  "Write findings into the draft at `OUTPUT_HANDOFF` per `## Handoff schema` (never print them); empty `findings` = approved. The engine derives the conclusion from the draft's findings (blocker → CHANGES_REQUESTED · warn → REVIEW_FIX · none → APPROVED) — a review never declares its own status. **Read-only:** never mutate tracked content, the index, HEAD, or branch state — the prescribed `OUTPUT_*` artifacts are a review's only writes, and committing belongs to the orchestrator — read history through `git show` / `git diff` / `git log`, and inspect another revision in a separate directory rather than moving HEAD here; repairs belong to the fix round, never to a review. **Single agent:** do the whole review yourself — never spawn a subagent for part of the diff or for a second opinion; this overrides any dispatched skill's parallel-sub-agent default.\n\nAnything that is not a round artifact — analysis scripts, one-off scans, intermediate JSON/TSV — goes under the round context's `WORKSPACE_DIR` in `scratch/<round-id>/` (create it with `mkdir -p` before writing), never at the workspace root, where `<round-id>` is the stem your `OUTPUT_HANDOFF` path in that same round context carries with its `-a<n>` attempt segment stripped, nothing there is evidence, nothing there is read back, and this round's artifacts are exactly the `OUTPUT_*` paths that round context lists.";
+
+/** One review clause — the face family's criteria sentence, then the shared second half. */
+const reviewClause = (criteria: string): string => `**review:** ${criteria} ${REVIEW_CLAUSE_REST}`;
+
+/** The program-conformance rule — a spec that declares a `program:` hands its parent charter
+ *  to the same cell on either face family, so the sentence has one home here and both criteria
+ *  sentences read it. Exported for the arm that pins one occurrence per rendered band. */
+export const PROGRAM_CHARTER_CLAUSE =
+  "a face whose spec carries a `program:` also carries the parent charter at `INPUT_OVERALL`";
+
+/** The code faces' criteria sentence — the reviewer reads the criteria the band itself
+ *  carries, on the reference face the round context names. */
+const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the overall review judges the charter at \`INPUT_OVERALL\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
+
+/** The document faces' criteria sentence — there is nothing below to read, so it names the
+ *  one home the type's criteria have: the review procedure's branch for this target type. */
+const DOCUMENT_CRITERIA = `review the criteria the \`kairos:cdd-docs-review\` procedure's branch for this target type states — this band carries the shared severity calibration below and no second spelling of that branch's prose — against the reference face the round context names (${PROGRAM_CHARTER_CLAUSE}).`;
 
 /** The review rows' shared tail — the discipline clauses and the injected handoff schema. */
 const REVIEW_TAIL: readonly string[] = [
@@ -315,17 +346,31 @@ const REVIEW_TAIL: readonly string[] = [
 ];
 
 /**
- * One review band row. The frame and the tail are shared; the two lines between them are the
- * JUDGING slice's, not this file's: the target's lens label set and its
- * `**Criteria — <type>:**` body (the numbered lens list included) are read off the ONE
- * criteria table, so a review prompt can never carry a second spelling of the criteria it is
- * graded by — and the table is the only place that spelling lives.
+ * One review band row. The frame and the tail are shared; the three lines between them are
+ * the row's own. The clause names where this type's criteria live, and the two lines under it
+ * carry that answer:
+ *
+ *   · a CODE face (`wave` · `branch`) prints its lens labels and the criteria body its
+ *     foreign review procedure was always graded from — the four numbered questions, byte for
+ *     byte as before;
+ *   · a DOCUMENT face prints the shared cross-type severity calibration alone. Its
+ *     type-specific criteria are the review procedure's, in that type's branch file, so a
+ *     prompt that spelled them a second time would be a second grading table.
  */
 const reviewShell = (type: TargetType): readonly string[] => {
   const kind = reviewKindOf(type);
+  if (!isCodeReviewKind(kind)) {
+    return [
+      ...REVIEW_FRAME,
+      reviewClause(DOCUMENT_CRITERIA),
+      `**Criteria — ${type}:** ${reviewGuideOf(kind)}`,
+      ...REVIEW_TAIL,
+    ];
+  }
   const lenses = [...new Set(LENS_QUESTIONS.forKind(kind).map((row) => row.lens))];
   return [
     ...REVIEW_FRAME,
+    reviewClause(CODE_CRITERIA),
     `**Lens labels:** one of \`${lenses.join(" | ")}\` — every finding MUST carry its \`lens\`.`,
     `**Criteria — ${type}:** ${CRITERIA.textOf(kind)}`,
     ...REVIEW_TAIL,
@@ -353,7 +398,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 27;
+const PROMPT_VERSION = 28;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts

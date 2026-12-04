@@ -1,11 +1,14 @@
 // packages/kairos/tests/claim-shapes.test.ts — the claim-shape vocabulary the two
 // authoring nodes carry, read as STRUCTURE (P42 §6).
 //
-// Three homes state the same three shapes: the spec review rubric
-// (`docs/judging/criteria.ts#docNarrativeAxes`), `cdd-spec-writer`'s `author-spec` node and
-// `cdd-plan`'s `author-plan` node. The gate judges a document by the rule rows those
-// lines name, so a home that points at a different row teaches the author a shape the
-// gate refuses — the rubric and the gate must not hold two answers.
+// Two homes state the same three shapes here: `cdd-spec-writer`'s `author-spec` node and
+// `cdd-plan`'s `author-plan` node. The third is the document review rubric — the review
+// procedure's branch file for the document type, at
+// `packages/kairos/skills/cdd-docs-review/branches/<type>.md`. That is where the rubric lives:
+// one file per document type, shipped with this plugin, while the engine-side criteria table
+// declares the two code faces and no document face. The gate judges a document by the rule rows
+// those lines name, so a home that points at a different row teaches the author a shape the gate
+// refuses — the rubric and the gate must not hold two answers.
 //
 // Wording is free; the mapping is fixed; the two nodes are byte-identical. Three arms
 // read those three facts and nothing else:

@@ -39,7 +39,6 @@ import type { TargetFact } from "../../run/dispatch/inflight.ts";
 import type {
   CheckedReading,
   CheckedRow,
-  InFlightWord,
   PreFlightGateName,
   PreFlightReason,
   PreFlightVerdict,
@@ -181,33 +180,35 @@ export class RouteRenderer {
 
   /** The `checked:` block — the heading plus one row per carried row. The reading's word
    *  selection is the word table's: a gate row prints its own label, a rule row its result,
-   *  a yield its declared reason. */
-  checkedBlock(checked: readonly CheckedRow[]): readonly string[] {
+   *  a yield its declared reason. `takeover` is the requesting command's own flag: a row that
+   *  offers a step (`carrier-only`'s takeover) omits it when the request already carried it,
+   *  so one output never prescribes the flag it was given. */
+  checkedBlock(checked: readonly CheckedRow[], takeover = false): readonly string[] {
     const words = this.#words;
     return [
       words.checkedWords().heading,
-      ...checked.map((row) => `  ${RouteRenderer.#rowLine(words, row)}`),
+      ...checked.map((row) => `  ${RouteRenderer.#rowLine(words, row, takeover)}`),
     ];
   }
 
   /** One checked row's line — the row's own label plus its value, except the plan-ledger
    *  row whose declared word already begins with that label (printing it twice would read as
    *  two rows of one fact). */
-  static #rowLine(words: Words, row: CheckedRow): string {
+  static #rowLine(words: Words, row: CheckedRow, takeover: boolean): string {
     const reading = row.reading;
     if (reading.kind === "plan-ledger") {
       return words.checkedWords().planAhead.replace("{count}", String(reading.ahead));
     }
     if (reading.kind === "ran") return row.row;
-    return `${row.row}: ${RouteRenderer.#valueOf(words, reading)}`;
+    return `${row.row}: ${RouteRenderer.#valueOf(words, reading, takeover)}`;
   }
 
   /** One reading's value word — the cells that stand beside a row's own label. */
-  static #valueOf(words: Words, reading: CheckedReading): string {
+  static #valueOf(words: Words, reading: CheckedReading, takeover: boolean): string {
     const checked = words.checkedWords();
     if (reading.kind === "skipped") return words.checkedSkip(reading.reason);
     if (reading.kind === "in-flight") {
-      return RouteRenderer.#inFlightWord(words, reading.state, reading.pid, reading.targetGone);
+      return RouteRenderer.#inFlightWord(words, reading, takeover);
     }
     if (reading.kind === "rule") {
       if (reading.result === "passed") return checked.passed;
@@ -220,21 +221,22 @@ export class RouteRenderer {
   /** The in-flight row's six words. The fourth state is the in-flight family's own naked
    *  line (the same renderer the board and the preview read), never a seventh word here;
    *  `carrier-only` IS the sixth — a record absent while its carrier stands — so it maps to
-   *  the table's own row rather than riding the target-gone fallback. */
+   *  the table's own row rather than riding the target-gone fallback, and the takeover step
+   *  rides beside it only while the request carried no flag. */
   static #inFlightWord(
     words: Words,
-    state: InFlightWord,
-    pid: number | undefined,
-    targetGone: readonly string[] | undefined,
+    reading: Extract<CheckedReading, { kind: "in-flight" }>,
+    takeover: boolean,
   ): string {
     const checked = words.checkedWords().inFlight;
+    const { state } = reading;
     if (state === "free") return checked.free;
-    if (state === "carrier-only") return checked.carrierOnly;
-    if (state === "held") return checked.held.replace("{pid}", String(pid ?? 0));
-    if (state === "stale") return words.inFlightStale(pid ?? 0);
+    if (state === "carrier-only") return words.inFlightAbsence(true, takeover);
+    if (state === "held") return checked.held.replace("{pid}", String(reading.pid ?? 0));
+    if (state === "stale") return words.inFlightStale(reading.pid ?? 0);
     if (state === "corrupt-locked") return checked.corruptLocked;
     if (state === "corrupt-unlocked") return checked.corruptUnlocked;
-    return words.inFlightTargetGone((targetGone ?? []) as readonly TargetFact[]);
+    return words.inFlightTargetGone((reading.targetGone ?? []) as readonly TargetFact[]);
   }
 
   /** The refusal's ONE line, without the channel anchor: `<token> · <sentence>` — or, on the

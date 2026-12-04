@@ -614,9 +614,7 @@ describe("the route face — one assembly point", () => {
     // record is gone answers the `carrier-only` row, never the free sentence the `checked:` row
     // in the same output contradicts.
     const carrierOnly: PreFlightVerdict = { ...held, holding: { kind: "absent", locked: true } };
-    expect(route.refusalBody(carrierOnly)).toBe(
-      `in-flight · ${words.checkedWords().inFlight.carrierOnly}`,
-    );
+    expect(route.refusalBody(carrierOnly)).toBe(`in-flight · ${words.inFlightAbsence(true)}`);
     // Its neighbour, one fact apart: a tree with no carrier at all keeps the free sentence.
     const unlocked: PreFlightVerdict = { ...held, holding: { kind: "absent", locked: false } };
     expect(route.refusalBody(unlocked)).toBe(`in-flight · ${words.checkedWords().inFlight.free}`);
@@ -851,7 +849,7 @@ describe("the board", () => {
     const free = rows(false);
     expect(carrier).not.toEqual(free);
     const checked = words.checkedWords().inFlight;
-    expect(carrier[2]).toBe(`  in-flight: ${checked.carrierOnly}`);
+    expect(carrier[2]).toBe(`  in-flight: ${words.inFlightAbsence(true)}`);
     expect(free[2]).toBe(`  in-flight: ${checked.free}`);
     // The residue opens the fact block exactly as a dead record does; the free row stays in
     // the document flow.
@@ -1392,8 +1390,7 @@ describe("the preview", () => {
     };
     const rows = preview.blockedBlock(
       "review",
-      route.refusalBody(verdict),
-      route.refusalDetails(verdict),
+      { body: route.refusalBody(verdict), details: route.refusalDetails(verdict) },
       verdict.checked,
     );
     expect(rows[0]).toBe("cdd review: preview (no repo changes)");
@@ -1410,9 +1407,11 @@ describe("the preview", () => {
         .heldBlock("implement", { kind: "absent", locked: false }, checked)
         .slice(-block.length),
     ).toEqual(block);
-    expect(preview.blockedBlock("implement", "body", [], checked).slice(-block.length)).toEqual(
-      block,
-    );
+    expect(
+      preview
+        .blockedBlock("implement", { body: "body", details: [] }, checked)
+        .slice(-block.length),
+    ).toEqual(block);
   });
 });
 

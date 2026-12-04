@@ -34,10 +34,13 @@ dispatch refusal and the preview read one answer.
   of `free` — `free` is left for a tree no dispatch claims — so a preview over that tree without
   `--cutover` takes the held face and prints no `would record:` row, while the same preview
   carrying `--cutover` forecasts the sweep and the row the real dispatch does land; the real
-  dispatch's refusal says the same thing with the flag it takes to clear the residue. Where the
-  line leg refuses that same request, the preview answers the line refusal first, the order the
-  dispatch itself takes: the occupancy is never reached, so the carrier word's `--cutover` step
-  would sweep nothing.
+  dispatch's refusal says the same thing with the flag it takes to clear the residue. That row
+  states the fact alone; the step out of it — re-run with `--cutover` — is appended by the face
+  that prints it, only while the request carried no flag, so a forecast or dispatch that already
+  passed `--cutover` names the residue without reading the flag back to itself while a flagless
+  run still names the way out. Where the line leg refuses that same request, the preview answers
+  the line refusal first, the order the dispatch itself takes: the occupancy is never reached, so
+  the carrier word's `--cutover` step would sweep nothing.
 - **The retired promise leaves the source.** No comment in `run/gate/authority.ts` or
   `run/dispatch/` says a killed round is folded into the ledger any more, each deleted half is
   replaced by the shape that holds, and the `COUNTER_ZERO` note states the truth again now that

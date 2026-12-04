@@ -32,7 +32,7 @@ import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/ini
 import type { BaseArtifact, BaseRead, BaseWrite } from "../../../env/workspace/base-artifact.ts";
 import type { FrameRequest } from "../../../run/advance/frame.ts";
 import { AdvanceReads } from "../../../run/advance/reads.ts";
-import type { PreFlightVerdict } from "../../../run/gate/preflight.ts";
+import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.ts";
 import type {
   AdvanceOutcome,
   NextHop,
@@ -724,8 +724,11 @@ describe("the exit-code table", () => {
       await preview.cli.run(["implement", "--tasks", "1", "--plan", "p.md", "--dry-run"]),
     ).toBe(1);
     // The state has ONE home in the output — the `checked:` row — exactly as a dead record's
-    // does: no `lock:` row (there is no holder to name) and no `would record:` claim.
+    // does: no `lock:` row (there is no holder to name) and no `would record:` claim. The row
+    // states the fact and then the step a reader may take, because this request carried no
+    // takeover: the advice rides beside the fact, never inside it.
     expect(preview.stdout).toContain(inFlight.carrierOnly);
+    expect(preview.stdout).toContain(`${inFlight.carrierOnly} ${WORDS.checked.carrierOnlyStep}`);
     expect(preview.stdout.split(inFlight.carrierOnly)).toHaveLength(2);
     expect(preview.stdout).not.toContain("would record:");
     expect(preview.stdout).not.toContain("  lock:");
@@ -742,10 +745,83 @@ describe("the exit-code table", () => {
     };
     const carried = await dispatch(true);
     expect(carried).toContain(inFlight.carrierOnly);
+    // The refusal prescribes the takeover step: nothing was carried to take one over.
+    expect(carried).toContain(WORDS.checked.carrierOnlyStep);
     expect(carried).not.toContain(inFlight.free);
     const free = await dispatch(false);
     expect(free).toContain(inFlight.free);
     expect(free).not.toContain(inFlight.carrierOnly);
+  });
+
+  it("drops the takeover step from a dispatch that already carried the flag", async () => {
+    // The rows a real `--cutover` dispatch reports are the ones the gate produced BEFORE the
+    // sweep, so the row still names the carrier it just cleared. The step it offers is
+    // advice, and this request already took it: one output never reads back the flag it was
+    // given — which is the difference the word alone cannot make, because it cannot see a
+    // request. The fact stays; the sentence beside it goes.
+    const inFlight = WORDS.checked.inFlight;
+    const harness = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        {
+          advance: {
+            kind: "dispatch",
+            result: DISPATCH_RESULT,
+            capsule: {},
+            face: {
+              status: "APPROVED",
+              end: ROUND_END,
+              handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
+              crashRecord: false,
+              hop: REVIEW_HOP,
+            },
+            checked: [{ row: "in-flight", reading: { kind: "in-flight", state: "carrier-only" } }],
+          },
+        },
+      ),
+    });
+    expect(
+      await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md", "--cutover"]),
+    ).toBe(0);
+    expect(harness.stderr).toContain(inFlight.carrierOnly);
+    expect(harness.stderr.split(inFlight.carrierOnly)).toHaveLength(2);
+    expect(harness.stderr).not.toContain(WORDS.checked.carrierOnlyStep);
+    // The forecast's blocked face makes the same decision: a structure refusal still prints
+    // the rows it read, and the flag it was handed is not a step it may offer back. Two
+    // requests over one stub, so the difference judged is the flag alone.
+    const blockedPreview = async (cutover: boolean): Promise<string> => {
+      const checked: readonly CheckedRow[] = [
+        { row: "in-flight", reading: { kind: "in-flight", state: "carrier-only" } },
+      ];
+      const preview = new Harness({
+        run: stubRun(
+          { advance: [], preview: [] },
+          {
+            preview: {
+              kind: "blocked",
+              verdict: {
+                ok: false,
+                gate: "doc-contract",
+                reason: "doc-contract",
+                details: [],
+                order: [],
+                checked,
+              },
+              checked,
+            },
+          },
+        ),
+      });
+      const argv = ["implement", "--tasks", "1", "--plan", "p.md", "--dry-run"];
+      await preview.cli.run(cutover ? [...argv, "--cutover"] : argv);
+      return `${preview.stdout}${preview.stderr}`;
+    };
+    expect(await blockedPreview(false)).toContain(
+      `${inFlight.carrierOnly} ${WORDS.checked.carrierOnlyStep}`,
+    );
+    const flaggedPreview = await blockedPreview(true);
+    expect(flaggedPreview).toContain(inFlight.carrierOnly);
+    expect(flaggedPreview).not.toContain(WORDS.checked.carrierOnlyStep);
   });
 
   it("chooses the structure leg's channel per row — anchored, bare, and the no-row gap", async () => {

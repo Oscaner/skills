@@ -1252,9 +1252,11 @@ describe("the pre-dispatch refusals", () => {
     expect(flagged.kind).toBe("pass");
     if (flagged.kind !== "pass") return;
     // One reading, two routes: the `checked:` row still names the carrier on both faces, so no
-    // face of the flagged output claims the tree is `free`. What the flagged face PRINTS is the
-    // render suite's pin (the pass block carries no checked rows and no takeover step); what
-    // this arm owns is that the forecast takes that face at all.
+    // face of the flagged output claims the tree is `free`. What the flagged face PRINTS is
+    // pinned over a real process by the smoke suite (one tree, both flags: the flagged run
+    // carries the row and no takeover step, the unflagged one carries the step) and on the CLI
+    // stub side by `commands.test.ts`; what this arm owns is that the forecast takes that face
+    // at all.
     const row = flagged.checked.find((checked) => checked.row === "in-flight");
     expect(row?.reading).toEqual({ kind: "in-flight", state: "carrier-only" });
     // The forecast is the fact, not a promise: the same request without `--dry-run` sweeps the

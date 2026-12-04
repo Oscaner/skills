@@ -77,7 +77,7 @@ import type { GraphTree } from "./render/graph.ts";
 import { GraphView } from "./render/graph.ts";
 import type { InitLine } from "./render/init.ts";
 import { InitRenderer } from "./render/init.ts";
-import type { PreviewPass } from "./render/preview.ts";
+import type { PreviewPass, PreviewRefusal } from "./render/preview.ts";
 import { Preview } from "./render/preview.ts";
 import type { RefusalVerdict } from "./render/route.ts";
 import { RouteRenderer } from "./render/route.ts";
@@ -101,7 +101,7 @@ export { BriefRenderer } from "./render/brief.ts";
 export { Capsule, type CapsuleFacts } from "./render/capsule.ts";
 export { type GraphTree, GraphView } from "./render/graph.ts";
 export { type InitFacts, type InitLine, InitRenderer } from "./render/init.ts";
-export { Preview, type PreviewPass } from "./render/preview.ts";
+export { Preview, type PreviewPass, type PreviewRefusal } from "./render/preview.ts";
 export type { RefusalVerdict } from "./render/route.ts";
 export { type RouteChannelRow, type RouteChannels, RouteRenderer } from "./render/route.ts";
 export {
@@ -298,28 +298,31 @@ export class Cli {
     return this.preview.passBlock(pass);
   }
 
-  /** The dry-run held block. */
+  /** The dry-run held block. `takeover` is the requesting command's flag: the checked tail
+   *  prints the step a row offers only while the request carried no such step. */
   previewHeld(
     verb: string,
     state: InFlightState,
     checked: readonly CheckedRow[],
+    takeover = false,
   ): readonly string[] {
-    return this.preview.heldBlock(verb, state, checked);
+    return this.preview.heldBlock(verb, state, checked, takeover);
   }
 
   /** The dry-run blocked block. */
   previewBlocked(
     verb: string,
-    body: string,
-    details: readonly string[],
+    refusal: PreviewRefusal,
     checked: readonly CheckedRow[],
+    takeover = false,
   ): readonly string[] {
-    return this.preview.blockedBlock(verb, body, details, checked);
+    return this.preview.blockedBlock(verb, refusal, checked, takeover);
   }
 
-  /** The `checked:` block — the row set the verdict carried. */
-  checkedBlock(checked: readonly CheckedRow[]): readonly string[] {
-    return this.route.checkedBlock(checked);
+  /** The `checked:` block — the row set the verdict carried, rendered for the request that
+   *  produced it. */
+  checkedBlock(checked: readonly CheckedRow[], takeover = false): readonly string[] {
+    return this.route.checkedBlock(checked, takeover);
   }
 
   /** One refusal's body line. */
@@ -472,8 +475,9 @@ export class Cli {
    * conclusion word and its plane, and a failed round exits 1 while a succeeded one exits 0.
    */
   #reportAdvance(outcome: AdvanceOutcome, request: FrameRequest): number {
-    if (outcome.kind === "dispatch") return this.#reportCapsule(outcome);
-    if (outcome.kind === "held") return this.#reportHeld(outcome.state, outcome.checked);
+    const takeover = request.cutover === true;
+    if (outcome.kind === "dispatch") return this.#reportCapsule(outcome, takeover);
+    if (outcome.kind === "held") return this.#reportHeld(outcome.state, outcome.checked, takeover);
     if (outcome.kind === "blocked") {
       return outcome.leg === "line"
         ? this.#reportBlocked(
@@ -492,7 +496,10 @@ export class Cli {
   /** One round's capsule — the step's own cells, the ONE summary composition and the rows it
    *  ran, then its exit code. `failed` is computed FIRST and short-circuits everything a
    *  succeeded round owns: its summary row and the two wiring invariants below. */
-  #reportCapsule(outcome: Extract<AdvanceOutcome, { kind: "dispatch" }>): number {
+  #reportCapsule(
+    outcome: Extract<AdvanceOutcome, { kind: "dispatch" }>,
+    takeover: boolean,
+  ): number {
     const face = outcome.face;
     const failed = Lifecycle.failedOf(face);
     // The two wires a SUCCEEDED round's capsule cannot do without. The hop cell is
@@ -526,7 +533,7 @@ export class Cli {
       hop: face.hop,
     });
     this.#writeLines("stdout", rows, 0);
-    this.#writeChecked(outcome.checked);
+    this.#writeChecked(outcome.checked, takeover);
     return failed ? 1 : 0;
   }
 
@@ -542,14 +549,14 @@ export class Cli {
 
   /** The in-flight gate's hold — the `CDD_BLOCKED` anchor, the holder's own report, then the
    *  rows that ran. */
-  #reportHeld(state: InFlightState, checked: readonly CheckedRow[]): number {
-    const message = this.#heldReport(state);
+  #reportHeld(state: InFlightState, checked: readonly CheckedRow[], takeover: boolean): number {
+    const message = this.#heldReport(state, takeover);
     // The hold IS the `in-flight` row's refusal, printed through the same channel shape the
     // structure leg uses: anchor, row, join, then the holder's own report.
     this.#io.stderr(
       `${this.words.station("blocked")} ${this.words.refusalRow("in-flight")}${this.words.refusalWords().join}${message}\n`,
     );
-    this.#writeChecked(checked);
+    this.#writeChecked(checked, takeover);
     return 1;
   }
 
@@ -583,8 +590,10 @@ export class Cli {
    *  slots filled, the stale word for a record that reads DEAD (the fourth state's line when a
    *  target fact is gone), the corrupt-lock row when the record could not be read, the
    *  `carrier-only` word when the record is absent while its carrier still stands (something
-   *  claims the tree, so it is not free), or the free sentence when nothing claims it. */
-  #heldReport(state: InFlightState): string {
+   *  claims the tree, so it is not free), or the free sentence when nothing claims it. The
+   *  absence word is the table's one selector, handed the request's own takeover fact: a face
+   *  reached by a request that already carried the flag never prescribes it back. */
+  #heldReport(state: InFlightState, takeover: boolean): string {
     if (state.kind === "held") {
       const record = state.record;
       if (!state.alive) return this.#deadHolderReport(record.pid, state.targetGone);
@@ -599,7 +608,7 @@ export class Cli {
       });
     }
     if (state.kind === "corrupt") return this.words.refusalReason("corrupt-record");
-    return this.words.inFlightAbsence(state.locked);
+    return this.words.inFlightAbsence(state.locked, takeover);
   }
 
   /** A refused dispatch — the structure leg's own channel or the line leg's one line, its
@@ -622,7 +631,7 @@ export class Cli {
     } else {
       this.#writeStructureBlocked(request.command, verdict as PreFlightVerdict);
     }
-    this.#writeChecked(checked);
+    this.#writeChecked(checked, request.cutover === true);
     return 1;
   }
 
@@ -644,8 +653,8 @@ export class Cli {
   }
 
   /** The `checked:` block, on the diagnostic stream the real dispatch reports it through. */
-  #writeChecked(checked: readonly CheckedRow[]): void {
-    for (const line of this.checkedBlock(checked)) this.#io.stderr(`${line}\n`);
+  #writeChecked(checked: readonly CheckedRow[], takeover = false): void {
+    for (const line of this.checkedBlock(checked, takeover)) this.#io.stderr(`${line}\n`);
   }
 
   /** One dry-run forecast — the passing block (its `checked:` rows on the diagnostic stream,
@@ -668,7 +677,7 @@ export class Cli {
     if (outcome.kind === "held") {
       return this.#writeLines(
         "stdout",
-        this.previewHeld(request.command, outcome.state, outcome.checked),
+        this.previewHeld(request.command, outcome.state, outcome.checked, request.cutover === true),
         1,
       );
     }
@@ -677,14 +686,17 @@ export class Cli {
         "stdout",
         this.previewBlocked(
           request.command,
-          this.route.refusalBody(outcome.verdict),
-          this.route.refusalDetails(outcome.verdict),
+          {
+            body: this.route.refusalBody(outcome.verdict),
+            details: this.route.refusalDetails(outcome.verdict),
+          },
           outcome.checked,
+          request.cutover === true,
         ),
         1,
       );
     }
-    this.#writeChecked(outcome.checked);
+    this.#writeChecked(outcome.checked, request.cutover === true);
     return this.#writeLines(
       "stdout",
       this.preview.passBlock({

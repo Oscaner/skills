@@ -226,6 +226,10 @@ export interface CheckedWords {
   readonly inFlight: Readonly<
     Record<"free" | "carrierOnly" | "held" | "stale" | "corruptLocked" | "corruptUnlocked", string>
   >;
+  /** The takeover step the `carrier-only` row's reader may take. Its OWN cell because the
+   *  row beside it is a fact and this is advice: a face whose request already carried the
+   *  flag prints the fact alone, never the flag it just used. */
+  readonly carrierOnlyStep: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -529,13 +533,13 @@ export const WORDS = {
     planAhead: "plan-ledger: info (plan leads ledger by {count} tasks)",
     inFlight: {
       free: "free — no dispatch holds this tree",
-      carrierOnly:
-        "carrier-only — the lock carrier stands with no record behind it (re-run with --cutover to take it over)",
+      carrierOnly: "carrier-only — the lock carrier stands with no record behind it",
       held: "held — pid {pid}",
       stale: "stale holder — pid {pid} (re-run with --cutover to take over)",
       corruptLocked: "unreadable record — lock on disk",
       corruptUnlocked: "unreadable record — no lock behind",
     },
+    carrierOnlyStep: "(re-run with --cutover to take it over)",
   },
   inFlight: IN_FLIGHT,
   summary: {
@@ -843,10 +847,14 @@ export class Words {
   /** The absent record's word — the ONE selector of the absence sentence. A record that is
    *  absent while its carrier still stands is NOT free (something claims the tree), so the
    *  three faces that print an absence — the route's held row, the board's `in-flight:` row and
-   *  the CLI's held report — ask here instead of spelling the choice a fourth time. */
-  inFlightAbsence(locked: boolean): string {
+   *  the CLI's held report — ask here instead of spelling the choice a fourth time. The
+   *  takeover step is appended only while the request carried no takeover: the row states the
+   *  fact, the step is advice, and the caller holding the flag decides whether to give it — a
+   *  face that already passed `--cutover` never prescribes the flag it just used. */
+  inFlightAbsence(locked: boolean, takeoverAuthorized = false): string {
     const { carrierOnly, free } = WORDS.checked.inFlight;
-    return locked ? carrierOnly : free;
+    if (!locked) return free;
+    return takeoverAuthorized ? carrierOnly : `${carrierOnly} ${WORDS.checked.carrierOnlyStep}`;
   }
 
   /** The stale holder's word — the ONE filler of the `{pid}` slot. The preview's `checked:`

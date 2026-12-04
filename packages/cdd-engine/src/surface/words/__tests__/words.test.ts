@@ -4,8 +4,9 @@
 //   · the refusal sets — the stations ARE the gate's own set (members of its row set,
 //     never a set beside it), every named reason has its row, and the two rows that ARE an
 //     in-flight word (`held`, `corrupt-record`) reference the family rather than repeat it;
-//   · the `checked:` face — the five in-flight state rows, and the fourth state NOT among
-//     them (it renders through the in-flight family instead);
+//   · the `checked:` face — the in-flight state rows by NAME (every member of
+//     `CheckedWords.inFlight`, never a count that would drift from the set), and the fourth
+//     state NOT among them (it renders through the in-flight family instead);
 //   · the capsule — three slots, the two line labels, the fixed slot order, and the
 //     disposition summary template filling to its own shape;
 //   · one spelling only — a sentence this table owns may appear NOWHERE else under `src/`
@@ -119,10 +120,11 @@ describe("the refusal sets", () => {
 });
 
 describe("the checked face", () => {
-  it("carries the five in-flight state rows", () => {
+  it("carries the six in-flight state rows", () => {
     const rows = WORDS.checked.inFlight;
     expect(Object.keys(rows)).toEqual([
       "free",
+      "carrierOnly",
       "held",
       "stale",
       "corruptLocked",
@@ -320,14 +322,33 @@ describe("the in-flight family", () => {
       command: "cdd implement --tasks 1",
       startedAt: FIXED_NOW - 5 * 60_000,
       wave: "1",
+      cycle: 1,
+      attempt: 1,
       slug: "p9",
     };
     const held = words.inFlightHeld(facts);
     expect(held).toBe(
-      `a dispatch is already in flight — pid 4242 · command: cdd implement --tasks 1 · started: ${pinnedClock().isoOf(facts.startedAt)} · running for 5m · wave: 1 · slug: p9`,
+      `a dispatch is already in flight — pid 4242 · command: cdd implement --tasks 1 · started: ${pinnedClock().isoOf(facts.startedAt)} · running for 5m · wave: 1 · cycle: 1 · attempt: 1 · slug: p9`,
     );
     // The same row twice is the same byte: no wall clock enters the row.
     expect(words.inFlightHeld(facts)).toBe(held);
+  });
+
+  it("prints the declared `none` for a record that names no round", () => {
+    const words = new Words({ clock: pinnedClock() });
+    // A record written by no dispatch names no cycle and no attempt — the cell prints the same
+    // declared word the wave slot uses, never a `null`.
+    const held = words.inFlightHeld({
+      pid: 7,
+      command: "cdd board",
+      startedAt: FIXED_NOW,
+      wave: null,
+      cycle: null,
+      attempt: null,
+      slug: "p9",
+    });
+    expect(held).toContain("wave: none · cycle: none · attempt: none · slug: p9");
+    expect(held).not.toContain("null");
   });
 
   it("renders the fourth state's naked line from the cells that read out missing", () => {
@@ -340,7 +361,15 @@ describe("the in-flight family", () => {
     // The takeover hint: the naked line when a fact is gone, the ordinary sentence otherwise.
     expect(words.inFlightTakeoverHint(TARGET_FACTS)).toBe(words.inFlightTargetGone(TARGET_FACTS));
     expect(words.inFlightTakeoverHint([])).toBe(WORDS.inFlight.stealable);
-    expect(words.inFlightTakeoverHint([])).toContain("--recover");
+    expect(words.inFlightTakeoverHint([])).toContain("--cutover");
+  });
+
+  it("fills the stale row's own `{pid}` slot and leaves the rest of its bytes alone", () => {
+    const words = new Words({ clock: pinnedClock() });
+    // One filler for one state: the row's template with exactly the pid slot substituted, so
+    // the preview's `checked:` row and both hold refusals print one sentence.
+    expect(words.inFlightStale(42)).toBe(WORDS.checked.inFlight.stale.replace("{pid}", "42"));
+    expect(words.inFlightStale(42)).toContain("pid 42");
   });
 
   it("renders the lock row and the free row from the same family", () => {

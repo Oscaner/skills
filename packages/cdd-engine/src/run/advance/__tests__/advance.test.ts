@@ -282,8 +282,9 @@ class FakeJudgment implements DocJudgment {
   }
 }
 
-/** The child seam stand-in — a scripted exit code, a scripted termination fact set and a
- *  spawn count. */
+/** The child seam stand-in — a scripted exit code, a scripted termination fact set, a spawn
+ *  count and one kill switch: `kills` makes the child's dispatch THROW, which is the shape of
+ *  a round the harness abort took — it never returns, so no booking follows it. */
 class FakeRunner implements ChildRunner {
   code: number | null = 0;
   facts: { overBudget: boolean; stopped: boolean; signal: string | null } = {
@@ -292,6 +293,7 @@ class FakeRunner implements ChildRunner {
     signal: null,
   };
   spawns = 0;
+  kills = false;
 
   async run(): Promise<{
     code: number | null;
@@ -300,6 +302,7 @@ class FakeRunner implements ChildRunner {
     facts: { overBudget: boolean; stopped: boolean; signal: string | null };
   }> {
     this.spawns += 1;
+    if (this.kills) throw new Error("the harness killed the round");
     return { code: this.code, stdout: "", stderr: "", facts: { ...this.facts } };
   }
 }
@@ -355,8 +358,17 @@ interface Fixture {
 const opOf = (phase: string): "implement" | "review" | "fix" =>
   phase === "branch-review" ? "review" : (phase as "implement" | "review" | "fix");
 
-/** One fixture over a temp repo. */
-const fixture = (): Fixture => {
+/** One fixture over a temp repo. `takeable` and `namesThisRound` are the takeover's two read
+ *  stubs — liveness authorization and the counter's identity — and `reopenRequested` is leg
+ *  ②'s. All default to `false` (no takeover requested), and the arms that judge the dispatch
+ *  half of the takeover's judgment pass them explicitly. */
+const fixture = (
+  opts: {
+    readonly takeable?: boolean;
+    readonly namesThisRound?: boolean;
+    readonly reopenRequested?: boolean;
+  } = {},
+): Fixture => {
   const repo = tempRepo();
   const basis = RepoRoot.of(repo);
   const root = new WorkspaceRoot({ basis, now: () => FIXED_NOW, baseName: "base.json" });
@@ -451,15 +463,22 @@ const fixture = (): Fixture => {
     lock: new Lock({ target: path.join(root.path, InFlight.FILE) }),
     clock,
     refusal,
+    aborts: () => ledger.recordAbort(),
   });
   const writes = { count: 0, fail: false };
   const reads: LifecycleReads = {
+    // The gate context the production read composes: the request's own `--cutover` reaches it
+    // (`AdvanceReads#preflight`), and a stub that dropped it would make
+    // `PreFlight#inFlightRefusal` answer `held` for every takeable record — `Lifecycle.advance`
+    // would return at `#refused` and never reach the `if (frame.cutover)` block, so neither
+    // half of the takeover arm could go red on the thing it judges.
     preflight: (facts, holding) => ({
       type: facts.type,
       slug: facts.slug,
       op: opOf(facts.phase),
       cycle: facts.round,
       attempt: facts.attempt,
+      ...(facts.cutover ? { cutover: true } : {}),
       inflight:
         holding.kind === "held"
           ? {
@@ -469,6 +488,8 @@ const fixture = (): Fixture => {
               startedAt: holding.record.startedAt,
               wave: holding.record.wave,
               slug: holding.record.slug,
+              cycle: holding.record.cycle,
+              attempt: holding.record.attempt,
               alive: holding.alive,
               targetGone: holding.targetGone,
             }
@@ -519,8 +540,9 @@ const fixture = (): Fixture => {
         return null;
       }
     },
-    stale: () => false,
-    reopenRequested: () => false,
+    takeable: () => opts.takeable ?? false,
+    namesThisRound: () => opts.namesThisRound ?? false,
+    reopenRequested: () => opts.reopenRequested ?? false,
     requesting: () => requesting,
     commits: async (base) => {
       commits.bases.push(base);
@@ -1014,7 +1036,7 @@ describe("the declared failures", () => {
       kind: "board",
       slug: SLUG,
       rows: [
-        { kind: "in-flight", state: { kind: "absent" } },
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
         {
           kind: "next",
           hop: {
@@ -1192,6 +1214,80 @@ describe("the pre-dispatch refusals", () => {
     expect(dispatched.checked).toEqual(preview.checked);
   });
 
+  it("routes a carrier-only tree to the held face, and a bare absence to the pass face", async () => {
+    // A record that never landed but left its carrier behind is the tree the `carrier-only`
+    // word names: the structure leg passes (no holder to refuse), yet the tree is not free.
+    // The preview routes it to the held face — `would record:` never claims a tree something
+    // still holds — and the `checked:` row it prints is that exact reading.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    mkdirSync(Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE)), {
+      recursive: true,
+    });
+    const carrierOnly = await fx.run.previewOf(waveRequest());
+    expect(carrierOnly.kind).toBe("held");
+    if (carrierOnly.kind !== "held") return;
+    const row = carrierOnly.checked.find((checked) => checked.row === "in-flight");
+    expect(row?.reading).toEqual({ kind: "in-flight", state: "carrier-only" });
+    // The paired half: the SAME tree with the carrier removed is free, so the preview is the
+    // pass face. The route condition is the carrier fact, not the absence.
+    rmSync(Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE)), {
+      recursive: true,
+    });
+    expect((await fx.run.previewOf(waveRequest())).kind).toBe("pass");
+  });
+
+  it("forecasts the pass face for a carrier-only tree the request is authorized to sweep", async () => {
+    // The dead-record arm beside it reads the flag THROUGH the gate — a dead holder is refused
+    // without `--cutover`, so the structure leg answers the held face for it. A carrier-only
+    // tree cannot: an absent record passes the gate either way, so the flag is the route's own
+    // last input. ONE tree, two requests, and the flag alone picks the face — the flagged one
+    // answering what the same command really does (sweep the carrier, then record the round).
+    const fx = fixture({ takeable: true });
+    oneTaskPlan(fx);
+    const carrier = Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE));
+    mkdirSync(carrier, { recursive: true });
+    expect((await fx.run.previewOf(waveRequest())).kind).toBe("held");
+    const flagged = await fx.run.previewOf(waveRequest({ cutover: true }));
+    expect(flagged.kind).toBe("pass");
+    if (flagged.kind !== "pass") return;
+    // One reading, two routes: the `checked:` row still names the carrier on both faces, so no
+    // face of the flagged output claims the tree is `free`. What the flagged face PRINTS is
+    // pinned over a real process by the smoke suite (one tree, both flags: the flagged run
+    // carries the row and no takeover step, the unflagged one carries the step) and on the CLI
+    // stub side by `commands.test.ts`; what this arm owns is that the forecast takes that face
+    // at all.
+    const row = flagged.checked.find((checked) => checked.row === "in-flight");
+    expect(row?.reading).toEqual({ kind: "in-flight", state: "carrier-only" });
+    // The forecast is the fact, not a promise: the same request without `--dry-run` sweeps the
+    // carrier and dispatches.
+    expect((await fx.run.advance(waveRequest({ cutover: true }))).kind).toBe("dispatch");
+    expect(existsSync(carrier)).toBe(false);
+  });
+
+  it("answers the line leg's refusal before a carrier on a tree that carries both", async () => {
+    // One request can be refused by both legs at once: the carrier stands with no record behind
+    // it, and the line leg refuses this batch. The real dispatch answers the LINE refusal and
+    // never reaches the occupancy, so the preview must answer that same refusal — the carrier
+    // word's `--cutover` step would sweep nothing on this tree.
+    const fx = fixture();
+    oneTaskPlan(fx, [
+      { id: 1, dependsOn: "none" },
+      { id: 2, dependsOn: "none" },
+    ]);
+    mkdirSync(Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE)), {
+      recursive: true,
+    });
+    const preview = await fx.run.previewOf(waveRequest({ tasks: "1" }));
+    expect(preview.kind).toBe("refused");
+    if (preview.kind !== "refused") return;
+    expect(preview.verdict.reason).toBe(WAVE_GATE_REASON.split);
+    // The route answers the refusal; it does not hide the state. The same `checked:` row still
+    // names the carrier, so the two faces of one output do not disagree about the tree.
+    const row = preview.checked.find((checked) => checked.row === "in-flight");
+    expect(row?.reading).toEqual({ kind: "in-flight", state: "carrier-only" });
+  });
+
   it("returns the write failure of the brief landing untouched", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
@@ -1200,6 +1296,118 @@ describe("the pre-dispatch refusals", () => {
     expect(outcome).toEqual({ kind: "write-failure", target: "brief.md" });
     expect(fx.runner.spawns).toBe(0);
     expect(fx.ledger.rounds(RoundIdentity.lineWordOf("wave", "1"))).toEqual([]);
+  });
+});
+
+describe("the takeover as a dispatch — liveness authorizes, identity counts", () => {
+  /** One record on disk, hand-written because the takeover judges a record a PREVIOUS process
+   *  left behind: `pid` 1 with the fixture instant reads out dead through the production
+   *  liveness read (no pid-1 start time falls inside the reuse window of that instant). The
+   *  carrier is a SEPARATE seed — the lock leaves its own directory, and a takeover that only
+   *  cleared the record would still be refused by the library. */
+  const seed = (
+    fx: Fixture,
+    cells: { cycle: number; attempt: number },
+    withCarrier: boolean,
+  ): void => {
+    mkdirSync(fx.options.workspace.root.path, { recursive: true });
+    writeFileSync(
+      path.join(fx.options.workspace.root.path, InFlight.FILE),
+      `${JSON.stringify(
+        {
+          pid: 1,
+          command: "cdd implement --tasks 1",
+          slug: SLUG,
+          startedAt: FIXED_NOW,
+          wave: "1",
+          phase: "implement",
+          cycle: cells.cycle,
+          attempt: cells.attempt,
+          plan: PLAN_REL,
+          dispatchBase: null,
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    if (withCarrier) {
+      mkdirSync(Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE)), {
+        recursive: true,
+      });
+    }
+  };
+  const carrierOf = (fx: Fixture): string =>
+    Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE));
+  const recordOf = (fx: Fixture): string =>
+    path.join(fx.options.workspace.root.path, InFlight.FILE);
+
+  it("takes over a dead record that names ANOTHER round — the dispatch proceeds and no abort is counted", async () => {
+    // Authorization is liveness alone: a record a dead process left behind is takeable whatever
+    // round it names. Identity's one answer is the counter's — this record names cycle 9, so the
+    // takeover is not this round's abort.
+    const fx = fixture({ takeable: true, namesThisRound: false, reopenRequested: true });
+    oneTaskPlan(fx);
+    seed(fx, { cycle: 9, attempt: 1 }, true);
+    expect(fx.ledger.read()?.harnessAbortCount ?? 0).toBe(0);
+    const outcome = await fx.run.advance(waveRequest({ cutover: true }));
+    expect(outcome.kind).toBe("dispatch");
+    expect(fx.runner.spawns).toBe(1);
+    expect(existsSync(recordOf(fx))).toBe(false);
+    expect(existsSync(carrierOf(fx))).toBe(false);
+    expect(fx.ledger.read()?.harnessAbortCount ?? 0).toBe(0);
+  });
+
+  it("leaves the same record and carrier standing without the flag — the paired half", async () => {
+    // The fixture and the desired effect differ by ONE cell: the same takeable record without
+    // `--cutover`. The gate refuses the dead holder (the flag is what lifts it), so the
+    // occupancy is never entered and the two facts stay on disk.
+    const fx = fixture({ takeable: true, namesThisRound: true, reopenRequested: true });
+    oneTaskPlan(fx);
+    seed(fx, { cycle: 1, attempt: 1 }, true);
+    const outcome = await fx.run.advance(waveRequest());
+    expect(outcome.kind).toBe("held");
+    expect(fx.runner.spawns).toBe(0);
+    expect(existsSync(recordOf(fx))).toBe(true);
+    expect(existsSync(carrierOf(fx))).toBe(true);
+    expect(fx.ledger.read()?.harnessAbortCount ?? 0).toBe(0);
+  });
+
+  it("counts the takeover only when the record names THIS round", async () => {
+    const fx = fixture({ takeable: true, namesThisRound: true, reopenRequested: true });
+    oneTaskPlan(fx);
+    seed(fx, { cycle: 1, attempt: 1 }, true);
+    // The whole chain, end to end: the gate's leg ① reaches `occupy`, the takeover clears the
+    // carrier, and the killed attempt it took over lands on the ledger's ONE abort counter.
+    // Read back from the ledger document itself — a spy on the seam proves only that the seam was
+    // reached, not that the count landed where the next reader will look for it.
+    expect(fx.ledger.read()?.harnessAbortCount ?? 0).toBe(0);
+    const outcome = await fx.run.advance(waveRequest({ cutover: true }));
+    expect(outcome.kind).toBe("dispatch");
+    expect(fx.runner.spawns).toBe(1);
+    // The carrier is the TAKEOVER's to clear — no second `rmSync` behind its back.
+    expect(existsSync(carrierOf(fx))).toBe(false);
+    expect(fx.ledger.read()?.harnessAbortCount).toBe(1);
+  });
+
+  it("a killed attempt books no row in the `waves`", async () => {
+    // The round the harness abort kills never returns from its body, and the booking is what
+    // runs after that return (`Lifecycle.#book`) — so the ledger must come out of the attempt
+    // byte for byte: no wave row, no round.
+    const fx = fixture({ takeable: true, namesThisRound: true, reopenRequested: true });
+    oneTaskPlan(fx);
+    seed(fx, { cycle: 1, attempt: 1 }, true);
+    fx.runner.kills = true;
+    const before = fx.ledger.read()?.waves ?? [];
+    expect(fx.ledger.read()?.harnessAbortCount ?? 0).toBe(0);
+    await expect(fx.run.advance(waveRequest({ cutover: true }))).rejects.toThrow(
+      "the harness killed the round",
+    );
+    // Both halves of the same fact: the killed attempt reaches the abort counter — the ONE cell
+    // the takeover writes — and books no row.
+    expect(fx.ledger.read()?.waves ?? []).toEqual(before);
+    expect(fx.ledger.read()?.waves ?? []).toEqual([]);
+    expect(fx.ledger.read()?.harnessAbortCount).toBe(1);
   });
 });
 

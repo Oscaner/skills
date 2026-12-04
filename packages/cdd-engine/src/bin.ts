@@ -273,6 +273,9 @@ export class Boot {
       lock: env.process.lockOf({ target: path.join(env.workspace.path, InFlight.FILE) }),
       clock,
       refusal,
+      // The ledger is constructed above this point, so the counter write is this phase's own
+      // `Ledger#recordAbort` — the ONE writer of `harnessAbortCount`.
+      aborts: () => ledger.recordAbort(),
     });
     const child = new Child({ runner: env.process.runner, clock });
     const waveGate = new WaveGate();

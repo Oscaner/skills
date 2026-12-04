@@ -84,7 +84,7 @@ const frameOf = (over: Partial<FrameFacts> = {}): FrameFacts => ({
   kind: "frame",
   state: "open",
   command: "implement",
-  recover: false,
+  cutover: false,
   type: "wave",
   slug: SLUG,
   key: "wave:16,20",

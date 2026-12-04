@@ -62,11 +62,13 @@
 //     nothing. An UNMEASURABLE range is not that case — nothing was measured, so the binding
 //     stands and the round books `WRITE_BACK_UNMEASURED`.
 //
-//   · THE LINE LEG RUNS BEFORE THE LANDING. The wave gate is the task face's own pre-flight:
-//     a request its five rows refuse is never dispatched, and the refusal rides the same
-//     read-only `checked` rows a preview reports for the same tree. The applicability is the
-//     target row's audit cell, never a type word, so a doc or branch face is not judged by a
-//     task gate at all.
+//   · THE LINE LEG RUNS BEFORE THE LANDING, AND BEFORE THE TREE'S OCCUPANCY. The wave gate is
+//     the task face's own pre-flight: a request its five rows refuse is never dispatched, and the
+//     refusal rides the same read-only `checked` rows a preview reports for the same tree. The
+//     applicability is the target row's audit cell, never a type word, so a doc or branch face is
+//     not judged by a task gate at all. The order of those two legs is `preDispatchOf`'s alone,
+//     because a preview forecasts it and a second spelling would let the forecast name a step the
+//     dispatch never takes.
 //
 // Failure values are declared and nothing here spells a sentence: a refusal is the gate's
 // verdict, a hold is the in-flight record's state, and a usage is the frame's own union.
@@ -387,9 +389,13 @@ export interface LifecycleReads {
    *  reviewed body (`docs/grammar/doc-body.ts#docBodyOf`) before recording, which is the same
    *  slice the drift read compares. */
   readonly docText: (frame: FrameFacts) => string | null;
-  /** Whether a stale in-flight record names the round this frame dispatches (the abort
-   *  takeover's own factual cell). */
-  readonly stale: (frame: FrameFacts, holding: InFlightState) => boolean;
+  /** Whether the tree holds a record a dispatch may take over — the abort takeover's
+   *  AUTHORIZATION cell: a record that reads dead, an unreadable one, or a leftover carrier
+   *  with no record behind it. Identity takes no part here (see `namesThisRound`). */
+  readonly takeable: (holding: InFlightState) => boolean;
+  /** Whether a standing record NAMES the round this frame dispatches — the abort's COUNT cell.
+   *  It decides whether the takeover lands on the abort counter and nothing else. */
+  readonly namesThisRound: (frame: FrameFacts, holding: InFlightState) => boolean;
   /** Whether the drifted line asks for a reopen — the takeover's second leg's factual cell. */
   readonly reopenRequested: (frame: FrameFacts) => boolean;
   /** The requesting review's carrier, as a fix round reads it: the findings its dispositions
@@ -494,6 +500,21 @@ export interface LineRefusal {
   readonly hop?: NextHop | null;
 }
 
+/** The legs a passing structure gate still leaves, in the order the real dispatch consults
+ *  them: the line leg refuses BEFORE the tree's occupancy is asked. One request can be refused
+ *  by both — a carrier-only tree with a request the wave gate will not admit — and the order is
+ *  the whole answer there: the real dispatch answers the line refusal and never reaches the
+ *  occupancy, so the `--cutover` step the carrier word prescribes would sweep nothing.
+ *
+ *  `carrier-only` is the one leg the FLAG decides rather than the gate: an absent record passes
+ *  the structure leg with or without `--cutover`, so a takeover of it is authorized already
+ *  (the carrier is the residue a takeover exists for). The leg is therefore answered only for
+ *  the UNFLAGGED tree — the shape a forecast must not claim to be free. */
+export type PreDispatchLeg =
+  | { readonly kind: "line-refused"; readonly refusal: LineRefusal }
+  | { readonly kind: "carrier-only" }
+  | { readonly kind: "go" };
+
 /**
  * Lifecycle — one dispatch step. Invariant: one call consumes at most one attempt, books at
  * most one round and moves the frontier at most one cell (see the file's header).
@@ -561,6 +582,34 @@ export class Lifecycle {
     return frame.state === "closed" ? { verdict: this.#rows.closedOf(frame), tree: null } : null;
   }
 
+  /** The pre-dispatch legs for one frame and its read-only `checked` rows, in the producer's own
+   *  order. ONE owner for that order: `advance` refuses on the line arm and a preview forecasts
+   *  this producer, so neither face can spell a different sequence — and a tree that also carries
+   *  a `carrier-only` reading is answered by the line refusal on both, because the real dispatch
+   *  never reaches the occupancy. The `carrier-only` arm is the occupancy's: `#dispatch` asks it
+   *  (through `occupy`), which is why `advance` does not branch on it here — and the arm is the
+   *  forecast's alone, answered only while the request carries no takeover: under `--cutover`
+   *  the same dispatch sweeps that carrier and records a round, so a preview claiming otherwise
+   *  would prescribe a flag the caller already passed. */
+  preDispatchOf(frame: FrameFacts, checked: readonly CheckedRow[]): PreDispatchLeg {
+    const refusal = this.lineRefusalOf(frame);
+    if (refusal !== null) return { kind: "line-refused", refusal };
+    const carrierOnly = !frame.cutover && Lifecycle.#carrierOnly(checked);
+    return carrierOnly ? { kind: "carrier-only" } : { kind: "go" };
+  }
+
+  /** Whether the checked face names the `carrier-only` state — the record is absent while its
+   *  carrier still stands. Read off the reading the gate produced, so no face can disagree with
+   *  the `checked:` row about one tree. */
+  static #carrierOnly(checked: readonly CheckedRow[]): boolean {
+    return checked.some(
+      (row) =>
+        row.row === "in-flight" &&
+        row.reading.kind === "in-flight" &&
+        row.reading.state === "carrier-only",
+    );
+  }
+
   /** Whether the OPEN round the line names is the round this request asks for — the command
    *  folded to its verb (the branch line's review lead included) and compared with the LINE's
    *  own open phase, never with the phase the request composes for itself: a request that
@@ -602,23 +651,37 @@ export class Lifecycle {
     // THE settle point: after the judgment, before the takeover authorization.
     this.#gate.settle(verdict);
     if (!verdict.ok) return Lifecycle.#refused(verdict, holding);
-    // The takeover is the EXPLICIT flag's path, and only its path: without `--recover` the
+    // The takeover is the EXPLICIT flag's path, and only its path: without `--cutover` the
     // legs are not consulted at all, so an ordinary dispatch is never stopped by the
-    // double-gap row (that row is what a takeover request earns when no leg holds).
-    if (frame.recover) {
+    // double-gap row (that row is what a takeover request earns when no leg holds). Leg ① is
+    // carried out of this block as TWO named answers, not as the request flag: `authorized`
+    // is the liveness authorization (a record that does not read as a live holder), and
+    // `booksAbort` is identity's one question (did the record name this round). The identity
+    // read has to happen HERE because `holding` is in scope only here — `#dispatch` receives
+    // the two booleans and reads no record of its own. The right side narrows on `kind` so the
+    // cell reads as a boolean — `blocked` has already returned, and the `structure` arm is
+    // still in the union.
+    let authorized = false;
+    let booksAbort = false;
+    if (frame.cutover) {
       const authorization = this.#authority.takeover({
         verdict,
-        stale: this.#reads.stale(frame, holding),
+        takeable: this.#reads.takeable(holding),
         reopenRequested: this.#reads.reopenRequested(frame),
       });
       if (authorization.kind === "blocked") {
         return { kind: "blocked", leg: "structure", verdict, checked: verdict.checked };
       }
+      authorized = authorization.kind === "allowed" && authorization.aborted;
+      booksAbort = this.#reads.namesThisRound(frame, holding);
     }
     // The line leg, on the same read-only `checked` rows: a request the line leg refuses is
-    // never dispatched, and the response is the same refusal a preview answers.
-    const refused = this.lineRefusalOf(frame);
-    if (refused !== null) {
+    // never dispatched, and the response is the same refusal a preview answers. The ORDER comes
+    // from `preDispatchOf` — a tree that also carries a `carrier-only` reading is still answered
+    // by this refusal, exactly as a preview answers it.
+    const stage = this.preDispatchOf(frame, verdict.checked);
+    if (stage.kind === "line-refused") {
+      const refused = stage.refusal;
       return {
         kind: "blocked",
         leg: "line",
@@ -655,7 +718,10 @@ export class Lifecycle {
     if (assembled.kind === "empty-prompt") {
       return { kind: "write-failure", target: String(assembled.briefPath) };
     }
-    return this.#dispatch(frame, landing.landed, verdict, base, assembled.frame);
+    return this.#dispatch(frame, landing.landed, verdict, base, assembled.frame, {
+      authorized,
+      booksAbort,
+    });
   }
 
   /** Land the brief, or answer its declared failure — the ONE write before the child exists.
@@ -686,6 +752,7 @@ export class Lifecycle {
     verdict: PreFlightVerdict,
     base: string | null,
     dispatchFrame: DispatchFrame,
+    takeover: { readonly authorized: boolean; readonly booksAbort: boolean },
   ): Promise<AdvanceOutcome> {
     const record = await this.#inflight.recordOf({
       pid: process.pid,
@@ -707,6 +774,10 @@ export class Lifecycle {
       {
         ending: (outcome) =>
           outcome.code === 0 && outcome.termination === null ? "normal" : "abnormal",
+        // The two named answers the step computed — never the bare `frame.cutover`. The
+        // request alone could not speak for liveness (a live holder's record would be
+        // displaced) nor for identity (which round the counter books).
+        ...takeover,
       },
     );
     if (occupancy.kind === "held") {

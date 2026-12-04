@@ -48,7 +48,7 @@ import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
-import { InFlight } from "../../dispatch/inflight.ts";
+import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
 import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
@@ -316,6 +316,7 @@ const wire = (
     lock: env.process.lockOf({ target: path.join(env.workspace.path, InFlight.FILE) }),
     clock,
     refusal,
+    aborts: () => ledger.recordAbort(),
   });
   const runner = new CountingRunner();
   const lifecycle = new Lifecycle({
@@ -341,7 +342,7 @@ const wire = (
     kind: "frame",
     state: "open",
     command: "implement",
-    recover: false,
+    cutover: false,
     type: "wave",
     slug: SLUG,
     key: "tasks-1",
@@ -456,6 +457,81 @@ describe("the dispatch frame's production read", () => {
  *  arm below drives `Lifecycle#advance`, because the producer is the step's own station read:
  *  a station handed a detail by the test proves only that the gate passes text through, never
  *  that anything filled the template. */
+/** The stale record's two questions — AUTHORIZATION by liveness (`takeable`) and the COUNTER by
+ *  identity (`namesThisRound`). The split is the decision: a dead record naming another round
+ *  is taken over all the same, and only the count asks which round it named. */
+describe("the takeover's two reads — liveness authorizes, identity counts", () => {
+  /** A record naming THIS dispatch's round, read out dead. The liveness cell is stated, not
+   *  measured: `AdvanceReads#takeable` judges the STATE's arm, and the liveness judgment
+   *  belongs to whoever produced the reading. */
+  const holding = (
+    over: Partial<InFlightRecord> = {},
+  ): Extract<InFlightState, { kind: "held" }> => ({
+    kind: "held",
+    alive: false,
+    targetGone: [],
+    record: {
+      pid: 1,
+      command: "cdd implement --tasks 1",
+      slug: SLUG,
+      startedAt: 0,
+      wave: "1",
+      phase: "implement",
+      cycle: 1,
+      attempt: 1,
+      plan: PLAN_REL,
+      dispatchBase: null,
+      ...over,
+    },
+  });
+
+  it("authorizes a DEAD record, whatever round it names", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    // The record of another round is still takeable — identity takes no part in this answer.
+    expect(wired.reads.takeable(holding({ cycle: 9, slug: "another-phase" }))).toBe(true);
+    expect(wired.reads.takeable(holding())).toBe(true);
+  });
+
+  it("never authorizes a LIVE holder", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.takeable({ ...holding(), alive: true })).toBe(false);
+  });
+
+  it("authorizes an unreadable record, and a bare carrier with no record behind it", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.takeable({ kind: "corrupt", locked: false })).toBe(true);
+    expect(wired.reads.takeable({ kind: "corrupt", locked: true })).toBe(true);
+    expect(wired.reads.takeable({ kind: "absent", locked: true })).toBe(true);
+  });
+
+  it("authorizes nothing on a tree with neither record nor carrier", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.takeable({ kind: "absent", locked: false })).toBe(false);
+  });
+
+  it("counts a record that names all four cells of this dispatch", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.namesThisRound(wired.frame, holding())).toBe(true);
+  });
+
+  it("does not count a record of another slug, phase, cycle or attempt", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ slug: "another-phase" }))).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ phase: "review" }))).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ cycle: 2 }))).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, holding({ attempt: 2 }))).toBe(false);
+  });
+
+  it("asks identity alone — liveness is not its question — and counts nothing without a record", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    // The counter's cell reads the four identity cells; whether the holder is alive is the
+    // authorizing read's answer, and folding it in here would make two questions one.
+    expect(wired.reads.namesThisRound(wired.frame, { ...holding(), alive: true })).toBe(true);
+    expect(wired.reads.namesThisRound(wired.frame, { kind: "absent", locked: true })).toBe(false);
+    expect(wired.reads.namesThisRound(wired.frame, { kind: "corrupt", locked: true })).toBe(false);
+  });
+});
+
 describe("the skill-ref station's sentence", () => {
   /** The template, read from its own home — every expectation below is derived from this value,
    *  so no arm types a second copy of the sentence. */
@@ -500,7 +576,7 @@ describe("the skill-ref station's sentence", () => {
     // The shipped list resolves in full, so the arm above is red only because one injected key
     // does not — this half pins the branch's own condition, not its absence by luck.
     expect(PluginRoster.unresolved(REF_KEYS)).toEqual([]);
-    const context = wired.reads.preflight(wired.frame, { kind: "absent" });
+    const context = wired.reads.preflight(wired.frame, { kind: "absent", locked: false });
     const stations = (context.rows ?? []).map((row) => row.station);
     expect(stations).not.toContain("skill-ref");
   });

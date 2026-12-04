@@ -41,7 +41,7 @@ The three kinds are listed separately rather than mixed in one list, because a m
 
 - **Do**: Read what each task declares it writes — the files it modifies and the files it creates — and judge the split, not the paths alone. Two tasks that write one file are not separable steps, and a step whose write surface is a whole subtree is not verifiable on its own; either is a decomposition finding. Then check the surface against the tree: a path a task writes is either already there or created by a task the order permits to run first.
 - **Read**: each task's declared write surface; the order its dependencies permit; the tree as it stands.
-- **Exit**: every declared path carries a verdict — exists, created by an earlier task, or carried as a finding — and both sides are counted: the tasks whose surface was read and the surfaces that resolved.
+- **Exit**: every declared path carries a verdict — exists, created by an earlier task, or carried as a finding — and both sides are counted: the tasks whose surface was read and the surfaces that resolved. **And every shape a task changes is followed to its callers**: a request / response shape, a function signature or a field set that changes carries the production call sites and the existing tests the change will red, counted both ways — the callers named and the callers found. A shape change with no caller list is an unanswered task, not a small one: the callers are what makes the change costly, and a plan that asserts "the tests still pass" without naming them has not looked.
 
 ### `spec-literal sweep`
 

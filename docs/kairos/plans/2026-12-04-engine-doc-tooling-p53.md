@@ -74,7 +74,7 @@ packages/cdd-engine/src/docs/judging/criteria.ts · packages/cdd-engine/src/docs
 - 规格 §1.2 — 三份文档面 body 与文档面那 11 行 `LENS_QUESTIONS` 退役；共享的严重度校准片不退役
 - 规格 §1.2 — 四格写全：空的不是合法态 · 未变的是两个代码面 kind · `spec` 这一 kind 一对多服务两个目标且 `reviewKindOf` 保留 · 记录缺字段是文档面的故意缺席且访问器说出为什么
 - 规格 §1.2 — `CRITERIA_BODIES` 收窄成只声明两个代码面 kind 的 `Partial`（不删键、不留空串），`bodyOf` 对文档面 kind 具名拒绝，`textOf` 与 `Documents#criteriaOf` 收窄到同一键集
-- 规格 §1.2 — lens 表三格：`REVIEW_KINDS` 仍持五个值 · 文档 kind 的空 lens 集是合法态 · `blockOf` 的入参收窄到两个代码面 kind
+- 规格 §1.2 — lens 表三格：`REVIEW_KINDS` 这个零读者数组退役（`Partial<Record<ReviewKind, string>>` 的域是同文件声明的 `ReviewKind` 类型）· 文档 kind 的空 lens 集是合法态 · `blockOf` 的入参收窄到两个代码面 kind
 - 规格 §1.2 — 保留的部分与它们的读者：`RUBRIC` 的枚举值 · 代码面的四行 `question` · `reviewKindOf` 与 `board.ts` 的两个读者
 - 规格 §1.2 — `textOf` 对文档面不再产生字节：它拒绝，而不是产出空字节
 - 规格 §1.3 — `LensQuestionRow` 的既有注释推到它的结论：文档面连身份也交出去
@@ -204,7 +204,7 @@ procedure 里零处引擎内部符号、零处「十一问」的数、零处指�
 #### DependsOn
 5, 6, 7
 
-### Task 5: branches/spec.md · 两个 spec 目标共用一支
+### Task 5: branches/phase-spec.md · branches/single-spec.md · 两个 spec 目标共用一支
 
 #### Objective
 `spec` kind 的判断散文、lens 词表、节点顺序与每个节点的 `Exit` 落在这一支；`single-spec` 指向它并只写差量（没有 `resolution check` 这一项，因为它的下游直接是实现面）。
@@ -407,3 +407,4 @@ docs/kairos/records/p53.md · docs/kairos/overalls/2026-10-10-engine-doc-tooling
 | v0.4 | 2026-12-05 | 计划评审 3 的全部 4 条裁定逐条落笔（零驳回）：T4 的 `Consumes` 补 §2.1、T6 的补 §3.3，差集只剩两个定义节 · T3 step 5 的 before-state 改正 —— 该臂在本任务的时刻是绿的，退役理由是它的对象离场而非它变红 · T8 step 2 的 checkable 改成直读章程字节（两格 `✔ Done` 与末尾新历史行），章程的 `review --dry-run` 明写归编排器在两次派发之间跑 | Oscaner M. · Claude（kairos:cdd-plan · 2026-12-05） |
 | v0.5 | 2026-12-05 | 分支评审 1 的 W4 落笔（裁定接受）：三个无主改动按类补进 `Files` —— `scripts/__tests__/monitor-dispatch.test.ts` 进 T1（`PROMPT_VERSION` 抬升的连带）· `packages/kairos/tests/claim-shapes.test.ts` 进 T2（`docNarrativeAxes` 删除的连带）· `AGENTS.md` 进 T8（章程 v5.57 登记的那条「结构可机械化，内容不可」纪律的落地）· T1 step 4 那句「不在射程内」按事实改掉：两个合成 fixture 与 `strayVersion` 臂都改读 `TEMPLATE_PROMPT.$version`，写死旧号会让「不同的号 = 坏 band」变成真的断言 · T8 补两份引擎 README 的判据节改写（B1），`Produces` 与 `Acceptance` 同步 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-05） |
 | v0.6 | 2026-12-05 | 计划评审 4 的全部 4 条裁定逐条落笔（零驳回，全为 warn）：W1 T1 step 3 的第三条臂改为折行感知的读法（模块头那句在两行上折行，单行 `grep` 对它在改动前即为 0，不能充当验收），另两句各留一条真臂 · W2 T8 step 4 的 checkable 改判要求 —— 四个文档类型各自的判据分支在两份 README 里被点名，不再判某个占位字符串的字节 · W3 T8 的 `Files` 去掉 `AGENTS.md`（那条纪律随 P53 的登记提交落地，早于本计划，归属写进记录的对应项）· W4 八个任务的 `Consumes` 按本相位交付的 `Consumes` 纪律重述：规格锚点写成「该节 + 它陈述的要求，一行一条」，树上符号与前序任务交付各归其标头，章程行与前序评审发现写明是规格之外的输入且不进入 `U`，这次重述的主人写进 T8 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-05） |
+| v0.7 | 2026-12-05 | 分支评审 2 的 W4 与 W1 连带落笔（裁定接受）：T5 的标题改点名它真正交付的两份文件（`branches/phase-spec.md` · `branches/single-spec.md`），不留 `branches/spec.md` 这个按 kind 命名、既不存在也不该存在的假路径 · T2 的 §1.2 lens 三格首格改成 `REVIEW_KINDS` 退役（域是 `ReviewKind` 类型），与规格 v0.7 同批 | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-05） |

@@ -184,7 +184,6 @@ export {
   REGRADE_NOTE_SEPARATOR,
   REVIEW_BODY_TEXT,
   REVIEW_CODE_KINDS,
-  REVIEW_KINDS,
   ReviewCriteria,
   type ReviewKind,
   RUBRIC_PREAMBLE,

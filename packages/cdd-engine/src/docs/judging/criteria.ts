@@ -222,15 +222,6 @@ export const SEVERITY_RUBRIC = `${RUBRIC_PREAMBLE} ${CriteriaTiers.render()} ${C
  *  `spec` survives as the kind both spec-shaped targets resolve to. */
 export type ReviewKind = "wave" | "branch" | "plan" | "overall" | "spec";
 
-/** The declared kinds, in the order a refusal names them. */
-export const REVIEW_KINDS = [
-  "wave",
-  "branch",
-  "spec",
-  "plan",
-  "overall",
-] as const satisfies readonly ReviewKind[];
-
 /** The code-face kinds, in declaration order — the ONE declaration of that set; the type is
  *  read off it, so a third entry could not enter the array without entering the type. */
 export const REVIEW_CODE_KINDS = ["wave", "branch"] as const satisfies readonly ReviewKind[];

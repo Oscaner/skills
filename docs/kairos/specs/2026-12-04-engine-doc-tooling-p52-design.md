@@ -65,7 +65,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - 一轮**总是**入账：派发过的每一次轮都留下一条记录，`Ledger.#recordRound` 的唯一调用者 `Lifecycle.#book` 在占位真的跑起来之后无条件写它。变的从来不是有无，是那条记录的 `end.cause` —— `EndedCause`（`run/ledger/ledger.ts`）的闭集：`completed`（child 跑到结束 —— 判断失败也是它）· `child-exit`（child 非零退出）· `spawn-failure`（没能起来）· `over-budget` · `stalled` · `signal`。
 - 于是那句纪律写成：**读那一行的 `end.cause`，不读进程的退出码。** 非零退出不等于这一轮缺席 —— 它是 `child-exit` 那一个 cause，还另外留下一条 hard 行；而干净的退出也不等于它做了工作，`completed` 只说明 child 正常结束。编排者读的是行（它的 verdict 与 end cause），不是退出码、也不是 carrier。
 - 行按线分：`surface/render/board.ts` 的头注释把行写成一份分法 —— document 行带该线的 rounds，wave 行带任务范围与 rounds，branch 行带它的状态与 rounds。谁落哪条线由**是否派发引擎轮**定：`cdd-dev` 的 wave 轮落 wave 行，它自己路由的那一轮 branch review 落 branch 行；`cdd-spec-writer` 与 `cdd-plan` 的轮落 document 行；`cdd-design` 的轮由它派出的 writer 落、`cdd-docs-review` 跑的是被派发的那一轮，两份自己都不落行；`cdd-close` 不记任何引擎轮 —— 它在关线之前读的是 base 与工作树的状态，账本上没有它写的那一行。
-- 读已记录的轮用 `cdd board <slug>`；`--dry-run`（`implement` / `review` / `fix` / `init`）印的是 `would record: <row>.rounds += { op, cycle, attempt }` —— 预报不是记录，它的用处是零成本看将会记什么。
+- 读已记录的轮用 `cdd board --spec <path>`（或 `--plan <path>`）；`--dry-run`（`implement` / `review` / `fix` / `init`）印的是 `would record: <row>.rounds += { op, cycle, attempt }` —— 预报不是记录，它的用处是零成本看将会记什么。
 - 落点按是否派发分层：派发引擎轮的三份（`cdd-dev` · `cdd-spec-writer` · `cdd-plan`）各写自己那条线的版本；不派发的三份（`cdd-design` · `cdd-close` · `cdd-docs-review`）不写这条账本句 —— 写进去就是让它们说自己没有的东西。代价那一项仍是六份各一句（§2.1），六份都不是整段复制。
 
 #### 2.3 读法：整份读一次，查询不是首次读

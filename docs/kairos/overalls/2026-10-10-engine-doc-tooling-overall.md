@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.51
+version: v5.52
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -17,7 +17,7 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 |---|---|
 | Overall | `overalls/2026-10-10-engine-doc-tooling-overall.md` |
 
-相位 spec 与 plan 的文件名不由 `slug:` 推导，只有三条约定：茎随各自注册日取（本程序早期相位沿用注册日 `2026-10-10` 的 `p<N>` 茎，P37 之后改用日期茎）；spec 文件名以 `-design.md` 收尾，而 slug 已经带 `-design` 时文件名不再重复这一截；plan 用裸茎，不跟 slug 的后缀（P45：spec `2026-11-28-engine-doc-tooling-p45-design.md` 与 plan `2026-11-29-engine-doc-tooling-p45.md` 的 slug 同为 `2026-11-28-engine-doc-tooling-p45-design`）。反查是引擎的活——`cdd board <slug>` 摊开相位树，`schema get` 读声明面——两处都按 `slug:` 认身份（P15 · D59）：文件名不是身份，判身份只读 `slug:`。
+相位 spec 与 plan 的文件名不由 `slug:` 推导，只有三条约定：茎随各自注册日取（本程序早期相位沿用注册日 `2026-10-10` 的 `p<N>` 茎，P37 之后改用日期茎）；spec 文件名以 `-design.md` 收尾，而 slug 已经带 `-design` 时文件名不再重复这一截；plan 用裸茎，不跟 slug 的后缀（P45：spec `2026-11-28-engine-doc-tooling-p45-design.md` 与 plan `2026-11-29-engine-doc-tooling-p45.md` 的 slug 同为 `2026-11-28-engine-doc-tooling-p45-design`）。反查是引擎的活——`cdd board --spec <path>` 摊开相位树（board 以 `--spec` / `--plan` 为入口，不吃位置参数），`schema get` 读声明面——两处都按 `slug:` 认身份（P15 · D59）：文件名不是身份，判身份只读 `slug:`。
 
 ## Program charter
 
@@ -655,3 +655,4 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | v5.49 | 2026-12-03 | **P51 收口（`cdd-close`）**：章程从「相位表 + 决策散文 + 手写依赖图 + 执行序整句」变成**索引 + 记录** —— 决策 `#` 格是链接（标记即地址，状态三词闭值集，无后缀无编号）· 相位行留一句 `Conclusion` 与一个 `Record` 地址 · `## Dependency graph` 与 `## Rejected approaches` 退役、`### 设计决策留存` 留为 legacy 声明（`presence: optional`）· 149 份记录外置到 `docs/kairos/records/`（不成文档、不被扫描）· 六条判据（行形状与表头覆盖两表 · 记录地址两半 · 状态 · 依赖子句 · 标记不重复 · 一条裁定一个地址）· 两张登记面（解析器表记录 · `OVERALL_TABLE_NAMES`）· 两条通路的纪律进三份 skill（D112）。**54 轮评审 · 201 条 finding（43B）· 48 轮修复 · `rejected 0`**；97 提交 · 174 文件 · +3944/−510；`pnpm run validate` exit 0（root 77 · kairos 133 · engine **809**）| Oscaner M. · Claude（kairos:cdd-close · 2026-12-03） |
 | v5.50 | 2026-12-03 | **P52 注册（`cdd-design`）**：循环纪律的归属 —— #591 的四条（写权归属 · 闭线条件 · 中断恢复三样 · 账本权威）被登记为**派发面**的事实，落到每一个 next-loop，不是 `cdd-dev` 一家的性格。登记时量到的分布：三份 skill（dev · plan · spec-writer）的环退出句逐字相同 · 六份 skill 里零处提到中断残留 · 写权已由 P51 覆盖三份 | Oscaner M. · Claude（kairos:cdd-design · 2026-12-03） |
 | v5.51 | 2026-12-04 | **整体评审第 3 轮的裁定与 finding 落笔（docs-fix 轮）**：① **围栏改成边界声明**——Non-goals ②③ 两张增量账各停在它最后一行，此后的增量由各相位自己的记录承担（家在 `## Phase inventory` 的 `Record` 列），续写一张没跟上的表就是再造一份会先于事实腐烂的副本；② **动词清单指向今日的声明面**——`src/surface/commands/declare.ts#CLI_COMMANDS` 与它的成员集，`issue` 已随 P48 退役故不在册，两张表里 `八命令` 的计数与 `现行 src-next/` 的尾句一并撤掉；③ **消费面判据换成原则**——④ 的括注改成「这件事是否被某一个相位登记过」，P48 与 P50 的退役面因此回到在册；④ **`--dry-run` 改成它今天的样子**——预览跑同一套门（文档契约含在内），只是不写、不占轮次、不消费轮；⑤ **Goal ② 的骨架形状回到今天**——front-matter 头（`title` · `doc-type` · `date` · `slug` · `author`，phase-spec 另带 `program`、plan 另带 `base`）+ 标题树 + 表列头 + change-history 脚手架；⑥ **`## File paths` 不再推导文件名**——三条命名约定加引擎反查（`cdd board <slug>` · `schema get`），身份只读 `slug:`；⑦ **两处格子回到声明的形态**——P44 与 P49 四格补反引号，P46 的 Issue 行删掉混进来的旧历史尾；⑧ **两条记账行归并**——v4.20 的符号改名并进 v4.18，v4.39 的格子翻转并进 v4.38。**按裁定不改两条**：P52 记录的两节形态（注册时相的第二节在收口时落，占位符不是判据）与决策号段的空洞（`D` 号是人的把手，不补假连续性）；状态列的反转诊断成立但另开待办，不在本轮。 | Oscaner M. · Claude（kairos:docs-fix · 2026-12-04） |
+| v5.52 | 2026-12-04 | **一处命令形态的更正（编排器 · 线已闭）**：v5.51 写下的 `cdd board <slug>` 不存在 —— board 以 `--spec` / `--plan` 为入口，零位置参数（实跑：`too many arguments for 'board'`）。改回真形态；未动任何历史行（P8 行与 v2.32 行是当时的事实，不是活指针）| Oscaner M. · Claude（编排器 · 2026-12-04） |

@@ -21,7 +21,8 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 1.1 离开 prompt 的是哪两行
 - 文档面（`plan` · `phase-spec` · `single-spec` · `overall`）的评审 prompt 去掉 `**Lens labels:** …` 与 `**Criteria —` 那一行 两行；后者走既有的「空值丢行」机制，不为文档面新造分支。
-- prompt 的其余每一格都留下，且它们的身份不变：固定帧（Fixed contract · Scope lock · review 子句）· `## Round context` 的全部格子（`ROLE` · `TARGET_TYPE` · `INPUT_*` · `OUTPUT_*` · `WORKSPACE_*`）· 十一条纪律片 · `## Handoff schema` · `## Return` · `PROMPT_VERSION`。它们是派发侧的运行机械，与判据无关。
+- 固定帧里那句 review 子句随之改写（它不是「留下不变」的那一类）：今天它对六个类型都说「review the criteria below」，而文档面此后再没有「below」。改写或按类型分支，二者择一，且代码面的字节不动。
+- prompt 的其余每一格都留下，且它们的身份不变：固定帧（Fixed contract · Scope lock）· `## Round context` 的全部格子（`ROLE` · `TARGET_TYPE` · `INPUT_*` · `OUTPUT_*` · `WORKSPACE_*`）· 十一条纪律片 · `## Handoff schema` · `## Return` · `PROMPT_VERSION`。它们是派发侧的运行机械，与判据无关。
 - 代码面（`wave` · `branch`）不动：它们四行的问句正文仍印在 prompt 里，因为它们的 procedure 是外来的 code review，不是本 procedure。
 
 #### 1.2 criteria 表失去文档面的三成

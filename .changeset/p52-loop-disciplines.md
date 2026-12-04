@@ -40,6 +40,18 @@ write authority is split.
   and hands the same face back. The consequence sentence keeps its single home in `cdd-design`
   I2 rather than being copied into the flows that point at it.
 
+- **Where appended work attaches.** `cdd-plan` states the boundary as well: work that surfaces
+  after the plan has been reviewed enters as new tasks, and every appended task's layer lands
+  strictly later than the last recorded wave's layer. The object is the layer, not the identity of
+  an edge's target — the wave rows a `cdd board` run renders are the layers of the dependency
+  graph as it stands today, while the plan record keeps the wave keys of the day, so an appended
+  task hung off an earlier layer re-wraps an already-closed wave into a fresh layer and the board
+  shows work already built as current. A set appended in one pass may chain inside the appended
+  group, and `DependsOn: none` belongs to the first wave alone. No mechanical rule rereads a
+  closed wave's layer — a closed wave lies outside what such a rule reads at all, not merely
+  beyond what it judges — so the discipline is a writing one, and it is the whole of what closes
+  the case.
+
 **Migration** — nothing to run: these are instruction bytes for the flow that reads them. The
 recovery sentences that describe how to settle a half-finished working tree are untouched, and
 the discipline holds no sweep of the record and the lock carrier: a dispatch is refused while

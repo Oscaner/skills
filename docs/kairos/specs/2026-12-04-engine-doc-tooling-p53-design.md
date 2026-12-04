@@ -114,7 +114,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 ### Acceptance criteria
 
-- `引擎 · 判据离场` — 四种文档面的评审 prompt 不再含 `**Criteria —` 那一行 与 `**Lens labels:**` 两行，而 round context 的格子、纪律片、handoff schema、Return 与版本号逐格不变；`wave` / `branch` 的 prompt 字节不变。
+- `引擎 · 判据离场` — 四种文档面的评审 prompt 不再含 `**Criteria —` 那一行与 `**Lens labels:**` 两行，且固定帧的 review 子句不再对文档面说「看下面的判据」；round context 的格子、纪律片、handoff schema、Return 与版本号逐格不变；`wave` / `branch` 的 prompt 字节不变。
 - `引擎 · 表缩小` — 判据表不再有文档面的 body 与那 11 行；`reviewKindOf` 的读者只剩代码面；`textOf` 对文档面不再产生字节。
 - `引擎 · 不变式反转` — `templates.ts` 那句陈述以「prompt 不携带判据的任何拼法，只携带类型」的形态存在，旧形态不留。
 - `引擎 · id 退役` — 没有任何文档面的 `id` 到达 prompt；carrier 里 `lens` 仍是必填字符串且引擎不持闭词表；`LensQuestions.of()` 若只被测试调用，它与文档面的行同批退役。

@@ -27,7 +27,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - **授权面**：`Authority.takeover`（`run/gate/authority.ts`）的三条腿里，腿 ①（`aborted`）判的正是「in-flight gate 放行 ∧ 记录读成陈旧」，与 gate 的 `in-flight` 行同一个事实。它在 `Lifecycle.advance` 里算出来，却只用 `kind === "blocked"` 那一个分支 —— W1 之前 `aborted` 这个结果被丢掉。
 - **锁面**：`Lock.acquire()` 没有 recovery 输入（`stale: 12h` · `update: 60s` · `retries: 0`，一次尝试）。carrier 的清除属于 `Lock.discardCarrier()`（`env/process/lock.ts`）—— 全文件唯一的那次 `rmSync(Lock.carrierOf(target))`，带两条 `Lock.release()` 没有的规矩：本实例持锁时拒清（句柄非空即早退），以及失败即放行。`Lock.release()` 只取句柄、`await unlock()`。在取锁路径上抄第二份 `rmSync` 会绕过这两条规矩 —— 尤其那条守卫：它挡的正是「把自己正持着的 carrier 删掉」。
 - **词表面**：W1 之前 `Preview.heldBlock`（`surface/render/preview.ts`）用**同一个** `InFlightState` 印两行 —— `lock:` 行经 `inFlightLock(state.record)` → `IN_FLIGHT.lockHeld` **无条件**印记录里的 pid，下一行 `inFlightTakeoverHint(state.targetGone)` → `IN_FLIGHT.stealable` 说持有者已经不在。判活性的只有第二行；矛盾来自第一行的无条件，不是两个来源两个答案。
-- **真形（W1 之后）**：接管授权随 `occupy` 送进 `InFlight.#takeOverStale()`（`Lifecycle.#dispatch` 组 options 时带上那份授权）；被杀的尝试不入轮，它的次数记在 `harnessAbortCount` 上；记录读成死时预览**不出** `lock:` 行、也不出接管提示行 —— 那个状态只由 `checked:` 的 `in-flight:` 行承载，两个真派发拒面经同一个 `Cli.#deadHolderReport` 印同一个 stale 词。
+- **真形（W1 之后）**：接管授权随 `occupy` 送进 `InFlight.#takeOverStale()`（`Lifecycle.#dispatch` 组 options 时带上那份授权）；被杀的尝试不入轮，它的次数记在 `harnessAbortCount` 上；记录读成死时预览**不出** `lock:` 行、也不出接管提示行 —— 那个状态只由 `checked:` 的 `in-flight:` 行承载，可达的那一处真派发拒面（occupancy 的 hold）经 `Cli.#deadHolderReport` 印那一行本来就有的 stale 词（结构腿那条分支今天到不了，见 §1.5）。
 
 #### 1.2 决策：接管改判活性，旗标改名为 `--cutover`
 
@@ -37,7 +37,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - **不可读记录那一格同样拿不到授权。** 一条不可读的 `in-flight.json` 加一个 `in-flight.json.lock/` 目录：带旗标时 gate 是放行的（`PreFlight` 的 in-flight 拒面只在无旗标时才拒 corrupt-locked），腿①答 `false`（`stale()` 要求记录读成 `held`），消费者于是拿到同一句「nothing to take over」—— 而 `InFlight.#takeOverStale()` 本来会在旗标下清掉 carrier 与记录。
 - **旗标改名 `--cutover`。** 名字要说出新语义：不是「恢复某个特定轮次」，是「把这条占位切过来」。旧拼法只在记录与历史文档里保留原样（它们是历史陈述，不是活指针）；本文里它剩下的每一处都是历史引用，扫描集与豁免集写在验收的 `名字` 一行。
 - **身份降级。** 四条身份只回答**一个问题**：这次接管算不算本轮的 abort —— 它只决定 `harnessAbortCount`（是 ⇒ 加一；否 ⇒ 只接管、不计数），不决定入账（被杀的尝试没有行，§2.2）。它也不参与授权，于是随占位的选项进去的是两个具名输入：`authorized`（能否接管，即上面那条活性判据的答案）与 `booksAbort`（这次接管算不算本轮的 abort，即 `namesThisRound()` 的答案）；`InFlight` 只用前者决定接管、只用后者决定计数。一个布尔两头兼用会让「接管了别轮的死记录」也记一次 abort —— 账本从此把一次切占位记成一次本轮的尝试被杀。
-- **活持有者的拒语只报「谁挡着」。** 活持有者的拒绝要能给消费者做判断：挡住它的那条命令、那个轮次、那个 slug —— 这三件事实，不带任何关于能否接管的承诺。消费者据此**自己看它还活不活**；已死则 `--cutover` 直接接管。死记录那一句可以给出下一步（`re-run with --cutover to take over`）—— 那是事实之后的建议，不是对能否接管的承诺。轮次是 `cycle` 与 `attempt` 两格，而记录可能不点名任何轮次（两格皆 `null`）—— 那一格印声明过的缺省词 `none`（与 `wave: none` 同一族），不印 `null`。gate 结构腿的拒面读的是 `InFlightReading` 投影，所以这两格先进投影（`AdvanceReads.#inflightOf` 填，`run/gate/preflight.ts` 声明），否则只改词表的实现者在结构腿那一面拿不到轮次。
+- **活持有者的拒语只报「谁挡着」。** 活持有者的拒绝要能给消费者做判断：挡住它的那条命令、那个轮次、那个 slug，外加**判活性所需的事实** —— `IN_FLIGHT.held` 的 pid 与 startedAt 两格（模板里还有 uptime），不带任何关于能否接管的承诺；模板的既有格因此一格不缩。消费者据此**自己看它还活不活**；已死则 `--cutover` 直接接管。死记录那一句可以给出下一步（`re-run with --cutover to take over`）—— 那是事实之后的建议，不是对能否接管的承诺。轮次是 `cycle` 与 `attempt` 两格，而记录可能不点名任何轮次（两格皆 `null`）—— 那一格印声明过的缺省词 `none`（与 `wave: none` 同一族），不印 `null`。gate 结构腿的拒面读的是 `InFlightReading` 投影，所以这两格先进投影（`AdvanceReads.#inflightOf` 填，`run/gate/preflight.ts` 声明），否则只改词表的实现者在结构腿那一面拿不到轮次。
 - 落点：`Lifecycle.#dispatch` 把活性授权与 `namesThisRound()` 的答案分别作为 `authorized` / `booksAbort` 送进 `occupy`；`Authority` 的腿①改成「记录不读成活着的持有者」而非「记录点名本轮」；`reads.ts` 把 `stale()` 拆成两问（`takeable()` 供授权 —— 记录读成死 · 记录不可读 · 无记录而 carrier 在，三格共同的形态是「有陈旧站位、没有活着的持有者」；`namesThisRound()` 供计数）；`InFlight.acquire` 只看 `authorized` 决定接管、只在接管落到 `dead` 且 `booksAbort` 时写 `#aborts()`（两格同真才是「本轮的尝试被杀」那一种）；`InFlightState` 的 `absent` 臂补一格 `locked`（carrier 在不在），由 `InFlight.inspect()` 填，读者是 `takeable()` —— 没有这一格，「无记录而 carrier 在」只剩「没有可接管的」一个形态；gate 的两个读者（`PreFlight.#inFlightRefusal` 对 absent 放行、`PreFlight.#inFlightReading` 印 free）不读它，所以 `InFlightReading` 的 `absent` 臂不带这一格，只补 `cycle` / `attempt` 两格（`AdvanceReads.#inflightOf` 填）；`declare.ts` 的旗标改名；`words.ts` 的拒语改成「谁挡着」，并把词表里每一处旧拼法换成新拼法（`inFlight.held` 的轮次格 · `inFlight.stealable` · `inFlight.targetGone.takeover` · `inFlight.corruptLocked` · `inFlight.corruptUnlocked` · `checked.inFlight.stale` · `refusal.doubleGap`）。
 
 #### 1.3 不动的那一条
@@ -52,7 +52,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 1.5 同一个事实，读不止一次，答案必须一致
 
-- 一个事实一个答案：记录读成**活着**时，预览的 `lock:` 行印持有者身份句（`IN_FLIGHT.lockHeld`），真派发的 `held` 拒面印 `IN_FLIGHT.held`。记录读成**死**时，每一面都只说那一句它在自己那一刻能说的话，谁也不念一个已死 pid 的持有者身份：预览**不出** `lock:` 行、也**不出**接管提示行（`inFlightTakeoverHint` 那句与 stale 词说的是同一件事，同一句印在两行里正是本相位要消的那对重复），该状态只由 `checked:` 的 `in-flight:` 行承载，在整份预览输出里恰出现一次；两个真派发拒面（occupancy 的 hold 与结构腿的 `held`）印那一行本来就有的 `stale` 状态词，目标事实缺失时走 `IN_FLIGHT.targetGone` 的第四态。
+- 一个事实一个答案：记录读成**活着**时，预览的 `lock:` 行印持有者身份句（`IN_FLIGHT.lockHeld`），真派发的 `held` 拒面印 `IN_FLIGHT.held`。记录读成**死**时，每一面都只说那一句它在自己那一刻能说的话，谁也不念一个已死 pid 的持有者身份：预览**不出** `lock:` 行、也**不出**接管提示行（`inFlightTakeoverHint` 那句与 stale 词说的是同一件事，同一句印在两行里正是本相位要消的那对重复），该状态只由 `checked:` 的 `in-flight:` 行承载，在整份预览输出里恰出现一次；可达的真派发拒面只有一处 —— occupancy 的 hold —— 它与预览的 held 块印那一行本来就有的 `stale` 状态词，两处同义，目标事实缺失时走 `IN_FLIGHT.targetGone` 的第四态。结构腿那一条是死支，按事实记下而不计入本式：`reason: "held"` 只由 `PreFlight.#inFlightRefusal` 产出且只挂 `gate: "in-flight"`，而 `Lifecycle.#refused` 对它答 `{ kind: "held" }`、从不答 blocked，所以 `Cli.#writeStructureBlocked` 的 `reason === "held"` 分支没有生产输入；按同一判据改它只是为了将来。
 - 一个作者，各面各读一次：判活性的只有 `InFlight.inspect`（`run/dispatch/inflight.ts`）产出的那一份 `InFlightState`，没有第二个作者 —— 而这份状态被读**不止一次**，每次读的都是同一份记录：门在 `Lifecycle.advance` 开头读一次，占位在 `Lifecycle.#dispatch` 收到 `held` 之后重读一次（被拒的那一次因此报出被拒那一刻站着的记录），`InFlight.acquire` 在取锁失败时自己也重读一次（注释：「so the refusal names a holder instead of a mystery lock」）。
 - 三处选字点：预览经 `Preview#heldBlock` 在 `InFlightState` 上选字（活态印 `lock:` 行，死态不印）；占位自己的 hold 经 `Cli.#heldReport` 在同一份 `InFlightState` 上选字；gate 的拒面经 `Cli.#heldReportOf` 在 `InFlightReading` 投影上选字（`run/gate/preflight.ts` 的类型；投影点 `AdvanceReads.#inflightOf` 在 `run/advance/reads.ts`，从那同一份状态投出；`Cli.#writeStructureBlocked` 只把它印出来）。每一处选的都是同一对 `alive` / `targetGone` 事实 —— 同一个事实被读不止一次，而两次读必须给出同一个答案。
 - 要保的不是「只读一次」，是「每个面读它自己那一刻的状态，且每次读都出自那个作者」：把它们合并成一次读，被拒的那一面就会印出门那一刻的记录，而另一个派发在两次读之间赢得锁、写下自己的记录 —— 拒语于是报出上一个持有者的 pid 与 slug。也不在 `Lock` 上加一个判活性的读 —— 预览根本不取锁，那条读永远答不出「记录已死而 carrier 还在」。
@@ -112,7 +112,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 4.2 纪律与它为什么不是门
 
-- 纪律：**追加的那一组只在图的尾部接上** —— 其中至少一个节点指向最后一个已记录的任务（或一个已闭节点），其余可以在这一组内部成链。层的划分因此只往后长，已闭的波永不被返包；`DependsOn: none` 只属于首波。
+- 纪律：**追加的那一组只在图的尾部接上** —— 其中至少一个节点指向最后一个已记录的任务，其余可以在这一组内部成链（链从那个最后一层往后长），而一个节点也不许接在比最后一个已记录任务更早的层上。指向一个更早的已闭节点不行：那个节点落进它后面那一层，与那里的已闭波合成新的一批，正是 §4.1 记下的现象。层的划分因此只往后长，已闭的波永不被返包；`DependsOn: none` 只属于首波。
 - **它不是门，而理由是结构性的**：层判据只遍历**未闭的波**（`AdvanceReads` 把波键切成 `closedWaves` 与 `openWaves`，判据只看后者），
   于是「一个已经施工过的波被重新包进某个层」这件事，判据结构上看不到 —— 不是它判错了，是那个波根本不在它的输入里。
   **这条只能靠写作纪律。**
@@ -141,11 +141,11 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 - `引擎 · 死记录带 carrier` — 持 `--cutover` 派发一条带 carrier 的死记录时：活性授权随占位选项送达 → `InFlight.#takeOverStale()` 落 `Lock.discardCarrier()` → 派发进行；记录点名本轮时那次 abort 计入 `harnessAbortCount`、账本不多记一轮，不点名本轮时只接管、`harnessAbortCount` 不变。不带旗标时仍拒。
 - `引擎 · 不可读记录带 carrier` — 一条不可读的 `in-flight.json` 加一个 `in-flight.json.lock/` 目录：带 `--cutover` 时 gate 放行、腿①成立，`InFlight.#takeOverStale()` 清掉 carrier 与记录、派发进行，而 `harnessAbortCount` 不变（这是 sweep，不是本轮的尝试被杀）；不带旗标时仍印 corrupt-lock 那句，且改后照它重跑确实接管。
-- `引擎 · 无记录而 carrier 在` — `.kairos/cdd/in-flight.json.lock/` 目录 + 没有 `in-flight.json` + 任一派发命令带 `--cutover` ⇒ 门放行、腿①成立、carrier 被清、派发进行，且 `harnessAbortCount` 不变（`namesThisRound()` 答否：这是一次 sweep，不是本轮的尝试被杀）；同一棵树不带旗标 ⇒ 仍拒（拒绝落在占位面上，没有记录可念）。判据读的是 `InFlightState.absent.locked`（`InFlight.inspect()` 填）：`takeable()` 对「无记录而 carrier 在」答真，这一格少了它就只剩「没有可接管的」一个形态，验收与实现一起停在 double-gap 那句上。
+- `引擎 · 无记录而 carrier 在` — `.kairos/cdd/in-flight.json.lock/` 目录 + 没有 `in-flight.json` + 任一派发命令带 `--cutover` ⇒ 门放行、腿①成立、carrier 被清、派发进行，且 `harnessAbortCount` 不变（`namesThisRound()` 答否：这是一次 sweep，不是本轮的尝试被杀）；同一棵树不带旗标 ⇒ 仍拒，且那一格的拒语不读成 free —— 它必须说出「有 carrier、没有记录」这件事。这一格由占位面（`Cli.#heldReport` 的 absent 臂）组，那一臂按 `InFlightState.absent.locked` 分支：carrier 在 ⇒ 印的就是 `IN_FLIGHT.lockOnly` 那一句的既有字节（「held by an unreadable in-flight record — the lock is still on disk」），一字不改 —— 它已经存在，所以「不新增状态词」仍成立（§5.3），而它比 free 多说出「站位还在盘上」这一件；`free — no dispatch holds this tree` 只在没有 carrier 时才是真话，而那一形取锁成功、这一面根本到不了。判据读的是 `InFlightState.absent.locked`（`InFlight.inspect()` 填）：`takeable()` 对「无记录而 carrier 在」答真，这一格少了它就只剩「没有可接管的」一个形态，验收与实现一起停在 double-gap 那句上。
 - `引擎 · 折记承诺清零` — 改后 `packages/cdd-engine/src/run/gate/authority.ts` 与 `packages/cdd-engine/src/run/dispatch/` 里不再有一句「为被杀的一轮补记一条记录」（`fold` 的其余用法各有别的意思），而 `harnessAbortCount` 的写入点仍在。
 - `引擎 · 死记录拒语` — 不带旗标的真派发只印一个答案，且那个答案是 stale（不是 `held` 念一个已死的 pid）：`CDD_BLOCKED: in-flight · stale holder — pid <pid> (re-run with --cutover to take over)`，checked 面同一个状态词。
 - `引擎 · 活持有者` — 带 `--cutover` 仍拒；既有的「never crosses a live holder」臂不变。
-- `引擎 · 预览一句一个答案` — 记录读成死而 carrier 在时，预览不出 `lock:` 行、不出接管提示行 —— 那个状态只出现在 `checked:` 的 `in-flight:` 行上，在整份输出里恰出现一次，不再同时说 `held` 与 `gone`；活记录时 `lock:` 行照旧印身份句。两个真派发拒面按同一判据选字，而每份读都出自同一个作者 `InFlight.inspect` —— 同一个事实被读不止一次，两份读必须给出同一个答案；stale 词只有一个填充器；锁层不新增活性读。
+- `引擎 · 预览一句一个答案` — 记录读成死而 carrier 在时，预览不出 `lock:` 行、不出接管提示行 —— 那个状态只出现在 `checked:` 的 `in-flight:` 行上，在整份输出里恰出现一次，不再同时说 `held` 与 `gone`；活记录时 `lock:` 行照旧印身份句。可达的真派发拒面（occupancy 的 hold）与预览的 held 块按同一判据选字、印同一句话，而每份读都出自同一个作者 `InFlight.inspect` —— 同一个事实被读不止一次，两份读必须给出同一个答案；结构腿那条分支是死支（§1.5），按同一判据改只为了将来，不计入本式；stale 词只有一个填充器；锁层不新增活性读。
 - `六份 · 派发段` — 六份各带代价那一句；派发引擎轮的三份（`cdd-dev` · `cdd-spec-writer` · `cdd-plan`）另带账本那一句，写明读的是那一行的 `end.cause` 而不是退出码，且每句点名的线必须是这个 skill 真能记上的线 —— 板面上有行的每一种线（wave · document · branch）都得有记它的那份；不派发的三份不写账本句；六份字节不是整段复制。
 - `六份 · 读法` — 各写顺序规则（整份读一次在前、查询不是首次读），且六份都不再出现那串禁令。
 - `六份 · 恢复句不动` — `WORDS.inFlight.recovery` 三句逐字留在 skill 上，`packages/kairos/tests/recovery-wording.test.ts` 仍绿。
@@ -154,8 +154,8 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - `变更集` — 两包各一条：`cdd-engine` minor（`--cutover` 的授权、拒语与旗标字节变化 —— 消费者可见的破坏性字节按 D74 仍是 minor）· `kairos` minor（消费者可见正文）。
 - `六份 · 消费者形态` — 六份再不含引擎源路径 / 注册表名 / 私有方法名；一条 sweep 臂把它们钉在零（`packages/kairos/tests/grep-sweep-regression.test.ts`）。
 - `引擎 · 接管别轮的记录` — 一条死记录（点名的是**别的**命令与轮次）+ `--cutover` ⇒ 派发进行、carrier 被清、记录被接管，且 `harnessAbortCount` 不变；同一夹具不带旗标 ⇒ 仍拒。
-- `引擎 · 活持有者仍拒` — 带 `--cutover` 也拒，且拒语报出挡着的命令、轮次与 slug（消费者据此自己判活性）；记录不点名轮次时那一格印 `none`，不印 `null`。
-- `名字` — `--cutover` 是 CLI 面上的唯一拼法。扫描集：旗标声明面（`packages/cdd-engine/src/surface/commands/declare.ts#CLI_COMMANDS` 的键名）· 引擎的生产者字面（`packages/cdd-engine/src/surface/words/words.ts#WORDS`）· 随包 skills 的正文 · 本文的规范正文。按历史保留、不进扫描集：本文的 `## Change history` 行 · §1.2 与验收行里改名前那一刻的实测引用 · §1.1 的「W1 之前」段 · 计划里已闭的任务块 · `packages/cdd-engine/src/surface/words/__tests__/words.guard.test.ts` 里记录旧名取代 `--steal-stale` 的那条钉子。
+- `引擎 · 活持有者仍拒` — 带 `--cutover` 也拒，且拒语的字节面带着判活性所需的事实：挡着的命令、轮次与 slug，以及 `IN_FLIGHT.held` 的 pid 与 startedAt 两格（模板里还有 uptime）—— 消费者据此自己判活性，不靠一句承诺；记录不点名轮次时那一格印 `none`，不印 `null`。
+- `名字` — `--cutover` 是 CLI 面上的唯一拼法。扫描集：旗标声明面（`packages/cdd-engine/src/surface/commands/declare.ts#CLI_COMMANDS` 的键名）· 引擎的生产者字面（`packages/cdd-engine/src/surface/words/words.ts#WORDS`）· 随包 skills 的正文 · 两份随包 README 的用法行（`packages/cdd-engine/README.md` 与 `packages/cdd-engine/README.zh-CN.md` —— 消费者照着打字的那两行）· 本文的规范正文。按历史保留、不进扫描集：本文的 `## Change history` 行 · §1.2 与验收行里改名前那一刻的实测引用 · §1.1 的「W1 之前」段 · 计划里已闭的任务块 · `packages/cdd-engine/src/surface/words/__tests__/words.guard.test.ts` 里记录旧名取代 `--steal-stale` 的那条钉子。
 - `全量闸` — `pnpm run validate` exit 0。
 
 ## Rejected approaches
@@ -191,3 +191,4 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 | v0.9 | 2026-12-04 | 评审 5 的六条与一条用户裁定全部接受：授权改成「不是活着的持有者」并与接管的三个收尾对齐（补 corrupt 臂）· 占位选项收 `authorized` 与 `booksAbort` 两个具名输入 · 拒语的轮次格进 `InFlightReading` 投影、空轮次印 `none` · 本文的规范正文与标题扫净旧拼法，`名字` 写出扫描集与豁免集 · §3.2 立成闭线四态表 · §1.2 的「实测」改成可复跑的命令与完整句子。父章程 P52 两格仍按旧范围登记，由编排者的回填落地（v5.54），不在本轮写权内 | Oscaner M. · Claude Opus 5（kairos:cdd-spec-writer spec-fix-5） |
 | v0.10 | 2026-12-04 | 评审 6 的五条（0 blocker）全接受，落地三件：验收补 `引擎 · 无记录而 carrier 在` 一行（可接管、不计数；判据读 `InFlightState.absent.locked`，投影不带这一格 —— gate 的两个读者不读它）· §1.2 的拒语全称收窄到活持有者，死记录那句是事实之后的建议 · 身份只回答一个问题（这次接管算不算本轮的 abort，不决定入账）。两份 changeset 的改写归计划 Task 7、父章程 P52 两格归编排者回填 v5.54，两者都在本轮写权之外 | Oscaner M. · Claude Opus 5（kairos:cdd-spec-writer spec-fix-6） |
 | v0.11 | 2026-12-04 | 回填 §4.2（计划评审 12 的 [2]，我认领了却没做）：纪律改成「追加的一组只在尾部接上」，理由换成结构性真形 —— 层判据只遍历未闭的波，已闭的波不在它的输入里 | Oscaner M. · Claude（编排器 · 2026-12-04） |
+| v0.12 | 2026-12-04 | 评审 7 的五条（1 blocker）全部接受：§4.2 删掉「或一个已闭节点」，纪律收成「至少一个节点指向最后一个已记录的任务，且一个节点也不接在更早的层上」，§4.1 的现象作理由 · 验收 `引擎 · 无记录而 carrier 在` 要求那格拒语不读成 free（取 `IN_FLIGHT.lockOnly` 的形，不新增状态词）· §1.2 不再写「三件事实」，`IN_FLIGHT.held` 的既有格一格不缩，验收 `活持有者仍拒` 要点名 pid 与 startedAt · §1.5 与预览验收改成一处可达的派发拒面加预览的 held 块，结构腿那条死支只作事实 · 验收 `名字` 的扫描集加上两份随包 README 的用法行 | Oscaner M. · Claude Opus 5（kairos:cdd-spec-writer spec-fix-7） |

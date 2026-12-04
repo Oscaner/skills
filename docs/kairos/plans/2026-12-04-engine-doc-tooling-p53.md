@@ -33,6 +33,7 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 #### Steps
 - 文档面的 shell 行不产出 `**Lens labels:**`，判据行只拼共享校准片 —— checkable: `grep -c "Lens labels" packages/cdd-engine/src/surface/render/templates.ts` 落笔后为 0
 - 把那句 `**review:** review the criteria below …` 从 `REVIEW_FRAME` 移到按类型的 shell 行：文档面一条（判据在 procedure 为该类型的那一支里）、代码面保留现行句 —— checkable: 代码面两个 band 的渲染字节与落笔前逐字节相同（同一次运行内对照）
+- 把 `templates.ts` 那条「表是判据拼法的唯一 家」的注释**反转**成「prompt 不携带判据的拼法，只携带类型」—— checkable: 该文件里旧形态零命中（旧形态的判据词是「the only place that spelling lives」）
 - `PROMPT_VERSION` 抬一次 —— checkable: 同一份测试里六个 shell 的第一行都带新值，且旧值在全仓零命中
 - 重钉 `render.test.ts` 的 per-type band 行数与「每个 review prompt 含判据行」那条臂 —— checkable: 改动前那两条必红，改动后同一次运行全绿
 
@@ -163,6 +164,7 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md
 #### Steps
 - 写自述头与 lens 词表 —— checkable: 四个 lens 词（completeness · decomposition · buildability · 以及 marker 用的那一个）与四节点一一对应
 - 写 mapping sweep：`R` 与 `U` 的定义 + 差集的报法 —— checkable: 该节点的 `Exit` 里出现「两侧成员数」，且写清 `U` 从哪里取（各任务的 `Consumes` 里的规格锚点）
+- 写 mapping sweep 的**上游纪律**：`Consumes` 里的规格锚点按集合重述、与树上符号与前序任务交付分开列 —— checkable: 该段明文写出三种输入各自的写法，且不含任何新增的文档字段或门（规格验收 `计划 · Consumes 纪律`）
 - 写另三节点 —— checkable: 每个 `Exit` 都能指回规格 §4.2 的一句
 - 纯净扫与自述类型 —— checkable: 零命中；文件头点名 `plan`
 
@@ -214,7 +216,7 @@ docs/kairos/records/p53.md · docs/kairos/overalls/2026-10-10-engine-doc-tooling
 #### Steps
 - 记录逐条回填 —— checkable: 记录抽出的锚点集与规格 `### Acceptance criteria` 的锚点集**相等**（两侧成员数都要报）
 - 章程两格与历史行 —— checkable: `cdd review --type overall --dry-run` exit 0
-- 两份 changeset —— checkable: `pnpm run changeset status` 列出两个包；两份都无数字
+- 两份 changeset —— checkable: `pnpm run changeset status` 列出两个包；两份都无数字，且其中一份的正文写明**两个包同批升级**（判据的家已离开引擎包）
 - 全量闸 —— checkable: `pnpm run validate` exit 0
 
 #### Acceptance

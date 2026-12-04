@@ -151,6 +151,58 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 #### DependsOn
 3
 
+### Task 6: 接管改判活性 · `--recover` → `--cutover`（引擎侧）
+
+#### Objective
+把授权的判据从**身份**换成**活性**：一条死记录（无论它点名的是哪条命令、哪一轮）都可以被接管；身份只回答「折记与计数算不算本轮」。旗标改名 `--cutover`，拒语改成只报事实（谁挡着：命令 · 轮次 · slug），让消费者自己判活性。
+
+#### Files
+packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/run/gate/authority.ts · packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/dispatch/inflight.ts · packages/cdd-engine/src/surface/commands/declare.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/route.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · 对应 __tests__
+
+#### Consumes
+规格 §1.2 的新决策 · `AdvanceReads.stale()` 的四条合取 · `Authority.abortAllowed` 的入参 · `WORDS.inFlight` 的各句
+
+#### Produces
+`--cutover` 接管任何死记录 · 身份只决定计数 · 拒语报事实不承诺 · 引擎源里 `recover` 零命中（`cutover` 取而代之）
+
+#### Steps
+- `reads.ts`：把 `stale()` 拆成两问 —— `dead(holding)`（`kind==="held" && !alive`，供授权）与 `namesThisRound(frame, holding)`（四条全等，供折记与计数）。**动手前先记红**：`grep -c "record.slug === frame.slug" packages/cdd-engine/src/run/advance/reads.ts` 今日 1；落笔后同一个合取只在 `namesThisRound` 里 —— checkable: `grep -c "namesThisRound" packages/cdd-engine/src --include=*.ts -r | wc -l` ≥ 2（定义 + 调用）
+- `authority.ts`：`abortAllowed` 的入参从 `{verdict, stale}` 改成 `{verdict, dead}`，语义注释同步改；腿①的授权 = 门放行 ∧ 死。**动手前先记红**：`grep -c "stale: boolean" packages/cdd-engine/src/run/gate/authority.ts` 今日 1 —— checkable: 落笔后 0，且 `grep -c "dead: boolean" ...` = 1
+- 旗标改名：`declare.ts` 的 `recover` → `cutover`（`--cutover`）；`lifecycle.ts` / `inflight.ts` / 三个 command 的 `requestOf` 同步改名。**动手前先记红**：`grep -rc "recover" packages/cdd-engine/src --include=*.ts | grep -v ":0" | wc -l` 今日 18 文件 —— checkable: 落笔后引擎源（非测试）里 `grep -rn "recover" packages/cdd-engine/src --include=*.ts | grep -v __tests__ | wc -l` = 0
+- 拒语：`words.ts` 的 `IN_FLIGHT.held` 与 `stealable` 改成报事实（命令 · 轮次 · slug），不写「re-run with --recover」这类承诺；`route.ts` 的填充同步 —— checkable: `grep -c "re-run with --recover" packages/cdd-engine/src | wc -l` = 0（今日 ≥1）
+- 臂：①死记录指别轮 + `--cutover` ⇒ 接管且派发进行；②同一夹具不带旗标 ⇒ 拒；③活持有者 + `--cutover` ⇒ 拒且拒语点名命令与轮次；④计数只在 `namesThisRound` 为真时 +1 —— checkable: `pnpm -C packages/cdd-engine exec vitest run` 与 `pnpm exec tsc --noEmit -p packages/cdd-engine` 全绿
+
+#### Acceptance
+`--cutover` 能接管任何死记录（含指别轮的）· 活持有者照旧拒绝且拒语报事实 · 引擎源零 `recover` · 计数只在指名本轮时 +1 · 全套绿
+
+#### DependsOn
+none
+
+### Task 7: 名字与措辞的扫描（引擎之外）
+
+#### Objective
+引擎之外还有 `--recover` 的活站点：六份 skill（5 处）· 内部文档（20 份）· README（1 处）。把它们换成 `--cutover`，并把每一处**承诺**改成**事实**（谁挡着）。记录与历史文档**不回溯改** —— 它们是历史陈述。
+
+#### Files
+packages/kairos/skills/（5 处）· docs/kairos/specs · docs/kairos/plans · docs/kairos/overalls（活文档）· packages/cdd-engine/README.md · docs/kairos/records/p52.md（证据行）
+
+#### Consumes
+Task 6 落地的新名字与拒语 · 规格 §1.2 的措辞要求
+
+#### Produces
+引擎之外零 `--recover` 活站点 · 每处只报事实
+
+#### Steps
+- 六份 skill 的 5 处：`--recover` → `--cutover`，并把「re-run with --recover」这类承诺改成「拒语报出挡着的命令与轮次；已死则 `--cutover` 接管」。**动手前先记红**：`grep -rc "recover" packages/kairos/skills/*/SKILL.md | grep -v ":0" | wc -l` 今日 3 —— checkable: 落笔后 0
+- 内部活文档与 README：同上。**动手前先记红**：`grep -rl "recover" docs/kairos/specs docs/kairos/plans docs/kairos/overalls packages/cdd-engine/README.md | wc -l` 今日 21 —— checkable: 落笔后 0（`docs/kairos/records/` 与历史行不动）
+- `docs/kairos/records/p52.md` 补证据：`--cutover` 的起因是那条死记录（`cdd implement --tasks 5 --recover` ⇒ `cannot dispatch --recover`）—— checkable: 记录里含该拒语原文
+
+#### Acceptance
+引擎之外零活站点 · 记录不动 · 措辞只报事实 · `pnpm run validate` 绿
+
+#### DependsOn
+6
+
 ## Change history
 
 | Version | date | summary | author |
@@ -163,3 +215,4 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 | v0.6 | 2026-12-04 | 评审 5 的五条全部接受（1 blocker · 4 warn），并撤回评审 4 的 [1] 与据它的裁定：Task 2 第 2 步的主语改回 occupancy 的 `#reportHeld` → `#heldReport`（无 flag 的死记录经 `#refused` 的 in-flight 支答 `held`，那是规格 §1.5 的消费面），`#heldReportOf` 的 held 支作为「生产里不可达」的事实记下、删掉结构腿那条桩臂，并补一条同夹具的活持有者臂（一红一绿，把按活性选字与恒印 stale 分开）· 第 3 步按恒印的 `checked:` 标题写成两行 · Task 1 第 2 步给 `harnessAbortCount` 一个定义域（只计记录读成死的那一格，另两格清残骸不计数）并补 carrier-only 的臂 · 第 4 步点名第三个桩格（`preflight` 桩带上 `facts.recover`）并写出缺它的后果 · Task 3 第 4 步第二条门改钉后果句、第 1 步认领「恢复句不动」 · Objective 的 recordRound 一句补上透传入口 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-5） |
 | v0.7 | 2026-12-04 | 评审 6 的三条全部接受（3 warn），共同形状是「臂放进了看不见该事实的夹具」：Task 1 第 2 步把 `fixture()` 的活性桩参数化（默认活的，种死记录的两条臂各传死的，不另造第二套夹具），组装点按树形改写成两个静态方法（`Boot.phaseRun` 的 `new InFlight` · `Boot.ledgerAt` 的 `new Ledger`）加五处对象字面量，`dispatch.test.ts` 的组装点点成 `fixture()` 与 `base` 两处 · 新增 `ledger.test.ts` 的实体臂（调新方法一次、从 `Ledger.read()` 与磁盘两侧读回，`harnessAbortCount` 恰好加一、另三个计数与 `waves` 不动），spy 降为写点旁证，Files 补该文件 · 「被杀的那次在 `waves` 里零行」的臂搬到带 `fx.ledger` 的 `advance.test.ts`，并点明入账点是 `Lifecycle.#book` · 评审附注顺带收两处：Task 2 第 3 步的 `gate.test.ts` 改成「本任务不动」（Task 1 第 4 步会往它加一条 verdict 臂）、Task 1 第 2 步的组装点按树形写实 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-6） |
 | v0.8 | 2026-12-04 | 加 Task 5：消费者面纯度（六份去引擎内部名 · sweep 臂 · `AGENTS.md` 门声明 · 记录证据行），dependsOn 3 | Oscaner M. · Claude（编排器 · 2026-12-04） |
+| v0.9 | 2026-12-04 | 加 Task 6（接管改判活性 + `--cutover`）与 Task 7（引擎之外的名字与措辞扫描，dependsOn 6）：并入本相位的用户裁定 | Oscaner M. · Claude（编排器 · 2026-12-04） |

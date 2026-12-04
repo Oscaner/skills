@@ -143,7 +143,7 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 - 六份：把 `surface/commands/declare.ts#CLI_COMMANDS` 与 `CommandScope` 换成可观察形态（三个动词 + 读命令与预览不在此列）。**动手之前先记红**：`grep -c "declare\.ts" packages/kairos/skills/*/SKILL.md` 今日六份各 1 —— checkable: 落笔后同一命令六份各 0
 - sweep 臂：在 `packages/kairos/tests/grep-sweep-regression.test.ts` 加一条**按形状**的扫法 —— `grep -rnoE "surface/[a-z/]+\.ts|run/[a-z/]+\.ts|src/[a-z/]+\.ts|CLI_COMMANDS|CommandScope" packages/kairos/skills/ --include=*.md` 的命中数 = 0。**动手之前先记红**：今日命中 12（六份 × 2 个词）—— checkable: `pnpm -C packages/kairos exec vitest run tests/grep-sweep-regression.test.ts` 绿，且把它改回旧文本时该臂红（两向实跑一次）
 - `AGENTS.md`：在那条 purity 规矩末尾补一句门声明（「由 `packages/kairos/tests/grep-sweep-regression.test.ts` 的按形状扫法钉在零」）—— checkable: `grep -c "sweep-regression" AGENTS.md` ≥ 1
-- `docs/kairos/records/p52.md` 的 `## 结果与证据` 补一条，对上规格新增的验收 `六份 · 消费者形态` —— checkable: 该节的锚点集与规格 `### Acceptance criteria` 的锚点集相等（13 对 13）
+- `docs/kairos/records/p52.md` 的 `## 结果与证据` 补一条，对上规格的验收 `六份 · 消费者形态` —— checkable: 记录里以该锚点开头的一行存在。**不写数**：锚点总数由 Task 7 的末步做集合相等判定（那里是最后一条改动，早一步判就会过期）
 
 #### Acceptance
 六份零引擎内部名 · sweep 臂两向实跑（旧文本红、新文本绿）· `AGENTS.md` 的门声明落地 · 记录的锚点数与规格相等 · `pnpm -C packages/kairos exec vitest run` 与 `pnpm run validate` 绿
@@ -216,3 +216,4 @@ Task 6 落地的新名字与拒语 · 规格 §1.2 的措辞要求
 | v0.7 | 2026-12-04 | 评审 6 的三条全部接受（3 warn），共同形状是「臂放进了看不见该事实的夹具」：Task 1 第 2 步把 `fixture()` 的活性桩参数化（默认活的，种死记录的两条臂各传死的，不另造第二套夹具），组装点按树形改写成两个静态方法（`Boot.phaseRun` 的 `new InFlight` · `Boot.ledgerAt` 的 `new Ledger`）加五处对象字面量，`dispatch.test.ts` 的组装点点成 `fixture()` 与 `base` 两处 · 新增 `ledger.test.ts` 的实体臂（调新方法一次、从 `Ledger.read()` 与磁盘两侧读回，`harnessAbortCount` 恰好加一、另三个计数与 `waves` 不动），spy 降为写点旁证，Files 补该文件 · 「被杀的那次在 `waves` 里零行」的臂搬到带 `fx.ledger` 的 `advance.test.ts`，并点明入账点是 `Lifecycle.#book` · 评审附注顺带收两处：Task 2 第 3 步的 `gate.test.ts` 改成「本任务不动」（Task 1 第 4 步会往它加一条 verdict 臂）、Task 1 第 2 步的组装点按树形写实 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-6） |
 | v0.8 | 2026-12-04 | 加 Task 5：消费者面纯度（六份去引擎内部名 · sweep 臂 · `AGENTS.md` 门声明 · 记录证据行），dependsOn 3 | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.9 | 2026-12-04 | 加 Task 6（接管改判活性 + `--cutover`）与 Task 7（引擎之外的名字与措辞扫描，dependsOn 6）：并入本相位的用户裁定 | Oscaner M. · Claude（编排器 · 2026-12-04） |
+| v0.10 | 2026-12-04 | Task 5 的「13 对 13」是硬编码的计数（v0.7 之后已过期）—— 改成「本步只判自己那一条，集合相等留给最后一条改动的步」 | Oscaner M. · Claude（编排器 · 2026-12-04） |

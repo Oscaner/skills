@@ -1,29 +1,32 @@
 // packages/cdd-engine/src/docs/judging/criteria.ts
-// The review criteria — the per-kind body a review prompt carries, the tier ladder it
-// calibrates against, and the lens question table it answers in order.
+// The review criteria — the two code faces' body, the tier ladder it calibrates against, and
+// the lens question table those faces answer in order.
 //
-// Three tables, one home, because a review prompt is ONE text: the tier rubric (what makes
-// a finding a blocker or a warn), the per-kind criteria body (what that kind's review
-// judges) and the lens questions (what the reviewer asks itself under each lens). The
-// prompt plane folds this file's body into its `**Criteria — <type>:**` line; it never
-// keeps a second copy of the prose, because a copied prompt is a prompt that drifts one
-// kind at a time.
+// Three tables, one home for the code faces, because a code review prompt is ONE text: the
+// tier rubric (what makes a finding a blocker or a warn), the code-face criteria body (what a
+// wave / branch review judges) and the lens questions those faces answer under each lens. The
+// prompt plane reads them through the accessors here; it keeps no second copy of the prose,
+// because a copied prompt is a prompt that drifts one kind at a time.
 //
 //   · The tier ladder is ROWS with three executable cells each — the boundary, the evidence
 //     duty and the neighbouring tier's counterexample. `CriteriaTiers#render` assembles the
 //     rubric from them in tier order, so the rubric is the table, never a prose copy of it.
-//   · The criteria body is declared per KIND, not per target: the two spec-shaped targets
-//     share the `spec` body, so a phase-spec review and a single-spec review differ in
-//     their labelled target word and in nothing else.
+//   · Only the two code faces declare a criteria body. A document face's criteria live in the
+//     review procedure's branch for its type, and the prompt carries the cross-type shared
+//     calibration alone: one home per fact, and a home whose reader is the procedure that
+//     judges by it.
 //   · The lens questions are declared ONCE per question, with every kind that shares it on
-//     the same row; `LensQuestions#forKind` expands them in declaration order.
+//     the same row; `LensQuestions#forKind` expands them in declaration order. The document
+//     faces declare none — their questions moved with their criteria.
 //   · The downgrade mark is a DISPLAY token, not a rubric cell: the board's verb cell and
 //     the capsule's summary line take its bytes from `regradeNote` here, so the mark and a
 //     stated reason compose in one place — a render site never splices a second copy.
 //
-// Invariant: a kind's criteria text is a pure function of these tables — the body, the
-// numbered lens list and the filled rubric compose in one place, so two spellings of one
-// review's criteria cannot exist.
+// Invariant: a code-face kind's criteria text is a pure function of these tables — the body,
+// the numbered lens list and the filled rubric compose in one place, so two spellings of one
+// review's criteria cannot exist. A document kind has no criteria text at all: the accessor
+// that would produce one refuses by name, and the review procedure's branch is the home it
+// points at.
 
 import type { TargetType } from "../identity/types.ts";
 
@@ -214,21 +217,26 @@ export const RUBRIC_SLOTS = { artifact: "{artifact}", audience: "{audience}" } a
  *  `counterExample`, tiers in order), so the table is the only corpus of tier prose. */
 export const SEVERITY_RUBRIC = `${RUBRIC_PREAMBLE} ${CriteriaTiers.render()} ${CALIBRATION_TAIL}`;
 
-/** The reviewed kinds the criteria bodies key on — four targets select the body of their own
- *  name, and the two spec-shaped targets share `spec`. */
+/** The kinds a review is dispatched for. Only the two code faces declare a criteria body
+ *  here; a document kind's criteria live in the review procedure's branch for its type, and
+ *  `spec` survives as the kind both spec-shaped targets resolve to. */
 export type ReviewKind = "wave" | "branch" | "plan" | "overall" | "spec";
 
-/** The declared kinds, in the order a refusal names them. */
-export const REVIEW_KINDS = [
-  "wave",
-  "branch",
-  "spec",
-  "plan",
-  "overall",
-] as const satisfies readonly ReviewKind[];
+/** The code-face kinds, in declaration order — the ONE declaration of that set; the type is
+ *  read off it, so a third entry could not enter the array without entering the type. */
+export const REVIEW_CODE_KINDS = ["wave", "branch"] as const satisfies readonly ReviewKind[];
 
-/** The ONE target → body-kind map: the two spec-shaped document targets share the `spec`
- *  body, so a target cannot silently drift onto another target's criteria. */
+/** The kinds that declare a criteria body and lens rows here — the code faces, whose
+ *  procedure is a foreign code review that reads them out of the prompt. */
+export type CodeReviewKind = (typeof REVIEW_CODE_KINDS)[number];
+
+/** Whether a kind is a code face — the one narrowing every narrowed accessor starts from. */
+export const isCodeReviewKind = (kind: ReviewKind): kind is CodeReviewKind =>
+  REVIEW_CODE_KINDS.includes(kind as CodeReviewKind);
+
+/** The ONE target → review-kind map: the two spec-shaped document targets resolve to the
+ *  `spec` kind, so a target cannot silently drift onto another target's calibration slots or
+ *  onto another target's label on the board. */
 export const reviewKindOf = (type: TargetType): ReviewKind =>
   type === "phase-spec" || type === "single-spec" ? "spec" : type;
 
@@ -242,8 +250,9 @@ export const REVIEW_BODY_TEXT: Readonly<
   overall: { artifact: "charter", audience: "phase author" },
 };
 
-/** The filled severity rubric of one criteria body — the shared fragment with that body's
- *  two slot values substituted. */
+/** The filled severity rubric of one review kind — the shared fragment with that kind's two
+ *  slot values substituted. A code face folds it into its criteria body; a document face
+ *  prints it alone, as the whole of what its prompt carries. */
 export const reviewGuideOf = (kind: ReviewKind): string => {
   const text = REVIEW_BODY_TEXT[kind];
   return SEVERITY_RUBRIC.replaceAll(RUBRIC_SLOTS.artifact, text.artifact).replaceAll(
@@ -252,21 +261,11 @@ export const reviewGuideOf = (kind: ReviewKind): string => {
   );
 };
 
-export const CLOSED_WAVE_DISCIPLINE =
-  "Closed waves are history: a finding on the content face of an already-closed task block is answered by amending the document to align with the delivered split — never by carrying work into or out of a closed task, and a finding that would rewrite the historical split is not raised.";
-
-const docNarrativeAxes = (guide: string): string =>
-  `Follow URC: single-cycle, lens-tagged findings (completeness/consistency/clarity) + the writing-plans self-check + verification evidence — the reviewer runs the repository's typecheck and test commands and self-reports the dual evidence + Claimed→pin: every behavior claim (usage-line attribution · semantic contract · byte face) must cite a colocated pin by module path + symbol name — a line number is not a pin; a count carries no mechanical face — no census registry exists and no gate compares the value; a bare integer plus a count unit in prose is the writing convention, not a refusal — while an arithmetic over live counts still is; naming the guard that maintains the value is the reason for the reference, not its form; a present-tense description of the tree as it stands is refused in a spec and in a plan alike — what belongs to the plan is the work item (\`- Modify: <path>\`), never a prose \`path:line\`, while the condition that must hold belongs to the spec; restate such a description as that condition — and ask of every assertion which layer would refute it: a statement only reading the implementation can refute — which symbol, which filter, what order, which file — is mechanism prose, so it takes one anchor at most or belongs to the plan — and in a design spec a measurement input is a lens-tagged finding unless it is restated as a condition that must hold — the review checks every claim against its pin, claim by claim; a pinless claim is a lens-tagged finding + program conformance (phase-spec only — a single-spec carries no \`program:\` and no \`INPUT_OVERALL\`, and is not a phase) — judge the phase against its parent overall at \`INPUT_OVERALL\` (the charter its \`program:\` names): the phase must sit inside the scope the overall's Phase inventory registered for it, and a phase that reaches beyond it is a completeness finding. ${CLOSED_WAVE_DISCIPLINE} ${guide}`;
-
-const docCharterAxes = (guide: string): string =>
-  `Follow URC: single-cycle, lens-tagged findings (scope/inventory/dependency/acceptance/boundary) — judge the charter as a program charter, on six criteria and nothing it does not own. (1) The conclusion is a program increment — every phase row's conclusion names what the PROGRAM gains there (a capability, a boundary, a contract), never implementation detail such as a file list or a step-by-step walkthrough; a conclusion that descends to code is a scope finding. (2) Inventory and dependency cells agree — every Phase inventory row carries a Dependency cell, every depends-on target resolves to a row of the same inventory, and every class mark stays inside the declared vocabulary: a target no row declares, or a cell whose clauses leave that grammar, is a dependency finding. (3) Records are phase-judgeable — every phase row's record names the outcome, and the evidence that decides it, when that phase closes, never a placeholder (TBD, a restated goal, a criterion only the program's end can settle); a record that decides nothing is an acceptance finding. (4) Non-goals fence the program — every registered phase sits inside the boundary the Non-goals draw, and a non-goal drawn so loosely that it excludes nothing is a boundary finding. (5) The change record is a decision record — each entry states what was decided and why (its decision id where the program keeps one), never a work log of rounds and dispatches; a diary entry is an inventory finding. (6) Ledger and reality agree — a phase the tree shows closed is marked Done, a phase still in flight is not, and work no registered phase carries never appears as a delivered increment; a drift between the inventory and the tree is an inventory finding. ${guide}`;
-
 /** One lens question row — the `(review kind, lens)` cells it answers. `reviewKinds` is
- *  multi-valued exactly where kinds share one row: the wave / branch four carry both, so
- *  their text is stored once and expanded per kind. The `question` cell is the two node
- *  faces' own prose; on the document faces the row carries only its identity and its lens,
- *  because the question is the shipped review procedure's to state — a prompt that printed
- *  it twice would be a second copy of a sentence a procedure already owns. */
+ *  multi-valued exactly where kinds share one row: the four declared rows carry both code
+ *  faces, so their text is stored once and expanded per kind. Every row here is a code-face
+ *  row and carries its `question`; a document kind's questions live in the review
+ *  procedure's branch for its type, so no row bears a document kind. */
 export interface LensQuestionRow {
   /** The row's stable identity — shared rows are referenced by both their kinds. */
   readonly id: string;
@@ -274,15 +273,15 @@ export interface LensQuestionRow {
   readonly reviewKinds: readonly ReviewKind[];
   /** The lens the question judges under (the label every finding carries). */
   readonly lens: string;
-  /** The question — what counts as crossing into functional impact under this lens. The two
-   *  node faces carry it; the document faces answer it from the review procedure instead. */
+  /** The question — what counts as crossing into functional impact under this lens. Every
+   *  declared row carries one: a row without text would print a bare number in the prompt. */
   readonly question?: string;
   /** The question's execution surface — always the rendered review prompt. */
   readonly face: "numbered";
 }
 
-/** The declared lens question table — wave / branch lead (shared text, one copy), then
- *  plan, spec and the charter's five. */
+/** The declared lens question table — the two code faces and nothing else: each of the four
+ *  rows answers both of them, its text stored once and expanded per kind. */
 export const LENS_QUESTION_ROWS: readonly LensQuestionRow[] = [
   {
     id: "standards-lens",
@@ -316,72 +315,6 @@ export const LENS_QUESTION_ROWS: readonly LensQuestionRow[] = [
       "Does the change land outside the wave brief's `**Files:**` surface and the plan's intent, and is that out-of-scope change consumed?",
     face: "numbered",
   },
-  {
-    id: "plan-completeness",
-    reviewKinds: ["plan"],
-    lens: "completeness",
-    face: "numbered",
-  },
-  {
-    id: "plan-decomposition",
-    reviewKinds: ["plan"],
-    lens: "decomposition",
-    face: "numbered",
-  },
-  {
-    id: "plan-buildability",
-    reviewKinds: ["plan"],
-    lens: "buildability",
-    face: "numbered",
-  },
-  {
-    id: "spec-completeness",
-    reviewKinds: ["spec"],
-    lens: "completeness",
-    face: "numbered",
-  },
-  {
-    id: "spec-consistency",
-    reviewKinds: ["spec"],
-    lens: "consistency",
-    face: "numbered",
-  },
-  {
-    id: "spec-clarity",
-    reviewKinds: ["spec"],
-    lens: "clarity",
-    face: "numbered",
-  },
-  {
-    id: "overall-scope",
-    reviewKinds: ["overall"],
-    lens: "scope",
-    face: "numbered",
-  },
-  {
-    id: "overall-inventory",
-    reviewKinds: ["overall"],
-    lens: "inventory",
-    face: "numbered",
-  },
-  {
-    id: "overall-dependency",
-    reviewKinds: ["overall"],
-    lens: "dependency",
-    face: "numbered",
-  },
-  {
-    id: "overall-acceptance",
-    reviewKinds: ["overall"],
-    lens: "acceptance",
-    face: "numbered",
-  },
-  {
-    id: "overall-boundary",
-    reviewKinds: ["overall"],
-    lens: "boundary",
-    face: "numbered",
-  },
 ];
 
 /** The lens question registry — the lookup and the per-kind projection, both in declaration
@@ -407,9 +340,10 @@ export class LensQuestions {
     return row;
   }
 
-  /** One kind's questions, in declaration order — a shared row expands once per kind. A row
-   *  that still carries a `question` must carry text: that list is prompt bytes, never an
-   *  empty item. A row without one is legal — its question lives in the review procedure. */
+  /** One kind's questions, in declaration order — a shared row expands once per kind. The
+   *  list is prompt bytes, so a blank stored question throws instead of printing a bare
+   *  number. A document kind answers the empty list: its questions live in the review
+   *  procedure's branch for that type, which is where it is read. */
   forKind(kind: ReviewKind): readonly LensQuestionRow[] {
     const rows = this.#rows.filter((row) => row.reviewKinds.includes(kind));
     for (const row of rows) {
@@ -420,15 +354,12 @@ export class LensQuestions {
     return rows;
   }
 
-  /** One kind's numbered list — one line per row, the projection the prompt appends. The two
-   *  node faces print the question beside its number; the document faces print `id (lens)`
-   *  alone, so the procedure that states the question is the only place it is stated. */
-  blockOf(kind: ReviewKind): string {
-    const codeFace = kind === "wave" || kind === "branch";
+  /** One code-face kind's numbered list — one line per row, the question printed beside its
+   *  number. The parameter is the code-face key set on purpose: a document kind has no list
+   *  to print, so there is no empty-string path to spell here. */
+  blockOf(kind: CodeReviewKind): string {
     return this.forKind(kind)
-      .map((row, index) =>
-        codeFace ? `${index + 1}. ${row.question ?? ""}` : `${index + 1}. ${row.id} (${row.lens})`,
-      )
+      .map((row, index) => `${index + 1}. ${row.question ?? ""}`)
       .join("\n");
   }
 }
@@ -436,42 +367,53 @@ export class LensQuestions {
 /** The process-wide lens question table — the ONE table the prompt plane reads. */
 export const LENS_QUESTIONS = new LensQuestions();
 
-/** The declared per-kind bodies — the prefix of each kind's criteria text. The wave,
- *  branch and plan rows are literal guides (the rubric and the lens list are folded in by
- *  their own declarations); the spec and charter bodies are composed from the two document
- *  silhouettes. */
-export const CRITERIA_BODIES: Readonly<Record<ReviewKind, string>> = {
+/** The declared criteria bodies — the prefix of each CODE face's criteria text, a literal
+ *  guide with the rubric and the lens list folded in by their own declarations. The map is
+ *  partial by design: a document face has no body here, and `bodyOf` answers its absence with
+ *  the one home its criteria do have. */
+export const CRITERIA_BODIES: Partial<Record<ReviewKind, string>> = {
   wave: `Standards axis (repo coding standards + code-review smell baseline) + Spec axis (wave brief / plan requirements) + Buildability axis (the reviewer explicitly runs the repository's typecheck command — \`tsc --noEmit\`, or the repo equivalent — AND its test command; every buildability finding self-reports the dual evidence, both commands ran) + Scope axis (changed-surface reasonableness): run \`git diff origin/<BASE_BRANCH>..HEAD\` yourself (BASE_BRANCH as named in the round context; on a missing artifact judge the working tree) — every changed file must fall within the wave brief's file surface (\`**Files:**\` seams) or be attributable to the plan / reviewed intent; an unattributable changed file is a candidate finding. A \`**Files:**\` entry is a slice token when a trailing \`/\` sits behind at least one non-empty segment; the bare \`/\`, an empty segment (\`docs//\`) and a pattern (\`<slug>/\`) declare no slice. A brief that declares one makes the declared surface the whole subtree beneath it: a file added anywhere under a declared slice is in scope, and the attribution clause above still governs every file outside one. The reviewer is the changed-surface judge — the engine reconciles nothing. ${reviewGuideOf("wave")}`,
   branch: `Same four axes as the wave review (branch-wide health: run \`git diff origin/<BASE_BRANCH>..HEAD\` + plan conformance) + Buildability axis (the reviewer explicitly runs the repository's typecheck command — \`tsc --noEmit\`, or the repo equivalent — AND its test command; every buildability finding self-reports the dual evidence, both commands ran) + Scope axis (changed-surface reasonableness): branch review IS the full diff — every changed file must be attributable to a finding, a plan requirement, or the reviewed intent; unrelated surface = candidate finding, normal finding → fix loop. ${reviewGuideOf("branch")} Three things a green run cannot show you: design — does the changed structure fit this codebase and is it the simplest structure that solves the plan's problem (over-engineering is a finding, not a preference); test adequacy — would these tests fail if the code broke (a run that cannot go red is not evidence); migration — does every breaking change name the path a not-yet-migrated consumer takes.`,
-  plan: `Follow URC: single-cycle, lens-tagged findings (completeness/decomposition/buildability) + spec conformance — the plan is judged against its design spec at \`INPUT_SPEC\` (the plan's \`spec\` front-matter target): every spec requirement must map to a task, and a spec requirement with no owning task is a completeness finding + the writing-plans self-check + verification evidence — the reviewer runs the repository's typecheck and test commands and self-reports the dual evidence + Claimed→pin: every behavior claim (usage-line attribution · semantic contract · byte face) must cite a colocated pin (path:line + the assertion face) — the review checks every claim against its pin, claim by claim; a pinless claim is a lens-tagged finding. ${CLOSED_WAVE_DISCIPLINE} ${reviewGuideOf("plan")}`,
-  spec: `${docNarrativeAxes(reviewGuideOf("spec"))}`,
-  overall: `${docCharterAxes(reviewGuideOf("overall"))}`,
 };
 
-/** The criteria registry — one kind's body, and the composed text the prompt carries. */
+/** The criteria registry — one code-face kind's body, and the composed text the prompt
+ *  carries. */
 export class ReviewCriteria {
-  readonly #bodies: Readonly<Record<ReviewKind, string>>;
+  readonly #bodies: Partial<Record<ReviewKind, string>>;
   readonly #lens: LensQuestions;
 
-  constructor(opts: { bodies?: Readonly<Record<ReviewKind, string>>; lens?: LensQuestions } = {}) {
+  constructor(opts: { bodies?: Partial<Record<ReviewKind, string>>; lens?: LensQuestions } = {}) {
     this.#bodies = opts.bodies ?? CRITERIA_BODIES;
     this.#lens = opts.lens ?? LENS_QUESTIONS;
   }
 
   /** One kind's lens questions, in declaration order — the projection a caller renders as
-   *  a list itself (the prompt takes `textOf` instead). */
+   *  a list itself (the code-face prompt takes `textOf` instead). */
   lensQuestionsOf(kind: ReviewKind): readonly LensQuestionRow[] {
     return this.#lens.forKind(kind);
   }
 
-  /** One kind's bare criteria body (no lens list) — the declared prefix. */
+  /** One code-face kind's bare criteria body (no lens list) — the declared prefix. A
+   *  document kind is answered with a NAMED refusal that points at the criteria' one home, so
+   *  the absence is a statement rather than an empty string or a `undefined` crash. */
   bodyOf(kind: ReviewKind): string {
-    return this.#bodies[kind];
+    if (!isCodeReviewKind(kind)) {
+      throw new Error(
+        `criteria: the ${kind} face declares no criteria body here — its criteria live in the \`kairos:cdd-docs-review\` procedure's branch for that type`,
+      );
+    }
+    const body = this.#bodies[kind];
+    if (body === undefined) {
+      throw new Error(
+        `criteria: the ${kind} criteria body is not declared — every code face owes one`,
+      );
+    }
+    return body;
   }
 
-  /** One kind's FULL criteria text: the body, then the numbered lens list — the bytes the
-   *  prompt folds into its `**Criteria — <type>:**` line. A blank body throws. */
-  textOf(kind: ReviewKind): string {
+  /** One code-face kind's FULL criteria text: the body, then the numbered lens list — the
+   *  bytes the prompt folds into its `**Criteria — <type>:**` line. A blank body throws. */
+  textOf(kind: CodeReviewKind): string {
     const body = this.bodyOf(kind);
     if (body.trim().length === 0) throw new Error(`the ${kind} criteria body is blank`);
     return `${body}\n\n${this.#lens.blockOf(kind)}`;

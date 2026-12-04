@@ -20,7 +20,6 @@ import { expect, test } from "vitest";
 import { parse as parseYaml } from "yaml";
 
 import {
-  SELF_REVIEW_OBLIGATIONS,
   SKILL_ANATOMY,
   type SkillAnatomyContract,
   type SkillRosterRow,
@@ -498,30 +497,11 @@ test("the six SKILL.md products pass the skill-anatomy contract (the live green 
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
 
-test("the self-review obligations are registered once — one home, no digraph fact", () => {
-  // P22 §7.1 — the questions have ONE home (this contract plane); the pointer and
-  // import pins live in the self-review-obligations suite, and the registration adds
-  // no node, no edge and no growth-boundary crossing.
-  expect(SELF_REVIEW_OBLIGATIONS.map((row) => row.id)).toEqual([
-    "evidence-before-assertion",
-    "two-axis-self-check",
-    "fix-in-round",
-    "self-check-is-not-review",
-    "assertion-refutable-layer",
-    "tree-fact-checked-in-round",
-    "domain-before-rule",
-    "field-provenance",
-    "alternatives-before-design",
-    "facets-before-filling",
-    "count-is-not-identity",
-    "one-todo-per-sentence",
-  ]);
-  for (const row of SELF_REVIEW_OBLIGATIONS) {
-    expect(row.question.length, `${row.id} carries no question`).toBeGreaterThan(0);
-    expect(row.body.length, `${row.id} carries no body`).toBeGreaterThan(0);
-  }
-  // The regression pin — the registration changes no structure fact: the growth
-  // boundary and the crossing registry are exactly what the live digraphs sit inside.
+test("the growth boundary stands where it always did — two limits and no crossing", () => {
+  // The limits and the empty crossing registry are the frame every live digraph sits inside.
+  // This pin outlived the obligation registry that used to be asserted beside it: a discipline
+  // is instruction prose, and it now lives in the review procedure's own id block, which moved
+  // no structure fact — not a node, not an edge, not a crossing.
   expect(SKILL_ANATOMY.growthBoundary.nodeLimit).toBe(15);
   expect(SKILL_ANATOMY.growthBoundary.edgeLimit).toBe(17);
   expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual([]);

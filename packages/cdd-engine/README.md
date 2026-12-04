@@ -38,16 +38,16 @@ Use `cdd <command> --help` for a command's full option list (for example `cdd re
 
 ### Review criteria
 
-Each review target selects one criteria body:
+The two code faces select a criteria body from this package; the four document faces read the branch file their type selects, which ships with the `kairos` plugin:
 
-| Target (`--type`) | Criteria body |
-|-------------------|---------------|
+| Target (`--type`) | Where its criteria live |
+|-------------------|-------------------------|
 | `wave`, `branch` (the node shapes) | the changed-surface axes — standards, spec, buildability, scope |
-| `phase-spec`, `single-spec` (the spec-shaped documents) | the spec narrative body — URC, the writing-plans self-check, verification evidence, claim pins, program conformance |
-| `plan` (the plan document) | the plan body — URC, spec conformance, verification evidence, claim pins |
-| `overall` (the program charter) | the charter body — see below |
+| `plan` (the plan document) | `branches/plan.md`, in the installed `kairos:cdd-docs-review` |
+| `phase-spec`, `single-spec` (the spec-shaped documents) | `branches/phase-spec.md`, with `branches/single-spec.md` stating its one difference |
+| `overall` (the program charter) | `branches/overall.md` |
 
-A charter is judged by charter criteria only: each phase row's conclusion is a program increment, the Phase inventory and its dependency cells and the reasons recorded there agree, every phase row's record names the outcome and evidence its close can decide, the Non-goals fence the program, the change record records decisions rather than work, and the inventory agrees with the tree. A charter review is never asked for implementation evidence — no typecheck or test-command run, no per-claim `path:line` pin. The two spec-shaped document targets share the one narrative body, so nothing is written twice.
+Every review prompt carries the target type and the cross-type severity calibration, never that type's criteria prose, its node order or its lens words — those live in the branch file, and the name is the whole selector: the round context's `TARGET_TYPE` cell, the branch file's name and the procedure's branch are the same string, so there is no mapping table to keep in step. Each branch file opens by naming the type it serves, so a mismatched pair reads as a missing branch rather than as a document that passed. Upgrade this package and `@oscaner-skills/kairos` in the same batch: an engine newer than the installed plugin dispatches a document face with the calibration and the branch name, and nothing else to judge against.
 
 ### Fix dispositions
 

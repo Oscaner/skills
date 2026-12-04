@@ -7,15 +7,19 @@
 // per-node four-element contract, the `## Invariants` / `## Failure Modes` tables, the
 // BLOCKED terminal convention, the growth boundary (with its registered-crossing
 // rationale), the consumer-surface purity rule, the author-entry bootstrap literals, the
-// real-YAML front-matter rule and the self-review obligations.
+// real-YAML front-matter rule and the pinned condition-word set.
 //
 // The kairos guard and the repository's scripts consume THIS export — a heading, a
 // pattern or a limit is never restated at the guard, and the anatomy is never re-declared
 // beside it. One constant, one home: the flip of the dispatch face points its import here,
 // which is why the value has to exist in the new tree as data rather than as prose.
 //
-// Module-level exports are the type declarations, the two declared constants and the
-// obligations registry — zero behaviour-carrying bare functions.
+// What this contract does NOT carry: a discipline's question. A heading table, a pattern and
+// a limit are structure; the sentence an authoring flow answers is instruction prose, and it
+// lives where the flow reads it — the review procedure's own id block.
+//
+// Module-level exports are the type declarations and the declared constant — zero
+// behaviour-carrying bare functions.
 
 /** The section-registry keys — the strict `## ` allowlist (public + conditional). */
 export interface AnatomySectionRegistry {
@@ -144,88 +148,6 @@ export interface SkillAnatomyContract {
    *  the engine word table/Route lexicon (mechanical anti-drift, never a re-type). */
   edgeConditionWords: readonly string[];
 }
-
-/** One self-review obligation (§7.1) — one question every authoring flow holds
- *  itself to before it dispatches. */
-export interface SelfReviewObligation {
-  /** The obligation's stable registry key. */
-  readonly id: string;
-  /** The question, as a short title. */
-  readonly question: string;
-  /** The obligation's body — what the orchestrator actually does. */
-  readonly body: string;
-}
-
-/** The self-review questions — registered ONCE here (§7.1), the contract plane's
- *  single home: the `cdd-docs-review` procedure names this registry and never restates its
- *  body, while the authoring flows import that procedure for their own
- *  `run-cdd-docs-review-session` node
- *  — so the consumer surface carries no second copy to drift. Registration only: no
- *  digraph fact, no node and no growth-boundary crossing — `cdd-design` gains nothing (its
- *  charter/sync path dispatches no round, so its self-check is a session obligation rather
- *  than a node). */
-export const SELF_REVIEW_OBLIGATIONS: readonly SelfReviewObligation[] = [
-  {
-    id: "evidence-before-assertion",
-    question: "Evidence before assertion",
-    body: "Run the command and read its whole output before claiming completion — an uncommitted artifact is not a finished one.",
-  },
-  {
-    id: "two-axis-self-check",
-    question: "Two-axis self-check",
-    body: "Judge the work on both axes: it follows the repository's existing standards, and it matches the specification the work was authored against.",
-  },
-  {
-    id: "fix-in-round",
-    question: "Fix what the self-check finds, in this round",
-    body: "A defect the self-check surfaces is fixed on the spot — recording it is not handling it.",
-  },
-  {
-    id: "self-check-is-not-review",
-    question: "A self-check never replaces the review",
-    body: "The downstream review still has to happen: the self-check removes noise, it does not grant approval.",
-  },
-  {
-    id: "assertion-refutable-layer",
-    question: "An assertion lives where it can be refuted",
-    body: "Ask what would refute the assertion before writing it down: when reading the design alone refutes it — an invariant, a condition, the bytes a consumer receives, a failure shape, a boundary — it belongs in the spec; when only reading the implementation refutes it — which symbol, which filter, what order, which file — it belongs in the plan, carried by a symbol-level pin, and the spec names at most one anchor so the plan can find it. What the tree looks like today belongs to neither document.",
-  },
-  {
-    id: "tree-fact-checked-in-round",
-    question: "A tree fact is checked in the round that writes it",
-    body: "Every tree fact the document states — whether a path exists, how many places a file states something, what a method reads, whether a rule fires today — is checked against the tree in the round that writes it; if it was written from memory instead, it counts as unwritten.",
-  },
-  {
-    id: "domain-before-rule",
-    question: "A derived rule answers four questions first",
-    body: "Before writing a rule that derives B from A, answer the four boundary questions in order: what happens when the value is empty, what happens when it is unchanged, what happens when the relation is one-to-many, and what happens when an old record is missing the field altogether — a rule that leaves any of the four undefined is the shape the tree will break on.",
-  },
-  {
-    id: "field-provenance",
-    question: "A field is checked by its provenance",
-    body: "Checking a field is not asking whether it exists — it is answering who writes it, who reads it and at which step it is folded away; and a comment that describes a row set or a shape is the shape's second copy, so it moves in the same change as the shape itself.",
-  },
-  {
-    id: "alternatives-before-design",
-    question: "Alternatives before design",
-    body: "State at least two rejected approaches and why each one fails before you write the first design — a first draft carrying a single approach counts as undiverged.",
-  },
-  {
-    id: "facets-before-filling",
-    question: "Facets before filling",
-    body: "List all four faces before filling any of them: `Files`, `Steps`, `Acceptance`, and `Consumes`/`Produces`.",
-  },
-  {
-    id: "count-is-not-identity",
-    question: "A count is not an identity",
-    body: "Do not write a count where a type or a set can name the same fact — a count as a step in the sentence is allowed, a count as the identity of the thing is not.",
-  },
-  {
-    id: "one-todo-per-sentence",
-    question: "One todo per sentence",
-    body: "Split a sentence that carries two todos — a reader acting on it can only finish one of them.",
-  },
-];
 
 /** The section-heading registry — the strict `## `/`### ` allowlist (public +
  *  conditional sections + the node-name heading grammar). */

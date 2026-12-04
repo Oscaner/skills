@@ -29,7 +29,6 @@ import {
   CRITERIA_BODIES,
   LENS_QUESTION_ROWS,
   LENS_QUESTIONS,
-  REVIEW_KINDS,
   ReviewCriteria,
   reviewKindOf,
 } from "../criteria.ts";
@@ -118,20 +117,24 @@ const planOf = (tasks: readonly { id: number; deps?: string }[]): string =>
   ].join("\n");
 
 describe("the lens table", () => {
-  it("answers every kind with unique labels, and a stored question is never blank", () => {
-    for (const kind of REVIEW_KINDS) {
+  it("answers every code-face kind with unique labels, and a stored question is never blank", () => {
+    for (const kind of ["wave", "branch"] as const) {
       const rows = LENS_QUESTIONS.forKind(kind);
       expect(rows.length).toBeGreaterThan(0);
       const labels = rows.map((row) => row.lens);
       expect(new Set(labels).size).toBe(labels.length);
       for (const row of rows) {
-        // Only the rows that still STORE a question are judged here: the document faces
-        // answer from the shipped review procedure, so this table holds no text to measure.
-        if (row.question !== undefined) {
-          expect(row.question.trim().length, row.id).toBeGreaterThan(0);
-        }
+        expect(row.question?.trim().length, row.id).toBeGreaterThan(0);
         expect(row.reviewKinds).toContain(kind);
       }
+    }
+  });
+
+  it("answers a document kind with no lens row — that emptiness is the state, not a missing row", () => {
+    // The document faces' questions live in the review procedure's branch for their type; a
+    // row left here would be the second home this table just stopped being.
+    for (const kind of ["spec", "plan", "overall"] as const) {
+      expect(LENS_QUESTIONS.forKind(kind), kind).toEqual([]);
     }
   });
 
@@ -168,7 +171,7 @@ describe("the lens table", () => {
     expect(new ProductScan(SRC_DIR).filesMentioning(marker)).toEqual([]);
   });
 
-  it("maps the two spec-shaped targets onto ONE criteria body", () => {
+  it("maps the two spec-shaped targets onto ONE kind", () => {
     expect(reviewKindOf("phase-spec")).toBe("spec");
     expect(reviewKindOf("single-spec")).toBe("spec");
     expect(reviewKindOf("plan")).toBe("plan");
@@ -177,17 +180,7 @@ describe("the lens table", () => {
     expect(reviewKindOf("overall")).toBe("overall");
   });
 
-  it("projects each kind's lens list in that kind's own shape", () => {
-    // The document faces are `id (lens)`: the question belongs to the procedure, so the
-    // prompt names the id the engine routes on and the label every finding carries.
-    for (const kind of ["spec", "plan", "overall"] as const) {
-      const text = CRITERIA.textOf(kind);
-      expect(text).toContain(CRITERIA_BODIES[kind]);
-      LENS_QUESTIONS.forKind(kind).forEach((row, index) => {
-        expect(text, `${kind} · ${row.id}`).toContain(`${index + 1}. ${row.id} (${row.lens})`);
-      });
-    }
-    // The two node faces still print the question itself — the whole sentence, at its number.
+  it("projects a code-face kind's lens list, each stored question at its own number", () => {
     for (const kind of ["wave", "branch"] as const) {
       const text = CRITERIA.textOf(kind);
       expect(text).toContain(CRITERIA_BODIES[kind]);
@@ -197,8 +190,17 @@ describe("the lens table", () => {
       });
     }
     // A blank body throws rather than rendering an empty criteria line.
-    const empty = new ReviewCriteria({ bodies: { ...CRITERIA_BODIES, plan: " " } });
-    expect(() => empty.textOf("plan")).toThrow(/blank/);
+    const empty = new ReviewCriteria({ bodies: { ...CRITERIA_BODIES, wave: " " } });
+    expect(() => empty.textOf("wave")).toThrow(/blank/);
+  });
+
+  it("declares a criteria body for the two code faces alone, and names where a document one lives", () => {
+    // The key set is the fact: no empty string stands where a document body used to be, and
+    // the one accessor that still takes a document kind refuses by name instead of printing
+    // nothing or dying on `undefined`.
+    expect(Object.keys(CRITERIA_BODIES).sort()).toEqual(["branch", "wave"]);
+    expect(CRITERIA.bodyOf("wave").length).toBeGreaterThan(0);
+    expect(() => CRITERIA.bodyOf("plan")).toThrow(/kairos:cdd-docs-review/g);
   });
 });
 

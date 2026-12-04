@@ -40,17 +40,16 @@ npm install @oscaner-skills/cdd-engine
 
 ### 评审判据
 
+代码面由本包选一份判据体；四个文档面读的是它那个类型选中的分支文件，随 `kairos` 插件发布：
 
-每个评审目标各选一份判据体：
-
-| 目标（`--type`） | 判据体 |
-|------------------|--------|
+| 目标（`--type`） | 判据所在 |
+|------------------|----------|
 | `wave`、`branch`（节点形状） | 变更面四轴——standards、spec、buildability、scope |
-| `phase-spec`、`single-spec`（spec 形状的文档） | spec 叙事判据体——URC、writing-plans 自查、验证证据、逐条 claim pin、程序一致性 |
-| `plan`（计划文档） | 计划判据体——URC、spec 一致性、验证证据、claim pin |
-| `overall`（程序章程） | 章程判据体——见下 |
+| `plan`（计划文档） | 已装 `kairos:cdd-docs-review` 的 `branches/plan.md` |
+| `phase-spec`、`single-spec`（spec 形状的文档） | `branches/phase-spec.md`，差量写在 `branches/single-spec.md` |
+| `overall`（程序章程） | `branches/overall.md` |
 
-章程只按章程判据判：每个 phase 行的结论是程序增量 · Phase inventory 与它的依赖格与格里的理由一致 · 每个 phase 行的记录给出该相位收口可判的结果与证据 · 非目标真把程序围住 · 变更记录是决策记录而非工作日志 · 台账与实况一致。章程评审不要求实现面证据——不跑 typecheck、不跑测试命令、不做逐条 `path:line` pin。两种 spec 形状的目标共用同一份叙事判据体，故不存在第二份散文。
+每份评审 prompt 只带目标类型与跨类型共享的严重度校准，不带该类型的判据散文、节点顺序与 lens 词——那三样住在分支文件里；名字就是全部的选择器：轮次上下文的 `TARGET_TYPE` 格、分支文件名与 procedure 的分支是同一个字符串，没有需要对齐的映射表。每份分支文件开头点名它服务的类型，于是版本不配对时读起来是「缺一支」，而不是「文档通过了」。本包与 `@oscaner-skills/kairos` 同批升级：引擎新于已装插件时，文档面拿到的是校准与分支名，别的判据一样没有。
 
 ### fix 的逐条处置
 

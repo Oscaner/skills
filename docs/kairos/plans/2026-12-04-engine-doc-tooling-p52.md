@@ -143,7 +143,7 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 - 六份：把 `surface/commands/declare.ts#CLI_COMMANDS` 与 `CommandScope` 换成可观察形态（三个动词 + 读命令与预览不在此列）。**动手之前先记红**：`grep -c "declare\.ts" packages/kairos/skills/*/SKILL.md` 今日六份各 1 —— checkable: 落笔后同一命令六份各 0
 - sweep 臂：在 `packages/kairos/tests/grep-sweep-regression.test.ts` 加一条**按形状**的扫法 —— `grep -rnoE "surface/[a-z/]+\.ts|run/[a-z/]+\.ts|src/[a-z/]+\.ts|CLI_COMMANDS|CommandScope" packages/kairos/skills/ --include=*.md` 的命中数 = 0。**动手之前先记红**：今日命中 12（六份 × 2 个词）—— checkable: `pnpm -C packages/kairos exec vitest run tests/grep-sweep-regression.test.ts` 绿，且把它改回旧文本时该臂红（两向实跑一次）
 - `AGENTS.md`：在那条 purity 规矩末尾补一句门声明（「由 `packages/kairos/tests/grep-sweep-regression.test.ts` 的按形状扫法钉在零」）—— checkable: `grep -c "sweep-regression" AGENTS.md` ≥ 1
-- `docs/kairos/records/p52.md` 的 `## 结果与证据` 补一条，对上规格的验收 `六份 · 消费者形态` —— checkable: 记录里以该锚点开头的一行存在。**不写数**：锚点总数由 Task 7 的末步做集合相等判定（那里是最后一条改动，早一步判就会过期）
+- `docs/kairos/records/p52.md` 的 `## 结果与证据` 补一条，对上规格的验收 `六份 · 消费者形态` —— checkable: 记录里以该锚点开头的一行存在。**不写数**：锚点集的相等判定由 Task 8 的末步做（那是最后一条改动，早一步判就会过期）
 
 #### Acceptance
 六份零引擎内部名 · sweep 臂两向实跑（旧文本红、新文本绿）· `AGENTS.md` 的门声明落地 · 记录的锚点数与规格相等 · `pnpm -C packages/kairos exec vitest run` 与 `pnpm run validate` 绿
@@ -203,6 +203,31 @@ Task 6 落地的新名字与拒语 · 规格 §1.2 的措辞要求
 #### DependsOn
 6
 
+### Task 8: 闭线四态（三份环退出）
+
+#### Objective
+三份环退出的那句今天只写了两态（无 blocker ⇒ 闭线；有 blocker ⇒ 一次确认性评审），把**「零 finding ⇒ 没有 fix 轮、直接闭线」**与**「只有 warn ⇒ fix 之后才闭线」**混成一句。按四态重写：① 有 blocker ⇒ fix ⇒ 重审 ② 只有 warn ⇒ fix ⇒ 闭线 ③ 零 finding ⇒ 直接闭线（无 fix 轮）④ next-loop 里编排器自己改了文档 ⇒ `doc-drift` ⇒ 先重审那份文档。
+
+#### Files
+packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · docs/kairos/records/p52.md
+
+#### Consumes
+规格 §3.2 的四行表 · 引擎的 `routeOf`（blocker-carrying fix ⇒ re-review hop；clean round ⇒ null）· 三份既有的环退出句
+
+#### Produces
+三份各写四态 · 记录补齐锚点集的相等
+
+#### Steps
+- 三份的环退出按四态重写，各写自己那句（不整段复制）。**动手前先记红**：`grep -c "no fix round" packages/kairos/skills/*/SKILL.md` 今日 0 —— checkable: 落笔后三份各 1（③ 的「没有 fix 轮」是四态里最容易被省掉的一格）
+- ④ 进环退出那句：`doc-drift` 在 next-loop 里先要求重审那份文档。**动手前先记红**：`grep -c "doc-drift" packages/kairos/skills/*/SKILL.md` 今日 `cdd-design` 1、其余 0 —— checkable: 落笔后三份各 ≥1
+- `docs/kairos/records/p52.md`：**最后一条改动**，做锚点集的相等判定 —— 记录 `## 结果与证据` 的锚点集与规格 `### Acceptance criteria` 的锚点集相等（不写数，判集合）—— checkable: 两边取 `^- \`([^\`]+)\`` 的集合相等
+
+#### Acceptance
+三份各四态 · ③ 的「没有 fix 轮」写出来 · ④ 的 doc-drift 写进环退出 · 记录锚点集与规格相等 · `pnpm -C packages/kairos exec vitest run` 绿
+
+#### DependsOn
+7
+
 ## Change history
 
 | Version | date | summary | author |
@@ -217,3 +242,4 @@ Task 6 落地的新名字与拒语 · 规格 §1.2 的措辞要求
 | v0.8 | 2026-12-04 | 加 Task 5：消费者面纯度（六份去引擎内部名 · sweep 臂 · `AGENTS.md` 门声明 · 记录证据行），dependsOn 3 | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.9 | 2026-12-04 | 加 Task 6（接管改判活性 + `--cutover`）与 Task 7（引擎之外的名字与措辞扫描，dependsOn 6）：并入本相位的用户裁定 | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.10 | 2026-12-04 | Task 5 的「13 对 13」是硬编码的计数（v0.7 之后已过期）—— 改成「本步只判自己那一条，集合相等留给最后一条改动的步」 | Oscaner M. · Claude（编排器 · 2026-12-04） |
+| v0.11 | 2026-12-04 | 加 Task 8（闭线四态，dependsOn 7）：三份环退出按用户裁定的四态重写，并把记录锚点集的相等判定移到它（最后一条改动） | Oscaner M. · Claude（编排器 · 2026-12-04） |

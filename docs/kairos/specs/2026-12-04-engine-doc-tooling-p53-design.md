@@ -49,6 +49,17 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - `plan` 支的节点顺序是映射优先：先算读数集与任务归属并集的差集，再看写面，再看与规格的字面对齐，最后看时态标记。
 - `phase-spec` 支的节点顺序是「先看引擎已渲染的面，再看载体」；`single-spec` 支是它的真子集（没有「移交计划」那一格，因为它的下游直接是实现面）；`overall` 支的五个节点各对应一个判据面。
 - 公共词汇零新增：今天那三个面（world · self-consistency · contract-conformance）就是三支的节点；新增的节点各对应一个被实测过的缺陷类。
+- 四支的节点名如下；每支的 `Exit` 形态见 4.2，分支文件按此逐节点写。节点名是计划要落的字节，不是示意：
+
+| 支 | 节点，按读取顺序 |
+| --- | --- |
+| `plan` | ① mapping sweep ② write-surface sweep ③ spec-literal sweep ④ marker sweep |
+| `phase-spec` | ① advance face ② carrier sweep ③ reading evaluation ④ whole-doc self-read ⑤ resolution check |
+| `single-spec` | ① advance face ② carrier sweep ③ reading evaluation ④ whole-doc self-read |
+| `overall` | ① scope ② inventory ③ dependency ④ acceptance ⑤ boundary |
+
+- 面映射与新增节点的分工：`advance face` 是今天的 contract-conformance 面，`carrier sweep` 是 world 面，`whole-doc self-read` 是 self-consistency 面；`resolution check` 只在 `phase-spec` 支出现，因为只有它的下游有一份计划可以承接更低的粒度。
+- **本设计的一处失败形态**：判据离开 prompt 之后，唯一 的家是分支文件，一份坏的分支文件会让一整轮没有判据。缓解不是加一道门（门判不了「判据对不对」），而是让分支文件成为本 procedure 自己的产品 —— 它随包发布、进入消费者面纯净扫，且它的文件名与 digraph 的边是同一个词。
 
 #### 2.3 十一问解散
 - SKILL.md 里那张扁平表解散：`plan` 的三问进 `branches/plan.md` · `spec` 的三问进 `phase-spec.md` 与 `single-spec.md` · `overall` 的五问进 `overall.md`。

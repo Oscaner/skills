@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.54
+version: v5.55
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -266,7 +266,7 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | P49 | kairos 自己拥有文档写作纪律（上游 import 逐个重估 · 一份注册表 8→12 · `cdd-close` 自持 Git 收尾菜单 · `cdd init` 收成一个上游） | kairos 自己持有文档写作纪律——上游逐个重估，一份注册表承载全部问句。 | ✔ Done（`2026-12-01-engine-doc-tooling-p49-design.md` · 2026-12-02） | ✔ Done（`2026-12-01-engine-doc-tooling-p49.md` · 2026-12-02） | [p49.md](docs/kairos/records/p49.md) | ‖（#558 · 无硬依赖：纪律面住 `skill-anatomy.ts` 的注册表与 skills 的散文、菜单面住 `cdd-close` 的节点正文、安装契约面住 `env/provision/plugins.ts`，与 P48 的评审派发面不同面（P48 动 `DISPATCH.review` 与 `REF_KEYS` 的一个键，本相位动其余三键与安装表）；本相位在 P48 已 Done 之后接手 `REF_KEYS` 的其余三个键与安装表；执行串行，排 P48 之后（P48 已 Done） · 2026-12-01 注册 · github#558） |
 | P50 | mattpocock 深度结合（上游能力逐个落位 · 两个空槽归家） | 上游能力逐个落位，两个空槽各有定论，一棵没有读者的旗标退役。 | ✔ Done（`2026-12-02-engine-doc-tooling-p50-design.md` · 2026-12-02） | ✔ Done（`2026-12-02-engine-doc-tooling-p50.md` · 2026-12-02） | [p50.md](docs/kairos/records/p50.md) | ‖（无硬依赖：本相位动 `DISPATCH.implement` 的指向、三个 writer 流的首尾 import、以及两个文档槽（`GLOSSARY` / ADR 的文件形态）；P49 动 `cdd-close` 的收尾菜单与 `cdd-dev` 的 I7 行、`REF_KEYS` 的 superpowers 三键与安装表；两相位不同面，**排 P49 之后**——P49 把上游收成一条并前移了解析性判据，本相位才有一个干净的起点 · 2026-12-02 注册 · github#559） |
 | P51 | 章程索引化（决策/相位记录外置 · 依赖图退役 · 两条通路的纪律） | 章程从「相位表 + 决策散文」变成「索引 + 记录外置」，依赖图这个手写的第二份随之退役；随包三份 skill 的正文承接两条通路的纪律（原 #594，已并入本相位）。 | ✔ Done（`2026-12-03-engine-doc-tooling-p51-design.md` · 2026-12-03） | ✔ Done（`2026-12-03-engine-doc-tooling-p51.md` · 2026-12-03） | [p51.md](docs/kairos/records/p51.md) | ‖（无硬依赖：本相位动 `docs/identity` 的元素声明与宪章语料，与前序相位的派发面/记录形状不同面；与 P50 不同面 —— P50 动 `DISPATCH` 与 writer 正文，本相位动文档身份层与宪章结构；执行串行，排 P50 之后（P50 已 Done）· 2026-12-03 注册 · github#582） |
-| P52 | 循环纪律的归属（三条纪律 · 派发段的代价与读法 · 接管改判活性并改名） | 派发面的纪律落到每一个跑 review-fix 环的流程上，并且把引擎那条「承诺了却到不了」的路接上 —— 授权从身份改到活性、旗标 `--recover` → `--cutover`；「清三样残留」以因的修复取代，不是没做 | [Pending] | [Pending] | [p52.md](docs/kairos/records/p52.md) | depends-on P51（hard：写权那一条已由 P51 落在三份 skill 的同一面上，本相位改的是那几面） |
+| P52 | 循环纪律的归属（三条纪律 · 派发段的代价与读法 · 接管改判活性并改名 · 后补任务只许 append） | 派发面的纪律落到每一个跑 review-fix 环的流程上，并且把引擎那条「承诺了却到不了」的路接上 —— 授权从身份改到活性、旗标 `--recover` → `--cutover`；「清三样残留」以因的修复取代，不是没做 | [Pending] | [Pending] | [p52.md](docs/kairos/records/p52.md) | depends-on P51（hard：写权那一条已由 P51 落在三份 skill 的同一面上，本相位改的是那几面） |
 
 ## Boundary rules
 
@@ -658,3 +658,4 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | v5.52 | 2026-12-04 | **一处命令形态的更正（编排器 · 线已闭）**：v5.51 写下的 `cdd board <slug>` 不存在 —— board 以 `--spec` / `--plan` 为入口，零位置参数（实跑：`too many arguments for 'board'`）。改回真形态；未动任何历史行（P8 行与 v2.32 行是当时的事实，不是活指针）| Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v5.53 | 2026-12-04 | **P52 两格按规格的实际范围回填（编排器 · 一条 fix 轮按写权拒掉、留在账上）**：规格删掉第三条（中断后清三样残留）之后，章程的两格仍按四条记 —— Scope 格写「另三条」、Conclusion 写「四条」。回填成三件，并在 Conclusion 里写明「第三条以因的修复取代，不是没做」；否则读者读不出「被否」还是「没做」。来源：波 1 修复轮的 disposition [2] 以写权为由拒（它对规格有写权、对章程没有），notes 里写「stays owed」| Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v5.54 | 2026-12-04 | **P52 两格再回填（编排器 · 规格评审 6 的第 [5] 条连续两轮按写权拒）**：范围从「接管接上」改成「接管**改判活性**并改名 `--cutover`」，并补上第二次扩张（闭线四态 · 计划 append-only 纪律）。`--recover` 不再作为「被修的因」出现 —— 它是被**取代**的名字 | Oscaner M. · Claude（编排器 · 2026-12-04） |
+| v5.55 | 2026-12-04 | **P52 的 Phase inventory 格补齐第四件（编排器回填 · 规格评审 9 的 [6]）**：Scope 只写三件而 Issue inventory 登记四件，第四件是「后补任务只许 append」。两表对同一相位的范围说法必须一致 —— 板面的相位行读的是这张表 | Oscaner M. · Claude（编排器 · 2026-12-04） |

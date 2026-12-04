@@ -4,7 +4,7 @@
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a plan that passed.
 
-A plan is judged against its design spec at `INPUT_SPEC` — the target its `spec` front-matter names. This branch therefore starts with the arithmetic that comparison permits and ends with prose: the reading set and the attribution union are computed first, so the round begins with a difference rather than with an impression.
+A plan is judged against its design spec at `INPUT_SPEC` — the round context cell that names the design document the plan's `slug` resolves to, never a key the plan's front-matter carries. This branch therefore starts with the arithmetic that comparison permits and ends with prose: the reading set and the attribution union are computed first, so the round begins with a difference rather than with an impression.
 
 ## Lens vocabulary
 
@@ -65,7 +65,7 @@ Follow URC: single-cycle, lens-tagged findings. The round walks the four nodes o
 
 ### Spec conformance — the plan is judged against its spec
 
-The plan is judged against its design spec at `INPUT_SPEC`, the target its `spec` front-matter names: every spec requirement must map to a task, and a spec requirement with no owning task is a completeness finding. The mapping is computed as a difference before the prose is read, so the finding is a member the round can name, not a suspicion it formed while reading. Binds to: `mapping sweep`.
+The plan is judged against its design spec at `INPUT_SPEC`, the design document whose `slug` this plan shares: every spec requirement must map to a task, and a spec requirement with no owning task is a completeness finding. The mapping is computed as a difference before the prose is read, so the finding is a member the round can name, not a suspicion it formed while reading. Binds to: `mapping sweep`.
 
 ### Verification evidence — both sides reported
 
@@ -85,7 +85,7 @@ Closed waves are history. A finding on the content face of an already-closed tas
 
 ### Program conformance — not applicable to this type
 
-A plan carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not a phase, so there is no charter row for it to sit inside: the check has nothing to stand on. Its parent is the spec at `INPUT_SPEC`, and a plan that reaches past that spec is a completeness finding against the spec's own statements rather than a program-conformance finding. A round that ran the check anyway would invent a second parent the document does not have.
+A plan carries no `program:` front-matter and it is not a phase, so no charter's Phase inventory holds a row for it: the family's row-level criteria have nothing to stand on. The charter is not missing from the round, though — when the design spec at `INPUT_SPEC` carries a `program:`, the round context hands that charter in at `INPUT_OVERALL`, and both inputs are conformance references at different resolutions: `INPUT_SPEC` is the sentence-by-sentence alignment baseline, `INPUT_OVERALL` is the boundary of the program the phase belongs to. A plan that reaches past either is a completeness finding against what that document states, never a program-conformance finding of this family.
 
 ## Enumeration obligation
 

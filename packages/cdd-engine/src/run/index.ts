@@ -454,7 +454,11 @@ export type PreviewOutcome =
        *  when the round has no target document. */
       readonly refs: string;
     }
-  /** The in-flight gate holds the tree. */
+  /** The in-flight gate holds the tree, OR the tree carries a `carrier-only` reading — a record
+   *  absent while its carrier still stands. The two producers share this variant because they
+   *  share one answer (`--dry-run` writes nothing, and the tree is claimed either way), but only
+   *  the first refuses: the second passes the structure leg (there is no holder to refuse), so
+   *  `verdict` and the gate's name are absent on that path and nothing may read them. */
   | {
       readonly kind: "held";
       readonly state: InFlightState;
@@ -744,25 +748,29 @@ export class Run {
         ? { kind: "held", state: holding, checked: verdict.checked }
         : { kind: "blocked", verdict, checked: verdict.checked };
     }
-    // The `carrier-only` reading — a record absent while its carrier still stands — passes the
-    // structure leg (there is no holder to refuse), but the tree is not free: the preview
-    // routes it to the held face so `would record:` never claims a tree something still holds.
-    // The route reads the checked face the gate just produced, never the occupancy a second
-    // time, so the route and the `checked:` row cannot name different states.
-    if (Run.#carrierOnly(verdict.checked)) {
-      return { kind: "held", state: holding, checked: verdict.checked };
-    }
-    const refused = this.#lifecycle.lineRefusalOf(frame);
-    if (refused !== null) {
+    // The legs a passing structure gate still leaves, asked of the ONE owner of their order.
+    // The line leg comes first, exactly as the real dispatch consults it, so a tree the wave gate
+    // will not admit is answered by that refusal even when it also carries a `carrier-only`
+    // reading — the `--cutover` step that word prescribes would sweep nothing there. The
+    // `carrier-only` reading itself passes the structure leg (there is no holder to refuse) but
+    // the tree is not free, so the preview routes it to the held face and `would record:` never
+    // claims a tree something still holds. Both arms read on the checked face the gate just
+    // produced, never on the occupancy a second time, so the route and the `checked:` row cannot
+    // name different states.
+    const stage = this.#lifecycle.preDispatchOf(frame, verdict.checked);
+    if (stage.kind === "line-refused") {
       return {
         kind: "refused",
-        verdict: refused.verdict,
+        verdict: stage.refusal.verdict,
         checked: verdict.checked,
-        tree: refused.tree,
+        tree: stage.refusal.tree,
         // The row's own hop when it prescribes one (the drifted batch's review), the frontier
         // hop otherwise — the ONE cell the refusal's `next:` prints.
-        hop: refused.hop ?? this.#stepReads.hopOf?.(frame) ?? null,
+        hop: stage.refusal.hop ?? this.#stepReads.hopOf?.(frame) ?? null,
       };
+    }
+    if (stage.kind === "carrier-only") {
+      return { kind: "held", state: holding, checked: verdict.checked };
     }
     return {
       kind: "pass",
@@ -791,18 +799,6 @@ export class Run {
       // table, and neither face judges a reference the other did not.
       refs: this.#stepReads.refsOf(frame),
     };
-  }
-
-  /** Whether the checked face names the `carrier-only` state — the record is absent while its
-   *  carrier still stands. Read off the reading the gate produced, so the preview's route and
-   *  the `checked:` row it prints can never disagree about one tree. */
-  static #carrierOnly(checked: readonly CheckedRow[]): boolean {
-    return checked.some(
-      (row) =>
-        row.row === "in-flight" &&
-        row.reading.kind === "in-flight" &&
-        row.reading.state === "carrier-only",
-    );
   }
 
   /** The board's three declared cells, read off the fact layer alone. The four failure arms

@@ -198,9 +198,8 @@ export class BoardView {
    *  when the lock carrier stands with no record behind it, or the free sentence. A DEAD
    *  holder adds the takeover hint the in-flight family's own renderer chooses. */
   #inFlightRow(state: InFlightState): string {
-    const checked = this.#words.checkedWords().inFlight;
     if (state.kind === "absent") {
-      return `  in-flight: ${state.locked ? checked.carrierOnly : checked.free}`;
+      return `  in-flight: ${this.#words.inFlightAbsence(state.locked)}`;
     }
     if (state.kind === "corrupt") {
       const inFlight = this.#words.inFlightWords();

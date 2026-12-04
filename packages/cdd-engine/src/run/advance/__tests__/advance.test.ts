@@ -1237,6 +1237,29 @@ describe("the pre-dispatch refusals", () => {
     expect((await fx.run.previewOf(waveRequest())).kind).toBe("pass");
   });
 
+  it("answers the line leg's refusal before a carrier on a tree that carries both", async () => {
+    // One request can be refused by both legs at once: the carrier stands with no record behind
+    // it, and the line leg refuses this batch. The real dispatch answers the LINE refusal and
+    // never reaches the occupancy, so the preview must answer that same refusal — the carrier
+    // word's `--cutover` step would sweep nothing on this tree.
+    const fx = fixture();
+    oneTaskPlan(fx, [
+      { id: 1, dependsOn: "none" },
+      { id: 2, dependsOn: "none" },
+    ]);
+    mkdirSync(Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE)), {
+      recursive: true,
+    });
+    const preview = await fx.run.previewOf(waveRequest({ tasks: "1" }));
+    expect(preview.kind).toBe("refused");
+    if (preview.kind !== "refused") return;
+    expect(preview.verdict.reason).toBe(WAVE_GATE_REASON.split);
+    // The route answers the refusal; it does not hide the state. The same `checked:` row still
+    // names the carrier, so the two faces of one output do not disagree about the tree.
+    const row = preview.checked.find((checked) => checked.row === "in-flight");
+    expect(row?.reading).toEqual({ kind: "in-flight", state: "carrier-only" });
+  });
+
   it("returns the write failure of the brief landing untouched", async () => {
     const fx = fixture();
     oneTaskPlan(fx);

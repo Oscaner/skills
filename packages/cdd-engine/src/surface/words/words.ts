@@ -840,6 +840,15 @@ export class Words {
       .replace("{slug}", facts.slug);
   }
 
+  /** The absent record's word — the ONE selector of the absence sentence. A record that is
+   *  absent while its carrier still stands is NOT free (something claims the tree), so the
+   *  three faces that print an absence — the route's held row, the board's `in-flight:` row and
+   *  the CLI's held report — ask here instead of spelling the choice a fourth time. */
+  inFlightAbsence(locked: boolean): string {
+    const { carrierOnly, free } = WORDS.checked.inFlight;
+    return locked ? carrierOnly : free;
+  }
+
   /** The stale holder's word — the ONE filler of the `{pid}` slot. The preview's `checked:`
    *  row and both hold refusals read it, so one state has one sentence and one filler. */
   inFlightStale(pid: number): string {

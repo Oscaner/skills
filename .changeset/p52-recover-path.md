@@ -32,7 +32,9 @@ dispatch refusal and the preview read one answer.
   carrier still stands is a state of its own: the `checked:` row prints `carrier-only` instead
   of `free` — `free` is left for a tree no dispatch claims — so a preview over that tree takes
   the held face and prints no `would record:` row, and the real dispatch's refusal says the same
-  thing with the flag it takes to clear the residue.
+  thing with the flag it takes to clear the residue. Where the line leg refuses that same request,
+  the preview answers the line refusal first, the order the dispatch itself takes: the occupancy is
+  never reached, so the carrier word's `--cutover` step would sweep nothing.
 - **The retired promise leaves the source.** No comment in `run/gate/authority.ts` or
   `run/dispatch/` says a killed round is folded into the ledger any more, each deleted half is
   replaced by the shape that holds, and the `COUNTER_ZERO` note states the truth again now that

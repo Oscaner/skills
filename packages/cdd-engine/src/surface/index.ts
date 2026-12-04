@@ -599,8 +599,7 @@ export class Cli {
       });
     }
     if (state.kind === "corrupt") return this.words.refusalReason("corrupt-record");
-    const inFlight = this.words.checkedWords().inFlight;
-    return state.locked ? inFlight.carrierOnly : inFlight.free;
+    return this.words.inFlightAbsence(state.locked);
   }
 
   /** A refused dispatch — the structure leg's own channel or the line leg's one line, its

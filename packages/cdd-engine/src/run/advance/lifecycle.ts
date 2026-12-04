@@ -62,11 +62,13 @@
 //     nothing. An UNMEASURABLE range is not that case — nothing was measured, so the binding
 //     stands and the round books `WRITE_BACK_UNMEASURED`.
 //
-//   · THE LINE LEG RUNS BEFORE THE LANDING. The wave gate is the task face's own pre-flight:
-//     a request its five rows refuse is never dispatched, and the refusal rides the same
-//     read-only `checked` rows a preview reports for the same tree. The applicability is the
-//     target row's audit cell, never a type word, so a doc or branch face is not judged by a
-//     task gate at all.
+//   · THE LINE LEG RUNS BEFORE THE LANDING, AND BEFORE THE TREE'S OCCUPANCY. The wave gate is
+//     the task face's own pre-flight: a request its five rows refuse is never dispatched, and the
+//     refusal rides the same read-only `checked` rows a preview reports for the same tree. The
+//     applicability is the target row's audit cell, never a type word, so a doc or branch face is
+//     not judged by a task gate at all. The order of those two legs is `preDispatchOf`'s alone,
+//     because a preview forecasts it and a second spelling would let the forecast name a step the
+//     dispatch never takes.
 //
 // Failure values are declared and nothing here spells a sentence: a refusal is the gate's
 // verdict, a hold is the in-flight record's state, and a usage is the frame's own union.
@@ -498,6 +500,16 @@ export interface LineRefusal {
   readonly hop?: NextHop | null;
 }
 
+/** The legs a passing structure gate still leaves, in the order the real dispatch consults
+ *  them: the line leg refuses BEFORE the tree's occupancy is asked. One request can be refused
+ *  by both — a carrier-only tree with a request the wave gate will not admit — and the order is
+ *  the whole answer there: the real dispatch answers the line refusal and never reaches the
+ *  occupancy, so the `--cutover` step the carrier word prescribes would sweep nothing. */
+export type PreDispatchLeg =
+  | { readonly kind: "line-refused"; readonly refusal: LineRefusal }
+  | { readonly kind: "carrier-only" }
+  | { readonly kind: "go" };
+
 /**
  * Lifecycle — one dispatch step. Invariant: one call consumes at most one attempt, books at
  * most one round and moves the frontier at most one cell (see the file's header).
@@ -563,6 +575,30 @@ export class Lifecycle {
       return { verdict: this.#rows.elsewhereOf(hop), tree: null };
     }
     return frame.state === "closed" ? { verdict: this.#rows.closedOf(frame), tree: null } : null;
+  }
+
+  /** The pre-dispatch legs for one frame and its read-only `checked` rows, in the producer's own
+   *  order. ONE owner for that order: `advance` refuses on the line arm and a preview forecasts
+   *  this producer, so neither face can spell a different sequence — and a tree that also carries
+   *  a `carrier-only` reading is answered by the line refusal on both, because the real dispatch
+   *  never reaches the occupancy. The `carrier-only` arm is the occupancy's: `#dispatch` asks it
+   *  (through `occupy`), which is why `advance` does not branch on it here. */
+  preDispatchOf(frame: FrameFacts, checked: readonly CheckedRow[]): PreDispatchLeg {
+    const refusal = this.lineRefusalOf(frame);
+    if (refusal !== null) return { kind: "line-refused", refusal };
+    return Lifecycle.#carrierOnly(checked) ? { kind: "carrier-only" } : { kind: "go" };
+  }
+
+  /** Whether the checked face names the `carrier-only` state — the record is absent while its
+   *  carrier still stands. Read off the reading the gate produced, so no face can disagree with
+   *  the `checked:` row about one tree. */
+  static #carrierOnly(checked: readonly CheckedRow[]): boolean {
+    return checked.some(
+      (row) =>
+        row.row === "in-flight" &&
+        row.reading.kind === "in-flight" &&
+        row.reading.state === "carrier-only",
+    );
   }
 
   /** Whether the OPEN round the line names is the round this request asks for — the command
@@ -631,9 +667,12 @@ export class Lifecycle {
       booksAbort = this.#reads.namesThisRound(frame, holding);
     }
     // The line leg, on the same read-only `checked` rows: a request the line leg refuses is
-    // never dispatched, and the response is the same refusal a preview answers.
-    const refused = this.lineRefusalOf(frame);
-    if (refused !== null) {
+    // never dispatched, and the response is the same refusal a preview answers. The ORDER comes
+    // from `preDispatchOf` — a tree that also carries a `carrier-only` reading is still answered
+    // by this refusal, exactly as a preview answers it.
+    const stage = this.preDispatchOf(frame, verdict.checked);
+    if (stage.kind === "line-refused") {
+      const refused = stage.refusal;
       return {
         kind: "blocked",
         leg: "line",

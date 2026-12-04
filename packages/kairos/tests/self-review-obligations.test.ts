@@ -21,7 +21,11 @@
 //   ⑦ THE TWO MODES (×1, `cdd-docs-review`) — the procedure's body splits at its two bolded
 //      mode headings, and the split is asserted as a pair: the dispatch mode names the carrier
 //      (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
-//      neither, the shared preamble names no carrier at all, and neither mode prints.
+//      neither, the shared preamble names no carrier at all, and neither mode prints;
+//   ⑧ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — severity is cross-type and stays on
+//      the prompt's shared calibration, the label set is per-type and lives in the branch. Both
+//      severity sources name the calibration and no branch path, and each branch file declares
+//      that type's lens words while the entry declares none.
 //
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
@@ -152,6 +156,80 @@ const nodeOf = (text: string, name: string): string => {
   return text.slice(start, bounds.length === 0 ? text.length : Math.min(...bounds));
 };
 
+/** The heading a branch file's closed lens set opens with — the set's one home. */
+const LENS_SECTION = "## Lens vocabulary";
+
+/** The token each severity source has to carry — the prompt side of P53's split. */
+const CALIBRATION_TOKEN = "shared calibration";
+
+/** The token no severity source may carry — the branch side, which owns the lens words and
+ *  never the severity scale. */
+const BRANCH_PATH_TOKEN = "branches/";
+
+/** The branches directory the review procedure ships its per-type files in. */
+const BRANCHES_DIR = path.join(SKILLS_DIR, "cdd-docs-review", "branches");
+
+/** One sentence around a token, within one segment: back to the previous clause boundary and
+ *  forward to the next, so a clause wrapped across lines stays whole and a sibling sentence
+ *  cannot satisfy a pin the clause must carry itself. */
+const clauseAround = (segment: string, token: string): string => {
+  const at = segment.indexOf(token);
+  if (at === -1) return "";
+  const isBoundary = (char: string): boolean => char === "." || char === ";" || char === "\n";
+  let start = 0;
+  for (let index = at - 1; index >= 0; index -= 1) {
+    if (isBoundary(segment.charAt(index))) {
+      start = index + 1;
+      break;
+    }
+  }
+  let end = segment.length;
+  for (let index = at + token.length; index < segment.length; index += 1) {
+    if (isBoundary(segment.charAt(index))) {
+      end = index;
+      break;
+    }
+  }
+  return segment.slice(start, end);
+};
+
+/** The procedure's branch files, read off the tree — a branch added later enters these pins
+ *  without an edit here, which is what keeps a fifth target type from shipping an unread set. */
+const branchTextsOf = (): ReadonlyMap<string, string> => {
+  const texts = new Map<string, string>();
+  if (!existsSync(BRANCHES_DIR)) return texts;
+  for (const file of readdirSync(BRANCHES_DIR).sort()) {
+    if (!file.endsWith(".md")) continue;
+    texts.set(file, readFileSync(path.join(BRANCHES_DIR, file), "utf8"));
+  }
+  return texts;
+};
+
+/** The lens words one branch file declares — the first column of the rows under
+ *  `LENS_SECTION`, and nothing from the prose around them. Empty when the file carries no such
+ *  section, which is the shape a branch that declares no closed set would have. */
+const lensWordsOf = (text: string): readonly string[] => {
+  const start = text.indexOf(LENS_SECTION);
+  if (start === -1) return [];
+  const words: string[] = [];
+  for (const line of text.slice(start).split("\n").slice(1)) {
+    const row = /^\| `([a-z][a-z-]*)` \|/.exec(line);
+    if (row !== null) {
+      words.push(row[1] ?? "");
+      continue;
+    }
+    if (line.startsWith("|") || line.trim().length === 0) continue;
+    if (words.length > 0) break;
+  }
+  return words;
+};
+
+/** The branch-owned lens words an entry text takes up in its own words — a backticked token is
+ *  the declaration form; the same spelling as an ordinary noun stays prose, and position rather
+ *  than this pin resolves it. */
+const entryLensWordsOf = (text: string, words: readonly string[]): readonly string[] =>
+  words.filter((word) => text.includes(`\`${word}\``));
+
 /** The node names one shipped text declares — the names its own anatomy headings own. */
 const nodeNamesOf = (text: string): readonly string[] =>
   [...text.matchAll(/^### `([^`]+)`/gm)].map((match) => match[1] ?? "");
@@ -253,6 +331,46 @@ class RubricScan {
     for (const rel of this.files()) {
       const text = readFileSync(path.join(this.#root, rel), "utf8");
       if (phrases.some((phrase) => text.includes(phrase))) offending.push(rel);
+    }
+    return offending;
+  }
+}
+
+/**
+ * SeveritySplit — P53's division of labour, read on the two clauses that state where a finding's
+ * severity comes from: the mode a review round runs in and the node that writes the findings.
+ * The split is severity → the prompt's shared calibration (cross-type, one home, engine-side)
+ * and lens word → this type's branch (per-type). This pin reads WHICH SIDE each clause points
+ * at, never how the sentence carrying it is worded — judging wording is the class of gate this
+ * phase refuses.
+ */
+class SeveritySplit {
+  readonly #clauses: ReadonlyMap<string, string>;
+  readonly #lens: readonly string[];
+
+  /** Build the reader from site name → the segment carrying its clause, plus the lens words the
+   *  branch files declare — the second side, so a clause naming one is caught by name. */
+  constructor(segments: ReadonlyMap<string, string>, lens: readonly string[]) {
+    const clauses = new Map<string, string>();
+    for (const [site, segment] of segments) clauses.set(site, clauseAround(segment, "severity"));
+    this.#clauses = clauses;
+    this.#lens = lens;
+  }
+
+  /** Each site's severity clause, by site name — empty when the site states no severity source
+   *  at all, which is a source that has silently gone missing. */
+  clauses(): ReadonlyMap<string, string> {
+    return this.#clauses;
+  }
+
+  /** The sites whose clause names the branch side — a `branches/` path or a lens word. Empty is
+   *  the pass: a clause naming either has made the per-type file the severity's home. */
+  branchPointers(): readonly string[] {
+    const offending: string[] = [];
+    for (const [site, clause] of this.#clauses) {
+      const namesPath = clause.includes(BRANCH_PATH_TOKEN);
+      const namesLens = this.#lens.some((word) => clause.includes(`\`${word}\``));
+      if (namesPath || namesLens) offending.push(site);
     }
     return offending;
   }
@@ -496,6 +614,70 @@ describe("P48 — the procedure's two modes are separated by name, one clause ea
     ] as const) {
       expect(segment, `the ${mode} mode does not state that it prints nothing`).toMatch(NO_PRINT);
       expect(segment, `the ${mode} mode carries a print imperative`).not.toMatch(PRINT_IMPERATIVE);
+    }
+  });
+});
+
+describe("P53 — severity stays with the prompt, the lens set with the branch", () => {
+  const text = SURFACE.text("cdd-docs-review");
+  const branches = branchTextsOf();
+  const declared = new Map([...branches].map(([file, body]) => [file, lensWordsOf(body)] as const));
+  const lens = [...new Set([...declared.values()].flat())].sort();
+
+  /** The two segments that state where a finding's severity comes from — the mode a review round
+   *  runs in, and the node that writes the findings. */
+  const severitySegments = (source: string): ReadonlyMap<string, string> =>
+    new Map([
+      ["dispatch", modeSegmentOf(source, MODE_HEADS.dispatch)],
+      ["carry", nodeOf(source, "carry")],
+    ]);
+
+  it("every branch file declares the lens set its type's findings carry", () => {
+    expect(declared.size, "the procedure ships no branch file").toBeGreaterThan(0);
+    for (const [file, words] of declared) {
+      expect(words.length, `branches/${file} declares no lens word`).toBeGreaterThan(0);
+    }
+  });
+
+  it("the entry declares no lens word of its own", () => {
+    // Which side owns the set is the fact — not how the entry phrases its pointer at it. The
+    // entry names `branches/<TARGET_TYPE>.md` and the `lens` field; a word list here would be a
+    // second home, and the branch files would stop being the set's one owner.
+    expect(lens.length, "no branch file declares a lens word").toBeGreaterThan(0);
+    expect(entryLensWordsOf(text, lens), "the entry restates a branch's lens word").toEqual([]);
+    expect(text, "the entry carries a lens vocabulary section").not.toContain(LENS_SECTION);
+  });
+
+  it("bites on a word list moved back into the entry", () => {
+    // The arm the shipped-green check cannot give: with the entry clean today, a reader that
+    // matched nothing would still answer "empty". The planted list names the word it declares.
+    const first = lens[0] ?? "";
+    const planted = `${LENS_SECTION}\n\n| lens | the question it asks |\n| --- | --- |\n| \`${first}\` | the question |\n`;
+    expect(entryLensWordsOf(planted, lens)).toEqual([first]);
+  });
+
+  it("both severity sources name the prompt's shared calibration", () => {
+    const split = new SeveritySplit(severitySegments(text), lens);
+    for (const [site, clause] of split.clauses()) {
+      expect(clause.length, `${site} states no severity source`).toBeGreaterThan(0);
+      expect(clause, `${site} does not name the shared calibration`).toContain(CALIBRATION_TOKEN);
+    }
+  });
+
+  it("neither severity source points at a branch", () => {
+    // The branch already owns the lens words; pointing severity there too makes the per-type
+    // file the second home, which is the drift P53 retired.
+    expect(new SeveritySplit(severitySegments(text), lens).branchPointers()).toEqual([]);
+  });
+
+  it("bites on a severity source moved onto the branch", () => {
+    const first = lens[0] ?? "";
+    for (const planted of [
+      `A finding carries the severity its \`${BRANCH_PATH_TOKEN}<TARGET_TYPE>.md\` assigns`,
+      `A finding carries the severity this type's branch declares with \`${first}\``,
+    ]) {
+      const segments = new Map([["dispatch", planted]]);
+      expect(new SeveritySplit(segments, lens).branchPointers()).toEqual(["dispatch"]);
     }
   });
 });

@@ -107,7 +107,7 @@ none
 procedure 的 SKILL.md 不再把判据指向派发 prompt 的 body，也不再数问句；它把「该类型走哪些面」交给自己的分支文件，并保留两种模式、三个面、七形目录、十二义务、invariants 与 digraph。
 
 #### Files
-packages/kairos/skills/cdd-docs-review/SKILL.md
+packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/tests/self-review-obligations.test.ts（分工轴的那条臂的落点：两处严重度来源只指 prompt 的共享校准，lens 词只在各类型的分支文件里声明）
 
 #### Consumes
 规格 §2.3 · §2.4 · §2.5 · 评审 2 的 W7（「十一问」的数是五处：正文四处加 front-matter 一处）· 评审 1 的 B4（七处悬空指称）

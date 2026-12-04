@@ -93,16 +93,24 @@ test("grep sweep: subagent-driven-development in non-vendor code → 0 hits", ()
 // The consumer-surface purity sweep: the shipped skill prose names what a consumer TYPES,
 // never the module that implements it (a consumer installs a package; it has no
 // `packages/cdd-engine/src/`). Three internal-name shapes are pinned at zero — an engine
-// source path (`surface/render/route.ts`, `run/advance/lifecycle.ts`), a registry name
-// (`CLI_COMMANDS`, `CommandScope`), and an engine class followed by a member marker
-// (`Cli#heldReport`, `InFlight.inspect`). The first two are the delivery gate; the third is
-// a forward guard — the shipped prose carries no member marker today, so a hit means one
-// was just introduced. Prose about code — `implement`, a flag, a rendered line — is the
-// form the gate asks for and never matches.
+// source path in any of the engine's four slices (`surface/render/route.ts`,
+// `run/advance/lifecycle.ts`, `env/process/lock.ts`, `docs/grammar/doc-body.ts`) plus the
+// `src/`-rooted form that names the composition root (`src/bin.ts`), a registry name
+// (`CLI_COMMANDS`, `CommandScope`), and an engine class followed by a `#` member marker
+// (`Cli#heldReport`). Source paths and registry names are the delivery gate; the member
+// marker is a forward guard — the shipped prose carries none today, so a hit means one was
+// just introduced. The marker shape admits `#` only: a dotted `Class.member` cannot be told
+// apart from a file name or a product name (`README.md`, `SKILL.md`, `Node.js`), and a guard
+// that cries wolf on legitimate prose gets weakened instead of read. Prose about code —
+// `implement`, a flag, a rendered line — is the form the gate asks for and never matches.
 test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", () => {
-  const pathShape =
-    "surface/[a-z/]+\\.ts|run/[a-z/]+\\.ts|src/[a-z/]+\\.ts|CLI_COMMANDS|CommandScope";
-  const memberShape = "[A-Z][A-Za-z0-9]+[#.][a-z][A-Za-z0-9]*";
+  // The path class admits every character the engine's own file names use: the hyphens
+  // (`doc-body.ts`, `child-runner.ts`) and underscores are why `[a-z/]` would leave two of the
+  // four slices and both root files unreachable.
+  const sourceShape = "(surface|run|env|docs)/[-a-z0-9/_]+\\.ts|src/[-a-z0-9/_]+\\.ts";
+  const registryShape = "CLI_COMMANDS|CommandScope";
+  const memberShape = "[A-Za-z][A-Za-z0-9]*#[a-z][A-Za-z0-9]*";
+  const internalShape = `${sourceShape}|${registryShape}|${memberShape}`;
   const hits = (expr: string): number =>
     parseInt(
       execSync(
@@ -117,23 +125,35 @@ test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", 
   // The scan set is live: six shipped SKILL.md files answer this control, so a zero below is
   // the prose's zero and not an empty scan.
   expect(hits("implement")).toBeGreaterThanOrEqual(6);
-  expect(hits(pathShape), `engine source paths and registry names: ${hits(pathShape)} hits`).toBe(
-    0,
-  );
-  expect(hits(memberShape), `engine class + member markers: ${hits(memberShape)} hits`).toBe(0);
-  // The shapes separate an internal name from prose: the same expressions match the bytes
-  // the gate exists for, and leave the consumer form (`implement`, `--dry-run`) alone.
-  for (const sample of ["`surface/commands/declare.ts`", "`CommandScope`", "`Cli#heldReport`"]) {
-    expect(
-      new RegExp(pathShape).test(sample) || new RegExp(memberShape).test(sample),
-      `the sweep must catch ${sample}`,
-    ).toBe(true);
+  expect(hits(internalShape), `engine-internal names: ${hits(internalShape)} hits`).toBe(0);
+  // The shapes separate an internal name from prose: every expression matches the bytes the
+  // gate exists for — one path per slice, the composition root, both registry names and the
+  // member marker — and leaves the consumer form alone along with the ordinary file and
+  // product names the dotted marker shape used to swallow.
+  const mustCatch = [
+    "`surface/commands/declare.ts`",
+    "`run/advance/lifecycle.ts`",
+    "`env/process/lock.ts`",
+    "`docs/grammar/doc-body.ts`",
+    "`src/entry-guard.ts`",
+    "`CLI_COMMANDS`",
+    "`CommandScope`",
+    "`Cli#heldReport`",
+  ];
+  for (const sample of mustCatch) {
+    expect(new RegExp(internalShape).test(sample), `the sweep must catch ${sample}`).toBe(true);
   }
-  for (const sample of ["`implement` · `review` · `fix`", "`--dry-run`"]) {
-    expect(
-      new RegExp(pathShape).test(sample) || new RegExp(memberShape).test(sample),
-      `the sweep must leave ${sample} alone`,
-    ).toBe(false);
+  const mustLeave = [
+    "`implement` · `review` · `fix`",
+    "`--dry-run`",
+    "`README.md`",
+    "`SKILL.md`",
+    "`Node.js`",
+  ];
+  for (const sample of mustLeave) {
+    expect(new RegExp(internalShape).test(sample), `the sweep must leave ${sample} alone`).toBe(
+      false,
+    );
   }
 });
 

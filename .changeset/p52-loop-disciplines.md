@@ -23,11 +23,17 @@ write authority is split.
   attempt books no row, so an absent row is a kill and not an argument against booking. The
   flows that dispatch no engine round take no ledger sentence, because they would be claiming a
   line they never write.
-- **The close condition.** `cdd-dev`, `cdd-plan` and `cdd-spec-writer` state when the loop
-  closes: a review returning no blocker closes it once its fix lands, and a round that returned
-  a blocker is followed by a confirming review after the fix — which arrives, if it arrives, as
-  the engine's `next:` naming another review, not as a verdict that the document is still wrong.
-  Each writes the condition under its own flow's subject.
+- **The close condition.** `cdd-dev`, `cdd-plan` and `cdd-spec-writer` each state the one
+  instruction that carries it — the engine's `next:` line is the only instruction, read it,
+  follow it literally, never derive the next state — and each states when its loop closes by
+  naming the outcome every judgement earns: a review carrying a blocker gets one confirming
+  review once its fix has landed; a warn-only round closes after its fix, that fix landing then
+  passing the document on; a round that raised no finding closes as it stands, with no fix round;
+  and a document edited in place during the loop makes the engine answer `doc-drift`, so that
+  document is re-reviewed first. Two departures are out of bounds: stepping past the step
+  `next:` named on the expectation that the loop is over, and running an extra round on the
+  expectation that another review is owed. Each writes the condition under its own flow's
+  subject.
 - **Why write authority is split.** `cdd-dev` I2, `cdd-plan` I3 and `cdd-spec-writer`'s
   `**Write authority**` half each carry the mechanism in one sentence: an in-place edit moves
   the document's digest off the version the review recorded, so the engine answers `doc-drift`

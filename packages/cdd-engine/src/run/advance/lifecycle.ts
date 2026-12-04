@@ -504,7 +504,12 @@ export interface LineRefusal {
  *  them: the line leg refuses BEFORE the tree's occupancy is asked. One request can be refused
  *  by both — a carrier-only tree with a request the wave gate will not admit — and the order is
  *  the whole answer there: the real dispatch answers the line refusal and never reaches the
- *  occupancy, so the `--cutover` step the carrier word prescribes would sweep nothing. */
+ *  occupancy, so the `--cutover` step the carrier word prescribes would sweep nothing.
+ *
+ *  `carrier-only` is the one leg the FLAG decides rather than the gate: an absent record passes
+ *  the structure leg with or without `--cutover`, so a takeover of it is authorized already
+ *  (the carrier is the residue a takeover exists for). The leg is therefore answered only for
+ *  the UNFLAGGED tree — the shape a forecast must not claim to be free. */
 export type PreDispatchLeg =
   | { readonly kind: "line-refused"; readonly refusal: LineRefusal }
   | { readonly kind: "carrier-only" }
@@ -582,11 +587,15 @@ export class Lifecycle {
    *  this producer, so neither face can spell a different sequence — and a tree that also carries
    *  a `carrier-only` reading is answered by the line refusal on both, because the real dispatch
    *  never reaches the occupancy. The `carrier-only` arm is the occupancy's: `#dispatch` asks it
-   *  (through `occupy`), which is why `advance` does not branch on it here. */
+   *  (through `occupy`), which is why `advance` does not branch on it here — and the arm is the
+   *  forecast's alone, answered only while the request carries no takeover: under `--cutover`
+   *  the same dispatch sweeps that carrier and records a round, so a preview claiming otherwise
+   *  would prescribe a flag the caller already passed. */
   preDispatchOf(frame: FrameFacts, checked: readonly CheckedRow[]): PreDispatchLeg {
     const refusal = this.lineRefusalOf(frame);
     if (refusal !== null) return { kind: "line-refused", refusal };
-    return Lifecycle.#carrierOnly(checked) ? { kind: "carrier-only" } : { kind: "go" };
+    const carrierOnly = !frame.cutover && Lifecycle.#carrierOnly(checked);
+    return carrierOnly ? { kind: "carrier-only" } : { kind: "go" };
   }
 
   /** Whether the checked face names the `carrier-only` state — the record is absent while its

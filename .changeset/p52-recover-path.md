@@ -19,8 +19,9 @@ dispatch refusal and the preview read one answer.
 - **The killed attempt is counted, not booked.** `Ledger#recordAbort` becomes the one writer of
   `harnessAbortCount`, called from the takeover path before the child starts; the killed attempt
   books no `waves` row, exactly like a refusal does — a round is booked when `occupy` returns
-  `ran`, and a round killed by the harness returns nothing. A takeover that sweeps a residue and
-  finds no record counts nothing, because nothing was taken over.
+  `ran`, and a round killed by the harness returns nothing. The three shapes above are all
+  taken over; only the one whose record names this round is counted, which is why a carrier
+  swept with no record behind it counts nothing — no attempt was killed for the counter to book.
 - **One answer per state.** The occupancy hold's refusal (`Cli#reportHeld`) prints the stale
   word instead of the identity sentence for a dead pid, and the preview's held block
   (`Preview#heldBlock`) stops printing a `lock:` row and a takeover hint for that state: the
@@ -30,11 +31,13 @@ dispatch refusal and the preview read one answer.
   stale word has one filler (`Words#inFlightStale`), and the lock layer gains no liveness read.
   A live holder keeps its identity sentence on every face. A record that is absent while its
   carrier still stands is a state of its own: the `checked:` row prints `carrier-only` instead
-  of `free` — `free` is left for a tree no dispatch claims — so a preview over that tree takes
-  the held face and prints no `would record:` row, and the real dispatch's refusal says the same
-  thing with the flag it takes to clear the residue. Where the line leg refuses that same request,
-  the preview answers the line refusal first, the order the dispatch itself takes: the occupancy is
-  never reached, so the carrier word's `--cutover` step would sweep nothing.
+  of `free` — `free` is left for a tree no dispatch claims — so a preview over that tree without
+  `--cutover` takes the held face and prints no `would record:` row, while the same preview
+  carrying `--cutover` forecasts the sweep and the row the real dispatch does land; the real
+  dispatch's refusal says the same thing with the flag it takes to clear the residue. Where the
+  line leg refuses that same request, the preview answers the line refusal first, the order the
+  dispatch itself takes: the occupancy is never reached, so the carrier word's `--cutover` step
+  would sweep nothing.
 - **The retired promise leaves the source.** No comment in `run/gate/authority.ts` or
   `run/dispatch/` says a killed round is folded into the ledger any more, each deleted half is
   replaced by the shape that holds, and the `COUNTER_ZERO` note states the truth again now that

@@ -1237,6 +1237,32 @@ describe("the pre-dispatch refusals", () => {
     expect((await fx.run.previewOf(waveRequest())).kind).toBe("pass");
   });
 
+  it("forecasts the pass face for a carrier-only tree the request is authorized to sweep", async () => {
+    // The dead-record arm beside it reads the flag THROUGH the gate — a dead holder is refused
+    // without `--cutover`, so the structure leg answers the held face for it. A carrier-only
+    // tree cannot: an absent record passes the gate either way, so the flag is the route's own
+    // last input. ONE tree, two requests, and the flag alone picks the face — the flagged one
+    // answering what the same command really does (sweep the carrier, then record the round).
+    const fx = fixture({ takeable: true });
+    oneTaskPlan(fx);
+    const carrier = Lock.carrierOf(path.join(fx.options.workspace.root.path, InFlight.FILE));
+    mkdirSync(carrier, { recursive: true });
+    expect((await fx.run.previewOf(waveRequest())).kind).toBe("held");
+    const flagged = await fx.run.previewOf(waveRequest({ cutover: true }));
+    expect(flagged.kind).toBe("pass");
+    if (flagged.kind !== "pass") return;
+    // One reading, two routes: the `checked:` row still names the carrier on both faces, so no
+    // face of the flagged output claims the tree is `free`. What the flagged face PRINTS is the
+    // render suite's pin (the pass block carries no checked rows and no takeover step); what
+    // this arm owns is that the forecast takes that face at all.
+    const row = flagged.checked.find((checked) => checked.row === "in-flight");
+    expect(row?.reading).toEqual({ kind: "in-flight", state: "carrier-only" });
+    // The forecast is the fact, not a promise: the same request without `--dry-run` sweeps the
+    // carrier and dispatches.
+    expect((await fx.run.advance(waveRequest({ cutover: true }))).kind).toBe("dispatch");
+    expect(existsSync(carrier)).toBe(false);
+  });
+
   it("answers the line leg's refusal before a carrier on a tree that carries both", async () => {
     // One request can be refused by both legs at once: the carrier stands with no record behind
     // it, and the line leg refuses this batch. The real dispatch answers the LINE refusal and

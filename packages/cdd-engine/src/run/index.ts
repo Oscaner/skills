@@ -455,10 +455,13 @@ export type PreviewOutcome =
       readonly refs: string;
     }
   /** The in-flight gate holds the tree, OR the tree carries a `carrier-only` reading — a record
-   *  absent while its carrier still stands. The two producers share this variant because they
-   *  share one answer (`--dry-run` writes nothing, and the tree is claimed either way), but only
-   *  the first refuses: the second passes the structure leg (there is no holder to refuse), so
-   *  `verdict` and the gate's name are absent on that path and nothing may read them. */
+   *  absent while its carrier still stands — and the request carries no takeover. The two
+   *  producers share this variant because they share one answer (`--dry-run` writes nothing, and
+   *  the tree is claimed either way), but only the first refuses: the second passes the structure
+   *  leg (there is no holder to refuse), so `verdict` and the gate's name are absent on that path
+   *  and nothing may read them. Under `--cutover` even that second answer is gone: the carrier is
+   *  residue a takeover exists for, so the flag alone decides the route and the forecast takes the
+   *  pass face the same command really takes. */
   | {
       readonly kind: "held";
       readonly state: InFlightState;
@@ -753,10 +756,11 @@ export class Run {
     // will not admit is answered by that refusal even when it also carries a `carrier-only`
     // reading — the `--cutover` step that word prescribes would sweep nothing there. The
     // `carrier-only` reading itself passes the structure leg (there is no holder to refuse) but
-    // the tree is not free, so the preview routes it to the held face and `would record:` never
-    // claims a tree something still holds. Both arms read on the checked face the gate just
-    // produced, never on the occupancy a second time, so the route and the `checked:` row cannot
-    // name different states.
+    // the tree is not free, so the preview routes it to the held face — while the request carries
+    // no takeover. Under `--cutover` the same dispatch sweeps that carrier and records a round,
+    // so that tree takes the pass face and `would record:` is claimed exactly where it lands.
+    // Every arm reads on the checked face the gate just produced, never on the occupancy a second
+    // time, so the route and the `checked:` row cannot name different states.
     const stage = this.#lifecycle.preDispatchOf(frame, verdict.checked);
     if (stage.kind === "line-refused") {
       return {

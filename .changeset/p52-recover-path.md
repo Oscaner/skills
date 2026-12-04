@@ -8,10 +8,10 @@ dispatch refusal and the preview read one answer.
 - **The takeover is wired, not rebuilt.** The gate's authorization threads through `occupy` to
   `InFlight`'s existing stale takeover, so a dispatch carrying `--cutover` over a record whose
   holder is gone clears the carrier through `Lock.discardCarrier()` and proceeds; without the
-  flag the same record is still refused. The record whose holder is gone is one of three shapes
+  flag the same record is still refused. The record whose holder is gone is one of the shapes
   the takeover already closed on — a dead pid, an unreadable record with its carrier still on
-  disk, a carrier left with no record behind it — and all three are taken over now. What is
-  threaded is the authorization, never the bare flag: `occupy` receives two named answers,
+  disk, a carrier left with no record behind it — and every one of them is taken over now. What
+  is threaded is the authorization, never the bare flag: `occupy` receives two named answers,
   `authorized` and `booksAbort`. `authorized` is liveness alone — this record is not a live
   holder — so a dead record naming another round is taken over as well; `booksAbort` is
   identity, so only a takeover of this round's own killed attempt increments

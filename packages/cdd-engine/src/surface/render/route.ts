@@ -397,7 +397,11 @@ export class RouteRenderer {
   }
 
   /** The closed held row — the checked face's own word, filled with the pid the verdict's
-   *  reading carries. A verdict that names no holder reads the free sentence. */
+   *  reading carries. A verdict that names no holder reads the `carrier-only` word when the
+   *  lock carrier still stands and the free sentence when nothing claims the tree. The absent
+   *  arm has no production input today (the gate answers `reason: "held"` only for a held or
+   *  corrupt reading); it follows the projection anyway so that whoever gives it an input
+   *  cannot answer `free` for a tree the same output's `checked:` row calls `carrier-only`. */
   static #heldRow(words: Words, verdict: PreFlightVerdict): string {
     const inFlight = words.checkedWords().inFlight;
     const holding = verdict.holding;
@@ -406,7 +410,7 @@ export class RouteRenderer {
     if (holding.kind === "corrupt") {
       return holding.locked ? inFlight.corruptLocked : inFlight.corruptUnlocked;
     }
-    return inFlight.free;
+    return holding.locked ? inFlight.carrierOnly : inFlight.free;
   }
 
   /** One declared flag's spelling (`--<key>` when the channel declares no row). */

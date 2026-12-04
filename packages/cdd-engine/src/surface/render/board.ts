@@ -158,8 +158,9 @@ export class BoardView {
 
   /** The tree fact block — occupancy, orphans, crashed rounds, the standing refusal. The
    *  block is set off from the document rows by one blank column whenever it carries more
-   *  than the free occupancy sentence: a held or corrupt lock, an orphan, a crashed round or
-   *  a standing refusal each open the block, so the reader sees where the facts end. */
+   *  than the free occupancy sentence: a held or corrupt lock, a lock carrier whose record is
+   *  gone, an orphan, a crashed round or a standing refusal each open the block, so the
+   *  reader sees where the facts end. */
   #factRows(value: BoardValue): readonly string[] {
     const rows: string[] = [];
     const occupancy = value.rows.find((row) => row.kind === "in-flight");
@@ -167,8 +168,11 @@ export class BoardView {
       rows.push(this.#inFlightRow(occupancy.state));
     }
     // A dead or live holder occupies the tree exactly like an orphan or a crash does, so it
-    // opens the block too; only the `absent` state prints the free sentence inside the flow.
-    const held = occupancy !== undefined && occupancy.state.kind !== "absent";
+    // opens the block too — and so does a lock carrier whose record is gone: something claims
+    // the tree either way. Only the state with no holder and no carrier prints the free
+    // sentence inside the flow.
+    const held =
+      occupancy !== undefined && (occupancy.state.kind !== "absent" || occupancy.state.locked);
     const facts = value.facts;
     for (const orphan of facts.orphans) {
       const row = this.#words.boardWords().facts.orphan;
@@ -190,11 +194,14 @@ export class BoardView {
     return more ? [...rows, BLANK] : rows;
   }
 
-  /** The occupancy row — the holder's identity, the corrupt shapes, or the free sentence.
-   *  A DEAD holder adds the takeover hint the in-flight family's own renderer chooses. */
+  /** The occupancy row — the holder's identity, the corrupt shapes, the `carrier-only` word
+   *  when the lock carrier stands with no record behind it, or the free sentence. A DEAD
+   *  holder adds the takeover hint the in-flight family's own renderer chooses. */
   #inFlightRow(state: InFlightState): string {
     const checked = this.#words.checkedWords().inFlight;
-    if (state.kind === "absent") return `  in-flight: ${checked.free}`;
+    if (state.kind === "absent") {
+      return `  in-flight: ${state.locked ? checked.carrierOnly : checked.free}`;
+    }
     if (state.kind === "corrupt") {
       const inFlight = this.#words.inFlightWords();
       return `  in-flight: ${state.locked ? inFlight.corruptLocked : inFlight.corruptUnlocked}`;

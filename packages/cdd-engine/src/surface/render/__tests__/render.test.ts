@@ -609,6 +609,17 @@ describe("the route face — one assembly point", () => {
     expect(route.refusalBody(held, "a dispatch is in flight — the filled report")).toBe(
       "in-flight · a dispatch is in flight — the filled report",
     );
+    // The absent arm has no production input today — the gate names `reason: "held"` only for a
+    // held or corrupt reading — and it reads the same projection anyway: a lock carrier whose
+    // record is gone answers the `carrier-only` row, never the free sentence the `checked:` row
+    // in the same output contradicts.
+    const carrierOnly: PreFlightVerdict = { ...held, holding: { kind: "absent", locked: true } };
+    expect(route.refusalBody(carrierOnly)).toBe(
+      `in-flight · ${words.checkedWords().inFlight.carrierOnly}`,
+    );
+    // Its neighbour, one fact apart: a tree with no carrier at all keeps the free sentence.
+    const unlocked: PreFlightVerdict = { ...held, holding: { kind: "absent", locked: false } };
+    expect(route.refusalBody(unlocked)).toBe(`in-flight · ${words.checkedWords().inFlight.free}`);
     const graph: PreFlightVerdict = {
       ok: false,
       gate: "graph",
@@ -823,6 +834,30 @@ describe("the board", () => {
     expect(corrupt[2]).toContain("in-flight:");
     expect(corrupt[3]).toBe("");
     expect(corrupt[4]).toContain("plan");
+  });
+
+  it("tells a standing carrier apart from no residue — two trees, two byte sets", () => {
+    // The same tree, one `locked` fact apart. A record absent while its carrier stands may not
+    // render as the free sentence: the operator would read the tree as dispatchable and the
+    // very next dispatch is refused with the checked face's `carrier-only` word. The judgement
+    // below is the byte DIFFERENCE between the two trees, never one sentence appearing.
+    const rows = (locked: boolean): readonly string[] =>
+      board.render(
+        boardValue({
+          rows: [{ kind: "in-flight", state: { kind: "absent", locked } }, docRow("plan")],
+        }),
+      );
+    const carrier = rows(true);
+    const free = rows(false);
+    expect(carrier).not.toEqual(free);
+    const checked = words.checkedWords().inFlight;
+    expect(carrier[2]).toBe(`  in-flight: ${checked.carrierOnly}`);
+    expect(free[2]).toBe(`  in-flight: ${checked.free}`);
+    // The residue opens the fact block exactly as a dead record does; the free row stays in
+    // the document flow.
+    expect(carrier[3]).toBe("");
+    expect(carrier[4]).toContain("plan");
+    expect(free[3]).toContain("plan");
   });
 
   it("prints no artifact row on a tree with no observation, switch or no switch", () => {

@@ -4,8 +4,9 @@
 //   · the refusal sets — the stations ARE the gate's own set (members of its row set,
 //     never a set beside it), every named reason has its row, and the two rows that ARE an
 //     in-flight word (`held`, `corrupt-record`) reference the family rather than repeat it;
-//   · the `checked:` face — the five in-flight state rows, and the fourth state NOT among
-//     them (it renders through the in-flight family instead);
+//   · the `checked:` face — the in-flight state rows by NAME (every member of
+//     `CheckedWords.inFlight`, never a count that would drift from the set), and the fourth
+//     state NOT among them (it renders through the in-flight family instead);
 //   · the capsule — three slots, the two line labels, the fixed slot order, and the
 //     disposition summary template filling to its own shape;
 //   · one spelling only — a sentence this table owns may appear NOWHERE else under `src/`

@@ -48,7 +48,9 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 #### 2.1 digraph
 - `cdd-docs-review` 的 digraph 增加一个类型分支：`read-target` → 由 `TARGET_TYPE` 选支 → 读 `branches/` 下与该类型同名的文件 → 按该支的节点判 → `defect?` → `carry`。`wave` / `branch` 两个类型不进入本 procedure。
 - 分支选择器不是新机制：`TARGET_TYPE` 已经是 round context 的格子，`DISPATCH.review` 已经把四种文档类型指向 `kairos:cdd-docs-review`。
-- **文件名即类型**：路径 `branches/` 下与该类型同名的文件 里没有任何映射表 —— 引擎的类型名、分支文件名、round context 的格子是同一个字符串。
+- **文件名即类型**：路径 `branches/` 下与该类型同名的文件里没有任何映射表 —— 引擎的类型名、分支文件名、round context 的格子是同一个字符串。
+
+- 四份分支文件是本相位要新建的产物，今天不存在；本文点名它们是「本相位交付到哪里」，不是「树上已有」。文档契约的 `file-existence` 因此会报它们未解析，这是预期的。
 
 #### 2.2 四条分支各自是一条节点链
 - 每支的节点顺序、每个节点映射到哪个面、以及每个节点的 `Exit`，写在它自己的分支文件里。四支的第一个节点互不相同，这正是「四种类型共用一个顺序」的反面。

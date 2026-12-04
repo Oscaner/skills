@@ -49,6 +49,7 @@
 
 import {
   CRITERIA,
+  isCodeReviewKind,
   LENS_QUESTIONS,
   reviewGuideOf,
   reviewKindOf,
@@ -353,20 +354,21 @@ const REVIEW_TAIL: readonly string[] = [
  *     prompt that spelled them a second time would be a second grading table.
  */
 const reviewShell = (type: TargetType): readonly string[] => {
-  if (type !== "wave" && type !== "branch") {
+  const kind = reviewKindOf(type);
+  if (!isCodeReviewKind(kind)) {
     return [
       ...REVIEW_FRAME,
       reviewClause(DOCUMENT_CRITERIA),
-      `**Criteria — ${type}:** ${reviewGuideOf(reviewKindOf(type))}`,
+      `**Criteria — ${type}:** ${reviewGuideOf(kind)}`,
       ...REVIEW_TAIL,
     ];
   }
-  const lenses = [...new Set(LENS_QUESTIONS.forKind(type).map((row) => row.lens))];
+  const lenses = [...new Set(LENS_QUESTIONS.forKind(kind).map((row) => row.lens))];
   return [
     ...REVIEW_FRAME,
     reviewClause(CODE_CRITERIA),
     `**Lens labels:** one of \`${lenses.join(" | ")}\` — every finding MUST carry its \`lens\`.`,
-    `**Criteria — ${type}:** ${CRITERIA.textOf(type)}`,
+    `**Criteria — ${type}:** ${CRITERIA.textOf(kind)}`,
     ...REVIEW_TAIL,
   ];
 };

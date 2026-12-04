@@ -29,7 +29,7 @@ The document face's review procedure — one pass from the target to its termina
 10. `overall-acceptance` — Is an acceptance cell undecidable when the phase closes?
 11. `overall-boundary` — Is a non-goal drawn so loosely that it filters nothing?
 
-**The self-check obligations** — the obligation ids, the checklist an author-side run holds itself to. The body of each lives in the engine's registry (`SELF_REVIEW_OBLIGATIONS`) and is not repeated here; the question beside an id is what the id asks in this procedure's own words:
+**The self-check obligations** — the obligation ids, the checklist an author-side run holds itself to. The question beside an id is what the id asks in this procedure's own words:
 
 - `evidence-before-assertion` — did I run it and read its whole output, or am I reporting an intention?
 - `two-axis-self-check` — does this hold against both the repository's existing standard and the document it was authored from?

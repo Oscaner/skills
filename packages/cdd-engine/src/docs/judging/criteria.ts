@@ -217,8 +217,9 @@ export const RUBRIC_SLOTS = { artifact: "{artifact}", audience: "{audience}" } a
  *  `counterExample`, tiers in order), so the table is the only corpus of tier prose. */
 export const SEVERITY_RUBRIC = `${RUBRIC_PREAMBLE} ${CriteriaTiers.render()} ${CALIBRATION_TAIL}`;
 
-/** The reviewed kinds the criteria bodies key on — four targets select the body of their own
- *  name, and the two spec-shaped targets share `spec`. */
+/** The kinds a review is dispatched for. Only the two code faces declare a criteria body
+ *  here; a document kind's criteria live in the review procedure's branch for its type, and
+ *  `spec` survives as the kind both spec-shaped targets resolve to. */
 export type ReviewKind = "wave" | "branch" | "plan" | "overall" | "spec";
 
 /** The declared kinds, in the order a refusal names them. */
@@ -242,8 +243,9 @@ export type CodeReviewKind = (typeof REVIEW_CODE_KINDS)[number];
 export const isCodeReviewKind = (kind: ReviewKind): kind is CodeReviewKind =>
   REVIEW_CODE_KINDS.includes(kind as CodeReviewKind);
 
-/** The ONE target → body-kind map: the two spec-shaped document targets share the `spec`
- *  body, so a target cannot silently drift onto another target's criteria. */
+/** The ONE target → review-kind map: the two spec-shaped document targets resolve to the
+ *  `spec` kind, so a target cannot silently drift onto another target's calibration slots or
+ *  onto another target's label on the board. */
 export const reviewKindOf = (type: TargetType): ReviewKind =>
   type === "phase-spec" || type === "single-spec" ? "spec" : type;
 
@@ -257,8 +259,9 @@ export const REVIEW_BODY_TEXT: Readonly<
   overall: { artifact: "charter", audience: "phase author" },
 };
 
-/** The filled severity rubric of one criteria body — the shared fragment with that body's
- *  two slot values substituted. */
+/** The filled severity rubric of one review kind — the shared fragment with that kind's two
+ *  slot values substituted. A code face folds it into its criteria body; a document face
+ *  prints it alone, as the whole of what its prompt carries. */
 export const reviewGuideOf = (kind: ReviewKind): string => {
   const text = REVIEW_BODY_TEXT[kind];
   return SEVERITY_RUBRIC.replaceAll(RUBRIC_SLOTS.artifact, text.artifact).replaceAll(
@@ -268,11 +271,10 @@ export const reviewGuideOf = (kind: ReviewKind): string => {
 };
 
 /** One lens question row — the `(review kind, lens)` cells it answers. `reviewKinds` is
- *  multi-valued exactly where kinds share one row: the wave / branch four carry both, so
- *  their text is stored once and expanded per kind. The `question` cell is the two node
- *  faces' own prose; on the document faces the row carries only its identity and its lens,
- *  because the question is the shipped review procedure's to state — a prompt that printed
- *  it twice would be a second copy of a sentence a procedure already owns. */
+ *  multi-valued exactly where kinds share one row: the four declared rows carry both code
+ *  faces, so their text is stored once and expanded per kind. Every row here is a code-face
+ *  row and carries its `question`; a document kind's questions live in the review
+ *  procedure's branch for its type, so no row bears a document kind. */
 export interface LensQuestionRow {
   /** The row's stable identity — shared rows are referenced by both their kinds. */
   readonly id: string;
@@ -287,8 +289,8 @@ export interface LensQuestionRow {
   readonly face: "numbered";
 }
 
-/** The declared lens question table — wave / branch lead (shared text, one copy), then
- *  plan, spec and the charter's five. */
+/** The declared lens question table — the two code faces and nothing else: each of the four
+ *  rows answers both of them, its text stored once and expanded per kind. */
 export const LENS_QUESTION_ROWS: readonly LensQuestionRow[] = [
   {
     id: "standards-lens",

@@ -118,7 +118,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - `技能 · 承诺反转` — `Named, never listed` 与 I6 以「点名类型 · 按类型分支 · 加面要改它所属的分支」的形态存在，且两者不重复陈述同一件事。
 - `技能 · description` — front-matter description 不再给问句的数量，也不声称四种类型共享一套判据。
 - `计划 · Consumes 纪律` — 规格锚点按集合重述为可算差集的形态；纪律落在 plan 支的节点里，没有新增文档字段，也没有新增门。
-- `引擎 · 义务注册表退役` — `SELF_REVIEW_OBLIGATIONS` 从契约面移除，`docs/index.ts` 的再导出同批去掉（minor），三条以它为对象的测试与 `skill-anatomy` 里钉 id 序列的那条断言一并退役；procedure 的十二问用它自己的话成为唯一 的家，且它不再点名任何引擎内部符号。
+- `引擎 · 义务注册表退役` — `SELF_REVIEW_OBLIGATIONS` 从契约面移除，`docs/index.ts` 的再导出同批去掉（minor），三条以它为对象的测试与 `skill-anatomy` 里钉 id 序列的那条断言一并退役；procedure 的十二问用它自己的话成为唯一的家，且它不再点名任何引擎内部符号。
 - `边界 · 零机械化` — 全相位不新增任何机械门、不新增文档字段；语义面的判据全部落在散文里，且退役只发生在「两侧是同一事实的两份副本」处，标题登记表这类结构面不动。
 
 ## Rejected approaches

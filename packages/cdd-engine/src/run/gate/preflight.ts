@@ -173,9 +173,14 @@ export type DocJudgment = Pick<Documents, "judge" | "judgeLedger" | "ruleRows" |
 
 /** The held record's reading — the three states the dispatch face judged, with the record's
  *  identity cells and its own target facts. The gate re-derives neither liveness nor the
- *  record's shape: a second liveness reader is the defect the one-author rule forbids. */
+ *  record's shape: a second liveness reader is the defect the one-author rule forbids.
+ *
+ *  The `absent` arm carries `locked` because a record that never landed leaves a CARRIER
+ *  behind: with no record on disk, that carrier is the only trace of a dispatch. The two
+ *  cells are different facts — no record at all, and no record while its carrier stands — and
+ *  the checked face names the second with its own word. */
 export type InFlightReading =
-  | { readonly kind: "absent" }
+  | { readonly kind: "absent"; readonly locked: boolean }
   | { readonly kind: "corrupt"; readonly locked: boolean }
   | {
       readonly kind: "held";
@@ -189,6 +194,11 @@ export type InFlightReading =
       readonly wave: string | null;
       /** The phase workspace that holds the tree. */
       readonly slug: string;
+      /** The round's cycle, as the record names it; null when it names none. Its own filler
+       *  prints the declared `none` word for the empty cell. */
+      readonly cycle: number | null;
+      /** The round's attempt, as the record names it; null when it names none. */
+      readonly attempt: number | null;
       /** Whether the holder process is live (an unreadable start time folds to `true`). */
       readonly alive: boolean;
       /** The record's own target cells that read out missing; empty when every one stands. */
@@ -210,9 +220,12 @@ export interface PlanLedgerTarget {
   readonly facts: LedgerFacts;
 }
 
-/** The in-flight row's state word — the closed vocabulary the `checked:` face renders. */
+/** The in-flight row's state word — the closed vocabulary the `checked:` face renders.
+ *  `carrier-only` is its own word: the record is absent while its carrier still stands — not
+ *  `free` (something claims the tree) and not an unreadable record (there is no record). */
 export type InFlightWord =
   | "free"
+  | "carrier-only"
   | "held"
   | "stale"
   | "stale-target-gone"
@@ -295,9 +308,9 @@ export interface PreFlightContext {
   readonly cycle: number;
   /** The attempt the refused dispatch would have consumed. */
   readonly attempt: number;
-  /** The explicit takeover flag. It never crosses a LIVE holder: a dead record or a
-   *  corrupt-record-with-lock passes only under it. */
-  readonly recover?: boolean;
+  /** The explicit takeover flag. It never crosses a LIVE holder: a record that reads dead, an
+   *  unreadable record, and a leftover carrier with no record behind it pass only under it. */
+  readonly cutover?: boolean;
   /** The tree's occupancy reading (`run/dispatch/inflight.ts` in production). */
   readonly inflight: InFlightReading;
   /** The plan's graph when the plan read is ready; `null` off the graph faces and on a
@@ -516,7 +529,7 @@ export class PreFlight {
    *  lets a dead holder (or a corrupt record whose lock is still on disk) pass; it never
    *  crosses a live one. */
   async #inFlight(ctx: PreFlightContext, carried: RowCarried): Promise<RowStep> {
-    const reason = PreFlight.#inFlightRefusal(ctx.inflight, ctx.recover === true);
+    const reason = PreFlight.#inFlightRefusal(ctx.inflight, ctx.cutover === true);
     return {
       ran: ["in-flight" as const],
       checked: [{ row: "in-flight", reading: PreFlight.#inFlightReading(ctx.inflight) }],
@@ -670,11 +683,15 @@ export class PreFlight {
     };
   }
 
-  /** The in-flight row's checked reading — the ONE gate row that names its state. A stale
+  /** The in-flight row's checked reading — the ONE gate row that names its state. A record
+   *  that is absent while its carrier stands reads `carrier-only` (the tree is not free — a
+   *  dispatch left its mark); with no carrier behind the absence it reads `free`. A stale
    *  holder whose own target facts read out missing renders the fourth state's naked line
    *  instead of the stale sentence, so the reader sees that the target is gone. */
   static #inFlightReading(state: InFlightReading): CheckedReading {
-    if (state.kind === "absent") return { kind: "in-flight", state: "free" };
+    if (state.kind === "absent") {
+      return { kind: "in-flight", state: state.locked ? "carrier-only" : "free" };
+    }
     if (state.kind === "corrupt") {
       return { kind: "in-flight", state: state.locked ? "corrupt-locked" : "corrupt-unlocked" };
     }
@@ -690,16 +707,18 @@ export class PreFlight {
   }
 
   /** The in-flight row's refusal — the three-state judgment plus the explicit takeover flag.
-   *  A live holder is always refused (the flag never crosses "alive"); a dead holder or a
-   *  corrupt-record-with-lock passes only under `recover`; a corrupt record with no lock
-   *  behind it is no holder at all. */
-  static #inFlightRefusal(state: InFlightReading, recover: boolean): PreFlightReason | null {
+   *  A live holder is always refused (the flag never crosses "alive"); a dead holder and an
+   *  unreadable record with its lock on disk pass only under `cutover`; an unreadable record
+   *  with no lock behind it is no holder at all. An absent record passes either way — with or
+   *  without a carrier behind it the tree claims no holder, and the `carrier-only` checked word
+   *  is what tells the two absences apart. */
+  static #inFlightRefusal(state: InFlightReading, cutover: boolean): PreFlightReason | null {
     if (state.kind === "absent") return null;
     if (state.kind === "corrupt") {
-      return state.locked && !recover ? "corrupt-record" : null;
+      return state.locked && !cutover ? "corrupt-record" : null;
     }
     if (state.alive) return "held";
-    return recover ? null : "held";
+    return cutover ? null : "held";
   }
 
   /** Assemble the refusal verdict — the record's cells ride IN the verdict and are written

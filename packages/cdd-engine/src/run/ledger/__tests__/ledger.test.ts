@@ -536,6 +536,25 @@ describe("the frozen progress document", () => {
       "fix",
     ]);
   });
+
+  it("books one killed attempt on its own counter, and leaves the other three cells and the waves byte for byte", () => {
+    // The counter's own evidence: read back TWICE — through the document read and off the disk
+    // bytes — so a constant, a wrong cell or a second write that overwrote the other counters
+    // cannot pass. `waves` is compared as whole values: a write that rebuilt the rows would
+    // move them.
+    const { ledger, workspace } = fixture();
+    workspace.writeJson(Ledger.FILE, frozen());
+    ledger.recordAbort();
+    const document = ledger.read();
+    expect(document?.harnessAbortCount).toBe(1);
+    expect(document?.timeoutCount).toBe(0);
+    expect(document?.engineSelfWrittenCount).toBe(2);
+    expect(document?.engineRecoveryCount).toBe(0);
+    const raw = JSON.parse(readFileSync(workspace.resolve(Ledger.FILE), "utf8"));
+    expect(raw.harnessAbortCount).toBe(1);
+    expect(raw.engineSelfWrittenCount).toBe(2);
+    expect(raw.waves).toEqual(frozen().waves);
+  });
 });
 
 describe("the artifact identity", () => {

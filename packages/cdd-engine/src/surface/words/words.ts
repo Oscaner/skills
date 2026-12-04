@@ -218,12 +218,18 @@ export interface CheckedWords {
   readonly skipped: Readonly<Record<SkipReason, string>>;
   /** The `plan-ledger` gate row's plan-ahead info (`{count}` fill slot). */
   readonly planAhead: string;
-  /** The in-flight gate row's five state words. The fourth state (a stale holder whose
+  /** The in-flight gate row's six state words. The fourth state (a stale holder whose
    *  target is gone) does NOT ride a row of its own: it renders through
-   *  `inFlight.targetGone`, and a sixth row here would be a second spelling of it. */
+   *  `inFlight.targetGone`, and a row here would be a second spelling of it. `carrierOnly`
+   *  is a different fact, not that state's second spelling: the record is absent while its
+   *  carrier still stands, so the tree is neither free nor unreadable. */
   readonly inFlight: Readonly<
-    Record<"free" | "held" | "stale" | "corruptLocked" | "corruptUnlocked", string>
+    Record<"free" | "carrierOnly" | "held" | "stale" | "corruptLocked" | "corruptUnlocked", string>
   >;
+  /** The takeover step the `carrier-only` row's reader may take. Its OWN cell because the
+   *  row beside it is a fact and this is advice: a face whose request already carried the
+   *  flag prints the fact alone, never the flag it just used. */
+  readonly carrierOnlyStep: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -396,9 +402,9 @@ export const FIX_DISPOSITIONS_SUMMARY = "fixed {fixed} · rejected {rejected}";
  *  sentence. Referencing them keeps one spelling per fact; a row repeated here would be a
  *  second sentence no face could print. */
 const IN_FLIGHT = {
-  held: "a dispatch is already in flight — pid {pid} · command: {command} · started: {startedAt} · running for {uptime} · wave: {wave} · slug: {slug}",
+  held: "a dispatch is already in flight — pid {pid} · command: {command} · started: {startedAt} · running for {uptime} · wave: {wave} · cycle: {cycle} · attempt: {attempt} · slug: {slug}",
   stealable:
-    "the holding process is gone — re-run the same command with --recover to take the in-flight record over",
+    "the holding process is gone — re-run the same command with --cutover to take the in-flight record over",
   targetGone: {
     lead: "the dispatch's target is gone —",
     cells: {
@@ -406,12 +412,12 @@ const IN_FLIGHT = {
       workspace: "the record's workspace directory is not on this tree",
     },
     separator: " · ",
-    takeover: "re-run the same command with --recover to take the in-flight record over",
+    takeover: "re-run the same command with --cutover to take the in-flight record over",
   },
   corruptLocked:
-    "the in-flight record is unreadable and its lock is still on disk — re-run with --recover to take it over",
+    "the in-flight record is unreadable and its lock is still on disk — re-run with --cutover to take it over",
   corruptUnlocked:
-    "the in-flight record is unreadable and no lock is left behind — re-run with --recover to take it over",
+    "the in-flight record is unreadable and no lock is left behind — re-run with --cutover to take it over",
   lockHeld:
     "held by pid {pid} · command: {command} · started: {startedAt} · wave: {wave} · slug: {slug}",
   lockOnly: "held by an unreadable in-flight record — the lock is still on disk",
@@ -509,7 +515,7 @@ export const WORDS = {
     },
     carrier: "carrier-mismatch",
     noHost: "no host harness detected (run cdd from within a supported harness)",
-    doubleGap: "cannot dispatch --recover — nothing to take over · nothing to reopen",
+    doubleGap: "cannot dispatch --cutover — nothing to take over · nothing to reopen",
   },
   checked: {
     heading: "checked:",
@@ -527,11 +533,13 @@ export const WORDS = {
     planAhead: "plan-ledger: info (plan leads ledger by {count} tasks)",
     inFlight: {
       free: "free — no dispatch holds this tree",
+      carrierOnly: "carrier-only — the lock carrier stands with no record behind it",
       held: "held — pid {pid}",
-      stale: "stale holder — pid {pid} (re-run with --recover to take over)",
+      stale: "stale holder — pid {pid} (re-run with --cutover to take over)",
       corruptLocked: "unreadable record — lock on disk",
       corruptUnlocked: "unreadable record — no lock behind",
     },
+    carrierOnlyStep: "(re-run with --cutover to take it over)",
   },
   inFlight: IN_FLIGHT,
   summary: {
@@ -813,12 +821,15 @@ export class Words {
 
   /** The held report of one record — the single filler of the row's slots. The two instants
    *  are the injected clock's: `startedAt` formatted, `uptime` the holder process's age in
-   *  whole minutes. */
+   *  whole minutes. The round cells take the declared `none` word when the record names no
+   *  round — the same answer the wave cell gives, never a printed `null`. */
   inFlightHeld(facts: {
     readonly pid: number;
     readonly command: string;
     readonly startedAt: number;
     readonly wave: string | null;
+    readonly cycle: number | null;
+    readonly attempt: number | null;
     readonly slug: string;
   }): string {
     const uptimeMinutes = Math.max(0, Math.floor((this.#clock.now() - facts.startedAt) / 60_000));
@@ -828,7 +839,28 @@ export class Words {
       .replace("{startedAt}", this.#clock.isoOf(facts.startedAt))
       .replace("{uptime}", `${uptimeMinutes}m`)
       .replace("{wave}", facts.wave ?? "none")
+      .replace("{cycle}", String(facts.cycle ?? "none"))
+      .replace("{attempt}", String(facts.attempt ?? "none"))
       .replace("{slug}", facts.slug);
+  }
+
+  /** The absent record's word — the ONE selector of the absence sentence. A record that is
+   *  absent while its carrier still stands is NOT free (something claims the tree), so the
+   *  three faces that print an absence — the route's held row, the board's `in-flight:` row and
+   *  the CLI's held report — ask here instead of spelling the choice a fourth time. The
+   *  takeover step is appended only while the request carried no takeover: the row states the
+   *  fact, the step is advice, and the caller holding the flag decides whether to give it — a
+   *  face that already passed `--cutover` never prescribes the flag it just used. */
+  inFlightAbsence(locked: boolean, takeoverAuthorized = false): string {
+    const { carrierOnly, free } = WORDS.checked.inFlight;
+    if (!locked) return free;
+    return takeoverAuthorized ? carrierOnly : `${carrierOnly} ${WORDS.checked.carrierOnlyStep}`;
+  }
+
+  /** The stale holder's word — the ONE filler of the `{pid}` slot. The preview's `checked:`
+   *  row and both hold refusals read it, so one state has one sentence and one filler. */
+  inFlightStale(pid: number): string {
+    return WORDS.checked.inFlight.stale.replace("{pid}", String(pid));
   }
 
   /** The fourth state's naked line — the ONE renderer the four observation faces read. Only

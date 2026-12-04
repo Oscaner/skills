@@ -12,8 +12,10 @@
 //     are NOT in this block: a passing preview reports them on the diagnostic stream, exactly
 //     where the real dispatch reports them;
 //   · the HELD block — the header, the `lock:` row (holder · unreadable lock · free), the
-//     dead holder's takeover hint, the corrupt-lock sentence when the lock is still on
-//     disk, then the checked rows at the tail;
+//     corrupt-lock sentence when the lock is still on disk, then the checked rows at the tail.
+//     A record that reads out DEAD prints neither the `lock:` row nor a hint: its state is one
+//     fact, and the `checked:` face's `in-flight:` row already names it. One fact, one home —
+//     printing the state on the lock row as well would be the same sentence twice;
 //   · the BLOCKED block — the header, the refusal row, the verdict's own detail rows, then
 //     the checked rows at the tail. The row's body and details are RENDERED ELSEWHERE (the
 //     route face owns both), so a preview can never print a second wording of one refusal.
@@ -69,6 +71,14 @@ export interface PreviewPass {
   readonly refs?: string;
 }
 
+/** One refusal's two rendered cells — the body line and its detail rows, both produced by the
+ *  route face. They travel as one value because the blocked block prints them as a pair and
+ *  this file spells neither. */
+export interface PreviewRefusal {
+  readonly body: string;
+  readonly details: readonly string[];
+}
+
 /**
  * Preview — the dry-run face's three blocks. Invariant: one value renders one block, and no
  * block writes, dispatches or records (see the file's header).
@@ -101,31 +111,45 @@ export class Preview {
     ];
   }
 
-  /** The held block — the lock row, the two hints, then the checked rows at the tail. */
-  heldBlock(verb: string, state: InFlightState, checked: readonly CheckedRow[]): readonly string[] {
-    const rows = [this.#header(verb), `  lock: ${this.#lockValueOf(state)}`];
-    if (state.kind === "held" && !state.alive) {
-      rows.push(this.#words.inFlightTakeoverHint(state.targetGone));
-    }
+  /** The held block — the lock row (or none when the tree claims no holder), the corrupt-lock
+   *  sentence, then the checked rows at the tail. A record that read DEAD and a record that is
+   *  absent while its carrier stands are the same answer here: neither names a holder, so the
+   *  identity row has nothing to say and the `checked:` row speaks alone. An absence with no
+   *  carrier behind it still prints the free row — not every absence is a holder's ghost.
+   *  `takeover` is the requesting command's flag, handed to the checked tail: the rows it
+   *  produced may not prescribe a step the request already took. */
+  heldBlock(
+    verb: string,
+    state: InFlightState,
+    checked: readonly CheckedRow[],
+    takeover = false,
+  ): readonly string[] {
+    const dead =
+      (state.kind === "held" && !state.alive) || (state.kind === "absent" && state.locked);
+    const rows = [this.#header(verb)];
+    // A dead record names a holder that is gone: the identity row and the takeover hint say the
+    // same thing the `checked:` row says, so neither is printed here.
+    if (!dead) rows.push(`  lock: ${this.#lockValueOf(state)}`);
     if (state.kind === "corrupt" && state.locked)
       rows.push(this.#words.inFlightWords().corruptLocked);
-    return [...rows, ...this.#route.checkedBlock(checked)];
+    return [...rows, ...this.#route.checkedBlock(checked, takeover)];
   }
 
   /** The blocked block — the refusal row, the verdict's detail rows, then the checked rows.
-   *  `body` and `details` arrive from the route face, which owns both. */
+   *  `body` and `details` arrive as ONE value from the route face, which owns both; `takeover`
+   *  travels to the checked tail the same way it does through the held block. */
   blockedBlock(
     verb: string,
-    body: string,
-    details: readonly string[],
+    refusal: PreviewRefusal,
     checked: readonly CheckedRow[],
+    takeover = false,
   ): readonly string[] {
     const row = this.#words.refusalWords();
     return [
       this.#header(verb),
-      `  ${row.token}${row.gap}${body}`,
-      ...details,
-      ...this.#route.checkedBlock(checked),
+      `  ${row.token}${row.gap}${refusal.body}`,
+      ...refusal.details,
+      ...this.#route.checkedBlock(checked, takeover),
     ];
   }
 

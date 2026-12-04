@@ -174,7 +174,7 @@ const NO_FACTS: BoardFacts = { orphans: [], crashed: [], refusal: { kind: "absen
 const boardValue = (over: Partial<BoardValue> = {}): BoardValue => ({
   slug: "p9",
   rows: [
-    { kind: "in-flight", state: { kind: "absent" } },
+    { kind: "in-flight", state: { kind: "absent", locked: false } },
     { kind: "next", hop: FIX_HOP },
     docRow("plan"),
   ],
@@ -595,6 +595,8 @@ describe("the route face — one assembly point", () => {
         startedAt: 0,
         wave: "1",
         slug: "p9",
+        cycle: 1,
+        attempt: 1,
         alive: true,
         targetGone: [],
       },
@@ -607,6 +609,15 @@ describe("the route face — one assembly point", () => {
     expect(route.refusalBody(held, "a dispatch is in flight — the filled report")).toBe(
       "in-flight · a dispatch is in flight — the filled report",
     );
+    // The absent arm has no production input today — the gate names `reason: "held"` only for a
+    // held or corrupt reading — and it reads the same projection anyway: a lock carrier whose
+    // record is gone answers the `carrier-only` row, never the free sentence the `checked:` row
+    // in the same output contradicts.
+    const carrierOnly: PreFlightVerdict = { ...held, holding: { kind: "absent", locked: true } };
+    expect(route.refusalBody(carrierOnly)).toBe(`in-flight · ${words.inFlightAbsence(true)}`);
+    // Its neighbour, one fact apart: a tree with no carrier at all keeps the free sentence.
+    const unlocked: PreFlightVerdict = { ...held, holding: { kind: "absent", locked: false } };
+    expect(route.refusalBody(unlocked)).toBe(`in-flight · ${words.checkedWords().inFlight.free}`);
     const graph: PreFlightVerdict = {
       ok: false,
       gate: "graph",
@@ -620,7 +631,7 @@ describe("the route face — one assembly point", () => {
   });
 
   it("renders the no-row verdict as the declared double-gap sentence, never `undefined`", () => {
-    // The double-gap takeover — `--recover` on a clean tree with no record to take over and no
+    // The double-gap takeover — `--cutover` on a clean tree with no record to take over and no
     // reopen request. The structure leg PASSED, so the verdict carries no row: a LEGAL input,
     // which is why `undefined` is a declared arm of the row read rather than a default.
     const doubleGap: PreFlightVerdict = { ok: true, order: ["tree-clean"], checked: [] };
@@ -628,7 +639,7 @@ describe("the route face — one assembly point", () => {
     // The word table owns the whole sentence (the `cdd <verb>:` anchor belongs to the
     // surface's `cdd <verb>:` branch, so the cell starts at the command word).
     expect(body).toBe(words.refusalWords().doubleGap);
-    expect(body.startsWith("cannot dispatch --recover")).toBe(true);
+    expect(body.startsWith("cannot dispatch --cutover")).toBe(true);
     expect(body).not.toContain("undefined");
     // The NEIGHBOUR arm: a verdict that carries a row keeps its own row bytes and never takes
     // this cell — a row that refused is not a takeover the tree could not authorize.
@@ -721,7 +732,7 @@ describe("the board", () => {
     const notes = ["the guard is missing", "the guard is missing twice"];
     const value = boardValue({
       rows: [
-        { kind: "in-flight", state: { kind: "absent" } },
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
         waveRow([1], false, true, [round({ op: "review", notes })]),
       ],
     });
@@ -787,7 +798,7 @@ describe("the board", () => {
     expect(rows[index("crashed:") + 1]).toBe("");
     const occupancyOnly = board.render(
       boardValue({
-        rows: [{ kind: "in-flight", state: { kind: "absent" } }, docRow("plan")],
+        rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }, docRow("plan")],
       }),
     );
     expect(occupancyOnly[2]).toContain("in-flight:");
@@ -821,6 +832,30 @@ describe("the board", () => {
     expect(corrupt[2]).toContain("in-flight:");
     expect(corrupt[3]).toBe("");
     expect(corrupt[4]).toContain("plan");
+  });
+
+  it("tells a standing carrier apart from no residue — two trees, two byte sets", () => {
+    // The same tree, one `locked` fact apart. A record absent while its carrier stands may not
+    // render as the free sentence: the operator would read the tree as dispatchable and the
+    // very next dispatch is refused with the checked face's `carrier-only` word. The judgement
+    // below is the byte DIFFERENCE between the two trees, never one sentence appearing.
+    const rows = (locked: boolean): readonly string[] =>
+      board.render(
+        boardValue({
+          rows: [{ kind: "in-flight", state: { kind: "absent", locked } }, docRow("plan")],
+        }),
+      );
+    const carrier = rows(true);
+    const free = rows(false);
+    expect(carrier).not.toEqual(free);
+    const checked = words.checkedWords().inFlight;
+    expect(carrier[2]).toBe(`  in-flight: ${words.inFlightAbsence(true)}`);
+    expect(free[2]).toBe(`  in-flight: ${checked.free}`);
+    // The residue opens the fact block exactly as a dead record does; the free row stays in
+    // the document flow.
+    expect(carrier[3]).toBe("");
+    expect(carrier[4]).toContain("plan");
+    expect(free[3]).toContain("plan");
   });
 
   it("prints no artifact row on a tree with no observation, switch or no switch", () => {
@@ -903,7 +938,7 @@ describe("the board", () => {
     };
     const value = boardValue({
       rows: [
-        { kind: "in-flight", state: { kind: "absent" } },
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
         docRow("overall", {
           doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
           rounds: [round({ op: "review" })],
@@ -946,7 +981,7 @@ describe("the board", () => {
       .renderProgram(
         boardValue({
           rows: [
-            { kind: "in-flight", state: { kind: "absent" } },
+            { kind: "in-flight", state: { kind: "absent", locked: false } },
             docRow("overall", {
               doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
             }),
@@ -967,7 +1002,7 @@ describe("the board", () => {
       .renderProgram(
         boardValue({
           rows: [
-            { kind: "in-flight", state: { kind: "absent" } },
+            { kind: "in-flight", state: { kind: "absent", locked: false } },
             docRow("overall", {
               doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
             }),
@@ -984,7 +1019,7 @@ describe("the board", () => {
     const two = board.render(
       boardValue({
         rows: [
-          { kind: "in-flight", state: { kind: "absent" } },
+          { kind: "in-flight", state: { kind: "absent", locked: false } },
           waveRow([1], true, false),
           waveRow([2], false, false),
         ],
@@ -999,7 +1034,7 @@ describe("the board", () => {
     const passed = board.render(
       boardValue({
         rows: [
-          { kind: "in-flight", state: { kind: "absent" } },
+          { kind: "in-flight", state: { kind: "absent", locked: false } },
           waveRow([1], false, true),
           waveRow([2], true, false),
         ],
@@ -1009,7 +1044,7 @@ describe("the board", () => {
     expect(passed).toContain(`           W2 {2}  ${markers.current}`);
     // A tree with no wave line prints the absence, never nothing at all.
     const none = board.render(
-      boardValue({ rows: [{ kind: "in-flight", state: { kind: "absent" } }] }),
+      boardValue({ rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }] }),
     );
     expect(none).toContain(`  wave     ${words.boardWords().absent}`);
   });
@@ -1018,7 +1053,7 @@ describe("the board", () => {
     const rows = board.render(
       boardValue({
         rows: [
-          { kind: "in-flight", state: { kind: "absent" } },
+          { kind: "in-flight", state: { kind: "absent", locked: false } },
           { kind: "next", hop: FIX_HOP },
           docRow("overall", {
             doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
@@ -1293,8 +1328,8 @@ describe("the preview", () => {
     expect(withOrphans[0]).toBe(bare[0]);
   });
 
-  it("renders the held block's three lock facts and the dead holder's hint", () => {
-    const free = preview.heldBlock("implement", { kind: "absent" }, []);
+  it("renders the lock row for a live holder and leaves a dead record to the checked face", () => {
+    const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
     expect(free[2]).toBe("checked:");
     const held = preview.heldBlock(
@@ -1304,18 +1339,33 @@ describe("the preview", () => {
     );
     expect(held[1]).toBe(`  lock: ${words.inFlightLock(holder())}`);
     expect(held).toHaveLength(3);
+    // A DEAD record prints neither the identity row nor a hint: one state, one home — the
+    // `checked:` face's `in-flight:` row names it (and it is printed unconditionally, so the
+    // title alone is left with no rows checked). The fourth state rides the same row's own
+    // reading, so the block is byte-identical whether a target fact is missing or not.
     const dead = preview.heldBlock(
       "implement",
       { kind: "held", record: holder(), alive: false, targetGone: [] },
       [],
     );
-    expect(dead[2]).toBe(words.inFlightWords().stealable);
+    expect(dead).toEqual(["cdd implement: preview (no repo changes)", "checked:"]);
     const gone = preview.heldBlock(
       "implement",
       { kind: "held", record: holder(), alive: false, targetGone: ["plan"] },
       [],
     );
-    expect(gone[2]).toBe(words.inFlightTargetGone(["plan"]));
+    expect(gone).toEqual(dead);
+  });
+
+  it("prints no identity row for a record absent while its carrier stands — and the free row without one", () => {
+    // The tree claims no HOLDER either way, so the identity row has nothing to name; the two
+    // absences still differ. With the carrier on disk the block is byte-identical to a dead
+    // record's — the lock row would name a holder that does not exist — while a bare absence
+    // prints the free row: not every absence is a holder's ghost.
+    const carrierOnly = preview.heldBlock("implement", { kind: "absent", locked: true }, []);
+    expect(carrierOnly).toEqual(["cdd implement: preview (no repo changes)", "checked:"]);
+    const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
+    expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
   });
 
   it("appends the corrupt-lock sentence after the lock row when the lock is still on disk", () => {
@@ -1340,8 +1390,7 @@ describe("the preview", () => {
     };
     const rows = preview.blockedBlock(
       "review",
-      route.refusalBody(verdict),
-      route.refusalDetails(verdict),
+      { body: route.refusalBody(verdict), details: route.refusalDetails(verdict) },
       verdict.checked,
     );
     expect(rows[0]).toBe("cdd review: preview (no repo changes)");
@@ -1354,11 +1403,15 @@ describe("the preview", () => {
     const checked: readonly CheckedRow[] = [{ row: "tree-clean", reading: { kind: "ran" } }];
     const block = route.checkedBlock(checked);
     expect(
-      preview.heldBlock("implement", { kind: "absent" }, checked).slice(-block.length),
+      preview
+        .heldBlock("implement", { kind: "absent", locked: false }, checked)
+        .slice(-block.length),
     ).toEqual(block);
-    expect(preview.blockedBlock("implement", "body", [], checked).slice(-block.length)).toEqual(
-      block,
-    );
+    expect(
+      preview
+        .blockedBlock("implement", { body: "body", details: [] }, checked)
+        .slice(-block.length),
+    ).toEqual(block);
   });
 });
 

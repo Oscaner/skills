@@ -152,9 +152,11 @@ export interface RoundRecordInit {
   readonly docGrowth?: RoundDocGrowth;
 }
 
-/** The progress document's four counter cells — the frozen key set at zero. This tree
- *  increments none of them; they ride through a read/write pair untouched so a document the
- *  shipped engine wrote keeps its own bookkeeping. */
+/** The progress document's four counter cells — the frozen key set at zero. This phase gives
+ *  `harnessAbortCount` its one writer (`recordAbort`): a killed attempt is counted on the
+ *  takeover path, before the child exists. The other three counters still ride through a
+ *  read/write pair untouched, so a document the shipped engine wrote keeps its own
+ *  bookkeeping. */
 export const COUNTER_ZERO = {
   timeoutCount: 0,
   engineSelfWrittenCount: 0,
@@ -348,6 +350,15 @@ export class Ledger {
   /** The empty document — a fresh session's starting point, in the frozen fixed key set. */
   empty(): LedgerDocument {
     return { ...COUNTER_ZERO, waves: [] };
+  }
+
+  /** Book one killed attempt — the one writer of `harnessAbortCount`. The increment rides the
+   *  SAME document read and the SAME write point every other writer uses, so a tree's own
+   *  bookkeeping cells and its waves survive the write byte for byte: a second write point
+   *  here would overwrite whatever the body of a round had just written. */
+  recordAbort(): void {
+    const document = this.read() ?? this.empty();
+    this.#write({ ...document, harnessAbortCount: document.harnessAbortCount + 1 });
   }
 
   /** The ledger's ONE write point: the atomic write of the whole document. */

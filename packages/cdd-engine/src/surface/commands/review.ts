@@ -40,7 +40,7 @@ export class ReviewCommand {
       ...(parsed.args.tasks === undefined ? {} : { tasks: parsed.args.tasks }),
       ...(parsed.args.plan === undefined ? {} : { plan: parsed.args.plan }),
       ...(parsed.args.spec === undefined ? {} : { spec: parsed.args.spec }),
-      ...(parsed.args.recover === "true" ? { recover: true } : {}),
+      ...(parsed.args.cutover === "true" ? { cutover: true } : {}),
     };
   }
 }

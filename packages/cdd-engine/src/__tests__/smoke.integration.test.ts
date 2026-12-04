@@ -22,6 +22,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { WORDS } from "../surface/words/words.ts";
 
 /** The engine package's `src` root and its entry. */
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -258,6 +259,46 @@ describe("the composed process answers the consumer's two faces", () => {
       expect(treeOf(repo)).toEqual(before);
       expect(existsSync(path.join(repo, `.kairos/cdd/${SLUG}/tasks-1-brief.md`))).toBe(false);
       expect(existsSync(path.join(repo, ".kairos"))).toBe(false);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+describe("the carrier-only forecast prescribes the takeover only where it is missing", () => {
+  it("prints the step without the flag and never with it", () => {
+    // ONE tree, two requests. The row this tree prints is the same on both (`carrier-only`),
+    // and the step that row ends with is advice — so the request that ALREADY carried the
+    // flag must not read it back. The bytes are judged, not the absence of a word: the
+    // unflagged run must carry the step sentence verbatim, the flagged one must not carry it
+    // at all, and the flagged one claims the record it would make.
+    const repo = materialize();
+    try {
+      // The tree's residue: a lock carrier whose record never landed.
+      mkdirSync(path.join(repo, ".kairos/cdd/in-flight.json.lock"), { recursive: true });
+      const { inFlight, carrierOnlyStep } = WORDS.checked;
+      const unflagged = smoke(repo, ["implement", "--tasks", "1", "--plan", PLAN, "--dry-run"]);
+      const held = `${unflagged.stdout}${unflagged.stderr}`;
+      expect(unflagged.code).toBe(1);
+      expect(held).toContain(`${inFlight.carrierOnly} ${carrierOnlyStep}`);
+      // The held face claims no record: the tree is not free, so nothing would be booked.
+      expect(held).not.toContain("would record:");
+      const flagged = smoke(repo, [
+        "implement",
+        "--tasks",
+        "1",
+        "--plan",
+        PLAN,
+        "--dry-run",
+        "--cutover",
+      ]);
+      const swept = `${flagged.stdout}${flagged.stderr}`;
+      expect(flagged.code).toBe(0);
+      expect(swept).toContain(inFlight.carrierOnly);
+      expect(swept).not.toContain(carrierOnlyStep);
+      expect(swept).toContain("would record:");
+      // A forecast is still a READ, with or without the flag: the carrier still stands.
+      expect(existsSync(path.join(repo, ".kairos/cdd/in-flight.json.lock"))).toBe(true);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }

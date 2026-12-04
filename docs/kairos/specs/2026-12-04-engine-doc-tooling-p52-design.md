@@ -47,11 +47,11 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 1.5 同一个事实，读不止一次，答案必须一致
 
-- 一个事实一个答案：记录读成**活着**时，预览的 `lock:` 行与真派发的 `held` 拒面都印身份句（`IN_FLIGHT.lockHeld` / `IN_FLIGHT.held`）；记录读成**死**时，两个面都印那一行本来就有的 `stale` 状态词（目标事实缺失时走 `IN_FLIGHT.targetGone` 的第四态），不再印一个把已死 pid 说成持有者的句子。
+- 一个事实一个答案：记录读成**活着**时，预览的 `lock:` 行印持有者身份句（`IN_FLIGHT.lockHeld`），真派发的 `held` 拒面印 `IN_FLIGHT.held`。记录读成**死**时，每一面都只说那一句它在自己那一刻能说的话，谁也不念一个已死 pid 的持有者身份：预览**不出** `lock:` 行、也**不出**接管提示行（`inFlightTakeoverHint` 那句与 stale 词说的是同一件事，同一句印在两行里正是本相位要消的那对重复），该状态只由 `checked:` 的 `in-flight:` 行承载，在整份预览输出里恰出现一次；两个真派发拒面（occupancy 的 hold 与结构腿的 `held`）印那一行本来就有的 `stale` 状态词，目标事实缺失时走 `IN_FLIGHT.targetGone` 的第四态。
 - 一个作者，各面各读一次：判活性的只有 `InFlight.inspect`（`run/dispatch/inflight.ts`）产出的那一份 `InFlightState`，没有第二个作者 —— 而这份状态被读**不止一次**，每次读的都是同一份记录：门在 `Lifecycle.advance` 开头读一次，占位在 `Lifecycle.#dispatch` 收到 `held` 之后重读一次（被拒的那一次因此报出被拒那一刻站着的记录），`InFlight.acquire` 在取锁失败时自己也重读一次（注释：「so the refusal names a holder instead of a mystery lock」）。
-- 三处选字点：预览经 `Preview.#lockValueOf`、占位自己的 hold 经 `Cli.#reportHeld` 都在 `InFlightState` 上选字；gate 的拒面经 `Cli.#heldReportOf` 在 `InFlightReading` 投影上选字（`run/gate/preflight.ts` 的类型；投影点 `AdvanceReads.#inflightOf` 在 `run/advance/reads.ts`，从那同一份状态投出；`Cli.#writeStructureBlocked` 只把它印出来）。每一处选的都是同一对 `alive` / `targetGone` 事实 —— 同一个事实被读不止一次，而两次读必须给出同一个答案。
+- 三处选字点：预览经 `Preview#heldBlock` 在 `InFlightState` 上选字（活态印 `lock:` 行，死态不印）；占位自己的 hold 经 `Cli.#heldReport` 在同一份 `InFlightState` 上选字；gate 的拒面经 `Cli.#heldReportOf` 在 `InFlightReading` 投影上选字（`run/gate/preflight.ts` 的类型；投影点 `AdvanceReads.#inflightOf` 在 `run/advance/reads.ts`，从那同一份状态投出；`Cli.#writeStructureBlocked` 只把它印出来）。每一处选的都是同一对 `alive` / `targetGone` 事实 —— 同一个事实被读不止一次，而两次读必须给出同一个答案。
 - 要保的不是「只读一次」，是「每个面读它自己那一刻的状态，且每次读都出自那个作者」：把它们合并成一次读，被拒的那一面就会印出门那一刻的记录，而另一个派发在两次读之间赢得锁、写下自己的记录 —— 拒语于是报出上一个持有者的 pid 与 slug。也不在 `Lock` 上加一个判活性的读 —— 预览根本不取锁，那条读永远答不出「记录已死而 carrier 还在」。
-- 要改的只是那几行的选字点（`Preview.#lockValueOf` 对 `inFlightLock` 的无条件调用，`Cli.#heldReport` 与 `Cli.#heldReportOf` 的 `inFlightHeld` 填充；`Cli.#writeStructureBlocked` 自己一个字段也不填），不改状态词表。
+- 要改的只是那几行的选字点：预览的块先在 `InFlightState` 上判死态（死态不印 `lock:` 行、不印提示行）；`Cli.#heldReport` 与 `Cli.#heldReportOf` 的 `inFlightHeld` 填充改为按那份投影的 `alive` / `targetGone` 选字（`Cli.#writeStructureBlocked` 自己一个字段也不填）；死态的 stale 词因此有三个填充点、却只有一个填充器 —— `Words#inFlightStale(pid)`（今日唯一现成的填法是 `RouteRenderer#inFlightWord` 的 private static 分支）。状态词表一个字节也不动，三处印出的仍是模板本来的字节。
 
 ### 2. 派发段：两个事实
 #### 2.1 代价写进那句义务
@@ -114,7 +114,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - `引擎 · 折记承诺清零` — 改后 `packages/cdd-engine/src/run/gate/authority.ts` 与 `packages/cdd-engine/src/run/dispatch/` 里不再有一句「为被杀的一轮补记一条记录」（`fold` 的其余用法各有别的意思），而 `harnessAbortCount` 的写入点仍在。
 - `引擎 · 死记录拒语` — 不带 `--recover` 的真派发只印一个答案，且那个答案是 stale（不是 `held` 念一个已死的 pid）。
 - `引擎 · 活持有者` — 带 `--recover` 仍拒；既有的「never crosses a live holder」臂不变。
-- `引擎 · 预览一句一个答案` — 记录读成死而 carrier 在时，预览的 in-flight 行不再同时说 `held` 与 `gone`；两个面各自按自己那一刻那份读的 `alive` / `targetGone` 选字，而每份读都出自同一个作者 `InFlight.inspect` —— 同一个事实被读不止一次，两份读必须给出同一个答案；锁层不新增活性读。
+- `引擎 · 预览一句一个答案` — 记录读成死而 carrier 在时，预览不出 `lock:` 行、不出接管提示行 —— 那个状态只出现在 `checked:` 的 `in-flight:` 行上，在整份输出里恰出现一次，不再同时说 `held` 与 `gone`；活记录时 `lock:` 行照旧印身份句。两个真派发拒面按同一判据选字，而每份读都出自同一个作者 `InFlight.inspect` —— 同一个事实被读不止一次，两份读必须给出同一个答案；stale 词只有一个填充器；锁层不新增活性读。
 - `六份 · 派发段` — 六份各带代价那一句；派发引擎轮的三份（`cdd-dev` · `cdd-spec-writer` · `cdd-plan`）另带账本那一句，写明读的是那一行的 `end.cause` 而不是退出码，且每句点名的线必须是这个 skill 真能记上的线 —— 板面上有行的每一种线（wave · document · branch）都得有记它的那份；不派发的三份不写账本句；六份字节不是整段复制。
 - `六份 · 读法` — 各写顺序规则（整份读一次在前、查询不是首次读），且六份都不再出现那串禁令。
 - `六份 · 恢复句不动` — `WORDS.inFlight.recovery` 三句逐字留在 skill 上，`packages/kairos/tests/recovery-wording.test.ts` 仍绿。

@@ -1265,11 +1265,17 @@ describe("the takeover as a dispatch — the gate's authorization, not the bare 
     const fx = fixture({ stale: true, reopenRequested: true });
     oneTaskPlan(fx);
     seed(fx, { cycle: 1, attempt: 1 }, true);
+    // The whole chain, end to end: the gate's leg ① reaches `occupy`, the takeover clears the
+    // carrier, and the killed attempt it took over lands on the ledger's ONE abort counter.
+    // Read back from the ledger document itself — a spy on the seam proves only that the seam was
+    // reached, not that the count landed where the next reader will look for it.
+    expect(fx.ledger.read()?.harnessAbortCount ?? 0).toBe(0);
     const outcome = await fx.run.advance(waveRequest({ recover: true }));
     expect(outcome.kind).toBe("dispatch");
     expect(fx.runner.spawns).toBe(1);
     // The carrier is the TAKEOVER's to clear — no second `rmSync` behind its back.
     expect(existsSync(carrierOf(fx))).toBe(false);
+    expect(fx.ledger.read()?.harnessAbortCount).toBe(1);
   });
 
   it("authorization false leaves the record and the carrier standing — the record is not this round's", async () => {
@@ -1296,13 +1302,15 @@ describe("the takeover as a dispatch — the gate's authorization, not the bare 
     seed(fx, { cycle: 1, attempt: 1 }, true);
     fx.runner.kills = true;
     const before = fx.ledger.read()?.waves ?? [];
+    expect(fx.ledger.read()?.harnessAbortCount ?? 0).toBe(0);
     await expect(fx.run.advance(waveRequest({ recover: true }))).rejects.toThrow(
       "the harness killed the round",
     );
-    // `waves` alone is compared: the abort count is the ONE cell the takeover writes, and it
-    // is the point of the arm that the killed attempt reaches that counter and no row.
+    // Both halves of the same fact: the killed attempt reaches the abort counter — the ONE cell
+    // the takeover writes — and books no row.
     expect(fx.ledger.read()?.waves ?? []).toEqual(before);
     expect(fx.ledger.read()?.waves ?? []).toEqual([]);
+    expect(fx.ledger.read()?.harnessAbortCount).toBe(1);
   });
 });
 

@@ -149,7 +149,7 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 六份零引擎内部名 · sweep 臂两向实跑（旧文本红、新文本绿）· `AGENTS.md` 的门声明落地 · 记录的锚点数与规格相等 · `pnpm -C packages/kairos exec vitest run` 与 `pnpm run validate` 绿
 
 #### DependsOn
-3
+4
 
 ### Task 6: 接管改判活性 · `--recover` → `--cutover`（引擎侧）
 
@@ -176,7 +176,7 @@ packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/run/gate
 `--cutover` 能接管任何死记录（含指别轮的）· 活持有者照旧拒绝且拒语报事实 · 引擎源零 `recover` · 计数只在指名本轮时 +1 · 全套绿
 
 #### DependsOn
-none
+4
 
 ### Task 7: 名字与措辞的扫描（引擎之外）
 
@@ -228,6 +228,30 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 #### DependsOn
 7
 
+### Task 9: `cdd-plan` 的一条纪律 —— 后补任务只许 append
+
+#### Objective
+把这一轮的现场写成 `cdd-plan` 的一条纪律：**一个在某波已记录之后才补上的任务，只能依赖最后一个已记录的任务**，不许 `DependsOn: none`，也不许指向更早但非最后的任务。理由不是风格 —— 层的划分是按今天的图重算的，而后补任务一旦加入更早的一层，**已闭的波就被重新包进一个新层**：`cdd board` 于是把已施工的波显示成 current（本轮现场：台账记着 `1,2` · `3` · `4` 三波，板面显示 `W1 {1,2,6} ▶`）。
+
+#### Files
+packages/kairos/skills/cdd-plan/SKILL.md
+
+#### Consumes
+规格 §3.3 · 本轮的现场（`progress.json` 的三条波键 vs 板面的三个层）
+
+#### Produces
+`cdd-plan` 的一条纪律：append-only 的依赖
+
+#### Steps
+- `cdd-plan` 的 `size?`/`write-authority` 侧补一句（落在它已有的那一面，不新增小节）：后补任务依赖最后一个已记录任务；`DependsOn: none` 留给首波的任务。**动手前先记红**：`grep -c "last recorded task" packages/kairos/skills/cdd-plan/SKILL.md` 今日 0 —— checkable: 落笔后 1
+- 同一句要写明**为什么判据抓不到**：`closed-wave-fits-depends-on-layers` 判的是「已闭的波是否**装进**某个层」，而重组后的层仍然装着它（子集关系成立）—— 所以这条只能靠写作纪律，不能靠门。
+
+#### Acceptance
+`cdd-plan` 有一句 append-only 的纪律 · 同句写明门抓不到的理由 · `pnpm -C packages/kairos exec vitest run` 绿
+
+#### DependsOn
+8
+
 ## Change history
 
 | Version | date | summary | author |
@@ -243,3 +267,4 @@ packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL
 | v0.9 | 2026-12-04 | 加 Task 6（接管改判活性 + `--cutover`）与 Task 7（引擎之外的名字与措辞扫描，dependsOn 6）：并入本相位的用户裁定 | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.10 | 2026-12-04 | Task 5 的「13 对 13」是硬编码的计数（v0.7 之后已过期）—— 改成「本步只判自己那一条，集合相等留给最后一条改动的步」 | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.11 | 2026-12-04 | 加 Task 8（闭线四态，dependsOn 7）：三份环退出按用户裁定的四态重写，并把记录锚点集的相等判定移到它（最后一条改动） | Oscaner M. · Claude（编排器 · 2026-12-04） |
+| v0.12 | 2026-12-04 | 用户裁定：板面把已闭的波显示成 current，根因是后补任务重写了层（`DependsOn: none` / 指向更早任务）。Task 5、6 改指 4（append-only），并加 Task 9 把这条纪律写进 `cdd-plan` | Oscaner M. · Claude（编排器 · 2026-12-04） |

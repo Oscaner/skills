@@ -11,24 +11,28 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 本相位只做两件事，而它们同形：**一条纪律或一个标志，承诺了一件它到不了的事。**
 
-`--recover` 的说明书说「接住死掉的持有者」，而挡路的事实住在它下面一层 —— 锁 carrier 没有 recovery 输入，只能等 proper-lockfile 的十二小时。「后端派发」这条纪律只写了义务、没写**代价** —— 于是它被当成风格：同步跑一次 `review` 不是「慢一点」，是**被 abort**，而一次 abort 留下一条 in-flight 记录，挡住下一次派发。
+`--recover` 的说明书说「接住死掉的持有者」，而接管这条路在树上已经存在，断的是一根线 —— 派发组占位选项时不把已算出的授权送进去，于是清 carrier 的那一步永不执行，锁只能等 proper-lockfile 的十二小时。「后端派发」这条纪律只写了义务、没写**代价** —— 于是它被当成风格：同步跑一次 `review` 不是「慢一点」，是**被 abort**，而一次 abort 留下一条 in-flight 记录，挡住下一次派发。
 
-第二件不是新题目。它是同一段散文（六份 skill 各一份）缺了那半句后果 —— 与 `--recover` 缺了那一层，是同一个病：**承诺与它落点的层之间断了一节。**
+第二件不是新题目。它是同一段散文（六份 skill 各一份）缺了那半句后果 —— 与 `--recover` 断了一根线，是同一个病：**承诺与它落点的线之间断了一节。**
 
-本相位**不做**第三件事，尽管它看起来属于同一族：「中断之后手工清哪三样残留」。那条因果是反的 —— 手工清之所以发生，是因为 `--recover` 走不通；走得通的时候，编排者根本不会想到去手工清。**症状不是纪律**，修好因，症状自然消失。
+本相位**不做**第三件事，尽管它看起来属于同一族：「中断之后手工清哪三样残留」。那条因果是反的 —— 手工清之所以发生，是因为 `--recover` 走不通；走得通的时候，编排者根本不会想到去手工清。**症状不是纪律**，修好因，症状自然消失。（既有的那三句「半成品工作树怎么处置」不在其中：它们说的是工作树，不由 `--recover` 修，见 §4.1。）
 
 ### 1. 引擎：`--recover` 必须穿过锁 carrier
-#### 1.1 今天的三层事实
+#### 1.1 今天的几个面
 
-- 实测（本相位，不是读代码推的）：`dry-run + --recover` **过** —— gate 层的 `--recover` 是有效的；`真派发 + --recover` **拒** —— 拒语是 `held`，念的是已死的 pid，而同一份输出的 checked 行写 `stale holder`。
-- `Lock.acquire()` 没有 recovery 输入：`stale: 12h` · `update: 60s` · `retries: 0`，一次尝试，失败即 `{kind:"held"}`；`release()` 会 `rmSync(carrier, {recursive, force})`，而 `acquire()` 从不。
-- 预览模式在一句里说了两句相反的话：`lock: held by pid …` 与 `the holding process is gone — … --recover`。两条读的是两个不同的来源（锁 vs 记录）。
+- 实测（本相位，不是读代码推的）：`dry-run + --recover` **过** —— gate 层的 `--recover` 是有效的；`真派发 + --recover` **拒** —— 拒语是 `held`，念的是已死的 pid，而同一份输出的 checked 行写 `stale holder`。这条拒语出自**真派发**那条路径（`surface/index.ts`）：`Cli#reportHeld` 与 `Cli#writeStructureBlocked` 都填 `IN_FLIGHT.held`，随后 `Cli#writeChecked` 印 `in-flight: stale holder — … (re-run with --recover …)`。同一份输出里两句相反的话，来自同一次判断。
+- **占位面**：接管在树上已经存在。`InFlight.acquire`（`run/dispatch/inflight.ts`）读 `OccupyOptions.recover` —— 注释写着「the explicit takeover, threaded from the gate's authorization」—— 为真时先跑 `InFlight.#takeOverStale()`（那里 `Lock.discardCarrier()` 清 carrier、并删掉那条陈旧记录），然后才取锁。断线在一处：`Lifecycle.#dispatch`（`run/advance/lifecycle.ts`）组出的 options 只有 `{ ending }`，而 `occupy` 全仓只有这一个调用点 —— 于是那个 option 恒为 undefined，`#takeOverStale()` 永不执行，`Lock.acquire()` 撞上死持有者留下的 carrier 答 `held`。
+- **授权面**：`Authority.takeover`（`run/gate/authority.ts`）的三条腿里，腿 ①（`aborted`）判的正是「in-flight gate 放行 ∧ 记录读成陈旧」，与 gate 的 `in-flight` 行同一个事实。它在 `Lifecycle.advance` 里算出来，却只用 `kind === "blocked"` 那一个分支 —— `aborted` 这个结果被丢掉。
+- **锁面**：`Lock.acquire()` 没有 recovery 输入（`stale: 12h` · `update: 60s` · `retries: 0`，一次尝试）。carrier 的清除属于 `Lock.discardCarrier()`（`env/process/lock.ts`）—— 全文件唯一的那次 `rmSync(Lock.carrierOf(target))`，带两条 `Lock.release()` 没有的规矩：本实例持锁时拒清（句柄非空即早退），以及失败即放行。`Lock.release()` 只取句柄、`await unlock()`。在取锁路径上抄第二份 `rmSync` 会绕过这两条规矩 —— 尤其那条守卫：它挡的正是「把自己正持着的 carrier 删掉」。
+- **词表面**：`Preview.heldBlock`（`surface/render/preview.ts`）用**同一个** `InFlightState` 印两行 —— `lock:` 行经 `inFlightLock(state.record)` → `IN_FLIGHT.lockHeld` **无条件**印记录里的 pid，下一行 `inFlightTakeoverHint(state.targetGone)` → `IN_FLIGHT.stealable` 说持有者已经不在。判活性的只有第二行；矛盾来自第一行的无条件，不是两个来源两个答案。
 
-#### 1.2 决策：接管授权进锁层
+#### 1.2 决策：把已有的接管接上，不新建机制
 
-- `Lock` 接受一个「允许接管」的输入，其授权条件与 gate 的 `in-flight` 行**同一个事实** —— 记录读成死/陈旧（`#inFlightReading` 已经派生过它）。
-- carrier 在、而记录读成死 ⇒ 先清 carrier，再取锁。清的动作就是 `release()` 已经在用的那一次 `rmSync(carrier, {recursive, force})`。
+- `Lifecycle.#dispatch` 把接管授权送进 `occupy` 的 options：送 `Authority.takeover` 算出的腿 ①（`aborted`），不送裸的 `frame.recover` —— `InFlight.#takeOverStale()` 不判记录指向哪一轮，裸 flag 会清掉一条指别轮的陈旧记录；而 `OccupyOptions.recover` 的注释要的正是那份授权。
+- `Lock` 一个字节不动：不加输入，`acquire()` 保持不清 carrier，`discardCarrier()` 仍是唯一的清点（复用它，不新写 `rmSync`）。
 - 授权读的是**记录**，不是标志：不带 `--recover` 的死持有者仍然拒绝，并印出 `--recover` 那句 —— 修好之后那句话是真的。
+- 被杀的尝试**不入轮**：它没有产出，入「轮」会让「轮」同时指两件事。账本因此不多出一行 —— `Ledger#recordRound`（`run/ledger/ledger.ts`）的唯一调用者仍是 `Lifecycle.#book`，这条不变。被杀的次数由计数记：`harnessAbortCount` 今天有类型、有零值、有解析而没有写入者，本相位给它接上写入点，写在账本那一次写（`Ledger` 的单一写点）上，由腿 ① 的接管触发。
+- `run/dispatch/inflight.ts` 头注释里「the `--recover` fold books the killed round」一句随此删掉 —— 它承诺的东西不存在（没有任何调用者从陈旧记录补记一轮）。
 
 #### 1.3 不动的那一条
 
@@ -40,10 +44,11 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - gate 面不写文件 —— `#refuse` 的注释把这件事写成机制而不是习惯（「nothing in this method writes a ledger cell」）。
 - carrier 是文件系统的事实，拥有它的对象是 `Lock`；让 gate 去 `rmSync` 等于把只读面变成写者。
 
-#### 1.5 一处自相矛盾的报告收成一句
+#### 1.5 两个面，一个答案
 
-- 预览的 in-flight 行与 gate 的 `in-flight` 行今天读两个来源（锁 vs 记录），于是一句说 `held`、下一句说 `gone`。
-- 收成**一个**答案：`held` 只在记录读成活着时印；记录读成死而 carrier 仍在时，那一行说的是它真正的事实。
+- 一个事实一个答案：记录读成**活着**时，预览的 `lock:` 行与真派发的 `held` 拒面都印身份句（`IN_FLIGHT.lockHeld` / `IN_FLIGHT.held`）；记录读成**死**时，两个面都印那一行本来就有的 `stale` 状态词（目标事实缺失时走 `IN_FLIGHT.targetGone` 的第四态），不再印一个把已死 pid 说成持有者的句子。
+- 不引入第二次读：预览与 gate 共用同一个 `InFlightState`（**记录的活性**）；不在 `Lock` 上加一个判活性的读 —— 预览根本不取锁，那条读永远答不出「记录已死而 carrier 还在」。
+- 要改的只是那一行的选字点（`Preview.#lockValueOf` 对 `inFlightLock` 的无条件调用，以及 `Cli#reportHeld` / `Cli#writeStructureBlocked` 里的 `inFlightHeld` 填充），不改状态词表。
 
 ### 2. 派发段：两个事实
 #### 2.1 代价写进那句义务
@@ -54,21 +59,23 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 2.2 账本写进那句终结契约
 
-- 那句话已经写着「终结契约 …… never by exit code 0」，缺的是**那看什么**：一轮的完成是账本里的 wave 行。
-- 一轮可以提交了工作、然后在一个自检上非零退出 —— 工作成了、轮没入账，同一条派发会再跑一次。
-- `--dry-run`（`implement` / `review` / `fix` / `init`）读的就是同一个面，零成本。
+- 那句话已经写着「终结契约 …… never by exit code 0」，缺的是**那看什么**：一轮的完成是**它那条线**在账本里的行，不是退出码、也不是 carrier 是否存在。引擎的账本是 `Ledger` 写的那一份文档，板面那一行是它在板上的投影。
+- 行按线分：`surface/render/board.ts` 的头注释把行写成一份分法 —— document 行带该线的 rounds，wave 行带任务范围与 rounds，branch 行带它的状态与 rounds。`cdd-dev` 派 wave 行；`cdd-spec-writer` 与 `cdd-plan` 的轮落 document 行，`cdd-design` 的轮由它派出的 writer 落同一类行；`cdd-close` 落 branch 行；`cdd-docs-review` 跑 document 面。
+- 一轮可以提交了工作、然后在一个自检上非零退出 —— 工作成了、轮没入账，同一条派发会再跑一次。读已记录的轮用 `cdd board <slug>`；`--dry-run`（`implement` / `review` / `fix` / `init`）印的是 `would record: <row>.rounds += { op, cycle, attempt }` —— 预报不是记录，它的用处是零成本看将会记什么。
+- 落点：六份各写自己那条线的版本，不整段复制。
 
-#### 2.3 不改的那一句
+#### 2.3 读法：整份读一次，查询不是首次读
 
-- 「输出过滤被禁止」原样保留。本相位没有证据说决策被过滤带错过 —— 四十多次过滤里，每一次结论都取自胶囊那几行。
-- 要动那一句，先要一条反证；没有反证就改，改的是行为，不是规则的缺陷。
+- 一轮的输出**整份读一次，在任何别的命令碰它之前**；此后可以对同一个文件查你需要的那一条。
+- **查询不许是首次读。** 它挡的失败形态写出来：**一次被过滤的首次读，正是「这轮根本没跑」藏起来的方式** —— 决策取自剩下的那几行，而那几行永远说得出话。
+- 旧的那串禁令（`tail` / `head` / `2>&1 |` / `EXIT=$?`）不再写：它列举的是代理，永远漏一项，而规则被习惯性违反而事实仍成立，说明的是规则写成了不可执行的形状。`EXIT=$?` 防的是「管道之后取退出码」，那属于**命令形态**、不属于读法 —— 六份今天没有别处写它，本相位也不在本段重复。
 
 ### 3. 循环：两个条件
 #### 3.1 写权的理由
 
-- 那一句今天写着「不得就地改」（`cdd-dev` I2）或「作者写文档、修复轮写处置」（另两份的派发段）。缺的是**为什么**。
-- 理由：就地改让文档的指纹离开评审记录下来的那一版，引擎答 `doc-drift`，把同一个面原样递回来 —— 抄近路的代价是一整轮，且什么都没改。
-- 理由写在**声明这条规则的那一面**上，各写一次：`cdd-dev` 的 I2 · `cdd-plan` 的 I3 · `cdd-spec-writer` 的派发段（它没有独立的不变式行）。
+- 那一句今天写着「不得就地改」，住三个面：`cdd-dev` I2 · `cdd-plan` I3 · `cdd-spec-writer` 派发段的 `**Write authority**` 半段。缺的是**为什么**。
+- 机制只留一个完整的家：`cdd-design` I2 已经载着整条因果 —— 就地改让文档的指纹离开评审记录下来的那一版，引擎答 `doc-drift` 并把同一个面原样递回来，抄近路的代价是一整轮且什么都没改。三份流程**不复述**这条链条，只加一句点引擎的答复：就地改让文档指纹离开那一版，引擎答 `doc-drift` 并把同一个面递回来。后果句留在 `cdd-design` I2，不在三份里各写一遍。
+- 落点判据：住在**以「谁写」为主语的那条不变式行**里 —— `cdd-dev` I2 · `cdd-plan` I3；`cdd-spec-writer` 没有这样一条写权不变式行（那条规则骑在它的 I1 上），所以理由住它派发段的 `**Write authority**` 半段。不落在只复述规则的那一行（`cdd-plan` I1 与 `cdd-spec-writer` I1 各复述过一次）。
 
 #### 3.2 闭线条件
 
@@ -77,10 +84,10 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - 哪一种是下一个，仍由引擎的 `next:` 说 —— 一个 `next:` 点名又一次评审，是那句确认，不是「文档还不对」的判词。三份各写自己那句，共享的是条件不是副本。
 
 ### 4. 不写什么
-#### 4.1 不写三样残留的清法
+#### 4.1 不写「清 in-flight 记录与 carrier」的说明
 
-- 手工清之所以发生，是因为 `--recover` 走不通；修好之后编排者不会想到去清。
-- 一条为症状写的纪律，会在因被修好之后变成一段没人需要的说明书，而它教的正是「绕过」。
+- 手工清的动因是 `--recover` 走不通；修好之后编排者不会想到去清。一条为症状写的说明，会在因被修好之后变成一段没人需要的话，而它教的正是「绕过」。本相位不写的对象就这一件：**清 in-flight 记录与锁 carrier**（含它要落的那一行说明）。
+- 不动的是既有的那三句：`WORDS.inFlight.recovery` 说的是**半成品工作树怎么处置**（先看工作树、提交能用的、丢掉坏的），`cdd-dev` 的 `implement-wave` Do 段逐字引用它，`packages/kairos/tests/recovery-wording.test.ts` 断言至少一份 SKILL.md 逐字引用这三句。本相位既不删那三句，也不动那条门。
 
 #### 4.2 不加「哪些命令算派发级」的表
 
@@ -89,7 +96,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 #### 4.3 不动引擎的门、状态与词表
 
-- 唯一的引擎改动是 `--recover` 的路径与那句自相矛盾的话；不新增拒因、不新增状态词、不动 `CDD_BLOCKED_GATES` 的名册。
+- 引擎改动是同一件事的几个落点：`--recover` 的授权穿过已有接管 · 那一行的选字（一个事实一个答案）· 被杀一次的计数接上写入点。不新增拒因、不新增状态词、不动 `CDD_BLOCKED_GATES` 的名册。
 
 #### 4.4 不为散文形状立测试
 
@@ -97,28 +104,31 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 
 ### Acceptance criteria
 
-- `引擎 · 死记录带 carrier` — 持 `--recover` 派发时进行，且那一轮被接管并折进账本（leg ① 的既有行为）；不带标志时仍拒，并印出 `--recover` 那句。
+- `引擎 · 死记录带 carrier` — 持 `--recover` 派发一条带 carrier 的死记录时：授权随 `occupy` 送达 → `InFlight.#takeOverStale()` 落 `Lock.discardCarrier()` → 派发进行；那次 abort 计入 `harnessAbortCount`，账本不多出一行。不带标志时仍拒。
+- `引擎 · 死记录拒语` — 不带 `--recover` 的真派发只印一个答案，且那个答案是 stale（不是 `held` 念一个已死的 pid）。
 - `引擎 · 活持有者` — 带 `--recover` 仍拒；既有的「never crosses a live holder」臂不变。
-- `引擎 · 预览一句一个答案` — 记录读成死而 carrier 在时，预览的 in-flight 行不再同时说 `held` 与 `gone`。
-- `六份 · 派发段` — 各带代价与账本两项事实，且六份字节不是整段复制（共享的是两个事实，每份写自己那句）。
+- `引擎 · 预览一句一个答案` — 记录读成死而 carrier 在时，预览的 in-flight 行不再同时说 `held` 与 `gone`；两个面共用同一个 `InFlightState` 选字，锁层不新增活性读。
+- `六份 · 派发段` — 各带代价与账本两项事实，账本按自己那条线写，且六份字节不是整段复制（共享的是两个事实，每份写自己那句）。
+- `六份 · 读法` — 各写顺序规则（整份读一次在前、查询不是首次读），且六份都不再出现那串禁令。
+- `六份 · 恢复句不动` — `WORDS.inFlight.recovery` 三句逐字留在 skill 上，`packages/kairos/tests/recovery-wording.test.ts` 仍绿。
 - `三份 · 环退出` — 各带闭线条件，措辞只写本流程的主语。
-- `三份 · 写权的理由` — 落在声明规则的那一面：`cdd-dev` I2 · `cdd-plan` I3 · `cdd-spec-writer` 派发段。
+- `三份 · 写权的理由` — 住在以「谁写」为主语的那条脸：`cdd-dev` I2 · `cdd-plan` I3 · `cdd-spec-writer` 派发段的 `**Write authority**` 半段；不复述 `cdd-design` I2 的后果句。
 - `变更集` — 两包各一条：`cdd-engine` minor（`--recover` 的行为变化）· `kairos` minor（消费者可见正文）。
 - `全量闸` — `pnpm run validate` exit 0。
 
 ## Rejected approaches
 
-**① 把「中断之后清三样残留」写进 skill**（#591 的原始提案）。它描述的是**绕过的步骤**，而绕过的原因是 `--recover` 走不通；修好之后，编排者不会想到手工清 —— 一句为症状写的纪律，会在因被修好之后变成一段没人需要的说明书，而它教的正是「绕过」。本相位把因修掉，把症状从提案里删掉。
+**① 把「中断之后清三样残留」写进 skill**（#591 的原始提案）。它要写的是**清 in-flight 记录与锁 carrier** 的步骤，而绕过的原因是 `--recover` 走不通；修好之后，编排者不会想到手工清 —— 一句为症状写的说明，会在因被修好之后变成一段没人需要的话，而它教的正是「绕过」。本相位把因修掉，把那件说明从提案里删掉。既有的那三句「半成品工作树怎么处置」不属于这一条：它们说的是工作树，不是 in-flight 残留，原样不动。
 
 **② 给「派发级」加一张命令清单。** 原句写的是「每个引擎命令都走后端派发」，`review` 明明在其中 —— 被违反的不是分类，是那句没有代价。加一张表等于承认原句没用，而且表一定会过期（第四个抄本）。
 
 **③ 由 preflight 在 in-flight 行放行之后清 carrier。** gate 面的只读是机制（`#refuse` 的注释），不是风格；清了就把 gate 变成写者，而 carrier 属于 `Lock`。
 
-**④ 用散文重写「输出保真」那一条。** 本轮不动：四十多次过滤里决策都取自胶囊，没有一条反证。**先有反证，再改规则** —— 否则改的是我的行为，不是规则的缺陷。
+**④ 以「没有反证」为由保留那串输出禁令。** 要证的对象从来不是「过滤导致错判」—— 而是「过滤不会让一次没跑过的轮次看起来跑过」。一串禁令被习惯性违反而结论仍然成立，说明的是规则写成了不可执行的形状，不是人不行；一条不可执行的规则比没有规则更坏，它训练出「知道它、仍然违反它」。
 
 ## Constraints
 
-- 引擎侧只许一条路径改动：`--recover` 穿过 carrier。不新增拒因、不新增状态词、不改 `CDD_BLOCKED_GATES` 的名册。
+- 引擎侧不新建机制，只把已有的接上：`--recover` 的授权穿过 `occupy` 到 `InFlight.#takeOverStale()` · 那一行按记录活性选字 · 被杀一次的计数接上写入点。不新增拒因、不新增状态词、不改 `CDD_BLOCKED_GATES` 的名册。
 - `stale: 12h` 不许调小当作修复 —— 那是把窗口缩短，不是把路接上。
 - 消费者面纯度：六份正文不出现相位号、程序史、被否方案的叙述；理由一律写成通用原则。
 - 一条事实一个家：`held` 的判定读**一个**来源（记录的活性）；预览与 gate 行共用它。
@@ -129,3 +139,4 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-04 | 首版：两件同形的事（`--recover` 穿不过锁 carrier · 派发段缺代价与账本）· 症状不立纪律 | Oscaner M. · Claude（kairos:cdd-spec-writer · 2026-12-04） |
+| v0.2 | 2026-12-04 | 评审 1 的九条全部接受：§1 按「接管已存在、断的是一根线」重写（授权随 `occupy` 送达 · `Lock` 一个字节不动 · 被杀尝试不入轮而 abort 计入 `harnessAbortCount`）· §1.5 收成两个面一个答案 · §2.2 账本按线写 · §2.3 读法改为顺序规则 · §3.1 写出落点判据 · §4.1 收窄到「清 in-flight 记录与 carrier」 | Oscaner M. · Claude Opus 5（kairos:cdd-spec-writer spec-fix-1） |

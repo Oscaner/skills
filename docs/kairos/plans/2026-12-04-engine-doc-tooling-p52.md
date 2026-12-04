@@ -122,6 +122,35 @@ Task 1–3 的交付 · 规格的 Acceptance criteria
 #### DependsOn
 3
 
+### Task 5: 消费者面纯度 · 六份去内部名 · 一条 sweep 臂
+
+#### Objective
+六份 SKILL.md 的派发段今天各带一处引擎内部名（`surface/commands/declare.ts#CLI_COMMANDS` · `CommandScope`），
+而消费者装的是包、没有 `packages/cdd-engine/src/`。把主语换成它可观察的形态 —— 三个会占住这棵树的动词
+（`implement` · `review` · `fix`）与「读命令与 `--dry-run` 不在此列」；再加一条 sweep 臂把引擎源路径钉在随包正文的零，
+并在 `AGENTS.md` 那条 purity 规矩末尾补一句「它由哪条臂看着」。
+
+#### Files
+packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-design/SKILL.md · packages/kairos/skills/cdd-close/SKILL.md · packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/tests/grep-sweep-regression.test.ts · AGENTS.md · docs/kairos/records/p52.md
+
+#### Consumes
+规格 §2.1 的「消费者形态」条 · 规格验收 `六份 · 消费者形态` · `AGENTS.md` 的 consumer-surface purity · 既有的 `grep-sweep-regression.test.ts` 词表式扫法
+
+#### Produces
+六份零引擎内部名 · 一条按路径形状的 sweep 臂 · `AGENTS.md` 那一句门声明 · 记录里的对应证据行
+
+#### Steps
+- 六份：把 `surface/commands/declare.ts#CLI_COMMANDS` 与 `CommandScope` 换成可观察形态（三个动词 + 读命令与预览不在此列）。**动手之前先记红**：`grep -c "declare\.ts" packages/kairos/skills/*/SKILL.md` 今日六份各 1 —— checkable: 落笔后同一命令六份各 0
+- sweep 臂：在 `packages/kairos/tests/grep-sweep-regression.test.ts` 加一条**按形状**的扫法 —— `grep -rnoE "surface/[a-z/]+\.ts|run/[a-z/]+\.ts|src/[a-z/]+\.ts|CLI_COMMANDS|CommandScope" packages/kairos/skills/ --include=*.md` 的命中数 = 0。**动手之前先记红**：今日命中 12（六份 × 2 个词）—— checkable: `pnpm -C packages/kairos exec vitest run tests/grep-sweep-regression.test.ts` 绿，且把它改回旧文本时该臂红（两向实跑一次）
+- `AGENTS.md`：在那条 purity 规矩末尾补一句门声明（「由 `packages/kairos/tests/grep-sweep-regression.test.ts` 的按形状扫法钉在零」）—— checkable: `grep -c "sweep-regression" AGENTS.md` ≥ 1
+- `docs/kairos/records/p52.md` 的 `## 结果与证据` 补一条，对上规格新增的验收 `六份 · 消费者形态` —— checkable: 该节的锚点集与规格 `### Acceptance criteria` 的锚点集相等（13 对 13）
+
+#### Acceptance
+六份零引擎内部名 · sweep 臂两向实跑（旧文本红、新文本绿）· `AGENTS.md` 的门声明落地 · 记录的锚点数与规格相等 · `pnpm -C packages/kairos exec vitest run` 与 `pnpm run validate` 绿
+
+#### DependsOn
+3
+
 ## Change history
 
 | Version | date | summary | author |
@@ -133,3 +162,4 @@ Task 1–3 的交付 · 规格的 Acceptance criteria
 | v0.5 | 2026-12-04 | 评审 4 的七条全部接受（1 blocker · 6 warn），共同形状是「规格要的那句话没有一个门碰得到，或一句话在计划里自相矛盾」：Task 1 第 1 步的 `aborted` 上提到 `if (frame.recover)` 块外（块内 `const` 会让块外的调用处「Cannot find name」）· 第 2 步把 `harnessAbortCount` 的写入点从入账移到接管路径（`#takeOverStale()` 之后、子进程之前）并给三条臂，同句写明与规格 §1.2 的偏差 · 第 4 步的判别臂分两处（`reads.test.ts` 判记录的四条身份，`advance.test.ts` 用桩判授权真假 ⇒ carrier 去留）· Task 2 第 1 步把预览改成「死记录不出 `lock:` 行与提示行，状态只由 `checked:` 行承载」· 第 2 步补结构腿 `#heldReportOf` 那条臂（规格的主体）并把 stale 词收成一个 `Words#inFlightStale` 填充器、三处各一条臂 · Task 4 把记录 `## 意图` ② 改成「被删掉 + 为什么」 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-4） |
 | v0.6 | 2026-12-04 | 评审 5 的五条全部接受（1 blocker · 4 warn），并撤回评审 4 的 [1] 与据它的裁定：Task 2 第 2 步的主语改回 occupancy 的 `#reportHeld` → `#heldReport`（无 flag 的死记录经 `#refused` 的 in-flight 支答 `held`，那是规格 §1.5 的消费面），`#heldReportOf` 的 held 支作为「生产里不可达」的事实记下、删掉结构腿那条桩臂，并补一条同夹具的活持有者臂（一红一绿，把按活性选字与恒印 stale 分开）· 第 3 步按恒印的 `checked:` 标题写成两行 · Task 1 第 2 步给 `harnessAbortCount` 一个定义域（只计记录读成死的那一格，另两格清残骸不计数）并补 carrier-only 的臂 · 第 4 步点名第三个桩格（`preflight` 桩带上 `facts.recover`）并写出缺它的后果 · Task 3 第 4 步第二条门改钉后果句、第 1 步认领「恢复句不动」 · Objective 的 recordRound 一句补上透传入口 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-5） |
 | v0.7 | 2026-12-04 | 评审 6 的三条全部接受（3 warn），共同形状是「臂放进了看不见该事实的夹具」：Task 1 第 2 步把 `fixture()` 的活性桩参数化（默认活的，种死记录的两条臂各传死的，不另造第二套夹具），组装点按树形改写成两个静态方法（`Boot.phaseRun` 的 `new InFlight` · `Boot.ledgerAt` 的 `new Ledger`）加五处对象字面量，`dispatch.test.ts` 的组装点点成 `fixture()` 与 `base` 两处 · 新增 `ledger.test.ts` 的实体臂（调新方法一次、从 `Ledger.read()` 与磁盘两侧读回，`harnessAbortCount` 恰好加一、另三个计数与 `waves` 不动），spy 降为写点旁证，Files 补该文件 · 「被杀的那次在 `waves` 里零行」的臂搬到带 `fx.ledger` 的 `advance.test.ts`，并点明入账点是 `Lifecycle.#book` · 评审附注顺带收两处：Task 2 第 3 步的 `gate.test.ts` 改成「本任务不动」（Task 1 第 4 步会往它加一条 verdict 臂）、Task 1 第 2 步的组装点按树形写实 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-6） |
+| v0.8 | 2026-12-04 | 加 Task 5：消费者面纯度（六份去引擎内部名 · sweep 臂 · `AGENTS.md` 门声明 · 记录证据行），dependsOn 3 | Oscaner M. · Claude（编排器 · 2026-12-04） |

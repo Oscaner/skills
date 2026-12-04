@@ -62,6 +62,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - 同步跑一次**派发级**命令（`implement` / `review` / `fix` —— 占住 in-flight 记录的那几个，`surface/commands/declare.ts#CLI_COMMANDS` 里 `CommandScope` 为 `dispatch` 的那三行）的后果不是慢，而是被 abort；而一次 abort 留下一条 in-flight 记录，挡住下一次派发（实测：一次会话三次）。读命令（`board` / `base` / `schema`）与 `init` 的预览不进这句：它们不取锁、不写记录，`--dry-run` 的注脚自己写着 no lock（`run/index.ts#Run.previewOf`），同步跑一秒就结束。
 - 写下代价，是因为**只写义务不写代价的纪律会被当作风格违反** —— 今晚违反它的人读得懂那句义务，仍然违反。
 - 落点：六份 skill 各自的派发段各写一句，不新增小节。
+- **消费者形态**：主语在引擎里由 `CommandScope` 判，但**写进 skill 的是它可观察的形态** —— 三个会占住这棵树的动词（`implement` · `review` · `fix`），以及「读命令与 `--dry-run` 不在此列」。引擎源路径、注册表名、私有方法名不进随包正文：消费者装的是包，他没有 `packages/cdd-engine/src/`。这条是 `AGENTS.md` 的 consumer-surface purity 在派发段上的形态。
 
 #### 2.2 账本写进那句终结契约
 
@@ -124,6 +125,7 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 - `三份 · 环退出` — 各带闭线条件，措辞只写本流程的主语。
 - `三份 · 写权的理由` — 住在以「谁写」为主语的那条脸：`cdd-dev` I2 · `cdd-plan` I3 · `cdd-spec-writer` 派发段的 `**Write authority**` 半段；不复述 `cdd-design` I2 的后果句。
 - `变更集` — 两包各一条：`cdd-engine` minor（`--recover` 的行为变化）· `kairos` minor（消费者可见正文）。
+- `六份 · 消费者形态` — 六份再不含引擎源路径 / 注册表名 / 私有方法名；一条 sweep 臂把它们钉在零（`packages/kairos/tests/grep-sweep-regression.test.ts`）。
 - `全量闸` — `pnpm run validate` exit 0。
 
 ## Rejected approaches
@@ -153,3 +155,4 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design · grilling �
 | v0.3 | 2026-12-04 | 评审 2 的四条全部接受：§2.2 的前提换掉（派发过的每一轮都入账，读的是那一行的 `end.cause` 而不是退出码）· §1.2 的折记删除名单补全到五个家并写出替换后的真形 · §1.5 改成一次读三处消费（拒面拿的是 gate 的投影，不是同一个类型）· §2.2 的按线分法改正（`cdd-dev` 兼落 wave 与 branch 行，`cdd-close` 不记轮）· §2 的落点按是否派发分层 | Oscaner M. · Claude Opus 5（kairos:cdd-spec-writer spec-fix-2） |
 | v0.4 | 2026-12-04 | 评审 3 的五条全部接受，共同形状是「全称必须先问它的触发点」：§1.5 与 §1.1 改成「同一个事实读不止一次，两次读必须给出同一个答案」（一个作者 `InFlight.inspect`，各面各读自己那一刻的状态）· §1.4 与 Rejected ③ 的理由换成所有权（carrier 属 `Lock`，`PreFlight.#refuse` 只是不写 ledger 单元）· §2.1 代价句的主语收成占住 in-flight 的派发命令，读命令与预览排除 · §2.2 的 `--dry-run` 拆成 `would record:`（派发）与 `would run:`（`init`）· §2.2 的「一轮总是入账」撤成全称，改成两条并列事实（返回 `ran` 的轮入账 · 被杀的尝试没有行） | Oscaner M. · Claude Opus 5（kairos:cdd-spec-writer spec-fix-3） |
 | v0.5 | 2026-12-04 | 评审 4 的三条（0 blocker）：§1.1 改成 **W1 之前**的状态，节末补交付之后的真形（授权随 `occupy` 送达 · 被杀的尝试不入轮 · 死记录的状态只由 `checked:` 的 `in-flight:` 行承载）· §1.5 的「唯一现成的填法」改成 W1 之前的读数（W1 之后那个唯一填充器是 `Words#inFlightStale(pid)`）· 本节补记 `e2d66838` 的那四行：裁定来自 W1 波评审 1 的 [2]（预览的死记录不出 `lock:` 行与提示行），不是规格评审 3。评审 4 的第三条（父章程 P52 的两格仍按四条登记）不在本轮的写权内，由编排者在同一次写入里回填 | Oscaner M. · Claude Opus 5（kairos:cdd-spec-writer spec-fix-4） |
+| v0.6 | 2026-12-04 | 范围补一件：六份派发段的主语写成引擎可观察的形态（三个动词），引擎源路径与注册表名不进随包正文；验收补 `六份 · 消费者形态` + 一条 sweep 臂 | Oscaner M. · Claude（编排器 · 2026-12-04） |

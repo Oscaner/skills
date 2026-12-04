@@ -310,15 +310,19 @@ const REVIEW_CLAUSE_REST =
 /** One review clause — the face family's criteria sentence, then the shared second half. */
 const reviewClause = (criteria: string): string => `**review:** ${criteria} ${REVIEW_CLAUSE_REST}`;
 
+/** The program-conformance rule — a spec that declares a `program:` hands its parent charter
+ *  to the same cell on either face family, so the sentence has one home here and both criteria
+ *  sentences read it. Exported for the arm that pins one occurrence per rendered band. */
+export const PROGRAM_CHARTER_CLAUSE =
+  "a face whose spec carries a `program:` also carries the parent charter at `INPUT_OVERALL`";
+
 /** The code faces' criteria sentence — the reviewer reads the criteria the band itself
  *  carries, on the reference face the round context names. */
-const CODE_CRITERIA =
-  "review the criteria below against the reference face named in the round context. A wave review judges `INPUT_WAVE_BRIEF` (the complete plan mirror, plus the previous review round's `## Notes` section when it left any — a note changes no conclusion); the plan review judges the plan at `INPUT_PLAN`; the branch review judges the live tree against its base branch (`INPUT_PLAN` is its plan-conformance reference); the spec review judges the spec at `INPUT_SPEC`; the overall review judges the charter at `INPUT_OVERALL`; and a face whose spec carries a `program:` also carries the parent charter at `INPUT_OVERALL`.";
+const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the overall review judges the charter at \`INPUT_OVERALL\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
 
 /** The document faces' criteria sentence — there is nothing below to read, so it names the
  *  one home the type's criteria have: the review procedure's branch for this target type. */
-const DOCUMENT_CRITERIA =
-  "review the criteria the `kairos:cdd-docs-review` procedure's branch for this target type states — this band carries the shared severity calibration below and no second spelling of that branch's prose — against the reference face the round context names (a face whose spec carries a `program:` also carries the parent charter at `INPUT_OVERALL`).";
+const DOCUMENT_CRITERIA = `review the criteria the \`kairos:cdd-docs-review\` procedure's branch for this target type states — this band carries the shared severity calibration below and no second spelling of that branch's prose — against the reference face the round context names (${PROGRAM_CHARTER_CLAUSE}).`;
 
 /** The review rows' shared tail — the discipline clauses and the injected handoff schema. */
 const REVIEW_TAIL: readonly string[] = [

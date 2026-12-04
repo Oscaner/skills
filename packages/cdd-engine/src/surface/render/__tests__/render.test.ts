@@ -47,7 +47,13 @@ import { type GraphTree, GraphView } from "../graph.ts";
 import { type InitFacts, InitRenderer } from "../init.ts";
 import { Preview, type PreviewPass } from "../preview.ts";
 import { RouteRenderer, type RouteStop } from "../route.ts";
-import { PromptBandsRenderer, REVIEW_VARIANTS, TEMPLATE_PROMPT, WORK_MODES } from "../templates.ts";
+import {
+  PROGRAM_CHARTER_CLAUSE,
+  PromptBandsRenderer,
+  REVIEW_VARIANTS,
+  TEMPLATE_PROMPT,
+  WORK_MODES,
+} from "../templates.ts";
 import { FAILURE_REASONS, type FailureValue, USAGE_BYTES, UsageFace } from "../usage.ts";
 
 /** The usage members, as the UNION's own projection: a mapped type over `UsageReason["kind"]`
@@ -388,6 +394,17 @@ describe("the prompt bands", () => {
         "review the criteria below",
       );
       expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
+    }
+  });
+  // The program-conformance rule is one sentence both face families state. It lives in one
+  // constant, so this arm reads that constant instead of a second copy of its bytes: a band
+  // that loses it, or a family that grows a second spelling, goes red here.
+  it("states the program-conformance rule once per band, from its one home", () => {
+    const renderer = new PromptBandsRenderer();
+    for (const type of TARGET_TYPE_VALUES) {
+      const band = renderer.review(type);
+      const occurrences = band.split(PROGRAM_CHARTER_CLAUSE).length - 1;
+      expect(occurrences, `${type}: the program-conformance clause`).toBe(1);
     }
   });
 });

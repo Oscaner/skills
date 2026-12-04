@@ -297,6 +297,32 @@ packages/kairos/skills/cdd-plan/SKILL.md
 #### DependsOn
 8
 
+### Task 10: `carrier-only` —— 一个缺席而 carrier 仍在的格，与它的那一句话
+
+#### Objective
+规格 §5.3 与验收 `引擎 · 无记录而 carrier 在` 要的那批引擎侧字节**没有可派发的持有者**：Task 7 已被标成已交付、它那一波已闭线，默认派发路径走完 `{8}` 就进 `{9}`，永远不会回到 `{7}`。本任务持有它：`InFlightReading` 的 `absent` 臂带上 carrier 这一格 · 词表增第七个词 `carrier-only`（意义写死为「记录缺席而 carrier 仍在」）· 预览的路由条件多一格（`carrier-only` 走 held 面，于是 `would record:` 不再出现）· `#heldReport` 把两种字分开（活持有者按判活性所需的事实印 · 死记录印 `stale holder — pid …` 加 `--cutover` 这一步）。
+
+#### Files
+packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/route.ts · packages/cdd-engine/src/surface/render/preview.ts · packages/cdd-engine/src/surface/index.ts · packages/cdd-engine/src/run/index.ts · 对应 __tests__（preflight · words.guard · render · commands · advance）
+
+#### Consumes
+规格 §1.2（absent 带 carrier）· §1.5（一个事实的答案一致）· §2.2（`--dry-run` 的形态与例外）· §5.3（第七个词点名 `carrier-only`）· 验收 `引擎 · 无记录而 carrier 在` 与 `引擎 · 预览一句一个答案`
+
+#### Produces
+`carrier-only` 一格与它的那句话 · 预览在同一棵树上不再印 `would record:` · `#heldReport` 的两种字
+
+#### Steps
+- `InFlightReading` 的 `absent` 臂带 `locked`（投影多一个读者，不加状态词）；词表增 `carrier-only`。**动手前先记红**：`grep -rc "carrier-only" packages/cdd-engine/src --include=*.ts | grep -v ":0" | wc -l` 今日 0 —— checkable: 落笔后 ≥1，且 `InFlightWord` 的闭集**成员集**（不数常量）从六到七
+- `RouteRenderer.#inFlightWord` 的 if 链补这一格；**兜底分支不加类型收窄**会让新成员静默落进 `targetGone` —— 臂要能证明它走的是自己那一支（不是 `tsc`）—— checkable: 新臂「`carrier-only` 印它自己那句，不印 `targetGone`」
+- 预览路由：`Run.previewOf` 的条件从「gate 是 in-flight」扩成「gate 是 in-flight **或** 读面是 `carrier-only`」—— checkable: 新臂「absent + carrier 的树上，预览不出 `would record:`，`checked:` 行不是 `free`」
+- `#heldReport` 两种字分开：活持有者按判活性所需的事实（命令 · 轮次 · slug · pid · startedAt）· 死记录印 `stale holder — pid …` 加 `--cutover` —— checkable: 两条臂各一条（活/死各一），且死记录那条**不含**命令与轮次
+
+#### Acceptance
+第七个词在类型上与臂上都成立 · 预览在那一格不出 `would record:` · 两种字各归其位 · `pnpm -C packages/cdd-engine exec vitest run` 与 `pnpm exec tsc --noEmit -p packages/cdd-engine` 全绿
+
+#### DependsOn
+9
+
 ## Change history
 
 | Version | date | summary | author |
@@ -324,3 +350,4 @@ packages/kairos/skills/cdd-plan/SKILL.md
 | v0.21 | 2026-12-04 | **用户裁定**：四态是引擎的推导，编排者的义务是照 `next:` 字面执行 —— Task 8 改成主句在前、四态退为语境、禁令一句；门钉主句字节 | Oscaner M. · Claude（编排器 · 2026-12-04） |
 | v0.22 | 2026-12-04 | 评审 13 的五条（2 blocker · 3 warn）全部接受，按裁定 [1]–[5] 落笔：Task 7 的 `Objective` 与 `Files` 回填规格指给它的那批引擎侧字节（`InFlightWord` 增 `carrier-only` · `InFlightReading.absent` 带 `locked` 并由 `#inflightOf` 投出 · `Run.previewOf` 的路由条件 · 两个读面按这一格选字），并补 `**已交付**`（波 `7,8`）与当时的读数，第 1 步前新增交付步 · Task 6 第 1 步那句「`absent` 臂不带 `locked`」改成它今天的事实（那一格由 Task 7 补）· Task 8 补 `**已交付**`（波 `8`：四态 · ④ 与记录行形），`Objective` / 第 1 步 / 第 3 步 / `Acceptance` 分清已交付与待做（主句与禁令）· Task 9 的 `Objective` / `Steps` / `Acceptance` 从边的目标身份改成层的性质，门改钉性质句的字面并加反向臂，并写明反向臂为什么不能落在计划夹具上 | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-13） |
 | v0.23 | 2026-12-04 | 评审 14 的六条（1 blocker · 5 warn）按裁定 [1]–[6] 落笔：[2] Task 3 第 2 步的两条闭线门改成**当时的读数**（本波动手前 / 本步交付后），本步只认领确认性评审那一半，无 blocker 即闭那一半写明由 Task 8 第 1 步的四态重写取代 · [3] Task 1 第 4 步与 Task 3 第 1 步同样标成当时的读数，Constraints 补一条「已闭块的 checkable 写成当时的读数 —— 重跑已闭块的门会红，这不是回归」· [4] Task 8 第 1 步的门按交付物补齐（三句各一条字面 + 禁令的越过 / 多跑两半）· [5] Task 8 的 `Consumes` 按树写（`NextRoutes.routeOf` 的干净轮答 `next-wave` / `done`，`null` 只属 `status === "BLOCKED"`；闭线类的事实家是 `NextRoutes.hopOf`）· [6] Task 7 第 1 步删掉「`tsc` 是第一处红点」，改成兜底分支静默吃掉新成员、第一处红在臂上 · [1] 的 `carrier-only` 持有者需要一个新任务（结构面），本轮不动 Task id 集与任何 `DependsOn`，Task 7 的那半句改成它今天的事实（一条全闭的批次不会被重新派发），新任务的形状留给编排者 append | Oscaner M. · Claude Opus 5（kairos:cdd-plan plan-fix-14） |
+| v0.24 | 2026-12-04 | **编排器加 Task 10（结构面）**：`carrier-only` 那批引擎字节从 Task 7 的「待落地」搬出、独立持有（Task 7 那一波已闭线，默认派发不会再回去）。来源：计划评审 14 的 blocker，其修法被 fix 轮按写权 BLOCKED —— 结构面归编排器 | Oscaner M. · Claude（编排器 · 2026-12-04） |

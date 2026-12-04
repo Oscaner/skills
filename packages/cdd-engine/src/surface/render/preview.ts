@@ -12,8 +12,10 @@
 //     are NOT in this block: a passing preview reports them on the diagnostic stream, exactly
 //     where the real dispatch reports them;
 //   · the HELD block — the header, the `lock:` row (holder · unreadable lock · free), the
-//     dead holder's takeover hint, the corrupt-lock sentence when the lock is still on
-//     disk, then the checked rows at the tail;
+//     corrupt-lock sentence when the lock is still on disk, then the checked rows at the tail.
+//     A record that reads out DEAD prints neither the `lock:` row nor a hint: its state is one
+//     fact, and the `checked:` face's `in-flight:` row already names it. One fact, one home —
+//     printing the state on the lock row as well would be the same sentence twice;
 //   · the BLOCKED block — the header, the refusal row, the verdict's own detail rows, then
 //     the checked rows at the tail. The row's body and details are RENDERED ELSEWHERE (the
 //     route face owns both), so a preview can never print a second wording of one refusal.
@@ -101,12 +103,14 @@ export class Preview {
     ];
   }
 
-  /** The held block — the lock row, the two hints, then the checked rows at the tail. */
+  /** The held block — the lock row (or none for a dead record), the corrupt-lock sentence,
+   *  then the checked rows at the tail. */
   heldBlock(verb: string, state: InFlightState, checked: readonly CheckedRow[]): readonly string[] {
-    const rows = [this.#header(verb), `  lock: ${this.#lockValueOf(state)}`];
-    if (state.kind === "held" && !state.alive) {
-      rows.push(this.#words.inFlightTakeoverHint(state.targetGone));
-    }
+    const dead = state.kind === "held" && !state.alive;
+    const rows = [this.#header(verb)];
+    // A dead record names a holder that is gone: the identity row and the takeover hint say the
+    // same thing the `checked:` row says, so neither is printed here.
+    if (!dead) rows.push(`  lock: ${this.#lockValueOf(state)}`);
     if (state.kind === "corrupt" && state.locked)
       rows.push(this.#words.inFlightWords().corruptLocked);
     return [...rows, ...this.#route.checkedBlock(checked)];

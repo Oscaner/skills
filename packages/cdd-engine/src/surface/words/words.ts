@@ -831,6 +831,12 @@ export class Words {
       .replace("{slug}", facts.slug);
   }
 
+  /** The stale holder's word — the ONE filler of the `{pid}` slot. The preview's `checked:`
+   *  row and both hold refusals read it, so one state has one sentence and one filler. */
+  inFlightStale(pid: number): string {
+    return WORDS.checked.inFlight.stale.replace("{pid}", String(pid));
+  }
+
   /** The fourth state's naked line — the ONE renderer the four observation faces read. Only
    *  the cells that read out missing render, and no `held` prefix: the caller owns the row's
    *  own spelling. */

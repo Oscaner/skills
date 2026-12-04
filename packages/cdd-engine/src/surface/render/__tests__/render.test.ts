@@ -1293,7 +1293,7 @@ describe("the preview", () => {
     expect(withOrphans[0]).toBe(bare[0]);
   });
 
-  it("renders the held block's three lock facts and the dead holder's hint", () => {
+  it("renders the lock row for a live holder and leaves a dead record to the checked face", () => {
     const free = preview.heldBlock("implement", { kind: "absent" }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
     expect(free[2]).toBe("checked:");
@@ -1304,18 +1304,22 @@ describe("the preview", () => {
     );
     expect(held[1]).toBe(`  lock: ${words.inFlightLock(holder())}`);
     expect(held).toHaveLength(3);
+    // A DEAD record prints neither the identity row nor a hint: one state, one home — the
+    // `checked:` face's `in-flight:` row names it (and it is printed unconditionally, so the
+    // title alone is left with no rows checked). The fourth state rides the same row's own
+    // reading, so the block is byte-identical whether a target fact is missing or not.
     const dead = preview.heldBlock(
       "implement",
       { kind: "held", record: holder(), alive: false, targetGone: [] },
       [],
     );
-    expect(dead[2]).toBe(words.inFlightWords().stealable);
+    expect(dead).toEqual(["cdd implement: preview (no repo changes)", "checked:"]);
     const gone = preview.heldBlock(
       "implement",
       { kind: "held", record: holder(), alive: false, targetGone: ["plan"] },
       [],
     );
-    expect(gone[2]).toBe(words.inFlightTargetGone(["plan"]));
+    expect(gone).toEqual(dead);
   });
 
   it("appends the corrupt-lock sentence after the lock row when the lock is still on disk", () => {

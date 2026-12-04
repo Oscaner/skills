@@ -343,6 +343,14 @@ describe("the in-flight family", () => {
     expect(words.inFlightTakeoverHint([])).toContain("--recover");
   });
 
+  it("fills the stale row's own `{pid}` slot and leaves the rest of its bytes alone", () => {
+    const words = new Words({ clock: pinnedClock() });
+    // One filler for one state: the row's template with exactly the pid slot substituted, so
+    // the preview's `checked:` row and both hold refusals print one sentence.
+    expect(words.inFlightStale(42)).toBe(WORDS.checked.inFlight.stale.replace("{pid}", "42"));
+    expect(words.inFlightStale(42)).toContain("pid 42");
+  });
+
   it("renders the lock row and the free row from the same family", () => {
     const words = new Words({ clock: pinnedClock() });
     const lock = words.inFlightLock({

@@ -48,7 +48,7 @@ import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
-import { InFlight } from "../../dispatch/inflight.ts";
+import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
 import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
@@ -316,6 +316,7 @@ const wire = (
     lock: env.process.lockOf({ target: path.join(env.workspace.path, InFlight.FILE) }),
     clock,
     refusal,
+    aborts: () => ledger.recordAbort(),
   });
   const runner = new CountingRunner();
   const lifecycle = new Lifecycle({
@@ -456,6 +457,62 @@ describe("the dispatch frame's production read", () => {
  *  arm below drives `Lifecycle#advance`, because the producer is the step's own station read:
  *  a station handed a detail by the test proves only that the gate passes text through, never
  *  that anything filled the template. */
+describe("the stale record's identity — the four cells the takeover rests on", () => {
+  /** A record naming THIS dispatch's round, read out dead. The liveness cell is stated, not
+   *  measured: `AdvanceReads#stale` judges the record's IDENTITY, and the liveness judgment
+   *  belongs to whoever produced the reading. */
+  const holding = (
+    over: Partial<InFlightRecord> = {},
+  ): Extract<InFlightState, { kind: "held" }> => ({
+    kind: "held",
+    alive: false,
+    targetGone: [],
+    record: {
+      pid: 1,
+      command: "cdd implement --tasks 1",
+      slug: SLUG,
+      startedAt: 0,
+      wave: "1",
+      phase: "implement",
+      cycle: 1,
+      attempt: 1,
+      plan: PLAN_REL,
+      dispatchBase: null,
+      ...over,
+    },
+  });
+
+  it("answers true when all four cells name this dispatch and the record reads dead", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.stale(wired.frame, holding())).toBe(true);
+  });
+
+  it("answers false for a record of another slug", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.stale(wired.frame, holding({ slug: "another-phase" }))).toBe(false);
+  });
+
+  it("answers false for a record of another phase", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.stale(wired.frame, holding({ phase: "review" }))).toBe(false);
+  });
+
+  it("answers false for a record of another cycle", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.stale(wired.frame, holding({ cycle: 2 }))).toBe(false);
+  });
+
+  it("answers false for a record of another attempt", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.stale(wired.frame, holding({ attempt: 2 }))).toBe(false);
+  });
+
+  it("answers false for a LIVE holder naming this round — the takeover never rests on identity alone", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    expect(wired.reads.stale(wired.frame, { ...holding(), alive: true })).toBe(false);
+  });
+});
+
 describe("the skill-ref station's sentence", () => {
   /** The template, read from its own home — every expectation below is derived from this value,
    *  so no arm types a second copy of the sentence. */

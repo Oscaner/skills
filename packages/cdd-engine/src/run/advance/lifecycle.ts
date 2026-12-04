@@ -604,7 +604,13 @@ export class Lifecycle {
     if (!verdict.ok) return Lifecycle.#refused(verdict, holding);
     // The takeover is the EXPLICIT flag's path, and only its path: without `--recover` the
     // legs are not consulted at all, so an ordinary dispatch is never stopped by the
-    // double-gap row (that row is what a takeover request earns when no leg holds).
+    // double-gap row (that row is what a takeover request earns when no leg holds). Leg ① is
+    // carried out of this block as a BOOLEAN: the dispatch below is reached through a call
+    // outside it, and `#dispatch` must receive the LEG, not the whole authorization (the other
+    // two legs decide writes, not occupancy) and not the frame's bare request flag either. The
+    // right side narrows on `kind` so the cell reads as a boolean — `blocked` has already
+    // returned, and the `structure` arm is still in the union.
+    let aborted = false;
     if (frame.recover) {
       const authorization = this.#authority.takeover({
         verdict,
@@ -614,6 +620,7 @@ export class Lifecycle {
       if (authorization.kind === "blocked") {
         return { kind: "blocked", leg: "structure", verdict, checked: verdict.checked };
       }
+      aborted = authorization.kind === "allowed" && authorization.aborted;
     }
     // The line leg, on the same read-only `checked` rows: a request the line leg refuses is
     // never dispatched, and the response is the same refusal a preview answers.
@@ -655,7 +662,7 @@ export class Lifecycle {
     if (assembled.kind === "empty-prompt") {
       return { kind: "write-failure", target: String(assembled.briefPath) };
     }
-    return this.#dispatch(frame, landing.landed, verdict, base, assembled.frame);
+    return this.#dispatch(frame, landing.landed, verdict, base, assembled.frame, aborted);
   }
 
   /** Land the brief, or answer its declared failure — the ONE write before the child exists.
@@ -686,6 +693,7 @@ export class Lifecycle {
     verdict: PreFlightVerdict,
     base: string | null,
     dispatchFrame: DispatchFrame,
+    aborted: boolean,
   ): Promise<AdvanceOutcome> {
     const record = await this.#inflight.recordOf({
       pid: process.pid,
@@ -707,6 +715,10 @@ export class Lifecycle {
       {
         ending: (outcome) =>
           outcome.code === 0 && outcome.termination === null ? "normal" : "abnormal",
+        // The gate's OWN authorization, never the bare `frame.recover`: the takeover step
+        // judges which round the stale record names, and a request flag alone would clear a
+        // record that names another round.
+        ...(aborted ? { recover: true } : {}),
       },
     );
     if (occupancy.kind === "held") {

@@ -23,9 +23,12 @@
 // refusal fact a finished tree can no longer justify; the ABNORMAL end (a non-zero child
 // exit, a kill, a timeout, an uncaught throw) drops the lock ALONE and leaves the record
 // standing as the postmortem fact both shipped readers need — the board's `in-flight:` row
-// names the dead holder and the `--recover` fold books the killed round from the record's
-// own cycle / attempt / dispatch base. No ending may leave the lock carrier behind: a
-// handle that outlived its round holds a carrier nothing will release.
+// names the dead holder, and the `--recover` path takes the record over. The takeover clears
+// the carrier and removes the record; it books no round. A round is booked when and only
+// when the body returned (see `occupy`), so a killed attempt leaves no wave row — its count
+// is the `aborts` seam below, written on the takeover path before the child exists. No
+// ending may leave the lock carrier behind: a handle that outlived its round holds a carrier
+// nothing will release.
 //
 // `release`'s expiry criterion is the STATION NAME: only a `standing` record whose station
 // is `in-flight` is cleared — a refusal about another row belongs to another occasion, and
@@ -157,6 +160,10 @@ export interface InFlightOptions {
   readonly liveness?: LivenessRead;
   /** The start-time read; `ProcessFacts` by default. */
   readonly starts?: StartRead;
+  /** Book one KILLED attempt — the counter write of a round the harness abort took before the
+   *  body ran. REQUIRED: a takeover is the only place an attempt leaves no record behind, so a
+   *  composition root that forgot this seam would drop the fact silently. */
+  readonly aborts: () => void;
 }
 
 /** One record's `corrupt` reason — the read face names the damage instead of inventing a
@@ -165,6 +172,11 @@ type RecordRead =
   | { readonly kind: "ok"; readonly record: InFlightRecord }
   | { readonly kind: "corrupt" }
   | { readonly kind: "absent" };
+
+/** How one takeover step ended: `dead` took over a record that read out stale (a killed
+ *  round, counted), while `swept` cleared a leftover carrier with no stale record behind it
+ *  (residue, not a round), and `none` found nothing stale to clear. */
+type TakeoverEnd = "dead" | "swept" | "none";
 
 /**
  * InFlight — the tree's one occupancy. Invariant: zero records before the child exists,
@@ -185,6 +197,7 @@ export class InFlight {
   readonly #refusal: Refusal;
   readonly #liveness: LivenessRead;
   readonly #starts: StartRead;
+  readonly #aborts: () => void;
   readonly #atomic: Atomic;
 
   constructor(opts: InFlightOptions) {
@@ -194,6 +207,7 @@ export class InFlight {
     this.#refusal = opts.refusal;
     this.#liveness = opts.liveness ?? ProcessFacts;
     this.#starts = opts.starts ?? ProcessFacts;
+    this.#aborts = opts.aborts;
     this.#atomic = new Atomic(opts.root.ops);
   }
 
@@ -240,7 +254,11 @@ export class InFlight {
     options: { readonly recover?: boolean } = {},
   ): Promise<AcquireOutcome> {
     this.#root.ensure();
-    if (options.recover === true) await this.#takeOverStale();
+    // The takeover's own count is written HERE — on the path that clears a killed attempt's
+    // record and before the child exists — because a round the harness abort kills never
+    // returns: the booking that follows the body would never run for it. A takeover that
+    // finds only residue counts nothing (nothing was killed for it to book).
+    if (options.recover === true && (await this.#takeOverStale()) === "dead") this.#aborts();
     const standing = await this.inspect();
     if (standing.kind === "held" && standing.alive) {
       return { kind: "held", record: standing.record };
@@ -313,16 +331,18 @@ export class InFlight {
   /** The explicit takeover's own step — a dead holder, a corrupt record with a leftover
    *  lock, or a lock remnant with no record. A LIVE holder is never displaced (the lock
    *  then refuses the acquisition). Whether a takeover is authorized at all is the gate's
-   *  judgment (`run/gate/authority.ts`), which the caller threads in as `recover`. */
-  async #takeOverStale(): Promise<void> {
+   *  judgment (`run/gate/authority.ts`), which the caller threads in as `recover`. The
+   *  answer names which of the three closings happened, so the counter is written for the
+   *  dead RECORD alone: sweeping residue is not a killed attempt. */
+  async #takeOverStale(): Promise<TakeoverEnd> {
     const read = this.#readRecord();
     if (read.kind === "ok") {
       const alive = await this.#liveness.live(read.record.pid, read.record.startedAt);
       // A live holder is never displaced, whatever flag asked for it.
-      if ((alive ?? true) === true) return;
+      if ((alive ?? true) === true) return "none";
     } else if (read.kind === "absent" && !existsSync(Lock.carrierOf(this.path()))) {
       // Nothing stale stands: no record and no leftover carrier.
-      return;
+      return "none";
     }
     this.#lock.discardCarrier();
     try {
@@ -330,6 +350,7 @@ export class InFlight {
     } catch {
       // Fail-open: the acquisition below answers the standing state either way.
     }
+    return read.kind === "ok" ? "dead" : "swept";
   }
 
   /** The record's own target facts — one existence read per fact the record carries; a

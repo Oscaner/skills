@@ -228,7 +228,7 @@ export class RouteRenderer {
     const checked = words.checkedWords().inFlight;
     if (state === "free") return checked.free;
     if (state === "held") return checked.held.replace("{pid}", String(pid ?? 0));
-    if (state === "stale") return checked.stale.replace("{pid}", String(pid ?? 0));
+    if (state === "stale") return words.inFlightStale(pid ?? 0);
     if (state === "corrupt-locked") return checked.corruptLocked;
     if (state === "corrupt-unlocked") return checked.corruptUnlocked;
     return words.inFlightTargetGone((targetGone ?? []) as readonly TargetFact[]);

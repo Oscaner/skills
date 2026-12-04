@@ -600,6 +600,102 @@ describe("the exit-code table", () => {
     expect(harness.stderr).toContain("pid 42");
   });
 
+  it("chooses the hold's word by the record's liveness — stale for a dead one, the identity sentence for a live one", async () => {
+    // ONE fixture, two cells: only `alive` differs, so the pair separates "select the word by
+    // the record" from "always print the stale word". The refuse face is the vehicle both
+    // bytes are read off: `#reportHeld` is the occupancy's hold, the path a dead record takes
+    // when `--recover` is absent.
+    const hold = async (alive: boolean): Promise<string> => {
+      const harness = new Harness({
+        run: stubRun(
+          { advance: [], preview: [] },
+          {
+            advance: {
+              kind: "held",
+              state: {
+                kind: "held",
+                record: {
+                  pid: 42,
+                  command: "cdd implement --tasks 1",
+                  slug: "p9",
+                  startedAt: 0,
+                  wave: "1",
+                  phase: "implement",
+                  cycle: 1,
+                  attempt: 1,
+                  plan: null,
+                  dispatchBase: null,
+                },
+                alive,
+                targetGone: [],
+              },
+              checked: [],
+            },
+          },
+        ),
+      });
+      await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
+      return harness.stderr;
+    };
+    const stale = WORDS.checked.inFlight.stale.replace("{pid}", "42");
+    const dead = await hold(false);
+    expect(dead).toContain(stale);
+    expect(dead).not.toContain("is already in flight");
+    const live = await hold(true);
+    expect(live).toContain("a dispatch is already in flight");
+    expect(live).not.toContain(stale);
+  });
+
+  it("says one thing about a dead record in a preview — the checked row, never the lock row", async () => {
+    // A preview's two faces carry the same state: the `lock:` row would name a holder that is
+    // gone, and the hint after it would repeat the state a third time. The state's ONE home is
+    // the checked row, so the stale word appears exactly once in the whole output.
+    const stale = WORDS.checked.inFlight.stale.replace("{pid}", "42");
+    const harness = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        {
+          preview: {
+            kind: "held",
+            state: {
+              kind: "held",
+              record: {
+                pid: 42,
+                command: "cdd implement --tasks 1",
+                slug: "p9",
+                startedAt: 0,
+                wave: "1",
+                phase: "implement",
+                cycle: 1,
+                attempt: 1,
+                plan: null,
+                dispatchBase: null,
+              },
+              alive: false,
+              targetGone: [],
+            },
+            checked: [
+              { row: "in-flight", reading: { kind: "in-flight", state: "stale", pid: 42 } },
+            ],
+          },
+        },
+      ),
+    });
+    const code = await harness.cli.run([
+      "implement",
+      "--tasks",
+      "1",
+      "--plan",
+      "p.md",
+      "--dry-run",
+    ]);
+    // A hold is a refusal, so the preview exits 1 with its block on the standard stream.
+    expect(code).toBe(1);
+    expect(harness.stdout).toContain(stale);
+    expect(harness.stdout).not.toContain("held by pid");
+    expect(harness.stdout.split(stale)).toHaveLength(2);
+  });
+
   it("chooses the structure leg's channel per row — anchored, bare, and the no-row gap", async () => {
     // The anchor is ONE judgment over the verdict's row, so all three kinds read through the
     // same shell: a row `CDD_BLOCKED_GATES` names keeps the anchor, `graph` keeps its own bare

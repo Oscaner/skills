@@ -770,6 +770,29 @@ describe("the three takeover legs", () => {
     expect(new Authority().abortAllowed({ verdict, stale: true })).toBe(false);
   });
 
+  it("holds a dead record without the flag, and prints the one command that lifts it", async () => {
+    // The paired half of the arm above: the flag is what lifts a dead holder, so the SAME
+    // reading without it is the `held` refusal — the verdict, not the printed bytes (those
+    // belong to the surface face).
+    const record = {
+      kind: "held" as const,
+      pid: 4242,
+      command: "cdd implement --tasks 1 --plan p9.md",
+      startedAt: 0,
+      wave: "1",
+      slug: "p9",
+      alive: false,
+      targetGone: [],
+    };
+    const refused = await fixture().gate.vet(contextOf({ inflight: record }));
+    expect(refused.ok).toBe(false);
+    expect(refused.gate).toBe("in-flight");
+    expect(refused.reason).toBe("held");
+    // …and the flag lifts exactly that reading, so the two arms differ by one cell.
+    const lifted = await fixture().gate.vet(contextOf({ recover: true, inflight: record }));
+    expect(lifted.ok).toBe(true);
+  });
+
   it("still holds when a document gate refuses after the in-flight gate passed", async () => {
     const { gate, docs } = fixture();
     docs.doc = [finding("presence")];

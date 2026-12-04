@@ -42,7 +42,7 @@ import { Lifecycle } from "../run/advance/lifecycle.ts";
 import type { NextHop } from "../run/advance/next.ts";
 import { TargetFaces } from "../run/advance/target-faces.ts";
 import type { WaveVerdict } from "../run/advance/wave.ts";
-import type { InFlightState } from "../run/dispatch/inflight.ts";
+import type { InFlightState, TargetFact } from "../run/dispatch/inflight.ts";
 import {
   type CheckedRow,
   type InFlightReading,
@@ -553,8 +553,21 @@ export class Cli {
     return 1;
   }
 
-  /** The held sentence of one gate reading — the record's cells through the one filler. */
+  /** The dead holder's sentence — the fourth state's naked line when a target fact read out
+   *  missing, else the stale word. ONE selector for both hold faces, so a state the tree reports
+   *  twice (the occupancy's hold and the structure leg's) cannot print two sentences. */
+  #deadHolderReport(pid: number, targetGone: readonly string[]): string {
+    if (targetGone.length > 0) {
+      return this.words.inFlightTargetGone(targetGone as readonly TargetFact[]);
+    }
+    return this.words.inFlightStale(pid);
+  }
+
+  /** The held sentence of one gate reading — the record's cells through the one filler, and the
+   *  stale word when the record reads DEAD: the identity sentence names a holder, and a dead
+   *  record has none. */
   #heldReportOf(holding: Extract<InFlightReading, { kind: "held" }>): string {
+    if (!holding.alive) return this.#deadHolderReport(holding.pid, holding.targetGone);
     return this.words.inFlightHeld({
       pid: holding.pid,
       command: holding.command,
@@ -565,11 +578,13 @@ export class Cli {
   }
 
   /** The held sentence of one occupancy — the holder's own report with the word table's
-   *  slots filled, the corrupt-lock row when the record could not be read, or the free
+   *  slots filled, the stale word for a record that reads DEAD (the fourth state's line when a
+   *  target fact is gone), the corrupt-lock row when the record could not be read, or the free
    *  sentence when nothing claims the tree. */
   #heldReport(state: InFlightState): string {
     if (state.kind === "held") {
       const record = state.record;
+      if (!state.alive) return this.#deadHolderReport(record.pid, state.targetGone);
       return this.words.inFlightHeld({
         pid: record.pid,
         command: record.command,

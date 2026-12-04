@@ -4,6 +4,8 @@
 //   · the occupancy — zero records before the child exists, no residue after a normal
 //     ending, and the record standing after an abnormal one (a cut-short round, a throwing
 //     body);
+//   · the abort takeover's count — the KILLED attempt counted on the takeover path, a live
+//     holder and a bare carrier counting nothing;
 //   · the record's three states — absent · held · corrupt, and a corrupt record with no
 //     lock behind it being displaced by the next acquisition;
 //   · the record's start instant — the process table's answer, the injected clock's only as
@@ -31,6 +33,7 @@
 
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -159,21 +162,37 @@ class NoDocuments {
 }
 
 /** One fixture: a temp repo, its workspace family, the refusal fact, the lock and the
- *  in-flight record — every collaborator CONSTRUCTED, as the composition root will. */
-const fixture = (opts: { readonly runner?: ChildRunner; readonly reads?: LivenessReads } = {}) => {
+ *  in-flight record — every collaborator CONSTRUCTED, as the composition root will. `live`
+ *  is the holder-liveness read the takeover step judges: the default answers a live holder,
+ *  and an arm that seeds a record which must read out DEAD passes its own `async () => false`
+ *  (the fixture is ONE fixture, parameterized on its default; a second fixture would drift). */
+const fixture = (
+  opts: {
+    readonly runner?: ChildRunner;
+    readonly reads?: LivenessReads;
+    readonly live?: () => Promise<boolean>;
+  } = {},
+) => {
   const repo = tempRepo();
   const basis = new RepoRoot(repo);
   const clock = new Clock(() => FIXED_NOW);
   const root = new WorkspaceRoot({ basis, now: clock.now, baseName: "base.json" });
   const refusal = new Refusal({ root, clock });
   const lock = new Lock({ target: path.join(root.path, InFlight.FILE) });
+  const aborts = { count: 0 };
   const inflight = new InFlight({
     root,
     lock,
     clock,
     refusal,
-    liveness: { live: async () => true },
+    liveness: { live: opts.live ?? (async () => true) },
     starts: { startOf: async () => null },
+    // The counter seam: a spy is only the WITNESS that the write point was reached — the
+    // number's own evidence lives in `run/ledger/__tests__/ledger.test.ts`, read back off
+    // the document and its disk bytes.
+    aborts: () => {
+      aborts.count += 1;
+    },
   });
   const runner = opts.runner ?? new StubRunner(async () => childOutcome());
   const child = new Child({ runner, clock, reads: opts.reads ?? flatReads });
@@ -214,6 +233,7 @@ const fixture = (opts: { readonly runner?: ChildRunner; readonly reads?: Livenes
     workspace,
     frame,
     record,
+    aborts,
   };
 };
 
@@ -329,7 +349,7 @@ describe("the occupancy — zero records before the child exists, no residue aft
     expect(occupancy.value.termination).toBe("stalled");
     expect(occupancy.value.code).toBeNull();
     // The postmortem fact: the record stands, with the cells the two shipped readers need
-    // (the board's `in-flight:` row and the `--recover` abort fold).
+    // (the board's `in-flight:` row and the `--recover` takeover, which books no round).
     const state = await inflight.inspect();
     expect(state.kind).toBe("held");
     if (state.kind !== "held") return;
@@ -395,6 +415,77 @@ describe("the occupancy — zero records before the child exists, no residue aft
     expect(refused.kind).toBe("held");
     expect(ran).toBe(false);
     await inflight.release();
+  });
+});
+
+describe("the abort takeover's count — the killed attempt, never the round", () => {
+  /** One record on disk, READ OUT DEAD by an arm whose liveness answer says so (`pid` 1 plus
+   *  the fixture instant is the shape; whether it reads dead is the arm's pinned answer, so no
+   *  real process has to die). The record is hand-written on purpose: the takeover judges a
+   *  record a previous process left behind, never one this fixture just wrote. */
+  const seedRecord = (inflight: InFlight, record: InFlightRecord): void => {
+    mkdirSync(path.dirname(inflight.path()), { recursive: true });
+    writeFileSync(
+      inflight.path(),
+      `${JSON.stringify({ ...record, pid: 1, startedAt: FIXED_NOW }, null, 2)}\n`,
+      "utf8",
+    );
+  };
+
+  it("a takeover that completes the round bumps the abort count", async () => {
+    const fx = fixture({ live: async () => false });
+    seedRecord(fx.inflight, fx.record);
+    const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      ending: endingOf,
+      recover: true,
+    });
+    expect(occupancy.kind).toBe("ran");
+    expect(fx.aborts.count).toBe(1);
+  });
+
+  it("a takeover whose round is killed still bumps the abort count", async () => {
+    // The arm the write POINT is judged by: a killed round never returns, so a count written
+    // by the booking would stay at zero here. The count belongs to the takeover step.
+    const fx = fixture({ live: async () => false });
+    seedRecord(fx.inflight, fx.record);
+    await expect(
+      fx.inflight.occupy(
+        fx.record,
+        async () => {
+          throw new Error("the harness killed the round");
+        },
+        { ending: endingOf, recover: true },
+      ),
+    ).rejects.toThrow("the harness killed the round");
+    expect(fx.aborts.count).toBe(1);
+  });
+
+  it("no takeover leaves the abort count at zero", async () => {
+    // A live holder is never displaced, whatever the flag says: nothing was killed for this
+    // dispatch to count.
+    const fx = fixture();
+    seedRecord(fx.inflight, { ...fx.record, pid: process.pid });
+    const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      ending: endingOf,
+      recover: true,
+    });
+    expect(occupancy.kind).toBe("held");
+    expect(fx.aborts.count).toBe(0);
+  });
+
+  it("a takeover with a carrier but no record sweeps and does not count", async () => {
+    // Residue is not a killed attempt: a carrier with no record behind it is what a round that
+    // never wrote one leaves, and counting it would make the counter answer “how often did we
+    // sweep” instead of “how many attempts were killed”.
+    const fx = fixture({ live: async () => false });
+    mkdirSync(Lock.carrierOf(fx.inflight.path()), { recursive: true });
+    const occupancy = await fx.inflight.occupy(fx.record, () => fx.child.dispatch(fx.frame), {
+      ending: endingOf,
+      recover: true,
+    });
+    expect(occupancy.kind).toBe("ran");
+    expect(fx.aborts.count).toBe(0);
+    expect(existsSync(Lock.carrierOf(fx.inflight.path()))).toBe(false);
   });
 });
 
@@ -476,6 +567,7 @@ describe("the record's start instant", () => {
       clock,
       refusal,
       liveness: { live: async () => true },
+      aborts: () => {},
     };
     const table = new InFlight({ ...base, starts: { startOf: async () => 12_345 } });
     const silent = new InFlight({ ...base, starts: { startOf: async () => null } });

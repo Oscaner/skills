@@ -57,7 +57,7 @@ The three kinds are listed separately rather than mixed in one list, because a m
 
 ## Criteria carried
 
-The six families below are this type's criterion prose. The shared severity calibration is not among them and is not repeated. Each family names the node it binds to, so a family silently dropped leaves a visible gap rather than an evenly green round.
+The families below are this type's criterion prose, and the headings that carry them are the count. The shared severity calibration is not among them and is not repeated. Each family names the node it binds to, so a family silently dropped leaves a visible gap rather than an evenly green round.
 
 ### URC — one cycle, lens-tagged findings
 

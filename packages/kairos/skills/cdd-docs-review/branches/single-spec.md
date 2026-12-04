@@ -10,13 +10,13 @@ A single spec is not a phase: it carries no `program:` front-matter and no `INPU
 
 A finding's `lens` field is drawn from this table and from nowhere else. The three words are the same set the `phase-spec` branch declares, because both targets are one review kind; the question each word asks is stated once, beside the table in `phase-spec.md`, and is not repeated here.
 
-| lens | the question it asks |
+| lens | where its question is stated |
 | --- | --- |
-| `completeness` | stated in `phase-spec.md`, under the lens table |
-| `consistency` | stated in `phase-spec.md`, under the lens table |
-| `clarity` | stated in `phase-spec.md`, under the lens table |
+| `completeness` | `phase-spec.md`, under the lens table |
+| `consistency` | `phase-spec.md`, under the lens table |
+| `clarity` | `phase-spec.md`, under the lens table |
 
-This is the closed set for the `lens` field: a finding carries one of these three words and no other. Where one of the same spellings occurs below as an ordinary noun — a document's own table name, a section's own heading — it is prose, and a reader resolves it by position rather than by this table. Severity is the engine's, carried by the prompt's shared calibration, and is never declared here.
+A finding's `lens` field takes one of these three words and nothing else. An ordinary-noun use of one of these spellings — a document's table name, a section's heading — is prose, and position resolves it rather than this table. Severity belongs to the prompt's shared calibration, and this file declares none of it.
 
 ## Node chain
 
@@ -37,21 +37,23 @@ One difference, and it is the whole difference:
 
 ## Criteria carried
 
-The six families are this type's criteria, and every one of them is carried sentence for sentence in `phase-spec.md`, where the same review kind's prose has its one home. What follows names each family and what it binds to in a four-node round, so that a family silently missing from the branch it points at is visible from here as well:
+The families below are this type's criteria, and each of them is carried in `phase-spec.md`, where this review kind's criteria prose has its one home. What follows is the family's name plus what it binds to in a four-node round, and no rule wording — a sentence repeated from that file would be the copy that drifts:
 
-- **URC — one cycle, lens-tagged findings.** One pass over the four nodes, every finding carrying exactly one word from the lens table. Binds to all four nodes.
-- **Verification evidence — both sides reported.** The reviewer runs the repository's typecheck and test commands and reports both commands with their outcomes. Binds to `carrier sweep`.
-- **Claimed to pin — every behaviour claim is pinned where it lives.** A behaviour claim cites a colocated pin by module path plus symbol name; a line number is not a pin; a count carries no mechanical face; a claim with no pin is a finding under the lens its subject belongs to. Binds to `carrier sweep` and `reading evaluation`.
-- **Present tense is refused.** A present-tense description of the tree as it stands is restated as the condition that must hold; a prose `path:line` is never the form; mechanism prose takes one anchor at most. In a single spec a measurement input is a lens-tagged finding unless it is restated as a condition. Binds to `carrier sweep` and `whole-doc self-read`.
-- **Program conformance — not applicable to this type.** A single spec carries no `program:` and no `INPUT_OVERALL`, and it is not a phase, so there is no charter row for it to sit inside: the check has nothing to stand on here, and a round that ran it anyway would invent a parent the document does not have.
-- **Closed waves are history.** A finding on the content face of an already-closed task block is answered by amending the document to align with the delivered split, never by carrying work into or out of a closed task. Binds to `whole-doc self-read`.
+- **URC — one cycle, lens-tagged findings.** Binds to all four nodes.
+- **Verification evidence — both sides reported.** Binds to `carrier sweep`.
+- **Claimed to pin — every behaviour claim is pinned where it lives.** Binds to `carrier sweep`, `reading evaluation`.
+- **Present tense is refused.** Binds to `carrier sweep`, `whole-doc self-read`.
+- **Program conformance — not applicable to this type.** The reason is this file's own, because there is no upstream copy to point at: the document carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not a phase, so no charter row exists for it to sit inside.
+- **Closed waves are history.** Binds to `whole-doc self-read`.
+
+**No sentence of this file is a second home.** Read it against `phase-spec.md` as text rather than as meaning: a sentence standing in both files is a copy, and the copy is deleted from this side. The comparison is of sentences, so a wording that is this file's own passes even where it points at the same rule, and a sentence lifted whole from that file does not. Headings are structure and the branch files share them by design, so a shared `##` or `###` line is not what this arm reads; prose is.
 
 ## Enumeration obligation
 
-Before judging, enumerate. Within this round, number every sentence of the document that asserts a tree fact or a parameter — the whole list, not the interesting ones — and give each numbered sentence one of three conclusions:
+Enumerate before judging. Number every sentence this document states about a tree fact or a parameter — all of them, not the ones that read as interesting — and put one of three conclusions beside each:
 
-- `核过` — checked, with the evidence named beside it;
-- `红` — red, with the reason named beside it;
-- `未核` — not checked, with the reason it could not be.
+- `核过` — checked, and the evidence named beside it;
+- `红` — red, and the reason named beside it;
+- `未核` — not checked, and why it could not be.
 
-The list stays in the round's `report` (`OUTPUT_REPORT`), sentence by sentence, with those three words as its only conclusions. Whether a sentence reaches a conclusion is decided by whether it is in the enumeration, never by whether this round happened to notice it: a short list of all-wording entries makes a thin round visible, where a finding count alone cannot.
+The list is written into the round's `report` (`OUTPUT_REPORT`), sentence by sentence, with nothing but those three words as its conclusions. Coverage then follows the enumeration rather than the round's attention: a sentence is concluded because it is on the list, so a short list of wording entries is what a thin round looks like on paper.

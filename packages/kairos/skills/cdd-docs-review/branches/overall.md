@@ -1,10 +1,10 @@
 # overall branch
 
-**This branch serves the target type `overall`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the order a charter round walks, the labels its findings carry, and the criteria sentences that are this type's alone: judge the charter as a program charter, on six criteria and nothing it does not own.
+**This branch serves the target type `overall`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the order a charter round walks, the labels its findings carry, and the criteria sentences that are this type's alone: judge the charter as a program charter, on its own criteria and nothing it does not own.
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a charter that passed.
 
-The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the shared severity calibration: it lives where the prompt sends it, and a copy here would be the second home. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with a spec branch's four or a plan branch's four.
+The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the shared severity calibration: it lives where the prompt sends it, and a copy here would be the second home. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with the nodes of either spec branch or of a plan branch.
 
 ## Lens vocabulary
 
@@ -56,7 +56,7 @@ Five nodes, one per criterion face, walked in this order, in one pass. A defect 
 
 ## The charter's own criteria
 
-The six criteria below are what a program charter is judged on — six, and nothing the charter does not own. Each names the node that judges it, so a dropped criterion leaves a visible gap rather than an evenly green round.
+The criteria below are what a program charter is judged on, and nothing the charter does not own; the headings are the enumeration, so they are the count. Each names the node that judges it, so a dropped criterion leaves a visible gap rather than an evenly green round.
 
 ### URC — one cycle, lens-tagged findings
 
@@ -88,7 +88,7 @@ A phase the tree shows closed is marked Done, a phase still in flight is not, an
 
 ## Criteria carried — the cross-type families
 
-The families below bind every branch. URC opens the group above because it is also this type's first criterion; the five here are the rest, and this branch names each of them — the ones that apply say which node, and the ones that do not say why they cannot. The shared severity calibration is in neither group: it lives where the prompt sends it, and a copy here would be the second home.
+The families below bind every branch. URC opens the group above because it is also this type's first criterion; the rest are here, and this branch names each of them — the ones that apply say which node, and the ones that do not say why they cannot. The shared severity calibration is in neither group: it lives where the prompt sends it, and a copy here would be the second home.
 
 ### Claimed to pin — a delivered increment names the row that carries it
 

@@ -197,6 +197,13 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 
 **缺字段的（块没有寿命终点）** —— 波从未派发的任务块没有冻结点，`Delivered` 对它无意义；此时该子节不出现，而「可被修正」这一条直接适用。
 
+#### 5.6 实施线的写面
+
+- 实施线（`implement` 与 `fix` 作用在任务上）的写面是**代码与它就地的测试**；**文档面只读** —— 计划是它的输入（`INPUT_WAVE_BRIEF` 是镜像），它没有任何需要写回计划的读法。
+- 唯一允许的文档写入是块末追加 `#### Delivered`（§5.2）：那是**记录**，不是修改。
+- 一条「计划写不下去」的发现不以就地补的形式落地：它作为一条 finding 交出，其 `fix` 一格取值 `needs-document-edit`（**载体 schema 里 `fix` 那一格的一个取值**，不新增字段 —— finding 的字段集一字不动）；读这一格的是编排者，它按这个值攒批，把落在文档面上的改动交给该文档自己的线，那一线重新记账**一次**。
+- 因此 `capability: may.amend` **按目标取值**：目标是 wave 或 branch（实施线：`implement` / `fix` 作用在任务上）= `code`（文档面只读，块末追加 `Delivered` 除外）；目标是 plan / phase-spec / overall / single-spec（文档线）= `content`，且只对**它自己那份**文档 —— 那份文档带已冻结块时收窄成 `content except blocks {…}`（§5.1）。今天三处壳里的那一行是无条件的 `content` —— 它与 `cl:own-document` 与冻结规则三句互斥（D87 记过的同一类）。
+
 ### Acceptance criteria
 
 - `渲染 · 深度轴` — `BoardDisplay` 由三档代替两个布尔；`--detail` 在 `declare.ts` 的 board 行声明，`--notes` 与 `--artifacts` 从其声明面退役；`--detail brief` 的输出不含相位表；brief 结论段按 §1.3 那一行的拼法逐格判（`current:` **按板取值**：程序板取第一个未 Done 相位的**短名**（臂：`--detail brief --spec <charter>` → `current: P<n>`，是那个相位的短名而不是文件路径）、一个未 Done 的相位都没有时印 `—`，节点板取**被读文档那一行的行标签**（臂：`--detail brief --spec <相位>` → `current: spec` · `--detail brief --plan <相位>` → `current: plan`）；`blockers:` 取 §4.1 的**报告行**（有卡住的行时就是那一行，一行都没有时回退到 `current:` 那一行）、逐字复用 §2.5 的 `blockers` 读数，字节域只在 §2.5 定义，此处判它的三支 —— 取到的那一轮载体不可读 → `blockers: ?`，报告行的最后一轮是不卡住的轮 → `blockers: 0`，报告行一个轮次都没有 → `blockers: —`（不是 `0`；节点板上就是一份零轮次的文档）；报告行不是 `current:` 那一行时读数后附行标签（臂：节点板上 `overall` 行卡住、被读文档健康 → `blockers: 2 (overall)`）；臂 = 节点板 `--detail standard` 印出本树那几行与 `stuck:` 段而不印相位表，程序板同一档印相位表与 `stuck:` 段，且程序板的**首行是 `overall` 的 charter 行**（与 doc 行同一套六列、第三格印章程登记的版本，不是一条只印身份的行 —— 臂：`--detail standard --spec <charter>` 的第一条六列行标签逐字为 `overall`、第三格是该章程的版本），`--detail full` 在节点板的 `轮次` 格里加 notes 的**计数**、并把每条 notes 的**正文**印进表后的 notes 观察块（臂：一份 notes 正文远长于任何格内容的夹具上，`--detail full` 的表区逐行宽度与同一棵树 `--detail standard` 的表区逐行相同 —— 正文一格都不进表；同一份正文在表区的零出现与在 notes 观察块的逐行出现各判一次），在程序板上相对 `standard` 只多全部观察行（notes 零出现 —— 首行的 charter 行同样不带 `notes +`，程序板也没有 notes 观察块），且 `--detail brief` 在一棵卡住的树上被整行判一次（结论段只有 `current:` 与 `blockers:` 两格同处一行，`next:` 不在这行里、它只以契约行的形式出现一次；两处读同一个报告行，所以 `blockers:` 与 `stuck:` 行的条数相等；报告行不是 `current:` 那一行时 `blockers:` 带行标签，读者仍能从这一行里指认那个数属于谁）。
@@ -220,13 +227,6 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - `事实 · 指纹不含差` — 计划的内容摘要在计算时投影掉 `#### Delivered`，追加一条差不移动摘要、不触发重新记账；投影在记录端与比对端各做一次、摘要算法不变（`run/ledger/reviewed.ts#DigestBasis` 与 `RECORDED_BASIS` 一字不动），没有 `Delivered` 的计划投影前后逐字相同，带 `Delivered` 的既有记录各判一次 drift（一次性、可数的迁移，不是基更换）。
 - `事实 · 实施线写面` — `implement` 与 `fix` 的壳声明 `may.amend = code`（文档面只读，追加 `Delivered` 除外）；文档线的轮声明 `content` 且只对**它自己那份**文档；实施轮的 prompt 里不出现任何「可改计划」的授权句；一条需要改文档的发现以 `needs-document-edit` 交出。**目标臂**（两个目标各一条）：`--type wave` 与 `--type branch` 上那一轮的 prompt 印 `may.amend = code`；`--type plan` 与 `--type phase-spec` 上那一轮印 `may.amend = content`（目标文档带已冻结块时印 `content except blocks {<任务号>}`，§5.1）—— 壳的取值随目标变，不是一句无条件的 `content`。**载体臂**：实施轮交回的 findings 载体里，那一条的 `fix` 一格逐字为 `needs-document-edit`，`findings[]` 的字段集与既有那份逐字相同（没有新增键），且那一轮不写文档面上的字节。
 - `渲染 · Delivered 零出现` — 夹具是一棵树带一个已闭合的 `### Task` 块与它块内的 `#### Delivered`，三档各跑一次：`cdd board` 的三档输出里 `Delivered` 零出现 —— 判的是「该子节不出现在任何一行里」，不是「树上没有这个字符串」（它不是新的渲染面）。
-
-#### 5.6 实施线的写面
-
-- 实施线（`implement` 与 `fix` 作用在任务上）的写面是**代码与它就地的测试**；**文档面只读** —— 计划是它的输入（`INPUT_WAVE_BRIEF` 是镜像），它没有任何需要写回计划的读法。
-- 唯一允许的文档写入是块末追加 `#### Delivered`（§5.2）：那是**记录**，不是修改。
-- 一条「计划写不下去」的发现不以就地补的形式落地：它作为一条 finding 交出，其 `fix` 一格取值 `needs-document-edit`（**载体 schema 里 `fix` 那一格的一个取值**，不新增字段 —— finding 的字段集一字不动）；读这一格的是编排者，它按这个值攒批，把落在文档面上的改动交给该文档自己的线，那一线重新记账**一次**。
-- 因此 `capability: may.amend` **按目标取值**：目标是 wave 或 branch（实施线：`implement` / `fix` 作用在任务上）= `code`（文档面只读，块末追加 `Delivered` 除外）；目标是 plan / phase-spec / overall / single-spec（文档线）= `content`，且只对**它自己那份**文档 —— 那份文档带已冻结块时收窄成 `content except blocks {…}`（§5.1）。今天三处壳里的那一行是无条件的 `content` —— 它与 `cl:own-document` 与冻结规则三句互斥（D87 记过的同一类）。
 
 ## Rejected approaches
 

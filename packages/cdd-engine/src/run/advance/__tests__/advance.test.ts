@@ -1029,7 +1029,6 @@ describe("the declared failures", () => {
     expect(spec?.doc).toEqual({
       name: "2026-01-01-p9.md",
       version: "v0.1",
-      status: null,
       title: "spec",
     });
     // The dispatched round wrote no carrier of its own (the child writes that file), so the
@@ -1278,7 +1277,7 @@ describe("the declared failures", () => {
         {
           kind: "doc",
           line: "phase-spec",
-          doc: { name: "2026-01-01-p9.md", version: "v0.1", status: "Draft", title: "P9 spec" },
+          doc: { name: "2026-01-01-p9.md", version: "v0.1", title: "P9 spec" },
           rounds: [],
         },
         {
@@ -1313,7 +1312,7 @@ describe("the declared failures", () => {
     ).toEqual({
       slug: SLUG,
       // The short name is the registration row's `#` cell, and the status is the charter's two
-      // columns: the document's own `status: "Draft"` survives nowhere in this value.
+      // columns — a document's own declared `status:` is not a candidate for either.
       shortName: "P9",
       status: { design: ["done"], plan: ["pending"] },
       title: "P9 spec",

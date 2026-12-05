@@ -41,6 +41,7 @@ import {
   MarkdownTree,
   type OverallParsed,
 } from "./docs/index.ts";
+import { ClosedDocument } from "./docs/judging/closure.ts";
 import { TaskGraph } from "./docs/judging/task-graph.ts";
 import { DocWorld } from "./docs/world.ts";
 import { isThisProcess } from "./entry-guard.ts";
@@ -605,12 +606,14 @@ export class Boot {
     return { rows: parsed.chain.phases.map(Boot.registrationRowOf), readable: true };
   }
 
-  /** One registration row, with each document cell resolved to its readings and names. */
+  /** One registration row, with each document cell resolved to its readings and names. The
+   *  `#` cell's ordinal is read by the SAME derivation a phase slug's is (`phaseOrdinalOf`) —
+   *  one number has two spellings and one derivation, so a spelling that derivation learns is
+   *  never missed by the pairing it feeds. */
   static registrationRowOf(phase: ChainPhase): BoardCharterRow {
-    const ordinal = /^P(\d+(?:\.\d+)*)$/.exec(phase.id.trim());
     return {
       id: phase.id.trim(),
-      ordinal: ordinal === null ? null : ordinal[1].split(".").map(Number),
+      ordinal: Boot.phaseOrdinalOf(phase.id),
       design: Boot.cellReadsOf(phase.designCell),
       plan: Boot.cellReadsOf(phase.planCell),
     };
@@ -622,15 +625,14 @@ export class Boot {
    *  `[Pending]` step is `pending`, an empty cell is `unread`, and a cell matching none of the
    *  three forms cannot be read as any of them either. A cell naming several documents yields
    *  one reading per name, in the cell's own order — a one-to-many cell never loses its
-   *  second item. */
+   *  second item. WHICH tokens are names is not this reader's question: `ClosedDocument` holds
+   *  the form, so the closure reading of the same cells can never disagree about it. */
   static cellReadsOf(cell: string): BoardCharterCell {
     const trimmed = cell.trim();
     if (trimmed === "") return { readings: ["unread"], files: [] };
     if (trimmed.startsWith("[Pending]")) return { readings: ["pending"], files: [] };
-    if (!/^✔\s*Done/.test(trimmed)) return { readings: ["unread"], files: [] };
-    // Every backticked `.md` token is a document the cell names; the date and a hotfix
-    // delivery marker are not, so they contribute no name (and no `missing` reading).
-    const files = [...trimmed.matchAll(/`([^`]+\.md)`/g)].map((match) => match[1] ?? "");
+    if (!ClosedDocument.isDone(trimmed)) return { readings: ["unread"], files: [] };
+    const files = ClosedDocument.filesOf(trimmed);
     if (files.length === 0) return { readings: ["done"], files: [] };
     return { readings: files.map(() => "done" as const), files };
   }

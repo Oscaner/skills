@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Boot } from "../bin.ts";
+import { ClosedDocument } from "../docs/judging/closure.ts";
 import type { RepoPath } from "../env/paths/root.ts";
 import type { NextHop } from "../run/advance/next.ts";
 import {
@@ -102,6 +103,16 @@ describe("the pairing key: one ordinal, two spellings", () => {
     expect(Boot.phaseOrdinalOf("overall")).toBeNull();
   });
 
+  it("derives a registration row's `#` cell through that same one derivation", () => {
+    // The board's `#` cell reads the ONE derivation a phase slug reads — it holds no second
+    // regex over the cell — so a spelling that derivation learns (a `-design` tail is one)
+    // can never be understood by the slug path and missed by the pairing it feeds.
+    expect(row("P53", "", "").ordinal).toEqual([53]);
+    expect(row("P5.2", "", "").ordinal).toEqual([5, 2]);
+    expect(row("P7 ", "", "").ordinal).toEqual([7]);
+    expect(row("no-number", "", "").ordinal).toBeNull();
+  });
+
   it("orders numbered phases numerically, and unnumbered ones after them by rel", () => {
     const order = [
       {
@@ -155,6 +166,28 @@ describe("the registration cell's four forms", () => {
     expect(two.readings).toEqual(["done", "done"]);
     expect(two.files).toEqual(["a.md", "b.md"]);
   });
+
+  it("reads that grammar from the ONE place the closure reading reads it", () => {
+    // Which tokens of a cell are document names is not this reader's question: the form is
+    // defined once, so the status column and the closure reading of the SAME cell cannot
+    // disagree about it.
+    const twoNames = `✔ Done（\`a.md\` · \`b.md\` · 2026-11-01）`;
+    expect(ClosedDocument.filesOf(twoNames)).toEqual(["a.md", "b.md"]);
+    expect(ClosedDocument.filesOf(twoNames)).toEqual(Boot.cellReadsOf(twoNames).files);
+    // The marker's whitespace is typography, not content: a no-space registration is the same
+    // form on both sides — the shape one reader used to accept and the other did not.
+    const tight = `✔Done（\`a.md\` · 2026-11-01）`;
+    expect(Boot.cellReadsOf(tight)).toEqual({ readings: ["done"], files: ["a.md"] });
+    expect(ClosedDocument.filesOf(tight)).toEqual(["a.md"]);
+    // A `[Pending]` step names nothing on either side, whatever it quotes.
+    expect(ClosedDocument.filesOf("[Pending]（`a.md`）")).toEqual([]);
+    // The hotfix cell is the one divergence left, and it is a question rather than a grammar:
+    // the cell names no document, so the status column reads a done step while closure — which
+    // proves a document's identity — has nothing to prove.
+    const hotfix = "✔ Done（hotfix delivery 3 · 2026-11-02）";
+    expect(Boot.cellReadsOf(hotfix)).toEqual({ readings: ["done"], files: [] });
+    expect(ClosedDocument.filesOf(hotfix)).toEqual([]);
+  });
 });
 
 describe("the two document columns on a phase row", () => {
@@ -164,7 +197,7 @@ describe("the two document columns on a phase row", () => {
         {
           kind: "doc",
           line: "phase-spec",
-          doc: { name: "x.md", version: "v1.0", status: "Draft", title: "the spec" },
+          doc: { name: "x.md", version: "v1.0", title: "the spec" },
           rounds: [],
         },
       ]),

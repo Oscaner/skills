@@ -147,10 +147,7 @@ const docRow = (
 ): BoardRow => ({
   kind: "doc",
   line,
-  doc:
-    over.doc === undefined
-      ? { name: `${line}.md`, version: "v1.0", status: "Draft", title: null }
-      : over.doc,
+  doc: over.doc === undefined ? { name: `${line}.md`, version: "v1.0", title: null } : over.doc,
   rounds: over.rounds ?? [],
 });
 
@@ -1123,7 +1120,7 @@ describe("the board", () => {
       rows: [
         { kind: "in-flight", state: { kind: "absent", locked: false } },
         docRow("overall", {
-          doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+          doc: { name: "p9-overall.md", version: "v1.0", title: null },
           rounds: [round({ op: "review" })],
         }),
         docRow("phase-spec"),
@@ -1162,7 +1159,7 @@ describe("the board", () => {
     const value = boardValue({
       rows: [
         docRow("overall", {
-          doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+          doc: { name: "p9-overall.md", version: "v1.0", title: null },
         }),
       ],
       phases: [
@@ -1220,7 +1217,7 @@ describe("the board", () => {
             rows: [
               { kind: "in-flight", state: { kind: "absent", locked: false } },
               docRow("overall", {
-                doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+                doc: { name: "p9-overall.md", version: "v1.0", title: null },
               }),
               docRow("phase-spec"),
             ],
@@ -1294,14 +1291,14 @@ describe("the board", () => {
           { kind: "in-flight", state: { kind: "absent", locked: false } },
           { kind: "next", hop: FIX_HOP },
           docRow("overall", {
-            doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+            doc: { name: "p9-overall.md", version: "v1.0", title: null },
           }),
           docRow("phase-spec", {
-            doc: { name: "p9-design.md", version: "v2.3", status: "Draft", title: null },
+            doc: { name: "p9-design.md", version: "v2.3", title: null },
             rounds: [round({ op: "review", findings: { kind: "count", n: 1 } })],
           }),
           docRow("plan", {
-            doc: { name: "p9.md", version: "v1.0", status: null, title: null },
+            doc: { name: "p9.md", version: "v1.0", title: null },
             rounds: [round({ op: "review" })],
           }),
           waveRow([1], false, true, [round(), round({ op: "review", notes: ["a note"] })]),
@@ -1312,9 +1309,10 @@ describe("the board", () => {
     const lineOf = (label: string): readonly string[] =>
       cellsOf(rows.find((row) => row.startsWith(`  ${label}`)) ?? "");
     // A phase specification is the `spec` line, never its `--type` spelling; the third cell is
-    // the registered VERSION alone — the retired `status:` value appears nowhere in it — and
-    // the state cell answers 「how far did it go」 with the absence glyph, because that is not
-    // the question a document line answers.
+    // the registered VERSION alone — a document line has no status column, because 「which
+    // cell says where it got to」 has one answer on this table and it is the wave line's
+    // progress symbol — and the state cell answers 「how far did it go」 with the absence glyph,
+    // because that is not the question a document line answers.
     expect(lineOf("overall")).toEqual(["overall", "—", "v1.0", "—", "—", "—"]);
     expect(lineOf("spec")).toEqual([
       "spec",
@@ -1324,11 +1322,7 @@ describe("the board", () => {
       "1",
       "0",
     ]);
-    // A `status:` the fixture STILL carries is read nowhere: the third cell is the version and
-    // nothing else, so the retired scalar never reaches the bytes.
     const body = rows.join("\n");
-    expect(lineOf("overall")).not.toContain("Approved");
-    expect(lineOf("spec")).not.toContain("Draft");
     // The graded findings count is not a token suffix: the name lives on the header and the
     // number in its own cell, so a `<mark>+N` never appears on the row.
     expect(body).not.toMatch(/✓\+\d/);
@@ -1425,6 +1419,25 @@ describe("the board", () => {
     expect(two).not.toContain("→");
   });
 
+  it("prints one segment's judgement BEFORE its attempt superscript", () => {
+    // §2.5 shapes a segment `<op> <cycles> [judgement] [(a<n>)]`, so a review cycle that took
+    // two attempts and closed with no blocking finding reads `review 1 ✓ (a2)`: the judgment
+    // and the superscript have one order, and the only fixture that shows it is the one where
+    // both are present.
+    const rows = board.render(
+      boardValue({
+        rows: [
+          waveRow([1], false, false, [
+            round({ op: "review", attempt: 1 }),
+            round({ op: "review", attempt: 2 }),
+          ]),
+        ],
+      }),
+    );
+    const cell = cellsOf(rows.find((row) => row.startsWith("  wave")) ?? "")[3];
+    expect(cell).toBe(`review 1 ${words.boardWords().tokens.judgement.passed} (a2)`);
+  });
+
   it("prints the judgement glyph on `review` segments alone, from the blocking state", () => {
     // The glyph and the flag answer two different questions: a review that returned blocking
     // findings still COMPLETED its target action (`targetAction` is "no hard violation"), so
@@ -1519,7 +1532,7 @@ describe("the board", () => {
     const programValue = boardValue({
       rows: [
         docRow("overall", {
-          doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+          doc: { name: "p9-overall.md", version: "v1.0", title: null },
           rounds: [round({ op: "review", notes })],
         }),
       ],

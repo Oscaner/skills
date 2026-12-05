@@ -341,7 +341,10 @@ export interface BlockerRow {
   readonly summary?: string;
 }
 
-/** One document line's header facts — the cells the row prints beside its label. */
+/** One document line's header facts — the cells the row prints beside its label. The
+ *  document's own `status:` is NOT one of them: a document line prints what the register says
+ *  (its version), never a second reading of 「where is it」 — that question belongs to the wave
+ *  line's progress symbol and the branch line's closure. */
 export interface BoardDoc {
   /** The document's name (its path's last segment). */
   readonly name: string;
@@ -349,8 +352,6 @@ export interface BoardDoc {
    *  head's declared `version:` answers only when the register carries no version row, and
    *  the cell is null when neither does. Derived at read time, never a stored second copy. */
   readonly version: string | null;
-  /** The declared `status:`, or null when the document states none. */
-  readonly status: string | null;
   /** The declared `title:`, or null — the program board's phase annotation. */
   readonly title: string | null;
 }
@@ -1170,54 +1171,81 @@ export class Run {
     charter: BoardCharterReads,
   ): BoardRegistration {
     const decided = charter.readable && charter.complete;
-    const docKeys = new Set<string>();
-    for (const entry of entries) {
-      const key = Run.#ordinalKey(entry.ordinal);
-      if (key !== null) docKeys.add(key);
-    }
-    const rowKeys = new Set<string>();
-    for (const row of charter.rows) {
-      const key = Run.#ordinalKey(row.ordinal);
-      if (key !== null) rowKeys.add(key);
-    }
-    const planned: BoardPlannedRow[] = [];
-    const missing: BoardMissingLine[] = [];
-    for (const row of charter.rows) {
-      const key = Run.#ordinalKey(row.ordinal);
-      const registered = key !== null && docKeys.has(key);
-      // `missing` is the registration naming a file the tree does not hold — the ONE value a
-      // zero hit proves. A file a cell names twice still yields one line per zero hit.
-      for (const file of [...row.design.files, ...row.plan.files]) {
-        if (decided && charter.hitsOf(file) === 0) missing.push({ id: row.id, file });
-      }
-      // `planned` asserts "registered, not written yet": no cell names a file AND no cell
-      // carries a Done registration (a hotfix delivery is a closed step with no document, and
-      // calling it `planned` would report delivered work as unwritten), and the tree holds no
-      // document for the row. A row whose cells name a file is a `missing` case, not a
-      // `planned` one — the defect outranks the status.
-      if (!decided || registered || Run.#anyDone(row)) continue;
-      if (row.design.files.length > 0 || row.plan.files.length > 0) continue;
-      planned.push({
-        id: row.id,
-        status: { design: row.design.readings, plan: row.plan.readings },
-      });
-    }
-    const unregistered =
-      decided && charter.readable
-        ? entries
-            .filter((entry) => {
-              const key = Run.#ordinalKey(entry.ordinal);
-              return key === null || !rowKeys.has(key);
-            })
-            .map((entry) => ({ rel: entry.rel }))
-            .sort((left, right) => (left.rel < right.rel ? -1 : left.rel > right.rel ? 1 : 0))
-        : [];
+    const docKeys = Run.#ordinalKeysOf(entries);
+    const rowKeys = Run.#ordinalKeysOf(charter.rows);
     return {
-      planned,
-      unregistered,
-      missing,
+      planned: Run.#plannedRowsOf(charter, docKeys, decided),
+      unregistered: Run.#unregisteredOf(entries, rowKeys, decided),
+      missing: Run.#missingOf(charter, decided),
       done: Run.#doneLineOf(charter),
     };
+  }
+
+  /** One side of the union's ordinal keys — the comparable form both sets meet on, so a
+   *  document's key and a row's key are spelled by the same reader. */
+  static #ordinalKeysOf(
+    items: readonly { readonly ordinal: readonly number[] | null }[],
+  ): ReadonlySet<string> {
+    const keys = new Set<string>();
+    for (const item of items) {
+      const key = Run.#ordinalKey(item.ordinal);
+      if (key !== null) keys.add(key);
+    }
+    return keys;
+  }
+
+  /** `missing` — the registration naming a file the tree does not hold: the ONE value a zero
+   *  hit proves. A file a cell names twice still yields one line per zero hit, and an
+   *  undecided tree yields none. */
+  static #missingOf(charter: BoardCharterReads, decided: boolean): readonly BoardMissingLine[] {
+    if (!decided) return [];
+    const lines: BoardMissingLine[] = [];
+    for (const row of charter.rows) {
+      for (const file of [...row.design.files, ...row.plan.files]) {
+        if (charter.hitsOf(file) === 0) lines.push({ id: row.id, file });
+      }
+    }
+    return lines;
+  }
+
+  /** `planned` — "registered, not written yet": no cell names a file AND no cell carries a
+   *  Done registration (a hotfix delivery is a closed step with no document, and calling it
+   *  `planned` would report delivered work as unwritten), and no document pairs with the row.
+   *  A row whose cells name a file is a `missing` case, not a `planned` one — the defect
+   *  outranks the status. */
+  static #plannedRowsOf(
+    charter: BoardCharterReads,
+    docKeys: ReadonlySet<string>,
+    decided: boolean,
+  ): readonly BoardPlannedRow[] {
+    if (!decided) return [];
+    const rows: BoardPlannedRow[] = [];
+    for (const row of charter.rows) {
+      const key = Run.#ordinalKey(row.ordinal);
+      if (key !== null && docKeys.has(key)) continue;
+      if (Run.#anyDone(row)) continue;
+      if (row.design.files.length > 0 || row.plan.files.length > 0) continue;
+      rows.push({ id: row.id, status: { design: row.design.readings, plan: row.plan.readings } });
+    }
+    return rows;
+  }
+
+  /** `unregistered` — a document the table holds no row for, in rel order so the row set never
+   *  orders them by registration; an unnumbered slug has no key and therefore no row. Only a
+   *  table that read can prove a row absent. */
+  static #unregisteredOf(
+    entries: readonly BoardPhaseEntry[],
+    rowKeys: ReadonlySet<string>,
+    decided: boolean,
+  ): readonly { readonly rel: RepoPath }[] {
+    if (!decided) return [];
+    return entries
+      .filter((entry) => {
+        const key = Run.#ordinalKey(entry.ordinal);
+        return key === null || !rowKeys.has(key);
+      })
+      .map((entry) => ({ rel: entry.rel }))
+      .sort((left, right) => (left.rel < right.rel ? -1 : left.rel > right.rel ? 1 : 0));
   }
 
   /** The counting line — two Done cells (a `✔ Done（…）` registration, hotfix rows included)
@@ -1434,7 +1462,6 @@ export class Run {
     return {
       name: target.split("/").pop() ?? target,
       version: facts.version,
-      status: facts.status,
       title: facts.title,
     };
   }

@@ -391,7 +391,7 @@ describe("the shells — three actions and no fourth", () => {
         {
           kind: "doc",
           line: "plan",
-          doc: { name: "p9.md", version: "v1.0", status: null, title: null },
+          doc: { name: "p9.md", version: "v1.0", title: null },
           rounds: [
             {
               op: "review",

@@ -149,10 +149,14 @@ interface CharterRows {
   readonly phases: readonly ChainPhase[];
 }
 
-/** The `✔ Done（`file` · date）` grammar — the registration form both named cells of a
- *  Phase-inventory row write, read here ONCE so a later change to the form moves one regex
- *  rather than two readers. */
-const DONE_CELL = /✔ Done（`(?<file>[^`]+)`/;
+/** The registration cell's grammar, in its two halves — the form a Phase-inventory row's two
+ *  named cells write, defined HERE ONCE so a change to it moves one reader rather than three:
+ *  the Done marker (the glyph and the word, the whitespace between them typography rather than
+ *  content) and the backticked `.md` tokens that are the documents a cell names. The closure
+ *  reading and the board's status column are its two readers, and both read every name a cell
+ *  writes — a one-to-many cell never loses its second item. */
+const DONE_MARK = /^✔\s*Done/;
+const NAMED_TOKEN = /`([^`]+\.md)`/g;
 
 /**
  * ClosedDocument — the closure reading over one index. Invariant: the answer is PROVEN
@@ -175,9 +179,11 @@ export class ClosedDocument {
   /** Whether the judged document is PROVEN closed by a phase inventory's named cells.
    *  `rel` is the judged document's repo-relative path; a cell's file name is compared
    *  against the indexed documents' basenames, and a cell that resolves to zero or several
-   *  documents proves nothing. Neither does any cell over an INCOMPLETE index: a unique
-   *  survivor of a scan that discarded a same-named candidate is not a unique identification,
-   *  and closure is what exempts the closure-gated rows from running. */
+   *  documents proves nothing. A cell naming several documents is read one name at a time —
+   *  the second item is a registration in its own right and never loses to the first. Neither
+   *  does any cell over an INCOMPLETE index: a unique survivor of a scan that discarded a
+   *  same-named candidate is not a unique identification, and closure is what exempts the
+   *  closure-gated rows from running. */
   closed(rel: RepoPath): boolean {
     if (!this.#index.complete()) return false;
     // The one path normalization of the rule plane, not a second spelling of it: the judged
@@ -187,25 +193,33 @@ export class ClosedDocument {
     for (const charter of this.#chartersOf()) {
       for (const phase of charter.phases) {
         const cells = [phase.designCell, phase.planCell];
-        if (cells.some((cell) => this.#namesDoc(ClosedDocument.fileOf(cell), judged))) return true;
+        const named = cells.flatMap((cell) => ClosedDocument.filesOf(cell));
+        if (named.some((name) => this.#namesDoc(name, judged))) return true;
       }
     }
     return false;
   }
 
-  /** The file name one `✔ Done（`file` · date）` cell writes, or null when the cell is not
-   *  a registration at all (`[Pending]`, a bare scope note). The ONE spelling of the
-   *  registration grammar: the closure reading above is its reader, so a change to the form
-   *  moves one regex. */
-  static fileOf(cell: string): string | null {
-    return DONE_CELL.exec(cell)?.groups?.file ?? null;
+  /** Whether one cell carries the Done marker at all — the axis every reader of the form turns
+   *  on: a `[Pending]` step, an empty cell and a bare scope note carry it not. */
+  static isDone(cell: string): boolean {
+    return DONE_MARK.test(cell);
+  }
+
+  /** Every document name one cell writes, in the cell's own order. The ONE spelling of the
+   *  registration grammar: the closure reading above and the board's status column are its two
+   *  readers, so a change to the form moves one definition. A hotfix delivery's file slot is a
+   *  delivery identifier rather than a document, so such a cell names nothing and `missing` can
+   *  never be read off it. */
+  static filesOf(cell: string): readonly string[] {
+    if (!ClosedDocument.isDone(cell)) return [];
+    return [...cell.matchAll(NAMED_TOKEN)].map((match) => match[1] ?? "");
   }
 
   /** Whether one cell's named file identifies the judged document — a UNIQUE hit whose
    *  `rel` IS the judged document. Zero hits and several hits prove nothing, which is the
    *  whole polarity: the shape gate closes only on positive identification. */
-  #namesDoc(named: string | null, judged: string): boolean {
-    if (named === null) return false;
+  #namesDoc(named: string, judged: string): boolean {
     const hits = this.#index
       .documents()
       .filter((entry) => path.posix.basename(PathShape.normalize(entry.rel)) === named);

@@ -2259,9 +2259,36 @@ describe("the proven-closure reading", () => {
     expect(closureOver(files, documents).closed(SPEC_PATH)).toBe(true);
   });
 
+  it("closes a document a one-to-many registration names, whichever item it is", () => {
+    const files = new Map(CLEAN_FILES);
+    // A cell may name several documents (§2.4): the second item is a registration in its own
+    // right, so the judged document is proven closed even when the first name is the absent
+    // one — the cell still identifies it uniquely.
+    files.set(
+      OVERALL_PATH,
+      charterOf({ design: "x.md", plan: "plan.md" }).replace(
+        "✔ Done（`x.md` · 2026-01-15）",
+        "✔ Done（`no-such-doc.md` · `spec.md` · 2026-01-15）",
+      ),
+    );
+    expect(
+      closureOver(files, indexOf({ rel: OVERALL_PATH, slug: "p", docType: "overall" })).closed(
+        SPEC_PATH,
+      ),
+    ).toBe(true);
+  });
+
   it("reads the registration form through one spelling", () => {
-    expect(ClosedDocument.fileOf("✔ Done（`spec.md` · 2026-01-15）")).toBe("spec.md");
-    expect(ClosedDocument.fileOf("[Pending]")).toBeNull();
+    // The grammar lives in this class ONCE, and the board's status column reads it from here:
+    // the names are the cell's backticked `.md` tokens, in the cell's own order, and a marker
+    // whose whitespace differs is the same form.
+    expect(ClosedDocument.filesOf("✔ Done（`spec.md` · 2026-01-15）")).toEqual(["spec.md"]);
+    expect(ClosedDocument.filesOf("✔ Done（`a.md` · `b.md` · 2026-01-15）")).toEqual([
+      "a.md",
+      "b.md",
+    ]);
+    expect(ClosedDocument.filesOf("✔Done（`spec.md` · 2026-01-15）")).toEqual(["spec.md"]);
+    expect(ClosedDocument.filesOf("[Pending]")).toEqual([]);
   });
 });
 

@@ -333,7 +333,8 @@ export class BoardView {
   /** One document row's six cells. A document line answers 「it was reviewed how many rounds」,
    *  never 「how far did it get」: its state cell is the absence glyph and does not derive from
    *  any round, so `passed` feeds no progress symbol here. Its third cell is the registered
-   *  version alone — `doc.status` is retired (P22 · D75) and the name has no column of its own
+   *  version alone — the document's declared `status:` is not a readable fact at this altitude
+   *  (P22 · D75, and `BoardDoc` does not carry it at all) and the name has no column of its own
    *  on a table whose label already names the line. */
   #docCellsOf(
     row: Extract<BoardRow, { kind: "doc" }>,
@@ -539,9 +540,10 @@ export class BoardView {
     return segments.join(this.#words.capsuleSeparator());
   }
 
-  /** One op's segment — `op <cycles> [judgement] [(a<n>)]` plus the two appends, in their fixed
-   *  order: the downgrade note, then the child's `notes +M` (whose bodies print at `full` on
-   *  the node board only — `withNotes` is that scope, and the program board passes `false`). */
+  /** One op's segment — `op <cycles> [judgement] [(a<n>)]` in §2.5's order: the judgement
+   *  BEFORE the attempt superscript, so a cycle that took two attempts and closed with no
+   *  blocking finding reads `review 1 ✓ (a2)`. The two appends follow the whole segment
+   *  (`#segmentTailOf`). */
   #segmentOf(
     op: string,
     ofOp: readonly BoardRound[],
@@ -553,18 +555,23 @@ export class BoardView {
     // The judgement's domain is `review` alone: a work round's carrier declares no findings,
     // so a glyph there would be an invented verdict.
     const mark = op === "review" && last !== null ? ` ${this.#markOf(last)}` : "";
-    const tokens = this.#words.boardWords().tokens;
-    const count = (value: number): string => tokens.count.replace("{count}", String(value));
+    const attempt = this.#attemptSuffix(last);
+    const tail = this.#segmentTailOf(ofOp, display, withNotes);
+    return `${op} ${cycles}${mark}${attempt === "" ? "" : ` ${attempt}`}${tail}`;
+  }
+
+  /** One segment's two appends, in their fixed order: the downgrade note, then the child's
+   *  `notes +M` whose bodies print at `full` on the node board only — `withNotes` is that
+   *  scope, and the program board passes `false`. */
+  #segmentTailOf(ofOp: readonly BoardRound[], display: BoardDisplay, withNotes: boolean): string {
     const notes = [...new Set(ofOp.flatMap((round) => round.regrade ?? []))];
     const note = notes.length === 0 ? "" : ` ${notes.join(REGRADE_NOTE_SEPARATOR)}`;
-    const noteRows = ofOp.flatMap((round) => round.notes);
-    const bodies = noteRows.map((row) => `${REGRADE_NOTE_SEPARATOR}${displayReason(row)}`).join("");
-    const segment =
-      !withNotes || display.detail !== "full" || noteRows.length === 0
-        ? ""
-        : ` ${tokens.notes} ${count(noteRows.length)}${bodies}`;
-    const attempt = this.#attemptSuffix(last);
-    return `${op} ${cycles}${attempt === "" ? "" : ` ${attempt}`}${mark}${note}${segment}`;
+    const rows = ofOp.flatMap((round) => round.notes);
+    if (!withNotes || display.detail !== "full" || rows.length === 0) return note;
+    const tokens = this.#words.boardWords().tokens;
+    const count = tokens.count.replace("{count}", String(rows.length));
+    const bodies = rows.map((row) => `${REGRADE_NOTE_SEPARATOR}${displayReason(row)}`).join("");
+    return `${note} ${tokens.notes} ${count}${bodies}`;
   }
 
   /** One row's `findings` cell — the graded findings of EVERY round the row holds, because the

@@ -963,9 +963,43 @@ describe("the board", () => {
   });
 
   it("prints no artifact row on a tree with no observation, at any depth", () => {
+    // The narrow reading: an empty observation set prints no `art:` row at any depth. The
+    // three faces are NOT byte-identical — `brief` folds the legend as well, so equality
+    // against the standard face was pinning the opposite of the row-family table.
     for (const detail of ["brief", "standard", "full"] as const) {
-      expect(board.render(boardValue(), { detail }), detail).toEqual(board.render(boardValue()));
+      expect(board.render(boardValue(), { detail }).join("\n"), detail).not.toContain("art:");
     }
+  });
+
+  it("folds the fact block, the artifact rows and the legend away on `brief`", () => {
+    // One tree carrying all three folded families: an orphan and a crashed round in the fact
+    // block, a `! misplaced` observation in the artifact block, and the legend the standard
+    // face closes on. `brief` keeps the header and the contract rows, nothing else of these.
+    const crashed: CrashedRound = {
+      op: "implement",
+      cycle: 2,
+      attempt: 1,
+      cause: "child-exit",
+    };
+    const value = boardValue({
+      rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }, docRow("phase-spec")],
+      facts: { ...NO_FACTS, orphans: ["draft.json"], crashed: [crashed] },
+      observed: [
+        observation({
+          kind: "misplaced",
+          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
+          names: [rel(".kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md")],
+        }),
+      ],
+    });
+    const brief = board.render(value, { detail: "brief" }).join("\n");
+    const standard = board.render(value).join("\n");
+    for (const folded of ["orphan:", "crashed:", "art:", "progress:"]) {
+      expect(brief, folded).not.toContain(folded);
+      expect(standard, folded).toContain(folded);
+    }
+    // `in-flight:` is a CONTRACT row, not a fact-block observation: every depth prints it.
+    expect(brief).toContain("in-flight:");
   });
 
   it("prints the healthy round only at `--detail full`, with its coordinate and `ok`", () => {
@@ -1090,6 +1124,35 @@ describe("the board", () => {
     expect(body).toContain("next:    done");
     expect(body).not.toContain("reason:");
     expect(body.endsWith(words.legendTail("board"))).toBe(true);
+  });
+
+  it("folds the artifact seat and the legend away on the program board's `brief`", () => {
+    const value = boardValue({
+      rows: [
+        docRow("overall", {
+          doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+        }),
+      ],
+      phases: [{ slug: "p9", status: "Draft", title: "P9 spec", wave: "W1", cells: [] }],
+      observed: [
+        {
+          ...observation({
+            kind: "misplaced",
+            path: rel(".kairos/cdd/p9/overall-review-1.c1.rulings.md"),
+            names: [rel(".kairos/cdd/p9/overall-review-1-a1.c1.rulings.md")],
+          }),
+          line: "overall",
+        },
+      ],
+    });
+    const brief = board.renderProgram(value, { detail: "brief" }).join("\n");
+    const standard = board.renderProgram(value).join("\n");
+    for (const folded of ["art:", "progress:"]) {
+      expect(brief, folded).not.toContain(folded);
+      expect(standard, folded).toContain(folded);
+    }
+    // The program terminal is this board's contract row — it prints at every depth.
+    expect(brief).toContain("next:    done");
   });
 
   it("keeps a phase row to its label, status and title — the columns carry the rest", () => {

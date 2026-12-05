@@ -138,21 +138,22 @@ export class BoardView {
 
   /** The node board — the tree at one document's altitude. */
   render(value: BoardValue, display: BoardDisplay = FOLDED_BOARD): readonly string[] {
-    return [
+    const rows = [
       this.#header(value),
       BLANK,
-      ...this.#factRows(value),
+      ...this.#factRows(value, display),
       ...this.#nodeRows(value, display),
-      BLANK,
-      this.#words.legendTail("board"),
     ];
+    // The legend explains the glyphs a board prints; `brief` prints none of them, so it
+    // carries no legend — the row-family table's third folded family.
+    return display.detail === "brief" ? rows : [...rows, BLANK, this.#words.legendTail("board")];
   }
 
   /** The program board — the charter's altitude: the charter row, its grouped phase rows,
    *  and the program's terminal. */
   renderProgram(value: BoardValue, display: BoardDisplay = FOLDED_BOARD): readonly string[] {
-    const lines = [this.#header(value), BLANK, ...this.#programRows(value, display)];
-    return [...lines, BLANK, this.#words.legendTail("board")];
+    const rows = [this.#header(value), BLANK, ...this.#programRows(value, display)];
+    return display.detail === "brief" ? rows : [...rows, BLANK, this.#words.legendTail("board")];
   }
 
   /** The header — the command word and the tree's own identity. */
@@ -164,13 +165,16 @@ export class BoardView {
    *  block is set off from the document rows by one blank column whenever it carries more
    *  than the free occupancy sentence: a held or corrupt lock, a lock carrier whose record is
    *  gone, an orphan, a crashed round or a standing refusal each open the block, so the
-   *  reader sees where the facts end. */
-  #factRows(value: BoardValue): readonly string[] {
+   *  reader sees where the facts end. The depth is judged PER ROW, never per reader: the
+   *  occupancy row is a contract row (`in-flight:` prints at every depth), while the
+   *  observation rows below it are the fact block, which `brief` folds away. */
+  #factRows(value: BoardValue, display: BoardDisplay): readonly string[] {
     const rows: string[] = [];
     const occupancy = value.rows.find((row) => row.kind === "in-flight");
     if (occupancy !== undefined && occupancy.kind === "in-flight") {
       rows.push(this.#inFlightRow(occupancy.state));
     }
+    if (display.detail === "brief") return rows;
     // A dead or live holder occupies the tree exactly like an orphan or a crash does, so it
     // opens the block too — and so does a lock carrier whose record is gone: something claims
     // the tree either way. Only the state with no holder and no carrier prints the free
@@ -449,12 +453,13 @@ export class BoardView {
     return this.#words.boardWords().tokens.judgement;
   }
 
-  /** The board's `art:` block — the anomalous rounds at `standard`, every observed round at
-   *  `full` (each naming its `(cycle, attempt)` coordinate). */
+  /** The board's `art:` block — nothing at `brief`, the anomalous rounds at `standard`, every
+   *  observed round at `full` (each naming its `(cycle, attempt)` coordinate). */
   #artifactRows(
     observed: readonly ArtifactObservation[],
     display: BoardDisplay,
   ): readonly string[] {
+    if (display.detail === "brief") return [];
     const rows: string[] = [];
     for (const observation of observed) {
       const anomaly = BoardView.#anomalous(observation.read);

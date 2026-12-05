@@ -624,6 +624,15 @@ const fixture = (
         readText: () => null,
         observedArtifacts: () => [],
       }),
+      // The charter's registration table: this fixture's overall registers no phase, and its
+      // index is INCOMPLETE (the fixture's world is empty), so no absence reading is decided
+      // and no `planned` row can be invented from the empty table.
+      charterPhases: () => ({
+        rows: [],
+        readable: false,
+        complete: false,
+        hitsOf: () => 0,
+      }),
     },
   };
   return {
@@ -1183,7 +1192,73 @@ describe("the declared failures", () => {
     ]);
   });
 
-  it("composes a program row from the phase's own board read", () => {
+  it("reads a tampered carrier as unreadable instead of refusing the board", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    // A review round whose record froze a digest the bytes no longer digest to — the fifth
+    // unreadable signal. It reaches the read face through the carrier read's own answer.
+    fx.ledger.recordRound("phase-spec", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      carrierDigest: "0".repeat(64),
+    });
+    const tamperedValue = {
+      status: "CHANGES_REQUESTED",
+      findings: [{ severity: "blocker", summary: "the guard" }],
+    };
+    writeFileSync(
+      path.join(fx.repo, ".kairos/cdd/p9", "phase-spec-review-1.c1.json"),
+      `${JSON.stringify(tamperedValue, null, 2)}\n`,
+    );
+    const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
+    expect(board.kind).toBe("board");
+    if (board.kind !== "board") return;
+    const roundOf = (rows: readonly BoardRow[]): BoardRow | undefined =>
+      rows.find(
+        (entry): entry is Extract<BoardRow, { kind: "doc" }> =>
+          entry.kind === "doc" && entry.line === "phase-spec",
+      );
+    const row = roundOf(board.rows);
+    if (row === undefined || row.kind !== "doc") throw new Error("unreachable");
+    // Both read cells answer 「could not read」: the tampered bytes are never judged as if the
+    // round had produced them, and the board is a VALUE — nothing is thrown on the way out.
+    expect(row.rounds[0]?.findings).toEqual({ kind: "unreadable" });
+    expect(row.rounds[0]?.blockers).toEqual({ kind: "unreadable" });
+    // The neighbour arm: the same bytes under the digest the record DOES hold read normally —
+    // one graded finding, one of them blocking, so the two cells are counts and not `?`.
+    const kept = fixture();
+    oneTaskPlan(kept);
+    kept.ledger.recordRound("phase-spec", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      carrierDigest: CarrierLine.digestOf(tamperedValue),
+    });
+    writeFileSync(
+      path.join(kept.repo, ".kairos/cdd/p9", "phase-spec-review-1.c1.json"),
+      `${JSON.stringify(tamperedValue, null, 2)}\n`,
+    );
+    const clean = await kept.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
+    expect(clean.kind).toBe("board");
+    if (clean.kind !== "board") return;
+    const read = roundOf(clean.rows);
+    if (read === undefined || read.kind !== "doc") throw new Error("unreachable");
+    expect(read.rounds[0]?.findings).toEqual({ kind: "count", n: 1 });
+    expect(read.rounds[0]?.blockers).toEqual({ kind: "count", n: 1 });
+  });
+
+  it("composes a program row from the phase's board read and its registration row", () => {
+    const passing = {
+      op: "implement" as const,
+      cycle: 1,
+      attempt: 1,
+      passed: true,
+      findings: { kind: "count" as const, n: 0 },
+      blockers: { kind: "clear" as const },
+      blockerRows: [],
+      notes: [],
+    };
     const own: BoardOutcome = {
       kind: "board",
       slug: SLUG,
@@ -1206,27 +1281,63 @@ describe("the declared failures", () => {
           doc: { name: "2026-01-01-p9.md", version: "v0.1", status: "Draft", title: "P9 spec" },
           rounds: [],
         },
-        { kind: "wave", line: "tasks-1", tasks: [1], frontier: false, closed: false, rounds: [] },
+        {
+          kind: "wave",
+          line: "tasks-1,2",
+          tasks: [1, 2],
+          frontier: false,
+          closed: false,
+          rounds: [passing],
+        },
+        { kind: "wave", line: "tasks-3", tasks: [3], frontier: true, closed: false, rounds: [] },
         { kind: "branch", state: "open", rounds: [] },
       ],
       facts: { orphans: [], crashed: [], refusal: { kind: "absent" } },
       observed: [],
       phases: [],
+      registration: null,
     };
-    expect(Run.phaseOf(SLUG, own)).toEqual({
+    const entry = {
       slug: SLUG,
-      status: "Draft",
+      rel: "docs/kairos/specs/2026-01-01-p9-design.md" as RepoPath,
+      ordinal: [9],
+      board: own,
+    };
+    expect(
+      Run.phaseOf(entry, {
+        id: "P9",
+        ordinal: [9],
+        design: { readings: ["done"], files: ["2026-01-01-p9-design.md"] },
+        plan: { readings: ["pending"], files: [] },
+      }),
+    ).toEqual({
+      slug: SLUG,
+      // The short name is the registration row's `#` cell, and the status is the charter's two
+      // columns: the document's own `status: "Draft"` survives nowhere in this value.
+      shortName: "P9",
+      status: { design: ["done"], plan: ["pending"] },
       title: "P9 spec",
-      wave: "W1",
+      // The two numbers are TASK counts off the wave rows: `{1,2}` already holds a passing
+      // round, `{3}` does not, so 2 of 3.
+      waveDone: 2,
+      waveTotal: 3,
       cells: [
         { key: "spec", rounds: [] },
         { key: "branch", rounds: [] },
       ],
     });
+    // A document with no paired registration row answers a NULL short name — the render face
+    // prints `?` for it, never an empty string — and neither status column has a cell.
+    const unpaired = Run.phaseOf(entry, null);
+    expect(unpaired?.shortName).toBeNull();
+    expect(unpaired?.status).toEqual({ design: [], plan: [] });
     // A usage answer is no row: a phase whose documents do not resolve never prints one.
-    expect(Run.phaseOf(SLUG, { kind: "usage", reason: { kind: "missing-plan-or-spec" } })).toBe(
-      null,
-    );
+    expect(
+      Run.phaseOf(
+        { ...entry, board: { kind: "usage", reason: { kind: "missing-plan-or-spec" } } },
+        null,
+      ),
+    ).toBe(null);
   });
 
   it("names the unknown task from the plan, not from a literal list", async () => {
@@ -2369,11 +2480,16 @@ describe("the fix completion criterion", () => {
     expect(verdict.observations.map((row) => row.grade)).toEqual(["soft", "soft"]);
   });
 
-  it("refuses a tampered requesting carrier rather than judging it", () => {
+  it("answers a tampered requesting carrier as unreadable rather than judging it", () => {
     const text = `${JSON.stringify({ findings: [] }, null, 2)}\n`;
     const recorded = CarrierLine.digestOf({ findings: [] });
-    expect(CarrierLine.read(text, "plan-review-1.json", recorded)).toBe(text);
-    expect(() => CarrierLine.read(text, "plan-review-1.json", "0".repeat(64))).toThrow();
+    expect(CarrierLine.read(text, "plan-review-1.json", recorded)).toEqual({ kind: "text", text });
+    // The tampered carrier is the read's THIRD conclusion: it carries the ONE diagnostic line
+    // and is not thrown, so a caller reads it instead of catching it.
+    const tampered = CarrierLine.read(text, "plan-review-1.json", "0".repeat(64));
+    expect(tampered.kind).toBe("unreadable");
+    if (tampered.kind !== "unreadable") return;
+    expect(tampered.reason.startsWith("carrier-mismatch · line=plan-review-1.json")).toBe(true);
   });
 });
 

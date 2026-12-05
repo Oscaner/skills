@@ -322,7 +322,7 @@ export interface BoardTokenWords {
    *  finding, or it does. Completion is the progress family's word (`✔` / `▶` / `○`), never
    *  this one. */
   readonly judgement: Readonly<Record<"passed" | "failed", string>>;
-  /** The re-dispatch superscript (`a{attempt}`) — `attempt === 1` prints none of it. */
+  /** The re-dispatch parenthetical (`(a{attempt})`) — `attempt === 1` prints none of it. */
   readonly attempts: string;
   /** A count cell (`+{count}`) — the note rows' segment is its only surviving filler: the
    *  graded findings count moved to its own named column and carries no `+`. */
@@ -386,11 +386,15 @@ export interface BoardWords {
   readonly conclusion: Readonly<Record<"current" | "blockers", string>>;
   /** The two absence glyphs — see `BoardAbsenceWords`. */
   readonly absence: BoardAbsenceWords;
+  /** The `blockers` cell's ruling byte — a round a ruling stopped reads this instead of a
+   *  count, and the `stuck:` section uses the same sentence, so the two faces cannot drift.
+   *  It is not a word family: it is one answer, spelled once. */
+  readonly rulings: string;
   /** The interruption family's advice, one sentence per word. */
   readonly diedAdvice: DiedAdviceWords;
-  /** The document lines' label words — a phase specification and a single specification are
-   *  both the `spec` line. */
-  readonly lines: Readonly<Record<"overall" | "spec" | "plan", string>>;
+  /** The row label words — a phase specification and a single specification are both the
+   *  `spec` line, and a wave row's label is this word plus its ordinal (`wave W1`). */
+  readonly lines: Readonly<Record<"overall" | "spec" | "plan" | "wave", string>>;
   /** The board's ONE absence word — a document row whose document does not read and a wave
    *  segment with no wave row both print it. */
   readonly absent: string;
@@ -626,6 +630,8 @@ export const WORDS = {
     conclusion: { current: "current:", blockers: "blockers:" },
     /** The two absence glyphs — a value that could not be read, a row that has none. */
     absence: { unreadable: "?", none: "—" },
+    /** The `blockers` cell's third byte: the round a ruling stopped. */
+    rulings: "held by rulings",
     /** The interruption family's advice — one sentence per word, five words, no more. */
     diedAdvice: {
       "child-exit":
@@ -638,7 +644,7 @@ export const WORDS = {
       signal: "the host signalled the round — read its log, then re-run it",
     },
     /** The document lines' own words. */
-    lines: { overall: "overall", spec: "spec", plan: "plan" },
+    lines: { overall: "overall", spec: "spec", plan: "plan", wave: "wave" },
     /** The absence a row prints rather than a cell it never had. */
     absent: "(none)",
     /** The branch row's two state words — the reopened state prints `open` because the line
@@ -647,7 +653,7 @@ export const WORDS = {
     /** One round token's vocabulary. */
     tokens: {
       judgement: { passed: "✓", failed: "✗" },
-      attempts: "a{attempt}",
+      attempts: "(a{attempt})",
       count: "+{count}",
       notes: "notes",
     },

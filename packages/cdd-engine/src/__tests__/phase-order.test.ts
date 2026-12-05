@@ -1,0 +1,348 @@
+// packages/cdd-engine/src/__tests__/phase-order.test.ts
+// The phase row's two sources, read as values: the ordinal that pairs a phase document with a
+// charter registration row, the order that pairing implies, the four cell forms the status
+// column reads, and the three absence readings (planned · unregistered · missing) with the ONE
+// precondition they share.
+//
+// Every arm here drives a value the round layer produces (a `BoardOutcome`, a
+// `BoardCharterReads`) — no repository, no document of this project's own (D101).
+
+import { describe, expect, it } from "vitest";
+import { Boot } from "../bin.ts";
+import type { RepoPath } from "../env/paths/root.ts";
+import type { NextHop } from "../run/advance/next.ts";
+import {
+  type BoardCharterReads,
+  type BoardCharterRow,
+  type BoardOutcome,
+  type BoardPhaseEntry,
+  type BoardRound,
+  type BoardRow,
+  Run,
+} from "../run/index.ts";
+
+/** The empty hop — a board row carries one, never null. */
+const NO_HOP: NextHop = {
+  face: null,
+  target: null,
+  hop: null,
+  to: null,
+  reason: "task-open",
+  route: null,
+};
+
+/** One passing round — the member marker the wave cell counts. */
+const passing = (op: BoardRound["op"] = "implement"): BoardRound => ({
+  op,
+  cycle: 1,
+  attempt: 1,
+  passed: true,
+  findings: { kind: "count", n: 0 },
+  blockers: { kind: "clear" },
+  blockerRows: [],
+  notes: [],
+});
+
+/** One registration row, as the document face hands it over. */
+const row = (id: string, design: string, plan: string): BoardCharterRow =>
+  Boot.registrationRowOf({
+    id,
+    designCell: design,
+    planCell: plan,
+    recordCell: "",
+    dependencyCell: "",
+  });
+
+/** A `✔ Done（<file> · <date>）` cell. */
+const doneCell = (file: string): string => `✔ Done（\`${file}\` · 2026-11-01）`;
+
+/** One phase document's own board read — the rows a program row is assembled from. */
+const boardOf = (over: readonly BoardRow[] = []): BoardOutcome => ({
+  kind: "board",
+  slug: "2026-01-01-x-p2-design",
+  rows: [
+    { kind: "in-flight", state: { kind: "absent", locked: false } },
+    { kind: "next", hop: NO_HOP },
+    ...over,
+  ],
+  facts: { orphans: [], crashed: [], refusal: { kind: "absent" } },
+  observed: [],
+  phases: [],
+  registration: null,
+});
+
+/** One phase entry — the slug, its coordinate, its ordinal and its own board read. */
+const entry = (over: Partial<BoardPhaseEntry> = {}): BoardPhaseEntry => ({
+  slug: "2026-01-01-x-p2-design",
+  rel: "docs/kairos/specs/2026-01-01-x-p2-design.md" as RepoPath,
+  ordinal: [2],
+  board: boardOf(),
+  ...over,
+});
+
+/** One charter registration read — the rows plus the two qualifying facts. */
+const charterOf = (over: Partial<BoardCharterReads> = {}): BoardCharterReads => ({
+  rows: [],
+  readable: true,
+  complete: true,
+  hitsOf: () => 1,
+  ...over,
+});
+
+describe("the pairing key: one ordinal, two spellings", () => {
+  it("derives the same number from a `-design` slug tail and a registration `#` cell", () => {
+    // The repository's real phase slugs end in `-p<n>-design`; a reader that only accepted the
+    // bare tail would answer null for every one of them and fall back to rel order.
+    expect(Boot.phaseOrdinalOf("2026-12-05-engine-doc-tooling-p54-design")).toEqual([54]);
+    expect(Boot.phaseOrdinalOf("2026-10-10-engine-doc-tooling-p1")).toEqual([1]);
+    expect(Boot.phaseOrdinalOf("P53")).toEqual([53]);
+    expect(Boot.phaseOrdinalOf("P5.2")).toEqual([5, 2]);
+    // A slug carrying no `-p<n>` tail has no ordinal at all — it cannot pair with any row.
+    expect(Boot.phaseOrdinalOf("2026-01-01-some-programme")).toBeNull();
+    expect(Boot.phaseOrdinalOf("overall")).toBeNull();
+  });
+
+  it("orders numbered phases numerically, and unnumbered ones after them by rel", () => {
+    const order = [
+      {
+        rel: "docs/kairos/specs/b-p10-design.md" as RepoPath,
+        ordinal: Boot.phaseOrdinalOf("b-p10-design"),
+      },
+      { rel: "docs/kairos/specs/z-loose.md" as RepoPath, ordinal: Boot.phaseOrdinalOf("z-loose") },
+      {
+        rel: "docs/kairos/specs/a-p2-design.md" as RepoPath,
+        ordinal: Boot.phaseOrdinalOf("a-p2-design"),
+      },
+      {
+        rel: "docs/kairos/specs/c-p1-design.md" as RepoPath,
+        ordinal: Boot.phaseOrdinalOf("c-p1-design"),
+      },
+      {
+        rel: "docs/kairos/specs/y-another.md" as RepoPath,
+        ordinal: Boot.phaseOrdinalOf("y-another"),
+      },
+    ];
+    // Numeric, not lexicographic: `p2` sits between `p1` and `p10`, and the two unnumbered
+    // documents follow the numbered ones in rel order.
+    expect([...order].sort(Boot.phaseCompare).map((row) => row.rel.split("/").pop())).toEqual([
+      "c-p1-design.md",
+      "a-p2-design.md",
+      "b-p10-design.md",
+      "y-another.md",
+      "z-loose.md",
+    ]);
+  });
+});
+
+describe("the registration cell's four forms", () => {
+  it("reads a Done registration, a hotfix delivery, a `[Pending]` step and an empty cell", () => {
+    expect(Boot.cellReadsOf(doneCell("2026-01-01-x-p2-design.md"))).toEqual({
+      readings: ["done"],
+      files: ["2026-01-01-x-p2-design.md"],
+    });
+    // A hotfix row's file slot is a delivery identifier, not a document: it reads Done and it
+    // names nothing, so it can never produce a `missing` line.
+    expect(Boot.cellReadsOf("✔ Done（hotfix delivery 3 · 2026-11-02）")).toEqual({
+      readings: ["done"],
+      files: [],
+    });
+    expect(Boot.cellReadsOf("[Pending]")).toEqual({ readings: ["pending"], files: [] });
+    expect(Boot.cellReadsOf("   ")).toEqual({ readings: ["unread"], files: [] });
+  });
+
+  it("keeps both items of a one-to-many cell, in the cell's own order", () => {
+    const two = Boot.cellReadsOf(`✔ Done（\`a.md\` · \`b.md\` · 2026-11-01）`);
+    expect(two.readings).toEqual(["done", "done"]);
+    expect(two.files).toEqual(["a.md", "b.md"]);
+  });
+});
+
+describe("the two document columns on a phase row", () => {
+  it("prints the charter's readings and never the phase specification's own `status:`", () => {
+    const entryOf = entry({
+      board: boardOf([
+        {
+          kind: "doc",
+          line: "phase-spec",
+          doc: { name: "x.md", version: "v1.0", status: "Draft", title: "the spec" },
+          rounds: [],
+        },
+      ]),
+    });
+    const rowOf = row("P2", doneCell("2026-01-01-x-p2-design.md"), "[Pending]");
+    const phase = Run.phaseOf(entryOf, rowOf);
+    // The two columns are the charter's cells; `Draft` — the document's own declared status —
+    // appears nowhere in the value, because that field is retired as a reading.
+    expect(phase?.status).toEqual({ design: ["done"], plan: ["pending"] });
+    expect(phase?.shortName).toBe("P2");
+  });
+
+  it("answers no cell at all for a document with no registration row", () => {
+    const phase = Run.phaseOf(entry(), null);
+    expect(phase?.shortName).toBeNull();
+    expect(phase?.status).toEqual({ design: [], plan: [] });
+  });
+
+  it("counts the wave cell's two numbers per wave row, off the row's own passing marker", () => {
+    const entryOf = entry({
+      board: boardOf([
+        {
+          kind: "wave",
+          line: "tasks-1,2",
+          tasks: [1, 2],
+          frontier: false,
+          closed: true,
+          rounds: [passing()],
+        },
+        { kind: "wave", line: "tasks-3", tasks: [3], frontier: true, closed: false, rounds: [] },
+      ]),
+    });
+    const phase = Run.phaseOf(entryOf, null);
+    // W1's two members already hold a passing round, W2's one does not: 2 of 3 — the row
+    // closure of a wave is a different fact and does not enter this cell.
+    expect(phase?.waveDone).toBe(2);
+    expect(phase?.waveTotal).toBe(3);
+    // No wave row at all answers no numbers — "no wave" is not `0/0`.
+    expect(Run.phaseOf(entry(), null)?.waveDone).toBeNull();
+    expect(Run.phaseOf(entry(), null)?.waveTotal).toBeNull();
+  });
+});
+
+describe("the three absence readings under their one precondition", () => {
+  it("prints a `planned` row for a `[Pending]` registration whose document is absent", () => {
+    const registration = Run.registrationOf(
+      [],
+      charterOf({ rows: [row("P2", "[Pending]", "")], hitsOf: () => 0 }),
+    );
+    expect(registration.planned).toEqual([
+      { id: "P2", status: { design: ["pending"], plan: ["unread"] } },
+    ]);
+    // Nothing named a file, so no `missing` line can exist — and the same `[Pending]` row with
+    // its document on the tree is a normal row, not a `planned` one and not `unregistered`.
+    expect(registration.missing).toEqual([]);
+    expect(registration.unregistered).toEqual([]);
+    const present = Run.registrationOf(
+      [entry()],
+      charterOf({ rows: [row("P2", "[Pending]", "")] }),
+    );
+    expect(present.planned).toEqual([]);
+    expect(present.unregistered).toEqual([]);
+  });
+
+  it("prints `unregistered` for a document no registration row pairs with, after the rows", () => {
+    const registration = Run.registrationOf(
+      [
+        entry({ rel: "docs/kairos/specs/b.md" as RepoPath, ordinal: [9] }),
+        entry({ rel: "docs/kairos/specs/a.md" as RepoPath, ordinal: null }),
+      ],
+      charterOf({ rows: [row("P2", doneCell("x.md"), "[Pending]")] }),
+    );
+    // Neither document pairs: the unnumbered one has no key, the numbered one has no row. Both
+    // are `unregistered`, ordered by rel — the row set never orders them by registration.
+    expect(registration.unregistered).toEqual([
+      { rel: "docs/kairos/specs/a.md" },
+      { rel: "docs/kairos/specs/b.md" },
+    ]);
+    expect(registration.planned).toEqual([]);
+  });
+
+  it("prints one `missing` line per zero hit, and none for a hotfix cell", () => {
+    const registration = Run.registrationOf(
+      [],
+      charterOf({
+        rows: [
+          row("P2", doneCell("gone.md"), "[Pending]"),
+          row(
+            "P3",
+            "✔ Done（hotfix delivery 2 · 2026-11-02）",
+            "✔ Done（hotfix delivery 2 · 2026-11-02）",
+          ),
+        ],
+        hitsOf: (name) => (name === "gone.md" ? 0 : 1),
+      }),
+    );
+    expect(registration.missing).toEqual([{ id: "P2", file: "gone.md" }]);
+    // The hotfix row names no document, so it is neither missing nor planned: its two cells
+    // are Done registrations of a delivery, and reporting delivered work as unwritten would be
+    // the opposite mistake. The counting line still counts it.
+    expect(registration.planned).toEqual([]);
+    expect(registration.done).toEqual({ kind: "count", n: 1, latest: "P3" });
+  });
+
+  it("does not judge a name several documents carry — only a zero hit proves an absence", () => {
+    const registration = Run.registrationOf(
+      [],
+      charterOf({ rows: [row("P2", doneCell("twice.md"), "[Pending]")], hitsOf: () => 2 }),
+    );
+    expect(registration.missing).toEqual([]);
+  });
+
+  it("cancels every absence reading over an incomplete index, and keeps the rows", () => {
+    const rows = [row("P2", "[Pending]", ""), row("P3", doneCell("gone.md"), "[Pending]")];
+    const incomplete = Run.registrationOf(
+      [entry({ ordinal: [7], rel: "docs/kairos/specs/seven.md" as RepoPath })],
+      charterOf({ rows, complete: false, hitsOf: () => 0 }),
+    );
+    // Undecided is not absent: `planned`, `unregistered` and `missing` are all empty, while the
+    // counting line still reads (the table itself reads fine).
+    expect(incomplete.planned).toEqual([]);
+    expect(incomplete.unregistered).toEqual([]);
+    expect(incomplete.missing).toEqual([]);
+    expect(incomplete.done.kind).toBe("count");
+  });
+
+  it("counts the Done rows and names the last one — empty, holed and unreadable", () => {
+    const two = Run.registrationOf(
+      [],
+      charterOf({
+        rows: [
+          row("P1", doneCell("a.md"), doneCell("b.md")),
+          row("P2", "[Pending]", "[Pending]"),
+          row("P3", doneCell("c.md"), doneCell("d.md")),
+        ],
+      }),
+    );
+    // A hole in the Done set is not an interval: the line carries the count and the latest
+    // identity only.
+    expect(two.done).toEqual({ kind: "count", n: 2, latest: "P3" });
+    // An empty registration table prints a bare count — `latest` has no referent.
+    expect(Run.registrationOf([], charterOf()).done).toEqual({ kind: "count", n: 0 });
+    // A table that did not read answers `unreadable`, never zero rows Done.
+    expect(Run.registrationOf([], charterOf({ rows: [], readable: false })).done).toEqual({
+      kind: "unreadable",
+    });
+  });
+});
+
+describe("the charter's registration read", () => {
+  it("tells a table with no `phase` column apart from a table with no rows", () => {
+    const header = (columns: readonly string[]): string =>
+      [
+        "---",
+        "title: X",
+        "doc-type: overall",
+        "slug: p54",
+        "---",
+        "",
+        "## Phase inventory",
+        "",
+        `| ${columns.join(" | ")} |`,
+        `|${columns.map(() => "---").join("|")}|`,
+        "",
+      ].join("\n");
+    // The `phase` column is the table's own gate: without it the parser answers no row, and
+    // the board must read that as "the table did not read", never as "nothing is registered".
+    expect(Boot.registrationOf(header(["#", "Design spec", "Implementation plan"]))).toEqual({
+      rows: [],
+      readable: false,
+    });
+    const read = Boot.registrationOf(
+      `${header(["#", "Phase", "Design spec", "Implementation plan"])}| P2 | a title | ${doneCell("x.md")} | [Pending] |\n`,
+    );
+    expect(read.readable).toBe(true);
+    expect(read.rows.map((entry) => entry.id)).toEqual(["P2"]);
+    expect(read.rows[0]?.ordinal).toEqual([2]);
+    // An unreadable document answers the same undecided fact as a headerless table.
+    expect(Boot.registrationOf(null)).toEqual({ rows: [], readable: false });
+  });
+});

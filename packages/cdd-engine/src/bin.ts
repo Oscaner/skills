@@ -34,7 +34,13 @@ import { Lineage } from "./docs/grammar/lineage.ts";
 import { TaskBlocks } from "./docs/grammar/task-blocks.ts";
 import { isLegalSlug } from "./docs/identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./docs/identity/types.ts";
-import { Documents } from "./docs/index.ts";
+import {
+  type ChainPhase,
+  Documents,
+  docTypeParsers,
+  MarkdownTree,
+  type OverallParsed,
+} from "./docs/index.ts";
 import { TaskGraph } from "./docs/judging/task-graph.ts";
 import { DocWorld } from "./docs/world.ts";
 import { isThisProcess } from "./entry-guard.ts";
@@ -60,7 +66,15 @@ import { InFlight } from "./run/dispatch/inflight.ts";
 import { Authority } from "./run/gate/authority.ts";
 import { PreFlight } from "./run/gate/preflight.ts";
 import { Refusal } from "./run/gate/refusal.ts";
-import { type BoardOutcome, type BoardReads, type DocSeat, Run } from "./run/index.ts";
+import {
+  type BoardCharterCell,
+  type BoardCharterReads,
+  type BoardCharterRow,
+  type BoardPhaseEntry,
+  type BoardReads,
+  type DocSeat,
+  Run,
+} from "./run/index.ts";
 import { Artifacts } from "./run/ledger/artifacts.ts";
 import { RoundIdentity } from "./run/ledger/identity.ts";
 import { Ledger } from "./run/ledger/ledger.ts";
@@ -322,6 +336,7 @@ export class Boot {
       // The charter's own seat: its `overall` row is recorded in the PROGRAM's workspace,
       // never the phase's, so a node board reads that one line from there.
       charterSeat: (charterSlug) => Boot.seatOf(env, charterSlug),
+      charterPhases: (charterSlug) => Boot.charterReadsOf(reads, charterSlug),
     };
     const run = new Run({
       workspace,
@@ -505,13 +520,14 @@ export class Boot {
 
   /** Every phase a charter groups — the identity documents whose declared `program:` names
    *  the charter slug, in program order (`-p<major>[.<minor>]` numerically, then rel order),
-   *  each with its OWN board read. A document that declares no `program:` belongs to no
-   *  charter, so it contributes no phase row. */
+   *  each with its OWN board read and the two identity cells the charter's pairing key reads.
+   *  A document that declares no `program:` belongs to no charter, so it contributes no phase
+   *  row. */
   static async phaseBoards(
     env: Env,
     reads: GraphReads,
     charterSlug: string,
-  ): Promise<readonly { readonly slug: string; readonly board: BoardOutcome }[]> {
+  ): Promise<readonly BoardPhaseEntry[]> {
     const phases: {
       readonly slug: string;
       readonly rel: RepoPath;
@@ -526,7 +542,7 @@ export class Boot {
         phases.push({ slug, rel, ordinal: Boot.phaseOrdinalOf(slug) });
       }
     }
-    const boards: { slug: string; board: BoardOutcome }[] = [];
+    const boards: BoardPhaseEntry[] = [];
     for (const phase of phases.sort(Boot.phaseCompare)) {
       const own = Boot.phaseRun({ env, reads, slug: phase.slug });
       const board = await own.run.boardOf({
@@ -534,15 +550,99 @@ export class Boot {
         type: (Boot.docTypeOf(reads.readRepo(phase.rel)) ?? "phase-spec") as DocType,
         spec: String(phase.rel),
       });
-      boards.push({ slug: phase.slug, board });
+      boards.push({
+        slug: phase.slug,
+        rel: phase.rel,
+        ordinal: phase.ordinal,
+        board,
+      });
     }
     return boards;
   }
 
-  /** The phase ordinal a slug carries in its `-p<major>[.<minor>…]` tail, or null. */
-  static phaseOrdinalOf(slug: string): readonly number[] | null {
-    const match = /-p(\d+(?:\.\d+)*)$/.exec(slug);
-    return match === null ? null : match[1].split(".").map(Number);
+  /** One charter's registration read — the `## Phase inventory` rows with each cell resolved
+   *  to its readings and file names, plus the two facts that qualify EVERY absence reading:
+   *  whether the table read at all, and whether the document index discarded nothing.
+   *
+   *  The index facts come from the SAME world the judging face builds its index over
+   *  (`DocumentIndex(world.documents(), world.complete())`), so a bare name's hit count here
+   *  and a closure cell's hit count there can never disagree. */
+  static charterReadsOf(reads: GraphReads, charterSlug: string): BoardCharterReads {
+    const found = reads.index.lookup(charterSlug);
+    const text = found.kind === "unique" ? reads.readRepo(found.rel) : null;
+    const table = Boot.registrationOf(text);
+    return {
+      rows: table.rows,
+      readable: table.readable,
+      complete: reads.world.complete(),
+      hitsOf: (name) =>
+        reads.world.documents().filter((entry) => path.posix.basename(entry.rel) === name).length,
+    };
+  }
+
+  /** One charter's `## Phase inventory` table, read through the registry's own overall parser —
+   *  the tree holds no second table grammar. `readable` is the SAME gate `OverallParser`
+   *  applies to its rows (a table with no `phase` column answers none); the difference between
+   *  "no row registered" and "the table did not read" is the whole reason this read exists. */
+  static registrationOf(text: string | null): {
+    readonly rows: readonly BoardCharterRow[];
+    readonly readable: boolean;
+  } {
+    if (text === null) return { rows: [], readable: false };
+    let body: string;
+    let head: FrontMatter | null;
+    try {
+      const split = frontmatterOf(text);
+      body = split.body;
+      head = split.head;
+    } catch {
+      return { rows: [], readable: false };
+    }
+    const parsed = docTypeParsers.overall.parse(MarkdownTree.parse(body), head) as OverallParsed;
+    const header = parsed.tables["Phase inventory"].headerRow;
+    const readable = (header ?? []).some((cell) => cell.trim().toLowerCase() === "phase");
+    if (!readable) return { rows: [], readable: false };
+    return { rows: parsed.chain.phases.map(Boot.registrationRowOf), readable: true };
+  }
+
+  /** One registration row, with each document cell resolved to its readings and names. */
+  static registrationRowOf(phase: ChainPhase): BoardCharterRow {
+    const ordinal = /^P(\d+(?:\.\d+)*)$/.exec(phase.id.trim());
+    return {
+      id: phase.id.trim(),
+      ordinal: ordinal === null ? null : ordinal[1].split(".").map(Number),
+      design: Boot.cellReadsOf(phase.designCell),
+      plan: Boot.cellReadsOf(phase.planCell),
+    };
+  }
+
+  /** One registration cell's four forms, read here ONCE (the row's two columns are the same
+   *  grammar): a `✔ Done（<name> · <date>）` registration is `done`, a `✔ Done（hotfix …）`
+   *  marker is `done` with no name (its file slot is a delivery identifier, not a document), a
+   *  `[Pending]` step is `pending`, an empty cell is `unread`, and a cell matching none of the
+   *  three forms cannot be read as any of them either. A cell naming several documents yields
+   *  one reading per name, in the cell's own order — a one-to-many cell never loses its
+   *  second item. */
+  static cellReadsOf(cell: string): BoardCharterCell {
+    const trimmed = cell.trim();
+    if (trimmed === "") return { readings: ["unread"], files: [] };
+    if (trimmed.startsWith("[Pending]")) return { readings: ["pending"], files: [] };
+    if (!/^✔\s*Done/.test(trimmed)) return { readings: ["unread"], files: [] };
+    // Every backticked `.md` token is a document the cell names; the date and a hotfix
+    // delivery marker are not, so they contribute no name (and no `missing` reading).
+    const files = [...trimmed.matchAll(/`([^`]+\.md)`/g)].map((match) => match[1] ?? "");
+    if (files.length === 0) return { readings: ["done"], files: [] };
+    return { readings: files.map(() => "done" as const), files };
+  }
+
+  /** The phase ordinal a phase identity carries — ONE reader for the two forms the pairing key
+   *  meets on: a slug's `-p<n>` tail (the optional `-design` suffix the phase slugs carry) and
+   *  a registration `#` cell (`P53`). Two spellings of one number, one derivation. */
+  static phaseOrdinalOf(identity: string): readonly number[] | null {
+    const slug = /-p(\d+(?:\.\d+)*)(?:-design)?$/.exec(identity);
+    if (slug !== null) return slug[1].split(".").map(Number);
+    const id = /^P(\d+(?:\.\d+)*)$/.exec(identity.trim());
+    return id === null ? null : id[1].split(".").map(Number);
   }
 
   /** Program order: numbered slugs numerically, then the unnumbered, rel as the tie-break. */

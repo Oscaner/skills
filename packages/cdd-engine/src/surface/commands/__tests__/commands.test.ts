@@ -35,6 +35,7 @@ import { AdvanceReads } from "../../../run/advance/reads.ts";
 import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.ts";
 import type {
   AdvanceOutcome,
+  BoardOutcome,
   NextHop,
   PreviewOutcome,
   Run,
@@ -161,6 +162,16 @@ const REVIEW_HOP: NextHop = {
   to: null,
   reason: "task-open",
   route: { kind: "review" },
+};
+
+/** The empty hop — a board row carries one, never null. */
+const NO_HOP: NextHop = {
+  face: null,
+  target: null,
+  hop: null,
+  to: null,
+  reason: "task-open",
+  route: null,
 };
 
 /** A capturing io pair and the surface over it. */
@@ -365,6 +376,52 @@ describe("the shells — three actions and no fourth", () => {
       .map((outcome) => (outcome.kind === "board-entry" ? outcome.display : null));
     expect(displays).toEqual([{ detail: "standard" }, { detail: "full" }, { detail: "brief" }]);
     void calls;
+  });
+
+  it("board: an unreadable round prints on the board and does not fail the command", async () => {
+    // The carrier read answers 「unreadable」 instead of throwing, so a tampered or absent
+    // carrier arrives at this face as a VALUE: both read cells print `?`, stderr stays empty
+    // and the command exits 0 — there is no exit-1 branch left for a carrier mismatch.
+    const board: BoardOutcome = {
+      kind: "board",
+      slug: "p9",
+      rows: [
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
+        { kind: "next", hop: NO_HOP },
+        {
+          kind: "doc",
+          line: "plan",
+          doc: { name: "p9.md", version: "v1.0", status: null, title: null },
+          rounds: [
+            {
+              op: "review",
+              cycle: 1,
+              attempt: 1,
+              passed: true,
+              findings: { kind: "unreadable" },
+              blockers: { kind: "unreadable" },
+              blockerRows: [],
+              notes: [],
+            },
+          ],
+        },
+      ],
+      facts: { orphans: [], crashed: [], refusal: { kind: "absent" } },
+      observed: [],
+      phases: [],
+      registration: null,
+    };
+    const harness = new Harness({
+      run: { boardOf: async () => board } as unknown as Run,
+      boardType: () => "plan",
+    });
+    const code = await harness.cli.run(["board", "--plan", "docs/kairos/plans/p9.md"]);
+    expect(code).toBe(0);
+    expect(harness.stderr).toBe("");
+    const line = harness.stdout.split("\n").find((row) => row.includes("review 1"));
+    expect(line).toBeDefined();
+    // The last two cells are the row's two read columns — one conclusion each, and it is `?`.
+    expect(line?.trim().split(/ {2,}/).slice(-2)).toEqual(["?", "?"]);
   });
 
   it("base: the leaf word picks the read or the write, and the conflict value goes out unchanged", () => {

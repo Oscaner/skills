@@ -192,6 +192,21 @@ const boardValue = (over: Partial<BoardValue> = {}): BoardValue => ({
   ...over,
 });
 
+/** The table's header cells, written out as LITERALS: the six column names are this face's
+ *  contract, so a renamed column reds here instead of agreeing with itself through the words
+ *  layer it is supposed to pin. */
+const HEADER_CELLS = ["phase", "status", "version/tasks/wave", "rounds", "findings", "blockers"];
+
+/** One table line's cells, read back as values — splitting on the column gap (two or more
+ *  spaces) lets a pin assert the column SET and order without depending on a width, while the
+ *  `#columnsOf` helper below pins the alignment itself. */
+const cellsOf = (line: string): readonly string[] => line.trim().split(/ {2,}/);
+
+/** Where each padded column starts on one line — six cells, five boundaries. Two rows of one
+ *  block are comparable down a column exactly when these are equal. */
+const columnsOf = (line: string): readonly number[] =>
+  [...line.matchAll(/ {2,}/g)].map((match) => (match.index ?? 0) + match[0].length);
+
 /** One artifact observation. */
 const observation = (read: ArtifactRead): ArtifactObservation => ({
   line: "phase-spec",
@@ -897,16 +912,20 @@ describe("the board", () => {
     expect(index("in-flight:")).toBeLessThan(index("orphan:"));
     expect(index("orphan:")).toBeLessThan(index("crashed:"));
     expect(index("crashed:")).toBeLessThan(index("plan"));
-    // A fact block carrying MORE than the occupancy row is set off from the document rows by
-    // one blank column; the occupancy row alone shares the block with them.
+    // A fact block carrying MORE than the occupancy row is set off from the table by one blank
+    // column; the occupancy row alone shares the block with it. The table opens on its header
+    // row, so the document rows sit one line further down than the block's own rows.
     expect(rows[index("crashed:") + 1]).toBe("");
+    expect(cellsOf(rows[index("crashed:") + 2] ?? "")).toEqual(HEADER_CELLS);
+    expect(rows[index("crashed:") + 3]).toContain("plan");
     const occupancyOnly = board.render(
       boardValue({
         rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }, docRow("plan")],
       }),
     );
     expect(occupancyOnly[2]).toContain("in-flight:");
-    expect(occupancyOnly[3]).toContain("plan");
+    expect(cellsOf(occupancyOnly[3] ?? "")).toEqual(HEADER_CELLS);
+    expect(occupancyOnly[4]).toContain("plan");
   });
 
   it("opens the fact block on a standing dispatch — the held and corrupt shapes too", () => {
@@ -926,7 +945,8 @@ describe("the board", () => {
     );
     expect(held[2]).toContain("in-flight: pid 42");
     expect(held[3]).toBe("");
-    expect(held[4]).toContain("plan");
+    expect(cellsOf(held[4] ?? "")).toEqual(HEADER_CELLS);
+    expect(held[5]).toContain("plan");
     // A corrupt record with its lock left behind is the block's other holding shape.
     const corrupt = board.render(
       boardValue({
@@ -935,7 +955,7 @@ describe("the board", () => {
     );
     expect(corrupt[2]).toContain("in-flight:");
     expect(corrupt[3]).toBe("");
-    expect(corrupt[4]).toContain("plan");
+    expect(corrupt[5]).toContain("plan");
   });
 
   it("tells a standing carrier apart from no residue — two trees, two byte sets", () => {
@@ -958,8 +978,8 @@ describe("the board", () => {
     // The residue opens the fact block exactly as a dead record does; the free row stays in
     // the document flow.
     expect(carrier[3]).toBe("");
-    expect(carrier[4]).toContain("plan");
-    expect(free[3]).toContain("plan");
+    expect(carrier[5]).toContain("plan");
+    expect(free[4]).toContain("plan");
   });
 
   it("prints no artifact row on a tree with no observation, at any depth", () => {
@@ -1092,9 +1112,11 @@ describe("the board", () => {
   it("lays the program board out as the charter row, its phase rows and the program terminal", () => {
     const phase: BoardPhase = {
       slug: "p9",
-      status: "Draft",
+      shortName: "P9",
+      status: { design: ["done"], plan: ["pending"] },
       title: "P9 spec",
-      wave: "W1",
+      waveDone: 2,
+      waveTotal: 3,
       cells: [],
     };
     const value = boardValue({
@@ -1110,14 +1132,24 @@ describe("the board", () => {
     });
     const rows = board.renderProgram(value);
     const body = rows.join("\n");
-    // The charter row is a document row at the charter's altitude — name, header cells and
-    // the charter's own round tokens.
-    expect(body).toContain(
-      `  overall  p9-overall.md   v1.0 · Approved   review 1 ${words.boardWords().tokens.judgement.passed}`,
-    );
-    // The phase row names its slug, its status and its title; the wave cell and the round
-    // segments belong to the table's columns, which this row does not print.
-    expect(body).toContain("  phase p9  Draft   title: P9 spec");
+    // The table opens on its shared header row — the program board eats the same line the node
+    // board does, and it is the first thing under the charter's blank column.
+    expect(cellsOf(rows[2] ?? "")).toEqual(HEADER_CELLS);
+    // The charter row is a document row at the charter's altitude: six cells, its state cell
+    // the absence glyph, its registered version, its own round segment and the two read
+    // columns. It is not a row that prints only an identity.
+    const charter = rows.find((row) => row.startsWith("  overall")) ?? "";
+    expect(cellsOf(charter)).toEqual([
+      "overall",
+      "—",
+      "v1.0",
+      `review 1 ${words.boardWords().tokens.judgement.passed}`,
+      "0",
+      "0",
+    ]);
+    // The phase row prints the charter's two readings side by side, `/` between them, and the
+    // wave cell and the round segments belong to the columns this row does not print yet.
+    expect(body).toContain("  phase p9  P9   ✔/○   title: P9 spec");
     expect(body).not.toContain("wave W");
     // No tree fact block, and no `reason:` row: the program's own terminal is the last row.
     expect(body).not.toContain("in-flight:");
@@ -1126,14 +1158,24 @@ describe("the board", () => {
     expect(body.endsWith(words.legendTail("board"))).toBe(true);
   });
 
-  it("folds the artifact seat and the legend away on the program board's `brief`", () => {
+  it("folds the artifact seat, the table header and the legend away on the program board's `brief`", () => {
     const value = boardValue({
       rows: [
         docRow("overall", {
           doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
         }),
       ],
-      phases: [{ slug: "p9", status: "Draft", title: "P9 spec", wave: "W1", cells: [] }],
+      phases: [
+        {
+          slug: "p9",
+          shortName: "P9",
+          status: { design: ["pending"], plan: ["pending"] },
+          title: "P9 spec",
+          waveDone: null,
+          waveTotal: null,
+          cells: [],
+        },
+      ],
       observed: [
         {
           ...observation({
@@ -1147,7 +1189,7 @@ describe("the board", () => {
     });
     const brief = board.renderProgram(value, { detail: "brief" }).join("\n");
     const standard = board.renderProgram(value).join("\n");
-    for (const folded of ["art:", "progress:"]) {
+    for (const folded of ["art:", "progress:", "version/tasks/wave"]) {
       expect(brief, folded).not.toContain(folded);
       expect(standard, folded).toContain(folded);
     }
@@ -1155,92 +1197,97 @@ describe("the board", () => {
     expect(brief).toContain("next:    done");
   });
 
-  it("keeps a phase row to its label, status and title — the columns carry the rest", () => {
-    // The sub-row cells arrive in an order the row does not follow; this wave prints none of
-    // them (the six-column table's cells land with it), so the three arms below are one shape.
+  it("prints a phase row's two status readings side by side, `/` between the columns", () => {
+    // The status cell is the charter's two readings, never one composed value: the columns are
+    // juxtaposed in their own order and a one-to-many column keeps every item.
     const phase: BoardPhase = {
       slug: "p9",
-      status: "Draft",
+      shortName: "P9",
+      status: { design: ["done"], plan: ["pending"] },
       title: null,
-      wave: "W1",
+      waveDone: null,
+      waveTotal: null,
       cells: [
         { key: "branch", rounds: [round({ op: "review" })] },
         { key: "spec", rounds: [round({ op: "review" })] },
         { key: "plan", rounds: [round({ op: "review", findings: { kind: "count", n: 2 } })] },
       ],
     };
-    const body = board
-      .renderProgram(
-        boardValue({
-          rows: [
-            { kind: "in-flight", state: { kind: "absent", locked: false } },
-            docRow("overall", {
-              doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
-            }),
-            docRow("phase-spec"),
-          ],
-          phases: [phase],
-        }),
-      )
-      .join("\n");
-    expect(body).toContain("  phase p9  Draft\n");
+    const program = (over: BoardPhase): string =>
+      board
+        .renderProgram(
+          boardValue({
+            rows: [
+              { kind: "in-flight", state: { kind: "absent", locked: false } },
+              docRow("overall", {
+                doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+              }),
+              docRow("phase-spec"),
+            ],
+            phases: [over],
+          }),
+        )
+        .join("\n");
+    const body = program(phase);
+    expect(body).toContain("  phase p9  P9   ✔/○\n");
+    // A cell naming two documents answers two readings in ONE column: the pair is readable,
+    // and the second column is unmistakably the other side of the `/`.
+    expect(
+      program({ ...phase, status: { design: ["done", "pending"], plan: ["done"] } }),
+    ).toContain("  phase p9  P9   ✔○/✔\n");
     // No round segment, no wave cell and no `+N` on this row at this depth.
     expect(body).not.toContain("review 1");
     expect(body).not.toContain("wave W");
     expect(body).not.toContain("+2");
-    // A phase line with no round still prints no cell for that key.
-    const bare = board
-      .renderProgram(
+    // A row with no paired registration row prints the `?` short name and no status cell at
+    // all — `unregistered` leaves both readings unprinted rather than inventing a glyph.
+    expect(program({ ...phase, shortName: null, status: { design: [], plan: [] } })).toContain(
+      "  phase p9  ?\n",
+    );
+  });
+
+  it("prints the wave row's label, its own closure marker and its task set as the third cell", () => {
+    const markers = words.boardWords().progress.markers;
+    const two = board
+      .render(
         boardValue({
           rows: [
             { kind: "in-flight", state: { kind: "absent", locked: false } },
-            docRow("overall", {
-              doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
-            }),
+            waveRow([1], true, false),
+            waveRow([2], false, false),
           ],
-          phases: [{ ...phase, wave: null, cells: [{ key: "spec", rounds: [] }] }],
         }),
       )
-      .join("\n");
-    expect(bare).toContain("  phase p9  Draft\n");
-  });
-
-  it("prints the wave segment's one frontier marker, the first-row label and the absence", () => {
-    const markers = words.boardWords().progress.markers;
-    const two = board.render(
-      boardValue({
-        rows: [
-          { kind: "in-flight", state: { kind: "absent", locked: false } },
-          waveRow([1], true, false),
-          waveRow([2], false, false),
-        ],
-      }),
-    );
-    // ONE frontier: the second wave is not current just because it is unstarted.
-    expect(two).toContain(`  wave     W1 {1}  ${markers.current}`);
-    expect(two).toContain(`           W2 {2}  ${markers.pending}`);
-    // The label column prints the `wave` word on the FIRST row only.
-    expect(two.filter((row) => row.includes("wave     "))).toHaveLength(1);
+      .filter((row) => row.includes("wave W"));
+    // ONE frontier: the second wave is not current just because it is unstarted. The label
+    // names the wave, the state cell is that row's own closure, and the third cell is the task
+    // set — a wave has no version, so nothing here can be read as one.
+    expect(cellsOf(two[0] ?? "")).toEqual(["wave W1", markers.current, "{1}", "—", "—", "—"]);
+    expect(cellsOf(two[1] ?? "")).toEqual(["wave W2", markers.pending, "{2}", "—", "—", "—"]);
     // A closed wave is done whatever its frontier cell says, and the frontier may sit past it.
-    const passed = board.render(
-      boardValue({
-        rows: [
-          { kind: "in-flight", state: { kind: "absent", locked: false } },
-          waveRow([1], false, true),
-          waveRow([2], true, false),
-        ],
-      }),
-    );
-    expect(passed).toContain(`  wave     W1 {1}  ${markers.done}`);
-    expect(passed).toContain(`           W2 {2}  ${markers.current}`);
-    // A tree with no wave line prints the absence, never nothing at all.
+    const passed = board
+      .render(
+        boardValue({
+          rows: [
+            { kind: "in-flight", state: { kind: "absent", locked: false } },
+            waveRow([1], false, true),
+            waveRow([2], true, false),
+          ],
+        }),
+      )
+      .filter((row) => row.includes("wave W"));
+    expect(cellsOf(passed[0] ?? "")[1]).toBe(markers.done);
+    expect(cellsOf(passed[1] ?? "")[1]).toBe(markers.current);
+    // A tree with no wave line prints the absence row, never nothing at all — and every one of
+    // its cells is the absence glyph, because not one of them has a value.
     const none = board.render(
       boardValue({ rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }] }),
     );
-    expect(none).toContain(`  wave     ${words.boardWords().absent}`);
+    const absent = none.find((row) => row.startsWith("  wave")) ?? "";
+    expect(cellsOf(absent)).toEqual(["wave", "—", "—", "—", "—", "—"]);
   });
 
-  it("prints a document row as the name, the header cells and the line's round tokens", () => {
+  it("prints a document row's six cells, with the version alone in the third and no state", () => {
     const rows = board.render(
       boardValue({
         rows: [
@@ -1250,7 +1297,7 @@ describe("the board", () => {
             doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
           }),
           docRow("phase-spec", {
-            doc: { name: "p9-design.md", version: "v1.0", status: "Draft", title: null },
+            doc: { name: "p9-design.md", version: "v2.3", status: "Draft", title: null },
             rounds: [round({ op: "review", findings: { kind: "count", n: 1 } })],
           }),
           docRow("plan", {
@@ -1262,70 +1309,228 @@ describe("the board", () => {
         ],
       }),
     );
-    // The name column is the widest name, so the version column aligns down the block; a
-    // phase specification is the `spec` line, never its `--type` spelling.
-    expect(rows).toContain("  overall  p9-overall.md   v1.0 · Approved");
-    // The graded findings count is not a token suffix any more: the name lives on the table's
-    // column and the number in its cell, so a `<mark>+N` never appears here.
-    expect(rows).toContain("  spec     p9-design.md    v1.0 · Draft   review 1 ✓");
-    expect(rows).toContain("  plan     p9.md           v1.0   review 1 ✓");
-    // At `standard` the notes segment is zero bytes; the branch row keeps its
-    // `<marker> <word>` status cell.
-    expect(rows).toContain("  wave     W1 {1}  ✔  implement 1 ✓ · review 1 ✓");
-    expect(rows).toContain("  branch   ○ open");
-    expect(rows.join("\n")).not.toMatch(/✓\+\d/);
+    const lineOf = (label: string): readonly string[] =>
+      cellsOf(rows.find((row) => row.startsWith(`  ${label}`)) ?? "");
+    // A phase specification is the `spec` line, never its `--type` spelling; the third cell is
+    // the registered VERSION alone — the retired `status:` value appears nowhere in it — and
+    // the state cell answers 「how far did it go」 with the absence glyph, because that is not
+    // the question a document line answers.
+    expect(lineOf("overall")).toEqual(["overall", "—", "v1.0", "—", "—", "—"]);
+    expect(lineOf("spec")).toEqual([
+      "spec",
+      "—",
+      "v2.3",
+      `review 1 ${words.boardWords().tokens.judgement.passed}`,
+      "1",
+      "0",
+    ]);
+    // A `status:` the fixture STILL carries is read nowhere: the third cell is the version and
+    // nothing else, so the retired scalar never reaches the bytes.
+    const body = rows.join("\n");
+    expect(lineOf("overall")).not.toContain("Approved");
+    expect(lineOf("spec")).not.toContain("Draft");
+    // The graded findings count is not a token suffix: the name lives on the header and the
+    // number in its own cell, so a `<mark>+N` never appears on the row.
+    expect(body).not.toMatch(/✓\+\d/);
+    // The branch row's state cell is `<marker> <word>` and its third cell is the absence glyph
+    // — a branch has no version, no task set and no wave, and an empty cell would break the
+    // column comparison the table promises.
+    expect(lineOf("branch")).toEqual([
+      "branch",
+      `○ ${words.boardWords().states.open}`,
+      "—",
+      "—",
+      "—",
+      "—",
+    ]);
   });
 
-  it("merges a verb's successes into one token and expands each failed attempt", () => {
+  it("aligns every row of a block on the same column boundaries", () => {
+    const rows = board
+      .render(
+        boardValue({
+          rows: [
+            { kind: "in-flight", state: { kind: "absent", locked: false } },
+            docRow("phase-spec", { rounds: [round({ op: "review", cycle: 3 })] }),
+            docRow("plan"),
+            waveRow([1, 2], false, true, [round({ op: "implement", cycle: 1 })]),
+            branchRow("closed"),
+          ],
+        }),
+      )
+      .filter(
+        (row) =>
+          row.startsWith("  ") && !row.startsWith("  in-flight") && !row.startsWith("  next:"),
+      );
+    // The header is the block's first line and every row below it starts its cells at the same
+    // columns — the vertical comparison §2.1 promises, judged on the bytes.
+    expect(cellsOf(rows[0] ?? "")).toEqual(HEADER_CELLS);
+    for (const row of rows) expect(columnsOf(row)).toEqual(columnsOf(rows[0] ?? ""));
+  });
+
+  it("groups a verb's rounds into ONE cycle segment — a failure opens no second segment", () => {
     // A failed attempt is a round the flow refused, so its blocking state is `held` — the
-    // judgement glyph reads that cell, not the `passed` flag.
+    // judgement glyph reads that cell, not the `passed` flag. The unit is the CYCLE: two
+    // cycles whose last one took three attempts print one segment naming two cycles and `(a3)`.
     const held: BlockerState = { kind: "held" };
-    const rows = board.render(
-      boardValue({
-        rows: [
-          waveRow([1], true, false, [
-            round(),
-            round({ cycle: 2, passed: false, blockers: held }),
-            round({ cycle: 2, attempt: 2 }),
-          ]),
-        ],
-      }),
+    const rowOf = (rounds: readonly BoardRound[]): string =>
+      board.render(boardValue({ rows: [waveRow([1], true, false, rounds)] })).join("\n");
+    expect(
+      cellsOf(
+        rowOf([
+          round(),
+          round({ cycle: 2, passed: false, blockers: held }),
+          round({ cycle: 2, attempt: 2 }),
+          round({ cycle: 2, attempt: 3 }),
+        ])
+          .split("\n")
+          .find((row) => row.startsWith("  wave")) ?? "",
+      )[3],
+    ).toBe("implement 2 (a3)");
+    // The neighbour arms: two attempts print `(a2)`, one attempt prints none of it.
+    expect(
+      cellsOf(
+        rowOf([round(), round({ cycle: 2, attempt: 2 })])
+          .split("\n")
+          .find((row) => row.startsWith("  wave")) ?? "",
+      )[3],
+    ).toBe("implement 2 (a2)");
+    expect(
+      cellsOf(
+        rowOf([round({ cycle: 1 }), round({ cycle: 2 })])
+          .split("\n")
+          .find((row) => row.startsWith("  wave")) ?? "",
+      )[3],
+    ).toBe("implement 2");
+    // Two ops print two segments, joined by the ONE capsule separator — the number is the op's
+    // CYCLE COUNT, so five review cycles print `review 5` and the fix rounds' last cycle names
+    // its own attempt count.
+    const two = rowOf([
+      round({ op: "review", cycle: 1 }),
+      round({ op: "review", cycle: 2 }),
+      round({ op: "review", cycle: 3 }),
+      round({ op: "review", cycle: 4 }),
+      round({ op: "review", cycle: 5 }),
+      round({ op: "fix", cycle: 1 }),
+      round({ op: "fix", cycle: 2 }),
+      round({ op: "fix", cycle: 3 }),
+      round({ op: "fix", cycle: 4, attempt: 1 }),
+      round({ op: "fix", cycle: 4, attempt: 2 }),
+      round({ op: "fix", cycle: 4, attempt: 3 }),
+    ]);
+    expect(cellsOf(two.split("\n").find((row) => row.startsWith("  wave")) ?? "")[3]).toBe(
+      `review 5 ${words.boardWords().tokens.judgement.passed} · fix 4 (a3)`,
     );
-    // The success face is the `{succeeded}/{attempts}` ratio once the verb has a failure, and
-    // the failure token names its own cycle and carries no superscript. A recovered attempt
-    // keeps the failure glyph: the legend lists the two judgement symbols alone, so `✗→✓` is
-    // retired rather than explained.
-    expect(rows.join("\n")).toContain("implement 2/3 ✓ · implement 2 ✗");
-    expect(rows.join("\n")).not.toContain("✗→✓");
-    expect(rows.join("\n")).not.toContain("→");
-    const failed = board.render(
-      boardValue({
-        rows: [
-          waveRow([1], false, true, [round(), round({ cycle: 2, passed: false, blockers: held })]),
-        ],
-      }),
-    );
-    expect(failed.join("\n")).toContain("implement 1/2 ✓ · implement 2 ✗");
+    expect(two).not.toContain("✗→✓");
+    expect(two).not.toContain("→");
   });
 
-  it("prints the judgement glyph from a round's blocking state, never from its passed flag", () => {
+  it("prints the judgement glyph on `review` segments alone, from the blocking state", () => {
     // The glyph and the flag answer two different questions: a review that returned blocking
     // findings still COMPLETED its target action (`targetAction` is "no hard violation"), so
-    // `passed` is true on the very round the legend calls `✗`. Reading the flag here would
-    // print `✓` — the byte the legend defines as "no blocking finding".
-    const rowOf = (blockers: BlockerState): string =>
+    // `passed` is true on the very round the legend calls `✗`.
+    const rowOf = (blockers: BlockerState, op: BoardRound["op"] = "review"): string =>
       board
         .render(
           boardValue({
-            rows: [waveRow([1], false, false, [round({ op: "review", passed: true, blockers })])],
+            rows: [waveRow([1], false, false, [round({ op, passed: true, blockers })])],
           }),
         )
+        .filter((row) => row.startsWith("  wave"))
         .join("\n");
     expect(rowOf({ kind: "count", n: 2 })).toContain("review 1 ✗");
     expect(rowOf({ kind: "held" })).toContain("review 1 ✗");
     expect(rowOf({ kind: "unreadable" })).toContain("review 1 ✗");
     // The neighbour arm: one `clear` round on the same fixture prints the passing glyph.
     expect(rowOf({ kind: "clear" })).toContain("review 1 ✓");
+    // The chart above reads the wave LINE alone, so the legend's own glyphs cannot answer for
+    // it.
+    // …and the judgement's domain is `review` alone: a work round's segment carries the cycle
+    // count and the attempt superscript, never a verdict it cannot have.
+    for (const op of ["implement", "fix"] as const) {
+      const segment = rowOf({ kind: "count", n: 2 }, op);
+      expect(segment).not.toContain(words.boardWords().tokens.judgement.passed);
+      expect(segment).not.toContain(words.boardWords().tokens.judgement.failed);
+    }
+  });
+
+  it("reads the `blockers` cell off the row's LAST round, and findings off every round", () => {
+    const rowOf = (rounds: readonly BoardRound[]): readonly string[] =>
+      cellsOf(
+        board
+          .render(boardValue({ rows: [waveRow([1], false, false, rounds)] }))
+          .find((row) => row.startsWith("  wave")) ?? "",
+      );
+    // One carrier with a blocker and two warnings: findings counts all three graded entries,
+    // blockers counts the blocking one — two readings, neither derived from the other.
+    expect(
+      rowOf([
+        round({
+          op: "review",
+          findings: { kind: "count", n: 3 },
+          blockers: { kind: "count", n: 1 },
+        }),
+      ]),
+    ).toEqual(["wave W1", "○", "{1}", "review 1 ✗", "3", "1"]);
+    // The last round alone decides the blocking cell: a later clean review clears the reading,
+    // while the findings column keeps the total of every round the row holds.
+    expect(
+      rowOf([
+        round({
+          cycle: 1,
+          op: "review",
+          findings: { kind: "count", n: 2 },
+          blockers: { kind: "count", n: 2 },
+        }),
+        round({
+          cycle: 2,
+          op: "review",
+          findings: { kind: "count", n: 0 },
+          blockers: { kind: "clear" },
+        }),
+      ]),
+    ).toEqual(["wave W1", "○", "{1}", "review 2 ✓", "2", "0"]);
+    // A round a ruling stopped prints the ruling byte, never a count.
+    expect(rowOf([round({ op: "fix", blockers: { kind: "held" } })]).at(-1)).toBe(
+      words.boardWords().rulings,
+    );
+    // An unreadable carrier is `?` on BOTH cells — never `0`, which is a conclusion it cannot
+    // support; a zero-round row prints the absence glyph on both.
+    expect(
+      rowOf([round({ findings: { kind: "unreadable" }, blockers: { kind: "unreadable" } })]).slice(
+        -2,
+      ),
+    ).toEqual([words.boardWords().absence.unreadable, words.boardWords().absence.unreadable]);
+    expect(rowOf([]).slice(-2)).toEqual([
+      words.boardWords().absence.none,
+      words.boardWords().absence.none,
+    ]);
+  });
+
+  it("prints the note segment on the node board alone, and only at `--detail full`", () => {
+    const notes = ["the guard is missing"];
+    const nodeValue = boardValue({
+      rows: [waveRow([1], false, true, [round({ op: "review", notes })])],
+    });
+    expect(board.render(nodeValue, { detail: "full" }).join("\n")).toContain("notes +1");
+    expect(board.render(nodeValue).join("\n")).not.toContain("notes");
+    // The program board never opens them — the charter row's token is the same composition, so
+    // the scope has to travel with it.
+    const programValue = boardValue({
+      rows: [
+        docRow("overall", {
+          doc: { name: "p9-overall.md", version: "v1.0", status: "Approved", title: null },
+          rounds: [round({ op: "review", notes })],
+        }),
+      ],
+    });
+    expect(board.renderProgram(programValue, { detail: "full" }).join("\n")).not.toContain("notes");
+    // …and the round's BODY does not change with the depth: only the note segment does.
+    const shallow = board.render(nodeValue).join("\n");
+    const deep = board.render(nodeValue, { detail: "full" }).join("\n");
+    expect(shallow).toContain("review 1 ✓");
+    expect(deep).toContain("review 1 ✓");
+    expect(FOLDED_BOARD).toEqual({ detail: "standard" });
   });
 
   it("hands the regrade note through untouched — no composition at a render site", () => {
@@ -1334,7 +1539,6 @@ describe("the board", () => {
       rows: [waveRow([1], false, true, [round({ op: "review", regrade: note })])],
     });
     expect(board.render(value, { detail: "full" }).join("\n")).toContain(note);
-    expect(FOLDED_BOARD).toEqual({ detail: "standard" });
   });
 
   it("places the note after the judgement mark and before the note count, and folds its reason", () => {

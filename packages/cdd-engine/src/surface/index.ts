@@ -51,7 +51,6 @@ import {
   type PreFlightVerdict,
 } from "../run/gate/preflight.ts";
 import type { AdvanceOutcome, BoardOutcome, PreviewOutcome, Run } from "../run/index.ts";
-import { CarrierMismatchError } from "../run/ledger/carrier-line.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
 import type {
@@ -857,10 +856,6 @@ export class Cli {
   /** The exit-code discriminator — the declared table: the explicit help faces exit 0, the
    *  help face's non-zero entries and every usage-class code exit 2, a run failure exits 1. */
   #normalizeExit(raw: unknown): number {
-    if (raw instanceof CarrierMismatchError) {
-      this.#io.stderr(`${this.words.station("blocked")} ${raw.message}\n`);
-      return 1;
-    }
     if (raw instanceof CommanderError) {
       if (raw.code === "commander.help") return raw.exitCode === 0 ? 0 : 2;
       if (raw.code === "commander.helpDisplayed") return 0;

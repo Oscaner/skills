@@ -663,11 +663,31 @@ describe("the carrier line", () => {
 
   it("reads a carrier three ways: absent, unchecked and mismatched", () => {
     const digest = CarrierLine.digestOf({ findings: [] });
-    expect(CarrierLine.read(null, "x.json", digest)).toBeNull();
-    expect(CarrierLine.read('{"findings": []}', "x.json", null)).toBe('{"findings": []}');
-    expect(() => CarrierLine.read('{"findings": []}', "x.json", "0".repeat(64))).toThrow(
-      CarrierMismatchError,
-    );
+    // Three conclusions, three arms: nothing there, the bytes cleared by an absent digest, and
+    // the bytes contradicting the record.
+    expect(CarrierLine.read(null, "x.json", digest)).toEqual({ kind: "absent" });
+    expect(CarrierLine.read('{"findings": []}', "x.json", null)).toEqual({
+      kind: "text",
+      text: '{"findings": []}',
+    });
+    const tampered = CarrierLine.read('{"findings": []}', "x.json", "0".repeat(64));
+    // The tampered arm carries the ONE diagnostic sentence and nothing is thrown — the reason
+    // a report prints and the reason a refusal prints stay one byte.
+    expect(tampered).toEqual({
+      kind: "unreadable",
+      reason: CarrierLine.of({
+        line: "x.json",
+        recorded: CarrierLine.sha8("0".repeat(64)),
+        current: CarrierLine.sha8(CarrierLine.currentOf('{"findings": []}')),
+      }),
+    });
+    expect(
+      new CarrierMismatchError({
+        line: "x.json",
+        recorded: "0".repeat(64),
+        current: CarrierLine.currentOf('{"findings": []}'),
+      }).message,
+    ).toBe(tampered.kind === "unreadable" ? tampered.reason : "");
   });
 });
 

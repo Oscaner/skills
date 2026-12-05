@@ -15,16 +15,16 @@
 // carrier, or a carrier whose bytes no longer digest to the record).
 //
 // The carrier's integrity is composed in, not re-implemented: this class hands the bytes
-// and the recorded digest to `CarrierLine#read` and folds the thrown mismatch into
-// `invalid`. A caller therefore never sees a tampered carrier judged as ordinary bytes,
-// and never has to know the digest rule to get that behavior.
+// and the recorded digest to `CarrierLine#read` and folds the `unreadable` answer (the bytes
+// contradict the record) into `invalid`. A caller therefore never sees a tampered carrier
+// judged as ordinary bytes, and never has to know the digest rule to get that behavior.
 //
 // No filesystem: the workspace's names and text arrive through `ArtifactSource`, so a pin
 // can read a fabricated workspace without touching disk.
 
 import type { RepoPath } from "../../env/paths/root.ts";
 import { ArtifactIdentity, type ArtifactKind, type Artifacts } from "./artifacts.ts";
-import { CarrierLine, CarrierMismatchError } from "./carrier-line.ts";
+import { CarrierLine } from "./carrier-line.ts";
 import type { RoundIdentity } from "./identity.ts";
 
 /** The workspace read faces the artifact reads are taken over — `env.workspace` supplies
@@ -97,13 +97,12 @@ export class ArtifactReads {
       return { kind: "invalid", path: rendered, reason: "the sidecar answers no carrier" };
     }
     const carrierText = this.#source.readText(carrier.path);
-    try {
-      CarrierLine.read(carrierText, carrier.path, carrier.digest);
-    } catch (raw) {
-      if (!(raw instanceof CarrierMismatchError)) throw raw;
-      return { kind: "invalid", path: rendered, reason: raw.message };
-    }
-    return { kind: "ok", path: rendered };
+    const checked = CarrierLine.read(carrierText, carrier.path, carrier.digest);
+    // The read's own `unreadable` arm carries the ONE sentence; folding it here (never
+    // re-spelling it) is what makes both faces one byte.
+    return checked.kind === "unreadable"
+      ? { kind: "invalid", path: rendered, reason: checked.reason }
+      : { kind: "ok", path: rendered };
   }
 
   /** Every name in the workspace that attributes to this exact artifact, in the read

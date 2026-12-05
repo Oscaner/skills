@@ -20,10 +20,10 @@ base: develop
 ### Task 1: 引擎 · 列的词汇与深度轴
 
 #### Objective
-board 的显示面从「两个布尔」变成一个深度轴，并把六列的名字、`findings` 的名字、`died` 建议的封闭表与缺字段的 `?` 全部落在 words 层 —— 渲染器此后只引用名字，不自持任何字节。
+board 的显示面从「两个布尔」变成一个深度轴，并把六列的名字、`findings` 的名字、`died` 建议的封闭表与缺字段的 `?` 全部落在 words 层 —— 渲染器此后只引用名字，不自持任何字节。同时给轮次这个值补上 `blocked` 一格：`findings` 读的是全部 graded findings，阻断级条目数是另一个数，两处各数一遍就会给出两个读数。
 
 #### Files
-packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/commands/declare.ts · packages/cdd-engine/src/surface/commands/board.ts
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/commands/declare.ts · packages/cdd-engine/src/surface/commands/board.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
@@ -38,6 +38,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 - 规格 §3.3 — 完成用进度符号、判定用判定符号，图例逐符号说明
 - 规格 §4.2 — 缺字段印 `?`（载体不可读 · 章程不可读 · 登记行缺失三处）
 - 规格 §2.5 — fix 轮的 `blocked` 印 `—`；`—` 只属这一格
+- 规格 §2.5 — `blocked` 读该行最后一次未通过轮：review 轮为其载体里阻断级条目数 · fix 轮 `—` · 无未通过轮 `0` · 载体不可读 `?`；这一格先在轮次这个值上有一个字段，渲染只读它
 - 规格 验收「渲染 · 深度轴」— 三档代替两个布尔，`brief` 不含相位表
 - 规格 验收「渲染 · died 带建议」— 五个 died 词各有一句、`blocked` 两词零建议
 - 规格 验收「渲染 · 计数」— `findings N` 具名且只住一处
@@ -46,24 +47,27 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 **树上符号（不进入 `U`）**
 
 - `surface/render/board.ts#BoardDisplay` · `#FOLDED_BOARD` —— 三档的声明处
+- `run/index.ts#BoardRound` —— `blocked` 这一格的家（`findings` 是该轮载体的 graded findings 总数，两者来源不同）
+- `surface/render/__tests__/render.test.ts` 里 `FOLDED_BOARD` 的 `toEqual` · `surface/commands/__tests__/commands.test.ts` 里 `outcome.display` 的 `toEqual` —— 本任务亲手重锚的两条既有断言
 - `surface/render/board.ts#BoardView.#artifactRows` —— artifact 面的深度判断（两处 `display.artifacts` 读处）
 - `surface/words/words.ts#boardWords` —— 新名字与封闭表的唯一家
 - `surface/commands/declare.ts#ARGV_CHANNEL` —— `detail` 行新增、`notes` 与 `artifacts` 行删除
 - `surface/commands/board.ts#BoardCommand.displayOf` —— 旗标到 `BoardDisplay` 的 ONE 投影
 
 #### Produces
-`BoardDisplay` 是一档深度（`brief` / `standard` / `full`）而不是两个布尔；`ARGV_CHANNEL` 里 `detail` 是 `enum` 行、`notes` 与 `artifacts` 两行不再存在，`#displayOf` 是它们唯一的读处；words 层持有六列名、`findings` 的名字、`died` 五词的封闭建议表、`?` 与 `—` 两个缺位符号，以及逐符号的图例句；artifact 面有一个深度判断（`standard` 只印异常块、`full` 印全部观察行），不再是一个布尔。
+`BoardDisplay` 是一档深度（`brief` / `standard` / `full`）而不是两个布尔；`ARGV_CHANNEL` 里 `detail` 是 `enum` 行、`notes` 与 `artifacts` 两行不再存在，`#displayOf` 是它们唯一的读处；`BoardRound` 增 `blocked: number | null`（`null` 覆盖载体不可读与 fix 轮两态），`findings` 仍是该轮载体的 graded findings 总数；两条被形状撞到的既有 `toEqual`（`FOLDED_BOARD` 的三档形状与 `outcome.display`）由本任务在同一波内重锚；words 层持有六列名、`findings` 的名字、`died` 五词的封闭建议表、`?` 与 `—` 两个缺位符号，以及逐符号的图例句；artifact 面有一个深度判断（`standard` 只印异常块、`full` 印全部观察行），不再是一个布尔。
 
 #### Steps
-- 把 `BoardDisplay` 改成 `{ readonly detail: BoardDetail }`，`BoardDetail` 是三值联合 — checkable: `render.test.ts` 的既有 display 构造全部编译通过，且不存在 `notes:` / `artifacts:` 字段
+- 把 `BoardDisplay` 改成 `{ readonly detail: BoardDetail }`，`BoardDetail` 是三值联合 — checkable: `render.test.ts` 里 `FOLDED_BOARD` 的 `toEqual` 与 `commands.test.ts` 里 `outcome.display` 的 `toEqual` 都改成 `{ detail }` 后在同一波内绿，且全仓不再有 display 的 `notes:` / `artifacts:` 字段
 - 在 `ARGV_CHANNEL` 增 `detail`（`type: "enum"`, `values: ["brief","standard","full"]`），删 `notes` 与 `artifacts` 两行 — checkable: `channel-closure.guard.test.ts` 的闭包断言在新集合上仍为绿（无孤儿行、无未声明键）
 - `BoardCommand.displayOf` 只读 `parsed.args.detail`，缺省落 `standard` — checkable: `commands.test.ts` 里 board 的 display 断言给出 `{ detail: "standard" }` 与 `{ detail: "full" }` 两态
+- 在 `BoardRound` 增 `blocked: number | null`（`null` 覆盖载体不可读与 fix 轮两态），`findings` 的语义不变 — checkable: 这一格是必填（夹具省掉它是类型错），且 `render.test.ts` 的 fix 轮夹具给 `null`、review 轮夹具给条数
 - 在 words 层加六列名、`findings` 名、`diedAdvice` 五词封闭表（`child-exit` · `spawn-failure` · `over-budget` · `stalled` · `signal`）、`?` 与 `—` — checkable: `words.test.ts` 逐名断言存在，且五个 died 词每个都有非空建议、`round-blocked` 与 `contract-violation` 不在该表里
 - 图例改成逐符号说明，并写明 fix 轮的载体不产 findings — checkable: `render.test.ts` 的图例断言包含进度三符号、判定三符号与那句 fix 说明
 - `#artifactRows` 的两处 `display.artifacts` 读处改成深度判断：`standard` 只印异常块，`full` 印全部观察行 — checkable: 一条同时含健康观察与异常观察的夹具在 `standard` 下只印异常行、在 `full` 下两行都在
 
 #### Acceptance
-`--detail` 是 board 唯一的显示旗标；`--notes` / `--artifacts` 从声明面消失且无残留读处；words 层是六列名、`findings` 名、died 建议表、`?`/`—` 的唯一家；artifact 面在 `standard` 与 `full` 下各有确定读数；引擎侧无任何机器格式新增。
+`--detail` 是 board 唯一的显示旗标；`--notes` / `--artifacts` 从声明面消失且无残留读处；words 层是六列名、`findings` 名、died 建议表、`?`/`—` 的唯一家；artifact 面在 `standard` 与 `full` 下各有确定读数；`BoardRound` 上 `blocked` 与 `findings` 各有来源；本任务亲手重锚的两条既有断言在同一波内绿；引擎侧无任何机器格式新增。
 
 #### DependsOn
 none
@@ -74,7 +78,7 @@ none
 相位行的**状态**与**短名**都改从章程的登记行读，相位 spec 自己的 `status:` 不再被读；两集合（文档索引 vs 章程登记行）的差各有自己的呈现。
 
 #### Files
-packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/docs/identity/doc-parse.ts · packages/cdd-engine/src/bin.ts
+packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/docs/identity/doc-parse.ts · packages/cdd-engine/src/bin.ts · packages/cdd-engine/src/__tests__/phase-order.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
@@ -93,23 +97,28 @@ packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/docs/identity/do
 **树上符号（不进入 `U`）**
 
 - `run/index.ts#Run.phaseOf` · `#phasesOf` · `BoardPhase` —— 相位行的唯一装配处
-- `run/index.ts#BoardReads.charterPhases` —— 章程登记行的读面（返回 `ChainPhase[]`），实现落 `bin.ts#Boot`
+- `run/index.ts#BoardReads` —— 现有成员是 `docFacts` · `phases` · `charterSeat`；章程登记行的读面是本任务要新增的那一格（名字与本任务同批定）
 - `bin.ts#Boot.phaseOrdinalOf` —— 相位 slug 的序数派生（正则容许可选的 `-design` 尾）
+- `bin.ts#Boot.phaseCompare` —— 序数到行序的排序（同号落到 `rel`）
+- `run/index.ts#Run.#roundOf` · `BoardRound.blocked` · `CarrierContent` —— 阻断数被数出来的地方（今天只取了 `.length`）
 - `docs/identity/doc-parse.ts#ChainPhase` —— 章程登记行的解析面（`id` · `designCell` · `planCell`）
 
 #### Produces
 `BoardPhase` 的状态由章程两格派生（两枚读数 + 一个短名），相位 spec 的 `status:` 从读面上消失；两种集合差各有自己的格子（行内 `unregistered` / 表尾 `missing:`），两者都不隐藏；配对键是章程登记行的 `#` 格（`P53`）与相位 slug 的序数，序数派生只住 `Boot.phaseOrdinalOf` 一处且容许可选的 `-design` 尾。
 
+`BoardReads` 新增一格章程登记行的读面（返回 `ChainPhase[]`，名字与本任务同批定）：它由 `bin.ts#Boot` 实现、由 `Run#phasesOf` 读 —— 这是本任务的交付物，不是树上已有的成员。序数正则容许可选的 `-design` 尾之后，今天一律落到 `rel` 兜底的相位 slug 各自拿到序数，**程序的顺序因而是相位号的数值序（同号时 `rel` 兜底）**；这是本次派生的意图、不是副作用，所以需要一条臂钉住它。`BoardRound.blocked` 由本任务数出（读 `RoundFinding.severity`，`null` 只用于载体不可读与 fix 轮），渲染只读这一格。
+
 #### Steps
-- `#phasesOf` 在枚举之后经 `BoardReads.charterPhases` 补一次章程读取，把登记行的 `#` 格（`P53`）与相位 slug 的序数配对；序数派生只住 `Boot.phaseOrdinalOf`，其正则容许可选的 `-design` 尾 — checkable: 夹具里带 `-design` 尾的相位 slug 与章程登记行配上对（`✔` 与 `○` 两枚读数都在），且 `Run.phaseOf` 的返回里没有一处来自相位 spec 自身 `status:` 的读数
+- `#phasesOf` 在枚举之后经 `BoardReads` 新增的那一格补一次章程读取，把登记行的 `#` 格（`P53`）与相位 slug 的序数配对；序数派生只住 `Boot.phaseOrdinalOf`，其正则容许可选的 `-design` 尾 — checkable: 夹具里带 `-design` 尾的相位 slug 与章程登记行配上对（`✔` 与 `○` 两枚读数都在），且 `Run.phaseOf` 的返回里没有一处来自相位 spec 自身 `status:` 的读数
+- 收窄 `rel` 兜底的覆盖面：容 `-design` 尾之后只有不带 `-p<n>` 尾的 slug 落到 `rel`，程序行序因而是相位号的数值序 — checkable: `phase-order.test.ts` 用三个带 `-p1` / `-p2` / `-p10` 尾的相位 slug 断言行序为 `p1` → `p2` → `p10`（再加一条同号时 `rel` 兜底）
 - `Run.phaseOf` 的返回改成 `{ shortName, status: { design, plan }, … }`，`shortName` 取登记行 `#` 格 — checkable: 无登记行的相位返回 `shortName: null`，渲染层拿到的不是空串
 - 未登记文档与缺文档登记行各产生一条可渲染的值 — checkable: 两张夹具（分别只有文档 / 只有登记行）各得到一条，且没有一条混进另一类
 - 删掉 `Run.phaseOf` 里 `status: spec?.doc?.status ?? null` 这一格（含注释里对它的引用） — checkable: 相位 spec 的 `status:` 与章程两格矛盾时，`Run.phaseOf` 的读数跟着章程走（一条夹具）
 - 一格写了两个文件名时逐项配对、逐项判，不取第一个 — checkable: 一张 `Design spec` 格写两个文件名的夹具给出两项读数，第二项不借用第一项的读数
-- review 轮的阻断数由 `RoundFinding.severity` 数出；无未通过轮印 `0` — checkable: 三态夹具（有阻断级条目 / 无未通过轮 / 载体不可读）各给出一个读数
+- review 轮的阻断数由 `RoundFinding.severity` 数出，落在 `BoardRound.blocked`；无未通过轮印 `0`，载体不可读与 fix 轮是 `null` 而不是一个零 — checkable: 三态夹具（有阻断级条目 / 无未通过轮 / 载体不可读）各给出一个读数，且渲染层的读处只有 `BoardRound.blocked` 一格
 
 #### Acceptance
-相位行的状态与短名只有一个来源（章程登记行）；两集合差在正常、缺文档、缺登记三种输入下各有确定读数；相位 spec 自身的 `status:` 不再参与相位行；一格两名与 `blocked` 的四个读数各有臂。
+相位行的状态与短名只有一个来源（章程登记行）；两集合差在正常、缺文档、缺登记三种输入下各有确定读数；相位 spec 自身的 `status:` 不再参与相位行；一格两名与 `blocked` 的四个读数各有臂；`BoardReads` 的章程登记行读面是本任务新增的一格；程序行序是相位号的数值序且有一条臂钉住它。
 
 #### DependsOn
 1
@@ -117,10 +126,10 @@ packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/docs/identity/do
 ### Task 3: 引擎 · 程序板的表
 
 #### Objective
-程序板只印未 Done 的相位，每行六列、列宽固定，表尾一行 `done N · P1…Pk (latest Pk)`，差集行各自成行；`brief` 不印表。
+程序板只印未 Done 的相位，每行六列、列宽固定，表尾一行 `done N · P1…Pk (latest Pk)`，差集行各自成行；行序用 Task 2 的数值序（同号 `rel` 兜底），`brief` 不印表。
 
 #### Files
-packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
@@ -128,7 +137,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 - 规格 §2.1 — 每个未 Done 的相位一行，列宽固定，常数进表头，行间可纵向比对
 - 规格 §2.2 — 六列；`轮次` 印 `spec 5 · plan 5`，`findings` 印 `31/31`（按 spec·plan 列序），`blocked` 一格
 - 规格 §2.2 — 不进表的四样：notes 计数 · 截断标题 · `wave W1…` · `title:` 这个词
-- 规格 §2.3 — 只印未 Done 的相位（注册序），表尾 `done N · P1…Pk (latest Pk)`
+- 规格 §2.3 — 只印未 Done 的相位（注册序），表尾 `done N · P1…Pk (latest Pk)`；注册序的取值指 Task 2 的序数派生 —— 相位号的数值序，同号时 `rel` 兜底
 - 规格 §2.4 — `unregistered` 行内呈现、`missing:` 表尾呈现
 - 规格 §2.5 — 两板共用一套列，差的是行的来处
 - 规格 验收「渲染 · 表」— 一行一个、注册序、列宽固定；Done 只在表尾那行里
@@ -159,17 +168,18 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 节点板的每一行改用与程序板同一套六列（版本 / 任务集 / 波按行种类取值），失败的尝试在 `standard` 就各占一段。
 
 #### Files
-packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
 
 - 规格 §2.5 — 一套列；doc 行印版本、wave 行印任务集、相位行印 `wave n/m`；`state` 格按行种类取值（本树的行印进度符号）；没有来源的格（branch 行的第三格）留空，不印占位符
+- 规格 §2.5 · §3.3 — doc 行的 `state` 格派生自该行的轮次：末轮通过 → `✔`；存在未通过轮且该行未闭合 → `▶`；一行都没有轮 → `○` —— 与进度符号同一套，不新造符号，也不读 `doc.status`
 - 规格 §1.3 — artifact 面按深度取值：`standard` 只印异常块，`full` 印全部观察行
 - 规格 §2.5 — 轮次按声明的动词序，失败的尝试各占一段，成功的轮次合并成一个数
 - 规格 §2.5 — `findings` 是该行全部轮载体里 graded findings 的合计，一个数；`notes` 不在 `standard` 出现
 - 规格 §3.3 — 完成与通过分两个符号
-- 规格 验收「渲染 · 节点板列集」— 五列同一套读法；wave 行的版本位印任务集
+- 规格 验收「渲染 · 节点板列集」— 六列同一套读法；wave 行的版本位印任务集；`blocked` 与 `stuck:` 读同一轮、只有一个数值，渲染只读 `BoardRound.blocked`（读处是 `#tokensOf`，相位行的读处归 Task 3 的 `#phaseRow`）
 - 规格 验收「渲染 · 计数」— `notes` 不在 `standard` 出现
 
 **树上符号（不进入 `U`）**
@@ -178,17 +188,18 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 - `surface/words/words.ts#boardWords().lines` —— 行标签词
 
 #### Produces
-节点板的四种行（doc / wave / branch / 未来相位行）读同一套六列；`{1,2,3}` 印在版本位；`notes` 只在 `full` 出现；失败段（`✗` 与 `✗→✓`）在 `standard` 就印；branch 行的第三格留空，`—` 只属 fix 轮的 `blocked`；artifact 面 `standard` 只印异常块、`full` 印全部观察行。
+节点板的四种行（doc / wave / branch / 未来相位行）读同一套六列；`{1,2,3}` 印在版本位；doc 行的 `state` 格逐个按轮次派生（`✔` / `▶` / `○`）；`notes` 只在 `full` 出现；失败段（`✗` 与 `✗→✓`）在 `standard` 就印；branch 行的第三格留空，`—` 只属 fix 轮的 `blocked`；`blocked` 一格读 `BoardRound.blocked`，与 `findings` 不同来源；artifact 面 `standard` 只印异常块、`full` 印全部观察行。
 
 #### Steps
-- `#docRow` / `#waveRows` / `#branchRow` 统一走一个列装配函数，按行种类取第三格与 `state` — checkable: `render.test.ts` 的四类行在列数与前缀空格上一致
+- `#docRow` / `#waveRows` / `#branchRow` 统一走一个列装配函数，按行种类取第三格与 `state` — checkable: `render.test.ts` 的四类行在六格（行标签 · 状态 · 版本/任务集/波 · 轮次 · findings · blocked）上逐一对应，列数与前缀空格一致，且 `findings` 与 `blocked` 各读各的来源
+- doc 行的 `state` 格按该行轮次派生，`doc.version` / `doc.status` 仍只属版本位 — checkable: 三态夹具（末轮通过 / 有未通过轮且未闭合 / 零轮）各给出 `✔` / `▶` / `○`
 - wave 行的第三格印任务集，branch 行的第三格留空（对齐用空格补齐，不印占位符） — checkable: wave 行夹具断言该格为任务集，branch 行夹具断言该格为空白，且 fix 轮 `blocked` 的 `—` 仍在（同一断言文件里两处对照）
 - `notes` 段由 `detail === "full"` 控制，`standard` 下零出现 — checkable: `render.test.ts` 的两档对照（`standard` 无 `notes`、`full` 有）
 - 失败段在 `standard` 就出现，且 `✗` 与 `✗→✓` 由同一处判定 — checkable: 一条含 `a2` 与 `a3` 的夹具在 `standard` 印出三段
 - artifact 行按深度取值：`standard` 只印异常块，`full` 印全部观察行 — checkable: 一条同时含健康观察与异常观察的夹具在 `standard` 下只印异常行、`full` 下两行都在
 
 #### Acceptance
-节点板与程序板共用一套列语法；第三格与 `state` 格按行种类取值且都有臂，没有来源的格留空；`notes`、artifact 行与失败段的显示档位与规格一致，`—` 只属 fix 轮的 `blocked`。
+节点板与程序板共用一套列语法；第三格与 `state` 格按行种类取值且都有臂（含 doc 行的 `✔` / `▶` / `○` 三态），没有来源的格留空；`notes`、artifact 行与失败段的显示档位与规格一致，`—` 只属 fix 轮的 `blocked`，`blocked` 一格只读 `BoardRound.blocked`。
 
 #### DependsOn
 1
@@ -199,7 +210,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 轮次结束的七个词分成两族并各得一词（`died:` / `blocked:`），树级每格点名它所属的行，`died:` 接 words 层的封闭建议表，`blocked:` 不带建议。
 
 #### Files
-packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts
+packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
@@ -217,6 +228,9 @@ packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/adva
 
 - `run/ledger/ledger.ts#Ledger.crashedOf` · `#stopWordCauseOf` · `#nodeRecordsOf` · `CrashedRound`
 - `run/advance/lifecycle.ts#LifecycleLedger.crashedOf` —— 收对的 seam（它的调用处 `#faceOf` 跟着传一对）
+- `run/index.ts#Run.#rowsOf` —— 全仓唯一的生产调用 `crashedOf(nodeRecordsOf(...))`，改对形状后它必须跟着传一对
+- `run/ledger/__tests__/ledger.test.ts` · `run/advance/__tests__/advance.test.ts` —— 两族字段与 `#faceOf` 路径的既有夹具
+- `surface/render/__tests__/render.test.ts` —— `died:` / `blocked:` 两行与每格行标签的断言面
 - `surface/render/board.ts#BoardView.#factRows` —— 树级那两行的渲染处
 - `surface/words/words.ts#boardWords().facts` —— `crashed` 行的词与 join
 
@@ -241,12 +255,14 @@ packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/adva
 board 新增 `stuck:` 段：读该行最后一次未通过的轮，印条数与至多三条摘要；四个缺字段位各印 `?` 或 `—`，不印 0。
 
 #### Files
-packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/surface/words/words.ts
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
 
 - 规格 §4.1 — 取该行最后一次未通过的轮，印 `stuck: <行> · <op> <cycle> · <n> 条`，下接至多三条 `<section>:<line> <summary>`
+- 规格 §4.1 — 最后一次未通过的是 fix 轮时印 `stuck: <行> · <op> <cycle> · held by rulings` 而不是 `0 条`（该轮载体不产 findings），摘要行跟着不印
+- 规格 验收「渲染 · stuck」— fix 轮印 `held by rulings`；这条子句与条数同一处读、同住 words 层
 - 规格 §4.1 — 「该行」在两个布局里各自有定义：节点板取最后一个未闭合的行；程序板取第一个未 Done 的相位，再按 `spec → plan → branch` 取第一个有未通过轮的行
 - 规格 §4.1 — 没有未通过轮 → 段不印
 - 规格 §4.2 — 载体不可读印 `?` 不印 0；章程不可读时状态列全印 `?` 并在 `stuck:` 位次上印一行说明；登记行缺失时短名印 `?`、状态两枚都不印
@@ -258,21 +274,24 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/run/i
 **树上符号（不进入 `U`）**
 
 - `run/index.ts#Run.#roundOf` · `CarrierContent` —— `findings` 的 severity 来源与此处丢弃 `.length`
+- `run/index.ts#BoardRound.blocked` —— 本任务只读不产（`stuck:` 的条数与它同一处来源，不另立第二份推导）
 - `surface/render/board.ts#BoardView.render` 的段顺序 —— 三问各段的位置
 
 #### Produces
 `stuck:` 段回答「卡在哪」：条数 + 至多三条摘要，缺 `section` / `line` / `summary` 时少印那一段；四个缺字段位各有确定读数（`?` / `—` / 不印）；章程不可读时 `stuck:` 位次上有一行说明（句子住 words 层）；`blocked` 与 `stuck:` 读同一轮，只有一个数值。
 
+`stuck:` 的条数按轮种类分两种字节：review 轮印 `<n> 条`（`n` 是该轮载体的阻断级条目数），fix 轮印 `held by rulings` —— 两种字节都由 words 层持有（与 `?` / `—` / `findings N` 同处），渲染器不自持这句话，也不会把一个 fix 轮印成 `0 条`。
+
 #### Steps
-- 在事实层产出「该行最后一次未通过的轮 + 它的载体 findings」一个值 — checkable: 夹具给出该轮的 `(cycle, attempt)` 与条数；无未通过轮时该值为 null
-- 渲染 `stuck:` 段（在结论段之后、表之前） — checkable: 三态夹具分别得到该段、无该段、缺一段摘要的形态
+- 在事实层产出「该行最后一次未通过的轮 + 它的载体 findings + 轮种类」一个值 — checkable: 夹具给出该轮的 `(cycle, attempt)` 与条数；无未通过轮时该值为 null；条数与 `BoardRound.blocked` 同一处读，不另立第二份推导
+- 渲染 `stuck:` 段（在结论段之后、表之前） — checkable: 三态夹具分别得到该段、无该段、缺一段摘要的形态；fix 轮夹具印 `held by rulings` 且同一段里不出现 `0 条`
 - 两布局的「该行」各按规格取值 — checkable: 程序板夹具（第一个未 Done 的相位在第一行有未通过轮、第二行也有）取到第一行；节点板夹具取最后未闭合的行
-- 段的次序定为「进度 → `stuck:` → 表 → `next:`」，`brief` 下只剩进度与 `next:` — checkable: 两档夹具的行序断言各一
+- 段的次序定为「进度 → `stuck:` → 表 → `next:`」，`brief` 下只剩结论段（含 `done N · …` 那一行）与 `next:`，不印相位表、不印 `stuck:` — checkable: 两档夹具的行序断言各一（`brief` 那条把 done 计数行纳入）
 - 四个缺字段位落 `?` / `—` — checkable: 载体不可读的夹具印 `?`，fix 轮印 `—`，两者都不是 `0`
 - 章程不可读 / 登记表解析不出时，状态列全印 `?`，`stuck:` 位次上印一行说明 — checkable: 一张章程解析不出的夹具在 `stuck:` 位次上得到该说明行，且状态格没有一处退回相位 spec 的 `status:`
 
 #### Acceptance
-「卡在哪」有段可读；两个布局各自的行选择有定义且各有臂；四个缺字段位印 `?` 或 `—`，没有一处把「读不到」印成 0；章程不可读时 `stuck:` 位次有一行说明，不退回 spec 的 `status:`。
+「卡在哪」有段可读；两个布局各自的行选择有定义且各有臂；四个缺字段位印 `?` 或 `—`，没有一处把「读不到」印成 0；fix 轮印 `held by rulings`、review 轮印条数，两种字节都由 words 层持有；`brief` 只含结论段（含 done 计数行）与 `next:`，不印相位表与 `stuck:`；`stuck:` 的条数与 `blocked` 同读一格，本任务只读不产；章程不可读时 `stuck:` 位次有一行说明，不退回 spec 的 `status:`。
 
 #### DependsOn
 3
@@ -280,7 +299,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/run/i
 ### Task 7: 重锚既有断言与消费面
 
 #### Objective
-被形状改动撞到的既有断言按新形状重锚（不删测那件事），两份 cdd-engine README 的 board usage 行与 `--detail` 同批落地，`presentation-surface` 的两处正则随行更新。
+被形状改动撞到的既有断言收尾：第 1–6 波各自重锚了撞到自己的那几条，这里只把仍红的断言按新形状收尾（不删测那件事），两份 cdd-engine README 的 board usage 行与 `--detail` 同批落地，`presentation-surface` 的两处正则随行更新。
 
 #### Files
 packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts · packages/kairos/tests/presentation-surface.test.ts · packages/cdd-engine/README.md · packages/cdd-engine/README.zh-CN.md
@@ -303,7 +322,7 @@ packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-
 三份引擎测试在新形状上全绿且没有一处是为了「让它绿」而删掉断言；两份 cdd-engine README 的 board 行与 `--detail` 一致；`presentation-surface` 的正则与 README 同批。
 
 #### Steps
-- 逐个把 `render.test.ts` / `words.test.ts` / `commands.test.ts` 里因形状变化而红的断言改成新形状下同一件事的断言（`--notes` / `--artifacts` 四条臂的 artifact 面按 `standard` 只印异常块、`full` 印全部观察行的答案改锚） — checkable: `pnpm -C packages/cdd-engine exec vitest run` 全绿，且 `git diff` 里没有整条 `it(` 被删
+- 逐个把仍红的断言改成新形状下同一件事的断言（撞到第 1–6 波的那几条已由它自己的任务重锚；`--notes` / `--artifacts` 四条臂的 artifact 面按 `standard` 只印异常块、`full` 印全部观察行的答案改锚） — checkable: `pnpm -C packages/cdd-engine exec vitest run` 全绿，且 `git diff` 里没有整条 `it(` 被删
 - 两份 cdd-engine README 的 board 行各补 `--detail <brief|standard|full>`；两个退役旗标在任何 README 里都没有文档，退役只落在声明面与测试断言面 — checkable: 两份文件的 board 行逐字对齐，`--detail` 两份各出现一次，`--notes` / `--artifacts` 在仓库 README 里仍是零命中
 - `presentation-surface.test.ts` 的正则随行更新 — checkable: `pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 绿
 
@@ -357,3 +376,4 @@ packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
 | v0.1 | 2026-12-05 | 初稿：八个任务、五波（`{1} {2,4} {5} {3} {6} {7,8}`），覆盖规格 16 条验收；词汇与深度轴先行，事实层两来源合一，两板各一张表，两族分家，`stuck:` 与缺字段，重锚与夹具对收尾 | [human] · Claude Opus 5（kairos:cdd-plan · 2026-12-05） |
 | v0.2 | 2026-12-05 | 评审 1 的十二条（3 blocker · 9 warn）全采纳，按裁定落笔：Task 2 的配对键改成章程登记行的 `#` 格与相位 slug 的序数（`BoardReads.charterPhases` seam 落 `bin.ts`，序数派生容许可选的 `-design` 尾）· Task 2 的两条 checkable 改成可红形态（点名 `Run.phaseOf` 里 `status: spec?.doc?.status ?? null` 这一格，相位 spec 与章程矛盾时读数跟章程走）· §2.4 一格两名与 `blocked` 的四个读数各有臂 · artifact 面按深度取值（`standard` 只印异常块、`full` 印全部观察行）· `CrashedRound.line` 改从登记行来（`nodeRecordsOf` 交 `{ line, record }` 对，Files 补 `run/advance/lifecycle.ts`）· `stuck:` 位次的章程不可读说明行 · branch 行第三格留空 · Task 7 的 README 落点改到 `packages/cdd-engine` 两份 · Task 8 的 `BoardValue` 家改正 · `—` 的章节归属改 §2.5。Task 4 与 Task 5 的同波拆分（评审 W2）由编排者单独提交 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 1 · 2026-12-05） |
 | v0.3 | 2026-12-05 | 编排者的结构面提交（评审 1 的 W2，修复轮按裁定不动 `DependsOn`）：把 Task 5 的边改成 `4`，Task 3 → `2, 5`、Task 6 → `3`、Task 7 与 Task 8 → `6` —— 波从 `{1} {2,4,5} {3} {6} {7,8}` 变成 `{1} {2,4} {5} {3} {6} {7,8}`，使**每一波最多一个任务写 `surface/render/board.ts`**（一波一次 implement 派发，波评审才分得出是谁坏的）；任务 id 集与六节顺序不动 | [human] · Claude Opus 5（kairos:cdd-plan · 结构面 · 2026-12-05） |
+| v0.4 | 2026-12-05 | 评审 2 的九条（1 blocker · 8 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：Task 6 补上 fix 轮的 `held by rulings`（Consumes 锚点 · Produces 两种轮各印什么 · Steps 一条 fix 轮夹具与 `brief` 段集 · Acceptance）· 每个任务声明自己断言在哪个测试文件（Task 1 补 `render.test.ts` / `words.test.ts` / `commands.test.ts` 并亲手重锚 `FOLDED_BOARD` 与 `outcome.display` 两条 `toEqual`，Task 3 / 4 / 6 补 `render.test.ts`，Task 5 补两个既有测试与 `render.test.ts`，Task 7 的 Objective 收窄成收尾仍红的断言）· Task 5 的 `Files` 补 `run/index.ts` 与两个既有测试（`#rowsOf` 是唯一的生产调用）· `blocked` 这一格补进 Task 1（`BoardRound.blocked: number \| null`，`null` 覆盖载体不可读与 fix 轮），Task 2 数、Task 4 与 Task 6 只读 · `brief` 的段集与 §1.3 同形（结论段含 done 计数行 + `next:`）· 节点板的验收锚点从「五列」改成「六列同一套读法」，checkable 断言六格 · doc 行的 `state` 派生写明三态并加一条臂 · `charterPhases` 从「树上符号」移到 Produces（`BoardReads` 新增一格，名字与本任务同批定）· 序数正则放宽后的行序写成意图并加一条臂（`p1` → `p2` → `p10`，同号 `rel` 兜底），Task 3 的「注册序」指向 Task 2 那一条 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 2 · 2026-12-05） |

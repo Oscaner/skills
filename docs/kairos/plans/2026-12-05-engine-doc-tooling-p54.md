@@ -442,6 +442,81 @@ packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
 #### DependsOn
 6
 
+### Task 9: 引擎 · 冻结的任务块与不含差的指纹
+
+#### Objective
+一个 `### Task` 块在它的波闭合之后，既有字节不得被删改 —— 由引擎按结构判（任务块 × 波的状态），与 `tree-clean` / `doc-drift` 同级，无偏离旗标；同时让计划的**内容摘要投影掉** `#### Delivered` 子节，因此追加一条差不移动摘要、不触发重新记账（随一次 basis 更替落地）。
+
+#### Files
+packages/cdd-engine/src/docs/grammar/task-blocks.ts · packages/cdd-engine/src/run/ledger/reviewed.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/docs/grammar/__tests__/task-blocks.test.ts · packages/cdd-engine/src/run/ledger/__tests__/reviewed.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §5.1 — 冻结面是整个 `### Task` 块（七节全在），唯一允许的编辑是块末追加 `#### Delivered`；由引擎判，无偏离旗标
+- 规格 §5.1 — 未派发的任务块仍可被后来的知识修正
+- 规格 §5.3 — 摘要投影掉 `#### Delivered`；随一次 basis 更替落地，既有记录按自己的 basis 比对
+- 规格 §5.3 — 门判块级字节（不得删改），摘要判文档级投影（追加不进）—— 两个粒度
+- 规格 §5.5 — `cdd board` 三档里 `Delivered` 零出现
+- 规格 验收「事实 · 冻结」·「事实 · 指纹不含差」·「渲染 · Delivered 零出现」
+
+**树上符号（不进入 `U`）**
+
+- `docs/grammar/task-blocks.ts#TaskBlockGrammar` · `#TaskBlocks` —— 任务块的边界与节名（冻结面的判据来源）
+- `run/ledger/reviewed.ts#ReviewedIdentity` · `#DigestBasis` —— 摘要与 basis 的唯一入口
+- `run/advance/lifecycle.ts` —— 派发前置门所在的那一层（`tree-clean` 的同级）
+
+#### Produces
+一条新的派发前置门：目标文档是计划、某个 `### Task` 块的波已闭合、且本轮 diff 动了该块的既有字节 ⇒ 拒付并在 `checked:` 里点名那个块。摘要侧：`ReviewedIdentity` 的投影在 plan 类文档上删掉所有 `#### Delivered` 子节，随一个新 basis 落地；既有记录按自己的 basis 比对（一次性重记）。一条臂：带 `#### Delivered` 的夹具下，`cdd board` 三档输出里该字零出现。
+
+#### Steps
+- 在 `TaskBlockGrammar` 暴露「块边界 + 节名 + `#### Delivered` 的落点」三项读数 — checkable: 一条带 `#### Delivered` 的夹具给出该子节的字节区间，且节名清单含七节 + 该子节
+- 在派发前置门加 `task-block-frozen`：读目标文档的波状态与任务块字节，diff 里出现删除或修改且该块已闭合 ⇒ 拒付 — checkable: 三项夹具（闭合块被改 → 红 · 闭合块追加 → 绿 · 未闭合块被改 → 绿）各一条
+- `ReviewedIdentity` 的摘要输入加一层投影：plan 类文档删掉 `#### Delivered` 子节；同时抬一次 basis — checkable: 同一份计划追加一行 `Delivered` 前后，摘要不变；删改既有字节时摘要变
+- 一条臂钉住投影不误伤：spec / overall 两类文档的摘要**不投影** — checkable: 同文两份类型的摘要各自稳定
+- `Delivered` 零出现的臂 — checkable: 一份带 `#### Delivered` 的夹具下，三档输出里该字零出现
+
+#### Acceptance
+冻结门与 `tree-clean` 同级、无旗标；投影只作用在 plan 类文档且随新 basis 落地；三项夹具与一条零出现臂全绿；既有引擎测试按新 basis 重锚而不删断言。
+
+#### DependsOn
+8
+
+### Task 10: skill 三处 · 冻结、追加与差归谁判
+
+#### Objective
+把规格 §5 的四条判据落到三个 skill 上：`cdd-docs-review` 的 `plan` 支按冻结切两刀（未派发按今天的树判、已冻结按交付那一刻判），`cdd-plan` 写明冻结点与唯一允许的追加形态，`cdd-dev` 写明「现在的差归波次评审」。
+
+#### Files
+packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-dev/SKILL.md
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §5.2 — 差只有一个形态（块末追加 `#### Delivered`，一行一条 `planned:` / `built:`）；落在冻结块上的 finding 只有两种处置，外加 `cdd-plan` appending-work 自带的用户裁定例外
+- 规格 §5.4 — 未派发的任务块按今天的树判；已冻结的任务块按交付那一刻判；现在的差归波次评审
+- 规格 §5.1 — 冻结点（波闭合那一刻）与「未派发仍可修正」
+
+**树上符号（不进入 `U`）**
+
+- `packages/kairos/skills/cdd-docs-review/branches/plan.md` —— `plan` 支的节点链与判据家族
+- `packages/kairos/skills/cdd-plan/SKILL.md` —— 计划的 appending-work 与 write authority 段
+
+#### Produces
+`plan` 支有一条按冻结切的判据（两类判据各自的问句），并点名 `#### Delivered` 是冻结块唯一允许的追加；`cdd-plan` 写明冻结时点与追加形态；`cdd-dev` 写明波次评审判「交付是否满足冻结块」而计划线的修复轮不吸收差。
+
+#### Steps
+- `branches/plan.md` 的判据家族加一条 `Frozen blocks — the difference is the yardstick`，并按冻结切两刀 — checkable: 文件里两类判据各自的问句可逐句读出，且没有一条要求把已冻结块改成交付的样子
+- `cdd-plan/SKILL.md` 的 appending-work 段补冻结点与追加形态 — checkable: 该段出现「波闭合那一刻冻结」与 `#### Delivered` 两处
+- `cdd-dev/SKILL.md` 的 `NEXT-LOOP` 补一句「差归波次评审」 — checkable: 该节出现一句点名波次评审判差的句子
+- 三处都不引入程序史、相位号与引擎内部符号 — checkable: 既有 `grep-sweep-regression` 与 `skill-anatomy` 全绿
+
+#### Acceptance
+三个 skill 各自带一条可读的判据；`plan` 支的两类判据不重复陈述同一件事；引擎侧不动。
+
+#### DependsOn
+9
+
 ## Change history
 
 | Version | date | summary | author |
@@ -465,4 +540,5 @@ packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
 | v0.17 | 2026-12-05 | 计划评审 13 的七条（3 blocker · 4 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：三个被指给闭合波的读数改由消费它的开放任务自产 —— `BoardPhase.done` · `BoardValue.current` · `BoardValue.registration` 三格由 W4 的 Task 3 在 `boardOf` 产出、在 `surface/render/board.ts#BoardValue` 上声明（Task 3 的 `Files` 加进 `run/index.ts`，Objective · Produces · Steps · Acceptance 同批改口），W5 的 Task 6 只读、两处 `Consumes` 各写一句谁产谁读 · `planned` 行的承载值补排序键（`BoardPlannedRow` 的 `id` 与 `ordinal`，`#plannedRowsOf` 同批），四个承载值的名字与树上的交付名对齐（`planned` · `unregistered` · `missing` · `done`），行序臂加一条 `P2` / `P10` 的数值序邻臂 · `missing` 破例行的状态格改读它自己的两列读数（`missing` 值带 `status`），⑦ 与 ⑬ 各一臂（`✔/○` · `✔/✔`） · `轮次` 的段集改成「逐个子行印一段、缺席的子行印 `—`」 · 子行的选择点一个共用读处 `#firstStuckSubRow`，Task 3 交、Task 6 只调，互斥臂挂在该访问器上 · 报告行不存在（`current` 为 `null`）时 `blockers:` 印 `—`、`stuck:` 不印，补一条全 Done 章程的臂 · Task 3 那条要读三波之后才有的 `stuck:` 的断言移进 Task 6 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 13 · 2026-12-05） |
 | v0.18 | 2026-12-05 | 计划评审 14 的三条（1 blocker · 2 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：相位行的排位键补上承载值 —— `BoardPhase` 增 `ordinal`（配对到的登记行 `#` 格由 `bin.ts#Boot.phaseOrdinalOf` 在事实层解析一次，多段数字数组，与 `BoardPlannedRow.ordinal` 同形），两族合并的排序键从此同源，`board.ts#BoardView.#ordinalOf` 退场，补一条多段序数臂（`P2.9` 的 `[2, 9]` 排在 `P2.10` 的 `[2, 10]` 之前）与一条零命中臂 · 子行的选择收进一个访问器并一次交全两半 —— `#firstStuckSubRow` 交判别式 `{ kind: "stuck", subRow, round }` / `{ kind: "none", holdsRound }`，`blockers` 格的 `0` 与 `—` 由 `none` 那一支的调用方判、子行集只被读一遍，补两条臂 · `<row>` 的取值域三格写全 —— 程序板的 charter 行 `overall`、程序板的相位行 `<短名>/<子行>`、节点板的子行本身，Task 5 与 Task 6 两处同批，三格各有一条臂 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 14 · 2026-12-05） |
 | v0.19 | 2026-12-05 | 计划评审 15 的三条（1 blocker · 2 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：以**交付状态**为准重记几个承载格的产者 —— `BoardPhase.ordinal` 由 Task 3 从配对到的 `BoardPhaseEntry.ordinal` 转发进那一格（T2 的 `Produces` / 步骤 / 验收改成已交付的实况：`#` 格的读数只落 `BoardCharterRow.ordinal` 与 `BoardPhaseEntry.ordinal` 这一对，`phaseOf` 的返回不带这一格；T3 那两句「排位键不在本波补」与「两波已 ✔、不再接收工作」删掉） · T3 的 `Consumes` / `Produces` / 验收收窄成「本波新增 `current` 一格与 `planned.ordinal` / `missing.status` 两个字段，`BoardPhase.done` 与 `BoardValue.registration` 已由闭合的 `{2,4}` 波交出、本波只读」，T2 / T4 / T6 里对同一批格子的归属同批改口 · T1 的 `Produces` 把波那一列的原料改成 `BoardPhase.waveDone` / `waveTotal` 那一对（那一格名在树上零命中） | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 15 · 2026-12-05） |
+| v0.21 | 2026-12-05 | 并入第二面（#615）的两个任务：T9 引擎的冻结门与不含差的指纹（`DependsOn: 8`）· T10 skill 三处（`DependsOn: 9`）—— 依 appending-work 纪律落在已记录波之后 | [human] · Claude Opus 5（kairos:cdd-plan · 并入 · 2026-12-05） |
 | v0.20 | 2026-12-05 | 计划评审 16 的四条（1 blocker · 3 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：`current` 的定义域改成**合并行序上的行集**（已登记相位行 ∪ `planned` 行 ∪ `unregistered` 行），取其中第一个未 Done 的行的短名、字节与相位表上同一行首格逐字相同，没有这一行时为 `null`；单按 `phases` 取会跳过表上那一行，Task 2 与 Task 3 的四处定义与 Task 6 的四处读法同批改口，Task 3 步骤 8 补「两个消费者同序」臂与它的邻臂 · 相位行的 pin 从树上零命中的 `#phaseRow` 换成交付的三处（`#registeredCells` · `#phaseCells` · `#tableBlock`），六格表写成 `implement 1` 已交付的实况，本波留下的增量只按行序与 `current` 描述 · branch 行的 `state` 格是整格字节 `<marker> <word>`（`✔ closed` · `▶ open` · `○ open`）、`BoardWords.states` 的两个词留下不退役 —— 写进 Task 4 的锚点、Produces 与步骤 1 的臂，Task 7 的 Consumes 补验收 ③ 那一条（既有臂按词表读、改锚不删） · 合并序的比较键改成实况：规则与序数同源（`bin.ts#Boot.phaseOrdinalOf` 是唯一派生），比较的执行在渲染面的合并处 `surface/render/board.ts#BoardView.#registeredCells`，渲染面不引用 `bin.ts#Boot.phaseCompare`、也不解析 `#` 字面 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 16 · 2026-12-05） |

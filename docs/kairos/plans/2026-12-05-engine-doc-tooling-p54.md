@@ -549,6 +549,43 @@ packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/
 #### DependsOn
 9
 
+### Task 13: 文档面的严重度校准（引擎那一行改成指针，procedure 带两档）
+
+#### Objective
+文档面不再继承代码面的严重度校准：三个文档面的 shell 里 `**Criteria — <type>:**` 那一行不删、改成**指针**（「这一类型的判据与校准住 procedure 为该类型的那一份」），同时 `cdd-docs-review` 的入口带上文档面自己的两档与判据（「会不会改变下一个人的决定」）。
+
+#### Files
+packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/tests/self-review-obligations.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §6 — 文档面不继承代码面的校准；判据是「拿出一个可复现场景要不要花代价」
+- 规格 §6 — 两档：blocker = 实施者会造错东西且能说清造出什么；warn = 他自己能正确解掉
+- 规格 §6 — 一个家：procedure 入口（与类型无关），不进 `branches/<type>.md`，不进引擎
+- 规格 §6 — 文档面 shell 的 `**Criteria — <type>:**` 行改成指针；一轮里两份校准并存 = D87 那类互斥
+- 规格 验收「事实 · 文档面的校准」— 两条臂（procedure 有 / 文档面 prompt 无）
+
+**树上符号（不进入 `U`）**
+
+- `surface/render/templates.ts#reviewShell` · `#SEVERITY_RUBRIC` —— 文档面那一行的唯一产处
+- `packages/kairos/skills/cdd-docs-review/SKILL.md` —— 与类型无关的那一层
+
+#### Produces
+文档面的三个 shell 里那一行是**指针**（`CALIBRATE_POINTER`），`SEVERITY_RUBRIC` 只出现在代码面的两个 shell；procedure 的入口带文档面的两档与判据；一条臂各判一侧。
+
+#### Steps
+- 文档面的三个 shell 把校准段换成指针一句 — checkable: 三个文档面的 prompt 里 `Calibrate findings by real severity` 零出现；代码面两个 shell 仍在
+- procedure 入口加两档与判据 — checkable: `SKILL.md` 里两档各有可逐句读出的判据，且不重复 `branches/` 的类型专属内容
+- 臂：两侧各一条 — checkable: `render.test.ts` 判文档面零出现、代码面在场；`self-review-obligations.test.ts` 判 procedure 带那两句
+- 不改 `branches/<type>.md` — checkable: 四份文件的字节除既有内容外零变化
+
+#### Acceptance
+文档面 prompt 无代码校准、有指针；procedure 有两档；四份分支文件不动；既有断言按新字节重锚而不删。
+
+#### DependsOn
+9
+
 ## Change history
 
 | Version | date | summary | author |
@@ -579,3 +616,4 @@ packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/
 | v0.24 | 2026-12-05 | T10 与 §5 的新形状对齐：差的落点改成相位记录、冻结块不接受任何编辑、实施线无例外；`§5.6` 的引用改成 `§5.4` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.25 | 2026-12-05 | 并入三件残余的落地任务：T11（版本的未提交记号 · `DependsOn: 6`）· T12（committed-without-report 的识别 · `DependsOn: 9`）；T10 的 Files 补 `cdd-spec-writer/SKILL.md`，Steps 补「I2 的一轮终态」一句 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.26 | 2026-12-05 | 删掉 T11（版本的未提交记号）：该条被**考虑后否决**，理由与规格 `## Rejected approaches` 同（board 陈述文件、不陈述提交；「能不能派发」归 `tree-clean`）。T12 保留；波次回到 `W5{6} · W6{7,8} · W7{9} · W8{10,12}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
+| v0.27 | 2026-12-05 | 并入第四面（#616）的落地任务：T13 —— 文档面 shell 的 `**Criteria —**` 行改成指针（代码面不动），procedure 入口带文档面两档与判据；`DependsOn: 9` ⇒ 与 T10 同波 `W8{10,12,13}` | [human] · Claude Opus 5（并入 · 2026-12-05） |

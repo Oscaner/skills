@@ -158,51 +158,40 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 
 #### 5.1 冻结点
 
-- 一个 `### Task` 块在**它的任务集首次闭合的那一刻**冻结：此后**整块的既有字节一个字都不改** —— 冻结面是这一块的全部保留节，成员不另列第二份名单，读 `docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED` 那一份（`Objective` 与 `DependsOn` 因此同在冻结面内，`Files` / `Consumes` / `Produces` / `Steps` / `Acceptance` 当然也在）；块内允许的编辑只在 §5.2 写一次（末尾追加那一形，加它写出的用户裁定例外）。
+- 一个 `### Task` 块在**它的任务集首次闭合的那一刻**冻结：此后**整块的既有字节一个字都不改**。冻结面是这一块的全部保留节，成员不另列第二份名单，读 `docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED` 那一份（`Objective` 与 `DependsOn` 因此同在冻结面内）。
 - 这条承诺是**单调**的：波层此后被重算 —— 向该波追加任务 · 该波被重开 · 在它之后插入新的一层 —— 都不解冻任何一个已冻结的块；一个块只有「未冻结 → 冻结」这一条过境，没有回程。
-- 冻结判的是一条**历史**读数 —— 「这一块所属的任务集曾经闭合过」，不是「它现在是否闭合」。后者是波层的当前态（`run/advance/line-phase.ts#LinePhase.waveClosedAt`：该波最近一轮 review 落在路由闭合一侧），波层一被重算它就会翻回去；两条读数因此分开、不共用一格：波行的进度符号与 frontier 读当前态，冻结门读历史，谁也不替谁回答。
+- 冻结判的是一条**历史**读数 —— 「这一块所属的任务集曾经闭合过」，不是「它现在是否闭合」。后者是波层的当前态（`run/advance/line-phase.ts#LinePhase.waveClosedAt`），波层一被重算它就会翻回去；两条读数因此分开、不共用一格。
 - 一条被重开的波，它的后续工作进**新任务**（`cdd-plan` 的 appending-work 纪律），不进已冻结的块 —— 于是重开不解冻任何东西，只是多一个任务。
 - 未派发的任务块**仍可被后来的知识修正** —— 那是让预测变准，不是回填过去。
-- 冻结是**结构性**事实（任务集曾经闭合），因此由引擎在派发前判，落成 `run/gate/preflight.ts#StructureRow` 这个**封闭集合**的一行 —— 行名 `plan-freeze`（与 `tree-clean` 同级：两者都是结构行；`run/advance/next.ts` 的 route token 是另一类词，`doc-drift` 不在这张表里，本相位不再把两类说成同级），理由词是 `run/gate/preflight.ts#PreFlightReason` 的 `frozen-block`，渲染成 `<gate> · <reason>` 即 `plan-freeze · frozen-block`。它**在派发前拒绝**：不进账本、不产轮次、**没有偏离旗标**；**轮次面零变化**（既没有 `died:` / `blocked:` 的一格，也没有 `blockers` 的一支），而板上**恰好**多一行 —— 一次真的被拒的派发由 `settle` 发布成 refusal 记录，节点板把它印成事实块里的 `refused:` 行（§1.3 的 refusal 一族），字节是 `refused: <op> <cycle>·a<attempt> <station> · <detail>`，此处 `<detail>` 即 `plan-freeze · frozen-block`。「一条拒绝在板上有一行」是本相位唯一的拒绝面：抑制这一行就是让一次被拒的派发在板上没有痕迹。
-- **冻结住进能力声明，门读那枚声明。** 声明的域是**块**，不是轮：派发任何一轮时，目标文档若带已冻结的 `### Task` 块、而这一轮没有用户裁定，该轮的 `capability:` 是 `may.amend = content except blocks {<任务号>, …}`，`checked:` 那一行点名被冻结的块号（任务号）—— **只有这几个块的既有字节是 append-only**，文档其余部分与未冻结的块仍按 `content`。于是「这一轮能不能改这一块」在读它的子进程手里是一句话，而不是一条事后拒绝：`except blocks` 里的块只许在块末追加 `#### Delivered`（§5.2），其余字节照常可改；不带 `except blocks` 的那一轮才许改写保留节 —— 而那是裁定那一轮携带的声明（§5.2 的第三支）。门的判域因此是**声明的范围**，且范围与门同一个粒度：门判**块级字节**（§5.3），`cl:plan-freeze` 的原文就是「frozen beyond the round's declared `capability: may.amend` scope」，所以未声明的改写逐字拒、声明之外的块照常放行 —— 一条落在冻结块**之外**的 finding（计划自己的 `## Constraints`、一个未冻结的任务块）不在这个门的判域里。
+- 冻结是**结构性**事实（任务集曾经闭合），因此由引擎在派发前判，落成 `run/gate/preflight.ts#StructureRow` 这个**封闭集合**的一行，行名 `plan-freeze`（与 `tree-clean` 同级：两者都是结构行）。
+- **冻结住进能力声明，门读那枚声明。** 声明的域是**块**，不是轮：派发任何一轮时，目标文档若带已冻结的 `### Task` 块、而这一轮没有用户裁定，该轮的 `capability:` 是 `may.amend = content except blocks {<任务号>, …}`，`checked:` 那一行点名被冻结的块号 —— **只有这几个块的既有字节是只读的**，其余内容面照旧可改。
 
-#### 5.2 差只有一个形态：块内追加
+#### 5.2 差只记在记录里
 
-- 在 §5.1 的整块冻结之内，冻结块允许且只允许一种编辑：在该块末尾**追加**一个 `#### Delivered` 子节，一行一条 `planned: …` / `built: …`。
-- 追加是**记录**，不是改写：它让「我们说过要造什么」与「实际造了什么」两列同时存在。
-- 一条落在冻结块上的 finding，其处置只有两种：**追加一行差**，或**新任务承载**（`cdd-plan` 的 appending-work 纪律）。原地改写主张不在这两种之内。
-- 第三种是**声明的改写**，它不由 finding 引出：**用户的裁定重划一个已闭合任务的范围**时，那一轮的 `capability:` 是 `may.amend = content`（§5.1 的 `except blocks` 不适用：裁定轮不点名任何冻结块），编排者直接改那个块的保留节。**例外的授权来源是本规格这一条**，它的面就是**冻结面的全部保留节**（成员读 `docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED` 那一份，不另列名单 —— 重划一个任务的范围常常同时要动 `Files` / `Consumes` / `Produces` / `DependsOn`，只点三节会让余下四节没有授权落点）。`cdd-plan` 的 write authority 今天点的是 `#### Objective` / `#### Steps` / `#### Acceptance` 三节，那是那份纪律的现状、不是这里的门；本相位同批把那一句改成覆盖保留节全集，于是两份文本说的是同一件事（验收 `文档 · 消费面同步` ④）。它**绕过**冻结门 —— 门的判域是「落在冻结块上的一条 finding」的处置，裁定不是 finding 的处置 —— 而改写之后该块仍整体按 §5.1 判，新字节就是此后被引为历史的那一份。
+- 冻结块**不接受任何编辑**，包括追加。计划与交付之间的差记在**相位记录**（`docs/kairos/records/<phase>.md`）里：一行一条，`delivered-as: <任务号> / planned: … / built: …`，**追加，不改写**。
+- `records/` 不在文档世界里（引擎不扫它），因此**记差不移动任何摘要、不需要投影、不触发重新记账** —— 差的家选在这里，是因为它是唯一「写它不改变任何被记账的字节」的地方。
+- 一条落在冻结块上的 finding，其处置只有两种：**在记录里追加一行差**，或**新任务承载**（`cdd-plan` 的 appending-work 纪律）。原地改写主张不在这两种之内。
+- 第三种是**声明的改写**，它不由 finding 引出：**用户的裁定重划一个已闭合任务的范围**时，那一轮的 `capability:` 是 `may.amend = content`（`except blocks` 不适用：裁定轮不点名任何冻结块），编排者直接改那个块的保留节。**例外的授权来源是本规格这一条**，它的面就是**冻结面的全部保留节**。
 
-#### 5.3 指纹不含差
+**空的（无差）** —— 一个波闭合而计划与交付一致，记录里**不出现**该任务的 `delivered-as` 行（缺字段不是判据）。
 
-- 计划的**内容摘要**在计算时**投影掉**每个 `### Task` 下的 `#### Delivered` 子节 —— 追加一条差不会移动摘要，因此不触发重新记账。
-- 投影在**记录端与比对端各做一次**，两侧同一份投影；摘要的**算法不变**（`basis` 仍是它今天的那个，`run/ledger/reviewed.ts#DigestBasis` 与 `RECORDED_BASIS` 一字不动）。没有 `Delivered` 的计划投影前后字节逐字相同，既有记录照样比得上；已经追加过 `Delivered` 的既有记录各判一次 drift —— 这是**一次性、可数**的迁移，不是基更换，`Constraints` 里「不改 ledger 的持久化 schema」因此仍然成立。
-- 冻结门与摘要投影是两件事、两个粒度：**门判块级字节**（任何一行不得被删除或修改），**摘要判文档级投影**（追加不进指纹）。
-
-#### 5.4 两类判据按冻结切
-
-- **未派发的任务块**按**今天的树**判：这一句今天能执行吗（预测必须可执行）。
-- **已冻结的任务块**按**它冻结的那一刻**的树判：这一句在当时成立吗（历史，只判当时的断言行不行得通）—— 「那一刻」由 §5.1 那一条**历史**读数给出（任务集曾经闭合过），不由今天的波层重算。
-- **现在的差归波次评审**：它看代码，是唯一能判「交付是否满足冻结块」的面；计划线的修复轮不吸收差。
-
-#### 5.5 `#### Delivered` 不出现在任何板面
-
-- `cdd board` 的任何一档（`brief` / `standard` / `full`）都不印任务块，因此也不印 `Delivered`。判这一条需要一个携带它的夹具：一棵树带一个已闭合的 `### Task` 块、块内有 `#### Delivered`，三档各跑一次 —— 判的是「该子节不出现在任何一行里」，不是「树上没有这个字符串」；没有这个夹具，任何一棵树上的断言都自动绿，它分不出「渲染器不印它」与「树上没有可印的字节」。它不是新的渲染面，而是禁止它变成渲染面的那条。
-
-**空的（无差）** —— 一个波闭合而计划与交付一致，该块**不出现** `Delivered` 子节（缺字段不是判据）。
-
-**未变的（差不变）** —— 追加之后没有新偏差，该块的字面一字不动，摘要也不动。
+**未变的（差已记过）** —— 一行已经写下、此后没有新偏差 ⇒ 那一行一字不动（追加，不改写）。
 
 **一对多的（一个任务多次偏差）** —— 每条偏差一行，按发生顺序追加；不合并、不改写前一行。
 
-**缺字段的（块没有寿命终点）** —— 波从未派发的任务块没有冻结点，`Delivered` 对它无意义；此时该子节不出现，而「可被修正」这一条直接适用。
+**缺字段的（块没有寿命终点）** —— 从未派发的任务块没有冻结点，记录里没有它的行；「可被修正」这一条直接适用。
 
-#### 5.6 实施线的写面
+#### 5.3 两类判据按冻结切
+
+- **未派发的任务块**按**今天的树**判：这一句今天能执行吗（预测必须可执行）。
+- **已冻结的任务块只判自洽**：这一块**不再对世界断言任何东西** —— 它已交付，今天的世界由代码与记录回答。判的是它自己前后一致、没有与它自己的 `Acceptance` 相抵的句子。**「它冻结那一刻的树」这个概念不成立**（那一刻是布尔，不含时间，也不含一份快照），因此不判。
+- **现在的差归波次评审**：它在交付那一刻判「交付是否满足冻结块」—— 那一刻该块还**未**冻结，是它唯一能被判的时机；计划线的修复轮不吸收差。
+
+#### 5.4 实施线的写面
 
 - 实施线（`implement` 与 `fix` 作用在任务上）的写面是**代码与它就地的测试**；**文档面只读** —— 计划是它的输入（`INPUT_WAVE_BRIEF` 是镜像），它没有任何需要写回计划的读法。
-- 唯一允许的文档写入是块末追加 `#### Delivered`（§5.2）：那是**记录**，不是修改。
-- 一条「计划写不下去」的发现不以就地补的形式落地：它作为一条 finding 交出，其 `fix` 一格取值 `needs-document-edit`（**载体 schema 里 `fix` 那一格的一个取值**，不新增字段 —— finding 的字段集一字不动）；读这一格的是编排者，它按这个值攒批，把落在文档面上的改动交给该文档自己的线，那一线重新记账**一次**。
-- 因此 `capability: may.amend` **按目标取值**：目标是 wave 或 branch（实施线：`implement` / `fix` 作用在任务上）= `code`（文档面只读，块末追加 `Delivered` 除外）；目标是 plan / phase-spec / overall / single-spec（文档线）= `content`，且只对**它自己那份**文档 —— 那份文档带已冻结块时收窄成 `content except blocks {…}`（§5.1）。今天三处壳里的那一行是无条件的 `content` —— 它与 `cl:own-document` 与冻结规则三句互斥（D87 记过的同一类）。
+- 一条「计划写不下去」的发现不以就地补的形式落地：它作为一条 finding 交出，其 `fix` 一格取值 `needs-document-edit`（**载体 schema 里 `fix` 那一格的一个取值**，不新增字段）；读这一格的是编排者，它按这个值攒批，把落在文档面上的改动交给该文档自己的线，那一线重新记账**一次**。
+- 因此 `capability: may.amend` **按目标取值**：目标是 wave 或 branch（实施线）= `code`（文档面只读）；目标是 plan / phase-spec / overall / single-spec（文档线）= `content`，且只对**它自己那份**文档。
 
 ### Acceptance criteria
 
@@ -223,10 +212,8 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - `文档 · 消费面同步` — `--detail` 与两个退役旗标在声明面、README 与测试三处落点同批同步：① 两份 cdd-engine README（EN 与 zh）的 board usage 表行加上 `--detail <brief|standard|full>`，并同批重锚 `packages/kairos/tests/presentation-surface.test.ts#BOARD_USAGE_PINS` 的完全锚定正则（两个退役旗标在那两行本就没有，不必去改）；② 两个退役旗标（`--notes` / `--artifacts`）的退役落在声明面与闭包 —— `declare.ts#ARGV_CHANNEL` 与 `channel-closure.guard.test.ts` 的**第 1 腿**（命令行 × 通道行的闭包）：它的两条断言就是这一对的闭合（每个声明的键在通道里有行 · 每个非 program 通道行被某个命令声明 —— 两条合起来即孤儿检查，删一侧必红）；同文件另三腿读 `HOSTS` / `DISPATCH` / `REFS` / `PIPELINE_NEXT`，与这两个旗标无关，不必去改；③ 引擎侧 `surface/commands/__tests__/commands.test.ts` 的 display 断言与 `surface/render/__tests__/render.test.ts` 的四条观察行臂已按新三档在位（健康轮只在 `full` 下印（`` prints the healthy round only at `--detail full`, with its coordinate and `ok` ``）· 缺席 sidecar 只在 `full` 下印（`` prints an absent sidecar only at `--detail full` ``）· 无轮次的树上 `standard` 与 `full` 印同一个面（`prints no artifact row on a tree with no observation, at any depth`）· 异常轮在 `standard` 就印、两条续行逐字冻结（`` prints an anomalous round at `standard`, both continuation rows at the frozen bytes ``）），note 的计数与正文都只在 `full` 出现、`standard` 与 `brief` 都不印。branch 行的状态格 `<marker> <word>` 已由 `surface/words/words.ts#BoardWords.states` 派生（树上那一臂是 `prints a document row's six cells, with the version alone in the third and no state`），这一处**无需再改**：`○ open` 那一格是词表派生的结果，另造一条逐字断言就是同一行为的两条断言。④ `packages/kairos/skills/cdd-plan/SKILL.md` 的 write authority 那一句改成覆盖保留节全集（今天的 `#### Objective` / `#### Steps` / `#### Acceptance` 三节是那份纪律的旧写法），与 §5.2 的例外同一份面 —— 两处文本同批，`Files` / `Consumes` / `Produces` / `DependsOn` 四节因此各有授权落点。`--detail` 的三处（declare 声明 · README · 测试断言）同批落地。
 - `测试 · fixture 对` — #593 的**五条**各有违反臂与邻臂（第 6 条「未提交的工作树版本标记」不在本相位范围：三问里没有一问需要它，而它要引入一次 git 读；该条在 issue 收口时留档，不由本相位交付）；`crashed:` 行里两族并列出现、词上无法区分，所以每条臂都靠自有夹具 —— 树上的行只是人手读的样本，不能当断言面（D101）。判定符号只出现在 review 族的段上（`implement` 与 `fix` 的段只印 cycle 数与尝试后缀），且第 5 条「重试归并」的字节在这里判：一个 op 跑过两个 cycle、末个 cycle 三次尝试 → 轮次格只有一段 `fix 2 (a3)`（不是三次尝试各占一段的并列条目）；邻臂 = 末个 cycle 两次尝试 → `fix 2 (a2)`，一次尝试不带括注（`fix 2`）；判定臂 = 同一行两个 review cycle、末次通过 → `review 2 ✓`、末次未通过 → `review 2 ✗`，而同一行的 `fix` 段在同一次调用里不带判定符号。`--detail full` 在两板上都额外加全部观察行，而 notes 的**计数**只在节点板的 `轮次` 格里加、**正文**只在该板表后的 notes 观察块里加（程序板没有承载，见 §1.3），`standard` 与 `brief` 都不印 notes；notes 观察块的行序按 §3.3（行标签显示序、行内 `(cycle, attempt, op)`），一行一条、一行一格都不进表。
 - `事实 · 冻结` — 一个 `### Task` 块的任务集**首次闭合之后**，**整块的既有字节一个字都不改**：冻结面是这一块的全部保留节（成员读 `docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED`，`Objective` 与 `DependsOn` 同在面内），与 §5.1 同一句、不另列一份更窄的名单；引擎在派发 fix 轮时按**块级字节**判，判据是结构（任务集曾经闭合），无偏离旗标。**重算臂**：一棵树上 W1 的任务集 `{1}` 已闭合（末轮 review 通过），其后按 appending-work 的形状向该波追加一条任务 —— 波层变成 `{1,11}`、账本里没有这个任务集的波行 —— Task 1 的块**仍判为冻结**，任何一轮 fix 都删改不了它的既有字节；**邻臂**：同一形状里 W1 从未闭合（末轮未通过、或这个任务集一轮都没跑过）→ 波层重算之后 Task 1 的块**仍判为未冻结**（可被后来的知识修正）—— 这两条臂判的是同一个历史读数（任务集曾经闭合过），不是波行的当前进度符号，也不是 `run/advance/line-phase.ts#LinePhase.waveClosedAt` 的当前态。**拒绝面臂**：门的拒绝是一行 `<gate> · <reason>` —— `run/gate/preflight.ts#StructureRow` 的封闭集合加一行（`tree-clean` · `in-flight` · `graph` · `plan-ledger` · `doc-contract` · `plan-freeze`）、`run/gate/preflight.ts#PreFlightReason` 加一词（`dirty-tree` · `held` · `corrupt-record` · `graph` · `doc-contract` · `frozen-block`），派发前拒绝、账本无记录、**轮次面零变化**（无 `died:` / `blocked:` 的一格、`blockers` 格不变），而节点板的事实块上**恰好**多一行 `refused: <op> <cycle>·a<attempt> <station> · plan-freeze · frozen-block`（取得自 `surface/render/board.ts#BoardView.#refusalRows`，来源是 `settle` 发布的那条 refusal 记录 —— 那一行不是偏离，是拒绝的唯一可见面）。**声明臂**：目标文档带一个已冻结块时，派发那一轮的提示印 `capability: may.amend = content except blocks {<任务号>}`、`checked:` 一行点名该块的任务号（`packages/cdd-engine/src/surface/render/templates.ts` 的 `capability:` 句与 `cl:plan-freeze` 句同批改口）；该轮改写冻结块里的 `#### Files` → 按块级字节拒（未声明）；**块外臂**：同一轮改写同一文档里**不在** `except blocks` 里的字节（冻结块之外的一行，例如计划自己的 `## Constraints`）→ 放行（声明的域是块，不是整轮）；同一条 finding 在带 `capability: may.amend = content` 的那一轮（§5.2 的用户裁定）上改写 `#### Files` → 逐字放行。
-- `事实 · 差记在块内` — 冻结块唯一允许的编辑是追加一个 `#### Delivered` 子节（`planned:` / `built:` 各一行）；一条落在冻结块上的 finding 只有两种处置（追加一行差 / 新任务承载），原地改写主张不在其中。唯一例外是用户裁定重划一个已闭合任务的范围 —— 它落在计划写权下（`cdd-plan` 的 appending-work 与 write authority 两条纪律），绕过冻结门（门的判域是落在冻结块上的 finding 的处置，裁定不是），**例外的面与冻结面同一份**（`docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED` 的任何一节，不只 `#### Objective` / `#### Steps` / `#### Acceptance` 那三节），改写之后该块仍整体冻结、新字节就是此后被引为历史的那一份。**违反臂**：一次用户裁定把已闭合任务的 `#### Files` 换成另一组文件 → 冻结门不拒（例外覆盖这一节）、该块仍按 §5.1 判冻结；**邻臂**：同一处不经裁定的 `#### Files` 改写（一条 finding 引出的原地改） → 冻结门按块级字节拒（例外的判域是裁定，不是 finding 的处置）。
-- `事实 · 指纹不含差` — 计划的内容摘要在计算时投影掉 `#### Delivered`，追加一条差不移动摘要、不触发重新记账；投影在记录端与比对端各做一次、摘要算法不变（`run/ledger/reviewed.ts#DigestBasis` 与 `RECORDED_BASIS` 一字不动），没有 `Delivered` 的计划投影前后逐字相同，带 `Delivered` 的既有记录各判一次 drift（一次性、可数的迁移，不是基更换）。
-- `事实 · 实施线写面` — `implement` 与 `fix` 的壳声明 `may.amend = code`（文档面只读，追加 `Delivered` 除外）；文档线的轮声明 `content` 且只对**它自己那份**文档；实施轮的 prompt 里不出现任何「可改计划」的授权句；一条需要改文档的发现以 `needs-document-edit` 交出。**目标臂**（两个目标各一条）：`--type wave` 与 `--type branch` 上那一轮的 prompt 印 `may.amend = code`；`--type plan` 与 `--type phase-spec` 上那一轮印 `may.amend = content`（目标文档带已冻结块时印 `content except blocks {<任务号>}`，§5.1）—— 壳的取值随目标变，不是一句无条件的 `content`。**载体臂**：实施轮交回的 findings 载体里，那一条的 `fix` 一格逐字为 `needs-document-edit`，`findings[]` 的字段集与既有那份逐字相同（没有新增键），且那一轮不写文档面上的字节。
-- `渲染 · Delivered 零出现` — 夹具是一棵树带一个已闭合的 `### Task` 块与它块内的 `#### Delivered`，三档各跑一次：`cdd board` 的三档输出里 `Delivered` 零出现 —— 判的是「该子节不出现在任何一行里」，不是「树上没有这个字符串」（它不是新的渲染面）。
+- `事实 · 差记在记录里` — 每一条「计划 vs 交付」的差在相位记录里一行（`delivered-as:` / `planned:` / `built:`），追加不改写；`records/` 不在文档世界里，因此记差不移动任何摘要、不触发重新记账；一个波闭合而一致时该行不出现（两臂：有差 / 无差）。
+- `事实 · 实施线写面` — `implement` 与 `fix` 的壳声明 `may.amend = code`（文档面只读）；文档线的轮声明 `content` 且只对**它自己那份**文档；实施轮的 prompt 里不出现任何「可改计划」的授权句；一条需要改文档的发现以 `needs-document-edit` 交出。**目标臂**（两个目标各一条）：`--type wave` 与 `--type branch` 上那一轮的 prompt 印 `may.amend = code`；`--type plan` 与 `--type phase-spec` 上那一轮印 `may.amend = content`（目标文档带已冻结块时印 `content except blocks {<任务号>}`，§5.1）—— 壳的取值随目标变，不是一句无条件的 `content`。**载体臂**：实施轮交回的 findings 载体里，那一条的 `fix` 一格逐字为 `needs-document-edit`，`findings[]` 的字段集与既有那份逐字相同（没有新增键），且那一轮不写文档面上的字节。
 
 ## Rejected approaches
 
@@ -288,3 +275,4 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 | v0.34 | 2026-12-05 | 评审 28 的七条（2 blocker · 5 warn）按裁定落笔：B1 把 notes 的**正文**移出 `轮次` 格 —— 它印进表后的 notes 观察块（§1.1 的全序里紧接表区、一行一条、按行标签分组，§3.3），`轮次` 格只留计数、任何档位定宽，§1.3 的 `full` 与行族表补该族（节点板独有 · 程序板不适用），§2.1 写明列宽不计 notes 正文，验收 `渲染 · 深度轴` / `测试 · fixture 对` 补字节面（`full` 与 `standard` 的表区逐行同宽）· B2 冻结住进**能力声明** —— 目标文档带已冻结块而该轮无裁定时，`capability:` 从 `may.amend = content` 收窄成 `may.amend = delivered-append-only`、`checked:` 点名块号，门读那枚声明（只拒未声明的改写），§5.2 的处置表补「声明的改写」一支，`templates.ts` 的 `capability:` 句与 `cl:plan-freeze` 句同批改口，验收 `事实 · 冻结` 补声明臂、`Constraints` 补一条 · W2 `<完成>` 改成 §2.5 的**判定口径**（review 族末轮无阻断级 findings，不是 `verdict.targetAction`），没有 review 轮的任务不计入，验收 `渲染 · 相位行` 补判定口径臂 · W4 §5.2 的例外写明**冻结面的全部保留节**、授权来源是本规格这一条，`cdd-plan` 的 write authority 同批同步（验收 `文档 · 消费面同步` ④）· W5 §5.1 的冻结门落成 `run/gate/preflight.ts#StructureRow` 的 `plan-freeze` 行与 `#PreFlightReason` 的 `frozen-block` 词（派发前拒绝、不进账本、不产轮次），删去与 `doc-drift` 同级的混类句 · W6 §5.3 删掉 basis 更替那半句 —— 投影在记录端与比对端各做一次、摘要算法不变，带 `Delivered` 的既有记录各判一次一次性 drift · W7 开篇的现在时树断言改成条件句（board 的输出不承载任何机器契约） | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 28 · 2026-12-05） |
 | v0.35 | 2026-12-05 | **并入第三面（用户裁定 · #613）：实施线的写面** —— 新增 §5.6：实施轮（`implement` / `fix` on tasks）写代码与就地测试、文档面只读，唯一允许的文档写入是块末追加 `Delivered`；需要改文档的发现以 `needs-document-edit` 交出、由编排者攒批改、该文档自己的线重新记账一次；`may.amend` 因此按模式与目标取值（今天三处壳里那一行是无条件的 `content`，与 `cl:own-document` 与冻结规则三句互斥 —— D87 的同一类）。验收补一条 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.36 | 2026-12-05 | 评审 29 的七条（2 blocker · 5 warn）按裁定落笔：B1 把全序收成**一处定义、逐处引用** —— §1.3 的括注副本与验收 `渲染 · 三问` 的位次臂改成按 §1.1 的全序判（前者缺的末项「图例」随之消失，后者补一条 notes 正文与卡点同屏的夹具臂，不再把 notes 观察块排除在 `stuck:` 之前）· B2 把能力声明的域写死为**块**：`may.amend = content except blocks {<任务号>}`（`checked:` 点名被冻结的块号，只有那几个块 append-only，文档其余部分与未冻结的块仍是 `content`），门判的就是那几个块的字节，验收 `事实 · 冻结` 补块外臂、`事实 · 实施线写面` 的作用域按目标取值 · W1 拒绝面改成字面：`refused: <op> <cycle>·a<attempt> <station> · plan-freeze · frozen-block` 一行由 `settle` 发布、节点板印进事实块，轮次面零变化，验收 `事实 · 冻结` 补板面臂 · W2 `needs-document-edit` 归位为 finding 载体 `fix` 一格的取值（不新增字段，读它的是编排者），验收 `事实 · 实施线写面` 补载体臂 · W3（§5.6 的物理位置）是结构面，按裁定归编排者，本轮不动 · W4 §2.4 的「在树上」写全 `#namesDoc` 的三个合取项（唯一命中且命中的就是本行那份才算健康，唯一命中而指向另一份仍判缺席），验收 `事实 · 两集合差` 补 ⑭ · W5 `Constraints` 改成「新增一道门、且仅此一道（`plan-freeze`，结构判）」 | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 29 · 2026-12-05） |
+| v0.37 | 2026-12-05 | **并入第三面的形状收窄（用户裁定）**：差不再住块内 —— 删掉 `#### Delivered` 与「指纹投影」两节，差改记在**相位记录**里一行（`records/` 不在文档世界，写它不移动任何被记账的字节）；§5.3 的已冻结判据从「按它冻结那一刻的树判」收成「**只判自洽**」（那一刻是布尔、不含快照，那个概念不成立）；§5.4 的写面去掉「块末追加」这唯一例外。验收随之删三条、补一条 | [human] · Claude Opus 5（并入 · 2026-12-05） |

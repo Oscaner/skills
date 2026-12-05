@@ -1094,8 +1094,11 @@ describe("the declared failures", () => {
     );
     const rounds = row?.rounds ?? [];
     expect(rounds.map((round) => round.cycle)).toEqual([1, 2, 3, 4, 5]);
-    // c1: a count, and the blocking rows projected in the carrier's own order.
+    // c1: a count, and the blocking rows projected in the carrier's own order. The flag says
+    // the round COMPLETED (no hard violation), the blocking state says it returned blockers —
+    // two readings off one record, neither derived from the other.
     expect(rounds[0]?.findings).toEqual({ kind: "count", n: 3 });
+    expect(rounds[0]?.passed).toBe(true);
     expect(rounds[0]?.blockers).toEqual({ kind: "count", n: 2 });
     expect(rounds[0]?.blockerRows).toEqual([
       { section: "§2", line: 31, summary: "the first one" },

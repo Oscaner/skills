@@ -370,7 +370,8 @@ export class BoardView {
 
   /** One line's round tokens — one per verb in the declared order, a verb's succeeding rounds
    *  merged into ONE token and each failed attempt expanded into its own, so a failure never
-   *  drifts to the line's tail. */
+   *  drifts to the line's tail. The `passed` flag groups the rounds and shapes the body
+   *  (`{s}` or `{s}/{t}`); the glyph comes from each token's blocking state, never from it. */
   #tokensOf(rounds: readonly BoardRound[], display: BoardDisplay): string {
     const tokens: string[] = [];
     const extra = [...new Set(rounds.map((round) => round.op))].filter(
@@ -378,21 +379,24 @@ export class BoardView {
     );
     for (const verb of [...VERB_ORDER, ...extra]) {
       const ofVerb = rounds.filter((round) => round.op === verb);
-      const passed = ofVerb.filter((round) => round.passed);
+      const succeeded = ofVerb.filter((round) => round.passed);
       const failed = ofVerb.filter((round) => !round.passed);
-      if (passed.length > 0) {
+      // The token speaks for the group's LAST round: the segment describes the op's last
+      // cycle, so that round's blocking state is the one whose glyph it carries.
+      const last = succeeded[succeeded.length - 1];
+      if (last !== undefined) {
         const body =
           failed.length === 0
-            ? `${passed.length}${this.#attemptSuffix(passed[passed.length - 1])}`
-            : `${passed.length}/${passed.length + failed.length}`;
-        tokens.push(this.#token(verb, body, this.#judgement().passed, passed, display));
+            ? `${succeeded.length}${this.#attemptSuffix(last)}`
+            : `${succeeded.length}/${succeeded.length + failed.length}`;
+        tokens.push(this.#token(verb, body, this.#markOf(last), succeeded, display));
       }
       for (const round of failed) {
         tokens.push(
           this.#token(
             verb,
             `${round.cycle}${this.#attemptSuffix(round)}`,
-            this.#failedMark(),
+            this.#markOf(round),
             [round],
             display,
           ),
@@ -431,11 +435,13 @@ export class BoardView {
     return this.#words.boardWords().tokens.attempts.replace("{attempt}", String(round.attempt));
   }
 
-  /** One failed attempt's mark — the judgement family's failure glyph. A recovered attempt
-   *  reads as a failure here: the glyph answers "did this round's carrier pass", and the
-   *  cycle's later success is the next token's own fact. */
-  #failedMark(): string {
-    return this.#words.boardWords().tokens.judgement.failed;
+  /** One token's judgement glyph — the round's BLOCKING state, never its `passed` flag: the
+   *  legend defines `✓` as "no blocking finding", so a review round that returned blockers
+   *  prints `✗` even though it completed its target action. `clear` is the glyph's only
+   *  producer; `count` / `held` / `unreadable` all read as a failure. */
+  #markOf(round: BoardRound): string {
+    const judgement = this.#judgement();
+    return round.blockers.kind === "clear" ? judgement.passed : judgement.failed;
   }
 
   /** The two judgement glyphs. */

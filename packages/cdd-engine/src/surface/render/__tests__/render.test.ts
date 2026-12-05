@@ -30,6 +30,7 @@ import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.t
 import type { RefusalFacts, RefusalState } from "../../../run/gate/refusal.ts";
 import type {
   ArtifactObservation,
+  BlockerState,
   BoardDoc,
   BoardFacts,
   BoardPhase,
@@ -1213,12 +1214,15 @@ describe("the board", () => {
   });
 
   it("merges a verb's successes into one token and expands each failed attempt", () => {
+    // A failed attempt is a round the flow refused, so its blocking state is `held` — the
+    // judgement glyph reads that cell, not the `passed` flag.
+    const held: BlockerState = { kind: "held" };
     const rows = board.render(
       boardValue({
         rows: [
           waveRow([1], true, false, [
             round(),
-            round({ cycle: 2, passed: false }),
+            round({ cycle: 2, passed: false, blockers: held }),
             round({ cycle: 2, attempt: 2 }),
           ]),
         ],
@@ -1233,10 +1237,32 @@ describe("the board", () => {
     expect(rows.join("\n")).not.toContain("→");
     const failed = board.render(
       boardValue({
-        rows: [waveRow([1], false, true, [round(), round({ cycle: 2, passed: false })])],
+        rows: [
+          waveRow([1], false, true, [round(), round({ cycle: 2, passed: false, blockers: held })]),
+        ],
       }),
     );
     expect(failed.join("\n")).toContain("implement 1/2 ✓ · implement 2 ✗");
+  });
+
+  it("prints the judgement glyph from a round's blocking state, never from its passed flag", () => {
+    // The glyph and the flag answer two different questions: a review that returned blocking
+    // findings still COMPLETED its target action (`targetAction` is "no hard violation"), so
+    // `passed` is true on the very round the legend calls `✗`. Reading the flag here would
+    // print `✓` — the byte the legend defines as "no blocking finding".
+    const rowOf = (blockers: BlockerState): string =>
+      board
+        .render(
+          boardValue({
+            rows: [waveRow([1], false, false, [round({ op: "review", passed: true, blockers })])],
+          }),
+        )
+        .join("\n");
+    expect(rowOf({ kind: "count", n: 2 })).toContain("review 1 ✗");
+    expect(rowOf({ kind: "held" })).toContain("review 1 ✗");
+    expect(rowOf({ kind: "unreadable" })).toContain("review 1 ✗");
+    // The neighbour arm: one `clear` round on the same fixture prints the passing glyph.
+    expect(rowOf({ kind: "clear" })).toContain("review 1 ✓");
   });
 
   it("hands the regrade note through untouched — no composition at a render site", () => {

@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.63
+version: v5.64
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -270,7 +270,7 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | P51 | 章程索引化（决策/相位记录外置 · 依赖图退役 · 两条通路的纪律） | 章程从「相位表 + 决策散文」变成「索引 + 记录外置」，依赖图这个手写的第二份随之退役；随包三份 skill 的正文承接两条通路的纪律（原 #594，已并入本相位）。 | ✔ Done（`2026-12-03-engine-doc-tooling-p51-design.md` · 2026-12-03） | ✔ Done（`2026-12-03-engine-doc-tooling-p51.md` · 2026-12-03） | [p51.md](docs/kairos/records/p51.md) | ‖（无硬依赖：本相位动 `docs/identity` 的元素声明与宪章语料，与前序相位的派发面/记录形状不同面；与 P50 不同面 —— P50 动 `DISPATCH` 与 writer 正文，本相位动文档身份层与宪章结构；执行串行，排 P50 之后（P50 已 Done）· 2026-12-03 注册 · github#582） |
 | P52 | 循环纪律的归属（三条纪律 · 派发段的代价与读法 · 接管改判活性并改名 · 后补任务只许 append） | 派发面的纪律落到每一个跑 review-fix 环的流程上，并且把引擎那条「承诺了却到不了」的路接上 —— 授权从身份改到活性、旗标 `--recover` → `--cutover`；「清三样残留」以因的修复取代，不是没做 | ✔ Done（`2026-12-04-engine-doc-tooling-p52-design.md` · 2026-12-04） | ✔ Done（`2026-12-04-engine-doc-tooling-p52.md` · 2026-12-04） | [p52.md](docs/kairos/records/p52.md) | depends-on P51（hard：写权那一条已由 P51 落在三份 skill 的同一面上，本相位改的是那几面） |
 | P53 | 评审面的分辨率与分支（文档只说决策 · 判据按 doc-type 分支 · 覆盖由枚举定 · 语义面零机械化） | 文档只断言决策与判据的类，逐处措辞归实现面；判据按 doc-type 分支、退出条件属分支；覆盖由枚举定而不是「这一轮恰好读到哪里」定。 | ✔ Done（`2026-12-04-engine-doc-tooling-p53-design.md` · 2026-12-05） | ✔ Done（`2026-12-04-engine-doc-tooling-p53.md` · 2026-12-05） | [p53.md](docs/kairos/records/p53.md) | depends-on P52（hard：`cdd-docs-review` 的面表由 P52 的三份 skill 正文承接，且 P52 的 40 轮实测是本相位的判据来源） |
-| P54 | board 改版（读数面分层 · 常数格退场 · 状态读单一来源）· 并入：任务的冻结与差 | board 是一个读数面而不是转折面：一个读者扫一屏要能回答「跑到哪了 · 卡在哪 · 下一步是什么」。于是输出按决策事实 / 计数 / 散文三层分行，对每行都印同一个值（或回退值）的列退场，被判决的轮次与被中断的轮次分开，树级观察不与被读行共用一套编号投影，且每一格只有一个来源——状态读章程的登记格，不读被读文档自己声明的同名字段。**并入的第二面（#615）**：一个 `### Task` 块在它的波闭合那一刻冻结，此后唯一允许的编辑是块末追加 `#### Delivered`——计划与交付之间的差是波次评审的尺子，抹平它，计划就只剩一张代码目录；摘要投影掉该子节，因此追加一条差不触发重新记账。 | [Pending] | [Pending] | [p54.md](docs/kairos/records/p54.md) | ‖（无硬依赖 —— board 的读数面与 P53 的评审面不改同一个文件） |
+| P54 | board 改版（读数面分层 · 常数格退场 · 状态读单一来源）· 并入：任务的冻结与差 | board 是一个读数面而不是转折面：一个读者扫一屏要能回答「跑到哪了 · 卡在哪 · 下一步是什么」。于是输出按决策事实 / 计数 / 散文三层分行，对每行都印同一个值（或回退值）的列退场，被判决的轮次与被中断的轮次分开，树级观察不与被读行共用一套编号投影，且每一格只有一个来源——状态读章程的登记格，不读被读文档自己声明的同名字段。**并入的第二面（#615）**：一个 `### Task` 块在它的波闭合那一刻冻结，此后唯一允许的编辑是块末追加 `#### Delivered`（另一条例外：用户裁定重划已闭合任务的范围时，落计划写权、绕过冻结门）——计划与交付之间的差是波次评审的尺子，抹平它，计划就只剩一张代码目录；摘要投影掉该子节，因此追加一条差不触发重新记账。 | [Pending] | [Pending] | [p54.md](docs/kairos/records/p54.md) | ‖（无硬依赖 —— board 的读数面与 P53 的评审面不改同一个文件） |
 
 ## Boundary rules
 
@@ -671,3 +671,4 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | v5.61 | 2026-12-05 | **P53 规格评审 5 的 W2 落笔（裁定接受）**：P53 行 ④ 的引用侧三处写错 —— ① 漏 `cdd-design`（`alternatives-before-design` 在它的 `run-grilling-session` 里被点名，规格写明只写两份技能会漏掉它）；② 把定义家 `cdd-docs-review` 列成引用侧，而那条比较的全部意义在于两侧是两个不同的文档；③ `v5.58` 历史行以「十二个里的三个」计数，而树上被点名的是四个不同 id（`alternatives-before-design` · `facets-before-filling` · `count-is-not-identity` · `one-todo-per-sentence`）。本行把 ④ 行的引用侧改成三份随包技能 `cdd-design` · `cdd-plan` · `cdd-spec-writer`、定义家归 procedure 自己；`v5.58` 是历史行不改，它的计数由本行替换 —— 集合已经写明，再给一个数就是副本（`count-is-not-identity`） | Oscaner M. · Claude（kairos:cdd-dev · 2026-12-05） |
 | v5.62 | 2026-12-05 | **P54 注册（board 改版）**：新增 Issue inventory 一行（#593）与 Phase inventory 一行（`[Pending]` 两格 · 记录外置 `p54.md`），本行只登记形状不预判结论——board 的读者与分层由 grilling 定。同批立的事实：`#593` 的六条在 4.30.0 上逐条复核成立，另有三条它没写（`crashed` 的编号是全树的 · 程序看板状态列恒 `Pending` 且读的是已退役的 `status:` 字段 · 两个常数列与截断标题占掉实测 60 行的近半字节）。结构面（既有相位 id 集 · 依赖边 · 行集）一字不动。 | [human] 裁定 · Claude（kairos:cdd-design · 2026-12-05） |
 | v5.63 | 2026-12-05 | **P54 并入第二面（用户裁定 · #615）：任务的冻结与差** —— `## Phase inventory` 的 P54 行与 `## Issue inventory` 的 P54 行各补一句，标题加「并入：任务的冻结与差」。缘由一句话：计划同时是指令（派发前）、历史（该波闭合后）与预测（未派发部分），而本相位把「历史」当「预测」改，于是计划退化成代码的记账本、波次评审失去尺子。规则形状落在规格 §5（冻结点 · 差只有一种形态 · 指纹投影 · 两类判据按冻结切 · `Delivered` 零出现在任何板面）。结构面（相位 id 集 · 依赖边 · 行集）一字不动。 | [human] 裁定 · Claude（kairos:cdd-spec-writer · 并入 · 2026-12-05） |
+| v5.64 | 2026-12-05 | **P54 并入面的两处收窄（评审 27 的 W3 与 W4 回写）**：① 章程 P54 行的 Conclusion 写「唯一允许的编辑是追加 `Delivered`」，而规格 §5.2 在 v0.32 补进了计划写权的例外（用户裁定重划已闭合任务的范围）—— 登记行补这一句，使它与它所登记的规则同宽；② 同批把 §5.1 的冻结读成**单调**（判「曾经闭合」，不判「现在是否闭合」），因此重开只加任务、不解冻。结构面一字不动。 | [human] 裁定 · Claude（kairos:cdd-spec-writer · 并入 · 2026-12-05） |

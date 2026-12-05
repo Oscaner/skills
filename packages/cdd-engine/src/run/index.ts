@@ -493,6 +493,11 @@ export interface BoardPhase {
   /** The charter's two document cells, by column. Both arrays are empty when no row pairs
    *  with this document — the row then has no status to print. */
   readonly status: BoardPhaseStatus;
+  /** Whether the charter registers this phase as DONE — both of its two document cells read
+   *  Done. The judgment is `Run.#isDone`'s, forwarded here so the board's row filter reads one
+   *  cell instead of re-deriving the rule from the two readings. False for a phase with no
+   *  registration row: nothing is registered, so nothing is counted Done. */
+  readonly done: boolean;
   /** The phase document's declared title, or null. */
   readonly title: string | null;
   /** The `version/tasks/wave` cell's first number: how many members of this phase's wave rows
@@ -1144,6 +1149,7 @@ export class Run {
       slug: entry.slug,
       shortName: row?.id ?? null,
       status: { design: row?.design.readings ?? [], plan: row?.plan.readings ?? [] },
+      done: row === null ? false : Run.#isDone(row),
       title: spec?.doc?.title ?? null,
       waveDone: counts?.done ?? null,
       waveTotal: counts?.total ?? null,

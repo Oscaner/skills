@@ -1315,6 +1315,10 @@ describe("the declared failures", () => {
       // columns — a document's own declared `status:` is not a candidate for either.
       shortName: "P9",
       status: { design: ["done"], plan: ["pending"] },
+      // ONE Done cell, forwarded from the registration row so the board filters rows on a
+      // single reading instead of re-deriving the rule from the two columns. A plan cell that
+      // is not Done keeps the row out of that judgment.
+      done: false,
       title: "P9 spec",
       // The two numbers are TASK counts off the wave rows: `{1,2}` already holds a passing
       // round, `{3}` does not, so 2 of 3.

@@ -306,6 +306,27 @@ describe("one spelling only", () => {
     expect(rendered.filter((name) => name === "findings")).toHaveLength(1);
   });
 
+  it("spells the program table's two tail lines, its wave cell and its segment joins", () => {
+    const program = WORDS.board.program;
+    // The counting line: one template whose `{n}` is the count OR the absence glyph, and an
+    // identity segment that is APPENDED only when there is one to name.
+    expect(program.done).toBe("done {n}");
+    expect(program.latest).toBe(" · latest {id}");
+    // The defect line: the `#` cell that names the file, then the file itself.
+    expect(program.missing).toBe("missing: {id} ({file})");
+    // The wave column is the two TASK counts, and the self-closing wave rows' `W<n>` label is
+    // NOT this word (it is a row label, and it is a constant per phase).
+    expect(program.wave).toBe("wave {done}/{total}");
+    expect(program.wave).not.toContain("W");
+    // One row's findings segments are sub-rows, so they join on their own byte — not on the
+    // segment join a row's verbs use.
+    expect(program.findingsJoin).toBe("/");
+    expect(program.findingsJoin).not.toBe(program.join);
+    // The retired prose-row vocabulary: the row and its title annotation have no word left.
+    expect(Object.keys(program)).not.toContain("title");
+    expect(Object.values(program)).not.toContain("title:");
+  });
+
   it("spells the conclusion segment's two cells and the two absence glyphs apart", () => {
     expect(WORDS.board.conclusion).toEqual({ current: "current:", blockers: "blockers:" });
     // `blockers:` and the column's `blockers` are one word for one fact, one colon apart.

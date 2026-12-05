@@ -13,11 +13,19 @@
 // charter's altitude:
 //   · the NODE board — the tree's occupancy and its fact block, one row per document line and
 //     per wave line, the branch row, then the `next:` / `reason:` pair;
-//   · the PROGRAM board — the charter's own row, one row per phase specification the charter
-//     groups, then the program's own terminal (`next:    done`). It prints no tree fact block:
-//     the charter row is that board's whole header.
+//   · the PROGRAM board — the charter's own row, one row per phase the charter's registration
+//     table and the document index jointly enumerate (the registered phases, the `planned`
+//     rows, the `unregistered` rows), then the two tail lines (`missing:` and `done`) and the
+//     program's own terminal (`next:    done`). It prints no tree fact block: the charter row
+//     is that board's whole header.
 // Both paths print the same artifact block and the same legend; they differ only in the rows
 // between them.
+//
+// The program board JUDGES one row set and no cell: which phases reach the table is read off
+// the phase's own `done` cell (the round layer's judgment, never re-derived here) and off the
+// registration's `missing` lines (the §2.3 exception), while the four tail/row families read
+// the registration value the round layer handed over. This face spells no filing decision and
+// counts no wave member.
 //
 // One row's cells are its FACTS, never a pre-rendered string: every row is six cells — the
 // label, the state, the version / task set / wave, the rounds, the findings and the blockers —
@@ -60,6 +68,8 @@ import {
   type BoardDoc,
   type BoardFacts,
   type BoardPhase,
+  type BoardPlannedRow,
+  type BoardRegistration,
   type BoardRound,
   type BoardRow,
   type PhaseReading,
@@ -68,7 +78,7 @@ import {
 import type { ArtifactRead } from "../../run/ledger/artifact-reads.ts";
 import { BRANCH_LINE_WORD, RoundIdentity } from "../../run/ledger/identity.ts";
 import type { CrashedRound, RoundFamily } from "../../run/ledger/ledger.ts";
-import type { Words } from "../words/words.ts";
+import type { PhaseCellKey, Words } from "../words/words.ts";
 import type { RouteRenderer } from "./route.ts";
 
 /** The label column of the board's row block — `  ` plus the label padded to this width.
@@ -85,17 +95,9 @@ const HEADER = "cdd board";
 /** The board's blank column — the one separator between a board's sections. */
 const BLANK = "";
 
-/** The gap between two cells the board prints outside its table — the same three columns the
- *  artifact block keeps between its head and its state word. The TABLE's gap is
- *  `COLUMN_GAP`: a table's columns are padded, so they need one narrower separator. */
-const CELL_GAP = "   ";
-
 /** The table's column gap — one separator between two padded columns, so a cell starts in the
  *  same place on every row of a block. */
 const COLUMN_GAP = "  ";
-
-/** The phase row's title ceiling — a longer title is cut and marked with an ellipsis. */
-const PHASE_TITLE_MAX = 60;
 
 /** The DECLARED verb order — the table's segment order AND the tie-break the row's last-round
  *  selector uses (`implement → review → fix`: two rounds sharing one cycle were dispatched in
@@ -133,6 +135,10 @@ export interface BoardValue {
   readonly observed: readonly ArtifactObservation[];
   /** The charter's phase rows — a program board's own cells, empty on a node board. */
   readonly phases?: readonly BoardPhase[];
+  /** The charter registration table's four carried readings — a program board's own. Absent
+   *  (or null) on a value whose tree read no registration table, which the board prints as
+   *  "not read" rather than as an empty table. */
+  readonly registration?: BoardRegistration | null;
 }
 
 /** Which of the two layouts a board renders. */
@@ -373,23 +379,30 @@ export class BoardView {
     }
   }
 
-  /** The program board's own rows: the charter row, one row per grouped phase specification,
-   *  the program seat's artifact block, then the program's terminal. The charter row is a
-   *  document row like any other, so it is laid out by the same table; the phase rows below it
-   *  join that table when they carry the six cells. */
+  /** The program board's own rows: the charter row and the phase rows laid out as ONE table
+   *  (they share the header's six columns), then the table's two tail lines, the program
+   *  seat's artifact block, and the program's terminal. The `brief` face prints neither the
+   *  table nor the `missing:` defect line — its row family keeps the counting line alone. */
   #programRows(value: BoardValue, display: BoardDisplay): readonly string[] {
-    const docs = value.rows.filter(
-      (row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc",
-    );
-    const charter = docs.find((row) => reviewKindOf(Run.docTypeOf(row.line)) === "overall");
-    const rows: string[] =
-      charter === undefined
-        ? []
-        : this.#tableBlock([this.#docCellsOf(charter, display, false)], display);
-    rows.push(BLANK);
-    for (const phase of value.phases ?? []) rows.push(this.#phaseRow(phase));
+    const charter = this.#charterRowOf(value);
+    const registration = value.registration ?? null;
+    const rows: string[] = [];
+    if (display.detail !== "brief") {
+      rows.push(
+        ...this.#tableBlock(
+          [
+            ...(charter === null ? [] : [this.#docCellsOf(charter, display, false)]),
+            ...this.#registeredCells(value, registration),
+            ...this.#unregisteredCells(registration),
+          ],
+          display,
+        ),
+        ...this.#missingRows(registration),
+      );
+    }
+    rows.push(...this.#doneRows(registration));
     const seat =
-      charter === undefined
+      charter === null
         ? []
         : this.#artifactRows(
             value.observed.filter((observation) => observation.line === charter.line),
@@ -398,6 +411,60 @@ export class BoardView {
     if (seat.length > 0) rows.push(BLANK, ...seat);
     rows.push(BLANK, `  next:    ${this.#words.routeWord("done")}`);
     return rows;
+  }
+
+  /** The program board's charter row — the ONE document line whose doc kind is `overall`,
+   *  found through the same kind mapping the node board's labels use. */
+  #charterRowOf(value: BoardValue): Extract<BoardRow, { kind: "doc" }> | null {
+    return (
+      value.rows.find(
+        (row): row is Extract<BoardRow, { kind: "doc" }> =>
+          row.kind === "doc" && reviewKindOf(Run.docTypeOf(row.line)) === "overall",
+      ) ?? null
+    );
+  }
+
+  /** The registered family — one row per phase the table prints, merged with the `planned`
+   *  rows on the number in the `#` cell: that number is the ordinal the registration pairs a
+   *  document with a row by, so it is also the key this merge sorts on. The two lists arrive
+   *  in that order already; the merge exists because `planned` rows belong in their own
+   *  position rather than pushed to the end of the table. Two families can never share an
+   *  ordinal — a `planned` row is precisely a registration row no document pairs with. */
+  #registeredCells(value: BoardValue, registration: BoardRegistration | null): readonly RowCells[] {
+    const missing = new Set((registration?.missing ?? []).map((line) => line.id));
+    const phases = (value.phases ?? []).flatMap((phase) => {
+      const paired = phase.shortName;
+      // A phase whose registration row is missing is the `unregistered` family's row, and a
+      // Done phase is counted by the tail line alone — unless its own registration names a
+      // file the tree does not hold (§2.3's one exception, a defect face).
+      if (paired === null || (phase.done && !missing.has(paired))) return [];
+      return [{ at: BoardView.#ordinalOf(paired), row: this.#phaseCells(phase) }];
+    });
+    const planned = (registration?.planned ?? []).map((row) => ({
+      at: BoardView.#ordinalOf(row.id),
+      row: this.#plannedCells(row),
+    }));
+    return [...phases, ...planned]
+      .sort((left, right) => left.at - right.at)
+      .map((slot) => slot.row);
+  }
+
+  /** The `unregistered` family — the documents the registration table holds no row for. The
+   *  registration value carries the document's coordinate and nothing else, so every data cell
+   *  is the absence glyph and the label is the unreadable one: no `#` cell exists to print.
+   *  The family is the enumeration's own witness that a document went unregistered, and its
+   *  order is the registration's, never a second sort of the tree. */
+  #unregisteredCells(registration: BoardRegistration | null): readonly RowCells[] {
+    return (registration?.unregistered ?? []).map(
+      (): RowCells => ({
+        label: this.#unreadable(),
+        state: "",
+        provenance: this.#absence(),
+        rounds: this.#absence(),
+        findings: this.#absence(),
+        blockers: this.#absence(),
+      }),
+    );
   }
 
   /** One document row's six cells. A document line answers 「it was reviewed how many rounds」,
@@ -562,17 +629,140 @@ export class BoardView {
     };
   }
 
-  /** One program-board phase row — `<label> <slug>  <short name>  <status>  title: <title>`.
-   *  This wave's row prints the two readings its charter cells answer (side by side, `/`
-   *  between them, the items of one column juxtaposed in their own order) and keeps the other
-   *  four columns for the table task that fills them. */
-  #phaseRow(phase: BoardPhase): string {
+  /** One program-board phase row's six cells. Every value is a READ: the label is the
+   *  registration's `#` cell, the status is the charter's two cells side by side, the wave cell
+   *  is the two TASK counts the round layer already counted, and the three round columns are
+   *  composed per SUB-ROW (`spec → plan → branch`) so each segment names the child line it
+   *  describes. */
+  #phaseCells(phase: BoardPhase): RowCells {
+    return {
+      label: phase.shortName ?? this.#unreadable(),
+      state: this.#statusCell(phase.status),
+      provenance: this.#waveCell(phase),
+      rounds: this.#phaseRoundsCell(phase),
+      findings: this.#phaseFindingsCell(phase),
+      blockers: this.#phaseBlockersCell(phase),
+    };
+  }
+
+  /** One `planned` row — a registration row whose document the tree does not hold. Its short
+   *  name and its two readings are the row's own; the other four cells are the absence glyph
+   *  because there is no round to count yet, and `0` would read as "this phase is healthy". */
+  #plannedCells(row: BoardPlannedRow): RowCells {
+    return {
+      label: row.id,
+      state: this.#statusCell(row.status),
+      provenance: this.#absence(),
+      rounds: this.#absence(),
+      findings: this.#absence(),
+      blockers: this.#absence(),
+    };
+  }
+
+  /** One phase row's sub-rows in the declared child order, each with the rounds it holds. A
+   *  sub-row the phase holds no document for is still a segment (`plan —`); the `branch` one
+   *  is not, because its segment appears only once that line recorded a round. */
+  #subRowsOf(phase: BoardPhase): readonly { key: PhaseCellKey; rounds: readonly BoardRound[] }[] {
     const program = this.#words.boardWords().program;
-    const name = phase.shortName ?? this.#unreadable();
-    const status = this.#statusCell(phase.status);
-    const title = this.#titleNote(phase.title, program.title);
-    const cells = [name, status].filter((cell) => cell !== "");
-    return `  ${program.phase} ${phase.slug}${cells.length === 0 ? "" : `  ${cells.join(CELL_GAP)}`}${title}`;
+    return program.subRows.map((key) => ({
+      key,
+      rounds: phase.cells.find((cell) => cell.key === key)?.rounds ?? [],
+    }));
+  }
+
+  /** One phase row's wave cell — the wave column in TASK terms: how many members of this
+   *  phase's wave rows already hold a passing round, out of their total. Both numbers were
+   *  counted by the round layer (`waveDone` / `waveTotal`), so this face re-counts no wave; a
+   *  phase with no wave row prints the absence glyph, never `wave 0/0`. */
+  #waveCell(phase: BoardPhase): string {
+    if (phase.waveDone === null || phase.waveTotal === null) return this.#absence();
+    return this.#words
+      .boardWords()
+      .program.wave.replace("{done}", String(phase.waveDone))
+      .replace("{total}", String(phase.waveTotal));
+  }
+
+  /** One phase row's `rounds` cell — one segment per sub-row holding a round, each carrying its
+   *  OWN child prefix (`spec review 1 ✓ · plan review 3 ✗`); an empty `spec` / `plan` segment
+   *  still prints its prefix and the absence glyph. A row holding no round at all prints the
+   *  absence glyph for the whole cell, never three empty segments. */
+  #phaseRoundsCell(phase: BoardPhase): string {
+    const segments: string[] = [];
+    let holds = false;
+    for (const sub of this.#subRowsOf(phase)) {
+      if (sub.rounds.length === 0) {
+        if (sub.key !== "branch") segments.push(`${sub.key} ${this.#absence()}`);
+        continue;
+      }
+      holds = true;
+      // No notes at any depth on this board (§3.3): the charter row's tokens carry none either.
+      for (const segment of this.#segmentsOf(sub.rounds, FOLDED_BOARD, false)) {
+        segments.push(`${sub.key} ${segment}`);
+      }
+    }
+    if (!holds) return this.#absence();
+    return segments.join(this.#words.capsuleSeparator());
+  }
+
+  /** One phase row's `findings` cell — the SAME segment set and order as the rounds cell, one
+   *  number per sub-row: the sum of that sub-row's graded findings, `?` when any carrier in it
+   *  could not be read, the absence glyph for a sub-row with no round. */
+  #phaseFindingsCell(phase: BoardPhase): string {
+    const segments: string[] = [];
+    let holds = false;
+    for (const sub of this.#subRowsOf(phase)) {
+      if (sub.rounds.length === 0) {
+        if (sub.key !== "branch") segments.push(this.#absence());
+        continue;
+      }
+      holds = true;
+      segments.push(this.#findingsCell(sub.rounds));
+    }
+    if (!holds) return this.#absence();
+    return segments.join(this.#words.boardWords().program.findingsJoin);
+  }
+
+  /** One phase row's `blockers` cell — the FIRST stuck sub-row in the declared order, read off
+   *  that sub-row's LAST round alone. A sub-row whose last round could not be read is stuck
+   *  too, so an earlier unreadable child outranks a later blocking one and a count from another
+   *  child can never reach this cell. No sub-row stuck: `0` when the row holds any round, the
+   *  absence glyph when it holds none. */
+  #phaseBlockersCell(phase: BoardPhase): string {
+    let holds = false;
+    for (const sub of this.#subRowsOf(phase)) {
+      if (sub.rounds.length === 0) continue;
+      holds = true;
+      const last = this.#lastRoundOf(sub.rounds);
+      if (last === null) continue;
+      const reading = this.#blockersReading(last.blockers);
+      if (reading !== null) return reading;
+    }
+    return holds ? "0" : this.#absence();
+  }
+
+  /** The table's `missing:` tail — one line per registration name the tree does not hold, in the
+   *  registration's own order. A defect line outranks the counting line it precedes (§1.1). */
+  #missingRows(registration: BoardRegistration | null): readonly string[] {
+    const template = this.#words.boardWords().program.missing;
+    return (registration?.missing ?? []).map(
+      (line) => `  ${template.replace("{id}", line.id).replace("{file}", line.file)}`,
+    );
+  }
+
+  /** The table's counting line — `done <n>` with the identity appended only when the Done set
+   *  has a last row, and the absence glyph (never `0`) when the registration table did not read.
+   *  The one row family every depth prints, `brief` included. */
+  #doneRows(registration: BoardRegistration | null): readonly string[] {
+    const program = this.#words.boardWords().program;
+    const line = registration?.done;
+    if (line === undefined || line.kind === "unreadable") {
+      return [`  ${program.done.replace("{n}", this.#absence())}`];
+    }
+    const head = program.done.replace("{n}", String(line.n));
+    const latest = line.latest;
+    return [
+      `  ${latest === undefined ? head : `${head}${program.latest.replace("{id}", latest)}`}`,
+    ];
   }
 
   /** One phase row's status cell — the charter's two columns beside each other, `/` between
@@ -599,16 +789,6 @@ export class BoardView {
       case "unread":
         return words.absence.unreadable;
     }
-  }
-
-  /** The phase row's title annotation — trimmed, and cut to the declared ceiling with an
-   *  ellipsis. An absent or blank title notes nothing. */
-  #titleNote(title: string | null, label: string): string {
-    const trimmed = title?.trim() ?? "";
-    if (trimmed === "") return "";
-    const shown =
-      trimmed.length <= PHASE_TITLE_MAX ? trimmed : `${trimmed.slice(0, PHASE_TITLE_MAX - 1)}…`;
-    return `${CELL_GAP}${label} ${shown}`;
   }
 
   /** THE table: the six column names (when the depth carries a table) and one line per row,
@@ -666,6 +846,17 @@ export class BoardView {
    *  `0` — zero rounds is not zero findings. */
   #roundsCell(rounds: readonly BoardRound[], display: BoardDisplay, withNotes: boolean): string {
     if (rounds.length === 0) return this.#absence();
+    return this.#segmentsOf(rounds, display, withNotes).join(this.#words.capsuleSeparator());
+  }
+
+  /** One row's round SEGMENTS, one per op in the declared verb order — the units the `rounds`
+   *  cell joins, and the units a phase row prefixes with the child line it summarises, so a
+   *  child holding two ops spells its prefix on BOTH segments. */
+  #segmentsOf(
+    rounds: readonly BoardRound[],
+    display: BoardDisplay,
+    withNotes: boolean,
+  ): readonly string[] {
     const extra = [...new Set(rounds.map((round) => round.op))].filter(
       (op) => !OP_ORDER.includes(op),
     );
@@ -675,7 +866,7 @@ export class BoardView {
       if (ofOp.length === 0) continue;
       segments.push(this.#segmentOf(op, ofOp, display, withNotes));
     }
-    return segments.join(this.#words.capsuleSeparator());
+    return segments;
   }
 
   /** One op's segment — `op <cycles> [judgement] [(a<n>)]` in §2.5's order: the judgement
@@ -732,16 +923,31 @@ export class BoardView {
   #blockersCell(rounds: readonly BoardRound[]): string {
     const last = this.#lastRoundOf(rounds);
     if (last === null) return this.#absence();
-    switch (last.blockers.kind) {
+    return this.#blockersReading(last.blockers) ?? "0";
+  }
+
+  /** One round's blocking reading, or null when that round does not block — the ONE map from
+   *  the round layer's four states to the byte the `blockers` column prints. `?` is a reading
+   *  (the carrier did not answer) and not the absence glyph: two conclusions, two bytes. */
+  #blockersReading(blockers: BoardRound["blockers"]): string | null {
+    switch (blockers.kind) {
       case "count":
-        return String(last.blockers.n);
+        return String(blockers.n);
       case "held":
         return this.#words.boardWords().rulings;
       case "unreadable":
         return this.#unreadable();
       case "clear":
-        return "0";
+        return null;
     }
+  }
+
+  /** The sorting key of one registered row — the number in its `#` cell (`P53` → 53), which is
+   *  the ordinal the registration pairs a document with a row by. A cell carrying no number
+   *  keeps its place after every numbered row rather than being dropped. */
+  static #ordinalOf(id: string): number {
+    const digits = /(\d+)/.exec(id);
+    return digits === null ? Number.MAX_SAFE_INTEGER : Number(digits[1]);
   }
 
   /** The row's LAST round — the comparison key `(cycle, attempt, op)`, the declared verb order

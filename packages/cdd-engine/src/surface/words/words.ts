@@ -352,11 +352,11 @@ export type PhaseCellKey = "spec" | "plan" | "branch";
 /** One display column of the two boards' shared table — the header's own vocabulary. */
 export type BoardColumn = "phase" | "status" | "provenance" | "rounds" | "findings" | "blockers";
 
-/** The program board's row words — the phase label, the title annotation, the six display
- *  columns with their ONE name each, and the join between two of those columns. */
+/** The program board's row words — the six display columns with their ONE name each, the column
+ *  order, the child order a phase row's segments follow, the joins between those cells, and the
+ *  table's two tail lines. The board's `title:` annotation and its prose row are not here: the
+ *  table replaced them, and the charter's registration table is a title's one home. */
 export interface BoardProgramWords {
-  readonly phase: string;
-  readonly title: string;
   /** The status a phase row prints when its document declares none. */
   readonly pending: string;
   /** One display name per column — the header row's ONE home, printed once per screen so a
@@ -371,6 +371,20 @@ export interface BoardProgramWords {
   /** The join between two of those columns — the row's own separator, never a note
    *  composer's. */
   readonly join: string;
+  /** The join between two `findings` segments (`31/31`) — the column's own byte, and a
+   *  different fact from the segment join above: one row's segments are sub-rows, not rounds. */
+  readonly findingsJoin: string;
+  /** A phase row's third cell — the wave column in TASK counts (`{done}` of `{total}`),
+   *  counted by the round layer and printed, never re-counted here. */
+  readonly wave: string;
+  /** The table's counting tail line — `{n}` is the Done row count or the absence glyph when the
+   *  registration table did not read (an unknown never prints as `0`). */
+  readonly done: string;
+  /** The identity the counting line appends — printed ONLY when the Done set has a last row, so
+   *  an empty set keeps the count alone rather than a dangling separator. */
+  readonly latest: string;
+  /** One `missing:` tail line — the `#` cell that names the file and the file name itself. */
+  readonly missing: string;
 }
 
 /** The two absence glyphs of the boards — one conclusion each: a value whose carrier could
@@ -678,8 +692,6 @@ export const WORDS = {
     /** The two boards' shared table — one display name per column, printed once as the
      *  header; every cell beneath it is a bare value. */
     program: {
-      phase: "phase",
-      title: "title:",
       pending: "Pending",
       columns: {
         phase: "phase",
@@ -692,6 +704,11 @@ export const WORDS = {
       cells: ["phase", "status", "provenance", "rounds", "findings", "blockers"],
       subRows: ["spec", "plan", "branch"],
       join: " · ",
+      findingsJoin: "/",
+      wave: "wave {done}/{total}",
+      done: "done {n}",
+      latest: " · latest {id}",
+      missing: "missing: {id} ({file})",
     },
   },
   artifacts: {

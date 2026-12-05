@@ -484,7 +484,7 @@ packages/cdd-engine/src/docs/grammar/task-blocks.ts · packages/cdd-engine/src/r
 把规格 §5 的判据落到三个 skill 上，并把**实施线的写面**落进派发模板：`cdd-docs-review` 的 `plan` 支按冻结切两刀（未派发按今天的树判、已冻结按交付那一刻判），`cdd-plan` 写明冻结点与「差记在记录里」的形态，`cdd-dev` 写明「现在的差归波次评审」；并且**三处壳的 `capability: may.amend` 按模式与目标取值** —— 文档线的轮 = `content`（只对它的目标文档），实施线的轮 = `code`（文档面只读，无例外），需要改文档的发现以 `needs-document-edit` 交出（§5.6）。
 
 #### Files
-packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-dev/SKILL.md · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
+packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
@@ -507,10 +507,79 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 - `cdd-plan/SKILL.md` 的 appending-work 段补冻结点与差的落点 — checkable: 该段出现「波闭合那一刻冻结」与「差记在相位记录」两处
 - `cdd-dev/SKILL.md` 的 `NEXT-LOOP` 补一句「差归波次评审」 — checkable: 该节出现一句点名波次评审判差的句子
 - 三处壳的 `capability` 行按模式取值：implement 与 fix 的壳改成 `may.amend = code`（文档面只读），文档线的壳保留 `content` 且写明「只对你自己的目标文档」 — checkable: 三处壳的字节断言各一条；实施轮的 prompt 里不出现「可改计划」的授权句（零出现臂）
+- `cdd-spec-writer` 与 `cdd-plan` 的 I2 补「一轮修复的终态」（文档按申报的裁定数改了 · 树干净 · 有提交；`doc: +0/−0` 与 `fixed N>0` 同现是落差指纹） — checkable: 两处各出现那一句
 - 三处都不引入程序史、相位号与引擎内部符号 — checkable: 既有 `grep-sweep-regression` 与 `skill-anatomy` 全绿
 
 #### Acceptance
 三个 skill 各自带一条可读的判据；`plan` 支的两类判据不重复陈述同一件事；三处壳的 `may.amend` 按模式取值且实施轮零出现「可改计划」的授权句。
+
+#### DependsOn
+9
+
+### Task 11: 引擎 · 版本的未提交记号（#593 第 6 条）
+
+#### Objective
+doc 行的版本从「工作树的读数」变成「工作树的读数 + 它是否已在 HEAD 里」：两者不同（或该文件不在 HEAD 里）时版本后加一个 `*`，图例说一次。比较是一次 git 读，只发生在这一格。
+
+#### Files
+packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/env/vcs/ · packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §2.5 — doc 行的版本带未提交记号：同一条派生规则读 `HEAD` 的版本，与工作树比对，不同或不在 `HEAD` ⇒ 加 `*`
+- 规格 §2.5 — 比较是一次 git 读（`env/vcs`），只发生在这一格，别处不读
+- 规格 验收「渲染 · 版本记号」— 两臂（一致 / 不一致或新文件）+ 图例说一次
+
+**树上符号（不进入 `U`）**
+
+- `run/index.ts#BoardDoc.version` —— 版本格的唯一产处
+- `env/vcs/` —— git 读的既有入口（HEAD 的 tree/blob 读法落在那里）
+
+#### Produces
+`BoardDoc` 的版本读数带一个「是否与 HEAD 一致」的事实（三态：一致 / 不一致 / 不在 HEAD）；渲染面据此加 `*`，图例说一次；别处的版本读数一位不变。
+
+#### Steps
+- `env/vcs` 暴露一次「某路径在 HEAD 的内容」的读（不存在 ⇒ null）— checkable: 一条夹具给出「在 HEAD / 不在 HEAD」两态
+- `Run.#docOf` 用同一条版本派生规则读两侧并比较 — checkable: 一条臂：工作树 v0.39 而 HEAD v0.38 ⇒ 不一致
+- 渲染面在版本后加 `*`，图例说一次 — checkable: 两臂（一致不加 / 不一致或新文件加）；图例那一句在各档都出现一次
+- 别处的版本读数不受影响 — checkable: 同一夹具下 spec / plan 两行的版本字面与改动前一致
+
+#### Acceptance
+版本记号只在 doc 行出现、只描述「工作树 vs HEAD」；一次 git 读、只在那一格；两臂与图例句全绿；其余版本读数零变化。
+
+#### DependsOn
+6
+
+### Task 12: 引擎 · committed-without-report 的识别
+
+#### Objective
+引擎自己判出「一轮结束了、输出为空、而树上有该轮的提交」这一形态，写进 `checked:` 的 `round: committed without a report`，不把它当成成功。
+
+#### Files
+packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §5.5 — `doc: +0/−0` 与 `fixed N > 0` 同现是落差的**指纹**；引擎应在 `checked:` 里判出来
+- 规格 §5.5 — 「输出为空而树上有该轮的提交」同此一格：`round: committed without a report`
+- 规格 验收「事实 · 一轮的终态」— 两臂（正常轮 / committed-without-report）
+
+**树上符号（不进入 `U`）**
+
+- `run/advance/lifecycle.ts` —— 轮次结算与 `checked:` 行的唯一产处
+
+#### Produces
+结算时一次判定：报告为空 ∧ 本轮基准之后树上有提交 ⇒ `checked:` 多一行 `round: committed without a report`，且该轮**不**按成功收场；正常轮一位不变。
+
+#### Steps
+- 结算那一层记住本轮的 `dispatchBase` 与提交数 — checkable: 一条夹具给出「有提交 / 无提交」两态
+- 判定与 `checked:` 行 — checkable: 两臂（正常轮无该行 / 空输出且有提交 ⇒ 有该行且不成成功）
+- 既有 `checked:` 行序不变 — checkable: 既有断言全绿
+
+#### Acceptance
+该行只在「空输出 ∧ 有提交」出现；正常轮零变化；既有断言不删。
 
 #### DependsOn
 9
@@ -543,3 +612,4 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 | v0.22 | 2026-12-05 | T10 扩第三面（#613）：三处壳的 `may.amend` 按模式与目标取值（实施线 = `code`，文档线 = `content` 且只对自己的文档）+ `needs-document-edit` 的交出去向；Files 补 `templates.ts` 与它的测试 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.23 | 2026-12-05 | 差改记在相位记录（用户裁定）后，T9 收窄成**只有门**：删掉投影与 basis 更替三条步骤与「Delivered 零出现」一条臂，`TaskBlockGrammar` 只暴露「块边界 + 保留节清单」；T10 去掉「块末追加」这唯一例外 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.24 | 2026-12-05 | T10 与 §5 的新形状对齐：差的落点改成相位记录、冻结块不接受任何编辑、实施线无例外；`§5.6` 的引用改成 `§5.4` | [human] · Claude Opus 5（并入 · 2026-12-05） |
+| v0.25 | 2026-12-05 | 并入三件残余的落地任务：T11（版本的未提交记号 · `DependsOn: 6`）· T12（committed-without-report 的识别 · `DependsOn: 9`）；T10 的 Files 补 `cdd-spec-writer/SKILL.md`，Steps 补「I2 的一轮终态」一句 | [human] · Claude Opus 5（并入 · 2026-12-05） |

@@ -516,41 +516,6 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 #### DependsOn
 9
 
-### Task 11: 引擎 · 版本的未提交记号（#593 第 6 条）
-
-#### Objective
-doc 行的版本从「工作树的读数」变成「工作树的读数 + 它是否已在 HEAD 里」：两者不同（或该文件不在 HEAD 里）时版本后加一个 `*`，图例说一次。比较是一次 git 读，只发生在这一格。
-
-#### Files
-packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/env/vcs/ · packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
-
-#### Consumes
-**规格锚点（`U` 的成员）**
-
-- 规格 §2.5 — doc 行的版本带未提交记号：同一条派生规则读 `HEAD` 的版本，与工作树比对，不同或不在 `HEAD` ⇒ 加 `*`
-- 规格 §2.5 — 比较是一次 git 读（`env/vcs`），只发生在这一格，别处不读
-- 规格 验收「渲染 · 版本记号」— 两臂（一致 / 不一致或新文件）+ 图例说一次
-
-**树上符号（不进入 `U`）**
-
-- `run/index.ts#BoardDoc.version` —— 版本格的唯一产处
-- `env/vcs/` —— git 读的既有入口（HEAD 的 tree/blob 读法落在那里）
-
-#### Produces
-`BoardDoc` 的版本读数带一个「是否与 HEAD 一致」的事实（三态：一致 / 不一致 / 不在 HEAD）；渲染面据此加 `*`，图例说一次；别处的版本读数一位不变。
-
-#### Steps
-- `env/vcs` 暴露一次「某路径在 HEAD 的内容」的读（不存在 ⇒ null）— checkable: 一条夹具给出「在 HEAD / 不在 HEAD」两态
-- `Run.#docOf` 用同一条版本派生规则读两侧并比较 — checkable: 一条臂：工作树 v0.39 而 HEAD v0.38 ⇒ 不一致
-- 渲染面在版本后加 `*`，图例说一次 — checkable: 两臂（一致不加 / 不一致或新文件加）；图例那一句在各档都出现一次
-- 别处的版本读数不受影响 — checkable: 同一夹具下 spec / plan 两行的版本字面与改动前一致
-
-#### Acceptance
-版本记号只在 doc 行出现、只描述「工作树 vs HEAD」；一次 git 读、只在那一格；两臂与图例句全绿；其余版本读数零变化。
-
-#### DependsOn
-6
-
 ### Task 12: 引擎 · committed-without-report 的识别
 
 #### Objective
@@ -613,3 +578,4 @@ packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/
 | v0.23 | 2026-12-05 | 差改记在相位记录（用户裁定）后，T9 收窄成**只有门**：删掉投影与 basis 更替三条步骤与「Delivered 零出现」一条臂，`TaskBlockGrammar` 只暴露「块边界 + 保留节清单」；T10 去掉「块末追加」这唯一例外 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.24 | 2026-12-05 | T10 与 §5 的新形状对齐：差的落点改成相位记录、冻结块不接受任何编辑、实施线无例外；`§5.6` 的引用改成 `§5.4` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.25 | 2026-12-05 | 并入三件残余的落地任务：T11（版本的未提交记号 · `DependsOn: 6`）· T12（committed-without-report 的识别 · `DependsOn: 9`）；T10 的 Files 补 `cdd-spec-writer/SKILL.md`，Steps 补「I2 的一轮终态」一句 | [human] · Claude Opus 5（并入 · 2026-12-05） |
+| v0.26 | 2026-12-05 | 删掉 T11（版本的未提交记号）：该条被**考虑后否决**，理由与规格 `## Rejected approaches` 同（board 陈述文件、不陈述提交；「能不能派发」归 `tree-clean`）。T12 保留；波次回到 `W5{6} · W6{7,8} · W7{9} · W8{10,12}` | [human] · Claude Opus 5（并入 · 2026-12-05） |

@@ -485,16 +485,17 @@ packages/cdd-engine/src/docs/grammar/task-blocks.ts · packages/cdd-engine/src/r
 ### Task 10: skill 三处 · 冻结、追加与差归谁判
 
 #### Objective
-把规格 §5 的四条判据落到三个 skill 上：`cdd-docs-review` 的 `plan` 支按冻结切两刀（未派发按今天的树判、已冻结按交付那一刻判），`cdd-plan` 写明冻结点与唯一允许的追加形态，`cdd-dev` 写明「现在的差归波次评审」。
+把规格 §5 的判据落到三个 skill 上，并把**实施线的写面**落进派发模板：`cdd-docs-review` 的 `plan` 支按冻结切两刀（未派发按今天的树判、已冻结按交付那一刻判），`cdd-plan` 写明冻结点与唯一允许的追加形态，`cdd-dev` 写明「现在的差归波次评审」；并且**三处壳的 `capability: may.amend` 按模式与目标取值** —— 文档线的轮 = `content`（只对它的目标文档），实施线的轮 = `code`（文档面只读，唯一例外是块末追加 `Delivered`），需要改文档的发现以 `needs-document-edit` 交出（§5.6）。
 
 #### Files
-packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-dev/SKILL.md
+packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-dev/SKILL.md · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
 
 - 规格 §5.2 — 差只有一个形态（块末追加 `#### Delivered`，一行一条 `planned:` / `built:`）；落在冻结块上的 finding 只有两种处置，外加 `cdd-plan` appending-work 自带的用户裁定例外
 - 规格 §5.4 — 未派发的任务块按今天的树判；已冻结的任务块按交付那一刻判；现在的差归波次评审
+- 规格 §5.6 — 实施线的写面：代码与就地测试；文档面只读；唯一例外是块末追加 `Delivered`；`needs-document-edit` 的去向；`may.amend` 按模式与目标取值
 - 规格 §5.1 — 冻结点（波闭合那一刻）与「未派发仍可修正」
 
 **树上符号（不进入 `U`）**
@@ -509,10 +510,11 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 - `branches/plan.md` 的判据家族加一条 `Frozen blocks — the difference is the yardstick`，并按冻结切两刀 — checkable: 文件里两类判据各自的问句可逐句读出，且没有一条要求把已冻结块改成交付的样子
 - `cdd-plan/SKILL.md` 的 appending-work 段补冻结点与追加形态 — checkable: 该段出现「波闭合那一刻冻结」与 `#### Delivered` 两处
 - `cdd-dev/SKILL.md` 的 `NEXT-LOOP` 补一句「差归波次评审」 — checkable: 该节出现一句点名波次评审判差的句子
+- 三处壳的 `capability` 行按模式取值：implement 与 fix 的壳改成 `may.amend = code`（文档面只读，追加 `Delivered` 除外），文档线的壳保留 `content` 且写明「只对你自己的目标文档」 — checkable: 三处壳的字节断言各一条；实施轮的 prompt 里不出现「可改计划」的授权句（零出现臂）
 - 三处都不引入程序史、相位号与引擎内部符号 — checkable: 既有 `grep-sweep-regression` 与 `skill-anatomy` 全绿
 
 #### Acceptance
-三个 skill 各自带一条可读的判据；`plan` 支的两类判据不重复陈述同一件事；引擎侧不动。
+三个 skill 各自带一条可读的判据；`plan` 支的两类判据不重复陈述同一件事；三处壳的 `may.amend` 按模式取值且实施轮零出现「可改计划」的授权句。
 
 #### DependsOn
 9
@@ -542,3 +544,4 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 | v0.19 | 2026-12-05 | 计划评审 15 的三条（1 blocker · 2 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：以**交付状态**为准重记几个承载格的产者 —— `BoardPhase.ordinal` 由 Task 3 从配对到的 `BoardPhaseEntry.ordinal` 转发进那一格（T2 的 `Produces` / 步骤 / 验收改成已交付的实况：`#` 格的读数只落 `BoardCharterRow.ordinal` 与 `BoardPhaseEntry.ordinal` 这一对，`phaseOf` 的返回不带这一格；T3 那两句「排位键不在本波补」与「两波已 ✔、不再接收工作」删掉） · T3 的 `Consumes` / `Produces` / 验收收窄成「本波新增 `current` 一格与 `planned.ordinal` / `missing.status` 两个字段，`BoardPhase.done` 与 `BoardValue.registration` 已由闭合的 `{2,4}` 波交出、本波只读」，T2 / T4 / T6 里对同一批格子的归属同批改口 · T1 的 `Produces` 把波那一列的原料改成 `BoardPhase.waveDone` / `waveTotal` 那一对（那一格名在树上零命中） | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 15 · 2026-12-05） |
 | v0.20 | 2026-12-05 | 计划评审 16 的四条（1 blocker · 3 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：`current` 的定义域改成**合并行序上的行集**（已登记相位行 ∪ `planned` 行 ∪ `unregistered` 行），取其中第一个未 Done 的行的短名、字节与相位表上同一行首格逐字相同，没有这一行时为 `null`；单按 `phases` 取会跳过表上那一行，Task 2 与 Task 3 的四处定义与 Task 6 的四处读法同批改口，Task 3 步骤 8 补「两个消费者同序」臂与它的邻臂 · 相位行的 pin 从树上零命中的 `#phaseRow` 换成交付的三处（`#registeredCells` · `#phaseCells` · `#tableBlock`），六格表写成 `implement 1` 已交付的实况，本波留下的增量只按行序与 `current` 描述 · branch 行的 `state` 格是整格字节 `<marker> <word>`（`✔ closed` · `▶ open` · `○ open`）、`BoardWords.states` 的两个词留下不退役 —— 写进 Task 4 的锚点、Produces 与步骤 1 的臂，Task 7 的 Consumes 补验收 ③ 那一条（既有臂按词表读、改锚不删） · 合并序的比较键改成实况：规则与序数同源（`bin.ts#Boot.phaseOrdinalOf` 是唯一派生），比较的执行在渲染面的合并处 `surface/render/board.ts#BoardView.#registeredCells`，渲染面不引用 `bin.ts#Boot.phaseCompare`、也不解析 `#` 字面 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 16 · 2026-12-05） |
 | v0.21 | 2026-12-05 | 并入第二面（#615）的两个任务：T9 引擎的冻结门与不含差的指纹（`DependsOn: 8`）· T10 skill 三处（`DependsOn: 9`）—— 依 appending-work 纪律落在已记录波之后 | [human] · Claude Opus 5（kairos:cdd-plan · 并入 · 2026-12-05） |
+| v0.22 | 2026-12-05 | T10 扩第三面（#613）：三处壳的 `may.amend` 按模式与目标取值（实施线 = `code`，文档线 = `content` 且只对自己的文档）+ `needs-document-edit` 的交出去向；Files 补 `templates.ts` 与它的测试 | [human] · Claude Opus 5（并入 · 2026-12-05） |

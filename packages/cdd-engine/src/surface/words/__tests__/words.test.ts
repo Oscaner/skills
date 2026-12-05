@@ -217,7 +217,7 @@ describe("one spelling only", () => {
   });
 
   it("carries the three progress markers once, and one legend template two scopes fill", () => {
-    const { markers, legend, scopes, annotation } = WORDS.board.progress;
+    const { markers, legend, scopes, annotation, judgement, fixNote } = WORDS.board.progress;
     expect(Object.values(markers)).toEqual(["✔", "▶", "○"]);
     // ONE template: the three markers and the scope word are SLOTS, never re-spelled.
     expect(legend).toContain("{done}");
@@ -233,17 +233,102 @@ describe("one spelling only", () => {
       expect(tail).toContain(scopes[scope]);
       expect(tail).not.toContain("{");
     }
-    // ONE scope word: the board's tail is the graph's tail with its scope narrowed — a
-    // renderer that wrote a whole `progress:` tail itself would break this.
-    expect(words.legendTail("graph").replace(scopes.graph, scopes.board)).toBe(
-      words.legendTail("board"),
-    );
+    // ONE progress line: the board's tail is the graph's, its scope word narrowed, plus the
+    // two judgement explanations and the fix note. A renderer that wrote a whole `progress:`
+    // tail itself would break this, and so would a wave board that explained a judgement
+    // glyph it can never print.
+    const progressOf = (scope: "board" | "graph"): string =>
+      words.legendTail(scope).replace(scopes[scope], "{scope}");
+    expect(
+      words
+        .legendTail("board")
+        .startsWith(words.legendTail("graph").replace(scopes.graph, scopes.board)),
+    ).toBe(true);
+    expect(progressOf("graph")).toBe(progressOf("board").slice(0, progressOf("graph").length));
+    expect(words.legendTail("graph")).not.toContain(WORDS.board.tokens.judgement.passed);
+    expect(words.legendTail("graph")).not.toContain(WORDS.board.tokens.judgement.failed);
+    expect(words.legendTail("graph")).not.toContain(fixNote);
+    // The board explains both glyphs it can print, and says the fix fact once.
+    expect(words.legendTail("board")).toContain(WORDS.board.tokens.judgement.passed);
+    expect(words.legendTail("board")).toContain(WORDS.board.tokens.judgement.failed);
+    expect(words.legendTail("board")).toContain(judgement.passed);
+    expect(words.legendTail("board")).toContain(judgement.failed);
+    expect(words.legendTail("board")).toContain(fixNote);
     // The current wave's ROW annotation is its own word — the legend's scope names the two
     // boards' difference and never rides a row.
     expect(words.currentWaveAnnotation()).toBe(annotation);
     expect(annotation).not.toBe(scopes.graph);
     expect(annotation).not.toBe(scopes.board);
     expect(WORDS.board.titles.progress).toBe("progress:");
+  });
+
+  it("declares the two judgement glyphs and only two — the recovered edge is retired", () => {
+    const { judgement, count, notes } = WORDS.board.tokens;
+    expect(Object.keys(judgement)).toEqual(["passed", "failed"]);
+    expect(judgement).toEqual({ passed: "✓", failed: "✗" });
+    // Completion is the progress family's glyph set, never a fourth judgement glyph.
+    for (const glyph of Object.values(judgement)) {
+      expect(Object.values(WORDS.board.progress.markers)).not.toContain(glyph);
+    }
+    // `notes +M` keeps the ONE count template the retired findings suffix used to share.
+    expect(count).toBe("+{count}");
+    expect(notes).toBe("notes");
+  });
+
+  it("declares the six display columns once, with the old column words retired", () => {
+    const { columns, cells, subRows, join } = WORDS.board.program;
+    // The header's six names, in one order, spelled once.
+    expect(cells).toEqual(["phase", "status", "provenance", "rounds", "findings", "blockers"]);
+    expect(cells.map((column) => columns[column])).toEqual([
+      "phase",
+      "status",
+      "version/tasks/wave",
+      "rounds",
+      "findings",
+      "blockers",
+    ]);
+    // The set is the union's own members: a column without a name cannot type-check.
+    expect(Object.keys(columns).sort()).toEqual([...cells].sort());
+    expect(join).toBe(WORDS.capsule.separator);
+    // The sub-row vocabulary is the OTHER declaration and keeps its own three words; none of
+    // them is a display column any more, and the wave word belongs to neither set (it is a
+    // cell VALUE, not a key).
+    for (const retired of ["spec", "plan", "wave", "branch"]) {
+      expect(cells as readonly string[]).not.toContain(retired);
+    }
+    expect(subRows).toEqual(["spec", "plan", "branch"]);
+    expect(cells as readonly string[]).not.toEqual(subRows as readonly string[]);
+  });
+
+  it("names the `findings` column once — the word lives in the table's header row", () => {
+    const { columns, cells } = WORDS.board.program;
+    const rendered = cells.map((column) => columns[column]);
+    expect(rendered.filter((name) => name === "findings")).toHaveLength(1);
+  });
+
+  it("spells the conclusion segment's two cells and the two absence glyphs apart", () => {
+    expect(WORDS.board.conclusion).toEqual({ current: "current:", blockers: "blockers:" });
+    // `blockers:` and the column's `blockers` are one word for one fact, one colon apart.
+    expect(WORDS.board.conclusion.blockers).toBe(`${WORDS.board.program.columns.blockers}:`);
+    // Two conclusions, two glyphs: unread is not absent.
+    expect(WORDS.board.absence).toEqual({ unreadable: "?", none: "—" });
+    expect(WORDS.board.absence.unreadable).not.toBe(WORDS.board.absence.none);
+  });
+
+  it("gives every interruption word one sentence, and the two ruling words none", () => {
+    const advice = WORDS.board.diedAdvice;
+    expect(Object.keys(advice).sort()).toEqual(
+      ["child-exit", "over-budget", "signal", "spawn-failure", "stalled"].sort(),
+    );
+    for (const sentence of Object.values(advice)) expect(sentence.trim().length).toBeGreaterThan(0);
+    // The closed set is the type's: a word outside the five cannot be written here…
+    // @ts-expect-error — `round-blocked` is a ruling, and a ruling carries no advice.
+    const blocked: keyof typeof advice = "round-blocked";
+    expect(blocked).toBe("round-blocked");
+    // …and a sixth interruption word is a type error too.
+    // @ts-expect-error — the advice table is closed over the five stop words.
+    const sixth: keyof typeof advice = "cancelled";
+    expect(sixth).toBe("cancelled");
   });
 });
 

@@ -90,6 +90,17 @@ export type EndedCause =
  *  `EndedCause` leaves to this set. */
 export type StopWord = Exclude<EndedCause, "completed"> | "round-blocked" | "contract-violation";
 
+/** The seven stop words' two families — the ONE partition of `StopWord`.
+ *
+ *  · `died`    — the round was INTERRUPTED (`child-exit` · `spawn-failure` · `over-budget` ·
+ *                `stalled` · `signal`): the reader's move is "look";
+ *  · `blocked` — a RULING stopped it (`round-blocked` · `contract-violation`): the round did
+ *                what the process asked, and the reader's move is "continue".
+ *
+ *  Advice attaches to `died` alone (a result is not an accident), so this partition and the
+ *  words layer's advice table must agree on the five interruption words. */
+export type RoundFamily = "died" | "blocked";
+
 /** The round log's tail AS THAT ONE READ ANSWERED IT — two facts, never one: a log that read
  *  (even with no non-blank line in it) and a log that could not be read at all. A single
  *  string list cannot carry both, and each face that prints a tail owes its own sentence. */
@@ -960,11 +971,27 @@ export class Ledger {
 
   /** The stop word of one crashed round — the ONE read of the order above. A record whose
    *  `end` column says the round STOPPED answers that word; an absent column, or one that says
-   *  `completed`, falls back to the first hard violation. */
+   *  `completed`, falls back to the first hard violation. A crashed round always has one of the
+   *  two, so the null case never reaches this caller. */
   static #stopWordOf(record: RoundRecord): StopWord {
+    return Ledger.stopWordOf(record) ?? "contract-violation";
+  }
+
+  /** One record's stop word, or null when the round ran to its end with no hard violation of
+   *  its own. The order is the ONE read both callers share: the record's own `end.cause` first
+   *  (`completed` is not a stop word), then the FIRST hard violation in the record's own
+   *  order. */
+  static stopWordOf(record: RoundRecord): StopWord | null {
     const ended = record.end?.cause;
     if (ended !== undefined && ended !== "completed") return Ledger.#stopWordCauseOf(ended);
-    return Ledger.#stopWordCauseOf(record.violations.find(Ledger.#hard)?.cause ?? "");
+    const violation = record.violations.find(Ledger.#hard);
+    return violation === undefined ? null : Ledger.#stopWordCauseOf(violation.cause);
+  }
+
+  /** One stop word's family — the ONE partition, read by every face that groups a stop word
+   *  (the board's `blockers` cell today, the `died:` / `blocked:` rows beside it). */
+  static familyOf(cause: StopWord): RoundFamily {
+    return cause === "round-blocked" || cause === "contract-violation" ? "blocked" : "died";
   }
 
   /** The TOTAL map from a cause word to the record side's closed set: the seven declared

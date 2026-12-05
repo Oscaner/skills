@@ -143,17 +143,11 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     scope: "program",
     help: "show this help",
   },
-  artifacts: {
-    flag: "--artifacts",
-    type: "bool",
-    values: [],
-    help: "expand the board's artifact inventory — one row per observed review round (a troubleshooting view, off by default)",
-  },
-  notes: {
-    flag: "--notes",
-    type: "bool",
-    values: [],
-    help: "expand the board's child-note bodies — the default prints the `notes +M` count alone (a troubleshooting view, off by default)",
+  detail: {
+    flag: "--detail",
+    type: "enum",
+    values: ["brief", "standard", "full"],
+    help: "the board's depth — brief (the conclusion line and the contract rows) · standard (every row and the anomalous artifact rows, the default) · full (every artifact observation, plus the node board's note bodies)",
   },
   output: {
     flag: "--output",
@@ -349,7 +343,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       "render the progress board from a --plan or --spec entry (overall/phase-spec/single-spec/plan/wave/branch)",
     scope: "pure",
     example: "cdd board --plan <path>",
-    keys: [{ key: "plan" }, { key: "spec" }, { key: "artifacts" }, { key: "notes" }],
+    keys: [{ key: "plan" }, { key: "spec" }, { key: "detail" }],
   },
   {
     name: "init",

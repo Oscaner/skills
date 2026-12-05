@@ -290,22 +290,52 @@ export type FactReads = Pick<
   | "orphanHandoffs"
 >;
 
-/** One round, as a board line's token reads it: the record's own identity and judgement
- *  plus the three cells the token appends — the graded findings count (`+N`), the downgrade
- *  note, and the child's own notes. Every cell is a READ VALUE the ledger produced; the
- *  token's bytes belong to the render face. */
+/** One round, as a board line's token reads it: the record's own identity and judgement plus
+ *  the cells the table's columns read — the graded findings count, the blocking state, the
+ *  blocking findings themselves, the downgrade note and the child's own notes. Every cell is a
+ *  READ VALUE the ledger produced; the token's bytes belong to the render face. */
 export interface BoardRound {
   readonly op: RoundRecord["op"];
   readonly cycle: number;
   readonly attempt: number;
-  /** Whether the round completed its target action — the judgement glyph's pick. */
+  /** Whether the round completed its target action. */
   readonly passed: boolean;
-  /** The graded findings the round's carrier carries (never its contract violations). */
-  readonly findings: number;
+  /** The graded findings the round's carrier carries (never its contract violations), or the
+   *  fact that the carrier could not be read at all — two conclusions, two cells (`?` / `0`). */
+  readonly findings: FindingCount;
+  /** The blocking state of THIS round — the four branches of the `blockers` column, one per
+   *  byte it can print for a round that exists. */
+  readonly blockers: BlockerState;
+  /** The blocking findings, projected in the carrier's own order, at most three — the
+   *  continuation rows a `stuck:` line shows. */
+  readonly blockerRows: readonly BlockerRow[];
   /** The downgrade note this round owes, composed by the criteria slice's ONE composer. */
   readonly regrade?: string;
   /** The child's own notes, as the carrier declared them. */
   readonly notes: readonly string[];
+}
+
+/** One findings count as a column reads it: a number the carrier states, or the fact that the
+ *  carrier could not be read. `0` is the first shape's zero, never this second one. */
+export type FindingCount =
+  | { readonly kind: "count"; readonly n: number }
+  | { readonly kind: "unreadable" };
+
+/** One round's blocking state — four of the five bytes the `blockers` column can print (the
+ *  fifth, `—`, belongs to a row with no round at all, so no round carries it). `count` holds
+ *  only when the round really blocks, so its `n` is never below one. */
+export type BlockerState =
+  | { readonly kind: "count"; readonly n: number }
+  | { readonly kind: "held" }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "clear" };
+
+/** One blocking finding as a continuation row reads it — the carrier's own three cells, each
+ *  omitted when the child wrote none. */
+export interface BlockerRow {
+  readonly section?: string;
+  readonly line?: number;
+  readonly summary?: string;
 }
 
 /** One document line's header facts — the cells the row prints beside its label. */
@@ -521,16 +551,24 @@ export interface RunOptions extends LedgerOptions {
   readonly board?: BoardReads;
 }
 
-/** One carrier's content cells — the facts a board token appends: the graded findings (the
- *  `+N` count and the downgrade input) and the child's own notes. */
-interface CarrierContent {
-  readonly findings: readonly RoundFinding[];
-  readonly notes: readonly string[];
-}
+/** One carrier's content cells — a DISCRIMINATED value, because "the carrier could not be
+ *  read" and "the carrier read and holds nothing" are two conclusions: zero findings is a
+ *  value of the second shape, and the `?` a cell prints reads the first. */
+type CarrierContent =
+  | { readonly kind: "unreadable" }
+  | {
+      readonly kind: "content";
+      readonly findings: readonly RoundFinding[];
+      readonly notes: readonly string[];
+    };
 
-/** The content-free carrier — one shared frozen value, so an unreadable or overwritten
+/** The unread shape — one shared frozen value, so an absent, overwritten or unparseable
  *  carrier allocates nothing. */
-const NO_CARRIER: CarrierContent = { findings: [], notes: [] };
+const UNREADABLE_CARRIER: CarrierContent = { kind: "unreadable" };
+
+/** How many blocking findings a `stuck:` line shows — the declared ceiling. The projection
+ *  and its cap are one decision, so both live at this read face. */
+const BLOCKER_ROWS = 3;
 
 /** The engine's own note families — dropped by BYTE PREFIX at this read face (never a
  *  substring: the same words mid-sentence are the child's own note), so a carrier the
@@ -595,12 +633,18 @@ class BoardCarriers {
 
   /** One record's downgrade note — its findings judged against the nearest EARLIER record on
    *  the line whose findings are non-empty (a clean neighbour never resets the reference), and
-   *  composed by the criteria slice's ONE note composer. */
+   *  composed by the criteria slice's ONE note composer. An unreadable carrier contributes and
+   *  owes no findings — the one condition both ends of the walk read. */
   regradeOf(record: RoundRecord): string | undefined {
-    const current = this.contentOf(record).findings;
+    const current = BoardCarriers.#findingsOf(this.contentOf(record));
     const prior = this.#priorOf(record);
     const owing = Handoff.downgrades(prior, current).length;
     return regradeNote(owing, Handoff.regradeReasons(prior, current));
+  }
+
+  /** One carrier's graded findings — the empty set for the unreadable shape. */
+  static #findingsOf(content: CarrierContent): readonly RoundFinding[] {
+    return content.kind === "content" ? content.findings : [];
   }
 
   /** The nearest earlier record's non-empty findings, newest first. */
@@ -611,7 +655,7 @@ class BoardCarriers {
         left.cycle === right.cycle ? right.attempt - left.attempt : right.cycle - left.cycle,
       );
     for (const other of earlier) {
-      const findings = this.contentOf(other).findings;
+      const findings = BoardCarriers.#findingsOf(this.contentOf(other));
       if (findings.length > 0) return findings;
     }
     return [];
@@ -624,25 +668,28 @@ class BoardCarriers {
       : other.cycle < record.cycle;
   }
 
-  /** The read behind `contentOf` — zero cells for a record that resolves no path, whose path a
-   *  later round overwrote, or whose bytes hold neither findings nor notes. The digest check is
-   *  the ONE checked seam: a tampered carrier throws there, never here. */
+  /** The read behind `contentOf` — the four unreadable signals answer the `unreadable` shape
+   *  and nothing else does: a record that resolves no path, whose path a later round
+   *  overwrote, a carrier that is not on the tree, and bytes that do not parse. Bytes that DID
+   *  read answer `content` even when both lists are empty — "read and empty" is not "unread".
+   *  The digest check is the ONE checked seam: a tampered carrier throws there, never here. */
   #freshOf(record: RoundRecord): CarrierContent {
     const index = this.#records.indexOf(record);
     const path = this.#pathOf(record);
-    if (path === "" || !this.#owned(index)) return NO_CARRIER;
+    if (path === "" || !this.#owned(index)) return UNREADABLE_CARRIER;
     const checked = CarrierLine.read(this.#text(path), path, record.carrierDigest);
-    if (checked === null) return NO_CARRIER;
+    if (checked === null) return UNREADABLE_CARRIER;
     let value: unknown;
     try {
       value = JSON.parse(checked);
     } catch {
-      return NO_CARRIER;
+      return UNREADABLE_CARRIER;
     }
-    const findings = Handoff.findingsOf(value);
-    const notes = childNotesOf((value as { notes?: unknown } | null)?.notes);
-    if (findings.length === 0 && notes.length === 0) return NO_CARRIER;
-    return { findings, notes };
+    return {
+      kind: "content",
+      findings: Handoff.findingsOf(value),
+      notes: childNotesOf((value as { notes?: unknown } | null)?.notes),
+    };
   }
 
   /** Whether this record still owns its carrier path — the ONE ownership judgment, over the
@@ -1048,18 +1095,61 @@ export class Run {
     return records.map((record) => Run.#roundOf(record, carriers));
   }
 
-  /** One record's board cells — the ONE projection both a node line and a charter seat use. */
+  /** One record's board cells — the ONE projection both a node line and a charter seat use.
+   *  The two severity-derived cells (`findings` and `blockers`) and the blocking rows are
+   *  produced HERE and nowhere else. */
   static #roundOf(record: RoundRecord, carriers: BoardCarriers): BoardRound {
     const content = carriers.contentOf(record);
+    const blocking = Run.#blockingOf(content);
     const regrade = carriers.regradeOf(record);
     return {
       op: record.op,
       cycle: record.cycle,
       attempt: record.attempt,
       passed: record.verdict.targetAction,
-      findings: content.findings.length,
+      findings:
+        content.kind === "content"
+          ? { kind: "count", n: content.findings.length }
+          : { kind: "unreadable" },
+      blockers: Run.#blockersOf(record, content, blocking),
+      blockerRows: blocking.slice(0, BLOCKER_ROWS).map(Run.#blockerRowOf),
       ...(regrade === undefined ? {} : { regrade }),
-      notes: content.notes,
+      notes: content.kind === "content" ? content.notes : [],
+    };
+  }
+
+  /** The blocking findings a carrier holds, in the carrier's own order — the ONE severity
+   *  read, so the count and the summary rows can never disagree. */
+  static #blockingOf(content: CarrierContent): readonly RoundFinding[] {
+    if (content.kind !== "content") return [];
+    return content.findings.filter((finding) => finding.severity === "blocker");
+  }
+
+  /** One round's blocking state — the four branches in their written order: a review round's
+   *  blocking count, then the family a ruling stopped the round in, then the unreadable
+   *  carrier, then the clear round. The family is read off the ONE partition in the ledger,
+   *  and the key is the STOP WORD — never the op (`implement` and `fix` rounds are stopped by
+   *  rulings too). */
+  static #blockersOf(
+    record: RoundRecord,
+    content: CarrierContent,
+    blocking: readonly RoundFinding[],
+  ): BlockerState {
+    if (record.op === "review" && blocking.length > 0) {
+      return { kind: "count", n: blocking.length };
+    }
+    const stop = Ledger.stopWordOf(record);
+    if (stop !== null && Ledger.familyOf(stop) === "blocked") return { kind: "held" };
+    if (content.kind === "unreadable") return { kind: "unreadable" };
+    return { kind: "clear" };
+  }
+
+  /** One blocking finding's continuation cells — the carrier's three, absent ones omitted. */
+  static #blockerRowOf(finding: RoundFinding): BlockerRow {
+    return {
+      ...(finding.section === undefined ? {} : { section: finding.section }),
+      ...(finding.line === undefined ? {} : { line: finding.line }),
+      ...(finding.summary === undefined ? {} : { summary: finding.summary }),
     };
   }
 

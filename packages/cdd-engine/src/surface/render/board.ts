@@ -23,20 +23,21 @@
 // document's name / version / status and the line's rounds; a wave row is its label, its task
 // scope, its marker and its rounds; the branch row is its state and its rounds. A line's round
 // tokens are composed HERE (the display site): each verb's succeeding rounds merge into ONE
-// token, every failed attempt expands into its own, and the three appends — `+N` findings, the
-// downgrade note, `notes +M` — ride the token they belong to, in that order.
+// token, every failed attempt expands into its own, and the two appends — the downgrade note
+// and `notes +M` — ride the token they belong to, in that order. The graded findings count is
+// NOT one of them: it has a named column of its own, printed once as the header.
 //
 // The three render attachments, each with a named input:
 //   · the tree fact block (`BoardFacts`) — the orphan drafts, the crashed rounds and the
 //     standing refusal, each already read by the ledger / refusal layer;
-//   · the artifact observation set (`ArtifactObservation[]`) — the default face prints the
-//     ANOMALOUS rounds only, `--artifacts` prints every observation with its round coordinate;
+//   · the artifact observation set (`ArtifactObservation[]`) — `standard` prints the ANOMALOUS
+//     rounds only, `full` prints every observation with its round coordinate;
 //   · the charter's phase rows (`BoardPhase[]`) — the program board's own cells.
 //
-// Two display switches, and neither judges: `--notes` opens the folded note bodies the default
-// keeps as a count, `--artifacts` opens the whole artifact inventory.
+// One depth axis, and it judges nothing: `BoardDetail` is `brief` · `standard` · `full`, and a
+// renderer reads it as the question "how much of this tree does the reader get".
 //
-// Module-level exports are the types, the two display values and the class — zero bare
+// Module-level exports are the types, the default depth value and the class — zero bare
 // functions.
 
 import {
@@ -57,7 +58,7 @@ import {
   Run,
 } from "../../run/index.ts";
 import type { ArtifactRead } from "../../run/ledger/artifact-reads.ts";
-import type { BoardProgramWords, PhaseCellKey, Words } from "../words/words.ts";
+import type { Words } from "../words/words.ts";
 import type { RouteRenderer } from "./route.ts";
 
 /** The label column of the board's row block — `  ` plus the label padded to this width.
@@ -85,16 +86,19 @@ const PHASE_TITLE_MAX = 60;
  *  cells follow (an unexpected verb appends after these, never dropped). */
 const VERB_ORDER: readonly string[] = ["implement", "review", "branch-review", "fix"];
 
-/** What the board PRINTS — the two switches, and nothing it judges. */
+/** What the board PRINTS — one depth axis, and nothing it judges. */
 export interface BoardDisplay {
-  /** Open the folded child-note bodies (`--notes`). */
-  readonly notes: boolean;
-  /** Print the whole artifact inventory (`--artifacts`). */
-  readonly artifacts: boolean;
+  /** The depth the reader asked for: `brief` (the conclusion line and the contract rows),
+   *  `standard` (the default face — every row, the anomalous artifact rows) or `full` (the
+   *  node board's note bodies and every artifact observation). */
+  readonly detail: BoardDetail;
 }
 
-/** The folded default — no note bodies, the anomalous artifact rows only. */
-export const FOLDED_BOARD: BoardDisplay = { notes: false, artifacts: false };
+/** The one depth axis — three named stops, never a pair of booleans. */
+export type BoardDetail = "brief" | "standard" | "full";
+
+/** The folded default — the standard face. */
+export const FOLDED_BOARD: BoardDisplay = { detail: "standard" };
 
 /** The board's whole input: the tree's identity plus the fact cells one round-layer read
  *  produced. */
@@ -257,7 +261,7 @@ export class BoardView {
       rows.push(this.#docRow(charter, display, charter.doc?.name.length ?? 0));
     }
     rows.push(BLANK);
-    for (const phase of value.phases ?? []) rows.push(this.#phaseRow(phase, display));
+    for (const phase of value.phases ?? []) rows.push(this.#phaseRow(phase));
     const seat =
       charter === undefined
         ? []
@@ -344,28 +348,14 @@ export class BoardView {
     return `  ${head}${tokens === "" ? "" : `  ${tokens}`}`.trimEnd();
   }
 
-  /** One program-board phase row — `phase <slug>  <status>   <cells>   title: <title>`. The
-   *  cells print in the table's declared order with its declared join, and a cell whose line
-   *  carries no round prints nothing rather than an empty key. */
-  #phaseRow(phase: BoardPhase, display: BoardDisplay): string {
+  /** One program-board phase row — `phase <slug>  <status>   title: <title>`. The cells the
+   *  table carries per column are not composed here in this wave: the row prints its slug,
+   *  its status word and its title annotation, and the columns arrive with the table. */
+  #phaseRow(phase: BoardPhase): string {
     const program = this.#words.boardWords().program;
     const status = phase.status ?? program.pending;
-    const bodies: Partial<Record<PhaseCellKey, string>> = {};
-    for (const cell of phase.cells) bodies[cell.key] = this.#tokensOf(cell.rounds, display);
-    const parts: string[] = [];
-    for (const key of program.cells) {
-      const body = key === "wave" ? this.#waveCell(phase, program) : (bodies[key] ?? "");
-      if (body !== "") parts.push(`${key} ${body}`);
-    }
-    const tail = parts.length === 0 ? "" : `${CELL_GAP}${parts.join(program.join)}`;
     const title = this.#titleNote(phase.title, program.title);
-    return `  ${program.phase} ${phase.slug}  ${status}${tail}${title}`;
-  }
-
-  /** The phase row's wave cell — the phase's first derived wave label plus the ellipsis the
-   *  table declares; a phase that derived no wave prints no wave cell. */
-  #waveCell(phase: BoardPhase, program: BoardProgramWords): string {
-    return phase.wave === null ? "" : program.wave.replace("{label}", phase.wave);
+    return `  ${program.phase} ${phase.slug}  ${status}${title}`;
   }
 
   /** The phase row's title annotation — trimmed, and cut to the declared ceiling with an
@@ -402,7 +392,7 @@ export class BoardView {
           this.#token(
             verb,
             `${round.cycle}${this.#attemptSuffix(round)}`,
-            this.#failureMark(round, passed),
+            this.#failedMark(),
             [round],
             display,
           ),
@@ -412,9 +402,9 @@ export class BoardView {
     return tokens.join(this.#words.capsuleSeparator());
   }
 
-  /** One token — `{verb} {body} {mark}` followed by its three appends in their fixed order:
-   *  the graded findings count (`+N`), the downgrade note, and the child's `notes +M` segment
-   *  whose bodies print only under `--notes` (the count never moves with the switch). */
+  /** One token — `{verb} {body} {mark}` followed by its two appends in their fixed order: the
+   *  downgrade note, then the child's `notes +M` segment, whose bodies print only at
+   *  `--detail full` (the count never moves with the depth). */
   #token(
     verb: string,
     body: string,
@@ -424,16 +414,15 @@ export class BoardView {
   ): string {
     const tokens = this.#words.boardWords().tokens;
     const count = (value: number): string => tokens.count.replace("{count}", String(value));
-    const findings = run.reduce((total, round) => total + round.findings, 0);
     const notes = run.flatMap((round) => round.regrade ?? []);
     const note = notes.length === 0 ? "" : ` ${notes.join(REGRADE_NOTE_SEPARATOR)}`;
     const noteRows = run.flatMap((round) => round.notes);
-    const bodies = display.notes
-      ? noteRows.map((row) => `${REGRADE_NOTE_SEPARATOR}${displayReason(row)}`).join("")
-      : "";
+    const bodies = noteRows.map((row) => `${REGRADE_NOTE_SEPARATOR}${displayReason(row)}`).join("");
     const segment =
-      noteRows.length === 0 ? "" : ` ${tokens.notes} ${count(noteRows.length)}${bodies}`;
-    return `${verb} ${body} ${mark}${findings === 0 ? "" : count(findings)}${note}${segment}`;
+      display.detail !== "full" || noteRows.length === 0
+        ? ""
+        : ` ${tokens.notes} ${count(noteRows.length)}${bodies}`;
+    return `${verb} ${body} ${mark}${note}${segment}`;
   }
 
   /** One round's re-dispatch superscript — an `a1` never appears. */
@@ -442,23 +431,20 @@ export class BoardView {
     return this.#words.boardWords().tokens.attempts.replace("{attempt}", String(round.attempt));
   }
 
-  /** One failed attempt's mark — `✗→✓` when the SAME cycle's next attempt completed, `✗`
-   *  otherwise: recovery reads exactly that one edge, and a later cycle's success is
-   *  historical. */
-  #failureMark(round: BoardRound, passed: readonly BoardRound[]): string {
-    const recovered = passed.some(
-      (other) => other.cycle === round.cycle && other.attempt === round.attempt + 1,
-    );
-    return recovered ? this.#judgement().recovered : this.#judgement().failed;
+  /** One failed attempt's mark — the judgement family's failure glyph. A recovered attempt
+   *  reads as a failure here: the glyph answers "did this round's carrier pass", and the
+   *  cycle's later success is the next token's own fact. */
+  #failedMark(): string {
+    return this.#words.boardWords().tokens.judgement.failed;
   }
 
-  /** The three judgement glyphs. */
-  #judgement(): Readonly<{ passed: string; failed: string; recovered: string }> {
+  /** The two judgement glyphs. */
+  #judgement(): Readonly<{ passed: string; failed: string }> {
     return this.#words.boardWords().tokens.judgement;
   }
 
-  /** The board's `art:` block — the anomalous rounds by default, every observed round under
-   *  `--artifacts` (each naming its `(cycle, attempt)` coordinate). */
+  /** The board's `art:` block — the anomalous rounds at `standard`, every observed round at
+   *  `full` (each naming its `(cycle, attempt)` coordinate). */
   #artifactRows(
     observed: readonly ArtifactObservation[],
     display: BoardDisplay,
@@ -466,13 +452,14 @@ export class BoardView {
     const rows: string[] = [];
     for (const observation of observed) {
       const anomaly = BoardView.#anomalous(observation.read);
-      if (!display.artifacts && !anomaly) continue;
-      const coordinate = display.artifacts
-        ? ` · ${this.#words
-            .artifactWords()
-            .coordinate.replace("{cycle}", String(observation.cycle))
-            .replace("{attempt}", String(observation.attempt))}`
-        : "";
+      if (display.detail !== "full" && !anomaly) continue;
+      const coordinate =
+        display.detail === "full"
+          ? ` · ${this.#words
+              .artifactWords()
+              .coordinate.replace("{cycle}", String(observation.cycle))
+              .replace("{attempt}", String(observation.attempt))}`
+          : "";
       const words = this.#words.artifactWords();
       const head = `  ${words.label.padEnd(LABEL_WIDTH)}${observation.line}${words.join}${observation.kind}${coordinate}${words.gap}${this.#words.artifactState(BoardView.#stateOf(observation.read))}`;
       rows.push(head, ...this.#artifactFacts(observation.read));

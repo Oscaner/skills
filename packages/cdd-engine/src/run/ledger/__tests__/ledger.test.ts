@@ -934,6 +934,48 @@ describe("the crashed rounds", () => {
     ).toEqual(["contract-violation"]);
   });
 
+  it("partitions the seven stop words into two families, and reads the record's own stop word", () => {
+    const { ledger } = fixture();
+    const words = [
+      "child-exit",
+      "spawn-failure",
+      "over-budget",
+      "stalled",
+      "signal",
+      "round-blocked",
+      "contract-violation",
+    ] as const satisfies readonly StopWord[];
+    // The partition is TOTAL and two-valued: five interruptions, two rulings, no third family
+    // and no word left over.
+    const died = words.filter((word) => Ledger.familyOf(word) === "died");
+    const blocked = words.filter((word) => Ledger.familyOf(word) === "blocked");
+    expect(died).toEqual(["child-exit", "spawn-failure", "over-budget", "stalled", "signal"]);
+    expect(blocked).toEqual(["round-blocked", "contract-violation"]);
+    expect([...died, ...blocked].sort()).toEqual([...words].sort());
+    // The record's own stop word: the `end` column first, `completed` excluded…
+    const ended = (cause: EndedCause, over: Partial<RoundRecord> = {}): RoundRecord =>
+      record({
+        end: { cause, logPath: "round.log", logTail: { kind: "tail", lines: [] } },
+        ...over,
+      });
+    expect(Ledger.stopWordOf(ended("stalled"))).toBe("stalled");
+    // …then the first hard violation, and NULL for a round that ran to its end clean: the
+    // board's `blockers` cell needs that null, since `contract-violation` would read a healthy
+    // round as a ruling.
+    expect(Ledger.stopWordOf(ended("completed", { violations: [hard("round-blocked")] }))).toBe(
+      "round-blocked",
+    );
+    expect(Ledger.stopWordOf(record({}))).toBeNull();
+    expect(Ledger.stopWordOf(record({ verdict: verdict(true) }))).toBeNull();
+    // The one crash read keeps its answer for a crashed record — the family of that word is
+    // the same partition read from the other side.
+    expect(
+      ledger
+        .crashedOf([ended("signal", { violations: [hard("signal")] })])
+        .map((cell) => cell.cause),
+    ).toEqual(["signal"]);
+  });
+
   it("maps a cause from outside the closed set to the record side's own refusal word", () => {
     const { ledger } = fixture();
     const causeOf = (words: readonly string[]): StopWord | undefined =>

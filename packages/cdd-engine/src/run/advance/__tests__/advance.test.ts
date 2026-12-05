@@ -1023,12 +1023,130 @@ describe("the declared failures", () => {
       status: null,
       title: "spec",
     });
+    // The dispatched round wrote no carrier of its own (the child writes that file), so the
+    // read face answers `unreadable` — "could not read" is its own conclusion, never a zero.
     expect(spec?.rounds).toEqual([
-      { op: "review", cycle: 1, attempt: 1, passed: true, findings: 0, notes: [] },
+      {
+        op: "review",
+        cycle: 1,
+        attempt: 1,
+        passed: true,
+        findings: { kind: "unreadable" },
+        blockers: { kind: "unreadable" },
+        blockerRows: [],
+        notes: [],
+      },
     ]);
     // The branch line is a row of its own, and a node board groups no phase.
     expect(board.rows.filter((row) => row.kind === "branch")).toHaveLength(1);
     expect(board.phases).toEqual([]);
+  });
+
+  it("reads the board's findings and blockers cells round by round", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    /** One carrier on the phase-spec line, as the child would have written it. */
+    const carrier = (name: string, value: unknown): void => {
+      writeFileSync(
+        path.join(fx.repo, ".kairos/cdd/p9", name),
+        `${JSON.stringify(value, null, 2)}\n`,
+      );
+    };
+    // c1: a review round whose carrier holds three graded findings, two of them blocking —
+    // the two cells count DIFFERENT things from one read.
+    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 1, attempt: 1 });
+    carrier("phase-spec-review-1.c1.json", {
+      status: "CHANGES_REQUESTED",
+      findings: [
+        { severity: "blocker", section: "§2", line: 31, summary: "the first one" },
+        { severity: "blocker", summary: "the second one" },
+        { severity: "warn", summary: "a warning" },
+      ],
+    });
+    // c2: a fix round a ruling stopped — `round-blocked` is booked as the round's hard
+    // violation, and the family is read off that STOP WORD, never the op.
+    fx.ledger.recordRound("phase-spec", {
+      op: "fix",
+      cycle: 2,
+      attempt: 1,
+      violations: [{ grade: "hard", cause: "round-blocked", message: "the carrier refused" }],
+    });
+    // c3: a fix round that stopped on a hard `contract-violation` — the other ruling word.
+    fx.ledger.recordRound("phase-spec", {
+      op: "fix",
+      cycle: 3,
+      attempt: 1,
+      violations: [{ grade: "hard", cause: "contract-violation", message: "refused" }],
+    });
+    // c4: a round whose carrier is not on the tree — the read answers `unreadable`, and the
+    // unknown is never read as a zero.
+    fx.ledger.recordRound("phase-spec", { op: "fix", cycle: 4, attempt: 1 });
+    // c5: a clean review round, carrier present and empty — `0`, the neighbour arm of c4.
+    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 5, attempt: 1 });
+    carrier("phase-spec-review-5.c5.json", { status: "APPROVED", findings: [] });
+
+    const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
+    expect(board.kind).toBe("board");
+    if (board.kind !== "board") return;
+    const row = board.rows.find(
+      (entry): entry is Extract<BoardRow, { kind: "doc" }> =>
+        entry.kind === "doc" && entry.line === "phase-spec",
+    );
+    const rounds = row?.rounds ?? [];
+    expect(rounds.map((round) => round.cycle)).toEqual([1, 2, 3, 4, 5]);
+    // c1: a count, and the blocking rows projected in the carrier's own order.
+    expect(rounds[0]?.findings).toEqual({ kind: "count", n: 3 });
+    expect(rounds[0]?.blockers).toEqual({ kind: "count", n: 2 });
+    expect(rounds[0]?.blockerRows).toEqual([
+      { section: "§2", line: 31, summary: "the first one" },
+      { summary: "the second one" },
+    ]);
+    // c2 / c3: both ruling words, both ops, one state.
+    expect(rounds[1]?.blockers).toEqual({ kind: "held" });
+    expect(rounds[2]?.blockers).toEqual({ kind: "held" });
+    // c4: the unreadable arm, on both cells.
+    expect(rounds[3]?.findings).toEqual({ kind: "unreadable" });
+    expect(rounds[3]?.blockers).toEqual({ kind: "unreadable" });
+    // c5: read and clean — a count of zero and a clear round, never `?`.
+    expect(rounds[4]?.findings).toEqual({ kind: "count", n: 0 });
+    expect(rounds[4]?.blockers).toEqual({ kind: "clear" });
+    expect(rounds[4]?.blockerRows).toEqual([]);
+  });
+
+  it("caps the blocking rows at three and keeps the carrier's order", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 1, attempt: 1 });
+    writeFileSync(
+      path.join(fx.repo, ".kairos/cdd/p9", "phase-spec-review-1.c1.json"),
+      `${JSON.stringify(
+        {
+          status: "CHANGES_REQUESTED",
+          findings: [
+            { severity: "blocker", summary: "first" },
+            { severity: "blocker", summary: "second" },
+            { severity: "blocker", summary: "third" },
+            { severity: "blocker", summary: "fourth" },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
+    expect(board.kind).toBe("board");
+    if (board.kind !== "board") return;
+    const row = board.rows.find(
+      (entry): entry is Extract<BoardRow, { kind: "doc" }> =>
+        entry.kind === "doc" && entry.line === "phase-spec",
+    );
+    // The count is the whole set; the rows are the declared ceiling, in carrier order.
+    expect(row?.rounds[0]?.blockers).toEqual({ kind: "count", n: 4 });
+    expect(row?.rounds[0]?.blockerRows.map((entry) => entry.summary)).toEqual([
+      "first",
+      "second",
+      "third",
+    ]);
   });
 
   it("composes a program row from the phase's own board read", () => {
@@ -1118,8 +1236,19 @@ describe("the declared failures", () => {
       (row): row is Extract<BoardRow, { kind: "doc" }> =>
         row.kind === "doc" && row.line === "phase-spec",
     );
+    // The dispatched round wrote no carrier of its own (the child does), so the read face
+    // answers `unreadable` — "could not read" is its own conclusion, never a zero.
     expect(docRow?.rounds).toEqual([
-      { op: "review", cycle: 1, attempt: 1, passed: true, findings: 0, notes: [] },
+      {
+        op: "review",
+        cycle: 1,
+        attempt: 1,
+        passed: true,
+        findings: { kind: "unreadable" },
+        blockers: { kind: "unreadable" },
+        blockerRows: [],
+        notes: [],
+      },
     ]);
   });
 });

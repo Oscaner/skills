@@ -19,9 +19,11 @@
 //   · `inFlight` — the held report, the takeover hints, the fourth state's clause cells, the
 //                  two corrupt shapes, the lock rows and the three recovery sentences;
 //   · `summary`  — the capsule's summary cell: the fix round's disposition counts;
-//   · `board`    — the progress markers and the two legend tails (one template, two scopes),
-//                  the three section titles, the tree fact block and the preview's `reads:`
-//                  row;
+//   · `board`    — the progress markers and the two legend tails (one progress template, two
+//                  scopes: the node board adds the judgement explanations and the fix note),
+//                  the three section titles, the tree fact block, the six display columns and
+//                  their names, the conclusion segment's two cells, the two absence glyphs,
+//                  the interruption family's advice table and the preview's `reads:` row;
 //   · `artifacts`— the `art:` row: its label, its joins, the coordinate form, the four state
 //                  words (`ok` · `absent` · `misplaced` · `invalid`, one per artifact read
 //                  state) and the continuation labels the BOARD prints;
@@ -53,6 +55,7 @@ import type {
   RowStation,
   SkipReason,
 } from "../../run/gate/preflight.ts";
+import type { StopWord } from "../../run/ledger/ledger.ts";
 
 // ---------------------------------------------------------------------------
 // capsule
@@ -300,42 +303,77 @@ export interface ProgressWords {
   /** The current wave's ROW annotation (`← <annotation>`) — a different word from the
    *  legend's scope, so the two cells can never be read as one. */
   readonly annotation: string;
-  /** The legend tail's ONE template — the three markers and the scope word filled in. */
+  /** The progress line's ONE template — the three markers and the scope word filled in. Both
+   *  boards print this line; only the node board adds the judgement and the fix note. */
   readonly legend: string;
+  /** One explanation per JUDGEMENT glyph — the node board's legend only. The progress glyphs
+   *  answer "how far", these answer "did it pass", so they are a second sentence family, not
+   *  a second spelling of `markers`. */
+  readonly judgement: Readonly<Record<"passed" | "failed", string>>;
+  /** The node board's one sentence about the fix round: its carrier declares no findings, so
+   *  a clean `findings` cell on a fix-only row is a zero, never an absence. Said once in the
+   *  legend rather than repeated per row. */
+  readonly fixNote: string;
 }
 
-/** One round token's vocabulary — the judgement glyph column and its three appends. */
+/** One round token's vocabulary — the judgement glyph column and its two appends. */
 export interface BoardTokenWords {
-  /** The three judgement glyphs: a completed round, a failed attempt, a recovered one. */
-  readonly judgement: Readonly<Record<"passed" | "failed" | "recovered", string>>;
+  /** The two judgement glyphs a review segment can carry: its carrier holds no blocking
+   *  finding, or it does. Completion is the progress family's word (`✔` / `▶` / `○`), never
+   *  this one. */
+  readonly judgement: Readonly<Record<"passed" | "failed", string>>;
   /** The re-dispatch superscript (`a{attempt}`) — `attempt === 1` prints none of it. */
   readonly attempts: string;
-  /** A count cell (`+{count}`) — the graded findings and the note rows share the template. */
+  /** A count cell (`+{count}`) — the note rows' segment is its only surviving filler: the
+   *  graded findings count moved to its own named column and carries no `+`. */
   readonly count: string;
   /** The folded note segment's word (`notes +M`). */
   readonly notes: string;
 }
 
-/** One cell key a phase row can print — the line it summarises. */
-export type PhaseCellKey = "spec" | "plan" | "wave" | "branch";
+/** The SUB-ROW keys — one per line a phase row summarises. This is the second vocabulary:
+ *  it names which child line a cell describes (`spec` / `plan` / `branch`) and never which
+ *  display column it prints in. */
+export type PhaseCellKey = "spec" | "plan" | "branch";
 
-/** The program board's row cells — the phase label, its status fallback, the wave cell, the
- *  title annotation, and the cell order with its ONE join. */
+/** One display column of the two boards' shared table — the header's own vocabulary. */
+export type BoardColumn = "phase" | "status" | "provenance" | "rounds" | "findings" | "blockers";
+
+/** The program board's row words — the phase label, the title annotation, the six display
+ *  columns with their ONE name each, and the join between two of those columns. */
 export interface BoardProgramWords {
   readonly phase: string;
   readonly title: string;
-  /** The phase's wave cell — the derived wave label plus the ellipsis that stands for the
-   *  phase's further waves (`W1…`). */
-  readonly wave: string;
   /** The status a phase row prints when its document declares none. */
   readonly pending: string;
-  /** The phase row's cell ORDER — the frozen face prints the wave cell between `plan` and
-   *  `branch`, never last. */
-  readonly cells: readonly PhaseCellKey[];
-  /** The join between two of those cells — the row's own separator, never a note
+  /** One display name per column — the header row's ONE home, printed once per screen so a
+   *  cell below it prints a bare value. */
+  readonly columns: Readonly<Record<BoardColumn, string>>;
+  /** The column ORDER — the shared table's sequence, read by both boards' header. */
+  readonly cells: readonly BoardColumn[];
+  /** The SUB-ROW order a phase row's cells follow — `spec` → `plan` → `branch`, the second
+   *  vocabulary beside `cells`. Declared with the display columns so a reader of the table can
+   *  tell which words name a column and which name a child line. */
+  readonly subRows: readonly PhaseCellKey[];
+  /** The join between two of those columns — the row's own separator, never a note
    *  composer's. */
   readonly join: string;
 }
+
+/** The two absence glyphs of the boards — one conclusion each: a value whose carrier could
+ *  not be read (`?`), and a row that carries no value at all (`—`). Two conclusions, two
+ *  bytes; neither borrows the other. */
+export interface BoardAbsenceWords {
+  readonly unreadable: string;
+  readonly none: string;
+}
+
+/** The `died:` family's recovery advice — one sentence per INTERRUPTION word, closed over the
+ *  five stop words that mean "the round was cut off". The `blocked:` family carries none: a
+ *  round a ruling stopped is a result, and advice on a result reads as an accident. */
+export type DiedAdviceWords = Readonly<
+  Record<Exclude<StopWord, "round-blocked" | "contract-violation">, string>
+>;
 
 /** The board family. */
 export interface BoardWords {
@@ -343,6 +381,13 @@ export interface BoardWords {
   readonly titles: Readonly<Record<"graph" | "waveBoard" | "progress", string>>;
   readonly progress: ProgressWords;
   readonly facts: BoardFactWords;
+  /** The conclusion segment's two cells — the `brief` face's one line, and the words the
+   *  `blockers` column shares (one word, one fact, two places on the board). */
+  readonly conclusion: Readonly<Record<"current" | "blockers", string>>;
+  /** The two absence glyphs — see `BoardAbsenceWords`. */
+  readonly absence: BoardAbsenceWords;
+  /** The interruption family's advice, one sentence per word. */
+  readonly diedAdvice: DiedAdviceWords;
   /** The document lines' label words — a phase specification and a single specification are
    *  both the `spec` line. */
   readonly lines: Readonly<Record<"overall" | "spec" | "plan", string>>;
@@ -371,7 +416,7 @@ export interface ArtifactWords {
   readonly label: string;
   /** The row's own cells' join (`<line> · <kind>`). */
   readonly join: string;
-  /** The coordinate a `--artifacts` row ends its head with. */
+  /** The coordinate an observed round's row ends its head with (`--detail full`). */
   readonly coordinate: string;
   /** The gap between the head and the state word. */
   readonly gap: string;
@@ -555,9 +600,17 @@ export const WORDS = {
        *  legend's scope word: the two cells are different facts of the same board, so one
        *  word cannot serve both. */
       annotation: "in-flight",
-      /** The legend tail's ONE template — `{done}` / `{current}` / `{pending}` are the
-       *  declared markers and `{scope}` is the board's own scope word. */
+      /** The legend tail's ONE progress template — `{done}` / `{current}` / `{pending}` are
+       *  the declared markers and `{scope}` is the board's own scope word. */
       legend: "progress: {done} done · {current} {scope} · {pending} pending",
+      /** The judgement glyphs' explanations — the second sentence family on the same line,
+       *  because the same screen carries both. */
+      judgement: {
+        passed: "review — no blocking finding",
+        failed: "review — blocking findings",
+      },
+      /** Said once, on the node board's legend: a fix carrier declares no findings. */
+      fixNote: "fix rounds carry no findings",
     },
     facts: {
       /** The orphan row's join is an em dash — the record has no round, so the name and the
@@ -568,6 +621,22 @@ export const WORDS = {
       crashed: { label: "crashed:", join: " · " },
     },
     reads: { label: "reads:", orphanDrafts: " · orphan drafts: ", join: " · " },
+    /** The conclusion segment's two cells — `current:` names the row, `blockers:` counts its
+     *  blocking round. The second word is the `blockers` column's too: one word, one fact. */
+    conclusion: { current: "current:", blockers: "blockers:" },
+    /** The two absence glyphs — a value that could not be read, a row that has none. */
+    absence: { unreadable: "?", none: "—" },
+    /** The interruption family's advice — one sentence per word, five words, no more. */
+    diedAdvice: {
+      "child-exit":
+        "the child exited before it wrote a carrier — read its log, then re-run the round",
+      "spawn-failure":
+        "the child never started — check the harness command and the plugin install, then re-run",
+      "over-budget":
+        "the round ran past its budget — narrow the task or split the wave, then re-run",
+      stalled: "the round stopped making progress — read its log, then re-run it",
+      signal: "the host signalled the round — read its log, then re-run it",
+    },
     /** The document lines' own words. */
     lines: { overall: "overall", spec: "spec", plan: "plan" },
     /** The absence a row prints rather than a cell it never had. */
@@ -577,19 +646,27 @@ export const WORDS = {
     states: { closed: "closed", open: "open" },
     /** One round token's vocabulary. */
     tokens: {
-      judgement: { passed: "✓", failed: "✗", recovered: "✗→✓" },
+      judgement: { passed: "✓", failed: "✗" },
       attempts: "a{attempt}",
       count: "+{count}",
       notes: "notes",
     },
-    /** The program board's row cells — the order and the join included, so a renderer
-     *  fills a layout instead of choosing one. */
+    /** The two boards' shared table — one display name per column, printed once as the
+     *  header; every cell beneath it is a bare value. */
     program: {
       phase: "phase",
       title: "title:",
-      wave: "{label}…",
       pending: "Pending",
-      cells: ["spec", "plan", "wave", "branch"],
+      columns: {
+        phase: "phase",
+        status: "status",
+        provenance: "version/tasks/wave",
+        rounds: "rounds",
+        findings: "findings",
+        blockers: "blockers",
+      },
+      cells: ["phase", "status", "provenance", "rounds", "findings", "blockers"],
+      subRows: ["spec", "plan", "branch"],
       join: " · ",
     },
   },
@@ -899,15 +976,26 @@ export class Words {
     return WORDS.board;
   }
 
-  /** One board's legend tail — the ONE template, filled from the declared markers and that
-   *  board's scope word. */
+  /** One board's legend tail — the ONE progress template filled from the declared markers
+   *  and that board's scope word; the node board then appends the two judgement glyphs'
+   *  explanations and the one fix sentence. The wave board carries the progress glyphs alone
+   *  (it prints no round), so the two scopes differ by more than the scope word here and the
+   *  declared rows say which glyphs each one explains. */
   legendTail(scope: "board" | "graph"): string {
     const progress = WORDS.board.progress;
-    return progress.legend
+    const base = progress.legend
       .replace("{done}", progress.markers.done)
       .replace("{current}", progress.markers.current)
       .replace("{pending}", progress.markers.pending)
       .replace("{scope}", progress.scopes[scope]);
+    if (scope !== "board") return base;
+    const judgement = WORDS.board.tokens.judgement;
+    return [
+      base,
+      `${judgement.passed} ${progress.judgement.passed}`,
+      `${judgement.failed} ${progress.judgement.failed}`,
+      progress.fixNote,
+    ].join(WORDS.capsule.separator);
   }
 
   /** The current wave's row annotation (`← <word>`) — never the legend's scope word. */

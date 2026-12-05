@@ -332,18 +332,23 @@ describe("the shells — three actions and no fourth", () => {
     expect(projectCalls).toHaveLength(1);
   });
 
-  it("board: the two display switches are handed down as the flags' own values", async () => {
+  it("board: the one depth flag is handed down as its own value, `standard` when absent", async () => {
     const calls: RunCalls = { advance: [], preview: [] };
     const report = new RecordingReporter();
     const run = {
       boardOf: async () => ({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }),
     } as unknown as Run;
     const shell = new BoardCommand({ run, typeOf: () => "plan", report });
-    await shell.run(parsed({ commandPath: "board", args: { notes: "true" } }));
-    const outcome = report.outcomes[0]?.outcome;
-    expect(outcome?.kind).toBe("board-entry");
-    if (outcome?.kind !== "board-entry") return;
-    expect(outcome.display).toEqual({ notes: true, artifacts: false });
+    // The declared default: an absent flag is `standard`, never a derived depth.
+    await shell.run(parsed({ commandPath: "board" }));
+    // …and each declared value arrives unchanged.
+    await shell.run(parsed({ commandPath: "board", args: { detail: "full" } }));
+    await shell.run(parsed({ commandPath: "board", args: { detail: "brief" } }));
+    const displays = report.outcomes
+      .map((entry) => entry.outcome)
+      .filter((outcome) => outcome.kind === "board-entry")
+      .map((outcome) => (outcome.kind === "board-entry" ? outcome.display : null));
+    expect(displays).toEqual([{ detail: "standard" }, { detail: "full" }, { detail: "brief" }]);
     void calls;
   });
 

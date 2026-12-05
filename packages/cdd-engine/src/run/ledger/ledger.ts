@@ -264,8 +264,21 @@ export interface BranchLine {
   readonly reviewed: ReviewedIdentity | null;
 }
 
-/** One crashed round's cell — the board's `crashed:` line takes its cells from here. */
+/** One booked round AS ITS ROW HOLDS IT — the record and the line the row is keyed by. The
+ *  line is the ledger's row identity (a wave's `tasks-<ids>`, a document word, `branch`),
+ *  never a cell of the record: the persisted record's shape is frozen, so a row label can
+ *  only come from the row container. */
+export interface NodeRound {
+  readonly line: string;
+  readonly record: RoundRecord;
+}
+
+/** One crashed round's cell — the board's `died:` / `blocked:` rows take their cells here. */
 export interface CrashedRound {
+  /** The row this round belongs to — the line word the ledger keys the row by. The board
+   *  prints its OWN label for it (`spec` · `wave W2` · `branch` · `overall`); this value
+   *  spells no byte, and it is what keeps two rounds at one coordinate on two rows apart. */
+  readonly line: string;
   readonly op: RoundOp;
   readonly cycle: number;
   readonly attempt: number;
@@ -273,6 +286,9 @@ export interface CrashedRound {
    *  stopped, else the FIRST hard violation's cause, both folded to the closed set. A reader
    *  of this cell needs no assertion — the closed word IS the answer. */
   readonly cause: StopWord;
+  /** The family that stop word belongs to, read through `familyOf` — the ONE partition, taken
+   *  here so no face reads the word table's advice without knowing whether advice applies. */
+  readonly family: RoundFamily;
 }
 
 /** One artifact observation — a review round's sidecar, its carrier and its read. */
@@ -441,36 +457,47 @@ export class Ledger {
     return [...(Ledger.rowOf(this.read(), line)?.rounds ?? [])];
   }
 
-  /** Every booked round of one document, flattened in row order — the ONE collector the
-   *  crash read takes its input from, so no reader re-walks the rows itself. */
-  nodeRecordsOf(document: LedgerDocument | null): readonly RoundRecord[] {
-    return (document?.waves ?? []).flatMap((row) => row.rounds ?? []);
+  /** Every booked round of one document with the line its row is keyed by, flattened in row
+   *  order — the ONE collector the crash read takes its input from, so no reader re-walks the
+   *  rows itself and no record has to carry a line cell it must not persist. */
+  nodeRecordsOf(document: LedgerDocument | null): readonly NodeRound[] {
+    return (document?.waves ?? []).flatMap((row) =>
+      (row.rounds ?? []).map((record) => ({
+        line: RoundIdentity.lineWordOfRowKey(row.wave),
+        record,
+      })),
+    );
   }
 
-  /** The crashed rounds as cells, one per round identity, in `(cycle, attempt)` order: a
-   *  round crashed when its verdict withheld the target action AND at least one violation is
-   *  HARD. The cause is read in ONE order — the record's own `end.cause` first (`completed` is
-   *  not a stop word, so only a round that really stopped answers here), then the FIRST hard
-   *  violation in the round's own record order. Both ends pass the same total map, so this
-   *  accessor prints the closed vocabulary and never an `as` assertion. The order is not
-   *  exchangeable: the board's `crashed:` row and the capsule's `reason:` cell take their word
-   *  from this one rule. */
-  crashedOf(records: readonly RoundRecord[]): readonly CrashedRound[] {
+  /** The crashed rounds as cells, one per round identity — `(row, op, cycle, attempt)` — in
+   *  `(cycle, attempt, row, op)` order: a round crashed when its verdict withheld the target
+   *  action AND at least one violation is HARD. The cause is read in ONE order — the record's
+   *  own `end.cause` first (`completed` is not a stop word, so only a round that really stopped
+   *  answers here), then the FIRST hard violation in the round's own record order. Both ends
+   *  pass the same total map, so this accessor prints the closed vocabulary and never an `as`
+   *  assertion. The order is not exchangeable: the board's `died:` / `blocked:` rows and the
+   *  capsule's `reason:` cell take their word from this one rule. */
+  crashedOf(records: readonly NodeRound[]): readonly CrashedRound[] {
     const seen = new Set<string>();
     const cells: CrashedRound[] = [];
-    const ordered = [...records].sort(
-      (left, right) => left.cycle - right.cycle || left.attempt - right.attempt,
-    );
-    for (const record of ordered) {
+    for (const node of [...records].sort(Ledger.#cellOrder)) {
+      const { line, record } = node;
       if (record.verdict.targetAction || !record.violations.some(Ledger.#hard)) continue;
-      const key = `${record.op}\u0000${record.cycle}\u0000${record.attempt}`;
+      // The dedupe key is the round's identity WITH its row — `(row, op, cycle, attempt)`, the
+      // shape `run/ledger/identity.ts#RoundIdentity` declares. A key without the row folds two
+      // rows' rounds at one coordinate into one cell, and then the board cannot say which row
+      // it lost.
+      const key = `${line}\u0000${record.op}\u0000${record.cycle}\u0000${record.attempt}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      const cause = Ledger.#stopWordOf(record);
       cells.push({
+        line,
         op: record.op,
         cycle: record.cycle,
         attempt: record.attempt,
-        cause: Ledger.#stopWordOf(record),
+        cause,
+        family: Ledger.familyOf(cause),
       });
     }
     return cells;
@@ -967,6 +994,25 @@ export class Ledger {
   /** Whether one violation is HARD — the crash predicate's one cell. */
   static #hard(violation: RoundViolation): boolean {
     return violation.grade === "hard";
+  }
+
+  /** The tree-level cell order — `(cycle, attempt, row, op)`: the round's own sequence first,
+   *  then the row and the verb by their own bytes. The last two are what make two rows holding
+   *  the SAME coordinate answer a stable order instead of a tie the board cannot break. */
+  static #cellOrder(left: NodeRound, right: NodeRound): number {
+    return (
+      left.record.cycle - right.record.cycle ||
+      left.record.attempt - right.record.attempt ||
+      Ledger.#compare(left.line, right.line) ||
+      Ledger.#compare(left.record.op, right.record.op)
+    );
+  }
+
+  /** Two cells compared by their own bytes — code-unit order, never a locale's: the board's
+   *  order may not move with the machine that prints it. */
+  static #compare(left: string, right: string): number {
+    if (left === right) return 0;
+    return left < right ? -1 : 1;
   }
 
   /** The stop word of one crashed round — the ONE read of the order above. A record whose

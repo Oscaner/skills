@@ -76,6 +76,8 @@ import {
   Ledger,
   type LedgerDocument,
   type LedgerOptions,
+  type NodeRound,
+  type RoundFamily,
   type RoundRecord,
   type WaveLine,
 } from "./ledger/ledger.ts";
@@ -266,7 +268,9 @@ export type {
   DocLine,
   Drift,
   LedgerDocument,
+  NodeRound,
   ReviewedIdentity,
+  RoundFamily,
   RoundRecord,
   WaveLine,
 };
@@ -572,7 +576,9 @@ export type BoardRow =
 export interface BoardFacts {
   /** The workspace names no record claims. */
   readonly orphans: readonly string[];
-  /** The crashed rounds, in `(cycle, attempt)` order. */
+  /** The stopped rounds, in `(cycle, attempt, row, op)` order — each cell already carries the
+   *  row it belongs to and the family its stop word falls in, so a face reads it and decides
+   *  nothing. */
   readonly crashed: readonly CrashedRound[];
   /** The tree-level refusal as THIS workspace sees it (a tree fact, never a round's). */
   readonly refusal: RefusalState;

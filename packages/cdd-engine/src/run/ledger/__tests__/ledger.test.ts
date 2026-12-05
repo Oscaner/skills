@@ -35,6 +35,7 @@ import { RoundIdentity } from "../identity.ts";
 import {
   type EndedCause,
   Ledger,
+  type NodeRound,
   type RoundLogTail,
   type RoundRecord,
   type RoundViolation,
@@ -450,11 +451,14 @@ describe("the frozen progress document", () => {
       // One fold, every reader: the crash read walks the same records rather than meeting a
       // container it cannot index.
       const nodeRecords = ledger.nodeRecordsOf(ledger.read());
-      expect(nodeRecords.map((record) => `${record.op}${record.cycle}`)).toEqual([
+      expect(nodeRecords.map((entry) => `${entry.record.op}${entry.record.cycle}`)).toEqual([
         "implement1",
         "review1",
         "review2",
       ]);
+      // The collector hands each record WITH its row, so the crash read can name the line a
+      // cell belongs to without the record persisting a label.
+      expect(nodeRecords.map((entry) => entry.line)).toEqual(["tasks-1", "tasks-1", "tasks-1"]);
       expect(ledger.crashedOf(nodeRecords)).toEqual([]);
     }
   });
@@ -892,35 +896,80 @@ describe("the crashed rounds", () => {
     ...over,
   });
 
+  /** One collector entry — the record WITH the row it was booked on, the shape
+   *  `nodeRecordsOf` hands the crash read. */
+  const node = (entry: RoundRecord, line = "tasks-1"): NodeRound => ({ line, record: entry });
+
   it("yields one cell per crashed round identity, with the first hard cause", () => {
     const { ledger } = fixture();
     const crashed = record({
       violations: [hard("contract-violation"), { grade: "hard", cause: "graph", message: "x" }],
     });
-    expect(ledger.crashedOf([crashed])).toEqual([
-      { op: "implement", cycle: 1, attempt: 1, cause: "contract-violation" },
+    expect(ledger.crashedOf([node(crashed)])).toEqual([
+      {
+        line: "tasks-1",
+        op: "implement",
+        cycle: 1,
+        attempt: 1,
+        cause: "contract-violation",
+        family: "blocked",
+      },
     ]);
-    // One identity booked twice is still one cell.
-    expect(ledger.crashedOf([crashed, crashed])).toHaveLength(1);
+    // One identity booked twice is still one cell, on one row.
+    expect(ledger.crashedOf([node(crashed), node(crashed)])).toHaveLength(1);
     // A soft-only failure is bookkeeping, never a crash.
     expect(
       ledger.crashedOf([
-        record({ violations: [{ grade: "soft", cause: "contract-violation", message: "x" }] }),
+        node(
+          record({ violations: [{ grade: "soft", cause: "contract-violation", message: "x" }] }),
+        ),
       ]),
     ).toEqual([]);
     // A completed round is not a crash whatever it booked.
-    expect(ledger.crashedOf([record({ verdict: verdict(true), violations: [hard("x")] })])).toEqual(
-      [],
-    );
+    expect(
+      ledger.crashedOf([node(record({ verdict: verdict(true), violations: [hard("x")] }))]),
+    ).toEqual([]);
   });
 
-  it("orders the cells by the round sequence, not by write order", () => {
+  it("keeps two rows at ONE coordinate apart, and names the row each cell belongs to", () => {
+    const { ledger } = fixture();
+    // The unit the tree-level read counts is `(row, op, cycle, attempt)`: the same coordinate
+    // recorded on two rows is TWO cells, and a key without the row would swallow one of them
+    // while leaving the board unable to say which row it lost.
+    const cells = ledger.crashedOf([
+      node(record({ violations: [hard("round-blocked")] }), "tasks-1,2"),
+      node(record({ violations: [hard("round-blocked")] }), "tasks-3"),
+    ]);
+    expect(cells).toHaveLength(2);
+    expect(cells.map((cell) => cell.line)).toEqual(["tasks-1,2", "tasks-3"]);
+    // The row rides the COLLECTOR too: one document's rounds come back with the line they were
+    // booked on, so no record has to persist a label.
+    ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    ledger.recordRound("branch", { op: "review", cycle: 1 });
+    expect(ledger.nodeRecordsOf(ledger.read()).map((entry) => entry.line)).toEqual([
+      "tasks-1",
+      "branch",
+    ]);
+  });
+
+  it("orders the cells by the round sequence, then by the row and the verb", () => {
     const { ledger } = fixture();
     const cells = ledger.crashedOf([
-      record({ cycle: 2, violations: [hard("a")] }),
-      record({ cycle: 1, violations: [hard("b")] }),
+      node(record({ cycle: 2, violations: [hard("a")] })),
+      node(record({ cycle: 1, violations: [hard("b")] })),
     ]);
     expect(cells.map((cell) => cell.cycle)).toEqual([1, 2]);
+    // Two rows holding the SAME coordinate answer a stable order — the row's own bytes break
+    // the tie — so two renders of one document print the same sequence.
+    const same = (): readonly string[] =>
+      ledger
+        .crashedOf([
+          node(record({ violations: [hard("round-blocked")] }), "tasks-10"),
+          node(record({ violations: [hard("round-blocked")] }), "tasks-2"),
+        ])
+        .map((cell) => cell.line);
+    expect(same()).toEqual(["tasks-10", "tasks-2"]);
+    expect(same()).toEqual(same());
   });
 
   it("reads the record's OWN end first, and falls back only when it says `completed`", () => {
@@ -932,24 +981,33 @@ describe("the crashed rounds", () => {
       });
     // The recorded word is the answer — the first hard violation does not get a second vote.
     expect(
-      ledger.crashedOf([ended("over-budget", { violations: [hard("round-blocked")] })]),
-    ).toEqual([{ op: "implement", cycle: 1, attempt: 1, cause: "over-budget" }]);
+      ledger.crashedOf([node(ended("over-budget", { violations: [hard("round-blocked")] }))]),
+    ).toEqual([
+      {
+        line: "tasks-1",
+        op: "implement",
+        cycle: 1,
+        attempt: 1,
+        cause: "over-budget",
+        family: "died",
+      },
+    ]);
     // A stopped round whose violation names a different word still answers its own ending.
     expect(
       ledger
-        .crashedOf([ended("spawn-failure", { violations: [hard("contract-violation")] })])
+        .crashedOf([node(ended("spawn-failure", { violations: [hard("contract-violation")] }))])
         .map((cell) => cell.cause),
     ).toEqual(["spawn-failure"]);
     // `completed` is not a stop word: the record side's first refusal answers instead.
     expect(
       ledger
-        .crashedOf([ended("completed", { violations: [hard("round-blocked")] })])
+        .crashedOf([node(ended("completed", { violations: [hard("round-blocked")] }))])
         .map((cell) => cell.cause),
     ).toEqual(["round-blocked"]);
     // A record with no `end` column (an older engine's row) falls back the same way.
     expect(
       ledger
-        .crashedOf([record({ violations: [hard("contract-violation")] })])
+        .crashedOf([node(record({ violations: [hard("contract-violation")] }))])
         .map((cell) => cell.cause),
     ).toEqual(["contract-violation"]);
   });
@@ -972,6 +1030,13 @@ describe("the crashed rounds", () => {
     expect(died).toEqual(["child-exit", "spawn-failure", "over-budget", "stalled", "signal"]);
     expect(blocked).toEqual(["round-blocked", "contract-violation"]);
     expect([...died, ...blocked].sort()).toEqual([...words].sort());
+    // Every cell carries the family of its own word — the read side's projection of the ONE
+    // partition, so a face never re-decides whether advice applies.
+    for (const word of words) {
+      expect(ledger.crashedOf([node(record({ violations: [hard(word)] }))])[0]?.family).toBe(
+        Ledger.familyOf(word),
+      );
+    }
     // The record's own stop word: the `end` column first, `completed` excluded…
     const ended = (cause: EndedCause, over: Partial<RoundRecord> = {}): RoundRecord =>
       record({
@@ -991,7 +1056,7 @@ describe("the crashed rounds", () => {
     // the same partition read from the other side.
     expect(
       ledger
-        .crashedOf([ended("signal", { violations: [hard("signal")] })])
+        .crashedOf([node(ended("signal", { violations: [hard("signal")] }))])
         .map((cell) => cell.cause),
     ).toEqual(["signal"]);
   });
@@ -999,7 +1064,7 @@ describe("the crashed rounds", () => {
   it("maps a cause from outside the closed set to the record side's own refusal word", () => {
     const { ledger } = fixture();
     const causeOf = (words: readonly string[]): StopWord | undefined =>
-      ledger.crashedOf([record({ violations: words.map((word) => hard(word)) })])[0]?.cause;
+      ledger.crashedOf([node(record({ violations: words.map((word) => hard(word)) }))])[0]?.cause;
     // Every declared word passes through, including the three termination causes.
     for (const word of [
       "round-blocked",

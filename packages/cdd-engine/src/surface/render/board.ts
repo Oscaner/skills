@@ -29,8 +29,9 @@
 // column of its own, so it appears exactly once per row.
 //
 // The three render attachments, each with a named input:
-//   · the tree fact block (`BoardFacts`) — the orphan drafts, the crashed rounds and the
-//     standing refusal, each already read by the ledger / refusal layer;
+//   · the tree fact block (`BoardFacts`) — the orphan drafts, the TWO stop-word rows (the
+//     interruption family, whose cells carry their advice, and the ruling family, whose cells
+//     do not) and the standing refusal, each already read by the ledger / refusal layer;
 //   · the artifact observation set (`ArtifactObservation[]`) — `standard` prints the ANOMALOUS
 //     rounds only, `full` prints every observation with its round coordinate;
 //   · the charter's phase rows (`BoardPhase[]`) — the program board's own cells.
@@ -65,6 +66,8 @@ import {
   Run,
 } from "../../run/index.ts";
 import type { ArtifactRead } from "../../run/ledger/artifact-reads.ts";
+import { RoundIdentity } from "../../run/ledger/identity.ts";
+import type { RoundFamily } from "../../run/ledger/ledger.ts";
 import type { Words } from "../words/words.ts";
 import type { RouteRenderer } from "./route.ts";
 
@@ -197,10 +200,10 @@ export class BoardView {
     return `${HEADER}: ${value.slug}`;
   }
 
-  /** The tree fact block — occupancy, orphans, crashed rounds, the standing refusal. The
+  /** The tree fact block — occupancy, orphans, the two stop-word rows, the standing refusal. The
    *  block is set off from the document rows by one blank column whenever it carries more
    *  than the free occupancy sentence: a held or corrupt lock, a lock carrier whose record is
-   *  gone, an orphan, a crashed round or a standing refusal each open the block, so the
+   *  gone, an orphan, a stopped round or a standing refusal each open the block, so the
    *  reader sees where the facts end. The depth is judged PER ROW, never per reader: the
    *  occupancy row is a contract row (`in-flight:` prints at every depth), while the
    *  observation rows below it are the fact block, which `brief` folds away. */
@@ -222,13 +225,8 @@ export class BoardView {
       const row = this.#words.boardWords().facts.orphan;
       rows.push(`  ${row.label} ${orphan}${row.join}${row.unowned}`);
     }
-    if (facts.crashed.length > 0) {
-      const row = this.#words.boardWords().facts.crashed;
-      const tokens = facts.crashed.map(
-        (crashed) => `${crashed.op} ${crashed.cycle}·a${crashed.attempt} ${crashed.cause}`,
-      );
-      rows.push(`  ${row.label} ${tokens.join(row.join)}`);
-    }
+    rows.push(...this.#crashRows(value, "died"));
+    rows.push(...this.#crashRows(value, "blocked"));
     rows.push(...this.#refusalRows(facts.refusal));
     const more =
       held ||
@@ -236,6 +234,20 @@ export class BoardView {
       facts.crashed.length > 0 ||
       facts.refusal.kind !== "absent";
     return more ? [...rows, BLANK] : rows;
+  }
+
+  /** One stop-word family's row — the cells of exactly that family, each naming the row it
+   *  belongs to. Zero cells print NO row: the family is absent, never an empty label. The row
+   *  word, the join and the cell's own shape come from the words layer, and the advice a
+   *  `died:` cell carries is that table's too, so this face composes no byte of its own. */
+  #crashRows(value: BoardValue, family: RoundFamily): readonly string[] {
+    const cells = value.facts.crashed.filter((cell) => cell.family === family);
+    if (cells.length === 0) return [];
+    const row = this.#words.boardWords().facts[family];
+    const tokens = cells.map((cell) =>
+      this.#words.boardCrashCell(this.#rowLabelOf(value, cell.line), cell),
+    );
+    return [`  ${row.label} ${tokens.join(row.join)}`];
   }
 
   /** The occupancy row — the holder's identity, the corrupt shapes, the `carrier-only` word
@@ -363,11 +375,44 @@ export class BoardView {
   }
 
   /** One document line's label — the line's DOC-KIND word: a phase specification and a
-   *  single specification are both the `spec` line on a board. */
+   *  single specification are both the `spec` line on a board, and the branch line keeps its
+   *  own word (it is no document kind). ONE read: the document rows and the tree fact block's
+   *  cells both print what this answers, so a row and its own cells cannot name it twice. */
   #labelOf(line: string): string {
     const kind = reviewKindOf(Run.docTypeOf(line));
     const lines = this.#words.boardWords().lines;
+    if (kind === "branch") return line;
     return kind === "overall" || kind === "plan" ? lines[kind] : lines.spec;
+  }
+
+  /** One row's label, read off its line word — the ONE mapping for every row a fact cell can
+   *  name: a document line through `#labelOf`, a wave line through its ordinal in this board's
+   *  own wave rows, the branch line as its own word. A wave's line word (`tasks-1,2`) only
+   *  carries its member set; the `W<n>` a reader sees is the row's position. A wave the plan no
+   *  longer holds prints no row above, so its label falls back to its own task set rather than
+   *  borrowing a document's word. */
+  #rowLabelOf(value: BoardValue, line: string): string {
+    const known = this.#waveLabelsOf(value).get(line);
+    if (known !== undefined) return known;
+    const tasks = RoundIdentity.taskIdsOfWord(line);
+    if (tasks.length === 0) return this.#labelOf(line);
+    return `${this.#words.boardWords().lines.wave} {${tasks.join(",")}}`;
+  }
+
+  /** The printed label of every wave row, keyed by its line word — the SAME read the row table
+   *  below prints, so a wave row and a fact cell naming it cannot spell two labels. */
+  #waveLabelsOf(value: BoardValue): ReadonlyMap<string, string> {
+    const waves = value.rows.filter(
+      (row): row is Extract<BoardRow, { kind: "wave" }> => row.kind === "wave",
+    );
+    return new Map(waves.map((row, at) => [row.line, this.#waveLabelOf(at)]));
+  }
+
+  /** The `W<n>` label of the wave row at one position — the ONE derivation of that ordinal,
+   *  read by the row table and by the fact block's cells alike. The row word itself
+   *  (`tasks-<ids>`) only carries the member set. */
+  #waveLabelOf(at: number): string {
+    return `${this.#words.boardWords().lines.wave} W${at + 1}`;
   }
 
   /** One row per recorded wave line, as CELLS — the label names the wave, the state cell is
@@ -391,8 +436,8 @@ export class BoardView {
       ];
     }
     const markers = this.#words.boardWords().progress.markers;
-    return waves.map((row, index) => ({
-      label: `${this.#words.boardWords().lines.wave} W${index + 1}`,
+    return waves.map((row, at) => ({
+      label: this.#waveLabelOf(at),
       state: row.closed ? markers.done : row.frontier ? markers.current : markers.pending,
       provenance: `{${row.tasks.join(",")}}`,
       rounds: this.#roundsCell(row.rounds, display, true),

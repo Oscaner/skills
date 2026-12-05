@@ -176,6 +176,18 @@ const branchRow = (
 /** The tree's empty fact block. */
 const NO_FACTS: BoardFacts = { orphans: [], crashed: [], refusal: { kind: "absent" } };
 
+/** One tree-level stopped round — the cell the ledger's crash read answers, row and family
+ *  included. The default is the interruption family on the first wave line. */
+const crashCell = (over: Partial<CrashedRound> = {}): CrashedRound => ({
+  line: "tasks-1",
+  op: "implement",
+  cycle: 1,
+  attempt: 1,
+  cause: "child-exit",
+  family: "died",
+  ...over,
+});
+
 /** One board value — the shape the round layer hands a board. */
 const boardValue = (over: Partial<BoardValue> = {}): BoardValue => ({
   slug: "p9",
@@ -885,36 +897,37 @@ describe("the board", () => {
     expect(strip(rows)).toEqual(strip(board.render(boardValue())));
   });
 
-  it("prints the orphan and crashed facts between the occupancy row and the document rows", () => {
-    const crashed: CrashedRound = {
-      op: "implement",
-      cycle: 2,
-      attempt: 1,
-      cause: "child-exit",
-    };
+  it("prints the orphan and the interruption row between the occupancy row and the document rows", () => {
+    const died = crashCell({ op: "implement", cycle: 2, attempt: 1 });
     const rows = board.render(
       boardValue({
-        rows: [docRow("plan")],
-        facts: { ...NO_FACTS, orphans: ["draft.json"], crashed: [crashed] },
+        rows: [waveRow([1]), docRow("plan")],
+        facts: { ...NO_FACTS, orphans: ["draft.json"], crashed: [died] },
       }),
     );
     const body = rows.join("\n");
+    const diedRow = WORDS.board.facts.died;
     expect(body).toContain("orphan: draft.json — no recorded round owns it");
-    expect(body).toContain("crashed: implement 2·a1 child-exit");
+    // The cell names ITS OWN row first, then the round's four cells, then the family's advice.
+    expect(body).toContain(
+      `  ${diedRow.label} wave W1 · implement 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
+    );
+    // The retired word: no byte of the board says `crashed` any more.
+    expect(body).not.toContain("crashed");
     const clean = board.render(boardValue({ rows: [docRow("plan")] })).join("\n");
     expect(clean).not.toContain("orphan:");
-    expect(clean).not.toContain("crashed:");
-    // The orphan row sits above the crashed row, and both above the document rows.
+    expect(clean).not.toContain(diedRow.label);
+    // The orphan row sits above the stop-word row, and both above the document rows.
     const index = (needle: string): number => rows.findIndex((row) => row.includes(needle));
     expect(index("in-flight:")).toBeLessThan(index("orphan:"));
-    expect(index("orphan:")).toBeLessThan(index("crashed:"));
-    expect(index("crashed:")).toBeLessThan(index("plan"));
+    expect(index("orphan:")).toBeLessThan(index(diedRow.label));
+    expect(index(diedRow.label)).toBeLessThan(index("plan"));
     // A fact block carrying MORE than the occupancy row is set off from the table by one blank
     // column; the occupancy row alone shares the block with it. The table opens on its header
     // row, so the document rows sit one line further down than the block's own rows.
-    expect(rows[index("crashed:") + 1]).toBe("");
-    expect(cellsOf(rows[index("crashed:") + 2] ?? "")).toEqual(HEADER_CELLS);
-    expect(rows[index("crashed:") + 3]).toContain("plan");
+    expect(rows[index(diedRow.label) + 1]).toBe("");
+    expect(cellsOf(rows[index(diedRow.label) + 2] ?? "")).toEqual(HEADER_CELLS);
+    expect(rows[index(diedRow.label) + 3]).toContain("plan");
     const occupancyOnly = board.render(
       boardValue({
         rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }, docRow("plan")],
@@ -923,6 +936,138 @@ describe("the board", () => {
     expect(occupancyOnly[2]).toContain("in-flight:");
     expect(cellsOf(occupancyOnly[3] ?? "")).toEqual(HEADER_CELLS);
     expect(occupancyOnly[4]).toContain("plan");
+  });
+
+  it("splits the tree-level cells into the two families, each with its own word", () => {
+    const facts = WORDS.board.facts;
+    const rows = board.render(
+      boardValue({
+        rows: [docRow("overall"), waveRow([1]), docRow("single-spec")],
+        facts: {
+          ...NO_FACTS,
+          crashed: [
+            crashCell({ line: "tasks-1", op: "fix", cycle: 2, attempt: 1 }),
+            crashCell({
+              line: "single-spec",
+              op: "review",
+              cycle: 1,
+              attempt: 1,
+              cause: "contract-violation",
+              family: "blocked",
+            }),
+            crashCell({
+              line: "overall",
+              op: "review",
+              cycle: 3,
+              attempt: 1,
+              cause: "round-blocked",
+              family: "blocked",
+            }),
+          ],
+        },
+      }),
+    );
+    const index = (needle: string): number => rows.findIndex((row) => row.includes(needle));
+    // One word per family, each family ONE row: the interruption family's cell carries the
+    // sentence its word owns, and the ruling family's cells carry none.
+    expect(rows[index(facts.died.label)]).toBe(
+      `  ${facts.died.label} wave W1 · fix 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
+    );
+    const blocked = rows[index(facts.blocked.label)] ?? "";
+    // The cells arrive in the collector's order and each names its OWN row: a single
+    // specification prints `spec` (never `single-spec`) and the charter line prints `overall`.
+    expect(blocked).toBe(
+      `  ${facts.blocked.label} spec · review 1·a1 contract-violation · overall · review 3·a1 round-blocked`,
+    );
+    // Advice on a ruling would read a designed result as an accident: no tail, no em dash.
+    expect(blocked).not.toContain(" — ");
+    for (const sentence of Object.values(WORDS.board.diedAdvice)) {
+      expect(blocked).not.toContain(sentence);
+    }
+    // Exactly one row per family, in the block's own order (`died:` above `blocked:`).
+    expect(rows.filter((row) => row.includes(facts.died.label))).toHaveLength(1);
+    expect(rows.filter((row) => row.includes(facts.blocked.label))).toHaveLength(1);
+    expect(index(facts.died.label)).toBeLessThan(index(facts.blocked.label));
+    // The retired word appears nowhere on the board — not in the block, not elsewhere.
+    expect(rows.join("\n")).not.toContain("crashed");
+    // A line the board prints no row for still names itself: a wave the plan no longer holds
+    // prints its own task set, and the branch line prints its own word.
+    const unrowed = board
+      .render(
+        boardValue({
+          rows: [docRow("plan")],
+          facts: {
+            ...NO_FACTS,
+            crashed: [
+              crashCell({ line: "tasks-9", cause: "stalled" }),
+              crashCell({ line: "branch", op: "review", cause: "signal" }),
+            ],
+          },
+        }),
+      )
+      .join("\n");
+    expect(unrowed).toContain("died: wave {9} · implement 1·a1 stalled");
+    expect(unrowed).toContain("branch · review 1·a1 signal");
+  });
+
+  it("gives each interruption word its own sentence, and the two ruling words none", () => {
+    const diedWords = ["child-exit", "spawn-failure", "over-budget", "stalled", "signal"] as const;
+    const rendered = diedWords.map((cause) => {
+      const rows = board.render(
+        boardValue({
+          rows: [waveRow([1])],
+          facts: { ...NO_FACTS, crashed: [crashCell({ cause })] },
+        }),
+      );
+      return rows.find((row) => row.includes(WORDS.board.facts.died.label)) ?? "";
+    });
+    diedWords.forEach((cause, at) => {
+      expect(rendered[at]).toBe(
+        `  died: wave W1 · implement 1·a1 ${cause} — ${WORDS.board.diedAdvice[cause]}`,
+      );
+    });
+    // Five words, five sentences: one sentence serving two words would say the two accidents
+    // are one.
+    expect(new Set(rendered).size).toBe(diedWords.length);
+    for (const cause of ["round-blocked", "contract-violation"] as const) {
+      const rows = board.render(
+        boardValue({
+          rows: [waveRow([1])],
+          facts: { ...NO_FACTS, crashed: [crashCell({ cause, family: "blocked" })] },
+        }),
+      );
+      const row = rows.find((line) => line.includes(WORDS.board.facts.blocked.label)) ?? "";
+      // The cell ends at its cause: no third field, and no sentence borrowed from the other
+      // family's table.
+      expect(row).toBe(`  blocked: wave W1 · implement 1·a1 ${cause}`);
+      for (const sentence of Object.values(WORDS.board.diedAdvice)) {
+        expect(row).not.toContain(sentence);
+      }
+    }
+  });
+
+  it("names every cell's row, so two rows at one coordinate are told apart", () => {
+    // Two waves whose `fix 1·a1` both ended `round-blocked`: the coordinate is identical, so
+    // only the row label says which wave stopped. One merged cell is the old key's answer.
+    const cell = (line: string): CrashedRound =>
+      crashCell({ line, op: "fix", cause: "round-blocked", family: "blocked" });
+    const rows = board.render(
+      boardValue({
+        rows: [waveRow([1]), waveRow([2])],
+        facts: { ...NO_FACTS, crashed: [cell("tasks-1"), cell("tasks-2")] },
+      }),
+    );
+    const blocked = rows.find((row) => row.includes(WORDS.board.facts.blocked.label)) ?? "";
+    expect(blocked).toBe(
+      "  blocked: wave W1 · fix 1·a1 round-blocked · wave W2 · fix 1·a1 round-blocked",
+    );
+    // Two cells, each with its own row label — a single label would mean one was swallowed.
+    expect(blocked.split("round-blocked")).toHaveLength(3);
+    expect(blocked).toContain("wave W1");
+    expect(blocked).toContain("wave W2");
+    // The row table above prints those same two labels: one derivation, two faces.
+    expect(rows.filter((row) => cellsOf(row)[0] === "wave W1")).toHaveLength(1);
+    expect(rows.filter((row) => cellsOf(row)[0] === "wave W2")).toHaveLength(1);
   });
 
   it("opens the fact block on a standing dispatch — the held and corrupt shapes too", () => {
@@ -989,18 +1134,17 @@ describe("the board", () => {
   });
 
   it("folds the fact block, the artifact rows and the legend away on `brief`", () => {
-    // One tree carrying all three folded families: an orphan and a crashed round in the fact
+    // One tree carrying all three folded families: an orphan and a stopped round in the fact
     // block, a `! misplaced` observation in the artifact block, and the legend the standard
     // face closes on. `brief` keeps the header and the contract rows, nothing else of these.
-    const crashed: CrashedRound = {
-      op: "implement",
-      cycle: 2,
-      attempt: 1,
-      cause: "child-exit",
-    };
+    const died = crashCell({ op: "implement", cycle: 2, attempt: 1 });
     const value = boardValue({
-      rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }, docRow("phase-spec")],
-      facts: { ...NO_FACTS, orphans: ["draft.json"], crashed: [crashed] },
+      rows: [
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
+        waveRow([1]),
+        docRow("phase-spec"),
+      ],
+      facts: { ...NO_FACTS, orphans: ["draft.json"], crashed: [died] },
       observed: [
         observation({
           kind: "misplaced",
@@ -1011,7 +1155,7 @@ describe("the board", () => {
     });
     const brief = board.render(value, { detail: "brief" }).join("\n");
     const standard = board.render(value).join("\n");
-    for (const folded of ["orphan:", "crashed:", "art:", "progress:"]) {
+    for (const folded of ["orphan:", "died:", "art:", "progress:"]) {
       expect(brief, folded).not.toContain(folded);
       expect(standard, folded).toContain(folded);
     }

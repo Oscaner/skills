@@ -2632,6 +2632,10 @@ describe("the booked verdict", () => {
     expect(failed.result.round.verdict).toEqual({ treeClean: true, targetAction: false });
     const crashed = fx.ledger.crashedOf(fx.ledger.nodeRecordsOf(fx.ledger.read()));
     expect(crashed.map((row) => row.cause)).toContain("child-exit");
+    // The cell names the ROW the round was booked on — its coordinate alone would not say which
+    // line stopped, and two rows can hold one coordinate.
+    expect(crashed.map((row) => row.line)).toContain("tasks-1");
+    expect(crashed.map((row) => row.family)).toContain("died");
     // A failed round is no carrier: the line never reads as reviewed, let alone closed.
     expect(fx.lines.waveClosedAt("1")).toBe(false);
     expect(fx.lines.wavePhaseOf("1")).toBe("review");
@@ -2921,7 +2925,7 @@ describe("the round's recorded ending", () => {
     const record = booked(fx);
     expect(record).toBeDefined();
     if (record === undefined) return;
-    expect(stopped.face.stop?.cause).toBe(fx.ledger.crashedOf([record])[0]?.cause);
+    expect(stopped.face.stop?.cause).toBe(fx.ledger.crashedOf([{ line: "", record }])[0]?.cause);
   });
 
   it("leaves the stop cell unset on a round that ran to the end — the paired arm", async () => {
@@ -2954,7 +2958,7 @@ describe("the round's recorded ending", () => {
     const record = booked(fx);
     expect(record).toBeDefined();
     if (record === undefined) return;
-    expect(blocked.face.stop?.cause).toBe(fx.ledger.crashedOf([record])[0]?.cause);
+    expect(blocked.face.stop?.cause).toBe(fx.ledger.crashedOf([{ line: "", record }])[0]?.cause);
   });
 
   it("leaves the cell unset on a `completed` round the criterion refused — the success family", async () => {

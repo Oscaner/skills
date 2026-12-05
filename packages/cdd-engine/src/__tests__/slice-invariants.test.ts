@@ -588,7 +588,10 @@ interface BoardFactRow {
 
 const BOARD_FACT_ROWS: readonly BoardFactRow[] = [
   { cell: "orphans", word: () => WORDS.board.facts.orphan.label },
-  { cell: "crashed", word: () => WORDS.board.facts.crashed.label },
+  {
+    cell: "crashed",
+    word: () => `${WORDS.board.facts.died.label} ${WORDS.board.facts.blocked.label}`,
+  },
   { cell: "refusal", word: () => WORDS.refusal.token },
 ];
 

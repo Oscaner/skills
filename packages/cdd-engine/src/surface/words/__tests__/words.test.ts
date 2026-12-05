@@ -32,7 +32,7 @@ import {
   PRE_FLIGHT_REASONS,
   ROW_STATIONS,
 } from "../../../run/gate/preflight.ts";
-import { FIX_DISPOSITIONS_SUMMARY, WORDS, Words } from "../words.ts";
+import { type BoardFactRowWords, FIX_DISPOSITIONS_SUMMARY, WORDS, Words } from "../words.ts";
 
 /** The engine's `src` root — the scan set. */
 const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -336,32 +336,66 @@ describe("the board's fact block and artifact rows", () => {
   it("reads every label of the tree fact block", () => {
     expect(WORDS.board.facts.orphan.label).toBe("orphan:");
     expect(WORDS.board.facts.orphan.unowned).toBe("no recorded round owns it");
-    expect(WORDS.board.facts.crashed.label).toBe("crashed:");
+    // The one stop-word cell shape, and the two family rows it fills.
+    expect(WORDS.board.facts.round).toBe("{row} · {op} {cycle}·a{attempt} {cause}");
+    expect(WORDS.board.facts.advice).toBe(" — {advice}");
     expect(WORDS.board.reads.label).toBe("reads:");
     expect(WORDS.board.reads.orphanDrafts).toBe(" · orphan drafts: ");
     expect(WORDS.board.reads.join).toBe(" · ");
   });
 
-  it("composes each row with its OWN join — the two shipped lines, byte for byte", () => {
-    // The two rows do not share a join: the orphan row separates its name from the sentence
-    // with an em dash, the crashed row joins its tokens with a middle dot. A table holding
-    // one join for both would render one of these two lines wrong.
-    const { orphan, crashed } = WORDS.board.facts;
+  it("composes each row with its OWN join — the shipped lines, byte for byte", () => {
+    // The rows do not share a join: the orphan row separates its name from the sentence with
+    // an em dash, the two stop-word rows join their cells with a middle dot. A table holding
+    // one join for all three would render one of these lines wrong.
+    const { orphan, died, blocked } = WORDS.board.facts;
     expect(orphan.join).toBe(" — ");
-    expect(crashed.join).toBe(" · ");
+    expect(died.join).toBe(" · ");
+    expect(blocked.join).toBe(" · ");
     const orphanRow = (name: string): string =>
       `  ${orphan.label} ${name}${orphan.join}${orphan.unowned}`;
     expect(orphanRow("tasks-1-1.json")).toBe(
       "  orphan: tasks-1-1.json — no recorded round owns it",
     );
-    const crashedRow = (tokens: readonly string[]): string =>
-      `  ${crashed.label} ${tokens.join(crashed.join)}`;
-    expect(crashedRow(["implement 1·a1 child-exit", "review 2·a1 stalled"])).toBe(
-      "  crashed: implement 1·a1 child-exit · review 2·a1 stalled",
+    const familyRow = (row: BoardFactRowWords, cells: readonly string[]): string =>
+      `  ${row.label} ${cells.join(row.join)}`;
+    expect(familyRow(died, ["wave W1 · fix 2·a1 child-exit — read its log"])).toBe(
+      "  died: wave W1 · fix 2·a1 child-exit — read its log",
     );
-    // Zero crashed rounds render no line at all — the row is absent, never an empty label.
-    // That arm belongs to the renderer (the production function answers `[]`); this table
-    // owns only the join that composes a row which is present.
+    expect(
+      familyRow(blocked, ["spec · review 2·a1 round-blocked", "branch · fix 1·a1 stalled"]),
+    ).toBe("  blocked: spec · review 2·a1 round-blocked · branch · fix 1·a1 stalled");
+    // Zero cells render no line at all — the row is absent, never an empty label. That arm
+    // belongs to the renderer; this table owns only the join that composes a present row.
+  });
+
+  it("answers one stop word's advice, and null for a ruling", () => {
+    const words = new Words({ clock: pinnedClock() });
+    // Five words, five sentences — and the two ruling words answer no sentence, because advice
+    // on a designed result reads as an accident.
+    expect(words.diedAdviceOf("child-exit")).toBe(WORDS.board.diedAdvice["child-exit"]);
+    expect(words.diedAdviceOf("signal")).toBe(WORDS.board.diedAdvice.signal);
+    expect(words.diedAdviceOf("round-blocked")).toBeNull();
+    expect(words.diedAdviceOf("contract-violation")).toBeNull();
+    // The cell: one shape for both families, with the advice appended only where the ledger
+    // put the word in `died`.
+    const cell = {
+      line: "tasks-1",
+      op: "fix" as const,
+      cycle: 2,
+      attempt: 1,
+      cause: "child-exit" as const,
+      family: "died" as const,
+    };
+    expect(words.boardCrashCell("wave W1", cell)).toBe(
+      `wave W1 · fix 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
+    );
+    const blocked = {
+      ...cell,
+      cause: "round-blocked" as const,
+      family: "blocked" as const,
+    };
+    expect(words.boardCrashCell("spec", blocked)).toBe("spec · fix 2·a1 round-blocked");
   });
 
   it("reads the `art:` label and its four state words", () => {
@@ -393,7 +427,8 @@ describe("the board's fact block and artifact rows", () => {
   it("casts the artifact coordinate and the row's joins once", () => {
     expect(WORDS.artifacts.coordinate).toBe("c{cycle}·a{attempt}");
     expect(WORDS.artifacts.join).toBe(WORDS.capsule.separator);
-    expect(WORDS.board.facts.crashed.join).toBe(WORDS.capsule.separator);
+    expect(WORDS.board.facts.died.join).toBe(WORDS.capsule.separator);
+    expect(WORDS.board.facts.blocked.join).toBe(WORDS.capsule.separator);
     expect(WORDS.artifacts.gap).toBe("   ");
     expect(WORDS.artifacts.anomalyPrefix).toBe("! ");
   });

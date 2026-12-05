@@ -55,7 +55,7 @@ import type {
   RowStation,
   SkipReason,
 } from "../../run/gate/preflight.ts";
-import type { StopWord } from "../../run/ledger/ledger.ts";
+import type { CrashedRound, StopWord } from "../../run/ledger/ledger.ts";
 
 // ---------------------------------------------------------------------------
 // capsule
@@ -280,18 +280,25 @@ export interface BoardFactRowWords {
   readonly join: string;
 }
 
-/** The tree fact block. The two rows do NOT share a join — the orphan row separates its
- *  name from the sentence with an em dash and the crashed row joins its tokens with a
- *  middle dot — so each row declares its own byte. One join for both would change one of
- *  the two shipped board lines. */
+/** The tree fact block. The rows do NOT share a join — the orphan row separates its name
+ *  from the sentence with an em dash and the two stop-word rows join their cells with a
+ *  middle dot — so each row declares its own byte. One join for all three would change one
+ *  of the shipped board lines. */
 export interface BoardFactWords {
   /** `orphan: {name} — no recorded round owns it`. */
   readonly orphan: BoardFactRowWords & {
     /** The sentence an orphan draft's row ends with. */
     readonly unowned: string;
   };
-  /** `crashed: {token} · {token}`. */
-  readonly crashed: BoardFactRowWords;
+  /** `died: {cell} · {cell}` — the INTERRUPTION family: every cell carries its advice. */
+  readonly died: BoardFactRowWords;
+  /** `blocked: {cell} · {cell}` — the RULING family: a cell ends at its cause. */
+  readonly blocked: BoardFactRowWords;
+  /** The ONE cell shape the two rows share — `<row> · <op> <cycle>·a<attempt> <cause>`. The
+   *  rows differ only by the tail the `died:` family appends. */
+  readonly round: string;
+  /** That tail — ` — {advice}`, filled from `diedAdvice`. */
+  readonly advice: string;
 }
 
 /** The board's progress vocabulary — the glyphs, the two scopes, the row annotation and the
@@ -620,9 +627,12 @@ export const WORDS = {
       /** The orphan row's join is an em dash — the record has no round, so the name and the
        *  sentence are not two list cells. */
       orphan: { label: "orphan:", join: " — ", unowned: "no recorded round owns it" },
-      /** The crashed row joins its round tokens with a middle dot (a cause stays
-       *  space-separated inside a token, so the join never splits one). */
-      crashed: { label: "crashed:", join: " · " },
+      /** The two stop-word families, one row each. A cell stays space-separated inside itself,
+       *  so the join never splits one; the `died:` row's cells carry the advice tail below. */
+      died: { label: "died:", join: " · " },
+      blocked: { label: "blocked:", join: " · " },
+      round: "{row} · {op} {cycle}·a{attempt} {cause}",
+      advice: " — {advice}",
     },
     reads: { label: "reads:", orphanDrafts: " · orphan drafts: ", join: " · " },
     /** The conclusion segment's two cells — `current:` names the row, `blockers:` counts its
@@ -1007,6 +1017,32 @@ export class Words {
   /** The current wave's row annotation (`← <word>`) — never the legend's scope word. */
   currentWaveAnnotation(): string {
     return WORDS.board.progress.annotation;
+  }
+
+  /** One stop word's recovery advice, or null for a word the interruption table does not
+   *  hold. The table IS the closed set (`DiedAdviceWords`), so null means exactly the two
+   *  ruling words — but the FAMILY is not decided here: `run/ledger/ledger.ts#Ledger.familyOf`
+   *  is that one partition, and this accessor only answers the table's own read. */
+  diedAdviceOf(cause: StopWord): string | null {
+    const table: Readonly<Partial<Record<StopWord, string>>> = WORDS.board.diedAdvice;
+    return table[cause] ?? null;
+  }
+
+  /** One tree-level round cell — the shared `<row> · <op> <cycle>·a<attempt> <cause>` shape,
+   *  filled once, with the interruption family's advice appended where the ledger put the word
+   *  in `died`. The family is the LEDGER's answer (the one partition) and the sentence is this
+   *  table's: a `blocked` cell cannot print advice, and a `died` cell cannot print without one
+   *  unless the table itself lost the word. */
+  boardCrashCell(row: string, cell: CrashedRound): string {
+    const facts = WORDS.board.facts;
+    const shaped = facts.round
+      .replace("{row}", row)
+      .replace("{op}", cell.op)
+      .replace("{cycle}", String(cell.cycle))
+      .replace("{attempt}", String(cell.attempt))
+      .replace("{cause}", cell.cause);
+    const advice = cell.family === "died" ? this.diedAdviceOf(cell.cause) : null;
+    return advice === null ? shaped : shaped + facts.advice.replace("{advice}", advice);
   }
 
   /** The whole artifact family. */

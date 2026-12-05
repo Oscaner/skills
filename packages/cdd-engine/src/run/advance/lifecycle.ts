@@ -122,6 +122,7 @@ import type {
 import type {
   CrashedRound,
   EndedCause,
+  NodeRound,
   RoundDocGrowth,
   RoundEnd,
   RoundLogTail,
@@ -203,8 +204,9 @@ export interface DispatchFace {
    *  `round-blocked` refusal and the judge plane's unread conclusion). So the cell follows
    *  `failed`, never the ledger's "a hard entry exists" reading: ABSENT on every succeeded
    *  round, the `completed` round the criterion refused included — that round prints the
-   *  success shape, its refusal delivered by `targetAction` and the board's `crashed:` row, so
-   *  the success `reason:` row keeps its two cells instead of ending in the log's last line. */
+   *  success shape, its refusal delivered by `targetAction` and the board's `died:` / `blocked:`
+   *  rows, so the success `reason:` row keeps its two cells instead of ending in the log's last
+   *  line. */
   readonly stop?: { readonly cause: StopWord; readonly note: string };
   /** The round's carrier coordinate — the `handoff:` slot. Empty when the ledger answers no
    *  path for the record (a round that wrote no carrier, or a step wired without the read). */
@@ -349,13 +351,15 @@ export interface LifecycleLedger {
    *  carried read takes it). Absent leaves the slot with the empty coordinate rather than a
    *  path no writer produced. */
   readonly handoffOf?: (line: string, record: RoundRecord) => string;
-  /** The crashed rounds as cells — the SAME read the board's `crashed:` row takes, so one
-   *  record has ONE stop word. This cell delegates the whole fallback rule (the record's own
-   *  `end.cause` first, else the first HARD violation's cause, both through the one total map)
-   *  to `run/ledger/ledger.ts#Ledger#crashedOf`, and `#faceOf` only takes its answer: a step
-   *  that re-derived the word here would let the capsule's `reason:` row and the board print
-   *  two words for one ending. */
-  readonly crashedOf?: (records: readonly RoundRecord[]) => readonly CrashedRound[];
+  /** The crashed rounds as cells — the SAME read the board's `died:` / `blocked:` rows take,
+   *  so one record has ONE stop word. This cell delegates the whole fallback rule (the record's
+   *  own `end.cause` first, else the first HARD violation's cause, both through the one total
+   *  map) to `run/ledger/ledger.ts#Ledger#crashedOf`, and `#faceOf` only takes its answer: a
+   *  step that re-derived the word here would let the capsule's `reason:` row and the board
+   *  print two words for one ending. The input is the round WITH its row (`NodeRound`), because
+   *  the dedupe key and the cell's own label take the row along; this caller knows no label and
+   *  hands the empty one, which prints on no surface. */
+  readonly crashedOf?: (records: readonly NodeRound[]) => readonly CrashedRound[];
 }
 
 /** The step's reads and side-effect seams — every one of them is a fact the composition root
@@ -921,8 +925,8 @@ export class Lifecycle {
     // ONE predicate decides both failure-face cells: the stop cell is supplied iff the round
     // FAILED, never on the ledger's "a hard entry exists" reading — a `completed` round the
     // criterion refused is a succeeded round (its refusal rides `targetAction` and the board's
-    // `crashed:` row), so its `reason:` row keeps the success family's two cells instead of
-    // quoting the log's last free-text line as a conclusion.
+    // `died:` / `blocked:` rows), so its `reason:` row keeps the success family's two cells
+    // instead of quoting the log's last free-text line as a conclusion.
     const failed = Lifecycle.failedOf({ status, end });
     const stop = failed ? this.#stopOf(round, end) : undefined;
     return {
@@ -949,7 +953,11 @@ export class Lifecycle {
     round: RoundRecord,
     end: RoundEnd,
   ): { readonly cause: StopWord; readonly note: string } | undefined {
-    const crash = this.#ledger.crashedOf?.([round])[0];
+    // This call site answers ONE word and reads no label: the capsule's `reason:` row prints
+    // the cause alone, so the row cell stays empty rather than borrowing the board's. Only the
+    // board's own call (`Run#boardOf`) supplies real labels — and an empty label prints on no
+    // surface, because a cell only reaches one through that board call.
+    const crash = this.#ledger.crashedOf?.([{ line: "", record: round }])[0];
     if (crash === undefined) return undefined;
     return { cause: crash.cause, note: this.#reads.endNoteOf(end) };
   }

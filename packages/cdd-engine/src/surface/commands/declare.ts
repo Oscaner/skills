@@ -147,7 +147,7 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     flag: "--detail",
     type: "enum",
     values: ["brief", "standard", "full"],
-    help: "the board's depth — brief (the conclusion line and the contract rows) · standard (every row and the anomalous artifact rows, the default) · full (every artifact observation, plus the node board's note bodies)",
+    help: "the board's depth, one row family at a time — brief (the folded face: the header and the contract rows; the table, the stuck: section, the fact block, the artifact rows and the legend are omitted) · standard (every row, the stuck: section and the anomalous artifact rows, the default) · full (every artifact observation, plus the node board's note bodies)",
   },
   output: {
     flag: "--output",

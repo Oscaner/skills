@@ -1084,6 +1084,33 @@ describe("the declared failures", () => {
     // c5: a clean review round, carrier present and empty — `0`, the neighbour arm of c4.
     fx.ledger.recordRound("phase-spec", { op: "review", cycle: 5, attempt: 1 });
     carrier("phase-spec-review-5.c5.json", { status: "APPROVED", findings: [] });
+    // c6: BOTH conditions at once — a review round a ruling stopped AND a carrier that came
+    // back with a blocker. A legal round the tree produces, and the one round that pins the
+    // branch ORDER: the count is written first, so the reader is told this round RETURNED a
+    // blocker rather than that a ruling held it.
+    fx.ledger.recordRound("phase-spec", {
+      op: "review",
+      cycle: 6,
+      attempt: 1,
+      violations: [{ grade: "hard", cause: "round-blocked", message: "the door refused" }],
+    });
+    carrier("phase-spec-review-6.c6.json", {
+      status: "CHANGES_REQUESTED",
+      findings: [{ severity: "blocker", summary: "the one blocker" }],
+    });
+    // c7: c6 with its one finding demoted — nothing blocks the review any more, so the same
+    // stop word answers `held`. The two arms differ in ONE cell, which is what makes the
+    // order load-bearing rather than incidental.
+    fx.ledger.recordRound("phase-spec", {
+      op: "review",
+      cycle: 7,
+      attempt: 1,
+      violations: [{ grade: "hard", cause: "round-blocked", message: "the door refused" }],
+    });
+    carrier("phase-spec-review-7.c7.json", {
+      status: "CHANGES_REQUESTED",
+      findings: [{ severity: "warn", summary: "the one warning" }],
+    });
 
     const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
     expect(board.kind).toBe("board");
@@ -1093,7 +1120,7 @@ describe("the declared failures", () => {
         entry.kind === "doc" && entry.line === "phase-spec",
     );
     const rounds = row?.rounds ?? [];
-    expect(rounds.map((round) => round.cycle)).toEqual([1, 2, 3, 4, 5]);
+    expect(rounds.map((round) => round.cycle)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     // c1: a count, and the blocking rows projected in the carrier's own order. The flag says
     // the round COMPLETED (no hard violation), the blocking state says it returned blockers —
     // two readings off one record, neither derived from the other.
@@ -1114,6 +1141,10 @@ describe("the declared failures", () => {
     expect(rounds[4]?.findings).toEqual({ kind: "count", n: 0 });
     expect(rounds[4]?.blockers).toEqual({ kind: "clear" });
     expect(rounds[4]?.blockerRows).toEqual([]);
+    // c6: both branches apply — the count branch answers, because it is written first.
+    expect(rounds[5]?.blockers).toEqual({ kind: "count", n: 1 });
+    // c7: the same stopped review round with nothing blocking it — `held`, not `0`.
+    expect(rounds[6]?.blockers).toEqual({ kind: "held" });
   });
 
   it("caps the blocking rows at three and keeps the carrier's order", async () => {

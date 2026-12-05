@@ -88,9 +88,11 @@ const VERB_ORDER: readonly string[] = ["implement", "review", "branch-review", "
 
 /** What the board PRINTS — one depth axis, and nothing it judges. */
 export interface BoardDisplay {
-  /** The depth the reader asked for: `brief` (the conclusion line and the contract rows),
-   *  `standard` (the default face — every row, the anomalous artifact rows) or `full` (the
-   *  node board's note bodies and every artifact observation). */
+  /** The depth the reader asked for, stated by ROW FAMILY (which families the screen carries,
+   *  never which module folds them): `brief` keeps the header and the contract rows and folds
+   *  the table, the `stuck:` section, the fact block, the artifact rows and the legend;
+   *  `standard` is the default face — every row, the `stuck:` section and the anomalous
+   *  artifact rows; `full` adds the node board's note bodies and every artifact observation. */
   readonly detail: BoardDetail;
 }
 

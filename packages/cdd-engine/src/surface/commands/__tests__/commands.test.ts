@@ -251,6 +251,21 @@ describe("the declaration", () => {
       expect(Object.keys(row).sort()).not.toContain("reason");
     }
   });
+
+  it("describes the board's depth axis by row family, and names every depth it declares", () => {
+    const row = ARGV_CHANNEL.detail;
+    expect(row.type).toBe("enum");
+    const help = row.help;
+    // Every declared depth is named, read off the row's own `values`: a renamed stop cannot
+    // leave the sentence describing a face nobody can ask for.
+    for (const value of row.values) expect(help).toContain(`${value} (`);
+    // The sentence names the ROW FAMILIES a reader sees on the screen (the header, the
+    // contract rows, the table, the fact block, the artifact rows, the legend), never the
+    // module that prints them: an internal symbol is CamelCase or `#`-prefixed, and neither
+    // shape belongs on a face whose whole job is to describe the output.
+    expect(help.match(/\b[A-Za-z]*[A-Z][A-Za-z]*\b/g) ?? []).toEqual([]);
+    expect(help.includes("#")).toBe(false);
+  });
 });
 
 describe("the shells — three actions and no fourth", () => {

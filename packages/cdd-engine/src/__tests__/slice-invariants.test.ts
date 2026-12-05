@@ -29,11 +29,14 @@ import { Documents } from "../docs/index.ts";
 import * as invariants from "../docs/judging/invariants.ts";
 import { RULE_REGISTRY } from "../docs/judging/rules.ts";
 import { Env } from "../env/index.ts";
-import type { BoardFacts } from "../run/index.ts";
+import { Clock } from "../env/process/clock.ts";
+import type { BoardFacts, CrashedRound } from "../run/index.ts";
 import { Run } from "../run/index.ts";
 import { CLI_COMMANDS } from "../surface/commands/declare.ts";
 import { Cli } from "../surface/index.ts";
-import { WORDS } from "../surface/words/words.ts";
+import { type BoardValue, BoardView } from "../surface/render/board.ts";
+import { RouteRenderer } from "../surface/render/route.ts";
+import { WORDS, Words } from "../surface/words/words.ts";
 
 /** The engine's `src` root — every read below is relative to it. */
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -579,8 +582,11 @@ const RULE_REGISTRATION: Registration = {
   units: strategyRoster,
 };
 
-/** One board tree-fact cell and the word row that renders it. The three cells are the
- *  `BoardFacts` keys; the roster is type-checked against them, never a free list. */
+/** One board tree-fact ROW and the word that labels it. The cells are the `BoardFacts` keys,
+ *  so the roster is type-checked against them, never a free list — and one cell may print MORE
+ *  than one row: `crashed` prints `died:` and `blocked:`, so it answers two entries, one per
+ *  printed line. A single entry answering a joined string stands for neither row: emptying one
+ *  family's label would leave that string non-empty and the gate green. */
 interface BoardFactRow {
   readonly cell: keyof BoardFacts;
   readonly word: () => string;
@@ -588,10 +594,8 @@ interface BoardFactRow {
 
 const BOARD_FACT_ROWS: readonly BoardFactRow[] = [
   { cell: "orphans", word: () => WORDS.board.facts.orphan.label },
-  {
-    cell: "crashed",
-    word: () => `${WORDS.board.facts.died.label} ${WORDS.board.facts.blocked.label}`,
-  },
+  { cell: "crashed", word: () => WORDS.board.facts.died.label },
+  { cell: "crashed", word: () => WORDS.board.facts.blocked.label },
   { cell: "refusal", word: () => WORDS.refusal.token },
 ];
 
@@ -640,16 +644,55 @@ describe("deleting one unit costs exactly its own registration row", () => {
   });
 
   it("gives each board tree-fact cell its own word row", () => {
-    expect(BOARD_FACT_ROWS.map((row) => row.cell).sort()).toEqual([
+    // Every `BoardFacts` cell is answered by at least one entry — the roster's cells, read as a
+    // set, are the declared key set.
+    expect([...new Set(BOARD_FACT_ROWS.map((row) => row.cell))].sort()).toEqual([
       "crashed",
       "orphans",
       "refusal",
     ]);
     expect(unworded(BOARD_FACT_ROWS)).toEqual([]);
-    // The red arm: one word row dropped while its fact cell still stands names that cell.
+    // The red arm: ONE family's word emptied while its fact cell still stands names that cell.
+    // The split roster is what makes this arm red — the joined string it replaced stayed
+    // non-empty whenever the OTHER family's label survived.
+    const died = WORDS.board.facts.died.label;
     const missing = BOARD_FACT_ROWS.map((row) =>
-      row.cell === "crashed" ? { ...row, word: (): string => "" } : row,
+      row.word() === died ? { ...row, word: (): string => "" } : row,
     );
     expect(unworded(missing)).toEqual(["crashed"]);
+  });
+
+  it("answers one roster entry per stop-word row the board prints", () => {
+    // The `crashed` cell prints two rows, so the roster names two — and that count is read off a
+    // RENDERED board, never typed beside the roster: the fixture carries one cell in each family,
+    // so each entry's word must label exactly one printed row. A single entry answering a joined
+    // string labels no printed row at all.
+    const words = new Words({ clock: new Clock(() => 0) });
+    const crashed: readonly CrashedRound[] = [
+      { line: "branch", op: "implement", cycle: 1, attempt: 1, cause: "signal", family: "died" },
+      {
+        line: "branch",
+        op: "fix",
+        cycle: 1,
+        attempt: 1,
+        cause: "round-blocked",
+        family: "blocked",
+      },
+    ];
+    const value: BoardValue = {
+      slug: "p54",
+      rows: [],
+      facts: { orphans: [], crashed, refusal: { kind: "absent" } },
+      observed: [],
+    };
+    const printed = new BoardView(words, new RouteRenderer(words)).render(value);
+    const rosterWords = BOARD_FACT_ROWS.filter((row) => row.cell === "crashed").map((row) =>
+      row.word(),
+    );
+    // The roster's crash entries ARE the board's two family rows, in the block's printed order.
+    expect(rosterWords).toEqual([WORDS.board.facts.died.label, WORDS.board.facts.blocked.label]);
+    for (const word of rosterWords) {
+      expect(printed.filter((line) => line.startsWith(`  ${word} `))).toHaveLength(1);
+    }
   });
 });

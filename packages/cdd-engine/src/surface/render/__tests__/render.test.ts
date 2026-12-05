@@ -991,25 +991,41 @@ describe("the board", () => {
     expect(index(facts.died.label)).toBeLessThan(index(facts.blocked.label));
     // The retired word appears nowhere on the board — not in the block, not elsewhere.
     expect(rows.join("\n")).not.toContain("crashed");
-    // A line the board prints no row for still names itself: a wave the plan no longer holds
-    // has no ordinal to print, so its label is the wave word with the unreadable glyph — never
-    // a member set dressed as a wave number — and the branch line prints its own word.
-    const unrowed = board
-      .render(
-        boardValue({
-          rows: [docRow("plan")],
-          facts: {
-            ...NO_FACTS,
-            crashed: [
-              crashCell({ line: "tasks-9", cause: "stalled" }),
-              crashCell({ line: "branch", op: "review", cause: "signal" }),
-            ],
-          },
-        }),
-      )
-      .join("\n");
-    expect(unrowed).toContain("died: wave ? · implement 1·a1 stalled");
-    expect(unrowed).toContain("branch · review 1·a1 signal");
+    // A line the board prints no row for still names itself, at the END of its own family: a
+    // wave the plan no longer holds has no ordinal to print, so its label is the wave word with
+    // the unreadable glyph — never a member set dressed as a wave number — and its cell lands
+    // after every printed row of that family. The whole line, byte for byte: position and all.
+    const unrowedRows = board.render(
+      boardValue({
+        rows: [docRow("plan"), waveRow([2])],
+        facts: {
+          ...NO_FACTS,
+          crashed: [
+            crashCell({ line: "tasks-2", op: "fix", cause: "round-blocked", family: "blocked" }),
+            crashCell({
+              line: "tasks-9",
+              op: "fix",
+              cycle: 2,
+              cause: "round-blocked",
+              family: "blocked",
+            }),
+            crashCell({ line: "branch", op: "review", cause: "signal" }),
+          ],
+        },
+      }),
+    );
+    const unrowedAt = (needle: string): string =>
+      unrowedRows.find((row) => row.includes(needle)) ?? "<no such row>";
+    expect(unrowedAt(facts.blocked.label)).toBe(
+      `  ${facts.blocked.label} wave W1 · fix 1·a1 round-blocked · wave ? · fix 2·a1 round-blocked`,
+    );
+    expect(unrowedAt(facts.died.label)).toBe(
+      `  ${facts.died.label} branch · review 1·a1 signal — ${WORDS.board.diedAdvice.signal}`,
+    );
+    // The dropped wave's member set appears nowhere on the board: the ordinal is unreadable, so
+    // no cell prints the task set that group once held — a `{9}` would be a number the reader
+    // cannot place against any row above.
+    expect(unrowedRows.join("\n")).not.toContain("{9}");
   });
 
   it("gives each interruption word its own sentence, and the two ruling words none", () => {

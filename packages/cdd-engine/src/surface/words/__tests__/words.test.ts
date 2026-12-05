@@ -344,21 +344,20 @@ describe("the board's fact block and artifact rows", () => {
     expect(WORDS.board.reads.join).toBe(" · ");
   });
 
-  it("composes each row with its OWN join — the shipped lines, byte for byte", () => {
-    // The rows do not share a join: the orphan row separates its name from the sentence with
-    // an em dash, the two stop-word rows join their cells with a middle dot. A table holding
-    // one join for all three would render one of these lines wrong.
+  it("composes each row with its own join — the shipped lines, byte for byte", () => {
+    // The orphan row separates its name from the sentence with an em dash — a byte of its own.
+    // The two stop-word rows declare NO join: their cells join on the board's one list
+    // separator, the same byte the capsules' segments spend, read through its accessor.
     const { orphan, died, blocked } = WORDS.board.facts;
+    const separator = new Words({ clock: pinnedClock() }).capsuleSeparator();
     expect(orphan.join).toBe(" — ");
-    expect(died.join).toBe(" · ");
-    expect(blocked.join).toBe(" · ");
     const orphanRow = (name: string): string =>
       `  ${orphan.label} ${name}${orphan.join}${orphan.unowned}`;
     expect(orphanRow("tasks-1-1.json")).toBe(
       "  orphan: tasks-1-1.json — no recorded round owns it",
     );
     const familyRow = (row: BoardFactRowWords, cells: readonly string[]): string =>
-      `  ${row.label} ${cells.join(row.join)}`;
+      `  ${row.label} ${cells.join(separator)}`;
     expect(familyRow(died, ["wave W1 · fix 2·a1 child-exit — read its log"])).toBe(
       "  died: wave W1 · fix 2·a1 child-exit — read its log",
     );
@@ -369,7 +368,7 @@ describe("the board's fact block and artifact rows", () => {
       ]),
     ).toBe("  blocked: spec · review 2·a1 round-blocked · branch · fix 1·a1 contract-violation");
     // Zero cells render no line at all — the row is absent, never an empty label. That arm
-    // belongs to the renderer; this table owns only the join that composes a present row.
+    // belongs to the renderer; this table owns the row WORD alone.
   });
 
   it("answers one stop word's advice, and null for a ruling", () => {
@@ -427,11 +426,13 @@ describe("the board's fact block and artifact rows", () => {
     expect(WORDS.refusal.artifact.repair).toHaveLength(2);
   });
 
-  it("casts the artifact coordinate and the row's joins once", () => {
+  it("casts the artifact coordinate once, and keeps the board's list separator single", () => {
     expect(WORDS.artifacts.coordinate).toBe("c{cycle}·a{attempt}");
     expect(WORDS.artifacts.join).toBe(WORDS.capsule.separator);
-    expect(WORDS.board.facts.died.join).toBe(WORDS.capsule.separator);
-    expect(WORDS.board.facts.blocked.join).toBe(WORDS.capsule.separator);
+    // The two stop-word rows carry their WORD alone: the byte between their cells is
+    // `capsuleSeparator()`'s, so this table holds no second ` · ` to drift.
+    expect(WORDS.board.facts.died).not.toHaveProperty("join");
+    expect(WORDS.board.facts.blocked).not.toHaveProperty("join");
     expect(WORDS.artifacts.gap).toBe("   ");
     expect(WORDS.artifacts.anomalyPrefix).toBe("! ");
   });

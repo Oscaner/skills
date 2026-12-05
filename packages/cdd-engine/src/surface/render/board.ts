@@ -138,6 +138,29 @@ export interface BoardValue {
 /** Which of the two layouts a board renders. */
 export type BoardShape = "node" | "program";
 
+/** One slot of the node board's table, in the place it prints in: a document line, a wave line,
+ *  the branch line — or the wave family's ABSENCE, the `wave` row a tree with no wave line still
+ *  carries. The LINE rides on the slot because the branch row's word is derived here and not by
+ *  the row: one list, so a rank and a printed row cannot read two sequences. */
+type TableSlot =
+  | {
+      readonly kind: "doc";
+      readonly line: string;
+      readonly row: Extract<BoardRow, { kind: "doc" }>;
+    }
+  | {
+      readonly kind: "wave";
+      readonly line: string;
+      readonly label: string;
+      readonly row: Extract<BoardRow, { kind: "wave" }>;
+    }
+  | {
+      readonly kind: "branch";
+      readonly line: string;
+      readonly row: Extract<BoardRow, { kind: "branch" }>;
+    }
+  | { readonly kind: "absent-wave" };
+
 /** One table row's six cells, in the header's declared column order. A row is built as CELLS
  *  and laid out once, so the column count and the column order cannot drift between rows. */
 interface RowCells {
@@ -238,9 +261,10 @@ export class BoardView {
 
   /** One stop-word family's row — the cells of exactly that family, each naming the row it
    *  belongs to, in the order the table above prints those rows. Zero cells print NO row: the
-   *  family is absent, never an empty label. The row word, the join and the cell's own shape
-   *  come from the words layer, and the advice a `died:` cell carries is that table's too, so
-   *  this face composes no byte of its own. */
+   *  family is absent, never an empty label. The row word and the cell's own shape come from the
+   *  words layer, the cells join on the board's ONE list separator (the capsules' own byte, so a
+   *  second ` · ` never arises), and the advice a `died:` cell carries is that table's too — this
+   *  face composes no byte of its own. */
   #crashRows(value: BoardValue, family: RoundFamily): readonly string[] {
     const ofFamily = value.facts.crashed.filter((cell) => cell.family === family);
     if (ofFamily.length === 0) return [];
@@ -249,7 +273,7 @@ export class BoardView {
     const tokens = cells.map((cell) =>
       this.#words.boardCrashCell(this.#rowLabelOf(value, cell.line), cell),
     );
-    return [`  ${row.label} ${tokens.join(row.join)}`];
+    return [`  ${row.label} ${tokens.join(this.#words.capsuleSeparator())}`];
   }
 
   /** The occupancy row — the holder's identity, the corrupt shapes, the `carrier-only` word
@@ -292,21 +316,61 @@ export class BoardView {
 
   /** The node board's own rows: every document line, every wave line, the branch row, the
    *  artifact block, then the hop's two rows. The document, wave and branch rows are ONE table
-   *  — the six columns of §2.5 under the shared header — so they are assembled as cells and
-   *  laid out once; the artifact block and the route rows are not table rows. */
+   *  — the six columns of §2.5 under the shared header — so they are assembled as cells in the
+   *  ONE ordered slot list's order (`#tableOrderOf`) and laid out once; the artifact block and
+   *  the route rows are not table rows. */
   #nodeRows(value: BoardValue, display: BoardDisplay): readonly string[] {
-    const rows: RowCells[] = [
-      ...this.#docCells(value, display),
-      ...this.#waveCells(value, display),
-    ];
-    const branch = value.rows.find(
-      (row): row is Extract<BoardRow, { kind: "branch" }> => row.kind === "branch",
-    );
-    if (branch !== undefined) rows.push(this.#branchCells(branch, display));
+    const rows = this.#tableOrderOf(value).map((slot) => this.#tableCellsOf(slot, display));
     const table = this.#tableBlock(rows, display);
     const artifacts = this.#artifactRows(value.observed, display);
     if (artifacts.length > 0) table.push(BLANK, ...artifacts);
     return [...table, BLANK, ...this.#route.boardRows(this.#hopOf(value))];
+  }
+
+  /** The table's slots in the order the board prints them — every document line, every wave
+   *  line, then the branch line, each in `value.rows` order, and the wave family's ABSENCE in
+   *  the wave slot when the tree holds no wave line. This list is the ONE owner of that order:
+   *  `#nodeRows` walks it to lay the table out and `#tabularRanksOf` folds it into the ranks the
+   *  fact block sorts by, so a printed row and the cell naming it cannot read two sequences. */
+  #tableOrderOf(value: BoardValue): readonly TableSlot[] {
+    const rows = value.rows;
+    const docs: readonly TableSlot[] = rows.flatMap((row): readonly TableSlot[] =>
+      row.kind === "doc" ? [{ kind: "doc", line: row.line, row }] : [],
+    );
+    const waves: readonly TableSlot[] = rows
+      .flatMap((row) => (row.kind === "wave" ? [row] : []))
+      .map(
+        (row, at): TableSlot => ({
+          kind: "wave",
+          line: row.line,
+          label: this.#waveLabelOf(at),
+          row,
+        }),
+      );
+    // The tree carries ONE branch line; the slot list takes the first, the same one the rule
+    // rows and the round layer read.
+    const branchRow = rows.find(
+      (row): row is Extract<BoardRow, { kind: "branch" }> => row.kind === "branch",
+    );
+    const branch: readonly TableSlot[] =
+      branchRow === undefined ? [] : [{ kind: "branch", line: BRANCH_LINE_WORD, row: branchRow }];
+    const waveSlots: readonly TableSlot[] = waves.length === 0 ? [{ kind: "absent-wave" }] : waves;
+    return [...docs, ...waveSlots, ...branch];
+  }
+
+  /** One table slot's cells — the slot decides which row builder answers it. Exhaustive over the
+   *  four kinds, so a fifth kind is a compile error rather than a silently dropped row. */
+  #tableCellsOf(slot: TableSlot, display: BoardDisplay): RowCells {
+    switch (slot.kind) {
+      case "doc":
+        return this.#docCellsOf(slot.row, display, true);
+      case "wave":
+        return this.#waveCellsOf(slot.row, slot.label, display);
+      case "branch":
+        return this.#branchCells(slot.row, display);
+      case "absent-wave":
+        return this.#waveAbsenceCells();
+    }
   }
 
   /** The program board's own rows: the charter row, one row per grouped phase specification,
@@ -334,14 +398,6 @@ export class BoardView {
     if (seat.length > 0) rows.push(BLANK, ...seat);
     rows.push(BLANK, `  next:    ${this.#words.routeWord("done")}`);
     return rows;
-  }
-
-  /** One document row per recorded line, as CELLS — the label, the state cell, the version,
-   *  then the line's three read columns. */
-  #docCells(value: BoardValue, display: BoardDisplay): readonly RowCells[] {
-    return value.rows
-      .filter((row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc")
-      .map((row) => this.#docCellsOf(row, display, true));
   }
 
   /** One document row's six cells. A document line answers 「it was reviewed how many rounds」,
@@ -402,13 +458,13 @@ export class BoardView {
     return `${this.#words.boardWords().lines.wave} ${this.#unreadable()}`;
   }
 
-  /** The printed label of every wave row, keyed by its line word — the SAME read the row table
-   *  below prints, so a wave row and a fact cell naming it cannot spell two labels. */
+  /** The printed label of every wave row, keyed by its line word — read off the SAME slots the
+   *  row table prints, so a wave row and a fact cell naming it cannot spell two labels. */
   #waveLabelsOf(value: BoardValue): ReadonlyMap<string, string> {
-    const waves = value.rows.filter(
-      (row): row is Extract<BoardRow, { kind: "wave" }> => row.kind === "wave",
+    const labelled = this.#tableOrderOf(value).flatMap((slot) =>
+      slot.kind === "wave" ? [[slot.line, slot.label] as const] : [],
     );
-    return new Map(waves.map((row, at) => [row.line, this.#waveLabelOf(at)]));
+    return new Map(labelled);
   }
 
   /** The `W<n>` label of the wave row at one position — the ONE derivation of that ordinal,
@@ -438,46 +494,49 @@ export class BoardView {
     );
   }
 
-  /** The place each table row's line takes on the board — the order `#nodeRows` lays its rows
-   *  out in: every document line, then every wave line, then the branch line. The fact block
-   *  ranks its cells by this map, so a cell and the row it names agree on which comes first
-   *  even when the value's rows arrive in another order. */
+  /** The place each table row's LINE takes on the board — folded off the printed table's own
+   *  slot list (`#tableOrderOf`, the same list `#nodeRows` walks), never a second grouping. The
+   *  fact block ranks its cells by this map, so a cell and the row it names agree on which
+   *  comes first even when the value's rows arrive in another order. The wave family's absence
+   *  carries no line, so it ranks nothing. */
   #tabularRanksOf(value: BoardValue): ReadonlyMap<string, number> {
-    const docs = value.rows.flatMap((row) => (row.kind === "doc" ? [row.line] : []));
-    const waves = value.rows.flatMap((row) => (row.kind === "wave" ? [row.line] : []));
-    const branch = value.rows.some((row) => row.kind === "branch") ? [BRANCH_LINE_WORD] : [];
-    return new Map([...docs, ...waves, ...branch].map((line, at) => [line, at]));
+    const lines = this.#tableOrderOf(value).flatMap((slot) =>
+      slot.kind === "absent-wave" ? [] : [slot.line],
+    );
+    return new Map(lines.map((line, at) => [line, at]));
   }
 
-  /** One row per recorded wave line, as CELLS — the label names the wave, the state cell is
-   *  the line's own closure (`✔` / `▶` / `○`), and the third cell is the task set: a wave has
-   *  no version, and inventing one for its column would be inventing a fact. A tree with no
-   *  wave line still prints one row: the absence is a printed cell, never a missing row. */
-  #waveCells(value: BoardValue, display: BoardDisplay): readonly RowCells[] {
-    const waves = value.rows.filter(
-      (row): row is Extract<BoardRow, { kind: "wave" }> => row.kind === "wave",
-    );
-    if (waves.length === 0) {
-      return [
-        {
-          label: "wave",
-          state: this.#absence(),
-          provenance: this.#absence(),
-          rounds: this.#absence(),
-          findings: this.#absence(),
-          blockers: this.#absence(),
-        },
-      ];
-    }
+  /** One wave row's cells — the label names the wave (read off the slot list's own derivation),
+   *  the state cell is the line's own closure (`✔` / `▶` / `○`), and the third cell is the task
+   *  set: a wave has no version, and inventing one for its column would be inventing a fact. */
+  #waveCellsOf(
+    row: Extract<BoardRow, { kind: "wave" }>,
+    label: string,
+    display: BoardDisplay,
+  ): RowCells {
     const markers = this.#words.boardWords().progress.markers;
-    return waves.map((row, at) => ({
-      label: this.#waveLabelOf(at),
+    return {
+      label,
       state: row.closed ? markers.done : row.frontier ? markers.current : markers.pending,
       provenance: `{${row.tasks.join(",")}}`,
       rounds: this.#roundsCell(row.rounds, display, true),
       findings: this.#findingsCell(row.rounds),
       blockers: this.#blockersCell(row.rounds),
-    }));
+    };
+  }
+
+  /** The wave family's ABSENCE — a tree with no wave line still prints one row: the absence is a
+   *  printed cell, never a missing row. It takes the wave slot of `#tableOrderOf`, so the rank
+   *  list and the printed table agree on where that row stands. */
+  #waveAbsenceCells(): RowCells {
+    return {
+      label: this.#words.boardWords().lines.wave,
+      state: this.#absence(),
+      provenance: this.#absence(),
+      rounds: this.#absence(),
+      findings: this.#absence(),
+      blockers: this.#absence(),
+    };
   }
 
   /** The branch row, as CELLS — its state cell is `<marker> <word>`, the closure cell of the

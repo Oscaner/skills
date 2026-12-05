@@ -126,6 +126,7 @@ export {
 export {
   type ArtifactReportWords,
   type ArtifactWords,
+  type BoardFactOrphanWords,
   type BoardFactRowWords,
   type BoardFactWords,
   type BoardWords,

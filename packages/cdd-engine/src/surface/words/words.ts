@@ -272,24 +272,30 @@ export interface InFlightWords {
 // board
 // ---------------------------------------------------------------------------
 
-/** One tree-fact row of the board — its label and the join between its own cells. */
+/** One tree-fact row's label — the row word every member of the block carries. The two
+ *  stop-word rows are the block's only LIST rows: their cells join on the board's one list
+ *  separator (`Words.capsuleSeparator()`), so neither declares a join byte of its own. */
 export interface BoardFactRowWords {
-  /** The row's label, colon included (`orphan:`). */
+  /** The row's label, colon included (`died:`). */
   readonly label: string;
-  /** The join between THIS row's cells. */
-  readonly join: string;
 }
 
-/** The tree fact block. The rows do NOT share a join — the orphan row separates its name
- *  from the sentence with an em dash and the two stop-word rows join their cells with a
- *  middle dot — so each row declares its own byte. One join for all three would change one
- *  of the shipped board lines. */
+/** The orphan row — the ONE tree-fact row whose value is not a list of cells: the draft's name
+ *  and the sentence that says why it has no round are joined by an em dash, deliberately a
+ *  byte of its own. It is spelled here, as an extension of the row word, so the two list rows
+ *  cannot inherit a join they must not have. */
+export interface BoardFactOrphanWords extends BoardFactRowWords {
+  /** The em dash between the draft's name and the sentence. */
+  readonly join: string;
+  /** The sentence an orphan draft's row ends with. */
+  readonly unowned: string;
+}
+
+/** The tree fact block — one row word per printed row, and the ONE cell shape the two
+ *  stop-word rows share. */
 export interface BoardFactWords {
   /** `orphan: {name} — no recorded round owns it`. */
-  readonly orphan: BoardFactRowWords & {
-    /** The sentence an orphan draft's row ends with. */
-    readonly unowned: string;
-  };
+  readonly orphan: BoardFactOrphanWords;
   /** `died: {cell} · {cell}` — the INTERRUPTION family: every cell carries its advice. */
   readonly died: BoardFactRowWords;
   /** `blocked: {cell} · {cell}` — the RULING family: a cell ends at its cause. */
@@ -627,10 +633,12 @@ export const WORDS = {
       /** The orphan row's join is an em dash — the record has no round, so the name and the
        *  sentence are not two list cells. */
       orphan: { label: "orphan:", join: " — ", unowned: "no recorded round owns it" },
-      /** The two stop-word families, one row each. A cell stays space-separated inside itself,
-       *  so the join never splits one; the `died:` row's cells carry the advice tail below. */
-      died: { label: "died:", join: " · " },
-      blocked: { label: "blocked:", join: " · " },
+      /** The two stop-word families, one row each, each declaring its WORD alone: their cells
+       *  join on the board's one list separator, so no second ` · ` lives in this table. A cell
+       *  stays space-separated inside itself, and the `died:` row's cells carry the advice tail
+       *  below. */
+      died: { label: "died:" },
+      blocked: { label: "blocked:" },
       round: "{row} · {op} {cycle}·a{attempt} {cause}",
       advice: " — {advice}",
     },

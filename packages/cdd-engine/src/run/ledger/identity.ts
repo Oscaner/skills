@@ -87,7 +87,15 @@ export class RoundIdentity {
 
   /** The identity's injective key — the ONE spelling every map keys on. */
   get key(): string {
-    return `${this.line}\u0000${this.op}\u0000${this.cycle}\u0000${this.attempt}`;
+    return RoundIdentity.keyOf(this);
+  }
+
+  /** That same spelling, for a reader holding the four cells but not an identity — the
+   *  ledger's crash dedupe folds a round read off a row, and the line its seam hands in may
+   *  be the empty word no identity accepts. One spelling for both readers: a second one would
+   *  let one round be two rows, or two rounds one. */
+  static keyOf(facts: RoundIdentityFacts): string {
+    return `${facts.line}\u0000${facts.op}\u0000${facts.cycle}\u0000${facts.attempt}`;
   }
 
   /** The line kind this identity hangs on, derived from its own word. */

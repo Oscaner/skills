@@ -974,10 +974,11 @@ describe("the board", () => {
       `  ${facts.died.label} wave W1 · fix 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
     );
     const blocked = rows[index(facts.blocked.label)] ?? "";
-    // The cells arrive in the collector's order and each names its OWN row: a single
-    // specification prints `spec` (never `single-spec`) and the charter line prints `overall`.
+    // The cells run in the order the table above prints their rows — the charter line first,
+    // then the specification — and each names its OWN row: a single specification prints
+    // `spec` (never `single-spec`) and the charter line prints `overall`.
     expect(blocked).toBe(
-      `  ${facts.blocked.label} spec · review 1·a1 contract-violation · overall · review 3·a1 round-blocked`,
+      `  ${facts.blocked.label} overall · review 3·a1 round-blocked · spec · review 1·a1 contract-violation`,
     );
     // Advice on a ruling would read a designed result as an accident: no tail, no em dash.
     expect(blocked).not.toContain(" — ");
@@ -991,7 +992,8 @@ describe("the board", () => {
     // The retired word appears nowhere on the board — not in the block, not elsewhere.
     expect(rows.join("\n")).not.toContain("crashed");
     // A line the board prints no row for still names itself: a wave the plan no longer holds
-    // prints its own task set, and the branch line prints its own word.
+    // has no ordinal to print, so its label is the wave word with the unreadable glyph — never
+    // a member set dressed as a wave number — and the branch line prints its own word.
     const unrowed = board
       .render(
         boardValue({
@@ -1006,7 +1008,7 @@ describe("the board", () => {
         }),
       )
       .join("\n");
-    expect(unrowed).toContain("died: wave {9} · implement 1·a1 stalled");
+    expect(unrowed).toContain("died: wave ? · implement 1·a1 stalled");
     expect(unrowed).toContain("branch · review 1·a1 signal");
   });
 
@@ -1068,6 +1070,27 @@ describe("the board", () => {
     // The row table above prints those same two labels: one derivation, two faces.
     expect(rows.filter((row) => cellsOf(row)[0] === "wave W1")).toHaveLength(1);
     expect(rows.filter((row) => cellsOf(row)[0] === "wave W2")).toHaveLength(1);
+  });
+
+  it("orders the cells by the rows it prints, never by the ledger's line words", () => {
+    // `tasks-2` and `tasks-10` sit one byte order apart the wrong way: the block runs in the
+    // TABLE's order (`wave W1` · `wave W2`), while a block keyed by line words would print
+    // `wave W2` first and contradict the two rows right above it.
+    const cell = (line: string): CrashedRound =>
+      crashCell({ line, op: "fix", cause: "round-blocked", family: "blocked" });
+    const rows = board.render(
+      boardValue({
+        rows: [waveRow([2]), waveRow([10])],
+        facts: { ...NO_FACTS, crashed: [cell("tasks-10"), cell("tasks-2")] },
+      }),
+    );
+    const blocked = rows.find((row) => row.includes(WORDS.board.facts.blocked.label)) ?? "";
+    expect(blocked).toBe(
+      "  blocked: wave W1 · fix 1·a1 round-blocked · wave W2 · fix 1·a1 round-blocked",
+    );
+    // The rows above print those two labels in that same order: one order, two faces of it.
+    const waveRows = rows.filter((row) => row.startsWith("  wave W"));
+    expect(waveRows.map((row) => cellsOf(row)[0])).toEqual(["wave W1", "wave W2"]);
   });
 
   it("opens the fact block on a standing dispatch — the held and corrupt shapes too", () => {

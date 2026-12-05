@@ -66,8 +66,8 @@ import {
   Run,
 } from "../../run/index.ts";
 import type { ArtifactRead } from "../../run/ledger/artifact-reads.ts";
-import { RoundIdentity } from "../../run/ledger/identity.ts";
-import type { RoundFamily } from "../../run/ledger/ledger.ts";
+import { BRANCH_LINE_WORD, RoundIdentity } from "../../run/ledger/identity.ts";
+import type { CrashedRound, RoundFamily } from "../../run/ledger/ledger.ts";
 import type { Words } from "../words/words.ts";
 import type { RouteRenderer } from "./route.ts";
 
@@ -237,12 +237,14 @@ export class BoardView {
   }
 
   /** One stop-word family's row — the cells of exactly that family, each naming the row it
-   *  belongs to. Zero cells print NO row: the family is absent, never an empty label. The row
-   *  word, the join and the cell's own shape come from the words layer, and the advice a
-   *  `died:` cell carries is that table's too, so this face composes no byte of its own. */
+   *  belongs to, in the order the table above prints those rows. Zero cells print NO row: the
+   *  family is absent, never an empty label. The row word, the join and the cell's own shape
+   *  come from the words layer, and the advice a `died:` cell carries is that table's too, so
+   *  this face composes no byte of its own. */
   #crashRows(value: BoardValue, family: RoundFamily): readonly string[] {
-    const cells = value.facts.crashed.filter((cell) => cell.family === family);
-    if (cells.length === 0) return [];
+    const ofFamily = value.facts.crashed.filter((cell) => cell.family === family);
+    if (ofFamily.length === 0) return [];
+    const cells = this.#cellsInRowOrder(value, ofFamily);
     const row = this.#words.boardWords().facts[family];
     const tokens = cells.map((cell) =>
       this.#words.boardCrashCell(this.#rowLabelOf(value, cell.line), cell),
@@ -389,14 +391,15 @@ export class BoardView {
    *  name: a document line through `#labelOf`, a wave line through its ordinal in this board's
    *  own wave rows, the branch line as its own word. A wave's line word (`tasks-1,2`) only
    *  carries its member set; the `W<n>` a reader sees is the row's position. A wave the plan no
-   *  longer holds prints no row above, so its label falls back to its own task set rather than
-   *  borrowing a document's word. */
+   *  longer holds prints no row above, so its ordinal is not readable at all: the label is the
+   *  wave word with the unreadable glyph, never a member set dressed as a wave number (a
+   *  `{9}` would leave the reader guessing whether `9` is the ordinal or the task set). */
   #rowLabelOf(value: BoardValue, line: string): string {
     const known = this.#waveLabelsOf(value).get(line);
     if (known !== undefined) return known;
     const tasks = RoundIdentity.taskIdsOfWord(line);
     if (tasks.length === 0) return this.#labelOf(line);
-    return `${this.#words.boardWords().lines.wave} {${tasks.join(",")}}`;
+    return `${this.#words.boardWords().lines.wave} ${this.#unreadable()}`;
   }
 
   /** The printed label of every wave row, keyed by its line word — the SAME read the row table
@@ -413,6 +416,37 @@ export class BoardView {
    *  (`tasks-<ids>`) only carries the member set. */
   #waveLabelOf(at: number): string {
     return `${this.#words.boardWords().lines.wave} W${at + 1}`;
+  }
+
+  /** The fact block's cell order — the ROW first, by the place the table above prints that row
+   *  in, then the round's own sequence inside one row (`cycle`, `attempt`, then the declared
+   *  verb order). The row key is the label the reader sees, never the ledger's line word: on
+   *  the line `tasks-2` sits `wave W1` and on `tasks-10` sits `wave W2`, a byte order that says
+   *  the opposite, so a block keyed by line words would contradict the rows right above it.
+   *  A line the table prints no row for ranks after every printed row — it has no place above,
+   *  and inventing one would put it between two rows the reader can see. */
+  #cellsInRowOrder(value: BoardValue, cells: readonly CrashedRound[]): readonly CrashedRound[] {
+    const ranks = this.#tabularRanksOf(value);
+    const unrowed = ranks.size;
+    const rankOf = (cell: CrashedRound): number => ranks.get(cell.line) ?? unrowed;
+    return [...cells].sort(
+      (left, right) =>
+        rankOf(left) - rankOf(right) ||
+        left.cycle - right.cycle ||
+        left.attempt - right.attempt ||
+        BoardView.#rankOf(left.op) - BoardView.#rankOf(right.op),
+    );
+  }
+
+  /** The place each table row's line takes on the board — the order `#nodeRows` lays its rows
+   *  out in: every document line, then every wave line, then the branch line. The fact block
+   *  ranks its cells by this map, so a cell and the row it names agree on which comes first
+   *  even when the value's rows arrive in another order. */
+  #tabularRanksOf(value: BoardValue): ReadonlyMap<string, number> {
+    const docs = value.rows.flatMap((row) => (row.kind === "doc" ? [row.line] : []));
+    const waves = value.rows.flatMap((row) => (row.kind === "wave" ? [row.line] : []));
+    const branch = value.rows.some((row) => row.kind === "branch") ? [BRANCH_LINE_WORD] : [];
+    return new Map([...docs, ...waves, ...branch].map((line, at) => [line, at]));
   }
 
   /** One row per recorded wave line, as CELLS — the label names the wave, the state cell is

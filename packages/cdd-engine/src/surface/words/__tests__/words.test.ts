@@ -363,8 +363,11 @@ describe("the board's fact block and artifact rows", () => {
       "  died: wave W1 · fix 2·a1 child-exit — read its log",
     );
     expect(
-      familyRow(blocked, ["spec · review 2·a1 round-blocked", "branch · fix 1·a1 stalled"]),
-    ).toBe("  blocked: spec · review 2·a1 round-blocked · branch · fix 1·a1 stalled");
+      familyRow(blocked, [
+        "spec · review 2·a1 round-blocked",
+        "branch · fix 1·a1 contract-violation",
+      ]),
+    ).toBe("  blocked: spec · review 2·a1 round-blocked · branch · fix 1·a1 contract-violation");
     // Zero cells render no line at all — the row is absent, never an empty label. That arm
     // belongs to the renderer; this table owns only the join that composes a present row.
   });

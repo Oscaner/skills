@@ -577,8 +577,9 @@ export interface BoardFacts {
   /** The workspace names no record claims. */
   readonly orphans: readonly string[];
   /** The stopped rounds, in `(cycle, attempt, row, op)` order — each cell already carries the
-   *  row it belongs to and the family its stop word falls in, so a face reads it and decides
-   *  nothing. */
+   *  row it belongs to and the family its stop word falls in, so a face reads it and judges
+   *  nothing. The board prints them in the order of the rows it lays out (`wave W1` before
+   *  `wave W2`), since a label is that face's word and not this one. */
   readonly crashed: readonly CrashedRound[];
   /** The tree-level refusal as THIS workspace sees it (a tree fact, never a round's). */
   readonly refusal: RefusalState;

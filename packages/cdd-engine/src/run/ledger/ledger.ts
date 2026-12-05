@@ -471,12 +471,14 @@ export class Ledger {
 
   /** The crashed rounds as cells, one per round identity — `(row, op, cycle, attempt)` — in
    *  `(cycle, attempt, row, op)` order: a round crashed when its verdict withheld the target
-   *  action AND at least one violation is HARD. The cause is read in ONE order — the record's
-   *  own `end.cause` first (`completed` is not a stop word, so only a round that really stopped
-   *  answers here), then the FIRST hard violation in the round's own record order. Both ends
-   *  pass the same total map, so this accessor prints the closed vocabulary and never an `as`
-   *  assertion. The order is not exchangeable: the board's `died:` / `blocked:` rows and the
-   *  capsule's `reason:` cell take their word from this one rule. */
+   *  action AND at least one violation is HARD. The cause is read in ONE order, and that order
+   *  is not exchangeable — the record's own `end.cause` first (`completed` is not a stop word,
+   *  so only a round that really stopped answers here), then the FIRST hard violation in the
+   *  round's own record order: the board's `died:` / `blocked:` rows and the capsule's
+   *  `reason:` cell take their word from this one rule. Both ends pass the same total map, so
+   *  this accessor prints the closed vocabulary and never an `as` assertion. The SEQUENCE it
+   *  answers is the ledger's own (see `#cellOrder`); the board re-orders its cells by the rows
+   *  it prints, because a row label is the board's word and not this one. */
   crashedOf(records: readonly NodeRound[]): readonly CrashedRound[] {
     const seen = new Set<string>();
     const cells: CrashedRound[] = [];
@@ -484,10 +486,15 @@ export class Ledger {
       const { line, record } = node;
       if (record.verdict.targetAction || !record.violations.some(Ledger.#hard)) continue;
       // The dedupe key is the round's identity WITH its row — `(row, op, cycle, attempt)`, the
-      // shape `run/ledger/identity.ts#RoundIdentity` declares. A key without the row folds two
-      // rows' rounds at one coordinate into one cell, and then the board cannot say which row
-      // it lost.
-      const key = `${line}\u0000${record.op}\u0000${record.cycle}\u0000${record.attempt}`;
+      // shape `run/ledger/identity.ts#RoundIdentity` declares and the ONE place its spelling
+      // lives. A key without the row folds two rows' rounds at one coordinate into one cell,
+      // and then the board cannot say which row it lost.
+      const key = RoundIdentity.keyOf({
+        line,
+        op: record.op,
+        cycle: record.cycle,
+        attempt: record.attempt,
+      });
       if (seen.has(key)) continue;
       seen.add(key);
       const cause = Ledger.#stopWordOf(record);
@@ -998,7 +1005,10 @@ export class Ledger {
 
   /** The tree-level cell order — `(cycle, attempt, row, op)`: the round's own sequence first,
    *  then the row and the verb by their own bytes. The last two are what make two rows holding
-   *  the SAME coordinate answer a stable order instead of a tie the board cannot break. */
+   *  the SAME coordinate answer one sequence instead of a tie. This is the LEDGER's order over
+   *  its own lines, not the board's print order: a row label is the board's (`wave W2` for the
+   *  line `tasks-10`), so the board orders its cells by the rows it prints and never by these
+   *  bytes. */
   static #cellOrder(left: NodeRound, right: NodeRound): number {
     return (
       left.record.cycle - right.record.cycle ||

@@ -151,7 +151,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 程序板在 `standard` 下是一张可纵向比对的表；`brief` 下不印表；三个退役字面零出现；Done 相位只出现在表尾那一行。
 
 #### DependsOn
-1, 2
+2, 5
 
 ### Task 4: 引擎 · 节点板的表
 
@@ -233,7 +233,7 @@ packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/run/adva
 七个词分成两族且分法只有一处；`died:` 建议来自封闭表、`blocked:` 零建议；树级每格点名所属行；`crashed` 一词从输出消失；账本文件字节不变；行标签来自登记行而不是记录。
 
 #### DependsOn
-1
+4
 
 ### Task 6: 引擎 · `stuck:` 段与缺字段的四处
 
@@ -275,7 +275,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/run/i
 「卡在哪」有段可读；两个布局各自的行选择有定义且各有臂；四个缺字段位印 `?` 或 `—`，没有一处把「读不到」印成 0；章程不可读时 `stuck:` 位次有一行说明，不退回 spec 的 `status:`。
 
 #### DependsOn
-3, 4
+3
 
 ### Task 7: 重锚既有断言与消费面
 
@@ -311,7 +311,7 @@ packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-
 引擎测试在新形状上全绿且无断言删除；两份 cdd-engine README 与 `presentation-surface` 与声明面一致；`--detail` 在三处同名同值。
 
 #### DependsOn
-3, 4, 5, 6
+6
 
 ### Task 8: 夹具对
 
@@ -348,11 +348,12 @@ packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
 新文件在 `pnpm -C packages/cdd-engine exec vitest run` 下全绿；六组夹具各有两态；新增的四类读数各有臂；文件对 `docs/` 零引用（D101）。
 
 #### DependsOn
-3, 4, 5, 6
+6
 
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.1 | 2026-12-05 | 初稿：八个任务、五波（`{1} {2,4,5} {3} {6} {7,8}`），覆盖规格 16 条验收；词汇与深度轴先行，事实层两来源合一，两板各一张表，两族分家，`stuck:` 与缺字段，重锚与夹具对收尾 | [human] · Claude Opus 5（kairos:cdd-plan · 2026-12-05） |
+| v0.1 | 2026-12-05 | 初稿：八个任务、五波（`{1} {2,4} {5} {3} {6} {7,8}`），覆盖规格 16 条验收；词汇与深度轴先行，事实层两来源合一，两板各一张表，两族分家，`stuck:` 与缺字段，重锚与夹具对收尾 | [human] · Claude Opus 5（kairos:cdd-plan · 2026-12-05） |
 | v0.2 | 2026-12-05 | 评审 1 的十二条（3 blocker · 9 warn）全采纳，按裁定落笔：Task 2 的配对键改成章程登记行的 `#` 格与相位 slug 的序数（`BoardReads.charterPhases` seam 落 `bin.ts`，序数派生容许可选的 `-design` 尾）· Task 2 的两条 checkable 改成可红形态（点名 `Run.phaseOf` 里 `status: spec?.doc?.status ?? null` 这一格，相位 spec 与章程矛盾时读数跟章程走）· §2.4 一格两名与 `blocked` 的四个读数各有臂 · artifact 面按深度取值（`standard` 只印异常块、`full` 印全部观察行）· `CrashedRound.line` 改从登记行来（`nodeRecordsOf` 交 `{ line, record }` 对，Files 补 `run/advance/lifecycle.ts`）· `stuck:` 位次的章程不可读说明行 · branch 行第三格留空 · Task 7 的 README 落点改到 `packages/cdd-engine` 两份 · Task 8 的 `BoardValue` 家改正 · `—` 的章节归属改 §2.5。Task 4 与 Task 5 的同波拆分（评审 W2）由编排者单独提交 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 1 · 2026-12-05） |
+| v0.3 | 2026-12-05 | 编排者的结构面提交（评审 1 的 W2，修复轮按裁定不动 `DependsOn`）：把 Task 5 的边改成 `4`，Task 3 → `2, 5`、Task 6 → `3`、Task 7 与 Task 8 → `6` —— 波从 `{1} {2,4,5} {3} {6} {7,8}` 变成 `{1} {2,4} {5} {3} {6} {7,8}`，使**每一波最多一个任务写 `surface/render/board.ts`**（一波一次 implement 派发，波评审才分得出是谁坏的）；任务 id 集与六节顺序不动 | [human] · Claude Opus 5（kairos:cdd-plan · 结构面 · 2026-12-05） |

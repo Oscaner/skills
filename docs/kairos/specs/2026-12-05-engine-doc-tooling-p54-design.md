@@ -150,6 +150,46 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - **登记行缺失**（`unregistered`，登记表读得出来而该文档没有对应行）—— 这一行不存在，所以**留空**：短名印 `?`（登记格读不到），状态两枚都不印（没有格可读）；行仍在相位枚举里、位次见 §2.3（「写了却没登记」由 §2.4 的差集呈现）。
 - **一格两名**（一格写了两个文件名）—— 缺的是「一格一份」而不是读数：逐项判，两枚读数仍按列序并排（一对多只住 §2.4 那一条），所以它既不印 `?` 也不留空 —— 四处里只有这一处照样出读数。
 
+### 5. 任务的冻结与差
+
+一份计划同时是三种东西：**派发前的指令**（要在今天的树里可执行）· **该波闭合后的历史**（波次评审拿它判交付）· **未派发部分的预测**（要吸收实施学到的东西）。把前两者当后者改，计划就退化成代码的记账本 —— 而**计划与交付之间的差，正是波次评审存在的理由**：差被抹平，那条判据就恒真。
+
+#### 5.1 冻结点
+
+- 一个 `### Task` 块在**它的波闭合的那一刻**冻结：此后它的 `Files` / `Steps` / `Produces` / `Acceptance` / `Consumes` 的既有字节**一字不改**。
+- 未派发的任务块**仍可被后来的知识修正** —— 那是让预测变准，不是回填过去。
+- 冻结是**结构性**事实（任务块的波是否闭合），因此由引擎判，与 `tree-clean` / `doc-drift` 同级，**没有偏离旗标**。
+
+#### 5.2 差只有一个形态：块内追加
+
+- 冻结块允许且只允许一种编辑：在该块末尾**追加**一个 `#### Delivered` 子节，一行一条 `planned: …` / `built: …`。
+- 追加是**记录**，不是改写：它让「我们说过要造什么」与「实际造了什么」两列同时存在。
+- 一条落在冻结块上的 finding，其处置只有两种：**追加一行差**，或**新任务承载**（`cdd-plan` 的 appending-work 纪律）。原地改写主张不在这两种之内。
+
+#### 5.3 指纹不含差
+
+- 计划的**内容摘要**在计算时**投影掉**每个 `### Task` 下的 `#### Delivered` 子节 —— 追加一条差不会移动摘要，因此不触发重新记账。
+- 摘要的形状（basis）是身份的一部分：这条投影随**一次 basis 更替**落地，既有记录按自己的 basis 比对，各重记一次账。
+- 冻结门与摘要投影是两件事、两个粒度：**门判块级字节**（任何一行不得被删除或修改），**摘要判文档级投影**（追加不进指纹）。
+
+#### 5.4 两类判据按冻结切
+
+- **未派发的任务块**按**今天的树**判：这一句今天能执行吗（预测必须可执行）。
+- **已冻结的任务块**按**它交付的那一刻**判：这一句在当时成立吗（历史，只判当时的断言行不行得通）。
+- **现在的差归波次评审**：它看代码，是唯一能判「交付是否满足冻结块」的面；计划线的修复轮不吸收差。
+
+#### 5.5 `#### Delivered` 不出现在任何板面
+
+- `cdd board` 的任何一档（`brief` / `standard` / `full`）都不印任务块，因此也不印 `Delivered`；验收补一条「`Delivered` 在三档输出里零出现」的臂 —— 它不是新的渲染面，而是禁止它变成渲染面的那条。
+
+**空的（无差）** —— 一个波闭合而计划与交付一致，该块**不出现** `Delivered` 子节（缺字段不是判据）。
+
+**未变的（差不变）** —— 追加之后没有新偏差，该块的字面一字不动，摘要也不动。
+
+**一对多的（一个任务多次偏差）** —— 每条偏差一行，按发生顺序追加；不合并、不改写前一行。
+
+**缺字段的（块没有寿命终点）** —— 波从未派发的任务块没有冻结点，`Delivered` 对它无意义；此时该子节不出现，而「可被修正」这一条直接适用。
+
 ### Acceptance criteria
 
 - `渲染 · 深度轴` — `BoardDisplay` 由三档代替两个布尔；`--detail` 在 `declare.ts` 的 board 行声明，`--notes` 与 `--artifacts` 从其声明面退役；`--detail brief` 的输出不含相位表；brief 结论段按 §1.3 那一行的拼法逐格判（`current:` **按板取值**：程序板取第一个未 Done 相位的**短名**（臂：`--detail brief --spec <charter>` → `current: P<n>`，是那个相位的短名而不是文件路径）、一个未 Done 的相位都没有时印 `—`，节点板取**被读文档那一行的行标签**（臂：`--detail brief --spec <相位>` → `current: spec` · `--detail brief --plan <相位>` → `current: plan`）；`blockers:` 取 §4.1 的**报告行**（有卡住的行时就是那一行，一行都没有时回退到 `current:` 那一行）、逐字复用 §2.5 的 `blockers` 读数，字节域只在 §2.5 定义，此处判它的三支 —— 取到的那一轮载体不可读 → `blockers: ?`，报告行的最后一轮是不卡住的轮 → `blockers: 0`，报告行一个轮次都没有 → `blockers: —`（不是 `0`；节点板上就是一份零轮次的文档）；报告行不是 `current:` 那一行时读数后附行标签（臂：节点板上 `overall` 行卡住、被读文档健康 → `blockers: 2 (overall)`）；臂 = 节点板 `--detail standard` 印出本树那几行与 `stuck:` 段而不印相位表，程序板同一档印相位表与 `stuck:` 段，且程序板的**首行是 `overall` 的 charter 行**（与 doc 行同一套六列、第三格印章程登记的版本，不是一条只印身份的行 —— 臂：`--detail standard --spec <charter>` 的第一条六列行标签逐字为 `overall`、第三格是该章程的版本），`--detail full` 在节点板上加 notes 的计数与正文、在程序板上相对 `standard` 只多全部观察行（notes 零出现 —— 首行的 charter 行同样不带 `notes +`），且 `--detail brief` 在一棵卡住的树上被整行判一次（结论段只有 `current:` 与 `blockers:` 两格同处一行，`next:` 不在这行里、它只以契约行的形式出现一次；两处读同一个报告行，所以 `blockers:` 与 `stuck:` 行的条数相等；报告行不是 `current:` 那一行时 `blockers:` 带行标签，读者仍能从这一行里指认那个数属于谁）。
@@ -168,6 +208,10 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - `边界 · 零机器格式` — 全相位不新增 `--output json` 或任何机器面；board 的读者仍是人，理由写进规格而不是注释。
 - `文档 · 消费面同步` — `--detail` 与两个退役旗标在声明面、README 与测试三处落点同批同步：① 两份 cdd-engine README（EN 与 zh）的 board usage 表行加上 `--detail <brief|standard|full>`，并同批重锚 `presentation-surface.test.ts#BOARD_USAGE_PINS` 的完全锚定正则（两个退役旗标在那两行本就没有，不必去改）；② 两个退役旗标（`--notes` / `--artifacts`）的退役落在声明面与闭包 —— `declare.ts#ARGV_CHANNEL` 与 `channel-closure.guard.test.ts` 的**第 1 腿**（命令行 × 通道行的闭包）：它的两条断言就是这一对的闭合（每个声明的键在通道里有行 · 每个非 program 通道行被某个命令声明 —— 两条合起来即孤儿检查，删一侧必红）；同文件另三腿读 `HOSTS` / `DISPATCH` / `REFS` / `PIPELINE_NEXT`，与这两个旗标无关，不必去改；③ 引擎侧 `surface/commands/__tests__/commands.test.ts` 的 display 断言与 `surface/render/__tests__/render.test.ts` 的四条观察行臂已按新三档在位（健康轮只在 `full` 下印（`` prints the healthy round only at `--detail full`, with its coordinate and `ok` ``）· 缺席 sidecar 只在 `full` 下印（`` prints an absent sidecar only at `--detail full` ``）· 无轮次的树上 `standard` 与 `full` 印同一个面（`prints no artifact row on a tree with no observation, at any depth`）· 异常轮在 `standard` 就印、两条续行逐字冻结（`` prints an anomalous round at `standard`, both continuation rows at the frozen bytes ``）），note 的计数与正文都只在 `full` 出现、`standard` 与 `brief` 都不印。branch 行的状态格 `<marker> <word>` 已由 `surface/words/words.ts#BoardWords.states` 派生（树上那一臂是 `prints a document row's six cells, with the version alone in the third and no state`），这一处**无需再改**：`○ open` 那一格是词表派生的结果，另造一条逐字断言就是同一行为的两条断言。`--detail` 的三处（declare 声明 · README · 测试断言）同批落地。
 - `测试 · fixture 对` — #593 的**五条**各有违反臂与邻臂（第 6 条「未提交的工作树版本标记」不在本相位范围：三问里没有一问需要它，而它要引入一次 git 读；该条在 issue 收口时留档，不由本相位交付）；`crashed:` 行里两族并列出现、词上无法区分，所以每条臂都靠自有夹具 —— 树上的行只是人手读的样本，不能当断言面（D101）。判定符号只出现在 review 族的段上（`implement` 与 `fix` 的段只印 cycle 数与尝试后缀），且第 5 条「重试归并」的字节在这里判：一个 op 跑过两个 cycle、末个 cycle 三次尝试 → 轮次格只有一段 `fix 2 (a3)`（不是三次尝试各占一段的并列条目）；邻臂 = 末个 cycle 两次尝试 → `fix 2 (a2)`，一次尝试不带括注（`fix 2`）；判定臂 = 同一行两个 review cycle、末次通过 → `review 2 ✓`、末次未通过 → `review 2 ✗`，而同一行的 `fix` 段在同一次调用里不带判定符号。`--detail full` 在两板上都额外加全部观察行，而 notes 的**计数与正文**只在节点板上加（程序板没有承载，见 §1.3），`standard` 与 `brief` 都不印 notes。
+- `事实 · 冻结` — 一个 `### Task` 块的波闭合之后，它的 `Files` / `Steps` / `Produces` / `Acceptance` / `Consumes` 既有字节不得被删改；引擎在派发 repair 轮时按**块级字节**判，判据是结构（任务块的波是否闭合），无偏离旗标。
+- `事实 · 差记在块内` — 冻结块唯一允许的编辑是追加一个 `#### Delivered` 子节（`planned:` / `built:` 各一行）；一条落在冻结块上的 finding 只有两种处置（追加一行差 / 新任务承载），原地改写主张不在其中。
+- `事实 · 指纹不含差` — 计划的内容摘要在计算时投影掉 `#### Delivered`，追加一条差不移动摘要、不触发重新记账；投影随一次 basis 更替落地，既有记录按自己的 basis 比对。
+- `渲染 · Delivered 零出现` — `cdd board` 的三档输出里 `Delivered` 零出现（它不是新的渲染面）。
 
 ## Rejected approaches
 
@@ -222,3 +266,4 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 | v0.28 | 2026-12-05 | 评审 24 的五条（0 blocker · 5 warn）全采纳，按裁定落笔：§4.2 第 1 项 · §2.2 的 pin · §1.3 的退役理由三处现在时句改成现状陈述（`run/index.ts#CarrierContent` 已是判别式、`run/index.ts#FindingCount` 与 `run/index.ts#BlockerState` 就是 `?` / `0` 各读的状态位，本相位剩下的是把第五个信号 —— `run/ledger/carrier-line.ts#CarrierLine.read` 的 `CarrierMismatchError` —— 接进「读不到」那一形；`surface/render/board.ts#BoardDisplay` 与 board 行的三档写成已交付）· 验收 `文档 · 消费面同步` ③ 的四条臂按 `render.test.ts` 现标题改锚（健康轮 · 缺席 sidecar · 无观察的树 · 异常轮），改锚不删断言 · §3.2 的「输入不必拓宽」改成「访问器签名要拓宽」—— 行标签来自账本的行容器、`run/ledger/ledger.ts#RoundRecord` 无行格，账本持久化 schema 一字不动 · 章程不可读说明改判**程序板独有**（§1.3 行族表 · §1.1 全序与 `brief` 公式 · §4.2 第 2 项 · 验收 `渲染 · 三问` 与 `渲染 · 缺字段印 ?` 同批，节点板补零出现臂）· §2.4 逐格读数补第四形 `✔ Done（hotfix …）` → `✔`（不外抛、也不进 `missing`） | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 24 · 2026-12-05） |
 | v0.29 | 2026-12-05 | 波 5（任务 5）评审 1 的四条（1 blocker · 3 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：§3.2 的事实块改成按**行标签的显示序**排序、同一行内按 `(cycle, attempt, op)` —— 行标签就是 §4.1 取行那一个序（`overall → spec → plan → wave W<n> → branch`，与上方行表同一个序），删掉「`row` 与 `op` 按格内印出的字节比较」那半：账本行词 `tasks-10` 在 `tasks-2` 之前，而它印出的 `wave W2` 在上方行表里排在 `wave W1` 之后，按行词排会让事实块与自己的行表相反；§3.2 补**缺行**那一形 —— 计划已丢弃的波行上被停下的轮印 `wave ?`（序号读不到时缺位、成员集不出现），`<row>` 的同源句加指；验收 `事实 · died 与 blocked` 的整行样本按新序改字并补「行序」（W1 `{2}` / W2 `{10}`）与「缺行」两臂，验收 `渲染 · 每格点名` 补缺行臂 · 轮次身份键只留一处拼法（`run/ledger/identity.ts#RoundIdentity.keyOf`，`run/ledger/ledger.ts#Ledger.crashedOf` 的去重键读它）· words 的 `blocked:` 行臂换成判决族的两个词（原臂把 `died` 族的 `stalled` 钉在判决行上，与验收「`blocked:` 行里不出现五个 died 词」相抵） | [human] · Claude Opus 5（kairos:cdd-dev [P54] tasks-5 fix 1 · 2026-12-05） |
 | v0.30 | 2026-12-05 | 评审 25 的六条（0 blocker · 6 warn）全采纳，按裁定落笔：§3.1–§3.3 的五句现在时改成现状与条件句 —— 族由结束词派生（`run/ledger/ledger.ts#Ledger.familyOf` 一处，`CrashedRound` 的 `family` 一格取它的读数，不加 `severity` 格），树级去重键必须与 `run/ledger/identity.ts#RoundIdentity.keyOf` 同形并带上行标签，`CrashedRound` 因此带 `line` 与 `family` 两个非持久字段、访问器签名必须拓宽，`died:` / `blocked:` 两行与 `+N` 的退役写成条件句 · §4.2 第 1 项按现状写：五个具名信号各对应「读不到」那一形的一支，`run/ledger/carrier-line.ts#CarrierLine.read` 交出那一形、`run/index.ts#Run.#freshOf` 按 `content.kind` 分派（一处入口、一枚状态位），删去「四种」与「判别式要收两个入口」 · §1.2 的「卡在哪」改成由**两面**答 —— `stuck:` 段（一轮按规矩没推进）与 `died:` 那一行（一轮被切短），并写明 `brief` 答不出被切短那一类的代价，§4.1 第四支不动 · §3.2 补缺行那一格的位置：行表上没有的行排在行标签显示序的同族末尾（所有 `wave W<n>` 之后），同一行内仍按 `(cycle, attempt, op)`，验收 `事实 · died 与 blocked` 的缺行臂补该位置 · 两条死 pin 改成今日的符号（`surface/render/board.ts#BoardView.#branchCells` · `docs/judging/closure.ts#ClosedDocument.filesOf` 与 `#namesDoc` 的唯一命中），§2.4 同批 · 验收 `文档 · 消费面同步` ③ 收窄成四条已在位的臂加「branch 行状态格已由词表派生、无需再改」（删去旧标题与逐字那一行） | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 25 · 2026-12-05） |
+| v0.31 | 2026-12-05 | **P54 并入：任务的冻结与差（用户裁定 · 见 #615）** —— 新增 §5：冻结点（波闭合那一刻，未派发仍可修正，由引擎判结构）· 差只有一种形态（块内追加 `#### Delivered`）· 指纹投影掉差（随一次 basis 更替落地）· 两类判据按冻结切（未派发按今天的树 / 已冻结按交付那一刻 / 现在的差归波次评审）· `Delivered` 零出现在任何板面；验收补四条 | [human] · Claude Opus 5（kairos:cdd-spec-writer · 并入 · 2026-12-05） |

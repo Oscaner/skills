@@ -26,14 +26,14 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - **跑到哪了** —— 由相位表的状态列与波进度答；一个相位要么在表里，要么在 `done` 行里。
 - **卡在哪** —— 由 `stuck:` 段答；今天这一问无数据源，`§4` 给它一个。
 - **下一步是什么** —— 由 `next:` 行答，本相位不改它的取值。
-- 一段答不出一问就是缺陷：`standard` 及以上按「每问有段」计，不按「记录全在」计；`brief` 是显式降级（只保结论段与 done 行），不按此条计。
+- 三问按「有没有段」分成两类：**跑到哪了**与**下一步是什么**恒有段；**卡在哪**的段由事实决定 —— 没有卡点就没有 `stuck:` 段，而「没有卡点」由结论段里的卡点条数（`0`）说出，不由缺段说出。`standard` 及以上按「两段恒在 + 第三段按事实」计，不按「记录全在」计；`brief` 是显式降级，各档按哪张板印什么，以 §1.3 那一处定义为准。
 
 #### 1.3 深度轴 `--detail`
 
 - 一个新旗标 `--detail <brief|standard|full>`（默认 `standard`），一个轴一个名字：
-  - `brief` —— 按板分开：程序板 = 结论段（当前相位 · 卡点条数 · `next:`）+ 表尾那一行 `done N · P1…Pk (latest Pk)`；节点板 = 同一结论段，**不印 `done` 行** —— 它数的是章程两格皆 `✔` 的 Done 行，而节点板的行集里没有那一档。「当前相位」在程序板上取**第一个未 Done 的相位**（与 §4.1 同一取行规则，一个都没有时印 `—`），在节点板上就是被读的那份文档本身（`--plan` / `--spec <相位>` 都成立）；它是显式降级：不印相位表、不印 `stuck:` 段、一行 artifact 都不印，因此不答「跑到哪了」的明细；
-  - `standard` —— 上述 + 相位表 + `stuck:` 段；artifact 只印**异常行**（`! misplaced` 连同它的两条续行 —— 今天的折叠默认面），健康轮与缺席 sidecar 都不印；相位表轮次格里的失败**计数**（`spec 5 ✗1`）在这里就印 —— 逐条展开的失败段（`fix 17 ✗` · `fix 17 ✗→✓`）只住节点板，它们是轮次，不是 notes；
-  - `full` —— 上述 + notes 的计数与正文 + 全部观察行（异常行与健康轮、缺席 sidecar 一并印）；轮次内容不因 `full` 而增加。
+  - `brief` —— 结论段（当前相位 · 卡点条数 · `next:`）；程序板再加表尾那一行 `done N · P1…Pk (latest Pk)`，节点板**不印 `done` 行** —— 它数的是章程两格皆 `✔` 的 Done 行，而节点板的行集里没有那一档。「当前相位」在程序板上取**第一个未 Done 的相位**（与 §4.1 同一取行规则，一个都没有时印 `—`），在节点板上就是被读的那份文档本身（`--plan` / `--spec <相位>` 都成立）；它是显式降级：不印相位表、不印 `stuck:` 段、一行 artifact 都不印，因此不答「跑到哪了」的明细；
+  - `standard` —— `brief` 的全部，再加本档的段：程序板加**相位表**（轮次格里的失败**计数** `spec 5 ✗1` 在这里就印）与 `stuck:` 段；节点板加**本树那几行**（doc / wave / branch）与 `stuck:` 段，其轮次列按 §2.5 展开失败的尝试（`fix 17 ✗` · `fix 17 ✗→✓`，节点板的行集里没有相位表）；artifact 只印**异常行**（`! misplaced` 连同它的两条续行 —— 今天的折叠默认面），健康轮与缺席 sidecar 都不印；
+  - `full` —— `standard` 的全部，再加 notes 的计数与正文、**全部观察行**（异常行与健康轮、缺席 sidecar 一并印）；轮次内容不因 `full` 而增加。
 - `--notes` 与 `--artifacts` 退役（并入 `full`）。退役的理由与 D111 同源：散装布尔把「读者想看什么」变成读者必须记住的旗标，而深度是**一个**轴。
 - `--plan` 与 `--spec` 不动 —— 它们选目标，不选深度，两者不共用一个轴。
 
@@ -46,7 +46,7 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 
 #### 2.2 相位行的读数
 
-- 相位行就是 §2.5 那套列里的一行，一格一列，不另立一套格：**行标签**（`P53`，读章程 `## Phase inventory` 登记行的 `#` 格，不派生；无登记行 → 印 `?`）· **状态**（章程 `Design spec` 与 `Implementation plan` 两格的读数按列序并排成 `✔/○`）· **版本 / 任务集 / 波**（相位行取波那一格，印 `wave <完成>/<总>`）· **轮次**（一格两段，按 `spec → plan` 列序印 `spec 5 · plan 5`；某段有失败尝试时，在该段后附失败计数 —— `spec 5 ✗1 · plan 5`，逐条展开的失败段只住节点板）· **findings**（一格两枚，按 `spec → plan` 列序印 `31/31`）· **blocked**（一格）。相位行的状态格只装章程那两枚读数；分支的闭合格不另设格，它落在本板 branch 行自己的状态格（§2.5）。
+- 相位行就是 §2.5 那套列里的一行，一格一列，不另立一套格：**行标签**（`P53`，读章程 `## Phase inventory` 登记行的 `#` 格，不派生；无登记行 → 印 `?`）· **状态**（章程 `Design spec` 与 `Implementation plan` 两格的读数按列序并排成 `✔/○`）· **版本 / 任务集 / 波**（相位行取波那一格，印 `wave <完成>/<总>`）· **轮次**（一格两段，按 `spec → plan` 列序印 `spec 5 · plan 5`；某段有失败尝试时，在该段后附失败计数 —— `spec 5 ✗1 · plan 5`，逐条展开的失败段只住节点板）· **findings**（一格两枚，按 `spec → plan` 列序印 `31/31`）· **blocked**（一格）。相位行的状态格只装章程那两枚读数；分支的闭合格不另设格，它落在本板 branch 行自己的状态格（§2.5）。空段印 `—`：`轮次` 与 `findings` 的任一段没有读数（例如 spec 已写、plan 未开）就印 `—`（`spec 5 · plan —` · `31/—`），与 §2.3 的 `planned` 行同一个字、与 §4.2 的「缺位不印 0」同侧 —— 二选一之外没有第三种落笔（`plan 0` 把「没有 plan」说成一个零）。
 - 不进表的四样：`notes +M` 计数（child 自述条数，无决策价值）· 截断标题（章程的登记表是它的家）· `wave W1…`（每相位都从 W1 起，是常数而不是事实）· `title:` 这个词本身。
 - `blocked` 取该相位行按 `spec → plan → branch` **第一个有未通过轮的子行**（与 §4.1 程序板取行同一条规则）：review 轮印其载体里 `severity` 为阻断级的条目数，fix 轮载体不产 findings ⇒ 印 `—`（不是一个零）；与 `stuck:` 段读同一轮，两处只有一个数值。该值今天可得（`#roundOf` 拿的是完整 `RoundFinding[]`，只取了 `.length`），本相位把它数出来而不是丢掉。
 
@@ -54,15 +54,16 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 
 - 表的行集是**章程 `## Phase inventory` 的登记行与相位文档索引（`program:` 指向本 charter 的每份文档）的并集**，只印未 Done 的相位 —— 只由文档枚举时，「在册但没有文档」一个字节都出不来，§1.2 的「要么在表里，要么在 `done` 行里」也就落不了地。
 - 行序：已登记的相位按**注册序**；有文档而无登记行的行（§2.4 的 `unregistered`）排在已登记的行之后、按 rel 序 —— 它没有 `#` 格，因此不参与注册序比较。
-- 有登记行、树上没有这份文档的相位印一行 `planned`：短名取登记行的 `#` 格，状态印两枚（两格各自读数，未闭合即 `○`），计数三格（`版本 / 任务集 / 波` · `轮次` · `findings`）印 `—`（还没有轮次可数）。
+- 有登记行、树上没有这份文档的相位印一行 `planned`：短名取登记行的 `#` 格，状态印两枚（两格各自读数，未闭合即 `○`），计数三格（`版本 / 任务集 / 波` · `轮次` · `findings`）印 `—`（还没有轮次可数）。`missing` 优先（缺陷压过状态）：`planned` 只在两格都不写文件名（`[Pending]` / 空）时成立；格里有文件名而文件缺席的行只走 `missing:` 与它自己的状态读数，不叫 `planned`。
 - 表尾一行 `done N · P1…Pk (latest Pk)`，N 与 `P1…Pk` 取自**章程 `## Phase inventory` 里两格皆 `✔` 的 Done 行**（注册序；hotfix 行是 Done 行，照样进这一行；`[Pending]` 行两格都不是 Done，不进这一行）。
 - 理由：三问没有一问需要 Done 相位的轮次细节；跨全部相位的回顾读章程的登记表 —— 那才是那个问题的家。
 
 #### 2.4 状态读章程格，两集合的差要能看见
 
 - 相位枚举取**章程 `## Phase inventory` 的登记行与文档索引（`program:` 指向本 charter 的每份文档）的并集**（行序见 §2.3），**状态改读章程 `## Phase inventory` 的 `Design spec` 与 `Implementation plan` 两格**；相位 spec 自己的 `status:` 字段不再被读（该字段 P22·D75 已退役，今天每一行都是回退值）。
+- **并集的两侧靠序数相认**：章程 `#` 格的数字与相位 slug 的 `-p<n>` 尾（允许 `-design` 后缀）互认 —— 这是本相位唯一允许的配对键。格里的文件名只用于 `missing` 的读数（「自称 Done 而文件不在树上」），不参与配对：按文件名认对应会让一份 `[Pending]` 的登记行连同它的文档同时落进 `planned` 与 `unregistered` 两行。于是 `[Pending]` 的登记行在有文档时**不**落 `unregistered`（按序数它就是同一行），而一份身份对不上任何登记行的文档才落 `unregistered`。
 - 于是同一件事实只有一个来源：章程的登记格。代价明确接受 —— board 因此读**两份**文档（charter + 各相位 spec），而它今天已经在读后者。
-- 三种形状各有落点，差集只收缺陷：**`planned`** —— 登记行在、树上没有这份文档：它进相位表（§2.3），不进差集（登记先于写作，这是正常未开状态）；**`unregistered`** —— 文档在树上、章程 `## Phase inventory` 的登记表**读得出来**而没有对应登记行（唯一无歧义的缺陷面）；**`missing`** —— 登记行两格里有文件名（`✔ Done（<文件> · <日期>）`）而那份文件不在树上，表尾印一行 `missing: P<n> (<file>)`，`<file>` 就是格里的那个名字。
+- 三种形状各有落点，差集只收缺陷：**`planned`** —— 登记行在、树上没有这份文档：它进相位表（§2.3），不进差集（登记先于写作，这是正常未开状态）；**`unregistered`** —— 文档在树上、章程 `## Phase inventory` 的登记表**读得出来**而没有对应登记行（唯一无歧义的缺陷面）；**`missing`** —— 登记行两格里有文件名（`✔ Done（<文件> · <日期>）`）而那份文件不在树上，表尾印一行 `missing: P<n> (<file>)`，`<file>` 就是格里的那个名字。`missing` 优先于 `planned`：一格写了文件名而文件缺席的行不叫 `planned`（缺陷压过状态），它的状态读数照格里的字面印。
 - **登记表读不出来时不判 `unregistered`**：`OverallParser#phaseRows` 在表头缺 `phase` 列或表缺行时给出空集，与一张空表不可分 —— 所以判据是「读得出来、该文档没有对应行」；读不出时三处缺字段只有 §4.2 第 2 项生效（状态列全 `?`、差集不印）。
 - `[Pending]` 行与 hotfix 行都**不进差集**：`[Pending]` 是**这一步还没闭合**（文档可能已写、仍在评审），不是「文档还没写」—— 文档没有是 `planned` 那一格与 `missing` 的事；hotfix 行两格以 `✔ Done（hotfix` 起头，是章程 `## Phase inventory` 的登记约定承认的交付事实而不是文件名，既不进 `missing:` 也不被读成「有登记行无文档」。差集不隐藏：`missing` 与 `unregistered` 是两种不同的缺陷 —— 一个说登记行指的文件不在树上，一个说树上的文档没有登记。
 - 状态格的读数不合成，一格两枚：两格按章程的列序（`Design spec` 在前、`Implementation plan` 在后）并排，中间一个 `/`。
@@ -77,7 +78,7 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - **状态**：相位行印章程两格的读数（与 §2.4 同一读法）；本树的 **wave 与 branch** 行印进度符号（`✔` / `▶` / `○`）—— 分支的闭合格就落在这里，不另设格；**doc 行不派生这一格**（印 `—`）：「这一行跑到哪了」由 wave 行与 branch 行回答，doc 行回答的是「它被评审了几轮」，而今天能拿到的 `passed` 是「轮次完成了它的目标动作」，拿它喂 `✔` 正是 §3.3 要分开的那个双义。
 - **版本 / 任务集 / 波**：一格按行种类取值 —— doc 行印登记的版本（`v0.8`），wave 行印它的任务集（`{1,2,3}`），相位行印 `wave <完成>/<总>`。波没有版本，硬塞一个版本位就是发明事实 —— 一格一个来源，没有就不印。
 - **轮次**：按声明的动词序印 `op <轮数>`；失败的尝试各占一段（`fix 17 ✗` · `fix 17 ✗→✓`），成功的轮次合并成一个数。逐条展开的失败段只住本板 —— 这里每个动词一格，装得下 `fix 17 ✗` 与 `fix 17a3 ✗→✓`；相位行的轮次格只印失败计数（`spec 5 ✗1`，见 §2.2），不展开（深度轴见 §1.3）。
-- **findings**：该行所有 round 载体里的 graded findings 合计，一个数（相位行的两枚读数按 `spec → plan` 列序并排，见 §2.2）；`notes` 的计数与正文都只在 `full` 出现（`standard` 与 `brief` 都不印）。
+- **findings**：该行所有 round 载体里的 graded findings 合计，一个数（相位行的两枚读数按 `spec → plan` 列序并排，见 §2.2）；该行有任一载体读不到 → 印 `?`，只有全部可读且合计为零才印 `0`（与 §4.2 第 1 项同一支判别式）；`notes` 的计数与正文都只在 `full` 出现（`standard` 与 `brief` 都不印）。
 - **blocked**：该行**最后一次未通过轮**的读数 —— review 轮印其载体里阻断级条目数，fix 轮载体不产 findings 故印 `—`（不是一个零）；没有未通过轮 → `0`；载体不可读 → `?`；相位行取哪一个子行见 §2.2。与 `stuck:` 段读同一轮，两处只有一个数值。
 - 同一个词在两块板上是同一个意思；「两板只差行的来处」由此成立 —— 这是验收 `渲染 · 节点板列集` 在渲染侧的落点。
 
@@ -110,7 +111,7 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 
 #### 4.1 `stuck:` 段
 
-- 取该行**最后一次未通过的轮**（`verdict` 无 targetAction 的那一轮），读它的载体，印一行 `stuck: <行> · <op> <cycle> · <阻塞数> 条`（最后一次未通过的是 fix 轮时印 `held by rulings`，因为该轮载体不产 findings），下接至多三条 `  - <section>:<line> <summary>`。
+- 取该行**最后一次未通过的轮**（`verdict` 无 targetAction 的那一轮），读它的载体，印一行 `stuck: <行> · <op> <cycle> · <阻塞数> 条`（最后一次未通过的是 fix 轮时印 `held by rulings`，因为该轮载体不产 findings），下接至多三条 `  - <section>:<line> <summary>`。`<行>` 按板取值：程序板是 `<短名>/<子行>`（`P55/plan`），节点板是子行本身（`plan` / `spec` / `wave W1` / `branch`）—— 程序板先取相位、再取子行，行标签必须把两层都说出来，否则板面上这一行没有相位。
 - **「该行」永远是行内坐标**：不存在跨行最大，`(cycle, attempt)` 不跨行比较。节点板取**最后一个未闭合的行**（spec / plan / wave / branch 中闭得最晚的那一侧）；程序板先取**第一个未 Done 的相位**，再在这个相位内部按 `spec → plan → branch` 取第一个有未通过轮的行。该行一个轮次都没有 → 段不印。
 - 计数读 `RoundFinding.severity`，只数不清零；摘要读载体自己的 `section` / `line` / `summary`，三个字段缺哪一个就少印哪一段。
 - 没有未通过轮 → 该段不印（缺字段不是判据）。
@@ -118,27 +119,27 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 
 #### 4.2 缺字段的三处，都印 `?` 而不印 0 或空
 
-- **载体读不到** —— 阻塞数印 `?`；**不能印 0**，「读不到」与「零条」是两个结论 —— 「读不到」是路径空 · 不归主 · 摘要不匹配 · 解析失败四种，而读得到、只是 `findings` 与 `notes` 皆空的载体是零条，按 §2.5 印 `0`。
+- **载体读不到** —— 该行的 `blocked`、`findings` 与 `notes` 计数都印 `?`；**不能印 0**，「读不到」与「零条」是两个结论 —— 「读不到」是路径空 · 不归主 · 摘要不匹配 · 解析失败四种，而读得到、只是 `findings` 与 `notes` 皆空的载体是零条，按 §2.5 印 `0`。
 - **章程不可读 / 登记表解析不出** —— 状态列全印 `?`，并在 `stuck:` 位次上印一行说明；此时 §2.4 的 `unregistered` 不成立、差集不印 —— 「读不出登记表」与「表里没有这一行」是两个结论；不退回 spec 自己的 `status:`（退回就是第二个来源）。
 - **登记行缺失**（`unregistered`，登记表读得出来而该文档没有对应行）—— 短名印 `?`，状态两枚都不印；行仍在相位枚举里、位次见 §2.3（「写了却没登记」由 §2.4 的差集呈现）。
 
 ### Acceptance criteria
 
-- `渲染 · 深度轴` — `BoardDisplay` 由三档代替两个布尔；`--detail` 在 `declare.ts` 的 board 行声明，`--notes` 与 `--artifacts` 从其声明面退役；`--detail brief` 的输出不含相位表；brief 结论段的「当前相位」有来源（程序板取第一个未 Done 的相位、一个都没有时印 `—`，节点板取被读文档本身）。
-- `渲染 · 三问` — `standard` 输出含三问各自的段（状态与波进度、`stuck:`、`next:`）；`brief` 是显式降级且按板分开 —— 程序板只含结论段与表尾那一行 `done`，节点板只含结论段（`done` 行零出现，它的行集里没有那一档），两者都不印相位表与 `stuck:`；三问各有一段由渲染夹具判，不由散文自述（两臂：`--detail brief --plan` → `done` 零出现；`--detail brief --spec <charter>` → `done N · P1…Pk (latest Pk)` 出现）。
-- `渲染 · 表` — 未 Done 的相位一行一个、列宽固定；行集是章程登记行与相位文档索引的并集，行序按 §2.3（已登记的按注册序，`unregistered` 的行排在其后按 rel 序，一条规则一条臂）；Done 的相位只出现在表尾那一行里，且那行同时给出条数与最近一个的身份。
-- `渲染 · 相位行` — 相位行就是节点板那套列的一行、不另立一套格；表里不出现 notes 计数、不出现 `title:`、不出现 `wave W…` 字面；短名读章程登记行的 `#` 格（两臂：有登记行印 `P<n>` / 无登记行印 `?`）；`轮次` 一格印两段按 `spec → plan` 列序，某段有失败尝试时该段后附失败计数（`spec 5 · plan 5` / `spec 5 ✗1 · plan 5`），逐条展开的失败段不出现在相位行；`findings` 一格印两枚按 `spec → plan` 列序；`blocked` 一格取该相位行按 `spec → plan → branch` 第一个有未通过轮的子行（review 轮为该轮载体里阻断级条目数，fix 轮印 `—`）。
+- `渲染 · 深度轴` — `BoardDisplay` 由三档代替两个布尔；`--detail` 在 `declare.ts` 的 board 行声明，`--notes` 与 `--artifacts` 从其声明面退役；`--detail brief` 的输出不含相位表；brief 结论段的「当前相位」有来源（程序板取第一个未 Done 的相位、一个都没有时印 `—`，节点板取被读文档本身）；臂 = 节点板 `--detail standard` 印出本树那几行与 `stuck:` 段而不印相位表，程序板同一档印相位表与 `stuck:` 段。
+- `渲染 · 三问` — `standard` 输出含两段恒在（状态与波进度、`next:`）与第三段按事实（有卡点才印 `stuck:` 段；没有卡点时该段零出现，卡点条数由结论段里的 `0` 说出）；`brief` 是显式降级且按板分开 —— 程序板只含结论段与表尾那一行 `done`，节点板只含结论段（`done` 行零出现，它的行集里没有那一档），两者都不印相位表与 `stuck:`；三问各有一段由渲染夹具判，不由散文自述（臂：`--detail brief --plan` → `done` 零出现；`--detail brief --spec <charter>` → `done N · P1…Pk (latest Pk)` 出现；同一棵健康树（无未通过轮）`--detail standard` → 状态与波进度、`next:` 两段在场而 `stuck:` 零出现）。
+- `渲染 · 表` — 未 Done 的相位一行一个、列宽固定；行集是章程登记行与相位文档索引的并集，行序按 §2.3（已登记的按注册序，`unregistered` 的行排在其后按 rel 序，一条规则一条臂）；Done 的相位只出现在表尾那一行里，且那行同时给出条数与最近一个的身份。并集两侧靠序数（`#` 数字 ↔ slug 的 `-p<n>` 尾）相认；臂 = 一份 `[Pending]` 登记行 + 该相位的 spec 在树上 → 一行、无 `unregistered`，而一份身份对不上任何登记行的文档落 `unregistered`。
+- `渲染 · 相位行` — 相位行就是节点板那套列的一行、不另立一套格；表里不出现 notes 计数、不出现 `title:`、不出现 `wave W…` 字面；短名读章程登记行的 `#` 格（两臂：有登记行印 `P<n>` / 无登记行印 `?`）；`轮次` 一格印两段按 `spec → plan` 列序，某段有失败尝试时该段后附失败计数（`spec 5 · plan 5` / `spec 5 ✗1 · plan 5`），逐条展开的失败段不出现在相位行；`findings` 一格印两枚按 `spec → plan` 列序；`blocked` 一格取该相位行按 `spec → plan → branch` 第一个有未通过轮的子行（review 轮为该轮载体里阻断级条目数，fix 轮印 `—`）；空段印 `—`（臂：只有 spec 文档、plan 未开 → `spec 5 · plan —` 与 `31/—`，不印 `plan 0`、不省略整段）。
 - `事实 · 状态来源` — 相位状态取自章程 `ChainPhase` 的 `Design spec` 与 `Implementation plan` 两格（`doc-parse.ts#ChainPhase`），不读相位 spec 自己的 `status:`；两枚读数按列序用 `/` 并排、不合成，任一格不可读时那一枚为 `?`；逐格读数各一臂（Done 字面 → `✔` · `[Pending]` → `○` · 空 → `?` · 一格两名逐项判），并排再有两臂（`✔/○` · `○/○`）。
 - `渲染 · 节点板列集` — 两板一套列（行标签 · 状态 · 版本 / 任务集 / 波 · 轮次 · findings · blocked）；相位行是这套列里的行，逐格读数见 §2.2；状态格按行种类取值（相位行印章程两枚，wave 与 branch 行印进度符号、分支的闭合格也在这一格，doc 行印 `—` 不派生）；相位行的状态格只装章程两枚，不装闭合格（臂：branch 已闭合而章程两格为 `✔/○` 时，相位行状态格仍是两枚，`▶` 只出现在 branch 行）；wave 行的版本位印任务集而不印版本；`blocked` 与 `stuck:` 读同一轮、同一轮只有一个数值（臂：review 轮有阻断级条目 / fix 轮印 `—` / 无未通过轮 / 载体不可读）。
-- `事实 · 两集合差` — 三种形状各有自己的呈现、都能在夹具里被造出来：有登记行无文档由相位表的一行（`planned`）说出，有文档无登记行由 `unregistered` 说出，登记行有名而文件不在树上由 `missing:` 说出。臂：① 一条两格 `[Pending]` 的登记行 + 树上没有对应文档 → 该相位在相位表里印一行（短名取 `#` 格、状态 `○/○`、计数三格 `—`），`done N` 不计它，表尾不出现 `missing:`；② 同一夹具去掉登记行 → 该行短名印 `?`、状态两枚都不印、进 `unregistered` 并排在已登记行之后；③ 两格 `[Pending]` 的行**无论文档是否在树上**都不进差集；④ hotfix 行不进 `missing:`；⑤ 一条登记行有名而文档缺席时出现 `missing: P<n> (<那个名字>)` 且 N 与 `P1…Pk` 取自章程 Done 行。
+- `事实 · 两集合差` — 三种形状各有自己的呈现、都能在夹具里被造出来：有登记行无文档由相位表的一行（`planned`）说出，有文档无登记行由 `unregistered` 说出，登记行有名而文件不在树上由 `missing:` 说出。臂：① 一条两格 `[Pending]` 的登记行 + 树上没有对应文档 → 该相位在相位表里印一行（短名取 `#` 格、状态 `○/○`、计数三格 `—`），`done N` 不计它，表尾不出现 `missing:`；② 同一夹具去掉登记行 → 该行短名印 `?`、状态两枚都不印、进 `unregistered` 并排在已登记行之后；③ 两格 `[Pending]` 的行**无论文档是否在树上**都不进差集；④ hotfix 行不进 `missing:`；⑤ 一条登记行有名而文档缺席时出现 `missing: P<n> (<那个名字>)` 且 N 与 `P1…Pk` 取自章程 Done 行；⑥ 一份 `[Pending]` 登记行 + 该相位的 spec 在树上 → 相位表里仍是一行、无 `unregistered`（并集两侧靠序数相认）；⑦ 一条 `Design spec = ✔ Done（<file> · <date>）` + `Implementation plan = [Pending]`、而 `<file>` 已缺席的登记行 → 只走 `missing:` 与状态 `✔/○`，不叫 `planned`。
 - `事实 · died 与 blocked` — 七个 stop word 的两族分法只住在一处（族判据与 `Ledger#crashedOf` 同住一处），两族各有一个词；`crashed` 这个字不再出现在 board 的输出里；臂 = 两族混合的台账印两行（`died:` 与 `blocked:` 各一行、各按 `(cycle, attempt)` 排序、每格带行标签），`crashed` 零出现。
 - `渲染 · died 带建议` — 五个 died 词（`child-exit` · `spawn-failure` · `over-budget` · `stalled` · `signal`）各有一句恢复建议；`blocked:` 两词同一条零建议臂；建议的家只在 words 层一处。
 - `渲染 · 每格点名` — 树级每格含行标签，行内 token 不含别行的轮次；臂 = 同一 `op` 与 `cycle` 在两个不同行上各有一条时，两格可分辨。
-- `渲染 · 计数` — `findings N` 具名且只住一处（words 层），`notes` 不在 `standard` 出现；图例里说一次 fix 轮不产 findings。
-- `渲染 · stuck` — 行内最后一次未通过轮印条数与至多三条摘要（fix 轮印 `held by rulings`）；无未通过轮时该段整体不印；缺 `section` / `line` / `summary` 时少印那一段；取行规则两条各有一臂（节点板取最后一个未闭合的行 / 程序板在第一个未 Done 的相位里按 `spec → plan → branch` 取第一个有未通过轮的子行，与 §2.2 同一规则），且 `(cycle, attempt)` 不跨行比较。
+- `渲染 · 计数` — `findings N` 具名且只住一处（words 层），`notes` 不在 `standard` 出现；图例里说一次 fix 轮不产 findings；臂 = 一行的某一载体不可读时 `findings` 印 `?` 而不是 `0`，只有全部可读且合计为零才印 `0`。
+- `渲染 · stuck` — 行内最后一次未通过轮印条数与至多三条摘要（fix 轮印 `held by rulings`）；无未通过轮时该段整体不印；缺 `section` / `line` / `summary` 时少印那一段；取行规则两条各有一臂（节点板取最后一个未闭合的行 / 程序板在第一个未 Done 的相位里按 `spec → plan → branch` 取第一个有未通过轮的子行，与 §2.2 同一规则），且 `(cycle, attempt)` 不跨行比较；行标签按板取值（臂：程序板是 `<短名>/<子行>`（`P55/plan`），节点板是子行本身（`plan`）；同一 `op` 与 `cycle` 在两个不同相位上各有一条时两行可分辨）。
 - `渲染 · 缺字段印 ?` — 载体不可读印 `?` 而不是 `0`（两臂：可读 / 不可读）；章程不可读时状态列全 `?`、`stuck:` 位次印说明行、不退回 spec 自己的 `status:`，且 `unregistered` 零出现（臂：表头缺 `phase` 列的章程 + 一份相位文档 → 状态列全 `?`、`unregistered` 零出现）；无登记行时短名印 `?`、状态两枚都不印。
 - `边界 · 零机器格式` — 全相位不新增 `--output json` 或任何机器面；board 的读者仍是人，理由写进规格而不是注释。
-- `文档 · 消费面同步` — 两个退役旗标与 `--detail` 在两处落点同批同步：① 两份 README 的 usage 表行 —— `presentation-surface.test.ts` 只钉这一处；② 引擎侧 `surface/commands/__tests__/commands.test.ts` 的 display 断言与 `ARGV_CHANNEL` 闭包，以及 `surface/render/__tests__/render.test.ts` 既有四条 `--notes` / `--artifacts` 臂按新三档改锚（note 的计数与正文都只在 `full` 出现、`standard` 与 `brief` 都不印 · 健康轮只在 `full` 下印（`prints the healthy round only under --artifacts`）· 缺席 sidecar 只在 `full` 下印（`prints an absent sidecar only under --artifacts`）· 无轮次的树上 `standard` 与 `full` 印同一个面（`prints no artifact row on a tree with no observation, switch or no switch`）），并点名「异常轮默认就印」那条臂（`prints an anomalous round by default, both continuation rows at the frozen bytes`）改锚到 `standard`，与 `full` 的全部观察行成对比。`--detail` 的三处（declare 声明 · README · 测试断言）同批落地。
+- `文档 · 消费面同步` — `--detail` 与两个退役旗标在声明面、README 与测试三处落点同批同步：① 两份 cdd-engine README（EN 与 zh）的 board usage 表行加上 `--detail <brief|standard|full>`，并同批重锚 `presentation-surface.test.ts#BOARD_USAGE_PINS` 的完全锚定正则（两个退役旗标在那两行本就没有，不必去改）；② 两个退役旗标（`--notes` / `--artifacts`）的退役落在声明面与闭包 —— `declare.ts#ARGV_CHANNEL` 与 `channel-closure.guard.test.ts` 的四条闭包腿；③ 引擎侧 `surface/commands/__tests__/commands.test.ts` 的 display 断言与 `surface/render/__tests__/render.test.ts` 既有四条 `--notes` / `--artifacts` 臂按新三档改锚（note 的计数与正文都只在 `full` 出现、`standard` 与 `brief` 都不印 · 健康轮只在 `full` 下印（`prints the healthy round only under --artifacts`）· 缺席 sidecar 只在 `full` 下印（`prints an absent sidecar only under --artifacts`）· 无轮次的树上 `standard` 与 `full` 印同一个面（`prints no artifact row on a tree with no observation, switch or no switch`）），并点名「异常轮默认就印」那条臂（`prints an anomalous round by default, both continuation rows at the frozen bytes`）改锚到 `standard`，与 `full` 的全部观察行成对比。`--detail` 的三处（declare 声明 · README · 测试断言）同批落地。
 - `测试 · fixture 对` — #593 的**五条**各有违反臂与邻臂（第 6 条「未提交的工作树版本标记」不在本相位范围：三问里没有一问需要它，而它要引入一次 git 读；该条在 issue 收口时留档，不由本相位交付）；`crashed:` 行里两族并列出现、词上无法区分，所以每条臂都靠自有夹具 —— 树上的行只是人手读的样本，不能当断言面（D101）。`✗` 与 `✗→✓` 在 `standard` 的轮次格里就出现，`--detail full` 只额外加 notes 正文与 artifact 行。
 
 ## Rejected approaches
@@ -173,3 +174,4 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 | v0.7 | 2026-12-05 | 计划评审 5 的两条回填（编排者裁定 · 规格先落）：① §2.5 的 `state` 格 —— doc 行**不派生**（印 `—`），「跑到哪了」由 wave 与 branch 行回答，用 `passed` 喂 `✔` 正是 §3.3 要分开的双义；② §3.3 的 `findings` —— 不止「只住一处」，还**只出现一次**（`+N` 不再是轮次 token 的后缀，只以第五列出现，`notes +M` 的计数不受影响）；验收 `渲染 · 节点板列集` 同批 | [human] · Claude Opus 5（kairos:cdd-plan · backfill-design · 2026-12-05） |
 | v0.8 | 2026-12-05 | 评审 4 的四条（1 blocker · 3 warn）全采纳，按裁定落笔：§2.4 两集合差拆成两条各有判据的读数 —— `unregistered`（文档在树上、章程无行）· `missing`（行自称 Done 而文件不在树上），`[Pending]` 与 hotfix 行不进差集，§2.3 的 `done N · P1…Pk` 写明取自章程 Done 行 · §2.5 / §3.3 / 验收 `文档 · 消费面同步` 统一为 `notes` 的计数与正文都只在 `full` 出现（`standard` 与 `brief` 都不印）· §4.2「载体不可读」改写成四种具名信号，`findings` 与 `notes` 皆空是零条印 `0` · §1.3 给「当前相位」一个来源（程序板取第一个未 Done 的相位、节点板取被读文档本身），验收 `渲染 · 深度轴` 与 `事实 · 两集合差` 同批 | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 4 · 2026-12-05） |
 | v0.9 | 2026-12-05 | 评审 5 的七条（1 blocker · 6 warn）全采纳，按裁定落笔：表的行集改成章程 `## Phase inventory` 登记行与相位文档索引的并集，在册而没有文档的相位印一行 `planned`（短名取 `#` 格、状态两枚各自读数、计数三格印 `—`），`unregistered` 的行排在已登记行之后按 rel 序 · `unregistered` 只在登记表读得出来且该文档缺行时成立，读不出时走 §4.2 第 2 项那套字节（状态列全 `?`、差集不印）· `[Pending]` 的释义改成「这一步还没闭合」，不再是「文档还没写」· §1.3 的 `full` 补上 notes 的计数，`brief` 按板分开（程序板带表尾 `done` 行、节点板不带）· §2.2 删去「分支的闭合格并入状态格」，闭合格只住 branch 行自己的状态格；验收 `渲染 · 三问` / `渲染 · 表` / `渲染 · 节点板列集` / `事实 · 两集合差` / `渲染 · 缺字段印 ?` 同批 | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 5 · 2026-12-05） |
+| v0.10 | 2026-12-05 | 评审 6 的八条（2 blocker · 6 warn）全采纳，按裁定落笔：三问拆成「两段恒在 + 第三段按事实」—— `stuck:` 的缺席由结论段的卡点条数 `0` 说出 · 三档按两张板各写一次（程序板的 `brief` = 结论段 + `done` 行 / `standard` = 上述 + 相位表 + `stuck:` / `full` = 上述 + notes 的计数与正文 + 全部观察行；节点板的 `brief` = 结论段 / `standard` = 上述 + 本树那几行 + `stuck:` / `full` 同上，轮次内容不因 `full` 而增）· 并集两侧靠序数相认（`#` 数字 ↔ slug 的 `-p<n>` 尾，格里的文件名只用于 `missing`）· `轮次` 与 `findings` 的空段印 `—` · `missing` 优先于 `planned`（缺陷压过状态）· 程序板的 `stuck:` 行标签是 `<短名>/<子行>`、节点板是子行本身 · 验收 ① 改成 `--detail` 进两份 cdd-engine README 的 usage 行并重锚 `BOARD_USAGE_PINS`，退役旗标改指声明面与闭包 · `findings` 走「任一载体读不到 → `?`」的判别式；验收 `渲染 · 三问` / `渲染 · 深度轴` / `渲染 · 表` / `渲染 · 相位行` / `事实 · 两集合差` / `渲染 · stuck` / `渲染 · 计数` / `文档 · 消费面同步` 同批 | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 6 · 2026-12-05） |

@@ -1,0 +1,339 @@
+---
+title: 'board 改版：读数面分层 · 一套列 · 两族与被杀分开 · 卡点成段（P54 实施计划）'
+doc-type: plan
+date: 2026-12-05
+slug: 2026-12-05-engine-doc-tooling-p54-design
+base: develop
+---
+
+## Constraints
+
+- **不改 ledger 的持久化 schema**：`CrashedRound` 只许加非持久字段（所属行标签与族），账本文件的写面字节不动。
+- **三行契约面的形状不动**：`in-flight:` · `next:` · `reason:` 各自保持「前缀一词 + 一行」；`next:` 与 `reason:` 的取值不换（它们是引擎的 route 词与理由词），`in-flight:` 是持有者句，句内单元可增删。
+- **显示面只新增一个旗标**：`--detail`（`brief` / `standard` / `full`，默认 `standard`）；`--notes` 与 `--artifacts` 从其声明面退役并并入 `full`。`--plan` / `--spec` 不动。
+- **一条事实一个来源**：相位状态读章程 `## Phase inventory` 的两格，相位短名读同一行的 `#` 格；`findings` 的名字只住 words 层；不保留任何第二份派生。
+- **零新门、零新文档字段**：本相位不新增机械门，也不给 spec / plan 加字段；判据只落在渲染与既有断言上。
+- **引擎输出英文**：`--detail` 的三个值、列名、`done` / `missing` / `unregistered` / `stuck` 全部英文；spec 与 plan 中文；README 双语三处同批。
+- **既有断言按新形状重锚，不删除**：`render.test.ts` · `words.test.ts` · `commands.test.ts` 里被形状改动撞到的断言改形状后保留；删断言要能在答复里说出它测的那件事已不存在。
+- **不引入机器格式**：不加 `--output json`，board 的读者仍是人（今天零 parser）。
+
+### Task 1: 引擎 · 列的词汇与深度轴
+
+#### Objective
+board 的显示面从「两个布尔」变成一个深度轴，并把六列的名字、`findings` 的名字、`died` 建议的封闭表与缺字段的 `?` 全部落在 words 层 —— 渲染器此后只引用名字，不自持任何字节。
+
+#### Files
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/commands/declare.ts · packages/cdd-engine/src/surface/commands/board.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §1.3 — `--detail <brief|standard|full>`，默认 `standard`，一个轴一个名字
+- 规格 §1.3 — `brief` 只印结论段与 done 行，不印相位表也不印 `stuck:` 段
+- 规格 §1.3 — `--notes` 与 `--artifacts` 退役并并入 `full`；`--plan` / `--spec` 选目标不选深度
+- 规格 §2.2 — 一套列的名字：行标签 · 状态 · 版本/任务集/波 · 轮次 · findings · blocked
+- 规格 §3.1 — `died` 的建议是 words 层一张封闭表，五个词各一句；`blocked` 零建议
+- 规格 §3.3 — `+N` 改名 `findings N`，这个名字只住一处
+- 规格 §3.3 — 完成用进度符号、判定用判定符号，图例逐符号说明
+- 规格 §4.2 — 缺字段印 `?`，fix 轮的 `blocked` 印 `—`
+- 规格 验收「渲染 · 深度轴」— 三档代替两个布尔，`brief` 不含相位表
+- 规格 验收「渲染 · died 带建议」— 五个 died 词各有一句、`blocked` 两词零建议
+- 规格 验收「渲染 · 计数」— `findings N` 具名且只住一处
+- 规格 验收「边界 · 零机器格式」— 不新增任何机器面
+
+**树上符号（不进入 `U`）**
+
+- `surface/render/board.ts#BoardDisplay` · `#FOLDED_BOARD` —— 三档的声明处
+- `surface/words/words.ts#boardWords` —— 新名字与封闭表的唯一家
+- `surface/commands/declare.ts#ARGV_CHANNEL` —— `detail` 行新增、`notes` 与 `artifacts` 行删除
+- `surface/commands/board.ts#BoardCommand.displayOf` —— 旗标到 `BoardDisplay` 的 ONE 投影
+
+#### Produces
+`BoardDisplay` 是一档深度（`brief` / `standard` / `full`）而不是两个布尔；`ARGV_CHANNEL` 里 `detail` 是 `enum` 行、`notes` 与 `artifacts` 两行不再存在，`#displayOf` 是它们唯一的读处；words 层持有六列名、`findings` 的名字、`died` 五词的封闭建议表、`?` 与 `—` 两个缺位符号，以及逐符号的图例句。
+
+#### Steps
+- 把 `BoardDisplay` 改成 `{ readonly detail: BoardDetail }`，`BoardDetail` 是三值联合 — checkable: `render.test.ts` 的既有 display 构造全部编译通过，且不存在 `notes:` / `artifacts:` 字段
+- 在 `ARGV_CHANNEL` 增 `detail`（`type: "enum"`, `values: ["brief","standard","full"]`），删 `notes` 与 `artifacts` 两行 — checkable: `channel-closure.guard.test.ts` 的闭包断言在新集合上仍为绿（无孤儿行、无未声明键）
+- `BoardCommand.displayOf` 只读 `parsed.args.detail`，缺省落 `standard` — checkable: `commands.test.ts` 里 board 的 display 断言给出 `{ detail: "standard" }` 与 `{ detail: "full" }` 两态
+- 在 words 层加六列名、`findings` 名、`diedAdvice` 五词封闭表（`child-exit` · `spawn-failure` · `over-budget` · `stalled` · `signal`）、`?` 与 `—` — checkable: `words.test.ts` 逐名断言存在，且五个 died 词每个都有非空建议、`round-blocked` 与 `contract-violation` 不在该表里
+- 图例改成逐符号说明，并写明 fix 轮的载体不产 findings — checkable: `render.test.ts` 的图例断言包含进度三符号、判定三符号与那句 fix 说明
+
+#### Acceptance
+`--detail` 是 board 唯一的显示旗标；`--notes` / `--artifacts` 从声明面消失且无残留读处；words 层是六列名、`findings` 名、died 建议表、`?`/`—` 的唯一家；引擎侧无任何机器格式新增。
+
+#### DependsOn
+none
+
+### Task 2: 引擎 · 相位行的两个来源收成一个
+
+#### Objective
+相位行的**状态**与**短名**都改从章程的登记行读，相位 spec 自己的 `status:` 不再被读；两集合（文档索引 vs 章程登记行）的差各有自己的呈现。
+
+#### Files
+packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/docs/identity/doc-parse.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §2.2 — 短名读章程登记行的 `#` 格，不派生；无登记行 → 印 `?`
+- 规格 §2.4 — 状态读章程 `Design spec` 与 `Implementation plan` 两格，spec 自己的 `status:` 不再被读
+- 规格 §2.4 — 一格两枚 `✔`/`○` 按章程列序并排，不做合成；任一格不可读 → `?`；`unregistered` → 两枚都不印
+- 规格 §2.4 — 有登记行无文档 → 表尾 `missing: P<n> (<file>)`
+- 规格 §4.2 — 登记行缺失时短名印 `?`、状态两枚都不印，文档仍在枚举里
+- 规格 验收「事实 · 状态来源」— 两格各有 `✔` / `○` / `?` 三种读数，四格各有一臂
+- 规格 验收「事实 · 两集合差」— 两种差各有呈现且都能在夹具里造出来
+
+**树上符号（不进入 `U`）**
+
+- `run/index.ts#Run.phaseOf` · `#phasesOf` · `BoardPhase` —— 相位行的唯一装配处
+- `docs/identity/doc-parse.ts#ChainPhase` —— 章程登记行的解析面（`id` · `designCell` · `planCell`）
+
+#### Produces
+`BoardPhase` 的状态由章程两格派生（两枚读数 + 一个短名），相位 spec 的 `status:` 从读面上消失；两种集合差各有自己的格子（行内 `unregistered` / 表尾 `missing:`），两者都不隐藏。
+
+#### Steps
+- `#phasesOf` 在枚举之后补一次章程读取，把 `ChainPhase` 按 `id` 与相位 slug 的序数配对 — checkable: `commands.test.ts` 的 board 夹具给出 `✔/○` 两枚，且没有任何一条路径读 `docFacts.status`
+- `Run.phaseOf` 的返回改成 `{ shortName, status: { design, plan }, … }`，`shortName` 取登记行 `#` 格 — checkable: 无登记行的相位返回 `shortName: null`，渲染层拿到的不是空串
+- 未登记文档与缺文档登记行各产生一条可渲染的值 — checkable: 两张夹具（分别只有文档 / 只有登记行）各得到一条，且没有一条混进另一类
+- 删掉相位 spec `status:` 的读处（含注释里对它的引用） — checkable: 全仓 `docFacts.status` 在相位行路径上零命中
+
+#### Acceptance
+相位行的状态与短名只有一个来源（章程登记行）；两集合差在正常、缺文档、缺登记三种输入下各有确定读数；`docFacts.status` 不再参与相位行。
+
+#### DependsOn
+1
+
+### Task 3: 引擎 · 程序板的表
+
+#### Objective
+程序板只印未 Done 的相位，每行六列、列宽固定，表尾一行 `done N · P1…Pk (latest Pk)`，差集行各自成行；`brief` 不印表。
+
+#### Files
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §2.1 — 每个未 Done 的相位一行，列宽固定，常数进表头，行间可纵向比对
+- 规格 §2.2 — 六列；`轮次` 印 `spec 5 · plan 5`，`findings` 印 `31/31`（按 spec·plan 列序），`blocked` 一格
+- 规格 §2.2 — 不进表的四样：notes 计数 · 截断标题 · `wave W1…` · `title:` 这个词
+- 规格 §2.3 — 只印未 Done 的相位（注册序），表尾 `done N · P1…Pk (latest Pk)`
+- 规格 §2.4 — `unregistered` 行内呈现、`missing:` 表尾呈现
+- 规格 §2.5 — 两板共用一套列，差的是行的来处
+- 规格 验收「渲染 · 表」— 一行一个、注册序、列宽固定；Done 只在表尾那行里
+- 规格 验收「渲染 · 五格」— 表里不出现 notes 计数、`title:`、`wave W…` 字面
+
+**树上符号（不进入 `U`）**
+
+- `surface/render/board.ts#BoardView.renderProgram` · `#programRows` · `#phaseRow`
+- `surface/words/words.ts#boardWords().program` —— 表头词汇与 `done` / `missing` 行的模板
+
+#### Produces
+程序板是一张六列对齐的表：只含未 Done 的相位与前两类差集行，表尾一行给条数与最近身份；`brief` 深度下整张表不出现；`notes` / `title:` / `wave W…` 三个字面在程序板零出现。
+
+#### Steps
+- `#phaseRow` 改成六列定宽行，第三格与 `state` 格按行种类取值 — checkable: `render.test.ts` 里相位行的字节断言包含六列且列宽与相邻行相等
+- `renderProgram` 过滤掉两格皆 Done 的相位，并补 `done N · P1…Pk (latest Pk)` 与 `missing:` 两类尾行 — checkable: 全 Done 的夹具只得到尾行、无表；混合夹具的表行数等于未 Done 相位数
+- `#phaseRow` 不再印 `notes` 计数、`title:`、`wave W…` — checkable: 这三串在程序板的渲染输出里计数为 0
+
+#### Acceptance
+程序板在 `standard` 下是一张可纵向比对的表；`brief` 下不印表；三个退役字面零出现；Done 相位只出现在表尾那一行。
+
+#### DependsOn
+1, 2
+
+### Task 4: 引擎 · 节点板的表
+
+#### Objective
+节点板的每一行改用与程序板同一套六列（版本 / 任务集 / 波按行种类取值），失败的尝试在 `standard` 就各占一段。
+
+#### Files
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §2.5 — 一套列；doc 行印版本、wave 行印任务集、相位行印 `wave n/m`；`state` 格按行种类取值（本树的行印进度符号）
+- 规格 §2.5 — 轮次按声明的动词序，失败的尝试各占一段，成功的轮次合并成一个数
+- 规格 §2.5 — `findings` 是该行全部轮载体里 graded findings 的合计，一个数；`notes` 不在 `standard` 出现
+- 规格 §3.3 — 完成与通过分两个符号
+- 规格 验收「渲染 · 节点板列集」— 五列同一套读法；wave 行的版本位印任务集
+- 规格 验收「渲染 · 计数」— `notes` 不在 `standard` 出现
+
+**树上符号（不进入 `U`）**
+
+- `surface/render/board.ts#BoardView.#docRow` · `#waveRows` · `#branchRow` · `#tokensOf`
+- `surface/words/words.ts#boardWords().lines` —— 行标签词
+
+#### Produces
+节点板的四种行（doc / wave / branch / 未来相位行）读同一套六列；`{1,2,3}` 印在版本位；`notes` 只在 `full` 出现；失败段（`✗` 与 `✗→✓`）在 `standard` 就印。
+
+#### Steps
+- `#docRow` / `#waveRows` / `#branchRow` 统一走一个列装配函数，按行种类取第三格与 `state` — checkable: `render.test.ts` 的四类行在列数与前缀空格上一致
+- wave 行的第三格印任务集，branch 行的第三格印 `—` — checkable: 两条夹具各断言该格字面
+- `notes` 段由 `detail === "full"` 控制，`standard` 下零出现 — checkable: `render.test.ts` 的两档对照（`standard` 无 `notes`、`full` 有）
+- 失败段在 `standard` 就出现，且 `✗` 与 `✗→✓` 由同一处判定 — checkable: 一条含 `a2` 与 `a3` 的夹具在 `standard` 印出三段
+
+#### Acceptance
+节点板与程序板共用一套列语法；第三格与 `state` 格按行种类取值且都有臂；`notes` 与失败段的显示档位与规格一致。
+
+#### DependsOn
+1
+
+### Task 5: 引擎 · 两族、被杀的建议、每格点名
+
+#### Objective
+轮次结束的七个词分成两族并各得一词（`died:` / `blocked:`），树级每格点名它所属的行，`died:` 接 words 层的封闭建议表，`blocked:` 不带建议。
+
+#### Files
+packages/cdd-engine/src/run/ledger/ledger.ts · packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §3.1 — 七个 stop word 分两族，一族一个词，分法只住一处
+- 规格 §3.1 — `died:` 带恢复建议、`blocked:` 不带
+- 规格 §3.1 — `blocked` 是轮次的判决，读者的反应是继续；`died` 是中断，反应是查
+- 规格 §3.2 — 树级每格带行标签（`wave W2 · fix 2` · `spec · fix 2` · `branch · review 1`）
+- 规格 §3.2 — 行内 `✗` 是本行的轮次，两套编号不共用投影
+- 规格 验收「事实 · died 与 blocked」— 分法只住一处，两族各一词，`crashed` 字不再出现
+- 规格 验收「渲染 · died 带建议」— 五个 died 词各一句、blocked 两词零建议
+- 规格 验收「渲染 · 每格点名」— 同一 op 与 cycle 在两个不同行上各有一条时两格可分辨
+
+**树上符号（不进入 `U`）**
+
+- `run/ledger/ledger.ts#Ledger.crashedOf` · `#stopWordCauseOf` · `CrashedRound`
+- `surface/render/board.ts#BoardView.#factRows` —— 树级那两行的渲染处
+- `surface/words/words.ts#boardWords().facts` —— `crashed` 行的词与 join
+
+#### Produces
+两族各一词且分法只有一个判据处；树级每格带它所属的行标签；`died:` 的建议来自 words 封闭表、`blocked:` 无建议；`crashed` 这个词在 board 输出里零出现，账本写面字节不变。
+
+#### Steps
+- `CrashedRound` 增 `line`（所属行的标签）与 `family`（`died` / `blocked`）两个非持久字段，由 `crashedOf` 从记录的行来源与 cause 派生 — checkable: `ledger` 的既有夹具在新字段上给出两族各一条，且 `stopWordCauseOf` 仍只在一处
+- `#factRows` 把一行拆成两行渲染，词由 words 层给 — checkable: 两族混合的夹具输出里 `died:` 与 `blocked:` 各一行、`crashed:` 计数为 0
+- `died:` 行接 words 的封闭建议表，`blocked:` 行不接 — checkable: 五词各断言一句建议；`round-blocked` 那条断言输出里不含建议字面
+- 每格前缀行标签 — checkable: 两个不同行上同 `op` 同 `cycle` 的夹具，两格文本可区分
+
+#### Acceptance
+七个词分成两族且分法只有一处；`died:` 建议来自封闭表、`blocked:` 零建议；树级每格点名所属行；`crashed` 一词从输出消失；账本文件字节不变。
+
+#### DependsOn
+1
+
+### Task 6: 引擎 · `stuck:` 段与缺字段的四处
+
+#### Objective
+board 新增 `stuck:` 段：读该行最后一次未通过的轮，印条数与至多三条摘要；四个缺字段位各印 `?` 或 `—`，不印 0。
+
+#### Files
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/surface/words/words.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §4.1 — 取该行最后一次未通过的轮，印 `stuck: <行> · <op> <cycle> · <n> 条`，下接至多三条 `<section>:<line> <summary>`
+- 规格 §4.1 — 「该行」在两个布局里各自有定义：节点板取最后一个未闭合的行；程序板取第一个未 Done 的相位，再按 `spec → plan → branch` 取第一个有未通过轮的行
+- 规格 §4.1 — 没有未通过轮 → 段不印
+- 规格 §4.2 — 载体不可读印 `?` 不印 0；章程不可读时状态全 `?` 且不退回 `status:`；fix 轮的 blocked 印 `—`
+- 规格 验收「渲染 · 三问」— `standard` 及以上三问各有一段（进度、`stuck:`、`next:`），`brief` 是显式降级
+- 规格 验收「渲染 · stuck」— 三态（有 / 无 / 缺 field）各有臂，两布局各取哪一行各有一臂
+- 规格 验收「渲染 · 缺字段印 ?」— 可读 / 不可读两臂
+
+**树上符号（不进入 `U`）**
+
+- `run/index.ts#Run.#roundOf` · `CarrierContent` —— `findings` 的 severity 来源与此处丢弃 `.length`
+- `surface/render/board.ts#BoardView.render` 的段顺序 —— 三问各段的位置
+
+#### Produces
+`stuck:` 段回答「卡在哪」：条数 + 至多三条摘要，缺 `section` / `line` / `summary` 时少印那一段；四个缺字段位各有确定读数（`?` / `—` / 不印）；`blocked` 与 `stuck:` 读同一轮，只有一个数值。
+
+#### Steps
+- 在事实层产出「该行最后一次未通过的轮 + 它的载体 findings」一个值 — checkable: 夹具给出该轮的 `(cycle, attempt)` 与条数；无未通过轮时该值为 null
+- 渲染 `stuck:` 段（在结论段之后、表之前） — checkable: 三态夹具分别得到该段、无该段、缺一段摘要的形态
+- 两布局的「该行」各按规格取值 — checkable: 程序板夹具（第一个未 Done 的相位在第一行有未通过轮、第二行也有）取到第一行；节点板夹具取最后未闭合的行
+- 段的次序定为「进度 → `stuck:` → 表 → `next:`」，`brief` 下只剩进度与 `next:` — checkable: 两档夹具的行序断言各一
+- 四个缺字段位落 `?` / `—` — checkable: 载体不可读的夹具印 `?`，fix 轮印 `—`，两者都不是 `0`
+
+#### Acceptance
+「卡在哪」有段可读；两个布局各自的行选择有定义且各有臂；四个缺字段位印 `?` 或 `—`，没有一处把「读不到」印成 0。
+
+#### DependsOn
+3, 4
+
+### Task 7: 重锚既有断言与消费面
+
+#### Objective
+被形状改动撞到的既有断言按新形状重锚（不删测那件事），两份 README 的 board usage 行与 `--detail` 同批落地，`presentation-surface` 的两处正则随行更新。
+
+#### Files
+packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts · packages/kairos/tests/presentation-surface.test.ts · README.md · README.zh-CN.md
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 验收「文档 · 消费面同步」— usage 表行与两个退役旗标在 README 与 `presentation-surface` 两处同步，`--detail` 在三处（declare · README · 测试断言）同批
+- 规格 验收「渲染 · 深度轴」— `--detail brief` 不含相位表
+- 规格 Constraints — 既有断言按新形状重锚，不删除
+
+**树上符号（不进入 `U`）**
+
+- `surface/commands/__tests__/commands.test.ts` 的 board display 断言与 `ARGV_CHANNEL` 闭包读处
+- `packages/kairos/tests/presentation-surface.test.ts` 的 `board` usage 正则
+- `README.md` / `README.zh-CN.md` 的命令表 `board` 行
+
+#### Produces
+三份引擎测试在新形状上全绿且没有一处是为了「让它绿」而删掉断言；两份 README 的 board 行与 `--detail` 一致；`presentation-surface` 的正则与 README 同批。
+
+#### Steps
+- 逐个把 `render.test.ts` / `words.test.ts` / `commands.test.ts` 里因形状变化而红的断言改成新形状下同一件事的断言 — checkable: `pnpm -C packages/cdd-engine exec vitest run` 全绿，且 `git diff` 里没有整条 `it(` 被删
+- README 双语各补 `--detail <brief|standard|full>` 并删 `--notes` / `--artifacts` — checkable: 两份文件的 board 行逐字对齐，且 `--detail` 在两份里各出现一次
+- `presentation-surface.test.ts` 的正则随行更新 — checkable: `pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 绿
+
+#### Acceptance
+引擎测试在新形状上全绿且无断言删除；两份 README 与 `presentation-surface` 三处与声明面一致；`--detail` 在三处同名同值。
+
+#### DependsOn
+3, 4, 5, 6
+
+### Task 8: 夹具对
+
+#### Objective
+给 #593 的六条各造一对夹具（违反臂 + 邻臂），并给本相位新增的四条读数各造一条臂；全部落在引擎自有夹具里，不度量本仓文档（D101）。
+
+#### Files
+packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 验收「测试 · fixture 对」— #593 的六条各有违反臂与邻臂；本仓的树不能当断言面
+- 规格 §3.1 — 两族各一条臂
+- 规格 §4.2 — 四个缺字段位各一条臂
+- 规格 验收「事实 · 两集合差」— 两种差各一条臂
+
+**树上符号（不进入 `U`）**
+
+- `surface/render/board.ts#BoardView` —— 夹具的注入面
+- `run/index.ts#BoardValue` / `BoardRow` / `BoardFacts` —— 夹具的构造类型
+
+#### Produces
+一份新测试文件：六对 `#593` 夹具（crashed 两族拆开 · 两处成员集 · `✓` 双义 · 数字不可解 · 重试拆条 · 未提交版本）+ 两族建议臂 + 四个缺字段臂 + 两类差集臂；每条臂的 violated 与 neighbour 两态都在同一文件里。
+
+#### Steps
+- 造六对 `#593` 夹具，每对的 violated 态断言当时那个缺陷的字节、neighbour 态断言修好后的字节 — checkable: 文件里六组 `describe` 各含两个 `it`，且改回旧渲染时每组的 violated 断言会红（在答复里给出至少一组的实测）
+- 造两族建议臂与四个缺字段臂 — checkable: 五词建议各一条、`round-blocked` 零建议一条、`?` 与 `—` 各一条、`stuck:` 缺字段一条
+- 造两类差集臂 — checkable: `unregistered` 与 `missing:` 各一条
+- 全文件不读 `docs/kairos/**` 的路径 — checkable: 文件里对 `docs/` 的引用计数为 0
+
+#### Acceptance
+新文件在 `pnpm -C packages/cdd-engine exec vitest run` 下全绿；六组夹具各有两态；新增的四类读数各有臂；文件对 `docs/` 零引用（D101）。
+
+#### DependsOn
+3, 4, 5, 6
+
+## Change history
+
+| Version | date | summary | author |
+| --- | --- | --- | --- |
+| v0.1 | 2026-12-05 | 初稿：八个任务、五波（`{1} {2,4,5} {3} {6} {7,8}`），覆盖规格 16 条验收；词汇与深度轴先行，事实层两来源合一，两板各一张表，两族分家，`stuck:` 与缺字段，重锚与夹具对收尾 | [human] · Claude Opus 5（kairos:cdd-plan · 2026-12-05） |

@@ -31,9 +31,9 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 #### 1.3 深度轴 `--detail`
 
 - 一个新旗标 `--detail <brief|standard|full>`（默认 `standard`），一个轴一个名字：
-  - `brief` —— 结论段（当前相位 · 卡点条数 · `next:`）+ 一行 done 计数；它是显式降级：不印相位表、不印 `stuck:` 段，因此不答「跑到哪了」的明细；
-  - `standard` —— 上述 + 相位表 + `stuck:` 段；相位表轮次格里的失败段（`fix 17 ✗` · `fix 17 ✗→✓`）在这里就印 —— 它们是轮次，不是 notes；
-  - `full` —— 上述 + notes 正文 + 全部 artifact 行；轮次内容不因 `full` 而增加。
+  - `brief` —— 结论段（当前相位 · 卡点条数 · `next:`）+ 一行 done 计数；它是显式降级：不印相位表、不印 `stuck:` 段、一行 artifact 都不印，因此不答「跑到哪了」的明细；
+  - `standard` —— 上述 + 相位表 + `stuck:` 段；artifact 只印**异常行**（`! misplaced` 连同它的两条续行 —— 今天的折叠默认面），健康轮与缺席 sidecar 都不印；相位表轮次格里的失败**计数**（`spec 5 ✗1`）在这里就印 —— 逐条展开的失败段（`fix 17 ✗` · `fix 17 ✗→✓`）只住节点板，它们是轮次，不是 notes；
+  - `full` —— 上述 + notes 正文 + 全部观察行（异常行与健康轮、缺席 sidecar 一并印）；轮次内容不因 `full` 而增加。
 - `--notes` 与 `--artifacts` 退役（并入 `full`）。退役的理由与 D111 同源：散装布尔把「读者想看什么」变成读者必须记住的旗标，而深度是**一个**轴。
 - `--plan` 与 `--spec` 不动 —— 它们选目标，不选深度，两者不共用一个轴。
 
@@ -46,7 +46,7 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 
 #### 2.2 相位行的读数
 
-- 相位行就是 §2.5 那套列里的一行，一格一列，不另立一套格：**行标签**（`P53`，读章程 `## Phase inventory` 登记行的 `#` 格，不派生；无登记行 → 印 `?`）· **状态**（章程 `Design spec` 与 `Implementation plan` 两格的读数按列序并排成 `✔/○`）· **版本 / 任务集 / 波**（相位行取波那一格，印 `wave <完成>/<总>`）· **轮次**（一格两段，按 `spec → plan` 印 `spec 5 · plan 5`）· **findings**（一格两枚，按 `spec → plan` 列序印 `31/31`）· **blocked**（一格）；分支的闭合格并入状态格的进度符号（`✔` / `○`），不另设一格。
+- 相位行就是 §2.5 那套列里的一行，一格一列，不另立一套格：**行标签**（`P53`，读章程 `## Phase inventory` 登记行的 `#` 格，不派生；无登记行 → 印 `?`）· **状态**（章程 `Design spec` 与 `Implementation plan` 两格的读数按列序并排成 `✔/○`）· **版本 / 任务集 / 波**（相位行取波那一格，印 `wave <完成>/<总>`）· **轮次**（一格两段，按 `spec → plan` 列序印 `spec 5 · plan 5`；某段有失败尝试时，在该段后附失败计数 —— `spec 5 ✗1 · plan 5`，逐条展开的失败段只住节点板）· **findings**（一格两枚，按 `spec → plan` 列序印 `31/31`）· **blocked**（一格）；分支的闭合格并入状态格的进度符号（`✔` / `○`），不另设一格。
 - 不进表的四样：`notes +M` 计数（child 自述条数，无决策价值）· 截断标题（章程的登记表是它的家）· `wave W1…`（每相位都从 W1 起，是常数而不是事实）· `title:` 这个词本身。
 - `blocked` 取该相位行按 `spec → plan → branch` **第一个有未通过轮的子行**（与 §4.1 程序板取行同一条规则）：review 轮印其载体里 `severity` 为阻断级的条目数，fix 轮载体不产 findings ⇒ 印 `—`（不是一个零）；与 `stuck:` 段读同一轮，两处只有一个数值。该值今天可得（`#roundOf` 拿的是完整 `RoundFinding[]`，只取了 `.length`），本相位把它数出来而不是丢掉。
 
@@ -71,7 +71,7 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - **行标签**：程序板是相位短名；节点板是 `overall` / `spec` / `plan` / `wave W1` / `branch`。
 - **状态**：相位行印章程两格的读数（与 §2.4 同一读法）；本树的 doc / wave / branch 行印进度符号（`✔` / `▶` / `○`）—— 分支的闭合格就落在这里，不另设格。
 - **版本 / 任务集 / 波**：一格按行种类取值 —— doc 行印登记的版本（`v0.8`），wave 行印它的任务集（`{1,2,3}`），相位行印 `wave <完成>/<总>`。波没有版本，硬塞一个版本位就是发明事实 —— 一格一个来源，没有就不印。
-- **轮次**：按声明的动词序印 `op <轮数>`；失败的尝试各占一段（`fix 17 ✗` · `fix 17 ✗→✓`），成功的轮次合并成一个数；失败段在 `standard` 的轮次格里就印（深度轴见 §1.3）。
+- **轮次**：按声明的动词序印 `op <轮数>`；失败的尝试各占一段（`fix 17 ✗` · `fix 17 ✗→✓`），成功的轮次合并成一个数。逐条展开的失败段只住本板 —— 这里每个动词一格，装得下 `fix 17 ✗` 与 `fix 17a3 ✗→✓`；相位行的轮次格只印失败计数（`spec 5 ✗1`，见 §2.2），不展开（深度轴见 §1.3）。
 - **findings**：该行所有 round 载体里的 graded findings 合计，一个数（相位行的两枚读数按 `spec → plan` 列序并排，见 §2.2）；`notes` 不在 `standard` 出现。
 - **blocked**：该行**最后一次未通过轮**的读数 —— review 轮印其载体里阻断级条目数，fix 轮载体不产 findings 故印 `—`（不是一个零）；没有未通过轮 → `0`；载体不可读 → `?`；相位行取哪一个子行见 §2.2。与 `stuck:` 段读同一轮，两处只有一个数值。
 - 同一个词在两块板上是同一个意思；「两板只差行的来处」由此成立 —— 这是验收 `渲染 · 节点板列集` 在渲染侧的落点。
@@ -92,6 +92,7 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - 树级观察的每一格带行标签：`wave W2 · fix 2` · `spec · fix 2` · `branch · review 1`。
 - 两个投影不再共用一套编号：行内 `✗` 是本行的轮次，树级那段每格自己说清是谁的。今天 `spec` 行旁的 `fix 2` 可能是某个 wave 行的第 2 轮 fix —— 说谎的不是数字，是那个没有标签的列。
 - 树级观察本身保留：它是**一个**事实（整棵树有几条），错的是它不说是谁的，所以不改成「只从本行派生」。
+- 这一条落成两行：树级观察块拆成 `died:` 与 `blocked:` 各一行（§3.1 的两族各得一个词），各按 `(cycle, attempt)` 排序、每格带它所属的行标签。两行合起来仍是同一个事实块，不另立第二份推导；`crashed` 这个词连同它那一行一起退役。
 
 #### 3.3 计数语义
 
@@ -121,18 +122,18 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 - `渲染 · 深度轴` — `BoardDisplay` 由三档代替两个布尔；`--detail` 在 `declare.ts` 的 board 行声明，`--notes` 与 `--artifacts` 从其声明面退役；`--detail brief` 的输出不含相位表。
 - `渲染 · 三问` — `standard` 输出含三问各自的段（状态与波进度、`stuck:`、`next:`）；`brief` 是显式降级，只含结论段与 done 行、不印相位表与 `stuck:`；三问各有一段由渲染夹具判，不由散文自述。
 - `渲染 · 表` — 未 Done 的相位一行一个、注册序、列宽固定；Done 的相位只出现在表尾那一行里，且那行同时给出条数与最近一个的身份。
-- `渲染 · 相位行` — 相位行就是节点板那套列的一行、不另立一套格；表里不出现 notes 计数、不出现 `title:`、不出现 `wave W…` 字面；短名读章程登记行的 `#` 格（两臂：有登记行印 `P<n>` / 无登记行印 `?`）；`轮次` 一格印两段按 `spec → plan`；`findings` 一格印两枚按 `spec → plan` 列序；`blocked` 一格取该相位行按 `spec → plan → branch` 第一个有未通过轮的子行（review 轮为该轮载体里阻断级条目数，fix 轮印 `—`）。
+- `渲染 · 相位行` — 相位行就是节点板那套列的一行、不另立一套格；表里不出现 notes 计数、不出现 `title:`、不出现 `wave W…` 字面；短名读章程登记行的 `#` 格（两臂：有登记行印 `P<n>` / 无登记行印 `?`）；`轮次` 一格印两段按 `spec → plan` 列序，某段有失败尝试时该段后附失败计数（`spec 5 · plan 5` / `spec 5 ✗1 · plan 5`），逐条展开的失败段不出现在相位行；`findings` 一格印两枚按 `spec → plan` 列序；`blocked` 一格取该相位行按 `spec → plan → branch` 第一个有未通过轮的子行（review 轮为该轮载体里阻断级条目数，fix 轮印 `—`）。
 - `事实 · 状态来源` — 相位状态取自章程 `ChainPhase` 的 `Design spec` 与 `Implementation plan` 两格（`doc-parse.ts#ChainPhase`），不读相位 spec 自己的 `status:`；两枚读数按列序用 `/` 并排、不合成，任一格不可读时那一枚为 `?`；逐格读数各一臂（Done 字面 → `✔` · `[Pending]` → `○` · 空 → `?` · 一格两名逐项判），并排再有两臂（`✔/○` · `○/○`）。
 - `渲染 · 节点板列集` — 两板一套列（行标签 · 状态 · 版本 / 任务集 / 波 · 轮次 · findings · blocked）；相位行是这套列里的行，逐格读数见 §2.2；状态格按行种类取值（相位行印章程两枚，本树行印进度符号，分支的闭合格也在这一格）；wave 行的版本位印任务集而不印版本；`blocked` 与 `stuck:` 读同一轮、同一轮只有一个数值（臂：review 轮有阻断级条目 / fix 轮印 `—` / 无未通过轮 / 载体不可读）。
 - `事实 · 两集合差` — 有文档无登记行、有登记行无文档，两种差各有自己的呈现，且都能在夹具里被造出来。
-- `事实 · died 与 blocked` — 七个 stop word 的两族分法只住在一处（族判据与 `Ledger#crashedOf` 同住一处），两族各有一个词；`crashed` 这个字不再出现在 board 的输出里。
+- `事实 · died 与 blocked` — 七个 stop word 的两族分法只住在一处（族判据与 `Ledger#crashedOf` 同住一处），两族各有一个词；`crashed` 这个字不再出现在 board 的输出里；臂 = 两族混合的台账印两行（`died:` 与 `blocked:` 各一行、各按 `(cycle, attempt)` 排序、每格带行标签），`crashed` 零出现。
 - `渲染 · died 带建议` — 五个 died 词（`child-exit` · `spawn-failure` · `over-budget` · `stalled` · `signal`）各有一句恢复建议；`blocked:` 两词同一条零建议臂；建议的家只在 words 层一处。
 - `渲染 · 每格点名` — 树级每格含行标签，行内 token 不含别行的轮次；臂 = 同一 `op` 与 `cycle` 在两个不同行上各有一条时，两格可分辨。
 - `渲染 · 计数` — `findings N` 具名且只住一处（words 层），`notes` 不在 `standard` 出现；图例里说一次 fix 轮不产 findings。
 - `渲染 · stuck` — 行内最后一次未通过轮印条数与至多三条摘要（fix 轮印 `held by rulings`）；无未通过轮时该段整体不印；缺 `section` / `line` / `summary` 时少印那一段；取行规则两条各有一臂（节点板取最后一个未闭合的行 / 程序板在第一个未 Done 的相位里按 `spec → plan → branch` 取第一个有未通过轮的子行，与 §2.2 同一规则），且 `(cycle, attempt)` 不跨行比较。
 - `渲染 · 缺字段印 ?` — 载体不可读印 `?` 而不是 `0`（两臂：可读 / 不可读）；章程不可读时状态列全 `?` 且不退回 spec 自己的 `status:`；无登记行时短名印 `?`、状态两枚都不印。
 - `边界 · 零机器格式` — 全相位不新增 `--output json` 或任何机器面；board 的读者仍是人，理由写进规格而不是注释。
-- `文档 · 消费面同步` — 两个退役旗标与 `--detail` 在两处落点同批同步：① 两份 README 的 usage 表行 —— `presentation-surface.test.ts` 只钉这一处；② 引擎侧 `surface/commands/__tests__/commands.test.ts` 的 display 断言与 `ARGV_CHANNEL` 闭包，以及 `surface/render/__tests__/render.test.ts` 既有四条 `--notes` / `--artifacts` 臂按新形状改锚（默认折叠的 note 计数与 `--notes` 下的正文 · 健康轮只在 `--artifacts` 下印 · 缺席 sidecar 只在 `--artifacts` 下印 · 无轮次的树上不印 artifact 行）。`--detail` 的三处（declare 声明 · README · 测试断言）同批落地。
+- `文档 · 消费面同步` — 两个退役旗标与 `--detail` 在两处落点同批同步：① 两份 README 的 usage 表行 —— `presentation-surface.test.ts` 只钉这一处；② 引擎侧 `surface/commands/__tests__/commands.test.ts` 的 display 断言与 `ARGV_CHANNEL` 闭包，以及 `surface/render/__tests__/render.test.ts` 既有四条 `--notes` / `--artifacts` 臂按新三档改锚（note 计数折叠在 `standard`、正文只在 `full` 展开 · 健康轮只在 `full` 下印（`prints the healthy round only under --artifacts`）· 缺席 sidecar 只在 `full` 下印（`prints an absent sidecar only under --artifacts`）· 无轮次的树上 `standard` 与 `full` 印同一个面（`prints no artifact row on a tree with no observation, switch or no switch`）），并点名「异常轮默认就印」那条臂（`prints an anomalous round by default, both continuation rows at the frozen bytes`）改锚到 `standard`，与 `full` 的全部观察行成对比。`--detail` 的三处（declare 声明 · README · 测试断言）同批落地。
 - `测试 · fixture 对` — #593 的**五条**各有违反臂与邻臂（第 6 条「未提交的工作树版本标记」不在本相位范围：三问里没有一问需要它，而它要引入一次 git 读；该条在 issue 收口时留档，不由本相位交付）；`crashed:` 行里两族并列出现、词上无法区分，所以每条臂都靠自有夹具 —— 树上的行只是人手读的样本，不能当断言面（D101）。`✗` 与 `✗→✓` 在 `standard` 的轮次格里就出现，`--detail full` 只额外加 notes 正文与 artifact 行。
 
 ## Rejected approaches
@@ -163,3 +164,4 @@ board 是引擎的三个读数命令之一（另有 `base` 与 `schema`），它
 | v0.3 | 2026-12-05 | 评审 1 的十五条（3 blocker · 12 warn）全采纳，按裁定落笔：短名改读章程登记行的 `#` 格（`-p<n>` 尾派生退役）、状态格按列序并排两枚不做合成、`died:` 建议成 words 层的封闭表（五词各一句 · `blocked:` 零建议）· 两板一套列（状态格按行种类取值，分支闭合并入该格）· `blocked` 与 `stuck:` 同行取最后一次未通过轮（fix 轮印 `—` / `held by rulings`）· `stuck:` 的行选择是行内坐标、`(cycle, attempt)` 不跨行比较 · `brief` 写明为显式降级 · 一对多只住 §2.4，§4.2 第三项换成登记行缺失 · `in-flight:` 的取值改为持有者句 · 开篇与 Rejected 首条的实测数字改成条件句 · 消费面同步拆成 README usage 行与引擎侧断言两处落点、点名四条既有臂 · 夹具对的「零 `✗`」改为逐轮 token 的陈述 | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 1 · 2026-12-05） |
 | v0.4 | 2026-12-05 | 评审 2 的三条（3 warn · 0 blocker）全采纳，按裁定落笔：相位行收进 §2.5 那套六列 —— `轮次` 一格两段（`spec 5 · plan 5`）· `findings` 一格两枚按 spec→plan 列序 · `blocked` 一格取该相位行按 `spec → plan → branch` 第一个有未通过轮的子行，旧「五格」与 spec/plan 各带三格的九格说法退役（§2.2 · 验收 `渲染 · 相位行` · `渲染 · 节点板列集` 依同一条改写）· §3.1 与验收 `测试 · fixture 对` 换成工人可核的陈述（`crashed:` 行里两族并列、词上无法区分；树上的行只是人手读的样本，臂仍靠自有夹具）· 失败段的深度只由 §1.3 说一次：`standard` 就印，`full` 只额外加 notes 正文与 artifact 行，验收同一句。另按三条备注收紧字面：`died:` 的臂按集合点名而非给一个数 · 族判据的落点写成与 `crashedOf` 同住一处 · §2.5 状态格的自指改为指向 §2.4。 | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 2 · 2026-12-05） |
 | v0.5 | 2026-12-05 | 计划评审 4 的第 7 条回填：验收 `测试 · fixture 对` 的「六条」改成**五条** —— #593 的第 6 条（未提交的工作树版本标记）本相位从未设计，而计划把它写成了要交付的一对夹具；三问里没有一问需要它，且它要引入一次 git 读，故不在范围内，留档于 issue | [human] · Claude Opus 5（kairos:cdd-plan · backfill-design · 2026-12-05） |
+| v0.6 | 2026-12-05 | 评审 3 的三条（3 warn · 0 blocker）全采纳，按裁定落笔：§1.3 三档各写一次 artifact 行的去向（`brief` 一行不印 · `standard` 只印异常行与它的续行 · `full` 印全部观察行）· 相位行 `轮次` 一格两段、有失败的段后附失败计数（`spec 5 ✗1`），逐条展开的失败段只住节点板（§2.2 · §2.5 · 验收 `渲染 · 相位行` 同批）· 树级观察块拆成 `died:` / `blocked:` 两行，各按 `(cycle, attempt)` 排序并带行标签，`crashed` 连同它那一行退役（§3.2 · 验收 `事实 · died 与 blocked` 补两族混合的臂）· 验收 `文档 · 消费面同步` 四条臂按新三档改锚，并点名异常轮那条臂 | [human] · Claude Opus 5（kairos:cdd-dev [P54] docs-fix 3 · 2026-12-05） |

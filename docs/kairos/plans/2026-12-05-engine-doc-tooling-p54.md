@@ -141,7 +141,7 @@ packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/bin.ts · packag
 - `#phasesOf` 在枚举之后经 `BoardReads` 新增的那一格补一次章程读取，把登记行的 `#` 格（`P53`）与相位 slug 的序数配对；序数派生只住 `Boot.phaseOrdinalOf`，其正则容许可选的 `-design` 尾；序数为 `null` 的 slug 不参与配对、它的文档落 `unregistered` — checkable: 夹具里带 `-design` 尾的相位 slug 与章程登记行配上对（`✔` 与 `○` 两枚读数都在）；另一张带 `program:`、无 `-p<n>` 尾、章程有对应登记行而同名文件名也在格里的夹具里该文档落 `unregistered`、`planned` 零行；且 `Run.phaseOf` 的返回里没有一处来自相位 spec 自身 `status:` 的读数
 - 收窄 `rel` 兜底的覆盖面：容 `-design` 尾之后只有不带 `-p<n>` 尾的 slug 落到 `rel`，程序行序因而是相位号的数值序，`unregistered` 的行按 rel 序排在已登记行之后 — checkable: `phase-order.test.ts` 用三个以 `-design` 收尾的相位 slug（形如 `…-p2-design` / `…-p10-design` / `…-p1-design`，本仓相位的真实形状）断言行序为 `p1` → `p2` → `p10`，再加一条不带 `-p<n>` 尾的 slug 落在已登记行之后（正则不放宽时行序臂必红）
 - `Run.phaseOf` 的返回改成 `{ shortName, status: { design: readonly Reading[], plan: readonly Reading[] }, … }`（每列一个读数数组，`Reading` 是 `✔` / `○` / `?`），`shortName` 取登记行 `#` 格；`#` 格的数值序不随相位行返回 —— 它是配对键，住 `run/index.ts#BoardCharterRow.ordinal` 与 `run/index.ts#BoardPhaseEntry.ordinal` 这一对（多段数字数组，与 `BoardPlannedRow.ordinal` 同类型），`BoardPhase.ordinal` 由 W4 的 Task 3 从配对到的入口转发 — checkable: 无登记行的相位返回 `shortName: null`（渲染层拿到的不是空串、也不是 `0`），且 `Run.phaseOf` 的返回类型上没有 `ordinal` 这一格（它的读处要等转发那一波）；`P2.9` 的 `[2, 9]` 与 `P2.10` 的 `[2, 10]` 在 `BoardCharterRow.ordinal` 上按段比较、不塌成同一个键；单名一格也交数组（不交标量），列序固定为 `design` 在前
-- 三支缺在读数各产生一条可渲染的值 —— `planned` = `{ id, ordinal, status: … }`（登记行两格都没有文件名、树上没有这份文档；`ordinal` 是它排位次的数值序）、`unregistered` = `{ rel }`（文档在树上、登记表读得出而该文档没有对应行）、`missing` = `{ id, ordinal, file, status }`（格里有文件名而三个合取项任一不成立；一格一名一条值；`status` 是它所判两列的读数），表尾计数另交 `done` 的判别式；索引不完整只取消三支缺在读数，不取消一个已有登记行的相位行 —— 那一行照它那两格的读数印正常相位行，`版本 / 任务集 / 波` · `轮次` · `findings` · `blockers` 四格照常读、不落 `—`（它不因文档落在索引丢弃的一侧而丢掉自己的轮次） — checkable: 三张夹具各得到自己那一支、没有一条混进另一支；`DocumentIndex.complete()` 为 false 的夹具里三支全零；同一夹具里一条两格 `[Pending]` 的登记行 + 该相位文档在盘上但被索引丢弃 → 一行正常相位行、四格有读数、`planned` 零出现（与 ① 成对：同一个 `[Pending]` 登记行，索引完整而文档缺席时印 `planned`）；一格两名而其一零命中时只出 `missing` 那一支；⑭ 的臂 = 一格点了 `b.md` 而它唯一命中另一份文档（不是本行按序数配对到的那份）→ `missing` 那一支照出、`a.md` 那一项健康；多命中臂 = 同一个裸名在树上命中两份（本行那份在其中）→ 那一项仍判缺席、`missing:` 那行照出；⑫ 的臂住本步的下一段（索引不完整的那一条）
+- 三支缺在读数各产生一条可渲染的值 —— `planned` = `{ id, ordinal, status: … }`（登记行两格都没有文件名、树上没有这份文档；`ordinal` 是它排位次的数值序）、`unregistered` = `{ rel }`（文档在树上、登记表读得出而该文档没有对应行）、`missing` = `{ id, ordinal, file, status }`（格里有文件名而三个合取项任一不成立；一格一名一条值；`status` 是它所判两列的读数），表尾计数另交 `done` 的判别式；索引不完整只取消三支缺在读数，不取消一个已有登记行的相位行 —— 那一行照它那两格的读数印正常相位行，`版本 / 任务集 / 波` · `轮次` · `findings` · `blockers` 四格照常读、不落 `—`（它不因文档落在索引丢弃的一侧而丢掉自己的轮次） — checkable: 三张夹具各得到自己那一支、没有一条混进另一支；`DocumentIndex.complete()` 为 false 的夹具里三支全零；同一夹具里一条两格 `[Pending]` 的登记行 + 该相位文档在盘上但被索引丢弃 → 一行正常相位行、四格有读数、`planned` 零出现（与 ① 成对：同一个 `[Pending]` 登记行，索引完整而文档缺席时印 `planned`）；一格两名而其一零命中时只出 `missing` 那一支；⑭ 的臂 = 一格点了 `b.md` 而它唯一命中另一份文档（不是本行按序数配对到的那份）→ `missing` 那一支照出、`a.md` 那一项健康；多命中臂 = 同一个裸名在树上命中两份（本行那份在其中）→ 那一项仍判缺席、`missing:` 那行照出；⑥ 的臂住步骤 1、⑧ 的臂住步骤 7、⑫ 的臂住步骤 4（索引不完整的那一条），T8 不为这四条另立臂
 - 删掉 `Run.phaseOf` 里 `status: spec?.doc?.status ?? null` 这一格（含注释里对它的引用） — checkable: 相位 spec 的 `status:` 与章程两格矛盾时，`Run.phaseOf` 的读数跟着章程走（一条夹具）
 - 一格写了两个文件名时逐项配对、逐项判，不取第一个；两项读数落在同一列的数组里，按格内文件名顺序 — checkable: 一张 `Design spec` 格写两个文件名的夹具让 `status.design` 交出两项读数，第二项不借用第一项的读数，且渲染按列序并排、列内按项序并置
 - 逐格读数写成四形（每列一个读数数组的三个符号与一个特例）：`✔ Done（<文件名> · <日期>）` → `✔`；`✔ Done（hotfix …）` → `✔`（它的「文件槽」是交付标识、不是文件名 —— 这一形既不外抛、也不进 `missing`）；`[Pending]` → `○`；空 → `?` — checkable: 一条 `✔ Done（hotfix …）` 的登记行让那一列的读数为 `✔`、`missing` 行零行、整次读不抛；邻臂 = 同一位置换成 `[Pending]` 得 `○`、换成空格子得 `?`
@@ -196,7 +196,7 @@ packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/bin.ts（`Boot.c
 本波新增的只有 `current` 一格承载值与 `planned` 行的 `ordinal`、`missing` 行的 `status` 两个字段；被指给它之前闭合波的那两格本波只读不产 —— `BoardPhase.done` 由 Task 2 的 `Run.phaseOf` 从 `Run.#isDone` 转发（筛行只读它），`registration`（章程四读）已由 W2 的波交出。`boardOf` 交出 `current`（节点板是被读文档那一行的行词，程序板是合并行序上第一个未 Done 的行的短名、没有这一行时 `null`）并在 `surface/render/board.ts#BoardValue` 上声明 —— `run/index.ts` 出值、`board.ts` 的接口是本波写面。`BoardPhase` 那一格排位键在本波补：`run/index.ts#Run.phaseOf` 把配对到的 `run/index.ts#BoardPhaseEntry.ordinal`（`#` 格在事实层的一次读数，多段数字数组）转发进 `BoardPhase.ordinal`，没有配对行时为 `null`，相位行与 `planned` 行此后共用一个比较键，`surface/render/board.ts#BoardView.#ordinalOf` 随之退场。`run/index.ts#Run.#plannedRowsOf` 在产出 `planned` 行时一并交出 `ordinal`（`#` 格的数值序，行序的比较键），`run/index.ts#Run.#missingOf` 在产出 `missing` 行时一并交出 `status`（它所判两列的读数，按格里的字面）。两个字段都不由渲染面补齐，W5 的 Task 6 也不重产 `current` 这一格。
 
 #### Steps
-- 相位行的六格表已由 `implement 1` 交付（`surface/render/board.ts#BoardView.#phaseCells` 交出六格、`#tableBlock` 把行拼进块）；本波不重写这张表，只在它上面改行序与 `current`（步骤 5 与步骤 8）。交付态就是本波要守的那一份读法：第一格印短名（Task 2 的 `shortName`，登记行缺失时印 `?`）、状态格按列序并排章程两枚读数（不合成，**两列之间一个 `/`**；`unregistered` 行两枚都不印、该格留空）、`轮次` 按 `spec → plan → branch` 逐个子行印一段、**缺席的子行印 `—`**（`spec` 与 `plan` 两段恒在、`branch` 段只在它那一格有轮次时才出段；段形 `<子行> <op> <cycle 数> [判定] [(a<n>)]`，判定与括注只说该 op 的最后一个 cycle；三段由 `phase.cells` 的子行键合成 —— 子行键是 `spec` / `plan` / `branch`，六列名只作列序与表头）、`findings` 按同一列序与同一段数印、`版本 / 任务集 / 波` 印 Task 2 的 `wave <完成>/<总>` — checkable: 相位行夹具对六格各一条字节断言，列数与前缀空格与相邻行相等；同一行里 `findings` 的数值只出现一次（`轮次` 格逐字不含 `+<数字>`，第五列印它的裸值）；三条轮次字节臂 —— `spec review 1 ✓ · plan review 3 ✗`、有 branch 轮时 `spec review 1 ✓ · plan review 3 ✗ · branch review 1 ✓` 且 `findings` 印 `31/31/14`、同一子行两个 op 时整格逐字为 `spec review 14 ✗ · spec fix 14 · plan review 5 ✗ · plan fix 4`；状态格两臂 —— 两格 `✔` / `○` 的夹具印 `✔/○`、两格 `[Pending]` 的夹具印 `○/○`（列间是 `/` 而不是空格）；短名两臂 —— 有登记行的相位首格逐字为 `P<n>`、无登记行的行首格为 `?` 且状态格空；本波留下的增量只由步骤 5 与步骤 8 的 checkable 判（`ordinal` 从承载值来、`current` 在合并行序上）
+- 相位行的六格表已由 `implement 1` 交付（`surface/render/board.ts#BoardView.#phaseCells` 交出六格、`#tableBlock` 把行拼进块）；本波不重写这张表，只在它上面改行序与 `current`（步骤 5 与步骤 8）。交付态就是本波要守的那一份读法：第一格印短名（Task 2 的 `shortName`，登记行缺失时印 `?`）、状态格按列序并排章程两枚读数（不合成，**两列之间一个 `/`**；`unregistered` 行两枚都不印、该格留空）、`轮次` 按 `spec → plan → branch` 逐个子行印一段、**缺席的子行印 `—`**（`spec` 与 `plan` 两段恒在、`branch` 段只在它那一格有轮次时才出段；段形 `<子行> <op> <cycle 数> [判定] [(a<n>)] [<降级记号>]`（末位是降级记号，字面只从 `docs/judging/criteria.ts#regradeNote` 取、由 `#segmentTailOf` 接上；没被降级的段在那一位置零字节），判定与括注只说该 op 的最后一个 cycle；三段由 `phase.cells` 的子行键合成 —— 子行键是 `spec` / `plan` / `branch`，六列名只作列序与表头）、`findings` 按同一列序与同一段数印、`版本 / 任务集 / 波` 印 Task 2 的 `wave <完成>/<总>` — checkable: 相位行夹具对六格各一条字节断言，列数与前缀空格与相邻行相等；同一行里 `findings` 的数值只出现一次（`轮次` 格逐字不含 `+<数字>`，第五列印它的裸值）；三条轮次字节臂 —— `spec review 1 ✓ · plan review 3 ✗`、有 branch 轮时 `spec review 1 ✓ · plan review 3 ✗ · branch review 1 ✓` 且 `findings` 印 `31/31/14`、同一子行两个 op 时整格逐字为 `spec review 14 ✗ · spec fix 14 · plan review 5 ✗ · plan fix 4`；状态格两臂 —— 两格 `✔` / `○` 的夹具印 `✔/○`、两格 `[Pending]` 的夹具印 `○/○`（列间是 `/` 而不是空格）；短名两臂 —— 有登记行的相位首格逐字为 `P<n>`、无登记行的行首格为 `?` 且状态格空；本波留下的增量只由步骤 5 与步骤 8 的 checkable 判（`ordinal` 从承载值来、`current` 在合并行序上）
 - 首格改名：`surface/words/words.ts#BoardColumn` 的首支与 `program.columns` 的首个值同批从 `phase` 改成 `row`（**键与值同为 `row`**），`program.cells` 首项随之；渲染侧按列名取值的地方随类型同批改到编译绿 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 零错；列名词表里 `phase` 零出现、`program.cells` 首项逐字 `row`，表头首格因而印 `row`；`words.test.ts` 的逐名断言由 Task 7 的收尾清单接住（本波不改那一份断言，避开两条臂断同一件事）
 - 复用 Task 4 建的表头一行：从 `program.cells` 印六个列名、一个名字占它那一列（格宽与列同、宽度按本块自己的行集补齐，行文里的 ` · ` 不进字节），本板不再造第二份表头 — checkable: 本板与节点板的名字与列序**逐格相等**（同一份词表、同一列序），六格为 `row` / `status` / `version/tasks/wave` / `rounds` / `findings` / `blockers`（首格 `row`、第六格不是 `blocked`），`brief` 上表头零出现；宽度不计 —— 两板行集不同，`surface/render/board.ts#BoardView.#tableBlock` 的 `#widthsOf` 按块内最宽值补齐，断两行逐字相等在任何满足本步其余臂的夹具上都红
 - `blockers` 格取 `surface/render/board.ts#BoardView.#firstStuckSubRow(row)` 交出的子行 —— 该访问器按 `spec → plan → branch` 判第一个卡住的子行（「卡住」含那一轮读不到，§4.1 的第三支 —— 读不到算卡住，所以列序更前的子行读不到、更后的子行带阻断级 findings 时，这一格印 `?` 而不是后一个子行的条数；这是 §2.2 已定的结果，不是第二种读法），本步把这一判据落成一处，且它**一次交全两半**：返回值是判别式 —— 卡住的一支 `{ kind: "stuck", subRow, round }`（`round` 是该子行的最后一轮，选轮调 Task 4 的 `#lastRoundOf`，比较键 `(cycle, attempt, op)`），没有卡住子行的一支 `{ kind: "none", holdsRound }`（`holdsRound` 说的是这一行有没有任何子行带轮次）；`blockers` 格的 `0` 与 `—` 由 `none` 那一支的 `holdsRound` 判，子行集因此只被这一个访问器读一遍，调用方不回头再遍历一次 — checkable: 字节臂五条 —— 带阻断级 findings 的 review 轮印 `N`、结束词落在 `blocked:` 那一族的轮（`round-blocked` · `contract-violation`，不看 op）印 `held by rulings`、载体读不到印 `?`、两个子行都有轮次而末轮都通过（`none` 且 `holdsRound` 为真）印 `0`、两个子行都零轮次（`none` 且 `holdsRound` 为假）印 `—`；子行集只被它读一遍、渲染器不在访问器之外再遍历一次；⑨ 与 ⑩ 的臂住本任务的 `done` 尾行那一步（T8 只为差集那一族立臂、不重写这两条），⑫ 的臂也住本任务（索引不完整那一侧）；同一夹具里相位行的 `blockers` 与该行 `#lastRoundOf` 取到同一条 `(cycle, attempt, op)`（跨面那一条 —— 相位行的 `blockers` 与 `stuck:` 同取一轮 —— 住在 W5 的 Task 6，`stuck:` 在那里才存在）；一条两子行互斥的臂 —— `spec` 子行最后一轮载体读不到而 `plan` 子行带两条阻断级 findings → 这一格印 `?` 且 `2` 零出现（列序更前的子行先卡住），邻臂 = 卡住的是列序更前的 `spec` 子行而读不到的是更后的 `plan` 子行 → 印 `spec` 的条数而 `?` 零出现（验收 `渲染 · 缺字段印 ?` 的互斥臂：取到的是卡住的那一轮）
@@ -401,7 +401,7 @@ packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/cdd-
 三份引擎测试在新形状上全绿且没有一处是为了「让它绿」而删掉断言；两份 cdd-engine README 的 board 行与 `--detail` 一致；`presentation-surface` 的正则与 README 同批；`.changeset/` 里一份只挂 `@oscaner-skills/cdd-engine` 的 minor 声明覆盖本次的消费面字节变更（kairos 侧没有可发布的内容：该包 `files` 的发布面不含 `tests/`，而本相位不碰 `skills/`）。
 
 #### Steps
-- 逐个把仍红的断言改成新形状下同一件事的断言（撞到第 1–6 波的那几条已由它自己的任务重锚；`--notes` / `--artifacts` 四条臂的 artifact 面按 `standard` 只印异常块、`full` 印全部观察行的答案改锚） — checkable: `pnpm -C packages/cdd-engine exec vitest run` 全绿，且 `git diff` 里没有整条 `it(` 被删
+- 逐个把仍红的断言改成新形状下同一件事的断言（撞到第 1–6 波的那几条已由它自己的任务重锚；`--notes` / `--artifacts` 四条臂的 artifact 面按 `standard` 只印异常块、`full` 印全部观察行的答案改锚） — checkable: `pnpm -C packages/cdd-engine exec vitest run` 全绿，且 `git diff` 里没有整条 `it(` 被删；`words.test.ts` 的列名逐名断言也在这一份清单里（首格从 `phase` 改成 `row`，Task 3 那一波不改它）
 - 两份 cdd-engine README 的 board 行各补 `--detail <brief|standard|full>`；两个退役旗标在任何 README 里都没有文档，退役只落在声明面与测试断言面 — checkable: 两份文件的 board 行 **usage 格**逐字相等（`cdd board --plan <path> / --spec <path>` 那一格；描述格一中一英，整行从不逐字相等），`--detail <brief|standard|full>` 两份各出现一次，`--notes` / `--artifacts` 在仓库 README 里仍是零命中
 - `declare.ts#ARGV_CHANNEL` 的 `detail.help` 里 `brief` 的括注按 §1.3 的行族表重写：点名的族是板头 · 结论段 · 契约行 ·（程序板）`done` 尾行 ·（程序板）章程不可读说明，标「不印」的族（表头 · 相位表 · 事实块 · notes 观察块 · `stuck:` 段 · artifact 观察行 · `missing:` · 图例）一个都不点 — checkable: `cdd board --help` 的 `--detail` 那一行里 `brief` 括注的族名与 §1.3 行族表在 `brief` 一列标「印」的族同集（缺一族红、多一族红），不是「结论段那一族在」
 - `presentation-surface.test.ts` 的 `BOARD_USAGE_PINS` 随行重锚：两条正则在 usage 格上按同一份新字节写（`cdd board --plan <path> / --spec <path> --detail <brief|standard|full>`），只锚 usage 格、不锚整行 — checkable: `pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 绿，同一条正则在两份 README 上各命中 usage 格一次
@@ -535,7 +535,7 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 - `cdd-dev/SKILL.md` 的 `NEXT-LOOP` 补一句「差归波次评审」 — checkable: 该节出现一句点名波次评审判差的句子
 - 三处壳的 `capability` 行按模式与目标取值：implement 与 fix 的壳改成 `may.amend = code`（文档面只读），文档线的壳保留 `content` 且写明「只对你自己的目标文档」，目标文档带已冻结块时按 T9 交出的块号收窄成 `content except blocks {<块号>}` — checkable: 三处壳的字节断言各一条，文档线那一处另有一条带冻结块的臂判 `content except blocks {<块号>}` 逐字；实施轮的 prompt 里不出现「可改计划」的授权句（零出现臂）
 - `cdd-spec-writer` 与 `cdd-plan` 的 I2 补「一轮修复的终态」（文档按申报的裁定数改了 · 树干净 · 有提交；`doc: +0/−0` 与 `fixed N>0` 同现是落差指纹） — checkable: 两处各出现那一句
-- `cdd-plan/SKILL.md` 的 write authority 句（`cdd-plan` 的两节里各有一处枚举）从三节改成**保留节全集**：枚举的成员从 `docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED` 读，不另列名单（`#### Objective` / `#### Steps` / `#### Acceptance` 三节是那份纪律的旧写法）— checkable: 该句点名保留节全集而不再只点名三节（`#### Files` / `#### Consumes` / `#### Produces` / `#### DependsOn` 同在枚举之内，旧的三节枚举零出现）
+- `cdd-plan/SKILL.md` 的 write authority 句与 `I3` 那一行（两节里各有一处枚举）从三节改成**保留节全集**：枚举的成员从 `docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED` 读，不另列名单（`#### Objective` / `#### Steps` / `#### Acceptance` 三节是那份纪律的旧写法）— checkable: 该句点名保留节全集而不再只点名三节（`#### Files` / `#### Consumes` / `#### Produces` / `#### DependsOn` 同在枚举之内，旧的三节枚举零出现）
 - `cdd-dev/SKILL.md` 的 findings 载体说明里列出 `fix` 那一格的取值 `needs-document-edit`（不新增字段），`NEXT-LOOP` 一句写明编排者按这个值攒批、交给该文档自己的线重新记账一次 — checkable: 载体里某一条的 `fix` 逐字为 `needs-document-edit`，且那一轮文档面零改动（`touchedDoc` 交空）
 - 文档面 shell 的那一行改成指针：`surface/render/templates.ts#DOCUMENT_CRITERIA`（四个文档面 shell 共用的那一份）换成「这一类型的判据与校准住 procedure 为该类型的那一份」的指针句，`criteria.ts#SEVERITY_RUBRIC` 只留在代码面的两个 shell；它的 band 断言同一波在 `render.test.ts` 重锚 — checkable: `render.test.ts` 判四个文档面 shell 里 `Calibrate findings by real severity` 零出现、代码面两个 shell 仍在；`templates.ts` 的 `DOCUMENT_CRITERIA` 是指针、`carries the shared severity calibration` 零出现（这一行与 Task 12 属同一波，`templates.ts` 与 `render.test.ts` 两个文件在本波只有一个写者）
 - 三处都不引入程序史、相位号与引擎内部符号 — checkable: 既有 `grep-sweep-regression` 与 `skill-anatomy` 全绿
@@ -549,32 +549,33 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 ### Task 11: 引擎 · committed-without-report 的识别
 
 #### Objective
-引擎自己判出「一轮结束了、输出为空、而树上有该轮的提交」这一形态，写进 `checked:` 的 `round: committed without a report`，不把它当成成功。
+引擎自己判出「一轮结束了、输出为空、而树上有该轮的提交」这一形态，并在**轮次自己的报告面**上多印一行 `round: committed without a report`（路由行之前那一行，与 `doc:` 行同一个来处），不把它当成成功；`checked:` 那一面一位不变。
 
 #### Files
-packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts
+packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/surface/render/capsule.ts（`Capsule.emit` 里那一行的位次与字面）· packages/cdd-engine/src/surface/index.ts（`#reportCapsule` 把那一格的事实搬进来）· packages/cdd-engine/src/run/advance/__tests__/advance.test.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts（`capsule.ts` 与 `surface/index.ts` 的既有断言各住自己那一份）
 
 #### Consumes
 **规格锚点（`U` 的成员）**
 
-- 规格 §5.5 — `doc: +0/−0` 与 `fixed N > 0` 同现是落差的**指纹**；引擎应在 `checked:` 里判出来
-- 规格 §5.5 — 「输出为空而树上有该轮的提交」同此一格：`round: committed without a report`
-- 规格 验收「事实 · 一轮的终态」— 两臂（正常轮 / committed-without-report）
+- 规格 §5.5 — `doc: +0/−0` 与 `fixed N > 0` 同现是落差的**指纹**；引擎在结算那一层判出来，而这一行的家是轮次自己的报告面（路由行之前最后一行、与 `doc:` 行同一个来处），不是派发前的 `checked:`
+- 规格 §5.5 — 「输出为空而树上有该轮的提交」同此一格：`round: committed without a report`，不进 `surface/words/words.ts#CapsuleWords.keys` 那一对 emit-key，正常轮不印这一行（缺一行，不留空值）
+- 规格 验收「事实 · 一轮的终态」— 三臂（正常轮不印这一行 / committed-without-report 印它且 `checked:` 零出现 / 一笔 `fix --type branch` 轮印指纹而这一行零出现）
 
 **树上符号（不进入 `U`）**
 
-- `run/advance/lifecycle.ts` —— 轮次结算与 `checked:` 行的唯一产处
+- `run/advance/lifecycle.ts` —— 轮次结算（ `dispatchBase` 与提交数）
+- `surface/render/capsule.ts#Capsule.emit` · `surface/index.ts#reportCapsule` —— 该行的位次与字面：路由行之前最后一行，增长行与摘要行都在它之前，`checked:` 面不接它
 
 #### Produces
-结算时一次判定：报告为空 ∧ 本轮基准之后树上有提交 ⇒ `checked:` 多一行 `round: committed without a report`，且该轮**不**按成功收场；正常轮一位不变。
+结算时一次判定：报告为空 ∧ 本轮基准之后树上有提交 ⇒ 轮次的报告面在路由行之前多印一行 `round: committed without a report`，且该轮**不**按成功收场；`checked:` 逐行零变化（那个面只承载派发前跑过的门与声明的规则）；正常轮不印这一行（缺一行，不留空值）。
 
 #### Steps
 - 结算那一层记住本轮的 `dispatchBase` 与提交数 — checkable: 一条夹具给出「有提交 / 无提交」两态
-- 判定与 `checked:` 行 — checkable: 两臂（正常轮无该行 / 空输出且有提交 ⇒ 有该行且不成成功）
-- 既有 `checked:` 行序不变 — checkable: 既有断言全绿
+- 判定与报告面那一行 — checkable: 三臂（正常轮无该行 / 空输出且有提交 ⇒ 有该行且不成成功 / 一笔 `fix --type branch` 轮印 `doc: +0/−0` 与 `fixed N > 0` 而这一行零出现）；`advance.test.ts` 只判「该轮不成成功」与「报告面上有这一行」，胶囊的字节断言住 `capsule.ts` 的既有断言那一份
+- 既有 `checked:` 行序与行集不变 — checkable: 既有断言全绿，且自建轮的报告上该行在路由行之前、`checked:` 里零出现
 
 #### Acceptance
-该行只在「空输出 ∧ 有提交」出现；正常轮零变化；既有断言不删。
+该行只在「空输出 ∧ 有提交」出现，位次是路由行之前那一行；`checked:` 在两种轮上都零变化；正常轮零变化；既有断言不删。
 
 #### DependsOn
 9
@@ -582,36 +583,38 @@ packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/
 ### Task 12: 文档面的严重度校准（引擎那一行改成指针，procedure 带两档）
 
 #### Objective
-文档面不再继承代码面的严重度校准：三个文档面的 shell 里 `**Criteria — <type>:**` 那一行不删、改成**指针**（「这一类型的判据与校准住 procedure 为该类型的那一份」），同时 `cdd-docs-review` 的入口带上文档面自己的两档与判据（「会不会改变下一个人的决定」）。
+文档面不再继承代码面的严重度校准：**四个**文档面的 shell 里 `**Criteria — <type>:**` 那一行不删、改成**指针**（「这一类型的判据与校准住 procedure 为该类型的那一份」），同时 `cdd-docs-review` 的入口带上文档面自己的两档与判据（「会不会改变下一个人的决定」）；随包目录里把刻度指向 prompt 或引擎的句子改指 procedure。
 
 #### Files
-packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts · packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/tests/self-review-obligations.test.ts
+packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-docs-review/branches/phase-spec.md · packages/kairos/skills/cdd-docs-review/branches/single-spec.md · packages/kairos/skills/cdd-docs-review/branches/overall.md · packages/kairos/tests/self-review-obligations.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
 
 - 规格 §6 — 文档面不继承代码面的校准；判据是「拿出一个可复现场景要不要花代价」
 - 规格 §6 — 两档：blocker = 实施者会造错东西且能说清造出什么；warn = 他自己能正确解掉
-- 规格 §6 — 一个家：procedure 入口（与类型无关），不进 `branches/<type>.md`，不进引擎
-- 规格 §6 — 文档面 shell 的 `**Criteria — <type>:**` 行改成指针；一轮里两份校准并存 = D87 那类互斥
-- 规格 验收「事实 · 文档面的校准」— 两条臂（procedure 有 / 文档面 prompt 无）
+- 规格 §6 — 一个家：procedure 入口，**校准那一块**不进 `branches/<type>.md`、不进引擎；而四份类型文件仍各带一句指向 procedure 的句子（写一句指针不是第二个家）
+- 规格 §6 — 文档面 shell 的 `**Criteria — <type>:**` 行改成指针（**四个** shell：`phase-spec` · `overall` · `plan` · `single-spec`）；一轮里两份校准并存 = D87 那类互斥
+- 规格 验收「事实 · 文档面的校准」① · ② — ① procedure 带文档面那一块与它的判据，四个 shell 逐个判、`single-spec` 不被漏掉；② 零出现扫描的判域是**整个随包目录** `packages/kairos/skills/cdd-docs-review/`：把刻度指向 prompt 或引擎的句子零出现、入口那一句在场、四份类型文件各自的指向句在场
+- 规格 验收「事实 · 文档面的校准」③ — 引擎侧 `surface/render/templates.ts#DOCUMENT_CRITERIA` 的指针句在场、`carries the shared severity calibration` 零出现（那一行由同波的 Task 10 交付）
 
 **树上符号（不进入 `U`）**
 
-- `surface/render/templates.ts#reviewShell` · `#SEVERITY_RUBRIC` —— 文档面那一行的唯一产处
+- `docs/judging/criteria.ts#SEVERITY_RUBRIC` —— 被搬的那一块（并列 `#CriteriaTiers` / `#CALIBRATION_TAIL`；它不住 `surface/render/templates.ts`）
+- `surface/render/templates.ts#reviewShell` · `#DOCUMENT_CRITERIA` —— 文档面那条 shell 与它那一行的 band（本波只读：那一行由 Task 10 交付，两文件在本波只有一个写者）
 - `packages/kairos/skills/cdd-docs-review/SKILL.md` —— 与类型无关的那一层
 
 #### Produces
-文档面的三个 shell 里那一行是**指针**（`CALIBRATE_POINTER`），`SEVERITY_RUBRIC` 只出现在代码面的两个 shell；procedure 的入口带文档面的两档与判据；一条臂各判一侧。
+文档面的**四个** shell 里那一行是**指针**（`CALIBRATE_POINTER`，那一行由同波的 Task 10 在 `templates.ts` 交付），`docs/judging/criteria.ts#SEVERITY_RUBRIC` 只出现在代码面的两个 shell；procedure 的入口带文档面那一块（开场 · 两档 · tail）与它的判据；随包目录里指向 prompt 或引擎的校准句零出现，入口那一句与四份类型文件各自的指向句在场；臂按三个落点各一条。
 
 #### Steps
-- 文档面的**四个** shell（`phase-spec` · `overall` · `plan` · `single-spec`）把校准段换成指针一句；被搬的实体是 `SEVERITY_RUBRIC` **整块**（preamble + 两档 + tail），而 tail 的两个槽 `{artifact}` / `{audience}` 按文档面填（被审文档 · 计划的作者） — checkable: 三个文档面的 prompt 里 `Calibrate findings by real severity` 零出现；代码面两个 shell 仍在
-- procedure 入口加两档与判据 — checkable: `SKILL.md` 里两档各有可逐句读出的判据，且不重复 `branches/` 的类型专属内容
-- 臂：两侧各一条 — checkable: `render.test.ts` 判文档面零出现、代码面在场；`self-review-obligations.test.ts` 判 procedure 带那两句
-- 不改 `branches/<type>.md` — checkable: 四份文件的字节除既有内容外零变化
+- 四份 `branches/*.md` 与 `SKILL.md` 同批改口：把「刻度住 prompt / 引擎」那一族句子（`shared calibration lives where the prompt sends it` · `Severity is the engine's` 与它们在 `plan` · `phase-spec` · `single-spec` · `overall` 各自的写法）改指 procedure；入口写上 `this procedure carries the document face's calibration block — its opening line, its two tiers and its tail`，四份类型文件各写一句 `outside the type criteria this file owns, the calibration block arrives with the procedure's entry` — checkable: 整目录 `packages/kairos/skills/cdd-docs-review/` 下把刻度指向 prompt 或引擎的句子零出现（入口与四份类型文件逐个判）；入口那一句在场、四份类型文件各自的指向句在场（`plan` · `phase-spec` · `single-spec` · `overall` 逐个点名，`single-spec` 不被漏掉）；仍为真的「not repeated here」两处不算违规
+- procedure 入口加两档与判据 — checkable: `SKILL.md` 里两档各有可逐句读出的判据（「会不会改变下一个人的决定」那条准则也在），且不重复 `branches/` 的类型专属内容
+- 臂：一侧一条，引擎那一侧住同波 — checkable: `self-review-obligations.test.ts` 按整目录扫描判零出现、并按两处字面判在场（那一臂的判域是整个 `packages/kairos/skills/cdd-docs-review/`，不是入口一份）；引擎那一侧的 band 断言（四个文档面 shell 里 `Calibrate findings by real severity` 零出现、代码面两个 shell 仍在）住 `render.test.ts`，与它判的那一行同在 Task 10
+- 复核引擎那一行（只读，不写）：`templates.ts#DOCUMENT_CRITERIA` 是指针、`carries the shared severity calibration` 零出现 — checkable: 该句逐字读一次即得，本任务不在 `templates.ts` 或 `render.test.ts` 里写任何字节（一波一个写者）
 
 #### Acceptance
-文档面 prompt 无代码校准、有指针；procedure 有两档；四份分支文件不动；既有断言按新字节重锚而不删。
+四个文档面的 shell 里那一行是指针（同波由 Task 10 交付）、代码面两个 shell 仍带 `docs/judging/criteria.ts#SEVERITY_RUBRIC`；procedure 带文档面那一块与两档判据；随包目录 `packages/kairos/skills/cdd-docs-review/` 里指向 prompt 或引擎的校准句零出现，入口一句与四份类型文件各自的指向句在场，既有断言按新字节重锚而不删。
 
 #### DependsOn
 9
@@ -643,10 +646,11 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 | v0.21 | 2026-12-05 | 并入第二面（#615）的两个任务：T9 引擎的冻结门与不含差的指纹（`DependsOn: 8`）· T10 skill 三处（`DependsOn: 9`）—— 依 appending-work 纪律落在已记录波之后 | [human] · Claude Opus 5（kairos:cdd-plan · 并入 · 2026-12-05） |
 | v0.22 | 2026-12-05 | T10 扩第三面（#613）：三处壳的 `may.amend` 按模式与目标取值（实施线 = `code`，文档线 = `content` 且只对自己的文档）+ `needs-document-edit` 的交出去向；Files 补 `templates.ts` 与它的测试 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.23 | 2026-12-05 | 差改记在相位记录（用户裁定）后，T9 收窄成**只有门**：删掉投影与 basis 更替三条步骤与「Delivered 零出现」一条臂，`TaskBlockGrammar` 只暴露「块边界 + 保留节清单」；T10 去掉「块末追加」这唯一例外 | [human] · Claude Opus 5（并入 · 2026-12-05） |
-| v0.24 | 2026-12-05 | T10 与 §5 的新形状对齐：差的落点改成相位记录、冻结块不接受任何编辑、实施线无例外；`§5.6` 的引用改成 `§5.4` | [human] · Claude Opus 5（并入 · 2026-12-05） |
+| v0.24 | 2026-12-05 | T10 与 §5 的新形状对齐：差的落点改成相位记录、冻结块不接受任何编辑、实施线无例外 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.25 | 2026-12-05 | 并入三件残余的落地任务：T11（版本的未提交记号 · `DependsOn: 6`）· T12（committed-without-report 的识别 · `DependsOn: 9`）；T10 的 Files 补 `cdd-spec-writer/SKILL.md`，Steps 补「I2 的一轮终态」一句 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.26 | 2026-12-05 | 删掉 T11（版本的未提交记号）：该条被**考虑后否决**，理由与规格 `## Rejected approaches` 同（board 陈述文件、不陈述提交；「能不能派发」归 `tree-clean`）。T12 保留；波次回到 `W5{6} · W6{7,8} · W7{9} · W8{10,12}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.27 | 2026-12-05 | 并入第四面（#616）的落地任务：T13 —— 文档面 shell 的 `**Criteria —**` 行改成指针（代码面不动），procedure 入口带文档面两档与判据；`DependsOn: 9` ⇒ 与 T10 同波 `W8{10,12,13}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.28 | 2026-12-05 | 任务编号回归连续（删掉原 T11 之后 `continuity` 判红）：committed-without-report 改成 **T11**、文档面校准改成 **T12**；两者的 `DependsOn: 9` 不变，波次仍 `W8{10,11,12}`。历史行里的旧编号作为历史保留 | [human] · Claude Opus 5（结构面 · 2026-12-05） |
 | v0.29 | 2026-12-05 | §6 的机制三处搬进 T12 的 Steps（被搬的是 `SEVERITY_RUBRIC` 整块 · tail 两个槽按文档面填 · **四个**文档面 shell 而不是三个）—— 规格只留决策 | [human] · Claude Opus 5（2026-12-05） |
 | v0.30 | 2026-12-06 | 计划评审 17 的六条（3 blocker · 3 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：`## Constraints` 第 5 条从「零新门」改成「新增的机械门只有一条，且仅此一条」—— 冻结门，并写明理由（它判块级字节，是结构判、不判散文）· T9 的冻结门按「它站在能看到自己要判的那件事的位置」拆成两个面：派发前那一面只声明（`checked: plan-freeze: {<块号>}` 与 `capability:` 收窄成 `content except blocks {<块号>}`，不看 diff、不拒付），判本轮自己那些字节的那一面移到轮的产出校验处（轮次写完之后、记账之前，走 `base..HEAD`），拒付沿用既有的 `contract-violation` 结束词、`PreFlightReason` 不新增词；规格侧那两句（§5.1 的「派发前判」与验收里的 `refused:` 面）由编排者按 backfill 改口，计划这一侧不再写第二个答案 · T9 的 `Files` 按三类重写（既有 · 因声明面而必须动 · 既有测试），删掉两个不存在的测试文件与摘要入口（`reviewed.ts` 不在写面：没有投影、没有 basis 更替），补上 `preflight.ts` · `env/vcs/git.ts` · `run/advance/reads.ts` · `run/dispatch/values.ts` · `frame-assembly.ts` · `route.ts` · `words.ts` 与它们各自的既有测试，本任务不新建测试文件 · T9 的步骤 1 从「暴露块边界 + 保留节清单」改成一条具名读数（已交付的 `range` 与 `sections` 之上加冻结面的字节读法，扩展节不在面内），不再是一条今天即绿的 checkable · 冻结面的成员只读 `TaskBlockGrammar.RESERVED` 那一份，「七节」那个计数删掉 · 判定把「区间内插入」写成违规的一种（删除 · 改写 · 插入同面），T10 的 `cdd-plan` checkable 同批写明差是一行一条、追加不改写；第 3 条与第 6 条的前提（投影挂在 `ReviewedIdentity` 上 · 冻结块允许块末追加）已由 `v0.23` / `v0.24` 的用户裁定删掉，本轮只把它们的残余判据补准，不重新引入投影与追加 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 17 · 2026-12-06） |
+| v0.31 | 2026-12-06 | 计划评审 18（handoff `plan-review-18`）的 18 条（7 blocker · 11 warn）按裁定全部采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：notes 的正文出格 —— T4 补一步（`#segmentTailOf` 只留降级记号与 `notes +M`，正文按 §3.3 的格形印进表后的 notes 观察块），Consumes 补 §1.1 全序里 notes 观察块那一项与 §3.3 的三支计数，臂 = 同板同树两档的表区逐行同宽 + 正文在表区零出现、在块内逐行出现 · `missing` 的判据按 `#namesDoc` 三个合取项的结果判（T2 的锚点与 Produces 改口，T3 的 `#missingOf` 读数从命中计数换成命中集与 `rel` 的比对，⑭ 与多命中两臂与 ⑤ 成对）· 表头首格 `phase` 改 `row`（T3 补一条改名步骤，T4 的逐字断言改读 `program.columns` 与 `program.cells` 的名义）· `round: committed without a report` 回到轮次自己的报告面（T11 的 Objective · Consumes · Produces · Steps · Acceptance 全批改口，`Files` 补 `capsule.ts` 与 `surface/index.ts`，`checked:` 零变化成一条臂）· T12 把四份 `branches/<type>.md` 一并改（指向 prompt 或引擎的那族句子零出现 + 每份一句指向 procedure 的句子在场），`Files` 补齐，臂改成整目录扫描，并写明「三」是 review kind 的数、shell 是四个 · 冻结门的裁定轮例外写进 T9（声明面读 `capability:` 句，裁定轮不收窄，判定面只判点名的块），补一条裁定轮逐字放行的臂 · `<完成>` 的通过判据落进 T3（`BoardRound.blockers.kind` 为 `clear` 才计），T2 的同句按交付实况对齐，臂 = 一波只跑 `implement` 时逐字 `wave 0/3` · T7 补一步重写 `detail.help` 的 `brief` 括注（臂 = 括注族名与行族表同集），`Files` 补 `declare.ts` · T10 补三步：`cdd-plan` 的 write authority 枚举改成保留节全集（成员读 `TaskBlockGrammar.RESERVED`）· findings 载体说明列出 `needs-document-edit` 并让 `NEXT-LOOP` 写明攒批 · 文档面 `**Criteria —**` 那一行前移进本任务（与 T12 同波，`templates.ts` 与 `render.test.ts` 因此只有一个写者，波次不动）· T10 的 `§5.6` 改成 `§5.4`，v0.24 行里那处自相矛盾的引用说明删除 · `#SEVERITY_RUBRIC` 的 pin 改到 `docs/judging/criteria.ts`（`templates.ts` 那一格只留 `#reviewShell` 与 `#DOCUMENT_CRITERIA`）· T8 的「①–⑬ 补齐」改成一对一的归属（本文件拥有的成员逐条点名，其余成员写明住 T2 与 T3），并补 ⑭ 与多命中 · T1 的零声明按树收回三族（表族归 `#tableBlock`） | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 18 · 2026-12-06） |

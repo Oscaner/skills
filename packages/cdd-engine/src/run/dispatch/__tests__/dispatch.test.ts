@@ -52,7 +52,6 @@ import { RepoRoot } from "../../../env/paths/root.ts";
 import type { ChildOutcome, ChildRun, ChildRunner } from "../../../env/process/child-runner.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import { Lock } from "../../../env/process/lock.ts";
-import { RoundLogLayout } from "../../../env/workspace/round-log.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
@@ -199,15 +198,11 @@ const fixture = (
   const runner = opts.runner ?? new StubRunner(async () => childOutcome());
   const child = new Child({ runner, clock, reads: opts.reads ?? flatReads });
   const workspace = root.at(SLUG).ensure();
-  // The log's TWO spellings, derived the way the production frame derives them: the round
-  // identity's rendered `log` name through the workspace layout for the coordinate, and the
-  // same coordinate resolved on the basis for the open point. A hand-spelled pair would let
-  // this fixture agree with itself while the producer spelled something else.
-  const logName = ArtifactIdentity.nameOf(
-    new RoundIdentity({ line: LINE, op: "implement", cycle: 1, attempt: 1 }),
-    "log",
-  );
-  const logPath = workspace.roundLogOf(logName.slice(0, -RoundLogLayout.SUFFIX.length));
+  // The round log as a dispatch INPUT: `file` is the open point the child appends into, `path`
+  // the coordinate its readers report. The pair's PRODUCTION derivation is pinned where it is
+  // taken (`reads.test.ts` drives `AdvanceReads#dispatchFrame`), so this fixture asks the
+  // workspace for a coordinate and derives nothing else from it.
+  const logPath = workspace.roundLogOf("tasks-1-implement-1");
   const frame: DispatchFrame = {
     command: "cdd-implement",
     args: ["--tasks", "1"],
@@ -1405,23 +1400,6 @@ describe("the budget and the three termination causes", () => {
     expect(outcome.code).toBe(0);
     expect(outcome.log).toBe(frame.log.path);
     expect(outcome.termination).toBe("stalled");
-  });
-
-  it("spells the round log twice, and the two spellings name one file", async () => {
-    const { child, basis, workspace, frame } = fixture();
-    const outcome = await child.dispatch(frame);
-    // `DispatchLog` is one file under two forms: the absolute open point the child's bytes
-    // land in, and the repo-relative coordinate the liveness leg reads. Relative-ising the
-    // open point must answer the coordinate byte for byte — a log spelled as a bare name
-    // breaks the equation, because nothing about a name says which directory the engine
-    // appends to, and the coordinate would then point at the repository root.
-    expect(String(basis.relativize(frame.log.file))).toBe(String(frame.log.path));
-    // And the coordinate stands inside the round's OWN workspace: the workspace-relative
-    // directory is the cell the round context prints as `WORKSPACE_DIR`.
-    expect(String(frame.log.path).startsWith(`${String(workspace.relOf(""))}/`)).toBe(true);
-    expect(String(basis.relativize(String(frame.log.path)))).toBe(String(frame.log.path));
-    // The child answers the same coordinate it was handed — one file, three readers.
-    expect(outcome.log).toBe(frame.log.path);
   });
 });
 

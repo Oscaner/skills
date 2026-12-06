@@ -4,7 +4,7 @@
 
 **A stale pair is visible, never silent.** The skill ships from one package and the engine from another, and a consumer's engine is usually the newer of the two. Because this file opens by naming the type it serves, a round reading it can tell that it is reading its own branch; a mismatch between what the engine sends and what this file expects shows up as a criterion this file does not carry, not as a round that quietly judged nothing.
 
-A `phase-spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — which is why this branch closes on a resolution node and why the `single-spec` branch, whose downstream is the implementation face directly, does not. One step down, the person acting on this document is the plan author who turns it into tasks, so what they would build wrong is the plan itself: a condition this document leaves unwritten becomes a task whose implementer guesses, and the code built against that guess is the wrong thing.
+A `phase-spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — which is why this branch closes on a resolution node and why the `single-spec` branch, whose downstream is the implementation face directly, does not. One step down, that plan turns this document into tasks, and the person acting on this document is the implementer who builds from those tasks, so what they would build wrong is the code itself: a condition this document leaves unwritten becomes a task whose implementer guesses, and the code built against that guess is the wrong thing.
 
 ## Lens vocabulary
 

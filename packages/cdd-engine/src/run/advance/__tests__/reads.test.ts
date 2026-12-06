@@ -48,7 +48,7 @@ import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Words } from "../../../surface/words/words.ts";
-import { Child } from "../../dispatch/child.ts";
+import { Child, type DispatchFrame } from "../../dispatch/child.ts";
 import { Handoff } from "../../dispatch/handoff.ts";
 import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
 import { PATH_CELLS } from "../../dispatch/values.ts";
@@ -503,6 +503,26 @@ describe("the dispatch frame's production read", () => {
     expect(full.frame.args.join(" ")).toContain("OUTPUT_HANDOFF");
     expect(full.frame.log.path).toContain(`.kairos/cdd/${SLUG}/`);
   }, 120_000);
+
+  it("spells the round log twice, and the two spellings name one file", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const full = wired.reads.dispatchFrame(wired.frame, BRIEF_REL);
+    expect(full.kind).toBe("frame");
+    if (full.kind !== "frame") return;
+    const { log } = full.frame;
+    // Both cells below are the PRODUCTION read's answer, taken from the frame the child would
+    // be handed — an arm that recomposed the pair here would compare the fixture with itself
+    // while the producer spelled something else.
+    //
+    // `DispatchLog` is one file under two forms: the absolute open point the child's bytes land
+    // in, and the repository-relative coordinate the liveness leg and the ledger read.
+    // Relative-ising the open point must answer the coordinate byte for byte — a log spelled as
+    // a bare name keeps that equation true (a name relativizes to itself) while the coordinate
+    // then names no directory at all, which is why the containment below is the second half.
+    expect(String(wired.env.paths.root.relativize(log.file))).toBe(String(log.path));
+    const workspaceDir = String(wired.workspace.relOf(""));
+    expect(String(log.path).startsWith(`${workspaceDir}/`)).toBe(true);
+  }, 120_000);
 });
 
 /**
@@ -516,13 +536,20 @@ describe("the dispatch frame's production read", () => {
  * read the cells out of the PROMPT the real assembly renders, never out of a hand-built record.
  */
 describe("the path basis of the round context", () => {
-  /** The prompt the real assembly hands the child — the one positional, unwrapped. */
-  const promptOf = (wired: Wired, frame: FrameFacts): string => {
+  /** The roster's own key domain: an arm naming a cell `PATH_CELLS` does not declare fails
+   *  at the call site instead of judging nothing. */
+  type PathCellName = keyof typeof PATH_CELLS;
+  /** The frame the real assembly hands the child — the production read's own answer. */
+  const dispatchFrameOf = (wired: Wired, frame: FrameFacts): DispatchFrame => {
     const full = wired.reads.dispatchFrame(frame, BRIEF_REL);
     if (full.kind !== "frame")
       throw new Error(`the fixture's frame did not assemble: ${full.kind}`);
-    return full.frame.args.join("\n");
+    return full.frame;
   };
+
+  /** The prompt the real assembly hands the child — the one positional, unwrapped. */
+  const promptOf = (wired: Wired, frame: FrameFacts): string =>
+    dispatchFrameOf(wired, frame).args.join("\n");
 
   /** The `## Round context` cells of one rendered prompt, in the child's own reading: the
    *  section runs from its heading to the next `## ` heading, one `- \`CELL\`: value` per line. */
@@ -538,19 +565,45 @@ describe("the path basis of the round context", () => {
     return cells;
   };
 
-  /** Every path cell of one prompt is on the repository basis AND inside the root its own
-   *  roster row names. The second half is what separates the two bases: a bare
-   *  `tasks-…-report.md` is a REPO-relative coordinate by shape (the projection hands it back
-   *  unchanged), so the basis arm alone would pass on the incident's cells — what it does not
-   *  do is live inside the round's workspace, and the file it names is not where the engine
-   *  reads the round's own artifacts. */
+  /** ONE path value, judged by the roster row that declares it: on the repository basis AND
+   *  inside the anchor root that row names. The ONE implementation of that judgement — a
+   *  prompt's cells and a carrier's cells both come through here, and the owner is READ off
+   *  `PATH_CELLS`, so a roster anchor that moves takes every reading with it. The second half
+   *  is what separates the two bases: a bare `tasks-…-report.md` is a REPO-relative coordinate
+   *  by shape (the projection hands it back unchanged), so the basis test alone would pass on
+   *  the incident's cells — what it does not do is live inside the round's workspace, and the
+   *  file it names is not where the engine reads the round's own artifacts. */
+  const assertCellOnItsBasis = (
+    wired: Wired,
+    cell: PathCellName,
+    value: string,
+    workspaceDir: string,
+  ): void => {
+    expect(String(wired.env.paths.root.relativize(value)), `${cell} is off the repo basis`).toBe(
+      value,
+    );
+    const row = PATH_CELLS[cell];
+    if (row?.anchor === "workspace") {
+      // The directory itself, or a file inside it: one spelling for the anchor, so
+      // `WORKSPACE_DIR` is judged by the same sentence as the artifacts it holds.
+      const inside = value === workspaceDir || value.startsWith(`${workspaceDir}/`);
+      expect(inside, `${cell} does not name the workspace`).toBe(true);
+    }
+    if (row?.anchor === "document") {
+      expect(wired.env.paths.docs.contains(value as RepoPath), `${cell} names no document`).toBe(
+        true,
+      );
+    }
+  };
+
+  /** Every path cell of one prompt, on the basis its own roster row declares. */
   const assertOnTheBasis = (
     wired: Wired,
     cells: Readonly<Record<string, string>>,
     covered: Set<string>,
   ): void => {
     const workspaceDir = cells.WORKSPACE_DIR ?? "";
-    for (const [cell, row] of Object.entries(PATH_CELLS)) {
+    for (const cell of Object.keys(PATH_CELLS) as readonly PathCellName[]) {
       const value = cells[cell];
       if (value === undefined) continue;
       // The band's declared "no value" spelling: the line prints the bare literal instead of
@@ -560,20 +613,7 @@ describe("the path basis of the round context", () => {
       // otherwise pass the roster on a value no arm ever read.
       if (value === "none") continue;
       covered.add(cell);
-      expect(String(wired.env.paths.root.relativize(value)), `${cell} is off the repo basis`).toBe(
-        value,
-      );
-      if (row.anchor === "workspace") {
-        // The directory itself, or a file inside it: one spelling for the anchor, so
-        // `WORKSPACE_DIR` is judged by the same sentence as the artifacts it holds.
-        const inside = value === workspaceDir || value.startsWith(`${workspaceDir}/`);
-        expect(inside, `${cell} does not name the workspace`).toBe(true);
-      }
-      if (row.anchor === "document") {
-        expect(wired.env.paths.docs.contains(value as RepoPath), `${cell} names no document`).toBe(
-          true,
-        );
-      }
+      assertCellOnItsBasis(wired, cell, value, workspaceDir);
     }
   };
 
@@ -680,29 +720,19 @@ describe("the path basis of the round context", () => {
     expect(read.kind, "the carrier the production declares was refused").toBe("compliant");
     if (read.kind !== "compliant") return;
     const cells = (read.draft.artifacts ?? {}) as Readonly<Record<string, string>>;
-    // Each cell is a repository-relative coordinate INSIDE the root its own fact owns. The
-    // basis test alone cannot refuse the incident's shape — `relativize` is idempotent, so a
-    // bare name passes it — and the containment is what does: the judged document lives under
-    // the docs root, the two round artifacts inside the round's workspace.
-    for (const [cell, anchor] of [
-      ["doc", "document"],
-      ["evidence", "workspace"],
-      ["rulings", "workspace"],
+    // Each carrier key names the context cell whose fact it carries, and that roster row is
+    // what owns the judgement — the anchor root and the base are read off `PATH_CELLS`, never
+    // restated here. A second containment judgement beside `assertOnTheBasis` would keep
+    // judging yesterday's owner the round a roster anchor moves.
+    const workspaceDir = contextCellsOf(promptOf(wired, wired.frame)).WORKSPACE_DIR ?? "";
+    for (const [artifactCell, rosterCell] of [
+      ["doc", "INPUT_PLAN"],
+      ["evidence", "OUTPUT_EVIDENCE"],
+      ["rulings", "INPUT_RULINGS"],
     ] as const) {
-      const value = cells[cell] ?? "";
-      expect(value, `the carrier's ${cell} cell is empty`).not.toBe("");
-      expect(String(wired.env.paths.root.relativize(value)), `${cell} is off the repo basis`).toBe(
-        value,
-      );
-      if (anchor === "document") {
-        expect(wired.env.paths.docs.contains(value as RepoPath), `${cell} names no document`).toBe(
-          true,
-        );
-        continue;
-      }
-      expect(value.startsWith(`.kairos/cdd/${SLUG}/`), `${cell} does not name the workspace`).toBe(
-        true,
-      );
+      const value = cells[artifactCell] ?? "";
+      expect(value, `the carrier's ${artifactCell} cell is empty`).not.toBe("");
+      assertCellOnItsBasis(wired, rosterCell, value, workspaceDir);
     }
   }, 120_000);
 

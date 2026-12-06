@@ -288,7 +288,7 @@ describe("the document review line", () => {
   });
 
   it("moves the digest a fix produced without opening a review batch", () => {
-    const { ledger } = fixture();
+    const { ledger, workspace } = fixture();
     ledger.recordDocReview("phase-spec", SPEC_DOC, "the body as reviewed");
     // A fix edits the document it judges: the recorded digest follows its bytes, but the
     // line's review-batch counter counts reviews — one review plus one fix is ONE batch.
@@ -297,6 +297,14 @@ describe("the document review line", () => {
     expect(line?.docHash).toBe(ReviewedIdentity.hashOf("the body after the fix"));
     expect(line?.batch).toBe(1);
     expect(ledger.docDriftOf("phase-spec", "the body after the fix")).toBe("same");
+    // The SECOND writer carries the same coordinate layer as the first: the cell's path is
+    // the document the round edited, never the line's word. The persisted row is where this
+    // is judged — the two writers are one column, and a word in either leaves it with two
+    // meanings.
+    const raw = JSON.parse(readFileSync(workspace.resolve(Ledger.FILE), "utf8"));
+    expect(raw.waves[0].reviewedRevision.doc).toBe(SPEC_DOC);
+    expect(ledger.reviewedOf("phase-spec")?.path).toBe(SPEC_DOC);
+    expect(ledger.reviewedOf("phase-spec")?.kind).toBe("document");
   });
 
   it("answers `same` for the reviewed bytes and `drift` once the document moved", () => {

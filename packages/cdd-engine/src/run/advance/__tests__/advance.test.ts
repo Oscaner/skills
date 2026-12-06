@@ -2151,6 +2151,40 @@ describe("the drift reopen and the closure terminal", () => {
     expect(fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
   });
 
+  it("binds the reviewed coordinate as the document's path, whichever writer booked it", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("review:1", {
+      findings: [{ severity: "warn", summary: "a warn" }],
+      status: null,
+    });
+    // The REVIEW writer books the line's first digest, and the coordinate it hands over with
+    // that digest is the document the round read — `frame.doc`, never the line's own word. A
+    // word there would leave one column carrying two meanings and leave an identity derived
+    // from the document's path unable to match its own row.
+    expect(
+      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
+    ).toBe("dispatch");
+    expect(fx.ledger.reviewedOf("phase-spec")?.path).toBe(SPEC_REL);
+    expect(fx.ledger.reviewedOf("phase-spec")?.kind).toBe("document");
+    // …and the FIX writer moves the same cell on the same coordinate layer: the round that
+    // edited the document hands over the document, so the two writers cannot disagree about
+    // what the column means. Both halves are read back off the PERSISTED row, not off a cell
+    // the booking kept in memory.
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
+    fx.carriedByKey.set("fix:1", {
+      findings: null,
+      status: "APPROVED",
+      dispositions: { "1": { status: "fixed" } },
+    });
+    fx.touchedDoc.value = true;
+    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    expect(fix.kind).toBe("dispatch");
+    expect(fx.ledger.reviewedOf("phase-spec")?.path).toBe(SPEC_REL);
+    expect(fx.ledger.reviewedOf("phase-spec")?.path).not.toBe("phase-spec");
+    expect(fx.ledger.reviewedOf("phase-spec")?.kind).toBe("document");
+  });
+
   it("routes a closed document line to the closure when its fix bound its own bytes, and to the review when it did not", async () => {
     // The hop after a fix on a document line, read off `NextRoutes#nextOf` through the
     // injected `touchedDoc` fixture — the BOOLEAN's routing consequence, not the guard that

@@ -49,6 +49,7 @@ import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
+import { Handoff } from "../../dispatch/handoff.ts";
 import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
 import { PATH_CELLS } from "../../dispatch/values.ts";
 import { Authority } from "../../gate/authority.ts";
@@ -621,6 +622,88 @@ describe("the path basis of the round context", () => {
     // would be a row no arm above ever judged, and a row rendered only as `none` is skipped by
     // the basis arm above, so it never counts as reached either.
     expect(Object.keys(PATH_CELLS).filter((cell) => !covered.has(cell))).toEqual([]);
+  }, 120_000);
+
+  it("reads the round's carrier back at the coordinate the prompt printed", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const cells = contextCellsOf(promptOf(wired, wired.frame));
+    const handoff = cells.OUTPUT_HANDOFF ?? "";
+    expect(handoff, "the prompt printed no OUTPUT_HANDOFF").not.toBe("");
+    // The child's ONLY instruction is that value: it writes the draft where the printed
+    // coordinate points, and the engine reads the carrier back at the coordinate its own
+    // identity renders. The two are one file only while the producer folds the name onto the
+    // workspace, so this arm lands the draft AT the printed value and then asks the
+    // production read for it — never at a name this arm derived. A producer that fell back
+    // to the bare name would land the draft at the repository root while the read looks in
+    // `.kairos/cdd/<slug>/`, and this arm would answer `null`.
+    repoWrite(wired.repo, handoff, JSON.stringify({ status: "APPROVED", artifacts: {} }));
+    const coordinate = { op: "implement", cycle: 1, attempt: 1 } as const;
+    expect(String(wired.carriers.pathOf("tasks-1", coordinate))).toBe(handoff);
+    const facts = wired.carriers.factsOf("tasks-1", coordinate);
+    expect(facts.readable, "the carrier the prompt named was not readable").toBe(true);
+    expect(facts.status).toBe("APPROVED");
+  }, 120_000);
+
+  it("judges the carrier's three artifact cells on the basis their own fact owns", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The three cells a carrier may carry, each read off the prompt of the round whose own
+    // band renders it — the composition's output, never a value typed here: the judged
+    // document (the docs-fix sentence writes `INPUT_PLAN` into `artifacts.doc`), the work
+    // round's evidence file, and the fix face's ruling sidecar.
+    const carrier = `.kairos/cdd/${SLUG}/branch-review-1.json`;
+    wired.workspace.writeJson("branch-review-1.json", { findings: [] });
+    wired.workspace.writeText("branch-review-1.c1.rulings.md", "# rulings\n");
+    const fixFrame: FrameFacts = {
+      ...wired.frame,
+      command: "fix",
+      phase: "fix",
+      type: "branch",
+      key: "branch",
+      reviews: carrier,
+    };
+    const fixCells = contextCellsOf(promptOf(wired, fixFrame));
+    const workCells = contextCellsOf(promptOf(wired, wired.frame));
+    // The carrier is built by the FIXTURE from the production declaration (`Handoff`'s
+    // `artifacts` is `type: "object"` and declares no inner key), so no real carrier on the
+    // tree is needed and none is read: `.kairos` is ignored, and this arm runs on a tree that
+    // holds no round artifact at all.
+    const draft = {
+      status: "BLOCKED",
+      notes: ["the three cells are the production read's own"],
+      artifacts: {
+        doc: fixCells.INPUT_PLAN ?? "",
+        evidence: workCells.OUTPUT_EVIDENCE ?? "",
+        rulings: fixCells.INPUT_RULINGS ?? "",
+      },
+    };
+    const read = Handoff.read(JSON.stringify(draft), "work");
+    expect(read.kind, "the carrier the production declares was refused").toBe("compliant");
+    if (read.kind !== "compliant") return;
+    const cells = (read.draft.artifacts ?? {}) as Readonly<Record<string, string>>;
+    // Each cell is a repository-relative coordinate INSIDE the root its own fact owns. The
+    // basis test alone cannot refuse the incident's shape — `relativize` is idempotent, so a
+    // bare name passes it — and the containment is what does: the judged document lives under
+    // the docs root, the two round artifacts inside the round's workspace.
+    for (const [cell, anchor] of [
+      ["doc", "document"],
+      ["evidence", "workspace"],
+      ["rulings", "workspace"],
+    ] as const) {
+      const value = cells[cell] ?? "";
+      expect(value, `the carrier's ${cell} cell is empty`).not.toBe("");
+      expect(String(wired.env.paths.root.relativize(value)), `${cell} is off the repo basis`).toBe(
+        value,
+      );
+      if (anchor === "document") {
+        expect(wired.env.paths.docs.contains(value as RepoPath), `${cell} names no document`).toBe(
+          true,
+        );
+        continue;
+      }
+      expect(value.startsWith(`.kairos/cdd/${SLUG}/`), `${cell} does not name the workspace`).toBe(
+        true,
+      );
+    }
   }, 120_000);
 
   it("folds both spellings of a path flag on one prompt — the CLI's argv face", () => {

@@ -52,10 +52,12 @@ import { RepoRoot } from "../../../env/paths/root.ts";
 import type { ChildOutcome, ChildRun, ChildRunner } from "../../../env/process/child-runner.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import { Lock } from "../../../env/process/lock.ts";
+import { RoundLogLayout } from "../../../env/workspace/round-log.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
-import { WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
+import { ArtifactIdentity, WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
+import { RoundIdentity } from "../../ledger/identity.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { BUDGET, Child, type DispatchFrame, type DispatchOutcome, ROUND_PHASES } from "../child.ts";
 import { CONTRACT_VIOLATION, Handoff, type RoundFinding } from "../handoff.ts";
@@ -197,16 +199,22 @@ const fixture = (
   const runner = opts.runner ?? new StubRunner(async () => childOutcome());
   const child = new Child({ runner, clock, reads: opts.reads ?? flatReads });
   const workspace = root.at(SLUG).ensure();
+  // The log's TWO spellings, derived the way the production frame derives them: the round
+  // identity's rendered `log` name through the workspace layout for the coordinate, and the
+  // same coordinate resolved on the basis for the open point. A hand-spelled pair would let
+  // this fixture agree with itself while the producer spelled something else.
+  const logName = ArtifactIdentity.nameOf(
+    new RoundIdentity({ line: LINE, op: "implement", cycle: 1, attempt: 1 }),
+    "log",
+  );
+  const logPath = workspace.roundLogOf(logName.slice(0, -RoundLogLayout.SUFFIX.length));
   const frame: DispatchFrame = {
     command: "cdd-implement",
     args: ["--tasks", "1"],
     cwd: repo,
     env: {},
     phase: "implement",
-    log: {
-      file: workspace.resolve("tasks-1-implement-1.log"),
-      path: workspace.relOf("tasks-1-implement-1.log"),
-    },
+    log: { file: basis.resolve(logPath), path: logPath },
   };
   const record: InFlightRecord = {
     pid: process.pid,
@@ -1134,6 +1142,35 @@ describe("the value assembly — one composition, one basis", () => {
     expect(values.TARGET_TYPE).toBe("");
   });
 
+  it("states the three write cells in the shape the production scene hands them over", () => {
+    // `AdvanceReads#sceneOf` composes each of the three cells out of two production pieces —
+    // the round identity's rendered NAME and the workspace's ONE fold — so the fixture above
+    // is held against that composition instead of against a second path join spelled here.
+    // A cell that drifted back to an absolute `/repo/...` form, or to the bare name the
+    // incident handed over, equals neither piece's answer and reds.
+    const identity = new RoundIdentity({
+      line: "tasks-1,2",
+      op: "implement",
+      cycle: 1,
+      attempt: 1,
+    });
+    const workspace = new WorkspaceRoot({
+      basis: new RepoRoot("/repo"),
+      now: () => 0,
+      baseName: "base.json",
+    }).at("p9");
+    const handBuilt = scene();
+    for (const [cell, kind] of [
+      ["reportPath", "report"],
+      ["evidencePath", "evidence"],
+      ["handoffPath", "final"],
+    ] as const) {
+      expect(handBuilt[cell], `${cell} left the producer's shape`).toBe(
+        String(workspace.relOf(ArtifactIdentity.nameOf(identity, kind))),
+      );
+    }
+  });
+
   it("declares every record cell a basis — the roster and the record are one set", () => {
     const values = DispatchValues.compose(
       { op: "implement", type: "wave", phase: "implement", tasks: "1,2", cycle: 1, attempt: 1 },
@@ -1154,6 +1191,86 @@ describe("the value assembly — one composition, one basis", () => {
     for (const cell of ["OUTPUT_REPORT", "OUTPUT_EVIDENCE", "OUTPUT_HANDOFF", "WORKSPACE_DIR"]) {
       expect(Object.keys(PATH_CELLS), `${cell} is missing from the path roster`).toContain(cell);
     }
+  });
+
+  /** The two bands together render every declared cell: a wave review carries the round's own
+   *  writes, the brief and the tree-review anchor, the branch fix carries the inputs and the
+   *  ruling sidecar. A cell no band renders is a cell membership cannot be judged on. */
+  const bands = (): readonly Readonly<Record<string, string>>[] => [
+    DispatchValues.compose(
+      { op: "review", type: "wave", phase: "review", tasks: "1,2", cycle: 1, attempt: 1 },
+      scene(),
+      { kind: "read", reviewsPath: null, read: { kind: "absent" } },
+    ),
+    DispatchValues.compose(
+      { op: "fix", type: "branch", phase: "fix", tasks: "", cycle: 1, attempt: 1 },
+      scene(),
+      {
+        kind: "read",
+        reviewsPath: "/repo/.kairos/cdd/p9/branch-review-1.json",
+        read: {
+          kind: "ok",
+          path: ".kairos/cdd/p9/branch-review-1.c1.rulings.md" as RepoPath,
+        },
+      },
+    ),
+  ];
+
+  /** Membership's first conjunct, as the roster's own shape states it: a value denotes a
+   *  position in the tree when it carries a directory segment. Every declared cell sits under
+   *  a directory; a branch name and a workspace id are single words that name no position
+   *  anywhere. The per-cell containment judgement (which root owns which cell) is the real
+   *  assembly's arm, in `run/advance/__tests__/reads.test.ts`. */
+  const namesTreePosition = (value: string): boolean => value.includes("/");
+
+  /** Membership's second conjunct — the one basis. `relativize` is idempotent, so it answers
+   *  an already-relative value unchanged: the predicate CANNOT tell the two shapes apart. */
+  const onTheBasis = (value: string): boolean =>
+    String(new RepoRoot("/repo").relativize(value)) === value;
+
+  it("decides membership by two conjuncts, and the second alone admits a non-path", () => {
+    const [wave] = bands();
+    if (wave === undefined) throw new Error("the wave band is missing");
+    // The two plain cells that the basis test WOULD admit, and the first conjunct is what
+    // refuses them: a branch name and a workspace id are not filesystem locations. A roster
+    // judged on "the value is already repo-relative" would carry both into `PATH_CELLS`.
+    expect(wave.BASE_BRANCH).toBe("main");
+    expect(wave.WORKSPACE_ID).toBe("p9");
+    expect(onTheBasis(wave.BASE_BRANCH ?? "")).toBe(true);
+    expect(onTheBasis(wave.WORKSPACE_ID ?? "")).toBe(true);
+    expect(namesTreePosition(wave.BASE_BRANCH ?? "")).toBe(false);
+    expect(namesTreePosition(wave.WORKSPACE_ID ?? "")).toBe(false);
+    expect(Object.keys(PATH_CELLS)).not.toContain("BASE_BRANCH");
+    expect(Object.keys(PATH_CELLS)).not.toContain("WORKSPACE_ID");
+    expect(PLAIN_CELLS).toContain("BASE_BRANCH");
+    expect(PLAIN_CELLS).toContain("WORKSPACE_ID");
+    // The positive half: every declared cell, in the band that renders it, is a position on
+    // the one basis.
+    for (const cell of Object.keys(PATH_CELLS)) {
+      const rendered = bands()
+        .map((values) => values[cell] ?? "")
+        .filter((value) => value !== "");
+      expect(rendered.length, `${cell} rendered nothing in either band`).toBeGreaterThan(0);
+      for (const value of rendered) {
+        expect(namesTreePosition(value), `${cell} names no position`).toBe(true);
+        expect(onTheBasis(value), `${cell} is off the repo basis`).toBe(true);
+      }
+    }
+  });
+
+  it("holds the ruling sidecar as a path cell on the basis's second branch", () => {
+    const fix = bands()[1];
+    if (fix === undefined) throw new Error("the fix band is missing");
+    // The sidecar's coordinate is the artifact read's OWN answer: it never passes through
+    // `#rel`'s fold, and a fold could not move it anyway (`relativize` is idempotent). It
+    // is a path cell by the second branch of the second conjunct — the producer hands a
+    // coordinate over already on the basis — and a roster that judged only the cells the
+    // record folds would drop the one path the fix round is told to read.
+    expect(Object.keys(PATH_CELLS)).toContain("INPUT_RULINGS");
+    expect(fix.INPUT_RULINGS).toBe(".kairos/cdd/p9/branch-review-1.c1.rulings.md");
+    expect(onTheBasis(fix.INPUT_RULINGS ?? "")).toBe(true);
+    expect(namesTreePosition(fix.INPUT_RULINGS ?? "")).toBe(true);
+    expect(PATH_CELLS.INPUT_RULINGS.producer).toBe("the artifact read's own coordinate");
   });
 
   it("passes the artifact read's own coordinate through — the snapshot is never re-spelled", () => {
@@ -1288,6 +1405,23 @@ describe("the budget and the three termination causes", () => {
     expect(outcome.code).toBe(0);
     expect(outcome.log).toBe(frame.log.path);
     expect(outcome.termination).toBe("stalled");
+  });
+
+  it("spells the round log twice, and the two spellings name one file", async () => {
+    const { child, basis, workspace, frame } = fixture();
+    const outcome = await child.dispatch(frame);
+    // `DispatchLog` is one file under two forms: the absolute open point the child's bytes
+    // land in, and the repo-relative coordinate the liveness leg reads. Relative-ising the
+    // open point must answer the coordinate byte for byte — a log spelled as a bare name
+    // breaks the equation, because nothing about a name says which directory the engine
+    // appends to, and the coordinate would then point at the repository root.
+    expect(String(basis.relativize(frame.log.file))).toBe(String(frame.log.path));
+    // And the coordinate stands inside the round's OWN workspace: the workspace-relative
+    // directory is the cell the round context prints as `WORKSPACE_DIR`.
+    expect(String(frame.log.path).startsWith(`${String(workspace.relOf(""))}/`)).toBe(true);
+    expect(String(basis.relativize(String(frame.log.path)))).toBe(String(frame.log.path));
+    // The child answers the same coordinate it was handed — one file, three readers.
+    expect(outcome.log).toBe(frame.log.path);
   });
 });
 

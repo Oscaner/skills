@@ -4,7 +4,7 @@
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes a mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a document that passed.
 
-A single spec is not a phase: it carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not registered in any charter's Phase inventory. Its downstream is the implementation face directly, one step below it, with no plan in between.
+A single spec is not a phase: it carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not registered in any charter's Phase inventory. Its downstream is the implementation face directly, one step below it, with no plan in between. That step is the one the person acting on this document takes — the implementer who builds from it directly — so what they would build wrong is the code itself wherever a condition this document leaves unwritten is filled in by their own guess.
 
 ## Lens vocabulary
 

@@ -4,7 +4,7 @@
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a charter that passed.
 
-The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the calibration: outside the type criteria this file owns, the calibration block arrives with the procedure's entry, and a copy here would be the second home. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with the nodes of either spec branch or of a plan branch.
+The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the calibration: outside the type criteria this file owns, the calibration block arrives with the procedure's entry, and a copy here would be the second home. For this type the person acting on this document is the program owner who registers phases in the inventory and draws the fence: what they would build wrong is a registered phase whose scope descends into implementation detail, a dependency edge that collides in the schedule, or a non-goal that filters nothing. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with the nodes of either spec branch or of a plan branch.
 
 ## Lens vocabulary
 

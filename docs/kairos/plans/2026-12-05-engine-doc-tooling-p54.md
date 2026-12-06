@@ -78,7 +78,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 - 行族表的三族 `brief` 判定已交付（`1c598e61` 落地），判据按**行族**、不按方法：`surface/render/board.ts#BoardView.#factRows` 先印契约行的 `#inFlightRow`（`in-flight:` 三档都在场），再按观察行族判 `brief`（`orphan` · `died:` · `blocked:` · refusal 四族零行）；`#nodeRows` 尾部的 `route.boardRows`（`next:` / `reason:`）同属契约行、三档都在场；`#artifactRows` 的两处深度读与 `Words.legendTail("board")` 的两个读处同批（`brief` 零观察行、零图例，`standard` 只印异常块、`full` 印全部观察行）— checkable: 一棵带 `orphan` 观察行与 `died:` 一行的树在 `--detail brief` 上事实块与图例各零出现、在 `--detail standard` 上两族都在场，同一次 `brief` 调用里 `in-flight:` 与 `reason:` 各一行；`#factRows`、`#artifactRows` 与 `legendTail` 的读处之外没有第二个 `detail === "brief"` 判断 —— 这个零声明的判域只到这三族：表族（表头与相位表）的档位判定住 `#tableBlock`，它是另一族、不在本声明之内
 
 #### Acceptance
-`--detail` 是 board 唯一的显示旗标；`--notes` / `--artifacts` 从声明面消失且无残留读处；words 层是六列显示名、`findings` 名、died 建议表、`?`/`—` 的唯一家，显示列词只有一套（子行键 `spec` / `plan` / `branch` 是另一套、不随列序改）；artifact 面在 `standard` 与 `full` 下各有确定读数；`BoardRound` 上 `blockers`（四态判别，`clear` 是 `✓` 的充要条件）、`blockerRows`（至多三条摘要）与 `findings` 各有来源，阻断数与摘要行只由 `#roundOf` 产出，分族的判据只住 `Ledger.familyOf`；`#token` 上退场的只有 findings 的后缀计数，`notes +M` 的模板保全；图例按 scope 取词、只列仍会出现的两个判定符号、wave board 不带判定符号；行族表的三族（事实块 · artifact 观察行 · 图例）的 `brief` 判定已交付、按行族算（契约行 `in-flight:` · `next:` · `reason:` 三档都在场，三族的观察行与图例在 `brief` 上零行、`standard` 与 `full` 上在场），活着的字节臂归 Task 4 的复核步骤；本任务亲手重锚的两条既有断言在同一波内绿；引擎侧无任何机器格式新增。
+`--detail` 是 board 唯一的显示旗标；`--notes` / `--artifacts` 从声明面消失且无残留读处；words 层是六列显示名、`findings` 名、died 建议表、`?`/`—` 的唯一家，显示列词只有一套（子行键 `spec` / `plan` / `branch` 是另一套、不随列序改）；artifact 面在 `standard` 与 `full` 下各有确定读数；`BoardRound` 上 `blockers`（四态判别，`clear` 是 `✓` 的充要条件）、`blockerRows`（至多三条摘要）与 `findings` 各有来源，阻断数与摘要行只由 `#roundOf` 产出，分族的判据只住 `Ledger.familyOf`；`#roundsCell` 上退场的只有 findings 的后缀计数，`notes +M` 的模板保全；图例按 scope 取词、只列仍会出现的两个判定符号、wave board 不带判定符号；行族表的三族（事实块 · artifact 观察行 · 图例）的 `brief` 判定已交付、按行族算（契约行 `in-flight:` · `next:` · `reason:` 三档都在场，三族的观察行与图例在 `brief` 上零行、`standard` 与 `full` 上在场），活着的字节臂归 Task 4 的复核步骤；本任务亲手重锚的两条既有断言在同一波内绿；引擎侧无任何机器格式新增。
 
 #### DependsOn
 none
@@ -184,7 +184,7 @@ packages/cdd-engine/src/run/index.ts · packages/cdd-engine/src/bin.ts（`Boot.c
 
 **树上符号（不进入 `U`）**
 
-- `surface/render/board.ts#BoardView.renderProgram` · `#programRows` · `#registeredCells` · `#phaseCells` · `#tableBlock` —— 相位行由 `#phaseCells` 交出六格、由 `#tableBlock` 拼进块、由 `#registeredCells` 与 `planned` 行按 `ordinal` 合并；六格表已由 `implement 1` 交付，本波在它上面只改行序（步骤 5）与 `current`（步骤 8）
+- `surface/render/board.ts#BoardView.renderProgram` · `#programSections` · `#registeredCells` · `#phaseCells` · `#tableBlock` —— 相位行由 `#phaseCells` 交出六格、由 `#tableBlock` 拼进块、由 `#registeredCells` 与 `planned` 行按 `ordinal` 合并；六格表已由 `implement 1` 交付，本波在它上面只改行序（步骤 5）与 `current`（步骤 8）
 - `surface/render/board.ts#BoardView.#lastRoundOf` · `#lastCycleOf` —— Task 4 交的两个选轮读处（`blockers` 与 `stuck:` 用前者、轮次段的判定与括注用后者；本任务只调用，不自立第二份推导）
 - `surface/render/board.ts#BoardView.#firstStuckSubRow` —— 本波新建：按 `spec → plan → branch` 交出该行第一个卡住的子行与它那一轮（那一轮读不到也算卡住），没有卡住子行时交 `holdsRound`（这一行有没有任何子行带轮次），`blockers` 格与 W5 的 `stuck:` 都只调它、不各写一份判据
 - `surface/words/words.ts#boardWords().program` —— 表头词汇与格序（`program.cells`，Task 1 落的那份六列名）；`done` 与 `missing` 两行的模板是本任务新建、与列词同住 `program`；表头那一行由 Task 4 新建，本任务只复用并断言同一份词表与列序
@@ -240,7 +240,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 
 **树上符号（不进入 `U`）**
 
-- `surface/render/board.ts#BoardView.#tableOrderOf` · `#tableCellsOf` · `#docCellsOf` · `#waveCellsOf` · `#branchCells` · `#roundsCell` · `#programRows` —— 行装配处；`#tableCellsOf` 把四种子行分派给 `#docCellsOf` / `#waveCellsOf` / `#branchCells` / `#waveAbsenceCells`，`#programRows` 的 charter 行与 `#docCellsOf` 共用 `#roundsCell` 那段拼装，所以板作用域要从 `#programRows` 一路传进 token 拼装
+- `surface/render/board.ts#BoardView.#tableOrderOf` · `#tableCellsOf` · `#docCellsOf` · `#waveCellsOf` · `#branchCells` · `#roundsCell` · `#programSections` · `#charterRowOf` —— 行装配处；`#tableCellsOf` 把四种子行分派给 `#docCellsOf` / `#waveCellsOf` / `#branchCells` / `#waveAbsenceCells`，`#programSections` 的 charter 行（由 `#charterRowOf` 找出）与 `#docCellsOf` 共用 `#roundsCell` 那段拼装，所以板作用域要从 `#programSections` 一路传进 token 拼装
 - `surface/render/board.ts#BoardView.#lastRoundOf` · `#lastCycleOf` —— 选轮的两个读处，本任务新建：前者取该行的**最后一轮**（比较键 `(cycle, attempt, op)`，同键按声明序 `implement → review → fix` 取最后；行内坐标、`line` 不参与比较），服务 `blockers` 格与 `stuck:`；后者按 op 分组、组内取 cycle 最大，服务轮次段的判定与括注（同一个 `BoardRound.blockers` 的另一维取轮，不是第二个选择器）；本任务是选轮访问器的唯一产者，Task 3 的 `#phaseCells` / `#statusCell` 与 Task 6 的 `stuck:` 都只调不产
 - `surface/words/words.ts#boardWords().lines` —— 行标签词
 - `run/index.ts#BoardPhase.status` —— Task 2 在同一波把它改成每列一个读数数组；本任务的 `#statusCell` 是它的第一个读者（形状由 Task 2 定，本任务只接）
@@ -492,7 +492,7 @@ packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
 
 摘要侧**不动**：差记在记录里，计划字节不变 ⇒ 没有任何投影、没有 basis 更替，摘要入口不在本任务的写面上。**规格侧的差**（逐处记）：
 
-- **判点与词面** —— 规格 §5.1 的「由引擎在派发前判」与验收 `事实 · 冻结` 里那条 `refused: … plan-freeze · frozen-block` 面，这一版不照办：派发前没有可判的字，`run/gate/preflight.ts#PreFlightReason` 因此不新增 `frozen-block` 词，拒付在轮末沿用既有的 `contract-violation`。
+- **判点与词面 —— 已同字，不记差**：规格 §5.1 与验收 `事实 · 冻结` 都已回填到**轮的产出校验处**（派发前只声明、拒付住轮末、结束词沿用既有的 `contract-violation`），`run/gate/preflight.ts#PreFlightReason` 在这一族上只加 `not-your-turn`（`route` 门）、`frozen-block` 整条撤回，`refused:` 在那一轮上零出现 —— 计划这一侧与规格同一句。
 - **冻结集的派生** —— 验收 `事实 · 冻结` 的邻块臂把冻结面读成「每一笔已闭合快照的全量内容」（`run/advance/reads.ts#AdvanceReads.#frozenOf` 把已闭合的各笔并进冻结面），而计划这一侧是两条分开的读数：闭没闭合读 `run/ledger/ledger.ts#WaveLine.planTasks`，闭掉的是哪几个块读该波行自己的任务号 `WaveLine#taskIds` —— 快照只回答前一个问题，取它的内容会让第一波一闭合就把计划里所有已存在的块判成冻结，与 §5.1「未派发的仍可被修正」相反。
 
 规格那几句由编排者按 backfill 改口，本轮只给计划这一侧一个答案，不两边各说一套。
@@ -636,7 +636,7 @@ packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/skills/cdd-do
 派发时命令与目标不等于路线头（`next:` 点名的那一条）⇒ 拒付，无旗标、无通道；把今天「你在不在那一步」的几条部分判据（波身份 · 未修 review 独占）收进这一条规则；并让「一轮改了自己的目标文档」的终态包含重新记账，以消掉那个环。
 
 #### Files
-packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/advance/next.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/index.ts（`CDD_BLOCKED_GATES` 的派生集同批核对：`route` 会打印派发前锚，一进 `STRUCTURE_ROWS` 就自动进那一集） · packages/cdd-engine/src/run/gate/__tests__/gate.test.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/tests/skill-surface-consistency.test.ts
+packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/index.ts（`CDD_BLOCKED_GATES` 的派生集同批核对：`route` 会打印派发前锚，一进 `STRUCTURE_ROWS` 就自动进那一集） · packages/cdd-engine/src/run/gate/__tests__/gate.test.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/tests/skill-surface-consistency.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
@@ -691,7 +691,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 
 **树上符号（不进入 `U`）**
 
-- `surface/render/board.ts#BoardView.#segmentTailOf` · `#tokensOf` —— 正文当前拼在 token 里的那一处
+- `surface/render/board.ts#BoardView.#roundsCell` · `#segmentTailOf` —— 正文当前拼在 token 里的那一处
 - `surface/words/words.ts#boardWords().tokens` —— `notes` 与 `count` 两个模板
 
 #### Produces
@@ -759,3 +759,4 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 | v0.43 | 2026-12-06 | 计划评审 30（handoff `plan-review-26`）的 3 条（0 blocker · 3 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：W1 把 T12 改的那两处点名到段与节点 —— `cdd-docs-review/SKILL.md` 的 `Dispatch round` 段与 `carry` 节点的严重度句（今天都写「the severity the prompt's shared calibration assigns」），并补一步重锚 `packages/kairos/tests/self-review-obligations.test.ts` 的 `CALIBRATION_TOKEN` 与其 `both severity sources name the prompt's shared calibration` 一条 —— 重锚后两个严重度段各点名 procedure 的校准块、且都不点名 prompt，断言按新字节保留 · W2 T10 步骤 7 的臂改判 `**Criteria — <type>:**` 那一行**在场且正文为指针**（`surface/render/templates.ts#reviewShell` 那行的正文是常量 `CALIBRATE_POINTER`，与 T12 同名），缺席即红，另几条零出现臂不再能替它放行 · W3 T9 的「规格侧的差」补上冻结集的派生 —— 规格验收 `事实 · 冻结` 的邻块臂读已闭合快照的全量内容（`run/advance/reads.ts#AdvanceReads.#frozenOf`），而计划读 `run/ledger/ledger.ts#WaveLine.planTasks`（闭没闭合）与 `WaveLine#taskIds`（闭掉的是哪几个块）两条分开的读数，交编排者 backfill | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 26 · 2026-12-06） |
 | v0.44 | 2026-12-06 | 波 9 评审 2 的 1 条（1 blocker）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：冻结面改成**从块标题行到块末的连续原字节** —— 按节切片段会在「标题行与第一个 `####` 之间」那一段上判零违规（那里插一行或删一行都不被判），而 §5.2 的冻结含追加，扩展节因此也进面；`FrozenSection` 随面退役（桶导出同批），T9 的 `Steps` 步骤 1 与 4 改口、补两条间隙臂（标题下插一行 · 删标题下那个空行）与一条追加臂（块末追加附录），`Produces` 与验收同批 | [human] · Claude Opus 5（kairos:cdd-dev [P54] tasks-9 fix 2 · 2026-12-06） |
 | v0.45 | 2026-12-06 | 计划评审 31（handoff `plan-review-27`）的 3 条（1 blocker · 2 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：B1 把 T10 的差从「一行」改成规格 §5.2 的**一条差一节、围栏块里三行** —— `Consumes` 的 §5.2 锚点、步骤 3 的四个域格（空的 = 不出现该任务的 `delivered-as:` 那一节 · 未变 = 那一节一字不动 · 一对多 = 每条偏差一节、不改写前一节 · 缺字段 = 没有它那一节）与差的形状（`delivered-as: <任务号>` · `planned: …` · `built: …` 各占一行，追加不改写）、以及 `Acceptance` 同批改口，并补一条臂判每一节围栏块里恰为那三行 · W1 把 T12 步骤 3 从「入口加两档」扩成**整块**（开场那一句 · 两档与判据 · tail）并点名每一部分的来处，臂逐部分各判一次，且断言落在那两块的不同集上（入口那一块与引擎那份 `SEVERITY_RUBRIC`），不落在「入口携带」这个动作上 · W2 把 T12 步骤 2 的搬家跟随到钉住它的那一对文件：`self-review-obligations.test.ts` 的 ⑧ roster 句、`SeveritySplit` 的类注释与那条臂的标题同批重锚 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 27 · 2026-12-06） |
+| v0.46 | 2026-12-06 | 计划评审 32（handoff `plan-review-28`）的 3 条（0 blocker · 3 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：board 的树上符号按交付实况重记 —— T3 的 Consumes 里 `#programRows` 改 `#programSections`、T4 的同一处改 `#programSections`（charter 行由 `#charterRowOf` 找出、与 `#docCellsOf` 共用 `#roundsCell` 那段拼装）、T14 的 `#tokensOf` 改 `#roundsCell` / `#segmentTailOf`、T1 验收里的 `#token` 改 `#roundsCell`（与它自己的步骤 9 同字）· T13 的 `Files` 去掉 `run/advance/next.ts`：那一份只被读（`DISPATCH_REASON` 与 `reason:` 一字不动、路线头走 `next:` 的既有渲染），写面与步骤自此一致 · T9 的「规格侧的差」第一条改口：规格 §5.1 与验收 `事实 · 冻结` 已回填到轮的产出校验处、`PreFlightReason` 只加 `not-your-turn`、`refused:` 在那一轮上零出现，这一处不再记差 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 28 · 2026-12-06） |

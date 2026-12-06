@@ -738,6 +738,17 @@ describe("the route leg — the dispatch boundary", () => {
     expect(PRE_FLIGHT_REASONS as readonly string[]).toContain(record.detail);
     expect(PRE_FLIGHT_REASONS as readonly string[]).not.toContain(routed);
     expect(Object.values(DISPATCH_REASON).map((row) => row.token)).toContain(routed);
+    // The reverse direction, read over the WHOLE refusal domain instead of one word: no
+    // `refused:` word may reach the `reason:` table either, with the one declared exception —
+    // a word that is also a pre-flight ROW id is the structure leg's own reuse of the gate ids
+    // (`DISPATCH_REASON` opens with them). `not-your-turn` is a reason and no row, so a table
+    // that took it into `reason:` reds here while every assertion above stayed green.
+    const gateIds: readonly string[] = PRE_FLIGHT_GATE_NAMES;
+    const routedTokens = Object.values(DISPATCH_REASON).map((row) => row.token);
+    for (const word of PRE_FLIGHT_REASONS) {
+      if (gateIds.includes(word)) continue;
+      expect(routedTokens, word).not.toContain(word);
+    }
     // Two faces, two prefixes: `refused:` and `reason:` are different rows.
     expect(table.token).not.toBe(words.station("reason"));
   });

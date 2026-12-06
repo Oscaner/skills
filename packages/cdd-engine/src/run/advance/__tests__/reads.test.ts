@@ -260,6 +260,9 @@ interface Wired {
   readonly carriers: CarrierReads;
   readonly reads: AdvanceReads;
   readonly lifecycle: Lifecycle;
+  /** The production dispatch boundary — the object the assembled context is judged by, so a
+   *  case can pair the assembly with the request it admits or refuses. */
+  readonly gate: PreFlight;
   readonly ledger: Ledger;
   readonly runner: CountingRunner;
   readonly frame: FrameFacts;
@@ -394,7 +397,7 @@ const wire = (
     attempt: 1,
     reviews: null,
   };
-  return { repo, env, workspace, carriers, reads, lifecycle, ledger, runner, frame };
+  return { repo, env, workspace, carriers, reads, lifecycle, gate, ledger, runner, frame };
 };
 
 /** One logged file in the fixture's workspace, answering its repo-relative coordinate. The
@@ -954,11 +957,14 @@ describe("the route head's step", () => {
   const headOf = (wired: Wired, pipeline: FrameFacts["pipeline"]): unknown =>
     wired.reads.preflight({ ...wired.frame, pipeline }, { kind: "absent", locked: false }).route;
 
-  it("folds the head's verb at the tree's one fold, so the branch review reads as a review", () => {
-    const wired = wire(new PromptBandsRenderer());
-    // Close the three faces above the branch line: the two document faces reviewed the bytes
-    // they hold (a readable carrier each, or the closure cannot be judged), and the plan's only
-    // wave closed over its task set.
+  /** The hop the assembly reads the cell off — the same object `AdvanceReads#preflight` folds,
+   *  so an arm can state WHY the cell is null (no step, versus no read at all). */
+  const hopOf = (wired: Wired) => wired.reads.hopOf(wired.frame);
+
+  /** Walk the frontier to the branch face: the two document faces reviewed the bytes they hold
+   *  (a readable carrier each, or the closure cannot be judged) and the plan's only wave closed
+   *  over its task set, so the wave's closure hands the line to the branch review. */
+  const walkToTheBranch = (wired: Wired): void => {
     for (const line of ["phase-spec", "plan"] as const) {
       const rel = line === "plan" ? PLAN_REL : SPEC_REL;
       wired.ledger.recordRound(line, { op: "review", cycle: 1 });
@@ -969,22 +975,19 @@ describe("the route head's step", () => {
       );
       wired.workspace.writeJson(`${line}-review-1.json`, { findings: [] });
     }
-    // …and the wave face is DRAINED: its implement ran, its review judged a clean carrier, so
-    // the closure owns the line and the frontier walks past it.
     wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
     wired.ledger.recordRound("tasks-1", { op: "review", cycle: 1 });
     wired.workspace.writeJson("tasks-1-review-1.json", { findings: [] });
     wired.ledger.closeWave("tasks-1", [1]);
-    const head = headOf(wired, {
-      specType: "phase-spec",
-      specPath: SPEC_REL,
-      planPath: PLAN_REL,
-      graph: TaskGraph.parse(PLAN_TEXT),
-    });
+  };
+
+  it("folds the head's verb at the tree's one fold, so the branch review reads as a review", () => {
+    const wired = wire(new PromptBandsRenderer());
+    walkToTheBranch(wired);
     // The head names `branch-review` — the branch face's open review hop — and the cell carries
     // `review`, the op that word folds onto. A cell that kept the head's own word would refuse
     // every `review --type branch` request as out of turn.
-    expect(head).toEqual({ op: "review", type: "branch" });
+    expect(headOf(wired, wired.frame.pipeline)).toEqual({ op: "review", type: "branch" });
   }, 120_000);
 
   it("reads the step off the hop, and answers nothing when the head names none", () => {
@@ -1004,6 +1007,70 @@ describe("the route head's step", () => {
     wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
     wired.workspace.writeJson("tasks-1-implement-1.json", { status: "APPROVED" });
     expect(headOf(wired, pipeline)).toEqual({ op: "review", type: "wave" });
+  }, 120_000);
+
+  it("answers nothing on a closed line — the closure names no step", () => {
+    const wired = wire(new PromptBandsRenderer());
+    walkToTheBranch(wired);
+    // The branch line's own review judged the bytes it holds and the run is EXHAUSTED: the
+    // frontier stands on the branch face WITH a target and reports the closure as the hand-off
+    // row that line names (`cdd-close`), so the head names no step. A `frontierOf` that handed a
+    // hop off this closure would make the arm red — and would refuse the program's own last
+    // dispatch at the boundary, green everywhere else.
+    wired.ledger.recordRound("branch", { op: "review", cycle: 1 });
+    wired.workspace.writeJson("branch-review-1.json", { findings: [] });
+    const hop = hopOf(wired);
+    expect(hop.target).not.toBeNull();
+    expect(hop.route).toEqual({
+      kind: "handoff",
+      entry: { kind: "ref", ref: "kairos:cdd-close" },
+    });
+    expect(hop.hop).toBeNull();
+    expect(headOf(wired, wired.frame.pipeline)).toBeNull();
+  }, 120_000);
+
+  it("answers nothing on a BLOCKED line — a failure hands off, it names no step", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The wave's implement round is booked and approved, so its review is the step it owed…
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-implement-1.json", { status: "APPROVED" });
+    // …and that review concluded BLOCKED, so the count table answers NO route
+    // (`NextRoutes.routeOf`'s failure branch), the line holds no hop, and the frontier falls back
+    // to the wave face's own exit row. The assembly always reports a route, so this is the
+    // failure face as the tree renders it: the cell is null because no step is named.
+    wired.ledger.recordRound("tasks-1", { op: "review", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-review-1.json", { findings: [], status: "BLOCKED" });
+    const hop = hopOf(wired);
+    expect(hop.route?.kind).toBe("handoff");
+    expect(hop.hop).toBeNull();
+    expect(headOf(wired, wired.frame.pipeline)).toBeNull();
+  }, 120_000);
+
+  it("admits the step it assembled, and refuses the request beside it — the production pair", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The wave's implement round is booked and approved, so the head names the wave review.
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-implement-1.json", { status: "APPROVED" });
+    const context = wired.reads.preflight(
+      {
+        ...wired.frame,
+        command: "review",
+        phase: "review",
+        openPhase: "review",
+        round: 2,
+      },
+      { kind: "absent", locked: false },
+    );
+    // Both halves are the production objects: the cell comes out of the ONE assembly and the
+    // judgment out of the real dispatch boundary. The request IS the named step, so the row
+    // admits it — the side a `route: null` double can never exercise.
+    expect(context.route).toEqual({ op: "review", type: "wave" });
+    expect((await wired.gate.vet(context)).ok).toBe(true);
+    // One word off that pair — the same target, the other verb — and the same boundary refuses
+    // it, with the word this row owns.
+    const mirrored = await wired.gate.vet({ ...context, op: "implement" });
+    expect(mirrored.ok).toBe(false);
+    expect(mirrored.reason).toBe("not-your-turn");
   }, 120_000);
 });
 

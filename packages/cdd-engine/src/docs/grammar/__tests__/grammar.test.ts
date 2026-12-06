@@ -122,6 +122,35 @@ const SPLIT = [
   "",
 ].join("\n");
 
+/** A plan whose first block carries an EXTENSION section between two reserved ones — the
+ *  shape a frozen face must cut out. */
+const FROZEN = [
+  "### Task 7: seven",
+  "",
+  "#### Objective",
+  "",
+  "objective seven",
+  "",
+  "#### Files",
+  "",
+  "- Create: `a.ts`",
+  "",
+  "#### Notes",
+  "",
+  "an extension the face never reads",
+  "",
+  "#### Acceptance",
+  "",
+  "- done",
+  "",
+  "### Task 8: eight",
+  "",
+  "#### Objective",
+  "",
+  "objective eight",
+  "",
+].join("\n");
+
 /** A fake reader over one fixed text. */
 const readerOf = (text: string) => {
   return (target: RepoPath) => ({ kind: "text" as const, target, value: text });
@@ -423,6 +452,29 @@ describe("task blocks", () => {
       'task 1 carries the reserved section "#### DependsOn" more than once',
     );
     expect(syntax.fix.length).toBeGreaterThan(0);
+  });
+
+  it("reads one block's line range and its RESERVED-section bytes, and never its extension", () => {
+    // The face is the reserved sections alone: an extension section sits inside the block's
+    // range and outside its bytes, so a block may grow an appendix without changing the face.
+    const face = TaskBlocks.parse(FROZEN).frozenFaceOf(7);
+    expect(face).toEqual({
+      kind: "block",
+      range: { start: 1, end: 18 },
+      sections: [
+        { key: "Objective", lines: ["objective seven"] },
+        { key: "Files", lines: ["- Create: `a.ts`"] },
+        { key: "Acceptance", lines: ["- done"] },
+      ],
+    });
+    expect(JSON.stringify(face)).not.toContain("Notes");
+    expect(JSON.stringify(face)).not.toContain("an extension the face never reads");
+  });
+
+  it("answers the absent discriminant for a block id the document does not declare", () => {
+    // A caller re-locating a block by its number never mistakes a missing block for a block
+    // whose every section is empty: the answer is a discriminant, never an empty face.
+    expect(TaskBlocks.parse(FROZEN).frozenFaceOf(99)).toEqual({ kind: "absent" });
   });
 });
 

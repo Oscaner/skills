@@ -132,6 +132,7 @@ const valuesOf = (over: DispatchValuesRecord = {}): DispatchValuesRecord => ({
   OUTPUT_HANDOFF: `.kairos/cdd/${SLUG}/tasks-16,20-implement-1.json`,
   WORKSPACE_DIR: `.kairos/cdd/${SLUG}`,
   WORKSPACE_ID: SLUG,
+  FROZEN_BLOCKS: "",
   ...over,
 });
 
@@ -347,11 +348,28 @@ describe("the round-context zone", () => {
     expect(keys.length).toBeGreaterThan(0);
     const positional = positionalOf(frameFor(inputsOf()));
     expect(positional).not.toContain("{{> cl:");
+    // A clause may itself carry a `{{TOKEN}}` slot (`cl:plan-freeze` names the frozen block
+    // set); the shell resolves it from the same values record, so the expected bytes fill it
+    // the same way the assembly does.
+    const filled = (text: string): string =>
+      text.replace(/\{\{([A-Z0-9_]+)\}\}/g, (whole, name) => valuesOf()[name] ?? whole);
     for (const key of keys) {
       const clause = TEMPLATE_PROMPT.clauses[`cl:${key}`];
       expect(clause, `clause cl:${key} is named by a shell but not declared`).toBeTruthy();
-      expect(positional).toContain(`- ${clause}`);
+      expect(positional).toContain(`- ${filled(clause ?? "")}`);
     }
+  });
+
+  it("narrows the capability sentence over the frozen block set, and leaves it whole when none is frozen", () => {
+    // One slot, two states: a frozen set appends the narrowing clause to the declared
+    // sentence, and an empty one leaves the shell's bytes untouched — no stray `{}`.
+    const frozen = positionalOf(
+      frameFor(inputsOf({ values: valuesOf({ FROZEN_BLOCKS: " except blocks {3, 7}" }) })),
+    );
+    expect(frozen).toContain("capability: may.amend = content except blocks {3, 7}");
+    const open = positionalOf(frameFor(inputsOf()));
+    expect(open).toContain("capability: may.amend = content`");
+    expect(open).not.toContain("except blocks");
   });
 
   it("resolves a cell three-state: a value, a dropped line, and a `none` literal", () => {

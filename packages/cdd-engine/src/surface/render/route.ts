@@ -226,6 +226,9 @@ export class RouteRenderer {
     if (reading.kind === "in-flight") {
       return RouteRenderer.#inFlightWord(words, reading, takeover);
     }
+    // The block-number spelling lives in the words layer alone: this face composes the row
+    // label and the value's join, never the set's own braces.
+    if (reading.kind === "plan-freeze") return words.checkedPlanFreeze(reading.blocks);
     if (reading.kind === "rule") {
       if (reading.result === "passed") return checked.passed;
       if (reading.result === "failed") return checked.failed;
@@ -293,6 +296,7 @@ export class RouteRenderer {
       case "graph":
       case "plan-ledger":
       case "doc-contract":
+      case "plan-freeze":
       case "no-host":
       case "carrier":
       case "dispatch-input":

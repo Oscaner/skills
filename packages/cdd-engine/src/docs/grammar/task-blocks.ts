@@ -60,6 +60,31 @@ export class TaskBlockGrammar {
  */
 export type TaskBlockScope = "structure" | "plan";
 
+/** One reserved section's bytes — its key and its value lines. The section's LINE NUMBERS are
+ *  deliberately absent: a block that moves down the document is unchanged, so a comparison of
+ *  two faces never reads a coordinate. */
+export interface FrozenSection {
+  /** The section key (`Objective` · `Files` · …). */
+  readonly key: string;
+  /** The section's value lines, trimmed, blanks dropped — the same slice `TaskSection#lines`
+   *  holds, never the section's extension neighbours. */
+  readonly lines: readonly string[];
+}
+
+/** One block's frozen face — the bytes a closed task set protects. Extension sections are
+ *  outside the face, so a block may grow an appendix without changing the face; the block's
+ *  line range rides along as its own fact (the caller reports WHERE the block sits, never
+ *  compares it). */
+export type FrozenFace =
+  | {
+      readonly kind: "block";
+      /** The block's inclusive line range, both ends 1-based. */
+      readonly range: { readonly start: number; readonly end: number };
+      /** The reserved sections' bytes, in document order. */
+      readonly sections: readonly FrozenSection[];
+    }
+  | { readonly kind: "absent" };
+
 /**
  * TaskBlocks — the task-block read face. Invariant: one document's blocks are parsed once, in
  * document order, every read answers the same records, and the reserved-section identity is
@@ -115,6 +140,22 @@ export class TaskBlocks {
       ids.push(Number(token));
     }
     return [...new Set(ids)].sort((left, right) => left - right);
+  }
+
+  /** One task's frozen face — its line range and its RESERVED sections' bytes. A block id the
+   *  document does not declare answers the `absent` discriminant rather than an empty face, so
+   *  a caller that re-locates a block by its number never mistakes a missing block for a block
+   *  whose every section is empty. */
+  frozenFaceOf(id: number): FrozenFace {
+    const block = this.blockOf(id);
+    if (block === null) return { kind: "absent" };
+    return {
+      kind: "block",
+      range: { start: block.range.start, end: block.range.end },
+      sections: block.sections
+        .filter((section) => TaskBlockGrammar.RESERVED.includes(section.key))
+        .map((section) => ({ key: section.key, lines: [...section.lines] })),
+    };
   }
 
   /** One task's declared dependency ids. */

@@ -92,6 +92,7 @@ const RECORD_END_ABSENT =
   "the round stopped";
 
 import { docBodyOf } from "../../docs/grammar/doc-body.ts";
+import { type FrozenFace, TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import {
   CompletionCriteria,
   type CompletionFacts,
@@ -313,6 +314,24 @@ export type DocGrowthRead =
   | { readonly kind: "unreadable" }
   | { readonly kind: "absent" };
 
+/** Both revisions of the round's target document — the dispatch baseline and the round's own
+ *  end, read through ONE relativized coordinate (`touchedDoc`'s own basis). `unreadable` is
+ *  the repository/path that could not be read; `absent` is a face with no target document or
+ *  no baseline. A revision that does not CARRY the path answers the empty text rather than a
+ *  skip: a deleted block is a changed block, so the judgment must see the absence. */
+export type DocRevisionsRead =
+  | {
+      readonly kind: "revisions";
+      /** The repo-relative coordinate BOTH reads were made at — one path, never two. */
+      readonly path: string;
+      /** The document's bytes at the dispatch baseline (empty when the revision lacks it). */
+      readonly base: string;
+      /** The document's bytes at the round's end (empty when the revision lacks it). */
+      readonly head: string;
+    }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "absent" };
+
 /** The landed brief — the repository coordinate the write face answered and the projection the
  *  round binds. A review round binds that projection as the digest it reviewed, so the landing
  *  is handed to the booking rather than re-rendered there; the landed BYTES are not a cell, so a
@@ -454,6 +473,13 @@ export interface LifecycleReads {
    *  from the record it is about to write, while the `reach:` cell measures from the previous
    *  recorded round. */
   readonly docGrowthOf: (frame: FrameFacts, base: string | null) => Promise<DocGrowthRead>;
+  /** Both revisions of the round's target document — the dispatch baseline and the round's
+   *  end — through ONE relativized coordinate, the same basis `touchedDoc` measures. Three
+   *  answers, never two: `revisions`, `absent` (no target document, or no baseline) and
+   *  `unreadable` (the repository could not be read). A revision that does not carry the path
+   *  hands the empty text: a deleted block is a changed block, so the judgment reads the
+   *  absence instead of skipping it. */
+  readonly docRevisionsOf: (frame: FrameFacts, base: string | null) => Promise<DocRevisionsRead>;
   /** The `refs:` table of the document THIS round judges — the ONE producer, so the brief and
    *  the `--dry-run` row cannot disagree about which reference is stale. Empty when the frame
    *  carries no target document (no document, no table). */
@@ -795,6 +821,7 @@ export class Lifecycle {
       termination: occupancy.value.termination,
       log: occupancy.value.log,
       base,
+      frozen: Lifecycle.#frozenBlocksOf(verdict.checked),
     });
     return {
       kind: "dispatch",
@@ -829,6 +856,10 @@ export class Lifecycle {
       /** The dispatch baseline this round records — the group's start when no earlier record
        *  carries one. */
       readonly base: string | null;
+      /** The frozen task blocks the gate DECLARED for this round — the `capability:`
+       *  sentence's `except blocks {…}` set. Empty on a ruling round (`may.amend = content`),
+       *  which then judges no block at all. */
+      readonly frozen: readonly number[];
     },
   ): Promise<{
     round: RoundRecord;
@@ -858,12 +889,17 @@ export class Lifecycle {
     // range was actually read: `absent` and `unreadable` leave the key out rather than landing a
     // `+0/−0` that would read as "measured, nothing changed".
     const growth = await this.#reads.docGrowthOf(frame, dispatch.base);
+    // The frozen blocks' OUTPUT CHECK — the judgment face of `plan-freeze`. It runs here
+    // because this is where the round's own bytes exist; the declaration face could not judge
+    // them (the round's edit did not exist at dispatch time).
+    const frozen = await this.#frozenViolationsOf(frame, dispatch.base, dispatch.frozen);
     const violations = [
       ...this.#violationsOf(carried, dispatch.findings, end),
       ...this.#dispatchViolationsOf(end),
       ...this.#completionOf(frame, facts),
       ...Lifecycle.#evidenceOf(evidence),
       ...Lifecycle.#writeBackOf(touched),
+      ...frozen,
     ];
     const round = this.#ledger.recordRound(frame.key, {
       op: Lifecycle.opOf(frame.phase),
@@ -1241,6 +1277,55 @@ export class Lifecycle {
   static #writeBackOf(touched: boolean | null | undefined): readonly RoundViolation[] {
     if (touched !== null) return [];
     return [{ grade: "soft", cause: CONTRACT_VIOLATION, message: WRITE_BACK_UNMEASURED }];
+  }
+
+  /** The frozen blocks the gate DECLARED — read back off the `plan-freeze` checked row, the
+   *  ONE derivation both faces share. A face that printed no block (the row's bare-name
+   *  reading) judges none; a ruling round's `may.amend = content` therefore lets its rewrite
+   *  through byte-for-byte. */
+  static #frozenBlocksOf(checked: readonly CheckedRow[]): readonly number[] {
+    const row = checked.find(
+      (candidate) => candidate.row === "plan-freeze" && candidate.reading.kind === "plan-freeze",
+    );
+    return row === undefined || row.reading.kind !== "plan-freeze" ? [] : [...row.reading.blocks];
+  }
+
+  /** The frozen blocks' OUTPUT CHECK — every block the `capability:` sentence named must keep
+   *  its reserved-section bytes between the dispatch baseline and the round's end. Line
+   *  numbers never enter the comparison (a block that moved down the document is unchanged),
+   *  while a deletion, a rewrite or an in-range insertion changes the face and books a HARD
+   *  `contract-violation` that names the block. A face with no frozen block and a range that
+   *  could not be read judge nothing — the declaration is the only input, and an unreadable
+   *  range is not a change. */
+  async #frozenViolationsOf(
+    frame: FrameFacts,
+    base: string | null,
+    blocks: readonly number[],
+  ): Promise<readonly RoundViolation[]> {
+    if (blocks.length === 0) return [];
+    const revisions = await this.#reads.docRevisionsOf(frame, base);
+    if (revisions.kind !== "revisions") return [];
+    const before = TaskBlocks.parse(revisions.base);
+    const after = TaskBlocks.parse(revisions.head);
+    const violations: RoundViolation[] = [];
+    for (const id of blocks) {
+      if (Lifecycle.#sameFace(before.frozenFaceOf(id), after.frozenFaceOf(id))) continue;
+      violations.push({
+        grade: "hard",
+        cause: CONTRACT_VIOLATION,
+        message: `task ${id} is frozen — its block's reserved bytes may not change after its task set closed (the difference belongs in the phase record, never in the plan)`,
+      });
+    }
+    return violations;
+  }
+
+  /** Whether two frozen faces are the SAME bytes — the reserved sections alone. The block's
+   *  line range is its own fact and never a comparison cell: a block whose coordinates shift
+   *  because a line was inserted above it is unchanged. */
+  static #sameFace(left: FrozenFace, right: FrozenFace): boolean {
+    if (left.kind !== right.kind) return false;
+    if (left.kind === "absent" || right.kind === "absent") return true;
+    return JSON.stringify(left.sections) === JSON.stringify(right.sections);
   }
 
   /** Whether the round paired at least one requested finding by its summary rather than by its

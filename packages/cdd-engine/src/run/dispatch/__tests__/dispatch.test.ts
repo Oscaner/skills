@@ -1101,6 +1101,7 @@ describe("the value assembly — one composition, one basis", () => {
     evidencePath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1-test-evidence.json",
     handoffPath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1.json",
     handoffSchema: "{}",
+    frozenBlocks: [],
   });
 
   it("collapses every path cell onto the repository basis exactly once", () => {
@@ -1133,6 +1134,31 @@ describe("the value assembly — one composition, one basis", () => {
     expect(values.INPUT_REVIEWS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.json");
     expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
     expect(values.ROLE).toBe("docs-fix");
+  });
+
+  it("narrows the capability sentence over the frozen block set, one slot", () => {
+    const identity = {
+      op: "implement" as const,
+      type: "plan" as const,
+      phase: "implement",
+      tasks: "",
+      cycle: 1,
+      attempt: 1,
+    };
+    // A frozen set prints the narrowing clause; an empty one leaves the sentence untouched, so
+    // the slot's absence is the declared form rather than a stray `{}` or a doubled space.
+    const frozen = DispatchValues.compose(
+      identity,
+      { ...scene(), frozenBlocks: [3, 7] },
+      { kind: "read", reviewsPath: null, read: { kind: "absent" } },
+    );
+    expect(frozen.FROZEN_BLOCKS).toBe(" except blocks {3, 7}");
+    const open = DispatchValues.compose(identity, scene(), {
+      kind: "read",
+      reviewsPath: null,
+      read: { kind: "absent" },
+    });
+    expect(open.FROZEN_BLOCKS).toBe("");
   });
 
   it("answers the same bytes for the same facts twice", () => {
@@ -1260,6 +1286,7 @@ describe("the refusal books no round", () => {
       graph: null,
       planLedger: null,
       doc: null,
+      frozen: [],
       rows: null,
     });
     expect(verdict.ok).toBe(false);

@@ -156,6 +156,14 @@ describe("the checked face", () => {
       expect(words.checkedSkip(reason).length).toBeGreaterThan(0);
     }
   });
+
+  it("spells a block set in ONE home — the braces and the join live with the checked words", () => {
+    // route.ts composes no block set of its own: it hands the ids here and prints what comes
+    // back, so the declaration has one spelling and the render face cannot fork it.
+    const words = new Words({ clock: pinnedClock() });
+    expect(words.checkedPlanFreeze([3, 7])).toBe("{3, 7}");
+    expect(words.checkedPlanFreeze([3])).toBe("{3}");
+  });
 });
 
 describe("the capsule", () => {

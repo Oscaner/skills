@@ -42,7 +42,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { PluginRoster } from "../../../env/provision/plugins.ts";
-import { GitClient } from "../../../env/vcs/git.ts";
+import { GitClient, type RevisionFile } from "../../../env/vcs/git.ts";
 import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
@@ -202,6 +202,24 @@ class RecordingGit extends GitClient {
   }> {
     this.bases.push(base);
     return { added: 0, removed: 0, changedLines: [] };
+  }
+}
+
+/** The git seam stand-in for the two-revision document read: records every `(rev, path)` pair
+ *  it was asked for and answers per revision. Both ends of one round go through it, so the
+ *  ONE path both reads were made at is visible in one list. */
+class RevisionGit extends GitClient {
+  readonly calls: { readonly rev: string; readonly target: string }[] = [];
+  readonly #byRev: Readonly<Record<string, RevisionFile>>;
+
+  constructor(cwd: string, byRev: Readonly<Record<string, RevisionFile>>) {
+    super(cwd);
+    this.#byRev = byRev;
+  }
+
+  override async fileAt(rev: string, target: string): Promise<RevisionFile> {
+    this.calls.push({ rev, target });
+    return this.#byRev[rev] ?? { kind: "absent" };
   }
 }
 
@@ -809,6 +827,100 @@ describe("the target document's growth read", () => {
       removed: 10,
       changedLines: [1, 2, 3, 4],
     });
+  }, 120_000);
+});
+
+/** The target document's TWO revisions — the dispatch baseline and the round's end. One
+ *  relativized coordinate feeds both reads, and the two absences (`unreadable` · `absent`)
+ *  stay apart from a measured, unchanged document. */
+describe("the target document's two revisions", () => {
+  it("reads both faces at ONE relativized coordinate", async () => {
+    let git!: RevisionGit;
+    const wired = wire(new PromptBandsRenderer(), "claude", (repo) => {
+      git = new RevisionGit(repo, {
+        "base-sha": { kind: "text", value: "base bytes\n" },
+        HEAD: { kind: "text", value: "head bytes\n" },
+      });
+      return git;
+    });
+    const read = await wired.reads.docRevisionsOf(wired.frame, "base-sha");
+    expect(read).toEqual({
+      kind: "revisions",
+      path: SPEC_REL,
+      base: "base bytes\n",
+      head: "head bytes\n",
+    });
+    // One coordinate, two revisions: the reads' paths are byte-identical and the revisions
+    // are the two ends of the round's own range.
+    expect(git.calls.map((call) => call.target)).toEqual([SPEC_REL, SPEC_REL]);
+    expect(git.calls.map((call) => call.rev)).toEqual(["base-sha", "HEAD"]);
+  }, 120_000);
+
+  it("answers `unreadable` when the range cannot be read — never `unchanged`", async () => {
+    const wired = wire(
+      new PromptBandsRenderer(),
+      "claude",
+      (repo) => new RevisionGit(repo, { "base-sha": { kind: "unreadable" } }),
+    );
+    expect(await wired.reads.docRevisionsOf(wired.frame, "base-sha")).toEqual({
+      kind: "unreadable",
+    });
+  }, 120_000);
+
+  it("answers `absent` when the frame carries no document or no baseline", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    expect(await wired.reads.docRevisionsOf({ ...wired.frame, doc: null }, "base-sha")).toEqual({
+      kind: "absent",
+    });
+    expect(await wired.reads.docRevisionsOf(wired.frame, null)).toEqual({ kind: "absent" });
+  }, 120_000);
+});
+
+/** The frozen task blocks — the target document's task ids whose task set a wave has CLOSED.
+ *  The reading is the ledger's HISTORICAL snapshot (`WaveLine#planTasks`), never the wave's
+ *  current closure state, so a recomputed layer cannot launder an edit the freeze refuses. */
+describe("the frozen task blocks", () => {
+  /** A plan carrying two task blocks — the appending-work shape a recomputed wave produces. */
+  const TWO_TASKS = [
+    "### Task 1: one",
+    "",
+    "#### Objective",
+    "",
+    "objective one",
+    "",
+    "### Task 11: eleven",
+    "",
+    "#### Objective",
+    "",
+    "objective eleven",
+    "",
+  ].join("\n");
+  const TWO_TASKS_REL = "docs/kairos/plans/p9-two.md" as RepoPath;
+
+  const frozenOf = (wired: Wired, doc: string | null): readonly number[] =>
+    wired.reads.preflight({ ...wired.frame, type: "plan", doc }, { kind: "absent", locked: false })
+      .frozen;
+
+  it("answers the block whose task set a wave CLOSED — the historical snapshot", () => {
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
+    // A wave closed over task 1 alone; task 11 was appended afterwards (the wave layer would
+    // now read `{1,11}` with no such ledger row). The block is frozen by the SNAPSHOT.
+    wired.ledger.closeWave("tasks-1", [1]);
+    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([1]);
+  }, 120_000);
+
+  it("answers no frozen block when the wave never closed — the two readings stay apart", () => {
+    // Same plan shape, no `closeWave`: the snapshot reads null, so task 1 is open and a
+    // rewrite is allowed. A gate reading the current closure state would flip the pair.
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
+    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([]);
+  }, 120_000);
+
+  it("answers no frozen block off the document faces", () => {
+    const wired = wire(new PromptBandsRenderer());
+    expect(frozenOf(wired, null)).toEqual([]);
   }, 120_000);
 });
 

@@ -931,15 +931,22 @@ const CDD_PHASE_OF = {
 };
 
 /** The refusing rows that keep their own `cdd <verb>:` face instead of the `CDD_BLOCKED`
- *  channel — the two structural legs whose verdict reads as a command anchor. The only
- *  hand-written list on this channel: the surviving members come from the gate's row set. */
+ *  channel — the two structural legs whose verdict reads as a command anchor. */
 const OWN_FACE_ROWS: readonly PreFlightGateName[] = ["graph", "plan-ledger"];
 
+/** The DECLARE-ONLY rows — the gate rows that print no pre-dispatch anchor at all. They
+ *  declare a fact the dispatch narrows to (`plan-freeze` names the frozen blocks the round
+ *  may not touch) and refuse nothing at the door: their judgment is the round's own output
+ *  check, under the existing `contract-violation` word. Excluded from the channel so the
+ *  shipped roster's sentence — every row in it carries the anchor — stays true. */
+const DECLARE_ONLY_ROWS: readonly PreFlightGateName[] = ["plan-freeze"];
+
 /** The pre-flight rows that own the `CDD_BLOCKED` channel — the gate's closed row set minus
- *  the rows above, derived here at module load so a station the gate gains joins this channel
- *  without a second typed copy. */
+ *  the two own-face rows and the declare-only family, derived here at module load so a
+ *  station the gate gains joins this channel without a second typed copy, while a declaration
+ *  row never silently joins a sentence about refusals. */
 export const CDD_BLOCKED_GATES: readonly string[] = PRE_FLIGHT_GATE_NAMES.filter(
-  (row) => !OWN_FACE_ROWS.includes(row),
+  (row) => !OWN_FACE_ROWS.includes(row) && !DECLARE_ONLY_ROWS.includes(row),
 );
 
 /** The entries a shell calls — every one injected by the composition root, none constructed

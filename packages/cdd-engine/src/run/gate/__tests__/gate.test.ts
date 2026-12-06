@@ -221,6 +221,7 @@ const contextOf = (over: Partial<PreFlightContext> = {}): PreFlightContext => ({
   graph: null,
   planLedger: null,
   doc: null,
+  frozen: [],
   rows: null,
   ...over,
 });
@@ -1143,5 +1144,42 @@ describe("the segment boundary", () => {
     // The needle is the surface's own line, so a segment that printed it answers `true`.
     const published = 'io.stderr("cdd: the refusal record was not published — EACCES")';
     expect(spellsConsumerByte(published)).toBe(true);
+  });
+});
+
+describe("the plan-freeze declaration face", () => {
+  it("hands the declared block set to the checked face, verbatim", async () => {
+    const { gate } = fixture();
+    const verdict = await gate.vet(contextOf({ type: "plan", frozen: [3, 7] }));
+    expect(verdict.ok).toBe(true);
+    const row = verdict.checked.find((candidate) => candidate.row === "plan-freeze");
+    expect(row?.reading).toEqual({ kind: "plan-freeze", blocks: [3, 7] });
+  });
+
+  it("prints the row's name alone when no block is frozen — zero braces", async () => {
+    // The gate's declared "no value" reading: a document with no frozen block prints its row
+    // label and no block set, so the value never fabricates an empty `{}`.
+    const { gate } = fixture();
+    const verdict = await gate.vet(contextOf({ type: "plan", frozen: [] }));
+    const row = verdict.checked.find((candidate) => candidate.row === "plan-freeze");
+    expect(row?.reading).toEqual({ kind: "ran" });
+  });
+
+  it("refuses nothing — no pre-dispatch refusal originates from this row", async () => {
+    // The declaration face judges no byte: a frozen set is a fact the `checked:` rows carry,
+    // never a refusal. The round's own output check owns the judgment.
+    const { gate } = fixture();
+    const verdict = await gate.vet(contextOf({ type: "plan", frozen: [3, 7] }));
+    expect(verdict.ok).toBe(true);
+    expect(verdict.gate).toBeUndefined();
+    expect(verdict.reason).toBeUndefined();
+  });
+
+  it("runs only on the document faces — a wave or branch dispatch declares no block", async () => {
+    for (const type of ["wave", "branch"] as const) {
+      const { gate } = fixture();
+      const verdict = await gate.vet(contextOf({ type, frozen: [3, 7] }));
+      expect(verdict.checked.map((row) => row.row)).not.toContain("plan-freeze");
+    }
   });
 });

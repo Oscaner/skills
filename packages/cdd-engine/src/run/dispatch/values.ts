@@ -74,6 +74,10 @@ export interface DispatchSceneFacts {
   readonly handoffPath: string;
   /** The `## Handoff schema` section the prompt carries. */
   readonly handoffSchema: string;
+  /** The target document's frozen task blocks — the ids a closed task set protects. The
+   *  capability sentence narrows to `may.amend = content except blocks {…}` over exactly this
+   *  set, and an empty set leaves the sentence byte-identical to its declared form. */
+  readonly frozenBlocks: readonly number[];
 }
 
 /** This dispatch's artifact judgment: the sidecar read, or the carrier-integrity arm that
@@ -146,6 +150,11 @@ export class DispatchValues {
       WORKSPACE_DIR: DispatchValues.#rel(scene, scene.workspaceDir),
       WORKSPACE_ID: scene.workspaceId,
       HANDOFF_SCHEMA: scene.handoffSchema,
+      // The capability sentence's block slot: an empty frozen set leaves the sentence
+      // byte-identical to its declared form, so the "no frozen block" arm prints nothing.
+      // ` except blocks {3, 7}` is the ONE spelling of the narrowed declaration.
+      FROZEN_BLOCKS:
+        scene.frozenBlocks.length === 0 ? "" : ` except blocks {${scene.frozenBlocks.join(", ")}}`,
     };
   }
 

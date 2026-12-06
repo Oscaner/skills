@@ -8,7 +8,7 @@
 //
 // THE ROW SET is one closed vocabulary in two parts, and the parts are the SAME set:
 //   · the structural legs — `tree-clean` · `in-flight` · `graph` · `plan-ledger` ·
-//     `doc-contract`;
+//     `doc-contract` · `plan-freeze`;
 //   · the pre-dispatch stations — `no-host` · `carrier` · `dispatch-input` · `artifact` ·
 //     `skill-ref`, the rows that used to be judged inside the dispatch body. Merging them
 //     here is the point: one row set, one verdict, one place a refusal is recorded.
@@ -20,6 +20,12 @@
 // Each row is judged by its OWN authority, and this file adjudicates none of them twice:
 //   · `graph` reads the injected `TaskGraph#validate()` failure set and renders it through
 //     `TaskGraph.detailLine()` — the gate `new`s no second edge rule;
+//   · `plan-freeze` DECLARES only: it reads the frozen block set the dispatch face derived
+//     and hands it to the `checked:` rows — it looks at no diff and refuses nothing, because
+//     at dispatch time the round's bytes do not exist yet (`tree-clean` runs first, so the
+//     tree is the baseline). Its refusal lives at the round's own output check
+//     (`run/advance/lifecycle.ts`), where the round's bytes DO exist, and rides the existing
+//     `contract-violation` word;
 //   · `plan-ledger` and `doc-contract` hand their injected facts to the document slice's
 //     own entry (`judgeLedger` / `judge`) and read the stamped findings back;
 //   · the stations arrive as a VALUE (`DispatchRowReading[]`) from the face that assembled
@@ -76,7 +82,13 @@ import type { RoundOp } from "../ledger/identity.ts";
 import type { Refusal, RefusalBody, RefusalPublish } from "./refusal.ts";
 
 /** The structural legs, in judgment order — the gate's own half of the row set. */
-export type StructureRow = "tree-clean" | "in-flight" | "graph" | "plan-ledger" | "doc-contract";
+export type StructureRow =
+  | "tree-clean"
+  | "in-flight"
+  | "graph"
+  | "plan-ledger"
+  | "doc-contract"
+  | "plan-freeze";
 
 /** The declared structural rows, in judgment order. */
 export const STRUCTURE_ROWS = [
@@ -85,6 +97,7 @@ export const STRUCTURE_ROWS = [
   "graph",
   "plan-ledger",
   "doc-contract",
+  "plan-freeze",
 ] as const satisfies readonly StructureRow[];
 
 /** The pre-dispatch stations — MEMBERS of the gate's row set, never a second set beside it.
@@ -133,7 +146,7 @@ export const PRE_FLIGHT_REASONS = [
  *  claiming `passed`. The id is the rule table's own spelling (`docs/judging/rules.ts`). */
 const LAYER_RULE = "wave-width-at-most-three";
 
-/** Which structural rows one target face carries. Three flags, one row per face — the
+/** Which structural rows one target face carries. Four flags, one row per face — the
  *  difference between a plan dispatch and a wave dispatch is a table row, never a branch in
  *  the judgment. */
 interface FaceRows {
@@ -143,16 +156,19 @@ interface FaceRows {
   readonly ledger: boolean;
   /** Whether the face judges a target document's shape. */
   readonly docContract: boolean;
+  /** Whether the face DECLARES the target document's frozen blocks — the doc shapes alone,
+   *  because a task block lives in a document and only a document line edits one. */
+  readonly planFreeze: boolean;
 }
 
 /** The face table — one row per target type. */
 const FACE_ROWS: Readonly<Record<TargetType, FaceRows>> = {
-  wave: { graph: true, ledger: true, docContract: false },
-  plan: { graph: true, ledger: true, docContract: true },
-  branch: { graph: false, ledger: true, docContract: false },
-  "phase-spec": { graph: false, ledger: false, docContract: true },
-  "single-spec": { graph: false, ledger: false, docContract: true },
-  overall: { graph: false, ledger: false, docContract: true },
+  wave: { graph: true, ledger: true, docContract: false, planFreeze: false },
+  plan: { graph: true, ledger: true, docContract: true, planFreeze: true },
+  branch: { graph: false, ledger: true, docContract: false, planFreeze: false },
+  "phase-spec": { graph: false, ledger: false, docContract: true, planFreeze: true },
+  "single-spec": { graph: false, ledger: false, docContract: true, planFreeze: true },
+  overall: { graph: false, ledger: false, docContract: true, planFreeze: true },
 };
 
 /** The git read the `tree-clean` row judges — `env/vcs/git.ts#GitClient` in production. A
@@ -253,6 +269,9 @@ export type CheckedReading =
   /** The `plan-ledger` gate row — its own conclusion plus the plan-ahead count (the plan
    *  tasks the ledger has not recorded yet; `0` when the ledger holds them all). */
   | { readonly kind: "plan-ledger"; readonly ahead: number }
+  /** The `plan-freeze` gate row — the target document's task blocks whose task set a wave has
+   *  closed. Empty when no block is frozen, and the row then prints its name alone. */
+  | { readonly kind: "plan-freeze"; readonly blocks: readonly number[] }
   | {
       readonly kind: "rule";
       readonly result: "passed" | "failed" | "warned";
@@ -322,6 +341,12 @@ export interface PreFlightContext {
   /** The document row's target; `null` when the doc read produced no text (the row renders
    *  `unreadable` and the byte, if any, is the usage face's). */
   readonly doc: JudgeInput | null;
+  /** The frozen task blocks this face DECLARES — the target document's task ids whose task
+   *  set a wave has closed, derived ONCE by the dispatch face (`run/advance/reads.ts`). Empty
+   *  off the doc shapes and on a document with no frozen block. The gate itself reads no diff
+   *  and refuses nothing: this is a declaration, and the round's own output check owns the
+   *  judgment. */
+  readonly frozen: readonly number[];
   /** The stations' reading of this dispatch, or `null` when the face has NO input face —
    *  then every station yields and judges nothing. */
   readonly rows: readonly DispatchRowReading[] | null;
@@ -438,6 +463,7 @@ export class PreFlight {
     if (row === "graph") return face.graph && graph;
     if (row === "plan-ledger") return face.ledger;
     if (row === "doc-contract") return face.docContract;
+    if (row === "plan-freeze") return face.planFreeze;
     return true;
   }
 
@@ -503,6 +529,7 @@ export class PreFlight {
     if (row === "graph") return PreFlight.#graph(ctx, carried);
     if (row === "plan-ledger") return this.#planLedger(ctx, carried);
     if (row === "doc-contract") return this.#docContract(ctx, carried);
+    if (row === "plan-freeze") return PreFlight.#planFreeze(ctx, carried);
     throw new Error(`PreFlight: the gate row "${row}" has no leg`);
   }
 
@@ -642,6 +669,31 @@ export class PreFlight {
               reason: "doc-contract" as const,
               details,
             },
+    };
+  }
+
+  /** `plan-freeze` — the DECLARATION face. It reads the frozen block set the dispatch face
+   *  derived and hands it to the `checked:` rows; it judges no byte, looks at no diff and
+   *  refuses nothing. Dispatch time is the wrong moment to judge: `tree-clean` runs first, so
+   *  the tree is the baseline and the round's own edit does not exist yet. The judgment lives
+   *  where the round's bytes do (`run/advance/lifecycle.ts#Lifecycle#book`), under the same
+   *  `capability:` declaration and the existing `contract-violation` word. An empty frozen set
+   *  prints the row's name alone — the gate's declared "no value" reading. */
+  static #planFreeze(ctx: PreFlightContext, carried: RowCarried): RowStep {
+    return {
+      ran: ["plan-freeze" as const],
+      checked: [
+        {
+          row: "plan-freeze",
+          reading:
+            ctx.frozen.length === 0
+              ? { kind: "ran" as const }
+              : { kind: "plan-freeze" as const, blocks: [...ctx.frozen] },
+        },
+      ],
+      doc: carried.doc,
+      ledger: carried.ledger,
+      refusal: null,
     };
   }
 

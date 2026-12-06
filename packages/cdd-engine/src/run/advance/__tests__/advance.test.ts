@@ -83,6 +83,7 @@ import { type DocFacts, Frame, type FrameFacts, type FrameRequest } from "../fra
 import {
   type AdvanceOutcome,
   type DocGrowthRead,
+  type DocRevisionsRead,
   Lifecycle,
   type LifecycleReads,
 } from "../lifecycle.ts";
@@ -346,6 +347,10 @@ interface Fixture {
   /** The target document's growth read — its three-state script and the baseline each caller
    *  passed (the booking's own range against the `reach:` cell's previous-round range). */
   readonly growth: { value: DocGrowthRead; bases: (string | null)[] };
+  /** The target document's TWO revisions — the booking's frozen-block output check. */
+  readonly revisions: { value: DocRevisionsRead };
+  /** The frozen task blocks the gate DECLARES — the `plan-freeze` checked row's block set. */
+  readonly frozen: { value: readonly number[] };
   /** The `refs:` row the read answers — the ONE value both faces print, plus how many times
    *  the read was asked (the brief's appended section and the `--dry-run` row share it). */
   readonly refsTable: { value: string; calls: number };
@@ -414,6 +419,8 @@ const fixture = (
     value: { kind: "absent" },
     bases: [],
   };
+  const revisions: { value: DocRevisionsRead } = { value: { kind: "absent" } };
+  const frozen: { value: readonly number[] } = { value: [] };
   const refsTable = { value: "refs: 0 resolved · 0 unresolved", calls: 0 };
   const lines = new LinePhase({
     facts: ledger,
@@ -497,6 +504,7 @@ const fixture = (
       graph: facts.graph,
       planLedger: null,
       doc: null,
+      frozen: frozen.value,
       rows: null,
     }),
     dispatchFrame: (facts) => ({
@@ -572,6 +580,7 @@ const fixture = (
       growth.bases.push(base);
       return growth.value;
     },
+    docRevisionsOf: async () => revisions.value,
     refsOf: () => {
       refsTable.calls += 1;
       return refsTable.value;
@@ -658,6 +667,8 @@ const fixture = (
     evidence,
     briefBytes,
     growth,
+    revisions,
+    frozen,
     refsTable,
     lifecycle,
     options,
@@ -3558,5 +3569,89 @@ describe("the target table", () => {
       (wave as { nextSemantics: { batch: boolean } }).nextSemantics = waveBatch;
       (branch as { product: { reviewLead: string } }).product = branchLead;
     }
+  });
+});
+
+/** `plan-freeze`'s OUTPUT CHECK — the round's own bytes, judged where they exist. Every arm
+ *  scripts the two revisions of the target document and the declaration's block set, then
+ *  reads the round's hard violations back. The comparison is the RESERVED sections alone:
+ *  a block that moved down the document is unchanged, while a deletion, a rewrite or an
+ *  in-range insertion is a hard `contract-violation` naming the block. */
+describe("the frozen task block's output check", () => {
+  /** One plan document carrying a single frozen task block, with its `#### Files` body. */
+  const planWith = (files: readonly string[], above = ""): string =>
+    [
+      ...(above === "" ? [] : [above, ""]),
+      "### Task 1: one",
+      "",
+      "#### Objective",
+      "",
+      "objective one",
+      "",
+      "#### Files",
+      "",
+      ...files,
+      "",
+      "#### DependsOn",
+      "",
+      "none",
+      "",
+    ].join("\n");
+
+  /** Dispatch one phase-spec review over the scripted revisions + declaration, answering the
+   *  round's graded entries. */
+  const judged = async (
+    base: string,
+    head: string,
+    blocks: readonly number[],
+  ): Promise<readonly RoundViolation[]> => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("review:1", { findings: [], status: null });
+    fx.frozen.value = blocks;
+    fx.revisions.value = { kind: "revisions", path: SPEC_REL, base, head };
+    const outcome = await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL });
+    if (outcome.kind !== "dispatch") throw new Error(`expected a dispatch, got ${outcome.kind}`);
+    return outcome.result.round.violations;
+  };
+
+  const frozenHard = (rows: readonly RoundViolation[]): readonly RoundViolation[] =>
+    rows.filter((row) => row.grade === "hard" && row.message.includes("is frozen"));
+
+  const BASE = planWith(["- Create: `a.ts`"]);
+
+  it("refuses a deleted line inside the frozen block", async () => {
+    const hard = frozenHard(await judged(BASE, planWith([]), [1]));
+    expect(hard).toHaveLength(1);
+    expect(hard[0]?.cause).toBe("contract-violation");
+    expect(hard[0]?.message).toContain("task 1");
+  });
+
+  it("refuses a rewritten line inside the frozen block", async () => {
+    expect(frozenHard(await judged(BASE, planWith(["- Create: `b.ts`"]), [1]))).toHaveLength(1);
+  });
+
+  it("refuses a line inserted inside the frozen block", async () => {
+    const head = planWith(["- Create: `a.ts`", "- Create: `b.ts`"]);
+    expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(1);
+  });
+
+  it("passes a block whose bytes are untouched", async () => {
+    expect(frozenHard(await judged(BASE, BASE, [1]))).toHaveLength(0);
+  });
+
+  it("passes when only bytes OUTSIDE the block moved", async () => {
+    // Inserting a line above the block shifts every coordinate, and the block's own bytes are
+    // unchanged: a comparison by base line number would read the wrong bytes and refuse a
+    // legal round — this is the arm that separates the two readings.
+    const head = planWith(["- Create: `a.ts`"], "## Constraints\n\n- an inserted line");
+    expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(0);
+  });
+
+  it("lets a ruling round rewrite the same block — the declaration names no block", async () => {
+    // The SAME bytes as the rewrite arm above, differing only in the capability sentence's
+    // block set: `may.amend = content` with no `except blocks` judges no block at all.
+    const rows = await judged(BASE, planWith(["- Create: `b.ts`"]), []);
+    expect(frozenHard(rows)).toHaveLength(0);
   });
 });

@@ -706,6 +706,18 @@ describe("the route face — one assembly point", () => {
     ]);
   });
 
+  it("renders the plan-freeze row's declared block set, byte for byte", () => {
+    // The declaration narrows to a block list; the braces and the join belong to the words
+    // layer, so route.ts composes the row label alone.
+    const checked: readonly CheckedRow[] = [
+      { row: "plan-freeze", reading: { kind: "plan-freeze", blocks: [3, 7] } },
+    ];
+    expect(route.checkedBlock(checked)).toEqual(["checked:", "  plan-freeze: {3, 7}"]);
+    // No frozen block: the row's name alone, zero braces.
+    const empty: readonly CheckedRow[] = [{ row: "plan-freeze", reading: { kind: "ran" } }];
+    expect(route.checkedBlock(empty)).toEqual(["checked:", "  plan-freeze"]);
+  });
+
   it("renders the split cause's detail as the wave board and nothing for the other causes", () => {
     const split: WaveVerdict = { ok: false, reason: "split", open: [1, 2], phases: [] };
     const graph = new GraphView(words);

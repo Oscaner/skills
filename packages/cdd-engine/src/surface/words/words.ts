@@ -996,6 +996,12 @@ export class Words {
     return WORDS.checked.skipped[reason];
   }
 
+  /** The `plan-freeze` row's declared block set — `{3, 7}`. The braces and the list join are
+   *  this layer's, so a block list has ONE spelling and route.ts composes none of it. */
+  checkedPlanFreeze(blocks: readonly number[]): string {
+    return `{${blocks.join(", ")}}`;
+  }
+
   /** The whole in-flight family. */
   inFlightWords(): InFlightWords {
     return WORDS.inFlight;

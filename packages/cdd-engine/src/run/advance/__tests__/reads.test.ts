@@ -39,7 +39,9 @@ import {
   TaskGraph,
 } from "../../../docs/index.ts";
 import { Env } from "../../../env/index.ts";
+import { docRootsOf } from "../../../env/paths/doc-roots.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { NodeDirectoryListing, SlugIndex } from "../../../env/paths/slug-index.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { PluginRoster } from "../../../env/provision/plugins.ts";
@@ -50,13 +52,14 @@ import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
 import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
+import { PATH_CELLS } from "../../dispatch/values.ts";
 import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { Artifacts } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { DriftStation } from "../drift-station.ts";
-import type { FrameFacts } from "../frame.ts";
+import { Frame, type FrameFacts, type FrameRequest } from "../frame.ts";
 import { Lifecycle } from "../lifecycle.ts";
 import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
@@ -266,6 +269,10 @@ interface Wired {
   readonly ledger: Ledger;
   readonly runner: CountingRunner;
   readonly frame: FrameFacts;
+  /** The line walk and the pipeline frontier the fixture built — the frame assembly's own two
+   *  inputs, so a case can feed the CLI's argv face the same tree the fixture stands on. */
+  readonly lines: LinePhase;
+  readonly pipeline: Pipeline;
 }
 
 /** One dispatch step over a fresh fixture, with the prompt band fixed to `prompts`. The host
@@ -397,7 +404,20 @@ const wire = (
     attempt: 1,
     reviews: null,
   };
-  return { repo, env, workspace, carriers, reads, lifecycle, gate, ledger, runner, frame };
+  return {
+    repo,
+    env,
+    workspace,
+    carriers,
+    reads,
+    lifecycle,
+    gate,
+    ledger,
+    runner,
+    frame,
+    lines,
+    pipeline,
+  };
 };
 
 /** One logged file in the fixture's workspace, answering its repo-relative coordinate. The
@@ -483,6 +503,179 @@ describe("the dispatch frame's production read", () => {
     expect(full.frame.command).toBe("claude");
     expect(full.frame.args.join(" ")).toContain("OUTPUT_HANDOFF");
     expect(full.frame.log.path).toContain(`.kairos/cdd/${SLUG}/`);
+  }, 120_000);
+});
+
+/**
+ * The path basis across the boundary — ONE vocabulary, judged on the bytes the child receives.
+ *
+ * A path cell is repo-relative or it is a second basis. The incident this group exists for was
+ * not one cell but one CLASS: the assembled record handed out bare names for the three write
+ * paths while the engine read `<workspace>/<name>` and the child resolved them against its own
+ * cwd, so the same mechanism produced three different failures in one night. A fixture that
+ * hands over what production hands over is the only fixture that can judge this: the arms below
+ * read the cells out of the PROMPT the real assembly renders, never out of a hand-built record.
+ */
+describe("the path basis of the round context", () => {
+  /** The prompt the real assembly hands the child — the one positional, unwrapped. */
+  const promptOf = (wired: Wired, frame: FrameFacts): string => {
+    const full = wired.reads.dispatchFrame(frame, BRIEF_REL);
+    if (full.kind !== "frame")
+      throw new Error(`the fixture's frame did not assemble: ${full.kind}`);
+    return full.frame.args.join("\n");
+  };
+
+  /** The `## Round context` cells of one rendered prompt, in the child's own reading: the
+   *  section runs from its heading to the next `## ` heading, one `- \`CELL\`: value` per line. */
+  const contextCellsOf = (prompt: string): Readonly<Record<string, string>> => {
+    const lines = prompt.split("\n");
+    const start = lines.indexOf("## Round context");
+    const cells: Record<string, string> = {};
+    for (const line of lines.slice(start + 1)) {
+      if (line.startsWith("## ")) break;
+      const match = /^- `([A-Z0-9_]+)`: (.*)$/.exec(line);
+      if (match?.[1] !== undefined) cells[match[1]] = match[2] ?? "";
+    }
+    return cells;
+  };
+
+  /** Every path cell of one prompt is on the repository basis AND inside the root its own
+   *  roster row names. The second half is what separates the two bases: a bare
+   *  `tasks-…-report.md` is a REPO-relative coordinate by shape (the projection hands it back
+   *  unchanged), so the basis arm alone would pass on the incident's cells — what it does not
+   *  do is live inside the round's workspace, and the file it names is not where the engine
+   *  reads the round's own artifacts. */
+  const assertOnTheBasis = (
+    wired: Wired,
+    cells: Readonly<Record<string, string>>,
+    covered: Set<string>,
+  ): void => {
+    const workspaceDir = cells.WORKSPACE_DIR ?? "";
+    for (const [cell, row] of Object.entries(PATH_CELLS)) {
+      const value = cells[cell];
+      if (value === undefined) continue;
+      covered.add(cell);
+      // The band's declared "no value" spelling: the line prints the bare literal instead of
+      // dropping, which is a fact about the round, never a coordinate to judge.
+      if (value === "none") continue;
+      expect(String(wired.env.paths.root.relativize(value)), `${cell} is off the repo basis`).toBe(
+        value,
+      );
+      if (row.anchor === "workspace") {
+        // The directory itself, or a file inside it: one spelling for the anchor, so
+        // `WORKSPACE_DIR` is judged by the same sentence as the artifacts it holds.
+        const inside = value === workspaceDir || value.startsWith(`${workspaceDir}/`);
+        expect(inside, `${cell} does not name the workspace`).toBe(true);
+      }
+      if (row.anchor === "document") {
+        expect(wired.env.paths.docs.contains(value as RepoPath), `${cell} names no document`).toBe(
+          true,
+        );
+      }
+    }
+  };
+
+  it("hands every path cell of the implement band over as repository coordinates", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const cells = contextCellsOf(promptOf(wired, wired.frame));
+    assertOnTheBasis(wired, cells, new Set());
+    // The workspace's own coordinate is derived, not typed: it is the fixture's workspace.
+    expect(cells.WORKSPACE_DIR).toBe(`.kairos/cdd/${SLUG}`);
+    // The four cells the incident was about, spelled out: each one names a file under the
+    // workspace, and the bare-name shape the engine used to hand over names none.
+    for (const cell of ["OUTPUT_REPORT", "OUTPUT_EVIDENCE", "OUTPUT_HANDOFF", "INPUT_WAVE_BRIEF"]) {
+      expect(cells[cell]?.startsWith(`.kairos/cdd/${SLUG}/`), `${cell} is a bare name`).toBe(true);
+    }
+  }, 120_000);
+
+  it("hands the fix band's input cells over on the same basis — the union covers the roster", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The branch line's fix row is the widest context: the plan, the design reference, the
+    // charter, the requesting carrier and the three write paths are all declared on it.
+    const fixFrame: FrameFacts = {
+      ...wired.frame,
+      command: "fix",
+      phase: "fix",
+      type: "branch",
+      key: "branch",
+      reviews: `.kairos/cdd/${SLUG}/branch-review-1.json`,
+    };
+    const covered = new Set<string>();
+    assertOnTheBasis(wired, contextCellsOf(promptOf(wired, wired.frame)), covered);
+    assertOnTheBasis(wired, contextCellsOf(promptOf(wired, fixFrame)), covered);
+    // The two bands together reach every declared path cell — a roster row no band renders
+    // would be a row no arm above ever judged.
+    expect(Object.keys(PATH_CELLS).filter((cell) => !covered.has(cell))).toEqual([]);
+  }, 120_000);
+
+  it("folds both spellings of a path flag on one prompt — the CLI's argv face", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const readRepo = (rel: string): string | null => {
+      const read = wired.workspace.readText(rel as RepoPath);
+      return read.kind === "text" ? read.value : null;
+    };
+    // The production frame assembly over the SAME tree, driven twice through the production
+    // reads: the flag's spelling is the only difference between the two requests.
+    const assembly = new Frame({
+      driftedUpstream: () => false,
+      reads: {
+        root: wired.env.paths.root,
+        index: () =>
+          SlugIndex.scan(
+            wired.env.paths.root,
+            docRootsOf(wired.env.paths.root),
+            (text) => /^slug:\s*'?([^'\n]+)'?\s*$/m.exec(text)?.[1] ?? null,
+            new NodeDirectoryListing(wired.env.paths.root),
+          ),
+        planText: (target) => Boot.planTextOf(readRepo, target),
+        docFacts: (target) => Boot.docFactsOf(readRepo, target),
+        exists: (target) => Boot.existsOf(wired.env, target),
+        insideDocs: (target) => wired.env.paths.docs.contains(target),
+      },
+      lines: {
+        walk: wired.lines,
+        attemptOf: (key, op, cycle) =>
+          wired.ledger.rounds(key).filter((round) => round.op === op && round.cycle === cycle)
+            .length + 1,
+        readyGroupOf: (graph) => {
+          if (graph === null) return null;
+          const ready = graph.frontier(wired.pipeline.closedTasks());
+          return ready.length === 0 ? null : ready.join(",");
+        },
+      },
+    });
+    const asFrame = (request: FrameRequest): FrameFacts => {
+      const frame = assembly.of(request);
+      if (frame.kind !== "frame") throw new Error(`the request did not assemble: ${frame.kind}`);
+      return frame;
+    };
+    const request = { command: "implement", type: "wave", tasks: "1" } as const;
+    const relative = promptOf(wired, asFrame({ ...request, plan: PLAN_REL }));
+    const absolute = promptOf(
+      wired,
+      asFrame({ ...request, plan: path.join(wired.repo, PLAN_REL) }),
+    );
+    // One tree, two spellings, one prompt — byte for byte.
+    expect(absolute).toBe(relative);
+    expect(contextCellsOf(relative).OUTPUT_HANDOFF).toContain(`.kairos/cdd/${SLUG}/`);
+    // The prompt alone cannot see this fold: the value assembly relativizes whatever it is
+    // handed, so a lost `--plan` projection still renders one prompt. The FRAME cell is where
+    // the projection is observable, and it is the cell every downstream read (the slug index,
+    // the attribution, the ledger) keys off — so the arm reads it too.
+    expect(asFrame({ ...request, plan: path.join(wired.repo, PLAN_REL) }).planPath).toBe(PLAN_REL);
+    expect(asFrame({ ...request, plan: PLAN_REL }).planPath).toBe(PLAN_REL);
+    // The same sentence for the fix face's carrier flag, because the class is "every path flag",
+    // not "the one flag an incident named".
+    const fix = { command: "fix", type: "branch", plan: PLAN_REL } as const;
+    const carrier = `.kairos/cdd/${SLUG}/branch-review-1.json`;
+    const carrierRelative = promptOf(wired, asFrame({ ...fix, reviews: carrier }));
+    const carrierAbsolute = promptOf(
+      wired,
+      asFrame({ ...fix, reviews: path.join(wired.repo, carrier) }),
+    );
+    expect(carrierAbsolute).toBe(carrierRelative);
+    expect(asFrame({ ...fix, reviews: path.join(wired.repo, carrier) }).reviews).toBe(carrier);
+    expect(contextCellsOf(carrierRelative).INPUT_REVIEWS).toBe(carrier);
   }, 120_000);
 });
 

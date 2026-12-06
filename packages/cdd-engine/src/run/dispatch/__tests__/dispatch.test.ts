@@ -71,7 +71,7 @@ import {
   type SignalReading,
   Watch,
 } from "../liveness.ts";
-import { type DispatchSceneFacts, DispatchValues } from "../values.ts";
+import { type DispatchSceneFacts, DispatchValues, PATH_CELLS, PLAIN_CELLS } from "../values.ts";
 
 /** The `src`-relative directory this file pins. */
 const DISPATCH_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -1087,19 +1087,32 @@ describe("the watch — one stall verdict per dispatch", () => {
 });
 
 describe("the value assembly — one composition, one basis", () => {
+  /** The scene as `AdvanceReads#sceneOf` hands it over: every cell already on the repository
+   *  basis, except the one the workspace contributes as an absolute directory and the
+   *  artifact read that may remember another root's absolute path.
+   *
+   *  This fixture used to hand over the three write paths as ABSOLUTE paths under `/repo`,
+   *  which is not one of the two shapes production ever produced — production rendered bare
+   *  names. So the arm below proved a fold over values no producer emits: the absolute input
+   *  it folded was the fixture's own invention, and the bare name the engine really rendered
+   *  was never handed to `compose` at all. The fixture now mirrors the producer, which is why
+   *  the bare-name defect reds in `reads.test.ts` (on the real assembly) instead of hiding
+   *  here behind a value nothing writes. */
   const scene = (): DispatchSceneFacts => ({
     repoRoot: new RepoRoot("/repo"),
-    docPath: "/repo/docs/kairos/plans/p9.md",
-    planPath: "/repo/docs/kairos/plans/p9.md",
-    specLink: "/repo/docs/kairos/specs/p9.md",
-    overallLink: "/repo/docs/kairos/overalls/p9.md",
+    docPath: "docs/kairos/plans/p9.md",
+    planPath: "docs/kairos/plans/p9.md",
+    specLink: "docs/kairos/specs/p9.md",
+    overallLink: "docs/kairos/overalls/p9.md",
     baseBranch: "main",
-    briefPath: "/repo/.kairos/cdd/p9/tasks-1,2-brief.md",
+    briefPath: ".kairos/cdd/p9/tasks-1,2-brief.md",
+    // The one absolute cell production hands over — the workspace's own directory. Its fold is
+    // the `#rel` this arm is named after.
     workspaceDir: "/repo/.kairos/cdd/p9",
     workspaceId: "p9",
-    reportPath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1-report.md",
-    evidencePath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1-test-evidence.json",
-    handoffPath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1.json",
+    reportPath: ".kairos/cdd/p9/tasks-1,2-implement-1-report.md",
+    evidencePath: ".kairos/cdd/p9/tasks-1,2-implement-1-test-evidence.json",
+    handoffPath: ".kairos/cdd/p9/tasks-1,2-implement-1.c1.json",
     handoffSchema: "{}",
     frozenBlocks: [],
   });
@@ -1110,12 +1123,37 @@ describe("the value assembly — one composition, one basis", () => {
       scene(),
       { kind: "read", reviewsPath: null, read: { kind: "absent" } },
     );
-    expect(values.OUTPUT_REPORT).toBe(".kairos/cdd/p9/tasks-1,2-implement-1-report.md");
-    expect(values.INPUT_WAVE_BRIEF).toBe(".kairos/cdd/p9/tasks-1,2-brief.md");
     expect(values.WORKSPACE_DIR).toBe(".kairos/cdd/p9");
+    // The three write paths arrive on the basis already and pass through unchanged — a bare
+    // name would pass through too, which is exactly why the producer is where it is refused.
+    expect(values.OUTPUT_REPORT).toBe(".kairos/cdd/p9/tasks-1,2-implement-1-report.md");
+    expect(values.OUTPUT_HANDOFF).toBe(".kairos/cdd/p9/tasks-1,2-implement-1.c1.json");
+    expect(values.INPUT_WAVE_BRIEF).toBe(".kairos/cdd/p9/tasks-1,2-brief.md");
     expect(values.ROLE).toBe("implement");
     // The implement mode is the one role with no target row.
     expect(values.TARGET_TYPE).toBe("");
+  });
+
+  it("declares every record cell a basis — the roster and the record are one set", () => {
+    const values = DispatchValues.compose(
+      { op: "implement", type: "wave", phase: "implement", tasks: "1,2", cycle: 1, attempt: 1 },
+      scene(),
+      { kind: "read", reviewsPath: null, read: { kind: "absent" } },
+    );
+    // An equality in both directions: a cell the composer grew and the roster does not declare
+    // fails here, and so does a roster row the composer stopped answering. A cell that is
+    // demoted into `PLAIN_CELLS` leaves the two lists inconsistent (a key in both), which the
+    // same equality refuses.
+    expect(Object.keys(values).sort()).toEqual([...Object.keys(PATH_CELLS), ...PLAIN_CELLS].sort());
+    // Every declared path cell arrives on the one basis. `caller` is the same claim stated
+    // for a coordinate the engine only reads.
+    for (const row of Object.values(PATH_CELLS)) expect(row.basis).toBe("repo");
+    // The four cells the engine WRITES carry no `path: true` bit in the prompt band (their
+    // files do not exist at dispatch time), so a roster classified by that bit would miss
+    // exactly the cells the bare-name incident was about. Spelled once, here.
+    for (const cell of ["OUTPUT_REPORT", "OUTPUT_EVIDENCE", "OUTPUT_HANDOFF", "WORKSPACE_DIR"]) {
+      expect(Object.keys(PATH_CELLS), `${cell} is missing from the path roster`).toContain(cell);
+    }
   });
 
   it("passes the artifact read's own coordinate through — the snapshot is never re-spelled", () => {

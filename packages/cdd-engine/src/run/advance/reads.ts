@@ -1383,7 +1383,15 @@ export class AdvanceReads implements LifecycleReads {
     });
   }
 
-  /** The line's scene facts — every path cell in the shape its producer holds. */
+  /** The line's scene facts — every path cell on the ONE basis the record is composed on.
+   *
+   *  The three prescribed write paths are rendered by `ArtifactIdentity` as bare names and
+   *  folded onto the workspace here, exactly as the evidence coordinate is: a bare name is not
+   *  a shorter spelling of the path, it is a SECOND basis — the child resolves it against its
+   *  own cwd (so the carrier lands at the repository root) while the engine reads
+   *  `<workspace dir>/<name>`, and the two never meet. Composition's `#rel` cannot repair it:
+   *  the fold is pure and a relative value passes through untouched, so the second basis has
+   *  to be refused at the producer. */
   #sceneOf(
     frame: FrameFacts,
     briefPath: string,
@@ -1403,9 +1411,9 @@ export class AdvanceReads implements LifecycleReads {
       briefPath,
       workspaceDir: this.#o.workspace.path,
       workspaceId: frame.slug,
-      reportPath: ArtifactIdentity.nameOf(identity, "report"),
+      reportPath: this.#o.workspace.relOf(ArtifactIdentity.nameOf(identity, "report")),
       evidencePath: TargetFaces.isDocShape(frame.type) ? "" : this.#o.workspace.relOf(evidence),
-      handoffPath: ArtifactIdentity.nameOf(identity, "final"),
+      handoffPath: this.#o.workspace.relOf(ArtifactIdentity.nameOf(identity, "final")),
       handoffSchema: this.#handoffSchemaOf(frame),
       frozenBlocks: frozen,
     };

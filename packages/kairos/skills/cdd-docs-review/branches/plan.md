@@ -81,7 +81,7 @@ A present-tense description of the tree as it stands is refused in a spec and in
 
 ### Frozen blocks — the difference is the yardstick
 
-A task block the wave closed is frozen: from the moment its task set first closed, none of its existing bytes changes — an append included. The frozen face is the block's whole reserved-section set, `Objective` and `DependsOn` included, and the freeze is monotone: a wave recomputed, a wave reopened or a new layer inserted beneath it unfreezes nothing.
+A task block the wave closed is frozen: from the moment its task set first closed, none of its existing bytes changes — an append included. The frozen face is one continuous range of the block — its heading line through its last line, so every section between them, `Objective` and `DependsOn` among them, is inside it, and the face is never a collection assembled from section names — and the freeze is monotone: a wave recomputed, a wave reopened or a new layer inserted beneath it unfreezes nothing.
 
 Two questions, split by that line:
 

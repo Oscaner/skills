@@ -619,6 +619,45 @@ packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/skills/cdd-do
 #### DependsOn
 9
 
+### Task 13: 引擎 · 路线是唯一的指令（#614）
+
+#### Objective
+派发时命令与目标不等于路线头（`next:` 点名的那一条）⇒ 拒付，无旗标、无通道；把今天「你在不在那一步」的几条部分判据（波身份 · 未修 review 独占）收进这一条规则；并让「一轮改了自己的目标文档」的终态包含重新记账，以消掉那个环。
+
+#### Files
+packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/advance/next.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/gate/__tests__/preflight.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §7 — 命令与目标不等于路线头即拒付，无偏离通道
+- 规格 §7 — 今天的几条部分判据（`split` 的波身份 · `pending-fix` 的独占 · 其余不判）收成一条规则
+- 规格 §7 — 一条执行不了的路线头是流程缺陷的证据，不是绕过的理由
+- 规格 §7 — 一轮改了自己的目标文档时，终态包含「重新记账」这一动作本身
+- 规格 验收「事实 · 路线」— 三臂（波不符 / 未修 review 独占 / 命令与头不符）+ 一臂（fix 之后再派发不被 doc-drift 拒）
+
+**树上符号（不进入 `U`）**
+
+- `run/gate/preflight.ts#StructureRow` · `#PRE_FLIGHT_GATE_NAMES` —— 派发前那道封闭集合，路线行加入其中
+- `run/advance/next.ts#DISPATCH_REASON` —— `reason:` 的封闭词域（路线拒付需要一个词）
+- `run/advance/lifecycle.ts` —— 一轮 write 之后记账的那一处
+
+#### Produces
+一条新的结构行（路线判据）：所派命令与目标若与路线头不一致 ⇒ 拒付，理由走 `DISPATCH_REASON` 的一个词；「波身份」与「未修 review 独占」两条既有判据的语义并入这一条（不新增第二处判定）；改了自己目标文档的一轮在结算时**重新记账**（记它写完之后的内容），因此其后一次派发不再答 `doc-drift`。
+
+#### Steps
+- 路线头可读：一次读给出「命令 + 目标行」（`next:` 行的既有渲染已含它）— checkable: 一条夹具给出四种头的读法（implement / review / fix / 无）
+- 新增结构行 `route`：命令或目标不一致 ⇒ 拒付并给 `DISPATCH_REASON` 的一个词 — checkable: 三臂（波不符沿用既有 split / 未修 review 独占沿用既有 pending-fix / 命令与头不符走新行）各一条
+- 改了自己目标文档的一轮在结算时重新记账 — checkable: 一条夹具：一轮只改文档 ⇒ 其后一次派发不被 doc-drift 拒
+- 既有 `split` 与 `pending-fix` 的拒绝字节不变（只把语义并进来，不换词）— checkable: 既有断言全绿
+- 一条臂钉住「无偏离通道」：没有任何旗标能让上一条拒付变成放行 — checkable: 对 `route` 行逐一试既有旗标（`--cutover` 只接管记录，不放行路线）
+
+#### Acceptance
+路线与头不一致一律拒付且无通道；`split` 与 `pending-fix` 的既有字节不变；改过目标文档的一轮能被下一次派发接上；四条夹具与三条邻臂全绿。
+
+#### DependsOn
+9
+
 ## Change history
 
 | Version | date | summary | author |
@@ -654,3 +693,4 @@ packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/skills/cdd-do
 | v0.29 | 2026-12-05 | §6 的机制三处搬进 T12 的 Steps（被搬的是 `SEVERITY_RUBRIC` 整块 · tail 两个槽按文档面填 · **四个**文档面 shell 而不是三个）—— 规格只留决策 | [human] · Claude Opus 5（2026-12-05） |
 | v0.30 | 2026-12-06 | 计划评审 17 的六条（3 blocker · 3 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：`## Constraints` 第 5 条从「零新门」改成「新增的机械门只有一条，且仅此一条」—— 冻结门，并写明理由（它判块级字节，是结构判、不判散文）· T9 的冻结门按「它站在能看到自己要判的那件事的位置」拆成两个面：派发前那一面只声明（`checked: plan-freeze: {<块号>}` 与 `capability:` 收窄成 `content except blocks {<块号>}`，不看 diff、不拒付），判本轮自己那些字节的那一面移到轮的产出校验处（轮次写完之后、记账之前，走 `base..HEAD`），拒付沿用既有的 `contract-violation` 结束词、`PreFlightReason` 不新增词；规格侧那两句（§5.1 的「派发前判」与验收里的 `refused:` 面）由编排者按 backfill 改口，计划这一侧不再写第二个答案 · T9 的 `Files` 按三类重写（既有 · 因声明面而必须动 · 既有测试），删掉两个不存在的测试文件与摘要入口（`reviewed.ts` 不在写面：没有投影、没有 basis 更替），补上 `preflight.ts` · `env/vcs/git.ts` · `run/advance/reads.ts` · `run/dispatch/values.ts` · `frame-assembly.ts` · `route.ts` · `words.ts` 与它们各自的既有测试，本任务不新建测试文件 · T9 的步骤 1 从「暴露块边界 + 保留节清单」改成一条具名读数（已交付的 `range` 与 `sections` 之上加冻结面的字节读法，扩展节不在面内），不再是一条今天即绿的 checkable · 冻结面的成员只读 `TaskBlockGrammar.RESERVED` 那一份，「七节」那个计数删掉 · 判定把「区间内插入」写成违规的一种（删除 · 改写 · 插入同面），T10 的 `cdd-plan` checkable 同批写明差是一行一条、追加不改写；第 3 条与第 6 条的前提（投影挂在 `ReviewedIdentity` 上 · 冻结块允许块末追加）已由 `v0.23` / `v0.24` 的用户裁定删掉，本轮只把它们的残余判据补准，不重新引入投影与追加 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 17 · 2026-12-06） |
 | v0.31 | 2026-12-06 | 计划评审 18（handoff `plan-review-18`）的 18 条（7 blocker · 11 warn）按裁定全部采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：notes 的正文出格 —— T4 补一步（`#segmentTailOf` 只留降级记号与 `notes +M`，正文按 §3.3 的格形印进表后的 notes 观察块），Consumes 补 §1.1 全序里 notes 观察块那一项与 §3.3 的三支计数，臂 = 同板同树两档的表区逐行同宽 + 正文在表区零出现、在块内逐行出现 · `missing` 的判据按 `#namesDoc` 三个合取项的结果判（T2 的锚点与 Produces 改口，T3 的 `#missingOf` 读数从命中计数换成命中集与 `rel` 的比对，⑭ 与多命中两臂与 ⑤ 成对）· 表头首格 `phase` 改 `row`（T3 补一条改名步骤，T4 的逐字断言改读 `program.columns` 与 `program.cells` 的名义）· `round: committed without a report` 回到轮次自己的报告面（T11 的 Objective · Consumes · Produces · Steps · Acceptance 全批改口，`Files` 补 `capsule.ts` 与 `surface/index.ts`，`checked:` 零变化成一条臂）· T12 把四份 `branches/<type>.md` 一并改（指向 prompt 或引擎的那族句子零出现 + 每份一句指向 procedure 的句子在场），`Files` 补齐，臂改成整目录扫描，并写明「三」是 review kind 的数、shell 是四个 · 冻结门的裁定轮例外写进 T9（声明面读 `capability:` 句，裁定轮不收窄，判定面只判点名的块），补一条裁定轮逐字放行的臂 · `<完成>` 的通过判据落进 T3（`BoardRound.blockers.kind` 为 `clear` 才计），T2 的同句按交付实况对齐，臂 = 一波只跑 `implement` 时逐字 `wave 0/3` · T7 补一步重写 `detail.help` 的 `brief` 括注（臂 = 括注族名与行族表同集），`Files` 补 `declare.ts` · T10 补三步：`cdd-plan` 的 write authority 枚举改成保留节全集（成员读 `TaskBlockGrammar.RESERVED`）· findings 载体说明列出 `needs-document-edit` 并让 `NEXT-LOOP` 写明攒批 · 文档面 `**Criteria —**` 那一行前移进本任务（与 T12 同波，`templates.ts` 与 `render.test.ts` 因此只有一个写者，波次不动）· T10 的 `§5.6` 改成 `§5.4`，v0.24 行里那处自相矛盾的引用说明删除 · `#SEVERITY_RUBRIC` 的 pin 改到 `docs/judging/criteria.ts`（`templates.ts` 那一格只留 `#reviewShell` 与 `#DOCUMENT_CRITERIA`）· T8 的「①–⑬ 补齐」改成一对一的归属（本文件拥有的成员逐条点名，其余成员写明住 T2 与 T3），并补 ⑭ 与多命中 · T1 的零声明按树收回三族（表族归 `#tableBlock`） | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 18 · 2026-12-06） |
+| v0.32 | 2026-12-05 | 追加 T13（路线是唯一的指令 · #614 · `DependsOn: 9`）—— 评审 23 的 B1：§7 无任务承接。它与 T10/T11/T12 同波 `W8{10,11,12,13}`（若写面与现有三任务冲突，见本轮 W5 的裁定：把 T10 的模板改动前移或拆波，由修复轮回报） | [human] · Claude Opus 5（结构面 · 2026-12-05） |

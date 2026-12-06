@@ -720,36 +720,39 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 #### DependsOn
 6
 
-### Task 15: 引擎 · 派发的路径基一通到底
+### Task 15: 引擎 · 路径的基一通到底
 
 #### Objective
-派发出去的 `## Round context` 里**每一个路径格都落在同一条基上（仓库根）**：子轮照它写的字节，引擎在同一个位置读得到。今天这一页是「输入格是路径、两个输出格是裸文件名」—— 子轮按 cwd 解析裸名，载体落在仓库根，引擎却读 `<WORKSPACE_DIR>/<name>`，于是同一个机制在一夜里出三次形态不同的错（`UNREAD` 一次、脏树两次）。这一格不是孤例而是**一类**，所以本任务交付的是一条基的检查，不是两行补丁。
+凡带着路径跨过引擎边界的地方，给的都必须是**仓库相对坐标**：`## Round context` 的输入格与输出格、`WORKSPACE_DIR`、载体里的路径字段、台账坐标、引擎自产的 report / evidence / log / handoff、提示正文里点名的相对地点，以及命令行上收路径的每一个旗标。今天这一页是「输入格是路径、两个输出格是裸文件名」，而裸名不是更短的写法、是另一个基 —— 子轮按 cwd 解析它，载体落在仓库根，引擎却读 `<WORKSPACE_DIR>/<name>`，于是同一个机制在一夜里出三次形态不同的错（`UNREAD` 一次、脏树两次）。这一格不是孤例而是**一整类**，所以本任务交付的是「一条基 + 一张清单 + 一组从真面走的臂」，不是两行补丁。
 
 #### Files
-packages/cdd-engine/src/run/advance/reads.ts（`AdvanceReads.#sceneOf` 的两个输出格） · packages/cdd-engine/src/run/advance/__tests__/reads.test.ts（从真装配走的臂）
+packages/cdd-engine/src/run/advance/reads.ts（`AdvanceReads.#sceneOf` 的两个输出格） · packages/cdd-engine/src/run/dispatch/values.ts（路径格的折叠面） · packages/cdd-engine/src/surface/commands/declare.ts（收路径的旗标声明面，只读审计） · packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
 
-- 规格 §7「派发的路径基只有一个」—— 每个路径格落在仓库根这一条基上；裸名不是更短的写法；臂落在真装配产出的提示上，逐格断言前缀
+- 规格 §7「路径的基只有一个（仓库根）」—— 跨边界带路径的每一处都折到这条基；三件同时成立（渲染前折 · 读写同一串字节 · 臂落在真面）；命令行那一面的臂是同一棵树两次派发、提示逐字节相同
 
 **树上符号（不进入 `U`）**
 
-- `run/advance/reads.ts#AdvanceReads.#sceneOf` —— `reportPath` 与 `handoffPath` 两处给的是 `ArtifactIdentity.nameOf(...)` 的裸名，而同一个对象里 `evidencePath` 已经是 `workspace.relOf(...)`
-- `run/dispatch/values.ts#DispatchValues.compose` —— 每个路径格都经 `#rel` 折叠到仓库基（这一处是对的：它把「相对值原样通过」，所以裸名照裸名发出去）
-- `run/advance/__tests__/reads.test.ts#wire` —— 已有从真装配取提示的那条路（`dispatchFrame` 的 `args`）
+- `run/advance/reads.ts#AdvanceReads.#sceneOf` —— `reportPath` 与 `handoffPath` 给的是 `ArtifactIdentity.nameOf(...)` 的裸名，而同一对象里 `evidencePath` 已是 `workspace.relOf(...)`
+- `run/dispatch/values.ts#DispatchValues.compose` —— 每个路径格都经 `#rel` 折到仓库基；`#rel` 对相对值原样通过（于是裸名照裸名发出去 —— 折叠函数是纯的，不负责发现第二个基）
+- `run/advance/__tests__/reads.test.ts#wire` —— 已有从真装配取提示的路（`dispatchFrame` 的 `args`）
+- `run/dispatch/__tests__/dispatch.test.ts` 的 `scene()` —— 手搓 scene 的夹具：它给的是绝对路径，所以「生产给裸名」这一格从来没被真钉过
 
 #### Produces
-`#sceneOf` 的两个输出格与 `evidencePath` 同一条产法（`workspace.relOf(nameOf(...))`）；一条**从真装配**取的臂：读产出的提示、定位 `## Round context`、对每个路径格断言它以 `WORKSPACE_DIR` 或仓库相对坐标为前（手搓 scene 的夹具不算 —— 它只能证明渲染器把字发出去）；一处审计结论：`compose` 的路径格逐个点名它的生产者与基，写明除这两个输出格外没有第二处裸名。
+`#sceneOf` 的两个输出格与 `evidencePath` 同一条产法（`workspace.relOf(nameOf(...))`）；**一张清单**：`compose` 的每个路径格点名它的生产者与它给的基，`compose` 之外的每一处跨边界路径（载体路径字段 · 台账坐标 · 引擎自产路径 · 旗标收路径 · 提示里的相对地点）各占一行，写明「生产者 → 基 → 臂住哪」；本任务之后清单里**没有一行是裸名**。臂分三层：真装配的提示逐格断言前缀 · 同一棵树以绝对与相对路径各派发一次的提示逐字节相同 · 手搓 scene 的旧夹具改成与生产同形（否则它继续证明一件不成立的事）。
 
 #### Steps
 - 两个输出格改成 `workspace.relOf(nameOf(...))`，与 `evidencePath` 同形 — checkable: 一份真装配的提示里 `OUTPUT_HANDOFF` 以 `WORKSPACE_DIR + "/"` 起首
-- 臂从真装配取提示（`dispatchFrame`），解出 `## Round context` 的格值，对 `OUTPUT_REPORT` / `OUTPUT_HANDOFF` 各断言前缀 — checkable: 回退生产代码时这条臂必红（臂的**否定面**在报告里点名：回退后它读到的是裸名）
-- 审计 `run/dispatch/values.ts#DispatchValues.compose` 的每一个路径格：逐个点名生产者与它给的基，把「裸名」这一类列成清单并写明本任务之后清单为空 — checkable: 清单逐格对上 `compose` 的格名（不许多也不许少），没有一格的序是「生产者给裸名 ⇒ `#rel` 原样通过」
-- 事故族按事实记进 `docs/kairos/records/p54.md`（三次：`UNREAD` 一次、脏树两次；根因一格），不改记录里既有的三条 `delivered-as` — checkable: 记录里那一处点名根因与三次形态
+- 从真装配取的臂：解出 `## Round context` 的格值，对**每一个路径格**（输入与输出各格）断言「以 `WORKSPACE_DIR` 或 `docs/` 一类仓库相对坐标为前」 — checkable: 回退生产代码时这条臂必红（回退后它读到裸名）
+- 命令行那一面的臂：同一棵树，`--plan` 以绝对路径与相对路径各派发一次，两份提示逐字节相同 — checkable: 两次的提示 `toBe` 相等；把某一条旗标的归一化拆掉 ⇒ 两串不同
+- 清单审计：把 `compose` 的路径格与 `compose` 之外每一处跨边界路径写成一张表（格名 · 生产者 · 基 · 臂），逐行对上源代码里的真实读数 — checkable: 表的行集与源代码里出现的路径格**集合相等**（多一行少一行都红），且没有一行的「基」是「调用方的 cwd」
+- 手搓 scene 的夹具与生产同形（`reportPath` / `handoffPath` 给绝对路径 —— 与 `#sceneOf` 的产出同形），并在报告里写明它原先掩住了什么 — checkable: 把生产代码回退成裸名时，这一处夹具**不再**是唯一能拦住的东西（真装配那条臂先红）
+- 事故族按事实记进 `docs/kairos/records/p54.md`（三次：`UNREAD` 一次、脏树两次；根因一格 = 两个输出格给了第二个基），不改既有三条 `delivered-as` — checkable: 记录那一处点名根因与三次形态
 
 #### Acceptance
-真装配产出的提示里，每个路径格都以仓库相对坐标为前（`INPUT_*` · `WORKSPACE_DIR` · `OUTPUT_*`）；回退生产代码时那条臂变红；`compose` 的路径格审计清单为空；记录里那一处写的是根因不是现象；本轮不动任何 `docs/kairos/specs/**`（那一页由编排者的 backfill 落）
+真装配产出的提示里每个路径格都以仓库相对坐标为前；回退生产代码时那条臂变红；同一棵树绝对/相对两次派发的提示逐字节相同；清单表的行集与源代码里的路径格集合相等、无一行以 cwd 为基；手搓夹具与生产同形并说明它原先掩住了什么；记录里写的是根因不是现象；本轮不动任何 `docs/kairos/specs/**`
 
 #### DependsOn
 13
@@ -817,3 +820,4 @@ packages/cdd-engine/src/run/advance/reads.ts（`AdvanceReads.#sceneOf` 的两个
 | v0.57 | 2026-12-06 | 编排者 backfill 两处（W9 的 fix 1 按 `may.amend = code` 交回，非轮次）：`PreFlightContext.route` 的类型按树改成 `RouteHead | null`（`{ op: RoundOp, type: TargetType }` 的折后投影），折叠点写明只住 `AdvanceReads.#routeHeadOf` 一处（腿只比折好的一对值，`run/gate` 不 import `run/advance`）|
 | v0.58 | 2026-12-06 | 计划评审 42（handoff `plan-review-38`）的 2 条（0 blocker · 2 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：W1 T9 的规格侧两处差从「待改口」改成「已同字，不记差」并各附生效版本（冻结面的宽度 = 规格 v0.64、冻结集的派生 = 规格 v0.65），`Consumes` 的两条规格锚点（T9 · T10）改写成规格现行的句子（整块的连续原字节，`RESERVED` 只被解析期的重复键断言 `#assertReservedUnique` 读），收句改成「规格侧三处已同字」 · W2 T13 的 `PreFlightContext.route` 整段统一成 `RouteHead \| null` 的折后投影，`Consumes` · 步骤 2 与验收里 `route.hop` / `route.route.kind` 一类残留读法改成 `route === null`（折前两支只留在步骤 1 的输入夹具里） | Claude Opus 5（kairos:cdd-dev [P54] docs-fix 38 · 2026-12-06） |
 | v0.59 | 2026-12-06 | 并入 **T15**（W10 {15} · `DependsOn: 13` —— 与 T13 同文件同函数 `#sceneOf`，后落以免冲突）：交付期发现派发的两个输出格给裸名，而同页其余路径格都是仓库相对坐标，一夜三次事故（`UNREAD` 一次、脏树两次）。规格侧的同批 backfill 见规格 v0.67 §7「派发的路径基只有一个」 | Claude Opus 5（编排者 · 2026-12-06） |
+| v0.60 | 2026-12-06 | 编排者把 T15 加宽成「一条基」（非轮次）：从「两个输出格」扩到**所有跨边界带路径的面**（输入格 · 输出格 · `WORKSPACE_DIR` · 载体路径字段 · 台账坐标 · 引擎自产路径 · 旗标收路径 · 提示里的相对地点），臂升成三层（真装配逐格 · 绝对/相对两次派发逐字节 · 手搓夹具改成与生产同形并说明它原先掩住了什么），并交付一张「格名 · 生产者 · 基 · 臂」的清单表 | Claude Opus 5（编排者 · 2026-12-06） |

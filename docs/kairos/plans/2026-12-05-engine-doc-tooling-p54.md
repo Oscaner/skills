@@ -575,7 +575,7 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 文档面的三个 shell 里那一行是**指针**（`CALIBRATE_POINTER`），`SEVERITY_RUBRIC` 只出现在代码面的两个 shell；procedure 的入口带文档面的两档与判据；一条臂各判一侧。
 
 #### Steps
-- 文档面的三个 shell 把校准段换成指针一句 — checkable: 三个文档面的 prompt 里 `Calibrate findings by real severity` 零出现；代码面两个 shell 仍在
+- 文档面的**四个** shell（`phase-spec` · `overall` · `plan` · `single-spec`）把校准段换成指针一句；被搬的实体是 `SEVERITY_RUBRIC` **整块**（preamble + 两档 + tail），而 tail 的两个槽 `{artifact}` / `{audience}` 按文档面填（被审文档 · 计划的作者） — checkable: 三个文档面的 prompt 里 `Calibrate findings by real severity` 零出现；代码面两个 shell 仍在
 - procedure 入口加两档与判据 — checkable: `SKILL.md` 里两档各有可逐句读出的判据，且不重复 `branches/` 的类型专属内容
 - 臂：两侧各一条 — checkable: `render.test.ts` 判文档面零出现、代码面在场；`self-review-obligations.test.ts` 判 procedure 带那两句
 - 不改 `branches/<type>.md` — checkable: 四份文件的字节除既有内容外零变化
@@ -618,3 +618,4 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 | v0.26 | 2026-12-05 | 删掉 T11（版本的未提交记号）：该条被**考虑后否决**，理由与规格 `## Rejected approaches` 同（board 陈述文件、不陈述提交；「能不能派发」归 `tree-clean`）。T12 保留；波次回到 `W5{6} · W6{7,8} · W7{9} · W8{10,12}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.27 | 2026-12-05 | 并入第四面（#616）的落地任务：T13 —— 文档面 shell 的 `**Criteria —**` 行改成指针（代码面不动），procedure 入口带文档面两档与判据；`DependsOn: 9` ⇒ 与 T10 同波 `W8{10,12,13}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.28 | 2026-12-05 | 任务编号回归连续（删掉原 T11 之后 `continuity` 判红）：committed-without-report 改成 **T11**、文档面校准改成 **T12**；两者的 `DependsOn: 9` 不变，波次仍 `W8{10,11,12}`。历史行里的旧编号作为历史保留 | [human] · Claude Opus 5（结构面 · 2026-12-05） |
+| v0.29 | 2026-12-05 | §6 的机制三处搬进 T12 的 Steps（被搬的是 `SEVERITY_RUBRIC` 整块 · tail 两个槽按文档面填 · **四个**文档面 shell 而不是三个）—— 规格只留决策 | [human] · Claude Opus 5（2026-12-05） |

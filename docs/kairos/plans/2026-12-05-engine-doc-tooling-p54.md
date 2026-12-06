@@ -516,7 +516,7 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 #### DependsOn
 9
 
-### Task 12: 引擎 · committed-without-report 的识别
+### Task 11: 引擎 · committed-without-report 的识别
 
 #### Objective
 引擎自己判出「一轮结束了、输出为空、而树上有该轮的提交」这一形态，写进 `checked:` 的 `round: committed without a report`，不把它当成成功。
@@ -549,7 +549,7 @@ packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/run/
 #### DependsOn
 9
 
-### Task 13: 文档面的严重度校准（引擎那一行改成指针，procedure 带两档）
+### Task 12: 文档面的严重度校准（引擎那一行改成指针，procedure 带两档）
 
 #### Objective
 文档面不再继承代码面的严重度校准：三个文档面的 shell 里 `**Criteria — <type>:**` 那一行不删、改成**指针**（「这一类型的判据与校准住 procedure 为该类型的那一份」），同时 `cdd-docs-review` 的入口带上文档面自己的两档与判据（「会不会改变下一个人的决定」）。
@@ -617,3 +617,4 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 | v0.25 | 2026-12-05 | 并入三件残余的落地任务：T11（版本的未提交记号 · `DependsOn: 6`）· T12（committed-without-report 的识别 · `DependsOn: 9`）；T10 的 Files 补 `cdd-spec-writer/SKILL.md`，Steps 补「I2 的一轮终态」一句 | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.26 | 2026-12-05 | 删掉 T11（版本的未提交记号）：该条被**考虑后否决**，理由与规格 `## Rejected approaches` 同（board 陈述文件、不陈述提交；「能不能派发」归 `tree-clean`）。T12 保留；波次回到 `W5{6} · W6{7,8} · W7{9} · W8{10,12}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.27 | 2026-12-05 | 并入第四面（#616）的落地任务：T13 —— 文档面 shell 的 `**Criteria —**` 行改成指针（代码面不动），procedure 入口带文档面两档与判据；`DependsOn: 9` ⇒ 与 T10 同波 `W8{10,12,13}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
+| v0.28 | 2026-12-05 | 任务编号回归连续（删掉原 T11 之后 `continuity` 判红）：committed-without-report 改成 **T11**、文档面校准改成 **T12**；两者的 `DependsOn: 9` 不变，波次仍 `W8{10,11,12}`。历史行里的旧编号作为历史保留 | [human] · Claude Opus 5（结构面 · 2026-12-05） |

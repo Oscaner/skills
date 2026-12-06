@@ -899,6 +899,39 @@ packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engi
 #### DependsOn
 15
 
+### Task 20: 引擎 · `missing` 的分辨臂（同键的另一份文档 ⇒ 健康）
+
+#### Objective
+`missing` 有两个成员，而树上只有第一个：一格点了 `b.md` 而它唯一命中的是另一相位的文档 ⇒ 判缺席。第二个是**分辨臂** —— 一格点了本相位的**另一份**文档（`…-p<n>.md` 而索引里是 `…-p<n>-design.md`，`Boot.phaseOrdinalOf` 让两者同键）⇒ 判**健康**、`missing:` 零行。第二个成员住的 T2/T3 两块在它们的波闭合时已冻结，因此由本任务承载（写出来，不是把旧块的话再说一遍）。
+
+#### Files
+packages/cdd-engine/src/run/play/__tests__/board-facts.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格验收 `事实 · 两集合差` 的 ⑭ 两个成员 —— 缺席判据 + 分辨臂（同键的另一份文档判健康、`missing:` 零行）
+
+**树上符号（不进入 `U`）**
+
+- `docs/judging/closure.ts#ClosedDocument.#namesDoc` —— 三个合取项的那一处读法
+- `Boot.phaseOrdinalOf` —— 让 `…-p<n>.md` 与 `…-p<n>-design.md` 同键的序数折叠
+- `run/index.ts#Run.#missingOf` —— 相位行 `missing:` 的合成处
+
+#### Produces
+一条分辨臂：一份夹具里某相位登记格点了本相位的**另一份**文档（同键、不同文件），`missing:` 印零行、该相位判健康；另一条并列的对照臂保持既有缺席判据（点了另一相位的文档 ⇒ 缺席）。两臂各带红面。
+
+#### Steps
+- 分辨臂：同键的另一份文档 ⇒ 健康、`missing:` 零行 — checkable: 把 `#namesDoc` 改成只比文件名 ⇒ 该臂红
+- 对照臂：唯一命中另一相位的文档 ⇒ 缺席 — checkable: 把序数折叠拆掉 ⇒ 对照臂红
+- 两臂都从板上读（`missing:` 那一行），不由测试自己算差 — checkable: 臂内的期望值不来自被测函数
+
+#### Acceptance
+两条臂在树上（分辨 · 缺席）；各自在对应的生产半边被改坏时变红；不改任何已冻结的块，不改任何 `docs/kairos/**`
+
+#### DependsOn
+19
+
 ## Change history
 
 | Version | date | summary | author |
@@ -969,3 +1002,4 @@ packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engi
 | v0.64 | 2026-12-06 | 计划评审 39（handoff `plan-review-39`）的四条（1 blocker · 3 warn）按本轮写面处理：W4 落地 —— T17 步骤 2 与 T18 步骤 2 的探针从中文串换成随包字节里真实存在的那一串（T17 = `the person acting on this document` 在四份分支各恰一处、入口恰一处，`blocker` 与 `warn` 在分支里零出现；T18 = `off the tree` 与 `write the plan` 各恰一处且前者先出现），探不到即红 · B1 · W2 · W3 的落点住在块 15，而派发声明把块 1 … 16 判为冻结（`content except blocks {1 … 16}`），轮末按块级字节判 hard、块内改写一律 `contract-violation`（finding 自己给的两条处置也是相位记录一节差加结构面挂新任务）⇒ 本轮一条块内字节未动，三条 finding 的实质缺口保留，差交编排者记进 `docs/kairos/records/p54.md`，承载那三条臂的工作由结构面新任务接 | Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 39 · 2026-12-06） |
 | v0.65 | 2026-12-06 | append **T19**（`DependsOn: 15` ⇒ 层 11 ⇒ **W11 {17,18,19}**）：规格验收 `路径 · 一条基` 的 ④⑤⑥ 三条臂既不在 T15 的步骤里、也不在树上，而 T15 的块在 W10 闭合时已冻结 ⇒ 按「冻结块不接受编辑」由新任务承载那三条臂（写出来，不是复述） | Claude Opus 5（编排者 · 2026-12-06） |
 | v0.66 | 2026-12-06 | 计划评审 39（handoff `plan-review-39`）的第二次派发按裁定落笔（内容面；任务 id 集、每个任务的 `DependsOn` 与波一字不动）：W2 与 W3 落进 **T19**（块 19 在 W11、未冻结；块 1 … 16 一字未动）：T19 的 `Consumes` 补规格验收 `路径 · 一条基` ③ 与 §7 的第一件事、树上符号补 `PATH_CELLS` 的 `INPUT_RULINGS` 一行与手搓 `scene()` 夹具的现形，`Produces` · `Steps` · `Acceptance` 各补两条臂 —— ⑦ 成员判据的两个合取项各带否定面（`INPUT_RULINGS` 由条件 ② 的第二支成立、`BASE_BRANCH` 与 `WORKSPACE_ID` 由条件 ① 判否，只拿「值已是仓库相对坐标」当判据时那两格收得进名单）· ⑧ 手搓夹具的三格与 `#sceneOf` 的产出逐格同形（仓库相对坐标，`/repo` 下的绝对那一形只作历史）；B1 的三条臂已由 v0.65 的 T19 承载，本轮逐条复核在位、不再改字节；W4 已在 v0.64 落地 | Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 39 · a2 · 2026-12-06） |
+| v0.67 | 2026-12-06 | append **T20**（`DependsOn: 19` ⇒ 层 12 ⇒ **W12 {20}** —— W11 已是三个任务，波宽上限 3）：`missing` 的分辨臂（同键的另一份文档 ⇒ 健康）住在 T2/T3 的冻结块之外，由新任务承载 | Claude Opus 5（编排者 · 2026-12-06） |

@@ -720,6 +720,40 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 #### DependsOn
 6
 
+### Task 15: 引擎 · 派发的路径基一通到底
+
+#### Objective
+派发出去的 `## Round context` 里**每一个路径格都落在同一条基上（仓库根）**：子轮照它写的字节，引擎在同一个位置读得到。今天这一页是「输入格是路径、两个输出格是裸文件名」—— 子轮按 cwd 解析裸名，载体落在仓库根，引擎却读 `<WORKSPACE_DIR>/<name>`，于是同一个机制在一夜里出三次形态不同的错（`UNREAD` 一次、脏树两次）。这一格不是孤例而是**一类**，所以本任务交付的是一条基的检查，不是两行补丁。
+
+#### Files
+packages/cdd-engine/src/run/advance/reads.ts（`AdvanceReads.#sceneOf` 的两个输出格） · packages/cdd-engine/src/run/advance/__tests__/reads.test.ts（从真装配走的臂）
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §7「派发的路径基只有一个」—— 每个路径格落在仓库根这一条基上；裸名不是更短的写法；臂落在真装配产出的提示上，逐格断言前缀
+
+**树上符号（不进入 `U`）**
+
+- `run/advance/reads.ts#AdvanceReads.#sceneOf` —— `reportPath` 与 `handoffPath` 两处给的是 `ArtifactIdentity.nameOf(...)` 的裸名，而同一个对象里 `evidencePath` 已经是 `workspace.relOf(...)`
+- `run/dispatch/values.ts#DispatchValues.compose` —— 每个路径格都经 `#rel` 折叠到仓库基（这一处是对的：它把「相对值原样通过」，所以裸名照裸名发出去）
+- `run/advance/__tests__/reads.test.ts#wire` —— 已有从真装配取提示的那条路（`dispatchFrame` 的 `args`）
+
+#### Produces
+`#sceneOf` 的两个输出格与 `evidencePath` 同一条产法（`workspace.relOf(nameOf(...))`）；一条**从真装配**取的臂：读产出的提示、定位 `## Round context`、对每个路径格断言它以 `WORKSPACE_DIR` 或仓库相对坐标为前（手搓 scene 的夹具不算 —— 它只能证明渲染器把字发出去）；一处审计结论：`compose` 的路径格逐个点名它的生产者与基，写明除这两个输出格外没有第二处裸名。
+
+#### Steps
+- 两个输出格改成 `workspace.relOf(nameOf(...))`，与 `evidencePath` 同形 — checkable: 一份真装配的提示里 `OUTPUT_HANDOFF` 以 `WORKSPACE_DIR + "/"` 起首
+- 臂从真装配取提示（`dispatchFrame`），解出 `## Round context` 的格值，对 `OUTPUT_REPORT` / `OUTPUT_HANDOFF` 各断言前缀 — checkable: 回退生产代码时这条臂必红（臂的**否定面**在报告里点名：回退后它读到的是裸名）
+- 审计 `run/dispatch/values.ts#DispatchValues.compose` 的每一个路径格：逐个点名生产者与它给的基，把「裸名」这一类列成清单并写明本任务之后清单为空 — checkable: 清单逐格对上 `compose` 的格名（不许多也不许少），没有一格的序是「生产者给裸名 ⇒ `#rel` 原样通过」
+- 事故族按事实记进 `docs/kairos/records/p54.md`（三次：`UNREAD` 一次、脏树两次；根因一格），不改记录里既有的三条 `delivered-as` — checkable: 记录里那一处点名根因与三次形态
+
+#### Acceptance
+真装配产出的提示里，每个路径格都以仓库相对坐标为前（`INPUT_*` · `WORKSPACE_DIR` · `OUTPUT_*`）；回退生产代码时那条臂变红；`compose` 的路径格审计清单为空；记录里那一处写的是根因不是现象；本轮不动任何 `docs/kairos/specs/**`（那一页由编排者的 backfill 落）
+
+#### DependsOn
+13
+
 ## Change history
 
 | Version | date | summary | author |
@@ -782,3 +816,4 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 | v0.56 | 2026-12-06 | 计划评审 41（handoff `plan-review-37`）的 2 条（0 blocker · 2 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：W1 文档面校准那一块的**两个槽**由一处定死 —— T12 的 `Consumes` · `Produces` · 步骤 3 与验收写明那块是四份 shell 共用的同一份字面、`{artifact}` → `document` 与 `{audience}` → `reader` 这一对通用名词对 `spec` · `plan` · `overall` 都成立（`reviewKindOf` 把 `phase-spec` 与 `single-spec` 并进 `spec`，一块只能填一对名词），六枚 kind 专属名词在块里零出现、同一块在四份 shell 上逐字相同（填回 `spec` / `downstream author` 的那一版会让 `--type plan` 与 `--type overall` 印错文档面，而整目录扫描与「与引擎那份不同集」两条都判不到它），T10 删 `REVIEW_BODY_TEXT` 那三行时只引用这一处、不另写第二份名词 · W2 T11 的第一个触发形态落到树上的读 —— 「输出为空」读 `run/ledger/ledger.ts#RoundEnd.logTail`（读到了、里面没有一行非空），「树上有该轮的提交」读 `run/advance/lifecycle.ts#LifecycleReads.commits(groupBase(frame))` 的长度，两个「读不到」态（tail 不可读 · 基准为 `null` 或仓库读不到 ⇒ 零提交）都不算触发，`Consumes` 的树上符号补上这三处读并写明载体坐标与 handoff 草稿的 `findings` 都不是这一格，步骤 1 · 步骤 2 与验收补两条成对必要性臂与两条「读不到」零出现臂 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 37 · 2026-12-06） |
 | v0.57 | 2026-12-06 | 编排者 backfill 两处（W9 的 fix 1 按 `may.amend = code` 交回，非轮次）：`PreFlightContext.route` 的类型按树改成 `RouteHead | null`（`{ op: RoundOp, type: TargetType }` 的折后投影），折叠点写明只住 `AdvanceReads.#routeHeadOf` 一处（腿只比折好的一对值，`run/gate` 不 import `run/advance`）|
 | v0.58 | 2026-12-06 | 计划评审 42（handoff `plan-review-38`）的 2 条（0 blocker · 2 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：W1 T9 的规格侧两处差从「待改口」改成「已同字，不记差」并各附生效版本（冻结面的宽度 = 规格 v0.64、冻结集的派生 = 规格 v0.65），`Consumes` 的两条规格锚点（T9 · T10）改写成规格现行的句子（整块的连续原字节，`RESERVED` 只被解析期的重复键断言 `#assertReservedUnique` 读），收句改成「规格侧三处已同字」 · W2 T13 的 `PreFlightContext.route` 整段统一成 `RouteHead \| null` 的折后投影，`Consumes` · 步骤 2 与验收里 `route.hop` / `route.route.kind` 一类残留读法改成 `route === null`（折前两支只留在步骤 1 的输入夹具里） | Claude Opus 5（kairos:cdd-dev [P54] docs-fix 38 · 2026-12-06） |
+| v0.59 | 2026-12-06 | 并入 **T15**（W10 {15} · `DependsOn: 13` —— 与 T13 同文件同函数 `#sceneOf`，后落以免冲突）：交付期发现派发的两个输出格给裸名，而同页其余路径格都是仓库相对坐标，一夜三次事故（`UNREAD` 一次、脏树两次）。规格侧的同批 backfill 见规格 v0.67 §7「派发的路径基只有一个」 | Claude Opus 5（编排者 · 2026-12-06） |

@@ -39,9 +39,7 @@ import {
   TaskGraph,
 } from "../../../docs/index.ts";
 import { Env } from "../../../env/index.ts";
-import { docRootsOf } from "../../../env/paths/doc-roots.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
-import { NodeDirectoryListing, SlugIndex } from "../../../env/paths/slug-index.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { PluginRoster } from "../../../env/provision/plugins.ts";
@@ -59,7 +57,7 @@ import { Refusal } from "../../gate/refusal.ts";
 import { Artifacts } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { DriftStation } from "../drift-station.ts";
-import { Frame, type FrameFacts, type FrameRequest } from "../frame.ts";
+import type { FrameFacts, FrameRequest } from "../frame.ts";
 import { Lifecycle } from "../lifecycle.ts";
 import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
@@ -554,10 +552,13 @@ describe("the path basis of the round context", () => {
     for (const [cell, row] of Object.entries(PATH_CELLS)) {
       const value = cells[cell];
       if (value === undefined) continue;
-      covered.add(cell);
       // The band's declared "no value" spelling: the line prints the bare literal instead of
-      // dropping, which is a fact about the round, never a coordinate to judge.
+      // dropping, which is a fact about the round, never a coordinate to judge. Such a cell is
+      // NOT counted as covered: the coverage arm below claims "some band above judged this
+      // cell", and a skipped literal judges nothing — a cell rendered `none` everywhere would
+      // otherwise pass the roster on a value no arm ever read.
       if (value === "none") continue;
+      covered.add(cell);
       expect(String(wired.env.paths.root.relativize(value)), `${cell} is off the repo basis`).toBe(
         value,
       );
@@ -590,21 +591,35 @@ describe("the path basis of the round context", () => {
 
   it("hands the fix band's input cells over on the same basis — the union covers the roster", () => {
     const wired = wire(new PromptBandsRenderer());
+    const carrier = `.kairos/cdd/${SLUG}/branch-review-1.json`;
+    const rulings = `.kairos/cdd/${SLUG}/branch-review-1.c1.rulings.md`;
+    // The requesting carrier AND the ruling sidecar it answers, both on disk: the sidecar's
+    // read answers `ok` only over a real pair (existence, then the carrier the record froze or
+    // none to compare), and without it the cell renders the bare `none` literal — which the
+    // basis arm skips, so the roster below would count a cell no arm judged.
+    wired.workspace.writeJson("branch-review-1.json", { findings: [] });
+    wired.workspace.writeText("branch-review-1.c1.rulings.md", "# rulings\n");
     // The branch line's fix row is the widest context: the plan, the design reference, the
-    // charter, the requesting carrier and the three write paths are all declared on it.
+    // charter, the requesting carrier, its ruling sidecar and the three write paths are all
+    // declared on it.
     const fixFrame: FrameFacts = {
       ...wired.frame,
       command: "fix",
       phase: "fix",
       type: "branch",
       key: "branch",
-      reviews: `.kairos/cdd/${SLUG}/branch-review-1.json`,
+      reviews: carrier,
     };
+    const fixCells = contextCellsOf(promptOf(wired, fixFrame));
     const covered = new Set<string>();
     assertOnTheBasis(wired, contextCellsOf(promptOf(wired, wired.frame)), covered);
-    assertOnTheBasis(wired, contextCellsOf(promptOf(wired, fixFrame)), covered);
+    assertOnTheBasis(wired, fixCells, covered);
+    // The sidecar cell on a REAL coordinate: the artifact read's own answer, already on the
+    // repository basis and inside the round's workspace.
+    expect(fixCells.INPUT_RULINGS).toBe(rulings);
     // The two bands together reach every declared path cell — a roster row no band renders
-    // would be a row no arm above ever judged.
+    // would be a row no arm above ever judged, and a row rendered only as `none` is skipped by
+    // the basis arm above, so it never counts as reached either.
     expect(Object.keys(PATH_CELLS).filter((cell) => !covered.has(cell))).toEqual([]);
   }, 120_000);
 
@@ -614,35 +629,19 @@ describe("the path basis of the round context", () => {
       const read = wired.workspace.readText(rel as RepoPath);
       return read.kind === "text" ? read.value : null;
     };
-    // The production frame assembly over the SAME tree, driven twice through the production
-    // reads: the flag's spelling is the only difference between the two requests.
-    const assembly = new Frame({
-      driftedUpstream: () => false,
-      reads: {
-        root: wired.env.paths.root,
-        index: () =>
-          SlugIndex.scan(
-            wired.env.paths.root,
-            docRootsOf(wired.env.paths.root),
-            (text) => /^slug:\s*'?([^'\n]+)'?\s*$/m.exec(text)?.[1] ?? null,
-            new NodeDirectoryListing(wired.env.paths.root),
-          ),
-        planText: (target) => Boot.planTextOf(readRepo, target),
-        docFacts: (target) => Boot.docFactsOf(readRepo, target),
-        exists: (target) => Boot.existsOf(wired.env, target),
-        insideDocs: (target) => wired.env.paths.docs.contains(target),
-      },
-      lines: {
-        walk: wired.lines,
-        attemptOf: (key, op, cycle) =>
-          wired.ledger.rounds(key).filter((round) => round.op === op && round.cycle === cycle)
-            .length + 1,
-        readyGroupOf: (graph) => {
-          if (graph === null) return null;
-          const ready = graph.frontier(wired.pipeline.closedTasks());
-          return ready.length === 0 ? null : ready.join(",");
-        },
-      },
+    // The production frame assembly over the SAME tree, driven twice: the wiring is the
+    // composition root's own (`Boot.frameOf`), never a copy spelled here — a copy would keep
+    // pinning the seams that were current when it was written. This arm drives the frame's own
+    // argv projection; the surface's argv parse (argv → request) is a different layer and is
+    // not covered here.
+    const assembly = Boot.frameOf({
+      env: wired.env,
+      readRepo,
+      index: () => wired.env.paths.slugIndex((text) => Boot.declaredSlug(text)),
+      lines: wired.lines,
+      ledger: wired.ledger,
+      pipeline: wired.pipeline,
+      drift: new DriftStation({ lines: wired.lines, waves: wired.pipeline }),
     });
     const asFrame = (request: FrameRequest): FrameFacts => {
       const frame = assembly.of(request);

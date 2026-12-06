@@ -117,6 +117,22 @@ interface GraphReads {
   readonly world: DocWorld;
 }
 
+/** The frame assembly's inputs — the frame's own reads and the three collaborators its line
+ *  cells ask. Narrower than `GraphReads` on purpose: the frame asks no document judgment and
+ *  no document world (the gate and the line walk own those), so a harness assembles a frame
+ *  over a tree without inventing the two it does not use. Exported with `Boot.frameOf` so a
+ *  harness drives THIS assembly instead of spelling a second copy of it — a copy pins the
+ *  wiring that was current when it was written while the root moves underneath it. */
+export interface FrameAssemblyInput {
+  readonly env: Env;
+  readonly readRepo: (rel: string) => string | null;
+  readonly index: () => SlugIndex;
+  readonly lines: LinePhase;
+  readonly ledger: Ledger;
+  readonly pipeline: Pipeline;
+  readonly drift: DriftStation;
+}
+
 /** The seams a caller may substitute for one invocation — the surface's two writers, and
  *  `env/`'s own injection points (the child seam, the provisioning step runner, the host probe
  *  and its environment view). The production boot substitutes none of them, so a
@@ -250,31 +266,14 @@ export class Boot {
       docClassOf: (target) => Boot.docClassOf(reads, target),
     });
     const drift = new DriftStation({ lines, waves: pipeline });
-    const frame = new Frame({
-      driftedUpstream: (facts) => drift.refusalOf(facts) !== null,
-      reads: {
-        root: env.paths.root,
-        index: () => reads.index,
-        planText: (target) => Boot.planTextOf(reads.readRepo, target),
-        docFacts: (target) => Boot.docFactsOf(reads.readRepo, target),
-        exists: (target) => Boot.existsOf(env, target),
-        insideDocs: (target) => env.paths.docs.contains(target),
-      },
-      lines: {
-        walk: lines,
-        attemptOf: (key, op, cycle) =>
-          ledger.rounds(key).filter((record) => record.op === op && record.cycle === cycle).length +
-          1,
-        // The wave line's own task group: the derived frontier over the ledger's closure set,
-        // read off the pipeline's ONE decomposition (a second frontier here would be a second
-        // rule). A plan that is not ready, or a drained one, answers null and the request's own
-        // group stands as the line.
-        readyGroupOf: (graph) => {
-          if (graph === null) return null;
-          const ready = graph.frontier(pipeline.closedTasks());
-          return ready.length === 0 ? null : ready.join(",");
-        },
-      },
+    const frame = Boot.frameOf({
+      env,
+      readRepo: reads.readRepo,
+      index: () => reads.index,
+      lines,
+      ledger,
+      pipeline,
+      drift,
     });
     const refusal = new Refusal({ root: env.workspace, clock });
     const gate = new PreFlight({
@@ -362,6 +361,40 @@ export class Boot {
       base: (planArg) => Boot.baseOf(env, reads, planArg),
       boardType: (parsed) => Boot.boardTypeOf(reads, parsed),
     };
+  }
+
+  /** THE frame assembly over one graph — the six read cells and the three line cells wired
+   *  here, in the composition root, so the one wiring that production runs is the one a
+   *  harness runs. A second copy of it in a test is a copy that keeps pinning yesterday's
+   *  seams while the CLI's move: this member exists because such a copy was reviewed. */
+  static frameOf(parts: FrameAssemblyInput): Frame {
+    const { env, readRepo, index, lines, ledger, pipeline, drift } = parts;
+    return new Frame({
+      driftedUpstream: (facts) => drift.refusalOf(facts) !== null,
+      reads: {
+        root: env.paths.root,
+        index,
+        planText: (target) => Boot.planTextOf(readRepo, target),
+        docFacts: (target) => Boot.docFactsOf(readRepo, target),
+        exists: (target) => Boot.existsOf(env, target),
+        insideDocs: (target) => env.paths.docs.contains(target),
+      },
+      lines: {
+        walk: lines,
+        attemptOf: (key, op, cycle) =>
+          ledger.rounds(key).filter((record) => record.op === op && record.cycle === cycle).length +
+          1,
+        // The wave line's own task group: the derived frontier over the ledger's closure set,
+        // read off the pipeline's ONE decomposition (a second frontier here would be a second
+        // rule). A plan that is not ready, or a drained one, answers null and the request's own
+        // group stands as the line.
+        readyGroupOf: (graph) => {
+          if (graph === null) return null;
+          const ready = graph.frontier(pipeline.closedTasks());
+          return ready.length === 0 ? null : ready.join(",");
+        },
+      },
+    });
   }
 
   /** One workspace's fact ledger — the ONE construction site of a seat's ledger, so the

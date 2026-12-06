@@ -397,6 +397,28 @@ export interface BoardAbsenceWords {
   readonly none: string;
 }
 
+/** The `stuck:` section's bytes — one line shell, the three quantifier positions its four
+ *  branches print, and the continuation row's prefix and position cell. The four branches are
+ *  one selection (a row's last round), so they share ONE line: only the quantifier slot
+ *  changes between a count, a ruling and an unreadable carrier. */
+export interface StuckWords {
+  /** The section's label — the one word that announces it. */
+  readonly label: string;
+  /** The line, in the order the section fixes: the row, the round's coordinate, the
+   *  quantifier. The row and the cycle are values; the rest is this row's own bytes. */
+  readonly line: string;
+  /** The review branch's quantifier — the blocking count. The ruling branch reuses
+   *  `BoardWords.rulings`: one answer, spelled once. */
+  readonly blockers: string;
+  /** The unreadable-carrier branch's quantifier — the round could not be read at all. */
+  readonly unreadable: string;
+  /** The continuation row's prefix — the row's own indent plus its list marker. */
+  readonly continuation: string;
+  /** A continuation row's position cell: the section, and the line only when the child wrote
+   *  one, so a row with no line never prints a bare colon. */
+  readonly position: string;
+}
+
 /** The `died:` family's recovery advice — one sentence per INTERRUPTION word, closed over the
  *  five stop words that mean "the round was cut off". The `blocked:` family carries none: a
  *  round a ruling stopped is a result, and advice on a result reads as an accident. */
@@ -410,15 +432,22 @@ export interface BoardWords {
   readonly titles: Readonly<Record<"graph" | "waveBoard" | "progress", string>>;
   readonly progress: ProgressWords;
   readonly facts: BoardFactWords;
-  /** The conclusion segment's two cells — the `brief` face's one line, and the words the
-   *  `blockers` column shares (one word, one fact, two places on the board). */
-  readonly conclusion: Readonly<Record<"current" | "blockers", string>>;
+  /** The conclusion segment's two cells — the one line every depth prints, and the words the
+   *  `blockers` column shares (one word, one fact, two places on the board). The third cell is
+   *  the shell a reading's row label rides in when that row is not the `current:` row. */
+  readonly conclusion: Readonly<Record<"current" | "blockers" | "attribution", string>>;
   /** The two absence glyphs — see `BoardAbsenceWords`. */
   readonly absence: BoardAbsenceWords;
   /** The `blockers` cell's ruling byte — a round a ruling stopped reads this instead of a
    *  count, and the `stuck:` section uses the same sentence, so the two faces cannot drift.
    *  It is not a word family: it is one answer, spelled once. */
   readonly rulings: string;
+  /** The `stuck:` section's bytes — see `StuckWords`. */
+  readonly stuck: StuckWords;
+  /** The program board's ONE line when the charter's registration table did not read: no phase
+   *  row exists there, so the table has no state column to print and this line is what the
+   *  `stuck:` slot carries instead. */
+  readonly charterUnreadable: string;
   /** The interruption family's advice, one sentence per word. */
   readonly diedAdvice: DiedAdviceWords;
   /** The row label words — a phase specification and a single specification are both the
@@ -659,9 +688,24 @@ export const WORDS = {
       advice: " — {advice}",
     },
     reads: { label: "reads:", orphanDrafts: " · orphan drafts: ", join: " · " },
-    /** The conclusion segment's two cells — `current:` names the row, `blockers:` counts its
-     *  blocking round. The second word is the `blockers` column's too: one word, one fact. */
-    conclusion: { current: "current:", blockers: "blockers:" },
+    /** The conclusion segment — `current:` names the row, `blockers:` counts its blocking
+     *  round, and `attribution` carries the row label a reading names when that row is not the
+     *  `current:` one. The second word is the `blockers` column's too: one word, one fact. */
+    conclusion: { current: "current:", blockers: "blockers:", attribution: "({row})" },
+    /** The `stuck:` section — the line every branch shares, the quantifier each one fills, and
+     *  the continuation rows a review round's blocking findings print beneath it. */
+    stuck: {
+      label: "stuck:",
+      line: "{row} · {op} {cycle} · {quantifier}",
+      blockers: "blockers {n}",
+      unreadable: "carriers unreadable",
+      continuation: "  - ",
+      position: "{section}:{line}",
+    },
+    /** The charter-unreadable note: the program board has no phase row to read, so there is no
+     *  state column at all — this sentence says why rather than leaving the slot empty. */
+    charterUnreadable:
+      "phases: unreadable — the charter's `## Phase inventory` table did not read, so no phase row is printed",
     /** The two absence glyphs — a value that could not be read, a row that has none. */
     absence: { unreadable: "?", none: "—" },
     /** The `blockers` cell's third byte: the round a ruling stopped. */

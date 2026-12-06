@@ -178,6 +178,15 @@ export class RouteRenderer {
     return [`${BOARD_NEXT}${value}`, `${BOARD_REASON}${this.reasonValue(hop)}`];
   }
 
+  /** The PROGRAM board's pair for the same two rows: a program has no hop, so both cells are
+   *  the declared degradations — the program terminal word for `next:` and the no-hop literal
+   *  for `reason:`. The `reason:` row is printed on purpose: the three contract rows stand on
+   *  both boards, at every depth, so a reader finds them by position instead of remembering
+   *  which board carries which. */
+  programBoardRows(): readonly string[] {
+    return [`${BOARD_NEXT}${this.#words.routeWord("done")}`, `${BOARD_REASON}${BOARD_NO_NEXT}`];
+  }
+
   /** The `checked:` block — the heading plus one row per carried row. The reading's word
    *  selection is the word table's: a gate row prints its own label, a rule row its result,
    *  a yield its declared reason. `takeover` is the requesting command's own flag: a row that

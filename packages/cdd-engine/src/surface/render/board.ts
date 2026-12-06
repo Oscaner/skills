@@ -36,6 +36,12 @@
 // in that order. A failed attempt is not a second segment. The graded findings count has a
 // column of its own, so it appears exactly once per row.
 //
+// The sections below the header stand in ONE order, the same on both boards: the tree fact
+// block (node board alone), the conclusion segment, the table region with its tail lines, the
+// charter-unreadable note (program board alone), the `stuck:` section, the artifact observation
+// rows, then the three contract rows (`in-flight:` · `next:` · `reason:`) and the legend. Each
+// section is one block, and one blank column separates two blocks.
+//
 // The three render attachments, each with a named input:
 //   · the tree fact block (`BoardFacts`) — the orphan drafts, the TWO stop-word rows (the
 //     interruption family, whose cells carry their advice, and the ruling family, whose cells
@@ -45,9 +51,13 @@
 //   · the charter's phase rows (`BoardPhase[]`) — the program board's own cells.
 //
 // Two round selectors, one question each: the row's LAST round (`#lastRoundOf`, the key
-// `(cycle, attempt, op)`) answers the `blockers` column and — later — the `stuck:` section,
-// while one op's last cycle (`#lastCycleOf`) answers the rounds column's judgement and
-// superscript. Neither is a second source; both read the same `BoardRound` cells.
+// `(cycle, attempt, op)`) answers the `blockers` column and the `stuck:` section, while one
+// op's last cycle (`#lastCycleOf`) answers the rounds column's judgement and superscript.
+// Neither is a second source; both read the same `BoardRound` cells.
+//
+// ONE selector picks the report row — the row the `stuck:` section and the conclusion's
+// `blockers:` cell both read, so the two faces can never disagree: the first row in display
+// order whose last round blocks, else the `current:` row, else no row at all.
 //
 // One depth axis, and it judges nothing: `BoardDetail` is `brief` · `standard` · `full`, and a
 // renderer reads it as the question "how much of this tree does the reader get".
@@ -65,6 +75,7 @@ import type { InFlightState } from "../../run/dispatch/inflight.ts";
 import type { RefusalState } from "../../run/gate/refusal.ts";
 import {
   type ArtifactObservation,
+  type BlockerRow,
   type BoardDoc,
   type BoardFacts,
   type BoardPhase,
@@ -104,6 +115,11 @@ const COLUMN_GAP = "  ";
  *  this order, so the later word is the later round). An undeclared verb appends after these,
  *  never dropped. */
 const OP_ORDER: readonly string[] = ["implement", "review", "fix"];
+
+/** The `stuck:` section's continuation limit — the carrier's blocking findings arrive already
+ *  projected to at most this many by the round layer, and this is the section's own last word:
+ *  a round handed more prints three, in the carrier's order. */
+const CONTINUATION_LIMIT = 3;
 
 /** What the board PRINTS — one depth axis, and nothing it judges. */
 export interface BoardDisplay {
@@ -201,13 +217,22 @@ type StuckSubRow =
     }
   | { readonly kind: "none"; readonly holdsRound: boolean };
 
+/** One report row's stuck arm — the label the section prints (`<row>`, in the board's own
+ *  vocabulary) and the ONE round that blocks there. Null, on the accessor, means no row block:
+ *  the section prints nothing and the `blockers:` cell falls back to the `current:` row. */
+interface StuckRow {
+  readonly label: string;
+  readonly round: BoardRound;
+}
+
 /**
  * BoardView — the board's ONE renderer. Invariant: one facts value renders one board, and the
  * display switches change what is printed, never what is judged (see the file's header).
  *
  * Rule zero (over the 200-line class limit): the two layouts share the fact block, the legend,
- * the token grammar and the artifact inventory — splitting per path would give the token
- * composition two sites, which is the one thing this class exists to prevent.
+ * the token grammar, the artifact inventory and the report-row selector — splitting per path
+ * would give the token composition (and the `stuck:` / `blockers:` reading the selector answers)
+ * two sites, which is the one thing this class exists to prevent.
  */
 export class BoardView {
   readonly #words: Words;
@@ -220,22 +245,34 @@ export class BoardView {
 
   /** The node board — the tree at one document's altitude. */
   render(value: BoardValue, display: BoardDisplay = FOLDED_BOARD): readonly string[] {
-    const rows = [
-      this.#header(value),
-      BLANK,
-      ...this.#factRows(value, display),
-      ...this.#nodeRows(value, display),
-    ];
-    // The legend explains the glyphs a board prints; `brief` prints none of them, so it
-    // carries no legend — the row-family table's third folded family.
-    return display.detail === "brief" ? rows : [...rows, BLANK, this.#words.legendTail("board")];
+    return BoardView.#joined([
+      [this.#header(value)],
+      this.#factRows(value, display),
+      this.#conclusionRows(value, "node"),
+      ...this.#nodeSections(value, display),
+      this.#contractRows(value, display),
+      ...(display.detail === "brief" ? [] : [[this.#words.legendTail("board")]]),
+    ]);
   }
 
-  /** The program board — the charter's altitude: the charter row, its grouped phase rows,
-   *  and the program's terminal. */
+  /** The program board — the charter's altitude: the conclusion segment, the charter row with
+   *  its grouped phase rows, the program's terminal, and the same three contract rows. */
   renderProgram(value: BoardValue, display: BoardDisplay = FOLDED_BOARD): readonly string[] {
-    const rows = [this.#header(value), BLANK, ...this.#programRows(value, display)];
-    return display.detail === "brief" ? rows : [...rows, BLANK, this.#words.legendTail("board")];
+    return BoardView.#joined([
+      [this.#header(value)],
+      this.#conclusionRows(value, "program"),
+      ...this.#programSections(value, display),
+      ...(display.detail === "brief" ? [] : [[this.#words.legendTail("board")]]),
+    ]);
+  }
+
+  /** The board's ONE block join: a block that carries nothing vanishes (so an absent section
+   *  leaves no blank behind), and one blank column separates two blocks that stand — including
+   *  the header's own. This is the board's separator rule, spelled once. */
+  static #joined(sections: readonly (readonly string[])[]): readonly string[] {
+    return sections
+      .filter((section) => section.length > 0)
+      .flatMap((section, at) => (at === 0 ? section : [BLANK, ...section]));
   }
 
   /** The header — the command word and the tree's own identity. */
@@ -244,25 +281,18 @@ export class BoardView {
   }
 
   /** The tree fact block — occupancy, orphans, the two stop-word rows, the standing refusal. The
-   *  block is set off from the document rows by one blank column whenever it carries more
-   *  than the free occupancy sentence: a held or corrupt lock, a lock carrier whose record is
-   *  gone, an orphan, a stopped round or a standing refusal each open the block, so the
-   *  reader sees where the facts end. The depth is judged PER ROW, never per reader: the
-   *  occupancy row is a contract row (`in-flight:` prints at every depth), while the
-   *  observation rows below it are the fact block, which `brief` folds away. */
+   *  block is ONE section: its rows are not separated from each other, and the board's one block
+   *  join sets it off from its neighbours. The depth is judged PER ROW, never per reader: the
+   *  occupancy row is a contract row (`in-flight:` prints at every depth, here at `standard` and
+   *  `full` and in the contract rows at `brief`), while the observation rows below it are the
+   *  fact block, which `brief` folds away. */
   #factRows(value: BoardValue, display: BoardDisplay): readonly string[] {
+    // `brief` prints no fact block: the occupancy row it used to carry is a CONTRACT row there
+    // and stands with the other two, below the conclusion (§1.1's folded row family).
+    if (display.detail === "brief") return [];
     const rows: string[] = [];
-    const occupancy = value.rows.find((row) => row.kind === "in-flight");
-    if (occupancy !== undefined && occupancy.kind === "in-flight") {
-      rows.push(this.#inFlightRow(occupancy.state));
-    }
-    if (display.detail === "brief") return rows;
-    // A dead or live holder occupies the tree exactly like an orphan or a crash does, so it
-    // opens the block too — and so does a lock carrier whose record is gone: something claims
-    // the tree either way. Only the state with no holder and no carrier prints the free
-    // sentence inside the flow.
-    const held =
-      occupancy !== undefined && (occupancy.state.kind !== "absent" || occupancy.state.locked);
+    const occupancy = this.#occupancyOf(value);
+    if (occupancy !== null) rows.push(this.#inFlightRow(occupancy));
     const facts = value.facts;
     for (const orphan of facts.orphans) {
       const row = this.#words.boardWords().facts.orphan;
@@ -271,12 +301,62 @@ export class BoardView {
     rows.push(...this.#crashRows(value, "died"));
     rows.push(...this.#crashRows(value, "blocked"));
     rows.push(...this.#refusalRows(facts.refusal));
-    const more =
-      held ||
-      facts.orphans.length > 0 ||
-      facts.crashed.length > 0 ||
-      facts.refusal.kind !== "absent";
-    return more ? [...rows, BLANK] : rows;
+    return rows;
+  }
+
+  /** The tree's occupancy, when the carried rows hold one — the ONE read of that row, shared by
+   *  the fact block that opens with it and the contract rows that print it at `brief`. */
+  #occupancyOf(value: BoardValue): InFlightState | null {
+    const row = value.rows.find((entry) => entry.kind === "in-flight");
+    return row !== undefined && row.kind === "in-flight" ? row.state : null;
+  }
+
+  /** The conclusion segment — ONE line, two cells joined by the board's one separator: where the
+   *  tree stands (`current:`) and the blocking reading of the report row (`blockers:`). Every
+   *  depth prints it, so it is the first section below the header at `brief` and the section
+   *  between the fact block and the table elsewhere. */
+  #conclusionRows(value: BoardValue, shape: BoardShape): readonly string[] {
+    const words = this.#words.boardWords().conclusion;
+    const current = value.current ?? this.#absence();
+    const blockers = this.#reportBlockersOf(value, shape);
+    return [
+      `  ${words.current} ${current}${this.#words.capsuleSeparator()}${words.blockers} ${blockers}`,
+    ];
+  }
+
+  /** The conclusion's `blockers:` cell — the ONE selector's reading, in its three arms: a stuck
+   *  row's count (with that row's label when it is not the `current:` row), else the `current:`
+   *  row's own `blockers` cell, else the absence glyph. The stuck arm precedes the absence arm,
+   *  so a charter whose every phase is Done still reports its stuck `overall` row. */
+  #reportBlockersOf(value: BoardValue, shape: BoardShape): string {
+    const stuck = this.#reportStuckOf(value, shape);
+    if (stuck === null) return this.#currentCellOf(value, shape) ?? this.#absence();
+    const reading = this.#blockersReading(stuck.round.blockers) ?? "0";
+    if (stuck.label === value.current) return reading;
+    const attribution = this.#words.boardWords().conclusion.attribution;
+    return `${reading} ${attribution.replace("{row}", stuck.label)}`;
+  }
+
+  /** The `blockers` cell of the row `current:` names — the fallback arm of the selector, read off
+   *  the SAME cell the table prints for that row. Null when no row carries that label: the third
+   *  arm, where the conclusion prints the absence glyph and no `stuck:` section appears. */
+  #currentCellOf(value: BoardValue, shape: BoardShape): string | null {
+    const current = value.current;
+    if (current === null) return null;
+    if (shape === "program") {
+      const phase = (value.phases ?? []).find((row) => row.shortName === current);
+      if (phase !== undefined) return this.#phaseBlockersCell(phase);
+      // A `planned` row is registered with no document behind it: no round exists to count, so
+      // its cell is the absence glyph, exactly as the table prints it.
+      const planned = (value.registration?.planned ?? []).some((row) => row.id === current);
+      return planned ? this.#absence() : null;
+    }
+    for (const slot of this.#tableOrderOf(value)) {
+      if (slot.kind === "absent-wave") continue;
+      const cells = this.#tableCellsOf(slot, FOLDED_BOARD);
+      if (cells.label === current) return cells.blockers;
+    }
+    return null;
   }
 
   /** One stop-word family's row — the cells of exactly that family, each naming the row it
@@ -334,17 +414,24 @@ export class BoardView {
     ];
   }
 
-  /** The node board's own rows: every document line, every wave line, the branch row, the
-   *  artifact block, then the hop's two rows. The document, wave and branch rows are ONE table
-   *  — the six columns of §2.5 under the shared header — so they are assembled as cells in the
-   *  ONE ordered slot list's order (`#tableOrderOf`) and laid out once; the artifact block and
-   *  the route rows are not table rows. */
+  /** The node board's table region as separate blocks: the six-column table, the `stuck:`
+   *  section, then the artifact observation rows. `brief` keeps none of them — its row family
+   *  carries no table, no `stuck:` section and no artifact row. */
+  #nodeSections(value: BoardValue, display: BoardDisplay): readonly (readonly string[])[] {
+    if (display.detail === "brief") return [];
+    return [
+      this.#nodeRows(value, display),
+      this.#stuckRows(value, "node", display),
+      this.#artifactRows(value.observed, display),
+    ];
+  }
+
+  /** The node board's table itself: every document line, every wave line and the branch row as
+   *  ONE six-column block — the artifact block and the `stuck:` section are not table rows. */
   #nodeRows(value: BoardValue, display: BoardDisplay): readonly string[] {
-    const rows = this.#tableOrderOf(value).map((slot) => this.#tableCellsOf(slot, display));
-    const table = this.#tableBlock(rows, display);
-    const artifacts = this.#artifactRows(value.observed, display);
-    if (artifacts.length > 0) table.push(BLANK, ...artifacts);
-    return [...table, BLANK, ...this.#route.boardRows(this.#hopOf(value))];
+    return this.#tableBlock(
+      this.#tableOrderOf(value).map((slot) => this.#tableCellsOf(slot, display)),
+    );
   }
 
   /** The table's slots in the order the board prints them — every document line, every wave
@@ -393,38 +480,68 @@ export class BoardView {
     }
   }
 
-  /** The program board's own rows: the charter row and the phase rows laid out as ONE table
-   *  (they share the header's six columns), then the table's two tail lines, the program
-   *  seat's artifact block, and the program's terminal. The `brief` face prints neither the
-   *  table nor the `missing:` defect line — its row family keeps the counting line alone. */
-  #programRows(value: BoardValue, display: BoardDisplay): readonly string[] {
+  /** The program board's sections, in the board's ONE order: the phase table with its `missing:`
+   *  defect line, the counting line, the charter-unreadable note, the `stuck:` section, the
+   *  program seat's artifact rows, and the three contract rows. `brief` folds the table and the
+   *  `missing:` line; every other family keeps the place it has at `standard`. */
+  #programSections(value: BoardValue, display: BoardDisplay): readonly (readonly string[])[] {
     const charter = this.#charterRowOf(value);
     const registration = value.registration ?? null;
-    const rows: string[] = [];
-    if (display.detail !== "brief") {
-      rows.push(
-        ...this.#tableBlock(
-          [
-            ...(charter === null ? [] : [this.#docCellsOf(charter, display, false)]),
-            ...this.#registeredCells(value, registration),
-            ...this.#unregisteredCells(registration),
-          ],
-          display,
-        ),
-        ...this.#missingRows(registration),
-      );
-    }
-    rows.push(...this.#doneRows(registration));
-    const seat =
-      charter === null
+    const table: readonly string[] =
+      display.detail === "brief"
         ? []
-        : this.#artifactRows(
-            value.observed.filter((observation) => observation.line === charter.line),
-            display,
-          );
-    if (seat.length > 0) rows.push(BLANK, ...seat);
-    rows.push(BLANK, `  next:    ${this.#words.routeWord("done")}`);
-    return rows;
+        : [
+            ...this.#tableBlock([
+              ...(charter === null ? [] : [this.#docCellsOf(charter, display, false)]),
+              ...this.#registeredCells(value, registration),
+              ...this.#unregisteredCells(registration),
+            ]),
+            ...this.#missingRows(registration),
+          ];
+    return [
+      table,
+      this.#doneRows(registration),
+      this.#charterUnreadableRows(registration),
+      this.#stuckRows(value, "program", display),
+      this.#programArtifactRows(value, charter, display),
+      this.#programContractRows(value),
+    ];
+  }
+
+  /** The program seat's artifact rows — the charter's carrier sidecars, read in the program's
+   *  workspace, so a node board never reports another seat's files. */
+  #programArtifactRows(
+    value: BoardValue,
+    charter: Extract<BoardRow, { kind: "doc" }> | null,
+    display: BoardDisplay,
+  ): readonly string[] {
+    if (charter === null) return [];
+    return this.#artifactRows(
+      value.observed.filter((observation) => observation.line === charter.line),
+      display,
+    );
+  }
+
+  /** The three contract rows on the program board: the tree's holder sentence, then the
+   *  program's own terminal and its declared degradation. A program has no tree fact block, so
+   *  all three stand together — the same three rows, the same order, as the node board's. */
+  #programContractRows(value: BoardValue): readonly string[] {
+    const occupancy = this.#occupancyOf(value);
+    return [
+      ...(occupancy === null ? [] : [this.#inFlightRow(occupancy)]),
+      ...this.#route.programBoardRows(),
+    ];
+  }
+
+  /** The three contract rows on the node board — `in-flight:` · `next:` · `reason:`, at every
+   *  depth. At `standard` and `full` the occupancy row has already opened the fact block, so it
+   *  is not printed twice; at `brief`, where no fact block stands, it takes its place here. */
+  #contractRows(value: BoardValue, display: BoardDisplay): readonly string[] {
+    const occupancy = display.detail === "brief" ? this.#occupancyOf(value) : null;
+    return [
+      ...(occupancy === null ? [] : [this.#inFlightRow(occupancy)]),
+      ...this.#route.boardRows(this.#hopOf(value)),
+    ];
   }
 
   /** The program board's charter row — the ONE document line whose doc kind is `overall`,
@@ -777,6 +894,140 @@ export class BoardView {
     return { kind: "none", holdsRound };
   }
 
+  /** The `stuck:` section — the four branches of the ONE selection (the report row's last
+   *  round), each printing its own quantifier slot and nothing else: a review round its blocking
+   *  count and up to three continuation rows, a round a ruling stopped the ruling phrase (the
+   *  key is the END WORD, never the op), and a carrier that could not be read the unreadable
+   *  phrase with no continuation rows. Any other round prints no section at all: a recovered
+   *  tree keeps no stale block. `brief` carries no section — its row family keeps the
+   *  conclusion's one reading instead. */
+  #stuckRows(value: BoardValue, shape: BoardShape, display: BoardDisplay): readonly string[] {
+    if (display.detail === "brief") return [];
+    const stuck = this.#reportStuckOf(value, shape);
+    if (stuck === null) return [];
+    const words = this.#words.boardWords().stuck;
+    const round = stuck.round;
+    const line = words.line
+      .replace("{row}", stuck.label)
+      .replace("{op}", round.op)
+      .replace("{cycle}", String(round.cycle))
+      .replace("{quantifier}", this.#stuckQuantifierOf(round.blockers));
+    const head = `  ${words.label} ${line}`;
+    // The continuation rows belong to the review branch alone: the other two print a phrase in
+    // the quantifier slot and no rows beneath it. The carrier's own three-cell rows arrive
+    // already capped at three, so this face decides only which are printable.
+    return round.blockers.kind === "count"
+      ? [head, ...this.#continuationRows(round.blockerRows)]
+      : [head];
+  }
+
+  /** One round's quantifier slot — a count, the ruling phrase or the unreadable phrase. The
+   *  fourth state (`clear`) never reaches this face: a clear round is not the report row. */
+  #stuckQuantifierOf(blockers: BoardRound["blockers"]): string {
+    const words = this.#words.boardWords();
+    switch (blockers.kind) {
+      case "count":
+        return words.stuck.blockers.replace("{n}", String(blockers.n));
+      case "held":
+        return words.rulings;
+      case "unreadable":
+        return words.stuck.unreadable;
+      case "clear":
+        return "";
+    }
+  }
+
+  /** One `stuck:` line's continuation rows — the carrier's blocking findings in the carrier's own
+   *  order, two cells each: the position (the section, its line when the child wrote one) and the
+   *  summary. A finding with neither cell prints no row: an empty list marker would read as a
+   *  finding with no content. */
+  #continuationRows(rows: readonly BlockerRow[]): readonly string[] {
+    const words = this.#words.boardWords().stuck;
+    return rows.slice(0, CONTINUATION_LIMIT).flatMap((row) => {
+      const body = this.#continuationBody(row, words.position);
+      return body === "" ? [] : [`${words.continuation}${body}`];
+    });
+  }
+
+  /** One continuation row's body — the two cells with ONE space between them, and the half a row
+   *  does not carry dropped whole: no position prints the summary alone, no summary prints the
+   *  position alone (with no trailing space), neither prints nothing. */
+  #continuationBody(row: BlockerRow, position: string): string {
+    const at =
+      row.section === undefined
+        ? ""
+        : row.line === undefined
+          ? row.section
+          : position.replace("{section}", row.section).replace("{line}", String(row.line));
+    const summary = row.summary ?? "";
+    if (at === "" || summary === "") return at === "" ? summary : at;
+    return `${at} ${summary}`;
+  }
+
+  /** The report row's stuck arm — the ONE selector, one candidate set per board: the node board
+   *  takes its rows in display order (`overall → spec → plan → wave W1… → branch`) and the
+   *  program board takes the charter row first, then its registered phase rows in registration
+   *  order. Null when no row blocks, which is the selector's second arm. */
+  #reportStuckOf(value: BoardValue, shape: BoardShape): StuckRow | null {
+    return shape === "program" ? this.#programStuckOf(value) : this.#nodeStuckOf(value);
+  }
+
+  /** The node board's first stuck row, in the order the table prints the rows — a wave row is
+   *  in the candidate set (its carriers hold graded findings, and the table's own `blockers` cell
+   *  reads it), and so is the `overall` row `--spec <phase>` opens on. */
+  #nodeStuckOf(value: BoardValue): StuckRow | null {
+    for (const slot of this.#tableOrderOf(value)) {
+      if (slot.kind === "absent-wave") continue;
+      const last = this.#lastRoundOf(slot.row.rounds);
+      if (last === null || this.#blockersReading(last.blockers) === null) continue;
+      const label = slot.kind === "wave" ? slot.label : this.#labelOf(slot.line);
+      return { label, round: last };
+    }
+    return null;
+  }
+
+  /** The program board's first stuck row: the charter row (`overall`, which has no phase sub-row
+   *  and so stands as its own label), then the registered phase rows in registration order, each
+   *  handing its first stuck sub-row. An `unregistered` row is not in this candidate set — it
+   *  holds no `#` cell at all, so it never reaches `#orderedPhasesOf`. */
+  #programStuckOf(value: BoardValue): StuckRow | null {
+    const charter = this.#charterRowOf(value);
+    if (charter !== null) {
+      const last = this.#lastRoundOf(charter.rounds);
+      if (last !== null && this.#blockersReading(last.blockers) !== null) {
+        return { label: this.#words.boardWords().lines.overall, round: last };
+      }
+    }
+    for (const { phase, short } of this.#orderedPhasesOf(value)) {
+      const stuck = this.#firstStuckSubRow(phase);
+      if (stuck.kind === "stuck") {
+        return { label: `${short}/${stuck.subRow}`, round: stuck.round };
+      }
+    }
+    return null;
+  }
+
+  /** The phase rows the report-row search walks, in registration order — the ordinal the
+   *  registration table and the document index meet on, never the table's byte order. A phase
+   *  whose document paired with no registration row prints no phase row and has no place in this
+   *  order, so it is absent here too. */
+  #orderedPhasesOf(
+    value: BoardValue,
+  ): readonly { readonly phase: BoardPhase; readonly short: string }[] {
+    return (value.phases ?? [])
+      .flatMap((phase) => (phase.shortName === null ? [] : [{ phase, short: phase.shortName }]))
+      .sort((left, right) => Run.compareOrdinal(left.phase.ordinal, right.phase.ordinal));
+  }
+
+  /** The charter-unreadable note — the program board's ONE line when the registration table did
+   *  not read: no phase row exists there, so the table has no state column to print and this
+   *  sentence says why. It stands where a reader looks for the stuck point (after the table
+   *  region, before `stuck:`) and every depth prints it, `brief` included. */
+  #charterUnreadableRows(registration: BoardRegistration | null): readonly string[] {
+    const read = registration !== null && registration.done.kind !== "unreadable";
+    return read ? [] : [`  ${this.#words.boardWords().charterUnreadable}`];
+  }
+
   /** The table's `missing:` tail — one line per registration name the tree does not hold, in the
    *  registration's own order. A defect line outranks the counting line it precedes (§1.1). */
   #missingRows(registration: BoardRegistration | null): readonly string[] {
@@ -828,14 +1079,12 @@ export class BoardView {
     }
   }
 
-  /** THE table: the six column names (when the depth carries a table) and one line per row,
-   *  every cell padded to its column's widest value so a reader can compare two rows down a
-   *  column. The widths are the BLOCK's — a value wider than its column pushes the cells after
-   *  it, and no value is ever truncated. The last column is unpadded: trailing blanks are not a
-   *  cell. */
-  #tableBlock(rows: readonly RowCells[], display: BoardDisplay): string[] {
-    if (display.detail === "brief")
-      return rows.map((row) => this.#tableLine(BoardView.#cellsOf(row), []));
+  /** THE table: the six column names and one line per row, every cell padded to its column's
+   *  widest value so a reader can compare two rows down a column. The widths are the BLOCK's —
+   *  a value wider than its column pushes the cells after it, and no value is ever truncated.
+   *  The last column is unpadded: trailing blanks are not a cell. Both callers skip this block
+   *  at `brief` (that depth carries no table at all), so the head is unconditional here. */
+  #tableBlock(rows: readonly RowCells[]): string[] {
     const table = [this.#headerCells(), ...rows.map(BoardView.#cellsOf)];
     const widths = BoardView.#widthsOf(table);
     return table.map((line) => this.#tableLine(line, widths));

@@ -985,20 +985,25 @@ describe("the board", () => {
     expect(index("in-flight:")).toBeLessThan(index("orphan:"));
     expect(index("orphan:")).toBeLessThan(index(diedRow.label));
     expect(index(diedRow.label)).toBeLessThan(index("plan"));
-    // A fact block carrying MORE than the occupancy row is set off from the table by one blank
-    // column; the occupancy row alone shares the block with it. The table opens on its header
-    // row, so the document rows sit one line further down than the block's own rows.
+    // A fact block carrying MORE than the occupancy row is set off from the conclusion by one
+    // blank column; the occupancy row alone shares the block with it. The conclusion is the one
+    // section that follows the block, and the table opens on its header row below it, so the
+    // document rows sit two more lines down than the conclusion's own line.
     expect(rows[index(diedRow.label) + 1]).toBe("");
-    expect(cellsOf(rows[index(diedRow.label) + 2] ?? "")).toEqual(HEADER_CELLS);
-    expect(rows[index(diedRow.label) + 3]).toContain("plan");
+    expect(rows[index(diedRow.label) + 2]).toContain("current:");
+    expect(rows[index(diedRow.label) + 3]).toBe("");
+    expect(cellsOf(rows[index(diedRow.label) + 4] ?? "")).toEqual(HEADER_CELLS);
+    expect(rows[index(diedRow.label) + 5]).toContain("plan");
     const occupancyOnly = board.render(
       boardValue({
         rows: [{ kind: "in-flight", state: { kind: "absent", locked: false } }, docRow("plan")],
       }),
     );
     expect(occupancyOnly[2]).toContain("in-flight:");
-    expect(cellsOf(occupancyOnly[3] ?? "")).toEqual(HEADER_CELLS);
-    expect(occupancyOnly[4]).toContain("plan");
+    expect(occupancyOnly[3]).toBe("");
+    expect(occupancyOnly[4]).toContain("current:");
+    expect(cellsOf(occupancyOnly[6] ?? "")).toEqual(HEADER_CELLS);
+    expect(occupancyOnly[7]).toContain("plan");
   });
 
   it("splits the tree-level cells into the two families, each with its own word", () => {
@@ -1189,8 +1194,9 @@ describe("the board", () => {
     );
     expect(held[2]).toContain("in-flight: pid 42");
     expect(held[3]).toBe("");
-    expect(cellsOf(held[4] ?? "")).toEqual(HEADER_CELLS);
-    expect(held[5]).toContain("plan");
+    expect(held[4]).toContain("current:");
+    expect(cellsOf(held[6] ?? "")).toEqual(HEADER_CELLS);
+    expect(held[7]).toContain("plan");
     // A corrupt record with its lock left behind is the block's other holding shape.
     const corrupt = board.render(
       boardValue({
@@ -1199,7 +1205,7 @@ describe("the board", () => {
     );
     expect(corrupt[2]).toContain("in-flight:");
     expect(corrupt[3]).toBe("");
-    expect(corrupt[5]).toContain("plan");
+    expect(corrupt[7]).toContain("plan");
   });
 
   it("tells a standing carrier apart from no residue — two trees, two byte sets", () => {
@@ -1220,10 +1226,11 @@ describe("the board", () => {
     expect(carrier[2]).toBe(`  in-flight: ${words.inFlightAbsence(true)}`);
     expect(free[2]).toBe(`  in-flight: ${checked.free}`);
     // The residue opens the fact block exactly as a dead record does; the free row stays in
-    // the document flow.
+    // the document flow, one blank column ahead of the conclusion.
     expect(carrier[3]).toBe("");
-    expect(carrier[5]).toContain("plan");
-    expect(free[4]).toContain("plan");
+    expect(carrier[7]).toContain("plan");
+    expect(free[4]).toContain("current:");
+    expect(free[7]).toContain("plan");
   });
 
   it("prints no artifact row on a tree with no observation, at any depth", () => {
@@ -1388,14 +1395,18 @@ describe("the board", () => {
         registration: registrationOf({ done: { kind: "count", n: 2, latest: "P3" } }),
       }),
     );
-    // The table opens on the shared header — the same six names the node board eats — and the
-    // charter row is the first six-cell line under it. Its state cell is the absence glyph: a
-    // charter answers "how many rounds", not "how far did it get".
-    expect(cellsOf(rows[2] ?? "")).toEqual(HEADER_CELLS);
-    expect(cellsOf(rows[3] ?? "")).toEqual(["overall", "—", "v1.0", "review 1 ✓", "0", "0"]);
+    // The conclusion segment opens the body; the table then opens on the shared header — the
+    // same six names the node board eats — and the charter row is the first six-cell line under
+    // it. Its state cell is the absence glyph: a charter answers "how many rounds", not "how
+    // far did it get".
+    expect(rows[2]).toContain("current: —");
+    expect(rows[2]).toContain("blockers: 1 (P9/plan)");
+    const at = rows.findIndex((line) => cellsOf(line)[0] === "row");
+    expect(cellsOf(rows[at] ?? "")).toEqual(HEADER_CELLS);
+    expect(cellsOf(rows[at + 1] ?? "")).toEqual(["overall", "—", "v1.0", "review 1 ✓", "0", "0"]);
     // One column per fact: the third cell is the wave column in TASK counts, the round columns
     // are segmented per child line, and the blockers cell takes the first stuck child.
-    expect(cellsOf(rows[4] ?? "")).toEqual([
+    expect(cellsOf(rows[at + 2] ?? "")).toEqual([
       "P9",
       "✔/○",
       "wave 2/3",
@@ -1406,13 +1417,17 @@ describe("the board", () => {
     // The counting line names its latest Done row and prints no interval (the Done set may have
     // a hole, and `done 2 · P1…P3` would be read as three rows).
     expect(rows).toContain("  done 2 · latest P3");
-    // No tree fact block and no `reason:` row: the program's own terminal is its last contract
-    // row, and the legend closes the board.
+    // The program board carries no tree FACT block, but the three CONTRACT rows stand on it as
+    // they do on the node board — the holder sentence, the terminal and the declared `(none)`.
     const body = rows.join("\n");
-    expect(body).not.toContain("in-flight:");
+    expect(body).toContain("in-flight:");
     expect(body).toContain("next:    done");
-    expect(body).not.toContain("reason:");
+    expect(body).toContain("reason:  (none)");
+    expect(body).not.toContain("orphan:");
     expect(rows[rows.length - 1]).toBe(words.legendTail("board"));
+    // The `stuck:` section reads the SAME first stuck child the row's cell does, and names the
+    // phase AND the child line: on this board a bare `plan` would name no phase.
+    expect(body).toContain("stuck: P9/plan · review 3 · blockers 1");
   });
 
   it("folds the program board's table, header and `missing:` line on `brief`, and keeps the counting line", () => {
@@ -1924,7 +1939,12 @@ describe("the board", () => {
       )
       .filter(
         (row) =>
-          row.startsWith("  ") && !row.startsWith("  in-flight") && !row.startsWith("  next:"),
+          row.startsWith("  ") &&
+          !row.startsWith("  in-flight") &&
+          !row.startsWith("  next:") &&
+          // The conclusion segment is a section of its own, not a table row: its two cells are
+          // joined by the board's list separator and share none of the six column boundaries.
+          !row.startsWith("  current:"),
       );
     // The header is the block's first line and every row below it starts its cells at the same
     // columns — the vertical comparison §2.1 promises, judged on the bytes.
@@ -2153,6 +2173,525 @@ describe("the board", () => {
     const stated = regradeNote(1, ["the guard is\nsecond-order"]) ?? "";
     expect(stated).not.toContain("\n");
     expect(rowOf(stated)).toContain(`review 1 ✓ ${stated} ${tokens.notes} +1`);
+  });
+});
+
+describe("the board's `stuck:` section and conclusion", () => {
+  const board = new BoardView(words, route);
+
+  /** The tree's free occupancy row — every fixture below carries one, so the fact block and the
+   *  contract rows have the row they read. */
+  const occupancy = (): BoardRow => ({
+    kind: "in-flight",
+    state: { kind: "absent", locked: false },
+  });
+
+  /** A review round that blocks — the report row's first branch. */
+  const blocking = (
+    over: Partial<BoardRound> = {},
+    rows: BoardRound["blockerRows"] = [],
+  ): BoardRound =>
+    round({
+      op: "review",
+      cycle: 3,
+      passed: false,
+      findings: { kind: "count", n: 2 },
+      blockers: { kind: "count", n: 2 },
+      blockerRows: rows,
+      ...over,
+    });
+
+  /** The conclusion segment's bytes — the ONE line every depth prints. */
+  const conclusionOf = (rows: readonly string[]): string =>
+    rows.find((row) => row.startsWith("  current:")) ?? "";
+
+  /** One printed row's six cells, read back off its label. */
+  const rowCellsOf = (rows: readonly string[], label: string): readonly string[] =>
+    cellsOf(rows.find((row) => row.startsWith(`  ${label} `)) ?? "");
+
+  /** One board's last non-empty line — where the legend's position is judged. */
+  const tailOf = (rows: readonly string[]): string =>
+    [...rows].reverse().find((row) => row.trim() !== "") ?? "";
+
+  it("prints the review branch's count and its continuation rows, three at most", () => {
+    const findings: BoardRound["blockerRows"] = [
+      { section: "§4.1", line: 12, summary: "the count is derived twice" },
+      { summary: "no home for the phrase" },
+      { section: "§2.5" },
+      { section: "§9.9", line: 1, summary: "never printed" },
+    ];
+    const rows = board.render(
+      boardValue({
+        rows: [occupancy(), docRow("phase-spec", { rounds: [blocking({}, findings)] })],
+        current: "spec",
+      }),
+    );
+    expect(rows).toContain("  stuck: spec · review 3 · blockers 2");
+    // Two cells on one row, one space between them: the position carries its `:line` only when
+    // the child wrote a line, and a missing half drops WHOLE — no bare colon, no trailing space.
+    expect(rows).toContain("  - §4.1:12 the count is derived twice");
+    expect(rows).toContain("  - no home for the phrase");
+    expect(rows).toContain("  - §2.5");
+    expect(rows.filter((row) => row.startsWith("  - "))).toHaveLength(3);
+    expect(rows.join("\n")).not.toContain("never printed");
+    // The row's own column carries the SAME round's count: one number, two faces.
+    expect(rowCellsOf(rows, "spec")[5]).toBe("2");
+  });
+
+  it("drops the continuation row when neither cell is told", () => {
+    const rows = board.render(
+      boardValue({
+        rows: [
+          occupancy(),
+          docRow("phase-spec", { rounds: [blocking({}, [{}, { summary: "the one real cell" }])] }),
+        ],
+        current: "spec",
+      }),
+    );
+    expect(rows.filter((row) => row.startsWith("  - "))).toEqual(["  - the one real cell"]);
+  });
+
+  it("holds the ruling branch off the END WORD, never the op", () => {
+    const lines = (one: BoardRound): readonly string[] =>
+      board
+        .render(
+          boardValue({
+            rows: [occupancy(), docRow("plan", { rounds: [one] })],
+            current: "plan",
+          }),
+        )
+        .filter((row) => row.includes("stuck:") || row.startsWith("  current:"));
+    // A work round stopped by a ruling is a carrier too: the family is read off the stop word.
+    expect(
+      lines(round({ op: "implement", cycle: 2, passed: false, blockers: { kind: "held" } })),
+    ).toEqual([
+      "  current: plan · blockers: held by rulings",
+      "  stuck: plan · implement 2 · held by rulings",
+    ]);
+    expect(
+      lines(round({ op: "fix", cycle: 4, passed: false, blockers: { kind: "held" } })),
+    ).toContain("  stuck: plan · fix 4 · held by rulings");
+    // A REVIEW round can end in the same family — the quantifier slot swaps, the op stays.
+    const review = lines(
+      round({ op: "review", cycle: 1, passed: false, blockers: { kind: "held" } }),
+    );
+    expect(review).toContain("  stuck: plan · review 1 · held by rulings");
+    // No count and no continuation row: the carrier produces no findings on this branch.
+    expect(review.join("\n")).not.toContain("blockers 2");
+    expect(review.join("\n")).not.toContain("  - ");
+  });
+
+  it("treats an unreadable carrier as stuck, printing no continuation row", () => {
+    const rows = board.render(
+      boardValue({
+        rows: [
+          occupancy(),
+          docRow("plan", {
+            rounds: [
+              round({
+                op: "review",
+                passed: false,
+                findings: { kind: "unreadable" },
+                blockers: { kind: "unreadable" },
+              }),
+            ],
+          }),
+        ],
+        current: "plan",
+      }),
+    );
+    expect(rows).toContain("  stuck: plan · review 1 · carriers unreadable");
+    expect(rows.filter((row) => row.startsWith("  - "))).toHaveLength(0);
+    // `?` is a reading, not the absence glyph — the same round answers both faces.
+    expect(conclusionOf(rows)).toBe("  current: plan · blockers: ?");
+  });
+
+  it("clears the section when a later round passes — the selector reads the LAST round", () => {
+    const rows = board.render(
+      boardValue({
+        rows: [
+          occupancy(),
+          docRow("plan", {
+            rounds: [
+              round({ op: "implement", cycle: 1, passed: false, blockers: { kind: "held" } }),
+              round({ op: "review", cycle: 2 }),
+            ],
+          }),
+        ],
+        current: "plan",
+      }),
+    );
+    expect(rows.join("\n")).not.toContain("stuck:");
+    expect(conclusionOf(rows)).toBe("  current: plan · blockers: 0");
+  });
+
+  it("takes the node board's first stuck row in display order, a wave row included", () => {
+    const rows = board.render(
+      boardValue({
+        rows: [
+          occupancy(),
+          docRow("overall"),
+          docRow("phase-spec", { rounds: [round({ op: "review", cycle: 1 })] }),
+          docRow("plan"),
+          waveRow([1], false, true, [round({ op: "review", cycle: 1 })]),
+          waveRow([2], false, true),
+          waveRow([3], true, false, [blocking()]),
+          branchRow("open"),
+        ],
+        current: "plan",
+      }),
+    );
+    // A wave row carries its own rounds, so it is a candidate; the healthy rows above it are not.
+    expect(rows).toContain("  stuck: wave W3 · review 3 · blockers 2");
+    expect(rowCellsOf(rows, "wave W3")[5]).toBe("2");
+    expect(conclusionOf(rows)).toBe("  current: plan · blockers: 2 (wave W3)");
+  });
+
+  it("never falls back to `current:` when a LATER phase row is the one stuck", () => {
+    const healthy = programPhase({
+      shortName: "P54",
+      ordinal: [54],
+      cells: [{ key: "plan", rounds: [round({ op: "review", cycle: 1 })] }],
+    });
+    const stuck = programPhase({
+      shortName: "P55",
+      ordinal: [55],
+      cells: [{ key: "plan", rounds: [blocking()] }],
+    });
+    const rows = board.renderProgram(programValue({ phases: [healthy, stuck], current: "P54" }));
+    expect(rows).toContain("  stuck: P55/plan · review 3 · blockers 2");
+    expect(conclusionOf(rows)).toBe("  current: P54 · blockers: 2 (P55/plan)");
+  });
+
+  it("reports an `overall` row stuck while the read document is healthy — both boards", () => {
+    const node = board.render(
+      boardValue({
+        rows: [
+          occupancy(),
+          docRow("overall", { rounds: [blocking()] }),
+          docRow("phase-spec", { rounds: [round({ op: "review", cycle: 2 })] }),
+          docRow("plan"),
+        ],
+        current: "spec",
+      }),
+    );
+    expect(node).toContain("  stuck: overall · review 3 · blockers 2");
+    expect(rowCellsOf(node, "overall")[5]).toBe("2");
+    expect(rowCellsOf(node, "spec")[5]).toBe("0");
+    expect(conclusionOf(node)).toBe("  current: spec · blockers: 2 (overall)");
+    // The program board's candidate set opens with the same row, and its label has no phase
+    // child to name: it is `overall`, exactly as on the node board.
+    const program = board.renderProgram(
+      programValue({
+        rows: [occupancy(), docRow("overall", { rounds: [blocking()] })],
+        phases: [
+          programPhase({
+            shortName: "P54",
+            ordinal: [54],
+            cells: [{ key: "plan", rounds: [round({ op: "review", cycle: 1 })] }],
+          }),
+        ],
+        current: "P54",
+      }),
+    );
+    expect(program).toContain("  stuck: overall · review 3 · blockers 2");
+    expect(conclusionOf(program)).toBe("  current: P54 · blockers: 2 (overall)");
+  });
+
+  it("prints the stuck `overall` row when every phase is Done — the first arm over the third", () => {
+    const rows = board.renderProgram(
+      programValue({
+        rows: [occupancy(), docRow("overall", { rounds: [blocking()] })],
+        phases: [
+          programPhase({
+            shortName: "P54",
+            ordinal: [54],
+            done: true,
+            status: { design: ["done"], plan: ["done"] },
+          }),
+        ],
+        registration: registrationOf({ done: { kind: "count", n: 1, latest: "P54" } }),
+        current: null,
+      }),
+    );
+    expect(conclusionOf(rows)).toBe("  current: — · blockers: 2 (overall)");
+    expect(rows).toContain("  stuck: overall · review 3 · blockers 2");
+    expect(rows.join("\n")).not.toContain("blockers: —");
+    expect(rows.join("\n")).not.toContain("blockers: 0");
+  });
+
+  it("prints `current: — · blockers: —` when no row is current and none is stuck", () => {
+    const docRel = "docs/kairos/specs/2026-01-01-x-p56-design.md";
+    const rows = board.renderProgram(
+      programValue({
+        phases: [
+          programPhase({
+            shortName: "P54",
+            ordinal: [54],
+            done: true,
+            status: { design: ["done"], plan: ["done"] },
+          }),
+        ],
+        registration: registrationOf({
+          done: { kind: "count", n: 1, latest: "P54" },
+          unregistered: [{ rel: docRel as unknown as RepoPath }],
+        }),
+        current: null,
+      }),
+    );
+    expect(conclusionOf(rows)).toBe("  current: — · blockers: —");
+    expect(rows.join("\n")).not.toContain("stuck:");
+    expect(rows.join("\n")).not.toContain("blockers: 0");
+    // The `unregistered` row prints its own `rel` in the table and nowhere else.
+    expect(conclusionOf(rows)).not.toContain("2026-01-01-x-p56-design");
+    expect(rows.join("\n")).toContain(docRel);
+  });
+
+  it("keeps an `unregistered` row out of the report-row set — its cell stays `—`", () => {
+    const docRel = "docs/kairos/specs/2026-01-01-x-p56-design.md";
+    const registered = programPhase({
+      shortName: "P54",
+      ordinal: [54],
+      cells: [{ key: "plan", rounds: [round({ op: "review", cycle: 1 })] }],
+    });
+    // The excluded row carries the only blocking round on this board; its `findings` are zero so
+    // the count cannot reach a cell from the other side either.
+    const unregistered = programPhase({
+      shortName: null,
+      ordinal: null,
+      cells: [
+        {
+          key: "plan",
+          rounds: [blocking({ findings: { kind: "count", n: 0 } }, [{ summary: "x" }])],
+        },
+      ],
+    });
+    const rows = board.renderProgram(
+      programValue({
+        phases: [registered, unregistered],
+        registration: registrationOf({ unregistered: [{ rel: docRel as unknown as RepoPath }] }),
+        current: "P54",
+      }),
+    );
+    // The row's state cell stays empty (there is no cell to read), so it reads back as five
+    // cells: the `rel`, then four absence glyphs.
+    expect(cellsOf(rows.find((row) => row.includes(docRel)) ?? "").slice(1)).toEqual([
+      "—",
+      "—",
+      "—",
+      "—",
+    ]);
+    expect(rows.join("\n")).not.toContain("stuck:");
+    expect(conclusionOf(rows)).toBe("  current: P54 · blockers: 0");
+    // The exclusion is a decision, not a consequence of the row holding no round: the count it
+    // carries appears on NO face of this board.
+    expect(rows.join("\n")).not.toMatch(/\b2\b/);
+  });
+
+  it("reads `current:` off the value, and keeps both cells on ONE line", () => {
+    const rows = [
+      occupancy(),
+      docRow("phase-spec", { rounds: [round({ op: "review", cycle: 1 })] }),
+      docRow("plan"),
+    ];
+    // The same rows, two targets: `current:` is the value's, never a guess off the printed rows.
+    const spec = board.render(boardValue({ rows, current: "spec" }));
+    const plan = board.render(boardValue({ rows, current: "plan" }));
+    expect(conclusionOf(spec)).toBe("  current: spec · blockers: 0");
+    // A row with no round answers the absence glyph — `0` is the read-and-zero byte alone.
+    expect(conclusionOf(plan)).toBe("  current: plan · blockers: —");
+    expect(conclusionOf(spec)).toBe(
+      `  ${WORDS.board.conclusion.current} spec${words.capsuleSeparator()}${WORDS.board.conclusion.blockers} 0`,
+    );
+    expect(
+      spec.filter(
+        (row) =>
+          row.startsWith("  current:") ||
+          row.startsWith("  blockers:") ||
+          row.startsWith("  next:"),
+      ).length,
+    ).toBe(2);
+  });
+
+  it("places the conclusion first below the header at `brief`, between the fact block and the table at `standard`", () => {
+    const value = boardValue({
+      rows: [occupancy(), docRow("plan", { rounds: [round({ op: "review", cycle: 1 })] })],
+      facts: { ...NO_FACTS, orphans: ["draft.json"] },
+      current: "plan",
+    });
+    const brief = board.render(value, { detail: "brief" });
+    expect(brief.slice(1).find((row) => row.trim() !== "")).toBe("  current: plan · blockers: 0");
+    const standard = board.render(value);
+    const at = standard.findIndex((row) => row.startsWith("  current:"));
+    // One blank column is the board's separator between sections: the fact block's last row sits
+    // above it, the table's head below it.
+    expect(standard[at - 1]).toBe("");
+    expect(standard[at - 2]).toContain("orphan: draft.json");
+    expect(standard[at + 1]).toBe("");
+    expect(cellsOf(standard[at + 2] ?? "")).toEqual(HEADER_CELLS);
+  });
+
+  it("stands the `stuck:` section after the table and before the artifact rows", () => {
+    const rows = board.render(
+      boardValue({
+        rows: [occupancy(), docRow("plan", { rounds: [blocking()] })],
+        observed: [
+          observation({
+            kind: "misplaced",
+            path: rel(".kairos/cdd/p9/plan-review-1.c1.rulings.md"),
+            names: [rel(".kairos/cdd/p9/plan-review-1-a1.c1.rulings.md")],
+          }),
+        ],
+        current: "plan",
+      }),
+    );
+    const index = (needle: string): number => rows.findIndex((row) => row.includes(needle));
+    expect(index("stuck:")).toBeGreaterThan(index("branch"));
+    expect(index("stuck:")).toBeLessThan(index("art:"));
+    expect(index("next:")).toBeGreaterThan(index("art:"));
+    // `brief` prints no `stuck:` section at all — the conclusion's one reading answers instead.
+    const brief = board
+      .render(boardValue({ rows: [occupancy(), docRow("plan", { rounds: [blocking()] })] }), {
+        detail: "brief",
+      })
+      .join("\n");
+    expect(brief).not.toContain("stuck:");
+    expect(brief).toContain("blockers: 2");
+  });
+
+  it("closes the board on the legend at `standard` and `full`, and prints none at `brief`", () => {
+    const node = boardValue({ rows: [occupancy(), docRow("plan")], current: "plan" });
+    for (const detail of ["standard", "full"] as const) {
+      expect(tailOf(board.render(node, { detail })).startsWith("progress:"), detail).toBe(true);
+      expect(tailOf(board.renderProgram(programValue(), { detail })).startsWith("progress:")).toBe(
+        true,
+      );
+    }
+    expect(board.render(node, { detail: "brief" }).join("\n")).not.toContain("progress:");
+    expect(board.renderProgram(programValue(), { detail: "brief" }).join("\n")).not.toContain(
+      "progress:",
+    );
+  });
+
+  it("prints the folded row set at `brief` — both boards", () => {
+    const node = board.render(
+      boardValue({
+        rows: [
+          occupancy(),
+          { kind: "next", hop: FIX_HOP },
+          docRow("plan", { rounds: [blocking()] }),
+        ],
+        facts: { ...NO_FACTS, orphans: ["draft.json"] },
+        observed: [
+          observation({ kind: "ok", path: rel(".kairos/cdd/p9/plan-review-1.c1.rulings.json") }),
+        ],
+        current: "plan",
+      }),
+      { detail: "brief" },
+    );
+    expect(node[0]).toBe("cdd board: p9");
+    expect(node[2]).toBe("  current: plan · blockers: 2");
+    const nodeBody = node.join("\n");
+    for (const folded of ["version/tasks/wave", "stuck:", "art:", "orphan:", "notes:"])
+      expect(nodeBody, folded).not.toContain(folded);
+    for (const row of ["in-flight:", "next:", "reason:"]) {
+      expect(
+        node.filter((line) => line.startsWith(`  ${row}`)),
+        row,
+      ).toHaveLength(1);
+    }
+    // The node board prints no `done` line: its row set has no charter registration in it.
+    expect(nodeBody).not.toContain("done");
+
+    const program = board.renderProgram(
+      programValue({
+        phases: [
+          programPhase({
+            shortName: "P54",
+            ordinal: [54],
+            cells: [{ key: "plan", rounds: [blocking()] }],
+          }),
+        ],
+        registration: registrationOf({
+          done: { kind: "count", n: 1, latest: "P53" },
+          missing: [
+            {
+              id: "P53",
+              file: "2026-01-01-p53-design.md",
+              status: { design: ["done"], plan: ["pending"] },
+            },
+          ],
+        }),
+        current: "P54",
+      }),
+      { detail: "brief" },
+    );
+    expect(program[2]).toContain("current: P54");
+    const programBody = program.join("\n");
+    expect(programBody).toContain("done 1 · latest P53");
+    for (const folded of ["version/tasks/wave", "missing:", "stuck:", "art:"])
+      expect(programBody, folded).not.toContain(folded);
+    for (const row of ["in-flight:", "next:    done", "reason:  (none)"]) {
+      expect(
+        program.filter((line) => line.startsWith(`  ${row}`)),
+        row,
+      ).toHaveLength(1);
+    }
+  });
+
+  it("answers an unreadable charter table with one note line, no state column and `done —`", () => {
+    const rows = board.renderProgram(
+      programValue({
+        // A document that paired with no registration row: the table prints no phase row at all.
+        phases: [
+          programPhase({ shortName: null, ordinal: null, status: { design: [], plan: [] } }),
+        ],
+        registration: registrationOf({ done: { kind: "unreadable" } }),
+        current: null,
+      }),
+    );
+    const body = rows.join("\n");
+    const note = rows.findIndex((row) => row.startsWith("  phases: unreadable"));
+    expect(note).toBeGreaterThan(-1);
+    expect(rows[note]).toBe(`  ${WORDS.board.charterUnreadable}`);
+    // The counting line degrades to the same absent byte, and `done 0` never appears.
+    expect(body).toContain("done —");
+    expect(body).not.toContain("done 0");
+    // Zero phase rows: `?` never forms a state column, and the `unregistered` family is silent.
+    expect(phaseCellsOf(rows)).toHaveLength(0);
+    expect(body).not.toContain("unregistered");
+    expect(conclusionOf(rows)).toBe("  current: — · blockers: —");
+    // Its place is the `stuck:` slot: after the table region, before the contract rows.
+    expect(rows.findIndex((row) => row.startsWith("  done "))).toBeLessThan(note);
+    expect(rows.findIndex((row) => row.startsWith("  in-flight:"))).toBeGreaterThan(note);
+  });
+
+  it("reads the SAME first stuck child in the cell and in the section", () => {
+    const phase = programPhase({
+      cells: [
+        {
+          key: "spec",
+          rounds: [
+            round({
+              op: "review",
+              passed: false,
+              findings: { kind: "unreadable" },
+              blockers: { kind: "unreadable" },
+            }),
+          ],
+        },
+        // A LATER child blocking: the earlier unreadable one outranks it, and its count is printed
+        // on no face of this board.
+        { key: "plan", rounds: [blocking({ findings: { kind: "count", n: 0 } })] },
+      ],
+    });
+    const rows = board.renderProgram(programValue({ phases: [phase], current: "P9" }));
+    expect(phaseCellsOf(rows)[0]?.[5]).toBe("?");
+    expect(rows).toContain("  stuck: P9/spec · review 1 · carriers unreadable");
+    // The report row is the stuck CHILD line, not the phase row `current:` names — so the
+    // reading says whose it is.
+    expect(conclusionOf(rows)).toBe("  current: P9 · blockers: ? (P9/spec)");
+    expect(rows.join("\n")).not.toMatch(/\b2\b/);
   });
 });
 

@@ -329,12 +329,38 @@ describe("one spelling only", () => {
   });
 
   it("spells the conclusion segment's two cells and the two absence glyphs apart", () => {
-    expect(WORDS.board.conclusion).toEqual({ current: "current:", blockers: "blockers:" });
+    expect(WORDS.board.conclusion).toEqual({
+      current: "current:",
+      blockers: "blockers:",
+      attribution: "({row})",
+    });
     // `blockers:` and the column's `blockers` are one word for one fact, one colon apart.
     expect(WORDS.board.conclusion.blockers).toBe(`${WORDS.board.program.columns.blockers}:`);
+    // The attribution is a SHELL, not a word: the row label rides in its one placeholder.
+    expect(WORDS.board.conclusion.attribution.replace("{row}", "overall")).toBe("(overall)");
     // Two conclusions, two glyphs: unread is not absent.
     expect(WORDS.board.absence).toEqual({ unreadable: "?", none: "—" });
     expect(WORDS.board.absence.unreadable).not.toBe(WORDS.board.absence.none);
+  });
+
+  it("spells the `stuck:` section's four branches off ONE line", () => {
+    const stuck = WORDS.board.stuck;
+    // One line shell carries the row, the round's coordinate and the quantifier slot; the four
+    // branches fill that slot alone — a count, a ruling, an unreadable carrier.
+    expect(stuck.label).toBe("stuck:");
+    expect(stuck.line).toBe("{row} · {op} {cycle} · {quantifier}");
+    expect(stuck.blockers).toBe("blockers {n}");
+    expect(stuck.blockers.replace("{n}", "2")).toBe("blockers 2");
+    expect(stuck.unreadable).toBe("carriers unreadable");
+    // The ruling branch reuses the `blockers` column's ONE phrase: on one diagram the two faces
+    // print the same word, so a second spelling here would be a second source.
+    expect(WORDS.board.rulings).toBe("held by rulings");
+    // The continuation row's two cells: the list marker, and a position whose colon belongs to
+    // the line alone.
+    expect(stuck.continuation).toBe("  - ");
+    expect(stuck.position.replace("{section}", "§4.1").replace("{line}", "12")).toBe("§4.1:12");
+    // The charter-unreadable note is one sentence, and it says WHY the slot is empty.
+    expect(WORDS.board.charterUnreadable.startsWith("phases: unreadable")).toBe(true);
   });
 
   it("gives every interruption word one sentence, and the two ruling words none", () => {

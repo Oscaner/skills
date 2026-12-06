@@ -507,7 +507,7 @@ packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
 ### Task 10: skill 三处 · 冻结、差的落点与差归谁判
 
 #### Objective
-把规格 §5 的判据落到三个 skill 上，并把**实施线的写面**落进派发模板：`cdd-docs-review` 的 `plan` 支按冻结切两刀（未派发按今天的树判、已冻结按交付那一刻判），`cdd-plan` 写明冻结点与「差记在记录里」的形态，`cdd-dev` 写明「现在的差归波次评审」；并且**三处壳的 `capability: may.amend` 按模式与目标取值** —— 文档线的轮 = `content`（只对它的目标文档），实施线的轮 = `code`（文档面只读，无例外），需要改文档的发现以 `needs-document-edit` 交出（§5.6）。
+把规格 §5 的判据落到三个 skill 上，并把**实施线的写面**落进派发模板：`cdd-docs-review` 的 `plan` 支按冻结切两刀（未派发按今天的树判、已冻结按交付那一刻判），`cdd-plan` 写明冻结点与「差记在记录里」的形态，`cdd-dev` 写明「现在的差归波次评审」；并且**三处壳的 `capability: may.amend` 按模式与目标取值** —— 文档线的轮 = `content`（只对它的目标文档），实施线的轮 = `code`（文档面只读，无例外），需要改文档的发现以 `needs-document-edit` 交出（§5.4）。
 
 #### Files
 packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-dev/SKILL.md · packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
@@ -518,7 +518,8 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 - 规格 §5.2 — 冻结块不接受任何编辑（含追加）；差记在相位记录里一行（`delivered-as:` / `planned:` / `built:`），`records/` 不在文档世界 ⇒ 不移动任何摘要；落在冻结块上的 finding 只有两种处置，外加用户裁定重划的例外
 - 规格 §5.4 — 未派发的任务块按今天的树判；已冻结的任务块按交付那一刻判；现在的差归波次评审
 - 规格 §5.4 — 实施线的写面：代码与就地测试；文档面只读、无例外；`needs-document-edit` 的去向；`may.amend` 按模式与目标取值
-- 规格 §5.1 — 冻结点（波闭合那一刻）与「未派发仍可修正」
+- 规格 §5.1 — 冻结点（波闭合那一刻）与「未派发仍可修正」；冻结面是整个 `### Task` 块，保留节的成员只读 `TaskBlockGrammar.RESERVED`（不另列名单）
+- 规格 验收「事实 · 实施线写面」·「事实 · 文档面的校准」③ — 实施轮交回的 findings 载体里 `fix` 那一格逐字为 `needs-document-edit`（不新增字段），而那一轮文档面零改动；引擎侧 `surface/render/templates.ts#DOCUMENT_CRITERIA` 的指针句在场、`carries the shared severity calibration` 零出现
 
 **树上符号（不进入 `U`）**
 
@@ -526,7 +527,7 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 - `packages/kairos/skills/cdd-plan/SKILL.md` —— 计划的 appending-work 与 write authority 段
 
 #### Produces
-`plan` 支有一条按冻结切的判据（两类判据各自的问句），并点名「差记在记录里、冻结块不接受任何编辑」；`cdd-plan` 写明冻结时点与「差记在记录里」的形态；`cdd-dev` 写明波次评审判「交付是否满足冻结块」而计划线的修复轮不吸收差。
+`plan` 支有一条按冻结切的判据（两类判据各自的问句），并点名「差记在记录里、冻结块不接受任何编辑」；`cdd-plan` 写明冻结时点与「差记在记录里」的形态，且它的 write authority 句收成**保留节全集**（成员读 `TaskBlockGrammar.RESERVED`，不另列名单）；`cdd-dev` 写明波次评审判「交付是否满足冻结块」而计划线的修复轮不吸收差，并写明 `needs-document-edit` 这个载体取值与编排者按它攒批的一句；文档面 shell 的 `**Criteria — <type>:**` 那一行在本任务里改成指针（同波的 Task 12 只改 procedure 一侧，两个文件因此各只有一个写者）。
 
 #### Steps
 - `branches/plan.md` 的判据家族加一条 `Frozen blocks — the difference is the yardstick`，并按冻结切两刀 — checkable: 文件里两类判据各自的问句可逐句读出，且没有一条要求把已冻结块改成交付的样子
@@ -534,10 +535,13 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 - `cdd-dev/SKILL.md` 的 `NEXT-LOOP` 补一句「差归波次评审」 — checkable: 该节出现一句点名波次评审判差的句子
 - 三处壳的 `capability` 行按模式与目标取值：implement 与 fix 的壳改成 `may.amend = code`（文档面只读），文档线的壳保留 `content` 且写明「只对你自己的目标文档」，目标文档带已冻结块时按 T9 交出的块号收窄成 `content except blocks {<块号>}` — checkable: 三处壳的字节断言各一条，文档线那一处另有一条带冻结块的臂判 `content except blocks {<块号>}` 逐字；实施轮的 prompt 里不出现「可改计划」的授权句（零出现臂）
 - `cdd-spec-writer` 与 `cdd-plan` 的 I2 补「一轮修复的终态」（文档按申报的裁定数改了 · 树干净 · 有提交；`doc: +0/−0` 与 `fixed N>0` 同现是落差指纹） — checkable: 两处各出现那一句
+- `cdd-plan/SKILL.md` 的 write authority 句（`cdd-plan` 的两节里各有一处枚举）从三节改成**保留节全集**：枚举的成员从 `docs/grammar/task-blocks.ts#TaskBlockGrammar.RESERVED` 读，不另列名单（`#### Objective` / `#### Steps` / `#### Acceptance` 三节是那份纪律的旧写法）— checkable: 该句点名保留节全集而不再只点名三节（`#### Files` / `#### Consumes` / `#### Produces` / `#### DependsOn` 同在枚举之内，旧的三节枚举零出现）
+- `cdd-dev/SKILL.md` 的 findings 载体说明里列出 `fix` 那一格的取值 `needs-document-edit`（不新增字段），`NEXT-LOOP` 一句写明编排者按这个值攒批、交给该文档自己的线重新记账一次 — checkable: 载体里某一条的 `fix` 逐字为 `needs-document-edit`，且那一轮文档面零改动（`touchedDoc` 交空）
+- 文档面 shell 的那一行改成指针：`surface/render/templates.ts#DOCUMENT_CRITERIA`（四个文档面 shell 共用的那一份）换成「这一类型的判据与校准住 procedure 为该类型的那一份」的指针句，`criteria.ts#SEVERITY_RUBRIC` 只留在代码面的两个 shell；它的 band 断言同一波在 `render.test.ts` 重锚 — checkable: `render.test.ts` 判四个文档面 shell 里 `Calibrate findings by real severity` 零出现、代码面两个 shell 仍在；`templates.ts` 的 `DOCUMENT_CRITERIA` 是指针、`carries the shared severity calibration` 零出现（这一行与 Task 12 属同一波，`templates.ts` 与 `render.test.ts` 两个文件在本波只有一个写者）
 - 三处都不引入程序史、相位号与引擎内部符号 — checkable: 既有 `grep-sweep-regression` 与 `skill-anatomy` 全绿
 
 #### Acceptance
-三个 skill 各自带一条可读的判据；`plan` 支的两类判据不重复陈述同一件事；三处壳的 `may.amend` 按模式取值且实施轮零出现「可改计划」的授权句。
+三个 skill 各自带一条可读的判据；`plan` 支的两类判据不重复陈述同一件事；`cdd-plan` 的 write authority 句按保留节全集枚举（成员读 `TaskBlockGrammar.RESERVED`），三处的旧枚举零出现；`cdd-dev` 的载体说明含 `needs-document-edit` 这个取值、`NEXT-LOOP` 写明攒批；文档面的 `**Criteria —**` 那一行是同波交付的指针（`templates.ts` 与 `render.test.ts` 在本波只有一个写者，Task 12 只改 procedure 一侧）；三处壳的 `may.amend` 按模式取值且实施轮零出现「可改计划」的授权句。
 
 #### DependsOn
 9

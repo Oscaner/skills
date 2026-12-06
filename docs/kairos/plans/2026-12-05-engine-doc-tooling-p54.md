@@ -723,7 +723,7 @@ packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surfa
 ### Task 15: 引擎 · 路径的基一通到底
 
 #### Objective
-凡带着路径跨过引擎边界的地方，给的都必须是**仓库相对坐标**：`## Round context` 的输入格与输出格、`WORKSPACE_DIR`、载体里的路径字段、台账坐标、引擎自产的 report / evidence / log / handoff、提示正文里点名的相对地点，以及命令行上收路径的每一个旗标。今天这一页是「输入格是路径、两个输出格是裸文件名」，而裸名不是更短的写法、是另一个基 —— 子轮按 cwd 解析它，载体落在仓库根，引擎却读 `<WORKSPACE_DIR>/<name>`，于是同一个机制在一夜里出三次形态不同的错（`UNREAD` 一次、脏树两次）。这一格不是孤例而是**一整类**，所以本任务交付的是「一条基 + 一张清单 + 一组从真面走的臂」，不是两行补丁。
+凡带着路径跨过引擎边界的地方，给的都必须是**仓库相对坐标**：`## Round context` 的输入格与输出格、`WORKSPACE_DIR`、载体里的路径字段、台账坐标、引擎自产的 report / evidence / log / handoff、提示正文里点名的相对地点，以及命令行上收路径的每一个旗标（树上是 `--plan` · `--spec` · `--reviews`；`--tasks` 收的是任务号、`--overall` 是 `--spec` 的目标值、rulings 是 round context 的格，三者都不是路径旗标）。今天这一页是「输入格是路径、两个输出格是裸文件名」，而裸名不是更短的写法、是另一个基 —— 子轮按 cwd 解析它，载体落在仓库根，引擎却读 `<WORKSPACE_DIR>/<name>`，于是同一个机制在一夜里出三次形态不同的错（`UNREAD` 一次、脏树两次）。这一格不是孤例而是**一整类**，所以本任务交付的是「一条基 + 一张清单 + 一组从真面走的臂」，不是两行补丁。
 
 #### Files
 packages/cdd-engine/src/run/advance/reads.ts（`AdvanceReads.#sceneOf` 的两个输出格） · packages/cdd-engine/src/run/dispatch/values.ts（路径格的折叠面） · packages/cdd-engine/src/surface/commands/declare.ts（收路径的旗标声明面，只读审计） · packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts

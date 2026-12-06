@@ -790,19 +790,22 @@ describe("the phase table's difference set", () => {
     expect(rowOf(rows, "P6")[1]).toBe("✔✔/○");
   });
 
-  it("prints no phase row for a hotfix Done row with no document — and still counts it", () => {
+  it("prints no phase row for a hotfix Done row with no document — and counts no step", () => {
     // ⑮ at the byte face: the row is a delivery (no document, nothing to pair with), so the
     // registration value arrives with no `planned` and no `missing` entry. The table therefore
-    // prints no row for it — a phase whose only closure is a hotfix delivery is not `planned` —
-    // while the counting line still counts the closed step.
+    // prints no row for it — a phase whose only closure is a hotfix delivery is not `planned`.
+    // The counting line reads `0` for this shape, and that reading is the producing layer's,
+    // not this fixture's: `Run.#isDone` folds BOTH cells, so one Done cell beside one
+    // `[Pending]` is no Done row at all (`src/__tests__/phase-order.test.ts` arms that fold).
+    // This arm hands the board the registration the producer would hand it.
     const rows = programBoard(
       programValue({
-        registration: registrationOf({ done: { kind: "count", n: 1, latest: "P3" } }),
+        registration: registrationOf({ done: { kind: "count", n: 0 } }),
       }),
     );
     expect(phaseRows(rows)).toEqual([]);
     expect(rows.filter((row) => row.startsWith("  missing:"))).toEqual([]);
-    expect(rows).toContain("  done 1 · latest P3");
+    expect(rows).toContain("  done 0");
     // No row also means no absence glyph: `○/○` is a `planned` row's status cell and there is
     // no `planned` row here.
     expect(rows.join("\n")).not.toContain("○/○");

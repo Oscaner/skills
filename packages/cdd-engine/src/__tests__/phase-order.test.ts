@@ -441,7 +441,9 @@ describe("the three absence readings under their one precondition", () => {
     expect(delivered.missing).toEqual([]);
     expect(delivered.unregistered).toEqual([]);
     // The counting line counts no half-closed row (Done is the two-cell fold), and it does not
-    // turn the delivery into an absence either: it reads a bare zero, not `unreadable`.
+    // turn the delivery into an absence either: it reads a bare zero, not `unreadable`. The
+    // board's byte face (§ the hotfix-Done arm in `surface/render/__tests__/board-facts.test.ts`)
+    // is handed this same zero — it prints the count, never a second answer for this shape.
     expect(delivered.done).toEqual({ kind: "count", n: 0 });
     // The neighbour differs in ONE cell: the same row with its design cell back at `[Pending]`
     // has written nothing at all, so it IS `planned`.

@@ -12,7 +12,7 @@ base: develop
 - **三行契约面的形状不动**：`in-flight:` · `next:` · `reason:` 各自保持「前缀一词 + 一行」；`next:` 与 `reason:` 的取值不换（它们是引擎的 route 词与理由词），`in-flight:` 是持有者句，句内单元可增删。
 - **显示面只新增一个旗标**：`--detail`（`brief` / `standard` / `full`，默认 `standard`）；`--notes` 与 `--artifacts` 从其声明面退役并并入 `full`。`--plan` / `--spec` 不动。
 - **一条事实一个来源**：相位状态读章程 `## Phase inventory` 的两格，相位短名读同一行的 `#` 格；`findings` 的名字只住 words 层；不保留任何第二份派生。
-- **零新门、零新文档字段**：本相位不新增机械门，也不给 spec / plan 加字段；判据只落在渲染与既有断言上。
+- **新增的机械门只有一条，且仅此一条**：冻结门（`plan-freeze`）—— 它判块级字节（任务块的行区间 × 波的历史读数），是**结构判**、不判散文（D101 的语义：机械只判结构）。其余「零新门、零新文档字段」不变：不给 spec / plan 加字段，判据只落在渲染与既有断言上。
 - **引擎输出英文**：`--detail` 的三个值、列名、`done` / `missing` / `unregistered` / `stuck` 全部英文；spec 与 plan 中文；README 双语三处同批。
 - **既有断言按新形状重锚，不删除**：`render.test.ts` · `words.test.ts` · `commands.test.ts` 里被形状改动撞到的断言改形状后保留；删断言要能在答复里说出它测的那件事已不存在。
 - **不引入机器格式**：不加 `--output json`，board 的读者仍是人（本相位不引入机器解析面）。
@@ -445,40 +445,57 @@ packages/cdd-engine/src/surface/render/__tests__/board-facts.test.ts
 ### Task 9: 引擎 · 冻结的任务块（差记在记录里，摘要一字不动）
 
 #### Objective
-一个 `### Task` 块在它的波闭合之后，既有字节不得被删改 —— 由引擎按结构判（任务块 × 波的状态），与 `tree-clean` / `doc-drift` 同级，无偏离旗标。差记在**相位记录**里（`records/` 不在文档世界），因此计划的摘要一字不动、不需要任何投影 —— 这半件事在本相位被删掉。
+一个 `### Task` 块在它的任务集**首次闭合**之后，既有字节不得被删改 —— 由引擎按结构判（任务块的行区间 × 波的历史读数），无偏离旗标。这道门有两个面，各站在能看到自己那一件事的位置：派发前那一面只**声明**（哪几个块冻结、这一轮的可改面因此收窄、`checked:` 点名块号），判**本轮自己那些字节**的那一面在轮的产出校验处（轮次写完之后、记账之前，`touchedDoc` 量的正是这一段），拒付走既有的轮次失败面。差记在**相位记录**里（`records/` 不在文档世界），因此计划的摘要一字不动、不需要任何投影 —— 摘要入口因此不在这道门的写面上。
 
 #### Files
-packages/cdd-engine/src/docs/grammar/task-blocks.ts · packages/cdd-engine/src/run/ledger/reviewed.ts · packages/cdd-engine/src/run/advance/lifecycle.ts · packages/cdd-engine/src/docs/grammar/__tests__/task-blocks.test.ts · packages/cdd-engine/src/run/ledger/__tests__/reviewed.test.ts
+既有：packages/cdd-engine/src/docs/grammar/task-blocks.ts · packages/cdd-engine/src/env/vcs/git.ts · packages/cdd-engine/src/run/advance/reads.ts · packages/cdd-engine/src/run/advance/lifecycle.ts
+因声明面而必须动：packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/dispatch/values.ts · packages/cdd-engine/src/run/dispatch/frame-assembly.ts · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/route.ts · packages/cdd-engine/src/surface/words/words.ts
+既有测试（本任务**不新建**测试文件 —— 两个模块的既有断言各住自己那一份）：packages/cdd-engine/src/docs/grammar/__tests__/grammar.test.ts · packages/cdd-engine/src/env/vcs/__tests__/git.test.ts · packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts · packages/cdd-engine/src/run/gate/__tests__/gate.test.ts · packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts · packages/cdd-engine/src/surface/words/__tests__/words.test.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
 **规格锚点（`U` 的成员）**
 
-- 规格 §5.1 — 冻结面是整个 `### Task` 块（成员读 `TaskBlockGrammar.RESERVED`）；由引擎判，无偏离旗标；冻结住进能力声明（域是块）
+- 规格 §5.1 — 冻结面是整个 `### Task` 块，成员读 `TaskBlockGrammar.RESERVED`（不另列第二份名单）；冻结是结构判，无偏离旗标；冻结住进能力声明，声明的域是**块**
 - 规格 §5.1 — 未派发的任务块仍可被后来的知识修正
+- 规格 §5.1 — `checked:` 那一行的身份与字节：`plan-freeze: {<块号, …>}`，与 `capability:` 句同一组块号
 - 规格 §5.2 — 冻结块不接受任何编辑（含追加）；差记在相位记录里一行，`records/` 不在文档世界 ⇒ 不移动任何摘要、不需要投影
 - 规格 §5.3 — 已冻结的块只判自洽（「它冻结那一刻的树」不成立）
 - 规格 验收「事实 · 冻结」·「事实 · 差记在记录里」
 
 **树上符号（不进入 `U`）**
 
-- `docs/grammar/task-blocks.ts#TaskBlockGrammar` · `#TaskBlocks` —— 任务块的边界与节名（冻结面的判据来源）
-- `run/ledger/reviewed.ts#ReviewedIdentity` · `#DigestBasis` —— 摘要与 basis 的唯一入口
-- `run/advance/lifecycle.ts` —— 派发前置门所在的那一层（`tree-clean` 的同级）
+- `docs/grammar/task-blocks.ts#TaskBlockGrammar` · `#TaskBlocks` —— 块的行区间与保留节（冻结面的成员只读那一份）
+- `env/vcs/git.ts#GitClient` —— 一个修订上的文件字节：本轮之前那一份从这里读
+- `run/advance/reads.ts#AdvanceReads#touchedDoc` —— 本轮自己提交区段（`base..HEAD`）的那一个读，两个面的路径口径都走它
+- `run/advance/lifecycle.ts` —— 轮的产出校验与记账：本轮的违规落在完成判据上
+- `run/gate/preflight.ts#STRUCTURE_ROWS` · `#FACE_ROWS` · `#CheckedReading` —— 声明面的行名、它挂在哪些派发上、以及它那一行的读数
+- `surface/render/templates.ts#CLAUSES` · `run/dispatch/values.ts` · `run/dispatch/frame-assembly.ts` —— `cl:plan-freeze` 那一条 clause、它的块号槽与展开处
+- `surface/render/route.ts#RouteRenderer.checkedBlock` · `surface/words/words.ts#Words.checkedWords` —— `checked:` 行的值字面
 
 #### Produces
-一条新的派发前置门：目标文档是计划、某个 `### Task` 块的波已闭合、且本轮 diff 动了该块的既有字节 ⇒ 拒付并在 `checked:` 里点名那个块。摘要侧**不动**：差记在记录里，计划字节不变 ⇒ 没有任何投影、没有 basis 更替。
+一条新门 `plan-freeze`，两个面，各站在能看到自己要判的那件事的位置。
+
+- **派发前（声明）**：目标文档上已冻结的块集合被读出（波的历史读数 × 块的行区间，只在一处派生），`checked:` 印 `plan-freeze: {<块号>}`，`capability:` 句按同一组块号收窄成 `may.amend = content except blocks {<块号>}`。这一面**不看 diff、也不拒付**：`tree-clean` 先行，派发走到它时树是干净的，本轮的字还不存在。
+- **轮的产出校验处（判定）**：文档线那一轮的目标文档里，`base` 上已冻结的每一块，其行区间字节在轮末逐字相同；删除 · 改写 · **区间内插入**都算改动 ⇒ 一条 hard 违规，结束词沿用既有的 `contract-violation`（不新增结束词、不新增原因词），消息点名块号，该轮不按成功收场。
+
+摘要侧**不动**：差记在记录里，计划字节不变 ⇒ 没有任何投影、没有 basis 更替，摘要入口不在本任务的写面上。**规格侧的差**：规格 §5.1 的「由引擎在派发前判」与验收 `事实 · 冻结` 里那条 `refused: … plan-freeze · frozen-block` 面，这一版不照办 —— 派发前没有可判的字，`PreFlightReason` 因此不新增 `frozen-block` 词；规格那两句由编排者按 backfill 改口，本轮只给计划这一侧一个答案，不两边各说一套。
 
 #### Steps
-- 在 `TaskBlockGrammar` 暴露「块边界 + 保留节清单」两项读数 — checkable: 一条夹具给出每块的起止字节与保留节清单（成员读 `RESERVED`，不在别处再列一份）
-- 在派的产出校验处加 `plan-freeze`：读目标文档的冻结块与本次写过的字节，已冻结块的既有字节被删改 ⇒ 拒付并点名块号 — checkable: 三项夹具（冻结块被改 → 红 · 未冻结块被改 → 绿 · 冻结块一字未动 → 绿）各一条
+- 在 `TaskBlocks` 上加一个具名读数：给定任务号，交出该块的行区间与**冻结面**（保留节的字节，成员读 `TaskBlockGrammar.RESERVED`；块里的扩展节不在面内），块号不在树上时交判别式而不是空串 — checkable: 一条夹具给出一个带扩展节的块的行区间与保留节字节（扩展节零出现）；一条邻臂：不存在的块号 → 判别式那一支，调用方不必自己判空
+- `GitClient` 加一个「某个修订上的一个文件」读（`fileAt(rev, path)`）：三种答案（读到 · 该修订没有这个文件 · 读不出来），不抛 — checkable: 两条夹具（同一路径在两个修订上各一份字节 · 一个该修订没有的路径）各一条；一条邻臂：不可读的仓库 → 「读不出来」那一支，与「该修订没有这个文件」不混
+- `AdvanceReads` 把两个面一次交出：`base` 上的目标文档与轮末的同一文档（同一条 `relativize` 口径，与 `touchedDoc` 同源） — checkable: 一条夹具判两次读的路径逐字相同；一条邻臂：区段读不出来 → 那一支（不是「没改」）
+- 记账面加判定：`base` 上已冻结的每一块，其行区间字节在轮末必须逐字相同（删除 · 改写 · 在区间内插入都算改动）⇒ 一条 hard 违规，结束词沿用 `contract-violation`，消息点名块号，该轮不按成功收场 — checkable: 五条夹具（删一行 · 改一行 · 区间内插入一行各一条违规臂；块一字未动 · 只改块外字节各一条邻臂）
+- `plan-freeze` 加入 `run/gate/preflight.ts#STRUCTURE_ROWS`（`#PRE_FLIGHT_GATE_NAMES` 与 `CDD_BLOCKED_GATES` 都从它派生，不另列），并由 `#FACE_ROWS` 那一处只在文档线的派发上跑；它不看 diff、不拒付，只交 `checked:` 的那一行；目标文档没有冻结块时按门的既有读法印（行名一行、不带值） — checkable: 一条臂判 `checked:` 行逐字 `plan-freeze: {3, 7}`；一条邻臂：无冻结块 → 行名一行、花括号零出现；一条零出现臂：派发前的 refusal 里没有一条出自这一行
+- `surface/render/route.ts#RouteRenderer.checkedBlock` 与 `surface/words/words.ts#Words.checkedWords` 补那一支的字面：块号的拼法只住 words 层，`#rowLine` / `#valueOf` 的穷举同批接上 — checkable: 一条渲染臂判逐字字节；一条 words 臂判同一份模板只在一处
+- `cl:plan-freeze` 那一条 clause 带一个块号槽，派发时由冻结块集合填入（`run/dispatch/values.ts` 的值与 `run/dispatch/frame-assembly.ts` 的展开同批） — checkable: 一条臂判派发提示逐字含 `may.amend = content except blocks {3, 7}`；一条邻臂：无冻结块 → 原句一字不动
 
 #### Acceptance
-冻结门与 `tree-clean` 同级、无旗标；**没有任何投影、没有 basis 更替**（差记在记录里）；三项夹具全绿；既有引擎测试原样通过。
+一条门（声明一行 + 记账面一次判定）、无旗标；**没有任何投影、没有 basis 更替**（差记在记录里，摘要入口不在写面）；三条违规臂（删除 · 改写 · 区间内插入）与两条邻臂（块一字未动 · 只改块外字节）全绿；`checked:` 那一行的 `plan-freeze: {<块号>}` 与 `may.amend = content except blocks {<块号>}` 逐字；既有引擎测试原样通过。
 
 #### DependsOn
 8
 
-### Task 10: skill 三处 · 冻结、追加与差归谁判
+### Task 10: skill 三处 · 冻结、差的落点与差归谁判
 
 #### Objective
 把规格 §5 的判据落到三个 skill 上，并把**实施线的写面**落进派发模板：`cdd-docs-review` 的 `plan` 支按冻结切两刀（未派发按今天的树判、已冻结按交付那一刻判），`cdd-plan` 写明冻结点与「差记在记录里」的形态，`cdd-dev` 写明「现在的差归波次评审」；并且**三处壳的 `capability: may.amend` 按模式与目标取值** —— 文档线的轮 = `content`（只对它的目标文档），实施线的轮 = `code`（文档面只读，无例外），需要改文档的发现以 `needs-document-edit` 交出（§5.6）。
@@ -504,9 +521,9 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 
 #### Steps
 - `branches/plan.md` 的判据家族加一条 `Frozen blocks — the difference is the yardstick`，并按冻结切两刀 — checkable: 文件里两类判据各自的问句可逐句读出，且没有一条要求把已冻结块改成交付的样子
-- `cdd-plan/SKILL.md` 的 appending-work 段补冻结点与差的落点 — checkable: 该段出现「波闭合那一刻冻结」与「差记在相位记录」两处
+- `cdd-plan/SKILL.md` 的 appending-work 段补冻结点与差的落点 — checkable: 该段出现「波闭合那一刻冻结」与「差记在相位记录」两处，且差的那一句写明一行一条（`delivered-as:` / `planned:` / `built:`）、追加不改写
 - `cdd-dev/SKILL.md` 的 `NEXT-LOOP` 补一句「差归波次评审」 — checkable: 该节出现一句点名波次评审判差的句子
-- 三处壳的 `capability` 行按模式取值：implement 与 fix 的壳改成 `may.amend = code`（文档面只读），文档线的壳保留 `content` 且写明「只对你自己的目标文档」 — checkable: 三处壳的字节断言各一条；实施轮的 prompt 里不出现「可改计划」的授权句（零出现臂）
+- 三处壳的 `capability` 行按模式与目标取值：implement 与 fix 的壳改成 `may.amend = code`（文档面只读），文档线的壳保留 `content` 且写明「只对你自己的目标文档」，目标文档带已冻结块时按 T9 交出的块号收窄成 `content except blocks {<块号>}` — checkable: 三处壳的字节断言各一条，文档线那一处另有一条带冻结块的臂判 `content except blocks {<块号>}` 逐字；实施轮的 prompt 里不出现「可改计划」的授权句（零出现臂）
 - `cdd-spec-writer` 与 `cdd-plan` 的 I2 补「一轮修复的终态」（文档按申报的裁定数改了 · 树干净 · 有提交；`doc: +0/−0` 与 `fixed N>0` 同现是落差指纹） — checkable: 两处各出现那一句
 - 三处都不引入程序史、相位号与引擎内部符号 — checkable: 既有 `grep-sweep-regression` 与 `skill-anatomy` 全绿
 
@@ -619,3 +636,4 @@ packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/s
 | v0.27 | 2026-12-05 | 并入第四面（#616）的落地任务：T13 —— 文档面 shell 的 `**Criteria —**` 行改成指针（代码面不动），procedure 入口带文档面两档与判据；`DependsOn: 9` ⇒ 与 T10 同波 `W8{10,12,13}` | [human] · Claude Opus 5（并入 · 2026-12-05） |
 | v0.28 | 2026-12-05 | 任务编号回归连续（删掉原 T11 之后 `continuity` 判红）：committed-without-report 改成 **T11**、文档面校准改成 **T12**；两者的 `DependsOn: 9` 不变，波次仍 `W8{10,11,12}`。历史行里的旧编号作为历史保留 | [human] · Claude Opus 5（结构面 · 2026-12-05） |
 | v0.29 | 2026-12-05 | §6 的机制三处搬进 T12 的 Steps（被搬的是 `SEVERITY_RUBRIC` 整块 · tail 两个槽按文档面填 · **四个**文档面 shell 而不是三个）—— 规格只留决策 | [human] · Claude Opus 5（2026-12-05） |
+| v0.30 | 2026-12-06 | 计划评审 17 的六条（3 blocker · 3 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：`## Constraints` 第 5 条从「零新门」改成「新增的机械门只有一条，且仅此一条」—— 冻结门，并写明理由（它判块级字节，是结构判、不判散文）· T9 的冻结门按「它站在能看到自己要判的那件事的位置」拆成两个面：派发前那一面只声明（`checked: plan-freeze: {<块号>}` 与 `capability:` 收窄成 `content except blocks {<块号>}`，不看 diff、不拒付），判本轮自己那些字节的那一面移到轮的产出校验处（轮次写完之后、记账之前，走 `base..HEAD`），拒付沿用既有的 `contract-violation` 结束词、`PreFlightReason` 不新增词；规格侧那两句（§5.1 的「派发前判」与验收里的 `refused:` 面）由编排者按 backfill 改口，计划这一侧不再写第二个答案 · T9 的 `Files` 按三类重写（既有 · 因声明面而必须动 · 既有测试），删掉两个不存在的测试文件与摘要入口（`reviewed.ts` 不在写面：没有投影、没有 basis 更替），补上 `preflight.ts` · `env/vcs/git.ts` · `run/advance/reads.ts` · `run/dispatch/values.ts` · `frame-assembly.ts` · `route.ts` · `words.ts` 与它们各自的既有测试，本任务不新建测试文件 · T9 的步骤 1 从「暴露块边界 + 保留节清单」改成一条具名读数（已交付的 `range` 与 `sections` 之上加冻结面的字节读法，扩展节不在面内），不再是一条今天即绿的 checkable · 冻结面的成员只读 `TaskBlockGrammar.RESERVED` 那一份，「七节」那个计数删掉 · 判定把「区间内插入」写成违规的一种（删除 · 改写 · 插入同面），T10 的 `cdd-plan` checkable 同批写明差是一行一条、追加不改写；第 3 条与第 6 条的前提（投影挂在 `ReviewedIdentity` 上 · 冻结块允许块末追加）已由 `v0.23` / `v0.24` 的用户裁定删掉，本轮只把它们的残余判据补准，不重新引入投影与追加 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 17 · 2026-12-06） |

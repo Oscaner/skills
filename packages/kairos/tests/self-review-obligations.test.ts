@@ -807,12 +807,15 @@ const KIND_NOUNS = ["spec", "plan", "charter", "downstream author", "implementer
 
 /** The block's required parts — the stance line, the criterion, the two tiers and the tail's
  *  four duties. Each is a fact of the block, so a block that kept only its tiers reddens on
- *  every missing part rather than on a length. */
+ *  every missing part rather than on a length. Both tiers owe their own sentence, not just
+ *  their token: a tier rewritten into a line that says nothing keeps the token, so pinning the
+ *  token alone would leave that tier's criterion unread while every arm here stayed green. */
 const CALIBRATION_PARTS = [
   "calibrate findings by real severity, not everything is a blocker",
   "changes what the next person decides",
   "the person acting on this document would build the wrong thing",
   "`warn`",
+  "that person can resolve it correctly on their own",
   "a defect already graded in the same class keeps that grade",
   "before the verdict, list every behavior considered and set aside",
   "report every axis separately",

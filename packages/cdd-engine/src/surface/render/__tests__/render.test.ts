@@ -12,6 +12,7 @@
 // Every fixture value is built here, from the same declared shapes the renderers read, so the
 // suite measures the renderer and never this repository's own documents.
 
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +57,7 @@ import { type InitFacts, InitRenderer } from "../init.ts";
 import { Preview, type PreviewPass } from "../preview.ts";
 import { RouteRenderer, type RouteStop } from "../route.ts";
 import {
+  type BandFamily,
   CALIBRATE_POINTER,
   PROGRAM_CHARTER_CLAUSE,
   PromptBandsRenderer,
@@ -381,6 +383,30 @@ const docFixFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     attempt: 1,
   }) as unknown as Parameters<Preview["passBlock"]>[0]["frame"];
 
+/** The band contract's digest, over all six bands: the declared row (its version line taken
+ *  out, so the number can move on its own), the shared return zone, and the round-context
+ *  layout whose slots the child fills. */
+const bandContractDigest = (): string => {
+  const renderer = new PromptBandsRenderer();
+  const bytesOf = (family: BandFamily, key: string): string => {
+    const parts = renderer.bandOf(family, key);
+    return JSON.stringify([parts.fixed.slice(1), parts.returning, parts.layout]);
+  };
+  const bands = [
+    ...WORK_MODES.map((mode) => `work:${mode}\n${bytesOf("work", mode)}`),
+    ...TARGET_TYPE_VALUES.map((type) => `review:${type}\n${bytesOf("review", type)}`),
+  ];
+  return createHash("sha256").update(bands.join("\n"), "utf8").digest("hex");
+};
+
+/** One seal per shipped band contract, keyed by the `$version` that declares it. One row, never
+ *  a history: a stale seal cannot be verified — the bytes it sealed are gone — so it would only
+ *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
+ *  the received digest and land it under the new number in the same commit. */
+const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
+  [29, "fda110819756256a0804894c986b86b5fb8e6bca3d4a04f1b0c63c9b578b12a4"],
+]);
+
 describe("the prompt bands", () => {
   it("declares one row per work mode and one per declared target type", () => {
     const renderer = new PromptBandsRenderer();
@@ -396,6 +422,23 @@ describe("the prompt bands", () => {
     expect(band).toContain(TEMPLATE_PROMPT.modes.implement.shell[0] ?? "");
     expect(band).toContain(TEMPLATE_PROMPT.return.RETURN_PROSE[0] ?? "");
     expect(renderer.prompt("implement")).toBe(band);
+  });
+
+  // The band contract and the version that declares it are ONE move: a consumer reads
+  // `$version` to decide whether the band it holds is this contract, so a band edited with the
+  // number standing still answers one version for two byte sets — the reader then treats two
+  // different contracts as one generation. This is the implication made checkable; the reseal
+  // is deliberate, and a rewrite of a band's prose is a contract change here.
+  it("seals each band contract's bytes to the version that declares it", () => {
+    const version = TEMPLATE_PROMPT.$version;
+    expect(
+      [...BAND_CONTRACT_SEALS.keys()],
+      "a stale seal rides beside the current version",
+    ).toEqual([version]);
+    expect(
+      bandContractDigest(),
+      `the band contract moved without $version: bump PROMPT_VERSION past ${version} and reseal`,
+    ).toBe(BAND_CONTRACT_SEALS.get(version));
   });
 
   // The two tables a fix child writes are described by prose inside these bands, and nothing

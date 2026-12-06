@@ -19,8 +19,10 @@
 //     is a POINTER and the band carries neither the rubric nor a second grading table.
 //
 // `$version` is the band's own version: it rides the first line of every rendered prompt
-// (`$version <n>`) and is bumped by a change to the band contract itself, never by a change
-// to a row's prose.
+// (`$version <n>`). A band IS the contract a dispatched child reads, so any byte of it that
+// changes — a rewording included — moves the number: `BAND_CONTRACT_SEALS` in
+// `__tests__/render.test.ts` holds the digest of those bytes under the version that declares
+// them, and reddens while the two disagree, so the bump and the reseal are one move.
 //
 // The rows carry `{{> cl:…}}` clause slots and `{{TOKEN}}` round-context slots verbatim.
 // Expanding them belongs to the round-context assembly (the dispatch input), not to this
@@ -406,7 +408,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 28;
+const PROMPT_VERSION = 29;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts

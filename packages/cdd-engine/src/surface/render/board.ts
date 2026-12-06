@@ -11,15 +11,20 @@
 //
 // Two render paths, one class, because a program board is the same board read at the
 // charter's altitude:
-//   · the NODE board — the tree's occupancy and its fact block, one row per document line and
-//     per wave line, the branch row, then the `next:` / `reason:` pair;
-//   · the PROGRAM board — the charter's own row, one row per phase the charter's registration
-//     table and the document index jointly enumerate (the registered phases, the `planned`
-//     rows, the `unregistered` rows), then the two tail lines (`missing:` and `done`) and the
-//     program's own terminal (`next:    done`). It prints no tree fact block: the charter row
-//     is that board's whole header.
-// Both paths print the same artifact block and the same legend; they differ only in the rows
-// between them.
+//   · the NODE board — this tree's rows: the fact block (the occupancy row and the three
+//     observation families), one row per document line and per wave line, the branch row, the
+//     `stuck:` section and the artifact observations of the tree's own rounds;
+//   · the PROGRAM board — the charter's altitude: the charter's own row, one row per phase the
+//     charter's registration table and the document index jointly enumerate (the registered
+//     phases, the `planned` rows, the `unregistered` rows), the two tail lines (`missing:` and
+//     `done`), the charter-unreadable note, the `stuck:` section and the charter's own
+//     artifact rows. It prints no tree fact block: the charter row is that board's whole
+//     header.
+// Both paths print the conclusion segment, the three contract rows and the same legend, and
+// both carry the `stuck:` section from `standard` up; the observation blocks (the artifact
+// rows, and the node board's note block at `full`) hang between that section and the contract
+// rows. The two paths differ only in the rows between them, and the ONE order every section
+// stands in is stated once, in the paragraph below.
 //
 // The program board JUDGES one row set and no cell: which phases reach the table is read off
 // the phase's own `done` cell (the round layer's judgment, never re-derived here) and off the
@@ -79,6 +84,7 @@ import {
   type BoardDoc,
   type BoardFacts,
   type BoardPhase,
+  type BoardPhaseStatus,
   type BoardPlannedRow,
   type BoardRegistration,
   type BoardRound,
@@ -204,6 +210,17 @@ interface RowCells {
   readonly findings: string;
   /** The blocking reading of the row's LAST round — the five bytes of §2.5. */
   readonly blockers: string;
+}
+
+/** One phase row the program table prints — the phase, the label it prints under (the
+ *  registration's `#` cell), the status the row reads and the ordinal it sorts on. ONE row set:
+ *  `#registeredCells` lays its cells out and the report-row search walks it, so the two faces
+ *  cannot disagree about which phases the board carries. */
+interface PhaseRow {
+  readonly phase: BoardPhase;
+  readonly label: string;
+  readonly at: readonly number[] | null;
+  readonly status: BoardPhaseStatus;
 }
 
 /** The first stuck sub-row judgement — a discriminated union, so ONE accessor answers both
@@ -534,8 +551,12 @@ export class BoardView {
   }
 
   /** The three contract rows on the node board — `in-flight:` · `next:` · `reason:`, at every
-   *  depth. At `standard` and `full` the occupancy row has already opened the fact block, so it
-   *  is not printed twice; at `brief`, where no fact block stands, it takes its place here. */
+   *  depth. The row COUNT is this section's, never the hop's: the pair the route face answers is
+   *  two rows whether or not a hop read (each absent value slot carries the declared `(none)`
+   *  degradation), so a tree with no hop still prints all three rows in the one order §1.1
+   *  declares. At `standard` and `full` the occupancy row has already opened the fact block, so
+   *  it is not printed twice; at `brief`, where no fact block stands, it takes its place
+   *  here. */
   #contractRows(value: BoardValue, display: BoardDisplay): readonly string[] {
     const occupancy = display.detail === "brief" ? this.#occupancyOf(value) : null;
     return [
@@ -561,25 +582,12 @@ export class BoardView {
    *  The two lists arrive in that order already; the merge exists because `planned` rows belong
    *  in their own position rather than pushed to the end of the table. Two families can never
    *  share an ordinal — a `planned` row is precisely a registration row no document pairs
-   *  with. A phase row the registration names a missing file for reads its status off the
-   *  `missing` line's own two cells (§2.3's one exception). */
+   *  with. */
   #registeredCells(value: BoardValue, registration: BoardRegistration | null): readonly RowCells[] {
-    const defects = new Map((registration?.missing ?? []).map((line) => [line.id, line]));
-    const phases = (value.phases ?? []).flatMap((phase) => {
-      const paired = phase.shortName;
-      // A phase whose registration row is missing is the `unregistered` family's row, and a
-      // Done phase is counted by the tail line alone — unless its own registration names a
-      // file the tree does not hold (§2.3's one exception, a defect face).
-      if (paired === null) return [];
-      const defect = defects.get(paired);
-      if (phase.done && defect === undefined) return [];
-      return [
-        {
-          at: phase.ordinal,
-          row: this.#phaseCells(phase, defect === undefined ? phase.status : defect.status),
-        },
-      ];
-    });
+    const phases = this.#phaseRowsOf(value, registration).map((row) => ({
+      at: row.at,
+      row: this.#phaseCells(row.phase, row.status),
+    }));
     const planned = (registration?.planned ?? []).map((row) => ({
       at: row.ordinal,
       row: this.#plannedCells(row),
@@ -587,6 +595,33 @@ export class BoardView {
     return [...phases, ...planned]
       .sort((left, right) => Run.compareOrdinal(left.at, right.at))
       .map((slot) => slot.row);
+  }
+
+  /** The phase rows the table prints, in registration order — the ONE row set, so a row the
+   *  `stuck:` section can name is always a row the table above it prints. Two phases are not
+   *  here, and both exclusions are §2.3's: a document the registration pairs with no row has no
+   *  `#` cell (its row is the `unregistered` family's, printed from its own `rel`), and a Done
+   *  phase is counted by the tail line alone — unless its own registration names a file the tree
+   *  does not hold, which is §2.3's one exception and a defect face. That exception's row reads
+   *  its status off the `missing` line's own two cells, never the phase's. */
+  #phaseRowsOf(value: BoardValue, registration: BoardRegistration | null): readonly PhaseRow[] {
+    const defects = new Map((registration?.missing ?? []).map((line) => [line.id, line]));
+    return (value.phases ?? [])
+      .flatMap((phase): readonly PhaseRow[] => {
+        const label = phase.shortName;
+        if (label === null) return [];
+        const defect = defects.get(label);
+        if (phase.done && defect === undefined) return [];
+        return [
+          {
+            phase,
+            label,
+            at: phase.ordinal,
+            status: defect === undefined ? phase.status : defect.status,
+          },
+        ];
+      })
+      .sort((left, right) => Run.compareOrdinal(left.at, right.at));
   }
 
   /** The `unregistered` family — the documents the registration table holds no row for. The
@@ -621,13 +656,18 @@ export class BoardView {
   ): RowCells {
     const doc: BoardDoc | null = row.doc;
     if (doc === null) {
+      // The document's own head did not read, so its two header cells take the unreadable glyph
+      // (`?` is a conclusion about a carrier, never the absence glyph) while the three round
+      // cells read the ledger's rounds as usual: the ledger is there, and the `stuck:` section
+      // and the conclusion's `blockers:` cell read those same rounds, so one row never prints a
+      // `—` beside the section's own count.
       return {
         label: this.#labelOf(row.line),
-        state: this.#absence(),
+        state: this.#unreadable(),
         provenance: this.#unreadable(),
-        rounds: this.#absence(),
-        findings: this.#absence(),
-        blockers: this.#absence(),
+        rounds: this.#roundsCell(row.rounds, display, withNotes),
+        findings: this.#findingsCell(row.rounds),
+        blockers: this.#blockersCell(row.rounds),
       };
     }
     return {
@@ -987,9 +1027,10 @@ export class BoardView {
   }
 
   /** The program board's first stuck row: the charter row (`overall`, which has no phase sub-row
-   *  and so stands as its own label), then the registered phase rows in registration order, each
-   *  handing its first stuck sub-row. An `unregistered` row is not in this candidate set — it
-   *  holds no `#` cell at all, so it never reaches `#orderedPhasesOf`. */
+   *  and so stands as its own label), then the phase rows in registration order — the SAME set
+   *  `#phaseRowsOf` hands the table. A row the table folds away (a Done phase, or a document the
+   *  registration pairs with no row) is therefore not a row this search can name: `stuck:` and
+   *  `blockers:` point at a row the reader can find above them. */
   #programStuckOf(value: BoardValue): StuckRow | null {
     const charter = this.#charterRowOf(value);
     if (charter !== null) {
@@ -998,25 +1039,13 @@ export class BoardView {
         return { label: this.#words.boardWords().lines.overall, round: last };
       }
     }
-    for (const { phase, short } of this.#orderedPhasesOf(value)) {
-      const stuck = this.#firstStuckSubRow(phase);
+    for (const row of this.#phaseRowsOf(value, value.registration ?? null)) {
+      const stuck = this.#firstStuckSubRow(row.phase);
       if (stuck.kind === "stuck") {
-        return { label: `${short}/${stuck.subRow}`, round: stuck.round };
+        return { label: `${row.label}/${stuck.subRow}`, round: stuck.round };
       }
     }
     return null;
-  }
-
-  /** The phase rows the report-row search walks, in registration order — the ordinal the
-   *  registration table and the document index meet on, never the table's byte order. A phase
-   *  whose document paired with no registration row prints no phase row and has no place in this
-   *  order, so it is absent here too. */
-  #orderedPhasesOf(
-    value: BoardValue,
-  ): readonly { readonly phase: BoardPhase; readonly short: string }[] {
-    return (value.phases ?? [])
-      .flatMap((phase) => (phase.shortName === null ? [] : [{ phase, short: phase.shortName }]))
-      .sort((left, right) => Run.compareOrdinal(left.phase.ordinal, right.phase.ordinal));
   }
 
   /** The charter-unreadable note — the program board's ONE line when the registration table did

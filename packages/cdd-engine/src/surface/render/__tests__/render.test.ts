@@ -649,8 +649,10 @@ describe("the route face — one assembly point", () => {
     expect(route.boardRows(withRulings)[0]).toBe(`  next:    ${value}`);
   });
 
-  it("prints the board's `(none)` degradation with no reason row", () => {
-    expect(route.boardRows(null)).toEqual(["  next:    (none)"]);
+  it("prints both board rows on an absent hop — the `(none)` pair, never a half", () => {
+    // §1.1's contract family is three rows on both boards at every depth, so the pair's count is
+    // a constant: the absent hop degrades BOTH value slots instead of dropping a row.
+    expect(route.boardRows(null)).toEqual(["  next:    (none)", "  reason:  (none)"]);
     expect(route.capsuleRows(null)).toEqual([]);
     // …while the capsule's absent hop still owns its `reason:` row once the failure face
     // supplies the two cells that row reports.
@@ -1941,7 +1943,10 @@ describe("the board", () => {
         (row) =>
           row.startsWith("  ") &&
           !row.startsWith("  in-flight") &&
+          // The three contract rows are one family of their own and share none of the table's
+          // column boundaries — the absent-hop tree prints the pair, so both are excluded.
           !row.startsWith("  next:") &&
+          !row.startsWith("  reason:") &&
           // The conclusion segment is a section of its own, not a table row: its two cells are
           // joined by the board's list separator and share none of the six column boundaries.
           !row.startsWith("  current:"),
@@ -2692,6 +2697,84 @@ describe("the board's `stuck:` section and conclusion", () => {
     // reading says whose it is.
     expect(conclusionOf(rows)).toBe("  current: P9 · blockers: ? (P9/spec)");
     expect(rows.join("\n")).not.toMatch(/\b2\b/);
+  });
+  it("prints all three contract rows on a tree with no hop — one order, one row each", () => {
+    // The contract family is §1.1's: three rows on both boards at every depth. The count is the
+    // section's, never the hop's — an absent hop degrades BOTH value slots and drops no row.
+    const noHop = { kind: "next", hop: null } as unknown as BoardRow;
+    const value = boardValue({ rows: [occupancy(), noHop, docRow("plan")], current: "plan" });
+    const brief = board.render(value, { detail: "brief" });
+    expect(brief).toContain("  next:    (none)");
+    expect(brief).toContain("  reason:  (none)");
+    for (const row of ["in-flight:", "next:", "reason:"]) {
+      expect(
+        brief.filter((line) => line.startsWith(`  ${row}`)),
+        row,
+      ).toHaveLength(1);
+    }
+    // The one order: the holder opens the section and the pair closes it, at every depth.
+    const body = board.render(value);
+    const index = (needle: string): number => body.findIndex((row) => row.startsWith(needle));
+    expect(index("  in-flight:")).toBeLessThan(index("  current:"));
+    expect(index("  current:")).toBeLessThan(index("  next:"));
+    expect(index("  next:")).toBeLessThan(index("  reason:"));
+    expect(body.filter((row) => row.startsWith("  reason:"))).toHaveLength(1);
+  });
+
+  it("reads a row's rounds off the ledger when its document head did not read", () => {
+    const rows = board.render(
+      boardValue({
+        rows: [occupancy(), docRow("phase-spec", { doc: null, rounds: [blocking()] })],
+        current: "spec",
+      }),
+    );
+    // The two header cells are the unreadable glyph — `?` is a conclusion about a carrier, and
+    // the absence glyph is not it — while the three round cells read the ledger the section reads.
+    expect(rowCellsOf(rows, "spec")).toEqual(["spec", "?", "?", "review 1 ✗", "2", "2"]);
+    // One row, one reading: the table's `blockers` cell and the section's count agree.
+    expect(rows).toContain("  stuck: spec · review 3 · blockers 2");
+    expect(conclusionOf(rows)).toBe("  current: spec · blockers: 2");
+  });
+
+  it("walks the table's own phase row set — a Done phase is no report row", () => {
+    const done = programPhase({
+      shortName: "P54",
+      ordinal: [54],
+      done: true,
+      status: { design: ["done"], plan: ["done"] },
+      cells: [{ key: "branch", rounds: [blocking()] }],
+    });
+    const counted = board.renderProgram(
+      programValue({
+        phases: [done],
+        registration: registrationOf({ done: { kind: "count", n: 1, latest: "P54" } }),
+        current: null,
+      }),
+    );
+    // The tail line counts a Done phase, so the table folds its row — and the search that names
+    // the report row walks the SAME set, so it cannot name a row the reader cannot find above.
+    expect(phaseCellsOf(counted)).toHaveLength(0);
+    expect(counted.join("\n")).not.toContain("stuck:");
+    expect(conclusionOf(counted)).toBe("  current: — · blockers: —");
+    // The neighbour arm: §2.3's `missing` exception prints that very row, so the search sees it.
+    const defective = board.renderProgram(
+      programValue({
+        phases: [done],
+        registration: registrationOf({
+          done: { kind: "count", n: 0 },
+          missing: [
+            {
+              id: "P54",
+              file: "2026-01-01-p54-design.md",
+              status: { design: ["done"], plan: ["pending"] },
+            },
+          ],
+        }),
+        current: "P54",
+      }),
+    );
+    expect(phaseCellsOf(defective)).toHaveLength(1);
+    expect(defective).toContain("  stuck: P54/branch · review 3 · blockers 2");
   });
 });
 

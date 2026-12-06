@@ -14,9 +14,9 @@
 //     review prompts are six declared rows rather than one row with a branch. A review row
 //     shares one frame and one tail; what differs between two targets is the TARGET TYPE it
 //     serves and the criteria home its clause names, never a second spelling of the criteria
-//     it is graded by: a document face's type-specific criteria live in the review
-//     procedure's branch for that type, and the prompt carries the shared cross-type
-//     severity calibration alone — the one fragment no single type owns.
+//     it is graded by: a document face's type-specific criteria AND its calibration live in
+//     the review procedure — its entry and the branch for that type — so its criteria line
+//     is a POINTER and the band carries neither the rubric nor a second grading table.
 //
 // `$version` is the band's own version: it rides the first line of every rendered prompt
 // (`$version <n>`) and is bumped by a change to the band contract itself, never by a change
@@ -51,7 +51,6 @@ import {
   CRITERIA,
   isCodeReviewKind,
   LENS_QUESTIONS,
-  reviewGuideOf,
   reviewKindOf,
 } from "../../docs/judging/criteria.ts";
 import type { TargetType } from "../../run/advance/target-faces.ts";
@@ -194,7 +193,7 @@ const MODE_SHELLS = {
     "",
     "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
-    "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the judged document's content face — the phase-spec, single-spec, overall charter and plan families (facts, file lists, steps, acceptance detail, cited line numbers). The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
+    "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code it writes and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
     "**implement:** read `INPUT_WAVE_BRIEF` (the complete plan mirror — every `### Task N:` of the wave + the plan's `## Constraints` section, plus the previous review round's `## Notes` section when it left any, fresh-extracted at dispatch). `WAVE` = this round's wave (the task list); implement ALL tasks of the wave, never a subset. `CONFIRMED_SEAMS` in the brief → apply as-is; else propose test boundaries in the report, then invoke **`mattpocock-skills:implement`**. Write the handoff draft at `OUTPUT_HANDOFF` per `## Handoff schema` BEFORE the return block: `status` (APPROVED once applied, else BLOCKED + the reason in `notes`) and `artifacts` (the prescribed `OUTPUT_REPORT`/`OUTPUT_EVIDENCE` paths from the round context — the `{family}-{key}-` canonical names, zero free naming).",
     "**Evidence gate:** write the test-evidence file at the prescribed `OUTPUT_EVIDENCE` path per the `test-evidence` schema in `## Handoff schema` — `command`/`exit_code`/`passed`/`warnings_count` + `typecheck` (`command`/`exit_code`/`passed`); `behavior_change` when applicable. Update the round's report after verification. Missing or schema-violating evidence → the engine rewrites the draft to `status: BLOCKED`. Reports, test output, diffs: files only, never the return.",
     "Anything that is not a round artifact — analysis scripts, one-off scans, intermediate JSON/TSV — goes under the round context's `WORKSPACE_DIR` in `scratch/<round-id>/` (create it with `mkdir -p` before writing), never at the workspace root, where `<round-id>` is the stem your `OUTPUT_HANDOFF` path in that same round context carries with its `-a<n>` attempt segment stripped, nothing there is evidence, nothing there is read back, and this round's artifacts are exactly the `OUTPUT_*` paths that round context lists.",
@@ -223,7 +222,7 @@ const MODE_SHELLS = {
     "",
     "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
-    "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the judged document's content face — the phase-spec, single-spec, overall charter and plan families (facts, file lists, steps, acceptance detail, cited line numbers). The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
+    "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code its findings touch and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
     "**Verify-then-apply:** verify each finding against the codebase's actual state before changing anything — apply a finding only when it is technically sound; a finding that does not hold up stays open with a note (never blind adoption). Apply findings one at a time and test each one before moving on.",
     "**Conditional TDD:** when a finding requires a behavior change and the change has no test coverage, write or adjust the tests first and drive the change red→green — the discipline applies conditionally, never as a blanket demand on every finding.",
     "**fix:** read `INPUT_REVIEWS` (open findings) + the plan context (`INPUT_WAVE_BRIEF` on a wave line — the complete plan mirror plus the previous review round's notes, when it left any; `INPUT_PLAN` on the branch line — the plan document; `INPUT_SPEC` on the wave and branch lines — the design spec, a conformance reference, never the judged document; `INPUT_OVERALL` on those two lines — that spec's parent charter, a conformance reference too). Fix ALL findings (blocker/warn), verifying against `INPUT_REVIEWS` none remain open. Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; draft write failure → `status: BLOCKED`; retry = full re-run (idempotent).",
@@ -257,7 +256,7 @@ const MODE_SHELLS = {
     "",
     "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
-    "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the judged document's content face — the phase-spec, single-spec, overall charter and plan families (facts, file lists, steps, acceptance detail, cited line numbers). The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
+    "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the content face of the ONE document it judges — the document its line reads at `INPUT_PLAN`, `INPUT_SPEC` or `INPUT_OVERALL` (facts, file lists, steps, acceptance detail, cited line numbers). No other document is its write surface, and no code is. The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
     "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_OVERALL` on the overall line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).",
     "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
     "**Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.",
@@ -321,8 +320,16 @@ export const PROGRAM_CHARTER_CLAUSE =
 const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the overall review judges the charter at \`INPUT_OVERALL\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
 
 /** The document faces' criteria sentence — there is nothing below to read, so it names the
- *  one home the type's criteria have: the review procedure's branch for this target type. */
-const DOCUMENT_CRITERIA = `review the criteria the \`kairos:cdd-docs-review\` procedure's branch for this target type states — this band carries the shared severity calibration below and no second spelling of that branch's prose — against the reference face the round context names (${PROGRAM_CHARTER_CLAUSE}).`;
+ *  one home the type's criteria have: the review procedure's entry, which carries the
+ *  calibration, and its branch for this target type, which carries the type's criteria. */
+const DOCUMENT_CRITERIA = `review the criteria and the calibration the \`kairos:cdd-docs-review\` procedure states — in its entry and in its branch for this target type — against the reference face the round context names (${PROGRAM_CHARTER_CLAUSE}).`;
+
+/** The pointer a document face's criteria line carries — ONE declaration, so the clause above
+ *  and the line below name the same home in the same words. It states WHERE a type's criteria
+ *  and calibration live and never repeats either: the type's branch is the home of its
+ *  questions, and the procedure's entry the home of the block they are graded against. */
+export const CALIBRATE_POINTER =
+  "this type's criteria and its calibration live in the `kairos:cdd-docs-review` procedure — in its entry and in its branch for this type";
 
 /** The review rows' shared tail — the discipline clauses and the injected handoff schema. */
 const REVIEW_TAIL: readonly string[] = [
@@ -353,9 +360,9 @@ const REVIEW_TAIL: readonly string[] = [
  *   · a CODE face (`wave` · `branch`) prints its lens labels and the criteria body its
  *     foreign review procedure was always graded from — the four numbered questions, byte for
  *     byte as before;
- *   · a DOCUMENT face prints the shared cross-type severity calibration alone. Its
- *     type-specific criteria are the review procedure's, in that type's branch file, so a
- *     prompt that spelled them a second time would be a second grading table.
+ *   · a DOCUMENT face prints a POINTER: its type-specific criteria and the calibration they
+ *     are graded against live in the review procedure's entry and in that type's branch, so
+ *     the band names that home and keeps no second grading table.
  */
 const reviewShell = (type: TargetType): readonly string[] => {
   const kind = reviewKindOf(type);
@@ -363,7 +370,7 @@ const reviewShell = (type: TargetType): readonly string[] => {
     return [
       ...REVIEW_FRAME,
       reviewClause(DOCUMENT_CRITERIA),
-      `**Criteria — ${type}:** ${reviewGuideOf(kind)}`,
+      `**Criteria — ${type}:** ${CALIBRATE_POINTER}`,
       ...REVIEW_TAIL,
     ];
   }

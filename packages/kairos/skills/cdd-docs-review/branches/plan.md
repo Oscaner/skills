@@ -1,6 +1,6 @@
 # plan branch
 
-**This branch serves the target type `plan`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the order a `plan` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here; neither is the shared severity calibration, which lives where the prompt sends it and would be a second home if copied.
+**This branch serves the target type `plan`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the order a `plan` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here; nowhere does this file restate the calibration either — outside the type criteria this file owns, the calibration block arrives with the procedure's entry.
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a plan that passed.
 
@@ -17,7 +17,7 @@ A finding's `lens` field is drawn from this table and from nowhere else. Each of
 | `buildability` | `spec-literal sweep` | Is a step of the plan not executable against the tree as it stands — a missing prerequisite, a command that does not exist, an order no edge permits? |
 | `consistency` | `marker sweep` | Does the plan state a fact the tree owns, so the two homes disagree the day either moves? |
 
-This is the closed set for the `lens` field: a finding carries one of these four words and no other. Where one of the same spellings occurs below as an ordinary noun — a document's own table name, a section's own heading — it is prose, and a reader resolves it by position rather than by this table. Severity is the engine's: the prompt's shared calibration carries it, and this file declares none of it.
+This is the closed set for the `lens` field: a finding carries one of these four words and no other. Where one of the same spellings occurs below as an ordinary noun — a document's own table name, a section's own heading — it is prose, and a reader resolves it by position rather than by this table. Severity is not this file's to declare: it arrives with the procedure's calibration block.
 
 ## Node chain
 
@@ -57,7 +57,7 @@ The three kinds are listed separately rather than mixed in one list, because a m
 
 ## Criteria carried
 
-The families below are this type's criterion prose, and the headings that carry them are the count. The shared severity calibration is not among them and is not repeated. Each family names the node it binds to, so a family silently dropped leaves a visible gap rather than an evenly green round.
+The families below are this type's criterion prose, and the headings that carry them are the count. The calibration block is not among them and is not repeated. Each family names the node it binds to, so a family silently dropped leaves a visible gap rather than an evenly green round.
 
 ### URC — one cycle, lens-tagged findings
 
@@ -79,9 +79,18 @@ Every behaviour claim — a usage-line attribution, a semantic contract, a byte 
 
 A present-tense description of the tree as it stands is refused in a spec and in a plan alike. What belongs to the plan is the work item — a `- Modify: <path>` line — and never a prose `path:line`, while the condition that must hold belongs to the spec; restate such a description as that condition. And ask of every assertion which layer would refute it: a statement only a reading of the implementation can refute — which symbol, which filter, what order, which file — is mechanism prose, so it takes one anchor at most or belongs to the plan. Binds to: `marker sweep`.
 
-### Closed waves are history
+### Frozen blocks — the difference is the yardstick
 
-Closed waves are history. A finding on the content face of an already-closed task block is answered by amending the document to align with the delivered split — never by carrying work into or out of a closed task, and a finding that would rewrite the historical split is not raised. This is the branch where the rule bites hardest, because a plan accumulates closed task blocks as its waves land: the amendment aligns the block's prose with what was delivered, and the finding never becomes an instruction to re-open the split. Binds to: `write-surface sweep`, `marker sweep`.
+A task block the wave closed is frozen: from the moment its task set first closed, none of its existing bytes changes — an append included. The frozen face is the block's whole reserved-section set, `Objective` and `DependsOn` included, and the freeze is monotone: a wave recomputed, a wave reopened or a new layer inserted beneath it unfreezes nothing.
+
+Two questions, split by that line:
+
+- **A task block the plan has not dispatched** — is this sentence executable against the tree as it stands today? A missing prerequisite, a path the tree does not have, an order no dependency edge permits is a buildability finding: a prediction has to be executable.
+- **A task block already frozen** — judge it for consistency with itself and nothing else: does the block contradict itself, and is there a sentence that cancels its own `Acceptance`? Nobody reads "the tree as it stood when this block froze" — that moment is a boolean, it holds no snapshot — so it is not judged, on either side.
+
+Then ask where a finding goes. One that lands on a frozen block has exactly two dispositions: append a section of the difference to the phase record (`docs/kairos/records/<phase>.md` — one difference to one section, a fenced block of three lines, `delivered-as: <task id>`, `planned: …`, `built: …`, appended and never rewritten; the records directory is outside the document world, so writing it moves no digest and re-books nothing), or carry the work as a new task under the appending-work discipline, whose layer lands strictly later than the last recorded wave. Nothing else answers it: the plan document is not brought into line with what was built, and a difference already written down stays as it is — no new deviation, no edit to the section that holds the old one. A third shape sits beside those two and is neither a finding nor this round's to raise: a user's ruling that re-scopes a closed task is the orchestrator's own edit, landed outside any round — that is not an exemption from this family, it is outside the face the family reads.
+
+Whether delivery satisfied the block is not a question this branch asks: it reads a block, never a block's delivery. Binds to: `write-surface sweep`, `marker sweep`.
 
 ### Program conformance — not applicable to this type
 

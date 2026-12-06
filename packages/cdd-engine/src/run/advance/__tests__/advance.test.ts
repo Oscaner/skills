@@ -76,7 +76,7 @@ import { Refusal } from "../../gate/refusal.ts";
 import { type BoardOutcome, type BoardRow, Run, type RunOptions } from "../../index.ts";
 import { CarrierLine } from "../../ledger/carrier-line.ts";
 import { RoundIdentity } from "../../ledger/identity.ts";
-import { Ledger, type RoundViolation } from "../../ledger/ledger.ts";
+import { Ledger, type RoundLogTail, type RoundViolation } from "../../ledger/ledger.ts";
 import { ReviewedIdentity } from "../../ledger/reviewed.ts";
 import { DriftStation } from "../drift-station.ts";
 import { type DocFacts, Frame, type FrameFacts, type FrameRequest } from "../frame.ts";
@@ -354,6 +354,10 @@ interface Fixture {
   /** The `refs:` row the read answers — the ONE value both faces print, plus how many times
    *  the read was asked (the brief's appended section and the `--dry-run` row share it). */
   readonly refsTable: { value: string; calls: number };
+  /** The round log's tail as the booking's ONE read answers it. `null` scripts the default — a
+   *  tail that read with one line in it — so a case that states the two empty answers (a tail
+   *  that read empty, a tail that could not be read) says so explicitly. */
+  readonly logTail: { value: RoundLogTail | null };
   readonly lifecycle: Lifecycle;
   readonly options: RunOptions;
   readonly waveInputOf: (frame: FrameFacts) => WaveInput;
@@ -422,6 +426,7 @@ const fixture = (
   const revisions: { value: DocRevisionsRead } = { value: { kind: "absent" } };
   const frozen: { value: readonly number[] } = { value: [] };
   const refsTable = { value: "refs: 0 resolved · 0 unresolved", calls: 0 };
+  const logTail: { value: RoundLogTail | null } = { value: null };
   const lines = new LinePhase({
     facts: ledger,
     carried: (_line, record) => carriedFor(record.op, record.cycle),
@@ -568,7 +573,7 @@ const fixture = (
     },
     // The round log's tail read: the dispatch's own coordinate comes back in the answer, so a
     // pin can state that the booking read the log IT dispatched rather than another round's.
-    logTailOf: (log) => ({ kind: "tail", lines: [`tail of ${log}`] }),
+    logTailOf: (log) => logTail.value ?? { kind: "tail", lines: [`tail of ${log}`] },
     // The ending's ONE sentence, as the record's messages and (downstream) the capsule's
     // `reason:` cell print it. A literal here makes a second sentence visible: every pin about
     // an ending message compares against this one string.
@@ -670,6 +675,7 @@ const fixture = (
     revisions,
     frozen,
     refsTable,
+    logTail,
     lifecycle,
     options,
     waveInputOf,
@@ -3116,6 +3122,182 @@ describe("the round's recorded ending", () => {
     const contract = hardOf(rejected).find((row) => row.cause === "contract-violation");
     expect(contract?.message).toBe("the group committed nothing since its baseline base");
     expect(contract?.message).not.toBe(END_NOTE);
+  });
+});
+
+describe("the round state's committed-without-report judgment", () => {
+  /** A branch line at its fix hop — the same implementation line on the branch face. */
+  const branchAtFix = (fx: Fixture): void => {
+    const line = RoundIdentity.lineWordOf("branch");
+    fx.carriedByKey.set("review:1", {
+      findings: [{ severity: "blocker", summary: "row" }],
+      status: null,
+    });
+    fx.ledger.recordRound(line, { op: "review", cycle: 1 });
+    fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
+    fx.carriedByKey.set("fix:1", {
+      findings: null,
+      status: "APPROVED",
+      dispositions: { "1": { status: "fixed" } },
+    });
+  };
+
+  /** A document line at its fix hop — the same bytes on a line whose target IS a document. */
+  const docAtFix = async (fx: Fixture): Promise<void> => {
+    const requested = [
+      { severity: "warn" as const, summary: "a" },
+      { severity: "warn" as const, summary: "b" },
+      { severity: "warn" as const, summary: "c" },
+    ];
+    fx.carriedByKey.set("review:1", { findings: requested, status: null });
+    expect(
+      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
+    ).toBe("dispatch");
+    fx.requesting.findings = requested;
+    fx.carriedByKey.set("fix:1", {
+      findings: null,
+      status: "APPROVED",
+      dispositions: {
+        "1": { status: "fixed" },
+        "2": { status: "fixed" },
+        "3": { status: "fixed" },
+      },
+    });
+  };
+
+  const cellOf = (outcome: AdvanceOutcome): boolean | undefined =>
+    outcome.kind === "dispatch" ? outcome.face.committedWithoutReport : undefined;
+
+  const targetActionOf = (outcome: AdvanceOutcome): boolean | undefined =>
+    outcome.kind === "dispatch" ? outcome.result.round.verdict.targetAction : undefined;
+
+  it("prints nothing on a normal round — the cell is absent, and the round delivered", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    const handled = await fx.run.advance(waveRequest());
+    expect(handled.kind).toBe("dispatch");
+    expect(cellOf(handled)).toBeUndefined();
+    expect(targetActionOf(handled)).toBe(true);
+  });
+
+  it("answers the round when the log tail read empty and the tree carries its commit", async () => {
+    // Shape ①: the round said nothing at all while it committed — the two operands that make
+    // the row a statement rather than a guess.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.logTail.value = { kind: "tail", lines: [] };
+    fx.commits.count = 2;
+    const silent = await fx.run.advance(waveRequest());
+    expect(silent.kind).toBe("dispatch");
+    if (silent.kind !== "dispatch") return;
+    expect(silent.face.committedWithoutReport).toBe(true);
+    // …and the round is not booked as a success: the hard entry follows the ONE fact, exactly
+    // as the criterion's own refusals do.
+    expect(silent.result.round.verdict.targetAction).toBe(false);
+    expect(
+      silent.result.round.violations.filter((row) => row.grade === "hard").map((row) => row.cause),
+    ).toContain("contract-violation");
+    // The commit count is the one the completion bundle read — no second git basis is invented.
+    expect(fx.commits.bases).toEqual(["base"]);
+  });
+
+  it("needs both operands — a report with commits, and empty output with no commit", async () => {
+    // The paired necessity arms: the same fixture with ONE operand flipped stays silent, so a
+    // reading that let either operand be constantly true cannot pass both halves.
+    const reported = fixture();
+    oneTaskPlan(reported);
+    reported.commits.count = 2;
+    const spoke = await reported.run.advance(waveRequest());
+    expect(cellOf(spoke)).toBeUndefined();
+    expect(targetActionOf(spoke)).toBe(true);
+
+    // The same tail, no commit since the baseline. A review round on the document line is the
+    // shape that can be silent AND commit nothing: an implement round with no commit is its own
+    // refusal, so it could not isolate this operand.
+    const idle = fixture();
+    oneTaskPlan(idle);
+    idle.logTail.value = { kind: "tail", lines: [] };
+    idle.commits.count = 0;
+    idle.carriedByKey.set("review:1", { findings: [], status: null });
+    const quiet = await idle.run.advance({
+      command: "review",
+      type: "phase-spec",
+      spec: SPEC_REL,
+    });
+    expect(cellOf(quiet)).toBeUndefined();
+    expect(targetActionOf(quiet)).toBe(true);
+  });
+
+  it("reads the two unreadable answers as no trigger — an unreadable tail, and no recorded baseline", async () => {
+    // "Could not read" is not "was empty": a log that could not be opened says nothing about
+    // the round's output, and a group that recorded no baseline measured no commit range.
+    const unreadable = fixture();
+    oneTaskPlan(unreadable);
+    unreadable.logTail.value = { kind: "unreadable" };
+    unreadable.commits.count = 2;
+    const blind = await unreadable.run.advance(waveRequest());
+    expect(cellOf(blind)).toBeUndefined();
+    expect(targetActionOf(blind)).toBe(true);
+
+    const unbased = fixture();
+    oneTaskPlan(unbased);
+    unbased.groupBase.value = null;
+    unbased.logTail.value = { kind: "tail", lines: [] };
+    const unmeasured = await unbased.run.advance(waveRequest());
+    expect(cellOf(unmeasured)).toBeUndefined();
+    expect(targetActionOf(unmeasured)).toBe(true);
+  });
+
+  it("answers a document line that reported fixes over an unmoved document", async () => {
+    // Shape ②: the report and the document disagree — `fixed 3` with `doc: +0/−0`.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    await docAtFix(fx);
+    fx.growth.value = { kind: "range", added: 0, removed: 0, changedLines: [] };
+    const fingerprinted = await fx.run.advance({
+      command: "fix",
+      type: "phase-spec",
+      spec: SPEC_REL,
+    });
+    expect(fingerprinted.kind).toBe("dispatch");
+    if (fingerprinted.kind !== "dispatch") return;
+    expect(fingerprinted.capsule.dispositionCounts).toEqual({ fixed: 3, rejected: 0 });
+    expect(fingerprinted.face.doc).toEqual({ added: 0, removed: 0 });
+    expect(fingerprinted.face.committedWithoutReport).toBe(true);
+    expect(fingerprinted.result.round.verdict.targetAction).toBe(false);
+  });
+
+  it("reads the same bytes on the implementation line as the norm, and prints nothing", async () => {
+    // The SAME counts and the SAME unmoved document cell on an implementation line: its document
+    // face is read-only, so the pair is what a healthy round prints there. Only the `--type`
+    // differs from the arm above — a version that judged the fingerprint off the two operands
+    // themselves could not tell the two arms apart.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    branchAtFix(fx);
+    fx.growth.value = { kind: "range", added: 0, removed: 0, changedLines: [] };
+    const healthy = await fx.run.advance({ command: "fix", type: "branch", plan: PLAN_REL });
+    expect(healthy.kind).toBe("dispatch");
+    if (healthy.kind !== "dispatch") return;
+    expect(healthy.capsule.dispositionCounts).toEqual({ fixed: 1, rejected: 0 });
+    expect(healthy.face.doc).toEqual({ added: 0, removed: 0 });
+    expect(healthy.face.committedWithoutReport).toBeUndefined();
+    expect(healthy.result.round.verdict.targetAction).toBe(true);
+  });
+
+  it("leaves a fix round's report of no dispositions short of the fingerprint", async () => {
+    // `fixed 0` is not `fixed N > 0`: a round whose carrier declared no disposition row
+    // contributed no summary, so there is no report to check against the document.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fixableWave(fx);
+    fx.carriedByKey.set("fix:1", { findings: null, status: "APPROVED" });
+    fx.growth.value = { kind: "range", added: 0, removed: 0, changedLines: [] };
+    const empty = await fx.run.advance(waveRequest({ command: "fix" }));
+    expect(empty.kind).toBe("dispatch");
+    if (empty.kind !== "dispatch") return;
+    expect(empty.capsule.dispositionCounts).toBeUndefined();
+    expect(empty.face.committedWithoutReport).toBeUndefined();
   });
 });
 

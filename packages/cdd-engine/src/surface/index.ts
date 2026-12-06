@@ -518,10 +518,11 @@ export class Cli {
     // DID something, and no `op` overrides that — a work carrier that concluded and was then
     // cut short is still a failure here.
     const summary = failed ? undefined : this.#summaryOf(outcome.capsule);
-    // The failure face's two cells, the record's growth and the ending's own coordinate are
-    // MOVED here and derived nowhere: the stop word and the ending sentence arrive as one
-    // value, the growth key's presence is the measurement, and the log path is the ending's
-    // address. The capsule therefore reaches all three through `facts` alone.
+    // The failure face's two cells, the record's growth, the round-state row's one fact and
+    // the ending's own coordinate are MOVED here and derived nowhere: the stop word and the
+    // ending sentence arrive as one value, the growth key's presence is the measurement, the
+    // round-state cell's presence is the trigger, and the log path is the ending's address.
+    // The capsule therefore reaches all four through `facts` alone.
     const rows = this.capsuleRows({
       status: face.status,
       handoff: face.handoff,
@@ -529,6 +530,7 @@ export class Cli {
       ...(face.crashRecord ? { crashRecord: true } : {}),
       ...(face.stop === undefined ? {} : { stop: face.stop }),
       ...(face.doc === undefined ? {} : { doc: face.doc }),
+      ...(face.committedWithoutReport === true ? { committedWithoutReport: true } : {}),
       logPath: face.end.logPath,
       hop: face.hop,
     });

@@ -1,0 +1,15 @@
+---
+"@oscaner-skills/cdd-engine": minor
+"@oscaner-skills/kairos": minor
+---
+
+The document face grades on its own calibration, and two round-state silences become visible.
+
+- **The document face's criteria line is a pointer.** The four document review bands (`phase-spec` · `single-spec` · `plan` · `overall`) keep their `**Criteria — <type>:**` line and now print a pointer to the review procedure — its entry and the branch for that type — instead of the code face's severity rubric. `docs/judging/criteria.ts#REVIEW_BODY_TEXT` narrows to the two code faces, `reviewGuideOf` reads code faces alone, and the rubric's own bytes are unchanged.
+- **The procedure carries the document face's block.** `cdd-docs-review`'s entry states the calibration block in full — its opening line, its two tiers (would the person acting on this document build the wrong thing?) and its tail — with one pair of general nouns for every type, so one block serves four shells. No shipped file sends the scale back to the prompt or to the engine any more.
+- **The implementation line writes code.** The `implement` and `fix` dispatch bands declare `may.amend = code`: the document face is read-only to a work round, and a finding that needs a document edit leaves the round as `needs-document-edit` for the orchestrator to batch onto that document's own line. `docs-fix` keeps `content` (narrowed to `content except blocks {…}` over a frozen block set) and now names only the one document it judges.
+- **A frozen task block is history, and the difference is recorded.** A block freezes the moment its task set first closes: no existing byte changes, append included. A finding on a frozen block has two dispositions — a difference section in the phase record (`delivered-as:` · `planned:` · `built:`, appended, never rewritten) or a new task — and whether delivery satisfied the block is the wave review's question at the moment of delivery. The plan line's own criteria state the four cases (empty · unchanged · one-to-many · missing field), and `cdd-plan`'s write authority enumerates the reserved-section set rather than three sections.
+- **`round: committed without a report`.** A round that committed while its log tail read empty (and the group carries a commit), or a document-line round reporting `fixed N > 0` beside `doc: +0/−0`, now prints that row on its own report face — the last row before the route rows — and does not close as a success. It is not a capsule emit-key, a route value or a `checked:` row; a normal round omits it.
+- **A fix round's terminal state is three facts.** Both writing flows now say so: the document changed by the number of rulings it declares, the working tree clean, and one commit — `doc: +0/−0` beside `fixed N > 0` is the fingerprint of a round that never landed.
+
+The two packages release together: the pointer the prompt prints and the block the procedure carries are one contract, so an engine without the matching skill text sends a document round to a home that does not answer.

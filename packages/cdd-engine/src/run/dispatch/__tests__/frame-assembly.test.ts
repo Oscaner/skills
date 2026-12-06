@@ -54,6 +54,7 @@ import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import {
   PromptBandsRenderer,
   TEMPLATE_PROMPT,
+  WORK_MODES,
   type WorkModeRowKey,
 } from "../../../surface/render/templates.ts";
 import type { FrameFacts } from "../../advance/frame.ts";
@@ -367,16 +368,62 @@ describe("the round-context zone", () => {
     expect(positionalOf(frameFor(inputsOf()))).toContain(`- ${clause}`);
   });
 
-  it("narrows the capability sentence over the frozen block set, and leaves it whole when none is frozen", () => {
-    // One slot, two states: a frozen set appends the narrowing clause to the declared
-    // sentence, and an empty one leaves the shell's bytes untouched — no stray `{}`.
-    const frozen = positionalOf(
-      frameFor(inputsOf({ values: valuesOf({ FROZEN_BLOCKS: " except blocks {3, 7}" }) })),
-    );
+  it("takes the capability sentence's value from the round's line, and prints no block slot on the implementation line", () => {
+    // The value follows the LINE, not the prompt family: the implementation line writes code
+    // and reads documents, so a frozen block set cannot narrow a write surface it does not
+    // have — the slot is filled and the sentence still prints nothing about blocks.
+    for (const role of ["implement", "fix"] as const) {
+      const positional = positionalOf(
+        frameFor(
+          inputsOf({
+            frame: frameOf({ phase: role, type: "wave" }),
+            values: valuesOf({
+              ROLE: role,
+              TARGET_TYPE: role === "fix" ? "wave" : "",
+              FROZEN_BLOCKS: " except blocks {3, 7}",
+            }),
+          }),
+        ),
+      );
+      expect(positional, role).toContain("capability: may.amend = code`");
+      expect(positional, role).not.toContain("may.amend = content");
+      expect(positional, role).not.toContain("except blocks");
+    }
+  });
+
+  it("narrows the capability sentence over the frozen block set on the document line, and leaves it whole when none is frozen", () => {
+    // The document line is the one that owns a block slot: one slot, two states — a frozen
+    // set appends the narrowing clause to the declared sentence, and an empty one leaves the
+    // shell's bytes untouched (no stray `{}`).
+    const docFrame = (over: DispatchValuesRecord) =>
+      frameFor(
+        inputsOf({
+          frame: frameOf({ phase: "fix", type: "phase-spec" }),
+          values: valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "phase-spec", ...over }),
+        }),
+      );
+    const frozen = positionalOf(docFrame({ FROZEN_BLOCKS: " except blocks {3, 7}" }));
     expect(frozen).toContain("capability: may.amend = content except blocks {3, 7}");
-    const open = positionalOf(frameFor(inputsOf()));
+    const open = positionalOf(docFrame({}));
     expect(open).toContain("capability: may.amend = content`");
     expect(open).not.toContain("except blocks");
+  });
+
+  it("names no document family in any work mode's capability sentence", () => {
+    // The four-family enumeration retired with the narrowed document line. The fragment is the
+    // tree's own bytes: a shell that still listed the families would authorise a work round to
+    // write a document, which is exactly the authority the value no longer grants.
+    const fragment = "the phase-spec, single-spec, overall charter and plan families";
+    const capabilityOf = (mode: WorkModeRowKey): string =>
+      TEMPLATE_PROMPT.modes[mode].shell.find((line) => line.startsWith("**Capability —")) ?? "";
+    const lines = WORK_MODES.map(capabilityOf);
+    expect(lines.filter((line) => line.includes(fragment))).toEqual([]);
+    // The three values themselves, one per mode, read in the table's own declaration order.
+    expect(lines.map((line) => /may\.amend = [a-z]+/.exec(line)?.[0] ?? "")).toEqual([
+      "may.amend = code",
+      "may.amend = code",
+      "may.amend = content",
+    ]);
   });
 
   it("resolves a cell three-state: a value, a dropped line, and a `none` literal", () => {

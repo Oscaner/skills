@@ -17,7 +17,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
-import { regradeNote, reviewGuideOf, reviewKindOf } from "../../../docs/judging/criteria.ts";
+import {
+  CRITERIA,
+  REVIEW_BODY_TEXT,
+  regradeNote,
+  reviewGuideOf,
+  SEVERITY_RUBRIC,
+} from "../../../docs/judging/criteria.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { ProvisionStep } from "../../../env/provision/init.ts";
@@ -50,6 +56,7 @@ import { type InitFacts, InitRenderer } from "../init.ts";
 import { Preview, type PreviewPass } from "../preview.ts";
 import { RouteRenderer, type RouteStop } from "../route.ts";
 import {
+  CALIBRATE_POINTER,
   PROGRAM_CHARTER_CLAUSE,
   PromptBandsRenderer,
   REVIEW_VARIANTS,
@@ -439,10 +446,10 @@ describe("the prompt bands", () => {
     }
   });
 
-  // The prompt carries the TARGET TYPE and the shared severity calibration, never a second
-  // spelling of the criteria a document review is graded by: the tool whose procedure owns
-  // that spelling holds it, and the lens vocabulary departs with it. The two code faces keep
-  // both, because their procedure is a foreign code review that read them here.
+  // The prompt carries the TARGET TYPE and a POINTER to where a document review's criteria
+  // and calibration live, never a second spelling of either: the tool whose procedure owns
+  // them holds them, and the lens vocabulary departs with them. The two code faces keep the
+  // rubric and the list, because their procedure is a foreign code review that read them here.
   it("keeps the lens labels and the numbered list on the code faces alone", () => {
     const renderer = new PromptBandsRenderer();
     const numbered = /^\d+\. /;
@@ -461,13 +468,73 @@ describe("the prompt bands", () => {
     }
   });
 
-  it("leaves the document faces the shared calibration alone, under the target's own word", () => {
+  // The document faces' criteria line is a POINTER: it names the one home their criteria and
+  // their calibration have (the review procedure's entry and its branch for the type) and
+  // carries neither. The line itself stays — a band that dropped it would leave the reader no
+  // place to learn either fact, and every zero-occurrence arm below would stay green on that
+  // deletion. The code faces keep the rubric, because their procedure reads it here.
+  it("points the document faces at the procedure, under the target's own word", () => {
     const renderer = new PromptBandsRenderer();
     for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
-      expect(renderer.review(type)).toContain(
-        `**Criteria — ${type}:** ${reviewGuideOf(reviewKindOf(type))}`,
+      const band = renderer.review(type);
+      expect(band, `${type} lost its criteria line`).toContain(
+        `**Criteria — ${type}:** ${CALIBRATE_POINTER}`,
+      );
+      expect(band, `${type} still prints the code face's rubric`).not.toContain(
+        "Calibrate findings by real severity",
       );
     }
+    // The paired half: the two code faces still carry the composed rubric and the lens list.
+    for (const type of ["wave", "branch"] as const) {
+      const band = renderer.review(type);
+      expect(band, `${type} lost its rubric`).toContain("Calibrate findings by real severity");
+      expect(band, `${type} took the pointer`).not.toContain(CALIBRATE_POINTER);
+    }
+  });
+
+  // The calibration's slot pairs are the CODE faces' alone: a document face reads its block
+  // out of the procedure, whose two slots carry one pair of general nouns, so a kind-specific
+  // pair here would be the second spelling that block exists to prevent.
+  it("keeps the rubric's slot pairs to the two code faces, and the fragment's bytes whole", () => {
+    expect(Object.keys(REVIEW_BODY_TEXT).sort()).toEqual(["branch", "wave"]);
+    for (const kind of ["wave", "branch"] as const) {
+      expect(reviewGuideOf(kind)).toContain("Calibrate findings by real severity");
+      expect(reviewGuideOf(kind)).not.toContain("{artifact}");
+      expect(CRITERIA.textOf(kind)).toContain(reviewGuideOf(kind));
+    }
+    // The fragment itself is unchanged prose: the two slots are its only fill points, and a
+    // document face never renders it.
+    expect(SEVERITY_RUBRIC).toContain("{artifact}");
+    expect(SEVERITY_RUBRIC).toContain("{audience}");
+    expect(SEVERITY_RUBRIC.startsWith("Calibrate findings by real severity")).toBe(true);
+  });
+
+  // The band's own criteria sentence points at the same home, so a reader arriving from either
+  // line lands in one place — and neither sentence promises the calibration in the band.
+  it("names where a document face's criteria live, in the clause and in the line", () => {
+    const renderer = new PromptBandsRenderer();
+    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+      const band = renderer.review(type);
+      expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
+      expect(band, `${type} still promises the calibration here`).not.toContain(
+        "carries the shared severity calibration",
+      );
+    }
+  });
+
+  // A comment that still describes the retired home teaches the next reader the wrong one.
+  // The two modules' own prose is judged here — the same fact the rendered bands carry.
+  it("leaves no docstring sending a document face to the rubric", () => {
+    const templates = readFileSync(path.join(RENDER_ROOT, "templates.ts"), "utf8");
+    expect(templates).not.toContain(
+      "a DOCUMENT face prints the shared cross-type severity calibration alone",
+    );
+    expect(templates).not.toContain("carries the shared severity calibration");
+    const criteria = readFileSync(
+      path.resolve(RENDER_ROOT, "../../docs/judging/criteria.ts"),
+      "utf8",
+    );
+    expect(criteria).not.toContain("a document face prints it alone");
   });
 
   // The review clause names where the criteria live. The code faces still read them below;

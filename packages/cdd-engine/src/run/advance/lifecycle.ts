@@ -99,6 +99,14 @@ const RECORD_END_ABSENT =
   "cdd: the booked round declares no `end` — a record written by this tree always states how " +
   "the round stopped";
 
+/** The round-state hard entry — a round that committed while leaving no report to read. The
+ *  two trigger shapes are one fact about one round, so they share one sentence; the ROW the
+ *  report face prints is the capsule's own bytes
+ *  (`surface/render/capsule.ts#COMMITTED_WITHOUT_REPORT`), and neither face composes the
+ *  other's wording. */
+const COMMITTED_WITHOUT_REPORT_NOTE =
+  "the round committed without leaving a report to read — its log tail held no line, or a document line reported fixes while its document did not move";
+
 import { docBodyOf } from "../../docs/grammar/doc-body.ts";
 import { type FrozenFace, TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import {
@@ -146,6 +154,7 @@ import type { FrameFacts, UsageReason } from "./frame.ts";
 import type { CarriedFacts } from "./line-phase.ts";
 import type { LineRows } from "./line-rows.ts";
 import { type NextHop, NextRoutes, type RoundFacts, type Route } from "./next.ts";
+import type { TargetType } from "./target-faces.ts";
 import { TargetFaces } from "./target-faces.ts";
 import type { WaveBoard, WaveGate, WaveInput, WaveVerdict } from "./wave.ts";
 
@@ -238,6 +247,13 @@ export interface DispatchFace {
    *  The capsule's `doc:` row is printed off this cell; the surface re-measures nothing and
    *  asks no second question about presence. */
   readonly doc?: RoundDocGrowth;
+  /** Whether the round COMMITTED WITHOUT LEAVING A REPORT — the round-state row's one fact,
+   *  judged once at the settlement and printed by the capsule between the growth row and the
+   *  route rows. Present only when the round hit one of the two trigger shapes; a normal round
+   *  omits the cell, so the row is MISSING rather than empty. The round still ran to the end —
+   *  the fact rides `targetAction` like every other refusal of a completed round, so the status
+   *  line, the `checked:` face and the exit code keep their shapes. */
+  readonly committedWithoutReport?: true;
 }
 
 /** One step's answer — the closed set the facade hands the shell. */
@@ -897,6 +913,24 @@ export class Lifecycle {
     // range was actually read: `absent` and `unreadable` leave the key out rather than landing a
     // `+0/−0` that would read as "measured, nothing changed".
     const growth = await this.#reads.docGrowthOf(frame, dispatch.base);
+    // The round's two SILENCES, judged here because this is the one place the round's own
+    // ending, its growth and its disposition table are all in hand. ONE read feeds both the
+    // summary row and the fingerprint, so the row a reader sees and the fact the judgment
+    // reads cannot disagree about `fixed N`.
+    const counts = Lifecycle.#fixCountsOf(frame, facts);
+    const committedWithoutReport = Lifecycle.committedWithoutReportOf({
+      type: frame.type,
+      end,
+      growth,
+      counts,
+      // The tree-side operand is the COMMIT COUNT since the group's recorded baseline — the
+      // group's first recorded `dispatchBase`, never this dispatch's HEAD: "the round's commits"
+      // and "the commits since a HEAD this round just measured" are two different facts, and the
+      // completion bundle already measured the former (`#completionFactsOf` reads the same
+      // `commits(groupBase)`). A group that recorded no baseline answers `null` and therefore
+      // ZERO — an unmeasured range is not a commit.
+      groupCommits: Lifecycle.#groupCommitsOf(this.#reads.groupBase(frame), facts),
+    });
     // The frozen blocks' OUTPUT CHECK — the judgment face of `plan-freeze`. It runs here
     // because this is where the round's own bytes exist; the declaration face could not judge
     // them (the round's edit did not exist at dispatch time).
@@ -908,6 +942,7 @@ export class Lifecycle {
       ...Lifecycle.#evidenceOf(evidence),
       ...Lifecycle.#writeBackOf(touched),
       ...frozen,
+      ...Lifecycle.#committedWithoutReportViolation(committedWithoutReport),
     ];
     const round = this.#ledger.recordRound(frame.key, {
       op: Lifecycle.opOf(frame.phase),
@@ -943,8 +978,8 @@ export class Lifecycle {
     return {
       round,
       route,
-      capsule: this.#capsuleOf(frame, carried, facts),
-      face: this.#faceOf(frame, carried, round),
+      capsule: this.#capsuleOf(frame, carried, counts),
+      face: this.#faceOf(frame, carried, round, committedWithoutReport),
     };
   }
 
@@ -958,7 +993,12 @@ export class Lifecycle {
    *  row (the route's absence is the crossing). The growth cell is carried over from the record
    *  UNJUDGED: the key's presence is the whole presence rule, and a face that re-decided it
    *  would be a second answer to one question. */
-  #faceOf(frame: FrameFacts, carried: CarriedFacts, round: RoundRecord): DispatchFace {
+  #faceOf(
+    frame: FrameFacts,
+    carried: CarriedFacts,
+    round: RoundRecord,
+    committedWithoutReport: boolean,
+  ): DispatchFace {
     // THE RECORD'S ENDING IS READ HERE, ONCE, AND ASSERTED AT THE SAME SITE. The face requires
     // the cell and the record leaves it optional, so this assertion is the WHOLE narrowing
     // between the two — no second read, no re-derivation, no default word for a record that
@@ -984,6 +1024,7 @@ export class Lifecycle {
       // refuses by name.
       hop: failed ? null : (this.#reads.hopOf?.(frame) ?? null),
       doc: round.docGrowth,
+      ...(committedWithoutReport ? { committedWithoutReport: true as const } : {}),
     };
   }
 
@@ -1112,23 +1153,82 @@ export class Lifecycle {
    *  over the two counts of the SAME table-and-request pair its criterion judged, and the words
    *  stay on the render face. The two cells never cross: a work round composes no note, a judge
    *  round counts no disposition. */
-  #capsuleOf(frame: FrameFacts, carried: CarriedFacts, facts: CompletionFacts): CapsuleFacts {
-    if (frame.phase === "fix") {
-      const dispositions = facts.dispositions ?? {};
-      // A round whose carrier declared no disposition row still books (the criterion judges
-      // coverage), but it contributes no summary: the capsule's summary slot is the counts
-      // line, and `fixed 0 · rejected 0` would announce a table that is not there.
-      if (Object.keys(dispositions).length === 0) return {};
-      return {
-        dispositionCounts: DispositionsCriterion.summaryOf(dispositions, facts.requested ?? []),
-      };
-    }
+  #capsuleOf(
+    frame: FrameFacts,
+    carried: CarriedFacts,
+    counts: FixSummary | undefined,
+  ): CapsuleFacts {
+    if (frame.phase === "fix") return counts === undefined ? {} : { dispositionCounts: counts };
     if (frame.phase !== "review" && frame.phase !== "branch-review") return {};
     const current = carried.findings ?? [];
     const prior = this.#reads.priorFindings(frame);
     const owing = Handoff.downgrades(prior, current).length;
     const note = regradeNote(owing, Handoff.regradeReasons(prior, current));
     return note === undefined ? {} : { summary: note };
+  }
+
+  /** The fix round's two disposition counts — the ONE derivation, from the same
+   *  table-and-request pair its criterion judged, so the summary row the reader sees and the
+   *  fingerprint `committedWithoutReportOf` reads are the same numbers. `undefined` when the
+   *  round is not a fix round, or when its carrier declared no disposition row at all: a round
+   *  that answered nothing contributes no summary (`fixed 0 · rejected 0` would announce a table
+   *  that is not there), and the fingerprint reads that absence as "no report", not as zero. */
+  static #fixCountsOf(frame: FrameFacts, facts: CompletionFacts): FixSummary | undefined {
+    if (frame.phase !== "fix") return undefined;
+    const dispositions = facts.dispositions ?? {};
+    if (Object.keys(dispositions).length === 0) return undefined;
+    return DispositionsCriterion.summaryOf(dispositions, facts.requested ?? []);
+  }
+
+  /** The round's commit count since its group's RECORDED baseline. Two facts answer zero — a
+   *  group that recorded no baseline (a group's first dispatch, whose own record is the one
+   *  about to be written) and an unreadable repository (the git read answers an empty list) —
+   *  and neither is a commit: the round-state row is not printed on a measurement nobody took. */
+  static #groupCommitsOf(recordedBase: string | null, facts: CompletionFacts): number {
+    return recordedBase === null ? 0 : facts.commits;
+  }
+
+  /**
+   * The round-state fact `round: committed without a report` prints — TWO trigger shapes, judged
+   * apart because they state two different silences:
+   *
+   *   ① the round's log tail was READ and held no line (an empty output) while the tree carries a
+   *     commit since the group's recorded baseline — on either line, because a round that says
+   *     nothing says nothing whichever plane it ran on;
+   *   ② a DOCUMENT line's round reported `fixed N > 0` beside a measured `doc: +0/−0` — the
+   *     fingerprint of a report that disagrees with the document it claims to have changed.
+   *
+   * Shape ②'s applicability is the LINE, read off the cheap shape rather than off the bytes: an
+   * implementation round's document face is read-only, so its `doc:` cell names a plan it never
+   * wrote and the byte pair is the NORM there — it carries no difference and triggers nothing.
+   *
+   * Neither "could not read" state is a trigger: an unreadable tail is not an empty one, and a
+   * baseline the group never recorded (or a repository that cannot be read) answers zero
+   * commits. A measured `doc:` cell is required for shape ② — the absence of the measurement is
+   * not a zero change.
+   */
+  static committedWithoutReportOf(input: {
+    readonly type: TargetType;
+    readonly end: RoundEnd;
+    readonly growth: DocGrowthRead;
+    readonly counts: FixSummary | undefined;
+    readonly groupCommits: number;
+  }): boolean {
+    const emptyOutput = input.end.logTail.kind === "tail" && input.end.logTail.lines.length === 0;
+    if (emptyOutput && input.groupCommits > 0) return true;
+    if (!TargetFaces.isDocShape(input.type)) return false;
+    const unmoved =
+      input.growth.kind === "range" && input.growth.added === 0 && input.growth.removed === 0;
+    return unmoved && (input.counts?.fixed ?? 0) > 0;
+  }
+
+  /** The round-state hard entry — the SAME fact the capsule row prints, booked so the round does
+   *  not close as a success: `targetAction` follows the hard entries, exactly as it does for the
+   *  criterion's own refusals. The message explains the fact; the row's bytes are the render
+   *  face's, and neither composes the other. */
+  static #committedWithoutReportViolation(committed: boolean): readonly RoundViolation[] {
+    if (!committed) return [];
+    return [{ grade: "hard", cause: CONTRACT_VIOLATION, message: COMMITTED_WITHOUT_REPORT_NOTE }];
   }
 
   /** The APPROVED gate's document findings as round findings — the baseline observation a

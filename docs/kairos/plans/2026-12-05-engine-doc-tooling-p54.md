@@ -828,7 +828,7 @@ packages/kairos/skills/cdd-docs-review/branches/overall.md · packages/kairos/sk
 ### Task 18: 消费面 · append 的层纪律收紧到「已派发」
 
 #### Objective
-append 的层纪律今天写的是「严格晚于**最后一个已记下的**波的层」。它放过了今晚这一类：一个波刚被派发、还没被评审记下，于是新任务按这条规矩可以并进**同一个波**——而那一轮的 implement 记录已经写下了「这一波实现了哪几个任务」，同一个波于是有了两个任务集读数。规则收紧成「严格晚于**最后一个已派发的**波的层」，并写明理由。
+append 的层纪律今天写的是「严格晚于**最后一个已记下的**波的层」。它放过了今晚这一类：一个波刚被派发、还没被评审记下，于是新任务按这条规矩可以并进**同一个波**——而那一轮的 implement 记录已经写下了「这一波实现了哪几个任务」，同一个波于是有了两个任务集读数。规则收紧成「严格晚于**最后一个已派发的**波的层」，并写明理由。同一条规则在那一节里有两处陈述 —— 层的起点（`last recorded wave's layer`）与链的起点（`the layer after the last recorded wave`）—— 只改第一处，第二处仍以「最后记下的波」为起点，同一节里就留着两种规矩，因此两处同改。
 
 #### Files
 packages/kairos/skills/cdd-plan/SKILL.md
@@ -840,18 +840,18 @@ packages/kairos/skills/cdd-plan/SKILL.md
 
 **树上符号（不进入 `U`）**
 
-- `packages/kairos/skills/cdd-plan/SKILL.md` 的 `**Appending work**` 那一句 —— 今天的「last recorded wave's layer」
+- `packages/kairos/skills/cdd-plan/SKILL.md` 的 `**Appending work**` 那一节 —— 同一条规则的**两处**陈述：层的起点「last recorded wave's layer」与链的起点「the layer after the last recorded wave」
 
 #### Produces
-那一句改成「严格晚于最后一个**已派发的**波的层」，并在同一句里给出理由（派发的记录已写下那一波的任务集；再并进去 ⇒ 同一个波两个读数）；同时写一句**append 的第一动作**：先落树外的一份草稿（`/tmp` 或 `scratch/`），树干净后一次性写进计划 —— 因为 append 的对象正是一轮正在读的输入，直接改会让那一轮收轮判 `doc-drift`。
+那**两处**改成以「已派发」为准 —— 层的起点写成「严格晚于最后一个**已派发的**波的层」，链的起点写成「从最后一个已派发的波之后那一层往前长」；只改一处，另一处会把同一条链并回刚派发、未记下的那一波。理由仍在层起点那一句里给出（派发的记录已写下那一波的任务集；再并进去 ⇒ 同一个波两个读数）；同时写一句**append 的第一动作**：先落树外的一份草稿（`/tmp` 或 `scratch/`），树干净后一次性写进计划 —— 因为 append 的对象正是一轮正在读的输入，直接改会让那一轮收轮判 `doc-drift`。
 
 #### Steps
-- 改那一句（词与理由同句） — checkable: 该句里 `recorded` 零出现、`dispatched` 出现一次
+- 改这一节里的两处陈述 —— 层的起点与链的起点，词与理由同句 — checkable: 改后该节里 `recorded` 零出现（层起点这一位由 `dispatched` 承担）、`last dispatched wave` 在两处各一处，且理由句仍与层起点同句；只改第一处时第二处的 `last recorded wave` 仍在，这一条红
 - 补 append 的第一动作（草稿先落树外） — checkable: 该节里有两处英文片段 —— `off the tree`（先落树外的那一步，要写出来的就是这一串）与 `write the plan`（写进计划的那一步）—— 各恰一处，且 `off the tree` 在字节序上先出现；中文形「先落树外」与「写进计划」在该节零出现（随包散文是英文，探不到即红）
 - 形状扫描 — checkable: `grep-sweep-regression.test.ts` 绿
 
 #### Acceptance
-层纪律以「已派发」为准；理由同句；append 的第一步是树外草稿；形状扫描绿；不改任何引擎源码
+层纪律以「已派发」为准，且这一节里两处陈述同改（层的起点 · 链的起点）；理由同句；append 的第一步是树外草稿；形状扫描绿；不改任何引擎源码
 
 #### DependsOn
 15
@@ -861,10 +861,10 @@ packages/kairos/skills/cdd-plan/SKILL.md
 ### Task 19: 引擎 · 路径基的三条缺臂（读回 · 载体格 · 台账坐标）
 
 #### Objective
-规格验收 `路径 · 一条基` 列了六条臂，而 T15 的步骤只承接了其中三条；另外三条（④ 读写同一串字节 · ⑤ 真载体的 `artifacts` 三格逐字段判形 · ⑥ 台账身份坐标与 `log` 坐标）既没有写进 T15 的块，也没有落到树上。T15 的块在 W10 闭合那一刻已冻结（冻结是单调的），因此这三条臂由本任务承载 —— 不是把 T15 的话再写一遍，而是把这三条臂**真的写出来**。同一份裁定把另两条同源的判据也挂在这里：清单的**成员判据**按规格 ③ 写成两个合取项同时成立（值表示一个文件系统位置 · 它落在仓库基上），而手搓 scene 夹具的目标形与 `run/advance/reads.ts#AdvanceReads.#sceneOf` 的产出同形 —— 仓库相对坐标；`/repo` 下的绝对那一形只是历史，不是目标。
+规格验收 `路径 · 一条基` 列了六条臂，而 T15 的步骤只承接了其中三条；另外三条（④ 读写同一串字节 · ⑤ 载体 `artifacts` 三格逐字段判形 · ⑥ 台账身份坐标与 `log` 坐标）既没有写进 T15 的块，也没有落到树上。T15 的块在 W10 闭合那一刻已冻结（冻结是单调的），因此这三条臂由本任务承载 —— 不是把 T15 的话再写一遍，而是把这三条臂**真的写出来**。同一份裁定把另两条同源的判据也挂在这里：清单的**成员判据**按规格 ③ 写成两个合取项同时成立（值表示一个文件系统位置 · 它落在仓库基上），而手搓 scene 夹具的目标形与 `run/advance/reads.ts#AdvanceReads.#sceneOf` 的产出同形 —— 仓库相对坐标；`/repo` 下的绝对那一形只是历史，不是目标。
 
 #### Files
-packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts · packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts
+packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts · packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts · packages/cdd-engine/src/run/advance/__tests__/advance.test.ts（⑥ 身份那一半的落点 —— 唯一的写者是 `run/advance/lifecycle.ts#Lifecycle.#bindReviewed`）
 
 #### Consumes
 **规格锚点（`U` 的成员）**
@@ -880,21 +880,24 @@ packages/cdd-engine/src/run/advance/__tests__/reads.test.ts · packages/cdd-engi
 - `run/advance/reads.ts#AdvanceReads.#sceneOf` —— 已把 `reportPath` / `handoffPath` 折成 `workspace.relOf(...)`
 - `run/ledger/artifacts.ts#ArtifactIdentity.nameOf` —— 载体名；`run/ledger/ledger.ts#Ledger.recordReviewed*` 的坐标是文档路径
 - `run/dispatch/values.ts#PATH_CELLS` 的 `INPUT_RULINGS` 一行 —— `basis` 是仓库基、`producer` 是载体读取自己交出的坐标，这一格不经过 `#rel` 的那一次折叠
+- `run/dispatch/handoff.ts#Handoff.read` 读的那一份载体声明 —— `artifacts` 只声明 `type: "object"`，内层键一个都不声明，`#checkMap` 只判「是个对象」；三格的取值都在 `run/dispatch/values.ts#DispatchValues.compose` 的交出里，`surface/render/templates.ts` 的 docs-fix 句是唯一点名 `artifacts.doc` 那一格的生产写点
+- `run/advance/lifecycle.ts#Lifecycle.#bindReviewed` —— 身份那一半的写法：文档轮的坐标是 `frame.doc`（交进 `run/ledger/ledger.ts#Ledger.recordReviewedDoc`）、批量轮是 `frame.planPath`；坐标层在那一处定
+- `run/dispatch/child.ts#DispatchLog.path` —— 同一个文件的仓库相对坐标（`file` 是绝对开点）
 - `run/dispatch/__tests__/dispatch.test.ts` 的手搓 `scene()` 夹具 —— 三格 `reportPath` / `evidencePath` / `handoffPath` 今天已是 `.kairos/cdd/p9/…` 这一形（无前导 `/`），`workspaceDir` 是那一份里唯一由生产交出的绝对格；同一文件里既有的三条 roster 臂（键集与 `PATH_CELLS` 同集 · 每行 `basis` 是仓库基 · 四个引擎写格在名单里）是本任务新增两条臂的邻居
 
 #### Produces
-三条臂：④ 把一份真提示里 `OUTPUT_HANDOFF` 印出的那串值当输入，按它读回本轮载体（读不到即红；把生产改成裸名则红）· ⑤ 一份真载体的 `artifacts.doc` / `artifacts.evidence` / `artifacts.rulings` 逐字段是仓库相对坐标（各自的红面：某格写成裸名）· ⑥ `ReviewedIdentity` 的坐标是文档路径、`frame.log.path` 在 `WORKSPACE_DIR` 之下（红面：把坐标写成行标签或把 log 写成裸名）。另有两条同源臂：⑦ 成员判据的两个合取项各带一条否定面（`INPUT_RULINGS` 掉出名单即红 · `BASE_BRANCH` 或 `WORKSPACE_ID` 进名单即红）· ⑧ 手搓夹具的三格与 `#sceneOf` 的产出逐格相同（红面：任意一格写成 `/repo` 下的绝对形，或写成裸名）。
+三条臂：④ 把一份真提示里 `OUTPUT_HANDOFF` 印出的那串值当输入，按它读回本轮载体（读不到即红；把生产改成裸名则红）· ⑤ 按生产的声明造一份载体（不依赖树上任何真载体），它的 `artifacts.doc` / `artifacts.evidence` / `artifacts.rulings` 逐字段是仓库相对坐标（各自的红面：某一格的生产来源写成裸名）· ⑥ `ReviewedIdentity` 的坐标是文档路径（臂住 `run/advance/__tests__/advance.test.ts`，红面：`#bindReviewed` 把坐标层换成行标签）、`frame.log.path` 在 `WORKSPACE_DIR` 之下（臂住 `run/dispatch/__tests__/dispatch.test.ts`，红面：把 log 写成裸名）。另有两条同源臂：⑦ 成员判据的两个合取项各带一条否定面（`INPUT_RULINGS` 掉出名单即红 · `BASE_BRANCH` 或 `WORKSPACE_ID` 进名单即红）· ⑧ 手搓夹具的三格与 `#sceneOf` 的产出逐格相同（红面：任意一格写成 `/repo` 下的绝对形，或写成裸名）。
 
 #### Steps
 - ④ 读回臂：从真装配产出的提示取 `OUTPUT_HANDOFF` 的值，用它读本轮载体 — checkable: 生产者回到裸名时该臂红（报告里点名回退后的读数）
-- ⑤ 载体格臂：一份真载体的三个 `artifacts` 字段逐字段判形 — checkable: 任意一格写成裸名即红
-- ⑥ 台账 / log 臂：身份坐标是文档路径；`log.path` 以 `WORKSPACE_DIR` 起首 — checkable: 两条各一红面
+- ⑤ 载体格臂：按生产的声明与生产的写点造一份载体再逐字段判形 —— 载体形状读 `run/dispatch/handoff.ts#Handoff.read` 那一份（`artifacts` 只是 `type: "object"`，内层键不声明），三格的值从生产的产出读：`run/dispatch/values.ts#DispatchValues.compose` 交出的 `INPUT_PLAN`（`surface/render/templates.ts` 的 docs-fix 句点名它进 `artifacts.doc`）· `OUTPUT_EVIDENCE` · `INPUT_RULINGS`；臂把这三格写进载体草稿、过 `Handoff.read` 的读回，再逐字段判形（各自是仓库相对坐标） — checkable: 任一格的生产来源退回裸名即红（`INPUT_PLAN` 与 `OUTPUT_EVIDENCE` 撤掉 `run/dispatch/values.ts#DispatchValues.#rel` 那一折 · `INPUT_RULINGS` 那一侧交出裸名）；`.kairos` 被忽略、树上没有真载体，臂也照跑（载体由夹具按生产声明造，值不手写）
+- ⑥ 台账 / log 臂：两半各住自己的生产半边 —— 身份一半住 `run/advance/__tests__/advance.test.ts`：`run/advance/lifecycle.ts#Lifecycle.#bindReviewed` 交进 `run/ledger/ledger.ts#Ledger.recordReviewedDoc` 的坐标是文档路径（`frame.doc`，不是行标签）；log 一半住 `run/dispatch/__tests__/dispatch.test.ts`：`run/dispatch/child.ts#DispatchLog.path` 以 `WORKSPACE_DIR` 起首（`file` 才是绝对的那一格） — checkable: 把 `#bindReviewed` 的坐标层换成行标签，`advance.test.ts` 那一条红；把 log 的坐标写成裸名，`dispatch.test.ts` 那一条红
 - ⑦ 清单判据臂：成员按规格 ③ 的两个合取项判 —— ① 这一格的值表示一个文件系统位置、② 它落在仓库基上；`INPUT_RULINGS` 由条件 ② 的第二支成立（值由载体读取交出、`#rel` 对它幂等，不经过那一次折叠却仍在同一个基上），`BASE_BRANCH` 与 `WORKSPACE_ID` 由条件 ① 判否 — checkable: 两条成对臂各判一维 —— 只拿「值已是仓库相对坐标」当判据时那两格收得进名单，臂红；`INPUT_RULINGS` 掉出名单，臂红
 - ⑧ 夹具形臂：手搓 scene 的三格 `reportPath` / `evidencePath` / `handoffPath` 与 `#sceneOf` 的产出逐格相同，皆是 `workspace.relOf(...)` 折出来的那一形 — checkable: 把任意一格改回 `/repo` 下的绝对形即红，改成裸名同样红；那一形在夹具注释里只作历史、不作目标，臂义不因它变
-- 复述检查：五条臂都不许重抄生产路径的拼接（值必须从生产的产出读），否则它们又变成「手搓等价物」— checkable: 臂内不出现 `path.join` 一类的第二次拼接
+- 复述检查：五条臂都不许重抄生产路径的拼接（值必须从生产的产出读），否则它们又变成「手搓等价物」— checkable: 臂内不出现 `path.join` 一类的第二次拼接；⑤ 的载体由夹具按生产声明造、三格取值从 `compose` 读，正是这一条在它身上的落实
 
 #### Acceptance
-五条臂在树上（④⑤⑥ 与 ⑦⑧）；每条都能在它对应的生产半边被改坏时变红；都不自己拼路径；夹具的三格与 `#sceneOf` 的产出同形（不手写第二份路径拼接）；不改任何 `docs/kairos/**`，不改 T15 已冻结的块
+五条臂在树上（④⑤⑥ 与 ⑦⑧）；每条都能在它对应的生产半边被改坏时变红；都不自己拼路径；⑤ 不依赖树上任何真载体（载体由夹具按生产声明造、取值从 `compose` 读）；⑥ 两半各住 `advance.test.ts` 与 `dispatch.test.ts`；夹具的三格与 `#sceneOf` 的产出同形（不手写第二份路径拼接）；不改任何 `docs/kairos/**`，不改 T15 已冻结的块
 
 #### DependsOn
 15
@@ -1003,3 +1006,4 @@ packages/cdd-engine/src/run/play/__tests__/board-facts.test.ts
 | v0.65 | 2026-12-06 | append **T19**（`DependsOn: 15` ⇒ 层 11 ⇒ **W11 {17,18,19}**）：规格验收 `路径 · 一条基` 的 ④⑤⑥ 三条臂既不在 T15 的步骤里、也不在树上，而 T15 的块在 W10 闭合时已冻结 ⇒ 按「冻结块不接受编辑」由新任务承载那三条臂（写出来，不是复述） | Claude Opus 5（编排者 · 2026-12-06） |
 | v0.66 | 2026-12-06 | 计划评审 39（handoff `plan-review-39`）的第二次派发按裁定落笔（内容面；任务 id 集、每个任务的 `DependsOn` 与波一字不动）：W2 与 W3 落进 **T19**（块 19 在 W11、未冻结；块 1 … 16 一字未动）：T19 的 `Consumes` 补规格验收 `路径 · 一条基` ③ 与 §7 的第一件事、树上符号补 `PATH_CELLS` 的 `INPUT_RULINGS` 一行与手搓 `scene()` 夹具的现形，`Produces` · `Steps` · `Acceptance` 各补两条臂 —— ⑦ 成员判据的两个合取项各带否定面（`INPUT_RULINGS` 由条件 ② 的第二支成立、`BASE_BRANCH` 与 `WORKSPACE_ID` 由条件 ① 判否，只拿「值已是仓库相对坐标」当判据时那两格收得进名单）· ⑧ 手搓夹具的三格与 `#sceneOf` 的产出逐格同形（仓库相对坐标，`/repo` 下的绝对那一形只作历史）；B1 的三条臂已由 v0.65 的 T19 承载，本轮逐条复核在位、不再改字节；W4 已在 v0.64 落地 | Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 39 · a2 · 2026-12-06） |
 | v0.67 | 2026-12-06 | append **T20**（`DependsOn: 19` ⇒ 层 12 ⇒ **W12 {20}** —— W11 已是三个任务，波宽上限 3）：`missing` 的分辨臂（同键的另一份文档 ⇒ 健康）住在 T2/T3 的冻结块之外，由新任务承载 | Claude Opus 5（编排者 · 2026-12-06） |
+| v0.68 | 2026-12-06 | 计划评审 40（handoff `plan-review-40`）的 4 条（1 blocker · 3 warn）按裁定落笔（内容面；任务 id 集、每个任务的 `DependsOn` 与波一字不动）：B1 与 W2 按裁定不在本轮写面 —— B1 的分辨臂由已 append 的 T20 承载（v0.67 · `W12 {20}`），W2 的差按 §5.2 记进相位记录（`docs/kairos/records/p54.md` 的那一节），T2/T3 两块已冻结、字节一字不动 · W3 落 T19：⑤ 从「一份真载体的三个格」改成按生产的声明与生产的写点造一份载体再判形（`run/dispatch/handoff.ts#Handoff.read` 那一份声明里 `artifacts` 只声明对象、内层键不声明；三格取值从 `run/dispatch/values.ts#DispatchValues.compose` 的 `INPUT_PLAN` · `OUTPUT_EVIDENCE` · `INPUT_RULINGS` 读），红面写成「某格的生产来源退回裸名」，`.kairos` 被忽略也不影响它跑，与复述检查不再相抵 · ⑥ 的身份一半改住 `run/advance/__tests__/advance.test.ts`（`Files` 同批补上），红面落在 `run/advance/lifecycle.ts#Lifecycle.#bindReviewed` 选错坐标层，log 一半仍住 `dispatch.test.ts` · W4 落 T18：改口的判域从「该句」扩到这一节，两处陈述（层的起点 · 链的起点）同改，checkable 改成「该节里 `recorded` 零出现」，第二处仍是 `last recorded wave` 时这一条红 | Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 40 · 2026-12-06） |

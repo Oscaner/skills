@@ -1616,6 +1616,42 @@ describe("the board", () => {
     expect(cells[0]?.slice(1)).toEqual(["○/○", "—", "—", "—", "—"]);
   });
 
+  it("orders two rows by their carried ordinal, so neither a label sort nor a first-segment key answers", () => {
+    // `P10` does not sort before `P2`: the merge reads the ordinals the carried values hand over
+    // ([2] and [10]), where a sort on the label bytes puts `P10` first.
+    const neighbour = phaseCellsOf(
+      programBoard().renderProgram(
+        programValue({
+          phases: [
+            programPhase({ slug: "p2", shortName: "P2", ordinal: [2] }),
+            programPhase({ slug: "p10", shortName: "P10", ordinal: [10] }),
+          ],
+        }),
+      ),
+    );
+    expect(neighbour.map((row) => row[0])).toEqual(["P2", "P10"]);
+    // Two multi-segment ordinals never collapse onto their FIRST segment: [2, 9] and [2, 10] are
+    // two keys, where a first-digit key would tie them and leave the phase row ahead of the
+    // `planned` one the registration puts earlier.
+    const multi = phaseCellsOf(
+      programBoard().renderProgram(
+        programValue({
+          phases: [programPhase({ slug: "p2.10", shortName: "P2.10", ordinal: [2, 10] })],
+          registration: registrationOf({
+            planned: [
+              {
+                id: "P2.9",
+                ordinal: [2, 9],
+                status: { design: ["pending"], plan: ["pending"] },
+              },
+            ],
+          }),
+        }),
+      ),
+    );
+    expect(multi.map((row) => row[0])).toEqual(["P2.9", "P2.10"]);
+  });
+
   it("keeps the Done phases out of the table, and prints them on the counting line alone", () => {
     const value = programValue({
       phases: [
@@ -1665,6 +1701,38 @@ describe("the board", () => {
     expect(rows.filter((row) => row.startsWith("  missing:") || row.startsWith("  done"))).toEqual([
       "  missing: P4 (2026-01-01-p4-design.md)",
       "  done 1 · latest P4",
+    ]);
+  });
+
+  it("prints the exception row's own cells when only one of the two is Done", () => {
+    // The same §2.3 exception in the OTHER status combination: one cell Done, one `[Pending]`.
+    // The phase's own readings are the opposite pair, so a status cell read through the phase
+    // would print `○/✔` and red here instead of agreeing with itself by accident.
+    const value = programValue({
+      phases: [
+        programPhase({
+          slug: "p7",
+          shortName: "P7",
+          done: true,
+          status: { design: ["pending"], plan: ["done"] },
+        }),
+      ],
+      registration: registrationOf({
+        missing: [
+          {
+            id: "P7",
+            file: "2026-01-01-p7-design.md",
+            status: { design: ["done"], plan: ["pending"] },
+          },
+        ],
+        done: { kind: "count", n: 1, latest: "P7" },
+      }),
+    });
+    const rows = programBoard().renderProgram(value);
+    expect(phaseCellsOf(rows)).toEqual([["P7", "✔/○", "—", "—", "—", "—"]]);
+    expect(rows.filter((row) => row.startsWith("  missing:") || row.startsWith("  done"))).toEqual([
+      "  missing: P7 (2026-01-01-p7-design.md)",
+      "  done 1 · latest P7",
     ]);
   });
 

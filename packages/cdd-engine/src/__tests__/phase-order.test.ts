@@ -522,6 +522,27 @@ describe("the `current:` identity cell", () => {
     expect(Run.currentOf("phase-spec", { phases: [], registration: null })).toBe("spec");
     expect(Run.currentOf("single-spec", { phases: [], registration: null })).toBe("spec");
     expect(Run.currentOf("plan", { phases: [], registration: null })).toBe("plan");
-    expect(Run.currentOf("overall", { phases: [], registration: null })).toBeNull();
+    // A charter with no phase row is a NODE board too — the display face picks the layout off
+    // the same row set — so its own label is the answer, not the program board's `null`.
+    expect(Run.currentOf("overall", { phases: [], registration: null })).toBe("overall");
+  });
+
+  it("reads the layout off the phase row set, never off the target's type", () => {
+    // A `[Pending]` registration row makes no phase row: no document pairs with it, so the
+    // board is still a node board and `P1` is an identity that board never prints.
+    expect(
+      Run.currentOf("overall", {
+        phases: [],
+        registration: registration([planned("P1", [1])]),
+      }),
+    ).toBe("overall");
+    // The neighbour: ONE live phase row moves the same charter onto the program board, where
+    // the merged row order answers — and it answers with no registration table to read.
+    expect(
+      Run.currentOf("overall", {
+        phases: [phase("P54", [54])],
+        registration: null,
+      }),
+    ).toBe("P54");
   });
 });

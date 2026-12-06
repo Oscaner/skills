@@ -1079,7 +1079,13 @@ export class Run {
    *  node board answers the read document's row label; a program board the first not-Done
    *  registered row in the merged display order (a `planned` row is a registered row, so it
    *  takes its own position). The `unregistered` family never participates: its `rel` prints
-   *  in the table and nowhere else. Null when no such row exists. */
+   *  in the table and nowhere else. Null when no such row exists.
+   *
+   *  Which board this cell belongs to is decided by the charter's phase row set — the SAME
+   *  fact the display face picks the layout from — and never by the target's type: a charter
+   *  whose phase documents are all absent answers no phase row, so it renders as the node
+   *  board and this cell is that board's read-document label. Keying on the type instead would
+   *  answer a `null` (or a registration row's id) to a board that prints neither. */
   static currentOf(
     type: TargetType,
     charter: {
@@ -1087,7 +1093,7 @@ export class Run {
       readonly registration: BoardRegistration | null;
     },
   ): string | null {
-    if (type !== "overall") return reviewKindOf(type);
+    if (charter.phases.length === 0) return reviewKindOf(type);
     const rows: readonly { readonly ordinal: readonly number[] | null; readonly label: string }[] =
       [
         ...charter.phases.flatMap((phase) =>

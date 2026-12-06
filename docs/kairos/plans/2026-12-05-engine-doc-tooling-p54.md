@@ -790,6 +790,74 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 #### DependsOn
 13
 
+### Task 17: 消费面 · 四个文档分支各写一句「行动者是谁」
+
+#### Objective
+文档面的两档校准是**一把尺**（照它做事的人会不会造出错的东西 / 他自己能不能正确解掉），四个文档 type 之间的差别只在**那个人是谁**。于是：入口只写一次两档定义（不动一个字），四个分支各写一句实例 —— 阈值不分叉，行动者按 type 落地。这与代码面 `REVIEW_BODY_TEXT` 按 kind 填 `{artifact}` / `{audience}` 两个槽是同一个形状：一处声明、按 type 填槽。
+
+#### Files
+packages/kairos/skills/cdd-docs-review/branches/overall.md · packages/kairos/skills/cdd-docs-review/branches/phase-spec.md · packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-docs-review/branches/single-spec.md
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §6 —— 文档面自己的两档（blocker = 照这份文档做事的人会造出错的东西，且本轮说得出他会造错什么；warn = 他自己能正确解掉）；家是 procedure 入口，与类型无关
+
+**树上符号（不进入 `U`）**
+
+- `packages/kairos/skills/cdd-docs-review/SKILL.md` 的 calibration 块 —— 两档定义的唯一家
+- `packages/cdd-engine/src/docs/judging/criteria.ts#REVIEW_BODY_TEXT` —— 代码面按 kind 填槽的对照形状
+- `packages/cdd-engine/src/surface/render/templates.ts#reviewShell` —— 文档面只印指针（`CALIBRATE_POINTER`）
+
+#### Produces
+四个分支各一句：**照这份文档做事的人是谁**，以及**他会造错什么**（phase-spec / single-spec = 实施者会建错一块代码；plan = 派发者会派错一波或把差记错地方；overall = 人会登记错相位、划错范围）。四句互不重复，且都不复述两档定义（只指回入口一句话）。
+
+#### Steps
+- 每个 branch 在**既有节内**加一句，不新增任何标题 — checkable: `packages/kairos/tests/skill-anatomy.test.ts` 绿（注册表外的节标题会让它失败）
+- 四句各写「谁 · 会造错什么」，不复述两档定义（定义只在入口出现一次） — checkable: 「照这份文档」这一形在四个分支各出现一次、在入口出现一次；两档的措辞在分支里零出现
+- 形状扫描 — checkable: `packages/kairos/tests/grep-sweep-regression.test.ts` 绿（零引擎内部名 · 零相位数 · 零程序史）
+
+#### Acceptance
+四个分支各一句、互不重复；两档定义只在入口一处；`skill-anatomy` 与 `grep-sweep-regression` 绿；不改任何 `packages/cdd-engine/**`，不改任何 `docs/kairos/**`
+
+#### DependsOn
+15
+
+---
+
+### Task 18: 消费面 · append 的层纪律收紧到「已派发」
+
+#### Objective
+append 的层纪律今天写的是「严格晚于**最后一个已记下的**波的层」。它放过了今晚这一类：一个波刚被派发、还没被评审记下，于是新任务按这条规矩可以并进**同一个波**——而那一轮的 implement 记录已经写下了「这一波实现了哪几个任务」，同一个波于是有了两个任务集读数。规则收紧成「严格晚于**最后一个已派发的**波的层」，并写明理由。
+
+#### Files
+packages/kairos/skills/cdd-plan/SKILL.md
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §5.5 的一轮终态（一次派发写下一轮的记录）与 §5.1 的冻结（已闭合的块不接受编辑）—— 两条合起来要求「波的身份在派发那一刻定下来」
+
+**树上符号（不进入 `U`）**
+
+- `packages/kairos/skills/cdd-plan/SKILL.md` 的 `**Appending work**` 那一句 —— 今天的「last recorded wave's layer」
+
+#### Produces
+那一句改成「严格晚于最后一个**已派发的**波的层」，并在同一句里给出理由（派发的记录已写下那一波的任务集；再并进去 ⇒ 同一个波两个读数）；同时写一句**append 的第一动作**：先落树外的一份草稿（`/tmp` 或 `scratch/`），树干净后一次性写进计划 —— 因为 append 的对象正是一轮正在读的输入，直接改会让那一轮收轮判 `doc-drift`。
+
+#### Steps
+- 改那一句（词与理由同句） — checkable: 该句里 `recorded` 零出现、`dispatched` 出现一次
+- 补 append 的第一动作（草稿先落树外） — checkable: 该节里出现「先落树外」的一步，且它排在「写进计划」之前
+- 形状扫描 — checkable: `grep-sweep-regression.test.ts` 绿
+
+#### Acceptance
+层纪律以「已派发」为准；理由同句；append 的第一步是树外草稿；形状扫描绿；不改任何引擎源码
+
+#### DependsOn
+15
+
+---
+
 ## Change history
 
 | Version | date | summary | author |
@@ -856,3 +924,4 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 | v0.60 | 2026-12-06 | 编排者把 T15 加宽成「一条基」（非轮次）：从「两个输出格」扩到**所有跨边界带路径的面**（输入格 · 输出格 · `WORKSPACE_DIR` · 载体路径字段 · 台账坐标 · 引擎自产路径 · 旗标收路径 · 提示里的相对地点），臂升成三层（真装配逐格 · 绝对/相对两次派发逐字节 · 手搓夹具改成与生产同形并说明它原先掩住了什么），并交付一张「格名 · 生产者 · 基 · 臂」的清单表 | Claude Opus 5（编排者 · 2026-12-06） |
 | v0.61 | 2026-12-06 | 规格评审 52 的两条 blocker 的落点（非轮次）：① 清单的成员判据不得用 layout 的 `path: true`（那一位只表示「点名文件必须存在」，四个输出格都不带它 ⇒ 会恰好漏掉事故那四格）—— T15 的 steps/checkable 按此改；② 两个消费面把冻结面写成「保留节集合」与交付的「连续区间」相反 —— 并入 **T16**（W10 {15,16}，同一波） | Claude Opus 5（编排者 · 2026-12-06） |
 | v0.62 | 2026-12-06 | 计划评审 42（handoff `plan-review-38`）的第 2 次尝试（docs-fix 38 · a2）：两条 warn 的字节已在 v0.58 落地，本轮只逐条复核、不再碰冻结块 —— 第 1 次尝试把 W1 的 T9 与 T10 两处、W2 的 T13 一处写在块内，被轮末的冻结判据各记一条 hard（`task 9` · `task 10` · `task 13` is frozen）；冻结块上的差按 §5.2 归相位记录、不重复落进计划，因此本轮的落点只有本表这一行 | Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 38 · a2 · 2026-12-06） |
+| v0.63 | 2026-12-06 | append 两个任务（编排者 · 非轮次）：**T17** 四个文档分支各写一句「行动者是谁」（阈值与两档定义不动，按 type 填槽）· **T18** append 的层纪律由「最后**已记下**的波」收紧到「最后**已派发的**波」，并把「先落树外草稿」写成 append 的第一动作。两者 `DependsOn: 15` ⇒ 层 11 ⇒ **W11 {17,18}**；已闭合的块（T1–T16）一字不动 | Claude Opus 5（编排者 · 2026-12-06） |

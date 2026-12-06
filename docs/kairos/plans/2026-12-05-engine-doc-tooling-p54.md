@@ -748,11 +748,44 @@ packages/cdd-engine/src/run/advance/reads.ts（`AdvanceReads.#sceneOf` 的两个
 - 从真装配取的臂：解出 `## Round context` 的格值，对**每一个路径格**（输入与输出各格）断言「以 `WORKSPACE_DIR` 或 `docs/` 一类仓库相对坐标为前」 — checkable: 回退生产代码时这条臂必红（回退后它读到裸名）
 - 命令行那一面的臂：同一棵树，`--plan` 以绝对路径与相对路径各派发一次，两份提示逐字节相同 — checkable: 两次的提示 `toBe` 相等；把某一条旗标的归一化拆掉 ⇒ 两串不同
 - 清单审计：把 `compose` 的路径格与 `compose` 之外每一处跨边界路径写成一张表（格名 · 生产者 · 基 · 臂），逐行对上源代码里的真实读数 — checkable: 表的行集与源代码里出现的路径格**集合相等**（多一行少一行都红），且没有一行的「基」是「调用方的 cwd」
+- 清单的**成员判据**是「这一格的值被装配面折到仓库基」—— 判据落在一处声明（`values.ts` 里那张路径格名单，或等价的单一来源），**不得**用 layout 的 `path: true` 位：那一位的意思只是「这个值点名的文件必须存在」（`target-absent` 唯一读它），而四个输出格里 `OUTPUT_REPORT` · `OUTPUT_EVIDENCE` · `OUTPUT_HANDOFF` 与 `WORKSPACE_DIR` 都不带那一位（引擎写它们，派发时它们还不存在）—— 用它当判据会恰好漏掉本次事故的那四格，让一条臂在它点名的违规上变绿 — checkable: 名单取自那一处声明；把某一格从名单里删掉 ⇒ 臂红；把 `path: true` 当判据的那一版 ⇒ 名单缺这四格，臂必须红
 - 手搓 scene 的夹具与生产同形（`reportPath` / `handoffPath` 给绝对路径 —— 与 `#sceneOf` 的产出同形），并在报告里写明它原先掩住了什么 — checkable: 把生产代码回退成裸名时，这一处夹具**不再**是唯一能拦住的东西（真装配那条臂先红）
 - 事故族按事实记进 `docs/kairos/records/p54.md`（三次：`UNREAD` 一次、脏树两次；根因一格 = 两个输出格给了第二个基），不改既有三条 `delivered-as` — checkable: 记录那一处点名根因与三次形态
 
 #### Acceptance
 真装配产出的提示里每个路径格都以仓库相对坐标为前；回退生产代码时那条臂变红；同一棵树绝对/相对两次派发的提示逐字节相同；清单表的行集与源代码里的路径格集合相等、无一行以 cwd 为基；手搓夹具与生产同形并说明它原先掩住了什么；记录里写的是根因不是现象；本轮不动任何 `docs/kairos/specs/**`
+
+#### DependsOn
+13
+
+### Task 16: 消费面 · 冻结面是连续区间，不是保留节集合
+
+#### Objective
+两个消费面句子把冻结面写成「整块的保留节集合」（`Objective` 与 `DependsOn` 在内），而规格 §5.1 与交付的 `TaskBlocks.frozenFaceOf` 都是**从块标题行到块末的一次连续取字节** —— 读作身份时，那两句只冻结七节的字节，于是标题行或节间的编辑在读面上「未被动过」，而同一轮自己的产出校验会拒。这是一处**消费者会照它做错事**的句子，不是措辞偏好。
+
+#### Files
+packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §5.1 · 验收 `事实 · 冻结` —— 冻结面是从块标题行到块末的一次连续取字节；`TaskBlockGrammar.RESERVED` 与它不相干（那一份只被解析期的重复键断言读）
+
+**树上符号（不进入 `U`）**
+
+- `docs/grammar/task-blocks.ts#TaskBlocks.frozenFaceOf` —— 返回那一段连续区间
+- `packages/kairos/skills/cdd-docs-review/branches/plan.md` 与 `packages/kairos/skills/cdd-plan/SKILL.md` —— 写明「whole reserved-section set」的那两句
+
+#### Produces
+两处句子按**连续区间**写（点明它从块标题到块末、不按保留节过滤），并保持它们对读者的作用：告诉人「这块不能改」与「差记在哪」；`grep-sweep-regression` 的形状扫描仍为零（不引入引擎内部名、不相位数）。
+
+#### Steps
+- 两处句子按连续区间改口，保留各自的上下文与语气 — checkable: 两份文件里 `reserved-section` 不再作为冻结面的身份出现（`whole reserved-section set` 一形零出现）
+- 复核第三处消费面（`cdd-dev`）是否也有同句；有则同批 — checkable: 三个 skill 目录对「冻结面」的表述同一句、不各说一半
+- 形状扫描 — checkable: `packages/kairos/tests/grep-sweep-regression.test.ts` 绿（技能面零引擎内部名、零相位数）
+
+#### Acceptance
+两份（必要时三份）skill 文件对冻结面只有一个说法（连续区间）；`whole reserved-section set` 零出现；形状扫描绿；不改任何 `docs/kairos/**` 与本相位之外的文件
 
 #### DependsOn
 13
@@ -821,3 +854,4 @@ packages/cdd-engine/src/run/advance/reads.ts（`AdvanceReads.#sceneOf` 的两个
 | v0.58 | 2026-12-06 | 计划评审 42（handoff `plan-review-38`）的 2 条（0 blocker · 2 warn）按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：W1 T9 的规格侧两处差从「待改口」改成「已同字，不记差」并各附生效版本（冻结面的宽度 = 规格 v0.64、冻结集的派生 = 规格 v0.65），`Consumes` 的两条规格锚点（T9 · T10）改写成规格现行的句子（整块的连续原字节，`RESERVED` 只被解析期的重复键断言 `#assertReservedUnique` 读），收句改成「规格侧三处已同字」 · W2 T13 的 `PreFlightContext.route` 整段统一成 `RouteHead \| null` 的折后投影，`Consumes` · 步骤 2 与验收里 `route.hop` / `route.route.kind` 一类残留读法改成 `route === null`（折前两支只留在步骤 1 的输入夹具里） | Claude Opus 5（kairos:cdd-dev [P54] docs-fix 38 · 2026-12-06） |
 | v0.59 | 2026-12-06 | 并入 **T15**（W10 {15} · `DependsOn: 13` —— 与 T13 同文件同函数 `#sceneOf`，后落以免冲突）：交付期发现派发的两个输出格给裸名，而同页其余路径格都是仓库相对坐标，一夜三次事故（`UNREAD` 一次、脏树两次）。规格侧的同批 backfill 见规格 v0.67 §7「派发的路径基只有一个」 | Claude Opus 5（编排者 · 2026-12-06） |
 | v0.60 | 2026-12-06 | 编排者把 T15 加宽成「一条基」（非轮次）：从「两个输出格」扩到**所有跨边界带路径的面**（输入格 · 输出格 · `WORKSPACE_DIR` · 载体路径字段 · 台账坐标 · 引擎自产路径 · 旗标收路径 · 提示里的相对地点），臂升成三层（真装配逐格 · 绝对/相对两次派发逐字节 · 手搓夹具改成与生产同形并说明它原先掩住了什么），并交付一张「格名 · 生产者 · 基 · 臂」的清单表 | Claude Opus 5（编排者 · 2026-12-06） |
+| v0.61 | 2026-12-06 | 规格评审 52 的两条 blocker 的落点（非轮次）：① 清单的成员判据不得用 layout 的 `path: true`（那一位只表示「点名文件必须存在」，四个输出格都不带它 ⇒ 会恰好漏掉事故那四格）—— T15 的 steps/checkable 按此改；② 两个消费面把冻结面写成「保留节集合」与交付的「连续区间」相反 —— 并入 **T16**（W10 {15,16}，同一波） | Claude Opus 5（编排者 · 2026-12-06） |

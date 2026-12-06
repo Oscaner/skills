@@ -36,7 +36,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { specifiersIn } from "../../../../tests/support/module-specifiers.ts";
-import type { Finding, JudgeInput, LedgerFacts, RuleDeclaration } from "../../../docs/index.ts";
+import type {
+  Finding,
+  JudgeInput,
+  LedgerFacts,
+  RuleDeclaration,
+  TargetType,
+} from "../../../docs/index.ts";
 import { Documents, RULE_REGISTRY, TaskGraph } from "../../../docs/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
@@ -44,6 +50,7 @@ import { Clock } from "../../../env/process/clock.ts";
 import type { FileOps } from "../../../env/workspace/atomic.ts";
 import { NodeFileOps, WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { Words } from "../../../surface/words/words.ts";
+import { DISPATCH_REASON, NEXT_HOP_REASON } from "../../advance/next.ts";
 import { WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { Authority } from "../authority.ts";
@@ -56,6 +63,7 @@ import {
   type PreFlightContext,
   type PreFlightVerdict,
   ROW_STATIONS,
+  type RouteHead,
   STRUCTURE_ROWS,
 } from "../preflight.ts";
 import { Refusal } from "../refusal.ts";
@@ -106,6 +114,11 @@ const spellsConsumerByte = (text: string): boolean =>
 
 /** A fixed instant — the injected clock's one reading. */
 const FIXED_NOW = 1_700_000_000_000;
+
+/** The route head's step as the assembly hands it over: the verb already folded onto the
+ *  ledger's op, and the target reduced to its TYPE (never its id — which batch a wave names is
+ *  the wave gate's own row). */
+const headOf = (op: RouteHead["op"], type: TargetType): RouteHead => ({ op, type });
 
 /** The day a real skeleton would render under — the document slice's construction fact. */
 const FIXED_TODAY = "2026-11-25";
@@ -222,6 +235,7 @@ const contextOf = (over: Partial<PreFlightContext> = {}): PreFlightContext => ({
   planLedger: null,
   doc: null,
   frozen: [],
+  route: null,
   rows: null,
   ...over,
 });
@@ -325,6 +339,7 @@ const writtenRefusals = (): readonly WrittenRefusal[] => {
   const outOfOrder = fixture();
   outOfOrder.docs.doc = [finding("section-order")];
   const station = fixture();
+  const offHead = fixture();
   return [
     { label: "tree-clean", fx: clean, ctx: contextOf(), detail: "dirty-tree" },
     {
@@ -375,6 +390,12 @@ const writtenRefusals = (): readonly WrittenRefusal[] => {
         rows: [],
       }),
       detail: "section-order@section-order: section-order happened",
+    },
+    {
+      label: "route (the dispatch boundary)",
+      fx: offHead,
+      ctx: contextOf({ op: "review", route: headOf("implement", "wave") }),
+      detail: "not-your-turn",
     },
     {
       label: "no-host (a station)",
@@ -514,6 +535,11 @@ describe("the gate row set", () => {
       }),
     );
     seen.add(String(contract.reason));
+    const boundary = fixture();
+    const routed = await boundary.gate.vet(
+      contextOf({ op: "review", route: headOf("implement", "wave") }),
+    );
+    seen.add(String(routed.reason));
     expect([...seen].sort()).toEqual([...PRE_FLIGHT_REASONS].sort());
   });
 
@@ -543,6 +569,190 @@ describe("the gate row set", () => {
     // The bytes really are on the workspace family's root — not inside a slug directory.
     expect(existsSync(path.join(root.path, Refusal.FILE))).toBe(true);
     expect(existsSync(path.join(root.path, SLUG, Refusal.FILE))).toBe(false);
+  });
+});
+
+describe("the route leg — the dispatch boundary", () => {
+  /** The word table, read through its public face — every expectation below derives from it
+   *  rather than typing a second copy of a byte. */
+  const words = new Words({ clock: new Clock(() => FIXED_NOW) });
+
+  it("has a leg on every face — a row the set declares is a row the gate can judge", async () => {
+    // A name typed into the union and the array but given no leg makes `PreFlight#judge` throw
+    // `has no leg` on EVERY dispatch that reaches it; walking each face's derived set is what
+    // reds instead. The stations are the one exception: this fixture carries no input face, so
+    // they stand down and are absent from the order.
+    for (const type of [
+      "wave",
+      "plan",
+      "branch",
+      "phase-spec",
+      "single-spec",
+      "overall",
+    ] as const) {
+      const { gate } = fixture();
+      const verdict = await gate.vet(contextOf({ type }));
+      expect(verdict.ok, type).toBe(true);
+      const standing = PreFlight.rowsOf(type, { graph: false }).filter(
+        (row) => !PreFlight.isStation(row),
+      );
+      expect(verdict.order, type).toEqual(standing);
+      expect(standing, type).toContain("route");
+    }
+  });
+
+  it("refuses a command that is not the step the head names", async () => {
+    const { gate } = fixture();
+    const verdict = await gate.vet(
+      contextOf({ type: "wave", op: "implement", route: headOf("review", "wave") }),
+    );
+    expect(verdict.ok).toBe(false);
+    expect(verdict.gate).toBe("route");
+    expect(verdict.reason).toBe("not-your-turn");
+    // The record's own cells, through the ONE write point.
+    expect(verdict.record).toEqual({
+      slug: SLUG,
+      op: "implement",
+      type: "wave",
+      cycle: 1,
+      attempt: 1,
+      station: "route",
+      detail: "not-your-turn",
+    });
+    // The boundary answers before the stations, so nothing they would have said is on record.
+    expect(verdict.order.at(-1)).toBe("route");
+    expect(verdict.order).not.toContain("no-host");
+    // The same head with the request it names: the row passes, and the wave gate keeps its own
+    // row — this row judges only the pair it was handed.
+    const approved = await gate.vet(
+      contextOf({ type: "wave", op: "review", route: headOf("review", "wave") }),
+    );
+    expect(approved.ok).toBe(true);
+  });
+
+  it("compares the target's TYPE too — an op-only compare would admit the mirrors", async () => {
+    const { gate } = fixture();
+    // Mirror ①: the head names a wave review while the request asks for the branch review.
+    // Both fold onto `review`, so the verb half alone passes here — the type half is what
+    // refuses.
+    const wave = await gate.vet(
+      contextOf({ type: "branch", op: "review", route: headOf("review", "wave") }),
+    );
+    expect(wave.ok).toBe(false);
+    expect(wave.gate).toBe("route");
+    expect(wave.record?.detail).toBe("not-your-turn");
+    // Its neighbour: the same request under the head that names the branch step.
+    const branch = await gate.vet(
+      contextOf({ type: "branch", op: "review", route: headOf("review", "branch") }),
+    );
+    expect(branch.ok).toBe(true);
+    // Mirror ②: a head naming the branch step against a request for the wave's implement round
+    // — the same target TYPE question asked the other way, caught by the verb half.
+    const verb = await gate.vet(
+      contextOf({ type: "branch", op: "implement", route: headOf("review", "branch") }),
+    );
+    expect(verb.ok).toBe(false);
+    expect(verb.record?.detail).toBe("not-your-turn");
+  });
+
+  it("reads the head's every verb, and stands down when the head names no step", async () => {
+    const { gate } = fixture();
+    // The four head verbs of `run/advance/next.ts#Hop` collapse onto three ops HERE because
+    // the fold happened at the assembly (`Lifecycle.opOf`), never in this segment: the fourth
+    // word, `branch-review`, is the branch step below. A full compare admits each.
+    const heads: readonly RouteHead[] = [
+      headOf("implement", "wave"),
+      headOf("review", "wave"),
+      headOf("fix", "wave"),
+      headOf("review", "branch"),
+    ];
+    for (const head of heads) {
+      const verdict = await gate.vet(contextOf({ type: head.type, op: head.op, route: head }));
+      expect(verdict.ok, `${head.op}/${head.type}`).toBe(true);
+    }
+    // The headless arm: a closure, a face-to-face handoff, the soft-cap adjudication and the
+    // failure face all hand over no step, so there is no second named step to be out of turn
+    // with — and the row still RAN (it is in the order), it simply judged nothing.
+    for (const op of ["implement", "review", "fix"] as const) {
+      const verdict = await gate.vet(contextOf({ type: "wave", op, route: null }));
+      expect(verdict.ok, op).toBe(true);
+      expect(verdict.order, op).toContain("route");
+    }
+  });
+
+  it("refuses the round an unfinished review's fix owes, before the wave gate could answer", async () => {
+    const { gate } = fixture();
+    // The head is the pending fix — `pending-fix` is the HEAD's routing word (`reason:`), not a
+    // refusal word — and the request asks for the implement round instead.
+    const verdict = await gate.vet(
+      contextOf({ type: "wave", op: "implement", route: headOf("fix", "wave") }),
+    );
+    expect(verdict.ok).toBe(false);
+    expect(verdict.gate).toBe("route");
+    expect(verdict.reason).toBe("not-your-turn");
+    expect(verdict.order.at(-1)).toBe("route");
+    // The same request made into the fix the head names: the boundary passes it, and the wave
+    // gate is left to judge the batch it asked for.
+    const owed = await gate.vet(
+      contextOf({ type: "wave", op: "fix", route: headOf("fix", "wave") }),
+    );
+    expect(owed.ok).toBe(true);
+  });
+
+  it("opens no deviation channel — no flag admits a request the head does not name", async () => {
+    // `--cutover` takes over a RECORD; it is not an authorization for a step the head never
+    // named. The takeover flag is the only request-side flag the gate reads, and this row reads
+    // nothing but its own pair — so the same refusal answers with and without it.
+    for (const cutover of [false, true]) {
+      const { gate } = fixture();
+      const verdict = await gate.vet(
+        contextOf({
+          type: "wave",
+          op: "implement",
+          route: headOf("fix", "wave"),
+          ...(cutover ? { cutover: true } : {}),
+        }),
+      );
+      expect(verdict.ok, String(cutover)).toBe(false);
+      expect(verdict.gate, String(cutover)).toBe("route");
+      expect(verdict.reason, String(cutover)).toBe("not-your-turn");
+    }
+  });
+
+  it("keeps the refused tail and the routed reason in their own word domains", async () => {
+    const { gate } = fixture();
+    const verdict = await gate.vet(
+      contextOf({ type: "wave", op: "implement", route: headOf("fix", "wave") }),
+    );
+    const record = verdict.record;
+    if (record === undefined) throw new Error("a route refusal booked no record");
+    const table = words.refusalWords();
+    // The `refused:` row the board renders, derived from the word table's own token.
+    const refused = `${table.token} ${record.op} ${record.cycle}·a${record.attempt} ${record.station} · ${record.detail}`;
+    expect(refused).toBe("refused: implement 1·a1 route · not-your-turn");
+    // The routing word the SAME tree's `reason:` row carries lives in the OTHER closed table
+    // (`run/advance/next.ts#DISPATCH_REASON`), and the two cells are not interchangeable: each
+    // vocabulary holds its own word only. Swapping them reds here.
+    const routed = NEXT_HOP_REASON.pendingFix;
+    expect(routed).not.toBe(record.detail);
+    expect(PRE_FLIGHT_REASONS as readonly string[]).toContain(record.detail);
+    expect(PRE_FLIGHT_REASONS as readonly string[]).not.toContain(routed);
+    expect(Object.values(DISPATCH_REASON).map((row) => row.token)).toContain(routed);
+    // Two faces, two prefixes: `refused:` and `reason:` are different rows.
+    expect(table.token).not.toBe(words.station("reason"));
+  });
+
+  it("spells no second fold — the head's verb is folded where it is assembled, not here", () => {
+    // The tree's ONE fold is `run/advance/lifecycle.ts#Lifecycle.opOf` (`branch-review →
+    // review`). A second table typed into this segment would be a copy no reader could keep in
+    // step, so the word it folds never appears here as a STRING LITERAL — the shape a `case`, a
+    // comparison or a mapping key would need. Prose that merely names the fold is prose, not a
+    // second table, which is why the pattern requires a quote and not a backtick.
+    const spelled = /["']branch-review["']/;
+    for (const file of gateModules()) {
+      const text = readFileSync(path.join(GATE_DIR, file), "utf8");
+      expect(spelled.test(text), file).toBe(false);
+    }
   });
 });
 

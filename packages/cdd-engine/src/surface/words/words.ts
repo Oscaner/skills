@@ -10,7 +10,7 @@
 //   · `capsule`  — the capsule's stations, slots and status vocabulary;
 //   · `refusal`  — the `CDD_BLOCKED:` face: the anchor, the refusal stations (the
 //                  gate's own `RowStation` SET, keyed by that type so a station the gate
-//                  adopts cannot be missing here), the five refusal reasons (two of them
+//                  adopts cannot be missing here), the six refusal reasons (two of them
 //                  references into the in-flight family — the held report and the
 //                  corrupt-lock sentence), and the `refused:` row the board and the
 //                  preview share;
@@ -179,7 +179,7 @@ export interface RefusalWords {
    *  resolve to no install row. The keys are named because the station's whole judgment is
    *  "which key has no home", and a bare station name would withhold it. */
   readonly skillRef: string;
-  /** The five named reasons' words, keyed by the gate's own reason set. The `held` row is
+  /** The six named reasons' words, keyed by the gate's own reason set. The `held` row is
    *  the in-flight report's TEMPLATE — a renderer fills it through `Words#inFlightHeld` and
    *  never prints it raw — and `corrupt-record` is the in-flight family's corrupt-lock
    *  sentence: one fact, one spelling, so both rows reference the family. */
@@ -599,7 +599,7 @@ export const WORDS = {
     },
     skillRef:
       "reference key(s) {keys} resolve to no install row — the plugin that ships them is missing from the install contract, so the dispatch is refused before a child exists",
-    /** The five named reasons — each row is the sentence the reason stands for. Two rows are
+    /** The six named reasons — each row is the sentence the reason stands for. Two rows are
      *  NOT a sentence but the in-flight family's own word: `held` is the held report's
      *  template (the gate's detail for that reason is the report filled from the record's
      *  cells, so a sentence here would print without the holder's pid, command and uptime)
@@ -612,6 +612,8 @@ export const WORDS = {
       graph: "the plan graph has {count} edge violation(s) — fix the **DependsOn** edges first",
       "doc-contract":
         "the target document fails the doc-contract — fix its structural findings first",
+      "not-your-turn":
+        "the request is not the step the route head names — the head is the only instruction, so dispatch exactly that round (no flag opens a deviation)",
     },
     token: "refused:",
     gap: "  ",

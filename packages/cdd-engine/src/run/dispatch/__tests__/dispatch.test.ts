@@ -1287,6 +1287,9 @@ describe("the refusal books no round", () => {
       planLedger: null,
       doc: null,
       frozen: [],
+      // The route head names no step here: this case judges the `in-flight` row, and the
+      // dispatch boundary stands down on a context that carries no head.
+      route: null,
       rows: null,
     });
     expect(verdict.ok).toBe(false);

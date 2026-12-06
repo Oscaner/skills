@@ -296,6 +296,7 @@ export class RouteRenderer {
       case "graph":
       case "plan-ledger":
       case "doc-contract":
+      case "route":
       case "plan-freeze":
       case "no-host":
       case "carrier":

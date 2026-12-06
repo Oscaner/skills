@@ -1083,29 +1083,38 @@ export class Lifecycle {
   }
 
   /** Bind the digest this round reviewed to its OWN line — the one written fact a drift
-   *  reopen reads back. The binding rides the BOOKED verdict (`targetAction`): a round that
-   *  withheld its target action reviewed or produced nothing, so it binds nothing. Each line
-   *  kind has ONE cell: a document line records `doc_hash`, a wave line records the task-only
-   *  `brief` projection that landed for that dispatch, and no line writes both.
+   *  reopen reads back. Each line kind has ONE cell: a document line records `doc_hash`, a
+   *  wave line records the task-only `brief` projection that landed for that dispatch, and no
+   *  line writes both.
    *
-   *  A `review` / `branch-review` binds the digest it JUDGED. A `fix` is in the set because it
-   *  EDITS the input it judges — without its own binding a completed fix would leave the pre-fix
-   *  revision on record and its own bytes would read as an out-of-round drift the moment it
-   *  closed its line — so it binds the digest it PRODUCED, and only when its OWN commits
-   *  touched that input: a fix that edited nothing produced no digest, and binding the current
-   *  bytes anyway would record an out-of-round movement as reviewed and close a line no round
-   *  has read. An UNMEASURABLE range is not that case: nothing was measured, so the bind stands
-   *  and the round has booked `WRITE_BACK_UNMEASURED`. Only a review OPENS a batch: a fix moves
-   *  the recorded digest and leaves the line's review-batch counter alone. */
+   *  A `review` / `branch-review` binds the digest it JUDGED, and only on a COMPLETED round: an
+   *  incomplete review handed over no conclusion, so it reviewed nothing. A `fix` is in the set
+   *  because it EDITS the input it judges — without its own binding a completed fix would leave
+   *  the pre-fix revision on record and its own bytes would read as an out-of-round drift the
+   *  moment it closed its line — so it binds the digest it PRODUCED, on TWO states: the round
+   *  completed, or (the state this method's `fix` arm was narrowed to cover) the round's OWN
+   *  commits touched the document it judged even though it completed nothing. The second state
+   *  is the same fact from the other side: the round's bytes are on disk, and leaving the
+   *  pre-fix digest behind makes the next dispatch answer `doc-drift` for an edit this very
+   *  round made — a loop no reader can close, because the round it blames is over. What it
+   *  never covers is a `fix` whose commits touched NOTHING of that input: a fix that edited
+   *  nothing produced no digest, and binding the current bytes anyway would record an
+   *  out-of-round movement as reviewed and close a line no round has read. An UNMEASURABLE
+   *  range is not that case: nothing was measured, so the bind stands and the round has booked
+   *  `WRITE_BACK_UNMEASURED`. `implement` binds nothing on any state — it judges no input, so
+   *  `#touchedOf` does not even measure one. Only a review OPENS a batch: a fix moves the
+   *  recorded digest and leaves the line's review-batch counter alone. */
   #bindReviewed(
     frame: FrameFacts,
     landed: LandedBrief,
     completed: boolean,
     touched: boolean | null | undefined,
   ): void {
-    if (!completed) return;
     const op = Lifecycle.opOf(frame.phase);
     if (op === "implement") return;
+    // The `fix` arm's second state — see the docstring. Everything else binds on completion
+    // alone, which is the ONE predicate this method's two states share.
+    if (!completed && op !== "fix") return;
     if (op === "fix" && touched === false) return;
     if (TargetFaces.advancesBatch(frame.type)) {
       // The cell's coordinate layer is the PLAN the task-only brief renders from — the layer

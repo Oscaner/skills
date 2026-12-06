@@ -55,6 +55,7 @@ import type {
   DocJudgment,
   PlanLedgerTarget,
   PreFlightContext,
+  RouteHead,
 } from "../gate/preflight.ts";
 import { type ArtifactRead, ArtifactReads } from "../ledger/artifact-reads.ts";
 import { ArtifactIdentity, type Artifacts } from "../ledger/artifacts.ts";
@@ -62,13 +63,14 @@ import { CarrierLine } from "../ledger/carrier-line.ts";
 import { RoundIdentity } from "../ledger/identity.ts";
 import type { Ledger, RoundEnd, RoundLogTail, RoundRecord, WaveLine } from "../ledger/ledger.ts";
 import type { FrameFacts } from "./frame.ts";
-import type {
-  BriefLanding,
-  DispatchFrameRead,
-  DocGrowthRead,
-  DocRevisionsRead,
-  EvidenceFile,
-  LifecycleReads,
+import {
+  type BriefLanding,
+  type DispatchFrameRead,
+  type DocGrowthRead,
+  type DocRevisionsRead,
+  type EvidenceFile,
+  Lifecycle,
+  type LifecycleReads,
 } from "./lifecycle.ts";
 import type { CarriedFacts, LinePhase } from "./line-phase.ts";
 import type { NextHop } from "./next.ts";
@@ -471,7 +473,7 @@ export class AdvanceReads implements LifecycleReads {
   // -------------------------------------------------------------------------
 
   /** The gate context of one dispatch: the station rows, the plan/ledger bundle, the judged
-   *  document, the frozen task blocks and the tree's occupancy. */
+   *  document, the frozen task blocks, the route head's step and the tree's occupancy. */
   preflight(frame: FrameFacts, holding: InFlightState): PreFlightContext {
     this.#frame = frame;
     const artifact = this.#artifactOf(frame);
@@ -489,8 +491,22 @@ export class AdvanceReads implements LifecycleReads {
       planLedger: this.#planLedgerOf(frame),
       doc: this.#docOf(frame),
       frozen,
+      route: AdvanceReads.#routeHeadOf(this.hopOf(frame)),
       rows: this.#stationsOf(frame, values, artifact),
     };
+  }
+
+  /** The route head's step, as the dispatch boundary compares it — the ONE assembly of that
+   *  cell, read off the very hop the board's `next:` row renders (so the instruction a reader
+   *  sees and the one the gate enforces are one object). The verb goes through the tree's ONE
+   *  fold (`run/advance/lifecycle.ts#Lifecycle.opOf`), which is what makes a head naming
+   *  `branch-review` and a request for `review` the same step; the target is reduced to its
+   *  TYPE, because which batch a wave names is the wave gate's row. A head naming no step
+   *  answers `null` — there is no second step to be out of turn with. */
+  static #routeHeadOf(hop: NextHop): RouteHead | null {
+    const step = hop.hop;
+    if (step === null || hop.target === null) return null;
+    return { op: Lifecycle.opOf(step), type: hop.target.type };
   }
 
   // -------------------------------------------------------------------------

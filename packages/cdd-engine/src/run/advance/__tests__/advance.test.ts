@@ -510,6 +510,10 @@ const fixture = (
       planLedger: null,
       doc: null,
       frozen: frozen.value,
+      // The route head's step is left unassembled in this double: the `route` row's own arms
+      // live in `run/gate/__tests__/gate.test.ts`, and a double that dictated a head would
+      // replace THIS suite's subject (the line leg's refusals) with the dispatch boundary's.
+      route: null,
       rows: null,
     }),
     dispatchFrame: (facts) => ({
@@ -2228,6 +2232,64 @@ describe("the drift reopen and the closure terminal", () => {
     expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("reopened");
     // No review batch was opened by the fix either.
     expect(fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
+  });
+
+  it("binds a fix's own edit on both of its states — completed, and incomplete but touching", async () => {
+    // ONE bind point, two states. A completed fix binds the revision it produced (the covering
+    // half, unchanged by this round); a fix whose own commits edited the document it judges
+    // binds it too, even when the round completed nothing (the half the `!completed` early
+    // return used to drop). Both are the same fact read from the other side: the round's bytes
+    // are on disk, so the pre-fix digest would reopen the line as `doc-drift` for an edit no
+    // later round made.
+    const afterFix = async (completed: boolean) => {
+      const fx = fixture();
+      oneTaskPlan(fx);
+      fx.carriedByKey.set("review:1", {
+        findings: [{ severity: "warn", summary: "a warn" }],
+        status: null,
+      });
+      expect(
+        (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
+      ).toBe("dispatch");
+      const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+      writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
+      const postFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+      fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
+      // The rows the criterion judges: the requested finding is covered in both arms, and the
+      // incomplete arm adds one naming no review ever reported — the ONE shape that books a
+      // hard violation while the round still leaves its own bytes behind.
+      fx.carriedByKey.set("fix:1", {
+        findings: null,
+        status: "APPROVED",
+        dispositions: completed
+          ? { "1": { status: "fixed" } }
+          : { "1": { status: "fixed" }, F9: { status: "fixed" } },
+      });
+      fx.touchedDoc.value = true;
+      const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+      expect(fix.kind).toBe("dispatch");
+      if (fix.kind !== "dispatch") throw new Error("the fix round was not dispatched");
+      expect(fix.result.round.verdict.targetAction).toBe(completed);
+      const frame = fx.frame.of({ command: "review", type: "phase-spec", spec: SPEC_REL });
+      if (frame.kind !== "frame") throw new Error("the fixture's frame did not assemble");
+      // The doc line's own seat: a phase whose plan is not written yet is the `#561` shape, so
+      // the hop is read over that input (`planPath === null`).
+      const hop = fx.pipeline.hopOf({ ...frame.pipeline, graph: null, planPath: null });
+      return { fx, hop, postFix };
+    };
+    const covered = await afterFix(true);
+    expect(covered.fx.ledger.docHashOf("phase-spec")).toBe(
+      ReviewedIdentity.hashOf(docBodyOf(covered.postFix)),
+    );
+    expect(covered.hop.reason).not.toBe("doc-drift");
+    const uncovered = await afterFix(false);
+    expect(uncovered.fx.ledger.docHashOf("phase-spec")).toBe(
+      ReviewedIdentity.hashOf(docBodyOf(uncovered.postFix)),
+    );
+    expect(uncovered.hop.reason).not.toBe("doc-drift");
+    // ONE review batch in either arm: a fix moves the recorded digest, it is not a second
+    // review of the line.
+    expect(uncovered.fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
   });
 
   it("keeps a fix's binding standing when its own bytes cannot be measured, and books why", async () => {

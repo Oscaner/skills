@@ -32,6 +32,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Boot } from "../../../bin.ts";
 import type { JudgeInput } from "../../../docs/index.ts";
 import {
+  docBodyOf,
   type LedgerFacts,
   RULE_REGISTRY,
   type RuleDeclaration,
@@ -354,6 +355,17 @@ const wire = (
       phaseOf: (key) => lines.wavePhaseOf(key),
     }),
   });
+  // THE TREE THIS STEP RUNS ON. A wave implement dispatch is dispatched only where the route
+  // head NAMES it, and the head is the pipeline's own read: the two document faces have
+  // reviewed the bytes they hold, so the frontier has walked past them and stands at the wave's
+  // implement round. A fixture that booked no round would be refused at the dispatch boundary
+  // (`route · not-your-turn`) before any of this file's subjects was reached.
+  for (const line of ["phase-spec", "plan"] as const) {
+    const rel = line === "plan" ? PLAN_REL : SPEC_REL;
+    ledger.recordRound(line, { op: "review", cycle: 1 });
+    ledger.recordDocReview(line, rel, docBodyOf(readFileSync(path.join(repo, rel), "utf8")));
+    workspace.writeJson(`${line}-review-1.json`, { findings: [] });
+  }
   const planText = readRepo(PLAN_REL) ?? "";
   const graph = TaskGraph.parse(planText);
   const frame: FrameFacts = {
@@ -932,6 +944,66 @@ describe("the frozen task blocks", () => {
   it("answers no frozen block off the document faces", () => {
     const wired = wire(new PromptBandsRenderer());
     expect(frozenOf(wired, null)).toEqual([]);
+  }, 120_000);
+});
+
+/** The route head's step — the ONE cell the dispatch boundary compares a request against.
+ *  Every arm reads the PRODUCTION assembly (`AdvanceReads#preflight`), because the fold the
+ *  cell carries (`branch-review → review`) has exactly one home and a double would move it. */
+describe("the route head's step", () => {
+  const headOf = (wired: Wired, pipeline: FrameFacts["pipeline"]): unknown =>
+    wired.reads.preflight({ ...wired.frame, pipeline }, { kind: "absent", locked: false }).route;
+
+  it("folds the head's verb at the tree's one fold, so the branch review reads as a review", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // Close the three faces above the branch line: the two document faces reviewed the bytes
+    // they hold (a readable carrier each, or the closure cannot be judged), and the plan's only
+    // wave closed over its task set.
+    for (const line of ["phase-spec", "plan"] as const) {
+      const rel = line === "plan" ? PLAN_REL : SPEC_REL;
+      wired.ledger.recordRound(line, { op: "review", cycle: 1 });
+      wired.ledger.recordDocReview(
+        line,
+        rel,
+        docBodyOf(readFileSync(path.join(wired.repo, rel), "utf8")),
+      );
+      wired.workspace.writeJson(`${line}-review-1.json`, { findings: [] });
+    }
+    // …and the wave face is DRAINED: its implement ran, its review judged a clean carrier, so
+    // the closure owns the line and the frontier walks past it.
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.ledger.recordRound("tasks-1", { op: "review", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-review-1.json", { findings: [] });
+    wired.ledger.closeWave("tasks-1", [1]);
+    const head = headOf(wired, {
+      specType: "phase-spec",
+      specPath: SPEC_REL,
+      planPath: PLAN_REL,
+      graph: TaskGraph.parse(PLAN_TEXT),
+    });
+    // The head names `branch-review` — the branch face's open review hop — and the cell carries
+    // `review`, the op that word folds onto. A cell that kept the head's own word would refuse
+    // every `review --type branch` request as out of turn.
+    expect(head).toEqual({ op: "review", type: "branch" });
+  }, 120_000);
+
+  it("reads the step off the hop, and answers nothing when the head names none", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const pipeline = {
+      specType: "phase-spec" as const,
+      specPath: SPEC_REL,
+      planPath: PLAN_REL,
+      graph: TaskGraph.parse(PLAN_TEXT),
+    };
+    // The fixture's own tree: both document faces are closed and the wave face was never
+    // entered, so the head is the plan's face-to-face handoff — NO step. A null cell is not an
+    // empty word: the boundary has nothing to compare, so it refuses nothing.
+    expect(headOf(wired, pipeline)).toBeNull();
+    // One implement round later the wave face IS entered and owes its review: the head names
+    // that step, on the wave's own target type.
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-implement-1.json", { status: "APPROVED" });
+    expect(headOf(wired, pipeline)).toEqual({ op: "review", type: "wave" });
   }, 120_000);
 });
 

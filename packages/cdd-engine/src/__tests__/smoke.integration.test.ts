@@ -34,6 +34,11 @@ const SLUG = "smoke";
 /** The fixture plan's repo-relative path — the `--plan` the preview reads. */
 const PLAN = `docs/kairos/plans/${SLUG}.md`;
 
+/** The fixture design specification's repo-relative path — the `--spec` the preview reads.
+ *  A fresh tree's route head names the FIRST document's review, so the only request in turn
+ *  on this fixture is that spec's review: the dispatch boundary refuses any other round. */
+const SPEC = `docs/kairos/specs/${SLUG}-design.md`;
+
 /** The fixture's plan: one task block with every declared field, so the wave face derives one
  *  batch and the preview has a step to forecast. */
 const PLAN_TEXT = [
@@ -249,7 +254,10 @@ describe("the composed process answers the consumer's two faces", () => {
     const repo = materialize();
     try {
       const before = treeOf(repo);
-      const reading = smoke(repo, ["implement", "--tasks", "1", "--plan", PLAN, "--dry-run"]);
+      // The request IS the step this tree's route head names: a fixture carrying documents but
+      // no round yet owes its identity document's first review, so any other round would be
+      // refused at the dispatch boundary before the forecast was reached.
+      const reading = smoke(repo, ["review", "--type", "phase-spec", "--spec", SPEC, "--dry-run"]);
       expect(reading.code).toBe(0);
       for (const label of ["step:", "reads:", "would write:", "would record:", "child:"]) {
         expect(reading.stdout).toContain(`  ${label}`);
@@ -271,24 +279,32 @@ describe("the carrier-only forecast prescribes the takeover only where it is mis
     // and the step that row ends with is advice — so the request that ALREADY carried the
     // flag must not read it back. The bytes are judged, not the absence of a word: the
     // unflagged run must carry the step sentence verbatim, the flagged one must not carry it
-    // at all, and the flagged one claims the record it would make.
+    // at all, and the flagged one claims the record it would make. Both requests are the round
+    // the route head names (the fixture tree's identity document owes its first review).
     const repo = materialize();
     try {
       // The tree's residue: a lock carrier whose record never landed.
       mkdirSync(path.join(repo, ".kairos/cdd/in-flight.json.lock"), { recursive: true });
       const { inFlight, carrierOnlyStep } = WORDS.checked;
-      const unflagged = smoke(repo, ["implement", "--tasks", "1", "--plan", PLAN, "--dry-run"]);
+      const unflagged = smoke(repo, [
+        "review",
+        "--type",
+        "phase-spec",
+        "--spec",
+        SPEC,
+        "--dry-run",
+      ]);
       const held = `${unflagged.stdout}${unflagged.stderr}`;
       expect(unflagged.code).toBe(1);
       expect(held).toContain(`${inFlight.carrierOnly} ${carrierOnlyStep}`);
       // The held face claims no record: the tree is not free, so nothing would be booked.
       expect(held).not.toContain("would record:");
       const flagged = smoke(repo, [
-        "implement",
-        "--tasks",
-        "1",
-        "--plan",
-        PLAN,
+        "review",
+        "--type",
+        "phase-spec",
+        "--spec",
+        SPEC,
         "--dry-run",
         "--cutover",
       ]);

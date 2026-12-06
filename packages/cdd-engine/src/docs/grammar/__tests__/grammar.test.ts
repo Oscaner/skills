@@ -123,7 +123,8 @@ const SPLIT = [
 ].join("\n");
 
 /** A plan whose first block carries an EXTENSION section between two reserved ones — the
- *  shape a frozen face must cut out. */
+ *  shape a frozen face must read WHOLE: §5.2 freezes a closed block against every edit,
+ *  appends included, so an appendix is a change like any other. */
 const FROZEN = [
   "### Task 7: seven",
   "",
@@ -454,25 +455,40 @@ describe("task blocks", () => {
     expect(syntax.fix.length).toBeGreaterThan(0);
   });
 
-  it("reads one block's heading and its RESERVED-section bytes, and never its extension", () => {
-    // The face is the heading line plus the reserved sections alone: an extension section sits
-    // inside the block's range and outside its bytes, so a block may grow an appendix without
-    // changing the face. The section bytes stay VERBATIM — the `#### Key` heading and the
-    // blank lines around the body included — because a normalised slice would judge two
-    // different bodies equal.
+  it("reads one block's whole bytes, the heading line and every section between them", () => {
+    // The face is one CONTINUOUS slice: from the `### Task N:` heading line through the block's
+    // last line. Cutting the reserved sections out instead would leave the gap between the
+    // heading and the first `####` unread — a line inserted there changes the block's bytes with
+    // no section to notice it. An extension section is inside the face for the same reason: §5.2
+    // freezes a closed block against appends too. The bytes stay VERBATIM (blank lines and
+    // indentation included) because a normalised slice would judge two different bodies equal.
     const face = TaskBlocks.parse(FROZEN).frozenFaceOf(7);
     expect(face).toEqual({
       kind: "block",
       range: { start: 1, end: 18 },
-      heading: "### Task 7: seven",
-      sections: [
-        { key: "Objective", bytes: ["#### Objective", "", "objective seven", ""] },
-        { key: "Files", bytes: ["#### Files", "", "- Create: `a.ts`", ""] },
-        { key: "Acceptance", bytes: ["#### Acceptance", "", "- done", ""] },
+      bytes: [
+        "### Task 7: seven",
+        "",
+        "#### Objective",
+        "",
+        "objective seven",
+        "",
+        "#### Files",
+        "",
+        "- Create: `a.ts`",
+        "",
+        "#### Notes",
+        "",
+        "an extension the face never reads",
+        "",
+        "#### Acceptance",
+        "",
+        "- done",
+        "",
       ],
     });
-    expect(JSON.stringify(face)).not.toContain("Notes");
-    expect(JSON.stringify(face)).not.toContain("an extension the face never reads");
+    expect(JSON.stringify(face)).toContain("an extension the face never reads");
+    expect(JSON.stringify(face)).not.toContain("### Task 8: eight");
   });
 
   it("answers the absent discriminant for a block id the document does not declare", () => {

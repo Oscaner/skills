@@ -3574,10 +3574,11 @@ describe("the target table", () => {
 
 /** `plan-freeze`'s OUTPUT CHECK — the round's own bytes, judged where they exist. Every arm
  *  scripts the two revisions of the target document and the declaration's block set, then
- *  reads the round's hard violations back. The comparison is the block's heading line plus its
- *  RESERVED sections, byte for byte: a block that moved down the document is unchanged, while
- *  a deletion, a rewrite, an in-range insertion or a reflow is a hard `contract-violation`
- *  naming the block. */
+ *  reads the round's hard violations back. The comparison is the block's whole byte slice, from
+ *  its heading line to its last line: a block that moved down the document is unchanged, while
+ *  a deletion, a rewrite, an in-range insertion or a reflow anywhere inside it — the gap under
+ *  the heading and an appended appendix included — is a hard `contract-violation` naming the
+ *  block. */
 describe("the frozen task block's output check", () => {
   /** One plan document carrying a single frozen task block, with its `#### Files` body. */
   const planWith = (files: readonly string[], above = ""): string =>
@@ -3634,6 +3635,33 @@ describe("the frozen task block's output check", () => {
 
   it("refuses a line inserted inside the frozen block", async () => {
     const head = planWith(["- Create: `a.ts`", "- Create: `b.ts`"]);
+    expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(1);
+  });
+
+  it("refuses a line inserted under the block heading — the gap before the first section is bytes too", async () => {
+    // The slice that runs from the heading line to the first `####` is part of the block and
+    // belongs to no section: a face cut section by section reads this insertion as zero
+    // violations, while an in-range insertion is exactly what §5.2 forbids.
+    const head = BASE.replace(
+      "### Task 1: one\n\n",
+      "### Task 1: one\n\nA note stowed under the heading.\n\n",
+    );
+    const hard = frozenHard(await judged(BASE, head, [1]));
+    expect(hard).toHaveLength(1);
+    expect(hard[0]?.message).toContain("task 1");
+  });
+
+  it("refuses the removal of the blank line under the block heading", async () => {
+    // The same gap, shrunk instead of grown: the heading line survives, the blank line under it
+    // does not, and only a continuous slice reports the pair as different.
+    const head = BASE.replace("### Task 1: one\n\n", "### Task 1: one\n");
+    expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(1);
+  });
+
+  it("refuses an appendix appended to the frozen block — a closed block takes no edits", async () => {
+    // §5.2 forbids every edit "appends included": an extension section is no licence to grow a
+    // closed block, so the face reads the block whole rather than its reserved sections alone.
+    const head = BASE.replace("none\n", "none\n\n#### Notes\n\nan appendix\n");
     expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(1);
   });
 

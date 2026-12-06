@@ -78,7 +78,6 @@ export { MarkdownDocument } from "./grammar/markdown-document.ts";
 export { type HeadingBranch, MarkdownTree } from "./grammar/markdown-tree.ts";
 export {
   type FrozenFace,
-  type FrozenSection,
   TaskBlockGrammar,
   TaskBlocks,
 } from "./grammar/task-blocks.ts";

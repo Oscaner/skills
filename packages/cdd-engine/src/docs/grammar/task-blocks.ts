@@ -60,20 +60,11 @@ export class TaskBlockGrammar {
  */
 export type TaskBlockScope = "structure" | "plan";
 
-/** One reserved section's bytes — its key and its raw body lines. The section's LINE NUMBERS
- *  are deliberately absent: a block that moves down the document is unchanged, so a comparison
- *  of two faces never reads a coordinate. The lines are kept VERBATIM (untrimmed, blank lines
- *  included): normalising them would judge two different bodies equal. */
-export interface FrozenSection {
-  /** The section key (`Objective` · `Files` · …). */
-  readonly key: string;
-  /** The section's own lines — its `#### Key` heading (or the legacy `- **Key**: …` line)
-   *  followed by its body, exactly as the document spells them. */
-  readonly bytes: readonly string[];
-}
-
-/** One block's frozen face — the bytes a closed task set protects. Extension sections are
- *  outside the face, so a block may grow an appendix without changing the face; the block's
+/** One block's frozen face — the bytes a closed task set protects. The face is the block's
+ *  WHOLE slice, from its `### Task N:` heading line through its last line: a face cut section by
+ *  section would leave the span between the heading and the first `####` unread (a line
+ *  inserted there would change the block with nothing to notice it), and §5.2 freezes a closed
+ *  block against appends too, so an extension section is a change like any other. The block's
  *  line range rides along as its own fact (the caller reports WHERE the block sits, never
  *  compares it). */
 export type FrozenFace =
@@ -81,11 +72,10 @@ export type FrozenFace =
       readonly kind: "block";
       /** The block's inclusive line range, both ends 1-based. */
       readonly range: { readonly start: number; readonly end: number };
-      /** The block's own heading line (`### Task N: <title>`), verbatim — the title is part of
-       *  the block's bytes, so renaming it is a change like any other. */
-      readonly heading: string;
-      /** The reserved sections' bytes, in document order. */
-      readonly sections: readonly FrozenSection[];
+      /** The block's own lines — its heading line followed by every line through the block's
+       *  end, exactly as the document spells them. Never normalised and never split: the bytes
+       *  are the comparison cell. */
+      readonly bytes: readonly string[];
     }
   | { readonly kind: "absent" };
 
@@ -151,23 +141,20 @@ export class TaskBlocks {
     return [...new Set(ids)].sort((left, right) => left - right);
   }
 
-  /** One task's frozen face — its heading line, its line range and its RESERVED sections'
-   *  bytes. A block id the document does not declare answers the `absent` discriminant rather
-   *  than an empty face, so a caller that re-locates a block by its number never mistakes a
-   *  missing block for a block whose every section is empty. */
+  /** One task's frozen face — its line range and its own bytes, verbatim. The face is one
+   *  continuous slice rather than a per-section collection: the heading line, the gap under it
+   *  and every section (reserved or extension) are all part of the block's bytes, so an
+   *  insertion anywhere inside the range changes the face. A block id the document does not
+   *  declare answers the `absent` discriminant rather than an empty face, so a caller that
+   *  re-locates a block by its number never mistakes a missing block for a block whose every
+   *  line was deleted. */
   frozenFaceOf(id: number): FrozenFace {
     const block = this.blockOf(id);
     if (block === null) return { kind: "absent" };
     return {
       kind: "block",
       range: { start: block.range.start, end: block.range.end },
-      heading: block.heading,
-      sections: block.sections
-        .filter((section) => TaskBlockGrammar.RESERVED.includes(section.key))
-        .map((section) => ({
-          key: section.key,
-          bytes: TaskBlocks.#rawLines(this.#document, section.start, section.end),
-        })),
+      bytes: TaskBlocks.#rawLines(this.#document, block.range.start, block.range.end),
     };
   }
 

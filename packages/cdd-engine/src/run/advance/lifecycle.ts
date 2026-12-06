@@ -1301,12 +1301,12 @@ export class Lifecycle {
   }
 
   /** The frozen blocks' OUTPUT CHECK — every block the `capability:` sentence named must keep
-   *  its heading line and its reserved-section bytes between the dispatch baseline and the
-   *  round's end. Line numbers never enter the comparison (a block that moved down the document
-   *  is unchanged), while a deletion, a rewrite or an in-range insertion changes the face and
-   *  books a HARD `contract-violation` that names the block. A range that could not be read
-   *  books its own HARD entry: an unmeasured freeze is not a passed one, so `unreadable` and
-   *  `absent` never fold into "no violation". */
+   *  its own bytes between the dispatch baseline and the round's end, its heading line through
+   *  its last line. Line numbers never enter the comparison (a block that moved down the
+   *  document is unchanged), while a deletion, a rewrite or an in-range insertion anywhere in
+   *  the slice books a HARD `contract-violation` that names the block. A range that could not
+   *  be read books its own HARD entry: an unmeasured freeze is not a passed one, so `unreadable`
+   *  and `absent` never fold into "no violation". */
   async #frozenViolationsOf(
     frame: FrameFacts,
     base: string | null,
@@ -1325,23 +1325,19 @@ export class Lifecycle {
       violations.push({
         grade: "hard",
         cause: CONTRACT_VIOLATION,
-        message: `task ${id} is frozen — its block's reserved bytes may not change after its task set closed (the difference belongs in the phase record, never in the plan)`,
+        message: `task ${id} is frozen — its block's bytes may not change after its task set closed (the difference belongs in the phase record, never in the plan)`,
       });
     }
     return violations;
   }
 
-  /** Whether two frozen faces are the SAME bytes — the block's heading line and its reserved
-   *  sections, compared verbatim. The block's line range is its own fact and never a
-   *  comparison cell: a block whose coordinates shift because a line was inserted above it is
-   *  unchanged. */
+  /** Whether two frozen faces are the SAME bytes — the block's whole byte slice, compared
+   *  verbatim. The block's line range is its own fact and never a comparison cell: a block whose
+   *  coordinates shift because a line was inserted above it is unchanged. */
   static #sameFace(left: FrozenFace, right: FrozenFace): boolean {
     if (left.kind !== right.kind) return false;
     if (left.kind === "absent" || right.kind === "absent") return true;
-    return (
-      left.heading === right.heading &&
-      JSON.stringify(left.sections) === JSON.stringify(right.sections)
-    );
+    return JSON.stringify(left.bytes) === JSON.stringify(right.bytes);
   }
 
   /** Whether the round paired at least one requested finding by its summary rather than by its

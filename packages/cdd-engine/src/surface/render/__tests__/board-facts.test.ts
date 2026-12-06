@@ -790,6 +790,36 @@ describe("the phase table's difference set", () => {
     expect(rowOf(rows, "P6")[1]).toBe("✔✔/○");
   });
 
+  it("prints no phase row for a hotfix Done row with no document — and still counts it", () => {
+    // ⑮ at the byte face: the row is a delivery (no document, nothing to pair with), so the
+    // registration value arrives with no `planned` and no `missing` entry. The table therefore
+    // prints no row for it — a phase whose only closure is a hotfix delivery is not `planned` —
+    // while the counting line still counts the closed step.
+    const rows = programBoard(
+      programValue({
+        registration: registrationOf({ done: { kind: "count", n: 1, latest: "P3" } }),
+      }),
+    );
+    expect(phaseRows(rows)).toEqual([]);
+    expect(rows.filter((row) => row.startsWith("  missing:"))).toEqual([]);
+    expect(rows).toContain("  done 1 · latest P3");
+    // No row also means no absence glyph: `○/○` is a `planned` row's status cell and there is
+    // no `planned` row here.
+    expect(rows.join("\n")).not.toContain("○/○");
+    // The neighbour differs in ONE cell of the registration table: the same row with its design
+    // cell back at `[Pending]` has written nothing at all, so it prints its `planned` row.
+    const twin = programBoard(
+      programValue({
+        registration: registrationOf({
+          planned: [{ id: "P3", ordinal: [3], status: { design: ["pending"], plan: ["pending"] } }],
+        }),
+      }),
+    );
+    expect(phaseRows(twin)).toEqual([["P3", "○/○", "—", "—", "—", "—"]]);
+    expect(twin.filter((row) => row.startsWith("  missing:"))).toEqual([]);
+    expect(twin).toContain("  done 0");
+  });
+
   it("keeps a name that hit several documents healthy when this row's own document is among them", () => {
     // The neighbour of the arm above, on the same shape: the SAME bare name, this time with the
     // row's own document among its hits. The judgment is "is this row's document there", never

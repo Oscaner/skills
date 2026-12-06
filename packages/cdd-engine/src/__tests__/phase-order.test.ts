@@ -69,6 +69,14 @@ const hit = (rel: string, ordinal: readonly number[] | null): BoardHit => ({
   ordinal,
 });
 
+/** The index read a charter hands the board: a name resolves to every document whose BARE file
+ *  name is exactly that name — the exact-basename match the production reader makes, so "both
+ *  files of one phase are on the tree" is a fixture fact instead of prose. */
+const indexOf =
+  (documents: readonly BoardHit[]) =>
+  (name: string): readonly BoardHit[] =>
+    documents.filter((document) => (document.rel as string).split("/").pop() === name);
+
 /** One phase document's own board read — the rows a program row is assembled from. */
 const boardOf = (over: readonly BoardRow[] = []): BoardOutcome => ({
   kind: "board",
@@ -355,6 +363,40 @@ describe("the three absence readings under their one precondition", () => {
     expect(registration.done).toEqual({ kind: "count", n: 1, latest: "P3" });
   });
 
+  it("keeps a name healthy when it resolves to ANOTHER file of this row's own phase", () => {
+    // The `Design spec` cell writes the phase document without the `-design` tail; this row
+    // pairs with the `-design` file. The index holds both files — one phase, two spellings —
+    // and the name the cell wrote resolves to exactly one document, whose key is this row's
+    // own: healthy. Judged on the hit's ordinal key, never on the hit's identity as a file.
+    const index = indexOf([
+      hit("docs/kairos/specs/2026-01-01-x-p2.md", [2]),
+      hit("docs/kairos/specs/2026-01-01-x-p2-design.md", [2]),
+    ]);
+    const registration = Run.registrationOf(
+      [entry({ ordinal: [2], rel: "docs/kairos/specs/2026-01-01-x-p2-design.md" as RepoPath })],
+      charterOf({
+        rows: [row("P2", doneCell("2026-01-01-x-p2.md"), "[Pending]")],
+        hitsOf: index,
+      }),
+    );
+    expect(registration.missing).toEqual([]);
+    // The row is an ordinary registered row: neither "not written yet" nor unpaired.
+    expect(registration.planned).toEqual([]);
+    expect(registration.unregistered).toEqual([]);
+    // The OTHER branch, one fact apart: with only the `-design` file on the tree the name the
+    // cell wrote resolves to no document at all, and that empty hit set is an absence.
+    const designOnly = Run.registrationOf(
+      [entry({ ordinal: [2], rel: "docs/kairos/specs/2026-01-01-x-p2-design.md" as RepoPath })],
+      charterOf({
+        rows: [row("P2", doneCell("2026-01-01-x-p2.md"), "[Pending]")],
+        hitsOf: indexOf([hit("docs/kairos/specs/2026-01-01-x-p2-design.md", [2])]),
+      }),
+    );
+    expect(designOnly.missing).toEqual([
+      { id: "P2", file: "2026-01-01-x-p2.md", status: { design: ["done"], plan: ["pending"] } },
+    ]);
+  });
+
   it("judges a name missing unless it resolves to exactly one document — this row's own", () => {
     const paired = hit("docs/kairos/specs/2026-01-01-x-p2-design.md", [2]);
     const other = hit("docs/kairos/specs/2026-01-01-x-p9-design.md", [9]);
@@ -363,10 +405,12 @@ describe("the three absence readings under their one precondition", () => {
         [entry({ ordinal: [2], rel: "docs/kairos/specs/2026-01-01-x-p2-design.md" as RepoPath })],
         charterOf({ rows: [row("P2", doneCell("b.md"), "[Pending]")], hitsOf: () => hits }),
       ).missing;
-    // The neighbour: the unique hit carries this row's ordinal, so the name is healthy.
+    // The health neighbour: the unique hit carries this row's ordinal, so the name is healthy.
+    // It judges the hit-COUNT side alone, so relaxing that side to "one hit is enough" leaves
+    // it green while the arm below reds.
     expect(missingOf([paired])).toEqual([]);
-    // A unique hit on another phase's document is an absence — the tree holds a `b.md`, just
-    // not this row's.
+    // The absence control: a unique hit on another phase's document is an absence — the tree
+    // holds a `b.md`, just not this row's.
     expect(missingOf([other])).toEqual([
       { id: "P2", file: "b.md", status: { design: ["done"], plan: ["pending"] } },
     ]);
@@ -379,6 +423,35 @@ describe("the three absence readings under their one precondition", () => {
         charterOf({ rows: [row("P2", doneCell("b.md"), "[Pending]")], hitsOf: () => [] }),
       ).missing,
     ).toHaveLength(1);
+  });
+
+  it("prints no `planned` row for a phase whose one closed cell is a hotfix delivery", () => {
+    // One cell a closed delivery, the other still `[Pending]`, no document on the tree and none
+    // to pair with. A delivered step with no document is not "not written yet", so the row
+    // enters no difference set — and the exclusion is `some`, not the Done fold's `every`,
+    // which is why one closed cell is enough to keep it out.
+    const delivered = Run.registrationOf(
+      [],
+      charterOf({
+        rows: [row("P3", "✔ Done（hotfix delivery 2 · 2026-11-02）", "[Pending]")],
+        hitsOf: () => [],
+      }),
+    );
+    expect(delivered.planned).toEqual([]);
+    expect(delivered.missing).toEqual([]);
+    expect(delivered.unregistered).toEqual([]);
+    // The counting line counts no half-closed row (Done is the two-cell fold), and it does not
+    // turn the delivery into an absence either: it reads a bare zero, not `unreadable`.
+    expect(delivered.done).toEqual({ kind: "count", n: 0 });
+    // The neighbour differs in ONE cell: the same row with its design cell back at `[Pending]`
+    // has written nothing at all, so it IS `planned`.
+    const unwritten = Run.registrationOf(
+      [],
+      charterOf({ rows: [row("P3", "[Pending]", "[Pending]")], hitsOf: () => [] }),
+    );
+    expect(unwritten.planned).toEqual([
+      { id: "P3", ordinal: [3], status: { design: ["pending"], plan: ["pending"] } },
+    ]);
   });
 
   it("cancels every absence reading over an incomplete index, and keeps the rows", () => {

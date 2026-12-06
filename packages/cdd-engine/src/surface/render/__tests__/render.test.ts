@@ -2474,6 +2474,29 @@ describe("the board's `stuck:` section and conclusion", () => {
     expect(rows.filter((row) => row.startsWith("  - "))).toEqual(["  - the one real cell"]);
   });
 
+  it("prints the position's section without a line when the child wrote no line", () => {
+    /** The continuation rows one blocking finding prints. */
+    const rowsOf = (finding: BoardRound["blockerRows"][number]): readonly string[] =>
+      board
+        .render(
+          boardValue({
+            rows: [occupancy(), docRow("phase-spec", { rounds: [blocking({}, [finding])] })],
+            current: "spec",
+          }),
+        )
+        .filter((row) => row.startsWith("  - "));
+    // §4.1's general rule: the half a row does not carry is the colon and its number. The
+    // position segment still prints, so the row reads section then summary, one space between.
+    expect(rowsOf({ section: "§2.5", summary: "the count is derived twice" })).toEqual([
+      "  - §2.5 the count is derived twice",
+    ]);
+    // The neighbour differs in ONE cell: with the line written, the colon and its number appear
+    // and the two segments keep their one space.
+    expect(rowsOf({ section: "§2.5", line: 12, summary: "the count is derived twice" })).toEqual([
+      "  - §2.5:12 the count is derived twice",
+    ]);
+  });
+
   it("holds the ruling branch off the END WORD, never the op", () => {
     const lines = (one: BoardRound): readonly string[] =>
       board

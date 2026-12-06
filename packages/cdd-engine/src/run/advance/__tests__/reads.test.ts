@@ -877,8 +877,10 @@ describe("the target document's two revisions", () => {
 });
 
 /** The frozen task blocks — the target document's task ids whose task set a wave has CLOSED.
- *  The reading is the ledger's HISTORICAL snapshot (`WaveLine#planTasks`), never the wave's
- *  current closure state, so a recomputed layer cannot launder an edit the freeze refuses. */
+ *  Two readings, two questions: the ledger's HISTORICAL snapshot (`WaveLine#planTasks`) says
+ *  WHETHER the wave closed, the wave row's own task ids say WHICH blocks that closure froze.
+ *  The snapshot's content is the plan's whole task set at closure time, so reading it would
+ *  freeze blocks the wave never covered. */
 describe("the frozen task blocks", () => {
   /** A plan carrying two task blocks — the appending-work shape a recomputed wave produces. */
   const TWO_TASKS = [
@@ -901,11 +903,20 @@ describe("the frozen task blocks", () => {
     wired.reads.preflight({ ...wired.frame, type: "plan", doc }, { kind: "absent", locked: false })
       .frozen;
 
-  it("answers the block whose task set a wave CLOSED — the historical snapshot", () => {
+  it("freezes the closed wave's OWN tasks — never the snapshot's whole plan", () => {
     const wired = wire(new PromptBandsRenderer());
     repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
-    // A wave closed over task 1 alone; task 11 was appended afterwards (the wave layer would
-    // now read `{1,11}` with no such ledger row). The block is frozen by the SNAPSHOT.
+    // The wave covered task 1; the plan it closed over already carried task 11 too. The
+    // snapshot therefore reads `[1, 11]`, and only the row's own `[1]` may freeze.
+    wired.ledger.closeWave("tasks-1", [1, 11]);
+    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([1]);
+  }, 120_000);
+
+  it("keeps a never-dispatched block unfrozen when the wave was recomputed to include it", () => {
+    // The wave layer now reads `{1,11}` while the ledger has no such row: the appended block
+    // was never dispatched, so §5.1's "still correctable by later knowledge" applies.
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
     wired.ledger.closeWave("tasks-1", [1]);
     expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([1]);
   }, 120_000);

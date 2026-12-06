@@ -83,6 +83,14 @@
 const WRITE_BACK_UNMEASURED =
   "the reviewed-revision write-back could not measure whether this round touched the document (no dispatch baseline or an unreadable repository) — the current bytes were bound";
 
+/** The freeze gate's own refusal — a round that DECLARED frozen blocks while neither revision
+ *  of the target document could be read has not measured the freeze, so it is not a round that
+ *  kept it: the blindness refuses the round instead of passing as "unchanged". The three-state
+ *  revision read (`env/vcs/git.ts#GitClient.fileAt`) exists to keep "cannot tell" apart from an
+ *  empty answer, and this is the entry that carries the distinction to the booking. */
+const FREEZE_UNMEASURED =
+  "plan-freeze could not measure the target document's frozen blocks (no dispatch baseline, or a revision that answered no bytes) — the freeze was not judged, so the round does not pass";
+
 /** The record side's own ending, asserted at the ONE face-construction site. Every record this
  *  tree books carries `end`, so the record half of `DispatchFace.end` has exactly one reading:
  *  a record written by an older tree (whose `end` column did not exist) is that reader's to
@@ -857,8 +865,8 @@ export class Lifecycle {
        *  carries one. */
       readonly base: string | null;
       /** The frozen task blocks the gate DECLARED for this round — the `capability:`
-       *  sentence's `except blocks {…}` set. Empty on a ruling round (`may.amend = content`),
-       *  which then judges no block at all. */
+       *  sentence's `except blocks {…}` set. Empty when the target document declares no
+       *  frozen `### Task` block, which then judges no block at all. */
       readonly frozen: readonly number[];
     },
   ): Promise<{
@@ -1281,8 +1289,10 @@ export class Lifecycle {
 
   /** The frozen blocks the gate DECLARED — read back off the `plan-freeze` checked row, the
    *  ONE derivation both faces share. A face that printed no block (the row's bare-name
-   *  reading) judges none; a ruling round's `may.amend = content` therefore lets its rewrite
-   *  through byte-for-byte. */
+   *  reading, i.e. a target document that declares no frozen `### Task` block) judges none —
+   *  the declaration is the only input, so the narrowing is unconditional and no round can
+   *  widen it. A ruling that re-scopes a closed task is the orchestrator's own edit and never
+   *  travels through a round, which is why it has no signal here. */
   static #frozenBlocksOf(checked: readonly CheckedRow[]): readonly number[] {
     const row = checked.find(
       (candidate) => candidate.row === "plan-freeze" && candidate.reading.kind === "plan-freeze",
@@ -1291,12 +1301,12 @@ export class Lifecycle {
   }
 
   /** The frozen blocks' OUTPUT CHECK — every block the `capability:` sentence named must keep
-   *  its reserved-section bytes between the dispatch baseline and the round's end. Line
-   *  numbers never enter the comparison (a block that moved down the document is unchanged),
-   *  while a deletion, a rewrite or an in-range insertion changes the face and books a HARD
-   *  `contract-violation` that names the block. A face with no frozen block and a range that
-   *  could not be read judge nothing — the declaration is the only input, and an unreadable
-   *  range is not a change. */
+   *  its heading line and its reserved-section bytes between the dispatch baseline and the
+   *  round's end. Line numbers never enter the comparison (a block that moved down the document
+   *  is unchanged), while a deletion, a rewrite or an in-range insertion changes the face and
+   *  books a HARD `contract-violation` that names the block. A range that could not be read
+   *  books its own HARD entry: an unmeasured freeze is not a passed one, so `unreadable` and
+   *  `absent` never fold into "no violation". */
   async #frozenViolationsOf(
     frame: FrameFacts,
     base: string | null,
@@ -1304,7 +1314,9 @@ export class Lifecycle {
   ): Promise<readonly RoundViolation[]> {
     if (blocks.length === 0) return [];
     const revisions = await this.#reads.docRevisionsOf(frame, base);
-    if (revisions.kind !== "revisions") return [];
+    if (revisions.kind !== "revisions") {
+      return [{ grade: "hard", cause: CONTRACT_VIOLATION, message: FREEZE_UNMEASURED }];
+    }
     const before = TaskBlocks.parse(revisions.base);
     const after = TaskBlocks.parse(revisions.head);
     const violations: RoundViolation[] = [];
@@ -1319,13 +1331,17 @@ export class Lifecycle {
     return violations;
   }
 
-  /** Whether two frozen faces are the SAME bytes — the reserved sections alone. The block's
-   *  line range is its own fact and never a comparison cell: a block whose coordinates shift
-   *  because a line was inserted above it is unchanged. */
+  /** Whether two frozen faces are the SAME bytes — the block's heading line and its reserved
+   *  sections, compared verbatim. The block's line range is its own fact and never a
+   *  comparison cell: a block whose coordinates shift because a line was inserted above it is
+   *  unchanged. */
   static #sameFace(left: FrozenFace, right: FrozenFace): boolean {
     if (left.kind !== right.kind) return false;
     if (left.kind === "absent" || right.kind === "absent") return true;
-    return JSON.stringify(left.sections) === JSON.stringify(right.sections);
+    return (
+      left.heading === right.heading &&
+      JSON.stringify(left.sections) === JSON.stringify(right.sections)
+    );
   }
 
   /** Whether the round paired at least one requested finding by its summary rather than by its

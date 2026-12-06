@@ -348,16 +348,23 @@ describe("the round-context zone", () => {
     expect(keys.length).toBeGreaterThan(0);
     const positional = positionalOf(frameFor(inputsOf()));
     expect(positional).not.toContain("{{> cl:");
-    // A clause may itself carry a `{{TOKEN}}` slot (`cl:plan-freeze` names the frozen block
-    // set); the shell resolves it from the same values record, so the expected bytes fill it
-    // the same way the assembly does.
-    const filled = (text: string): string =>
-      text.replace(/\{\{([A-Z0-9_]+)\}\}/g, (whole, name) => valuesOf()[name] ?? whole);
     for (const key of keys) {
       const clause = TEMPLATE_PROMPT.clauses[`cl:${key}`];
       expect(clause, `clause cl:${key} is named by a shell but not declared`).toBeTruthy();
-      expect(positional).toContain(`- ${filled(clause ?? "")}`);
+      expect(positional).toContain(`- ${clause}`);
     }
+  });
+
+  it("ships the freeze clause with no capability value and no block slot", () => {
+    // The clause prints in all four shells, and the capability VALUE is the shell's own line:
+    // a second spelling here would contradict a `may.amend = code` round, and a block slot
+    // here would name the frozen set twice. One fact, one home.
+    const clause = TEMPLATE_PROMPT.clauses["cl:plan-freeze"] ?? "";
+    expect(clause).toContain("capability: may.amend`");
+    expect(clause).not.toContain("content");
+    expect(clause).not.toContain("except blocks");
+    expect(clause).not.toContain("{{");
+    expect(positionalOf(frameFor(inputsOf()))).toContain(`- ${clause}`);
   });
 
   it("narrows the capability sentence over the frozen block set, and leaves it whole when none is frozen", () => {

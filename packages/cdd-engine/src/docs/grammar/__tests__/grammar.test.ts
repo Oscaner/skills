@@ -454,17 +454,21 @@ describe("task blocks", () => {
     expect(syntax.fix.length).toBeGreaterThan(0);
   });
 
-  it("reads one block's line range and its RESERVED-section bytes, and never its extension", () => {
-    // The face is the reserved sections alone: an extension section sits inside the block's
-    // range and outside its bytes, so a block may grow an appendix without changing the face.
+  it("reads one block's heading and its RESERVED-section bytes, and never its extension", () => {
+    // The face is the heading line plus the reserved sections alone: an extension section sits
+    // inside the block's range and outside its bytes, so a block may grow an appendix without
+    // changing the face. The section bytes stay VERBATIM — the `#### Key` heading and the
+    // blank lines around the body included — because a normalised slice would judge two
+    // different bodies equal.
     const face = TaskBlocks.parse(FROZEN).frozenFaceOf(7);
     expect(face).toEqual({
       kind: "block",
       range: { start: 1, end: 18 },
+      heading: "### Task 7: seven",
       sections: [
-        { key: "Objective", lines: ["objective seven"] },
-        { key: "Files", lines: ["- Create: `a.ts`"] },
-        { key: "Acceptance", lines: ["- done"] },
+        { key: "Objective", bytes: ["#### Objective", "", "objective seven", ""] },
+        { key: "Files", bytes: ["#### Files", "", "- Create: `a.ts`", ""] },
+        { key: "Acceptance", bytes: ["#### Acceptance", "", "- done", ""] },
       ],
     });
     expect(JSON.stringify(face)).not.toContain("Notes");

@@ -1396,18 +1396,26 @@ export class AdvanceReads implements LifecycleReads {
   }
 
   /** The target document's frozen task blocks — its task ids whose task set a wave has CLOSED.
-   *  The reading is the ledger's HISTORICAL snapshot (`WaveLine#planTasks`, written once by
-   *  `Ledger#closeWave`), never the wave's current closure state: a recomputed wave layer would
-   *  flip the block back to unfrozen and launder the very edit the freeze refuses. Derived
-   *  ONCE here — the gate DECLARES the set and the round's output check reads it back off that
-   *  declaration, so the two faces cannot disagree about which blocks are protected. */
+   *  Two DIFFERENT facts answer two different questions, and neither may read the other:
+   *  whether a wave closed is the historical snapshot's own shape (`WaveLine#planTasks` is
+   *  null while the wave is open and non-null once it closed, written once by
+   *  `Ledger#closeWave`), while WHICH blocks that closure froze is the wave row's own task ids
+   *  (`WaveLine#taskIds`, off the line word). The snapshot's CONTENT is the plan's whole task
+   *  set at closure time, never the blocks the closure covered — reading it would freeze every
+   *  block the plan already declared, including waves never dispatched. The current closure
+   *  state (`LinePhase#waveClosedAt`) is a third reading and deliberately unused: a recomputed
+   *  wave layer would flip a block back to unfrozen and launder the very edit the freeze
+   *  refuses. Derived ONCE here — the gate DECLARES the set and the round's output check reads
+   *  it back off that declaration, so the two faces cannot disagree about which blocks are
+   *  protected. */
   #frozenOf(frame: FrameFacts): readonly number[] {
     if (!TargetFaces.isDocShape(frame.type) || frame.doc === null) return [];
     const text = this.#readRel(frame.doc);
     if (text === null) return [];
     const closed = new Set<number>();
     for (const line of this.#o.ledger.waveLines()) {
-      for (const id of line.planTasks ?? []) closed.add(id);
+      if (line.planTasks === null) continue;
+      for (const id of line.taskIds) closed.add(id);
     }
     if (closed.size === 0) return [];
     return TaskBlocks.parse(text)

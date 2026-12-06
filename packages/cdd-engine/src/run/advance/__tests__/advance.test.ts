@@ -3574,9 +3574,10 @@ describe("the target table", () => {
 
 /** `plan-freeze`'s OUTPUT CHECK — the round's own bytes, judged where they exist. Every arm
  *  scripts the two revisions of the target document and the declaration's block set, then
- *  reads the round's hard violations back. The comparison is the RESERVED sections alone:
- *  a block that moved down the document is unchanged, while a deletion, a rewrite or an
- *  in-range insertion is a hard `contract-violation` naming the block. */
+ *  reads the round's hard violations back. The comparison is the block's heading line plus its
+ *  RESERVED sections, byte for byte: a block that moved down the document is unchanged, while
+ *  a deletion, a rewrite, an in-range insertion or a reflow is a hard `contract-violation`
+ *  naming the block. */
 describe("the frozen task block's output check", () => {
   /** One plan document carrying a single frozen task block, with its `#### Files` body. */
   const planWith = (files: readonly string[], above = ""): string =>
@@ -3636,6 +3637,27 @@ describe("the frozen task block's output check", () => {
     expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(1);
   });
 
+  it("refuses a rewritten block heading — the title is part of the block's bytes", async () => {
+    // §5.1 freezes the WHOLE block, and the heading line is its first byte. Comparing the
+    // reserved sections alone would let a plan rewrite `### Task 1:` unseen.
+    const head = BASE.replace("### Task 1: one", "### Task 1: REWRITTEN TITLE");
+    const hard = frozenHard(await judged(BASE, head, [1]));
+    expect(hard).toHaveLength(1);
+    expect(hard[0]?.message).toContain("task 1");
+  });
+
+  it("refuses a removed blank line inside the frozen block — the bytes are compared verbatim", async () => {
+    // A trimmed, blank-dropping slice would judge this pair equal: reflowing a frozen section
+    // is still an edit of the frozen bytes.
+    const head = BASE.replace("#### Files\n\n", "#### Files\n");
+    expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(1);
+  });
+
+  it("refuses an added indent inside the frozen block", async () => {
+    const head = BASE.replace("- Create: `a.ts`", "  - Create: `a.ts`");
+    expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(1);
+  });
+
   it("passes a block whose bytes are untouched", async () => {
     expect(frozenHard(await judged(BASE, BASE, [1]))).toHaveLength(0);
   });
@@ -3648,10 +3670,28 @@ describe("the frozen task block's output check", () => {
     expect(frozenHard(await judged(BASE, head, [1]))).toHaveLength(0);
   });
 
-  it("lets a ruling round rewrite the same block — the declaration names no block", async () => {
-    // The SAME bytes as the rewrite arm above, differing only in the capability sentence's
-    // block set: `may.amend = content` with no `except blocks` judges no block at all.
+  it("judges no block when the declaration names none", async () => {
+    // The declaration is the judgment face's ONLY input: with no block named, the SAME bytes
+    // as the rewrite arm above pass. The narrowing is unconditional, so a round can never
+    // declare itself out of the set — this arm pins that the empty set judges nothing.
     const rows = await judged(BASE, planWith(["- Create: `b.ts`"]), []);
     expect(frozenHard(rows)).toHaveLength(0);
+  });
+
+  it("refuses — never passes — when the revisions could not be read", async () => {
+    // `fileAt` answers three states, and "cannot tell" is not "unchanged": an unmeasured
+    // freeze books its own hard entry instead of folding into zero violations.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("review:1", { findings: [], status: null });
+    fx.frozen.value = [1];
+    fx.revisions.value = { kind: "unreadable" };
+    const outcome = await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL });
+    if (outcome.kind !== "dispatch") throw new Error(`expected a dispatch, got ${outcome.kind}`);
+    const unmeasured = outcome.result.round.violations.filter(
+      (row) => row.grade === "hard" && row.message.includes("plan-freeze could not measure"),
+    );
+    expect(unmeasured).toHaveLength(1);
+    expect(unmeasured[0]?.cause).toBe("contract-violation");
   });
 });

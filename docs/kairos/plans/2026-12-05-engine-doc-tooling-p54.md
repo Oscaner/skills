@@ -660,6 +660,42 @@ packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/adv
 #### DependsOn
 10
 
+### Task 14: 引擎 · notes 的正文出格（表后的观察块）
+
+#### Objective
+`notes` 的**正文**不再留在 `轮次` 那一格里：它成为表后的一个观察块（一行一条、按行标签分组），于是同一块板在 `standard` 与 `full` 下逐行同宽 —— 原先把这一步写在 T4 里，而 T4 的波已闭合，后续工作按纪律进新任务。
+
+#### Files
+packages/cdd-engine/src/surface/render/board.ts · packages/cdd-engine/src/surface/words/words.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
+
+#### Consumes
+**规格锚点（`U` 的成员）**
+
+- 规格 §3.3 — `notes` 的计数与正文：计数在 `full` 印（`notes +M`，零条零字节，读不到 `notes ?`），正文是表后的观察块、不是格内字节
+- 规格 §3.3 — 观察块的格形带 `·a<attempt>`（与 `stuck:` 同形）
+- 规格 §1.1 — 全序：表区 → 章程不可读说明 → `stuck:` → **notes / artifact 观察块** → 契约行 → 图例
+- 规格 验收「渲染 · 计数」·「渲染 · 节点板列集」— 两档行宽相等、`notes` 不在 `standard` 出现
+
+**树上符号（不进入 `U`）**
+
+- `surface/render/board.ts#BoardView.#segmentTailOf` · `#tokensOf` —— 正文当前拼在 token 里的那一处
+- `surface/words/words.ts#boardWords().tokens` —— `notes` 与 `count` 两个模板
+
+#### Produces
+`轮次` 格不再含正文（`${bodies}` 退场，留降级记号与 `notes +M`）；表后多一族观察块（有正文才印，按行标签分组，格形带 `·a<attempt>`）；同一块板 `standard` 与 `full` 逐行同宽。
+
+#### Steps
+- 把正文从 token 里摘出，改由表后的观察块印 — checkable: `standard` 与 `full` 的同一块板逐行等宽（两臂）
+- 观察块的格形与位次按 §1.1 / §3.3 — checkable: 一条夹具判它在 `stuck:` 之后、契约行之前
+- `notes` 计数三支（非零 / 零条零字节 / 读不到 `?`）— checkable: 三臂
+- 既有 `render.test.ts` 的 notes 臂按新字节重锚，不删断言 — checkable: 既有断言全绿
+
+#### Acceptance
+正文不在任何格里；两档同宽；观察块的位次与格形按 §1.1 / §3.3；`notes` 计数三支各一臂。
+
+#### DependsOn
+6
+
 ## Change history
 
 | Version | date | summary | author |
@@ -699,3 +735,4 @@ packages/cdd-engine/src/run/gate/preflight.ts · packages/cdd-engine/src/run/adv
 | v0.33 | 2026-12-05 | T13 的 `DependsOn` 由 9 改成 **10** —— W8 已是 3 个任务（{10,11,12}），波宽上限 3 ⇒ T13 落 **W9 {13}** | [human] · Claude Opus 5（结构面 · 2026-12-05） |
 | v0.34 | 2026-12-06 | 计划评审 19（handoff `plan-review-19`）的 8 条（2 blocker · 6 warn）按裁定处理：B1（§7 无任务承接）已由编排者在结构面追加 T13 解决（v0.32 / v0.33），本轮不动它；其余七条落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：T10 的 `plan` 支改口为「未派发按今天的树判 · 已冻结只判自洽」，锚点从 §5.4 改回 §5.3，「交付是否满足冻结块」只住 `cdd-dev` · T10 的差值段补四个域格（一致时该任务的 `delivered-as` 行不出现 · 从未派发的块在记录里零行）与成对臂 · T3 步骤 1 的段形补第四位（降级记号），并把「同一记号只印一遍」指到既有断言 `hands the regrade note through untouched — no composition at a render site` · 闭合波里的树上符号按交付实况重记（`#token` 改 `#roundsCell` / `#segmentsOf` / `#segmentOf`、`display.artifacts` 改 `display.detail`、`#phasesOf` 改 `Run.#charterOf`、章程读面返回 `BoardCharterReads`、`#docRow` / `#waveRows` / `#branchRow` / `#tokensOf` 改 `#tableOrderOf` / `#tableCellsOf` / `#docCellsOf` / `#waveCellsOf` / `#branchCells` / `#roundsCell`、`#phaseRow` 改 `#statusCell`、`#BoardRound.blockerRows` 的多余井号删除）· W8 的两处双写者拆开：T11 的胶囊字节断言落自己的新文件 `board-round-face.test.ts`，`branches/plan.md` 的校准句改指 procedure 由 T10 交付、T12 只写其余三份 · T5 补 `wave ?` 缺行形的锚点、Produces、整行字节臂与位次（同族末尾）· T9 补冻结的重算臂与邻臂，并把历史读数与 `run/advance/line-phase.ts#LinePhase.waveClosedAt` 分开 | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 19 · 2026-12-06） |
 | v0.35 | 2026-12-06 | 计划评审 20（handoff `plan-review-20`）的 9 条（2 blocker · 7 warn）全采纳，按裁定落笔（内容面；任务 id 集、`DependsOn`、波与六节顺序一字不动）：B1 按裁定改 `## Constraints` —— 本相位新增两道门，各有一名一职（`plan-freeze` 由 Task 9 · `route` 由 Task 13），T13 的 `route` 结构行与三步不动 · B2 的 changeset 覆盖两个包（`@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 各一条 minor），T7 的「本相位不碰 `skills/`」与「只列 cdd-engine」两处按树上事实删掉 · T2 的 `planned` / `missing` 按交付写成 `{ id, status }` / `{ id, file }`，`ordinal` 与破例行的两列读数由 W4 的 Task 3 补 · T2 的 `Reading` 改成 `run/index.ts#PhaseReading` 的三个词、字形归 `surface/render/board.ts#BoardView.#reading`，`BoardDoneLine` 改成两枚 `kind` 加可选的 `latest` · T6 的括注改成「两侧都不产行、相位表零行」 · T13 的测试落点改成既有的 `run/gate/__tests__/gate.test.ts` 与 `run/advance/__tests__/advance.test.ts` · T4 的 `#phaseRow` 指称改成 `#phaseCells` / `#statusCell` 并写明唯一的产者 · T10 的写入枚举只一处，`I3` 不另列名单 · T9 把历史读数 pin 到 `run/ledger/ledger.ts#WaveLine.planTasks` 与 `#Ledger.planTasksOf`（`#closeWave` 是唯一写点，`waveClosedAt` 是另一条读数） | [human] · Claude Opus 5（kairos:cdd-dev [P54] plan-fix 20 · 2026-12-06） |
+| v0.36 | 2026-12-05 | 追加 T14（notes 正文出格 · `DependsOn: 6` ⇒ `W6{7,8,14}`）—— 评审 25 的 B1：那一步原写在 T4 里，而 T4 的波已闭合，按纪律后续工作进新任务 | [human] · Claude Opus 5（结构面 · 2026-12-05） |

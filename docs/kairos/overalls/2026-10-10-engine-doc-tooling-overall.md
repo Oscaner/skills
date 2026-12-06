@@ -1,7 +1,7 @@
 ---
 title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
 doc-type: overall
-version: v5.71
+version: v5.72
 date: 2026-11-19
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册）"
@@ -678,4 +678,5 @@ Charter only, zero implementation detail. **Overall approval is not equivalent t
 | v5.68 | 2026-12-05 | **撤回上一行的 ①（用户裁定）**：#593 第 6 条「未提交的工作树版本标记」**考虑后否决** —— 章程 P54 行删掉「回到全量六条」那句，改记「第 6 条否决，理由在规格的 `## Rejected approaches`」；规格 §2.5 的记号、验收锚点与计划 T11 同批撤回。#613 的两条尾巴（§5.5 一轮的终态 + T12）保留。结构面一字不动。 | [human] 裁定 · Claude（并入 · 2026-12-05） |
 | v5.69 | 2026-12-05 | **P54 并入第四面（用户裁定 · #616）：文档面的严重度校准** —— Issue inventory 补 `#616`，标题加「文档面的校准」，Conclusion 补第四面一句。缘由是实测：`cdd-docs-review` 上线前后 blocker 占比 17.1% → 21.7%，P54 单相位 30%，机制是「拿出可复现场景」在文档上几乎免费（合法输入就是这份文档 + 这棵树）⇒ 每条 finding 自动满足代码面 blocker 的 duty。规则落在规格 §6；计划追加 T13（与 T10 同波）。结构面一字不动。 | [human] 裁定 · Claude（并入 · 2026-12-05） |
 | v5.70 | 2026-12-05 | **P54 并入第五面（用户裁定 · #614）：路线是唯一的指令** —— Issue inventory 补 `#614`，标题加这一面，Conclusion 补一句：派发的命令与目标不等于路线头即拒付（无旗标、无通道）；今天的三条半判据收成一条；并要求「一轮改了自己的目标文档时终态含重新记账」以消掉那个环。规则落在规格 §7；计划追加 T13。结构面一字不动。 | [human] 裁定 · Claude（并入 · 2026-12-05） |
-| v5.71 | 2026-12-05 | **P54 回写（评审 49 的 W5）**：章程里「差记在相位记录里一行」改成**一条差一节、围栏块三行**（`delivered-as:` / `planned:` / `built:`），与规格 §5.2 和 `records/p54.md` 的两条实例同形。结构面一字不动。 | [human] 裁定 · Claude（2026-12-05） |
+| v5.71 | 2026-12-05 | **P54 回写（`phase-spec-review-47` 的 W5）**：章程里「差记在相位记录里一行」改成**一条差一节、围栏块三行**（`delivered-as:` / `planned:` / `built:`），与规格 §5.2 和 `records/p54.md` 的两条实例同形。结构面一字不动。 | [human] 裁定 · Claude（2026-12-05） |
+| v5.72 | 2026-12-05 | **归属更正（评审 50 的 W2）**：v5.71 把那笔回填归给「评审 49」，而提出它的是 **`phase-spec-review-47`**（我用了自己的派发序号，不是 carrier 的编号）。同批记下这条纪律：**引用一轮评审只写 carrier 的编号**，不写编排者的派发序号 —— 两者从不同步，且派发序号会因重派、挂轮、cutover 而错位。 | [human] 裁定 · Claude（2026-12-05） |

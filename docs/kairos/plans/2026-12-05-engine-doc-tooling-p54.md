@@ -814,7 +814,7 @@ packages/kairos/skills/cdd-docs-review/branches/overall.md · packages/kairos/sk
 
 #### Steps
 - 每个 branch 在**既有节内**加一句，不新增任何标题 — checkable: `packages/kairos/tests/skill-anatomy.test.ts` 绿（注册表外的节标题会让它失败）
-- 四句各写「谁 · 会造错什么」，不复述两档定义（定义只在入口出现一次） — checkable: 「照这份文档」这一形在四个分支各出现一次、在入口出现一次；两档的措辞在分支里零出现
+- 四句各写「谁 · 会造错什么」，不复述两档定义（定义只在入口出现一次） — checkable: 随包散文是英文，探针取字节里真实存在的那一串 —— `the person acting on this document` 在四份 `branches/<type>.md` 里各恰一处、在 `SKILL.md` 的校准块里恰一处（入口那一处是本轮的读面，不写它）；两档的措辞 `blocker` 与 `warn` 在四份分支里零出现（两档的句子只在入口那一块）；任一处探不到或超出即红
 - 形状扫描 — checkable: `packages/kairos/tests/grep-sweep-regression.test.ts` 绿（零引擎内部名 · 零相位数 · 零程序史）
 
 #### Acceptance
@@ -847,7 +847,7 @@ packages/kairos/skills/cdd-plan/SKILL.md
 
 #### Steps
 - 改那一句（词与理由同句） — checkable: 该句里 `recorded` 零出现、`dispatched` 出现一次
-- 补 append 的第一动作（草稿先落树外） — checkable: 该节里出现「先落树外」的一步，且它排在「写进计划」之前
+- 补 append 的第一动作（草稿先落树外） — checkable: 该节里有两处英文片段 —— `off the tree`（先落树外的那一步，要写出来的就是这一串）与 `write the plan`（写进计划的那一步）—— 各恰一处，且 `off the tree` 在字节序上先出现；中文形「先落树外」与「写进计划」在该节零出现（随包散文是英文，探不到即红）
 - 形状扫描 — checkable: `grep-sweep-regression.test.ts` 绿
 
 #### Acceptance
@@ -925,3 +925,4 @@ packages/kairos/skills/cdd-plan/SKILL.md
 | v0.61 | 2026-12-06 | 规格评审 52 的两条 blocker 的落点（非轮次）：① 清单的成员判据不得用 layout 的 `path: true`（那一位只表示「点名文件必须存在」，四个输出格都不带它 ⇒ 会恰好漏掉事故那四格）—— T15 的 steps/checkable 按此改；② 两个消费面把冻结面写成「保留节集合」与交付的「连续区间」相反 —— 并入 **T16**（W10 {15,16}，同一波） | Claude Opus 5（编排者 · 2026-12-06） |
 | v0.62 | 2026-12-06 | 计划评审 42（handoff `plan-review-38`）的第 2 次尝试（docs-fix 38 · a2）：两条 warn 的字节已在 v0.58 落地，本轮只逐条复核、不再碰冻结块 —— 第 1 次尝试把 W1 的 T9 与 T10 两处、W2 的 T13 一处写在块内，被轮末的冻结判据各记一条 hard（`task 9` · `task 10` · `task 13` is frozen）；冻结块上的差按 §5.2 归相位记录、不重复落进计划，因此本轮的落点只有本表这一行 | Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 38 · a2 · 2026-12-06） |
 | v0.63 | 2026-12-06 | append 两个任务（编排者 · 非轮次）：**T17** 四个文档分支各写一句「行动者是谁」（阈值与两档定义不动，按 type 填槽）· **T18** append 的层纪律由「最后**已记下**的波」收紧到「最后**已派发的**波」，并把「先落树外草稿」写成 append 的第一动作。两者 `DependsOn: 15` ⇒ 层 11 ⇒ **W11 {17,18}**；已闭合的块（T1–T16）一字不动 | Claude Opus 5（编排者 · 2026-12-06） |
+| v0.64 | 2026-12-06 | 计划评审 39（handoff `plan-review-39`）的四条（1 blocker · 3 warn）按本轮写面处理：W4 落地 —— T17 步骤 2 与 T18 步骤 2 的探针从中文串换成随包字节里真实存在的那一串（T17 = `the person acting on this document` 在四份分支各恰一处、入口恰一处，`blocker` 与 `warn` 在分支里零出现；T18 = `off the tree` 与 `write the plan` 各恰一处且前者先出现），探不到即红 · B1 · W2 · W3 的落点住在块 15，而派发声明把块 1 … 16 判为冻结（`content except blocks {1 … 16}`），轮末按块级字节判 hard、块内改写一律 `contract-violation`（finding 自己给的两条处置也是相位记录一节差加结构面挂新任务）⇒ 本轮一条块内字节未动，三条 finding 的实质缺口保留，差交编排者记进 `docs/kairos/records/p54.md`，承载那三条臂的工作由结构面新任务接 | Claude Opus 5（kairos:cdd-dev [P54] plan docs-fix 39 · 2026-12-06） |

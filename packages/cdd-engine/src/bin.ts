@@ -566,8 +566,9 @@ export class Boot {
    *  whether the table read at all, and whether the document index discarded nothing.
    *
    *  The index facts come from the SAME world the judging face builds its index over
-   *  (`DocumentIndex(world.documents(), world.complete())`), so a bare name's hit count here
-   *  and a closure cell's hit count there can never disagree. */
+   *  (`DocumentIndex(world.documents(), world.complete())`), so a bare name's hit set here
+   *  and a closure cell's hit count there can never disagree. The set, not a count: the
+   *  `missing` reading compares the hit's own coordinate with the row's paired document. */
   static charterReadsOf(reads: GraphReads, charterSlug: string): BoardCharterReads {
     const found = reads.index.lookup(charterSlug);
     const text = found.kind === "unique" ? reads.readRepo(found.rel) : null;
@@ -577,7 +578,13 @@ export class Boot {
       readable: table.readable,
       complete: reads.world.complete(),
       hitsOf: (name) =>
-        reads.world.documents().filter((entry) => path.posix.basename(entry.rel) === name).length,
+        reads.world
+          .documents()
+          .flatMap((entry) =>
+            path.posix.basename(entry.rel) === name
+              ? [{ rel: entry.rel, ordinal: Boot.phaseOrdinalOf(entry.slug) }]
+              : [],
+          ),
     };
   }
 

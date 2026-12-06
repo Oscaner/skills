@@ -410,6 +410,7 @@ describe("the shells — three actions and no fourth", () => {
       observed: [],
       phases: [],
       registration: null,
+      current: null,
     };
     const harness = new Harness({
       run: { boardOf: async () => board } as unknown as Run,

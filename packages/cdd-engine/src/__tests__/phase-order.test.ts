@@ -15,8 +15,13 @@ import type { NextHop } from "../run/advance/next.ts";
 import {
   type BoardCharterReads,
   type BoardCharterRow,
+  type BoardHit,
+  type BoardMissingLine,
   type BoardOutcome,
+  type BoardPhase,
   type BoardPhaseEntry,
+  type BoardPlannedRow,
+  type BoardRegistration,
   type BoardRound,
   type BoardRow,
   Run,
@@ -57,6 +62,13 @@ const row = (id: string, design: string, plan: string): BoardCharterRow =>
 /** A `✔ Done（<file> · <date>）` cell. */
 const doneCell = (file: string): string => `✔ Done（\`${file}\` · 2026-11-01）`;
 
+/** One document the index carries under a bare file name — its coordinate and the phase
+ *  ordinal its declared slug pairs a registration row by. */
+const hit = (rel: string, ordinal: readonly number[] | null): BoardHit => ({
+  rel: rel as RepoPath,
+  ordinal,
+});
+
 /** One phase document's own board read — the rows a program row is assembled from. */
 const boardOf = (over: readonly BoardRow[] = []): BoardOutcome => ({
   kind: "board",
@@ -70,6 +82,7 @@ const boardOf = (over: readonly BoardRow[] = []): BoardOutcome => ({
   observed: [],
   phases: [],
   registration: null,
+  current: null,
 });
 
 /** One phase entry — the slug, its coordinate, its ordinal and its own board read. */
@@ -86,7 +99,7 @@ const charterOf = (over: Partial<BoardCharterReads> = {}): BoardCharterReads => 
   rows: [],
   readable: true,
   complete: true,
-  hitsOf: () => 1,
+  hitsOf: () => [],
   ...over,
 });
 
@@ -208,16 +221,22 @@ describe("the two document columns on a phase row", () => {
     // appears nowhere in the value, because that field is retired as a reading.
     expect(phase?.status).toEqual({ design: ["done"], plan: ["pending"] });
     expect(phase?.shortName).toBe("P2");
+    // The row sorts on the number its own registration row carries, as a number array.
+    expect(phase?.ordinal).toEqual([2]);
   });
 
   it("answers no cell at all for a document with no registration row", () => {
     const phase = Run.phaseOf(entry(), null);
     expect(phase?.shortName).toBeNull();
     expect(phase?.status).toEqual({ design: [], plan: [] });
+    // No paired row, no registration position: null, never `0`.
+    expect(phase?.ordinal).toBeNull();
   });
 
-  it("counts the wave cell's two numbers per wave row, off the row's own passing marker", () => {
-    const entryOf = entry({
+  it("counts the wave cell's two numbers off the wave row's LAST `review` round, never `passed`", () => {
+    // W1 ran a single `implement` round (its `passed` flag is true, but that is not the
+    // judgement), W2 has not opened: no member of either wave is Done.
+    const implemented = entry({
       board: boardOf([
         {
           kind: "wave",
@@ -225,16 +244,46 @@ describe("the two document columns on a phase row", () => {
           tasks: [1, 2],
           frontier: false,
           closed: true,
-          rounds: [passing()],
+          rounds: [passing("implement")],
         },
         { kind: "wave", line: "tasks-3", tasks: [3], frontier: true, closed: false, rounds: [] },
       ]),
     });
-    const phase = Run.phaseOf(entryOf, null);
-    // W1's two members already hold a passing round, W2's one does not: 2 of 3 — the row
-    // closure of a wave is a different fact and does not enter this cell.
-    expect(phase?.waveDone).toBe(2);
-    expect(phase?.waveTotal).toBe(3);
+    expect(Run.phaseOf(implemented, null)?.waveDone).toBe(0);
+    expect(Run.phaseOf(implemented, null)?.waveTotal).toBe(3);
+    // The neighbour: W1's last round is a `review` round whose blockers read clear, so its two
+    // members are Done — 2 of 3. The row closure of a wave is a different fact and does not
+    // enter this cell.
+    const reviewed = entry({
+      board: boardOf([
+        {
+          kind: "wave",
+          line: "tasks-1,2",
+          tasks: [1, 2],
+          frontier: false,
+          closed: true,
+          rounds: [passing("review")],
+        },
+        { kind: "wave", line: "tasks-3", tasks: [3], frontier: true, closed: false, rounds: [] },
+      ]),
+    });
+    expect(Run.phaseOf(reviewed, null)?.waveDone).toBe(2);
+    expect(Run.phaseOf(reviewed, null)?.waveTotal).toBe(3);
+    // A `review` round whose `passed` is true but whose blockers are not clear still counts
+    // none of its members — the judgement wins over the flag.
+    const blocked = entry({
+      board: boardOf([
+        {
+          kind: "wave",
+          line: "tasks-1,2",
+          tasks: [1, 2],
+          frontier: false,
+          closed: true,
+          rounds: [{ ...passing("review"), blockers: { kind: "count", n: 2 } }],
+        },
+      ]),
+    });
+    expect(Run.phaseOf(blocked, null)?.waveDone).toBe(0);
     // No wave row at all answers no numbers — "no wave" is not `0/0`.
     expect(Run.phaseOf(entry(), null)?.waveDone).toBeNull();
     expect(Run.phaseOf(entry(), null)?.waveTotal).toBeNull();
@@ -245,10 +294,10 @@ describe("the three absence readings under their one precondition", () => {
   it("prints a `planned` row for a `[Pending]` registration whose document is absent", () => {
     const registration = Run.registrationOf(
       [],
-      charterOf({ rows: [row("P2", "[Pending]", "")], hitsOf: () => 0 }),
+      charterOf({ rows: [row("P2", "[Pending]", "")], hitsOf: () => [] }),
     );
     expect(registration.planned).toEqual([
-      { id: "P2", status: { design: ["pending"], plan: ["unread"] } },
+      { id: "P2", ordinal: [2], status: { design: ["pending"], plan: ["unread"] } },
     ]);
     // Nothing named a file, so no `missing` line can exist — and the same `[Pending]` row with
     // its document on the tree is a normal row, not a `planned` one and not `unregistered`.
@@ -279,9 +328,9 @@ describe("the three absence readings under their one precondition", () => {
     expect(registration.planned).toEqual([]);
   });
 
-  it("prints one `missing` line per zero hit, and none for a hotfix cell", () => {
+  it("prints one `missing` line per name the tree does not hold, and none for a hotfix cell", () => {
     const registration = Run.registrationOf(
-      [],
+      [entry({ ordinal: [2], rel: "docs/kairos/specs/2026-01-01-x-p2-design.md" as RepoPath })],
       charterOf({
         rows: [
           row("P2", doneCell("gone.md"), "[Pending]"),
@@ -291,10 +340,14 @@ describe("the three absence readings under their one precondition", () => {
             "✔ Done（hotfix delivery 2 · 2026-11-02）",
           ),
         ],
-        hitsOf: (name) => (name === "gone.md" ? 0 : 1),
+        hitsOf: () => [],
       }),
     );
-    expect(registration.missing).toEqual([{ id: "P2", file: "gone.md" }]);
+    // The line carries the row's two document cells, so the §2.3 exception row reads its
+    // status off THIS value instead of the phase's own.
+    expect(registration.missing).toEqual([
+      { id: "P2", file: "gone.md", status: { design: ["done"], plan: ["pending"] } },
+    ]);
     // The hotfix row names no document, so it is neither missing nor planned: its two cells
     // are Done registrations of a delivery, and reporting delivered work as unwritten would be
     // the opposite mistake. The counting line still counts it.
@@ -302,19 +355,37 @@ describe("the three absence readings under their one precondition", () => {
     expect(registration.done).toEqual({ kind: "count", n: 1, latest: "P3" });
   });
 
-  it("does not judge a name several documents carry — only a zero hit proves an absence", () => {
-    const registration = Run.registrationOf(
-      [],
-      charterOf({ rows: [row("P2", doneCell("twice.md"), "[Pending]")], hitsOf: () => 2 }),
-    );
-    expect(registration.missing).toEqual([]);
+  it("judges a name missing unless it resolves to exactly one document — this row's own", () => {
+    const paired = hit("docs/kairos/specs/2026-01-01-x-p2-design.md", [2]);
+    const other = hit("docs/kairos/specs/2026-01-01-x-p9-design.md", [9]);
+    const missingOf = (hits: readonly BoardHit[]): readonly BoardMissingLine[] =>
+      Run.registrationOf(
+        [entry({ ordinal: [2], rel: "docs/kairos/specs/2026-01-01-x-p2-design.md" as RepoPath })],
+        charterOf({ rows: [row("P2", doneCell("b.md"), "[Pending]")], hitsOf: () => hits }),
+      ).missing;
+    // The neighbour: the unique hit carries this row's ordinal, so the name is healthy.
+    expect(missingOf([paired])).toEqual([]);
+    // A unique hit on another phase's document is an absence — the tree holds a `b.md`, just
+    // not this row's.
+    expect(missingOf([other])).toEqual([
+      { id: "P2", file: "b.md", status: { design: ["done"], plan: ["pending"] } },
+    ]);
+    // Several documents carrying the name prove nothing about this row's own: still missing.
+    expect(missingOf([paired, other])).toHaveLength(1);
+    // A row carrying no ordinal has no document to pair with: the name is missing too.
+    expect(
+      Run.registrationOf(
+        [],
+        charterOf({ rows: [row("P2", doneCell("b.md"), "[Pending]")], hitsOf: () => [] }),
+      ).missing,
+    ).toHaveLength(1);
   });
 
   it("cancels every absence reading over an incomplete index, and keeps the rows", () => {
     const rows = [row("P2", "[Pending]", ""), row("P3", doneCell("gone.md"), "[Pending]")];
     const incomplete = Run.registrationOf(
       [entry({ ordinal: [7], rel: "docs/kairos/specs/seven.md" as RepoPath })],
-      charterOf({ rows, complete: false, hitsOf: () => 0 }),
+      charterOf({ rows, complete: false, hitsOf: () => [] }),
     );
     // Undecided is not absent: `planned`, `unregistered` and `missing` are all empty, while the
     // counting line still reads (the table itself reads fine).
@@ -377,5 +448,80 @@ describe("the charter's registration read", () => {
     expect(read.rows[0]?.ordinal).toEqual([2]);
     // An unreadable document answers the same undecided fact as a headerless table.
     expect(Boot.registrationOf(null)).toEqual({ rows: [], readable: false });
+  });
+});
+
+describe("the `current:` identity cell", () => {
+  const phase = (
+    shortName: string | null,
+    ordinal: readonly number[] | null,
+    done = false,
+  ): BoardPhase => ({
+    slug: shortName ?? "p9",
+    shortName,
+    ordinal,
+    status: { design: [], plan: [] },
+    done,
+    title: null,
+    waveDone: null,
+    waveTotal: null,
+    cells: [],
+  });
+
+  const planned = (id: string, ordinal: readonly number[] | null): BoardPlannedRow => ({
+    id,
+    ordinal,
+    status: { design: ["pending"], plan: ["pending"] },
+  });
+
+  const registration = (rows: readonly BoardPlannedRow[]): BoardRegistration => ({
+    planned: rows,
+    // An unregistered document is present in every arm: its `rel` prints in the table and
+    // never becomes `current`.
+    unregistered: [{ rel: "docs/kairos/specs/2026-01-01-x-p9-design.md" as RepoPath }],
+    missing: [],
+    done: { kind: "count", n: 0 },
+  });
+
+  it("takes the first not-Done registered row in the merged order — a `planned` row included", () => {
+    // P1 is a `planned` row (registered, no document) and P2 has its document: P1 comes first.
+    expect(
+      Run.currentOf("overall", {
+        phases: [phase("P2", [2])],
+        registration: registration([planned("P1", [1])]),
+      }),
+    ).toBe("P1");
+    // The ordinals are multi-segment: [2, 9] sorts before [2, 10], which a first-digit key
+    // would collapse onto one position.
+    expect(
+      Run.currentOf("overall", {
+        phases: [phase("P2.10", [2, 10])],
+        registration: registration([planned("P2.9", [2, 9])]),
+      }),
+    ).toBe("P2.9");
+  });
+
+  it("answers null when every registered row is Done, and never takes an `unregistered` document", () => {
+    expect(
+      Run.currentOf("overall", {
+        phases: [phase("P2", [2], true)],
+        registration: registration([]),
+      }),
+    ).toBeNull();
+    // The unregistered document sits in the registration value and in no row family that can
+    // become `current` — with no not-Done row, the cell is null, not the document's `rel`.
+    expect(
+      Run.currentOf("overall", {
+        phases: [phase("P2", [2], true)],
+        registration: registration([]),
+      }),
+    ).not.toBe("docs/kairos/specs/2026-01-01-x-p9-design.md");
+  });
+
+  it("answers the read document's row label on a node board", () => {
+    expect(Run.currentOf("phase-spec", { phases: [], registration: null })).toBe("spec");
+    expect(Run.currentOf("single-spec", { phases: [], registration: null })).toBe("spec");
+    expect(Run.currentOf("plan", { phases: [], registration: null })).toBe("plan");
+    expect(Run.currentOf("overall", { phases: [], registration: null })).toBeNull();
   });
 });

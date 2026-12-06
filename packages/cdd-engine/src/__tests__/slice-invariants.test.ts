@@ -684,6 +684,7 @@ describe("deleting one unit costs exactly its own registration row", () => {
       rows: [],
       facts: { orphans: [], crashed, refusal: { kind: "absent" } },
       observed: [],
+      current: null,
     };
     const printed = new BoardView(words, new RouteRenderer(words)).render(value);
     const rosterWords = BOARD_FACT_ROWS.filter((row) => row.cell === "crashed").map((row) =>

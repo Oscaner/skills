@@ -277,10 +277,11 @@ describe("one spelling only", () => {
 
   it("declares the six display columns once, with the old column words retired", () => {
     const { columns, cells, subRows, join } = WORDS.board.program;
-    // The header's six names, in one order, spelled once.
-    expect(cells).toEqual(["phase", "status", "provenance", "rounds", "findings", "blockers"]);
+    // The header's six names, in one order, spelled once. The first column is `row` — its
+    // cells name a row, and only one of the row families is a phase.
+    expect(cells).toEqual(["row", "status", "provenance", "rounds", "findings", "blockers"]);
     expect(cells.map((column) => columns[column])).toEqual([
-      "phase",
+      "row",
       "status",
       "version/tasks/wave",
       "rounds",
@@ -292,8 +293,8 @@ describe("one spelling only", () => {
     expect(join).toBe(WORDS.capsule.separator);
     // The sub-row vocabulary is the OTHER declaration and keeps its own three words; none of
     // them is a display column any more, and the wave word belongs to neither set (it is a
-    // cell VALUE, not a key).
-    for (const retired of ["spec", "plan", "wave", "branch"]) {
+    // cell VALUE, not a key). The retired first-column word `phase` is zero here too.
+    for (const retired of ["phase", "spec", "plan", "wave", "branch"]) {
       expect(cells as readonly string[]).not.toContain(retired);
     }
     expect(subRows).toEqual(["spec", "plan", "branch"]);

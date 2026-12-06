@@ -349,8 +349,10 @@ export interface BoardTokenWords {
  *  display column it prints in. */
 export type PhaseCellKey = "spec" | "plan" | "branch";
 
-/** One display column of the two boards' shared table — the header's own vocabulary. */
-export type BoardColumn = "phase" | "status" | "provenance" | "rounds" | "findings" | "blockers";
+/** One display column of the two boards' shared table — the header's own vocabulary. The first
+ *  column is `row`: its cells name a row (`P<n>` · `overall` · `spec` · `plan` · `wave W<n>` ·
+ *  `branch`), and only one of those families is a phase, so the key and its value are `row`. */
+export type BoardColumn = "row" | "status" | "provenance" | "rounds" | "findings" | "blockers";
 
 /** The program board's row words — the six display columns with their ONE name each, the column
  *  order, the child order a phase row's segments follow, the joins between those cells, and the
@@ -694,14 +696,14 @@ export const WORDS = {
     program: {
       pending: "Pending",
       columns: {
-        phase: "phase",
+        row: "row",
         status: "status",
         provenance: "version/tasks/wave",
         rounds: "rounds",
         findings: "findings",
         blockers: "blockers",
       },
-      cells: ["phase", "status", "provenance", "rounds", "findings", "blockers"],
+      cells: ["row", "status", "provenance", "rounds", "findings", "blockers"],
       subRows: ["spec", "plan", "branch"],
       join: " · ",
       findingsJoin: "/",

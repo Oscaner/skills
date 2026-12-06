@@ -631,7 +631,7 @@ const fixture = (
         rows: [],
         readable: false,
         complete: false,
-        hitsOf: () => 0,
+        hitsOf: () => [],
       }),
     },
   };
@@ -1295,6 +1295,7 @@ describe("the declared failures", () => {
       observed: [],
       phases: [],
       registration: null,
+      current: null,
     };
     const entry = {
       slug: SLUG,
@@ -1314,21 +1315,47 @@ describe("the declared failures", () => {
       // The short name is the registration row's `#` cell, and the status is the charter's two
       // columns — a document's own declared `status:` is not a candidate for either.
       shortName: "P9",
+      // The row sorts on the number its pairing met on, as a number array.
+      ordinal: [9],
       status: { design: ["done"], plan: ["pending"] },
       // ONE Done cell, forwarded from the registration row so the board filters rows on a
       // single reading instead of re-deriving the rule from the two columns. A plan cell that
       // is not Done keeps the row out of that judgment.
       done: false,
       title: "P9 spec",
-      // The two numbers are TASK counts off the wave rows: `{1,2}` already holds a passing
-      // round, `{3}` does not, so 2 of 3.
-      waveDone: 2,
+      // The wave cell counts a wave row's members only when that row's LAST `review` round
+      // reads clear. `{1,2}` ran an `implement` round (its `passed` flag is true, but that is
+      // not the judgement), `{3}` has not opened: no member is Done, out of 3.
+      waveDone: 0,
       waveTotal: 3,
       cells: [
         { key: "spec", rounds: [] },
         { key: "branch", rounds: [] },
       ],
     });
+    // The neighbour: the same wave row's last round is a `review` round whose blockers read
+    // clear, so its two members are Done — 2 of 3.
+    const reviewed = Run.phaseOf(
+      {
+        ...entry,
+        board: {
+          ...own,
+          rows: own.rows.map((row) =>
+            row.kind === "wave" && row.line === "tasks-1,2"
+              ? { ...row, rounds: [{ ...passing, op: "review" as const }] }
+              : row,
+          ),
+        },
+      },
+      {
+        id: "P9",
+        ordinal: [9],
+        design: { readings: ["done"], files: ["2026-01-01-p9-design.md"] },
+        plan: { readings: ["pending"], files: [] },
+      },
+    );
+    expect(reviewed?.waveDone).toBe(2);
+    expect(reviewed?.waveTotal).toBe(3);
     // A document with no paired registration row answers a NULL short name — the render face
     // prints `?` for it, never an empty string — and neither status column has a cell.
     const unpaired = Run.phaseOf(entry, null);

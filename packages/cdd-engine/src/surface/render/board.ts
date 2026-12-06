@@ -139,6 +139,9 @@ export interface BoardValue {
    *  (or null) on a value whose tree read no registration table, which the board prints as
    *  "not read" rather than as an empty table. */
   readonly registration?: BoardRegistration | null;
+  /** The `current:` identity cell — the node board's read document label, the program board's
+   *  first not-Done registered row label; null when no such row exists. */
+  readonly current: string | null;
 }
 
 /** Which of the two layouts a board renders. */
@@ -186,6 +189,17 @@ interface RowCells {
   /** The blocking reading of the row's LAST round — the five bytes of §2.5. */
   readonly blockers: string;
 }
+
+/** The first stuck sub-row judgement — a discriminated union, so ONE accessor answers both
+ *  halves the `blockers` cell needs: the stuck sub-row with its round (`?` is a reading and
+ *  counts as stuck), or the absence of one together with whether the row holds any round. */
+type StuckSubRow =
+  | {
+      readonly kind: "stuck";
+      readonly subRow: PhaseCellKey;
+      readonly round: BoardRound;
+    }
+  | { readonly kind: "none"; readonly holdsRound: boolean };
 
 /**
  * BoardView — the board's ONE renderer. Invariant: one facts value renders one board, and the
@@ -425,39 +439,49 @@ export class BoardView {
   }
 
   /** The registered family — one row per phase the table prints, merged with the `planned`
-   *  rows on the number in the `#` cell: that number is the ordinal the registration pairs a
-   *  document with a row by, so it is also the key this merge sorts on. The two lists arrive
-   *  in that order already; the merge exists because `planned` rows belong in their own
-   *  position rather than pushed to the end of the table. Two families can never share an
-   *  ordinal — a `planned` row is precisely a registration row no document pairs with. */
+   *  rows on the ordinal the carried values hand over: that number is the ordinal the
+   *  registration pairs a document with a row by, so it is also the key this merge sorts on.
+   *  The two lists arrive in that order already; the merge exists because `planned` rows belong
+   *  in their own position rather than pushed to the end of the table. Two families can never
+   *  share an ordinal — a `planned` row is precisely a registration row no document pairs
+   *  with. A phase row the registration names a missing file for reads its status off the
+   *  `missing` line's own two cells (§2.3's one exception). */
   #registeredCells(value: BoardValue, registration: BoardRegistration | null): readonly RowCells[] {
-    const missing = new Set((registration?.missing ?? []).map((line) => line.id));
+    const defects = new Map((registration?.missing ?? []).map((line) => [line.id, line]));
     const phases = (value.phases ?? []).flatMap((phase) => {
       const paired = phase.shortName;
       // A phase whose registration row is missing is the `unregistered` family's row, and a
       // Done phase is counted by the tail line alone — unless its own registration names a
       // file the tree does not hold (§2.3's one exception, a defect face).
-      if (paired === null || (phase.done && !missing.has(paired))) return [];
-      return [{ at: BoardView.#ordinalOf(paired), row: this.#phaseCells(phase) }];
+      if (paired === null) return [];
+      const defect = defects.get(paired);
+      if (phase.done && defect === undefined) return [];
+      return [
+        {
+          at: phase.ordinal,
+          row: this.#phaseCells(phase, defect === undefined ? phase.status : defect.status),
+        },
+      ];
     });
     const planned = (registration?.planned ?? []).map((row) => ({
-      at: BoardView.#ordinalOf(row.id),
+      at: row.ordinal,
       row: this.#plannedCells(row),
     }));
     return [...phases, ...planned]
-      .sort((left, right) => left.at - right.at)
+      .sort((left, right) => Run.compareOrdinal(left.at, right.at))
       .map((slot) => slot.row);
   }
 
   /** The `unregistered` family — the documents the registration table holds no row for. The
-   *  registration value carries the document's coordinate and nothing else, so every data cell
-   *  is the absence glyph and the label is the unreadable one: no `#` cell exists to print.
+   *  row prints the document's own `rel` in the first cell: the one byte that names it, so two
+   *  such documents are told apart and the `?` / `—` glyphs never appear there. Every data
+   *  cell is the absence glyph and the status cell stays empty — there is no `#` cell to read.
    *  The family is the enumeration's own witness that a document went unregistered, and its
    *  order is the registration's, never a second sort of the tree. */
   #unregisteredCells(registration: BoardRegistration | null): readonly RowCells[] {
     return (registration?.unregistered ?? []).map(
-      (): RowCells => ({
-        label: this.#unreadable(),
+      (row): RowCells => ({
+        label: row.rel,
         state: "",
         provenance: this.#absence(),
         rounds: this.#absence(),
@@ -634,10 +658,10 @@ export class BoardView {
    *  is the two TASK counts the round layer already counted, and the three round columns are
    *  composed per SUB-ROW (`spec → plan → branch`) so each segment names the child line it
    *  describes. */
-  #phaseCells(phase: BoardPhase): RowCells {
+  #phaseCells(phase: BoardPhase, status: BoardPhase["status"]): RowCells {
     return {
       label: phase.shortName ?? this.#unreadable(),
-      state: this.#statusCell(phase.status),
+      state: this.#statusCell(status),
       provenance: this.#waveCell(phase),
       rounds: this.#phaseRoundsCell(phase),
       findings: this.#phaseFindingsCell(phase),
@@ -726,18 +750,31 @@ export class BoardView {
    *  that sub-row's LAST round alone. A sub-row whose last round could not be read is stuck
    *  too, so an earlier unreadable child outranks a later blocking one and a count from another
    *  child can never reach this cell. No sub-row stuck: `0` when the row holds any round, the
-   *  absence glyph when it holds none. */
+   *  absence glyph when it holds none. The sub-row set is walked once, by
+   *  `#firstStuckSubRow` — the `stuck:` section reads the same accessor. */
   #phaseBlockersCell(phase: BoardPhase): string {
-    let holds = false;
+    const stuck = this.#firstStuckSubRow(phase);
+    if (stuck.kind === "stuck") return this.#blockersReading(stuck.round.blockers) ?? "0";
+    return stuck.holdsRound ? "0" : this.#absence();
+  }
+
+  /** The first stuck sub-row of one phase row — the ONE judgement both the `blockers` cell and
+   *  the `stuck:` section read, so the sub-row set is traversed exactly once. Stuck means the
+   *  sub-row's LAST round does not read clear (`?` counts as stuck, so an earlier unreadable
+   *  child outranks a later blocking one). No sub-row stuck answers `none` with whether the
+   *  row holds any round at all — the two bytes `0` and `—` are decided from that. */
+  #firstStuckSubRow(phase: BoardPhase): StuckSubRow {
+    let holdsRound = false;
     for (const sub of this.#subRowsOf(phase)) {
       if (sub.rounds.length === 0) continue;
-      holds = true;
+      holdsRound = true;
       const last = this.#lastRoundOf(sub.rounds);
       if (last === null) continue;
-      const reading = this.#blockersReading(last.blockers);
-      if (reading !== null) return reading;
+      if (this.#blockersReading(last.blockers) !== null) {
+        return { kind: "stuck", subRow: sub.key, round: last };
+      }
     }
-    return holds ? "0" : this.#absence();
+    return { kind: "none", holdsRound };
   }
 
   /** The table's `missing:` tail — one line per registration name the tree does not hold, in the
@@ -940,14 +977,6 @@ export class BoardView {
       case "clear":
         return null;
     }
-  }
-
-  /** The sorting key of one registered row — the number in its `#` cell (`P53` → 53), which is
-   *  the ordinal the registration pairs a document with a row by. A cell carrying no number
-   *  keeps its place after every numbered row rather than being dropped. */
-  static #ordinalOf(id: string): number {
-    const digits = /(\d+)/.exec(id);
-    return digits === null ? Number.MAX_SAFE_INTEGER : Number(digits[1]);
   }
 
   /** The row's LAST round — the comparison key `(cycle, attempt, op)`, the declared verb order

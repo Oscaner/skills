@@ -199,13 +199,15 @@ const boardValue = (over: Partial<BoardValue> = {}): BoardValue => ({
   ],
   facts: NO_FACTS,
   observed: [],
+  current: null,
   ...over,
 });
 
 /** The table's header cells, written out as LITERALS: the six column names are this face's
  *  contract, so a renamed column reds here instead of agreeing with itself through the words
- *  layer it is supposed to pin. */
-const HEADER_CELLS = ["phase", "status", "version/tasks/wave", "rounds", "findings", "blockers"];
+ *  layer it is supposed to pin. The first column is `row` — its cells name a row, and only one
+ *  of the row families is a phase. */
+const HEADER_CELLS = ["row", "status", "version/tasks/wave", "rounds", "findings", "blockers"];
 
 /** One table line's cells, read back as values — splitting on the column gap (two or more
  *  spaces) lets a pin assert the column SET and order without depending on a width, while the
@@ -222,6 +224,7 @@ const columnsOf = (line: string): readonly number[] =>
 const programPhase = (over: Partial<BoardPhase> = {}): BoardPhase => ({
   slug: "p9",
   shortName: "P9",
+  ordinal: [9],
   status: { design: ["done"], plan: ["pending"] },
   done: false,
   title: "P9 spec",
@@ -254,10 +257,10 @@ const programValue = (over: Partial<BoardValue> = {}): BoardValue =>
   });
 
 /** The phase rows' cells, read back as values — every line of the program table whose first
- *  cell is a short name (`P<n>`) or the unreadable glyph. The table's head, the charter row
- *  (`overall`) and the two tail lines sit outside it. */
+ *  cell is a short name (`P<n>`) or an unregistered document's `rel`. The table's head, the
+ *  charter row (`overall`) and the two tail lines sit outside it. */
 const phaseCellsOf = (rows: readonly string[]): readonly (readonly string[])[] =>
-  rows.filter((row) => /^ {2}(P\d+|\?)( {2,}|$)/.test(row)).map(cellsOf);
+  rows.filter((row) => /^ {2}(P\d+(\.\d+)*|docs\/\S+)( {2,}|$)/.test(row)).map(cellsOf);
 
 /** The program board, built from the two module-level faces like every other pin here. */
 const programBoard = (): BoardView => new BoardView(words, route);
@@ -1417,7 +1420,13 @@ describe("the board", () => {
       phases: [programPhase({ status: { design: ["pending"], plan: ["pending"] } })],
       registration: registrationOf({
         done: { kind: "count", n: 1, latest: "P1" },
-        missing: [{ id: "P1", file: "2026-01-01-p1-design.md" }],
+        missing: [
+          {
+            id: "P1",
+            file: "2026-01-01-p1-design.md",
+            status: { design: ["done"], plan: ["pending"] },
+          },
+        ],
       }),
       observed: [
         {
@@ -1597,7 +1606,7 @@ describe("the board", () => {
         programPhase({ slug: "p3", shortName: "P3" }),
       ],
       registration: registrationOf({
-        planned: [{ id: "P1", status: { design: ["pending"], plan: ["pending"] } }],
+        planned: [{ id: "P1", ordinal: [1], status: { design: ["pending"], plan: ["pending"] } }],
       }),
     });
     const cells = phaseCellsOf(board.renderProgram(value));
@@ -1627,18 +1636,26 @@ describe("the board", () => {
 
   it("keeps a Done phase's row when a name its registration writes is missing from the tree", () => {
     // §2.3's ONE exception: the defect face outranks "a Done phase keeps no row", because the
-    // missing file has no other carrier on this screen.
+    // missing file has no other carrier on this screen. The phase's own status cell is
+    // deliberately the OPPOSITE reading: the row prints the `missing` value's two cells, so a
+    // cell read through the phase would red here.
     const value = programValue({
       phases: [
         programPhase({
           slug: "p4",
           shortName: "P4",
           done: true,
-          status: { design: ["done"], plan: ["done"] },
+          status: { design: ["pending"], plan: ["pending"] },
         }),
       ],
       registration: registrationOf({
-        missing: [{ id: "P4", file: "2026-01-01-p4-design.md" }],
+        missing: [
+          {
+            id: "P4",
+            file: "2026-01-01-p4-design.md",
+            status: { design: ["done"], plan: ["done"] },
+          },
+        ],
         done: { kind: "count", n: 1, latest: "P4" },
       }),
     });
@@ -1651,7 +1668,8 @@ describe("the board", () => {
     ]);
   });
 
-  it("prints one `?` row per unregistered document, after every registered row", () => {
+  it("prints one `rel` row per unregistered document, after every registered row", () => {
+    const unregistered = rel("docs/kairos/specs/2026-01-01-p9-design.md");
     const value = programValue({
       phases: [
         programPhase({ slug: "p2", shortName: "P2" }),
@@ -1660,16 +1678,19 @@ describe("the board", () => {
         programPhase({
           slug: "p9",
           shortName: null,
+          ordinal: null,
           status: { design: [], plan: [] },
           cells: [{ key: "spec", rounds: [round({ op: "review" })] }],
         }),
       ],
-      registration: registrationOf({
-        unregistered: [{ rel: rel("docs/kairos/specs/2026-01-01-p9-design.md") }],
-      }),
+      registration: registrationOf({ unregistered: [{ rel: unregistered }] }),
     });
     const cells = phaseCellsOf(board.renderProgram(value));
-    expect(cells.map((row) => row[0])).toEqual(["P2", "?"]);
+    // The first cell is the document's OWN coordinate — the one byte that names it — so two
+    // unregistered documents stay distinguishable; the `?` and `—` glyphs never appear there.
+    expect(cells.map((row) => row[0])).toEqual(["P2", unregistered]);
+    expect(cells[1]?.[0]).not.toBe("?");
+    expect(cells[1]?.[0]).not.toBe("—");
     // The status cell stays EMPTY — there is no cell to read, and `—` would be a different
     // conclusion — so the row reads back as five cells rather than six.
     expect(cells[1]?.slice(1)).toEqual(["—", "—", "—", "—"]);
@@ -1719,7 +1740,7 @@ describe("the board", () => {
     // ONE header row under one vocabulary: the two boards print the same six names in the same
     // order, because they read the same word table's one column list.
     const headerOf = (lines: readonly string[]): readonly string[] =>
-      cellsOf(lines.find((line) => cellsOf(line)[0] === "phase") ?? "");
+      cellsOf(lines.find((line) => cellsOf(line)[0] === "row") ?? "");
     expect(headerOf(rows)).toEqual(HEADER_CELLS);
     expect(headerOf(rows)).toEqual(headerOf(board.render(boardValue())));
   });

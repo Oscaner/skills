@@ -78,7 +78,7 @@ A phase is not judged on its own. Judge it against its parent charter at `INPUT_
 
 ### Closed waves are history
 
-Closed waves are history. A finding on the content face of an already-closed task block is answered by amending the document to align with the delivered split — never by carrying work into or out of a closed task, and a finding that would rewrite the historical split is not raised. This branch meets the rule whenever the plan that consumes the spec has already closed a wave against one of its clauses: the clause aligns with what was delivered, and the finding never becomes an instruction to re-open the split. Binds to: `resolution check`.
+A closed wave is history: what it delivered is settled, and the difference between what the plan carried and what was built is recorded in the phase record — one difference to one section, appended and never rewritten. A finding on a clause the plan that consumes this spec has already delivered against therefore has exactly two dispositions and no third: record the difference in the phase record, or carry the work as a new task on the plan — never an edit that brings the clause into line with what was delivered, and never work carried into or out of the closed wave. This branch meets the rule whenever the plan that consumes the spec has already closed a wave against one of its clauses: the finding states the difference, and it never becomes an instruction to re-open the split. Binds to: `resolution check`.
 
 ## Enumeration obligation
 

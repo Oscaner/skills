@@ -319,17 +319,18 @@ export const PROGRAM_CHARTER_CLAUSE =
  *  carries, on the reference face the round context names. */
 const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the overall review judges the charter at \`INPUT_OVERALL\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
 
-/** The document faces' criteria sentence — there is nothing below to read, so it names the
- *  one home the type's criteria have: the review procedure's entry, which carries the
- *  calibration, and its branch for this target type, which carries the type's criteria. */
-const DOCUMENT_CRITERIA = `review the criteria and the calibration the \`kairos:cdd-docs-review\` procedure states — in its entry and in its branch for this target type — against the reference face the round context names (${PROGRAM_CHARTER_CLAUSE}).`;
-
-/** The pointer a document face's criteria line carries — ONE declaration, so the clause above
- *  and the line below name the same home in the same words. It states WHERE a type's criteria
- *  and calibration live and never repeats either: the type's branch is the home of its
- *  questions, and the procedure's entry the home of the block they are graded against. */
+/** The pointer a document face's criteria line carries — the ONE declaration of where a
+ *  type's criteria and calibration live, so the clause beside it and the line below it cannot
+ *  settle on two homes. It states WHERE they live and repeats neither: the type's branch is the
+ *  home of its questions, and the procedure's entry the home of the block they are graded
+ *  against. */
 export const CALIBRATE_POINTER =
   "this type's criteria and its calibration live in the `kairos:cdd-docs-review` procedure — in its entry and in its branch for this type";
+
+/** The document faces' criteria sentence — there is nothing below to read, so it spells the
+ *  pointer above and then names the reference face the round context carries. Both halves are
+ *  references: the home has one declaration above, and this sentence adds none. */
+const DOCUMENT_CRITERIA = `${CALIBRATE_POINTER}; the reference face is the one the round context names (${PROGRAM_CHARTER_CLAUSE}).`;
 
 /** The review rows' shared tail — the discipline clauses and the injected handoff schema. */
 const REVIEW_TAIL: readonly string[] = [

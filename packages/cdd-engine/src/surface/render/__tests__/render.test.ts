@@ -509,13 +509,18 @@ describe("the prompt bands", () => {
     expect(SEVERITY_RUBRIC.startsWith("Calibrate findings by real severity")).toBe(true);
   });
 
-  // The band's own criteria sentence points at the same home, so a reader arriving from either
-  // line lands in one place — and neither sentence promises the calibration in the band.
+  // The band's own criteria sentence points at the same home, from the same declaration: the
+  // clause and the line spell it with one literal, so a future move cannot land on one of them
+  // only. Neither sentence promises the calibration in the band.
   it("names where a document face's criteria live, in the clause and in the line", () => {
     const renderer = new PromptBandsRenderer();
     for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
+      expect(
+        band.split(CALIBRATE_POINTER).length - 1,
+        `${type} spells its criteria home on one line only`,
+      ).toBe(2);
       expect(band, `${type} still promises the calibration here`).not.toContain(
         "carries the shared severity calibration",
       );

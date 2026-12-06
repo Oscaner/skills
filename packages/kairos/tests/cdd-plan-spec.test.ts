@@ -15,12 +15,13 @@
 //     plan record" (orchestrating skills speak the record, never the ledger file
 //     name).
 //
-// ② The closed-wave discipline (P30 §2.7): the `NEXT-LOOP` hop — the skill's only
-// fix-dispatch node — carries the duty that a finding on an already-closed task
-// block's content face is answered by the DOCUMENT (amend it to the shipped split),
-// never by moving the work. The pin slices the node segment: the `author-plan`
-// node's older closed-wave line states the appending rule, so a whole-file substring
-// would let the undelivered fix-hop instruction read green.
+// ② The frozen-block discipline (P30 §2.7, re-anchored on the two dispositions): the
+// `NEXT-LOOP` hop — the skill's only fix-dispatch node — carries the duty that a finding on
+// an already-frozen task block is answered by one of exactly two dispositions (a difference
+// section appended to the phase record, or the work carried as a new task), never by editing
+// the block. The pin slices the node segment: the `author-plan` node's freeze point states the
+// same two dispositions for the plan's own authoring discipline, so a whole-file substring
+// would let that bullet satisfy the fix hop's pin.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -50,11 +51,20 @@ const nodeText = (text: string, name: string): string => {
   return text.slice(start, end);
 };
 
-/** The closed-wave discipline's two anchors (P30 §2.7) — the document is amended to
- *  the shipped split; the work is never carried across a closed task's boundary. */
-const CLOSED_WAVE_ANCHORS = [
+/** The frozen-block discipline's two dispositions (spec §5.2) — a difference section in the
+ *  phase record, or the work carried as a new task. The third disposition, rewriting the
+ *  block to match what was built, is the one the spec excludes. */
+const FROZEN_BLOCK_DISPOSITIONS = [
+  "append a difference section to the phase record",
+  "carry the work as a new task",
+] as const;
+
+/** The retired framing — amending the document to the delivered split, and the fix-dispatch
+ *  ban that belonged to it. Pinned at zero over the whole file: a fix hop that kept either
+ *  would state a second, contradictory disposition beside these two. */
+const RETIRED_FRAMING = [
   "align with the delivered split",
-  "never carry work into or out of a closed task",
+  "never dispatch a fix for a finding",
 ] as const;
 
 test("author-plan node mandates the plan-header `slug:` identity key convention", () => {
@@ -85,13 +95,20 @@ test("author-plan node mandates the plan-header `slug:` identity key convention"
   );
 });
 
-test("the NEXT-LOOP node carries the closed-wave discipline — a closed task block is history", () => {
+test("the NEXT-LOOP node carries the frozen-block discipline — two dispositions and no third", () => {
   const skill = readFileSync(SKILL, "utf8");
   const node = nodeText(skill, "NEXT-LOOP");
   expect(node.length, "NEXT-LOOP node missing").toBeGreaterThan(0);
-  for (const anchor of CLOSED_WAVE_ANCHORS) expect(node).toContain(anchor);
-  // The duty rides the FIX HOP's own sentence: `author-plan`'s older closed-wave line
-  // ("never rewrite the content of an already-closed task") states the appending rule
-  // and must never satisfy this pin by itself.
-  expect(authorPlanNode(skill).body).not.toContain(CLOSED_WAVE_ANCHORS[0]);
+  for (const disposition of FROZEN_BLOCK_DISPOSITIONS) expect(node).toContain(disposition);
+  // The duty rides the FIX HOP's own sentence: it names the finding it disposes of, a shape
+  // the `author-plan` freeze point does not take, so the node slice is what keeps it honest.
+  expect(node, "the fix hop does not name the finding its dispositions answer").toContain(
+    "a finding that lands on the content face of an already-frozen task block",
+  );
+  expect(node, "the fix hop still disposes of a finding as an edit to the block").not.toContain(
+    "amend the document",
+  );
+  for (const retired of RETIRED_FRAMING) {
+    expect(skill, `the retired framing survived: ${retired}`).not.toContain(retired);
+  }
 });

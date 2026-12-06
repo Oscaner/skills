@@ -129,11 +129,12 @@ const CONTINUATION_LIMIT = 3;
 
 /** What the board PRINTS — one depth axis, and nothing it judges. */
 export interface BoardDisplay {
-  /** The depth the reader asked for, stated by ROW FAMILY (which families the screen carries,
-   *  never which module folds them): `brief` keeps the header and the contract rows and folds
-   *  the table, the `stuck:` section, the fact block, the artifact rows and the legend;
-   *  `standard` is the default face — every row, the `stuck:` section and the anomalous
-   *  artifact rows; `full` adds the node board's note bodies and every artifact observation. */
+  /** The depth the reader asked for, stated by ROW FAMILY — the families the screen carries,
+   *  never the module that folds them. The three stops: `brief` (the header, the conclusion
+   *  segment, the contract rows, and, on the program board alone, the done tail line and the
+   *  charter-unreadable note) · `standard` (every row, the `stuck:` section and the anomalous
+   *  artifact rows; the default) · `full` (every artifact observation, plus the node board's
+   *  note count and its note observation block). */
   readonly detail: BoardDetail;
 }
 
@@ -240,6 +241,13 @@ type StuckSubRow =
 interface StuckRow {
   readonly label: string;
   readonly round: BoardRound;
+}
+
+/** One note body and the round that wrote it — the observation block's cell before the words
+ *  layer shapes it. The round rides along because its coordinate is the cell's own head. */
+interface NoteCell {
+  readonly round: BoardRound;
+  readonly body: string;
 }
 
 /**
@@ -432,23 +440,70 @@ export class BoardView {
   }
 
   /** The node board's table region as separate blocks: the six-column table, the `stuck:`
-   *  section, then the artifact observation rows. `brief` keeps none of them — its row family
-   *  carries no table, no `stuck:` section and no artifact row. */
+   *  section, the notes observation block, then the artifact observation rows. `brief` keeps
+   *  none of them — its row family carries no table, no `stuck:` section, no note block and no
+   *  artifact row. */
   #nodeSections(value: BoardValue, display: BoardDisplay): readonly (readonly string[])[] {
     if (display.detail === "brief") return [];
     return [
       this.#nodeRows(value, display),
       this.#stuckRows(value, "node", display),
+      this.#noteRows(value, display),
       this.#artifactRows(value.observed, display),
     ];
   }
 
   /** The node board's table itself: every document line, every wave line and the branch row as
-   *  ONE six-column block — the artifact block and the `stuck:` section are not table rows. */
+   *  ONE six-column block — the artifact block, the `stuck:` section and the note block are not
+   *  table rows. */
   #nodeRows(value: BoardValue, display: BoardDisplay): readonly string[] {
-    return this.#tableBlock(
-      this.#tableOrderOf(value).map((slot) => this.#tableCellsOf(slot, display)),
-    );
+    const slots = this.#tableOrderOf(value);
+    const cells = slots.map((slot) => this.#tableCellsOf(slot, display));
+    // The column width is read off the DEEPEST face, so the same board prints the same columns
+    // at `standard` and at `full`: the `notes` count field is in the width at every depth, and
+    // only its PRINTING moves with the depth (§2.1).
+    const deepest =
+      display.detail === "full"
+        ? cells
+        : slots.map((slot) => this.#tableCellsOf(slot, { detail: "full" }));
+    return this.#tableBlock(cells, deepest);
+  }
+
+  /** The node board's notes observation block — ONE line per note body, in the table's own row
+   *  order and, inside a row, in `(cycle, attempt, op)` order (the fact block's order), so the
+   *  key a reader reads at the head of a cell is the key the block sorted on. The bodies print
+   *  HERE and never in a cell, which is what keeps the table's width independent of the depth.
+   *  `standard` folds the block, and the program board has no note face at all — not even its
+   *  charter row's (`#roundsCell` is handed `withNotes: false` there). */
+  #noteRows(value: BoardValue, display: BoardDisplay): readonly string[] {
+    if (display.detail !== "full") return [];
+    const label = this.#words.boardWords().note.label;
+    return this.#tableOrderOf(value).flatMap((slot) => {
+      if (slot.kind === "absent-wave") return [];
+      const row = slot.kind === "wave" ? slot.label : this.#labelOf(slot.line);
+      return this.#notesOf(slot.row.rounds).map(
+        ({ round, body }) => `  ${label} ${this.#words.boardNoteCell(row, round, body)}`,
+      );
+    });
+  }
+
+  /** One row's note bodies with the round each belongs to, in `(cycle, attempt, op)` order — the
+   *  comparison key the board's last-round selector uses, taken ascending because this block
+   *  reads like the fact block. Two notes the carrier wrote in one round keep the carrier's own
+   *  order: the fold is stable, so a round's own sequence is never re-sorted. */
+  #notesOf(rounds: readonly BoardRound[]): readonly NoteCell[] {
+    return rounds
+      .flatMap((round) => round.notes.map((body) => ({ round, body: displayReason(body) })))
+      .filter((cell) => cell.body !== "")
+      .sort((left, right) => BoardView.#noteOrder(left.round, right.round));
+  }
+
+  /** Whether one note's round comes before another's on `(cycle, attempt, op)` — ascending, the
+   *  declared verb order breaking the last tie. */
+  static #noteOrder(left: BoardRound, right: BoardRound): number {
+    if (left.cycle !== right.cycle) return left.cycle - right.cycle;
+    if (left.attempt !== right.attempt) return left.attempt - right.attempt;
+    return BoardView.#rankOf(left.op) - BoardView.#rankOf(right.op);
   }
 
   /** The table's slots in the order the board prints them — every document line, every wave
@@ -1113,10 +1168,10 @@ export class BoardView {
    *  a value wider than its column pushes the cells after it, and no value is ever truncated.
    *  The last column is unpadded: trailing blanks are not a cell. Both callers skip this block
    *  at `brief` (that depth carries no table at all), so the head is unconditional here. */
-  #tableBlock(rows: readonly RowCells[]): string[] {
-    const table = [this.#headerCells(), ...rows.map(BoardView.#cellsOf)];
-    const widths = BoardView.#widthsOf(table);
-    return table.map((line) => this.#tableLine(line, widths));
+  #tableBlock(rows: readonly RowCells[], widthRows: readonly RowCells[] = rows): string[] {
+    const header = this.#headerCells();
+    const widths = BoardView.#widthsOf([header, ...widthRows.map(BoardView.#cellsOf)]);
+    return [header, ...rows.map(BoardView.#cellsOf)].map((line) => this.#tableLine(line, widths));
   }
 
   /** The header row's cells — the six column names, read off the words layer's ONE list, so a
@@ -1205,17 +1260,23 @@ export class BoardView {
   }
 
   /** One segment's two appends, in their fixed order: the downgrade note, then the child's
-   *  `notes +M` whose bodies print at `full` on the node board only — `withNotes` is that
-   *  scope, and the program board passes `false`. */
+   *  `notes +M` count — the BODIES print in the observation block after the table (`#noteRows`),
+   *  never in a cell. `withNotes` is the node board's scope; the program board passes `false`.
+   *  The count has §3.3's three arms and no fourth: read with a non-zero count prints
+   *  `notes +M`, read with none prints zero bytes (no invented `+0`), and an unreadable carrier
+   *  prints `notes ?` — the same discriminant (`findings`) that answers the `findings` column,
+   *  because one carrier answered both lists. */
   #segmentTailOf(ofOp: readonly BoardRound[], display: BoardDisplay, withNotes: boolean): string {
     const notes = [...new Set(ofOp.flatMap((round) => round.regrade ?? []))];
     const note = notes.length === 0 ? "" : ` ${notes.join(REGRADE_NOTE_SEPARATOR)}`;
-    const rows = ofOp.flatMap((round) => round.notes);
-    if (!withNotes || display.detail !== "full" || rows.length === 0) return note;
+    if (!withNotes || display.detail !== "full") return note;
     const tokens = this.#words.boardWords().tokens;
-    const count = tokens.count.replace("{count}", String(rows.length));
-    const bodies = rows.map((row) => `${REGRADE_NOTE_SEPARATOR}${displayReason(row)}`).join("");
-    return `${note} ${tokens.notes} ${count}${bodies}`;
+    if (ofOp.some((round) => round.findings.kind === "unreadable")) {
+      return `${note} ${tokens.notes} ${this.#unreadable()}`;
+    }
+    const count = ofOp.flatMap((round) => round.notes).length;
+    if (count === 0) return note;
+    return `${note} ${tokens.notes} ${tokens.count.replace("{count}", String(count))}`;
   }
 
   /** One row's `findings` cell — the graded findings of EVERY round the row holds, because the

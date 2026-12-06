@@ -23,7 +23,8 @@
 //                  scopes: the node board adds the judgement explanations and the fix note),
 //                  the three section titles, the tree fact block, the six display columns and
 //                  their names, the conclusion segment's two cells, the two absence glyphs,
-//                  the interruption family's advice table and the preview's `reads:` row;
+//                  the interruption family's advice table, the notes observation block and the
+//                  preview's `reads:` row;
 //   · `artifacts`— the `art:` row: its label, its joins, the coordinate form, the four state
 //                  words (`ok` · `absent` · `misplaced` · `invalid`, one per artifact read
 //                  state) and the continuation labels the BOARD prints;
@@ -307,6 +308,18 @@ export interface BoardFactWords {
   readonly advice: string;
 }
 
+/** The notes observation block — the node board's ONLY note-body face. One cell per note,
+ *  printed after the table: a body inside a cell would widen the table with the depth, and the
+ *  same board must lay out the same columns at `standard` and `full`. */
+export interface NoteWords {
+  /** The family's announce word. */
+  readonly label: string;
+  /** One cell's shape — the row the note belongs to, the round's coordinate and the body. The
+   *  body is appended through the `died:` family's own em-dash tail, so a note body and a
+   *  recovery sentence stand in one place on the screen and share one byte. */
+  readonly line: string;
+}
+
 /** The board's progress vocabulary — the glyphs, the two scopes, the row annotation and the
  *  ONE legend template the two boards fill. */
 export interface ProgressWords {
@@ -444,6 +457,8 @@ export interface BoardWords {
   readonly rulings: string;
   /** The `stuck:` section's bytes — see `StuckWords`. */
   readonly stuck: StuckWords;
+  /** The notes observation block — see `NoteWords`. */
+  readonly note: NoteWords;
   /** The program board's ONE line when the charter's registration table did not read: no phase
    *  row exists there, so the table has no state column to print and this line is what the
    *  `stuck:` slot carries instead. */
@@ -702,6 +717,9 @@ export const WORDS = {
       continuation: "  - ",
       position: "{section}:{line}",
     },
+    /** The notes observation block: the family's announcer and one note's own bytes. Its body
+     *  rides `facts.advice` — the ONE em-dash tail. */
+    note: { label: "notes:", line: "{row} · {op} {cycle}·a{attempt}" },
     /** The charter-unreadable note: the program board has no phase row to read, so there is no
      *  state column at all — this sentence says why rather than leaving the slot empty. */
     charterUnreadable:
@@ -1114,6 +1132,26 @@ export class Words {
       .replace("{cause}", cell.cause);
     const advice = cell.family === "died" ? this.diedAdviceOf(cell.cause) : null;
     return advice === null ? shaped : shaped + facts.advice.replace("{advice}", advice);
+  }
+
+  /** One notes observation cell — `<row> · <op> <cycle>·a<attempt> — <body>`, the row being the
+   *  one the note belongs to and the body arriving already folded (the board's ONE fold). The
+   *  coordinate is the fact block's own cell position, so a note and a stopped round name their
+   *  round the same way — `attempt` included, which is what keeps two attempts of one cycle two
+   *  different cells instead of two identical bytes. */
+  boardNoteCell(
+    row: string,
+    round: { readonly op: string; readonly cycle: number; readonly attempt: number },
+    body: string,
+  ): string {
+    const note = WORDS.board.note;
+    const facts = WORDS.board.facts;
+    const shaped = note.line
+      .replace("{row}", row)
+      .replace("{op}", round.op)
+      .replace("{cycle}", String(round.cycle))
+      .replace("{attempt}", String(round.attempt));
+    return shaped + facts.advice.replace("{advice}", body);
   }
 
   /** The whole artifact family. */

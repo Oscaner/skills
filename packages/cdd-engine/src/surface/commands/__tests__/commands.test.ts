@@ -277,6 +277,44 @@ describe("the declaration", () => {
     expect(help.match(/\b[A-Za-z]*[A-Z][A-Za-z]*\b/g) ?? []).toEqual([]);
     expect(help.includes("#")).toBe(false);
   });
+
+  it("names the same `brief` row families in `--help` and in the display docstring", () => {
+    // §1.3's `brief` column, as the FAMILY NAMES a consumer reads: the families marked 「印」.
+    // The roster is spelled here because the spec is prose; what this arm holds is that the two
+    // consumer-visible enumerations carry the same set — a family short on either face is a
+    // reader taught a screen that is not there.
+    const printed = [
+      "the header",
+      "the conclusion segment",
+      "the contract rows",
+      "the done tail line",
+      "the charter-unreadable note",
+    ];
+    // The families `brief` folds. Naming one inside the parenthetical would teach the fold the
+    // wrong way round, so each is a zero-hit here.
+    const folded = ["table", "phase", "fact block", "notes", "stuck:", "artifact", "legend"];
+    // The docstring is a comment block: its line prefixes are whitespace, never bytes of the
+    // literal, so both sides are folded the same way before they are compared.
+    const fold = (text: string): string =>
+      text
+        .replace(/\s*\*\s*/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    const parenthetical = (text: string): string => /`?brief`? \(([^)]*)\)/.exec(text)?.[1] ?? "";
+    const help = fold(parenthetical(ARGV_CHANNEL.detail.help));
+    const docstring = fold(parenthetical(readFileSync(fileOf("surface/render/board.ts"), "utf8")));
+    for (const [where, text] of [
+      ["--help", help],
+      ["BoardDisplay", docstring],
+    ] as const) {
+      expect(text, `${where}: the brief enumeration is missing`).not.toBe("");
+      for (const family of printed) expect(text, `${where}: ${family}`).toContain(family);
+      for (const family of folded) expect(text, `${where}: ${family}`).not.toContain(family);
+    }
+    // ONE literal in two places: a rewrite at one site may not leave the other describing a
+    // different screen.
+    expect(docstring).toBe(help);
+  });
 });
 
 describe("the shells — three actions and no fourth", () => {

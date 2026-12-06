@@ -894,7 +894,7 @@ describe("the route face — one assembly point", () => {
 describe("the board", () => {
   const board = new BoardView(words, route);
 
-  it("prints the notes segment only at `--detail full`, count and bodies together", () => {
+  it("prints the notes count in the round cell at `--detail full`, and the bodies after the table", () => {
     const notes = ["the guard is missing", "the guard is missing twice"];
     const value = boardValue({
       rows: [
@@ -909,11 +909,102 @@ describe("the board", () => {
       expect(folded, detail).not.toContain("notes");
       expect(folded, detail).not.toContain("the guard is missing");
     }
-    const expanded = board.render(value, { detail: "full" }).join("\n");
-    expect(expanded).toContain("notes +2; the guard is missing; the guard is missing twice");
+    const expanded = board.render(value, { detail: "full" });
+    expect(expanded.join("\n")).toContain("notes +2");
+    // ONE line per note, each naming its row, its round's FULL coordinate and its body: the
+    // body is a line of its own, never a cell.
+    expect(expanded.filter((line) => line.startsWith("  notes: "))).toEqual([
+      "  notes: wave W1 · review 1·a1 — the guard is missing",
+      "  notes: wave W1 · review 1·a1 — the guard is missing twice",
+    ]);
+    // …and in NO table row: the block's widest cell stops at the count.
+    expect(expanded.filter((line) => line.startsWith("  wave W1")).join("\n")).not.toContain(
+      "guard",
+    );
     // `notes +M` is the ONLY `+N` a round token may carry now.
-    const tokens = expanded.slice(expanded.indexOf("review 1 ✓"), expanded.indexOf("notes +2"));
+    const joined = expanded.join("\n");
+    const tokens = joined.slice(joined.indexOf("review 1 ✓"), joined.indexOf("notes +2"));
     expect(tokens).not.toMatch(/\+\d/);
+  });
+
+  it("prints the same table columns at `standard` and `full`, however long the note bodies", () => {
+    const long = `the guard is missing — ${"and the reason runs on ".repeat(20)}`;
+    const value = boardValue({
+      rows: [waveRow([1], false, true, [round({ op: "review", notes: [long] })])],
+    });
+    const rowOf = (detail: "standard" | "full"): string =>
+      board.render(value, { detail }).find((line) => line.startsWith("  wave W1")) ?? "";
+    const standard = rowOf("standard");
+    const full = rowOf("full");
+    // The same tree read at two depths: every column starts where it started, because a body
+    // lives in no cell — the COUNT field is in the width at both depths (§2.1).
+    expect(columnsOf(full)).toEqual(columnsOf(standard));
+    // Equal by construction: the standard row is padded to the width the count needs, so the
+    // count ADDS a printed word without moving a column or widening the block.
+    expect(full.length).toBe(standard.length);
+    expect(full).toContain("notes +1");
+    expect(standard).not.toContain("notes");
+  });
+
+  it("stands the notes block after the `stuck:` section, before the artifact rows and the contract rows", () => {
+    const paused = round({
+      op: "review",
+      findings: { kind: "count", n: 2 },
+      blockers: { kind: "count", n: 2 },
+      blockerRows: [{ section: "Steps", line: 3, summary: "a step with no owner" }],
+      notes: ["a body the child wrote"],
+    });
+    const rows = board.render(
+      boardValue({
+        rows: [waveRow([1], false, true, [paused])],
+        observed: [
+          observation({ kind: "ok", path: rel(".kairos/cdd/p9/plan-review-1.c1.rulings.json") }),
+        ],
+        current: "wave W1",
+      }),
+      { detail: "full" },
+    );
+    const at = (prefix: string): number => rows.findIndex((line) => line.startsWith(prefix));
+    const stuck = at("  stuck:");
+    const notes = at("  notes:");
+    const artifact = at("  art:");
+    const next = at("  next:");
+    expect([stuck, notes, artifact, next].every((index) => index >= 0)).toBe(true);
+    expect(stuck).toBeLessThan(notes);
+    expect(notes).toBeLessThan(artifact);
+    expect(artifact).toBeLessThan(next);
+  });
+
+  it("orders one row's notes by `(cycle, attempt, op)`, so two attempts never print one byte twice", () => {
+    const value = boardValue({
+      rows: [
+        waveRow([1], false, true, [
+          round({ op: "review", cycle: 2, attempt: 2, notes: ["the later attempt"] }),
+          round({ op: "review", cycle: 2, attempt: 1, notes: ["the earlier attempt"] }),
+        ]),
+      ],
+    });
+    const lines = board
+      .render(value, { detail: "full" })
+      .filter((line) => line.startsWith("  notes: "));
+    expect(lines).toEqual([
+      "  notes: wave W1 · review 2·a1 — the earlier attempt",
+      "  notes: wave W1 · review 2·a2 — the later attempt",
+    ]);
+  });
+
+  it("prints the note count in its three arms — a count, zero bytes, and `?`", () => {
+    const cellOf = (rounds: readonly BoardRound[]): string =>
+      board
+        .render(boardValue({ rows: [waveRow([1], false, true, rounds)] }), { detail: "full" })
+        .find((line) => line.startsWith("  wave W1")) ?? "";
+    expect(cellOf([round({ op: "review", notes: ["one"] })])).toContain("notes +1");
+    // Read and zero: the segment is ZERO bytes — no invented `+0`, no empty parentheses.
+    expect(cellOf([round({ op: "review" })])).not.toContain("notes");
+    // Unreadable: the word stays and the count becomes the unknown glyph.
+    expect(cellOf([round({ op: "review", findings: { kind: "unreadable" } })])).toContain(
+      `notes ${words.boardWords().absence.unreadable}`,
+    );
   });
 
   it("explains every symbol it prints, one row per judgement glyph and one fix sentence", () => {

@@ -36,7 +36,9 @@
 //   ④ the round context's owed cells are present and the COMPARABLE ones agree.
 //
 // Rule ④ compares only what the ledger and the workspace can witness: the identity cell
-// (`ROLE`, through its one fold), the artifact cells (against `ArtifactIdentity#nameOf` — this
+// (`ROLE`, through its one fold), the round coordinate (`CYCLE` against the round its own
+// carrier names — the ledger's per-op count on this line, which increments so two rounds of
+// one op never share a cycle), the artifact cells (against `ArtifactIdentity#nameOf` — this
 // file keeps no second naming rule), and the path cells. The scenario cells (`WAVE` ·
 // `BASE_BRANCH` · `TARGET_TYPE` · `INPUT_WAVE_BRIEF` · `HANDOFF_SCHEMA`) live in
 // `DispatchSceneFacts` and never reach the ledger, so they read `not-applicable` — printed,
@@ -530,14 +532,15 @@ interface CellScope {
   readonly repoRoot: string;
 }
 
-/** The four comparable families. Each answers `ok`, `not-applicable` or `mismatch`; a value no
- *  family claims is `not-applicable` with its own reason (a scene hole). */
+/** The comparable families. Each answers `ok`, `not-applicable` or `mismatch`; a value no
+ *  family claims is `not-applicable` with its own reason (a cell with no comparable fact). */
 class CellComparisons {
   /** One present cell's reading. */
   of(token: string, scope: CellScope): CellVerdict {
     if (SCENE_HOLES.includes(token))
       return NOT_APPLICABLE("a scenario cell the ledger does not hold");
     if (token === "ROLE") return this.#roleOf(scope);
+    if (token === "CYCLE") return this.#cycleOf(scope);
     if (token === "INPUT_REVIEWS") return this.#reviewsOf(scope);
     if (token === "INPUT_RULINGS") return this.#rulingsOf(scope);
     if (token in ARTIFACT_CELLS) return this.#artifactOf(token, scope);
@@ -561,6 +564,19 @@ class CellComparisons {
     return folded === record.op
       ? OK
       : MISMATCH(`ROLE ${role} against a recorded \`${record.op}\` round`);
+  }
+
+  /** The round coordinate: `CYCLE` against the round this dispatch's own carrier names. The
+   *  comparable fact is the ledger's `cycle` — its per-op round count on this line, monotonic
+   *  along that op, so the same op's second dispatch carries the next number while a new op
+   *  starts at one — and the carrier's `.c<cycle>` tag is that number, so a prompt reading one
+   *  cycle under a carrier naming another is one round spelled twice, disagreeing. */
+  #cycleOf(scope: CellScope): CellVerdict {
+    if (scope.round === null) return NOT_APPLICABLE("the handoff names no round");
+    const cycle = Number(scope.values.valueOf("CYCLE"));
+    return cycle === scope.round.cycle
+      ? OK
+      : MISMATCH(`CYCLE ${cycle} against the carrier's round ${coordinateOf(scope.round)}`);
   }
 
   /** The requesting carrier: the review record on the same line and cycle, newest attempt,

@@ -183,6 +183,10 @@ export const PATH_CELLS = {
 /** The composed record's cells that carry no path — the other half of the partition. */
 export const PLAIN_CELLS: readonly string[] = [
   "ROLE",
+  // The round's `cycle`, under the ledger field's own name: the round context states which
+  // round of this op on this line the child runs, so a reviewer scoping prior findings reads
+  // that number rather than guessing it off the carrier names.
+  "CYCLE",
   "WAVE",
   "BASE_BRANCH",
   "TARGET_TYPE",
@@ -210,6 +214,8 @@ export class DispatchValues {
     const docPath = scene.docPath ?? "";
     return {
       ROLE: DispatchValues.#roleOf(identity),
+      // The ledger's own `cycle`, under that field's name — never a derived round number.
+      CYCLE: String(identity.cycle),
       // The wave face's scope IS the wave — the unit, never the line's own identity.
       WAVE: isWave ? identity.tasks : "",
       // The brief is the dispatch's read input: the engine writes that exact name before

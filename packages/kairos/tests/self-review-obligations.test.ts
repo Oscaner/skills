@@ -812,14 +812,27 @@ const KIND_NOUNS = ["spec", "plan", "charter", "downstream author", "implementer
  *  token alone would leave that tier's criterion unread while every arm here stayed green. */
 const CALIBRATION_PARTS = [
   "calibrate findings by real severity, not everything is a blocker",
-  "changes what the next person decides",
-  "the person acting on this document would build the wrong thing",
+  "changes what the person acting on this document has to do",
+  "would have to build something different",
   "`warn`",
-  "that person can resolve it correctly on their own",
+  "only what a reader believes is wrong",
   "a defect already graded in the same class keeps that grade",
   "before the verdict, list every behavior considered and set aside",
   "report every axis separately",
   "acknowledge what was done well",
+];
+
+/** The one sentence that separates the two tiers — the bytes the entry states, pinned so the
+ *  retirement arm and the single-occurrence arm read the same sentence. */
+const CALIBRATION_CRITERION =
+  "The criterion is therefore whether the finding changes what the person acting on this document has to do:";
+
+/** The three sentences this block replaced, each owed its own zero-occurrence arm: the retired
+ *  framework sentence and the two retired tier bullets. */
+const RETIRED_CALIBRATION_PARTS = [
+  "changes what the next person decides",
+  "the person acting on this document would build the wrong thing",
+  "that person can resolve it correctly on their own",
 ];
 
 /** The shipped review procedure's files — its `SKILL.md` and every branch file beside it. The
@@ -877,7 +890,23 @@ describe("P54 — the document face's calibration block lives in the procedure's
       "the functional result departs from expectation",
     );
     expect(SEVERITY_RUBRIC, "the engine's rubric took the document face's criterion").not.toContain(
-      "changes what the next person decides",
+      "changes what the person acting on this document has to do",
+    );
+  });
+
+  it("retires the old calibration sentences and keeps the new criterion to one occurrence", () => {
+    // Retirement is an arm, not a prose edit: the three sentences the entry replaced keep their
+    // own zero-occurrence check, so a later rewrite cannot quietly bring one back while the
+    // parts list above still finds its successor.
+    for (const retired of RETIRED_CALIBRATION_PARTS) {
+      expect(entry, `the entry still carries the retired sentence: ${retired}`).not.toContain(
+        retired,
+      );
+    }
+    // The criterion is ONE sentence with ONE home: a second copy in the same file would let the
+    // two drift, and the block's parts list would pass on either of them.
+    expect(countOf(entry, CALIBRATION_CRITERION), "the criterion is not stated exactly once").toBe(
+      1,
     );
   });
 

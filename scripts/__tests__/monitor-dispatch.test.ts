@@ -185,6 +185,7 @@ const IMPLEMENT: Fixture = {
   heading: "# CDD dispatch — implement round",
   cells: [
     ["ROLE", "implement"],
+    ["CYCLE", "1"],
     ["WAVE", "19"],
     ["INPUT_WAVE_BRIEF", `${WORKSPACE_DIR}/tasks-19-brief.md`],
     ["OUTPUT_REPORT", "tasks-19-implement-1-report.md"],
@@ -200,6 +201,7 @@ const DOCS_FIX_PLAN: Fixture = {
   heading: "# CDD dispatch — docs-fix round",
   cells: [
     ["ROLE", "docs-fix"],
+    ["CYCLE", "57"],
     ["TARGET_TYPE", "plan"],
     ["INPUT_PLAN", PLAN],
     ["INPUT_SPEC", SPEC],
@@ -217,11 +219,12 @@ describe("the monitor reads a healthy dispatch as OK", () => {
     const reading = read(IMPLEMENT);
     expect(reading.verdict).toBe("OK");
     expect(reading.rule).toBeNull();
-    // The scenario cells are printed as not-applicable, never folded into the green.
+    // The scenario cells are printed as not-applicable, never folded into the green; `CYCLE`
+    // joins them because this monitor compares no round coordinate of its own.
     const holes = reading.cells
       .filter((cell) => cell.state === "not-applicable")
       .map((cell) => cell.token);
-    expect(holes.sort()).toEqual(["INPUT_WAVE_BRIEF", "WAVE"]);
+    expect(holes.sort()).toEqual(["CYCLE", "INPUT_WAVE_BRIEF", "WAVE"]);
   });
 
   it("accepts a `docs-fix` round without `WAVE`, its rulings line reading `none`", () => {
@@ -238,6 +241,7 @@ describe("the monitor reads a healthy dispatch as OK", () => {
       heading: "# CDD dispatch — review round",
       cells: [
         ["ROLE", "review"],
+        ["CYCLE", "57"],
         ["TARGET_TYPE", "plan"],
         ["INPUT_PLAN", PLAN],
         ["OUTPUT_REPORT", "plan-review-57-report.md"],
@@ -254,6 +258,7 @@ describe("the monitor reads a healthy dispatch as OK", () => {
       heading: "# CDD dispatch — fix round",
       cells: [
         ["ROLE", "fix"],
+        ["CYCLE", "2"],
         ["TARGET_TYPE", "branch"],
         ["INPUT_PLAN", PLAN],
         ["INPUT_REVIEWS", `${WORKSPACE_DIR}/branch-review-2.c2.json`],
@@ -320,6 +325,7 @@ describe("each of the four rules is independently red", () => {
       heading: "# CDD dispatch — docs-fix round",
       cells: [
         ["ROLE", "docs-fix"],
+        ["CYCLE", "1"],
         ["TARGET_TYPE", "phase-spec"],
         ["INPUT_REVIEWS", `${WORKSPACE_DIR}/phase-spec-review-1.c1.json`],
         ["INPUT_RULINGS", "none"],
@@ -360,6 +366,7 @@ describe("INPUT_RULINGS is not owed, and is still compared when it names a path"
     heading: "# CDD dispatch — fix round",
     cells: [
       ["ROLE", "fix"],
+      ["CYCLE", "2"],
       ["TARGET_TYPE", "branch"],
       ["INPUT_PLAN", PLAN],
       ["INPUT_REVIEWS", `${WORKSPACE_DIR}/branch-review-2.c2.json`],
@@ -416,6 +423,7 @@ describe("INPUT_REVIEWS names the requesting round, never its own", () => {
       heading: "# CDD dispatch — fix round",
       cells: [
         ["ROLE", "fix"],
+        ["CYCLE", "2"],
         ["TARGET_TYPE", "branch"],
         ["INPUT_PLAN", PLAN],
         ["INPUT_REVIEWS", `${WORKSPACE_DIR}/branch-review-2.c2.json`],

@@ -404,7 +404,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [29, "fda110819756256a0804894c986b86b5fb8e6bca3d4a04f1b0c63c9b578b12a4"],
+  [30, "8d9d8f7152b5ddc2e1fe3e550fa6fa9144c62072d7da69a5fad5270d218d20c4"],
 ]);
 
 describe("the prompt bands", () => {
@@ -469,12 +469,12 @@ describe("the prompt bands", () => {
   it("renders each review band at its pinned line count with the five obligations intact", () => {
     const renderer = new PromptBandsRenderer();
     const counts: Readonly<Record<string, number>> = {
-      wave: 42,
-      branch: 42,
-      "phase-spec": 36,
-      "single-spec": 36,
-      plan: 36,
-      overall: 36,
+      wave: 43,
+      branch: 43,
+      "phase-spec": 37,
+      "single-spec": 37,
+      plan: 37,
+      overall: 37,
     };
     const owed = ["Read-only", "Single agent", "The engine derives the conclusion"];
     const owedPaths = ["OUTPUT_HANDOFF", "scratch/"];

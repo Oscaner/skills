@@ -113,10 +113,10 @@ const charterOf = (over: Partial<BoardCharterReads> = {}): BoardCharterReads => 
 
 describe("the pairing key: one ordinal, two spellings", () => {
   it("derives the same number from a `-design` slug tail and a registration `#` cell", () => {
-    // The repository's real phase slugs end in `-p<n>-design`; a reader that only accepted the
-    // bare tail would answer null for every one of them and fall back to rel order.
-    expect(Boot.phaseOrdinalOf("2026-12-05-engine-doc-tooling-p54-design")).toEqual([54]);
-    expect(Boot.phaseOrdinalOf("2026-10-10-engine-doc-tooling-p1")).toEqual([1]);
+    // A date-stem phase slug ends in `-p<n>-design`; a reader that only accepted the bare
+    // tail would answer null for every one of them and fall back to rel order.
+    expect(Boot.phaseOrdinalOf("2026-01-01-demo-p54-design")).toEqual([54]);
+    expect(Boot.phaseOrdinalOf("2026-01-01-demo-p1")).toEqual([1]);
     expect(Boot.phaseOrdinalOf("P53")).toEqual([53]);
     expect(Boot.phaseOrdinalOf("P5.2")).toEqual([5, 2]);
     // A slug carrying no `-p<n>` tail has no ordinal at all — it cannot pair with any row.

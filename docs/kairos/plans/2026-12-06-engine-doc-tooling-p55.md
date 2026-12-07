@@ -3,7 +3,7 @@ title: '完整性与严重度的边界（P55 实施计划）'
 doc-type: plan
 date: 2026-12-07
 slug: 2026-12-06-engine-doc-tooling-p55-design
-base: feat/p55-completeness-severity
+base: develop
 ---
 
 ## Constraints

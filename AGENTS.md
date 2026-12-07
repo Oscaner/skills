@@ -27,8 +27,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 | `packages/cdd-engine/src/<slice>/__tests__/` | engine tests, colocated per slice |
 | `templates/report/` | the repo-side issue-body template, `issue-body.json` — the **only** source of the repo's issue forms |
 | `scripts/` | repo automation: `run.ts` (emit / emit-check / version-sync), `emit.ts`, `lib/`; tests in `scripts/__tests__/` |
-| `docs/kairos/{overalls,specs,plans}/` | internal program docs (Chinese) |
-| `docs/kairos/records/` | decision and phase records (Chinese) — **not a document root**: no frontmatter, no `slug`, not scanned by the engine's doc world; a charter's rows carry the links into them |
+| `docs/kairos/overalls/` | the program charter (Chinese) — the only program document on disk today. `specs/` · `plans/` · `records/` were retired at charter v6.0: five phases' worth of design documents, plans and decision records now live only in git (`git log --diff-filter=D -- docs/kairos`). A new phase recreates its spec and plan under those roots; nothing is rebuilt from the retired ones |
 | `docs/diagrams/` | bilingual diagrams — see below, the HTML is generated |
 | `.changeset/` | release declarations; `.changeset/README.md` is the authoritative release reference |
 

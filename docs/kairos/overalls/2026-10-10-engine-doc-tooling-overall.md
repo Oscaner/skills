@@ -64,7 +64,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
-| P56 | overall → charter 改名（词与路径同批 · 一条历史一个家 · expand–contract 在字面 union 上的落法） | 注册未开工：同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口。 | [Pending] | [Pending] | — | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
+| P56 | overall → charter 改名（词与路径同批 · 一条历史一个家 · expand–contract 在字面 union 上的落法） | 注册未开工：同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口。 | [Pending] | [Pending] | [p56.md](docs/kairos/records/p56.md) | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
 
 ## Boundary rules
 

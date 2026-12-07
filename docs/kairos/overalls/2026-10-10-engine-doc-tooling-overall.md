@@ -56,7 +56,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Issue | 起因 |
 |---|---|---|
-| P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。五处消费面同批改口；级别按 D74 仍判 minor。**v6.1 扩范围**（grilling 五裁）：类型词在引擎里有多个手写的家，收敛为「元组当家 + 编译器强制其余」；`ReviewKind` **派生自** `TargetType`（六个目标词收进五个评审类，`phase-spec` / `single-spec` → `spec`）；退役词的家是一行 `RENAMED_TYPES`，同时喂 did-you-mean 与 `check:retired-words` 的五条派生断言；`INPUT_OVERALL` 是跨包传输词，不留 shim，engine 与 kairos 写死同版本升级。 |
+| P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。五处消费面同批改口；级别按 D74 仍判 minor。**v6.1 扩范围**（grilling 五裁）：类型词在引擎里有多个手写的家，收敛为「元组当家 + 编译器强制其余」；`ReviewKind` **派生自** `TargetType`（六个目标词收进五个评审类，`phase-spec` / `single-spec` → `spec`）；退役词的家是一行 `RENAMED_TYPES`，同时喂 did-you-mean 与 `check:retired-words` 的六条派生断言（五条读各形态的命名源，第六条读代码 token 层）；`INPUT_OVERALL` 是跨包传输词，不留 shim，engine 与 kairos 写死同版本升级。 |
 
 ## Phase inventory
 
@@ -94,4 +94,4 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v6.0 | 2026-12-07 | **重写**：活契约留下，历史退役 —— 五十五个相位的规格、计划与记录（155 份决策记录 · 108 份规格与计划 · 382 行变更历史）一并删除，可从删除提交取。判据是「没有活读者」：每一份的内容今天都在本文件的契约节、`packages/kairos/skills/` 的发布面，或 `AGENTS.md` / `.changeset/README.md` 的纪律面。此前五十五个相位的交付内容（整体契约键 · 骨架生成 · CLI 框架化 · 以及此后各相位在评审面、派发面、账本面、board 面逐批收口的纪律）由 `packages/kairos/skills/**` 与 `packages/cdd-engine/**` 的现行字节承担。 | [human] · Claude Opus 5（v6.0 重写 · 2026-12-07） |
-| v6.1 | 2026-12-07 | **P56 范围同步**（grilling 三裁落地）：类型词在引擎里有六个手写的家（`DocType` union · `DOC_TYPE_VALUES` · `OverallParsed.docType` · `docTypeName` · `parse` 两处 · `registry` 键）⇒ 收敛为元组当家（`type DocType = (typeof DOC_TYPE_VALUES)[number]`，`satisfies` 抓得住错成员、抓不住漏成员）；`ReviewKind` 与 `TargetType` 是同一组六个词、两处手写 ⇒ 合并为别名；退役词的家是一行 `RENAMED_TYPES = { overall: "charter" }`，同时喂 CLI 的 did-you-mean 与 `check:retired-words` 的五条派生断言（闭集值 ×2 · 目录根 · 输入 token · 文件名后缀）；`INPUT_OVERALL` → `INPUT_CHARTER` 是 engine → kairos 的跨包传输词，不留 shim，两个包写死同版本升级。 |
+| v6.1 | 2026-12-07 | **P56 范围同步**（grilling 三裁落地）：类型词在引擎里有六个手写的家（`DocType` union · `DOC_TYPE_VALUES` · `OverallParsed.docType` · `docTypeName` · `parse` 两处 · `registry` 键）⇒ 收敛为元组当家（`type DocType = (typeof DOC_TYPE_VALUES)[number]`，`satisfies` 抓得住错成员、抓不住漏成员）；`ReviewKind` 与 `TargetType` 是同一组六个词、两处手写 ⇒ 合并为别名；退役词的家是一行 `RENAMED_TYPES = { overall: "charter" }`，同时喂 CLI 的 did-you-mean 与 `check:retired-words` 的六条派生断言（五条读各形态的命名源，第六条读代码 token 层）（闭集值 ×2 · 目录根 · 输入 token · 文件名后缀）；`INPUT_OVERALL` → `INPUT_CHARTER` 是 engine → kairos 的跨包传输词，不留 shim，两个包写死同版本升级。 |

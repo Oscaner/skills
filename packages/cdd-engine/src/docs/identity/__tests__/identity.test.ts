@@ -186,7 +186,7 @@ describe("the document identity", () => {
   });
 
   it("answers the slug domain with a legal value and an escaping one", () => {
-    expect(isLegalSlug("2026-11-25-engine-doc-tooling-p39-design")).toBe(true);
+    expect(isLegalSlug("2026-01-01-demo-p39-design")).toBe(true);
     expect(isLegalSlug("a.b_c-1")).toBe(true);
     expect(isLegalSlug("../escape")).toBe(false);
     expect(isLegalSlug("..")).toBe(false);

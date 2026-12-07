@@ -19,11 +19,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3",
-    "@changesets/config": "^4.0.1",
-    "@changesets/read": "^1.0.1",
+    "@changesets/cli": "^3.1.0",
+    "@changesets/config": "^4.1.0",
+    "@changesets/read": "^1.1.0",
     "@types/node": "^26.6.11",
     "archify": "github:tt-a1i/archify#208acba8d412335185b2056fedf54b3405df43fb&path:/archify",
     "lefthook": "^2.2.4",

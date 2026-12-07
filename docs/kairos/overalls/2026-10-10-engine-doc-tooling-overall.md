@@ -46,7 +46,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 - **模板结构保真由构造保证**：骨架 = declare.ts 登记表派生（标题树 · 表列头 · 版本/change-history 脚手架——`###`/`##` 层级无转写席位）；编辑器在槽位填内容，不重排结构。
 - **gate 零例外底线**：每条规则留成对夹具——**违规必报 · 邻居沉默**；零候选那一臂是生产者的义务，不是消费者的。生成物一致性只归 `emit:check`。
 - **消费面先 gen 后填**：author 节点从「`--output json` 参考 + 手工转写」更新为「`--output skeleton` 骨架 + 就地填内容」；`--output json` 保留（声明参考面）。
-- **语义契约**（任何重构下不变）：退出码 0/1/2（0 含 `--help`，`exitOverride` 归一）· CDD_BLOCKED stderr 通道 · 裸 `cdd` usage 退 2 · did-you-mean 三 ID 用例（命令树结构保真 · 零自定义 hint 码）· `--help` 任意位置 · 领域 run 语义。
+- **语义契约**（任何重构下不变）：退出码 0/1/2（0 含 `--help`，`exitOverride` 归一）· CDD_BLOCKED stderr 通道 · 裸 `cdd` usage 退 2 · did-you-mean 三 ID 用例（命令树结构保真 · 零自定义 hint 码 —— 这条管的是**命令树层**的建议：候选集随出错的命令节点走、由 commander 自带；**取值级**的提示不在此列，它是 P56 引入的一张从退役记录派生的小表，只回答「这个值被谁替换」，不是 hand-written 的 hint 表）· `--help` 任意位置 · 领域 run 语义。
 - **分级判收敛是方法论主轴**：有 blocker 就把线推回 fix 并重新评审 · 无 blocker 时以 `REVIEW_FIX` 收敛 · 全空即通过 · 连续八十个 blocker 周期触软上限交人裁定。此后任何相位**不得把下一跳改由 route kind 反推 / 漂移抢判 / 新分级信号决定**；**定级口径与分级计数是同一件事的两半**，改一半必须同批改另一半。
 - **版本级以方法论契约为准**：CDD 流程语义不变时，即使消费面字节破坏（旗标 / 词表 / 字面重命名），changeset 也只发 **minor**；`major` 保留给方法论本身变化。破坏性字节仍须「pins 整体重锚 + 消费面同步」，与版本级是两件事。
 

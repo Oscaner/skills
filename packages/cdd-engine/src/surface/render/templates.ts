@@ -42,8 +42,9 @@
 //     exactly as the line states. A second exigibility table beside these layouts is the
 //     drift this declaration exists to prevent, so there is one: a reader of the arms and a
 //     renderer of the line answer from the same cell;
-//   · the CLAUSE PARTIALS — the eleven discipline sentences the shells name by `cl:<key>`,
-//     one home, so a clause is written once and resolved once.
+//   · the CLAUSE PARTIALS — the discipline sentences the shells name by `cl:<key>`, one home,
+//     so a clause is written once and resolved once. Three of them explain the `CYCLE` cell
+//     and print in every band, because that cell prints in every round-context layout.
 // The assembly composes those bytes (the prompt a child receives); this module only declares
 // them, which is why `bandOf` answers the band's PARTS rather than one joined string.
 //
@@ -195,6 +196,7 @@ const MODE_SHELLS = {
     "",
     "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
+    "- {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}",
     "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code it writes and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
     "**implement:** read `INPUT_WAVE_BRIEF` (the complete plan mirror — every `### Task N:` of the wave + the plan's `## Constraints` section, plus the previous review round's `## Notes` section when it left any, fresh-extracted at dispatch). `WAVE` = this round's wave (the task list); implement ALL tasks of the wave, never a subset. `CONFIRMED_SEAMS` in the brief → apply as-is; else propose test boundaries in the report, then invoke **`mattpocock-skills:implement`**. Write the handoff draft at `OUTPUT_HANDOFF` per `## Handoff schema` BEFORE the return block: `status` (APPROVED once applied, else BLOCKED + the reason in `notes`) and `artifacts` (the prescribed `OUTPUT_REPORT`/`OUTPUT_EVIDENCE` paths from the round context — the `{family}-{key}-` canonical names, zero free naming).",
     "**Evidence gate:** write the test-evidence file at the prescribed `OUTPUT_EVIDENCE` path per the `test-evidence` schema in `## Handoff schema` — `command`/`exit_code`/`passed`/`warnings_count` + `typecheck` (`command`/`exit_code`/`passed`); `behavior_change` when applicable. Update the round's report after verification. Missing or schema-violating evidence → the engine rewrites the draft to `status: BLOCKED`. Reports, test output, diffs: files only, never the return.",
@@ -224,6 +226,7 @@ const MODE_SHELLS = {
     "",
     "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
+    "- {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}",
     "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code its findings touch and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
     "**Verify-then-apply:** verify each finding against the codebase's actual state before changing anything — apply a finding only when it is technically sound; a finding that does not hold up stays open with a note (never blind adoption). Apply findings one at a time and test each one before moving on.",
     "**Conditional TDD:** when a finding requires a behavior change and the change has no test coverage, write or adjust the tests first and drive the change red→green — the discipline applies conditionally, never as a blanket demand on every finding.",
@@ -258,6 +261,7 @@ const MODE_SHELLS = {
     "",
     "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
+    "- {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}",
     "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the content face of the ONE document it judges — the document its line reads at `INPUT_PLAN`, `INPUT_SPEC` or `INPUT_OVERALL` (facts, file lists, steps, acceptance detail, cited line numbers). No other document is its write surface, and no code is. The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
     "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_OVERALL` on the overall line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).",
     "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
@@ -299,6 +303,7 @@ const REVIEW_FRAME: readonly string[] = [
   "",
   "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
   "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
+  "- {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}",
 ];
 
 /** The review clause's fixed second half — where findings are written, who derives the
@@ -408,7 +413,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 29;
+const PROMPT_VERSION = 30;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -421,6 +426,7 @@ const PROMPT_VERSION = 29;
 const IMPLEMENT_CONTEXT: readonly ContextLine[] = [
   ...CONTEXT_HEAD,
   cell("ROLE"),
+  cell("CYCLE"),
   cell("WAVE"),
   cell("INPUT_WAVE_BRIEF", { path: true, written: "engine" }),
   cell("OUTPUT_REPORT"),
@@ -436,6 +442,7 @@ const IMPLEMENT_CONTEXT: readonly ContextLine[] = [
 const FIX_CONTEXT: readonly ContextLine[] = [
   ...CONTEXT_HEAD,
   cell("ROLE"),
+  cell("CYCLE"),
   cell("TARGET_TYPE"),
   cell("WAVE", { requiredOn: [{ types: ["wave"] }] }),
   cell("INPUT_WAVE_BRIEF", { path: true, written: "engine", requiredOn: [{ types: ["wave"] }] }),
@@ -462,6 +469,7 @@ const FIX_CONTEXT: readonly ContextLine[] = [
 const DOCS_FIX_CONTEXT: readonly ContextLine[] = [
   ...CONTEXT_HEAD,
   cell("ROLE"),
+  cell("CYCLE"),
   cell("TARGET_TYPE"),
   cell("WAVE", { requiredOn: NEVER }),
   cell("INPUT_PLAN", { path: true, requiredOn: [{ types: ["plan"] }] }),
@@ -488,6 +496,7 @@ const DOCS_FIX_CONTEXT: readonly ContextLine[] = [
 const REVIEW_CONTEXT: readonly ContextLine[] = [
   ...CONTEXT_HEAD,
   cell("ROLE"),
+  cell("CYCLE"),
   cell("TARGET_TYPE"),
   cell("WAVE", { requiredOn: [{ types: ["wave"] }] }),
   cell("INPUT_WAVE_BRIEF", { path: true, written: "engine", requiredOn: [{ types: ["wave"] }] }),
@@ -544,6 +553,17 @@ export const CLAUSES: Readonly<Record<string, string>> = {
     "Never read, print, or derive a user secret — no keychain access (`security find-generic-password` / `security dump-keychain` / `login.keychain-db`), no `~/.ssh/*`, `~/.aws/credentials`, `~/.netrc`, no host CLI credential store, and no token-bearing environment variable (`*_TOKEN` / `*_API_KEY` / `*_SECRET`). A missing or failing credential is never yours to obtain: report it as `status: BLOCKED` on a work round or as a finding on a review round, then continue with the rest. A secret that reaches a report, evidence file, handoff draft, commit, or issue body has leaked — if one is already visible in your inputs, redact it as `[REDACTED]` and never echo its value.",
   "cl:sync-completion":
     "This dispatch is one-shot and non-interactive: end your turn with anything still running and the process exits — the work and the handoff die with it. So do not end your turn — a background command, a background subagent, or any yield-and-wait path such as `bg_run` / `bg_delegate` — before the handoff draft is written. Finish nested work in this same turn: complete it synchronously in this process turn, then write the handoff and finish.",
+  // The three sentences that explain the `CYCLE` cell. They ride every band's fixed text —
+  // the three work shells and the one review frame — because the cell they explain prints in
+  // all four round-context layouts. Sentence ① names no op, so it reads the same bytes in
+  // every band and still answers "which round of this op"; ② and ③ state the two guards the
+  // cell would otherwise invite a reader to break.
+  "cl:cycle-of-op":
+    "This is round {{CYCLE}} of this op on this line — the first round of this op on this line has no predecessor.",
+  "cl:prior-carriers-context":
+    "The prior rounds' findings and decision sidecars sit under `WORKSPACE_DIR`, and you may read them yourself — that is context, not this round's input contract: what this round reads is named by its own round context.",
+  "cl:rejected-is-precedent":
+    "A prior `rejected` is a precedent, not a command: you may raise it again, but you must write how this attempt differs from that disposition; bytes a prior round already judged, unchanged in this version and untouched by the change, need not be judged again.",
 };
 
 // ---------------------------------------------------------------------------

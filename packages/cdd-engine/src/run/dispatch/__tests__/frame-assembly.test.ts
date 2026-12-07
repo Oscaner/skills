@@ -124,6 +124,7 @@ const frameOf = (over: Partial<FrameFacts> = {}): FrameFacts => ({
  *  assembly produces. */
 const valuesOf = (over: DispatchValuesRecord = {}): DispatchValuesRecord => ({
   ROLE: "implement",
+  CYCLE: "1",
   TARGET_TYPE: "",
   WAVE: "16,20",
   HANDOFF_SCHEMA: '{"type":"object","required":["status","artifacts"]}',
@@ -347,12 +348,23 @@ describe("the round-context zone", () => {
     // The roster is the table's own: drop a clause row and the shell that names it fails here.
     const keys = clauseKeysOf();
     expect(keys.length).toBeGreaterThan(0);
-    const positional = positionalOf(frameFor(inputsOf()));
+    const values = valuesOf();
+    const positional = positionalOf(frameFor(inputsOf({ values })));
     expect(positional).not.toContain("{{> cl:");
+    // A shell's reference row names its sentences on ONE `- ` line, so a sentence is located by
+    // the bullet it rides rather than by its own head: the second and third sentence of a
+    // reference row carry no `- ` of their own. A slotted clause only equals its rendered
+    // bytes once the same `{{TOKEN}}` pass is applied, which is why the expectation expands.
+    const renderedOf = (clause: string): string =>
+      clause.replace(/\{\{([A-Z0-9_]+)\}\}/g, (whole, name: string) => values[name] ?? whole);
     for (const key of keys) {
       const clause = TEMPLATE_PROMPT.clauses[`cl:${key}`];
       expect(clause, `clause cl:${key} is named by a shell but not declared`).toBeTruthy();
-      expect(positional).toContain(`- ${clause}`);
+      const rendered = renderedOf(clause ?? "");
+      expect(
+        positional.split("\n").some((line) => line.startsWith("- ") && line.includes(rendered)),
+        `clause cl:${key} does not ride a \`- \` reference line`,
+      ).toBe(true);
     }
   });
 

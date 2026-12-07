@@ -9,6 +9,9 @@
 //   · four pathological prompts, one per rule — no user record (①), a blank body (②), the
 //     round-context heading left as a prose mention (③), and a comparable cell disagreeing
 //     with the ledger (④);
+//   · the round coordinate's own pair: `CYCLE` read against the round the carrier names —
+//     `OK` on every healthy fixture, `MISSING` on one whose `CYCLE` names another cycle than
+//     its carrier does (a cell this monitor used to leave unjudged);
 //   · four "legitimate absence" prompts that must read `OK` — a `docs-fix` round without
 //     `WAVE`, a review without `OUTPUT_EVIDENCE`, and the two fix faces whose `INPUT_RULINGS`
 //     reads the literal `none`. A roster of cell names copied by hand has failed on exactly
@@ -185,6 +188,7 @@ const IMPLEMENT: Fixture = {
   heading: "# CDD dispatch — implement round",
   cells: [
     ["ROLE", "implement"],
+    ["CYCLE", "1"],
     ["WAVE", "19"],
     ["INPUT_WAVE_BRIEF", `${WORKSPACE_DIR}/tasks-19-brief.md`],
     ["OUTPUT_REPORT", "tasks-19-implement-1-report.md"],
@@ -200,6 +204,7 @@ const DOCS_FIX_PLAN: Fixture = {
   heading: "# CDD dispatch — docs-fix round",
   cells: [
     ["ROLE", "docs-fix"],
+    ["CYCLE", "57"],
     ["TARGET_TYPE", "plan"],
     ["INPUT_PLAN", PLAN],
     ["INPUT_SPEC", SPEC],
@@ -217,11 +222,14 @@ describe("the monitor reads a healthy dispatch as OK", () => {
     const reading = read(IMPLEMENT);
     expect(reading.verdict).toBe("OK");
     expect(reading.rule).toBeNull();
-    // The scenario cells are printed as not-applicable, never folded into the green.
+    // The scenario cells are printed as not-applicable, never folded into the green. `CYCLE`
+    // is not one of them: the round coordinate has a comparable fact — the round the carrier
+    // names — and this prompt reads it as `present`.
     const holes = reading.cells
       .filter((cell) => cell.state === "not-applicable")
       .map((cell) => cell.token);
     expect(holes.sort()).toEqual(["INPUT_WAVE_BRIEF", "WAVE"]);
+    expect(reading.cells.find((cell) => cell.token === "CYCLE")?.state).toBe("present");
   });
 
   it("accepts a `docs-fix` round without `WAVE`, its rulings line reading `none`", () => {
@@ -238,6 +246,7 @@ describe("the monitor reads a healthy dispatch as OK", () => {
       heading: "# CDD dispatch — review round",
       cells: [
         ["ROLE", "review"],
+        ["CYCLE", "57"],
         ["TARGET_TYPE", "plan"],
         ["INPUT_PLAN", PLAN],
         ["OUTPUT_REPORT", "plan-review-57-report.md"],
@@ -254,6 +263,7 @@ describe("the monitor reads a healthy dispatch as OK", () => {
       heading: "# CDD dispatch — fix round",
       cells: [
         ["ROLE", "fix"],
+        ["CYCLE", "2"],
         ["TARGET_TYPE", "branch"],
         ["INPUT_PLAN", PLAN],
         ["INPUT_REVIEWS", `${WORKSPACE_DIR}/branch-review-2.c2.json`],
@@ -304,6 +314,17 @@ describe("each of the four rules is independently red", () => {
     expect(reading.detail).toContain("tasks-19-implement-1-report.md");
   });
 
+  it("④ refuses a `CYCLE` that disagrees with the round its carrier names", () => {
+    const cells: Cells = IMPLEMENT.cells.map(([token, value]) =>
+      token === "CYCLE" ? [token, "2"] : [token, value],
+    );
+    const reading = read({ ...IMPLEMENT, cells });
+    expect(reading.verdict).toBe("MISSING");
+    expect(reading.rule).toBe("cells");
+    expect(reading.detail).toContain("CYCLE 2");
+    expect(reading.detail).toContain("tasks-19 implement 1");
+  });
+
   it("④ refuses a path cell whose file the workspace does not hold", () => {
     const cells: Cells = DOCS_FIX_PLAN.cells.map(([token, value]) =>
       token === "INPUT_PLAN" ? [token, "docs/kairos/plans/absent.md"] : [token, value],
@@ -320,6 +341,7 @@ describe("each of the four rules is independently red", () => {
       heading: "# CDD dispatch — docs-fix round",
       cells: [
         ["ROLE", "docs-fix"],
+        ["CYCLE", "1"],
         ["TARGET_TYPE", "phase-spec"],
         ["INPUT_REVIEWS", `${WORKSPACE_DIR}/phase-spec-review-1.c1.json`],
         ["INPUT_RULINGS", "none"],
@@ -360,6 +382,7 @@ describe("INPUT_RULINGS is not owed, and is still compared when it names a path"
     heading: "# CDD dispatch — fix round",
     cells: [
       ["ROLE", "fix"],
+      ["CYCLE", "2"],
       ["TARGET_TYPE", "branch"],
       ["INPUT_PLAN", PLAN],
       ["INPUT_REVIEWS", `${WORKSPACE_DIR}/branch-review-2.c2.json`],
@@ -416,6 +439,7 @@ describe("INPUT_REVIEWS names the requesting round, never its own", () => {
       heading: "# CDD dispatch — fix round",
       cells: [
         ["ROLE", "fix"],
+        ["CYCLE", "2"],
         ["TARGET_TYPE", "branch"],
         ["INPUT_PLAN", PLAN],
         ["INPUT_REVIEWS", `${WORKSPACE_DIR}/branch-review-2.c2.json`],

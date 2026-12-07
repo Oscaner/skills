@@ -522,11 +522,21 @@ export const FIX_DISPOSITIONS_SUMMARY = "fixed {fixed} · rejected {rejected}";
  *  facts' words: the gate's `held` refusal carries the held report (filled from the
  *  record's own cells), and its `corrupt-record` refusal carries the corrupt-lock
  *  sentence. Referencing them keeps one spelling per fact; a row repeated here would be a
- *  second sentence no face could print. */
+ *  second sentence no face could print.
+ *
+ *  A recovery hint names the path the AUTHORITY authorises, never the path this reader
+ *  happened to walk: the takeover rests on liveness alone, so a dead record naming another
+ *  round is swept by whatever dispatch comes next. The hint therefore prescribes the flag,
+ *  not the command that died — its old "re-run the same command" spelling read as a
+ *  condition the authority does not impose, and a reader with a voided round concluded the
+ *  only way out was to run the round they had just cancelled. What decides the authority is
+ *  an arm, not this sentence (`a takeover of a record naming ANOTHER round sweeps it
+ *  without counting`); a test over the spelling below would pass any rephrasing and prove
+ *  nothing. */
 const IN_FLIGHT = {
   held: "a dispatch is already in flight — pid {pid} · command: {command} · started: {startedAt} · running for {uptime} · wave: {wave} · cycle: {cycle} · attempt: {attempt} · slug: {slug}",
   stealable:
-    "the holding process is gone — re-run the same command with --cutover to take the in-flight record over",
+    "the holding process is gone — re-run with --cutover to take the in-flight record over",
   targetGone: {
     lead: "the dispatch's target is gone —",
     cells: {
@@ -534,7 +544,7 @@ const IN_FLIGHT = {
       workspace: "the record's workspace directory is not on this tree",
     },
     separator: " · ",
-    takeover: "re-run the same command with --cutover to take the in-flight record over",
+    takeover: "re-run with --cutover to take the in-flight record over",
   },
   corruptLocked:
     "the in-flight record is unreadable and its lock is still on disk — re-run with --cutover to take it over",

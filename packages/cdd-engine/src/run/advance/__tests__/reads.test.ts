@@ -523,6 +523,24 @@ describe("the dispatch frame's production read", () => {
     const workspaceDir = String(wired.workspace.relOf(""));
     expect(String(log.path).startsWith(`${workspaceDir}/`)).toBe(true);
   }, 120_000);
+
+  it("hands the frame's own round to the `CYCLE` cell, across two booked rounds", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // This arm owns one link and only one: the frame's round reaching the cell. The ledger's
+    // per-op ALLOCATION is `dispatch.test.ts`'s arm; what no arm judged is the production step
+    // between them (`cycle: frame.round` in the value assembly), which a hand-composed record
+    // cannot see — it compares the fixture with itself. So the number is read off the prompt
+    // the real assembly rendered: sourcing it from the attempt, or from a constant, reds here.
+    const first = wired.ledger.recordRound(wired.frame.key, { op: "implement" });
+    const second = wired.ledger.recordRound(wired.frame.key, { op: "implement" });
+    expect(second.cycle).toBe(first.cycle + 1);
+    for (const booked of [first, second]) {
+      const full = wired.reads.dispatchFrame({ ...wired.frame, round: booked.cycle }, BRIEF_REL);
+      if (full.kind !== "frame")
+        throw new Error(`the fixture's frame did not assemble: ${full.kind}`);
+      expect(full.frame.args.join("\n")).toContain(`\`CYCLE\`: ${booked.cycle}`);
+    }
+  }, 120_000);
 });
 
 /**

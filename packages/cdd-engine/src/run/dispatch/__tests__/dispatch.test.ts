@@ -51,14 +51,24 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
 import type { ChildOutcome, ChildRun, ChildRunner } from "../../../env/process/child-runner.ts";
 import { Clock } from "../../../env/process/clock.ts";
+import { HOST_IDS } from "../../../env/process/host.ts";
 import { Lock } from "../../../env/process/lock.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { ArtifactIdentity, WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
-import { RoundIdentity } from "../../ledger/identity.ts";
+import { RoundIdentity, type RoundOp } from "../../ledger/identity.ts";
 import { Ledger } from "../../ledger/ledger.ts";
-import { BUDGET, Child, type DispatchFrame, type DispatchOutcome, ROUND_PHASES } from "../child.ts";
+import {
+  BUDGET,
+  Child,
+  type DispatchFrame,
+  type DispatchOutcome,
+  ROUND_PHASES,
+  type RoundPhase,
+} from "../child.ts";
+import { assembleDispatchFrame } from "../frame-assembly.ts";
 import { CONTRACT_VIOLATION, Handoff, type RoundFinding } from "../handoff.ts";
 import { InFlight, type InFlightRecord, type RoundEnding, TARGET_FACTS } from "../inflight.ts";
 import {
@@ -1332,6 +1342,96 @@ describe("the value assembly — one composition, one basis", () => {
     const values = DispatchValues.compose(identity, scene(), snapshot);
     expect(values.INPUT_RULINGS).toBe("");
     expect(values.BASE_BRANCH).toBe("main");
+  });
+
+  it("follows the ledger's per-op cycle across real dispatches, and every layout prints it", async () => {
+    const fx = fixture();
+    // The ledger is the allocator: a round booked with no cycle takes the op's next one, so no
+    // number below is a literal typed here.
+    const ledger = new Ledger({ workspace: fx.workspace, names: () => [] });
+    const prompts = new PromptBandsRenderer();
+    const absent = { kind: "read", reviewsPath: null, read: { kind: "absent" } } as const;
+
+    /** One round's values record, with the cycle the ledger allocated for it. */
+    const valuesOf = (
+      op: RoundOp,
+      phase: RoundPhase,
+      type: Parameters<typeof DispatchValues.compose>[0]["type"],
+      cycle: number,
+    ): Readonly<Record<string, string>> =>
+      DispatchValues.compose({ op, type, phase, tasks: "1", cycle, attempt: 1 }, scene(), absent);
+
+    /** The ONE positional the assembled band hands the child — the prompt this round prints. */
+    const promptOf = (
+      phase: RoundPhase,
+      type: Parameters<typeof DispatchValues.compose>[0]["type"],
+      values: Readonly<Record<string, string>>,
+    ): string => {
+      const assembled = assembleDispatchFrame({
+        frame: { phase, type },
+        briefPath: scene().briefPath as RepoPath,
+        values,
+        prompts,
+        host: HOST_IDS[0],
+        cwd: fx.repo,
+        log: fx.frame.log,
+      });
+      if (assembled.kind !== "frame") throw new Error("the round rendered no prompt");
+      return String(assembled.frame.args.at(-1));
+    };
+
+    /** Dispatch one round on the fixture's line: book it, compose its values, run the child the
+     *  assembled band names — and answer the `CYCLE` cell that round printed. */
+    const dispatch = async (
+      op: RoundOp,
+      phase: RoundPhase,
+      type: Parameters<typeof DispatchValues.compose>[0]["type"],
+    ): Promise<string> => {
+      const booked = ledger.recordRound(LINE, { op });
+      const values = valuesOf(op, phase, type, booked.cycle);
+      const assembled = assembleDispatchFrame({
+        frame: { phase, type },
+        briefPath: scene().briefPath as RepoPath,
+        values,
+        prompts,
+        host: HOST_IDS[0],
+        cwd: fx.repo,
+        log: fx.frame.log,
+      });
+      if (assembled.kind !== "frame") throw new Error("the round rendered no prompt");
+      const occupancy = await fx.inflight.occupy(
+        { ...fx.record, cycle: booked.cycle },
+        () => fx.child.dispatch(assembled.frame),
+        { authorized: false, booksAbort: false, ending: endingOf },
+      );
+      expect(occupancy.kind).toBe("ran");
+      return values.CYCLE ?? "";
+    };
+
+    const first = await dispatch("implement", "implement", "wave");
+    const second = await dispatch("implement", "implement", "wave");
+    // The same op's second dispatch is the first plus one, and the first is one…
+    expect(first).toBe("1");
+    expect(second).toBe(String(Number(first) + 1));
+    // …while another op's FIRST dispatch starts over: the allocation is per `(line, op)`, so a
+    // counter kept per line instead would answer three here and red only this half.
+    expect(await dispatch("review", "review", "wave")).toBe("1");
+
+    // Every round-context layout prints the cell, with the round's own value: the implement, fix
+    // and docs-fix work rows and the ONE review layout all carry it.
+    const layouts = [
+      { op: "implement", phase: "implement", type: "wave" },
+      { op: "fix", phase: "fix", type: "wave" },
+      { op: "fix", phase: "fix", type: "plan" },
+      { op: "review", phase: "review", type: "wave" },
+    ] as const;
+    for (const layout of layouts) {
+      const values = valuesOf(layout.op, layout.phase, layout.type, Number(second));
+      expect(
+        promptOf(layout.phase, layout.type, values),
+        `the ${layout.phase}/${layout.type} layout prints no CYCLE line`,
+      ).toContain(`\`CYCLE\`: ${second}`);
+    }
   });
 });
 

@@ -56,6 +56,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Issue | 起因 |
 |---|---|---|
+| — | — | 无未闭合 issue。历史登记（#459 · #520 · #535 · #556 · #559 · #583 等）随 v6.0 退役，它们指向的文档见 `## Change history` 的 v6.0 行。 |
 
 ## Phase inventory
 
@@ -63,6 +64,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
+| — | — | 无进行中的相位 —— 五十五个相位已全部闭合，其文档随 v6.0 退役 | — | — | — | — |
 
 ## Boundary rules
 

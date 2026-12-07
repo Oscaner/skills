@@ -1,7 +1,7 @@
 ---
 title: P55 完整性与严重度的边界
 doc-type: phase-spec
-version: v0.16
+version: v0.17
 date: 2026-12-06
 slug: 2026-12-06-engine-doc-tooling-p55-design
 program: 2026-10-10-engine-doc-tooling
@@ -28,16 +28,24 @@ author: Claude Opus 5（编排者）
 
 同一格只有一种单位，且单位是闭集里的一个：`轮` · `段` · `计数` · `身份` · `集合成员`。单位不另占一列：它住在格里 —— 一格写这一族在这一列、这一档印什么时，同一格里写明那个东西的单位。
 
-单位这一读只对**测量列**的格成立，而列分两类、判读不同：
+单位这一读只对**测量列**的格成立，而列分三类、判读不同：
 
 | 列的类型 | 第三读的单位读 |
 | --- | --- |
 | 测量列（计数 · 轮 · 段 · 身份 · 集合成员） | 必须写明单位，取值落在上面那组闭集里 |
+| 身份列（版本号 · 相位号这类身份 token） | 按身份读，**不参与**第三读 —— 它的单位就是 `身份`，不必在格里另写 |
 | 叙述列（散文 · 日期 · 链接） | 没有单位，**不参与**第三读；它照旧参与其余几读 |
 
-哪一列是测量列由文档自己声明 —— 表头或该节的一句话 —— 不由读者猜。这张表只陈述列类的判读规则、不为某一套产物声明一张表（与 §1.4 那张维度映射表同性质），所以它不新增一个乘积。这份规格自己的 `## Change history` 按 §1.1 同样是一个乘积：`date` 与 `summary` 是叙述列，按上表不参与第三读；其余各列照旧判。
+哪一列属哪一类（测量列 · 身份列 · 叙述列）由文档自己声明 —— 表头或该节的一句话 —— 三类的判定不留给读者猜。这张表只陈述列类的判读规则、不为某一套产物声明一张表（与 §1.4 那张维度映射表同性质），所以它不新增一个乘积。这份规格自己的 `## Change history` 按 §1.1 同样是一个乘积，四列逐列归类：
 
-落点：与 §1.1 同一处 —— `cdd-spec-writer#author-spec` 的矩阵句（本相位新增）里，字节与它的单位写在同一格，闭集就写在那句英文里（随包正文写作 `runs` · `segments` · `counts` · `identities` · `set members`，本规格的中文写法 `轮` · `段` · `计数` · `身份` · `集合成员` 是同一组五个成员的设计记录；五个成员都在引文中，不另立一处），评审侧落在 §1.4 的逐格问的第三读（只对测量列问：这一格印出时有没有写明单位、那个单位在不在闭集里；叙述列不参与这一读）。不新增节点，也不新增一列 —— 单位住在格里。
+| 列 | 类 | 第三读 |
+| --- | --- | --- |
+| `Version` | 身份列（版本号是身份 token，不是量） | 不参与（按身份读） |
+| `date` | 叙述列（日期） | 不参与 |
+| `summary` | 叙述列（散文） | 不参与 |
+| `author` | 叙述列（散文） | 不参与 |
+
+落点：与 §1.1 同一处 —— `cdd-spec-writer#author-spec` 的矩阵句（本相位新增）里，字节与它的单位写在同一格，闭集就写在那句英文里（随包正文写作 `runs` · `segments` · `counts` · `identities` · `set members`，本规格的中文写法 `轮` · `段` · `计数` · `身份` · `集合成员` 是同一组五个成员的设计记录；五个成员都在引文中，不另立一处），评审侧落在 §1.4 的逐格问的第三读（只对测量列问：这一格印出时有没有写明单位、那个单位在不在闭集里；身份列的类声明已给出单位 `身份`、格内不再另写；叙述列不参与这一读）。不新增节点，也不新增一列 —— 单位住在格里。
 
 理由（实测）：P54 规格线第 14 轮的一条 blocker 是同一个键有三种读法（按 op 计数 / 按 `(op, cycle)` 分段 / 按动词序展开），三种都写在同一句里；它的下游是一整串 findings。单位不是措辞，它是这一格能被谁读的前提。
 
@@ -62,7 +70,7 @@ author: Claude Opus 5（编排者）
 | 只有档 | 一个档一张 | （行族，列，档） |
 | 都有 | 一块板的一个档一张 | （行族，列，档） |
 
-这张表只陈述映射规则、不为某一套产物声明一张表，四读照样成立：① ② 逐格有字节，且写的是这一组合真正印出的那个；③ 按列，而列分测量与叙述两类（§1.2 的列类处置：测量列写明单位、取值落在闭集，叙述列没有单位、不参与第三读）—— 这张映射表的「表数」列是 `计数`、「格」列是 `身份`；④ 由那句全序承担 —— 四行按声明的维度从少到多排，维度数相同时板先于档 —— 逐行不再另写前驱与后继。章程的每一张表都是一个乘积 —— 一张表与一个乘积是同一件事（§1.1），数从树上读、这里不写死 —— 每一张都是行集 × 列集，所以每一张各按同一套四读判，不因为下文只点名一张就免判。点名的那一张是 `## Phase inventory`：它只有行与列两个维度 —— 行是相位行，列是它的七列 —— 于是 ① ② 逐格成立，③ 按列（`#` 列是相位号、作 `身份` 判；`Phase` · `Conclusion` · `Design spec` · `Implementation plan` · `Record` · `Dependency` 各列按 §1.2 是叙述列，不参与这一读），④ 由**行的声明序**承担：相位号本身就是一条全序，位次不必另起一列。其余各张按同一规则逐张判，各自的 ④ 由它自己的行序承担（决策索引的编号序 · issue 登记的行序 · 变更历史的版本序各是一条全序）。相位序承担的是第四读（位次），不是其余三读中的任何一读。
+这张表只陈述映射规则、不为某一套产物声明一张表，四读照样成立：① ② 逐格有字节，且写的是这一组合真正印出的那个；③ 按列，而列分测量 · 身份 · 叙述三类（§1.2 的列类处置：测量列写明单位、取值落在闭集，身份列按身份读、不参与第三读，叙述列没有单位、不参与第三读）—— 这张映射表的「表数」列是 `计数`、「格」列是 `身份`；④ 由那句全序承担 —— 四行按声明的维度从少到多排，维度数相同时板先于档 —— 逐行不再另写前驱与后继。章程的每一张表都是一个乘积 —— 一张表与一个乘积是同一件事（§1.1），数从树上读、这里不写死 —— 每一张都是行集 × 列集，所以每一张各按同一套四读判，不因为下文只点名一张就免判。点名的那一张是 `## Phase inventory`：它只有行与列两个维度 —— 行是相位行，列是它的七列 —— 于是 ① ② 逐格成立，③ 按列（`#` 列是相位号，按 §1.2 是身份列 —— 按身份读、不参与第三读；`Phase` · `Conclusion` · `Design spec` · `Implementation plan` · `Record` · `Dependency` 各列按 §1.2 是叙述列，不参与这一读），④ 由**行的声明序**承担：相位号本身就是一条全序，位次不必另起一列。其余各张按同一规则逐张判，各自的 ④ 由它自己的行序承担（决策索引的编号序 · issue 登记的行序 · 变更历史的版本序各是一条全序）。相位序承担的是第四读（位次），不是其余三读中的任何一读。
 
 这一问在它落的那两个 `Exit` 各**并列**一对新数，不另起一个单侧结论：`branches/phase-spec.md` 的 `whole-doc self-read` 与 `branches/overall.md` 的 `inventory` 各报**定义过的格**与**四读全过的格**两个数，两侧都按四读命名，不按「有没有字节」命名：这一档真的不印这一族时格写「不印」，那是**合法读数**、按四读计入后数；占位符不是；把这一档印得出来的族写成「不印」的格也不是。章程侧的数**按表分开出**：每一张乘积各自报**定义过的格（行 × 列）**与**四读全过的格**，各张的数不掺成一对（同一句里写明每张表的第四读由它自己的行序承担、第三读按 §1.2 的列类处置成立）。两个 `Exit` 因此各自并列两对：`whole-doc self-read` 那一侧是它已有的那一对与这一对新数，`inventory` 那一侧是「标记 Done 的行数 / 树上游闭合的相位数」（数行）与「定义过的格 / 四读全过的格」（数格，各张表各出一对）—— 两对各自成对、各自出数，**不可比的两对数不许掺成一对**，也不许用新对数替掉旧的那一对。一个只报「没有空格」而不报这一对数的结论，下一轮无法反驳。
 
@@ -299,13 +307,13 @@ When the engine prints `none`, there is nothing to land: a sibling file whose na
 本相位的义务绝大部分落在随包正文里，但**不是零引擎改动** —— §2.11 要在轮的上下文里新增一格 `CYCLE`，那住在引擎的轮上下文装配与评审帧的固定文本里，并因此抬一次 `PROMPT_VERSION`。所以零差的范围不是 `packages/cdd-engine/src/**`，而是：
 
 - **这一处改动**：轮的上下文一格 `CYCLE`（落 `packages/cdd-engine/src/run/dispatch/values.ts#PLAIN_CELLS` 的一个裸名，值由 `DispatchValues.compose` 按账本给出；`producer` 与 `anchor` 只属同一文件的 `PATH_CELLS`，这一格没有它们）+ 评审帧固定文本三句 + `PROMPT_VERSION` 与它的封条 + 一条臂（真派发两次，`CYCLE` 递增，住 `packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts`）。抬版本是**两处同批**：`PROMPT_VERSION` 一抬，`packages/cdd-engine/src/surface/render/__tests__/render.test.ts#BAND_CONTRACT_SEALS` 的封条必须按新版本重封 —— 那个摘要哈希九条 band 的 `fixed` / `returning` / `layout`（三条 work band：`implement` · `fix` · `docs-fix`；六条 review band：`TARGET_TYPE_VALUES` 的六型），且取 `fixed.slice(1)` —— 首行版本行不参与摘要，所以单抬版本号改变的是版本格本身、不是摘要的输入；摘要之所以必变，是 band 的字节变了（`CYCLE` 那一格动 `layout`、帧文本三句动 `fixed`），而树上既有那条封条臂（`seals each band contract's bytes to the version that declares it`）要求新版本号下有一条新封条。这是 §2.7 的「同批改既有臂」，不是新增一条臂。
-- **判据表与机械面一字不动**：`docs/judging/criteria.ts` 的 `SEVERITY_RUBRIC`、骨架元素、契约面、`preflight` 与 `postflight` 门都不动。
+- **判据表与机械面一字不动**：`docs/judging/criteria.ts` 的 `SEVERITY_RUBRIC`、骨架元素、契约面、以及那道派发前的门（`packages/cdd-engine/src/run/gate/preflight.ts#PRE_FLIGHT_GATE_NAMES` 判的那几道）都不动 —— 树上只有这一道门，这一条不点第二道。
 - `packages/kairos/tests/**` 只收 §4.1 那一批（三句的零出现断言与分界句英文的恰好一次断言）与同批改的 `CALIBRATION_PARTS` 条目。**§2.11 的 `CYCLE` 臂不在这里**：真派发的黑盒面在引擎包的 `__tests__`，而 `precommit` 只跑引擎套件里点名的 guard 文件，其余黑盒派发放给 CI 或干净树。
 
 ### Acceptance criteria
 
 - `§1 矩阵义务的落点` — 陈述要求落在 `cdd-spec-writer#author-spec` 的矩阵句（本相位**新增**这一句，见 §1.1：一句**英文**，逐项携带五件事 —— 表（一块板的一个档一张表）· 行（行是行族）· 列（这块板声明的数据列）· 格（字节；测量列的格带单位，单位取闭集五成员，叙述列不带）· 位次（每一行另给，含端点，两种写法各有着落，见 §1.3））；主语只有 **phase-spec 与 overall** 两类文档、条件是「凡定义了一个乘积的一节」，两者都写在同一句英文里，plan 侧的任务 × 字段乘积由 §3 承接、不被这条要求覆盖；`branches/phase-spec.md` 的 `whole-doc self-read` 与 `branches/overall.md` 的 `inventory` 各只承接逐格兜底问，两段措辞可以不同，**判据必须同一**；作者面不出现逐格兜底问，评审面不出现陈述要求；证据面 = **那句英文逐项携带五件事**（一条阅读结论，指名每一件在英文里的落处；§1 · §1.2 · §1.3 三行各自点名它，§1 这一组的其余行也与它自述的证据面一致），**不是**与 §1.1 的中文引文字节相等 —— 跨语言没有字节相等；§1.4 一行是唯一例外 —— 它指向两个 `Exit` 各自并列的两对数，因为它判的是评审侧的兜底问。
-- `§1.2 的单位` — 矩阵的每一个测量列的格里，印出的字节写明单位，且每个取值都在闭集（`轮` · `段` · `计数` · `身份` · `集合成员`）之内；证据面 = `cdd-spec-writer#author-spec` 的矩阵句（本相位新增，那句英文自带闭集五成员 `runs` · `segments` · `counts` · `identities` · `set members`），外加 `branches/phase-spec.md` 的 `whole-doc self-read` 与 `branches/overall.md` 的 `inventory` 的逐格问的第三读；叙述列（散文 · 日期 · 链接）没有单位、不参与这一读（§1.2 的列类处置，这一条同时覆盖本规格自己的变更历史）。
+- `§1.2 的单位` — 矩阵的每一个测量列的格里，印出的字节写明单位，且每个取值都在闭集（`轮` · `段` · `计数` · `身份` · `集合成员`）之内；证据面 = `cdd-spec-writer#author-spec` 的矩阵句（本相位新增，那句英文自带闭集五成员 `runs` · `segments` · `counts` · `identities` · `set members`），外加 `branches/phase-spec.md` 的 `whole-doc self-read` 与 `branches/overall.md` 的 `inventory` 的逐格问的第三读；身份列（版本号 · 相位号这类身份 token）按身份读、不参与这一读；叙述列（散文 · 日期 · 链接）没有单位、不参与这一读（§1.2 的列类处置：测量列写明单位，身份列按身份读，叙述列没有单位，这一条同时覆盖本规格自己的变更历史）。
 - `§1.3 的位次` — 矩阵每一行有**行级注记**（行首那一段）写位次，两种写法各有着落：逐行写法写前驱与后继（首族写「（首）」、末族写「（末）」、中间族前驱与后继，端点必须有字节），全序写法由那一句全序覆盖端点、逐行不再写；位次不占数据列；端点字节在同一句英文的位次从句里，§1.3 只解释它、不另立一处；证据面 = `cdd-spec-writer#author-spec` 的矩阵句里的位次从句（本相位新增，与 §1.2 同一句英文），外加两个节点逐格问的第四读；不新增节点（`branches/*.md` 的 `^### ` 行集合不变）。
 - `§1.4 的「真正印出」那一读` — 逐格问的第二读在位：一格写 `—` / `n/a` 这类占位符、或把这一档印得出来的格写成「不印」，在报告里作为一条缺陷出现；证据面 = 两个节点 `Exit` 各自并列的两对数（新的一对是定义过的格与四读全过的格；`inventory` 那一侧与「Done 行 / 闭合相位」那一对并列，两对数不掺成一对），四读与这一对数在同一句里实现，不另起一个单侧结论。
 - `§2 每一条的落点` — §2 的每一条各有一处落点：`reading evaluation` 的 `Exit`（§2.1）· `whole-doc self-read` 的 `Do` 与 `Exit`（§2.2：问句进 `Do`，那一对计数进 `Exit`）· `carrier sweep` 的 `Exit`（§2.3）· 两份作者技能的 `- **pin** —` 两行（§2.4；一条规则覆盖 pin · 闭集 · 先决条件，前缀仍是 `pin`，改后两行仍逐字节相同、`pin` 行仍只命名 `line-coordinate`）· `resolution check`（§2.5）· `carrier sweep`（§2.6）· `resolution check`（§2.7）· `whole-doc self-read`（§2.8）· `whole-doc self-read` 与 `inventory`（§2.9）· 两份作者技能的写摘要那句话（§2.10）· 引擎的轮上下文装配与评审帧固定文本（§2.11）；同一义务不在两个家里各写一份写法。带一对新数的条目落在**五个** `Exit` 节点上（逐格问同时落 `whole-doc self-read` 与 `inventory`，§2.9 两侧各一对；§2.10 不带新数 —— 它落两份作者技能各一句与一条验收行，评审侧没有读数；§2.11 也不带计数对 —— 它判的是轮的身份，不是文档的一条读数），按节点写实数：`reading evaluation` 一对（§2.1）· `whole-doc self-read` 四对（§1.4 逐格 · §2.2 · §2.8 · §2.9）· `carrier sweep` 两对（§2.3 · §2.6）· `resolution check` 两对（§2.5 · §2.7）· `inventory` 两对（§1.4 · §2.9）；每个节点把属于它的那一对或几对并列进去，不另起一个单侧结论：逐格问报定义过的格与四读全过的格（§1.4）· 边界读数报文档点名的规则数与其中五个边界输入上都有结论的规则数（§2.1：头四格取自 `domain-before-rule`，第五格是并列键）· 一个词一种用法报本版正文里定义过的词与符号数与报过「一处定义 + 一种用法」的词与符号数（§2.2；历史行是历史陈述，不计）· 字段承载其意报点名的载体与判过其字段承载该意的载体（§2.3）· 退役零出现臂报退役项与有可红零出现臂的退役项（§2.5）· 读树报点名树上机制的句子与带着它读到的形状的句子（§2.6）· 查臂报要求新增可红断言的验收项与点名既有臂的验收项（§2.7）· 禁区报禁令与作用域闭合或派生的禁令（§2.8）· 一个读数一个家报文档间共用的测量数与只在一处写数、其余指向它的测量数（§2.9）；两个分支文件的 `Claimed to pin` 只把写 pin 写法的那几句改成指针（`branches/phase-spec.md` 那一段里有两句：正面那句与「A line number is not a pin」那句；`branches/plan.md` 那一段是第一句与第三句 —— 第一句给写法、第三句含从句与否定面，两句整句改成指针、否定面随声明点收走，第二句是执行句不在这一批里），同一段无 pin 即 finding 的执行句、计数规则、naming-the-guard 那句与两段各自的 `Binds to:` 原样留在分支里；`branches/phase-spec.md` 的 `Present tense is refused` 一节不动，`branches/plan.md` 的那一节只补 §2.6 要求的那半句。
@@ -314,7 +322,7 @@ When the engine prints `none`, there is nothing to land: a sibling file whose na
 - `§2.7 的落点` — 每一条要求新增可红断言的验收行都点名它判的机制与它不复述的既有臂；该机制已有臂时，「要新写一条臂」这类措辞零出现，而验收行指向既有臂（`<path>` 加臂号或符号）；本相位自己的两个样本是 §5.1（验收指向 `packages/kairos/tests/skill-surface-consistency.test.ts` 的 ⑯，不新增臂）与 §4.1（退役三句同批改 `packages/kairos/tests/self-review-obligations.test.ts` 的 `CALIBRATION_PARTS`，不新建同义的臂）。
 - `§2.8 的落点` — `轮次不是输入` 那一条的禁区由三句闭合：禁区（`packages/kairos/skills/**` 的随包正文 + `packages/cdd-engine/src/**` 的判据文本）· `docs/kairos/**` 下本相位的规格、章程与记录不在禁区内（它们是记录）· 规格引用该措辞时不在禁区内；三句缺一句即为一条 finding，而它判的是自己的作者。
 - `§2.9 的落点` — 同一个测量只在一处写数：逐轮的 findings 与 blocker 只以 `docs/kairos/records/p55.md` 的 `## 规格线的逐轮计数` 那一张表为准，A 类的占比与归零边界只以同一记录的 `### 起因一` 的类表与附注为准（两件事各有各的家，措辞不可互换），计划面那一批数只在 §3 写一次（章程的 P55 issue 行与记录的 `### 起因二` 指向它），规格 §1.1 与章程的 P55 行指向各自的家、不另写一个边界，也不在规格里重写任何一个数；两处措辞不同即为一条 finding；落点 = `whole-doc self-read` 与 `inventory` 各一对新数（文档间共用的测量数 / 只在一处写数的测量数）。
-- `§2.10 的落点` — 摘要式文档只指向、不转述：章程 `## Phase inventory` 的 P55 结论格与 `docs/kairos/records/p55.md` 的 `## 判据` 清单不含判据句，只含指向规格 `§N` 的指针（§2.10；章程与记录两侧都由编排者回填，本相位不写这两处）；`cdd-spec-writer#author-spec` 与 `cdd-plan#author-plan` 各有一句把摘要写成指针；复述当轮判据的旧句仍按 §2.2 作历史陈述放行，不记为 finding。
+- `§2.10 的落点` — 摘要式文档只指向、不转述：章程 `## Phase inventory` 的 P55 结论格与 `docs/kairos/records/p55.md` 的 `## 判据` 清单只登记面名与指向规格 `§N` 的指针，不含判据句，也不点名任何格名与字段名（§2.10；章程与记录两侧都由编排者回填，本相位不写这两处）；`cdd-spec-writer#author-spec` 与 `cdd-plan#author-plan` 各有一句把摘要写成指针；复述当轮判据的旧句仍按 §2.2 作历史陈述放行，不记为 finding。
 - `§3.1 的落点` — `cdd-plan#author-plan` 正文里有一条不变式，四个从句各可判：① 一条读数报出的每一个命中，都在拥有它的任务的 `Files` 里；② `Steps` 与 `Acceptance` 引同一条读数时用同一个写法；③ 两条读数不许合并；④ 一条读数不许混两个面。四问缺一句，这一行就只判到第一问。
 - `§3.2 的落点` — `cdd-plan#author-plan` 的 `Citations` bullet 下写「`Files` 点了而没有任何读数判它的，视为该任务未完成」（不新开 bullet、不新增小节标题；`Files granularity` 与 `Task sizing` 两条不动），`branches/plan.md` 的 `write-surface sweep` 有同一问。
 - `§3.3 的路径自查` — `Files` 的五个动词各有自己的一句、不共用一句：`Modify:` 命中 · `Create:` 不命中 · `Delete:` 命中 · `Test:` 命中 · `Other:` 自带归类理由并同样过一遍存在性；五句在 `author-plan` 正文里以一条**命令**陈述，且带该命令的失败形状（`git ls-files <path>` 的命中数）。
@@ -325,7 +333,7 @@ When the engine prints `none`, there is nothing to land: a sibling file whose na
 - `§3.8 的落点` — `branches/plan.md` 的 `spec-literal sweep` 有一问：这份计划用的落法集合，是否恰好等于 spec 声明的那个集合。
 - `§4 严重度的形状` — §4.1 的分界句 `The criterion is therefore whether the finding changes what the person acting on this document has to do:` 在 `cdd-docs-review` 的入口出现一次（判的是这句**英文**的字节；上面那句中文是 §4.1 的设计陈述，不落进随包正文）；入口那一段被替换的三句零出现（框架句 `The criterion is therefore whether the finding changes what the next person decides:` · `the person acting on this document would build the wrong thing` · `that person can resolve it correctly on their own`），这两条断言与 `CALIBRATION_PARTS` 的修改同批落在**既有的** `packages/kairos/tests/self-review-obligations.test.ts` 里（不新立文件；退役的三个 fragment 换成 §4.1 给的那三句英文各取一段 —— 分界句 · blocker 句 · warn 句 —— 本相位改这一条既有臂、不新建同义的臂，§2.7），除 §2.11 的那一条臂之外（它住在引擎包的黑盒派发面，§5.3 列的就是这一处），`packages/cdd-engine/src/**` 下不新增任何臂；四个分支文件各自的行动者陈述保持原样（它已经在树上，本相位在这一面零改动），不出现第二份形状；引擎的 `SEVERITY_RUBRIC` 一字不动。
 - `§5.1 的落点` — 三份编排技能（`cdd-spec-writer` · `cdd-plan` · `cdd-dev`）的 `Ruling Landing` 行同批改成同一个可复制的写法（照 `next:` 印出的路径逐字复制，不推导），改后仍逐字相同，且正文里零侧车文件名的后缀字面；这条逐字相同由**既有的** ⑯（`packages/kairos/tests/skill-surface-consistency.test.ts`，取三行正文格断言相等）守，本相位不新增臂；同一文件的 ⑰ 仍绿（侧车文件名字面在随包正文里零出现）。
-- `§5.2 的作者面一句` — §5.2 的那一句**英文**出现在与 §5.1 同一处（三份编排技能的 `Ruling Landing`），不出现在 `cdd-docs-review` 的任何节点 —— 断言它时判的是那句英文的字节：以 `When the engine prints` 开头，且 `nothing to land` 与 `a sibling file whose name is not the one printed` 两处都在；`packages/cdd-engine/src/run/dispatch/values.ts` 与 `packages/cdd-engine/src/surface/render/templates.ts` 的 `INPUT_RULINGS` 一字不动（`git diff` 为空）。
+- `§5.2 的作者面一句` — §5.2 的那一句**英文**出现在与 §5.1 同一处（三份编排技能的 `Ruling Landing`），不出现在 `cdd-docs-review` 的任何节点 —— 断言它时判的是那句英文的字节：以 `When the engine prints` 开头，且 `nothing to land` 与 `a sibling file whose name is not the one printed` 两处都在；`INPUT_RULINGS` 这一格的行为一字不动 —— 它读的是一份散文 `.md` 的路径、它的两个取值（`none` / 印出的那个路径）与它的 `path: true` 位都照旧；那两个文件在本相位的改动各有且只有 §5.3 列的那一处（`packages/cdd-engine/src/run/dispatch/values.ts` 的 `PLAIN_CELLS` 加一个裸名并由 `DispatchValues.compose` 赋一行值，`packages/cdd-engine/src/surface/render/templates.ts` 的评审帧固定文本三句与 `PROMPT_VERSION`），`INPUT_RULINGS` 不在这两处改动里。
 - `不新增节点` — `branches/*.md` 的 `^### ` 行集合不变、新增 `### ` 行数为零（一条 `git diff` 形状即可判）；义务只进既有节点的 `Do` / `Exit`。
 - `轮次不是输入` — 没有任何一条新判据的输入是轮次；禁令的禁区由派生给出，不靠枚举：`packages/kairos/skills/**` 的随包正文与 `packages/cdd-engine/src/**` 的判据文本里，「N 轮之后」或等价措辞零命中；`docs/kairos/**` 下本相位自己的规格、章程与记录**不在**禁区内（它们是这一条要记录的东西），规格引用该措辞时同样不在禁区内 —— 一份文档必须能引用它要禁的那句。
 - `零引擎内部名` — `packages/kairos/skills/**` 的正文里零引擎内部名（`grep-sweep-regression` 已有此臂，本相位不得让它红）。
@@ -345,7 +353,7 @@ When the engine prints `none`, there is nothing to land: a sibling file whose na
 - 随包正文（`packages/kairos/skills/**`）英文为主，且**零引擎内部名**（既有 `grep-sweep-regression` 臂）。
 - 内仓记录（`docs/kairos/**`）中文。
 - 一切机械臂只度量引擎对**自有 fixture** 的行为（D101）；`docs/kairos/**` 不进测试断言。
-- 本相位不新增骨架元素，不改契约面；判据表与机械面（`docs/judging/criteria.ts` 的判据表 · 骨架 · 契约 · `preflight` 与 `postflight` 门）一字不动。
+- 本相位不新增骨架元素，不改契约面；判据表与机械面（`docs/judging/criteria.ts` 的判据表 · 骨架 · 契约 · 那道派发前的门）一字不动。
 - 本相位唯一的一处引擎改动是 §5.3 列的那一处（轮的上下文一格 + 评审帧固定文本三句 + `PROMPT_VERSION` 随它抬一次 + 那一条臂）；那一处之外，`packages/cdd-engine/src/**` 不动。
 - 散落在别处的「零引擎差」引用一律指向 §5.3，不各写一句。
 - 不新增任何技能小节标题：义务写进既有节点的 `Do` / `Exit`，`skill-anatomy` 的注册表不新增行（分支侧新增节点的判面在验收，不在那条臂上 —— 它只扫 `SKILL.md`）。
@@ -371,3 +379,4 @@ When the engine prints `none`, there is nothing to land: a sibling file whose na
 | v0.14 | 2026-12-06 | 评审 11 的十一条全接（3 blocker · 8 warn），`rejected 0`，其中三条 blocker 是 v0.13 自己带出来的：`## Constraints` 第 4 条按 §5.3 改成三句（判据表与机械面一字不动 · 唯一一处引擎改动 · 其余「零引擎差」引用一律指向 §5.3），§4.2 / §3.7 / §2.4 的旧话同批改指；§5.3 的穷举补上抬版本必然连带的 `BAND_CONTRACT_SEALS` 重封，并写明抬版本 = 版本常量 + 它的摘要两处同批；§4.1 的三句与 §5.2 的一句给出落点收到的**英文**字节，并写明它替掉的三个 `CALIBRATION_PARTS` fragment，两行验收改成断言英文而不是中文句子；§2 的条数不再写数（改「每一条」并补上 §2.11 的落点），§2.11 不带计数对写进它自己那一行；§2.11 的臂改住引擎包的黑盒 dispatch 套件（`precommit` 与 kairos 套件今天都不派发 engine CLI），§5.3 与验收同步；§1.4 的维度映射改成四种组合穷尽的一张表，带位次与按列单位。章程与记录的四处回填由编排者落，本行只记引用。 | Claude（编排者 · 2026-12-06） |
 | v0.15 | 2026-12-06 | 评审 12 的八条全接（4 blocker · 4 warn），`rejected 0`：`CYCLE` 定死为账本已有的 `cycle`（不引入新字段，按 op 逐轮递增），落 `run/dispatch/values.ts#PLAIN_CELLS` 的裸名加 `DispatchValues.compose`，`producer` 与 `anchor` 只属 `PATH_CELLS`，§2.11 的 board 括注改成「同一族事实」、纪律 ① 与那条臂改成按 op 计；§1.4 不再写章程的表数（每一张表都是一个乘积，数从树上读），§1.2 给叙述列一个处置（第三读只对测量列成立，节内附列类表、写明本规格自己的变更历史同样适用，作者句的英文与两行验收同批收口），§1.2 与 §1.4 的验收行同批收口；§2.2 的那一对改成「加入该 `Exit` 已有的那一对」；§5.3 的摘要是九条 band（三条 work 与六条 review）且取 `fixed.slice(1)`，因果改成「band 字节变了才重封」；验收 `§4 严重度的形状` 改成「除 §2.11 的那一条臂之外」。 | Claude（编排者 · 2026-12-06） |
 | v0.16 | 2026-12-06 | 那一格由 `ROUND` 改名 `CYCLE`（用户裁定）：格名取账本字段名本身，理由写进 §2.11 —— `ROUND` 在本仓已经指「一次派发」，而这一格是 `cycle`，§2.2 要求一个词一种用法。全文所有引用同批改（不写数），值、落点、臂都不变。 | Claude（编排者 · 2026-12-06） |
+| v0.17 | 2026-12-06 | 评审 13 的四条全接（1 blocker · 3 warn），`rejected 0`：那两条互斥的验收收口 —— `§5.2 的作者面一句` 的「一字不动」从两个文件收到 `INPUT_RULINGS` 这一格的行为（读的是一份散文 `.md` 的路径 · 两个取值 `none` / 印出的路径 · `path: true` 位），并写明这两个文件在本相位各只有 §5.3 的那一处改动（`run/dispatch/values.ts` 的 `PLAIN_CELLS` 裸名加 `DispatchValues.compose` 一行、`surface/render/templates.ts` 的帧文本三句与 `PROMPT_VERSION`），`git diff` 那半句删除；§5.3 与 `## Constraints` 里「那道派发前的门」取代一个不在树上的门名，并点名 `run/gate/preflight.ts#PRE_FLIGHT_GATE_NAMES`；§1.2 的列分三类（测量 · 身份 · 叙述）并逐列点名本规格变更历史的四列，§1.2 的落点、§1.4 的映射段与两行验收同批对齐；`§2.10 的落点` 按记录实际登记的东西收口（面名加 `§N` 指针，不含判据句、不点格名与字段名），记录本身由编排者回填、本轮不动。 | Claude（编排者 · 2026-12-06） |

@@ -10,7 +10,7 @@ base: feat/p55-completeness-severity
 
 - 随包正文（`packages/kairos/skills/**`）英文为主，零引擎内部名 —— `grep-sweep-regression` 的既有臂钉着三种内部名形状（source path · registry name · member marker）。零规格小节号（`§N`）**没有臂**：它是阅读义务，落进正文的句子只写可观察的事，评审读它，不写成「已有臂守着」。
 - 判据只住规格；章程、记录与技能正文里的摘要只指向，不转述（规格 §2.10）。
-- 本相位唯一一处引擎改动面：轮的上下文 `CYCLE` 一格（四个布局各一行）+ 每一条 band 的固定文本三句（三条 work shell 与 `REVIEW_FRAME`）+ `PROMPT_VERSION` + `BAND_CONTRACT_SEALS` 摘要 + 一处改动面的一条臂（同一夹具里连派两次读 `CYCLE` 的差，并读四个布局各印这一格）；判据表（`docs/judging/criteria.ts`）、骨架元素、契约面、派发前那道门一字不动（规格 §5.3）。
+- 本相位唯一一处引擎改动面：轮的上下文 `CYCLE` 一格（四个布局各一行）+ 每一条 band 的固定文本三句（三条 work shell 与 `REVIEW_FRAME`）+ `PROMPT_VERSION` + `BAND_CONTRACT_SEALS` 摘要 + 一处改动面的一条臂（同一夹具里连派两次读 `CYCLE` 的差 · 同一行换一个 op 的第一次派发读出 `1`，并读四个布局各印这一格）；判据表（`docs/judging/criteria.ts`）、骨架元素、契约面、派发前那道门一字不动（规格 §5.3）。
 - 不新增技能小节：义务写进既有节点的 `Do` / `Exit` 与既有 bullet；`branches/*.md` 的 `^### ` 行集合不变。
 - 每条臂的红面必须「今天绿、坏则红」；一条臂能用手工字面量满足时它没在测那个机制。
 
@@ -53,7 +53,7 @@ packages/cdd-engine/src/run/dispatch/values.ts · packages/cdd-engine/src/surfac
 - 第 ② 句在每一条 band 里把前序载体说成 `WORKSPACE_DIR` 下可自行读的**上下文**，并写明它不是本轮的输入契约（本轮要读什么仍只由轮的上下文指定）
 - 第 ③ 句在每一条 band 里逐段说全：前序 `rejected` 是先例不是命令 · 可以重新提出 · 必须写出这一次与那次处置的差 · 前序判过、本版未改且未被改动波及的字节不必再判一遍；「必须写出差」那一段缺席即那条纪律少一段
 - 三句纪律各只在 `CLAUSES` 写一次，四条固定文本各带一条以 `- ` 开头的引用行；把同一句铺成四份手写即与 `CLAUSES` 的不变式相悖
-- `git diff --stat -- packages/cdd-engine/src/docs` 为空；`PROMPT_VERSION` 与摘要同批一致，`BAND_CONTRACT_SEALS` 只剩新版本一行（旧行删除，不是并列）；`render.test.ts` 的行数臂与封条臂同批更新且绿
+- `git diff --name-only HEAD -- packages/cdd-engine/src` 列出的每一行都落在本任务的 `Files` 里，全相位的引擎改动面就是本任务 `Files` 与 Task 7 的 `dispatch.test.ts` —— 判据表（`docs/judging/criteria.ts`）、骨架元素、契约面、派发前那道门（`run/gate/preflight.ts#PRE_FLIGHT_GATE_NAMES`）任何一个文件出现在这一行里即红；`PROMPT_VERSION` 与摘要同批一致，`BAND_CONTRACT_SEALS` 只剩新版本一行（旧行删除，不是并列）；`render.test.ts` 的行数臂与封条臂同批更新且绿
 
 #### DependsOn
 none
@@ -242,7 +242,7 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 #### Consumes
 **规格锚点（`U` 的成员）**
 
-- 规格 §3.1 — 读数的主语 = 拥有它的任务的写面（四个从句）
+- 规格 §3.1 — 读数的主语 = 拥有它的任务的写面，四条从句逐句可判：① 一条读数报出的每一个命中都在拥有它的任务的 `Files` 里 · ② `Steps` 与 `Acceptance` 引同一条读数时用同一个写法 · ③ 两条读数不许合并 · ④ 一条读数不许混两个面（四问缺一句，这一行就只判到第一问 —— 数不是判据，四个名字才是）
 - 规格 §3.2 — `Files` 每行一条读数
 - 规格 §3.3 — `Files` 的五个动词各一句、各有自己的极性：`Modify:` 必须被 `git ls-files` 命中 · `Create:` 必须不被命中 · `Delete:` 必须被命中（一个不存在的路径删不掉，所以它与 `Modify:` 同侧、不与 `Create:` 同侧）· `Test:` 必须被命中（测试文件在树上是这条读数的家）· `Other:` 在同一行写明它为什么不属于前四类，并同样过一遍存在性；五句都写成「命令 + 失败形状」，缺一句即为空格
 - 规格 §3.4 — 同波写面不相交；冲突收窄写面；落点与 §3.1 同一处（`author-plan` 的任务字段条目，树上落在 `Citations` bullet），不是 `Write authority`
@@ -263,12 +263,13 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 #### Steps
 - 分支三处各补一问：`mapping sweep` 读数主语、`write-surface sweep` 的 `Files` 每行一条读数、`spec-literal sweep` 的落法集合；`marker sweep` 不补新问（§3.3 与 §3.7 只属作者面） — checkable: `git diff -U0 -- packages/kairos/skills/cdd-docs-review/branches/plan.md` 在这三个节点各有一处新增，且 `grep -c '^### ' packages/kairos/skills/cdd-docs-review/branches/plan.md` 与改动前同数（失败形状：某节点零新增即未落；`^### ` 行集合变化即红）
 - `Present tense is refused` 的块体补半句：点名树上机制的那一句带**一处锚（模块路径加符号，与两份作者技能 `pin` 行同一占位符字节）**加**一句必须成立的条件**，块仍是一块、`marker sweep` 不补新问 — checkable: `git diff -U0 -- packages/kairos/skills/cdd-docs-review/branches/plan.md` 在 `### Present tense is refused` 那一块有新增行、且 `grep -c '^### ' packages/kairos/skills/cdd-docs-review/branches/plan.md` 与改动前同数，`grep -c '<path>#<SYMBOL>' packages/kairos/skills/cdd-docs-review/branches/plan.md` 非零（失败形状：该块零新增即半句未落；零命中即锚没落，或把锚写成了本仓的具体路径 —— 随包正文零引擎内部名；新增行落在别的节点上即落错位置；条件那半句是读数，由 Acceptance 的「带一处锚加一句条件」那一行判）
-- `author-plan` 的 `Citations` 写 §3.1 的不变式、§3.2 的一句、§3.3 的五个动词各一句且各带它的极性（`Modify:` 命中 · `Create:` 不命中 · `Delete:` 命中 · `Test:` 命中 · `Other:` 归类理由并同样过存在性）、§3.4 · §3.5 · §3.6 的三句、§3.7 的退出码与同一句里「与骨架字段锚 `Step checkable` 同名不同物」那一半 — checkable: `grep -c "git ls-files" packages/kairos/skills/cdd-plan/SKILL.md` 非零、`grep -c "exit 2" packages/kairos/skills/cdd-plan/SKILL.md` 非零、`grep -c "Step checkable" packages/kairos/skills/cdd-plan/SKILL.md` 非零、`grep -c "git diff --stat" packages/kairos/skills/cdd-plan/SKILL.md` 非零，另五个动词各自的标签各非零（失败形状：任一段零命中即那几条未落 —— `Citations` 这个 bullet 名今天已在，判它等于什么都没判；`Step checkable` 零命中即同名不同物那一半未落；**极性本身是读数**：五个标签全在、命令名全在时 `Create:` 仍可能被写成「必须命中」，所以在 Acceptance 里单列一条判它的极性，不拿命令名冒充它）
+- `author-plan` 的 `Citations` 写 §3.1 的四条从句（①②③④ 各一句）、§3.2 的一句、§3.3 的五个动词各一句且各带它的极性（`Modify:` 命中 · `Create:` 不命中 · `Delete:` 命中 · `Test:` 命中 · `Other:` 归类理由并同样过存在性）、§3.4 · §3.5 · §3.6 的三句、§3.7 的退出码与同一句里「与骨架字段锚 `Step checkable` 同名不同物」那一半 — checkable: `grep -c "git ls-files" packages/kairos/skills/cdd-plan/SKILL.md` 非零、`grep -c "exit 2" packages/kairos/skills/cdd-plan/SKILL.md` 非零、`grep -c "Step checkable" packages/kairos/skills/cdd-plan/SKILL.md` 非零、`grep -c "git diff --stat" packages/kairos/skills/cdd-plan/SKILL.md` 非零，另五个动词各自的标签各非零（失败形状：任一段零命中即那几条未落 —— `Citations` 这个 bullet 名今天已在，判它等于什么都没判；`Step checkable` 零命中即同名不同物那一半未落；**极性本身是读数**：五个标签全在、命令名全在时 `Create:` 仍可能被写成「必须命中」，所以在 Acceptance 里单列一条判它的极性，不拿命令名冒充它；§3.1 的四条从句同理 —— 它们没有标签可 grep，所以在 Acceptance 里逐条判，只落了其中几句那一行就只判到那几句）
 - 确认 `Write authority` 那一条未被改 — checkable: `git diff -U0 -- packages/kairos/skills/cdd-plan/SKILL.md` 在 `Write authority` 那一条上没有新增行（失败形状：§3.4–§3.6 落进 `Write authority` 即红 —— 那一 bullet 的主语是编排者对任务保留节的改写权，不是一条读数该怎么写）
 - `Claimed to pin` 的第一句与第三句整句改成指针，指针点名两份作者技能各自的 `pin` 声明行（那一行叫 `pin`、只命名 `line-coordinate`），随包正文不用 `skill#node` 形 — checkable: `grep -c "the path and line plus the assertion face" packages/kairos/skills/cdd-docs-review/branches/plan.md` 为零、`grep -c "the pin is the module path plus the symbol name"` 同为零、`grep -c "The round checks every claim against its pin"` 非零，且 `grep -rnE '[A-Za-z][A-Za-z0-9]*#[a-z][A-Za-z0-9]*' packages/kairos/skills/ --include='*.md'` 无命中（失败形状：旧句留着、执行句被一并改掉、或指针写成成员标记形即红）
 
 #### Acceptance
 - §3.1–§3.7 各落在 `author-plan` 的同一个既有 bullet（`Citations`，§3.1 的落点）里，不新增 bullet，`Write authority` 零改动；§3.8 落在 `spec-literal sweep` 的一问上
+- `Citations` 里 §3.1 的四条从句逐句在位、各可判：① 每一个命中都在拥有它的任务的 `Files` 里 · ② `Steps` 与 `Acceptance` 引同一条读数时用同一个写法 · ③ 两条读数不许合并 · ④ 一条读数不许混两个面；少一句这一条就只判到它前面那一句（只落了第一句时，合并两条读数与混两个面都无处可红）
 - `Citations` 里 §3.3 的五句各带极性：`Modify:` · `Delete:` · `Test:` 三句要求命中，`Create:` 那一句要求不命中（一个不存在的路径删不掉，所以它在 `Modify:` 一侧），`Other:` 那一句自带归类理由并同样过存在性；五个标签与命令名全在时极性仍可能是反的，所以这一条是读数，不是 grep
 - 分支三问各一次；`^### ` 行集合不变
 - `Present tense is refused` 仍是一块、`^### ` 行集合不变；块体里点名树上机制的那一句带一处锚加一句条件（`marker sweep` 无新问）
@@ -281,7 +282,7 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 ### Task 7: 引擎 · CYCLE 的真派发臂
 
 #### Objective
-一条臂：同一行同 op 连续两次派发，`CYCLE` 递增；同一夹具里四个布局各印这一格。
+一条臂：同一行同 op 连续两次派发，`CYCLE` 递增，同一行换一个 op 的第一次派发回到 `1`；同一夹具里四个布局各印这一格。
 
 #### Files
 packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
@@ -297,13 +298,14 @@ packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
 `dispatch.test.ts` 的假子进程夹具 · `values.ts#PLAIN_CELLS`
 
 #### Produces
-一处改动面、**一条臂**：同一条臂里，同一行同 op 两次派发读出 `CYCLE` 的差，且同一夹具读四个布局各印这一格、各印得出本轮值。
+一处改动面、**一条臂**：同一条臂里，同一行同 op 两次派发读出 `CYCLE` 的差、同一行换一个 op 的第一次派发读出 `1`（账本按 op 分配，`run/ledger/ledger.ts#Ledger#nextCycle` 取 `op` 这一参数），且同一夹具读四个布局各印这一格、各印得出本轮值；换 op 那一个断言写在这同一条臂里，臂数不变。
 
 #### Steps
-- 写那一条臂：同一行同 op 连派两次读两次 `CYCLE`，同一夹具里再读四个布局各印这一格 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/dispatch/__tests__/dispatch.test.ts`（失败形状：把 `compose` 的 `CYCLE` 赋值删掉，递增那一半与四布局那一半一起红）
+- 写那一条臂：同一行同 op 连派两次读两次 `CYCLE`、同一行换一个 op 再派一次读出 `1`，同一夹具里再读四个布局各印这一格 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/dispatch/__tests__/dispatch.test.ts`（失败形状：把 `compose` 的 `CYCLE` 赋值删掉，递增那一半、换 op 那一半与四布局那一半一起红；把这一格改成按行计而不按 op 计，换 op 那一半红而递增那一半照样绿 —— 两半各守一句话，缺哪一半这一条臂就只判到前一半）
 
 #### Acceptance
 - 删掉 `compose` 的那行赋值，那一条臂红
+- 同一行换一个 op 的第一次派发读出 `1`：这一格若改成按行计而不按 op 计，这一个断言红而递增那一个照样绿 —— 它是这一条臂里独立的一半，不是递增那一半的复述
 - 臂数与规格 §5.3 的 ④ 以及本文件的 `## Constraints` 同一读法：一处改动面、一条臂；四个布局的在场读在同一夹具里，不另立第二条
 - 值从账本读，不用手工字面量拼
 
@@ -351,3 +353,4 @@ packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
 | v0.4 | 2026-12-07 | 计划评审 3 的九条全接（2 blocker · 7 warn），`rejected 0`；改动只落在各任务的 `Consumes` / `Produces` / `Steps` / `Acceptance`，任务 id 集与 `DependsOn` 边不动。T2 的 `Consumes` 逐句抄规格 §4.1 的三句英文（引号内即字节），`CALIBRATION_PARTS` 的三条 fragment 逐字抄成那三句的子串，验收改判原句的字节而不是「各一句、各一次」；T1 的三句纪律改住 `CLAUSES` 各一条、四条固定文本各引一次，第三 Step 的红面改成行数臂与封条臂守「字节与读数同批」，第二 Step 的红面改成 review band 的行数臂（四布局在场臂今天不存在，属 T7），第一 Step 补上 `declares every record cell a basis` 那条臂并说明 grep 只见名册、不见 `compose` 的赋值；T3 的矩阵句与两处摘要句都落各自节点的 `Do` 正文，不新开 claim-shape bullet；T4 的章程侧按表逐张点名第四读的声明序，`inventory` 的三对两侧都点名、逐格对每张表各出一对；T6 的 §3.4–§3.6 与 §3.1 同一落点（`Citations`），不借用 `Write authority`。 | Claude（编排者 · 2026-12-07） |
 | v0.5 | 2026-12-07 | 计划评审 4 的八条全接（4 blocker · 4 warn），`rejected 0`；改动只落在各任务的 `Consumes` / `Produces` / `Steps` / `Acceptance`，任务 id 集与 `DependsOn` 边不动。T1 的第三句纪律按规格的每个部分落全（先例不是命令 · 可以重新提出 · 必须写出这一次与那次处置的差 · 前序未改且未被波及的字节不必再判），验收给第 ② 句与第 ③ 句各加一条读数，子句引用定成以 `- ` 开头的一行并把 `frame-assembly.test.ts` 的子句覆盖臂写进 checkable；T2 的第四条 Step 从「整个 branches 目录不变」收窄到四句行动者句（逐个 grep 各一次 + `git diff -U0` 里该句零命中）；T3 的 pin 两种写法恢复规格的占位符字节（`<path>#<SYMBOL>` 与 `<path>#<Class>#<member>`）并把成员标记 grep 写进 checkable，两份作者技能的 `self-review` 机械尾改准为「禁未替换的骨架槽、不禁散文占位符」（与规格 §2.8 同形），矩阵句验收改成六件逐件各一行、主语与条件单列；T4 的第二读按三个结局写（真正印出的 · 占位符 · 假「不印」各有结论，真「不印」是合法读数），两处 `Exit` 写明「不印」的入数；T5 的验收行按现名 `§2 每一条的落点` 引；T6 的 §3.7 补上与骨架字段锚 `Step checkable` 同名不同物那一半，验收加一条读那句不带路径的话。 | Claude（编排者 · 2026-12-07） |
 | v0.6 | 2026-12-07 | 计划评审 5 的六条全接（2 blocker · 4 warn），`rejected 0`；改动只落在各任务的 `Consumes` / `Produces` / `Steps` / `Acceptance`，任务 id 集与 `DependsOn` 边不动。T1 的 Step 2 红面换成封条臂：布局是摘要的输入、不在 `#band` 的拼接里，行数臂在这一步不动，四个布局的在场加一句「本任务读不到、属 T7 那一条臂」；T1 的 Step 3 测试路径改到 `src/surface/render/__tests__/render.test.ts`，与 Step 2 的「同一命令」同一文件；T3 的 `skeleton slot` grep 撤掉（计划自造的拼写），未填 `<>` 骨架字段那一半明写成 Acceptance 读数；T5 的 §2.2 两半都写（记录的变更叙述与旧句是历史陈述 · 记录的当前判据条目不是历史，按 §2.10 只指向）；T6 的 §3.3 按五个动词各带自己的极性写，并单列一条判 `Create:` 极性的读数（五个标签全在时极性仍可反），补一条 Step 落 `Present tense is refused` 块体的半句（一处锚加一句条件，块与 `^### ` 行集合不动）；T7 折回一条臂（同一夹具里连派两次读 `CYCLE` 的差 + 读四个布局各印这一格），`Acceptance` 与 `## Constraints` 同句，与规格 §5.3 的 ④ 同数。 | Claude（编排者 · 2026-12-07） |
+| v0.7 | 2026-12-07 | 计划评审 6 的三条全接（1 blocker · 2 warn），`rejected 0`；改动只落在各任务的 `Objective` / `Consumes` / `Produces` / `Steps` / `Acceptance`，任务 id 集与 `DependsOn` 边不动。T7 那一条臂补上规格 §2.11 的第三句：同一行换一个 op 的第一次派发读出 `1`（`cycle` 由账本按 op 分配，`run/ledger/ledger.ts#Ledger#nextCycle` 收 `op` 这一参数），`Objective` 与 `Produces` / `Steps` / `Acceptance` 同批写全，两半各守一句话，臂数仍是一条；T1 的零差读数从「`packages/cdd-engine/src/docs` 的 `git diff --stat` 为空」改成判改动文件的集合 —— `packages/cdd-engine/src` 下只许出现本任务 `Files` 与 Task 7 的 `dispatch.test.ts`，判据表 · 骨架元素 · 契约面 · 派发前那道门（`run/gate/preflight.ts#PRE_FLIGHT_GATE_NAMES`）任何一个文件出现即红；T6 的 §3.1 从「四个从句」这一数改成四句逐句点名（`Consumes` · `Steps` 的 checkable 失败形状与 `Acceptance` 三处），与 §3.3 的五句五个极性同一写法：数不是判据，名字才是。 | Claude（编排者 · 2026-12-07） |

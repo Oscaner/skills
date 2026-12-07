@@ -81,7 +81,13 @@ ReviewKind  = "wave" | "branch" | "plan" | "overall" | "single-spec" | "phase-sp
 两条边界：
 
 - **`NODE_CHARTER` · `charterSeat` · `#charterSeatOf` 已经在说 charter**（`packages/cdd-engine/src/run/index.ts`）—— 它们是替换的**目标态**，不是待改项；改完后同一个文件里不再有两个词。
-- **carrier 名不迁移**：`.kairos/` 的 carrier 文件名由类型词派生（`<type>-review-<n>.c<n>.rulings`），改名后的第一次派发生成新名；既有 carrier 不重命名 —— 一个正在被读的 carrier 改到一半，读者读到的是两个词。
+- **carrier 名不迁移**：carrier 的文件名由类型词派生（`packages/cdd-engine/src/run/ledger/artifacts.ts#ArtifactIdentity#nameOf` 的 `rulings` 分支：`<stem>.c<cycle>.rulings.md`，`stem` 来自 `RoundIdentity.lineWordOf(type, key)`），改名后派生出新名；旧文件留在旧名下、不 `git mv`。
+
+  理由不是「改名不彻底」，而是两条：
+  - **没有在飞的 carrier 可迁**：改名只发生在派发之前，而派发的前置门是 `in-flight: free`（一次 `review` · `implement` · `fix` 占据了在飞记录时，引擎拒绝下一次派发）。既有 carrier 全部属于**已闭合**的相位，它们的轮次不会再被读。
+  - **迁移是让历史假装自己是现在的词**：把一份已闭合轮次的证据改名成新词，与「历史只增不改」同源 —— 同一条理由也让 `CHANGELOG` 里的 `overall` 留着（§Constraints）。
+
+  本条与 `carrierPathOf` 的两段解析一致，不是绕过它：`packages/cdd-engine/src/run/ledger/ledger.ts#Ledger#carrierPathOf` 先读轮次记录里**记下的** `carrierPath`（引擎自己从不写这个字段，它是子代理记自定义路径的口），否则按类型词探 `final` 再探 `draft`、找不到返回空串。所以一个 booked 轮次的 carrier 位置只有两种来源：记录里那句，或派生名 —— 两者都不因迁移而更稳，只会因迁移而与磁盘上的文件对不上。
 
 ### 2. 四个消费面
 

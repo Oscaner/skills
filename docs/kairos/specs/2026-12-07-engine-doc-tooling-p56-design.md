@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.1
+version: v0.2
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -12,9 +12,9 @@ author: Claude Opus 5（编排者 · 本文件由编排者在本会话内撰写�
 
 这个相位删掉一个旧同义词。同一件事今天有两个名字：技能侧一律说 charter（`run-cdd-charter` · 节点名 · 散文），文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。改名不造新词 —— 它让一个已经有两个名字的东西只剩一个。
 
-范围是可量的，且**已经缩过一半**：登记体量是 157 文件 / 1490 处（`#583` 正文，2026-12-02 读数），而 charter v6.0 退役了五十五个相位的历史文档（`#629`），今天活面上的读数是 **68 文件 / 403 处**外加约 130 处内部标识符。本规格不写那份逐面读数 —— 它只有一个家，在 `docs/kairos/records/p56.md` 的 `## 量的读数`。
+范围是可量的，且**已经缩过一半**：登记体量是 157 文件 / 1490 处（`#583` 正文，2026-12-02 读数），而 charter v6.0 退役了五十五个相位的历史文档（`#629`）。今天活消费面的逐面读数**只有一个家**：`docs/kairos/records/p56.md` 的 `## 量的读数` —— 那一节带着复算必须的 scope（读哪些目录 · 区分大小写否 · 是否排除两份 `CHANGELOG.md` · 是否排除本相位自己的文档）与逐行复算命令，散文面的清单住在同一份记录的 `## 散文残余`。本规格引用那两节，不重写它们：读数的第二份抄写就是两个数并存的开始。
 
-grilling 落了四裁，本规格逐条承接：**类型词在引擎里有六个手写的家**（§1.3 收敛为一个）；**退役词的家是一行记录**（§1.1–§1.2，同时喂 §2.1 的 did-you-mean 与 §3 的五条断言）；**`INPUT_OVERALL` 是 engine → kairos 的跨包传输词**（§2.4，不留 shim）；**验收面是派生集而非全文 grep**（§3.2，注释是散文）。
+grilling 落了四裁，本规格逐条承接：**类型词在引擎里散在多处手写的家**（§1.3 逐处列账：能派生的收敛掉，不能派生的点名守）；**退役词的家是一行记录**（§1.1–§1.2，同时喂 §2.1 的 did-you-mean 与 §3 的五条断言）；**`INPUT_OVERALL` 是 engine → kairos 的跨包传输词**（§2.4，不留 shim）；**验收面是派生集而非全文 grep**（§3.2，注释是散文）。
 
 ### 1. 一条记录，五个形态
 
@@ -22,7 +22,7 @@ grilling 落了四裁，本规格逐条承接：**类型词在引擎里有六个
 
 退役词只写一次：`packages/cdd-engine/src/docs/identity/types.ts` 新增 `export const RENAMED_TYPES`，一行一条 `<退役词>: <现行词>`，紧邻 `DOC_TYPE_VALUES`。它是 `Readonly<Record<string, DocType>>`，键不在 `DocType` 里（退役词不是文档类型），值必须在 —— 一条把退役词映射到不存在的词，是编译错误。
 
-这条记录只有一个读者面和两个消费者。读者面是 `--type` 的类型校验（`packages/cdd-engine/src/run/gate/refusal.ts` 的 `TARGET_TYPE_VALUES.includes` 分支）与 `schema get <type>` 的键表（`packages/cdd-engine/src/surface/commands/declare.ts#SCHEMA_TYPE_KEYS`）；消费者是 §2.1 的 did-you-mean 与 §3 的五条断言。**第一个相位结束之后它仍只有一行** —— 记录是**本程序**退役词的账，不是一份历史，下一条退役词出现时追加，与 charter 的 `## Change history` 同性质（追加，不改写）。
+这条记录只有一个读者面和两个消费者。读者面是 `TARGET_TYPE_VALUES.includes` 这个谓词的**两处读点**：入参校验在 `packages/cdd-engine/src/run/advance/frame.ts#Frame#of`（新派发拒旧词），记录格校验在 `packages/cdd-engine/src/run/gate/refusal.ts` 的 `#illegalWordOf`（已写入轮次记录的旧 `type` 格同批被拒）。两处都要改，且不是重复：一处管「新派发拿旧词来」，一处管「旧记录的旧格里留着旧词」—— 只改一处，另一半旧词继续通过。`schema get <type>` 的键表（`packages/cdd-engine/src/surface/commands/declare.ts#SCHEMA_TYPE_KEYS`）同样是这张记录的读者；消费者是 §2.1 的 did-you-mean 与 §3 的五条断言。**第一个相位结束之后它仍只有一行** —— 记录是**本程序**退役词的账，不是一份历史，下一条退役词出现时追加，与 charter 的 `## Change history` 同性质（追加，不改写）。
 
 寿命定在这里，因为「一行记录」与「一份兼容面」在纸上分不开：记录**不承担读入**。`--type overall` 被拒（R12：不留别名），记录的用途是拒绝时**命名新词**，而不是让旧词继续工作。一个既不读入、也不改判的词条是提示，不是通道。
 
@@ -44,39 +44,71 @@ grilling 落了四裁，本规格逐条承接：**类型词在引擎里有六个
 
 #### 1.3 类型的家：元组当家，union 派生
 
-类型词今天有**六个手写的家**，而它们的注释都自称单一来源：
+类型词今天散在多处手写的家里，而它们的注释都自称单一来源。下面的表是树上的真账 —— 每一行是一处**手写的成员集**，以及改名后这一处是**编译错误**还是**静默漂移**：
 
-```
-types.ts        type DocType = "overall" | …            ① 手写 union
-types.ts        DOC_TYPE_VALUES = ["overall", …]        ② 手写元组（as const satisfies）
-doc-parse.ts    readonly docType: "overall"             ③ 字面类型
-doc-parse.ts    docTypeName = "overall" as const        ④ 字面常量
-doc-parse.ts    docType: "overall"（两处返回）          ⑤⑥ 字面值
-registry.ts     overall: { docType: "overall", … }      ⑦ 键 + 字面值
-```
+| 家 | 声明形态 | 改名的后果 |
+| --- | --- | --- |
+| `types.ts#DocType` 与 `types.ts#TargetType` | 手写 union | 编译错误（元组里的退役词撞 union） |
+| `types.ts#DOC_TYPE_VALUES` 与 `types.ts#TARGET_TYPE_VALUES` | 手写元组 | 源头 |
+| `doc-parse.ts#OverallParsed#docType` 与另外三份 parsed 记录的同名字段 | 字面字段类型 | 编译错误（与 `DocType` 的比较无重叠） |
+| `doc-parse.ts#DocParser#docTypeName` 的四个实现 | 字面常量 | 编译错误（抽象成员标注为 `DocType`） |
+| `doc-parse.ts#docTypeParsers` | `Record<DocType, …>` 的键与构造实参 | 编译错误（键与值两侧都要求 `DocType`） |
+| `registry.ts#DOC_FACES` | `Record<DocType, …>` 的键 | 编译错误（键集从闭集派生） |
+| `registry.ts#declaredRegistries` | 手写 interface 的四个键 | **静默漂移**（本相位收敛，见下） |
+| `declare.ts#SCHEMA_TYPE_KEYS` | `Readonly<Record<string, string>>` 的键 | **静默漂移**（`schema get` 的取值域） |
+| `ledger/identity.ts#DOC_LINE_WORDS` | 普通元组 | **静默漂移**（账本的行词表） |
+| `words.ts#BoardWords#lines` | 手写键 | **静默漂移**（board 的行标签） |
 
 改名能被抓住（元组里的退役词撞 union 报错），但「一个家」这个意图没达成 —— `satisfies readonly DocType[]` 抓得住**错成员**，抓不住**漏成员**：`readonly DocType[]` 接受任何长度的元组，union 加了成员而元组忘了加，编译通过。
 
-所以形态翻转：**元组当家**。`DOC_TYPE_VALUES` 是唯一手写处，`export type DocType = (typeof DOC_TYPE_VALUES)[number]` 从它派生；`TARGET_TYPE_VALUES` 与 `TargetType` 同法；`DocType` 再从 `TargetType` 用 `Exclude<TargetType, "wave" | "branch">` 派生 —— 文档类型是目标类型的子集，这个包含关系写在类型里，不靠人记。exhaustiveness 由构造保证：漏一个成员是编译错误，不是一次静默的第二来源。
+所以形态翻转：**元组当家**。`DOC_TYPE_VALUES` 是唯一手写的成员表，`export type DocType = (typeof DOC_TYPE_VALUES)[number]` 从它派生；`TARGET_TYPE_VALUES` 与 `TargetType` 同法；`DocType` 再从 `TargetType` 用 `Exclude<TargetType, "wave" | "branch">` 派生 —— 文档类型是目标类型的子集，这个包含关系写在类型里，不靠人记。exhaustiveness 由构造保证：漏一个成员是编译错误，不是一次静默的第二来源。
 
-③④⑤⑥⑦ 是**同一个类型词的字面量**，收敛形态是「每一处都被编译器强制」：`docTypeName` 标注为 `DocType`，`OverallParsed.docType` 保持字面量（一次 parse 的类型是确定的，标注成 union 会把确定退化为任意），而它的值由 `registry.ts#declaredRegistries` 的键类型 `Record<DocType, …>` 强制 —— 漏改一处，`Record` 的键集与 `DocType` 不同，编译错误。`registry.ts` 的键 `overall` 与它内部的值同批改。
+表里的四处**静默漂移**逐处处置 —— 一处能派生，三处不能：
 
-#### 1.4 `ReviewKind` 合并为 `TargetType` 的别名
+- **`declaredRegistries` 改成 `Readonly<Record<DocType, ElementRegistry>>`。** 它今天是一个手写 interface，四个键写死，键集不来自闭集 —— 于是 `overall` 与 `charter` 两个键可以并存而且不报错，那是本相位最像「已经改完」的坑。收敛之后键集由闭集派生，漏改一处是编译错误。树上被 `Record<DocType, …>` 强行约束的是 `DOC_FACES` 与 `docTypeParsers`，`declaredRegistries` 是唯一漏掉的那一处。
+- **`SCHEMA_TYPE_KEYS` 不能派生。** 它的键集里还要收 `phaseSpec` 这个历史拼写别名（kebab 归一化的输入口），而那个词不是文档类型 —— 派生会把别名挤出表，读者输 `schema get phaseSpec` 就不再被归一。所以它随批手改，由一条取值断言守：`SCHEMA_PRIMARY_KEYS` 的成员与 `DOC_TYPE_VALUES` 相同。
+- **`DOC_LINE_WORDS` 不能派生。** 账本刻意不认识 `DocType`（`run/ledger/identity.ts` 的边界注释写着这条），行词表是账本自己的词汇；派生它会把账本焊在文档类型上。它随批手改，由一条「每个文档类型都在行词表里」的取值断言守。
+- **`BoardWords#lines` 不能派生。** 它同时承载 `spec` 这个**合并**标签（`phase-spec` 与 `single-spec` 都印 `spec`，`surface/render/board.ts` 的行标签分支按 `reviewKindOf` 的同一折叠取值）与 `wave`，所以它不是 `DocType` 的像 —— `Record<DocType, …>` 在这里连编译都不成立。它随批手改，由渲染面的 charter 行断言守（见 Acceptance criteria）。
 
-`packages/cdd-engine/src/docs/judging/criteria.ts#ReviewKind` 与 `types.ts#TargetType` 是同一组六个词，两处手写、顺序不同：
+其余行由编译器守，不需要新机制。`OverallParsed.docType` 这类字面字段看似最脆，其实被两处夹住：它的值是 parse 的确定结果（标注成 union 会把确定退化为任意），而任何把它与文档类型比较的读者都因「两个类型没有重叠」而报错 —— 判据是 `docs/judging/invariants.ts` 的 docType 比较，不是一张键表。`registry.ts` 的键 `overall` 与它内部的值同批改。
 
+#### 1.4 `ReviewKind` 与 `TargetType`：一个派生，一个折叠
+
+`packages/cdd-engine/src/docs/judging/criteria.ts#ReviewKind` 与 `types.ts#TargetType` 看着像同一组词，实际是**六个目标词收进五个评审类**：
+
+| 目标词（`TargetType`） | 评审类（`ReviewKind`） |
+| --- | --- |
+| `wave` | `wave` |
+| `branch` | `branch` |
+| `plan` | `plan` |
+| `overall` | `overall` |
+| `phase-spec` | `spec` |
+| `single-spec` | `spec` |
+
+`criteria.ts#reviewKindOf` 是这张表的唯一实现：两个 spec 形的目标折叠到 `spec`，因为它们的校准槽与 board 标签本就相同 —— 这是一次刻意的合并，不是一个集合在两处的两次手写。
+
+所以合并不是 `export type ReviewKind = TargetType`：那会让 `reviewKindOf` 返回 `spec` 而 `spec` 不在 `TargetType` 里（编译错误），两个选择都错 —— 强转回 `spec` 多一处旁路类型断言，把 `spec` 拆成两个则改变每个文档面的校准槽与 board 标签。正确的形状是让 `ReviewKind` 从闭集派生、并把这条折叠写在类型里：
+
+```ts
+type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 ```
-TargetType  = "phase-spec" | "overall" | "plan" | "single-spec" | "wave" | "branch"
-ReviewKind  = "wave" | "branch" | "plan" | "overall" | "single-spec" | "phase-spec"
-```
 
-同一个概念两处声明，改名时没有任何东西会提醒第二处 —— 与 §1.3 是同一个缺陷，只是小一号。合并为 `export type ReviewKind = TargetType;`。将来真要分裂（例如 `wave` 不参与评审）再抽一个 `Exclude`，而不是现在先预存两份。
+`reviewKindOf` 仍是那个唯一映射（它从六个目标词走到五个评审类），而 `ReviewKind` 不再手写成员：`TargetType` 改名时它跟着改，没有第二处可忘。它的三个连带面同批改口：`criteria.ts#REVIEW_CODE_KINDS`（`as const satisfies readonly ReviewKind[]` 的成员）· `criteria.ts#CodeReviewKind`（从它派生）· `criteria.ts#isCodeReviewKind`（收窄谓词）。
+
+将来真要分裂（例如 `wave` 不参与评审）再动那张表，而不是现在先预存两份。
 
 #### 1.5 内部标识符跟改：保持词位的大小写替换
 
-消费面之外，`overall` 还活成约 130 处内部标识符（`OVERALL` 常量 · `OverallParser` · `OverallParsed` · `OVERALL_FILLS` · `inputOverall` · `overallLink` · `#overallCrosslinks` · `overallElement` · 测试夹具的 `OVERALL_PATH` / `OVERALL_REL` / `OVERALL_TARGET` …）。它们**跟改**，规则是**保持词位的替换**：标识符里的 `overall` 按原大小写换成 `charter`（`Overall` → `Charter` · `OVERALL` → `CHARTER` · `overall` → `charter`），不重命名、不重排、不借机改词序。
+消费面之外，`overall` 还活成一批内部标识符（`OVERALL` 常量 · `OverallParser` · `OverallParsed` · `OVERALL_FILLS` · `inputOverall` · `overallLink` · `#overallCrosslinks` · `overallElement` · 测试夹具的 `OVERALL_PATH` / `OVERALL_REL` / `OVERALL_TARGET` …；口径与复算命令见 `docs/kairos/records/p56.md` 的 `## 量的读数`）。它们**跟改**，规则是**保持词位的替换**：标识符里的 `overall` 按原大小写换成 `charter`（`Overall` → `Charter` · `OVERALL` → `CHARTER` · `overall` → `charter`），不重命名、不重排、不借机改词序。
 
-理由是「两个词指一件事」长进内部名里，而内部名不在消费面（技能散文禁引内部名），所以它只能靠**机械替换**保持一个词 —— 一旦允许「顺便改得更准」，每一处都要一次判断，判断的产物是一个第三名字。替换的可判条件是 `grep -rn 'overall' packages/cdd-engine/src` 的残余只剩英文形容词（§4 的替换测试），不是一份逐处清单。
+理由是「两个词指一件事」长进内部名里，而内部名不在消费面（技能散文禁引内部名），所以它只能靠**机械替换**保持一个词 —— 一旦允许「顺便改得更准」，每一处都要一次判断，判断的产物是一个第三名字。
+
+这一面分两层判，因为它们是两种东西：
+
+- **名字面判机械。** 臂：`packages/cdd-engine/src` 里「含 `overall` / `Overall` / `OVERALL` 的**标识符**」为 0。口径是抓出所有含该词的名字形态，再剔除**裸词**命中 —— `overall` 与 `overalls` 作为完整单词本身就是散文里的英文词，不是标识符的一部分，所以它们不进这条臂。它判的是名字而不是句子，因此不落在 §3.2 的禁令下：没有任何散文能决定它的红绿。
+- **句子面判阅读。** 注释与散文里的 `overall` 由 §4 的替换测试逐句判，清单落那份记录的 `## 散文残余`。`grep` 在这一层只用来**枚举候选句**，不判红绿 —— 一条 `grep -w overall` 的红绿由散文决定，正是 §3.2 与 `AGENTS.md` 禁的那一类；把它写成验收判据，结果是红臂最后靠一个容量不受控的 allow-list 关掉。
+
+两层合起来才叫退役：一处只有散文记录的退役与没退役同价 —— 下一次有人写回 `OverallParser`，名字面会红。
 
 两条边界：
 
@@ -91,17 +123,28 @@ ReviewKind  = "wave" | "branch" | "plan" | "overall" | "single-spec" | "phase-sp
 
 ### 2. 四个消费面
 
+**五个落点收在四节里**：§2.3 一节同时管目录根与文件名后缀，其余三节各管一个落点。所以节数是四、落点是五 —— 本程序记录里的「五处消费面」（`docs/kairos/records/p56.md` 与 charter 的 Issue 行）数的是落点，不是节数，那两处不改口。
+
 #### 2.1 CLI 词：`--type charter` 与它的 did-you-mean
 
-`--type` 的取值集合从 `TARGET_TYPE_VALUES` 派生（`packages/cdd-engine/src/surface/commands/declare.ts` 用 `.filter` 去掉 `wave` 得 `--type` 词汇），所以改名本身只动 §1.3 的那一处；帮助文本按同一处重写。
+`--type` 的取值集合从 `TARGET_TYPE_VALUES` 派生：`packages/cdd-engine/src/surface/commands/declare.ts#TYPE_VALUES` 的形状是「手写的两个节点词 `wave` 与 `branch`，加上 `TARGET_TYPE_VALUES` 去掉这两个节点词」—— 与树上那句逐字对应，所以改名本身只动 §1.3 的那一处；帮助文本按同一处重写。
 
 拒绝面是**一个新的行为**：消费者升级后输 `--type overall`，引擎拒绝并**命名新词**（`unknown document type "overall" — did you mean "charter"?`）。提示的取值来自 `RENAMED_TYPES`（§1.1），不是硬编码字符串 —— 硬编码的提示是记录的第二份抄写。`schema get <type>` 走同一张表（`SCHEMA_TYPE_KEYS` 的键随 `RENAMED_TYPES` 改）。
+
+**契约归位**：charter 的 `### Cross-cutting` 把「did-you-mean 零自定义 hint 码」列为任何重构下不变的语义契约，而那条说的是**命令树层**的建议 —— `packages/cdd-engine/src/surface/commands/projection.ts` 的节点候选集，由 commander 自带，树上没有一张手写提示表。取值级提示是另一层：一张**从退役记录派生**的小表，只回答「这个值被谁替换」，没有第二个来源，也没有一条可被编辑的提示字符串。两层不冲突 —— 这一句写在这里，是因为一条现行契约条文可以被后来者用来判这条新行为违规；charter 那一行要不要加一个限定语，由编排者回填。
+
+这条新行为有两个 pin 位置：**帮助文本**（`ARGV_CHANNEL` 的 `--type` 行，取值列表由 `declare.ts#TYPE_VALUES` 渲染）与**拒绝文本**（`--type overall` 的提示句）。
 
 `--type overalls`（复数笔误）**不**给提示：记录只收单数词，复数不是一条退役词，是一条拼写错误 —— 把两者混起来会让记录长成一张笔误表。
 
 #### 2.2 front-matter `doc-type: charter`
 
-`DocType` 的改名让仓库里每一份 `doc-type:` 必须同批改口，否则文档从 doc world 里静默消失（`docs/world.ts#scan` 把认不出的 `doc-type` 计入 discarded，不报错）。今天仓库有**一份**这样的文档 —— 本程序的 charter。它的 `doc-type: overall` 与 `DocType` 的改名在同一个提交里落地，因为分开落地的中间态是「charter 不在 doc world 里」，而那个态下 `cdd board` 会打印一行空 board 而不报错。
+`DocType` 的改名让 `doc-type:` 的读面必须同批改口，否则文档从 doc world 里静默消失（`docs/world.ts#scan` 把认不出的 `doc-type` 计入 discarded，不报错）。本相位改的 `doc-type:` 集只有两句：
+
+- **被 doc world 读的文档：本程序的 charter，一份。** 它的 `doc-type: overall` 与 `DocType` 的改名在同一个提交里落地，因为分开落地的中间态是「charter 不在 doc world 里」，而那个态下 `cdd board` 会打印一行空 board 而不报错。
+- **引擎测试夹具里手写的六个旧词**（`identity.test.ts` · `judging.test.ts` · `skeleton.test.ts` · `phase-order.test.ts` · `smoke.integration.test.ts` · `reads.test.ts`）：闭集改名后它们会被 `#scan` 计入 discarded，套件随之变红。它们是夹具而不是文档，但它们的词必须同批改 —— 否则 W1 的绿只绿在真树上。
+
+**明确不改**：两份 `CHANGELOG.md` · `docs/kairos/records/p56.md` · 以及本规格正文里以旧词为**引用对象**的句子。它们是历史与引用，不是活读面；把它们一起改，就是让历史假装自己是现在的词（§1.5 的第二条边界同源）。
 
 #### 2.3 目录根 `charters/` 与文件名后缀 `-charter.md`
 
@@ -127,12 +170,16 @@ ReviewKind  = "wave" | "branch" | "plan" | "overall" | "single-spec" | "phase-sp
 | # | 断言 | 读的源 |
 | --- | --- | --- |
 | ① | 闭集不含退役词 | `types.ts#DOC_TYPE_VALUES` |
-| ② | 目标闭集不含退役词 | `types.ts#TARGET_TYPE_VALUES` |
+| ② | 目标闭集不含退役词 | `types.ts#TARGET_TYPE_VALUES` · `scripts/__tests__/journey-twin.test.ts#TYPE_WORDS` |
 | ③ | 根键不含复数形 | `doc-roots.ts#DOC_ROOT_KEYS` |
-| ④ | 输入单元表不含 `INPUT_<大写>` | `values.ts#PATH_CELLS` |
+| ④ | 输入单元表不含 `INPUT_<大写>` | `values.ts#PATH_CELLS`（`scripts/monitor-dispatch.ts#PATH_CELLS` 改为从它派生，第二份消失） |
 | ⑤ | 仓库里不存在 `*-<退役词>.md` | 文件系统（`docs/kairos/**` 与仓库根） |
 
-五条都是**结构面**：一条断言问「这个命名的集合里有没有这个成员」，而不是「这段散文说得好不好」。谓词恒为「不含」，所以今天它绿（记录里没有退役词），下一个写 `overall` 的人让它红。**这条探针有一个守得住的红面**：把 `RENAMED_TYPES` 加一行 `plan: "spec"`，五条里 ① ② ⑤ 立刻红 —— 一条加得进去、红得起来的断言，不是一条「已经绿所以测不到东西」的断言。
+五条都是**结构面**：一条断言问「这个命名的集合里有没有这个成员」，而不是「这段散文说得好不好」。谓词恒为「不含」，所以今天它绿 —— 理由不是记录的内容（记录的唯一一行就是退役词本身），而是闭集、根键、单元表与文件名里都不含那个词；下一个写 `overall` 的人让它红。
+
+**探针的每一个源都是一个可能再来第二份的集合**，所以每条断言的「读的源」写的是这一词表在**树上的全部家**，不是作者想到的那一个。今天有两处第二份：`scripts/__tests__/journey-twin.test.ts#TYPE_WORDS` 手写六个目标词并按 `phase-spec · overall` 判双语文案一致（它是文案与闭集之间的一致判据，**不能**从闭集派生 —— 派生它会让两份文本互相证明），② 因此直接读它；`scripts/monitor-dispatch.ts#PATH_CELLS` 手写三个路径单元，处置是把它改成从引擎的 `PATH_CELLS` 派生（遗留的第二份消失，④ 只读派生后的那一处）。
+
+**这条探针有一个守得住的红面**：五条断言**各有一个红臂**，期望集合是 `{①②③④⑤}` —— 每一条都必须被一次种子命中，而不是「至少一条红」。把 `RENAMED_TYPES` 加一行 `plan: "spec"`，① ② ③ ④ 立刻红（① ② 命中字面词，③ 命中根键 `plans`，④ 命中单元 `INPUT_PLAN`）；⑤ 判的是文件名后缀那一形态，而树上没有任何 `*-plan.md`，所以它的红臂不能靠这一行：探针的记录与文件名单都是可注入的，注入记录行 `overall: "charter"` 与一个中性 slug 的 `…-overall.md` 文件名，⑤ 即红（改名之后真树上不再剩下 `*-overall.md`，夹具正是这条臂唯一的活法）。
 
 #### 3.2 为什么不 grep 全文：注释是散文
 
@@ -153,29 +200,37 @@ ReviewKind  = "wave" | "branch" | "plan" | "overall" | "single-spec" | "phase-sp
 
 ### 5. 波次：按面切，不按兼容切
 
-四个波次，每波单独绿（`pnpm run validate` exit 0），一个提交只落一个面：
+四个波次，每波一个提交、且**单独绿**（`pnpm run validate` exit 0），一个提交只落一个面：
 
 | 波 | 面 | 内容 |
 | --- | --- | --- |
-| W1 | 类型词 | §1.1 记录 · §1.3 元组当家 · §1.4 别名 · §1.5 内部标识符 · §2.2 仓库里那份文档的 front-matter · 全部编译点 |
+| W1 | 类型词与其读面 | §1.1 记录 · §1.3 元组当家与四处静默漂移的收口 · §1.4 派生别名 · §1.5 内部标识符 · §2.2 仓库里那份文档的 front-matter 与六份夹具字符串 · 全部编译点 · `SCHEMA_TYPE_KEYS` 的键 · `check:dist-smoke` 的两次 `schema get overall` · `.github/workflows/release.yml` 的那一次 `schema get overall` |
 | W2 | 技能散文 | §4 的替换测试逐句改，`cdd-docs-review` 的 `branches/overall.md` → `branches/charter.md` |
 | W3 | 路径 | §2.3 目录根 + 属性名 + `git mv` 目录与文件名后缀 |
-| W4 | 输入与生成面 | §2.1 §2.4 的 token 与布局键 · §3 探针 · 生成面重跑（`emit`）· README 家族 · `AGENTS.md` · `check:dist-smoke` 的 `schema get overall` |
+| W4 | 探针与生成面 | §3 探针 · 图的源（`docs/diagrams/src/*.json` 的 `--type` 词表与流水线交接词）先改再 `emit` · README 家族 · `.changeset` 的 lockstep 文字 · `AGENTS.md` |
 
-W1 必须含全部编译点（闭集改名在类型系统里是「一次改全」）；W3 必须在 W1 之后（`doc-type` 先改，目录才不会在中间态里住着认不出的文档）。W4 排在最后因为它动的是**发布面**：`check:dist-smoke` 与 README 的锁步说明要与同一次发布对齐。
+W1 之所以能单独绿，是因为 `SCHEMA_TYPE_KEYS` 的键与那三处 `schema get` 调用是**闭集改动的读面**，与闭集属同一次语义改动：把它们留在 W4，W1 就会红在一个 W4 的面里，而「每波单独绿」与分面归属只能保一个 —— 本相位保绿。
 
-`check:dist-smoke`（`package.json#scripts.validate` 链上）今天两次调用 `schema get overall` —— 它是本相位**已经存在**的消费者视角黑盒臂：改名漏一处，它红。这条不需要新写，只需要跟着改。
+W1 必须含全部编译点（闭集改名在类型系统里是「一次改全」）；W3 必须在 W1 之后（`doc-type` 先改，目录才不会在中间态里住着认不出的文档）；W4 排在最后因为它动的是**发布面**与**生成面**：README 的锁步说明要与同一次发布对齐，`emit` 要与全部生成物的源对齐。
+
+**已经存在的消费者视角黑盒臂有三处，同一份枚举、同批改口**（它们不是本相位新写的臂）：
+
+- `package.json#scripts.check:dist-smoke` 的两次调用：`node packages/cdd-engine/dist/bin.js schema get overall`，以及 symlink 成 `cdd` 之后的 `cdd schema get overall`。它坐在 `validate` 链上，本地就能发现漏改。
+- `.github/workflows/release.yml` 里打包 tarball 之后的那一次 `npx cdd schema get overall`。它是**发布前置门**：改名漏一处，Release PR 在 publish 之前非零退出；而 `pnpm run validate` 跑不到这条工作流，所以它只能靠规格点名，本地门永远看不见它。
+
+W4 的生成面还有一个**源**要改，顺序不能倒：`docs/diagrams/src/*.json` 里写着 `--type` 的词表与流水线交接词（`journey.*.json` 的 `--type` 说明与 `single-spec · phase-spec · overall` 的副标、`next-loop.*.json` 的 `overall → done`、`architecture.*.json` 的根表）。先改源、再 `pnpm run emit` —— 重跑只会把旧源重新渲染成新的 HTML。`scripts/__tests__/journey-twin.test.ts` 的 `TYPE_WORDS` 与文案断言与它同批收口，也就是 §3.1 里 ② 点名的第二份拄写。
 
 ### Acceptance criteria
 
 - `types.ts#RENAMED_TYPES` — 一行 `overall: "charter"`，是退役词唯一的手写处；`--type overall` 被拒时提示的取值从它读出，不是硬编码字符串。
-- `types.ts#DocType` — 从 `DOC_TYPE_VALUES` 派生（`(typeof …)[number]`），`DocType` 再从 `TargetType` 用 `Exclude` 派生；给 union 加一个成员而元组忘了加，编译报错（seam：`packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts`）。
-- `criteria.ts#ReviewKind` — 是 `TargetType` 的别名，不是第二份六词声明。
+- `types.ts#DocType` — 从 `DOC_TYPE_VALUES` 派生（`(typeof …)[number]`），`DocType` 再从 `TargetType` 用 `Exclude` 派生；「union 加了、元组忘了」在类型层面消失，所以它不再有自己的测试臂。**剩下不能派生的手写家各有一个臂**：`DeclaredRegistries` 留一个闭集没有的键必须是 `// @ts-expect-error`（seam：`packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts`），`SCHEMA_TYPE_KEYS` 由一条取值断言守 —— `SCHEMA_PRIMARY_KEYS` 的成员与 `DOC_TYPE_VALUES` 相同（seam：`packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts`），`DOC_LINE_WORDS` 由一条「每个文档类型都在行词表里」的断言守（seam：`packages/cdd-engine/src/run/ledger/__tests__/ledger.test.ts`）。
+- `criteria.ts#ReviewKind` — 从 `TargetType` 派生的折叠形式（`Exclude<TargetType, "phase-spec" | "single-spec"> | "spec"`），不是第二份手写声明；`REVIEW_CODE_KINDS` · `CodeReviewKind` · `isCodeReviewKind` 同批改口，`reviewKindOf` 仍是唯一映射。
 - `doc-roots.ts#DOC_ROOT_KEYS` — 成员 `charters`，`roots` 的属性名与全部读取点同批改口；`docs/kairos/charters/` 里的文件名后缀是 `-charter.md`。
 - `values.ts#PATH_CELLS` — 单元 `INPUT_CHARTER`；`templates.ts#REVIEW_VARIANTS` 的布局键是 `charter`；两者在同一个提交里（seam：`packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts`）。
-- `scripts/run.ts check-retired-words` — 五条断言各自读 §3.1 表里的命名源；给 `RENAMED_TYPES` 加一行 `plan: "spec"` 让 ① ② ⑤ 变红（seam：`scripts/__tests__/retired-words.test.ts`）。
-- 内部标识符 — `grep -rn 'overall' packages/cdd-engine/src` 的残余只剩英文形容词（§1.5 的保持词位替换 + §4 的替换测试）。
-- 仓库里的文档 `doc-type:` — 全树只剩 `charter`，`cdd board --spec docs/kairos/charters/*-charter.md` 打印 `overall` 行改名后的词（seam：`packages/cdd-engine/src/__tests__/smoke.integration.test.ts` 的黑盒派发）。
+- `scripts/run.ts check-retired-words` — 五条断言各自读 §3.1 表里的命名源；五条**各有一个红臂**，期望集合是 `{①②③④⑤}`：加一行 `plan: "spec"` 让 ① ② ③ ④ 变红，⑤ 的红臂由注入的 `…-overall.md` 文件名提供（seam：`scripts/__tests__/retired-words.test.ts`）。
+- 内部标识符 — **名字面**：`packages/cdd-engine/src` 里含 `overall` / `Overall` / `OVERALL` 的标识符为 0（剔除裸词命中）；**句子面**：`docs/kairos/records/p56.md` 的 `## 散文残余` 清单存在、每一句都有一句理由、且覆盖候选集全集（候选集 = `## 量的读数` 口径的全部命中减掉 §3.1 派生集覆盖的源；`grep` 只用来枚举候选句，不判红绿）。
+- 仓库里的文档 `doc-type:` — doc world 的文档与六份夹具里只剩 `charter`；board 的 charter 行标签（今天印 `overall`）由行词表 `words.ts#BoardWords#lines` 给出、由 `surface/render/board.ts` 的行标签读出，所以它的臂是 `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 的 charter 行，**不新写一条 smoke** —— 渲染面已经判它，两条臂守一个不变式会在改一处时静默留着旧期望（`packages/cdd-engine/src/__tests__/smoke.integration.test.ts` 对 board 只断 usage，不判行词）。
+- 图的源 — `docs/diagrams/src/*.json` 与它渲染出的 HTML 里，`--type` 的取值词表与流水线交接词不含退役词（顺序是改源、再 `emit`，`emit:check` fresh）。
 - `README.md` 与 `.changeset/README.md` — 各有一句写死 engine 与 kairos 必须同版本升级。
 - 每一波结束时 `pnpm run validate` exit 0，且 `pnpm run emit:check` fresh。
 
@@ -183,9 +238,9 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 
 - **留一版别名**（`--type overall` 仍可读，下一个 minor 删）— 闭集 union 里两个词并存 = 两条代码路径永远维护，而本相位的存在理由正是「两个词指一件事」（R12）。别名服务的是我们自己的迁移，不是兼容。
 - **只改文档侧**（目录与散文改，`doc-type: overall` 留）— 类型名与目录名分裂成两个词，比今天更差。
-- **一次改全**（68 文件一个提交）— `pnpm run validate` 的红点无法定位到面；技能面是英文散文，机械替换会造出假句子。
+- **一次改全**（整棵树的文件名一个提交）— `pnpm run validate` 的红点无法定位到面；技能面是英文散文，机械替换会造出假句子。
 - **union 当家 + `satisfies`**（今天的形状，只换字符串）— 本相位能被抓住，但「union 加成员、元组忘加」的洞留给下一相位（§1.3）。
-- **`ReviewKind` 保持独立**— 同一组六个词两处手写，改名时没有任何东西提醒第二处（§1.4）。
+- **`ReviewKind` 收成 `TargetType` 的无条件别名**（`type ReviewKind = TargetType`）— 两个 spec 形的目标因此分裂成两个评审类，每个文档面的校准槽与 board 标签一起改掉，且 `reviewKindOf` 返回的 `spec` 不在 `TargetType` 里（编译错误）；那是一次方法论语义变更，不是一次去重（§1.4）。
 - **跨包发一版兼容读**（帧里同时发 `INPUT_OVERALL` 与 `INPUT_CHARTER`）— 双写期间每个读帧的人都要判「该读哪一行」，且与 R12 的「不留别名」直接冲突（§2.4）。
 - **探针 grep 全文**— 注释是散文，红绿由散文决定（§3.2）。
 - **只留报告，不加探针**— 便宜，但下一个写 `overall` 的人没有任何东西提醒他；一条能红得起来的五断言探针比一份会腐烂的报告便宜。
@@ -195,7 +250,7 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 - **级别 minor**（D74）：消费者可见的字节变化（`--type` 词 · `doc-type` 值 · 目录根 · 输入 token · board 行词）不是 major 的理由，major 只留给方法论变更。
 - **消费者面 purity**：`packages/kairos/skills/**` 是 instruction document —— 不写程序史、不写相位号、不引引擎内部名（`RENAMED_TYPES` · `DOC_TYPE_VALUES` 这类名字留在本规格与计划的 `Files` 里）。技能说读者能观察到的性质。
 - **一条规则一个家**：退役词只写在 `RENAMED_TYPES` 一处；逐面读数只写在 `docs/kairos/records/p56.md`；本规格引用它们，不重写。
-- **历史只增不改**：`packages/cdd-engine/CHANGELOG.md` 与 `packages/kairos/CHANGELOG.md` 里的 `overall` 不改（66 处），它们是历史陈述。
+- **历史只增不改**：`packages/cdd-engine/CHANGELOG.md` 与 `packages/kairos/CHANGELOG.md` 里的 `overall` 不改，它们是历史陈述 —— 实测 66 **行**命中、107 **处**（区分大小写；不区分大小写 118 处）。口径必须跟着写：`grep -c overall` 数的是行，`git grep -o overall` 数的是处，两者不是同一个读数。
 - **发布 lockstep**：engine 与 kairos 同版本升级（§2.4），写进 README 安装表与 `.changeset/README.md` 的约束清单。
 - **`.changeset/` 义务**：两个包各一条 changeset，级别 minor。
 
@@ -204,3 +259,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-07 | 初稿：四裁落地（元组当家 · `RENAMED_TYPES` 一行五形态 · 跨包 lockstep 无 shim · 派生集五条断言），四个消费面 + 内部标识符 + 探针，四波按面切 | Claude Opus 5（编排者） |
+| v0.2 | 2026-12-07 | 评审轮 1 的十六条 findings 全数采纳：§1.3 换成树上真账并把 `declaredRegistries` 收敛成闭集派生 · §1.4 改成六个目标词进五个评审类的派生 · §1.1 的两处 `includes` 读点与 §2.1 的 `TYPE_VALUES` 形状改口 · §3.1 的源写全、五条各有红臂 · §5 把三处既有黑盒臂与 `schema get` 并进 W1、图的源进 W4 · 读数带 scope 并落到记录 · 内部标识符加名字面零命中臂 · 验收行的四条 seam 换成真正持有它的那一层 | Claude Opus 5（docs-fix 轮） |

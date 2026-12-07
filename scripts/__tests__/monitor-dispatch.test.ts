@@ -9,6 +9,9 @@
 //   · four pathological prompts, one per rule — no user record (①), a blank body (②), the
 //     round-context heading left as a prose mention (③), and a comparable cell disagreeing
 //     with the ledger (④);
+//   · the round coordinate's own pair: `CYCLE` read against the round the carrier names —
+//     `OK` on every healthy fixture, `MISSING` on one whose `CYCLE` names another cycle than
+//     its carrier does (a cell this monitor used to leave unjudged);
 //   · four "legitimate absence" prompts that must read `OK` — a `docs-fix` round without
 //     `WAVE`, a review without `OUTPUT_EVIDENCE`, and the two fix faces whose `INPUT_RULINGS`
 //     reads the literal `none`. A roster of cell names copied by hand has failed on exactly
@@ -219,12 +222,14 @@ describe("the monitor reads a healthy dispatch as OK", () => {
     const reading = read(IMPLEMENT);
     expect(reading.verdict).toBe("OK");
     expect(reading.rule).toBeNull();
-    // The scenario cells are printed as not-applicable, never folded into the green; `CYCLE`
-    // joins them because this monitor compares no round coordinate of its own.
+    // The scenario cells are printed as not-applicable, never folded into the green. `CYCLE`
+    // is not one of them: the round coordinate has a comparable fact — the round the carrier
+    // names — and this prompt reads it as `present`.
     const holes = reading.cells
       .filter((cell) => cell.state === "not-applicable")
       .map((cell) => cell.token);
-    expect(holes.sort()).toEqual(["CYCLE", "INPUT_WAVE_BRIEF", "WAVE"]);
+    expect(holes.sort()).toEqual(["INPUT_WAVE_BRIEF", "WAVE"]);
+    expect(reading.cells.find((cell) => cell.token === "CYCLE")?.state).toBe("present");
   });
 
   it("accepts a `docs-fix` round without `WAVE`, its rulings line reading `none`", () => {
@@ -307,6 +312,17 @@ describe("each of the four rules is independently red", () => {
     expect(reading.verdict).toBe("MISSING");
     expect(reading.rule).toBe("cells");
     expect(reading.detail).toContain("tasks-19-implement-1-report.md");
+  });
+
+  it("④ refuses a `CYCLE` that disagrees with the round its carrier names", () => {
+    const cells: Cells = IMPLEMENT.cells.map(([token, value]) =>
+      token === "CYCLE" ? [token, "2"] : [token, value],
+    );
+    const reading = read({ ...IMPLEMENT, cells });
+    expect(reading.verdict).toBe("MISSING");
+    expect(reading.rule).toBe("cells");
+    expect(reading.detail).toContain("CYCLE 2");
+    expect(reading.detail).toContain("tasks-19 implement 1");
   });
 
   it("④ refuses a path cell whose file the workspace does not hold", () => {

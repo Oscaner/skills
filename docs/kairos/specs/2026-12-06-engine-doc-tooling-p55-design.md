@@ -1,7 +1,7 @@
 ---
 title: P55 完整性与严重度的边界
 doc-type: phase-spec
-version: v0.13
+version: v0.14
 date: 2026-12-06
 slug: 2026-12-06-engine-doc-tooling-p55-design
 program: 2026-10-10-engine-doc-tooling
@@ -44,7 +44,16 @@ author: Claude Opus 5（编排者）
 
 #### 1.4 A 类的兜底问住评审面
 
-矩阵化的陈述要求是作者面的义务，落点是 `cdd-spec-writer#author-spec` 的矩阵句（§1.1 新增）。评审面不承接这条陈述要求，只承接兜底问，而兜底问是**一个问、四个读**：这份文档定义过的每一个乘积逐格报四读 —— ①「这一格有没有内容」（空着的一格是缺陷，不叫空格）· ②「这一格写的东西**是不是这一档、这一列真正印出的那个**」（`—` / `n/a` 这类占位符，或把这一档印得出来的格写成「不印」，都算这一读不过）· ③ 印出时有没有写明闭集里的单位（§1.2）· ④ 位次有没有在行首那段行级注记里写出前驱与后继或一句全序（§1.3）。四读里任何一读不过，这一格就是一条该被提出的缺陷。作者面不出现这四读的逐格写法，评审面不出现陈述要求。四读按文档**声明了的维度**映射：声明了档，格是（行族，列，档）里的一格；没有声明档，格就是（行族，列），表只有一张；声明了板，一块板一张表。章程声明了**四张表**，也就有四个乘积 —— `## Decision index`（四列）· `## Issue inventory`（三列）· `## Phase inventory`（七列）· `## Change history`（四列）—— 每一张都是行集 × 列集，所以四张各按同一套四读判，不因为下文只点名一张就免判。点名的那一张是 `## Phase inventory`：它只有行与列两个维度 —— 行是相位行，列是它的七列 —— 于是 ① ② 逐格成立，③ 按列（每列自己的单位），④ 由**行的声明序**承担：相位号本身就是一条全序，位次不必另起一列。另外三张按同一规则逐张判，各自的 ④ 由它自己的行序承担（决策索引的编号序 · issue 登记的行序 · 变更历史的版本序各是一条全序）。相位序承担的是第四读（位次），不是其余三读中的任何一读。
+矩阵化的陈述要求是作者面的义务，落点是 `cdd-spec-writer#author-spec` 的矩阵句（§1.1 新增）。评审面不承接这条陈述要求，只承接兜底问，而兜底问是**一个问、四个读**：这份文档定义过的每一个乘积逐格报四读 —— ①「这一格有没有内容」（空着的一格是缺陷，不叫空格）· ②「这一格写的东西**是不是这一档、这一列真正印出的那个**」（`—` / `n/a` 这类占位符，或把这一档印得出来的格写成「不印」，都算这一读不过）· ③ 印出时有没有写明闭集里的单位（§1.2）· ④ 位次有没有在行首那段行级注记里写出前驱与后继或一句全序（§1.3）。四读里任何一读不过，这一格就是一条该被提出的缺陷。作者面不出现这四读的逐格写法，评审面不出现陈述要求。四读按文档**声明了的维度**映射，两个维度各自只有「声明」与「未声明」两种取值，四种组合穷尽：
+
+| 声明了什么 | 表数（`计数`） | 格（`身份`） |
+| --- | --- | --- |
+| 都没有 | 一张 | （行族，列） |
+| 只有板 | 一块板一张 | （行族，列） |
+| 只有档 | 一个档一张 | （行族，列，档） |
+| 都有 | 一块板的一个档一张 | （行族，列，档） |
+
+这张表只陈述映射规则、不为某一套产物声明一张表，四读照样成立：① ② 逐格有字节，且写的是这一组合真正印出的那个；③ 按列（表数一列是 `计数`，格一列是 `身份`）；④ 由那句全序承担 —— 四行按声明的维度从少到多排，维度数相同时板先于档 —— 逐行不再另写前驱与后继。章程声明了**四张表**，也就有四个乘积 —— `## Decision index`（四列）· `## Issue inventory`（三列）· `## Phase inventory`（七列）· `## Change history`（四列）—— 每一张都是行集 × 列集，所以四张各按同一套四读判，不因为下文只点名一张就免判。点名的那一张是 `## Phase inventory`：它只有行与列两个维度 —— 行是相位行，列是它的七列 —— 于是 ① ② 逐格成立，③ 按列（每列自己的单位），④ 由**行的声明序**承担：相位号本身就是一条全序，位次不必另起一列。另外三张按同一规则逐张判，各自的 ④ 由它自己的行序承担（决策索引的编号序 · issue 登记的行序 · 变更历史的版本序各是一条全序）。相位序承担的是第四读（位次），不是其余三读中的任何一读。
 
 这一问在它落的那两个 `Exit` 各**并列**一对新数，不另起一个单侧结论：`branches/phase-spec.md` 的 `whole-doc self-read` 与 `branches/overall.md` 的 `inventory` 各报**定义过的格**与**四读全过的格**两个数，两侧都按四读命名，不按「有没有字节」命名：这一档真的不印这一族时格写「不印」，那是**合法读数**、按四读计入后数；占位符不是；把这一档印得出来的族写成「不印」的格也不是。章程侧的数**按表分开出**：每一张乘积各自报**定义过的格（行 × 列）**与**四读全过的格**，四张的数不掺成一对（同一句里写明每张表的第四读由它自己的行序承担、第三读按列成立）。两个 `Exit` 因此各自并列两对：`whole-doc self-read` 那一侧是它已有的那一对与这一对新数，`inventory` 那一侧是「标记 Done 的行数 / 树上游闭合的相位数」（数行）与「定义过的格 / 四读全过的格」（数格，四张表各出一对）—— 两对各自成对、各自出数，**不可比的两对数不许掺成一对**，也不许用新对数替掉旧的那一对。一个只报「没有空格」而不报这一对数的结论，下一轮无法反驳。
 
@@ -82,7 +91,7 @@ author: Claude Opus 5（编排者）
 
 三者同一形状：一个名字能指到多处，一个集合也能；判据不许复述它依赖的那个东西的形状。三条因此是**一条规则**的三个情形，那条规则的名字是**一个事实只指一处**。
 
-落点：**声明点只有一处** —— `cdd-plan#author-plan` 与 `cdd-spec-writer#author-spec` 的 `- **pin** —` 两行。这两行的前缀属于 `claim-shapes` 的封闭前缀集（`pin` · `count` · `narrative`，每个前缀恰好一条 bullet），所以三条不各开一条 bullet，也不新开第四个前缀：**前缀仍是 `pin`，前缀之后的那句话把三条并成一条规则的名字**（「一个事实只指一处」，pin · 闭集 · 先决条件是它的三个情形），闭集与先决条件都指向这一处声明，不另写一份 —— 多出来的 bullet 不被任何臂读，也不被它禁止，所以它既不受守也不受拒。`packages/kairos/tests/claim-shapes.test.ts` 另有两条臂同时钉这两行：twin 臂要求两行逐字节相同，mapping 臂要求 `pin` 行只命名 `line-coordinate`（前缀解析到的 rule-id 集合是闭的）。这两条臂与那两行是同一件事的两端 —— 改一端不改另一端才是缺陷，所以本相位改这两行时要保住的是「两行仍逐字节相同、`pin` 行仍只命名 `line-coordinate`」这个关系（一个 twin 同形的改写让两条臂都保持绿，测试文件因此可以不动）；`packages/kairos/tests/**` 不在零差范围内（§5.3）。两个分支文件（`branches/phase-spec.md` 与 `branches/plan.md`）的 `Claimed to pin` 一段里，**只有写 pin 写法的那几句**改成指向这两行，不各自再写一种写法；改哪几句**按句子点名**，不按词类枚举 —— 先把整段逐句点清，再动。
+落点：**声明点只有一处** —— `cdd-plan#author-plan` 与 `cdd-spec-writer#author-spec` 的 `- **pin** —` 两行。这两行的前缀属于 `claim-shapes` 的封闭前缀集（`pin` · `count` · `narrative`，每个前缀恰好一条 bullet），所以三条不各开一条 bullet，也不新开第四个前缀：**前缀仍是 `pin`，前缀之后的那句话把三条并成一条规则的名字**（「一个事实只指一处」，pin · 闭集 · 先决条件是它的三个情形），闭集与先决条件都指向这一处声明，不另写一份 —— 多出来的 bullet 不被任何臂读，也不被它禁止，所以它既不受守也不受拒。`packages/kairos/tests/claim-shapes.test.ts` 另有两条臂同时钉这两行：twin 臂要求两行逐字节相同，mapping 臂要求 `pin` 行只命名 `line-coordinate`（前缀解析到的 rule-id 集合是闭的）。这两条臂与那两行是同一件事的两端 —— 改一端不改另一端才是缺陷，所以本相位改这两行时要保住的是「两行仍逐字节相同、`pin` 行仍只命名 `line-coordinate`」这个关系（一个 twin 同形的改写让两条臂都保持绿，测试文件因此可以不动）；`packages/kairos/tests/**` 按 §5.3 只收 §4.1 那一批。两个分支文件（`branches/phase-spec.md` 与 `branches/plan.md`）的 `Claimed to pin` 一段里，**只有写 pin 写法的那几句**改成指向这两行，不各自再写一种写法；改哪几句**按句子点名**，不按词类枚举 —— 先把整段逐句点清，再动。
 
 `branches/phase-spec.md` 的那一段是五个句子单元加一个段末标注，其中**两句**写 pin 的写法：正面那句（`must cite a colocated pin by module path plus symbol name`）与否定面那句（`A line number is not a pin: it moves the day something above it moves, and it names no fact a reader can find unaided`）—— 后者是同一个事实的第二个家，而声明点已经带着同一句的压缩形；只改前者不碰后者，声明点收掉的那一句就还留在分支里。两句同批改成指向这两行的指针。
 
@@ -142,7 +151,7 @@ author: Claude Opus 5（编排者）
 
 - **引擎**：轮的上下文新增一格 `ROUND`，值取账本（本线待判轮次的序；`board` 已经印同一个数）。
 - **纪律**（评审帧固定文本，与 `Scope lock` 同段）：① 这是本线第 N 轮，第 1 轮意味着没有前序；② 前序轮次的 finding 与侧车决定在 `WORKSPACE_DIR` 下，**可以自行读** —— 它是**上下文**，不是本轮的输入契约（本轮要读什么仍只由轮的上下文指定）；③ 一条前序 `rejected` 是**先例不是命令**：可以重新提出，但必须写出这一次与那次处置的差；前序判过、本版未改且未被改动波及的字节，不必再判一遍。
-- **臂**：真派发两次同一行，第二次的 `ROUND` 等于第一次 + 1；且第一轮的值为 `1`。
+- **臂**：真派发两次同一行，第二次的 `ROUND` 等于第一次 + 1；且第一轮的值为 `1`。这条臂住**引擎包的黑盒 dispatch 套件** `packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts`，不住 `packages/kairos/tests/**` —— 那里今天没有任何 engine-CLI 派发，而 `precommit` 跑的是全量 kairos 套件，把一次真实派发放进去会让它依赖脏树。
 
 两条护栏写进同一段：前序载体是上下文不是输入（否则回到 #612 那条「作者把名字不对的文件当输入」）；`rejected` 不得当权威（否则「已审判面」会把一次错判固化成不可再碰的先例 —— 那是另一种绕道，且更难发现）。
 
@@ -194,7 +203,7 @@ author: Claude Opus 5（编排者）
 
 同样**不做门**（与 §3.3 同一裁定）：它判的是命令怎么写。
 
-落点：`cdd-plan#author-plan` 的 `Step checkable` 条目收紧成「含一条命令 + 该命令的失败形状」；声明元素 `Step checkable` 的 `valuePattern` 不动（零引擎差）。
+落点：`cdd-plan#author-plan` 的 `Step checkable` 条目收紧成「含一条命令 + 该命令的失败形状」；声明元素 `Step checkable` 的 `valuePattern` 不动（它属 §5.3 的判据表与机械面）。
 
 #### 3.8 落法集合 = spec 声明的集合
 
@@ -215,13 +224,24 @@ author: Claude Opus 5（编排者）
 
 这一条替换入口现判据里「行动者会造错东西」这一半的可终止性：那半句把**开放集合**定义成了 blocker 集（任何空格都算「会造错东西」），于是 blocker 条数只受读者耐心限制。新的分界问的是**行动者要做的事会不会因此不同**：一个过期的数、一句证据面上的错话不让两个人做不同的东西，落 warn；一条自相矛盾的规则让行动者无法判断该照哪一半做，落 blocker。判据的第二个半句（**谁**是行动者）保留，仍按面分开。
 
-被换掉的句子按 §2.5 点名，并各自留一条零出现臂：入口那一段的**三句** —— 框架句 `The criterion is therefore whether the finding changes what the next person decides:` 与它下面两条 tier bullet（`the person acting on this document would build the wrong thing` · `that person can resolve it correctly on their own`）。这三句在树上**已有一条既有臂要求它们必须在**：`packages/kairos/tests/self-review-obligations.test.ts` 的 `CALIBRATION_PARTS` 逐条 `toContain` 断言入口块里带这三个 fragment —— 只新建一个文件、不动那条清单，三句一退役，这条臂三条同时红。所以退役与臂**同批**：`CALIBRATION_PARTS` 里被退役的三个 fragment 换成入口收到的两个新等级句（`changes what the next person decides` 一并换掉），这是 §2.7 说的「同批改既有臂」，不是新增第二条同义的臂。两条可红断言 —— 三句在 `packages/kairos/skills/cdd-docs-review/SKILL.md` 里零出现、「这份文档会不会改变行动者要做的事」这一句在同一个文件里恰好出现一次 —— 与那条清单的修改落在**同一个既有文件**里，不新立文件，引擎面零新增（§5.3）。臂写在测试面、被断言的对象是随包正文的字节 —— 这正是 §2.5 要的形状：可红的零出现臂，而散文退役不算退役。
+落点收到的是**英文**三句（上面的中文定义是设计陈述，形状按 §1.1），字节如下：
+
+```
+The criterion is therefore whether the finding changes what the person acting on this document has to do:
+```
+
+```
+- `blocker` — it does: that person would have to build something different, or could not tell which half of a self-contradicting rule applies, and this round can say which.
+- `warn` — it does not: only what a reader believes is wrong, or the document leaves a choice that person can write into the artefact it governs.
+```
+
+被换掉的句子按 §2.5 点名，并各自留一条零出现臂：入口那一段的**三句** —— 框架句 `The criterion is therefore whether the finding changes what the next person decides:` 与它下面两条 tier bullet（`the person acting on this document would build the wrong thing` · `that person can resolve it correctly on their own`）。这三句在树上**已有一条既有臂要求它们必须在**：`packages/kairos/tests/self-review-obligations.test.ts` 的 `CALIBRATION_PARTS` 逐条 `toContain` 断言入口块里带这三个 fragment —— 只新建一个文件、不动那条清单，三句一退役，这条臂三条同时红。所以退役与臂**同批**：`CALIBRATION_PARTS` 里被退役的三个 fragment 换成上面三句英文各取一段 —— 分界句的 `changes what the person acting on this document has to do` · blocker 句的 `would have to build something different` · warn 句的 `only what a reader believes is wrong`（`changes what the next person decides` 一并换掉），这是 §2.7 说的「同批改既有臂」，不是新增第二条同义的臂。两条可红断言 —— 三句在 `packages/kairos/skills/cdd-docs-review/SKILL.md` 里零出现、分界句 `The criterion is therefore whether the finding changes what the person acting on this document has to do:` 在同一个文件里恰好出现一次（断言的是这句**英文**的字节，而不是上面那句中文描述）—— 与那条清单的修改落在**同一个既有文件**里，不新立文件，引擎面除 §5.3 那一处之外不动。臂写在测试面、被断言的对象是随包正文的字节 —— 这正是 §2.5 要的形状：可红的零出现臂，而散文退役不算退役。
 
 本相位在章程 `## Phase inventory` 的 P55 结论格上只写指向本节的一句（章程侧由编排者回填，§2.10）：同一个问题不再有第二个判据，下一次回归只改这一处。
 
 #### 4.2 形状写一次，行动者各点各的
 
-形状只在 `cdd-docs-review` 的入口写一次。四个 `branches/<type>.md` **已经各自有一句**行动者陈述（P54 落的：`overall` 是程序的主人 · `plan` 是派发者 · `phase-spec` 与 `single-spec` 是实施者），说的是这一面**谁**在行动、他会造错什么，本相位在这一面**零改动** —— 既不新增第二句，也不改那四句的措辞：严重度怎么判只在 §4.1 那一处说一次，四句因此不承载判据，只标行动者。文档面（照着它实施的人）拿到的是这张形状表。代码面的 tier 判据不在技能侧 —— 它住引擎的 `packages/cdd-engine/src/docs/judging/criteria.ts` 的 `CRITERIA_ROWS`，由 `SEVERITY_RUBRIC` 渲染进代码面评审 prompt；它判的是**另一个对象**：交付物与它声明的契约之间的差（消费者收到的字节、退出码或渲染与文档写下的相反），没有「两个实施者分叉」这个测试。那张表本相位不动，也不声称两个面同形、或已经说了同一件事 —— 把逼出来的判据搀进代码面，会改到这一相位唯一承诺零差的那一侧（§5.3 的零引擎差据此保住）。
+形状只在 `cdd-docs-review` 的入口写一次。四个 `branches/<type>.md` **已经各自有一句**行动者陈述（P54 落的：`overall` 是程序的主人 · `plan` 是派发者 · `phase-spec` 与 `single-spec` 是实施者），说的是这一面**谁**在行动、他会造错什么，本相位在这一面**零改动** —— 既不新增第二句，也不改那四句的措辞：严重度怎么判只在 §4.1 那一处说一次，四句因此不承载判据，只标行动者。文档面（照着它实施的人）拿到的是这张形状表。代码面的 tier 判据不在技能侧 —— 它住引擎的 `packages/cdd-engine/src/docs/judging/criteria.ts` 的 `CRITERIA_ROWS`，由 `SEVERITY_RUBRIC` 渲染进代码面评审 prompt；它判的是**另一个对象**：交付物与它声明的契约之间的差（消费者收到的字节、退出码或渲染与文档写下的相反），没有「两个实施者分叉」这个测试。那张表本相位不动，也不声称两个面同形、或已经说了同一件事 —— 把逼出来的判据搀进代码面，会越过 §5.3 划定的那一处引擎改动。
 
 #### 4.3 轮次不是任何一条判据的输入
 
@@ -241,7 +261,7 @@ author: Claude Opus 5（编排者）
 
 理由（实测）：七份旧样例侧车全程未被当作输入递过去，而每一轮 fix 都写了「按它落地」—— 是 fix 轮自己从磁盘找的；若某轮没找，落笔就会按 finding 自己的写法走。
 
-#### 5.2 「名字不对的同族文件不是输入」—— 作者面一句，引擎零改动
+#### 5.2 「名字不对的同族文件不是输入」—— 作者面一句，引擎侧不新增读数
 
 `INPUT_RULINGS` 递的是一份**散文 `.md` 的路径**（或 `none`）。P47 之后 `.json` 不是「另一种可接受的写法」，它**不是任何一种产物**：`run/ledger/artifacts.ts` 的 `TAILS` 只认 `.rulings.md`，注释明写 `.rulings.json` 在那里**无处声明**，于是它归不到 kind、归不到轮次，`board` 把它当 unattributed observation 印出来。
 
@@ -253,7 +273,13 @@ author: Claude Opus 5（编排者）
 ⇒ fix 轮自己去磁盘把 .json 找出来读（自取，而不是被递过去）
 ```
 
-修法只有一句作者面的话：**引擎说 `none` 就是没有；一个名字不对的同族文件不是输入，不要从磁盘自取。** 没有可报的东西 —— 它是残留，不是第二种写法；把它「报出来」等于让引擎去枚举自己从未印过的名字，而 P51 已经拒过同一形状（孤儿记录不判）。
+修法只有一句作者面的话，落点是**英文**，中文这一句是它的设计陈述：**引擎说 `none` 就是没有；一个名字不对的同族文件不是输入，不要从磁盘自取。** 落点收到的那一句英文是：
+
+```
+When the engine prints `none`, there is nothing to land: a sibling file whose name is not the one printed is not an input, never fetch it from disk yourself.
+```
+
+没有可报的东西 —— 它是残留，不是第二种写法；把它「报出来」等于让引擎去枚举自己从未印过的名字，而 P51 已经拒过同一形状（孤儿记录不判）。
 
 落点：与 §5.1 同一处 —— 三份编排技能的 `Ruling Landing` 行，**作者面**，不是评审面：评审帧不带 `INPUT_RULINGS`，钉在那里的一句永远看不到这个事实。
 
@@ -263,9 +289,9 @@ author: Claude Opus 5（编排者）
 
 本相位的义务绝大部分落在随包正文里，但**不是零引擎改动** —— §2.11 要在轮的上下文里新增一格 `ROUND`，那住在引擎的轮上下文装配与评审帧的固定文本里，并因此抬一次 `PROMPT_VERSION`。所以零差的范围不是 `packages/cdd-engine/src/**`，而是：
 
-- **这一处改动**：轮的上下文一格（`producer` + 锚）+ 评审帧固定文本三句 + `PROMPT_VERSION` + 一条臂（真派发两次，`ROUND` 递增）。
-- **判据表与机械面一字不动**：`docs/judging/criteria.ts` 的 `SEVERITY_RUBRIC`、骨架元素、契约面、门（preflight / postflight）都不动。
-- `packages/kairos/tests/**` 收 §4.1 那一批（三句的零出现断言与分界句的恰好一次断言）与 §2.11 的那条臂的 `ROUND` 断言；`CALIBRATION_PARTS` 按 §4.1 同批改两行。
+- **这一处改动**：轮的上下文一格（`producer` + 锚）+ 评审帧固定文本三句 + `PROMPT_VERSION` 与它的封条 + 一条臂（真派发两次，`ROUND` 递增，住 `packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts`）。抬版本是**两处同批**：`PROMPT_VERSION` 一抬，`packages/cdd-engine/src/surface/render/__tests__/render.test.ts#BAND_CONTRACT_SEALS` 的封条必须按新版本重封 —— 那个摘要哈希六条 review band 的 `fixed` / `returning` / `layout`，`ROUND` 那一格动 `layout`、帧文本三句动 `fixed`，摘要因此必变，而树上既有那条封条臂（`seals each band contract's bytes to the version that declares it`）要求新版本号下有一条新封条。这是 §2.7 的「同批改既有臂」，不是新增一条臂。
+- **判据表与机械面一字不动**：`docs/judging/criteria.ts` 的 `SEVERITY_RUBRIC`、骨架元素、契约面、`preflight` 与 `postflight` 门都不动。
+- `packages/kairos/tests/**` 只收 §4.1 那一批（三句的零出现断言与分界句英文的恰好一次断言）与同批改的 `CALIBRATION_PARTS` 条目。**§2.11 的 `ROUND` 臂不在这里**：真派发的黑盒面在引擎包的 `__tests__`，而 `precommit` 只跑引擎套件里点名的 guard 文件，其余黑盒派发放给 CI 或干净树。
 
 ### Acceptance criteria
 
@@ -273,24 +299,24 @@ author: Claude Opus 5（编排者）
 - `§1.2 的单位` — 矩阵的每一格里，印出的字节写明单位，且每个取值都在闭集（`轮` · `段` · `计数` · `身份` · `集合成员`）之内；证据面 = `cdd-spec-writer#author-spec` 的矩阵句（本相位新增，那句英文自带闭集五成员 `runs` · `segments` · `counts` · `identities` · `set members`），外加 `branches/phase-spec.md` 的 `whole-doc self-read` 与 `branches/overall.md` 的 `inventory` 的逐格问的第三读。
 - `§1.3 的位次` — 矩阵每一行有**行级注记**（行首那一段）写位次，两种写法各有着落：逐行写法写前驱与后继（首族写「（首）」、末族写「（末）」、中间族前驱与后继，端点必须有字节），全序写法由那一句全序覆盖端点、逐行不再写；位次不占数据列；端点字节在同一句英文的位次从句里，§1.3 只解释它、不另立一处；证据面 = `cdd-spec-writer#author-spec` 的矩阵句里的位次从句（本相位新增，与 §1.2 同一句英文），外加两个节点逐格问的第四读；不新增节点（`branches/*.md` 的 `^### ` 行集合不变）。
 - `§1.4 的「真正印出」那一读` — 逐格问的第二读在位：一格写 `—` / `n/a` 这类占位符、或把这一档印得出来的格写成「不印」，在报告里作为一条缺陷出现；证据面 = 两个节点 `Exit` 各自并列的两对数（新的一对是定义过的格与四读全过的格；`inventory` 那一侧与「Done 行 / 闭合相位」那一对并列，两对数不掺成一对），四读与这一对数在同一句里实现，不另起一个单侧结论。
-- `§2 十条的落点` — §2 的十条各有一处落点：`reading evaluation` 的 `Exit`（§2.1）· `whole-doc self-read` 的 `Do` 与 `Exit`（§2.2：问句进 `Do`，那一对计数进 `Exit`）· `carrier sweep` 的 `Exit`（§2.3）· 两份作者技能的 `- **pin** —` 两行（§2.4；一条规则覆盖 pin · 闭集 · 先决条件，前缀仍是 `pin`，改后两行仍逐字节相同、`pin` 行仍只命名 `line-coordinate`）· `resolution check`（§2.5）· `carrier sweep`（§2.6）· `resolution check`（§2.7）· `whole-doc self-read`（§2.8）· `whole-doc self-read` 与 `inventory`（§2.9）· 两份作者技能的写摘要那句话（§2.10）；同一义务不在两个家里各写一份写法。§2 的十条里有九条各带一对新数，落在**五个** `Exit` 节点上（逐格问同时落 `whole-doc self-read` 与 `inventory`，§2.9 两侧各一对；§2.10 不带新数 —— 它落两份作者技能各一句与一条验收行，评审侧没有读数），按节点写实数：`reading evaluation` 一对（§2.1）· `whole-doc self-read` 四对（§1.4 逐格 · §2.2 · §2.8 · §2.9）· `carrier sweep` 两对（§2.3 · §2.6）· `resolution check` 两对（§2.5 · §2.7）· `inventory` 两对（§1.4 · §2.9）；每个节点把属于它的那一对或几对并列进去，不另起一个单侧结论：逐格问报定义过的格与四读全过的格（§1.4）· 边界读数报文档点名的规则数与其中五个边界输入上都有结论的规则数（§2.1：头四格取自 `domain-before-rule`，第五格是并列键）· 一个词一种用法报本版正文里定义过的词与符号数与报过「一处定义 + 一种用法」的词与符号数（§2.2；历史行是历史陈述，不计）· 字段承载其意报点名的载体与判过其字段承载该意的载体（§2.3）· 退役零出现臂报退役项与有可红零出现臂的退役项（§2.5）· 读树报点名树上机制的句子与带着它读到的形状的句子（§2.6）· 查臂报要求新增可红断言的验收项与点名既有臂的验收项（§2.7）· 禁区报禁令与作用域闭合或派生的禁令（§2.8）· 一个读数一个家报文档间共用的测量数与只在一处写数、其余指向它的测量数（§2.9）；两个分支文件的 `Claimed to pin` 只把写 pin 写法的那几句改成指针（`branches/phase-spec.md` 那一段里有两句：正面那句与「A line number is not a pin」那句；`branches/plan.md` 那一段是第一句与第三句 —— 第一句给写法、第三句含从句与否定面，两句整句改成指针、否定面随声明点收走，第二句是执行句不在这一批里），同一段无 pin 即 finding 的执行句、计数规则、naming-the-guard 那句与两段各自的 `Binds to:` 原样留在分支里；`branches/phase-spec.md` 的 `Present tense is refused` 一节不动，`branches/plan.md` 的那一节只补 §2.6 要求的那半句。
-- `§2.11 的 ROUND 格与它的臂` — 轮的上下文里 `ROUND` 一格在位，值等于本线待判轮次的序（第一轮为 `1`）；一条臂真派发两次同一行，第二次的 `ROUND` = 第一次 + 1；评审帧固定文本同时带三句（第 N 轮 · 前序载体可自行读 · `rejected` 是先例不是命令），三句各在一处、不重复；证据面 = `packages/kairos/tests/**` 里该臂的断言与帧文本的那三句。
+- `§2 每一条的落点` — §2 的每一条各有一处落点：`reading evaluation` 的 `Exit`（§2.1）· `whole-doc self-read` 的 `Do` 与 `Exit`（§2.2：问句进 `Do`，那一对计数进 `Exit`）· `carrier sweep` 的 `Exit`（§2.3）· 两份作者技能的 `- **pin** —` 两行（§2.4；一条规则覆盖 pin · 闭集 · 先决条件，前缀仍是 `pin`，改后两行仍逐字节相同、`pin` 行仍只命名 `line-coordinate`）· `resolution check`（§2.5）· `carrier sweep`（§2.6）· `resolution check`（§2.7）· `whole-doc self-read`（§2.8）· `whole-doc self-read` 与 `inventory`（§2.9）· 两份作者技能的写摘要那句话（§2.10）· 引擎的轮上下文装配与评审帧固定文本（§2.11）；同一义务不在两个家里各写一份写法。带一对新数的条目落在**五个** `Exit` 节点上（逐格问同时落 `whole-doc self-read` 与 `inventory`，§2.9 两侧各一对；§2.10 不带新数 —— 它落两份作者技能各一句与一条验收行，评审侧没有读数；§2.11 也不带计数对 —— 它判的是轮的身份，不是文档的一条读数），按节点写实数：`reading evaluation` 一对（§2.1）· `whole-doc self-read` 四对（§1.4 逐格 · §2.2 · §2.8 · §2.9）· `carrier sweep` 两对（§2.3 · §2.6）· `resolution check` 两对（§2.5 · §2.7）· `inventory` 两对（§1.4 · §2.9）；每个节点把属于它的那一对或几对并列进去，不另起一个单侧结论：逐格问报定义过的格与四读全过的格（§1.4）· 边界读数报文档点名的规则数与其中五个边界输入上都有结论的规则数（§2.1：头四格取自 `domain-before-rule`，第五格是并列键）· 一个词一种用法报本版正文里定义过的词与符号数与报过「一处定义 + 一种用法」的词与符号数（§2.2；历史行是历史陈述，不计）· 字段承载其意报点名的载体与判过其字段承载该意的载体（§2.3）· 退役零出现臂报退役项与有可红零出现臂的退役项（§2.5）· 读树报点名树上机制的句子与带着它读到的形状的句子（§2.6）· 查臂报要求新增可红断言的验收项与点名既有臂的验收项（§2.7）· 禁区报禁令与作用域闭合或派生的禁令（§2.8）· 一个读数一个家报文档间共用的测量数与只在一处写数、其余指向它的测量数（§2.9）；两个分支文件的 `Claimed to pin` 只把写 pin 写法的那几句改成指针（`branches/phase-spec.md` 那一段里有两句：正面那句与「A line number is not a pin」那句；`branches/plan.md` 那一段是第一句与第三句 —— 第一句给写法、第三句含从句与否定面，两句整句改成指针、否定面随声明点收走，第二句是执行句不在这一批里），同一段无 pin 即 finding 的执行句、计数规则、naming-the-guard 那句与两段各自的 `Binds to:` 原样留在分支里；`branches/phase-spec.md` 的 `Present tense is refused` 一节不动，`branches/plan.md` 的那一节只补 §2.6 要求的那半句。
+- `§2.11 的 ROUND 格与它的臂` — 轮的上下文里 `ROUND` 一格在位，值等于本线待判轮次的序（第一轮为 `1`）；一条臂真派发两次同一行，第二次的 `ROUND` = 第一次 + 1，这条臂住 `packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts`（引擎包的黑盒派发面，不在 `packages/kairos/tests/**`）；`packages/cdd-engine/src/surface/render/__tests__/render.test.ts#BAND_CONTRACT_SEALS` 在新 `PROMPT_VERSION` 下有一条按新摘要重封的封条，既有那条封条臂为绿；评审帧固定文本同时带三句（第 N 轮 · 前序载体可自行读 · `rejected` 是先例不是命令），三句各在一处、不重复；`§2.11` 不带计数对 —— 它判的是轮的身份，不是文档的一条读数；证据面 = 该臂的断言、那条封条与帧文本的那三句。
 - `§2.6 的落点与它的形状` — §2.6 是 `Present tense is refused` 那一块的推论，不新增节点、不新立第二个问：规格与计划里，每一句点名树上机制（测试 · 臂 · 判据表 · 渲染文案 · 后缀 · 路径）的句子都带一处锚（路径加符号）加一句必须成立的条件，读到的形状（它读哪些行、断言什么）落在本轮 report 的枚举里作证据；反向的措辞「树上没有 X」在 X 已在树上时零命中；两半各有自己的落点 —— 规格侧 = `branches/phase-spec.md` 的 `carrier sweep` `Exit` 那一对新数（那个节点由那一块自己的 `Binds to` 已经绑定），计划侧 = `branches/plan.md` 的 `Present tense is refused` 那一块（它 `Binds to: marker sweep`，没有 `carrier sweep` 节点）的正文补同一半句；两半都不新增节点。
 - `§2.7 的落点` — 每一条要求新增可红断言的验收行都点名它判的机制与它不复述的既有臂；该机制已有臂时，「要新写一条臂」这类措辞零出现，而验收行指向既有臂（`<path>` 加臂号或符号）；本相位自己的两个样本是 §5.1（验收指向 `packages/kairos/tests/skill-surface-consistency.test.ts` 的 ⑯，不新增臂）与 §4.1（退役三句同批改 `packages/kairos/tests/self-review-obligations.test.ts` 的 `CALIBRATION_PARTS`，不新建同义的臂）。
 - `§2.8 的落点` — `轮次不是输入` 那一条的禁区由三句闭合：禁区（`packages/kairos/skills/**` 的随包正文 + `packages/cdd-engine/src/**` 的判据文本）· `docs/kairos/**` 下本相位的规格、章程与记录不在禁区内（它们是记录）· 规格引用该措辞时不在禁区内；三句缺一句即为一条 finding，而它判的是自己的作者。
 - `§2.9 的落点` — 同一个测量只在一处写数：逐轮的 findings 与 blocker 只以 `docs/kairos/records/p55.md` 的 `## 规格线的逐轮计数` 那一张表为准，A 类的占比与归零边界只以同一记录的 `### 起因一` 的类表与附注为准（两件事各有各的家，措辞不可互换），计划面那一批数只在 §3 写一次（章程的 P55 issue 行与记录的 `### 起因二` 指向它），规格 §1.1 与章程的 P55 行指向各自的家、不另写一个边界，也不在规格里重写任何一个数；两处措辞不同即为一条 finding；落点 = `whole-doc self-read` 与 `inventory` 各一对新数（文档间共用的测量数 / 只在一处写数的测量数）。
-- `§2.10 的落点` — 摘要式文档只指向、不转述：章程 `## Phase inventory` 的 P55 结论格与 `docs/kairos/records/p55.md` 的 `## 判据` 清单不含判据句，只含指向规格 `§N` 的指针（§2.10；记录侧由编排者回填）；`cdd-spec-writer#author-spec` 与 `cdd-plan#author-plan` 各有一句把摘要写成指针；复述当轮判据的旧句仍按 §2.2 作历史陈述放行，不记为 finding。
+- `§2.10 的落点` — 摘要式文档只指向、不转述：章程 `## Phase inventory` 的 P55 结论格与 `docs/kairos/records/p55.md` 的 `## 判据` 清单不含判据句，只含指向规格 `§N` 的指针（§2.10；章程与记录两侧都由编排者回填，本相位不写这两处）；`cdd-spec-writer#author-spec` 与 `cdd-plan#author-plan` 各有一句把摘要写成指针；复述当轮判据的旧句仍按 §2.2 作历史陈述放行，不记为 finding。
 - `§3.1 的落点` — `cdd-plan#author-plan` 正文里有一条不变式，四个从句各可判：① 一条读数报出的每一个命中，都在拥有它的任务的 `Files` 里；② `Steps` 与 `Acceptance` 引同一条读数时用同一个写法；③ 两条读数不许合并；④ 一条读数不许混两个面。四问缺一句，这一行就只判到第一问。
 - `§3.2 的落点` — `cdd-plan#author-plan` 的 `Citations` bullet 下写「`Files` 点了而没有任何读数判它的，视为该任务未完成」（不新开 bullet、不新增小节标题；`Files granularity` 与 `Task sizing` 两条不动），`branches/plan.md` 的 `write-surface sweep` 有同一问。
 - `§3.3 的路径自查` — `Files` 的五个动词各有自己的一句、不共用一句：`Modify:` 命中 · `Create:` 不命中 · `Delete:` 命中 · `Test:` 命中 · `Other:` 自带归类理由并同样过一遍存在性；五句在 `author-plan` 正文里以一条**命令**陈述，且带该命令的失败形状（`git ls-files <path>` 的命中数）。
 - `§3.4 的落点` — `cdd-plan#author-plan` 的任务字段条目里有一句可判的话：同一波的两个任务不得共写一个文件；冲突时收窄写面，不移动依赖（任务块的 `DependsOn` 一行不变）。
 - `§3.5 的落点` — 同一处另有一句：一条读数不许要求后序波先完成，依赖后序交付的那部分改写成「本任务能判的那部分 + 一句明写的预期红」。
 - `§3.6 的落点` — 同一处把「零改动」的 `Acceptance` 写成条件句：`git diff --stat … -- <path>` 为空并点名路径；一个数、一个 diff 都是工具回答的事实，不由散文叙述。
-- `§3.7 的落点` — `cdd-plan#author-plan` 的 `Step checkable` 条目收紧成「含一条命令 + 该命令的失败形状」（声明零命中的读数检查退出码：`rg` 在路径不存在时 stdout 为空而 exit 2、无命中时 exit 1），而声明元素 `Step checkable` 的 `valuePattern` 一字不动（零引擎差）。
+- `§3.7 的落点` — `cdd-plan#author-plan` 的 `Step checkable` 条目收紧成「含一条命令 + 该命令的失败形状」（声明零命中的读数检查退出码：`rg` 在路径不存在时 stdout 为空而 exit 2、无命中时 exit 1），而声明元素 `Step checkable` 的 `valuePattern` 一字不动（它属 §5.3 的判据表与机械面）。
 - `§3.8 的落点` — `branches/plan.md` 的 `spec-literal sweep` 有一问：这份计划用的落法集合，是否恰好等于 spec 声明的那个集合。
-- `§4 严重度的形状` — §4.1 的严重度分界问题（这份文档会不会改变行动者要做的事）在 `cdd-docs-review` 的入口出现一次；入口那一段被替换的三句零出现（框架句 `The criterion is therefore whether the finding changes what the next person decides:` · `the person acting on this document would build the wrong thing` · `that person can resolve it correctly on their own`），这两条断言与 `CALIBRATION_PARTS` 的修改同批落在**既有的** `packages/kairos/tests/self-review-obligations.test.ts` 里（不新立文件；退役的三个 fragment 换成入口收到的分界句与两个等级句，本相位改这一条既有臂、不新建同义的臂，§2.7），`packages/cdd-engine/src/**` 下不新增任何臂；四个分支文件各自的行动者陈述保持原样（它已经在树上，本相位在这一面零改动），不出现第二份形状；引擎的 `SEVERITY_RUBRIC` 一字不动。
+- `§4 严重度的形状` — §4.1 的分界句 `The criterion is therefore whether the finding changes what the person acting on this document has to do:` 在 `cdd-docs-review` 的入口出现一次（判的是这句**英文**的字节；上面那句中文是 §4.1 的设计陈述，不落进随包正文）；入口那一段被替换的三句零出现（框架句 `The criterion is therefore whether the finding changes what the next person decides:` · `the person acting on this document would build the wrong thing` · `that person can resolve it correctly on their own`），这两条断言与 `CALIBRATION_PARTS` 的修改同批落在**既有的** `packages/kairos/tests/self-review-obligations.test.ts` 里（不新立文件；退役的三个 fragment 换成 §4.1 给的那三句英文各取一段 —— 分界句 · blocker 句 · warn 句 —— 本相位改这一条既有臂、不新建同义的臂，§2.7），`packages/cdd-engine/src/**` 下不新增任何臂；四个分支文件各自的行动者陈述保持原样（它已经在树上，本相位在这一面零改动），不出现第二份形状；引擎的 `SEVERITY_RUBRIC` 一字不动。
 - `§5.1 的落点` — 三份编排技能（`cdd-spec-writer` · `cdd-plan` · `cdd-dev`）的 `Ruling Landing` 行同批改成同一个可复制的写法（照 `next:` 印出的路径逐字复制，不推导），改后仍逐字相同，且正文里零侧车文件名的后缀字面；这条逐字相同由**既有的** ⑯（`packages/kairos/tests/skill-surface-consistency.test.ts`，取三行正文格断言相等）守，本相位不新增臂；同一文件的 ⑰ 仍绿（侧车文件名字面在随包正文里零出现）。
-- `§5.2 的作者面一句` — 「引擎说 `none` 就是没有；一个名字不对的同族文件不是输入」出现在与 §5.1 同一处（三份编排技能的 `Ruling Landing`），不出现在 `cdd-docs-review` 的任何节点；`packages/cdd-engine/src/run/dispatch/values.ts` 与 `packages/cdd-engine/src/surface/render/templates.ts` 的 `INPUT_RULINGS` 一字不动（`git diff` 为空）。
+- `§5.2 的作者面一句` — §5.2 的那一句**英文**出现在与 §5.1 同一处（三份编排技能的 `Ruling Landing`），不出现在 `cdd-docs-review` 的任何节点 —— 断言它时判的是那句英文的字节：以 `When the engine prints` 开头，且 `nothing to land` 与 `a sibling file whose name is not the one printed` 两处都在；`packages/cdd-engine/src/run/dispatch/values.ts` 与 `packages/cdd-engine/src/surface/render/templates.ts` 的 `INPUT_RULINGS` 一字不动（`git diff` 为空）。
 - `不新增节点` — `branches/*.md` 的 `^### ` 行集合不变、新增 `### ` 行数为零（一条 `git diff` 形状即可判）；义务只进既有节点的 `Do` / `Exit`。
 - `轮次不是输入` — 没有任何一条新判据的输入是轮次；禁令的禁区由派生给出，不靠枚举：`packages/kairos/skills/**` 的随包正文与 `packages/cdd-engine/src/**` 的判据文本里，「N 轮之后」或等价措辞零命中；`docs/kairos/**` 下本相位自己的规格、章程与记录**不在**禁区内（它们是这一条要记录的东西），规格引用该措辞时同样不在禁区内 —— 一份文档必须能引用它要禁的那句。
 - `零引擎内部名` — `packages/kairos/skills/**` 的正文里零引擎内部名（`grep-sweep-regression` 已有此臂，本相位不得让它红）。
@@ -310,7 +336,9 @@ author: Claude Opus 5（编排者）
 - 随包正文（`packages/kairos/skills/**`）英文为主，且**零引擎内部名**（既有 `grep-sweep-regression` 臂）。
 - 内仓记录（`docs/kairos/**`）中文。
 - 一切机械臂只度量引擎对**自有 fixture** 的行为（D101）；`docs/kairos/**` 不进测试断言。
-- 本相位不新增骨架元素，不改契约面，不动任何渲染文案（**含 `PROMPT_VERSION`**），**不动 `packages/cdd-engine/src/**`**（§5.3）。
+- 本相位不新增骨架元素，不改契约面；判据表与机械面（`docs/judging/criteria.ts` 的判据表 · 骨架 · 契约 · `preflight` 与 `postflight` 门）一字不动。
+- 本相位唯一的一处引擎改动是 §5.3 列的那一处（轮的上下文一格 + 评审帧固定文本三句 + `PROMPT_VERSION` 随它抬一次 + 那一条臂）；那一处之外，`packages/cdd-engine/src/**` 不动。
+- 散落在别处的「零引擎差」引用一律指向 §5.3，不各写一句。
 - 不新增任何技能小节标题：义务写进既有节点的 `Do` / `Exit`，`skill-anatomy` 的注册表不新增行（分支侧新增节点的判面在验收，不在那条臂上 —— 它只扫 `SKILL.md`）。
 - 每条机械臂的红面必须「今天绿、坏则红」；一条臂若能用手工字面量满足，它没在测那个机制。
 
@@ -331,3 +359,4 @@ author: Claude Opus 5（编排者）
 | v0.11 | 2026-12-06 | 评审 9 的八条全接（3 blocker · 5 warn）：引文定义义务、不传递字节 —— §1.1 的落点改成随包正文收到一句英文（五件事逐项落在句里），中文原句退成设计陈述，三条验收行的证据面改成「那句英文逐项携带五件事」的阅读结论而不是字节相等；§4.1 的退役三句各配一条零出现断言、写在 `packages/kairos/tests/**`，§5.3 据此把零差的范围收在 `packages/cdd-engine/src/**`；§2.2 把变更历史行与记录里的旧语句定为历史陈述（例外写在规则里），判面只读本版正文；逐轮计数收成一处口径 —— 记录 `## 规格线的逐轮计数` 那一张表，`### 起因一` 的叙述不是第二个家；§1.3 的端点与「一句全序」两种写法各有着落；§2.1 取 `domain-before-rule` 的四格再加第五格并列键；§2.2 的落点写明问句进 `Do`、计数进 `Exit`；§3.2 的落点改指 `author-plan` 的 `Citations` bullet。 | Claude（编排者 · 2026-12-06） |
 | v0.12 | 2026-12-06 | 评审 10 的十条全接（2 blocker · 8 warn），并落第五面：**乘积有了派生定义** —— 一份文档为某一套产物声明的那张表，文档里有几张就几个乘积，规则按表逐张适用；§1.4 因此点名章程的四张表（决策索引 · issue 登记 · 相位登记 · 变更历史），点名 `## Phase inventory` 而其余三张同规则逐张判、不因未点名免判，章程侧的数按表分开出；**退役与臂同批** —— §4.1 那三句在 `packages/kairos/tests/self-review-obligations.test.ts` 的 `CALIBRATION_PARTS` 里被要求必须在，于是退役同批换掉那三个 fragment（§2.7 的同批改既有臂，不新立文件、不新建同义的臂），两条零出现断言落在同一文件里，§5.3 与验收行点名该文件；**一个读数一个家落到两件事上** —— 逐轮 findings 与 blocker 以记录的逐轮计数表为家，A 类的占比与归零边界以 `### 起因一` 的类表与附注为家，计划面那一批数只在 §3 写一次（章程 issue 行与记录 `### 起因二` 指向它），§1.1 与 §2.9 的措辞随之分开；§2.2 的例外收窄成「当轮判据的旧句是历史，当前判据条目不是」；新增 **§2.10 摘要式文档只指向、不转述**（章程结论格与记录判据清单只写「见规格 §N」），落点是两份作者技能各一句加一条验收行；§4.1 的「两档」改称**两个等级**，`档` 只指读数分档，章程结论格只指向本节；`branches/plan.md` 那一段按句子点清（第一句给写法 · 第三句含从句与否定面，第二句是执行句），两句整句改成指针、否定面随声明点收走；§1.2 与 §1.3 的两个轮数带上它的线（P54 规格线）。 | Claude（编排者 · 2026-12-06） |
 | v0.13 | 2026-12-06 | 新增 §2.11（轮次的上下文由 round context 给，不靠 report 账本：`ROUND` 一格 + 三句纪律 + 一条臂 + 两条护栏）；§5.3 改口 —— 本相位**不是**零引擎改动，唯一改动是那一格与帧文本（判据表与机械面仍一字不动）；验收补 `§2.11` 一行。 | Claude（编排者 · 2026-12-06） |
+| v0.14 | 2026-12-06 | 评审 11 的十一条全接（3 blocker · 8 warn），`rejected 0`，其中三条 blocker 是 v0.13 自己带出来的：`## Constraints` 第 4 条按 §5.3 改成三句（判据表与机械面一字不动 · 唯一一处引擎改动 · 其余「零引擎差」引用一律指向 §5.3），§4.2 / §3.7 / §2.4 的旧话同批改指；§5.3 的穷举补上抬版本必然连带的 `BAND_CONTRACT_SEALS` 重封，并写明抬版本 = 版本常量 + 它的摘要两处同批；§4.1 的三句与 §5.2 的一句给出落点收到的**英文**字节，并写明它替掉的三个 `CALIBRATION_PARTS` fragment，两行验收改成断言英文而不是中文句子；§2 的条数不再写数（改「每一条」并补上 §2.11 的落点），§2.11 不带计数对写进它自己那一行；§2.11 的臂改住引擎包的黑盒 dispatch 套件（`precommit` 与 kairos 套件今天都不派发 engine CLI），§5.3 与验收同步；§1.4 的维度映射改成四种组合穷尽的一张表，带位次与按列单位。章程与记录的四处回填由编排者落，本行只记引用。 | Claude（编排者 · 2026-12-06） |

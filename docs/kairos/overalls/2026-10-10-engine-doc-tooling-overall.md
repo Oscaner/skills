@@ -12,7 +12,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 **Overall approval is not equivalent to any phase started（GATE）**——各 phase 串行执行，顺序 = **注册序，除依赖格明确写出重排者**：重排须由该相位的 `Dependency` 格写出理由。全部引擎改动实现于现行 `src/` 树。
 
-**v6.0 是一次重写。** 此前五十五个相位的规格、计划与记录自本版起退役 —— 需要时从删除提交取（`git log --diff-filter=D -- docs/kairos`）。**退役的判据是「没有活读者」，不是「已经旧了」**：每一份被删文件的内容今天都在别处有家 —— 契约面在本文件，发布面在 `packages/kairos/skills/`，纪律面在 `AGENTS.md` 与 `.changeset/README.md`。一条判据同时也是删除的举证义务：**说不出「它里面哪一句话在别处找不到」的文件不删。**
+**v6.0 是一次重写。** 此前五十五个相位的规格、计划与记录自本版起退役（它们全部已闭合；唯一的进行中相位是 P56，注册未开工） —— 需要时从删除提交取（`git log --diff-filter=D -- docs/kairos`）。**退役的判据是「没有活读者」，不是「已经旧了」**：每一份被删文件的内容今天都在别处有家 —— 契约面在本文件，发布面在 `packages/kairos/skills/`，纪律面在 `AGENTS.md` 与 `.changeset/README.md`。一条判据同时也是删除的举证义务：**说不出「它里面哪一句话在别处找不到」的文件不删。**
 
 **决策与纪律的活家是 `AGENTS.md` 与 `.changeset/README.md`**，本文件不另存一份。
 
@@ -56,7 +56,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Issue | 起因 |
 |---|---|---|
-| — | — | 无未闭合 issue。历史登记（#459 · #520 · #535 · #556 · #559 · #583 等）随 v6.0 退役，它们指向的文档见 `## Change history` 的 v6.0 行。 |
+| P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。五处消费面同批改口；级别按 D74 仍判 minor。**注册未开工** —— 五十五个相位的历史文档已随 v6.0 退役，改名只需改活面。 |
 
 ## Phase inventory
 
@@ -64,7 +64,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
-| — | — | 无进行中的相位 —— 五十五个相位已全部闭合，其文档随 v6.0 退役 | — | — | — | — |
+| P56 | overall → charter 改名（词与路径同批 · 一条历史一个家 · expand–contract 在字面 union 上的落法） | 注册未开工：同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口。 | [Pending] | [Pending] | — | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
 
 ## Boundary rules
 

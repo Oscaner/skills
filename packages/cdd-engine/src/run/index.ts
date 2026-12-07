@@ -35,10 +35,13 @@
 // (the same one the capsule's summary line calls — a board token that re-composed it would be
 // the second home), and the `Handoff` findings projection (the round read-back's own). The
 // board's own value assembly lives here too: it turns the ledger's reads into the cells a
-// render face connects, and it reaches a document's declared facts and a charter's phases
-// through the INJECTED `BoardReads` seam, never by reading a file itself.
+// render face connects, and it reaches a document's declared facts, a charter's phase
+// documents, its registration table and the document index's completeness through the
+// INJECTED `BoardReads` seam, never by reading a file itself. Two facts pair a phase document
+// with a registration row — the row's `#` cell and the slug's ordinal — and the ordinal is the
+// ONLY key: a cell's file name feeds the `missing` reading and never a pairing.
 
-import { regradeNote } from "../docs/judging/criteria.ts";
+import { regradeNote, reviewKindOf } from "../docs/judging/criteria.ts";
 import type { RepoPath } from "../env/paths/root.ts";
 import type { LineRowRefusal } from "./advance/drift-station.ts";
 import type {
@@ -73,6 +76,8 @@ import {
   Ledger,
   type LedgerDocument,
   type LedgerOptions,
+  type NodeRound,
+  type RoundFamily,
   type RoundRecord,
   type WaveLine,
 } from "./ledger/ledger.ts";
@@ -263,7 +268,9 @@ export type {
   DocLine,
   Drift,
   LedgerDocument,
+  NodeRound,
   ReviewedIdentity,
+  RoundFamily,
   RoundRecord,
   WaveLine,
 };
@@ -290,25 +297,58 @@ export type FactReads = Pick<
   | "orphanHandoffs"
 >;
 
-/** One round, as a board line's token reads it: the record's own identity and judgement
- *  plus the three cells the token appends — the graded findings count (`+N`), the downgrade
- *  note, and the child's own notes. Every cell is a READ VALUE the ledger produced; the
- *  token's bytes belong to the render face. */
+/** One round, as a board line's token reads it: the record's own identity and judgement plus
+ *  the cells the table's columns read — the graded findings count, the blocking state, the
+ *  blocking findings themselves, the downgrade note and the child's own notes. Every cell is a
+ *  READ VALUE the ledger produced; the token's bytes belong to the render face. */
 export interface BoardRound {
   readonly op: RoundRecord["op"];
   readonly cycle: number;
   readonly attempt: number;
-  /** Whether the round completed its target action — the judgement glyph's pick. */
+  /** Whether the round completed its target action. */
   readonly passed: boolean;
-  /** The graded findings the round's carrier carries (never its contract violations). */
-  readonly findings: number;
+  /** The graded findings the round's carrier carries (never its contract violations), or the
+   *  fact that the carrier could not be read at all — two conclusions, two cells (`?` / `0`). */
+  readonly findings: FindingCount;
+  /** The blocking state of THIS round — the four branches of the `blockers` column, one per
+   *  byte it can print for a round that exists. */
+  readonly blockers: BlockerState;
+  /** The blocking findings, projected in the carrier's own order, at most three — the
+   *  continuation rows a `stuck:` line shows. */
+  readonly blockerRows: readonly BlockerRow[];
   /** The downgrade note this round owes, composed by the criteria slice's ONE composer. */
   readonly regrade?: string;
   /** The child's own notes, as the carrier declared them. */
   readonly notes: readonly string[];
 }
 
-/** One document line's header facts — the cells the row prints beside its label. */
+/** One findings count as a column reads it: a number the carrier states, or the fact that the
+ *  carrier could not be read. `0` is the first shape's zero, never this second one. */
+export type FindingCount =
+  | { readonly kind: "count"; readonly n: number }
+  | { readonly kind: "unreadable" };
+
+/** One round's blocking state — four of the five bytes the `blockers` column can print (the
+ *  fifth, `—`, belongs to a row with no round at all, so no round carries it). `count` holds
+ *  only when the round really blocks, so its `n` is never below one. */
+export type BlockerState =
+  | { readonly kind: "count"; readonly n: number }
+  | { readonly kind: "held" }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "clear" };
+
+/** One blocking finding as a continuation row reads it — the carrier's own three cells, each
+ *  omitted when the child wrote none. */
+export interface BlockerRow {
+  readonly section?: string;
+  readonly line?: number;
+  readonly summary?: string;
+}
+
+/** One document line's header facts — the cells the row prints beside its label. The
+ *  document's own `status:` is NOT one of them: a document line prints what the register says
+ *  (its version), never a second reading of 「where is it」 — that question belongs to the wave
+ *  line's progress symbol and the branch line's closure. */
 export interface BoardDoc {
   /** The document's name (its path's last segment). */
   readonly name: string;
@@ -316,8 +356,6 @@ export interface BoardDoc {
    *  head's declared `version:` answers only when the register carries no version row, and
    *  the cell is null when neither does. Derived at read time, never a stored second copy. */
   readonly version: string | null;
-  /** The declared `status:`, or null when the document states none. */
-  readonly status: string | null;
   /** The declared `title:`, or null — the program board's phase annotation. */
   readonly title: string | null;
 }
@@ -329,16 +367,166 @@ export interface BoardPhaseCell {
   readonly rounds: readonly BoardRound[];
 }
 
+/** One phase cell's reading — the three conclusions a charter registration cell holds, as a
+ *  WORD: the document is registered Done, the step is not closed yet (`[Pending]`), or the
+ *  cell could not be read. The glyphs these words print belong to the render face; this
+ *  layer names the conclusion, never a byte.
+ *
+ *  Deliberate deviation from the plan's shorthand `✔` / `○` / `?`: `run/` spells no byte (see
+ *  the file's header), and the three glyphs already have a home in the words layer. */
+export type PhaseReading = "done" | "pending" | "unread";
+
+/** One phase row's status cell — one reading array per document column, in the charter's own
+ *  column order (`Design spec` first). Two columns, never one composed value: the row prints
+ *  them side by side, and which of the two a reading belongs to is the charter's fact, not
+ *  this layer's judgment. */
+export interface BoardPhaseStatus {
+  /** The `Design spec` column's readings, one per file name the cell writes. */
+  readonly design: readonly PhaseReading[];
+  /** The `Implementation plan` column's readings, one per file name the cell writes. */
+  readonly plan: readonly PhaseReading[];
+}
+
+/** One registration row's document cell, already resolved by the document face: the readings
+ *  the row prints (one per file name the cell writes, or one for a cell that writes none) and
+ *  the file names it writes. Names are the `missing` reading's only input — they never pair a
+ *  row with a document (the ordinal does that). */
+export interface BoardCharterCell {
+  readonly readings: readonly PhaseReading[];
+  readonly files: readonly string[];
+}
+
+/** One charter registration row, as the phase table reads it — the `#` cell (the short name,
+ *  never derived), its ordinal (the ONE pairing key) and the two document cells. */
+export interface BoardCharterRow {
+  /** The `#` cell (`P53`) — the short name the phase row prints. */
+  readonly id: string;
+  /** The row's ordinal, or null when the id carries no number. */
+  readonly ordinal: readonly number[] | null;
+  readonly design: BoardCharterCell;
+  readonly plan: BoardCharterCell;
+}
+
+/** One indexed document, as the `missing` reading meets it: the coordinate the index carries
+ *  and the phase ordinal its declared slug pairs a registration row by. The ordinal is the
+ *  identity — a cell names a file, and whether that file is THIS row's document is a question
+ *  about the ordinal, never about the file name. */
+export interface BoardHit {
+  readonly rel: RepoPath;
+  readonly ordinal: readonly number[] | null;
+}
+
+/** The charter's registration read — the ONE seam cell this wave adds. Invariant: every
+ *  absence the board reports is judged over the TWO preconditions carried here, never over a
+ *  row set alone — a table that did not read and an index that discarded a candidate both
+ *  answer "undecided", and undecided is not "absent". */
+export interface BoardCharterReads {
+  /** The `## Phase inventory` rows, in registration order. */
+  readonly rows: readonly BoardCharterRow[];
+  /** Whether the table could be read at all. An unreadable table answers an EMPTY row set
+   *  that no caller may read as "nothing is registered". */
+  readonly readable: boolean;
+  /** Whether the document index discarded nothing (`DocumentIndex.complete()`'s fact) — an
+   *  absence over an incomplete index is undecided, not false. */
+  readonly complete: boolean;
+  /** The indexed documents carrying one bare file name — the HIT SET, not a count: the
+   *  `missing` reading needs the hit's own coordinate, because a name is absent unless it
+   *  matches exactly one document and that document is the row's own. */
+  readonly hitsOf: (name: string) => readonly BoardHit[];
+}
+
+/** One phase the charter groups, as the enumeration hands it in: its own board read plus the
+ *  two identity cells the pairing key needs. The composition root supplies it (a phase is its
+ *  own workspace, so its rounds arrive as its own ledger read). */
+export interface BoardPhaseEntry {
+  /** The phase's declared slug. */
+  readonly slug: string;
+  /** The phase document's repo-relative coordinate — the `unregistered` ordering key. */
+  readonly rel: RepoPath;
+  /** The ordinal that pairs this document with a registration row, or null when the slug
+   *  carries no `-p<n>` tail (then no row can be its row). */
+  readonly ordinal: readonly number[] | null;
+  readonly board: BoardOutcome;
+}
+
+/** One `planned` phase — a registration row that names no document and whose phase document
+ *  is not on the tree. The label and the status cell are the row's own; the other four cells
+ *  are `—`, because there is no round to count yet. */
+export interface BoardPlannedRow {
+  /** The `#` cell (`P53`) — the row's label, never a derived ordinal. */
+  readonly id: string;
+  /** The row's ordinal — the SAME comparison key a phase row carries, so the merge that
+   *  places this row in its own position sorts two comparable number arrays. */
+  readonly ordinal: readonly number[] | null;
+  readonly status: BoardPhaseStatus;
+}
+
+/** One `unregistered` document — a phase document on the tree with no registration row. Its
+ *  `rel` is this row's label — the one byte that names it, and the only thing a reader can
+ *  compare two such documents by. */
+export interface BoardUnregisteredRow {
+  readonly rel: RepoPath;
+}
+
+/** One `missing:` line — a registration row that names a file the tree does not hold. One
+ *  absent name is one value. */
+export interface BoardMissingLine {
+  /** The `#` cell of the row that names the file. */
+  readonly id: string;
+  /** The file name the cell writes. */
+  readonly file: string;
+  /** The row's two document cells, as the row prints them — the §2.3 exception row's status
+   *  cell reads this value instead of the phase's own, so one cell never has two carriers. */
+  readonly status: BoardPhaseStatus;
+}
+
+/** The table's counting line — three shapes, because "no Done row", "some Done rows" and
+ *  "the table did not read" are three different answers and only the middle one has a
+ *  latest identity. */
+export type BoardDoneLine =
+  /** Done rows exist: their count and the `#` cell of the last one in registration order. */
+  | { readonly kind: "count"; readonly n: number; readonly latest?: string }
+  /** The registration table did not read — `n` is unknown, never zero. */
+  | { readonly kind: "unreadable" };
+
+/** The charter table's four carried readings — the phase rows' companions and the tail lines.
+ *  One producer, because all four are judgments over the same pair (a registration table and
+ *  a document index) and the two preconditions must gate them the same way. */
+export interface BoardRegistration {
+  readonly planned: readonly BoardPlannedRow[];
+  readonly unregistered: readonly BoardUnregisteredRow[];
+  readonly missing: readonly BoardMissingLine[];
+  readonly done: BoardDoneLine;
+}
+
 /** One phase specification's program-board row. */
 export interface BoardPhase {
   /** The phase's declared slug. */
   readonly slug: string;
-  /** The phase document's declared status, or null. */
-  readonly status: string | null;
+  /** The phase's short name — the registration row's `#` cell, never derived; null when no
+   *  row pairs with this document (a phase with no registration row produces no phase row —
+   *  its row lands in the `unregistered` family and prints its own `rel`). */
+  readonly shortName: string | null;
+  /** The pairing key this document's row sorts on — the registration row's own ordinal, or
+   *  null when no `-p<n>` tail pairs it with a row. The render face compares two of these as
+   *  number arrays, so it never parses the `#` cell's bytes. */
+  readonly ordinal: readonly number[] | null;
+  /** The charter's two document cells, by column. Both arrays are empty when no row pairs
+   *  with this document — the row then has no status to print. */
+  readonly status: BoardPhaseStatus;
+  /** Whether the charter registers this phase as DONE — both of its two document cells read
+   *  Done. The judgment is `Run.#isDone`'s, forwarded here so the board's row filter reads one
+   *  cell instead of re-deriving the rule from the two readings. False for a phase with no
+   *  registration row: nothing is registered, so nothing is counted Done. */
+  readonly done: boolean;
   /** The phase document's declared title, or null. */
   readonly title: string | null;
-  /** The phase's first derived wave label (`W1`), or null when it derives none. */
-  readonly wave: string | null;
+  /** The `version/tasks/wave` cell's first number: how many members of this phase's wave rows
+   *  already hold a passing round. Null — together with `waveTotal` — when the phase has no
+   *  wave row, because "no wave" is not `0/0`. */
+  readonly waveDone: number | null;
+  /** The member total of those wave rows, or null (see `waveDone`). */
+  readonly waveTotal: number | null;
   /** The phase's own line cells, in the board's key order. */
   readonly cells: readonly BoardPhaseCell[];
 }
@@ -369,14 +557,16 @@ export interface DocSeat {
 export interface BoardReads {
   /** One document's declared facts; null when the document cannot be read. */
   readonly docFacts: (target: RepoPath) => DocFacts | null;
-  /** Every phase specification the charter groups, each with its OWN board read. The read is
-   *  asynchronous because a phase's board reads that phase's occupancy — the same one read
-   *  every other board entry takes. */
-  readonly phases: (
-    charterSlug: string,
-  ) => Promise<readonly { readonly slug: string; readonly board: BoardOutcome }[]>;
+  /** Every phase specification the charter groups, each with its OWN board read and the two
+   *  identity cells the pairing key reads. The read is asynchronous because a phase's board
+   *  reads that phase's occupancy — the same one read every other board entry takes. */
+  readonly phases: (charterSlug: string) => Promise<readonly BoardPhaseEntry[]>;
   /** The charter's own seat — where its `overall` row's rounds and carriers live. */
   readonly charterSeat: (charterSlug: string) => DocSeat;
+  /** The charter's registration read — the `## Phase inventory` rows and the two facts that
+   *  qualify every absence reading (whether the table read, whether the index is complete).
+   *  The only way this layer reaches a charter: it reads no file itself. */
+  readonly charterPhases: (charterSlug: string) => BoardCharterReads;
 }
 
 /** One board row, as a VALUE — the render face connects it, so no byte is spelled here. */
@@ -412,7 +602,10 @@ export type BoardRow =
 export interface BoardFacts {
   /** The workspace names no record claims. */
   readonly orphans: readonly string[];
-  /** The crashed rounds, in `(cycle, attempt)` order. */
+  /** The stopped rounds, in `(cycle, attempt, row, op)` order — each cell already carries the
+   *  row it belongs to and the family its stop word falls in, so a face reads it and judges
+   *  nothing. The board prints them in the order of the rows it lays out (`wave W1` before
+   *  `wave W2`), since a label is that face's word and not this one. */
   readonly crashed: readonly CrashedRound[];
   /** The tree-level refusal as THIS workspace sees it (a tree fact, never a round's). */
   readonly refusal: RefusalState;
@@ -429,6 +622,12 @@ export type BoardOutcome =
       readonly observed: readonly ArtifactObservation[];
       /** The charter's phase rows — a PROGRAM board's rows, empty on a node board. */
       readonly phases: readonly BoardPhase[];
+      /** The registration table's four carried readings — a PROGRAM board's own, null on a
+       *  node board, which reads no registration table at all. */
+      readonly registration: BoardRegistration | null;
+      /** The `current:` identity cell — the node board's read document label, the program
+       *  board's first not-Done registered row label. Null when no such row exists. */
+      readonly current: string | null;
     }
   | Usage;
 
@@ -521,16 +720,31 @@ export interface RunOptions extends LedgerOptions {
   readonly board?: BoardReads;
 }
 
-/** One carrier's content cells — the facts a board token appends: the graded findings (the
- *  `+N` count and the downgrade input) and the child's own notes. */
-interface CarrierContent {
-  readonly findings: readonly RoundFinding[];
-  readonly notes: readonly string[];
-}
+/** One carrier's content cells — a DISCRIMINATED value, because "the carrier could not be
+ *  read" and "the carrier read and holds nothing" are two conclusions: zero findings is a
+ *  value of the second shape, and the `?` a cell prints reads the first. */
+type CarrierContent =
+  | { readonly kind: "unreadable" }
+  | {
+      readonly kind: "content";
+      readonly findings: readonly RoundFinding[];
+      readonly notes: readonly string[];
+    };
 
-/** The content-free carrier — one shared frozen value, so an unreadable or overwritten
+/** The unread shape — one shared frozen value, so an absent, overwritten or unparseable
  *  carrier allocates nothing. */
-const NO_CARRIER: CarrierContent = { findings: [], notes: [] };
+const UNREADABLE_CARRIER: CarrierContent = { kind: "unreadable" };
+
+/** How many blocking findings a `stuck:` line shows — the declared ceiling. The projection
+ *  and its cap are one decision, so both live at this read face. */
+const BLOCKER_ROWS = 3;
+
+/** A node board's charter table — no phase row and no registration reading, because a node
+ *  board reads no charter's registration table at all. One shared frozen value. */
+const NODE_CHARTER = {
+  phases: [] as readonly BoardPhase[],
+  registration: null,
+} as const;
 
 /** The engine's own note families — dropped by BYTE PREFIX at this read face (never a
  *  substring: the same words mid-sentence are the child's own note), so a carrier the
@@ -595,12 +809,18 @@ class BoardCarriers {
 
   /** One record's downgrade note — its findings judged against the nearest EARLIER record on
    *  the line whose findings are non-empty (a clean neighbour never resets the reference), and
-   *  composed by the criteria slice's ONE note composer. */
+   *  composed by the criteria slice's ONE note composer. An unreadable carrier contributes and
+   *  owes no findings — the one condition both ends of the walk read. */
   regradeOf(record: RoundRecord): string | undefined {
-    const current = this.contentOf(record).findings;
+    const current = BoardCarriers.#findingsOf(this.contentOf(record));
     const prior = this.#priorOf(record);
     const owing = Handoff.downgrades(prior, current).length;
     return regradeNote(owing, Handoff.regradeReasons(prior, current));
+  }
+
+  /** One carrier's graded findings — the empty set for the unreadable shape. */
+  static #findingsOf(content: CarrierContent): readonly RoundFinding[] {
+    return content.kind === "content" ? content.findings : [];
   }
 
   /** The nearest earlier record's non-empty findings, newest first. */
@@ -611,7 +831,7 @@ class BoardCarriers {
         left.cycle === right.cycle ? right.attempt - left.attempt : right.cycle - left.cycle,
       );
     for (const other of earlier) {
-      const findings = this.contentOf(other).findings;
+      const findings = BoardCarriers.#findingsOf(this.contentOf(other));
       if (findings.length > 0) return findings;
     }
     return [];
@@ -624,25 +844,31 @@ class BoardCarriers {
       : other.cycle < record.cycle;
   }
 
-  /** The read behind `contentOf` — zero cells for a record that resolves no path, whose path a
-   *  later round overwrote, or whose bytes hold neither findings nor notes. The digest check is
-   *  the ONE checked seam: a tampered carrier throws there, never here. */
+  /** The read behind `contentOf` — the five unreadable signals answer the `unreadable` shape
+   *  and nothing else does: a record that resolves no path, whose path a later round
+   *  overwrote, a carrier that is not on the tree, bytes that do not parse, and a digest that
+   *  no longer matches the record. The last one arrives as the carrier read's own `unreadable`
+   *  arm — this function DISPATCHES on it and keeps no second state bit, so a tampered carrier
+   *  is one more shape of "could not read" and never a hard stop at the command boundary.
+   *  Bytes that DID read answer `content` even when both lists are empty — "read and empty"
+   *  is not "unread". */
   #freshOf(record: RoundRecord): CarrierContent {
     const index = this.#records.indexOf(record);
     const path = this.#pathOf(record);
-    if (path === "" || !this.#owned(index)) return NO_CARRIER;
+    if (path === "" || !this.#owned(index)) return UNREADABLE_CARRIER;
     const checked = CarrierLine.read(this.#text(path), path, record.carrierDigest);
-    if (checked === null) return NO_CARRIER;
+    if (checked.kind !== "text") return UNREADABLE_CARRIER;
     let value: unknown;
     try {
-      value = JSON.parse(checked);
+      value = JSON.parse(checked.text);
     } catch {
-      return NO_CARRIER;
+      return UNREADABLE_CARRIER;
     }
-    const findings = Handoff.findingsOf(value);
-    const notes = childNotesOf((value as { notes?: unknown } | null)?.notes);
-    if (findings.length === 0 && notes.length === 0) return NO_CARRIER;
-    return { findings, notes };
+    return {
+      kind: "content",
+      findings: Handoff.findingsOf(value),
+      notes: childNotesOf((value as { notes?: unknown } | null)?.notes),
+    };
   }
 
   /** Whether this record still owns its carrier path — the ONE ownership judgment, over the
@@ -665,10 +891,10 @@ class BoardCarriers {
  * the round machinery consults; the round verbs arrive with the segments that own them.
  *
  * Rule zero (over the 200-line class limit): the split considered is the board projection
- * (`#phasesOf` · `#rowsOf` · `#roundsOf` · `#docOf`) — the one block no caller composes with.
- * Moving it out would hand a second object the same ledger, in-flight and pipeline reads this
- * class's invariants bind, and the fact layer would then be assembled twice; the cohesion of
- * one assembly outweighs the line count.
+ * (`#charterOf` · `#rowsOf` · `#roundsOf` · `#docOf` · the registration readings) — the one
+ * block no caller composes with. Moving it out would hand a second object the same ledger,
+ * in-flight and pipeline reads this class's invariants bind, and the fact layer would then be
+ * assembled twice; the cohesion of one assembly outweighs the line count.
  */
 export class Run {
   /** The fact layer's read face. */
@@ -832,6 +1058,7 @@ export class Run {
     const holding = await this.inflight.inspect();
     const documents = this.#ledger.read();
     const rows = this.#rowsOf(scene, holding);
+    const charter = await this.#charterOf(scene);
     return {
       kind: "board",
       slug: scene.slug,
@@ -842,8 +1069,63 @@ export class Run {
         refusal: this.#refusal.read(scene.slug),
       },
       observed: this.#observedOf(scene, rows),
-      phases: await this.#phasesOf(scene),
+      phases: charter.phases,
+      registration: charter.registration,
+      current: Run.currentOf(scene.type, charter),
     };
+  }
+
+  /** The `current:` identity cell — the row the board treats as the tree's own position. A
+   *  node board answers the read document's row label; a program board the first not-Done
+   *  registered row in the merged display order (a `planned` row is a registered row, so it
+   *  takes its own position). The `unregistered` family never participates: its `rel` prints
+   *  in the table and nowhere else. Null when no such row exists.
+   *
+   *  Which board this cell belongs to is decided by the charter's phase row set — the SAME
+   *  fact the display face picks the layout from — and never by the target's type: a charter
+   *  whose phase documents are all absent answers no phase row, so it renders as the node
+   *  board and this cell is that board's read-document label. Keying on the type instead would
+   *  answer a `null` (or a registration row's id) to a board that prints neither. */
+  static currentOf(
+    type: TargetType,
+    charter: {
+      readonly phases: readonly BoardPhase[];
+      readonly registration: BoardRegistration | null;
+    },
+  ): string | null {
+    if (charter.phases.length === 0) return reviewKindOf(type);
+    const rows: readonly { readonly ordinal: readonly number[] | null; readonly label: string }[] =
+      [
+        ...charter.phases.flatMap((phase) =>
+          phase.done || phase.shortName === null
+            ? []
+            : [{ ordinal: phase.ordinal, label: phase.shortName }],
+        ),
+        ...(charter.registration?.planned ?? []).map((row) => ({
+          ordinal: row.ordinal,
+          label: row.id,
+        })),
+      ];
+    let current: { readonly ordinal: readonly number[] | null; readonly label: string } | null =
+      null;
+    for (const row of rows) {
+      if (current === null || Run.compareOrdinal(row.ordinal, current.ordinal) < 0) current = row;
+    }
+    return current?.label ?? null;
+  }
+
+  /** The ordinal comparison — segment by segment as numbers, so two multi-segment ordinals
+   *  never collapse onto one key. A null ordinal ranks after every numbered one: a row that
+   *  carries no number has no registration position to take. ONE comparison, read by the
+   *  program board's row merge and by `current` alike. */
+  static compareOrdinal(left: readonly number[] | null, right: readonly number[] | null): number {
+    if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+    const width = Math.max(left.length, right.length);
+    for (let index = 0; index < width; index += 1) {
+      const delta = (left[index] ?? 0) - (right[index] ?? 0);
+      if (delta !== 0) return delta;
+    }
+    return 0;
   }
 
   /** The board's artifact inventory — the row set bound to the seats it belongs to: the
@@ -884,23 +1166,46 @@ export class Run {
     return [...words, ...branch];
   }
 
-  /** The charter's phase rows — a program board's own rows and nothing else. A phase is its
-   *  own workspace, so each one arrives as its OWN board read; this class composes the row and
-   *  the injected seam only says which phases exist. */
-  async #phasesOf(scene: FrameScene): Promise<readonly BoardPhase[]> {
-    if (scene.type !== "overall" || this.#board === null) return [];
+  /** The charter table — a program board's phase rows and its four carried readings, and
+   *  nothing at all on a node board. The phase rows are assembled HERE from each phase's own
+   *  board read plus the registration row its ordinal pairs it with; the injected seam only
+   *  says which phases exist and what the charter registered. */
+  async #charterOf(scene: FrameScene): Promise<{
+    readonly phases: readonly BoardPhase[];
+    readonly registration: BoardRegistration | null;
+  }> {
+    if (scene.type !== "overall" || this.#board === null) return NODE_CHARTER;
+    const entries = await this.#board.phases(scene.slug);
+    const charter = this.#board.charterPhases(scene.slug);
     const phases: BoardPhase[] = [];
-    for (const phase of await this.#board.phases(scene.slug)) {
-      const row = Run.phaseOf(phase.slug, phase.board);
-      if (row !== null) phases.push(row);
+    for (const entry of entries) {
+      const row = Run.#rowOf(entry, charter);
+      const phase = Run.phaseOf(entry, row);
+      if (phase !== null) phases.push(phase);
     }
-    return phases;
+    return { phases, registration: Run.registrationOf(entries, charter) };
   }
 
-  /** One phase's program row, from that phase's OWN board read — the same facts a node board
-   *  prints, read at the charter's altitude. Null when the phase's own read answered a usage
-   *  value (a phase whose documents do not resolve is not a row). */
-  static phaseOf(slug: string, own: BoardOutcome): BoardPhase | null {
+  /** The registration row one phase document pairs with — the ordinal is the ONLY key (a
+   *  cell's file name never pairs, §2.4), so a slug carrying no `-p<n>` tail pairs with no row
+   *  at all and its document lands in `unregistered`. */
+  static #rowOf(entry: BoardPhaseEntry, charter: BoardCharterReads): BoardCharterRow | null {
+    const key = Run.#ordinalKey(entry.ordinal);
+    if (key === null) return null;
+    return charter.rows.find((row) => Run.#ordinalKey(row.ordinal) === key) ?? null;
+  }
+
+  /** The ONE spelling the two sides of the union meet on — an ordinal as a comparable key. */
+  static #ordinalKey(ordinal: readonly number[] | null): string | null {
+    return ordinal === null ? null : ordinal.join(".");
+  }
+
+  /** One phase's program row, from that phase's OWN board read and the registration row its
+   *  ordinal pairs it with — the same facts a node board prints, read at the charter's
+   *  altitude. Null when the phase's own read answered a usage value (a phase whose documents
+   *  do not resolve is not a row). */
+  static phaseOf(entry: BoardPhaseEntry, row: BoardCharterRow | null): BoardPhase | null {
+    const own = entry.board;
     if (own.kind !== "board") return null;
     const docs = own.rows.filter(
       (row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc",
@@ -917,13 +1222,193 @@ export class Run {
     if (spec !== undefined) cells.push({ key: "spec", rounds: spec.rounds });
     if (plan !== undefined) cells.push({ key: "plan", rounds: plan.rounds });
     if (branch !== undefined) cells.push({ key: "branch", rounds: branch.rounds });
+    const counts = Run.#waveCountsOf(waves);
     return {
-      slug,
-      status: spec?.doc?.status ?? null,
+      slug: entry.slug,
+      shortName: row?.id ?? null,
+      // The ordinal the phase row sorts on — the very number the pairing key met on, so a
+      // multi-segment ordinal (`[2, 9]`) never collapses onto its first segment. A phase no
+      // row pairs with answers null: it has no registration position to take.
+      ordinal: row === null ? null : entry.ordinal,
+      status: { design: row?.design.readings ?? [], plan: row?.plan.readings ?? [] },
+      done: row === null ? false : Run.#isDone(row),
       title: spec?.doc?.title ?? null,
-      wave: waves.length === 0 ? null : `W${Run.#waveIndexOf(own.rows, waves[0])}`,
+      waveDone: counts?.done ?? null,
+      waveTotal: counts?.total ?? null,
       cells,
     };
+  }
+
+  /** The `version/tasks/wave` cell's two numbers, projected off the phase's wave rows — the
+   *  member set and its passing marker come from ONE row, so the two numbers cannot be counted
+   *  off two different readings: `<total>` is the member total of every wave row, `<done>` the
+   *  members of the rows whose `review` family's last round judged the wave clear. A wave row
+   *  with no `review` round counts no member of its own — `passed` is not the judgement.
+   *  Null when the phase has no wave row. */
+  static #waveCountsOf(
+    waves: readonly Extract<BoardRow, { kind: "wave" }>[],
+  ): { readonly done: number; readonly total: number } | null {
+    if (waves.length === 0) return null;
+    let done = 0;
+    let total = 0;
+    for (const wave of waves) {
+      total += wave.tasks.length;
+      const review = Run.#lastRoundOfOp(wave.rounds, "review");
+      if (review !== null && review.blockers.kind === "clear") done += wave.tasks.length;
+    }
+    return { done, total };
+  }
+
+  /** One line's LAST round of one op — the comparison key `(cycle, attempt)`, the op being
+   *  fixed by the caller. The wave cell's judgement reads the `review` family's last round, so
+   *  the selector lives beside the cell that reads it. */
+  static #lastRoundOfOp(rounds: readonly BoardRound[], op: BoardRound["op"]): BoardRound | null {
+    let last: BoardRound | null = null;
+    for (const round of rounds) {
+      if (round.op !== op) continue;
+      if (
+        last === null ||
+        round.cycle > last.cycle ||
+        (round.cycle === last.cycle && round.attempt > last.attempt)
+      ) {
+        last = round;
+      }
+    }
+    return last;
+  }
+
+  /** The charter table's four carried readings, judged over the SAME pair and gated by the
+   *  SAME precondition: an absence (and a `planned` status, which asserts an absence) needs
+   *  both a table that read and an index that discarded nothing. Over anything less the three
+   *  absence readings are undecided, so none of them is produced — while a registered phase
+   *  still prints its own row with the four data cells it reads (§2.3). */
+  static registrationOf(
+    entries: readonly BoardPhaseEntry[],
+    charter: BoardCharterReads,
+  ): BoardRegistration {
+    const decided = charter.readable && charter.complete;
+    const docKeys = Run.#ordinalKeysOf(entries);
+    const rowKeys = Run.#ordinalKeysOf(charter.rows);
+    return {
+      planned: Run.#plannedRowsOf(charter, docKeys, decided),
+      unregistered: Run.#unregisteredOf(entries, rowKeys, decided),
+      missing: Run.#missingOf(charter, decided),
+      done: Run.#doneLineOf(charter),
+    };
+  }
+
+  /** One side of the union's ordinal keys — the comparable form both sets meet on, so a
+   *  document's key and a row's key are spelled by the same reader. */
+  static #ordinalKeysOf(
+    items: readonly { readonly ordinal: readonly number[] | null }[],
+  ): ReadonlySet<string> {
+    const keys = new Set<string>();
+    for (const item of items) {
+      const key = Run.#ordinalKey(item.ordinal);
+      if (key !== null) keys.add(key);
+    }
+    return keys;
+  }
+
+  /** `missing` — the registration naming a file the tree does not hold. The criterion is a
+   *  CONJUNCTION over the hit SET, not a bare zero: the name is missing unless it resolves to
+   *  exactly one document and that document is the one this row pairs with by ordinal. Zero
+   *  hits, several hits and a unique hit on another phase's document all read missing; an
+   *  undecided tree yields none. The row's two document cells ride on the line so the §2.3
+   *  exception row's status cell reads THIS value instead of the phase's own. */
+  static #missingOf(charter: BoardCharterReads, decided: boolean): readonly BoardMissingLine[] {
+    if (!decided) return [];
+    const lines: BoardMissingLine[] = [];
+    for (const row of charter.rows) {
+      for (const file of [...row.design.files, ...row.plan.files]) {
+        if (Run.#isMissing(charter.hitsOf(file), row.ordinal)) {
+          lines.push({
+            id: row.id,
+            file,
+            status: { design: row.design.readings, plan: row.plan.readings },
+          });
+        }
+      }
+    }
+    return lines;
+  }
+
+  /** Whether one name is missing from the tree: exactly one document carries it AND that
+   *  document's phase ordinal is the row's own. Both sides are compared as ordinal keys, so a
+   *  multi-segment ordinal never collapses onto its first segment. */
+  static #isMissing(hits: readonly BoardHit[], own: readonly number[] | null): boolean {
+    if (hits.length !== 1) return true;
+    const key = Run.#ordinalKey(own);
+    return key === null || Run.#ordinalKey(hits[0]?.ordinal ?? null) !== key;
+  }
+
+  /** `planned` — "registered, not written yet": no cell names a file AND no cell carries a
+   *  Done registration (a hotfix delivery is a closed step with no document, and calling it
+   *  `planned` would report delivered work as unwritten), and no document pairs with the row.
+   *  A row whose cells name a file is a `missing` case, not a `planned` one — the defect
+   *  outranks the status. */
+  static #plannedRowsOf(
+    charter: BoardCharterReads,
+    docKeys: ReadonlySet<string>,
+    decided: boolean,
+  ): readonly BoardPlannedRow[] {
+    if (!decided) return [];
+    const rows: BoardPlannedRow[] = [];
+    for (const row of charter.rows) {
+      const key = Run.#ordinalKey(row.ordinal);
+      if (key !== null && docKeys.has(key)) continue;
+      if (Run.#anyDone(row)) continue;
+      if (row.design.files.length > 0 || row.plan.files.length > 0) continue;
+      rows.push({
+        id: row.id,
+        ordinal: row.ordinal,
+        status: { design: row.design.readings, plan: row.plan.readings },
+      });
+    }
+    return rows;
+  }
+
+  /** `unregistered` — a document the table holds no row for, in rel order so the row set never
+   *  orders them by registration; an unnumbered slug has no key and therefore no row. Only a
+   *  table that read can prove a row absent. */
+  static #unregisteredOf(
+    entries: readonly BoardPhaseEntry[],
+    rowKeys: ReadonlySet<string>,
+    decided: boolean,
+  ): readonly { readonly rel: RepoPath }[] {
+    if (!decided) return [];
+    return entries
+      .filter((entry) => {
+        const key = Run.#ordinalKey(entry.ordinal);
+        return key === null || !rowKeys.has(key);
+      })
+      .map((entry) => ({ rel: entry.rel }))
+      .sort((left, right) => (left.rel < right.rel ? -1 : left.rel > right.rel ? 1 : 0));
+  }
+
+  /** The counting line — two Done cells (a `✔ Done（…）` registration, hotfix rows included)
+   *  make a Done row; the last one in registration order is the identity the line names. An
+   *  unreadable table answers "unknown", never `0`. */
+  static #doneLineOf(charter: BoardCharterReads): BoardDoneLine {
+    if (!charter.readable) return { kind: "unreadable" };
+    const done = charter.rows.filter(Run.#isDone);
+    const latest = done[done.length - 1]?.id;
+    if (done.length === 0 || latest === undefined) return { kind: "count", n: 0 };
+    return { kind: "count", n: done.length, latest };
+  }
+
+  /** Whether one registration row is Done — BOTH of its document cells read `done`. */
+  static #isDone(row: BoardCharterRow): boolean {
+    return [row.design, row.plan].every(
+      (cell) => cell.readings.length > 0 && cell.readings.every((reading) => reading === "done"),
+    );
+  }
+
+  /** Whether ANY of a row's two cells reads Done — the `planned` reading's exclusion, because
+   *  a step with a Done registration (a file name or a hotfix delivery) is not "not written
+   *  yet" whichever of its two halves says so. */
+  static #anyDone(row: BoardCharterRow): boolean {
+    return [row.design, row.plan].some((cell) => cell.readings.includes("done"));
   }
 
   /** The board's rows: the occupancy, the ONE next hop, every document line, every wave line
@@ -1048,18 +1533,61 @@ export class Run {
     return records.map((record) => Run.#roundOf(record, carriers));
   }
 
-  /** One record's board cells — the ONE projection both a node line and a charter seat use. */
+  /** One record's board cells — the ONE projection both a node line and a charter seat use.
+   *  The two severity-derived cells (`findings` and `blockers`) and the blocking rows are
+   *  produced HERE and nowhere else. */
   static #roundOf(record: RoundRecord, carriers: BoardCarriers): BoardRound {
     const content = carriers.contentOf(record);
+    const blocking = Run.#blockingOf(content);
     const regrade = carriers.regradeOf(record);
     return {
       op: record.op,
       cycle: record.cycle,
       attempt: record.attempt,
       passed: record.verdict.targetAction,
-      findings: content.findings.length,
+      findings:
+        content.kind === "content"
+          ? { kind: "count", n: content.findings.length }
+          : { kind: "unreadable" },
+      blockers: Run.#blockersOf(record, content, blocking),
+      blockerRows: blocking.slice(0, BLOCKER_ROWS).map(Run.#blockerRowOf),
       ...(regrade === undefined ? {} : { regrade }),
-      notes: content.notes,
+      notes: content.kind === "content" ? content.notes : [],
+    };
+  }
+
+  /** The blocking findings a carrier holds, in the carrier's own order — the ONE severity
+   *  read, so the count and the summary rows can never disagree. */
+  static #blockingOf(content: CarrierContent): readonly RoundFinding[] {
+    if (content.kind !== "content") return [];
+    return content.findings.filter((finding) => finding.severity === "blocker");
+  }
+
+  /** One round's blocking state — the four branches in their written order: a review round's
+   *  blocking count, then the family a ruling stopped the round in, then the unreadable
+   *  carrier, then the clear round. The family is read off the ONE partition in the ledger,
+   *  and the key is the STOP WORD — never the op (`implement` and `fix` rounds are stopped by
+   *  rulings too). */
+  static #blockersOf(
+    record: RoundRecord,
+    content: CarrierContent,
+    blocking: readonly RoundFinding[],
+  ): BlockerState {
+    if (record.op === "review" && blocking.length > 0) {
+      return { kind: "count", n: blocking.length };
+    }
+    const stop = Ledger.stopWordOf(record);
+    if (stop !== null && Ledger.familyOf(stop) === "blocked") return { kind: "held" };
+    if (content.kind === "unreadable") return { kind: "unreadable" };
+    return { kind: "clear" };
+  }
+
+  /** One blocking finding's continuation cells — the carrier's three, absent ones omitted. */
+  static #blockerRowOf(finding: RoundFinding): BlockerRow {
+    return {
+      ...(finding.section === undefined ? {} : { section: finding.section }),
+      ...(finding.line === undefined ? {} : { line: finding.line }),
+      ...(finding.summary === undefined ? {} : { summary: finding.summary }),
     };
   }
 
@@ -1072,7 +1600,6 @@ export class Run {
     return {
       name: target.split("/").pop() ?? target,
       version: facts.version,
-      status: facts.status,
       title: facts.title,
     };
   }
@@ -1082,17 +1609,6 @@ export class Run {
   static #carrierTargetOf(word: string): { readonly type: string; readonly key: string } {
     const { kind, key } = RoundIdentity.splitLineWord(word);
     return { type: kind === "wave" ? "wave" : word, key };
-  }
-
-  /** A wave row's ordinal among the board's WAVE rows (1-based) — the label's own number. */
-  static #waveIndexOf(rows: readonly BoardRow[], row: BoardRow | undefined): number {
-    let index = 0;
-    for (const entry of rows) {
-      if (entry.kind !== "wave") continue;
-      index += 1;
-      if (entry === row) return index;
-    }
-    return index;
   }
 
   /** A document line's target type — the line word IS the type word for a document line, so

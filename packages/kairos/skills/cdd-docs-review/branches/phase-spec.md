@@ -1,10 +1,10 @@
 # phase-spec branch
 
-**This branch serves the target type `phase-spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string, so there is no table to consult and nothing to keep in step. It states the order a `phase-spec` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own; this file does not restate them. It does not restate the shared severity calibration either: that one lives where the prompt sends it, and a copy here would be the second home.
+**This branch serves the target type `phase-spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string, so there is no table to consult and nothing to keep in step. It states the order a `phase-spec` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own; this file does not restate them. It does not restate the calibration either: outside the type criteria this file owns, the calibration block arrives with the procedure's entry, and a copy here would be the second home.
 
 **A stale pair is visible, never silent.** The skill ships from one package and the engine from another, and a consumer's engine is usually the newer of the two. Because this file opens by naming the type it serves, a round reading it can tell that it is reading its own branch; a mismatch between what the engine sends and what this file expects shows up as a criterion this file does not carry, not as a round that quietly judged nothing.
 
-A `phase-spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — which is why this branch closes on a resolution node and why the `single-spec` branch, whose downstream is the implementation face directly, does not.
+A `phase-spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — which is why this branch closes on a resolution node and why the `single-spec` branch, whose downstream is the implementation face directly, does not. One step down, that plan turns this document into tasks, and the person acting on this document is the implementer who builds from those tasks, so what they would build wrong is the code itself: a condition this document leaves unwritten becomes a task whose implementer guesses, and the code built against that guess is the wrong thing.
 
 ## Lens vocabulary
 
@@ -16,7 +16,7 @@ A finding's `lens` field is drawn from this table and from nowhere else; the thr
 | `consistency` | Do two places state the same fact differently, so the downstream reader goes wrong whichever one is taken — and when the document gives a reading (a count, a list, an enumeration), which items does it count, and are those items still on the tree? |
 | `clarity` | Can a statement be read two reasonable ways, and do the two readings derive different implementations? |
 
-This is the closed set for the `lens` field: a finding carries one of these three words and no other. Where one of the same spellings occurs below as an ordinary noun — a document's own table name, a section's own heading — it is prose, and a reader resolves it by position rather than by this table. The severity of a finding is not this file's to declare: the prompt's shared calibration carries it, and its vocabulary is the engine's.
+This is the closed set for the `lens` field: a finding carries one of these three words and no other. Where one of the same spellings occurs below as an ordinary noun — a document's own table name, a section's own heading — it is prose, and a reader resolves it by position rather than by this table. The severity of a finding is not this file's to declare: it arrives with the procedure's calibration block.
 
 ## Node chain
 
@@ -54,7 +54,7 @@ Five nodes, walked in this order, in one pass. A defect is carried from the node
 
 ## Criteria carried
 
-The six families below are this type's criterion prose. The shared severity calibration is not among them and is not repeated here. Each family names the nodes it binds to, so a family that is silently dropped leaves a visible gap rather than an evenly green round.
+The six families below are this type's criterion prose. The calibration block is not among them and is not repeated here. Each family names the nodes it binds to, so a family that is silently dropped leaves a visible gap rather than an evenly green round.
 
 ### URC — one cycle, lens-tagged findings
 
@@ -78,7 +78,7 @@ A phase is not judged on its own. Judge it against its parent charter at `INPUT_
 
 ### Closed waves are history
 
-Closed waves are history. A finding on the content face of an already-closed task block is answered by amending the document to align with the delivered split — never by carrying work into or out of a closed task, and a finding that would rewrite the historical split is not raised. This branch meets the rule whenever the plan that consumes the spec has already closed a wave against one of its clauses: the clause aligns with what was delivered, and the finding never becomes an instruction to re-open the split. Binds to: `resolution check`.
+A closed wave is history: what it delivered is settled, and the difference between what the plan carried and what was built is recorded in the phase record — one difference to one section, appended and never rewritten. A finding on a clause the plan that consumes this spec has already delivered against therefore has exactly two dispositions and no third: record the difference in the phase record, or carry the work as a new task on the plan — never an edit that brings the clause into line with what was delivered, and never work carried into or out of the closed wave. This branch meets the rule whenever the plan that consumes the spec has already closed a wave against one of its clauses: the finding states the difference, and it never becomes an instruction to re-open the split. Binds to: `resolution check`.
 
 ## Enumeration obligation
 

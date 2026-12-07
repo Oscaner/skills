@@ -55,7 +55,8 @@ import { Lock } from "../../../env/process/lock.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
-import { WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
+import { ArtifactIdentity, WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
+import { RoundIdentity } from "../../ledger/identity.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { BUDGET, Child, type DispatchFrame, type DispatchOutcome, ROUND_PHASES } from "../child.ts";
 import { CONTRACT_VIOLATION, Handoff, type RoundFinding } from "../handoff.ts";
@@ -71,7 +72,7 @@ import {
   type SignalReading,
   Watch,
 } from "../liveness.ts";
-import { type DispatchSceneFacts, DispatchValues } from "../values.ts";
+import { type DispatchSceneFacts, DispatchValues, PATH_CELLS, PLAIN_CELLS } from "../values.ts";
 
 /** The `src`-relative directory this file pins. */
 const DISPATCH_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -197,16 +198,18 @@ const fixture = (
   const runner = opts.runner ?? new StubRunner(async () => childOutcome());
   const child = new Child({ runner, clock, reads: opts.reads ?? flatReads });
   const workspace = root.at(SLUG).ensure();
+  // The round log as a dispatch INPUT: `file` is the open point the child appends into, `path`
+  // the coordinate its readers report. The pair's PRODUCTION derivation is pinned where it is
+  // taken (`reads.test.ts` drives `AdvanceReads#dispatchFrame`), so this fixture asks the
+  // workspace for a coordinate and derives nothing else from it.
+  const logPath = workspace.roundLogOf("tasks-1-implement-1");
   const frame: DispatchFrame = {
     command: "cdd-implement",
     args: ["--tasks", "1"],
     cwd: repo,
     env: {},
     phase: "implement",
-    log: {
-      file: workspace.resolve("tasks-1-implement-1.log"),
-      path: workspace.relOf("tasks-1-implement-1.log"),
-    },
+    log: { file: basis.resolve(logPath), path: logPath },
   };
   const record: InFlightRecord = {
     pid: process.pid,
@@ -1087,20 +1090,34 @@ describe("the watch — one stall verdict per dispatch", () => {
 });
 
 describe("the value assembly — one composition, one basis", () => {
+  /** The scene as `AdvanceReads#sceneOf` hands it over: every cell already on the repository
+   *  basis, except the one the workspace contributes as an absolute directory and the
+   *  artifact read that may remember another root's absolute path.
+   *
+   *  This fixture used to hand over the three write paths as ABSOLUTE paths under `/repo`,
+   *  which is not one of the two shapes production ever produced — production rendered bare
+   *  names. So the arm below proved a fold over values no producer emits: the absolute input
+   *  it folded was the fixture's own invention, and the bare name the engine really rendered
+   *  was never handed to `compose` at all. The fixture now mirrors the producer, which is why
+   *  the bare-name defect reds in `reads.test.ts` (on the real assembly) instead of hiding
+   *  here behind a value nothing writes. */
   const scene = (): DispatchSceneFacts => ({
     repoRoot: new RepoRoot("/repo"),
-    docPath: "/repo/docs/kairos/plans/p9.md",
-    planPath: "/repo/docs/kairos/plans/p9.md",
-    specLink: "/repo/docs/kairos/specs/p9.md",
-    overallLink: "/repo/docs/kairos/overalls/p9.md",
+    docPath: "docs/kairos/plans/p9.md",
+    planPath: "docs/kairos/plans/p9.md",
+    specLink: "docs/kairos/specs/p9.md",
+    overallLink: "docs/kairos/overalls/p9.md",
     baseBranch: "main",
-    briefPath: "/repo/.kairos/cdd/p9/tasks-1,2-brief.md",
+    briefPath: ".kairos/cdd/p9/tasks-1,2-brief.md",
+    // The one absolute cell production hands over — the workspace's own directory. Its fold is
+    // the `#rel` this arm is named after.
     workspaceDir: "/repo/.kairos/cdd/p9",
     workspaceId: "p9",
-    reportPath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1-report.md",
-    evidencePath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1-test-evidence.json",
-    handoffPath: "/repo/.kairos/cdd/p9/tasks-1,2-implement-1.json",
+    reportPath: ".kairos/cdd/p9/tasks-1,2-implement-1-report.md",
+    evidencePath: ".kairos/cdd/p9/tasks-1,2-implement-1-test-evidence.json",
+    handoffPath: ".kairos/cdd/p9/tasks-1,2-implement-1.c1.json",
     handoffSchema: "{}",
+    frozenBlocks: [],
   });
 
   it("collapses every path cell onto the repository basis exactly once", () => {
@@ -1109,12 +1126,146 @@ describe("the value assembly — one composition, one basis", () => {
       scene(),
       { kind: "read", reviewsPath: null, read: { kind: "absent" } },
     );
-    expect(values.OUTPUT_REPORT).toBe(".kairos/cdd/p9/tasks-1,2-implement-1-report.md");
-    expect(values.INPUT_WAVE_BRIEF).toBe(".kairos/cdd/p9/tasks-1,2-brief.md");
     expect(values.WORKSPACE_DIR).toBe(".kairos/cdd/p9");
+    // The three write paths arrive on the basis already and pass through unchanged — a bare
+    // name would pass through too, which is exactly why the producer is where it is refused.
+    expect(values.OUTPUT_REPORT).toBe(".kairos/cdd/p9/tasks-1,2-implement-1-report.md");
+    expect(values.OUTPUT_HANDOFF).toBe(".kairos/cdd/p9/tasks-1,2-implement-1.c1.json");
+    expect(values.INPUT_WAVE_BRIEF).toBe(".kairos/cdd/p9/tasks-1,2-brief.md");
     expect(values.ROLE).toBe("implement");
     // The implement mode is the one role with no target row.
     expect(values.TARGET_TYPE).toBe("");
+  });
+
+  it("states the three write cells in the shape the production scene hands them over", () => {
+    // `AdvanceReads#sceneOf` composes each of the three cells out of two production pieces —
+    // the round identity's rendered NAME and the workspace's ONE fold — so the fixture above
+    // is held against that composition instead of against a second path join spelled here.
+    // A cell that drifted back to an absolute `/repo/...` form, or to the bare name the
+    // incident handed over, equals neither piece's answer and reds.
+    const identity = new RoundIdentity({
+      line: "tasks-1,2",
+      op: "implement",
+      cycle: 1,
+      attempt: 1,
+    });
+    const workspace = new WorkspaceRoot({
+      basis: new RepoRoot("/repo"),
+      now: () => 0,
+      baseName: "base.json",
+    }).at("p9");
+    const handBuilt = scene();
+    for (const [cell, kind] of [
+      ["reportPath", "report"],
+      ["evidencePath", "evidence"],
+      ["handoffPath", "final"],
+    ] as const) {
+      expect(handBuilt[cell], `${cell} left the producer's shape`).toBe(
+        String(workspace.relOf(ArtifactIdentity.nameOf(identity, kind))),
+      );
+    }
+  });
+
+  it("declares every record cell a basis — the roster and the record are one set", () => {
+    const values = DispatchValues.compose(
+      { op: "implement", type: "wave", phase: "implement", tasks: "1,2", cycle: 1, attempt: 1 },
+      scene(),
+      { kind: "read", reviewsPath: null, read: { kind: "absent" } },
+    );
+    // An equality in both directions: a cell the composer grew and the roster does not declare
+    // fails here, and so does a roster row the composer stopped answering. A cell that is
+    // demoted into `PLAIN_CELLS` leaves the two lists inconsistent (a key in both), which the
+    // same equality refuses.
+    expect(Object.keys(values).sort()).toEqual([...Object.keys(PATH_CELLS), ...PLAIN_CELLS].sort());
+    // Every declared path cell arrives on the one basis. `caller` is the same claim stated
+    // for a coordinate the engine only reads.
+    for (const row of Object.values(PATH_CELLS)) expect(row.basis).toBe("repo");
+    // The four cells the engine WRITES carry no `path: true` bit in the prompt band (their
+    // files do not exist at dispatch time), so a roster classified by that bit would miss
+    // exactly the cells the bare-name incident was about. Spelled once, here.
+    for (const cell of ["OUTPUT_REPORT", "OUTPUT_EVIDENCE", "OUTPUT_HANDOFF", "WORKSPACE_DIR"]) {
+      expect(Object.keys(PATH_CELLS), `${cell} is missing from the path roster`).toContain(cell);
+    }
+  });
+
+  /** The two bands together render every declared cell: a wave review carries the round's own
+   *  writes, the brief and the tree-review anchor, the branch fix carries the inputs and the
+   *  ruling sidecar. A cell no band renders is a cell membership cannot be judged on. */
+  const bands = (): readonly Readonly<Record<string, string>>[] => [
+    DispatchValues.compose(
+      { op: "review", type: "wave", phase: "review", tasks: "1,2", cycle: 1, attempt: 1 },
+      scene(),
+      { kind: "read", reviewsPath: null, read: { kind: "absent" } },
+    ),
+    DispatchValues.compose(
+      { op: "fix", type: "branch", phase: "fix", tasks: "", cycle: 1, attempt: 1 },
+      scene(),
+      {
+        kind: "read",
+        reviewsPath: "/repo/.kairos/cdd/p9/branch-review-1.json",
+        read: {
+          kind: "ok",
+          path: ".kairos/cdd/p9/branch-review-1.c1.rulings.md" as RepoPath,
+        },
+      },
+    ),
+  ];
+
+  /** Membership's first conjunct, as the roster's own shape states it: a value denotes a
+   *  position in the tree when it carries a directory segment. Every declared cell sits under
+   *  a directory; a branch name and a workspace id are single words that name no position
+   *  anywhere. The per-cell containment judgement (which root owns which cell) is the real
+   *  assembly's arm, in `run/advance/__tests__/reads.test.ts`. */
+  const namesTreePosition = (value: string): boolean => value.includes("/");
+
+  /** Membership's second conjunct — the one basis. `relativize` is idempotent, so it answers
+   *  an already-relative value unchanged: the predicate CANNOT tell the two shapes apart. */
+  const onTheBasis = (value: string): boolean =>
+    String(new RepoRoot("/repo").relativize(value)) === value;
+
+  it("decides membership by two conjuncts, and the second alone admits a non-path", () => {
+    const [wave] = bands();
+    if (wave === undefined) throw new Error("the wave band is missing");
+    // The two plain cells that the basis test WOULD admit, and the first conjunct is what
+    // refuses them: a branch name and a workspace id are not filesystem locations. A roster
+    // judged on "the value is already repo-relative" would carry both into `PATH_CELLS`.
+    expect(wave.BASE_BRANCH).toBe("main");
+    expect(wave.WORKSPACE_ID).toBe("p9");
+    expect(onTheBasis(wave.BASE_BRANCH ?? "")).toBe(true);
+    expect(onTheBasis(wave.WORKSPACE_ID ?? "")).toBe(true);
+    expect(namesTreePosition(wave.BASE_BRANCH ?? "")).toBe(false);
+    expect(namesTreePosition(wave.WORKSPACE_ID ?? "")).toBe(false);
+    expect(Object.keys(PATH_CELLS)).not.toContain("BASE_BRANCH");
+    expect(Object.keys(PATH_CELLS)).not.toContain("WORKSPACE_ID");
+    expect(PLAIN_CELLS).toContain("BASE_BRANCH");
+    expect(PLAIN_CELLS).toContain("WORKSPACE_ID");
+    // The positive half: every declared cell, in the band that renders it, is a position on
+    // the one basis.
+    for (const cell of Object.keys(PATH_CELLS)) {
+      const rendered = bands()
+        .map((values) => values[cell] ?? "")
+        .filter((value) => value !== "");
+      expect(rendered.length, `${cell} rendered nothing in either band`).toBeGreaterThan(0);
+      for (const value of rendered) {
+        expect(namesTreePosition(value), `${cell} names no position`).toBe(true);
+        expect(onTheBasis(value), `${cell} is off the repo basis`).toBe(true);
+      }
+    }
+  });
+
+  it("holds the ruling sidecar as a path cell on the basis's second branch", () => {
+    const fix = bands()[1];
+    if (fix === undefined) throw new Error("the fix band is missing");
+    // The sidecar's coordinate is the artifact read's OWN answer: it never passes through
+    // `#rel`'s fold, and a fold could not move it anyway (`relativize` is idempotent). It
+    // is a path cell by the second branch of the second conjunct — the producer hands a
+    // coordinate over already on the basis — and a roster that judged only the cells the
+    // record folds would drop the one path the fix round is told to read.
+    expect(Object.keys(PATH_CELLS)).toContain("INPUT_RULINGS");
+    expect(fix.INPUT_RULINGS).toBe(".kairos/cdd/p9/branch-review-1.c1.rulings.md");
+    expect(onTheBasis(fix.INPUT_RULINGS ?? "")).toBe(true);
+    expect(namesTreePosition(fix.INPUT_RULINGS ?? "")).toBe(true);
+    expect(PATH_CELLS.INPUT_RULINGS.producer).toBe("the artifact read's own coordinate");
   });
 
   it("passes the artifact read's own coordinate through — the snapshot is never re-spelled", () => {
@@ -1133,6 +1284,31 @@ describe("the value assembly — one composition, one basis", () => {
     expect(values.INPUT_REVIEWS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.json");
     expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
     expect(values.ROLE).toBe("docs-fix");
+  });
+
+  it("narrows the capability sentence over the frozen block set, one slot", () => {
+    const identity = {
+      op: "implement" as const,
+      type: "plan" as const,
+      phase: "implement",
+      tasks: "",
+      cycle: 1,
+      attempt: 1,
+    };
+    // A frozen set prints the narrowing clause; an empty one leaves the sentence untouched, so
+    // the slot's absence is the declared form rather than a stray `{}` or a doubled space.
+    const frozen = DispatchValues.compose(
+      identity,
+      { ...scene(), frozenBlocks: [3, 7] },
+      { kind: "read", reviewsPath: null, read: { kind: "absent" } },
+    );
+    expect(frozen.FROZEN_BLOCKS).toBe(" except blocks {3, 7}");
+    const open = DispatchValues.compose(identity, scene(), {
+      kind: "read",
+      reviewsPath: null,
+      read: { kind: "absent" },
+    });
+    expect(open.FROZEN_BLOCKS).toBe("");
   });
 
   it("answers the same bytes for the same facts twice", () => {
@@ -1260,6 +1436,10 @@ describe("the refusal books no round", () => {
       graph: null,
       planLedger: null,
       doc: null,
+      frozen: [],
+      // The route head names no step here: this case judges the `in-flight` row, and the
+      // dispatch boundary stands down on a context that carries no head.
+      route: null,
       rows: null,
     });
     expect(verdict.ok).toBe(false);

@@ -11,10 +11,11 @@
 //   · The tier ladder is ROWS with three executable cells each — the boundary, the evidence
 //     duty and the neighbouring tier's counterexample. `CriteriaTiers#render` assembles the
 //     rubric from them in tier order, so the rubric is the table, never a prose copy of it.
-//   · Only the two code faces declare a criteria body. A document face's criteria live in the
-//     review procedure's branch for its type, and the prompt carries the cross-type shared
-//     calibration alone: one home per fact, and a home whose reader is the procedure that
-//     judges by it.
+//   · Only the two code faces declare a criteria body, and only they declare a calibration.
+//     A document face's criteria live in the review procedure's branch for its type and its
+//     calibration in that procedure's entry: the prompt carries a pointer to that home, never
+//     a second grading table — one home per fact, and a home whose reader is the procedure
+//     that judges by it.
 //   · The lens questions are declared ONCE per question, with every kind that shares it on
 //     the same row; `LensQuestions#forKind` expands them in declaration order. The document
 //     faces declare none — their questions moved with their criteria.
@@ -212,9 +213,11 @@ export const CALIBRATION_TAIL =
 /** The two slots the calibration tail carries. */
 export const RUBRIC_SLOTS = { artifact: "{artifact}", audience: "{audience}" } as const;
 
-/** The severity rubric — the ONE calibration fragment every criteria body shares. Its tier
+/** The severity rubric — the ONE calibration fragment the CODE faces' bodies share. Its tier
  *  body is ASSEMBLED from the criteria table (each row's `body` → `duty` →
- *  `counterExample`, tiers in order), so the table is the only corpus of tier prose. */
+ *  `counterExample`, tiers in order), so the table is the only corpus of tier prose. A
+ *  document face reads its own calibration in the review procedure's entry: this fragment
+ *  reaches the two code-face shells and no others. */
 export const SEVERITY_RUBRIC = `${RUBRIC_PREAMBLE} ${CriteriaTiers.render()} ${CALIBRATION_TAIL}`;
 
 /** The kinds a review is dispatched for. Only the two code faces declare a criteria body
@@ -240,20 +243,22 @@ export const isCodeReviewKind = (kind: ReviewKind): kind is CodeReviewKind =>
 export const reviewKindOf = (type: TargetType): ReviewKind =>
   type === "phase-spec" || type === "single-spec" ? "spec" : type;
 
+/** The two code faces' slot values — one pair each, filled into the shared rubric. The map is
+ *  keyed by `CodeReviewKind` on purpose: a document face's calibration lives in the review
+ *  procedure's entry, which fills its two slots with ONE pair of general nouns, so no
+ *  kind-specific pair exists here to drift from it. */
 export const REVIEW_BODY_TEXT: Readonly<
-  Record<ReviewKind, { readonly artifact: string; readonly audience: string }>
+  Record<CodeReviewKind, { readonly artifact: string; readonly audience: string }>
 > = {
   wave: { artifact: "artifact", audience: "user" },
   branch: { artifact: "artifact", audience: "user" },
-  spec: { artifact: "spec", audience: "downstream author" },
-  plan: { artifact: "plan", audience: "implementer" },
-  overall: { artifact: "charter", audience: "phase author" },
 };
 
-/** The filled severity rubric of one review kind — the shared fragment with that kind's two
- *  slot values substituted. A code face folds it into its criteria body; a document face
- *  prints it alone, as the whole of what its prompt carries. */
-export const reviewGuideOf = (kind: ReviewKind): string => {
+/** The filled severity rubric of one CODE-face kind — the shared fragment with that kind's two
+ *  slot values substituted, folded into the criteria body `textOf` renders. A document face
+ *  never asks for it: its prompt prints a pointer, and the block it points at lives in the
+ *  review procedure's entry. */
+export const reviewGuideOf = (kind: CodeReviewKind): string => {
   const text = REVIEW_BODY_TEXT[kind];
   return SEVERITY_RUBRIC.replaceAll(RUBRIC_SLOTS.artifact, text.artifact).replaceAll(
     RUBRIC_SLOTS.audience,

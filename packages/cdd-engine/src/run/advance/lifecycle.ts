@@ -83,6 +83,14 @@
 const WRITE_BACK_UNMEASURED =
   "the reviewed-revision write-back could not measure whether this round touched the document (no dispatch baseline or an unreadable repository) — the current bytes were bound";
 
+/** The freeze gate's own refusal — a round that DECLARED frozen blocks while neither revision
+ *  of the target document could be read has not measured the freeze, so it is not a round that
+ *  kept it: the blindness refuses the round instead of passing as "unchanged". The three-state
+ *  revision read (`env/vcs/git.ts#GitClient.fileAt`) exists to keep "cannot tell" apart from an
+ *  empty answer, and this is the entry that carries the distinction to the booking. */
+const FREEZE_UNMEASURED =
+  "plan-freeze could not measure the target document's frozen blocks (no dispatch baseline, or a revision that answered no bytes) — the freeze was not judged, so the round does not pass";
+
 /** The record side's own ending, asserted at the ONE face-construction site. Every record this
  *  tree books carries `end`, so the record half of `DispatchFace.end` has exactly one reading:
  *  a record written by an older tree (whose `end` column did not exist) is that reader's to
@@ -91,7 +99,16 @@ const RECORD_END_ABSENT =
   "cdd: the booked round declares no `end` — a record written by this tree always states how " +
   "the round stopped";
 
+/** The round-state hard entry — a round that committed while leaving no report to read. The
+ *  two trigger shapes are one fact about one round, so they share one sentence; the ROW the
+ *  report face prints is the capsule's own bytes
+ *  (`surface/render/capsule.ts#COMMITTED_WITHOUT_REPORT`), and neither face composes the
+ *  other's wording. */
+const COMMITTED_WITHOUT_REPORT_NOTE =
+  "the round committed without leaving a report to read — its log tail held no line, or a document line reported fixes while its document did not move";
+
 import { docBodyOf } from "../../docs/grammar/doc-body.ts";
+import { type FrozenFace, TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import {
   CompletionCriteria,
   type CompletionFacts,
@@ -122,6 +139,7 @@ import type {
 import type {
   CrashedRound,
   EndedCause,
+  NodeRound,
   RoundDocGrowth,
   RoundEnd,
   RoundLogTail,
@@ -136,6 +154,7 @@ import type { FrameFacts, UsageReason } from "./frame.ts";
 import type { CarriedFacts } from "./line-phase.ts";
 import type { LineRows } from "./line-rows.ts";
 import { type NextHop, NextRoutes, type RoundFacts, type Route } from "./next.ts";
+import type { TargetType } from "./target-faces.ts";
 import { TargetFaces } from "./target-faces.ts";
 import type { WaveBoard, WaveGate, WaveInput, WaveVerdict } from "./wave.ts";
 
@@ -203,8 +222,9 @@ export interface DispatchFace {
    *  `round-blocked` refusal and the judge plane's unread conclusion). So the cell follows
    *  `failed`, never the ledger's "a hard entry exists" reading: ABSENT on every succeeded
    *  round, the `completed` round the criterion refused included — that round prints the
-   *  success shape, its refusal delivered by `targetAction` and the board's `crashed:` row, so
-   *  the success `reason:` row keeps its two cells instead of ending in the log's last line. */
+   *  success shape, its refusal delivered by `targetAction` and the board's `died:` / `blocked:`
+   *  rows, so the success `reason:` row keeps its two cells instead of ending in the log's last
+   *  line. */
   readonly stop?: { readonly cause: StopWord; readonly note: string };
   /** The round's carrier coordinate — the `handoff:` slot. Empty when the ledger answers no
    *  path for the record (a round that wrote no carrier, or a step wired without the read). */
@@ -227,6 +247,13 @@ export interface DispatchFace {
    *  The capsule's `doc:` row is printed off this cell; the surface re-measures nothing and
    *  asks no second question about presence. */
   readonly doc?: RoundDocGrowth;
+  /** Whether the round COMMITTED WITHOUT LEAVING A REPORT — the round-state row's one fact,
+   *  judged once at the settlement and printed by the capsule between the growth row and the
+   *  route rows. Present only when the round hit one of the two trigger shapes; a normal round
+   *  omits the cell, so the row is MISSING rather than empty. The round still ran to the end —
+   *  the fact rides `targetAction` like every other refusal of a completed round, so the status
+   *  line, the `checked:` face and the exit code keep their shapes. */
+  readonly committedWithoutReport?: true;
 }
 
 /** One step's answer — the closed set the facade hands the shell. */
@@ -311,6 +338,24 @@ export type DocGrowthRead =
   | { readonly kind: "unreadable" }
   | { readonly kind: "absent" };
 
+/** Both revisions of the round's target document — the dispatch baseline and the round's own
+ *  end, read through ONE relativized coordinate (`touchedDoc`'s own basis). `unreadable` is
+ *  the repository/path that could not be read; `absent` is a face with no target document or
+ *  no baseline. A revision that does not CARRY the path answers the empty text rather than a
+ *  skip: a deleted block is a changed block, so the judgment must see the absence. */
+export type DocRevisionsRead =
+  | {
+      readonly kind: "revisions";
+      /** The repo-relative coordinate BOTH reads were made at — one path, never two. */
+      readonly path: string;
+      /** The document's bytes at the dispatch baseline (empty when the revision lacks it). */
+      readonly base: string;
+      /** The document's bytes at the round's end (empty when the revision lacks it). */
+      readonly head: string;
+    }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "absent" };
+
 /** The landed brief — the repository coordinate the write face answered and the projection the
  *  round binds. A review round binds that projection as the digest it reviewed, so the landing
  *  is handed to the booking rather than re-rendered there; the landed BYTES are not a cell, so a
@@ -349,13 +394,15 @@ export interface LifecycleLedger {
    *  carried read takes it). Absent leaves the slot with the empty coordinate rather than a
    *  path no writer produced. */
   readonly handoffOf?: (line: string, record: RoundRecord) => string;
-  /** The crashed rounds as cells — the SAME read the board's `crashed:` row takes, so one
-   *  record has ONE stop word. This cell delegates the whole fallback rule (the record's own
-   *  `end.cause` first, else the first HARD violation's cause, both through the one total map)
-   *  to `run/ledger/ledger.ts#Ledger#crashedOf`, and `#faceOf` only takes its answer: a step
-   *  that re-derived the word here would let the capsule's `reason:` row and the board print
-   *  two words for one ending. */
-  readonly crashedOf?: (records: readonly RoundRecord[]) => readonly CrashedRound[];
+  /** The crashed rounds as cells — the SAME read the board's `died:` / `blocked:` rows take,
+   *  so one record has ONE stop word. This cell delegates the whole fallback rule (the record's
+   *  own `end.cause` first, else the first HARD violation's cause, both through the one total
+   *  map) to `run/ledger/ledger.ts#Ledger#crashedOf`, and `#faceOf` only takes its answer: a
+   *  step that re-derived the word here would let the capsule's `reason:` row and the board
+   *  print two words for one ending. The input is the round WITH its row (`NodeRound`), because
+   *  the dedupe key and the cell's own label take the row along; this caller knows no label and
+   *  hands the empty one, which prints on no surface. */
+  readonly crashedOf?: (records: readonly NodeRound[]) => readonly CrashedRound[];
 }
 
 /** The step's reads and side-effect seams — every one of them is a fact the composition root
@@ -450,6 +497,13 @@ export interface LifecycleReads {
    *  from the record it is about to write, while the `reach:` cell measures from the previous
    *  recorded round. */
   readonly docGrowthOf: (frame: FrameFacts, base: string | null) => Promise<DocGrowthRead>;
+  /** Both revisions of the round's target document — the dispatch baseline and the round's
+   *  end — through ONE relativized coordinate, the same basis `touchedDoc` measures. Three
+   *  answers, never two: `revisions`, `absent` (no target document, or no baseline) and
+   *  `unreadable` (the repository could not be read). A revision that does not carry the path
+   *  hands the empty text: a deleted block is a changed block, so the judgment reads the
+   *  absence instead of skipping it. */
+  readonly docRevisionsOf: (frame: FrameFacts, base: string | null) => Promise<DocRevisionsRead>;
   /** The `refs:` table of the document THIS round judges — the ONE producer, so the brief and
    *  the `--dry-run` row cannot disagree about which reference is stale. Empty when the frame
    *  carries no target document (no document, no table). */
@@ -791,6 +845,7 @@ export class Lifecycle {
       termination: occupancy.value.termination,
       log: occupancy.value.log,
       base,
+      frozen: Lifecycle.#frozenBlocksOf(verdict.checked),
     });
     return {
       kind: "dispatch",
@@ -825,6 +880,10 @@ export class Lifecycle {
       /** The dispatch baseline this round records — the group's start when no earlier record
        *  carries one. */
       readonly base: string | null;
+      /** The frozen task blocks the gate DECLARED for this round — the `capability:`
+       *  sentence's `except blocks {…}` set. Empty when the target document declares no
+       *  frozen `### Task` block, which then judges no block at all. */
+      readonly frozen: readonly number[];
     },
   ): Promise<{
     round: RoundRecord;
@@ -854,12 +913,36 @@ export class Lifecycle {
     // range was actually read: `absent` and `unreadable` leave the key out rather than landing a
     // `+0/−0` that would read as "measured, nothing changed".
     const growth = await this.#reads.docGrowthOf(frame, dispatch.base);
+    // The round's two SILENCES, judged here because this is the one place the round's own
+    // ending, its growth and its disposition table are all in hand. ONE read feeds both the
+    // summary row and the fingerprint, so the row a reader sees and the fact the judgment
+    // reads cannot disagree about `fixed N`.
+    const counts = Lifecycle.#fixCountsOf(frame, facts);
+    const committedWithoutReport = Lifecycle.committedWithoutReportOf({
+      type: frame.type,
+      end,
+      growth,
+      counts,
+      // The tree-side operand is the COMMIT COUNT since the group's recorded baseline — the
+      // group's first recorded `dispatchBase`, never this dispatch's HEAD: "the round's commits"
+      // and "the commits since a HEAD this round just measured" are two different facts, and the
+      // completion bundle already measured the former (`#completionFactsOf` reads the same
+      // `commits(groupBase)`). A group that recorded no baseline answers `null` and therefore
+      // ZERO — an unmeasured range is not a commit.
+      groupCommits: Lifecycle.#groupCommitsOf(this.#reads.groupBase(frame), facts),
+    });
+    // The frozen blocks' OUTPUT CHECK — the judgment face of `plan-freeze`. It runs here
+    // because this is where the round's own bytes exist; the declaration face could not judge
+    // them (the round's edit did not exist at dispatch time).
+    const frozen = await this.#frozenViolationsOf(frame, dispatch.base, dispatch.frozen);
     const violations = [
       ...this.#violationsOf(carried, dispatch.findings, end),
       ...this.#dispatchViolationsOf(end),
       ...this.#completionOf(frame, facts),
       ...Lifecycle.#evidenceOf(evidence),
       ...Lifecycle.#writeBackOf(touched),
+      ...frozen,
+      ...Lifecycle.#committedWithoutReportViolation(committedWithoutReport),
     ];
     const round = this.#ledger.recordRound(frame.key, {
       op: Lifecycle.opOf(frame.phase),
@@ -895,8 +978,8 @@ export class Lifecycle {
     return {
       round,
       route,
-      capsule: this.#capsuleOf(frame, carried, facts),
-      face: this.#faceOf(frame, carried, round),
+      capsule: this.#capsuleOf(frame, carried, counts),
+      face: this.#faceOf(frame, carried, round, committedWithoutReport),
     };
   }
 
@@ -910,7 +993,12 @@ export class Lifecycle {
    *  row (the route's absence is the crossing). The growth cell is carried over from the record
    *  UNJUDGED: the key's presence is the whole presence rule, and a face that re-decided it
    *  would be a second answer to one question. */
-  #faceOf(frame: FrameFacts, carried: CarriedFacts, round: RoundRecord): DispatchFace {
+  #faceOf(
+    frame: FrameFacts,
+    carried: CarriedFacts,
+    round: RoundRecord,
+    committedWithoutReport: boolean,
+  ): DispatchFace {
     // THE RECORD'S ENDING IS READ HERE, ONCE, AND ASSERTED AT THE SAME SITE. The face requires
     // the cell and the record leaves it optional, so this assertion is the WHOLE narrowing
     // between the two — no second read, no re-derivation, no default word for a record that
@@ -921,8 +1009,8 @@ export class Lifecycle {
     // ONE predicate decides both failure-face cells: the stop cell is supplied iff the round
     // FAILED, never on the ledger's "a hard entry exists" reading — a `completed` round the
     // criterion refused is a succeeded round (its refusal rides `targetAction` and the board's
-    // `crashed:` row), so its `reason:` row keeps the success family's two cells instead of
-    // quoting the log's last free-text line as a conclusion.
+    // `died:` / `blocked:` rows), so its `reason:` row keeps the success family's two cells
+    // instead of quoting the log's last free-text line as a conclusion.
     const failed = Lifecycle.failedOf({ status, end });
     const stop = failed ? this.#stopOf(round, end) : undefined;
     return {
@@ -936,6 +1024,7 @@ export class Lifecycle {
       // refuses by name.
       hop: failed ? null : (this.#reads.hopOf?.(frame) ?? null),
       doc: round.docGrowth,
+      ...(committedWithoutReport ? { committedWithoutReport: true as const } : {}),
     };
   }
 
@@ -949,7 +1038,11 @@ export class Lifecycle {
     round: RoundRecord,
     end: RoundEnd,
   ): { readonly cause: StopWord; readonly note: string } | undefined {
-    const crash = this.#ledger.crashedOf?.([round])[0];
+    // This call site answers ONE word and reads no label: the capsule's `reason:` row prints
+    // the cause alone, so the row cell stays empty rather than borrowing the board's. Only the
+    // board's own call (`Run#boardOf`) supplies real labels — and an empty label prints on no
+    // surface, because a cell only reaches one through that board call.
+    const crash = this.#ledger.crashedOf?.([{ line: "", record: round }])[0];
     if (crash === undefined) return undefined;
     return { cause: crash.cause, note: this.#reads.endNoteOf(end) };
   }
@@ -990,29 +1083,38 @@ export class Lifecycle {
   }
 
   /** Bind the digest this round reviewed to its OWN line — the one written fact a drift
-   *  reopen reads back. The binding rides the BOOKED verdict (`targetAction`): a round that
-   *  withheld its target action reviewed or produced nothing, so it binds nothing. Each line
-   *  kind has ONE cell: a document line records `doc_hash`, a wave line records the task-only
-   *  `brief` projection that landed for that dispatch, and no line writes both.
+   *  reopen reads back. Each line kind has ONE cell: a document line records `doc_hash`, a
+   *  wave line records the task-only `brief` projection that landed for that dispatch, and no
+   *  line writes both.
    *
-   *  A `review` / `branch-review` binds the digest it JUDGED. A `fix` is in the set because it
-   *  EDITS the input it judges — without its own binding a completed fix would leave the pre-fix
-   *  revision on record and its own bytes would read as an out-of-round drift the moment it
-   *  closed its line — so it binds the digest it PRODUCED, and only when its OWN commits
-   *  touched that input: a fix that edited nothing produced no digest, and binding the current
-   *  bytes anyway would record an out-of-round movement as reviewed and close a line no round
-   *  has read. An UNMEASURABLE range is not that case: nothing was measured, so the bind stands
-   *  and the round has booked `WRITE_BACK_UNMEASURED`. Only a review OPENS a batch: a fix moves
-   *  the recorded digest and leaves the line's review-batch counter alone. */
+   *  A `review` / `branch-review` binds the digest it JUDGED, and only on a COMPLETED round: an
+   *  incomplete review handed over no conclusion, so it reviewed nothing. A `fix` is in the set
+   *  because it EDITS the input it judges — without its own binding a completed fix would leave
+   *  the pre-fix revision on record and its own bytes would read as an out-of-round drift the
+   *  moment it closed its line — so it binds the digest it PRODUCED, on TWO states: the round
+   *  completed, or (the state this method's `fix` arm was narrowed to cover) the round's OWN
+   *  commits touched the document it judged even though it completed nothing. The second state
+   *  is the same fact from the other side: the round's bytes are on disk, and leaving the
+   *  pre-fix digest behind makes the next dispatch answer `doc-drift` for an edit this very
+   *  round made — a loop no reader can close, because the round it blames is over. What it
+   *  never covers is a `fix` whose commits touched NOTHING of that input: a fix that edited
+   *  nothing produced no digest, and binding the current bytes anyway would record an
+   *  out-of-round movement as reviewed and close a line no round has read. An UNMEASURABLE
+   *  range is not that case: nothing was measured, so the bind stands and the round has booked
+   *  `WRITE_BACK_UNMEASURED`. `implement` binds nothing on any state — it judges no input, so
+   *  `#touchedOf` does not even measure one. Only a review OPENS a batch: a fix moves the
+   *  recorded digest and leaves the line's review-batch counter alone. */
   #bindReviewed(
     frame: FrameFacts,
     landed: LandedBrief,
     completed: boolean,
     touched: boolean | null | undefined,
   ): void {
-    if (!completed) return;
     const op = Lifecycle.opOf(frame.phase);
     if (op === "implement") return;
+    // The `fix` arm's second state — see the docstring. Everything else binds on completion
+    // alone, which is the ONE predicate this method's two states share.
+    if (!completed && op !== "fix") return;
     if (op === "fix" && touched === false) return;
     if (TargetFaces.advancesBatch(frame.type)) {
       // The cell's coordinate layer is the PLAN the task-only brief renders from — the layer
@@ -1060,23 +1162,82 @@ export class Lifecycle {
    *  over the two counts of the SAME table-and-request pair its criterion judged, and the words
    *  stay on the render face. The two cells never cross: a work round composes no note, a judge
    *  round counts no disposition. */
-  #capsuleOf(frame: FrameFacts, carried: CarriedFacts, facts: CompletionFacts): CapsuleFacts {
-    if (frame.phase === "fix") {
-      const dispositions = facts.dispositions ?? {};
-      // A round whose carrier declared no disposition row still books (the criterion judges
-      // coverage), but it contributes no summary: the capsule's summary slot is the counts
-      // line, and `fixed 0 · rejected 0` would announce a table that is not there.
-      if (Object.keys(dispositions).length === 0) return {};
-      return {
-        dispositionCounts: DispositionsCriterion.summaryOf(dispositions, facts.requested ?? []),
-      };
-    }
+  #capsuleOf(
+    frame: FrameFacts,
+    carried: CarriedFacts,
+    counts: FixSummary | undefined,
+  ): CapsuleFacts {
+    if (frame.phase === "fix") return counts === undefined ? {} : { dispositionCounts: counts };
     if (frame.phase !== "review" && frame.phase !== "branch-review") return {};
     const current = carried.findings ?? [];
     const prior = this.#reads.priorFindings(frame);
     const owing = Handoff.downgrades(prior, current).length;
     const note = regradeNote(owing, Handoff.regradeReasons(prior, current));
     return note === undefined ? {} : { summary: note };
+  }
+
+  /** The fix round's two disposition counts — the ONE derivation, from the same
+   *  table-and-request pair its criterion judged, so the summary row the reader sees and the
+   *  fingerprint `committedWithoutReportOf` reads are the same numbers. `undefined` when the
+   *  round is not a fix round, or when its carrier declared no disposition row at all: a round
+   *  that answered nothing contributes no summary (`fixed 0 · rejected 0` would announce a table
+   *  that is not there), and the fingerprint reads that absence as "no report", not as zero. */
+  static #fixCountsOf(frame: FrameFacts, facts: CompletionFacts): FixSummary | undefined {
+    if (frame.phase !== "fix") return undefined;
+    const dispositions = facts.dispositions ?? {};
+    if (Object.keys(dispositions).length === 0) return undefined;
+    return DispositionsCriterion.summaryOf(dispositions, facts.requested ?? []);
+  }
+
+  /** The round's commit count since its group's RECORDED baseline. Two facts answer zero — a
+   *  group that recorded no baseline (a group's first dispatch, whose own record is the one
+   *  about to be written) and an unreadable repository (the git read answers an empty list) —
+   *  and neither is a commit: the round-state row is not printed on a measurement nobody took. */
+  static #groupCommitsOf(recordedBase: string | null, facts: CompletionFacts): number {
+    return recordedBase === null ? 0 : facts.commits;
+  }
+
+  /**
+   * The round-state fact `round: committed without a report` prints — TWO trigger shapes, judged
+   * apart because they state two different silences:
+   *
+   *   ① the round's log tail was READ and held no line (an empty output) while the tree carries a
+   *     commit since the group's recorded baseline — on either line, because a round that says
+   *     nothing says nothing whichever plane it ran on;
+   *   ② a DOCUMENT line's round reported `fixed N > 0` beside a measured `doc: +0/−0` — the
+   *     fingerprint of a report that disagrees with the document it claims to have changed.
+   *
+   * Shape ②'s applicability is the LINE, read off the cheap shape rather than off the bytes: an
+   * implementation round's document face is read-only, so its `doc:` cell names a plan it never
+   * wrote and the byte pair is the NORM there — it carries no difference and triggers nothing.
+   *
+   * Neither "could not read" state is a trigger: an unreadable tail is not an empty one, and a
+   * baseline the group never recorded (or a repository that cannot be read) answers zero
+   * commits. A measured `doc:` cell is required for shape ② — the absence of the measurement is
+   * not a zero change.
+   */
+  static committedWithoutReportOf(input: {
+    readonly type: TargetType;
+    readonly end: RoundEnd;
+    readonly growth: DocGrowthRead;
+    readonly counts: FixSummary | undefined;
+    readonly groupCommits: number;
+  }): boolean {
+    const emptyOutput = input.end.logTail.kind === "tail" && input.end.logTail.lines.length === 0;
+    if (emptyOutput && input.groupCommits > 0) return true;
+    if (!TargetFaces.isDocShape(input.type)) return false;
+    const unmoved =
+      input.growth.kind === "range" && input.growth.added === 0 && input.growth.removed === 0;
+    return unmoved && (input.counts?.fixed ?? 0) > 0;
+  }
+
+  /** The round-state hard entry — the SAME fact the capsule row prints, booked so the round does
+   *  not close as a success: `targetAction` follows the hard entries, exactly as it does for the
+   *  criterion's own refusals. The message explains the fact; the row's bytes are the render
+   *  face's, and neither composes the other. */
+  static #committedWithoutReportViolation(committed: boolean): readonly RoundViolation[] {
+    if (!committed) return [];
+    return [{ grade: "hard", cause: CONTRACT_VIOLATION, message: COMMITTED_WITHOUT_REPORT_NOTE }];
   }
 
   /** The APPROVED gate's document findings as round findings — the baseline observation a
@@ -1233,6 +1394,59 @@ export class Lifecycle {
   static #writeBackOf(touched: boolean | null | undefined): readonly RoundViolation[] {
     if (touched !== null) return [];
     return [{ grade: "soft", cause: CONTRACT_VIOLATION, message: WRITE_BACK_UNMEASURED }];
+  }
+
+  /** The frozen blocks the gate DECLARED — read back off the `plan-freeze` checked row, the
+   *  ONE derivation both faces share. A face that printed no block (the row's bare-name
+   *  reading, i.e. a target document that declares no frozen `### Task` block) judges none —
+   *  the declaration is the only input, so the narrowing is unconditional and no round can
+   *  widen it. A ruling that re-scopes a closed task is the orchestrator's own edit and never
+   *  travels through a round, which is why it has no signal here. */
+  static #frozenBlocksOf(checked: readonly CheckedRow[]): readonly number[] {
+    const row = checked.find(
+      (candidate) => candidate.row === "plan-freeze" && candidate.reading.kind === "plan-freeze",
+    );
+    return row === undefined || row.reading.kind !== "plan-freeze" ? [] : [...row.reading.blocks];
+  }
+
+  /** The frozen blocks' OUTPUT CHECK — every block the `capability:` sentence named must keep
+   *  its own bytes between the dispatch baseline and the round's end, its heading line through
+   *  its last line. Line numbers never enter the comparison (a block that moved down the
+   *  document is unchanged), while a deletion, a rewrite or an in-range insertion anywhere in
+   *  the slice books a HARD `contract-violation` that names the block. A range that could not
+   *  be read books its own HARD entry: an unmeasured freeze is not a passed one, so `unreadable`
+   *  and `absent` never fold into "no violation". */
+  async #frozenViolationsOf(
+    frame: FrameFacts,
+    base: string | null,
+    blocks: readonly number[],
+  ): Promise<readonly RoundViolation[]> {
+    if (blocks.length === 0) return [];
+    const revisions = await this.#reads.docRevisionsOf(frame, base);
+    if (revisions.kind !== "revisions") {
+      return [{ grade: "hard", cause: CONTRACT_VIOLATION, message: FREEZE_UNMEASURED }];
+    }
+    const before = TaskBlocks.parse(revisions.base);
+    const after = TaskBlocks.parse(revisions.head);
+    const violations: RoundViolation[] = [];
+    for (const id of blocks) {
+      if (Lifecycle.#sameFace(before.frozenFaceOf(id), after.frozenFaceOf(id))) continue;
+      violations.push({
+        grade: "hard",
+        cause: CONTRACT_VIOLATION,
+        message: `task ${id} is frozen — its block's bytes may not change after its task set closed (the difference belongs in the phase record, never in the plan)`,
+      });
+    }
+    return violations;
+  }
+
+  /** Whether two frozen faces are the SAME bytes — the block's whole byte slice, compared
+   *  verbatim. The block's line range is its own fact and never a comparison cell: a block whose
+   *  coordinates shift because a line was inserted above it is unchanged. */
+  static #sameFace(left: FrozenFace, right: FrozenFace): boolean {
+    if (left.kind !== right.kind) return false;
+    if (left.kind === "absent" || right.kind === "absent") return true;
+    return JSON.stringify(left.bytes) === JSON.stringify(right.bytes);
   }
 
   /** Whether the round paired at least one requested finding by its summary rather than by its

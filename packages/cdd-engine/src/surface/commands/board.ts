@@ -2,10 +2,10 @@
 // `cdd board` — the progress board's pure read.
 //
 // INVARIANT — three actions and no fourth: read the parsed flags, call `Run#boardOf` ONCE,
-// hand its value to the ONE output face with the two display switches. The shell judges
-// neither which family prints nor which round is anomalous: `--notes` and `--artifacts` are
-// boolean VALUES the board renderer reads, and the tree-level refusal, the in-flight record
-// and the artifact inventory are all the read's own cells.
+// hand its value to the ONE output face with the depth the caller asked for. The shell judges
+// neither which family prints nor which round is anomalous: `--detail` is one VALUE the board
+// renderer reads, and the tree-level refusal, the in-flight record and the artifact inventory
+// are all the read's own cells.
 //
 // The entry document's target TYPE is not argv at all — it is the declaration the document
 // itself carries, so it arrives through the injected `TargetTypeRead` the composition root
@@ -49,13 +49,11 @@ export class BoardCommand {
     return this.#report.report(outcome, parsed.commandPath);
   }
 
-  /** The board's two display switches, as the flags' own values — an absent flag is the
-   *  folded default, never a derived one. */
+  /** The board's one depth flag, as the flag's own value — an absent flag is the declared
+   *  default (`standard`), never a derived one. */
   static displayOf(parsed: ParsedCommand): BoardDisplay {
-    return {
-      notes: parsed.args.notes === "true",
-      artifacts: parsed.args.artifacts === "true",
-    };
+    const detail = parsed.args.detail;
+    return { detail: detail === "brief" || detail === "full" ? detail : "standard" };
   }
 
   /** The parsed flags, as the board read's argv-side input. */

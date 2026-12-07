@@ -32,7 +32,7 @@ import {
   PRE_FLIGHT_REASONS,
   ROW_STATIONS,
 } from "../../../run/gate/preflight.ts";
-import { FIX_DISPOSITIONS_SUMMARY, WORDS, Words } from "../words.ts";
+import { type BoardFactRowWords, FIX_DISPOSITIONS_SUMMARY, WORDS, Words } from "../words.ts";
 
 /** The engine's `src` root — the scan set. */
 const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -156,6 +156,14 @@ describe("the checked face", () => {
       expect(words.checkedSkip(reason).length).toBeGreaterThan(0);
     }
   });
+
+  it("spells a block set in ONE home — the braces and the join live with the checked words", () => {
+    // route.ts composes no block set of its own: it hands the ids here and prints what comes
+    // back, so the declaration has one spelling and the render face cannot fork it.
+    const words = new Words({ clock: pinnedClock() });
+    expect(words.checkedPlanFreeze([3, 7])).toBe("{3, 7}");
+    expect(words.checkedPlanFreeze([3])).toBe("{3}");
+  });
 });
 
 describe("the capsule", () => {
@@ -217,7 +225,7 @@ describe("one spelling only", () => {
   });
 
   it("carries the three progress markers once, and one legend template two scopes fill", () => {
-    const { markers, legend, scopes, annotation } = WORDS.board.progress;
+    const { markers, legend, scopes, annotation, judgement, fixNote } = WORDS.board.progress;
     expect(Object.values(markers)).toEqual(["✔", "▶", "○"]);
     // ONE template: the three markers and the scope word are SLOTS, never re-spelled.
     expect(legend).toContain("{done}");
@@ -233,11 +241,27 @@ describe("one spelling only", () => {
       expect(tail).toContain(scopes[scope]);
       expect(tail).not.toContain("{");
     }
-    // ONE scope word: the board's tail is the graph's tail with its scope narrowed — a
-    // renderer that wrote a whole `progress:` tail itself would break this.
-    expect(words.legendTail("graph").replace(scopes.graph, scopes.board)).toBe(
-      words.legendTail("board"),
-    );
+    // ONE progress line: the board's tail is the graph's, its scope word narrowed, plus the
+    // two judgement explanations and the fix note. A renderer that wrote a whole `progress:`
+    // tail itself would break this, and so would a wave board that explained a judgement
+    // glyph it can never print.
+    const progressOf = (scope: "board" | "graph"): string =>
+      words.legendTail(scope).replace(scopes[scope], "{scope}");
+    expect(
+      words
+        .legendTail("board")
+        .startsWith(words.legendTail("graph").replace(scopes.graph, scopes.board)),
+    ).toBe(true);
+    expect(progressOf("graph")).toBe(progressOf("board").slice(0, progressOf("graph").length));
+    expect(words.legendTail("graph")).not.toContain(WORDS.board.tokens.judgement.passed);
+    expect(words.legendTail("graph")).not.toContain(WORDS.board.tokens.judgement.failed);
+    expect(words.legendTail("graph")).not.toContain(fixNote);
+    // The board explains both glyphs it can print, and says the fix fact once.
+    expect(words.legendTail("board")).toContain(WORDS.board.tokens.judgement.passed);
+    expect(words.legendTail("board")).toContain(WORDS.board.tokens.judgement.failed);
+    expect(words.legendTail("board")).toContain(judgement.passed);
+    expect(words.legendTail("board")).toContain(judgement.failed);
+    expect(words.legendTail("board")).toContain(fixNote);
     // The current wave's ROW annotation is its own word — the legend's scope names the two
     // boards' difference and never rides a row.
     expect(words.currentWaveAnnotation()).toBe(annotation);
@@ -245,38 +269,191 @@ describe("one spelling only", () => {
     expect(annotation).not.toBe(scopes.board);
     expect(WORDS.board.titles.progress).toBe("progress:");
   });
+
+  it("declares the two judgement glyphs and only two — the recovered edge is retired", () => {
+    const { judgement, count, notes } = WORDS.board.tokens;
+    expect(Object.keys(judgement)).toEqual(["passed", "failed"]);
+    expect(judgement).toEqual({ passed: "✓", failed: "✗" });
+    // Completion is the progress family's glyph set, never a fourth judgement glyph.
+    for (const glyph of Object.values(judgement)) {
+      expect(Object.values(WORDS.board.progress.markers)).not.toContain(glyph);
+    }
+    // `notes +M` keeps the ONE count template the retired findings suffix used to share.
+    expect(count).toBe("+{count}");
+    expect(notes).toBe("notes");
+  });
+
+  it("declares the six display columns once, with the old column words retired", () => {
+    const { columns, cells, subRows, join } = WORDS.board.program;
+    // The header's six names, in one order, spelled once. The first column is `row` — its
+    // cells name a row, and only one of the row families is a phase.
+    expect(cells).toEqual(["row", "status", "provenance", "rounds", "findings", "blockers"]);
+    expect(cells.map((column) => columns[column])).toEqual([
+      "row",
+      "status",
+      "version/tasks/wave",
+      "rounds",
+      "findings",
+      "blockers",
+    ]);
+    // The set is the union's own members: a column without a name cannot type-check.
+    expect(Object.keys(columns).sort()).toEqual([...cells].sort());
+    expect(join).toBe(WORDS.capsule.separator);
+    // The sub-row vocabulary is the OTHER declaration and keeps its own three words; none of
+    // them is a display column any more, and the wave word belongs to neither set (it is a
+    // cell VALUE, not a key). The retired first-column word `phase` is zero here too.
+    for (const retired of ["phase", "spec", "plan", "wave", "branch"]) {
+      expect(cells as readonly string[]).not.toContain(retired);
+    }
+    expect(subRows).toEqual(["spec", "plan", "branch"]);
+    expect(cells as readonly string[]).not.toEqual(subRows as readonly string[]);
+  });
+
+  it("names the `findings` column once — the word lives in the table's header row", () => {
+    const { columns, cells } = WORDS.board.program;
+    const rendered = cells.map((column) => columns[column]);
+    expect(rendered.filter((name) => name === "findings")).toHaveLength(1);
+  });
+
+  it("spells the program table's two tail lines, its wave cell and its segment joins", () => {
+    const program = WORDS.board.program;
+    // The counting line: one template whose `{n}` is the count OR the absence glyph, and an
+    // identity segment that is APPENDED only when there is one to name.
+    expect(program.done).toBe("done {n}");
+    expect(program.latest).toBe(" · latest {id}");
+    // The defect line: the `#` cell that names the file, then the file itself.
+    expect(program.missing).toBe("missing: {id} ({file})");
+    // The wave column is the two TASK counts, and the self-closing wave rows' `W<n>` label is
+    // NOT this word (it is a row label, and it is a constant per phase).
+    expect(program.wave).toBe("wave {done}/{total}");
+    expect(program.wave).not.toContain("W");
+    // One row's findings segments are sub-rows, so they join on their own byte — not on the
+    // segment join a row's verbs use.
+    expect(program.findingsJoin).toBe("/");
+    expect(program.findingsJoin).not.toBe(program.join);
+    // The retired prose-row vocabulary: the row and its title annotation have no word left.
+    expect(Object.keys(program)).not.toContain("title");
+    expect(Object.values(program)).not.toContain("title:");
+  });
+
+  it("spells the conclusion segment's two cells and the two absence glyphs apart", () => {
+    expect(WORDS.board.conclusion).toEqual({
+      current: "current:",
+      blockers: "blockers:",
+      attribution: "({row})",
+    });
+    // `blockers:` and the column's `blockers` are one word for one fact, one colon apart.
+    expect(WORDS.board.conclusion.blockers).toBe(`${WORDS.board.program.columns.blockers}:`);
+    // The attribution is a SHELL, not a word: the row label rides in its one placeholder.
+    expect(WORDS.board.conclusion.attribution.replace("{row}", "overall")).toBe("(overall)");
+    // Two conclusions, two glyphs: unread is not absent.
+    expect(WORDS.board.absence).toEqual({ unreadable: "?", none: "—" });
+    expect(WORDS.board.absence.unreadable).not.toBe(WORDS.board.absence.none);
+  });
+
+  it("spells the `stuck:` section's four branches off ONE line", () => {
+    const stuck = WORDS.board.stuck;
+    // One line shell carries the row, the round's coordinate and the quantifier slot; the four
+    // branches fill that slot alone — a count, a ruling, an unreadable carrier.
+    expect(stuck.label).toBe("stuck:");
+    expect(stuck.line).toBe("{row} · {op} {cycle} · {quantifier}");
+    expect(stuck.blockers).toBe("blockers {n}");
+    expect(stuck.blockers.replace("{n}", "2")).toBe("blockers 2");
+    expect(stuck.unreadable).toBe("carriers unreadable");
+    // The ruling branch reuses the `blockers` column's ONE phrase: on one diagram the two faces
+    // print the same word, so a second spelling here would be a second source.
+    expect(WORDS.board.rulings).toBe("held by rulings");
+    // The continuation row's two cells: the list marker, and a position whose colon belongs to
+    // the line alone.
+    expect(stuck.continuation).toBe("  - ");
+    expect(stuck.position.replace("{section}", "§4.1").replace("{line}", "12")).toBe("§4.1:12");
+    // The charter-unreadable note is one sentence, and it says WHY the slot is empty.
+    expect(WORDS.board.charterUnreadable.startsWith("phases: unreadable")).toBe(true);
+  });
+
+  it("gives every interruption word one sentence, and the two ruling words none", () => {
+    const advice = WORDS.board.diedAdvice;
+    expect(Object.keys(advice).sort()).toEqual(
+      ["child-exit", "over-budget", "signal", "spawn-failure", "stalled"].sort(),
+    );
+    for (const sentence of Object.values(advice)) expect(sentence.trim().length).toBeGreaterThan(0);
+    // The closed set is the type's: a word outside the five cannot be written here…
+    // @ts-expect-error — `round-blocked` is a ruling, and a ruling carries no advice.
+    const blocked: keyof typeof advice = "round-blocked";
+    expect(blocked).toBe("round-blocked");
+    // …and a sixth interruption word is a type error too.
+    // @ts-expect-error — the advice table is closed over the five stop words.
+    const sixth: keyof typeof advice = "cancelled";
+    expect(sixth).toBe("cancelled");
+  });
 });
 
 describe("the board's fact block and artifact rows", () => {
   it("reads every label of the tree fact block", () => {
     expect(WORDS.board.facts.orphan.label).toBe("orphan:");
     expect(WORDS.board.facts.orphan.unowned).toBe("no recorded round owns it");
-    expect(WORDS.board.facts.crashed.label).toBe("crashed:");
+    // The one stop-word cell shape, and the two family rows it fills.
+    expect(WORDS.board.facts.round).toBe("{row} · {op} {cycle}·a{attempt} {cause}");
+    expect(WORDS.board.facts.advice).toBe(" — {advice}");
     expect(WORDS.board.reads.label).toBe("reads:");
     expect(WORDS.board.reads.orphanDrafts).toBe(" · orphan drafts: ");
     expect(WORDS.board.reads.join).toBe(" · ");
   });
 
-  it("composes each row with its OWN join — the two shipped lines, byte for byte", () => {
-    // The two rows do not share a join: the orphan row separates its name from the sentence
-    // with an em dash, the crashed row joins its tokens with a middle dot. A table holding
-    // one join for both would render one of these two lines wrong.
-    const { orphan, crashed } = WORDS.board.facts;
+  it("composes each row with its own join — the shipped lines, byte for byte", () => {
+    // The orphan row separates its name from the sentence with an em dash — a byte of its own.
+    // The two stop-word rows declare NO join: their cells join on the board's one list
+    // separator, the same byte the capsules' segments spend, read through its accessor.
+    const { orphan, died, blocked } = WORDS.board.facts;
+    const separator = new Words({ clock: pinnedClock() }).capsuleSeparator();
     expect(orphan.join).toBe(" — ");
-    expect(crashed.join).toBe(" · ");
     const orphanRow = (name: string): string =>
       `  ${orphan.label} ${name}${orphan.join}${orphan.unowned}`;
     expect(orphanRow("tasks-1-1.json")).toBe(
       "  orphan: tasks-1-1.json — no recorded round owns it",
     );
-    const crashedRow = (tokens: readonly string[]): string =>
-      `  ${crashed.label} ${tokens.join(crashed.join)}`;
-    expect(crashedRow(["implement 1·a1 child-exit", "review 2·a1 stalled"])).toBe(
-      "  crashed: implement 1·a1 child-exit · review 2·a1 stalled",
+    const familyRow = (row: BoardFactRowWords, cells: readonly string[]): string =>
+      `  ${row.label} ${cells.join(separator)}`;
+    expect(familyRow(died, ["wave W1 · fix 2·a1 child-exit — read its log"])).toBe(
+      "  died: wave W1 · fix 2·a1 child-exit — read its log",
     );
-    // Zero crashed rounds render no line at all — the row is absent, never an empty label.
-    // That arm belongs to the renderer (the production function answers `[]`); this table
-    // owns only the join that composes a row which is present.
+    expect(
+      familyRow(blocked, [
+        "spec · review 2·a1 round-blocked",
+        "branch · fix 1·a1 contract-violation",
+      ]),
+    ).toBe("  blocked: spec · review 2·a1 round-blocked · branch · fix 1·a1 contract-violation");
+    // Zero cells render no line at all — the row is absent, never an empty label. That arm
+    // belongs to the renderer; this table owns the row WORD alone.
+  });
+
+  it("answers one stop word's advice, and null for a ruling", () => {
+    const words = new Words({ clock: pinnedClock() });
+    // Five words, five sentences — and the two ruling words answer no sentence, because advice
+    // on a designed result reads as an accident.
+    expect(words.diedAdviceOf("child-exit")).toBe(WORDS.board.diedAdvice["child-exit"]);
+    expect(words.diedAdviceOf("signal")).toBe(WORDS.board.diedAdvice.signal);
+    expect(words.diedAdviceOf("round-blocked")).toBeNull();
+    expect(words.diedAdviceOf("contract-violation")).toBeNull();
+    // The cell: one shape for both families, with the advice appended only where the ledger
+    // put the word in `died`.
+    const cell = {
+      line: "tasks-1",
+      op: "fix" as const,
+      cycle: 2,
+      attempt: 1,
+      cause: "child-exit" as const,
+      family: "died" as const,
+    };
+    expect(words.boardCrashCell("wave W1", cell)).toBe(
+      `wave W1 · fix 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
+    );
+    const blocked = {
+      ...cell,
+      cause: "round-blocked" as const,
+      family: "blocked" as const,
+    };
+    expect(words.boardCrashCell("spec", blocked)).toBe("spec · fix 2·a1 round-blocked");
   });
 
   it("reads the `art:` label and its four state words", () => {
@@ -305,10 +482,13 @@ describe("the board's fact block and artifact rows", () => {
     expect(WORDS.refusal.artifact.repair).toHaveLength(2);
   });
 
-  it("casts the artifact coordinate and the row's joins once", () => {
+  it("casts the artifact coordinate once, and keeps the board's list separator single", () => {
     expect(WORDS.artifacts.coordinate).toBe("c{cycle}·a{attempt}");
     expect(WORDS.artifacts.join).toBe(WORDS.capsule.separator);
-    expect(WORDS.board.facts.crashed.join).toBe(WORDS.capsule.separator);
+    // The two stop-word rows carry their WORD alone: the byte between their cells is
+    // `capsuleSeparator()`'s, so this table holds no second ` · ` to drift.
+    expect(WORDS.board.facts.died).not.toHaveProperty("join");
+    expect(WORDS.board.facts.blocked).not.toHaveProperty("join");
     expect(WORDS.artifacts.gap).toBe("   ");
     expect(WORDS.artifacts.anomalyPrefix).toBe("! ");
   });

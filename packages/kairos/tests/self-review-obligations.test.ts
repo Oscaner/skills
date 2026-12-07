@@ -11,9 +11,11 @@
 //      authorship (`this document was written by the orchestrator in this session`);
 //   ④ THE ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
 //      and which line names that path on failure;
-//   ⑤ ZERO RESTATEMENT — no shipped consumer file re-words the severity rubric (the
-//      engine's single source), so the surface carries no second copy to drift. The scan
-//      reads each skill's `SKILL.md` AND the branch files its review procedure ships;
+//   ⑤ ZERO RESTATEMENT — no shipped consumer file re-words the severity rubric's code-face
+//      tier prose (the engine's single source), so the surface carries no second copy to drift.
+//      The scan reads each skill's `SKILL.md` AND the branch files its review procedure ships.
+//      The calibration TAIL is not on that list: it moved into the review procedure's own block
+//      (⑩), so its phrases have a shipped home and are no longer the engine's alone;
 //   ⑥ THE ID RESOLUTION (one direction) — every discipline id a writing flow cites at its
 //      declared citation site must resolve in the review procedure's own id block, which is the
 //      id's one definition home. The site is a POSITION, not a token: a kebab word anywhere else
@@ -24,16 +26,24 @@
 //      mode headings, and the split is asserted as a pair: the dispatch mode names the carrier
 //      (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
 //      neither, the shared preamble names no carrier at all, and neither mode prints;
-//   ⑧ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — severity is cross-type and stays on
-//      the prompt's shared calibration, the label set is per-type and lives in the branch. Both
-//      severity sources name the calibration and no branch path, and each branch file declares
-//      that type's lens words while the entry declares none;
+//   ⑧ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — the label set is per-type and lives
+//      in the branch; severity has one home per face family and neither home is a branch: a
+//      document finding is graded by the procedure's own calibration block, a code finding by
+//      the rubric in `docs/judging/criteria.ts`. Both severity sources name the procedure's
+//      block and no branch path, and each branch file declares that type's lens words while
+//      the entry declares none;
 //   ⑨ THE BRANCH SELECTOR (×1, `cdd-docs-review`) — the criteria leave the prompt, so the branch
 //      file is the only place a document round reads its criteria from. Three structural facts
 //      keep that reachable: one file per document type, the reading node naming
 //      `branches/<TARGET_TYPE>.md` with no mapping table beside it, and each file opening by
 //      naming the type it serves. A deleted pointer or a renamed file reddens here instead of
 //      reaching a published pair whose every document round starts with no criteria.
+//
+//   ⑩ THE CALIBRATION BLOCK (×1, `cdd-docs-review`) — the document face's own block (its
+//      opening line, its two tiers and its tail) lives in the procedure's entry, once, and the
+//      shipped directory carries no sentence sending the scale back to the prompt or to the
+//      engine. The scan's domain is the whole shipped directory, not the entry file: a type
+//      file that kept the old pointer would tell its round to grade with a scale nobody reads.
 //
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
@@ -52,6 +62,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DOC_TYPE_VALUES } from "../../cdd-engine/src/docs/identity/types.ts";
+import { SEVERITY_RUBRIC } from "../../cdd-engine/src/docs/judging/criteria.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
@@ -92,10 +103,11 @@ const TOKENS = {
   blockedChannel: "`CDD_BLOCKED`",
 } as const;
 
-/** The severity rubric's anchor phrases — the engine's ONE source; a consumer file that
- *  repeats any of them has shipped a second copy of the rubric (§2's zero-restatement
- *  rule). */
-const RUBRIC_RESTATEMENTS = ["declared acceptance gate", "a legal input escapes", "set aside"];
+/** The severity rubric's anchor phrases — the CODE-FACE tier prose, whose one home is the
+ *  engine; a consumer file that repeats any of them has shipped a second copy. The calibration
+ *  tail is deliberately not here: it moved into the review procedure's own block, so its
+ *  phrases have a shipped home of their own. */
+const RUBRIC_RESTATEMENTS = ["declared acceptance gate", "a legal input escapes"];
 
 /** The heading the self-check obligations block opens with — the ids it lists are the
  *  definition home, and this block is where the procedure states them. */
@@ -174,8 +186,8 @@ const nodeOf = (text: string, name: string): string => {
 /** The heading a branch file's closed lens set opens with — the set's one home. */
 const LENS_SECTION = "## Lens vocabulary";
 
-/** The token each severity source has to carry — the prompt side of P53's split. */
-const CALIBRATION_TOKEN = "shared calibration";
+/** The token each severity source has to carry — the procedure's own calibration block. */
+const CALIBRATION_TOKEN = "calibration block";
 
 /** The token no severity source may carry — the branch side, which owns the lens words and
  *  never the severity scale. */
@@ -361,12 +373,13 @@ class RubricScan {
 }
 
 /**
- * SeveritySplit — P53's division of labour, read on the two clauses that state where a finding's
+ * SeveritySplit — the division of labour, read on the two clauses that state where a finding's
  * severity comes from: the mode a review round runs in and the node that writes the findings.
- * The split is severity → the prompt's shared calibration (cross-type, one home, engine-side)
- * and lens word → this type's branch (per-type). This pin reads WHICH SIDE each clause points
- * at, never how the sentence carrying it is worded — judging wording is the class of gate this
- * phase refuses.
+ * The split is severity → one home per face family (a document finding's is the procedure's own
+ * calibration block, declared in its entry; a code finding's is the rubric in
+ * `packages/cdd-engine/src/docs/judging/criteria.ts`, which the prompt folds in) and lens word →
+ * this type's branch (per-type). This pin reads WHICH SIDE each clause points at, never how the sentence carrying
+ * it is worded — judging wording is the class of gate this phase refuses.
  */
 class SeveritySplit {
   readonly #clauses: ReadonlyMap<string, string>;
@@ -662,7 +675,7 @@ describe("P48 — the procedure's two modes are separated by name, one clause ea
   });
 });
 
-describe("P53 — severity stays with the prompt, the lens set with the branch", () => {
+describe("P53 — severity stays with the procedure, the lens set with the branch", () => {
   const text = SURFACE.text("cdd-docs-review");
   const branches = branchTextsOf();
   const declared = new Map([...branches].map(([file, body]) => [file, lensWordsOf(body)] as const));
@@ -700,7 +713,7 @@ describe("P53 — severity stays with the prompt, the lens set with the branch",
     expect(entryLensWordsOf(planted, lens)).toEqual([first]);
   });
 
-  it("both severity sources name the prompt's shared calibration", () => {
+  it("both severity sources name this procedure's calibration block", () => {
     const split = new SeveritySplit(severitySegments(text), lens);
     for (const [site, clause] of split.clauses()) {
       expect(clause.length, `${site} states no severity source`).toBeGreaterThan(0);
@@ -767,5 +780,143 @@ describe("P53 — every document type ships its branch file, and the reading nod
         `serves the target type \`${type}\``,
       );
     }
+  });
+});
+
+/** The heading the procedure's calibration block opens with — the block's one home, and the
+ *  token a pin reads it by. Its body runs to the next bolded paragraph or the next section. */
+const CALIBRATION_HEAD = "**The document face's calibration block**";
+
+/** The sentence a type file uses to send the reader to that block — one spelling, four files,
+ *  so a type file cannot grow a second home for the scale. */
+const CALIBRATION_POINTER =
+  "outside the type criteria this file owns, the calibration block arrives with the procedure's entry";
+
+/** The fragment set that must not survive in the shipped directory: each one sends the scale
+ *  back to the prompt or to the engine, which is the second home the block retired. Only these
+ *  three — a paraphrase elsewhere is prose to rewrite, not a fact this pin can judge. */
+const PROMPT_POINTERS = [
+  "lives where the prompt sends it",
+  "Severity is the engine's",
+  "the prompt's shared calibration carries it",
+];
+
+/** The six kind-specific slot nouns the block may not carry: it declares ONE pair of general
+ *  nouns for every type, so a kind's own pair here would make one block print two meanings. */
+const KIND_NOUNS = ["spec", "plan", "charter", "downstream author", "implementer", "phase author"];
+
+/** The block's required parts — the stance line, the criterion, the two tiers and the tail's
+ *  four duties. Each is a fact of the block, so a block that kept only its tiers reddens on
+ *  every missing part rather than on a length. Both tiers owe their own sentence, not just
+ *  their token: a tier rewritten into a line that says nothing keeps the token, so pinning the
+ *  token alone would leave that tier's criterion unread while every arm here stayed green. */
+const CALIBRATION_PARTS = [
+  "calibrate findings by real severity, not everything is a blocker",
+  "changes what the next person decides",
+  "the person acting on this document would build the wrong thing",
+  "`warn`",
+  "that person can resolve it correctly on their own",
+  "a defect already graded in the same class keeps that grade",
+  "before the verdict, list every behavior considered and set aside",
+  "report every axis separately",
+  "acknowledge what was done well",
+];
+
+/** The shipped review procedure's files — its `SKILL.md` and every branch file beside it. The
+ *  domain is the DIRECTORY, not the entry file: a type file that kept the old pointer would
+ *  send its round to a scale nobody reads, and the entry-side pin would stay green. */
+const procedureFiles = (): ReadonlyMap<string, string> => {
+  const files = new Map<string, string>();
+  const root = path.join(SKILLS_DIR, "cdd-docs-review");
+  const entry = path.join(root, "SKILL.md");
+  if (existsSync(entry)) files.set("SKILL.md", readFileSync(entry, "utf8"));
+  for (const [file, text] of branchTextsOf()) files.set(`branches/${file}`, text);
+  return files;
+};
+
+/** One bolded paragraph's body: from its heading token to the next bolded paragraph or the next
+ *  section, so the block reads as the paragraph it is declared in and nothing beside it. */
+const boldSegmentOf = (text: string, head: string): string => {
+  const start = text.indexOf(head);
+  if (start === -1) return "";
+  const rest = text.slice(start + head.length);
+  const bounds = [rest.search(/\n\*\*[A-Z]/), rest.indexOf("\n## ")].filter(
+    (index) => index !== -1,
+  );
+  return bounds.length === 0 ? rest : rest.slice(0, Math.min(...bounds));
+};
+
+describe("P54 — the document face's calibration block lives in the procedure's entry", () => {
+  const entry = SURFACE.text("cdd-docs-review");
+  const block = boldSegmentOf(entry, CALIBRATION_HEAD);
+
+  it("carries the block once, with its opening line, its two tiers and its tail", () => {
+    expect(countOf(entry, CALIBRATION_HEAD), "the block has more than one home").toBe(1);
+    expect(block.length, "the procedure carries no calibration block").toBeGreaterThan(0);
+    for (const part of CALIBRATION_PARTS) {
+      expect(block, `the block lost its part: ${part}`).toContain(part);
+    }
+  });
+
+  it("fills the block's two slots with one pair of general nouns and no kind's own", () => {
+    // One block serves four types, so the pair is fixed here: a kind-specific pair would make
+    // `--type plan` print a sentence about a spec, and neither the pointer scan nor the
+    // different-set arm below could see it.
+    expect(block).toContain("this document");
+    expect(block).toContain("a reasonable reader");
+    const offending = KIND_NOUNS.filter((noun) => new RegExp(`\\b${noun}\\b`).test(block));
+    expect(offending, "the block carries a kind-specific noun").toEqual([]);
+  });
+
+  it("is a different set from the engine's rubric — the code face's tiers are not these", () => {
+    // Two grading tables, two homes: the document block grades a document's finding, and the
+    // code faces' rubric is folded into their prompt from the engine. A copy of the rubric's
+    // tier prose here would be the second home the split retired.
+    expect(block).not.toContain(SEVERITY_RUBRIC);
+    expect(block, "the block restates the code face's blocker tier").not.toContain(
+      "the functional result departs from expectation",
+    );
+    expect(SEVERITY_RUBRIC, "the engine's rubric took the document face's criterion").not.toContain(
+      "changes what the next person decides",
+    );
+  });
+
+  it("sends no shipped file back to the prompt or to the engine for the scale", () => {
+    const files = procedureFiles();
+    expect(files.size, "the procedure ships no readable file").toBeGreaterThan(1);
+    const hits: string[] = [];
+    for (const [file, text] of files) {
+      for (const pointer of PROMPT_POINTERS) {
+        if (text.includes(pointer)) hits.push(`${file}: ${pointer}`);
+      }
+    }
+    expect(hits, "a shipped file still sends the scale to the prompt").toEqual([]);
+  });
+
+  it("names the block in the entry and in every type file", () => {
+    // The two sides of one pointer: the entry says the block is HERE, and each type file says
+    // it is NOT ITS OWN. `plan.md` is written by the same wave's other task and is read here,
+    // not written here.
+    expect(entry).toContain("this procedure carries the document face's calibration block");
+    const files = procedureFiles();
+    const missing = DOC_TYPE_VALUES.filter(
+      (type) => !(files.get(`branches/${type}.md`) ?? "").includes(CALIBRATION_POINTER),
+    );
+    expect(missing, "a type file carries no pointer to the block").toEqual([]);
+  });
+
+  it("bites on a pointer moved back into a type file", () => {
+    // The arm the shipped-green scan cannot give: with the directory clean today, a reader that
+    // matched nothing would still answer "empty". The planted text names the file and the
+    // fragment it caught.
+    const planted =
+      "# plan branch\n\nSeverity is the engine's: the prompt's shared calibration carries it.\n";
+    const hits = PROMPT_POINTERS.filter((pointer) => planted.includes(pointer)).map(
+      (pointer) => `branches/plan.md: ${pointer}`,
+    );
+    expect(hits).toEqual([
+      "branches/plan.md: Severity is the engine's",
+      "branches/plan.md: the prompt's shared calibration carries it",
+    ]);
   });
 });

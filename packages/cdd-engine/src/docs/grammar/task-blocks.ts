@@ -60,6 +60,25 @@ export class TaskBlockGrammar {
  */
 export type TaskBlockScope = "structure" | "plan";
 
+/** One block's frozen face — the bytes a closed task set protects. The face is the block's
+ *  WHOLE slice, from its `### Task N:` heading line through its last line: a face cut section by
+ *  section would leave the span between the heading and the first `####` unread (a line
+ *  inserted there would change the block with nothing to notice it), and §5.2 freezes a closed
+ *  block against appends too, so an extension section is a change like any other. The block's
+ *  line range rides along as its own fact (the caller reports WHERE the block sits, never
+ *  compares it). */
+export type FrozenFace =
+  | {
+      readonly kind: "block";
+      /** The block's inclusive line range, both ends 1-based. */
+      readonly range: { readonly start: number; readonly end: number };
+      /** The block's own lines — its heading line followed by every line through the block's
+       *  end, exactly as the document spells them. Never normalised and never split: the bytes
+       *  are the comparison cell. */
+      readonly bytes: readonly string[];
+    }
+  | { readonly kind: "absent" };
+
 /**
  * TaskBlocks — the task-block read face. Invariant: one document's blocks are parsed once, in
  * document order, every read answers the same records, and the reserved-section identity is
@@ -67,9 +86,13 @@ export type TaskBlockScope = "structure" | "plan";
  */
 export class TaskBlocks {
   readonly #blocks: readonly TaskBlock[];
+  /** The document the blocks were read out of — the frozen face answers RAW bytes, and a
+   *  section record keeps coordinates, not text. */
+  readonly #document: MarkdownDocument;
 
-  private constructor(blocks: readonly TaskBlock[]) {
+  private constructor(document: MarkdownDocument, blocks: readonly TaskBlock[]) {
     this.#blocks = blocks;
+    this.#document = document;
   }
 
   /** The reserved section keys — read off the grammar, never re-spelled here. */
@@ -81,13 +104,14 @@ export class TaskBlocks {
    *  the reserved set belongs to the plan, so a task-shaped appendix in a non-plan document
    *  parses like any other heading run and is judged by that document's own rule rows. */
   static of(tree: MarkdownTree, scope: TaskBlockScope = "structure"): TaskBlocks {
-    return new TaskBlocks(TaskBlocks.#parse(tree.document, scope));
+    return new TaskBlocks(tree.document, TaskBlocks.#parse(tree.document, scope));
   }
 
   /** Parse one document's text directly — the convenience entry a reader with no tree
    *  yet uses; it builds the index it needs and nothing else. */
   static parse(content: string, scope: TaskBlockScope = "structure"): TaskBlocks {
-    return new TaskBlocks(TaskBlocks.#parse(MarkdownDocument.parse(content), scope));
+    const document = MarkdownDocument.parse(content);
+    return new TaskBlocks(document, TaskBlocks.#parse(document, scope));
   }
 
   /** The blocks, in document order. */
@@ -115,6 +139,23 @@ export class TaskBlocks {
       ids.push(Number(token));
     }
     return [...new Set(ids)].sort((left, right) => left - right);
+  }
+
+  /** One task's frozen face — its line range and its own bytes, verbatim. The face is one
+   *  continuous slice rather than a per-section collection: the heading line, the gap under it
+   *  and every section (reserved or extension) are all part of the block's bytes, so an
+   *  insertion anywhere inside the range changes the face. A block id the document does not
+   *  declare answers the `absent` discriminant rather than an empty face, so a caller that
+   *  re-locates a block by its number never mistakes a missing block for a block whose every
+   *  line was deleted. */
+  frozenFaceOf(id: number): FrozenFace {
+    const block = this.blockOf(id);
+    if (block === null) return { kind: "absent" };
+    return {
+      kind: "block",
+      range: { start: block.range.start, end: block.range.end },
+      bytes: TaskBlocks.#rawLines(this.#document, block.range.start, block.range.end),
+    };
   }
 
   /** One task's declared dependency ids. */
@@ -297,6 +338,15 @@ export class TaskBlocks {
       });
     }
     return sections;
+  }
+
+  /** The VERBATIM lines of one inclusive 1-based span — no trim, no blank dropped. The
+   *  frozen face reads this slice and never `#entries`: an indent or a removed blank line is a
+   *  change to the block's bytes. */
+  static #rawLines(document: MarkdownDocument, from: number, to: number): readonly string[] {
+    const out: string[] = [];
+    for (let line = from; line <= to; line += 1) out.push(document.line(line));
+    return out;
   }
 
   /** The trimmed, blank-dropping raw lines of one inclusive 1-based span, each carrying

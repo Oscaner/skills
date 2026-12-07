@@ -76,7 +76,11 @@ export { FrontMatter, FrontMatterError, frontmatterOf } from "./grammar/frontmat
 export { Lineage } from "./grammar/lineage.ts";
 export { MarkdownDocument } from "./grammar/markdown-document.ts";
 export { type HeadingBranch, MarkdownTree } from "./grammar/markdown-tree.ts";
-export { TaskBlockGrammar, TaskBlocks } from "./grammar/task-blocks.ts";
+export {
+  type FrozenFace,
+  TaskBlockGrammar,
+  TaskBlocks,
+} from "./grammar/task-blocks.ts";
 export {
   type ChainLink,
   type ChainPhase,

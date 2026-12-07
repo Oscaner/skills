@@ -32,6 +32,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Boot } from "../../../bin.ts";
 import type { JudgeInput } from "../../../docs/index.ts";
 import {
+  docBodyOf,
   type LedgerFacts,
   RULE_REGISTRY,
   type RuleDeclaration,
@@ -42,20 +43,22 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { PluginRoster } from "../../../env/provision/plugins.ts";
-import { GitClient } from "../../../env/vcs/git.ts";
+import { GitClient, type RevisionFile } from "../../../env/vcs/git.ts";
 import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Words } from "../../../surface/words/words.ts";
-import { Child } from "../../dispatch/child.ts";
+import { Child, type DispatchFrame } from "../../dispatch/child.ts";
+import { Handoff } from "../../dispatch/handoff.ts";
 import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
+import { PATH_CELLS } from "../../dispatch/values.ts";
 import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { Artifacts } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { DriftStation } from "../drift-station.ts";
-import type { FrameFacts } from "../frame.ts";
+import type { FrameFacts, FrameRequest } from "../frame.ts";
 import { Lifecycle } from "../lifecycle.ts";
 import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
@@ -205,6 +208,24 @@ class RecordingGit extends GitClient {
   }
 }
 
+/** The git seam stand-in for the two-revision document read: records every `(rev, path)` pair
+ *  it was asked for and answers per revision. Both ends of one round go through it, so the
+ *  ONE path both reads were made at is visible in one list. */
+class RevisionGit extends GitClient {
+  readonly calls: { readonly rev: string; readonly target: string }[] = [];
+  readonly #byRev: Readonly<Record<string, RevisionFile>>;
+
+  constructor(cwd: string, byRev: Readonly<Record<string, RevisionFile>>) {
+    super(cwd);
+    this.#byRev = byRev;
+  }
+
+  override async fileAt(rev: string, target: string): Promise<RevisionFile> {
+    this.calls.push({ rev, target });
+    return this.#byRev[rev] ?? { kind: "absent" };
+  }
+}
+
 /** A prompt-band read that declares NO band: the render an environment with no matching row
  *  produces. It is the injection point that makes the empty-render arm reachable without a
  *  fabricated document — the band table itself is a render face, not this segment's. */
@@ -241,9 +262,16 @@ interface Wired {
   readonly carriers: CarrierReads;
   readonly reads: AdvanceReads;
   readonly lifecycle: Lifecycle;
+  /** The production dispatch boundary — the object the assembled context is judged by, so a
+   *  case can pair the assembly with the request it admits or refuses. */
+  readonly gate: PreFlight;
   readonly ledger: Ledger;
   readonly runner: CountingRunner;
   readonly frame: FrameFacts;
+  /** The line walk and the pipeline frontier the fixture built — the frame assembly's own two
+   *  inputs, so a case can feed the CLI's argv face the same tree the fixture stands on. */
+  readonly lines: LinePhase;
+  readonly pipeline: Pipeline;
 }
 
 /** One dispatch step over a fresh fixture, with the prompt band fixed to `prompts`. The host
@@ -336,6 +364,17 @@ const wire = (
       phaseOf: (key) => lines.wavePhaseOf(key),
     }),
   });
+  // THE TREE THIS STEP RUNS ON. A wave implement dispatch is dispatched only where the route
+  // head NAMES it, and the head is the pipeline's own read: the two document faces have
+  // reviewed the bytes they hold, so the frontier has walked past them and stands at the wave's
+  // implement round. A fixture that booked no round would be refused at the dispatch boundary
+  // (`route · not-your-turn`) before any of this file's subjects was reached.
+  for (const line of ["phase-spec", "plan"] as const) {
+    const rel = line === "plan" ? PLAN_REL : SPEC_REL;
+    ledger.recordRound(line, { op: "review", cycle: 1 });
+    ledger.recordDocReview(line, rel, docBodyOf(readFileSync(path.join(repo, rel), "utf8")));
+    workspace.writeJson(`${line}-review-1.json`, { findings: [] });
+  }
   const planText = readRepo(PLAN_REL) ?? "";
   const graph = TaskGraph.parse(planText);
   const frame: FrameFacts = {
@@ -364,7 +403,20 @@ const wire = (
     attempt: 1,
     reviews: null,
   };
-  return { repo, env, workspace, carriers, reads, lifecycle, ledger, runner, frame };
+  return {
+    repo,
+    env,
+    workspace,
+    carriers,
+    reads,
+    lifecycle,
+    gate,
+    ledger,
+    runner,
+    frame,
+    lines,
+    pipeline,
+  };
 };
 
 /** One logged file in the fixture's workspace, answering its repo-relative coordinate. The
@@ -450,6 +502,292 @@ describe("the dispatch frame's production read", () => {
     expect(full.frame.command).toBe("claude");
     expect(full.frame.args.join(" ")).toContain("OUTPUT_HANDOFF");
     expect(full.frame.log.path).toContain(`.kairos/cdd/${SLUG}/`);
+  }, 120_000);
+
+  it("spells the round log twice, and the two spellings name one file", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const full = wired.reads.dispatchFrame(wired.frame, BRIEF_REL);
+    expect(full.kind).toBe("frame");
+    if (full.kind !== "frame") return;
+    const { log } = full.frame;
+    // Both cells below are the PRODUCTION read's answer, taken from the frame the child would
+    // be handed — an arm that recomposed the pair here would compare the fixture with itself
+    // while the producer spelled something else.
+    //
+    // `DispatchLog` is one file under two forms: the absolute open point the child's bytes land
+    // in, and the repository-relative coordinate the liveness leg and the ledger read.
+    // Relative-ising the open point must answer the coordinate byte for byte — a log spelled as
+    // a bare name keeps that equation true (a name relativizes to itself) while the coordinate
+    // then names no directory at all, which is why the containment below is the second half.
+    expect(String(wired.env.paths.root.relativize(log.file))).toBe(String(log.path));
+    const workspaceDir = String(wired.workspace.relOf(""));
+    expect(String(log.path).startsWith(`${workspaceDir}/`)).toBe(true);
+  }, 120_000);
+});
+
+/**
+ * The path basis across the boundary — ONE vocabulary, judged on the bytes the child receives.
+ *
+ * A path cell is repo-relative or it is a second basis. The incident this group exists for was
+ * not one cell but one CLASS: the assembled record handed out bare names for the three write
+ * paths while the engine read `<workspace>/<name>` and the child resolved them against its own
+ * cwd, so the same mechanism produced three different failures in one night. A fixture that
+ * hands over what production hands over is the only fixture that can judge this: the arms below
+ * read the cells out of the PROMPT the real assembly renders, never out of a hand-built record.
+ */
+describe("the path basis of the round context", () => {
+  /** The roster's own key domain: an arm naming a cell `PATH_CELLS` does not declare fails
+   *  at the call site instead of judging nothing. */
+  type PathCellName = keyof typeof PATH_CELLS;
+  /** The frame the real assembly hands the child — the production read's own answer. */
+  const dispatchFrameOf = (wired: Wired, frame: FrameFacts): DispatchFrame => {
+    const full = wired.reads.dispatchFrame(frame, BRIEF_REL);
+    if (full.kind !== "frame")
+      throw new Error(`the fixture's frame did not assemble: ${full.kind}`);
+    return full.frame;
+  };
+
+  /** The prompt the real assembly hands the child — the one positional, unwrapped. */
+  const promptOf = (wired: Wired, frame: FrameFacts): string =>
+    dispatchFrameOf(wired, frame).args.join("\n");
+
+  /** The `## Round context` cells of one rendered prompt, in the child's own reading: the
+   *  section runs from its heading to the next `## ` heading, one `- \`CELL\`: value` per line. */
+  const contextCellsOf = (prompt: string): Readonly<Record<string, string>> => {
+    const lines = prompt.split("\n");
+    const start = lines.indexOf("## Round context");
+    const cells: Record<string, string> = {};
+    for (const line of lines.slice(start + 1)) {
+      if (line.startsWith("## ")) break;
+      const match = /^- `([A-Z0-9_]+)`: (.*)$/.exec(line);
+      if (match?.[1] !== undefined) cells[match[1]] = match[2] ?? "";
+    }
+    return cells;
+  };
+
+  /** ONE path value, judged by the roster row that declares it: on the repository basis AND
+   *  inside the anchor root that row names. The ONE implementation of that judgement — a
+   *  prompt's cells and a carrier's cells both come through here, and the owner is READ off
+   *  `PATH_CELLS`, so a roster anchor that moves takes every reading with it. The second half
+   *  is what separates the two bases: a bare `tasks-…-report.md` is a REPO-relative coordinate
+   *  by shape (the projection hands it back unchanged), so the basis test alone would pass on
+   *  the incident's cells — what it does not do is live inside the round's workspace, and the
+   *  file it names is not where the engine reads the round's own artifacts. */
+  const assertCellOnItsBasis = (
+    wired: Wired,
+    cell: PathCellName,
+    value: string,
+    workspaceDir: string,
+  ): void => {
+    expect(String(wired.env.paths.root.relativize(value)), `${cell} is off the repo basis`).toBe(
+      value,
+    );
+    const row = PATH_CELLS[cell];
+    if (row?.anchor === "workspace") {
+      // The directory itself, or a file inside it: one spelling for the anchor, so
+      // `WORKSPACE_DIR` is judged by the same sentence as the artifacts it holds.
+      const inside = value === workspaceDir || value.startsWith(`${workspaceDir}/`);
+      expect(inside, `${cell} does not name the workspace`).toBe(true);
+    }
+    if (row?.anchor === "document") {
+      expect(wired.env.paths.docs.contains(value as RepoPath), `${cell} names no document`).toBe(
+        true,
+      );
+    }
+  };
+
+  /** Every path cell of one prompt, on the basis its own roster row declares. */
+  const assertOnTheBasis = (
+    wired: Wired,
+    cells: Readonly<Record<string, string>>,
+    covered: Set<string>,
+  ): void => {
+    const workspaceDir = cells.WORKSPACE_DIR ?? "";
+    for (const cell of Object.keys(PATH_CELLS) as readonly PathCellName[]) {
+      const value = cells[cell];
+      if (value === undefined) continue;
+      // The band's declared "no value" spelling: the line prints the bare literal instead of
+      // dropping, which is a fact about the round, never a coordinate to judge. Such a cell is
+      // NOT counted as covered: the coverage arm below claims "some band above judged this
+      // cell", and a skipped literal judges nothing — a cell rendered `none` everywhere would
+      // otherwise pass the roster on a value no arm ever read.
+      if (value === "none") continue;
+      covered.add(cell);
+      assertCellOnItsBasis(wired, cell, value, workspaceDir);
+    }
+  };
+
+  it("hands every path cell of the implement band over as repository coordinates", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const cells = contextCellsOf(promptOf(wired, wired.frame));
+    assertOnTheBasis(wired, cells, new Set());
+    // The workspace's own coordinate is derived, not typed: it is the fixture's workspace.
+    expect(cells.WORKSPACE_DIR).toBe(`.kairos/cdd/${SLUG}`);
+    // The four cells the incident was about, spelled out: each one names a file under the
+    // workspace, and the bare-name shape the engine used to hand over names none.
+    for (const cell of ["OUTPUT_REPORT", "OUTPUT_EVIDENCE", "OUTPUT_HANDOFF", "INPUT_WAVE_BRIEF"]) {
+      expect(cells[cell]?.startsWith(`.kairos/cdd/${SLUG}/`), `${cell} is a bare name`).toBe(true);
+    }
+  }, 120_000);
+
+  it("hands the fix band's input cells over on the same basis — the union covers the roster", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const carrier = `.kairos/cdd/${SLUG}/branch-review-1.json`;
+    const rulings = `.kairos/cdd/${SLUG}/branch-review-1.c1.rulings.md`;
+    // The requesting carrier AND the ruling sidecar it answers, both on disk: the sidecar's
+    // read answers `ok` only over a real pair (existence, then the carrier the record froze or
+    // none to compare), and without it the cell renders the bare `none` literal — which the
+    // basis arm skips, so the roster below would count a cell no arm judged.
+    wired.workspace.writeJson("branch-review-1.json", { findings: [] });
+    wired.workspace.writeText("branch-review-1.c1.rulings.md", "# rulings\n");
+    // The branch line's fix row is the widest context: the plan, the design reference, the
+    // charter, the requesting carrier, its ruling sidecar and the three write paths are all
+    // declared on it.
+    const fixFrame: FrameFacts = {
+      ...wired.frame,
+      command: "fix",
+      phase: "fix",
+      type: "branch",
+      key: "branch",
+      reviews: carrier,
+    };
+    const fixCells = contextCellsOf(promptOf(wired, fixFrame));
+    const covered = new Set<string>();
+    assertOnTheBasis(wired, contextCellsOf(promptOf(wired, wired.frame)), covered);
+    assertOnTheBasis(wired, fixCells, covered);
+    // The sidecar cell on a REAL coordinate: the artifact read's own answer, already on the
+    // repository basis and inside the round's workspace.
+    expect(fixCells.INPUT_RULINGS).toBe(rulings);
+    // The two bands together reach every declared path cell — a roster row no band renders
+    // would be a row no arm above ever judged, and a row rendered only as `none` is skipped by
+    // the basis arm above, so it never counts as reached either.
+    expect(Object.keys(PATH_CELLS).filter((cell) => !covered.has(cell))).toEqual([]);
+  }, 120_000);
+
+  it("reads the round's carrier back at the coordinate the prompt printed", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const cells = contextCellsOf(promptOf(wired, wired.frame));
+    const handoff = cells.OUTPUT_HANDOFF ?? "";
+    expect(handoff, "the prompt printed no OUTPUT_HANDOFF").not.toBe("");
+    // The child's ONLY instruction is that value: it writes the draft where the printed
+    // coordinate points, and the engine reads the carrier back at the coordinate its own
+    // identity renders. The two are one file only while the producer folds the name onto the
+    // workspace, so this arm lands the draft AT the printed value and then asks the
+    // production read for it — never at a name this arm derived. A producer that fell back
+    // to the bare name would land the draft at the repository root while the read looks in
+    // `.kairos/cdd/<slug>/`, and this arm would answer `null`.
+    repoWrite(wired.repo, handoff, JSON.stringify({ status: "APPROVED", artifacts: {} }));
+    const coordinate = { op: "implement", cycle: 1, attempt: 1 } as const;
+    expect(String(wired.carriers.pathOf("tasks-1", coordinate))).toBe(handoff);
+    const facts = wired.carriers.factsOf("tasks-1", coordinate);
+    expect(facts.readable, "the carrier the prompt named was not readable").toBe(true);
+    expect(facts.status).toBe("APPROVED");
+  }, 120_000);
+
+  it("judges the carrier's three artifact cells on the basis their own fact owns", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The three cells a carrier may carry, each read off the prompt of the round whose own
+    // band renders it — the composition's output, never a value typed here: the judged
+    // document (the docs-fix sentence writes `INPUT_PLAN` into `artifacts.doc`), the work
+    // round's evidence file, and the fix face's ruling sidecar.
+    const carrier = `.kairos/cdd/${SLUG}/branch-review-1.json`;
+    wired.workspace.writeJson("branch-review-1.json", { findings: [] });
+    wired.workspace.writeText("branch-review-1.c1.rulings.md", "# rulings\n");
+    const fixFrame: FrameFacts = {
+      ...wired.frame,
+      command: "fix",
+      phase: "fix",
+      type: "branch",
+      key: "branch",
+      reviews: carrier,
+    };
+    const fixCells = contextCellsOf(promptOf(wired, fixFrame));
+    const workCells = contextCellsOf(promptOf(wired, wired.frame));
+    // The carrier is built by the FIXTURE from the production declaration (`Handoff`'s
+    // `artifacts` is `type: "object"` and declares no inner key), so no real carrier on the
+    // tree is needed and none is read: `.kairos` is ignored, and this arm runs on a tree that
+    // holds no round artifact at all.
+    const draft = {
+      status: "BLOCKED",
+      notes: ["the three cells are the production read's own"],
+      artifacts: {
+        doc: fixCells.INPUT_PLAN ?? "",
+        evidence: workCells.OUTPUT_EVIDENCE ?? "",
+        rulings: fixCells.INPUT_RULINGS ?? "",
+      },
+    };
+    const read = Handoff.read(JSON.stringify(draft), "work");
+    expect(read.kind, "the carrier the production declares was refused").toBe("compliant");
+    if (read.kind !== "compliant") return;
+    const cells = (read.draft.artifacts ?? {}) as Readonly<Record<string, string>>;
+    // Each carrier key names the context cell whose fact it carries, and that roster row is
+    // what owns the judgement — the anchor root and the base are read off `PATH_CELLS`, never
+    // restated here. A second containment judgement beside `assertOnTheBasis` would keep
+    // judging yesterday's owner the round a roster anchor moves.
+    const workspaceDir = contextCellsOf(promptOf(wired, wired.frame)).WORKSPACE_DIR ?? "";
+    for (const [artifactCell, rosterCell] of [
+      ["doc", "INPUT_PLAN"],
+      ["evidence", "OUTPUT_EVIDENCE"],
+      ["rulings", "INPUT_RULINGS"],
+    ] as const) {
+      const value = cells[artifactCell] ?? "";
+      expect(value, `the carrier's ${artifactCell} cell is empty`).not.toBe("");
+      assertCellOnItsBasis(wired, rosterCell, value, workspaceDir);
+    }
+  }, 120_000);
+
+  it("folds both spellings of a path flag on one prompt — the CLI's argv face", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const readRepo = (rel: string): string | null => {
+      const read = wired.workspace.readText(rel as RepoPath);
+      return read.kind === "text" ? read.value : null;
+    };
+    // The production frame assembly over the SAME tree, driven twice: the wiring is the
+    // composition root's own (`Boot.frameOf`), never a copy spelled here — a copy would keep
+    // pinning the seams that were current when it was written. This arm drives the frame's own
+    // argv projection; the surface's argv parse (argv → request) is a different layer and is
+    // not covered here.
+    const assembly = Boot.frameOf({
+      env: wired.env,
+      readRepo,
+      index: () => wired.env.paths.slugIndex((text) => Boot.declaredSlug(text)),
+      lines: wired.lines,
+      ledger: wired.ledger,
+      pipeline: wired.pipeline,
+      drift: new DriftStation({ lines: wired.lines, waves: wired.pipeline }),
+    });
+    const asFrame = (request: FrameRequest): FrameFacts => {
+      const frame = assembly.of(request);
+      if (frame.kind !== "frame") throw new Error(`the request did not assemble: ${frame.kind}`);
+      return frame;
+    };
+    const request = { command: "implement", type: "wave", tasks: "1" } as const;
+    const relative = promptOf(wired, asFrame({ ...request, plan: PLAN_REL }));
+    const absolute = promptOf(
+      wired,
+      asFrame({ ...request, plan: path.join(wired.repo, PLAN_REL) }),
+    );
+    // One tree, two spellings, one prompt — byte for byte.
+    expect(absolute).toBe(relative);
+    expect(contextCellsOf(relative).OUTPUT_HANDOFF).toContain(`.kairos/cdd/${SLUG}/`);
+    // The prompt alone cannot see this fold: the value assembly relativizes whatever it is
+    // handed, so a lost `--plan` projection still renders one prompt. The FRAME cell is where
+    // the projection is observable, and it is the cell every downstream read (the slug index,
+    // the attribution, the ledger) keys off — so the arm reads it too.
+    expect(asFrame({ ...request, plan: path.join(wired.repo, PLAN_REL) }).planPath).toBe(PLAN_REL);
+    expect(asFrame({ ...request, plan: PLAN_REL }).planPath).toBe(PLAN_REL);
+    // The same sentence for the fix face's carrier flag, because the class is "every path flag",
+    // not "the one flag an incident named".
+    const fix = { command: "fix", type: "branch", plan: PLAN_REL } as const;
+    const carrier = `.kairos/cdd/${SLUG}/branch-review-1.json`;
+    const carrierRelative = promptOf(wired, asFrame({ ...fix, reviews: carrier }));
+    const carrierAbsolute = promptOf(
+      wired,
+      asFrame({ ...fix, reviews: path.join(wired.repo, carrier) }),
+    );
+    expect(carrierAbsolute).toBe(carrierRelative);
+    expect(asFrame({ ...fix, reviews: path.join(wired.repo, carrier) }).reviews).toBe(carrier);
+    expect(contextCellsOf(carrierRelative).INPUT_REVIEWS).toBe(carrier);
   }, 120_000);
 });
 
@@ -809,6 +1147,235 @@ describe("the target document's growth read", () => {
       removed: 10,
       changedLines: [1, 2, 3, 4],
     });
+  }, 120_000);
+});
+
+/** The target document's TWO revisions — the dispatch baseline and the round's end. One
+ *  relativized coordinate feeds both reads, and the two absences (`unreadable` · `absent`)
+ *  stay apart from a measured, unchanged document. */
+describe("the target document's two revisions", () => {
+  it("reads both faces at ONE relativized coordinate", async () => {
+    let git!: RevisionGit;
+    const wired = wire(new PromptBandsRenderer(), "claude", (repo) => {
+      git = new RevisionGit(repo, {
+        "base-sha": { kind: "text", value: "base bytes\n" },
+        HEAD: { kind: "text", value: "head bytes\n" },
+      });
+      return git;
+    });
+    const read = await wired.reads.docRevisionsOf(wired.frame, "base-sha");
+    expect(read).toEqual({
+      kind: "revisions",
+      path: SPEC_REL,
+      base: "base bytes\n",
+      head: "head bytes\n",
+    });
+    // One coordinate, two revisions: the reads' paths are byte-identical and the revisions
+    // are the two ends of the round's own range.
+    expect(git.calls.map((call) => call.target)).toEqual([SPEC_REL, SPEC_REL]);
+    expect(git.calls.map((call) => call.rev)).toEqual(["base-sha", "HEAD"]);
+  }, 120_000);
+
+  it("answers `unreadable` when the range cannot be read — never `unchanged`", async () => {
+    const wired = wire(
+      new PromptBandsRenderer(),
+      "claude",
+      (repo) => new RevisionGit(repo, { "base-sha": { kind: "unreadable" } }),
+    );
+    expect(await wired.reads.docRevisionsOf(wired.frame, "base-sha")).toEqual({
+      kind: "unreadable",
+    });
+  }, 120_000);
+
+  it("answers `absent` when the frame carries no document or no baseline", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    expect(await wired.reads.docRevisionsOf({ ...wired.frame, doc: null }, "base-sha")).toEqual({
+      kind: "absent",
+    });
+    expect(await wired.reads.docRevisionsOf(wired.frame, null)).toEqual({ kind: "absent" });
+  }, 120_000);
+});
+
+/** The frozen task blocks — the target document's task ids whose task set a wave has CLOSED.
+ *  Two readings, two questions: the ledger's HISTORICAL snapshot (`WaveLine#planTasks`) says
+ *  WHETHER the wave closed, the wave row's own task ids say WHICH blocks that closure froze.
+ *  The snapshot's content is the plan's whole task set at closure time, so reading it would
+ *  freeze blocks the wave never covered. */
+describe("the frozen task blocks", () => {
+  /** A plan carrying two task blocks — the appending-work shape a recomputed wave produces. */
+  const TWO_TASKS = [
+    "### Task 1: one",
+    "",
+    "#### Objective",
+    "",
+    "objective one",
+    "",
+    "### Task 11: eleven",
+    "",
+    "#### Objective",
+    "",
+    "objective eleven",
+    "",
+  ].join("\n");
+  const TWO_TASKS_REL = "docs/kairos/plans/p9-two.md" as RepoPath;
+
+  const frozenOf = (wired: Wired, doc: string | null): readonly number[] =>
+    wired.reads.preflight({ ...wired.frame, type: "plan", doc }, { kind: "absent", locked: false })
+      .frozen;
+
+  it("freezes the closed wave's OWN tasks — never the snapshot's whole plan", () => {
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
+    // The wave covered task 1; the plan it closed over already carried task 11 too. The
+    // snapshot therefore reads `[1, 11]`, and only the row's own `[1]` may freeze.
+    wired.ledger.closeWave("tasks-1", [1, 11]);
+    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([1]);
+  }, 120_000);
+
+  it("keeps a never-dispatched block unfrozen when the wave was recomputed to include it", () => {
+    // The wave layer now reads `{1,11}` while the ledger has no such row: the appended block
+    // was never dispatched, so §5.1's "still correctable by later knowledge" applies.
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
+    wired.ledger.closeWave("tasks-1", [1]);
+    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([1]);
+  }, 120_000);
+
+  it("answers no frozen block when the wave never closed — the two readings stay apart", () => {
+    // Same plan shape, no `closeWave`: the snapshot reads null, so task 1 is open and a
+    // rewrite is allowed. A gate reading the current closure state would flip the pair.
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
+    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([]);
+  }, 120_000);
+
+  it("answers no frozen block off the document faces", () => {
+    const wired = wire(new PromptBandsRenderer());
+    expect(frozenOf(wired, null)).toEqual([]);
+  }, 120_000);
+});
+
+/** The route head's step — the ONE cell the dispatch boundary compares a request against.
+ *  Every arm reads the PRODUCTION assembly (`AdvanceReads#preflight`), because the fold the
+ *  cell carries (`branch-review → review`) has exactly one home and a double would move it. */
+describe("the route head's step", () => {
+  const headOf = (wired: Wired, pipeline: FrameFacts["pipeline"]): unknown =>
+    wired.reads.preflight({ ...wired.frame, pipeline }, { kind: "absent", locked: false }).route;
+
+  /** The hop the assembly reads the cell off — the same object `AdvanceReads#preflight` folds,
+   *  so an arm can state WHY the cell is null (no step, versus no read at all). */
+  const hopOf = (wired: Wired) => wired.reads.hopOf(wired.frame);
+
+  /** Walk the frontier to the branch face: the two document faces reviewed the bytes they hold
+   *  (a readable carrier each, or the closure cannot be judged) and the plan's only wave closed
+   *  over its task set, so the wave's closure hands the line to the branch review. */
+  const walkToTheBranch = (wired: Wired): void => {
+    for (const line of ["phase-spec", "plan"] as const) {
+      const rel = line === "plan" ? PLAN_REL : SPEC_REL;
+      wired.ledger.recordRound(line, { op: "review", cycle: 1 });
+      wired.ledger.recordDocReview(
+        line,
+        rel,
+        docBodyOf(readFileSync(path.join(wired.repo, rel), "utf8")),
+      );
+      wired.workspace.writeJson(`${line}-review-1.json`, { findings: [] });
+    }
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.ledger.recordRound("tasks-1", { op: "review", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-review-1.json", { findings: [] });
+    wired.ledger.closeWave("tasks-1", [1]);
+  };
+
+  it("folds the head's verb at the tree's one fold, so the branch review reads as a review", () => {
+    const wired = wire(new PromptBandsRenderer());
+    walkToTheBranch(wired);
+    // The head names `branch-review` — the branch face's open review hop — and the cell carries
+    // `review`, the op that word folds onto. A cell that kept the head's own word would refuse
+    // every `review --type branch` request as out of turn.
+    expect(headOf(wired, wired.frame.pipeline)).toEqual({ op: "review", type: "branch" });
+  }, 120_000);
+
+  it("reads the step off the hop, and answers nothing when the head names none", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const pipeline = {
+      specType: "phase-spec" as const,
+      specPath: SPEC_REL,
+      planPath: PLAN_REL,
+      graph: TaskGraph.parse(PLAN_TEXT),
+    };
+    // The fixture's own tree: both document faces are closed and the wave face was never
+    // entered, so the head is the plan's face-to-face handoff — NO step. A null cell is not an
+    // empty word: the boundary has nothing to compare, so it refuses nothing.
+    expect(headOf(wired, pipeline)).toBeNull();
+    // One implement round later the wave face IS entered and owes its review: the head names
+    // that step, on the wave's own target type.
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-implement-1.json", { status: "APPROVED" });
+    expect(headOf(wired, pipeline)).toEqual({ op: "review", type: "wave" });
+  }, 120_000);
+
+  it("answers nothing on a closed line — the closure names no step", () => {
+    const wired = wire(new PromptBandsRenderer());
+    walkToTheBranch(wired);
+    // The branch line's own review judged the bytes it holds and the run is EXHAUSTED: the
+    // frontier stands on the branch face WITH a target and reports the closure as the hand-off
+    // row that line names (`cdd-close`), so the head names no step. A `frontierOf` that handed a
+    // hop off this closure would make the arm red — and would refuse the program's own last
+    // dispatch at the boundary, green everywhere else.
+    wired.ledger.recordRound("branch", { op: "review", cycle: 1 });
+    wired.workspace.writeJson("branch-review-1.json", { findings: [] });
+    const hop = hopOf(wired);
+    expect(hop.target).not.toBeNull();
+    expect(hop.route).toEqual({
+      kind: "handoff",
+      entry: { kind: "ref", ref: "kairos:cdd-close" },
+    });
+    expect(hop.hop).toBeNull();
+    expect(headOf(wired, wired.frame.pipeline)).toBeNull();
+  }, 120_000);
+
+  it("answers nothing on a BLOCKED line — a failure hands off, it names no step", () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The wave's implement round is booked and approved, so its review is the step it owed…
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-implement-1.json", { status: "APPROVED" });
+    // …and that review concluded BLOCKED, so the count table answers NO route
+    // (`NextRoutes.routeOf`'s failure branch), the line holds no hop, and the frontier falls back
+    // to the wave face's own exit row. The assembly always reports a route, so this is the
+    // failure face as the tree renders it: the cell is null because no step is named.
+    wired.ledger.recordRound("tasks-1", { op: "review", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-review-1.json", { findings: [], status: "BLOCKED" });
+    const hop = hopOf(wired);
+    expect(hop.route?.kind).toBe("handoff");
+    expect(hop.hop).toBeNull();
+    expect(headOf(wired, wired.frame.pipeline)).toBeNull();
+  }, 120_000);
+
+  it("admits the step it assembled, and refuses the request beside it — the production pair", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    // The wave's implement round is booked and approved, so the head names the wave review.
+    wired.ledger.recordRound("tasks-1", { op: "implement", cycle: 1 });
+    wired.workspace.writeJson("tasks-1-implement-1.json", { status: "APPROVED" });
+    const context = wired.reads.preflight(
+      {
+        ...wired.frame,
+        command: "review",
+        phase: "review",
+        openPhase: "review",
+        round: 2,
+      },
+      { kind: "absent", locked: false },
+    );
+    // Both halves are the production objects: the cell comes out of the ONE assembly and the
+    // judgment out of the real dispatch boundary. The request IS the named step, so the row
+    // admits it — the side a `route: null` double can never exercise.
+    expect(context.route).toEqual({ op: "review", type: "wave" });
+    expect((await wired.gate.vet(context)).ok).toBe(true);
+    // One word off that pair — the same target, the other verb — and the same boundary refuses
+    // it, with the word this row owns.
+    const mirrored = await wired.gate.vet({ ...context, op: "implement" });
+    expect(mirrored.ok).toBe(false);
+    expect(mirrored.reason).toBe("not-your-turn");
   }, 120_000);
 });
 

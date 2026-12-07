@@ -8,16 +8,16 @@ base: feat/p55-completeness-severity
 
 ## Constraints
 
-- 随包正文（`packages/kairos/skills/**`）英文为主，零引擎内部名、零规格小节号 —— 落进正文的句子只写可观察的事（既有 `grep-sweep-regression` 与 `skill-surface-consistency` 的臂守着）。
+- 随包正文（`packages/kairos/skills/**`）英文为主，零引擎内部名 —— `grep-sweep-regression` 的既有臂钉着三种内部名形状（source path · registry name · member marker）。零规格小节号（`§N`）**没有臂**：它是阅读义务，落进正文的句子只写可观察的事，评审读它，不写成「已有臂守着」。
 - 判据只住规格；章程、记录与技能正文里的摘要只指向，不转述（规格 §2.10）。
-- 本相位唯一一处引擎改动面：轮的上下文 `CYCLE` 一格 + 评审帧三句 + `PROMPT_VERSION` + `BAND_CONTRACT_SEALS` 摘要 + 一条真派发臂；判据表（`docs/judging/criteria.ts`）、骨架元素、契约面、派发前那道门一字不动（规格 §5.3）。
+- 本相位唯一一处引擎改动面：轮的上下文 `CYCLE` 一格（四个布局各一行）+ 每一条 band 的固定文本三句（三条 work shell 与 `REVIEW_FRAME`）+ `PROMPT_VERSION` + `BAND_CONTRACT_SEALS` 摘要 + 一条真派发臂；判据表（`docs/judging/criteria.ts`）、骨架元素、契约面、派发前那道门一字不动（规格 §5.3）。
 - 不新增技能小节：义务写进既有节点的 `Do` / `Exit` 与既有 bullet；`branches/*.md` 的 `^### ` 行集合不变。
 - 每条臂的红面必须「今天绿、坏则红」；一条臂能用手工字面量满足时它没在测那个机制。
 
 ### Task 1: 引擎 · 轮的上下文新增 CYCLE 一格
 
 #### Objective
-轮的上下文新增一格 `CYCLE`，值取账本本轮的 `cycle`（按 op 计），四个布局都印；评审帧固定文本加三句纪律，`PROMPT_VERSION` 随文本抬一次，并同批更新守着 band 契约的摘要。
+轮的上下文新增一格 `CYCLE`，值取账本本轮的 `cycle`（按 op 计），四个 round-context 布局（`IMPLEMENT_CONTEXT` · `FIX_CONTEXT` · `DOCS_FIX_CONTEXT` · `REVIEW_CONTEXT`）各印它；每一条 band 的固定文本加三句纪律（三条 work shell 各一次、六条 review band 共用的 `REVIEW_FRAME` 一次）；`PROMPT_VERSION` 随文本抬一次，并同批更新守着 band 契约的摘要。
 
 #### Files
 packages/cdd-engine/src/run/dispatch/values.ts · packages/cdd-engine/src/surface/render/templates.ts · packages/cdd-engine/src/surface/render/__tests__/render.test.ts
@@ -27,35 +27,36 @@ packages/cdd-engine/src/run/dispatch/values.ts · packages/cdd-engine/src/surfac
 
 - 规格 §2.11 — 轮的上下文新增一格，值等于本轮的 `cycle`（账本 `run/ledger/identity.ts#RoundIdentity` 已有的字段，按 op 逐轮递增），不引入新字段
 - 规格 §2.11 — 格名取账本字段名本身；一个词只留一种用法
-- 规格 §2.11 — 四个布局都印这一格；纪律句按 op 措辞
-- 规格 §2.11 — 评审帧固定文本三句：第 N 轮 / 前序载体在 `WORKSPACE_DIR` 下可自行读（上下文，不是输入契约）/ 前序 `rejected` 是先例不是命令，未改且未被波及的字节不必重判
+- 规格 §2.11 — 四个 round-context 布局（`IMPLEMENT_CONTEXT` · `FIX_CONTEXT` · `DOCS_FIX_CONTEXT` · `REVIEW_CONTEXT`）各印这一格；纪律第 ① 句按 op 措辞
+- 规格 §2.11 — 每一条 band 的固定文本三句（三条 work shell 各一次、六条 review band 共用的 `REVIEW_FRAME` 一次）：第 N 轮 / 前序载体在 `WORKSPACE_DIR` 下可自行读（上下文，不是输入契约）/ 前序 `rejected` 是先例不是命令，未改且未被波及的字节不必重判
 - 规格 §5.3 — 唯一一处引擎改动；判据表 / 骨架 / 契约 / 派发前那道门一字不动
 - 规格 §5.3 — 抬版本 = 版本常量 + `BAND_CONTRACT_SEALS` 摘要两处同批
 - 规格 验收「§2.11 的 CYCLE 格与它的臂」
 
 **树上符号（不进入 `U`）**
-`values.ts#PLAIN_CELLS` · `values.ts#DispatchValues.compose` · `templates.ts#REVIEW_CONTEXT` · `templates.ts#PROMPT_VERSION` · `render.test.ts#BAND_CONTRACT_SEALS` · `render.test.ts#bandContractDigest`
+`values.ts#PLAIN_CELLS` · `values.ts#DispatchValues.compose` · `templates.ts#MODE_SHELLS` · `templates.ts#REVIEW_FRAME` · `templates.ts#IMPLEMENT_CONTEXT` · `templates.ts#FIX_CONTEXT` · `templates.ts#DOCS_FIX_CONTEXT` · `templates.ts#REVIEW_CONTEXT` · `templates.ts#PROMPT_VERSION` · `render.test.ts#BAND_CONTRACT_SEALS` · `render.test.ts#bandContractDigest`
 
 #### Produces
-`PLAIN_CELLS` 多一个裸名 `CYCLE`、`compose` 一行按账本赋值；`REVIEW_CONTEXT` 多一行、帧文本多三句、`PROMPT_VERSION` 加一；`BAND_CONTRACT_SEALS` 收录新摘要。
+`PLAIN_CELLS` 多一个裸名 `CYCLE`、`compose` 一行按账本赋值；四个布局各多一行 `CYCLE`；三条 work shell 与 `REVIEW_FRAME` 的固定文本各带三句；`PROMPT_VERSION` 抬一次；`BAND_CONTRACT_SEALS` 收录新摘要。
 
 #### Steps
 - 在 `PLAIN_CELLS` 加裸名并让 `compose` 按本轮 `cycle` 赋值 — checkable: `grep -c '"CYCLE"' packages/cdd-engine/src/run/dispatch/values.ts` 命中（失败形状：零命中即未落）
-- 在 `REVIEW_CONTEXT` 加 `CYCLE` 行、帧文本加三句、`PROMPT_VERSION` 加一 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/render/__tests__/render.test.ts`（失败形状：摘要不符时红）
-- 同批更新 `BAND_CONTRACT_SEALS` — checkable: 同一命令转绿
+- 四个布局各加一行 `cell("CYCLE")` — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/render/__tests__/render.test.ts`（失败形状：任一个布局缺这一行时该布局的在场臂红）
+- 三句纪律写进三条 work shell 与 `REVIEW_FRAME` 的固定文本 — checkable: 同一命令（失败形状：某一处缺句时封条摘要不符即红）
+- 抬 `PROMPT_VERSION` 并同批更新 `BAND_CONTRACT_SEALS` — checkable: 同一命令转绿
 
 #### Acceptance
-- 四个布局的提示里各出现一次 `CYCLE`，值为本轮 `cycle`
-- 帧文本三句各一次
+- 四个布局（`IMPLEMENT_CONTEXT` · `FIX_CONTEXT` · `DOCS_FIX_CONTEXT` · `REVIEW_CONTEXT`）的提示里各出现一次 `CYCLE`，值为本轮 `cycle`
+- 三条 work band（`implement` · `fix` · `docs-fix`）的 shell 与六条 review band 共用的 `REVIEW_FRAME`，固定文本各带三句；第 ① 句按 op 生效、在各 band 逐字节相同
 - `git diff --stat -- packages/cdd-engine/src/docs` 为空；`PROMPT_VERSION` 与摘要同批一致
 
 #### DependsOn
 none
 
-### Task 2: 文档面入口 · 两级校准与禁区闭合
+### Task 2: 文档面入口 · 两级校准与同批断言
 
 #### Objective
-`cdd-docs-review` 入口的分档判据换成「会不会改变行动者要做什么」的两个等级（英文），禁区由派生写出，并在同批改 `self-review-obligations.test.ts` 的 `CALIBRATION_PARTS`。
+`cdd-docs-review` 入口的分档判据换成「会不会改变行动者要做什么」的两个等级（英文），并在同批改 `self-review-obligations.test.ts` 的 `CALIBRATION_PARTS`（三句退、三句进）与同文件里的两条断言。
 
 #### Files
 packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/tests/self-review-obligations.test.ts
@@ -63,34 +64,35 @@ packages/kairos/skills/cdd-docs-review/SKILL.md · packages/kairos/tests/self-re
 #### Consumes
 **规格锚点（`U` 的成员）**
 
-- 规格 §4.1 — blocker = 跟着走会产出不同的、或不可察觉地错的东西；warn = 证据面有误，或留了一个能记进产物的选择
+- 规格 §4.1 — blocker = 行动者跟着这份文档走，要做的事因此分叉（两个合格的实施者必须分歧，而分歧在文档治理的产物里没有一处能写下来），或他要遵循的规则本身自相矛盾、他无法判断哪一半算；warn = 他只信错了一件事（证据面：读数 · 枚举 · 引用的数字），或文档留了一个选择而他能把选的写进它治理的那个产物
+- 规格 §4.1 — 退役与断言：入口那一段的三句旧句零出现、新分界句恰好出现一次，两条断言与 `CALIBRATION_PARTS` 的修改落在同一个既有测试文件里（§2.5 / §2.7）
 - 规格 §4.2 — 形状只在入口写一次；四个分支的行动者句零改动
-- 规格 §4.3 — 轮次不是任何一条判据的输入
-- 规格 §2.8 — 禁区由派生给出：随包正文 + 引擎判据文本；例外 = 本相位自己的记录与章程；规格引用该措辞不在禁区内
+- 规格 §4.3 — 轮次不是任何一条判据的输入（入口这一段不改写它，禁令的作用域另落）
 - 规格 验收「§4 严重度的形状」
 
 **树上符号（不进入 `U`）**
 `self-review-obligations.test.ts#CALIBRATION_PARTS` · `#CALIBRATION_HEAD`
 
 #### Produces
-入口的 calibration 块换成两等级与派生禁区；`CALIBRATION_PARTS` 两条旧档句换成新的两条。
+入口的 calibration 块换成两等级（分界句 + 两条等级 bullet）；`CALIBRATION_PARTS` 三条旧 fragment 换成三条新 fragment（分界句 · blocker 句 · warn 句各取一段）；同一个测试文件里写两条断言：三句旧句在 `packages/kairos/skills/cdd-docs-review/SKILL.md` 零出现、分界句在同一文件恰好出现一次。
 
 #### Steps
-- 重写入口的分档句与禁区句（英文，不带引擎名与符号名） — checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts`（失败形状：`CALIBRATION_PARTS` 未同批改时红）
-- 同批换 `CALIBRATION_PARTS` 的两条 — checkable: 同一命令转绿
+- 重写入口的分档句（英文，不带引擎名与符号名） — checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts`（失败形状：`CALIBRATION_PARTS` 未同批改时红）
+- 同批换 `CALIBRATION_PARTS` 的三条 fragment — checkable: 同一命令转绿
+- 写两条断言（三句旧句零出现、分界句恰好一次） — checkable: 同一命令（失败形状：旧句留着、或分界句缺席时红）
 - 确认四个分支未被改动 — checkable: `git diff --stat -- packages/kairos/skills/cdd-docs-review/branches` 为空
 
 #### Acceptance
 - 两等级各一句、各一次，且能被「会不会改变行动者要做什么」判定
-- 三句旧档句零出现；四条行动者句零改动
+- 三句旧句在入口零出现；新分界句在入口恰好出现一次；四条行动者句零改动
 
 #### DependsOn
 none
 
-### Task 3: 作者面 · 三份编排技能的 Ruling Landing 与 cdd-spec-writer 的矩阵句
+### Task 3: 作者面 · Ruling Landing · 矩阵句 · pin 规则与摘要指针
 
 #### Objective
-三份编排技能的 `Ruling Landing` 改成同一句（复制不推导 · `none` 就是没有 · 名字不对的同族文件不是输入），`cdd-spec-writer` 的 `author-spec` 加一句英文矩阵句（六件事）、`pin` 行改两格语法、写作纪律加摘要只指向。
+三份编排技能的 `Ruling Landing` 改成同一句（复制不推导 · `none` 就是没有 · 名字不对的同族文件不是输入）；`cdd-spec-writer` 的 `author-spec` 加一句英文矩阵句（六件事）；两份作者技能的 `pin` bullet 收成一条覆盖三个情形的规则（pin 的两种写法 · 闭集指到声明处 · 先决条件指访问器）；`cdd-plan#author-plan` 的 `narrative` bullet 加一句摘要只指向。
 
 #### Files
 packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-plan/SKILL.md · packages/kairos/skills/cdd-dev/SKILL.md
@@ -99,8 +101,8 @@ packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-pl
 **规格锚点（`U` 的成员）**
 
 - 规格 §1.1 — 落点是一句英文，逐项携带六件事：表 · 行 · 列（并声明每列的类）· 格与单位 · 位次；验收判「逐项携带」，不判与中文引文字节相等
-- 规格 §2.4 — pin 的两种写法：模块级符号写 `path#SYMBOL`，类成员写 `path#Class#member`；行号不是 pin；两行作者技能逐字相同由既有臂守
-- 规格 §2.10 — 摘要只指向，不复述判据
+- 规格 §2.4 — 一条规则三个情形，名为「一个事实只指一处」：pin 的两种写法（模块级符号写 `path#SYMBOL`，类成员写 `path#Class#member`；行号不是 pin）· 闭集报「声明处 + 成员表」、成员从声明处读 · 先决条件指访问器、不复述它的内部；前缀仍是 `pin`，改后两行逐字节相同、`pin` 行仍只命名 `line-coordinate`（两条既有臂守）
+- 规格 §2.10 — 摘要只指向，不复述判据；两份作者技能各一句，本任务落 `cdd-plan#author-plan` 的 `narrative` bullet 与 `cdd-spec-writer` 那一句
 - 规格 §5.1 / §5.2 — 照引擎印出的路径逐字复制、不推导；`none` 就是没有
 - 规格 验收「§2.4 / §2.10 / §5.1 / §5.2」
 
@@ -108,25 +110,27 @@ packages/kairos/skills/cdd-spec-writer/SKILL.md · packages/kairos/skills/cdd-pl
 三份 `SKILL.md` 各自的 `Ruling Landing` 不变式 · `cdd-spec-writer#author-spec` 的 `pin` 行 · `packages/kairos/tests/claim-shapes.test.ts` · `tests/skill-surface-consistency.test.ts`
 
 #### Produces
-三行逐字节相同的 `Ruling Landing`；`author-spec` 的矩阵句与两格 pin 语法；摘要只指向一句。
+三行逐字节相同的 `Ruling Landing`（含 §5.2 的那一句）；`author-spec` 的矩阵句；两行 `pin` bullet 收成一条三个情形的规则；`cdd-plan#author-plan` 的 `narrative` bullet 上一句摘要只指向。
 
 #### Steps
 - 三行 `Ruling Landing` 改成同一句 — checkable: `pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts`（失败形状：三行不同文时红）
 - `author-spec` 加矩阵句（英文，六件事） — checkable: `grep -c "each column's class" packages/kairos/skills/cdd-spec-writer/SKILL.md` 非零（失败形状：零命中即未带列类）
-- `pin` 行改两格语法并与 `cdd-plan` 同文 — checkable: `pnpm -C packages/kairos exec vitest run tests/claim-shapes.test.ts`
+- `pin` 行改成一条覆盖三个情形的规则，并与 `cdd-plan` 同文 — checkable: `pnpm -C packages/kairos exec vitest run tests/claim-shapes.test.ts`（失败形状：两行不同文、或 `pin` 行命名 `line-coordinate` 之外的 rule-id 时红）
+- 在 `cdd-plan#author-plan` 的 `narrative` bullet 加摘要只指向一句 — checkable: `grep -c "never restate the criterion" packages/kairos/skills/cdd-plan/SKILL.md` 非零（失败形状：零命中即这一句未落）
 
 #### Acceptance
-- 三行逐字节相同；两行 pin 行逐字相同（两条既有臂绿）
-- 矩阵句不含引擎内部名与规格小节号
+- 三行逐字节相同；两行 `pin` 行逐字相同、`pin` 行仍只命名 `line-coordinate`（两条既有臂绿）
+- 矩阵句不含引擎内部名与规格小节号；§5.2 的那一句英文按字节判：以 `When the engine prints` 开头，`nothing to land` 与 `a sibling file whose name is not the one printed` 两处都在（⑯ 只判三行同文，判不到这一句）
+- `narrative` bullet 上那句摘要只指向：点一个规格节号或一个文档路径，不复述判据句
 - 三份技能正文零 `.rulings.md` / `.rulings.json` 字面
 
 #### DependsOn
 none
 
-### Task 4: 两个分支 · 乘积与逐格四读
+### Task 4: 两个分支 · 乘积 · 逐格四读与一个读数一个家
 
 #### Objective
-`branches/overall.md` 的 `inventory` 与 `branches/phase-spec.md` 的 `whole-doc self-read` 各承接完整性：乘积即文档声明的那张表、四读、列类第一问、成对计数 —— 两处措辞可以不同，判据必须同一。
+`branches/overall.md` 的 `inventory` 与 `branches/phase-spec.md` 的 `whole-doc self-read` 各承接完整性：乘积即文档声明的那张表、四读、列类第一问、一个读数一个家 —— 两处措辞可以不同，判据必须同一；本任务把两处新加的对按节点摊开，并与既有的那一对并列。
 
 #### Files
 packages/kairos/skills/cdd-docs-review/branches/overall.md · packages/kairos/skills/cdd-docs-review/branches/phase-spec.md
@@ -145,23 +149,23 @@ packages/kairos/skills/cdd-docs-review/branches/overall.md · packages/kairos/sk
 `branches/overall.md#inventory` · `branches/phase-spec.md#whole-doc self-read`（`Do` 与 `Exit`）
 
 #### Produces
-两处各一对计数（定义过的格 / 四读全过的格）+ 列类第一问；`inventory` 侧与既有一对并列，不掺。
+两处各新加三对并列（逐格对 · 列类对 · §2.9 对）：`whole-doc self-read` 与它原有的那一对并列，`inventory` 与它原有的「Done 行 / 闭合相位」对并列；各对各自出数，不掺对、不替旧对。
 
 #### Steps
-- `overall#inventory` 的 `Exit` 写四读、列类第一问与那一对 — checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts`（失败形状：`^### ` 行集合变化时红）
-- `phase-spec#whole-doc self-read` 的 `Do` 写问句、`Exit` 写那一对 — checkable: `grep -c "four reads" packages/kairos/skills/cdd-docs-review/branches/phase-spec.md` 命中一次
+- `overall#inventory` 的 `Exit` 写四读、列类第一问与它新加的三对（逐格对 · 列类对 · §2.9 对），与原有的行对并列 — checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts`（失败形状：`^### ` 行集合变化时红）
+- `phase-spec#whole-doc self-read` 的 `Do` 写问句、`Exit` 写它新加的三对（逐格 · 列类 · §2.9） — checkable: `grep -c "four reads" packages/kairos/skills/cdd-docs-review/branches/phase-spec.md` 命中一次
 
 #### Acceptance
-- 两处的判据同一（措辞可不同）；各出现一次
+- 两处的判据同一（措辞可不同）；每一对各出两数、各对不掺成一对、新对不替旧对
 - 两处 `^### ` 行集合不变
 
 #### DependsOn
 3
 
-### Task 5: phase-spec 分支 · 判据的形状（五处）
+### Task 5: phase-spec 分支 · 判据的形状（八处）
 
 #### Objective
-`branches/phase-spec.md` 的四个节点各承接判据的形状：五个边界输入、一词一义、字段承载其意、先决条件指访问器、退役留零出现臂、点名机制带读到的形状、加臂先查。
+`branches/phase-spec.md` 的四个节点各承接判据的形状：五个边界输入、一词一义、字段承载其意、禁区闭合或派生、退役留零出现臂、点名机制带读到的形状、加臂先查；同文件的 `Claimed to pin` 里写 pin 写法的两句改成指向两行 `pin` 声明点。
 
 #### Files
 packages/kairos/skills/cdd-docs-review/branches/phase-spec.md
@@ -172,34 +176,39 @@ packages/kairos/skills/cdd-docs-review/branches/phase-spec.md
 - 规格 §2.1 — 五个边界输入（空值 · 未变 · 一对多 · 记录缺字段 · 并列键），每格一条结论
 - 规格 §2.2 — 一个词一种用法；变更历史行与记录里的旧语句是历史陈述，不参与
 - 规格 §2.3 — 字段承载其判据的意思
+- 规格 §2.4 — `Claimed to pin` 里只有写 pin 写法的两句改成指向两行 `pin` 声明点（正面那句与否定面 `A line number is not a pin` 那句）；执行句 · 计数规则句 · naming-the-guard 句与 `Binds to:` 原样留下
 - 规格 §2.5 — 每条退役留一条可红断言
-- 规格 §2.6 — 点名树上机制的句子带读到的形状（`Present tense is refused` 的推论，不新增节点）
+- 规格 §2.6 — 点名树上机制的句子带读到的形状；phase-spec 侧的落点是 `carrier sweep` 的 `Exit` 那一对，不向 `Present tense is refused` 的块加句
 - 规格 §2.7 — 要求新增臂的验收点名它不复述的既有臂
+- 规格 §2.8 — 禁区由派生给出、例外由对象性质给出：随包正文 + 引擎判据文本；本相位自己的规格、章程与记录不在禁区内；规格引用该措辞不在禁区内
 - 规格 验收「§2 十一条的落点」
 
 **树上符号（不进入 `U`）**
-`reading evaluation` · `whole-doc self-read` · `carrier sweep` · `resolution check` · 该文件的 `Present tense is refused` 块
+`reading evaluation` · `whole-doc self-read` · `carrier sweep` · `resolution check` · 该文件的 `Claimed to pin`
 
 #### Produces
-四处 `Exit` 各一对计数与那一问；`Present tense is refused` 那块多一句推论。
+四个节点的 `Exit` 各按实数加对：`reading evaluation` 一对（文档点名的规则数 / 五个边界输入上都有结论的规则数）· `whole-doc self-read` 两对（文档定义过的词与符号数 / 报过一处定义一种用法的数；禁令 / 作用域闭合或派生的禁令）· `carrier sweep` 两对（点名的载体 / 判过其字段承载该意的载体；点名树上机制的句子 / 带着它读到的形状的句子）· `resolution check` 两对（退役项 / 有可红零出现臂的退役项；要求新增可红断言的验收项 / 点名既有臂的验收项）；`whole-doc self-read` 的 `Do` 加问句；`Claimed to pin` 的两句改成指针；`Present tense is refused` 那一块零改动。
 
 #### Steps
-- `reading evaluation` 补五个边界输入与那一对 — checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts`
-- `carrier sweep` 补字段承载其意与 §2.6 推论 — checkable: 同一命令
-- `resolution check` 补零出现臂与 §2.7 一问 — checkable: 同一命令
-- `whole-doc self-read` 补一词一义 — checkable: 同一命令
+- `reading evaluation` 的 `Exit` 补五个边界输入的那一对 — checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts`（失败形状：`^### ` 行集合变化时红）
+- `carrier sweep` 的 `Exit` 补字段承载其意与 §2.6 的两对 — checkable: 同一命令
+- `resolution check` 的 `Exit` 补零出现臂与 §2.7 的两对 — checkable: 同一命令
+- `whole-doc self-read` 的 `Do` 补一词一义与禁区闭合两问、`Exit` 补两对 — checkable: 同一命令
+- `Claimed to pin` 的两句整句改成指针 — checkable: `grep -c "must cite a colocated pin by module path plus symbol name" packages/kairos/skills/cdd-docs-review/branches/phase-spec.md` 为零，`grep -c "A line number is not a pin"` 同为零，`grep -c "The round checks every claim against its pin"` 非零
+- 确认 `Present tense is refused` 那一块未动 — checkable: 读 `git diff -- packages/kairos/skills/cdd-docs-review/branches/phase-spec.md`，diff 只落在上述节点上
 
 #### Acceptance
-- 五处各一问、各一对计数，不重复
-- `Present tense is refused` 仍是一块；`^### ` 行集合不变
+- 每个 `Exit` 新加的对与 `§2 的落点` 一行按节点写出的实数一致，不重复、不掺
+- `Claimed to pin` 的正面句与否定面句都不再出现，执行句 · 计数规则句 · naming-the-guard 句与 `Binds to:` 仍在
+- `Present tense is refused` 仍是一块、正文零改动；`^### ` 行集合不变
 
 #### DependsOn
 4
 
-### Task 6: 计划面 · 分支四问与 author-plan 的判据
+### Task 6: 计划面 · 分支三问与 author-plan 的判据
 
 #### Objective
-`branches/plan.md` 四个节点各补一问（射程 · 路径存在性 · 落法集合 · 退出码），`cdd-plan` 的 `author-plan` 把八条判据落进既有 bullet（`Citations` · `Task sizing` · `Acceptance`），`Claimed to pin` 只留指向。
+`branches/plan.md` 的三个节点各补一问（`mapping sweep` 读数的主语 · `write-surface sweep` 的 `Files` 每行一条读数 · `spec-literal sweep` 的落法集合），`cdd-plan` 的 `author-plan` 把 §3 的判据落进既有 bullet（`Citations` 与 `Write authority`），`Claimed to pin` 按保留清单逐句改。
 
 #### Files
 packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skills/cdd-plan/SKILL.md
@@ -215,24 +224,25 @@ packages/kairos/skills/cdd-docs-review/branches/plan.md · packages/kairos/skill
 - 规格 §3.6 — 零改动写成 `git diff --stat … -- ` 后接被点名路径，结果为空
 - 规格 §3.7 — `rg` exit 2 与 exit 1 的区分
 - 规格 §3.8 — 落法集合相等
-- 规格 §2.4 — pin 只指向声明点
+- 规格 §2.4 — `Claimed to pin` 的第一句与第三句整句改成指针（否定面随声明点收走），其余句子与 `Binds to:` 原样留下
 - 规格 验收「§3.1–§3.8 / §2.4」
 
 **树上符号（不进入 `U`）**
-`branches/plan.md` 的 `mapping sweep` · `write-surface sweep` · `spec-literal sweep` · `marker sweep` · 该文件的 `Claimed to pin` · `cdd-plan#author-plan` 的 `Citations` / `Task sizing` / `Constraints` bullet
+`branches/plan.md` 的 `mapping sweep` · `write-surface sweep` · `spec-literal sweep` · 该文件的 `Claimed to pin` · `cdd-plan#author-plan` 的 `Citations` / `Write authority` / `narrative` bullet
 
 #### Produces
-分支四问各一次；`author-plan` 的八条判据落进既有 bullet（不新增 bullet）；`Claimed to pin` 只剩指向。
+分支三问各一次；`author-plan` 的 §3.1–§3.7 落进既有 bullet（`Citations` 收 §3.1 · §3.2 · §3.3 · §3.7，`Write authority` 收 §3.4 · §3.5 · §3.6，不新增 bullet）；`Claimed to pin` 的第一句与第三句整句改成指针，其余三句与 `Binds to:` 原样留下。
 
 #### Steps
-- 分支四个节点各补一问 — checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts`
-- `author-plan` 的 `Citations` 写四个从句、路径三句、退出码 — checkable: `grep -c "Citations" packages/kairos/skills/cdd-plan/SKILL.md` 非零
-- `Task sizing` 写同波互斥、`Acceptance` 写 diff 形状 — checkable: 同一命令
-- `Claimed to pin` 只留指向 — checkable: `grep -c "module path" packages/kairos/skills/cdd-docs-review/branches/plan.md` 为零
+- 分支三处各补一问：`mapping sweep` 读数主语、`write-surface sweep` 的 `Files` 每行一条读数、`spec-literal sweep` 的落法集合；`marker sweep` 不补新问（§3.3 与 §3.7 只属作者面） — checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts`（失败形状：`^### ` 行集合变化时红）
+- `author-plan` 的 `Citations` 写 §3.1 的不变式、§3.2 的一句、§3.3 的五个动词、§3.7 的退出码 — checkable: `grep -c "Citations" packages/kairos/skills/cdd-plan/SKILL.md` 非零
+- `Write authority` 写 §3.4 · §3.5 · §3.6 — checkable: 同一命令
+- `Claimed to pin` 的第一句与第三句整句改成指针 — checkable: `grep -c "the path and line plus the assertion face" packages/kairos/skills/cdd-docs-review/branches/plan.md` 为零，`grep -c "the pin is the module path plus the symbol name"` 同为零，`grep -c "The round checks every claim against its pin"` 非零
 
 #### Acceptance
-- 八条判据各落在既有 bullet 里，不新增 bullet
-- 分支四问各一次；`^### ` 行集合不变
+- §3.1–§3.7 各落在 `author-plan` 的既有 bullet 里（`Citations` 与 `Write authority`），不新增 bullet；§3.8 落在 `spec-literal sweep` 的一问上
+- 分支三问各一次；`^### ` 行集合不变
+- `Claimed to pin` 的保留清单在位：执行句 · 计数规则句 · naming-the-guard 句与 `Binds to:` 都还在，第一句与第三句为零
 
 #### DependsOn
 3
@@ -305,3 +315,4 @@ packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-07 | 初稿。八任务四波：W1 引擎 CYCLE 格 · 文档面入口 · 三份编排技能的 Ruling Landing 与 `author-spec` 矩阵句；W2 两个分支的乘积与四读 · 计划面（分支四问 + `author-plan`）；W3 phase-spec 的判据形状（同文件续写）；W4 引擎真派发臂 · changeset 与全量门。波宽 3 · 2 · 2 · 1。 | Claude（编排者 · 2026-12-07） |
+| v0.2 | 2026-12-07 | 计划评审 1 的十七条全接（11 blocker · 6 warn），`rejected 0`；改动只落在各任务的 `Consumes` / `Produces` / `Steps` / `Acceptance`，任务集与 `DependsOn` 边不动。覆盖收口：T1 的 `CYCLE` 进四个 round-context 布局、三句纪律进三条 work shell 与 `REVIEW_FRAME`；T2 按「三句退 · 三句进」换 `CALIBRATION_PARTS` 并加两条断言（旧句零出现 · 分界句恰好一次），§2.8 移出 T2，§4.1 的锚点改按当前规格的两段定义；T3 的两行 `pin` 收成一条三情形规则、`narrative` 收 `cdd-plan` 的摘要指针、验收加 §5.2 的字节判面；T4 与 T5 按节点摊开实数对，§2.9 与 §1.4 列类对各归两侧，§2.6 的计划侧半句落 `branches/plan.md` 的 `Present tense is refused`、phase-spec 侧落 `carrier sweep` 的 `Exit`，§2.4 的 phase-spec 侧两句同批改指针；T6 的三问各归其位（`mapping sweep` · `write-surface sweep` · `spec-literal sweep`），§3.3 与 §3.7 只落 `author-plan` 的 `Citations`，§3.4–§3.6 落 `Write authority`，`Claimed to pin` 按保留清单逐句改；`## Constraints` 的「零规格小节号」改成阅读义务（没有臂）。波宽按 `DependsOn` 边派生为 `{1,2,3}` / `{4,6,7}` / `{5}` / `{8}`，T7 与 T8 不同波；上一行的波宽是当时读数，不回写。 | Claude（编排者 · 2026-12-07） |

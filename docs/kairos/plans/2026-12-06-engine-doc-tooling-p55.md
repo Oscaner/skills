@@ -327,10 +327,9 @@ packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
 **规格锚点（`U` 的成员）**
 
 - 规格 §5.3 — 一处引擎改动 + 随包正文的方法论改动
-- 仓库纪律 — 行为变化即加 changeset；判据的家横跨两包，两包 minor
 
 **树上符号（不进入 `U`）**
-`.changeset/README.md` · `scripts/__tests__/changeset-levels.test.ts`
+`.changeset/README.md`（仓库纪律的家：行为变化即加 changeset；它不指规格的任何一节，两包 minor 那一半在本任务的 `Produces`） · `scripts/__tests__/changeset-levels.test.ts`
 
 #### Produces
 一份 changeset：`@oscaner-skills/cdd-engine` minor · `@oscaner-skills/kairos` minor。
@@ -361,3 +360,4 @@ packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts
 | v0.8 | 2026-12-07 | 计划评审 7 的六条全接（1 blocker · 5 warn），`rejected 0`；改动只落在各任务的 `Objective` / `Produces` / `Steps` / `Acceptance` 与 T1 的 `Files`，任务 id 集与 `DependsOn` 边不动。T1 的 `Files` 增入 `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts`：第 ① 句纪律的拼写带 `{{CYCLE}}` 槽、四处只引用不重写，那条子句覆盖臂同批改成先按同一趟 `{{> cl:…}}` / `{{TOKEN}}` 替换展开、再判存在一条以 `- ` 开头且含它点名的各句渲染文本的行；T1 的 `Produces` / `Steps` / `Acceptance` 三处统一成「四处引用、三条拼写」—— 四条固定文本各带一条引用行，行内引用这三句；T3 的 `Objective` 改成在三行已对的后缀半句之后各加 §5.2 那一句、不重写已有半句，`Produces` 明写保留的字节，`Acceptance` 加一条读 `the orchestrator never derives that path itself` 在三个文件各一次；T3 的 Step 1 红面换成逐文件 grep 新句（⑯ 留在 `Acceptance` 作同文守卫），Step 2 的第四种 bullet 读数改用 `-E` 看整行、不锚列 0；T4 / T5 / T6 各加一条读分支目录的 `self-review-obligations.test.ts` 的 Step（`PROMPT_POINTERS` 与分支文件的那些面）。 | Claude（编排者 · 2026-12-07） |
 | v0.9 | 2026-12-07 | 计划评审 8 的四条全接（0 blocker · 4 warn），`rejected 0`；改动只落在 T1 / T3 / T4 / T5 / T6 / T8 的 `Produces` / `Steps` / `Acceptance`，任务 id 集与 `DependsOn` 边不动。T1 的 `Acceptance` 拆成两条读数：任务级那条（本任务自己的 `git diff`）留在 T1；相位级的引擎改动面（本任务 `Files` 与 Task 7 的 `dispatch.test.ts`，四个禁区文件都不在其中）移到 T8 的 `Acceptance` —— 相位那句留在 T1 只会在本任务收口时红，因为 `dispatch.test.ts` 不属 T1 的 `Files`；T3 的 `Produces` 改准零改动清单：三个变体 bullet 与 `count` · `narrative` 两行零改动，`pin` 那一行按三个情形重写（两种写法 · 闭集指到声明处 · 先决条件指访问器）；T4 的第二读从三个结局改成四个（与 `Consumes` 的 §1.4 同序：① 真正印出的字节 → 通过 ② 占位符 → 缺陷 ③ 该印却不印 → 缺陷 ④ 真的不印是合法读数），`Consumes` · 两个 `Steps` · `Acceptance` 四处同批；T5 / T6 的 `Claimed to pin` 各补一条正向读数（指针点名 `author-spec` 与 `author-plan` 两个节点各自的 `pin` 声明行，两个名字今天零命中，只有退役那三句的零命中看不见指针缺席），指针写法仍不用 `skill#node` 形（成员标记臂钉在零命中）。 | Claude（编排者 · 2026-12-07） |
 | v0.9b | 2026-12-07 | W4 评审 1 的 AD1（编排者按计划写权落）：相位级引擎改动面的读数从 `<base>..HEAD` 收窄到**相位自己的提交**（`a4016047..HEAD`），并把 `words.ts` 的兄弟修（`467d5bd3`，自带 changeset）点名 —— 规格 §5.3 的相位级断言为真，而分支级读数会读到那处兄弟修。 | Claude（编排者 · 2026-12-07） |
+| v0.11 | 2026-12-07 | 计划评审 9 的四条，本轮落一条、三条不落块字节。落定的是 W4：T8 的 `Consumes` 把「仓库纪律」那一行移出规格锚点组 —— 它的家是 `.changeset/README.md`、不指规格的任何一节，两包 minor 那一半留在本任务的 `Produces`，于是 `U` 的每个成员都指得到规格的某一节。W1 · W2 · W3 的落点分别在冻结块 1 · 3 · 4 · 5 · 6 内，块字节一字不动，差按计划分支的两种处置交编排者（相位记录的一节，或另立新任务）。尝试 a1 的 `v0.10` 行随那笔提交撤回，故本节从 `v0.9b` 续到 `v0.11`。 | Claude（编排者 · 2026-12-07） |

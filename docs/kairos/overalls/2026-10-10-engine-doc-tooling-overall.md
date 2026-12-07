@@ -56,7 +56,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Issue | 起因 |
 |---|---|---|
-| P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。五处消费面同批改口；级别按 D74 仍判 minor。**v6.1 扩范围**（grilling 三裁）：类型词在引擎里有六个手写的家，收敛为「元组当家 + 编译器强制其余」；`ReviewKind` 合并为 `TargetType` 的别名；退役词的家是一行 `RENAMED_TYPES`，同时喂 did-you-mean 与 `check:retired-words` 的五条派生断言；`INPUT_OVERALL` 是跨包传输词，不留 shim，engine 与 kairos 写死同版本升级。 |
+| P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。五处消费面同批改口；级别按 D74 仍判 minor。**v6.1 扩范围**（grilling 五裁）：类型词在引擎里有多个手写的家，收敛为「元组当家 + 编译器强制其余」；`ReviewKind` **派生自** `TargetType`（六个目标词收进五个评审类，`phase-spec` / `single-spec` → `spec`）；退役词的家是一行 `RENAMED_TYPES`，同时喂 did-you-mean 与 `check:retired-words` 的五条派生断言；`INPUT_OVERALL` 是跨包传输词，不留 shim，engine 与 kairos 写死同版本升级。 |
 
 ## Phase inventory
 

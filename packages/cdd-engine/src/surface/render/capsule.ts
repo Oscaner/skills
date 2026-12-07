@@ -18,6 +18,10 @@
 //   · the growth row — `doc: +N/−M`, printed off the record's own `docGrowth` key: the key's
 //     PRESENCE is the whole measurement, so a record without it prints no row and this face
 //     re-measures nothing;
+//   · the round row — `round: committed without a report`, printed only when the round's own
+//     settlement answered that fact: it is a ROUND's state, not a contract row, so it rides
+//     neither the word table's key set nor the route renderer. Position: the last row before
+//     the route rows, so the summary and growth rows stand above it;
 //   · the route rows — `next:` and its `reason:` for a round with a hop, the `reason:` alone
 //     for a round that ended (the shared route renderer spells both).
 //
@@ -31,6 +35,11 @@ import type { NextHop } from "../../run/advance/next.ts";
 import type { RoundDocGrowth } from "../../run/ledger/ledger.ts";
 import type { CapsuleKey, Words } from "../words/words.ts";
 import type { RouteRenderer, RouteStop } from "./route.ts";
+
+/** The round-state row's ONE literal — a round that committed but left no report to read. It
+ *  is a fact about the ROUND, so it is neither a capsule emit-key (the pair stays
+ *  `status · handoff`) nor a route value: nothing but the round's own settlement decides it. */
+export const COMMITTED_WITHOUT_REPORT = "round: committed without a report";
 
 /** One round's capsule facts — the values the row order is filled from. */
 export interface CapsuleFacts {
@@ -58,6 +67,10 @@ export interface CapsuleFacts {
    *  moved in by `surface/index.ts#reportCapsule` so this face reaches it through the facts
    *  alone and never reads the face a second time. */
   readonly logPath?: string;
+  /** Whether the round committed but left no report to read — the ONE fact `Capsule.emit`
+   *  prints the round row from. Absent on every normal round, so the row is missing rather
+   *  than empty. */
+  readonly committedWithoutReport?: boolean;
 }
 
 /**
@@ -89,6 +102,7 @@ export class Capsule {
     const rows: string[] = [statusLine];
     if (facts.summary !== undefined) rows.push(facts.summary);
     if (facts.doc !== undefined) rows.push(`doc: +${facts.doc.added}/−${facts.doc.removed}`);
+    if (facts.committedWithoutReport === true) rows.push(COMMITTED_WITHOUT_REPORT);
     rows.push(...this.#route.capsuleRows(facts.hop ?? null, facts.stop, facts.logPath));
     return rows;
   }

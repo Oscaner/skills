@@ -6,7 +6,8 @@
 // line's declared scene facts, the artifact judgment) are flattened ONCE, every path cell
 // is collapsed onto the repository basis at exactly one point (`#rel`), and the four
 // pre-dispatch station rows and the render face read the same record — neither re-assembles
-// it.
+// it. Which cells those are is declared once, in `PATH_CELLS`, and the record's keys are
+// partitioned by it and `PLAIN_CELLS`.
 //
 // The identity cell folds two kinds of fact the spec keeps apart: the round identity (the
 // verb, the cycle, the attempt) and the line's own facts (the target face, the rendered
@@ -74,6 +75,10 @@ export interface DispatchSceneFacts {
   readonly handoffPath: string;
   /** The `## Handoff schema` section the prompt carries. */
   readonly handoffSchema: string;
+  /** The target document's frozen task blocks — the ids a closed task set protects. The
+   *  capability sentence narrows to `may.amend = content except blocks {…}` over exactly this
+   *  set, and an empty set leaves the sentence byte-identical to its declared form. */
+  readonly frozenBlocks: readonly number[];
 }
 
 /** This dispatch's artifact judgment: the sidecar read, or the carrier-integrity arm that
@@ -90,6 +95,101 @@ export type ArtifactSnapshot =
       readonly reviewsPath: string | null;
       readonly carrier: CarrierFacts;
     };
+
+/** One composed record cell that carries a path — its producer, the basis it arrives on and
+ *  the root its value must already sit inside. */
+export interface PathCell {
+  /** The supplier of the value, named so a reader can find the write that would move the
+   *  basis instead of screenshotting the cell. */
+  readonly producer: string;
+  /** The basis the producer hands the value over on. One member, and that is the fact: a
+   *  second basis is a second path vocabulary, which is the class of defect this roster
+   *  exists to make visible rather than correct cell by cell. */
+  readonly basis: "repo";
+  /** Which root owns the coordinate. `workspace` is the round's own directory — an artifact
+   *  the engine or the child lands; `document` is a document root the band's own arms are
+   *  written against; `caller` is a coordinate the caller declared and the engine only reads,
+   *  so it may leave the tree and owes nothing beyond the basis. */
+  readonly anchor: "workspace" | "document" | "caller";
+}
+
+/**
+ * The composed record's PATH cells — the ONE declaration of "this cell carries a path".
+ *
+ * INVARIANT — the record's keys are partitioned: every key `compose` answers is in exactly one
+ * of this roster and `PLAIN_CELLS`. A cell added to `compose` and to neither is a cell nobody
+ * declared a basis for, and the partition arm in `run/dispatch/__tests__/dispatch.test.ts`
+ * reds on it.
+ *
+ * Membership is decided HERE and never by the prompt band's `path: true` bit. That bit means
+ * "the value names an existing file" — the station row is its one reader — while the four
+ * cells the ENGINE writes (`OUTPUT_REPORT`, `OUTPUT_EVIDENCE`, `OUTPUT_HANDOFF`,
+ * `WORKSPACE_DIR`) name files that do not exist yet at dispatch time and therefore carry no
+ * such bit. Classifying by it would leave exactly the four cells of the bare-name incident out
+ * of the roster, and an arm built on the roster would then pass on the very violation it names.
+ *
+ * The cells whose producer is not this module are rows of the run's path inventory as well;
+ * the report of the round that wrote them states the whole inventory, this table included.
+ */
+export const PATH_CELLS = {
+  INPUT_WAVE_BRIEF: {
+    producer: "the brief landing's written coordinate",
+    basis: "repo",
+    anchor: "workspace",
+  },
+  INPUT_REVIEWS: {
+    producer: "the requesting carrier, resolved by the fix face",
+    basis: "repo",
+    anchor: "caller",
+  },
+  INPUT_RULINGS: {
+    producer: "the artifact read's own coordinate",
+    basis: "repo",
+    anchor: "workspace",
+  },
+  INPUT_PLAN: { producer: "the frame's plan / judged document", basis: "repo", anchor: "document" },
+  INPUT_SPEC: {
+    producer: "the plan's `spec:` link, or the judged document",
+    basis: "repo",
+    anchor: "document",
+  },
+  INPUT_OVERALL: {
+    producer: "the spec's `program:` link, or the judged charter",
+    basis: "repo",
+    anchor: "document",
+  },
+  OUTPUT_REPORT: {
+    producer: "the round identity's `report` name, through the workspace",
+    basis: "repo",
+    anchor: "workspace",
+  },
+  OUTPUT_EVIDENCE: {
+    producer: "the round identity's `evidence` name, through the workspace",
+    basis: "repo",
+    anchor: "workspace",
+  },
+  OUTPUT_HANDOFF: {
+    producer: "the round identity's `final` name, through the workspace",
+    basis: "repo",
+    anchor: "workspace",
+  },
+  WORKSPACE_DIR: {
+    producer: "the dispatch workspace's own directory",
+    basis: "repo",
+    anchor: "workspace",
+  },
+} as const satisfies Readonly<Record<string, PathCell>>;
+
+/** The composed record's cells that carry no path — the other half of the partition. */
+export const PLAIN_CELLS: readonly string[] = [
+  "ROLE",
+  "WAVE",
+  "BASE_BRANCH",
+  "TARGET_TYPE",
+  "WORKSPACE_ID",
+  "HANDOFF_SCHEMA",
+  "FROZEN_BLOCKS",
+];
 
 /**
  * DispatchValues — the ONE pre-frame assembly of a dispatch's round-context values.
@@ -146,12 +246,22 @@ export class DispatchValues {
       WORKSPACE_DIR: DispatchValues.#rel(scene, scene.workspaceDir),
       WORKSPACE_ID: scene.workspaceId,
       HANDOFF_SCHEMA: scene.handoffSchema,
+      // The capability sentence's block slot: an empty frozen set leaves the sentence
+      // byte-identical to its declared form, so the "no frozen block" arm prints nothing.
+      // ` except blocks {3, 7}` is the ONE spelling of the narrowed declaration.
+      FROZEN_BLOCKS:
+        scene.frozenBlocks.length === 0 ? "" : ` except blocks {${scene.frozenBlocks.join(", ")}}`,
     };
   }
 
   /** The ONE repository-basis conversion of this module — an empty value stays empty
    *  (never a `.`), every other value collapses onto the repo-relative shape
-   *  (`relativize` is idempotent, so a relative value passes through). */
+   *  (`relativize` is idempotent, so a relative value passes through). Passing a relative
+   *  value through is acceptance, not endorsement: this fold cannot see where a value came
+   *  from, so a producer that hands over a name relative to something ELSE (a bare file name,
+   *  relative to whatever cwd the child runs in) is folded by nobody. The producer's own
+   *  scene cell is where that is refused — see `PATH_CELLS` for the roster of the cells that
+   *  must already stand on this basis when they arrive. */
   static #rel(scene: DispatchSceneFacts, value: string): string {
     return value === "" ? "" : scene.repoRoot.relativize(value);
   }

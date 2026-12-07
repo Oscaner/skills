@@ -122,6 +122,36 @@ const SPLIT = [
   "",
 ].join("\n");
 
+/** A plan whose first block carries an EXTENSION section between two reserved ones — the
+ *  shape a frozen face must read WHOLE: §5.2 freezes a closed block against every edit,
+ *  appends included, so an appendix is a change like any other. */
+const FROZEN = [
+  "### Task 7: seven",
+  "",
+  "#### Objective",
+  "",
+  "objective seven",
+  "",
+  "#### Files",
+  "",
+  "- Create: `a.ts`",
+  "",
+  "#### Notes",
+  "",
+  "an extension the face never reads",
+  "",
+  "#### Acceptance",
+  "",
+  "- done",
+  "",
+  "### Task 8: eight",
+  "",
+  "#### Objective",
+  "",
+  "objective eight",
+  "",
+].join("\n");
+
 /** A fake reader over one fixed text. */
 const readerOf = (text: string) => {
   return (target: RepoPath) => ({ kind: "text" as const, target, value: text });
@@ -423,6 +453,48 @@ describe("task blocks", () => {
       'task 1 carries the reserved section "#### DependsOn" more than once',
     );
     expect(syntax.fix.length).toBeGreaterThan(0);
+  });
+
+  it("reads one block's whole bytes, the heading line and every section between them", () => {
+    // The face is one CONTINUOUS slice: from the `### Task N:` heading line through the block's
+    // last line. Cutting the reserved sections out instead would leave the gap between the
+    // heading and the first `####` unread — a line inserted there changes the block's bytes with
+    // no section to notice it. An extension section is inside the face for the same reason: §5.2
+    // freezes a closed block against appends too. The bytes stay VERBATIM (blank lines and
+    // indentation included) because a normalised slice would judge two different bodies equal.
+    const face = TaskBlocks.parse(FROZEN).frozenFaceOf(7);
+    expect(face).toEqual({
+      kind: "block",
+      range: { start: 1, end: 18 },
+      bytes: [
+        "### Task 7: seven",
+        "",
+        "#### Objective",
+        "",
+        "objective seven",
+        "",
+        "#### Files",
+        "",
+        "- Create: `a.ts`",
+        "",
+        "#### Notes",
+        "",
+        "an extension the face never reads",
+        "",
+        "#### Acceptance",
+        "",
+        "- done",
+        "",
+      ],
+    });
+    expect(JSON.stringify(face)).toContain("an extension the face never reads");
+    expect(JSON.stringify(face)).not.toContain("### Task 8: eight");
+  });
+
+  it("answers the absent discriminant for a block id the document does not declare", () => {
+    // A caller re-locating a block by its number never mistakes a missing block for a block
+    // whose every section is empty: the answer is a discriminant, never an empty face.
+    expect(TaskBlocks.parse(FROZEN).frozenFaceOf(99)).toEqual({ kind: "absent" });
   });
 });
 

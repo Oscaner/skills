@@ -1,10 +1,10 @@
 # single-spec branch
 
-**This branch serves the target type `single-spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It is the `phase-spec` branch with one node removed, and it writes that one difference and nothing beside it: the criteria prose, the lens questions and the per-node Do and Exit all live in `phase-spec.md`, and a second copy of any of them here would be the copy that drifts.
+**This branch serves the target type `single-spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It is the `phase-spec` branch with one node removed, and it writes that one difference and nothing beside it: the criteria prose, the lens questions and the per-node Do and Exit all live in `phase-spec.md`, and a second copy of any of them here would be the copy that drifts — outside the type criteria this file owns, the calibration block arrives with the procedure's entry.
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes a mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a document that passed.
 
-A single spec is not a phase: it carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not registered in any charter's Phase inventory. Its downstream is the implementation face directly, one step below it, with no plan in between.
+A single spec is not a phase: it carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not registered in any charter's Phase inventory. Its downstream is the implementation face directly, one step below it, with no plan in between. That step is the one the person acting on this document takes — the implementer who builds from it directly — so what they would build wrong is the code itself wherever a condition this document leaves unwritten is filled in by their own guess.
 
 ## Lens vocabulary
 
@@ -16,7 +16,7 @@ A finding's `lens` field is drawn from this table and from nowhere else. The thr
 | `consistency` | `phase-spec.md`, under the lens table |
 | `clarity` | `phase-spec.md`, under the lens table |
 
-A finding's `lens` field takes one of these three words and nothing else. An ordinary-noun use of one of these spellings — a document's table name, a section's heading — is prose, and position resolves it rather than this table. Severity belongs to the prompt's shared calibration, and this file declares none of it.
+A finding's `lens` field takes one of these three words and nothing else. An ordinary-noun use of one of these spellings — a document's table name, a section's heading — is prose, and position resolves it rather than this table. Severity is not this file's to declare: it arrives with the procedure's calibration block.
 
 ## Node chain
 

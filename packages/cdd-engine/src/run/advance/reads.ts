@@ -55,6 +55,7 @@ import type {
   DocJudgment,
   PlanLedgerTarget,
   PreFlightContext,
+  RouteHead,
 } from "../gate/preflight.ts";
 import { type ArtifactRead, ArtifactReads } from "../ledger/artifact-reads.ts";
 import { ArtifactIdentity, type Artifacts } from "../ledger/artifacts.ts";
@@ -62,12 +63,14 @@ import { CarrierLine } from "../ledger/carrier-line.ts";
 import { RoundIdentity } from "../ledger/identity.ts";
 import type { Ledger, RoundEnd, RoundLogTail, RoundRecord, WaveLine } from "../ledger/ledger.ts";
 import type { FrameFacts } from "./frame.ts";
-import type {
-  BriefLanding,
-  DispatchFrameRead,
-  DocGrowthRead,
-  EvidenceFile,
-  LifecycleReads,
+import {
+  type BriefLanding,
+  type DispatchFrameRead,
+  type DocGrowthRead,
+  type DocRevisionsRead,
+  type EvidenceFile,
+  Lifecycle,
+  type LifecycleReads,
 } from "./lifecycle.ts";
 import type { CarriedFacts, LinePhase } from "./line-phase.ts";
 import type { NextHop } from "./next.ts";
@@ -470,11 +473,12 @@ export class AdvanceReads implements LifecycleReads {
   // -------------------------------------------------------------------------
 
   /** The gate context of one dispatch: the station rows, the plan/ledger bundle, the judged
-   *  document and the tree's occupancy. */
+   *  document, the frozen task blocks, the route head's step and the tree's occupancy. */
   preflight(frame: FrameFacts, holding: InFlightState): PreFlightContext {
     this.#frame = frame;
     const artifact = this.#artifactOf(frame);
-    const values = this.#valuesOf(frame, this.#briefName(frame), artifact);
+    const frozen = this.#frozenOf(frame);
+    const values = this.#valuesOf(frame, this.#briefName(frame), artifact, frozen);
     return {
       type: frame.type,
       slug: frame.slug,
@@ -486,8 +490,23 @@ export class AdvanceReads implements LifecycleReads {
       graph: frame.graph,
       planLedger: this.#planLedgerOf(frame),
       doc: this.#docOf(frame),
+      frozen,
+      route: AdvanceReads.#routeHeadOf(this.hopOf(frame)),
       rows: this.#stationsOf(frame, values, artifact),
     };
+  }
+
+  /** The route head's step, as the dispatch boundary compares it — the ONE assembly of that
+   *  cell, read off the very hop the board's `next:` row renders (so the instruction a reader
+   *  sees and the one the gate enforces are one object). The verb goes through the tree's ONE
+   *  fold (`run/advance/lifecycle.ts#Lifecycle.opOf`), which is what makes a head naming
+   *  `branch-review` and a request for `review` the same step; the target is reduced to its
+   *  TYPE, because which batch a wave names is the wave gate's row. A head naming no step
+   *  answers `null` — there is no second step to be out of turn with. */
+  static #routeHeadOf(hop: NextHop): RouteHead | null {
+    const step = hop.hop;
+    if (step === null || hop.target === null) return null;
+    return { op: Lifecycle.opOf(step), type: hop.target.type };
   }
 
   // -------------------------------------------------------------------------
@@ -504,7 +523,7 @@ export class AdvanceReads implements LifecycleReads {
     const host = this.#o.host();
     if (!isHostId(host)) return { kind: "no-host" };
     const artifact = this.#artifactOf(frame);
-    const values = this.#valuesOf(frame, briefPath, artifact);
+    const values = this.#valuesOf(frame, briefPath, artifact, this.#frozenOf(frame));
     const identity = this.#identityOf(frame);
     const stem = ArtifactIdentity.nameOf(identity, "log").slice(0, -RoundLogLayout.SUFFIX.length);
     const log = this.#workspaceOf(frame).roundLogOf(stem);
@@ -831,6 +850,29 @@ export class AdvanceReads implements LifecycleReads {
     return diff === null ? { kind: "unreadable" } : { kind: "range", ...diff };
   }
 
+  /** Both revisions of the round's target document — the dispatch baseline and the round's
+   *  end. ONE relativized coordinate feeds both reads (the same basis `touchedDoc` measures),
+   *  so a round is never judged on a path it did not touch. A revision that does not carry
+   *  the path answers the empty text: a deleted document is a changed document, so the
+   *  judgment reads the absence rather than skipping it. */
+  async docRevisionsOf(frame: FrameFacts, base: string | null): Promise<DocRevisionsRead> {
+    if (frame.doc === null || base === null) return { kind: "absent" };
+    const path = String(this.#o.paths.root.relativize(frame.doc));
+    const [before, after] = await Promise.all([
+      this.#o.git.fileAt(base, path),
+      this.#o.git.fileAt("HEAD", path),
+    ]);
+    if (before.kind === "unreadable" || after.kind === "unreadable") {
+      return { kind: "unreadable" };
+    }
+    return {
+      kind: "revisions",
+      path,
+      base: before.kind === "text" ? before.value : "",
+      head: after.kind === "text" ? after.value : "",
+    };
+  }
+
   /** The round's test-evidence file, read once — the artifact identity's own name. */
   evidence(frame: FrameFacts): EvidenceFile {
     const identity = this.#identityOf(frame);
@@ -964,8 +1006,9 @@ export class AdvanceReads implements LifecycleReads {
     frame: FrameFacts,
     briefPath: string,
     artifact: ArtifactSnapshot,
+    frozen: readonly number[],
   ): Readonly<Record<string, string>> {
-    const scene = this.#sceneOf(frame, briefPath);
+    const scene = this.#sceneOf(frame, briefPath, frozen);
     return DispatchValues.compose(
       {
         // The VERB is the command's, never the line's derived phase: a fix request on a line
@@ -1340,8 +1383,20 @@ export class AdvanceReads implements LifecycleReads {
     });
   }
 
-  /** The line's scene facts — every path cell in the shape its producer holds. */
-  #sceneOf(frame: FrameFacts, briefPath: string): Parameters<typeof DispatchValues.compose>[1] {
+  /** The line's scene facts — every path cell on the ONE basis the record is composed on.
+   *
+   *  The three prescribed write paths are rendered by `ArtifactIdentity` as bare names and
+   *  folded onto the workspace here, exactly as the evidence coordinate is: a bare name is not
+   *  a shorter spelling of the path, it is a SECOND basis — the child resolves it against its
+   *  own cwd (so the carrier lands at the repository root) while the engine reads
+   *  `<workspace dir>/<name>`, and the two never meet. Composition's `#rel` cannot repair it:
+   *  the fold is pure and a relative value passes through untouched, so the second basis has
+   *  to be refused at the producer. */
+  #sceneOf(
+    frame: FrameFacts,
+    briefPath: string,
+    frozen: readonly number[],
+  ): Parameters<typeof DispatchValues.compose>[1] {
     const identity = this.#identityOf(frame);
     const evidence = ArtifactIdentity.nameOf(identity, "evidence");
     return {
@@ -1356,11 +1411,42 @@ export class AdvanceReads implements LifecycleReads {
       briefPath,
       workspaceDir: this.#o.workspace.path,
       workspaceId: frame.slug,
-      reportPath: ArtifactIdentity.nameOf(identity, "report"),
+      reportPath: this.#o.workspace.relOf(ArtifactIdentity.nameOf(identity, "report")),
       evidencePath: TargetFaces.isDocShape(frame.type) ? "" : this.#o.workspace.relOf(evidence),
-      handoffPath: ArtifactIdentity.nameOf(identity, "final"),
+      handoffPath: this.#o.workspace.relOf(ArtifactIdentity.nameOf(identity, "final")),
       handoffSchema: this.#handoffSchemaOf(frame),
+      frozenBlocks: frozen,
     };
+  }
+
+  /** The target document's frozen task blocks — its task ids whose task set a wave has CLOSED.
+   *  Two DIFFERENT facts answer two different questions, and neither may read the other:
+   *  whether a wave closed is the historical snapshot's own shape (`WaveLine#planTasks` is
+   *  null while the wave is open and non-null once it closed, written once by
+   *  `Ledger#closeWave`), while WHICH blocks that closure froze is the wave row's own task ids
+   *  (`WaveLine#taskIds`, off the line word). The snapshot's CONTENT is the plan's whole task
+   *  set at closure time, never the blocks the closure covered — reading it would freeze every
+   *  block the plan already declared, including waves never dispatched. The current closure
+   *  state (`LinePhase#waveClosedAt`) is a third reading and deliberately unused: a recomputed
+   *  wave layer would flip a block back to unfrozen and launder the very edit the freeze
+   *  refuses. Derived ONCE here — the gate DECLARES the set and the round's output check reads
+   *  it back off that declaration, so the two faces cannot disagree about which blocks are
+   *  protected. */
+  #frozenOf(frame: FrameFacts): readonly number[] {
+    if (!TargetFaces.isDocShape(frame.type) || frame.doc === null) return [];
+    const text = this.#readRel(frame.doc);
+    if (text === null) return [];
+    const closed = new Set<number>();
+    for (const line of this.#o.ledger.waveLines()) {
+      if (line.planTasks === null) continue;
+      for (const id of line.taskIds) closed.add(id);
+    }
+    if (closed.size === 0) return [];
+    return TaskBlocks.parse(text)
+      .blocks()
+      .map((block) => block.id)
+      .filter((id) => closed.has(id))
+      .sort((left, right) => left - right);
   }
 
   /** The `## Handoff schema` section of this dispatch's prompt — the plane's writable subset

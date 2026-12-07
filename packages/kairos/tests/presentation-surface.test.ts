@@ -335,13 +335,18 @@ for (const rel of ENGINE_README_CLI_TABLES) {
 // pinned positively on both cdd-engine READMEs: the documented invocation must be the
 // path-flag form the engine's `board` command declares (zero positionals — a positional
 // argument is refused by the parser, so a stale row is a broken consumer instruction).
+// The depth flag rides the same cell: `--detail` is the board's ONE display axis, so a README
+// that teaches the target flags without it teaches a surface the engine does not have (the
+// retired `--notes` / `--artifacts` booleans are gone, and no README ever carried them).
 const BOARD_USAGE_PINS: Record<string, { usage: RegExp; retired: RegExp }> = {
   "packages/cdd-engine/README.md": {
-    usage: /^\|\s*`board`\s*\|\s*`cdd board --plan <path> \/ --spec <path>`\s*\|/m,
+    usage:
+      /^\|\s*`board`\s*\|\s*`cdd board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`\s*\|/m,
     retired: /cdd board <slug>/,
   },
   "packages/cdd-engine/README.zh-CN.md": {
-    usage: /^\|\s*`board`\s*\|\s*`cdd board --plan <path> \/ --spec <path>`\s*\|/m,
+    usage:
+      /^\|\s*`board`\s*\|\s*`cdd board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`\s*\|/m,
     retired: /cdd board <slug>/,
   },
 };

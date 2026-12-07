@@ -35,6 +35,7 @@ import { AdvanceReads } from "../../../run/advance/reads.ts";
 import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.ts";
 import type {
   AdvanceOutcome,
+  BoardOutcome,
   NextHop,
   PreviewOutcome,
   Run,
@@ -163,6 +164,16 @@ const REVIEW_HOP: NextHop = {
   route: { kind: "review" },
 };
 
+/** The empty hop — a board row carries one, never null. */
+const NO_HOP: NextHop = {
+  face: null,
+  target: null,
+  hop: null,
+  to: null,
+  reason: "task-open",
+  route: null,
+};
+
 /** A capturing io pair and the surface over it. */
 class Harness {
   readonly out: string[] = [];
@@ -251,6 +262,59 @@ describe("the declaration", () => {
       expect(Object.keys(row).sort()).not.toContain("reason");
     }
   });
+
+  it("describes the board's depth axis by row family, and names every depth it declares", () => {
+    const row = ARGV_CHANNEL.detail;
+    expect(row.type).toBe("enum");
+    const help = row.help;
+    // Every declared depth is named, read off the row's own `values`: a renamed stop cannot
+    // leave the sentence describing a face nobody can ask for.
+    for (const value of row.values) expect(help).toContain(`${value} (`);
+    // The sentence names the ROW FAMILIES a reader sees on the screen (the header, the
+    // contract rows, the table, the fact block, the artifact rows, the legend), never the
+    // module that prints them: an internal symbol is CamelCase or `#`-prefixed, and neither
+    // shape belongs on a face whose whole job is to describe the output.
+    expect(help.match(/\b[A-Za-z]*[A-Z][A-Za-z]*\b/g) ?? []).toEqual([]);
+    expect(help.includes("#")).toBe(false);
+  });
+
+  it("names the same `brief` row families in `--help` and in the display docstring", () => {
+    // §1.3's `brief` column, as the FAMILY NAMES a consumer reads: the families marked 「印」.
+    // The roster is spelled here because the spec is prose; what this arm holds is that the two
+    // consumer-visible enumerations carry the same set — a family short on either face is a
+    // reader taught a screen that is not there.
+    const printed = [
+      "the header",
+      "the conclusion segment",
+      "the contract rows",
+      "the done tail line",
+      "the charter-unreadable note",
+    ];
+    // The families `brief` folds. Naming one inside the parenthetical would teach the fold the
+    // wrong way round, so each is a zero-hit here.
+    const folded = ["table", "phase", "fact block", "notes", "stuck:", "artifact", "legend"];
+    // The docstring is a comment block: its line prefixes are whitespace, never bytes of the
+    // literal, so both sides are folded the same way before they are compared.
+    const fold = (text: string): string =>
+      text
+        .replace(/\s*\*\s*/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    const parenthetical = (text: string): string => /`?brief`? \(([^)]*)\)/.exec(text)?.[1] ?? "";
+    const help = fold(parenthetical(ARGV_CHANNEL.detail.help));
+    const docstring = fold(parenthetical(readFileSync(fileOf("surface/render/board.ts"), "utf8")));
+    for (const [where, text] of [
+      ["--help", help],
+      ["BoardDisplay", docstring],
+    ] as const) {
+      expect(text, `${where}: the brief enumeration is missing`).not.toBe("");
+      for (const family of printed) expect(text, `${where}: ${family}`).toContain(family);
+      for (const family of folded) expect(text, `${where}: ${family}`).not.toContain(family);
+    }
+    // ONE literal in two places: a rewrite at one site may not leave the other describing a
+    // different screen.
+    expect(docstring).toBe(help);
+  });
 });
 
 describe("the shells — three actions and no fourth", () => {
@@ -332,19 +396,71 @@ describe("the shells — three actions and no fourth", () => {
     expect(projectCalls).toHaveLength(1);
   });
 
-  it("board: the two display switches are handed down as the flags' own values", async () => {
+  it("board: the one depth flag is handed down as its own value, `standard` when absent", async () => {
     const calls: RunCalls = { advance: [], preview: [] };
     const report = new RecordingReporter();
     const run = {
       boardOf: async () => ({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }),
     } as unknown as Run;
     const shell = new BoardCommand({ run, typeOf: () => "plan", report });
-    await shell.run(parsed({ commandPath: "board", args: { notes: "true" } }));
-    const outcome = report.outcomes[0]?.outcome;
-    expect(outcome?.kind).toBe("board-entry");
-    if (outcome?.kind !== "board-entry") return;
-    expect(outcome.display).toEqual({ notes: true, artifacts: false });
+    // The declared default: an absent flag is `standard`, never a derived depth.
+    await shell.run(parsed({ commandPath: "board" }));
+    // …and each declared value arrives unchanged.
+    await shell.run(parsed({ commandPath: "board", args: { detail: "full" } }));
+    await shell.run(parsed({ commandPath: "board", args: { detail: "brief" } }));
+    const displays = report.outcomes
+      .map((entry) => entry.outcome)
+      .filter((outcome) => outcome.kind === "board-entry")
+      .map((outcome) => (outcome.kind === "board-entry" ? outcome.display : null));
+    expect(displays).toEqual([{ detail: "standard" }, { detail: "full" }, { detail: "brief" }]);
     void calls;
+  });
+
+  it("board: an unreadable round prints on the board and does not fail the command", async () => {
+    // The carrier read answers 「unreadable」 instead of throwing, so a tampered or absent
+    // carrier arrives at this face as a VALUE: both read cells print `?`, stderr stays empty
+    // and the command exits 0 — there is no exit-1 branch left for a carrier mismatch.
+    const board: BoardOutcome = {
+      kind: "board",
+      slug: "p9",
+      rows: [
+        { kind: "in-flight", state: { kind: "absent", locked: false } },
+        { kind: "next", hop: NO_HOP },
+        {
+          kind: "doc",
+          line: "plan",
+          doc: { name: "p9.md", version: "v1.0", title: null },
+          rounds: [
+            {
+              op: "review",
+              cycle: 1,
+              attempt: 1,
+              passed: true,
+              findings: { kind: "unreadable" },
+              blockers: { kind: "unreadable" },
+              blockerRows: [],
+              notes: [],
+            },
+          ],
+        },
+      ],
+      facts: { orphans: [], crashed: [], refusal: { kind: "absent" } },
+      observed: [],
+      phases: [],
+      registration: null,
+      current: null,
+    };
+    const harness = new Harness({
+      run: { boardOf: async () => board } as unknown as Run,
+      boardType: () => "plan",
+    });
+    const code = await harness.cli.run(["board", "--plan", "docs/kairos/plans/p9.md"]);
+    expect(code).toBe(0);
+    expect(harness.stderr).toBe("");
+    const line = harness.stdout.split("\n").find((row) => row.includes("review 1"));
+    expect(line).toBeDefined();
+    // The last two cells are the row's two read columns — one conclusion each, and it is `?`.
+    expect(line?.trim().split(/ {2,}/).slice(-2)).toEqual(["?", "?"]);
   });
 
   it("base: the leaf word picks the read or the write, and the conflict value goes out unchanged", () => {

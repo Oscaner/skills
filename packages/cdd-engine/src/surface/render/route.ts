@@ -17,7 +17,7 @@
 //   · `nextValue` / `reasonValue` — the hop's two VALUES, and `reasonValue` the FAILURE face's
 //     as well (the round's stop word, its ending sentence and its log coordinate);
 //   · `capsuleRows` — the capsule's `next:` / `reason:` rows;
-//   · `boardRows` — the board's own two columns for the same hop;
+//   · `boardRows` — the board's own two columns for the same hop (always two rows);
 //   · `checkedBlock` — the `checked:` heading plus one line per row of the caller's row set
 //     (the row set is CARRIED by the verdict that produced it — this file never re-derives
 //     which rules ran);
@@ -168,14 +168,30 @@ export class RouteRenderer {
     return rows;
   }
 
-  /** The board's two rows for the same hop. `next:` prints the `(none)` degradation when no hop
-   *  exists and NO `reason:` row — a half-built pair is never printed. The board carries no
-   *  failure cells and no log coordinate (a tree-level hop has neither), so the two faces print
-   *  different row sets on the failure face: that difference is declared, not drift. */
+  /** The board's contract pair for one hop — `next:` then `reason:`, ALWAYS two rows. The row
+   *  SET belongs to §1.1's contract family (three rows on both boards, at every depth), so the
+   *  count never follows the hop: an absent hop prints the declared `(none)` degradation in each
+   *  value slot instead of dropping a row, and a reader finds the pair by position on any tree.
+   *  The one row this face cannot answer is `in-flight:` — the occupancy cell the board composes
+   *  itself, from a value this renderer never sees. */
   boardRows(hop: NextHop | null): readonly string[] {
-    const value = this.nextValue(hop);
-    if (hop === null || value === null) return [`${BOARD_NEXT}${BOARD_NO_NEXT}`];
-    return [`${BOARD_NEXT}${value}`, `${BOARD_REASON}${this.reasonValue(hop)}`];
+    return this.#boardPair(this.nextValue(hop), hop === null ? null : this.reasonValue(hop));
+  }
+
+  /** The PROGRAM board's pair for the same two rows: a program has no hop, so both cells are
+   *  the declared degradations — the program terminal word for `next:` and the no-hop literal
+   *  for `reason:`. The `reason:` row is printed on purpose: the three contract rows stand on
+   *  both boards, at every depth, so a reader finds them by position instead of remembering
+   *  which board carries which. */
+  programBoardRows(): readonly string[] {
+    return this.#boardPair(this.#words.routeWord("done"), null);
+  }
+
+  /** One board contract pair, in the board's own two columns — the ONE composition of those
+   *  prefixes and of the `(none)` degradation, so the node board and the program board print the
+   *  same two-row shape and a missing value can never collapse it. */
+  #boardPair(next: string | null, reason: string | null): readonly string[] {
+    return [`${BOARD_NEXT}${next ?? BOARD_NO_NEXT}`, `${BOARD_REASON}${reason ?? BOARD_NO_NEXT}`];
   }
 
   /** The `checked:` block — the heading plus one row per carried row. The reading's word
@@ -210,6 +226,9 @@ export class RouteRenderer {
     if (reading.kind === "in-flight") {
       return RouteRenderer.#inFlightWord(words, reading, takeover);
     }
+    // The block-number spelling lives in the words layer alone: this face composes the row
+    // label and the value's join, never the set's own braces.
+    if (reading.kind === "plan-freeze") return words.checkedPlanFreeze(reading.blocks);
     if (reading.kind === "rule") {
       if (reading.result === "passed") return checked.passed;
       if (reading.result === "failed") return checked.failed;
@@ -277,6 +296,8 @@ export class RouteRenderer {
       case "graph":
       case "plan-ledger":
       case "doc-contract":
+      case "route":
+      case "plan-freeze":
       case "no-host":
       case "carrier":
       case "dispatch-input":

@@ -32,6 +32,15 @@ export interface GitCommit {
   readonly subject: string;
 }
 
+/** One file as a REVISION holds it — three answers, and the two absences stay apart: a path
+ *  the revision does not carry is `absent` (there is no byte to compare), while a repository
+ *  the read could not open is `unreadable` (nothing was learned). Collapsing them would let a
+ *  frozen block read as "unchanged" on a repository the engine could not see. */
+export type RevisionFile =
+  | { readonly kind: "text"; readonly value: string }
+  | { readonly kind: "absent" }
+  | { readonly kind: "unreadable" };
+
 /**
  * GitClient — the engine's git read adapter. Invariant: no method throws, and every
  * "cannot tell" answer stays distinguishable from an empty one.
@@ -120,6 +129,21 @@ export class GitClient {
       return GitClient.#diffOf(raw);
     } catch {
       return null;
+    }
+  }
+
+  /** One file's bytes at one revision — the read a frozen block's two faces are compared
+   *  through. THREE answers and the two absences stay apart: a readable revision answers the
+   *  file's bytes; a path the revision does not carry answers `absent`; an absent revision, a
+   *  non-repo or an unreadable git answers `unreadable`. Never throws across the seam. */
+  async fileAt(rev: string, target: string, cwd: string = this.#cwd): Promise<RevisionFile> {
+    try {
+      const tracked = await this.#git(cwd).raw(["ls-tree", "-r", "--name-only", rev, "--", target]);
+      if (tracked.trim() === "") return { kind: "absent" };
+      const raw = await this.#git(cwd).raw(["show", `${rev}:${target}`]);
+      return { kind: "text", value: raw };
+    } catch {
+      return { kind: "unreadable" };
     }
   }
 

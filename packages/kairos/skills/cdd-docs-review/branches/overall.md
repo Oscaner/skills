@@ -4,7 +4,7 @@
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a charter that passed.
 
-The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the shared severity calibration: it lives where the prompt sends it, and a copy here would be the second home. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with the nodes of either spec branch or of a plan branch.
+The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the calibration: outside the type criteria this file owns, the calibration block arrives with the procedure's entry, and a copy here would be the second home. For this type the person acting on this document is the program owner who registers phases in the inventory and draws the fence: what they would build wrong is a registered phase whose scope descends into implementation detail, a dependency edge that collides in the schedule, or a non-goal that filters nothing. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with the nodes of either spec branch or of a plan branch.
 
 ## Lens vocabulary
 
@@ -18,7 +18,7 @@ A finding's `lens` field is drawn from this table and from nowhere else. Each of
 | `acceptance` | `acceptance` | Is an acceptance cell undecidable when the phase closes? |
 | `boundary` | `boundary` | Is a non-goal drawn so loosely that it filters nothing? |
 
-This is the closed set for the `lens` field: a finding carries one of these five words and no other. Where one of the same spellings occurs below as an ordinary noun — a document's own table name, a section's own heading — it is prose, and a reader resolves it by position rather than by this table. Severity is the engine's and is never declared here.
+This is the closed set for the `lens` field: a finding carries one of these five words and no other. Where one of the same spellings occurs below as an ordinary noun — a document's own table name, a section's own heading — it is prose, and a reader resolves it by position rather than by this table. Severity is never declared here: it arrives with the procedure's calibration block.
 
 ## Node chain
 
@@ -88,7 +88,7 @@ A phase the tree shows closed is marked Done, a phase still in flight is not, an
 
 ## Criteria carried — the cross-type families
 
-The families below bind every branch. URC opens the group above because it is also this type's first criterion; the rest are here, and this branch names each of them — the ones that apply say which node, and the ones that do not say why they cannot. The shared severity calibration is in neither group: it lives where the prompt sends it, and a copy here would be the second home.
+The families below bind every branch. URC opens the group above because it is also this type's first criterion; the rest are here, and this branch names each of them — the ones that apply say which node, and the ones that do not say why they cannot. The calibration block is in neither group: outside the type criteria this file owns, it arrives with the procedure's entry.
 
 ### Claimed to pin — a delivered increment names the row that carries it
 
@@ -100,7 +100,7 @@ A charter differs from a spec and a plan here rather than being exempt from them
 
 ### Closed waves are history — transposed to closed phases
 
-Closed waves are history: a finding on the content face of an already-closed task block is answered by amending the document to align with the delivered split, never by carrying work into or out of a closed task, and a finding that would rewrite the historical split is not raised. A charter has phases rather than waves, so the rule reaches this branch in its transposed form: a finding on a phase row the tree shows closed is answered by aligning the cell with what was delivered, never by re-opening that phase's scope, and a finding that would rewrite the split the phase registered is not raised. Binds to: `inventory`, `boundary`.
+A closed wave is history: what it delivered is settled, and the difference between what the plan carried and what was built is recorded in the phase record, appended and never rewritten. A charter has phases rather than waves, so the rule reaches this branch in its transposed form: a finding on a phase row the tree shows closed is answered by aligning the cell with what was delivered, never by re-opening that phase's scope, and a finding that would rewrite the split the phase registered is not raised. Binds to: `inventory`, `boundary`.
 
 ### Verification evidence — not applicable to this type
 

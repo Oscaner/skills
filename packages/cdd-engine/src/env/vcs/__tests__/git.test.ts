@@ -149,6 +149,28 @@ describe("the git reads", () => {
     // An unreadable base is the same declared null.
     expect(await client.diffOf("no-such-sha", "a.txt")).toBeNull();
   });
+
+  it("reads one path's bytes at one revision, and keeps absence apart from unreadable", async () => {
+    const repo = tempRepo("vcs-file-at-");
+    seed(repo, "a.txt", "first\n");
+    const client = new GitClient(repo);
+    const base = await client.head();
+    if (base === null) throw new Error("the fixture's seed commit has no head");
+    seed(repo, "a.txt", "second\n");
+    const head = await client.head();
+    if (head === null) throw new Error("the fixture's edit commit has no head");
+    // Two revisions of one path answer their own bytes — the read is pinned at the revision,
+    // never at the working tree.
+    expect(await client.fileAt(base, "a.txt")).toEqual({ kind: "text", value: "first\n" });
+    expect(await client.fileAt(head, "a.txt")).toEqual({ kind: "text", value: "second\n" });
+    // A path the revision does not carry is ABSENT: there is no byte to compare.
+    expect(await client.fileAt(base, "b.txt")).toEqual({ kind: "absent" });
+    // An unreadable repository is a different fact — the read learned nothing, and it never
+    // collapses into the absent arm.
+    expect(await new GitClient(tempDir("vcs-file-at-nogit-")).fileAt(base, "a.txt")).toEqual({
+      kind: "unreadable",
+    });
+  });
 });
 
 describe("the plan source", () => {

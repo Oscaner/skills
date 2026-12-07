@@ -1,10 +1,10 @@
 // packages/cdd-engine/src/run/ledger/carrier-line.ts
 // The carrier-integrity line — the ONE composition point of a carrier-mismatch fact.
 //
-// Two callers print this sentence: the thrown `CarrierMismatchError` (what a caught
-// tampered read says) and the pre-flight `carrier` row (the refusal a gate reports). One
-// format, one home: a second copy is a second chance for the two faces to drift, and the
-// drift would be invisible — both spellings look right on their own.
+// Two callers print this sentence: the `CarrierMismatchError` (what a rejected read says)
+// and the pre-flight `carrier` row (the refusal a gate reports). One format, one home: a
+// second copy is a second chance for the two faces to drift, and the drift would be
+// invisible — both spellings look right on their own.
 //
 // The line carries FACTS (the carrier's path and two 8-hex prefixes), never a
 // pre-rendered sentence: a snapshot that stored the rendered string would render the same
@@ -13,9 +13,12 @@
 //
 // The payload digest and the checked read live here too. The carrier is the engine's own
 // artifact: it writes it, the round's record remembers the digest of the payload it wrote,
-// and every seam that reads it again compares. A mismatch is a hard stop — the tampered
-// carrier is never judged as if the round had produced those bytes. The read takes the
-// BYTES, never a path: `env/` is the one filesystem boundary, so this file is pure text.
+// and every seam that reads it again compares. A mismatch is a CONCLUSION a caller reads,
+// not an exception thrown over its head: the read answers a discriminated value
+// (`CarrierRead`), so a tampered carrier is never judged as if the round had produced those
+// bytes AND never takes the whole command down — the board prints, the one cell the round
+// feeds reads `?`, and the command still exits 0. The read takes the BYTES, never a path:
+// `env/` is the one filesystem boundary, so this file is pure text.
 
 import { createHash } from "node:crypto";
 
@@ -30,6 +33,19 @@ export interface CarrierFacts {
   readonly current: string;
 }
 
+/** One carrier read's declared answer — a DISCRIMINATED value, because "the bytes are
+ *  here", "nothing is here" and "these bytes are not the ones the round recorded" are three
+ *  conclusions a caller must be able to tell apart: folded together, a tampered carrier
+ *  either passes as ordinary bytes or takes the command down. */
+export type CarrierRead =
+  /** The bytes, cleared by the record's digest (or carrying none to compare). */
+  | { readonly kind: "text"; readonly text: string }
+  /** No bytes to read at all — nothing was written where the record says the carrier lives. */
+  | { readonly kind: "absent" }
+  /** The bytes contradict the record: the ONE diagnostic line, composed here and nowhere
+   *  else, so the sentence a report prints and the sentence a refusal prints are one byte. */
+  | { readonly kind: "unreadable"; readonly reason: string };
+
 /** The two full digests behind one mismatch. */
 export interface DigestPair {
   /** The digest the record carries, full hex. */
@@ -40,8 +56,9 @@ export interface DigestPair {
 
 /** The carrier-read refusal — the bytes at `line` no longer digest to the value the round
  *  recorded. The message IS the diagnostic line, composed by `CarrierLine`: the sentence
- *  this error throws and the refusal the pre-flight `carrier` row reports can never be two
- *  spellings of one fact. */
+ *  `CarrierLine.read` answers and the refusal the pre-flight `carrier` row reports can never
+ *  be two spellings of one fact. The error is CONSTRUCTED to hold that sentence; it is never
+ *  thrown, so no command boundary has to know the digest rule to survive a tampered carrier. */
 export class CarrierMismatchError extends Error {
   /** The carrier's path — the `line` the message names. */
   readonly line: string;
@@ -115,16 +132,18 @@ export class CarrierLine {
     return recorded === current ? null : { recorded, current };
   }
 
-  /** THE checked read over one carrier's bytes — `null` for an absent carrier, the bytes
-   *  when nothing was recorded (a present-facts read, zero comparison) or when they still
-   *  digest to the record, and a `CarrierMismatchError` when they do not. An unparseable
-   *  payload digests by its raw bytes: it matches no recorded payload digest, so the
-   *  difference is named honestly instead of silently passing. */
-  static read(text: string | null, line: string, recorded: string | null): string | null {
-    if (text === null || recorded === null) return text;
+  /** THE checked read over one carrier's bytes — a discriminated answer, three conclusions:
+   *  `absent` (nothing is there), `text` (the bytes, when nothing was recorded — a
+   *  present-facts read with zero comparison — or when they still digest to the record), and
+   *  `unreadable` (they do not, carrying the ONE diagnostic line). An unparseable payload
+   *  digests by its raw bytes: it matches no recorded payload digest, so the difference is
+   *  named honestly instead of silently passing. */
+  static read(text: string | null, line: string, recorded: string | null): CarrierRead {
+    if (text === null) return { kind: "absent" };
+    if (recorded === null) return { kind: "text", text };
     const pair = CarrierLine.mismatch(recorded, CarrierLine.currentOf(text));
-    if (pair === null) return text;
-    throw new CarrierMismatchError({ line, ...pair });
+    if (pair === null) return { kind: "text", text };
+    return { kind: "unreadable", reason: new CarrierMismatchError({ line, ...pair }).message };
   }
 
   /** One carrier text's current payload digest — the payload rule when the bytes parse,

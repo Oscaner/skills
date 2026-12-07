@@ -4,7 +4,7 @@ doc-type: phase-spec
 version: v0.1
 date: 2026-12-06
 slug: 2026-12-06-engine-doc-tooling-p55-design
-program: 2026-10-10-engine-doc-tooling-overall
+program: 2026-10-10-engine-doc-tooling
 author: Claude Opus 5（编排者）
 ---
 
@@ -186,6 +186,6 @@ author: Claude Opus 5（编排者）
 
 ## Change history
 
-| version | date | summary | author |
+| Version | date | summary | author |
 |---|---|---|---|
 | v0.1 | 2026-12-06 | 初稿。五节：完整性（矩阵 / 单位 / 位次 / 兜底问）· 判据的形状（六条阅读义务）· 计划的判据（八条，两条为作者面自查）· 严重度的边界（强迫 vs 选择）· sidecar 只认印出的名字。grilling 四个分歧已裁定：矩阵只进技能正文 · 严重度技能侧一处 · P3/P7 两条都留作者面 · R1 不成立（`--cutover` 已足，真缺陷是拒语，已单独修）。 | Claude（编排者 · 2026-12-06） |

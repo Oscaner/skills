@@ -2,7 +2,7 @@
 "@oscaner-skills/cdd-engine": minor
 ---
 
-rename the document type word `overall` to `charter` — `--type charter`, `doc-type: charter`, a `charter` board row, and a `--type overall` refusal that names its replacement. The four document types are now derived from the one tuple each; `RENAMED_TYPES` is the retired word's only hand-written home. The prompt band's `$version` moves to 33, since the band's bytes moved with the round-context cell named below.
+rename the document type word `overall` to `charter` — `--type charter`, `doc-type: charter`, a `charter` board row. The four document types are now derived from the one tuple each. The prompt band's `$version` moves to 33, since the band's bytes moved with the round-context cell named below.
 
 Migration — four in-package moves, all landed in this release:
 

@@ -26,11 +26,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import {
-  DOC_TYPE_VALUES,
-  RENAMED_TYPES,
-  TARGET_TYPE_VALUES,
-} from "../../../docs/identity/types.ts";
+import { DOC_TYPE_VALUES, TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
 import type { Documents } from "../../../docs/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
@@ -718,45 +714,20 @@ describe("the three misuse layers", () => {
   });
 });
 
-describe("the --type value domain and the retired word it names", () => {
-  /** The retired word and its replacement, read off the record — never re-typed here, so this
-   *  pin follows the record instead of pinning the words it currently holds. */
-  const [retiredWord = "", replacement = ""] = Object.entries(RENAMED_TYPES)[0] ?? [];
-
-  it("renders the --type help list from the declared domain, so it names the current word only", async () => {
+describe("the --type value domain", () => {
+  it("renders the --type help list from the declared domain", async () => {
     const harness = new Harness();
     expect(await harness.cli.run(["review", "--help"])).toBe(0);
     const line = harness.stdout.split("\n").find((text) => text.includes("--type")) ?? "";
     // The domain token is the row's OWN rendering: a hand-written sentence would keep naming
-    // the old word after the domain moved, and nothing would go red.
+    // a word the domain no longer carries, and nothing would go red.
     expect(line).toContain(`<${ARGV_CHANNEL.type.values.join("|")}>`);
-    expect(line).not.toContain(retiredWord);
   });
 
-  it("rejects the retired word by naming its replacement, and that name comes from the record", async () => {
+  it("leaves every other enum channel on its own domain byte", async () => {
     const harness = new Harness();
-    expect(await harness.cli.run(["review", "--type", retiredWord, "--dry-run"])).toBe(2);
-    expect(harness.stderr).toContain(`did you mean "${replacement}"`);
-    expect(replacement.length).toBeGreaterThan(0);
-  });
-
-  it("leaves every other enum channel on its own domain byte — no document hint reaches it", async () => {
-    const harness = new Harness();
-    expect(await harness.cli.run(["board", "--detail", retiredWord])).toBe(2);
+    expect(await harness.cli.run(["board", "--detail", "nope"])).toBe(2);
     expect(harness.stderr).toContain(`must be one of ${ARGV_CHANNEL.detail.values.join(" | ")}`);
-    expect(harness.stderr).not.toContain("did you mean");
-  });
-
-  it("keeps the domain byte for a word the record does not carry — a typo is not a retired word", async () => {
-    // `nope` is out of the domain and `<retired>s` is that same word in its plural form: the
-    // record holds single words, so neither gets a hint. This is the arm a hint keyed on
-    // "not in `row.values`" fails: it answers all three other cases and leaks a hint here.
-    for (const raw of ["nope", `${retiredWord}s`]) {
-      const harness = new Harness();
-      expect(await harness.cli.run(["review", "--type", raw, "--dry-run"])).toBe(2);
-      expect(harness.stderr).toContain("must be one of");
-      expect(harness.stderr).not.toContain("did you mean");
-    }
   });
 });
 

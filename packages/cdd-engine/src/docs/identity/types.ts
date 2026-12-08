@@ -58,15 +58,6 @@ export const TARGET_TYPE_VALUES = [
   "branch",
 ] as const;
 
-/** The retired type words, each mapped to the word that replaced it. A key is not a
- *  `DocType` (a retired word is no longer a document type) while a value must be — a
- *  record mapping a retired word to a non-existent one is a compile error. This is the
- *  ONE hand-written home of a retired word: the `--type` rejection reads its hint from
- *  here, so a rejected value names its replacement without a second spelled-out string. */
-export const RENAMED_TYPES: Readonly<Record<string, DocType>> = {
-  overall: "charter",
-};
-
 /** The referential kind an element takes part in — what its value points at. */
 export type RefKind =
   | "none"

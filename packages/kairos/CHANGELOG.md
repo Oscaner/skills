@@ -1,5 +1,16 @@
 # @oscaner-skills/kairos
 
+## 1.22.0
+
+### Minor Changes
+
+- [#630](https://github.com/Oscaner/skills/pull/630) [`0945d26`](https://github.com/Oscaner/skills/commit/0945d2640295dac0ec8638213b85394e1bf111d9) Thanks [@Oscaner](https://github.com/Oscaner)! - rename the `cdd-docs-review` charter branch to `charter.md` — the branch file set follows the engine's document types, and the branch serves the target type `charter`. The plugin's own references are renamed with it: the three branch files that read the parent charter now name the round-context cell `INPUT_CHARTER`, and the plugin README's installation table states the upgrade rule.
+  
+  Migration — the plugin's own two moves, both landed in this release:
+  
+  - **The branch file** is `branches/charter.md`; an installed copy still carrying `branches/overall.md` is a stale file the procedure no longer selects, so reinstall or delete it.
+  - **The round-context cell** the branch files read is `INPUT_CHARTER`. Upgrade `@oscaner-skills/cdd-engine` in the same batch — an older engine writes the retired token, and a round handed a cell its procedure does not name guesses from context instead of failing.
+
 ## 1.21.0
 
 ### Minor Changes

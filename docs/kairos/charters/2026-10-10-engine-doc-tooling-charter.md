@@ -56,7 +56,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Issue | 起因 |
 |---|---|---|
-| P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。**六个消费面**同批改口（第六个是 `schema get phase-spec --output json` 的声明面 —— `Deviations columns` 的 `valuePattern` 与**第三列的 cell 锚点** `Charter updated answer`；**行锚点 `Deviations row` 不动** —— 它的 pattern 是 `[^|]+\s*\|\s*[^|]+\s*\|\s*(Yes|No)`，不含类型词；它改变的是**一份发布契约**，而条件元素改名会让一份 phase spec 从「不匹配」变成「不再被判」）；级别按 D74 仍判 minor。**v6.1 扩范围**（grilling 五裁）：类型词在引擎里有多个手写的家，收敛为「元组当家 + 编译器强制其余」；`ReviewKind` **派生自** `TargetType`（六个目标词收进五个评审类，`phase-spec` / `single-spec` → `spec`）；退役词的家是一行 `RENAMED_TYPES`，同时喂 did-you-mean 与 `check:retired-words` 的六条派生断言（五条读各形态的命名源，第六条读代码 token 层）；`INPUT_OVERALL` 是跨包传输词，不留 shim，engine 与 kairos 写死同版本升级。 |
+| P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。**五个消费面**同批改口；级别按 D74 仍判 minor。**v6.1 扩范围**（grilling 五裁）：类型词在引擎里有多个手写的家，收敛为「元组当家 + 编译器强制其余」；`ReviewKind` **派生自** `TargetType`（六个目标词收进五个评审类，`phase-spec` / `single-spec` → `spec`）；退役词的家是一行 `RENAMED_TYPES`，同时喂 did-you-mean 与 `check:retired-words` 的六条派生断言（五条读各形态的命名源，第六条读代码 token 层）；`INPUT_OVERALL` 是跨包传输词，不留 shim，engine 与 kairos 写死同版本升级。 |
 
 ## Phase inventory
 
@@ -100,3 +100,4 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 | v6.4 | 2026-12-08 | **P56 的第六个消费面**：`schema get phase-spec --output json` 的 `Deviations columns` 声明面（`valuePattern` · 行锚点）随 W1 改口。Issue 行与本行的「五处」改成「六处」—— 它是本程序第一条**发布契约**级的面（不是本仓的文档，是引擎印给作者的模板）。 |
 | v6.5 | 2026-12-08 | **v6.4 的那半句改准**：随第六面改口的是 `Deviations columns` 的 `valuePattern` 与**第三列的 cell 锚点**，**不是行锚点** —— `Deviations row` 的 pattern 不含类型词，不随这一面动。 |
 | v6.6 | 2026-12-08 | **P56 闭合**：四波全部落地（W1 类型词 · W2 散文本面 · W3 路径根 · W4 token 与探针），`validate` exit 0 · `emit:check` fresh · `check:retired-words` 0；规格 20 轮评审 / 112 findings · 计划 18 轮 / 105 findings · 波与分支 9 轮 / 22 findings，**rejected 4（全部因 §6 撤回）**。Phase 行的三格指向交付物。 |
+| v6.7 | 2026-12-08 | **撤回第六个面**：`schema get phase-spec --output json` 的 `Deviations columns` 声明面不再单列 —— 它随类型词一起改口是**必然**的（它印的就是那个词），单列它等于在注册面上为退役词再立一行。P56 回到**五个消费面**。 |

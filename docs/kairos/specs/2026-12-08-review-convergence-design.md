@@ -42,9 +42,9 @@ python3 -c "import json,glob;f=glob.glob('.kairos/cdd/2026-12-07-engine-doc-tool
 
 三处取舍：
 
-- **不新增第四条 bullet。** 规则写成列表**之前**的一句陈述；判它的是两条新断言，加在 `packages/kairos/tests/claim-shapes.test.ts` 的 `claimShapeBullets` 之上：该块恰为三行，且**该句所在行的下一行恰是该块第一条 claim-shape bullet**（邻接）。**「该块」的外延只有这一处定义** —— 从第一条 claim-shape bullet 起算，到其下最后一条与它同缩进的 bullet 行止；今天 `cdd-plan` 的三条 claim-shape bullet 与同缩进的兄弟 bullet 连成一串，本句插到 `pin` 之前才打断这一串，所以**该句与这条计数臂同批落地，落地之前该臂在 `cdd-plan` 一侧是红的** —— 先落臂后落句会在 `pnpm run validate` 上红，那时该改的是树的落点，不是把外延放宽成「三条前缀 bullet」。「块首句不是 bullet」判不了这件事 —— `nodeText` 交回整段节点，首行是 `###` 标题，本来就不是 bullet，而引导句本身不稀缺：`cdd-spec-writer` 已有引导句，`cdd-plan` 由本相位新增；三种植入（写成第四条 bullet · 写到列表之后 · 只改一侧）它都绿。存在性臂本身仍只过滤 `pin` / `count` / `narrative` 三个前缀，所以「写成第四条 bullet」由这条计数臂判，不由存在性臂判。
+- **不新增第四条 bullet。** 规则写成列表**之前**的一句陈述；判它的是两条新断言，加在 `packages/kairos/tests/claim-shapes.test.ts` 的 `claimShapeBullets` 之上：该块恰为三行，且**该句所在行的下一行恰是该块第一条 claim-shape bullet**（邻接）。**「该块」的外延只有这一处定义** —— 包住三条 claim-shape bullet 的**同缩进 bullet run**：自首条 bullet 起逐行向上向下收，遇非同缩进行即止。实测今天这个外延的形状：`packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 段是 7 行（三条 claim-shape bullet 与同缩进的兄弟 bullet 连成一串），`packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` 段是 3 行。于是这条计数臂的三种状态都落在可测处：今天 7 行 → 臂红；本句以非 bullet 句落在 `pin` 之前 → 那一串被切断、该 run 是 3 行 → 臂绿；本句若写成与三条 bullet 同缩进的**第四条 bullet**（按本设计它落在 `pin` 之前）→ run 变 4 行（`cdd-spec-writer`）或 8 行（`cdd-plan`）→ 臂红。所以**该句与这条计数臂同批落地，落地之前该臂在 `cdd-plan` 一侧是红的** —— 先落臂后落句会在 `pnpm run validate` 上红，那时该改的是树的落点，不是把外延放宽成「三条前缀 bullet」。「块首句不是 bullet」判不了这件事 —— `nodeText` 交回整段节点，首行是 `###` 标题，本来就不是 bullet，而引导句本身不稀缺：`cdd-spec-writer` 已有引导句，`cdd-plan` 由本相位新增；三种植入（写成第四条 bullet · 写到列表之后 · 只改一侧）它都绿。存在性臂本身仍只过滤 `pin` / `count` / `narrative` 三个前缀，所以「写成第四条 bullet」由这条计数臂判，不由存在性臂判。
 - **避开 `pin` 的用词。** `pin` 的「one fact points to one **place**」指树上的一处；本句说的是文档里的一处**陈述**，因此用 `statement`，不用 `place`。
-- **两侧同字节，由 twin 臂扩到整块来守。** 今天的 twin 臂只比 bullet 组；本相位的臂把它扩到整个 `claim shape` 块（引导句所在行 + 三条 bullet，按文档序比对缩进与字节），单侧改动即红。
+- **两侧同字节，由 twin 臂比一组写死的字节。** 今天的 twin 臂只比 bullet 组；本相位的臂比的是**新句所在行 + 三条 claim-shape bullet，按文档序，缩进与字节同算** —— 这组被比的字节**只在这里定义一次**，A1 此后只指回这一处。它与「该块」**不是同一个集合**：该块是同缩进 bullet run，引导句落在块外并切断那一串，run 里的兄弟 bullet 也不进比对。两侧的引导句行按设计就不同字节 —— `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `author-spec` 段本有一句散文引导句，`packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 段的上一行是同缩进的 bullet 兄弟 —— 所以 twin 比的是本相位新增的那一行加三条 bullet，单侧改动即红。
 
 ### D2 — 一条 finding 报它的类（评审面）
 
@@ -96,7 +96,7 @@ read-findings → apply → sweep → dispositions
 - `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 的 `## Skills` 表 —— 行即成员，不写计数；表首那句「six skills share the `cdd-*` family name」改成指名的成员句。`## Installation` 是包级安装表，那里一行都不用动。
 - README 家族其余每一处技能计数句 —— 根 `README.md` 与 `README.zh-CN.md` 的插件表行与目录树行，根 `README.md` 与 `README.zh-CN.md` 的 **`## What this is` / 「这是什么」技能计数 bullet**（它既不是插件表行，也不是目录树行），以及 `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 的引言句与 `## Skills` 表首句 —— 去掉数字，或改成指名的成员句。
 - `packages/cdd-engine/src/docs/identity/skill-anatomy.ts` 的 `closedSetRule`、`SKILL_ROSTER` 注释与 `SkillRosterRow` 的文档注释（`The six-skill roster row — … the P4 closed set's data`）、`packages/kairos/tests/helpers.ts` 的 `EXPECTED` 注释 —— `six-set` / `six-skill` 的散文与诊断词同样处理。
-- 测试文件里的散文、断言诊断与测试标题：`packages/kairos/tests/presentation-surface.test.ts` 的目录扫描注释与两处 `toBe` 的诊断词（`must be exactly the shipped 6 skills` · `skill table must carry exactly the shipped 6 skills`）、`packages/kairos/tests/skill-anatomy.test.ts` 的测试标题 `the six SKILL.md products pass the skill-anatomy contract`、`packages/kairos/tests/self-review-obligations.test.ts` 的 `ROSTER` 注释（`the closed six-skill roster on disk`）、`packages/kairos/tests/grep-sweep-regression.test.ts` 的两处注释、`packages/kairos/tests/recovery-wording.test.ts` 的 `closed six-skill consumer surface` —— 计数词去掉或改指名。
+- 测试文件里的散文、断言诊断与测试标题：`packages/kairos/tests/presentation-surface.test.ts` 的目录扫描注释与两处 `toBe` 的诊断词（`must be exactly the shipped 6 skills` · `skill table must carry exactly the shipped 6 skills`）、`packages/kairos/tests/skill-anatomy.test.ts` 的测试标题 `the six SKILL.md products pass the skill-anatomy contract` 与文件头注释（`kairos owns its shipped six SKILL.md products`）、`packages/kairos/tests/words.test.ts` 的文件头注释 · `SKILLS_ROOT` 注释 · `SKILL_FILES` 注释（`the six SKILL.md products` · `the six SKILL.md absolute paths`）与测试标题（`the six SKILL.md products carry zero guard-ban vocabulary`）、`packages/kairos/tests/self-review-obligations.test.ts` 与 `packages/kairos/tests/skill-surface-consistency.test.ts` 各一处 `ROSTER` 注释（`the closed six-skill roster on disk`）、`packages/kairos/tests/grep-sweep-regression.test.ts` 的两处注释、`packages/kairos/tests/recovery-wording.test.ts` 的 `closed six-skill consumer surface` —— 计数词去掉或改指名。**实测：A11 的同一读数今天在 `packages/kairos/tests/**` 上是 15 处命中，逐处都在这份清单里** —— 清单即该面的全集，不是抽样。
 - `packages/kairos/tests/presentation-surface.test.ts` 的两处 `toBe(6)` —— 改成从名册读出（`helpers.ts#EXPECTED` 已由 `SKILL_ROSTER` 派生），不是改成 7；硬码 6 与硬码 7 是同一个缺陷换一个数。
 - `packages/kairos/tests/self-review-obligations.test.ts` 的硬码 `ROSTER` —— 它喂给 `SkillSurface.of()`，臂 ①–④ 按它读文件，所以那几条「恰好三处 / 别无他处」的臂读的是一个不随名册增长的集合，第 7 个技能落盘后仍在一份过时的成员表上判绿。它从 `SKILL_ROSTER` 派生（与 `helpers.ts#EXPECTED` 同一手法），不接受「写明它是刻意保留的第二份成员表」—— 一份不随真名册增长的成员表驱动的臂，判的不是它所声称的东西。
 
@@ -110,6 +110,8 @@ read-findings → apply → sweep → dispositions
 
 > **D5 — 每条验收行的红臂是一个可植入的输入。** 一行写「X → 红」，必须同时说清**改哪个字节会让它红**；新增的臂必须给出植入方式 —— 改哪一侧、插哪一行、换成什么值。一条说不出植入方式的红臂不是判据，是一条关于判据的愿望。
 
+**外延先量后写。** 一条判据若点名一个外延 —— 一个块、一个字节集、一组文件、一条区间 —— 就先把它的今天的实际形状测一次，并把测量结果写进那一行；外延与被测量不符的判据，改外延，不改措辞。
+
 理由：本轮三条 blocker 是同一件事的重复发生 —— 一条判据声称的臂在今天的树上不存在，或者恒绿；而 D2 自己写着「报它的类，不是报一处实例」。规格自己不照做，就没有资格要求别人照做。D5 同时覆盖既有的 A1–A12（`## Acceptance` 每一行按它重述，并给出植入列）与未来新增的行。
 
 ## Acceptance
@@ -120,19 +122,19 @@ read-findings → apply → sweep → dispositions
 
 **每一行都带植入方式（D5）：** 判据列写「什么必须成立」，红臂列写「哪条断言会红」，植入列写「改哪个字节让它红」。一条写不出植入方式的行不留在本表里。
 
-缝全部落在既有文件里，逐处如下 —— A1 · A2 · A3 的臂与 A9 的段内命中断言由本相位新增，A12 把既有臂从硬码改成派生（不写总数：列全，或者不数）：
+缝全部落在既有文件里，逐处如下 —— A1 · A2 · A3 的臂与 A9 的段内命中断言由本相位新增，A12 把既有臂从硬码改成派生并加一条源形臂（不写总数：列全，或者不数）：
 
-- **`packages/kairos/tests/claim-shapes.test.ts`** —— 整块 twin 臂、bullet 计数臂与邻接臂
+- **`packages/kairos/tests/claim-shapes.test.ts`** —— twin 臂（比 D1 写死的那组字节）、bullet 计数臂与邻接臂
 - **`packages/kairos/tests/self-review-obligations.test.ts`** —— `carry` 节点的落点断言（A3），以及第 ④ 条 round-log 臂旁新增的 `NEXT-LOOP` 段内命中断言（A9）
 - **`packages/kairos/tests/skill-anatomy.test.ts`** —— heading 注册表与名册双向臂
-- **`packages/kairos/tests/presentation-surface.test.ts`** —— README `## Skills` 表与目录扫描的双向臂（两处 `toBe(6)` 改派生）
+- **`packages/kairos/tests/presentation-surface.test.ts`** —— README `## Skills` 表与目录扫描的双向臂（两处 `toBe(6)` 改派生），以及 A12 那条判实参是 `EXPECTED` 的源形臂
 - **`packages/kairos/tests/grep-sweep-regression.test.ts`** —— 技能散文里引擎内部名的零命中臂（A7）
 - **`packages/cdd-engine/src/surface/render/__tests__/render.test.ts`** —— 封版契约
 
 | # | 判据 | 红臂 | 植入 |
 |---|---|---|---|
-| A1 | D1 的那一句在 `cdd-spec-writer` 与 `cdd-plan` 两侧逐字节相同 | 只改一侧 → `claim-shapes.test.ts` 的整块 twin 臂红（该臂读整个 `claim shape` 块，按文档序比新句所在行与三条 bullet） | 在一侧把句中的 `statement` 改成 `place` |
-| A2 | 该块（外延只在 D1 定义一次）恰为三行，且新句所在行的下一行恰是该块第一条 claim-shape bullet（邻接；不是「块首句不是 bullet」）；该句与这条计数臂**同批落地** —— 先落臂后落句时 `cdd-plan` 一侧是红的 | 写成第四条 bullet → bullet 计数臂红；写到列表之后 → 邻接臂红；只改一侧 → 整块 twin 臂红；存在性臂仍只读 `pin` / `count` / `narrative` 三前缀 | 三种植入各一条：把新句写成与三条 bullet 同缩进的第四条 bullet；把新句搬到三条 bullet 之后；只在一侧移动该句 |
+| A1 | D1 的那一句在 `cdd-spec-writer` 与 `cdd-plan` 两侧逐字节相同 | 只改一侧 → `claim-shapes.test.ts` 的 twin 臂红（比对的是 D1 第三处写死的字节集：新句所在行 + 三条 claim-shape bullet，按文档序，缩进与字节同算） | 在一侧把句中的 `statement` 改成 `place` |
+| A2 | 该块（同缩进 bullet run，外延只在 D1 定义一次）恰为三行，且新句所在行的下一行恰是该块第一条 claim-shape bullet（邻接；不是「块首句不是 bullet」）；该句与这条计数臂**同批落地** —— 实测今天 `cdd-plan` 的 run 是 7 行，落地前该臂在那一侧是红的 | 写成第四条 bullet → bullet 计数臂红（实测 run 变 4 行或 8 行）；写到列表之后 → 邻接臂红；只改一侧 → twin 臂红；存在性臂仍只读 `pin` / `count` / `narrative` 三前缀 | 三种植入各一条：把新句写成与三条 bullet 同缩进的第四条 bullet；把新句搬到三条 bullet 之后；只在一侧移动该句 |
 | A3 | D2 的那一句在 `cdd-docs-review` 的 `carry` 节点内 | 移到别的节点 → `self-review-obligations.test.ts` 的落点断言红 | 把该句从 `carry` 段剪下、粘到相邻节点的段落里 |
 | A4 | `cdd-spec-writer` · `cdd-plan` · `cdd-docs-review` · `cdd-dev` 四份既有技能文件的 heading 集不变（`cdd-dev` 的指针是一行，不是 heading）；`cdd-docs-fix` 的 heading 由 A5 与 anatomy 契约判 | 加一个 `###` → `skill-anatomy.test.ts` 的 heading 注册表红 | 在四份文件中任一份的正文插入一行 `### Extra`（或把指针写成一个新节点） |
 | A5 | `packages/kairos/skills/cdd-docs-fix/SKILL.md` 存在，`packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ROSTER` 收 `cdd-docs-fix` 且与技能目录扫描双向相等，且 `family` 为 `onepass`（判据只读成员与 `family` —— 两者在树上都有读者；`role` 是设计事实，不进判据） | 少列或多列 → `skill-anatomy.test.ts` 的名册臂红；把该行的 `family` 改成 `loop` → 形状臂红 | 只加技能目录、不加名册行（或反之）；把该行的 `family` 改成 `loop` |
@@ -141,8 +143,8 @@ read-findings → apply → sweep → dispositions
 | A8 | 本文件无未替换的骨架槽位；读数与形状门读同一面 —— 先把行内代码段抹掉再数槽位：`perl -ne 's/\x60[^\x60]*\x60//g; $n += () = /:::fill/g; END { print "$n\n" }' <本文件>` 印出 0（`\x60` 是反引号）。反向对照：同一条命令在 `schema get single-spec --output skeleton <临时路径>` 生成的骨架文件上印出非零数。这是**定点读数，不是门** —— 今天没有任何门判未替换槽位（`:::fill` 是 holder 状态，文档契约只 refuse `severity: block` 的 finding），本相位不加这样的门 | 印出的数非零 → 红 | 在正文单独一行插入 `:::fill constraints`；反向对照用骨架文件证明同一命令不是空转 |
 | A9 | `cdd-dev` 的 `NEXT-LOOP` 节点内有一行指向 `kairos:cdd-docs-fix` 的指针，由 `self-review-obligations.test.ts` 第 ④ 条 round-log 臂旁的段内命中断言判（该文件已有 `nodeOf(source, "NEXT-LOOP")` 的同形助手） | 删掉该行或移出该节点 → 该段内命中断言红（不是一次手读） | 删掉指针行；再粘到相邻节点下 |
 | A10 | `p56-review-rounds.md` 的指针在场，且指向本文的 `## Constraints` | 指针缺席或指向别的节 → 记录侧的定点读数失配 | 删掉指针句，或把它指向 `## Acceptance` |
-| A11 | 扫描面是四份 README、`skill-anatomy.ts`、`helpers.ts` 与 D3 第 4 条点名的测试面文件（`presentation-surface.test.ts` · `skill-anatomy.test.ts` · `self-review-obligations.test.ts` · `grep-sweep-regression.test.ts` · `recovery-wording.test.ts`）上的技能计数零残留 —— 读数是 `/\b(?:six\|6)\b[^\n]{0,24}?(?:skills?\|sets?\|cdd-\*)\|六个?[^\n]{0,12}?技能/i` 的命中数（大小写不敏感；名词类含 `set`，故 `six-set` 在内；覆盖中文） | 任一处重新写死数字，或写回 `Six skills` / `six-set` / 「六个技能」形态 → 该读数非零、零读数臂红 | 三条植入各一句：向任一 README 写回 `Six skills share`；向 `helpers.ts` 的 `EXPECTED` 注释写回 `six-set`；向 `closedSetRule` 写回 `CLOSED six-set` —— 各跑同一读数，三次都非零。反向对照：同一读数今天在 `skill-anatomy.ts` 与 `helpers.ts` 的 `six-set` / `six-skill` 散文上已有命中，不是空转 |
-| A12 | `presentation-surface.test.ts` 的两处 `toBe` 从名册派生 | 改回硬码 6 或硬码 7 → 该臂红 | 把 `helpers.ts#EXPECTED` 换成字面 `6` 再换成字面 `7`，两次都红 |
+| A11 | 扫描面是四份 README、`skill-anatomy.ts` 与 `packages/kairos/tests/**`（含 `helpers.ts`）上的技能计数零残留（按目录写，不逐文件枚举 —— 逐文件枚举已连续两轮漏项）。**允许的例外为零**：实测今天该面是 15 处命中，逐处都在 D3 第 4 条的清单里，所以判据落地后该面回到 0。该读数只在扫描面之外执行 —— 把这条语法作用于它自己的源码会印出 1 命中，住进被扫目录即恒非零 —— 读数是 `/\b(?:six\|6)\b[^\n]{0,24}?(?:skills?\|sets?\|cdd-\*)\|六个?[^\n]{0,12}?技能/i` 的命中数（大小写不敏感；名词类含 `set`，故 `six-set` 在内；覆盖中文） | 任一处重新写死数字，或写回 `Six skills` / `six-set` / 「六个技能」形态 → 该读数非零、零读数臂红 | 三条植入各一句：向任一 README 写回 `Six skills share`；向 `helpers.ts` 的 `EXPECTED` 注释写回 `six-set`；向 `closedSetRule` 写回 `CLOSED six-set` —— 各跑同一读数，三次都非零。反向对照：同一读数今天在 `skill-anatomy.ts` 与 `helpers.ts` 的 `six-set` / `six-skill` 散文上已有命中，不是空转 |
+| A12 | `presentation-surface.test.ts` 的两处 `toBe` 从名册派生，且判的是**派生本身** —— 一条源形臂断言这两处 `toBe` 的实参是 `helpers.ts#EXPECTED`，不是字面量（本相位落地后 7 个技能目录与字面 `7` 相等，按值比对的臂恒绿，故判源形） | 把任一处 `toBe` 的实参换成字面 `7` → 源形臂红；把 `helpers.ts#EXPECTED` 换成字面 `6` → 派生臂红 | 先把 `helpers.ts#EXPECTED` 换成字面 `6`；再把任一 `toBe` 的实参换成字面 `7` —— 两条各红一次 |
 
 ## Rejected approaches
 
@@ -181,3 +183,4 @@ read-findings → apply → sweep → dispositions
 | v0.3 | 2026-12-08 | 本轮重跑，三处按裁定收紧：A2 的判据改成「该块首句不是 bullet」（与裁定 1 的定向一致，原写法只判「新句所在行」）；A11 写明零残留读数的 token 形态（`\b(six\|6)-?(skill\|set\|seat)`）；缝清单不再声称全部已存在，改成「都落在既有文件里，A1 · A2 · A3 的臂本相位新增、A12 改派生」。 | Claude Opus 5（编排者） |
 | v0.4 | 2026-12-08 | 评审轮 2 的八条 finding 全部落地：新增 D5（每条验收行的红臂是一个可植入的输入），A1–A12 逐行补上植入方式；A2 改为邻接（新句所在行的下一行恰是列表首行）并删掉「首句不是 bullet」那半句；A8 改为定点读数、带骨架反向对照，且不再记在文档契约名下；A11 读数覆盖空格与中文两种真实形态并加反向对照；D3 收全 ship 面每一处技能计数句（含两份根 README 的技能计数 bullet、测试散文与测试标题）并把 `self-review-obligations.test.ts` 的硬码 `ROSTER` 改为从名册派生；A4 逐份点名四份既有技能文件；D2 的树事实改成 `carry` 节点上唯一的既有断言；约束的主语收窄到规则本身；A7 点名 `grep-sweep-regression.test.ts` 的零命中臂并进缝清单，A9 落到第 ④ 条 round-log 臂旁。 | Claude Opus 5（编排者） |
 | v0.5 | 2026-12-08 | 评审轮 3 的五条 finding 全部落地：「该块」的外延只在 D1 定义一次（从首条 claim-shape bullet 起算至其下最后一条同缩进 bullet 止），该句与计数臂同批落地、落地前在 `cdd-plan` 一侧是红的，引导句的不对称写准（`cdd-spec-writer` 已有、`cdd-plan` 本相位新增）；A5 只判成员与 `family`，`role` 退回 D3 的设计事实（该字段今天无读者，记为下一相位候选）；D3 第 3 条补上 `SkillRosterRow` 的文档注释，第 4 条删掉错挂在文件头 ④ 下的计数句；A11 的读数改成大小写不敏感、名词类含 `set` 的形态，并给出三条植入与四份 README 之外的测试面扫描；band 指针去掉步数。 | Claude Opus 5（编排者） |
+| v0.6 | 2026-12-08 | 评审轮 4 的四条 finding 全部落地，并按跨条裁定给 D5 补「外延先量后写」：D1 的「该块」改定义为包住三条 claim-shape bullet 的同缩进 bullet run，并写出实测三段（今天 7 行 → 臂红 · 引导句落地后 3 行 → 臂绿 · 写成第四条 bullet 则 4 行或 8 行 → 臂红）；twin 臂比对的字节集收成一处写死（新句所在行 + 三条 bullet），并写明它与该块不是同一个集合，A1 只指回那一处；A12 改成判派生本身（新增源形臂，删掉「硬码 7 → 红」）；D3 第 4 条补上 `words.test.ts` · `skill-surface-consistency.test.ts` 与 `skill-anatomy.test.ts` 的文件头注释，并记下该面的实测读数；A11 的扫描面改写成 `packages/kairos/tests/**` 加零条例外与实测读数。 | Claude Opus 5（编排者） |

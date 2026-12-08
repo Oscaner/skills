@@ -27,10 +27,6 @@ export const ROUND_OPS = ["implement", "review", "fix"] as const satisfies reado
 /** The line kinds the ledger keys on: a wave (a task group), a document, or the branch. */
 export type LineKind = "wave" | "doc" | "branch";
 
-/** The four document words a doc line may carry — the ledger names no `DocType`, it only
- *  knows which line words are documents. */
-export const DOC_LINE_WORDS = ["overall", "plan", "phase-spec", "single-spec"] as const;
-
 /** The branch line's word. */
 export const BRANCH_LINE_WORD = "branch";
 

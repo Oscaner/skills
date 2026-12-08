@@ -221,7 +221,7 @@ export class Preview {
   static #reviewedLegOf(phase: RoundPhase, kind: string | null): string | null {
     if (phase !== "review" && phase !== "branch-review" && phase !== "fix") return null;
     if (kind === "wave") return "reviewedRevision(brief)";
-    if (kind === "plan" || kind === "phase-spec" || kind === "single-spec" || kind === "overall")
+    if (kind === "plan" || kind === "phase-spec" || kind === "single-spec" || kind === "charter")
       return "reviewedRevision(doc)";
     if (kind === "branch") return "reviewedRevision(doc)";
     return null;

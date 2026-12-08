@@ -407,7 +407,7 @@ export class Projector {
   /** Map a per-registry projector across the four injected registries, keyed by their record identity. */
   #projectAll<T>(project: (registry: ElementRegistry) => T): Record<DocType, T> {
     return {
-      overall: project(this.#registries.overall),
+      charter: project(this.#registries.charter),
       plan: project(this.#registries.plan),
       "phase-spec": project(this.#registries["phase-spec"]),
       "single-spec": project(this.#registries["single-spec"]),

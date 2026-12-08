@@ -25,34 +25,47 @@
  *  absence). */
 export type Presence = "required" | "optional" | "conditional" | "recommended";
 
-/** The four document types the engine validates. */
-export type DocType = "overall" | "plan" | "phase-spec" | "single-spec";
+/** The four document types the engine validates — the members of `DOC_TYPE_VALUES`.
+ *  The tuple is the source and this union is its image: "a union gained a member the
+ *  tuple never did" is not expressible, so the two cannot drift apart. */
+export type DocType = (typeof DOC_TYPE_VALUES)[number];
 
 /** The runtime companion of `DocType`, in canonical order — the single source of the
  *  type set (a record keyed by a doc type, a value pattern or a projection loop reads
- *  this tuple, never a second list). */
+ *  this tuple, never a second list). The `satisfies` clause is one check, not a second
+ *  derivation: a document type that is not a target type is a compile error. */
 export const DOC_TYPE_VALUES = [
-  "overall",
+  "charter",
   "plan",
   "phase-spec",
   "single-spec",
-] as const satisfies readonly DocType[];
+] as const satisfies readonly TargetType[];
 
 /** The target types the parameterized lifecycle serves — the CLI `--type` vocabulary:
  *  the four document shapes plus the two node shapes. `wave` names the task-graph face
  *  whose dispatch unit is the derived wave (the type name is the unit, not the graph's
  *  node granularity); `branch` is the whole-branch review. */
-export type TargetType = "phase-spec" | "overall" | "plan" | "single-spec" | "wave" | "branch";
+export type TargetType = (typeof TARGET_TYPE_VALUES)[number];
 
-/** The runtime companion of `TargetType`, in canonical order. */
+/** The runtime companion of `TargetType`, in canonical order — the source of
+ *  `TargetType`, exactly as `DOC_TYPE_VALUES` is of `DocType`. */
 export const TARGET_TYPE_VALUES = [
   "phase-spec",
-  "overall",
+  "charter",
   "plan",
   "single-spec",
   "wave",
   "branch",
-] as const satisfies readonly TargetType[];
+] as const;
+
+/** The retired type words, each mapped to the word that replaced it. A key is not a
+ *  `DocType` (a retired word is no longer a document type) while a value must be — a
+ *  record mapping a retired word to a non-existent one is a compile error. This is the
+ *  ONE hand-written home of a retired word: the `--type` rejection reads its hint from
+ *  here, so a rejected value names its replacement without a second spelled-out string. */
+export const RENAMED_TYPES: Readonly<Record<string, DocType>> = {
+  overall: "charter",
+};
 
 /** The referential kind an element takes part in — what its value points at. */
 export type RefKind =
@@ -143,13 +156,10 @@ export interface ElementRegistry {
   elements: readonly RegistryElement[];
 }
 
-/** The four declared registries, keyed by document type. */
-export interface DeclaredRegistries {
-  overall: ElementRegistry;
-  plan: ElementRegistry;
-  "phase-spec": ElementRegistry;
-  "single-spec": ElementRegistry;
-}
+/** The declared registries, keyed by document type. The key set derives from the closed
+ *  set: a type added to `DOC_TYPE_VALUES` and forgotten here is a compile error, not a
+ *  silently absent registry that only blows up at the first read of it. */
+export type DeclaredRegistries = Readonly<Record<DocType, ElementRegistry>>;
 
 /** The role a heading-anchored element plays in a judgment: a condition that must hold
  *  (`decision`), a record of what happened (`record`), or an identity / position

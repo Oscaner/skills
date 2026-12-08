@@ -263,7 +263,7 @@ const MODE_SHELLS = {
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
     "- {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}",
     "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the content face of the ONE document it judges — the document its line reads at `INPUT_PLAN`, `INPUT_SPEC` or `INPUT_OVERALL` (facts, file lists, steps, acceptance detail, cited line numbers). No other document is its write surface, and no code is. The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
-    "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_OVERALL` on the overall line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).",
+    "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_OVERALL` on the charter line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).",
     "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
     "**Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.",
     "**Escaped pipes:** a `## Change history` summary cell that needs a literal vertical bar carries `\\|` — a bare `|` splits the cell in two and the row stops matching the declared header.",
@@ -397,7 +397,7 @@ const REVIEW_SHELLS: Readonly<Record<TargetType, readonly string[]>> = {
   wave: reviewShell("wave"),
   branch: reviewShell("branch"),
   "phase-spec": reviewShell("phase-spec"),
-  overall: reviewShell("overall"),
+  charter: reviewShell("charter"),
   plan: reviewShell("plan"),
   "single-spec": reviewShell("single-spec"),
 };
@@ -413,7 +413,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 30;
+const PROMPT_VERSION = 31;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -479,7 +479,7 @@ const DOCS_FIX_CONTEXT: readonly ContextLine[] = [
   }),
   cell("INPUT_OVERALL", {
     path: true,
-    requiredOn: [{ types: ["overall"] }, { types: ["phase-spec", "plan"], when: "program" }],
+    requiredOn: [{ types: ["charter"] }, { types: ["phase-spec", "plan"], when: "program" }],
   }),
   cell("INPUT_REVIEWS", { path: true }),
   cell("INPUT_RULINGS", { path: true, requiredOn: NEVER, absent: "none" }),
@@ -511,7 +511,7 @@ const REVIEW_CONTEXT: readonly ContextLine[] = [
   cell("INPUT_OVERALL", {
     path: true,
     requiredOn: [
-      { types: ["overall"] },
+      { types: ["charter"] },
       { types: ["phase-spec", "plan", "branch", "wave"], when: "program" },
     ],
   }),
@@ -576,7 +576,7 @@ export const REVIEW_VARIANTS: Readonly<Record<TargetType, ReviewVariantRow>> = {
   wave: row("wave", REVIEW_SHELLS.wave, REVIEW_CONTEXT),
   branch: row("branch", REVIEW_SHELLS.branch, REVIEW_CONTEXT),
   "phase-spec": row("phase-spec", REVIEW_SHELLS["phase-spec"], REVIEW_CONTEXT),
-  overall: row("overall", REVIEW_SHELLS.overall, REVIEW_CONTEXT),
+  charter: row("charter", REVIEW_SHELLS.charter, REVIEW_CONTEXT),
   plan: row("plan", REVIEW_SHELLS.plan, REVIEW_CONTEXT),
   "single-spec": row("single-spec", REVIEW_SHELLS["single-spec"], REVIEW_CONTEXT),
 };

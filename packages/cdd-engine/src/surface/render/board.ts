@@ -626,7 +626,7 @@ export class BoardView {
     return (
       value.rows.find(
         (row): row is Extract<BoardRow, { kind: "doc" }> =>
-          row.kind === "doc" && reviewKindOf(Run.docTypeOf(row.line)) === "overall",
+          row.kind === "doc" && reviewKindOf(Run.docTypeOf(row.line)) === "charter",
       ) ?? null
     );
   }
@@ -743,7 +743,7 @@ export class BoardView {
     const kind = reviewKindOf(Run.docTypeOf(line));
     const lines = this.#words.boardWords().lines;
     if (kind === "branch") return line;
-    return kind === "overall" || kind === "plan" ? lines[kind] : lines.spec;
+    return kind === "charter" || kind === "plan" ? lines[kind] : lines.spec;
   }
 
   /** One row's label, read off its line word — the ONE mapping for every row a fact cell can
@@ -1091,7 +1091,7 @@ export class BoardView {
     if (charter !== null) {
       const last = this.#lastRoundOf(charter.rounds);
       if (last !== null && this.#blockersReading(last.blockers) !== null) {
-        return { label: this.#words.boardWords().lines.overall, round: last };
+        return { label: this.#words.boardWords().lines.charter, round: last };
       }
     }
     for (const row of this.#phaseRowsOf(value, value.registration ?? null)) {

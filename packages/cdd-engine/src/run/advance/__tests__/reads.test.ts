@@ -70,7 +70,7 @@ import { WaveGate } from "../wave.ts";
 const SLUG = "p9";
 const PLAN_REL = `docs/kairos/plans/${SLUG}.md` as RepoPath;
 const SPEC_REL = `docs/kairos/specs/${SLUG}-design.md` as RepoPath;
-const OVERALL_REL = `docs/kairos/overalls/${SLUG}-overall.md` as RepoPath;
+const CHARTER_REL = `docs/kairos/overalls/${SLUG}-charter.md` as RepoPath;
 const BRIEF_REL = `.kairos/cdd/${SLUG}/tasks-1-brief.md`;
 
 /** The temp trees this file made. */
@@ -136,11 +136,11 @@ const fixtureRepo = (): string => {
   write(PLAN_REL, PLAN_TEXT);
   write(
     SPEC_REL,
-    "---\ntitle: 'p9 spec'\ndoc-type: phase-spec\nversion: v0.1\nslug: 'p9'\nprogram: 'p9-overall'\nstatus: Draft\n---\n\n# spec\n",
+    "---\ntitle: 'p9 spec'\ndoc-type: phase-spec\nversion: v0.1\nslug: 'p9'\nprogram: 'p9-charter'\nstatus: Draft\n---\n\n# spec\n",
   );
   write(
-    OVERALL_REL,
-    "---\ntitle: 'p9 overall'\ndoc-type: overall\nversion: v0.1\nslug: 'p9-overall'\nstatus: Approved\n---\n\n# charter\n",
+    CHARTER_REL,
+    "---\ntitle: 'p9 charter'\ndoc-type: charter\nversion: v0.1\nslug: 'p9-charter'\nstatus: Approved\n---\n\n# charter\n",
   );
   const git = (...args: string[]): void => {
     spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" });
@@ -393,8 +393,8 @@ const wire = (
     tasks: [1],
     target: { type: "wave", id: "1", plan: PLAN_REL },
     identity: { key: "tasks-1", doc: SPEC_REL },
-    program: `${SLUG}-overall`,
-    overall: OVERALL_REL,
+    program: `${SLUG}-charter`,
+    charter: CHARTER_REL,
     pipeline: { specType: "phase-spec", specPath: SPEC_REL, planPath: PLAN_REL, graph },
     workspace: { dir: workspace.path, id: SLUG },
     phase: "implement",

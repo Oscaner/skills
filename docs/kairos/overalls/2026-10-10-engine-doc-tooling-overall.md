@@ -1,6 +1,6 @@
 ---
-title: 引擎文档工具（Engine Doc-Tooling）— Overall Spec
-doc-type: overall
+title: 引擎文档工具（Engine Doc-Tooling）— Charter Spec
+doc-type: charter
 date: 2026-12-07
 slug: 2026-10-10-engine-doc-tooling
 author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 → 独立整体注册 · v6.0 重写 · v6.1 同步 P56 范围）"
@@ -8,9 +8,9 @@ author: "[human] · Claude Opus 5 (1M context)（kairos:cdd-design 元层裁定 
 
 ## Document scope
 
-Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个能力缺口 —— **裁判侧**（review face 的整体契约键：消费者第一次能对整体契约跑 `cdd review/fix --type overall`，零 phase-spec 误报）与**写作侧**（骨架生成：文档结构 by construction 保真，作者先 gen 后填）。两个缺口都已交付；本文件此后只作契约。
+Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个能力缺口 —— **裁判侧**（review face 的整体契约键：消费者第一次能对整体契约跑 `cdd review/fix --type charter`，零 phase-spec 误报）与**写作侧**（骨架生成：文档结构 by construction 保真，作者先 gen 后填）。两个缺口都已交付；本文件此后只作契约。
 
-**Overall approval is not equivalent to any phase started（GATE）**——各 phase 串行执行，顺序 = **注册序，除依赖格明确写出重排者**：重排须由该相位的 `Dependency` 格写出理由。全部引擎改动实现于现行 `src/` 树。
+**Charter approval is not equivalent to any phase started（GATE）**——各 phase 串行执行，顺序 = **注册序，除依赖格明确写出重排者**：重排须由该相位的 `Dependency` 格写出理由。全部引擎改动实现于现行 `src/` 树。
 
 **v6.0 是一次重写。** 此前五十五个相位的规格、计划与记录自本版起退役（它们全部已闭合；唯一的进行中相位是 P56，注册未开工） —— 需要时从删除提交取（`git log --diff-filter=D -- docs/kairos`）。**退役的判据是「没有活读者」，不是「已经旧了」**：每一份被删文件的内容今天都在别处有家 —— 契约面在本文件，发布面在 `packages/kairos/skills/`，纪律面在 `AGENTS.md` 与 `.changeset/README.md`。一条判据同时也是删除的举证义务：**说不出「它里面哪一句话在别处找不到」的文件不删。**
 
@@ -28,16 +28,16 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 ### Goal
 
-**① 消费者整体契约门禁。** doc-contract 的 docKey 推导从硬编码 `phaseSpec` 放开为与 validate 同源的推导（`*-overall.md → overall` · 其他 → phaseSpec），消费者首次可对整体契约跑评审与整改；kairos 的 overall 变体评审字面可满足，无需 skill 例外。
+**① 消费者整体契约门禁。** doc-contract 的 docKey 推导从硬编码 `phaseSpec` 放开为与 validate 同源的推导（`*-charter.md → charter` · 其他 → phaseSpec），消费者首次可对整体契约跑评审与整改；kairos 的 charter 变体评审字面可满足，无需 skill 例外。
 
-**② 写文档方案重设计。** 骨架从声明面派生：`schema get <phase-spec|overall|plan> --output skeleton <target>` 给出 YAML front-matter 头（`title` · `doc-type` · `date` · `slug` · `author`；phase-spec 另带 `program`，plan 另带 `base`）+ 标题树 + 表列头 + change-history 首行脚手架。编排器（cdd-spec-writer / cdd-plan 的 author 节点）**先 gen 后填**——`###`/`##` 层级的转写失误整类死亡，而 doc-contract 判定语义不变，仍是兜底终判。
+**② 写文档方案重设计。** 骨架从声明面派生：`schema get <phase-spec|charter|plan> --output skeleton <target>` 给出 YAML front-matter 头（`title` · `doc-type` · `date` · `slug` · `author`；phase-spec 另带 `program`，plan 另带 `base`）+ 标题树 + 表列头 + change-history 首行脚手架。编排器（cdd-spec-writer / cdd-plan 的 author 节点）**先 gen 后填**——`###`/`##` 层级的转写失误整类死亡，而 doc-contract 判定语义不变，仍是兜底终判。
 
 **③ CLI 框架化收口。** commander 原生为基（CLI parse + help 渲染管线），CLI 面声明单源 `face/declare.ts`（数据驱动），行为面全保。
 
 ### Non-goals
 
 - **不发布**：发布姿态与六条硬性接线约束住 `.changeset/README.md`。
-- **文档类型与结构：闭集，闭集之外不发明。** 声明的类型集就是 `DOC_TYPE_VALUES`（`overall` · `plan` · `phase-spec` · `single-spec`）；结构由 `declare.ts` 登记表派生，`schema get --output skeleton` 只是它的投影，**不是 gate 豁免通道**。
+- **文档类型与结构：闭集，闭集之外不发明。** 声明的类型集就是 `DOC_TYPE_VALUES`（`charter` · `plan` · `phase-spec` · `single-spec`）；结构由 `declare.ts` 登记表派生，`schema get --output skeleton` 只是它的投影，**不是 gate 豁免通道**。
 - **引擎行为变化 = 能力面增量在册 + 七前提重构许可。** 七前提（含「不造轮子，优先第三方 pkg」）是本程序持有的属性，每个相位在设计会话重取同一组前提即成立；许可面 = 整 CLI/face 面（`face/cli.ts` + 组合根 + capsule + words + graph-view + host · 目录级重组 · OOP 统一零裸函数 · 死码/空壳清理 · 高内聚低耦合 · 最大精简）。**语义契约在任何重构下保**；**在册之外零意外行为变化**——错误消息 / 帮助形面 / usage 字节开放 commander 原生更替，这是 deliberate 的 pin 重锚，不是豁免。
 - **不 retro-改消费者已发面。** 历史文档不回溯改写；判据是「这件事是否被某一个相位登记过」，不是「它写在哪一类文件里」——消费者可见的变更既发生在 author 节点的表述，也发生在引擎声明的表面上。
 
@@ -77,7 +77,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 ## Constraints
 
-- **本程序的来源**：自「依赖升级与 src 更名」程序拆出，承接其 **P4（review-face overall 键）** 与写文档方案重设计——同属引擎 doc-tooling 能力面（裁判侧缺口：引擎判不了 overall · 写侧缺口：引擎不给写作结构）。
+- **本程序的来源**：自「依赖升级与 src 更名」程序拆出，承接其 **P4（review-face overall 键）** 与写文档方案重设计——同属引擎 doc-tooling 能力面（裁判侧缺口：引擎判不了 charter · 写侧缺口：引擎不给写作结构）。
 - **语言纪律**：内部 `docs/kairos/**` 中文；消费面 `packages/kairos/skills/**` 与生成的骨架英文主源，无中文镜像。
 - **CLI 面的例外面按声明面读**：命令清单读 `src/surface/commands/declare.ts#CLI_COMMANDS`（implement · review · fix · base · schema · board · init），运行时依赖读 `package.json#dependencies`——本文件不手写计数。
 - **文档身份的判法**：`slug:` 是唯一身份；`doc-type` 是闭集的成员；路径是派生面。三者不一时，以 `slug:` 与 `doc-type` 为准。
@@ -85,7 +85,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 ## Maintenance
 
 - 三表随每 phase 回填：Issue inventory（新增 anchor 注册）· Phase inventory（design / plan 列状态 + 依赖格）· Change history（版本行逐 phase 追加）。
-- **Charter only**——无任务清单；phase 细节归 phase spec；策略转向立即回填本 overall 后再议实现。
+- **Charter only**——无任务清单；phase 细节归 phase spec；策略转向立即回填本 charter 后再议实现。
 - 本程序为引擎 doc 工具面；实施期发现相邻缺口（例如 fill 阶段的结构校验、骨架进可写面），同样回填追加。
 - **历史只增不改**：切过 v6.0 的线不再回头补记录——退役的文档从 git 取，不重建第二份。
 

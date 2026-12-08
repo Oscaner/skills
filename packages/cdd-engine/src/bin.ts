@@ -36,10 +36,10 @@ import { isLegalSlug } from "./docs/identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./docs/identity/types.ts";
 import {
   type ChainPhase,
+  type CharterParsed,
   Documents,
   docTypeParsers,
   MarkdownTree,
-  type OverallParsed,
 } from "./docs/index.ts";
 import { ClosedDocument } from "./docs/judging/closure.ts";
 import { TaskGraph } from "./docs/judging/task-graph.ts";
@@ -423,15 +423,15 @@ export class Boot {
     // same object — see `Boot#phaseRun` for the node's own.
     const ledger = Boot.ledgerAt(env, charterSlug, new Artifacts());
     return {
-      rounds: ledger.rounds("overall"),
-      carrierPathOf: (record) => ledger.carrierPathOf("overall", "overall", record),
+      rounds: ledger.rounds("charter"),
+      carrierPathOf: (record) => ledger.carrierPathOf("charter", "charter", record),
       readText: (target) => {
         const read = workspace.readText(target);
         return read.kind === "text" ? read.value : null;
       },
       // The seat's own inventory scope: the charter's `overall` line and nothing else — the
       // program's workspace records no other line this tree reads.
-      observedArtifacts: () => ledger.observedArtifacts(["overall"]),
+      observedArtifacts: () => ledger.observedArtifacts(["charter"]),
     };
   }
 
@@ -639,7 +639,7 @@ export class Boot {
     } catch {
       return { rows: [], readable: false };
     }
-    const parsed = docTypeParsers.overall.parse(MarkdownTree.parse(body), head) as OverallParsed;
+    const parsed = docTypeParsers.charter.parse(MarkdownTree.parse(body), head) as CharterParsed;
     const header = parsed.tables["Phase inventory"].headerRow;
     const readable = (header ?? []).some((cell) => cell.trim().toLowerCase() === "phase");
     if (!readable) return { rows: [], readable: false };

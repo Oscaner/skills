@@ -57,7 +57,7 @@ const rel = (written: string): RepoPath => written as RepoPath;
 
 const SPEC_PATH = rel("docs/kairos/specs/spec.md");
 const PLAN_PATH = rel("docs/kairos/plans/plan.md");
-const OVERALL_PATH = rel("docs/kairos/overalls/overall.md");
+const CHARTER_PATH = rel("docs/kairos/overalls/charter.md");
 const SINGLE_PATH = rel("docs/kairos/specs/single.md");
 
 /** The change-history table every clean fixture carries — one row, the declared column set. */
@@ -178,10 +178,10 @@ const DECISION_ROW =
  * A clean overall: every declared section, the table sections (the decision ledger among them) and
  * the facets.
  */
-const OVERALL = [
+const CHARTER = [
   "---",
   "title: Fixture program",
-  "doc-type: overall",
+  "doc-type: charter",
   "version: v0.1",
   "date: 2026-01-15",
   "slug: 2026-01-15-fixture-program",
@@ -278,7 +278,7 @@ const SINGLE = [
 
 /** The four clean documents, by doc type. */
 const CLEAN: Readonly<Record<DocType, string>> = {
-  overall: OVERALL,
+  charter: CHARTER,
   plan: PLAN,
   "phase-spec": SPEC,
   "single-spec": SINGLE,
@@ -286,7 +286,7 @@ const CLEAN: Readonly<Record<DocType, string>> = {
 
 /** The four clean documents' coordinates, by doc type. */
 const CLEAN_PATH: Readonly<Record<DocType, RepoPath>> = {
-  overall: OVERALL_PATH,
+  charter: CHARTER_PATH,
   plan: PLAN_PATH,
   "phase-spec": SPEC_PATH,
   "single-spec": SINGLE_PATH,
@@ -297,7 +297,7 @@ const CLEAN_PATH: Readonly<Record<DocType, RepoPath>> = {
  *  three record files the inventory's addresses name. A record address must resolve like any
  *  other chain link, so every one the clean charter writes is a file here. */
 const CLEAN_FILES: ReadonlyMap<string, string> = new Map([
-  [OVERALL_PATH, OVERALL],
+  [CHARTER_PATH, CHARTER],
   [PLAN_PATH, PLAN],
   [SPEC_PATH, SPEC],
   [SINGLE_PATH, SINGLE],
@@ -318,7 +318,7 @@ const ROOTS = {
 
 /** The clean identity index: the program overall and the design pair sharing one slug. */
 const CLEAN_INDEX: readonly IndexedDocument[] = [
-  { rel: OVERALL_PATH, slug: "2026-01-15-fixture-program", docType: "overall" },
+  { rel: CHARTER_PATH, slug: "2026-01-15-fixture-program", docType: "charter" },
   { rel: SPEC_PATH, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
   { rel: PLAN_PATH, slug: "2026-01-15-fixture-design", docType: "plan" },
   { rel: SINGLE_PATH, slug: "2026-01-15-fixture-single", docType: "single-spec" },
@@ -566,23 +566,23 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "phase-id-unique": {
-    docKey: "overall",
+    docKey: "charter",
     // The duplicate is built from the fixture's OWN row: the same identity token, the whole
     // row copied, so the violation is the repeated marker and never a doctored cell.
-    violation: doctored(OVERALL, [[PHASE_ROW_1, `${PHASE_ROW_1}\n${PHASE_ROW_1}`]]),
+    violation: doctored(CHARTER, [[PHASE_ROW_1, `${PHASE_ROW_1}\n${PHASE_ROW_1}`]]),
   },
   "decision-index-row-shape": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [
+    docKey: "charter",
+    violation: doctored(CHARTER, [
       [DECISION_ROW, "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds |"],
     ]),
   },
   "phase-inventory-row-shape": {
-    docKey: "overall",
+    docKey: "charter",
     // The migration-era header: `Scope` / `Acceptance criteria` where the declared set says
     // `Conclusion` / `Record`. Every row keeps its seven cells, so the header arm is the only
     // one that can report — one finding, naming the line.
-    violation: doctored(OVERALL, [
+    violation: doctored(CHARTER, [
       [
         PHASE_HEADER,
         "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
@@ -590,14 +590,14 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "decision-id-unique": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [[DECISION_ROW, `${DECISION_ROW}\n${DECISION_ROW}`]]),
+    docKey: "charter",
+    violation: doctored(CHARTER, [[DECISION_ROW, `${DECISION_ROW}\n${DECISION_ROW}`]]),
   },
   "decision-address-unique": {
-    docKey: "overall",
+    docKey: "charter",
     // The second row is a legal writing of the FIRST row's file: the file-relative form of
     // `docs/kairos/records/d1.md` from the charter's own directory.
-    violation: doctored(OVERALL, [
+    violation: doctored(CHARTER, [
       [
         DECISION_ROW,
         `${DECISION_ROW}\n| [D2](../records/d1.md) | Second assertion | The second ruling holds | accepted |`,
@@ -605,16 +605,16 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "dependency-cell-grammar": {
-    docKey: "overall",
+    docKey: "charter",
     // The retired arrow form: one clause, outside the declared grammar, and no second finding
     // from any other face.
-    violation: doctored(OVERALL, [
+    violation: doctored(CHARTER, [
       [PHASE_ROW_1, PHASE_ROW_1.replace("‖（no hard dependency）", "P3 -> P4")],
     ]),
   },
   "record-not-doc-root-entry": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [
+    docKey: "charter",
+    violation: doctored(CHARTER, [
       [PHASE_ROW_1, PHASE_ROW_1.replace("docs/kairos/records/p1.md", DIRECT_ENTRY_FILE)],
     ]),
     files: DIRECT_ENTRY_FILES,
@@ -624,11 +624,11 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: doctored(PLAN, [["version: v0.1", "version: v1"]]),
   },
   crosslink: {
-    docKey: "overall",
+    docKey: "charter",
     // The unregistered target is swapped at the CLAUSE HEAD, not at the whole cell: the cell's
     // other half (its annotation) is the reason the clause carries and is not what this arm
     // breaks.
-    violation: doctored(OVERALL, [
+    violation: doctored(CHARTER, [
       [PHASE_ROW_2, PHASE_ROW_2.replace("depends-on P1（", "depends-on P9（")],
     ]),
   },
@@ -655,24 +655,24 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   hollow: {
-    docKey: "overall",
-    violation: doctored(OVERALL, [["| P1 | none | first |\n", ""]]),
+    docKey: "charter",
+    violation: doctored(CHARTER, [["| P1 | none | first |\n", ""]]),
   },
   "link-shape": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [
+    docKey: "charter",
+    violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/a b.md)"],
     ]),
   },
   "file-existence": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [
+    docKey: "charter",
+    violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/missing.md)"],
     ]),
   },
   "sibling-scan": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [
+    docKey: "charter",
+    violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", `[spec](${OFF_TREE_FILE})`],
     ]),
   },
@@ -689,12 +689,12 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "section-scoped-domain": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [["| P1 | none | first |", "| P1 | bogus | first |"]]),
+    docKey: "charter",
+    violation: doctored(CHARTER, [["| P1 | none | first |", "| P1 | bogus | first |"]]),
   },
   "change-history-row-not-in-other-table": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [["| `a.ts` | the file |", "| v0.2 | the file |"]]),
+    docKey: "charter",
+    violation: doctored(CHARTER, [["| `a.ts` | the file |", "| v0.2 | the file |"]]),
   },
   "list-marker-not-doubled": {
     docKey: "single-spec",
@@ -737,8 +737,8 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     graphIssues: [CYCLE_ISSUE],
   },
   "phase-design-spec-is-phase-spec": {
-    docKey: "overall",
-    violation: doctored(OVERALL, [
+    docKey: "charter",
+    violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/bespoke.md)"],
     ]),
   },
@@ -836,17 +836,17 @@ describe("every declared rule's paired fixture", () => {
 
 describe("the hollow arm on the Decision index", () => {
   const judge = (content: string): readonly FindingDraft[] =>
-    judgeOver({ registry: [rowOf("hollow")] }).judge(inputOf("overall", content));
+    judgeOver({ registry: [rowOf("hollow")] }).judge(inputOf("charter", content));
 
   it("is red when the index section carries no data rows", () => {
     // The section stays, its header row stays, its one data row goes: the table is present
     // and empty, which is exactly the reading the registered table name arms.
-    const empty = doctored(OVERALL, [[`${DECISION_ROW}\n`, ""]]);
+    const empty = doctored(CHARTER, [[`${DECISION_ROW}\n`, ""]]);
     expect(judge(empty).map((finding) => finding.field)).toEqual(["## Decision index"]);
   });
 
   it("is silent on the clean neighbour — one row is not hollow", () => {
-    expect(judge(OVERALL)).toEqual([]);
+    expect(judge(CHARTER)).toEqual([]);
   });
 });
 
@@ -860,7 +860,7 @@ const fieldsOf = (id: string, content: string, files?: ReadonlyMap<string, strin
     registry: [rowOf(id)],
     ...(files === undefined ? {} : { files }),
   });
-  return judge.judge(inputOf("overall", content)).map((finding) => finding.field);
+  return judge.judge(inputOf("charter", content)).map((finding) => finding.field);
 };
 
 /** The kinds one injected rule SET reports over one charter fixture — the arm that has to
@@ -874,7 +874,7 @@ const kindsOver = (
     registry: ids.map((id) => rowOf(id)),
     ...(files === undefined ? {} : { files }),
   });
-  return judge.judge(inputOf("overall", content)).map((finding) => finding.kind);
+  return judge.judge(inputOf("charter", content)).map((finding) => finding.kind);
 };
 
 /** The index section whole — the heading, the header and the one row. */
@@ -893,26 +893,26 @@ const phaseRowWith = (value: string): string =>
 
 describe("the Decision index's row shape", () => {
   it("reports a row that lost a cell", () => {
-    const dropped = doctored(OVERALL, [
+    const dropped = doctored(CHARTER, [
       [DECISION_ROW, "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds |"],
     ]);
     expect(fieldsOf("decision-index-row-shape", dropped)).toEqual(["## Decision index"]);
   });
 
   it("reports a header whose column is renamed", () => {
-    const renamed = doctored(OVERALL, [
+    const renamed = doctored(CHARTER, [
       ["| # | Decision | Ruling | Status |", "| # | Decision | Outcome | Status |"],
     ]);
     expect(fieldsOf("decision-index-row-shape", renamed)).toEqual(["## Decision index"]);
   });
 
   it("is silent when the section is absent — the index is recommended", () => {
-    const absent = doctored(OVERALL, [[DECISION_INDEX, ""]]);
+    const absent = doctored(CHARTER, [[DECISION_INDEX, ""]]);
     expect(fieldsOf("decision-index-row-shape", absent)).toEqual([]);
   });
 
   it("is silent on the clean neighbour", () => {
-    expect(fieldsOf("decision-index-row-shape", OVERALL)).toEqual([]);
+    expect(fieldsOf("decision-index-row-shape", CHARTER)).toEqual([]);
   });
 });
 
@@ -922,7 +922,7 @@ describe("the Phase inventory's row and header shape", () => {
     "| P1 | First phase | first outcome | [spec](docs/kairos/specs/spec.md) | [plan](docs/kairos/plans/plan.md) | [P1](docs/kairos/records/p1.md) |";
 
   it("reports a row that lost a cell", () => {
-    const dropped = doctored(OVERALL, [[PHASE_ROW_1, shortRow]]);
+    const dropped = doctored(CHARTER, [[PHASE_ROW_1, shortRow]]);
     expect(fieldsOf("phase-inventory-row-shape", dropped)).toEqual(["Phase inventory"]);
   });
 
@@ -930,7 +930,7 @@ describe("the Phase inventory's row and header shape", () => {
     // `Scope` / `Acceptance criteria` are the pre-rename names. The rows keep their seven
     // cells, so the width arm stays silent and the header alone is reported: this is the arm
     // that keeps a name-keyed cell read safe (`OverallParser.#phaseRows`).
-    const stale = doctored(OVERALL, [
+    const stale = doctored(CHARTER, [
       [
         PHASE_HEADER,
         "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
@@ -940,18 +940,18 @@ describe("the Phase inventory's row and header shape", () => {
   });
 
   it("is silent when the section is absent — presence owns that arm", () => {
-    const absent = doctored(OVERALL, [[PHASE_INVENTORY, ""]]);
+    const absent = doctored(CHARTER, [[PHASE_INVENTORY, ""]]);
     expect(fieldsOf("phase-inventory-row-shape", absent)).toEqual([]);
   });
 
   it("is silent on the clean neighbour", () => {
-    expect(fieldsOf("phase-inventory-row-shape", OVERALL)).toEqual([]);
+    expect(fieldsOf("phase-inventory-row-shape", CHARTER)).toEqual([]);
   });
 });
 
 describe("the Decision index's cells locate by table and column, never by the first cell", () => {
   it("reports a blank marker cell on both of its shapes, and on no third", () => {
-    const blank = doctored(OVERALL, [[DECISION_ROW, decisionRowWith("")]]);
+    const blank = doctored(CHARTER, [[DECISION_ROW, decisionRowWith("")]]);
     // `/.*/` locates the empty cell and the whole-cell anchors then judge it: two findings,
     // one per declared shape. `Decision row` stays the value-shaped table locator, so it adds
     // no third.
@@ -959,21 +959,21 @@ describe("the Decision index's cells locate by table and column, never by the fi
   });
 
   it("reports a marker cell that merely CONTAINS a link", () => {
-    const prose = doctored(OVERALL, [
+    const prose = doctored(CHARTER, [
       [DECISION_ROW, decisionRowWith("见 [D1](docs/kairos/records/d1.md)")],
     ]);
     expect(fieldsOf("domain", prose)).toEqual(["Decision id token", "Decision link cell"]);
   });
 
   it("reports a blank status cell — the wide locator reaches it", () => {
-    const blank = doctored(OVERALL, [
+    const blank = doctored(CHARTER, [
       [DECISION_ROW, "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds |  |"],
     ]);
     expect(fieldsOf("domain", blank)).toEqual(["Status cell"]);
   });
 
   it("rejects a status value outside the closed set", () => {
-    const suffixed = doctored(OVERALL, [
+    const suffixed = doctored(CHARTER, [
       [DECISION_ROW, DECISION_ROW.replace("| accepted |", "| accepted（旧） |")],
     ]);
     expect(fieldsOf("domain", suffixed)).toEqual(["Status cell"]);
@@ -981,22 +981,22 @@ describe("the Decision index's cells locate by table and column, never by the fi
 
   it("is silent on the three closed-set words, the clean row and the header", () => {
     for (const word of ["accepted", "superseded", "deprecated"]) {
-      const status = doctored(OVERALL, [
+      const status = doctored(CHARTER, [
         [DECISION_ROW, DECISION_ROW.replace("| accepted |", `| ${word} |`)],
       ]);
       expect(fieldsOf("domain", status)).toEqual([]);
     }
-    expect(fieldsOf("domain", OVERALL)).toEqual([]);
+    expect(fieldsOf("domain", CHARTER)).toEqual([]);
   });
 });
 
 describe("the phase record cell's two halves", () => {
   it("reports a prose record cell and a blank one", () => {
-    const prose = doctored(OVERALL, [
+    const prose = doctored(CHARTER, [
       [PHASE_ROW_1, PHASE_ROW_1.replace("[P1](docs/kairos/records/p1.md)", "见第 1 卷")],
     ]);
     expect(fieldsOf("domain", prose)).toEqual(["Phase record cell"]);
-    const blank = doctored(OVERALL, [
+    const blank = doctored(CHARTER, [
       [PHASE_ROW_1, PHASE_ROW_1.replace("[P1](docs/kairos/records/p1.md)", "")],
     ]);
     expect(fieldsOf("domain", blank)).toEqual(["Phase record cell"]);
@@ -1005,21 +1005,21 @@ describe("the phase record cell's two halves", () => {
 
 describe("the decision markers and the record addresses", () => {
   it("reports two rows carrying one marker", () => {
-    const twice = doctored(OVERALL, [[DECISION_ROW, `${DECISION_ROW}\n${DECISION_ROW}`]]);
+    const twice = doctored(CHARTER, [[DECISION_ROW, `${DECISION_ROW}\n${DECISION_ROW}`]]);
     expect(kindsOver(["decision-id-unique"], twice)).toEqual(["decision-id-unique"]);
   });
 
   it("reports one ruling reached through two legal writings of one file", () => {
     const second =
       "| [D2](../records/d1.md) | Second assertion | The second ruling holds | accepted |";
-    const both = doctored(OVERALL, [[DECISION_ROW, `${DECISION_ROW}\n${second}`]]);
+    const both = doctored(CHARTER, [[DECISION_ROW, `${DECISION_ROW}\n${second}`]]);
     // The pair: the markers are distinct, so only the FILE identity catches it.
     expect(kindsOver(["decision-id-unique"], both)).toEqual([]);
     expect(kindsOver(["decision-address-unique"], both)).toEqual(["decision-address-unique"]);
   });
 
   it("is silent on the clean index", () => {
-    expect(kindsOver(["decision-id-unique", "decision-address-unique"], OVERALL)).toEqual([]);
+    expect(kindsOver(["decision-id-unique", "decision-address-unique"], CHARTER)).toEqual([]);
   });
 });
 
@@ -1029,14 +1029,14 @@ describe("the decision markers and the record addresses", () => {
 
 describe("the dependency cell's clause grammar", () => {
   it("reports the retired arrow form once — never a second time from `domain`", () => {
-    const arrow = doctored(OVERALL, [[PHASE_ROW_1, phaseRowWith("P3 -> P4")]]);
+    const arrow = doctored(CHARTER, [[PHASE_ROW_1, phaseRowWith("P3 -> P4")]]);
     expect(kindsOver(["domain", "dependency-cell-grammar"], arrow)).toEqual([
       "dependency-cell-grammar",
     ]);
   });
 
   it("accepts a legal clause whose annotation carries the separator", () => {
-    const legal = doctored(OVERALL, [
+    const legal = doctored(CHARTER, [
       [
         PHASE_ROW_1,
         phaseRowWith("depends-on P2（hard：supersedes P9's approach · keeps the seam）"),
@@ -1046,7 +1046,7 @@ describe("the dependency cell's clause grammar", () => {
   });
 
   it("reports a cell that mixes the ‖ form with depends-on clauses", () => {
-    const mixed = doctored(OVERALL, [
+    const mixed = doctored(CHARTER, [
       [PHASE_ROW_1, phaseRowWith("‖（no hard dependency） · depends-on P2（hard：but also this）")],
     ]);
     expect(kindsOver(["dependency-cell-grammar"], mixed)).toEqual(["dependency-cell-grammar"]);
@@ -1056,7 +1056,7 @@ describe("the dependency cell's clause grammar", () => {
 describe("the dependency cell's one paren model", () => {
   /** One phase row whose dependency cell is `depends-on P2（` followed by `body`. */
   const dependencyCell = (body: string): string =>
-    doctored(OVERALL, [[PHASE_ROW_1, phaseRowWith(`depends-on P2（${body}`)]]);
+    doctored(CHARTER, [[PHASE_ROW_1, phaseRowWith(`depends-on P2（${body}`)]]);
 
   it("reads an ASCII pair inside the annotation as annotation, never as a clause boundary", () => {
     // The separator sits inside the ASCII pair, so the splitter keeps one clause and the
@@ -1089,18 +1089,18 @@ describe("the dependency cell's one paren model", () => {
 
 describe("the dependency cell's non-empty half — the one judgment `domain` keeps", () => {
   it("reports a blank dependency cell exactly once", () => {
-    const blank = doctored(OVERALL, [[PHASE_ROW_1, phaseRowWith("")]]);
+    const blank = doctored(CHARTER, [[PHASE_ROW_1, phaseRowWith("")]]);
     expect(fieldsOf("domain", blank)).toEqual(["Dependency cell"]);
   });
 
   it("is silent on the neighbouring row that writes the ‖ form", () => {
-    expect(fieldsOf("domain", OVERALL)).toEqual([]);
+    expect(fieldsOf("domain", CHARTER)).toEqual([]);
   });
 });
 
 describe("the dependency crosslink reads clause targets only", () => {
   const withTarget = (value: string): string =>
-    doctored(OVERALL, [
+    doctored(CHARTER, [
       [
         PHASE_ROW_2,
         PHASE_ROW_2.replace("depends-on P1（hard：the second phase extends the first）", value),
@@ -1118,7 +1118,7 @@ describe("the dependency crosslink reads clause targets only", () => {
   });
 
   it("is silent on the ‖ form — it declares no target", () => {
-    expect(kindsOver(["crosslink"], OVERALL)).toEqual([]);
+    expect(kindsOver(["crosslink"], CHARTER)).toEqual([]);
   });
 });
 
@@ -1132,7 +1132,7 @@ describe("the record links the chain resolves", () => {
     new Map<string, string>([...CLEAN_FILES, [file, RECORD]]);
 
   it("reports a record target that resolves to no file", () => {
-    const missing = doctored(OVERALL, [
+    const missing = doctored(CHARTER, [
       [
         PHASE_ROW_1,
         PHASE_ROW_1.replace("docs/kairos/records/p1.md", "docs/kairos/records/missing.md"),
@@ -1143,7 +1143,7 @@ describe("the record links the chain resolves", () => {
 
   it("is silent on a record living in a SUBdirectory of a document root", () => {
     const nested = "docs/kairos/specs/records/p1.md";
-    const docs = doctored(OVERALL, [
+    const docs = doctored(CHARTER, [
       [PHASE_ROW_1, PHASE_ROW_1.replace("docs/kairos/records/p1.md", nested)],
     ]);
     expect(
@@ -1152,7 +1152,7 @@ describe("the record links the chain resolves", () => {
   });
 
   it("reports a record that sits directly in a document root", () => {
-    const docs = doctored(OVERALL, [
+    const docs = doctored(CHARTER, [
       [PHASE_ROW_1, PHASE_ROW_1.replace("docs/kairos/records/p1.md", DIRECT_ENTRY_FILE)],
     ]);
     expect(kindsOver(["record-not-doc-root-entry"], docs, DIRECT_ENTRY_FILES)).toEqual([
@@ -1161,11 +1161,11 @@ describe("the record links the chain resolves", () => {
   });
 
   it("exempts the record link from the sibling scan", () => {
-    expect(kindsOver(["sibling-scan"], OVERALL)).toEqual([]);
+    expect(kindsOver(["sibling-scan"], CHARTER)).toEqual([]);
   });
 
   it("still reports a DOCUMENT link outside every scanned root", () => {
-    const offTree = doctored(OVERALL, [
+    const offTree = doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", `[spec](${OFF_TREE_FILE})`],
     ]);
     expect(kindsOver(["sibling-scan"], offTree, worldWith(OFF_TREE_FILE))).toEqual([
@@ -1181,7 +1181,7 @@ describe("the record links the chain resolves", () => {
 describe("the legacy decision facet", () => {
   /** A charter written before the index: the old facet instead, carrying a path-plus-line
    *  coordinate — the exact line a `decision`-face heading would refuse. */
-  const LEGACY_OVERALL = doctored(OVERALL, [
+  const LEGACY_CHARTER = doctored(CHARTER, [
     [
       DECISION_INDEX,
       "### 设计决策留存\n\nthe ruling lives at docs/kairos/judging/invariants.ts:41\n\n",
@@ -1189,21 +1189,21 @@ describe("the legacy decision facet", () => {
   ]);
 
   it("keeps the old heading's role, so the shape gate is silent under it", () => {
-    expect(FaceMap.roleOf("overall", "### 设计决策留存")).toBe("registration");
-    expect(kindsOver(["line-coordinate"], LEGACY_OVERALL)).toEqual([]);
+    expect(FaceMap.roleOf("charter", "### 设计决策留存")).toBe("registration");
+    expect(kindsOver(["line-coordinate"], LEGACY_CHARTER)).toEqual([]);
   });
 
   it("is red on the same fixture once the element is gone", () => {
-    const context = judgeOver({}).contextOf(inputOf("overall", LEGACY_OVERALL));
+    const context = judgeOver({}).contextOf(inputOf("charter", LEGACY_CHARTER));
     const anchor = "### 设计决策留存";
     // The counter-arm the declaration cannot express on itself: the SAME judgment over a
     // registry set that no longer carries the element. The face map derives its rows from the
     // context's registries, so the role disappears with the element.
     const withoutLegacy: DeclaredRegistries = {
       ...context.registries,
-      overall: {
-        docType: "overall",
-        elements: context.registries.overall.elements.filter(
+      charter: {
+        docType: "charter",
+        elements: context.registries.charter.elements.filter(
           (element) => element.anchor !== anchor,
         ),
       },
@@ -1896,7 +1896,7 @@ describe("the document-syntax refusal", () => {
   /** A charter carrying a task-shaped appendix — another document type's headings, one of
    *  them declared twice. The reserved set is the plan's grammar, so this document owes no
    *  refusal for it. */
-  const APPENDIX = doctored(OVERALL, [
+  const APPENDIX = doctored(CHARTER, [
     [
       "## Change history",
       [
@@ -1919,12 +1919,12 @@ describe("the document-syntax refusal", () => {
 
   it("judges a non-plan document's task-shaped appendix by its own rows", () => {
     const kinds = judgeOver({})
-      .judge(inputOf("overall", APPENDIX))
+      .judge(inputOf("charter", APPENDIX))
       .map((finding) => finding.kind);
     expect(kinds).not.toContain("doc-syntax");
     // The ordinary rows reached the appendix rather than a refusal replacing the verdict.
     const ordinary = judgeOver({ registry: [rowOf("line-coordinate")] }).judge(
-      inputOf("overall", APPENDIX),
+      inputOf("charter", APPENDIX),
     );
     expect(ordinary.length).toBeGreaterThan(0);
     for (const finding of ordinary) expect(finding.kind).toBe("line-coordinate");
@@ -2077,7 +2077,7 @@ describe("the path grammar", () => {
 
   it("reads a pattern-shaped token as no coordinate", () => {
     expect(PathShape.pathOf("<slug>-design.md")).toBeNull();
-    expect(PathShape.pathOf("*-overall.md")).toBeNull();
+    expect(PathShape.pathOf("*-charter.md")).toBeNull();
     expect(PathShape.isPattern("<slug>-design.md")).toBe(true);
   });
 
@@ -2102,7 +2102,7 @@ const charterOf = (cells: { design: string; plan: string }): string =>
   [
     "---",
     "title: Fixture program",
-    "doc-type: overall",
+    "doc-type: charter",
     "version: v0.1",
     "date: 2026-01-15",
     "slug: 2026-01-15-fixture-program",
@@ -2164,7 +2164,7 @@ describe("the absolute link target", () => {
   const ABSOLUTE = "/Users/x/spec.md";
   /** A charter whose Design-spec cell names an existing absolute file — a spelling defect the
    *  shape face owns, never a missing file. */
-  const absolute = doctored(OVERALL, [
+  const absolute = doctored(CHARTER, [
     ["[spec](docs/kairos/specs/spec.md)", `[spec](${ABSOLUTE})`],
   ]);
   const files = new Map(CLEAN_FILES);
@@ -2179,7 +2179,7 @@ describe("the absolute link target", () => {
   it("is one finding on the shape face and silence on the resolution faces", () => {
     const kinds = (id: string): readonly string[] =>
       judgeOver({ registry: [rowOf(id)], files })
-        .judge(inputOf("overall", absolute))
+        .judge(inputOf("charter", absolute))
         .map((finding) => finding.kind);
     expect(kinds("link-shape")).toEqual(["link-shape"]);
     expect(kinds("file-existence")).toEqual([]);
@@ -2192,9 +2192,9 @@ describe("the proven-closure reading", () => {
 
   it("closes a document a phase registration names uniquely", () => {
     const files = new Map(CLEAN_FILES);
-    files.set(OVERALL_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
+    files.set(CHARTER_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
     expect(
-      closureOver(files, indexOf({ rel: OVERALL_PATH, slug: "p", docType: "overall" })).closed(
+      closureOver(files, indexOf({ rel: CHARTER_PATH, slug: "p", docType: "charter" })).closed(
         SPEC_PATH,
       ),
     ).toBe(true);
@@ -2202,9 +2202,9 @@ describe("the proven-closure reading", () => {
 
   it("proves nothing on zero hits", () => {
     const files = new Map(CLEAN_FILES);
-    files.set(OVERALL_PATH, charterOf({ design: "no-such-doc.md", plan: "no-such-plan.md" }));
+    files.set(CHARTER_PATH, charterOf({ design: "no-such-doc.md", plan: "no-such-plan.md" }));
     expect(
-      closureOver(files, indexOf({ rel: OVERALL_PATH, slug: "p", docType: "overall" })).closed(
+      closureOver(files, indexOf({ rel: CHARTER_PATH, slug: "p", docType: "charter" })).closed(
         SPEC_PATH,
       ),
     ).toBe(false);
@@ -2212,9 +2212,9 @@ describe("the proven-closure reading", () => {
 
   it("proves nothing on several hits", () => {
     const files = new Map(CLEAN_FILES);
-    files.set(OVERALL_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
+    files.set(CHARTER_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
     const documents = [
-      ...indexOf({ rel: OVERALL_PATH, slug: "p", docType: "overall" }),
+      ...indexOf({ rel: CHARTER_PATH, slug: "p", docType: "charter" }),
       // a second document with the same base name makes the registration ambiguous
       { rel: rel("docs/kairos/plans/spec.md"), slug: "x", docType: "plan" },
     ];
@@ -2223,8 +2223,8 @@ describe("the proven-closure reading", () => {
 
   it("proves nothing over a scan that discarded a candidate", () => {
     const files = new Map(CLEAN_FILES);
-    files.set(OVERALL_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
-    const documents = indexOf({ rel: OVERALL_PATH, slug: "p", docType: "overall" });
+    files.set(CHARTER_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
+    const documents = indexOf({ rel: CHARTER_PATH, slug: "p", docType: "charter" });
     // The registration's unique survivor is not a unique identification while the scan that
     // produced the index discarded a same-named candidate: a document sharing the judged
     // document's basename may be sitting outside the index, so nothing is closed and the
@@ -2236,8 +2236,8 @@ describe("the proven-closure reading", () => {
 
   it("exempts the rows that declare it, and only those", () => {
     const files = new Map(CLEAN_FILES);
-    files.set(OVERALL_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
-    const documents = indexOf({ rel: OVERALL_PATH, slug: "p", docType: "overall" });
+    files.set(CHARTER_PATH, charterOf({ design: "spec.md", plan: "plan.md" }));
+    const documents = indexOf({ rel: CHARTER_PATH, slug: "p", docType: "charter" });
     // A non-monotone lineage: the order row is exempt while closed, a neighbour is not.
     const drifting = doctored(SPEC, [
       [
@@ -2265,14 +2265,14 @@ describe("the proven-closure reading", () => {
     // right, so the judged document is proven closed even when the first name is the absent
     // one — the cell still identifies it uniquely.
     files.set(
-      OVERALL_PATH,
+      CHARTER_PATH,
       charterOf({ design: "x.md", plan: "plan.md" }).replace(
         "✔ Done（`x.md` · 2026-01-15）",
         "✔ Done（`no-such-doc.md` · `spec.md` · 2026-01-15）",
       ),
     );
     expect(
-      closureOver(files, indexOf({ rel: OVERALL_PATH, slug: "p", docType: "overall" })).closed(
+      closureOver(files, indexOf({ rel: CHARTER_PATH, slug: "p", docType: "charter" })).closed(
         SPEC_PATH,
       ),
     ).toBe(true);

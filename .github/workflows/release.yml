@@ -67,7 +67,7 @@ jobs:
           # every command refuses — which is exactly what a caller saw when this step still
           # passed vacuously against a bin that did nothing.
           git init -q .
-          npx cdd schema get overall >/dev/null
+          npx cdd schema get charter >/dev/null
       - uses: changesets/action@v2
         id: changesets
         with:

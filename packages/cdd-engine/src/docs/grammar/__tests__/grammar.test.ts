@@ -101,7 +101,7 @@ const PLAN = [
  *  repository's own Phase / Issue inventories are written in — plus a fenced sample that
  *  shows the row shape and is therefore never data. */
 const SPLIT = [
-  "# Overall",
+  "# Charter",
   "",
   "## Issue inventory",
   "| Phase | Issue (ref) | Title summary |",

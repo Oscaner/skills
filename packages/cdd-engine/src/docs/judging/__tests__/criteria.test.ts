@@ -133,7 +133,7 @@ describe("the lens table", () => {
   it("answers a document kind with no lens row — that emptiness is the state, not a missing row", () => {
     // The document faces' questions live in the review procedure's branch for their type; a
     // row left here would be the second home this table just stopped being.
-    for (const kind of ["spec", "plan", "overall"] as const) {
+    for (const kind of ["spec", "plan", "charter"] as const) {
       expect(LENS_QUESTIONS.forKind(kind), kind).toEqual([]);
     }
   });
@@ -177,7 +177,7 @@ describe("the lens table", () => {
     expect(reviewKindOf("plan")).toBe("plan");
     expect(reviewKindOf("wave")).toBe("wave");
     expect(reviewKindOf("branch")).toBe("branch");
-    expect(reviewKindOf("overall")).toBe("overall");
+    expect(reviewKindOf("charter")).toBe("charter");
   });
 
   it("projects a code-face kind's lens list, each stored question at its own number", () => {

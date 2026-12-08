@@ -1,6 +1,6 @@
-# overall branch
+# charter branch
 
-**This branch serves the target type `overall`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the order a charter round walks, the labels its findings carry, and the criteria sentences that are this type's alone: judge the charter as a program charter, on its own criteria and nothing it does not own.
+**This branch serves the target type `charter`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the order a charter round walks, the labels its findings carry, and the criteria sentences that are this type's alone: judge the charter as a program charter, on its own criteria and nothing it does not own.
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a charter that passed.
 

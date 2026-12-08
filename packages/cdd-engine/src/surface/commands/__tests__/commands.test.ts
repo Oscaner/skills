@@ -26,6 +26,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
+import {
+  DOC_TYPE_VALUES,
+  RENAMED_TYPES,
+  TARGET_TYPE_VALUES,
+} from "../../../docs/identity/types.ts";
 import type { Documents } from "../../../docs/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
@@ -54,6 +59,7 @@ import {
   type CommandReporter,
   type ParsedCommand,
   REQUIRED_GROUPS,
+  SCHEMA_PRIMARY_KEYS,
   SCOPE_ROWS,
 } from "../declare.ts";
 import { FixCommand } from "../fix.ts";
@@ -233,10 +239,31 @@ describe("the declaration", () => {
       "wave",
       "branch",
       "phase-spec",
-      "overall",
+      "charter",
       "plan",
       "single-spec",
     ]);
+  });
+
+  it("keeps the schema key table's primary spellings equal to the closed document set", () => {
+    // `SCHEMA_TYPE_KEYS` cannot derive its key set (it carries the legacy `phaseSpec`
+    // alias), so this assertion is what holds the primary spellings to the closed set: a
+    // renamed type that nobody touched here leaves its OLD spelling as the only schema key.
+    expect([...SCHEMA_PRIMARY_KEYS].sort()).toEqual([...DOC_TYPE_VALUES].sort());
+  });
+
+  it("covers every target type in both conditional-required rows and names no word outside the set", () => {
+    // `REQUIRED_GROUPS` is hand-written in both directions (no "target word → required
+    // flags" rule exists to derive it from), so the assertion is what keeps the rename
+    // whole: a row that kept the old word answers {""} for the new one and lets
+    // `cdd review --type charter` through with no `--spec`.
+    for (const verb of ["review", "fix"] as const) {
+      const keys = Object.keys(REQUIRED_GROUPS[verb]);
+      expect(
+        keys.filter((key) => !(TARGET_TYPE_VALUES as readonly string[]).includes(key)),
+      ).toEqual([]);
+      expect([...keys].sort()).toEqual([...TARGET_TYPE_VALUES].sort());
+    }
   });
 
   it("derives the scope rows from the command scopes, and translates every one of them into the ONE member", () => {
@@ -656,6 +683,11 @@ describe("the three misuse layers", () => {
     const code = await neighbour.cli.run(["review", "--type", "wave", "--plan", "p.md"]);
     expect(code).not.toBe(2);
     expect(neighbour.stderr).not.toContain("required when");
+    // The document shape's own row went through the same rename: the group is looked up by
+    // the target word, so a row left on the old word answers no flags and accepts the miss.
+    const document = new Harness();
+    expect(await document.cli.run(["review", "--type", "charter"])).toBe(2);
+    expect(document.stderr).toBe("error: --spec required when --type charter\n");
   });
 
   it("the body layer prefixes the command node's own usage line, and that line is its --help first line", async () => {
@@ -683,6 +715,48 @@ describe("the three misuse layers", () => {
     expect(await help.cli.run(["--help"])).toBe(0);
     expect(help.stdout.startsWith("Usage: cdd [options] [command]")).toBe(true);
     expect(help.stderr).toBe("");
+  });
+});
+
+describe("the --type value domain and the retired word it names", () => {
+  /** The retired word and its replacement, read off the record — never re-typed here, so this
+   *  pin follows the record instead of pinning the words it currently holds. */
+  const [retiredWord = "", replacement = ""] = Object.entries(RENAMED_TYPES)[0] ?? [];
+
+  it("renders the --type help list from the declared domain, so it names the current word only", async () => {
+    const harness = new Harness();
+    expect(await harness.cli.run(["review", "--help"])).toBe(0);
+    const line = harness.stdout.split("\n").find((text) => text.includes("--type")) ?? "";
+    // The domain token is the row's OWN rendering: a hand-written sentence would keep naming
+    // the old word after the domain moved, and nothing would go red.
+    expect(line).toContain(`<${ARGV_CHANNEL.type.values.join("|")}>`);
+    expect(line).not.toContain(retiredWord);
+  });
+
+  it("rejects the retired word by naming its replacement, and that name comes from the record", async () => {
+    const harness = new Harness();
+    expect(await harness.cli.run(["review", "--type", retiredWord, "--dry-run"])).toBe(2);
+    expect(harness.stderr).toContain(`did you mean "${replacement}"`);
+    expect(replacement.length).toBeGreaterThan(0);
+  });
+
+  it("leaves every other enum channel on its own domain byte — no document hint reaches it", async () => {
+    const harness = new Harness();
+    expect(await harness.cli.run(["board", "--detail", retiredWord])).toBe(2);
+    expect(harness.stderr).toContain(`must be one of ${ARGV_CHANNEL.detail.values.join(" | ")}`);
+    expect(harness.stderr).not.toContain("did you mean");
+  });
+
+  it("keeps the domain byte for a word the record does not carry — a typo is not a retired word", async () => {
+    // `nope` is out of the domain and `<retired>s` is that same word in its plural form: the
+    // record holds single words, so neither gets a hint. This is the arm a hint keyed on
+    // "not in `row.values`" fails: it answers all three other cases and leaks a hint here.
+    for (const raw of ["nope", `${retiredWord}s`]) {
+      const harness = new Harness();
+      expect(await harness.cli.run(["review", "--type", raw, "--dry-run"])).toBe(2);
+      expect(harness.stderr).toContain("must be one of");
+      expect(harness.stderr).not.toContain("did you mean");
+    }
   });
 });
 

@@ -103,7 +103,7 @@ describe("the landing", () => {
   it("refuses a missing target BEFORE any write", () => {
     const { documents, writes } = documentsWith();
     // The refusal names a KIND of refusal only — `docs/` knows no command vocabulary.
-    expect(documents.skeletonAt("overall", undefined)).toEqual({ kind: "missing-target" });
+    expect(documents.skeletonAt("charter", undefined)).toEqual({ kind: "missing-target" });
     expect(writes).toEqual([]);
   });
 });
@@ -170,7 +170,7 @@ const PARENT_PATH = "docs/kairos/overalls/parent.md" as RepoPath;
 const PARENT = [
   "---",
   "title: Parent program",
-  "doc-type: overall",
+  "doc-type: charter",
   "version: v0.1",
   "date: 2026-01-01",
   "slug: parent",
@@ -187,7 +187,7 @@ const PARENT = [
 /** One world: the parent overall, indexed and readable — the only document a filled
  *  phase-spec reads. */
 const parentWorld = () => ({
-  documents: () => [{ rel: PARENT_PATH, slug: "parent", docType: "overall" as const }],
+  documents: () => [{ rel: PARENT_PATH, slug: "parent", docType: "charter" as const }],
   read: (read: RepoPath) => (read === PARENT_PATH ? PARENT : null),
   exists: (read: RepoPath) => read === PARENT_PATH,
   list: () => [],
@@ -364,7 +364,7 @@ describe("a filled plan still declares its files", () => {
 // ---------------------------------------------------------------------------
 
 /** The coordinate a filled overall is judged under — a charter names no parent. */
-const OVERALL_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
+const CHARTER_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
 
 /** The generated charter points at no real record: its sample targets are placeholder-shaped
  *  (`<...>`), which both link judgments skip — a suggestion must not resolve. This world
@@ -375,7 +375,7 @@ const OVERALL_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
  *  world that manufactures the sample coordinates makes the same arm green for a skeleton whose
  *  sample rows lost the placeholder brackets. A record is never a document: the world holds no
  *  `doc-type` for it, so it enters no scan. */
-const overallWorld = () => ({
+const charterWorld = () => ({
   documents: () => [],
   read: () => null,
   exists: () => false,
@@ -390,7 +390,7 @@ const overallWorld = () => ({
 
 /** The legal value each charter fill slot takes — the "fill by slot" act over the overall's
  *  slots, never a sample document. */
-const OVERALL_FILLS: Readonly<Record<string, string>> = {
+const CHARTER_FILLS: Readonly<Record<string, string>> = {
   title: "Filled charter",
   slug: "2026-01-15-filled-charter",
   author: "author",
@@ -409,21 +409,21 @@ const OVERALL_FILLS: Readonly<Record<string, string>> = {
   summary: "first",
 };
 
-describe("a filled overall still closes its contract", () => {
-  const judgeOverall = (bytes: string) =>
-    documentsWith({ world: overallWorld() }).documents.judge({
-      docKey: "overall",
-      path: OVERALL_TARGET,
-      content: fillSlots(bytes, OVERALL_FILLS),
+describe("a filled charter still closes its contract", () => {
+  const judgeCharter = (bytes: string) =>
+    documentsWith({ world: charterWorld() }).documents.judge({
+      docKey: "charter",
+      path: CHARTER_TARGET,
+      content: fillSlots(bytes, CHARTER_FILLS),
     });
 
   it("fills every slot into a charter the whole contract judges to zero findings", () => {
-    const skeleton = documentsWith().documents.skeletonOf("overall");
+    const skeleton = documentsWith().documents.skeletonOf("charter");
     // A real fill: no placeholder survives, so the zero below is about the filled document
     // and not about a holder exemption swallowing the slots.
-    expect(fillSlots(skeleton, OVERALL_FILLS)).not.toContain(":::fill");
-    expect(fillSlots(skeleton, OVERALL_FILLS)).not.toContain("<overall-slug>");
-    expect(judgeOverall(skeleton)).toEqual([]);
+    expect(fillSlots(skeleton, CHARTER_FILLS)).not.toContain(":::fill");
+    expect(fillSlots(skeleton, CHARTER_FILLS)).not.toContain("<overall-slug>");
+    expect(judgeCharter(skeleton)).toEqual([]);
   });
 
   it("reds `file-existence` on the sample targets once their brackets go — the pair", () => {
@@ -433,13 +433,13 @@ describe("a filled overall still closes its contract", () => {
     // and the same world reds every sample target. Without this half the zero above would also
     // hold for a skeleton that names files (a fixture that answered `exists` for the sample
     // coordinates would hide exactly this).
-    const skeleton = documentsWith().documents.skeletonOf("overall");
-    const filled = fillSlots(skeleton, OVERALL_FILLS);
+    const skeleton = documentsWith().documents.skeletonOf("charter");
+    const filled = fillSlots(skeleton, CHARTER_FILLS);
     const bare = filled
       .replaceAll("(<docs/kairos/records/", "(docs/kairos/records/")
       .replaceAll(".md>)", ".md)");
     expect(bare).not.toBe(filled);
-    const existence = judgeOverall(bare).filter((finding) => finding.kind === "file-existence");
+    const existence = judgeCharter(bare).filter((finding) => finding.kind === "file-existence");
     expect(existence.map((finding) => finding.field).sort()).toEqual([
       "Decision index",
       "Phase inventory · P1",
@@ -451,13 +451,13 @@ describe("a filled overall still closes its contract", () => {
     // The shape is IN the row: the index's `Status` cell is one of the three declared words,
     // so a filled value that reads as prose is a shape the contract refuses. The arm names
     // the column it broke, so a future widening of that cell cannot pass silently.
-    const skeleton = documentsWith().documents.skeletonOf("overall");
-    const broken = fillSlots(skeleton, OVERALL_FILLS).replace(
+    const skeleton = documentsWith().documents.skeletonOf("charter");
+    const broken = fillSlots(skeleton, CHARTER_FILLS).replace(
       "| accepted |",
       "| accepted（legacy） |",
     );
-    expect(broken).not.toBe(fillSlots(skeleton, OVERALL_FILLS));
-    const reds = judgeOverall(broken);
+    expect(broken).not.toBe(fillSlots(skeleton, CHARTER_FILLS));
+    const reds = judgeCharter(broken);
     expect(reds.map((finding) => finding.field)).toContain("Status cell");
   });
 });

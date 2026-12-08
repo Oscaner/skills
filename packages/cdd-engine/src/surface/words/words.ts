@@ -467,7 +467,7 @@ export interface BoardWords {
   readonly diedAdvice: DiedAdviceWords;
   /** The row label words — a phase specification and a single specification are both the
    *  `spec` line, and a wave row's label is this word plus its ordinal (`wave W1`). */
-  readonly lines: Readonly<Record<"overall" | "spec" | "plan" | "wave", string>>;
+  readonly lines: Readonly<Record<"charter" | "spec" | "plan" | "wave", string>>;
   /** The board's ONE absence word — a document row whose document does not read and a wave
    *  segment with no wave row both print it. */
   readonly absent: string;
@@ -752,7 +752,7 @@ export const WORDS = {
       signal: "the host signalled the round — read its log, then re-run it",
     },
     /** The document lines' own words. */
-    lines: { overall: "overall", spec: "spec", plan: "plan", wave: "wave" },
+    lines: { charter: "charter", spec: "spec", plan: "plan", wave: "wave" },
     /** The absence a row prints rather than a cell it never had. */
     absent: "(none)",
     /** The branch row's two state words — the reopened state prints `open` because the line

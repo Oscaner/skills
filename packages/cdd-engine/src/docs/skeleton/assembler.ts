@@ -123,8 +123,8 @@ export class SkeletonAssembler {
    *  skeleton. */
   #composeType(skeleton: DocSkeleton, probe: Set<string>): string[] {
     switch (skeleton.docType) {
-      case "overall":
-        return this.#renderOverall(skeleton, probe);
+      case "charter":
+        return this.#renderCharter(skeleton, probe);
       case "plan":
         return this.#renderPlan(skeleton, probe);
       case "phase-spec":
@@ -162,7 +162,7 @@ export class SkeletonAssembler {
 
   /** The overall skeleton: the head, the table sections, the charter facets, the decision
    *  index, the Form-A constraints surface and the change history. */
-  #renderOverall(skeleton: DocSkeleton, probe: Set<string>): string[] {
+  #renderCharter(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];
     this.#pushFrontmatter(skeleton, lines);
     lines.push(...this.#section("## Document scope", [":::fill document-scope"], probe));

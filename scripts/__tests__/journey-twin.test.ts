@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { TARGET_TYPE_VALUES } from "../../packages/cdd-engine/src/docs/identity/types.ts";
 import { MAX_TASKS_PER_WAVE } from "../../packages/cdd-engine/src/docs/judging/wave-width.ts";
 import { RoundLogLayout } from "../../packages/cdd-engine/src/env/workspace/round-log.ts";
 import { WorkspaceRoot } from "../../packages/cdd-engine/src/env/workspace/workspace.ts";
@@ -26,18 +27,11 @@ import { WorkspaceRoot } from "../../packages/cdd-engine/src/env/workspace/works
 /** The repo root — the diagram sources and the runtime sources both resolve under it. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIAGRAM_SRC = path.join(ROOT, "docs", "diagrams", "src");
-const TARGET_TYPE = path.join(
-  ROOT,
-  "packages",
-  "cdd-engine",
-  "src",
-  "docs",
-  "identity",
-  "types.ts",
-);
 
-/** The six target words the `--type` value domain must offer, in the engine's order. */
-const TYPE_WORDS = ["phase-spec", "overall", "plan", "single-spec", "wave", "branch"] as const;
+/** The six target words the `--type` value domain must offer, in the engine's order — read
+ *  off the engine's tuple rather than re-typed, so the diagram can disagree with the engine
+ *  but this list cannot. */
+const TYPE_WORDS = TARGET_TYPE_VALUES;
 
 /** The numerals both locales write the wave width in — the only words the pin parses. */
 const NUMERALS: Readonly<Record<string, number>> = {
@@ -159,17 +153,6 @@ class JourneyTwin {
   }
 }
 
-/** The `TargetType` union members, read from the engine source (the words' runtime home —
- *  the declaration lives in the identity plane's types; no second table re-spells it). */
-const targetUnion = (): readonly string[] => {
-  const match = /export type TargetType =([^;]+);/.exec(readFileSync(TARGET_TYPE, "utf8"));
-  expect(match, "docs/identity/types.ts no longer declares TargetType").toBeTruthy();
-  return (match?.[1] ?? "")
-    .split("|")
-    .map((member) => member.trim().replace(/^"|"$/g, ""))
-    .filter((member) => member.length > 0);
-};
-
 const JOURNEY = JourneyTwin.SOURCES.map((name) => JourneyTwin.of(name));
 
 describe("the journey diagrams and the engine agree (the twin pin)", () => {
@@ -183,7 +166,6 @@ describe("the journey diagrams and the engine agree (the twin pin)", () => {
   });
 
   it("the --type vocabulary is the six TargetType words, with spec retired and never offered", () => {
-    expect([...targetUnion()]).toEqual([...TYPE_WORDS]);
     for (const twin of JOURNEY) expect(twin.targetVocabularyProblems()).toEqual([]);
   });
 
@@ -210,7 +192,7 @@ describe("the three legs can go red (reverse injection on copied strings)", () =
     const words = JourneyTwin.fromStrings(
       "copied",
       source.strings.map((text) =>
-        text.includes("phase-spec · overall") ? text.replace(" · wave", "") : text,
+        text.includes("phase-spec · charter") ? text.replace(" · wave", "") : text,
       ),
     );
     expect(words.targetVocabularyProblems().join(" ")).toContain(
@@ -219,8 +201,8 @@ describe("the three legs can go red (reverse injection on copied strings)", () =
     const bare = JourneyTwin.fromStrings(
       "copied",
       source.strings.map((text) =>
-        text.includes("phase-spec · overall")
-          ? text.replace("phase-spec · overall", "phase-spec · overall · spec")
+        text.includes("phase-spec · charter")
+          ? text.replace("phase-spec · charter", "phase-spec · charter · spec")
           : text,
       ),
     );

@@ -33,7 +33,8 @@ import path from "node:path";
 import type { RepoPath } from "../../env/paths/root.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { MarkdownTree } from "../grammar/markdown-tree.ts";
-import { type ChainPhase, docTypeParsers, type OverallParsed } from "../identity/doc-parse.ts";
+import { type ChainPhase, type CharterParsed, docTypeParsers } from "../identity/doc-parse.ts";
+import { DOC_TYPE_VALUES } from "../identity/types.ts";
 import { PathShape } from "./shape-rules.ts";
 
 /** One document an identity scan indexed: the coordinate, its declared `slug:` and its
@@ -82,7 +83,9 @@ export interface DocumentWorld {
 
 /** The document types that identify a program — every declared type except a plan, whose
  *  chain is the identity document sharing its slug. */
-const IDENTITY_DOC_TYPES: ReadonlySet<string> = new Set(["overall", "phase-spec", "single-spec"]);
+const IDENTITY_DOC_TYPES: ReadonlySet<string> = new Set(
+  DOC_TYPE_VALUES.filter((type) => type !== "plan"),
+);
 
 /** The namespace a repo-root form is written under (`docs/kairos`) — the common parent of
  *  the spec root, derived from the injected doc roots rather than a second literal. */
@@ -137,8 +140,8 @@ export class DocumentIndex {
   }
 
   /** The overall document declaring one program slug, or null. */
-  overallOf(slug: string): IndexedDocument | null {
-    return this.withSlug(slug).find((entry) => entry.docType === "overall") ?? null;
+  charterOf(slug: string): IndexedDocument | null {
+    return this.withSlug(slug).find((entry) => entry.docType === "charter") ?? null;
   }
 }
 
@@ -234,7 +237,7 @@ export class ClosedDocument {
     if (this.#charters !== null) return this.#charters;
     const charters: CharterRows[] = [];
     for (const entry of this.#index.documents()) {
-      if (entry.docType !== "overall") continue;
+      if (entry.docType !== "charter") continue;
       const text = this.#read(entry.rel);
       if (text === null) continue;
       const phases = ClosedDocument.#phaseRowsOf(text);
@@ -256,7 +259,7 @@ export class ClosedDocument {
     } catch {
       return [];
     }
-    const parsed = docTypeParsers.overall.parse(MarkdownTree.parse(body), head) as OverallParsed;
+    const parsed = docTypeParsers.charter.parse(MarkdownTree.parse(body), head) as CharterParsed;
     if (parsed.tables["Phase inventory"].headerRow === null) return [];
     return parsed.chain.phases;
   }

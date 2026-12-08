@@ -97,8 +97,8 @@ export interface ChainRoot {
 }
 
 /** The overall parse record — the head, the table sections and the chain root. */
-export interface OverallParsed {
-  readonly docType: "overall";
+export interface CharterParsed {
+  readonly docType: "charter";
   /** The typed head, or null when parsed without one. */
   readonly head: FrontMatter | null;
   /** The title — the head's `title:` scalar ("" without a head). */
@@ -171,7 +171,7 @@ export interface SingleSpecParsed {
 }
 
 /** The parsed-document union — one record per document type. */
-export type ParsedDoc = OverallParsed | PlanParsed | PhaseSpecParsed | SingleSpecParsed;
+export type ParsedDoc = CharterParsed | PlanParsed | PhaseSpecParsed | SingleSpecParsed;
 
 /** The parse face's rejection, re-exported from its one home (`grammar/doc-syntax.ts`). */
 export { DocSyntaxError } from "../grammar/doc-syntax.ts";
@@ -301,11 +301,11 @@ export abstract class DocParser<P extends ParsedDoc> {
 /**
  * OverallParser — the charter: the table sections and the chain's anchor set.
  */
-export class OverallParser extends DocParser<OverallParsed> {
-  readonly docTypeName = "overall" as const;
+export class CharterParser extends DocParser<CharterParsed> {
+  readonly docTypeName = "charter" as const;
 
-  parse(tree: MarkdownTree, head: FrontMatter | null = null): OverallParsed {
-    const tables: OverallParsed["tables"] = {
+  parse(tree: MarkdownTree, head: FrontMatter | null = null): CharterParsed {
+    const tables: CharterParsed["tables"] = {
       "File paths": this.tableSection(tree, "## File paths"),
       "Issue inventory": this.tableSection(tree, "## Issue inventory"),
       "Phase inventory": this.tableSection(tree, "## Phase inventory"),
@@ -313,13 +313,13 @@ export class OverallParser extends DocParser<OverallParsed> {
       "Change history": this.tableSection(tree, "## Change history"),
     };
     return {
-      docType: "overall",
+      docType: "charter",
       head,
       title: head?.title ?? "",
       sections: this.sectionsOf(tree),
       tables,
       chain: {
-        docType: "overall",
+        docType: "charter",
         programLink: null,
         phases: this.#phaseRows(tables["Phase inventory"]),
       },
@@ -492,7 +492,7 @@ export class SingleSpecParser extends DocParser<SingleSpecParsed> {
 
 /** The composed parsers by document type — the ONE dispatch table of the parse face. */
 export const docTypeParsers: Record<DocType, DocParser<ParsedDoc>> = {
-  overall: new OverallParser("overall"),
+  charter: new CharterParser("charter"),
   plan: new PlanParser("plan"),
   "phase-spec": new PhaseSpecParser("phase-spec"),
   "single-spec": new SingleSpecParser("single-spec"),

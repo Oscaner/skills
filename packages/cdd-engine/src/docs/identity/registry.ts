@@ -139,7 +139,7 @@ class Loc {
  *  force an explicit `emit` on every row — the exact inverse of the declared default. */
 type RegistryRow = Required<Omit<RegistryElement, "skeleton">> & Pick<RegistryElement, "skeleton">;
 
-const OVERALL = [
+const CHARTER = [
   // overall — the charter: its head block, its charter facets and its table sections.
   // Header block — YAML front-matter keys (a frontmatter-home anchor IS the
   // front-matter key name; the value patterns are scalar shapes, §2.3).
@@ -1037,12 +1037,12 @@ const PHASE_SPEC = [
   {
     anchor: "Deviations columns",
     presence: "conditional",
-    valuePattern: "^\\| Overall assumption \\| Phase decision \\| Overall updated\\? \\|$",
+    valuePattern: "^\\| Charter assumption \\| Phase decision \\| Charter updated\\? \\|$",
     refKind: "none",
     home: "conditional",
     selector: Loc.table(
       "root",
-      /^\| Overall assumption \| Phase decision \| Overall updated\? \|$/,
+      /^\| Charter assumption \| Phase decision \| Charter updated\? \|$/,
     ),
   },
   {
@@ -1054,7 +1054,7 @@ const PHASE_SPEC = [
     selector: Loc.table("root", /^\|\s*[^|]+\s*\|\s*[^|]+\s*\|\s*(Yes|No)\b/),
   },
   {
-    anchor: "Overall updated answer",
+    anchor: "Charter updated answer",
     presence: "conditional",
     valuePattern: "^Yes",
     refKind: "none",
@@ -1283,7 +1283,7 @@ const SINGLE_SPEC = [
 /** The four declared registries — the judgment data and the projection surfaces' single
  *  derivation source. */
 export const declaredRegistries: DeclaredRegistries = {
-  overall: { docType: "overall", elements: OVERALL },
+  charter: { docType: "charter", elements: CHARTER },
   plan: { docType: "plan", elements: PLAN },
   "phase-spec": { docType: "phase-spec", elements: PHASE_SPEC },
   "single-spec": { docType: "single-spec", elements: SINGLE_SPEC },
@@ -1294,7 +1294,7 @@ export const declaredRegistries: DeclaredRegistries = {
  *  `#### `). List items, token anchors, table rows and front-matter keys are
  *  outside it — their role follows the section they sit in, so they owe no row. */
 export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
-  overall: [
+  charter: [
     { anchor: "## Document scope", face: "decision" },
     { anchor: "## Program charter", face: "decision" },
     { anchor: "## Decision index", face: "registration" },

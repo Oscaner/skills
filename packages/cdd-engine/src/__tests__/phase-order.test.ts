@@ -121,7 +121,7 @@ describe("the pairing key: one ordinal, two spellings", () => {
     expect(Boot.phaseOrdinalOf("P5.2")).toEqual([5, 2]);
     // A slug carrying no `-p<n>` tail has no ordinal at all — it cannot pair with any row.
     expect(Boot.phaseOrdinalOf("2026-01-01-some-programme")).toBeNull();
-    expect(Boot.phaseOrdinalOf("overall")).toBeNull();
+    expect(Boot.phaseOrdinalOf("charter")).toBeNull();
   });
 
   it("derives a registration row's `#` cell through that same one derivation", () => {
@@ -499,7 +499,7 @@ describe("the charter's registration read", () => {
       [
         "---",
         "title: X",
-        "doc-type: overall",
+        "doc-type: charter",
         "slug: p54",
         "---",
         "",
@@ -561,7 +561,7 @@ describe("the `current:` identity cell", () => {
   it("takes the first not-Done registered row in the merged order — a `planned` row included", () => {
     // P1 is a `planned` row (registered, no document) and P2 has its document: P1 comes first.
     expect(
-      Run.currentOf("overall", {
+      Run.currentOf("charter", {
         phases: [phase("P2", [2])],
         registration: registration([planned("P1", [1])]),
       }),
@@ -569,7 +569,7 @@ describe("the `current:` identity cell", () => {
     // The ordinals are multi-segment: [2, 9] sorts before [2, 10], which a first-digit key
     // would collapse onto one position.
     expect(
-      Run.currentOf("overall", {
+      Run.currentOf("charter", {
         phases: [phase("P2.10", [2, 10])],
         registration: registration([planned("P2.9", [2, 9])]),
       }),
@@ -578,7 +578,7 @@ describe("the `current:` identity cell", () => {
 
   it("answers null when every registered row is Done, and never takes an `unregistered` document", () => {
     expect(
-      Run.currentOf("overall", {
+      Run.currentOf("charter", {
         phases: [phase("P2", [2], true)],
         registration: registration([]),
       }),
@@ -586,7 +586,7 @@ describe("the `current:` identity cell", () => {
     // The unregistered document sits in the registration value and in no row family that can
     // become `current` — with no not-Done row, the cell is null, not the document's `rel`.
     expect(
-      Run.currentOf("overall", {
+      Run.currentOf("charter", {
         phases: [phase("P2", [2], true)],
         registration: registration([]),
       }),
@@ -599,22 +599,22 @@ describe("the `current:` identity cell", () => {
     expect(Run.currentOf("plan", { phases: [], registration: null })).toBe("plan");
     // A charter with no phase row is a NODE board too — the display face picks the layout off
     // the same row set — so its own label is the answer, not the program board's `null`.
-    expect(Run.currentOf("overall", { phases: [], registration: null })).toBe("overall");
+    expect(Run.currentOf("charter", { phases: [], registration: null })).toBe("charter");
   });
 
   it("reads the layout off the phase row set, never off the target's type", () => {
     // A `[Pending]` registration row makes no phase row: no document pairs with it, so the
     // board is still a node board and `P1` is an identity that board never prints.
     expect(
-      Run.currentOf("overall", {
+      Run.currentOf("charter", {
         phases: [],
         registration: registration([planned("P1", [1])]),
       }),
-    ).toBe("overall");
+    ).toBe("charter");
     // The neighbour: ONE live phase row moves the same charter onto the program board, where
     // the merged row order answers — and it answers with no registration table to read.
     expect(
-      Run.currentOf("overall", {
+      Run.currentOf("charter", {
         phases: [phase("P54", [54])],
         registration: null,
       }),

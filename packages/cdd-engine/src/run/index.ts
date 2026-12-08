@@ -1174,7 +1174,7 @@ export class Run {
     readonly phases: readonly BoardPhase[];
     readonly registration: BoardRegistration | null;
   }> {
-    if (scene.type !== "overall" || this.#board === null) return NODE_CHARTER;
+    if (scene.type !== "charter" || this.#board === null) return NODE_CHARTER;
     const entries = await this.#board.phases(scene.slug);
     const charter = this.#board.charterPhases(scene.slug);
     const phases: BoardPhase[] = [];
@@ -1423,7 +1423,7 @@ export class Run {
       // answers the row's rounds AND its carriers, so the tokens describe the program's own
       // history instead of the node's (`overall` never has a row here). Any other document
       // line is the node's own.
-      const seat = line.word === "overall" ? this.#charterSeatOf(line.doc) : null;
+      const seat = line.word === "charter" ? this.#charterSeatOf(line.doc) : null;
       rows.push({
         kind: "doc",
         line: line.word,
@@ -1504,7 +1504,7 @@ export class Run {
   #roundsOfSeat(seat: DocSeat): readonly BoardRound[] {
     const carriers = new BoardCarriers({
       records: seat.rounds,
-      line: "overall",
+      line: "charter",
       pathOf: (record) => seat.carrierPathOf(record),
       text: (target) => seat.readText(target),
     });
@@ -1626,8 +1626,8 @@ export class Run {
   ): readonly { readonly word: string; readonly doc: string | null }[] {
     return [
       {
-        word: "overall",
-        doc: scene.type === "overall" ? scene.doc : scene.overall,
+        word: "charter",
+        doc: scene.type === "charter" ? scene.doc : scene.charter,
       },
       { word: scene.pipeline.specType ?? "phase-spec", doc: scene.pipeline.specPath },
       { word: "plan", doc: scene.pipeline.planPath },

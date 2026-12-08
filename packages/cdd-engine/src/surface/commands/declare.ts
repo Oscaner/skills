@@ -30,7 +30,7 @@
 // Module-level exports are types and declared constant data — zero behaviour-carrying bare
 // functions (the projection algorithm lives in the one builder class beside this file).
 
-import { TARGET_TYPE_VALUES } from "../../docs/identity/types.ts";
+import { RENAMED_TYPES, TARGET_TYPE_VALUES } from "../../docs/identity/types.ts";
 import type { ProjectionResult, SkeletonWrite } from "../../docs/index.ts";
 import { MAX_TASKS_PER_WAVE } from "../../docs/judging/wave-width.ts";
 import { HOST_IDS } from "../../env/process/host.ts";
@@ -58,6 +58,11 @@ export interface ChannelArgRow {
   readonly scope?: "program";
   /** The flag-level help line, single-sourced here. */
   readonly help: string;
+  /** Whether a rejected value that names a RETIRED type word answers with its replacement
+   *  instead of the domain list. Declared on the row (not on the shared enum shape) because
+   *  it is a fact about THIS channel: the same word on `--detail` or `--source` is an
+   *  ordinary out-of-domain value and keeps the `must be one of …` byte. */
+  readonly hintsRenames?: boolean;
 }
 
 /** The `--type` domain: the two node faces, then the four document faces in canonical
@@ -95,6 +100,7 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     type: "enum",
     values: TYPE_VALUES,
     help: "the target face of the round",
+    hintsRenames: true,
   },
   base: { flag: "--base", type: "string", values: [], help: "the base artifact branch name" },
   source: {
@@ -173,10 +179,16 @@ export interface ShapeRule {
 export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> = {
   enum: {
     parse(raw, row) {
-      if (!row.values.includes(raw)) {
-        throw new InvalidArgumentValue(`must be one of ${row.values.join(" | ")}`);
+      if (row.values.includes(raw)) return raw;
+      if (row.hintsRenames === true) {
+        const replacement = RENAMED_TYPES[raw];
+        if (replacement !== undefined) {
+          throw new InvalidArgumentValue(
+            `unknown document type "${raw}" — did you mean "${replacement}"?`,
+          );
+        }
       }
-      return raw;
+      throw new InvalidArgumentValue(`must be one of ${row.values.join(" | ")}`);
     },
   },
   "int-list": {
@@ -373,7 +385,7 @@ export const SCOPE_ROWS: readonly ScopeRow[] = CLI_COMMANDS.filter(
 /** The schema `<type>` vocabulary — the `get` leaf's ONE table: the primary document keys
  *  plus the legacy `phaseSpec` alias normalized to the kebab spelling. */
 export const SCHEMA_TYPE_KEYS: Readonly<Record<string, string>> = {
-  overall: "overall",
+  charter: "charter",
   plan: "plan",
   "phase-spec": "phase-spec",
   "single-spec": "single-spec",
@@ -397,7 +409,7 @@ export const REQUIRED_GROUPS: Readonly<
     wave: ["--plan"],
     branch: ["--plan"],
     "phase-spec": ["--spec"],
-    overall: ["--spec"],
+    charter: ["--spec"],
     plan: ["--plan"],
     "single-spec": ["--spec"],
   },
@@ -405,7 +417,7 @@ export const REQUIRED_GROUPS: Readonly<
     wave: ["--plan"],
     branch: ["--reviews", "--plan"],
     "phase-spec": ["--spec"],
-    overall: ["--spec"],
+    charter: ["--spec"],
     plan: ["--plan"],
     "single-spec": ["--spec"],
   },

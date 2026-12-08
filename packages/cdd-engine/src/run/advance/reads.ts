@@ -1406,7 +1406,7 @@ export class AdvanceReads implements LifecycleReads {
       // The judged line's design-document anchor is the IDENTITY document's own path (the
       // same read the pipeline frontier names), never a link parsed out of the plan.
       specLink: frame.pipeline.specPath,
-      overallLink: frame.overall,
+      charterLink: frame.charter,
       baseBranch: this.#o.baseBranch(),
       briefPath,
       workspaceDir: this.#o.workspace.path,

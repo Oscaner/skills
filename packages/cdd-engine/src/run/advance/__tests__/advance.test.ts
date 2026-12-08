@@ -76,7 +76,12 @@ import { Refusal } from "../../gate/refusal.ts";
 import { type BoardOutcome, type BoardRow, Run, type RunOptions } from "../../index.ts";
 import { CarrierLine } from "../../ledger/carrier-line.ts";
 import { RoundIdentity } from "../../ledger/identity.ts";
-import { Ledger, type RoundLogTail, type RoundViolation } from "../../ledger/ledger.ts";
+import {
+  Ledger,
+  type RoundLogTail,
+  type RoundRecord,
+  type RoundViolation,
+} from "../../ledger/ledger.ts";
 import { ReviewedIdentity } from "../../ledger/reviewed.ts";
 import { DriftStation } from "../drift-station.ts";
 import { type DocFacts, Frame, type FrameFacts, type FrameRequest } from "../frame.ts";
@@ -116,7 +121,7 @@ const FIXED_NOW = 1_700_000_000_000;
 const SLUG = "p9";
 const PLAN_REL = "docs/kairos/plans/p9.md" as RepoPath;
 const SPEC_REL = "docs/kairos/specs/2026-01-01-p9.md" as RepoPath;
-const OVERALL_REL = "docs/kairos/overalls/2026-01-01-p9.md" as RepoPath;
+const CHARTER_REL = "docs/kairos/overalls/2026-01-01-p9.md" as RepoPath;
 
 /** The ending's ONE sentence, as the fixture's end-note read answers it (see the `reads`
  *  literal): the record's hard messages and the capsule's `reason:` cell both print it. */
@@ -182,7 +187,7 @@ const docFactsOf =
         slug: slugOf(text),
         docType:
           docType === "plan" ||
-          docType === "overall" ||
+          docType === "charter" ||
           docType === "phase-spec" ||
           docType === "single-spec"
             ? docType
@@ -376,6 +381,11 @@ const fixture = (
     readonly takeable?: boolean;
     readonly namesThisRound?: boolean;
     readonly reopenRequested?: boolean;
+    /** The charter's own seat rounds. Empty by default; a NON-EMPTY list is the fact that
+     *  separates the two reads a charter row could take — the seat's (the program's
+     *  workspace) from this node ledger's (which records nothing for that word), so a case
+     *  that scripts rounds here asserts WHICH seat the row was read from. */
+    readonly charterRounds?: readonly RoundRecord[];
   } = {},
 ): Fixture => {
   const repo = tempRepo();
@@ -631,13 +641,14 @@ const fixture = (
     stepReads: reads,
     briefName: () => "brief.md",
     host: () => "pi",
-    // The charter's seat: this fixture's overall document records no round, so the row it
-    // answers is the empty one (a charter's rounds live in the program's workspace).
+    // The charter's seat: the charter's rounds live in the PROGRAM's workspace. The list is
+    // scripted (empty by default) rather than fixed, because the board's charter row reading
+    // the seat instead of this node's ledger is exactly what a non-empty list proves.
     board: {
       docFacts: docFactsOf(repo),
       phases: async () => [],
       charterSeat: () => ({
-        rounds: [],
+        rounds: opts.charterRounds ?? [],
         carrierPathOf: () => "" as RepoPath,
         readText: () => null,
         observedArtifacts: () => [],
@@ -694,8 +705,8 @@ const oneTaskPlan = (
 ): void => {
   writeDoc(
     fx.repo,
-    OVERALL_REL,
-    { title: "charter", docType: "overall", slug: "program-1" },
+    CHARTER_REL,
+    { title: "charter", docType: "charter", slug: "program-1" },
     "# charter\n",
   );
   writeDoc(
@@ -754,7 +765,7 @@ describe("the scene assembly", () => {
     expect(first.slug).toBe(SLUG);
     expect(first.target).toEqual({ type: "wave", id: "1", plan: PLAN_REL });
     expect(first.pipeline.specType).toBe("phase-spec");
-    expect(first.overall).toBe(OVERALL_REL);
+    expect(first.charter).toBe(CHARTER_REL);
   });
 
   it("lands two spellings of one --plan on one slug", () => {
@@ -880,6 +891,36 @@ describe("the declared failures", () => {
     expect(board.facts.refusal).toEqual({ kind: "absent" });
     expect(board.rows[0]?.kind).toBe("in-flight");
     expect(board.rows[1]?.kind).toBe("next");
+  });
+
+  it("reads the charter row's rounds off the PROGRAM seat, not this node's ledger", async () => {
+    // The row a charter's rounds live on is the program's, and this node's ledger records no
+    // `charter` line at all — so the seat's list is the only source that can produce a round
+    // here. A board that fell back to the node ledger answers an empty row and this case goes
+    // red; the empty default the other cases carry cannot tell the two reads apart.
+    const seatRounds: readonly RoundRecord[] = [
+      {
+        op: "review",
+        cycle: 3,
+        attempt: 1,
+        dispatchBase: null,
+        verdict: { treeClean: true, targetAction: true },
+        violations: [],
+        carrierDigest: null,
+      },
+    ];
+    const fx = fixture({ charterRounds: seatRounds });
+    oneTaskPlan(fx);
+    const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
+    expect(board.kind).toBe("board");
+    if (board.kind !== "board") return;
+    const charterRow = board.rows.find(
+      (row): row is Extract<BoardRow, { kind: "doc" }> =>
+        row.kind === "doc" && row.line === "charter",
+    );
+    expect(charterRow?.rounds.map((round) => [round.op, round.cycle, round.attempt])).toEqual([
+      ["review", 3, 1],
+    ]);
   });
 
   it("answers a plan read failure and a closed line as values", async () => {
@@ -3784,7 +3825,7 @@ describe("the target table", () => {
     // The cells the rows declare, in the table's own vocabulary.
     expect(TargetFaces.reviewLeadOf("branch")).toBe("branch-review");
     expect(TargetFaces.reviewLeadOf("phase-spec")).toBe("review");
-    expect(TargetFaces.isDocShape("overall")).toBe(true);
+    expect(TargetFaces.isDocShape("charter")).toBe(true);
     expect(TargetFaces.isDocShape("wave")).toBe(false);
     expect(TargetFaces.isTaskGraph("wave")).toBe(true);
     expect(TargetFaces.isTaskGraph("branch")).toBe(false);

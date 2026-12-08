@@ -153,7 +153,7 @@ export const PATH_CELLS = {
     basis: "repo",
     anchor: "document",
   },
-  INPUT_OVERALL: {
+  INPUT_CHARTER: {
     producer: "the spec's `program:` link, or the judged charter",
     basis: "repo",
     anchor: "document",
@@ -237,7 +237,7 @@ export class DispatchValues {
             ? DispatchValues.#rel(scene, scene.planPath ?? "")
             : "",
       INPUT_SPEC: DispatchValues.#inputSpec(identity, scene, docPath),
-      INPUT_OVERALL: DispatchValues.#inputCharter(identity, scene, docPath),
+      INPUT_CHARTER: DispatchValues.#inputCharter(identity, scene, docPath),
       // The tree-review scope anchor — the two tree-review faces only.
       BASE_BRANCH:
         isReview && (identity.type === "branch" || identity.type === "wave")

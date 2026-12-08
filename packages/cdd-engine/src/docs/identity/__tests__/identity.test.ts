@@ -52,6 +52,7 @@ import {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
   type DocType,
+  RENAMED_TYPES,
   type RegistryElement,
 } from "../types.ts";
 
@@ -550,8 +551,13 @@ describe("the column-line locatability arm", () => {
  *  declaration sites against each other, so a rename applied to BOTH stays green. */
 const DEVIATIONS_ANCHOR = "Deviations columns";
 
-/** The retired header spellings — the words this row must never carry again. */
-const RETIRED_HEADER_WORDS = [/overall assumption/i, /overall updated/i];
+/** The retired header spellings — DERIVED from the record, never spelled here: the record is
+ *  the retired word's one hand-written home, so a second literal in this file would be the copy
+ *  that outlives the rename. The two suffixes are the header's own English words, not retired
+ *  ones. */
+const RETIRED_HEADER_WORDS: readonly RegExp[] = Object.keys(RENAMED_TYPES).map(
+  (word) => new RegExp(`${word} (assumption|updated)`, "i"),
+);
 
 describe("the conditional header row's presence predicate", () => {
   const phaseSpecElement = (): RegistryElement => {
@@ -588,6 +594,24 @@ describe("the conditional header row's presence predicate", () => {
     expect(declared.selector.walk).toBe("table");
     expect(predicate.test(header)).toBe(true);
     for (const word of RETIRED_HEADER_WORDS) expect(predicate.source).not.toMatch(word);
+  });
+
+  it("derives a pattern that still catches the old header, so a dead derivation cannot read green", () => {
+    // The derivation above is what keeps a retired word out of this file, so it is also what
+    // could fail silently: an empty record derives no pattern and every loop below passes
+    // vacuously. Both arms are built from the record, so neither spells the word either.
+    const retired = Object.keys(RENAMED_TYPES);
+    expect(RETIRED_HEADER_WORDS.length).toBe(retired.length);
+    for (const word of retired) {
+      const oldHeader = `${word} assumption | ${word} updated`;
+      expect(RETIRED_HEADER_WORDS.some((pattern) => pattern.test(oldHeader))).toBe(true);
+    }
+  });
+
+  it("does not catch the current header, so the derived pattern is not a blanket red", () => {
+    const current = Object.values(RENAMED_TYPES);
+    const header = current.map((word) => `${word} assumption | ${word} updated`).join(" · ");
+    for (const pattern of RETIRED_HEADER_WORDS) expect(pattern.test(header)).toBe(false);
   });
 });
 

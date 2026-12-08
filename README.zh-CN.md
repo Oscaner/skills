@@ -31,7 +31,7 @@
 
 ### 收敛纪律
 
-每条发现都带有严重级别——**blocker** 或 **warn**——以及一个 lens。**Review Convergence** 是唯一的收口规则：blocker 进入 `fix` 并重新评审；仅 warn 时以 `REVIEW_FIX` 收敛；零发现直接关闭。同一条规则关闭 wave、branch、phase-spec、overall、plan 与 single-spec 评审，因此没有任何一个面可以自造停止条件。
+每条发现都带有严重级别——**blocker** 或 **warn**——以及一个 lens。**Review Convergence** 是唯一的收口规则：blocker 进入 `fix` 并重新评审；仅 warn 时以 `REVIEW_FIX` 收敛；零发现直接关闭。同一条规则关闭 wave、branch、phase-spec、charter、plan 与 single-spec 评审，因此没有任何一个面可以自造停止条件。
 
 ## 这是什么
 
@@ -47,13 +47,13 @@
 
 | 阶段 | 编排器 | 交付给你什么 |
 |---|---|---|
-| 设计 | `cdd-design` | 设计对话，并落到一种 spec 形态——single-spec、phase-spec 或 overall charter |
+| 设计 | `cdd-design` | 设计对话，并落到一种 spec 形态——single-spec、phase-spec 或程序章程 |
 | 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec |
 | 计划 | `cdd-plan` | 任务波次——每波至多三个任务，这是引擎强制执行而非绕开的限制 |
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-docs-review` 是被派发的，而不在链条上：每一种文档面——phase-spec、single-spec、plan、overall——都按引擎的 `TargetType` 派发行解析到它，于是一套程序评审链条产出的 spec、计划与 charter。
+`cdd-docs-review` 是被派发的，而不在链条上：每一种文档面——phase-spec、single-spec、plan、charter——都按引擎的 `TargetType` 派发行解析到它，于是一套程序评审链条产出的 spec、计划与 charter。
 
 ### 一轮如何被判定
 
@@ -76,6 +76,8 @@
 |------|------|
 | **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。六个 `cdd-*` 技能及 CDD 引擎 |
 | **mattpocock-skills** | 上游——[mattpocock/skills](https://github.com/mattpocock/skills)。精准工具：`grilling`、`tdd` |
+
+第一方的两个包是一次发布：`@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 须在同一批次内升级到同一版本，写明这条约束的安装说明见 [kairos 安装一节](packages/kairos/README.md#installation)。
 
 上游版本遵循各自的发布节奏——`cdd init` 安装各发布方当前发布的版本。
 

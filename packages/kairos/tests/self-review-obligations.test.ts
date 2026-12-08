@@ -737,6 +737,14 @@ describe("P53 — severity stays with the procedure, the lens set with the branc
       expect(new SeveritySplit(segments, lens).branchPointers()).toEqual(["dispatch"]);
     }
   });
+
+  it("the `carry` node states that a finding names its class, not one instance", () => {
+    // A landing pin, not a word anywhere in the file: `carry` is the node a dispatched round
+    // writes its findings from, and the same sentence moved to a neighbouring node would leave
+    // that node free to cite one instance it never swept. The severity arm above reads the
+    // node's calibration clause, so a move does not turn it red — this arm does.
+    expect(nodeOf(text, "carry")).toContain("A finding names its class");
+  });
 });
 
 describe("P53 — every document type ships its branch file, and the reading node names it", () => {

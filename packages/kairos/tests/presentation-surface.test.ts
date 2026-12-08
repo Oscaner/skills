@@ -34,6 +34,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { HOSTS, type HostId } from "../../cdd-engine/src/env/process/host.ts";
 import { CLI_COMMANDS } from "../../cdd-engine/src/surface/commands/declare.ts";
+import { EXPECTED } from "./helpers.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..", "..");
@@ -286,7 +287,7 @@ test("P4.1 behavior: kairos README skill inventory equals the shipped skills (di
     expect(picked, `SKILL.md in ${d} missing a name: front-matter field`).toBeTruthy();
     return picked![1].trim();
   });
-  expect(dirs.length, "must be exactly the shipped 6 skills").toBe(6);
+  expect(dirs.length, "must be exactly the shipped 6 skills").toBe(EXPECTED);
   expect(dirs, "skill directory name must equal its SKILL.md front-matter name:").toEqual(names);
   for (const n of names) {
     expect(n, `every shipped skill must be a cdd-* family name: ${n}`).toMatch(/^cdd-/);
@@ -296,8 +297,23 @@ test("P4.1 behavior: kairos README skill inventory equals the shipped skills (di
   const table = md.slice(md.indexOf("## Skills"), md.indexOf("## Installation"));
   expect(md.includes("## Skills"), "kairos README Skills section missing").toBeTruthy();
   const rows = [...table.matchAll(/^\|\s*`([a-z-]+)`\s*\|/gm)].map((m) => m[1]).sort();
-  expect(rows.length, "skill table must carry exactly the shipped 6 skills").toBe(6);
+  expect(rows.length, "skill table must carry exactly the shipped 6 skills").toBe(EXPECTED);
   expect(rows, "README skill table rows drift from the shipped skills").toEqual(dirs);
+});
+
+// The shipped skill count is DERIVED, never typed — both `toBe` arguments above read
+// `helpers.ts#EXPECTED`, the roster's cardinality. A value comparison cannot see this: once
+// the directory scan and a literal agree, the literal passes every value arm while the count
+// silently stopped tracking the roster. So this arm reads the source shape instead.
+test("the shipped skill count is read from the roster, never typed (the source-shape arm)", () => {
+  const source = readFileSync(fileURLToPath(import.meta.url), "utf8");
+  const args = [...source.matchAll(/expect\((?:dirs|rows)\.length,[^)]*\)\.toBe\(([^)]+)\)/g)].map(
+    (match) => match[1]?.trim() ?? "",
+  );
+  expect(args.length, "the two shipped-count assertions were not both found in this file").toBe(2);
+  for (const arg of args) {
+    expect(arg, `a shipped-count assertion is typed, not derived: ${arg}`).toBe("EXPECTED");
+  }
 });
 
 // The P20 CLI-surface gates — three surfaces, both languages. Each is driven by a table of

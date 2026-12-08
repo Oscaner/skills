@@ -36,10 +36,10 @@ import { isLegalSlug } from "./docs/identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./docs/identity/types.ts";
 import {
   type ChainPhase,
+  type CharterParsed,
   Documents,
   docTypeParsers,
   MarkdownTree,
-  type OverallParsed,
 } from "./docs/index.ts";
 import { ClosedDocument } from "./docs/judging/closure.ts";
 import { TaskGraph } from "./docs/judging/task-graph.ts";
@@ -333,7 +333,7 @@ export class Boot {
     const board: BoardReads = {
       docFacts: (target) => Boot.docFactsOf(reads.readRepo, target),
       phases: async (charterSlug) => Boot.phaseBoards(env, reads, charterSlug),
-      // The charter's own seat: its `overall` row is recorded in the PROGRAM's workspace,
+      // The charter's own seat: its `charter` row is recorded in the PROGRAM's workspace,
       // never the phase's, so a node board reads that one line from there.
       charterSeat: (charterSlug) => Boot.seatOf(env, charterSlug),
       charterPhases: (charterSlug) => Boot.charterReadsOf(reads, charterSlug),
@@ -398,7 +398,7 @@ export class Boot {
   }
 
   /** One workspace's fact ledger — the ONE construction site of a seat's ledger, so the
-   *  phase graph and a charter's `overall` row read their records through the same
+   *  phase graph and the charter row read their records through the same
    *  collaborators (the reserve set, the file listing, the artifact index). */
   static ledgerAt(env: Env, slug: string, artifacts: Artifacts): Ledger {
     const workspace = env.workspace.at(slug);
@@ -411,7 +411,7 @@ export class Boot {
     });
   }
 
-  /** The charter's own seat — the `overall` row as the program's workspace records it: the
+  /** The charter's own seat — the `charter` row as the program's workspace records it: the
    *  rounds, their carrier paths and the carrier bytes, all on that workspace's basis. ONE
    *  construction (the seat's ledger), so the row and its carriers never come from two
    *  readings of one document. */
@@ -423,15 +423,15 @@ export class Boot {
     // same object — see `Boot#phaseRun` for the node's own.
     const ledger = Boot.ledgerAt(env, charterSlug, new Artifacts());
     return {
-      rounds: ledger.rounds("overall"),
-      carrierPathOf: (record) => ledger.carrierPathOf("overall", "overall", record),
+      rounds: ledger.rounds("charter"),
+      carrierPathOf: (record) => ledger.carrierPathOf("charter", "charter", record),
       readText: (target) => {
         const read = workspace.readText(target);
         return read.kind === "text" ? read.value : null;
       },
-      // The seat's own inventory scope: the charter's `overall` line and nothing else — the
+      // The seat's own inventory scope: the `charter` line and nothing else — the
       // program's workspace records no other line this tree reads.
-      observedArtifacts: () => ledger.observedArtifacts(["overall"]),
+      observedArtifacts: () => ledger.observedArtifacts(["charter"]),
     };
   }
 
@@ -439,7 +439,7 @@ export class Boot {
   static worldOf(env: Env, readRepo: (rel: string) => string | null): DocWorld {
     return new DocWorld({
       docs: {
-        overalls: env.paths.docs.at("overalls"),
+        charters: env.paths.docs.at("charters"),
         specs: env.paths.docs.at("specs"),
         plans: env.paths.docs.at("plans"),
       },
@@ -621,8 +621,8 @@ export class Boot {
     };
   }
 
-  /** One charter's `## Phase inventory` table, read through the registry's own overall parser —
-   *  the tree holds no second table grammar. `readable` is the SAME gate `OverallParser`
+  /** One charter's `## Phase inventory` table, read through the registry's own charter parser —
+   *  the tree holds no second table grammar. `readable` is the SAME gate `CharterParser`
    *  applies to its rows (a table with no `phase` column answers none); the difference between
    *  "no row registered" and "the table did not read" is the whole reason this read exists. */
   static registrationOf(text: string | null): {
@@ -639,7 +639,7 @@ export class Boot {
     } catch {
       return { rows: [], readable: false };
     }
-    const parsed = docTypeParsers.overall.parse(MarkdownTree.parse(body), head) as OverallParsed;
+    const parsed = docTypeParsers.charter.parse(MarkdownTree.parse(body), head) as CharterParsed;
     const header = parsed.tables["Phase inventory"].headerRow;
     const readable = (header ?? []).some((cell) => cell.trim().toLowerCase() === "phase");
     if (!readable) return { rows: [], readable: false };

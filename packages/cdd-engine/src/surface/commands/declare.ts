@@ -76,7 +76,7 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     flag: "--spec",
     type: "path",
     values: [],
-    help: "the document under review — a phase-spec, an overall charter or a single-spec",
+    help: "the document under review — a phase-spec, a charter or a single-spec",
   },
   reviews: {
     flag: "--reviews",
@@ -173,10 +173,8 @@ export interface ShapeRule {
 export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> = {
   enum: {
     parse(raw, row) {
-      if (!row.values.includes(raw)) {
-        throw new InvalidArgumentValue(`must be one of ${row.values.join(" | ")}`);
-      }
-      return raw;
+      if (row.values.includes(raw)) return raw;
+      throw new InvalidArgumentValue(`must be one of ${row.values.join(" | ")}`);
     },
   },
   "int-list": {
@@ -272,7 +270,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   },
   {
     name: "review",
-    description: "run a review — wave | branch | phase-spec | overall | plan | single-spec",
+    description: "run a review — wave | branch | phase-spec | charter | plan | single-spec",
     scope: "dispatch",
     example: "cdd review --type phase-spec --spec <path>",
     keys: [
@@ -285,7 +283,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   },
   {
     name: "fix",
-    description: "fix review findings — wave | branch | phase-spec | overall | plan | single-spec",
+    description: "fix review findings — wave | branch | phase-spec | charter | plan | single-spec",
     scope: "dispatch",
     example: "cdd fix --type wave --tasks 1 --reviews .kairos/cdd/<slug>/tasks-1-review-1.json",
     keys: [
@@ -340,7 +338,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   {
     name: "board",
     description:
-      "render the progress board from a --plan or --spec entry (overall/phase-spec/single-spec/plan/wave/branch)",
+      "render the progress board from a --plan or --spec entry (charter/phase-spec/single-spec/plan/wave/branch)",
     scope: "pure",
     example: "cdd board --plan <path>",
     keys: [{ key: "plan" }, { key: "spec" }, { key: "detail" }],
@@ -373,7 +371,7 @@ export const SCOPE_ROWS: readonly ScopeRow[] = CLI_COMMANDS.filter(
 /** The schema `<type>` vocabulary — the `get` leaf's ONE table: the primary document keys
  *  plus the legacy `phaseSpec` alias normalized to the kebab spelling. */
 export const SCHEMA_TYPE_KEYS: Readonly<Record<string, string>> = {
-  overall: "overall",
+  charter: "charter",
   plan: "plan",
   "phase-spec": "phase-spec",
   "single-spec": "single-spec",
@@ -397,7 +395,7 @@ export const REQUIRED_GROUPS: Readonly<
     wave: ["--plan"],
     branch: ["--plan"],
     "phase-spec": ["--spec"],
-    overall: ["--spec"],
+    charter: ["--spec"],
     plan: ["--plan"],
     "single-spec": ["--spec"],
   },
@@ -405,7 +403,7 @@ export const REQUIRED_GROUPS: Readonly<
     wave: ["--plan"],
     branch: ["--reviews", "--plan"],
     "phase-spec": ["--spec"],
-    overall: ["--spec"],
+    charter: ["--spec"],
     plan: ["--plan"],
     "single-spec": ["--spec"],
   },

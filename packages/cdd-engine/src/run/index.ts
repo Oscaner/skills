@@ -532,7 +532,7 @@ export interface BoardPhase {
 }
 
 /** One document line's own SEAT — the workspace its records and its carriers live in. A
- *  phase's own document rows are recorded in the phase's workspace; a CHARTER's `overall`
+ *  phase's own document rows are recorded in the phase's workspace; a CHARTER's `charter`
  *  row is recorded in the program's, so a node board reads that one line from there (the
  *  row, its notes and its findings come from one seat, never a records-from-here /
  *  carriers-from-there split). */
@@ -561,7 +561,7 @@ export interface BoardReads {
    *  identity cells the pairing key reads. The read is asynchronous because a phase's board
    *  reads that phase's occupancy — the same one read every other board entry takes. */
   readonly phases: (charterSlug: string) => Promise<readonly BoardPhaseEntry[]>;
-  /** The charter's own seat — where its `overall` row's rounds and carriers live. */
+  /** The charter's own seat — where its `charter` row's rounds and carriers live. */
   readonly charterSeat: (charterSlug: string) => DocSeat;
   /** The charter's registration read — the `## Phase inventory` rows and the two facts that
    *  qualify every absence reading (whether the table read, whether the index is complete).
@@ -1129,7 +1129,7 @@ export class Run {
   }
 
   /** The board's artifact inventory — the row set bound to the seats it belongs to: the
-   *  FIRST document row (the `overall` line, whatever word a legacy ledger keyed it under) to
+   *  FIRST document row (the `charter` line, whatever word a legacy ledger keyed it under) to
    *  the program's seat, every other row to this node's. A charter row read off the node's
    *  workspace reports files nobody wrote there, and a node row read off the program's misses
    *  the ones that were. The two seats are told apart by POSITION because the board prints one
@@ -1174,7 +1174,7 @@ export class Run {
     readonly phases: readonly BoardPhase[];
     readonly registration: BoardRegistration | null;
   }> {
-    if (scene.type !== "overall" || this.#board === null) return NODE_CHARTER;
+    if (scene.type !== "charter" || this.#board === null) return NODE_CHARTER;
     const entries = await this.#board.phases(scene.slug);
     const charter = this.#board.charterPhases(scene.slug);
     const phases: BoardPhase[] = [];
@@ -1421,9 +1421,9 @@ export class Run {
     for (const line of Run.#docLinesOf(scene)) {
       // A CHARTER's row is recorded in the program's workspace, not this node's: the seat
       // answers the row's rounds AND its carriers, so the tokens describe the program's own
-      // history instead of the node's (`overall` never has a row here). Any other document
+      // history instead of the node's (`charter` never has a row here). Any other document
       // line is the node's own.
-      const seat = line.word === "overall" ? this.#charterSeatOf(line.doc) : null;
+      const seat = line.word === "charter" ? this.#charterSeatOf(line.doc) : null;
       rows.push({
         kind: "doc",
         line: line.word,
@@ -1489,7 +1489,7 @@ export class Run {
   }
 
   /** The charter's seat when the board was wired with one — read off the charter document's
-   *  own declared slug (the overall row's document IS the key), null when the document
+   *  own declared slug (the charter row's document IS the key), null when the document
    *  declares none or the seat read is unwired. */
   #charterSeatOf(doc: string | null): DocSeat | null {
     const board = this.#board;
@@ -1504,7 +1504,7 @@ export class Run {
   #roundsOfSeat(seat: DocSeat): readonly BoardRound[] {
     const carriers = new BoardCarriers({
       records: seat.rounds,
-      line: "overall",
+      line: "charter",
       pathOf: (record) => seat.carrierPathOf(record),
       text: (target) => seat.readText(target),
     });
@@ -1626,8 +1626,8 @@ export class Run {
   ): readonly { readonly word: string; readonly doc: string | null }[] {
     return [
       {
-        word: "overall",
-        doc: scene.type === "overall" ? scene.doc : scene.overall,
+        word: "charter",
+        doc: scene.type === "charter" ? scene.doc : scene.charter,
       },
       { word: scene.pipeline.specType ?? "phase-spec", doc: scene.pipeline.specPath },
       { word: "plan", doc: scene.pipeline.planPath },

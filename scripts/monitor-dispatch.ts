@@ -61,6 +61,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PATH_CELLS as ENGINE_PATH_CELLS } from "../packages/cdd-engine/src/run/dispatch/values.ts";
 import {
   ArtifactIdentity,
   type ArtifactKind,
@@ -146,8 +147,16 @@ const ARTIFACT_CELLS: Readonly<Record<string, ArtifactKind>> = {
 };
 
 /** The path cells whose value must name a file the workspace really holds. The brief is
- *  declared `written: "engine"` (the engine lands it), so it is a scenario hole instead. */
-const PATH_CELLS: readonly string[] = ["INPUT_PLAN", "INPUT_SPEC", "INPUT_OVERALL"];
+ *  declared `written: "engine"` (the engine lands it), so it is a scenario hole instead.
+ *  MEMBERSHIP IS NOT DECLARED HERE: the engine's own path roster is the one declaration, and
+ *  this read face takes the cells anchored to a document root — the ones the dispatch hands a
+ *  path the child must find on disk. The other anchors are out of this face by declaration:
+ *  `workspace` names the round's own directory and the files the engine lands there (the brief
+ *  among them, which is a scenario hole), and `caller` is a coordinate the caller declared. A
+ *  hand-written second list here would be the copy that drifts. */
+const PATH_CELLS: readonly string[] = Object.entries(ENGINE_PATH_CELLS)
+  .filter(([, cell]) => cell.anchor === "document")
+  .map(([name]) => name);
 
 /** The two spellings of the workspace directory a dispatch carries. */
 const WORKSPACE_CELLS: readonly string[] = ["WORKSPACE_DIR", "WORKSPACE_ID"];

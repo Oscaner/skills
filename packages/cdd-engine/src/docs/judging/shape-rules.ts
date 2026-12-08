@@ -52,7 +52,7 @@ const FILE_EXTENSIONS: ReadonlySet<string> = new Set([
 // biome-ignore lint/complexity/noStaticOnlyClass: the path grammar is a declared static vocabulary set — the repo's zero-bare-function discipline admits no standalone predicates.
 export class PathShape {
   /** The placeholder metacharacters — a token carrying one is a PATTERN, and a pattern
-   *  names no coordinate: `*-overall.md` names a family, `<slug>-design.md` names a rule
+   *  names no coordinate: `*-charter.md` names a family, `<slug>-design.md` names a rule
    *  for deriving a path. Neither is a location a reader can follow. */
   static isPattern(token: string): boolean {
     return /[*<>{}|\s]/.test(token);
@@ -77,8 +77,8 @@ export class PathShape {
     if (groups === undefined) return null;
     const file = groups.file;
     // A leading-dot or leading-dash token with no separator names a SUFFIX
-    // (`.rulings.md` · `-overall.md` · `-report.md`): it is a word about names, not a name. A
-    // prefixed PATH (`.github/workflows/x.yml`, `docs/kairos/specs/<slug>-overall.md`)
+    // (`.rulings.md` · `-charter.md` · `-report.md`): it is a word about names, not a name. A
+    // prefixed PATH (`.github/workflows/x.yml`, `docs/kairos/charters/<slug>-charter.md`)
     // still carries its separator and stays a coordinate.
     if ((file.startsWith(".") || file.startsWith("-")) && !file.includes("/")) return null;
     // `#` is a member separator, never a byte of a tree path: the member face judges

@@ -228,7 +228,7 @@ export interface FrameScene {
   readonly program: string | null;
   /** The parent charter's coordinate, when the `program:` resolved to exactly one
    *  document. */
-  readonly overall: string | null;
+  readonly charter: string | null;
   /** The pipeline frontier's four declared cells. */
   readonly pipeline: PipelineInput;
   /** The phase's workspace directory and id — the dispatch's own coordinates. */
@@ -380,7 +380,7 @@ export class Frame {
       tasks: taskIds.ids,
       target,
       program: identity.program,
-      overall: identity.overall,
+      charter: identity.charter,
       identity: this.#lines.walk.identityOf({
         type: request.type,
         doc,
@@ -542,7 +542,7 @@ export class Frame {
     doc: string | null;
     docType: TargetType | null;
     program: string | null;
-    overall: string | null;
+    charter: string | null;
   } {
     const entry = index.lookup(slug);
     const rels = entry.kind === "unique" ? [entry.rel] : entry.kind === "invalid" ? entry.rels : [];
@@ -553,10 +553,10 @@ export class Frame {
         doc: rel,
         docType: facts.docType,
         program: facts.program,
-        overall: this.#charterOf(facts.program, index),
+        charter: this.#charterOf(facts.program, index),
       };
     }
-    return { doc: null, docType: null, program: null, overall: null };
+    return { doc: null, docType: null, program: null, charter: null };
   }
 
   /** The parent charter's coordinate, resolved by the slug the `program:` names — the

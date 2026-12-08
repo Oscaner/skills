@@ -89,8 +89,8 @@ const frameOf = (over: Partial<FrameFacts> = {}): FrameFacts => ({
   type: "wave",
   slug: SLUG,
   key: "wave:16,20",
-  doc: "docs/kairos/plans/2026-11-25-engine-doc-tooling-p39.md",
-  planPath: "docs/kairos/plans/2026-11-25-engine-doc-tooling-p39.md",
+  doc: "docs/kairos/plans/2026-01-01-demo-p39.md",
+  planPath: "docs/kairos/plans/2026-01-01-demo-p39.md",
   planText: "",
   graph: null,
   emptyFileTasks: new Set<number>(),
@@ -98,15 +98,15 @@ const frameOf = (over: Partial<FrameFacts> = {}): FrameFacts => ({
   target: {
     type: "wave",
     id: "16,20",
-    plan: "docs/kairos/plans/2026-11-25-engine-doc-tooling-p39.md",
+    plan: "docs/kairos/plans/2026-01-01-demo-p39.md",
   },
   identity: { key: "wave", doc: null },
   program: null,
-  overall: null,
+  charter: null,
   pipeline: {
     specType: "phase-spec",
-    specPath: "docs/kairos/specs/2026-11-25-engine-doc-tooling-p39-design.md",
-    planPath: "docs/kairos/plans/2026-11-25-engine-doc-tooling-p39.md",
+    specPath: "docs/kairos/specs/2026-01-01-demo-p39-design.md",
+    planPath: "docs/kairos/plans/2026-01-01-demo-p39.md",
     graph: null,
   },
   workspace: { dir: `.kairos/cdd/${SLUG}`, id: SLUG },
@@ -425,7 +425,7 @@ describe("the round-context zone", () => {
     // The four-family enumeration retired with the narrowed document line. The fragment is the
     // tree's own bytes: a shell that still listed the families would authorise a work round to
     // write a document, which is exactly the authority the value no longer grants.
-    const fragment = "the phase-spec, single-spec, overall charter and plan families";
+    const fragment = "the phase-spec, single-spec, charter and plan families";
     const capabilityOf = (mode: WorkModeRowKey): string =>
       TEMPLATE_PROMPT.modes[mode].shell.find((line) => line.startsWith("**Capability —")) ?? "";
     const lines = WORK_MODES.map(capabilityOf);
@@ -563,7 +563,7 @@ describe("the skill ref", () => {
     }
     // The four document faces resolve the document review's row, so each carries THAT ref's
     // prefix — the same rule the node faces get, read through the same table.
-    for (const type of ["phase-spec", "plan", "overall", "single-spec"] as const) {
+    for (const type of ["phase-spec", "plan", "charter", "single-spec"] as const) {
       const values = valuesOf({ ROLE: "review", TARGET_TYPE: type });
       for (const host of HOST_IDS) {
         const frame = frameFor(

@@ -190,7 +190,7 @@
       "col": 1,
       "type": "backend",
       "label": "cdd-spec-writer",
-      "sublabel": "single-spec · phase-spec · overall",
+      "sublabel": "single-spec · phase-spec · charter",
       "sources": [
         {
           "path": "packages/kairos/skills/cdd-spec-writer/SKILL.md",
@@ -550,7 +550,7 @@
       "dot": "amber",
       "title": "一套目标词汇",
       "items": [
-        "--type 收的是产物自己声明的形状：phase-spec · overall · plan · single-spec · wave · branch",
+        "--type 收的是产物自己声明的形状：phase-spec · charter · plan · single-spec · wave · branch",
         "旧写法 --type spec 已退役，枚举会直接拒绝它",
         "doc-contract 门禁按文档声明的 doc-type: 判定形状，而不是按命令的 --type"
       ]

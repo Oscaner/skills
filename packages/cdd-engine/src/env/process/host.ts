@@ -88,7 +88,7 @@ export interface HostRow {
  *  vocabulary and missing from the table), never "two tables exist". The order here is the
  *  review band's reading order, which is NOT the identity vocabulary's canonical order; nobody
  *  outside this file keys off either name. */
-const SLOT_WORDS = ["phase-spec", "single-spec", "plan", "overall", "wave", "branch"] as const;
+const SLOT_WORDS = ["phase-spec", "single-spec", "plan", "charter", "wave", "branch"] as const;
 
 /** One dispatch slot word — the key domain of both dispatch-table faces, module-local like the
  *  tuple it derives from. */
@@ -185,7 +185,7 @@ export const DISPATCH = {
     "phase-spec": { ref: "kairos:cdd-docs-review" },
     "single-spec": { ref: "kairos:cdd-docs-review" },
     plan: { ref: "kairos:cdd-docs-review" },
-    overall: { ref: "kairos:cdd-docs-review" },
+    charter: { ref: "kairos:cdd-docs-review" },
   },
   fix: {
     wave: { kind: "ref", ref: "mattpocock-skills:diagnosing-bugs" },
@@ -193,7 +193,7 @@ export const DISPATCH = {
     "phase-spec": { kind: "none" },
     "single-spec": { kind: "none" },
     plan: { kind: "none" },
-    overall: { kind: "none" },
+    charter: { kind: "none" },
   },
 } as const satisfies DispatchTable;
 

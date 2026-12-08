@@ -43,10 +43,10 @@ export type TextWriter = (target: RepoPath, text: string) => TextWriteOutcome;
 /** The placeholder scalars of the front-matter slug-reference keys — the phase-spec
  *  `program:` head key renders a `<…>`-shaped value that rides the judge's
  *  placeholder-exemption chain, never a `:::fill` (a fill in a link slot is a guaranteed
- *  finding). Its inner shape is the SLUG of the parent overall document, which is exactly the
+ *  finding). Its inner shape is the SLUG of the parent charter document, which is exactly the
  *  form the consumer must fill. */
 const FRONT_MATTER_LINKS: Record<string, string> = {
-  program: "<overall-slug>",
+  program: "<charter-slug>",
 };
 
 /** The generator truths of the pattern-typed body slots — hand-pinned legal literals
@@ -123,8 +123,8 @@ export class SkeletonAssembler {
    *  skeleton. */
   #composeType(skeleton: DocSkeleton, probe: Set<string>): string[] {
     switch (skeleton.docType) {
-      case "overall":
-        return this.#renderOverall(skeleton, probe);
+      case "charter":
+        return this.#renderCharter(skeleton, probe);
       case "plan":
         return this.#renderPlan(skeleton, probe);
       case "phase-spec":
@@ -160,9 +160,9 @@ export class SkeletonAssembler {
   // the per-type compositions — the document's section sequence
   // -------------------------------------------------------------------------
 
-  /** The overall skeleton: the head, the table sections, the charter facets, the decision
+  /** The charter skeleton: the head, the table sections, the charter facets, the decision
    *  index, the Form-A constraints surface and the change history. */
-  #renderOverall(skeleton: DocSkeleton, probe: Set<string>): string[] {
+  #renderCharter(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];
     this.#pushFrontmatter(skeleton, lines);
     lines.push(...this.#section("## Document scope", [":::fill document-scope"], probe));

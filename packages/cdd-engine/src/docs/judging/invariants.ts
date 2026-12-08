@@ -44,8 +44,8 @@ import type { MarkdownTree } from "../grammar/markdown-tree.ts";
 import type { TaskBlock } from "../grammar/types.ts";
 import type {
   ChainLink,
+  CharterParsed,
   DesignGroup,
-  OverallParsed,
   ParsedDoc,
   ParsedTable,
   SectionBlock,
@@ -199,8 +199,8 @@ export interface LedgerRule {
 // the abstract strategy base
 // ---------------------------------------------------------------------------
 
-/** The table section heading anchors of the overall the hollow rule reads. */
-const OVERALL_TABLE_NAMES = [
+/** The table section heading anchors of the charter the hollow rule reads. */
+const CHARTER_TABLE_NAMES = [
   "Issue inventory",
   "Phase inventory",
   "Decision index",
@@ -352,15 +352,15 @@ export abstract class Invariant {
       .filter((version) => version !== null) as readonly string[];
   }
 
-  /** The overall's table section heading anchors (registry-declared). */
-  protected overallTableHeadings(ctx: JudgeContext): readonly string[] {
-    if (ctx.docKey !== "overall") return [];
-    return ctx.registries.overall.elements
+  /** The charter's table section heading anchors (registry-declared). */
+  protected charterTableHeadings(ctx: JudgeContext): readonly string[] {
+    if (ctx.docKey !== "charter") return [];
+    return ctx.registries.charter.elements
       .filter(
         (element) =>
           element.home === "section" &&
           element.anchor.startsWith("## ") &&
-          OVERALL_TABLE_NAMES.some((name) => element.anchor.includes(name)),
+          CHARTER_TABLE_NAMES.some((name) => element.anchor.includes(name)),
       )
       .map((element) => element.anchor);
   }
@@ -387,7 +387,7 @@ export abstract class Invariant {
    *  whose single link is both the row's identity and its record address. Empty when the
    *  document carries no index. */
   protected decisionMarkerCells(ctx: JudgeContext): readonly string[] {
-    const data = this.record(ctx, "overall");
+    const data = this.record(ctx, "charter");
     if (data === null) return [];
     return data.tables["Decision index"].rows.map((row) => row[0] ?? "");
   }
@@ -764,7 +764,7 @@ export const PHASE_INVENTORY_COLUMNS = [
  *  header must equal, and the labels its findings carry. */
 interface TableShape {
   /** The parsed-table key this shape judges. */
-  readonly table: keyof OverallParsed["tables"];
+  readonly table: keyof CharterParsed["tables"];
   /** The declared column set, in column order. */
   readonly columns: readonly string[];
   /** The table's name as the finding prose spells it (`Decision-index`). */
@@ -780,7 +780,7 @@ interface TableShape {
  *  dropped or hard-wrapped cell), and a header that does not carry the declared column set byte
  *  for byte (a renamed or reordered column silently redefines every row).
  *
- *  The header arm is what makes a NAME-KEYED cell read safe. `OverallParser.#phaseRows` takes
+ *  The header arm is what makes a NAME-KEYED cell read safe. `CharterParser.#phaseRows` takes
  *  the `Record` and `Dependency` cells by header name, so a header that kept the migration-era
  *  names would resolve neither: the two faces reading those cells would judge nothing while
  *  the contract reported zero findings. A lookup by name is only safe when the name is itself
@@ -791,7 +791,7 @@ abstract class TableShapeInvariant extends Invariant {
   protected abstract readonly shape: TableShape;
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "overall");
+    const data = this.record(ctx, "charter");
     if (data === null) return [];
     const table = data.tables[this.shape.table];
     // The parse record's empty table carries no heading: the section is absent, not broken.
@@ -984,12 +984,12 @@ export class TaskIdUniqueInvariant extends Invariant {
   }
 }
 
-/** phase-id-unique — every Phase-inventory phase id registers exactly once (overall). */
+/** phase-id-unique — every Phase-inventory phase id registers exactly once (charter). */
 export class PhaseIdUniqueInvariant extends Invariant {
   readonly name = "phase-id-unique";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "overall");
+    const data = this.record(ctx, "charter");
     if (data === null) return [];
     const findings: FindingDraft[] = [];
     const seenPhases = new Set<string>();
@@ -1142,14 +1142,14 @@ export class CrosslinkInvariant extends Invariant {
   readonly name = "crosslink";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey === "overall") return this.#overallCrosslinks(ctx);
+    if (ctx.docKey === "charter") return this.#charterCrosslinks(ctx);
     if (ctx.docKey === "plan") return this.#planCrosslinks(ctx);
     return [];
   }
 
-  /** The overall's in-doc reference surfaces: issue rows + dependency cells. */
-  #overallCrosslinks(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "overall");
+  /** The charter's in-doc reference surfaces: issue rows + dependency cells. */
+  #charterCrosslinks(ctx: JudgeContext): FindingDraft[] {
+    const data = this.record(ctx, "charter");
     if (data === null) return [];
     const findings: FindingDraft[] = [];
     const ids = new Set(data.chain.phases.map((phase) => phase.id.toLowerCase()));
@@ -1399,7 +1399,7 @@ export class DependencyCellGrammarInvariant extends Invariant {
   readonly name = "dependency-cell-grammar";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "overall");
+    const data = this.record(ctx, "charter");
     if (data === null) return [];
     const findings: FindingDraft[] = [];
     for (const phase of data.chain.phases) {
@@ -1587,11 +1587,11 @@ export class HollowInvariant extends Invariant {
     return [...this.#tableHollow(ctx), ...this.#taskHollow(ctx), ...this.#designHollow(ctx)];
   }
 
-  /** The overall's table sections: one that is present with zero data rows is hollow. */
+  /** The charter's table sections: one that is present with zero data rows is hollow. */
   #tableHollow(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey !== "overall") return [];
+    if (ctx.docKey !== "charter") return [];
     const findings: FindingDraft[] = [];
-    for (const anchor of this.overallTableHeadings(ctx)) {
+    for (const anchor of this.charterTableHeadings(ctx)) {
       const [section] = this.occurrenceNodes(ctx, anchor);
       if (section === undefined) continue;
       const table = ctx.selector.tableUnder(section.text);
@@ -1691,7 +1691,7 @@ export class ListMarkerInvariant extends Invariant {
 // ---------------------------------------------------------------------------
 
 /** The chain-link target shape contract (D2, shape judged at the boundary): a link target
- *  must be a BARE relative path (the repo-root form `docs/kairos/overalls/…-overall.md` or a
+ *  must be a BARE relative path (the repo-root form `docs/kairos/charters/…-charter.md` or a
  *  doc-relative file name) — never a markdown-link shell (`[label](path)`), a URL or a
  *  collation token (whitespace / parens / angle brackets). The ONE expression of the shape
  *  rule: `of()` yields either the accepted (trimmed) target or the reason the shape is
@@ -1722,7 +1722,7 @@ export class LinkTargetShape {
     if (trimmed.startsWith("/") || /[\s()[\]<>]|:\/\//.test(trimmed)) {
       return new LinkTargetShape(
         null,
-        "the value must be a bare relative path (e.g. `docs/kairos/overalls/…-overall.md` or `xxx-overall.md`), not an absolute path, a markdown link or a URL",
+        "the value must be a bare relative path (e.g. `docs/kairos/charters/…-charter.md` or `xxx-charter.md`), not an absolute path, a markdown link or a URL",
       );
     }
     return new LinkTargetShape(trimmed, null);
@@ -1780,7 +1780,7 @@ export class FileExistenceInvariant extends Invariant {
    *  retired path keys) never appear here: a slug reference is not a path. */
   protected chainLinks(ctx: JudgeContext): readonly ChainLinkEntry[] {
     const links: ChainLinkEntry[] = [];
-    const data = this.record(ctx, "overall");
+    const data = this.record(ctx, "charter");
     if (data === null) return links;
     for (const phase of data.chain.phases) {
       for (const link of this.linksOnLine(phase.designCell)) {
@@ -1887,7 +1887,7 @@ export class SiblingScanInvariant extends FileExistenceInvariant {
     const roots = ctx.world.roots();
     return [
       PathShape.relOf(path.posix.dirname(ctx.path)),
-      roots.overalls,
+      roots.charters,
       roots.specs,
       roots.plans,
     ];
@@ -1906,7 +1906,7 @@ export class RecordNotDocRootEntryInvariant extends FileExistenceInvariant {
   evaluate(ctx: JudgeContext): FindingDraft[] {
     const roots = ctx.world.roots();
     const banned = new Set<string>([
-      PathShape.relOf(roots.overalls),
+      PathShape.relOf(roots.charters),
       PathShape.relOf(roots.specs),
       PathShape.relOf(roots.plans),
     ]);
@@ -1982,8 +1982,8 @@ export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
   readonly name = "phase-design-spec-is-phase-spec";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey !== "overall") return [];
-    const data = this.record(ctx, "overall");
+    if (ctx.docKey !== "charter") return [];
+    const data = this.record(ctx, "charter");
     if (data === null) return [];
     const findings: FindingDraft[] = [];
     for (const phase of data.chain.phases) {
@@ -2048,8 +2048,8 @@ export class SlugRefInvariant extends Invariant {
         this.finding(
           ctx,
           element.anchor,
-          `the ${element.anchor} reference names no on-disk overall document: ${value}`,
-          `name the slug: of an existing overall document (${value} resolves to nothing)`,
+          `the ${element.anchor} reference names no on-disk charter document: ${value}`,
+          `name the slug: of an existing charter document (${value} resolves to nothing)`,
         ),
       );
     }
@@ -2058,30 +2058,30 @@ export class SlugRefInvariant extends Invariant {
 
   /** Whether the reference resolves — a `slug-ref` value names an on-disk document by its
    *  `slug:`, never by a path. The registry declares exactly ONE slug-ref key (`program`),
-   *  whose target class is the overall, so the lookup is the index's overall read. A second
+   *  whose target class is the charter, so the lookup is the index's charter read. A second
    *  slug-ref key would have to carry its target class into this resolution. */
   static #resolves(ctx: JudgeContext, value: string): boolean {
-    return ctx.index.overallOf(value) !== null;
+    return ctx.index.charterOf(value) !== null;
   }
 }
 
 /** cross-doc-chain — the identity chain resolves. The chain is expressed in identity keys
  *  only: a plan is chained to the identity document sharing its `slug:`, and a dispatch phase
- *  must be registered in the parent overall's inventory. Two arms, one per chain-root face; a
+ *  must be registered in the parent charter's inventory. Two arms, one per chain-root face; a
  *  document that is neither roots no chain and is judged by no arm here. */
 export class CrossDocChainInvariant extends Invariant {
   readonly name = "cross-doc-chain";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey === "overall") return this.#overallChain(ctx);
+    if (ctx.docKey === "charter") return this.#charterChain(ctx);
     if (ctx.docKey === "plan") return this.#planChain(ctx);
     return [];
   }
 
-  /** The overall chain-root face: a dispatch phase must be registered in the inventory. */
-  #overallChain(ctx: JudgeContext): FindingDraft[] {
+  /** The charter chain-root face: a dispatch phase must be registered in the inventory. */
+  #charterChain(ctx: JudgeContext): FindingDraft[] {
     if (ctx.phaseId === undefined) return [];
-    const data = this.record(ctx, "overall");
+    const data = this.record(ctx, "charter");
     if (data === null) return [];
     const registered = new Set(data.chain.phases.map((phase) => phase.id.toLowerCase()));
     if (registered.has(ctx.phaseId.toLowerCase())) return [];
@@ -2089,7 +2089,7 @@ export class CrossDocChainInvariant extends Invariant {
       this.finding(
         ctx,
         "Phase inventory",
-        `dispatch phase ${ctx.phaseId} is not registered in the parent overall's Phase inventory`,
+        `dispatch phase ${ctx.phaseId} is not registered in the parent charter's Phase inventory`,
         `register phase ${ctx.phaseId} in the Phase inventory`,
       ),
     ];
@@ -2098,7 +2098,7 @@ export class CrossDocChainInvariant extends Invariant {
   /** The plan chain face — the plan's identity chain is the identity document sharing its
    *  `slug:`: a plan with no same-slug identity document has no design spec to dispatch
    *  against, and the finding names the `slug` key. The positive half is any identity
-   *  document (overall / phase-spec / single-spec) carrying the same slug. */
+   *  document (charter / phase-spec / single-spec) carrying the same slug. */
   #planChain(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const slug = ctx.head.slug;
@@ -2116,7 +2116,7 @@ export class CrossDocChainInvariant extends Invariant {
         ctx,
         "slug",
         `the plan carries no identity document with the same slug: ${slug}`,
-        `add a spec document declaring slug: ${slug} (its doc-type is overall / phase-spec / single-spec)`,
+        `add a spec document declaring slug: ${slug} (its doc-type is charter / phase-spec / single-spec)`,
       ),
     ];
   }
@@ -2127,7 +2127,7 @@ export class SectionScopedDomainInvariant extends Invariant {
   readonly name = "section-scoped-domain";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey === "overall") return this.#issueScopedRefs(ctx);
+    if (ctx.docKey === "charter") return this.#issueScopedRefs(ctx);
     if (ctx.docKey === "phase-spec") return this.#designScoping(ctx);
     return [];
   }
@@ -2135,7 +2135,7 @@ export class SectionScopedDomainInvariant extends Invariant {
   /** Issue-ref forms are judged only within `## Issue inventory` (a content-wide rule would
    *  misfire on legacy `## Requirement inventory` tables whose ref cells are prose). */
   #issueScopedRefs(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey !== "overall") return [];
+    if (ctx.docKey !== "charter") return [];
     const slice = this.sliceOf(ctx, "Issue ref cell");
     if (slice?.valuePattern === undefined) return [];
     const findings: FindingDraft[] = [];

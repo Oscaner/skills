@@ -1,11 +1,11 @@
 ---
 name: cdd-design
-description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context in this session, judges which program owns the change and gates on phase registration, runs grilling, and dispatches the parameterized spec-writer（/kairos:cdd-spec-writer） under one template (single-spec / phase-spec / overall charter). Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
+description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context in this session, judges which program owns the change and gates on phase registration, runs grilling, and dispatches the parameterized spec-writer（/kairos:cdd-spec-writer） under one template (single-spec / phase-spec / charter). Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
 ---
 
 # Kairos CDD-Design
 
-Full brainstorm flow orchestration, callable standalone — this flow's own `explore-context` lands the request's design context, and the `mode?` gate then judges OWNERSHIP: does this change fall inside a registered program's charter scope? Belongs ⇒ `phase-within-program`, which gates on whether the phase is registered in the parent overall; belongs to no registered program ⇒ `new-program`, which routes straight to grilling with no inventory check.
+Full brainstorm flow orchestration, callable standalone — this flow's own `explore-context` lands the request's design context, and the `mode?` gate then judges OWNERSHIP: does this change fall inside a registered program's charter scope? Belongs ⇒ `phase-within-program`, which gates on whether the phase is registered in the parent charter; belongs to no registered program ⇒ `new-program`, which routes straight to grilling with no inventory check.
 
 **Invocation discipline** — every engine command runs as a background dispatch: launch it in the background and await the completion notification — never poll — then read the whole output once, before any other command touches it; a later query on that same file is a second read of something already read, and the query may never be the first read — a filtered first read is how a command that never ran survives as a made decision, since the surviving lines speak either way. Foreground execution is a cost, not a style: of the engine's commands only the three that take the tree — `implement` · `review` · `fix` — occupy the in-flight record, so one of those three is killed, not slow, when it runs in the foreground, and the abort it leaves behind is an in-flight record that blocks the next dispatch; the read commands (`board` · `base` · `schema`) and the previews take no lock and write no record. **Dispatch boundary** — the obligation runs both ways: a dispatched child carries every verification / build command to completion inside its own turn, never ending that turn to await a background task it launched itself — ending the turn terminates the child, so the awaited notification never arrives and the round dies half-finished while still looking successful; the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. **Round rhythm** — one review pass per dispatch; a fix round re-enters the review while the route is not done; ensure the working tree is clean before entering review (dirty → BLOCKED; the orchestrator writes no tree during dispatch). **Failure face** — cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior.
 
@@ -34,56 +34,56 @@ flowchart TD
 ### `explore-context`
 
 - **Do**: Explore project context — mode is not settled yet, so the exploration has to surface both sides of the ownership judgment: the request's own material and the program ledger it is judged against
-- **Read**: whatever the task needs — e.g. project files, docs, git log, and the program ledger the ownership gate judges against (each registered overall's charter scope + Phase inventory)
+- **Read**: whatever the task needs — e.g. project files, docs, git log, and the program ledger the ownership gate judges against (each registered charter's scope + Phase inventory)
 - **Exit**: Exploration complete → `mode?`
 - **Fail**: Context read fails → report + fail-open
 
 ### `mode?`
 
-- **Do**: Judge OWNERSHIP, not existence — the criterion is not "does a parent overall exist" but "does this change belong to a registered program's charter scope". A program that exists (even one whose phases are all Done) does not own a change outside its scope, and sharing the repository is not belonging. Belongs to a registered program → `phase-within-program`, which must then pass the register gate; belongs to none (possibly no program exists at all) → `new-program`, which connects straight to `run-grilling-session` and **skips the inventory check** — an unowned program has no parent inventory to check. Gate order matters: ownership is decided **before** the register gate
-- **Read**: the program ledger from `explore-context` — the parent overall's Phase inventory + charter scope, i.e. every registered program's declared scope — plus the request's design context
+- **Do**: Judge OWNERSHIP, not existence — the criterion is not "does a parent charter exist" but "does this change belong to a registered program's charter scope". A program that exists (even one whose phases are all Done) does not own a change outside its scope, and sharing the repository is not belonging. Belongs to a registered program → `phase-within-program`, which must then pass the register gate; belongs to none (possibly no program exists at all) → `new-program`, which connects straight to `run-grilling-session` and **skips the inventory check** — an unowned program has no parent inventory to check. Gate order matters: ownership is decided **before** the register gate
+- **Read**: the program ledger from `explore-context` — the parent charter's Phase inventory + charter scope, i.e. every registered program's declared scope — plus the request's design context
 - **Exit**: inside a registered program's charter scope → `phase-within-program` ⇒ `phase-registered?`; inside no registered program's charter scope → `new-program` ⇒ `run-grilling-session`
 - **Fail**: —
 
 ### `phase-registered?`
 
-- **Do**: Read the parent overall's Phase inventory — is the requested phase registered? `new-program` never passes through this node (`mode?` routes it directly to grilling). Not registered → run the register-reflow node, then re-judge
-- **Read**: parent overall (`docs/kairos/overalls/*-overall.md`) Phase inventory
+- **Do**: Read the parent charter's Phase inventory — is the requested phase registered? `new-program` never passes through this node (`mode?` routes it directly to grilling). Not registered → run the register-reflow node, then re-judge
+- **Read**: parent charter (`docs/kairos/charters/*-charter.md`) Phase inventory
 - **Exit**: registered → `run-grilling-session`; not registered → `run-cdd-charter · sync` → re-judge
-- **Fail**: Phase inventory missing or unparseable → BLOCKED (overall-sync-failed); **serial-phase** — registering a new phase whose hard-dependency predecessor has **Design spec ≠ `Done`** in the parent inventory → BLOCKED (never release grilling for an unmet phase)
+- **Fail**: Phase inventory missing or unparseable → BLOCKED (charter-sync-failed); **serial-phase** — registering a new phase whose hard-dependency predecessor has **Design spec ≠ `Done`** in the parent inventory → BLOCKED (never release grilling for an unmet phase)
 
 ### `run-cdd-charter · sync`
 
-- **Do**: Run the charter sync variant of the parameterized writer — the phase registration as a sync of the parent overall (issue inventory / phase inventory / version bump + change history), then flow back to `phase-registered?` for the re-judge — the landed registry entry routes the re-entry, not a re-import. Registration reflow — not the terminal overall write (`run-cdd-charter` is)
-- **Read**: the parent overall
+- **Do**: Run the charter sync variant of the parameterized writer — the phase registration as a sync of the parent charter (issue inventory / phase inventory / version bump + change history), then flow back to `phase-registered?` for the re-judge — the landed registry entry routes the re-entry, not a re-import. Registration reflow — not the terminal charter write (`run-cdd-charter` is)
+- **Read**: the parent charter
 - **Exit**: Sync landed → `phase-registered?`
-- **Fail**: overall sync inconsistent → BLOCKED (overall-sync-failed)
+- **Fail**: charter sync inconsistent → BLOCKED (charter-sync-failed)
 
 ### `run-grilling-session`
 
-- **Do**: State the alternatives before the frontier — two or three candidate approaches, each with the reason it dies (`alternatives-before-design`). Then import `/mattpocock-skills:grilling`（pi：/skill:grilling）, scoped by mode: `new-program` → scope-level grilling (each candidate phase's scope / dependencies / acceptance / issue ownership, one grilling pass); `phase-within-program` → enumerate-then-grill: enumerate the requirements registered for the phase in the parent overall item by item (each requirement's status — `[Pending]` / Done / dropped), restate the full list to the user, and enter the grilling frontier several passes after the user confirms the enumerated coverage is complete. It lands the grilling outcome; the size judgment (`size?`) routes on it. Register-before-grill is guaranteed by the `phase-registered?` gate.
+- **Do**: State the alternatives before the frontier — two or three candidate approaches, each with the reason it dies (`alternatives-before-design`). Then import `/mattpocock-skills:grilling`（pi：/skill:grilling）, scoped by mode: `new-program` → scope-level grilling (each candidate phase's scope / dependencies / acceptance / issue ownership, one grilling pass); `phase-within-program` → enumerate-then-grill: enumerate the requirements registered for the phase in the parent charter item by item (each requirement's status — `[Pending]` / Done / dropped), restate the full list to the user, and enter the grilling frontier several passes after the user confirms the enumerated coverage is complete. It lands the grilling outcome; the size judgment (`size?`) routes on it. Register-before-grill is guaranteed by the `phase-registered?` gate.
 - **Read**: landed grilling outcome + the `mode?` ownership verdict + gate verdict
 - **Exit**: Grilling outcome landed → the size judgment
 - **Fail**: Grilling an unregistered phase → register-gate violation (BLOCKED upstream at `phase-registered?`)
 
 ### `size?`
 
-- **Do**: Judge SIZE only — `mode?` has already fixed the shape family, so size no longer decides between single-spec and phase-spec: on the `new-program` path — does the program fit one freestanding spec (`single-spec` → one unregistered standalone spec) or become a multi-phase program (`multi` → an overall charter)? on the `phase-within-program` path — does this phase fit one phase spec (`fit` → phase-spec · `oversized` → a charter that syncs the sub-phase split into the parent)? Size moves the document's length and task split, never its belonging
-- **Read**: grilling output + exploration context + the parent overall's charter scope (phase-within-program mode)
-- **Exit**: `phase-within-program` path — `fit` → `run-cdd-spec` (phase-spec target) · `oversized` → `run-cdd-charter`; `new-program` path — `single-spec` → `run-cdd-spec` (standalone single-spec target) · `multi` → `run-cdd-charter` (overall charter target). The `phase-within-program` path carries no `single-spec` exit
+- **Do**: Judge SIZE only — `mode?` has already fixed the shape family, so size no longer decides between single-spec and phase-spec: on the `new-program` path — does the program fit one freestanding spec (`single-spec` → one unregistered standalone spec) or become a multi-phase program (`multi` → a charter)? on the `phase-within-program` path — does this phase fit one phase spec (`fit` → phase-spec · `oversized` → a charter that syncs the sub-phase split into the parent)? Size moves the document's length and task split, never its belonging
+- **Read**: grilling output + exploration context + the parent charter's scope (phase-within-program mode)
+- **Exit**: `phase-within-program` path — `fit` → `run-cdd-spec` (phase-spec target) · `oversized` → `run-cdd-charter`; `new-program` path — `single-spec` → `run-cdd-spec` (standalone single-spec target) · `multi` → `run-cdd-charter` (charter target). The `phase-within-program` path carries no `single-spec` exit
 - **Fail**: A `phase-within-program` path resolving to a `single-spec` target → BLOCKED (shape contradicts ownership)
 
 ### `run-cdd-spec`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent overall's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the phase and decision records carry the reasoning behind them
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent charter's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the phase and decision records carry the reasoning behind them
 - **Read**: grilling output + exploration context
 - **Exit**: Handoff executed → `handoff-next`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
 
 ### `run-cdd-charter`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the overall target; that program runs in this session and lands the document's front-matter `slug:` — an overall declares no `program:` (it is the program). The charter follows one discipline — one line asserts, the record explains: a phase row asserts the identity, the conclusion, the status and the relation, and its record explains what the phase was for and what proved it done; a decision row asserts the marker, the decision, the ruling and the status, and its record explains why
-- **Read**: grilling output + parent overall (oversized phase-within-program case)
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the charter target; that program runs in this session and lands the document's front-matter `slug:` — a charter declares no `program:` (it is the program). The charter follows one discipline — one line asserts, the record explains: a phase row asserts the identity, the conclusion, the status and the relation, and its record explains what the phase was for and what proved it done; a decision row asserts the marker, the decision, the ruling and the status, and its record explains why
+- **Read**: grilling output + parent charter (oversized phase-within-program case)
 - **Exit**: Handoff executed → `handoff-phase-design`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
 
@@ -108,15 +108,15 @@ flowchart TD
 | I1 | **Design first** — zero implementation dispatch: no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation |
 | I2 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; a fix commit opens a new review, never a re-run of a closed one. Two lanes, and no borrowing between them: a decision the human states lands on the page, because it exists nowhere else; a finding a review names lands in the sidecar and is applied by the fix round, because an in-place edit moves the document's digest away from the review that recorded it — the engine answers `doc-drift` and hands the same face back on the next dispatch, so the shortcut costs a round and changes nothing |
 | I3 | **Spec commit discipline** — spec approved = commit immediately; do not wait for dev merge (enforced inside the spec-writer flows) |
-| I4 | **Mid-Flight Backfill** — a user-raised backfill of overall/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **commit on its own** — a standalone change, never mixed with implementation commits; (3) **pause the loop until clean** — an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED); (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
+| I4 | **Mid-Flight Backfill** — a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **commit on its own** — a standalone change, never mixed with implementation commits; (3) **pause the loop until clean** — an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED); (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
 
 ## Failure Modes
 
 | failure | behavior | reason |
 |---|---|---|
 | Grilling plugin missing | BLOCKED (install mattpocock-skills — see the kairos README's installation table) | Block policy: no degradation |
-| Phase inventory missing / unparseable | BLOCKED (overall-sync-failed) | Registration gate cannot run |
+| Phase inventory missing / unparseable | BLOCKED (charter-sync-failed) | Registration gate cannot run |
 | Registering with predecessor Design spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |
 | A `phase-within-program` path producing a `single-spec` | BLOCKED (stop before the write, re-judge the ownership) | Shape contradicts ownership |
-| Overall sync inconsistent | BLOCKED (overall-sync-failed) | Refuse to register an inconsistent phase |
+| Charter sync inconsistent | BLOCKED (charter-sync-failed) | Refuse to register an inconsistent phase |
 | Completed round with no `next:` line (not BLOCKED/TIMEOUT) | HARD_ERROR — report the carried reason, re-run the same command to continue | No dispatchable next |

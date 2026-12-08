@@ -99,7 +99,7 @@ import type { PhaseCellKey, Words } from "../words/words.ts";
 import type { RouteRenderer } from "./route.ts";
 
 /** The label column of the board's row block — `  ` plus the label padded to this width.
- *  `overall` is the longest verb the board prints, so every value starts in one column. */
+ *  `charter` is the longest verb the board prints, so every value starts in one column. */
 const LABEL_WIDTH = 9;
 
 /** The continuation column of an `art:` block — the value column of the rows beneath one
@@ -196,7 +196,7 @@ type TableSlot =
 /** One table row's six cells, in the header's declared column order. A row is built as CELLS
  *  and laid out once, so the column count and the column order cannot drift between rows. */
 interface RowCells {
-  /** The row label (`overall` / `spec` / `plan` / `wave W1` / `branch`). */
+  /** The row label (`charter` / `spec` / `plan` / `wave W1` / `branch`). */
   readonly label: string;
   /** The state cell — progress glyphs on a wave row, `<marker> <word>` on the branch row, and
    *  the absence glyph on a document row, which answers a different question. */
@@ -352,7 +352,7 @@ export class BoardView {
   /** The conclusion's `blockers:` cell — the ONE selector's reading, in its three arms: a stuck
    *  row's count (with that row's label when it is not the `current:` row), else the `current:`
    *  row's own `blockers` cell, else the absence glyph. The stuck arm precedes the absence arm,
-   *  so a charter whose every phase is Done still reports its stuck `overall` row. */
+   *  so a charter whose every phase is Done still reports its stuck `charter` row. */
   #reportBlockersOf(value: BoardValue, shape: BoardShape): string {
     const stuck = this.#reportStuckOf(value, shape);
     if (stuck === null) return this.#currentCellOf(value, shape) ?? this.#absence();
@@ -620,13 +620,13 @@ export class BoardView {
     ];
   }
 
-  /** The program board's charter row — the ONE document line whose doc kind is `overall`,
+  /** The program board's charter row — the ONE document line whose doc kind is `charter`,
    *  found through the same kind mapping the node board's labels use. */
   #charterRowOf(value: BoardValue): Extract<BoardRow, { kind: "doc" }> | null {
     return (
       value.rows.find(
         (row): row is Extract<BoardRow, { kind: "doc" }> =>
-          row.kind === "doc" && reviewKindOf(Run.docTypeOf(row.line)) === "overall",
+          row.kind === "doc" && reviewKindOf(Run.docTypeOf(row.line)) === "charter",
       ) ?? null
     );
   }
@@ -743,7 +743,7 @@ export class BoardView {
     const kind = reviewKindOf(Run.docTypeOf(line));
     const lines = this.#words.boardWords().lines;
     if (kind === "branch") return line;
-    return kind === "overall" || kind === "plan" ? lines[kind] : lines.spec;
+    return kind === "charter" || kind === "plan" ? lines[kind] : lines.spec;
   }
 
   /** One row's label, read off its line word — the ONE mapping for every row a fact cell can
@@ -1060,7 +1060,7 @@ export class BoardView {
   }
 
   /** The report row's stuck arm — the ONE selector, one candidate set per board: the node board
-   *  takes its rows in display order (`overall → spec → plan → wave W1… → branch`) and the
+   *  takes its rows in display order (`charter → spec → plan → wave W1… → branch`) and the
    *  program board takes the charter row first, then its registered phase rows in registration
    *  order. Null when no row blocks, which is the selector's second arm. */
   #reportStuckOf(value: BoardValue, shape: BoardShape): StuckRow | null {
@@ -1069,7 +1069,7 @@ export class BoardView {
 
   /** The node board's first stuck row, in the order the table prints the rows — a wave row is
    *  in the candidate set (its carriers hold graded findings, and the table's own `blockers` cell
-   *  reads it), and so is the `overall` row `--spec <phase>` opens on. */
+   *  reads it), and so is the `charter` row `--spec <phase>` opens on. */
   #nodeStuckOf(value: BoardValue): StuckRow | null {
     for (const slot of this.#tableOrderOf(value)) {
       if (slot.kind === "absent-wave") continue;
@@ -1081,7 +1081,7 @@ export class BoardView {
     return null;
   }
 
-  /** The program board's first stuck row: the charter row (`overall`, which has no phase sub-row
+  /** The program board's first stuck row: the charter row (`charter`, which has no phase sub-row
    *  and so stands as its own label), then the phase rows in registration order — the SAME set
    *  `#phaseRowsOf` hands the table. A row the table folds away (a Done phase, or a document the
    *  registration pairs with no row) is therefore not a row this search can name: `stuck:` and
@@ -1091,7 +1091,7 @@ export class BoardView {
     if (charter !== null) {
       const last = this.#lastRoundOf(charter.rounds);
       if (last !== null && this.#blockersReading(last.blockers) !== null) {
-        return { label: this.#words.boardWords().lines.overall, round: last };
+        return { label: this.#words.boardWords().lines.charter, round: last };
       }
     }
     for (const row of this.#phaseRowsOf(value, value.registration ?? null)) {
@@ -1187,7 +1187,7 @@ export class BoardView {
   }
 
   /** The block's column widths — the widest value per column, with the label column's floor
-   *  (`overall` is the longest word a label column prints) so the labels never shrink a header
+   *  (`charter` is the longest word a label column prints) so the labels never shrink a header
    *  into the first value. */
   static #widthsOf(table: readonly (readonly string[])[]): readonly number[] {
     const widths = [LABEL_WIDTH, 0, 0, 0, 0, 0];

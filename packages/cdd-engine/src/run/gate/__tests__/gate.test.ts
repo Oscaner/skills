@@ -436,7 +436,7 @@ describe("the gate row set", () => {
     // A plan dispatch hits the whole set; every other face is a strict subset of it.
     expect(PreFlight.rowsOf("plan", { graph: true })).toEqual([...PRE_FLIGHT_GATE_NAMES]);
     const counts = new Map<string, number>();
-    for (const face of ["wave", "branch", "phase-spec", "overall"] as const) {
+    for (const face of ["wave", "branch", "phase-spec", "charter"] as const) {
       const rows = PreFlight.rowsOf(face, { graph: true });
       expect(rows.length).toBeGreaterThan(0);
       expect(rows.length).toBeLessThan(PRE_FLIGHT_GATE_NAMES.length);
@@ -588,7 +588,7 @@ describe("the route leg — the dispatch boundary", () => {
       "branch",
       "phase-spec",
       "single-spec",
-      "overall",
+      "charter",
     ] as const) {
       const { gate } = fixture();
       const verdict = await gate.vet(contextOf({ type }));

@@ -94,7 +94,7 @@ const SPEC_TEXT = [
   "version: v1.0",
   "date: 2026-01-01",
   `slug: ${SLUG}`,
-  `program: ${SLUG}-overall`,
+  `program: ${SLUG}-charter`,
   "status: Draft",
   "author: '[human]'",
   "---",
@@ -125,13 +125,13 @@ const SPEC_TEXT = [
 
 /** The fixture's program charter — the `program:` target the spec names, with its inventory
  *  linking the spec and the plan it groups. */
-const OVERALL_TEXT = [
+const CHARTER_TEXT = [
   "---",
-  "title: Smoke Overall",
-  "doc-type: overall",
+  "title: Smoke Charter",
+  "doc-type: charter",
   "version: v1.0",
   "date: 2026-01-01",
-  `slug: ${SLUG}-overall`,
+  `slug: ${SLUG}-charter`,
   "status: Approved",
   "author: '[human]'",
   "---",
@@ -143,7 +143,7 @@ const OVERALL_TEXT = [
   "",
   "| Artifact | Path |",
   "| --- | --- |",
-  `| overall | docs/kairos/specs/${SLUG}-overall.md |`,
+  `| charter | docs/kairos/specs/${SLUG}-charter.md |`,
   "",
   "## Program charter",
   "",
@@ -222,7 +222,7 @@ const materialize = (): string => {
   write(".gitignore", ".kairos\n");
   write(PLAN, PLAN_TEXT);
   write(`docs/kairos/specs/${SLUG}-design.md`, SPEC_TEXT);
-  write(`docs/kairos/specs/${SLUG}-overall.md`, OVERALL_TEXT);
+  write(`docs/kairos/specs/${SLUG}-charter.md`, CHARTER_TEXT);
   const git = (...args: string[]): void => {
     execFileSync("git", ["-C", repo, "-c", "maintenance.auto=false", "-c", "gc.auto=0", ...args], {
       encoding: "utf8",

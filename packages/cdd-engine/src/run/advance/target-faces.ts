@@ -71,8 +71,8 @@ export const TARGET_FACES: Readonly<Record<TargetType, TargetFace>> = {
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },
   },
-  overall: {
-    type: "overall",
+  charter: {
+    type: "charter",
     audit: { kind: "doc-path" },
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },

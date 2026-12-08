@@ -223,7 +223,7 @@ export const SEVERITY_RUBRIC = `${RUBRIC_PREAMBLE} ${CriteriaTiers.render()} ${C
 /** The kinds a review is dispatched for. Only the two code faces declare a criteria body
  *  here; a document kind's criteria live in the review procedure's branch for its type, and
  *  `spec` survives as the kind both spec-shaped targets resolve to. */
-export type ReviewKind = "wave" | "branch" | "plan" | "overall" | "spec";
+export type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 /** The code-face kinds, in declaration order — the ONE declaration of that set; the type is
  *  read off it, so a third entry could not enter the array without entering the type. */

@@ -190,7 +190,7 @@
       "col": 1,
       "type": "backend",
       "label": "cdd-spec-writer",
-      "sublabel": "single-spec · phase-spec · overall",
+      "sublabel": "single-spec · phase-spec · charter",
       "sources": [
         {
           "path": "packages/kairos/skills/cdd-spec-writer/SKILL.md",
@@ -550,7 +550,7 @@
       "dot": "amber",
       "title": "One target vocabulary",
       "items": [
-        "--type takes the document or node shape the artifact declares: phase-spec · overall · plan · single-spec · wave · branch",
+        "--type takes the document or node shape the artifact declares: phase-spec · charter · plan · single-spec · wave · branch",
         "The old --type spec spelling is retired — the enum refuses it",
         "The doc-contract gate judges every document shape by its declared doc-type: key, not by the command's --type"
       ]

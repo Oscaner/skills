@@ -313,7 +313,7 @@ describe("the document review line", () => {
     expect(ledger.docDriftOf("plan", "plan v1")).toBe("same");
     expect(ledger.docDriftOf("plan", "plan v2")).toBe("drift");
     // An unrecorded line lands no judgment at all — absent facts stay absent.
-    expect(ledger.docDriftOf("overall", "anything")).toBeNull();
+    expect(ledger.docDriftOf("charter", "anything")).toBeNull();
   });
 
   it("records the digest a wave line reviewed and reads it back", () => {

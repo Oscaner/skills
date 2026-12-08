@@ -1116,7 +1116,7 @@ describe("the value assembly — one composition, one basis", () => {
     docPath: "docs/kairos/plans/p9.md",
     planPath: "docs/kairos/plans/p9.md",
     specLink: "docs/kairos/specs/p9.md",
-    overallLink: "docs/kairos/overalls/p9.md",
+    charterLink: "docs/kairos/charters/p9.md",
     baseBranch: "main",
     briefPath: ".kairos/cdd/p9/tasks-1,2-brief.md",
     // The one absolute cell production hands over — the workspace's own directory. Its fold is

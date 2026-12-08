@@ -18,7 +18,7 @@
 //     the `INPUT_RULINGS` row before, which is why these are arms and not prose;
 //   · the `docs-fix` fold: `ROLE: docs-fix` against a recorded `op: "fix"` — plus the red arm
 //     that a literal comparison would go red on, since most rounds of this phase have it;
-//   · the two `when` arms: a `fix` round carrying no `INPUT_OVERALL` reads `OK` (that cell's
+//   · the two `when` arms: a `fix` round carrying no `INPUT_CHARTER` reads `OK` (that cell's
 //     only arm is a frame precondition), while a `phase-spec` `docs-fix` round carrying no
 //     `INPUT_SPEC` reads `MISSING` (its plain arm still bites — this is not a blanket
 //     exemption);
@@ -58,10 +58,10 @@ const ROOT = mkdtempSync(path.join(tmpdir(), "cdd-monitor-"));
 /** The three documents the fixtures' path cells name. */
 const PLAN = "docs/kairos/plans/demo.md";
 const SPEC = "docs/kairos/specs/demo-design.md";
-const OVERALL = "docs/kairos/overalls/demo-overall.md";
+const CHARTER = "docs/kairos/charters/demo-charter.md";
 
 beforeAll(() => {
-  for (const rel of [PLAN, SPEC, OVERALL]) {
+  for (const rel of [PLAN, SPEC, CHARTER]) {
     const absolute = path.join(ROOT, rel);
     mkdirSync(path.dirname(absolute), { recursive: true });
     writeFileSync(absolute, "# fixture\n", "utf8");
@@ -258,7 +258,7 @@ describe("the monitor reads a healthy dispatch as OK", () => {
     expect(read(review).verdict).toBe("OK");
   });
 
-  it("accepts a `fix` round whose `INPUT_RULINGS` is `none` and which carries no `INPUT_OVERALL`", () => {
+  it("accepts a `fix` round whose `INPUT_RULINGS` is `none` and which carries no `INPUT_CHARTER`", () => {
     const fix: Fixture = {
       heading: "# CDD dispatch — fix round",
       cells: [
@@ -277,10 +277,10 @@ describe("the monitor reads a healthy dispatch as OK", () => {
     };
     const reading = read(fix);
     expect(reading.verdict).toBe("OK");
-    // `INPUT_OVERALL`'s only arm on this row is a `program` precondition, which the prompt
+    // `INPUT_CHARTER`'s only arm on this row is a `program` precondition, which the prompt
     // does not carry: the cell reads not-applicable rather than owed.
-    const overall = reading.cells.find((cell) => cell.token === "INPUT_OVERALL");
-    expect(overall?.state).toBe("not-applicable");
+    const charter = reading.cells.find((cell) => cell.token === "INPUT_CHARTER");
+    expect(charter?.state).toBe("not-applicable");
   });
 });
 

@@ -27,11 +27,11 @@ Global option: `--dry-run` — preview the next dispatch step and the artifacts 
 | Subcommand | Usage | Purpose |
 |------------|-------|---------|
 | `implement` | `cdd implement --tasks=<n> [--plan=<path>]` | Run the task implement phase |
-| `review` | `cdd review --type=<wave\|branch\|phase-spec\|overall\|plan\|single-spec>` | Run a review — wave, branch, phase-spec, overall, plan, or single-spec |
-| `fix` | `cdd fix --type=<wave\|branch\|phase-spec\|overall\|plan\|single-spec>` | Fix review findings — wave, branch, phase-spec, overall, plan, or single-spec |
+| `review` | `cdd review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | Run a review — wave, branch, phase-spec, charter, plan, or single-spec |
+| `fix` | `cdd fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | Fix review findings — wave, branch, phase-spec, charter, plan, or single-spec |
 | `base` | `cdd base set\|get` | Read/write the `base.json` artifact (single CDD `--plan` target) |
 | `schema` | `cdd schema get <type>` | Print the canonical doc-structure schema (discovery-only, zero enforcement) |
-| `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | Render the entry document's progress board (overall/phase-spec/single-spec/plan/wave/branch; pure read, zero enforcement) |
+| `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | Render the entry document's progress board (charter/phase-spec/single-spec/plan/wave/branch; pure read, zero enforcement) |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | Install or update the kairos plugin set for a harness (repo-independent, streams inherited) |
 
 Use `cdd <command> --help` for a command's full option list (for example `cdd review --tasks` / `--spec` / `--plan` / `--cutover`).
@@ -45,7 +45,7 @@ The two code faces select a criteria body from this package; the four document f
 | `wave`, `branch` (the node shapes) | the changed-surface axes — standards, spec, buildability, scope |
 | `plan` (the plan document) | `branches/plan.md`, in the installed `kairos:cdd-docs-review` |
 | `phase-spec`, `single-spec` (the spec-shaped documents) | `branches/phase-spec.md`, with `branches/single-spec.md` stating its one difference |
-| `overall` (the program charter) | `branches/overall.md` |
+| `charter` (the program charter) | `branches/charter.md` |
 
 Every review prompt carries the target type and the cross-type severity calibration, never that type's criteria prose, its node order or its lens words — those live in the branch file, and the name is the whole selector: the round context's `TARGET_TYPE` cell, the branch file's name and the procedure's branch are the same string, so there is no mapping table to keep in step. Each branch file opens by naming the type it serves, so a mismatched pair reads as a missing branch rather than as a document that passed. Upgrade this package and `@oscaner-skills/kairos` in the same batch: an engine newer than the installed plugin dispatches a document face with the calibration and the branch name, and nothing else to judge against.
 
@@ -70,7 +70,7 @@ The soft cap is a budget, not a convergence rule: after `REVIEW_CYCLE_CAP` conse
 Document identity is the front-matter `slug:` key. This retired the file-name-derived identity: a **major breaking** change with **zero dual-read** — the retired keys are simply not read, and the retired entry form is not accepted.
 
 - **Board entry is a document path.** `cdd board --plan <path>` / `cdd board --spec <path>` replace the retired positional-slug form.
-- **Identity is declared, not derived.** A document is keyed by the `slug:` its front matter carries — the file name carries no identity meaning at all. The retired path keys are no longer read (leaving one in place is inert, not an error); a plan's program chain resolves through the identity document sharing its `slug:` — a phase-spec's `program:` names its overall, while an overall or single-spec is its own chain root.
+- **Identity is declared, not derived.** A document is keyed by the `slug:` its front matter carries — the file name carries no identity meaning at all. The retired path keys are no longer read (leaving one in place is inert, not an error); a plan's program chain resolves through the identity document sharing its `slug:` — a phase-spec's `program:` names its charter, while a charter or single-spec is its own chain root.
 - **Per-run workspaces follow the key.** The `.kairos/cdd/<slug>/` directory is keyed by the plan document's `slug:`. A directory left under a retired file-name-derived key is **not reused** by any run — no run resumes or migrates it. A reporting session's ledger scan still reads its records, so delete it by hand once you no longer need that history.
 
 ### Rulings sidecars written before this release

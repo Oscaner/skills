@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // scripts/run.ts — the repo automation entry: the emit surfaces. `emit` writes the
 // product set into the repo root, `emit-check` byte-compares it against the committed
-// products and judges the diagram twins' five generation-consistency legs,
-// `version-sync` audits the package version convergence (the CI + precommit thin step). The validate orchestrator is dissolved (P5 — every check lives in its
+// products and judges the diagram twins' five generation-consistency legs, and
+// `version-sync` audits the package version convergence (the CI + precommit thin step).
+// The validate orchestrator is dissolved (P5 — every check lives in its
 // owning package suite; the native per-suite CI sequence succeeds it) and the cdd
 // smoke moved into the engine test plane (its release gate runs
 // `pnpm -C packages/cdd-engine run smoke`). This file is the composition root — the

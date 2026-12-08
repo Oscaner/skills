@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.26
+version: v0.27
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -402,3 +402,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.24 | 2026-12-08 | **分支评审回填**：§2 的消费面普查补**第六个面** —— `schema get phase-spec` 发布的骨架模式（`## Deviations` 表头 + 行锚点）随 W1 改口。§2.2 原先把它写成「唯一一份文档」，而它是引擎印给作者的**模板**；条件行的改名会让一份按旧表头写的 phase spec 从「不匹配」变成「不再被判」。 | Claude Opus 5（编排者） |
 | v0.25 | 2026-12-08 | 评审轮 19 的两条 findings 全数采纳（裁定 19 无 `REJECTED`，1 blocker / 1 warn）：§2 的普查从「五个面收在四节里、那两处不改口」改成**六个面**（§2 开头 · §Design 的承接句 · 节标题不再数面），并写明 charter 的 `## Issue inventory` P56 行已随 v6.4 落地、`## Phase inventory` 的 P56 行与记录的 `## 五处消费面` 连标题带清单由编排者回填 —— 半句说五半句说六，收口者无从决定要不要写 charter 的下一行；第六个面的载体从「`schema get phase-spec` 发布的骨架模式」与「引擎印给作者的模板」改到真正的家：`registry.ts` 的 `## Deviations` 三元素，发布面是那个命令的 `--output json` 声明（`properties["Deviations columns"].pattern`），而 `--output skeleton` 不生成它（条件元素零槽位）—— 「发布」不等于「生成」；「行锚点」改成第三列的 cell 锚点。 | Claude Opus 5（docs-fix 轮） |
 | v0.26 | 2026-12-08 | 评审轮 20 的两条 findings 全数采纳（裁定 20 无 `REJECTED`，0 blocker / 2 warn）：§2 的普查段把「六个面收在四节里」改成**四节与本节段首那一段**并逐节点名每节管哪个面（第六面没有 `####` 标题，因为它是发布契约、不是本仓的一份文档），§Design 的承接句同批改口；§2 的登记句把随第六面改口的东西写准 —— 是 `Deviations columns` 的 `valuePattern` 与第三列的 cell 锚点、行锚点 `Deviations row` 不动，并记下 charter 的 Issue 行在 v6.4 落地、v6.5（`6ac8c6a0`）把那半句改准，欠回填仍是另两处。 | Claude Opus 5（docs-fix 轮） |
+| v0.27 | 2026-12-08 | **P56 闭合**：四波落地，三条收口命令全绿（`validate` exit 0 · `emit:check` fresh · `check:retired-words` 0）。四个消费面 + 第六个（发布契约）全部改口，122 行散文候选逐条判过，六条断言常驻。**规格线的终态**。 |

@@ -92,7 +92,7 @@ none
 ### Task 3: 第七个技能落盘 —— `cdd-docs-fix` 与它的全部可见面
 
 #### Objective
-新建 `cdd-docs-fix` 技能承载文档修复面的程序，并让「第七个成员」在每一处必须看见它的地方同时成立：名册、两份 kairos README 的 `## Skills` 表、两处硬码 `toBe` 改成派生。`self-review-obligations.test.ts` 那份硬码成员表不属于本任务 —— 它是第二份不随名册增长的成员表，随计数退场一起落到任务 5。
+新建 `cdd-docs-fix` 技能承载文档修复面的程序，并让「第七个成员」在每一处必须看见它的地方同时成立：名册、两份 kairos README 的技能表（各自的表首句与表行，heading 字面由 `#### Steps` 给出）、两处硬码 `toBe` 改成派生。`self-review-obligations.test.ts` 那份硬码成员表不属于本任务 —— 它是第二份不随名册增长的成员表，随计数退场一起落到任务 5。
 
 #### Files
 - Create: `packages/kairos/skills/cdd-docs-fix/SKILL.md`
@@ -104,7 +104,7 @@ none
 #### Consumes
 - 规格锚点 —— 节 `## Design decisions`（节名只写一次）：
   - D3 —— 四节点形状 `read-findings → apply → sweep → dispositions` 与两条程序句
-  - D3 —— 新技能进名册；两份 kairos README 的 `## Skills` 表；两处硬码改派生
+  - D3 —— 新技能进名册；两份 kairos README 的技能表；两处硬码改派生
 - 树符号 —— 每个写 `<path>#<SYMBOL>`：
   - `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` —— 它的 `sectionRegistry` 给出四个必需 heading
   - `packages/kairos/tests/helpers.ts#EXPECTED` —— 已由名册派生
@@ -113,13 +113,13 @@ none
 #### Produces
 - `cdd-docs-fix/SKILL.md`：front matter（`name` · `description`）+ `## Flow Digraph`（`read-findings → apply → sweep → dispositions`，写成一个不含自环的 mermaid）+ `## Node Definitions` + `## Invariants` + `## Failure Modes`
 - `SKILL_ROSTER` 的第七行 `"cdd-docs-fix": { role: "utility", family: "onepass" }`；`closedSetRule` 的 `(9th seat vacant)` 与注释里的世代标签（`the P4 closed set` 与随它成立的那句）一并去掉
-- 两份 kairos README 的 `## Skills` 表各一行
+- 两份 kairos README 的技能表各一行，且表首那句计数句改成指名的成员句
 - 两处 `toBe(6)` 的实参改成 `EXPECTED`，并加一条源形臂（断言实参不是字面量）
 
 #### Steps
 - 按 `sectionRegistry` 的四个 heading 写 `packages/kairos/skills/cdd-docs-fix/SKILL.md`，四节点顺序为 `read-findings` → `apply` → `sweep` → `dispositions`，`apply` 与 `sweep` 两节各承载一条程序句（`Close the class, not the instance.` · `Sweep the referrers.`） —— checkable: `rg -c 'Sweep the referrers' packages/kairos/skills/cdd-docs-fix/SKILL.md` 印 `1`，且 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` exit 0
 - 在 `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ROSTER` 加第七行；把 `closedSetRule` 的 `(9th seat vacant)`、该常量的注释与 `SkillRosterRow` 文档注释里的世代标签一并去掉（`the P4 closed set` 与随它成立的那句同批，改成不记族的写法）—— checkable: `rg -c 'cdd-docs-fix' packages/cdd-engine/src/docs/identity/skill-anatomy.ts` 印 `1`，且 `rg -c '9th seat|P4 closed set' packages/cdd-engine/src/docs/identity/skill-anatomy.ts` 无输出（exit 1）
-- 在 `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 的 `## Skills` 表各加一行，表首那句计数句改成指名的成员句（那一句归本任务，任务 5 不再改它）—— checkable: `rg -c 'cdd-docs-fix' packages/kairos/README.md packages/kairos/README.zh-CN.md` 两文件各印 `1`
+- 在 `packages/kairos/README.md` 的 `## Skills` 表与 `packages/kairos/README.zh-CN.md` 的 `## 技能` 表各加一行，并把表首那句计数句改成指名的成员句（那一句归本任务，任务 5 不再改它）—— 每份文件里 `cdd-docs-fix` 落在两处：表首的成员句与表内那一行，读数因此每份文件印 `2` —— checkable: `rg -c 'cdd-docs-fix' packages/kairos/README.md packages/kairos/README.zh-CN.md` 两文件各印 `2`；两种植入各红一次：删掉表内那一行 → 该文件印 `1`，删掉成员句里的新成员名 → 该文件印 `1`
 - 把 `packages/kairos/tests/presentation-surface.test.ts` 两处 `toBe(6)` 的实参换成 `EXPECTED`，并加一条源形臂断言两处实参不是字面量 —— checkable: `pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` exit 0
 
 #### Acceptance
@@ -214,7 +214,7 @@ none
   - 任务 4 —— band 与 `cdd-dev` 的指针字节（零残留读数的扫描面覆盖它写过的文件）
 
 #### Produces
-- 四份 README 的计数句按 `#### Steps` 那张表逐处处置（`## Skills` 表首句归任务 3：家族句改成指名的成员句，其余删掉数字）
+- 四份 README 的计数句按 `#### Steps` 那张表逐处处置（`## Skills` 表首句归任务 3，本任务不再改它）
 - `skill-anatomy.ts` 与 `helpers.ts` 的 `six-set` / `six-skill` 散文与诊断词退场
 - 七份测试文件的散文、断言诊断与测试标题里的计数退场
 - `self-review-obligations.test.ts` 的硬码 `ROSTER` 从 `SKILL_ANATOMY.skills.registry` 派生，序由 `.sort()` 声明
@@ -227,7 +227,7 @@ none
 
 | 位置 | 处置 | 归谁 |
 | --- | --- | --- |
-| `## Skills` 表首句（`packages/kairos/README.md` · `packages/kairos/README.zh-CN.md`） | 改成指名的成员句 | 任务 3，已落 —— 本任务不再改它 |
+| 表首句（`packages/kairos/README.md` 的 `## Skills` · `packages/kairos/README.zh-CN.md` 的 `## 技能`） | 改成指名的成员句 | 任务 3，已落 —— 本任务不再改它 |
 | 表行（同一张表） | 行即成员，不写计数 | 任务 3 |
 | 家族句（根 `README.md` · `README.zh-CN.md` 的「这是什么」技能 bullet：五个编排器加一个评审程序的枚举） | 改成指名的成员句，第七个成员在其中 | 本任务 |
 | 其余每一处技能计数句（插件表行、目录树行、引擎散文、测试散文与诊断词） | 删掉数字 | 本任务 |
@@ -237,12 +237,12 @@ none
 - `skill-anatomy.ts` 与 `helpers.ts` 的同一形态退场 —— checkable: 同一条读数作用于这两个文件，无输出（exit 1）
 - 七份测试文件的散文、诊断词与标题退场 —— checkable: 同一条读数作用于 `packages/kairos/tests/`，无输出（exit 1）
 - 把 `packages/kairos/tests/self-review-obligations.test.ts` 的 `const ROSTER = [...]` 换成 `Object.keys(SKILL_ANATOMY.skills.registry).sort()` —— `SkillSurface#carrying` 按 `ROSTER` 的顺序过滤，既有臂把它与一份 `.sort()` 过的 owner 列表比，所以序是这一行的声明要求，不是偶然 —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` exit 0
-- `AGENTS.md` 的布局行、两份架构图 JSON 的插件注记与 `templates/report/issue-body.json` 的 `components` 各补 `cdd-docs-fix` 一个成员 —— checkable: `rg -c 'cdd-docs-fix' AGENTS.md docs/diagrams/src/architecture.en.json docs/diagrams/src/architecture.zh-CN.json templates/report/issue-body.json` 四行各印 `1`
+- `AGENTS.md` 的布局行、两份架构图 JSON 的插件注记与 `templates/report/issue-body.json` 的 `components` 各补 `cdd-docs-fix` 一个成员，其中带计数句的三面（`AGENTS.md` 布局行 · 两份架构图 JSON 的插件注记）把计数退成枚举 —— 两条读数分工：成员臂判成员在不在位，零残留臂判计数退没退场 —— checkable（成员臂）: `rg -c 'cdd-docs-fix' AGENTS.md docs/diagrams/src/architecture.en.json docs/diagrams/src/architecture.zh-CN.json templates/report/issue-body.json` 四行各印 `1`；checkable（零残留臂）: `rg -c -i '\b(?:six|6)\b[^\n]{0,24}?(?:skills?|sets?|cdd-\*)|六个?[^\n]{0,12}?技能' AGENTS.md docs/diagrams/src/architecture.en.json docs/diagrams/src/architecture.zh-CN.json` 无输出（exit 1；`templates/report/issue-body.json` 只含成员、无计数，只入成员臂）；两种植入各非零一次：向 `AGENTS.md` 的布局行写回 `the six skills`，把 `6 cdd-* skills` 写回任一架构图 JSON
 - `pnpm run emit` 重生成架构图 HTML 与两份 issue form —— 这两面是派生面，手改即为 drift —— checkable: `pnpm run emit:check` 印 `OK — emit fresh`
 - 全部套件跑通 —— checkable: `pnpm -C packages/kairos exec vitest run` exit 0 与 `pnpm -C packages/cdd-engine exec vitest run` exit 0
 
 #### Acceptance
-整面上该读数为零，且三种植入各非零一次：向 `packages/kairos/README.md` 写回 `Six skills share`；向 `helpers.ts` 的 `EXPECTED` 注释写回 `six-set`；向 `skill-anatomy.ts` 的 `closedSetRule` 写回 `CLOSED six-set`。反向对照：该读数在 Task 5 落地前于 `skill-anatomy.ts` 与 `helpers.ts` 上有命中，不是空转。`rg -c 'cdd-docs-fix' AGENTS.md docs/diagrams/src/architecture.en.json docs/diagrams/src/architecture.zh-CN.json templates/report/issue-body.json` 四行各印 `1`；`pnpm run emit` 之后再跑 `pnpm run emit:check` 印 `OK — emit fresh`，植入：手改 `docs/diagrams/` 下的生成 HTML 而不重跑 emit → 该读数非零。`pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` exit 0；植入：把 `.sort()` 从派生里去掉 → 既有臂里按 `.sort()` 过的 owner 列表比的那几条红。`pnpm run validate` exit 0。
+整面上该读数为零，且三种植入各非零一次：向 `packages/kairos/README.md` 写回 `Six skills share`；向 `helpers.ts` 的 `EXPECTED` 注释写回 `six-set`；向 `skill-anatomy.ts` 的 `closedSetRule` 写回 `CLOSED six-set`。反向对照：该读数在 Task 5 落地前于 `skill-anatomy.ts` 与 `helpers.ts` 上有命中，不是空转。成员枚举三面（`AGENTS.md` 布局行 · 两份架构图 JSON 的插件注记）上的同一零残留读数也为零，反向对照：这三处今天各有一处命中，不是空转；种植入：向 `AGENTS.md` 的布局行写回 `the six skills`、把 `6 cdd-* skills` 写回任一架构图 JSON → 该读数各非零一次。`rg -c 'cdd-docs-fix' AGENTS.md docs/diagrams/src/architecture.en.json docs/diagrams/src/architecture.zh-CN.json templates/report/issue-body.json` 四行各印 `1`（成员臂 —— 判成员在不在位；上一条零残留臂判计数退没退场）；`pnpm run emit` 之后再跑 `pnpm run emit:check` 印 `OK — emit fresh`，植入：手改 `docs/diagrams/` 下的生成 HTML 而不重跑 emit → 该读数非零。`pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` exit 0；植入：把 `.sort()` 从派生里去掉 → 既有臂里按 `.sort()` 过的 owner 列表比的那几条红。`pnpm run validate` exit 0。
 
 #### DependsOn
 3, 4
@@ -275,10 +275,10 @@ none
 - 写 `.changeset/review-convergence-engine.md`，正文写 band 的新一行指针与 `$version` 的推进 —— checkable: `rg -c '@oscaner-skills/cdd-engine": minor' .changeset/review-convergence-engine.md` 印 `1`
 - 写 `.changeset/review-convergence-kairos.md`，正文写新技能、名册第七行与计数退场 —— checkable: `rg -c '@oscaner-skills/kairos": minor' .changeset/review-convergence-kairos.md` 印 `1`
 - 两份声明的迁移段各点名对方的包并写「同一次升级」—— checkable: `rg -c '@oscaner-skills/cdd-engine' .changeset/review-convergence-kairos.md` 与 `rg -c '@oscaner-skills/kairos' .changeset/review-convergence-engine.md` 各印 `1`
-- 跑 release 的读取面 —— checkable: `pnpm exec changeset status` 点名两个包，且 `pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` exit 0
+- 跑 release 的文件级读数 —— 成员与级别都由声明文件本身的 front matter 判，不由整份 `changeset status` 判 —— checkable: `rg -c '"@oscaner-skills/cdd-engine": minor' .changeset/review-convergence-engine.md` 印 `1`，`rg -c '"@oscaner-skills/kairos": minor' .changeset/review-convergence-kairos.md` 印 `1`，且 `pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` exit 0
 
 #### Acceptance
-`pnpm exec changeset status` 的输出里同时出现 `@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos`，且两个包各判 `minor`。`pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` exit 0（该读取面机器禁用 `major`）。三种植入各红一次：把任一 front matter 的 `minor` 改成 `major` → 零 `major` 臂红；删掉一份声明 → `pnpm exec changeset status` 少一个包；把一份声明的迁移段指向不存在的包名 → 上面两条包名读数各失配。
+`rg -c '"@oscaner-skills/cdd-engine": minor' .changeset/review-convergence-engine.md` 印 `1`，`rg -c '"@oscaner-skills/kairos": minor' .changeset/review-convergence-kairos.md` 印 `1`；`pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` exit 0（该读取面机器禁用 `major`）。三种植入各红一次：删掉一份声明 → 该文件的 `: minor` 读数无输出（exit 2）；把任一 front matter 的 `minor` 改成 `major` → 零 `major` 臂红，且该文件的 `: minor` 读数无输出；把一份声明的迁移段指向不存在的包名 → `rg -c '@oscaner-skills/cdd-engine' .changeset/review-convergence-kairos.md` 与 `rg -c '@oscaner-skills/kairos' .changeset/review-convergence-engine.md` 各失配。`pnpm exec changeset status` 只作整次发布的旁证 —— 它今天已由 `.changeset/p56-charter-engine.md` 与 `.changeset/p56-charter-kairos.md` 这一对印着两个包，故它判不到本任务的交付。
 
 #### DependsOn
 5
@@ -290,3 +290,4 @@ none
 | v0.1 | 2026-12-09 | 初稿：五任务三波次（T1 · T2 · T3 无依赖 ⇒ W1；T4 依赖 T3 ⇒ W2；T5 依赖 T3 与 T4 ⇒ W3）。D1 与 D4 合成一波（那句规则是四约束的第一次应用，指针说的是它们的家）；计数退场排在指针之后，理由是零残留读数的扫描面包含 T4 写过的字节。 | Claude Opus 5（编排者） |
 | v0.2 | 2026-12-09 | 评审轮 1 的六条 finding 全部落地：记录侧读数改成同一行内同时判在场与目标；任务 5 的三处处置收成 `#### Steps` 一张按位置分类的表，`#### Objective` 与 `#### Produces` 只指回它；五条 `#### Consumes` 按规格锚点 / 树符号 / 上游交付分列；任务 4 的 acceptance 补 `skill-anatomy.test.ts` 与 heading 植入；任务 3 的括号改指 `grep-sweep-regression.test.ts` 的 `internalShape` 零命中臂，并新增「第 9 席」的零读数。 | Claude Opus 5（编排者） |
 | v0.3 | 2026-12-09 | 评审轮 2 的六条 finding 全落地：任务 3 的成员表派生移到任务 5（同波共写改为收窄写面，序写成 `Object.keys(SKILL_ANATOMY.skills.registry).sort()`）；任务 5 的 `#### Files` 补 `AGENTS.md`、两份架构图 JSON 与 `templates/report/issue-body.json`，acceptance 补 `pnpm run emit` 与 `emit:check`；任务 4 的 `#### Files` 与 acceptance 补 `host.ts#REF_KEYS` 与该名字的一致性臂（不进 `DISPATCH.fix`）；新增任务 6 写两份 `minor` 变更声明；任务 1 的规格锚点补 twin 字节集与两条新臂，任务 5 的锚点改成每成员一行。波次：W1 = {1, 2, 3} · W2 = {4} · W3 = {5} · W4 = {6}。 | Claude Opus 5（编排者） |
+| v0.4 | 2026-12-09 | 评审轮 3 的四条 finding 全落地：任务 3 的 README 读数改成每份文件印 `2`（表首成员句与表内那一行各一处，两处各有植入），并把该表的表首句按各文件的真 heading 命名；任务 5 的 `#### Produces` 括注删掉处置词，唯一陈述还给 `#### Steps` 的表；任务 5 的成员枚举三面加同一条零残留读数，与成员臂分工（一个判在场、一个判计数退场）；任务 6 的验收换成 front matter 的文件级读数，`changeset status` 降为整次发布的旁证。 | Claude Opus 5（编排者） |

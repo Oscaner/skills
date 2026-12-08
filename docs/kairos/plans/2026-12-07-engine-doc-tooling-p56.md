@@ -8,9 +8,9 @@ base: develop
 
 ## Constraints
 
-- **闭集只能一次改全** —— **这一相位之后**，`DOC_TYPE_VALUES` / `TARGET_TYPE_VALUES` 是字面 union 的唯一来源（`DocType = (typeof DOC_TYPE_VALUES)[number]`）；今天的树相反 —— 两个 union 手写、两个元组只是 `satisfies` 它们 —— 所以这一波的第一件事就是把形态翻过来。翻转之后，改成含 `charter` 的那一分钟起，全部编译点、夹具字符串、分支文件名、图源与 `schema get` 调用必须同批在树上，否则任何一道门都红。这不是可以拆波的选择，是类型系统的约束。
+- **闭集只能一次改全** —— **这一相位之后**，`DOC_TYPE_VALUES` / `TARGET_TYPE_VALUES` 是字面 union 的唯一来源（`DocType = (typeof DOC_TYPE_VALUES)[number]`）；**本相位之前**的树相反 —— 两个 union 手写、两个元组只是 `satisfies` 它们 —— W1 已把形态翻过来（元组是源、union 是它的像）。这条约束描述的是**为什么它们必须一次改全**，不是今天的样子：改成含 `charter` 的那一分钟起，全部编译点、夹具字符串、分支文件名、图源与 `schema get` 调用必须同批在树上，否则任何一道门都红。这不是可以拆波的选择，是类型系统的约束。
 - **提交边界是波次，不是包** —— 一次提交可以同时落 `packages/cdd-engine/**`、`packages/kairos/**` 与 `scripts/**`（波 1 必然如此）；发布是收口时一次。
-- **线格式三端同批** —— `INPUT_OVERALL` → `INPUT_CHARTER` 的 producer（引擎的单元表与提示字面）与 consumer（`scripts` 的两处 + 夹具 + 三份技能分支文件的副本）在同一个提交里；分期改的中间那一版，子代理会被指去读一个不存在的单元。
+- **线格式两端同批** —— `INPUT_OVERALL` → `INPUT_CHARTER` 的 producer（引擎侧的四处声明：`values.ts#PATH_CELLS` 的单元 · 同一个文件 composer 那一格的键名 · `templates.ts` 的三处 `cell(...)` · 五行行内提示字面）与 consumer（`scripts` 的两处 + 夹具 + 三份技能分支文件的副本）在同一个提交里；分期改的中间那一版，子代理会被指去读一个不存在的单元。规格 §2.4 的清单只有这两端 —— 任务 2 已冻结的块里有两处仍按旧措辞「三端同批」指向本条，读到即读本条。
 - **消费者面 purity** —— `packages/kairos/skills/**` 是 instruction document：不写程序史、不写相位号、不引引擎内部名。技能说读者能观察到的性质。
 - **历史只增不改** —— 两份 `CHANGELOG.md` 里的 `overall` 不动；`docs/kairos/records/p56.md` 的注册链接与 `## 起因` 表是历史陈述，同样不动；`.changeset/` 加新条目，不改旧发布记录。
 - **记录的写者只有一个** —— `docs/kairos/records/p56.md` 的 `## 散文残余` 由编排者在 W2 收口时做两件事：① 按锚定候选集写满清单；② **整段删掉该节自带的候选集推导**（连「本节唯一的写者」那行下的推导一起删，只留清单与首行 `candidate-anchor: b9d480e8`，候选集定义指向规格 §4 一行即可 —— 那一节的推导与 §4 有四处不同：① 它的减数写成「`docs/kairos/**` 整类」，而 §4 只排 `docs/kairos/{specs,plans,records}/**`（charter 不在减法里，由 §2.2 的表承接）· ③ 它多一句「消息字面量不在此列 —— 渲染给消费者的消息归散文面」，与 §1.5 相反（消息在名字面）· ⑤ 它多一类「已由 W1 改口的夹具字面量」，§4 不承载这一类 · 另有一处不在它的编号里：它没有版本锚，扫的是当天的工作树，而 §4 把成员固定在 `b9d480e8`。一份文档不能有两个候选集定义，所以那一节整段删掉，不是逐处改正）。两者都不在任何任务的写面内；实现轮的写权就是任务 `Files` 列出的路径。
@@ -130,8 +130,9 @@ none
 
 #### Files
 - Modify: `packages/cdd-engine/src/env/paths/doc-roots.ts`
-- Modify: `packages/cdd-engine/src/docs/world.ts` · `packages/cdd-engine/src/docs/index.ts` · `packages/cdd-engine/src/docs/judging/closure.ts` · `packages/cdd-engine/src/docs/judging/invariants.ts` · `packages/cdd-engine/src/bin.ts` —— `roots.overalls` 的读取点，只改这一处属性名的读取；`closure.ts` 同时是 `DocRootPaths` 三键 interface 的家，那个属性名随根表同批
+- Modify: `packages/cdd-engine/src/docs/world.ts` · `packages/cdd-engine/src/docs/index.ts` · `packages/cdd-engine/src/docs/judging/closure.ts` · `packages/cdd-engine/src/docs/judging/invariants.ts` · `packages/cdd-engine/src/bin.ts` —— `roots.overalls` 的读取点，**并同批改这两份文件里命名旧目录名或旧文件名后缀的注释字节**：`closure.ts#docRootNamesOf` 注释里的 `overalls/specs/plans`，与 `invariants.ts#LinkTargetShape` 形状注释里的 `docs/kairos/overalls/…-overall.md` —— `git mv` 之后不改，它们就在教一条已不存在的路径；`closure.ts` 同时是 `DocRootPaths` 三键 interface 的家，那个属性名随根表同批
 - Modify: `packages/cdd-engine/src/docs/judging/__tests__/judging.test.ts` · `packages/cdd-engine/src/docs/skeleton/__tests__/skeleton.test.ts` · `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` · `packages/cdd-engine/src/run/advance/__tests__/advance.test.ts` · `packages/cdd-engine/src/run/advance/__tests__/reads.test.ts` · `packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts` —— `DocRootPaths` 的构造点与旧路径值的夹具：W1 时根键仍要求 `overalls`，改键即编译错误，所以只能由本波同批
+- Modify: `packages/cdd-engine/src/docs/judging/shape-rules.ts` —— `PathShape#isPattern` 与 `PathShape#pathOf` 的路径文法注释：它们把 `*-overall.md` · `-overall.md` · `docs/kairos/specs/<slug>-overall.md` 举成路径的例子，而树上一个这样的后缀都不再存在；这三处（连同上面 `closure.ts` / `invariants.ts` 的两处注释）就是那份记录 `## 散文残余` 标 `归属` 的路径字节行
 - Modify: `docs/diagrams/src/` —— 图源的根表
 - Create: `docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` —— `git mv` 的落点，同批改它 `## File paths` 行（路径与 Artifact 标签）
 - Delete: `docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md`
@@ -152,23 +153,26 @@ none
 - charter 的 `## File paths` 行随目录移动改口：路径改成 `charters/2026-10-10-engine-doc-tooling-charter.md`，同一行的 Artifact 标签 `Overall` 改成 `Charter` — checkable: `board --spec docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` 找到 charter 并打印它 `## Change history` **最后一行**的版本号（读到什么就是什么，不写死一个数 —— charter 没有独立的 `version:` 字段，版本由变更历史的最后一行给出；一个由别处推出的值不在判据里写死它，写死了，别处一追加就让这条判据不可能成立），且该路径在 `git ls-files` 里。理由：一份文档指向一条已被删除的路径，比代码里的同一个词更硬 —— `docs/kairos/**` 不在任何探针的 scope 里，没有任务认领就会连同全部绿灯一起留下
 - 图源的根表（`docs/kairos/{overalls,specs,plans}`）改词，然后 `pnpm run emit` — checkable: `pnpm run emit:check` 报 fresh，且渲染后的 HTML 里出现 `docs/kairos/charters`
 - 技能散文与技能分支文件里指向旧路径的引用改口（活面指令，读者据此找文件） — checkable: 两条读数并写、都要无输出（exit 1）：`rg 'docs/kairos/overalls' packages/kairos/skills` 与 `rg '\*-overall\.md' packages/kairos/skills` —— 后者管后缀：只把目录名换成 `charters`、留着 `*-overall.md` 的那一半会让前者变绿，而 W3 之后树上没有任何 `*-<退役词>.md`（同一条路径读数的另一处自己要求为空），半改的那一半没有第二道门。**记录不进任何 checkable**：`docs/kairos/records/p56.md` 的注册链接与 `## 起因` 表里的旧路径是**历史陈述**（`## 起因` 那一行写的正是「目录根 overalls → charters」这件待改的事本身），要求它无输出等于改写历史，与 §2.2 的「明确不改」和 Constraints 的「历史只增不改」直接冲突 —— 记录的词由编排者在收口时按历史面处理，不在本波的写面内
+- 引擎注释里命名旧目录名或旧文件名后缀的字节逐处改口 —— 它们命名的都是**目录名或文件名后缀**，`git mv` 之后不改，它们就在教一条已不存在的路径与一个已不存在的后缀：`closure.ts#docRootNamesOf` 注释里的 `overalls/specs/plans` · `invariants.ts#LinkTargetShape` 形状注释里的 `docs/kairos/overalls/…-overall.md` · `shape-rules.ts#PathShape#isPattern` 与 `shape-rules.ts#PathShape#pathOf` 注释里的 `*-overall.md` / `-overall.md` / `docs/kairos/specs/<slug>-overall.md`。这也是那份记录把这几行标 `归属` 而非判「改」的原因：它们的判断早已给出，缺的只是本波的写面 — checkable: `rg -n 'overalls|\*-overall\.md' packages/cdd-engine/src` 无输出（exit 1）—— 一条会动的读数：本波改完它才可能为空，改名之前它命中的每一行都落在本任务 `Files` 里
 
 #### Acceptance
 - `pnpm run validate` exit 0
 - `pnpm run emit:check` 报 fresh
 - `node packages/cdd-engine/src/bin.ts board --spec docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` 找到 charter 并打印它 `## Change history` 最后一行的版本号（不写死）
 - `git ls-files '*-overall.md'` 输出为空
+- `rg -n 'overalls|\*-overall\.md' packages/cdd-engine/src` 无输出（exit 1）—— 引擎侧再没有一条注释教旧目录名或旧后缀
 
 #### DependsOn
 1, 2
 
-### Task 4: token 面与探针 —— 线格式三端同批，六条断言常驻
+### Task 4: token 面与探针 —— 线格式两端同批，六条断言常驻
 
 #### Objective
-把 `INPUT_OVERALL` 改成 `INPUT_CHARTER`，三端同批：producer（引擎的单元表 + 三处 `cell(...)` + 五行行内提示）、consumer（`scripts/monitor-dispatch.ts` 的单元表与七处夹具、三份技能分支文件的 token 副本）。同时落 `check:retired-words` 的六条断言（①–⑤ 读命名源，⑥ 读代码 token 层、豁免 `RENAMED_TYPES` 自己的那一行），并把 engine 与 kairos 的同版本升级写进规格点名的三处与根 README 的那一句链。
+把 `INPUT_OVERALL` 改成 `INPUT_CHARTER`，两端同批：producer（引擎侧的四处声明 —— 单元表 · composer 那一格的键名 · 三处 `cell(...)` · 五行行内提示）与 consumer（`scripts/monitor-dispatch.ts` 的单元表与夹具、三份技能分支文件的 token 副本；夹具那一批逐处列在第 2 步，本处不另写一个数）。同时落 `check:retired-words` 的六条断言（①–⑤ 读命名源；⑥ 读代码 token 层，豁免两处声明 —— 退役词的账与迁移的哨兵，见第 3 步），并把 engine 与 kairos 的同版本升级写进规格点名的三处与根 README 的那一句链。
 
 #### Files
 - Modify: `packages/cdd-engine/src/run/dispatch/values.ts`
+- Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` —— 只动 `RETIRED_HEADER_WORDS` 那一处声明（⑥ 的迁移哨兵，见第 3 步）；它的 `<charter-slug>` 夹具头已在 W2 落地，不再改
 - Modify: `packages/cdd-engine/src/surface/render/templates.ts`
 - Modify: `scripts/monitor-dispatch.ts`
 - Modify: `scripts/__tests__/monitor-dispatch.test.ts`
@@ -185,10 +189,9 @@ none
 - Modify: `packages/cdd-engine/README.zh-CN.md`
 - Modify: `AGENTS.md`
 - Modify: `.changeset/README.md`
-- Create: `.changeset/p56-overall-to-charter.md`
 
 #### Consumes
-- 规格 §2.4 的三端清单与 §3.1 的六条断言与 §3.2 的「只读命名源」
+- 规格 §2.4 的两端清单（引擎侧四处声明 · consumer 两组）与 §3.1 的六条断言与 §3.2 的「只读命名源」
 - 规格 §2.4 的三个 lockstep 落点与根 README 的那一句链
 - `packages/cdd-engine/src/run/dispatch/values.ts#PATH_CELLS` —— ④ 的源是整张表（十个单元，谓词是 `INPUT_<大写>` 缺席）；`anchor: "document"` 的子集是 `scripts/monitor-dispatch.ts` 派生消费者的规则（第 2 步），不是探针的源
 
@@ -198,24 +201,24 @@ none
 - lockstep 句的三个家（`packages/kairos/README.md` 的 `## Installation` · 其中文镜像 · `.changeset/README.md` 的第十条约束）与根 `README.md` 指向它的那一句链
 
 #### Steps
-- 引擎侧十处改词：`PATH_CELLS` 的单元 · `run/dispatch/values.ts` 的 composer 单元映射里那一格键名 `INPUT_OVERALL: DispatchValues.#inputOverall(...)`（同一行的 `#inputOverall` 是任务 1 改的标识符，这一格**键名**归本波）· 三处 `cell("INPUT_OVERALL", …)` · 五行行内提示（`fix` 行 · `may.amend` 行 · `docs-fix` 行 · `PROGRAM_CHARTER_CLAUSE` · `CODE_CRITERIA`）；这十处与规格 §2.4 的十处是同一个集合 —— 定义它的那一节是唯一清单，本步只按它落地；`templates.ts` 的两条短语（`the overall line` · `the overall review`）已在 W2 改完，本步改的是同一行里的 token；判据是 `rg INPUT_OVERALL packages/cdd-engine/src` 无输出（exit 1），枚举只作指引 — checkable: `rg INPUT_OVERALL packages/cdd-engine/src` 无输出（exit 1）
-- 消费者侧：`scripts/monitor-dispatch.ts#PATH_CELLS` 改成从引擎的 `PATH_CELLS` 取 `anchor: "document"` 的子集（那张表十项、document 三项；不是 `Object.keys` 的全部十项）、**九处夹具改词**（其中两处是**标识符**、归 W1 却未随 W1 落地，由本波补：`const OVERALL` 与 `const overall`；另外七处是 token 与散文：一件 `it` 标题 · 两条注释 · `token === "INPUT_OVERALL"` 的定向查格与紧邻的 `overall?.state` 断言 · `const OVERALL` 的夹具路径串 · `[PLAN, SPEC, OVERALL]` 的循环；声明名、局部量与路径串都按保持词位改）—— 规格 §2.4 的「四处」是 `INPUT_OVERALL` 的口径（只数 `INPUT_OVERALL` 那几行），本步的七处是整份文件的退役词口径，两个 scope，不是两个数；三份技能分支文件的 token 副本改词 — checkable: `rg -in overall scripts packages/kairos/skills` 的残余只剩任务 2 判为「留」的那一份有限清单 —— `scripts` 一侧本步之后零命中（七处夹具与 `PATH_CELLS` 是这一面最后一批退役词），`packages/kairos/skills` 一侧只剩任务 2 逐句判后留下的行，逐行写在记录的 `## 散文残余` 里（一行一句理由，判的是每行有归属，不写总数）；本步不声称零命中 —— 零命中的唯一出口是下一小步的探针
-- 新增探针（唯一调用名 `pnpm run check:retired-words`，实现在 `scripts/lib/retired-words.ts`，`scripts/run.ts` 的 `check-retired-words` 子命令只是它的薄入口）：①–⑤ 各读一个命名源（`DOC_TYPE_VALUES` · `TARGET_TYPE_VALUES` · `DOC_ROOT_KEYS` 的键与 `DOC_ROOT_SEGMENTS` 的值 · `values.ts#PATH_CELLS` 里以 `INPUT_` 开头的单元 · `git ls-files '*-<退役词>.md'`），⑥ 剥注释后扫 `packages/cdd-engine/src` 与 `scripts` 的代码 token 并为 0（豁免 `types.ts#RENAMED_TYPES` 的那一行） — checkable: `node scripts/run.ts check-retired-words` exit 0，且逐条注入按期望集 `{①…⑥}` 全红 —— ① ② ③ ④ 的红臂是往 `RENAMED_TYPES` 加一行 `plan: "phase-spec"`（记录的值同时撞两个闭集、两个根源与 `INPUT_PLAN`）；⑤ 的红臂是注入一个中性 slug 的 `docs/kairos/plans/…-plan.md` 文件名（今天的树上一个也没有，所以种子只动记录时它保持绿）—— ⑤ 的源是 `git ls-files` 这条**已跟踪文件**查询，所以 `scripts/lib/retired-words.ts` 的 `run()` 接三个注入面：记录 · 文件名单 · scope 根；⑤ 的红臂走**注入的文件名单**、不碰真实索引（照字面实现成一次 `git ls-files` 调用的人，要落这条红臂只能往真实索引里 `git add` 一个夹具），`scripts/run.ts` 的薄子命令传真实值（`git ls-files` 的结果）；⑥ 的红臂**从记录取值拼词**：测试读 `Object.keys(RENAMED_TYPES)` 拼出旧词，把一个 `const <旧词> = 1` 的临时文件连同它的 scope 根（一个临时目录）注入 ⑥ —— 测试自身不字面写旧词，规格 §3.1 已把这条形式写死：「为 ⑥ 提供红臂的测试从记录取值（`Object.keys(RENAMED_TYPES)`），不字面写旧词，所以它们不落进这一面」。⑥ 的 scope 含 `scripts`、谓词数的是字面量，而测试自己就住在 `scripts/__tests__/retired-words.test.ts` —— 一个手写且带类型标注的字面量落在被扫范围里，⑥ 会在自己的测试上永远红，本段头一条验收就永远不可能 exit 0。六条各要一次命中，不是「至少一条红」
+- 引擎侧十处改词：`PATH_CELLS` 的单元 · `run/dispatch/values.ts` 的 composer 单元映射里那一格键名 `INPUT_OVERALL: DispatchValues.#inputCharter(...)`（`#inputCharter` 已由 W1 改；本波只改这一格的**键名**）· 三处 `cell("INPUT_OVERALL", …)` · 五行行内提示（`fix` 行 · `may.amend` 行 · `docs-fix` 行 · `PROGRAM_CHARTER_CLAUSE` · `CODE_CRITERIA`）；这十处与规格 §2.4 的十处是同一个集合 —— 定义它的那一节是唯一清单，本步只按它落地；`templates.ts` 的两条短语（`the overall line` · `the overall review`）已在 W2 改完，本步改的是同一行里的 token；判据是 `rg INPUT_OVERALL packages/cdd-engine/src` 无输出（exit 1），枚举只作指引 — checkable: `rg INPUT_OVERALL packages/cdd-engine/src` 无输出（exit 1）
+- 消费者侧：`scripts/monitor-dispatch.ts#PATH_CELLS` 改成从引擎的 `PATH_CELLS` 取 `anchor: "document"` 的子集（那张表十项、document 三项；不是 `Object.keys` 的全部十项）、**九处夹具改词**（其中两处是**标识符**、归 W1 却未随 W1 落地，由本波补：`const OVERALL` 与 `const overall`；另外七处是 token 与散文：一件 `it` 标题 · 两条注释 · `token === "INPUT_OVERALL"` 的定向查格与紧邻的 `overall?.state` 断言 · `const OVERALL` 的夹具路径串 · `[PLAN, SPEC, OVERALL]` 的循环；声明名、局部量与路径串都按保持词位改）—— 规格 §2.4 的「四处」是 `INPUT_OVERALL` 的口径（只数 `INPUT_OVERALL` 那几行），本步的九处是整份文件的退役词口径，两个 scope，不是两个数；三份技能分支文件的 token 副本改词 — checkable: `rg -in overall scripts packages/kairos/skills` 的残余只剩任务 2 判为「留」的那一份有限清单 —— `scripts` 一侧本步之后零命中（那批夹具与 `PATH_CELLS` 是这一面最后一批退役词），`packages/kairos/skills` 一侧只剩任务 2 逐句判后留下的行，逐行写在记录的 `## 散文残余` 里（一行一句理由，判的是每行有归属，不写总数）；本步不声称零命中 —— 零命中的唯一出口是下一小步的探针
+- 新增探针（唯一调用名 `pnpm run check:retired-words`，实现在 `scripts/lib/retired-words.ts`，`scripts/run.ts` 的 `check-retired-words` 子命令只是它的薄入口）：①–⑤ 各读一个命名源（`DOC_TYPE_VALUES` · `TARGET_TYPE_VALUES` · `DOC_ROOT_KEYS` 的键与 `DOC_ROOT_SEGMENTS` 的值 · `values.ts#PATH_CELLS` 里以 `INPUT_` 开头的单元 · `git ls-files '*-<退役词>.md'`），⑥ 剥注释后扫 `packages/cdd-engine/src` 与 `scripts` 的代码 token 并为 0 —— 豁免是**两类声明**，不是两个字符串：`types.ts#RENAMED_TYPES`（退役词的账）与 `identity/__tests__/identity.test.ts#RETIRED_HEADER_WORDS`（**迁移的哨兵** —— 它必须逐字命名旧表头，否则抓不到那次迁移）。这两类是这一面里唯一该留着旧词的东西，别处的旧词一律为 0；本波在那个文件上只动这一处声明 — checkable: `node scripts/run.ts check-retired-words` exit 0，且逐条注入按期望集 `{①…⑥}` 全红 —— ① ② ③ ④ 的红臂是往 `RENAMED_TYPES` 加一行 `plan: "phase-spec"`（记录的值同时撞两个闭集、两个根源与 `INPUT_PLAN`）；⑤ 的红臂是注入一个中性 slug 的 `docs/kairos/plans/…-plan.md` 文件名（今天的树上一个也没有，所以种子只动记录时它保持绿）—— ⑤ 的源是 `git ls-files` 这条**已跟踪文件**查询，所以 `scripts/lib/retired-words.ts` 的 `run()` 接三个注入面：记录 · 文件名单 · scope 根；⑤ 的红臂走**注入的文件名单**、不碰真实索引（照字面实现成一次 `git ls-files` 调用的人，要落这条红臂只能往真实索引里 `git add` 一个夹具），`scripts/run.ts` 的薄子命令传真实值（`git ls-files` 的结果）；⑥ 的红臂**从记录取值拼词**：测试读 `Object.keys(RENAMED_TYPES)` 拼出旧词，把一个 `const <旧词> = 1` 的临时文件连同它的 scope 根（一个临时目录）注入 ⑥ —— 测试自身不字面写旧词，规格 §3.1 已把这条形式写死：「为 ⑥ 提供红臂的测试从记录取值（`Object.keys(RENAMED_TYPES)`），不字面写旧词，所以它们不落进这一面」。⑥ 的 scope 含 `scripts`、谓词数的是字面量，而测试自己就住在 `scripts/__tests__/retired-words.test.ts` —— 一个手写且带类型标注的字面量落在被扫范围里，⑥ 会在自己的测试上永远红，本段头一条验收就永远不可能 exit 0。六条各要一次命中，不是「至少一条红」
 - 在 `package.json#scripts` 加 `check:retired-words` 条目（`node scripts/run.ts check-retired-words`），并挂进 `validate` 链（与 `check:no-bare-functions` 并列） — checkable: `package.json#scripts` 里有 `check:retired-words` 条目，且 `validate` 的链上按名字引用它（两条结构性判定，读文件即可核）；`pnpm run check:retired-words` 可执行（不再报 `Missing script`），它是否 exit 0 由下一步判
 - 跑探针出口：`pnpm run check:retired-words` 是**本波唯一的零命中出口** —— ①–⑥ 六条断言全在这里收口，前面各步的读数只是各自的残余判断，只有这一条判「零」。它必须晚于前两步：实现模块与 `package.json#scripts` 的条目在前两步才落地，更早的位置上这条命令不存在（`pnpm run` 报 `Missing script`），执行者只能把一条不存在的判据写成「已通过」 — checkable: `pnpm run check:retired-words` exit 0（范围、排除与剥注释由探针内部给出，不由命令行现场发明）
 - 各份 README 与 `AGENTS.md` 的 `overall` 逐处改口（engine README 的文档类型表 · `AGENTS.md` 的 layout 行、两处 `docs/kairos/overalls/…` 路径引用与 `docs/kairos/{overalls,specs,plans}` 那条花括号形式）—— **`AGENTS.md` 里的这个复数形有两种形状，读数要两条才看得全**。lockstep 句写在 `packages/kairos/README.md` 的 `## Installation` 与它的中文镜像 `packages/kairos/README.zh-CN.md`；根 `README.md` 的 `### What gets installed` 只回答「装什么」，所以它只加一句指向 kairos `## Installation` 的链，`README.zh-CN.md` 手写同一句链的镜像；`.changeset/README.md` 补第十条约束，并把该节**导语行**里的 `Six` 改成 `Ten`（`Six hard-won wiring constraints` 那一句；标题 `## Release wiring essentials (…)` 里没有数字。一句数字订正，不新增结构）；`AGENTS.md` 的 `six hard-won` 同批改成 `ten hard-won`（或改成不带数字的指针）—— 两份消费者面文档同批同数，一个说 Ten 一个说 six 正是让它们开始分家的那一刀，而 `AGENTS.md` 恰在本任务的 `Files` 里 — checkable: 词面 `rg -w overall README.md README.zh-CN.md packages/*/README*.md` 无输出（exit 1）；`AGENTS.md` 按路径读数判**两条并写**：`rg 'docs/kairos/overalls' AGENTS.md` 与 `rg 'overalls' AGENTS.md`，两条都要无输出（exit 1）—— 后者抓 `docs/kairos/{overalls,specs,plans}` 那条花括号展开里的裸复数：`overalls` 在那里不以子串 `docs/kairos/overalls` 出现，只判前者会让一条 W3 之后已不存在的路径留在消费者面上，而这条 checkable 自己报绿；README 家族的路径面也按同一条读数判一次：`rg 'docs/kairos/overalls' README.md README.zh-CN.md packages/*/README*.md` 无输出（exit 1）—— 那几份今天没有复数路径，所以它在本次是把守：下一份镜像若写回旧根，这条读数才红。`-w overall` 看不见复数路径（`s` 紧跟其后），所以 `AGENTS.md` 按路径读数判，与任务 3 的路径读数同形；两条套件各自**单独写、不互相声称包含**：`pnpm -C packages/kairos test` exit 0（`MIRROR_PAIRS` 住在 `packages/kairos/tests/presentation-surface.test.ts`，正是这条命令的项目）与 `pnpm exec vitest run scripts/__tests__/` exit 0（根项目只覆盖 `scripts/**/__tests__/**`，跑不到 `presentation-surface.test.ts`）
-- 两个包各一条 minor changeset — checkable: `pnpm exec changeset status` 列出 cdd-engine 与 kairos 的 minor
+- 两条 changeset **已经在 W1 落地**，本波只核、不新建：`.changeset/p56-charter-engine.md`（`@oscaner-skills/cdd-engine`: minor）与 `.changeset/p56-charter-kairos.md`（`@oscaner-skills/kairos`: minor）各按自己的包声明 `minor`，本相位不在 `.changeset/` 里留第三条 — checkable: `pnpm exec changeset status` 同时列出 cdd-engine 与 kairos 的 minor，且 `ls .changeset/p56-*.md` 只印这两条路径
 
 #### Acceptance
 - `pnpm run check:retired-words` exit 0 —— 六条断言的唯一出口，范围与排除由它内部给出，不由命令行现场发明
 - `pnpm run validate` exit 0
 - `pnpm run emit:check` 报 fresh
-- 引擎侧：`rg -in overall packages/cdd-engine/src`（不分大小写，三种拼法 `Overall` · `OVERALL` · `overall` 同属一类）的残余只剩 `types.ts#RENAMED_TYPES` 的声明与任务 2 判为不改的注释，其余为 0（`INPUT_OVERALL` 与消息字面量已在前两步走完）—— 一条可读的判断；**不写**「全仓 `rg … 无输出」那种只能靠现场发明的排除集才变绿的验收
+- 引擎侧：`rg -in overall packages/cdd-engine/src`（不分大小写，三种拼法 `Overall` · `OVERALL` · `overall` 同属一类）的残余只剩两处声明 —— `types.ts#RENAMED_TYPES`（退役词的账）与 `identity/__tests__/identity.test.ts#RETIRED_HEADER_WORDS`（迁移的哨兵）；那份记录在 `packages/cdd-engine/src` 里没有一条判「留」的行，所以「任务 2 判为不改的注释」不构成第三类残余（`INPUT_OVERALL` 与消息字面量已在前两步走完）—— 一条可读的判断；**不写**「全仓 `rg … 无输出」那种只能靠现场发明的排除集才变绿的验收
 - 技能侧：`rg 'docs/kairos/overalls' packages/kairos/skills` 与 `rg '\*-overall\.md' packages/kairos/skills` 两条读数均无输出（exit 1）—— 目录名与后缀是两条读数，一条绿另一条仍红
 - `AGENTS.md` 的两条路径读数（`rg 'docs/kairos/overalls' AGENTS.md` 与 `rg 'overalls' AGENTS.md`）均无输出，且 `pnpm -C packages/kairos test` exit 0（`MIRROR_PAIRS` 所在的项目）与 `pnpm exec vitest run scripts/__tests__/` exit 0 各自单独报绿
 - `packages/kairos/README.md` 的 `## Installation` · 它的中文镜像 · `.changeset/README.md` 各有一句写死 engine 与 kairos 必须同版本升级，中英成对；根 `README.md` 与它的中文镜像各有一句指向 kairos `## Installation` 的链
 - `.changeset/README.md` 导语行的数与 `AGENTS.md` 的 `hard-won` 那一句同批一致（两份文档把同一张列表读成十条）
-- `pnpm exec changeset status` 列出两个包的 minor
+- 本相位在 `.changeset/` 里只有两条 changeset（`.changeset/p56-charter-engine.md` 与 `.changeset/p56-charter-kairos.md`），各按自己的包声明 `minor`，`pnpm exec changeset status` 同时列出两个包
 
 #### DependsOn
 1, 2, 3
@@ -238,3 +241,4 @@ none
 | v0.13 | 2026-12-08 | 计划评审轮 11 的两条 findings 全数采纳（1 blocker · 1 warn，无 rejected）：轮 10 只给 `templates.ts` 写的那条「同一行按字节范围分属两波」升为一条通则写进任务 2 的 `Objective`（判的是字节，不是文件），并给散文判别加**第三格「归 W4」**—— `branches/` 那四处 `INPUT_OVERALL` 副本逐处点名进这一格，`phase-spec.md` 同一行里的 `the overall` 仍随本波改成 `the charter`，通则回指 `## Constraints` 的「线格式三端同批」说明这一格为何不能自己改；第 3 步同步加格，候选集归属句、`Produces`、第 1 步与验收的归属列各补一次「`branches/` 的 `INPUT_OVERALL` 副本 → 任务 4」 · 任务 2 验收的覆盖面收成一个集合：判的是**锚点候选集**（`git grep` 行集减 §4 的五类），那一节覆盖注释与技能散文两类、不含 token，「注释候选集」与「锚点全集」两个说法删掉，并写明本相位只有**锚点行集**与**锚点候选集**两个集合 | Claude Opus 5（docs-fix 轮） |
 | v0.14 | 2026-12-08 | 计划评审轮 12 的三条 findings 全数采纳（3 warn · 无 rejected），并按裁定先把散文处置从「逐轮补出来的枚举」改成一张**有穷的字节类表**（产品名 ⇒ 改 · 英文形容词 ⇒ 留 · 历史陈述与退役身份 ⇒ 留 · token ⇒ 归 W4 · 路径 ⇒ 归 W3），表下写明它是穷的、放不进去是分类错了不是表缺一格：任务 2 第 3 步按这张表重写，并点名 `packages/kairos/skills/cdd-design/SKILL.md` 的 `Read` 一条与 `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `Do` 一条 —— 两行各带一个产品名字节（随 W2）与一个旧路径字节（归 W3），是本波与任务 3 之间唯一要拆开的两行，Objective 小节与第 3 步的 checkable 同批写明本波只改产品名那半 · 任务 2 补「历史陈述与退役身份 ⇒ 留」一类并点名 `packages/kairos/tests/presentation-surface.test.ts#OLD_KAIROS_SKILL_NAMES` 的 `writing-overall-spec`（改成 `writing-charter-spec` 会让禁令表去禁一个从未存在过的名字），记录的覆盖面随之从「注释与技能散文」扩成三类（Objective 小节 · `Files` · `Produces` · 第 1 步 · 验收同步）· 任务 1 的 `Files` 不再给 charter 活字节写成员括号，改成指向规格 §2.2 的表（表是唯一的成员清单，本行不复述成员、不数行数），第 12 步在同一处只保留「表里 `## File paths` 那一行随 W3、其余随 W1」 | Claude Opus 5（docs-fix 轮） |
 | v0.15 | 2026-12-08 | **W2 波评审轮 1 的计划侧处置**：T4 第 2 步的 `scripts/__tests__/monitor-dispatch.test.ts` 从**七处**改成**九处** —— 其中 `const OVERALL` 与 `const overall` 两处是 §1.5 的**名字面**代码 token，规格 §5 把名字面排给 W1，而 W1 未动它们；本波补上并写明它们为什么在这里（W1 的块已冻结，而 T4 的 `Files` 已含该文件）。 | Claude Opus 5（编排者） |
+| v0.16 | 2026-12-08 | 计划评审轮 13 的七条 findings 全数采纳（2 blocker · 5 warn，无 rejected），七条同一个病：计划写的是它落笔那天的树，而 W1 与 W2 已经跑过。任务 3 的写面补上记录标 `归属` 的路径字节 —— `closure.ts#docRootNamesOf` 的注释 · `invariants.ts#LinkTargetShape` 的形状注释 · `shape-rules.ts#PathShape` 的路径文法注释，`Files` 补 `shape-rules.ts` 并新加一步逐处点名、给出一条会动的零读数，验收同步 · ⑥ 的豁免从一处声明改成两类声明（`types.ts#RENAMED_TYPES` 的账与 `identity.test.ts#RETIRED_HEADER_WORDS` 的哨兵），任务 4 的 `Files` 补那个测试，引擎侧残余验收删掉「任务 2 判为不改的注释」那半 · 线格式改成两端同批（按规格 §2.4 的两端清单），并写明任务 2 已冻结的块里两处仍按旧措辞指向本条 · `## Constraints` 第一条改成「本相位之前」的条件句，W1 的翻转写成已完成 · 任务 4 第 1 步改引树上的 `#inputCharter` · changeset 不再新建（W1 已落两条），最后一步改成核两条已存在的 · 任务 4 `Objective` 的夹具数不再与第 2 步各写一个，改为指第 2 步 | Claude Opus 5（docs-fix 轮） |

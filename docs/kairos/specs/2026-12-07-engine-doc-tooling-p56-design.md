@@ -177,9 +177,7 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 `--type overalls`（复数笔误）**不**给提示：记录只收单数词，复数不是一条退役词，是一条拼写错误 —— 把两者混起来会让记录长成一张笔误表。
 
-#### 2.2 front-matter 与 charter 的活字节
-
-本节的写面是 front-matter 与 charter 正文两部分：类型相关的行随 W1，它自己的路径行随 W3 —— 下表逐行给位置与波次，§5 的 W1 与 W3 两行各引这一节。
+#### 2.2 front-matter `doc-type: charter`
 
 `DocType` 的改名让 `doc-type:` 的读面必须同批改口，否则文档从 doc world 里静默消失（`docs/world.ts#scan` 把认不出的 `doc-type` 计入 discarded，不报错）。本相位改的 `doc-type:` 集只有两句：
 
@@ -309,7 +307,7 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 ### 5. 波次：按面切，不按兼容切
 
-五个波次，每波一个提交，一个提交只落一个面。**W5 的两块（`T5` · `T6`）共用一个提交** —— 三条 claim-shape bullet 的 twin 臂要求两个写作节点逐字节相同（§6），两块单独都不绿，所以那一格读作「一个面、一个提交」。**W1 之外的每一波单独绿**（`pnpm run validate` exit 0）；W1 自身由整条 `validate` 链的绿承担 —— 一个闭集的词在类型系统里只能「一次改全」，被它 pin 住的产物也只能同批落地：
+四个波次，每波一个提交，一个提交只落一个面。**W1 之外的每一波单独绿**（`pnpm run validate` exit 0）；W1 自身由整条 `validate` 链的绿承担 —— 一个闭集的词在类型系统里只能「一次改全」，被它 pin 住的产物也只能同批落地：
 
 | 波 | 面 | 内容 |
 | --- | --- | --- |
@@ -317,13 +315,12 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 | W2 | 散文本面 | §4 的替换测试逐句改引擎 `src` 的**注释**（名字面剥掉的正是这些行）与技能散文；**渲染给消费者的消息**同批改口、红绿由 ⑥ 的机械臂判（消息面按家点名：`packages/cdd-engine/src/docs/judging/invariants.ts` 的**四个消息家** —— `LinkTargetShape` 那条拒绝消息正文里写着 `docs/kairos/overalls/…-overall.md` · `SlugRefInvariant` 的两条（一个 `slug-ref` 解析不到 on-disk overall 文档）· `CrossDocChainInvariant#overallChain` 的 Phase-inventory 消息 · 同类的 `#planChain` identity 消息；`declare.ts` 的 `ARGV_CHANNEL.spec.help` 与 `CLI_COMMANDS` 里 review / fix / board 的描述字面；`words.ts` 的 `route.docType` 提示 · **渲染型占位串 `<overall-slug>`** —— `packages/cdd-engine/src/docs/skeleton/assembler.ts` 渲染 `program: "<overall-slug>"`，`cdd schema get phase-spec --output skeleton <target>` 把这一串印进它生成的骨架；三份 `src` 夹具镜像它：`docs/skeleton/__tests__/skeleton.test.ts` 的 `replace("<overall-slug>", …)` 与 `not.toContain("<overall-slug>")`、`docs/identity/__tests__/identity.test.ts` 的夹具头。四处都在 ⑥ 的 scope 里、⑥ 的谓词要求它们为 0，而它归这一格不归 W1：它不是闭集成员，也不被编译器强制，它是一个**印进产物**的字符串，与消息同类。**这一格按「被印出来的字符串」判，不按「函数名里有没有 message」判** —— `assembler.ts` 那一处没有任何 message 字样，它是 `program:` 的默认值。`CrosslinkInvariant#overallCrosslinks` **不在这条消息例子里** —— 它在消息面是空集（它的两条消息都不带这个词）：四处命中里三处是代码 token（比较 · 方法名 · `record(ctx, "overall")`），归 §1.5 的名字面、由 ⑥ 判，第四处是它自己的注释，归本格的注释那一段（散文面）；`templates.ts` 的 `INPUT_OVERALL` 提示字面是同一批字面量的 token 端，随 W4） · `packages/kairos/tests/**` 的注释与退役技能名（这个 scope 不在 §1.5 的名字面里，只由这一面承接） · `scripts/**` 的注释行 · 技能散文 · 包根的一条注释（`packages/cdd-engine/vitest.config.ts`，与 `src` 的注释同一类句子，只是不住在 `src` 下）；`docs/kairos/records/p56.md#散文残余` 的清单在此收口时由编排者写满、并删掉该节自带的候选集推导 —— 清单的覆盖面按 §4 的式子复算，不按本行的枚举复算。**散文行的分工按成员点名**：锚点集合里不被 W1 / W3 点名的散文行，成员名落在 W2 或 W4 的格上 —— 不吃「其余都归某一波」的补集口径，因为那种写法在纸上读起来覆盖全集，而漏掉的成员不会红。**不含** `INPUT_OVERALL` 的四处 token 命中（线格式的一端，随 W4 同批） |
 | W3 | 路径根 | §2.2 的 charter `## File paths` 行 · §2.3 `DOC_ROOT_KEYS` 的键 + `DOC_ROOT_SEGMENTS` 的值 + `roots.overalls` 的属性名 + 全部读取点 + `git mv` 目录与文件名后缀；`docs/diagrams/src/architecture.*.json` 的**根表**（`docs/kairos/{overalls,specs,plans}`）同批改口，随后 `pnpm run emit` —— 它是**路径**读面，与 `git mv` 同属路径改名，写进同一个提交，渲染出的 HTML 才不会在中间态里说一条树还没有的路径 |
 | W4 | token 面（线格式）· 发布面 | §3 探针 · §2.4 的 token 改名**两端同批**：引擎侧（`values.ts#PATH_CELLS` 的单元 · `templates.ts` 的三处 `cell(...)` 与五处行内提示字面）与消费者侧（`scripts/monitor-dispatch.ts#PATH_CELLS` 改为派生 · `scripts/__tests__/monitor-dispatch.test.ts` 的四处命中 · `cdd-docs-review` 三份分支文件里的四处 token 命中 —— 一处近抄写（`phase-spec.md`）· 一处改写（`plan.md`）· 两处否定陈述（`single-spec.md`）） · **README 家族六份逐行改口**（根 · kairos · engine 各一份英文与一份中文镜像）：`packages/cdd-engine/README.md` 与它的中文镜像的 `--type` 取值举例 · board 的文档面枚举 · 「`overall`（the program charter）映射到 `branches/overall.md`」那一行 · 「a phase-spec's `program:` names its overall」那一句 · 根 `README.md` 与它的中文镜像的 review-kind 句与 `overall charter` · `packages/kairos/README.md` 与它的中文镜像的插件表 —— **锁步句只写在 `packages/kairos/README.md` 的 `## Installation` 与它的中文镜像**，根 `README.md` 只加一句指向它的链（它的中文镜像手写同一句） · `.changeset/README.md` 的 lockstep 文字（约束清单加一条） · `AGENTS.md` |
-| W5 | 写作面的产生规则 | §6：两个写作节点（`packages/kairos/skills/cdd-spec-writer/SKILL.md` 与 `packages/kairos/skills/cdd-plan/SKILL.md`）各加一句 `Produce before you assert` 与**一处共享从句**（`count`）、各加一步 claims census；`checkable` 从句与读面归属**只在 `cdd-plan`**。**两块同波、同一个提交** —— 三条 claim-shape bullet 的 twin 臂要求两份技能逐字节相同，只改一侧则 `packages/kairos/tests/claim-shapes.test.ts` 红，所以 T5 与 T6 单独都不绿、绿在波上 |
 
 W1 之所以必须收这些面，是因为它们都是**闭集改动的读面**或**被闭集 pin 住的产物**，与闭集属同一次语义改动：`SCHEMA_TYPE_KEYS` 的键与那三处 `schema get` 调用（把它们留在 W4，W1 就会红在一个 W4 的面里）；§2.1 的 reject 面（闭集改了而拒绝不给提示，等于把迁移成本推给消费者）；以及两处**引擎之外**、却直接从闭集派生的既有 pin —— `packages/kairos/tests/self-review-obligations.test.ts` 用 `DOC_TYPE_VALUES.map((type) => `${type}.md`)` 与分支目录双向比对（闭集一改就报缺 `charter.md`、多 `overall.md`，而分支文件改名原本排在 W2），`scripts/__tests__/journey-twin.test.ts` 的 `--type` 腿比对图源里的字面词（图源一改又要求同一次 `emit` 重渲染，而 `emit:check` 是 `validate` 的第一道门），两边任一侧单独改都红。把它们分别留在 W2 / W4，W1 就会红在两个从没被本节点名的包外文件上，「每波单独绿」与分面归属只能保一个 —— 本相位保绿：W1 因此是唯一一个可能很大的波，这是闭集的代价，不是分面失败。
 
 §2.4 的 token 落在 W4 而不是 W1，因为它是**跨包传输面**而不是编译点：没有任何类型错误会提示它，它只在子代理读帧时静默失败 —— 所以它与同一次发布上说出口的 lockstep 句子同提交，而不是与闭集同提交。W4 也因此必须**一次列全两端**：只列引擎侧就等于把静默失败挪到消费者侧，且没有任何套件会变红（技能散文不与 `PATH_CELLS` 比对；夹具会在下一波跑套件时红，而那时是发现而不是预防）。
 
-W1 必须含全部编译点（闭集改名在类型系统里是「一次改全」）；W3 必须在 W1 之后（`doc-type` 先改，目录才不会在中间态里住着认不出的文档）；W4 排在 W5 之前 —— 它动的是**发布面**而 W5 只动两个写作节点的散文：README 家族的六份与同一次发布对齐 —— 引擎 README 教的是同一个 CLI 的 `--type` 取值与 `branches/` 路径，读者从它得到的东西与 `schema get` 印出的必须同一批改口，否则 README 会晚一个发布继续教一个 CLI 会拒绝的值；`.changeset` 的文字与 `AGENTS.md` 指同一件事。**W5 排在最后** —— 它动的是两个写作节点的字节，与前面四波改名的文件不重叠，而它那一格读作「一个面、一个提交」（twin 臂的理由见本节开头）。图的源与它们各自的那次 `emit` 分随 W1 与 W3 落地（`validate` 的第一道门要求它与源同提交），所以 W4 不再带生成面。
+W1 必须含全部编译点（闭集改名在类型系统里是「一次改全」）；W3 必须在 W1 之后（`doc-type` 先改，目录才不会在中间态里住着认不出的文档）；W4 排在最后因为它动的是**发布面**：README 家族的六份与同一次发布对齐 —— 引擎 README 教的是同一个 CLI 的 `--type` 取值与 `branches/` 路径，读者从它得到的东西与 `schema get` 印出的必须同一批改口，否则 README 会晚一个发布继续教一个 CLI 会拒绝的值；`.changeset` 的文字与 `AGENTS.md` 指同一件事。图的源与它们各自的那次 `emit` 分随 W1 与 W3 落地（`validate` 的第一道门要求它与源同提交），所以 W4 不再带生成面。
 
 **已经存在的消费者视角黑盒臂有三处，同一份枚举、随 `SCHEMA_TYPE_KEYS` 的键进 W1**（它们不是本相位新写的臂）：
 
@@ -331,22 +328,6 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 - `.github/workflows/release.yml` 里打包 tarball 之后的那一次 `npx cdd schema get overall`。它是**发布前置门**：改名漏一处，Release PR 在 publish 之前非零退出；而 `pnpm run validate` 跑不到这条工作流，所以它只能靠规格点名，本地门永远看不见它。
 
 生成面按**源**归属分两处，不整体挂在某一波：**W1** 带 `--type` 词表与流水线交接词（`journey.*.json` 的 `--type` 说明与 `single-spec · phase-spec · overall` 的副标、`next-loop.*.json` 的 `overall → done`）—— 它们由闭集 pin 住，与闭集属同一次语义改动；**W3** 带 `architecture.*.json` 的**根表**（`docs/kairos/{overalls,specs,plans}`）—— 它是**路径**读面，与 `git mv` 同一个提交。两处的顺序都不能倒：先改源、再 `pnpm run emit`，重跑只会把旧源重新渲染成新的 HTML。W3 欠自己的一次 `emit`：`emit:check` 是 `validate` 的第一道门，只改源不 emit 的提交单独必红。`scripts/__tests__/journey-twin.test.ts` 的 `TYPE_WORDS` 同批随 W1 改为读元组、`targetUnion()` 同批删除（§1.3 · §3.1），于是图源、元组与 pin 三者在同一个提交里对齐。
-
-### 6. 写作面的产生规则
-
-P56 的评审线留下一个结论：**本相位的每一条 finding 的证据都是一条 shell 命令**，没有一条是品味或判断 —— 撰写时的读数与复算方法住在 `docs/kairos/records/p56-review-rounds.md`，本规格不重写那个数：**一个活在账本上的总数，在量它的那一轮就过期了**，它与本节自己要求的「列全或者不数」是同一条。那份记录的**标题不带总数**，规模只由一条复算命令给出（正文留下的那一处读数带着「撰写时」的快照限定，并自称不复述此后任何一轮）—— 顺着指针读，不会读到一个被当作终值的数；它的**标题行同受这条规则约束**，而记录不在本相位的写面内，所以标题的去留是编排者回填的一项，与 §4 交给它的记录义务同一批落地。也就是说，那些缺陷的形状都是「作者写了关于树的断言，而没有跑产生它的命令」。规格侧与计划侧各自的 claim-shape 规则（`pin` · `count` · `narrative`）规定的是断言的**形状**，不是断言的**来源**；一句完全符合 `pin` 形状的话仍可能指向一个不存在的符号。
-
-所以两个写作节点各加一条**产生规则**，与既有的三条并列而不是替换它们：
-
-- **`Produce before you assert`** —— 一句放在三条 claim-shape bullet **之前**（不是第四条 bullet：`packages/kairos/tests/claim-shapes.test.ts` 的存在性臂按 `pin` / `count` / `narrative` 三个前缀过滤，第四节不被它判，而该节正文自称「three claim shapes」—— 加第四条会让文档与它自己的臂互相矛盾）。内容四句：断言的范围 · 命令是断言的证人 · 附不上命令的断言是 snapshot · snapshot 两份文档都不收。
-- **`count` 从句** —— `count` 那一条加「a total beside an enumeration you also write is the one number you cannot keep true — enumerate, or do not count」—— **两个节点逐字节相同**：它落在那三条 bullet 之内，twin 臂正好覆盖它。
-- **`checkable` 从句** —— 「every checkable states the input that makes it red as well as the state that makes it green」，**只在 `cdd-plan`**：`checkable` 是计划骨架的槽（`cdd schema get plan --output skeleton` 每填一个 step 都带一处 `:::fill step-checkable`，另有一个 `-2` 变体），而 `cdd schema get phase-spec --output skeleton` 与 `cdd-spec-writer` 的散文都零命中 —— spec 侧没有这个对象，一条关于 spec 节点没有的对象的规则写进 spec 节点，只会让那个节点的散文与它自己的三条 bullet 互相矛盾。它落成 `cdd-plan` 自己的一条 convention bullet，与三条 claim-shape bullet 并列、不挤进它们各自的字节，因此不进 twin 的判据，也不存在「两个节点逐字节相同」这回事。
-- **`cdd-plan` 侧另加一条读面归属** —— 「every byte a reading reads must fall inside some wave's `Files`」，这是计划侧独有的规则（spec 侧没有波次）。
-- **`author-spec` / `author-plan` 各加一步 claims census** —— 在第一次评审之前，把文档里每一句关于树的断言列成一张表，逐条附上产生它的命令与输出；附不上命令的断言，要么删掉，要么改写成一条**条件**。它是**读的程序**，不是门 —— 门判语义散文被 AGENTS.md 禁止，而「把断言列出来逐条附命令」是一次阅读。**四个问题各答一句**：**谁写** —— 作者本人在自己的会话里写；**住哪** —— 不落盘，它是工作清单，`scratch/` 之外也不必留（它不是证据）；**谁读** —— 作者在第一次评审派发之前读它一遍；**哪一步折掉** —— 第一次评审派发时折掉，之后不再需要。判据一句：**一张表如果要说清自己在哪，就不该是交付物** —— 交付物住骨架槽，工作清单住会话；把 census 表附进文档与同一节点开头的「generate the canonical skeleton first … fill its slots in place; the structure stays as generated」直接冲突，因为那张表不是骨架槽。
-
-**twin 约束是这一节的硬边，而它只覆盖两个节点共有的那两句**：`packages/kairos/tests/claim-shapes.test.ts` 的 twin 臂要求两个写作节点的三条 claim-shape bullet 逐字节相同（含列表缩进），存在性臂要求这三条仍在 —— 所以 `count` 从句随它所在的那条 bullet 进 twin 的判据；列表**之前**的 `Produce before you assert` 一段没有臂看着它，`cdd-plan` 独有的 `checkable` 从句与读面归属句不可能被跨文件比对，census 一步同理。所以 §6 的任何字节改动都是**两块同批、一个提交**的工作 —— 一侧单独落地既不能自证，也不会红（没有臂看着的那几处只由「两块同批」保证同形）。新增节点、改 heading 都不在 §6 的范围里。
-
-**注册行** —— `docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md` 的 P56 两行与 `## Document scope` 已由编排者按本节回填（charter v6.2）：Issue 行记下这条规则的起因（评审线的读数），Phase inventory 行把写作面的产生规则收进本相位的范围，`## Document scope` 声明它是本相位的第三项交付。它与 §2.1 的 Cross-cutting 限定语、§3.1 的 Issue 行「五条 → 六条」、§1.4 的「派生自」同属编排者的回填清单 —— 本规格点名这一处，不写 charter 本身。**它不在任何波次里**：注册行是编排者的回填，不是任何波的工作。
 
 ### Acceptance criteria
 
@@ -363,8 +344,6 @@ P56 的评审线留下一个结论：**本相位的每一条 finding 的证据�
 - README 家族六份与 `.changeset/README.md` — `packages/kairos/README.md` 的 `## Installation` 与它的中文镜像各有一句写死 engine 与 kairos 必须同版本升级；根 `README.md` 与它的中文镜像只带一句指向 `packages/kairos/README.md` 的链（两份手写同一句）；`packages/cdd-engine/README.md` 与它的中文镜像不再教退役词 —— `--type` 的取值举例 · board 的文档面枚举 · `overall` 到 `branches/overall.md` 的那一行 · `program:` 那一句同一批改口；`.changeset/README.md` 的约束清单多一条 lockstep。门只有一条且是阅读：README 不是臂，改没改由读那一句判，不新增断言。
 - 每一波结束时 `pnpm run validate` exit 0，且 `pnpm run emit:check` fresh。
 
-- `packages/kairos/skills/cdd-spec-writer/SKILL.md` 与 `packages/kairos/skills/cdd-plan/SKILL.md` —— `Produce before you assert` 与 `count` 从句在**两个节点里逐字节相同**；`checkable` 从句与读面归属**只在 `cdd-plan`**、不进 twin 的判据；两个 `author-*` 节点各多一步 claims census；**没有 heading 变更**（`git diff -U0 … | rg '^[+-]#'` 输出为空）。
-- `packages/kairos/tests/claim-shapes.test.ts` —— twin 臂与存在性臂在 W5 之后仍绿（三节 bullet 逐字节相同、三条前缀仍在），而 `pnpm run validate` exit 0。
 ## Rejected approaches
 
 - **留一版别名**（`--type overall` 仍可读，下一个 minor 删）— 闭集 union 里两个词并存 = 两条代码路径永远维护，而本相位的存在理由正是「两个词指一件事」（R12）。别名服务的是我们自己的迁移，不是兼容。
@@ -406,6 +385,4 @@ P56 的评审线留下一个结论：**本相位的每一条 finding 的证据�
 | v0.15 | 2026-12-08 | **计划线第二次回填**（`backfill-design`）：§2.1 的 pin 从**三**改成**四** —— 补上「在册之外的乱词 `--type nope` 与复数笔误 `--type overalls` 仍印 `must be one of …`」那一格，并写明为什么它必须有自己的 `it`（该测试文件今天零命中 `must be one of`，而一个把提示挂在「取值不在 `row.values` 里」的实现会同时通过另三格）；§4 对记录那节的描述改成**真实的三处分歧**（减数宽了一档 · ③ 多一句与 §1.5 相反的消息子句 · ⑤ 这一类本节不承载），原文把 ③ 写成「已由 W1 改口的夹具字面量」是错的，那是 ⑤。 | Claude Opus 5（编排者） |
 | v0.16 | 2026-12-08 | 评审轮 13 的三条 findings 全数采纳（裁定 13 无 `REJECTED`）：§5 的 W2 格把消息面改成按家点名 —— `invariants.ts` 的**四个消息家**（`LinkTargetShape` 的那条 · `SlugRefInvariant` 的两条 · `CrossDocChainInvariant#overallChain` 的 Phase-inventory 消息 · 同类的 `#planChain` identity 消息）加 `declare.ts` 的帮助与命令描述、`words.ts` 的 `route.docType` 提示，并写明 `CrosslinkInvariant#overallCrosslinks` 在消息面是空集（四处命中里三处代码 token 归 §1.5 的名字面与 ⑥、一处注释归散文面）、`templates.ts` 的 `INPUT_OVERALL` 提示字面是 token 端随 W4；§2.1 与验收把 did-you-mean 的 pin 数统一成**四个 `it`**（帮助文本 · 退役词的拒绝文本 · 非 `--type` 通道 · 乱词与复数笔误），并删掉「随同一个文件里的 `--type` 取值面判」那半句（它与「这一格必须有自己的 `it`」互斥，且该文件今天零命中 `must be one of`）；§4 的分歧清单从**三处**改成**四处**并按记录的 ①–⑤ 编号逐项对齐（② 与本节同一类、④ 同类、⑤ 本节不承载），补上第四处「**没有版本锚**」（记录的式子是 `git grep -in overall`，本节固定在 `b9d480e8`），并写明清单要按记录的编号逐项对而非按本节想到的顺序写。 | Claude Opus 5（docs-fix 轮） |
 | v0.17 | 2026-12-08 | 评审轮 14 的一条 finding 采纳（裁定 14 无 `REJECTED`）：§5 的 W2 格的消息面名词表补上**渲染型占位串 `<overall-slug>`** —— `docs/skeleton/assembler.ts` 渲染 `program:` 的默认值，`cdd schema get phase-spec --output skeleton <target>` 把这一串印进它生成的骨架，三份 `src` 夹具镜像它（`skeleton.test.ts` 的 `replace` 与 `not.toContain` · `identity.test.ts` 的夹具头），四处都在 ⑥ 的 scope 里而没有一波认领；同批写明它归 W2 不归 W1 的理由（不是闭集成员、不被编译器强制，是印进产物的字符串），与这一格的判据（按「被印出来的字符串」判，不按「函数名里有没有 message」判）。 | Claude Opus 5（docs-fix 轮） |
-| v0.18 | 2026-12-08 | **计划线第三次回填**（`backfill-design`）：追加 §6「写作面的产生规则」与 §5 的 W5 行 —— 计划线在 v0.10 追加的 T5/T6 在规格里零锚点（`R − U` 与 `U − R` 同时看不见它们，而 §5 的表已加 W5、那句散文仍写四个波次 —— v0.19 同批改）。§6 承接其要求、`twin` 约束与「两块同波一个提交」的硬边，验收两行同批。 | Claude Opus 5（编排者） |
-| v0.19 | 2026-12-08 | 评审轮 15 的五条 findings 全数采纳（裁定 15 无 `REJECTED`）：§6 补一段**注册行** —— charter v6.2 已把写作面的产生规则收进 P56 的两行与 `## Document scope`，它是编排者的回填、不在任何波次里 · §6 把三类从句按节点归位：`Produce before you assert` 与 `count` 从句两侧逐字节相同，`checkable` 从句与读面归属只在 `cdd-plan`（`checkable` 是计划骨架的槽，`phase-spec` 骨架零命中），并写明 twin 臂只覆盖两侧共有的那两句 · census 一步答全四个问题（谁写 · 住哪 · 谁读 · 哪一步折掉）并写明它是工作清单、不是交付物 · §6 的开头删掉总数，改成指向记录的复算去处 · §5 的散文从四个波次改成五个，并写明 W5 的两块共用一个提交 | Claude Opus 5（docs-fix 轮） |
-| v0.20 | 2026-12-08 | 评审轮 16 的四条 findings 全数采纳（裁定 16 无 `REJECTED`）：§6 的 `checkable` 落点把其余副本改齐 —— W5 行改成「一处共享从句（`count`）」并把 `checkable` 从句与读面归属限在 `cdd-plan`，验收的技能行同批（逐字节相同只覆盖两个节点共有的那两句，`checkable` 不进 twin 的判据） · §5 的排序句从「W4 排在最后」改成「W4 在 W5 之前」并由 W5 收尾（与前面四波改名的文件不重叠，那一格读作一个面、一个提交） · §6 的指针补上它指向什么 —— 记录的标题不带总数、规模只由复算命令给出，标题行同受这条规则约束、是编排者回填的一项 · §2.2 的节标题跟上它自己的正文（`front-matter 与 charter 的活字节`），节首写明两批范围（类型行随 W1、路径行随 W3） | Claude Opus 5（docs-fix 轮） |
+| v0.20 | 2026-12-08 | **撤回 v0.18 与 v0.19**：§6「写作面的产生规则」与 §5 的 W5 行整块撤出本相位。§6 由归因读数触发（`docs/kairos/records/p56-review-rounds.md`），与改名的面不重叠；它花掉四轮规格评审 + 两轮计划，而自身只有四个句子，且每修一处都要重新协调 charter 的注册行、波次表、验收行与两个写作节点的 twin 约束。本相位回到「只做改名」，交付物回到四项（五处消费面 · 类型词一个家 · 退役词一条探针 · 跨包 lockstep）。§6 的要求留在那份归因记录里，由下一个相位承载。 | Claude Opus 5（编排者） |

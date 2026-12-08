@@ -219,68 +219,6 @@ none
 #### DependsOn
 1, 2, 3
 
-### Task 5: cdd-spec-writer —— 把「断言的形状」升级成「断言的来源」
-
-#### Objective
-P56 的 161 条 findings 全部是命令可证的，所以规格线最贵的一类缺陷不是「写错了」，是「断言没有来源」：`claim shape` 三条（`pin` · `count` · `narrative`）规定了一句关于树的断言该**长什么样**，却没有规定它**怎么产生**。于是形似而无所出的句子可以过每一条现有规则。这一步把三条写作约定升级成一条产生规则，并把 `author-spec` 的读程序写成一步 census。**不新增节点、不改 heading** —— 全是既有节的正文句。
-
-#### Files
-- Modify: `packages/kairos/skills/cdd-spec-writer/SKILL.md`
-
-#### Consumes
-- `docs/kairos/records/p56-review-rounds.md` 的「决定性读数」与「缺的一句」两节（读数的唯一家；本任务引用它，不重写数字）
-- `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` 的 heading 注册表（本任务不得新增 heading）
-
-#### Produces
-- `cdd-spec-writer` 的 `claim shape` 段新增一句 `Produce before you assert` 与其两处从句（`count` 的「列全或者不数」· `checkable` 的「给出让它红的输入」）
-- `cdd-spec-writer#author-spec` 的 `Do` 新增一句 claims census
-
-#### Steps
-- 在 `state the condition, never a snapshot of today's tree` 那段前加一句英文 `Produce before you assert.`（四句：claim 的范围 · 命令是证人 · 附不上命令的断言是 snapshot · snapshot 两份文档都不收），不带任何引擎内部名 — checkable: `rg -c "Produce before you assert" packages/kairos/skills/cdd-spec-writer/SKILL.md` 输出 1
-- `count` 那一条加一句「a total beside an enumeration you also write is the one number you cannot keep true — enumerate, or do not count」 — checkable: `rg -c "enumerate, or do not count" packages/kairos/skills/cdd-spec-writer/SKILL.md` 输出 1
-- `narrative` 之后加一条 `checkable` 从句：「every checkable states the input that makes it red as well as the state that makes it green — a checkable whose red arm cannot be produced is not a criterion」 — checkable: `rg -c "red arm cannot be produced" packages/kairos/skills/cdd-spec-writer/SKILL.md` 输出 1
-- `author-spec` 的 `Do` 加一步 census：「before the first review round, enumerate every claim the document makes about the tree — a symbol, a path, a count, a closed set's member, a file's existence — and attach to each the command that produced it; a claim with no command is either removed or rewritten as a condition」 — checkable: `rg -c "enumerate every claim the document makes about the tree" packages/kairos/skills/cdd-spec-writer/SKILL.md` 输出 1
-- 跑消费者面两道门 — checkable: `pnpm -C packages/kairos test` exit 0（`skill-anatomy` 不因新增句子失败；`grep-sweep-regression` 的内部名计数仍为 0）
-
-#### Acceptance
-- `git diff --stat -- packages/kairos/skills/cdd-spec-writer/SKILL.md` 只有正文行增删，**没有 `^#` 行的增删**（`git diff -U0 … | rg '^[+-]#'` 输出为空）
-- `pnpm -C packages/kairos test` exit 0
-- `pnpm run validate` exit 0
-- 新加的四句里不含任何引擎内部名（`grep-sweep-regression` 判之）
-
-#### DependsOn
-4
-
-### Task 6: cdd-plan —— 读面的归属与同一条产生规则
-
-#### Objective
-计划线的两条规则缺在措辞里：一条 checkable 读到的字节可能不在任何波的 `Files` 里（P56 计划线为此付了四轮），而计划侧的读数同样没有「先跑再写」的来源规则。这一步把两条补进 `cdd-plan`，并把 census 写进 `author-plan`。同样**不新增节点、不改 heading**。
-
-#### Files
-- Modify: `packages/kairos/skills/cdd-plan/SKILL.md`
-
-#### Consumes
-- `docs/kairos/records/p56-review-rounds.md` 的「缺的一句」与「三句次高杠杆」
-- `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` 的 heading 注册表
-
-#### Produces
-- `cdd-plan` 的 `Citations` 段新增两条：「every byte a reading reads must fall inside some wave's Files」与 `Produce before you assert` 同句
-- `cdd-plan#author-plan` 的 `Do` 新增一句 claims census（计划侧版本）
-
-#### Steps
-- `Citations` 段加一条：「every byte a reading reads must fall inside some wave's `Files` — a reading that spans a surface no block owns cannot go green in the wave that owns it」 — checkable: `rg -c "a surface no block owns" packages/kairos/skills/cdd-plan/SKILL.md` 输出 1
-- 同段加一条 `Produce before you assert` 的计划侧版本（读数先跑、命令是证人、附不上命令的读数不写） — checkable: `rg -c "Produce before you assert" packages/kairos/skills/cdd-plan/SKILL.md` 输出 1
-- `author-plan` 的 `Do` 加一步 census：把每一处「树上的事实」列出来、逐条附产生它的命令 — checkable: `rg -c "attach to each the command that produced it" packages/kairos/skills/cdd-plan/SKILL.md` 输出至少 1
-- 跑两道门 — checkable: `pnpm -C packages/kairos test` exit 0
-
-#### Acceptance
-- `git diff -U0 -- packages/kairos/skills/cdd-plan/SKILL.md | rg '^[+-]#'` 输出为空（无 heading 变更）
-- `pnpm -C packages/kairos test` exit 0
-- `pnpm run validate` exit 0
-
-#### DependsOn
-4
-
 ## Change history
 
 | Version | date | summary | author |
@@ -294,4 +232,4 @@ P56 的 161 条 findings 全部是命令可证的，所以规格线最贵的一�
 | v0.7 | 2026-12-08 | 计划评审轮 6 的 4 条 findings 全数采纳（3 blocker · 1 warn，无 rejected），并按裁定先立归属规则 —— 一个字节归编译器强制它改的那一波：任务 2 的候选集分类补上本程序的 charter 文档与 `package.json` / `.github/workflows/release.yml` 的 `schema get overall` 两处归属，并写明这就是 `src`、`packages/kairos/**`、`scripts/**` 之外的全部非自身成员（`Objective` · `Produces` · 第 1 步 checkable · 验收同步） · 任务 1 第 12 步的保留单位从行改成引用句，`## Constraints` 同行的活句「引擎判不了 overall」列入类型面随 W1 改成 `charter`，checkable 改成「四条引用句逐字未动、同行活句已改」 · `surface/words/words.ts#BoardWords#lines` 的键与值归任务 1，第 8 步的排除句写明由闭集类型强制的行词表不在那个例外里，任务 2 第 2 步的文件表删掉 `words.ts` 并写清理由（闭集强制、不在本块写面） · 残余第 5 类里 `packages/kairos/tests/**` 的成员改指任务 2（注释与退役技能名，属散文面），并补一句该目录今天没有根路径名成员 —— 这一项写的是归属的完整 | Claude Opus 5（docs-fix 轮） |
 | v0.8 | 2026-12-08 | 计划评审轮 7 的 8 条 findings 全数采纳（3 blocker · 5 warn，无 rejected），并按裁定先补规则 0 的反面（一个字节没有任何波认领）：任务 1 的残余读数改成 `rg -in overall`（不分大小写），三种拼法同属「代码 token 改词」，编译器不强制改名的标识符（类名 · 无标注夹具标识符）照样归 W1，并补一句归属由「它是不是这个词」决定 · 任务 2 内部切成两件：**a 件 · 注释** 走锚定候选集逐行判，**b 件 · 消息与帮助字面量** 走枚举表并由 ⑥ 在 W4 判，枚举表补 `surface/words/words.ts#route.docType` 与 `docs/skeleton/assembler.ts` 的 `program: "<overall-slug>"`（后者明确归 b 件） · `BoardWords#lines` 的两句互相否定的话合成一句，机制按树写成手写字面量 union + `BoardView#labelOf` 的两处强制 · 记录的写者那条改成两句：写满清单 **并删掉该节自带的候选集推导**，验收与 `Produces` 各补一条 · `.changeset/README.md` 的 `Six` 与 `AGENTS.md` 的 `six` 同批订正，验收补一条同数 · 任务 3 与任务 4 的技能侧读数各补后缀一条（`rg '\*-overall\.md' packages/kairos/skills` 无输出） · ⑤ 的红臂写明走 `run()` 的**注入文件名单**，不碰真实索引 · `--type nope` 补第四个 `it` 与对应验收 | Claude Opus 5（docs-fix 轮） |
 | v0.9 | 2026-12-08 | 计划评审轮 8 的 7 条 findings 全数采纳（1 blocker · 6 warn，无 rejected），规格侧的两处事实已由编排者按 `backfill-design` 回填到 v0.15：任务 2 的 b 件 `invariants.ts` 一项改成四个消息家（`LinkTargetShape` 的 bare-relative-path 消息 · `SlugRefInvariant` 的两条 slug-ref 消息 · `#overallChain` 的 Phase-inventory 消息 · `#planChain` 的 identity 消息）并写明 `#overallCrosslinks` 在这一面是空集 · 同一张表的 `templates.ts` 一项改成空集（它的 `overall` 只在 `INPUT_OVERALL` 的 token 面与行键、类型字面量里），b 件的家数、两处 checkable 与验收同步收口 · 记录那节的理由句在三处改成规格 v0.15 的四处不同（① 减数宽一档 · ③ 多一句与 §1.5 相反的消息子句 · ⑤ 多一类 · 无版本锚），并写明那一节整段删掉而非逐处改正 · 任务 1 两处「三条」改成四条，第四格钉拒绝消息的形状并写明它为何必须自有一条 · `BoardWords#lines` 的强制面改成三处（补 `BoardView#programStuckOf` 的 `lines.overall` 直接键读）· charter 的 `--type overall` 记成 `## Document scope` 的一处，第 12 步的逐行对应改成按 §2.2 的表逐行对 | Claude Opus 5（docs-fix 轮） |
-| v0.10 | 2026-12-08 | **追加两个任务**（层 5，`DependsOn: 4` —— 严格晚于最后一波）：T5 把 `cdd-spec-writer` 的「断言形状」升级成「断言来源」（`Produce before you assert` · `count` 的「列全或者不数」· `checkable` 的红臂 · `author-spec` 的 claims census），T6 把 `cdd-plan` 的读面归属与同一条产生规则补上。两条都不新增节点、不改 heading。触发者是 `docs/kairos/records/p56-review-rounds.md` 的归因：161 条 findings 全部命令可证，缺的是「怎么产生断言」而不是「用什么形状写」。 | Claude Opus 5（编排者） |
+| v0.11 | 2026-12-08 | **撤回 T5 与 T6**：§6 整块撤出本相位，两块技能措辞任务随之撤出，计划回到四波四个任务。撤回的理由与去向写在规格的 v0.20 行与 `docs/kairos/records/p56-review-rounds.md`。 | Claude Opus 5（编排者） |

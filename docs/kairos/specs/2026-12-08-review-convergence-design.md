@@ -42,7 +42,7 @@ python3 -c "import json,glob;f=glob.glob('.kairos/cdd/2026-12-07-engine-doc-tool
 
 三处取舍：
 
-- **不新增第四条 bullet。** 规则写成列表**之前**的一句陈述；判它的是一条新臂 —— `packages/kairos/tests/claim-shapes.test.ts` 的 `claimShapeBullets` 之上，块内 bullet 行恰为三条，且新句所在行不是 claim-shape bullet。存在性臂本身仍只过滤 `pin` / `count` / `narrative` 三个前缀，所以「写成第四条 bullet」由这条计数臂判，不由存在性臂判。
+- **不新增第四条 bullet。** 规则写成列表**之前**的一句陈述；判它的是一条新臂 —— `packages/kairos/tests/claim-shapes.test.ts` 的 `claimShapeBullets` 之上，块内 bullet 行恰为三条，且该块**首句不是 bullet**（本相位加的那句正是首句）。存在性臂本身仍只过滤 `pin` / `count` / `narrative` 三个前缀，所以「写成第四条 bullet」由这条计数臂判，不由存在性臂判。
 - **避开 `pin` 的用词。** `pin` 的「one fact points to one **place**」指树上的一处；本句说的是文档里的一处**陈述**，因此用 `statement`，不用 `place`。
 - **两侧同字节，由 twin 臂扩到整块来守。** 今天的 twin 臂只比 bullet 组；本相位的臂把它扩到整个 `claim shape` 块（该句所在行 + 三条 bullet，缩进与字节），单侧改动即红。
 
@@ -110,7 +110,7 @@ read-findings → apply → sweep → dispositions
 
 **效果读数进记录，且分两节。** 实测节只写复算命令与由它直接读出的数；判断节写明归簇的方法与抽样方式，并声明它是判断。把一次读的结论写成一行数值，下一个人会以为它可以复算。
 
-测试缝全部已存在，逐处如下（不写总数 —— 列全，或者不数）：
+缝全部落在既有文件里，逐处如下 —— A1 · A2 · A3 的臂由本相位新增，A12 把既有臂从硬码改成派生（不写总数：列全，或者不数）：
 
 - **`packages/kairos/tests/claim-shapes.test.ts`** —— twin 臂（扩到整个 `claim shape` 块）与 bullet 计数臂
 - **`packages/kairos/tests/self-review-obligations.test.ts`** —— `carry` 节点的落点断言
@@ -121,7 +121,7 @@ read-findings → apply → sweep → dispositions
 | # | 判据 | 红臂 |
 |---|---|---|
 | A1 | D1 的那一句在 `cdd-spec-writer` 与 `cdd-plan` 两侧逐字节相同 | 只改一侧 → `claim-shapes.test.ts` 的 twin 臂红（该臂读整个 `claim shape` 块，不只 bullet 组） |
-| A2 | `claim shape` 块内 bullet 行恰三条，且新句所在行不是 claim-shape bullet | 把新句写成第四条 bullet → 同文件的 bullet 计数臂红；存在性臂仍只读 `pin` / `count` / `narrative` 三前缀 |
+| A2 | `claim shape` 块内 bullet 行恰三条，且该块首句不是 bullet（新句即首句） | 把新句写成第四条 bullet → 同文件的 bullet 计数臂红；存在性臂仍只读 `pin` / `count` / `narrative` 三前缀 |
 | A3 | D2 的那一句在 `cdd-docs-review` 的 `carry` 节点内 | 移到别的节点 → `self-review-obligations.test.ts` 的落点断言红 |
 | A4 | 三个技能文件均无新增 heading | 加一个 `###` → heading 注册表红 |
 | A5 | `packages/kairos/skills/cdd-docs-fix/SKILL.md` 存在，`packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ROSTER` 收 `cdd-docs-fix` 且与技能目录扫描双向相等，`role`/`family` 如上 | 少列或多列 → `skill-anatomy.test.ts` 的名册臂红 |
@@ -130,7 +130,7 @@ read-findings → apply → sweep → dispositions
 | A8 | 本文件无未替换的骨架槽位 | 留一个槽位 → 文档契约红 |
 | A9 | `cdd-dev` 的 `NEXT-LOOP` 节点内有一行指向 `kairos:cdd-docs-fix` 的指针 | 删掉该行或移出该节点 → 限定 `NEXT-LOOP` 段的命中读数归零 |
 | A10 | `p56-review-rounds.md` 的指针在场，且指向本文的 `## Constraints` | 指针缺席或指向别的节 → 记录侧的定点读数失配 |
-| A11 | README 家族与引擎侧的技能计数零残留（限定四份 README、`skill-anatomy.ts`、`helpers.ts`） | 任一处重新写死数字或 `six-set` 形态 → 零读数臂红 |
+| A11 | 四份 README、`skill-anatomy.ts`、`helpers.ts` 上的技能计数零残留 —— 读数是 `\b(six\|6)-?(skill\|set\|seat)` 一类形态的命中数 | 任一处重新写死数字或写回 `six-set` 形态 → 该读数非零、零读数臂红 |
 | A12 | `presentation-surface.test.ts` 的两处 `toBe` 从名册派生 | 改回硬码 6 或硬码 7 → 该臂红 |
 
 ## Rejected approaches
@@ -167,3 +167,4 @@ read-findings → apply → sweep → dispositions
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-08 | 初稿：三手法（建稿面一处陈述 · 评审面报类 · 修复面提炼程序）+ 四条 governing constraint；验收只判程序面。 | Claude Opus 5（编排者） |
 | v0.2 | 2026-12-08 | 评审轮 1 的七条 finding 全部落地：三条红臂改落到真实测试缝（twin 臂扩到整块 · bullet 计数臂 · `carry` 落点断言）；ship 面点回 `## Skills` 表并改为从名册派生；悬空承诺指回本文 `## Constraints`；读数块按实测 / 判断两节重分；补 `cdd-dev` 与记录指针两条判据；`另四条` 改 `另五条`。 | Claude Opus 5（编排者） |
+| v0.3 | 2026-12-08 | 本轮重跑，三处按裁定收紧：A2 的判据改成「该块首句不是 bullet」（与裁定 1 的定向一致，原写法只判「新句所在行」）；A11 写明零残留读数的 token 形态（`\b(six\|6)-?(skill\|set\|seat)`）；缝清单不再声称全部已存在，改成「都落在既有文件里，A1 · A2 · A3 的臂本相位新增、A12 改派生」。 | Claude Opus 5（编排者） |

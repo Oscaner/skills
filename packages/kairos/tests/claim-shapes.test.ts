@@ -10,8 +10,8 @@
 // those lines name, so a home that points at a different row teaches the author a shape the gate
 // refuses — the rubric and the gate must not hold two answers.
 //
-// Wording is free; the mapping is fixed; the two nodes are byte-identical. Three arms
-// read those three facts and nothing else:
+// Wording is free; the mapping is fixed; the two nodes are byte-identical. The arms below
+// read those facts and nothing else:
 //
 //   · existence — each node carries exactly one bullet per shape prefix (`pin` ·
 //     `count` · `narrative`), so a dropped shape is red;

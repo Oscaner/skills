@@ -64,7 +64,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
-| P56 | overall → charter 改名（词与路径同批 · 类型词一个家 · 退役词一条探针 · 跨包 lockstep） | 注册未开工：同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口，内部标识符跟改，类型词从「六处手写」收敛为「元组当家」。 | [Pending] | [Pending] | [p56.md](docs/kairos/records/p56.md) | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
+| P56 | overall → charter 改名（词与路径同批 · 类型词一个家 · 退役词一条探针 · 跨包 lockstep） | 注册未开工：同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口，内部标识符跟改，类型词从「六处手写」收敛为「元组当家」。 | ✔ [design](docs/kairos/specs/2026-12-07-engine-doc-tooling-p56-design.md) | ✔ [plan](docs/kairos/plans/2026-12-07-engine-doc-tooling-p56.md) | ✔ [p56.md](docs/kairos/records/p56.md) | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
 
 ## Boundary rules
 
@@ -99,3 +99,4 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 | v6.3 | 2026-12-08 | **撤回 v6.2 的第三项**：P56 的写作面产生规则整块撤出，注册行回到四项（五处消费面 · 类型词一个家 · 退役词一条探针 · 跨包 lockstep）。它由归因读数触发、与改名的面不重叠，四轮规格加两轮计划之后仍未收口。要求与去向见 `docs/kairos/records/p56-review-rounds.md` 与规格 v0.20 行。 |
 | v6.4 | 2026-12-08 | **P56 的第六个消费面**：`schema get phase-spec --output json` 的 `Deviations columns` 声明面（`valuePattern` · 行锚点）随 W1 改口。Issue 行与本行的「五处」改成「六处」—— 它是本程序第一条**发布契约**级的面（不是本仓的文档，是引擎印给作者的模板）。 |
 | v6.5 | 2026-12-08 | **v6.4 的那半句改准**：随第六面改口的是 `Deviations columns` 的 `valuePattern` 与**第三列的 cell 锚点**，**不是行锚点** —— `Deviations row` 的 pattern 不含类型词，不随这一面动。 |
+| v6.6 | 2026-12-08 | **P56 闭合**：四波全部落地（W1 类型词 · W2 散文本面 · W3 路径根 · W4 token 与探针），`validate` exit 0 · `emit:check` fresh · `check:retired-words` 0；规格 20 轮评审 / 112 findings · 计划 18 轮 / 105 findings · 波与分支 9 轮 / 22 findings，**rejected 4（全部因 §6 撤回）**。Phase 行的三格指向交付物。 |

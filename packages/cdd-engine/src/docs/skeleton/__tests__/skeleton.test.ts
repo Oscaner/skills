@@ -166,7 +166,7 @@ describe("the slice's boundary", () => {
 const SPEC_TARGET = "docs/kairos/specs/filled.md" as RepoPath;
 
 /** The parent charter a filled phase-spec names — its `program:` reference resolves. */
-const PARENT_PATH = "docs/kairos/overalls/parent.md" as RepoPath;
+const PARENT_PATH = "docs/kairos/charters/parent.md" as RepoPath;
 const PARENT = [
   "---",
   "title: Parent program",
@@ -192,7 +192,7 @@ const parentWorld = () => ({
   exists: (read: RepoPath) => read === PARENT_PATH,
   list: () => [],
   roots: () => ({
-    overalls: "docs/kairos/overalls" as RepoPath,
+    charters: "docs/kairos/charters" as RepoPath,
     specs: "docs/kairos/specs" as RepoPath,
     plans: "docs/kairos/plans" as RepoPath,
   }),
@@ -364,7 +364,7 @@ describe("a filled plan still declares its files", () => {
 // ---------------------------------------------------------------------------
 
 /** The coordinate a filled charter is judged under — a charter names no parent. */
-const CHARTER_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
+const CHARTER_TARGET = "docs/kairos/charters/filled.md" as RepoPath;
 
 /** The generated charter points at no real record: its sample targets are placeholder-shaped
  *  (`<...>`), which both link judgments skip — a suggestion must not resolve. This world
@@ -381,7 +381,7 @@ const charterWorld = () => ({
   exists: () => false,
   list: () => [],
   roots: () => ({
-    overalls: "docs/kairos/overalls" as RepoPath,
+    charters: "docs/kairos/charters" as RepoPath,
     specs: "docs/kairos/specs" as RepoPath,
     plans: "docs/kairos/plans" as RepoPath,
   }),

@@ -57,7 +57,7 @@ const rel = (written: string): RepoPath => written as RepoPath;
 
 const SPEC_PATH = rel("docs/kairos/specs/spec.md");
 const PLAN_PATH = rel("docs/kairos/plans/plan.md");
-const CHARTER_PATH = rel("docs/kairos/overalls/charter.md");
+const CHARTER_PATH = rel("docs/kairos/charters/charter.md");
 const SINGLE_PATH = rel("docs/kairos/specs/single.md");
 
 /** The change-history table every clean fixture carries — one row, the declared column set. */
@@ -311,7 +311,7 @@ const CLEAN_FILES: ReadonlyMap<string, string> = new Map([
 
 /** The three doc roots the fixtures live under. */
 const ROOTS = {
-  overalls: rel("docs/kairos/overalls"),
+  charters: rel("docs/kairos/charters"),
   specs: rel("docs/kairos/specs"),
   plans: rel("docs/kairos/plans"),
 };

@@ -70,7 +70,7 @@ import { WaveGate } from "../wave.ts";
 const SLUG = "p9";
 const PLAN_REL = `docs/kairos/plans/${SLUG}.md` as RepoPath;
 const SPEC_REL = `docs/kairos/specs/${SLUG}-design.md` as RepoPath;
-const CHARTER_REL = `docs/kairos/overalls/${SLUG}-charter.md` as RepoPath;
+const CHARTER_REL = `docs/kairos/charters/${SLUG}-charter.md` as RepoPath;
 const BRIEF_REL = `.kairos/cdd/${SLUG}/tasks-1-brief.md`;
 
 /** The temp trees this file made. */

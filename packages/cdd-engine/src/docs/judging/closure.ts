@@ -52,7 +52,7 @@ export interface IndexedDocument {
 /** The three program-document directories, repo-relative — the document world's own path
  *  fact, so a judgment's message names the same roots the index scanned. */
 export interface DocRootPaths {
-  readonly overalls: RepoPath;
+  readonly charters: RepoPath;
   readonly specs: RepoPath;
   readonly plans: RepoPath;
 }
@@ -92,10 +92,10 @@ const IDENTITY_DOC_TYPES: ReadonlySet<string> = new Set(
 export const docNamespaceOf = (roots: DocRootPaths): string =>
   path.posix.dirname(PathShape.normalize(roots.specs));
 
-/** The `<segments>` form a sibling-scan message names (`overalls/specs/plans`) — the doc
+/** The `<segments>` form a sibling-scan message names (`charters/specs/plans`) — the doc
  *  roots' own base names, never a hand-written copy of them. */
 export const docRootNamesOf = (roots: DocRootPaths): string =>
-  [roots.overalls, roots.specs, roots.plans]
+  [roots.charters, roots.specs, roots.plans]
     .map((root) => path.posix.basename(PathShape.normalize(root)))
     .join("/");
 

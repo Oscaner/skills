@@ -20,7 +20,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | Artifact | Path |
 |---|---|
-| Overall | `overalls/2026-10-10-engine-doc-tooling-overall.md` |
+| Charter | `charters/2026-10-10-engine-doc-tooling-charter.md` |
 
 相位 spec 与 plan 的文件名不由 `slug:` 推导，只有三条约定：茎随各自注册日取；spec 文件名以 `-design.md` 收尾，而 slug 已经带 `-design` 时文件名不再重复这一截；plan 用裸茎，不跟 slug 的后缀。反查是引擎的活——`cdd board --spec <path>` 摊开相位树（board 以 `--spec` / `--plan` 为入口，不吃位置参数），`schema get` 读声明面——两处都按 `slug:` 认身份：**文件名不是身份，判身份只读 `slug:`**。
 

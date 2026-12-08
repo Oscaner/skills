@@ -115,7 +115,7 @@ export class DocWorld implements DocumentWorld {
   #scan(): { readonly documents: readonly IndexedDocument[]; readonly discarded: number } {
     const documents: IndexedDocument[] = [];
     let discarded = 0;
-    for (const root of [this.#roots.overalls, this.#roots.specs, this.#roots.plans]) {
+    for (const root of [this.#roots.charters, this.#roots.specs, this.#roots.plans]) {
       for (const name of this.#names(root)) {
         if (!name.endsWith(".md")) continue;
         const rel = `${root}/${name}` as RepoPath;

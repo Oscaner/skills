@@ -1691,7 +1691,7 @@ export class ListMarkerInvariant extends Invariant {
 // ---------------------------------------------------------------------------
 
 /** The chain-link target shape contract (D2, shape judged at the boundary): a link target
- *  must be a BARE relative path (the repo-root form `docs/kairos/overalls/…-overall.md` or a
+ *  must be a BARE relative path (the repo-root form `docs/kairos/charters/…-charter.md` or a
  *  doc-relative file name) — never a markdown-link shell (`[label](path)`), a URL or a
  *  collation token (whitespace / parens / angle brackets). The ONE expression of the shape
  *  rule: `of()` yields either the accepted (trimmed) target or the reason the shape is
@@ -1887,7 +1887,7 @@ export class SiblingScanInvariant extends FileExistenceInvariant {
     const roots = ctx.world.roots();
     return [
       PathShape.relOf(path.posix.dirname(ctx.path)),
-      roots.overalls,
+      roots.charters,
       roots.specs,
       roots.plans,
     ];
@@ -1906,7 +1906,7 @@ export class RecordNotDocRootEntryInvariant extends FileExistenceInvariant {
   evaluate(ctx: JudgeContext): FindingDraft[] {
     const roots = ctx.world.roots();
     const banned = new Set<string>([
-      PathShape.relOf(roots.overalls),
+      PathShape.relOf(roots.charters),
       PathShape.relOf(roots.specs),
       PathShape.relOf(roots.plans),
     ]);

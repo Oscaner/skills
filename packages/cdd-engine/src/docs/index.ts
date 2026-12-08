@@ -376,7 +376,7 @@ export class Documents {
       exists: (rel) => textOf(rel) !== null,
       list: () => [],
       roots: () => ({
-        overalls: DOC_ROOT_SEGMENTS.overalls as RepoPath,
+        charters: DOC_ROOT_SEGMENTS.charters as RepoPath,
         specs: DOC_ROOT_SEGMENTS.specs as RepoPath,
         plans: DOC_ROOT_SEGMENTS.plans as RepoPath,
       }),

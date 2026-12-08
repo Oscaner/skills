@@ -439,7 +439,7 @@ export class Boot {
   static worldOf(env: Env, readRepo: (rel: string) => string | null): DocWorld {
     return new DocWorld({
       docs: {
-        overalls: env.paths.docs.at("overalls"),
+        charters: env.paths.docs.at("charters"),
         specs: env.paths.docs.at("specs"),
         plans: env.paths.docs.at("plans"),
       },

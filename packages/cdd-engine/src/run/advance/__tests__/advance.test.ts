@@ -121,7 +121,7 @@ const FIXED_NOW = 1_700_000_000_000;
 const SLUG = "p9";
 const PLAN_REL = "docs/kairos/plans/p9.md" as RepoPath;
 const SPEC_REL = "docs/kairos/specs/2026-01-01-p9.md" as RepoPath;
-const CHARTER_REL = "docs/kairos/overalls/2026-01-01-p9.md" as RepoPath;
+const CHARTER_REL = "docs/kairos/charters/2026-01-01-p9.md" as RepoPath;
 
 /** The ending's ONE sentence, as the fixture's end-note read answers it (see the `reads`
  *  literal): the record's hard messages and the capsule's `reason:` cell both print it. */
@@ -135,7 +135,7 @@ const tempRepo = (): string => {
   const directory = realpathSync(mkdtempSync(path.join(tmpdir(), "advance-")));
   created.push(directory);
   spawnSync("git", ["init", "-q"], { cwd: directory });
-  for (const root of ["overalls", "specs", "plans"]) {
+  for (const root of ["charters", "specs", "plans"]) {
     mkdirSync(path.join(directory, "docs/kairos", root), { recursive: true });
   }
   return directory;

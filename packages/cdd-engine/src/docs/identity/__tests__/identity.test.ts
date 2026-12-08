@@ -607,7 +607,7 @@ const documentsWithDoc = (target: RepoPath, content: string): Documents =>
       exists: (read) => read === target,
       list: () => [],
       roots: () => ({
-        overalls: "docs/kairos/overalls" as RepoPath,
+        charters: "docs/kairos/charters" as RepoPath,
         specs: "docs/kairos/specs" as RepoPath,
         plans: "docs/kairos/plans" as RepoPath,
       }),

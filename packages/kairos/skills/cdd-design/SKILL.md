@@ -48,7 +48,7 @@ flowchart TD
 ### `phase-registered?`
 
 - **Do**: Read the parent charter's Phase inventory — is the requested phase registered? `new-program` never passes through this node (`mode?` routes it directly to grilling). Not registered → run the register-reflow node, then re-judge
-- **Read**: parent charter (`docs/kairos/overalls/*-overall.md`) Phase inventory
+- **Read**: parent charter (`docs/kairos/charters/*-charter.md`) Phase inventory
 - **Exit**: registered → `run-grilling-session`; not registered → `run-cdd-charter · sync` → re-judge
 - **Fail**: Phase inventory missing or unparseable → BLOCKED (charter-sync-failed); **serial-phase** — registering a new phase whose hard-dependency predecessor has **Design spec ≠ `Done`** in the parent inventory → BLOCKED (never release grilling for an unmet phase)
 

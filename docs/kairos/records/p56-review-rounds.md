@@ -1,8 +1,10 @@
-# P56 · 评审轮次的归因（23 轮 / 161 findings）
+# P56 · 评审轮次的归因
+
+> 规模按复算命令给出，标题不带总数 —— 一个活在账本上的总数，在量它的那一轮就过期（同 §6 的「列全或者不数」）。
 
 > 对象：P56 两条评审线的全部 findings。**本记录不写死一个总数** —— 账本是活的，写下来的数一定会过期；
 > 复算：`python3 -c "import json,glob;print(sum(len(json.load(open(f)).get('findings',[])) for f in glob.glob('.kairos/cdd/2026-12-07-engine-doc-tooling-p56-design/*-review-*.json')))"`。
-> 撰写时（本轮之前）是 161 条；写作面这一节落笔时的读数见下文的复算命令。
+> 撰写时是 161 条 / 23 份载体；本记录**不复述**此后任何一轮的读数 —— 复算命令是唯一的数。
 > 问题：**能否靠调整 `packages/kairos/skills/**` 的措辞减少轮次**。
 > 载体：`.kairos/cdd/2026-12-07-engine-doc-tooling-p56-design/*-review-*.json`（本地账本，不随仓库发布）。
 

@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.25
+version: v0.26
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -14,7 +14,7 @@ author: Claude Opus 5（编排者 · 本文件由编排者在本会话内撰写�
 
 范围是可量的，且**已经缩过一半**：登记体量是 157 文件 / 1490 处（`#583` 正文，2026-12-02 读数），而 charter v6.0 退役了五十五个相位的历史文档（`#629`）。今天活消费面的逐面读数**只有一个家**：`docs/kairos/records/p56.md` 的 `## 量的读数` —— 那一节带着复算必须的 scope（读哪些目录 · 区分大小写否 · 是否排除两份 `CHANGELOG.md` · 是否排除本相位自己的文档）与逐行复算命令，散文面的清单住在同一份记录的 `## 散文残余`。本规格引用那两节，不重写它们：读数的第二份抄写就是两个数并存的开始；唯一的例外是**散文候选集的定义**——那一条住在 §4，记录的 `## 散文残余` 只放清单与逐句理由（一条规则一个家）。
 
-grilling 落了五裁，本规格逐条承接，与 charter 的 P56 注册行同列一组：**六处消费面同批改口**（§2 把六个面收在四节里）；**类型词在引擎里散在多处手写的家**（§1.3 逐处列账：能派生的收敛掉，不能派生的点名守）；**`ReviewKind` 派生自 `TargetType`**（§1.4：六个目标词收进五个评审类）；**退役词的家是一行记录**（§1.1–§1.2，同时喂 §2.1 的 did-you-mean 与 §3 的六条断言）；**`INPUT_OVERALL` 是 engine → kairos 的跨包传输词**（§2.4，不留 shim）。验收面是派生集而非全文 grep（§3.2，注释是散文）—— 那是这五裁共同的落地形态，不是第六裁。
+grilling 落了五裁，本规格逐条承接，与 charter 的 P56 注册行同列一组：**六处消费面同批改口**（§2 的六个面分别住在四节与 §2 段首那一段里）；**类型词在引擎里散在多处手写的家**（§1.3 逐处列账：能派生的收敛掉，不能派生的点名守）；**`ReviewKind` 派生自 `TargetType`**（§1.4：六个目标词收进五个评审类）；**退役词的家是一行记录**（§1.1–§1.2，同时喂 §2.1 的 did-you-mean 与 §3 的六条断言）；**`INPUT_OVERALL` 是 engine → kairos 的跨包传输词**（§2.4，不留 shim）。验收面是派生集而非全文 grep（§3.2，注释是散文）—— 那是这五裁共同的落地形态，不是第六裁。
 
 ### 1. 一条记录，五个形态
 
@@ -157,7 +157,7 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 ### 2. 消费面
 
-**六个面收在四节里**：§2.3 一节同时管目录根与文件名后缀，其余三节各管一个面。所以节数是四、面是六 —— 本程序记录与 charter 的 P56 两行数的都是面，不是节数，所以第六面进那三处是加一个成员，不是改口径。第六面的注册已随 charter v6.4 写进 `## Issue inventory` 的 P56 行（`f5d4276b`）；另两处由**编排者回填**，与 charter 的下一次版本 bump 同批：`## Phase inventory` 的 P56 行把第六个面写进它的范围句，记录的 `## 五处消费面` 连标题带清单收下它 —— 标题里的数是那一面存在之前写的。
+**六个面分别住在四节与本节的段首里**：§2.1 管 CLI 词、§2.2 管 `doc-type`、§2.3 管目录根与文件名后缀（两面合在一节）、§2.4 管派发输入的 token，第六面住在本节开头那一段 —— 它没有 `####` 标题，因为它是**发布契约**而不是本仓的一份文档，给它一个标题会让它看起来与其余五面同类。**一个面的「家」是它在文档里的位置，而位置的形状（节 · 段）不影响它是不是一个面**：节数是四、面是六，本程序记录与 charter 的 P56 两行数的都是面，不是标题，所以第六面进那三处是加一个成员，不是改口径。第六面的注册随 charter v6.4 写进 `## Issue inventory` 的 P56 行（`f5d4276b`），v6.5（`6ac8c6a0`）把那一行里的半句改准 —— 随这一面动的是 `Deviations columns` 的 `valuePattern` 与**第三列的 cell 锚点**，**行锚点 `Deviations row` 不动**（下一段给理由）；另两处由**编排者回填**，与 charter 的下一次版本 bump 同批：`## Phase inventory` 的 P56 行把第六个面写进它的范围句，记录的 `## 五处消费面` 连标题带清单收下它 —— 标题里的数是那一面存在之前写的。
 
 **第六个面（W1 落地后补记）**：`schema get phase-spec --output json` 的 **`Deviations columns` 声明面**也随本相位改口 —— 它的 `valuePattern` 与选择器正则从 `| Overall assumption | Phase decision | Overall updated? |` 变成 `| Charter assumption | Phase decision | Charter updated? |`。同处声明的 `Charter updated answer` 是那只表**第三列的 cell 锚点**（`Loc.cell(row, /^Yes/, 3)`），不是行锚点；行锚点 `Deviations row` 的 pattern 在改名前后都不含类型词，所以它不随这一面改口。三个元素都住在 `packages/cdd-engine/src/docs/identity/registry.ts` 的 `## Deviations` 名下，这一面的发布面是那个命令的 json 声明（`properties["Deviations columns"].pattern`）—— **`--output skeleton` 不印它**：条件元素不生成槽位（`packages/cdd-engine/src/docs/identity/project.ts` 的「optional/conditional elements generate no slot」），骨架里没有 `## Deviations` 这一节。**「发布」不等于「生成」**：一个元素的声明与它在骨架里的槽位是两件东西，而条件元素只有前者。这一面也不是「一份文档」：一份按旧表头写的 phase spec 升级后，那一行是 `presence: "conditional"`，元素命中 0 次、`PresenceInvariant` 不报也不绿 —— **它从此不再被判**，为这条断言供红臂的是 `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` 的四条 `it`（`RETIRED_HEADER_WORDS` 从 `RENAMED_TYPES` 派生，所以那几条臂不字面写旧词）。这一面因此与其余五个不同：它是一个**发布契约**级的面，不是本仓的一份文档。
 
@@ -401,3 +401,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.23 | 2026-12-08 | 评审轮 18 的三条 findings 全数采纳（裁定 18 无 `REJECTED`，0 blocker / 3 warn）：三条是同一个形状 —— v0.22 只改了验收行，而定义那个集合的其余各处留在改之前。① §2.4 的 token 面从**三处**改成**四处声明**（token 家族共十处）—— 补 `values.ts#compose` 里记帧的那一格键名，`线的一端在引擎，四处声明一起改` 与 `上面四处声明同批` 同批改口，§5 的 W4 格引擎侧括注补上它，并给这一面加一条判据（一个面的成员集不许有两处枚举 —— 本节是唯一的清单，别处引用它、不重列）；② §2.2 的引子与 §5 的 W1 格不再各自数行数（改成「表里 `## File paths` 之外的每一行随 W1」），§2.1 的「九行活字节」改成「那张表的活字节」，并把「表是唯一的成员清单、行数不许在别处重数」写进本节 —— 裁定 18 的落法要求两处改写成「九行 / 十行」，与它自己在同一句里立的「行数不许在别处重数」冲突，本版按后者落：数只在表上数一次；③ 验收里那十处的 seam 拆成两条 —— 九处（单元格 · 三处 `cell(...)` · 五处行内提示）住 `frame-assembly.test.ts`，composer 的那一格键名住 `dispatch.test.ts` 的 partition equality（它已经双向持有那条不变式，不新写第二条）。 | Claude Opus 5（docs-fix 轮） |
 | v0.24 | 2026-12-08 | **分支评审回填**：§2 的消费面普查补**第六个面** —— `schema get phase-spec` 发布的骨架模式（`## Deviations` 表头 + 行锚点）随 W1 改口。§2.2 原先把它写成「唯一一份文档」，而它是引擎印给作者的**模板**；条件行的改名会让一份按旧表头写的 phase spec 从「不匹配」变成「不再被判」。 | Claude Opus 5（编排者） |
 | v0.25 | 2026-12-08 | 评审轮 19 的两条 findings 全数采纳（裁定 19 无 `REJECTED`，1 blocker / 1 warn）：§2 的普查从「五个面收在四节里、那两处不改口」改成**六个面**（§2 开头 · §Design 的承接句 · 节标题不再数面），并写明 charter 的 `## Issue inventory` P56 行已随 v6.4 落地、`## Phase inventory` 的 P56 行与记录的 `## 五处消费面` 连标题带清单由编排者回填 —— 半句说五半句说六，收口者无从决定要不要写 charter 的下一行；第六个面的载体从「`schema get phase-spec` 发布的骨架模式」与「引擎印给作者的模板」改到真正的家：`registry.ts` 的 `## Deviations` 三元素，发布面是那个命令的 `--output json` 声明（`properties["Deviations columns"].pattern`），而 `--output skeleton` 不生成它（条件元素零槽位）—— 「发布」不等于「生成」；「行锚点」改成第三列的 cell 锚点。 | Claude Opus 5（docs-fix 轮） |
+| v0.26 | 2026-12-08 | 评审轮 20 的两条 findings 全数采纳（裁定 20 无 `REJECTED`，0 blocker / 2 warn）：§2 的普查段把「六个面收在四节里」改成**四节与本节段首那一段**并逐节点名每节管哪个面（第六面没有 `####` 标题，因为它是发布契约、不是本仓的一份文档），§Design 的承接句同批改口；§2 的登记句把随第六面改口的东西写准 —— 是 `Deviations columns` 的 `valuePattern` 与第三列的 cell 锚点、行锚点 `Deviations row` 不动，并记下 charter 的 Issue 行在 v6.4 落地、v6.5（`6ac8c6a0`）把那半句改准，欠回填仍是另两处。 | Claude Opus 5（docs-fix 轮） |

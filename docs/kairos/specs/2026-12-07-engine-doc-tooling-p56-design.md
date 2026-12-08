@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.29
+version: v0.30
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -36,10 +36,10 @@ grilling 落了五裁，本规格承接其中四裁、并记下被撤回的那�
 | `declare.ts#REQUIRED_GROUPS` | 两行按目标词手写的键，内层 `Record<string, …>` | **静默漂移 + 行为回归**（内层键改名后查不到，条件必填组静默失效） |
 | `run/index.ts#Run#docLinesOf` | 行词的字符串字面量 `word: "overall"` | **静默漂移 + 行为回归**（改名后 charter 行拿不到 program seat） |
 | `run/index.ts#Run` | `line.word === "overall"` 的比较操作数 | **静默漂移 + 行为回归**（改名后恒假，charter 行拿节点台账而不是 program seat） |
-| `env/process/host.ts#SLOT_WORDS` | 手写元组（`DISPATCH.review` 与 `.fix` 的键域 `SlotWord`） | **编译错误**，两个方向都在编译面报出（元组一改就是两张派发表的行键一起改：字面量缺新键报 TS2741、仍带旧键而缺新键报 TS2353；闭集加了词而元组没加，由 `run/dispatch/frame-assembly.ts#REVIEW_SLOTS` 与 `#FIX_SLOTS` 报出 —— 它们把 `Readonly<Record<SlotWord, …>>` 赋给 `Readonly<Record<TargetType, …>>`，缺词那一刻是 TS2741，而表自己的 `satisfies` 对着的是 `SLOT_WORDS` 这份陈旧键域，看不见这个方向）。**静默的只有删词** —— 闭集删了词而元组留着，两侧都不报；本相位只加不删，所以那个方向不在本相位的判据里 —— v0.28 撤掉探针之后，没有任何东西替它守门。码号只在本行写，§2.4 与验收行指的是这里 |
+| `env/process/host.ts#SLOT_WORDS` | 手写元组（`DISPATCH.review` 与 `.fix` 的键域 `SlotWord`） | **编译错误**，两个方向都在编译面报出（元组一改就是两张派发表的行键一起改：字面量缺新键报 TS2741、仍带旧键而缺新键报 TS2353；闭集加了词而元组没加，由 `run/dispatch/frame-assembly.ts#REVIEW_SLOTS` 与 `#FIX_SLOTS` 报出 —— 它们把 `Readonly<Record<SlotWord, …>>` 赋给 `Readonly<Record<TargetType, …>>`，缺词那一刻是 TS2741，而表自己的 `satisfies` 对着的是 `SLOT_WORDS` 这份陈旧键域，看不见这个方向）。**静默的只有删词** —— 闭集删了词而元组留着，两侧都不报。本相位走的正是这个方向：一次改名是闭集与元组各删一个词、各加一个词 —— 加的那一半报在上面那两处赋值上，删的那一半在类型系统里没有报错面。今天替它守门的是 `check:retired-words` 的代码 token 那一层（`packages/cdd-engine/src` 与 `scripts`，豁免只有 `RENAMED_TYPES` 的声明）；计划 Task 5 把探针删净之后，那一条也不再在位（§1.3）。码号只在本行写，§2.4 与验收行指的是这里 |
 | `words.ts#BoardWords#lines` | 手写键 | **静默漂移**（board 的行标签） |
 
-**这张表是样本，不是集合。** 它列出本轮找到的家，让读者看清形状；收口的义务不落在表上，而落在**编译器与零出现读数**上 —— 相位收口的判据是「`tsc` 全绿 + `pnpm run validate` exit 0 + 计划 Task 5 的零出现读数」，不是「表里每一行都改完」。所以收口时再发现一个家，是**本相位收口判据的一次失败**，不是一条新需求：处置是把它并进闭集附近的编译面，不是给这张表补一行。v0.28 撤掉探针之后，没有任何机械面替这张表守门 —— 剩下的哨兵是编译器和那条零出现读数，所以「表里漏了一行」这件事没有第二个读数替它说话。一张自称「真账」的枚举表在下一轮就被推翻，而推翻时读者分不清是表错了还是树错了。
+**这张表是样本，不是集合。** 它列出本轮找到的家，让读者看清形状；收口的义务不落在表上，而落在**编译器与那条代码 token 断言**上 —— 相位收口的判据是「`tsc` 全绿 + `pnpm run validate` exit 0」，不是「表里每一行都改完」。所以收口时再发现一个家，是**本相位收口判据的一次失败**，不是一条新需求：处置是把它并进闭集附近的编译面，不是给这张表补一行。计划 Task 5 的零出现读数**不属于这条判据**：那条 pattern 匹配的是探针与提示自己的名字，判的是它们已从树上删净（验收里那一行），不是退役词还活着 —— 把一个匹配不到那个词的读数写成守词人，等于把守卫记在一个它看不见的违规上。今天替这张表守门的是编译器与 `check:retired-words` 的代码 token 那一层，Task 5 之后只剩编译器，所以「表里漏了一行」这件事没有第二个读数替它说话。一张自称「真账」的枚举表在下一轮就被推翻，而推翻时读者分不清是表错了还是树错了。
 
 改名能被抓住（元组里的退役词撞 union 报错），但「一个家」这个意图没达成 —— `satisfies readonly DocType[]` 抓得住**错成员**，抓不住**漏成员**：`readonly DocType[]` 接受任何长度的元组，union 加了成员而元组忘了加，编译通过。
 
@@ -70,7 +70,7 @@ export type TargetType = (typeof TARGET_TYPE_VALUES)[number];
 - **`REQUIRED_GROUPS` 不能派生：内层键手写不动，值不可派生。** 它的内层键今天是 `Readonly<Record<"review" | "fix", Readonly<Record<string, readonly string[]>>>>`，闭集改名**没有任何编译错误**；唯一读者 `projection.ts#Projection#assertRequiredGroups` 在查不到键时 `return`，于是条件必填组静默失效 —— 这是一次**行为回归**（`cdd review --type charter` 无 `--spec` 会被接受）。
   **内层键保持 `Record<string, readonly string[]>`**：收窄成 `Partial<Record<TargetType, readonly string[]>>` 会让 `REQUIRED_GROUPS[verb][type]`（`type` 来自 `opts.type` 的 `string`）在 `strict` 下报 TS7053，而让读者窄化就得写 `as TargetType` —— 那会把在册之外的词静默塞进查表，正是本相位要治的病。内层键手写时没有东西可派生：真要算出取值，就需要一条「目标词 → 必填组」的规则，而那条规则正是今天的表本身（`fix.branch` 是 `["--reviews", "--plan"]`，从 `TARGET_TYPE_VALUES` 算不出来）。所以收窄由一条**双向取值断言**代替：每个内层键都在 `TARGET_TYPE_VALUES` 里，且 `review` 与 `fix` 两行各覆盖全部目标类型。可观察输出：`cdd review --type charter --dry-run`（无 `--spec`）退出非零并印 `--spec required when --type charter`；在册之外的词仍 `return`（不抛），与今天同。
 - **`DOC_LINE_WORDS` 是死代码，删掉。** 它今天零读点（`git grep` 只命中声明本身），账本的行词实际来自 `run/index.ts#Run#docLinesOf` 的 `word: "overall"` 字面量与 `run/index.ts#Run` 里 `line.word === "overall"` 的比较 —— 两处都是代码 token，由 §1.3 的替换规则接住，但它们**行为相关**：前者改名后 `charter` 行拿不到 program seat，后者恒假、让 `charter` 行拿节点台账而不是 program seat。一个没人读的元组是死代码，一条钉死代码的断言只会让死代码长生，所以这一行是**删除**而不是加臂；两处活落点进上面那张名册，替换由 W1 的同批改承担（可观察输出：`cdd board` 的 program 行仍取 program seat）。
-- **`SLOT_WORDS` 不能派生。** 它是 `DISPATCH.review` 与 `.fix` 两张表的**键域**（`SlotWord` 从它派生，模块内私有），而那两个表的行键是在表自己的 `satisfies` 处对着闭集检查的：从 `TargetType` 派生键域，会让行键变成一条由闭集铺开的映射，「表自己的键集对不对」就不再是一个可检查的对象。它随批手改。**「漏改」不是静默方向**：改元组而两张表不跟，是对象字面量处的编译错误；闭集加了词而 `SlotWord` 没加，也报 —— 报在 `run/dispatch/frame-assembly.ts#REVIEW_SLOTS` 与 `#FIX_SLOTS` 那两处**类型面赋值**上（`Readonly<Record<SlotWord, …>>` 赋给 `Readonly<Record<TargetType, …>>`，缺词即报错），而表自己的 `satisfies` 只对着 `SLOT_WORDS` 这份陈旧键域检查行键，看不见这个方向。**真正静默的是反方向** —— 闭集删了词而 `SlotWord` 留着，两侧都不报（`frame-assembly.ts` 的注自述「a word DROPPED from the vocabulary passes both sides」）；本相位只加不删，所以那个方向不在本相位的判据里。诊断码在 §1.1 上面那张表的一行里写一次，这里不重列。
+- **`SLOT_WORDS` 不能派生。** 它是 `DISPATCH.review` 与 `.fix` 两张表的**键域**（`SlotWord` 从它派生，模块内私有），而那两个表的行键是在表自己的 `satisfies` 处对着闭集检查的：从 `TargetType` 派生键域，会让行键变成一条由闭集铺开的映射，「表自己的键集对不对」就不再是一个可检查的对象。它随批手改。**「漏改」不是静默方向**：改元组而两张表不跟，是对象字面量处的编译错误；闭集加了词而 `SlotWord` 没加，也报 —— 报在 `run/dispatch/frame-assembly.ts#REVIEW_SLOTS` 与 `#FIX_SLOTS` 那两处**类型面赋值**上（`Readonly<Record<SlotWord, …>>` 赋给 `Readonly<Record<TargetType, …>>`，缺词即报错），而表自己的 `satisfies` 只对着 `SLOT_WORDS` 这份陈旧键域检查行键，看不见这个方向。**真正静默的是反方向** —— 闭集删了词而 `SlotWord` 留着，两侧都不报（`frame-assembly.ts` 的注自述「a word DROPPED from the vocabulary passes both sides」）。本相位走的正是这个方向：一次改名是闭集与元组各删一个词、各加一个词，加的一半报在上面那两处类型面赋值上，删的一半在类型系统里报不出来 —— 今天它是 `check:retired-words` 的代码 token 那一层读得出来的，计划 Task 5 删净探针之后这一条也不再在位（§1.3）。诊断码在 §1.1 上面那张表的一行里写一次，这里不重列。
 - **`BoardWords#lines` 不能派生。** 它同时承载 `spec` 这个**合并**标签（`phase-spec` 与 `single-spec` 都印 `spec`，`surface/render/board.ts` 的行标签分支按 `reviewKindOf` 的同一折叠取值）与 `wave`，所以它不是 `DocType` 的像 —— `Record<DocType, …>` 在这里连编译都不成立。它随批手改，由渲染面的 charter 行断言守（见 Acceptance criteria）。
 
 其余行不要新机制，但各自的臂不同：`DocParser#docTypeName` 的四个实现被抽象成员的 `DocType` 标注夹住，`docTypeParsers` 与 `DOC_FACES` 被 `Record<DocType, …>` 的键夹住，元组里的退役词撞 union。`OverallParsed.docType` 这类字面字段看似最脆，实际**没有编译臂**：它的值是 parse 的确定结果（标注成 union 会把确定退化为任意），而树上那处 docType 比较（`docs/judging/invariants.ts#Judge` 的 `ctx.parsed.docType === docType`）左边是四份 parsed 记录的字面量**并集**，不是单个 `"overall"` —— 闭集改名后两边仍在 `plan` / `phase-spec` / `single-spec` 上重叠，`tsc` 一行不报；`docTypeParsers.overall` 的两处消费（`docs/judging/closure.ts` · `packages/cdd-engine/src/bin.ts`）只读 `.tables` / `.chain`，不比较 `docType`。所以这一行是**静默漂移**，由 §1.3 的替换规则接住（该字面量是代码 token 里的类型词）—— 一个将来把字段收窄到单个 parsed 记录再与 `DocType` 比较的读者才会遇到 TS2367，今天没有这样的读者。`registry.ts` 的键 `overall` 与它内部的值同批改。
@@ -114,7 +114,7 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
   切法是**注释 vs 代码**，不是「消息 vs 非消息」：`packages/cdd-engine/src` 的注释里 `overall` 全是产品名（`the overall document` · `overall line` · `parent overall`），按 token 判会把它们算成假红。剥出来的注释行不落空：它们归**句子面**（§3 的替换测试），两面的切法与 §3 的候选集同一句话。`run/index.ts` 的 `line.word === "overall"` 比较是行为相关的，它进 §1.1 的名册。
 - **句子面判阅读。** 注释与技能散文里的 `overall` 由 §3 的替换测试逐句判。渲染给消费者的**消息字面量不在这一层** —— 剥掉注释之后它仍是代码 token，随 W2 的改名处置。`grep` 在这一层只用来**枚举候选句**，不判红绿 —— 一条 `grep -w overall` 的红绿由散文决定，正是 `AGENTS.md` 禁的那一类；把它写成验收判据，结果是清单最后靠一个容量不受控的 allow-list 关掉。
 
-v0.28 撤掉探针之后，代码 token 这一块**没有机械臂**：替它说话的是闭集在编译面上的报错（§1.1 的名册逐行给出哪一处是编译错误、哪一处是静默漂移）与计划 Task 5 的零出现读数 —— 所以下一次有人写回 `OverallParser`，不会有东西替它红；这一节留下的是**替换规则**本身，不是一个常驻的哨兵。
+代码 token 这一块的守卫账是两句，不是一个名册。**今天**：`check:retired-words` 的代码 token 那一层替它守门 —— 剥掉注释之后扫 `packages/cdd-engine/src` 与 `scripts` 两个 scope 的标识符、成员名、比较操作数与字面量，唯一的豁免是 `RENAMED_TYPES` 的声明本身（文件与符号，不是一张允许清单），而这条断言坐在 `package.json` 的 `validate` 链与 `.github/workflows/pr-validate.yml` 的 `retired-words` job 上。**计划 Task 5 落地之后**：没有任何东西替这个词守门 —— 这是 v0.28 的决定，代价写在 `## Rejected approaches` 的那一行里；闭集在编译面上的报错（§1.1 的名册逐行给出哪一处是编译错误、哪一处是静默漂移）看得见闭集与它的读面，看不见一个内部标识符。所以那之后下一次有人写回 `OverallParser`，不会有东西替它红；这一节留下的是**替换规则**本身，不是一个常驻的哨兵。
 
 两条边界：
 
@@ -238,7 +238,7 @@ v0.28 撤掉探针之后，代码 token 这一块**没有机械臂**：替它说
 
 ### 4. 波次：按面切，不按兼容切
 
-四个波次，每波一个提交，一个提交只落一个面。**W1 之外的每一波单独绿**（`pnpm run validate` exit 0）；W1 自身由整条 `validate` 链的绿承担 —— 一个闭集的词在类型系统里只能「一次改全」，被它 pin 住的产物也只能同批落地：
+四个面波（W1–W4），每波一个提交，一个提交只落一个面。**W1 之外的每一波单独绿**（`pnpm run validate` exit 0）；W1 自身由整条 `validate` 链的绿承担 —— 一个闭集的词在类型系统里只能「一次改全」，被它 pin 住的产物也只能同批落地：
 
 | 波 | 面 | 内容 |
 | --- | --- | --- |
@@ -247,7 +247,7 @@ v0.28 撤掉探针之后，代码 token 这一块**没有机械臂**：替它说
 | W3 | 路径根 | §2.2 的 charter `## File paths` 行 · §2.3 `DOC_ROOT_KEYS` 的键 + `DOC_ROOT_SEGMENTS` 的值 + `roots.overalls` 的属性名 + 全部读取点 + `git mv` 目录与文件名后缀；`docs/diagrams/src/architecture.*.json` 的**根表**（`docs/kairos/{overalls,specs,plans}`）同批改口，随后 `pnpm run emit` —— 它是**路径**读面，与 `git mv` 同属路径改名，写进同一个提交，渲染出的 HTML 才不会在中间态里说一条树还没有的路径 |
 | W4 | token 面（线格式）· 发布面 | §2.4 的 token 改名**两端同批**：引擎侧（`values.ts#PATH_CELLS` 的单元 · `values.ts#compose` 的那一格键名 · `templates.ts` 的三处 `cell(...)` 与五处行内提示字面）与消费者侧（`scripts/monitor-dispatch.ts#PATH_CELLS` 改为派生 · `scripts/__tests__/monitor-dispatch.test.ts` 的四处命中 · `cdd-docs-review` 三份分支文件里的四处 token 命中 —— 一处近抄写（`phase-spec.md`）· 一处改写（`plan.md`）· 两处否定陈述（`single-spec.md`）） · **README 家族六份逐行改口**（根 · kairos · engine 各一份英文与一份中文镜像）：`packages/cdd-engine/README.md` 与它的中文镜像的 `--type` 取值举例 · board 的文档面枚举 · 「`overall`（the program charter）映射到 `branches/overall.md`」那一行 · 「a phase-spec's `program:` names its overall」那一句 · 根 `README.md` 与它的中文镜像的 review-kind 句与 `overall charter` · `packages/kairos/README.md` 与它的中文镜像的插件表 —— **锁步句只写在 `packages/kairos/README.md` 的 `## Installation` 与它的中文镜像**，根 `README.md` 只加一句指向它的链（它的中文镜像手写同一句） · `.changeset/README.md` 的 lockstep 文字（约束清单加一条） · `AGENTS.md` |
 
-**W4 之后还有一个工作项：把探针与提示从树上删净。** v0.28 把 `check:retired-words`（断言 · 实现 · 测试 · CI job）· `RENAMED_TYPES` · `--type overall` 的 did-you-mean 整块撤出本相位，删净它们的是计划 Task 5 —— 它不增面、不改名，只把本相位不再交付的字节从树上删掉，所以它不是第五个波次，是收口后的一步清理。§2.1 与验收里点名它的那两处按「Task 5 落地之后」读。
+**W4 之后还有一个工作项：把探针与提示从树上删净。** v0.28 把 `check:retired-words`（断言 · 实现 · 测试 · CI job）· `RENAMED_TYPES` · `--type overall` 的 did-you-mean 整块撤出本相位，删净它们的是计划 Task 5 —— 它不增面、不改名，只把本相位不再交付的字节从树上删掉，所以本节的表里没有它的一行；而它在计划里是第五个任务（`DependsOn: 4`），引擎按那份任务图把它派生成 `wave W5`：`cdd board --spec` 的下一跳就指向它。这张表数的是面波（W1–W4），W5 是那个工作项本身。§2.1 与验收里点名它的那两处按「Task 5 落地之后」读。
 
 W1 之所以必须收这些面，是因为它们都是**闭集改动的读面**或**被闭集 pin 住的产物**，与闭集属同一次语义改动：`SCHEMA_TYPE_KEYS` 的键与那三处 `schema get` 调用（把它们留在 W4，W1 就会红在一个 W4 的面里）；§2.1 的取值词表与帮助文本（闭集改了，拒绝消息由 `VALUE_SHAPES.enum` 自动跟上）；以及两处**引擎之外**、却直接从闭集派生的既有 pin —— `packages/kairos/tests/self-review-obligations.test.ts` 用 `DOC_TYPE_VALUES.map((type) => `${type}.md`)` 与分支目录双向比对（闭集一改就报缺 `charter.md`、多 `overall.md`，而分支文件改名原本排在 W2），`scripts/__tests__/journey-twin.test.ts` 的 `--type` 腿比对图源里的字面词（图源一改又要求同一次 `emit` 重渲染，而 `emit:check` 是 `validate` 的第一道门），两边任一侧单独改都红。把它们分别留在 W2 / W4，W1 就会红在两个从没被本节点名的包外文件上，「每波单独绿」与分面归属只能保一个 —— 本相位保绿：W1 因此是唯一一个可能很大的波，这是闭集的代价，不是分面失败。
 
@@ -286,13 +286,13 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 - **`ReviewKind` 收成 `TargetType` 的无条件别名**（`type ReviewKind = TargetType`）— 两个 spec 形的目标因此分裂成两个评审类，每个文档面的校准槽与 board 标签一起改掉，且 `reviewKindOf` 返回的 `spec` 不在 `TargetType` 里（编译错误）；那是一次方法论语义变更，不是一次去重（§1.2）。
 - **跨包发一版兼容读**（帧里同时发 `INPUT_OVERALL` 与 `INPUT_CHARTER`）— 双写期间每个读帧的人都要判「该读哪一行」，且与 R12 的「不留别名」直接冲突（§2.4）。
 - **探针 grep 全文**— 注释是散文，红绿由散文决定；一条扫全文的探针会把产品名算成违规，再靠一张允许清单关掉，而允许清单是通道（`AGENTS.md`）。
-- **常驻探针与 did-you-mean**（v0.27 立过，v0.28 撤回）— 一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知：退役词因此在源码里立碑。它已整块撤出本相位（断言 · `RENAMED_TYPES` · 提示）。代价在此写明：下一次有人写回 `OverallParser`，不会有东西红 —— 承担它的是闭集在编译面的报错、`validate` 链与计划 Task 5 的零出现读数，不是一条常驻断言。
+- **常驻探针与 did-you-mean**（v0.27 立过，v0.28 撤回）— 一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知：退役词因此在源码里立碑。它已整块撤出本相位（断言 · `RENAMED_TYPES` · 提示）。代价在此写明：计划 Task 5 删净探针与提示之后，下一次有人写回 `OverallParser` 不会有任何东西红 —— 闭集的编译面报错看得见闭集与它的读面，看不见一个内部标识符，而 `validate` 链上也没有一条断言判这个词。这不是缺口，是这条决定的价钱。
 
 ## Constraints
 
 - **级别 minor**（D74）：消费者可见的字节变化（`--type` 词 · `doc-type` 值 · 目录根 · 输入 token · board 行词）不是 major 的理由，major 只留给方法论变更。
 - **消费者面 purity**：`packages/kairos/skills/**` 是 instruction document —— 不写程序史、不写相位号、不引引擎内部名（`DOC_TYPE_VALUES` · `ReviewKind` 这类名字留在本规格与计划的 `Files` 里）。技能说读者能观察到的性质。
-- **一条规则一个家**：逐面读数只写在 `docs/kairos/records/p56.md` 的 `## 量的读数`；散文候选集的定义只在 §3。本规格引用它们，不重写。**历史退役：源码里不留碑** —— 一个被删掉的词不在树上留判据、也不留提示，所以本程序不派任何常驻断言去守它。
+- **一条规则一个家**：逐面读数只写在 `docs/kairos/records/p56.md` 的 `## 量的读数`；散文候选集的定义只在 §3。本规格引用它们，不重写。**历史退役：源码里不留碑** —— 计划 Task 5 把本相位不再交付的字节删净之后，一个被删掉的词不在树上留判据、也不留提示；在那之前，留在树上的那条判据是 `check:retired-words` 的代码 token 那一层（§1.3），它随 Task 5 一起离开，之后本程序不派任何常驻断言去守这个词。
 - **历史只增不改**：`packages/cdd-engine/CHANGELOG.md` 与 `packages/kairos/CHANGELOG.md` 里的 `overall` 不改，它们是历史陈述。它们的复算口径与读数只以 `docs/kairos/records/p56.md` 的 `## 量的读数` 为准 —— 那一节写着每种 `grep` 形态各得哪个数、单位是什么，本规格引用它、不重写它们。
 - **发布 lockstep**：engine 与 kairos 同版本升级（§2.4），写进 `packages/kairos/README.md` 的 `## Installation`、根 `README.md` 的那一句链与两份中文镜像，以及 `.changeset/README.md` 的约束清单。
 - **`.changeset/` 义务**：两个包各一条 changeset，级别 minor。
@@ -330,3 +330,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.27 | 2026-12-08 | **P56 闭合**：四波落地，三条收口命令全绿（`validate` exit 0 · `emit:check` fresh · `check:retired-words` 0）。四个消费面 + 第六个（发布契约）全部改口，122 行散文候选逐条判过，六条断言常驻。**规格线的终态**。 | Claude Opus 5（编排者） |
 | v0.28 | 2026-12-08 | **撤回探针与提示**：`check:retired-words`（六条断言 · 实现 · 测试 · CI job）· `RENAMED_TYPES` · `--type overall` 的 did-you-mean 整块撤出。理由：一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知 —— 历史退役，源码里不留碑。§1.1 · §1.2 · §3 随之删除，其余各节重编号。 | Claude Opus 5（编排者） |
 | v0.29 | 2026-12-08 | 评审轮 21 的五条 findings 全数采纳（裁定 21 无 `REJECTED`，2 blocker / 3 warn）：**v0.28 的撤回补齐** —— §Design 的承接句 · §1.1 的收口判据与 `SLOT_WORDS` 两行 · §1.3 的两块 · §2.4 的 ④ 指针 · §4 的 W1 / W2 / W4 三格 · 验收三行 · 被否方案两行 · 约束一行全部改成撤回后的条件（收口判据 = `tsc` 全绿 + `validate` 绿 + 计划 Task 5 的零出现读数；名字面臂整条删去，只留替换规则），撤回本身登记成 W4 之后的一个工作项（计划 Task 5）；§2.1 的拒绝面改成「Task 5 落地之后三者印同一条 `must be one of …`」；**普查数回到五** —— charter v6.7（`8d1c3a2c`）已撤回第六面，§2 的段首段与该面整段同批改口，记录 `## 五处消费面` 的标题不动，并点名 charter 三行随下次 bump 回填；**§3 保留为方法、换掉已删的载体** —— 删掉清单义务与 `## 散文残余` 的引用、减法只留「本相位文档与生成物」两类、自述编号改成 §1–§2 与 §3，写明清单今天没有家；`IDENTITY_DOC_TYPES` 的 charter-only slug 臂改成「今天不在树上」，落点指向记录或计划的一节 | Claude Opus 5（docs-fix 轮） |
+| v0.30 | 2026-12-08 | 评审轮 22 的三条 findings 全数采纳（裁定 22 无 `REJECTED`，0 blocker / 3 warn）：**守卫账分两句改口** —— §1.3 重写成「今天 `check:retired-words` 的代码 token 那一层在守（`validate` 链 + PR 门 job，豁免只有 `RENAMED_TYPES` 的声明），计划 Task 5 之后无人守」，§1.1 的收口判据去掉零出现读数（那条 pattern 判的是探针与提示自己，不是那个词），被否方案与约束两行同批改口；**`SLOT_WORDS` 的前提改成它实际走的方向** —— 一次改名是闭集与元组各删一个词、各加一个词，加的一半报在 `REVIEW_SLOTS` / `FIX_SLOTS`，删的一半今天靠代码 token 那一层、Task 5 之后没有任何东西报（表行与条目两处）；**波次按面数** —— §4 的「四个波次」改成「四个面波（W1–W4）」，W4 之后的工作项改成「计划里是第五个任务、引擎派生成 `wave W5`」，删掉「它不是第五个波次」 | Claude Opus 5（docs-fix 轮） |

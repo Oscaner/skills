@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.20
+version: v0.21
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -177,9 +177,11 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 `--type overalls`（复数笔误）**不**给提示：记录只收单数词，复数不是一条退役词，是一条拼写错误 —— 把两者混起来会让记录长成一张笔误表。
 
-#### 2.2 front-matter `doc-type: charter`
+#### 2.2 front-matter 与 charter 的活字节
 
-`DocType` 的改名让 `doc-type:` 的读面必须同批改口，否则文档从 doc world 里静默消失（`docs/world.ts#scan` 把认不出的 `doc-type` 计入 discarded，不报错）。本相位改的 `doc-type:` 集只有两句：
+本节的写面里，charter 那部分是它整份文档：类型相关八行随 W1，`## File paths` 那一行随 W3 —— 下表逐行给位置与波次，§5 的 W1 与 W3 两行各引这一节。
+
+`DocType` 的改名让 `doc-type:` 的读面必须同批改口，否则文档从 doc world 里静默消失（`docs/world.ts#scan` 把认不出的 `doc-type` 计入 discarded，不报错）。本相位改的 `doc-type:` 集只有两句，两句分居本节前后 —— 本段之后是 charter 那一句（`doc-type:` 的**值**），本节末尾是引擎夹具那六份（`doc-type:` 的**字面量**）：
 
 - **被 doc world 读的文档：本程序的 charter，一份。** 它的 `doc-type: overall` 与 `DocType` 的改名在同一个提交里落地，因为分开落地的中间态是「charter 不在 doc world 里」，而那个态下 `cdd board` 会打印一行空 board 而不报错。
 
@@ -385,4 +387,7 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.15 | 2026-12-08 | **计划线第二次回填**（`backfill-design`）：§2.1 的 pin 从**三**改成**四** —— 补上「在册之外的乱词 `--type nope` 与复数笔误 `--type overalls` 仍印 `must be one of …`」那一格，并写明为什么它必须有自己的 `it`（该测试文件今天零命中 `must be one of`，而一个把提示挂在「取值不在 `row.values` 里」的实现会同时通过另三格）；§4 对记录那节的描述改成**真实的三处分歧**（减数宽了一档 · ③ 多一句与 §1.5 相反的消息子句 · ⑤ 这一类本节不承载），原文把 ③ 写成「已由 W1 改口的夹具字面量」是错的，那是 ⑤。 | Claude Opus 5（编排者） |
 | v0.16 | 2026-12-08 | 评审轮 13 的三条 findings 全数采纳（裁定 13 无 `REJECTED`）：§5 的 W2 格把消息面改成按家点名 —— `invariants.ts` 的**四个消息家**（`LinkTargetShape` 的那条 · `SlugRefInvariant` 的两条 · `CrossDocChainInvariant#overallChain` 的 Phase-inventory 消息 · 同类的 `#planChain` identity 消息）加 `declare.ts` 的帮助与命令描述、`words.ts` 的 `route.docType` 提示，并写明 `CrosslinkInvariant#overallCrosslinks` 在消息面是空集（四处命中里三处代码 token 归 §1.5 的名字面与 ⑥、一处注释归散文面）、`templates.ts` 的 `INPUT_OVERALL` 提示字面是 token 端随 W4；§2.1 与验收把 did-you-mean 的 pin 数统一成**四个 `it`**（帮助文本 · 退役词的拒绝文本 · 非 `--type` 通道 · 乱词与复数笔误），并删掉「随同一个文件里的 `--type` 取值面判」那半句（它与「这一格必须有自己的 `it`」互斥，且该文件今天零命中 `must be one of`）；§4 的分歧清单从**三处**改成**四处**并按记录的 ①–⑤ 编号逐项对齐（② 与本节同一类、④ 同类、⑤ 本节不承载），补上第四处「**没有版本锚**」（记录的式子是 `git grep -in overall`，本节固定在 `b9d480e8`），并写明清单要按记录的编号逐项对而非按本节想到的顺序写。 | Claude Opus 5（docs-fix 轮） |
 | v0.17 | 2026-12-08 | 评审轮 14 的一条 finding 采纳（裁定 14 无 `REJECTED`）：§5 的 W2 格的消息面名词表补上**渲染型占位串 `<overall-slug>`** —— `docs/skeleton/assembler.ts` 渲染 `program:` 的默认值，`cdd schema get phase-spec --output skeleton <target>` 把这一串印进它生成的骨架，三份 `src` 夹具镜像它（`skeleton.test.ts` 的 `replace` 与 `not.toContain` · `identity.test.ts` 的夹具头），四处都在 ⑥ 的 scope 里而没有一波认领；同批写明它归 W2 不归 W1 的理由（不是闭集成员、不被编译器强制，是印进产物的字符串），与这一格的判据（按「被印出来的字符串」判，不按「函数名里有没有 message」判）。 | Claude Opus 5（docs-fix 轮） |
-| v0.20 | 2026-12-08 | **撤回 v0.18 与 v0.19**：§6「写作面的产生规则」与 §5 的 W5 行整块撤出本相位。§6 由归因读数触发（`docs/kairos/records/p56-review-rounds.md`），与改名的面不重叠；它花掉四轮规格评审 + 两轮计划，而自身只有四个句子，且每修一处都要重新协调 charter 的注册行、波次表、验收行与两个写作节点的 twin 约束。本相位回到「只做改名」，交付物回到四项（五处消费面 · 类型词一个家 · 退役词一条探针 · 跨包 lockstep）。§6 的要求留在那份归因记录里，由下一个相位承载。 | Claude Opus 5（编排者） |
+| v0.18 | 2026-12-08 | **计划线第三次回填**（`backfill-design`）：追加 §6「写作面的产生规则」与 §5 的 W5 行 —— 计划线在 v0.10 追加的 T5/T6 在规格里零锚点（`R − U` 与 `U − R` 同时看不见它们，而 §5 的表已加 W5、那句散文仍写四个波次 —— v0.19 同批改）。§6 承接其要求、`twin` 约束与「两块同波一个提交」的硬边，验收两行同批。 | Claude Opus 5（编排者） |
+| v0.19 | 2026-12-08 | 评审轮 15 的五条 findings 全数采纳（裁定 15 无 `REJECTED`）：§6 补一段**注册行** —— charter v6.2 已把写作面的产生规则收进 P56 的两行与 `## Document scope`，它是编排者的回填、不在任何波次里 · §6 把三类从句按节点归位：`Produce before you assert` 与 `count` 从句两侧逐字节相同，`checkable` 从句与读面归属只在 `cdd-plan`（`checkable` 是计划骨架的槽，`phase-spec` 骨架零命中），并写明 twin 臂只覆盖两侧共有的那两句 · census 一步答全四个问题（谁写 · 住哪 · 谁读 · 哪一步折掉）并写明它是工作清单、不是交付物 · §6 的开头删掉总数，改成指向记录的复算去处 · §5 的散文从四个波次改成五个，并写明 W5 的两块共用一个提交 | Claude Opus 5（docs-fix 轮） |
+| v0.20 | 2026-12-08 | 评审轮 16 的四条 findings 全数采纳（裁定 16 无 `REJECTED`）：§6 的 `checkable` 落点把其余副本改齐 —— W5 行改成「一处共享从句（`count`）」并把 `checkable` 从句与读面归属限在 `cdd-plan`，验收的技能行同批（逐字节相同只覆盖两个节点共有的那两句，`checkable` 不进 twin 的判据） · §5 的排序句从「W4 排在最后」改成「W4 在 W5 之前」并由 W5 收尾（与前面四波改名的文件不重叠，那一格读作一个面、一个提交） · §6 的指针补上它指向什么 —— 记录的标题不带总数、规模只由复算命令给出，标题行同受这条规则约束、是编排者回填的一项 · §2.2 的节标题跟上它自己的正文（`front-matter 与 charter 的活字节`），节首写明两批范围（类型行随 W1、路径行随 W3） | Claude Opus 5（docs-fix 轮） |
+| v0.21 | 2026-12-08 | **撤回 v0.18–v0.20 引入的 §6**（评审轮 17 的四条 findings 全数采纳，裁定 17 无 `REJECTED`）：§6「写作面的产生规则」与 §5 的 W5 行整块撤出本相位，被撤的只是这两块的字节 —— 记录它们被加进来的 v0.18 · v0.19 · v0.20 三行原样放回本表（历史只增不改，§1.1）；一次撤回产生一行，不删除任何一行。§6 由归因读数触发（`docs/kairos/records/p56-review-rounds.md`），与改名的面不重叠，它花掉四轮规格评审 + 两轮计划而自身只有四个句子，且每修一处都要重新协调 charter 的注册行、波次表、验收行与两个写作节点的 twin 约束。§2.2 的节标题恢复成 `front-matter 与 charter 的活字节` 并在节首给出两批（类型相关八行随 W1 · `## File paths` 那一行随 W3）；`doc-type:` 的「两句」改成两句分居本节前后（值在本段之后、字面量在本节末尾）。本相位回到「只做改名」，交付物回到四项（五处消费面 · 类型词一个家 · 退役词一条探针 · 跨包 lockstep）；§6 的要求留在那份归因记录里，由下一个相位承载。那份记录首段的括注由编排者改成规则自陈、不再引已被撤掉的节号（charter 的 v6.2 行同批回填，两份都不在本相位的写面内）。 | Claude Opus 5（编排者） |

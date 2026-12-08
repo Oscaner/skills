@@ -4,7 +4,7 @@
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes a mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a document that passed.
 
-A single spec is not a phase: it carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not registered in any charter's Phase inventory. Its downstream is the implementation face directly, one step below it, with no plan in between. That step is the one the person acting on this document takes — the implementer who builds from it directly — so what they would build wrong is the code itself wherever a condition this document leaves unwritten is filled in by their own guess.
+A single spec is not a phase: it carries no `program:` front-matter and no `INPUT_CHARTER`, and it is not registered in any charter's Phase inventory. Its downstream is the implementation face directly, one step below it, with no plan in between. That step is the one the person acting on this document takes — the implementer who builds from it directly — so what they would build wrong is the code itself wherever a condition this document leaves unwritten is filled in by their own guess.
 
 ## Lens vocabulary
 
@@ -43,7 +43,7 @@ The families below are this type's criteria, and each of them is carried in `pha
 - **Verification evidence — both sides reported.** Binds to `carrier sweep`.
 - **Claimed to pin — every behaviour claim is pinned where it lives.** Binds to `carrier sweep`, `reading evaluation`.
 - **Present tense is refused.** Binds to `carrier sweep`, `whole-doc self-read`.
-- **Program conformance — not applicable to this type.** The reason is this file's own, because there is no upstream copy to point at: the document carries no `program:` front-matter and no `INPUT_OVERALL`, and it is not a phase, so no charter row exists for it to sit inside.
+- **Program conformance — not applicable to this type.** The reason is this file's own, because there is no upstream copy to point at: the document carries no `program:` front-matter and no `INPUT_CHARTER`, and it is not a phase, so no charter row exists for it to sit inside.
 - **Closed waves are history.** Binds to `whole-doc self-read`.
 
 **No sentence of this file is a second home.** Read it against `phase-spec.md` as text rather than as meaning: a sentence standing in both files is a copy, and the copy is deleted from this side. The comparison is of sentences, so a wording that is this file's own passes even where it points at the same rule, and a sentence lifted whole from that file does not. Headings are structure and the branch files share them by design, so a shared `##` or `###` line is not what this comparison reads; prose is.

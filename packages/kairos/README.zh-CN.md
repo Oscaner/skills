@@ -20,8 +20,8 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
-| `cdd-design` | 编排器 | 头脑风暴路由（模式/档位/规模门禁）；派发参数化 spec-writer（single-spec / phase-spec / overall charter） |
-| `cdd-spec-writer` | Spec-writer | 合并后的 single-spec / phase-spec / overall writer：在同一套参数化流程下撰写、评审并提交目标 spec |
+| `cdd-design` | 编排器 | 头脑风暴路由（模式/档位/规模门禁）；派发参数化 spec-writer（single-spec / phase-spec / 程序章程） |
+| `cdd-spec-writer` | Spec-writer | 合并后的 single-spec / phase-spec / charter writer：在同一套参数化流程下撰写、评审并提交目标 spec |
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
@@ -37,6 +37,8 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ```
 
 `cdd init` 按序安装 `kairos` 及其上游包（mattpocock-skills），经该 harness 自己的命令渠道——下表前两行即这份安装契约。其后六行是推荐档：这些能力 Claude Code 原生具备，pi 需要相应包，且只在你传入 `--include-recommends` 时才安装。加 `--update` 即刷新已安装集合而不是新装；`cdd` 已全局安装后可省去 `npx -y @oscaner-skills/cdd-engine@latest` 前缀。
+
+`@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 是一次发布：请在同一个批次内把它们升级到同一版本。引擎写出的轮次上下文正是插件读取的那一份，因此新引擎配旧插件时，交给那一轮的是一个其程序并未命名的格——它会凭上下文猜，而不是报错。
 
 不经引擎、手工安装时，请逐条执行单元格中的命令——`；` 只是并列分隔，不是 shell 分隔符；`—` 表示该 harness 不需要这个包：
 

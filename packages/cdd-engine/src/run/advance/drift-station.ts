@@ -232,7 +232,7 @@ export class DriftStation {
     if (face === "plan" || face === "branch") {
       return pipeline.planPath === null ? null : { type: face, key: face, doc: pipeline.planPath };
     }
-    if (pipeline.specType === "overall") return null;
+    if (pipeline.specType === "charter") return null;
     const type = pipeline.specType ?? "phase-spec";
     return pipeline.specPath === null ? null : { type, key: type, doc: pipeline.specPath };
   }

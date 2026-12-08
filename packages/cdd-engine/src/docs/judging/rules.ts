@@ -153,7 +153,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
     id: "decision-index-row-shape",
-    docTypes: ["overall"],
+    docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
@@ -167,7 +167,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
     id: "phase-inventory-row-shape",
-    docTypes: ["overall"],
+    docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
@@ -207,7 +207,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
     id: "decision-id-unique",
-    docTypes: ["overall"],
+    docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
@@ -216,7 +216,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
     id: "decision-address-unique",
-    docTypes: ["overall"],
+    docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
@@ -246,7 +246,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
     id: "dependency-cell-grammar",
-    docTypes: ["overall"],
+    docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
@@ -320,7 +320,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
     id: "record-not-doc-root-entry",
-    docTypes: ["overall"],
+    docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
@@ -413,7 +413,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
     id: "phase-design-spec-is-phase-spec",
-    docTypes: ["overall"],
+    docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,

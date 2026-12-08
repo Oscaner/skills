@@ -345,7 +345,7 @@ describe("one spelling only", () => {
     // `blockers:` and the column's `blockers` are one word for one fact, one colon apart.
     expect(WORDS.board.conclusion.blockers).toBe(`${WORDS.board.program.columns.blockers}:`);
     // The attribution is a SHELL, not a word: the row label rides in its one placeholder.
-    expect(WORDS.board.conclusion.attribution.replace("{row}", "overall")).toBe("(overall)");
+    expect(WORDS.board.conclusion.attribution.replace("{row}", "charter")).toBe("(charter)");
     // Two conclusions, two glyphs: unread is not absent.
     expect(WORDS.board.absence).toEqual({ unreadable: "?", none: "—" });
     expect(WORDS.board.absence.unreadable).not.toBe(WORDS.board.absence.none);

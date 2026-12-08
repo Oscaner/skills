@@ -27,7 +27,7 @@ The core loop is a chain: `implement` executes the brief, `review` judges the re
 
 ### Convergence discipline
 
-Every finding carries a severity — **blocker** or **warn** — and a lens. **Review Convergence** is the single closure rule: blockers route to `fix` and a re-review; warn-only closes as `REVIEW_FIX`; zero findings closes outright. The same rule closes wave, branch, phase-spec, overall, plan, and single-spec reviews, so no face invents a stopping condition of its own.
+Every finding carries a severity — **blocker** or **warn** — and a lens. **Review Convergence** is the single closure rule: blockers route to `fix` and a re-review; warn-only closes as `REVIEW_FIX`; zero findings closes outright. The same rule closes wave, branch, phase-spec, charter, plan, and single-spec reviews, so no face invents a stopping condition of its own.
 
 ## What this is
 
@@ -43,13 +43,13 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 
 | Stage | Orchestrator | What it hands you |
 |---|---|---|
-| Design | `cdd-design` | the design conversation, routed to one spec shape — single-spec, phase-spec, or overall charter |
+| Design | `cdd-design` | the design conversation, routed to one spec shape — single-spec, phase-spec, or the program charter |
 | Spec | `cdd-spec-writer` | the spec, reviewed to convergence and committed |
 | Plan | `cdd-plan` | the task waves — at most three tasks per wave, a limit the engine enforces rather than splits around |
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-`cdd-docs-review` is dispatched rather than chained: every document face — phase-spec, single-spec, plan, overall — resolves to it through the engine's `TargetType` dispatch row, so one procedure reviews the spec, the plan and the charter the chain produces.
+`cdd-docs-review` is dispatched rather than chained: every document face — phase-spec, single-spec, plan, charter — resolves to it through the engine's `TargetType` dispatch row, so one procedure reviews the spec, the plan and the charter the chain produces.
 
 ### How a round is judged
 
@@ -72,6 +72,8 @@ Requires Node ≥ 24 — the engine's floor, since it runs its TypeScript entry 
 |--------|--------|
 | **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). Six `cdd-*` skills plus the CDD engine |
 | **mattpocock-skills** | Upstream — [mattpocock/skills](https://github.com/mattpocock/skills). Precision tools: `grilling`, `tdd` |
+
+Both first-party packages ship as one release — see the [kairos installation section](packages/kairos/README.md#installation).
 
 Upstream versions follow their own release schedules — `cdd init` installs whatever each publisher currently publishes.
 

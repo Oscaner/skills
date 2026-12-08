@@ -602,7 +602,7 @@
       "items": [
         "Round records, per-round logs, the ledger and the handoffs live under .kairos/cdd in the consumer repo",
         "The workspace publishes .kairos/.gitignore with '*' at first dispatch, so run state never dirties the tree the gate reads",
-        "CDD documents live under docs/kairos/{overalls,specs,plans}; the engine reads their declared slug identity, not their file names"
+        "CDD documents live under docs/kairos/{charters,specs,plans}; the engine reads their declared slug identity, not their file names"
       ]
     }
   ]

@@ -59,7 +59,7 @@ export type WorkspaceArtifact = keyof typeof WORKSPACE_ARTIFACTS;
 /** The line words the name grammar reads back — the waves' spine and the five fixed
  *  words. The document words come before nothing else that could swallow them, so
  *  `single-spec` never reads as `spec` and `phase-spec` keeps its tail. */
-const LINE_WORDS = "tasks-[\\d,]+|single-spec|phase-spec|overall|plan|branch";
+const LINE_WORDS = "tasks-[\\d,]+|single-spec|phase-spec|charter|plan|branch";
 
 /** The round stem's parse — line, op, cycle and the optional attempt segment. */
 const STEM = new RegExp(

@@ -96,7 +96,7 @@ Whether delivery satisfied the block is not a question this branch asks: it read
 
 ### Program conformance — not applicable to this type
 
-A plan carries no `program:` front-matter and it is not a phase, so no charter's Phase inventory holds a row for it: the family's row-level criteria have nothing to stand on. The charter is not missing from the round, though — when the design spec at `INPUT_SPEC` carries a `program:`, the round context hands that charter in at `INPUT_OVERALL`, and both inputs are conformance references at different resolutions: `INPUT_SPEC` is the sentence-by-sentence alignment baseline, `INPUT_OVERALL` is the boundary of the program the phase belongs to. A plan that reaches past either is a completeness finding against what that document states, never a program-conformance finding of this family.
+A plan carries no `program:` front-matter and it is not a phase, so no charter's Phase inventory holds a row for it: the family's row-level criteria have nothing to stand on. The charter is not missing from the round, though — when the design spec at `INPUT_SPEC` carries a `program:`, the round context hands that charter in at `INPUT_CHARTER`, and both inputs are conformance references at different resolutions: `INPUT_SPEC` is the sentence-by-sentence alignment baseline, `INPUT_CHARTER` is the boundary of the program the phase belongs to. A plan that reaches past either is a completeness finding against what that document states, never a program-conformance finding of this family.
 
 ## Enumeration obligation
 

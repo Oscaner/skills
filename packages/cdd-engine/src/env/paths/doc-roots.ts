@@ -14,13 +14,13 @@ import type { RepoPath, RepoRoot } from "./root.ts";
 /** The declared doc-root segments, repo-relative — the ONE value of the doc-root
  *  fact. A second spelling anywhere is a drift, not a second implementation. */
 export const DOC_ROOT_SEGMENTS = {
-  overalls: "docs/kairos/overalls",
+  charters: "docs/kairos/charters",
   specs: "docs/kairos/specs",
   plans: "docs/kairos/plans",
 } as const;
 
 /** The three doc-root keys, in scan order. */
-export const DOC_ROOT_KEYS = ["overalls", "specs", "plans"] as const;
+export const DOC_ROOT_KEYS = ["charters", "specs", "plans"] as const;
 
 /** One doc-root key. */
 export type DocRootKey = (typeof DOC_ROOT_KEYS)[number];

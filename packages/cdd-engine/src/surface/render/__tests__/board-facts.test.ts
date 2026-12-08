@@ -166,7 +166,7 @@ const registrationOf = (over: Partial<BoardRegistration> = {}): BoardRegistratio
 /** The program board's whole value — a charter row plus the phase rows a P54 program carries. */
 const programValue = (over: Partial<BoardValue> = {}): BoardValue =>
   boardValue({
-    rows: [occupancy(), docRow("overall"), ...(over.rows ?? [])],
+    rows: [occupancy(), docRow("charter"), ...(over.rows ?? [])],
     phases: [],
     registration: registrationOf(),
     ...over,

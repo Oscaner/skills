@@ -258,7 +258,7 @@ const programValue = (over: Partial<BoardValue> = {}): BoardValue =>
   boardValue({
     rows: [
       { kind: "in-flight", state: { kind: "absent", locked: false } },
-      docRow("overall", { doc: { name: "p9-overall.md", version: "v1.0", title: null } }),
+      docRow("charter", { doc: { name: "p9-charter.md", version: "v1.0", title: null } }),
     ],
     phases: [],
     registration: registrationOf(),
@@ -267,7 +267,7 @@ const programValue = (over: Partial<BoardValue> = {}): BoardValue =>
 
 /** The phase rows' cells, read back as values — every line of the program table whose first
  *  cell is a short name (`P<n>`) or an unregistered document's `rel`. The table's head, the
- *  charter row (`overall`) and the two tail lines sit outside it. */
+ *  charter row (`charter`) and the two tail lines sit outside it. */
 const phaseCellsOf = (rows: readonly string[]): readonly (readonly string[])[] =>
   rows.filter((row) => /^ {2}(P\d+(\.\d+)*|docs\/\S+)( {2,}|$)/.test(row)).map(cellsOf);
 
@@ -348,7 +348,7 @@ const passFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     tasks: [1],
     target: { type: "wave", id: "1", plan: "docs/kairos/plans/p9.md" },
     program: null,
-    overall: null,
+    charter: null,
     identity: { type: "wave", doc: null, plan: null },
     pipeline: { specType: null, specPath: null, planPath: null, graph: null },
     workspace: { dir: "p9", id: "p9" },
@@ -374,7 +374,7 @@ const docFixFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     tasks: [],
     target: { type: "phase-spec", id: "docs/kairos/specs/p9-design.md" },
     program: null,
-    overall: null,
+    charter: null,
     identity: { type: "phase-spec", doc: null, plan: null },
     pipeline: { specType: null, specPath: null, planPath: null, graph: null },
     workspace: { dir: "p9", id: "p9" },
@@ -404,7 +404,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [30, "8d9d8f7152b5ddc2e1fe3e550fa6fa9144c62072d7da69a5fad5270d218d20c4"],
+  [33, "95a6807004bcf1bcc99669a984c05859e6b28729ed227b8bbc98262d431cbae7"],
 ]);
 
 describe("the prompt bands", () => {
@@ -474,7 +474,7 @@ describe("the prompt bands", () => {
       "phase-spec": 37,
       "single-spec": 37,
       plan: 37,
-      overall: 37,
+      charter: 37,
     };
     const owed = ["Read-only", "Single agent", "The engine derives the conclusion"];
     const owedPaths = ["OUTPUT_HANDOFF", "scratch/"];
@@ -501,7 +501,7 @@ describe("the prompt bands", () => {
       expect(band, `${type} carries no lens label row`).toContain("**Lens labels:**");
       expect(band.split("\n").filter((line) => numbered.test(line)).length).toBe(4);
     }
-    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} still carries a lens label row`).not.toContain("**Lens labels:**");
       expect(
@@ -518,7 +518,7 @@ describe("the prompt bands", () => {
   // deletion. The code faces keep the rubric, because their procedure reads it here.
   it("points the document faces at the procedure, under the target's own word", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} lost its criteria line`).toContain(
         `**Criteria — ${type}:** ${CALIBRATE_POINTER}`,
@@ -557,7 +557,7 @@ describe("the prompt bands", () => {
   // only. Neither sentence promises the calibration in the band.
   it("names where a document face's criteria live, in the clause and in the line", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
       expect(
@@ -593,7 +593,7 @@ describe("the prompt bands", () => {
     for (const type of ["wave", "branch"] as const) {
       expect(renderer.review(type)).toContain("review the criteria below");
     }
-    for (const type of ["phase-spec", "single-spec", "plan", "overall"] as const) {
+    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} still points below for criteria`).not.toContain(
         "review the criteria below",
@@ -1230,7 +1230,7 @@ describe("the board", () => {
     const facts = WORDS.board.facts;
     const rows = board.render(
       boardValue({
-        rows: [docRow("overall"), waveRow([1]), docRow("single-spec")],
+        rows: [docRow("charter"), waveRow([1]), docRow("single-spec")],
         facts: {
           ...NO_FACTS,
           crashed: [
@@ -1244,7 +1244,7 @@ describe("the board", () => {
               family: "blocked",
             }),
             crashCell({
-              line: "overall",
+              line: "charter",
               op: "review",
               cycle: 3,
               attempt: 1,
@@ -1264,9 +1264,9 @@ describe("the board", () => {
     const blocked = rows[index(facts.blocked.label)] ?? "";
     // The cells run in the order the table above prints their rows — the charter line first,
     // then the specification — and each names its OWN row: a single specification prints
-    // `spec` (never `single-spec`) and the charter line prints `overall`.
+    // `spec` (never `single-spec`) and the charter line prints `charter`.
     expect(blocked).toBe(
-      `  ${facts.blocked.label} overall · review 3·a1 round-blocked · spec · review 1·a1 contract-violation`,
+      `  ${facts.blocked.label} charter · review 3·a1 round-blocked · spec · review 1·a1 contract-violation`,
     );
     // Advice on a ruling would read a designed result as an accident: no tail, no em dash.
     expect(blocked).not.toContain(" — ");
@@ -1606,8 +1606,8 @@ describe("the board", () => {
       programValue({
         rows: [
           { kind: "in-flight", state: { kind: "absent", locked: false } },
-          docRow("overall", {
-            doc: { name: "p9-overall.md", version: "v1.0", title: null },
+          docRow("charter", {
+            doc: { name: "p9-charter.md", version: "v1.0", title: null },
             rounds: [round({ op: "review" })],
           }),
         ],
@@ -1623,7 +1623,7 @@ describe("the board", () => {
     expect(rows[2]).toContain("blockers: 1 (P9/plan)");
     const at = rows.findIndex((line) => cellsOf(line)[0] === "row");
     expect(cellsOf(rows[at] ?? "")).toEqual(HEADER_CELLS);
-    expect(cellsOf(rows[at + 1] ?? "")).toEqual(["overall", "—", "v1.0", "review 1 ✓", "0", "0"]);
+    expect(cellsOf(rows[at + 1] ?? "")).toEqual(["charter", "—", "v1.0", "review 1 ✓", "0", "0"]);
     // One column per fact: the third cell is the wave column in TASK counts, the round columns
     // are segmented per child line, and the blockers cell takes the first stuck child.
     expect(cellsOf(rows[at + 2] ?? "")).toEqual([
@@ -1667,10 +1667,10 @@ describe("the board", () => {
         {
           ...observation({
             kind: "misplaced",
-            path: rel(".kairos/cdd/p9/overall-review-1.c1.rulings.md"),
-            names: [rel(".kairos/cdd/p9/overall-review-1-a1.c1.rulings.md")],
+            path: rel(".kairos/cdd/p9/charter-review-1.c1.rulings.md"),
+            names: [rel(".kairos/cdd/p9/charter-review-1-a1.c1.rulings.md")],
           }),
-          line: "overall",
+          line: "charter",
         },
       ],
     });
@@ -2095,8 +2095,8 @@ describe("the board", () => {
         rows: [
           { kind: "in-flight", state: { kind: "absent", locked: false } },
           { kind: "next", hop: FIX_HOP },
-          docRow("overall", {
-            doc: { name: "p9-overall.md", version: "v1.0", title: null },
+          docRow("charter", {
+            doc: { name: "p9-charter.md", version: "v1.0", title: null },
           }),
           docRow("phase-spec", {
             doc: { name: "p9-design.md", version: "v2.3", title: null },
@@ -2118,7 +2118,7 @@ describe("the board", () => {
     // cell says where it got to」 has one answer on this table and it is the wave line's
     // progress symbol — and the state cell answers 「how far did it go」 with the absence glyph,
     // because that is not the question a document line answers.
-    expect(lineOf("overall")).toEqual(["overall", "—", "v1.0", "—", "—", "—"]);
+    expect(lineOf("charter")).toEqual(["charter", "—", "v1.0", "—", "—", "—"]);
     expect(lineOf("spec")).toEqual([
       "spec",
       "—",
@@ -2344,8 +2344,8 @@ describe("the board", () => {
     // the scope has to travel with it.
     const programValue = boardValue({
       rows: [
-        docRow("overall", {
-          doc: { name: "p9-overall.md", version: "v1.0", title: null },
+        docRow("charter", {
+          doc: { name: "p9-charter.md", version: "v1.0", title: null },
           rounds: [round({ op: "review", notes })],
         }),
       ],
@@ -2576,7 +2576,7 @@ describe("the board's `stuck:` section and conclusion", () => {
       boardValue({
         rows: [
           occupancy(),
-          docRow("overall"),
+          docRow("charter"),
           docRow("phase-spec", { rounds: [round({ op: "review", cycle: 1 })] }),
           docRow("plan"),
           waveRow([1], false, true, [round({ op: "review", cycle: 1 })]),
@@ -2609,27 +2609,27 @@ describe("the board's `stuck:` section and conclusion", () => {
     expect(conclusionOf(rows)).toBe("  current: P54 · blockers: 2 (P55/plan)");
   });
 
-  it("reports an `overall` row stuck while the read document is healthy — both boards", () => {
+  it("reports a `charter` row stuck while the read document is healthy — both boards", () => {
     const node = board.render(
       boardValue({
         rows: [
           occupancy(),
-          docRow("overall", { rounds: [blocking()] }),
+          docRow("charter", { rounds: [blocking()] }),
           docRow("phase-spec", { rounds: [round({ op: "review", cycle: 2 })] }),
           docRow("plan"),
         ],
         current: "spec",
       }),
     );
-    expect(node).toContain("  stuck: overall · review 3 · blockers 2");
-    expect(rowCellsOf(node, "overall")[5]).toBe("2");
+    expect(node).toContain("  stuck: charter · review 3 · blockers 2");
+    expect(rowCellsOf(node, "charter")[5]).toBe("2");
     expect(rowCellsOf(node, "spec")[5]).toBe("0");
-    expect(conclusionOf(node)).toBe("  current: spec · blockers: 2 (overall)");
+    expect(conclusionOf(node)).toBe("  current: spec · blockers: 2 (charter)");
     // The program board's candidate set opens with the same row, and its label has no phase
-    // child to name: it is `overall`, exactly as on the node board.
+    // child to name: it is `charter`, exactly as on the node board.
     const program = board.renderProgram(
       programValue({
-        rows: [occupancy(), docRow("overall", { rounds: [blocking()] })],
+        rows: [occupancy(), docRow("charter", { rounds: [blocking()] })],
         phases: [
           programPhase({
             shortName: "P54",
@@ -2640,14 +2640,14 @@ describe("the board's `stuck:` section and conclusion", () => {
         current: "P54",
       }),
     );
-    expect(program).toContain("  stuck: overall · review 3 · blockers 2");
-    expect(conclusionOf(program)).toBe("  current: P54 · blockers: 2 (overall)");
+    expect(program).toContain("  stuck: charter · review 3 · blockers 2");
+    expect(conclusionOf(program)).toBe("  current: P54 · blockers: 2 (charter)");
   });
 
-  it("prints the stuck `overall` row when every phase is Done — the first arm over the third", () => {
+  it("prints the stuck `charter` row when every phase is Done — the first arm over the third", () => {
     const rows = board.renderProgram(
       programValue({
-        rows: [occupancy(), docRow("overall", { rounds: [blocking()] })],
+        rows: [occupancy(), docRow("charter", { rounds: [blocking()] })],
         phases: [
           programPhase({
             shortName: "P54",
@@ -2660,8 +2660,8 @@ describe("the board's `stuck:` section and conclusion", () => {
         current: null,
       }),
     );
-    expect(conclusionOf(rows)).toBe("  current: — · blockers: 2 (overall)");
-    expect(rows).toContain("  stuck: overall · review 3 · blockers 2");
+    expect(conclusionOf(rows)).toBe("  current: — · blockers: 2 (charter)");
+    expect(rows).toContain("  stuck: charter · review 3 · blockers 2");
     expect(rows.join("\n")).not.toContain("blockers: —");
     expect(rows.join("\n")).not.toContain("blockers: 0");
   });

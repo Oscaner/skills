@@ -18,8 +18,8 @@ Six skills share the `cdd-*` family name. Five orchestrators carry a phase of th
 
 | Skill | Type | Description |
 |-------|------|-------------|
-| `cdd-design` | Orchestrator | Brainstorm routing (mode/register/size gates); dispatches the parameterized spec-writer (single-spec / phase-spec / overall charter) |
-| `cdd-spec-writer` | Spec-writer | The merged single-spec / phase-spec / overall writer: authors, reviews, and commits the target spec under one parameterized flow |
+| `cdd-design` | Orchestrator | Brainstorm routing (mode/register/size gates); dispatches the parameterized spec-writer (single-spec / phase-spec / program charter) |
+| `cdd-spec-writer` | Spec-writer | The merged single-spec / phase-spec / charter writer: authors, reviews, and commits the target spec under one parameterized flow |
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
@@ -35,6 +35,8 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ```
 
 `cdd init` installs `kairos` and its upstream package (mattpocock-skills) in order, through the harness's own command channel — the first two rows below are that install contract. The six rows after them are the recommended tier: pi capability packages that Claude Code already carries natively, installed only when you pass `--include-recommends`. Add `--update` to refresh an installed set rather than installing one, and drop the `npx -y @oscaner-skills/cdd-engine@latest` prefix once `cdd` is installed globally.
+
+`@oscaner-skills/cdd-engine` and `@oscaner-skills/kairos` are one release: upgrade both to the same version in the same batch. The engine writes the round context the plugin reads, so a newer engine beside an older plugin hands the round a cell its procedure does not name — and that fails silently, by guessing from context, rather than loudly.
 
 For manual installation without the engine, run the commands in one cell one at a time — `；` separates them for display and is not a shell separator. `—` marks a package the harness does not need:
 

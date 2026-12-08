@@ -277,7 +277,7 @@
       "items": [
         "The next: line and the reason line that follows it are the last two lines of a run — the route and its cause; a BLOCKED or TIMEOUT round carries neither",
         "One derivation answers the hop, and the board renders that same judgment — the line and the board cannot disagree",
-        "Pipeline handoff: phase-spec → cdd-plan · plan → cdd-dev · wave → branch review · branch → cdd-close · overall → done",
+        "Pipeline handoff: phase-spec → cdd-plan · plan → cdd-dev · wave → branch review · branch → cdd-close · charter → done",
         "A plan revision reopens a closed branch line, so the re-review judges the plan the branch review actually bound"
       ]
     }

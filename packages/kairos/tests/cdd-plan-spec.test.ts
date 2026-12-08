@@ -10,7 +10,7 @@
 //     `.kairos/cdd/<slug>/` and the board entry on the declared `slug:`);
 //   - the plan declares no attribution key of its own — a program attribution
 //     resolves through `progress.json#plan` → the plan's `slug:` → the spec of
-//     that slug → the spec's `program:` → the overall, with `progress.json#plan`
+//     that slug → the spec's `program:` → the charter, with `progress.json#plan`
 //     as the chain's first hop. The SKILL states the first hop as "the workspace
 //     plan record" (orchestrating skills speak the record, never the ledger file
 //     name).

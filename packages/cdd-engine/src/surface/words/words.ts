@@ -363,7 +363,7 @@ export interface BoardTokenWords {
 export type PhaseCellKey = "spec" | "plan" | "branch";
 
 /** One display column of the two boards' shared table — the header's own vocabulary. The first
- *  column is `row`: its cells name a row (`P<n>` · `overall` · `spec` · `plan` · `wave W<n>` ·
+ *  column is `row`: its cells name a row (`P<n>` · `charter` · `spec` · `plan` · `wave W<n>` ·
  *  `branch`), and only one of those families is a phase, so the key and its value are `row`. */
 export type BoardColumn = "row" | "status" | "provenance" | "rounds" | "findings" | "blockers";
 
@@ -467,7 +467,7 @@ export interface BoardWords {
   readonly diedAdvice: DiedAdviceWords;
   /** The row label words — a phase specification and a single specification are both the
    *  `spec` line, and a wave row's label is this word plus its ordinal (`wave W1`). */
-  readonly lines: Readonly<Record<"overall" | "spec" | "plan" | "wave", string>>;
+  readonly lines: Readonly<Record<"charter" | "spec" | "plan" | "wave", string>>;
   /** The board's ONE absence word — a document row whose document does not read and a wave
    *  segment with no wave row both print it. */
   readonly absent: string;
@@ -752,7 +752,7 @@ export const WORDS = {
       signal: "the host signalled the round — read its log, then re-run it",
     },
     /** The document lines' own words. */
-    lines: { overall: "overall", spec: "spec", plan: "plan", wave: "wave" },
+    lines: { charter: "charter", spec: "spec", plan: "plan", wave: "wave" },
     /** The absence a row prints rather than a cell it never had. */
     absent: "(none)",
     /** The branch row's two state words — the reopened state prints `open` because the line
@@ -814,7 +814,7 @@ export const WORDS = {
      *  naming rule: the path arrives as a value, so no reader derives one from it. */
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:
-      "the doc declares no `doc-type:` key — add `doc-type: <overall|phase-spec|single-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
+      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|single-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
     docTypeValue:
       "the doc declares `doc-type: {value}`, which is outside the declared domain — use one of {domain} and re-run",
     slugMissing:

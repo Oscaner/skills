@@ -139,8 +139,8 @@ class Loc {
  *  force an explicit `emit` on every row — the exact inverse of the declared default. */
 type RegistryRow = Required<Omit<RegistryElement, "skeleton">> & Pick<RegistryElement, "skeleton">;
 
-const OVERALL = [
-  // overall — the charter: its head block, its charter facets and its table sections.
+const CHARTER = [
+  // charter — its head block, its charter facets and its table sections.
   // Header block — YAML front-matter keys (a frontmatter-home anchor IS the
   // front-matter key name; the value patterns are scalar shapes, §2.3).
   {
@@ -222,7 +222,7 @@ const OVERALL = [
   },
   // The decision ledger of the charter — the index whose rows carry one assertion each, with
   // the reasoning living in the linked record file. Declared RECOMMENDED (the skeleton shows
-  // the position, the contract never refuses its absence): every overall document that
+  // the position, the contract never refuses its absence): every charter document that
   // predates this section legitimately lacks it, so `required` would refuse the whole corpus.
   // The slot sits HERE, right after `## Program charter`: `SectionOrderInvariant` reads the
   // `## ` anchors in registry order, so appending it would report an order fallback for
@@ -259,7 +259,7 @@ const OVERALL = [
     home: "section",
     selector: Loc.heading("## Boundary rules"),
   },
-  // The constraint surface (Form A delta-only) — the retired overall Constraints
+  // The constraint surface (Form A delta-only) — the retired charter Constraints
   // header bullet normalised to the body section + its delta bullet (the body
   // anchor must be declared before the skeleton composes it, §2.4).
   {
@@ -498,7 +498,7 @@ const OVERALL = [
   },
   // Decision index table — the charter's decision ledger. Every row here is RECOMMENDED for
   // the same reason the section row is: the skeleton emits the slot (only `required` and
-  // `recommended` generate one), while an overall document written before this section is
+  // `recommended` generate one), while a charter document written before this section is
   // never refused. The `#` cell is the marker AND the address: the cell must BE one link
   // (whole-cell anchored — an unanchored pattern accepts `见 [D5](…)`), and the identity
   // token declares the row's leading bracketed marker without constraining its spelling.
@@ -849,7 +849,7 @@ const PLAN = [
     home: "task-field",
     selector: Loc.taskField(/\b(?:Task|T)\s*([1-9]\d*)\b(?!\.\d)/),
   },
-  // Change history — the version-lineage surface (P4.1 T2 · overall-isomorphic): the
+  // Change history — the version-lineage surface (P4.1 T2 · charter-isomorphic): the
   // section heading + the row/version/date cells. Presence is required on the
   // heading (since P4.1 every plan carries a Change-history table); the row cells are
   // domain-judged on the table rows.
@@ -1037,12 +1037,12 @@ const PHASE_SPEC = [
   {
     anchor: "Deviations columns",
     presence: "conditional",
-    valuePattern: "^\\| Overall assumption \\| Phase decision \\| Overall updated\\? \\|$",
+    valuePattern: "^\\| Charter assumption \\| Phase decision \\| Charter updated\\? \\|$",
     refKind: "none",
     home: "conditional",
     selector: Loc.table(
       "root",
-      /^\| Overall assumption \| Phase decision \| Overall updated\? \|$/,
+      /^\| Charter assumption \| Phase decision \| Charter updated\? \|$/,
     ),
   },
   {
@@ -1054,7 +1054,7 @@ const PHASE_SPEC = [
     selector: Loc.table("root", /^\|\s*[^|]+\s*\|\s*[^|]+\s*\|\s*(Yes|No)\b/),
   },
   {
-    anchor: "Overall updated answer",
+    anchor: "Charter updated answer",
     presence: "conditional",
     valuePattern: "^Yes",
     refKind: "none",
@@ -1089,7 +1089,7 @@ const PHASE_SPEC = [
     home: "conditional",
     selector: Loc.heading("## Review record"),
   },
-  // Change history — the version-lineage surface (P4.1 T2 · overall-isomorphic): the
+  // Change history — the version-lineage surface (P4.1 T2 · charter-isomorphic): the
   // section heading + the row/version/date cells. Presence is required on the
   // heading (since P4.1 every phase-spec carries a Change-history table).
   {
@@ -1283,7 +1283,7 @@ const SINGLE_SPEC = [
 /** The four declared registries — the judgment data and the projection surfaces' single
  *  derivation source. */
 export const declaredRegistries: DeclaredRegistries = {
-  overall: { docType: "overall", elements: OVERALL },
+  charter: { docType: "charter", elements: CHARTER },
   plan: { docType: "plan", elements: PLAN },
   "phase-spec": { docType: "phase-spec", elements: PHASE_SPEC },
   "single-spec": { docType: "single-spec", elements: SINGLE_SPEC },
@@ -1294,7 +1294,7 @@ export const declaredRegistries: DeclaredRegistries = {
  *  `#### `). List items, token anchors, table rows and front-matter keys are
  *  outside it — their role follows the section they sit in, so they owe no row. */
 export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
-  overall: [
+  charter: [
     { anchor: "## Document scope", face: "decision" },
     { anchor: "## Program charter", face: "decision" },
     { anchor: "## Decision index", face: "registration" },

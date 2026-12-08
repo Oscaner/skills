@@ -602,7 +602,7 @@
       "items": [
         "轮次记录、逐轮日志、账本与交接都保存在消费者仓库的 .kairos/cdd 下",
         "工作区在首次派发时自发布 .kairos/.gitignore（内容 *），运行态因此永远不会弄脏门禁所读的工作树",
-        "CDD 文档位于 docs/kairos/{overalls,specs,plans}；引擎读取它们声明的 slug 身份，而不是文件名"
+        "CDD 文档位于 docs/kairos/{charters,specs,plans}；引擎读取它们声明的 slug 身份，而不是文件名"
       ]
     }
   ]

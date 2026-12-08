@@ -276,7 +276,7 @@ export interface NodeRound {
 /** One crashed round's cell — the board's `died:` / `blocked:` rows take their cells here. */
 export interface CrashedRound {
   /** The row this round belongs to — the line word the ledger keys the row by. The board
-   *  prints its OWN label for it (`spec` · `wave W2` · `branch` · `overall`); this value
+   *  prints its OWN label for it (`spec` · `wave W2` · `branch` · `charter`); this value
    *  spells no byte, and it is what keeps two rounds at one coordinate on two rows apart. */
   readonly line: string;
   readonly op: RoundOp;

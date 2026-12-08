@@ -230,7 +230,7 @@ const MODE_SHELLS = {
     "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code its findings touch and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
     "**Verify-then-apply:** verify each finding against the codebase's actual state before changing anything — apply a finding only when it is technically sound; a finding that does not hold up stays open with a note (never blind adoption). Apply findings one at a time and test each one before moving on.",
     "**Conditional TDD:** when a finding requires a behavior change and the change has no test coverage, write or adjust the tests first and drive the change red→green — the discipline applies conditionally, never as a blanket demand on every finding.",
-    "**fix:** read `INPUT_REVIEWS` (open findings) + the plan context (`INPUT_WAVE_BRIEF` on a wave line — the complete plan mirror plus the previous review round's notes, when it left any; `INPUT_PLAN` on the branch line — the plan document; `INPUT_SPEC` on the wave and branch lines — the design spec, a conformance reference, never the judged document; `INPUT_OVERALL` on those two lines — that spec's parent charter, a conformance reference too). Fix ALL findings (blocker/warn), verifying against `INPUT_REVIEWS` none remain open. Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; draft write failure → `status: BLOCKED`; retry = full re-run (idempotent).",
+    "**fix:** read `INPUT_REVIEWS` (open findings) + the plan context (`INPUT_WAVE_BRIEF` on a wave line — the complete plan mirror plus the previous review round's notes, when it left any; `INPUT_PLAN` on the branch line — the plan document; `INPUT_SPEC` on the wave and branch lines — the design spec, a conformance reference, never the judged document; `INPUT_CHARTER` on those two lines — that spec's parent charter, a conformance reference too). Fix ALL findings (blocker/warn), verifying against `INPUT_REVIEWS` none remain open. Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; draft write failure → `status: BLOCKED`; retry = full re-run (idempotent).",
     '**Dispositions:** every requested finding needs one disposition, keyed by the finding\'s ordinal in the requesting carrier (`"1"`, `"2"`, …) or by its summary text, valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` — a missing or mis-keyed disposition fails the round, and one row answers one finding: two findings that resolve to the same key cover neither and fail the round.',
     "**Rulings:** read the orchestrator's ruling file named by `INPUT_RULINGS` before touching a finding. Every ruling overrides the suggestion of the finding it answers (`REJECTED` = do not adopt that finding's fix), and each ruling names that finding by the same key a disposition uses — the finding's one-based ordinal in the requesting carrier or its summary text verbatim; `section` only disambiguates, it never names. The carrier itself is read-only, never rewritten. `INPUT_RULINGS` is a path, or the literal `none` when this round has no ruling sidecar.",
     "**Evidence gate:** write the test-evidence file at the prescribed `OUTPUT_EVIDENCE` path per the `test-evidence` schema in `## Handoff schema` — `command`/`exit_code`/`passed`/`warnings_count` + `typecheck` (`command`/`exit_code`/`passed`); `behavior_change` when applicable. Update the round's report after verification. Missing or schema-violating evidence → the engine rewrites the draft to `status: BLOCKED`. Reports, test output, diffs: files only, never the return.",
@@ -262,8 +262,8 @@ const MODE_SHELLS = {
     "**Fixed contract:** everything above `## Round context` is this mode's fixed text — byte-identical per dispatch. `## Round context` is the only dynamic region; resolve every symbol from it — nothing real rides above.",
     "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
     "- {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}",
-    "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the content face of the ONE document it judges — the document its line reads at `INPUT_PLAN`, `INPUT_SPEC` or `INPUT_OVERALL` (facts, file lists, steps, acceptance detail, cited line numbers). No other document is its write surface, and no code is. The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
-    "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_OVERALL` on the overall line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).",
+    "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the content face of the ONE document it judges — the document its line reads at `INPUT_PLAN`, `INPUT_SPEC` or `INPUT_CHARTER` (facts, file lists, steps, acceptance detail, cited line numbers). No other document is its write surface, and no code is. The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
+    "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_CHARTER` on the charter line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).",
     "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
     "**Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.",
     "**Escaped pipes:** a `## Change history` summary cell that needs a literal vertical bar carries `\\|` — a bare `|` splits the cell in two and the row stops matching the declared header.",
@@ -320,11 +320,11 @@ const reviewClause = (criteria: string): string => `**review:** ${criteria} ${RE
  *  to the same cell on either face family, so the sentence has one home here and both criteria
  *  sentences read it. Exported for the arm that pins one occurrence per rendered band. */
 export const PROGRAM_CHARTER_CLAUSE =
-  "a face whose spec carries a `program:` also carries the parent charter at `INPUT_OVERALL`";
+  "a face whose spec carries a `program:` also carries the parent charter at `INPUT_CHARTER`";
 
 /** The code faces' criteria sentence — the reviewer reads the criteria the band itself
  *  carries, on the reference face the round context names. */
-const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the overall review judges the charter at \`INPUT_OVERALL\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
+const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the charter review judges the charter at \`INPUT_CHARTER\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
 
 /** The pointer a document face's criteria line carries — the ONE declaration of where a
  *  type's criteria and calibration live, so the clause beside it and the line below it cannot
@@ -397,7 +397,7 @@ const REVIEW_SHELLS: Readonly<Record<TargetType, readonly string[]>> = {
   wave: reviewShell("wave"),
   branch: reviewShell("branch"),
   "phase-spec": reviewShell("phase-spec"),
-  overall: reviewShell("overall"),
+  charter: reviewShell("charter"),
   plan: reviewShell("plan"),
   "single-spec": reviewShell("single-spec"),
 };
@@ -413,7 +413,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 30;
+const PROMPT_VERSION = 33;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -451,7 +451,7 @@ const FIX_CONTEXT: readonly ContextLine[] = [
     path: true,
     requiredOn: [{ types: ["branch", "wave"], when: "identity" }],
   }),
-  cell("INPUT_OVERALL", {
+  cell("INPUT_CHARTER", {
     path: true,
     requiredOn: [{ types: ["branch", "wave"], when: "program" }],
   }),
@@ -477,9 +477,9 @@ const DOCS_FIX_CONTEXT: readonly ContextLine[] = [
     path: true,
     requiredOn: [{ types: ["phase-spec", "single-spec"] }, { types: ["plan"], when: "identity" }],
   }),
-  cell("INPUT_OVERALL", {
+  cell("INPUT_CHARTER", {
     path: true,
-    requiredOn: [{ types: ["overall"] }, { types: ["phase-spec", "plan"], when: "program" }],
+    requiredOn: [{ types: ["charter"] }, { types: ["phase-spec", "plan"], when: "program" }],
   }),
   cell("INPUT_REVIEWS", { path: true }),
   cell("INPUT_RULINGS", { path: true, requiredOn: NEVER, absent: "none" }),
@@ -508,10 +508,10 @@ const REVIEW_CONTEXT: readonly ContextLine[] = [
       { types: ["plan", "branch", "wave"], when: "identity" },
     ],
   }),
-  cell("INPUT_OVERALL", {
+  cell("INPUT_CHARTER", {
     path: true,
     requiredOn: [
-      { types: ["overall"] },
+      { types: ["charter"] },
       { types: ["phase-spec", "plan", "branch", "wave"], when: "program" },
     ],
   }),
@@ -576,7 +576,7 @@ export const REVIEW_VARIANTS: Readonly<Record<TargetType, ReviewVariantRow>> = {
   wave: row("wave", REVIEW_SHELLS.wave, REVIEW_CONTEXT),
   branch: row("branch", REVIEW_SHELLS.branch, REVIEW_CONTEXT),
   "phase-spec": row("phase-spec", REVIEW_SHELLS["phase-spec"], REVIEW_CONTEXT),
-  overall: row("overall", REVIEW_SHELLS.overall, REVIEW_CONTEXT),
+  charter: row("charter", REVIEW_SHELLS.charter, REVIEW_CONTEXT),
   plan: row("plan", REVIEW_SHELLS.plan, REVIEW_CONTEXT),
   "single-spec": row("single-spec", REVIEW_SHELLS["single-spec"], REVIEW_CONTEXT),
 };

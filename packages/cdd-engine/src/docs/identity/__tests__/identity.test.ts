@@ -21,7 +21,10 @@
 //     declaration, never a second home for the column order;
 //   · every table element whose value shape is one literal header line LOCATES that table on a
 //     clean fixture — the roster is derived from the registries, so a table that declares a
-//     header joins the arm without an edit here.
+//     header joins the arm without an edit here;
+//   · the phase spec's conditional header row publishes the header its declaration spells and
+//     never the retired spelling — a conditional element that stops matching goes silent, so a
+//     rename applied to both declaration sites would otherwise shrink the row unnoticed.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -34,9 +37,9 @@ import { Documents } from "../../index.ts";
 import { DECISION_INDEX_COLUMNS, PHASE_INVENTORY_COLUMNS } from "../../judging/invariants.ts";
 import { SelectorEngine } from "../../judging/selectors.ts";
 import {
+  CharterParser,
   type DesignGroup,
   docTypeParsers,
-  OverallParser,
   PhaseSpecParser,
   PlanParser,
   SingleSpecParser,
@@ -128,9 +131,9 @@ const PHASE_SPEC_BODY = [
   "- it passes",
 ].join("\n");
 
-/** An overall body: the charter scope and the phase inventory table. */
-const OVERALL_BODY = [
-  "# Overall",
+/** A charter body: the charter scope and the phase inventory table. */
+const CHARTER_BODY = [
+  "# Charter",
   "",
   "## Document scope",
   "prose",
@@ -145,11 +148,11 @@ const OVERALL_BODY = [
   "| --- | --- | --- | --- |",
 ].join("\n");
 
-/** An overall body whose inventories are SPLIT by an interior blank line — the shape the
+/** A charter body whose inventories are SPLIT by an interior blank line — the shape the
  *  repository's own Phase / Issue inventories are written in, plus a fenced sample that
  *  shows the row shape and is therefore never data. */
-const SPLIT_OVERALL_BODY = [
-  "# Overall",
+const SPLIT_CHARTER_BODY = [
+  "# Charter",
   "",
   "## Issue inventory",
   "| Phase | Issue (ref) | Title summary |",
@@ -178,6 +181,12 @@ describe("the document identity", () => {
     for (const type of DOC_TYPE_VALUES) {
       expect(declaredRegistries[type].elements.length).toBeGreaterThan(0);
     }
+    // The key set is the closed set's IMAGE, so a sixth key cannot be written down at all:
+    // the arm below is the compiler's. A hand-written interface accepted a stray key in
+    // silence, which made "every type has a registry" and "one is missing" look the same.
+    // @ts-expect-error — `wave` is a target type, never a document type
+    const outside: DeclaredRegistries = { ...declaredRegistries, wave: declaredRegistries.charter };
+    expect(Object.keys(outside)).toHaveLength(DOC_TYPE_VALUES.length + 1);
   });
 
   it("throws on a type the declaration does not carry", () => {
@@ -251,7 +260,7 @@ describe("the registry and the doc faces", () => {
     }
     // The charter's rejected approaches moved into the decision records, and the plan owns no
     // such surface at all — one retired declaration, one never-declared one.
-    expect(slotsOf("overall")).not.toContain("## Rejected approaches");
+    expect(slotsOf("charter")).not.toContain("## Rejected approaches");
     expect(slotsOf("plan")).not.toContain("## Rejected approaches");
     // The emitted slot is the declared `recommended` cell, not a `required` reclassification.
     const slot = projector
@@ -286,7 +295,7 @@ describe("the six projections", () => {
     // The task-block heading pattern is a property of the PLAN document, read off its own
     // slice table rather than re-declared by a renderer.
     expect(projector.slices().plan.taskHeadingPattern()).toBeInstanceOf(RegExp);
-    expect(projector.slices().overall.taskHeadingPattern()).toBeUndefined();
+    expect(projector.slices().charter.taskHeadingPattern()).toBeUndefined();
   });
 
   it("derives the projection from the table — a doctored row moves it", () => {
@@ -307,20 +316,20 @@ describe("the six projections", () => {
   });
 });
 
-/** The overall registry row of one anchor — the declaration face under test. */
-const overallElement = (anchor: string) =>
-  declaredRegistries.overall.elements.find((element) => element.anchor === anchor);
+/** The charter registry row of one anchor — the declaration face under test. */
+const charterElement = (anchor: string) =>
+  declaredRegistries.charter.elements.find((element) => element.anchor === anchor);
 
 /** One element's declared value shape, compiled — the shape a cell's raw text is judged on. */
 const shapeOf = (anchor: string): RegExp => {
-  const element = overallElement(anchor);
+  const element = charterElement(anchor);
   if (element?.valuePattern === undefined) throw new Error(`no declared shape for ${anchor}`);
   return new RegExp(element.valuePattern);
 };
 
 /** One element's selector match, when the declaration carries one. */
 const matchOf = (anchor: string): RegExp => {
-  const match = overallElement(anchor)?.selector.match;
+  const match = charterElement(anchor)?.selector.match;
   if (!(match instanceof RegExp)) throw new Error(`no pattern selector on ${anchor}`);
   return match;
 };
@@ -351,20 +360,20 @@ describe("the index-based charter's declarations", () => {
       "Graph legend",
       "## Rejected approaches",
     ]) {
-      expect(overallElement(retired)).toBeUndefined();
+      expect(charterElement(retired)).toBeUndefined();
     }
     // The legacy facet survives: it is what a charter written before the index still carries,
     // and its face row needs the element to keep resolving the old heading's role.
-    expect(overallElement("### 设计决策留存")?.presence).toBe("optional");
+    expect(charterElement("### 设计决策留存")?.presence).toBe("optional");
   });
 
   it("declares the index right after the charter, recommended rather than required", () => {
-    const index = overallElement("## Decision index");
+    const index = charterElement("## Decision index");
     expect(index?.home).toBe("section");
     expect(index?.presence).toBe("recommended");
     expect(shapeOf("## Decision index").test("## Decision index")).toBe(true);
     // The slot's POSITION is itself a judgment: section order reads the registry sequence.
-    const sections = declaredRegistries.overall.elements
+    const sections = declaredRegistries.charter.elements
       .filter((element) => element.anchor.startsWith("## "))
       .map((element) => element.anchor);
     expect(sections.indexOf("## Decision index")).toBe(sections.indexOf("## Program charter") + 1);
@@ -372,7 +381,7 @@ describe("the index-based charter's declarations", () => {
 
   it("declares the two record cells as whole-cell links, locatable while blank", () => {
     for (const anchor of ["Decision link cell", "Phase record cell"]) {
-      expect(overallElement(anchor)?.refKind).toBe("markdown-link");
+      expect(charterElement(anchor)?.refKind).toBe("markdown-link");
       const shape = shapeOf(anchor);
       expect(shape.test("[D1](docs/kairos/records/d1.md)")).toBe(true);
       // The pair: a cell that merely CONTAINS a link is outside the declared shape, and so is
@@ -534,6 +543,46 @@ describe("the column-line locatability arm", () => {
   });
 });
 
+/** The phase spec's conditional header row. Its presence is `conditional`, so a header the
+ *  declaration no longer spells resolves to ZERO candidates and the presence invariant neither
+ *  reds nor greens — it stops judging that row. This is the one declaration whose published
+ *  header a type-word rename can move without any arm noticing: the roster above compares two
+ *  declaration sites against each other, so a rename applied to BOTH stays green. */
+const DEVIATIONS_ANCHOR = "Deviations columns";
+
+describe("the conditional header row's presence predicate", () => {
+  const phaseSpecElement = (): RegistryElement => {
+    const element = declaredRegistries["phase-spec"].elements.find(
+      (candidate) => candidate.anchor === DEVIATIONS_ANCHOR,
+    );
+    if (element === undefined) throw new Error(`phase-spec declares no ${DEVIATIONS_ANCHOR}`);
+    return element;
+  };
+
+  it("publishes the declared header verbatim", () => {
+    const published = new Projector(declaredRegistries).schema()["phase-spec"].properties;
+    const declared = phaseSpecElement();
+    // The `schema get phase-spec` bytes ARE the declaration — a second copy of the header in the
+    // projection would be the site that drifts silently.
+    expect(published[DEVIATIONS_ANCHOR]?.pattern).toBe(declared.valuePattern);
+    // The reason this pin exists: a conditional row is silent when it stops matching, so a
+    // stale spelling would ship as "no such element" instead of as a finding.
+    expect(declared.presence).toBe("conditional");
+  });
+
+  it("locates the header it spells, so a renamed header cannot shrink the row to silence", () => {
+    const declared = phaseSpecElement();
+    const header = headerLineOf(declared.valuePattern ?? "");
+    if (header === null) throw new Error(`${DEVIATIONS_ANCHOR} no longer spells a header line`);
+    const predicate = declared.selector.match;
+    if (!(predicate instanceof RegExp)) {
+      throw new Error(`${DEVIATIONS_ANCHOR} carries no pattern selector`);
+    }
+    expect(declared.selector.walk).toBe("table");
+    expect(predicate.test(header)).toBe(true);
+  });
+});
+
 /** A `Documents` over ONE fabricated document — the world answers the one coordinate it was
  *  handed, so a generated skeleton can be judged as a document without a filesystem. */
 const documentsWithDoc = (target: RepoPath, content: string): Documents =>
@@ -550,7 +599,7 @@ const documentsWithDoc = (target: RepoPath, content: string): Documents =>
       exists: (read) => read === target,
       list: () => [],
       roots: () => ({
-        overalls: "docs/kairos/overalls" as RepoPath,
+        charters: "docs/kairos/charters" as RepoPath,
         specs: "docs/kairos/specs" as RepoPath,
         plans: "docs/kairos/plans" as RepoPath,
       }),
@@ -568,9 +617,9 @@ const frontmatterBlockOf = (bytes: string): readonly string[] => {
  *  the pre-change bytes, frozen so the comparison below is a byte pair and not a reading of
  *  the code under test. The version line is the ONE line the pair removes. */
 const OLD_FRONTMATTER: Readonly<Record<DocType, readonly string[]>> = {
-  overall: [
+  charter: [
     "title: ':::fill title'",
-    "doc-type: overall",
+    "doc-type: charter",
     "version: v0.1",
     "date: 2026-01-01",
     "slug: ':::fill slug'",
@@ -590,7 +639,7 @@ const OLD_FRONTMATTER: Readonly<Record<DocType, readonly string[]>> = {
     "version: v0.1",
     "date: 2026-01-01",
     "slug: ':::fill slug'",
-    "program: <overall-slug>",
+    "program: <charter-slug>",
     "author: ':::fill author'",
   ],
   "single-spec": [
@@ -611,9 +660,9 @@ describe("the skeleton's front-matter emission", () => {
   /** One registry whose version element declares the given skeleton cell. */
   const registryWithVersionCell = (cell: "emit" | "omit"): DeclaredRegistries => ({
     ...declaredRegistries,
-    overall: {
-      docType: "overall",
-      elements: declaredRegistries.overall.elements.map((element) =>
+    charter: {
+      docType: "charter",
+      elements: declaredRegistries.charter.elements.map((element) =>
         element.anchor === "version" ? { ...element, skeleton: cell } : element,
       ),
     },
@@ -636,11 +685,11 @@ describe("the skeleton's front-matter emission", () => {
   it("reads the cell through the derived chain, not from the declared row", () => {
     // The pair: the declared cell omits the slot, and the SAME projection over a registry
     // whose element says `emit` puts it back — so the end-to-end answer is the cell's.
-    expect(new Projector(declaredRegistries).skeleton().overall.frontmatter).not.toContainEqual(
+    expect(new Projector(declaredRegistries).skeleton().charter.frontmatter).not.toContainEqual(
       expect.objectContaining({ anchor: "version" }),
     );
     expect(
-      new Projector(registryWithVersionCell("emit")).skeleton().overall.frontmatter,
+      new Projector(registryWithVersionCell("emit")).skeleton().charter.frontmatter,
     ).toContainEqual(expect.objectContaining({ anchor: "version" }));
   });
 
@@ -714,8 +763,8 @@ describe("the parse faces", () => {
     expect(Object.keys(parsed.chain).sort()).toEqual(["docType", "phases", "programLink"]);
   });
 
-  it("extracts the overall's phase rows into the chain's anchor set", () => {
-    const parsed = new OverallParser("overall").parse(MarkdownTree.parse(OVERALL_BODY));
+  it("extracts the charter's phase rows into the chain's anchor set", () => {
+    const parsed = new CharterParser("charter").parse(MarkdownTree.parse(CHARTER_BODY));
     expect(parsed.chain.phases).toEqual([
       {
         id: "P1",
@@ -732,7 +781,7 @@ describe("the parse faces", () => {
     // mdast reports no table node for a run a blank line detaches (it carries no
     // delimiter row), so the run would be dropped silently; the section span is the
     // read's boundary and its rows are read off the line face instead.
-    const parsed = new OverallParser("overall").parse(MarkdownTree.parse(SPLIT_OVERALL_BODY));
+    const parsed = new CharterParser("charter").parse(MarkdownTree.parse(SPLIT_CHARTER_BODY));
     expect(parsed.tables["Issue inventory"].headerRow).toEqual([
       "Phase",
       "Issue (ref)",

@@ -94,6 +94,13 @@ const CITING_SKILLS = ["cdd-design", "cdd-plan", "cdd-spec-writer"] as const;
 const DOCS_REVIEW_REF = "/kairos:cdd-docs-review";
 const DOCS_REVIEW_PI_REF = "/skill:cdd-docs-review";
 
+/** The document face's repair program, in the same two spellings: the executor's hub hands the
+ *  document a round and a row, so the program a document round or the orchestrator's own hand
+ *  reads has to be nameable from `cdd-dev` — and named in the family's existing invocation
+ *  form, so the engine's ref table resolves it rather than reading it as prose. */
+const DOCS_FIX_REF = "/kairos:cdd-docs-fix";
+const DOCS_FIX_PI_REF = "/skill:cdd-docs-fix";
+
 /** The pinned surface tokens — one spelling per obligation (the shipped word face). */
 const TOKENS = {
   approvalGate: "**Approval gate**",
@@ -515,6 +522,24 @@ describe("P22 §4 — the dispatch child's output has one named home (`cdd-dev`)
     const sentence = SURFACE.clauseOf("cdd-dev", TOKENS.roundLog);
     expect(sentence).toContain(TOKENS.blockedChannel);
     expect(sentence).toContain("stderr");
+  });
+
+  // The `NEXT-LOOP` hub is where a `needs-document-edit` row leaves the round for the
+  // orchestrator's own hand, so it is where the document face's repair program has to be
+  // nameable — one pointer, in the node that hands the row on, rather than a second copy of
+  // what the program does. The whole-file read would let a sibling node satisfy the pin; the
+  // node segment is what owns the handoff.
+  it("the NEXT-LOOP hub names the document face's repair program", () => {
+    const hub = nodeOf(SURFACE.text("cdd-dev"), "NEXT-LOOP");
+    expect(hub.length, "cdd-dev carries no `NEXT-LOOP` node").toBeGreaterThan(0);
+    expect(
+      countOf(hub, DOCS_FIX_REF),
+      "the `NEXT-LOOP` hub hands the document rows on without naming the program that repairs the document",
+    ).toBe(1);
+    expect(
+      countOf(hub, DOCS_FIX_PI_REF),
+      "the `NEXT-LOOP` hub's repair pointer pairs no pi form",
+    ).toBe(1);
   });
 });
 

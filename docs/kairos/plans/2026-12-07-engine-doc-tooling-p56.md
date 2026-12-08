@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名 · 实现计划
 doc-type: plan
-date: 2026-12-07
+date: 2026-12-08
 slug: 2026-12-07-engine-doc-tooling-p56-design
 base: develop
 ---
@@ -190,4 +190,4 @@ none
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.1 | 2026-12-07 | 初稿：四波按面切（类型词 · 散文 · 路径根 · token 与探针），波 1 承担闭集的一次改全 | Claude Opus 5（编排者） |
+| v0.1 | 2026-12-08 | 初稿：四波按面切（类型词 · 散文 · 路径根 · token 与探针），波 1 承担闭集的一次改全 | Claude Opus 5（编排者） |

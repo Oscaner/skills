@@ -13,7 +13,8 @@ base: develop
 - **线格式两端同批** —— `INPUT_OVERALL` → `INPUT_CHARTER` 的 producer（引擎侧的四处声明：`values.ts#PATH_CELLS` 的单元 · 同一个文件 composer 那一格的键名 · `templates.ts` 的三处 `cell(...)` · 五行行内提示字面）与 consumer（`scripts` 的两处 + 夹具 + 三份技能分支文件的副本）在同一个提交里；分期改的中间那一版，子代理会被指去读一个不存在的单元。规格 §2.4 的清单只有这两端 —— 任务 2 已冻结的块里有两处仍按旧措辞「三端同批」指向本条，读到即读本条。
 - **消费者面 purity** —— `packages/kairos/skills/**` 是 instruction document：不写程序史、不写相位号、不引引擎内部名。技能说读者能观察到的性质。
 - **历史只增不改** —— 两份 `CHANGELOG.md` 里的 `overall` 不动；`docs/kairos/records/p56.md` 的注册链接与 `## 起因` 表是历史陈述，同样不动；`.changeset/` 加新条目，不改旧发布记录。
-- **记录的写者只有一个** —— `docs/kairos/records/p56.md` 的 `## 散文残余` 由编排者在 W2 收口时做两件事：① 按锚定候选集写满清单；② **整段删掉该节自带的候选集推导**（连「本节唯一的写者」那行下的推导一起删，只留清单与首行 `candidate-anchor: b9d480e8`，候选集定义指向规格 §4 一行即可 —— 那一节的推导与 §4 有四处不同：① 它的减数写成「`docs/kairos/**` 整类」，而 §4 只排 `docs/kairos/{specs,plans,records}/**`（charter 不在减法里，由 §2.2 的表承接）· ③ 它多一句「消息字面量不在此列 —— 渲染给消费者的消息归散文面」，与 §1.5 相反（消息在名字面）· ⑤ 它多一类「已由 W1 改口的夹具字面量」，§4 不承载这一类 · 另有一处不在它的编号里：它没有版本锚，扫的是当天的工作树，而 §4 把成员固定在 `b9d480e8`。一份文档不能有两个候选集定义，所以那一节整段删掉，不是逐处改正）。两者都不在任何任务的写面内；实现轮的写权就是任务 `Files` 列出的路径。
+- **记录不在任何任务的写面内** —— `docs/kairos/records/p56.md` 的实现轮写面不存在：实现轮的写权就是任务 `Files` 列出的路径。规格 v0.28 撤掉探针时，记录里那节逐句清单（`## 散文残余`）与 `## 裁定` 的 R14 随它一起退出 —— 它们以退役词为论述对象，属设计、不属历史；记录里 `## W2 的差异` 留的是波次差异，不是那句清单。散文面的判据住在规格 **§3**（替换测试，加一条按 token 枚举的可复算减法：`git grep -in overall b9d480e8` 的行集减本相位文档与生成物），§4 是波次表；清单若要重建，先给一个新的载体，别把它写回一份以退役词为论述对象的记录 —— 任务 2 的 `Produces` 与验收仍指向那一节，那是它的冻结块字节，差异落记录（见下一条的 ③）。
+- **收口时编排者自落** —— 三项都不在任何任务的 `Files` 里，实现轮也不碰记录与 charter：① 规格 `IDENTITY_DOC_TYPES` 那一行留给编排者的 charter-only slug 臂（plan 的 `slug:` 与 charter 同名、索引干净时 `#planChain` 不产生 finding）—— 落点是记录新增的一节，不是计划的新任务，也不进本任务的 `Files`；② 规格 §2 点名的 charter 三行（`## Phase inventory` 的 P56 行范围句 · `## Issue inventory` 的 P56 行里 v6.1 那半句 · `### Cross-cutting` 的「语义契约」括注）随 charter 的下一次版本 bump 回填；③ 冻结块（任务 1 · 任务 2 · 任务 4 的 `Consumes`）里的 spec 锚在 v0.28–v0.30 的节号重排后失指 —— §1.4 · §1.5 · §3.1 · §3.2 不存在，§1.3 与 §4 被按别的内容命名（§1.3 是内部标识符的替换规则、§4 是波次表；成员集样本表在 §1.1、候选集定义在 §3）—— 冻结块不改，每个受影响的块在记录里各记一节差异（`delivered-as` / `planned` / `built`，与 `## W1 的差异` 到 `## W4 的差异` 同形），W2 那一节另记 `## 散文残余` 已随探针退出。
 - **探针只有一个调用名** —— `pnpm run check:retired-words`（`package.json#scripts` 的条目）是唯一的调用名；实现体在 `scripts/lib/retired-words.ts`，`scripts/run.ts check-retired-words` 子命令只是它的薄入口。
 - **级别 minor（D74）** —— 两个包各一条 changeset。
 
@@ -228,10 +229,10 @@ none
 #### DependsOn
 1, 2, 3
 
-### Task 5: 退役探针与提示 —— 那个词从仓库里零出现
+### Task 5: 退役探针与提示 —— 两件撤回的交付物从活面退场
 
 #### Objective
-规格 v0.28 撤回了探针与 did-you-mean：**一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知** —— 历史退役，源码里不留碑。这一步把两件交付物从树上删净：`check:retired-words`（实现 · 测试 · 子命令 · `package.json` 条目 · `validate` 链 · PR 门的 job 与文件头那一行）与 `RENAMED_TYPES`（连同 `--type overall` 的 did-you-mean 与它的两条臂）。**删完之后，那个词在仓库的活面里零出现** —— 只剩提交历史。
+规格 v0.28 撤回了探针与 did-you-mean：**一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知** —— 历史退役，源码里不留碑。这一步把两件交付物从树上删净：`check:retired-words`（实现 · 测试 · 子命令 · `package.json` 条目 · `validate` 链 · PR 门的 job 与文件头那一行）与 `RENAMED_TYPES`（连同 `--type overall` 的 did-you-mean 与从记录派生出来的那几条臂）。**删完之后，两件撤回的交付物在活面上不留引用**；那个词本身只剩任务 2 的字节类表判为「留」的两类 —— **历史陈述**（`packages/kairos/tests/presentation-surface.test.ts` 里已闭合相位的注册注释）与**退役身份**（同文件 `#OLD_KAIROS_SKILL_NAMES` 的 `writing-overall-spec`：改名会让禁令表去禁一个从未存在过的名字），外加 `packages/cdd-engine/vitest.config.ts` 那行测试运行记忆注释（同属历史陈述）。把它们改成 `charter` 与本块的目标相反 —— 它们不是零出现的缺口，是这一块交付口径的边界。
 
 #### Files
 - Delete: `scripts/lib/retired-words.ts`
@@ -239,6 +240,7 @@ none
 - Modify: `scripts/run.ts`
 - Modify: `package.json`
 - Modify: `.github/workflows/pr-validate.yml`
+- Modify: `AGENTS.md`
 - Modify: `packages/cdd-engine/src/docs/identity/types.ts`
 - Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts`
 - Modify: `packages/cdd-engine/src/surface/commands/declare.ts`
@@ -247,25 +249,30 @@ none
 - Modify: `.changeset/p56-charter-kairos.md`
 
 #### Consumes
-- 规格 v0.28 的撤回行（§1.1 · §1.2 · §3 已删，§2.1 改成「不给提示」）
+- 规格 §1.1 的 `RENAMED_TYPES` 账（退役词唯一的手写声明，本块删的就是它）与 §1.3 的守卫账（今天由探针的代码 token 那一层守门；本块之后没有任何东西替内部标识符守门 —— v0.28 的代价）
+- 规格 §2.1 的「不给提示」（本块落地之后 `--type overall` 与任何乱词印同一条 `must be one of …`）
 - 记录 `docs/kairos/records/p56.md` 的 `## 探针的退役`
 
 #### Produces
 - 一个不含探针、不含 `RENAMED_TYPES`、不含 did-you-mean 的树
+- `AGENTS.md` 的导航与验证面同批退场：`## Layout and package boundaries` 的 `scripts/` 行 · `## Commands` 的链与 job 句 · `### Focused verification` 的探针一行
 
 #### Steps
-- 删 `scripts/lib/retired-words.ts` 与它的测试；删 `scripts/run.ts` 的 `check-retired-words` 子命令 — checkable: `rg -c 'check-retired-words' scripts/` 输出 0
-- 删 `package.json#scripts` 的 `check:retired-words` 条目与它在 `validate` 链上的位置 — checkable: `rg -c 'check:retired-words' package.json` 输出 0
-- 删 `.github/workflows/pr-validate.yml` 的 `retired-words` job 与文件头那一行 — checkable: `rg -c 'retired-words' .github/workflows/pr-validate.yml` 输出 0
-- 删 `packages/cdd-engine/src/docs/identity/types.ts#RENAMED_TYPES` 与它的两条臂 — checkable: `rg -c 'RENAMED_TYPES' packages/` 输出 0
-- 删 `declare.ts` 的 did-you-mean 分支与 `commands.test.ts` 的那两条 `it` — checkable: `rg -c 'did you mean' packages/` 输出 0
-- 两条 changeset 删掉探针与提示的段落 — checkable: `rg -c 'retired-words|did-you-mean|RENAMED' .changeset/` 输出 0
+- 删 `scripts/lib/retired-words.ts` 与它的测试；删 `scripts/run.ts` 的 `check-retired-words` 子命令 — checkable: `rg -c 'check-retired-words' scripts/` 无输出（exit 1）
+- 删 `package.json#scripts` 的 `check:retired-words` 条目与它在 `validate` 链上的位置 — checkable: `rg -c 'check:retired-words' package.json` 无输出（exit 1）
+- 删 `.github/workflows/pr-validate.yml` 的 `retired-words` job 与文件头那条 `check → job` 列表上的同名一行 — checkable: `rg -c 'retired-words' .github/workflows/pr-validate.yml` 无输出（exit 1）
+- `AGENTS.md` 的三处字节随命令一起退场（它是探针的一处消费者字节载体，此前无任务认领）：`## Layout and package boundaries` 的 `scripts/` 行去掉 `run.ts` 动词表里的 `check-retired-words` 与 `lib/` 括注里的 `lib/retired-words.ts`；`## Commands` 那句链去掉 `check:retired-words` 一环，并把同句「those same nine commands」那个数改成与链成员数相同的数（数读 `package.json#scripts.validate`，不写死）；`### Focused verification` 删掉 `pnpm run check:retired-words` 那一行。其余字节不动：任务 4 已把 `AGENTS.md` 的 `overall` / `overalls` 改口完毕，本步不重开那一面 — checkable: `rg -n 'retired-words' AGENTS.md` 无输出（exit 1），且 `## Commands` 那句里的数与 `package.json#scripts.validate` 的成员数一致（两处都读，不靠一条正则代劳）
+- 删 `packages/cdd-engine/src/docs/identity/types.ts#RENAMED_TYPES`，连同两个测试文件里从它派生的每一处 —— 按站点删、不按条数删：`docs/identity/__tests__/identity.test.ts` 删掉那条 import 与 `RETIRED_HEADER_WORDS` 的派生，删掉只有它才存在的两条 `it`（`derives a pattern that still catches the old header…` 与 `does not catch the current header…`），并去掉 `publishes the declared header verbatim…` 与 `locates the header it spells…` 两条里的 `not.toMatch(word)` 循环；保留前者的「投影的 `pattern` 等于声明的 `valuePattern`」与 `presence` 断言、后者的 `selector.walk` 与「选择器命中它自己拼出的表头」断言。`surface/commands/__tests__/commands.test.ts` 删掉 `Object.entries(RENAMED_TYPES)` 那一对常量与 `rejects the retired word by naming its replacement…` · `keeps the domain byte for a word the record does not carry…` 两条 `it`，去掉帮助行那条 `not.toContain(retiredWord)`，并把 `leaves every other enum channel on its own domain byte…` 改成用字面 `nope` 打 `--detail` — checkable: `rg -c 'RENAMED_TYPES' packages/` 无输出（exit 1），`pnpm exec tsc --noEmit -p packages/cdd-engine` exit 0
+- 削掉提示面，连同它那棵没有读者的旗标（D111「一棵没有读者的旗标要删」）：`surface/commands/declare.ts#VALUE_SHAPES.enum` 删掉 `if (row.hintsRenames === true) { … }` 那个分支、`readonly hintsRenames?: boolean` 的声明与它那段 doc comment、`ARGV_CHANNEL.type` 那一行的 `hintsRenames: true`；保留同一 `parse` 里的 `must be one of ${row.values.join(" | ")}` —— 它就是撤回之后的整个行为。`commands.test.ts` 里凡是主演 `did you mean` 的那句断言随提示一起删（含另一条 `it` 末尾的 `not.toContain("did you mean")` —— 断言一个字节缺席的臂，自己就是那个字节），其余通道只判它自己的域字节 — checkable: `rg -n 'hintsRenames' packages scripts` 无输出（exit 1），`rg -c 'did you mean' packages/` 无输出（exit 1）
+- 两条 changeset 删掉探针与提示的字节：引擎那条的**开篇句**去掉 `--type overall` 的「refusal that names its replacement」半句（句子保留类型词、`doc-type` 取值与 board 行 —— 撤的是提示，不是改名本身），并删掉「`RENAMED_TYPES` 是退役词唯一手写家」那一句；kairos 那条同批核一遍 —— 它只点名分支文件名与派发单元，今天没有同样的半句 — checkable: `rg -c 'retired-words|did-you-mean|RENAMED|names its replacement' .changeset/` 无输出（exit 1）
 
 #### Acceptance
 - `pnpm run validate` exit 0（三套件 · tsc ×3 · dist-smoke · version-sync）
 - `pnpm run emit:check` 报 fresh
-- `rg -c 'check:retired-words|RENAMED_TYPES|did you mean' packages scripts .github package.json .changeset` 输出 0 —— **那个词在活面零出现**
-- PR 门的 job 数从九回到八（与 `package.json#scripts.validate` 的链长一致）
+- `rg -c 'check:retired-words|RENAMED_TYPES|did you mean' packages scripts .github package.json .changeset AGENTS.md` 无输出（exit 1）—— 两件撤回的交付物在活面上零引用
+- `rg -n 'retired-words' AGENTS.md` 无输出（exit 1），且 `AGENTS.md` 的 `## Commands` 那句里的数与 `package.json#scripts.validate` 的成员数一致
+- PR 门的 `jobs:` 键集与 `package.json#scripts.validate` 的链成员一一对应（探针的 job 与它的链位同批退场）
+- 那个词在活面上剩下的只有任务 2 判为「留」的历史陈述与退役身份（`presentation-surface.test.ts` 的已闭合相位注册注释与 `#OLD_KAIROS_SKILL_NAMES` 的 `writing-overall-spec` · `vitest.config.ts` 的测试运行记忆注释）—— 这是一条阅读，不是读数：它们留着是合法终态
 
 #### DependsOn
 4
@@ -300,3 +307,4 @@ none
 | v0.24 | 2026-12-08 | 计划评审轮 17 的一条 finding 采纳（0 blocker · 1 warn，无 rejected）：T4 第 4 步的 `checkable` 补三条读数、与 `.github/workflows/pr-validate.yml` 里的三处字节一一对应（`retired-words` job 键 · 它的 `command:` 指向唯一调用名 · 文件头那条 `check → job` 列表与 `jobs:` 键集互相覆盖），`Acceptance` 补同一行读数，`Produces` 补那条 job 与列表行 —— 此前那个文件只在 `Files` 里被声明，`package.json` 的两条事实在改动前就已成立，执行者加完条目即可收工、workflow 不动。同时把「编号表」改成它真正的形状（一段无编号的 `check → job` 列表）。并记下这一节的理由：`Files` 里的一行不是写面，写面是它被一条读数判过 | Claude Opus 5（docs-fix 轮） |
 | v0.25 | 2026-12-08 | **P56 闭合**：四波全部落地（W1 `3de76bd4` · W2 `b9b3ebba` · W3 `5102170f` · W4 `7f2efa38`→`f9044591`），分支评审 1 轮 3 findings 落地。`pnpm run validate` exit 0 · `emit:check` fresh · `check:retired-words` 0。**计划线的终态**。 | Claude Opus 5（编排者） |
 | v0.26 | 2026-12-08 | **追加 T5**（层 5，`DependsOn: 4`）：规格 v0.28 撤回探针与提示，于是计划加一块把它们从树上删净 —— 删完之后那个词在活面零出现，只剩提交历史。 | Claude Opus 5（编排者） |
+| v0.27 | 2026-12-08 | 计划评审轮 18 的九条 findings 全数采纳（1 blocker · 8 warn，无 rejected）：`AGENTS.md` 作为探针的消费者字节载体补进任务 5 的 `Files` 并自成一步（`scripts/` 行 · `validate` 链与 job 句 · `Focused verification` 一行），零读数扩到它 · 两个测试文件的臂按站点点名，不再写「两条」 · `declare.ts` 的 `hintsRenames` 旗标连同它的 doc comment 与行上那格 `true` 一起删（D111） · changeset 开篇句的「refusal that names its replacement」半句进第 7 步的工作项与读数 · `rg -c` 的观察改成「无输出（exit 1）」—— 无命中时它什么都不印，六步原来写的是它印不出的那个数 · `## Constraints` 的「记录的写者只有一个」重述为「记录不在任何任务的写面内」，编排者收口要自落的三项（`#planChain` 的 charter-slug 臂差异 · charter 三行随 bump 回填 · 冻结块锚失指的差异节）写进下一条新约束 · 冻结块的 `Consumes` 里 §1.4 / §1.5 / §3.1 / §3.2 失指与 §1.3 / §4 错名一并记在那里（v0.28–v0.30 的节号重排所致，冻结块不改） · Task 5 的标题与 Objective 的「那个词在活面零出现」改成本块能交付的口径 —— 只剩任务 2 判为「留」的历史陈述与退役身份，`v0.26` 行保留原文（历史只增不改），订正记在本行 | Claude Opus 5（docs-fix 轮） |

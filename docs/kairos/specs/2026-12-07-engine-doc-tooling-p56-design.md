@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.32
+version: v0.33
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -335,3 +335,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.30 | 2026-12-08 | 评审轮 22 的三条 findings 全数采纳（裁定 22 无 `REJECTED`，0 blocker / 3 warn）：**守卫账分两句改口** —— §1.3 重写成「今天 `check:retired-words` 的代码 token 那一层在守（`validate` 链 + PR 门 job，豁免只有 `RENAMED_TYPES` 的声明），计划 Task 5 之后无人守」，§1.1 的收口判据去掉零出现读数（那条 pattern 判的是探针与提示自己，不是那个词），被否方案与约束两行同批改口；**`SLOT_WORDS` 的前提改成它实际走的方向** —— 一次改名是闭集与元组各删一个词、各加一个词，加的一半报在 `REVIEW_SLOTS` / `FIX_SLOTS`，删的一半今天靠代码 token 那一层、Task 5 之后没有任何东西报（表行与条目两处）；**波次按面数** —— §4 的「四个波次」改成「四个面波（W1–W4）」，W4 之后的工作项改成「计划里是第五个任务、引擎派生成 `wave W5`」，删掉「它不是第五个波次」 | Claude Opus 5（docs-fix 轮） |
 | v0.31 | 2026-12-08 | **分支评审回填**：§2 的欠回填清单从三行改成一行 —— `## Phase inventory` 与 `## Issue inventory` 两处归计划 Task 5 并已落地（`0bad73da`），只有 `### Cross-cutting` 的括注随下一次 bump 回填；规格与计划此前对同一批字节给了两个属主。 | Claude Opus 5（编排者） |
 | v0.32 | 2026-12-08 | 评审轮 23 的两条 findings 全数采纳（无裁定，0 blocker / 2 warn）：**v0.31 那一行写下的「还剩一行要回填」在同一个提交里就过期了** —— `### Cross-cutting` 的括注随 charter v6.8（`8ec1eaaa`，与 v0.31 同提交）删去，`## Phase inventory` 与 `## Issue inventory` 两行的登记随计划 Task 5（`0bad73da`）离树，所以 charter 的下一次 bump 为 v0.28 的撤回欠的是零；§2 改成一张空清单的记账，指向记录 `## 探针的退役`。**交付后的时态** —— §Design 补一段读法：四波与 W5 都已落地（`wave W5 ✔`，`next:` 回到规格线），所以每个「今天」是它那一面被改之前的树、「落地之后」是今天的树；各波 planned / built 的差异由记录逐波一节承载（W5 那一条按同一形状由编排者回填），本规格的条款字节不回改成完成时。 | Claude Opus 5（docs-fix 轮） |
+| v0.33 | 2026-12-08 | **P56 闭合**：W5 落地（`0bad73da`）—— 探针 · 提示 · 记录三件撤回的交付物退出活面，零读数 `exit 1`。`validate` exit 0（78 · 147 · 1078）· `emit:check` fresh · `version-sync` 双 minor。**规格线的终态**；逐轮读数只在账本里（`board --spec`）。 | Claude Opus 5（编排者） |

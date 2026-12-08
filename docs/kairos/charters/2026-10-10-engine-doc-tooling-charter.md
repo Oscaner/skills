@@ -102,3 +102,4 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 | v6.6 | 2026-12-08 | **P56 闭合**：四波全部落地（W1 类型词 · W2 散文本面 · W3 路径根 · W4 token 与探针），`validate` exit 0 · `emit:check` fresh · `check:retired-words` 0；规格 20 轮评审 / 112 findings · 计划 18 轮 / 105 findings · 波与分支 9 轮 / 22 findings，**rejected 4（全部因 §6 撤回）**。Phase 行的三格指向交付物。 |
 | v6.7 | 2026-12-08 | **撤回第六个面**：`schema get phase-spec --output json` 的 `Deviations columns` 声明面不再单列 —— 它随类型词一起改口是**必然**的（它印的就是那个词），单列它等于在注册面上为退役词再立一行。P56 回到**五个消费面**。 |
 | v6.8 | 2026-12-08 | **撤回探针与提示的登记**：`## Issue inventory` 与 `## Phase inventory` 的 P56 行去掉 `RENAMED_TYPES` / `check:retired-words` / did-you-mean 的登记，`### Cross-cutting` 的语义契约括注去掉「取值级提示」那半句 —— 三处都登记一件已被 T5 删掉的交付物（`0bad73da`）。P56 的结论句改为由三格 ✔ 承载。 | Claude Opus 5（编排者） |
+| v6.9 | 2026-12-08 | **P56 闭合**：探针与提示的退役随 W5 落地（`0bad73da`），`validate` exit 0 · `emit:check` fresh；P56 的结论由三格 ✔ 承载，活面不再引用被撤回的交付物。 | Claude Opus 5（编排者） |

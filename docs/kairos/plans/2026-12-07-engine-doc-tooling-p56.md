@@ -65,47 +65,7 @@ base: develop
 - 在 `surface/commands/__tests__/commands.test.ts` 写四个 `it`，把 §2.1 的三格与 `--type` 的乱词格钉成回归臂：`--type` 帮助行渲染出的取值列表含 `charter` 且不含退役词（取值由 `declare.ts#TYPE_VALUES` 渲染，不是一张手写清单）· 退役词的拒绝文本印 `did you mean "charter"`，且提示的取值从 `RENAMED_TYPES` 读出而不是一个字面串 · 非 `--type` 通道不变 —— `cdd board --detail overall` 仍印 `must be one of brief | standard | full` · `cdd review --type nope --dry-run`（在册之外的乱词，与 `--type overalls` 的复数笔误同一格）仍印 `must be one of …` 且**不印** did-you-mean —— 提示只挂在「取值是记录里的退役词」上，不挂在「取值不在 `row.values` 里」上 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands` exit 0，且四条各钉在自己的字节上 —— 三格钉渲染文本（帮助行的列表与拒绝文本同由闭集或记录渲染，闭集一改两者同时跟随，所以下一条改名或 `VALUE_SHAPES` 的一次重构不会静默地把提示丢掉），乱词那一格钉**拒绝消息的形状**（`must be one of …` 出现、did-you-mean 缺席）。那一格为什么必须自有一条：`commands.test.ts` 今天零命中 `must be one of`，而一个把提示挂在「取值不在 `row.values` 里」上的实现会同时通过另三格 —— 规格 §2.1 的 pin 因此是四个
 - 四张布局表（`env/process/host.ts#DISPATCH.review` · `#DISPATCH.fix` · `surface/render/templates.ts#REVIEW_VARIANTS` · `#REVIEW_SHELLS`）的行键随闭集改 — checkable: 四处对象字面量的键集与 `TARGET_TYPE_VALUES` 相同，`tsc` exit 0
 - 六份夹具字符串与 charter 的 `doc-type: overall` → `charter` — checkable: `pnpm -C packages/cdd-engine exec vitest run` exit 0（六份夹具的 `doc-type:` 由 `docs/world.ts#scan` 按 `DOC_TYPE_VALUES` 判，旧词被计入 discarded 而不是报错，所以判据是套件、不是一次 `git grep`），且 `board --spec docs/kairos/overalls/2026-10-10-engine-doc-tooling-overall.md` 的 doc 行词是 `charter`
-- charter 的活字节**按类枚举改口，不数总数** —— **类型相关者随 W1**：front-matter 的 `doc-type: overall` · 标题的 `— Overall Spec` · `## Document scope` 的 `cdd review/fix --type overall` 用法 · 同一行里的 `*-overall.md → overall` 后缀映射与 `kairos 的 overall 变体` · Goal ② 的 `schema get <phase-spec|overall|plan>` 取值举例 · Non-goals 的 `DOC_TYPE_VALUES（overall · plan · phase-spec · single-spec）` 成员列表 · `Overall approval is not equivalent to any phase started` 的 GATE 行 · Maintenance 的 `回填本 overall` 一句；**自身的路径随 W3**（`## File paths` 的 `Overall` 行，归任务 3）；**历史引用明确留下、逐字不动 —— 单位是引用句，不是行** —— `## Constraints` 的 `P4（review-face overall 键）` · `## Issue inventory` 与 `## Phase inventory` 的 P56 两行 · `### Task 5: 退役探针与提示 —— 那个词从仓库里零出现
-
-#### Objective
-规格 v0.28 撤回了探针与 did-you-mean：**一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知** —— 历史退役，源码里不留碑。这一步把两件交付物从树上删净：`check:retired-words`（实现 · 测试 · 子命令 · `package.json` 条目 · `validate` 链 · PR 门的 job 与文件头那一行）与 `RENAMED_TYPES`（连同 `--type overall` 的 did-you-mean 与它的两条臂）。**删完之后，那个词在仓库的活面里零出现** —— 只剩提交历史。
-
-#### Files
-- Delete: `scripts/lib/retired-words.ts`
-- Delete: `scripts/__tests__/retired-words.test.ts`
-- Modify: `scripts/run.ts`
-- Modify: `package.json`
-- Modify: `.github/workflows/pr-validate.yml`
-- Modify: `packages/cdd-engine/src/docs/identity/types.ts`
-- Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts`
-- Modify: `packages/cdd-engine/src/surface/commands/declare.ts`
-- Modify: `packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts`
-- Modify: `.changeset/p56-charter-engine.md`
-- Modify: `.changeset/p56-charter-kairos.md`
-
-#### Consumes
-- 规格 v0.28 的撤回行（§1.1 · §1.2 · §3 已删，§2.1 改成「不给提示」）
-- 记录 `docs/kairos/records/p56.md` 的 `## 探针的退役`
-
-#### Produces
-- 一个不含探针、不含 `RENAMED_TYPES`、不含 did-you-mean 的树
-
-#### Steps
-- 删 `scripts/lib/retired-words.ts` 与它的测试；删 `scripts/run.ts` 的 `check-retired-words` 子命令 — checkable: `rg -c 'check-retired-words|CHECK_RETIRED' scripts/` 输出 0
-- 删 `package.json#scripts` 的 `check:retired-words` 条目与它在 `validate` 链上的位置 — checkable: `rg -c 'check:retired-words' package.json` 输出 0
-- 删 `.github/workflows/pr-validate.yml` 的 `retired-words` job 与文件头那一行 — checkable: `rg -c 'retired-words' .github/workflows/pr-validate.yml` 输出 0
-- 删 `packages/cdd-engine/src/docs/identity/types.ts#RENAMED_TYPES` 与它的两条臂 — checkable: `rg -c 'RENAMED_TYPES' packages/` 输出 0
-- 删 `declare.ts` 的 did-you-mean 分支与 `commands.test.ts` 的那两条 `it` — checkable: `rg -c 'did you mean' packages/` 输出 0
-- 两条 changeset 删掉探针与提示的段落 — checkable: `rg -c 'retired-words|did-you-mean|RENAMED' .changeset/` 输出 0
-
-#### Acceptance
-- `pnpm run validate` exit 0（三套件 · tsc ×3 · dist-smoke · version-sync）
-- `pnpm run emit:check` 报 fresh
-- `rg -c 'check:retired-words|RENAMED_TYPES|did you mean' packages scripts .github package.json .changeset` 输出 0 —— **那个词在活面零出现**
-- PR 门的 job 数从九回到八（与 `package.json#scripts.validate` 的链长一致）
-
-#### DependsOn
-4
+- charter 的活字节**按类枚举改口，不数总数** —— **类型相关者随 W1**：front-matter 的 `doc-type: overall` · 标题的 `— Overall Spec` · `## Document scope` 的 `cdd review/fix --type overall` 用法 · 同一行里的 `*-overall.md → overall` 后缀映射与 `kairos 的 overall 变体` · Goal ② 的 `schema get <phase-spec|overall|plan>` 取值举例 · Non-goals 的 `DOC_TYPE_VALUES（overall · plan · phase-spec · single-spec）` 成员列表 · `Overall approval is not equivalent to any phase started` 的 GATE 行 · Maintenance 的 `回填本 overall` 一句；**自身的路径随 W3**（`## File paths` 的 `Overall` 行，归任务 3）；**历史引用明确留下、逐字不动 —— 单位是引用句，不是行** —— `## Constraints` 的 `P4（review-face overall 键）` · `## Issue inventory` 与 `## Phase inventory` 的 P56 两行 · `
 
 ## Change history` 的 v6.1 行；**同一行上的活陈述随 W1** —— `## Constraints` 那一行的「引擎判不了 overall」是产品名，随替换测试改成 `charter`（同一行按句分属两波：引用句留、活句改） — checkable: `pnpm run validate` exit 0，且类型相关的每一行读作 `charter` / `--type charter` / 含 `charter` 的成员列表，四条引用句逐字未动、而 `## Constraints` 那一行的活句已读作 `charter` —— 判据是替换测试：产品名换成 `charter` 仍指同一件东西就改，过去相位的编号引用与已闭合的历史陈述就留。本清单按规格 §2.2 的表逐行对应（表里 `## File paths` 那一行随 W3、其余随 W1 —— 表是唯一的成员清单，行数只在表上数一次），引用单位是**引用句**：类型相关的活字与 `## Constraints` 那一条的活句随 W1、`## File paths` 那一行随 W3。理由：一份文档在教消费者一个升级后的 CLI 会拒绝的值，比代码里的同一个词更硬 —— 而 `docs/kairos/**` 不在任何探针的 scope 里，没有任务认领它就会连同全部绿灯一起留下
 - `branches/overall.md` 改名成 `branches/charter.md`，**并同批改正文两处**：首行的 `# overall branch` 标题 · `serves the target type` 那句里的自述词（`overall` → `charter`）；同批读一遍校准指针那一句，确认它不含类型词、无需改动。理由：那两处编辑不是可选的 —— 首行与 `serves the target type` 那句**正是派生测试断的字节**：`packages/kairos/tests/self-review-obligations.test.ts` 迭代 `DOC_TYPE_VALUES`，逐份分支文件断言首行等于 `# <type> branch`、开头含 `serves the target type` 那一句，不改则 `pnpm -C packages/kairos test` 红，而 `pnpm run validate` 跑它；校准指针那一句不含类型词，不改。`packages/kairos/tests/self-review-obligations.test.ts` 不在本任务的 `Files` 里，因为它从 `DOC_TYPE_VALUES` 派生分支清单（`packages/kairos/tests/self-review-obligations.test.ts` 用 `DOC_TYPE_VALUES.map` 对上分支目录的 `<type>.md`）：分支文件随类型词改名之后，它自己无需改动 — checkable: `cdd-docs-review` 的分支文件集与 `DOC_TYPE_VALUES` 一一对应，`pnpm -C packages/kairos test` exit 0
@@ -269,6 +229,48 @@ none
 
 #### DependsOn
 1, 2, 3
+
+### Task 5: 退役探针与提示 —— 那个词从仓库里零出现
+
+#### Objective
+规格 v0.28 撤回了探针与 did-you-mean：**一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知** —— 历史退役，源码里不留碑。这一步把两件交付物从树上删净：`check:retired-words`（实现 · 测试 · 子命令 · `package.json` 条目 · `validate` 链 · PR 门的 job 与文件头那一行）与 `RENAMED_TYPES`（连同 `--type overall` 的 did-you-mean 与它的两条臂）。**删完之后，那个词在仓库的活面里零出现** —— 只剩提交历史。
+
+#### Files
+- Delete: `scripts/lib/retired-words.ts`
+- Delete: `scripts/__tests__/retired-words.test.ts`
+- Modify: `scripts/run.ts`
+- Modify: `package.json`
+- Modify: `.github/workflows/pr-validate.yml`
+- Modify: `packages/cdd-engine/src/docs/identity/types.ts`
+- Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts`
+- Modify: `packages/cdd-engine/src/surface/commands/declare.ts`
+- Modify: `packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts`
+- Modify: `.changeset/p56-charter-engine.md`
+- Modify: `.changeset/p56-charter-kairos.md`
+
+#### Consumes
+- 规格 v0.28 的撤回行（§1.1 · §1.2 · §3 已删，§2.1 改成「不给提示」）
+- 记录 `docs/kairos/records/p56.md` 的 `## 探针的退役`
+
+#### Produces
+- 一个不含探针、不含 `RENAMED_TYPES`、不含 did-you-mean 的树
+
+#### Steps
+- 删 `scripts/lib/retired-words.ts` 与它的测试；删 `scripts/run.ts` 的 `check-retired-words` 子命令 — checkable: `rg -c 'check-retired-words|CHECK_RETIRED' scripts/` 输出 0
+- 删 `package.json#scripts` 的 `check:retired-words` 条目与它在 `validate` 链上的位置 — checkable: `rg -c 'check:retired-words' package.json` 输出 0
+- 删 `.github/workflows/pr-validate.yml` 的 `retired-words` job 与文件头那一行 — checkable: `rg -c 'retired-words' .github/workflows/pr-validate.yml` 输出 0
+- 删 `packages/cdd-engine/src/docs/identity/types.ts#RENAMED_TYPES` 与它的两条臂 — checkable: `rg -c 'RENAMED_TYPES' packages/` 输出 0
+- 删 `declare.ts` 的 did-you-mean 分支与 `commands.test.ts` 的那两条 `it` — checkable: `rg -c 'did you mean' packages/` 输出 0
+- 两条 changeset 删掉探针与提示的段落 — checkable: `rg -c 'retired-words|did-you-mean|RENAMED' .changeset/` 输出 0
+
+#### Acceptance
+- `pnpm run validate` exit 0（三套件 · tsc ×3 · dist-smoke · version-sync）
+- `pnpm run emit:check` 报 fresh
+- `rg -c 'check:retired-words|RENAMED_TYPES|did you mean' packages scripts .github package.json .changeset` 输出 0 —— **那个词在活面零出现**
+- PR 门的 job 数从九回到八（与 `package.json#scripts.validate` 的链长一致）
+
+#### DependsOn
+4
 
 ## Change history
 

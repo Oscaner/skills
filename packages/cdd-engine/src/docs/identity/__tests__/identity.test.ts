@@ -21,7 +21,10 @@
 //     declaration, never a second home for the column order;
 //   · every table element whose value shape is one literal header line LOCATES that table on a
 //     clean fixture — the roster is derived from the registries, so a table that declares a
-//     header joins the arm without an edit here.
+//     header joins the arm without an edit here;
+//   · the phase spec's conditional header row publishes the header its declaration spells and
+//     never the retired spelling — a conditional element that stops matching goes silent, so a
+//     rename applied to both declaration sites would otherwise shrink the row unnoticed.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -537,6 +540,54 @@ describe("the column-line locatability arm", () => {
         `${line.docType}/${line.element.anchor}`,
       ).toEqual([line.header]);
     }
+  });
+});
+
+/** The phase spec's conditional header row. Its presence is `conditional`, so a header the
+ *  declaration no longer spells resolves to ZERO candidates and the presence invariant neither
+ *  reds nor greens — it stops judging that row. This is the one declaration whose published
+ *  header a type-word rename can move without any arm noticing: the roster above compares two
+ *  declaration sites against each other, so a rename applied to BOTH stays green. */
+const DEVIATIONS_ANCHOR = "Deviations columns";
+
+/** The retired header spellings — the words this row must never carry again. */
+const RETIRED_HEADER_WORDS = [/overall assumption/i, /overall updated/i];
+
+describe("the conditional header row's presence predicate", () => {
+  const phaseSpecElement = (): RegistryElement => {
+    const element = declaredRegistries["phase-spec"].elements.find(
+      (candidate) => candidate.anchor === DEVIATIONS_ANCHOR,
+    );
+    if (element === undefined) throw new Error(`phase-spec declares no ${DEVIATIONS_ANCHOR}`);
+    return element;
+  };
+
+  it("publishes the declared header verbatim and refuses the retired spelling", () => {
+    const published = new Projector(declaredRegistries).schema()["phase-spec"].properties;
+    const declared = phaseSpecElement();
+    // The `schema get phase-spec` bytes ARE the declaration — a second copy of the header in the
+    // projection would be the site that drifts silently.
+    expect(published[DEVIATIONS_ANCHOR]?.pattern).toBe(declared.valuePattern);
+    // The reason this pin exists: a conditional row is silent when it stops matching, so the
+    // retired spelling would ship as "no such element" instead of as a finding.
+    expect(declared.presence).toBe("conditional");
+    for (const word of RETIRED_HEADER_WORDS) {
+      expect(declared.valuePattern ?? "").not.toMatch(word);
+      expect(DEVIATIONS_ANCHOR).not.toMatch(word);
+    }
+  });
+
+  it("locates the header it spells, so a renamed header cannot shrink the row to silence", () => {
+    const declared = phaseSpecElement();
+    const header = headerLineOf(declared.valuePattern ?? "");
+    if (header === null) throw new Error(`${DEVIATIONS_ANCHOR} no longer spells a header line`);
+    const predicate = declared.selector.match;
+    if (!(predicate instanceof RegExp)) {
+      throw new Error(`${DEVIATIONS_ANCHOR} carries no pattern selector`);
+    }
+    expect(declared.selector.walk).toBe("table");
+    expect(predicate.test(header)).toBe(true);
+    for (const word of RETIRED_HEADER_WORDS) expect(predicate.source).not.toMatch(word);
   });
 });
 

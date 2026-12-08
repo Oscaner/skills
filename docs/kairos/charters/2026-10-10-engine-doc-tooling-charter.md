@@ -12,7 +12,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 **Charter approval is not equivalent to any phase started（GATE）**——各 phase 串行执行，顺序 = **注册序，除依赖格明确写出重排者**：重排须由该相位的 `Dependency` 格写出理由。全部引擎改动实现于现行 `src/` 树。
 
-**v6.0 是一次重写。** 此前五十五个相位的规格、计划与记录自本版起退役（它们全部已闭合；唯一的进行中相位是 P56，注册未开工） —— 需要时从删除提交取（`git log --diff-filter=D -- docs/kairos`）。**退役的判据是「没有活读者」，不是「已经旧了」**：每一份被删文件的内容今天都在别处有家 —— 契约面在本文件，发布面在 `packages/kairos/skills/`，纪律面在 `AGENTS.md` 与 `.changeset/README.md`。一条判据同时也是删除的举证义务：**说不出「它里面哪一句话在别处找不到」的文件不删。**
+**v6.0 是一次重写。** 此前五十五个相位的规格、计划与记录自本版起退役（它们全部已闭合；当时唯一的进行中相位是 P56，此后已闭合） —— 需要时从删除提交取（`git log --diff-filter=D -- docs/kairos`）。**退役的判据是「没有活读者」，不是「已经旧了」**：每一份被删文件的内容今天都在别处有家 —— 契约面在本文件，发布面在 `packages/kairos/skills/`，纪律面在 `AGENTS.md` 与 `.changeset/README.md`。一条判据同时也是删除的举证义务：**说不出「它里面哪一句话在别处找不到」的文件不删。**
 
 **决策与纪律的活家是 `AGENTS.md` 与 `.changeset/README.md`**，本文件不另存一份。
 
@@ -46,7 +46,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 - **模板结构保真由构造保证**：骨架 = declare.ts 登记表派生（标题树 · 表列头 · 版本/change-history 脚手架——`###`/`##` 层级无转写席位）；编辑器在槽位填内容，不重排结构。
 - **gate 零例外底线**：每条规则留成对夹具——**违规必报 · 邻居沉默**；零候选那一臂是生产者的义务，不是消费者的。生成物一致性只归 `emit:check`。
 - **消费面先 gen 后填**：author 节点从「`--output json` 参考 + 手工转写」更新为「`--output skeleton` 骨架 + 就地填内容」；`--output json` 保留（声明参考面）。
-- **语义契约**（任何重构下不变）：退出码 0/1/2（0 含 `--help`，`exitOverride` 归一）· CDD_BLOCKED stderr 通道 · 裸 `cdd` usage 退 2 · did-you-mean 三 ID 用例（命令树结构保真 · 零自定义 hint 码 —— 这条管的是**命令树层**的建议：候选集随出错的命令节点走、由 commander 自带；**取值级**的提示不在此列，它是 P56 引入的一张从退役记录派生的小表，只回答「这个值被谁替换」，不是 hand-written 的 hint 表）· `--help` 任意位置 · 领域 run 语义。
+- **语义契约**（任何重构下不变）：退出码 0/1/2（0 含 `--help`，`exitOverride` 归一）· CDD_BLOCKED stderr 通道 · 裸 `cdd` usage 退 2 · did-you-mean 三 ID 用例（命令树结构保真 · 零自定义 hint 码 —— 这条管的是**命令树层**的建议：候选集随出错的命令节点走、由 commander 自带）· `--help` 任意位置 · 领域 run 语义。
 - **分级判收敛是方法论主轴**：有 blocker 就把线推回 fix 并重新评审 · 无 blocker 时以 `REVIEW_FIX` 收敛 · 全空即通过 · 连续八十个 blocker 周期触软上限交人裁定。此后任何相位**不得把下一跳改由 route kind 反推 / 漂移抢判 / 新分级信号决定**；**定级口径与分级计数是同一件事的两半**，改一半必须同批改另一半。
 - **版本级以方法论契约为准**：CDD 流程语义不变时，即使消费面字节破坏（旗标 / 词表 / 字面重命名），changeset 也只发 **minor**；`major` 保留给方法论本身变化。破坏性字节仍须「pins 整体重锚 + 消费面同步」，与版本级是两件事。
 
@@ -64,7 +64,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
-| P56 | overall → charter 改名（词与路径同批 · 类型词一个家 · 跨包 lockstep） | 注册未开工：同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口，内部标识符跟改，类型词从「六处手写」收敛为「元组当家」。 | ✔ [design](docs/kairos/specs/2026-12-07-engine-doc-tooling-p56-design.md) | ✔ [plan](docs/kairos/plans/2026-12-07-engine-doc-tooling-p56.md) | ✔ [p56.md](docs/kairos/records/p56.md) | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
+| P56 | overall → charter 改名（词与路径同批 · 类型词一个家 · 跨包 lockstep） | 同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口，内部标识符跟改，类型词从「六处手写」收敛为「元组当家」。 | ✔ [design](docs/kairos/specs/2026-12-07-engine-doc-tooling-p56-design.md) | ✔ [plan](docs/kairos/plans/2026-12-07-engine-doc-tooling-p56.md) | ✔ [p56.md](docs/kairos/records/p56.md) | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
 
 ## Boundary rules
 
@@ -101,3 +101,4 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 | v6.5 | 2026-12-08 | **v6.4 的那半句改准**：随第六面改口的是 `Deviations columns` 的 `valuePattern` 与**第三列的 cell 锚点**，**不是行锚点** —— `Deviations row` 的 pattern 不含类型词，不随这一面动。 |
 | v6.6 | 2026-12-08 | **P56 闭合**：四波全部落地（W1 类型词 · W2 散文本面 · W3 路径根 · W4 token 与探针），`validate` exit 0 · `emit:check` fresh · `check:retired-words` 0；规格 20 轮评审 / 112 findings · 计划 18 轮 / 105 findings · 波与分支 9 轮 / 22 findings，**rejected 4（全部因 §6 撤回）**。Phase 行的三格指向交付物。 |
 | v6.7 | 2026-12-08 | **撤回第六个面**：`schema get phase-spec --output json` 的 `Deviations columns` 声明面不再单列 —— 它随类型词一起改口是**必然**的（它印的就是那个词），单列它等于在注册面上为退役词再立一行。P56 回到**五个消费面**。 |
+| v6.8 | 2026-12-08 | **撤回探针与提示的登记**：`## Issue inventory` 与 `## Phase inventory` 的 P56 行去掉 `RENAMED_TYPES` / `check:retired-words` / did-you-mean 的登记，`### Cross-cutting` 的语义契约括注去掉「取值级提示」那半句 —— 三处都登记一件已被 T5 删掉的交付物（`0bad73da`）。P56 的结论句改为由三格 ✔ 承载。 | Claude Opus 5（编排者） |

@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.30
+version: v0.31
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -131,7 +131,7 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 **五处消费面分别住在四节里**：§2.1 管 CLI 词、§2.2 管 `doc-type`、§2.3 管目录根与文件名后缀（两面合在一节）、§2.4 管派发输入的 token。**一个面的「家」是它在文档里的位置，而位置的形状（节 · 段）不影响它是不是一个面**：节数是四、面是五，本程序记录与 charter 的 P56 两行数的都是面，不是标题。**第六个面已被撤回**：charter v6.4 曾把 `schema get phase-spec --output json` 的 `Deviations columns` 声明面单列成一个面，v6.7（`8d1c3a2c`）撤回那一行 —— 它印的就是类型词，随类型词改口是必然的，单列它等于在注册面上为退役词再立一行。本规格跟随 v6.7：那一面的字节（`| Charter assumption | Phase decision | Charter updated? |` 的 `valuePattern` 与同节的第三列 cell 锚点；行锚点 `Deviations row` 不含类型词、不随它动）随类型词改口，但它**不是一条要数的面**，记录的 `## 五处消费面` 连标题带清单因此不改。
 
-**随 charter 的下一次版本 bump，还有三行要回填**（charter 的字节不在本规格的写面内，这里只点名）：`## Phase inventory` 的 P56 行范围句去掉「退役词一条探针」；`## Issue inventory` 的 P56 行里 v6.1 那半句的 `RENAMED_TYPES` 与 did-you-mean 两处按 v0.28 的撤回改写；`### Cross-cutting` 里「**语义契约**」那一条的括注（把取值级提示写成 P56 引入的一张从退役记录派生的小表）删去。三处都登记着一条本相位已撤的交付物；留着它们，「交付物 = 注册行」这条判据在相位收口时就没有答案。
+**随 charter 的下一次版本 bump，还有一行要回填**（charter 的字节不在本规格的写面内，这里只点名）：`### Cross-cutting` 里「**语义契约**」那一条的括注仍把取值级提示写成 P56 引入的一张从退役记录派生的小表，按 v0.28 的撤回删去。另两行归计划 Task 5，已随它同批落地（`0bad73da`）：`## Phase inventory` 的 P56 行范围句里的「退役词一条探针」，与 `## Issue inventory` 的 P56 行里 v6.1 那半句的 `RENAMED_TYPES` / did-you-mean。
 
 #### 2.1 CLI 词：`--type charter`
 
@@ -331,3 +331,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.28 | 2026-12-08 | **撤回探针与提示**：`check:retired-words`（六条断言 · 实现 · 测试 · CI job）· `RENAMED_TYPES` · `--type overall` 的 did-you-mean 整块撤出。理由：一条「这个旧的词不许再出现」的判据，本身就是一份关于它存在过的告知 —— 历史退役，源码里不留碑。§1.1 · §1.2 · §3 随之删除，其余各节重编号。 | Claude Opus 5（编排者） |
 | v0.29 | 2026-12-08 | 评审轮 21 的五条 findings 全数采纳（裁定 21 无 `REJECTED`，2 blocker / 3 warn）：**v0.28 的撤回补齐** —— §Design 的承接句 · §1.1 的收口判据与 `SLOT_WORDS` 两行 · §1.3 的两块 · §2.4 的 ④ 指针 · §4 的 W1 / W2 / W4 三格 · 验收三行 · 被否方案两行 · 约束一行全部改成撤回后的条件（收口判据 = `tsc` 全绿 + `validate` 绿 + 计划 Task 5 的零出现读数；名字面臂整条删去，只留替换规则），撤回本身登记成 W4 之后的一个工作项（计划 Task 5）；§2.1 的拒绝面改成「Task 5 落地之后三者印同一条 `must be one of …`」；**普查数回到五** —— charter v6.7（`8d1c3a2c`）已撤回第六面，§2 的段首段与该面整段同批改口，记录 `## 五处消费面` 的标题不动，并点名 charter 三行随下次 bump 回填；**§3 保留为方法、换掉已删的载体** —— 删掉清单义务与 `## 散文残余` 的引用、减法只留「本相位文档与生成物」两类、自述编号改成 §1–§2 与 §3，写明清单今天没有家；`IDENTITY_DOC_TYPES` 的 charter-only slug 臂改成「今天不在树上」，落点指向记录或计划的一节 | Claude Opus 5（docs-fix 轮） |
 | v0.30 | 2026-12-08 | 评审轮 22 的三条 findings 全数采纳（裁定 22 无 `REJECTED`，0 blocker / 3 warn）：**守卫账分两句改口** —— §1.3 重写成「今天 `check:retired-words` 的代码 token 那一层在守（`validate` 链 + PR 门 job，豁免只有 `RENAMED_TYPES` 的声明），计划 Task 5 之后无人守」，§1.1 的收口判据去掉零出现读数（那条 pattern 判的是探针与提示自己，不是那个词），被否方案与约束两行同批改口；**`SLOT_WORDS` 的前提改成它实际走的方向** —— 一次改名是闭集与元组各删一个词、各加一个词，加的一半报在 `REVIEW_SLOTS` / `FIX_SLOTS`，删的一半今天靠代码 token 那一层、Task 5 之后没有任何东西报（表行与条目两处）；**波次按面数** —— §4 的「四个波次」改成「四个面波（W1–W4）」，W4 之后的工作项改成「计划里是第五个任务、引擎派生成 `wave W5`」，删掉「它不是第五个波次」 | Claude Opus 5（docs-fix 轮） |
+| v0.31 | 2026-12-08 | **分支评审回填**：§2 的欠回填清单从三行改成一行 —— `## Phase inventory` 与 `## Issue inventory` 两处归计划 Task 5 并已落地（`0bad73da`），只有 `### Cross-cutting` 的括注随下一次 bump 回填；规格与计划此前对同一批字节给了两个属主。 | Claude Opus 5（编排者） |

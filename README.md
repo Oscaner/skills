@@ -73,7 +73,7 @@ Requires Node ≥ 24 — the engine's floor, since it runs its TypeScript entry 
 | **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). Six `cdd-*` skills plus the CDD engine |
 | **mattpocock-skills** | Upstream — [mattpocock/skills](https://github.com/mattpocock/skills). Precision tools: `grilling`, `tdd` |
 
-The first-party pair is one release: `@oscaner-skills/cdd-engine` and `@oscaner-skills/kairos` upgrade to the same version in one batch, and the installation note that states it lives in the [kairos installation section](packages/kairos/README.md#installation).
+Both first-party packages ship as one release — see the [kairos installation section](packages/kairos/README.md#installation).
 
 Upstream versions follow their own release schedules — `cdd init` installs whatever each publisher currently publishes.
 

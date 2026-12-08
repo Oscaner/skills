@@ -11,14 +11,18 @@
 //   · ⑥ reds from an injected scope root holding a file whose code token is built from the
 //     record, and stays green when the same word rides a comment — the two faces of the
 //     comment stripper, which is the whole reason the probe does not grep source text;
+//   · a declared scope entry resolves off this module's own location, so the same walk happens
+//     from any process cwd, and a scope root that does not exist or holds no `.ts` file is
+//     refused instead of scanned empty — a zero-file scan would read green over nothing;
 //   · the record's own declaration is the scan's one exemption, and the file carries no
 //     carried token outside it.
 //
 // Zero module-level bare functions — every helper is a `const` arrow.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { RENAMED_TYPES } from "../../packages/cdd-engine/src/docs/identity/types.ts";
 import {
@@ -26,8 +30,13 @@ import {
   RECORD_FILE,
   RetiredWords,
   recordDeclarationRange,
+  scopeRootOf,
   stripComments,
 } from "../lib/retired-words.ts";
+
+/** The repository root, read off this test's own location — `scripts/__tests__/` is two levels
+ *  down. Never `process.cwd()`: the arm below moves the cwd on purpose. */
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** The retired words the probe judges — read off the record, never spelled. */
 const WORDS: readonly string[] = Object.keys(RENAMED_TYPES);
@@ -110,5 +119,31 @@ describe("the six assertions", () => {
       ).toBeGreaterThanOrEqual(start);
       expect(token.start).toBeLessThanOrEqual(end);
     }
+  });
+
+  it("anchors a declared scope on the module, not on the process cwd", () => {
+    const before = process.cwd();
+    process.chdir(TMP);
+    try {
+      expect(scopeRootOf("scripts")).toBe(path.join(REPO_ROOT, "scripts"));
+      for (const scope of RetiredWords.SCOPES) {
+        expect(existsSync(scopeRootOf(scope)), `the scope \`${scope}\` resolves nowhere`).toBe(
+          true,
+        );
+      }
+    } finally {
+      process.chdir(before);
+    }
+  });
+
+  it("refuses a declared scope root that does not exist", () => {
+    expect(() => RetiredWords.check(RENAMED_TYPES, FILES, [path.join(TMP, "absent")])).toThrow(
+      /does not exist/,
+    );
+  });
+
+  it("refuses a declared scope root that holds no .ts file", () => {
+    const root = scopeOf("no-ts", { "notes.md": "# no code here\n" });
+    expect(() => RetiredWords.check(RENAMED_TYPES, FILES, [root])).toThrow(/holds no .ts file/);
   });
 });

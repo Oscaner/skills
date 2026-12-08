@@ -77,7 +77,7 @@
 | **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。六个 `cdd-*` 技能及 CDD 引擎 |
 | **mattpocock-skills** | 上游——[mattpocock/skills](https://github.com/mattpocock/skills)。精准工具：`grilling`、`tdd` |
 
-第一方的两个包是一次发布：`@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 须在同一批次内升级到同一版本，写明这条约束的安装说明见 [kairos 安装一节](packages/kairos/README.md#installation)。
+第一方的两个包同属一次发布——见 [kairos 安装一节](packages/kairos/README.md#installation)。
 
 上游版本遵循各自的发布节奏——`cdd init` 安装各发布方当前发布的版本。
 

@@ -12,6 +12,8 @@
 #   · package version sync           → version-sync job (pnpm run version-sync)
 #   · zero module-level bare functions (the engine + kairos/tests + scripts .ts surfaces)
 #                                    → no-bare-functions job (pnpm run check:no-bare-functions)
+#   · zero retired type words on six naming faces, the code-token layer included
+#                                    → retired-words job (pnpm run check:retired-words)
 # The precommit script runs the tree-independent subset (the same commands minus the
 # engine suite — its black-box dispatch is dirty-tree incompatible by ruling).
 
@@ -113,3 +115,14 @@ jobs:
       - uses: ./.github/actions/validate
         with:
           command: pnpm run check:no-bare-functions
+
+  retired-words:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/validate
+        with:
+          command: pnpm run check:retired-words

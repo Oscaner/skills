@@ -22,10 +22,16 @@
 // The three injection surfaces (`record` · `trackedFiles` · `scopes`) exist so a red arm can
 // seed a violation without touching the real index or the real tree.
 //
+// The two declared scope roots are anchored on this module's own location, never on
+// `process.cwd()`: a relative walk would open zero files from any other cwd and print the same
+// green. A declared root that does not exist, or that yields no `.ts` file, is an error rather
+// than an empty scan — the probe must never pass by having looked at nothing.
+//
 // Module-level exports are pure helpers and the class — zero bare functions.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   DOC_TYPE_VALUES,
   TARGET_TYPE_VALUES,
@@ -52,6 +58,15 @@ export interface CodeToken {
   readonly token: string;
   readonly word: string;
 }
+
+/** The repository root, read off this module's own location — `scripts/lib/` is two levels
+ *  below it. `process.cwd()` is the caller's business, not the walk's anchor. */
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/** One declared scope entry as the absolute root the walk opens: a relative entry is anchored
+ *  on {@link REPO_ROOT}, an absolute one (a test's injected fixture tree) is used as given. */
+export const scopeRootOf = (scope: string): string =>
+  path.isAbsolute(scope) ? scope : path.resolve(REPO_ROOT, scope);
 
 /** The record's declared home: its file, its symbol. ⑥'s one exemption. */
 export const RECORD_FILE = "packages/cdd-engine/src/docs/identity/types.ts";
@@ -115,9 +130,6 @@ export const stripComments = (source: string): string => {
   return out.join("");
 };
 
-/** Every word run a stripped source carries. */
-export const codeTokensOf = (code: string): readonly string[] => code.match(WORD_RUN) ?? [];
-
 /** The character span of the record's declaration inside its stripped file — the one exemption
  *  the token scan honours. `[-1, -1]` when the file carries no such declaration, so a scope
  *  that is not the record's own file exempts nothing. */
@@ -148,19 +160,32 @@ export const carriedTokensOf = (code: string, words: readonly string[]): readonl
   return carried;
 };
 
-/** Every `.ts` file under one scope root, as a path relative to that root. */
-const tsFilesUnder = (root: string, sub = ""): readonly string[] => {
+/** The `.ts` files one directory holds, depth-first, as paths relative to the scope root. */
+const walkTs = (root: string, sub: string): readonly string[] => {
   const dir = sub === "" ? root : path.join(root, sub);
-  if (!existsSync(dir)) return [];
   const files: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const rel = sub === "" ? entry.name : path.join(sub, entry.name);
     if (entry.isDirectory()) {
       if (SKIPPED_DIRS.includes(entry.name)) continue;
-      files.push(...tsFilesUnder(root, rel));
+      files.push(...walkTs(root, rel));
       continue;
     }
     if (entry.isFile() && entry.name.endsWith(".ts")) files.push(rel);
+  }
+  return files;
+};
+
+/** Every `.ts` file under one declared scope root, as a path relative to that root. A root that
+ *  does not exist, or that holds no `.ts` file, throws: an empty scan would read green over a
+ *  scope the probe never opened. */
+const tsFilesUnder = (root: string): readonly string[] => {
+  if (!existsSync(root)) {
+    throw new Error(`the scope root \`${root}\` does not exist`);
+  }
+  const files = walkTs(root, "");
+  if (files.length === 0) {
+    throw new Error(`the scope root \`${root}\` holds no .ts file`);
   }
   return files;
 };
@@ -266,9 +291,11 @@ export class RetiredWords {
   ): readonly RetiredViolation[] {
     const violations: RetiredViolation[] = [];
     for (const scope of scopes) {
-      for (const rel of tsFilesUnder(scope)) {
-        const coordinate = posixOf(path.join(scope, rel));
-        const code = stripComments(readFileSync(path.join(scope, rel), "utf8"));
+      const root = scopeRootOf(scope);
+      for (const rel of tsFilesUnder(root)) {
+        const absolute = path.join(root, rel);
+        const coordinate = posixOf(path.relative(REPO_ROOT, absolute));
+        const code = stripComments(readFileSync(absolute, "utf8"));
         const [exemptStart, exemptEnd] =
           coordinate === RECORD_FILE ? recordDeclarationRange(code) : [-1, -1];
         for (const carried of carriedTokensOf(code, words)) {

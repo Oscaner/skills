@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.23
+version: v0.24
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -158,6 +158,8 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 ### 2. 四个消费面
 
 **五个面收在四节里**：§2.3 一节同时管目录根与文件名后缀，其余三节各管一个面。所以节数是四、面是五 —— 本程序记录里的「五处消费面」（`docs/kairos/records/p56.md` 与 charter 的 Issue 行）数的是面，不是节数，那两处不改口。
+
+**第六个面（W1 落地后补记）**：`schema get phase-spec` **发布的骨架模式**也随本相位改口 —— `## Deviations` 的表头从 `| Overall assumption | Phase decision | Overall updated? |` 变成 `| Charter assumption | Phase decision | Charter updated? |`，行锚点从 `Overall updated answer` 变成 `Charter updated answer`。它不是「一份文档」而是**引擎自己印给作者的模板**：一份按旧表头写的 phase spec 升级后，那一行是 `presence: "conditional"`，元素命中 0 次、`PresenceInvariant` 不报也不绿 —— **它从此不再被判**。这一面因此与其余五个不同：它是一个**发布契约**，不是本仓的一份文档。
 
 #### 2.1 CLI 词：`--type charter` 与它的 did-you-mean
 
@@ -397,3 +399,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.21 | 2026-12-08 | **撤回 v0.18–v0.20 引入的 §6**（评审轮 17 的四条 findings 全数采纳，裁定 17 无 `REJECTED`）：§6「写作面的产生规则」与 §5 的 W5 行整块撤出本相位，被撤的只是这两块的字节 —— 记录它们被加进来的 v0.18 · v0.19 · v0.20 三行原样放回本表（历史只增不改，§1.1）；一次撤回产生一行，不删除任何一行。§6 由归因读数触发（`docs/kairos/records/p56-review-rounds.md`），与改名的面不重叠，它花掉四轮规格评审 + 两轮计划而自身只有四个句子，且每修一处都要重新协调 charter 的注册行、波次表、验收行与两个写作节点的 twin 约束。§2.2 的节标题恢复成 `front-matter 与 charter 的活字节` 并在节首给出两批（类型相关八行随 W1 · `## File paths` 那一行随 W3）；`doc-type:` 的「两句」改成两句分居本节前后（值在本段之后、字面量在本节末尾）。本相位回到「只做改名」，交付物回到四项（五处消费面 · 类型词一个家 · 退役词一条探针 · 跨包 lockstep）；§6 的要求留在那份归因记录里，由下一个相位承载。那份记录首段的括注由编排者改成规则自陈、不再引已被撤掉的节号（charter 的 v6.2 行同批回填，两份都不在本相位的写面内）。 | Claude Opus 5（编排者） |
 | v0.22 | 2026-12-08 | **计划线第四次回填**（`backfill-design`）：① §2.4 的 token 面从**九处**改成**十处** —— 补 `values.ts#compose` 里那一格键名（计划线在 W4 的步骤里已经这么算，规格漏了它，两份文档对「W4 收口时哪些字节算完成」给了两个集合）；② §2.2 的表加一行 `## Constraints` 的 `**本程序的来源**`（**同一行按句分属两波**：引用句留、活句改），并把「四行引用」的单位从**行**改成**引用句** —— 按行读与按句改在同一行上给出相反结论。 | Claude Opus 5（编排者） |
 | v0.23 | 2026-12-08 | 评审轮 18 的三条 findings 全数采纳（裁定 18 无 `REJECTED`，0 blocker / 3 warn）：三条是同一个形状 —— v0.22 只改了验收行，而定义那个集合的其余各处留在改之前。① §2.4 的 token 面从**三处**改成**四处声明**（token 家族共十处）—— 补 `values.ts#compose` 里记帧的那一格键名，`线的一端在引擎，四处声明一起改` 与 `上面四处声明同批` 同批改口，§5 的 W4 格引擎侧括注补上它，并给这一面加一条判据（一个面的成员集不许有两处枚举 —— 本节是唯一的清单，别处引用它、不重列）；② §2.2 的引子与 §5 的 W1 格不再各自数行数（改成「表里 `## File paths` 之外的每一行随 W1」），§2.1 的「九行活字节」改成「那张表的活字节」，并把「表是唯一的成员清单、行数不许在别处重数」写进本节 —— 裁定 18 的落法要求两处改写成「九行 / 十行」，与它自己在同一句里立的「行数不许在别处重数」冲突，本版按后者落：数只在表上数一次；③ 验收里那十处的 seam 拆成两条 —— 九处（单元格 · 三处 `cell(...)` · 五处行内提示）住 `frame-assembly.test.ts`，composer 的那一格键名住 `dispatch.test.ts` 的 partition equality（它已经双向持有那条不变式，不新写第二条）。 | Claude Opus 5（docs-fix 轮） |
+| v0.24 | 2026-12-08 | **分支评审回填**：§2 的消费面普查补**第六个面** —— `schema get phase-spec` 发布的骨架模式（`## Deviations` 表头 + 行锚点）随 W1 改口。§2.2 原先把它写成「唯一一份文档」，而它是引擎印给作者的**模板**；条件行的改名会让一份按旧表头写的 phase spec 从「不匹配」变成「不再被判」。 | Claude Opus 5（编排者） |

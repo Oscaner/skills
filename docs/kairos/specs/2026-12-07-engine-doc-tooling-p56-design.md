@@ -1,7 +1,7 @@
 ---
 title: P56 overall → charter 改名
 doc-type: phase-spec
-version: v0.14
+version: v0.15
 date: 2026-12-07
 slug: 2026-12-07-engine-doc-tooling-p56-design
 program: 2026-10-10-engine-doc-tooling
@@ -173,7 +173,7 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 **契约归位**：charter 的 `### Cross-cutting` 把「did-you-mean 零自定义 hint 码」列为任何重构下不变的语义契约，而那条说的是**命令树层**的建议 —— `packages/cdd-engine/src/surface/commands/projection.ts` 的节点候选集，由 commander 自带，树上没有一张手写提示表。取值级提示是另一层：一张**从退役记录派生**的小表，只回答「这个值被谁替换」，没有第二个来源，也没有一条可被编辑的提示字符串。两层不冲突 —— 这一句写在这里，是因为一条现行契约条文可以被后来者用来判这条新行为违规；charter 的 `### Cross-cutting` 行现在带着这个限定语（把提示排除在「零自定义 hint 码」之外，并说明它是一张从退役记录派生的小表），所以两处说的是同一件事；这一限定语的收窄形态是「**`--type` 取值级**」—— 通道是 `--type`，不是「任何取值域」。charter 的 `### Cross-cutting` 那一句限定语由**编排者回填**（已落地，charter v6.1）；§2.2 的九行活字节是**波次的工作**，不由回填承接 —— 两种字节不混成一句。
 
-这条新行为有三个 pin，都在 `packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts`（CLI 词汇表的既有测试面），三个各是一个 `it`：**帮助文本**（`ARGV_CHANNEL` 的 `--type` 行，取值列表由 `declare.ts#TYPE_VALUES` 渲染）；**退役词的拒绝文本** —— `cdd review --type overall --dry-run` 印 did-you-mean 行；**非 `--type` 通道不变** —— `cdd board --detail overall` 仍印 `must be one of brief | standard | full`（今天的字节），同一个词打在 `--source` 上也仍印 `must be one of …`（它自己的取值表）。后两条是两个不同的格（退役词一格、非 `--type` 通道一格），而 `--type nope` 那一格（在册之外的乱词）仍印 `must be one of …`，随同一个文件里的 `--type` 取值面判。这三个 `it` **不**重复 `scripts/__tests__/retired-words.test.ts` 的 ①：① 判词表内容（记录里有没有那一行），这三条判拒绝消息的形状与取值来源。
+这条新行为有四个 pin，都在 `packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts`（CLI 词汇表的既有测试面），四个各是一个 `it`（第四格是**在册之外的乱词** `--type nope` 与**复数笔误** `--type overalls`：两者都仍印 `must be one of …`、都不印 did-you-mean。这一格必须有自己的 `it` —— 该文件今天零命中 `must be one of`，而一个把提示挂在「取值不在 `row.values` 里」的实现会同时通过另三格）：**帮助文本**（`ARGV_CHANNEL` 的 `--type` 行，取值列表由 `declare.ts#TYPE_VALUES` 渲染）；**退役词的拒绝文本** —— `cdd review --type overall --dry-run` 印 did-you-mean 行；**非 `--type` 通道不变** —— `cdd board --detail overall` 仍印 `must be one of brief | standard | full`（今天的字节），同一个词打在 `--source` 上也仍印 `must be one of …`（它自己的取值表）。后两条是两个不同的格（退役词一格、非 `--type` 通道一格），而 `--type nope` 那一格（在册之外的乱词）仍印 `must be one of …`，随同一个文件里的 `--type` 取值面判。这三个 `it` **不**重复 `scripts/__tests__/retired-words.test.ts` 的 ①：① 判词表内容（记录里有没有那一行），这三条判拒绝消息的形状与取值来源。
 
 `--type overalls`（复数笔误）**不**给提示：记录只收单数词，复数不是一条退役词，是一条拼写错误 —— 把两者混起来会让记录长成一张笔误表。
 
@@ -299,7 +299,7 @@ type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
 
 单位必须是行，因为义务的单位是句子：`grep -o` 打印的是命中片段，同一行里的多个片段会变成多个「候选」，于是「逐句判过」与「覆盖候选集全集」这两件事就没有同一个成员集可以比对。数「处」时用 `-o`、数文件用 `-il`，两者都不是候选集的口径。
 
-记录的 `## 散文残余` 只有**清单**（哪一句改 · 哪一句留 · 每句一句理由），不带候选集推导 —— 「候选集怎么来」在这个树上的唯一家是本节。它现在那段「候选集怎么来」仍是本节的第二份抄写，并且把第 ③ 类减法写成「已由 W1 改口的夹具字面量」—— 本规格里那一类就是 §1.5 的名字面（**含消息字面量**），散文面只剩注释与技能散文，那一句随同一批改口（本节不单列），**记录不在本相位的写面内**，W2 收口时由编排者删去（随编排者回填）。本节的判据与那份清单的**唯一写者是编排者**：W2 收口时由它写满并删掉该节自带的推导，本规格点名这一处义务，不再指派第二个人。清单的**首行写 `candidate-anchor: b9d480e8`**，其后逐条按**锚点上的行**给结论（改 · 留 · 一句理由），不按收口那天的工作树 —— 锚点上的成员固定，清单覆盖它才算覆盖。覆盖面按**本节这道减法**复算，不按 §5 的 W2 行内枚举复算 —— 那一行是波次的安排，不是集合的定义。
+记录的 `## 散文残余` 只有**清单**（哪一句改 · 哪一句留 · 每句一句理由），不带候选集推导 —— 「候选集怎么来」在这个树上的唯一家是本节。它现在那段「候选集怎么来」仍是本节的第二份抄写，且与本节**三处**不同：① 它的减数写成「`docs/kairos/**` 整类」，而本节只排 `docs/kairos/{specs,plans,records}/**`（charter 不在减法里，由 §2.2 的表承接）；③ 它多一句「**消息字面量不在此列** —— 渲染给消费者的消息归散文面」，与 §1.5 相反（消息在名字面）；⑤ 它有一类「已由 W1 改口的夹具字面量」，本节不承载这一类。**记录不在本相位的写面内**，W2 收口时由编排者**整段删掉**（随编排者回填）。本节的判据与那份清单的**唯一写者是编排者**：W2 收口时由它写满并删掉该节自带的推导，本规格点名这一处义务，不再指派第二个人。清单的**首行写 `candidate-anchor: b9d480e8`**，其后逐条按**锚点上的行**给结论（改 · 留 · 一句理由），不按收口那天的工作树 —— 锚点上的成员固定，清单覆盖它才算覆盖。覆盖面按**本节这道减法**复算，不按 §5 的 W2 行内枚举复算 —— 那一行是波次的安排，不是集合的定义。
 
 ### 5. 波次：按面切，不按兼容切
 
@@ -378,3 +378,4 @@ W1 必须含全部编译点（闭集改名在类型系统里是「一次改全�
 | v0.12 | 2026-12-08 | **计划线回填**（`backfill-design`）：§2.2 从「front-matter」扩到「整份 charter 的活字节」，并给出活字节的五处与两批归属（类型四处随 W1 · 自身路径随 W3）与替换测试判据 —— 原句只覆盖 front-matter 一行，计划线评审指出 charter 的正文仍在教 `--type overall`；§5 的 W1 行括注从「三处」改成「两处」——校准指针不含类型词，原句把它算作一处是事实错误。本版是计划线发现的规格事实错误与缺口，不是规格线的评审轮。 | Claude Opus 5（编排者） |
 | v0.13 | 2026-12-08 | 评审轮 11 的四条 findings 全数采纳（裁定 11 无 `REJECTED`）：§2.2 的活字节集改写成一张逐行给波次的表 —— 九行活字按节给位置与波次，四行引用按名留在集外，`title:` 标 front-matter，替换测试保留为判据；§4 的减法按理由收窄成 `docs/kairos/{specs,plans,records}/**` 与 `CHANGELOG.md`，例证换成本相位之前各相位的编号引用，§3.2 与验收里的候选集同步改口；§5 的 W1 格改称 charter 活字八行、W3 格补 charter 的 `## File paths` 行，§2.1 的「charter 不在写面内」收窄成 `### Cross-cutting` 限定语的编排者回填；验收补一条 charter 活字节的收口判据（读 §2.2 的表，不是 grep）。 | Claude Opus 5（docs-fix 轮） |
 | v0.14 | 2026-12-08 | 评审轮 12 的三条 findings 全数采纳（裁定 12 无 `REJECTED`）：§4 的候选集加上**版本锚** `b9d480e8`（本分支与 `develop` 的合并基）并写明无锚集合会被它判的工作自己消解 —— 记录 `## 散文残余` 的首行写 `candidate-anchor: b9d480e8`、清单按锚点上的行给结论，验收行改成「覆盖锚点集合的全集」；§5 的 W4 格把 **README 家族六份**逐行点名（引擎 README 的 `--type` 取值举例 · board 的文档面枚举 · `overall` → `branches/overall.md` 行 · `program:` 一句与根 README 的 review-kind 句 · `overall charter`），锁步句只写 kairos README 的 `## Installation` 与它的镜像、根 README 只带链、`.changeset/README.md` 加一条约束，W2 格补上包根注释 `packages/cdd-engine/vitest.config.ts` 并写明两格按成员点名分工、不按补集；§2.2 的四行引用逐行给节名 —— 注册行住 `## Issue inventory`、相位行住 `## Phase inventory`、`P4（review-face overall 键）` 住 `## Constraints` 的 `**本程序的来源**` 一条 · 验收的 README 行按同批改口重写。 | Claude Opus 5（docs-fix 轮） |
+| v0.15 | 2026-12-08 | **计划线第二次回填**（`backfill-design`）：§2.1 的 pin 从**三**改成**四** —— 补上「在册之外的乱词 `--type nope` 与复数笔误 `--type overalls` 仍印 `must be one of …`」那一格，并写明为什么它必须有自己的 `it`（该测试文件今天零命中 `must be one of`，而一个把提示挂在「取值不在 `row.values` 里」的实现会同时通过另三格）；§4 对记录那节的描述改成**真实的三处分歧**（减数宽了一档 · ③ 多一句与 §1.5 相反的消息子句 · ⑤ 这一类本节不承载），原文把 ③ 写成「已由 W1 改口的夹具字面量」是错的，那是 ⑤。 | Claude Opus 5（编排者） |

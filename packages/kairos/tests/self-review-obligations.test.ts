@@ -45,6 +45,12 @@
 //      engine. The scan's domain is the whole shipped directory, not the entry file: a type
 //      file that kept the old pointer would tell its round to grade with a scale nobody reads.
 //
+//   ⑪ THE REPAIR-PROGRAM POINTER (×1, `cdd-dev`) — the `NEXT-LOOP` hub is where a
+//      `needs-document-edit` row leaves the round for the orchestrator's own hand, so that
+//      node — and no whole-file read a sibling node could satisfy — names the document face's
+//      repair program in the family's two spellings. One pointer: the program's own entry is
+//      its content's home, and the hub says only where the row is landed.
+//
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
 

@@ -267,7 +267,7 @@ const programValue = (over: Partial<BoardValue> = {}): BoardValue =>
 
 /** The phase rows' cells, read back as values — every line of the program table whose first
  *  cell is a short name (`P<n>`) or an unregistered document's `rel`. The table's head, the
- *  charter row (`overall`) and the two tail lines sit outside it. */
+ *  charter row (`charter`) and the two tail lines sit outside it. */
 const phaseCellsOf = (rows: readonly string[]): readonly (readonly string[])[] =>
   rows.filter((row) => /^ {2}(P\d+(\.\d+)*|docs\/\S+)( {2,}|$)/.test(row)).map(cellsOf);
 
@@ -404,7 +404,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [31, "10b5d9d255e71b64a6c18463bbec47fa9457c4fce3545ae1542f2b1c68a86ec2"],
+  [32, "6f045775d96475ed553fdbfed59229171cfb5766ad75e34ea0ef02f4f7cebd56"],
 ]);
 
 describe("the prompt bands", () => {
@@ -1264,7 +1264,7 @@ describe("the board", () => {
     const blocked = rows[index(facts.blocked.label)] ?? "";
     // The cells run in the order the table above prints their rows — the charter line first,
     // then the specification — and each names its OWN row: a single specification prints
-    // `spec` (never `single-spec`) and the charter line prints `overall`.
+    // `spec` (never `single-spec`) and the charter line prints `charter`.
     expect(blocked).toBe(
       `  ${facts.blocked.label} charter · review 3·a1 round-blocked · spec · review 1·a1 contract-violation`,
     );
@@ -2626,7 +2626,7 @@ describe("the board's `stuck:` section and conclusion", () => {
     expect(rowCellsOf(node, "spec")[5]).toBe("0");
     expect(conclusionOf(node)).toBe("  current: spec · blockers: 2 (charter)");
     // The program board's candidate set opens with the same row, and its label has no phase
-    // child to name: it is `overall`, exactly as on the node board.
+    // child to name: it is `charter`, exactly as on the node board.
     const program = board.renderProgram(
       programValue({
         rows: [occupancy(), docRow("charter", { rounds: [blocking()] })],

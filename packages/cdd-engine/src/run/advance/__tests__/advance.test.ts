@@ -653,7 +653,7 @@ const fixture = (
         readText: () => null,
         observedArtifacts: () => [],
       }),
-      // The charter's registration table: this fixture's overall registers no phase, and its
+      // The charter's registration table: this fixture's charter registers no phase, and its
       // index is INCOMPLETE (the fixture's world is empty), so no absence reading is decided
       // and no `planned` row can be invented from the empty table.
       charterPhases: () => ({

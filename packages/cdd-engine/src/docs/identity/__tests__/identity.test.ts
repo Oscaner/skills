@@ -131,7 +131,7 @@ const PHASE_SPEC_BODY = [
   "- it passes",
 ].join("\n");
 
-/** An overall body: the charter scope and the phase inventory table. */
+/** A charter body: the charter scope and the phase inventory table. */
 const CHARTER_BODY = [
   "# Charter",
   "",
@@ -148,7 +148,7 @@ const CHARTER_BODY = [
   "| --- | --- | --- | --- |",
 ].join("\n");
 
-/** An overall body whose inventories are SPLIT by an interior blank line — the shape the
+/** A charter body whose inventories are SPLIT by an interior blank line — the shape the
  *  repository's own Phase / Issue inventories are written in, plus a fenced sample that
  *  shows the row shape and is therefore never data. */
 const SPLIT_CHARTER_BODY = [
@@ -316,7 +316,7 @@ describe("the six projections", () => {
   });
 });
 
-/** The overall registry row of one anchor — the declaration face under test. */
+/** The charter registry row of one anchor — the declaration face under test. */
 const charterElement = (anchor: string) =>
   declaredRegistries.charter.elements.find((element) => element.anchor === anchor);
 
@@ -647,7 +647,7 @@ const OLD_FRONTMATTER: Readonly<Record<DocType, readonly string[]>> = {
     "version: v0.1",
     "date: 2026-01-01",
     "slug: ':::fill slug'",
-    "program: <overall-slug>",
+    "program: <charter-slug>",
     "author: ':::fill author'",
   ],
   "single-spec": [

@@ -81,7 +81,7 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     flag: "--spec",
     type: "path",
     values: [],
-    help: "the document under review — a phase-spec, an overall charter or a single-spec",
+    help: "the document under review — a phase-spec, a charter or a single-spec",
   },
   reviews: {
     flag: "--reviews",
@@ -284,7 +284,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   },
   {
     name: "review",
-    description: "run a review — wave | branch | phase-spec | overall | plan | single-spec",
+    description: "run a review — wave | branch | phase-spec | charter | plan | single-spec",
     scope: "dispatch",
     example: "cdd review --type phase-spec --spec <path>",
     keys: [
@@ -297,7 +297,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   },
   {
     name: "fix",
-    description: "fix review findings — wave | branch | phase-spec | overall | plan | single-spec",
+    description: "fix review findings — wave | branch | phase-spec | charter | plan | single-spec",
     scope: "dispatch",
     example: "cdd fix --type wave --tasks 1 --reviews .kairos/cdd/<slug>/tasks-1-review-1.json",
     keys: [
@@ -352,7 +352,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   {
     name: "board",
     description:
-      "render the progress board from a --plan or --spec entry (overall/phase-spec/single-spec/plan/wave/branch)",
+      "render the progress board from a --plan or --spec entry (charter/phase-spec/single-spec/plan/wave/branch)",
     scope: "pure",
     example: "cdd board --plan <path>",
     keys: [{ key: "plan" }, { key: "spec" }, { key: "detail" }],

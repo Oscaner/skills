@@ -324,7 +324,7 @@ export const PROGRAM_CHARTER_CLAUSE =
 
 /** The code faces' criteria sentence — the reviewer reads the criteria the band itself
  *  carries, on the reference face the round context names. */
-const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the overall review judges the charter at \`INPUT_OVERALL\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
+const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the charter review judges the charter at \`INPUT_OVERALL\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
 
 /** The pointer a document face's criteria line carries — the ONE declaration of where a
  *  type's criteria and calibration live, so the clause beside it and the line below it cannot
@@ -413,7 +413,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 31;
+const PROMPT_VERSION = 32;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts

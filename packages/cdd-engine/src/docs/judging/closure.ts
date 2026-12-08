@@ -7,7 +7,7 @@
 //                      filesystem: `docs/` owns no descriptor, so a judgment reproduces over
 //                      a fabricated repository exactly as over the one on disk.
 //   `DocumentIndex`  — the slug → document relation read off that seam, plus the two reads
-//                      the chain rules ask it (an overall by program slug, whether ANY
+//                      the chain rules ask it (a charter by program slug, whether ANY
 //                      identity document carries a slug). It answers a SET and never picks.
 //   `ClosedDocument` — the one POSITIVE closure reading: a charter's `## Phase inventory`
 //                      rows name a file in two cells (`Design spec` · `Implementation
@@ -139,7 +139,7 @@ export class DocumentIndex {
     return this.withSlug(slug).some((entry) => IDENTITY_DOC_TYPES.has(entry.docType));
   }
 
-  /** The overall document declaring one program slug, or null. */
+  /** The charter document declaring one program slug, or null. */
   charterOf(slug: string): IndexedDocument | null {
     return this.withSlug(slug).find((entry) => entry.docType === "charter") ?? null;
   }
@@ -247,7 +247,7 @@ export class ClosedDocument {
     return this.#charters;
   }
 
-  /** One charter's Phase-inventory rows, parsed through the registry's own overall parser —
+  /** One charter's Phase-inventory rows, parsed through the registry's own charter parser —
    *  the tree holds no second table grammar. */
   static #phaseRowsOf(text: string): readonly ChainPhase[] {
     let body: string;

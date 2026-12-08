@@ -165,7 +165,7 @@ describe("the slice's boundary", () => {
 /** The coordinate a filled phase-spec is judged under. */
 const SPEC_TARGET = "docs/kairos/specs/filled.md" as RepoPath;
 
-/** The parent overall a filled phase-spec names — its `program:` reference resolves. */
+/** The parent charter a filled phase-spec names — its `program:` reference resolves. */
 const PARENT_PATH = "docs/kairos/overalls/parent.md" as RepoPath;
 const PARENT = [
   "---",
@@ -184,7 +184,7 @@ const PARENT = [
   "| v0.1 | 2026-01-01 | first | author |",
 ].join("\n");
 
-/** One world: the parent overall, indexed and readable — the only document a filled
+/** One world: the parent charter, indexed and readable — the only document a filled
  *  phase-spec reads. */
 const parentWorld = () => ({
   documents: () => [{ rel: PARENT_PATH, slug: "parent", docType: "charter" as const }],
@@ -229,7 +229,7 @@ const fillSlots = (bytes: string, fills: Readonly<Record<string, string>>): stri
 
 /** Fill one skeleton's slots — every placeholder replaced by its legal value. */
 const filledOf = (bytes: string): string =>
-  fillSlots(bytes.replace("<overall-slug>", "parent"), FILLS);
+  fillSlots(bytes.replace("<charter-slug>", "parent"), FILLS);
 
 describe("the fill slots carry their shape", () => {
   const judgeFilled = (bytes: string) =>
@@ -360,10 +360,10 @@ describe("a filled plan still declares its files", () => {
 });
 
 // ---------------------------------------------------------------------------
-// a filled overall still closes its contract
+// a filled charter still closes its contract
 // ---------------------------------------------------------------------------
 
-/** The coordinate a filled overall is judged under — a charter names no parent. */
+/** The coordinate a filled charter is judged under — a charter names no parent. */
 const CHARTER_TARGET = "docs/kairos/overalls/filled.md" as RepoPath;
 
 /** The generated charter points at no real record: its sample targets are placeholder-shaped
@@ -388,7 +388,7 @@ const charterWorld = () => ({
   complete: () => true,
 });
 
-/** The legal value each charter fill slot takes — the "fill by slot" act over the overall's
+/** The legal value each charter fill slot takes — the "fill by slot" act over the charter's
  *  slots, never a sample document. */
 const CHARTER_FILLS: Readonly<Record<string, string>> = {
   title: "Filled charter",
@@ -422,7 +422,7 @@ describe("a filled charter still closes its contract", () => {
     // A real fill: no placeholder survives, so the zero below is about the filled document
     // and not about a holder exemption swallowing the slots.
     expect(fillSlots(skeleton, CHARTER_FILLS)).not.toContain(":::fill");
-    expect(fillSlots(skeleton, CHARTER_FILLS)).not.toContain("<overall-slug>");
+    expect(fillSlots(skeleton, CHARTER_FILLS)).not.toContain("<charter-slug>");
     expect(judgeCharter(skeleton)).toEqual([]);
   });
 

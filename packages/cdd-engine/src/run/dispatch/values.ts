@@ -282,7 +282,7 @@ export class DispatchValues {
   }
 
   /** The judged-doc anchor: the design-spec reference on the plan / branch / wave lines,
-   *  the judged document on the spec-shaped doc targets, and empty on the overall line —
+   *  the judged document on the spec-shaped doc targets, and empty on the charter line —
    *  the charter is never its own spec. */
   static #inputSpec(
     identity: DispatchIdentity,
@@ -296,7 +296,7 @@ export class DispatchValues {
     return DispatchValues.#rel(scene, docPath);
   }
 
-  /** The parent charter: the overall line's own judged charter, the spec's declared
+  /** The parent charter: the charter line's own judged charter, the spec's declared
    *  `program:` on the phase-spec line, and the same-slug identity document's `program:` on
    *  the plan / branch / wave lines. */
   static #inputCharter(

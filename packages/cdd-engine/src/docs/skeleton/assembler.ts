@@ -43,10 +43,10 @@ export type TextWriter = (target: RepoPath, text: string) => TextWriteOutcome;
 /** The placeholder scalars of the front-matter slug-reference keys — the phase-spec
  *  `program:` head key renders a `<…>`-shaped value that rides the judge's
  *  placeholder-exemption chain, never a `:::fill` (a fill in a link slot is a guaranteed
- *  finding). Its inner shape is the SLUG of the parent overall document, which is exactly the
+ *  finding). Its inner shape is the SLUG of the parent charter document, which is exactly the
  *  form the consumer must fill. */
 const FRONT_MATTER_LINKS: Record<string, string> = {
-  program: "<overall-slug>",
+  program: "<charter-slug>",
 };
 
 /** The generator truths of the pattern-typed body slots — hand-pinned legal literals
@@ -160,7 +160,7 @@ export class SkeletonAssembler {
   // the per-type compositions — the document's section sequence
   // -------------------------------------------------------------------------
 
-  /** The overall skeleton: the head, the table sections, the charter facets, the decision
+  /** The charter skeleton: the head, the table sections, the charter facets, the decision
    *  index, the Form-A constraints surface and the change history. */
   #renderCharter(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];

@@ -175,7 +175,7 @@ const DECISION_ROW =
   "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds | accepted |";
 
 /**
- * A clean overall: every declared section, the table sections (the decision ledger among them) and
+ * A clean charter: every declared section, the table sections (the decision ledger among them) and
  * the facets.
  */
 const CHARTER = [
@@ -316,7 +316,7 @@ const ROOTS = {
   plans: rel("docs/kairos/plans"),
 };
 
-/** The clean identity index: the program overall and the design pair sharing one slug. */
+/** The clean identity index: the program charter and the design pair sharing one slug. */
 const CLEAN_INDEX: readonly IndexedDocument[] = [
   { rel: CHARTER_PATH, slug: "2026-01-15-fixture-program", docType: "charter" },
   { rel: SPEC_PATH, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
@@ -929,7 +929,7 @@ describe("the Phase inventory's row and header shape", () => {
   it("reports the migration-era header, and names it once", () => {
     // `Scope` / `Acceptance criteria` are the pre-rename names. The rows keep their seven
     // cells, so the width arm stays silent and the header alone is reported: this is the arm
-    // that keeps a name-keyed cell read safe (`OverallParser.#phaseRows`).
+    // that keeps a name-keyed cell read safe (`CharterParser.#phaseRows`).
     const stale = doctored(CHARTER, [
       [
         PHASE_HEADER,

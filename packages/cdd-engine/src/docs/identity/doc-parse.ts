@@ -2,7 +2,7 @@
 // The four parse faces: one class per document type, each extracting structure into a
 // typed record and deciding nothing.
 //
-//   overall      → its declared table sections (File paths · Issue inventory · Phase
+//   charter      → its declared table sections (File paths · Issue inventory · Phase
 //                  inventory · Decision index · Change history) and the chain root's anchor set;
 //   plan         → the `### Task N:` blocks and their reserved fields, plus the shared
 //                  change register;
@@ -62,7 +62,7 @@ export interface ParsedTable {
   readonly rows: readonly (readonly string[])[];
 }
 
-/** One parsed phase-inventory row of an overall — the chain's anchor set. */
+/** One parsed phase-inventory row of a charter — the chain's anchor set. */
 export interface ChainPhase {
   /** The registered phase id. */
   readonly id: string;
@@ -92,11 +92,11 @@ export interface ChainRoot {
   /** The `program:` slug reference (phase-spec only) — the parent charter's `slug:`
    *  value, never a path. */
   readonly programLink: ChainLink | null;
-  /** The overall's phase-inventory rows — the chain's anchor set (overall only). */
+  /** The charter's phase-inventory rows — the chain's anchor set (charter only). */
   readonly phases: readonly ChainPhase[];
 }
 
-/** The overall parse record — the head, the table sections and the chain root. */
+/** The charter parse record — the head, the table sections and the chain root. */
 export interface CharterParsed {
   readonly docType: "charter";
   /** The typed head, or null when parsed without one. */
@@ -299,7 +299,7 @@ export abstract class DocParser<P extends ParsedDoc> {
 }
 
 /**
- * OverallParser — the charter: the table sections and the chain's anchor set.
+ * CharterParser — the charter: the table sections and the chain's anchor set.
  */
 export class CharterParser extends DocParser<CharterParsed> {
   readonly docTypeName = "charter" as const;

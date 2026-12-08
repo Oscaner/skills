@@ -78,7 +78,7 @@ A present-tense description of the tree as it stands is refused in a spec and in
 
 ### Program conformance — the phase sits inside its charter's row
 
-A phase is not judged on its own. Judge it against its parent charter at `INPUT_OVERALL` — the overall its `program:` names: the phase must sit inside the row the charter's Phase inventory registered for it, and a phase that reaches beyond that row is a completeness finding. The same defect reads from the other side when no row registers the phase at all, and it is stated as that missing row rather than as an over-reach. Binds to: `advance face`, `resolution check`.
+A phase is not judged on its own. Judge it against its parent charter at `INPUT_OVERALL` — the charter its `program:` names: the phase must sit inside the row the charter's Phase inventory registered for it, and a phase that reaches beyond that row is a completeness finding. The same defect reads from the other side when no row registers the phase at all, and it is stated as that missing row rather than as an over-reach. Binds to: `advance face`, `resolution check`.
 
 ### Closed waves are history
 

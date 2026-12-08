@@ -1,12 +1,14 @@
 # P56 · 评审轮次的归因（23 轮 / 161 findings）
 
-> 对象：P56 规格线 14 轮评审 + 计划线 9 轮评审，共 **161 条 findings**（spec 92 · plan 69 · blocker 55）。
+> 对象：P56 两条评审线的全部 findings。**本记录不写死一个总数** —— 账本是活的，写下来的数一定会过期；
+> 复算：`python3 -c "import json,glob;print(sum(len(json.load(open(f)).get('findings',[])) for f in glob.glob('.kairos/cdd/2026-12-07-engine-doc-tooling-p56-design/*-review-*.json')))"`。
+> 撰写时（本轮之前）是 161 条；写作面这一节落笔时的读数见下文的复算命令。
 > 问题：**能否靠调整 `packages/kairos/skills/**` 的措辞减少轮次**。
 > 载体：`.kairos/cdd/2026-12-07-engine-doc-tooling-p56-design/*-review-*.json`（本地账本，不随仓库发布）。
 
 ## 决定性读数
 
-**161 / 161 条 findings 的证据（`evidence.repro`）都是一条 shell 命令。**
+**每一条 finding 的证据（`evidence.repro`）都是一条 shell 命令** —— 撰写时 161/161，此后新增的每一轮也是。
 
 | 证据形态 | 条数 |
 | --- | --- |

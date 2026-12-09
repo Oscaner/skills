@@ -32,13 +32,15 @@
 //      one; the engine owns that set (`surface/index.ts` derives it from the gate's
 //      closed row vocabulary), so the shipped roster is pinned against it row for row
 //      rather than against a typed copy.
-//   ⑳ design-flow refusal name + the two discipline sentences — the design flow's refusal
-//      is ONE name repeated at five sites (`explore-context`'s reported kind · the `mode?`
-//      edge label · `mode?`'s third `Exit` branch · the blocking terminal's label · the
-//      `Failure Modes` behavior column), so a fifth spelling reddens here; the product
-//      sentence stands on `I1` and the position sentence in the preamble, and the four
-//      borrowed loop sentences plus the retired `Do` opening phrase are absent outright,
-//      because this flow's own session dispatches no round.
+//   ⑳ design-flow refusal name + the ledger failure face + the two discipline sentences —
+//      the design flow's refusal is ONE name repeated at five sites (`explore-context`'s
+//      reported kind · the `mode?` edge label · `mode?`'s third `Exit` branch · the blocking
+//      terminal's label · the `Failure Modes` behavior column), so a fifth spelling reddens
+//      here; the ledger failure face is ONE token at its two posts (`explore-context`'s `Fail`
+//      and the `Failure Modes` behavior column) with the withdrawn `missing request` branch
+//      absent; the product sentence stands on `I1` and the position sentence in the preamble,
+//      and the four borrowed loop sentences plus the retired `Do` opening phrase are absent
+//      outright, because this flow's own session dispatches no round.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -319,6 +321,32 @@ const tokenAt = (window: string, pattern: RegExp, site: string): string => {
   return match?.[1] ?? "";
 };
 
+/** The `## Failure Modes` row whose `behavior` cell carries a backticked token — the row a
+ *  refusal's behavior and recovery action live in. `null` when no row carries the token, so a
+ *  blocked token the table never explains reddens on its own name. */
+const failureRowOf = (
+  text: string,
+  token: string,
+): { failure: string; behavior: string; reason: string } | null => {
+  for (const match of sectionOf(text, "Failure Modes").matchAll(
+    /^\|([^|\n]+)\|([^|\n]+)\|([^|\n]+)\|\s*$/gm,
+  )) {
+    const row = {
+      failure: match[1]!.trim(),
+      behavior: match[2]!.trim(),
+      reason: match[3]!.trim(),
+    };
+    if (row.behavior.includes(`\`${token}\``)) return row;
+  }
+  return null;
+};
+
+/** The value-clause shape a `none` reading takes (`` `none`, when … `` / `` `none` — … ``).
+ *  The arm judges the blocking row's `behavior` CELL for this shape, never the row: that row's
+ *  `reason` cell legitimately explains why `none` must not be reported, so a row-level reading
+ *  would be permanently red on compliant bytes. */
+const NONE_VALUE_CLAUSE = /`none`\s*[,—]/;
+
 /** The five sites one refusal name must agree on, each with the window it is read from and
  *  the pattern that isolates its own copy. Two of them share the digraph's blocking line
  *  (the edge label and the terminal's label) — which is why a site is its own window and
@@ -377,7 +405,7 @@ const RETIRED_LOOP_TOKENS: readonly string[] = [
  *  phrase that named it as the gate's whole question is gone with it. */
 const RETIRED_OWNERSHIP_PHRASE = "Judge OWNERSHIP";
 
-test("⑳ cdd-design names its refusal at all five sites and keeps the two discipline sentences at their posts", () => {
+test("⑳ cdd-design names its refusal at all five sites, keeps its ledger failure face at one token, and keeps the two discipline sentences at their posts", () => {
   const text = readFileSync(path.join(SKILLS_DIR, "cdd-design", "SKILL.md"), "utf8");
 
   // ① One refusal name, five sites, byte-identical — a fifth spelling would be a second
@@ -427,5 +455,42 @@ test("⑳ cdd-design names its refusal at all five sites and keeps the two disci
   expect(
     text.includes(RETIRED_OWNERSHIP_PHRASE),
     "cdd-design/SKILL.md carries the retired ownership opening phrase — ownership is one branch of the routing-mode gate, never its whole question",
+  ).toBe(false);
+
+  // ④ The ledger failure face is ONE token at its two posts: `charter-ledger-unreadable` reads
+  //    byte-identically in `explore-context`'s `Fail` and in the `Failure Modes` `behavior`
+  //    column. The withdrawn `missing request` branch is absent — the request is always in
+  //    hand, so a second blocked token here had no scenario and no row to explain it. The
+  //    blocking row's `behavior` cell carries no `none` value clause: `none` is a verdict of
+  //    the exit, never a reading of the row that must not produce it.
+  const exploreFail = nodeSectionOf(sectionOf(text, "Node Definitions"), "explore-context").match(
+    /- \*\*Fail\*\*:([\s\S]*)/,
+  )?.[1];
+  expect(exploreFail, "cdd-design carries no `explore-context` `Fail` bullet").toBeTruthy();
+  const ledgerToken = tokenAt(
+    exploreFail ?? "",
+    /BLOCKED \(`([^`]+)`\)/,
+    "`explore-context`'s `Fail` branch",
+  );
+  const ledgerRow = failureRowOf(text, ledgerToken);
+  expect(
+    ledgerRow,
+    `cdd-design's \`Failure Modes\` table carries no row whose behavior cell names \`${ledgerToken}\` — a blocked token the table never explains leaves the operator with no declared recovery action`,
+  ).toBeTruthy();
+  expect(
+    tokenAt(
+      ledgerRow?.behavior ?? "",
+      /BLOCKED \(`([^`]+)`\)/,
+      "the ledger `Failure Modes` behavior column",
+    ),
+    `cdd-design's ledger failure token drifted: \`explore-context\`'s \`Fail\` reads \`${ledgerToken}\` while the \`Failure Modes\` behavior column reads another name — one token, two posts`,
+  ).toBe(ledgerToken);
+  expect(
+    text.includes("missing request"),
+    "cdd-design/SKILL.md names a `missing request` block — the request is always in hand, so that branch had neither a scenario nor a `Failure Modes` row",
+  ).toBe(false);
+  expect(
+    NONE_VALUE_CLAUSE.test(ledgerRow?.behavior ?? ""),
+    "the ledger blocking row's `behavior` cell carries a `none` value clause — that cell states the stop and the recovery action; `none` is a verdict of the exit, defined there and never in the row that must not produce it",
   ).toBe(false);
 });

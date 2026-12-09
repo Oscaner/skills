@@ -32,6 +32,13 @@
 //      one; the engine owns that set (`surface/index.ts` derives it from the gate's
 //      closed row vocabulary), so the shipped roster is pinned against it row for row
 //      rather than against a typed copy.
+//   ⑳ design-flow refusal name + the two discipline sentences — the design flow's refusal
+//      is ONE name repeated at five sites (`explore-context`'s reported kind · the `mode?`
+//      edge label · `mode?`'s third `Exit` branch · the blocking terminal's label · the
+//      `Failure Modes` behavior column), so a fifth spelling reddens here; the product
+//      sentence stands on `I1` and the position sentence in the preamble, and the four
+//      borrowed loop sentences plus the retired `Do` opening phrase are absent outright,
+//      because this flow's own session dispatches no round.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -281,4 +288,144 @@ test("⑲ cdd-dev spells every row the CDD_BLOCKED channel carries, and no row i
     [...roster].sort(),
     "cdd-dev/SKILL.md's `CDD_BLOCKED_GATES` roster drifted from the engine's channel rows — the instruction must name every row the channel carries, and no row it does not",
   ).toEqual([...CDD_BLOCKED_GATES].sort());
+});
+
+/** The body of one `## <heading>` section, up to the next `## ` heading — empty when the
+ *  heading is absent, so a renamed section reddens the arm instead of throwing. */
+const sectionOf = (text: string, heading: string): string => {
+  const marker = `\n## ${heading}\n`;
+  const start = text.indexOf(marker);
+  if (start < 0) return "";
+  const body = text.slice(start + marker.length);
+  const next = body.indexOf("\n## ");
+  return next < 0 ? body : body.slice(0, next);
+};
+
+/** The body of one `### `<node>`` node definition, up to the next `### ` heading. */
+const nodeSectionOf = (section: string, node: string): string => {
+  const marker = `\n### \`${node}\``;
+  const start = section.indexOf(marker);
+  if (start < 0) return "";
+  const body = section.slice(start + 1);
+  const next = body.indexOf("\n### ");
+  return next < 0 ? body : body.slice(0, next);
+};
+
+/** The one token a site yields. Each site reads its own window, so a site that stops
+ *  yielding names itself instead of blaming a neighbour. */
+const tokenAt = (window: string, pattern: RegExp, site: string): string => {
+  const match = window.match(pattern);
+  expect(match, `${site} yielded no token — the site's window no longer carries it`).toBeTruthy();
+  return match?.[1] ?? "";
+};
+
+/** The five sites one refusal name must agree on, each with the window it is read from and
+ *  the pattern that isolates its own copy. Two of them share the digraph's blocking line
+ *  (the edge label and the terminal's label) — which is why a site is its own window and
+ *  never the line: five readings, five bytes, so one edited site moves one reading. */
+const REFUSAL_TOKEN_SITES: readonly {
+  site: string;
+  read: (text: string) => string;
+  pattern: RegExp;
+}[] = [
+  {
+    site: "`explore-context`'s reported request kind",
+    read: (text) => nodeSectionOf(sectionOf(text, "Node Definitions"), "explore-context"),
+    pattern: /or `([a-z][a-z-]+)`, the complement/,
+  },
+  {
+    site: "the `mode?` outgoing edge label",
+    read: (text) => sectionOf(text, "Flow Digraph"),
+    pattern: /\n {2}M -->\|([^|]+)\| B\(\(/,
+  },
+  {
+    site: "the blocking terminal's label",
+    read: (text) => sectionOf(text, "Flow Digraph"),
+    pattern: /\bB\(\(BLOCKED: ([^)]+)\)\)/,
+  },
+  {
+    site: "`mode?`'s third `Exit` branch",
+    read: (text) => nodeSectionOf(sectionOf(text, "Node Definitions"), "mode?"),
+    pattern: /request kind `([a-z][a-z-]+)` → `BLOCKED: /,
+  },
+  {
+    site: "the `Failure Modes` behavior column",
+    read: (text) => sectionOf(text, "Failure Modes"),
+    pattern: /BLOCKED \(`([^`]+)`\) — name the request kind/,
+  },
+];
+
+/** `I1`'s product sentence — this flow's boundary stated as the artefact it hands over. */
+const PRODUCT_SENTENCE = /this flow's only artefact is a verdict/;
+
+/** The preamble's position-discipline sentence — where a node that reported nothing leaves
+ *  the flow. The preamble is everything before the digraph, the window a reader meets first. */
+const POSITION_DISCIPLINE_SENTENCE =
+  /the flow's position is the last node whose verdict was reported/;
+
+/** The four borrowed loop sentences retired from the preamble's `Round rhythm` cluster, each
+ *  read as its own characteristic fragment: the design flow dispatches no round and enters no
+ *  review, so every one of them described a window this flow's own session never enters. */
+const RETIRED_LOOP_TOKENS: readonly string[] = [
+  "one review pass per dispatch",
+  "a fix round re-enters the review while the route is not done",
+  "clean before entering review",
+  "writes no tree during dispatch",
+];
+
+/** The retired `Do` opening phrase: ownership became one branch of a routing-mode gate, so the
+ *  phrase that named it as the gate's whole question is gone with it. */
+const RETIRED_OWNERSHIP_PHRASE = "Judge OWNERSHIP";
+
+test("⑳ cdd-design names its refusal at all five sites and keeps the two discipline sentences at their posts", () => {
+  const text = readFileSync(path.join(SKILLS_DIR, "cdd-design", "SKILL.md"), "utf8");
+
+  // ① One refusal name, five sites, byte-identical — a fifth spelling would be a second
+  //    wording of one decision, and the flow must carry exactly one.
+  const readings = REFUSAL_TOKEN_SITES.map(({ site, read, pattern }) => ({
+    site,
+    token: tokenAt(read(text), pattern, site),
+  }));
+  const [lead, ...rest] = readings;
+  expect(
+    lead?.token,
+    "no site yields the refusal name — all five windows came back empty",
+  ).toBeTruthy();
+  for (const reading of rest) {
+    expect(
+      reading.token,
+      `cdd-design's refusal name drifted: ${reading.site} reads \`${reading.token}\` while ${lead?.site} reads \`${lead?.token}\` — one name, five references`,
+    ).toBe(lead?.token);
+  }
+
+  // ② The two discipline sentences stand at their own posts: the product sentence on `I1`
+  //    (what this flow hands over) and the position sentence in the preamble (where a node
+  //    that reported no verdict leaves the flow).
+  const productBody = invariantRowsOf(text).get("I1");
+  expect(
+    productBody,
+    "cdd-design carries no I1 row — the product sentence has no post to stand on",
+  ).toBeTruthy();
+  expect(
+    PRODUCT_SENTENCE.test(productBody ?? ""),
+    "I1 carries no product sentence — the boundary is stated as this flow's own artefact, not as a list of bans",
+  ).toBe(true);
+  const preamble = text.slice(0, text.indexOf("\n## Flow Digraph"));
+  expect(
+    POSITION_DISCIPLINE_SENTENCE.test(preamble),
+    "the preamble carries no position-discipline sentence — a node that reported no verdict is re-entered, and that sentence lives once, before the digraph",
+  ).toBe(true);
+
+  // ③ The retirement is total: each retired sentence is absent from the whole file, read one
+  //    by one so a single restored sentence reddens on its own name.
+  for (const token of RETIRED_LOOP_TOKENS) {
+    expect(
+      text.includes(token),
+      `cdd-design/SKILL.md carries \`${token}\` — this flow dispatches no round, so the sentence describes a window its own session never enters`,
+    ).toBe(false);
+  }
+  expect(
+    text.includes(RETIRED_OWNERSHIP_PHRASE),
+    "cdd-design/SKILL.md carries the retired ownership opening phrase — ownership is one branch of the routing-mode gate, never its whole question",
+  ).toBe(false);
 });

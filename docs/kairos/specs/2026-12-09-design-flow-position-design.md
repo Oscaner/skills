@@ -100,7 +100,9 @@ PY
 
 **退场范围逐句写死。** `cdd-design` 前置段里 `Round rhythm` 那一簇四句各退一次，不留半句：`one review pass per dispatch` · `a fix round re-enters the review while the route is not done` · `ensure the working tree is clean before entering review` · `the orchestrator writes no tree during dispatch`。退场只动 `Round rhythm` 这一簇：该段其余各项（`Invocation discipline` · `Dispatch boundary` · `Failure face`）一字不动，D3 的 `Position discipline` 在同一段末尾另起一项；括号说明随它宿主的那一句一起走，不留下指代被删句子的残句。
 
-**为什么整簇退场。** 这条 flow 不派发任何 round —— 不派发 implement、不派发 review、也不派发 fix。review / fix 的节奏属于它委派的 writer flows，本 flow 不叙述它。四句描述的是同一个它永远进不去的窗口；只删其中一句，另外三句继续把「字节在位、义务为零」留在消费面上。
+**为什么整簇退场。** 这四句描述的是**本 flow 自己的会话**永远进不去的窗口 —— 它的会话不派发任何 round，也不进入 review。review / fix 的节奏属于它委派的 writer flows。只删其中一句，另外三句继续把「字节在位、义务为零」留在消费面上。
+
+**`## Invariants` 的 I2 与 I4 不被这条前提波及。** `packages/kairos/skills/cdd-design/SKILL.md` 的 `## Invariants` 里，I2（fix 派发与提交纪律）与 I4（飞行中的回填）**不随这条前提退场**：它们管的是本 flow 委派的 writer flows 已经开着的 round —— 一份被拒绝的 fix、一次回填撞进的 dirty 树，都属于被委派的那半边，不属于本 flow 自己的步骤序。退场的判据是「描述本 flow 自己的步骤序」，不是「提到 review 或 dispatch」。
 
 **派生的范围同样是两份。** `packages/kairos/tests/review-loop-clean-tree.test.ts` 的手写四名列表与 `packages/kairos/tests/status-routing-convergence.test.ts` 的 `CARRIERS` 同批改为从 `SKILL_ANATOMY.skills.registry` 派生 —— 同一个 roster 读取、同一个 `family === "loop"` 谓词。两份文件读的是同一个事实（谁是 loop 家族），只是各自守不同的字节：前者守 clean-tree 义务在每个成员文件上的出现次数，后者守收敛措辞的缺席读数；因此它们共用派生，各自保留自己的断言，不留「一处派生、一处手写」的状态。文件头与测试标题随之改口，不再出现成员计数；`cdd-design` 由此退出扫描面，它的树写入禁令由 `I1`（D2）以自己的语言承担。
 
@@ -108,9 +110,9 @@ PY
 
 ### D6 — 破坏性动作族获得一条缺席读数
 
-`packages/kairos/tests/recovery-wording.test.ts` 的 `RECOVERY_HOOK_BANS` 表**新增四行**，扩到事件的动作族：`rm -rf` · `git reset --hard` · `git push --force`（含 `-f`）· `git clean -f*`；新增四行各写一条「为什么它毁掉工作树」。既有三行按其真正的不变式保留，不改写 —— `pgrep` 属「不是恢复步骤」、`git stash` 属「第二真相、不是销毁」、`checkout --` 属「销毁」。测试标题改为成员中性的形态（不再逐项枚举），文件头的 ① 说明随之改成成员中性的形态：这张表守的是**会毁掉工作树的词，以及会制造第二真相的词**，不声称三行同质。
+`packages/kairos/tests/recovery-wording.test.ts` 的 `RECOVERY_HOOK_BANS` 表**新增四行**，扩到事件的动作族：`rm -rf` · `git reset --hard` · `git push --force`（含 `-f`）· `git clean -f*`；新增四行各写一条「为什么它毁掉工作树」。既有三行按其真正的不变式保留，不改写 —— `pgrep` 属「不是恢复步骤」、`git stash` 属「第二真相、不是销毁」、`checkout --` 属「销毁」。测试标题改为成员中性的形态（不再逐项枚举），文件头的 ① 说明随之覆盖整张表：这张表守的是**不是恢复步骤、会制造第二真相、或会毁掉工作树**的词 —— 三条判据在表里各有一行先例，头部不声称这些行同质。
 
-**为什么并入而不是新建**：那张表就是这套机制的家 —— 它已经在判消费面上不出现毁掉工作树、或制造第二真相的词（`pgrep` · `git stash` · `checkout --` 各守其中一条）。新建文件等于给同一类禁令开第二套房。
+**为什么并入而不是新建**：那张表就是这套机制的家 —— 它已经在判消费面上不出现不是恢复步骤、会制造第二真相、或会毁掉工作树的词（`git stash` 属「第二真相」、`checkout --` 属「销毁」）。新建文件等于给同一类禁令开第二套房。
 
 ## Acceptance
 
@@ -123,7 +125,7 @@ PY
 缝全部落在既有文件里：
 
 - **`packages/kairos/tests/skill-anatomy.test.ts`** —— digraph 形状、决策边标签、增长边界（既有臂，本相位不新增代码）
-- **`packages/kairos/tests/skill-surface-consistency.test.ts`** —— 新增一条外部比较臂（第 ⑳ 条）：拒绝的**同一个名字**在五个面上逐字节一致，两句话在各自位置在位
+- **`packages/kairos/tests/skill-surface-consistency.test.ts`** —— 新增一条外部比较臂（第 ⑳ 条），三项断言同住一处：① 拒绝的名字在**五处**逐字节一致；② 产物句与位置纪律句在各自位置在位；③ 退场簇的**四个 token** 在 `packages/kairos/skills/cdd-design/SKILL.md` 内各零命中
 - **`packages/kairos/tests/review-loop-clean-tree.test.ts`** —— `CARRIERS` 的派生、成员读数与源形臂
 - **`packages/kairos/tests/status-routing-convergence.test.ts`** —— 同一份 `CARRIERS` 派生（与上一条同一个 roster 读取、同一个 `family` 谓词）；新增源形臂的一行 —— 同一段源形判法读两处绑定；该文件没有逐文件出现次数的断言，故值臂只读 `review-loop-clean-tree.test.ts`
 - **`packages/kairos/tests/recovery-wording.test.ts`** —— 破坏性动作族的缺席读数
@@ -172,3 +174,4 @@ PY
 | v0.1 | 2026-12-09 | 初稿：D1–D6（种类轴 · 产物式 `I1` · 位置纪律 · 失败行 · `CARRIERS` 派生 · 动作族缺席读数）与 A1–A7 | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-09 | 评审轮 1 的九条 findings 全数采纳：D1 种类轴改为两成员补集与单一拒绝 token `not-a-design-request`（A1 出边标签去前缀 · A2 改为四处一致 · Constraints 1/2 同批改口）· `I1` 补回「在 writer 接手之前」的限定词并保留 code · `Round rhythm` 整簇四句退场（A3 零读数覆盖三个 token）· A3 的产物针与 D2 正文逐字节对齐 · A4 改为值臂加源形臂 · D4 阻断行补恢复动作 · D6 收窄为新增四行（既有三行按各自不变式保留）· `status-routing-convergence.test.ts` 的 `CARRIERS` 与 `review-loop-clean-tree.test.ts` 同批派生 · 约束 3 收窄为「不新增判定节点」 | cdd-docs-fix 轮 1 |
 | v0.3 | 2026-12-09 | 评审轮 2 的五条 findings 全数采纳：D1 补写 `mode?` 的 `Exit` 的三条出边（第三支即拒绝 token，故站点四处改五处，A2 · 缝清单 · Constraints 1/2 同批改口）· D1 的 `归属候选` 随种类收敛（非设计请求报 `none`，归属判定不进行）· A3 零读数覆盖退场簇的四个 token 并与 D5 同源 · A4 源形面覆盖两处 `CARRIERS` 绑定、值臂仍只读前者、缝清单同批改口 · D5 退场范围收成「只删 `Round rhythm` 一簇，其余一字不动」 | cdd-docs-fix 轮 2 |
+| v0.4 | 2026-12-09 | 评审轮 3 的三条 warn 全数采纳：D6 文件头的 ① 说明改为覆盖整张表的三分支不变式（不是恢复步骤 · 第二真相 · 毁掉工作树），`pgrep` 移出销毁类枚举 · D5 的前提收窄到「本 flow 自己的会话」，并补上 I2 / I4 按类不随前提退场的豁免句 · `## Acceptance` 的 ⑳ 缝行写全三项断言（五处一致 · 两句在位 · 四个 token 零命中） | cdd-docs-fix 轮 3 |

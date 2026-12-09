@@ -171,7 +171,7 @@
       "id": "kairos",
       "type": "backend",
       "label": "kairos plugin",
-      "sublabel": "the `cdd-*` skill family",
+      "sublabel": "author · review · repair — one home each",
       "tag": "flow layer",
       "pos": [
         500,
@@ -463,7 +463,7 @@
       "id": "kairos-upstream",
       "from": "kairos",
       "to": "upstream",
-      "label": "imports",
+      "label": "grilling · pr",
       "variant": "dashed"
     },
     {
@@ -555,6 +555,13 @@
       "label": "PR validate",
       "fromSide": "left",
       "toSide": "right"
+    },
+    {
+      "id": "engine-upstream",
+      "from": "engine",
+      "to": "upstream",
+      "label": "dispatch · code faces",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -593,7 +600,8 @@
         "Review findings carry blocker / warn; any blocker routes to fix and a re-review, a one-way hop",
         "A fix that leaves warn only closes as REVIEW_FIX without a re-review; zero findings closes outright",
         "The next: line is the only continuation — a BLOCKED or TIMEOUT round carries none",
-        "A plan revision reopens a closed branch line, so a re-review judges the plan the branch review actually bound"
+        "A plan revision reopens a closed branch line, so a re-review judges the plan the branch review actually bound",
+        "Author, review and repair are one face each; the repair program is reached by a pointer, so the band keeps what the round's close judges and the procedure keeps what the round reasons"
       ]
     },
     {

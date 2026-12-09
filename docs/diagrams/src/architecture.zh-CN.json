@@ -171,7 +171,7 @@
       "id": "kairos",
       "type": "backend",
       "label": "kairos 插件",
-      "sublabel": "`cdd-*` 技能家族",
+      "sublabel": "作者 · 评审 · 修复 —— 各有一个家",
       "tag": "流程层",
       "pos": [
         500,
@@ -463,7 +463,7 @@
       "id": "kairos-upstream",
       "from": "kairos",
       "to": "upstream",
-      "label": "引入",
+      "label": "grilling · pr",
       "variant": "dashed"
     },
     {
@@ -555,6 +555,13 @@
       "label": "PR 校验",
       "fromSide": "left",
       "toSide": "right"
+    },
+    {
+      "id": "engine-upstream",
+      "from": "engine",
+      "to": "upstream",
+      "label": "派发 · 代码面",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -593,7 +600,8 @@
         "评审发现带 blocker / warn；任何 blocker 都进入 fix 并重新评审，单向一跳",
         "仅剩 warn 的修复以 REVIEW_FIX 收口，不再重新评审；零发现直接关闭",
         "next: 行是唯一的延续——BLOCKED 或 TIMEOUT 的轮次不带 next:",
-        "计划修订会重开已关闭的分支线，于是重新评审判定的是分支评审真正绑定过的那份计划"
+        "计划修订会重开已关闭的分支线，于是重新评审判定的是分支评审真正绑定过的那份计划",
+        "作者、评审、修复各是一面；修复那套程序靠指针抵达——带里留「关轮时会判的」，程序里留「轮里要想的」"
       ]
     },
     {

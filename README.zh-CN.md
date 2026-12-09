@@ -53,7 +53,7 @@
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-docs-review` 是被派发的，而不在链条上：每一种文档面——phase-spec、single-spec、plan、charter——都按引擎的 `TargetType` 派发行解析到它，于是一套程序评审链条产出的 spec、计划与 charter。
+`cdd-docs-review` 与 `cdd-docs-fix` 各自有一套程序，都不在链条上。前者判：每一种文档面——phase-spec、single-spec、plan、charter——都按引擎的 `TargetType` 派发行解析到它，于是一套程序评审链条产出的 spec、计划与 charter。后者修，靠**指针**抵达——引擎的 `docs-fix` 派发带与 `cdd-dev` 的 next-loop 枢纽都点名它，因为替文档贴字节的那只手有时是派发轮、有时是编排者，而两只手必须读到同一套程序。
 
 ### 一轮如何被判定
 
@@ -113,11 +113,26 @@ package.json#oscaner → pnpm run emit → marketplace/source.json
                                     → .github/ISSUE_TEMPLATE/
 ```
 
+
 架构与开发者/引擎旅程以双语、经校验的图表维护——打开[图表入口](docs/diagrams/index.html)，在页头切换语言：
 
 - [Architecture (EN)](docs/diagrams/architecture.en.html) · [架构（中文）](docs/diagrams/architecture.zh-CN.html)
 - [Developer & engine journey (EN)](docs/diagrams/journey.en.html) · [开发者与引擎旅程（中文）](docs/diagrams/journey.zh-CN.html)
 - [NEXT-loop & round judgment (EN)](docs/diagrams/next-loop.en.html) · [NEXT 循环与轮次判定（中文）](docs/diagrams/next-loop.zh-CN.html)
+
+### 方法论从哪来
+
+代码面不写在本仓。`packages/cdd-engine/src/env/process/host.ts#DISPATCH` 把它们交给 **mattpocock-skills**，由各宿主自己的包管理器安装 —— `claude plugin marketplace add mattpocock/skills`，再 `plugin install mattpocock-skills@mattpocock`；或 `pi install git:github.com/mattpocock/skills` —— **从不 vendor 进本仓**。
+
+| 面 | 交给 |
+|---|---|
+| `implement` | `mattpocock-skills:implement` |
+| `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
+| `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
+
+文档面不交出去。它们的评审解析到 `kairos:cdd-docs-review`，而它们的 **`fix` 答 `none`** —— 一条派发引用也没有，因为信号已经在手上：那是一道结构门印出的一行，不是一个失败的测试。这个 `none` 正是文档修复程序为什么长成一个靠指针抵达的技能：没有派发位，一轮的带就是唯一的文本，而编排者自己贴文档字节时，带从不到它手上。
+
+两个编排器直接引用它，而不走派发行 —— `cdd-design` 在设计前沿之前打开 `/mattpocock-skills:grilling`，`cdd-close` 用 `/mattpocock-skills:pr` 写 PR 描述。这些名字全部在 `REF_KEYS` 里，那是派发前置 `skill-ref` 站解析的门：表里没有的键，既派不出去，也点不了名。
 
 ## 文档
 

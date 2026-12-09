@@ -68,12 +68,16 @@ const RECOVERY_HOOK_BANS: readonly RecoveryHookBan[] = [
       "git reset --hard — discards every uncommitted change, and a dirty tree is exactly what it destroys",
   },
   {
-    pattern: /(?:^|\s)git push\s+(?:--force|-f)\b/,
+    // Anchored on `\b`, never on `(?:^|\s)`: the consumer face writes inline commands
+    // backtick-quoted, so a start-or-whitespace anchor lets `` `git push --force` `` through — a
+    // gate that only sees the bare command is the bypass for the very family it judges.
+    pattern: /\bgit push\s+(?:--force|-f)\b/,
     reason:
       "git push --force — overwrites the shared branch and destroys commits that are not yours to drop",
   },
   {
-    pattern: /(?:^|\s)git clean\s+-f/,
+    // Same anchor, same reason — `git clean` is written backtick-quoted just as often.
+    pattern: /\bgit clean\s+-f/,
     reason: "git clean -f — deletes untracked files, the work no commit ever captured",
   },
 ];
@@ -87,6 +91,8 @@ const DESTRUCTIVE_FIXTURES = [
   "git reset --hard",
   "rm -rf .",
   "git clean -fd",
+  "`git push --force`",
+  "`git clean -fd`",
 ];
 
 test("① no SKILL.md carries a banned recovery shortcut", () => {

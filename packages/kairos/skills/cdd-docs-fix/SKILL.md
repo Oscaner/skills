@@ -1,6 +1,6 @@
 ---
 name: cdd-docs-fix
-description: Repairs one CDD document from the findings a dispatched round carried and the rulings that came with them. Verifies each finding before editing, applies it to the judged document as the class it names rather than the instance it cites, sweeps every place that pointed at what changed, and records one disposition per finding. One-pass procedure, no self-loop — the document face's repair program, and the one home both a round with a code write surface and the orchestrator's hand read.
+description: Repairs one CDD document from the findings a dispatched round carried and the rulings that came with them. Verifies each finding before editing, applies it to the judged document as the class it names rather than the instance it cites, sweeps every place that pointed at what changed, and records one disposition per finding. One-pass procedure, no self-loop — the document face's repair program, and the one home both a round with a document write surface and the orchestrator's hand read.
 ---
 
 # Kairos CDD-Docs-Fix

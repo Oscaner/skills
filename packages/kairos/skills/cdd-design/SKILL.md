@@ -34,10 +34,10 @@ flowchart TD
 
 ### `explore-context`
 
-- **Do**: Explore project context — mode is not settled yet, so the exploration has to surface both sides of the ownership judgment: the request's own material and the program ledger it is judged against
+- **Do**: Explore project context — mode is not settled yet, so the exploration has to surface both sides of the ownership judgment: the request's own material and the program ledger it is judged against. The request kind is read off the request itself, never off the ledger — the ledger feeds the ownership candidate only — so an unreadable ledger never leaves the kind unreported, and a `not-a-design-request` request reads no ledger at all
 - **Read**: whatever the task needs — e.g. project files, docs, git log, and the program ledger the ownership gate judges against (each registered charter's scope + Phase inventory)
-- **Exit**: Exploration complete → `mode?`. The exit reports four named facts — request kind · ledger source · ownership candidate · next node. The kind named there is one of two members: `design`, whose product is a document, or `not-a-design-request`, the complement — every request that asks for anything else. When the kind is not `design`, that cell is `none` and the ownership judgment does not run
-- **Fail**: Context read fails → report + fail-open
+- **Exit**: Exploration complete → `mode?`. The exit reports four named facts — request kind · ledger source · ownership candidate · next node. The kind named there is one of two members: `design`, whose product is a document, or `not-a-design-request`, the complement — every request that asks for anything else. When the kind is not `design`, the ownership candidate cell is `none` and the ownership judgment does not run. The ownership candidate takes one of three values: a registered program's `slug`, when that program's charter scope covers the request; `none`, when no registered program covers it; or unreported — never `none` — when the ledger could not be read, which leaves through `Fail` and not through this exit
+- **Fail**: Two blocked branches and one fail-open — the request itself unreadable → BLOCKED (`missing request`); the ledger, or a registered charter's Phase inventory, unreadable while an ownership verdict is needed → BLOCKED (`charter-ledger-unreadable`), naming the path that could not be read. A non-critical exploratory read that fails is reported and the node continues, because no fact this node reports depends on it. A `not-a-design-request` request enters neither blocked branch — it reads no ledger and needs no ownership verdict — so `mode?` refuses it by its own token
 
 ### `mode?`
 
@@ -116,6 +116,7 @@ flowchart TD
 | failure | behavior | reason |
 |---|---|---|
 | Request is execution-only | BLOCKED (`not-a-design-request`) — name the request kind, hand the request back to the implementation lanes or the user, and stop | The design gate owns no destructive execution |
+| Ledger unreadable while an ownership verdict is needed | BLOCKED (`charter-ledger-unreadable`) — name the path that could not be read and stop | An unreadable ledger would otherwise be reported as `none`, which is the verdict "no registered program owns this" |
 | Grilling plugin missing | BLOCKED (install mattpocock-skills — see the kairos README's installation table) | Block policy: no degradation |
 | Phase inventory missing / unparseable | BLOCKED (charter-sync-failed) | Registration gate cannot run |
 | Registering with predecessor Design spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |

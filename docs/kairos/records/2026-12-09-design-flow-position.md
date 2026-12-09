@@ -262,7 +262,7 @@ $ sed -n '/^### 成员表$/,/^### 两条计数$/p' docs/kairos/records/2026-12-0
 | # | 规格里的成员 | 理由 |
 | --- | --- | --- |
 | R3-2 | 二次注入语义 | **已由别处读数覆盖**：位置纪律那一句的 `a node the flow passed without reporting is re-entered` 就是这条语义，R3-1 的读数即它的读数 |
-| R5-6 | 两份测试各自保留自己的断言 | **非改动**：写面只碰两处 `CARRIERS` 绑定与两处文件头，两份的断言不在这条写面上，原样保留 |
+| R5-6 | 两份测试各自保留自己的断言 | **已由别处读数覆盖**：这条规则的两半都在 A4 上读 —— 「共用派生」由源形臂 ① ② 判（两处 `CARRIERS` 绑定都引用 roster 与 `family` 谓词）；「各自保留自己的断言」由值臂连同配套读数判 —— `review-loop-clean-tree.test.ts` 的成员读数与逐文件出现次数只在它自己身上，`status-routing-convergence.test.ts` 的 `FORBIDDEN` / `REQUIRED` 两组逐字保留（本波在那份文件上只动了 `CARRIERS` 与文件头）。A4 的读数即它的读数 |
 | R8-1 | 否决：七段 invocation contract | **非改动**：被否决的方案没有要落地的字节，红臂就是「没建它」 |
 | R8-2 | 否决：新增判定节点 `request-kind?` | **非改动**，同上 |
 | R8-3 | 否决：全家族统一一句绝对禁令 | **非改动**，同上 |

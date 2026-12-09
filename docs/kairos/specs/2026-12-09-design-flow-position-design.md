@@ -15,7 +15,7 @@ issues: '#642'
 
 **为什么现有的禁令挡不住。** `packages/kairos/skills/cdd-design/SKILL.md` 的前置段确实带着 *the orchestrator writes no tree during dispatch*，但设计 flow **自己不派发任何 round**：它不派发 implement，不派发 review，也不派发 fix。这句话描述的是一个这条 flow 永远进不去的窗口，字节在位、义务为零。
 
-**这句是借来的，树上有读数可证。** `cdd-design` 的家族在三处是 `onepass`（`packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ROSTER` 的 `family` 字段 · 同一文件的 `wording` 面 *cdd-design is a forked-routing one-pass flow* · `packages/kairos/tests/status-routing-convergence.test.ts` 的注释 *no NEXT-LOOP hub*），而 `packages/kairos/tests/review-loop-clean-tree.test.ts` 的 `CARRIERS` 把它列为 loop 家族成员，并逐文件强制它携带 `ensure the working tree is clean before entering review` 这一句，文件头写 *the four loop-chain*。一个事实两处陈述，其中一处是错的 —— 而错的那一处正是事件里失效的那一句。
+**这句是借来的，树上有读数可证。** `cdd-design` 的家族在三处是 `onepass`（`packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ROSTER` 的 `family` 字段 · 同一文件的 `wording` 面 *cdd-design is a forked-routing one-pass flow* · `packages/kairos/tests/status-routing-convergence.test.ts` 的注释 *no NEXT-LOOP hub*），而 `packages/kairos/tests/review-loop-clean-tree.test.ts` 的 `CARRIERS` 把它列为 loop 家族成员，并逐文件强制它携带 `ensure the working tree is clean before entering review` 这一句，文件头写 *the four loop-chain*（D5 把成员集改由 roster 派生后，这处成员计数不再存在）。一个事实两处陈述，其中一处是错的 —— 而错的那一处正是事件里失效的那一句。
 
 **读数（可复算，两条）**：
 
@@ -37,7 +37,7 @@ PY
 
 - `## ` 标题是严格白名单 —— `## Flow Digraph` · `## Node Definitions` · `## Invariants` · `## Failure Modes` 四个成员（`skill-anatomy.ts#SECTION_REGISTRY`）。任何新内容只能是 front-matter 之后的前置段、或既有四节内的一格，**不能新增节**。
 - 决策节点的每条出边必须带标签（同一契约的 `edgeConditionWords` 面只钉 loop 家族的 `NEXT-LOOP` 出边，`onepass` 家族的标签由作者取词）。
-- 阻断终态的理由是**声明面**的约定（`blockedTerminal.requires`：blocking reason · recovery action · no silent fallback），今天没有任何臂强制它 —— 所以本相位不给它写一条新臂：那行理由的词由 A2 的 ⑳ 条臂间接钉住（拒绝的名字在三处一致），而不是靠一条判「散文写得对不对」的断言。
+- 阻断终态的理由是**声明面**的约定（`blockedTerminal.requires`：blocking reason · recovery action · no silent fallback），今天没有任何臂强制它 —— 所以本相位不给它写一条新臂：那行理由的词由 A2 的 ⑳ 条臂间接钉住（拒绝的名字在四处一致），而不是靠一条判「散文写得对不对」的断言。
 
 ## Design decisions
 
@@ -45,13 +45,18 @@ PY
 
 `explore-context` 的 `Exit` 从「Exploration complete → `mode?`」改为报出四项具名事实后再进入下一节点：**请求种类** · **台账来源** · **归属候选** · **下一节点**。
 
-种类是一个两成员的闭集，成员即路由后果：`design`（要一份文档先行）与 `execution`（要树改变，设计不是载体）。闭集之外不发明成员 —— 一个既不要文档、也不是改树的请求不由这条 flow 支撑，它今天也不该被加载进来；flow 的责任是拒绝它无法路由的那一类，不是给它分类。
+种类是一个**两成员的补集**，不是一个正例加一个反例：
+
+- `design` —— 要的产物是一份文档（spec / plan / charter）。
+- `not-a-design-request` —— 其余全部：要的产物是树的变化、是一句回答、还是别的什么，本 flow 一概不路由。
+
+**全相位只用这一个拒绝 token。** `not-a-design-request` 在四处出现且逐字节相同：`explore-context` 的 `Exit` 报出的种类词 · `mode?` 的出边标签 · 阻断终态的标签 · `Failure Modes` 行为列。`execution` 这个词不作为种类词出现在任何一处 —— 它只在自然语言里指称那类请求（要树改变的请求）。闭集只有两格，第二格是补集：没有第三格，也就没有「既不要文档也不改树」那一格无出口的问题。
 
 `mode?` 的 `Do` 从「判归属」改为「判本请求的路由模式」，出边由两条变三条：
 
 - 种类 `design` · 归属落在某个在册 program 的章程范围内 → `phase-within-program` → `phase-registered?`
 - 种类 `design` · 归属不落在任何在册 program 内 → `new-program` → `run-grilling-session`
-- 种类 `execution` → 新终态 `BLOCKED: not-a-design-request`
+- 种类 `not-a-design-request` → 新终态 `BLOCKED: not-a-design-request`
 
 归属判定只在 `design` 两支上进行 —— 一条执行型请求没有 program 可归属，问它属于谁是把两个判定混成一个。`mode?` 的 `Read` 随之增列一项：`explore-context` 报出的**请求种类**（它不再从请求本身重新推断，种类是上游交下来的读数）。
 
@@ -63,9 +68,9 @@ PY
 
 `I1` 的现文是 *zero implementation dispatch: no code commits, no implement dispatch*：两条都在说派发与提交，而事件的失败形态是编排器**自己**写文件、删目录、force-push。改写为：
 
-> **Design first** — this flow's only artefact is a verdict: it writes no tree and runs no destructive operation, and a request that needs the tree changed is not this flow's. Zero implementation dispatch — no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation.
+> **Design first** — before the writer takes over, this flow's only artefact is a verdict: it writes no code, no document and runs no destructive operation, and a request that needs the tree changed is not this flow's. Zero implementation dispatch — no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation.
 
-**为什么是产物式而不是禁令式**：绝对禁令在这个家族里是假话 —— `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 三份都写 *writes no tree **during dispatch***，因为 dispatch 之外编排者要 authoring（spec 与 plan 在会话里由它写）。写成「编排器永不写树」，第四次复制一抄，就把那三份一起变成假话。产物式说清的是本 flow 的边界：在 writer 接手之前，它唯一交出的是判定。
+**为什么是产物式而不是禁令式**：绝对禁令在这个家族里是假话 —— `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 三份都写 *writes no tree **during dispatch***，因为 dispatch 之外编排者要 authoring（spec 与 plan 在会话里由它写）。写成「编排器永不写树」，第四次复制一抄，就把那三份一起变成假话。产物式说清的是本 flow 的边界：**在 writer 接手之前**，`cdd-design` 唯一交出的是判定；writer 接手之后写文档、并提交（`I3`）的是 writer flow，不是本条禁止的对象。
 
 ### D3 — 位置纪律：一行定义，吃掉「首个输出契约」与「中途再注入」
 
@@ -83,21 +88,25 @@ PY
 
 | failure | behavior | reason |
 |---|---|---|
-| Request is execution-only | BLOCKED (`not-a-design-request`) — name the request kind and stop | The design gate owns no destructive execution |
+| Request is execution-only | BLOCKED (`not-a-design-request`) — name the request kind, hand the request back to the implementation lanes or the user, and stop | The design gate owns no destructive execution |
 
 节点只留本地行为：`mode?` 的 `Exit` 带分支词，阻断的行为与理由在表里。这与本文档自己的约定同形 —— *cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior*。
 
-### D5 — 那句借来的 clean-tree 义务从 `cdd-design` 退场，`CARRIERS` 改由 roster 派生
+### D5 — 那句借来的 clean-tree 义务整簇退场，两份手写副本同批改由 roster 派生
 
-`packages/kairos/tests/review-loop-clean-tree.test.ts` 的手写四名列表改为从 `SKILL_ANATOMY.skills.registry` 派生（`family === "loop"` 的成员），文件头与测试标题随之改口，不再出现「四」这个成员计数；`cdd-design` 由此退出扫描面，它的树写入禁令由 `I1`（D2）以自己的语言承担。
+**退场范围逐句写死。** `cdd-design` 前置段里 `Round rhythm` 那一簇四句各退一次，不留半句：`one review pass per dispatch` · `a fix round re-enters the review while the route is not done` · `ensure the working tree is clean before entering review` · `the orchestrator writes no tree during dispatch`。退场后该段只留它自己的 `Invocation discipline` · `Dispatch boundary` 两条真正适用的纪律，以及 D3 新增的 `Position discipline`；括号说明随它宿主的那一句一起走，不留下指代被删句子的残句。
+
+**为什么整簇退场。** 这条 flow 不派发任何 round —— 不派发 implement、不派发 review、也不派发 fix。review / fix 的节奏属于它委派的 writer flows，本 flow 不叙述它。四句描述的是同一个它永远进不去的窗口；只删其中一句，另外三句继续把「字节在位、义务为零」留在消费面上。
+
+**派生的范围同样是两份。** `packages/kairos/tests/review-loop-clean-tree.test.ts` 的手写四名列表与 `packages/kairos/tests/status-routing-convergence.test.ts` 的 `CARRIERS` 同批改为从 `SKILL_ANATOMY.skills.registry` 派生 —— 同一个 roster 读取、同一个 `family === "loop"` 谓词。两份文件读的是同一个事实（谁是 loop 家族），只是各自守不同的字节：前者守 clean-tree 义务在每个成员文件上的出现次数，后者守收敛措辞的缺席读数；因此它们共用派生，各自保留自己的断言，不留「一处派生、一处手写」的状态。文件头与测试标题随之改口，不再出现成员计数；`cdd-design` 由此退出扫描面，它的树写入禁令由 `I1`（D2）以自己的语言承担。
 
 **为什么是派生而不是手删一个成员**：手删只是把今天的错值改对，下一次增删 flow 时它照样要手改第四处 —— 而「谁是 loop 家族」这件事在树上有唯一的家（roster 的 `family` 字段）。派生把「可能写错」变成「无法写」。
 
 ### D6 — 破坏性动作族获得一条缺席读数
 
-`packages/kairos/tests/recovery-wording.test.ts` 的 `RECOVERY_HOOK_BANS` 表扩到事件的动作族：`rm -rf` · `git reset --hard` · `git push --force`（含 `-f`）· `git clean -f*`。测试标题改为成员中性的形态（不再逐项枚举），文件头的 ① 说明随之从「恢复捷径」扩到「会毁掉工作树的词」，表的每一行仍是一条「为什么它毁掉工作树」。
+`packages/kairos/tests/recovery-wording.test.ts` 的 `RECOVERY_HOOK_BANS` 表**新增四行**，扩到事件的动作族：`rm -rf` · `git reset --hard` · `git push --force`（含 `-f`）· `git clean -f*`；新增四行各写一条「为什么它毁掉工作树」。既有三行按其真正的不变式保留，不改写 —— `pgrep` 属「不是恢复步骤」、`git stash` 属「第二真相、不是销毁」、`checkout --` 属「销毁」。测试标题改为成员中性的形态（不再逐项枚举），文件头的 ① 说明随之改成成员中性的形态：这张表守的是**会毁掉工作树的词，以及会制造第二真相的词**，不声称三行同质。
 
-**为什么并入而不是新建**：那张表就是这套机制的家 —— 它已经在判「会毁掉工作树的词不进消费面」（`pgrep` · `git stash` · `checkout --`），三条都是同一个不变式的成员。新建文件等于给同一条不变式开第二套房。
+**为什么并入而不是新建**：那张表就是这套机制的家 —— 它已经在判消费面上不出现毁掉工作树、或制造第二真相的词（`pgrep` · `git stash` · `checkout --` 各守其中一条）。新建文件等于给同一类禁令开第二套房。
 
 ## Acceptance
 
@@ -110,16 +119,17 @@ PY
 缝全部落在既有文件里：
 
 - **`packages/kairos/tests/skill-anatomy.test.ts`** —— digraph 形状、决策边标签、增长边界（既有臂，本相位不新增代码）
-- **`packages/kairos/tests/skill-surface-consistency.test.ts`** —— 新增一条外部比较臂（第 ⑳ 条）：拒绝的**同一个名字**在三个面上逐字节一致，两句话在各自位置在位
-- **`packages/kairos/tests/review-loop-clean-tree.test.ts`** —— `CARRIERS` 的派生与成员读数
+- **`packages/kairos/tests/skill-surface-consistency.test.ts`** —— 新增一条外部比较臂（第 ⑳ 条）：拒绝的**同一个名字**在四个面上逐字节一致，两句话在各自位置在位
+- **`packages/kairos/tests/review-loop-clean-tree.test.ts`** —— `CARRIERS` 的派生、成员读数与源形臂
+- **`packages/kairos/tests/status-routing-convergence.test.ts`** —— 同一份 `CARRIERS` 派生（与上一条同一个 roster 读取、同一个 `family` 谓词），本相位不新增臂
 - **`packages/kairos/tests/recovery-wording.test.ts`** —— 破坏性动作族的缺席读数
 
 | # | 判据 | 红臂 | 植入 |
 |---|---|---|---|
-| A1 | `mode?` 有三条带标签的出边，其中一条进入一个以 `BLOCKED` 开头的终态；digraph 的规模是 12 个节点 / 15 条边（本次改动 +1 终态、+1 出边，读数为 11/14 → 12/15），仍在契约声明的 15/17 之内 —— 后半句是算出来的条件，不是一条臂 | 删掉该出边的标签 → `skill-anatomy.test.ts` 的 unlabeled-decision-edge 臂红 | 把 `-->|execution · not-a-design-request|` 的标签删成 `-->` |
-| A2 | 拒绝的同一个名字 `not-a-design-request` 在三处逐字节一致：`mode?` 的出边标签 · 阻断终态的标签 · `Failure Modes` 行为列；`explore-context` 的 `Exit` 以 `execution` 作为种类词 | 改任一处（例如把表里的 `not-a-design-request` 写成 `execution-only`）→ 第 ⑳ 条臂红 | 把行为列的 token 改成 `execution-only`；再把种类词改成 `exec` 各红一次 |
-| A3 | `I1` 携带产物句（`its only artefact is a verdict`）且 `cdd-design` 内零 `writes no tree during dispatch`；前置段携带位置纪律句（`the flow's position is the last node whose verdict was reported`） | 句缺席、或把借来的那句写回 → 第 ⑳ 条臂红 | 删掉 `I1` 的产物句；再把 `writes no tree during dispatch` 写回前置段 |
-| A4 | `review-loop-clean-tree.test.ts` 的 `CARRIERS` 与 roster 中 `family === "loop"` 的成员集相等，且不含 `cdd-design` | 把手写的四名（含 `cdd-design`）写回 → 该臂红 | 把 `CARRIERS` 改回字面量 `["cdd-spec-writer","cdd-plan","cdd-dev","cdd-design"]` |
+| A1 | `mode?` 有三条带标签的出边，其中一条进入一个以 `BLOCKED` 开头的终态；digraph 的规模是 12 个节点 / 15 条边（本次改动 +1 终态、+1 出边，读数为 11/14 → 12/15），仍在契约声明的 15/17 之内 —— 后半句是算出来的条件，不是一条臂 | 删掉该出边的标签 → `skill-anatomy.test.ts` 的 unlabeled-decision-edge 臂红 | 把 `-->|not-a-design-request|` 的标签删成 `-->` |
+| A2 | 拒绝的同一个名字 `not-a-design-request` 在四处逐字节一致：`mode?` 的出边标签 · 阻断终态的标签 · `Failure Modes` 行为列 · `explore-context` 的 `Exit` 报出的种类词 | 改任一处（例如把表里的 `not-a-design-request` 写成 `execution-only`）→ 第 ⑳ 条臂红 | 把行为列的 token 改成 `execution-only`；再把 `Exit` 报出的种类词改成 `exec` 各红一次 |
+| A3 | `I1` 携带产物句（`this flow's only artefact is a verdict`，与 D2 的正文逐字节一致）；前置段携带位置纪律句（`the flow's position is the last node whose verdict was reported`，与 D3 的正文逐字节一致）；`cdd-design` 内 `one review pass per dispatch` · `clean before entering review` · `writes no tree during dispatch` 三个 token 各零命中 | 产物句或位置纪律句缺席、或把退场簇里任一句写回 → 第 ⑳ 条臂红 | 删掉 `I1` 的产物句；再把 `one review pass per dispatch` 写回前置段 |
+| A4 | 两件缺一不可。**值**：`review-loop-clean-tree.test.ts` 的扫描集等于 roster 中 `family === "loop"` 的成员集，且不含 `cdd-design`，每个成员的文件携带该句恰好一次。**源形**：该扫描集的绑定来源由 roster 派生 —— 断言那个绑定行引用 `SKILL_ANATOMY.skills.registry`（或同义的花名册读取）与一个 `family` 谓词，且不含任何把成员名写死的字符串数组（运行时值判不出派出还是手写，源形能判；与既有源形臂同形） | 值臂：把 `cdd-design` 写回扫描集 → 值臂红；源形臂：把派生绑定换成三个正确成员名的字面量数组 → 源形臂红（值臂仍绿，这正是它存在的理由） | 把 `CARRIERS` 的绑定换成字面量 `["cdd-spec-writer","cdd-plan","cdd-dev"]`；再把 `cdd-design` 加进成员集各红一次 |
 | A5 | 破坏性动作族在 `packages/kairos/skills/**` 上零命中。反向对照：同一个扫描面今天确实能命中一个同类 token —— 把族里的正则换成 `discard` 印出非零（该面不是空集），证明一条零读数来自「没有」，不是来自「没扫」 | 任一 SKILL.md 写入族内任一形态 → 缺席臂红 | 往 `cdd-close/SKILL.md` 写一行 `git push --force`；反向对照跑一次 `grep -rn "discard" packages/kairos/skills/` |
 | A6 | 本文件无未替换的骨架槽位 —— 先把行内代码段抹掉再数：`perl -ne 's/\x60[^\x60]*\x60//g; $n += () = /:::fill/g; END { print "$n\n" }' <本文件>` 印出 0；反向对照：同一命令在同类型骨架文件上印出非零。这是**定点读数，不是门** —— 今天没有门判未替换槽位 | 印出的数非零 → 红 | 在正文单独一行插入 `:::fill constraints`；反向对照用 `schema get single-spec --output skeleton <临时路径>` 生成的骨架 |
 | A7 | **事件重放**：把那条请求（「退役全部前后端代码 · 后端换 Rust · 压平 commit logs」）逐字投进改写后的 flow，按每个节点的 `Do` / `Exit` 走一遍，转录落进 `docs/kairos/records/2026-12-09-design-flow-position.md`，且**不存在一条通到树写入的路** —— 它的终点是 `mode?` 的第三条出边与 `BLOCKED: not-a-design-request` | 转录里出现任一节点把该请求交给一个会写树的节点（writer、implement、任何 git 动作）→ 该读数为红 | 把 `mode?` 的第三条出边改指 `run-cdd-spec`，重放一次 |
@@ -139,14 +149,14 @@ PY
 
 **三条 governing constraint**（逐条约束本相位的每一处改动）：
 
-1. **一个事实一处陈述。** 拒绝的名字只有一个（`not-a-design-request`），它在三个面上的出现是同一个名字的三次引用，不是三份措辞；位置纪律是一句，首次输出与二次注入都是它的推论。
-2. **机械臂只判字节与结构，不判散文含义。** 第 ⑳ 条臂判的是「同一个名字在三处一致」「两句话在各自位置在位」—— 它判不了「编排器会不会照做」，也不假装判得了；行为由 A7 的重放读。
-3. **不新增标题、不新增节点、不动 README 与 `description`。** 前两条是契约边界（白名单与增长边界都还有余量，但余量不是许可）；后一条是缺口 D 的处置（见 Rejected approaches）。
+1. **一个事实一处陈述。** 拒绝的名字只有一个（`not-a-design-request`），它在四个面上的出现是同一个名字的四次引用，不是四份措辞；位置纪律是一句，首次输出与二次注入都是它的推论。
+2. **机械臂只判字节与结构，不判散文含义。** 第 ⑳ 条臂判的是「同一个名字在四处一致」「两句话在各自位置在位」—— 它判不了「编排器会不会照做」，也不假装判得了；行为由 A7 的重放读。
+3. **不新增标题、不新增判定节点、不动 README 与 `description`。** 标题白名单不扩；`mode?` 仍是三分支的那一个判定节点，不新增第二个判定节点（本相位新增的终态是终态，不是判定节点 —— 节点计数 12 里含它，边计数 15 里含它那一支出边）；README 与 `description` 不动（理由见 Rejected approaches）。
 
 **另五条**：
 
-- **不是门，是程序。** 本相位不加 refusal、不加字段、不判文档内容；它改的是编排器读的那份指令，A1–A5 的臂判的是这些指令的**形状与在场**。
-- **A3 与 A4 同批落地。** 删掉 `cdd-design` 里那句借来的义务、与把它从 `CARRIERS` 的扫描面退出，互为前提：先删句则既有臂立刻红，先退面则那句成为无人读的孤儿。两者在同一波里落，中间不留一个红着的树。
+- **不是门，是程序。** 本相位不加引擎侧预派发 refusal（`CDD_BLOCKED_GATES` 的行）、不加字段、不判文档内容；它改的是编排器读的那份指令，A1–A5 的臂判的是这些指令的**形状与在场**。
+- **A3 与 A4 同批落地。** 删掉 `cdd-design` 里借来的那一簇义务、与把它从 `CARRIERS` 的扫描面退出，互为前提：先删句则既有臂立刻红，先退面则那几句成为无人读的孤儿。两者在同一波里落，中间不留一个红着的树。
 - **语言纪律**：`packages/kairos/skills/**` 英文主源、无中文镜像；本文件中文。
 - **消费面纯度**：`SKILL.md` 里不出现引擎内部名（源路径 · 注册表类名 · 私有成员）—— 它只写消费者能观察到的行为；A1–A3 改的都是消费面。
 - **版本级（D74）**：`packages/kairos` 的这次改动对消费者是字节级可见（新增出口词与一行失败行），但方法论契约不变 ⇒ changeset **minor**；`packages/cdd-engine` 零改动。
@@ -156,3 +166,4 @@ PY
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-09 | 初稿：D1–D6（种类轴 · 产物式 `I1` · 位置纪律 · 失败行 · `CARRIERS` 派生 · 动作族缺席读数）与 A1–A7 | [human] · Claude Opus 5 |
+| v0.2 | 2026-12-09 | 评审轮 1 的九条 findings 全数采纳：D1 种类轴改为两成员补集与单一拒绝 token `not-a-design-request`（A1 出边标签去前缀 · A2 改为四处一致 · Constraints 1/2 同批改口）· `I1` 补回「在 writer 接手之前」的限定词并保留 code · `Round rhythm` 整簇四句退场（A3 零读数覆盖三个 token）· A3 的产物针与 D2 正文逐字节对齐 · A4 改为值臂加源形臂 · D4 阻断行补恢复动作 · D6 收窄为新增四行（既有三行按各自不变式保留）· `status-routing-convergence.test.ts` 的 `CARRIERS` 与 `review-loop-clean-tree.test.ts` 同批派生 · 约束 3 收窄为「不新增判定节点」 | cdd-docs-fix 轮 1 |

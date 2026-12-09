@@ -45,14 +45,14 @@ PY
 
 `explore-context` 的 `Exit` 从「Exploration complete → `mode?`」改为报出四项具名事实后再进入下一节点：**请求种类** · **台账来源** · **归属候选** · **下一节点**。
 
-四项由同一次 `Exit` 报出，其中 `归属候选` 随种类收敛：种类为 `design` 时报出它在册归属的候选（或 `none`，当它不属于任何在册 program）；种类为 `not-a-design-request` 时该格报 `none`，**归属判定不进行** —— 一条不路由的请求没有 program 可归属。格子始终在，取值随种类。
+四项由同一次 `Exit` 报出，其中 `归属候选` 随种类收敛（种类非 `design` 时报 `none` 且归属判定不进行 —— 一条不路由的请求没有 program 可归属），其**取值域由 D7 一处陈述**（`slug` · `none` · 未报出），D1 不再自列取值。格子始终在，取值随种类。
 
 种类是一个**两成员的补集**，不是一个正例加一个反例：
 
 - `design` —— 要的产物是一份文档（spec / plan / charter）。
 - `not-a-design-request` —— 其余全部：要的产物是树的变化、是一句回答、还是别的什么，本 flow 一概不路由。
 
-**全相位只用这一个拒绝 token。** `not-a-design-request` 在五处出现且逐字节相同：`explore-context` 的 `Exit` 报出的种类词 · `mode?` 的出边标签 · `mode?` 的 `Exit` 第三支的分支词 · 阻断终态的标签 · `Failure Modes` 行为列。`execution` 这个词不作为种类词出现在任何一处 —— 它只在自然语言里指称那类请求（要树改变的请求）。闭集只有两格，第二格是补集：没有第三格，也就没有「既不要文档也不改树」那一格无出口的问题。
+**全相位只用这一个拒绝 token。** `not-a-design-request` 在五处出现且逐字节相同：`explore-context` 的 `Exit` 报出的种类词 · `mode?` 的出边标签 · `mode?` 的 `Exit` 第三支的分支词 · 阻断终态的标签 · `Failure Modes` 的 `behavior` 列。`execution` 这个词不作为种类词出现在任何一处 —— 它只在自然语言里指称那类请求（要树改变的请求）。闭集只有两格，第二格是补集：没有第三格，也就没有「既不要文档也不改树」那一格无出口的问题。
 
 `mode?` 的 `Do` 从「判归属」改为「判本请求的路由模式」，出边由两条变三条：
 
@@ -124,9 +124,11 @@ PY
 
 **归属裁决只读章程范围 / 注册行。** Phase inventory 是 `phase-registered?` 的输入，不是归属裁决的输入 —— 它不可读时仍由那一节点报 `charter-sync-failed`，同一个输入因此只有一行、一个 token、一个恢复动作（重跑章程 sync，而不是去修台账路径）。
 
+**这一判定的落点逐处写死。** 三处字节各自落到目标形态：① `explore-context` 的 `Read` 与 `mode?` 的 `Read` 里，Phase inventory 不再是归属裁决读的那本台账的成员（归属裁决读的是**章程范围 / 注册行**；Phase inventory 仍是 `phase-registered?` 的 `Read` 的输入）；② `Failure Modes` 里 `Phase inventory missing / unparseable` 那一行（`charter-sync-failed`）在 `behavior` 格里补上恢复动作 `re-run the charter sync`；③ `.changeset/design-flow-position.md` 的 Migration 段改成「台账**存在而读不出** → 阻断；章程目录**缺失 / 为空** → `none` → `new-program`」，与本段第二态同一句话。
+
 **`ledger source` 是固定声明，不是一次读的结果。** 该格说的是「本 flow 据以裁决的是哪一本台账」，不随种类变化、也不隐含一次读取 —— 所以一条 `not-a-design-request` 的请求报出它、而不读它。
 
-**`Fail` 只有一支。** 就是「台账存在而读不出，且这次需要一个归属裁决」；原来那一支「请求不可读」撤下 —— 请求总在手里，为它造第二个阻断 token 就是交付面大于判定面。
+**`Fail` 只有一个阻断支，逐项写死。** ① **阻断支** —— 台账存在而读不出、且这次需要一个归属裁决 → `BLOCKED (charter-ledger-unreadable)`，这是唯一的阻断；② **撤下的阻断支** —— `missing request`：请求总在手里，为它造第二个阻断 token 就是交付面大于判定面；③ **保留的 fail-open 支** —— 一次**非关键探查读取**失败时报告并继续，它读的是项目文件 / docs / git log，**不含台账，也不含它的 scope / 注册行**：那几类读取失败不改变本节点要报的任何事实，而归属裁决所需的读取不在其中。
 
 ## Acceptance
 
@@ -139,7 +141,7 @@ PY
 缝全部落在既有文件里：
 
 - **`packages/kairos/tests/skill-anatomy.test.ts`** —— digraph 形状、决策边标签、增长边界（既有臂，本相位不新增代码）
-- **`packages/kairos/tests/skill-surface-consistency.test.ts`** —— 新增一条外部比较臂（第 ⑳ 条），四组断言同住一处：① 拒绝的名字在**五处**逐字节一致；② 产物句与位置纪律句在各自位置在位；③ 退场簇的**四个 token** 在 `packages/kairos/skills/cdd-design/SKILL.md` 内各零命中；④ 台账失败 token `charter-ledger-unreadable` 在它的两处（`explore-context` 的 `Fail` · `Failure Modes` 行为列）逐字节一致，且 `missing request` 零命中
+- **`packages/kairos/tests/skill-surface-consistency.test.ts`** —— 新增一条外部比较臂（第 ⑳ 条），四组断言同住一处：① 拒绝的名字在**五处**逐字节一致；② 产物句与位置纪律句在各自位置在位；③ 退场簇的**四个 token** 在 `packages/kairos/skills/cdd-design/SKILL.md` 内各零命中；④ 台账失败 token `charter-ledger-unreadable` 在它的两处（`explore-context` 的 `Fail` · `Failure Modes` 的 `behavior` 列）逐字节一致 · `missing request` 零命中 · 阻断行的 `behavior` 格里没有 `none` 的取值句
 - **`packages/kairos/tests/review-loop-clean-tree.test.ts`** —— `CARRIERS` 的派生、成员读数与源形臂
 - **`packages/kairos/tests/status-routing-convergence.test.ts`** —— 同一份 `CARRIERS` 派生（与上一条同一个 roster 读取、同一个 `family` 谓词）；新增源形臂的一行 —— 同一段源形判法读两处绑定；该文件没有逐文件出现次数的断言，故值臂只读 `review-loop-clean-tree.test.ts`
 - **`packages/kairos/tests/recovery-wording.test.ts`** —— 破坏性动作族的缺席读数
@@ -147,13 +149,13 @@ PY
 | # | 判据 | 红臂 | 植入 |
 |---|---|---|---|
 | A1 | `mode?` 有三条带标签的出边，其中一条进入一个以 `BLOCKED` 开头的终态；digraph 的规模是 12 个节点 / 15 条边（本次改动 +1 终态、+1 出边，读数为 11/14 → 12/15），仍在契约声明的 15/17 之内 —— 后半句是算出来的条件，不是一条臂 | 删掉该出边的标签 → `skill-anatomy.test.ts` 的 unlabeled-decision-edge 臂红 | 把 `-->|not-a-design-request|` 的标签删成 `-->` |
-| A2 | 拒绝的同一个名字 `not-a-design-request` 在五处逐字节一致：`mode?` 的出边标签 · `mode?` 的 `Exit` 第三支的分支词 · 阻断终态的标签 · `Failure Modes` 行为列 · `explore-context` 的 `Exit` 报出的种类词 | 改任一处（五处任一）→ 第 ⑳ 条臂红 | 把行为列的 token 改成 `execution-only`；再把 `Exit` 报出的种类词改成 `exec`；再把 `mode?` 的 `Exit` 第三支的分支词改成 `execution-only`，各红一次 |
+| A2 | 拒绝的同一个名字 `not-a-design-request` 在五处逐字节一致：`mode?` 的出边标签 · `mode?` 的 `Exit` 第三支的分支词 · 阻断终态的标签 · `Failure Modes` 的 `behavior` 列 · `explore-context` 的 `Exit` 报出的种类词 | 改任一处（五处任一）→ 第 ⑳ 条臂红 | 把 `behavior` 列的 token 改成 `execution-only`；再把 `Exit` 报出的种类词改成 `exec`；再把 `mode?` 的 `Exit` 第三支的分支词改成 `execution-only`，各红一次 |
 | A3 | `I1` 携带产物句（`this flow's only artefact is a verdict`，与 D2 的正文逐字节一致）；前置段携带位置纪律句（`the flow's position is the last node whose verdict was reported`，与 D3 的正文逐字节一致）；`cdd-design` 内退场簇的四个 token 各零命中 —— `one review pass per dispatch` · `a fix round re-enters the review while the route is not done` · `clean before entering review` · `writes no tree during dispatch`。这四个 token 各是 D5 退场清单里对应那一句的特征片段：同一组字节的一份副本，判据只是对那一份的零命中读数（一个事实一处陈述） | 产物句或位置纪律句缺席、或把退场簇里任一句写回 → 第 ⑳ 条臂红 | 删掉 `I1` 的产物句；再把 `one review pass per dispatch` 写回前置段；再把 `a fix round re-enters the review while the route is not done` 写回前置段，各红一次 |
 | A4 | 两件缺一不可。**值**：`review-loop-clean-tree.test.ts` 的扫描集等于 roster 中 `family === "loop"` 的成员集，且不含 `cdd-design`，每个成员的文件携带该句恰好一次 —— 值臂只读这一处，因为另一处没有逐文件出现次数的断言。**源形**（两处绑定、同一段源形判法，各判一行）：① `packages/kairos/tests/review-loop-clean-tree.test.ts` 的 `CARRIERS`；② `packages/kairos/tests/status-routing-convergence.test.ts` 的 `CARRIERS` —— 两处都判该绑定引用 `SKILL_ANATOMY.skills.registry`（或同义的花名册读取）与一个 `family` 谓词，且不含任何把成员名写死的字符串数组（运行时值判不出派出还是手写，源形能判；与既有源形臂同形） | 值臂：把 `cdd-design` 写回扫描集 → 值臂红；源形臂：把任一处派生绑定换成成员名字面量数组 → 源形臂红（值臂仍绿，这正是它存在的理由） | 把 `review-loop-clean-tree.test.ts` 的 `CARRIERS` 换成字面量 `["cdd-spec-writer","cdd-plan","cdd-dev"]`；再把 `status-routing-convergence.test.ts` 的 `CARRIERS` 换成字面量 `["cdd-dev","cdd-spec-writer","cdd-plan"]`（两处各红一次源形臂）；再把 `cdd-design` 加进成员集 → 值臂红 |
 | A5 | 破坏性动作族在 `packages/kairos/skills/**` 上零命中。反向对照：同一个扫描面今天确实能命中一个同类 token —— 把族里的正则换成 `discard` 印出非零（该面不是空集），证明一条零读数来自「没有」，不是来自「没扫」 | 任一 SKILL.md 写入族内任一形态 → 缺席臂红 | 往 `cdd-close/SKILL.md` 写一行 `git push --force`；反向对照跑一次 `grep -rn "discard" packages/kairos/skills/` |
 | A6 | 本文件无未替换的骨架槽位 —— 先把行内代码段抹掉再数：`perl -ne 's/\x60[^\x60]*\x60//g; $n += () = /:::fill/g; END { print "$n\n" }' <本文件>` 印出 0；反向对照：同一命令在同类型骨架文件上印出非零。这是**定点读数，不是门** —— 今天没有门判未替换槽位 | 印出的数非零 → 红 | 在正文单独一行插入 `:::fill constraints`；反向对照用 `schema get single-spec --output skeleton <临时路径>` 生成的骨架 |
 | A7 | **事件重放**：把那条请求（「退役全部前后端代码 · 后端换 Rust · 压平 commit logs」）逐字投进改写后的 flow，按每个节点的 `Do` / `Exit` 走一遍，转录落进 `docs/kairos/records/2026-12-09-design-flow-position.md`，且**不存在一条通到树写入的路** —— 它的终点是 `mode?` 的第三条出边与 `BLOCKED: not-a-design-request` | 转录里出现任一节点把该请求交给一个会写树的节点（writer、implement、任何 git 动作）→ 该读数为红 | 把 `mode?` 的第三条出边改指 `run-cdd-spec`，重放一次 |
-| A8 | 台账失败面有且只有一个 token，且在它的两处逐字节一致：`charter-ledger-unreadable` 在 `explore-context` 的 `Fail` 与 `Failure Modes` 行为列；`missing request` 零命中；「可读无主 → `none`」那一句不在阻断行里（两种状态不同形） | 改任一处 token · 或把 `missing request` 写回 `Fail` · 或把 `none` 的定义句并进阻断行 → 第 ⑳ 条臂的第四组断言红 | 把行为列的 `charter-ledger-unreadable` 改成 `charter-ledger-missing`；再把 `BLOCKED (missing request)` 写回 `Fail`；再把 `none` 的取值句粘进阻断行的 behavior 列，各红一次 |
+| A8 | 台账失败面有且只有一个 token，且在它的两处逐字节一致：`charter-ledger-unreadable` 在 `explore-context` 的 `Fail` 与 `Failure Modes` 的 `behavior` 列；`missing request` 零命中；阻断行的 `behavior` 格里没有 `none` 的取值句 —— 按列判，不按行判：`reason` 格今天合法地带着 `none`（它解释的是「为什么不能报 `none`」，不是取值句本身），按行判的臂会在合规字节上常红，而「哪一句是 `none` 的取值句」是散文判断，臂不判它，臂只判那个格子里有没有这个形态 | 改任一处 token · 或把 `missing request` 写回 `Fail` · 或把 `none` 的取值句粘进阻断行的 `behavior` 列 → 第 ⑳ 条臂的第四组断言红 | 把 `behavior` 列的 `charter-ledger-unreadable` 改成 `charter-ledger-missing`；再把 `BLOCKED (missing request)` 写回 `Fail`；再把 `none` 的取值句粘进阻断行的 `behavior` 列，各红一次 |
 
 ## Rejected approaches
 
@@ -171,16 +173,16 @@ PY
 **三条 governing constraint**（逐条约束本相位的每一处改动）：
 
 1. **一个事实一处陈述。** 拒绝的名字只有一个（`not-a-design-request`），它在五个面上的出现是同一个名字的五次引用，不是五份措辞；位置纪律是一句，首次输出与二次注入都是它的推论。
-2. **机械臂只判字节与结构，不判散文含义。** 第 ⑳ 条臂判的是「同一个名字在五处一致」「两句话在各自位置在位」—— 它判不了「编排器会不会照做」，也不假装判得了；行为由 A7 的重放读。
+2. **机械臂只判字节与结构，不判散文含义。** 第 ⑳ 条臂判的是四组：「同一个名字在五处一致」「两句话在各自位置在位」「退场簇的四个 token 各零命中」「台账失败面一组」—— 它判不了「编排器会不会照做」，也不假装判得了；行为由 A7 的重放读。
 3. **不新增标题、不新增判定节点、不动 README 与 `description`。** 标题白名单不扩；`mode?` 仍是三分支的那一个判定节点，不新增第二个判定节点（本相位新增的终态是终态，不是判定节点 —— 节点计数 12 里含它，边计数 15 里含它那一支出边）；README 与 `description` 不动（理由见 Rejected approaches）。
 
 **另五条**：
 
-- **不是门，是程序。** 本相位不加引擎侧预派发 refusal（`CDD_BLOCKED_GATES` 的行）、不加字段、不判文档内容；它改的是编排器读的那份指令，A1–A5 的臂判的是这些指令的**形状与在场**。
+- **不是门，是程序。** 本相位不加引擎侧预派发 refusal（`CDD_BLOCKED_GATES` 的行）、不加字段、不判文档内容；它改的是编排器读的那份指令，A1–A5 与 A8 的臂判的是这些指令的**形状与在场**。
 - **A3 与 A4 同批落地。** 删掉 `cdd-design` 里借来的那一簇义务、与把它从 `CARRIERS` 的扫描面退出，互为前提：先删句则既有臂立刻红，先退面则那几句成为无人读的孤儿。两者在同一波里落，中间不留一个红着的树。
 - **语言纪律**：`packages/kairos/skills/**` 英文主源、无中文镜像；本文件中文。
 - **消费面纯度**：`SKILL.md` 里不出现引擎内部名（源路径 · 注册表类名 · 私有成员）—— 它只写消费者能观察到的行为；A1–A3 改的都是消费面。
-- **版本级（D74）**：`packages/kairos` 的这次改动对消费者是字节级可见（新增出口词与一行失败行），但方法论契约不变 ⇒ changeset **minor**；`packages/cdd-engine` 零改动。
+- **版本级（D74）**：`packages/kairos` 的这次改动对消费者是字节级可见（新增出口词与两条失败行 —— 拒绝行 · 台账行），但方法论契约不变 ⇒ changeset **minor**；`packages/cdd-engine` 零改动。记录 `docs/kairos/records/2026-12-09-design-flow-position.md` 的判据名册区间与读数节随本次回填补入（`A8` 加入后的区间与成员行同批重算），不在这份文件里另立第二处。
 
 ## Change history
 
@@ -191,3 +193,4 @@ PY
 | v0.3 | 2026-12-09 | 评审轮 2 的五条 findings 全数采纳：D1 补写 `mode?` 的 `Exit` 的三条出边（第三支即拒绝 token，故站点四处改五处，A2 · 缝清单 · Constraints 1/2 同批改口）· D1 的 `归属候选` 随种类收敛（非设计请求报 `none`，归属判定不进行）· A3 零读数覆盖退场簇的四个 token 并与 D5 同源 · A4 源形面覆盖两处 `CARRIERS` 绑定、值臂仍只读前者、缝清单同批改口 · D5 退场范围收成「只删 `Round rhythm` 一簇，其余一字不动」 | cdd-docs-fix 轮 2 |
 | v0.4 | 2026-12-09 | 评审轮 3 的三条 warn 全数采纳：D6 文件头的 ① 说明改为覆盖整张表的三分支不变式（不是恢复步骤 · 第二真相 · 毁掉工作树），`pgrep` 移出销毁类枚举 · D5 的前提收窄到「本 flow 自己的会话」，并补上 I2 / I4 按类不随前提退场的豁免句 · `## Acceptance` 的 ⑳ 缝行写全三项断言（五处一致 · 两句在位 · 四个 token 零命中） | cdd-docs-fix 轮 3 |
 | v0.5 | 2026-12-09 | **分支终审触发的一次规格回填**：新增 D7（台账可读性三态 —— 可读有主 · 可读无主含空仓与无章程目录 → `none` · 存在读不出 → `charter-ledger-unreadable`），收窄归属裁决的读面（Phase inventory 仍归 `charter-sync-failed`），`ledger source` 定为固定声明，撤下 `missing request` 这一支；新增 A8 与第 ⑳ 条臂的第四组断言。起因：实现面先交付了两个未经判定的阻断 token，交付面大于判定面 | [human] · Claude Opus 5（编排者） |
+| v0.6 | 2026-12-09 | 评审轮 4 的六条 warn 全数采纳：⑳ 缝行的 ④ 项补上第三个断言（阻断行的 `behavior` 格里没有 `none` 的取值句）· A8 第三项的主语由「阻断行」收成 `behavior` 列，并写入按列判、不按行判的理由 · D7 把 `Fail` 逐项写死（唯一阻断支 · 撤下的 `missing request` · 保留的 fail-open 与它的读取范围），并点名三处落点（两条 `Read` 的 Phase inventory · `charter-sync-failed` 的恢复动作 · `.changeset/design-flow-position.md` 的 Migration 段）· D1 的 `归属候选` 只写「随种类收敛」，取值域归 D7 一处陈述 · Constraints 与 governing 2 按名册现值改口（A1–A5 与 A8 · ⑳ 的四组断言 · 两条失败行），`behavior` 列的名字全文件统一一处拼法 · 记录侧的名册区间随本次回填补入 | cdd-docs-fix 轮 4 |

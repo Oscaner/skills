@@ -341,12 +341,6 @@ const failureRowOf = (
   return null;
 };
 
-/** The value-clause shape a `none` reading takes (`` `none`, when … `` / `` `none` — … ``).
- *  The arm judges the blocking row's `behavior` CELL for this shape, never the row: that row's
- *  `reason` cell legitimately explains why `none` must not be reported, so a row-level reading
- *  would be permanently red on compliant bytes. */
-const NONE_VALUE_CLAUSE = /`none`\s*[,—]/;
-
 /** The five sites one refusal name must agree on, each with the window it is read from and
  *  the pattern that isolates its own copy. Two of them share the digraph's blocking line
  *  (the edge label and the terminal's label) — which is why a site is its own window and
@@ -457,16 +451,23 @@ test("⑳ cdd-design names its refusal at all five sites, keeps its ledger failu
     "cdd-design/SKILL.md carries the retired ownership opening phrase — ownership is one branch of the routing-mode gate, never its whole question",
   ).toBe(false);
 
-  // ④ The ledger failure face is ONE token at its two posts: `charter-ledger-unreadable` reads
-  //    byte-identically in `explore-context`'s `Fail` and in the `Failure Modes` `behavior`
-  //    column. The withdrawn `missing request` branch is absent — the request is always in
-  //    hand, so a second blocked token here had no scenario and no row to explain it. The
-  //    blocking row's `behavior` cell carries no `none` value clause: `none` is a verdict of
-  //    the exit, never a reading of the row that must not produce it.
+  // ④ The ledger failure face is ONE token at ONE branch: the branch count is read off
+  //    `explore-context`'s `Fail` first, then the token it carries must read byte-identically
+  //    in that bullet and in the `Failure Modes` `behavior` column. Counting before matching
+  //    is what makes a second blocked branch visible at all — a branch that carries its own
+  //    table row satisfies every per-token assertion below, so a first-match reading stays
+  //    green on the very shape this group exists to refuse. The blocking row's `behavior` cell
+  //    names no `none` at all: that cell states the stop and the recovery action, while `none`
+  //    is a verdict of the exit, defined there and never in the row that must not produce it.
   const exploreFail = nodeSectionOf(sectionOf(text, "Node Definitions"), "explore-context").match(
     /- \*\*Fail\*\*:([\s\S]*)/,
   )?.[1];
   expect(exploreFail, "cdd-design carries no `explore-context` `Fail` bullet").toBeTruthy();
+  const blockedBranches = (exploreFail ?? "").match(/BLOCKED \(`[^`]+`\)/g) ?? [];
+  expect(
+    blockedBranches.length,
+    `cdd-design's \`explore-context\` \`Fail\` carries ${blockedBranches.length} blocked branches (${blockedBranches.join(" · ") || "none"}) — the ledger failure face is exactly one token at one branch, so a second branch is a second failure mode this flow never declared`,
+  ).toBe(1);
   const ledgerToken = tokenAt(
     exploreFail ?? "",
     /BLOCKED \(`([^`]+)`\)/,
@@ -490,7 +491,7 @@ test("⑳ cdd-design names its refusal at all five sites, keeps its ledger failu
     "cdd-design/SKILL.md names a `missing request` block — the request is always in hand, so that branch had neither a scenario nor a `Failure Modes` row",
   ).toBe(false);
   expect(
-    NONE_VALUE_CLAUSE.test(ledgerRow?.behavior ?? ""),
-    "the ledger blocking row's `behavior` cell carries a `none` value clause — that cell states the stop and the recovery action; `none` is a verdict of the exit, defined there and never in the row that must not produce it",
+    ledgerRow?.behavior?.includes("`none`") ?? true,
+    "the ledger blocking row's `behavior` cell names `none` — that cell states the stop and the recovery action; `none` is a verdict of the exit, defined there and never in the row that must not produce it",
   ).toBe(false);
 });

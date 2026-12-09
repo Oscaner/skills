@@ -49,7 +49,7 @@ flowchart TD
 
 ### `dispositions`
 
-- **Do**: Record one disposition per finding, keyed the way the findings carrier keys them — repaired, already true, or not a defect with the reason — and write the record to the round's own artifact rather than printing it.
+- **Do**: Record one disposition per finding, keyed the way the findings carrier keys them and valued `fixed` or `rejected` — the round's `**Dispositions:**` line declares that set — then write the record to the round's own artifact rather than printing it.
 - **Read**: the round's findings; the edits this pass landed
 - **Exit**: one disposition per finding → the `findings disposed` terminal
 - **Fail**: a finding leaves the round with no disposition → BLOCKED (the finding named)

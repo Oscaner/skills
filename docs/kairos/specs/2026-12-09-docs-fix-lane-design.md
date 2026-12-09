@@ -11,7 +11,7 @@ issues: '#643'
 
 **三处事实。** `packages/cdd-engine/src/env/process/host.ts#DISPATCH.fix` 的四个文档行（`phase-spec` · `single-spec` · `plan` · `charter`）都答 `{ kind: "none" }`。`packages/cdd-engine/src/run/dispatch/frame-assembly.ts#skillRefOf` 把 `kind: "none"` 解析成 `null`，而 `#childPromptOf` 只在 ref 非 `null` 时加前缀，两个 harness 的 `promptForm` 都是 `ref-prefixed` —— 于是 review 轮的子进程拿到 `/kairos:cdd-docs-review <prompt>`，docs-fix 轮拿到**裸 prompt**。唯一的「程序在哪」只住在散文里：`packages/cdd-engine/src/surface/render/templates.ts` 的 docs-fix shell 有一行 *Repair program: this round's repair procedure lives in the `kairos:cdd-docs-fix` procedure — in its entry and in its steps*，而 `host.ts#REF_KEYS` 已登记该键 —— 键可解析，但没有任何机制把子进程送进那个程序。
 
-**根因是一张验收行写成了「指针」。** 提取 `cdd-docs-fix` 的那个相位，其验收（`docs/kairos/specs/2026-12-08-review-convergence-design.md` 的 A6）要求 docs-fix band 加一行、「形状照抄 `CALIBRATE_POINTER`」，且只指路不复述程序内容。指针是通道：消费者不做它判的那件事也能满足它，而这条判据是本仓自己的 —— 一条可以不做它判之事而满足的规则，是通道，不是规则。抄形状这一步还漏了负载：`CALIBRATE_POINTER` 之所以不冗余，是因为它带走了「按类型的**分支**」这个投递不携带的信息；修复程序没有分支，于是被抄下来的只是形状。
+**根因是一张验收行写成了「指针」。** 提取 `cdd-docs-fix` 的那个相位，其验收行（`docs/kairos/specs/2026-12-08-review-convergence-design.md` 的 A6）只要求 docs-fix band 含一行指向该程序的指针；「形状照抄 `packages/cdd-engine/src/surface/render/templates.ts#CALIBRATE_POINTER`」与「两行都只指路，不复述程序内容」住同一份规格的设计散文（同文件「指针两处，一句话各一处」那段），不在验收行里 —— 那是这一行的来处，不是行的要求。指针是通道：消费者不做它判的那件事也能满足它，而这条判据是本仓自己的 —— 一条可以不做它判之事而满足的规则，是通道，不是规则。抄形状这一步还漏了负载：`CALIBRATE_POINTER` 之所以不冗余，是因为它带走了「按类型的**分支**」这个投递不携带的信息；修复程序没有分支，于是被抄下来的只是形状。
 
 **#643 的 Impact 有一条不成立，本规格据此更正。** 该 issue 称「docs-fix 轮没有键可判，所以消费者未安装 kairos 时不会被拒，而 review 轮会被拒」。实测：`skill-ref` 站判的是 `PluginRoster.unresolved(this.#o.refKeys())`，组合根传的是 `refKeys: () => REF_KEYS`（`packages/cdd-engine/src/bin.ts`）—— **全表 `REF_KEYS`，与当前 frame 无关**。未安装 kairos 时 docs-fix 轮今天同样被拒。后果是 issue 建议的第三条臂（预派发站）今天就是绿的，判不到它声称之事；本规格不采纳它（见 Rejected approaches R3）。
 
@@ -19,7 +19,7 @@ issues: '#643'
 
 ## Design decisions
 
-**D1 · 派发表收口。** `DISPATCH.fix` 的四个文档行改为 `{ kind: "ref", ref: "kairos:cdd-docs-fix" }`。`FixDispatchRow` 的两支联合随之退役，与 `ReviewDispatchRow` 合并为一条 `DispatchRow`（`{ readonly ref: string }`），`DispatchTable` 的两面共用它；`frame-assembly.ts#skillRefOf` 删掉 `kind === "none"` 那一支，只保留「键在本 host 无行 → `null`」的防御支；`#childPromptOf` 的 `ref: string | null` 参数与 `promptForm` 列都不动 —— 防御支仍可能落 `null`，那一列仍有两个取值要走。`host.ts#DispatchTable` 的 `fix` 字段说明与 `host.ts#DISPATCH` 顶部那句「文档组答 `none`，因为它的信号是结构门的一行」改写为新事实：**fix 的两组各有自己的程序** —— 码组落到 `mattpocock-skills:diagnosing-bugs`，文档组落到 `kairos:cdd-docs-fix`。
+**D1 · 派发表收口。** `DISPATCH.fix` 的四个文档行改为 `{ kind: "ref", ref: "kairos:cdd-docs-fix" }`。`FixDispatchRow` 的两支联合随之退役，与 `ReviewDispatchRow` 合并为一条 `DispatchRow`（`{ readonly ref: string }`），`DispatchTable` 的两面共用它；`frame-assembly.ts#skillRefOf` 删掉 `kind === "none"` 那一支，只保留「键在本 host 无行 → `null`」的防御支；`#childPromptOf` 的 `ref: string | null` 参数与 `promptForm` 列都不动 —— 防御支仍可能落 `null`，那一列仍有两个取值要走。`host.ts#DispatchTable` 的 `fix` 字段说明与 `host.ts#DISPATCH` 顶部那句「文档组答 `none`，因为它的信号是结构门的一行」改写为新事实：**fix 的两组各有自己的程序** —— 码组落到 `mattpocock-skills:diagnosing-bugs`，文档组落到 `kairos:cdd-docs-fix`。**散文同批改口。** `frame-assembly.ts#dispatchSlotOf` 与 `#skillRefOf` 的两处文档注释按新事实重写 —— 投递只有一支，`null` 只来自「键在本 host 无行」，不再有「文档组答 `none`」这一支；`frame-assembly.test.ts` · `channel-closure.guard.test.ts` · `process.test.ts` 里的断言注释随各自那条臂的极性翻转同批改写，不另立一条臂。issue 第 1 项给的二选一在这里选「删 / 改」而不选「写明为什么留」：理由已经变成假的，留着就是留一句假话。这些是散文，`tsc` 与断言都不会把它们变红，所以它们靠这一句被点名。
 
 **D2 · band 只留自己的事实。** docs-fix shell 的 *Repair program* 句退休：ref 带进子进程 prompt 之后，该句与投递说同一件事。review 面的 `templates.ts#CALIBRATE_POINTER` 不属于这一类 —— 它多带了「按类型的**分支**」，那是投递不携带的信息；修复程序一趟、无分支，故无对应物。同一批把 `packages/kairos/skills/cdd-docs-fix/SKILL.md` 的 `I1` 从 *the dispatch band points here* 改成 **the dispatch launches this procedure**，它的分工段（band 渲染 close gate 判的东西／本程序承载 round 边改边想的东西）保留原句 —— 一个事实换一个家，不是加一句。
 
@@ -32,16 +32,16 @@ issues: '#643'
 
 **D5 · 封版是一次原子移动。** `templates.ts#PROMPT_VERSION` `34 → 35`，与 `packages/cdd-engine/src/surface/render/__tests__/render.test.ts#BAND_CONTRACT_SEALS` 的重封同批、同一提交 —— 一次移动，不留半封状态。
 
-**D6 · 逐项比的结果（issue 第 2 项要求的那次对照）。** 两侧 round-context 与指路方式的差异，逐格定性 —— 哪些是设计、哪些被退休：
+**D6 · 逐项比的结果（issue 第 2 项要求的那次对照）。** 下表以 `DOCS_FIX_CONTEXT` 对 `REVIEW_CONTEXT` 为唯一基准，逐格从两份 `ContextLine[]` 声明读出差异并各自定性 —— 表本身就是清单，散文不再复述一个计数；指路方式的差异由 D2 承载，不在本表。
 
 | 差异 | 定性 |
 | --- | --- |
-| `DOCS_FIX_CONTEXT` 无 `OUTPUT_EVIDENCE` | **设计** —— 文档修复不写测试证据，写证据的是码面的 fix 行 |
-| `DOCS_FIX_CONTEXT` 的 `WAVE` 恒无、无 `INPUT_WAVE_BRIEF` | **设计** —— 文档面只有文档行，没有 wave 行 |
-| `INPUT_REVIEWS` / `INPUT_RULINGS` 两侧都有，`INPUT_RULINGS` 缺席时渲染 `none` | **同形**，不动 |
-| `INPUT_PLAN` / `INPUT_SPEC` / `INPUT_CHARTER` 的 `types` 组合不同 | **设计** —— 被 judge 的文档与参照面按类型换位；码面的 `fix` 行没有被判文档这个概念 |
-| review 面有 `BASE_BRANCH`、无 ruling sidecar | **设计** —— review 只读，写面只有 report 与 draft |
-| 程序指路：review 走 criteria 指针 + ref 投递；docs-fix 只走指针 | **退休** —— 由 D1 + D2 消掉；ref 就是投递 |
+| `WAVE` | docs-fix 恒 `requiredOn: NEVER`，review 只在 wave 行声明 —— **设计**：文档面只有文档行，没有 wave |
+| `INPUT_WAVE_BRIEF` | docs-fix 未声明，review 在 wave 行声明 —— **设计**：同上，文档面没有 wave brief |
+| `BASE_BRANCH` | docs-fix 未声明，review 在 branch / wave 行声明 —— **设计**：文档面无树行，没有 base 可比 |
+| `INPUT_REVIEWS` | 只有 docs-fix 声明 —— **设计**：修复轮的输入是被判文档加 findings 载体，评审轮的输入是被判文档本身 |
+| `INPUT_RULINGS` | 只有 docs-fix 声明，缺席渲染 `none` —— **设计**：裁定是修复轮的输入，review 不写也不读裁定 |
+| `INPUT_PLAN` / `INPUT_SPEC` / `INPUT_CHARTER` 的 `types` 组合 | docs-fix 不含 `branch` / `wave` —— **设计**：文档面没有码面的树行 |
 
 ## Acceptance
 
@@ -64,7 +64,7 @@ issues: '#643'
 
 ## Constraints
 
-- **review 面不动**：`REVIEW_CONTEXT` · `templates.ts#CALIBRATE_POINTER` · `templates.ts#DOCUMENT_CRITERIA` · `cdd-docs-review` 的 `branches/` 一律不改；D6 的表把「同形」与「设计」分清，只消偶然的那一处。
+- **review 面不动**：`REVIEW_CONTEXT` · `templates.ts#CALIBRATE_POINTER` · `templates.ts#DOCUMENT_CRITERIA` · `cdd-docs-review` 的 `branches/` 一律不改；D6 的表逐格定性，表里的差异在两侧都是设计，没有偶然的一格要消。
 - **码组不动**：`DISPATCH.fix` 的 `wave` / `branch` 两行与 `mattpocock-skills:diagnosing-bugs` 不变（A2 邻居臂的后半）。
 - **不新增键**：`host.ts#REF_KEYS` 已有 `kairos:cdd-docs-fix`，`env/provision/plugins.ts` 的安装行不改。
 - **消费面纯净**：`packages/kairos/skills/cdd-docs-fix/SKILL.md` 只写可观察性质 —— `DISPATCH.fix` · `skillRefOf` · `PROMPT_VERSION` 这类引擎内部名不进该文件。
@@ -76,3 +76,4 @@ issues: '#643'
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-09 | 初稿：`DISPATCH.fix` 四行落到 `kairos:cdd-docs-fix`、band 指针退休、类型联合收口、封版原子移动、三条臂，并更正 #643 的 Impact 第 2 条 | [human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer） |
+| v0.2 | 2026-12-09 | 第 1 轮评审的三条 warn 全数落地：D6 的对照表以 `DOCS_FIX_CONTEXT` 对 `REVIEW_CONTEXT` 重写（`INPUT_REVIEWS` / `INPUT_RULINGS` 是设计差异，不是「同形」）、D1 补上 `dispatchSlotOf` 与 `skillRefOf` 的文档注释及断言注释改口、Background 的根因括注同时点名 A6 行与同节的设计散文 | [human] · Claude Opus 5（kairos:cdd-docs-fix） |

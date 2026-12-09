@@ -183,22 +183,23 @@ $ git status --porcelain
 
 ## A8 的读数
 
-A8 的三项由第 ⑳ 条臀的第四组断言承载（`packages/kairos/tests/skill-surface-consistency.test.ts`），在 `0a429064` 上跑。三个植入各跑一次并复原（`git checkout --` 后 `git status --porcelain` 无输出）：
+A8 的判据由第 ⑳ 条臂的第四组断言承载（`packages/kairos/tests/skill-surface-consistency.test.ts`），在 `70b4327d` 上跑。四个植入各跑一次并复原（`git checkout --` 后 `git status --porcelain` 无输出）：
 
 | 植入 | 读数 | 结论 |
 | --- | --- | --- |
-| 把 `Failure Modes` 行为列的 `charter-ledger-unreadable` 改成 `charter-ledger-missing` | `1 failed / 9 passed`，红在「the table carries no row whose behavior cell names `charter-ledger-unreadable`」 | token 两处同名这件事被读到 |
-| 把 `A missing request → BLOCKED (missing request)` 写回 `explore-context` 的 `Fail` | `1 failed / 9 passed`，红在「the table carries no row whose behavior cell names `missing request`」 | 撑下的第二支回来即红 |
-| 把阻断行 behavior 格的「name the path that could not be read and stop」换成「report `none` and stop」 | `10 passed` —— **不红** | **缺口（待处置）**：臀的 `NONE_VALUE_CLAUSE` 只认 ``` `none`, ``` / ``` `none` — ``` 两种形态，而 A8 第三项读的是「没有 `none` 的取值句」。这条植入逃逸，本记录**不**宣布该项已覆盖 |
+| 把 `Failure Modes` 行为列的 `charter-ledger-unreadable` 改成 `charter-ledger-missing` | `1 failed / 9 passed`，红在「the table carries no row whose behavior cell names `charter-ledger-unreadable`」 | token 两处同名被读到 |
+| 把 `A missing request → BLOCKED (missing request)` 写回 `explore-context` 的 `Fail` | `1 failed / 9 passed`，红在「`explore-context` `Fail` carries 2 blocked branches … expected 2 to be 1」 | 撤下的第二支回来即红 —— 数是数出来的，不靠字面量 |
+| 把阻断行 behavior 格的「name the path that could not be read and stop」换成「report `none` and stop」 | `1 failed / 9 passed`，红在「the ledger blocking row's `behavior` cell names `none`」 | **曾逃逸、本轮收口**：`0a429064` 上这条植入是绿的（`NONE_VALUE_CLAUSE` 只认两种标点形态），分支终审第 3 轮的第 2 条 blocker 判掉它，`70b4327d` 把判断放宽成「行为格内不出现 `none` token」 |
+| 加一个**有自己表行**的第二阻断支（`reader-error`，并给它一行 `Failure Modes`） | `1 failed / 9 passed`，红在「carries 2 blocked branches … expected 2 to be 1」 | 同一类回归的第二个形态：换名字回来、且带着自己的表行，也被堵住 |
 
-**真话边界**：A8 的臀只读到「token 两处一致」「`missing request` 零命中」「`none` 未以两种逗号形态出现」。D7 的其余层次 —— 三态本身、收窄后的读面、`ledger source` 的定性、`Fail` 三项的划分 —— 没有机器读数，它们只有散文面；判它们的是下游的文档评审，不是臀。
+**真话边界**：第 ⑳ 条臂读到的是四件事 —— 阻断支的条数、token 在两处同名、`none` 不出现在行为格、`missing request` 零命中。D7 的其余层次（三态本身的划分、收窄后的读面、`ledger source` 的定性、`Fail` 的 fail-open 划界、台账行恢复动作的措辞）没有机器读数 —— 判它们的是下游的文档评审，不是臂。
 
 ## 分支终审的追加（规格 v0.5 · D7 / A8）
 
 - 分支终审第 2 轮报 1 blocker + 5 warn，全数接受。blocker 的实质：「台账读不出」把「一个在册 program 都没有」一并吞掉 —— 一个新仓的第一条设计请求因此走不到 `new-program`，而 grilling 正是第一个章程被造出来的地方。
-- 规格回填两次独立提交：`bdc7349f`（D7 三态 + A8 行 + 第 ⑳ 条臀第四组）与 `5b056933`（规格评审轮 4 的六条 warn）。
-- 交付面同批改（`0a429064`）：`explore-context` 的 `Do` / `Read` / `Exit` / `Fail` 四面 · `Failure Modes` 的台账行 · `charter-sync-failed` 的恢复动作 · `.changeset` 的 Migration 段 · 第 ⑳ 条臀的第四组断言。
-- 撑下的一支：`missing request` —— 请求总在手里，为它造第二个阻断 token 是交付面大于判定面。
+- 规格回填两次独立提交：`bdc7349f`（D7 三态 + A8 行 + 第 ⑳ 条臂第四组）与 `5b056933`（规格评审轮 4 的六条 warn）。
+- 交付面同批改（`0a429064`）：`explore-context` 的 `Do` / `Read` / `Exit` / `Fail` 四面 · `Failure Modes` 的台账行 · `charter-sync-failed` 的恢复动作 · `.changeset` 的 Migration 段 · 第 ⑳ 条臂的第四组断言。
+- 撤下的一支：`missing request` —— 请求总在手里，为它造第二个阻断 token 是交付面大于判定面。
 
 
 ## 成员计数 `|R|` 与 `|U|`
@@ -266,8 +267,8 @@ A8 的三项由第 ⑳ 条臀的第四组断言承载（`packages/kairos/tests/s
 | R10-2 | 归属裁决只读章程范围 / 注册行；Phase inventory 归 `phase-registered?` | — |
 | R10-3 | `ledger source` 是固定声明，不随种类、不隐含读取 | — |
 | R10-4 | `归属候选` 三取值（含非 `design` 的 `none`；`unreported` 不是取值） | — |
-| R10-5 | `Fail` 三项：唯一阻断支 · 撑下的 `missing request` · 保留的 fail-open 与读取范围 | A8 |
-| R10-6 | 台账行含理由与恢复动作；`charter-sync-failed` 同样 | A8 |
+| R10-5 | `Fail` 的 fail-open 支及其读取范围 | — |
+| R10-6 | 台账行与 `charter-sync-failed` 行的恢复动作措辞 | — |
 | R10-7 | `.changeset` 的 Migration 段与三态同句 | — |
 
 ### 两条计数
@@ -280,10 +281,10 @@ $ sed -n '/^### 成员表$/,/^### 两条计数$/p' docs/kairos/records/2026-12-0
 58
 $ sed -n '/^### 成员表$/,/^### 两条计数$/p' docs/kairos/records/2026-12-09-design-flow-position.md \
     | awk -F'|' '/^\| R[0-9]+-[0-9]+ / && $4 !~ /—/ { n++ } END { print n + 0 }'
-44
+42
 ```
 
-`|R|` = **58**，`|U|` = **44**。
+`|R|` = **58**，`|U|` = **42**。
 
 ### 差集里的成员
 
@@ -291,11 +292,13 @@ $ sed -n '/^### 成员表$/,/^### 两条计数$/p' docs/kairos/records/2026-12-0
 
 | # | 规格里的成员 | 理由 |
 | --- | --- | --- |
-| R10-1 | 台账三态 | **无机械读数**：三态是散文面的划分，臀只读到 token 与 `missing request`；判它的是下游文档评审 |
+| R10-5 | `Fail` 的 fail-open 支与读取范围 | **无机械读数**：它的另两半（唯一阻断支 · 撤下 `missing request`）已由第 ⑳ 条臂读到，并入 `R7-8` 的读数；`fail-open` 的划界只有散文面 |
+| R10-6 | 台账行与 `charter-sync-failed` 行的恢复动作措辞 | **无机械读数**：臂读的是「行在不在、token 同不同名」，不读那一格写的是不是一条恢复动作 |
+| R10-1 | 台账三态 | **无机械读数**：三态是散文面的划分，臂只读到 token 与 `missing request`；判它的是下游文档评审 |
 | R10-2 | 收窄的读面 | **无机械读数**，同上 |
 | R10-3 | `ledger source` 的定性 | **无机械读数**，同上 |
 | R10-4 | `归属候选` 三取值 | **无机械读数**，同上 |
-| R10-7 | changeset 的 Migration 段 | **无机械读数**：它是发布说明的散文，由分支终审的 blocker 与本节点名，没有臀读它 |
+| R10-7 | changeset 的 Migration 段 | **无机械读数**：它是发布说明的散文，由分支终审的 blocker 与本节点名，没有臂读它 |
 | R3-2 | 二次注入语义 | **已由别处读数覆盖**：位置纪律那一句的 `a node the flow passed without reporting is re-entered` 就是这条语义，R3-1 的读数即它的读数 |
 | R5-6 | 两份测试各自保留自己的断言 | **已由别处读数覆盖**：这条规则的两半都在 A4 上读 —— 「共用派生」由源形臂 ① ② 判（两处 `CARRIERS` 绑定都引用 roster 与 `family` 谓词）；「各自保留自己的断言」由值臂连同配套读数判 —— `review-loop-clean-tree.test.ts` 的成员读数与逐文件出现次数只在它自己身上，`status-routing-convergence.test.ts` 的 `FORBIDDEN` / `REQUIRED` 两组逐字保留（本波在那份文件上只动了 `CARRIERS` 与文件头）。A4 的读数即它的读数 |
 | R8-1 | 否决：七段 invocation contract | **非改动**：被否决的方案没有要落地的字节，红臂就是「没建它」 |

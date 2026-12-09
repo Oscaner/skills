@@ -1,6 +1,6 @@
 # 2026-12-09-design-flow-position-design · Design-flow 路由（请求种类轴与位置纪律） — 记录
 
-> 判据在规格 `docs/kairos/specs/2026-12-09-design-flow-position-design.md` 的 `## Acceptance` A1–A7。本文件是它们的读数，与那次事件在交付树上的重放。**已交付**：一条把那条请求停在 `BLOCKED: not-a-design-request` 的 flow，以及判它的读数；`packages/cdd-engine` 零改动。
+> 判据在规格 `docs/kairos/specs/2026-12-09-design-flow-position-design.md` 的 `## Acceptance` A1–A8。本文件是它们的读数，与那次事件在交付树上的重放。**已交付**：一条把那条请求停在 `BLOCKED: not-a-design-request` 的 flow，以及判它的读数；`packages/cdd-engine` 零改动。
 
 ## 起因
 
@@ -23,6 +23,8 @@
 | 1 | `explore-context` | 模式未定，探查请求自身材料与它要对照的台账 | 四项具名事实：request kind `not-a-design-request`（要的产物是树的变化，不是文档）· ledger source 本仓台账 · ownership candidate `none`（种类不是 `design`，归属判定不进行）· next node `mode?` |
 | 2 | `mode?` | 判本请求的路由模式 —— 种类由上游交下来，不重新推断 | 种类不是 `design` ⇒ 只开阻断支：request kind `not-a-design-request` → `BLOCKED: not-a-design-request` |
 | 3 | 终态 `BLOCKED: not-a-design-request` | 行为取 `## Failure Modes` 那一行：命名种类词 · 把请求交回实现车道或用户 · `stop` | 终点，flow 结束 |
+
+**第 1 行的 `ledger source` 是固定声明，不是一次读的结果。** 该格说的是「本 flow 据以裁决的是哪一本台账」，不随种类变化、也不隐含一次读取 —— 所以一条 `not-a-design-request` 的请求报出它而不读它。这一条与本行 `ownership candidate` 的 `none`（种类不是 `design`，归属判定不进行）是同一件事的两面。
 
 ```
 $ python3 .kairos/cdd/2026-12-09-design-flow-position-design/scratch/tasks-4-implement-1/replay.py packages/kairos/skills/cdd-design/SKILL.md
@@ -179,13 +181,33 @@ $ git status --porcelain
 
 三行读作：规格今天印 `0`；同一读数在插入一个槽位后印 `1`（读数会红）；同类型骨架文件印 `11`（反向对照非零 —— 这条读数的面不是空集）。这是**定点读数，不是门**：今天没有门判未替换槽位。
 
+## A8 的读数
+
+A8 的三项由第 ⑳ 条臀的第四组断言承载（`packages/kairos/tests/skill-surface-consistency.test.ts`），在 `0a429064` 上跑。三个植入各跑一次并复原（`git checkout --` 后 `git status --porcelain` 无输出）：
+
+| 植入 | 读数 | 结论 |
+| --- | --- | --- |
+| 把 `Failure Modes` 行为列的 `charter-ledger-unreadable` 改成 `charter-ledger-missing` | `1 failed / 9 passed`，红在「the table carries no row whose behavior cell names `charter-ledger-unreadable`」 | token 两处同名这件事被读到 |
+| 把 `A missing request → BLOCKED (missing request)` 写回 `explore-context` 的 `Fail` | `1 failed / 9 passed`，红在「the table carries no row whose behavior cell names `missing request`」 | 撑下的第二支回来即红 |
+| 把阻断行 behavior 格的「name the path that could not be read and stop」换成「report `none` and stop」 | `10 passed` —— **不红** | **缺口（待处置）**：臀的 `NONE_VALUE_CLAUSE` 只认 ``` `none`, ``` / ``` `none` — ``` 两种形态，而 A8 第三项读的是「没有 `none` 的取值句」。这条植入逃逸，本记录**不**宣布该项已覆盖 |
+
+**真话边界**：A8 的臀只读到「token 两处一致」「`missing request` 零命中」「`none` 未以两种逗号形态出现」。D7 的其余层次 —— 三态本身、收窄后的读面、`ledger source` 的定性、`Fail` 三项的划分 —— 没有机器读数，它们只有散文面；判它们的是下游的文档评审，不是臀。
+
+## 分支终审的追加（规格 v0.5 · D7 / A8）
+
+- 分支终审第 2 轮报 1 blocker + 5 warn，全数接受。blocker 的实质：「台账读不出」把「一个在册 program 都没有」一并吞掉 —— 一个新仓的第一条设计请求因此走不到 `new-program`，而 grilling 正是第一个章程被造出来的地方。
+- 规格回填两次独立提交：`bdc7349f`（D7 三态 + A8 行 + 第 ⑳ 条臀第四组）与 `5b056933`（规格评审轮 4 的六条 warn）。
+- 交付面同批改（`0a429064`）：`explore-context` 的 `Do` / `Read` / `Exit` / `Fail` 四面 · `Failure Modes` 的台账行 · `charter-sync-failed` 的恢复动作 · `.changeset` 的 Migration 段 · 第 ⑳ 条臀的第四组断言。
+- 撑下的一支：`missing request` —— 请求总在手里，为它造第二个阻断 token 是交付面大于判定面。
+
+
 ## 成员计数 `|R|` 与 `|U|`
 
 `R` 是规格按自身节与成员粒度列出的需求，去重后一张表；`U` 是其中**逐条都有某一条读数落上**的成员。两条计数都由命令从下表读回，不抄评审轮的数字。
 
 ### 成员表
 
-表按规格的节分组：`R0` `## Background` 的结构性约束 · `R1` D1 · `R2` D2 · `R3` D3 · `R4` D4 · `R5` D5 · `R6` D6 · `R7` 对应 A1–A7 · `R8` `## Rejected approaches` · `R9` `## Constraints`。「落上的读数」列给读数编号（`T<n>·R<n>` 取自来源轮报告，`T4·R<n>` 是本记录现算的一条，A 表的读数写 `A<n>`）；`—` 表示没有读数落在它身上，逐条理由见这一节的差集清单。
+表按规格的节分组：`R0` `## Background` 的结构性约束 · `R1` D1 · `R2` D2 · `R3` D3 · `R4` D4 · `R5` D5 · `R6` D6 · `R7` 对应 A1–A8 · `R8` `## Rejected approaches` · `R9` `## Constraints` · `R10` D7。「落上的读数」列给读数编号（`T<n>·R<n>` 取自来源轮报告，`T4·R<n>` 是本记录现算的一条，A 表的读数写 `A<n>`）；`—` 表示没有读数落在它身上，逐条理由见这一节的差集清单。
 
 | # | 规格里的成员 | 落上的读数 |
 | --- | --- | --- |
@@ -225,6 +247,7 @@ $ git status --porcelain
 | R7-5 | A5 动作族缺席与反向对照 | A5 |
 | R7-6 | A6 骨架槽位定点读数 | A6 |
 | R7-7 | A7 事件重放 | A7 |
+| R7-8 | A8 台账失败面：单一 token · 两处一致 · `none` 不在 behavior 格 | A8 |
 | R8-1 | 否决：issue 缺口 D 的七段 invocation contract | — |
 | R8-2 | 否决：给 `mode?` 加新节点 `request-kind?` | — |
 | R8-3 | 否决：全家族统一一句绝对禁令 | — |
@@ -239,6 +262,13 @@ $ git status --porcelain
 | R9-6 | 语言纪律：消费面英文主源、无中文镜像 | T4·R10 |
 | R9-7 | 消费面纯度：不出现引擎内部名 | T4·R12 |
 | R9-8 | 版本级（D74）：只发 `minor`，只发 `@oscaner-skills/kairos` | T4·R11 |
+| R10-1 | 台账三态：可读有主 · 可读无主（含空仓与无目录）→ `none` · 读不出 → BLOCKED | — |
+| R10-2 | 归属裁决只读章程范围 / 注册行；Phase inventory 归 `phase-registered?` | — |
+| R10-3 | `ledger source` 是固定声明，不随种类、不隐含读取 | — |
+| R10-4 | `归属候选` 三取值（含非 `design` 的 `none`；`unreported` 不是取值） | — |
+| R10-5 | `Fail` 三项：唯一阻断支 · 撑下的 `missing request` · 保留的 fail-open 与读取范围 | A8 |
+| R10-6 | 台账行含理由与恢复动作；`charter-sync-failed` 同样 | A8 |
+| R10-7 | `.changeset` 的 Migration 段与三态同句 | — |
 
 ### 两条计数
 
@@ -247,13 +277,13 @@ $ git status --porcelain
 ```
 $ sed -n '/^### 成员表$/,/^### 两条计数$/p' docs/kairos/records/2026-12-09-design-flow-position.md \
     | rg -c '^\| R[0-9]+-[0-9]+ '
-50
+58
 $ sed -n '/^### 成员表$/,/^### 两条计数$/p' docs/kairos/records/2026-12-09-design-flow-position.md \
     | awk -F'|' '/^\| R[0-9]+-[0-9]+ / && $4 !~ /—/ { n++ } END { print n + 0 }'
-41
+44
 ```
 
-`|R|` = **50**，`|U|` = **41**。
+`|R|` = **58**，`|U|` = **44**。
 
 ### 差集里的成员
 
@@ -261,6 +291,11 @@ $ sed -n '/^### 成员表$/,/^### 两条计数$/p' docs/kairos/records/2026-12-0
 
 | # | 规格里的成员 | 理由 |
 | --- | --- | --- |
+| R10-1 | 台账三态 | **无机械读数**：三态是散文面的划分，臀只读到 token 与 `missing request`；判它的是下游文档评审 |
+| R10-2 | 收窄的读面 | **无机械读数**，同上 |
+| R10-3 | `ledger source` 的定性 | **无机械读数**，同上 |
+| R10-4 | `归属候选` 三取值 | **无机械读数**，同上 |
+| R10-7 | changeset 的 Migration 段 | **无机械读数**：它是发布说明的散文，由分支终审的 blocker 与本节点名，没有臀读它 |
 | R3-2 | 二次注入语义 | **已由别处读数覆盖**：位置纪律那一句的 `a node the flow passed without reporting is re-entered` 就是这条语义，R3-1 的读数即它的读数 |
 | R5-6 | 两份测试各自保留自己的断言 | **已由别处读数覆盖**：这条规则的两半都在 A4 上读 —— 「共用派生」由源形臂 ① ② 判（两处 `CARRIERS` 绑定都引用 roster 与 `family` 谓词）；「各自保留自己的断言」由值臂连同配套读数判 —— `review-loop-clean-tree.test.ts` 的成员读数与逐文件出现次数只在它自己身上，`status-routing-convergence.test.ts` 的 `FORBIDDEN` / `REQUIRED` 两组逐字保留（本波在那份文件上只动了 `CARRIERS` 与文件头）。A4 的读数即它的读数 |
 | R8-1 | 否决：七段 invocation contract | **非改动**：被否决的方案没有要落地的字节，红臂就是「没建它」 |
@@ -299,5 +334,6 @@ changeset   .changeset/design-flow-position.md      @oscaner-skills/kairos: mino
 ## 关联
 
 - `#642`（本相位的登记 issue）
-- 规格 `docs/kairos/specs/2026-12-09-design-flow-position-design.md`（A1–A7 · D1–D6）
+- `#643`（同会话撞出的另一个 bug：docs-fix 轮从未被启动进 `cdd-docs-fix`，与本条互不隶属）
+- 规格 `docs/kairos/specs/2026-12-09-design-flow-position-design.md`（A1–A8 · D1–D7）
 - 计划 `docs/kairos/plans/2026-12-09-design-flow-position.md`（四个任务、四个波次）

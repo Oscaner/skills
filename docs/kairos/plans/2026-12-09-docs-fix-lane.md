@@ -41,7 +41,7 @@ base: develop
 - 上文符号清单里的理由句按新事实改写（fix 的两组各有自己的程序）—— 散文面不带臂，验收是照那份清单逐处读一遍
 
 #### Acceptance
-- `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0 —— 联合退役后没有读者还写着旧类型。`packages/cdd-engine/tsconfig.json` 的 `include` 覆盖 `src`（测试文件在内），所以那条编译读数只在上面那步机械改动与本 task 的生产改动同批落地后才绿：把测试侧的改动留给后一波，等于交付一棵不 typecheck 的树。`frame-assembly.test.ts` 里合并打红的每一行都在本 task 的机械批次之内（cast · 前缀臂的 `.kind` 守卫 · 行集臂的 `.kind` 读），所以 wave 1 内这条读数就能绿；留在 Task 3 的是臂的标题、注释与那两条断言旧事实的臂体 —— 它们打红的是运行读数，不是编译读数。
+- `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0 —— 联合退役后没有读者还写着旧类型。`packages/cdd-engine/tsconfig.json` 的 `include` 覆盖 `src`（测试文件在内），所以那条编译读数只在上面那步机械改动与本 task 的生产改动同批落地后才绿：把测试侧的改动留给后一波，等于交付一棵不 typecheck 的树。`frame-assembly.test.ts` 里合并打红的每一行都在本 task 的机械批次之内（cast · 前缀臂的 `.kind` 守卫 · 行集臂的 `.kind` 读），所以 wave 1 内这条读数就能绿；留在 Task 3 的是臂的标题与注释，以及 Task 3 step 2 点名的那几条臂：字节臂、全目标臂，以及前缀臂的文档半 —— 它们打红的是运行读数，不是编译读数。
 - 步骤里的读数各给一次：`rg -c` 那条印出 4；三条零命中命令（三处 `! rg -q`）读的是退出码 0，不是 `rg -c` 的输出 —— 无命中时 `rg` 退出 1 且不打印。
 
 #### DependsOn
@@ -98,7 +98,7 @@ none
 
 #### Acceptance
 - 三条手臂各有一次植入即红的读数：`DISPATCH.fix.plan` 换成 `kairos:cdd-docs-review` → row-set 臂红；`skillRefOf` 对文档 fix 返回 `null` → 前缀臂红；码面 `wave` 行的 ref 换成文档键 → 邻居臂红。三次植入各复原，复原后全绿。
-- band 字节臂与 fix 面全目标臂同样各有一次植入即红的读数：删掉 `DISPATCH.fix` 的某个文档类型行 → 全目标臂红（该目标退回裸 prompt）；把 `skillRefOf` 对文档 fix 的投递短路成 `null` → 字节臂红（positional 退回 band 字节本身，少了 ref 那一段）。各自复原后回绿。
+- band 字节臂与 fix 面全目标臂同样各有一次植入即红的读数：抽空 `DISPATCH.fix` 的一个文档行 → `skillRefOf` 的 `undefined` 解引用（TypeError），行集臂的完整性断言点名被抽空的那行；`DISPATCH` 的 `satisfies DispatchTable` 在类型层先拒这个变异（vitest 抹掉类型，运行层仍会跑）。这份读数判的是那条臂确实在读派发表，不证明某个目标会退回裸 prompt —— 后者不是这棵树能产出的形态。把 `skillRefOf` 对文档 fix 的投递短路成 `null` → 字节臂红（positional 退回 band 字节本身，少了 ref 那一段）。各自复原后回绿。
 - `pnpm -C packages/cdd-engine exec vitest run src/run/dispatch` 退出 0。
 - `pnpm run validate` 退出 0（在全部 wave 落地之后跑）。
 
@@ -141,6 +141,7 @@ none
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.5 | 2026-12-09 | 第 4 轮计划的两条 warn 全数落地：Task 1 验收里「剩下什么」的计数删掉，改成按 Task 3 step 2 的点名陈述（字节臂、全目标臂、前缀臂的文档半）；Task 3 验收里抽空文档行的变异读数改写成树上的真实形态（`skillRefOf` 的 `undefined` 解引用 · 行集臂的完整性断言 · `satisfies DispatchTable` 先在类型层拒绝），并写明该读数判的是什么 | [human] · Claude Opus 5（kairos:cdd-docs-fix） |
 | v0.1 | 2026-12-09 | 初稿：四个 task 两波 —— 派发表收口（T1）· band 句退休与原子封版（T2）· 三条臂与注释翻转（T3，依赖 T1）· 技能面与 changeset（T4） | [human] · Claude Opus 5（kairos:cdd-plan） |
 | v0.2 | 2026-12-09 | 第 1 轮评审的四条 blocker 与一条 warn 全数落地：行形状只陈述一次（文档行与码面行走同一个 `{ ref }`，判别符消失，checkable 换成 `ref:` 计数加判别符零命中）；两条零命中 checkable 收窄到 Task 1 的两个文件；changeset checkable 改钉 `"@oscaner-skills/<pkg>": minor` 的真实形状，并统一为「一条文件、两条条目」；`channel-closure.guard.test.ts` 路径改正，`slot.kind` 读法退役与名册新增 `kairos:cdd-docs-fix` 落到 Task 3；站点按符号点名、散文面记成无臂，README 双语对四处补进 Task 4 的 Files 与 Steps | [human] · Claude Opus 5（kairos:cdd-docs-fix） |
 | v0.3 | 2026-12-09 | 第 2 轮计划的四条 findings（三条 blocker + 一条 warn）全数落地：row-set 臂回到规格 A1 点名的 `frame-assembly.test.ts` 既有一条（`dispatch.test.ts` 从 Task 3 的 Files 与 checkable 里撤出，臂按「判组 / 取值」两半陈述，`none` 支缺席归还类型层）；Task 1 收下三份测试文件的机械类型读法改动，使它的 `tsc` 验收在 wave 1 内可绿；`process.test.ts` 的 by-name pin 与理由句登记为退休，相邻 pr pin 不动 | [human] · Claude Opus 5（kairos:cdd-docs-fix） |

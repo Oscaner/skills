@@ -49,7 +49,7 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-`cdd-docs-review` is dispatched rather than chained: every document face — phase-spec, single-spec, plan, charter — resolves to it through the engine's `TargetType` dispatch row, so one procedure reviews the spec, the plan and the charter the chain produces.
+Author, review and repair each have their own program. `cdd-docs-review` judges: every document face — phase-spec, single-spec, plan, charter — resolves to it through the engine's `TargetType` dispatch row, so one procedure reviews the spec, the plan and the charter the chain produces. `cdd-docs-fix` repairs, and it is reached by a pointer rather than chained either — the engine's `docs-fix` dispatch band and `cdd-dev`'s next-loop hub both name it, because the hand that applies document bytes is sometimes the round and sometimes the orchestrator, and both must read the same procedure.
 
 ### How a round is judged
 
@@ -109,11 +109,26 @@ package.json#oscaner → pnpm run emit → marketplace/source.json
                                     → .github/ISSUE_TEMPLATE/
 ```
 
+
 Architecture and the developer/engine journey are maintained as bilingual, checked diagrams — open the [diagram index](docs/diagrams/index.html) and switch language in the header:
 
 - [Architecture (EN)](docs/diagrams/architecture.en.html) · [架构（中文）](docs/diagrams/architecture.zh-CN.html)
 - [Developer & engine journey (EN)](docs/diagrams/journey.en.html) · [开发者与引擎旅程（中文）](docs/diagrams/journey.zh-CN.html)
 - [NEXT-loop & round judgment (EN)](docs/diagrams/next-loop.en.html) · [NEXT 循环与轮次判定（中文）](docs/diagrams/next-loop.zh-CN.html)
+
+### Where the method comes from
+
+The code faces are not written here. `packages/cdd-engine/src/env/process/host.ts#DISPATCH` delegates them to **mattpocock-skills**, which is provisioned through each harness's own package manager — `claude plugin marketplace add mattpocock/skills`, then `plugin install mattpocock-skills@mattpocock`; or `pi install git:github.com/mattpocock/skills` — and never vendored into this repository.
+
+| Face | Delegates to |
+|---|---|
+| `implement` | `mattpocock-skills:implement` |
+| `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
+| `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
+
+The document faces do not delegate. Their review resolves to `kairos:cdd-docs-review`, and their **fix answers `none`** — no dispatch reference at all, because its signal is already in hand: a structural gate's line, not a failing test. That `none` is why the document repair program became a skill reached by pointer: with no dispatch slot the round's band is the only text, and the band never reaches the orchestrator when it applies document bytes itself.
+
+Two orchestrators import it directly rather than through a dispatch row — `cdd-design` opens `/mattpocock-skills:grilling` before the design frontier, and `cdd-close` authors a pull-request body with `/mattpocock-skills:pr`. Every one of those names sits in `REF_KEYS`, the door the pre-dispatch `skill-ref` station resolves: a key that table does not carry can be neither dispatched nor named.
 
 ## Documentation
 

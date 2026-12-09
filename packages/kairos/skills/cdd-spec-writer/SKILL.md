@@ -42,6 +42,8 @@ flowchart TD
   A summary the document carries — a conclusion cell, a criteria list, a one-line verdict — points at the clause or the document that owns the criterion — by its number or by its path — and never restates it.
 
   State the condition, never a snapshot of today's tree — three claim shapes, one line each:
+
+  **One fact, one statement.** When two sections need the same fact, one of them states it and the other points at that statement — a restatement is a second copy that only one of the two will get updated, and the gap is then found one round at a time.
   - **pin** — one fact points to one place: a behavior claim cites a colocated pin, a closed set reports its declaration site plus a member table read from that site, and a precondition names the accessor instead of restating its internals; a module-level symbol is written `<path>#<SYMBOL>`, a class member `<path>#<Class>#<member>`, and a line coordinate is not a pin (`line-coordinate`)
   - **count** — a count carries no mechanical face — no census registry exists and no gate compares the value; a bare integer plus a count unit in prose is the writing convention, not a refusal — while an arithmetic over live counts still is; naming the guard that maintains the value is the reason for the reference, not its form
   - **narrative** — a present-tense description of the tree as it stands belongs to neither document: what belongs to the plan is the work item (`- Modify: <path>`), never a prose `path:line`; the condition that must hold belongs to the spec, so restate such a description as that condition (`line-coordinate`)

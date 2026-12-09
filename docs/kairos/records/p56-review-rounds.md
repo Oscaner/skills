@@ -36,6 +36,8 @@
 
 **A 类占多数，B 类最常见，C、D 各是几轮的主题。**
 
+**`plan-review-9` 那四条 `REJECTED` 裁定所指的约束，今天只住在那轮裁定里 —— 它们由 `docs/kairos/specs/2026-12-08-review-convergence-design.md` 的 `## Constraints` 接住，本节不重述那四条。**
+
 ## 缺的一句（最高杠杆）
 
 `packages/kairos/skills/cdd-spec-writer/SKILL.md` 的 `state the condition, never a snapshot of today's tree` 那一段（`pin` · `count` · `narrative` 三条）说的是**断言的形状**，不是**断言的来源**。于是一句完全符合 `pin` 形状的话，仍可能指向一个不存在的符号 —— 形似而无所出。

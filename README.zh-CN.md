@@ -37,7 +37,7 @@
 
 一个将 AI 编程技能打包为可安装插件的市场，并附带这些技能所运行的引擎。三样东西一起交付：
 
-- **六个 `cdd-*` 技能**——五个编排器把一次变更从设计带到收口，另加 `cdd-docs-review`，即引擎派发来评审这些阶段所写文档的程序。
+- **`cdd-*` 技能**——`cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` 把变更从设计带到收口；`cdd-docs-review` 评审这些阶段所写的文档，`cdd-docs-fix` 修复派发轮次发现的问题。
 - **`cdd` CLI**——`implement` · `review` · `fix` · `base` · `schema` · `board` · `init`。它掌管前置门禁、计划账本、轮次记录与进度看板。
 - **市场打包**——第一方插件在本仓库构建并由我们发布；上游插件从各自的发布方安装，编排器以 `/plugin:skill` 引用它们（例如 `/mattpocock-skills:grilling`）。
 
@@ -74,7 +74,7 @@
 
 | 插件 | 来源 |
 |------|------|
-| **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。六个 `cdd-*` 技能及 CDD 引擎 |
+| **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。`cdd-*` 技能及 CDD 引擎 |
 | **mattpocock-skills** | 上游——[mattpocock/skills](https://github.com/mattpocock/skills)。精准工具：`grilling`、`tdd` |
 
 第一方的两个包同属一次发布——见 [kairos 安装一节](packages/kairos/README.md#installation)。
@@ -97,7 +97,7 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ```
 .
 ├── packages/
-│   ├── kairos/        # 插件：六个 cdd-* 技能（编排器、spec writer、文档评审）
+│   ├── kairos/        # 插件：cdd-* 技能
 │   │   ├── skills/    # 每个技能一份 SKILL.md——对外的交付面
 │   │   └── tests/     # 结构解剖、词面与行为树探针
 │   └── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI

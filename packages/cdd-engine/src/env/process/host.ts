@@ -212,6 +212,7 @@ export const REF_KEYS = [
   "kairos:cdd-dev",
   "kairos:cdd-close",
   "kairos:cdd-docs-review",
+  "kairos:cdd-docs-fix",
 ] as const;
 
 /** One reference key. */

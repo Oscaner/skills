@@ -5,6 +5,7 @@ import { execSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
+import { EXPECTED } from "./helpers.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..", "..");
@@ -122,9 +123,9 @@ test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", 
       ).trim(),
       10,
     );
-  // The scan set is live: six shipped SKILL.md files answer this control, so a zero below is
-  // the prose's zero and not an empty scan.
-  expect(hits("implement")).toBeGreaterThanOrEqual(6);
+  // The scan set is live: the shipped SKILL.md files answer this control well above the
+  // roster's own size, so a zero below is the prose's zero and not an empty scan.
+  expect(hits("implement")).toBeGreaterThanOrEqual(EXPECTED);
   expect(hits(internalShape), `engine-internal names: ${hits(internalShape)} hits`).toBe(0);
   // The shapes separate an internal name from prose: every expression matches the bytes the
   // gate exists for — one path per slice, the composition root, both registry names and the
@@ -187,7 +188,7 @@ test("grep sweep: the retired consumer-face lexicon in shipped prose → 0 hits"
 });
 
 // P23 §6.2 — the consumer-face tier sweep: the install surface belongs to the READMEs,
-// so the shipped skill prose (six SKILL.md + cdd-dev/docs/base.md) must carry zero
+// so the shipped skill prose (the SKILL.md files + cdd-dev/docs/base.md) must carry zero
 // `--include-recommends` literal and zero recommended package name. The command shape
 // is `-e` only: everything after `-e` is pattern position, so a leading `--` never
 // reaches option parsing (a bare interpolation would let BSD grep read it as an option

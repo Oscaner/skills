@@ -8,7 +8,7 @@ Guidance for coding agents in this repository. `CLAUDE.md` is a symlink to this 
 
 The home of **CDD (continuously-discovered development)** and the vehicle that distributes it: the practice encoded as skills and driven by the `cdd` engine, released as installable plugins for Claude Code and pi. The marketplace is **Package-as-source** — each `package.json#oscaner` is the single source of truth for its plugin, and every consumer manifest is derived from it.
 
-- `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family plus the engine.
+- `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family.
 - `packages/cdd-engine/` — the seven-command `cdd` CLI: implement / review / fix / base / schema / board / init.
 - mattpocock-skills is an **upstream third-party** plugin — never vendored here; it installs via its own official commands. kairos orchestrators reference its skills as `/`-prefixed `plugin:skill` names.
 
@@ -27,7 +27,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 | `packages/cdd-engine/src/<slice>/__tests__/` | engine tests, colocated per slice |
 | `templates/report/` | the repo-side issue-body template, `issue-body.json` — the **only** source of the repo's issue forms |
 | `scripts/` | repo automation: `run.ts` (emit / emit-check / version-sync), `emit.ts`, `monitor-dispatch.ts`, `lib/`; tests in `scripts/__tests__/` |
-| `docs/kairos/charters/` | the program charter (Chinese) — the only program document on disk today. `specs/` · `plans/` · `records/` were retired at charter v6.0: five phases' worth of design documents, plans and decision records now live only in git (`git log --diff-filter=D -- docs/kairos`). A new phase recreates its spec and plan under those roots; nothing is rebuilt from the retired ones |
+| `docs/kairos/{charters,specs,plans,records}/` | internal program documents (Chinese). The charter is the live contract; a phase — or a standalone single-spec — adds its own spec, plan and record under those roots as it runs. What the v6.0 rewrite retired (five phases' worth of design documents, plans and records) lives only in git (`git log --diff-filter=D -- docs/kairos`) and is never rebuilt from the retired copies |
 | `docs/diagrams/` | bilingual diagrams — see below, the HTML is generated |
 | `.changeset/` | release declarations; `.changeset/README.md` is the authoritative release reference |
 
@@ -133,6 +133,8 @@ No hand-written version literals in shipped docs: the README plugin table must n
   `packages/kairos/tests/grep-sweep-regression.test.ts` — engine source paths, registry names and
   class-plus-member markers are pinned at zero across the shipped skill prose.
 - **Language policy.** Skills and `docs/*.md` are **English-primary** with no `.zh-CN.md` mirrors. `docs/kairos/{charters,specs,plans}/*.md` are internal specs and `docs/kairos/records/*.md` are their records — both written in **Chinese**. The only `.zh-CN.md` mirrors in the repo are the README family — root `README.zh-CN.md`, `packages/kairos/README.zh-CN.md`, `packages/cdd-engine/README.zh-CN.md` — each kept in sync with its English twin.
+- **Shipped prose states members, never a count.** The roster (`SKILL_ROSTER`) is the only number: a README, this file, a diagram source or a test title that names the `cdd-*` family enumerates its members and carries no `six` / `六个`, so adding an eighth skill forces no second edit. The check is a zero-residue reading over the README family, `AGENTS.md`, both `docs/diagrams/src/architecture*.json` sources and `packages/kairos/tests/**` — a hand-run reading, not a gate.
+- **A cross-skill reference key named in prose belongs in `REF_KEYS`.** `packages/cdd-engine/src/env/process/host.ts#REF_KEYS` is the table the pre-dispatch `skill-ref` station resolves, and `REFS` derives both harness slash forms from it (`kairos:x` → `/kairos:x` and `/skill:x`). A key absent from that table can be neither dispatched nor named, so a skill a `SKILL.md` mentions by name needs its row; the prose-named case — reached through a skill's own text rather than a `DISPATCH` row — is additionally pinned by name in `packages/cdd-engine/src/env/process/__tests__/process.test.ts`.
 - **No session memory.** Never write to `~/.claude/projects/<repo>/memory/` or any per-user store. Durable lessons go into `docs/kairos/` specs/plans.
 - Reviewing from the post-publish consumer's standpoint matters: the consumer env has no monorepo layout and none of this repo's toolchain.
 

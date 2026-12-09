@@ -285,6 +285,30 @@ none
 #### DependsOn
 5
 
+### Task 7: 散文点名的引用键有 by-name pin
+
+#### Objective
+`packages/cdd-engine/src/env/process/host.ts#REF_KEYS` 收 `kairos:cdd-docs-fix`，而没有任何断言钉住它。它是**散文**点名的键 —— `packages/kairos/skills/cdd-dev/SKILL.md` 的 `NEXT-LOOP` 指针行写出它，而不是经 `DISPATCH` 表登记 —— 与 `mattpocock-skills:pr` 同一格。仓内那条注释写着为什么这种键必须 by-name pin：删掉它，`skill-ref` 站就解析不到，而只看 `DISPATCH` 的通路检查看不见它。本任务补上那一条 pin。
+
+#### Files
+- Modify: `packages/cdd-engine/src/env/process/__tests__/process.test.ts`
+
+#### Consumes
+- `packages/cdd-engine/src/env/process/host.ts#REF_KEYS` —— 已由 Task 4 收下 `kairos:cdd-docs-fix` 的那一行
+- `packages/cdd-engine/src/env/process/__tests__/process.test.ts` 的 `mattpocock-skills:pr` by-name pin（同形先例）
+
+#### Produces
+- 一条 `expect(REF_KEYS).toContain("kairos:cdd-docs-fix")`，紧邻 `mattpocock-skills:pr` 那条 pin，并带一句注释说明它与那条同格（散文点名，非 `DISPATCH` 登记）
+
+#### Steps
+- 在 `mattpocock-skills:pr` 那条 pin 之后加一条同形的 `expect(REF_KEYS).toContain("kairos:cdd-docs-fix")`，注释写明它与前一条同格 —— checkable: `pnpm -C packages/cdd-engine exec vitest run src/env/process` exit 0
+
+#### Acceptance
+`pnpm -C packages/cdd-engine exec vitest run src/env/process` exit 0。植入：从 `packages/cdd-engine/src/env/process/host.ts#REF_KEYS` 删掉 `"kairos:cdd-docs-fix",` 这一行 → 该断言红（exit 1）。反向对照：同一植入在 Task 7 落地之前不让该套件变红，这正是本条要补的缺口。
+
+#### DependsOn
+4
+
 ## Change history
 
 | Version | date | summary | author |
@@ -295,3 +319,4 @@ none
 | v0.4 | 2026-12-09 | 评审轮 3 的四条 finding 全落地：任务 3 的 README 读数改成每份文件印 `2`（表首成员句与表内那一行各一处，两处各有植入），并把该表的表首句按各文件的真 heading 命名；任务 5 的 `#### Produces` 括注删掉处置词，唯一陈述还给 `#### Steps` 的表；任务 5 的成员枚举三面加同一条零残留读数，与成员臂分工（一个判在场、一个判计数退场）；任务 6 的验收换成 front matter 的文件级读数，`changeset status` 降为整次发布的旁证。 | Claude Opus 5（编排者） |
 | v0.5 | 2026-12-09 | 评审轮 4 的四条 finding 全落地：任务 1 的记录回指句按路径点名目标文档（`plan-review-9` 与 `## Constraints` 同行的旧读数对「指向哪份文档」不敏感，改成同时判文档与节，并补一条「目标改回 P56 规格」的植入）；任务 3 的两份 kairos README 表首句换成只列成员的枚举，配成员臂 / 形状臂 / 数词臂三条读数（`Six` → `Seven` 这种最小改写从判据里退场）；任务 5 的根 README 家族句换成不带数词的成员枚举，补成员臂与形状臂（那一格此前只有零残留臂，删掉数字即可全绿）；任务 4 与任务 2 的 `nodeOf` 主体写成可执行形式（`nodeOf(SURFACE.text("cdd-dev"), "NEXT-LOOP")` 与 `nodeOf(text, "carry")`，`source` 只是 `severitySegments` 的形参）。 | Claude Opus 5（编排者） |
 | v0.6 | 2026-12-09 | 评审轮 5 的两条 finding 全落地：两份 kairos README 的引言句两个数一并删掉且不点名成员（裁定定向 —— 成员名不再多一个落点，故任务 3 的每份文件读数仍是 `2`），处置表新增「引言句」一行，配形状臂与数词臂（数词臂连拼写数词与量词一起判 —— 只看数字字符的读数对 `five` 与 `六个` 的写法是盲的）；任务 3 的「第 9 席」零读数改成按块读的 `rg -U -c '9th[\s*]+seat\|P4 closed set'`（`-U` 与 `[\s*]` 覆盖 JSDoc 续行前缀造成的跨行形态），acceptance 里「注释里的 `the 9th seat` 同一个读数在内」改成成立的说法，并补一条跨行植入。 | Claude Opus 5（编排者） |
+| v0.7 | 2026-12-09 | **追加 Task 7**（`DependsOn: 4` ⇒ W3）：`REF_KEYS` 的 `kairos:cdd-docs-fix` 是散文点名的键，与 `mattpocock-skills:pr` 同格，仓内先例要求 by-name pin，而 Task 4 的验收行跑 `src/env/process` 在键被删掉时仍绿 —— 实测确认。W1–W6 的块不动。 | Claude Opus 5（编排者） |

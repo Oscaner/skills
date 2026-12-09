@@ -201,6 +201,11 @@ describe("the host contract", () => {
     // no install row backs, and the `skill-ref` station cannot see it (REF_KEYS is its
     // input, never a second observation of it).
     expect(REF_KEYS).toContain("mattpocock-skills:pr");
+    // `cdd-docs-fix` shares that cell: `cdd-dev`'s NEXT-LOOP hub names it in prose so a round's
+    // `needs-document-edit` row can leave for the orchestrator's own hand, and no `DISPATCH`
+    // row registers it. Same pin, same reason — retiring the key silently would leave that
+    // pointer unresolvable while the dispatch-path check above stayed green.
+    expect(REF_KEYS).toContain("kairos:cdd-docs-fix");
   });
 });
 

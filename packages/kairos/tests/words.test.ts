@@ -5,7 +5,7 @@
 // in the engine's colocated suite). The ban vocabulary is the engine's exported
 // `GUARD_BAN_WORDS` data (the word table is single-sourced at
 // `surface/words/words.ts` — kairos consumes the export, never a second list);
-// every family — stale / gate / shape — must be absent from the six SKILL.md
+// every family — stale / gate / shape — must be absent from the shipped SKILL.md
 // products.
 //
 // Zero module-level bare functions — the scan helper is a `const` arrow (the P5
@@ -18,9 +18,9 @@ import { expect, test } from "vitest";
 
 import { GUARD_BAN_WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 
-/** The kairos skills root — the six SKILL.md products (the audit's scan set). */
+/** The kairos skills root — the shipped SKILL.md products (the audit's scan set). */
 const SKILLS_ROOT = path.join(fileURLToPath(new URL("..", import.meta.url)), "skills");
-/** The six SKILL.md absolute paths — every skill dir's SKILL.md. */
+/** The shipped SKILL.md absolute paths — every skill dir's SKILL.md. */
 const SKILL_FILES = readdirSync(SKILLS_ROOT, { withFileTypes: true })
   .filter((ent) => ent.isDirectory())
   .map((ent) => path.join(SKILLS_ROOT, ent.name, "SKILL.md"));
@@ -31,7 +31,7 @@ const BAN_TOKENS = Object.values(GUARD_BAN_WORDS).flatMap((family) =>
   family.map((row) => row.token),
 );
 
-test("the six SKILL.md products carry zero guard-ban vocabulary (the ban-table single source)", () => {
+test("the shipped SKILL.md products carry zero guard-ban vocabulary (the ban-table single source)", () => {
   const findings: string[] = [];
   for (const file of SKILL_FILES) {
     const lines = readFileSync(file, "utf8").split("\n");

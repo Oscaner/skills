@@ -171,7 +171,7 @@
       "id": "kairos",
       "type": "backend",
       "label": "kairos 插件",
-      "sublabel": "6 个 cdd-* 技能",
+      "sublabel": "`cdd-*` 技能家族",
       "tag": "流程层",
       "pos": [
         500,
@@ -564,7 +564,7 @@
       "items": [
         "package.json#oscaner 是唯一手写的来源——emit 派生 source.json、每一份 harness 清单与 issue 表单",
         "emit:check 在任何漂移时让 CI 失败，因此派生产物永远不会被手改",
-        "kairos 交付技能；cdd-engine 把 CLI 发布到 npm"
+        "kairos 交付技能——cdd-design、cdd-spec-writer、cdd-plan、cdd-dev、cdd-close、cdd-docs-review、cdd-docs-fix；cdd-engine 把 CLI 发布到 npm"
       ]
     },
     {

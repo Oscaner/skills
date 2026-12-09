@@ -25,9 +25,9 @@ export const countSkillsWithMarkdown = (dir: string): number => {
   ).length;
 };
 
-/** The authoritative kairos skills count — the closed six-set's cardinality from the
- *  typed skill-anatomy roster (never a local literal); shared by the pi-package
- *  tests (a definition change is a roster edit). */
+/** The authoritative kairos skills count — the roster's cardinality, read off the typed
+ *  skill-anatomy contract (never a local literal); shared by the pi-package tests (a
+ *  definition change is a roster edit). */
 export const EXPECTED = Object.keys(SKILL_ANATOMY.skills.registry).length;
 
 // T21: the harness data lives in the engine's typed host contract (env/process/host.ts) — the

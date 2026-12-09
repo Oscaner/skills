@@ -20,7 +20,7 @@ import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 
 const SKILLS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
-/** Every shipped SKILL.md path, sorted — the closed six-skill consumer surface. */
+/** Every shipped SKILL.md path, sorted — the roster's consumer surface. */
 const skillFiles = (): string[] =>
   readdirSync(SKILLS_ROOT, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

@@ -280,14 +280,15 @@ test("P4.1 behavior: kairos README skill inventory equals the shipped skills (di
     .map((e) => e.name)
     .sort();
   // Double-pin ① — every directory name must equal its SKILL.md front-matter `name:` (the G1
-  // single-identity rule restated as a machine check); exactly 6 skills, all `cdd-*` family.
+  // single-identity rule restated as a machine check); every shipped skill is in the
+  // `cdd-*` family.
   const names = dirs.map((d) => {
     const md = readFileSync(path.join(REPO, "packages/kairos/skills", d, "SKILL.md"), "utf8");
     const picked = md.match(/^name:\s*(.+)$/m);
     expect(picked, `SKILL.md in ${d} missing a name: front-matter field`).toBeTruthy();
     return picked![1].trim();
   });
-  expect(dirs.length, "must be exactly the shipped 6 skills").toBe(EXPECTED);
+  expect(dirs.length, "the directory scan must equal the roster's membership").toBe(EXPECTED);
   expect(dirs, "skill directory name must equal its SKILL.md front-matter name:").toEqual(names);
   for (const n of names) {
     expect(n, `every shipped skill must be a cdd-* family name: ${n}`).toMatch(/^cdd-/);
@@ -297,7 +298,7 @@ test("P4.1 behavior: kairos README skill inventory equals the shipped skills (di
   const table = md.slice(md.indexOf("## Skills"), md.indexOf("## Installation"));
   expect(md.includes("## Skills"), "kairos README Skills section missing").toBeTruthy();
   const rows = [...table.matchAll(/^\|\s*`([a-z-]+)`\s*\|/gm)].map((m) => m[1]).sort();
-  expect(rows.length, "skill table must carry exactly the shipped 6 skills").toBe(EXPECTED);
+  expect(rows.length, "the README skill table must equal the roster's membership").toBe(EXPECTED);
   expect(rows, "README skill table rows drift from the shipped skills").toEqual(dirs);
 });
 

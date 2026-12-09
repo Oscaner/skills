@@ -21,7 +21,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 
 | Path | Owns |
 |---|---|
-| `packages/kairos/skills/` | the six skills (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-review` · `cdd-plan` · `cdd-spec-writer`) — `SKILL.md` + optional `docs/` |
+| `packages/kairos/skills/` | the skills (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-fix` · `cdd-docs-review` · `cdd-plan` · `cdd-spec-writer`) — `SKILL.md` + optional `docs/` |
 | `packages/kairos/tests/` | the kairos suite (skill anatomy, word faces, behaviour trees, pi-package contract) |
 | `packages/cdd-engine/src/` | engine source: four slices `docs/` `env/` `run/` `surface/` + `bin.ts` (composition root) |
 | `packages/cdd-engine/src/<slice>/__tests__/` | engine tests, colocated per slice |

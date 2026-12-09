@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-Six `cdd-*` skills: five orchestrators that move a change through design → spec → plan → dev → close, and `cdd-docs-review`, which reviews the documents those stages produce — plus the engine that judges every round they dispatch. Packaged as an installable plugin for AI coding harnesses (verified on **Claude Code** and **Pi**).
+The `cdd-*` family carries the whole chain — the orchestrators that move a change through design → spec → plan → dev → close, the review program that judges the documents those stages produce, and the repair program that sweeps a dispatched round's findings — plus the engine that judges every round they dispatch. Packaged as an installable plugin for AI coding harnesses (verified on **Claude Code** and **Pi**).
 
 ## The kairos philosophy
 
@@ -14,7 +14,7 @@ kairos is the distribution vehicle for a cdd-first methodology: it packages **co
 
 ## Skills
 
-Six skills share the `cdd-*` family name. Five orchestrators carry a phase of the chain; `cdd-docs-review` is the document review procedure the engine dispatches by `TargetType`.
+The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix`.
 
 | Skill | Type | Description |
 |-------|------|-------------|
@@ -24,6 +24,7 @@ Six skills share the `cdd-*` family name. Five orchestrators carry a phase of th
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
 | `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the self-check obligation ids |
+| `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
 
 Every orchestrator presents its artifact — together with the self-check conclusion that approved it — and stops for your explicit approval before its first dispatch.
 

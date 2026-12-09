@@ -21,6 +21,7 @@ body:
         - kairos:cdd-plan
         - kairos:cdd-dev
         - kairos:cdd-docs-review
+        - kairos:cdd-docs-fix
         - kairos:cdd-close
     validations:
       required: true

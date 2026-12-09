@@ -4,7 +4,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-六个 `cdd-*` 技能：五个编排器把一次变更走完 design → spec → plan → dev → close 五个阶段，另加负责评审这些阶段所出文档的 `cdd-docs-review`——外加为它们所派发的每一轮做出判定的引擎。以可安装插件形式发布，供 AI 编程 harness 使用（已在 **Claude Code** 与 **Pi** 上验证）。
+`cdd-*` 家族承载整条链路——把一次变更走完 design → spec → plan → dev → close 的编排器、评审这些阶段所写文档的评审程序、清扫一次派发轮次所陈发现的修复程序——外加为它们所派发的每一轮做出判定的引擎。以可安装插件形式发布，供 AI 编程 harness 使用（已在 **Claude Code** 与 **Pi** 上验证）。
 
 ## kairos 理念导览
 
@@ -16,7 +16,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 
 ## 技能
 
-六个技能共用 `cdd-*` 家族名。五个编排器承载链条上的一个阶段，`cdd-docs-review` 是引擎按 `TargetType` 派发的文档评审程序。
+`cdd-*` 家族——`cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix`。
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
@@ -26,6 +26,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
 | `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 自检义务 id |
+| `cdd-docs-fix` | 工具 | 文档修复程序：验证一次派发轮次的发现与裁定，按它指名的类落地，普查每处改动的引用者，并为每条发现记一条处置 |
 
 每个编排器都会先呈上产物——连同批准它的自检结论——并在首次派发之前停下来等待你的明确批准。
 

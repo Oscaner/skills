@@ -111,7 +111,7 @@ export interface AnatomyAuthorBootstrap {
   skeletonCommandPattern: string;
 }
 
-/** The six-skill roster row — one shipped kairos skill (the P4 closed set's data). */
+/** One roster row — a shipped kairos skill, named by its directory. */
 export interface SkillRosterRow {
   /** The skill's role in the workflow normalization (§4.1). */
   role: "orchestrator" | "spec-writer" | "executor" | "utility";
@@ -163,9 +163,9 @@ const SECTION_REGISTRY = {
   headingKinds: { nodeName: { pattern: "^### `[^`]+`$" } },
 } as const;
 
-/** The six-skill roster — the P4 closed set: exactly these members ship, the 9th
- *  seat is vacant (a directory scan may carry zero more, zero missing); the family
- *  facts drive the digraph-shape assertions (consistency over the five chains). */
+/** The skill roster — exactly these members ship, and a directory scan may carry zero more
+ *  and zero missing; the family facts drive the digraph-shape assertions (consistency over
+ *  the five chains). */
 const SKILL_ROSTER: Readonly<Record<string, SkillRosterRow>> = {
   "cdd-design": { role: "orchestrator", family: "onepass" },
   "cdd-spec-writer": { role: "spec-writer", family: "loop" },
@@ -173,6 +173,7 @@ const SKILL_ROSTER: Readonly<Record<string, SkillRosterRow>> = {
   "cdd-dev": { role: "executor", family: "loop" },
   "cdd-close": { role: "orchestrator", family: "close" },
   "cdd-docs-review": { role: "utility", family: "onepass" },
+  "cdd-docs-fix": { role: "utility", family: "onepass" },
 };
 
 /** The skill-anatomy contract — one typed constant: the structure facts + the
@@ -269,7 +270,7 @@ export const SKILL_ANATOMY = {
     purityRule:
       "SKILL.md is an instruction document — growth/refactor narrative headings are forbidden in ANY form; the rationale surface lives here, the consumer skill carries zero trace",
     closedSetRule:
-      "the kairos skills are a CLOSED six-set registered in this contract's roster — the directory scan must carry exactly these members (9th seat vacant): an extra member is a new skill entering without registration, a missing member is a retired skill leaving without a plan entry",
+      "the kairos skills are a CLOSED set registered in this contract's roster — the directory scan must carry exactly these members: an extra member is a new skill entering without registration, a missing member is a retired skill leaving without a plan entry",
     loopShapeRule:
       "the five-chain unified skeleton — every loop-family skill digraph carries the shared NEXT-LOOP hub; the hub carries TWO out-edges (the `until next is terminal` self-loop · the `no next` BLOCKED face) and NO handoff-* terminal — its closure routes through the engine's next face (the dissolved handoff, D33) (digraph↔Node Definitions↔text-reference consistency, shared node names must never drift)",
     enderShapeRule:

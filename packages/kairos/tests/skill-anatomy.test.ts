@@ -1,7 +1,7 @@
 // packages/kairos/tests/skill-anatomy.test.ts
 // P5 — the kairos-side skill-anatomy check, colocated after the D17 six-premise
 // ownership-migration (the root guard's checkAnatomy assertion face re-homed into the kairos
-// test plane — kairos owns its shipped six SKILL.md products). The judging
+// test plane — kairos owns its shipped SKILL.md products). The judging
 // implementation consumes the engine's exported skill-anatomy contract
 // (`docs/identity/skill-anatomy.ts` — the section registry, the node
 // elements, the growth boundary, the consumer-purity rule and the roster: every
@@ -491,7 +491,7 @@ test("the kairos skills are the closed roster set — directory scan equals the 
   }
 });
 
-test("the six SKILL.md products pass the skill-anatomy contract (the live green face)", () => {
+test("the shipped SKILL.md products pass the skill-anatomy contract (the live green face)", () => {
   const findings = new SkillAnatomyCheck().check();
   const lines = findings.map((f) => `  ${f.skill}: ${f.label}`);
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);

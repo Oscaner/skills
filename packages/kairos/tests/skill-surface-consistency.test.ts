@@ -44,7 +44,7 @@ import { CDD_BLOCKED_GATES } from "../../cdd-engine/src/surface/index.ts";
 
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
-/** Every shipped SKILL.md path, sorted (the closed six-skill roster on disk). */
+/** Every shipped SKILL.md path, sorted (the roster on disk). */
 const skillFiles = (): string[] =>
   readdirSync(SKILLS_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

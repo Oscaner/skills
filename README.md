@@ -33,7 +33,7 @@ Every finding carries a severity — **blocker** or **warn** — and a lens. **R
 
 A marketplace that packages AI coding skills as installable plugins, plus the engine those skills run on. Three things ship together:
 
-- **Six `cdd-*` skills** — five orchestrators that carry a change from design to close, plus `cdd-docs-review`, the procedure the engine dispatches to review the documents those stages author.
+- **The `cdd-*` skills** — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` carry a change from design to close; `cdd-docs-review` reviews the documents those stages author, and `cdd-docs-fix` repairs a dispatched round's findings.
 - **The `cdd` CLI** — `implement` · `review` · `fix` · `base` · `schema` · `board` · `init`. It owns the pre-flight gates, the plan ledger, the round records, and the progress board.
 - **Marketplace packaging** — first-party plugins are built here and published by us; upstream plugins are installed from their own publishers and referenced by orchestrators as `/plugin:skill` (for example `/mattpocock-skills:grilling`).
 
@@ -70,7 +70,7 @@ Requires Node ≥ 24 — the engine's floor, since it runs its TypeScript entry 
 
 | Plugin | Source |
 |--------|--------|
-| **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). Six `cdd-*` skills plus the CDD engine |
+| **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). The `cdd-*` skills plus the CDD engine |
 | **mattpocock-skills** | Upstream — [mattpocock/skills](https://github.com/mattpocock/skills). Precision tools: `grilling`, `tdd` |
 
 Both first-party packages ship as one release — see the [kairos installation section](packages/kairos/README.md#installation).
@@ -93,7 +93,7 @@ Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the e
 ```
 .
 ├── packages/
-│   ├── kairos/        # plugin: six cdd-* skills (orchestrators, spec writer, docs review)
+│   ├── kairos/        # plugin: cdd-* skills
 │   │   ├── skills/    # SKILL.md per skill — the shipped consumer surface
 │   │   └── tests/     # anatomy, word-face and behaviour-tree probes
 │   └── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI

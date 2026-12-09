@@ -10,13 +10,18 @@
 // those lines name, so a home that points at a different row teaches the author a shape the gate
 // refuses — the rubric and the gate must not hold two answers.
 //
-// Wording is free; the mapping is fixed; the two nodes are byte-identical. Three arms
-// read those three facts and nothing else:
+// Wording is free; the mapping is fixed; the two nodes are byte-identical. The arms below
+// read those facts and nothing else:
 //
 //   · existence — each node carries exactly one bullet per shape prefix (`pin` ·
 //     `count` · `narrative`), so a dropped shape is red;
-//   · twin — the two nodes' bullets are byte-identical (list indent included), so a
-//     reworded bullet in ONE node is red while rewording both is green;
+//   · twin — the two nodes' LEAD SENTENCE and bullets are byte-identical (the blank line above
+//     the sentence, the sentence line and the three bullets), so a reworded bullet in ONE node
+//     is red while rewording both is green;
+//   · count — the same-indent bullet run that carries the three claim-shape bullets is exactly
+//     three lines, so a fourth bullet or a missing sentence that merges the group is red;
+//   · adjacency — the line immediately below the lead sentence is the group's first bullet
+//     (`pin`), so moving the sentence below the list is red;
 //   · mapping — a shape prefix resolves to a fixed rule-id set (`pin` → one, `count` →
 //     none, `narrative` → one), and that set is exactly what the line names.
 //
@@ -43,6 +48,12 @@ const NODES = [
 const SHAPE_PREFIXES = ["pin", "count", "narrative"] as const;
 
 type ShapePrefix = (typeof SHAPE_PREFIXES)[number];
+
+/** The lead sentence both authoring nodes state before their claim-shape bullets — the rule the
+ *  shapes below enforce. Written once here: the twin arm compares the sentence's bytes, so a
+ *  second spelling in this file would be a second copy of the byte it guards. */
+const LEAD_SENTENCE =
+  "**One fact, one statement.** When two sections need the same fact, one of them states it and the other points at that statement — a restatement is a second copy that only one of the two will get updated, and the gap is then found one round at a time.";
 
 /** shape → the rule ids its line MUST name, and the only ones it may name: `narrative`
  *  resolves to `line-coordinate` alone (the third shape row retired at P42 §8), and
@@ -71,13 +82,41 @@ const nodeText = (file: string, name: string): string => {
   return text.slice(start, end);
 };
 
+/** A node segment's lines, CR stripped — the byte rows the twin, count and adjacency arms read. */
+const linesOf = (segment: string): readonly string[] =>
+  segment.split("\n").map((line) => line.replace(/\r$/, ""));
+
 /** The node's claim-shape bullets RAW (indent included) — the byte face the two nodes
  *  are compared on, so a node that indents its group differently is not "identical". */
 const claimShapeBullets = (segment: string): readonly string[] =>
-  segment
-    .split("\n")
-    .map((line) => line.replace(/\r$/, ""))
-    .filter((line) => /^\s*- \*\*(?:pin|count|narrative)\*\* — /.test(line));
+  linesOf(segment).filter((line) => /^\s*- \*\*(?:pin|count|narrative)\*\* — /.test(line));
+
+/** The twin byte set — the blank line above the lead sentence, the sentence line and the three
+ *  claim-shape bullets, in document order. This set is defined here once; a sentence that
+ *  moved away from its node, or lost the blank line that makes it a paragraph of its own,
+ *  leaves a set of a different size or different bytes. */
+const twinBytes = (segment: string): readonly string[] => {
+  const lines = linesOf(segment);
+  const at = lines.findIndex((line) => line.includes(LEAD_SENTENCE));
+  if (at === -1) return [];
+  return [lines[at - 1] ?? "", lines[at] ?? "", ...claimShapeBullets(segment)];
+};
+
+/** The same-indent bullet run enclosing the claim shapes — walked up and down from the `pin`
+ *  bullet while the lines stay bullets at that same indent. A non-bullet line (the lead
+ *  sentence, a blank row) ends the run, which is what makes the group exactly three lines. */
+const bulletRun = (segment: string): readonly string[] => {
+  const lines = linesOf(segment);
+  const first = lines.findIndex((line) => /^\s*- \*\*pin\*\* — /.test(line));
+  if (first === -1) return [];
+  const indent = /^\s*/.exec(lines[first] ?? "")?.[0] ?? "";
+  const inRun = (line: string): boolean => line.startsWith(`${indent}- `);
+  let start = first;
+  while (start > 0 && inRun(lines[start - 1] ?? "")) start -= 1;
+  let end = first;
+  while (end + 1 < lines.length && inRun(lines[end + 1] ?? "")) end += 1;
+  return lines.slice(start, end + 1);
+};
 
 /** The shape prefix and trimmed wording of every claim-shape bullet, in document order. */
 const shapesOf = (segment: string): readonly { shape: ShapePrefix; line: string }[] =>
@@ -108,15 +147,47 @@ test("each node carries one bullet per claim shape (the existence arm)", () => {
 });
 
 test("the two nodes state ONE vocabulary, down to the list indent (the twin arm)", () => {
-  const specWriter = claimShapeBullets(nodeText(SPEC_WRITER_SKILL, "author-spec"));
-  const plan = claimShapeBullets(nodeText(PLAN_SKILL, "author-plan"));
-  expect(plan.length, "the cdd-plan `author-plan` node carries no claim-shape group").toBe(
-    SHAPE_PREFIXES.length,
-  );
+  const specWriter = twinBytes(nodeText(SPEC_WRITER_SKILL, "author-spec"));
+  const plan = twinBytes(nodeText(PLAN_SKILL, "author-plan"));
+  // The compared set is the blank line, the lead sentence and the three bullets: any other
+  // size means the sentence left its node or lost the blank line above it.
+  const TWIN_LINES = SHAPE_PREFIXES.length + 2;
+  expect(
+    specWriter.length,
+    "the cdd-spec-writer `author-spec` node carries no lead sentence above its claim shapes",
+  ).toBe(TWIN_LINES);
+  expect(
+    plan.length,
+    "the cdd-plan `author-plan` node carries no lead sentence above its claim shapes",
+  ).toBe(TWIN_LINES);
   // Byte-identical, wording included: the two nodes must not fork a second vocabulary.
   expect(plan, "the two nodes must state ONE vocabulary, down to the list indent").toEqual([
     ...specWriter,
   ]);
+});
+
+test("the claim shapes form a three-line bullet run (the count arm)", () => {
+  for (const [file, node] of NODES) {
+    // The run's extent is measured, never assumed: today `cdd-plan`'s claim-shape bullets sit
+    // inside a longer sibling run, and the lead sentence is what cuts it down to the three.
+    expect(
+      bulletRun(nodeText(file, node)).length,
+      `${file} — the \`${node}\` node's same-indent bullet run around the claim shapes`,
+    ).toBe(SHAPE_PREFIXES.length);
+  }
+});
+
+test("the lead sentence sits immediately above the group's first bullet (the adjacency arm)", () => {
+  for (const [file, node] of NODES) {
+    const segment = nodeText(file, node);
+    const lines = linesOf(segment);
+    const at = lines.findIndex((line) => line.includes(LEAD_SENTENCE));
+    expect(at, `${file} — the \`${node}\` node carries no lead sentence`).toBeGreaterThan(0);
+    expect(lines[at - 1], `${file} — the line above the lead sentence`).toBe("");
+    expect(lines[at + 1], `${file} — the line below the lead sentence`).toBe(
+      claimShapeBullets(segment)[0],
+    );
+  }
 });
 
 test("each shape names exactly the rule ids its prefix maps to (the mapping arm)", () => {

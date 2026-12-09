@@ -45,6 +45,12 @@
 //      engine. The scan's domain is the whole shipped directory, not the entry file: a type
 //      file that kept the old pointer would tell its round to grade with a scale nobody reads.
 //
+//   ⑪ THE REPAIR-PROGRAM POINTER (×1, `cdd-dev`) — the `NEXT-LOOP` hub is where a
+//      `needs-document-edit` row leaves the round for the orchestrator's own hand, so that
+//      node — and no whole-file read a sibling node could satisfy — names the document face's
+//      repair program in the family's two spellings. One pointer: the program's own entry is
+//      its content's home, and the hub says only where the row is landed.
+//
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
 // discipline applies to the kairos test plane too).
 
@@ -61,21 +67,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
 import { DOC_TYPE_VALUES } from "../../cdd-engine/src/docs/identity/types.ts";
 import { SEVERITY_RUBRIC } from "../../cdd-engine/src/docs/judging/criteria.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
-/** The closed six-skill roster on disk (the files this pin reads). */
-const ROSTER = [
-  "cdd-close",
-  "cdd-design",
-  "cdd-dev",
-  "cdd-docs-review",
-  "cdd-plan",
-  "cdd-spec-writer",
-] as const;
+/** The skill roster this pin reads — derived from the typed skill-anatomy roster, never a
+ *  second member table. Sorted, because the arms compare `carrying`'s result against
+ *  `.sort()`-ed owner lists; the order is that comparison's declaration, not an accident. */
+const ROSTER = Object.keys(SKILL_ANATOMY.skills.registry).sort();
 
 /** The flows that author + dispatch the first NEXT-loop round (§7.2's three landing
  *  points) — the approval gate, the write authority and the submission line. */
@@ -93,6 +95,13 @@ const CITING_SKILLS = ["cdd-design", "cdd-plan", "cdd-spec-writer"] as const;
 /** The one import's two spellings: the Claude Code plugin form and pi's flat namespace. */
 const DOCS_REVIEW_REF = "/kairos:cdd-docs-review";
 const DOCS_REVIEW_PI_REF = "/skill:cdd-docs-review";
+
+/** The document face's repair program, in the same two spellings: the executor's hub hands the
+ *  document a round and a row, so the program a document round or the orchestrator's own hand
+ *  reads has to be nameable from `cdd-dev` — and named in the family's existing invocation
+ *  form, so the engine's ref table resolves it rather than reading it as prose. */
+const DOCS_FIX_REF = "/kairos:cdd-docs-fix";
+const DOCS_FIX_PI_REF = "/skill:cdd-docs-fix";
 
 /** The pinned surface tokens — one spelling per obligation (the shipped word face). */
 const TOKENS = {
@@ -516,6 +525,24 @@ describe("P22 §4 — the dispatch child's output has one named home (`cdd-dev`)
     expect(sentence).toContain(TOKENS.blockedChannel);
     expect(sentence).toContain("stderr");
   });
+
+  // The `NEXT-LOOP` hub is where a `needs-document-edit` row leaves the round for the
+  // orchestrator's own hand, so it is where the document face's repair program has to be
+  // nameable — one pointer, in the node that hands the row on, rather than a second copy of
+  // what the program does. The whole-file read would let a sibling node satisfy the pin; the
+  // node segment is what owns the handoff.
+  it("the NEXT-LOOP hub names the document face's repair program", () => {
+    const hub = nodeOf(SURFACE.text("cdd-dev"), "NEXT-LOOP");
+    expect(hub.length, "cdd-dev carries no `NEXT-LOOP` node").toBeGreaterThan(0);
+    expect(
+      countOf(hub, DOCS_FIX_REF),
+      "the `NEXT-LOOP` hub hands the document rows on without naming the program that repairs the document",
+    ).toBe(1);
+    expect(
+      countOf(hub, DOCS_FIX_PI_REF),
+      "the `NEXT-LOOP` hub's repair pointer pairs no pi form",
+    ).toBe(1);
+  });
 });
 
 describe("P22 §2 — the severity rubric is stated once, in the engine", () => {
@@ -736,6 +763,14 @@ describe("P53 — severity stays with the procedure, the lens set with the branc
       const segments = new Map([["dispatch", planted]]);
       expect(new SeveritySplit(segments, lens).branchPointers()).toEqual(["dispatch"]);
     }
+  });
+
+  it("the `carry` node states that a finding names its class, not one instance", () => {
+    // A landing pin, not a word anywhere in the file: `carry` is the node a dispatched round
+    // writes its findings from, and the same sentence moved to a neighbouring node would leave
+    // that node free to cite one instance it never swept. The severity arm above reads the
+    // node's calibration clause, so a move does not turn it red — this arm does.
+    expect(nodeOf(text, "carry")).toContain("A finding names its class");
   });
 });
 

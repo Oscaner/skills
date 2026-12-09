@@ -19,14 +19,23 @@ issues: '#643'
 
 ## Design decisions
 
-**D1 · 派发表收口。** 行的形状只有一处陈述：`FixDispatchRow` 的两支联合退役，与 `ReviewDispatchRow` 合并为一条 `DispatchRow`（`{ readonly ref: string }`），`DispatchTable` 的两面共用它 —— 判别符 `kind` 随联合一起消失，四个文档行与两个码面行走同一个形状，值分别是 `kairos:cdd-docs-fix` 与 `mattpocock-skills:diagnosing-bugs`（写 `{ kind: "ref", … }` 是对着合并后的类型写的多余属性，`satisfies DispatchTable` 在编译期拒绝它）。`frame-assembly.ts#skillRefOf` 删掉 `kind === "none"` 那一支，只保留「键在本 host 无行 → `null`」的防御支；`#childPromptOf` 的 `ref: string | null` 参数与 `promptForm` 列都不动 —— 防御支仍可能落 `null`，那一列仍有两个取值要走。`host.ts#DispatchTable` 的 `fix` 字段说明与 `host.ts#DISPATCH` 顶部那句「文档组答 `none`，因为它的信号是结构门的一行」改写为新事实：**fix 的两组各有自己的程序** —— 码组落到 `mattpocock-skills:diagnosing-bugs`，文档组落到 `kairos:cdd-docs-fix`。**散文同批改口。** `frame-assembly.ts#dispatchSlotOf` 与 `#skillRefOf` 的两处文档注释按新事实重写 —— 投递只有一支，`null` 只来自「键在本 host 无行」，不再有「文档组答 `none`」这一支；`frame-assembly.test.ts` · `channel-closure.guard.test.ts` · `process.test.ts` 里的断言注释随各自那条臂的极性翻转同批改写，不另立一条臂。issue 第 1 项给的二选一在这里选「删 / 改」而不选「写明为什么留」：理由已经变成假的，留着就是留一句假话。这些是散文，`tsc` 与断言都不会把它们变红，所以它们靠这一句被点名。
+**D1 · 派发表收口。** 行的形状只有一处陈述：`FixDispatchRow` 的两支联合退役，与 `ReviewDispatchRow` 合并为一条 `DispatchRow`（`{ readonly ref: string }`），`DispatchTable` 的两面共用它 —— 判别符 `kind` 随联合一起消失，四个文档行与两个码面行走同一个形状，值分别是 `kairos:cdd-docs-fix` 与 `mattpocock-skills:diagnosing-bugs`（写 `{ kind: "ref", … }` 是对着合并后的类型写的多余属性，`satisfies DispatchTable` 在编译期拒绝它）。`frame-assembly.ts#skillRefOf` 删掉 `kind === "none"` 那一支，只保留「键在本 host 无行 → `null`」的防御支；`#childPromptOf` 的 `ref: string | null` 参数与 `promptForm` 列都不动 —— 防御支仍可能落 `null`，那一列仍有两个取值要走。`host.ts#DispatchTable` 的 `fix` 字段说明与 `host.ts#DISPATCH` 顶部那句「文档组答 `none`，因为它的信号是结构门的一行」改写为新事实：**fix 的两组各有自己的程序** —— 码组落到 `mattpocock-skills:diagnosing-bugs`，文档组落到 `kairos:cdd-docs-fix`。**散文同批改口。** `frame-assembly.ts#dispatchSlotOf` 与 `#skillRefOf` 的两处文档注释按新事实重写 —— 投递只有一支，`null` 只来自「键在本 host 无行」，不再有「文档组答 `none`」这一支；`frame-assembly.test.ts` · `channel-closure.guard.test.ts` · `process.test.ts` 里**任何断言「代码组之外的 fix 面没有 ref」或「该键没有 `DISPATCH` 行」的散文 —— 注释与 `it(...)` 标题同列**，同批改写，不另立一条臂；枚举它们的命令是这一条，读数即清单、不是门：
+
+```bash
+rg -nU 'answers? `none`|and none on its document targets|the fix face.s code group|contributes no member|no `DISPATCH`(\s*\n\s*//\s*)?row registers' \
+  packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts \
+  packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts \
+  packages/cdd-engine/src/env/process/__tests__/process.test.ts
+```
+
+`process.test.ts` 的 by-name pin 本身留着 —— 键仍在 `REF_KEYS` 里，改的是它那句「该键没有 `DISPATCH` 行」的理由：本相位之后有一行 registers it，pin 的理由换成「该键现在是一条派发行的输入」。issue 第 1 项给的二选一在这里选「删 / 改」而不选「写明为什么留」：理由已经变成假的，留着就是留一句假话。这些是散文，`tsc` 与断言都不会把它们变红，所以它们靠这一句被点名。
 
 **D2 · band 只留自己的事实。** docs-fix shell 的 *Repair program* 句退休：ref 带进子进程 prompt 之后，该句与投递说同一件事。review 面的 `templates.ts#CALIBRATE_POINTER` 不属于这一类 —— 它多带了「按类型的**分支**」，那是投递不携带的信息；修复程序一趟、无分支，故无对应物。同一批把 `packages/kairos/skills/cdd-docs-fix/SKILL.md` 的 `I1` 从 *the dispatch band points here* 改成 **the dispatch launches this procedure**，它的分工段（band 渲染 close gate 判的东西／本程序承载 round 边改边想的东西）保留原句 —— 一个事实换一个家，不是加一句。
 
 **D3 · 无 per-type 分支，且这是设计不是偶然。** `cdd-docs-review` 有 `branches/<type>.md`，因为评审员**问的问题**按类型变；修复者的**动作**不随类型变（读 findings → 按类关 → 扫引用 → 每条一个 disposition）。类型差已经住在 band 的 round-context 格：`DOCS_FIX_CONTEXT` 已按 `types` 声明 `INPUT_PLAN` / `INPUT_SPEC` / `INPUT_CHARTER` 三者谁承载被 judge 的文档、谁是参照面。故 `cdd-docs-fix` 不加分支目录；本段是这一差异的唯一陈述（issue 第 3 项要求「立成设计或消掉」，选前者）。这条决定不带臂：它的判据是「不加」，可红的写法只能钉住一个目录不存在，而那不是本相位声称的事 —— 记在这里，不伪装成一条臂。
 
 **D4 · 臂，三条，每条判它自己声称的东西。**
-- (a) **派发表**：`DISPATCH.fix` 的四个文档行 `kind === "ref"` 且 `ref === "kairos:cdd-docs-fix"`；同时 `FixDispatchRow` 的 `none` 支不再存在 —— 类型层删掉、运行层无行可读。
+- (a) **派发表**：`DISPATCH.fix` 的文档行携带 `ref === "kairos:cdd-docs-fix"`，无判别符 —— 行形状是 D1 的合并 `DispatchRow`，写 `{ kind: "ref", … }` 是对着合并后的类型写的多余属性；「缺席」断言的是 `none` 支与 `FixDispatchRow` **一起**不存在 —— 类型层删掉，运行层没有行可读，而运行层的读数只读 `ref` 这一个字段。
 - (b) **frame 级前缀**：对四个文档类型，`assembleDispatchFrame` 产出的那一个 positional 以该 host 的斜形式开头（claude → `/kairos:cdd-docs-fix`，pi → `/skill:cdd-docs-fix`）。
 - (c) **邻居沉默**：`wave` / `branch` 两个码面行的 frame 仍以 `mattpocock-skills:diagnosing-bugs` 的斜形式开头 —— 收口没有顺手改掉码组。
 
@@ -47,7 +56,7 @@ issues: '#643'
 
 每一行指向本相位被测试的接缝：优先已存在的接缝，取能触达该行为的最高一层，接缝集合取最小。
 
-- **A1（判 D4(a)）** —— 表行读数与「`none` 支缺席」在一条臂上断言，两处同一条。接缝：`packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts`。
+- **A1（判 D4(a)）** —— `DISPATCH.fix` 的文档行只读 `ref`（等于 `kairos:cdd-docs-fix`，无判别符），与「`none` 支与 `FixDispatchRow` 一起不存在」在一条臂上断言 —— 类型层的事实与运行层的读数同一条。接缝：`packages/cdd-engine/src/run/dispatch/__tests__/dispatch.test.ts`。
 - **A2（判 D4(b) 与 D4(c)）** —— 违规臂与邻居臂在同一组断言里，四个文档类型 × 两个 host 全覆盖。接缝：`packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts`。
 - **A3（D2 · band 散文）** —— docs-fix shell 的固定文本不再含 *Repair program* 句，且渲染出的 docs-fix band 里 `kairos:cdd-docs-fix` 只出现在投递路径上，不在固定文本里。接缝：`packages/cdd-engine/src/surface/render/__tests__/render.test.ts`。
 - **A4（D2 · 技能面）** —— `cdd-docs-fix` 的 `I1` 陈述「dispatch launches this procedure」，且文件里没有「the dispatch band points here」这个旧说法；分工段仍在。接缝：`packages/kairos/tests/skill-anatomy.test.ts` 所属的技能解剖面。
@@ -78,3 +87,4 @@ issues: '#643'
 | v0.1 | 2026-12-09 | 初稿：`DISPATCH.fix` 四行落到 `kairos:cdd-docs-fix`、band 指针退休、类型联合收口、封版原子移动、三条臂，并更正 #643 的 Impact 第 2 条 | [human] · Claude Opus 5（kairos:cdd-design → cdd-spec-writer） |
 | v0.2 | 2026-12-09 | 第 1 轮评审的三条 warn 全数落地：D6 的对照表以 `DOCS_FIX_CONTEXT` 对 `REVIEW_CONTEXT` 重写（`INPUT_REVIEWS` / `INPUT_RULINGS` 是设计差异，不是「同形」）、D1 补上 `dispatchSlotOf` 与 `skillRefOf` 的文档注释及断言注释改口、Background 的根因括注同时点名 A6 行与同节的设计散文 | [human] · Claude Opus 5（kairos:cdd-docs-fix） |
 | v0.3 | 2026-12-09 | 回填（计划评审第 1 轮 blocker 1 的根）：D1 原先同时写着中间态的 `{ kind: "ref", … }` 与合并后的 `DispatchRow`（`{ ref }`），同一事实两处且互相矛盾 —— 改为只陈述合并后的形状一次，并写明 `kind` 随联合消失 | [human] · Claude Opus 5（编排者回填） |
+| v0.4 | 2026-12-09 | 第 2 轮评审的一条 blocker 与一条 warn 全数落地：D4(a) 与 A1 移到合并后的 `DispatchRow` 形状（无判别符，缺席只作类型层事实，运行层读数只读 `ref`）；D1 的散文改口从「随极性翻转的断言注释」改成按类陈述 —— 注释与 `it(...)` 标题同列，并给出枚举清单命令，`process.test.ts` 的 by-name pin 留着、只重写理由 | [human] · Claude Opus 5（kairos:cdd-docs-fix） |

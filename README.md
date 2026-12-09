@@ -93,7 +93,7 @@ Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the e
 ```
 .
 ├── packages/
-│   ├── kairos/        # plugin: cdd-* skills (orchestrators, spec writer, docs review)
+│   ├── kairos/        # plugin: cdd-* skills
 │   │   ├── skills/    # SKILL.md per skill — the shipped consumer surface
 │   │   └── tests/     # anatomy, word-face and behaviour-tree probes
 │   └── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI

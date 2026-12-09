@@ -97,7 +97,7 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ```
 .
 ├── packages/
-│   ├── kairos/        # 插件：cdd-* 技能（编排器、spec writer、文档评审）
+│   ├── kairos/        # 插件：cdd-* 技能
 │   │   ├── skills/    # 每个技能一份 SKILL.md——对外的交付面
 │   │   └── tests/     # 结构解剖、词面与行为树探针
 │   └── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI

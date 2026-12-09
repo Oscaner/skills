@@ -19,10 +19,11 @@ issues: '#643'
 
 ## Design decisions
 
-**D1 · 派发表收口。** 行的形状只有一处陈述：`FixDispatchRow` 的两支联合退役，与 `ReviewDispatchRow` 合并为一条 `DispatchRow`（`{ readonly ref: string }`），`DispatchTable` 的两面共用它 —— 判别符 `kind` 随联合一起消失，四个文档行与两个码面行走同一个形状，值分别是 `kairos:cdd-docs-fix` 与 `mattpocock-skills:diagnosing-bugs`（写 `{ kind: "ref", … }` 是对着合并后的类型写的多余属性，`satisfies DispatchTable` 在编译期拒绝它）。`frame-assembly.ts#skillRefOf` 删掉 `kind === "none"` 那一支，只保留「键在本 host 无行 → `null`」的防御支；`#childPromptOf` 的 `ref: string | null` 参数与 `promptForm` 列都不动 —— 防御支仍可能落 `null`，那一列仍有两个取值要走。`host.ts#DispatchTable` 的 `fix` 字段说明与 `host.ts#DISPATCH` 顶部那句「文档组答 `none`，因为它的信号是结构门的一行」改写为新事实：**fix 的两组各有自己的程序** —— 码组落到 `mattpocock-skills:diagnosing-bugs`，文档组落到 `kairos:cdd-docs-fix`。**散文同批改口。** `frame-assembly.ts#dispatchSlotOf` 与 `#skillRefOf` 的两处文档注释按新事实重写 —— 投递只有一支，`null` 只来自「键在本 host 无行」，不再有「文档组答 `none`」这一支；`frame-assembly.test.ts` · `channel-closure.guard.test.ts` · `process.test.ts` 里**任何断言「代码组之外的 fix 面没有 ref」或「该键没有 `DISPATCH` 行」的散文 —— 注释与 `it(...)` 标题同列**，同批改写，不另立一条臂；枚举它们的命令是这一条 —— 读数是入口，按臂整段改写（看那条臂的全部散文，不是命中行），既不是清单，更不是门：
+**D1 · 派发表收口。** 行的形状只有一处陈述：`FixDispatchRow` 的两支联合退役，与 `ReviewDispatchRow` 合并为一条 `DispatchRow`（`{ readonly ref: string }`），`DispatchTable` 的两面共用它 —— 判别符 `kind` 随联合一起消失，四个文档行与两个码面行走同一个形状，值分别是 `kairos:cdd-docs-fix` 与 `mattpocock-skills:diagnosing-bugs`（写 `{ kind: "ref", … }` 是对着合并后的类型写的多余属性，`satisfies DispatchTable` 在编译期拒绝它）。`frame-assembly.ts#skillRefOf` 删掉 `kind === "none"` 那一支，只保留「键在本 host 无行 → `null`」的防御支；`#childPromptOf` 的 `ref: string | null` 参数与 `promptForm` 列都不动 —— 防御支仍可能落 `null`，那一列仍有两个取值要走。`host.ts#DispatchTable` 的 `fix` 字段说明与 `host.ts#DISPATCH` 顶部那句「文档组答 `none`，因为它的信号是结构门的一行」改写为新事实：**fix 的两组各有自己的程序** —— 码组落到 `mattpocock-skills:diagnosing-bugs`，文档组落到 `kairos:cdd-docs-fix`。**散文同批改口，类是该事实的全部陈述。** 站点先落在消费者最先读到的那个面上：根 `README.md` 的两处（`cdd-docs-fix` 那句 *reached by a pointer rather than chained*；文档面那段的 *their `fix` answers `none` — no dispatch reference at all … reached by pointer*）与 `README.zh-CN.md` 的对应两处（`靠**指针**抵达`；`fix` 答 `none` —— 一条派发引用也没有）；README 对是双语消费面，两侧同批改写，不许只改一侧。然后是同三个测试文件（`frame-assembly.test.ts` · `channel-closure.guard.test.ts` · `process.test.ts`）里**任何断言「代码组之外的 fix 面没有 ref」或「该键没有 `DISPATCH` 行」的散文 —— 注释与 `it(...)` 标题同列**，同批改写，不另立一条臂。`frame-assembly.ts#dispatchSlotOf` 与 `frame-assembly.ts#skillRefOf` 的两处文档注释同样按新事实重写 —— 投递只有一支，`null` 只来自「键在本 host 无行」，不再有「文档组答 `none`」这一支。枚举这一类的命令是下面这一条 —— 文件表把 README 双语对与三个测试文件同列，读数是入口，按臂或按段整段改写（看那条臂或那一段的全部散文，不是命中行），既不是清单，更不是门：
 
 ```bash
-rg -nU 'answers? `none`|and none on its document targets|the fix face.s code group|contributes no member|no `DISPATCH`(\s*\n\s*//\s*)?row registers|document group|resolves a key on the code group|Filling the document group with a key' \
+rg -nU 'answers? `none`|and none on its document targets|the fix face.s code group|contributes no member|no `DISPATCH`(\s*\n\s*//\s*)?row registers|document group|resolves a key on the code group|Filling the document group with a key|reached by a? ?pointer|no dispatch reference|指针|一条派发引用也没有' \
+  README.md README.zh-CN.md \
   packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts \
   packages/cdd-engine/src/surface/commands/__tests__/channel-closure.guard.test.ts \
   packages/cdd-engine/src/env/process/__tests__/process.test.ts
@@ -77,7 +78,7 @@ rg -nU 'answers? `none`|and none on its document targets|the fix face.s code gro
 - **码组不动**：`DISPATCH.fix` 的 `wave` / `branch` 两行的**派发目标**与 `mattpocock-skills:diagnosing-bugs` 不变 —— 行字面量随 D1 的合并形状改写（两行今天带判别符，合并后写 `{ ref }`），不变的是目标不是字节。D4(c) 已把这一点写成邻居臂的判据，本约束指向它，不复述。
 - **不新增键**：`host.ts#REF_KEYS` 已有 `kairos:cdd-docs-fix`，`env/provision/plugins.ts` 的安装行不改。
 - **消费面纯净**：`packages/kairos/skills/cdd-docs-fix/SKILL.md` 只写可观察性质 —— `DISPATCH.fix` · `skillRefOf` · `PROMPT_VERSION` 这类引擎内部名不进该文件。
-- **changeset**：`@oscaner-skills/cdd-engine` minor（派发表字节 + band 字节 + 封版）与 `@oscaner-skills/kairos` minor（`I1` 与分工段改口）各一条；按 D74，消费面字节变化不是 major 的理由。
+- **changeset**：`@oscaner-skills/cdd-engine` minor（派发表字节 + band 字节 + 封版）与 `@oscaner-skills/kairos` minor（`cdd-docs-fix` 的 `I1` 改口）各一条；按 D74，消费面字节变化不是 major 的理由。
 - **范围外**：发布接线（`.changeset/README.md` 的十约束）不改；review 面的程序提取不重做。
 
 ## Change history
@@ -89,3 +90,4 @@ rg -nU 'answers? `none`|and none on its document targets|the fix face.s code gro
 | v0.3 | 2026-12-09 | 回填（计划评审第 1 轮 blocker 1 的根）：D1 原先同时写着中间态的 `{ kind: "ref", … }` 与合并后的 `DispatchRow`（`{ ref }`），同一事实两处且互相矛盾 —— 改为只陈述合并后的形状一次，并写明 `kind` 随联合消失 | [human] · Claude Opus 5（编排者回填） |
 | v0.4 | 2026-12-09 | 第 2 轮评审的一条 blocker 与一条 warn 全数落地：D4(a) 与 A1 移到合并后的 `DispatchRow` 形状（无判别符，缺席只作类型层事实，运行层读数只读 `ref`）；D1 的散文改口从「随极性翻转的断言注释」改成按类陈述 —— 注释与 `it(...)` 标题同列，并给出枚举清单命令，`process.test.ts` 的 by-name pin 留着、只重写理由 | [human] · Claude Opus 5（kairos:cdd-docs-fix） |
 | v0.5 | 2026-12-09 | 第 3 轮评审的一条 blocker 与三条 warn 全数落地：A1 的接缝移到 `frame-assembly.test.ts` 既有的 row-set 臂（保留 `DOC_TYPE_VALUES` 判组半边、加上文档行的 `ref` 值，`dispatch.test.ts` 退出 A1）；`process.test.ts` 的 by-name pin 与它的理由一起退休，该键改由环与 `channel-closure` 名册臂两侧夹住；枚举命令补齐覆盖该类的模式并把口径改成「读数是入口、按臂整段改写」；Constraints 的码组主语收到派发目标上，行字面量随 D1 改写 | [human] · Claude Opus 5（kairos:cdd-docs-fix） |
+| v0.6 | 2026-12-09 | 第 4 轮评审的两条 warn 全数落地：D1 的散文改口类从三个测试文件扩到该事实的全部陈述 —— README 双语对的四处站点在前（两侧同批，不许只改一侧）、三个测试文件在后，枚举命令的文件表补上 README 对与其模式；Constraints 的 kairos changeset 范围收到 `I1` 改口，分工段保留原句（D2 已定） | [human] · Claude Opus 5（kairos:cdd-docs-fix） |

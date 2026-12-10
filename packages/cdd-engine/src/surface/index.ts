@@ -33,7 +33,8 @@
 import { writeSync } from "node:fs";
 import { type Command, CommanderError } from "commander";
 import type { TaskBlocks } from "../docs/grammar/task-blocks.ts";
-import type { Documents } from "../docs/index.ts";
+import type { DeclaredTypeMiss, Documents, Finding } from "../docs/index.ts";
+import { JudgingLine, skipReasonOf } from "../docs/index.ts";
 import { Clock } from "../env/process/clock.ts";
 import type { Provisioner } from "../env/provision/init.ts";
 import type { LineRowRefusal } from "../run/advance/drift-station.ts";
@@ -53,6 +54,7 @@ import {
 import type { AdvanceOutcome, BoardOutcome, PreviewOutcome, Run } from "../run/index.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
+import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
 import type {
   CliLeafName,
   CliOutcome,
@@ -165,7 +167,7 @@ export interface CliOptions {
   readonly io?: TextStreams;
   /** The round layer's ONE entrance — the work commands and the board read through it. */
   readonly run?: Run;
-  /** The document slice's ONE entrance — the two schema faces. */
+  /** The document slice's ONE entrance — the schema faces and the `check` gate. */
   readonly documents?: Documents;
   /** The base artifact's resolver: an argv `--plan` to a workspace artifact. Absent leaves
    *  `base` refusing with its own named error instead of guessing a workspace. */
@@ -426,6 +428,8 @@ export class Cli {
       case "init":
         this.progress(outcome.lines);
         return outcome.exitCode;
+      case "check":
+        return this.#reportCheck(outcome.value);
       default:
         return this.#reportUsage(outcome, commandPath);
     }
@@ -438,6 +442,93 @@ export class Cli {
     for (const line of lines) {
       this.#io[line.stream](line.text.endsWith("\n") ? line.text : `${line.text}\n`);
     }
+  }
+
+  /**
+   * One `check` invocation — the definition domain's refusals first (the command's OWN lines,
+   * never a row of the closed usage table), then the severity groups, the yield rows, the plan
+   * face's graph issues and the conclusion.
+   *
+   * A group prints its title only where it carries a row: a heading over nothing reads as a
+   * finding. A yield prints one row per exempted or layer-less rule, so a skipped judgment is
+   * never read as a pass. Every finding row is `JudgingLine.of`, the ONE author the gate's
+   * refusal `details` also print through, so the two byte strings are equal by construction
+   * rather than by a second spelling.
+   */
+  #reportCheck(value: CheckValue): number {
+    // The definition domain's three refusals are USAGE bytes — the same stream every other
+    // command's misuse lands on, so `check` with no flag and `check --type x` (commander's
+    // own unknown option) do not answer from two different streams.
+    if (value.kind === "usage") {
+      return this.#writeLines("stderr", [Cli.#checkUsageLine(value, this.words)], 2);
+    }
+    if (value.kind === "read-failure") {
+      return this.#writeLines(
+        "stderr",
+        [this.words.checkUsage("unreadableTarget", String(value.target))],
+        2,
+      );
+    }
+    if (value.kind === "declared-type-miss") {
+      return this.#writeLines(
+        "stderr",
+        [Cli.#checkTypeMissLine(value.reason, this.words, value.raw)],
+        2,
+      );
+    }
+    const blocking = value.findings.filter((finding) => finding.severity === "block");
+    const warnings = value.findings.filter((finding) => finding.severity !== "block");
+    const lines: string[] = [...value.graphIssues];
+    lines.push(...Cli.#checkGroupLines("block", blocking, this.words));
+    lines.push(...Cli.#checkGroupLines("warn", warnings, this.words));
+    lines.push(...this.#checkYieldLines(value));
+    // A plan's graph issues refuse the document exactly as a blocking finding does: the
+    // pre-dispatch `graph` row runs ahead of `doc-contract`, so an exit 0 here would read as
+    // a pass the very next dispatch refuses.
+    const failed = blocking.length > 0 || value.graphIssues.length > 0;
+    lines.push(this.words.checkConclusion(failed ? "fail" : "pass"));
+    return this.#writeLines("stdout", lines, failed ? 1 : 0);
+  }
+
+  /** One severity group — its title and one row per finding, or nothing at all when the group
+   *  carries none. */
+  static #checkGroupLines(
+    kind: "block" | "warn",
+    findings: readonly Finding[],
+    words: Words,
+  ): readonly string[] {
+    if (findings.length === 0) return [];
+    return [words.checkGroup(kind), ...findings.map((finding) => JudgingLine.of(finding))];
+  }
+
+  /** The rows that did NOT judge — the document slice's ONE yield judgment over every doc-scope
+   *  rule row, so an exempted row is stated rather than read as a green one (and the gate's
+   *  `checked:` face reaches the same answer from the same facts). */
+  #checkYieldLines(value: Extract<CheckValue, { kind: "judged" }>): readonly string[] {
+    const lines: string[] = [];
+    for (const row of this.#need("documents").ruleRows()) {
+      if (row.scope !== "doc") continue;
+      const reason = skipReasonOf(row, value);
+      if (reason === null) continue;
+      lines.push(`${row.id}: ${this.words.checkedSkip(reason)}`);
+    }
+    return lines;
+  }
+
+  /** One invocation-shape refusal's line — the flag the caller has to pass, or the two it has
+   *  to choose between. */
+  static #checkUsageLine(value: CheckUsage, words: Words): string {
+    return value.reason === "missing-target"
+      ? words.checkUsage("missingTarget")
+      : words.checkUsage("bothTargets");
+  }
+
+  /** One declared-type refusal's line — each reason names the value or the key the head failed
+   *  on, never a generic "no type". */
+  static #checkTypeMissLine(reason: DeclaredTypeMiss, words: Words, raw?: string): string {
+    if (reason === "unknown-value") return words.checkUsage("unknownDocType", raw ?? "");
+    if (reason === "unparsable-front-matter") return words.checkUsage("unparsableFrontMatter");
+    return words.checkUsage("absentDocType");
   }
 
   /** One misuse or declared failure, written — the usage face's report on its own stream. */
@@ -739,7 +830,7 @@ export class Cli {
         this.#exitCode = await this.#dispatch(leaf, command);
       });
     };
-    for (const verb of ["implement", "review", "fix", "board", "init"] as const) {
+    for (const verb of ["implement", "review", "fix", "check", "board", "init"] as const) {
       attach(Cli.#nodeOf(this.#builder.program, verb, null), null);
     }
     attach(Cli.#nodeOf(this.#builder.program, "base", "set"), "set");
@@ -774,6 +865,12 @@ export class Cli {
         return new ReviewCommand({ run: this.#need("run"), report }).run(parsed);
       case "fix":
         return new FixCommand({ run: this.#need("run"), report }).run(parsed);
+      case "check":
+        return new CheckCommand({
+          documents: this.#need("documents"),
+          relative: (raw) => this.#need("relative")(raw),
+          report,
+        }).run(parsed);
       case "board":
         return await new BoardCommand({
           run: this.#need("run"),

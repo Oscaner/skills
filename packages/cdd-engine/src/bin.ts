@@ -205,8 +205,13 @@ export class Boot {
     // The identity gate is the DOCUMENT face's (`--spec`, and `base`, whose plan must name a
     // workspace before it can read the artifact) — the faces whose workspace key has no other
     // source. A `--plan` target's key comes from the plan read itself, so an unreadable plan
-    // reaches the frame and answers that frame's own declared failure.
-    const gateApplies = argv[0] !== "board" && (target?.flag === "--spec" || argv[0] === "base");
+    // reaches the frame and answers that frame's own declared failure. `check` and `board` are
+    // the two READ commands: neither depends on a document SLUG, so a slug the index cannot
+    // resolve is the document's own finding rather than a refusal before the command runs.
+    const gateApplies =
+      argv[0] !== "board" &&
+      argv[0] !== "check" &&
+      (target?.flag === "--spec" || argv[0] === "base");
     if (verdict !== null && gateApplies) {
       stderr(`${words.station("blocked")} ${words.slugRefusal(verdict)}\n`);
       return 1;

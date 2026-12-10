@@ -50,6 +50,7 @@ import type {
 } from "./invariants.ts";
 import { type DocRuleDeclaration, RULE_REGISTRY, type RuleDeclaration } from "./rules.ts";
 import { SelectorEngine } from "./selectors.ts";
+import type { TaskGraph } from "./task-graph.ts";
 
 /** The judgment input — the document's identity, its bytes and the injected graph facts. */
 export interface JudgeInput {
@@ -68,6 +69,33 @@ export interface JudgeInput {
    *  rendered detail line. Absent → the rule yields zero findings. */
   readonly graphIssues?: readonly InjectedGraphIssue[];
 }
+
+/**
+ * The judgment input, assembled from its four cells — the ONE site the plan face's layer
+ * wiring is written. A shell cannot reach `run/advance`'s private assembly, so leaving the
+ * `{ docKey, path, content, taskLayers }` literal to each caller would hand every new reader
+ * a second wiring of the same rule.
+ *
+ * `graph` is the plan's task graph, or `null` where the face has no usable one: a non-plan
+ * document carries no layers, a plan whose block grammar breaks cannot answer a
+ * decomposition, and a plan whose edges form a cycle answers only a PARTIAL one — which
+ * would let the layer-reading rule judge a plan the graph row has already refused. Absent
+ * layers therefore mean "the layer rule yields", never "the plan is clean".
+ */
+export const judgeInputOf = (
+  docKey: DocType,
+  path: RepoPath,
+  content: string,
+  graph: TaskGraph | null,
+): JudgeInput => ({
+  docKey,
+  path,
+  content,
+  // The plan's topological layers ride the graph gate's OWN derivation, so a document judged
+  // on a line that registers a plan reads the same layer set the wave gate will dispatch
+  // against.
+  ...(graph === null ? {} : { taskLayers: graph.batches() }),
+});
 
 /** One declared rule bound to the strategy its factory built — the pair the doc-scope
  *  composition walks, so "which strategy ran" and "which declaration stamped it" can never

@@ -80,7 +80,12 @@ import type {
   TargetType,
   TaskGraph,
 } from "../../docs/index.ts";
-import { TaskGraph as Graph, JudgingLine, LedgerTaskSetRule } from "../../docs/index.ts";
+import {
+  TaskGraph as Graph,
+  JudgingLine,
+  LedgerTaskSetRule,
+  skipReasonOf,
+} from "../../docs/index.ts";
 import type { RoundOp } from "../ledger/identity.ts";
 import type { Refusal, RefusalBody, RefusalPublish } from "./refusal.ts";
 
@@ -172,11 +177,6 @@ export interface RouteHead {
    *  gate's own row (`split`), and this row judges only "is this the same kind of step". */
   readonly type: TargetType;
 }
-
-/** The ONE document rule that reads the plan's topological layers — the row whose verdict
- *  is undecided when a caller injects no layer set, so its reading says so instead of
- *  claiming `passed`. The id is the rule table's own spelling (`docs/judging/rules.ts`). */
-const LAYER_RULE = "wave-width-at-most-three";
 
 /** Which structural rows one target face carries. Four flags, one row per face — the
  *  difference between a plan dispatch and a wave dispatch is a table row, never a branch in
@@ -882,18 +882,16 @@ export class PreFlight {
   }
 
   /** One doc-scope rule's reading — the yield that names WHY it did not judge, or its own
-   *  result. The tier decides the word a hit earns, so a `warn` row never reads `failed` and
-   *  a clean row never reads `passed` while it reported something. */
+   *  result. The two DOCUMENT facts (closure · missing layers) are the document slice's ONE
+   *  judgment (`skipReasonOf`), so the gate and the `check` command cannot decide an
+   *  exemption twice. The tier decides the word a hit earns, so a `warn` row never reads
+   *  `failed` and a clean row never reads `passed` while it reported something. */
   static #docReadingOf(declaration: RuleDeclaration, doc: DocOutcome): CheckedReading {
     if (doc.kind === "no-doc-target") return { kind: "skipped", reason: "no-doc-target" };
     if (doc.kind === "not-judged") return { kind: "skipped", reason: "doc-not-judged" };
     if (doc.kind === "unreadable") return { kind: "skipped", reason: "unreadable-doc" };
-    if (doc.closed && declaration.skipWhenClosed) {
-      return { kind: "skipped", reason: "closed-document" };
-    }
-    if (!doc.layersAvailable && declaration.id === LAYER_RULE) {
-      return { kind: "skipped", reason: "no-plan-layers" };
-    }
+    const yielded = skipReasonOf(declaration, doc);
+    if (yielded !== null) return { kind: "skipped", reason: yielded };
     const count = doc.findings.filter((finding) => finding.kind === declaration.id).length;
     if (count === 0) return { kind: "rule", result: "passed", count };
     return {

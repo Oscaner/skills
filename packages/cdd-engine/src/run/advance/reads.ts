@@ -31,7 +31,7 @@
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import type { DocType } from "../../docs/identity/types.ts";
-import { declaredTypeOf, type JudgeInput } from "../../docs/index.ts";
+import { declaredTypeOf, type JudgeInput, judgeInputOf } from "../../docs/index.ts";
 import type { FixDisposition } from "../../docs/judging/completion.ts";
 import type { LedgerFacts } from "../../docs/judging/invariants.ts";
 import { LedgerTaskSetRule } from "../../docs/judging/invariants.ts";
@@ -1471,7 +1471,7 @@ export class AdvanceReads implements LifecycleReads {
     if (!(frame.type === "plan" || frame.type === "wave" || frame.type === "branch")) return null;
     if (frame.planPath === null || frame.planText === null || frame.graph === null) return null;
     return {
-      input: AdvanceReads.#judgeInputOf("plan", frame.planPath, frame.planText, frame.graph),
+      input: judgeInputOf("plan", frame.planPath as RepoPath, frame.planText, frame.graph),
       facts: this.#ledgerFactsOf(frame),
     };
   }
@@ -1484,29 +1484,7 @@ export class AdvanceReads implements LifecycleReads {
     if (text === null) return null;
     const declared = declaredTypeOf(text);
     const docKey = declared.kind === "declared" ? declared.type : (frame.type as DocType);
-    return AdvanceReads.#judgeInputOf(docKey, frame.doc, text, frame.graph);
-  }
-
-  /** One judged document's input — the plan's layers and edge issues ride the plan document
-   *  alone, so the layer-reading rule yields on every other shape. No phase coordinate is one
-   *  of the judgment's inputs: a cross-document chain reads the Phase inventory's own row ids
-   *  off the parent charter, and a document SLUG is not one of those ids — handing one in
-   *  fabricated a `cross-doc-chain` finding against every charter. */
-  static #judgeInputOf(
-    docKey: DocType,
-    path: string,
-    content: string,
-    graph: TaskGraph | null,
-  ): JudgeInput {
-    return {
-      docKey,
-      path: path as RepoPath,
-      content,
-      // The plan's topological layers ride the graph gate's OWN derivation, so a document
-      // judged on a line that registers a plan reads the same layer set the wave gate will
-      // dispatch against. A cycled plan never reaches here: the `graph` row refuses first.
-      ...(graph === null ? {} : { taskLayers: graph.batches() }),
-    };
+    return judgeInputOf(docKey, frame.doc as RepoPath, text, frame.graph);
   }
 
   /** The plan/ledger fact bundle — one read of the ledger's wave rows. */

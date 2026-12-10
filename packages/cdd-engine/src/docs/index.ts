@@ -48,6 +48,8 @@ import type { RepoPath } from "../env/paths/root.ts";
 import { DocSyntaxError } from "./grammar/doc-syntax.ts";
 import type { MarkdownDocument } from "./grammar/markdown-document.ts";
 import { MarkdownTree } from "./grammar/markdown-tree.ts";
+import type { DeclaredTypeMiss } from "./identity/declared-type.ts";
+import { declaredTypeOf } from "./identity/declared-type.ts";
 import { Projector } from "./identity/project.ts";
 import { declaredRegistries } from "./identity/registry.ts";
 import { type LocalizedWord, Translator } from "./identity/translate.ts";
@@ -61,9 +63,10 @@ import {
   type ReviewKind,
 } from "./judging/criteria.ts";
 import type { Finding, LedgerFacts } from "./judging/invariants.ts";
-import { Judge, type JudgeInput } from "./judging/judge.ts";
+import { Judge, type JudgeInput, judgeInputOf } from "./judging/judge.ts";
 import { LintPass, type Warn } from "./judging/lint.ts";
 import type { RuleDeclaration } from "./judging/rules.ts";
+import { TaskGraph } from "./judging/task-graph.ts";
 import { SkeletonAssembler, type TextWriteOutcome, type TextWriter } from "./skeleton/assembler.ts";
 
 export { docBodyOf } from "./grammar/doc-body.ts";
@@ -226,9 +229,16 @@ export {
   Judge,
   type JudgeInput,
   type JudgeOptions,
+  judgeInputOf,
 } from "./judging/judge.ts";
 export { JudgingLine } from "./judging/judging-line.ts";
 export { LintPass, type Warn } from "./judging/lint.ts";
+export {
+  LAYER_RULE,
+  type ReadingFacts,
+  type ReadingYield,
+  skipReasonOf,
+} from "./judging/reading.ts";
 export {
   type DocRuleDeclaration,
   type LedgerRuleDeclaration,
@@ -303,6 +313,41 @@ export type ProjectionResult =
  *  because the command named no target. The last value names a KIND of refusal only — the
  *  word a consumer prints for it belongs to the face that knows the command. */
 export type SkeletonWrite = TextWriteOutcome | { readonly kind: "missing-target" };
+
+/**
+ * One document's judged reading — the closed answer `cdd check` prints, and the ONE gate it
+ * walks. The three arms are the three things a target read can be:
+ *   · `judged` — the declared type, every stamped finding, the two document facts the yield
+ *     rows print, and the plan face's graph-issue lines;
+ *   · `read-failure` — the target produced no text (the reader's own value, unchanged);
+ *   · `declared-type-miss` — the document head declares no usable type, carrying the reason
+ *     (and, on `unknown-value`, the raw word a refusal names).
+ */
+export type DocumentJudgment =
+  | {
+      readonly kind: "judged";
+      /** The document's declared type — the face its rule rows were read from. */
+      readonly docKey: DocType;
+      /** The coordinate that was judged. */
+      readonly path: RepoPath;
+      /** Every finding the declared rule rows produced, stamped by their own tier. */
+      readonly findings: readonly Finding[];
+      /** Whether the document is PROVEN closed — the exemption the yield rows print. */
+      readonly closed: boolean;
+      /** Whether the plan's topological layers reached the layer-reading rule. */
+      readonly layersAvailable: boolean;
+      /** The plan face's edge-validation issues, rendered by `TaskGraph#detailLine` — empty
+       *  off the plan face, on a plan whose blocks do not parse, and on a clean graph. */
+      readonly graphIssues: readonly string[];
+    }
+  | ReadFailure
+  | {
+      readonly kind: "declared-type-miss";
+      /** Why the head declares no usable type. */
+      readonly reason: DeclaredTypeMiss;
+      /** The declared value, on `unknown-value` alone. */
+      readonly raw?: string;
+    };
 
 /** The material slice's construction facts. */
 export interface DocumentsOptions {
@@ -485,6 +530,53 @@ export class Documents {
   judgeLedger(input: JudgeInput, ledger: LedgerFacts): readonly Finding[] {
     this.registryOf(input.docKey);
     return this.#judge.judgeLedger(input, ledger);
+  }
+
+  /**
+   * One document's judgment, read from its own coordinate — the ONE gate a `check`
+   * invocation walks: read the target, read the type its head DECLARES, build the plan's
+   * graph (the plan face alone), assemble the judgment input and judge. Every step belongs to
+   * this slice, so the shell neither reads a file nor builds a graph nor spells a rule row.
+   *
+   * A target that produced no text answers the reader's own failure value; a head that
+   * declares no usable type answers the declared-type reader's closed reason, never a default
+   * type — any default would judge a rule set the document never declared.
+   */
+  judgeTarget(target: RepoPath): DocumentJudgment {
+    const read = this.#readText(target);
+    if (read.kind !== "text") return read;
+    const declared = declaredTypeOf(read.value);
+    if (declared.kind !== "declared") {
+      return {
+        kind: "declared-type-miss",
+        reason: declared.reason,
+        ...(declared.raw === undefined ? {} : { raw: declared.raw }),
+      };
+    }
+    const graph = Documents.#graphOf(declared.type, read.value);
+    const issues = graph === null ? [] : graph.validate();
+    // A cycled plan answers only a PARTIAL decomposition, and feeding it to the layer rule
+    // would let that rule judge a plan the graph row has already refused. The layers are
+    // therefore withheld, and the yield row says so.
+    const usable = graph !== null && !issues.some((issue) => issue.kind === "cycle");
+    const input = judgeInputOf(declared.type, target, read.value, usable ? graph : null);
+    return {
+      kind: "judged",
+      docKey: declared.type,
+      path: target,
+      findings: this.judge(input),
+      closed: this.closedAt(target),
+      layersAvailable: declared.type !== "plan" || input.taskLayers !== undefined,
+      graphIssues: issues.map((issue) => TaskGraph.detailLine(issue)),
+    };
+  }
+
+  /** The plan face's task graph, built through the ONE nullable extraction — `null` on every
+   *  other document type and on a plan whose block grammar breaks. */
+  static #graphOf(type: DocType, text: string): TaskGraph | null {
+    if (type !== "plan") return null;
+    const blocks = TaskGraph.blocksOrNull(text);
+    return blocks === null ? null : new TaskGraph(blocks);
   }
 
   /** The WARN observation face — the reference lint over the SAME parse context the judgment

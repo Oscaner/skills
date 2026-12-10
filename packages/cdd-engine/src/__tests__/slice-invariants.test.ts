@@ -852,3 +852,54 @@ describe("the plan-block extraction lives in the docs slice alone", () => {
     expect(nullableExtractionModules([reader])).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// ⑥ the judgment input's one wiring
+// ---------------------------------------------------------------------------
+
+/** The wiring IDIOM — the object cell that carries the plan's topological layers onto the
+ *  judgment input, in the spelling the tree writes it. The scan names the CELL rather than
+ *  the files that carry it today, so a shell or a read that wires the layers itself enters
+ *  the reading without this test being edited to look for it. */
+const LAYER_WIRING = "taskLayers:";
+
+/** The one module the wiring lives in — the document slice's assembly entry, beside the
+ *  `JudgeInput` shape it fills. */
+const WIRING_HOME = "docs/judging/judge.ts";
+
+/** The modules that wire the layers, in path order. */
+const wiringModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => module.text.includes(LAYER_WIRING))
+    .map((module) => module.rel)
+    .sort();
+
+describe("the judgment input's layer wiring lives in the docs slice alone", () => {
+  it("wires the plan's layers in one home, and in no module outside the judging segment", () => {
+    // `run/advance/reads.ts` and the composition root both assemble a judgment input; neither
+    // may spell the layer cell, or a caller that missed one of them would hand the
+    // layer-reading rule an empty set and read it as a pass.
+    expect(wiringModules(srcModulesOutside("docs/judging/"))).toEqual([]);
+    // The home itself wires: an entry that stopped filling the cell would leave this set
+    // empty, so the zero above measures a wiring the tree still carries.
+    const home: ModuleText = { rel: WIRING_HOME, text: textOf(WIRING_HOME) };
+    expect(wiringModules([home])).toEqual([WIRING_HOME]);
+  });
+
+  it("names a rebuilt wiring wherever the scan reads it", () => {
+    // The red arm: the layer cell written back into the advance reads. The text is the home's
+    // own bytes, so the arm measures the SCAN rather than a fixture's prose.
+    const rebuilt: ModuleText = { rel: "run/advance/reads.ts", text: textOf(WIRING_HOME) };
+    expect(wiringModules([...srcModulesOutside("docs/judging/"), rebuilt])).toEqual([rebuilt.rel]);
+  });
+
+  it("stays quiet on a module that only calls the entry", () => {
+    // The neighbour arm: handing the graph over is not a second wiring — the reading is the
+    // CELL, never the call.
+    const reader: ModuleText = {
+      rel: "run/advance/reads.ts",
+      text: "const input = judgeInputOf(docKey, path, content, graph);",
+    };
+    expect(wiringModules([reader])).toEqual([]);
+  });
+});

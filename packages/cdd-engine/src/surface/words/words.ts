@@ -506,6 +506,37 @@ export interface ArtifactWords {
 }
 
 // ---------------------------------------------------------------------------
+// check
+// ---------------------------------------------------------------------------
+
+/** The usage-class refusals the `check` command's definition domain names — one byte per
+ *  refused invocation shape. These are the COMMAND's own lines, never rows of the closed
+ *  usage table (`surface/render/usage.ts`): that table maps a reason KIND, and these name the
+ *  flag, the target or the declared value the caller has to repair.
+ */
+export type CheckUsageKind =
+  | "missingTarget"
+  | "bothTargets"
+  | "unreadableTarget"
+  | "unknownDocType"
+  | "absentDocType"
+  | "unparsableFrontMatter";
+
+/** The check face's own words — the command's group titles, its conclusion row and the
+ *  usage-class lines its definition domain answers with exit 2. */
+export interface CheckWords {
+  /** The two severity group titles. A group prints its title only when it carries a row, so
+   *  an empty group prints nothing at all. */
+  readonly groups: Readonly<Record<"block" | "warn", string>>;
+  /** The conclusion row — the exit code stated once, in words, and nothing besides. */
+  readonly conclusion: string;
+  /** The two conclusion words, keyed by the verdict the exit code carries. */
+  readonly verdicts: Readonly<Record<"pass" | "fail", string>>;
+  /** The usage-class lines — one per refused invocation shape. */
+  readonly usage: Readonly<Record<CheckUsageKind, string>>;
+}
+
+// ---------------------------------------------------------------------------
 // the table
 // ---------------------------------------------------------------------------
 
@@ -674,6 +705,23 @@ export const WORDS = {
       corruptUnlocked: "unreadable record — no lock behind",
     },
     carrierOnlyStep: "(re-run with --cutover to take it over)",
+  },
+  check: {
+    groups: { block: "block:", warn: "warn:" },
+    /** The conclusion row — the exit code stated once, in words. A reader learns the detail
+     *  from the rows above; a second judgment here would judge the same document twice. */
+    conclusion: "cdd check: {verdict}",
+    verdicts: { pass: "passed", fail: "failed" },
+    /** The definition domain's exit-2 bytes — each names the flag, the target or the declared
+     *  value it refused, so a reader repairs the invocation without re-reading the document. */
+    usage: {
+      missingTarget: "exactly one of --plan <path> or --spec <path> is required",
+      bothTargets: "--plan and --spec name two different documents — pass exactly one",
+      unreadableTarget: "cannot read file: {target}",
+      unknownDocType: "unknown doc-type: {raw} — the head must declare one of the document types",
+      absentDocType: "no usable doc-type: value — the document head must declare doc-type:",
+      unparsableFrontMatter: "cannot parse the front matter — the head's YAML is broken",
+    },
   },
   inFlight: IN_FLIGHT,
   summary: {
@@ -1012,6 +1060,27 @@ export class Words {
    *  this layer's, so a block list has ONE spelling and route.ts composes none of it. */
   checkedPlanFreeze(blocks: readonly number[]): string {
     return `{${blocks.join(", ")}}`;
+  }
+
+  /** The whole check family. */
+  checkWords(): CheckWords {
+    return WORDS.check;
+  }
+
+  /** One severity group's title. */
+  checkGroup(kind: "block" | "warn"): string {
+    return WORDS.check.groups[kind];
+  }
+
+  /** The conclusion row — the exit code stated once, in words. */
+  checkConclusion(verdict: "pass" | "fail"): string {
+    return WORDS.check.conclusion.replace("{verdict}", WORDS.check.verdicts[verdict]);
+  }
+
+  /** One usage-class refusal, with its one fill slot (`{target}` or `{raw}`). A line that
+   *  carries no slot is handed back unchanged — the fill is the table's, never a caller's. */
+  checkUsage(kind: CheckUsageKind, value = ""): string {
+    return WORDS.check.usage[kind].replace(/\{(?:target|raw)\}/, value);
   }
 
   /** The whole in-flight family. */

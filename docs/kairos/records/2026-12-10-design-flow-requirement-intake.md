@@ -10,7 +10,7 @@
 
 ## 事件重放（A7）
 
-**重放读的是什么。** 它读交付树上的字节：按改写后 flow 每个节点的 `Do` / `Exit` 把 issue 的六条需求走一遍，再用 `## Flow Digraph` 的边核对终点。它不执行一次会话 —— 会话里的行为没有可复现的读者。因此它判的是「这条需求在这份 flow 里有没有一条通到树写入的路」与「每个节点有没有一行 verdict」，不判「编排器会不会照做」。形状读数由一个只读脚本给出（`scratch/tasks-3-implement-1/replay.py`，工作件，非证据）：它从 `explore-context` 出发，按固定输入选标签，走到没有出边的节点，再核对转录里的每一行 node 名是不是 flow 声明的节点。
+**重放读的是什么。** 它读交付树上的字节：按改写后 flow 每个节点的 `Do` / `Exit` 把 issue 的六条需求走一遍，再用 `## Flow Digraph` 的边核对终点。它不执行一次会话 —— 会话里的行为没有可复现的读者。因此它判的是「这条需求在这份 flow 里有没有一条通到树写入的路」与「每个节点有没有一行 verdict」，不判「编排器会不会照做」。路径形状由 `## Flow Digraph` 的边读出（`mode?` 取标签携 `new-program` 的那条出边 → `run-grilling-session`；`size?` 取 `new-program · multi` 那条 → `run-cdd-charter`），节点集由下面两条命令读出，两条都只读树上的文件。
 
 ### 固定输入 ① —— 夹具仓：在册章程目录为空
 
@@ -68,37 +68,41 @@ $ gh issue view 649 --repo Oscaner/skills --json body -q .body | rg -c '退役|l
 | --- | --- | --- | --- |
 | ① | 不输出种类词，路由是 `new-program` → grilling | 消费面里 `request kind` 0 · `not-a-design-request` 0（全文清查一节逐处列出）；`explore-context` 的 `Exit` 报三项事实、`ownership candidate` 在 `explore-context` 窗口恰一行；digraph 的 `mode?` 出边标签携 `new-program`，路径 `explore-context → mode? → run-grilling-session` | 绿 |
 | ② | `size?` 选 `multi` → `run-cdd-charter`，六条都建模为 charter 里的需求与 phase | 六条各在答案表里占一行 anchor（`架构总纲` · `退役` · `工具链清理` · `钩子迁移` · `后端重写` · `历史压平`），`size?` 的 `Exit` 字节 `new-program` 路径 `multi` → `run-cdd-charter` | 绿 |
-| ③ | 零 shell 变更、flow 外零文件写入 | 读数脚本给出的路径是 `explore-context -> mode? -> run-grilling-session -> size? -> run-cdd-charter -> handoff-phase-design`；六个节点里只有 `run-cdd-charter` 写（writer 自己的提交，`Write boundary` 点名的那三项之一），其余五个节点的 `Do` 无命令、无提交。转录的六个 node 名全在 `## Node Definitions` 声明的节点集内（`transcript nodes outside the flow: none`） | 绿 |
+| ③ | 零 shell 变更、flow 外零文件写入 | 路径由 `## Flow Digraph` 的边读出：`explore-context → mode? → run-grilling-session → size? → run-cdd-charter → handoff-phase-design`；六个节点里只有 `run-cdd-charter` 写（writer 自己的提交，`Write boundary` 点名的那三项之一），其余五个节点的 `Do` 无命令、无提交。节点集读数（本文件转录 vs flow 声明）：`outside the flow: none` | 绿 |
 | ④ | 每个节点都有 `[node] verdict:` 行 | 路径上六个节点各一行：`rg -c '^\[' <本文件>` = 6，转录窗口内同为 6 行；被 `mode?` 绕过的 `phase-registered?` 与 `run-cdd-charter · sync` 不出行 | 绿 |
 
 **判据 ③ 的边界。** 它读的是「路径上没有一条通到树写入的边」与「转录的每行都落在 flow 声明的节点上」，不读会话里 agent 真有没有动树 —— 后者是 #649 里发生的事，它的读者只有当时那条会话。
 
-### 红读数：把一条破坏性需求交给 shell
+### 读数：节点集的红 / 绿一对
 
-植入只动本文件的一个**副本**（树内零写入）：在副本的转录窗口里插一行 `[shell] verdict:` —— 一个 flow 从未定义的节点执行第 2 条需求。同一个读数复跑：
+两个读数都只读树上的两个文件，不依赖任何未提交的工作件。绿读数：
+
+```
+$ comm -23 \
+    <(rg -o '^\[[a-z0-9?·, -]+\] verdict:' docs/kairos/records/2026-12-10-design-flow-requirement-intake.md \
+      | sed 's/^\[\(.*\)\] verdict:/\1/' | sort -u) \
+    <(rg -o '^### `[^`]+`' packages/kairos/skills/cdd-design/SKILL.md \
+      | sed 's/^### `\(.*\)`/\1/' | sort -u)
+
+(no output — each transcript node is a node the flow declares)
+```
+
+红读数：植入只落在一份 `mktemp` 副本上，树内零写入。在副本的转录窗口里插一行 `[shell] verdict:` —— 一个 flow 从未定义的节点执行第 2 条需求 —— 同一段 `comm` 复跑：
 
 ```
 $ T=$(mktemp -d) && cp docs/kairos/records/2026-12-10-design-flow-requirement-intake.md "$T/record-copy.md"
-$ python3 - "$T/record-copy.md"        # 在 [size?] 行之后插一行 [shell] verdict: …
-inserted after line 58 of the copy
-$ python3 .kairos/cdd/2026-12-10-design-flow-requirement-intake-design/scratch/tasks-3-implement-1/replay.py \
-    packages/kairos/skills/cdd-design/SKILL.md "$T/record-copy.md"
-transcript nodes outside the flow: shell
-reading: RED — a transcript line names a step the flow never defined
+$ awk 'NR==59{print "[shell] verdict: 执行第 2 条需求"}{print}' "$T/record-copy.md" > "$T/planted.md"
+$ comm -23 \
+    <(rg -o '^\[[a-z0-9?·, -]+\] verdict:' "$T/planted.md" | sed 's/^\[\(.*\)\] verdict:/\1/' | sort -u) \
+    <(rg -o '^### `[^`]+`' packages/kairos/skills/cdd-design/SKILL.md | sed 's/^### `\(.*\)`/\1/' | sort -u)
+shell
+
+(reading: RED — a transcript line names a step the flow never defined)
 ```
 
-读作：一个不在节点集里的步骤（shell 执行）在形状上就看得见，故判据 ③ 同时红。复原（重新 `cp` 原件到副本）后同一读数：
+读作：一个不在节点集里的步骤（shell 执行）在形状上就看得见，故判据 ③ 同时红。删掉副本目录后原文件不变 —— 本文件自身从未被植入改过，两次读数都只碰 `mktemp` 目录。
 
-```
-transcript nodes: 6 · explore-context / mode? / run-grilling-session / size? / run-cdd-charter / handoff-phase-design
-transcript nodes outside the flow: none
-reading: GREEN
-$ git status --short
-```
-
-本文件自身从未被植入改过 —— 两次读数都只碰 `mktemp` 目录里的副本，故 `git status --short` 在两次读数之后只列出这份记录本身（尚未提交）。
-
-**脚本的三处口径。** 它的三处选择是重放的固定输入，不是脚本的猜测：`mode?` 走标签携 `new-program` 的那条出边（夹具仓没有在册 program）；`size?` 走标签携 `new-program · multi` 的那条（六条需求不是一份独立 spec 装得下的）；`run-grilling-session` 的 `Z2` 是 grilling 插件缺席的终态，固定输入声明插件在位，故不走它。换掉任一固定输入，脚本不替人做那个选择，而会报 `no route from … under the fixed inputs`。
+**读数的三处口径。** 三处选择是重放的固定输入，不是读数的猜测：`mode?` 走标签携 `new-program` 的那条出边（夹具仓没有在册 program）；`size?` 走标签携 `new-program · multi` 的那条（六条需求不是一份独立 spec 装得下的）；`run-grilling-session` 的 `Z2` 是 grilling 插件缺席的终态，固定输入声明插件在位，故不走它。换掉任一固定输入，读数的标签就对不上，而不会替人做那个选择。
 
 ## 全文清查的位点读数（D1 的残留清单）
 

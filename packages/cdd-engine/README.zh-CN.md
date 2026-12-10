@@ -31,6 +31,7 @@ npm install @oscaner-skills/cdd-engine
 | `implement` | `cdd implement --tasks=<n> [--plan=<path>]` | 运行任务 implement 阶段 |
 | `review` | `cdd review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | 运行评审——wave、branch、phase-spec、charter、plan 或 single-spec |
 | `fix` | `cdd fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | 修复评审发现——wave、branch、phase-spec、charter、plan 或 single-spec |
+| `check` | `cdd check --spec <path> / --plan <path>` | 按文档自身 `doc-type:` 声明的规则判一份文档（纯读、零执法） |
 | `base` | `cdd base set\|get` | 读写 `base.json` 产物（单一 CDD `--plan` 目标） |
 | `schema` | `cdd schema get <type>` | 打印 canonical 文档结构 schema（发现型、零执法） |
 | `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | 渲染入口文档的进度板（charter/phase-spec/single-spec/plan/wave/branch；纯读、零执法） |

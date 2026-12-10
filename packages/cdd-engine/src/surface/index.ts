@@ -185,7 +185,7 @@ export interface CliOptions {
  * the ONE word table this door holds, so a second table is unreachable by construction.
  *
  * Class size: the 200-line cap is exceeded because this class IS the declared output face —
- * the seven shells' single handover, the two prompt bands, and the per-command exit code all
+ * the command shells' single handover, the two prompt bands, and the per-command exit code all
  * land in one place, and the render classes it holds are the STATE those bytes are composed
  * from. Splitting the accessors out would leave each half holding a copy of the same wiring;
  * the shells are the split (each one is a class of its own), so the door stays one class and
@@ -909,7 +909,7 @@ export class Cli {
     this.#entries.relative?.(reviews);
   }
 
-  /** The reporter this surface hands every shell — the same instance for all seven, so no
+  /** The reporter this surface hands every shell — the same instance for each, so no
    *  shell can hold a second output face. */
   get #reporter(): CommandReporter {
     return {

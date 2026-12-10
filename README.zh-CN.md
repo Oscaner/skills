@@ -38,7 +38,7 @@
 一个将 AI 编程技能打包为可安装插件的市场，并附带这些技能所运行的引擎。三样东西一起交付：
 
 - **`cdd-*` 技能**——`cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` 把变更从设计带到收口；`cdd-docs-review` 评审这些阶段所写的文档，`cdd-docs-fix` 修复派发轮次发现的问题。
-- **`cdd` CLI**——`implement` · `review` · `fix` · `base` · `schema` · `board` · `init`。它掌管前置门禁、计划账本、轮次记录与进度看板。
+- **`cdd` CLI**——`implement` · `review` · `fix` · `check` · `base` · `schema` · `board` · `init`。它掌管前置门禁、计划账本、轮次记录与进度看板。
 - **市场打包**——第一方插件在本仓库构建并由我们发布；上游插件从各自的发布方安装，编排器以 `/plugin:skill` 引用它们（例如 `/mattpocock-skills:grilling`）。
 
 ## 流程

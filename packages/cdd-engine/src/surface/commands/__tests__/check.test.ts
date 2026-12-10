@@ -14,7 +14,10 @@
 //   · A3 — the definition domain's every state, each with its own exit code;
 //   · A4 — the output face: severity groups with a title only where a group carries a row,
 //     the finding rows `JudgingLine.of` renders, no `CDD_BLOCKED` anchor, and the yield rows
-//     a closed document prints;
+//     a closed document prints; and the EQUALITY — the command's exit code and `PreFlight#vet`'s
+//     verdict read one fixture twice (the plan face reads both the `graph` and the
+//     `doc-contract` rows), so a severity split or a skipped layer on one side has to disagree
+//     with the other;
 //   · A8 — a dirty tree with a still-held in-flight record: the command judges and answers
 //     0/1, and the refusal record, the ledger and the in-flight record are byte-identical
 //     afterwards.
@@ -25,10 +28,31 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Boot } from "../../../bin.ts";
-import type { DocumentJudgment, Documents } from "../../../docs/index.ts";
-import { JudgingLine, skipReasonOf } from "../../../docs/index.ts";
+import type {
+  DocType,
+  DocumentJudgment,
+  DocumentWorld,
+  Finding,
+  IndexedDocument,
+  TaskGraph,
+} from "../../../docs/index.ts";
+import {
+  Documents,
+  TaskGraph as Graph,
+  JudgingLine,
+  judgeInputOf,
+  LAYER_RULE,
+  RULE_REGISTRY,
+  skipReasonOf,
+} from "../../../docs/index.ts";
 import type { RuleDeclaration } from "../../../docs/judging/rules.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { RepoRoot } from "../../../env/paths/root.ts";
+import { Clock } from "../../../env/process/clock.ts";
+import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import type { DocJudgment, PreFlightContext } from "../../../run/gate/preflight.ts";
+import { PreFlight } from "../../../run/gate/preflight.ts";
+import { Refusal } from "../../../run/gate/refusal.ts";
 import { Cli } from "../../index.ts";
 import { WORDS } from "../../words/words.ts";
 import { CLI_COMMANDS } from "../declare.ts";
@@ -93,7 +117,7 @@ const HISTORY = [
   "| v0.1 | 2026-01-15 | first | author |",
 ];
 
-const taskOf = (id: number, dependsOn: string) => [
+const taskOf = (id: number, dependsOn: string, files = "- Create `a.ts`") => [
   `### Task ${id}: task ${id}`,
   "",
   "#### Objective",
@@ -102,7 +126,7 @@ const taskOf = (id: number, dependsOn: string) => [
   "",
   "#### Files",
   "",
-  "- Create `a.ts`",
+  files,
   "",
   "#### Consumes",
   "",
@@ -160,23 +184,28 @@ const SPEC = [
   ...HISTORY,
 ].join("\n");
 
-const PLAN = [
-  "---",
-  "title: Fixture plan",
-  "doc-type: plan",
-  "version: v0.1",
-  `date: ${RELEASE}`,
-  "slug: 2026-01-15-fixture-design",
-  "---",
-  "",
-  "## Constraints",
-  "",
-  "- one rule",
-  "",
-  ...taskOf(1, "none"),
-  "",
-  ...HISTORY,
-].join("\n");
+/** A plan over the given task blocks — the head, the constraint bullet and the history table
+ *  every plan fixture carries, so the only thing a fixture varies is its task set. */
+const planOf = (...tasks: readonly (readonly string[])[]): string =>
+  [
+    "---",
+    "title: Fixture plan",
+    "doc-type: plan",
+    "version: v0.1",
+    `date: ${RELEASE}`,
+    "slug: 2026-01-15-fixture-design",
+    "---",
+    "",
+    "## Constraints",
+    "",
+    "- one rule",
+    "",
+    ...tasks.flat(),
+    "",
+    ...HISTORY,
+  ].join("\n");
+
+const PLAN = planOf(taskOf(1, "none"));
 
 const PHASE_HEADER =
   "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
@@ -623,6 +652,334 @@ describe("the check command's output face", () => {
     expect(code).toBe(1);
     expect(out.join("")).toContain(issue);
     expect(out.join("")).toContain(`${CONCLUSION_PREFIX}failed`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A4's equality — one fixture, two readings
+// ---------------------------------------------------------------------------
+//
+// The command answers the SAME judgment the pre-dispatch gate does, so every fixture below is
+// read twice: `cdd check`'s exit code over a temporary tree, and `PreFlight#vet`'s verdict over
+// the same bytes. The gate's side runs a REAL document slice over the fixture's own world and
+// index — never a dictated finding list — so a divergence between the two faces is a fact about
+// the engine and not a difference between two hand-written expectations.
+//
+// The plan face is where the two rows differ: `graph` runs ahead of `doc-contract`, so a plan
+// with an edge issue refuses at the graph and its document is never judged. That is why the
+// plan arms read the REFUSING gate as well as the verdict, and why a cyclic plan's output
+// carries the layer YIELD row: the plan's decomposition is withheld precisely so the layer
+// rule cannot judge a plan the graph row has already refused.
+
+/** The three document roots the fixtures live under — the world's own path fact. */
+const DOC_ROOTS = {
+  charters: "docs/kairos/charters" as RepoPath,
+  specs: "docs/kairos/specs" as RepoPath,
+  plans: "docs/kairos/plans" as RepoPath,
+};
+
+/** The fixture's identity index — one row per document these fixtures declare. The chain and
+ *  closure reads answer from this set, so the fixtures carry the identity pair their slugs name
+ *  (`cross-doc-chain`) without a repository scan. */
+const CLEAN_INDEX: readonly IndexedDocument[] = [
+  { rel: CHARTER_PATH as RepoPath, slug: "2026-01-15-fixture-program", docType: "charter" },
+  { rel: SPEC_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
+  { rel: PLAN_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "plan" },
+  { rel: SINGLE_PATH as RepoPath, slug: "2026-01-15-fixture-single", docType: "single-spec" },
+];
+
+/** The document world over one fixture file set — the read, existence, listing, index and
+ *  scan-completeness faces a judgment asks, all answered from the fixture's own record. */
+const worldOf = (files: Readonly<Record<string, string>>): DocumentWorld => ({
+  documents: () => CLEAN_INDEX,
+  read: (rel) => files[String(rel)] ?? null,
+  exists: (rel) => String(rel) in files,
+  list: (directory) => {
+    const prefix = `${String(directory)}/`;
+    return Object.keys(files)
+      .filter((rel) => rel.startsWith(prefix))
+      .map((rel) => rel.slice(prefix.length));
+  },
+  roots: () => DOC_ROOTS,
+  complete: () => true,
+});
+
+/** The document slice over one fixture's own bytes — the gate's side of the equality, the same
+ *  slice the command reaches through the composition root. */
+const documentsOver = (files: Readonly<Record<string, string>>): Documents =>
+  new Documents({
+    readText: (target) => {
+      const text = files[String(target)];
+      return text === undefined
+        ? { kind: "read-failure", target }
+        : { kind: "text", target, value: text };
+    },
+    today: RELEASE,
+    textWriter: (target) => ({ kind: "written", target }),
+    world: worldOf(files),
+  });
+
+/** The instant the refusal collaborator timestamps through. `vet` writes nothing, so the value
+ *  only has to be a number — the gate's side needs the collaborator to construct, not to act. */
+const FIXED_NOW = 1_768_435_200_000;
+
+/** The gate over one fixture tree — the other side of the equality. `isClean` answers `true`
+ *  because every fixture is committed: these arms judge `doc-contract` (and, on the plan face,
+ *  `graph`), never the tree row. */
+const gateAt = (root: string, docs: DocJudgment): PreFlight =>
+  new PreFlight({
+    repoRoot: root,
+    tree: { isClean: async () => true },
+    docs,
+    refusal: new Refusal({
+      root: new WorkspaceRoot({
+        basis: RepoRoot.of(root),
+        now: () => FIXED_NOW,
+        baseName: "base.json",
+      }),
+      clock: new Clock(() => FIXED_NOW),
+    }),
+  });
+
+/** The plan's task graph, or `null` where the block grammar breaks — the ONE nullable extraction
+ *  the advance face's frame reads, so a broken plan reaches the gate with no graph at all. */
+const graphOf = (text: string): TaskGraph | null => {
+  const blocks = Graph.blocksOrNull(text);
+  return blocks === null ? null : new Graph(blocks);
+};
+
+/** One fixture the equality arm reads twice: the face it judges, its coordinate, and the file
+ *  set it lives in. */
+interface JudgedFixture {
+  readonly type: DocType;
+  readonly path: string;
+  readonly files: Readonly<Record<string, string>>;
+}
+
+/** One dispatch's gate inputs over a fixture — the cells a read command can answer, plus the
+ *  face the fixture's own type judges. The plan's graph and layers ride the advance face's own
+ *  assembly (`judgeInputOf` over the plan text and its graph). */
+const contextOf = (fixture: JudgedFixture): PreFlightContext => {
+  const text = fixture.files[fixture.path] ?? "";
+  const graph = fixture.type === "plan" ? graphOf(text) : null;
+  return {
+    type: fixture.type,
+    slug: "2026-01-15-fixture-design",
+    op: "implement",
+    cycle: 1,
+    attempt: 1,
+    inflight: { kind: "absent", locked: false },
+    graph,
+    planLedger: null,
+    doc: judgeInputOf(fixture.type, fixture.path as RepoPath, text, graph),
+    frozen: [],
+    route: null,
+    rows: [],
+  };
+};
+
+/** Both readings of one fixture: the command's over a temporary tree, the gate's over the same
+ *  bytes. */
+const judgeBoth = async (fixture: JudgedFixture) => {
+  const root = fixtureRepo(fixture.files);
+  const reading = await check(root, [
+    "check",
+    fixture.type === "plan" ? "--plan" : "--spec",
+    fixture.path,
+  ]);
+  const verdict = await gateAt(root, documentsOver(fixture.files)).vet(contextOf(fixture));
+  return { reading, lines: linesOf(reading), verdict };
+};
+
+/** The fixture whose findings are blocking: the spec with none of its declared sections. */
+const BLOCK_FIXTURE: JudgedFixture = {
+  type: "phase-spec",
+  path: SPEC_PATH,
+  files: withFile(
+    CLEAN_FILES,
+    SPEC_PATH,
+    "---\ntitle: Broken\ndoc-type: phase-spec\n---\n\n## Else\n",
+  ),
+};
+
+/** A plan whose single layer carries four tasks — one above the width ceiling. Every task owns
+ *  its own file, so the layer rule is the only row that refuses. */
+const WIDE_PLAN_FIXTURE: JudgedFixture = {
+  type: "plan",
+  path: PLAN_PATH,
+  files: withFile(
+    CLEAN_FILES,
+    PLAN_PATH,
+    planOf(
+      taskOf(1, "none", "- Create `a1.ts`"),
+      taskOf(2, "none", "- Create `a2.ts`"),
+      taskOf(3, "none", "- Create `a3.ts`"),
+      taskOf(4, "none", "- Create `a4.ts`"),
+    ),
+  ),
+};
+
+/** A plan whose two tasks depend on each other — the graph row's own refusal. */
+const CYCLIC_PLAN_FIXTURE: JudgedFixture = {
+  type: "plan",
+  path: PLAN_PATH,
+  files: withFile(
+    CLEAN_FILES,
+    PLAN_PATH,
+    planOf(taskOf(1, "2", "- Create `a1.ts`"), taskOf(2, "1", "- Create `a2.ts`")),
+  ),
+};
+
+/** A plan that writes one reserved section twice — the block grammar breaks, so the extraction
+ *  answers `null` and the slice's own `doc-syntax` finding is the refusal. */
+const BAD_BLOCK_PLAN_FIXTURE: JudgedFixture = {
+  type: "plan",
+  path: PLAN_PATH,
+  files: withFile(
+    CLEAN_FILES,
+    PLAN_PATH,
+    planOf(taskOf(1, "none", "- Create `a.ts`\n\n#### Files\n\n- Create `b.ts`")),
+  ),
+};
+
+/** The clean plan — the plan face's neighbour arm: one task in one layer passes both sides. */
+const CLEAN_PLAN_FIXTURE: JudgedFixture = {
+  type: "plan",
+  path: PLAN_PATH,
+  files: withFile(CLEAN_FILES, PLAN_PATH, PLAN),
+};
+
+/** The clean charter with its first phase registered Done on the single-spec — the ONE fact
+ *  that proves the single-spec closed (`ClosedDocument` reads the phase inventory's cells). */
+const CLOSED_CHARTER = CHARTER.replace(
+  "| [spec](docs/kairos/specs/2026-01-15-fixture-design.md) |",
+  "| ✔ Done（`2026-01-15-fixture-single.md` · 2026-01-15） |",
+);
+
+/** The proven-closed document — the exemption arm's fixture. */
+const CLOSED_FIXTURE: JudgedFixture = {
+  type: "single-spec",
+  path: SINGLE_PATH,
+  files: withFile(CLEAN_FILES, CHARTER_PATH, CLOSED_CHARTER),
+};
+
+/** The gate's document face over one dictated finding set — the arm the shipped table cannot
+ *  express: no declared row is tiered `warn` today, so a warn-only fixture is an INJECTED tier
+ *  (the same injection `judging.test.ts` uses for its tier arm). */
+const gateDocsOf = (findings: readonly Finding[]): DocJudgment => ({
+  judge: () => findings,
+  judgeLedger: () => [],
+  ruleRows: () => [],
+  closedAt: () => false,
+});
+
+/** The rule rows a proven closure exempts — read off the real table, never typed. */
+const CLOSED_ROWS: readonly string[] = RULE_REGISTRY.filter(
+  (row) => row.scope === "doc" && row.skipWhenClosed,
+).map((row) => row.id);
+
+/** The yield line one exempted row prints — the word table's own reading. */
+const CLOSED_YIELD = (id: string): string => `${id}: ${WORDS.checked.skipped["closed-document"]}`;
+
+describe("the check command's verdict is the gate's verdict", () => {
+  it("agrees on a block-finding document, byte for byte", async () => {
+    const { reading, lines, verdict } = await judgeBoth(BLOCK_FIXTURE);
+    expect(reading.code).toBe(1);
+    expect(verdict.ok).toBe(false);
+    // A non-plan face has no graph row: `doc-contract` is the only one that can refuse.
+    expect(verdict.gate).toBe("doc-contract");
+    const details = verdict.details ?? [];
+    expect(details.length).toBeGreaterThan(0);
+    // The finding rows are ONE author's bytes: the command's block group and the refusal's
+    // `details` are the same strings, not two spellings of one judgment.
+    const start = lines.indexOf(BLOCK_TITLE);
+    expect(start).toBeGreaterThan(-1);
+    expect(lines.slice(start + 1, start + 1 + details.length)).toEqual(details);
+    // The command's own face, never the gate's anchor.
+    expect(reading.stdout).not.toContain("CDD_BLOCKED");
+  });
+
+  it("agrees on a warn-only document — a warning refuses on neither side", async () => {
+    // One finding value, two severity filters, and each is a red arm of its own: widening
+    // `#reportCheck`'s `failed` predicate past the blocking set reds the command half, and
+    // dropping the `severity === "block"` filter from `#docContract` reds the gate half. No
+    // declared row is tiered `warn` today, so the find set has to be injected — the filter,
+    // which is the fact this arm is about, is the real one on both sides.
+    const warn: Finding = {
+      path: SPEC_PATH as RepoPath,
+      field: "f",
+      message: "a warning, not a refusal",
+      fix: "x",
+      kind: "presence",
+      severity: "warn",
+    };
+    const { cli, out } = surfaceOf();
+    const code = cli.report({ kind: "check", value: judged({ findings: [warn] }) }, "check");
+    const verdict = await gateAt(fixtureRepo(CLEAN_FILES), gateDocsOf([warn])).vet(
+      contextOf({ type: "phase-spec", path: SPEC_PATH, files: CLEAN_FILES }),
+    );
+    expect(code).toBe(0);
+    expect(verdict.ok).toBe(true);
+    // The row is still PRINTED — a warning is stated, never swallowed into the verdict.
+    expect(out.join("")).toContain(JudgingLine.of(warn));
+  });
+
+  it("agrees on a plan whose layer is wider than three — both refuse at the document row", async () => {
+    const wide = await judgeBoth(WIDE_PLAN_FIXTURE);
+    expect(wide.reading.code).toBe(1);
+    expect(wide.verdict.ok).toBe(false);
+    // The graph passes on this plan; the document row is the one that refuses.
+    expect(wide.verdict.gate).toBe("doc-contract");
+    const details = wide.verdict.details ?? [];
+    expect(details.length).toBeGreaterThan(0);
+    for (const line of details) expect(line.startsWith(`${LAYER_RULE}@`)).toBe(true);
+    // The neighbour arm: one task in one layer passes on both sides.
+    const clean = await judgeBoth(CLEAN_PLAN_FIXTURE);
+    expect(clean.reading.code).toBe(0);
+    expect(clean.verdict.ok).toBe(true);
+  });
+
+  it("agrees on a cyclic plan — the graph row refuses and the layers yield", async () => {
+    const { reading, lines, verdict } = await judgeBoth(CYCLIC_PLAN_FIXTURE);
+    expect(reading.code).toBe(1);
+    expect(verdict.ok).toBe(false);
+    // The graph row runs ahead of `doc-contract`, so the document is never judged.
+    expect(verdict.gate).toBe("graph");
+    const detail = verdict.details?.[0] ?? "";
+    expect(detail.startsWith("cycle@")).toBe(true);
+    // The command prints the SAME edge line, plus the layer yield.
+    expect(lines).toContain(detail);
+    expect(lines).toContain(`${LAYER_RULE}: ${WORDS.checked.skipped["no-plan-layers"]}`);
+    // No layer READING: the rule judged nothing, so it printed no finding row of its own.
+    expect(lines.some((line) => line.startsWith(`${LAYER_RULE}@`))).toBe(false);
+  });
+
+  it("agrees on a plan whose block grammar breaks — the doc-syntax row is the reason", async () => {
+    const { reading, lines, verdict } = await judgeBoth(BAD_BLOCK_PLAN_FIXTURE);
+    // The break is the document's own finding, never a usage exit: the slice answers 1.
+    expect(reading.code).toBe(1);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.gate).toBe("doc-contract");
+    const details = verdict.details ?? [];
+    const syntax = details.find((line) => line.startsWith("doc-syntax@")) ?? "";
+    expect(syntax).toContain("#### Files");
+    expect(lines).toContain(syntax);
+    // With no extraction there are no layers, so the layer rule yields and says so.
+    expect(lines).toContain(`${LAYER_RULE}: ${WORDS.checked.skipped["no-plan-layers"]}`);
+  });
+
+  it("agrees on a proven-closed document — exemption rows, never a pass", async () => {
+    const { reading, lines, verdict } = await judgeBoth(CLOSED_FIXTURE);
+    expect(reading.code).toBe(0);
+    expect(verdict.ok).toBe(true);
+    // Every `skipWhenClosed` row of the real table is STATED, in table order, and nothing else
+    // is: a closed document's silence is a list of exemptions, not a green verdict.
+    expect(CLOSED_ROWS.length).toBeGreaterThan(0);
+    const yieldLines = lines.filter((line) =>
+      line.includes(WORDS.checked.skipped["closed-document"]),
+    );
+    expect(yieldLines).toEqual(CLOSED_ROWS.map(CLOSED_YIELD));
+    expect(lines.at(-1)).toBe(`${CONCLUSION_PREFIX}passed`);
   });
 });
 

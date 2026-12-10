@@ -32,15 +32,19 @@
 //      one; the engine owns that set (`surface/index.ts` derives it from the gate's
 //      closed row vocabulary), so the shipped roster is pinned against it row for row
 //      rather than against a typed copy.
-//   ⑳ design-flow refusal name + the ledger failure face + the two discipline sentences —
-//      the design flow's refusal is ONE name repeated at five sites (`explore-context`'s
-//      reported kind · the `mode?` edge label · `mode?`'s third `Exit` branch · the blocking
-//      terminal's label · the `Failure Modes` behavior column), so a fifth spelling reddens
-//      here; the ledger failure face is ONE token at its two posts (`explore-context`'s `Fail`
-//      and the `Failure Modes` behavior column) with the withdrawn `missing request` branch
-//      absent; the product sentence stands on `I1` and the position sentence in the preamble,
-//      and the four borrowed loop sentences plus the retired `Do` opening phrase are absent
-//      outright, because this flow's own session dispatches no round.
+//   ⑳ design-flow write boundary + the ledger failure face + the discipline sentences —
+//      the write boundary is stated ONCE, in the preamble before the digraph, and `I1` points
+//      at it; the boundary's members are each read at its own post — the product sentence, the
+//      pointer, the boundary sentence's characteristic fragments (one arm per fragment), the
+//      position sentence, the `[node] verdict:` format sentence, and the retired half-sentence's
+//      absence from `I1` — while the ledger failure face is ONE token at its two posts
+//      (`explore-context`'s `Fail` and the `Failure Modes` behavior column) with the withdrawn
+//      `missing request` branch absent, and the grilling node's irreplaceability sentence
+//      stands at its own post; the request-kind axis is retired outright (its tokens read zero
+//      across the file, one by one); the `mode?` gate opens exactly two labelled routes, each
+//      resolving through the digraph's node definitions to a named node, with no route landing
+//      on a terminal whose body opens with `BLOCKED`; and the description hands the request to
+//      the writer rather than dispatching it.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -341,44 +345,45 @@ const failureRowOf = (
   return null;
 };
 
-/** The five sites one refusal name must agree on, each with the window it is read from and
- *  the pattern that isolates its own copy. Two of them share the digraph's blocking line
- *  (the edge label and the terminal's label) — which is why a site is its own window and
- *  never the line: five readings, five bytes, so one edited site moves one reading. */
-const REFUSAL_TOKEN_SITES: readonly {
-  site: string;
-  read: (text: string) => string;
-  pattern: RegExp;
-}[] = [
-  {
-    site: "`explore-context`'s reported request kind",
-    read: (text) => nodeSectionOf(sectionOf(text, "Node Definitions"), "explore-context"),
-    pattern: /or `([a-z][a-z-]+)`, the complement/,
-  },
-  {
-    site: "the `mode?` outgoing edge label",
-    read: (text) => sectionOf(text, "Flow Digraph"),
-    pattern: /\n {2}M -->\|([^|]+)\| B\(\(/,
-  },
-  {
-    site: "the blocking terminal's label",
-    read: (text) => sectionOf(text, "Flow Digraph"),
-    pattern: /\bB\(\(BLOCKED: ([^)]+)\)\)/,
-  },
-  {
-    site: "`mode?`'s third `Exit` branch",
-    read: (text) => nodeSectionOf(sectionOf(text, "Node Definitions"), "mode?"),
-    pattern: /request kind `([a-z][a-z-]+)` → `BLOCKED: /,
-  },
-  {
-    site: "the `Failure Modes` behavior column",
-    read: (text) => sectionOf(text, "Failure Modes"),
-    pattern: /BLOCKED \(`([^`]+)`\) — name the request kind/,
-  },
-];
-
 /** `I1`'s product sentence — this flow's boundary stated as the artefact it hands over. */
 const PRODUCT_SENTENCE = /this flow's only artefact is a verdict/;
+
+/** `I1`'s pointer to the single place the write boundary is stated — the preamble sentence
+ *  before the digraph. The row adds nothing to the boundary, so the pointer is the whole of
+ *  what it carries; with the pointer gone the invariant names a rule no reader can find. */
+const I1_WRITE_BOUNDARY_POINTER = "the write boundary is the one stated before the digraph";
+
+/** The boundary sentence's own characteristic fragments, read one at a time: whose subject the
+ *  boundary has (the agent, not the flow), where a destructive item in a request lands (never a
+ *  step this session performs), and the three writes the boundary admits (nothing writes the
+ *  tree outside the writer flow). */
+const WRITE_BOUNDARY_FRAGMENTS: readonly string[] = [
+  "the agent itself writes no file outside",
+  "never as a step this session performs",
+  "nothing writes the tree outside the writer flow",
+];
+
+/** The half-sentence the boundary row used to end on — a request that needs the tree changed is
+ *  not this flow's — retired with the boundary's move to the preamble: the row points at the
+ *  boundary now, and that half-sentence was the reading that left the agent free outside it. */
+const RETIRED_BOUNDARY_HALF_SENTENCE = "is not this flow's";
+
+/** The verdict-line format the preamble states — the shape a node's report takes, so a node
+ *  that reported nothing is visible from the output instead of inferred by the reader. */
+const VERDICT_LINE_FORMAT = "[node] verdict:";
+
+/** The grilling node's irreplaceability sentence — an imported grilling is not a one-shot
+ *  questionnaire, and a questionnaire's answer is an input to it, never its conclusion. */
+const GRILLING_IRREPLACEABLE = "a one-shot questionnaire never stands in for it";
+
+/** The retired request-kind tokens: the flow's input is a requirement, so the axis that sorted
+ *  requests into design and not-design is gone — read one at a time, so a single token written
+ *  back reddens on its own name. */
+const RETIRED_REQUEST_KIND_TOKENS: readonly string[] = [
+  "not-a-design-request",
+  "request kind",
+  "execution-only",
+];
 
 /** The preamble's position-discipline sentence — where a node that reported nothing leaves
  *  the flow. The preamble is everything before the digraph, the window a reader meets first. */
@@ -399,30 +404,34 @@ const RETIRED_LOOP_TOKENS: readonly string[] = [
  *  phrase that named it as the gate's whole question is gone with it. */
 const RETIRED_OWNERSHIP_PHRASE = "Judge OWNERSHIP";
 
-test("⑳ cdd-design names its refusal at all five sites, keeps its ledger failure face at one token, and keeps the two discipline sentences at their posts", () => {
+/** Every node definition a digraph carries, keyed by node id: the text between the node's
+ *  delimiters, with that delimiter pair stripped once. A definition may open a line or sit
+ *  inline on the edge that introduces the node (`M -->|…| G[run-grilling-session]`), so both
+ *  forms are read here. A terminal's own text lives in its definition, never in its id:
+ *  `Z2((BLOCKED: grilling plugin missing))` yields `(BLOCKED: grilling plugin missing)` — the
+ *  inner paren stays, so the keyword is still readable as the body's first word. */
+const digraphNodeBodies = (digraph: string): Map<string, string> => {
+  const bodies = new Map<string, string>();
+  for (const match of digraph.matchAll(/(\w+)[[({](.*?)[)\]}](?=[ \t]*(?:$|-->))/gm)) {
+    if (!bodies.has(match[1]!)) bodies.set(match[1]!, match[2]!);
+  }
+  return bodies;
+};
+
+/** Whether a node body OPENS with the `BLOCKED` terminal keyword, after the delimiters and
+ *  markdown emphasis a definition may wrap it in (`(BLOCKED: …)`, `**BLOCKED** — …`). The
+ *  keyword's position is what makes a terminal a refusal: a node that only mentions `BLOCKED`
+ *  further along its body is a node whose name says something else. */
+const opensWithBlocked = (body: string): boolean => /^[\s([{*_`]*BLOCKED\b/.test(body);
+
+test("⑳ cdd-design states its write boundary once before the digraph, points `I1` at it, retires the request-kind axis, and keeps its ledger failure face at one token", () => {
   const text = readFileSync(path.join(SKILLS_DIR, "cdd-design", "SKILL.md"), "utf8");
 
-  // ① One refusal name, five sites, byte-identical — a fifth spelling would be a second
-  //    wording of one decision, and the flow must carry exactly one.
-  const readings = REFUSAL_TOKEN_SITES.map(({ site, read, pattern }) => ({
-    site,
-    token: tokenAt(read(text), pattern, site),
-  }));
-  const [lead, ...rest] = readings;
-  expect(
-    lead?.token,
-    "no site yields the refusal name — all five windows came back empty",
-  ).toBeTruthy();
-  for (const reading of rest) {
-    expect(
-      reading.token,
-      `cdd-design's refusal name drifted: ${reading.site} reads \`${reading.token}\` while ${lead?.site} reads \`${lead?.token}\` — one name, five references`,
-    ).toBe(lead?.token);
-  }
-
-  // ② The two discipline sentences stand at their own posts: the product sentence on `I1`
-  //    (what this flow hands over) and the position sentence in the preamble (where a node
-  //    that reported no verdict leaves the flow).
+  // ② The boundary is stated once, in the preamble, and the invariant row points at it. The
+  //    members, each read at its own post: the product sentence, the `I1` pointer to the
+  //    boundary, the boundary sentence's characteristic fragments (one arm per fragment), the
+  //    position-discipline sentence, the verdict-line format, and the retired half-sentence's
+  //    absence from `I1`.
   const productBody = invariantRowsOf(text).get("I1");
   expect(
     productBody,
@@ -432,18 +441,43 @@ test("⑳ cdd-design names its refusal at all five sites, keeps its ledger failu
     PRODUCT_SENTENCE.test(productBody ?? ""),
     "I1 carries no product sentence — the boundary is stated as this flow's own artefact, not as a list of bans",
   ).toBe(true);
+  expect(
+    productBody?.includes(I1_WRITE_BOUNDARY_POINTER) ?? false,
+    "I1 carries no pointer to the write boundary — the row must send the reader to the one place the boundary is stated",
+  ).toBe(true);
+  expect(
+    productBody?.includes(RETIRED_BOUNDARY_HALF_SENTENCE) ?? true,
+    "I1 carries the retired half-sentence again — a request that needs the tree changed is not this flow's reads as licence to act outside the flow, which is the reading the pointer replaced",
+  ).toBe(false);
   const preamble = text.slice(0, text.indexOf("\n## Flow Digraph"));
+  for (const fragment of WRITE_BOUNDARY_FRAGMENTS) {
+    expect(
+      preamble.includes(fragment),
+      `the preamble carries no \`${fragment}\` — the write boundary is stated once, before the digraph, and each of its three claims must be readable there`,
+    ).toBe(true);
+  }
   expect(
     POSITION_DISCIPLINE_SENTENCE.test(preamble),
     "the preamble carries no position-discipline sentence — a node that reported no verdict is re-entered, and that sentence lives once, before the digraph",
   ).toBe(true);
+  expect(
+    preamble.includes(VERDICT_LINE_FORMAT),
+    "the preamble carries no verdict-line format — the position rule needs a readable shape, so a node that reported nothing is visible from the output",
+  ).toBe(true);
 
   // ③ The retirement is total: each retired sentence is absent from the whole file, read one
-  //    by one so a single restored sentence reddens on its own name.
+  //    by one so a single restored sentence reddens on its own name — and so does each token
+  //    of the request-kind axis, which the flow no longer sorts its input by.
   for (const token of RETIRED_LOOP_TOKENS) {
     expect(
       text.includes(token),
       `cdd-design/SKILL.md carries \`${token}\` — this flow dispatches no round, so the sentence describes a window its own session never enters`,
+    ).toBe(false);
+  }
+  for (const token of RETIRED_REQUEST_KIND_TOKENS) {
+    expect(
+      text.includes(token),
+      `cdd-design/SKILL.md carries \`${token}\` — every request is a requirement to analyse, so the flow sorts its input by nothing before the analysis begins`,
     ).toBe(false);
   }
   expect(
@@ -493,5 +527,69 @@ test("⑳ cdd-design names its refusal at all five sites, keeps its ledger failu
   expect(
     ledgerRow?.behavior?.includes("`none`") ?? true,
     "the ledger blocking row's `behavior` cell names `none` — that cell states the stop and the recovery action; `none` is a verdict of the exit, defined there and never in the row that must not produce it",
+  ).toBe(false);
+
+  // ⑤ The gate's shape is a relation between rows, never a reading of the prose: `mode?` opens
+  //    exactly two labelled routes, each of which resolves through the digraph's node
+  //    definitions to a named node, lands on no blocking terminal, and the writer sentence says
+  //    who takes over. Resolving the target is what keeps a re-added blocking edge visible
+  //    without judging what any sentence means: a terminal's `BLOCKED` text lives in its
+  //    definition, never in its id, so a check over the bare id would only catch an author who
+  //    wrote the word into the edge label.
+  const digraph = sectionOf(text, "Flow Digraph");
+  const nodeBodies = digraphNodeBodies(digraph);
+  const modeEdges = [...digraph.matchAll(/^ {2}M -->(.+)$/gm)].map((match) => match[1]!.trim());
+  expect(
+    modeEdges.length,
+    `cdd-design's \`mode?\` carries ${modeEdges.length} out-edges — ownership is one question with two answers, so the gate opens exactly two routes`,
+  ).toBe(2);
+  const modeTargets = modeEdges.map((edge) => {
+    const match = edge.match(/^\|([^|]+)\|\s*(\w+)/);
+    expect(
+      match,
+      `a \`mode?\` out-edge reads \`${edge}\` with no label or no target — an unlabelled decision edge names no route`,
+    ).toBeTruthy();
+    return { label: (match?.[1] ?? "").trim(), target: match?.[2] ?? "" };
+  });
+  expect(
+    new Set(modeTargets.map(({ target }) => target)).size,
+    "both `mode?` out-edges land on the same node — two labelled routes that enter one node are one route with two names",
+  ).toBe(2);
+  const routeBodies = modeTargets.map(({ label, target }) => {
+    const body = nodeBodies.get(target);
+    expect(
+      body,
+      `a \`mode?\` out-edge targets \`${target}\`, which the digraph never defines (\`${label}\`) — an edge whose target carries no definition names no route`,
+    ).toBeDefined();
+    expect(
+      opensWithBlocked(body ?? ""),
+      `a \`mode?\` out-edge lands on the terminal \`${body ?? target}\` (\`${label}\` → \`${target}\`) — every request is analysed, so the gate has no route that refuses one`,
+    ).toBe(false);
+    return body ?? "";
+  });
+  expect(
+    [...routeBodies].sort(),
+    "the `mode?` routes do not land on `phase-registered?` and `run-grilling-session` — ownership's two answers are those two nodes, so an edge pointing anywhere else is a route this flow never declared",
+  ).toEqual(["phase-registered?", "run-grilling-session"]);
+  const routeWords = ["phase-within-program", "new-program"];
+  for (const word of routeWords) {
+    expect(
+      modeTargets.some(({ label }) => label.includes(word)),
+      `no \`mode?\` out-edge names \`${word}\` — the two routes are the ownership verdict's two answers, and each edge label carries its own`,
+    ).toBe(true);
+  }
+  const grillingBody = nodeSectionOf(sectionOf(text, "Node Definitions"), "run-grilling-session");
+  expect(
+    grillingBody.includes(GRILLING_IRREPLACEABLE),
+    "`run-grilling-session` carries no irreplaceability sentence — an imported grilling is never stood in for by a one-shot questionnaire",
+  ).toBe(true);
+  const description = text.match(/^description: (.+)$/m)?.[1] ?? "";
+  expect(
+    description.includes("hands the request to the parameterized spec-writer"),
+    "cdd-design's description does not hand the request to the spec-writer — the writer runs in this session, so the flow hands the request over rather than dispatching a child",
+  ).toBe(true);
+  expect(
+    description.includes("dispatches"),
+    "cdd-design's description dispatches the spec-writer — the writer runs in this session, in the same agent, so a dispatch would name a child that never exists",
   ).toBe(false);
 });

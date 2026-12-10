@@ -18,7 +18,7 @@ The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-d
 
 | Skill | Type | Description |
 |-------|------|-------------|
-| `cdd-design` | Orchestrator | Brainstorm routing (mode/register/size gates); dispatches the parameterized spec-writer (single-spec / phase-spec / program charter) |
+| `cdd-design` | Orchestrator | Brainstorm routing (mode/register/size gates); hands off to the parameterized spec-writer (single-spec / phase-spec / program charter) |
 | `cdd-spec-writer` | Spec-writer | The merged single-spec / phase-spec / charter writer: authors, reviews, and commits the target spec under one parameterized flow |
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |

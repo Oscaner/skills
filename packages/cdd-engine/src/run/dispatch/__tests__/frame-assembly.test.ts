@@ -18,7 +18,7 @@
 //   · the skill ref — the dispatch slot plus the per-host slash form, prefixed onto the ONE
 //     positional. Every target type has a dispatch row (the closed `TargetType` set is the
 //     guard), and the fix face splits by target kind: the code group carries the debugging
-//     key's prefix while the document group answers `none` and carries none;
+//     discipline's prefix and the document group the repair procedure's;
 //   · the single source — a text scan over the assembly module: no reference key, invoke
 //     prefix or child-env key is spelled there, so the tables stay the only copy of them.
 //

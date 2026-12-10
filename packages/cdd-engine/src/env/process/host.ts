@@ -99,7 +99,7 @@ type SlotWord = (typeof SLOT_WORDS)[number];
  *  same shape and the assembler reads them through one reader. */
 export interface DispatchRow {
   /** The reference key. */
-  ref: string;
+  readonly ref: string;
 }
 
 /** The dispatch table — the phase/type → skill-ref resolution. */

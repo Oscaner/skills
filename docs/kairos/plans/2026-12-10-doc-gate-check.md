@@ -204,7 +204,7 @@ none
 - 两条读数：门禁的 `details` 文本不变（既有 `gate.test.ts` 的期望行不动即为证）；产生者的形制与 `TaskGraph#detailLine` 同排（一行、无严重度前缀）。
 
 #### DependsOn
-1
+1, 2
 
 ### Task 5: band 与 clause —— 五个承载面，一次契约移动
 
@@ -400,3 +400,4 @@ prose 面各站点的枚举与措辞；两份图源的执行项与引擎节点 `
 | v0.2 | 2026-12-10 | 按第五轮 spec 评审的三条裁定回填：判据输入的装配搬进文档切片住 `JudgeInput` 旁边（T3 · T6 单接线臂）；计划面加判图问题、行走 `#detailLine`、等式指涉面写明两行（T3 · T6 环状夹具）；六份技能的读命令括号入扫尾清单（T8） | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-10 | 首轮计划评审的十四条发现落地：T5 补齐 band 内容（每个承载 band 的后果句 · review 侧的严重度与 `lens`/节点句 · 计划面半句 · 旗标映射臂与调用形态臂）与三个退役串的同一条 grep（T5）；判点与 `board` 同批豁免身份门、入口住文档切片直拿 `documents`、`#wireActions` 与 `#dispatch` 各加一行（T3）；缺的路径补进属主任务的 Files、T7 的散文零残留臂整条删除（T4 · T3 · T8 · T7）；T4 先于 T3、依赖随之收窄、字节相等臂只在 T6；T3 的域内夹具与 A1–A3 的臂补全、计数措辞退场（T3 · T8）；`BAND_CONTRACT_SEALS` 重锚到 `render.test.ts`、`declaredTypeOf` 定为 arrow const 且三理由 · 门下成员检验补钉 · 调用点清单与允许清单进各任务 · 跑面补 `derived-version.test.ts`（T1 · T2 · T5）；Consumes 拆成规格锚 · 树上符号 · 前序交付三栏 | [human] · docs-fix 轮 1 |
 | v0.4 | 2026-12-10 | 第二轮计划评审的六条发现逐条处置：T4 把 `#planLedger` 的 `details` 划在改面外、checkable 改为印出 1（2 之一）；T5 的退役串 grep 收窄到 `templates.ts`、clause 以既有 `- {{> cl:<key>}}` 形态声明一次并由五个承载 band 引用、跑面加 `src/run/dispatch`（2 之二 · 5）；T8 的枚举读数排除章程那一行、图源格子钉死「无计数谓语 + 一字 em dash + 声明序名单」并加 `diagrams.test.ts` 读数（2 之三 · 3）；T3 的退出 `2` 字节由命令自己的 outcome 给、`usage.ts` 不进 Files、`CliOutcome` 成员归 `declare.ts`（4）；T1 改写为 `#declaredTypeOf` 的唯一调用点 `#docOf`，跑面补 `frame.type` 兜底（6）。第 1 条（T4 的 `DependsOn` 改为 `1, 2`）属结构面，本轮不动它，交编排者按裁定回填 | [human] · docs-fix 轮 2 |
+| v0.5 | 2026-12-10 | 结构面回填（编排者，fix 轮 capability 之外）：T4 的 `#### DependsOn` 收为 `1, 2` —— 第二轮评审的 blocker 裁定，消除 T2 与 T4 同层共写 `docs/index.ts` 的一波；层变为 {1,5} {2,7} {4} {3} {6,8} {9}，每层宽度仍在 `wave-width-at-most-three` 之内 | [human] · Claude Opus 5 |

@@ -125,3 +125,4 @@ issues: '#649'
 | v0.1 | 2026-12-10 | 初稿：D1–D6（撤销种类轴 · 前置段写入边界 · writer 身份统一 · grilling 不可替代 · verdict 行格式 · 发布面）与 A1–A7；取代 #642 规格的 D1 · D4 与 D2 后半句 | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-10 | 评审修复轮：写入边界句补三项对象例外与「两个节点」的覆盖范围；D1 补种类残留位点清单、`ledger source` 固定声明与补全的取代清单；`I1` 改为产物句加指针；A1 移出「不新增代码」并新增 ⑳ 第 ⑤ 组形状断言；A3 特征片段重取并钉指针；A5 改为一次性清查；A7 写死重放的三项固定输入 | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-10 | 评审修复轮 2：`I1` 的成分只剩 D2 一处陈述，D1 的取代段与 Constraints 1 改为指向它；D1 残留清单补 `Failure Modes` 里同一限定语的第二份拷贝（与 `Fail` 同批删除）与 `mode?` 的 `Do` 里的路由条数句 | [human] · Claude Opus 5 |
+| v0.4 | 2026-12-10 | **交付**：分支 `docs/design-flow-requirement-intake` 上两波实现落地 —— D1–D6 与 A1–A7 全数交付（消费面 `cdd-design/SKILL.md` · 第 ⑳ 条臂改写 · README 两份 `cdd-design` 行 · changeset · 重放记录），分支终审两轮后 APPROVED，`pnpm run validate` 退出 0。读数与事件重放在 `docs/kairos/records/2026-12-10-design-flow-requirement-intake.md` | [human] · Claude Opus 5（编排者） |

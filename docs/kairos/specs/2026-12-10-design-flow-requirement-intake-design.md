@@ -33,9 +33,9 @@ issues: '#649'
 - `Failure Modes` 里 `Request is execution-only` 那一行删除；前置段的开场句不再提「not a design request is refused」。
 - `explore-context` 的 `Fail` 里「需要归属裁决」这一限定语删除 —— 归属裁决现在对每条请求都进行，限定语是恒真句。台账存在而读不出 → `BLOCKED (charter-ledger-unreadable)`，仍是这条 flow 唯一的入口阻断；D7 的三态（有主 · 无主含空仓 → `none` · 读不出）其余部分不动。
 - 对应的测试同批退场：`packages/kairos/tests/skill-surface-consistency.test.ts#REFUSAL_TOKEN_SITES` 与第 ⑳ 条臂的第 ① 组断言（五处一致）整体删除 —— 它们守的是一个不再存在的名字。
-- **类的边界**：request kind 这根轴在 `packages/kairos/skills/cdd-design/SKILL.md` 里不留任何句子，不只是 A2 三个 token 所在的那几处。残留位点逐处写死：开场段的「a design request that falls inside…」；`explore-context` 的 `Do`（「a not-a-design-request request reads no ledger at all」）；`Exit`（「does not vary by kind」与「reports it without reading it」）；`Fail` 末句（「enters no blocked branch」）；`mode?` 的 `Do`（「For a `design` request」）· `Read`（「the request kind `explore-context` reported」）· `Exit`（「request kind `design`」）。`ledger source` 改为固定声明：本 flow 据以裁决的那本台账（章程范围 / 注册行），对每条请求相同，不隐含一次读取。这些残留句的清零是一次对 SKILL.md 全文的阅读，结果写进本相位记录，不为散文新增机械臂。
+- **类的边界**：request kind 这根轴在 `packages/kairos/skills/cdd-design/SKILL.md` 里不留任何句子，不只是 A2 三个 token 所在的那几处。残留位点逐处写死：开场段的「a design request that falls inside…」；`explore-context` 的 `Do`（「a not-a-design-request request reads no ledger at all」）；`Exit`（「does not vary by kind」与「reports it without reading it」）；`Fail` 末句（「enters no blocked branch」）；`mode?` 的 `Do`（「For a `design` request」·「the answer is one of three routes」，后一句随 `Do` 改写为两条路由 —— `phase-within-program` · `new-program` —— 不再写条数，两条出边的事实由 A1 的结构断言守）· `Read`（「the request kind `explore-context` reported」）· `Exit`（「request kind `design`」）。`ledger source` 改为固定声明：本 flow 据以裁决的那本台账（章程范围 / 注册行），对每条请求相同，不隐含一次读取。另一处与本轮删除同源、但不含种类词：`Failure Modes` 的 `Ledger exists but unreadable while an ownership verdict is needed` 行里，限定语 `while an ownership verdict is needed` 与 `explore-context` 的 `Fail` 里那份拷贝是同一事实的两份，两处同批删除，该行的 token `charter-ledger-unreadable` 不变。这些残留句的清零是一次对 SKILL.md 全文的阅读（`Failure Modes` 那处同由这次清查覆盖），结果写进本相位记录，不为散文新增机械臂。
 
-**被取代的 #642 决策**：D1 整条；D4 整条；D2 里「a request that needs the tree changed is not this flow's」这一半句（产物句 `this flow's only artefact is a verdict` 与「在 writer 接手之前」的限定词保留）。#642 的 D3 · D5 · D6 继续有效；D7 的其余部分继续有效，但 D7 里归属候选那一支（种类非 `design` 时报 `none`）与 `ledger source` 是固定声明、不随种类变化那一句里与种类绑定的半分句，随种类一并被取代。
+**被取代的 #642 决策**：D1 整条；D4 整条；D2 里「a request that needs the tree changed is not this flow's」这一半句；`I1` 改写后的全部字节以 D2 为唯一住处，本段不复述其中保留与删除的成分。#642 的 D3 · D5 · D6 继续有效；D7 的其余部分继续有效，但 D7 里归属候选那一支（种类非 `design` 时报 `none`）与 `ledger source` 是固定声明、不随种类变化那一句里与种类绑定的半分句，随种类一并被取代。
 
 **一条被接受的后果**：一条其实没有文档可产的请求（例如只想问一句话），今天会在 `mode?` 被拒绝；撤销后它会走进 grilling，由 frontier 在用户面前暴露「这里没有要设计的东西」。代价是一轮 grilling，换来的是分类这个动作不再藏在 agent 一侧、用户看不见。
 
@@ -107,7 +107,7 @@ issues: '#649'
 
 **三条 governing constraint**：
 
-1. **一个事实一处陈述。** 写入边界只在前置段陈述一次，`I1` 只留产物句与一行指针，边界内容不再在 `I1` 里陈述，节点也不重复；writer 的身份只有一种说法（本会话内）。
+1. **一个事实一处陈述。** 写入边界只在前置段陈述一次，`I1` 的成分以 D2 的改写字节为唯一住处（本段不列举），边界内容不再在 `I1` 里陈述，节点也不重复；writer 的身份只有一种说法（本会话内）。
 2. **机械臂只判字节与结构，不判散文含义。** 第 ⑳ 条臂判的是：台账失败面一个 token 两处一致、几句话在各自位置在位、退役的 token 零命中、digraph 的形状（`mode?` 恰两条出边、无由 `mode?` 指向 `BLOCKED` 终态的边）—— 它判不了「编排器会不会照做」，也不假装判得了；行为由 A7 的重放读。
 3. **不新增标题、不新增判定节点。** 标题白名单不扩；`mode?` 仍是那一个判定节点，只是少了一条出边；`description` 与 README 两份的 `cdd-design` 行只改 D3 那一处措辞，不改触发语义，README 其余内容不动。
 
@@ -124,3 +124,4 @@ issues: '#649'
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-10 | 初稿：D1–D6（撤销种类轴 · 前置段写入边界 · writer 身份统一 · grilling 不可替代 · verdict 行格式 · 发布面）与 A1–A7；取代 #642 规格的 D1 · D4 与 D2 后半句 | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-10 | 评审修复轮：写入边界句补三项对象例外与「两个节点」的覆盖范围；D1 补种类残留位点清单、`ledger source` 固定声明与补全的取代清单；`I1` 改为产物句加指针；A1 移出「不新增代码」并新增 ⑳ 第 ⑤ 组形状断言；A3 特征片段重取并钉指针；A5 改为一次性清查；A7 写死重放的三项固定输入 | [human] · Claude Opus 5 |
+| v0.3 | 2026-12-10 | 评审修复轮 2：`I1` 的成分只剩 D2 一处陈述，D1 的取代段与 Constraints 1 改为指向它；D1 残留清单补 `Failure Modes` 里同一限定语的第二份拷贝（与 `Fail` 同批删除）与 `mode?` 的 `Do` 里的路由条数句 | [human] · Claude Opus 5 |

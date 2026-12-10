@@ -38,12 +38,11 @@ import type { TargetType } from "../../docs/identity/types.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
 import {
   DISPATCH,
-  type FixDispatchRow,
+  type DispatchRow,
   HOSTS,
   type HostId,
   type PromptForm,
   REFS,
-  type ReviewDispatchRow,
 } from "../../env/process/host.ts";
 import type { DispatchFrame, DispatchLog, RoundPhase } from "./child.ts";
 
@@ -183,37 +182,33 @@ const promptOf = (
 /** The review face's PIN, not a second copy of its rows: a `TargetType` word the table lacks
  *  fails HERE, at the table, instead of at the index below — the error's location moves, it is
  *  not covered (a word DROPPED from the vocabulary passes both sides). */
-const REVIEW_SLOTS: Readonly<Record<TargetType, ReviewDispatchRow>> = DISPATCH.review;
+const REVIEW_SLOTS: Readonly<Record<TargetType, DispatchRow>> = DISPATCH.review;
 
 /** The fix face's PIN, on the same terms: it guards THIS face's key domain, so a word added to
  *  the vocabulary and missing here fails at the table rather than at the index below — and a
  *  word dropped from the vocabulary passes both, the direction no pin can see. */
-const FIX_SLOTS: Readonly<Record<TargetType, FixDispatchRow>> = DISPATCH.fix;
+const FIX_SLOTS: Readonly<Record<TargetType, DispatchRow>> = DISPATCH.fix;
 
 /** The dispatch slot of one frame — every round phase answers, and the answer is the table's
  *  row rather than a null: the implement face reads its single key, the review and
  *  branch-review faces read the phase/type review row, and the fix face reads its own row,
- *  which is either a key (the code group) or the explicit `none` (the document group). */
-const dispatchSlotOf = (frame: DispatchFrameSource): FixDispatchRow => {
+ *  where each of that face's two groups names the program it launches. */
+const dispatchSlotOf = (frame: DispatchFrameSource): DispatchRow => {
   switch (frame.phase) {
     case "implement":
-      return { kind: "ref", ref: DISPATCH.implement };
+      return { ref: DISPATCH.implement };
     case "review":
     case "branch-review":
-      return { kind: "ref", ref: REVIEW_SLOTS[frame.type].ref };
+      return { ref: REVIEW_SLOTS[frame.type].ref };
     case "fix":
       return FIX_SLOTS[frame.type];
   }
 };
 
-/** The frame's skill-ref in the host's own slash form, or null when the frame's slot carries no
- *  reference (the fix face's document group) or the key has no row for this host — never a
- *  guessed reference, and never a prefix without a key behind it. */
-const skillRefOf = (host: HostId, frame: DispatchFrameSource): string | null => {
-  const slot = dispatchSlotOf(frame);
-  if (slot.kind === "none") return null;
-  return REFS[slot.ref]?.[host] ?? null;
-};
+/** The frame's skill-ref in the host's own slash form, or null when the slot's key has no row
+ *  for this host — never a guessed reference, and never a prefix without a key behind it. */
+const skillRefOf = (host: HostId, frame: DispatchFrameSource): string | null =>
+  REFS[dispatchSlotOf(frame).ref]?.[host] ?? null;
 
 /** The child's single prompt argument, per the host's `promptForm` column: the ref-prefixed form
  *  carries the slash ref at the head of the one positional, the plain form hands the prompt over

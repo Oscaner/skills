@@ -58,7 +58,7 @@ flowchart TD
 
 | # | Invariant |
 |---|---|
-| I1 | **One home for the repair program** — the clauses this procedure carries have no second copy; the dispatch band points here and never restates them |
+| I1 | **One home for the repair program** — the clauses this procedure carries have no second copy; the dispatch launches this procedure and never restates them |
 | I2 | **Class before instance** — a finding is closed when the command that found it returns empty across the document, never when its one cited instance is edited |
 | I3 | **A sweep follows every edit** — no round ends with a referrer still pointing at a name the round moved |
 | I4 | **One disposition per finding** — every finding the carrier listed leaves the round with a disposition, and a finding without one blocks |

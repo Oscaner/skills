@@ -77,17 +77,16 @@ describe("the dispatch and refs derivation", () => {
     };
     push(DISPATCH.implement);
     for (const slot of Object.values(DISPATCH.review)) push(slot.ref);
-    // The fix face joins the collection through its own row shape: the code group answers a
-    // key, the document group answers `none`, which is a value and names no reference.
-    for (const slot of Object.values(DISPATCH.fix)) {
-      if (slot.kind === "ref") push(slot.ref);
-    }
+    // The fix face joins the collection through the same row shape: each group names its own
+    // program — the code group the debugging discipline, the document group the repair one.
+    for (const slot of Object.values(DISPATCH.fix)) push(slot.ref);
     // The roster, member by member: the implement face names `mattpocock-skills:implement`;
     // the review rows resolve two keys — the two node faces name
     // `mattpocock-skills:code-review`, the document faces `kairos:cdd-docs-review`; the fix
-    // face's code group names `mattpocock-skills:diagnosing-bugs` while its document group
-    // contributes no member. Each member must be registered in the per-harness table.
+    // face's code group names `mattpocock-skills:diagnosing-bugs` and its document group
+    // `kairos:cdd-docs-fix`. Each member must be registered in the per-harness table.
     expect([...new Set(refs)].sort()).toEqual([
+      "kairos:cdd-docs-fix",
       "kairos:cdd-docs-review",
       "mattpocock-skills:code-review",
       "mattpocock-skills:diagnosing-bugs",

@@ -120,7 +120,6 @@ grep -rnE '(implement|review|fix)[^A-Za-z0-9_]{1,12}(review|fix|schema|base)[^A-
 | 根 `README.md` 与 `README.zh-CN.md` | `cdd` CLI 那条的 `·` 串 | 命令 | 无 |
 | `docs/diagrams/src/architecture.en.json` 与 `architecture.zh-CN.json` | Execution 段的枚举项；两份源各自的引擎节点 `tag` 还带一个计数 | 命令 | `emit:check` |
 | `docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` | Constraints 段「CLI 面的例外面按声明面读」那条括号里的手写枚举 | 命令 | 无（编排者 backfill） |
-| `docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` | Constraints 段「CLI 面的例外面按声明面读」那条括号里的手写枚举 | 无（编排者 backfill） |
 
 **章程那一行的处置：编排者 backfill，单独一次提交。** 章程是活契约，那条括号是命令集的第二份手写陈述 —— 留它旧着不是选项。落法是把括号里的手写清单换成指向 `CLI_COMMANDS` 的说法并删掉清单，按章程自己的维护纪律单独一次提交，不混进本期的实现提交：章程是本规格的契约方，不在本规格的写面里。
 
@@ -197,3 +196,4 @@ grep -rnE '(implement|review|fix)[^A-Za-z0-9_]{1,12}(review|fix|schema|base)[^A-
 | v0.4 | 2026-12-10 | 次轮评审 finding 3 的修正裁定落地：声明类型的读取不再「复用组合根上的方法」，规则本身抬进文档切片、由 `docs/index.ts` 导出成一个家，组合根 · `AdvanceReads` · `cdd check` 三处调用点读同一个入口（D2 · 约束 1）；A2 补入「只有一处实现」的读数、它的缝与两条红臂 | [human] · Claude Opus 5 |
 | v0.5 | 2026-12-10 | 第三轮评审的六条发现落地：坏块计划写一格 —— 无层判、层规则 yield 并印 `no-plan-layers`，「抛错接 `null`」归两条路径共读的那一次提取（D3 · 约束 1 · 约束 4 · A4）；clause 那一半改由渲染面新臂守，既有技能扫描不动（A6）；声明类型的读取改写成一个类与四个站点，`Boot#docFactsOf` 与 `docs/world.ts` 一并跟改、`cdd check` 是第五个读者（D2 · 约束 1 · A2）；读取器的答案改成闭值，三个落空理由在 D3 列一次、A3 补「front matter 不成立」一读（D2 · D3 · A3）；被禁的句子形状收成一条、三个退役串同串引用（D4 · A5 · 收口段）；空组不印标题 · 豁免行逐条 `<行 id>: skipped (closed document)` · 结论字面住 `WORDS` 三处行形状写进 D3（D3 · A3 · A4） | [human] · Claude Opus 5 |
 | v0.6 | 2026-12-10 | 第四轮评审的五条发现落地：「计划文本 → 任务块，块语法坏时答 `null`」写成一个类、一条枚举命令与一个主人，帧装配 · `AdvanceReads` · 组合根与判点共读（D3 · 约束 1 · A4）；旗标改为格子名占位符并显式禁止字面 shell 展开（D4 · A5）；声明读取器的三个落空理由按读取器行为定义、`absent-line` 补齐四种输入（D3 · A3）；D7 的枚举由一条命令读出，章程那一行按编排者 backfill 处置（D7 · A7）；A3 的输出面改点名成员（A3） | [human] · Claude Opus 5 |
+| v0.7 | 2026-12-10 | 规划会话的开场回填：D7 的站点表里章程那一行在第四轮修复中重复落了一次，且重复的那一行少一格（三格对四列的头）。删掉重复行，表的读数仍是那条枚举命令加两种竖写形态的结果。该表不受任何规则判形（`change-history-row-shape` 只判变更史），因此它静默通过了四轮评审的门 | [human] · Claude Opus 5 |

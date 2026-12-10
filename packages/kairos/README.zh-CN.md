@@ -20,7 +20,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
-| `cdd-design` | 编排器 | 头脑风暴路由（模式/档位/规模门禁）；派发参数化 spec-writer（single-spec / phase-spec / 程序章程） |
+| `cdd-design` | 编排器 | 头脑风暴路由（模式/档位/规模门禁）；交给参数化 spec-writer（single-spec / phase-spec / 程序章程） |
 | `cdd-spec-writer` | Spec-writer | 合并后的 single-spec / phase-spec / charter writer：在同一套参数化流程下撰写、评审并提交目标 spec |
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |

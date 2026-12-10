@@ -157,7 +157,7 @@ A5 把 README 两份的 `cdd-design` 行排除在机械臂之外 —— README �
 | # | 植入 | 红臂（断言原文摘） | 红读数 | 复原后 |
 | --- | --- | --- | --- | --- |
 | A1-a | 把 `mode?` 的一条出边标签删成裸 `-->` | skill-anatomy 的「unlabeled decision edge M → P」；第 ⑳ 条臂 ⑤ 的「no label or no target」断言（`P{phase-registered?}`） | `2 failed / 13 passed` | `15 passed`，exit 0 |
-| A1-b | 把一条 `mode?` 出边的标签写成 `… · new-program · BLOCKED`（边数仍 2，目标仍是 `G`） | 第 ⑳ 条臂 ⑤ 的「lands on a blocking terminal」断言 | `1 failed / 14 passed`；`skill-anatomy.test.ts` 那条 live-green 读数仍绿 | `15 passed`，exit 0 |
+| A1-b | 把一条 `mode?` 出边的**目标**改指一个新终态 `BX((BLOCKED: probe))`（边数仍 2，标签不动） | 第 ⑳ 条臂 ⑤ 的「lands on the terminal」断言 —— 目标先解析到定义体再判 `BLOCKED` | `1 failed / 9 passed`；`skill-anatomy.test.ts` 那条 live-green 读数仍绿 | `15 passed`，exit 0 |
 | A2-a | 在 `explore-context` 的 `Exit` 写回一句 `The request kind is read off the request itself` | 第 ⑳ 条臂 ③ 的「carries request kind」断言 | `1 failed / 14 passed` | `15 passed`，exit 0 |
 | A2-b | 在 `Failure Modes` 写回 `Request is execution-only` 行 | 第 ⑳ 条臂 ③ 的「carries not-a-design-request」断言 —— 该行同时携两个退役 token，组按常量顺序读，先命中第一个；复原的行是同一行的逐字节原文 | `1 failed / 14 passed` | `15 passed`，exit 0 |
 | A3-a | 删掉整段 `Write boundary` | 第 ⑳ 条臂 ② 的「the preamble carries no the agent itself writes no file outside」断言 | `1 failed / 14 passed` | `15 passed`，exit 0 |
@@ -167,7 +167,7 @@ A5 把 README 两份的 `cdd-design` 行排除在机械臂之外 —— README �
 | A4-b | 删掉 grilling 不可替代句 | 第 ⑳ 条臂的「run-grilling-session carries no irreplaceability sentence」断言 | `1 failed / 14 passed` | `15 passed`，exit 0 |
 | A5 | 把 `description` 的 `hands the request to` 改回 `dispatches` | 第 ⑳ 条臂的「description does not hand the request to the spec-writer」断言 | `1 failed / 14 passed` | `15 passed`，exit 0 |
 
-**A1-b 的写法说明。** 直接把 D1 撤掉的那一行 `M -->|not-a-design-request| B((BLOCKED: not-a-design-request))` 加回去，红的是第 ③ 组（它的标签自带退役 token），⑤ 还没轮到；那个读数证明的是 ③，不是 ⑤。故 A1-b 改成在标签里写 `BLOCKED` 而边数与目标都不动 —— 这是唯一能让 ⑤ 的「无 `BLOCKED` 目标」臂单独红的形态。加回原行同样红（`1 failed / 14 passed`，先命中 ③），已跑过，一并记在这里。
+**A1-b 的植入形状。** 植入改的是出边的**目标**，不是标签：把 `M -->|… · new-program| G[run-grilling-session]` 改指一个新终态 `BX((BLOCKED: probe))`，两条出边与边数都不动。红的读数是「a `mode?` out-edge lands on the terminal `(BLOCKED: probe)`」 —— 目标先解析成定义体，`BLOCKED` 才看得见。早先的写法把 `BLOCKED` 写进边标签，只测到标签这一种形态；终态的真形状（目标 = 一个 `BLOCKED` 终态）当时是盲区，现已收进同一臂。直接把 D1 撤掉的那一行 `M -->|not-a-design-request| B((BLOCKED: not-a-design-request))` 加回去，红的是第 ③ 组（它的标签自带退役 token），⑤ 还没轮到 —— 那个读数证明的是 ③，不是 ⑤。
 
 ## A6 的定点读数
 

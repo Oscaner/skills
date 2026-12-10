@@ -35,7 +35,7 @@ import { declaredTypeOf, type JudgeInput } from "../../docs/index.ts";
 import type { FixDisposition } from "../../docs/judging/completion.ts";
 import type { LedgerFacts } from "../../docs/judging/invariants.ts";
 import { LedgerTaskSetRule } from "../../docs/judging/invariants.ts";
-import type { TaskGraph } from "../../docs/judging/task-graph.ts";
+import { TaskGraph } from "../../docs/judging/task-graph.ts";
 import type { DocWorld } from "../../docs/world.ts";
 import type { Paths } from "../../env/index.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
@@ -545,7 +545,7 @@ export class AdvanceReads implements LifecycleReads {
    *  that heading would anchor on a heading no landed brief prints. */
   async brief(frame: FrameFacts): Promise<BriefLanding> {
     const text = frame.planText ?? "";
-    const blocks = AdvanceReads.#blocksOf(text);
+    const blocks = TaskGraph.blocksOrNull(text);
     const reviewed =
       blocks === null ? undefined : this.#o.brief.taskBody(text, blocks, frame.tasks);
     const rendered = blocks === null ? text : this.#o.brief.render(text, blocks, frame.tasks, []);
@@ -719,7 +719,7 @@ export class AdvanceReads implements LifecycleReads {
   /** The plan's task set, read at the closure point. */
   planTasks(): readonly number[] {
     const frame = this.#requireFrame();
-    const blocks = AdvanceReads.#blocksOf(frame.planText ?? "");
+    const blocks = TaskGraph.blocksOrNull(frame.planText ?? "");
     return blocks === null ? [] : blocks.blocks().map((block) => block.id);
   }
 
@@ -1637,15 +1637,5 @@ export class AdvanceReads implements LifecycleReads {
   /** The line word one frame's rounds hang on. */
   #lineWordOf(frame: FrameFacts): string {
     return frame.key;
-  }
-
-  /** One plan text's task blocks — the extraction the brief's two products share. A plan whose
-   *  block grammar breaks yields no extraction, never a throw. */
-  static #blocksOf(text: string): TaskBlocks | null {
-    try {
-      return TaskBlocks.parse(text, "plan");
-    } catch {
-      return null;
-    }
   }
 }

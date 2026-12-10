@@ -31,7 +31,7 @@ import path from "node:path";
 import process from "node:process";
 import { type FrontMatter, frontmatterOf } from "./docs/grammar/frontmatter.ts";
 import { Lineage } from "./docs/grammar/lineage.ts";
-import { TaskBlocks } from "./docs/grammar/task-blocks.ts";
+import type { TaskBlocks } from "./docs/grammar/task-blocks.ts";
 import { isLegalSlug } from "./docs/identity/registry.ts";
 import type { DocType } from "./docs/identity/types.ts";
 import {
@@ -778,13 +778,10 @@ export class Boot {
     }
   }
 
-  /** The task blocks of one plan text, or null when the grammar breaks. */
+  /** The task blocks of one plan text, or null when the grammar breaks — a projection onto the
+   *  document slice's own nullable extraction, which is the ONE implementation of that read. */
   static blocksOf(text: string): TaskBlocks | null {
-    try {
-      return TaskBlocks.parse(text, "plan");
-    } catch {
-      return null;
-    }
+    return TaskGraph.blocksOrNull(text);
   }
 
   /** The base artifact's branch name of one workspace, "" when absent. */

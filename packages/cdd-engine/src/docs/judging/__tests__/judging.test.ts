@@ -3,7 +3,8 @@
 // rule answers a paired fixture (one violation reported, one compliant neighbour silent), the
 // coordinator composes and stamps in order, the locator engine covers its walks, the reference
 // lint never enters a verdict, the path grammar and the proven-closure reading answer their
-// arms, and the downgrade note composes in exactly one place.
+// arms, the plan-block extraction answers `null` where the block grammar breaks, and the
+// downgrade note composes in exactly one place.
 //
 // Everything here is measured against the ENGINE and a fixture this file owns — never against
 // this repository's own documents (they are the material the engine consumes in a real run).
@@ -47,6 +48,7 @@ import {
 } from "../rules.ts";
 import { SelectorEngine } from "../selectors.ts";
 import { PathShape } from "../shape-rules.ts";
+import { TaskGraph } from "../task-graph.ts";
 
 // ---------------------------------------------------------------------------
 // fixtures — the four clean documents and the world they live in
@@ -1939,6 +1941,31 @@ describe("the document-syntax refusal", () => {
       "doc-syntax",
     ]);
     expect(documents.lintOf(inputOf("plan", DOUBLED))).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the plan-block extraction's one nullable home
+// ---------------------------------------------------------------------------
+
+describe("the plan-block extraction", () => {
+  /** One plan whose task block declares `#### Files` twice — the block grammar's own break, and
+   *  the fixture every reader of the nullable entry answers from. */
+  const DOUBLED_FILES = doctored(PLAN, [
+    ["#### Consumes", "#### Files\n\n- Create `b.ts`\n\n#### Consumes"],
+  ]);
+
+  it("answers the task blocks of a plan the grammar reads", () => {
+    const blocks = TaskGraph.blocksOrNull(PLAN);
+    expect(blocks?.blocks().map((block) => block.id)).toEqual([1]);
+  });
+
+  it("answers null where the block grammar breaks, and never throws", () => {
+    expect(TaskGraph.blocksOrNull(DOUBLED_FILES)).toBeNull();
+    // The neighbour: the throwing parse is a different ANSWER, not a softer grammar — the
+    // callers that own a refusal still read the same break as their own rejection.
+    expect(() => TaskGraph.parse(DOUBLED_FILES)).toThrow();
+    expect(TaskGraph.parse(PLAN).nodes()).toEqual([1]);
   });
 });
 

@@ -27,7 +27,7 @@
 //
 // Module-level exports are types and the class — zero behaviour-carrying bare functions.
 
-import { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
+import type { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import { TARGET_TYPE_VALUES } from "../../docs/identity/types.ts";
 import { FileDeclarations } from "../../docs/judging/invariants.ts";
 import { TaskGraph } from "../../docs/judging/task-graph.ts";
@@ -274,18 +274,6 @@ export interface FrameFacts extends FrameScene {
  *  gates judge the request before it. */
 export type FrameOutcome = FrameFacts | Usage | ReadFailure;
 
-/** The plan's task blocks — the ONE extraction this assembly makes, so the graph and the
- *  empty-`Files` cell read the same blocks. A plan whose block grammar breaks yields no
- *  extraction (the absence is a declared fact downstream, never a throw): the plan read's
- *  failure belongs to the document slice. */
-const blocksOf = (text: string): TaskBlocks | null => {
-  try {
-    return TaskBlocks.parse(text, "plan");
-  } catch {
-    return null;
-  }
-};
-
 /** The graph of one extraction — no extraction, no graph, and the frame then declares no task
  *  set. */
 const graphOf = (blocks: TaskBlocks | null): TaskGraph | null =>
@@ -351,7 +339,8 @@ export class Frame {
         : planPath === namedPlan
           ? namedPlanText
           : Frame.#derivedRead(this.#reads.planText(planPath));
-    const blocks = plan !== null && plan.kind === "text" ? blocksOf(plan.value) : null;
+    const blocks =
+      plan !== null && plan.kind === "text" ? TaskGraph.blocksOrNull(plan.value) : null;
     const graph = graphOf(blocks);
     const unknown = Frame.#unknownTaskOf(taskIds.ids, graph);
     if (unknown !== null) {

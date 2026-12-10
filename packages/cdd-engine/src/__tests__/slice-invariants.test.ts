@@ -20,7 +20,11 @@
 //      registration compared with itself stays green through the deletion it exists to catch;
 //   ④ the declared-type narrowing's ONE home — the membership read over `DOC_TYPE_VALUES`
 //      appears inside the docs slice and nowhere else, with one named exception whose subject
-//      is a word a caller handed in rather than a document's text.
+//      is a word a caller handed in rather than a document's text;
+//   ⑤ the plan-block extraction's ONE home — a nullable `try`/`catch` around the block
+//      grammar's parse appears inside the docs slice's judging segment and nowhere else, and
+//      the callers outside it that still read the throwing parse are a named roster whose
+//      rejection each one owns.
 //
 // Zero module-level bare functions — every helper below is a `const` arrow.
 
@@ -722,16 +726,20 @@ interface ModuleText {
   readonly text: string;
 }
 
-/** Every non-test `src`-relative `.ts` module OUTSIDE the docs slice. */
-const modulesOutsideDocs = (): readonly ModuleText[] =>
+/** Every non-test `src`-relative `.ts` module, minus the one tree the caller's own question
+ *  treats as home — the scan basis both one-home arms read. */
+const srcModulesOutside = (home: string): readonly ModuleText[] =>
   readdirSync(SRC, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
     .map((entry) =>
       path.relative(SRC, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"),
     )
     .filter((rel) => !rel.includes("__tests__"))
-    .filter((rel) => !rel.startsWith("docs/"))
+    .filter((rel) => !rel.startsWith(home))
     .map((rel) => ({ rel, text: textOf(rel) }));
+
+/** Every non-test `src`-relative `.ts` module OUTSIDE the docs slice. */
+const modulesOutsideDocs = (): readonly ModuleText[] => srcModulesOutside("docs/");
 
 /** The modules that narrow with the idiom, in path order. */
 const narrowingModules = (modules: readonly ModuleText[]): readonly string[] =>
@@ -762,5 +770,85 @@ describe("the declared-type narrowing lives in the docs slice alone", () => {
     expect(narrowingModules([...modulesOutsideDocs(), added])).toEqual(
       [...NARROWING_OUTSIDE_DOCS, added.rel].sort(),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ⑤ the plan-block extraction's one home
+// ---------------------------------------------------------------------------
+
+/** The throwing read, in the spelling the tree writes it. The scan names the idiom rather than
+ *  the files that carry it today, so a fourth copy enters the reading without this test being
+ *  edited to look for it. */
+const PARSE_CALL = "TaskBlocks.parse(";
+
+/** The nullable extraction IDIOM: a `try` whose block answers the parse and whose `catch`
+ *  answers `null` — the shape the docs slice owns. Bounded to one statement each side, because
+ *  the idiom is one call answered two ways, never a `try` that happens to sit near a parse. */
+const NULLABLE_PARSE = /try\s*\{[^{}]*TaskBlocks\.parse\([^{}]*\}\s*catch\s*\{[^{}]*return null/;
+
+/** The modules that deliberately keep a THROWING read outside the docs slice's judging segment:
+ *  each one owns the rejection its caller answers — the frozen comparison, the frozen read's
+ *  first half, and the brief's render read. They are reported, never accused: reaching for the
+ *  nullable entry instead would move a refusal out of the layer that can name it. */
+const THROWING_READERS: readonly string[] = [
+  "run/advance/lifecycle.ts",
+  "run/advance/reads.ts",
+  "surface/render/brief.ts",
+];
+
+/** The modules that call the block grammar's parse, in path order. */
+const parseCallModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => module.text.includes(PARSE_CALL))
+    .map((module) => module.rel)
+    .sort();
+
+/** The modules that write the nullable extraction themselves, in path order. */
+const nullableExtractionModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => NULLABLE_PARSE.test(module.text))
+    .map((module) => module.rel)
+    .sort();
+
+describe("the plan-block extraction lives in the docs slice alone", () => {
+  it("leaves the throwing read to the readers that own its rejection, and to no fourth site", () => {
+    expect(parseCallModules(srcModulesOutside("docs/judging/"))).toEqual(
+      [...THROWING_READERS].sort(),
+    );
+  });
+
+  it("answers null in one home and nowhere outside the docs slice", () => {
+    expect(nullableExtractionModules(srcModulesOutside("docs/"))).toEqual([]);
+    // The home itself writes the idiom: a home that threw instead of answering `null` would
+    // leave this set empty, so the zero above measures an idiom the tree still carries.
+    const home: ModuleText = {
+      rel: "docs/judging/task-graph.ts",
+      text: textOf("docs/judging/task-graph.ts"),
+    };
+    expect(nullableExtractionModules([home])).toEqual([home.rel]);
+  });
+
+  it("names a rebuilt extraction wherever the scan reads it", () => {
+    // The red arm: a call site writes its own `try`/`catch` again. The text is the home's own
+    // bytes, so the arm measures the SCAN rather than a fixture's prose.
+    const rebuilt: ModuleText = {
+      rel: "run/advance/frame.ts",
+      text: textOf("docs/judging/task-graph.ts"),
+    };
+    expect(nullableExtractionModules([...srcModulesOutside("docs/"), rebuilt])).toEqual([
+      rebuilt.rel,
+    ]);
+  });
+
+  it("stays quiet on a module that only reads the entry", () => {
+    // The neighbour arm: calling the entry is not a second home, and the entry's own name says
+    // nothing about the grammar — the reading is the SHAPE, never the call.
+    const reader: ModuleText = {
+      rel: "run/advance/frame.ts",
+      text: "const blocks = TaskGraph.blocksOrNull(text);",
+    };
+    expect(parseCallModules([reader])).toEqual([]);
+    expect(nullableExtractionModules([reader])).toEqual([]);
   });
 });

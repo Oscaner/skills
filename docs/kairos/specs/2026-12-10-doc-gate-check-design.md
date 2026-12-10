@@ -31,9 +31,11 @@ issues: '#654'
 
 被测文档的类型读它自己的 front matter（`doc-type:` 决定被判的类型，`slug:` 是它的身份），入口形态与 `board` 同形：`--spec` 定位文档面、`--plan` 定位计划面。
 
-**树上的声明类型读取有几个调用方，各自带一条回退；判点一个都不继承。** 派发路径是「声明优先、旗标兜底」：`packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#docOf` 取它的声明类型读取器，取不到才退回派发请求的 `--type`，而门禁的面行（`packages/cdd-engine/src/run/gate/preflight.ts#FACE_ROWS`）按旗标的类型取行 —— 派发面并不落在纯声明路径上。`board` 读同一个声明（`packages/cdd-engine/src/bin.ts#Boot#docTypeOf`），无声明时回退到 `plan`。`cdd check` 复用 `Boot#docTypeOf` 这一个读取器，**不回退**：它没有旗标可退，而任何默认类型都会让它判一套文档并未声明的规则 —— 这正是等式要排除的东西。它答 `null` 的两条（无 `doc-type:` 行 · 取值不在闭集内）按 D3 的定义域退出 `2`，而不是落回一个默认类型。
+**树上的声明类型读取有几个调用点，各自带一条回退；判点一个都不继承。** 派发路径是「声明优先、旗标兜底」：`packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#docOf` 取它的声明类型读取器，取不到才退回派发请求的 `--type`，而门禁的面行（`packages/cdd-engine/src/run/gate/preflight.ts#FACE_ROWS`）按旗标的类型取行 —— 派发面并不落在纯声明路径上。`board` 读同一个声明（`packages/cdd-engine/src/bin.ts#Boot#boardTypeOf` 那个调用点），无声明时回退到 `plan`。`cdd check` 读同一份声明，**不回退**：它没有旗标可退，而任何默认类型都会让它判一套文档并未声明的规则 —— 这正是等式要排除的东西。它答 `null` 的两条（无 `doc-type:` 行 · 取值不在闭集内）按 D3 的定义域退出 `2`，而不是落回一个默认类型。
 
-被复用的单点不是整段派发装配（装配要一帧派发请求：类型、目标、账本，而判点没有轮次），而是这几处：`Boot#docTypeOf` 这一个声明读取器、`AdvanceReads` 的判据输入入口（`JudgeInput` 的形状与 `taskLayers` 的接线在那里只写一次），以及同一个任务图推导（见约束 1）。
+**这条读取今天在文档切片之外有两份实现，本期把它抬成切片里的一个家。** 抽 front matter 的 `doc-type:`、对着 `DOC_TYPE_VALUES` 收窄、解析失败答 `null` —— 这条规则在组合根（`packages/cdd-engine/src/bin.ts#Boot#docTypeOf`）与 `AdvanceReads` 自己的私有读取器里各写一份，而两处都做不到被 `surface/commands/` 的 shell 直接复用：组合根是装配处，shell 反过来 import 它就成环。因此规则本身抬进文档切片，由 `packages/cdd-engine/src/docs/index.ts` 这一个门导出，切片之外不再留实现；两个既有调用点（组合根与 `AdvanceReads`）跟改成读它，`cdd check` 是第三个读者。判点读的是这个家，不是组合根上的一个方法。
+
+被复用的单点不是整段派发装配（装配要一帧派发请求：类型、目标、账本，而判点没有轮次），而是这几处：文档切片里那一个声明类型读取器（三处调用点读同一个入口，见约束 1）、`AdvanceReads` 的判据输入入口（`JudgeInput` 的形状与 `taskLayers` 的接线在那里只写一次），以及同一个任务图推导（见约束 1）。
 
 两个目标旗标同时给出是用法拒绝（退出 `2`，点名两个旗标）：一次调用只答一份文档，而两条旗标定位两个面。这与 `board` 的先后取舍不同 —— `board` 的类型只是它众多行之一，挑错面的代价是一格读数；`cdd check` 的全部输出就是关于一份文档的一个结论，含糊的目标必须报出来，而不是替调用者挑一个。
 
@@ -113,7 +115,7 @@ issues: '#654'
 | # | 判据 | 缝 | 红臂 |
 |---|---|---|---|
 | A1 | 新命令在声明面在位且与 shell 文件同集：`CLI_COMMANDS` 有该行、`scope` 为 `pure`，`surface/commands/` 的 shell 文件与行集双向一致；`--dry-run` 对该命令是用法拒绝，**由一条显式期望断言**（不是与派生集合比两边） —— 派生比较在两侧同步变化，会绿在它本该逮的任何改动上 | `packages/cdd-engine/src/__tests__/slice-invariants.test.ts` 的 shell↔行集双向臂 · `.../surface/commands/__tests__/commands.test.ts` 的行集臂与显式 `dry-run-scope` 期望 | 删掉 shell 文件 → 双向臂红；把 `scope` 改回 `dispatch` → 显式期望红（而派生的纯集合比较对此保持绿） |
-| A2 | 类型由文档声明：该命令的声明行不取 `type` 键，`check --type <任意值>` 是用法拒绝；同一份夹具文档改它的 front matter `doc-type:` 会改变被判的规则集 | `.../surface/commands/__tests__/check.test.ts` 的 argv 臂与类型臂 | 在声明行加 `type` 键 → argv 臂红；把类型推断改回读旗标 → 类型臂红 |
+| A2 | 类型由文档声明，且声明类型的读取只有一个家：该命令的声明行不取 `type` 键，`check --type <任意值>` 是用法拒绝；同一份夹具文档改它的 front matter `doc-type:` 会改变被判的规则集；「文档文本 → 声明类型」的读取器在文档切片之外为零，组合根 · `AdvanceReads` · `cdd check` 三处调用点都经 `docs/index.ts` 导出的那一个入口读它 | `packages/cdd-engine/src/__tests__/slice-invariants.test.ts` 的单住处形态扫描 · `.../surface/commands/__tests__/check.test.ts` 的 argv 臂与类型臂 | 在声明行加 `type` 键 → argv 臂红；把类型推断改回读旗标 → 类型臂红；把组合根或 `AdvanceReads` 的读取器改回自己窄化 `doc-type:` → 单住处臂红（切片之外又出现一份实现）；让 `cdd check` 绕开 `docs/index.ts` 的门自己读 front matter → 同一条臂红（第三处调用点不再读那个入口） |
 | A3 | 退出臂与定义域：D3 的每种读数各取一次（block · 干净 · 缺目标旗标 · 双目标旗标 · 目标读不出 · 未知 `doc-type:` · 无 `doc-type:` 行）；block 臂另取一份 `slug:` 缺席的夹具 —— 它退 `1` 并打一条 `presence@slug` 的 block 行，不是定义域里的 `2`；block 夹具的输出**不含** `CDD_BLOCKED`，且逐条行与 `Finding` 的 `kind` / `field` / `message` 对上；输出按严重度分组，block 组与 warn 组各一个组标题行，finding 行落在各自的组里 | `check.test.ts` 的退出臂、定义域臂与输出面臂 | 把锚换成 `CDD_BLOCKED` → 输出面臂红；让缺旗标退回 `1` → 定义域臂红；让双旗标按先后挑一个而不是拒 → 双旗标臂红；把 `slug` 的 `presence` 放宽成可选 → slug 臂红（block 行消失）；把两组并成一组、去掉组标题 → 分组臂红 |
 | A4 | **等式，逐份夹具加上一条豁免读数**：block 夹具 —— `cdd check` 退 `1` 且 `PreFlight#docContract` 在 `vet` 里拒，且拒绝的 `details` 与命令打出的 finding 行逐字节相等；**warn-only 夹具** —— 退 `0` 且 `vet` 不拒；干净夹具 —— 两边均过；**计划面夹具** —— 一份四个任务同波（超过三）的计划，`cdd check --plan` 退 `1` 且 `vet` 拒。另取一份已证关闭的文档：带 `skipWhenClosed` 的行打出 `skipped (closed document)`，不读成 pass。这些夹具同树、依次各取两处读数；warn-only 那一份是重的：它让「把 warn 当 block」这类改动必然红，而只看 block 夹具的式子对此永远绿 | `check.test.ts` 的等式臂与豁免读数臂 | 让命令换一套严重度挑选 → warn-only 夹具的两读数分叉，等式臂红；让 `doc-contract` 不再只挑 `block` → 同一臂红；让计划面不进层 → 计划面夹具的两个读数分叉，等式臂红；让一行自行拼字或自行改字 → 字节相等臂红；把豁免行当作绿 → 豁免读数臂红 |
 | A5 | band 与 clause 在位，且契约版本同步：五个承载 clause 的 band（docs-fix，加 `plan` · `phase-spec` · `single-spec` · `charter` 四个 review 类型）各引同一个 clause 且各出现一次；`wave` 与 `branch` **不**含它；docs-fix band 的 `**Written shape:**` 行**不含** `close re-reads`，也不把判点说成 `gate`；每个承载 band 各带自己的后果句；clause 写的是消费者的调用形态（`npx -y @oscaner-skills/cdd-engine@latest check`，不是本仓源码路径），旗标按轮次上下文的符号给出（计划面 `--plan "$INPUT_PLAN"` · 规格面 `--spec "$INPUT_SPEC"` · charter 面 `--spec "$INPUT_CHARTER"`）；docs-fix band 仍不含该技能引用键 | `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 的封存臂 · 固定行数臂 · 引用键臂，再加一条在位臂（clause 在五个 band 各出现一次、在两个代码面为零） | 改 band 字节不升 `PROMPT_VERSION` → 封存臂红；把 `close re-reads` 写回 → 在位臂红；把 clause 加进 `wave` 或 `branch` → 零在位臂红；只改一个文档面的行数不重取 → 行数臂红；clause 把 `--plan` 配给 charter 面 → 旗标映射臂红；clause 写成本仓源码路径 → 调用形态臂红 |
@@ -138,12 +140,12 @@ issues: '#654'
 
 **四条 governing constraint：**
 
-1. **一个判点。** D1 与 D3 已陈述的事实（同一 `Documents#judge`、同一严重度挑选、等式）不再在这里重述；本约束只加 D1 / D2 没说的那一部分：**被判输入的装配以 `AdvanceReads` 的那一处为家** —— `JudgeInput` 的形状与 `taskLayers` 的接线在那里只写一次，判点与派发读同一个入口，因此没有第二处类型推断，也没有自建的规则表。**计划面必须带层**：层的集合是同一个 `TaskGraph` 在同一个 task-block 提取上的分解（`packages/cdd-engine/src/docs/judging/task-graph.ts#TaskGraph#batches`）；派发面由帧给出那张图，判点由文档自己的任务块给出同一张图 —— 同一个类、同一次解析，不是第二套分解。
+1. **一个判点。** D1 与 D3 已陈述的事实（同一 `Documents#judge`、同一严重度挑选、等式）不再在这里重述；本约束只加 D1 / D2 没说的那一部分：**被判输入的装配以 `AdvanceReads` 的那一处为家** —— `JudgeInput` 的形状与 `taskLayers` 的接线在那里只写一次，判点与派发读同一个入口，因此没有自建的规则表。**「不得有第二处类型推断」有一个被指的东西**：声明类型的读取（抽 `doc-type:`、对着 `DOC_TYPE_VALUES` 收窄、解析失败答 `null`）住在文档切片、由 `packages/cdd-engine/src/docs/index.ts` 这一个门导出，切片之外没有实现；组合根、`AdvanceReads` 与 `cdd check` 三处调用点读同一个入口。**计划面必须带层**：层的集合是同一个 `TaskGraph` 在同一个 task-block 提取上的分解（`packages/cdd-engine/src/docs/judging/task-graph.ts#TaskGraph#batches`）；派发面由帧给出那张图，判点由文档自己的任务块给出同一张图 —— 同一个类、同一次解析，不是第二套分解。
 2. **门是门，读是读。** 不新增门行、不改门序、不写 refusal 记录、不 settle、不占 in-flight、不消耗轮次；`cdd check` 与 `board` 同属读命令。`--dry-run` 在任何写入之前返回这条既有事实（`PreFlight#vet` 与 `#settle` 的分离）不变。
 3. **消费面纯度。** band 与 clause 只写消费者能打的东西（命令 · 退出码 · 渲染行）；引擎内部名（模块路径、类名、成员名）一律不进 `packages/kairos/skills/**`。技能只加一句指针，不加标题、不加节点、不加不变量。
 4. **读数不假。** 判点跑的是同一个 `Documents#judge`，因此它继承同一套豁免：一份已证关闭的文档跳过 `RULE_REGISTRY` 里带 `skipWhenClosed` 的行；计划面的层读数则从不缺席（约束 1），`wave-width-at-most-three` 因此判它。**豁免不是通过** —— 输出必须把这一读数说出来，用 `WORDS` 里 `checked:` 那组既有词（`skipped (closed document)`），不得让一条被跳过的行读成一格绿。
 
-**每条 governing constraint 都有红臂：** 约束 1 由 A2 的类型臂与 A4 的计划面夹具守住，约束 2 由 A8，约束 3 由 A6，约束 4 由 A4 里豁免行的读数臂。
+**每条 governing constraint 都有红臂：** 约束 1 由 A2 的类型臂与它那条单住处臂、以及 A4 的计划面夹具守住，约束 2 由 A8，约束 3 由 A6，约束 4 由 A4 里豁免行的读数臂。
 
 **另五条：**
 
@@ -160,3 +162,4 @@ issues: '#654'
 | v0.1 | 2026-12-10 | 初稿：D1–D7（只读判点 `cdd check` · 类型由文档声明 · 自有输出面与退出契约 · 纪律落 band 与共享 clause · 门序零改动 · `seat` 列记缺陷 · 发布与计数散文扫尾）与 A1–A7；否决 dry-run 终验、轮末复判、行序前移、折进既有读命令、`--type` 旗标与本期修列 | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-10 | 首轮评审的十条发现落地：计划面归入等式定义域并由同一 `TaskGraph` 给出层（D3 · 约束 1 · A4）；定义域补入双旗标与无 `doc-type:` 两格，`slug:` 声明为不在域内（D3 · A3）；D2 改写为「声明优先、旗标兜底」的实情与它的复用单点；D7 把枚举站点列成表、计入两对 README 与两个图源，`emit` 改为有触发；D4 把承载 clause 的 band 定为五个，给出调用形态、旗标映射、review 侧严重度与 I2 分工，并同一句假话的第二次落点（技能头部）同批改写；finding 行改为一处产生者（D3 · A4 字节相等臂）；约束每条各配红臂并新增 A8；两处本地记录按工作区文件引用 | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-10 | 次轮评审的七条发现落地：`slug:` 缺席改判为 `presence@slug` 的 block 行、退 `1`，A3 的该夹具移入 block 臂（D3 · A3）；整类清查只在 D4 写一行 grep，A6 去掉 `close gate` 红臂、只留引擎内部名形态扫描（D4 · A6）；约束 4 丢掉枚举、指向声明处；D7 点名两份图源各自的计数 `tag` 与不含数字的替换物；输出面补入严重度分组与组标题（D3 · A3）；review 侧 `lens` 定为 `consistency`、节点 `judge`（D4）；A5 补入调用形态与三对「符号 → 旗标」（A5） | [human] · Claude Opus 5 |
+| v0.4 | 2026-12-10 | 次轮评审 finding 3 的修正裁定落地：声明类型的读取不再「复用组合根上的方法」，规则本身抬进文档切片、由 `docs/index.ts` 导出成一个家，组合根 · `AdvanceReads` · `cdd check` 三处调用点读同一个入口（D2 · 约束 1）；A2 补入「只有一处实现」的读数、它的缝与两条红臂 | [human] · Claude Opus 5 |

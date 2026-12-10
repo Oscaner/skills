@@ -1,6 +1,6 @@
 # 2026-12-10-doc-gate-check-design · 文档门禁的轮内判点（cdd check）— 记录
 
-> 判据只有一个来源：规格 `docs/kairos/specs/2026-12-10-doc-gate-check-design.md` 的 `## Acceptance` A1–A8。本文件是它们的读数与差异登记，不是第二套判据。**进行中**：九个任务六层，依计划 `docs/kairos/plans/2026-12-10-doc-gate-check.md` 派发。
+> 判据只有一个来源：规格 `docs/kairos/specs/2026-12-10-doc-gate-check-design.md` 的 `## Acceptance` A1–A8。本文件是它们的读数与差异登记，不是第二套判据。**已交付**：九个任务六层全闭，分支终审一轮 fix 后 APPROVED，收口读数 `pnpm run validate` 退出 0。
 
 ## 交付了什么（截至 wave 5）
 
@@ -11,8 +11,10 @@
 - **T4**（`8f5dd9a5`）：finding 行（`kind@field: message`）收成一个产生者，`PreFlight#docContract` 的 `details` 与命令输出共读。
 - **T3**（`1054bfd9`）：`cdd check` 的命令面 —— 声明行（`scope: "pure"`，排在 `fix` 后 `base` 前）· shell · 判读门（读、装、判一个门，不过身份门）· 输出面（自有 `cdd check:` 面、分组、退出 0/1/2）· 接线三件套。
 - **T6 · T8**（`82406021`）：等式臂（六份夹具 · 字节相等 · 环读数 · yield 读数 · 豁免读数 · 单接线读数 · A8 脏树持有臂）与九个枚举站点的扫尾（含六份技能的读命令括号、两份图源与重渲染、计数措辞退场）。
+- **T9**（`cbd2b865`）：两条 changeset，`@oscaner-skills/cdd-engine` 与 `@oscaner-skills/kairos` 均判 minor（D74）。
+- **分支终审**（`ac0dece9`）：终审唯一一条 warn 是真实缺陷 —— 判点入口的层扣留只认 `cycle`，自环与悬空 id 同样产生半截分解却照喂层规则；修复为「validate() 非空即扣留」，并加自环夹具。修复后 APPROVED。
 
-四轮 wave review 零未决发现（wave 5 的唯一一条 warn 见下节差异登记）。
+六轮 wave review 与一轮分支终审，未决发现除已登记的一条 needs-document-edit 外为零。
 
 ## 差异登记
 

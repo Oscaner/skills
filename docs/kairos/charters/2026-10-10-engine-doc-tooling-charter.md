@@ -79,7 +79,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 - **本程序的来源**：自「依赖升级与 src 更名」程序拆出，承接其 **P4（review-face overall 键）** 与写文档方案重设计——同属引擎 doc-tooling 能力面（裁判侧缺口：引擎判不了 charter · 写侧缺口：引擎不给写作结构）。
 - **语言纪律**：内部 `docs/kairos/**` 中文；消费面 `packages/kairos/skills/**` 与生成的骨架英文主源，无中文镜像。
-- **CLI 面的例外面按声明面读**：命令清单读 `src/surface/commands/declare.ts#CLI_COMMANDS`（implement · review · fix · base · schema · board · init），运行时依赖读 `package.json#dependencies`——本文件不手写计数。
+- **CLI 面的例外面按声明面读**：命令清单读 `src/surface/commands/declare.ts#CLI_COMMANDS`（声明序，含 `check`），运行时依赖读 `package.json#dependencies`——本文件不手写清单也不手写计数。
 - **文档身份的判法**：`slug:` 是唯一身份；`doc-type` 是闭集的成员；路径是派生面。三者不一时，以 `slug:` 与 `doc-type` 为准。
 
 ## Maintenance

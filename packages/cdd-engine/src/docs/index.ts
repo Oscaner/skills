@@ -555,10 +555,12 @@ export class Documents {
     }
     const graph = Documents.#graphOf(declared.type, read.value);
     const issues = graph === null ? [] : graph.validate();
-    // A cycled plan answers only a PARTIAL decomposition, and feeding it to the layer rule
-    // would let that rule judge a plan the graph row has already refused. The layers are
-    // therefore withheld, and the yield row says so.
-    const usable = graph !== null && !issues.some((issue) => issue.kind === "cycle");
+    // A plan with a graph issue answers at best a PARTIAL decomposition — `batches()` halts on
+    // an unsatisfiable dependency, and a cycle, a self-loop and a phantom id are three
+    // spellings of that same halt. Feeding it to the layer rule would let that rule judge a
+    // plan the graph row has already refused, so the layers are withheld on ANY issue and the
+    // yield row says so.
+    const usable = graph !== null && issues.length === 0;
     const input = judgeInputOf(declared.type, target, read.value, usable ? graph : null);
     return {
       kind: "judged",

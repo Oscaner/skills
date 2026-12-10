@@ -830,6 +830,31 @@ const CYCLIC_PLAN_FIXTURE: JudgedFixture = {
   ),
 };
 
+/** A plan whose first task depends on itself — the graph row's refusal, and one `batches()`
+ *  can never wave: task 1 waits on a dependency that never completes, so the decomposition
+ *  stops after the wave the other four tasks form. The layers are therefore PARTIAL here for
+ *  exactly the reason they are partial on a cycle.
+ *
+ *  With five tasks on the plan, wave 1 ({2,3,4,5}) is four wide: feeding that partial
+ *  decomposition to the layer rule would print a `wave-width-at-most-three@` row the gate
+ *  never makes (its `graph` row refuses first). The arm therefore asserts the layer YIELD,
+ *  never a layer reading. */
+const SELF_LOOP_PLAN_FIXTURE: JudgedFixture = {
+  type: "plan",
+  path: PLAN_PATH,
+  files: withFile(
+    CLEAN_FILES,
+    PLAN_PATH,
+    planOf(
+      taskOf(1, "2, 1", "- Create `a1.ts`"),
+      taskOf(2, "none", "- Create `a2.ts`"),
+      taskOf(3, "none", "- Create `a3.ts`"),
+      taskOf(4, "none", "- Create `a4.ts`"),
+      taskOf(5, "none", "- Create `a5.ts`"),
+    ),
+  ),
+};
+
 /** A plan that writes one reserved section twice — the block grammar breaks, so the extraction
  *  answers `null` and the slice's own `doc-syntax` finding is the refusal. */
 const BAD_BLOCK_PLAN_FIXTURE: JudgedFixture = {
@@ -951,6 +976,21 @@ describe("the check command's verdict is the gate's verdict", () => {
     expect(lines).toContain(detail);
     expect(lines).toContain(`${LAYER_RULE}: ${WORDS.checked.skipped["no-plan-layers"]}`);
     // No layer READING: the rule judged nothing, so it printed no finding row of its own.
+    expect(lines.some((line) => line.startsWith(`${LAYER_RULE}@`))).toBe(false);
+  });
+
+  it("agrees on a self-looping plan — the graph row refuses and the layers yield", async () => {
+    const { reading, lines, verdict } = await judgeBoth(SELF_LOOP_PLAN_FIXTURE);
+    expect(reading.code).toBe(1);
+    expect(verdict.ok).toBe(false);
+    // The graph row refuses on the self-loop, so the document is never judged.
+    expect(verdict.gate).toBe("graph");
+    const detail = verdict.details?.[0] ?? "";
+    expect(detail.startsWith("self-loop@")).toBe(true);
+    // Both faces print the SAME edge line, plus the layer yield.
+    expect(lines).toContain(detail);
+    expect(lines).toContain(`${LAYER_RULE}: ${WORDS.checked.skipped["no-plan-layers"]}`);
+    // No layer READING on a partial decomposition: the rule judges nothing and prints no row.
     expect(lines.some((line) => line.startsWith(`${LAYER_RULE}@`))).toBe(false);
   });
 

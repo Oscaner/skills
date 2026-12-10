@@ -27,8 +27,9 @@
 // `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
 // table and the strategy family it points at, the coordinator, the locator engine, the WARN
-// observation face, the path grammar, the document index and its proven-closure reading, and
-// the downgrade note's display composition) · `skeleton/` (the four families' byte
+// observation face, the path grammar, the document index and its proven-closure reading,
+// the downgrade note's display composition, and the finding line every surface prints) ·
+// `skeleton/` (the four families' byte
 // rendering). A skeleton write goes through the INJECTED writer for the same reason a read
 // goes through the injected reader: this slice owns no filesystem, and the day it renders
 // under is a construction fact, never a clock read.
@@ -226,6 +227,7 @@ export {
   type JudgeInput,
   type JudgeOptions,
 } from "./judging/judge.ts";
+export { JudgingLine } from "./judging/judging-line.ts";
 export { LintPass, type Warn } from "./judging/lint.ts";
 export {
   type DocRuleDeclaration,

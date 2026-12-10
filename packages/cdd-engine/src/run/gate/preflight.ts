@@ -26,6 +26,9 @@
 //     tree is the baseline). Its refusal lives at the round's own output check
 //     (`run/advance/lifecycle.ts`), where the round's bytes DO exist, and rides the existing
 //     `contract-violation` word;
+//   · `doc-contract` renders its findings through `JudgingLine.of()` — the same entry the
+//     `check` command prints, so a refusal's `details` and a command's finding row are one
+//     template's bytes rather than two;
 //   · `plan-ledger` and `doc-contract` hand their injected facts to the document slice's
 //     own entry (`judgeLedger` / `judge`) and read the stamped findings back;
 //   · the stations arrive as a VALUE (`DispatchRowReading[]`) from the face that assembled
@@ -77,7 +80,7 @@ import type {
   TargetType,
   TaskGraph,
 } from "../../docs/index.ts";
-import { TaskGraph as Graph, LedgerTaskSetRule } from "../../docs/index.ts";
+import { TaskGraph as Graph, JudgingLine, LedgerTaskSetRule } from "../../docs/index.ts";
 import type { RoundOp } from "../ledger/identity.ts";
 import type { Refusal, RefusalBody, RefusalPublish } from "./refusal.ts";
 
@@ -680,9 +683,7 @@ export class PreFlight {
     }
     const findings = this.#docs.judge(input);
     const blocking = findings.filter((finding) => finding.severity === "block");
-    const details = blocking.map(
-      (finding) => `${finding.kind}@${finding.field}: ${finding.message}`,
-    );
+    const details = blocking.map((finding) => JudgingLine.of(finding));
     return {
       ran: ["doc-contract" as const],
       checked: [{ row: "doc-contract", reading: { kind: "ran" as const } }],

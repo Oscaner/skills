@@ -34,14 +34,17 @@
 //      rather than against a typed copy.
 //   ⑳ design-flow write boundary + the ledger failure face + the discipline sentences —
 //      the write boundary is stated ONCE, in the preamble before the digraph, and `I1` points
-//      at it (the product sentence plus the pointer, and the retired half-sentence absent
-//      from the row); the ledger failure face is ONE token at its two posts (`explore-context`'s
-//      `Fail` and the `Failure Modes` behavior column) with the withdrawn `missing request`
-//      branch absent; the position sentence, the `[node] verdict:` format sentence and the
-//      grilling node's irreplaceability sentence stand at their own posts; the request-kind
-//      axis is retired outright (its three tokens read zero across the file, one by one), the
-//      `mode?` gate opens exactly two labelled routes and lands on no blocking terminal, and
-//      the description hands the request to the writer rather than dispatching it.
+//      at it; the boundary's members are each read at its own post — the product sentence, the
+//      pointer, the boundary sentence's characteristic fragments (one arm per fragment), the
+//      position sentence, the `[node] verdict:` format sentence, and the retired half-sentence's
+//      absence from `I1` — while the ledger failure face is ONE token at its two posts
+//      (`explore-context`'s `Fail` and the `Failure Modes` behavior column) with the withdrawn
+//      `missing request` branch absent, and the grilling node's irreplaceability sentence
+//      stands at its own post; the request-kind axis is retired outright (its tokens read zero
+//      across the file, one by one); the `mode?` gate opens exactly two labelled routes, each
+//      resolving through the digraph's node definitions to a named node, with no route landing
+//      on a terminal whose body opens with `BLOCKED`; and the description hands the request to
+//      the writer rather than dispatching it.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -401,13 +404,34 @@ const RETIRED_LOOP_TOKENS: readonly string[] = [
  *  phrase that named it as the gate's whole question is gone with it. */
 const RETIRED_OWNERSHIP_PHRASE = "Judge OWNERSHIP";
 
+/** Every node definition a digraph carries, keyed by node id: the text between the node's
+ *  delimiters, with that delimiter pair stripped once. A definition may open a line or sit
+ *  inline on the edge that introduces the node (`M -->|…| G[run-grilling-session]`), so both
+ *  forms are read here. A terminal's own text lives in its definition, never in its id:
+ *  `Z2((BLOCKED: grilling plugin missing))` yields `(BLOCKED: grilling plugin missing)` — the
+ *  inner paren stays, so the keyword is still readable as the body's first word. */
+const digraphNodeBodies = (digraph: string): Map<string, string> => {
+  const bodies = new Map<string, string>();
+  for (const match of digraph.matchAll(/(\w+)[[({](.*?)[)\]}](?=[ \t]*(?:$|-->))/gm)) {
+    if (!bodies.has(match[1]!)) bodies.set(match[1]!, match[2]!);
+  }
+  return bodies;
+};
+
+/** Whether a node body OPENS with the `BLOCKED` terminal keyword, after the delimiters and
+ *  markdown emphasis a definition may wrap it in (`(BLOCKED: …)`, `**BLOCKED** — …`). The
+ *  keyword's position is what makes a terminal a refusal: a node that only mentions `BLOCKED`
+ *  further along its body is a node whose name says something else. */
+const opensWithBlocked = (body: string): boolean => /^[\s([{*_`]*BLOCKED\b/.test(body);
+
 test("⑳ cdd-design states its write boundary once before the digraph, points `I1` at it, retires the request-kind axis, and keeps its ledger failure face at one token", () => {
   const text = readFileSync(path.join(SKILLS_DIR, "cdd-design", "SKILL.md"), "utf8");
 
-  // ② The boundary is stated once, in the preamble, and the invariant row points at it. Six
-  //    members, each read at its own post: the product sentence, the pointer, the three
-  //    characteristic fragments of the boundary sentence, the position sentence, the verdict
-  //    line format, and the retired half-sentence absent from `I1`.
+  // ② The boundary is stated once, in the preamble, and the invariant row points at it. The
+  //    members, each read at its own post: the product sentence, the `I1` pointer to the
+  //    boundary, the boundary sentence's characteristic fragments (one arm per fragment), the
+  //    position-discipline sentence, the verdict-line format, and the retired half-sentence's
+  //    absence from `I1`.
   const productBody = invariantRowsOf(text).get("I1");
   expect(
     productBody,
@@ -506,12 +530,15 @@ test("⑳ cdd-design states its write boundary once before the digraph, points `
   ).toBe(false);
 
   // ⑤ The gate's shape is a relation between rows, never a reading of the prose: `mode?` opens
-  //    exactly two labelled routes, lands on no blocking terminal, and the writer sentence says
-  //    who takes over. A shape assertion here is what keeps a re-added blocking edge visible
-  //    without judging what any sentence means.
-  const modeEdges = [...sectionOf(text, "Flow Digraph").matchAll(/^ {2}M -->(.+)$/gm)].map(
-    (match) => match[1]!.trim(),
-  );
+  //    exactly two labelled routes, each of which resolves through the digraph's node
+  //    definitions to a named node, lands on no blocking terminal, and the writer sentence says
+  //    who takes over. Resolving the target is what keeps a re-added blocking edge visible
+  //    without judging what any sentence means: a terminal's `BLOCKED` text lives in its
+  //    definition, never in its id, so a check over the bare id would only catch an author who
+  //    wrote the word into the edge label.
+  const digraph = sectionOf(text, "Flow Digraph");
+  const nodeBodies = digraphNodeBodies(digraph);
+  const modeEdges = [...digraph.matchAll(/^ {2}M -->(.+)$/gm)].map((match) => match[1]!.trim());
   expect(
     modeEdges.length,
     `cdd-design's \`mode?\` carries ${modeEdges.length} out-edges — ownership is one question with two answers, so the gate opens exactly two routes`,
@@ -528,12 +555,22 @@ test("⑳ cdd-design states its write boundary once before the digraph, points `
     new Set(modeTargets.map(({ target }) => target)).size,
     "both `mode?` out-edges land on the same node — two labelled routes that enter one node are one route with two names",
   ).toBe(2);
-  for (const { label, target } of modeTargets) {
+  const routeBodies = modeTargets.map(({ label, target }) => {
+    const body = nodeBodies.get(target);
     expect(
-      /BLOCKED/.test(`${label} ${target}`),
-      `a \`mode?\` out-edge lands on a blocking terminal (\`${label}\` → \`${target}\`) — every request is analysed, so the gate has no route that refuses one`,
+      body,
+      `a \`mode?\` out-edge targets \`${target}\`, which the digraph never defines (\`${label}\`) — an edge whose target carries no definition names no route`,
+    ).toBeDefined();
+    expect(
+      opensWithBlocked(body ?? ""),
+      `a \`mode?\` out-edge lands on the terminal \`${body ?? target}\` (\`${label}\` → \`${target}\`) — every request is analysed, so the gate has no route that refuses one`,
     ).toBe(false);
-  }
+    return body ?? "";
+  });
+  expect(
+    [...routeBodies].sort(),
+    "the `mode?` routes do not land on `phase-registered?` and `run-grilling-session` — ownership's two answers are those two nodes, so an edge pointing anywhere else is a route this flow never declared",
+  ).toEqual(["phase-registered?", "run-grilling-session"]);
   const routeWords = ["phase-within-program", "new-program"];
   for (const word of routeWords) {
     expect(

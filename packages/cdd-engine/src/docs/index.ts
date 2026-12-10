@@ -82,6 +82,11 @@ export {
   TaskBlocks,
 } from "./grammar/task-blocks.ts";
 export {
+  type DeclaredTypeMiss,
+  type DeclaredTypeRead,
+  declaredTypeOf,
+} from "./identity/declared-type.ts";
+export {
   type ChainLink,
   type ChainPhase,
   type ChainRoot,

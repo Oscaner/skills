@@ -267,7 +267,9 @@ const MODE_SHELLS = {
     "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
     "**Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.",
     "**Escaped pipes:** a `## Change history` summary cell that needs a literal vertical bar carries `\\|` — a bare `|` splits the cell in two and the row stops matching the declared header.",
-    "**Written shape:** the edit obeys the two shape rules the gate judges — `line-coordinate` (cite a module path and symbol, never a line number), `live-arithmetic` (state no arithmetic over counts) — because the round's close re-reads the document and blocks the advance on every violation this round adds.",
+    "**Written shape:** the edit obeys the two shape rules the check named below answers for — `line-coordinate` (cite a module path and symbol, never a line number), `live-arithmetic` (state no arithmetic over counts).",
+    "- {{> cl:check-document}}",
+    "**Check line = defect:** every line the check prints names a defect this round repairs in the judged document, and a non-zero exit is a round that is not finished.",
     '**Dispositions:** every requested finding needs one disposition, keyed by the finding\'s ordinal in the requesting carrier (`"1"`, `"2"`, …) or by its summary text, valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` — a missing or mis-keyed disposition fails the round, and one row answers one finding: two findings that resolve to the same key cover neither and fail the round.',
     "**Rulings:** read the orchestrator's ruling file named by `INPUT_RULINGS` before touching a finding. Every ruling overrides the suggestion of the finding it answers (`REJECTED` = do not adopt that finding's fix), and each ruling names that finding by the same key a disposition uses — the finding's one-based ordinal in the requesting carrier or its summary text verbatim; `section` only disambiguates, it never names. The carrier itself is read-only, never rewritten. `INPUT_RULINGS` is a path, or the literal `none` when this round has no ruling sidecar.",
     "Anything that is not a round artifact — analysis scripts, one-off scans, intermediate JSON/TSV — goes under the round context's `WORKSPACE_DIR` in `scratch/<round-id>/` (create it with `mkdir -p` before writing), never at the workspace root, where `<round-id>` is the stem your `OUTPUT_HANDOFF` path in that same round context carries with its `-a<n>` attempt segment stripped, nothing there is evidence, nothing there is read back, and this round's artifacts are exactly the `OUTPUT_*` paths that round context lists.",
@@ -379,6 +381,8 @@ const reviewShell = (type: TargetType): readonly string[] => {
       ...REVIEW_FRAME,
       reviewClause(DOCUMENT_CRITERIA),
       `**Criteria — ${type}:** ${CALIBRATE_POINTER}`,
+      "- {{> cl:check-document}}",
+      "**Check line = finding:** every line the check prints is one finding of this round, at the severity that line carries (`warn` → `warn`, `block` → `blocker`), under `lens: consistency` on the `judge` node.",
       ...REVIEW_TAIL,
     ];
   }
@@ -413,7 +417,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 35;
+const PROMPT_VERSION = 36;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -553,6 +557,14 @@ export const CLAUSES: Readonly<Record<string, string>> = {
     "Never read, print, or derive a user secret — no keychain access (`security find-generic-password` / `security dump-keychain` / `login.keychain-db`), no `~/.ssh/*`, `~/.aws/credentials`, `~/.netrc`, no host CLI credential store, and no token-bearing environment variable (`*_TOKEN` / `*_API_KEY` / `*_SECRET`). A missing or failing credential is never yours to obtain: report it as `status: BLOCKED` on a work round or as a finding on a review round, then continue with the rest. A secret that reaches a report, evidence file, handoff draft, commit, or issue body has leaked — if one is already visible in your inputs, redact it as `[REDACTED]` and never echo its value.",
   "cl:sync-completion":
     "This dispatch is one-shot and non-interactive: end your turn with anything still running and the process exits — the work and the handoff die with it. So do not end your turn — a background command, a background subagent, or any yield-and-wait path such as `bg_run` / `bg_delegate` — before the handoff draft is written. Finish nested work in this same turn: complete it synchronously in this process turn, then write the handoff and finish.",
+  // The check clause: the ONE home of the command a document-owning round runs, of the three
+  // flag-to-cell mappings it passes, and of the plan-face half-sentence. Five bands reference
+  // it — the docs-fix mode and the four document review faces — and each states its own
+  // consequence beside the reference; no band repeats a sentence this clause owns. The
+  // angle-bracketed names are round-context cells, so the child substitutes a value and the
+  // line never reads as shell to expand.
+  "cl:check-document":
+    "**Check the document before you hand off:** run `npx -y @oscaner-skills/cdd-engine@latest check` on the judged document — `--plan <INPUT_PLAN>` on the plan face, `--spec <INPUT_SPEC>` on a spec face, `--spec <INPUT_CHARTER>` on the charter face. An angle-bracketed name stands for that round-context cell's value, substituted as a value and never expanded as shell syntax. Exit 0 is the only passing answer: a non-zero exit, and every line the command prints, names a defect of this document. On the plan face exit 0 answers for both the `graph` and the `doc-contract` lines; on the other document faces it answers for `doc-contract` alone.",
   // The three sentences that explain the `CYCLE` cell. They ride every band's fixed text —
   // the three work shells and the one review frame — because the cell they explain prints in
   // all four round-context layouts. Sentence ① names no op, so it reads the same bytes in

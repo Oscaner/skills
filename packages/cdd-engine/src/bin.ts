@@ -33,11 +33,12 @@ import { type FrontMatter, frontmatterOf } from "./docs/grammar/frontmatter.ts";
 import { Lineage } from "./docs/grammar/lineage.ts";
 import { TaskBlocks } from "./docs/grammar/task-blocks.ts";
 import { isLegalSlug } from "./docs/identity/registry.ts";
-import { DOC_TYPE_VALUES, type DocType } from "./docs/identity/types.ts";
+import type { DocType } from "./docs/identity/types.ts";
 import {
   type ChainPhase,
   type CharterParsed,
   Documents,
+  declaredTypeOf,
   docTypeParsers,
   MarkdownTree,
 } from "./docs/index.ts";
@@ -727,13 +728,10 @@ export class Boot {
     if (text === null) return null;
     const head = Boot.headOf(text);
     if (head === null) return null;
-    const declared = head.docType;
+    const declared = declaredTypeOf(text);
     return {
       slug: head.slug,
-      docType:
-        declared !== null && (DOC_TYPE_VALUES as readonly string[]).includes(declared)
-          ? (declared as DocType)
-          : null,
+      docType: declared.kind === "declared" ? declared.type : null,
       program: head.program,
       // The version is DERIVED, never stored twice: the register's newest row (numeric order)
       // is the document's version, and the head key answers only when the register declares
@@ -757,14 +755,12 @@ export class Boot {
     return declared ?? "blocked";
   }
 
-  /** One document's declared type, narrowed to the declared vocabulary. */
+  /** One document's declared type, narrowed to the declared vocabulary — the entry's closed
+   *  answer projected to the `DocType | null` shape its callers keep. */
   static docTypeOf(text: string | null): DocType | null {
     if (text === null) return null;
-    const declared = Boot.headOf(text)?.docType ?? null;
-    if (declared === null || !(DOC_TYPE_VALUES as readonly string[]).includes(declared)) {
-      return null;
-    }
-    return declared as DocType;
+    const declared = declaredTypeOf(text);
+    return declared.kind === "declared" ? declared.type : null;
   }
 
   /** One document's declared slug, or null when the head declares none. */

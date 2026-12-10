@@ -404,7 +404,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [35, "95a6807004bcf1bcc99669a984c05859e6b28729ed227b8bbc98262d431cbae7"],
+  [36, "bb6cb9a0ab9930092b66f83800e72bdd76a9f2de913479250917caafcd72ccf4"],
 ]);
 
 describe("the prompt bands", () => {
@@ -481,10 +481,10 @@ describe("the prompt bands", () => {
     const counts: Readonly<Record<string, number>> = {
       wave: 43,
       branch: 43,
-      "phase-spec": 37,
-      "single-spec": 37,
-      plan: 37,
-      charter: 37,
+      "phase-spec": 39,
+      "single-spec": 39,
+      plan: 39,
+      charter: 39,
     };
     const owed = ["Read-only", "Single agent", "The engine derives the conclusion"];
     const owedPaths = ["OUTPUT_HANDOFF", "scratch/"];
@@ -621,6 +621,147 @@ describe("the prompt bands", () => {
       const occurrences = band.split(PROGRAM_CHARTER_CLAUSE).length - 1;
       expect(occurrences, `${type}: the program-conformance clause`).toBe(1);
     }
+  });
+
+  // -------------------------------------------------------------------------
+  // the check clause and the five bands that carry it
+  // -------------------------------------------------------------------------
+
+  /** One band's coordinate — the family and the key the table declares it under. */
+  type BandRef = { readonly family: BandFamily; readonly key: string };
+
+  /** The five bands a document-owning round reads: the docs-fix mode and the four document
+   *  review faces. The two code faces and the two code-writing modes are absent on purpose —
+   *  they judge no document, so no check line belongs in their prompt. */
+  const CHECK_CARRYING: readonly BandRef[] = [
+    { family: "work", key: "docs-fix" },
+    { family: "review", key: "plan" },
+    { family: "review", key: "phase-spec" },
+    { family: "review", key: "single-spec" },
+    { family: "review", key: "charter" },
+  ];
+
+  /** Every band the table declares, derived from the two families' own rosters. */
+  const allBands = (): readonly BandRef[] => [
+    ...WORK_MODES.map((key) => ({ family: "work" as BandFamily, key })),
+    ...TARGET_TYPE_VALUES.map((key) => ({ family: "review" as BandFamily, key })),
+  ];
+
+  /** One band's declared bytes — the version line, the row and the shared return zone, with
+   *  the clause slots still unexpanded (the renderer's own answer). */
+  const bandTextOf = (band: BandRef): string => {
+    const parts = new PromptBandsRenderer().bandOf(band.family, band.key);
+    return [...parts.fixed, ...parts.returning].join("\n");
+  };
+
+  /** One band's bytes with every clause slot resolved — what the child actually reads. */
+  const expandClauses = (text: string): string =>
+    text.replace(
+      /\{\{> cl:([A-Za-z0-9-]+)\}\}/g,
+      (whole, name: string) => TEMPLATE_PROMPT.clauses[`cl:${name}`] ?? whole,
+    );
+
+  /** The one check clause's declared bytes. */
+  const checkClause = (): string => TEMPLATE_PROMPT.clauses["cl:check-document"] ?? "";
+
+  it("carries the check clause once in the five document bands, and nowhere else", () => {
+    const reference = "- {{> cl:check-document}}";
+    expect(checkClause().length, "the check clause is declared").toBeGreaterThan(0);
+    for (const band of CHECK_CARRYING) {
+      expect(
+        bandTextOf(band).split(reference).length - 1,
+        `${band.family}:${band.key}: the check clause`,
+      ).toBe(1);
+    }
+    const carrying = new Set(CHECK_CARRYING.map((band) => `${band.family}:${band.key}`));
+    for (const band of allBands().filter((one) => !carrying.has(`${one.family}:${one.key}`))) {
+      expect(
+        bandTextOf(band),
+        `${band.family}:${band.key} carries a check line it has no document to check`,
+      ).not.toContain(reference);
+    }
+  });
+
+  it("maps each round-context cell to its own flag, and the charter face to `--spec`", () => {
+    // The flag-to-cell pairing, read off the clause rather than typed beside it: three pairs,
+    // in the order the clause states them.
+    const pairs = [...checkClause().matchAll(/--([a-z-]+) <([A-Z0-9_]+)>/g)].map(
+      (match) => `${match[1]} ${match[2]}`,
+    );
+    expect(pairs).toEqual(["plan INPUT_PLAN", "spec INPUT_SPEC", "spec INPUT_CHARTER"]);
+    // And the charter face reaches that pairing through its own band: `--spec` with the charter
+    // cell, never `--plan`.
+    const charter = expandClauses(bandTextOf({ family: "review", key: "charter" }));
+    expect(charter).toContain("--spec <INPUT_CHARTER>");
+    expect(charter).not.toContain("--plan <INPUT_CHARTER>");
+  });
+
+  it("names the consumer's invocation, never a path into this repository", () => {
+    const clause = checkClause();
+    expect(clause).toContain("npx -y @oscaner-skills/cdd-engine@latest check");
+    expect(clause, "the clause names this repo's source").not.toContain("packages/cdd-engine");
+    expect(clause, "the clause names a path into the tree").not.toContain("src/");
+    // The cells are prompt values, never shell variables: an exported name would be expanded
+    // by the child's shell instead of substituted by the dispatch.
+    expect(clause).not.toMatch(/\$INPUT/);
+  });
+
+  it("retires the three close-or-gate reasons from the docs-fix band", () => {
+    const band = new PromptBandsRenderer().prompt("docs-fix");
+    for (const retired of [/close[ -]gate/, /close re-reads/, /the gate judges/]) {
+      expect(band, `the docs-fix band still carries ${retired}`).not.toMatch(retired);
+    }
+    // The band still carries the two shape rules as examples, under the command's own answer.
+    expect(band).toContain("`line-coordinate`");
+    expect(band).toContain("`live-arithmetic`");
+  });
+
+  it("keeps the plan-face half-sentence in the clause, and no band repeats it", () => {
+    const half = "the `graph` and the `doc-contract` lines";
+    expect(checkClause()).toContain(half);
+    for (const band of CHECK_CARRYING) {
+      const text = bandTextOf(band);
+      // A band that stated the half-sentence itself would say it to a charter or a spec face,
+      // where the `graph` line is never run.
+      expect(text, `${band.family}:${band.key} restates the plan-face half-sentence`).not.toContain(
+        half,
+      );
+      expect(
+        expandClauses(text).split(half).length - 1,
+        `${band.family}:${band.key}: the plan-face half-sentence`,
+      ).toBe(1);
+    }
+  });
+
+  it("each carrying band states its own consequence for a printed check line", () => {
+    for (const band of CHECK_CARRYING) {
+      const text = expandClauses(bandTextOf(band));
+      expect(text, `${band.family}:${band.key} states no consequence`).toMatch(
+        /\*\*Check line = (finding|defect):\*\*/,
+      );
+    }
+    // The four review faces grade the line; the repair band repairs it.
+    for (const band of CHECK_CARRYING.filter((one) => one.family === "review")) {
+      const text = expandClauses(bandTextOf(band));
+      expect(text, `${band.key}: the finding's severity`).toContain("`warn` → `warn`");
+      expect(text, `${band.key}: the finding's lens`).toContain("`lens: consistency`");
+      expect(text, `${band.key}: the finding's node`).toContain("the `judge` node");
+    }
+  });
+
+  it("ships no engine-internal name into the five document bands", () => {
+    // The two shapes an internal name takes: a module path into this tree, and a `Class#member`.
+    const INTERNAL = /packages\/cdd-engine|src\/|\.ts\b|[A-Za-z]#[A-Za-z]/;
+    for (const band of CHECK_CARRYING) {
+      const text = expandClauses(bandTextOf(band));
+      expect(INTERNAL.test(text), `${band.family}:${band.key} ships an internal name`).toBe(false);
+    }
+    // The arm bites: a copy whose clause names the module that implements the reading goes red.
+    const injected = expandClauses(bandTextOf({ family: "work", key: "docs-fix" })).replace(
+      "cdd-engine@latest check`",
+      "cdd-engine@latest check` (`packages/cdd-engine/src/docs/index.ts`)",
+    );
+    expect(INTERNAL.test(injected)).toBe(true);
   });
 });
 

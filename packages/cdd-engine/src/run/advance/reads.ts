@@ -28,11 +28,10 @@
 // Module-level exports are types, the constants the material sections are named by, and the
 // classes — zero behaviour-carrying bare functions.
 
-import { frontmatterOf } from "../../docs/grammar/frontmatter.ts";
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
-import { DOC_TYPE_VALUES, type DocType } from "../../docs/identity/types.ts";
-import type { JudgeInput } from "../../docs/index.ts";
+import type { DocType } from "../../docs/identity/types.ts";
+import { declaredTypeOf, type JudgeInput } from "../../docs/index.ts";
 import type { FixDisposition } from "../../docs/judging/completion.ts";
 import type { LedgerFacts } from "../../docs/judging/invariants.ts";
 import { LedgerTaskSetRule } from "../../docs/judging/invariants.ts";
@@ -1483,8 +1482,9 @@ export class AdvanceReads implements LifecycleReads {
     if (!TargetFaces.isDocShape(frame.type) || frame.doc === null) return null;
     const text = this.#readRel(frame.doc);
     if (text === null) return null;
-    const declared = AdvanceReads.#declaredTypeOf(text) ?? (frame.type as DocType);
-    return AdvanceReads.#judgeInputOf(declared, frame.doc, text, frame.graph);
+    const declared = declaredTypeOf(text);
+    const docKey = declared.kind === "declared" ? declared.type : (frame.type as DocType);
+    return AdvanceReads.#judgeInputOf(docKey, frame.doc, text, frame.graph);
   }
 
   /** One judged document's input — the plan's layers and edge issues ride the plan document
@@ -1599,19 +1599,6 @@ export class AdvanceReads implements LifecycleReads {
       return JSON.parse(text);
     } catch {
       return {};
-    }
-  }
-
-  /** The declared `doc-type:` of one document, narrowed to the declared vocabulary. */
-  static #declaredTypeOf(text: string): DocType | null {
-    try {
-      const declared = frontmatterOf(text).head.docType;
-      if (declared === null) return null;
-      return (DOC_TYPE_VALUES as readonly string[]).includes(declared)
-        ? (declared as DocType)
-        : null;
-    } catch {
-      return null;
     }
   }
 

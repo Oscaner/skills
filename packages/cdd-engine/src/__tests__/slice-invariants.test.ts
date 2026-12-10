@@ -17,7 +17,10 @@
 //      rows and the rule registry — where deleting one unit costs exactly its own row. Each is
 //      read against a SECOND source (the shell files on disk, the word table, the strategy
 //      roster the judging module declares), never against a second copy of its own rows: a
-//      registration compared with itself stays green through the deletion it exists to catch.
+//      registration compared with itself stays green through the deletion it exists to catch;
+//   ④ the declared-type narrowing's ONE home — the membership read over `DOC_TYPE_VALUES`
+//      appears inside the docs slice and nowhere else, with one named exception whose subject
+//      is a word a caller handed in rather than a document's text.
 //
 // Zero module-level bare functions — every helper below is a `const` arrow.
 
@@ -695,5 +698,69 @@ describe("deleting one unit costs exactly its own registration row", () => {
     for (const word of rosterWords) {
       expect(printed.filter((line) => line.startsWith(`  ${word} `))).toHaveLength(1);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ④ the declared-type narrowing's one home
+// ---------------------------------------------------------------------------
+
+/** The narrowing IDIOM, in the spelling the tree writes it — a `DOC_TYPE_VALUES` membership
+ *  read. The scan names the idiom rather than the files that carry it today, so a reader added
+ *  under `surface/` or `run/` enters the set without this test being edited. */
+const NARROWING_IDIOM = "DOC_TYPE_VALUES as readonly string[]).includes";
+
+/** The one module the scan allows to keep the idiom outside the docs slice: the dispatch face
+ *  narrows the `TargetType` word a CALLER handed it, not a document's declared text, so its
+ *  subject is a different question and it carries its own sentence. */
+const NARROWING_OUTSIDE_DOCS: readonly string[] = ["run/dispatch/values.ts"];
+
+/** One module under the scan's own coordinate: its `src`-relative path and its text. The pair
+ *  is what lets the red arm place a second reader without a file existing on disk. */
+interface ModuleText {
+  readonly rel: string;
+  readonly text: string;
+}
+
+/** Every non-test `src`-relative `.ts` module OUTSIDE the docs slice. */
+const modulesOutsideDocs = (): readonly ModuleText[] =>
+  readdirSync(SRC, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
+    .map((entry) =>
+      path.relative(SRC, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"),
+    )
+    .filter((rel) => !rel.includes("__tests__"))
+    .filter((rel) => !rel.startsWith("docs/"))
+    .map((rel) => ({ rel, text: textOf(rel) }));
+
+/** The modules that narrow with the idiom, in path order. */
+const narrowingModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => module.text.includes(NARROWING_IDIOM))
+    .map((module) => module.rel)
+    .sort();
+
+describe("the declared-type narrowing lives in the docs slice alone", () => {
+  it("narrows a document's declared text in one home, with the named exception elsewhere", () => {
+    expect(narrowingModules(modulesOutsideDocs())).toEqual([...NARROWING_OUTSIDE_DOCS]);
+    // The home itself narrows: a reader that stopped reading the membership would answer every
+    // string as a type, and its own module would leave this set.
+    const home = {
+      rel: "docs/identity/declared-type.ts",
+      text: textOf("docs/identity/declared-type.ts"),
+    };
+    expect(narrowingModules([home])).toEqual(["docs/identity/declared-type.ts"]);
+  });
+
+  it("takes a second reader placed anywhere else, under a name this test never mentions", () => {
+    // The red arm: the idiom in a module the scan has no allowlist entry for. The text is the
+    // home's own bytes, so the arm measures the SCAN rather than a fixture's prose.
+    const added: ModuleText = {
+      rel: "surface/render/declared-type.ts",
+      text: textOf("docs/identity/declared-type.ts"),
+    };
+    expect(narrowingModules([...modulesOutsideDocs(), added])).toEqual(
+      [...NARROWING_OUTSIDE_DOCS, added.rel].sort(),
+    );
   });
 });

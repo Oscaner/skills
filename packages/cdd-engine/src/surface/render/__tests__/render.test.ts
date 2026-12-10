@@ -404,7 +404,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [34, "ec36577d87f69d1e31b7ed67d63599ba22ca2f9825d45f7632bc351b3bed876a"],
+  [35, "95a6807004bcf1bcc99669a984c05859e6b28729ed227b8bbc98262d431cbae7"],
 ]);
 
 describe("the prompt bands", () => {
@@ -458,6 +458,16 @@ describe("the prompt bands", () => {
       const band = renderer.prompt(mode);
       for (const phrase of owed) expect(band, `${mode}: ${phrase}`).toContain(phrase);
     }
+  });
+
+  // The docs-fix shell hands over the round's own facts and nothing else: the repair procedure
+  // arrives as the frame's ref, so a band that also spelled the key would deliver the same
+  // procedure twice — once as the positional's reference and once as a sentence the child reads
+  // as a second assignment. The key stays out of every shell; this arm pins the band that used
+  // to carry it.
+  it("hands the docs-fix round its procedure as the frame's ref, never as a sentence", () => {
+    const renderer = new PromptBandsRenderer();
+    expect(renderer.prompt("docs-fix")).not.toContain("kairos:cdd-docs-fix");
   });
 
   // The review band's SHAPE — one expected line count per target type, typed here because

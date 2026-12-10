@@ -94,21 +94,13 @@ const SLOT_WORDS = ["phase-spec", "single-spec", "plan", "charter", "wave", "bra
  *  tuple it derives from. */
 type SlotWord = (typeof SLOT_WORDS)[number];
 
-/** One review dispatch slot — the ref key the review phase resolves to. */
-export interface ReviewDispatchRow {
+/** One dispatch slot — the ref key the slot resolves to. Both faces answer with this one row
+ *  type: every slot carries a reference of its own, so the review rows and the fix rows are the
+ *  same shape and the assembler reads them through one reader. */
+export interface DispatchRow {
   /** The reference key. */
   ref: string;
 }
-
-/** One fix dispatch slot — either the ref key the code-fix group resolves to, or the explicit
- *  statement that this target's fix face carries none. The empty answer is a VALUE: a target
- *  whose fix face carries no reference still HAS a fix face, which is not the same fact as
- *  "this phase has no face at all". A bare `string` cannot say that — its only empty spelling
- *  (the empty string) would be read as a reference by the frame assembler, and it is
- *  indistinguishable from a cell nobody filled. */
-export type FixDispatchRow =
-  | { readonly kind: "ref"; readonly ref: string }
-  | { readonly kind: "none" };
 
 /** The dispatch table — the phase/type → skill-ref resolution. */
 export interface DispatchTable {
@@ -120,17 +112,17 @@ export interface DispatchTable {
    *  into a compile error at the table's own `satisfies` instead of a silent miss.
    *  `run/dispatch/frame-assembly.ts` re-pins the domain through the runtime vocabulary on the
    *  consumer side. */
-  review: Readonly<Record<SlotWord, ReviewDispatchRow>>;
+  review: Readonly<Record<SlotWord, DispatchRow>>;
   /** The fix phase rows, keyed by `SlotWord` — the same closed domain as the review rows, so a
    *  row hung on any other word is a compile error at this table's own `satisfies` rather than
    *  a slot no frame reads; `run/dispatch/frame-assembly.ts` re-pins the domain through the
-   *  runtime target vocabulary on the consumer side. The row type is NOT the review row: the
-   *  fix face splits into two groups, and the document group carries no reference —
-   *  `FixDispatchRow` states that absence as a value instead of borrowing the review row's
-   *  ref-only shape. Which targets are documents is answered by the identity vocabulary
+   *  runtime target vocabulary on the consumer side. The fix face splits into two groups and
+   *  each group names its own program: the code-fix group the debugging discipline, the
+   *  document group the repair procedure — one row shape, two references, neither group a
+   *  pointer into the other. Which targets are documents is answered by the identity vocabulary
    *  (`run/dispatch/values.ts#DispatchValues.#roleOf` owns that grouping), never by a second
    *  split here. */
-  fix: Readonly<Record<SlotWord, FixDispatchRow>>;
+  fix: Readonly<Record<SlotWord, DispatchRow>>;
 }
 
 /** The per-harness slash forms of one reference key. */
@@ -175,8 +167,8 @@ export const HOSTS = {
  *  implement face its single key, the review rows split two ways (the two node faces onto
  *  the code review and the four document faces onto the document review), and the fix rows
  *  split on the same grouping — the code-fix group onto the debugging discipline, whose
- *  signal is a failing test or a reproduction, while the docs-fix group answers `none`
- *  because its signal is a structural gate's line, already in hand. */
+ *  signal is a failing test or a reproduction, and the docs-fix group onto the document
+ *  repair procedure, whose job is the structural gate's line already in hand. */
 export const DISPATCH = {
   implement: "mattpocock-skills:implement",
   review: {
@@ -188,12 +180,12 @@ export const DISPATCH = {
     charter: { ref: "kairos:cdd-docs-review" },
   },
   fix: {
-    wave: { kind: "ref", ref: "mattpocock-skills:diagnosing-bugs" },
-    branch: { kind: "ref", ref: "mattpocock-skills:diagnosing-bugs" },
-    "phase-spec": { kind: "none" },
-    "single-spec": { kind: "none" },
-    plan: { kind: "none" },
-    charter: { kind: "none" },
+    wave: { ref: "mattpocock-skills:diagnosing-bugs" },
+    branch: { ref: "mattpocock-skills:diagnosing-bugs" },
+    "phase-spec": { ref: "kairos:cdd-docs-fix" },
+    "single-spec": { ref: "kairos:cdd-docs-fix" },
+    plan: { ref: "kairos:cdd-docs-fix" },
+    charter: { ref: "kairos:cdd-docs-fix" },
   },
 } as const satisfies DispatchTable;
 

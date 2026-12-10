@@ -44,7 +44,7 @@ import type { ChildOutcome, ChildRun, ChildRunner } from "../../../env/process/c
 import { Clock } from "../../../env/process/clock.ts";
 import {
   DISPATCH,
-  type FixDispatchRow,
+  type DispatchRow,
   HOST_IDS,
   HOSTS,
   type HostId,
@@ -605,7 +605,7 @@ describe("the skill ref", () => {
           values: codeValues,
         }),
       );
-      const codeRef = REFS[DISPATCH.fix.wave.kind === "ref" ? DISPATCH.fix.wave.ref : ""]?.[host];
+      const codeRef = REFS[DISPATCH.fix.wave.ref]?.[host];
       expect(codeRef?.length ?? 0).toBeGreaterThan(0);
       expect(positionalOf(codeFrame)).toBe(`${codeRef} ${promptOf(codeValues)}`);
 
@@ -626,16 +626,13 @@ describe("the skill ref", () => {
     // answer `none`, every other target answers a key. Which targets are documents is
     // `DOC_TYPE_VALUES`'s answer — the same membership `roleOf` splits the fix face by, never a
     // second grouping table here. Filling the document group with a key fails this arm.
-    const rows = DISPATCH.fix as Readonly<Record<string, FixDispatchRow | undefined>>;
+    const rows = DISPATCH.fix as Readonly<Record<string, DispatchRow | undefined>>;
     expect(TARGET_TYPE_VALUES.filter((type) => rows[type] === undefined)).toEqual([]);
     for (const type of TARGET_TYPE_VALUES) {
       const isDocument = (DOC_TYPE_VALUES as readonly string[]).includes(type);
-      expect(rows[type]?.kind, type).toBe(isDocument ? "none" : "ref");
-    }
-    const keys = TARGET_TYPE_VALUES.filter((type) => rows[type]?.kind === "ref");
-    for (const type of keys) {
-      const row = rows[type];
-      expect(row?.kind === "ref" ? row.ref : "", type).toBe("mattpocock-skills:diagnosing-bugs");
+      expect(rows[type]?.ref, type).toBe(
+        isDocument ? "kairos:cdd-docs-fix" : "mattpocock-skills:diagnosing-bugs",
+      );
     }
   });
 });

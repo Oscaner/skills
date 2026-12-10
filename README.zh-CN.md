@@ -53,7 +53,7 @@
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-docs-review` 与 `cdd-docs-fix` 各自有一套程序，都不在链条上。前者判：每一种文档面——phase-spec、single-spec、plan、charter——都按引擎的 `TargetType` 派发行解析到它，于是一套程序评审链条产出的 spec、计划与 charter。后者修，靠**指针**抵达——引擎的 `docs-fix` 派发带与 `cdd-dev` 的 next-loop 枢纽都点名它，因为替文档贴字节的那只手有时是派发轮、有时是编排者，而两只手必须读到同一套程序。
+`cdd-docs-review` 与 `cdd-docs-fix` 各自有一套程序，都不在链条上。前者判：每一种文档面——phase-spec、single-spec、plan、charter——都按引擎的 `TargetType` 派发行解析到它，于是一套程序评审链条产出的 spec、计划与 charter。后者修，同样被派发出去：引擎为文档目标安排的 `fix` 行指向它，于是一轮文档修复启动的是这套程序本身，而不是带在身上的一枚指针。`cdd-dev` 的 next-loop 枢纽也点名它，因为替文档贴字节的那只手有时是派发轮、有时是编排者，而两只手必须读到同一套程序。
 
 ### 一轮如何被判定
 
@@ -130,7 +130,7 @@ package.json#oscaner → pnpm run emit → marketplace/source.json
 | `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
 | `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
 
-文档面不交出去。它们的评审解析到 `kairos:cdd-docs-review`，而它们的 **`fix` 答 `none`** —— 一条派发引用也没有，因为信号已经在手上：那是一道结构门印出的一行，不是一个失败的测试。这个 `none` 正是文档修复程序为什么长成一个靠指针抵达的技能：没有派发位，一轮的带就是唯一的文本，而编排者自己贴文档字节时，带从不到它手上。
+文档面不外派给第三方插件。它们的评审解析到 `kairos:cdd-docs-review`，**`fix` 解析到 `kairos:cdd-docs-fix`**——与代码面那张逐目标行同一张表，于是一轮文档修复像代码修复启动自己的调试纪律那样，启动自己的修复程序。不同的地方是信号：那是一道结构门印出的一行，不是一个失败的测试，所以文档修复是一套自己的程序，而不是调试纪律的另一份。
 
 两个编排器直接引用它，而不走派发行 —— `cdd-design` 在设计前沿之前打开 `/mattpocock-skills:grilling`，`cdd-close` 用 `/mattpocock-skills:pr` 写 PR 描述。这些名字全部在 `REF_KEYS` 里，那是派发前置 `skill-ref` 站解析的门：表里没有的键，既派不出去，也点不了名。
 

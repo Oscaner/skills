@@ -17,8 +17,8 @@
 //     basis' absolute root, and the log's two spellings are one file;
 //   · the skill ref — the dispatch slot plus the per-host slash form, prefixed onto the ONE
 //     positional. Every target type has a dispatch row (the closed `TargetType` set is the
-//     guard), and the fix face splits by target kind: the code group carries the debugging
-//     discipline's prefix and the document group the repair procedure's;
+//     guard), and every fix target carries the program its own group launches: the code group
+//     the debugging discipline, the document group the repair procedure;
 //   · the single source — a text scan over the assembly module: no reference key, invoke
 //     prefix or child-env key is spelled there, so the tables stay the only copy of them.
 //
@@ -246,17 +246,22 @@ afterEach(() => {
 
 describe("the dispatch frame's prompt", () => {
   it("carries the rendered band as the ONE positional, byte for byte", () => {
-    // The fix face's document group answers `none`, so its positional IS the band's bytes —
-    // the form in which "byte-equal to the render" is a direct comparison.
-    const values = valuesOf({ ROLE: "fix", TARGET_TYPE: "phase-spec" });
+    // The document face carries a reference too, and the band is still the only payload: the
+    // positional is the ref and the band, two segments and nothing else. Byte-equal to the
+    // render stays a direct comparison once the ref's segment is taken off the front.
+    const host: HostId = "claude";
+    const values = valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "phase-spec" });
     const frame = frameFor(
-      inputsOf({ frame: frameOf({ phase: "fix", type: "phase-spec" }), values }),
+      inputsOf({ host, frame: frameOf({ phase: "fix", type: "phase-spec" }), values }),
     );
-    const expected = promptOf(values);
-    expect(expected.length).toBeGreaterThan(0);
+    const ref = REFS[DISPATCH.fix["phase-spec"].ref]?.[host] ?? "";
+    const band = promptOf(values);
+    const expected = `${ref} ${band}`;
+    expect(ref.length).toBeGreaterThan(0);
+    expect(band.length).toBeGreaterThan(0);
     expect(positionalOf(frame)).toBe(expected);
     // Exactly once: the band's head appears in that one argument and in no other.
-    const head = expected.split("\n")[0] ?? "";
+    const head = band.split("\n")[0] ?? "";
     expect(head.length).toBeGreaterThan(0);
     expect(frame.args.filter((arg) => arg.includes(head))).toEqual([expected]);
   });
@@ -584,48 +589,56 @@ describe("the skill ref", () => {
     expect(missing).toEqual([]);
   });
 
-  it("answers a reference on the fix face's node targets and none on its document targets", () => {
-    const values = valuesOf({ ROLE: "fix", TARGET_TYPE: "phase-spec" });
-    const frame = frameFor(
-      inputsOf({ frame: frameOf({ phase: "fix", type: "phase-spec" }), values }),
-    );
-    expect(positionalOf(frame)).toBe(promptOf(values));
-  });
-
-  it("prefixes the fix face's code group with the debugging discipline's slash form", () => {
-    // One positional pin, two frames: the SAME fix phase resolves a key on the code group and
-    // `none` on the document group, so the prefix appears on exactly one of them. A row whose
-    // reference was dropped makes the first expectation fail while the second still passes.
+  it("answers a reference on every fix target, the document group's being the repair program", () => {
+    // The whole face, one frame per target type on both hosts. The band is held constant — the
+    // `fix` shell — so the ONLY moving part is the slot the target row resolves, and each
+    // positional is that slot's slash form joined to the band. The document targets open with
+    // the repair program's form, which is the value the row-set arm pins row by row.
     for (const host of HOST_IDS) {
-      const codeValues = valuesOf({ ROLE: "fix", TARGET_TYPE: "wave" });
-      const codeFrame = frameFor(
-        inputsOf({
-          host,
-          frame: frameOf({ phase: "fix", type: "wave" }),
-          values: codeValues,
-        }),
-      );
-      const codeRef = REFS[DISPATCH.fix.wave.ref]?.[host];
-      expect(codeRef?.length ?? 0).toBeGreaterThan(0);
-      expect(positionalOf(codeFrame)).toBe(`${codeRef} ${promptOf(codeValues)}`);
-
-      const docValues = valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "phase-spec" });
-      const docFrame = frameFor(
-        inputsOf({
-          host,
-          frame: frameOf({ phase: "fix", type: "phase-spec" }),
-          values: docValues,
-        }),
-      );
-      expect(positionalOf(docFrame)).toBe(promptOf(docValues));
+      for (const type of TARGET_TYPE_VALUES) {
+        const values = valuesOf({ ROLE: "fix", TARGET_TYPE: type });
+        const frame = frameFor(inputsOf({ host, frame: frameOf({ phase: "fix", type }), values }));
+        const ref = REFS[DISPATCH.fix[type].ref]?.[host] ?? "";
+        expect(ref.length, `${type} · ${host}`).toBeGreaterThan(0);
+        expect(positionalOf(frame), `${type} · ${host}`).toBe(`${ref} ${promptOf(values)}`);
+      }
     }
   });
 
-  it("gives a reference to exactly the fix face's code group", () => {
-    // The row set's own content invariant, read off the table: the targets that are documents
-    // answer `none`, every other target answers a key. Which targets are documents is
-    // `DOC_TYPE_VALUES`'s answer — the same membership `roleOf` splits the fix face by, never a
-    // second grouping table here. Filling the document group with a key fails this arm.
+  it("prefixes every document fix target with the repair program's slash form", () => {
+    // The document half of the face, all four types on both hosts: the frame opens with the
+    // host's own slash form of the key that target's row names. A face whose document rows
+    // resolved no reference would leave the positional as the bare band.
+    for (const host of HOST_IDS) {
+      for (const type of DOC_TYPE_VALUES) {
+        const values = valuesOf({ ROLE: "docs-fix", TARGET_TYPE: type });
+        const frame = frameFor(inputsOf({ host, frame: frameOf({ phase: "fix", type }), values }));
+        const ref = REFS[DISPATCH.fix[type].ref]?.[host] ?? "";
+        expect(ref.length, `${type} · ${host}`).toBeGreaterThan(0);
+        expect(positionalOf(frame).startsWith(`${ref} `), `${type} · ${host}`).toBe(true);
+      }
+    }
+    // The neighbour: the code group's two targets still open with the debugging discipline's
+    // slash form. The expectation names that KEY instead of reading the row it sits on, so a
+    // fix row repointed at another program fails here rather than agreeing with itself.
+    const disciplineRef = REFS["mattpocock-skills:diagnosing-bugs"] ?? {};
+    for (const host of HOST_IDS) {
+      const ref = disciplineRef[host] ?? "";
+      expect(ref.length).toBeGreaterThan(0);
+      for (const type of ["wave", "branch"] as const) {
+        const values = valuesOf({ ROLE: "fix", TARGET_TYPE: type });
+        const frame = frameFor(inputsOf({ host, frame: frameOf({ phase: "fix", type }), values }));
+        expect(positionalOf(frame).startsWith(`${ref} `), `${type} · ${host}`).toBe(true);
+      }
+    }
+  });
+
+  it("gives every target on the fix face the program its own group launches", () => {
+    // The row set's own content invariant, read off the table: each target answers exactly one
+    // program, and which group it belongs to is `DOC_TYPE_VALUES`'s membership — the same one
+    // `roleOf` splits the fix face by, never a second grouping table here. A document target
+    // naming the code group's program (or the reverse) fails this arm, and a missing row is
+    // named before any frame reads it.
     const rows = DISPATCH.fix as Readonly<Record<string, DispatchRow | undefined>>;
     expect(TARGET_TYPE_VALUES.filter((type) => rows[type] === undefined)).toEqual([]);
     for (const type of TARGET_TYPE_VALUES) {

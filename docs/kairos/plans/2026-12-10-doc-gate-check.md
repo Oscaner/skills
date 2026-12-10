@@ -24,7 +24,7 @@ base: develop
 #### Objective
 把「文档文本 → 声明类型」这条窄化抬进 `packages/cdd-engine/src/docs/`，由 `docs/index.ts` 一个门导出；它的答案是**闭值**：声明的类型，或落空的理由（`absent-line` · `unknown-value` 带原值 · `unparsable-front-matter`）。切片外三处调用点全部改读它 —— `bin.ts#Boot#docTypeOf`、`bin.ts#Boot#docFactsOf` 的内联窄化、`run/advance/reads.ts#AdvanceReads` 的私有读取器；切片内的 `docs/world.ts` 也经同一个门。
 
-**调用点逐一点名。** `bin.ts#Boot#docTypeOf` 的调用点是 `Boot#planOfSlug` · `Boot#boardTypeOf`（`?? "plan"` 回退）· `Boot#phaseBoards` · `Boot#docClassOf`，它对外保留今天的 `DocType | null` 形状；`bin.ts#Boot#docFactsOf` 的调用点是 `Boot#phaseRun` · `Boot#frameOf` 与 `packages/cdd-engine/src/__tests__/derived-version.test.ts`（一个本任务的改动能把它带红的读面，因此它在跑面里）；`AdvanceReads` 的私有读取器只被该类内 `#judgeInputOf` 的两个调用点读。
+**调用点逐一点名。** `bin.ts#Boot#docTypeOf` 的调用点是 `Boot#planOfSlug` · `Boot#boardTypeOf`（`?? "plan"` 回退）· `Boot#phaseBoards` · `Boot#docClassOf`，它对外保留今天的 `DocType | null` 形状；`bin.ts#Boot#docFactsOf` 的调用点是 `Boot#phaseRun` · `Boot#frameOf` 与 `packages/cdd-engine/src/__tests__/derived-version.test.ts`（一个本任务的改动能把它带红的读面，因此它在跑面里）；`run/advance/reads.ts#AdvanceReads` 的私有读取器 `#declaredTypeOf` 只有一个调用点 —— 同类的 `#docOf`（`#judgeInputOf` 不读类型，`#planLedgerOf` 那一处把字面量 `plan` 交给它）。
 
 **这条臂的主语是「文档文本的窄化」。** 门下另外有一处 `DOC_TYPE_VALUES` 成员检验（`packages/cdd-engine/src/docs/index.ts#Documents#registryOf` 校验调用者交来的类型词），它是不同主语、有自己的句子，不进本任务的形态臂；把两件事混进一条计数臂，臂就会在一个不归它管的改动上红。
 
@@ -53,12 +53,13 @@ base: develop
 - 写 `declared-type.ts`：读 `frontmatterOf`，`doc-type:` 存在且是字符串、在闭集内 → 答那个类型；字符串但在闭集外 → `{ reason: "unknown-value", raw }`；`frontmatterOf` 抛出 → `{ reason: "unparsable-front-matter" }`；其余（无围栏 · 无该键 · 空值 · 非字符串）→ `{ reason: "absent-line" }` — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0，且新测试文件里三条理由各一条用例
 - `docs/index.ts` 加 export，`docs/world.ts` 的内联窄化改读它 — checkable: `! rg -q 'DOC_TYPE_VALUES as readonly string\[\]\).includes' packages/cdd-engine/src/docs/world.ts` 退出 0
 - `bin.ts` 两处跟改：`Boot#docTypeOf` 收成对入口的一次投影（保留它今天对外的 `DocType | null` 形状），`Boot#docFactsOf` 的内联窄化改读入口 — checkable: `! rg -q 'DOC_TYPE_VALUES as readonly string\[\]\).includes' packages/cdd-engine/src/bin.ts` 退出 0
-- `AdvanceReads` 的私有读取器删除，`#judgeInputOf` 的两个调用点改读 `docs/index.ts` 的导出 — checkable: `! rg -q '#declaredTypeOf' packages/cdd-engine/src/run/advance/reads.ts` 退出 0
+- `AdvanceReads` 的私有读取器 `#declaredTypeOf` 删除，其唯一调用点 `#docOf` 改读 `docs/index.ts` 的导出 — checkable: `! rg -q '#declaredTypeOf' packages/cdd-engine/src/run/advance/reads.ts` 退出 0
 - `slice-invariants.test.ts` 加形态臂：窄化 idiom（`DOC_TYPE_VALUES` 的成员检验）在 `bin.ts` · `run/advance/reads.ts` · `docs/world.ts` 上各零命中，在 `docs/identity/declared-type.ts` 上非零 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/slice-invariants.test.ts` 退出 0
 
 #### Acceptance
 - `pnpm -C packages/cdd-engine exec vitest run src/docs src/__tests__/slice-invariants.test.ts src/__tests__/derived-version.test.ts` 退出 0；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0。这两条合起来是「三处调用点与切片内的那一处都读同一个门」的编译与形态双重读数：把任一站点改回本地窄化，单住处臂红；把入口的返回类型改回裸 `null`，`declared-type.test.ts` 里「未知值带原值」那条红。
 - 判组的等价读数：`bin.ts#Boot#docTypeOf` 在调用点上的可观察行为不变 —— 现有调用（`Boot#boardTypeOf` 的 `?? "plan"` 回退 · `Boot#docClassOf` 的 `?? "blocked"` 回退）不改语义。
+- 派发面的等价读数：`AdvanceReads#docOf` 保持今天的判定次序 —— 声明优先、`frame.type` 兜底；私有读取器删除后，那个落空答复（闭值里的 `reason`）在该处落回 `frame.type`，与今天的 `?? frame.type` 等价，派发面按旗标取的判组因此不变。
 
 #### DependsOn
 none
@@ -114,6 +115,8 @@ none
 
 **退出码在计划面上盖两行**：任一 block finding 或任一图问题 → `1`；环状计划上取到的部分分解不进任何读数（退 1 已由图问题给出，不把半截层当层）。
 
+**退出 `2` 的字节由命令自己的 outcome 行给出，不走用法面的封闭表。** 缺目标旗标 · 双目标旗标 · 目标读不出 · 声明读取器落空（`unknown-value` 带原值 · `unparsable-front-matter` · `absent-line` 点名 `doc-type`）各是该命令自己的一条行加退出码，先例是 `schema get` 的 `missing-target` 值面（`packages/cdd-engine/src/docs/index.ts#SkeletonWrite` 的闭值加 `surface/index.ts#report` 的臂）：`packages/cdd-engine/src/surface/render/usage.ts#USAGE_BYTES` 那张按理由种类封闭的表不新增行，该文件因此不进任何任务的 Files。`CliOutcome` 的新成员声明在 `packages/cdd-engine/src/surface/commands/declare.ts`（那道联合就写在那里），`surface/index.ts` 只持报告臂。
+
 #### Files
 - Modify: packages/cdd-engine/src/surface/commands/declare.ts
 - Create: packages/cdd-engine/src/surface/commands/check.ts
@@ -145,11 +148,11 @@ none
 - **前序交付**：`docs/identity/declared-type.ts#declaredTypeOf`（Task 1）· `TaskGraph` 的答 `null` 提取（Task 2）· `docs/judging/judging-line.ts` 的行产生者（Task 4）
 
 #### Produces
-`surface/commands/declare.ts#CLI_COMMANDS` 上的 `check` 行与 `CliVerb` 的成员，同文件两处计数注释的措辞退场；`surface/commands/check.ts#CheckCommand`（一个 shell，三动作：读旗标 · 装配 · 判并交 reporter）；文档切片里那个判据入口（一次 `JudgeInput` 装配 + 一次 `Documents#judge`，不占 `Run`）；`surface/index.ts` 的 `CliOutcome` 成员、`#wireActions` 与 `#dispatch` 的 `check` 行与出口码；`words.ts` 的 `check` 词组（组标题 · 结论行 · 豁免行）；`check.test.ts` 的退出臂 · 定义域臂 · 输出面臂；`commands.test.ts` 的显式 `dry-run-scope` 期望；`slice-invariants.test.ts` 的单接线形态臂
+`surface/commands/declare.ts#CLI_COMMANDS` 上的 `check` 行与 `CliVerb` 的成员，同文件两处计数注释的措辞退场；`surface/commands/check.ts#CheckCommand`（一个 shell，三动作：读旗标 · 装配 · 判并交 reporter）；文档切片里那个判据入口（一次 `JudgeInput` 装配 + 一次 `Documents#judge`，不占 `Run`）；`declare.ts` 上的 `CliOutcome` `check` 成员与 `surface/index.ts` 的报告臂、`#wireActions` 与 `#dispatch` 的 `check` 行；`words.ts` 的 `check` 词组（组标题 · 结论行 · 豁免行）；`check.test.ts` 的退出臂 · 定义域臂 · 输出面臂；`commands.test.ts` 的显式 `dry-run-scope` 期望；`slice-invariants.test.ts` 的单接线形态臂
 
 #### Steps
 - `declare.ts` 加行与词：`scope: "pure"`、`keys: [{ key: "spec" }, { key: "plan" }]`、`example` 一条；`CliVerb` 加成员；同一文件两处计数注释（`/** The seven subcommand words — the command face. */` 与 `/** The seven subcommand declarations. */`）改成不计数、点名成员的措辞 — checkable: `rg -c 'name: "check"' packages/cdd-engine/src/surface/commands/declare.ts` 印出 1，且 `! rg -q -i 'seven' packages/cdd-engine/src/surface/commands/declare.ts` 退出 0
-- shell 落地：读旗标 → 解析「恰好一个目标」→ 调判据入口 → 交给 reporter；两 flag 都给出或缺、以及 `--type`（声明行不取该键）→ 用法拒绝并点名 — checkable: `check.test.ts` 的「双旗标」·「无旗标」·「`--type` 多给一个」三用例各断言退出 2；`! rg -q 'dry-run' packages/cdd-engine/src/surface/commands/check.ts` 退出 0（`--dry-run` 的拒绝由 `SCOPE_ROWS` 派生，不在 shell 里写）
+- shell 落地：读旗标 → 解析「恰好一个目标」→ 调判据入口 → 交给 reporter；两 flag 都给出或缺、以及 `--type`（声明行不取该键）→ 用法拒绝并点名 — checkable: `check.test.ts` 的「双旗标」·「无旗标」·「`--type` 多给一个」三用例各断言退出 2；`! rg -q 'dry-run' packages/cdd-engine/src/surface/commands/check.ts` 退出 0（`--dry-run` 的拒绝由 `SCOPE_ROWS` 派生，不在 shell 里写），且 `! rg -q 'check-' packages/cdd-engine/src/surface/render/usage.ts` 退出 0（退出 `2` 的行由该命令自己的 outcome 给，那张按理由种类封闭的表不新增行）
 - 装配入口搬家：`docs/judging/judge.ts` 里 `JudgeInput` 旁边加导出的装配入口（四个字段一次成形，`taskLayers` 接线只写一次），`docs/index.ts` 导出它，`AdvanceReads#judgeInputOf` 的两个调用点跟改 — checkable: `! rg -q '#judgeInputOf' packages/cdd-engine/src/run/advance/reads.ts` 退出 0，且 `rg -n 'taskLayers:' packages/cdd-engine/src -g '*.ts' -g '!**/__tests__/**'` 逐行读，接线只落在新入口一处
 - 判点入口：shell 调装配入口 + `Documents#judge`，把 `Finding[]` 原样返回；计划面另判图问题并经 `#detailLine` 打行；不 writer、不 settle、不碰 in-flight — checkable: `! rg -q 'settle|refusal|inflight' packages/cdd-engine/src/surface/commands/check.ts` 退出 0（新文件，整文件读即写面）
 - 组合根接线：`bin.ts#Boot#main` 的 `gateApplies` 把 `check` 与 `board` 同批豁免；`surface/index.ts` 的 `#wireActions` 挂 `check`、`#dispatch` 加 `case`；判点不进 `Boot#needsRun` — checkable: `check.test.ts` 走完整 `cli.run` 路径的两份夹具取读数（slug 缺席的文档印 `presence@slug` 的 block 行并退 1；目标读不出退 2），且 `rg -n 'needsRun' -A2 packages/cdd-engine/src/bin.ts` 的成员表不含 `check`
@@ -171,6 +174,8 @@ none
 #### Objective
 `packages/cdd-engine/src/run/gate/preflight.ts#PreFlight#docContract` 的 `details` 与 `cdd check` 的 finding 行是同一行字节（`kind@field: message`），因此只有一个产生者：一个静态入口，两处都调它。先例是 `packages/cdd-engine/src/docs/judging/task-graph.ts#TaskGraph#detailLine`。门禁的拒绝面因此不新增字节，只换拼法来源。
 
+**`#planLedger` 的 `details` 不在本任务的改面上。** 它印的是 `packages/cdd-engine/src/docs/index.ts#Documents#judgeLedger` 在计划与账本一致性上判出的报文，与 `#docContract` 的文档合同报文不是同一族，而规格 D3 只锚 `#docContract`；同一个模板字面因此在 `packages/cdd-engine/src/run/gate/preflight.ts` 里留有第二处命中（`#planLedger` 那一行），那是期望值，不是缺陷。
+
 **本任务先于 Task 3 落地。** 产生者先存在，shell 的输出面从一开始就调它 —— 否则 Task 3 会先建一个本任务要删的第二作者。shell 那一侧的调用因此是本任务交付的契约在 Task 3 被执行，本任务不写 `surface/commands/`；字节相等臂归 Task 6（它是两处都有之后的等式读数）。
 
 #### Files
@@ -190,7 +195,7 @@ none
 `packages/cdd-engine/src/docs/judging/judging-line.ts` 上的一个行产生者，经 `docs/index.ts` 导出；`#docContract` 的 `details` 改读它；`gate.test.ts` 的一条「`details` 文本不变」读数（字节相等臂归 Task 6）
 
 #### Steps
-- 抽出产生者（`<kind>@<field>: <message>` 一行），`#docContract` 改调它 — checkable: `! rg -q 'kind}@\$\{finding\.field' packages/cdd-engine/src/run/gate/preflight.ts` 退出 0，且 `pnpm -C packages/cdd-engine exec vitest run src/run/gate` 退出 0
+- 抽出产生者（`<kind>@<field>: <message>` 一行），`#docContract` 改调它；`#planLedger` 的 `details` 不跟改 — checkable: `rg -c 'kind}@\$\{finding\.field' packages/cdd-engine/src/run/gate/preflight.ts` 印出 1（剩下的那一处在 `#planLedger`，是期望值而非缺陷），且 `pnpm -C packages/cdd-engine exec vitest run src/run/gate` 退出 0
 - `gate.test.ts` 保留既有的期望行不动，作为「门禁的拒绝面不新增字节」的读数 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/gate/__tests__/gate.test.ts` 退出 0
 - 红臂落成用例注释：Task 3 的 shell 或本产生者任一处改回自行拼字 → Task 6 的字节相等臂红
 
@@ -222,16 +227,16 @@ none
 一条新 `cl:` partial；五个承载 band 各引一次且各带自己的一句后果；review 侧「行即 finding」句（`warn` 行报 warn · `block` 行报 blocker · `lens` 取 `consistency` · 节点取 `judge`）；计划面的那半句（退出 0 替 `graph` 与 `doc-contract` 两行说话）；`PROMPT_VERSION` 的新值与其重封条目；四个文档面 review 的钉死行数；`render.test.ts` 的在位臂（五个承载面各一次、两个代码面为零）· 旗标映射臂 · 调用形态臂 · 三个退役串的零残留期望 · 渲染面的内部名零残留臂
 
 #### Steps
-- 写 clause 文本：消费者的调用形态（`npx -y @oscaner-skills/cdd-engine@latest check`）、三个占位符映射（`--plan <INPUT_PLAN>` · `--spec <INPUT_SPEC>` · `--spec <INPUT_CHARTER>`，并写明代入格子值、不是字面 shell 展开）、「退出 0 是唯一通过」，以及计划面那半句（退出 0 同时替 `graph` 与 `doc-contract` 两行说话，其余文档面只有后者） — checkable: `render.test.ts` 的在位臂读出「clause 出现在五个承载 band 各一次，`wave` 与 `branch` 为零」；旗标映射臂读出 charter 面配的是 `--spec <INPUT_CHARTER>` 而非 `--plan`；调用形态臂读出 clause 里是消费者那串、不含本仓源码路径
+- 写 clause 文本：消费者的调用形态（`npx -y @oscaner-skills/cdd-engine@latest check`）、三个占位符映射（`--plan <INPUT_PLAN>` · `--spec <INPUT_SPEC>` · `--spec <INPUT_CHARTER>`，并写明代入格子值、不是字面 shell 展开）、「退出 0 是唯一通过」，以及计划面那半句（退出 0 同时替 `graph` 与 `doc-contract` 两行说话，其余文档面只有后者）—— 新 clause 在 `CLAUSES` 表里声明一次（键 `cl:<key>`），五个承载 band 各以一行 `- {{> cl:<key>}}` 引用，不把 clause 文本直接写进 band — checkable: `render.test.ts` 的在位臂读出「clause 出现在五个承载 band 各一次，`wave` 与 `branch` 为零」；旗标映射臂读出 charter 面配的是 `--spec <INPUT_CHARTER>` 而非 `--plan`；调用形态臂读出 clause 里是消费者那串、不含本仓源码路径
 - 每个承载 band 写自己的一句后果：四个 review 文档面写「该命令的每一行就是本轮的一条 finding，严重度随该行」并钉 `lens` 与节点；docs-fix band 写它自己那一句；计划面（review 的 `plan` 类型与 docs-fix 的计划面）多写那半句 — checkable: 在位臂读每个承载 band 各带一句后果；把 `graph` 那半句挪到非计划面、或从计划面删掉 → 该臂红
-- docs-fix 的 `**Written shape:**` 行改写：保留两条 prose 规则作举例，`close re-reads` 与 `the gate judges` 同批退场，指向 clause — checkable: `grep -rnE 'close[ -]gate|close re-reads|the gate judges' packages/kairos/skills packages/cdd-engine/src/surface/render/templates.ts` 返回空
+- docs-fix 的 `**Written shape:**` 行改写：保留两条 prose 规则作举例，`close re-reads` 与 `the gate judges` 同批退场，指向 clause — checkable: `grep -rnE 'close[ -]gate|close re-reads|the gate judges' packages/cdd-engine/src/surface/render/templates.ts` 返回空（`packages/kairos/skills` 一侧的 `close gate` 要等 T7 改写，整类三串的清查归 T7 step 1）
 - 升 `PROMPT_VERSION`、重封 `BAND_CONTRACT_SEALS`（住 `render.test.ts`）、重取四个文档面 review 的钉死行数 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/render/__tests__/render.test.ts` 退出 0
 - 渲染面的内部名零残留臂：对五个承载 band 的渲染文本扫源码路径与 `Class#member` 形状 — checkable: 该臂在 clause 写入一个引擎内部名时红（用例内自带注入副本）
 - 三个退役串的零残留期望进 `render.test.ts`：对 docs-fix band 的渲染文本断言三个串零命中 — checkable: 把任一个串写回 `templates.ts` 时该期望红
 
 #### Acceptance
-- `pnpm -C packages/cdd-engine exec vitest run src/surface/render` 退出 0。
-- 读数各一次：封存臂绿（版本与字节同批移动）· 五个承载面各一次 · 两个代码面为零 · 三个退役串零残留 · 旗标映射逐个对上 · 调用形态不含源码路径。红臂：改 band 字节不升版本 → 封存臂红；把 clause 加进 `wave` → 零在位臂红；`--plan` 配给 charter 面 → 旗标映射臂红；clause 写成本仓源码路径 → 调用形态臂红；把 `the gate judges` 写回 Written-shape 行 → 零残留期望红。
+- `pnpm -C packages/cdd-engine exec vitest run src/surface/render src/run/dispatch` 退出 0。后半的 `frame-assembly.test.ts` 展开臂读同一张 clause 表：shell 命名的每个 clause 都必须在列，且骑着一条 `- ` 引用行 —— 新 clause 因此不能只写进承载 band 的文本。
+- 读数各一次：封存臂绿（版本与字节同批移动）· 五个承载面各以 `- {{> cl:<key>}}` 引用一次 · 两个代码面为零 · 三个退役串零残留 · 旗标映射逐个对上 · 调用形态不含源码路径。红臂：改 band 字节不升版本 → 封存臂红；把 clause 加进 `wave` → 零在位臂红；`--plan` 配给 charter 面 → 旗标映射臂红；clause 写成本仓源码路径 → 调用形态臂红；把 `the gate judges` 写回 Written-shape 行 → 零残留期望红。
 
 #### DependsOn
 none
@@ -344,15 +349,15 @@ none
 prose 面各站点的枚举与措辞；两份图源的执行项与引擎节点 `tag`（去掉数字）；重渲染的两份 diagram HTML；`presentation-surface.test.ts` 里退场的计数断言
 
 #### Steps
-- 各 prose 面（`AGENTS.md` · 根 README 对 · 两个包的 README 对）的枚举加入新命令（按声明顺序），计数措辞整句删除 — checkable: 规格 D7 那条枚举命令的输出里每个站点都含新命令、且 `! rg -q 'seven-command|seven commands|7 条命令|7 commands' AGENTS.md packages/kairos/README.md packages/kairos/README.zh-CN.md packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md docs/diagrams/src` 退出 0
+- 各 prose 面（`AGENTS.md` · 根 README 对 · 两个包的 README 对）的枚举加入新命令（按声明顺序），计数措辞整句删除；规格 D7 那条枚举命令的读数**排除章程那一行**（章程 Constraints 段那条手写括号枚举归编排者的单独 backfill，不在本任务的收口读数里） — checkable: 规格 D7 那条枚举命令的输出里每个站点都含新命令、且 `! rg -q 'seven-command|seven commands|7 条命令|7 commands' AGENTS.md packages/kairos/README.md packages/kairos/README.zh-CN.md packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md docs/diagrams/src` 退出 0
 - `surface/index.ts` 的两处计数注释、`commands.test.ts` 的标题与头注释、以及 `surface/commands/declare.ts` 的两处计数注释（Task 3 已改写，本步只做零残留复读）跟改 — checkable: `! rg -q -i 'seven' packages/cdd-engine/src/surface/index.ts packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts packages/cdd-engine/src/surface/commands/declare.ts` 退出 0
-- 两份图源改枚举与 `tag`，跑 `pnpm run emit` — checkable: `pnpm run emit:check` 退出 0
+- 两份图源改枚举与 `tag`：枚举格保留「无计数的谓语 + 一字 em dash + 按声明序的名单」这一形（` — ` 落在首个名之前），替换物是去计数的措辞、名序不动；`tag` 去掉数字；跑 `pnpm run emit` — checkable: `pnpm run emit:check` 退出 0，且 `pnpm exec vitest run scripts/__tests__/diagrams.test.ts` 退出 0（该既有臂按 ` · ` 槽位数定位枚举格、要求首个名之前有一字 em dash、并与 `CLI_COMMANDS` 同序比对 —— `emit:check` 对它无话）
 - 六份技能的读命令括号同批加 `check`（规格 D7 的子集形态清单，随 kairos changeset） — checkable: `grep -rnF '(`board` · `base` · `schema`)' packages/kairos/skills` 零命中（旧形式退场），且 `grep -rnF '(`board` · `base` · `schema` · `check`)' packages/kairos/skills` 命中只在六份 SKILL.md 上
 - `presentation-surface.test.ts` 的计数断言删除、集合断言保留 — checkable: `pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 退出 0
 
 #### Acceptance
 - `pnpm run validate` 退出 0。
-- 三条读数：`emit:check` fresh · 枚举命令的每个站点都含新命令 · 计数措辞零命中（正反各读一次）。红臂：漏一个 README 站点 → `presentation-surface` 的对应臂红；改图源不跑 emit → `emit:check` 红。
+- 三条读数：`emit:check` fresh · 枚举命令的每个站点都含新命令 · 计数措辞零命中（正反各读一次）。红臂：漏一个 README 站点 → `presentation-surface` 的对应臂红；改图源不跑 emit → `emit:check` 红；把枚举格的 em dash 连计数一起删掉 → `scripts/__tests__/diagrams.test.ts` 的既有臂红，而 `emit:check` 对它保持绿。
 
 #### DependsOn
 3
@@ -394,3 +399,4 @@ prose 面各站点的枚举与措辞；两份图源的执行项与引擎节点 `
 | v0.1 | 2026-12-10 | 初稿：九个任务的分解（声明类型收家 · 计划块提取收主人 · 命令面 · finding 行单一产生者 · band 与 clause · 等式臂 · 技能指针 · 枚举扫尾 · changeset）；依赖成链，每层的宽度都在 `wave-width-at-most-three` 之内 | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-10 | 按第五轮 spec 评审的三条裁定回填：判据输入的装配搬进文档切片住 `JudgeInput` 旁边（T3 · T6 单接线臂）；计划面加判图问题、行走 `#detailLine`、等式指涉面写明两行（T3 · T6 环状夹具）；六份技能的读命令括号入扫尾清单（T8） | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-10 | 首轮计划评审的十四条发现落地：T5 补齐 band 内容（每个承载 band 的后果句 · review 侧的严重度与 `lens`/节点句 · 计划面半句 · 旗标映射臂与调用形态臂）与三个退役串的同一条 grep（T5）；判点与 `board` 同批豁免身份门、入口住文档切片直拿 `documents`、`#wireActions` 与 `#dispatch` 各加一行（T3）；缺的路径补进属主任务的 Files、T7 的散文零残留臂整条删除（T4 · T3 · T8 · T7）；T4 先于 T3、依赖随之收窄、字节相等臂只在 T6；T3 的域内夹具与 A1–A3 的臂补全、计数措辞退场（T3 · T8）；`BAND_CONTRACT_SEALS` 重锚到 `render.test.ts`、`declaredTypeOf` 定为 arrow const 且三理由 · 门下成员检验补钉 · 调用点清单与允许清单进各任务 · 跑面补 `derived-version.test.ts`（T1 · T2 · T5）；Consumes 拆成规格锚 · 树上符号 · 前序交付三栏 | [human] · docs-fix 轮 1 |
+| v0.4 | 2026-12-10 | 第二轮计划评审的六条发现逐条处置：T4 把 `#planLedger` 的 `details` 划在改面外、checkable 改为印出 1（2 之一）；T5 的退役串 grep 收窄到 `templates.ts`、clause 以既有 `- {{> cl:<key>}}` 形态声明一次并由五个承载 band 引用、跑面加 `src/run/dispatch`（2 之二 · 5）；T8 的枚举读数排除章程那一行、图源格子钉死「无计数谓语 + 一字 em dash + 声明序名单」并加 `diagrams.test.ts` 读数（2 之三 · 3）；T3 的退出 `2` 字节由命令自己的 outcome 给、`usage.ts` 不进 Files、`CliOutcome` 成员归 `declare.ts`（4）；T1 改写为 `#declaredTypeOf` 的唯一调用点 `#docOf`，跑面补 `frame.type` 兜底（6）。第 1 条（T4 的 `DependsOn` 改为 `1, 2`）属结构面，本轮不动它，交编排者按裁定回填 | [human] · docs-fix 轮 2 |

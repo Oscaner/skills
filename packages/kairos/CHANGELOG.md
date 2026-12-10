@@ -1,5 +1,17 @@
 # @oscaner-skills/kairos
 
+## 1.25.0
+
+### Minor Changes
+
+- [#650](https://github.com/Oscaner/skills/pull/650) [`0df1650`](https://github.com/Oscaner/skills/commit/0df165034d9d8ba195be4f75f67b42e0aad60211) Thanks [@Oscaner](https://github.com/Oscaner)! - `cdd-design` takes every request as a requirement to analyse: the request-kind axis is gone. `explore-context` reports three named facts — ledger source · ownership candidate · next node — and `mode?` judges ownership alone, opening exactly two labelled routes into `phase-registered?` and `run-grilling-session`. The `BLOCKED: not-a-design-request` terminal, its out-edge, its `Exit` branch and its `Failure Modes` row left with the axis; so did the "not-a-design-request" clauses in `explore-context`. The write boundary is now stated once, in the preamble before the digraph: the agent itself writes no file outside the writer flows and runs no command that changes the tree, the history or a remote, a destructive item in a request lands in the spec or charter as a risk and a precondition, and an answer decides what is built rather than who runs it. `I1` points at that sentence instead of restating it, the preamble gains the `[node] verdict:` report format beside the position rule, `run-grilling-session` states that an imported grilling is never stood in for by a one-shot questionnaire, and the description hands the request to the spec-writer rather than dispatching it.
+  
+  Migration — three moves, all landed in this release:
+  
+  - **A request that asks for a tree change is analysed, not refused.** It enters grilling, where the destructive verb is asked scope, dependencies, acceptance and rollback of, and lands in the spec or charter as a risk and a precondition. Execution reaches the tree through the plan and dev lanes only; a session that used to receive `BLOCKED: not-a-design-request` now receives a document that names what must happen before the change does.
+  - **A request with nothing to design costs one grilling round.** It reaches the grilling frontier instead of a refusal at the ownership gate, and the frontier is where the user sees that there is no design in it.
+  - **The write boundary moved to the preamble.** A project that copied the old `I1` wording can drop it: the row points at the preamble sentence now, and the retired half-sentence — that a request needing the tree changed is not this flow's — is not a licence to act outside the flow.
+
 ## 1.24.0
 
 ### Minor Changes

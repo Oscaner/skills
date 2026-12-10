@@ -601,7 +601,7 @@
         "A fix that leaves warn only closes as REVIEW_FIX without a re-review; zero findings closes outright",
         "The next: line is the only continuation — a BLOCKED or TIMEOUT round carries none",
         "A plan revision reopens a closed branch line, so a re-review judges the plan the branch review actually bound",
-        "Author, review and repair are one face each; the repair program is reached by a pointer, so the band keeps what the round's close judges and the procedure keeps what the round reasons"
+        "Author, review and repair are one face each; a document fix round launches the repair program through its own dispatch row, so the band keeps what the round's close judges and the procedure keeps what the round reasons"
       ]
     },
     {

@@ -49,7 +49,7 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-Author, review and repair each have their own program. `cdd-docs-review` judges: every document face — phase-spec, single-spec, plan, charter — resolves to it through the engine's `TargetType` dispatch row, so one procedure reviews the spec, the plan and the charter the chain produces. `cdd-docs-fix` repairs, and it is reached by a pointer rather than chained either — the engine's `docs-fix` dispatch band and `cdd-dev`'s next-loop hub both name it, because the hand that applies document bytes is sometimes the round and sometimes the orchestrator, and both must read the same procedure.
+Author, review and repair each have their own program. `cdd-docs-review` judges: every document face — phase-spec, single-spec, plan, charter — resolves to it through the engine's `TargetType` dispatch row, so one procedure reviews the spec, the plan and the charter the chain produces. `cdd-docs-fix` repairs, and it is dispatched too: the engine's `fix` row for a document target names it, so a document fix round launches the procedure instead of carrying a pointer to it. `cdd-dev`'s next-loop hub names it as well, because the hand that applies document bytes is sometimes the round and sometimes the orchestrator, and both must read the same procedure.
 
 ### How a round is judged
 
@@ -126,7 +126,7 @@ The code faces are not written here. `packages/cdd-engine/src/env/process/host.t
 | `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
 | `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
 
-The document faces do not delegate. Their review resolves to `kairos:cdd-docs-review`, and their **fix answers `none`** — no dispatch reference at all, because its signal is already in hand: a structural gate's line, not a failing test. That `none` is why the document repair program became a skill reached by pointer: with no dispatch slot the round's band is the only text, and the band never reaches the orchestrator when it applies document bytes itself.
+The document faces do not delegate to an upstream plugin. Their review resolves to `kairos:cdd-docs-review` and their **fix resolves to `kairos:cdd-docs-fix`** — the same per-target row that carries the code face's key, so a document fix round launches its repair program exactly as a code fix round launches its debugging discipline. What stays different is the signal: a structural gate's line rather than a failing test, and that is why the document repair program is its own program instead of the debugging discipline's.
 
 Two orchestrators import it directly rather than through a dispatch row — `cdd-design` opens `/mattpocock-skills:grilling` before the design frontier, and `cdd-close` authors a pull-request body with `/mattpocock-skills:pr`. Every one of those names sits in `REF_KEYS`, the door the pre-dispatch `skill-ref` station resolves: a key that table does not carry can be neither dispatched nor named.
 

@@ -90,13 +90,16 @@ none
 ### Task 3: discovery 面 —— 声明行、shell 与判据入口
 
 #### Objective
-`cdd check` 的命令面落地：`declare.ts` 的命令行（`scope: "pure"`，键 `spec` 与 `plan`，排在 `fix` 之后 `base` 之前）、`surface/commands/check.ts` 的 shell、组合根的接线、以及判点走的那一个 `run/` 入口 —— 它复用 `AdvanceReads` 的判据输入装配（声明类型 · 内容 · 计划面带层），把 `JudgeInput` 交给 `Documents#judge`。旗标解析：恰好一个目标旗标，两者都给出或缺都是用法拒绝。
+`cdd check` 的命令面落地：`declare.ts` 的命令行（`scope: "pure"`，键 `spec` 与 `plan`，排在 `fix` 之后 `base` 之前）、`surface/commands/check.ts` 的 shell、组合根的接线、以及判点走的那一个 `run/` 入口 —— 判据输入的装配（`docKey` · `path` · `content` · 计划面的 `taskLayers` 接线）住文档切片里 `JudgeInput` 旁边的一个导出入口（规格 D2 · 约束 1），`AdvanceReads` 的两个调用点跟改，判点是第三个读者；计划面同时判图问题（`TaskGraph` 的边问题，行走 `#detailLine`）与规则行。旗标解析：恰好一个目标旗标，两者都给出或缺都是用法拒绝。
+
+**退出码在计划面上盖两行**：任一 block finding 或任一图问题 → `1`；环状计划上取到的部分分解不进任何读数（退 1 已由图问题给出，不把半截层当层）。
 
 #### Files
 - Modify: packages/cdd-engine/src/surface/commands/declare.ts
 - Create: packages/cdd-engine/src/surface/commands/check.ts
 - Modify: packages/cdd-engine/src/surface/index.ts
 - Modify: packages/cdd-engine/src/surface/words/words.ts
+- Modify: packages/cdd-engine/src/docs/judging/judge.ts
 - Modify: packages/cdd-engine/src/run/index.ts
 - Modify: packages/cdd-engine/src/run/advance/reads.ts
 - Modify: packages/cdd-engine/src/bin.ts
@@ -104,7 +107,7 @@ none
 - Modify: packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts
 
 #### Consumes
-`docs/index.ts#Documents#judge`（只读）· `docs/identity/declared-type.ts#declaredTypeOf`（Task 1）· `docs/judging/task-graph.ts#TaskGraph` 的答 `null` 提取（Task 2）· `surface/commands/declare.ts#ARGV_CHANNEL` · `#SCOPE_ROWS`
+`docs/index.ts#Documents#judge`（只读）· `docs/identity/declared-type.ts#declaredTypeOf`（Task 1）· `docs/judging/task-graph.ts#TaskGraph` 的答 `null` 提取与 `#detailLine`（Task 2）· `surface/commands/declare.ts#ARGV_CHANNEL` · `#SCOPE_ROWS`
 
 #### Produces
 `surface/commands/declare.ts#CLI_COMMANDS` 上的 `check` 行与 `CliVerb` 的成员；`surface/commands/check.ts#CheckCommand`（一个 shell，三动作）；`run/index.ts#Run` 上的判点入口（一次 `JudgeInput` 装配 + 一次 `judge`）；`surface/index.ts` 的 `CliOutcome` 成员与出口码；`words.ts` 的 `check` 词组（组标题 · 结论行 · 豁免行）；`check.test.ts` 的退出臂（0 · 1 · 2 五种域内状态）
@@ -112,7 +115,8 @@ none
 #### Steps
 - `declare.ts` 加行与词：`scope: "pure"`、`keys: [{ key: "spec" }, { key: "plan" }]`、`example` 一条；`CliVerb` 加成员 — checkable: `rg -c 'name: "check"' packages/cdd-engine/src/surface/commands/declare.ts` 印出 1，`! rg -q 'dry-run' packages/cdd-engine/src/surface/commands/check.ts` 退出 0（`--dry-run` 的拒绝由 `SCOPE_ROWS` 派生，不在 shell 里写）
 - shell 落地：读旗标 → 解析「恰好一个目标」→ 调 `run` 的判点入口 → 交给 reporter；两个 flag 都给出或缺 → 返回用法拒绝 — checkable: `check.test.ts` 里「双旗标」与「无旗标」两用例断言退出 2 并点名
-- 判点入口：装配 `JudgeInput`（声明的类型、文档文本、计划面的层来自 Task 2 的提取），调 `Documents#judge`，把 `Finding[]` 原样返回；不 writer、不 settle、不碰 in-flight — checkable: `! rg -q 'settle|refusal|inflight' packages/cdd-engine/src/surface/commands/check.ts` 退出 0（新文件，整文件读即写面）
+- 装配入口搬家：`docs/judging/judge.ts` 里 `JudgeInput` 旁边加导出的装配入口（四个字段一次成形，`taskLayers` 接线只写一次），`AdvanceReads` 两个调用点跟改 — checkable: `! rg -q '#judgeInputOf' packages/cdd-engine/src/run/advance/reads.ts` 退出 0，且 `rg -n 'taskLayers:' packages/cdd-engine/src --include=*.ts` 排除 `__tests__` 后逐行读，接线只落在新入口一处
+- 判点入口：调装配入口 + `Documents#judge`，把 `Finding[]` 原样返回；计划面另判图问题并经 `#detailLine` 打行；不 writer、不 settle、不碰 in-flight — checkable: `! rg -q 'settle|refusal|inflight' packages/cdd-engine/src/surface/commands/check.ts` 退出 0（新文件，整文件读即写面）
 - 输出面：自有 `cdd check:` 面，block 组先、warn 组后，空组不印标题，finding 行与派发拒绝的 `details` **逐字节**同形，豁免行逐条 `<行 id>: skipped (closed document)`，结论行字面住 `WORDS` — checkable: `check.test.ts` 的一条输出臂断言「输出不含 `CDD_BLOCKED`」且「组标题只在有行时出现」
 - `commands.test.ts` 的行集与纯命令集跟改 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands/__tests__/commands.test.ts` 退出 0
 
@@ -184,7 +188,7 @@ none
 ### Task 6: 等式臂 —— 判点与门禁是同一个判断
 
 #### Objective
-把 A4 的等式落成可跑的臂：同一份夹具上，`cdd check` 的退出码与 `PreFlight#docContract` 的拒绝与否一致；block 夹具的两处行字节相等；warn-only 夹具两边都过；计划面一份宽波次夹具两边都拒；一份坏块计划两边都不拒（层规则 yield 并印 `no-plan-layers`）；一份已证关闭的文档打出豁免行。
+把 A4 的等式落成可跑的臂：同一份夹具上，`cdd check` 的退出码与 `PreFlight` 的拒绝与否一致（计划面读 `vet` 的 `graph` 与 `doc-contract` 两行，其余面读 `doc-contract`）；block 夹具的两处行字节相等；warn-only 夹具两边都过；计划面一份宽波次夹具两边都拒；一份环状计划退 1 并印图问题行、不印层读数；一份坏块计划两边都不拒（层规则 yield 并印 `no-plan-layers`）；一份已证关闭的文档打出豁免行。
 
 #### Files
 - Modify: packages/cdd-engine/src/surface/commands/__tests__/check.test.ts
@@ -194,18 +198,21 @@ none
 `run/gate/preflight.ts#PreFlight`（只读）· `check.ts#CheckCommand`（Task 3）· `docs/judging/judging-line.ts` 的产生者（Task 4）
 
 #### Produces
-等式臂（五份夹具各取两处读数 · 一处字节相等 · 一处 yield 读数 · 一处豁免读数）；夹具构造器一份，测试自持
+等式臂（六份夹具各取两处读数 · 一处字节相等 · 一处环读数 · 一处 yield 读数 · 一处豁免读数 · 一处单接线读数）；夹具构造器一份，测试自持
 
 #### Steps
-- 夹具构造器：临时目录里写五份文档（干净 · block · warn-only · 宽波次计划 · 坏块计划）与一份已关闭文档 — checkable: 构造器被五个用例共用，`rg -c 'mkdtemp' packages/cdd-engine/src/surface/commands/__tests__/check.test.ts` 印出 1
+- 夹具构造器：临时目录里写六份文档（干净 · block · warn-only · 宽波次计划 · 环状计划 · 坏块计划）与一份已关闭文档 — checkable: 构造器被多个用例共用，`rg -c 'mkdtemp' packages/cdd-engine/src/surface/commands/__tests__/check.test.ts` 印出 1
 - 等式臂：每份夹具依次取命令退出码与 `PreFlight#vet` 的 `doc-contract` 读数 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands/__tests__/check.test.ts` 退出 0
 - warn-only 臂专门断言：命令退 0 且门禁不拒 — checkable: 把命令的严重度口径改成「warn 也算拒」时该臂红（用例注释写明注入点）
 - 坏块计划臂：命令退 0 或 1（按文档自身的 block 行）、层规则 yield 并印既有 yield 词，不退回 2 — checkable: 该用例断言输出含 `no-plan-layers`
+- 环状计划臂：命令退 1、输出含图问题行（`#detailLine` 的形）、不含层读数 — checkable: 该用例断言输出既含 `detailLine` 的行形又不含 `no-plan-layers`
 - 豁免臂：已关闭文档的豁免行逐条打 `<行 id>: skipped (closed document)` — checkable: 该用例断言行数与规则表里带 `skipWhenClosed` 的行同数
+- 单接线臂：`rg -n 'taskLayers:' packages/cdd-engine/src --include=*.ts` 排除 `__tests__` 后逐行读，接线只落在文档切片那个入口 — checkable: 把接线写回 `AdvanceReads` 时该臂红
 
 #### Acceptance
 - `pnpm -C packages/cdd-engine exec vitest run src/surface src/run/gate` 退出 0。
-- 五条红臂各有注入点：命令换严重度口径 → warn-only 臂红；门禁不再只挑 block → 同一臂红；计划面不进层 → 宽波次臂红；任一处自行拼字 → 字节相等臂红；豁免行当作绿 → 豁免臂红。
+- 六条红臂各有注入点：命令换严重度口径 → warn-only 臂红；门禁不再只挑 block → 同一臂红；计划面不进层 → 宽波次臂红；任一处自行拼字 → 字节相等臂红；豁免行当作绿 → 豁免臂红；接线写回 `AdvanceReads` → 单接线臂红。
+
 #### DependsOn
 4
 
@@ -239,7 +246,7 @@ none
 ### Task 8: 枚举站点的扫尾与图源
 
 #### Objective
-按规格 D7 的表把九个站点一次改完：命令集的枚举加入 `check`，计数措辞整句退场（不改成下一个数），两份图源同时改并跑 `pnpm run emit` 提交重渲染的 HTML。章程那一行不在本任务里（编排者 backfill）。
+按规格 D7 的两张清单（命令枚举的站点与「读命令子集」的站点）一次改完：命令集的枚举加入 `check`，六份技能的读命令括号同批加 `check`，计数措辞整句退场（不改成下一个数），两份图源同时改并跑 `pnpm run emit` 提交重渲染的 HTML。章程那一行不在本任务里（编排者 backfill）。
 
 #### Files
 - Modify: AGENTS.md
@@ -254,6 +261,12 @@ none
 - Modify: packages/cdd-engine/src/surface/index.ts
 - Modify: packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts
 - Modify: packages/kairos/tests/presentation-surface.test.ts
+- Modify: packages/kairos/skills/cdd-close/SKILL.md
+- Modify: packages/kairos/skills/cdd-design/SKILL.md
+- Modify: packages/kairos/skills/cdd-dev/SKILL.md
+- Modify: packages/kairos/skills/cdd-docs-review/SKILL.md
+- Modify: packages/kairos/skills/cdd-plan/SKILL.md
+- Modify: packages/kairos/skills/cdd-spec-writer/SKILL.md
 
 #### Consumes
 `surface/commands/declare.ts#CLI_COMMANDS`（Task 3 后的顺序：`check` 在 `fix` 之后 `base` 之前）· 规格 D7 的站点表（只读）
@@ -265,7 +278,8 @@ none
 - 七份 prose 面的枚举加入新命令（按声明顺序），计数措辞整句删除 — checkable: 规格 D7 那条枚举命令的输出里每个站点都含新命令、且 `! rg -q 'seven-command|seven commands|7 条命令|7 commands' AGENTS.md packages/kairos/README.md packages/kairos/README.zh-CN.md packages/cdd-engine/README.md packages/cdd-engine/README.zh-CN.md docs/diagrams/src` 退出 0
 - `surface/index.ts` 的两处计数注释与 `commands.test.ts` 的标题/头注释跟改 — checkable: `! rg -q 'seven' packages/cdd-engine/src/surface/index.ts packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts --glob '!**/fixtures/**'` 退出 0
 - 两份图源改枚举与 `tag`，跑 `pnpm run emit` — checkable: `pnpm run emit:check` 退出 0
-- `presentation-surface.test.ts` 的计数断言删除、集合断言保留 — checkable: `fn -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 退出 0
+- 六份技能的读命令括号同批加 `check`（规格 D7 的子集形态清单，随 kairos changeset） — checkable: `grep -rnF '(`board` · `base` · `schema`)' packages/kairos/skills` 零命中（旧形式退场），且 `grep -rnF '(`board` · `base` · `schema` · `check`)' packages/kairos/skills` 命中只在六份 SKILL.md 上
+- `presentation-surface.test.ts` 的计数断言删除、集合断言保留 — checkable: `pnpm -C packages/kairos exec vitest run tests/presentation-surface.test.ts` 退出 0
 
 #### Acceptance
 - `pnpm run validate` 退出 0。
@@ -305,3 +319,4 @@ none
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-10 | 初稿：九个任务的分解（声明类型收家 · 计划块提取收主人 · 命令面 · finding 行单一产生者 · band 与 clause · 等式臂 · 技能指针 · 枚举扫尾 · changeset）；依赖成链，每层的宽度都在 `wave-width-at-most-three` 之内 | [human] · Claude Opus 5 |
+| v0.2 | 2026-12-10 | 按第五轮 spec 评审的三条裁定回填：判据输入的装配搬进文档切片住 `JudgeInput` 旁边（T3 · T6 单接线臂）；计划面加判图问题、行走 `#detailLine`、等式指涉面写明两行（T3 · T6 环状夹具）；六份技能的读命令括号入扫尾清单（T8） | [human] · Claude Opus 5 |

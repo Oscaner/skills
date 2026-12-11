@@ -26,3 +26,11 @@ delivered-as: 1
 planned: `rg -n 'version' projection.ts` 命中两处（构造函数与跳过名单）
 built: 十处命中 —— import · 三行注释 · `#NATIVE_PROGRAM_KEYS` 声明 · `versionRow` · 三参调用 · 另一行注释；两处意图落点都在十处之中，`checkable` 里那个数是计划的预测而不是命令的输出
 ```
+
+## 收口读数
+
+- **Task 2 的臂**（`0ff555de`）：六条单旗标 argv 的两面逐字节等价，与 `--help --version` 的两面差异并存（D7 的声明差异，防后人反向「修复」）。
+- **Task 3**（`55897644` · 修复 `a76688f6`）：README 一句 `cdd --version`；`.changeset/cli-program-facts.md` 判 `minor`。changeset 的收尾句曾被指出谎报「无参数路由没变」，改为 D5 的读数（仓外 exit 1 → 2）。
+- **Task 4**（`55897644`）：`CommandTreeBuilder#programHelpText()` 一个所有者，`Boot#programHelp` 与两个套件的本地捕获全部改读它；反读针由 `configureOutput` 改窄到 `outputHelp`（`Cli#wireOutput` 合法保留前者）。
+- **分支终审**（`f8c7fe40`）：唯一 warn 是别名拼写在「任何目录可答」上无人量 —— 补非 git 目录里 `-V` / `-h` 的臂，删掉 `row.alias` 判断即红。
+- **收口**：`pnpm run validate` 退出 0；规格变更史到 v0.7（交付行）。

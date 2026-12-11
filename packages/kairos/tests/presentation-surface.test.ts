@@ -155,10 +155,10 @@ test("CLAUDE.md: positioning sentence + surviving single-source wording", () => 
     "positioning sentence missing from CLAUDE.md",
   ).toBeTruthy();
   // CLAUDE.md carries no cdd CLI narrative of its own: the engine line (repository layout) holds
-  // the command enumeration plus its count wording, and nothing else — the consumer-facing CLI
-  // reference stays in the README family, gated below. This line's enumeration ORDER and its
-  // count wording must therefore both agree with `CLI_COMMANDS`; the two are the same fact, so
-  // "seven-command" next to an enumeration of another width (or the reverse) fails here.
+  // the command enumeration, and nothing else — the consumer-facing CLI reference stays in the
+  // README family, gated below. This line's enumeration ORDER must therefore agree with
+  // `CLI_COMMANDS`; the roster is stated as its members, never as a count, so adding a command
+  // forces no second edit here.
   expect(md, "Package-as-source wording must remain").toMatch(/Package-as-source/);
   expect(md, "single-source wording must remain").toMatch(/single source/i);
   const engineLine = md.split("\n").find((line) => /`packages\/cdd-engine\/`/.test(line));
@@ -170,9 +170,6 @@ test("CLAUDE.md: positioning sentence + surviving single-source wording", () => 
     engineLine,
     `CLAUDE.md engine line must enumerate the CLI surface in CLI_COMMANDS order (${CDD_SUBCOMMANDS.join(" / ")})`,
   ).toContain(CDD_SUBCOMMANDS.join(" / "));
-  expect(engineLine, "CLAUDE.md engine line must carry the seven-command count wording").toContain(
-    "seven-command",
-  );
 });
 
 test("kairos README: philosophy walkthrough present (cdd as the distributed discipline)", () => {

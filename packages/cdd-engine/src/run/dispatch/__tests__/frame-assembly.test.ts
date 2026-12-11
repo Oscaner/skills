@@ -52,6 +52,7 @@ import {
 } from "../../../env/process/host.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import {
+  type BandFamily,
   PromptBandsRenderer,
   TEMPLATE_PROMPT,
   WORK_MODES,
@@ -199,6 +200,47 @@ const clauseKeysOf = (): readonly string[] => {
     ),
   );
   return [...new Set(spelled)];
+};
+
+/** One band's coordinate — the family and the key the table declares it under. */
+interface BandRef {
+  readonly family: BandFamily;
+  readonly key: string;
+}
+
+/** Every declared band, read off the two families' own rosters. */
+const bandsOf = (): readonly BandRef[] => [
+  ...WORK_MODES.map((key) => ({ family: "work" as BandFamily, key })),
+  ...TARGET_TYPE_VALUES.map((key) => ({ family: "review" as BandFamily, key })),
+];
+
+/** One band's declared shell — where its clause references are written. */
+const shellOf = (band: BandRef): readonly string[] =>
+  band.family === "review"
+    ? (TEMPLATE_PROMPT.reviews[band.key as TargetType]?.shell ?? [])
+    : (TEMPLATE_PROMPT.modes[band.key as WorkModeRowKey]?.shell ?? []);
+
+/** The assembled positional one declared band produces. A clause is checked on the bands that
+ *  NAME it — never on one fixed default band: a clause belongs to the faces that read it (the
+ *  document check rides the document bands alone), so a single positional would read every key
+ *  against a face that never carries it. */
+const positionalForBand = (band: BandRef): string => {
+  if (band.family === "review") {
+    const type = band.key as TargetType;
+    return positionalOf(
+      frameFor(
+        inputsOf({
+          frame: frameOf({ phase: "review", type }),
+          values: valuesOf({ ROLE: "review", TARGET_TYPE: type }),
+        }),
+      ),
+    );
+  }
+  const frame =
+    band.key === "implement"
+      ? frameOf({ phase: "implement", type: "wave" })
+      : frameOf({ phase: "fix", type: "phase-spec" });
+  return positionalOf(frameFor(inputsOf({ frame, values: valuesOf({ ROLE: band.key }) })));
 };
 
 /** The invoke prefix of one host row — the non-empty segments of the declared column. */
@@ -354,8 +396,6 @@ describe("the round-context zone", () => {
     const keys = clauseKeysOf();
     expect(keys.length).toBeGreaterThan(0);
     const values = valuesOf();
-    const positional = positionalOf(frameFor(inputsOf({ values })));
-    expect(positional).not.toContain("{{> cl:");
     // A shell's reference row names its sentences on ONE `- ` line, so a sentence is located by
     // the bullet it rides rather than by its own head: the second and third sentence of a
     // reference row carry no `- ` of their own. A slotted clause only equals its rendered
@@ -366,10 +406,20 @@ describe("the round-context zone", () => {
       const clause = TEMPLATE_PROMPT.clauses[`cl:${key}`];
       expect(clause, `clause cl:${key} is named by a shell but not declared`).toBeTruthy();
       const rendered = renderedOf(clause ?? "");
-      expect(
-        positional.split("\n").some((line) => line.startsWith("- ") && line.includes(rendered)),
-        `clause cl:${key} does not ride a \`- \` reference line`,
-      ).toBe(true);
+      // Every band that NAMES the clause is the band this key is checked on: a clause belongs
+      // to the faces that read it, so a key must ride a reference line on each of those faces.
+      const naming = bandsOf().filter((band) =>
+        shellOf(band).some((line) => line.includes(`{{> cl:${key}}}`)),
+      );
+      expect(naming.length, `clause cl:${key} is named by no declared band`).toBeGreaterThan(0);
+      for (const band of naming) {
+        const positional = positionalForBand(band);
+        expect(positional).not.toContain("{{> cl:");
+        expect(
+          positional.split("\n").some((line) => line.startsWith("- ") && line.includes(rendered)),
+          `clause cl:${key} does not ride a \`- \` reference line on ${band.family}:${band.key}`,
+        ).toBe(true);
+      }
     }
   });
 

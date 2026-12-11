@@ -9,7 +9,7 @@ Guidance for coding agents in this repository. `CLAUDE.md` is a symlink to this 
 The home of **CDD (continuously-discovered development)** and the vehicle that distributes it: the practice encoded as skills and driven by the `cdd` engine, released as installable plugins for Claude Code and pi. The marketplace is **Package-as-source** — each `package.json#oscaner` is the single source of truth for its plugin, and every consumer manifest is derived from it.
 
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family.
-- `packages/cdd-engine/` — the seven-command `cdd` CLI: implement / review / fix / base / schema / board / init.
+- `packages/cdd-engine/` — the `cdd` CLI: implement / review / fix / check / base / schema / board / init.
 - mattpocock-skills is an **upstream third-party** plugin — never vendored here; it installs via its own official commands. kairos orchestrators reference its skills as `/`-prefixed `plugin:skill` names.
 
 ## Toolchain

@@ -17,7 +17,14 @@
 //      rows and the rule registry — where deleting one unit costs exactly its own row. Each is
 //      read against a SECOND source (the shell files on disk, the word table, the strategy
 //      roster the judging module declares), never against a second copy of its own rows: a
-//      registration compared with itself stays green through the deletion it exists to catch.
+//      registration compared with itself stays green through the deletion it exists to catch;
+//   ④ the declared-type narrowing's ONE home — the membership read over `DOC_TYPE_VALUES`
+//      appears inside the docs slice and nowhere else, with one named exception whose subject
+//      is a word a caller handed in rather than a document's text;
+//   ⑤ the plan-block extraction's ONE home — a nullable `try`/`catch` around the block
+//      grammar's parse appears inside the docs slice's judging segment and nowhere else, and
+//      the callers outside it that still read the throwing parse are a named roster whose
+//      rejection each one owns.
 //
 // Zero module-level bare functions — every helper below is a `const` arrow.
 
@@ -524,9 +531,11 @@ const unbalanced = (registration: Registration): readonly string[] => {
   ];
 };
 
-/** The command folder's modules that are NOT shells: the declaration table every shell reads
- *  and the projection that joins it. Two names, stated once. */
-const NON_SHELL_MODULES: readonly string[] = ["declare.ts", "projection.ts"];
+/** The command folder's modules that are NOT shells: the declaration table every shell reads,
+ *  the projection that joins it, and the manifest reader the projection's version face reads.
+ *  Every name here is a module a shell reads, never a verb; the roster is stated once, and a
+ *  fourth non-shell module is a row this list gains rather than a rule the arm relaxes. */
+const NON_SHELL_MODULES: readonly string[] = ["declare.ts", "projection.ts", "version-source.ts"];
 
 /** The shells on disk — one file per command verb. */
 const shellFiles = (): readonly string[] =>
@@ -695,5 +704,204 @@ describe("deleting one unit costs exactly its own registration row", () => {
     for (const word of rosterWords) {
       expect(printed.filter((line) => line.startsWith(`  ${word} `))).toHaveLength(1);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ④ the declared-type narrowing's one home
+// ---------------------------------------------------------------------------
+
+/** The narrowing IDIOM, in the spelling the tree writes it — a `DOC_TYPE_VALUES` membership
+ *  read. The scan names the idiom rather than the files that carry it today, so a reader added
+ *  under `surface/` or `run/` enters the set without this test being edited. */
+const NARROWING_IDIOM = "DOC_TYPE_VALUES as readonly string[]).includes";
+
+/** The one module the scan allows to keep the idiom outside the docs slice: the dispatch face
+ *  narrows the `TargetType` word a CALLER handed it, not a document's declared text, so its
+ *  subject is a different question and it carries its own sentence. */
+const NARROWING_OUTSIDE_DOCS: readonly string[] = ["run/dispatch/values.ts"];
+
+/** One module under the scan's own coordinate: its `src`-relative path and its text. The pair
+ *  is what lets the red arm place a second reader without a file existing on disk. */
+interface ModuleText {
+  readonly rel: string;
+  readonly text: string;
+}
+
+/** Every non-test `src`-relative `.ts` module, minus the one tree the caller's own question
+ *  treats as home — the scan basis both one-home arms read. */
+const srcModulesOutside = (home: string): readonly ModuleText[] =>
+  readdirSync(SRC, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
+    .map((entry) =>
+      path.relative(SRC, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"),
+    )
+    .filter((rel) => !rel.includes("__tests__"))
+    .filter((rel) => !rel.startsWith(home))
+    .map((rel) => ({ rel, text: textOf(rel) }));
+
+/** Every non-test `src`-relative `.ts` module OUTSIDE the docs slice. */
+const modulesOutsideDocs = (): readonly ModuleText[] => srcModulesOutside("docs/");
+
+/** The modules that narrow with the idiom, in path order. */
+const narrowingModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => module.text.includes(NARROWING_IDIOM))
+    .map((module) => module.rel)
+    .sort();
+
+describe("the declared-type narrowing lives in the docs slice alone", () => {
+  it("narrows a document's declared text in one home, with the named exception elsewhere", () => {
+    expect(narrowingModules(modulesOutsideDocs())).toEqual([...NARROWING_OUTSIDE_DOCS]);
+    // The home itself narrows: a reader that stopped reading the membership would answer every
+    // string as a type, and its own module would leave this set.
+    const home = {
+      rel: "docs/identity/declared-type.ts",
+      text: textOf("docs/identity/declared-type.ts"),
+    };
+    expect(narrowingModules([home])).toEqual(["docs/identity/declared-type.ts"]);
+  });
+
+  it("takes a second reader placed anywhere else, under a name this test never mentions", () => {
+    // The red arm: the idiom in a module the scan has no allowlist entry for. The text is the
+    // home's own bytes, so the arm measures the SCAN rather than a fixture's prose.
+    const added: ModuleText = {
+      rel: "surface/render/declared-type.ts",
+      text: textOf("docs/identity/declared-type.ts"),
+    };
+    expect(narrowingModules([...modulesOutsideDocs(), added])).toEqual(
+      [...NARROWING_OUTSIDE_DOCS, added.rel].sort(),
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ⑤ the plan-block extraction's one home
+// ---------------------------------------------------------------------------
+
+/** The throwing read, in the spelling the tree writes it. The scan names the idiom rather than
+ *  the files that carry it today, so a fourth copy enters the reading without this test being
+ *  edited to look for it. */
+const PARSE_CALL = "TaskBlocks.parse(";
+
+/** The nullable extraction IDIOM: a `try` whose block answers the parse and whose `catch`
+ *  answers `null` — the shape the docs slice owns. Bounded to one statement each side, because
+ *  the idiom is one call answered two ways, never a `try` that happens to sit near a parse. */
+const NULLABLE_PARSE = /try\s*\{[^{}]*TaskBlocks\.parse\([^{}]*\}\s*catch\s*\{[^{}]*return null/;
+
+/** The modules that deliberately keep a THROWING read outside the docs slice's judging segment:
+ *  each one owns the rejection its caller answers — the frozen comparison, the frozen read's
+ *  first half, and the brief's render read. They are reported, never accused: reaching for the
+ *  nullable entry instead would move a refusal out of the layer that can name it. */
+const THROWING_READERS: readonly string[] = [
+  "run/advance/lifecycle.ts",
+  "run/advance/reads.ts",
+  "surface/render/brief.ts",
+];
+
+/** The modules that call the block grammar's parse, in path order. */
+const parseCallModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => module.text.includes(PARSE_CALL))
+    .map((module) => module.rel)
+    .sort();
+
+/** The modules that write the nullable extraction themselves, in path order. */
+const nullableExtractionModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => NULLABLE_PARSE.test(module.text))
+    .map((module) => module.rel)
+    .sort();
+
+describe("the plan-block extraction lives in the docs slice alone", () => {
+  it("leaves the throwing read to the readers that own its rejection, and to no fourth site", () => {
+    expect(parseCallModules(srcModulesOutside("docs/judging/"))).toEqual(
+      [...THROWING_READERS].sort(),
+    );
+  });
+
+  it("answers null in one home and nowhere outside the docs slice", () => {
+    expect(nullableExtractionModules(srcModulesOutside("docs/"))).toEqual([]);
+    // The home itself writes the idiom: a home that threw instead of answering `null` would
+    // leave this set empty, so the zero above measures an idiom the tree still carries.
+    const home: ModuleText = {
+      rel: "docs/judging/task-graph.ts",
+      text: textOf("docs/judging/task-graph.ts"),
+    };
+    expect(nullableExtractionModules([home])).toEqual([home.rel]);
+  });
+
+  it("names a rebuilt extraction wherever the scan reads it", () => {
+    // The red arm: a call site writes its own `try`/`catch` again. The text is the home's own
+    // bytes, so the arm measures the SCAN rather than a fixture's prose.
+    const rebuilt: ModuleText = {
+      rel: "run/advance/frame.ts",
+      text: textOf("docs/judging/task-graph.ts"),
+    };
+    expect(nullableExtractionModules([...srcModulesOutside("docs/"), rebuilt])).toEqual([
+      rebuilt.rel,
+    ]);
+  });
+
+  it("stays quiet on a module that only reads the entry", () => {
+    // The neighbour arm: calling the entry is not a second home, and the entry's own name says
+    // nothing about the grammar — the reading is the SHAPE, never the call.
+    const reader: ModuleText = {
+      rel: "run/advance/frame.ts",
+      text: "const blocks = TaskGraph.blocksOrNull(text);",
+    };
+    expect(parseCallModules([reader])).toEqual([]);
+    expect(nullableExtractionModules([reader])).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ⑥ the judgment input's one wiring
+// ---------------------------------------------------------------------------
+
+/** The wiring IDIOM — the object cell that carries the plan's topological layers onto the
+ *  judgment input, in the spelling the tree writes it. The scan names the CELL rather than
+ *  the files that carry it today, so a shell or a read that wires the layers itself enters
+ *  the reading without this test being edited to look for it. */
+const LAYER_WIRING = "taskLayers:";
+
+/** The one module the wiring lives in — the document slice's assembly entry, beside the
+ *  `JudgeInput` shape it fills. */
+const WIRING_HOME = "docs/judging/judge.ts";
+
+/** The modules that wire the layers, in path order. */
+const wiringModules = (modules: readonly ModuleText[]): readonly string[] =>
+  modules
+    .filter((module) => module.text.includes(LAYER_WIRING))
+    .map((module) => module.rel)
+    .sort();
+
+describe("the judgment input's layer wiring lives in the docs slice alone", () => {
+  it("wires the plan's layers in one home, and in no module outside the judging segment", () => {
+    // `run/advance/reads.ts` and the composition root both assemble a judgment input; neither
+    // may spell the layer cell, or a caller that missed one of them would hand the
+    // layer-reading rule an empty set and read it as a pass.
+    expect(wiringModules(srcModulesOutside("docs/judging/"))).toEqual([]);
+    // The home itself wires: an entry that stopped filling the cell would leave this set
+    // empty, so the zero above measures a wiring the tree still carries.
+    const home: ModuleText = { rel: WIRING_HOME, text: textOf(WIRING_HOME) };
+    expect(wiringModules([home])).toEqual([WIRING_HOME]);
+  });
+
+  it("names a rebuilt wiring wherever the scan reads it", () => {
+    // The red arm: the layer cell written back into the advance reads. The text is the home's
+    // own bytes, so the arm measures the SCAN rather than a fixture's prose.
+    const rebuilt: ModuleText = { rel: "run/advance/reads.ts", text: textOf(WIRING_HOME) };
+    expect(wiringModules([...srcModulesOutside("docs/judging/"), rebuilt])).toEqual([rebuilt.rel]);
+  });
+
+  it("stays quiet on a module that only calls the entry", () => {
+    // The neighbour arm: handing the graph over is not a second wiring — the reading is the
+    // CELL, never the call.
+    const reader: ModuleText = {
+      rel: "run/advance/reads.ts",
+      text: "const input = judgeInputOf(docKey, path, content, graph);",
+    };
+    expect(wiringModules([reader])).toEqual([]);
   });
 });

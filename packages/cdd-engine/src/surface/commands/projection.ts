@@ -18,6 +18,11 @@
 //     row translates into the SAME usage member, so the rejection is a declared fact rather
 //     than `commander`'s default `unknown option` byte.
 //
+// And one captured block rather than a face: `programHelpText()` is where the program's help
+// is assembled once. A caller that needs the bytes instead of the write (the pre-graph short
+// circuit, a suite) reads it there, so the block a parse-face help request prints and the
+// block such a caller holds are the same assembly rather than two copies of it.
+//
 // The value-domain rules are declaration DATA (`VALUE_SHAPES`); this file only reads them.
 // A malformed value is re-shaped into `commander`'s own `InvalidArgumentError`, so the parse
 // layer's byte stays the library's and the exit code stays the run face's normalization.
@@ -43,6 +48,7 @@ import {
   type ScopeRow,
   VALUE_SHAPES,
 } from "./declare.ts";
+import { VersionSource } from "./version-source.ts";
 
 /** The channel table widened to its lookup face — the declared literal stays the data
  *  source; the builder indexes it by a row's key at run time. */
@@ -54,6 +60,10 @@ const CHANNEL_TABLE: Readonly<Record<string, ChannelArgRow>> = ARGV_CHANNEL;
  * conditional-required hook) and no caller can hold half a tree.
  */
 export class CommandTreeBuilder {
+  /** The channel keys `commander` registers natively on the program node — `help`'s
+   *  `-h, --help` and `version`'s `-V, --version`. Re-registering either would double the flag. */
+  static readonly #NATIVE_PROGRAM_KEYS: readonly string[] = ["help", "version"];
+
   /** The assembled program — the composition root's parse and help face. */
   readonly program: Command;
 
@@ -63,9 +73,20 @@ export class CommandTreeBuilder {
     // so a rejection anywhere in the tree throws instead of exiting the process.
     this.program.exitOverride();
     this.program.description("the CDD engine's command line");
+    // `commander`'s native `.version()`: it registers the flags on the program and writes the
+    // answer itself, so the bytes and the exit code stay the library's. All three arguments
+    // come from the two sources this fact owns — the value from the package manifest, the
+    // spelling, alias and help line from the `version` row — so no cell of that row is a
+    // mirror the consumer face never reads.
+    const versionRow = CHANNEL_TABLE.version;
+    this.program.version(
+      new VersionSource().current(),
+      CommandTreeBuilder.#declaredFlags(versionRow),
+      versionRow.help,
+    );
     this.program.addHelpText(
       "afterAll",
-      "program flags (accepted at any position): --dry-run (implement/review/fix/init)",
+      `program flags (accepted at any position): ${CommandTreeBuilder.#programFlagMembers()}`,
     );
     this.#bindProgramScopes(this.program);
     this.#injectProgramExamples();
@@ -80,6 +101,23 @@ export class CommandTreeBuilder {
   usageLineOf(commandPath: string): string {
     const line = this.#nodeOf(commandPath).helpInformation().split("\n")[0] ?? "";
     return line;
+  }
+
+  /** The program's own help block — the declaration's tree printing itself, captured instead
+   *  of written so the caller picks the stream. This is the ONE assembly of that block: the
+   *  parse face's help request and every caller that needs the bytes rather than the write
+   *  both come here, so no second help text exists. `outputHelp` is what the parse face runs
+   *  (the help information plus the declared afterAll texts), not a re-derivation of it.
+   *  The capture is this instance's, so a caller that also parses builds the tree it parses
+   *  with — the two uses are separate trees, never one tree wired twice. */
+  programHelpText(): string {
+    const written: string[] = [];
+    this.program.configureOutput({
+      writeOut: (text) => written.push(text),
+      writeErr: (text) => written.push(text),
+    });
+    this.program.outputHelp();
+    return written.join("");
   }
 
   /** The node one command path names — each segment a child of the one before it. An
@@ -132,7 +170,7 @@ export class CommandTreeBuilder {
    *  (plus the required marker) and the value-domain parser when the row has a shape. */
   #registerOption(node: Command, declared: CliArgSpec, row: ChannelArgRow): void {
     const token = CommandTreeBuilder.#valueToken(row, declared.valueType);
-    const flags = `${row.flag}${token === "" ? "" : ` ${token}`}`;
+    const flags = `${CommandTreeBuilder.#declaredFlags(row)}${token === "" ? "" : ` ${token}`}`;
     const help = `${CommandTreeBuilder.#optionHelp(row, declared.valueType)}${
       declared.required === true ? " (required)" : ""
     }`;
@@ -164,13 +202,30 @@ export class CommandTreeBuilder {
     }
   }
 
+  /** One row's registered flags — the complement alias ahead of the flag when the row
+   *  declares one (`-h, --help`), the bare flag otherwise. */
+  static #declaredFlags(row: ChannelArgRow): string {
+    return row.alias === undefined ? row.flag : `${row.alias}, ${row.flag}`;
+  }
+
+  /** The program-scope rows' members, in declaration order — the afterAll line's member
+   *  list. Derived from `ARGV_CHANNEL`, so a program row the channel gains is named by the
+   *  help face without a second typed copy. */
+  static #programFlagMembers(): string {
+    return Object.values(CHANNEL_TABLE)
+      .filter((row) => row.scope === "program")
+      .map((row) => row.flag)
+      .join(", ");
+  }
+
   /** The program-scope merge — every `program` row registers on the node, so a program flag
-   *  is accepted at any position. The help row is skipped: `commander`'s built-in help
-   *  option is that channel, and re-registering it would double the flag. */
+   *  is accepted at any position. The two rows `commander` already registers natively are
+   *  skipped: `help`'s `-h, --help` and `version`'s `-V, --version` are the library's own
+   *  options, and re-registering either would double the flag. */
   #bindProgramScopes(node: Command): void {
     for (const [key, row] of Object.entries(CHANNEL_TABLE)) {
       if (row.scope !== "program") continue;
-      if (key === "help") continue;
+      if (CommandTreeBuilder.#NATIVE_PROGRAM_KEYS.includes(key)) continue;
       this.#registerOption(node, { key }, row);
     }
   }

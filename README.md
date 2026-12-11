@@ -34,7 +34,7 @@ Every finding carries a severity — **blocker** or **warn** — and a lens. **R
 A marketplace that packages AI coding skills as installable plugins, plus the engine those skills run on. Three things ship together:
 
 - **The `cdd-*` skills** — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` carry a change from design to close; `cdd-docs-review` reviews the documents those stages author, and `cdd-docs-fix` repairs a dispatched round's findings.
-- **The `cdd` CLI** — `implement` · `review` · `fix` · `base` · `schema` · `board` · `init`. It owns the pre-flight gates, the plan ledger, the round records, and the progress board.
+- **The `cdd` CLI** — `implement` · `review` · `fix` · `check` · `base` · `schema` · `board` · `init`. It owns the pre-flight gates, the plan ledger, the round records, and the progress board.
 - **Marketplace packaging** — first-party plugins are built here and published by us; upstream plugins are installed from their own publishers and referenced by orchestrators as `/plugin:skill` (for example `/mattpocock-skills:grilling`).
 
 ## The flow

@@ -6,10 +6,13 @@
 // `### Task N:` blocks) at construction, so every later read — validation, the wave
 // decomposition, the frontier — answers from that one extraction.
 //
-// Two facts this file is the single home of:
+// Three facts this file is the single home of:
 //   · the FOUR edge-failure classes (`missing-edge` · `missing-id` · `self-loop` · `cycle`);
 //   · the topological WAVE decomposition (`batches()`). The wave-width criterion judges
-//     exactly these batches, so a second decomposition anywhere would be a second rule.
+//     exactly these batches, so a second decomposition anywhere would be a second rule;
+//   · the NULLABLE extraction (`blocksOrNull`): plan text → task blocks, `null` where the
+//     block grammar breaks. Every caller that must not throw reads it instead of wrapping the
+//     grammar's own parse in a `try`/`catch` of its own.
 //
 // The graph CONSUMES no judgment from above: it says what the plan declares and what order
 // that implies. Whether a cycle blocks a dispatch, and what a too-wide wave does, belong to
@@ -90,9 +93,22 @@ export class TaskGraph {
     return new TaskGraph(TaskBlocks.of(tree, "plan"));
   }
 
-  /** Build from one plan's text directly. */
+  /** Build from one plan's text directly. A plan whose block grammar breaks is refused HERE —
+   *  the caller that would rather declare "no extraction" reads `blocksOrNull` instead. */
   static parse(text: string): TaskGraph {
     return new TaskGraph(TaskBlocks.parse(text, "plan"));
+  }
+
+  /** The plan's task blocks, or `null` when the block grammar breaks — the ONE nullable
+   *  extraction. The throwing `parse` above keeps its refusal for the callers that own one; a
+   *  caller that answers an absence (the frame assembly, the advance reads, the composition
+   *  root) reads this entry rather than writing a second `try`/`catch` around the grammar. */
+  static blocksOrNull(text: string): TaskBlocks | null {
+    try {
+      return TaskBlocks.parse(text, "plan");
+    } catch {
+      return null;
+    }
   }
 
   /** The registered task ids, ascending. */

@@ -26,7 +26,7 @@
 import type { RepoPath } from "../env/paths/root.ts";
 import type { DirectoryListing } from "../env/paths/slug-index.ts";
 import { frontmatterOf } from "./grammar/frontmatter.ts";
-import { DOC_TYPE_VALUES } from "./identity/types.ts";
+import { declaredTypeOf } from "./index.ts";
 import type { DocRootPaths, DocumentWorld, IndexedDocument } from "./judging/closure.ts";
 
 /** The faces this adapter reads the repository through — `env/` supplies all three. */
@@ -39,16 +39,14 @@ export interface DocWorldReads {
   readonly readText: (rel: RepoPath) => string | null;
 }
 
-/** One candidate's declared head, read without throwing: an unparseable front matter is a
- *  candidate the scan cannot read, never a crash inside a judgment. */
-const headOf = (
-  text: string,
-): { readonly slug: string | null; readonly docType: string | null } => {
+/** One candidate's declared slug, read without throwing: an unparseable front matter is a
+ *  candidate the scan cannot read, never a crash inside a judgment. The declared TYPE is not
+ *  read here — that narrowing has one home (`declaredTypeOf`) and the scan reads it in place. */
+const slugOf = (text: string): string | null => {
   try {
-    const { head } = frontmatterOf(text);
-    return { slug: head.slug, docType: head.docType };
+    return frontmatterOf(text).head.slug;
   } catch {
-    return { slug: null, docType: null };
+    return null;
   }
 };
 
@@ -124,16 +122,14 @@ export class DocWorld implements DocumentWorld {
           discarded += 1;
           continue;
         }
-        const head = headOf(text);
-        if (
-          head.docType === null ||
-          !(DOC_TYPE_VALUES as readonly string[]).includes(head.docType)
-        ) {
+        const declared = declaredTypeOf(text);
+        if (declared.kind !== "declared") {
           discarded += 1;
           continue;
         }
-        if (head.slug === null || head.slug.length === 0) continue;
-        documents.push({ rel, slug: head.slug, docType: head.docType });
+        const slug = slugOf(text);
+        if (slug === null || slug.length === 0) continue;
+        documents.push({ rel, slug, docType: declared.type });
       }
     }
     return {

@@ -24,7 +24,7 @@
 // wrapper runs it only when this module IS the process entry, so a suite imports `main`
 // without booting a CLI.
 //
-// Module-level exports are `Boot`, `main` and the two boot literals — zero behaviour-carrying
+// Module-level exports are `Boot`, `main` and the boot literals — zero behaviour-carrying
 // bare functions.
 
 import path from "node:path";
@@ -82,8 +82,14 @@ import { RoundIdentity } from "./run/ledger/identity.ts";
 import { Ledger } from "./run/ledger/ledger.ts";
 import type { BaseResolution } from "./surface/commands/base.ts";
 import type { TargetTypeRead } from "./surface/commands/board.ts";
-import type { ParsedCommand } from "./surface/commands/declare.ts";
-import { Cli } from "./surface/index.ts";
+import {
+  ARGV_CHANNEL,
+  type ChannelArgRow,
+  type ParsedCommand,
+  type TextStreams,
+} from "./surface/commands/declare.ts";
+import { CommandTreeBuilder } from "./surface/commands/projection.ts";
+import { Cli, VersionSource } from "./surface/index.ts";
 import { BriefRenderer } from "./surface/render/brief.ts";
 import { PromptBandsRenderer } from "./surface/render/templates.ts";
 import { Words } from "./surface/words/words.ts";
@@ -98,6 +104,21 @@ export const BASE_ARTIFACT_NAME = BASE_NAME;
 
 /** The argv flags whose value names the workspace key's source document. */
 const TARGET_FLAGS: readonly string[] = ["--plan", "--spec"];
+
+/** The operand separator — a bare `--` ends the program flags, so the words after it are
+ *  operands and never take part in the short circuit's judgment. */
+const ARGV_SEPARATOR = "--";
+
+/** The word commander's own help command answers — the bare `help` the program's short circuit
+ *  recognizes as a program-fact question (a `help <command>` operand asks a NODE, not it). */
+const HELP_WORD = "help";
+
+/** The program-fact answers the short circuit can give — the closed set of verdicts its one
+ *  judgment order produces, or null for "hand the argv back to the parse". */
+type ProgramFact =
+  | { readonly kind: "version" }
+  | { readonly kind: "program-help" }
+  | { readonly kind: "no-args" };
 
 /** One target document's workspace-key verdict — the declared slug, or the refusal that names
  *  the fact the caller prints. */
@@ -160,12 +181,19 @@ export interface BootSeams {
 export class Boot {
   /** Run one invocation: compose the graph, hand the argv to the surface, answer its code. */
   static async main(argv: readonly string[], seams: BootSeams = {}): Promise<number> {
+    // The argv's FIRST question is about the CLI itself, not about this tree: its version flag,
+    // its help flag and a bare `help` are answerable without a clock, a repository or a
+    // document, so they are answered before a single collaborator exists — which is also what
+    // makes them answerable in a directory that is no repository at all.
+    const streams = Boot.#streamsOf(seams);
+    const asked = Boot.#programFactOf(argv);
+    if (asked !== null) return Boot.#answerProgramFact(asked, streams);
     // The ONE word table and the ONE writer every seam below reports through: the out-of-tree
     // sink is wired HERE because `env/` reports the fact and spells no sentence. A path that
     // leaves the repository is warned about ONCE per invocation — several readers normalize the
     // same argv value (the identity gate, then the frame), and one input is one warning.
     const clock = new Clock();
-    const stderr = seams.io?.stderr ?? ((text: string) => process.stderr.write(text));
+    const stderr = streams.stderr;
     const words = new Words({ clock });
     const warned = new Set<string>();
     const env = new Env({
@@ -239,6 +267,62 @@ export class Boot {
       ...(seams.io === undefined ? {} : { io: seams.io }),
     });
     return cli.run(argv);
+  }
+
+  /** The two writers this invocation answers through — the injected pair when a harness
+   *  substitutes it, the process's own streams otherwise. */
+  static #streamsOf(seams: BootSeams): TextStreams {
+    return {
+      stdout: seams.io?.stdout ?? ((text: string) => process.stdout.write(text)),
+      stderr: seams.io?.stderr ?? ((text: string) => process.stderr.write(text)),
+    };
+  }
+
+  /** The program-fact question one argv asks, or null when it asks the run faces instead.
+   *
+   *  The ORDER is the judgment, not an implementation detail: ① a LEADING help flag asks the
+   *  program's help whatever trails it; ② the version flag asks the version wherever it
+   *  stands before the operand separator; ③ the bare `help` word asks the program's help; ④ no
+   *  word at all asks "what does this CLI do" and gets the same help on the misuse stream;
+   *  anything else — a command word followed by `help` or by the help flag, a version flag
+   *  behind the operand separator — asks a NODE or an operand, and only the parse face can
+   *  answer it. Every spelling is read off `ARGV_CHANNEL`, so no flag literal lives in this
+   *  file. */
+  static #programFactOf(argv: readonly string[]): ProgramFact | null {
+    const leading = argv[0];
+    if (leading !== undefined && Boot.#isDeclaredFlag(ARGV_CHANNEL.help, leading)) {
+      return { kind: "program-help" };
+    }
+    for (const word of argv) {
+      if (word === ARGV_SEPARATOR) break;
+      if (Boot.#isDeclaredFlag(ARGV_CHANNEL.version, word)) return { kind: "version" };
+    }
+    if (leading !== undefined && argv.length === 1 && leading === HELP_WORD) {
+      return { kind: "program-help" };
+    }
+    return argv.length === 0 ? { kind: "no-args" } : null;
+  }
+
+  /** Whether one word is a declared row's flag or its complement alias. */
+  static #isDeclaredFlag(row: ChannelArgRow, word: string): boolean {
+    return word === row.flag || word === row.alias;
+  }
+
+  /** One program-fact answer: the bytes on their own stream and the code the declared table
+   *  gives them (`0` for an answer, `2` for "no question was asked"). */
+  static #answerProgramFact(asked: ProgramFact, streams: TextStreams): number {
+    switch (asked.kind) {
+      case "version":
+        // The manifest's value plus one newline, undecorated — the bytes a script reads.
+        streams.stdout(`${new VersionSource().current()}\n`);
+        return 0;
+      case "program-help":
+        streams.stdout(new CommandTreeBuilder().programHelpText());
+        return 0;
+      case "no-args":
+        streams.stderr(new CommandTreeBuilder().programHelpText());
+        return 2;
+    }
   }
 
   /** The phase graph of one workspace key: the ledger, the line walk, the frontier, the gate

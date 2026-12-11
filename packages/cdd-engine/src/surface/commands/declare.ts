@@ -144,6 +144,14 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     scope: "program",
     help: "show this help",
   },
+  version: {
+    flag: "--version",
+    alias: "-V",
+    type: "bool",
+    values: [],
+    scope: "program",
+    help: "show the package version",
+  },
   detail: {
     flag: "--detail",
     type: "enum",

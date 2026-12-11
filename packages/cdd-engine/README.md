@@ -35,7 +35,7 @@ Global option: `--dry-run` — preview the next dispatch step and the artifacts 
 | `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | Render the entry document's progress board (charter/phase-spec/single-spec/plan/wave/branch; pure read, zero enforcement) |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | Install or update the kairos plugin set for a harness (repo-independent, streams inherited) |
 
-Use `cdd <command> --help` for a command's full option list (for example `cdd review --tasks` / `--spec` / `--plan` / `--cutover`).
+Use `cdd <command> --help` for a command's full option list (for example `cdd review --tasks` / `--spec` / `--plan` / `--cutover`). `cdd --version` prints the version of the installed engine — like `cdd --help`, it answers before any command runs, in any directory, including one that is not a repository.
 
 ### Review criteria
 

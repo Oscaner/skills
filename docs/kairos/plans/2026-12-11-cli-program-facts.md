@@ -12,7 +12,7 @@ base: develop
 - **声明驱动。** 拼写、别名、成员表全部读 `packages/cdd-engine/src/surface/commands/declare.ts#ARGV_CHANNEL`；`bin.ts` 不新增任何 flag 字面量（`rg -n -- '--version' packages/cdd-engine/src/bin.ts` 零命中是本计划的读数，规格根因三禁的正是第二种拼写）。
 - **版本单源。** 运行时读 `packages/cdd-engine/package.json#version`，一次相对解析：从落点文件上溯三层到包根（`commands` → `surface` → `src` → 包根）。`packages/cdd-engine/tsconfig.build.json` 的 `rootDir: src` · `outDir: dist` 使 `dist` 镜像 `src` 的树，故同一条解析在两棵树上各答其包根；`packages/cdd-engine/src` 下该版本串零出现；读失败走 entry 既有 catch —— `cdd: <msg>` 到 stderr、exit 1、消息点名读不到的路径（规格 D2）。
 - **退出码表只加一行。** `packages/cdd-engine/src/surface/index.ts#Cli#normalizeExit` 补 `commander.version → 0`；其余分支与既有语义（`0 help · 2 usage · 1 failure`）一律不动（规格 D7）。
-- **无参数的路由面不变。** 流（stderr）· 退出码（2）· 派生来源（`program.helpInformation()`）仓内不变；帮助块的内容随 D7（Options 区 `-V, --version` 行）与 D8（afterAll 成员派生）变化（规格 D5，按评审轮 1 裁定 1 改写后的面）。
+- **无参数的路由面不变。** 流（stderr）· 退出码（2）· 派生来源（parse 面所走的那一次组装，D6）仓内不变；帮助块的内容随 D7（Options 区 `-V, --version` 行）与 D8（afterAll 成员派生）变化（规格 D5，按评审轮 1 裁定 1 改写后的面）。
 - **帮助字节零第二份。** 短路只造纯声明的 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder`，打它的 `programHelpText()` 整块（捕获的 `outputHelp()`，parse 面的同一次组装 —— `helpInformation()` 裸值少 423 字节）；不写第二份帮助文本（规格 D6）。afterAll 的 program-flags 行改为从 `ARGV_CHANNEL` 的 `scope: "program"` 行集派生成员，手写成员表删除（规格 D8）。
 - **零模块级裸函数**（`pnpm run check:no-bare-functions`）：短路面落在 `Boot` 的成员上，版本读落在一个类上，不写成模块级 `function`。
 - **消费面与发布面。** `packages/cdd-engine/README.md` 只加一句读者可观察的事实（`cdd --version`），零引擎内部名；changeset 只发 `@oscaner-skills/cdd-engine`，判 `minor`（D74：消费者可见字节新增）。kairos 零改动。
@@ -181,3 +181,4 @@ README 的 `cdd --version` 一句（唯一新增的消费者可见文字）；`.
 | v0.2 | 2026-12-11 | 计划评审轮 1 修复：`VersionSource` 的相对解析按实际落点改为上溯三层（`commands` → `surface` → `src` → 包根），Constraints 的层级括注改写为对落点的陈述并补一条层级读数；三任务的规格锚补齐 —— Task 1 加 D9 · C1 · C2 · C3，Task 2 加 D6 · D9 · A9 · C2 · C3 · C5（D4 锚上的「裁定」编号改为指向规格侧的 `--` 边界格，避开与本轮裁定 2 的歧义），Task 3 加 A6 · C4；D10 · D12 不挂锚的理由写进 Constraints | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-11 | 回填 Task 2 的帮助面（波 2 review 发现 1）：帮助块经 `CommandTreeBuilder#programHelpText()` 交出，是 `outputHelp()` 的整块捕获而非 `helpInformation()` 裸值；Objective · Steps · Consumes-D6 与 Constraints 同批改口 | [human] · Claude Opus 5 |
 | v0.4 | 2026-12-11 | 依 plan 重评轮 3 的两个 blocker 与两个 warn 分配处置：追加 Task 4 承载 `CommandTreeBuilder#programHelpText()` 的所有者收束（结构面 · 编排者写权 · `DependsOn: 2`）；Constraints 的路由面衍射来源由 fix 轮改指 D6 的组装；Task 1 的两处冻结块差异（`.version()` 的参数个数 · rg 读数的行数预测）记入相位记录 | [human] · Claude Opus 5 |
+| v0.5 | 2026-12-11 | 落 v0.4 预告的那次就地改：Constraints「无参数的路由面不变」的派生来源由 `program.helpInformation()` 改指 D6 的组装（parse 面所走的那一次组装），与「帮助字节零第二份」一条及规格 D5 同源；冻结块一字节未动 | [human] · Claude Opus 5 |

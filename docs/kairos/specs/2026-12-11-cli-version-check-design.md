@@ -12,11 +12,11 @@ issues: 'none（用户直述请求，无 issue）'
 **条件：** 读 `cdd --version` 的人必须能当场知道**自己是不是最新的引擎**，而且这条能力不能改变脚本读到的字节、不能拖慢脚本、不能在断网时拦住版本打印。今天两个都不成立：
 
 - `cdd --version` 只答本地版本 —— 要知道最新版，读者得自己再去敲 `npm view`；
-- 引擎今天**零网络面**（唯一的对外口子是 `ChildRunner` 子进程），所以「问一次 registry」是一条新增的能力，不是既有能力的开关。
+- 引擎**自己**今天**零 HTTP 面**（命令面没有自己的网络请求面）：两个子进程 seam 是 `packages/cdd-engine/src/env/process/child-runner.ts#ChildRunner`（派发面）与 `packages/cdd-engine/src/env/provision/init.ts#StepRunner`（`cdd init` 的安装步骤，经 `packages/cdd-engine/src/env/provision/plugins.ts#PLUGINS` 驱动 `claude plugin marketplace add` / `pi install` 而出网）—— 两条外连都由子进程里的别人代做，都不在版本打印那条路上，所以「问一次 registry」对那条路是一条新增的能力，不是既有能力的开关。
 
-**为什么「不阻断」必须是结构性的，而不是许愿：** 本机实测一次 `GET registry.npmjs.org/@oscaner-skills%2fcdd-engine/latest` 用 **0.56–0.60 s**；而黑洞网络下没有响应，代价是 TCP 连接超时量级（数十秒）。所以「先检查、再打印」或不设界的同步检查，在任何一本机上都会把一次 7 字节的回答变成一次可感知的等待，在断网机器上则变成一次挂起 —— 这正是本规格要挡的失败。
+**为什么「不阻断」必须是结构性的，而不是许愿：** 一次 `GET registry.npmjs.org/@oscaner-skills%2fcdd-engine/latest` 在本机的一次读数是 **0.56–0.60 s**（本机一次读数，不作判据：臂不许打真网，轮内无法复现）；而黑洞网络下没有响应，代价是 TCP 连接超时量级（数十秒）。所以「先检查、再打印」或不设界的等待，在任何一本机上都会把一次 7 字节的回答变成一次可感知的等待，在断网机器上则变成一次挂起 —— 这正是本规格要挡的失败。
 
-**上一期规格的账要收窄。** `docs/kairos/specs/2026-12-11-cli-program-facts-design.md` 的 D4 把短路面写成「零 I/O」；本规格在该短路面里加一次**有界、被人闸门住**的外连，所以那句话按 D11 收窄，而不是被删掉。
+**上一期规格的账要收窄。** `docs/kairos/specs/2026-12-11-cli-program-facts-design.md` 的 D4 把短路面写成「落在 `Boot#main` 的**第一句**（构造 clock/env 之前）」，D6 写这条短路「零 `Env` 依赖」；本规格在该短路面里加一次**有界、被人闸门住**的外连，所以那两句按**本规格 D11** 收窄，而不是被删掉。
 
 ## Design decisions
 
@@ -24,23 +24,23 @@ issues: 'none（用户直述请求，无 issue）'
 
 **D2 · 提示写在哪个流。** stdout 永远是**裸版本号 + 一个换行**（今天 `4.36.0\n`，七个字节，一个不变）。「有更新的版本」这一行只进 **stderr**。判据是「谁能读它」：版本号是机器的接口（`cut` · `sort -V` · 脚本取值），提示是人的接口。两者分流，任何既有脚本的行为零变化。
 
-**D3 · 时序：先打印，后检查。** 版本字节在检查**开始之前**就已经写到 stdout。挂住的检查、抛错的探针、任何失败都不能够扣住版本号 —— 这是「不阻断正常打印」的最强形态：用户看到的那七个字节从不等待网络。
+**D3 · 时序：先打印，后检查。** 版本字节在检查**开始之前**就已经写到 stdout。挂住的检查、没答到的探针、任何失败都不能够扣住版本号 —— 这是「不阻断正常打印」的最强形态：用户看到的那七个字节从不等待网络。
 
 **D4 · 两格闸门。** 检查只在**两格同时成立**时发起：stderr **是终端**（有人在这里看），且环境变量 `CDD_NO_UPDATE_CHECK` **未设或不为 `1`**。TTY 判的是「有没有人看」，开关判的是「允不允许外连」—— 两件不同的事。脚本、管道、CI（stderr 非终端）走今天那条纯快路径：零外连、零延迟、零新字节。
 
-**D5 · 有界等待，不缓存。** 一次同步检查，硬上界 **1.5 s**（实测成功路径的 2.5 倍）。超时不重试、不留缓存、不影响任何后续调用。缓存是 v2 的候选，不在本规格。
+**D5 · 有界等待，不缓存。** 一次 · 不延后 · 不缓存 · 有界的检查：**无论网络形态，等待上限 1.5 s**（`updateBudgetMs` 的缺省值，见 A4），这是一条无条件的硬上界，不依赖任何本机读数成立。超时不重试、不留缓存、不影响任何后续调用。缓存是 v2 的候选，不在本规格。
 
-**D6 · 比较的语义。** 只在 **npm 的 `latest` 严格晚于本地版本**（线性 semver 比较）时提示。相等、本地更新（develop 上未发布的版本）、预发布、本地版本不可解析 —— 全部沉默。
+**D6 · 比较的语义。** 只在 **npm 的 `latest` 严格晚于本地版本**时提示，判据是**窄比较，不是版本解析器**：两侧都是三段全数字 `x.y.z` 时才逐段按数值比较，`latest` 每一段都不小于本地且至少一段严格大于即「严格晚于」；任一侧带预发布后缀（`-beta.1`）或 build metadata（`+sha`）→ **沉默**；本地版本不可解析（同一窄规则判它不是一个三段全数字的串）→ 沉默。于是相等、本地更新（develop 上未发布的版本）、预发布、本地不可解析四格全部沉默。这段比较手写，不引 semver 依赖 —— 本仓没有版本解析依赖，一条提示不值一个新依赖，窄规则同时是总函数。
 
-**D7 · 失败面：沉默，且退出码恒 0。** 超时 · 连接错误 · 非 200 · JSON 坏 · 缺字段 —— 一律**什么也不多打**。`--version` 的退出码答的是「问到了没有」，不是「该不该升级」，所以它永远是 0。
+**D7 · 失败面：沉默，且退出码恒 0。** 超时 · 连接错误 · 非 200 · JSON 坏 · 缺字段 · `latest` 字段在场但不可解析 —— 一律**什么也不多打**。`--version` 的退出码答的是「问到了没有」，不是「该不该升级」，所以它永远是 0。
 
 **D8 · 只比引擎自己。** 比对对象是 `@oscaner-skills/cdd-engine` 的 npm `latest`；kairos 的版本归各 harness 自己管（插件装在哪、harness 怎么认版本，是另一件事）。发布面的锁步纪律不是 CLI 事实。
 
 **D9 · 端点。** 直连 `https://registry.npmjs.org/@oscaner-skills%2fcdd-engine/latest`。v1 不读用户 `.npmrc`、不继承 pnpm/npm 的 registry 配置 —— 读它是另一件事（配置优先级、镜像、缓存策略），而且会让同一条命令在不同机器上答不同答案。镜像用户在提示上得到沉默，那是 D7 的失败面，不是缺陷。
 
-**D10 · 探针是注入 seam，测试零真实网络。** 检查经由一个可注入的探针（形制对齐既有的 `HostProbe`）驱动，判据与臂在 A4/A5 逐条给出；任何一条臂都不许打真网。
+**D10 · 探针是注入的异步 seam，测试零真实网络。** 探针是一个注入的能力 `VersionProbe = (request) => Promise<VersionVerdict>`：**永不 reject**，失败经判别值携带，与既有的 `packages/cdd-engine/src/env/process/child-runner.ts#ChildOutcome` 同款 fail-open 形制（两条失败路径会让 race 的预算与 promise 的拒绝分成两套，而 A4 要钉的正是那一格）。`VersionVerdict` 是闭值：`{ kind: "answer", version: string }`（答到了一个字符串，它可能不是一个可解析的版本）· `{ kind: "unanswered" }`（没答到）。「永不回答」由一条返回永不 resolve 的 promise 的替身表达；**预算归 checker 持有**，即 `updateBudgetMs`（缺省 1.5 s），由 checker 与探针 race —— `Boot#main` 本就是 async，不冲突。判据与臂在 A4/A5 逐条给出；任何一条臂都不许打真网。
 
-**D11 · 外连面的记账。** 上一期 D4 的「零 I/O」收窄为：**零仓库 I/O**不变（不构造 `Env`、不读工作树、不认 git），**新增一次有界且被人闸门住的外连**（D4 的两格 + D5 的 1.5 s）。这条收窄写进本期规格，上一期的 D4 文句不回改 —— 它是那期交付时的判据，本规格是它的后续。
+**D11 · 外连面的记账。** 上一期 D4 的「落在 `Boot#main` 的第一句（构造 clock/env 之前）」与 D6 的「零 `Env` 依赖」收窄为：**零仓库 I/O**不变（不构造 `Env`、不读工作树、不认 git），**新增一次有界且被人闸门住的外连**（D4 的两格 + D5 的 1.5 s）。这条收窄写进本期规格，上一期那两句文句不回改 —— 它们是那期交付时的判据，本规格是它们的后续。
 
 **D12 · 发布与文档面。** `@oscaner-skills/cdd-engine` 判 `minor`（D74：消费者可见字节新增，方法论契约不变）。`packages/cdd-engine/README.md` 在 `cdd --version` 那一句旁补一句：提示进 stderr、可用 `CDD_NO_UPDATE_CHECK=1` 关掉。
 
@@ -48,17 +48,17 @@ issues: 'none（用户直述请求，无 issue）'
 
 ## Acceptance
 
-**测试 seam 先定名：** 主 seam 是 boot 级 —— `packages/cdd-engine/src/__tests__/` 里经 `bin.ts` 导出的 `main(argv, seams)` 调用、以既有 capture helper 读两个流的字节，探针经 `seams` 注入；终端判定经 seam 注入（`isTTY` 的替身），环境变量经 `seams.hostEnv`。臂不读真网、不依赖本机 registry 可达性。
+**测试 seam 先定名：** 主 seam 是 boot 级 —— `packages/cdd-engine/src/__tests__/` 里经 `packages/cdd-engine/src/bin.ts` 导出的 `main(argv, seams)` 调用，以各测试文件内的 capture 类读两个流的字节（boot 面是 `packages/cdd-engine/src/__tests__/program-facts.test.ts#Answer`，parse 面是 `packages/cdd-engine/src/surface/commands/__tests__/program-facts-declaration.test.ts#Captured`；没有共享 helper 模块，也不为一条臂新造一个）。`BootSeams` 上点名四个新单元：`registry?: VersionProbe`（D10 的探针）· `stderrIsTTY?: boolean`（缺省 `process.stderr.isTTY === true`）· `localVersion?: string`（缺省经 `packages/cdd-engine/src/surface/commands/version-source.ts#VersionSource` 读）· `updateBudgetMs?: number`（缺省 `1500`）。`TextStreams` 不动：TTY 是**流宿主**的性质而不是 writer 的性质，塞进 `TextStreams` 会让每个既有 capture 替身都得补一格。环境变量经既有的 `seams.hostEnv` 注入。臂不读真网、不依赖本机 registry 可达性。
 
 | # | 验收 | seam |
 |---|---|---|
-| A1 | **非终端零外连**：stderr 非 TTY 时，`main(["--version"])` 的 stdout 仍是那七个字节、stderr 为空，**注入的探针从未被调用** | boot 级 `main` + 探针替身 |
-| A2 | **终端且有更新**：TTY + 探针答「新版本」时，stdout 一个字节不变，stderr 恰一行且含新版号 | 同上 |
-| A3 | **无声的三种情形**：相等 · 本地更新 · 本地版本不可解析 —— stderr 皆空、退出 0 | 同上 |
-| A4 | **有界**：探针永不回答时，`main(["--version"])` 在预算内返回（臂用可注入的短预算，不睡 1.5 s），stderr 空、退出 0，且版本字节已先写出 | 同上（预算可注入） |
-| A5 | **失败矩阵**：连接错误 · 非 200 · JSON 坏 · 缺字段 —— 各一条臂，stderr 空、退出 0 | 同上 |
-| A6 | **开关生效**：TTY + `CDD_NO_UPDATE_CHECK=1` 时探针从未被调用 | 同上（`hostEnv` 注入） |
-| A7 | **上一期的字节契约不破**：既有的 `--version` 臂（stdout == `package.json#version` + 换行）全绿 | 既有臂 |
+| A1 | **非终端零外连**：stderr 非 TTY 时，`main(["--version"])` 的 stdout 仍是那七个字节、stderr 为空，**注入的探针从未被调用** | `stderrIsTTY: false` + 探针替身 |
+| A2 | **终端且有更新**：TTY + 探针答「新版本」时，stdout 一个字节不变，stderr 恰一行且含新版号 | `stderrIsTTY: true` + 探针答新版 |
+| A3 | **无声的四格**（D6 的每一格各一条臂）：相等 · 本地更新 · 预发布 · 本地版本不可解析 —— stderr 皆空、退出 0 | `stderrIsTTY: true` + 探针；后三格另注入 `localVersion` |
+| A4 | **有界**：探针永不回答时，`main(["--version"])` 在预算内返回（臂注入小的 `updateBudgetMs`，不睡 1.5 s），stderr 空、退出 0，且版本字节已先写出 | `stderrIsTTY: true` + 永不 resolve 的探针 + `updateBudgetMs` |
+| A5 | **失败矩阵**：连接错误 · 非 200 · JSON 坏 · 缺字段 · `latest` 不可解析 —— 各一条臂，stderr 空、退出 0 | `stderrIsTTY: true` + 各自的探针判别值 |
+| A6 | **开关生效**：TTY + `CDD_NO_UPDATE_CHECK=1` 时探针从未被调用 | `stderrIsTTY: true` + `hostEnv` 注入开关 |
+| A7 | **上一期的字节契约不破**：既有 boot 面臂（`packages/cdd-engine/src/__tests__/program-facts.test.ts`，经 `Answer.run` → `main(argv, { io })`，断言 stdout 是 `package.json#version` + 换行、`stderr === ""`）全绿，该臂随之注入探针替身与 `stderrIsTTY: false`（不注入则它在一台 TTY 本机上走默认闸门、打真网，而 CI 里 stderr 非终端仍绿 —— 缺陷只在开发机现形）；parse 面臂（`packages/cdd-engine/src/surface/commands/__tests__/program-facts-declaration.test.ts`，经 `Captured.cli.run`）不走本变更那条路，不动 | 既有臂 + 探针替身 + `stderrIsTTY: false` |
 | A8 | `pnpm run validate` 退出 0 | 仓库既有门禁链 |
 
 ## Rejected approaches
@@ -79,7 +79,7 @@ issues: 'none（用户直述请求，无 issue）'
 - **版本字节单一契约**：stdout 那七个字节的形状由上一期的臂钉住，本期的任何改动不得触碰它；提示只走 stderr。
 - **退出码不变**：`--version` 恒 0；检查的任何失败路径都不许影响它。
 - **零外连默认面**：脚本、管道、CI 的调用路径上探针一次都不被调用（A1 钉住它）；`CDD_NO_UPDATE_CHECK=1` 是「绝不外连」的唯一开关。
-- **零模块级裸函数**（`pnpm run check:no-bare-functions`）：检查落在一个类或既有类的成员上，探针是一个注入的接口实现。
+- **零模块级裸函数**（`pnpm run check:no-bare-functions`）：检查落在一个类或既有类的成员上，探针是一个注入的函值实现。
 - **测试零真实网络**：所有臂注入探针，不依赖 registry 可达性，不睡真实超时。
 - **消费者面纯度**：`packages/cdd-engine/README.md` 只加读者能观察到的两句（提示进 stderr · 开关名），零引擎内部名。
 
@@ -87,4 +87,5 @@ issues: 'none（用户直述请求，无 issue）'
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.1 | 2026-12-11 | 设计会话收敛：只有显式 `--version` 且 stderr 是终端、且未设 `CDD_NO_UPDATE_CHECK` 时才向 npmjs 问一次 latest，1.5 s 有界，提示只进 stderr，退出码恒 0，失败一律沉默；上一期 D4 的「零 I/O」按 D11 收窄为「零仓库 I/O + 一次被闸门住的外连」 | [human] · Claude Opus 5 |
+| v0.1 | 2026-12-11 | 设计会话收敛：只有显式 `--version` 且 stderr 是终端、且未设 `CDD_NO_UPDATE_CHECK` 时才向 npmjs 问一次 latest，1.5 s 有界，提示只进 stderr，退出码恒 0，失败一律沉默；上一期 D4 的「落在 `Boot#main` 的第一句（构造 clock/env 之前）」与 D6 的「零 `Env` 依赖」按本规格 D11 收窄为「零仓库 I/O + 一次被闸门住的外连」 | [human] · Claude Opus 5 |
+| v0.2 | 2026-12-11 | 评审轮 1 修复（2 blocker / 5 warn 全部按裁定采纳）：探针改写为注入的异步能力 `VersionProbe = (request) => Promise<VersionVerdict>`（闭值判别 `answer` / `unanswered` · 永不 reject · 预算归 checker 持有并 race），D5 的「同步」改为「一次 · 不延后 · 不缓存 · 有界」；`BootSeams` 点名四个新单元 `registry` · `stderrIsTTY` · `localVersion` · `updateBudgetMs`，`TextStreams` 不动；Background 的「零网络面」改为「命令面零网络面」并点名两个子进程 seam（`ChildRunner` 派发 · `StepRunner` 出网）；0.56–0.60 s 标为本机一次读数、不作判据，D5 的 1.5 s 改为无条件上界；D6 写死窄比较（三段全数字才比 · 预发布与 build metadata 沉默 · 不引 semver），`latest` 不可解析并入 D7 失败面；A3 静默集改为 D6 的四格，A5 补 `latest` 不可解析臂，A7 与 seam 段落点名既有臂与 capture 类的路径；上一期被引文句改指其 D4「落在 `Boot#main` 的第一句」与 D6「零 `Env` 依赖」，「D11」写明是「本规格 D11」 | [human] · Claude Opus 5 |

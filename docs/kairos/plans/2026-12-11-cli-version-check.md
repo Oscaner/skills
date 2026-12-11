@@ -11,7 +11,7 @@ base: develop
 - **字节契约只有派生式。** stdout 永远是 `packages/cdd-engine/package.json#version` 的值 + 一个换行；提示只进 stderr。任何臂不许用固定字节数当期望值（规格 D2 · A7）。
 - **先写后查。** 版本字节在检查开始前已写出；检查的任何路径（挂住 · 抛错 · 落败）都不许扣住它、不许改退出码（规格 D3 · D7）。
 - **两格闸门。** 只有 stderr 是终端且 `CDD_NO_UPDATE_CHECK` 未设或不为 `1` 时才发起检查；缺省值 `process.stderr.isTTY === true` 与 `process.env` 是生产路径，必须有臂钉住（规格 D4 · A10）。
-- **两层、各一个所有者。** 传输层只报「拿到了什么原生回答」（`TransportAnswer` 闭值，永不 reject）；判读层是失败映射的唯一所有者（非 200 · JSON 坏 · 缺 `latest` · `latest` 不可解析 · 没拿到回应 → 沉默）。预算 `updateBudgetMs`（缺省 1500）在组合根处闭包给真传输，checker 的 race 是最终兜底（规格 D7 · D10）。
+- **两层、各一个所有者。** 传输层只报「拿到了什么原生回答」（`TransportAnswer` 闭值，永不 reject）；判读层是失败映射的唯一所有者（非 200 · JSON 坏 · 缺 `version` · `version` 不可解析 · 没拿到回应 → 沉默）。预算 `updateBudgetMs`（缺省 1500）在组合根处闭包给真传输，checker 的 race 是最终兜底（规格 D7 · D10）。
 - **窄比较，不引依赖。** 两侧都是三段全数字 `x.y.z` 才比较；任一侧带预发布或 build metadata → 沉默；本地不可解析 → 沉默。不引入版本解析依赖（规格 D6）。
 - **零外连默认面。** 任何臂都不实例化真传输（真网在测试里零调用），不睡真实超时；`registry` seam 一律替换（规格 D10 · Constraints）。
 - **零模块级裸函数**（`pnpm run check:no-bare-functions`）：判读落在一个类上，传输是注入的函值，不写成模块级 `function`。
@@ -132,3 +132,4 @@ README 的两句（唯一新增的消费者可见文字）；`.changeset/version
 | v0.1 | 2026-12-11 | 依规格 v0.4 起草：三任务三波 —— 传输层与判读层 + 四 seam + 先写后查接线 → 九条臂（A1–A7 · A9 · A10）→ README 两句与 changeset | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-11 | 计划轮 1 修复（2 blocker / 2 warn 全部采纳）：Task 2 的臂集补 A11（开关只认 `1`：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` 时探针仍被调用、stderr 恰一行），臂集因此满十条；A3 的无声集按规格改为七格（两侧预发布 · 两侧 build metadata · 本地不可解析，本地侧三格另断言 stdout 恰是注入串）；`program-facts.test.ts` 的注入从 Task 2 移入 Task 1 的 `Files`，既有 boot 面臂与版本分支同波注入探针替身与 `stderrIsTTY: false`；Task 1 写死 `#answerProgramFact(asked, streams, resolved)` 的签名与唯一调用点、真传输在 `Boot.main` 的版本分支内按次闭包构造（abort 界与 checker 预算同读一个 `updateBudgetMs`），并把两界同值写进验收；Task 3 的两条 checkable 换成能报出自己所指违规的读数（新增句原文 · changeset 的 `minor` 行），不再用今天已经为真的 `stderr` 计数与提交后才成立的索引查询；v0.1 行的臂计数改为它当时的那九条 | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-11 | 计划轮 2 修复（1 warn 采纳）：Task 2 补「每格的环境由文档给定」—— A1–A5 与 A9 各注入 `hostEnv: {}`（A3 的 `localVersion` 格同此）、A6 注入 `CDD_NO_UPDATE_CHECK: "1"`、A11 注入 `"0"`，A10 是唯一不注入 `stderrIsTTY` 与 `hostEnv` 的格（臂内布置宿主并在 `finally` 复原）；`Objective` · `Produces` 逐格与骨架步各落这一行约定，反读补「删掉某格的 `hostEnv: {}` 后在导出该开关的宿主上红」 | [human] · Claude Opus 5 |
+| v0.4 | 2026-12-11 | 随规格 v0.6 回填：端点是版本的清单（顶层 `version`），A3 · A5 与 Task 2 的探针替身与判据里的 `latest` 字段名改 `version`；D6 的比较语义按「第一处不同的一段决定」 | [human] · Claude Opus 5 |

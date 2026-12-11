@@ -37,7 +37,7 @@ npm install @oscaner-skills/cdd-engine
 | `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | 渲染入口文档的进度板（charter/phase-spec/single-spec/plan/wave/branch；纯读、零执法） |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | 为指定 harness 安装或更新 kairos 插件集（与 repo 无关，三流继承） |
 
-用 `cdd <command> --help` 查看某命令的完整选项列表（例如 `cdd review --tasks` / `--spec` / `--plan` / `--cutover`）。
+用 `cdd <command> --help` 查看某命令的完整选项列表（例如 `cdd review --tasks` / `--spec` / `--plan` / `--cutover`）。`cdd --version` 打印已安装引擎的版本——与 `cdd --help` 一样，它在任何命令运行之前作答，在任何目录下都成立，包括不是仓库的目录。在终端里，若发布了更新的版本，它还会在版本行之后往 stderr 打一行，点名那个版本。设 `CDD_NO_UPDATE_CHECK=1` 可关掉这条提示。
 
 ### 评审判据
 

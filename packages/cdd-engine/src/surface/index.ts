@@ -91,6 +91,12 @@ import type { UsageInput, UsageReport } from "./render/usage.ts";
 import { UsageFace } from "./render/usage.ts";
 import { Words } from "./words/words.ts";
 
+export {
+  type TransportAnswer,
+  VersionCheck,
+  type VersionProbe,
+  type VersionVerdict,
+} from "./commands/version-check.ts";
 export { VersionSource } from "./commands/version-source.ts";
 export {
   type BoardDisplay,

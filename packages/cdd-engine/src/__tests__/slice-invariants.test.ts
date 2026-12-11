@@ -532,10 +532,16 @@ const unbalanced = (registration: Registration): readonly string[] => {
 };
 
 /** The command folder's modules that are NOT shells: the declaration table every shell reads,
- *  the projection that joins it, and the manifest reader the projection's version face reads.
- *  Every name here is a module a shell reads, never a verb; the roster is stated once, and a
- *  fourth non-shell module is a row this list gains rather than a rule the arm relaxes. */
-const NON_SHELL_MODULES: readonly string[] = ["declare.ts", "projection.ts", "version-source.ts"];
+ *  the projection that joins it, and the two readers the version face owns — the manifest read
+ *  and the update check behind the version bytes. Every name here is a module a shell reads,
+ *  never a verb; the roster is stated once, and a further non-shell module is a row this list
+ *  gains rather than a rule the arm relaxes. */
+const NON_SHELL_MODULES: readonly string[] = [
+  "declare.ts",
+  "projection.ts",
+  "version-check.ts",
+  "version-source.ts",
+];
 
 /** The shells on disk — one file per command verb. */
 const shellFiles = (): readonly string[] =>

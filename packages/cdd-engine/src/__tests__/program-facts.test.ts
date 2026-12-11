@@ -54,9 +54,16 @@ class Answer {
     };
   }
 
-  /** Run one argv through the exported entry — the boot-level face, seams substituted. */
+  /** Run one argv through the exported entry — the boot-level face, seams substituted.
+   *  The update hint's gate is closed and its transport is a substitute on EVERY boot arm:
+   *  a version arm must read the same bytes on a developer's terminal as it does in CI, and
+   *  a real transport would answer a registry rather than the bytes this class asserts. */
   async run(argv: readonly string[]): Promise<number> {
-    return main(argv, { io: this.streams });
+    return main(argv, {
+      io: this.streams,
+      stderrIsTTY: false,
+      registry: async () => ({ kind: "unanswered", reason: "connection" }),
+    });
   }
 
   /** Run one argv on the parse face directly — the execution path a caller reaching past

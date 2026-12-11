@@ -138,10 +138,46 @@ README 的 `cdd --version` 一句（唯一新增的消费者可见文字）；`.
 #### DependsOn
 2
 
+### Task 4: 帮助块的所有者收成一个
+
+#### Objective
+把帮助块的捕获收成 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder#programHelpText()` 一个所有者（`configureOutput` 捕获 + `outputHelp()` + join 的那一次组装），`Boot#programHelp` 与两个套件的本地 `programHelp()` 全部改读它 —— 三份独立捕获降为一。这是规格 D6 第二半（v0.3）要求成立的条件：短路面打印 parse 面所走的那一次组装，而该组装在树上只有一个所有者。
+
+#### Files
+- Modify: packages/cdd-engine/src/surface/commands/projection.ts
+- Modify: packages/cdd-engine/src/bin.ts
+- Modify: packages/cdd-engine/src/__tests__/program-facts.test.ts
+- Modify: packages/cdd-engine/src/surface/commands/__tests__/program-facts-declaration.test.ts
+
+#### Consumes
+- **规格锚**
+  - D6 的第二半（v0.3）—— 组装的唯一所有者，短路与 parse 两面读同一次组装
+  - A2 · A8 —— 两条臂随之收紧为等值断言
+- **前序交付**：Task 1 的 `CommandTreeBuilder` 改动（`.version()` 与 afterAll 派生）· Task 2 的 `Boot#programHelp` 捕获（三份副本由此存在）
+- **树上符号**（只读）：`packages/cdd-engine/src/bin.ts#Boot#programHelp`
+
+#### Produces
+`CommandTreeBuilder#programHelpText()` —— 一个所有者，答捕获的整块（含 `Examples:` 与 program-flags 行）；`Boot#programHelp` 与两个套件的本地捕获删除，四处全部改读它
+
+#### Steps
+- `projection.ts` 加 `programHelpText()`：`configureOutput` 捕获 + `outputHelp()` + join，答整块 — checkable: `rg -c 'programHelpText' packages/cdd-engine/src/surface/commands/projection.ts` 非零；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0
+- `Boot#programHelp` 改读 builder 的那个方法，本地捕获删除 — checkable: `rg -c 'configureOutput' packages/cdd-engine/src/bin.ts` 为 0
+- 两个套件删除本地 `programHelp()`，改读 `new CommandTreeBuilder().programHelpText()` — checkable: `rg -c 'configureOutput' packages/cdd-engine/src/__tests__/program-facts.test.ts packages/cdd-engine/src/surface/commands/__tests__/program-facts-declaration.test.ts` 各为 0
+- 臂收紧：A2 的短路面 stdout 与 `programHelpText()` 的返回值等值；故障注入（所有者答空串）红 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/program-facts.test.ts src/surface/commands/__tests__/program-facts-declaration.test.ts` 退出 0
+
+#### Acceptance
+- `pnpm -C packages/cdd-engine exec vitest run src/__tests__ src/surface/commands` 退出 0；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0。
+- 反读：`rg -n 'configureOutput' packages/cdd-engine/src -g '*.ts' -g '!**/surface/commands/projection.ts'` 零命中 —— 三份副本只剩所有者一份。
+- 两面等值的读数：`cdd --help` 与 parse 面帮助请求的 stdout 逐字节相同（A2 收紧后的臂承载它）。
+
+#### DependsOn
+2
+
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.3 | 2026-12-11 | 回填 Task 2 的帮助面（波 2 review 发现 1）：帮助块经 `CommandTreeBuilder#programHelpText()` 交出，是 `outputHelp()` 的整块捕获而非 `helpInformation()` 裸值；Objective · Steps · Consumes-D6 与 Constraints 同批改口 | [human] · Claude Opus 5 |
-| v0.2 | 2026-12-11 | 计划评审轮 1 修复：`VersionSource` 的相对解析按实际落点改为上溯三层（`commands` → `surface` → `src` → 包根），Constraints 的层级括注改写为对落点的陈述并补一条层级读数；三任务的规格锚补齐 —— Task 1 加 D9 · C1 · C2 · C3，Task 2 加 D6 · D9 · A9 · C2 · C3 · C5（D4 锚上的「裁定」编号改为指向规格侧的 `--` 边界格，避开与本轮裁定 2 的歧义），Task 3 加 A6 · C4；D10 · D12 不挂锚的理由写进 Constraints | [human] · Claude Opus 5 |
 | v0.1 | 2026-12-11 | 依规格 v0.1 起草：三任务三波 —— 声明面与投影（version 行 · VersionSource · 退出码行 · afterAll 派生）→ Boot 短路面（判序 + `--` 停止 + 无参数路由）→ README 与 changeset | [human] · Claude Opus 5 |
+| v0.2 | 2026-12-11 | 计划评审轮 1 修复：`VersionSource` 的相对解析按实际落点改为上溯三层（`commands` → `surface` → `src` → 包根），Constraints 的层级括注改写为对落点的陈述并补一条层级读数；三任务的规格锚补齐 —— Task 1 加 D9 · C1 · C2 · C3，Task 2 加 D6 · D9 · A9 · C2 · C3 · C5（D4 锚上的「裁定」编号改为指向规格侧的 `--` 边界格，避开与本轮裁定 2 的歧义），Task 3 加 A6 · C4；D10 · D12 不挂锚的理由写进 Constraints | [human] · Claude Opus 5 |
+| v0.3 | 2026-12-11 | 回填 Task 2 的帮助面（波 2 review 发现 1）：帮助块经 `CommandTreeBuilder#programHelpText()` 交出，是 `outputHelp()` 的整块捕获而非 `helpInformation()` 裸值；Objective · Steps · Consumes-D6 与 Constraints 同批改口 | [human] · Claude Opus 5 |
+| v0.4 | 2026-12-11 | 依 plan 重评轮 3 的两个 blocker 与两个 warn 分配处置：追加 Task 4 承载 `CommandTreeBuilder#programHelpText()` 的所有者收束（结构面 · 编排者写权 · `DependsOn: 2`）；Constraints 的路由面衍射来源由 fix 轮改指 D6 的组装；Task 1 的两处冻结块差异（`.version()` 的参数个数 · rg 读数的行数预测）记入相位记录 | [human] · Claude Opus 5 |

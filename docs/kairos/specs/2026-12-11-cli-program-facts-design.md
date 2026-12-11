@@ -98,7 +98,7 @@ issues: 'none（用户直述请求，无 issue）'
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.4 | 2026-12-11 | 评审轮 2 修复（5 条 warn 全部采纳）：D6 拆成可核的一半（两面字节相等，`helpInformation()` 裸值少 423 字节）与要求成立的一半（组装的所有者 `CommandTreeBuilder#programHelpText()` 是本次改动必须满足的条件，落地前三份捕获各自为政）；D2 的根据改到实际载体 `VersionSource`，删去 `src/bin.ts` / `dist/bin.js` 那半句；D8 删去未定义的「措辞改为条件句」，只保留成员派生且前缀逐字节不变；A8 的 seam 单元格改为声明面套件；背景段加时间锚、改为改动前的读数 | [human] · Claude Opus 5 |
-| v0.3 | 2026-12-11 | **D6 回填**（波 2 review 的文档面发现）：帮助块是 `outputHelp()` 的整块捕获，由 `CommandTreeBuilder#programHelpText()` 一个所有者交出 —— `helpInformation()` 的裸返回值少 423 字节（`Examples:` 与 program-flags 行），短路面的帮助块会与 parse 面分叉。D4/D5 的 `helpInformation()` 提法同批改指 D6 的组装；实现波 2 的代码是对的，错的只是文字 | [human] · Claude Opus 5 |
-| v0.2 | 2026-12-11 | 评审轮 1 修复：D5 的不变量改写到路由面（流 · 退出码 · 派生来源），帮助块内容明示随 D7/D8 变化；D1 与判序补 `--` 扫描边界并加 A9；D9 的版本痕迹指向 Options 区的 `-V, --version` 行而非帮助首行；Acceptance 补 A7（parse 面版本退出码）与 A8（afterAll 成员派生） | [human] · Claude Opus 5 |
 | v0.1 | 2026-12-11 | 设计会话收敛：CLI 的版本与帮助成为任何目录可答的 program 事实，短路落在 `Boot#main` 第一句，版本读到 `package.json#version` 一个源，声明面补 `version` 行并把 afterAll 的手写成员表收回派生 | [human] · Claude Opus 5 |
+| v0.2 | 2026-12-11 | 评审轮 1 修复：D5 的不变量改写到路由面（流 · 退出码 · 派生来源），帮助块内容明示随 D7/D8 变化；D1 与判序补 `--` 扫描边界并加 A9；D9 的版本痕迹指向 Options 区的 `-V, --version` 行而非帮助首行；Acceptance 补 A7（parse 面版本退出码）与 A8（afterAll 成员派生） | [human] · Claude Opus 5 |
+| v0.3 | 2026-12-11 | **D6 回填**（波 2 review 的文档面发现）：帮助块是 `outputHelp()` 的整块捕获，由 `CommandTreeBuilder#programHelpText()` 一个所有者交出 —— `helpInformation()` 的裸返回值少 423 字节（`Examples:` 与 program-flags 行），短路面的帮助块会与 parse 面分叉。D4/D5 的 `helpInformation()` 提法同批改指 D6 的组装；实现波 2 的代码是对的，错的只是文字 | [human] · Claude Opus 5 |
+| v0.4 | 2026-12-11 | 评审轮 2 修复（5 条 warn 全部采纳）：D6 拆成可核的一半（两面字节相等，`helpInformation()` 裸值少 423 字节）与要求成立的一半（组装的所有者 `CommandTreeBuilder#programHelpText()` 是本次改动必须满足的条件，落地前三份捕获各自为政）；D2 的根据改到实际载体 `VersionSource`，删去 `src/bin.ts` / `dist/bin.js` 那半句；D8 删去未定义的「措辞改为条件句」，只保留成员派生且前缀逐字节不变；A8 的 seam 单元格改为声明面套件；背景段加时间锚、改为改动前的读数 | [human] · Claude Opus 5 |

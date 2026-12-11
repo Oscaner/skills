@@ -31,13 +31,14 @@ import path from "node:path";
 import process from "node:process";
 import { type FrontMatter, frontmatterOf } from "./docs/grammar/frontmatter.ts";
 import { Lineage } from "./docs/grammar/lineage.ts";
-import { TaskBlocks } from "./docs/grammar/task-blocks.ts";
+import type { TaskBlocks } from "./docs/grammar/task-blocks.ts";
 import { isLegalSlug } from "./docs/identity/registry.ts";
-import { DOC_TYPE_VALUES, type DocType } from "./docs/identity/types.ts";
+import type { DocType } from "./docs/identity/types.ts";
 import {
   type ChainPhase,
   type CharterParsed,
   Documents,
+  declaredTypeOf,
   docTypeParsers,
   MarkdownTree,
 } from "./docs/index.ts";
@@ -204,8 +205,13 @@ export class Boot {
     // The identity gate is the DOCUMENT face's (`--spec`, and `base`, whose plan must name a
     // workspace before it can read the artifact) — the faces whose workspace key has no other
     // source. A `--plan` target's key comes from the plan read itself, so an unreadable plan
-    // reaches the frame and answers that frame's own declared failure.
-    const gateApplies = argv[0] !== "board" && (target?.flag === "--spec" || argv[0] === "base");
+    // reaches the frame and answers that frame's own declared failure. `check` and `board` are
+    // the two READ commands: neither depends on a document SLUG, so a slug the index cannot
+    // resolve is the document's own finding rather than a refusal before the command runs.
+    const gateApplies =
+      argv[0] !== "board" &&
+      argv[0] !== "check" &&
+      (target?.flag === "--spec" || argv[0] === "base");
     if (verdict !== null && gateApplies) {
       stderr(`${words.station("blocked")} ${words.slugRefusal(verdict)}\n`);
       return 1;
@@ -727,13 +733,10 @@ export class Boot {
     if (text === null) return null;
     const head = Boot.headOf(text);
     if (head === null) return null;
-    const declared = head.docType;
+    const declared = declaredTypeOf(text);
     return {
       slug: head.slug,
-      docType:
-        declared !== null && (DOC_TYPE_VALUES as readonly string[]).includes(declared)
-          ? (declared as DocType)
-          : null,
+      docType: declared.kind === "declared" ? declared.type : null,
       program: head.program,
       // The version is DERIVED, never stored twice: the register's newest row (numeric order)
       // is the document's version, and the head key answers only when the register declares
@@ -757,14 +760,12 @@ export class Boot {
     return declared ?? "blocked";
   }
 
-  /** One document's declared type, narrowed to the declared vocabulary. */
+  /** One document's declared type, narrowed to the declared vocabulary — the entry's closed
+   *  answer projected to the `DocType | null` shape its callers keep. */
   static docTypeOf(text: string | null): DocType | null {
     if (text === null) return null;
-    const declared = Boot.headOf(text)?.docType ?? null;
-    if (declared === null || !(DOC_TYPE_VALUES as readonly string[]).includes(declared)) {
-      return null;
-    }
-    return declared as DocType;
+    const declared = declaredTypeOf(text);
+    return declared.kind === "declared" ? declared.type : null;
   }
 
   /** One document's declared slug, or null when the head declares none. */
@@ -782,13 +783,10 @@ export class Boot {
     }
   }
 
-  /** The task blocks of one plan text, or null when the grammar breaks. */
+  /** The task blocks of one plan text, or null when the grammar breaks — a projection onto the
+   *  document slice's own nullable extraction, which is the ONE implementation of that read. */
   static blocksOf(text: string): TaskBlocks | null {
-    try {
-      return TaskBlocks.parse(text, "plan");
-    } catch {
-      return null;
-    }
+    return TaskGraph.blocksOrNull(text);
   }
 
   /** The base artifact's branch name of one workspace, "" when absent. */

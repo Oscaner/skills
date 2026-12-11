@@ -4,7 +4,7 @@
 //   · the declaration: one flag spelling per row, the `--type` domain derived rather than
 //     typed, the scope rows derived from the command scopes, and no flag row carrying a
 //     reason of its own (a reason on a flag row would be a field no reader reaches);
-//   · the seven shells: each does three things — read the parsed cells, call ONE entry, hand
+//   · the shells: each does three things — read the parsed cells, call ONE entry, hand
 //     the value over — with the `schema` shell the one declared two-entry exception;
 //   · the three misuse layers, kept apart because their bytes are: the parse layer's single
 //     line, the conditional-required layer's single line, and the body layer's usage line
@@ -199,11 +199,12 @@ class Harness {
 }
 
 describe("the declaration", () => {
-  it("declares the seven command words and one row per flag spelling", () => {
+  it("declares the command words and one row per flag spelling", () => {
     expect(CLI_COMMANDS.map((spec) => spec.name)).toEqual([
       "implement",
       "review",
       "fix",
+      "check",
       "base",
       "schema",
       "board",
@@ -275,6 +276,18 @@ describe("the declaration", () => {
     for (const commandPath of ["implement", "review", "fix", "init"]) {
       expect(guard.rejectionOf({ commandPath, dryRun: true })).toBeNull();
     }
+    // The read face's explicit expectation: `check` is a `pure` command, so `--dry-run` is a
+    // usage rejection. The derived comparison above would stay green for a scope flipped on
+    // both sides at once (a row that left the pure set also left its expectation), so the one
+    // command the read face added is pinned by NAME — the arm that a `scope: "dispatch"`
+    // regression has to break. `--type` is refused the same way: the row takes no such key.
+    expect(guard.rejectionOf({ commandPath: "check", dryRun: true })?.reason.kind).toBe(
+      "dry-run-scope",
+    );
+    expect(CLI_COMMANDS.find((spec) => spec.name === "check")?.keys.map((key) => key.key)).toEqual([
+      "spec",
+      "plan",
+    ]);
   });
 
   it("binds no reason onto a flag row — the declaration declares and does not fill", () => {

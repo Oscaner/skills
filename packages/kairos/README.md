@@ -86,7 +86,7 @@ Nothing else needs setting up. Every skill fetches the engine on demand, and run
 
 ## CDD engine CLI
 
-The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (implement / review / fix / base / schema / board / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
+The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (implement / review / fix / check / base / schema / board / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
 
 | Identifier | CLI binary | Host marker | Ship |
 |------------|------------|-------------|------|

@@ -29,6 +29,7 @@ Global option: `--dry-run` — preview the next dispatch step and the artifacts 
 | `implement` | `cdd implement --tasks=<n> [--plan=<path>]` | Run the task implement phase |
 | `review` | `cdd review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | Run a review — wave, branch, phase-spec, charter, plan, or single-spec |
 | `fix` | `cdd fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | Fix review findings — wave, branch, phase-spec, charter, plan, or single-spec |
+| `check` | `cdd check --spec <path> / --plan <path>` | Judge one document against the rules its own `doc-type:` declares (pure read, zero enforcement) |
 | `base` | `cdd base set\|get` | Read/write the `base.json` artifact (single CDD `--plan` target) |
 | `schema` | `cdd schema get <type>` | Print the canonical doc-structure schema (discovery-only, zero enforcement) |
 | `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | Render the entry document's progress board (charter/phase-spec/single-spec/plan/wave/branch; pure read, zero enforcement) |

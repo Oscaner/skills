@@ -40,6 +40,7 @@ import type { AdvanceOutcome, BoardOutcome, PreviewOutcome } from "../../run/ind
 import type { BoardDisplay } from "../render/board.ts";
 import type { InitLine } from "../render/init.ts";
 import type { UsageInput } from "../render/usage.ts";
+import type { CheckValue } from "./check.ts";
 
 /** The component-value types of the argv channel (the CLI parse validates by these). */
 export type ChannelValueType = "string" | "path" | "int-list" | "enum" | "int" | "bool";
@@ -209,8 +210,16 @@ export class InvalidArgumentValue extends Error {
   }
 }
 
-/** The seven subcommand words — the command face. */
-export type CliVerb = "implement" | "review" | "fix" | "schema" | "base" | "board" | "init";
+/** The subcommand words — the command face. */
+export type CliVerb =
+  | "implement"
+  | "review"
+  | "fix"
+  | "check"
+  | "schema"
+  | "base"
+  | "board"
+  | "init";
 
 /** The nested leaf words — the sub-command surfaces of the pure commands. */
 export type CliLeafName = "get" | "set";
@@ -259,7 +268,8 @@ export interface CliCommandSpec {
   readonly example?: string;
 }
 
-/** The seven subcommand declarations. */
+/** The subcommand declarations, in the order the help face prints them — the three work
+ *  verbs, then the read commands, then the bootstrap face. */
 export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   {
     name: "implement",
@@ -294,6 +304,14 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       { key: "plan" },
       { key: "cutover" },
     ],
+  },
+  {
+    name: "check",
+    description:
+      "judge one document's own declared face — exit 0 is the only pass (a read: no round, no lock, no record)",
+    scope: "pure",
+    example: "cdd check --spec <path>",
+    keys: [{ key: "spec" }, { key: "plan" }],
   },
   {
     name: "base",
@@ -474,7 +492,11 @@ export type CliOutcome =
   /** The skeleton landing. */
   | { readonly kind: "skeleton"; readonly value: SkeletonWrite }
   /** One `init` render's lines, each carrying its own stream, and the run's exit code. */
-  | { readonly kind: "init"; readonly lines: readonly InitLine[]; readonly exitCode: number };
+  | { readonly kind: "init"; readonly lines: readonly InitLine[]; readonly exitCode: number }
+  /** One `check` invocation's closed value — the document's judgment, or the invocation shape
+   *  the command refused before any read. The surface door renders it, so the shell composes
+   *  no byte and picks no stream. */
+  | { readonly kind: "check"; readonly value: CheckValue };
 
 /** The ONE output face a shell holds — the surface door's report method, as a shell sees it.
  *  `commandPath` is the caller's own node path, handed over rather than re-derived so the

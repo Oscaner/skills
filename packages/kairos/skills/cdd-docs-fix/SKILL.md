@@ -7,7 +7,7 @@ description: Repairs one CDD document from the findings a dispatched round carri
 
 The document face's repair procedure — one pass from a round's findings to their dispositions. It is the program the round that repairs a document reads, and the same program the orchestrator's hand reads when a round's capability leaves the document face read-only and the `needs-document-edit` lines are pasted by the orchestrator instead of a dispatched child: one home, two pointers.
 
-**The division with the dispatch band.** The band renders what the close gate judges — a line's written shape, a table's cells, a `|` that must be escaped, the carrier's own fields. What this procedure carries is what the round thinks with while it edits: closing a finding's whole class, sweeping the places that pointed at what changed, and leaving one disposition per finding. The two faces never restate each other.
+**The division with the dispatch band.** The band renders the round's instruction and the written shape its lines must keep — a line's written shape, a table's cells, a `|` that must be escaped, the carrier's own fields — while the verdict on those bytes belongs to the check clause the band carries, never to the band itself. What this procedure carries is what the round thinks with while it edits: closing a finding's whole class, sweeping the places that pointed at what changed, and leaving one disposition per finding. The two faces never restate each other.
 
 ## Flow Digraph
 
@@ -35,7 +35,7 @@ flowchart TD
 
 ### `apply`
 
-- **Do**: Land each finding in the judged document, changing the class it names and never only the instance it cites. **Close the class, not the instance.** A finding that is one instance of a kind is repaired only when the command that found it returns empty across the whole document — the cited instance is the sample, never the extent.
+- **Do**: Land each finding in the judged document, changing the class it names and never only the instance it cites. **Close the class, not the instance.** A finding that is one instance of a kind is repaired only when the command that found it returns empty across the whole document — the cited instance is the sample, never the extent. That command is `npx -y @oscaner-skills/cdd-engine@latest check` on the judged document, and exit 0 is the only pass.
 - **Read**: the verified findings; the judged document
 - **Exit**: every finding's class closed → `sweep`
 - **Fail**: a finding's class cannot be closed inside this document → BLOCKED (the class boundary named)

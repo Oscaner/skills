@@ -28,15 +28,14 @@
 // Module-level exports are types, the constants the material sections are named by, and the
 // classes — zero behaviour-carrying bare functions.
 
-import { frontmatterOf } from "../../docs/grammar/frontmatter.ts";
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
-import { DOC_TYPE_VALUES, type DocType } from "../../docs/identity/types.ts";
-import type { JudgeInput } from "../../docs/index.ts";
+import type { DocType } from "../../docs/identity/types.ts";
+import { declaredTypeOf, type JudgeInput, judgeInputOf } from "../../docs/index.ts";
 import type { FixDisposition } from "../../docs/judging/completion.ts";
 import type { LedgerFacts } from "../../docs/judging/invariants.ts";
 import { LedgerTaskSetRule } from "../../docs/judging/invariants.ts";
-import type { TaskGraph } from "../../docs/judging/task-graph.ts";
+import { TaskGraph } from "../../docs/judging/task-graph.ts";
 import type { DocWorld } from "../../docs/world.ts";
 import type { Paths } from "../../env/index.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
@@ -546,7 +545,7 @@ export class AdvanceReads implements LifecycleReads {
    *  that heading would anchor on a heading no landed brief prints. */
   async brief(frame: FrameFacts): Promise<BriefLanding> {
     const text = frame.planText ?? "";
-    const blocks = AdvanceReads.#blocksOf(text);
+    const blocks = TaskGraph.blocksOrNull(text);
     const reviewed =
       blocks === null ? undefined : this.#o.brief.taskBody(text, blocks, frame.tasks);
     const rendered = blocks === null ? text : this.#o.brief.render(text, blocks, frame.tasks, []);
@@ -720,7 +719,7 @@ export class AdvanceReads implements LifecycleReads {
   /** The plan's task set, read at the closure point. */
   planTasks(): readonly number[] {
     const frame = this.#requireFrame();
-    const blocks = AdvanceReads.#blocksOf(frame.planText ?? "");
+    const blocks = TaskGraph.blocksOrNull(frame.planText ?? "");
     return blocks === null ? [] : blocks.blocks().map((block) => block.id);
   }
 
@@ -1472,7 +1471,7 @@ export class AdvanceReads implements LifecycleReads {
     if (!(frame.type === "plan" || frame.type === "wave" || frame.type === "branch")) return null;
     if (frame.planPath === null || frame.planText === null || frame.graph === null) return null;
     return {
-      input: AdvanceReads.#judgeInputOf("plan", frame.planPath, frame.planText, frame.graph),
+      input: judgeInputOf("plan", frame.planPath as RepoPath, frame.planText, frame.graph),
       facts: this.#ledgerFactsOf(frame),
     };
   }
@@ -1483,30 +1482,9 @@ export class AdvanceReads implements LifecycleReads {
     if (!TargetFaces.isDocShape(frame.type) || frame.doc === null) return null;
     const text = this.#readRel(frame.doc);
     if (text === null) return null;
-    const declared = AdvanceReads.#declaredTypeOf(text) ?? (frame.type as DocType);
-    return AdvanceReads.#judgeInputOf(declared, frame.doc, text, frame.graph);
-  }
-
-  /** One judged document's input — the plan's layers and edge issues ride the plan document
-   *  alone, so the layer-reading rule yields on every other shape. No phase coordinate is one
-   *  of the judgment's inputs: a cross-document chain reads the Phase inventory's own row ids
-   *  off the parent charter, and a document SLUG is not one of those ids — handing one in
-   *  fabricated a `cross-doc-chain` finding against every charter. */
-  static #judgeInputOf(
-    docKey: DocType,
-    path: string,
-    content: string,
-    graph: TaskGraph | null,
-  ): JudgeInput {
-    return {
-      docKey,
-      path: path as RepoPath,
-      content,
-      // The plan's topological layers ride the graph gate's OWN derivation, so a document
-      // judged on a line that registers a plan reads the same layer set the wave gate will
-      // dispatch against. A cycled plan never reaches here: the `graph` row refuses first.
-      ...(graph === null ? {} : { taskLayers: graph.batches() }),
-    };
+    const declared = declaredTypeOf(text);
+    const docKey = declared.kind === "declared" ? declared.type : (frame.type as DocType);
+    return judgeInputOf(docKey, frame.doc as RepoPath, text, frame.graph);
   }
 
   /** The plan/ledger fact bundle — one read of the ledger's wave rows. */
@@ -1602,19 +1580,6 @@ export class AdvanceReads implements LifecycleReads {
     }
   }
 
-  /** The declared `doc-type:` of one document, narrowed to the declared vocabulary. */
-  static #declaredTypeOf(text: string): DocType | null {
-    try {
-      const declared = frontmatterOf(text).head.docType;
-      if (declared === null) return null;
-      return (DOC_TYPE_VALUES as readonly string[]).includes(declared)
-        ? (declared as DocType)
-        : null;
-    } catch {
-      return null;
-    }
-  }
-
   /** The workspace every read is taken over — the frame's own slug when the step has one,
    *  else the composition root's workspace. */
   #workspaceOf(frame: FrameFacts | null): Workspace {
@@ -1650,15 +1615,5 @@ export class AdvanceReads implements LifecycleReads {
   /** The line word one frame's rounds hang on. */
   #lineWordOf(frame: FrameFacts): string {
     return frame.key;
-  }
-
-  /** One plan text's task blocks — the extraction the brief's two products share. A plan whose
-   *  block grammar breaks yields no extraction, never a throw. */
-  static #blocksOf(text: string): TaskBlocks | null {
-    try {
-      return TaskBlocks.parse(text, "plan");
-    } catch {
-      return null;
-    }
   }
 }

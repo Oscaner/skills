@@ -8,10 +8,10 @@
 // command reads anywhere (the symptom the short circuit replaces was this argv failing on
 // `RepoRoot.of`).
 //
-// One arm per acceptance row: A1 (the version byte), A2 (the three answers outside a
-// repository plus the no-argument route), A5 (the positional asymmetry: a version behind a
-// command answers the version, a node's `--help` still answers that node), A9 (the operand
-// separator hands the argv back to the parse face), and the judgment-order neighbours.
+// One arm per acceptance row: A1 (the version byte), A2 (every declared spelling's answer
+// outside a repository, plus the no-argument route), A5 (the positional asymmetry: a version
+// behind a command answers the version, a node's `--help` still answers that node), A9 (the
+// operand separator hands the argv back to the parse face), and the judgment-order neighbours.
 //
 // And one pin on the shape the short circuit shares with the parse face: the two execution
 // paths answer the same bytes on every single-flag argv, and they disagree on exactly one
@@ -99,16 +99,22 @@ describe("A1 — the version byte", () => {
 });
 
 describe("A2 — the answers outside a repository", () => {
-  it("answers --version · --help · help with their bytes and main([]) with the help block on the error stream", async () => {
+  it("answers every declared spelling with its bytes and main([]) with the help block on the error stream", async () => {
     const cwd = process.cwd();
     process.chdir(SCRATCH);
     try {
-      const version = new Answer();
-      expect(await version.run(["--version"])).toBe(0);
-      expect(version.stdout).toBe(VERSION_BYTES);
+      // EVERY spelling the declaration carries, primary and complement alike: the alias is
+      // where the short circuit and the parse face can part ways, so naming it here is what
+      // makes this arm catch a judgment narrowed to the primary flag alone.
+      for (const argv of [["--version"], ["-V"]] as const) {
+        const answer = new Answer();
+        expect(await answer.run(argv)).toBe(0);
+        expect(answer.stdout).toBe(VERSION_BYTES);
+        expect(answer.stderr).toBe("");
+      }
 
       const help = programHelp();
-      for (const argv of [["--help"], ["help"]] as const) {
+      for (const argv of [["--help"], ["-h"], ["help"]] as const) {
         const answer = new Answer();
         expect(await answer.run(argv)).toBe(0);
         expect(answer.stdout).toBe(help);

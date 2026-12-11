@@ -12,6 +12,10 @@
 // repository plus the no-argument route), A5 (the positional asymmetry: a version behind a
 // command answers the version, a node's `--help` still answers that node), A9 (the operand
 // separator hands the argv back to the parse face), and the judgment-order neighbours.
+//
+// And one pin on the shape the short circuit shares with the parse face: the two execution
+// paths answer the same bytes on every single-flag argv, and they disagree on exactly one
+// argv by declaration — the arm below names that argv so the difference is not "repaired".
 
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { main } from "../bin.ts";
 import { CommandTreeBuilder } from "../surface/commands/projection.ts";
+import { Cli } from "../surface/index.ts";
 
 /** This package's manifest — the version's ONE source, read at test time so no arm types it. */
 const MANIFEST = JSON.parse(
@@ -49,11 +54,23 @@ class Answer {
   readonly out: string[] = [];
   readonly err: string[] = [];
 
+  /** The streams this answer captures, handed to whichever face is driving. */
+  get streams(): { stdout: (text: string) => void; stderr: (text: string) => void } {
+    return {
+      stdout: (text) => this.out.push(text),
+      stderr: (text) => this.err.push(text),
+    };
+  }
+
   /** Run one argv through the exported entry — the boot-level face, seams substituted. */
   async run(argv: readonly string[]): Promise<number> {
-    return main(argv, {
-      io: { stdout: (text) => this.out.push(text), stderr: (text) => this.err.push(text) },
-    });
+    return main(argv, { io: this.streams });
+  }
+
+  /** Run one argv on the parse face directly — the execution path a caller reaching past
+   *  the entry takes, with no short circuit in front of it. */
+  async runOnParseFace(argv: readonly string[]): Promise<number> {
+    return new Cli({ io: this.streams }).run(argv);
   }
 
   get stdout(): string {
@@ -64,6 +81,17 @@ class Answer {
     return this.err.join("");
   }
 }
+
+/** Each answer both faces can be asked: the single flags the short circuit owns, and the
+ *  no-argument route. Two faces agreeing byte for byte on these is the equivalence D7 claims. */
+const SINGLE_FLAG_ARGV: readonly (readonly string[])[] = [
+  ["--help"],
+  ["-h"],
+  ["--version"],
+  ["-V"],
+  ["help"],
+  [],
+];
 
 /** The version byte the command answers: the manifest's value plus exactly one newline. */
 const VERSION_BYTES = `${MANIFEST.version}\n`;
@@ -135,6 +163,39 @@ describe("A9 — the operand separator", () => {
     expect(answer.stdout).toBe("");
     expect(answer.stderr).toContain("error:");
     expect(answer.stderr).not.toContain(MANIFEST.version);
+  });
+});
+
+describe("D7 — the two execution paths", () => {
+  it("answers the same bytes and exit code on both faces for every single-flag argv", async () => {
+    for (const argv of SINGLE_FLAG_ARGV) {
+      const boot = new Answer();
+      const parse = new Answer();
+      const bootCode = await boot.run(argv);
+      const parseCode = await parse.runOnParseFace(argv);
+      // The argv rides in the object, so a mismatch names the argv it came from.
+      expect(parseCode).toBe(bootCode);
+      expect({ argv: [...argv], stdout: parse.stdout, stderr: parse.stderr }).toEqual({
+        argv: [...argv],
+        stdout: boot.stdout,
+        stderr: boot.stderr,
+      });
+    }
+  });
+
+  // The one argv the two faces are DECLARED to disagree on: the judgment order is the short
+  // circuit's (D4), while the parse face's commander handles --version during option parsing.
+  // Pinned rather than repaired — the asymmetry is the design, not a defect.
+  it("answers the help on the boot face and the version on the parse face when both flags lead", async () => {
+    const boot = new Answer();
+    expect(await boot.run(["--help", "--version"])).toBe(0);
+    expect(boot.stdout).toBe(programHelp());
+    expect(boot.stderr).toBe("");
+
+    const parse = new Answer();
+    expect(await parse.runOnParseFace(["--help", "--version"])).toBe(0);
+    expect(parse.stdout).toBe(VERSION_BYTES);
+    expect(parse.stderr).toBe("");
   });
 });
 

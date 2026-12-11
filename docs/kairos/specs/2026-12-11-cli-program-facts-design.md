@@ -45,7 +45,7 @@ issues: 'none（用户直述请求，无 issue）'
 
 **要求成立的一半。** 那一次组装在树上的唯一所有者是 `CommandTreeBuilder#programHelpText()`：短路面与所有测试都读它，不再各自捕获。这是本次改动**必须满足的条件**，不是已在树上 —— 落地前 `Boot` 与两个测试套件各自捕获一次，所以本决策不写"已在树上"；改动落地后仍以本句为判据。
 
-**D7 · 执行路径：两条，共享两个源。** 短路管**时机**（无 `Env`），commander 原生 `.version()` 管 **parse 面**（测试与未来的直接调用者）；两者读同一个声明行与同一次 package.json 读，所以不存在第二个语义。退出码表补 `commander.version → 0` 一行，这是两条路径成立的代价。
+**D7 · 执行路径：两条，共享两个源。** 短路管**时机**（无 `Env`），commander 原生 `.version()` 管 **parse 面**（测试与未来的直接调用者）；两者读同一个声明行与同一次 package.json 读。两条面**对单旗标 argv 逐字节相同**（`--help` · `-h` · `--version` · `-V` · 裸 `help` · 无参数）；**多旗标冲突的优先级由短路面按 D4 决定**（`--help --version` 先答帮助），而 parse 面里 commander 在选项解析时就处理 `--version`，顺序只在短路面之外的直接调用者处可观察 —— 这不是第二个语义，是一条**声明过的差异**，臂把它钉住，防止后人反向「修复」。退出码表补 `commander.version → 0` 一行，这是两条路径成立的代价。
 
 **D8 · afterAll 行从声明派生。** 那行的前缀 `program flags (accepted at any position): ` 逐字节不变，只有成员从手写的 `--dry-run (implement/review/fix/init)` 换成从 `ARGV_CHANNEL` 的 `scope: "program"` 行集读出的**拼写全集**（拼写与 help 行同源）；手写成员表删除，`--version` 自动就位。
 
@@ -102,3 +102,4 @@ issues: 'none（用户直述请求，无 issue）'
 | v0.2 | 2026-12-11 | 评审轮 1 修复：D5 的不变量改写到路由面（流 · 退出码 · 派生来源），帮助块内容明示随 D7/D8 变化；D1 与判序补 `--` 扫描边界并加 A9；D9 的版本痕迹指向 Options 区的 `-V, --version` 行而非帮助首行；Acceptance 补 A7（parse 面版本退出码）与 A8（afterAll 成员派生） | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-11 | **D6 回填**（波 2 review 的文档面发现）：帮助块是 `outputHelp()` 的整块捕获，由 `CommandTreeBuilder#programHelpText()` 一个所有者交出 —— `helpInformation()` 的裸返回值少 423 字节（`Examples:` 与 program-flags 行），短路面的帮助块会与 parse 面分叉。D4/D5 的 `helpInformation()` 提法同批改指 D6 的组装；实现波 2 的代码是对的，错的只是文字 | [human] · Claude Opus 5 |
 | v0.4 | 2026-12-11 | 评审轮 2 修复（5 条 warn 全部采纳）：D6 拆成可核的一半（两面字节相等，`helpInformation()` 裸值少 423 字节）与要求成立的一半（组装的所有者 `CommandTreeBuilder#programHelpText()` 是本次改动必须满足的条件，落地前三份捕获各自为政）；D2 的根据改到实际载体 `VersionSource`，删去 `src/bin.ts` / `dist/bin.js` 那半句；D8 删去未定义的「措辞改为条件句」，只保留成员派生且前缀逐字节不变；A8 的 seam 单元格改为声明面套件；背景段加时间锚、改为改动前的读数 | [human] · Claude Opus 5 |
+| v0.5 | 2026-12-11 | **D7 回填**（波 2 重评的发现）：两条路径的等价性限定在单旗标 argv；多旗标冲突的优先级归短路面（D4），parse 面的顺序是声明过的差异而非 bug。代码不动，补两条臂钉住它 | [human] · Claude Opus 5 |

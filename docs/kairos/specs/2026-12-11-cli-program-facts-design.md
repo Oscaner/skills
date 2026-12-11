@@ -23,7 +23,7 @@ issues: 'none（用户直述请求，无 issue）'
 
 ## Design decisions
 
-**D1 · 事实面与其判据。** 版本与帮助是 CLI 自己的事实，判据是"这条 argv 问的是不是 CLI 自己"，与工作树无关。形态：版本（`--version`/`-V`）出现在**任意位置**即答；首位 `--help`/`-h`（无论尾随）即答 program 帮助；裸 `help` 即答 program 帮助。`cdd help <cmd>` 与 `cdd <cmd> --help` 问的是**节点**，一律交回正常 parse —— 这条不对称是判据的一部分，写在这里而不是留给读者从行为里猜。
+**D1 · 事实面与其判据。** 版本与帮助是 CLI 自己的事实，判据是"这条 argv 问的是不是 CLI 自己"，与工作树无关。形态：版本（`--version`/`-V`）出现在 argv 的**任意位置**即答，`--` 与它之后的词不在此列（扫描边界见判序）；首位 `--help`/`-h`（无论尾随）即答 program 帮助；裸 `help` 即答 program 帮助。`cdd help <cmd>` 与 `cdd <cmd> --help` 问的是**节点**，一律交回正常 parse —— 这条不对称是判据的一部分，写在这里而不是留给读者从行为里猜。
 
 **D2 · 版本源。** `packages/cdd-engine/package.json#version`，运行时读一次；`src/bin.ts` 与 `dist/bin.js` 距包根同为一层，一条相对解析两处都对。源码零版本字面量。读失败走 entry 既有 catch：`cdd: <msg>` 到 stderr、exit 1，消息点名读不到的路径 —— **版本测不出来时不许猜**。
 
@@ -31,9 +31,11 @@ issues: 'none（用户直述请求，无 issue）'
 
 **D4 · 短路面。** 落在 `Boot#main` 的**第一句**（构造 clock/env 之前），不是 entry 块里 —— 这样测试经导出的 `main` 就能命中它，组合根仍是三行。它不是 parser：只判 D1 的三个前缀问题，判中则答完即退（版本 → 裸版本号 + exit 0；帮助 → `program.helpInformation()` + exit 0）。拼写、别名全部从 `ARGV_CHANNEL` 读，`bin.ts` 不新增字面量。
 
+**扫描边界先于判序：** 短路面扫描在 `--` 处停止 —— `--` 与它之后的任何词都不参与判序，整条 argv 交回 parse。`--` 之后的词按 CLI 惯例与 parse 面同读作位置参数，两个面读法一致，这条输入因此没有第二语义。
+
 **判序是判据的一部分，不留歧义：** ① 首位帮助 → ② 版本任意位置 → ③ 裸 `help` → ④ 无参数 → ⑤ 交回 parse。一个输入命中多个人物时取判序靠前者：`cdd --help --version` 答帮助（帮助在首位），`cdd --version --help` 答版本（帮助不在首位），`cdd -V check` 答版本（版本任意位置），`cdd help review` 交回 parse（`help` 不裸、帮助不在首位、无版本）。
 
-**D5 · 无参数。** 同走短路面：同一条 usage 打到 stderr、exit 2。仓内字节一个不变，仓外从 1 变 2，全树一致 —— 裸跑是"没说清要做什么"，与仓库位置无关。
+**D5 · 无参数。** 同走短路面：同一条 usage 打到 stderr、exit 2。仓内不变的是**路由面**——流（stderr）、退出码（2）、派生来源（`program.helpInformation()`）三者与今天一致；帮助块的**内容随 D7/D8 变化**（Options 区自 D7 起有 `-V, --version` 行，afterAll 成员表自 D8 起改为派生），本决策不冻结它的字节。仓外从 1 变 2，全树一致 —— 裸跑是"没说清要做什么"，与仓库位置无关。
 
 **D6 · 帮助字节的来源。** 短路里只造纯声明的 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder`（零 `Env` 依赖），打 `program.helpInformation()` 到 stdout；不写第二份帮助文本。
 
@@ -41,7 +43,7 @@ issues: 'none（用户直述请求，无 issue）'
 
 **D8 · afterAll 行从声明派生。** 那行改成从 `ARGV_CHANNEL` 的 program-scope 行读出**全部**成员（拼写与 help 行同源），措辞随之改为条件句；手写成员表删除，`--version` 自动就位。
 
-**D9 · 输出字节。** 裸版本号加一个换行（`4.35.0` + `\n`），零装饰。脚本读的是版本号本身；`cdd <version>` 式前缀不发明，人看的版本说明归 `cdd --help` 首行。
+**D9 · 输出字节。** 裸版本号加一个换行（`4.35.0` + `\n`），零装饰。脚本读的是版本号本身；`cdd <version>` 式前缀不发明；人眼能看到的版本痕迹是 program 帮助 Options 区里 `.version()` 注册（D7）的 `-V, --version` 行，不是帮助首行的一句版本文案 —— 本设计不发明那样的首行文案。
 
 **D10 · 断言。** 行为臂与门禁臂的 seam 在 `## Acceptance` 逐条给出，不在此复述。
 
@@ -61,6 +63,9 @@ issues: 'none（用户直述请求，无 issue）'
 | A4 | `ARGV_CHANNEL.version` 行在册，且短路与投影都从它读拼写/别名（`bin.ts` 零新增字面量） | 声明面 suite（`channel-closure` 的邻居臂） |
 | A5 | 位置不对称成立：`cdd check --version` 答版本字节（不跑 `check`）；`cdd review --help` 仍答 review 节点帮助首行 | boot 级 `main` + 既有节点帮助臂 |
 | A6 | 门禁不动：`cdd check` 与派发面的既有臂全绿；`pnpm run validate` 退出 0 | 仓库既有门禁链 |
+| A7 | parse 面版本路径：以直接调用者身份驱动 `Cli#run(["--version"])`（不经 `Boot#main` 的短路面），断言 exit 0、stdout 为 D9 的版本字节 —— 钉住 D7 的 `commander.version → 0` 表行 | 声明面 suite（`Cli` 的既有直接调用者先例：`commands.test.ts` 的 `Harness`） |
+| A8 | program 帮助 afterAll 行的成员恰为 `ARGV_CHANNEL` 中 `scope: "program"` 行集的拼写全集（成员读自声明，测试不手打清单）—— 钉住 D8 的派生，任何手写成员表复活即红 | boot 级 `main`（A2 的邻居臂） |
+| A9 | `--` 分隔符：`cdd -- --version` 交回 parse —— exit 2、stderr 载 parse 面的 usage 错误、stdout 零字节；同一 argv 上版本字节不出现 | boot 级 `main` |
 
 ## Rejected approaches
 
@@ -87,4 +92,5 @@ issues: 'none（用户直述请求，无 issue）'
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.2 | 2026-12-11 | 评审轮 1 修复：D5 的不变量改写到路由面（流 · 退出码 · 派生来源），帮助块内容明示随 D7/D8 变化；D1 与判序补 `--` 扫描边界并加 A9；D9 的版本痕迹指向 Options 区的 `-V, --version` 行而非帮助首行；Acceptance 补 A7（parse 面版本退出码）与 A8（afterAll 成员派生） | [human] · Claude Opus 5 |
 | v0.1 | 2026-12-11 | 设计会话收敛：CLI 的版本与帮助成为任何目录可答的 program 事实，短路落在 `Boot#main` 第一句，版本读到 `package.json#version` 一个源，声明面补 `version` 行并把 afterAll 的手写成员表收回派生 | [human] · Claude Opus 5 |

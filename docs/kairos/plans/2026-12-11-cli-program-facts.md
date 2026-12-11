@@ -10,13 +10,14 @@ base: develop
 
 - **判序是判据，不是实现细节。** 短路面按固定次序判：① 首位 `--help`/`-h`（无论尾随）→ ② 版本（`--version`/`-V`）任意位置 → ③ 裸 `help` → ④ 无参数 → ⑤ 交回 parse；扫描在 `--` 处停止，`--` 之后的词不参与判序（规格 D4）。`cdd help <cmd>` 与 `cdd <cmd> --help` 一律交回 parse（规格 D1 的不对称）。
 - **声明驱动。** 拼写、别名、成员表全部读 `packages/cdd-engine/src/surface/commands/declare.ts#ARGV_CHANNEL`；`bin.ts` 不新增任何 flag 字面量（`rg -n -- '--version' packages/cdd-engine/src/bin.ts` 零命中是本计划的读数，规格根因三禁的正是第二种拼写）。
-- **版本单源。** 运行时读 `packages/cdd-engine/package.json#version`，一次相对解析（`src` 与 `dist` 距包根同层）；`packages/cdd-engine/src` 下该版本串零出现；读失败走 entry 既有 catch —— `cdd: <msg>` 到 stderr、exit 1、消息点名读不到的路径（规格 D2）。
+- **版本单源。** 运行时读 `packages/cdd-engine/package.json#version`，一次相对解析：从落点文件上溯三层到包根（`commands` → `surface` → `src` → 包根）。`packages/cdd-engine/tsconfig.build.json` 的 `rootDir: src` · `outDir: dist` 使 `dist` 镜像 `src` 的树，故同一条解析在两棵树上各答其包根；`packages/cdd-engine/src` 下该版本串零出现；读失败走 entry 既有 catch —— `cdd: <msg>` 到 stderr、exit 1、消息点名读不到的路径（规格 D2）。
 - **退出码表只加一行。** `packages/cdd-engine/src/surface/index.ts#Cli#normalizeExit` 补 `commander.version → 0`；其余分支与既有语义（`0 help · 2 usage · 1 failure`）一律不动（规格 D7）。
 - **无参数的路由面不变。** 流（stderr）· 退出码（2）· 派生来源（`program.helpInformation()`）仓内不变；帮助块的内容随 D7（Options 区 `-V, --version` 行）与 D8（afterAll 成员派生）变化（规格 D5，按评审轮 1 裁定 1 改写后的面）。
 - **帮助字节零第二份。** 短路只造纯声明的 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder`，打 `program.helpInformation()`；不写第二份帮助文本（规格 D6）。afterAll 的 program-flags 行改为从 `ARGV_CHANNEL` 的 `scope: "program"` 行集派生成员，手写成员表删除（规格 D8）。
 - **零模块级裸函数**（`pnpm run check:no-bare-functions`）：短路面落在 `Boot` 的成员上，版本读落在一个类上，不写成模块级 `function`。
 - **消费面与发布面。** `packages/cdd-engine/README.md` 只加一句读者可观察的事实（`cdd --version`），零引擎内部名；changeset 只发 `@oscaner-skills/cdd-engine`，判 `minor`（D74：消费者可见字节新增）。kairos 零改动。
 - **夹具自持。** 非 git 目录夹具在 `os.tmpdir()` 下临时自造（`mkdtemp`），不依赖、不读本仓任何状态（D101）。
+- **两条规格锚不逐任务挂（D10 · D12）。** D10「断言」没有自己的成员 —— 它的成员就是 Acceptance 的行本身，已按落点锚在各任务（A1–A9），属结构性满足，故不单独挂锚；D12「非目标」无工作成员，其边界由本段复述，故不挂锚。
 
 ### Task 1: 声明面与投影的 version 行
 
@@ -36,16 +37,20 @@ base: develop
   - D3 —— `version` 行的四格与 `help` 行同款
   - D7 —— 退出码表补 `commander.version → 0`，两条路径共享两个源
   - D8 —— afterAll 成员从 program-scope 行集派生
+  - D9 —— 裸版本号加一个换行、零装饰（A7 读的就是这串字节）
   - A3 · A4 · A7 · A8 —— 本任务的四条臂
+  - C1 **版本单一源** —— 运行时读 `package.json#version`，不新增任何版本落点
+  - C2 **声明驱动** —— 本任务的拼写、别名与成员表全部读 `ARGV_CHANNEL`
+  - C3 **零模块级裸函数** —— 版本读落在一个类上，不写成模块级 `function`
 - **树上符号**（只读）：`packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder` · `#CommandTreeBuilder#bindProgramScopes` · `packages/cdd-engine/src/surface/index.ts#Cli#normalizeExit`
 - **前序交付**：none
 
 #### Produces
-`packages/cdd-engine/src/surface/commands/declare.ts#ARGV_CHANNEL` 的 `version` 行；`version-source.ts#VersionSource`（一个类，`current()` 读 `new URL("../package.json", import.meta.url)`，答 `string`，读不到抛 `Error`、消息含那个路径）；`CommandTreeBuilder` 构造函数挂 `.version(new VersionSource().current())`；`#normalizeExit` 的 `commander.version` 分支；afterAll 成员派生（成员 = 每个 `scope: "program"` 行的 `flag` 拼写，逗号连接，测试同式读出）
+`packages/cdd-engine/src/surface/commands/declare.ts#ARGV_CHANNEL` 的 `version` 行；`version-source.ts#VersionSource`（一个类，`current()` 读 `new URL("../../../package.json", import.meta.url)`，三层是 `commands/` → `surface/` → `src/` → 包根，答 `string`，读不到抛 `Error`、消息含那个路径）；`CommandTreeBuilder` 构造函数挂 `.version(new VersionSource().current())`；`#normalizeExit` 的 `commander.version` 分支；afterAll 成员派生（成员 = 每个 `scope: "program"` 行的 `flag` 拼写，逗号连接，测试同式读出）
 
 #### Steps
 - `declare.ts` 增 `version` 行：`--version` · `-V` 别名 · `type: "bool"` · `values: []` · `scope: "program"` · help 行文本 — checkable: `rg -c '"--version"' packages/cdd-engine/src/surface/commands/declare.ts` 非零；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0
-- 写 `version-source.ts`：类 + `current()` 方法，相对 `import.meta.url` 解析 `../package.json`，JSON 读 `version` 字段；读不到或字段缺失 → 抛 `Error`，消息含解析出的路径 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0；测试夹具造一个坏目录（缺文件 / 缺字段）各一条红臂
+- 写 `version-source.ts`：类 + `current()` 方法，相对 `import.meta.url` 解析 `../../../package.json`（从 `commands/` 上溯三层到包根；`dist/surface/commands/` 与它同深），JSON 读 `version` 字段；读不到或字段缺失 → 抛 `Error`，消息含解析出的路径 — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0；测试夹具造一个坏目录（缺文件 / 缺字段）各一条红臂；另有一条层级读数 —— 以 `fileURLToPath` 断言该类解析出的路径就是这个包的 `package.json`，层级不靠眼数
 - `projection.ts`：构造函数挂 `this.program.version(new VersionSource().current())`；`#bindProgramScopes` 的跳过名单在 `help` 旁加 `version`（commander 自带，重注册会双打） — checkable: `rg -n 'version' packages/cdd-engine/src/surface/commands/projection.ts` 命中构造函数与跳过名单两处；tsc 退出 0
 - `projection.ts`：afterAll 的 program-flags 行改为派生 —— 遍历 `CHANNEL_TABLE` 取 `scope === "program"` 的行、按声明序拼 `flag` 拼写，前缀句式保持「program flags (accepted at any position): …」；手写成员表删除 — checkable: `! rg -q 'dry-run \(implement/review/fix/init\)' packages/cdd-engine/src/surface/commands/projection.ts` 退出 0
 - `surface/index.ts`：`#normalizeExit` 在 `commander.helpDisplayed` 分支旁加 `if (raw.code === "commander.version") return 0;` — checkable: `rg -n 'commander.version' packages/cdd-engine/src/surface/index.ts` 一处命中；tsc 退出 0
@@ -74,9 +79,14 @@ none
 #### Consumes
 - **规格锚**
   - D1 —— 三形态与节点不对称
-  - D4 —— 判序与 `--` 停止（含评审轮 1 裁定 2 的格子）
+  - D4 —— 判序与 `--` 停止（含规格侧的 `--` 扫描边界格）
   - D5 —— 无参数的路由面
-  - A1 · A2 · A5 —— 本任务的三条臂，加 `--` 格的行为臂
+  - D6 —— 短路只造纯声明的 `CommandTreeBuilder`、打 `program.helpInformation()`，不写第二份帮助文本
+  - D9 —— 裸版本号加一个换行、零装饰（A1 与 A2 读的就是这串字节）
+  - A1 · A2 · A5 · A9 —— 本任务的四条臂（A9 是 `--` 分隔符格）
+  - C2 **声明驱动** —— 判序的拼写与别名全部读 `ARGV_CHANNEL`，`bin.ts` 零新增字面量
+  - C3 **零模块级裸函数** —— 判序落在 `Boot` 的成员上，不写成模块级 `function`
+  - C5 **不新增加载面** —— 短路复用组合根上已有的 `CommandTreeBuilder`，不建第二棵树
 - **前序交付**：Task 1 的 `ARGV_CHANNEL.version` 行 · `VersionSource` · `CommandTreeBuilder` 的 `.version()` 与 afterAll 派生
 - **树上符号**（只读）：`packages/cdd-engine/src/bin.ts#Boot#main` · `BootSeams` 的 `io` 面（`TextStreams` 已带两个流；今天 `main` 只读 `stderr`，本任务把 `stdout` 也接上，默认写 `process.stdout`，测试注入 capture）
 
@@ -108,7 +118,10 @@ none
 - Create: .changeset/cli-program-facts.md
 
 #### Consumes
-- **规格锚**：D11 —— 文档与发布面（README 一句 · changeset minor · kairos 零改动）
+- **规格锚**
+  - D11 —— 文档与发布面（README 一句 · changeset minor · kairos 零改动）
+  - A6 —— 门禁不动（`pnpm run validate` 退出 0，本任务 Acceptance 承载）
+  - C4 **消费者面纯度** —— README 只加一句读者可观察的事实，零引擎内部名
 - **前序交付**：Task 1 · Task 2 的全部行为（README 那句陈述的正是它们）
 
 #### Produces
@@ -129,4 +142,5 @@ README 的 `cdd --version` 一句（唯一新增的消费者可见文字）；`.
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.2 | 2026-12-11 | 计划评审轮 1 修复：`VersionSource` 的相对解析按实际落点改为上溯三层（`commands` → `surface` → `src` → 包根），Constraints 的层级括注改写为对落点的陈述并补一条层级读数；三任务的规格锚补齐 —— Task 1 加 D9 · C1 · C2 · C3，Task 2 加 D6 · D9 · A9 · C2 · C3 · C5（D4 锚上的「裁定」编号改为指向规格侧的 `--` 边界格，避开与本轮裁定 2 的歧义），Task 3 加 A6 · C4；D10 · D12 不挂锚的理由写进 Constraints | [human] · Claude Opus 5 |
 | v0.1 | 2026-12-11 | 依规格 v0.1 起草：三任务三波 —— 声明面与投影（version 行 · VersionSource · 退出码行 · afterAll 派生）→ Boot 短路面（判序 + `--` 停止 + 无参数路由）→ README 与 changeset | [human] · Claude Opus 5 |

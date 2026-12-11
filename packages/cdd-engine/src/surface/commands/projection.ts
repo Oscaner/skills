@@ -68,10 +68,17 @@ export class CommandTreeBuilder {
     // so a rejection anywhere in the tree throws instead of exiting the process.
     this.program.exitOverride();
     this.program.description("the CDD engine's command line");
-    // `commander`'s native `.version()`: it registers `-V, --version` on the program and
-    // writes the answer itself, so the bytes and the exit code stay the library's. The value
-    // is read from the package manifest, never typed here.
-    this.program.version(new VersionSource().current());
+    // `commander`'s native `.version()`: it registers the flags on the program and writes the
+    // answer itself, so the bytes and the exit code stay the library's. All three arguments
+    // come from the two sources this fact owns — the value from the package manifest, the
+    // spelling, alias and help line from the `version` row — so no cell of that row is a
+    // mirror the consumer face never reads.
+    const versionRow = CHANNEL_TABLE.version;
+    this.program.version(
+      new VersionSource().current(),
+      CommandTreeBuilder.#declaredFlags(versionRow),
+      versionRow.help,
+    );
     this.program.addHelpText(
       "afterAll",
       `program flags (accepted at any position): ${CommandTreeBuilder.#programFlagMembers()}`,
@@ -141,7 +148,7 @@ export class CommandTreeBuilder {
    *  (plus the required marker) and the value-domain parser when the row has a shape. */
   #registerOption(node: Command, declared: CliArgSpec, row: ChannelArgRow): void {
     const token = CommandTreeBuilder.#valueToken(row, declared.valueType);
-    const flags = `${row.flag}${token === "" ? "" : ` ${token}`}`;
+    const flags = `${CommandTreeBuilder.#declaredFlags(row)}${token === "" ? "" : ` ${token}`}`;
     const help = `${CommandTreeBuilder.#optionHelp(row, declared.valueType)}${
       declared.required === true ? " (required)" : ""
     }`;
@@ -171,6 +178,12 @@ export class CommandTreeBuilder {
         node.argument(bracket, description);
       }
     }
+  }
+
+  /** One row's registered flags — the complement alias ahead of the flag when the row
+   *  declares one (`-h, --help`), the bare flag otherwise. */
+  static #declaredFlags(row: ChannelArgRow): string {
+    return row.alias === undefined ? row.flag : `${row.alias}, ${row.flag}`;
   }
 
   /** The program-scope rows' members, in declaration order — the afterAll line's member

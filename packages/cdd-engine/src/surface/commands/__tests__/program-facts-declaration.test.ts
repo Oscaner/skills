@@ -10,7 +10,8 @@
 //     hand-written member list cannot pass;
 //   · A3 — the manifest is the ONE source: the version string appears nowhere under `src/`;
 //   · A4 — the `version` row exists, carries the `-V` alias and speaks for the program scope,
-//     exactly as the `help` row does;
+//     exactly as the `help` row does, AND its spelling and help cells are read by the consumer
+//     face: the Options line renders them, and a fault-injected cell moves it;
 //   · the version source itself — one class reading one URL, its depth pinned by reading
 //     this package's own manifest, and its failure naming the path it could not read.
 //
@@ -45,6 +46,22 @@ const tsFilesUnder = (root: string): readonly string[] =>
     if (entry.isDirectory()) return entry.name === "__tests__" ? [] : tsFilesUnder(full);
     return entry.name.endsWith(".ts") ? [full] : [];
   });
+
+/** The program help bytes a fresh declaration-only tree prints. */
+const programHelp = (builder: CommandTreeBuilder = new CommandTreeBuilder()): string => {
+  const written: string[] = [];
+  builder.program.configureOutput({ writeOut: (text) => written.push(text) });
+  builder.program.outputHelp();
+  return written.join("");
+};
+
+/** The Options-area line one flags spelling opens, whitespace normalised — a wrapped help line
+ *  or a widened column must not decide this reading. */
+const optionLine = (help: string, flags: string): string | undefined =>
+  help
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .find((line) => line.startsWith(`${flags} `));
 
 /** A capturing io pair over the surface — the two streams a direct caller observes. */
 class Captured {
@@ -81,11 +98,7 @@ describe("A7 — cdd --version", () => {
 
 describe("A8 — the afterAll program-flags line", () => {
   it("carries exactly the program-scope rows' flag spellings, read off the declaration", () => {
-    const builder = new CommandTreeBuilder();
-    const written: string[] = [];
-    builder.program.configureOutput({ writeOut: (text) => written.push(text) });
-    builder.program.outputHelp();
-    const help = written.join("");
+    const help = programHelp();
     const line = help.split("\n").find((row) => row.includes("accepted at any position"));
     expect(line, "the help face states the program flags").toBeDefined();
     const members = (line ?? "").split(": ").pop()?.split(", ") ?? [];
@@ -119,12 +132,7 @@ describe("A8 — the afterAll program-flags line", () => {
       help: "a fixture row no command declares",
     });
     try {
-      const written: string[] = [];
-      const builder = new CommandTreeBuilder();
-      builder.program.configureOutput({ writeOut: (text) => written.push(text) });
-      builder.program.outputHelp();
-      const line = written
-        .join("")
+      const line = programHelp()
         .split("\n")
         .find((row) => row.includes("accepted at any position"));
       expect(line).toContain("--probe-program-flag");
@@ -154,6 +162,39 @@ describe("A4 — the version declaration row", () => {
     expect(row?.flag).toBe("--version");
     expect(row?.alias).toBe("-V");
     expect(row?.scope).toBe("program");
+  });
+});
+
+describe("A4 — the version row's cells have a reader", () => {
+  it("renders the row's alias, flag and help line in the Options area", () => {
+    const row = ARGV_CHANNEL.version;
+    // The library's own defaults (`-V, --version` · `output the version number`) are what the
+    // face printed when the row's two cells were never read; asserting against the ROW is what
+    // tells a reader's cells from a coincidental default.
+    const line = optionLine(programHelp(), `${row.alias ?? ""}, ${row.flag}`);
+    expect(line, "the Options area offers the declared version flag").toBe(
+      `${row.alias}, ${row.flag} ${row.help}`,
+    );
+  });
+
+  it("moves when the row moves — a mirrored spelling cannot follow it", () => {
+    // Fault injection, as in the afterAll arm above: only a changed cell distinguishes a tree
+    // that READS the row from one that repeats a literal matching today's value. Both cells
+    // the finding named are moved, and both are withdrawn in `finally`.
+    const row = ARGV_CHANNEL.version as { alias?: string; help: string };
+    const declared = { alias: row.alias, help: row.help };
+    Reflect.set(row, "alias", "-v");
+    Reflect.set(row, "help", "a probe help line");
+    try {
+      const help = programHelp();
+      expect(optionLine(help, "-v, --version")).toBe("-v, --version a probe help line");
+      expect(optionLine(help, "-V, --version")).toBeUndefined();
+    } finally {
+      Reflect.set(row, "alias", declared.alias);
+      Reflect.set(row, "help", declared.help);
+    }
+    expect(row.alias).toBe(declared.alias);
+    expect(row.help).toBe(declared.help);
   });
 });
 

@@ -1,5 +1,23 @@
 # @oscaner-skills/cdd-engine
 
+## 4.36.0
+
+### Minor Changes
+
+- [#656](https://github.com/Oscaner/skills/pull/656) [`5589764`](https://github.com/Oscaner/skills/commit/558976441c4e855ad5c33e2711c6d354b35d64d9) Thanks [@Oscaner](https://github.com/Oscaner)! - `cdd --version` answers the installed engine's version: one line on the standard stream, exit 0. `cdd --help` answers the whole help block, and so does a bare `cdd help`. Both questions are about the CLI itself rather than about the tree it is run in, so both answer before any command runs and answer anywhere, including a directory that is not a repository; previously either one failed there. A version flag behind a command (`cdd review --version`) answers the version without running that command, and a version flag after the `--` operand separator stays an operand, handed to the command that owns it.
+  
+  The one route whose exit code did change is the bare one: an argument list naming no command answers that same help block, on the diagnostic stream, with exit 2 — unchanged inside a repository, and now 2 rather than 1 outside one, where the missing working tree used to fail first. A bare invocation says nothing about what to do, wherever it runs.
+  
+  The help block also names the flags accepted at any position from the command declaration rather than from a hand-written list, so `--version` and `--help` appear in it as the declaration spells them.
+
+- [#655](https://github.com/Oscaner/skills/pull/655) [`cbd2b86`](https://github.com/Oscaner/skills/commit/cbd2b8656f0bed76a62ec09043a300217933a5f0) Thanks [@Oscaner](https://github.com/Oscaner)! - `cdd check` — one document's own judgment, asked before its editor commits. It reads a single document and answers the same rule set the pre-dispatch `doc-contract` row answers, through the document slice's one judging gate: no rule row is added, no severity is invented, and no gate row, in-flight record, refusal entry or turn is taken — it is a read, like `board`. For a readable document whose head declares a known type, exit 0 means the pre-dispatch structure rows would not refuse it on the unchanged tree, and it means that because both sides read the same judgment rather than because two spellings are kept in step.
+  
+  - Target: `--spec <path>` or `--plan <path>`, exactly one per invocation. Two flags, or none, are usage rejections naming what was wrong. The type is never argv: it comes from the `doc-type:` the document's own front matter declares, and a head that declares no usable type is a usage rejection rather than a default face — any default would judge a rule set the document never declared. A plan is judged as a plan, layers included, so the wave-width rule judges it instead of yielding; a plan whose task blocks do not parse yields the existing `no-plan-layers` row and is never read as a pass.
+  - Output: one row per finding in the `kind@field: message` form the gate's refusal details already print — one author for both, so the bytes are equal by construction — grouped block first and warn second, each group under its heading only where it carries rows; a conclusion row last; one `<row id>: skipped (closed document)` row wherever a document's closure exempts a row, so a skipped judgment never reads as a green one. On the plan face the command also reports graph issues (missing edge, missing id, self-loop, cycle) through the same author the gate prints them with.
+  - Exit: `0` no blocking finding and, on the plan face, no graph issue (warnings may stand); `1` any blocking finding or any graph issue; `2` a usage error or a target with nothing to judge.
+  
+  Rendered rounds move with the command. The five document bands — the docs-fix mode and the four document review faces — carry one shared clause holding the command, its call form and the rule that a non-zero exit names a defect of this document, each band writing only its own consequence beside it: on the docs-fix band the round repairs that defect in the judged document; on a review band each printed row is one finding at the severity the row carries (`warn` → `warn`, `block` → `blocker`) under `lens: consistency` on the `judge` node. The band contract version moves 35 → 36 and its seals are re-taken in the same change, the four document review faces take new pinned line counts, and the two code faces are untouched — neither judges a document. `--dry-run` rejects the new command as a usage error without a hand-written row: the declared scope of the command is pure, and the refusal is derived from that scope.
+
 ## 4.35.0
 
 ### Minor Changes

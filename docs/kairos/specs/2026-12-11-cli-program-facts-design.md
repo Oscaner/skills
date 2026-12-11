@@ -72,6 +72,7 @@ issues: 'none（用户直述请求，无 issue）'
 | A7 | parse 面版本路径：以直接调用者身份驱动 `Cli#run(["--version"])`（不经 `Boot#main` 的短路面），断言 exit 0、stdout 为 D9 的版本字节 —— 钉住 D7 的 `commander.version → 0` 表行 | 声明面 suite（`Cli` 的既有直接调用者先例：`commands.test.ts` 的 `Harness`） |
 | A8 | program 帮助 afterAll 行的成员恰为 `ARGV_CHANNEL` 中 `scope: "program"` 行集的拼写全集（成员读自声明，测试不手打清单）—— 钉住 D8 的派生，任何手写成员表复活即红 | 声明面 suite（`packages/cdd-engine/src/surface/commands/__tests__/program-facts-declaration.test.ts`，两侧都从 `ARGV_CHANNEL` 与帮助块所有者派生） |
 | A9 | `--` 分隔符：`cdd -- --version` 交回 parse —— exit 2、stderr 载 parse 面的 usage 错误、stdout 零字节；同一 argv 上版本字节不出现 | boot 级 `main` |
+| A10 | D7 的两条跨面臂：(a) 对单旗标 argv（`--help` · `-h` · `--version` · `-V` · 裸 `help` · 无参数）分别经 `main` 与 `new Cli().run` 驱动，断言 stdout/stderr 字节与退出码相等 —— D7「对单旗标 argv 逐字节相同」的臂；(b) `main(["--help","--version"])` 答帮助块而 `new Cli().run(["--help","--version"])` 答版本字节，两条并存且各带一行注释点明这是 D7 的声明差异，任一面被后人反向「统一」即红 | `packages/cdd-engine/src/__tests__/program-facts.test.ts` |
 
 ## Rejected approaches
 
@@ -102,4 +103,5 @@ issues: 'none（用户直述请求，无 issue）'
 | v0.2 | 2026-12-11 | 评审轮 1 修复：D5 的不变量改写到路由面（流 · 退出码 · 派生来源），帮助块内容明示随 D7/D8 变化；D1 与判序补 `--` 扫描边界并加 A9；D9 的版本痕迹指向 Options 区的 `-V, --version` 行而非帮助首行；Acceptance 补 A7（parse 面版本退出码）与 A8（afterAll 成员派生） | [human] · Claude Opus 5 |
 | v0.3 | 2026-12-11 | **D6 回填**（波 2 review 的文档面发现）：帮助块是 `outputHelp()` 的整块捕获，由 `CommandTreeBuilder#programHelpText()` 一个所有者交出 —— `helpInformation()` 的裸返回值少 423 字节（`Examples:` 与 program-flags 行），短路面的帮助块会与 parse 面分叉。D4/D5 的 `helpInformation()` 提法同批改指 D6 的组装；实现波 2 的代码是对的，错的只是文字 | [human] · Claude Opus 5 |
 | v0.4 | 2026-12-11 | 评审轮 2 修复（5 条 warn 全部采纳）：D6 拆成可核的一半（两面字节相等，`helpInformation()` 裸值少 423 字节）与要求成立的一半（组装的所有者 `CommandTreeBuilder#programHelpText()` 是本次改动必须满足的条件，落地前三份捕获各自为政）；D2 的根据改到实际载体 `VersionSource`，删去 `src/bin.ts` / `dist/bin.js` 那半句；D8 删去未定义的「措辞改为条件句」，只保留成员派生且前缀逐字节不变；A8 的 seam 单元格改为声明面套件；背景段加时间锚、改为改动前的读数 | [human] · Claude Opus 5 |
-| v0.5 | 2026-12-11 | **D7 回填**（波 2 重评的发现）：两条路径的等价性限定在单旗标 argv；多旗标冲突的优先级归短路面（D4），parse 面的顺序是声明过的差异而非 bug。代码不动，补两条臂钉住它 | [human] · Claude Opus 5 |
+| v0.5 | 2026-12-11 | **D7 回填**（波 2 重评的发现）：两条路径的等价性限定在单旗标 argv；多旗标冲突的优先级归短路面（D4），parse 面的顺序是声明过的差异而非 bug。代码不动，两条臂的判据落在 `## Acceptance` 的 A10（臂本身由实现波落） | [human] · Claude Opus 5 |
+| v0.6 | 2026-12-11 | 评审轮 3 修复（2 条 warn 全部采纳）：`## Acceptance` 补 A10 承载 D7 的两条跨面臂（单旗标逐字节等价 · 多旗标声明差异，seam 为 `packages/cdd-engine/src/__tests__/program-facts.test.ts`），v0.5 行的「补两条臂」改为指向 A10 而不再断言臂已在树上；文件末尾补回恰好一个换行 | [human] · Claude Opus 5 |

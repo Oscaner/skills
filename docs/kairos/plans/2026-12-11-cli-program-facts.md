@@ -13,7 +13,7 @@ base: develop
 - **版本单源。** 运行时读 `packages/cdd-engine/package.json#version`，一次相对解析：从落点文件上溯三层到包根（`commands` → `surface` → `src` → 包根）。`packages/cdd-engine/tsconfig.build.json` 的 `rootDir: src` · `outDir: dist` 使 `dist` 镜像 `src` 的树，故同一条解析在两棵树上各答其包根；`packages/cdd-engine/src` 下该版本串零出现；读失败走 entry 既有 catch —— `cdd: <msg>` 到 stderr、exit 1、消息点名读不到的路径（规格 D2）。
 - **退出码表只加一行。** `packages/cdd-engine/src/surface/index.ts#Cli#normalizeExit` 补 `commander.version → 0`；其余分支与既有语义（`0 help · 2 usage · 1 failure`）一律不动（规格 D7）。
 - **无参数的路由面不变。** 流（stderr）· 退出码（2）· 派生来源（`program.helpInformation()`）仓内不变；帮助块的内容随 D7（Options 区 `-V, --version` 行）与 D8（afterAll 成员派生）变化（规格 D5，按评审轮 1 裁定 1 改写后的面）。
-- **帮助字节零第二份。** 短路只造纯声明的 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder`，打 `program.helpInformation()`；不写第二份帮助文本（规格 D6）。afterAll 的 program-flags 行改为从 `ARGV_CHANNEL` 的 `scope: "program"` 行集派生成员，手写成员表删除（规格 D8）。
+- **帮助字节零第二份。** 短路只造纯声明的 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder`，打它的 `programHelpText()` 整块（捕获的 `outputHelp()`，parse 面的同一次组装 —— `helpInformation()` 裸值少 423 字节）；不写第二份帮助文本（规格 D6）。afterAll 的 program-flags 行改为从 `ARGV_CHANNEL` 的 `scope: "program"` 行集派生成员，手写成员表删除（规格 D8）。
 - **零模块级裸函数**（`pnpm run check:no-bare-functions`）：短路面落在 `Boot` 的成员上，版本读落在一个类上，不写成模块级 `function`。
 - **消费面与发布面。** `packages/cdd-engine/README.md` 只加一句读者可观察的事实（`cdd --version`），零引擎内部名；changeset 只发 `@oscaner-skills/cdd-engine`，判 `minor`（D74：消费者可见字节新增）。kairos 零改动。
 - **夹具自持。** 非 git 目录夹具在 `os.tmpdir()` 下临时自造（`mkdtemp`），不依赖、不读本仓任何状态（D101）。
@@ -54,7 +54,7 @@ base: develop
 - `projection.ts`：构造函数挂 `this.program.version(new VersionSource().current())`；`#bindProgramScopes` 的跳过名单在 `help` 旁加 `version`（commander 自带，重注册会双打） — checkable: `rg -n 'version' packages/cdd-engine/src/surface/commands/projection.ts` 命中构造函数与跳过名单两处；tsc 退出 0
 - `projection.ts`：afterAll 的 program-flags 行改为派生 —— 遍历 `CHANNEL_TABLE` 取 `scope === "program"` 的行、按声明序拼 `flag` 拼写，前缀句式保持「program flags (accepted at any position): …」；手写成员表删除 — checkable: `! rg -q 'dry-run \(implement/review/fix/init\)' packages/cdd-engine/src/surface/commands/projection.ts` 退出 0
 - `surface/index.ts`：`#normalizeExit` 在 `commander.helpDisplayed` 分支旁加 `if (raw.code === "commander.version") return 0;` — checkable: `rg -n 'commander.version' packages/cdd-engine/src/surface/index.ts` 一处命中；tsc 退出 0
-- 写 `program-facts-declaration.test.ts`，四组臂：**A7** 以直接调用者身份 `await new Cli().run(["--version"])`，断言退出 0 且捕获的 stdout 等于 `VersionSource` 读值加换行（钉退出码表行）；**A8** 断言 `new CommandTreeBuilder().program.helpInformation()` 的 afterAll 行成员 == 从 `ARGV_CHANNEL` 读出的 `scope: "program"` 行集的 `flag` 拼写全集（两侧都派生，测试不手打清单）；**A3** 以 `VersionSource` 的读值为针，扫 `packages/cdd-engine/src` 全部 `.ts`（测试目录除外）断言该串零出现；**A4** 断言 `ARGV_CHANNEL.version` 行在册且带 `-V` 别名与 `scope: "program"` — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands/__tests__/program-facts-declaration.test.ts` 退出 0
+- 写 `program-facts-declaration.test.ts`，四组臂：**A7** 以直接调用者身份 `await new Cli().run(["--version"])`，断言退出 0 且捕获的 stdout 等于 `VersionSource` 读值加换行（钉退出码表行）；**A8** 断言 `CommandTreeBuilder#programHelpText()` 的 afterAll 行成员 == 从 `ARGV_CHANNEL` 读出的 `scope: "program"` 行集的 `flag` 拼写全集（两侧都派生，测试不手打清单）；**A3** 以 `VersionSource` 的读值为针，扫 `packages/cdd-engine/src` 全部 `.ts`（测试目录除外）断言该串零出现；**A4** 断言 `ARGV_CHANNEL.version` 行在册且带 `-V` 别名与 `scope: "program"` — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands/__tests__/program-facts-declaration.test.ts` 退出 0
 
 #### Acceptance
 - `pnpm -C packages/cdd-engine exec vitest run src/surface/commands` 退出 0；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0。
@@ -68,7 +68,7 @@ none
 ### Task 2: Boot 的 program-fact 短路面
 
 #### Objective
-`Boot#main` 的**第一句**（构造 clock/`Env` 之前）落判序：读 `ARGV_CHANNEL` 的 `help`/`version` 行拼写（`bin.ts` 零新增字面量），按约束 1 的 ①→⑤ 判，扫描在 `--` 处停止；判中即答：版本 → `VersionSource` 读值打 stdout、exit 0；帮助（①③）→ `new CommandTreeBuilder().program.helpInformation()` 打 stdout、exit 0；无参数（④）→ 同一块帮助打 stderr、exit 2；⑤ 交回正常 parse。短路面不是 parser：`cdd help <cmd>` 与 `cdd <cmd> --help` 的节点事实不经它（规格 D1/D4/D6）。
+`Boot#main` 的**第一句**（构造 clock/`Env` 之前）落判序：读 `ARGV_CHANNEL` 的 `help`/`version` 行拼写（`bin.ts` 零新增字面量），按约束 1 的 ①→⑤ 判，扫描在 `--` 处停止；判中即答：版本 → `VersionSource` 读值打 stdout、exit 0；帮助（①③）→ `CommandTreeBuilder#programHelpText()` 交出的整块（parse 面所走的同一次组装）打 stdout、exit 0；无参数（④）→ 同一块帮助打 stderr、exit 2；⑤ 交回正常 parse。短路面不是 parser：`cdd help <cmd>` 与 `cdd <cmd> --help` 的节点事实不经它（规格 D1/D4/D6）。
 
 **落点在 `main` 里而不是 entry 块里**：测试经导出的 `main` 命中它（先例 `packages/cdd-engine/src/__tests__/writers.test.ts` 的 `main(["board", "--help"])` + capture helper）。
 
@@ -81,7 +81,7 @@ none
   - D1 —— 三形态与节点不对称
   - D4 —— 判序与 `--` 停止（含规格侧的 `--` 扫描边界格）
   - D5 —— 无参数的路由面
-  - D6 —— 短路只造纯声明的 `CommandTreeBuilder`、打 `program.helpInformation()`，不写第二份帮助文本
+  - D6 —— 短路只造纯声明的 `CommandTreeBuilder`、打它的 `programHelpText()` 整块（parse 面的同一次组装），不写第二份帮助文本
   - D9 —— 裸版本号加一个换行、零装饰（A1 与 A2 读的就是这串字节）
   - A1 · A2 · A5 · A9 —— 本任务的四条臂（A9 是 `--` 分隔符格）
   - C2 **声明驱动** —— 判序的拼写与别名全部读 `ARGV_CHANNEL`，`bin.ts` 零新增字面量
@@ -95,7 +95,7 @@ none
 
 #### Steps
 - `Boot` 增私有静态判序方法：入参 argv，返回 `null`（交回 parse）或一个闭值（`{ kind: "version" } | { kind: "program-help" } | { kind: "no-args" }`）；内部按 ① 首位 `help.flag`/`help.alias` → ② `version.flag`/`version.alias` 任意位置（扫描在裸 `--` 处停止）→ ③ argv 恰为 `["help"]` → ④ argv 为空 的次序判 — checkable: `! rg -q -- '--version' packages/cdd-engine/src/bin.ts` 退出 0；tsc 退出 0
-- `Boot#main` 第一句接它：判中 → 版本打 `seams.io.stdout`（`VersionSource` 读值 + `\n`，exit 0）；帮助打 `seams.io.stdout`（`new CommandTreeBuilder().program.helpInformation()`，exit 0）；无参数打 `seams.io.stderr`（同一块帮助，exit 2）；判空 → 继续今天的全部装配，一行不改 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__` 退出 0（既有 boot 级臂全绿是「一行不改」的读数）
+- `Boot#main` 第一句接它：判中 → 版本打 `seams.io.stdout`（`VersionSource` 读值 + `\n`，exit 0）；帮助打 `seams.io.stdout`（`CommandTreeBuilder#programHelpText()`，exit 0）；无参数打 `seams.io.stderr`（同一块帮助，exit 2）；判空 → 继续今天的全部装配，一行不改 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__` 退出 0（既有 boot 级臂全绿是「一行不改」的读数）
 - 写 `program-facts.test.ts`：**A1** `main(["--version"])` → exit 0、stdout 单行 == 测试时读的 `package.json#version`（派生，不手打）；**A2** `mkdtemp` 造非 git 临时目录、`process.chdir` 进去：`--version` · `["--help"]` · `["help"]` 三者 exit 0 且字节正确，`main([])` → exit 2 且 stderr 是 program 帮助块（跑完 `chdir` 回原目录）；**A5** `main(["check", "--version"])` → 版本字节（`check` 不跑）；`main(["review", "--help"])` → review 节点帮助首行；**`--` 格** `main(["--", "--version"])` → 交回 parse，按 parse 面的表答 usage 错误（exit 2、stderr 有 `error:` 前缀） — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/program-facts.test.ts` 退出 0
 - 判序的邻居臂：`main(["--help", "--version"])` → 帮助块；`main(["--version", "--help"])` → 版本字节（判序 ① 在 ② 前） — checkable: 同上一条 vitest 退出 0
 
@@ -142,5 +142,6 @@ README 的 `cdd --version` 一句（唯一新增的消费者可见文字）；`.
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.3 | 2026-12-11 | 回填 Task 2 的帮助面（波 2 review 发现 1）：帮助块经 `CommandTreeBuilder#programHelpText()` 交出，是 `outputHelp()` 的整块捕获而非 `helpInformation()` 裸值；Objective · Steps · Consumes-D6 与 Constraints 同批改口 | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-11 | 计划评审轮 1 修复：`VersionSource` 的相对解析按实际落点改为上溯三层（`commands` → `surface` → `src` → 包根），Constraints 的层级括注改写为对落点的陈述并补一条层级读数；三任务的规格锚补齐 —— Task 1 加 D9 · C1 · C2 · C3，Task 2 加 D6 · D9 · A9 · C2 · C3 · C5（D4 锚上的「裁定」编号改为指向规格侧的 `--` 边界格，避开与本轮裁定 2 的歧义），Task 3 加 A6 · C4；D10 · D12 不挂锚的理由写进 Constraints | [human] · Claude Opus 5 |
 | v0.1 | 2026-12-11 | 依规格 v0.1 起草：三任务三波 —— 声明面与投影（version 行 · VersionSource · 退出码行 · afterAll 派生）→ Boot 短路面（判序 + `--` 停止 + 无参数路由）→ README 与 changeset | [human] · Claude Opus 5 |

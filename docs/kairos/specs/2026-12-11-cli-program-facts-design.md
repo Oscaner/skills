@@ -29,15 +29,15 @@ issues: 'none（用户直述请求，无 issue）'
 
 **D3 · 拼写源。** `ARGV_CHANNEL` 增 `version` 行：`--version` 拼写、`-V` 别名、`type: "bool"`、`scope: "program"`、help 行单一源。与既有 `help` 行同款（commander 自带，投影的 program-scope 绑定跳过它们）；两行的存在意义是声明面完整 —— 一个 flag 只在这一处存在。
 
-**D4 · 短路面。** 落在 `Boot#main` 的**第一句**（构造 clock/env 之前），不是 entry 块里 —— 这样测试经导出的 `main` 就能命中它，组合根仍是三行。它不是 parser：只判 D1 的三个前缀问题，判中则答完即退（版本 → 裸版本号 + exit 0；帮助 → `program.helpInformation()` + exit 0）。拼写、别名全部从 `ARGV_CHANNEL` 读，`bin.ts` 不新增字面量。
+**D4 · 短路面。** 落在 `Boot#main` 的**第一句**（构造 clock/env 之前），不是 entry 块里 —— 这样测试经导出的 `main` 就能命中它，组合根仍是三行。它不是 parser：只判 D1 的三个前缀问题，判中则答完即退（版本 → 裸版本号 + exit 0；帮助 → D6 的组装 + exit 0）。拼写、别名全部从 `ARGV_CHANNEL` 读，`bin.ts` 不新增字面量。
 
 **扫描边界先于判序：** 短路面扫描在 `--` 处停止 —— `--` 与它之后的任何词都不参与判序，整条 argv 交回 parse。`--` 之后的词按 CLI 惯例与 parse 面同读作位置参数，两个面读法一致，这条输入因此没有第二语义。
 
 **判序是判据的一部分，不留歧义：** ① 首位帮助 → ② 版本任意位置 → ③ 裸 `help` → ④ 无参数 → ⑤ 交回 parse。一个输入命中多个人物时取判序靠前者：`cdd --help --version` 答帮助（帮助在首位），`cdd --version --help` 答版本（帮助不在首位），`cdd -V check` 答版本（版本任意位置），`cdd help review` 交回 parse（`help` 不裸、帮助不在首位、无版本）。
 
-**D5 · 无参数。** 同走短路面：同一条 usage 打到 stderr、exit 2。仓内不变的是**路由面**——流（stderr）、退出码（2）、派生来源（`program.helpInformation()`）三者与今天一致；帮助块的**内容随 D7/D8 变化**（Options 区自 D7 起有 `-V, --version` 行，afterAll 成员表自 D8 起改为派生），本决策不冻结它的字节。仓外从 1 变 2，全树一致 —— 裸跑是"没说清要做什么"，与仓库位置无关。
+**D5 · 无参数。** 同走短路面：同一条 usage 打到 stderr、exit 2。仓内不变的是**路由面**——流（stderr）、退出码（2）、派生来源（parse 面所走的那一次组装，D6）三者与今天一致；帮助块的**内容随 D7/D8 变化**（Options 区自 D7 起有 `-V, --version` 行，afterAll 成员表自 D8 起改为派生），本决策不冻结它的字节。仓外从 1 变 2，全树一致 —— 裸跑是"没说清要做什么"，与仓库位置无关。
 
-**D6 · 帮助字节的来源。** 短路里只造纯声明的 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder`（零 `Env` 依赖），打 `program.helpInformation()` 到 stdout；不写第二份帮助文本。
+**D6 · 帮助字节的来源。** 短路里只造纯声明的 `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder`（零 `Env` 依赖），打印的是**parse 面对帮助请求所走的那一次组装** —— 由 builder 上的一个所有者 `CommandTreeBuilder#programHelpText()` 交出（捕获的 `outputHelp()` 整块，含 `Examples:` 与 program-flags 行），不是 `helpInformation()` 的裸返回值：后者少 423 字节，让短路面的帮助块与 parse 面分叉。「不写第二份帮助文本」这一半不变，且现在有了可执行的形状：两个面读同一个所有者。
 
 **D7 · 执行路径：两条，共享两个源。** 短路管**时机**（无 `Env`），commander 原生 `.version()` 管 **parse 面**（测试与未来的直接调用者）；两者读同一个声明行与同一次 package.json 读，所以不存在第二个语义。退出码表补 `commander.version → 0` 一行，这是两条路径成立的代价。
 
@@ -92,5 +92,6 @@ issues: 'none（用户直述请求，无 issue）'
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.3 | 2026-12-11 | **D6 回填**（波 2 review 的文档面发现）：帮助块是 `outputHelp()` 的整块捕获，由 `CommandTreeBuilder#programHelpText()` 一个所有者交出 —— `helpInformation()` 的裸返回值少 423 字节（`Examples:` 与 program-flags 行），短路面的帮助块会与 parse 面分叉。D4/D5 的 `helpInformation()` 提法同批改指 D6 的组装；实现波 2 的代码是对的，错的只是文字 | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-11 | 评审轮 1 修复：D5 的不变量改写到路由面（流 · 退出码 · 派生来源），帮助块内容明示随 D7/D8 变化；D1 与判序补 `--` 扫描边界并加 A9；D9 的版本痕迹指向 Options 区的 `-V, --version` 行而非帮助首行；Acceptance 补 A7（parse 面版本退出码）与 A8（afterAll 成员派生） | [human] · Claude Opus 5 |
 | v0.1 | 2026-12-11 | 设计会话收敛：CLI 的版本与帮助成为任何目录可答的 program 事实，短路落在 `Boot#main` 第一句，版本读到 `package.json#version` 一个源，声明面补 `version` 行并把 afterAll 的手写成员表收回派生 | [human] · Claude Opus 5 |

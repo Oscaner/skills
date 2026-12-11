@@ -67,7 +67,7 @@ none
 ### Task 2: 十条臂
 
 #### Objective
-把规格的十条臂逐条落成 A1–A7 与 A9–A11：新文件 `version-check.test.ts` 载 A1–A6 与 A9 · A10 · A11。A7 的既有 boot 面臂注入（探针替身 + `stderrIsTTY: false`）已随 Task 1 落地，本任务对它只做回归读数。全部臂注入探针、不实例化真传输、不睡真实超时。
+把规格的十条臂逐条落成 A1–A7 与 A9–A11：新文件 `version-check.test.ts` 载 A1–A6 与 A9 · A10 · A11。A7 的既有 boot 面臂注入（探针替身 + `stderrIsTTY: false`）已随 Task 1 落地，本任务对它只做回归读数。全部臂注入探针、不实例化真传输、不睡真实超时；**每格的环境也由文档给定** —— `hostEnv` 逐格注入，唯一不注入的那一格是 A10。
 
 #### Files
 - Create: packages/cdd-engine/src/__tests__/version-check.test.ts
@@ -78,10 +78,10 @@ none
 - **树上符号**（只读）：`packages/cdd-engine/src/__tests__/program-facts.test.ts#Answer`（capture 类，本文件的 capture 类与它同形）
 
 #### Produces
-`version-check.test.ts` —— A1（非终端零外连）· A2（终端有更新）· A3（无声的七格：相等 · 本地更新 · 本地侧预发布 · `latest` 侧预发布 · 本地侧 build metadata · `latest` 侧 build metadata · 本地版本不可解析；注入 `localVersion` 的三格另断言 stdout 恰是注入的那个串）· A4（有界且先写后查，探针调用时记录 `Answer.out` 非空）· A5（失败六格 + 端点臂）· A6（开关 `1`，替身调用计数 0）· A9（`--help` 与无参零外连）· A10（两个缺省：臂布置 `process.stderr.isTTY` 与 `process.env`，`finally` 复原）· A11（开关只认 `1`：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` 时探针仍被调用、stderr 恰一行）
+`version-check.test.ts` —— **每格的环境由文档给定**：除 A10 外每格显式注入 `hostEnv`（A1–A5 与 A9 为 `{}`，A6 为 `{ CDD_NO_UPDATE_CHECK: "1" }`，A11 为 `{ CDD_NO_UPDATE_CHECK: "0" }`），使这些臂不读跑测试那台机器的开关；A10 反过来不注入 `stderrIsTTY` 与 `hostEnv`，由臂内布置宿主。逐格：A1（非终端零外连：`stderrIsTTY: false` + `hostEnv: {}`）· A2（终端有更新：`stderrIsTTY: true` + `hostEnv: {}`）· A3（无声的七格：相等 · 本地更新 · 本地侧预发布 · `latest` 侧预发布 · 本地侧 build metadata · `latest` 侧 build metadata · 本地版本不可解析，每格 `hostEnv: {}`；注入 `localVersion` 的三格另断言 stdout 恰是注入的那个串）· A4（有界且先写后查：`hostEnv: {}` + 小 `updateBudgetMs`，探针调用时记录 `Answer.out` 非空）· A5（失败六格 + 端点臂，每格 `hostEnv: {}`）· A6（开关 `1`：`hostEnv: { CDD_NO_UPDATE_CHECK: "1" }`，替身调用计数 0）· A9（`--help` 与无参零外连：`hostEnv: {}`）· A10（两个缺省：不注入 `stderrIsTTY` 与 `hostEnv`，臂内布置 `process.stderr.isTTY` 与 `process.env`，`finally` 复原）· A11（开关只认 `1`：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` 时探针仍被调用、stderr 恰一行）
 
 #### Steps
-- 写 `version-check.test.ts` 的骨架：capture 类（本文件自持，与既有 `Answer` 同形）+ 探针替身（记录调用计数、收到的 `url`、调用时的 stdout 字节），每条臂一个 `main(argv, seams)` 调用 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/version-check.test.ts` 退出 0
+- 写 `version-check.test.ts` 的骨架：capture 类（本文件自持，与既有 `Answer` 同形）+ 探针替身（记录调用计数、收到的 `url`、调用时的 stdout 字节），每条臂一个 `main(argv, seams)` 调用，并落一行约定「每格的环境由文档给定」：A1–A5 与 A9 各注入 `hostEnv: {}`、A6 注入 `{ CDD_NO_UPDATE_CHECK: "1" }`、A11 注入 `{ CDD_NO_UPDATE_CHECK: "0" }`，A10 是唯一不注入 `stderrIsTTY` 与 `hostEnv` 的格 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/version-check.test.ts` 退出 0
 - A1/A6/A9 先落（零外连三格：非终端 · 开关 `1` · 帮助与无参形态），断言探针调用计数为 0 — checkable: 同上 vitest 退出 0
 - A11 落（开关 `0` 仍查：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` → 探针被调用且 stderr 恰一行；把闸门实现成「设了就一概不查」（`!== undefined`）或把 `"0"` 当真值读的实现，在这一格变红） — checkable: 同上，用例名含 `A11` 者全绿
 - A2/A3 落（提示与七格无声：相等 · 本地更新 · 两侧预发布 · 两侧 build metadata · 本地不可解析；注入 `localVersion` 的三格同时断言 stdout 恰是注入串） — checkable: 同上列出用例名含 `A2` 与 `A3` 的用例并全绿（`vitest run --reporter=verbose` 的读数）
@@ -91,7 +91,7 @@ none
 
 #### Acceptance
 - `pnpm -C packages/cdd-engine exec vitest run src/__tests__ src/surface` 退出 0；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0。
-- 反读（每条臂都能红）：把「先写后查」改成「查完再写」→ A4 红；把闸门缺省读反（`=== false`）或 `hostEnv` 缺省写成 `{}` → A10 红；把开关判成「设了就一概不查」（`!== undefined`）→ A11 红，把 `"0"` 当真值读 → A11 红；把检查挂在入口而不是版本那一支 → A9 红；把窄比较放宽到预发布或 build metadata 后缀 → A3 的四格红；把本地版本判据放宽到两段 → A3 的「本地版本不可解析」格红。
+- 反读（每条臂都能红）：把「先写后查」改成「查完再写」→ A4 红；把闸门缺省读反（`=== false`）或 `hostEnv` 缺省写成 `{}` → A10 红；把开关判成「设了就一概不查」（`!== undefined`）→ A11 红，把 `"0"` 当真值读 → A11 红；把检查挂在入口而不是版本那一支 → A9 红；把窄比较放宽到预发布或 build metadata 后缀 → A3 的四格红；把本地版本判据放宽到两段 → A3 的「本地版本不可解析」格红；把 A1–A5 或 A9 某一格的 `hostEnv: {}` 删掉、在一台导出 `CDD_NO_UPDATE_CHECK=1` 的宿主上跑同一文件 → 该格红（A2 的「stderr 恰一行」不成立 · A4/A5 的探针不被调用），同一份代码在无该变量的宿主上仍绿 —— 两次对照才说明这一格靠注入成立，不是靠宿主恰好干净。
 - 零外连的读数：`rg -c 'fetch(' packages/cdd-engine/src/__tests__ -g '*.ts'` 为 0。
 
 #### DependsOn
@@ -131,3 +131,4 @@ README 的两句（唯一新增的消费者可见文字）；`.changeset/version
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-11 | 依规格 v0.4 起草：三任务三波 —— 传输层与判读层 + 四 seam + 先写后查接线 → 九条臂（A1–A7 · A9 · A10）→ README 两句与 changeset | [human] · Claude Opus 5 |
 | v0.2 | 2026-12-11 | 计划轮 1 修复（2 blocker / 2 warn 全部采纳）：Task 2 的臂集补 A11（开关只认 `1`：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` 时探针仍被调用、stderr 恰一行），臂集因此满十条；A3 的无声集按规格改为七格（两侧预发布 · 两侧 build metadata · 本地不可解析，本地侧三格另断言 stdout 恰是注入串）；`program-facts.test.ts` 的注入从 Task 2 移入 Task 1 的 `Files`，既有 boot 面臂与版本分支同波注入探针替身与 `stderrIsTTY: false`；Task 1 写死 `#answerProgramFact(asked, streams, resolved)` 的签名与唯一调用点、真传输在 `Boot.main` 的版本分支内按次闭包构造（abort 界与 checker 预算同读一个 `updateBudgetMs`），并把两界同值写进验收；Task 3 的两条 checkable 换成能报出自己所指违规的读数（新增句原文 · changeset 的 `minor` 行），不再用今天已经为真的 `stderr` 计数与提交后才成立的索引查询；v0.1 行的臂计数改为它当时的那九条 | [human] · Claude Opus 5 |
+| v0.3 | 2026-12-11 | 计划轮 2 修复（1 warn 采纳）：Task 2 补「每格的环境由文档给定」—— A1–A5 与 A9 各注入 `hostEnv: {}`（A3 的 `localVersion` 格同此）、A6 注入 `CDD_NO_UPDATE_CHECK: "1"`、A11 注入 `"0"`，A10 是唯一不注入 `stderrIsTTY` 与 `hostEnv` 的格（臂内布置宿主并在 `finally` 复原）；`Objective` · `Produces` 逐格与骨架步各落这一行约定，反读补「删掉某格的 `hostEnv: {}` 后在导出该开关的宿主上红」 | [human] · Claude Opus 5 |

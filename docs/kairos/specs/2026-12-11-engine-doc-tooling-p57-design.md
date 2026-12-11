@@ -33,13 +33,14 @@ author: 编排者（cdd-design · 本文件由编排者在本次会话内撰写�
 
 - 两条行：`docs/judging/rules.ts#RULE_REGISTRY` 的 `line-coordinate` 与 `live-arithmetic`。
 - 两条实现：`docs/judging/invariants.ts#LineCoordinateInvariant`、`#LiveArithmeticInvariant`，连同它们的模式表 `invariants.ts#LINE_COORDINATES`、`#LIVE_ARITHMETIC`。
-- 只为它们存在的行走面：`invariants.ts#ProseLines`、`#ProseWalk`、`#ProseFace`，以及它的零候选臂 `#ProseFace#gaps`。
-- 面表本身：`docs/identity/registry.ts#DOC_FACES`、`#FaceMap`，`docs/identity/types.ts#DocFace`，以及 `docs/index.ts` 的对应导出（面表的 `record` / `registration` 两族本就没有读者）。
+- 只为它们存在的行走面：`invariants.ts#ProseLines`、`#ProseWalk`、`#ProseFace`，它的零候选臂 `#ProseFace#gaps`，以及它导出的行类型 `invariants.ts#ProseLine`（读者只有 `ProseLines.of` 与内部的 `ProseLineRecord`）与 `docs/index.ts` 的对应导出 —— 行走面删了而类型还导出，留下的就是没有读者的公开 API。
+- 面表本身：`docs/identity/registry.ts#DOC_FACES`、`#FaceMap`，`registry.ts#HEADING_ANCHOR`（只有 `FaceMap#gaps` 读它），`docs/identity/types.ts#DocFace`，以及 `docs/index.ts` 的对应导出（面表的 `record` / `registration` 两族本就没有读者）。
 - 面表的两条声明类型：`docs/identity/types.ts#DocFaceEntry`（`DOC_FACES` 的 `Record` 类型与 `FaceMap#derive` 的默认参数是它仅有的读者）与 `docs/identity/registry.ts#FaceRow`（只有 `FaceMap` 读它）。一行注销而类型留着，留下的是没有读者的公开 API —— 下一个读者分不出它是活的还是死的。
 - 派发面的同批一句：`packages/cdd-engine/src/surface/render/templates.ts#MODE_SHELLS` 里「Written shape」那一条把两条规则讲给子代理听的句子 —— 门删了而 prompt 还在教，等于让作者照一个不存在的判据写。
 - 它们的 pins：判据面的行断言、面表的行断言、两条规则各自的夹具，以及**派发面 prompt 的那条断言** —— `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 用 `toContain` 钉住 docs-fix band 里两条 rule id。删掉 `MODE_SHELLS` 的「Written shape」句子会红这一条，而它不在前几项里；交付时把它**反过来**写成对 `MODE_SHELLS` 与 docs-fix band 的零出现读，而不是删掉 —— 一个被删掉的字符串字面没有编译器为它报红，句子就还能被悄悄加回来。
+- 判据 slice 的模块头：`docs/judging/invariants.ts` 的模块头把那两条 id 写在 doc-scope 家族里（`the shape gate — line-coordinate · live-arithmetic · change-history-date-shape`）—— 门删了而头注释还在教，与 `MODE_SHELLS` 那句同一类，同批删掉两个 id、只留 `change-history-date-shape`。
 
-`#ProseFace#gaps` 不搬家。它报两个落位：一个没有任何 face 认领的 heading，以及落在第一个 heading 之前的正文（`(document head)`）。面表退役后第一个落位不存在，第二个仍在 —— 一条正文若没有任何已声明的 section 认领它，仍是同一个结构判决，所以 §2.1 的规则接住这两个落位。删掉后半个等于用散文的名义丢掉一条结构判决。
+`#ProseFace#gaps` 不搬家。它报两个落位：一个没有任何 face 认领的 heading，以及落在第一个 heading 之前的正文（`(document head)`）。面表退役带走的是第一个落位的**面表写法**（`FaceMap` 的 `role` 分类），不是那半个判决：§2.1 的规则接住两个落位 —— 一个未声明的 `## ` heading，与落在第一个 `## ` 之前、没有 section 认领的正文。两个落位是同一个结构判决，删掉后半个（或前半个）等于用散文的名义丢掉一条结构判决。
 
 **禁令：不得以任何形式重建这条判据。** 具体点名一处最容易走回头路的地方：`packages/cdd-engine/src/run/advance/reads.ts#ReferenceTable` 保持 `path#segment` 的**子串存在性**读法，不得扩成「符号是否落在所引区间内」的窗口校验 —— 那是同一个判断换上结构的外衣，而且会把评审的 warn 档偷升成硬门。
 
@@ -61,7 +62,7 @@ author: 编排者（cdd-design · 本文件由编排者在本次会话内撰写�
 
 #### 2.1 未声明的 heading 由一条结构规则接住
 
-新规则 `declared-section`，实现 `docs/judging/invariants.ts#DeclaredSectionInvariant`，行落 `docs/judging/rules.ts#RULE_REGISTRY`。**id 与实现的 `name` 是同一个字面，逐字相等，没有派生**：`Invariant.name` 的契约是「finding 的归属标签，逐字为规则 id」，每一行都写一个 kebab 字面（`readonly name = "presence"`），注册表的测试也断言 `name === id` —— 所以这一行写 `readonly name = "declared-section"` 与 `id: "declared-section"`，而不是把实现名 kebab 化。这个字节是消费面看得见的：`check` 把它印成 `rule-id@field: message`。
+新规则 `declared-section`，实现 `docs/judging/invariants.ts#DeclaredSectionInvariant`，行落 `docs/judging/rules.ts#RULE_REGISTRY`。**这一行带齐结构邻居（`presence` / `section-order`）的四格**：`docTypes: "all"` · `severity: "block"` · `seat: ["dispatch", "close"]` · `skipWhenClosed: false`。后两格是消费面看得见的：`severity` 决定违规是否拒轮（`block` 让 `check` 退非零），`skipWhenClosed` 决定闭档文档是否仍判 —— 这一行判闭档文档，正因如此，退役的两条 yield 行消失后没有替代行。**id 与实现的 `name` 是同一个字面，逐字相等，没有派生**：`Invariant.name` 的契约是「finding 的归属标签，逐字为规则 id」，每一行都写一个 kebab 字面（`readonly name = "presence"`），注册表的测试也断言 `name === id` —— 所以这一行写 `readonly name = "declared-section"` 与 `id: "declared-section"`，而不是把实现名 kebab 化。这个字节是消费面看得见的：`check` 把它印成 `rule-id@field: message`。
 
 规则本体两条，同一种关系 —— 「这段结构有已声明的 section 认领吗」：**一处是 `## ` 层级的 heading 必须是该 doc-type 的声明面登记过的 section anchor；另一处是第一个 `## ` 之前不得有正文** —— 落在那里的行没有 section 认领它，这正是退役的零候选臂报的 `(document head)` 那一半。候选集从 `docs/identity/registry.ts#declaredRegistries` 的 `## ` anchor 集算出，不手写计数 —— 零候选由声明面派生，这是生产者的义务而不是消费者的。读的是树的 heading 与块节点（`docs/grammar/markdown-tree.ts#MarkdownTree`），不是原始行：围栏代码块里引用的 `## ` 样本是散文，不是结构。
 
@@ -87,21 +88,21 @@ author: 编排者（cdd-design · 本文件由编排者在本次会话内撰写�
 
 `invariants.ts#DependencyClauses` 的 `CLASSES`（`hard` · `satisfied`）与 `PAREN_DEPTH` 是公开的 `static readonly` 类成员（没有 `#`），`#headOf` 的两个 head 字面（`depends-on` · `‖`）在一个私有方法里 —— 这三样都是代码里的字面词，于是一个中文 class 写法被拒。`#headOf` 保持私有，`#depthStep` 是 `PAREN_DEPTH` 的唯一读者。
 
-交付后这三样进声明面，`DependencyClauses` 只读声明。**词表行的家是声明面本身**：`docs/identity/registry.ts` 上与 `declaredRegistries` 并列的一组声明行（canonical 词 + 本地化别名），判据读它，`docs/identity/translate.ts#Translator` 也从同一组行取别名 —— 依赖方向只有一条，`surface/` 可以读 `docs/`，反过来不成立，所以 `docs/` 对 `surface/` 的 import 在交付后仍是零。消费面若要印这些词，`packages/cdd-engine/src/surface/words/words.ts#WORDS` 的对应小节从这组声明行**派生**，不另存一份：WORDS 的头部不变式本来就是「一个事实一个家，渲染器只接线」，判据词表进消费面等于给它添第二个家。接通点在组合根 —— `packages/cdd-engine/src/bin.ts` 的四 slice 构造处把同一组行按 `LocalizedWord` 形态作为 `localeRows` 传进 `Documents`（`docs/index.ts#DocumentsOptions` 早已收这个入参），而生产路径今天传空表，所以「可本地化」在此之前只是潜在能力，本相位把它接通。不动的是 annotation：它仍是自由文本，`valuePattern` 仍只禁空 —— 格子文法不上 `valuePattern`，那条理由不变。
+交付后这三样进声明面，`DependencyClauses` 只读声明。**词表行的家是声明面本身**：`docs/identity/registry.ts` 上与 `declaredRegistries` 并列的一组声明行（canonical 词 + 本地化别名），判据读它，而**识别在判据读它的那一格上发生，不是全文一次重写**：`DependencyClauses` 读那一格的原文，用声明行把词归一到 canonical 再判。判据词表**不进** `docs/identity/translate.ts#Translator` 的识别表 —— `RowSource.read` 把整份正文过一次 `canonicalize`，而 `canonicalize` 在每一行、每一个位置替换已登记的别名，所以一个中文 class 写法（如 `硬`）一旦作为别名登记，散文里同形的字也被改写成 `hard`，判据读到的已不是作者写的字节。`Translator` 留给渲染面既有的本地化行，判据词表不占它的别名字典。依赖方向只有一条，`surface/` 可以读 `docs/`，反过来不成立，所以 `docs/` 对 `surface/` 的 import 在交付后仍是零。消费面若要印这些词，`packages/cdd-engine/src/surface/words/words.ts#WORDS` 的对应小节从这组声明行**派生**，不另存一份：WORDS 的头部不变式本来就是「一个事实一个家，渲染器只接线」，判据词表进消费面等于给它添第二个家。组合根不为判据词表接线：声明行是判据 slice 自己读的模块常量，`docs/index.ts#DocumentsOptions#localeRows` 保持它今天的样子，判据词表不占它的别名字典。不动的是 annotation：它仍是自由文本，`valuePattern` 仍只禁空 —— 格子文法不上 `valuePattern`，那条理由不变。
 
 #### 3.3 `Files` 的 label 词表退役
 
 `invariants.ts#FileDeclarations` 的 `CREATE_LABELS`（`add` · `新建`）与 `MODIFY_LABELS`（`修改` · `modified`）从自由 label 推断 claim，于是 `创建:` 落进 `other` → claim 为 `none` → 同一路径两个 `Create:` 完全看不见。
 
-交付后整个 label 面一起进声明面（与 §3.2 同一组声明行与同一个 `Translator` 接通点），`FileDeclarations#claimOf` 只读声明。词表的成员是今天代码里那几组闭集之和，一项不落：四个动词（`create` · `modify` · `test` · `delete`）；`other` bucket（`other`，`Other` 经小写归一后落到它 —— 它不是第五个动词，主张 `none`，与今天 `verbOf` 落 `other` 是同一件事）；以及今天由 `CREATE_LABELS`（`add` · `新建`）与 `MODIFY_LABELS`（`修改` · `modified`）推断 claim 的那四个别名 —— 它们今天主张 `create` / `modify`，退役字面词不能让它们变成词表外的写法，所以它们写成本节动词的别名进声明行；再加上本节条件的 `创建`（→ `create`）。
+交付后整个 label 面一起进声明面，`FileDeclarations#claimOf` 只读声明。**label 词表有自己的家，也只在自己的槽上被读**：`docs/identity/registry.ts` 上与 `declaredRegistries` 并列的一组 label 声明行（拼写 → claim 的闭集），唯读者是 `FileDeclarations#claimOf` 读 label 槽的那一处；它**不进** `Translator` 的识别表（理由同 §3.2：全文 `canonicalize` 会把散文里的同形字一起改写，`修改` 就成了 `modify`），也**不是** `LocalizedWord` 行 —— 那个形态是 canonical `en` 加每 locale 一列，而 `add` / `modified` 是同一个 claim 的英文拼写、不是某个 locale 的写法，所以它们是 label 行上的别名拼写，不是 locale 列。词表的成员是今天代码里那几组闭集之和，一项不落：四个动词（`create` · `modify` · `test` · `delete`）；`other` bucket（`other`，`Other` 经小写归一后落到它 —— 它不是第五个动词，主张 `none`，与今天 `verbOf` 落 `other` 是同一件事）；以及今天由 `CREATE_LABELS`（`add` · `新建`）与 `MODIFY_LABELS`（`修改` · `modified`）推断 claim 的那四个别名 —— 它们今天主张 `create` / `modify`，退役字面词不能让它们变成词表外的写法，所以它们写成本节动词的别名进声明行；再加上本节条件的 `创建`（→ `create`）。
 
-**词表外的 label 是 `single-create` 的一条 finding，`field` 是 `Files`**，不再静默落 `none` —— 判词表的是消费者，不是读者：`FileDeclarations` 的契约就是「claim 是散文的事实，由 CONSUMER 判」，而它只有一个消费者。于是词表不认识的标签印成 `single-create@Files: label outside the declared vocabulary: <label>`，与两条 `Create:` 的 finding 同一 `field`、同一套件。条件：`创建: x` 与 `Create: x` 主张同一件事；`Add: x` / `修改: x` 仍是合法 claim（别名进词表，不转红）；`Other: x` 仍在词表内（claim 为 `none`，仓库既有 plan 的那几行不因本规则转红）；两条 `Create:` 仍拒。
+**词表外的 label 是 `single-create` 的一条 finding，`field` 是 `Files`**，不再静默落 `none` —— 判词表的是消费者，不是读者：`FileDeclarations` 的契约就是「claim 是散文的事实，由 CONSUMER 判」，而 **claim 这一项只有一个消费者 —— `single-create`**（`FileDeclarations.of` 的另一个读者是 `run/advance/frame.ts#emptyFilesOf`，它读声明判空，不判词表）。于是词表不认识的标签印成 `single-create@Files: label outside the declared vocabulary: <label>`，与两条 `Create:` 的 finding 同一 `field`、同一套件。条件：`创建: x` 与 `Create: x` 主张同一件事；`Add: x` / `修改: x` 仍是合法 claim（别名进词表，不转红）；`Other: x` 仍在词表内（claim 为 `none`，仓库既有 plan 的那几行不因本规则转红）；两条 `Create:` 仍拒。
 
 #### 3.4 `isPlaceholder` 的豁免来源换成声明
 
 `invariants.ts#Invariant#isPlaceholder` 用四个字面串（空值 · `Pending` / `[Pending]` · `<…>` 链接占位 · `:::fill`）关掉九个面：八个链/值面与 `DomainInvariant` 的 front-matter 一支。
 
-交付后豁免集合按 doc-type 在声明面登记 —— front-matter 槽读 `docs/identity/project.ts#Projector#skeleton` 的既有槽分类，表格格的占位形进 `registry.ts` 对应 cell 声明行 —— 而 `#isPlaceholder` 读声明，不读字面词。**空值不搬**：四个字面串里的第一项是声明的基，不是某一行 —— 空值不携带词，也没有 doc-type 的变体，`#isPlaceholder` 保留 `""` 那一支，其余三支（`Pending` / `[Pending]` · `<…>` · `:::fill`）读声明。`DomainInvariant#skeletonFills` 的既有作用域保留：它是这条豁免的既有写法，只把判定依据从字面串换成声明。
+交付后豁免集合按 doc-type 在声明面登记，**而登记只落在 `#isPlaceholder` 有读者的那三类面上**：front-matter 槽的填充值读 `docs/identity/project.ts#Projector#skeleton` 的既有槽分类，链接目标与 slug 值读同一组声明行 —— `#isPlaceholder` 读声明，不读字面词。**表格格不是它的面**：`registry.ts` 对应 cell 声明行上的占位形仍旧只由那一格自己的 `valuePattern` 接住（`Implementation plan cell` / `Design spec cell` 已收 `Pending` / `[Pending]` / 链接），不为这些行新增 `placeholder` 字段 —— 一个没有读者的字段正是 §1.2 说的那种死声明，而把它接进表格格一支会关掉空白格的臂（见下段）。**空值不搬**：四个字面串里的第一项是声明的基，不是某一行 —— 空值不携带词，也没有 doc-type 的变体，`#isPlaceholder` 保留 `""` 那一支，其余三支（`Pending` / `[Pending]` · `<…>` · `:::fill`）读声明。`DomainInvariant#skeletonFills` 的既有作用域保留：它是这条豁免的既有写法，只把判定依据从字面串换成声明。
 
 **豁免的边界是它今天的调用点，不是这张表。** `#isPlaceholder` 只在三类面上被读：front-matter 槽的填充值（`DomainInvariant` 的 front-matter 一支）、链接目标、slug 值。`DomainInvariant` 的**表格格一支不读它** —— 那一支只有 `valuePattern`，注册表的 `Dependency cell` 行把这条明写着：`^.+$` 是空格子的臂，不许为别的理由丢掉，因为一个空格子会在两半同时漏过（零 clause 的 clause 文法恒真）。所以空值豁免落在读 `#isPlaceholder` 的那几个面上，而**空白依赖格仍是一条 `domain` finding**；把 `#isPlaceholder` 短路进表格格一支等于关掉那条臂。条件：`[Pending](<pending>)` 仍豁免；手写在真值格里的 `Pending` 不再豁免；空值在读 `#isPlaceholder` 的面上豁免，空白依赖格仍报。
 
@@ -110,17 +111,17 @@ author: 编排者（cdd-design · 本文件由编排者在本次会话内撰写�
 - `docs/judging/__tests__/judging.test.ts` — `- Modify: a.ts:41` 与 `- Create: a.ts` 落在同一个 claim 键上，先声明后创建的臂照常一条；写行号不换来失明
 - `docs/judging/__tests__/judging.test.ts` — `PathForm` 无坐标字段，同一 token 经 `PathShape#normalize` 归一为它命名的路径
 - `docs/judging/__tests__/judging.test.ts` — 违规臂两处：未声明的 `## ` heading 产出一条，第一个 `## ` 之前的一行正文也产出一条（`(document head)` 那一半不随面表消失）；邻居臂：已声明的 heading 沉默；`## Constraints and caveats` 上 `declared-section` 与 `section-order` 判同一个 anchor
-- `docs/identity/__tests__/identity.test.ts` — 面表退役后 `DOC_FACES` / `FaceMap` / `DocFace` / `DocFaceEntry` / `FaceRow` 零残留，header 与 section 的判定面不减少
-- `packages/cdd-engine/src/surface/commands/__tests__/check.test.ts` — `check` 的 checked 面少两条行且无替代行
+- `docs/identity/__tests__/identity.test.ts` — 面表与行走面退役后 `DOC_FACES` / `FaceMap` / `DocFace` / `DocFaceEntry` / `FaceRow` / `ProseLine` / `HEADING_ANCHOR` 零残留（含 `docs/index.ts` 的 `ProseLine` 导出），`invariants.ts` 的模块头不再出现 `line-coordinate` / `live-arithmetic`；header 与 section 的判定面不减少
+- `packages/cdd-engine/src/surface/commands/__tests__/check.test.ts` — `check` 的 checked 面少两条行且无替代行：`declared-section` 是 `skipWhenClosed: false`，闭档文档仍判，所以没有一条跳过行顶上来
 - `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` — `MODE_SHELLS` 与 docs-fix band 对两条 rule id 零出现（退役的 `toContain` 断言反成零读，不是删掉）
 - `docs/judging/__tests__/judging.test.ts` — `DependsOn: 3（理由见 #42）` 零 finding；`DependsOn: 3, 42` 且 `42` 未声明时一条 finding
-- `docs/judging/__tests__/judging.test.ts` — 依赖格的本地化 class 写法 accepted（别名经声明行接通后生效），越界 clause 仍拒
-- `docs/identity/__tests__/identity.test.ts` — 组合根经 `DocumentsOptions#localeRows` 把声明行的别名接进 `Documents`，空表不再是生产路径；`packages/cdd-engine/src/docs` 对 `surface/` 的 import 零命中
+- `docs/judging/__tests__/judging.test.ts` — 依赖格的本地化 class 写法 accepted（别名经声明行在格上识别后生效），越界 clause 仍拒
+- `docs/identity/__tests__/identity.test.ts` — 判据词表只在判据读它的那一格上识别（`FileDeclarations#claimOf` 的 label 槽、`DependencyClauses` 的 clause 格读声明行），声明行不作为 `DocumentsOptions#localeRows` 的别名字典进 `Translator`，`RowSource.read` 的全文 `canonicalize` 不改写正文里的同形字；`packages/cdd-engine/src/docs` 对 `surface/` 的 import 零命中
 - `docs/judging/__tests__/judging.test.ts` — `创建: x` 与 `Create: x` 同判；`Add: x` / `修改: x` 仍是合法 claim；`Other: x` 零 finding；词表外的 label 在 `single-create@Files` 上一条 finding；两条 `Create:` 仍拒
 - `docs/judging/__tests__/judging.test.ts` — `[Pending](<pending>)` 仍豁免；真值格里的手写 `Pending` 报；空值在读 `#isPlaceholder` 的面上豁免，而空白 `Dependency cell` 仍是一条 `domain` finding
 - `packages/kairos/tests/claim-shapes.test.ts` — 孪生臂仍绿（两个 writer 的 claim-shape bullet 逐字相同，退役规则的指针两处同批消失），映射臂的 `pin` / `narrative` 是空集；分档落在四个 branch 与 `cdd-plan` 的 Citations bullet（plan 允许坐标、spec 避免坐标、charter 与 record 不写）
 - `packages/kairos/tests/skill-anatomy.test.ts` — 四个 branch 各表达本类型的分档（`spec` 一档同时管 `phase-spec` 与 `single-spec`），主 `SKILL.md` 只留指针
-- `node packages/cdd-engine/src/bin.ts check --spec <charter>` — R13 的两类恢复：change-history 行四格、Phase 的 Record 格是整格链接
+- `node packages/cdd-engine/src/bin.ts check --spec <charter>` — 父 charter 的两类预存红恢复：change-history 缺 `author` 格的行补第四格、Phase 的 Record 格写整格链接（登记在父 charter 的 P57 Phase 行 ⑤ 与 `v6.12` 那一行，与 Constraints 同源）
 - `pnpm run validate` — exit 0，且 `emit:check` fresh
 - `scripts/__tests__/changeset-levels.test.ts` — 本相位的 changeset 判 **minor**（`major` 由这个门机器禁止）
 
@@ -151,3 +152,4 @@ author: 编排者（cdd-design · 本文件由编排者在本次会话内撰写�
 | v0.1 | 2026-12-11 | 初稿：坐标降为视线（剥离而非拒绝）· 两条形门与面表一并退役 · 一条结构规则接替零候选臂 · 四条散文词规则收敛为「词表进声明面」· 坐标按文档类型与动词分档 | 编排者（cdd-design） |
 | v0.2 | 2026-12-11 | 规格评审轮 1 的十二条 findings 全数落定（2 blocker · 10 warn，无 rejected）：验收的两条测试路径改成树上的真家（`surface/commands/__tests__/check.test.ts` · `scripts/__tests__/changeset-levels.test.ts`）· §3.2 的词表家落到声明面并点名组合根接通点（`docs/` 对 `surface/` 的 import 保持零）· §1.3 与验收改成四个 branch（`spec` 一档管两个 spec 类型）· 退役清单补 `DocFaceEntry` 与 `FaceRow` · §1.1 拆开准入与主张、补第四条归一条件 · §3.3 的动词改枚举并把 `Other` 收进声明 · §3.4 的空值一项写成无条件豁免 · §2.1 点名 `declared-section` 与 `DeclaredSectionInvariant`，比较用注册表既有定位 · §2.1 的邻居规则计数改口 · Constraints 指向 charter 的 v6.12 登记 | perch-orchestrator（docs-fix 轮） |
 | v0.3 | 2026-12-11 | 规格评审轮 2 的八条 findings 全数落定（2 blocker · 6 warn，无 rejected）：§3.4 的空值豁免收回到 `#isPlaceholder` 今天的调用点（表格格一支只读 `valuePattern`，空白依赖格仍是 `domain` finding）· §1.3 的分档不再写进 claim-shape bullet（孪生臂与映射臂点名，`RULE_IDS_BY_SHAPE` 两项成空集，分档落四个 branch 与 `cdd-plan` 的 Citations bullet）· §2.1 的 id 与 `name` 逐字相等、无 kebab 派生 · §3.2 的 `PAREN_DEPTH` 是公开 `static readonly` · §3.3 的词表枚举补上今天由 `CREATE_LABELS` / `MODIFY_LABELS` 推断 claim 的四个别名与 `创建`，并点名那条 finding 由 `single-create@Files` 印出 · §1.2 的零候选臂接下 `(document head)` 那一半，派发面 prompt 的断言进退役 pin 清单与验收 | perch-orchestrator（docs-fix 轮 2） |
+| v0.4 | 2026-12-11 | 规格评审轮 3 的七条 findings 全数落定（2 blocker · 5 warn，无 rejected）：§3.2 / §3.3 的判据词表改在判据槽上识别，不进 `Translator` 的全文 `canonicalize`（label 词表自成一组声明行，只由 `FileDeclarations#claimOf` 读）· §3.4 的表格格占位形留在格子自己的 `valuePattern`，`#isPlaceholder` 的声明登记只覆盖 front-matter 槽、链接目标与 slug 值 · §1.2 的退役清单补 `ProseLine` 与 `HEADING_ANCHOR`、模块头两句 · §1.2 的零候选臂写成面表写法退役而不是判决退役 · §2.1 的新行带齐四格（`docTypes` · `severity` · `seat` · `skipWhenClosed`）· 验收的 provenance 从 `R13` 改成父 charter 的 P57 Phase 行 ⑤ 与 `v6.12` · §3.3 的「只有一个消费者」改成点名 claim 的消费者 `single-create` | perch-orchestrator（docs-fix 轮 3） |

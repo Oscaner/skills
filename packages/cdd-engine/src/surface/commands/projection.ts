@@ -43,6 +43,7 @@ import {
   type ScopeRow,
   VALUE_SHAPES,
 } from "./declare.ts";
+import { VersionSource } from "./version-source.ts";
 
 /** The channel table widened to its lookup face — the declared literal stays the data
  *  source; the builder indexes it by a row's key at run time. */
@@ -54,6 +55,10 @@ const CHANNEL_TABLE: Readonly<Record<string, ChannelArgRow>> = ARGV_CHANNEL;
  * conditional-required hook) and no caller can hold half a tree.
  */
 export class CommandTreeBuilder {
+  /** The channel keys `commander` registers natively on the program node — `help`'s
+   *  `-h, --help` and `version`'s `-V, --version`. Re-registering either would double the flag. */
+  static readonly #NATIVE_PROGRAM_KEYS: readonly string[] = ["help", "version"];
+
   /** The assembled program — the composition root's parse and help face. */
   readonly program: Command;
 
@@ -63,9 +68,13 @@ export class CommandTreeBuilder {
     // so a rejection anywhere in the tree throws instead of exiting the process.
     this.program.exitOverride();
     this.program.description("the CDD engine's command line");
+    // `commander`'s native `.version()`: it registers `-V, --version` on the program and
+    // writes the answer itself, so the bytes and the exit code stay the library's. The value
+    // is read from the package manifest, never typed here.
+    this.program.version(new VersionSource().current());
     this.program.addHelpText(
       "afterAll",
-      "program flags (accepted at any position): --dry-run (implement/review/fix/init)",
+      `program flags (accepted at any position): ${CommandTreeBuilder.#programFlagMembers()}`,
     );
     this.#bindProgramScopes(this.program);
     this.#injectProgramExamples();
@@ -164,13 +173,24 @@ export class CommandTreeBuilder {
     }
   }
 
+  /** The program-scope rows' members, in declaration order — the afterAll line's member
+   *  list. Derived from `ARGV_CHANNEL`, so a program row the channel gains is named by the
+   *  help face without a second typed copy. */
+  static #programFlagMembers(): string {
+    return Object.values(CHANNEL_TABLE)
+      .filter((row) => row.scope === "program")
+      .map((row) => row.flag)
+      .join(", ");
+  }
+
   /** The program-scope merge — every `program` row registers on the node, so a program flag
-   *  is accepted at any position. The help row is skipped: `commander`'s built-in help
-   *  option is that channel, and re-registering it would double the flag. */
+   *  is accepted at any position. The two rows `commander` already registers natively are
+   *  skipped: `help`'s `-h, --help` and `version`'s `-V, --version` are the library's own
+   *  options, and re-registering either would double the flag. */
   #bindProgramScopes(node: Command): void {
     for (const [key, row] of Object.entries(CHANNEL_TABLE)) {
       if (row.scope !== "program") continue;
-      if (key === "help") continue;
+      if (CommandTreeBuilder.#NATIVE_PROGRAM_KEYS.includes(key)) continue;
       this.#registerOption(node, { key }, row);
     }
   }

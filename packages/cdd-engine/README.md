@@ -24,6 +24,8 @@ npm install @oscaner-skills/cdd-engine
 
 Global option: `--dry-run` — preview the next dispatch step and the artifacts it expects, with zero repo writes and no round consumed (implement / review / fix / init).
 
+Global flag: `--version` (alias `-V`) — print the engine's own version and exit 0.
+
 | Subcommand | Usage | Purpose |
 |------------|-------|---------|
 | `implement` | `cdd implement --tasks=<n> [--plan=<path>]` | Run the task implement phase |

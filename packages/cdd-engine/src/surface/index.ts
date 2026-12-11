@@ -91,6 +91,7 @@ import type { UsageInput, UsageReport } from "./render/usage.ts";
 import { UsageFace } from "./render/usage.ts";
 import { Words } from "./words/words.ts";
 
+export { VersionSource } from "./commands/version-source.ts";
 export {
   type BoardDisplay,
   type BoardShape,
@@ -959,6 +960,10 @@ export class Cli {
     if (raw instanceof CommanderError) {
       if (raw.code === "commander.help") return raw.exitCode === 0 ? 0 : 2;
       if (raw.code === "commander.helpDisplayed") return 0;
+      // `commander`'s native `.version()` exits through its own code, and the version it
+      // wrote is an answer rather than a misuse: the declared table (0 help · 2 usage ·
+      // 1 failure) grows this one entry and leaves the rest untouched.
+      if (raw.code === "commander.version") return 0;
       if (!raw.message.startsWith("error: ")) this.#io.stderr(`error: ${raw.message}\n`);
       return 2;
     }

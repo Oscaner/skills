@@ -47,13 +47,9 @@ const tsFilesUnder = (root: string): readonly string[] =>
     return entry.name.endsWith(".ts") ? [full] : [];
   });
 
-/** The program help bytes a fresh declaration-only tree prints. */
-const programHelp = (builder: CommandTreeBuilder = new CommandTreeBuilder()): string => {
-  const written: string[] = [];
-  builder.program.configureOutput({ writeOut: (text) => written.push(text) });
-  builder.program.outputHelp();
-  return written.join("");
-};
+/** The program help bytes a fresh declaration-only tree prints — read off the tree's ONE
+ *  owner, the same assembly the short circuit and the parse face print. */
+const programHelp = (): string => new CommandTreeBuilder().programHelpText();
 
 /** The Options-area line one flags spelling opens, whitespace normalised — a wrapped help line
  *  or a widened column must not decide this reading. */

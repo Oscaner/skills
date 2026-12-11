@@ -317,27 +317,12 @@ export class Boot {
         streams.stdout(`${new VersionSource().current()}\n`);
         return 0;
       case "program-help":
-        streams.stdout(Boot.#programHelp());
+        streams.stdout(new CommandTreeBuilder().programHelpText());
         return 0;
       case "no-args":
-        streams.stderr(Boot.#programHelp());
+        streams.stderr(new CommandTreeBuilder().programHelpText());
         return 2;
     }
-  }
-
-  /** The program's own help block — the declaration's tree printing itself, captured instead
-   *  of written so the caller picks the stream. `outputHelp` is the ONE assembly a parse-face
-   *  help request goes through (the help information plus the declared afterAll texts), so the
-   *  short circuit prints the same bytes a parse would and no second help text exists. */
-  static #programHelp(): string {
-    const program = new CommandTreeBuilder().program;
-    const written: string[] = [];
-    program.configureOutput({
-      writeOut: (text) => written.push(text),
-      writeErr: (text) => written.push(text),
-    });
-    program.outputHelp();
-    return written.join("");
   }
 
   /** The phase graph of one workspace key: the ledger, the line walk, the frontier, the gate

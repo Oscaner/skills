@@ -21,7 +21,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { main } from "../bin.ts";
 import { CommandTreeBuilder } from "../surface/commands/projection.ts";
 import { Cli } from "../surface/index.ts";
@@ -36,18 +36,10 @@ const SCRATCH = mkdtempSync(path.join(tmpdir(), "cdd-program-facts-"));
 
 afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 
-/** The program's help block, read off the declaration's own tree the way the parse face
- *  prints it (the help information plus the declared afterAll texts). */
-const programHelp = (): string => {
-  const program = new CommandTreeBuilder().program;
-  const written: string[] = [];
-  program.configureOutput({
-    writeOut: (text) => written.push(text),
-    writeErr: (text) => written.push(text),
-  });
-  program.outputHelp();
-  return written.join("");
-};
+/** The program's help block, read off the declaration's ONE owner — the same assembly a
+ *  parse-face help request prints, so an arm that compares the short circuit to it is
+ *  comparing two executions of one assembly rather than two help texts. */
+const programHelp = (): string => new CommandTreeBuilder().programHelpText();
 
 /** One invocation's two streams, as a caller observes them. */
 class Answer {
@@ -135,6 +127,31 @@ describe("A2 — the answers outside a repository", () => {
     } finally {
       process.chdir(cwd);
     }
+  });
+});
+
+describe("A2 — the owner of the help block", () => {
+  it("prints whatever the declaration's owner answers — a fault-injected empty block reaches the caller", async () => {
+    // Fault injection, not a second reading of the same bytes: the only way to tell "the short
+    // circuit reads the owner" from "the short circuit assembles its own copy that happens to
+    // match today" is to move the owner's answer and watch the printed byte move with it. The
+    // real method is restored in `finally`, so every other arm in this process is unaffected.
+    const owner = vi.spyOn(CommandTreeBuilder.prototype, "programHelpText").mockReturnValue("");
+    try {
+      for (const argv of [["--help"], ["help"]] as const) {
+        const answer = new Answer();
+        expect(await answer.run(argv)).toBe(0);
+        expect(answer.stdout).toBe("");
+      }
+      const nothing = new Answer();
+      expect(await nothing.run([])).toBe(2);
+      expect(nothing.stdout).toBe("");
+      expect(nothing.stderr).toBe("");
+    } finally {
+      owner.mockRestore();
+    }
+    // The owner answers a block again, so the empty block above was the injection's answer.
+    expect(programHelp().length).toBeGreaterThan(0);
   });
 });
 

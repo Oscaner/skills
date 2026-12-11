@@ -18,6 +18,11 @@
 //     row translates into the SAME usage member, so the rejection is a declared fact rather
 //     than `commander`'s default `unknown option` byte.
 //
+// And one captured block rather than a face: `programHelpText()` is where the program's help
+// is assembled once. A caller that needs the bytes instead of the write (the pre-graph short
+// circuit, a suite) reads it there, so the block a parse-face help request prints and the
+// block such a caller holds are the same assembly rather than two copies of it.
+//
 // The value-domain rules are declaration DATA (`VALUE_SHAPES`); this file only reads them.
 // A malformed value is re-shaped into `commander`'s own `InvalidArgumentError`, so the parse
 // layer's byte stays the library's and the exit code stays the run face's normalization.
@@ -96,6 +101,23 @@ export class CommandTreeBuilder {
   usageLineOf(commandPath: string): string {
     const line = this.#nodeOf(commandPath).helpInformation().split("\n")[0] ?? "";
     return line;
+  }
+
+  /** The program's own help block — the declaration's tree printing itself, captured instead
+   *  of written so the caller picks the stream. This is the ONE assembly of that block: the
+   *  parse face's help request and every caller that needs the bytes rather than the write
+   *  both come here, so no second help text exists. `outputHelp` is what the parse face runs
+   *  (the help information plus the declared afterAll texts), not a re-derivation of it.
+   *  The capture is this instance's, so a caller that also parses builds the tree it parses
+   *  with — the two uses are separate trees, never one tree wired twice. */
+  programHelpText(): string {
+    const written: string[] = [];
+    this.program.configureOutput({
+      writeOut: (text) => written.push(text),
+      writeErr: (text) => written.push(text),
+    });
+    this.program.outputHelp();
+    return written.join("");
   }
 
   /** The node one command path names — each segment a child of the one before it. An

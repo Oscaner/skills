@@ -2,7 +2,7 @@
 // The update hint's two layers: what one transport answered, and what that answer means.
 //
 // INVARIANT — this class is the ONLY owner of both judgments the hint makes: which answers are
-// silence (a status that is not 200, a body that is not JSON, a missing or unparsable `latest`,
+// silence (a status that is not 200, a body that is not JSON, a missing or unparsable `version`,
 // an answer that never arrived) and when one version is strictly later than another (a narrow
 // three-segment comparison, never a version parser). The transport above it reports nothing but
 // what it received — it does not know what 200 means, and it never rejects — so one failure
@@ -30,7 +30,10 @@ export type VersionVerdict =
   | { readonly kind: "hint"; readonly newer: string }
   | { readonly kind: "silent" };
 
-/** The registry document one ask reads: the published package's own `latest` row. This CLI
+/** The URL one ask reads. The endpoint's own name is `latest`, and what it answers is the
+ *  MANIFEST of the version that tag points at — a top-level `version`, no `dist-tags` (those
+ *  live in the packument, which is far larger and says nothing more here). So the field read
+ *  below is `version`, and reading `latest` here would swallow every real answer. This CLI
  *  reads the registry rather than the caller's `.npmrc`, because a hint that answered
  *  differently on every machine (a mirror, a scoped registry) would not be a hint about the
  *  package this binary is. A machine whose network cannot reach it gets silence. */
@@ -66,16 +69,16 @@ export class VersionCheck {
   }
 
   /** Judge one local version and one transport answer — the ONE classification site of the
-   *  failure face: a status that is not 200, a body that is not JSON, a missing `latest`, a
-   *  `latest` the narrow rule cannot read, and an answer that never arrived are all silence. */
+   *  failure face: a status that is not 200, a body that is not JSON, a missing `version`, a
+   *  `version` the narrow rule cannot read, and an answer that never arrived are all silence. */
   decide(local: string, answer: TransportAnswer): VersionVerdict {
     if (answer.kind !== "response" || answer.status !== 200) return SILENT;
-    const latest = VersionCheck.#latestOf(answer.body);
-    if (latest === null) return SILENT;
+    const published = VersionCheck.#publishedVersionOf(answer.body);
+    if (published === null) return SILENT;
     const mine = VersionCheck.#segmentsOf(local);
-    const theirs = VersionCheck.#segmentsOf(latest);
+    const theirs = VersionCheck.#segmentsOf(published);
     if (mine === null || theirs === null) return SILENT;
-    return VersionCheck.#isNewer(theirs, mine) ? { kind: "hint", newer: latest } : SILENT;
+    return VersionCheck.#isNewer(theirs, mine) ? { kind: "hint", newer: published } : SILENT;
   }
 
   /** The transport's answer, bounded by this checker's budget. The race is the final fallback:
@@ -95,17 +98,18 @@ export class VersionCheck {
     }
   }
 
-  /** One body's `latest` string, or null when the body is not JSON, is not an object, or
-   *  carries no non-empty string there. */
-  static #latestOf(body: string): string | null {
+  /** One body's `version` string, or null when the body is not JSON, is not an object, or
+   *  carries no non-empty string there. `version` is the field the asked manifest answers
+   *  with; a packument's `dist-tags.latest` is a different document and is not this shape. */
+  static #publishedVersionOf(body: string): string | null {
     let parsed: unknown;
     try {
       parsed = JSON.parse(body);
     } catch {
       return null;
     }
-    const latest = (parsed as { latest?: unknown } | null)?.latest;
-    return typeof latest === "string" && latest !== "" ? latest : null;
+    const published = (parsed as { version?: unknown } | null)?.version;
+    return typeof published === "string" && published !== "" ? published : null;
   }
 
   /** One version's three numeric segments, or null when it is not exactly `x.y.z` — which is
@@ -117,15 +121,15 @@ export class VersionCheck {
     return [Number(match[1]), Number(match[2]), Number(match[3])];
   }
 
-  /** Whether `theirs` is STRICTLY later than `mine`: no segment lower, at least one higher. */
+  /** Whether `theirs` is STRICTLY later than `mine`: the FIRST segment they disagree on
+   *  decides, and only a larger one there is later. Order, not dominance — `9.0.0` is later
+   *  than `8.99.0`, so a release that resets the lower segments is still a release. */
   static #isNewer(theirs: Segments, mine: Segments): boolean {
-    let higher = false;
     for (let at = 0; at < theirs.length; at += 1) {
       const later = theirs[at] as number;
       const known = mine[at] as number;
-      if (later < known) return false;
-      if (later > known) higher = true;
+      if (later !== known) return later > known;
     }
-    return higher;
+    return false;
   }
 }

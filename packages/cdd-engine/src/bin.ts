@@ -15,6 +15,11 @@
 // ledger, the gate and the run exist. A target that names no workspace is answered with the
 // engine's own identity refusal — exit 1, no dispatch, no writes.
 //
+// The version fact's update hint is wired here for the same reason: the bytes go out first and
+// the one bounded, gated ask behind them is constructed per invocation — the transport with its
+// abort deadline, the budget, and the switch — so the short circuit's face keeps the property
+// that made it a short circuit: no clock, no repository, no document.
+//
 // One invocation reads the corpus ONCE: the document world and every workspace ledger are
 // built from the same listing instance, and a program board hands the ONE world to every
 // phase it reads, so the cost of a board is linear in the documents it judges rather than
@@ -50,7 +55,7 @@ import { Env } from "./env/index.ts";
 import type { RepoPath } from "./env/paths/root.ts";
 import type { SlugIndex } from "./env/paths/slug-index.ts";
 import { Clock } from "./env/process/clock.ts";
-import { REF_KEYS } from "./env/process/host.ts";
+import { type HostEnv, REF_KEYS } from "./env/process/host.ts";
 import type { PlanText } from "./env/vcs/plan-source.ts";
 import { Workspace } from "./env/workspace/workspace.ts";
 import { DriftStation } from "./run/advance/drift-station.ts";
@@ -89,7 +94,7 @@ import {
   type TextStreams,
 } from "./surface/commands/declare.ts";
 import { CommandTreeBuilder } from "./surface/commands/projection.ts";
-import { Cli, VersionSource } from "./surface/index.ts";
+import { Cli, VersionCheck, type VersionProbe, VersionSource } from "./surface/index.ts";
 import { BriefRenderer } from "./surface/render/brief.ts";
 import { PromptBandsRenderer } from "./surface/render/templates.ts";
 import { Words } from "./surface/words/words.ts";
@@ -113,12 +118,34 @@ const ARGV_SEPARATOR = "--";
  *  recognizes as a program-fact question (a `help <command>` operand asks a NODE, not it). */
 const HELP_WORD = "help";
 
+/** The update hint's default budget in milliseconds — one unconditional upper bound on one
+ *  ask, whatever the network does. Both the checker's race and the real transport's abort
+ *  deadline read this one value. */
+const UPDATE_BUDGET_MS = 1500;
+
+/** The environment key that turns the hint off — its exact value `"1"` is the whole switch. */
+const NO_UPDATE_CHECK_KEY = "CDD_NO_UPDATE_CHECK";
+
+/** The package the hint names — this CLI's own, never a harness plugin's. */
+const ENGINE_PACKAGE = "@oscaner-skills/cdd-engine";
+
 /** The program-fact answers the short circuit can give — the closed set of verdicts its one
  *  judgment order produces, or null for "hand the argv back to the parse". */
 type ProgramFact =
   | { readonly kind: "version" }
   | { readonly kind: "program-help" }
   | { readonly kind: "no-args" };
+
+/** One invocation's program-fact seams with their defaults resolved — the update hint's four
+ *  cells plus the environment view its gate reads. `localVersion` is empty on the facts that
+ *  print no version: the manifest is read for the version question alone. */
+interface ProgramFactSeams {
+  readonly registry: VersionProbe | undefined;
+  readonly stderrIsTTY: boolean;
+  readonly hostEnv: HostEnv;
+  readonly localVersion: string;
+  readonly updateBudgetMs: number;
+}
 
 /** One target document's workspace-key verdict — the declared slug, or the refusal that names
  *  the fact the caller prints. */
@@ -155,17 +182,32 @@ export interface FrameAssemblyInput {
   readonly drift: DriftStation;
 }
 
-/** The seams a caller may substitute for one invocation — the surface's two writers, and
- *  `env/`'s own injection points (the child seam, the provisioning step runner, the host probe
- *  and its environment view). The production boot substitutes none of them, so a
- *  capability keeps one instantiation path; a harness drives the SAME composition over
- *  hermetic substitutes instead of building a second one. */
+/** The seams a caller may substitute for one invocation — the surface's two writers, the
+ *  update hint's four cells, and `env/`'s own injection points (the child seam, the
+ *  provisioning step runner, the host probe and its environment view). The production boot
+ *  substitutes none of them, so a capability keeps one instantiation path; a harness drives
+ *  the SAME composition over hermetic substitutes instead of building a second one. The
+ *  update hint's `hostEnv` is the existing environment view: its default is `process.env`, and
+ *  the gate reads the opt-out switch there. */
 export interface BootSeams {
   readonly io?: import("./surface/commands/declare.ts").TextStreams;
   readonly runner?: import("./env/process/child-runner.ts").ChildRunner;
   readonly stepRunner?: import("./env/provision/init.ts").StepRunner;
   readonly hostProbe?: import("./env/process/host.ts").HostProbe;
   readonly hostEnv?: import("./env/process/host.ts").HostEnv;
+  /** The update check's transport — one injected capability that reports what it received and
+   *  never rejects. Its default is the ONE real transport (a `fetch` bounded by
+   *  `updateBudgetMs`), so an arm substitutes this cell instead of reaching a network. */
+  readonly registry?: VersionProbe;
+  /** Whether someone is reading the diagnostic stream — the gate's first cell. Its default is
+   *  the process's own `stderr`, which is why an arm on a terminal has to pin it. */
+  readonly stderrIsTTY?: boolean;
+  /** The ONE local version read of this invocation — the printed bytes and the comparison
+   *  share it. Its default is the package manifest, read through `VersionSource`. */
+  readonly localVersion?: string;
+  /** The update check's budget in milliseconds: the checker's race deadline and the real
+   *  transport's abort deadline are this one value. Default `UPDATE_BUDGET_MS`. */
+  readonly updateBudgetMs?: number;
 }
 
 /**
@@ -187,7 +229,9 @@ export class Boot {
     // makes them answerable in a directory that is no repository at all.
     const streams = Boot.#streamsOf(seams);
     const asked = Boot.#programFactOf(argv);
-    if (asked !== null) return Boot.#answerProgramFact(asked, streams);
+    if (asked !== null) {
+      return await Boot.#answerProgramFact(asked, streams, Boot.#factSeamsOf(seams, asked));
+    }
     // The ONE word table and the ONE writer every seam below reports through: the out-of-tree
     // sink is wired HERE because `env/` reports the fact and spells no sentence. A path that
     // leaves the repository is warned about ONCE per invocation — several readers normalize the
@@ -308,14 +352,32 @@ export class Boot {
     return word === row.flag || word === row.alias;
   }
 
+  /** The program facts' seams with this invocation's defaults resolved — the ONE place a
+   *  default is chosen, so "the caller injected nothing" and "the caller injected this value"
+   *  cannot diverge from what a real invocation does. The manifest is read only for the version
+   *  fact: a help answer pays no file read. */
+  static #factSeamsOf(seams: BootSeams, asked: ProgramFact): ProgramFactSeams {
+    return {
+      registry: seams.registry,
+      stderrIsTTY: seams.stderrIsTTY ?? process.stderr.isTTY === true,
+      hostEnv: seams.hostEnv ?? process.env,
+      localVersion:
+        asked.kind === "version" ? (seams.localVersion ?? new VersionSource().current()) : "",
+      updateBudgetMs: seams.updateBudgetMs ?? UPDATE_BUDGET_MS,
+    };
+  }
+
   /** One program-fact answer: the bytes on their own stream and the code the declared table
-   *  gives them (`0` for an answer, `2` for "no question was asked"). */
-  static #answerProgramFact(asked: ProgramFact, streams: TextStreams): number {
+   *  gives them (`0` for an answer, `2` for "no question was asked"). Only the version fact
+   *  awaits anything, and only after its bytes are already out. */
+  static async #answerProgramFact(
+    asked: ProgramFact,
+    streams: TextStreams,
+    seams: ProgramFactSeams,
+  ): Promise<number> {
     switch (asked.kind) {
       case "version":
-        // The manifest's value plus one newline, undecorated — the bytes a script reads.
-        streams.stdout(`${new VersionSource().current()}\n`);
-        return 0;
+        return await Boot.#answerVersion(streams, seams);
       case "program-help":
         streams.stdout(new CommandTreeBuilder().programHelpText());
         return 0;
@@ -323,6 +385,59 @@ export class Boot {
         streams.stderr(new CommandTreeBuilder().programHelpText());
         return 2;
     }
+  }
+
+  /** The version fact — the bytes FIRST, then at most one gated ask. The order is the design:
+   *  the version a script reads never waits for a network, and no outcome of the check (a hung
+   *  connection, a rejected probe, a failed read) can withhold it or move the exit code, which
+   *  answers "was the question asked", never "should I upgrade". */
+  static async #answerVersion(streams: TextStreams, seams: ProgramFactSeams): Promise<number> {
+    const local = seams.localVersion;
+    // The manifest's value plus one newline, undecorated — the bytes a script reads, written
+    // before any check exists.
+    streams.stdout(`${local}\n`);
+    if (!Boot.#updateCheckAllowed(seams)) return 0;
+    const check = new VersionCheck({
+      probe: seams.registry ?? Boot.#latestProbeOf(seams.updateBudgetMs),
+      budgetMs: seams.updateBudgetMs,
+    });
+    const verdict = await check.ask(local);
+    if (verdict.kind === "silent") return 0;
+    // The hint is a reader's line, never a machine's: it goes to the diagnostic stream and
+    // names the version the comparison read, so no second judgment sits between the two.
+    streams.stderr(`cdd: ${ENGINE_PACKAGE}@${verdict.newer} is available (installed: ${local})\n`);
+    return 0;
+  }
+
+  /** The gate: someone is reading the diagnostic stream AND the opt-out switch is not on. The
+   *  switch is read as the exact value `"1"`, so `CDD_NO_UPDATE_CHECK=0` still asks — the two
+   *  cells decide whether a check may happen, never whether a hint may be shown. */
+  static #updateCheckAllowed(seams: ProgramFactSeams): boolean {
+    return seams.stderrIsTTY && seams.hostEnv[NO_UPDATE_CHECK_KEY] !== "1";
+  }
+
+  /** The ONE real transport: the only code in this change that reaches the network, built per
+   *  ask from the same budget the checker holds — so a connection abandoned by one deadline is
+   *  aborted by the other, and neither bound can drift from the value this invocation resolved.
+   *  A failed call is an answer that never arrived, never a rejection; the mapping to silence
+   *  belongs to the checker, which is why the status is reported here unread. */
+  static #latestProbeOf(budgetMs: number): VersionProbe {
+    return async (url) => {
+      const controller = new AbortController();
+      let expired = false;
+      const expiry = setTimeout(() => {
+        expired = true;
+        controller.abort();
+      }, budgetMs);
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        return { kind: "response", status: response.status, body: await response.text() };
+      } catch {
+        return { kind: "unanswered", reason: expired ? "timeout" : "connection" };
+      } finally {
+        clearTimeout(expiry);
+      }
+    };
   }
 
   /** The phase graph of one workspace key: the ledger, the line walk, the frontier, the gate

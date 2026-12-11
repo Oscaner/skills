@@ -13,7 +13,7 @@ base: develop
 - **退役的判据是"没有活读者"，不是"已经旧了"** —— 一波删完一个声明，读数必须判到零；留下无读者的导出就是 §1.2 点名的那个缺陷，而 `tsc` 不会替你报它（两个 tsconfig 都没开 `noUnusedLocals`）。
 - **pin 写在路径与符号上，从不写行号** —— 本计划自己受它交付的纪律约束；`<path>#<SYMBOL>` 与 `<path>#<Class>#<member>` 是唯一两种写法。
 - **技能散文是 instruction document** —— 只写读者能观察到的性质，不写相位号、不写引擎内部名、不写程序史。
-- **历史只增不改** —— charter 的 `## Change history` 与两份 `CHANGELOG.md` 不动；`docs/kairos/records/p57.md` 由编排者在收口时新建，不在任何任务的写面内。
+- **历史只增不改** —— 不新增、不改写任何既有行；两份 `CHANGELOG.md` 不动，`docs/kairos/records/p57.md` 由编排者在收口时新建、不在任何任务的写面内。本相位唯一的两处例外是规格 `## Constraints` 登记的结构修复（charter 的七行 change-history 补第四格 `author`、P56 的 Record 格去 `✔ `）—— 它们只补外形、不改写任何断言，是 Task 7 的写面与验收。
 - **级别 minor（D74）** —— 一条 changeset，覆盖两个包；方法论未变。
 - **`docs/kairos/**` 的回填义务为零** —— 这是一条条件，不是一句普查：本波不要求任何既有文档回填，因为退役的两条规则判的正是本波在删的写法，退役后没有下一份文档要跟着改；语料里确有 `path:line` 形状的引用（本规格与本计划的夹具），它们说的是机制，不在本波的写面上。"数 − 数 = 数"那一半是一条读数：`grep -rnE '[0-9]+[[:space:]]*[−–-][[:space:]]*[0-9]+[[:space:]]*=[[:space:]]*[0-9]+' docs/kairos` 零命中（exit 1）。
 
@@ -91,7 +91,7 @@ none
 - 删面表与它的两条声明类型、`HEADING_ANCHOR` 与 `docs/index.ts` 的导出 — checkable: `rg -nw 'DOC_FACES|FaceMap|DocFace|DocFaceEntry|FaceRow|HEADING_ANCHOR' packages/cdd-engine/src` 无输出（exit 1）—— 读法是整词：`run/gate/preflight.ts` 的 `FaceRows` 是既有邻居，子串读会把它报成残留、整词读不会命它，而它不在本节的写面上
 - `MODE_SHELLS` 的「Written shape」句子整句删掉，`render.test.ts` 里断言它含两个规则名的臂反成整词零读 — checkable: `rg -n 'line-coordinate|live-arithmetic' packages/cdd-engine/src` 无输出（exit 1）
 - `check.test.ts` 的合成行改用一个仍然活着的规则 id（例如 `change-history-date-shape`），那句 `skipped (closed document)` 的断言保持不变 — checkable: `rg -n 'line-coordinate|live-arithmetic' packages/cdd-engine/src/surface` 无输出（exit 1），且该测试文件的 yield 断言仍通过
-- 在同一个测试文件里把那条断言加厚成两条：一份闭档文档与一份开档文档各跑一次 `check`，两条退役 id 都不出现、也没有一条跳过行顶上来（今天那一行正是 `line-coordinate: skipped (closed document)`，交付后它是零读）— checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands/__tests__/check.test.ts` exit 0；把那行跳过断言改回旧形状后同一条臂变红
+- 在同一个测试文件里把那条断言加厚成两条：(a) 活着的行在闭档文档上让位（`change-history-date-shape: skipped (closed document)`）、在开档文档上不让位 —— 这是合成行能证明的全部，`surfaceOf` 注入 `ruleRows`，那条臂看不见注册表；(b) 「两条退役 id 不再有任何行」读在 `RULE_REGISTRY` 的 id 集上（`docs/judging/rules.ts#RULE_REGISTRY` 里两条 id 零命中），不读在注入的夹具上，针从零件拼出（`["line", "coordinate"].join("-")` 这一形）—— 所以整树那条零读不必为它开例外 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/surface/commands/__tests__/check.test.ts` exit 0；在 `rules.ts` 里重新加回一条退役 id 的行声明后（b）变红
 - 模块头注释里两条规则名从 doc-scope 家族清单删掉 — checkable: `rg -n 'line-coordinate|live-arithmetic' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）
 - 在 `identity.test.ts` 把 §1.2 的退役清单落成逐名**整词**零读臂。读法不能是 `Scan#filesUsing` 的 `includes` —— 它是子串读，交付后仍会命中两处不是退役目标的东西：`FaceRow` 命中 `packages/cdd-engine/src/run/gate/preflight.ts#FaceRows`（同文件的 `FACE_ROWS` 也在），`gaps` 命中 `docs/judging/completion.ts` 的「DIFFERENT gaps」与 `docs/judging/invariants.ts` 的「face gaps」·「without gaps or duplicates」；而 `preflight.ts` 与这两处散文都不在任何任务的 `Files` 上，臂于是红在一个本波不许碰的文件上。子串读还把 `DocFace` 塌进 `DocFaceEntry`、把 `ProseLine` 塌进 `ProseLines` / `ProseLineRecord`，正是本节禁的「一个名字替另一个站岗」。所以每名一条带词边界的读（同文件 `Scan` 的整词变体）：`DOC_FACES` · `FaceMap` · `DocFace` · `DocFaceEntry` · `FaceRow` · `HEADING_ANCHOR` · `ProseLine` · `ProseLineRecord` · `ProseLines` · `ProseWalk` · `ProseFace` 各一条，`LineCoordinateInvariant` · `LiveArithmeticInvariant` · `LINE_COORDINATES` · `LIVE_ARITHMETIC` 四条同批，`gaps` 那一臂读成员形 `ProseFace.gaps` / `#gaps`（裸词在读半页散文里活着，不是残留），再加 `docs/index.ts` 的 `ProseLine` 导出；`run/gate/preflight.ts#FaceRows` 是既有邻居：留在树上、不进任何任务的 `Files`、整词读不命中它；`tsc --noEmit` 是它旁边那条读（它红在残留的读者上，读不到残留的声明）— checkable: `rg -nw 'DOC_FACES|FaceMap|DocFace|DocFaceEntry|FaceRow|HEADING_ANCHOR' packages/cdd-engine/src` 与 `rg -n 'ProseFace\.gaps|#gaps' packages/cdd-engine/src` 各无输出（exit 1），`pnpm -C packages/cdd-engine exec vitest run src/docs/identity/__tests__/identity.test.ts` exit 0；在 `registry.ts` 重新导出一个 `FaceMap` 后那一条臂变红
 
@@ -100,7 +100,7 @@ none
 - `rg -nw 'ProseLines|ProseWalk|ProseFace|ProseLineRecord|ProseLine' packages/cdd-engine/src` 无输出（exit 1）—— 整词读：`ProseLine` 不替 `ProseLines` / `ProseLineRecord` 站岗
 - `rg -nw 'DOC_FACES|FaceMap|DocFace|DocFaceEntry|FaceRow|HEADING_ANCHOR' packages/cdd-engine/src` 无输出（exit 1）—— 整词读：`run/gate/preflight.ts#FaceRows` 是既有邻居，子串读会把它算成残留，它留在树上，也不在任何任务的 `Files` 上
 - 退役清单在 `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` 上有逐名整词零读臂，不只是一次性 `rg`：重新导出一个退役名字会让该套件变红；`gaps` 那一臂读成员形 `ProseFace.gaps` / `#gaps`，裸词 `gaps` 在 `completion.ts` 与 `invariants.ts` 的散文里活着
-- `node packages/cdd-engine/src/bin.ts check --spec docs/kairos/specs/2026-12-11-engine-doc-tooling-p57-design.md` 这一半只落在闭档上：`check.test.ts` 对一份闭档与一份开档文档各跑一次，两条退役 id 零命中，闭档那一份也没有一条 `line-coordinate: skipped (closed document)` 顶上来（今天那一行正是 `skipWhenClosed` 的跳过行；两条行不在表里之后，跳过行就失去来源）。`check` 的面只印 finding、跳过行与图 issue —— 一条判过且干净的规则不留行，所以那行 `cdd check: passed` 与退出码都不回答"哪条规则跑过"，那条事实在下一个任务的 every-row 面上读
+- 闭档面两条读：`check.test.ts` 的合成行进一次闭档、一次开档 —— 活着的行在闭档文档上让位（`change-history-date-shape: skipped (closed document)`）、在开档文档上不让位；「两条退役 id 不再有任何行」读在 `RULE_REGISTRY` 的 id 集上，不读在注入的夹具上（`surfaceOf` 注入 `ruleRows`，那条臂看不见注册表），针从零件拼出，所以整树那条 `rg` 不必为它开例外。两条行不在表里之后，跳过行就失去来源：任何一次 `check` 都印不出 `line-coordinate: skipped (closed document)`。`check` 的面只印 finding、跳过行与图 issue —— 一条判过且干净的规则不留行，所以那行 `cdd check: passed` 与退出码都不回答"哪条规则跑过"，那条事实在下一个任务的 every-row 面上读
 - `pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/judging.test.ts src/docs/identity/__tests__/identity.test.ts src/surface/commands/__tests__/check.test.ts src/surface/render/__tests__/render.test.ts` exit 0；`pnpm exec tsc --noEmit -p packages/cdd-engine` exit 0
 
 #### DependsOn
@@ -109,20 +109,22 @@ none
 ### Task 3: `declared-section` —— 结构判决接住零候选臂
 
 #### Objective
-面表退役带走了它的零候选臂：`#ProseFace#gaps` 报"这个 heading 没有声明 face"，面表不在，这个 formulation 也就没有了。它接住的**结构**判决不能一起丢 —— 一条 `## ` 标题必须是该 doc-type 的声明面登记过的 section，以及正文不得出现在第一个 `## ` 之前。
+面表退役带走了它的零候选臂：`#ProseFace#gaps` 报"这个 heading 没有声明 face"，面表不在，这个 formulation 也就没有了。它接住的**结构**判决不能一起丢 —— 一段标题结构必须是该 doc-type 的声明面认领过的 section（任何层级），以及正文不得出现在第一个 `## ` 之前。
 
-新规则 `declared-section`（实现 `DeclaredSectionInvariant`），`id` 与 `name` 是同一个字面量。**“已声明”用解析面自己的回答者**：`docs/identity/doc-parse.ts#DocParser#declaredSection` 遍历声明面里 `walk: "heading"` 的那些位置，逐个交给 `DocParser#headingMatches` 测它自己的 `match` —— 一个 `RegExp` 按字面测这个 heading，一个字符串接受它自身以及以它开头的 heading（`## Constraints` 这个位置因此接受 `## Constraints and caveats`）；`valuePattern` 在这条路径上一次也不读，那两支在 `#sectionConforms` 里，只服务表段定位。`sectionsOf` 正是用这个回答者决定哪些 rank-2 heading 是 section。两者今天一个私有、一个 `protected static`，而 `DeclaredSectionInvariant` 是另一个模块里 `Invariant` 的子类，两个都读不到 —— 所以本波把这一对比较提成 `doc-parse.ts` 上一个可达的读法（同一模块里一个静态成员），`sectionsOf` 与新规则各读它一次；规则里不再出现第二份比较。`SectionOrderInvariant#registryAnchorFor` 是另一件读法（对已声明 anchor 它的前缀支不可达），本规则不沿用它，也不假装两者给同一个答案。
+新规则 `declared-section`（实现 `DeclaredSectionInvariant`），`id` 与 `name` 是同一个字面量。**“已声明”用解析面自己的回答者**：`docs/identity/doc-parse.ts#DocParser#declaredSection` 遍历声明面里 `walk: "heading"` 的那些位置，逐个交给 `DocParser#headingMatches` 测它自己的 `match` —— 一个 `RegExp` 按字面测这个 heading，一个字符串接受它自身以及以它开头的 heading（`## Constraints` 这个位置因此接受 `## Constraints and caveats`）；`valuePattern` 在这条路径上一次也不读，那两支在 `#sectionConforms` 里，只服务表段定位。`sectionsOf` 正是用这个回答者决定哪些 rank-2 heading 是 section。两者今天一个私有、一个 `protected static`，而 `DeclaredSectionInvariant` 是另一个模块里 `Invariant` 的子类，两个都读不到 —— 所以本波把这一对比较提成 `doc-parse.ts` 上一个可达的读法（同一模块里一个静态成员），`sectionsOf` 与新规则各读它一次；规则里不再出现第二份比较。**"已声明"还带位置自带的 `from` 一格。** 一个位置接受一个 heading 要两件事同时成立：`DocParser#headingMatches` 按 `match` 认它，且这个 heading 的祖先链到达该位置的 `from`（`from: "root"` 恒满足 —— `sectionsOf` 的候选全在文档根下，它的答案因此不变）。只读 `match` 会放过一整个落位：`docs/identity/registry.ts` 的 `Constraint delta sub-heading` 一行 `match` 是 `/^### /`、`from` 是 `## Constraints`，单读 `match` 就接受**任何** `### ` heading —— plan 正文开头一个 `### Foo` 于是答「已声明」，而退役的 `line-coordinate` 交付前在那一行上报过一条。所以共用读法的入参里带上这个 heading 的祖先链。`SectionOrderInvariant#registryAnchorFor` 是另一件读法（对已声明 anchor 它的前缀支不可达），本规则不沿用它，也不假装两者给同一个答案。
 
-**这个读法以 `ElementRegistry` 为参数。** 它读的是「这份 registry 集合里，`walk: "heading"` 的位置接不接受这个 heading」，所以 registry 集合是它的输入而不是它对模块常量的隐式依赖：生产路径上新规则喂给它 `this.registry(ctx)`（`Invariant#registry`，即 `declaredRegistries[ctx.docKey]`），夹具直接喂一份自己造的集合。这个读法是一个**谓词**，不是一份候选集：它问「这份 registry 声明过这个 heading 没有」，答是或否 —— 与它今天在 `DocParser#declaredSection` 上的形一致，只多一个 registry 实参。规则自己的候选集是另一件读法：它从 `this.registry(ctx)` 的 `## ` 级 anchor 列算出该判的 heading 清单，谓词对清单里每个 heading 各答一次。参数化是那个零候选臂唯一的落点 —— 候选集由声明面派生这一义务，只有在谓词能换一份声明面重跑、对同一个 heading 换一次回答时才是可执行的一条。
+**这个读法以 `ElementRegistry` 为参数。** 它读的是「这份 registry 集合里，`walk: "heading"` 的位置接不接受这个 heading」，所以 registry 集合是它的输入而不是它对模块常量的隐式依赖：生产路径上新规则喂给它 `this.registry(ctx)`（`Invariant#registry`，即 `declaredRegistries[ctx.docKey]`），夹具直接喂一份自己造的集合。这个读法是一个**谓词**，不是一份候选集：它问「这份 registry 认领过这个 heading 没有」，答是或否 —— 与它今天在 `DocParser#declaredSection` 上的形一致，只多一个 registry 实参与一条祖先链。
 
-**哪一句动了。** 步骤 1 的候选集来源从 `declaredRegistries` 常量改成 `this.registry(ctx)`，对每个候选 heading 作答的是同一个以 registry 为参数的谓词；步骤 5 的零候选臂不再声称 `Judge` 层有一个元素 registry 的注入面 —— `JudgeOptions` 只注入规则表，`Judge#contextOf` 的 `registries` 取自常量，所以 `judgeOver` 收到的是规则行而不是 registry 集合。臂改成直接对那个读法喂一份夹具集合，不经过 `Judge`。
+**被判的集合与判定用的注册表是两件东西。** 候选集由树派生，不由声明面派生：前半的候选是**文档自己的 heading 节点（任何层级）**（`docs/grammar/markdown-tree.ts#MarkdownTree#headings`），后半的候选是**第一个 `## ` 之前的正文块**（那片 block 节点整体算一个落位）；围栏代码块里引用的 `## ` 样本是散文，不是结构。从声明面的 `## ` 级 anchor 列算候选集是一个恒真的写法 —— 每个已声明 anchor 都被它自己接受，未声明的 heading 根本进不了候选，违规臂因此永远跑不出来，那条规则交付的是一行判不出东西的声明。声明面在这条规则里只做一件事：提供谓词的 registry 入参。
+
+**哪一句动了。** 步骤 1 的候选集来源从 `this.registry(ctx)` 的 anchor 列改回树 —— 前半是文档自己的 heading 节点，后半是第一个 `## ` 之前的正文块；谓词的 registry 实参仍是 `this.registry(ctx)`，两件事分开。步骤 5 的零候选臂不再声称 `Judge` 层有一个元素 registry 的注入面 —— `JudgeOptions` 只注入规则表，`Judge#contextOf` 的 `registries` 取自常量，所以 `judgeOver` 收到的是规则行而不是 registry 集合。臂因此分两半读：谓词直接调用（喂一份夹具集合），候选集读规则取它的那一处（树），都不经过 `Judge`。
 
 行四格照它的结构邻居写全（`presence` / `section-order`）：`docTypes: "all"` · `severity: "block"` · `seat: ["dispatch", "close"]` · `skipWhenClosed: false` —— 最后一项是"closed 文档仍被这条规则判"的事实：闭档文档上它仍给出自己的读数，而这条读数只留在 every-row 面（dispatch 预览的 `checked:` 块）上，`check` 不印它。
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/judging/invariants.ts` —— `DeclaredSectionInvariant`
 - Modify: `packages/cdd-engine/src/docs/judging/rules.ts` —— `declared-section` 一行
-- Modify: `packages/cdd-engine/src/docs/identity/doc-parse.ts` —— 把 `#declaredSection` / `#headingMatches` 的那对比较提成一个可达、共用的读法，它以 `ElementRegistry` 为参数
+- Modify: `packages/cdd-engine/src/docs/identity/doc-parse.ts` —— 把 `#declaredSection` / `#headingMatches` 的那对比较提成一个可达、共用的读法，它以 `ElementRegistry` 为参数、并带上 heading 的祖先链（`from` 那一格读它）
 - Modify: `packages/cdd-engine/src/docs/judging/__tests__/judging.test.ts` —— 违规臂 · 邻居臂（逐条规则） · 零候选生产者臂 · every-row 臂（`ruleRows` 加 `skipReasonOf`）
 
 #### Consumes
@@ -131,22 +133,22 @@ none
 
 #### Produces
 - `packages/cdd-engine/src/docs/judging/invariants.ts#DeclaredSectionInvariant`
-- `packages/cdd-engine/src/docs/identity/doc-parse.ts` 上一个由 `sectionsOf` 与新规则共用的“这个 heading 声明过没有”谓词（签名 `(registry, heading) => boolean`：一份 `ElementRegistry` 加一个 heading，不是模块常量）
+- `packages/cdd-engine/src/docs/identity/doc-parse.ts` 上一个由 `sectionsOf` 与新规则共用的“这个 heading 认领过没有”谓词（签名 `(registry, heading, ancestors) => boolean`：一份 `ElementRegistry`、一个 heading 与它的祖先链，不是模块常量，也不是候选集）
 - `RULE_REGISTRY` 的 `declared-section` 行（四格)
 
 #### Steps
-- 写 `DeclaredSectionInvariant`：候选集从 `this.registry(ctx)` 的 `## ` 级 anchor 集算出（生产路径上它正是 `declaredRegistries[ctx.docKey]`），每个候选 heading 交给那个以 `ElementRegistry` 为参数的谓词问一次；正文落位从树的 heading 节点读（围栏里的 `## ` 样本不算结构） — checkable: 一条夹具在正文第一个 heading 之前放一行 → 一条 finding；同一夹具删掉那行 → 零
-- 把解析面的回答者提成共用的一个读法：`#declaredSection` 与 `#headingMatches` 的那对比较成为 `doc-parse.ts` 上一个可达的静态成员，签名是 `(registry: ElementRegistry, heading: string) => boolean`，`sectionsOf` 与 `DeclaredSectionInvariant` 各调它一次 — checkable: 一份带 `## Constraints and caveats` 的 phase-spec 夹具上两者同答（`sectionsOf` 把它归给 `## Constraints`，新规则对它沉默）；把规则里的调用换成一处本地等值比较，同一夹具变红
-- 写违规臂与邻居臂：未声明的 `## Foo` → 一条；已声明的 **`## ` 层级** heading → 零 —— 邻居臂用一份 phase-spec 夹具上的 `## Design`（`declaredRegistries` 在 `## ` 一级登记过它，位置是字面 `## Design`，`#headingMatches` 因此按字面接受它；`valuePattern` 是精确形，`domain` 也与它同答）；`### Goal` 只在 `### ` 一级登记，不是这一面的候选，拿它当邻居臂只会红或空转 — checkable: 两条夹具各自的期望成立，且邻居臂所在的那份夹具在 `## Design` 上零 finding
+- 写 `DeclaredSectionInvariant`：候选集从树上算 —— 前半是文档自己的 heading 节点（任何层级），后半是第一个 `## ` 之前的正文块（围栏里的 `## ` 样本不算结构）；每个候选 heading 交给那个以 `ElementRegistry` 为参数的谓词问一次，谓词的 registry 实参是 `this.registry(ctx)`（生产路径上它正是 `declaredRegistries[ctx.docKey]`），候选集不从它算 — checkable: 一条夹具在正文第一个 `## ` 之前放一行 → 一条 finding；同一夹具删掉那行 → 零；开头放一个未声明的 `## Foo` 的夹具 → 一条
+- 把解析面的回答者提成共用的一个读法：`#declaredSection` 与 `#headingMatches` 的那对比较成为 `doc-parse.ts` 上一个可达的静态成员，签名是 `(registry: ElementRegistry, heading: string, ancestors) => boolean`，`sectionsOf`（空祖先链）与 `DeclaredSectionInvariant`（该 heading 的祖先链）各调它一次 — checkable: 一份带 `## Constraints and caveats` 的 phase-spec 夹具上两者同答（`sectionsOf` 把它归给 `## Constraints`，新规则对它沉默）；把规则里的调用换成一处本地等值比较，同一夹具变红
+- 写违规臂与邻居臂：未声明的 `## Foo` → 一条；落在第一个 `## ` 之前、没有任何已声明祖先的 `### Foo` → 一条（层级不决定这条判决）—— 邻居臂用一份 phase-spec 夹具上的 `## Design`（`declaredRegistries` 在 `## ` 一级登记过它，位置是字面 `## Design`，`#headingMatches` 因此按字面接受它；`valuePattern` 是精确形，`domain` 也与它同答），加一处 `from` 的读：同一个 `### Foo` 落在 `## Constraints` 之下 → 零（`Constraint delta sub-heading` 的 `match` 是 `/^### /`、`from` 是 `## Constraints`，祖先链到达那个 `from`）；`### Goal` 被它自己的位置按字面接受，对 `from` 那一格没有读数，所以 `from` 这一格拿 `### Foo` 读、不拿它读 — checkable: 三条夹具各自的期望成立，且邻居臂所在的那份夹具在 `## Design` 上零 finding
 - 写前置 heading 臂：`## Constraints and caveats` 上三条规则各答各的 —— `declared-section` 沉默（`## Constraints` 这个位置接受它及其前缀）、`section-order` 沉默（它不落在 `valuePattern` 认出的顺序序列里）、`domain` 报一条 block（`valuePattern` 是精确的 `^## Constraints$`）— checkable: 同一夹具上逐条断言三个输出（不以“整篇沉默”背书）
-- 写零候选生产者臂：候选集由声明面派生，不手写计数 —— 臂直接调用 `doc-parse.ts` 上那个以 `ElementRegistry` 为参数的谓词：先拿一份完整的夹具集合问 `## Design`（答 `true`），再从同一份集合里删掉 `## Design` 那个 anchor 问同一个 heading（答 `false`），同一个输入换一份声明面就换一次回答；同一条臂还读规则取候选集的那一处，它的输入是 `this.registry(ctx)` 而不是模块常量；臂不经过 `Judge`，那里没有元素 registry 的注入面 — checkable: 两次调用在同一份夹具上给出两个相反的答案；把谓词的 registry 实参改回模块常量后同一条臂变红（两个答案塌成同一个）
+- 写零候选生产者臂：候选集由树派生、判定用的注册表由声明面注入，两件事分开读，不手写计数 —— 臂分两半。（a）谓词半边：直接调用 `doc-parse.ts` 上那个读法，先拿一份完整的夹具集合问 `## Design`（答 `true`），再从同一份集合里删掉 `## Design` 那个 anchor 问同一个 heading（答 `false`）—— 同一份集合换一份声明面就换一次回答。（b）候选集半边：读规则取候选集的那一处，它的输入是树的 heading 节点，不是 registry 的 anchor 列 —— 把同一份夹具文档里的那个 `## Foo` 删掉，候选集跟着少一个（违规臂从一条变零），而谓词的 registry 集合一个字也没动。两半都不经过 `Judge`，那里没有元素 registry 的注入面 — checkable: 两次调用在同一份夹具上给出两个相反的答案；把规则取候选集的那一处改回 `this.registry(ctx)` 的 anchor 列后，`## Foo` 那条违规臂变红（候选集里只剩已声明的 anchor，谓词对每一个都答 `true`）；把谓词的 registry 实参改回模块常量后（a）的两个答案塌成同一个
 - 加 `rules.ts` 一行，四格写全 — checkable: `rg -n 'declared-section' packages/cdd-engine/src/docs/judging/rules.ts` 有输出，且该行的 `skipWhenClosed` 是 `false`
 - 写 every-row 臂：`judging.test.ts` 从 `docs/index.ts#Documents#ruleRows()` 取出 `declared-section` 那一行，用 `docs/judging/reading.ts#skipReasonOf` 在一份闭档文档上断言它答 `null`（`skipWhenClosed: false` 的事实），所以 dispatch 预览的 `checked:` 块上这一行读 `passed`；`check` 不在这个面上，它只印 finding、跳过行与图 issue — checkable: 该臂 exit 0，且把那一行的 `skipWhenClosed` 改成 `true` 后同一条臂变红（`skipReasonOf` 答 `closed-document`）
 
 #### Acceptance
-- 违规臂：未声明的 `## Foo` 一条 · 正文落位一条 · 零候选生产者随夹具的 registry 集合变化 —— 同一个 heading 在完整集合上答 `true`、在同一集合少了那个 anchor 后答 `false`（谓词直接调用，不经过 `Judge`），各自的期望成立
+- 违规臂：未声明的 `## Foo` 一条 · 第一个 `## ` 之前的正文一条 · 第一个 `## ` 之前、没有任何已声明祖先的 `### Foo` 一条 —— 判的集合是树，不是声明面；零候选生产者分两半读：同一个 heading 在完整 registry 集合上答 `true`、在同一集合少了那个 anchor 后答 `false`（谓词直接调用，不经过 `Judge`），而候选集随夹具文档的 heading 节点增减（删掉 `## Foo` 后违规臂归零，registry 集合不动）
 - 邻居臂逐条规则：`## Design`（`## ` 层已声明）上 `declared-section` 零条；`## Constraints and caveats` 上 `declared-section` 沉默而 `domain` 报一条 block，两条规则不给相反答案，也不写成对整份夹具的整体沉默断言
-- 解析面的共用读法：`sectionsOf` 与 `DeclaredSectionInvariant` 在 `## Constraints and caveats` 上同答
+- 解析面的共用读法：`sectionsOf` 与 `DeclaredSectionInvariant` 在 `## Constraints and caveats` 上同答；`### Foo` 落在 `## Constraints` 之下时两者也同答（`from` 那一格读祖先链），而同一个 `### Foo` 落在正文开头时新规则报一条（没有已声明祖先，单读 `/^### /` 会把它错当已声明）
 - every-row 面：dispatch 预览的 `checked:` 块（`run/gate/preflight.ts#PreFlight#ruleRows` 造行、`surface/render/route.ts#RouteRenderer#checkedBlock` 印行），或直接读 `docs/index.ts#Documents#ruleRows` 加 `docs/judging/reading.ts#skipReasonOf`，在干净文档上有 `declared-section` 一行且读数是 `passed` —— 判过的规则只在这个面上留行；`check` 只印 finding、跳过行与图 issue，一条干净的规则在它上面不留行，所以 `check` 既不是这条事实的读面，也不能当作"这条规则跑过"的证据
 - `pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/judging.test.ts` exit 0
 
@@ -175,7 +177,7 @@ none
 
 #### Steps
 - 语法读者改成读该字段下每一条 `DependsOn id` 值行、各剥散文尾、取并集 — checkable: 夹具 `1` 一行 + `99` 一行 → 两个 id 都在
-- crosslink 改走 `TaskBlocks#dependsOnOf`，删 `CrosslinkInvariant#dependsOnOf` — checkable: `rg -n '#dependsOnOf' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）
+- crosslink 改走 `TaskBlocks#dependsOnOf`，删 `CrosslinkInvariant#dependsOnOf`；路线点名：`#planCrosslinks` 拿不到现成的 `TaskBlocks` 实例（`ctx.tree` 只带 `TaskBlock[]`，`invariants.ts#Invariant#tasks` 读的就是那个数组），所以它在 `ctx.tree` 上取一次 `TaskBlocks.of(ctx.tree, "plan")`、对每个 block 调一次 `dependsOnOf` —— 一次取、不是一块一次重解析；同时把 `#tasks` 的注释收窄到它仍然为真的那一半（`tasks(ctx)` 自己不第二次解析树），复解析因此是这一处写明的代价，不是一处隐形的即兴 — checkable: `rg -n '#dependsOnOf' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1），且 `rg -n 'TaskBlocks\.of' packages/cdd-engine/src/docs/judging/invariants.ts` 有输出（新路线在树上）
 - 图腿（`cycles` · `TaskGraph#depsOf` · `LintPass` 的缺边提示）确认读的是同一个方法 — checkable: 同一夹具上逐条断言四个输出（`TaskBlocks#dependsOnOf` 两个 id · `TaskGraph#depsOf` 两个 id · 两块互相依赖时 `cycles` 读出这一对 · `LintPass` 的缺边提示读同一组），各条断言自己的输出
 - 三条判据夹具：`3（理由见 #42）` 零 · `3, 42` 且 `42` 未声明一条 · `1` 一行 + 未声明 `99` 一行一条 — checkable: 三条各自的期望成立
 
@@ -183,6 +185,7 @@ none
 - `DependsOn: 3（理由见 #42）` 零 finding；`DependsOn: 3, 42`（`42` 未声明）一条；`1` 一行 + `99` 一行（`99` 未声明）一条 —— 判据不退，只换读者
 - 第二个 id 行确实是一条边：`TaskBlocks#dependsOnOf` · `TaskGraph#depsOf` · `cycles` · `LintPass` 四个输出各自断言，不以"与某条判据一致"背书
 - `packages/cdd-engine/src/docs/judging/task-graph.ts` 与 `packages/cdd-engine/src/docs/judging/lint.ts` 零字节变化 —— `git diff --stat … -- <path>` 对两条路径为空；边集变宽是语法读者的后果，不是两处编辑的后果
+- crosslink 的路线是一处 `TaskBlocks.of(ctx.tree, "plan")`（判据侧的 `JudgeContext` 没有别的实例，`PlanParsed#taskBlocks` 是数组不是实例），`invariants.ts#Invariant#tasks` 的注释只覆盖它自己的提取 —— 无新字段加到解析记录上，`doc-parse.ts` 因此不在本任务的 `Files` 里
 - `rg -n 'CrosslinkInvariant\.#dependsOnOf|static #dependsOnOf' packages/cdd-engine/src` 无输出（exit 1）—— 树上那个成员写点号（调用 `CrosslinkInvariant.#dependsOnOf`、声明 `static #dependsOnOf`），`CrosslinkInvariant#dependsOnOf` 这种 `#` 连写的形态今天就不命中，所以这条验收读 alternation，不读一个空转的形态
 - `pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/judging.test.ts src/docs/grammar/__tests__` exit 0
 
@@ -217,14 +220,14 @@ none
 - `Files` label 的两列声明行，`FileDeclarations#verbOf` / `#claimOf` 读它，三个字面集合删掉 — checkable: `rg -n 'CREATE_LABELS|MODIFY_LABELS|VERBS' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）
 - `FileClaim` 增 `outside` 判别式（带上比较词），`SingleCreateInvariant` 据此印一条 `Files` finding，同一标签只印一次。`#claimSets` 读到 `outside` 时两件事分开做：**该行不主张任何路径**（与 `none` 同一处理 —— 不参与准入，也不进任何 claim 键），同时**在该 label 的拼写上印一次 finding**，去重键是那个词；而且**词表外的 label 也不把 claim 传给裸续行** —— `outside` 是读者答的判决而不是一个 claim，续行按 `none` 记 — checkable: `Foo: x` 的夹具印一行、两个 `Foo:` 行只印一行，且 `Foo: x` 后跟一条裸续行的第二个路径 → 那个路径零 claim（续行按 `none` 记）
 - 七条夹具：本地化 class accepted · 越界 clause 拒 · `Add: x` 的 verb 是 `other` 且 claim 是 `create` · `创建:` 与 `Create:` 同判 · `Other: x` 零 finding · 词表外的 label 一条 finding（同一词两行只一条） · 词表外 label 后跟一条裸续行的第二个路径零 claim — checkable: 七条各自的期望成立
-- `identity.test.ts` 写声明行本身的成员表读法，三件事：行键（拼写）互不重复，两条行不同时认领一个拼写；每一行的拼写在它那一列的消费者上读回该行声明的值（verb 列走 `FileDeclarations#verbOf`、claim 列走 `#claimOf`，依赖格的 head 与 class 走 `DependencyClauses` 的那两个读法）；行集合与引擎自己的闭类型对齐：verb 列声明的拼写恰好覆盖 `FileVerb` 的四个动词（`other` 是兜底，不占一行 —— 它由一条未登记的拼写读成 `other` 来验），claim 列覆盖 `FileClaim` 的全部五个值（四个动词 + `other` / `Other` 两行答的 `none`），四个别名行各答它今天主张的 claim。期望值是一份写在测试里的 `Record<FileVerb, …>` / `Record<FileClaim, …>` 字面记录：联合多一个成员 `tsc` 就红，所以它既不是手抄的清单，也不是对散文的运行时读 —— §3.3 是这份声明的作者出处，测试一次也不读 `docs/kairos/**` — checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity/__tests__/identity.test.ts` exit 0，`rg -n 'p57-design' packages/cdd-engine/src` 无输出（exit 1）；四个变异各点红它一条：两条行共用一个拼写 · `#claimOf` 改读 verb 列（`Add: x` 的 claim 读成 `other`） · 删掉 `Other` 那一行 · 从 `FileVerb` 删掉一个动词成员（`Record<FileVerb, …>` 少了那一项，`pnpm exec tsc --noEmit -p packages/cdd-engine` 红）
+- `identity.test.ts` 写声明行本身的成员表读法，三件事：行键（拼写）互不重复，两条行不同时认领一个拼写；每一行的拼写在它那一列的消费者上读回该行声明的值（verb 列走 `FileDeclarations#verbOf`、claim 列走 `#claimOf`，依赖格的 head 与 class 走 `DependencyClauses` 的那两个读法）；行集合与引擎自己的闭类型对齐：verb 列声明的拼写恰好覆盖 `FileVerb` 的四个动词（`other` 是兜底，不占一行 —— 它由一条未登记的拼写读成 `other` 来验），claim 列覆盖 `FileClaim` 的**六个**成员，一份 `Record<FileClaim, …>` 需六格：四个动词（`create` · `modify` · `test` · `delete`）+ `other` / `Other` 两行答的 `none`，这是声明面认领的五个值，也是本任务新增 `outside` 之前的全集；第六格是 `outside` —— 它按定义不是任何一行认领的拼写，所以期望记录为它写 `[]`（“声明面不认领它”），而“`#claimOf` 对一个未登记的拼写答 `outside`”由那条 `Foo: x` 的夹具证明，不由一行声明证明。四个别名行各答它今天主张的 claim。期望值是一份写在测试里的 `Record<FileVerb, …>` / `Record<FileClaim, …>` 字面记录：联合多一个成员 `tsc` 就红，所以它既不是手抄的清单，也不是对散文的运行时读 —— §3.3 是这份声明的作者出处，测试一次也不读 `docs/kairos/**` — checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity/__tests__/identity.test.ts` exit 0，`rg -n 'p57-design' packages/cdd-engine/src` 无输出（exit 1）；五个变异各点红它一条：两条行共用一个拼写 · `#claimOf` 改读 verb 列（`Add: x` 的 claim 读成 `other`） · 删掉 `Other` 那一行 · 从 `FileVerb` 删掉一个动词成员（`Record<FileVerb, …>` 少了那一项，`pnpm exec tsc --noEmit -p packages/cdd-engine` 红） · 从 `FileClaim` 删掉 `outside`（`Record<FileClaim, …>` 多出一个 `outside` 键，`tsc` 红）
 - `identity.test.ts` 加三条排除臂（声明行不进 `DocumentsOptions#localeRows` 的别名字典、`RowSource.read` 的全文 `canonicalize` 不改写正文里的同形字、`src/docs/**` 对 `src/surface` 的 import 零命中）—— 第三条不能复用同文件的 `SpecifierScan`：它把两端都解在 `DOCS_ROOT` 下（`from` 与 `to` 各是 `path.join(DOCS_ROOT, …)`），`new SpecifierScan("identity").reaches("surface")` 因此指向一个不存在的 `src/docs/surface`、按构造恒为零，交付的是一条连自己要判的违规都看不见的臂；这一条另写一个读者，`from` 扫 `packages/cdd-engine/src/docs` 的非测试模块，`to` 解到 `packages/cdd-engine/src/surface` — checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity/__tests__/identity.test.ts` exit 0；把声明行接进 `localeRows` 后第一条臂变红，在 `packages/cdd-engine/src/docs/identity/` 下任一非测试模块加一行 `import { WORDS } from "../../surface/words/words.ts";` 后第三条臂变红
 
 #### Acceptance
 - `创建: x` 与 `Create: x` 主张同一件事（同一夹具上两条 `Create:` 仍拒）；`Add: x` 的 verb 是 `other`、claim 是 `create`
 - `Other: x` 零 finding（语料里四条既有行不会变红）；词表外的 `Foo: x` 一条 finding，同一标签只印一次；该行不主张任何路径，它后面的裸续行按 `none` 记（续行的路径不被它主张）
 - 声明行不进 `Translator` 的别名字典（`DocumentsOptions#localeRows` 原样），散文里的同形字经 `canonicalize` 后一字不变，`packages/cdd-engine/src/docs` 对 `surface/` 的 import 零命中 —— 三条排除各有一条套件臂，第三条的读者把目标解到 `packages/cdd-engine/src/surface`（不是 `DOCS_ROOT` 的兄弟），一条 `docs/identity` 下指向 `src/surface` 的 import 点红它
-- 声明行上有一条成员表读法：行键不重复、每行读回自己那列的值、两列的成员集各自与引擎自己的闭类型（`FileVerb` / `FileClaim`）对齐 —— 期望值是一份被 `tsc` 逼着穷尽的字面记录，它不读 `docs/kairos/**`，§3.3 只是作者的出处；四条变异各点红一条（共用拼写 · `#claimOf` 读 verb 列 · 删掉 `Other` 行 · 从 `FileVerb` 删一个成员）
+- 声明行上有一条成员表读法：行键不重复、每行读回自己那列的值、两列的成员集各自与引擎自己的闭类型（`FileVerb` / `FileClaim`）对齐 —— claim 列那份记录有六格：声明面认领的五个值，加一格 `outside` 写 `[]`（它按定义不被任何一行认领，它的答案由 `Foo: x` 的夹具给）；期望值是一份被 `tsc` 逼着穷尽的字面记录，它不读 `docs/kairos/**`，§3.3 只是作者的出处；五个变异各点红一条（共用拼写 · `#claimOf` 读 verb 列 · 删掉 `Other` 行 · 从 `FileVerb` 删一个成员 · 从 `FileClaim` 删 `outside`）
 - `FileClaim` 加宽 `outside` 判别式不新增第二处导出（`docs/index.ts` 已经导出它），所以没有一行 `Files` 声明只为导出而存在
 - 依赖格的本地化 class 写法 accepted，越界 clause 仍拒；`PAREN_DEPTH` 仍是代码表且带那句理由
 - `rg -n 'CREATE_LABELS|MODIFY_LABELS' packages/cdd-engine/src` 无输出（exit 1）
@@ -257,13 +260,13 @@ none
 
 #### Steps
 - `#isPlaceholder` 的其余三支改成读声明（链接目标 · slug 值），四个字面串删掉；front-matter 那一支的豁免条件仍由调用点的 `#skeletonFills` 读 `Projector#skeleton` 判 —— 本方法不读槽分类、不收 doc-type 键 — checkable: `rg -n '"Pending"|\[Pending\]' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1），且 `rg -n 'isPlaceholder\([^)]*,' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）—— 每个调用点仍只传一个实参
-- 保留空值恒豁免，并在源码注释里写明它的理由 — checkable: 一条空格夹具 → 无 finding
-- 三条夹具：`[Pending](<pending>)` 仍豁免 · 真值格里手写的 `Pending` 报一条 · 空值恒豁免 — checkable: 三条各自的期望成立
-- 格子占位形留在 `valuePattern`（不改），确认 `Dependency cell` 的 `^.+$` 仍在 — checkable: 空格夹具产出一条 `domain` finding（空掉仍被判）
+- 保留空值恒豁免，并在源码注释里写明它的理由 —— checkable: 一条空 front-matter 槽的夹具 → 无 finding。这条臂的落位是**读 `#isPlaceholder` 的那几个面**（空 front-matter 槽 · 空链目标 · 空 slug 值），不是空 `Dependency cell`：那一格是格子占位形那一步的反面形状（`^.+$` 要它报），同一份「空格夹具」两处期望相反，职责按读面分
+- 三条夹具：`[Pending](<pending>)` 仍豁免 · 真值格里手写的 `Pending` 报一条 · 空值在空值豁免那一步列出的那几个面上恒豁免 — checkable: 三条各自的期望成立
+- 格子占位形留在 `valuePattern`（不改），确认 `Dependency cell` 的 `^.+$` 仍在 —— checkable: 空 `Dependency cell` 夹具产出一条 `domain` finding（空掉仍被判）；它与空值豁免那一步的夹具是两个面，不能互相充数
 - `identity.test.ts` 读槽分类本身：`Projector#skeleton` 的 front-matter 槽格是由声明格算出来的（`home` · `refKind` · `valuePattern`），不靠一条自己的规则 —— 臂改一格声明（把一个 slug-ref 键的 `refKind` 改掉），同一键的槽类跟着变；并读 `#skeletonFills` 只认 `link` / `content` 两类，其余槽类不进豁免 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity/__tests__/identity.test.ts` exit 0；把槽类改成一个手写的字面表（不再从声明算）后，同一变异不再让槽类跟着变
 
 #### Acceptance
-- `[Pending](<pending>)` 仍豁免；真值格里的手写 `Pending` 报一条；空值恒豁免；空 `Dependency cell` 仍是一条 `domain` finding
+- `[Pending](<pending>)` 仍豁免；真值格里的手写 `Pending` 报一条；空值在读 `#isPlaceholder` 的面上豁免（front-matter 槽 · 链目标 · slug 值）；空 `Dependency cell` 仍是一条 `domain` finding —— 两个面，两条夹具
 - `#isPlaceholder` 的签名仍是 `(target: string)`（调用点不传第二个实参），声明行不带 doc-type 键 —— per-doc-type 的那一半落在调用点的槽分类上，而不是这个方法的参数里
 - 槽分类有一条声明驱动的读法：改一格声明（`refKind` · `valuePattern` · `home`）后同一键的槽类跟着变，而 `#skeletonFills` 只认 `link` / `content` 两类 —— 豁免面的 doc-type 差异由声明格算出来，不由一条零散规则定
 - `rg -n '"Pending"|\[Pending\]' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）
@@ -344,3 +347,4 @@ none
 | v0.4 | 2026-12-11 | 计划评审轮 3 的五条 findings 全数落定（1 blocker · 4 warn，无 rejected）：Task 2 的退役零读臂从子串读改成整词读，`gaps` 那一条改读成员形，既有的 `run/gate/preflight.ts#FaceRows` 标成不动的邻居（子串读会把它和散文里的 `gaps` 读成残留，而它不在任何任务的 `Files` 上）· Task 2 的 `rg` 验收一律加 `-w` · Task 5 的 `Consumes` anchor 从三样改回两样（`PAREN_DEPTH` 在例外里）· Task 5 的第三条排除臂点名自己的读者（`src/docs` 到 `src/surface`），并补一条点红它的变异读 · Task 7 的两个 writer 改成删掉规则名括注而不是只去 backtick，否则那条 `rg` 验收仍红 · Task 7 的分档写成一张表，臂只读表的在场与行键集合，不读措辞 | perch-orchestrator（docs-fix 轮 3） |
 | v0.5 | 2026-12-11 | 计划评审轮 4 的五条 findings 全数落定（2 blocker · 3 warn，无 rejected）：Task 7 把两个 `Present tense is refused` 家族加进写面与步骤，并把它们收窄到与 `marker sweep` 同形（坐标不是工作项的替代与断言；分档表是落地而不是废止）· Task 7 的分档改口：措辞的家只在 `phase-spec.md`，`single-spec.md` 写一组同键的指向表而不是第二份副本，臂读行键集合 · Task 3 的候选集改从 `this.registry(ctx)` 读，那个共用读法以 `ElementRegistry` 为参数，零候选臂直接调用它而不声称 `Judge` 层有元素 registry 的注入面 · Task 5 删掉只为导出而存在的那一行（`FileClaim` 已在 `docs/index.ts` 导出）并补上声明行的成员表读法与三个变异 · Task 6 把签名与 doc-type 的分工写死：声明行不带 doc-type 键，`#isPlaceholder` 签名不变，per-doc-type 的那一半落在调用点的槽分类，并为 `identity.test.ts` 的槽分类行补上它的声明驱动读法 | perch-orchestrator（docs-fix 轮 4） |
 | v0.6 | 2026-12-11 | 计划评审轮 5 的四条 findings 全数落定（2 blocker · 2 warn，无 rejected）：Task 5 的成员表读法改从引擎自己的闭类型 `FileVerb` / `FileClaim` 取期望值（`Record` 穷尽了 `tsc` 才绿），测试不再在运行期读规格 §3.3 的散文，§3.3 退回作者出处 · Task 3 的共用读法定成谓词一种形（`(registry, heading) => boolean`），零候选臂写成同一个 heading 换一份声明面换一次回答 · Task 3 的 every-row 断言从 `check` 搬到 `ruleRows` 加 `skipReasonOf`（`check` 只印 finding、跳过行与图 issue，一条干净规则不留行）· Task 7 把两个 writer 的 `narrative` bullet 与两条 branch 的家族句同批收窄，四处同答且两份 writer 逐字节相同 | perch-orchestrator（docs-fix 轮 5） |
+| v0.7 | 2026-12-11 | 计划评审轮 6 的六条 findings 全数落定（2 blocker · 4 warn，无 rejected）：`declared-section` 的被判集合从声明面的 anchor 列改回树（前半是文档自己的 heading 节点，后半是第一个 `## ` 之前的正文块），声明面只留谓词的 registry 入参，共用读法带上 heading 的祖先链读 `from` 那一格，零候选臂分两半读（谓词换一份 registry 换一次回答、候选集随树的 heading 节点增减）· Constraints 的「历史只增不改」收窄到它的真实内容，charter 的两处结构修复登记成唯一例外 · Task 2 的闭档面拆成「活行让位」与「`RULE_REGISTRY` 的 id 集零命中」（针从零件拼出），注入的夹具不再替注册表站岗 · Task 5 的成员表读法写成六格（声明面认领的五个值 + `outside` 写 `[]`），补上第五个变异 · Task 4 的 crosslink 路线点名到 `TaskBlocks.of(ctx.tree, "plan")` 与 `#tasks` 注释的收窄 · Task 6 的空格夹具按读面分工，两处相反的期望不再共用一个名词 | perch-orchestrator（docs-fix 轮 6） |

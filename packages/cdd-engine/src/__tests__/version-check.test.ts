@@ -326,6 +326,10 @@ describe("A5 — the failure matrix leaves no byte behind", () => {
 
       // The classification is the checker's internal fact; the arm pins what a reader can see.
       expect(answer.stderr).toBe("");
+      // The ask happened, so the silence above is a judgment about the answer rather than a
+      // closed gate: without this count the whole matrix stays green on a host that exports
+      // the opt-out switch, i.e. when nothing was asked at all.
+      expect(probe.urls).toHaveLength(1);
     });
   }
 

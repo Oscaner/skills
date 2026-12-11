@@ -19,3 +19,21 @@ built: 五条 —— 另有 packages/cdd-engine/src/__tests__/slice-invariants.t
 ```
 
 这条差额的落点在这里而不是追加任务：活已干完且正确，追加任务只会让一个已满足的验收再交一次。
+
+### Task 2 · 反读句的覆盖范围
+
+```
+delivered-as: 2
+planned: 删掉 A1–A5 或 A9 任一格注入的 hostEnv: {}，在导出 CDD_NO_UPDATE_CHECK=1 的宿主上那一格变红
+built: A2 · A3 · A4 · A5 四格确实变红；A1 与 A9 不会 —— 它们的期望本来就是「探针零调用」，而一个被宿主关上的闸门正是零调用，两者在可观察结果上不可区分。反读句把这条不可区分写成了可区分
+```
+
+### Task 3 · 声明的写面与实际写面
+
+```
+delivered-as: 3
+planned: 两条声明路径 —— packages/cdd-engine/README.md · .changeset/version-hint.md
+built: 三条 —— 另有 packages/cdd-engine/README.zh-CN.md：仓库的语言政策要求双语 README 成对同步，上一期加进英文 README 的 cdd --version 句也缺在这一侧，波 3 的评审把它一次补齐。改得对，计划没声明它
+```
+
+两个块都已冻结，所以两条发现按差异登记，块的正文不回改。

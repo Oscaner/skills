@@ -26,6 +26,7 @@ base: develop
 - Create: packages/cdd-engine/src/surface/commands/version-check.ts
 - Modify: packages/cdd-engine/src/surface/index.ts
 - Modify: packages/cdd-engine/src/bin.ts
+- Modify: packages/cdd-engine/src/__tests__/program-facts.test.ts
 
 #### Consumes
 - **规格锚**
@@ -38,24 +39,26 @@ base: develop
   - D9 —— 端点字符串
   - D10 —— 两层与预算归属
   - D11 —— 外连面记账
+  - A7 —— 既有 boot 面臂的字节契约（本任务改它所在文件，故它的注入与闸门同波落地）
   - 规格 Constraints 的零裸函数与消费者面纯度两条不在本任务（分别落 T1 的实现形制与 T3 的文档面）
-- **树上符号**（只读）：`packages/cdd-engine/src/surface/commands/version-source.ts#VersionSource` · `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder#programHelpText`
+- **树上符号**（只读）：`packages/cdd-engine/src/surface/commands/version-source.ts#VersionSource` · `packages/cdd-engine/src/surface/commands/projection.ts#CommandTreeBuilder#programHelpText` · `packages/cdd-engine/src/__tests__/program-facts.test.ts#Answer`（既有 boot 面 capture 类，本任务给它补注入）
 - **前序交付**：上一期的短路面与 `VersionSource`
 
 #### Produces
-`packages/cdd-engine/src/surface/commands/version-check.ts#TransportAnswer`（`{kind:"response",status,body}` | `{kind:"unanswered",reason:"timeout"|"connection"}`）· `#VersionProbe`（`(url: string) => Promise<TransportAnswer>`）· `#VersionCheck`（`decide(local, answer)` 答「提示行或不提示」的闭值，窄比较与失败归类都在它内部）；`packages/cdd-engine/src/bin.ts#BootSeams` 的四个新单元及缺省；`Boot#answerProgramFact` 的版本分支先写后查；组合根处唯一的真传输
+`packages/cdd-engine/src/surface/commands/version-check.ts#TransportAnswer`（`{kind:"response",status,body}` | `{kind:"unanswered",reason:"timeout"|"connection"}`）· `#VersionProbe`（`(url: string) => Promise<TransportAnswer>`）· `#VersionCheck`（`decide(local, answer)` 答「提示行或不提示」的闭值，窄比较与失败归类都在它内部）；`packages/cdd-engine/src/bin.ts#BootSeams` 的四个新单元及缺省；`Boot#answerProgramFact` 的版本分支先写后查；组合根处唯一的真传输（`Boot.main` 的版本分支内按次闭包构造，无模块级常量）；`packages/cdd-engine/src/__tests__/program-facts.test.ts#Answer.run` 的既有 boot 面臂显式注入探针替身与 `stderrIsTTY: false`（与版本分支同波）
 
 #### Steps
 - `version-check.ts`：`TransportAnswer` 与 `VersionProbe` 两个类型 + `VersionCheck` 类（`decide` 收本地版本串与 `TransportAnswer`，答 `{kind:"hint", newer: string} | {kind:"silent"}`；窄比较在类内一处分段实现，失败的四类与 `unanswered` 两格都答 `silent`） — checkable: `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0；`rg -c 'class VersionCheck' packages/cdd-engine/src/surface/commands/version-check.ts` 为 1
 - `surface/index.ts` 导出 `VersionCheck` 与两个类型（与 `VersionSource` 同款） — checkable: `rg -n 'VersionCheck' packages/cdd-engine/src/surface/index.ts` 命中一行；tsc 退出 0
 - `bin.ts`：`BootSeams` 加四格（`registry` · `stderrIsTTY` · `localVersion` · `updateBudgetMs`），`main` 里给出缺省（`process.stderr.isTTY === true` · `process.env` · `VersionSource` 读 · `1500`），并把判中版本时的字节写**移到检查之前** — checkable: `rg -n 'updateBudgetMs|stderrIsTTY|localVersion|registry' packages/cdd-engine/src/bin.ts` 四格各有命中；tsc 退出 0
-- `bin.ts`：`#answerProgramFact` 版本分支转 async —— 先 `streams.stdout(\`${local}\n\`)`，再 `await` 检查（只在该分支、只在闸门成立时），`hint` 时 `streams.stderr` 一行，任何失败静默；返回码仍恒 0 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/program-facts.test.ts src/surface/commands/__tests__/program-facts-declaration.test.ts` 退出 0（既有臂是这条改动的回归读数）
-- `bin.ts`：组合根构造真传输 —— `fetch` + `AbortController`，abort 界取同一个 `updateBudgetMs`；非 200 与网络错误按 `TransportAnswer` 形态返回（映射仍在 checker） — checkable: `rg -n 'AbortController' packages/cdd-engine/src/bin.ts` 命中一处；`rg -c 'fetch(' packages/cdd-engine/src/bin.ts` 为 1
+- `bin.ts`：`#answerProgramFact` 版本分支转 async —— 签名加一格 `#answerProgramFact(asked, streams, resolved)`（`resolved` 是 `Boot.main` 解析后的四个 seam 值），`Boot.main` 的 `asked !== null` 分支把解析后的四格传进去；先 `streams.stdout(\`${local}\n\`)`（`local` 取 `resolved.localVersion`，打印与比较共用这一次读），再 `await` 检查（只在该分支、只在闸门成立时），`hint` 时 `streams.stderr` 一行，任何失败静默；返回码仍恒 0 — checkable: `rg -n 'answerProgramFact' packages/cdd-engine/src/bin.ts` 恰两处命中（声明与唯一调用点）；`pnpm -C packages/cdd-engine exec vitest run src/__tests__/program-facts.test.ts src/surface/commands/__tests__/program-facts-declaration.test.ts` 退出 0（既有臂是这条改动的回归读数）
+- `bin.ts`：组合根构造真传输 —— `fetch` + `AbortController`，在 `Boot.main` 的版本分支内**按次闭包构造**（`updateBudgetMs` 与 abort 界取解析后的同一个值，不在模块级建常量），使一次调用内的预算与连接界恒同值；非 200 与网络错误按 `TransportAnswer` 形态返回（映射仍在 checker） — checkable: `rg -n 'AbortController' packages/cdd-engine/src/bin.ts` 命中一处；`rg -c 'fetch(' packages/cdd-engine/src/bin.ts` 为 1
 - 端点字符串只出现一次：checker 或传输的调用处持有 D9 的那一个串 — checkable: `rg -c 'registry.npmjs.org/@oscaner-skills%2fcdd-engine/latest' packages/cdd-engine/src -g '*.ts' -g '!**/__tests__/**'` 为 1
 
 #### Acceptance
 - `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0；`pnpm -C packages/cdd-engine exec vitest run src/__tests__ src/surface` 退出 0。
-- 字节契约不破的读数：既有 boot 面臂（断言 stdout == manifest 版本 + 换行、`stderr === ""`）全绿 —— 它们在 T2 补注入之前走缺省闸门，故本任务须保证「非终端 → 零外连」（`rg` 之外的行为读数由 A1 在 T2 钉住）。
+- 字节契约不破的读数：既有 boot 面臂（`src/__tests__/program-facts.test.ts`，断言 stdout == `packages/cdd-engine/package.json#version` 的值 + 一个换行、`stderr === ""`）全绿，且这些臂与版本分支**同波**注入探针替身与 `stderrIsTTY: false` —— 不注入就在一台 TTY 开发机上走缺省闸门，提示行会让 `stderr === ""` 破裂并真打一次网（规格 A7 的那一格）。
+- 两界同值：`AbortController` 只在 `Boot.main` 的版本分支内按次构造，与 checker 的 race 读解析后的同一个 `updateBudgetMs` —— 上面的 `rg -n 'AbortController'` 恰一处且不在模块级；`updateBudgetMs: 30` 这类注入因此同时缩短两个界。
 - 端点单处：上面的 `rg -c` 为 1。
 
 #### DependsOn
@@ -64,31 +67,31 @@ none
 ### Task 2: 十条臂
 
 #### Objective
-把规格 A1–A10 逐条落成臂：新文件 `version-check.test.ts` 载 A1–A6 与 A9 · A10，`program-facts.test.ts` 的既有 boot 面臂补注入（探针替身 + `stderrIsTTY: false`，A7）。全部臂注入探针、不实例化真传输、不睡真实超时。
+把规格的十条臂逐条落成 A1–A7 与 A9–A11：新文件 `version-check.test.ts` 载 A1–A6 与 A9 · A10 · A11。A7 的既有 boot 面臂注入（探针替身 + `stderrIsTTY: false`）已随 Task 1 落地，本任务对它只做回归读数。全部臂注入探针、不实例化真传输、不睡真实超时。
 
 #### Files
 - Create: packages/cdd-engine/src/__tests__/version-check.test.ts
-- Modify: packages/cdd-engine/src/__tests__/program-facts.test.ts
 
 #### Consumes
-- **规格锚**：A1 · A2 · A3 · A4 · A5 · A6 · A7 · A9 · A10（A8 是 T3 的收口读数）· D4 的缺省（A10）· D6 的四类（A3 五格）
-- **前序交付**：Task 1 的 `VersionCheck` · 四个 seam · 先写后查
-- **树上符号**（只读）：`packages/cdd-engine/src/__tests__/program-facts.test.ts#Answer`（capture 类，本任务改它所在文件）
+- **规格锚**：A1 · A2 · A3 · A4 · A5 · A6 · A7 · A9 · A10 · A11（A8 是 T3 的收口读数）· D4 的两格闸门（A6 开关 `1` · A11 开关 `0` · A10 两个缺省）· D6 的四类（A3 七格）
+- **前序交付**：Task 1 的 `VersionCheck` · 四个 seam · 先写后查 · `program-facts.test.ts` 的既有臂注入
+- **树上符号**（只读）：`packages/cdd-engine/src/__tests__/program-facts.test.ts#Answer`（capture 类，本文件的 capture 类与它同形）
 
 #### Produces
-`version-check.test.ts` —— A1（非终端零外连）· A2（终端有更新）· A3（五格无声）· A4（有界且先写后查，探针调用时记录 `Answer.out` 非空）· A5（失败六格 + 端点臂）· A6（开关，替身调用计数 0）· A9（`--help` 与无参零外连）· A10（两个缺省：臂布置 `process.stderr.isTTY` 与 `process.env`，`finally` 复原）；`program-facts.test.ts` 的既有臂注入探针与 `stderrIsTTY: false`
+`version-check.test.ts` —— A1（非终端零外连）· A2（终端有更新）· A3（无声的七格：相等 · 本地更新 · 本地侧预发布 · `latest` 侧预发布 · 本地侧 build metadata · `latest` 侧 build metadata · 本地版本不可解析；注入 `localVersion` 的三格另断言 stdout 恰是注入的那个串）· A4（有界且先写后查，探针调用时记录 `Answer.out` 非空）· A5（失败六格 + 端点臂）· A6（开关 `1`，替身调用计数 0）· A9（`--help` 与无参零外连）· A10（两个缺省：臂布置 `process.stderr.isTTY` 与 `process.env`，`finally` 复原）· A11（开关只认 `1`：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` 时探针仍被调用、stderr 恰一行）
 
 #### Steps
 - 写 `version-check.test.ts` 的骨架：capture 类（本文件自持，与既有 `Answer` 同形）+ 探针替身（记录调用计数、收到的 `url`、调用时的 stdout 字节），每条臂一个 `main(argv, seams)` 调用 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/version-check.test.ts` 退出 0
-- A1/A6/A9 先落（零外连三格：非终端 · 开关 · 帮助与无参形态），断言探针调用计数为 0 — checkable: 同上 vitest 退出 0
-- A2/A3 落（提示与五格无声；注入 `localVersion` 的格同时断言 stdout 等于注入串） — checkable: 同上列出用例名含 `A2` 与 `A3` 的用例并全绿（`vitest run --reporter=verbose` 的读数）
+- A1/A6/A9 先落（零外连三格：非终端 · 开关 `1` · 帮助与无参形态），断言探针调用计数为 0 — checkable: 同上 vitest 退出 0
+- A11 落（开关 `0` 仍查：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` → 探针被调用且 stderr 恰一行；把闸门实现成「设了就一概不查」（`!== undefined`）或把 `"0"` 当真值读的实现，在这一格变红） — checkable: 同上，用例名含 `A11` 者全绿
+- A2/A3 落（提示与七格无声：相等 · 本地更新 · 两侧预发布 · 两侧 build metadata · 本地不可解析；注入 `localVersion` 的三格同时断言 stdout 恰是注入串） — checkable: 同上列出用例名含 `A2` 与 `A3` 的用例并全绿（`vitest run --reporter=verbose` 的读数）
 - A4/A5 落（永不 resolve 的探针 + 小预算；失败六格 + 端点臂断言收到的 `url`） — checkable: 同上，用例名含 `A4` 与 `A5` 者全绿
 - A10 落（不注入两格，臂内 `Object.defineProperty(process.stderr, "isTTY", …)` 与 `process.env` 写入，`finally` 复原） — checkable: 同上，用例名含 `A10` 者全绿；`rg -c 'finally' packages/cdd-engine/src/__tests__/version-check.test.ts` 非零（复原不被忘掉）
-- `program-facts.test.ts` 的既有臂补注入（探针替身 + `stderrIsTTY: false`） — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/program-facts.test.ts` 退出 0
+- `program-facts.test.ts` 的注入已随 Task 1 落地，本任务只复核它仍全绿（不重复改该文件） — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/program-facts.test.ts` 退出 0
 
 #### Acceptance
 - `pnpm -C packages/cdd-engine exec vitest run src/__tests__ src/surface` 退出 0；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0。
-- 反读（每条臂都能红）：把「先写后查」改成「查完再写」→ A4 红；把闸门缺省读反（`=== false`）或 `hostEnv` 缺省写成 `{}` → A10 红；把检查挂在入口而不是版本那一支 → A9 红；把窄比较放宽到预发布 → A3 的预发布两格红。
+- 反读（每条臂都能红）：把「先写后查」改成「查完再写」→ A4 红；把闸门缺省读反（`=== false`）或 `hostEnv` 缺省写成 `{}` → A10 红；把开关判成「设了就一概不查」（`!== undefined`）→ A11 红，把 `"0"` 当真值读 → A11 红；把检查挂在入口而不是版本那一支 → A9 红；把窄比较放宽到预发布或 build metadata 后缀 → A3 的四格红；把本地版本判据放宽到两段 → A3 的「本地版本不可解析」格红。
 - 零外连的读数：`rg -c 'fetch(' packages/cdd-engine/src/__tests__ -g '*.ts'` 为 0。
 
 #### DependsOn
@@ -111,8 +114,8 @@ none
 README 的两句（唯一新增的消费者可见文字）；`.changeset/version-hint.md`（`@oscaner-skills/cdd-engine` · `minor`）
 
 #### Steps
-- README 在 `cdd --version` 那一句旁补两句：提示进 stderr · 开关名 — checkable: `rg -c 'CDD_NO_UPDATE_CHECK' packages/cdd-engine/README.md` 为 1；`rg -c 'stderr' packages/cdd-engine/README.md` 非零
-- 写 `.changeset/version-hint.md`：`"@oscaner-skills/cdd-engine": minor`，说明写消费者可观察的变化（`--version` 在终端里会提示新版本、提示在 stderr、可关） — checkable: `git ls-files .changeset/version-hint.md` 命中
+- README 在 `cdd --version` 那一句旁补两句：提示进 stderr · 开关名 — checkable: `rg -c 'CDD_NO_UPDATE_CHECK' packages/cdd-engine/README.md` 为 1；新增的提示句其原文在 README 里恰命中一行（`rg -c 'newer version' packages/cdd-engine/README.md` 为 1，句子的最终措辞以落笔为准，读数随句改）
+- 写 `.changeset/version-hint.md`：`"@oscaner-skills/cdd-engine": minor`，说明写消费者可观察的变化（`--version` 在终端里会提示新版本、提示在 stderr、可关） — checkable: `rg -c '"@oscaner-skills/cdd-engine": minor' .changeset/version-hint.md` 为 1（文件未进索引也读得到）
 - 收口读数 — checkable: `pnpm run validate` 退出 0
 
 #### Acceptance
@@ -126,4 +129,5 @@ README 的两句（唯一新增的消费者可见文字）；`.changeset/version
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.1 | 2026-12-11 | 依规格 v0.4 起草：三任务三波 —— 传输层与判读层 + 四 seam + 先写后查接线 → 十条臂（A1–A7 · A9 · A10）→ README 两句与 changeset | [human] · Claude Opus 5 |
+| v0.1 | 2026-12-11 | 依规格 v0.4 起草：三任务三波 —— 传输层与判读层 + 四 seam + 先写后查接线 → 九条臂（A1–A7 · A9 · A10）→ README 两句与 changeset | [human] · Claude Opus 5 |
+| v0.2 | 2026-12-11 | 计划轮 1 修复（2 blocker / 2 warn 全部采纳）：Task 2 的臂集补 A11（开关只认 `1`：`hostEnv: { CDD_NO_UPDATE_CHECK: "0" }` 时探针仍被调用、stderr 恰一行），臂集因此满十条；A3 的无声集按规格改为七格（两侧预发布 · 两侧 build metadata · 本地不可解析，本地侧三格另断言 stdout 恰是注入串）；`program-facts.test.ts` 的注入从 Task 2 移入 Task 1 的 `Files`，既有 boot 面臂与版本分支同波注入探针替身与 `stderrIsTTY: false`；Task 1 写死 `#answerProgramFact(asked, streams, resolved)` 的签名与唯一调用点、真传输在 `Boot.main` 的版本分支内按次闭包构造（abort 界与 checker 预算同读一个 `updateBudgetMs`），并把两界同值写进验收；Task 3 的两条 checkable 换成能报出自己所指违规的读数（新增句原文 · changeset 的 `minor` 行），不再用今天已经为真的 `stderr` 计数与提交后才成立的索引查询；v0.1 行的臂计数改为它当时的那九条 | [human] · Claude Opus 5 |

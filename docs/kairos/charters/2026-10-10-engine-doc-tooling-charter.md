@@ -16,6 +16,8 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 **决策与纪律的活家是 `AGENTS.md` 与 `.changeset/README.md`**，本文件不另存一份。
 
+**P57 注册后本程序多出第三个面：判定规则面的散文/结构边界。** 它不是新缺口，是裁判侧规则的收口 —— P56 之前的两条形门（`line-coordinate` · `live-arithmetic`）规训的是决策面句子的写法，本程序在裁判侧的一贯判据（结构可机制化 · 散文只可阅读）把它们判为越界。该面的范围见 Phase inventory P57。
+
 ## File paths
 
 | Artifact | Path |
@@ -56,6 +58,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Issue | 起因 |
 |---|---|---|
+| P57 | （#661） | **散文形机械门退役 · 坐标纪律回归评审面**：裁决把坐标的写作与分档从引擎规则面移出 —— 引擎只判骨架与模板面，散文语义由 `cdd-docs-review` 的阅读面判。判定规则面的散文/结构边界由此成为本程序的第三个面。 |
 | P56 | （#583） | **overall → charter 改名**：同一件事今天有两个名字 —— 技能侧一律说 charter，文档侧说 overall（`DocType` · `doc-type:` · `--type` · `docs/kairos/overalls/` · `INPUT_OVERALL`）。这不是造新词，是**删掉一个旧同义词**。**五个消费面**同批改口；级别按 D74 仍判 minor。**v6.1 扩范围**（grilling 五裁）：类型词在引擎里有多个手写的家，收敛为「元组当家 + 编译器强制其余」；`ReviewKind` **派生自** `TargetType`（六个目标词收进五个评审类，`phase-spec` / `single-spec` → `spec`）；`INPUT_OVERALL` 是跨包传输词，不留 shim，engine 与 kairos 写死同版本升级。 |
 
 ## Phase inventory
@@ -64,6 +67,7 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
+| P57 | 散文形机械门退役 · 坐标纪律回归评审面（两条形门 + 只为它们存在的 face map） | 注册未开工：四个面同批收口 —— ① 决策面句子的写法不再由任何引擎规则判（`line-coordinate` · `live-arithmetic` 连同 face map 整条 slice 退役）；② 丢掉的结构判决由一条纯结构 heading 规则接替；③ 四个从散文词推断判据的规则（依赖链读法 · 依赖格词表 · `Files` label 词表 · placeholder 豁免）改为词表进声明面、代码不留字面词；④ 坐标按动词与文档类型分档，判据留在评审的阅读面。 | [Pending](<pending>) | [Pending](<pending>) | [Pending](<pending>) | ‖（无硬依赖 —— P56 动类型词与路径根，本相位动判定规则面，两面不相交） |
 | P56 | overall → charter 改名（词与路径同批 · 类型词一个家 · 跨包 lockstep） | 同一件事只剩一个名字 —— CLI 词、`doc-type` 闭集、目录根、文件名后缀与派发输入同批改口，内部标识符跟改，类型词从「六处手写」收敛为「元组当家」。 | ✔ [design](docs/kairos/specs/2026-12-07-engine-doc-tooling-p56-design.md) | ✔ [plan](docs/kairos/plans/2026-12-07-engine-doc-tooling-p56.md) | ✔ [p56.md](docs/kairos/records/p56.md) | ‖（无硬依赖 —— 历史面已随 v6.0 退役，改名只动活面） |
 
 ## Boundary rules
@@ -103,3 +107,5 @@ Charter only, zero implementation detail. 本程序收口引擎 doc 面的两个
 | v6.7 | 2026-12-08 | **撤回第六个面**：`schema get phase-spec --output json` 的 `Deviations columns` 声明面不再单列 —— 它随类型词一起改口是**必然**的（它印的就是那个词），单列它等于在注册面上为退役词再立一行。P56 回到**五个消费面**。 |
 | v6.8 | 2026-12-08 | **撤回探针与提示的登记**：`## Issue inventory` 与 `## Phase inventory` 的 P56 行去掉 `RENAMED_TYPES` / `check:retired-words` / did-you-mean 的登记，`### Cross-cutting` 的语义契约括注去掉「取值级提示」那半句 —— 三处都登记一件已被 T5 删掉的交付物（`0bad73da`）。P56 的结论句改为由三格 ✔ 承载。 | Claude Opus 5（编排者） |
 | v6.9 | 2026-12-08 | **P56 闭合**：探针与提示的退役随 W5 落地（`0bad73da`），`validate` exit 0 · `emit:check` fresh；P56 的结论由三格 ✔ 承载，活面不再引用被撤回的交付物。 | Claude Opus 5（编排者） |
+| v6.10 | 2026-12-11 | **P57 注册**：`#661` 的裁定（三条讨论轮 + 共识评论）登记为本程序第三面 —— 引擎退役 `path:firstLine-lastLine` 的机械判定（两条形门 + `FaceMap`/`DOC_FACES`/`ProseWalk` 整条 slice + pins），坐标的写作与分档纪律回归 `cdd-docs-review` 的阅读面。`## Document scope` 同批补第三面的由来，`## Issue inventory` 与 `## Phase inventory` 各加一行。 | 编排者（cdd-design） |
+| v6.11 | 2026-12-11 | **P57 范围扩到全量（grilling 裁「不留已知债务」）**：`#661` 正文 §Proposed migration 余下四条并入本相位 —— `crosslink` 的 DependsOn 数字扫描（与 `TaskBlocks.dependsOnOf` 一表面两读者）· `dependency-cell-grammar` 的代码内英文 class · `single-create` 的 label 字面词表（`add`/`新建`/`修改`/`modified`）· `isPlaceholder` 的字面词豁免。四者收敛为一条不变式：**词表进声明面，代码不留字面词**。Phase 行的 Conclusion 改为四面对照。 | 编排者（cdd-design） |

@@ -1,0 +1,139 @@
+---
+title: P57 判定规则面的散文/结构边界
+doc-type: phase-spec
+date: 2026-12-11
+slug: 2026-12-11-engine-doc-tooling-p57-design
+program: 2026-10-10-engine-doc-tooling
+author: 编排者（cdd-design · 本文件由编排者在本次会话内撰写）
+---
+
+## Design
+
+本相位把「哪些判断可以机械做」这条线一次画完。它承接 `#661` 的三轮讨论与共识评论，以及本会话 grilling 的四裁；范围是全部登记项（两条形门 · 它们独占的 slice · 坐标纪律 · 一条结构替代 · 四条散文词规则 · 父 charter 的两个预存红），不留已知债务。判据一句话：**引擎只判骨架与模板面；散文的真伪与写法由阅读面判；散文里的词若要产生判据，那个词必须在声明面登记过。**
+
+父 charter（`docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md`）的登记已随 v6.10 / v6.11 落地（Issue 行 + Phase inventory 的 P57 行），本相位是增量：它不新开程序，也不重排任何已闭合相位。
+
+本文按条件写：每一句说的是交付后必须成立的形状，不用「今天」指树；每一处判据给 pin，不给行号 —— 本文自己受它主张的纪律约束。波次归计划，本文只给范围与判据。
+
+### 1. 坐标：从判据降为视线
+
+#### 1.1 引擎不再解析 `path:firstLine-lastLine`
+
+判据点有两处：`packages/cdd-engine/src/docs/judging/shape-rules.ts#PathForm` 的 `firstLine` / `lastLine` 字段没有任何读者，而 `PathShape#pathOf` 唯一的判据消费者是 `docs/judging/invariants.ts#SingleCreateInvariant#declared` —— 它是 `Files` 行的准入。
+
+交付的条件是三条：`PathForm` 只留 `path`；`pathOf` 不再回答「第几行」，只回答「这个 token 是不是一个位置」；坐标的剥离移进 `PathShape#normalize` —— 那里已经有同一个 erasure（`./` 与尾部 `/`），坐标是它的第三种写法，不是新的解析器。
+
+**剥离而不是拒绝。** `SingleCreateInvariant#declared` 以 `pathOf(token) !== null` 为准入，把带坐标的 token 判成非路径，会让 `- Modify: cli.ts:41` 不再认领 `cli.ts` —— 写一个行号就换来 `single-create` 的静默失明，那是把一个 channel 换成另一个。同一条理由也是 `ReferenceTable` 的边界：它读 `path#segment` 的存在性，不读坐标，见 §1.2 的禁令。
+
+**为什么这个判据没有正确的调用方。** 判区间要与树比，而比之前要先答两件文档判定面拿不到的事：该行的动词（`Create:` 的文件尚不存在），以及树此刻的内容。于是 `Create:` 行上的区间**没有指称** —— 一个不存在的指称无法分级：它不是对，也不是错，是尚未成立。这条事实使「扫描区间是否包含符号」在 plan 上不可能正确，禁令因此不是风格偏好，是判据不存在。
+
+#### 1.2 两条形门与它们独占的 slice 一并退役
+
+退役清单是一个整体，缺任何一项都会留下半个机制：
+
+- 两条行：`docs/judging/rules.ts#RULE_REGISTRY` 的 `line-coordinate` 与 `live-arithmetic`。
+- 两条实现：`docs/judging/invariants.ts#LineCoordinateInvariant`、`#LiveArithmeticInvariant`，连同它们的模式表 `invariants.ts#LINE_COORDINATES`、`#LIVE_ARITHMETIC`。
+- 只为它们存在的行走面：`invariants.ts#ProseLines`、`#ProseWalk`、`#ProseFace`，以及它的零候选臂 `#ProseFace#gaps`。
+- 面表本身：`docs/identity/registry.ts#DOC_FACES`、`#FaceMap`，`docs/identity/types.ts#DocFace`，以及 `docs/index.ts` 的对应导出（面表的 `record` / `registration` 两族本就没有读者）。
+- 派发面的同批一句：`packages/cdd-engine/src/surface/render/templates.ts#MODE_SHELLS` 里「Written shape」那一条把两条规则讲给子代理听的句子 —— 门删了而 prompt 还在教，等于让作者照一个不存在的判据写。
+- 它们的 pins：判据面的行断言、面表的行断言，以及两条规则各自的夹具。
+
+`#ProseFace#gaps` 不搬家。它报的是「这个 heading 没有声明 face」，而面表正是被退役的东西 —— 面表不在，缺口不存在；被它接住的那个**结构**判决由 §2 的一条新规则承担。
+
+**禁令：不得以任何形式重建这条判据。** 具体点名一处最容易走回头路的地方：`packages/cdd-engine/src/run/advance/reads.ts#ReferenceTable` 保持 `path#segment` 的**子串存在性**读法，不得扩成「符号是否落在所引区间内」的窗口校验 —— 那是同一个判断换上结构的外衣，而且会把评审的 warn 档偷升成硬门。
+
+#### 1.3 坐标在评审面分档
+
+纪律的唯一默认是 pin：一个事实指向一处，模块级符号写 `<path>#<SYMBOL>`，类成员写 `<path>#<Class>#<member>`；坐标只是视线，永远不是断言。允许面按文档类型切：
+
+- **plan** —— 允许、可选、只作视线；**从不判准确性**。存在性按该行的动词判：`Create:` 路径已在树上即 blocker，`Modify:` / `Delete:` / `Test:` 路径不在树上即 blocker。
+- **spec** —— 写作时避免；出现即一条写作观察，由 docs-fix 删；**永不判准确性**。理由是 spec 定方向与设计决策，行号是它不拥有的实现细节。
+- **charter / record** —— 不写。它们是耐久面：坐标必然过期，而没有哪一轮会经过它们。
+
+符号不在即 blocker，与文档类型无关 —— 那是 pin 的失败，不是坐标的失败。区间漂移按一条阅读问题判：跟着这个指针走，还落不落在这句话声称的那一处。落不到、且本轮本来就在改这份文档 → warn 进 carrier（欠一条 disposition）；落不到、而本轮只是读过 → 报告里一条 observation，不进 carrier。`Create:` 行上的区间不判（§1.1 的无指称）。
+
+落点是三个 branch 各写自己的类型（`branches/plan.md` · `branches/phase-spec.md` · `branches/charter.md`），主 `SKILL.md` 只留指针；写作侧两个 writer 的 `pin` 与 `narrative` 两条按本节改口，spec 侧保留「避免」的劝阻，plan 侧放开。
+
+### 2. 丢掉的结构判决
+
+#### 2.1 未声明的 heading 由一条结构规则接住
+
+新规则（id 与实现名同一，落 `docs/judging/rules.ts#RULE_REGISTRY`）：**`## ` 层级的 heading 必须是该 doc-type 的声明面登记过的 section anchor**。候选集从 `docs/identity/registry.ts#declaredRegistries` 的 `## ` anchor 集算出，不手写计数 —— 零候选那一臂由声明面派生，这是生产者的义务而不是消费者的。读的是树的 heading 节点（`docs/grammar/markdown-tree.ts#MarkdownTree`），不是原始行：围栏代码块里引用的 `## ` 样本是散文，不是结构。
+
+它与既有三条各守一面，互不重叠：`presence` 判「声明的面缺了」，`section-order` 判「已登记的面顺序错了」，新规则判「多出来的面从来没有登记过」。
+
+#### 2.2 它为什么不是重建散文门
+
+因为它判的是一个 artefact 关系 —— 这个 heading 在声明面上存在吗 —— 而不是句子说了什么。它不读正文，不带 tier 调档，也不因为「作者容易写错」而存在：它的违规臂是一个多出来的 `## Foo`，邻居臂是任何已声明的 heading 沉默，两条夹具一起证明它只判多、不判少。
+
+### 3. 词表进声明面，代码不留字面词
+
+四条规则的共同不变式：**一个散文词若要产生判据，它必须在声明面登记过；代码里不出现判定用的字面词。** 四条各自给条件，不改这条不变式。
+
+#### 3.1 依赖链：一表面一读者
+
+`invariants.ts#CrosslinkInvariant#dependsOnOf` 对 `DependsOn` 字段的每一行扫出所有整数，而同一个字段的语法读者 `docs/grammar/task-blocks.ts#TaskBlocks#dependsOnOf` 把 `（…）` 尾当散文剥掉 —— 一个表面两个读者，两句答案。
+
+交付后 crosslink 走语法读者，前者删除。条件：`DependsOn: 3（理由见 #42）` 不再产出 finding；`DependsOn: 3, 42` 里的 `42` 未声明时仍产出一条 —— 判据不退，只换读者。
+
+#### 3.2 依赖格的 head 与 class 进声明面
+
+`invariants.ts#DependencyClauses` 的 `CLASSES`（`hard` · `satisfied`）、`#headOf` 的两个 head 字面（`depends-on` · `‖`）与括号模型 `#PAREN_DEPTH` 都是代码里的字面词，于是一个中文 class 写法被拒。
+
+交付后这三样进声明面，`DependencyClauses` 只读声明；class 词经 `docs/identity/translate.ts#Translator` 的别名取本地化写法。词表行的家是 `packages/cdd-engine/src/surface/words/words.ts#WORDS` 的一个具名小节，`registry.ts` 的声明行按名引用它；`Translator` 的 `localeRows` 由组合根从同一小节接入 —— `docs/index.ts` 已经收这个入参，而生产路径今天传空表，所以「可本地化」在此之前只是潜在能力，本相位把它接通。不动的是 annotation：它仍是自由文本，`valuePattern` 仍只禁空 —— 格子文法不上 `valuePattern`，那条理由不变。
+
+#### 3.3 `Files` 的 label 词表退役
+
+`invariants.ts#FileDeclarations` 的 `CREATE_LABELS`（`add` · `新建`）与 `MODIFY_LABELS`（`修改` · `modified`）从自由 label 推断 claim，于是 `创建:` 落进 `other` → claim 为 `none` → 同一路径两个 `Create:` 完全看不见。
+
+交付后五个动词与 `other` bucket 的别名进声明面（与 §3.2 同一小节与同一个 `Translator` 接通点），`FileDeclarations#claimOf` 只读声明。**词表外的 label 是一条 cell shape finding**，不再静默落 `none` —— 一条声明词表不认识的标签是形状缺陷，不是「作者没主张」。条件：`创建: x` 与 `Create: x` 主张同一件事；两条 `Create:` 仍拒。
+
+#### 3.4 `isPlaceholder` 的豁免来源换成声明
+
+`invariants.ts#Invariant#isPlaceholder` 用四个字面串（空值 · `Pending` / `[Pending]` · `<…>` 链接占位 · `:::fill`）关掉九个面：八个链/值面与 `DomainInvariant` 的 front-matter 一支。
+
+交付后豁免集合按 doc-type 在声明面登记 —— front-matter 槽读 `docs/identity/project.ts#Projector#skeleton` 的既有槽分类，表格格的占位形进 `registry.ts` 对应 cell 声明行 —— 而 `#isPlaceholder` 读声明，不读字面词。`DomainInvariant#skeletonFills` 的既有作用域保留：它是这条豁免的既有写法，只把判定依据从字面串换成声明。条件：`[Pending](<pending>)` 仍豁免；手写在真值格里的 `Pending` 不再豁免。
+
+### Acceptance criteria
+
+- `docs/judging/__tests__/judging.test.ts` — `- Modify: <path>:<line>` 在双 `Create:` 夹具里仍认领 `<path>`，写行号不换来失明
+- `docs/judging/__tests__/judging.test.ts` — `PathForm` 无坐标字段，同一 token 经 `PathShape#normalize` 归一为它命名的路径
+- `docs/judging/__tests__/judging.test.ts` — 违规臂：未声明的 `## ` heading 产出一条；邻居臂：已声明的 heading 沉默
+- `docs/identity/__tests__/identity.test.ts` — 面表退役后 `DOC_FACES` / `FaceMap` / `DocFace` 零残留，header 与 section 的判定面不减少
+- `docs/commands/__tests__/check.test.ts` — `check` 的 checked 面少两条行且无替代行
+- `docs/judging/__tests__/judging.test.ts` — `DependsOn: 3（理由见 #42）` 零 finding；`DependsOn: 3, 42` 且 `42` 未声明时一条 finding
+- `docs/judging/__tests__/judging.test.ts` — 依赖格的本地化 class 写法 accepted（别名经词表小节接通后生效），越界 clause 仍拒
+- `docs/identity/__tests__/identity.test.ts` — `localeRows` 从词表小节接进 `DocumentJudgment`，空表不再是生产路径
+- `docs/judging/__tests__/judging.test.ts` — `创建: x` 与 `Create: x` 同判；词表外的 label 一条 finding；两条 `Create:` 仍拒
+- `docs/judging/__tests__/judging.test.ts` — `[Pending](<pending>)` 仍豁免；真值格里的手写 `Pending` 报
+- `packages/kairos/tests/claim-shapes.test.ts` — plan 允许坐标、spec 避免坐标、charter 与 record 不写，三条纪律与引擎行为同向
+- `packages/kairos/tests/skill-anatomy.test.ts` — 三个 branch 各表达本类型的分档，主 `SKILL.md` 只留指针
+- `node packages/cdd-engine/src/bin.ts check --spec <charter>` — R13 的两类恢复：change-history 行四格、Phase 的 Record 格是整格链接
+- `pnpm run validate` — exit 0，且 `emit:check` fresh
+- `.changeset/__tests__` — 本相位一条 **minor**
+
+## Rejected approaches
+
+1. **只删两条门、不补结构规则。** 死因：丢的是结构判决（未声明的 heading），而这份裁定保留结构面 —— 删掉的同时把一条结构判据也删了，等于用散文的名义削结构。
+2. **保留面表，只把两条规则降为 warn。** 死因：仍是散文形正则，只是从 block 变 warn；而 warn 也进 carrier，进 carrier 就欠一条 disposition —— 判据的性质没变，代价还在。
+3. **把两条规则搬进 `--dry-run` / preview 当提示。** 死因：多一个渲染面，判据性质不变，且 preview 与真派发必须同门，等于给散文判据开第二个家。
+4. **让 `ReferenceTable` 顺带校验「符号是否落在所引区间」。** 死因：同一判断的结构外衣；plan 的 `Create:` 行没有指称，这道校验在那里不可能正确，在别处则把 warn 档升成硬门。
+5. **坐标继续全面禁止（现状）。** 死因：`Create:` 行上的区间本就没有指称，禁的是一个不存在的对象；而禁令与「引擎不判散文」自相矛盾，且它靠一个后门（代码 span 豁免）才不至于误伤引用。
+6. **按「数字差多少」给区间分档。** 死因：偏差是否影响开发不是数字问题，是「指针会不会带错地方」的阅读问题；一个没人能标定的中间档最后退化成 noise，而「never refuses = never acts」是本仓的口径。
+
+## Constraints
+
+- 语言：本文与 `docs/kairos/**` 中文；消费面 `packages/kairos/skills/**` 英文主源、无中文镜像。
+- 发布级别 **minor**（D74：消费面字节变化，方法论未变）；引擎与 kairos 的改动落在同一个 changeset里。
+- 交付序是 §3 的不变式本身：**词表进声明面 → 规则读声明 → 删字面词**；四处分批，但一个不变式。
+- 不得以任何形式新增散文形判据（含测试里对散文的断言）；新增的只有一条结构规则（§2.1）。
+- 每条新规则留成对夹具（违规必报 · 邻居沉默）；结构规则的零候选生产者由声明面派生。
+- 与 P56 的面不相交：P56 动类型词与路径根，本相位动判定规则面。
+- 计划可分四波 —— 坐标与两条门 / 结构替代 / 四条散文词 / 消费面与回填 —— 波次归计划，本文只给范围。
+- 父 charter 的两个预存红随本相位恢复：change-history 的七行补第四格，Phase 的 Record 格写整格链接（`✔ ` 属于 Design spec 与 plan 两格）。
+
+## Change history
+
+| Version | date | summary | author |
+| --- | --- | --- | --- |
+| v0.1 | 2026-12-11 | 初稿：坐标降为视线（剥离而非拒绝）· 两条形门与面表一并退役 · 一条结构规则接替零候选臂 · 四条散文词规则收敛为「词表进声明面」· 坐标按文档类型与动词分档 | 编排者（cdd-design） |

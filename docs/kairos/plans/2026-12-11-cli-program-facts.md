@@ -161,13 +161,13 @@ README 的 `cdd --version` 一句（唯一新增的消费者可见文字）；`.
 
 #### Steps
 - `projection.ts` 加 `programHelpText()`：`configureOutput` 捕获 + `outputHelp()` + join，答整块 — checkable: `rg -c 'programHelpText' packages/cdd-engine/src/surface/commands/projection.ts` 非零；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0
-- `Boot#programHelp` 改读 builder 的那个方法，本地捕获删除 — checkable: `rg -c 'configureOutput' packages/cdd-engine/src/bin.ts` 为 0
+- `Boot#programHelp` 连同它那段点名捕获的注释一并删除，`main` 里打帮助的 `program-help`/`no-args` 分支改读 `new CommandTreeBuilder().programHelpText()` — checkable: `rg -c 'configureOutput' packages/cdd-engine/src/bin.ts` 为 0；`rg -c 'outputHelp' packages/cdd-engine/src/bin.ts` 为 0
 - 两个套件删除本地 `programHelp()`，改读 `new CommandTreeBuilder().programHelpText()` — checkable: `rg -c 'configureOutput' packages/cdd-engine/src/__tests__/program-facts.test.ts packages/cdd-engine/src/surface/commands/__tests__/program-facts-declaration.test.ts` 各为 0
 - 臂收紧：A2 的短路面 stdout 与 `programHelpText()` 的返回值等值；故障注入（所有者答空串）红 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/__tests__/program-facts.test.ts src/surface/commands/__tests__/program-facts-declaration.test.ts` 退出 0
 
 #### Acceptance
 - `pnpm -C packages/cdd-engine exec vitest run src/__tests__ src/surface/commands` 退出 0；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0。
-- 反读：`rg -n 'configureOutput' packages/cdd-engine/src -g '*.ts' -g '!**/surface/commands/projection.ts'` 零命中 —— 三份副本只剩所有者一份。
+- 反读：`rg -n 'outputHelp' packages/cdd-engine/src -g '*.ts' -g '!**/surface/commands/projection.ts'` 零命中 —— 帮助块的一次组装只剩所有者一份，三份独立捕获都在本任务的写面内。读数是帮助块的那次组装（捕获 + `outputHelp()`），不是 `configureOutput` 这条命令本身：`packages/cdd-engine/src/surface/index.ts#Cli#wireOutput` 把每个节点的输出接到注入的两个流上，那是流接线、与帮助块的捕获无关，正确构建下它照旧留在树上。
 - 两面等值的读数：`cdd --help` 与 parse 面帮助请求的 stdout 逐字节相同（A2 收紧后的臂承载它）。
 
 #### DependsOn
@@ -182,3 +182,4 @@ README 的 `cdd --version` 一句（唯一新增的消费者可见文字）；`.
 | v0.3 | 2026-12-11 | 回填 Task 2 的帮助面（波 2 review 发现 1）：帮助块经 `CommandTreeBuilder#programHelpText()` 交出，是 `outputHelp()` 的整块捕获而非 `helpInformation()` 裸值；Objective · Steps · Consumes-D6 与 Constraints 同批改口 | [human] · Claude Opus 5 |
 | v0.4 | 2026-12-11 | 依 plan 重评轮 3 的两个 blocker 与两个 warn 分配处置：追加 Task 4 承载 `CommandTreeBuilder#programHelpText()` 的所有者收束（结构面 · 编排者写权 · `DependsOn: 2`）；Constraints 的路由面衍射来源由 fix 轮改指 D6 的组装；Task 1 的两处冻结块差异（`.version()` 的参数个数 · rg 读数的行数预测）记入相位记录 | [human] · Claude Opus 5 |
 | v0.5 | 2026-12-11 | 落 v0.4 预告的那次就地改：Constraints「无参数的路由面不变」的派生来源由 `program.helpInformation()` 改指 D6 的组装（parse 面所走的那一次组装），与「帮助字节零第二份」一条及规格 D5 同源；冻结块一字节未动 | [human] · Claude Opus 5 |
+| v0.6 | 2026-12-11 | 计划评审轮 4 修复：Task 4 的反读臂由 `configureOutput` 收窄到帮助块的那次组装 `outputHelp` —— 原命令把 `Cli#wireOutput` 的流接线一并算作副本，正确构建下也非零，臂与同块 Step 2 一并对齐（`Boot#programHelp` 删除、`main` 里打帮助的分支改读所有者） | [human] · Claude Opus 5 |

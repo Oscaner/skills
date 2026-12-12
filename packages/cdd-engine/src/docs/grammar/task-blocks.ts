@@ -8,10 +8,12 @@
 // would duplicate the boundary logic, and the boundary is the hard part — a block ends
 // at the next heading of rank 3 or shallower, never at its first `####` child.
 //
-// `DependsOn` is read as the union of its value lines: every non-empty line under the
-// section contributes the ids before its own parenthetical prose, comma- or space-separated,
-// with `none` and an empty value meaning "no edges". This is the surface's ONE reader — the
-// crosslink judgment and both graph legs take their edges from here. Cycles
+// `DependsOn` is read as the union of its value lines: a value line — one whose value opens
+// with an id, a leading list marker aside — contributes the ids before its own parenthetical
+// prose, comma- or space-separated, with `none` and an empty value meaning "no edges". A line
+// that opens with prose is not a value line and contributes no id, so a reason wrapped onto a
+// second line never turns a number it mentions into an edge. This is the surface's ONE reader —
+// the crosslink judgment and both graph legs take their edges from here. Cycles
 // are read out rather than rejected here — whether a cycle blocks a wave is the gate's
 // judgment, not the grammar's. A reserved section declared TWICE inside one block IS
 // rejected here — but only in the `plan` scope: the reserved set is the PLAN's grammar, so a
@@ -47,6 +49,10 @@ export class TaskBlockGrammar {
 
   /** A dependency id token — the declared `DependsOn` value domain. */
   static readonly ID_TOKEN = /^\d+$/;
+
+  /** The list marker a value line may carry — `- 3` spells the same value as `3`. Markdown's
+   *  bullet is punctuation in front of a value, never part of it. */
+  static readonly LIST_MARKER = /^[-*+]$/;
 
   /** The no-edge spellings — an empty value and the bare `none`. */
   static readonly NO_EDGE = "none";
@@ -127,22 +133,32 @@ export class TaskBlocks {
   }
 
   /** One block's declared dependency ids, sorted and deduplicated. The declared value domain
-   *  is EVERY `DependsOn id` value line under the section, so each line is read and the union
-   *  answers: a line declaring one id is as much an edge as a comma set. An absent section, an
-   *  empty value and the bare `none` all answer the empty set; the parenthetical tail after
-   *  `(` / `（` is prose, never a dependency — per line, so a reason naming `#42` adds no id. */
+   *  is the `DependsOn id` value line — a value line being one that OPENS with an id, a leading
+   *  list marker aside — so each such line is read and the union answers: a line declaring one id
+   *  is as much an edge as a comma set. A line that opens with prose is prose: a reason wrapped
+   *  onto the following line names ids without declaring them, and none of them is an edge. An
+   *  absent section, an empty value and the bare `none` all answer the empty set; the
+   *  parenthetical tail after `(` / `（` is prose, never a dependency — per line, so a reason
+   *  naming `#42` adds no id. */
   dependsOnOf(block: TaskBlock): readonly number[] {
     const section = block.sections.find((entry) => entry.key === "DependsOn");
     if (section === undefined) return [];
-    const ids: number[] = [];
-    for (const line of section.lines) {
-      const prefix = line.split(TaskBlockGrammar.PROSE_TAIL)[0] ?? "";
-      for (const token of prefix.split(/[,\s]+/)) {
-        if (!TaskBlockGrammar.ID_TOKEN.test(token)) continue;
-        ids.push(Number(token));
-      }
-    }
+    const ids = section.lines.flatMap((line) => TaskBlocks.#valueIds(line));
     return [...new Set(ids)].sort((left, right) => left - right);
+  }
+
+  /** One line's declared ids — empty for a line that is not a value line. The value opens at the
+   *  line's first token, or its second when the first is a list marker; a line whose opening token
+   *  is prose declares nothing. The prose tail is cut BEFORE the tokens are read, so a reason's
+   *  numbers never reach the id test whichever line the reason sits on. */
+  static #valueIds(line: string): readonly number[] {
+    const prefix = line.split(TaskBlockGrammar.PROSE_TAIL)[0] ?? "";
+    const tokens = prefix.split(/[,\s]+/).filter((token) => token !== "");
+    const opening = tokens[0] !== undefined && TaskBlockGrammar.LIST_MARKER.test(tokens[0]) ? 1 : 0;
+    if (!TaskBlockGrammar.ID_TOKEN.test(tokens[opening] ?? "")) return [];
+    return tokens.flatMap((token) =>
+      TaskBlockGrammar.ID_TOKEN.test(token) ? [Number(token)] : [],
+    );
   }
 
   /** One task's frozen face — its line range and its own bytes, verbatim. The face is one

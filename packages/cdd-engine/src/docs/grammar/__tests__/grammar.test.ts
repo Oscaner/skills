@@ -400,6 +400,36 @@ describe("task blocks", () => {
     expect(blocks.dependsOn(9)).toEqual([1, 3, 4, 99]);
   });
 
+  it("reads a value line's ids, never the tail of a reason wrapped onto the next line", () => {
+    // A reason that opens on the value line and CONTINUES on the following line is still that
+    // value line's prose: the continuation is not a `DependsOn id` value line, so no number it
+    // mentions may become an edge. Reading it as one would take an id the reason only mentions
+    // — here the block's own (`2`) — as a declared dependency, and the graph would then refuse
+    // a legal plan for a self-loop. The neighbour arm keeps the widening this task delivers.
+    const wrapped = TaskBlocks.parse(
+      [
+        "### Task 2: two",
+        "",
+        "#### DependsOn",
+        "",
+        "1（理由：等 3 落地，",
+        "再动 2 的接口）",
+        "",
+      ].join("\n"),
+    );
+    expect(wrapped.dependsOn(2)).toEqual([1]);
+    const twoValueLines = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "1", "", "99", ""].join("\n"),
+    );
+    expect(twoValueLines.dependsOn(2)).toEqual([1, 99]);
+    // The list marker is punctuation in front of a value, not the start of prose: `- 1` declares
+    // the same edge `1` does, so a bulleted declaration stays a value line.
+    const bulleted = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "- 1", "", "- 3, 4", ""].join("\n"),
+    );
+    expect(bulleted.dependsOn(2)).toEqual([1, 3, 4]);
+  });
+
   it("reads a dependency cycle out", () => {
     const blocks = TaskBlocks.parse(PLAN);
     expect(blocks.cycles()).toEqual([[1, 2]]);

@@ -1214,6 +1214,18 @@ describe("the DependsOn surface has one reader — the grammar's", () => {
     expect(findings.map((finding) => finding.kind)).toEqual(["crosslink"]);
     expect(findings[0]?.message).toContain("unregistered task 99");
   });
+
+  it("never turns a wrapped reason into an edge — no self-loop on a legal plan", () => {
+    // The same declaration, with its reason folded onto a second line. The continuation names
+    // the block's own id, so a reader that treats every non-empty line as a value line answers
+    // `[1, 2]`, the graph reports `self-loop@T2`, and the gate withholds the whole plan. The
+    // wrapped spelling is a layout choice, so the reader must answer the declared ids alone.
+    const wrapped = planWith("1（理由：等 3 落地，\n再动 2 的接口）");
+    expect(TaskBlocks.parse(wrapped).dependsOn(2)).toEqual([1]);
+    expect(TaskBlocks.parse(wrapped).cycles()).toEqual([]);
+    expect(TaskGraph.parse(wrapped).validate()).toEqual([]);
+    expect(crosslinkOf(wrapped)).toEqual([]);
+  });
 });
 
 // ---------------------------------------------------------------------------

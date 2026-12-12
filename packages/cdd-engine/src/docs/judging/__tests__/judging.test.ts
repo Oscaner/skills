@@ -1632,6 +1632,19 @@ describe("declared-section — the structure a declared section has to claim", (
     expect(fieldsOf("phase-spec", STRAY_HEADING)).toEqual(["### Foo"]);
   });
 
+  it("reads the ancestor chain from the tree's nesting, at any depth", () => {
+    // Two levels under an undeclared `## Foo`: every node is reported, so the walk reaches a
+    // grandchild through the tree's own branches rather than judging the roots alone.
+    const deep = doctored(SPEC, [["## Design", "## Foo\n\n### Foo\n\n#### Bar\n\n## Design"]]);
+    expect(fieldsOf("phase-spec", deep)).toEqual(["## Foo", "### Foo", "#### Bar"]);
+    // The same depth under the declared `## Design`: silent — the grandchild is claimed by its
+    // outermost ancestor, which is the chain the tree owns.
+    const claimed = doctored(SPEC, [
+      ["### Acceptance criteria", "### Foo\n\n#### Bar\n\n### Acceptance criteria"],
+    ]);
+    expect(findingsOf("phase-spec", claimed)).toEqual([]);
+  });
+
   it("is silent on the declared sections and on a `### ` heading a declared section claims", () => {
     expect(findingsOf("phase-spec", SPEC)).toEqual([]);
     // `### Foo` under `## Design`: no declared location accepts the heading ITSELF — the

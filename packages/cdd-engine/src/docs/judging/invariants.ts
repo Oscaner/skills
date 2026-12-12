@@ -39,7 +39,7 @@ import type { RepoPath } from "../../env/paths/root.ts";
 import type { FrontMatter } from "../grammar/frontmatter.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { Lineage } from "../grammar/lineage.ts";
-import type { MarkdownTree } from "../grammar/markdown-tree.ts";
+import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
 import type { TaskBlock } from "../grammar/types.ts";
 import {
   type ChainLink,
@@ -675,26 +675,29 @@ export class DeclaredSectionInvariant extends Invariant {
 
   /** The first half — every heading node of the document, any rank, judged once against the
    *  registry the judgment was handed. The ancestor chain is the predicate's second half: a
-   *  heading under a declared section is claimed by that ancestor. */
+   *  heading under a declared section is claimed by that ancestor. The chain is read from the
+   *  tree's own nesting (`MarkdownTree#branches`), never rebuilt here — rank nesting has one
+   *  home, so this rule cannot drift from what the tree considers an ancestor. */
   #unclaimedHeadings(ctx: JudgeContext): FindingDraft[] {
     const registry = this.registry(ctx);
     const findings: FindingDraft[] = [];
-    const open: { depth: number; text: string }[] = [];
-    for (const heading of ctx.tree.headings()) {
-      while (open.length > 0 && (open[open.length - 1]?.depth ?? 0) >= heading.depth) open.pop();
-      const ancestors = open.map((entry) => entry.text);
-      if (!DocParser.headingClaimed(registry, heading.text, ancestors)) {
-        findings.push(
-          this.finding(
-            ctx,
-            heading.text,
-            `no declared section claims ${heading.text} — no declared location accepts it or one of its ancestors`,
-            "move the heading under a declared section, or declare the section in the document type's registry",
-          ),
-        );
+    const walk = (branches: readonly HeadingBranch[], ancestors: readonly string[]): void => {
+      for (const branch of branches) {
+        const text = branch.heading.text;
+        if (!DocParser.headingClaimed(registry, text, ancestors)) {
+          findings.push(
+            this.finding(
+              ctx,
+              text,
+              `no declared section claims ${text} — no declared location accepts it or one of its ancestors`,
+              "move the heading under a declared section, or declare the section in the document type's registry",
+            ),
+          );
+        }
+        walk(branch.children, [...ancestors, text]);
       }
-      open.push({ depth: heading.depth, text: heading.text });
-    }
+    };
+    walk(ctx.tree.branches(), []);
     return findings;
   }
 

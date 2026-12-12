@@ -55,6 +55,20 @@ The three kinds are listed separately rather than mixed in one list, because a m
 - **Read**: the plan's sentences for tense and for marker shape; the difference the `mapping sweep` produced.
 - **Exit**: the conclusion this branch owes — the size of the reading set `R` and the size of the attribution union `U`, with the difference enumerated member by member and each marker verdict stated in one line. Both member counts are owed here even when the difference is empty: the counts are what a later round can contradict, and an empty difference with no counts is a claim nothing can refute.
 
+## Coordinate tier
+
+The discipline's only default is a pin: one fact points to one place, a module-level symbol written `<path>#<SYMBOL>` and a class member `<path>#<Class>#<member>`. A coordinate is a sight line and never an assertion, so what this type reads of one is fixed row by row below — one row is one criterion, and the row's key is its identity while its wording is this file's own.
+
+| row key | what this branch reads | this type's tier | where the disposition lands |
+| --- | --- | --- | --- |
+| `coordinate-tier` | whether a coordinate may stand in this document at all, and what it is worth | allowed, optional, and never judged for accuracy — a sight line at most, never the substitute for the work item a `- Modify: <path>` line states and never an assertion | no finding on the coordinate itself; the reading question it opens is the `range-drift` row |
+| `existence-by-verb` | whether a path a `Files` line declares is on the tree, read by that line's own verb | a `Create:` path already on the tree is a blocker; a `Modify:` · `Delete:` or `Test:` path absent from it is a blocker | a blocker in the round's carrier |
+| `create-row-range` | whether a coordinate on a `Create:` row is judged at all | not judged — a path that is not on the tree yet has no line to read | no finding; the row sits outside the reading |
+| `symbol-absent` | whether the symbol a pin names sits where the sentence says it does | a blocker, whatever this document's type — a pin's failure, not a coordinate's | a blocker in the round's carrier |
+| `range-drift` | whether a coordinate still lands where the sentence claims, followed as a reading question | the pointer is judged by where it lands, never by the number it carries | two, split by this round's own write surface: a round already changing this document carries a warn and owes the finding one disposition; a round that only read it leaves one observation in the report, outside the carrier |
+
+The table is where the tier lives. The `Present tense is refused` family below is the sentence it lands, so the two answer one question rather than two.
+
 ## Criteria carried
 
 The families below are this type's criterion prose, and the headings that carry them are the count. The calibration block is not among them and is not repeated. Each family names the node it binds to, so a family silently dropped leaves a visible gap rather than an evenly green round.
@@ -77,7 +91,7 @@ Every behaviour claim — a usage-line attribution, a semantic contract, a byte 
 
 ### Present tense is refused
 
-A present-tense description of the tree as it stands is refused in a spec and in a plan alike. What belongs to the plan is the work item — a `- Modify: <path>` line — and never a prose `path:line`, while the condition that must hold belongs to the spec; restate such a description as that condition. And ask of every assertion which layer would refute it: a statement only a reading of the implementation can refute — which symbol, which filter, what order, which file — is mechanism prose, so it takes one anchor at most or belongs to the plan.
+A present-tense description of the tree as it stands is refused in a spec and in a plan alike. What belongs to the plan is the work item — a `- Modify: <path>` line — and the condition that must hold belongs to the spec; restate such a description as that condition. A coordinate is neither: never the substitute for a work item and never an assertion, and the coordinate tier above says what this type reads of one — a plan allows one as a sight line and never judges its accuracy, while in a spec its occurrence is deleted by a docs-fix round. And ask of every assertion which layer would refute it: a statement only a reading of the implementation can refute — which symbol, which filter, what order, which file — is mechanism prose, so it takes one anchor at most or belongs to the plan.
 
 A sentence of that shape names a mechanism the tree already carries — a test, an arm, a criteria table, a rendered line, a suffix, a path. Written before that place was read, the sentence asserts the tree in the author's memory, and the cell between that tree and the tree is exactly the defect this family catches. So such a sentence carries one anchor written in the `pin` form the two authoring skills declare — `<path>#<SYMBOL>` — and one condition that must hold; the shape read (which lines it reads, what it asserts, what it judges) belongs to the round's report as its evidence, and the anchor is never a second home for it. Binds to: `marker sweep`.
 

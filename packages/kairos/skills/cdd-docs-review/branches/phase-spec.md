@@ -56,6 +56,18 @@ Five nodes, walked in this order, in one pass. A defect is carried from the node
 - **Read**: the criteria the document's closing section states; the carrier list the `carrier sweep` produced; every reading that carries a parameter.
 - **Exit**: the conclusion this branch owes — the per-item verdict of the carrier list, and for every parameterised reading the substituted result (the parameter, the value put in its place, and the count it produces) — with both sides' member counts reported for each comparison the sweep made: the carriers named against the carriers concluded, and the items the document counts against the items the tree holds. A retirement owes a red assertion — the retired thing zero times in the output — so beside that pair: the retired items against the retired items carrying a red zero-occurrence arm, a retirement whose only trace is prose counting as no retirement at all. And an acceptance line that asks for a new red assertion owes two names — the mechanism it judges and the existing arm it does not duplicate, the line pointing at that arm whenever one already holds the same invariant, because a second arm over one invariant is a second owner that keeps half the judgement when one side moves: the acceptance items that require a new red assertion against the acceptance items that name an existing arm or show that none holds the invariant. A conclusion that says only that the difference is empty cannot be refuted by the next round; a pair of side counts can.
 
+## Coordinate tier
+
+The discipline's only default is a pin: one fact points to one place, a module-level symbol written `<path>#<SYMBOL>` and a class member `<path>#<Class>#<member>`. A coordinate is a sight line and never an assertion, so this type's tier is fixed row by row below — one row is one criterion, and the row's key is its identity while its wording is this file's own.
+
+| row key | what this branch reads | this type's tier | where the disposition lands |
+| --- | --- | --- | --- |
+| `coordinate-tier` | whether a coordinate may stand in this document at all, and what it is worth | avoided while the document is written; an occurrence is a writing observation and never an accuracy judgment — a spec fixes direction and a design decision, and a line number is the implementation detail it does not own | a docs-fix round deletes the occurrence, and no round grades its accuracy |
+| `symbol-absent` | whether the symbol a pin names sits where the sentence says it does | a blocker, whatever this document's type — a pin's failure, not a coordinate's | a blocker in the round's carrier |
+| `range-drift` | whether a coordinate still lands where the sentence claims, followed as a reading question | the pointer is judged by where it lands, never by the number it carries | two, split by this round's own write surface: a round already changing this document carries a warn and owes the finding one disposition; a round that only read it leaves one observation in the report, outside the carrier |
+
+The table is where the tier lives. The `Present tense is refused` family below is the sentence it lands, so the two answer one question rather than two.
+
 ## Criteria carried
 
 The six families below are this type's criterion prose. The calibration block is not among them and is not repeated here. Each family names the nodes it binds to, so a family that is silently dropped leaves a visible gap rather than an evenly green round.
@@ -74,7 +86,7 @@ Every behaviour claim — a usage-line attribution, a semantic contract, a byte 
 
 ### Present tense is refused
 
-A present-tense description of the tree as it stands is refused in a spec and in a plan alike. What belongs to the plan is the work item — a `- Modify: <path>` line — and never a prose `path:line`; what belongs to the spec is the condition that must hold. Restate such a description as that condition. And ask of every assertion which layer would refute it: a statement only a reading of the implementation can refute — which symbol, which filter, what order, which file — is mechanism prose, so it takes one anchor at most or belongs to the plan. In a design spec a measurement input is a lens-tagged finding unless it is restated as a condition that must hold. Binds to: `carrier sweep`, `whole-doc self-read`.
+A present-tense description of the tree as it stands is refused in a spec and in a plan alike. What belongs to the plan is the work item — a `- Modify: <path>` line — and what belongs to the spec is the condition that must hold. Restate such a description as that condition. A coordinate is neither: never the substitute for a work item and never an assertion, and the coordinate tier above says what this type reads of one — a plan may carry one as a sight line, while in a spec its appearance is a writing observation a docs-fix round deletes. And ask of every assertion which layer would refute it: a statement only a reading of the implementation can refute — which symbol, which filter, what order, which file — is mechanism prose, so it takes one anchor at most or belongs to the plan. In a design spec a measurement input is a lens-tagged finding unless it is restated as a condition that must hold. Binds to: `carrier sweep`, `whole-doc self-read`.
 
 ### Program conformance — the phase sits inside its charter's row
 

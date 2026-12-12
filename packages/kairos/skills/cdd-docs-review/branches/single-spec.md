@@ -29,6 +29,16 @@ Four nodes, walked in this order, in one pass, with the Do, Read and Exit of eac
 
 This branch's last node is `whole-doc self-read`, and its Exit is the one `phase-spec.md` states for that node: a conclusion form that reports the pairs found and the pairs agreed, both counts named. Its comparisons are the same comparisons, so the same two-sided counts are owed.
 
+## Coordinate tier
+
+This type's tier is the `phase-spec` tier: both targets are one review kind, and that file states the discipline, the tier itself and each row's wording. What follows is this file's own table of the same row keys, each row naming where its wording lives — a sentence copied from that file would be the copy that drifts.
+
+| row key | where its wording lives |
+| --- | --- |
+| `coordinate-tier` | `phase-spec.md`, the `coordinate-tier` row |
+| `symbol-absent` | `phase-spec.md`, the `symbol-absent` row |
+| `range-drift` | `phase-spec.md`, the `range-drift` row |
+
 ## Delta from the `phase-spec` branch
 
 One difference, and it is the whole difference:

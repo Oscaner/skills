@@ -22,8 +22,9 @@
 //     three lines, so a fourth bullet or a missing sentence that merges the group is red;
 //   · adjacency — the line immediately below the lead sentence is the group's first bullet
 //     (`pin`), so moving the sentence below the list is red;
-//   · mapping — a shape prefix resolves to a fixed rule-id set (`pin` → one, `count` →
-//     none, `narrative` → one), and that set is exactly what the line names.
+//   · mapping — a shape prefix resolves to a fixed rule-id set, and that set is exactly what
+//     the line names: the three sets are empty, because no engine rule judges a claim's prose
+//     any more, so a line that named one would name a criterion the tree does not carry.
 //
 // Zero module-level bare functions — the walkers are `const` arrows (the repository's
 // zero-`function`-declaration discipline).
@@ -55,14 +56,15 @@ type ShapePrefix = (typeof SHAPE_PREFIXES)[number];
 const LEAD_SENTENCE =
   "**One fact, one statement.** When two sections need the same fact, one of them states it and the other points at that statement — a restatement is a second copy that only one of the two will get updated, and the gap is then found one round at a time.";
 
-/** shape → the rule ids its line MUST name, and the only ones it may name: `narrative`
- *  resolves to `line-coordinate` alone (the third shape row retired at P42 §8), and
- *  `count` resolves to none — the count row states a writing convention no gate judges,
- *  so a rule id there would name a criterion the tree no longer carries. */
+/** shape → the rule ids its line MUST name, and the only ones it may name: all three are
+ *  empty. The two shape rows that once carried a rule id retired together — no engine rule
+ *  judges a claim's prose, so a rule id on any of these lines would name a criterion the tree
+ *  no longer carries, and the coordinate discipline those rows used to state now lives as a
+ *  per-document-type tier in the review procedure's branch files. */
 const RULE_IDS_BY_SHAPE: Readonly<Record<ShapePrefix, readonly string[]>> = {
-  pin: ["line-coordinate"],
+  pin: [],
   count: [],
-  narrative: ["line-coordinate"],
+  narrative: [],
 };
 
 /** The node's segment — from its own H3 heading to the next H3/H2 marker, so a sibling

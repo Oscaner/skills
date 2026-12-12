@@ -56,6 +56,20 @@ Five nodes, one per criterion face, walked in this order, in one pass. A defect 
 - **Read**: the Non-goals section, row by row; the registered phases.
 - **Exit**: for every non-goal row, the phase rows it excludes are named — or the row is carried as a finding because it excludes nothing; and both counts are reported: the non-goal rows read and the rows that exclude at least one registered phase. A section read as a whole and called clear is not this node's exit.
 
+## Coordinate tier
+
+The discipline's only default is a pin: one fact points to one place, a module-level symbol written `<path>#<SYMBOL>` and a class member `<path>#<Class>#<member>`. A coordinate is a sight line and never an assertion, so this type's tier is fixed row by row below — one row is one criterion, and the row's key is its identity while its wording is this file's own.
+
+This type's file speaks for two durable shapes. A record ships no branch file of its own — the four document types this procedure ships are the ones the engine's type set names, and a record is judged here, by the tier below — so the tier a record reads is stated in this file rather than in a fifth one nothing would select.
+
+| row key | what this branch reads | this type's tier | where the disposition lands |
+| --- | --- | --- | --- |
+| `coordinate-tier` | whether a coordinate may stand in this document at all, and what it is worth | not written: a charter and a record are the durable face, and a coordinate is stale before the next reader arrives — every change this document records lands through a registered row and a change-history entry, never through a pointer | no finding on a coordinate as such; a sentence written as one is restated as the row or the condition it meant |
+| `symbol-absent` | whether the symbol a pin names sits where the sentence says it does | a blocker, whatever this document's type — a pin's failure, not a coordinate's | a blocker in the round's carrier |
+| `range-drift` | whether a coordinate still lands where the sentence claims, followed as a reading question | the pointer is judged by where it lands, never by the number it carries | two, split by this round's own write surface: a round already changing this document carries a warn and owes the finding one disposition; a round that only read it leaves one observation in the report, outside the carrier |
+
+The table is where the tier lives. The `Present tense — the ledger states the tree, a conclusion states the work` family below is the sentence it lands, so the two answer one question rather than two.
+
 ## The charter's own criteria
 
 The criteria below are what a program charter is judged on, and nothing the charter does not own; the headings are the enumeration, so they are the count. Each names the node that judges it, so a dropped criterion leaves a visible gap rather than an evenly green round.

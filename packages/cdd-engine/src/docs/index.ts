@@ -122,9 +122,7 @@ export {
   Projector,
 } from "./identity/project.ts";
 export {
-  DOC_FACES,
   declaredRegistries,
-  FaceMap,
   isLegalSlug,
   SLUG_VALUE_PATTERN,
 } from "./identity/registry.ts";
@@ -138,8 +136,6 @@ export {
 export {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
-  type DocFace,
-  type DocFaceEntry,
   type DocType,
   type ElementLocation,
   type ElementRegistry,
@@ -222,7 +218,6 @@ export {
   type LedgerRule,
   LedgerRuleBase,
   LedgerTaskSetRule,
-  type ProseLine,
 } from "./judging/invariants.ts";
 export {
   type DocRuleBinding,

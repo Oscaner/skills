@@ -15,8 +15,7 @@
 //                 the table shapes — phase-inventory-row-shape;
 //                 the dependency cell — dependency-cell-grammar;
 //                 the record face — record-not-doc-root-entry;
-//                 the shape gate — line-coordinate · live-arithmetic ·
-//                  change-history-date-shape;
+//                 the shape gate — change-history-date-shape;
 //                 the graph legs — wave-width-at-most-three · single-create ·
 //                  dangling-task-ref · depends-on-cycle · change-history-newest-last;
 //   ledger scope — closed-wave-fits-depends-on-layers · planned-tasks-vs-recorded-tasks
@@ -51,11 +50,9 @@ import type {
   SectionBlock,
 } from "../identity/doc-parse.ts";
 import type { DocShape, DocSkeleton, DocSlices, ElementSlice } from "../identity/project.ts";
-import { FaceMap } from "../identity/registry.ts";
 import type { Translator } from "../identity/translate.ts";
 import type {
   DeclaredRegistries,
-  DocFace,
   DocType,
   ElementLocation,
   ElementRegistry,
@@ -2645,208 +2642,5 @@ export class SingleCreateInvariant extends Invariant {
         "move the Create: row to the first task that claims the path, and let later tasks declare Modify:",
       ),
     ];
-  }
-}
-
-// ---------------------------------------------------------------------------
-// the shape gate — line coordinates, live arithmetic, prose faces
-// ---------------------------------------------------------------------------
-
-/** The three `line-coordinate` shapes: `第 N 行` · `line N` · a path followed by `:N`. The
- *  third shape requires at least one LETTER before its colon: a file name carries one, a
- *  decimal ratio (`4.5:1`) does not — the colon alone does not make a coordinate, so a ratio
- *  is prose rather than a misreported line. */
-const LINE_COORDINATES: readonly RegExp[] = [
-  /第\s*\d+\s*行/g,
-  /\blines?\s+\d+/gi,
-  /(?=[\w./-]*[A-Za-z])[\w./-]+\.\w+:\d+/g,
-];
-
-/** The `live-arithmetic` token grammar — integer, optional spaces, one operator glyph of the
- *  closed set (`−` U+2212 · `-` ASCII · `–` en dash, all one verdict), optional spaces,
- *  integer, `=`, integer. Where the operands come from is NOT part of the grammar: the shape
- *  alone is the violation. */
-const LIVE_ARITHMETIC = /(?<![\w.])\d+\s*[−–-]\s*\d+\s*=\s*\d+(?![\w.])/g;
-
-/** One prose line of a document body — the shared line read of the shape grammars. */
-export interface ProseLine {
-  /** The 1-based line number in the source text (fence lines still count). */
-  readonly line: number;
-  /** The line verbatim — the symbol-candidate read face. */
-  readonly raw: string;
-  /** The same line with every inline code span removed — the token-grammar read face, so a
-   *  claim quoted in a code span is a citation and never a violation. */
-  readonly blanked: string;
-}
-
-/** One prose line of the judged document with the face the map places it in. */
-interface ProseLineRecord extends ProseLine {
-  /** The heading the line sits under ("" before the first heading). */
-  readonly heading: string;
-  /** The face the map places the line in; `unmapped` is the map's own gap. */
-  readonly role: DocFace | "unmapped";
-}
-
-/**
- * ProseLines — the prose-line split of one document body: the lines a shape grammar can
- * judge. Fenced lines never arrive (the document index's own code-line map is the ONE fence
- * judgment — this class holds no second copy), and each returned line carries both read
- * faces: the verbatim text and the same line with its inline code spans removed, so a claim
- * quoted in a code span is a citation, never a violation. The heading-stack walk advances
- * along THIS read — one split, both families.
- */
-// biome-ignore lint/complexity/noStaticOnlyClass: the prose-line split is a declared static reader set — the repo's zero-bare-function discipline admits no standalone splitter.
-export class ProseLines {
-  /** The prose lines of one body with both read faces — the ONE line read of the shape
-   *  grammars. */
-  static of(tree: MarkdownTree): readonly ProseLine[] {
-    const document = tree.document;
-    const out: ProseLine[] = [];
-    for (let line = 1; line <= document.lineCount(); line += 1) {
-      if (document.isCodeLine(line)) continue;
-      out.push({ line, raw: document.line(line), blanked: document.bareOf(line) });
-    }
-    return out;
-  }
-}
-
-// biome-ignore lint/complexity/noStaticOnlyClass: the heading-stack prose walk is a declared static reader set — the repo's zero-bare-function discipline admits no standalone walker.
-class ProseWalk {
-  /** Every non-blank prose line of the judged body with its face role — the ONE
-   *  heading-stack advance behind the shape grammars. The stack keeps headings
-   *  outermost-first; `FaceMap.roleIn` receives it innermost-first, so a `#### 7.5.1` item
-   *  inherits the role of the `### 7.` group above it. The rows are derived from the
-   *  context's OWN registries, so a judgment over an injected registry set reads the roles
-   *  that set declares (the declared set in production). */
-  static of(ctx: JudgeContext): readonly ProseLineRecord[] {
-    const records: ProseLineRecord[] = [];
-    const rows = FaceMap.rows(ctx.registries);
-    const stack: string[] = [];
-    for (const entry of ProseLines.of(ctx.tree)) {
-      const level = ProseWalk.#levelOf(entry.raw);
-      if (level > 0) {
-        while (stack.length > 0 && ProseWalk.#levelOf(stack[stack.length - 1] ?? "") >= level) {
-          stack.pop();
-        }
-        stack.push(entry.raw);
-      }
-      if (entry.raw.trim() === "") continue;
-      records.push({
-        line: entry.line,
-        raw: entry.raw,
-        blanked: entry.blanked,
-        heading: stack[stack.length - 1] ?? "",
-        role: FaceMap.roleIn(rows, ctx.docKey, entry.raw, [...stack].reverse()),
-      });
-    }
-    return records;
-  }
-
-  /** The ATX heading level of a line (0 when it is not a heading). */
-  static #levelOf(line: string): number {
-    const hashes = /^#{1,6}\s/.exec(line);
-    return hashes === null ? 0 : hashes[0].trim().length;
-  }
-}
-
-// biome-ignore lint/complexity/noStaticOnlyClass: the shared shape-rule frame is a declared static walk frame — the repo's zero-bare-function discipline admits no standalone frame.
-class ProseFace {
-  /** The shared evaluation frame of the shape grammars: only a DECISION-face line is judged.
-   *  A line whose heading the map cannot place is not a token question — it is the map's own
-   *  gap, reported once by `gaps()`. */
-  static judge(
-    ctx: JudgeContext,
-    judgeLine: (record: ProseLineRecord) => readonly FindingDraft[],
-  ): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    for (const record of ProseWalk.of(ctx)) {
-      if (record.role !== "decision") continue;
-      findings.push(...judgeLine(record));
-    }
-    return findings;
-  }
-
-  /** The gap verdict — ONE finding per heading the map cannot place (the `unmapped` face
-   *  cannot be judged for a token, so the gap itself is the verdict, never a silence). It is
-   *  produced by ONE row of the shape gate: the gap is a property of the face, so the same
-   *  gap under every grammar must not report once per grammar. */
-  static gaps(ctx: JudgeContext, kind: string): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    const reported = new Set<string>();
-    for (const record of ProseWalk.of(ctx)) {
-      if (record.role !== "unmapped") continue;
-      if (reported.has(record.heading)) continue;
-      reported.add(record.heading);
-      findings.push({
-        path: ctx.path,
-        field: ProseFace.fieldOf(record),
-        message: `this line sits under a heading with no declared face (${record.heading === "" ? "the document head" : record.heading}), so the shape gate cannot place it`,
-        fix: "declare the section's role once in the doc-face map; the gap is the verdict, never a silence",
-        kind,
-      });
-    }
-    return findings;
-  }
-
-  /** The finding field of a walked line — the heading it sits under, or the document head
-   *  when no heading places it. */
-  static fieldOf(record: ProseLineRecord): string {
-    return record.heading === "" ? "(document head)" : record.heading;
-  }
-}
-
-/** line-coordinate — the decision face cites no line number. A claim cites a module path plus
- *  a symbol name; a line coordinate is not a pin. The row also carries the shape gate's ONE
- *  zero-candidate arm: a document whose face map places nothing is reported as the gap, never
- *  read as a clean document. */
-export class LineCoordinateInvariant extends Invariant {
-  readonly name = "line-coordinate";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    return [...ProseFace.gaps(ctx, this.name), ...this.#coordinatesOf(ctx)];
-  }
-
-  /** The line coordinates of every decision-face line. */
-  #coordinatesOf(ctx: JudgeContext): FindingDraft[] {
-    return ProseFace.judge(ctx, (record) => {
-      const findings: FindingDraft[] = [];
-      for (const pattern of LINE_COORDINATES) {
-        for (const match of record.blanked.matchAll(pattern)) {
-          findings.push(
-            this.finding(
-              ctx,
-              ProseFace.fieldOf(record),
-              `the decision face carries a line coordinate: ${match[0]}`,
-              "cite the module path and the symbol name instead of a line number",
-            ),
-          );
-        }
-      }
-      return findings;
-    });
-  }
-}
-
-/** live-arithmetic — the decision face states no arithmetic over counts. The rule is a token
- *  grammar, not a semantic one: the operands' provenance is absent from it, and the three
- *  operator glyphs carry one verdict. */
-export class LiveArithmeticInvariant extends Invariant {
-  readonly name = "live-arithmetic";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    return ProseFace.judge(ctx, (record) => {
-      const findings: FindingDraft[] = [];
-      for (const match of record.blanked.matchAll(LIVE_ARITHMETIC)) {
-        findings.push(
-          this.finding(
-            ctx,
-            ProseFace.fieldOf(record),
-            `the decision face carries an arithmetic over counts: ${match[0]}`,
-            "restate the claim as the condition a guard maintains, never as an operation over counts",
-          ),
-        );
-      }
-      return findings;
-    });
   }
 }

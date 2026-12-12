@@ -18,9 +18,9 @@ import { FrontMatterError } from "../../grammar/frontmatter.ts";
 import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
-import { declaredRegistries, FaceMap } from "../../identity/registry.ts";
+import { declaredRegistries } from "../../identity/registry.ts";
 import { Translator } from "../../identity/translate.ts";
-import type { DeclaredRegistries, DocType } from "../../identity/types.ts";
+import type { DocType } from "../../identity/types.ts";
 import { Documents } from "../../index.ts";
 import {
   ClosedDocument,
@@ -34,7 +34,6 @@ import {
   type FileDeclaration,
   FileDeclarations,
   Invariant,
-  LineCoordinateInvariant,
   LinkTargetShape,
   PresenceInvariant,
   SingleCreateInvariant,
@@ -744,21 +743,6 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/bespoke.md)"],
     ]),
   },
-  "line-coordinate": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [
-      [
-        "## Background & root cause\n\nProse.",
-        "## Background & root cause\n\nsee line 42 of the module.",
-      ],
-    ]),
-  },
-  "live-arithmetic": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [
-      ["## Background & root cause\n\nProse.", "## Background & root cause\n\n2 - 1 = 1 rules."],
-    ]),
-  },
   "change-history-date-shape": {
     docKey: "single-spec",
     violation: doctored(SINGLE, [
@@ -1173,48 +1157,6 @@ describe("the record links the chain resolves", () => {
     expect(kindsOver(["sibling-scan"], offTree, worldWith(OFF_TREE_FILE))).toEqual([
       "sibling-scan",
     ]);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// the legacy decision facet — the element is what keeps its role
-// ---------------------------------------------------------------------------
-
-describe("the legacy decision facet", () => {
-  /** A charter written before the index: the old facet instead, carrying a path-plus-line
-   *  coordinate — the exact line a `decision`-face heading would refuse. */
-  const LEGACY_CHARTER = doctored(CHARTER, [
-    [
-      DECISION_INDEX,
-      "### 设计决策留存\n\nthe ruling lives at docs/kairos/judging/invariants.ts:41\n\n",
-    ],
-  ]);
-
-  it("keeps the old heading's role, so the shape gate is silent under it", () => {
-    expect(FaceMap.roleOf("charter", "### 设计决策留存")).toBe("registration");
-    expect(kindsOver(["line-coordinate"], LEGACY_CHARTER)).toEqual([]);
-  });
-
-  it("is red on the same fixture once the element is gone", () => {
-    const context = judgeOver({}).contextOf(inputOf("charter", LEGACY_CHARTER));
-    const anchor = "### 设计决策留存";
-    // The counter-arm the declaration cannot express on itself: the SAME judgment over a
-    // registry set that no longer carries the element. The face map derives its rows from the
-    // context's registries, so the role disappears with the element.
-    const withoutLegacy: DeclaredRegistries = {
-      ...context.registries,
-      charter: {
-        docType: "charter",
-        elements: context.registries.charter.elements.filter(
-          (element) => element.anchor !== anchor,
-        ),
-      },
-    };
-    const findings = new LineCoordinateInvariant().evaluate({
-      ...context,
-      registries: withoutLegacy,
-    });
-    expect(findings.map((finding) => finding.field)).toEqual([anchor]);
   });
 });
 
@@ -1939,12 +1881,10 @@ describe("the document-syntax refusal", () => {
       .judge(inputOf("charter", APPENDIX))
       .map((finding) => finding.kind);
     expect(kinds).not.toContain("doc-syntax");
-    // The ordinary rows reached the appendix rather than a refusal replacing the verdict.
-    const ordinary = judgeOver({ registry: [rowOf("line-coordinate")] }).judge(
-      inputOf("charter", APPENDIX),
-    );
-    expect(ordinary.length).toBeGreaterThan(0);
-    for (const finding of ordinary) expect(finding.kind).toBe("line-coordinate");
+    // The half that proves the ordinary rows REACHED the appendix rather than a refusal
+    // replacing the verdict returns with the row that judges an undeclared section: no row in
+    // the table reports this fixture today, and an injected row that reports nothing would
+    // prove the opposite.
   });
 
   it("answers no observation where the judgment refuses the document", () => {

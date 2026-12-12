@@ -1,6 +1,5 @@
 // packages/cdd-engine/src/docs/identity/registry.ts
-// The declared registries: one typed element table per document type, plus the
-// element → heading-face roles derived over them.
+// The declared registries: one typed element table per document type.
 //
 // A registry is simultaneously the judgment data (which anchors exist, on which surface,
 // with which presence and value shape) and the derivation source of every projection
@@ -17,20 +16,9 @@
 // declared element — and splitting the four registries into four modules would buy
 // navigation cost without removing a single variation.
 //
-// `Loc` is the location factory (a composed query reads as one expression at its row);
-// `DOC_FACES` + `FaceMap` join each heading-anchored element to the role its heading
-// plays, and report any heading element that lost its role instead of judging it
-// silently.
+// `Loc` is the location factory (a composed query reads as one expression at its row).
 
-import type {
-  DeclaredRegistries,
-  DocFace,
-  DocFaceEntry,
-  DocType,
-  ElementLocation,
-  RegistryElement,
-  When,
-} from "./types.ts";
+import type { DeclaredRegistries, ElementLocation, RegistryElement, When } from "./types.ts";
 import { DOC_TYPE_VALUES } from "./types.ts";
 
 /** The legal `slug:` value shape — 1–128 characters, an alphanumeric first character,
@@ -324,13 +312,11 @@ const CHARTER = [
     selector: Loc.heading("### Cross-cutting"),
   },
   // The LEGACY registration facet of the charter — `### 设计决策留存`. It keeps its
-  // OPTIONAL declaration and its `registration` face row on purpose: the decision index
-  // above is the surface an author writes today, and this facet is what an earlier charter
-  // still carries. `FaceMap.#derive` silently skips a face row whose anchor names no
-  // element, so retiring the element would retire the role with it and turn the old
-  // heading's `path:line` lines into prose-shape findings. Its `valuePattern` is a PREFIX
-  // (the corpus writes a dated suffix after the heading), so a suffixed heading resolves —
-  // the judgment reads the pattern, never the anchor literal.
+  // OPTIONAL declaration on purpose: the decision index above is the surface an author
+  // writes today, and this facet is what an earlier charter still carries, so retiring the
+  // element would refuse a document the program has not migrated. Its `valuePattern` is a
+  // PREFIX (the corpus writes a dated suffix after the heading), so a suffixed heading
+  // resolves — the judgment reads the pattern, never the anchor literal.
   {
     anchor: "### 设计决策留存",
     presence: "optional",
@@ -1288,233 +1274,3 @@ export const declaredRegistries: DeclaredRegistries = {
   "phase-spec": { docType: "phase-spec", elements: PHASE_SPEC },
   "single-spec": { docType: "single-spec", elements: SINGLE_SPEC },
 };
-
-/** The whole face map, per document type. Its domain is the ONE formula §1.1 states:
- *  every registry element whose anchor STARTS with a heading literal (`## ` · `### ` ·
- *  `#### `). List items, token anchors, table rows and front-matter keys are
- *  outside it — their role follows the section they sit in, so they owe no row. */
-export const DOC_FACES: Readonly<Record<DocType, readonly DocFaceEntry[]>> = {
-  charter: [
-    { anchor: "## Document scope", face: "decision" },
-    { anchor: "## Program charter", face: "decision" },
-    { anchor: "## Decision index", face: "registration" },
-    { anchor: "### Goal", face: "decision" },
-    { anchor: "### Non-goals", face: "decision" },
-    { anchor: "### Cross-cutting", face: "decision" },
-    { anchor: "## Boundary rules", face: "decision" },
-    { anchor: "## Constraints", face: "decision" },
-    { anchor: "## Maintenance", face: "decision" },
-    { anchor: "## File paths", face: "registration" },
-    { anchor: "## Issue inventory", face: "registration" },
-    { anchor: "#### [MFRBEN] group", face: "registration" },
-    { anchor: "#### Upstream Endorsements", face: "registration" },
-    { anchor: "## Phase inventory", face: "registration" },
-    { anchor: "### 设计决策留存", face: "registration" },
-    { anchor: "## Change history", face: "record" },
-  ],
-  plan: [
-    { anchor: "## Constraints", face: "decision" },
-    { anchor: "### Task N:", face: "decision" },
-    { anchor: "#### Objective", face: "decision" },
-    { anchor: "#### Files", face: "decision" },
-    { anchor: "#### Consumes", face: "decision" },
-    { anchor: "#### Produces", face: "decision" },
-    { anchor: "#### Steps", face: "decision" },
-    { anchor: "#### Acceptance", face: "decision" },
-    { anchor: "#### DependsOn", face: "decision" },
-    { anchor: "## Change history", face: "record" },
-  ],
-  "phase-spec": [
-    { anchor: "## Design", face: "decision" },
-    { anchor: "### N. group heading", face: "decision" },
-    { anchor: "#### N.M item heading", face: "decision" },
-    { anchor: "### Acceptance criteria", face: "decision" },
-    { anchor: "## Rejected approaches", face: "decision" },
-    { anchor: "## Constraints", face: "decision" },
-    { anchor: "## Deviations", face: "record" },
-    { anchor: "## Incremental warning", face: "record" },
-    { anchor: "## Notes for downstream", face: "record" },
-    { anchor: "## Review record", face: "record" },
-    { anchor: "## Change history", face: "record" },
-  ],
-  "single-spec": [
-    { anchor: "## Background & root cause", face: "decision" },
-    { anchor: "## Design decisions", face: "decision" },
-    { anchor: "## Acceptance", face: "decision" },
-    { anchor: "## Rejected approaches", face: "decision" },
-    { anchor: "## Constraints", face: "decision" },
-    { anchor: "## Change history", face: "record" },
-  ],
-};
-
-/** One derived face row: the declared role joined with the element's own heading
- *  matcher. `anchor` is the row's KEY, never the title comparison surface —
- *  `headingMatch` is, compiled from the element's `valuePattern` (or from its location's
- *  heading judgment), so a suffixed or grouped heading resolves without a second
- *  hand-written list. */
-export interface FaceRow {
-  /** The registry element's anchor. */
-  readonly anchor: string;
-  /** The compiled heading judgment. */
-  readonly headingMatch: RegExp;
-  /** The document type the row belongs to. */
-  readonly docType: DocType;
-  /** The role the heading plays. */
-  readonly face: DocFace;
-}
-
-/** The heading-literal domain test of §1.1 — the ONE formula the domain is derived from:
- *  a section, a charter facet, a `### Task N:` block or one of its `####` fields. */
-const HEADING_ANCHOR = /^#{2,4} /;
-
-/**
- * FaceMap — the doc-face map as DERIVED data: the declared roles joined with the
- * registry elements' own title matchers. It answers one question — "which face is this
- * heading in?" — and a heading it cannot place inside a document type's domain is a GAP,
- * not a silence: `gaps()` reports every domain element that lost its role, so a missing
- * declaration is red instead of quietly judging nothing.
- */
-// biome-ignore lint/complexity/noStaticOnlyClass: the plan-mandated derived-table surface — the zero-bare-function discipline admits no standalone predicate functions.
-export class FaceMap {
-  /** The derived rows, in declaration order (document type, then declared order). */
-  static readonly ROWS: readonly FaceRow[] = FaceMap.#derive();
-
-  /** The derived rows over an INJECTED registry set — the same derivation the static ROWS
-   *  answer, with the element table replaced. A caller hands a doctored set to ask what
-   *  REMOVING an element reports: `#derive` joins the two tables, so a face row whose anchor
-   *  names no element derives no row and the element's role disappears with it. */
-  static rows(registries: DeclaredRegistries = declaredRegistries): readonly FaceRow[] {
-    return FaceMap.#derive(DOC_FACES, registries);
-  }
-
-  /** The role of one heading line in one document type's face map. The INNERMOST
-   *  matching element wins (a `####` field over the `### Task N:` block containing it). A
-   *  heading no element places INHERITS the role of its nearest registered ancestor —
-   *  `ancestors` is that heading stack from the innermost out — and only a heading with
-   *  no registered ancestor at all is `"unmapped"`: the gap itself. */
-  static roleOf(
-    docType: DocType,
-    heading: string,
-    ancestors: readonly string[] = [],
-  ): DocFace | "unmapped" {
-    return FaceMap.roleIn(FaceMap.ROWS, docType, heading, ancestors);
-  }
-
-  /** The role of one heading line over INJECTED rows — the same innermost-wins and
-   *  inheritance rule `roleOf` applies to the declared map, so a doc judgment reads the
-   *  rows its own injected registries derive. */
-  static roleIn(
-    rows: readonly FaceRow[],
-    docType: DocType,
-    heading: string,
-    ancestors: readonly string[] = [],
-  ): DocFace | "unmapped" {
-    const own = FaceMap.#matchOf(rows, docType, FaceMap.#normalize(heading));
-    if (own !== undefined) return own.face;
-    for (const ancestor of ancestors) {
-      const inherited = FaceMap.#matchOf(rows, docType, FaceMap.#normalize(ancestor));
-      if (inherited !== undefined) return inherited.face;
-    }
-    return "unmapped";
-  }
-
-  /** The innermost row of one document type that places a normalized heading line. */
-  static #matchOf(rows: readonly FaceRow[], docType: DocType, line: string): FaceRow | undefined {
-    let winner: FaceRow | undefined;
-    for (const row of rows) {
-      if (row.docType !== docType) continue;
-      if (!row.headingMatch.test(line)) continue;
-      if (winner === undefined || FaceMap.#levelOf(row.anchor) > FaceMap.#levelOf(winner.anchor)) {
-        winner = row;
-      }
-    }
-    return winner;
-  }
-
-  /** Every domain element that carries no role — empty means the map covers its domain.
-   *  The domain is the derived formula (`HEADING_ANCHOR`), never a second enumeration: a
-   *  registry element added without a face row reads here. `declaration` is the same
-   *  table by default; a caller hands a doctored copy to ask the SAME derivation what
-   *  removing a role would report (the counter-arm the declaration cannot express on
-   *  itself). */
-  static gaps(
-    declaration: Readonly<Record<DocType, readonly DocFaceEntry[]>> = DOC_FACES,
-  ): readonly { docType: DocType; anchor: string }[] {
-    const gaps: { docType: DocType; anchor: string }[] = [];
-    const rows = FaceMap.#derive(declaration);
-    for (const docType of DOC_TYPE_VALUES) {
-      const placed = new Set(
-        rows.filter((row) => row.docType === docType).map((row) => row.anchor),
-      );
-      for (const element of declaredRegistries[docType].elements) {
-        if (!HEADING_ANCHOR.test(element.anchor)) continue;
-        if (placed.has(element.anchor)) continue;
-        gaps.push({ docType, anchor: element.anchor });
-      }
-    }
-    return gaps;
-  }
-
-  /** Join the declared roles with the registry's own elements. An anchor naming no
-   *  element is skipped — it then surfaces through `gaps()` on the element the typo left
-   *  uncovered, which is the loud face, never a role about nothing. */
-  static #derive(
-    declaration: Readonly<Record<DocType, readonly DocFaceEntry[]>> = DOC_FACES,
-    registries: DeclaredRegistries = declaredRegistries,
-  ): readonly FaceRow[] {
-    const rows: FaceRow[] = [];
-    for (const docType of DOC_TYPE_VALUES) {
-      const elements = registries[docType].elements;
-      for (const entry of declaration[docType]) {
-        const element = elements.find((candidate) => candidate.anchor === entry.anchor);
-        if (element === undefined) continue;
-        const headingMatch = FaceMap.#headingMatchOf(element);
-        if (headingMatch === null) continue;
-        rows.push({ anchor: entry.anchor, headingMatch, docType, face: entry.face });
-      }
-    }
-    return rows;
-  }
-
-  /** The element's title matcher — its declared `valuePattern` when it has one (the value
-   *  shape IS the title shape for a heading element), otherwise its location's own
-   *  heading judgment. Never the `anchor` literal: an element declaring neither has no
-   *  title matcher (`null`) and falls to `gaps()`. */
-  static #headingMatchOf(element: RegistryElement): RegExp | null {
-    if (element.valuePattern !== undefined) return new RegExp(element.valuePattern);
-    return FaceMap.#selectorHeading(element.selector);
-  }
-
-  /** The first heading judgment up a location's `from` chain, compiled — null when the
-   *  location places the element by another walk. */
-  static #selectorHeading(selector: ElementLocation): RegExp | null {
-    let current: "root" | ElementLocation = selector;
-    while (current !== "root") {
-      if (current.walk === "heading" && current.match !== undefined) {
-        return current.match instanceof RegExp
-          ? current.match
-          : new RegExp(`^${FaceMap.#escaped(current.match)}`);
-      }
-      current = current.from;
-    }
-    return null;
-  }
-
-  /** A heading line folded to its comparison form: whitespace runs collapsed, the ATX
-   *  closing sequence dropped. The leading hashes stay — the level is the innermost-match
-   *  key. */
-  static #normalize(heading: string): string {
-    return heading.replace(/\s+/g, " ").replace(/ #+$/, "").trim();
-  }
-
-  /** The heading level of one anchor (`## ` is two) — the innermost-match ordering. */
-  static #levelOf(line: string): number {
-    const hashes = /^#+/.exec(line);
-    return hashes === null ? 0 : hashes[0].length;
-  }
-
-  /** A literal string escaped for use inside a pattern source. */
-  static #escaped(literal: string): string {
-    return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-}

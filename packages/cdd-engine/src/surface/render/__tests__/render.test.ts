@@ -404,7 +404,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [36, "bb6cb9a0ab9930092b66f83800e72bdd76a9f2de913479250917caafcd72ccf4"],
+  [37, "69cdfec95a42999b0f791011dd50aa811d9dc3aac0b0bd7ad7028392f740bfbe"],
 ]);
 
 describe("the prompt bands", () => {
@@ -711,9 +711,17 @@ describe("the prompt bands", () => {
     for (const retired of [/close[ -]gate/, /close re-reads/, /the gate judges/]) {
       expect(band, `the docs-fix band still carries ${retired}`).not.toMatch(retired);
     }
-    // The band still carries the two shape rules as examples, under the command's own answer.
-    expect(band).toContain("`line-coordinate`");
-    expect(band).toContain("`live-arithmetic`");
+    // The band no longer names the two retired shape rules — a deleted string literal has no
+    // compiler to break on it, so the zero-read is what keeps the sentence from being carried
+    // back in. The needles are assembled from their parts, so this file is not itself a
+    // carrier of either id.
+    for (const retired of [
+      ["line", "coordinate"],
+      ["live", "arithmetic"],
+    ]) {
+      const id = retired.join("-");
+      expect(band, `the docs-fix band names ${id}`).not.toMatch(new RegExp(`\\b${id}\\b`));
+    }
   });
 
   it("keeps the plan-face half-sentence in the clause, and no band repeats it", () => {

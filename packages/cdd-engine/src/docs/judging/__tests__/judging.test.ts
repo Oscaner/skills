@@ -4,9 +4,8 @@
 // coordinator composes and stamps in order, the locator engine covers its walks, the reference
 // lint never enters a verdict, the path grammar and the proven-closure reading answer their
 // arms, the plan-block extraction answers `null` where the block grammar breaks, the dependency
-// cell and `Files` label vocabularies answer from their declaration rows (localized spellings
-// included, an undeclared label reported once), and the downgrade note composes in exactly one
-// place.
+// cell and `Files` label vocabularies answer from their declaration rows with an undeclared
+// spelling reported as a finding, and the downgrade note composes in exactly one place.
 //
 // Everything here is measured against the ENGINE and a fixture this file owns — never against
 // this repository's own documents (they are the material the engine consumes in a real run).
@@ -26,7 +25,6 @@ import {
   PLACEHOLDER_FORMS,
   type PlaceholderFormRow,
 } from "../../identity/registry.ts";
-import { Translator } from "../../identity/translate.ts";
 import type { DocType, ElementRegistry } from "../../identity/types.ts";
 import { Documents } from "../../index.ts";
 import {
@@ -368,7 +366,6 @@ const judgeOver = (opts: {
 }): Judge =>
   new Judge({
     ...(opts.registry === undefined ? {} : { registry: opts.registry }),
-    translator: new Translator([]),
     world: worldOf(opts.files, opts.documents, opts.complete ?? true),
   });
 
@@ -1108,12 +1105,12 @@ describe("the dependency cell's declared vocabulary", () => {
   const withCell = (value: string): string =>
     doctored(CHARTER, [[PHASE_ROW_1, phaseRowWith(value)]]);
 
-  it("accepts a localized class spelling the declaration carries", () => {
-    // The class word is read off the declaration, so a declared alias is inside the grammar
-    // exactly as its canonical spelling is.
+  it("rejects a class spelling outside the declared vocabulary", () => {
+    // The class word is read off the declaration at its own slot, so a spelling the table does
+    // not carry is outside the grammar — there is no localized alias to answer for it.
     expect(
       kindsOver(["dependency-cell-grammar"], withCell("depends-on P2（硬：extends P9's seam）")),
-    ).toEqual([]);
+    ).toEqual(["dependency-cell-grammar"]);
   });
 
   it("rejects a class spelling the declaration does not carry", () => {
@@ -1125,17 +1122,28 @@ describe("the dependency cell's declared vocabulary", () => {
     ).toEqual(["dependency-cell-grammar"]);
   });
 
-  it("reads a localized head spelling and carries its target to the crosslink", () => {
-    const cell = "依赖 P2（hard：the first phase delivers the seam）";
+  it("reports a head spelling outside the declared vocabulary and reads the canonical one's target", () => {
+    // The head word is read off the declaration, so a spelling the table does not carry leaves
+    // the clause outside the grammar…
+    expect(
+      kindsOver(
+        ["dependency-cell-grammar"],
+        withCell("依赖 P2（hard：the first phase delivers the seam）"),
+      ),
+    ).toEqual(["dependency-cell-grammar"]);
+    // …while the canonical spelling carries its target to the crosslink: a registered phase is
+    // silent…
+    const cell = "depends-on P2（hard：the first phase delivers the seam）";
     const clauses: readonly DependencyClause[] = DependencyClauses.of(cell);
     expect(clauses[0]?.kind).toBe("depends-on");
     expect(DependencyClauses.targets(cell)).toEqual(["P2"]);
-    // The head word comes from the declaration, so the localized cell is legal AND its target
-    // reaches the same reader the crosslink uses — a registered phase is silent…
     expect(kindsOver(["dependency-cell-grammar", "crosslink"], withCell(cell))).toEqual([]);
     // …and an unregistered one is reported, which proves the target was read.
     expect(
-      kindsOver(["crosslink"], withCell("依赖 P9（hard：a phase the inventory does not carry）")),
+      kindsOver(
+        ["crosslink"],
+        withCell("depends-on P9（hard：a phase the inventory does not carry）"),
+      ),
     ).toEqual(["crosslink"]);
   });
 
@@ -1811,15 +1819,20 @@ describe("the `Files` label declaration", () => {
     expect(findings[0]?.message).toContain("task 2");
   });
 
-  it("gives `创建:` and `Create:` one verdict — the same claim across two spellings", () => {
-    const bytes = planWithFiles("- 创建: `a.ts`", "- Create: `a.ts`");
-    expect(declarationsInFiles(bytes)).toEqual([
-      { path: "a.ts", verb: "other", claim: "create" },
-      { path: "a.ts", verb: "create", claim: "create" },
-    ]);
-    const findings = singleCreateOf(bytes);
-    expect(findings).toHaveLength(1);
-    expect(findings[0]?.message).toContain("task 2");
+  it("reports the retired localized labels as spellings outside the vocabulary", () => {
+    // The declaration is English-only: a localized label states no claim, so each retired
+    // spelling reads as the one finding an undeclared label prints.
+    for (const spelling of ["新建", "创建", "修改"]) {
+      const bytes = planWithFiles(`- ${spelling}: \`a.ts\``);
+      expect(declarationsInFiles(bytes), spelling).toEqual([
+        { path: "a.ts", verb: "other", claim: { kind: "outside", word: spelling } },
+      ]);
+      const findings = singleCreateOf(bytes);
+      expect(findings, spelling).toHaveLength(1);
+      expect(findings[0]?.message, spelling).toBe(
+        `label outside the declared vocabulary: ${spelling}`,
+      );
+    }
     // The neighbour: two canonical `Create:` rows stay refused on the double-create arm.
     const double = singleCreateOf(planWithFiles("- Create: `a.ts`", "- Create: `a.ts`"));
     expect(double).toHaveLength(1);
@@ -1863,7 +1876,7 @@ describe("the `Files` label declaration", () => {
 
   it("reads a prose segment's opening word as prose, never as a misspelled label", () => {
     // The colon form STATES a label; a bare opening word only acts as one when the declaration
-    // carries it (`新建 `x`` does, `新增 `x`` does not). A row that cites a path in prose
+    // carries it, and every declared spelling is English. A row that cites a path in prose
     // therefore stays silent, and the cited token claims nothing.
     const bytes = planWithFiles("- Modify: `a.ts` —— the twin row；新增 `b.ts`");
     expect(declarationsInFiles(bytes)).toEqual([

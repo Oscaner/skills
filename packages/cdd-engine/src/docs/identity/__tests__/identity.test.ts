@@ -10,8 +10,6 @@
 //     value (never a throw, never a rendered schema);
 //   · `identity/` imports nothing from `judging/` — the parse faces extract, they do not
 //     judge;
-//   · the recognition layer is table-driven: an edited row set changes what is
-//     recognized (zero hard-coded branches);
 //   · the `SKILL.md` anatomy contract is one declaration, readable as data;
 //   · the four parse faces extract what the grammar holds (a task block, a design group,
 //     a phase row) and nothing more — including the rows a blank line detaches from
@@ -29,8 +27,7 @@
 //     to one row, every row reads back the value its own column declares, and each column's
 //     member set is the engine's own closed type — a literal record the compiler keeps
 //     exhaustive, never a hand-copied list and never a read of this repository's prose;
-//   · the three exclusions hold — the rows are not recognition rows (no alias table, no
-//     `canonicalize` rewrite of prose), and no `docs/` module imports `surface/`.
+//   · the boundary exclusion holds — no `docs/` module imports `surface/`.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -66,7 +63,6 @@ import {
   PLACEHOLDER_FORMS,
 } from "../registry.ts";
 import { SKILL_ANATOMY } from "../skill-anatomy.ts";
-import { RowSource, Translator } from "../translate.ts";
 import {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
@@ -913,27 +909,6 @@ describe("the parse faces", () => {
   });
 });
 
-describe("the recognition layer", () => {
-  it("recognizes through its injected rows and changes when the rows change", () => {
-    const rows = [
-      { en: "## Design", zh: "## 设计" },
-      { en: "## Constraints", zh: "## 约束" },
-    ];
-    const translator = new Translator(rows);
-    expect(translator.canonicalize("## 设计")).toBe("## Design");
-    expect(translator.canonicalize("## 约束与边界")).toBe("## Constraints与边界");
-    expect(translator.canonicalize("## Design")).toBe("## Design");
-    // A rewritten table recognizes a different alias — no branch knows the words.
-    const rewritten = new Translator([{ en: "## 约束", zh: "## 边界" }]);
-    expect(rewritten.canonicalize("## 边界")).toBe("## 约束");
-    expect(rewritten.canonicalize("## 设计")).toBe("## 设计");
-    expect(translator.localize("## Design", "zh")).toBe("## 设计");
-    expect(translator.localize("## Design", "en")).toBe("## Design");
-    expect(translator.localize("## Design", "ja")).toBeNull();
-    expect(translator.localize("never declared", "en")).toBeNull();
-  });
-});
-
 describe("the anatomy contract", () => {
   it("declares the section allowlist as readable data, in one place", () => {
     const registry = SKILL_ANATOMY.sectionRegistry;
@@ -961,8 +936,8 @@ describe("the anatomy contract", () => {
  *  all three, so a group that stops declaring a spelling cannot slip past a per-table list. */
 const wordTables = (): readonly (readonly [string, readonly string[]])[] => [
   ["label", FILE_LABEL_ROWS.map((row) => row.spelling)],
-  ["dependency head", DEPENDENCY_HEADS.flatMap((row) => [row.canonical, ...row.aliases])],
-  ["dependency class", DEPENDENCY_CLASSES.flatMap((row) => [row.canonical, ...row.aliases])],
+  ["dependency head", DEPENDENCY_HEADS.map((row) => row.canonical)],
+  ["dependency class", DEPENDENCY_CLASSES.map((row) => row.canonical)],
 ];
 
 describe("the declared word tables", () => {
@@ -981,8 +956,8 @@ describe("the declared word tables", () => {
    *  excludes it, and its answer comes from the reader's own verdict below (and from the
    *  judging fixture that prints the finding). */
   const CLAIM_ROWS: Readonly<Record<Exclude<FileClaim, { kind: "outside" }>, readonly string[]>> = {
-    create: ["create", "add", "新建", "创建"],
-    modify: ["modify", "修改", "modified"],
+    create: ["create", "add"],
+    modify: ["modify", "modified"],
     test: ["test"],
     delete: ["delete"],
     none: ["other"],
@@ -996,8 +971,8 @@ describe("the declared word tables", () => {
 
   it("reads every row's spelling back on the consumer of its own column", () => {
     // The label table has two consumers, one per column; the dependency tables share the one
-    // clause reader. The recorded shape carries no `en` word and no locale column, so no row
-    // can be handed to the translator as a `LocalizedWord`.
+    // clause reader. Both read a declared row at its own slot, so each row's canonical spelling
+    // (a label's `spelling`) is the only bytes either consumer has to carry.
     for (const row of FILE_LABEL_ROWS) {
       if (row.verb !== undefined) expect(FileDeclarations.verbOf(row.spelling)).toBe(row.verb);
       expect(FileDeclarations.claimOf(row.spelling), row.spelling).toEqual(row.claim);
@@ -1006,22 +981,19 @@ describe("the declared word tables", () => {
     }
     const classSpelling = DEPENDENCY_CLASSES[0]?.canonical ?? "";
     for (const row of DEPENDENCY_HEADS) {
-      for (const spelling of [row.canonical, ...row.aliases]) {
-        const cell =
-          row.kind === "none"
-            ? `${spelling}（no hard dependency）`
-            : `${spelling} P1（${classSpelling}：a reason）`;
-        const clause = DependencyClauses.of(cell)[0];
-        expect(clause?.kind, spelling).toBe(row.kind);
-        expect(clause?.valid, spelling).toBe(true);
-        if (row.kind === "depends-on") expect(clause?.target, spelling).toBe("P1");
-      }
+      const spelling = row.canonical;
+      const cell =
+        row.kind === "none"
+          ? `${spelling}（no hard dependency）`
+          : `${spelling} P1（${classSpelling}：a reason）`;
+      const clause = DependencyClauses.of(cell)[0];
+      expect(clause?.kind, spelling).toBe(row.kind);
+      expect(clause?.valid, spelling).toBe(true);
+      if (row.kind === "depends-on") expect(clause?.target, spelling).toBe("P1");
     }
     for (const row of DEPENDENCY_CLASSES) {
-      for (const spelling of [row.canonical, ...row.aliases]) {
-        const clause = DependencyClauses.of(`depends-on P1（${spelling}：a reason）`)[0];
-        expect(clause?.valid, spelling).toBe(true);
-      }
+      const clause = DependencyClauses.of(`depends-on P1（${row.canonical}：a reason）`)[0];
+      expect(clause?.valid, row.canonical).toBe(true);
     }
     // A spelling no row declares is refused by each reader — the table is the only basis.
     expect(DependencyClauses.of("depends P1（a reason）")[0]?.kind).toBeNull();
@@ -1064,30 +1036,13 @@ describe("the declared word tables", () => {
     expect(FILE_LABEL_ROWS.every((row) => typeof row.claim === "string")).toBe(true);
   });
 
-  it("keeps the declared rows out of the translator's alias table", () => {
-    // A recognition row is keyed by its canonical `en` word plus one column per locale; these
-    // rows carry neither, so no declared spelling can be rewritten by `canonicalize`.
+  it("declares judgment rows, never recognition rows — no row carries a locale column", () => {
+    // A recognition key is a canonical word plus one column per locale; the skeleton is
+    // monolingual, so a declared row is the spelling a reader reads at its own slot and nothing
+    // else — the shape alone says no row can be recognized over a whole body.
     for (const row of [...FILE_LABEL_ROWS, ...DEPENDENCY_HEADS, ...DEPENDENCY_CLASSES]) {
       expect(Object.keys(row)).not.toContain("en");
     }
-    // The one construction site of the document alias table never receives a declared row.
-    const site = readFileSync(path.join(DOCS_ROOT, "index.ts"), "utf8");
-    for (const name of ["FILE_LABEL_ROWS", "DEPENDENCY_HEADS", "DEPENDENCY_CLASSES"]) {
-      expect(site, name).not.toContain(name);
-    }
-  });
-
-  it("leaves the prose bytes of every declared spelling unchanged", () => {
-    const prose = wordTables()
-      .flatMap(([, spellings]) => spellings)
-      .map((word) => `${word}: the word stays as written`)
-      .join("\n");
-    // The production recognition table carries no alias row, so a body is its own identity.
-    expect(new RowSource(new Translator([])).read(prose).text).toBe(prose);
-    // The hazard the exclusion prevents: registered as an alias, the same body is rewritten
-    // everywhere — prose included, which is why the rows live on the judgment slot instead.
-    const hazard = new RowSource(new Translator([{ en: "modify", zh: "修改" }]));
-    expect(hazard.read(prose).text).not.toBe(prose);
   });
 });
 

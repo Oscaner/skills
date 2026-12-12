@@ -52,7 +52,6 @@ import type { DeclaredTypeMiss } from "./identity/declared-type.ts";
 import { declaredTypeOf } from "./identity/declared-type.ts";
 import { Projector } from "./identity/project.ts";
 import { declaredRegistries } from "./identity/registry.ts";
-import { type LocalizedWord, Translator } from "./identity/translate.ts";
 import { DOC_TYPE_VALUES, type DocType, type ElementRegistry } from "./identity/types.ts";
 import { ClosedDocument, type DocumentWorld } from "./judging/closure.ts";
 import {
@@ -127,12 +126,6 @@ export {
   SLUG_VALUE_PATTERN,
 } from "./identity/registry.ts";
 export { SKILL_ANATOMY } from "./identity/skill-anatomy.ts";
-export {
-  type CanonicalDocument,
-  type LocalizedWord,
-  RowSource,
-  Translator,
-} from "./identity/translate.ts";
 export {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
@@ -358,10 +351,6 @@ export interface DocumentsOptions {
    *  finding instead of reading the empty set as a clean repository. The composition root
    *  injects the real one (`env/` behind this port). */
   readonly world?: DocumentWorld;
-  /** The recognition rows the row source canonicalizes with — the word table's locale rows
-   *  in production. Absent → no alias is recognized, which is the identity for an
-   *  English-primary document. */
-  readonly localeRows?: readonly LocalizedWord[];
 }
 
 /**
@@ -398,7 +387,6 @@ export class Documents {
       textWriter: opts.textWriter,
     });
     this.#judge = new Judge({
-      translator: new Translator(opts.localeRows ?? []),
       world: this.#world,
     });
     this.#closed = new ClosedDocument({

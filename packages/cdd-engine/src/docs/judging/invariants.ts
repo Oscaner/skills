@@ -61,7 +61,6 @@ import {
   PLACEHOLDER_FORMS,
   type PlaceholderFormRow,
 } from "../identity/registry.ts";
-import type { Translator } from "../identity/translate.ts";
 import type {
   DeclaredRegistries,
   DocType,
@@ -147,16 +146,6 @@ export interface JudgeContext {
   readonly tree: MarkdownTree;
   /** The tree's locator face — the same parse, read as resolved nodes. */
   readonly selector: SelectorEngine;
-  /** The row source's canonicalized BODY text (front matter excluded) — the ONE read face
-   *  of the shape rules and the sentence index. Reading the document's own file instead
-   *  would also judge the front-matter lines, which sit under no registered section and
-   *  would land as face gaps: a document with a clean body would be refused for its data
-   *  head. */
-  readonly text: string;
-  /** The row-source translator — the SAME canonicalize seam the judged document's lines
-   *  went through. A strategy that parses a FOREIGN document (the chain lineage) reads it
-   *  through this instance, so one alias registration canonicalizes both faces alike. */
-  readonly translator: Translator;
   /** The injected document world — text reads only, never a filesystem. */
   readonly world: DocumentWorld;
   /** The document index over that world — the slug / doc-type relation. */
@@ -1348,11 +1337,10 @@ export interface DependencyClause {
  *
  * The two JUDGMENT vocabularies — the head words and the class words — are declared beside the
  * element registries (`identity/registry.ts#DEPENDENCY_HEADS` · `#DEPENDENCY_CLASSES`), never
- * written into this class: an observed spelling is normalized through those rows before it is
- * judged, so a localized spelling is accepted the moment it is declared and no head or class
- * word exists as a code literal. The declaration is read HERE, at the clause slot, and never
- * through the translator's `canonicalize`: that seam rewrites a whole body, and a declared word
- * would then also edit prose that merely carries the same spelling.
+ * written into this class: an observed spelling is read against those rows before it is judged,
+ * so no head or class word exists as a code literal. Each declared word is read at its OWN slot
+ * and nowhere else — there is no whole-body recognition pass, so a declared word never edits
+ * prose that merely carries the same spelling.
  *
  * This grammar cannot live on the element's `valuePattern`: any pattern over free text is a
  * coarse "contains" filter that would refuse every legal annotation along with the illegal
@@ -1467,8 +1455,7 @@ export class DependencyClauses {
   }
 
   /** One clause's head — a declared HEAD spelling, then its `P<n>` target. The words come from
-   *  the declaration, so a localized spelling is accepted once it is declared and a spelling the
-   *  table does not carry is outside the grammar. */
+   *  the declaration, so a spelling the table does not carry is outside the grammar. */
   static #headOf(
     head: string,
   ): { readonly kind: "depends-on" | "none"; readonly target: string | null } | null {
@@ -1482,14 +1469,14 @@ export class DependencyClauses {
   }
 
   /** The declared head row one head text opens with, plus the text after it. The longest
-   *  declared spelling wins at the position, so an alias that begins with another spelling
-   *  cannot shadow it. */
+   *  declared spelling wins at the position, so one declared head cannot shadow another. */
   static #headRowOf(
     text: string,
   ): { readonly row: DependencyHeadRow; readonly rest: string } | null {
-    const spellings = DEPENDENCY_HEADS.flatMap((row) =>
-      [row.canonical, ...row.aliases].map((spelling) => ({ row, spelling })),
-    ).sort((left, right) => right.spelling.length - left.spelling.length);
+    const spellings = DEPENDENCY_HEADS.map((row) => ({
+      row,
+      spelling: row.canonical,
+    })).sort((left, right) => right.spelling.length - left.spelling.length);
     for (const { row, spelling } of spellings) {
       if (!text.startsWith(spelling)) continue;
       return { row, rest: text.slice(spelling.length).trim() };
@@ -1499,8 +1486,8 @@ export class DependencyClauses {
 
   /** Whether a `depends-on` clause's body reads `<class>：<annotation>` with a DECLARED class and
    *  a non-empty annotation. The first colon separates the two; a colon inside the annotation
-   *  belongs to it, and the class spelling is normalized through the declaration, so an
-   *  undeclared spelling stays outside the grammar. */
+   *  belongs to it, and the class spelling is read against the declaration, so an undeclared
+   *  spelling stays outside the grammar. */
   static #classAndAnnotationHold(body: string): boolean {
     const at = body.search(/[：:]/);
     if (at < 0) return false;
@@ -1509,11 +1496,11 @@ export class DependencyClauses {
     return DependencyClauses.#classOf(declared) !== null && annotation.length > 0;
   }
 
-  /** The canonical class one spelling stands for — a declared canonical form or one of its
-   *  aliases. Null when the spelling is outside the declared class vocabulary. */
+  /** The canonical class one spelling stands for — a declared canonical form. Null when the
+   *  spelling is outside the declared class vocabulary. */
   static #classOf(spelling: string): string | null {
     for (const row of DEPENDENCY_CLASSES) {
-      if (row.canonical === spelling || row.aliases.includes(spelling)) return row.canonical;
+      if (row.canonical === spelling) return row.canonical;
     }
     return null;
   }
@@ -2483,10 +2470,10 @@ export interface FileDeclaration {
  * survive.
  *
  * Both faces read the declared label table (`identity/registry.ts#FILE_LABEL_ROWS`), one column
- * each, and only at the label slot: no word of the vocabulary is a code literal, and no row
- * reaches the translator's `canonicalize` — that seam rewrites a whole body, so a label spelling
- * registered there would also edit prose carrying the same word. The reader answers MEMBERSHIP;
- * what an undeclared spelling means is the consumer's judgment (`outside` below).
+ * each, and only at the label slot: no word of the vocabulary is a code literal, and a declared
+ * spelling is read there and nowhere else — there is no whole-body recognition pass, so a label
+ * word never edits prose carrying the same spelling. The reader answers MEMBERSHIP; what an
+ * undeclared spelling means is the consumer's judgment (`outside` below).
  *
  * That verdict reaches a declaration only for a spelling the line STATES — the colon form whose
  * label is one word (`Foo: x`, `New: x`). A bare opening word (`新增 `b.ts``) and a colon form
@@ -2511,7 +2498,8 @@ export class FileDeclarations {
   static readonly FIELD_MARKER = /^\*\*[^*]+\*\*\s*[:：]\s*/;
 
   /** The optional line label a `Files` segment may carry, COLON form — `Create:` ·
-   *  `Modify (diagram evidence):` · `修改：`. A label carries no dot and no slash: a
+   *  `Modify (diagram evidence):` · `Modify（diagram evidence）：`. A label carries no dot and no
+   *  slash: a
    *  path-shaped token before a colon (`cli.ts:41`) is a coordinate, never a verb. */
   static readonly ROW_LABEL = /^([^:：`/.]{1,40}?)\s*[:：]\s*/;
 
@@ -2732,7 +2720,7 @@ export class FileDeclarations {
  *  says what a row's label states, and the CLAIM face says whether the row claims its path at
  *  all. The claim face covers the whole declared label vocabulary — a `Test:` or a `Delete:` row
  *  claims its path exactly as `Modify:` does, and a spelling whose row carries a claim alone
- *  (`Add:` · `修改`) claims what that row declares — so two spellings of one defect get one
+ *  (`Add:` · `modified`) claims what that row declares — so two spellings of one defect get one
  *  verdict. A label the vocabulary does not carry is the third answer: it claims no path, and
  *  this rule prints the one finding that says so.
  *

@@ -18,11 +18,11 @@
 //
 // The same file carries the WORD declarations beside the element registries: the dependency
 // cell's head and class vocabulary, and the `Files` label vocabulary. They are judgment-slot
-// data — a reader normalizes a spelling through them before it judges — and deliberately not
-// recognition rows: the translator's `canonicalize` rewrites whole bodies, which would edit
-// prose that merely carries the same word. Beside them sit the placeholder FORMS — the shapes
-// a holder value carries, read by the judgment plane's one exemption (`Invariant#isPlaceholder`)
-// rather than by a reader that normalizes a spelling.
+// data — a reader reads a spelling against them at its own slot before it judges — and they are
+// not recognition rows: the skeleton has no locale path, so a declared word never rewrites a
+// whole body and never edits prose that merely carries the same spelling. Beside them sit the
+// placeholder FORMS — the shapes a holder value carries, read by the judgment plane's one
+// exemption (`Invariant#isPlaceholder`) rather than by a reader that normalizes a spelling.
 //
 // `Loc` is the location factory (a composed query reads as one expression at its row).
 
@@ -290,11 +290,10 @@ const CHARTER = [
     home: "section",
     selector: Loc.heading("## Change history"),
   },
-  // Charter facets (`###`/`####` leaves under the charter). The legacy Chinese
-  // markers (the doc-arch decision-group leaves M/F/R/B/E, the doc-arch
-  // upstream-endorsements facet) match through the judge's canonicalize row-source
-  // seam (`docs/judging/judge.ts#Judge`) — the value patterns below are English canonicals,
-  // never a second hand-written zh pattern.
+  // Charter facets (`###`/`####` leaves under the charter). The value patterns below are
+  // English canonicals, and the skeleton they judge carries no locale column — there is no
+  // recognition pass under the parse face, so no second hand-written zh pattern lives here
+  // either.
   {
     anchor: "### Goal",
     presence: "required",
@@ -1314,15 +1313,13 @@ export const PLACEHOLDER_FORMS: readonly PlaceholderFormRow[] = [
 // the word declarations beside the registries
 // ---------------------------------------------------------------------------
 
-/** One declared word of the dependency-cell grammar: the canonical spelling plus every
- *  localized spelling that recognizes to it. A reader normalizes an observed spelling through
- *  these rows, so a localized spelling is accepted once it is declared here and a spelling the
- *  table does not carry stays outside the grammar. */
+/** One declared word of the dependency-cell grammar: the canonical spelling. A reader reads an
+ *  observed spelling against these rows, so a declared spelling is accepted and a spelling the
+ *  table does not carry stays outside the grammar. There is no alias column: the skeleton is
+ *  monolingual, so there is no locale spelling to recognize to another. */
 export interface DependencyWordRow {
   /** The canonical spelling — the value a reader answers. */
   readonly canonical: string;
-  /** Localized spellings that recognize to the canonical form. */
-  readonly aliases: readonly string[];
 }
 
 /** One declared dependency-clause HEAD: the word a clause opens with, plus the clause kind that
@@ -1335,15 +1332,15 @@ export interface DependencyHeadRow extends DependencyWordRow {
 /** The declared head vocabulary of a `Dependency` cell's clause grammar — the words a clause
  *  may open with. */
 export const DEPENDENCY_HEADS: readonly DependencyHeadRow[] = [
-  { canonical: "depends-on", aliases: ["依赖"], kind: "depends-on" },
-  { canonical: "‖", aliases: [], kind: "none" },
+  { canonical: "depends-on", kind: "depends-on" },
+  { canonical: "‖", kind: "none" },
 ];
 
 /** The declared class vocabulary of a `depends-on` clause — the words a clause's body may open
  *  with, before its colon. */
 export const DEPENDENCY_CLASSES: readonly DependencyWordRow[] = [
-  { canonical: "hard", aliases: ["硬"] },
-  { canonical: "satisfied", aliases: ["已满足"] },
+  { canonical: "hard" },
+  { canonical: "satisfied" },
 ];
 
 /** One declared `Files` label spelling — one row per spelling, carrying the two facts that
@@ -1366,8 +1363,9 @@ export interface FileLabelRow {
 }
 
 /** The declared `Files` label vocabulary — every spelling a label may carry. The four verbs are
- *  one row each; the bucket row claims `none`; the alias spellings keep the claim each one
- *  inferred before this table existed, written into the claim column alone. */
+ *  one row each; the bucket row claims `none`; the claim-only spellings keep the claim each one
+ *  inferred before this table existed, written into the claim column alone. Every member is an
+ *  English spelling: the skeleton has no locale path, so there is no localized alias to read. */
 export const FILE_LABEL_ROWS: readonly FileLabelRow[] = [
   { spelling: "create", verb: "create", claim: "create" },
   { spelling: "modify", verb: "modify", claim: "modify" },
@@ -1375,8 +1373,5 @@ export const FILE_LABEL_ROWS: readonly FileLabelRow[] = [
   { spelling: "delete", verb: "delete", claim: "delete" },
   { spelling: "other", claim: "none" },
   { spelling: "add", claim: "create" },
-  { spelling: "新建", claim: "create" },
-  { spelling: "创建", claim: "create" },
-  { spelling: "修改", claim: "modify" },
   { spelling: "modified", claim: "modify" },
 ];

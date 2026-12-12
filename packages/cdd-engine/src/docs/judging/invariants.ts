@@ -2503,6 +2503,13 @@ export class FileDeclarations {
    *  path-shaped token before a colon (`cli.ts:41`) is a coordinate, never a verb. */
   static readonly ROW_LABEL = /^([^:：`/.]{1,40}?)\s*[:：]\s*/;
 
+  /** The whole shape a stated label's TEXT takes — one or more words of letters, digits, `_` and
+   *  `-`, space-separated. A label may carry several words and is compared by its first, so a
+   *  multi-word spelling (`New file:`) is one the vocabulary can judge. What this shape excludes
+   *  is punctuation, a quote or markdown emphasis: a segment carrying one of those ends a clause
+   *  of prose with its colon rather than stating a label. */
+  static readonly LABEL_TEXT = /^[\p{L}\p{N}_-]+(?:\s+[\p{L}\p{N}_-]+)*$/u;
+
   /** The leading label in its BARE-word form (`- Create `x``) — the first word, taken
    *  whenever it is shaped like a label rather than like a value. */
   static readonly WORD_LABEL = /^([^:：`/.\s]{1,40})\s+/;
@@ -2567,10 +2574,13 @@ export class FileDeclarations {
    *  the declaration carries it, because a prose segment (`新增 `x``) opens with a word that is
    *  not a label at all.
    *
-   *  A colon label is `stated` only when the whole label is ONE word of letters and digits — the
-   *  unit both faces compare. `Foo: x` states a label; `见第 3 步：…` closes a clause of prose
-   *  with a colon, and `改完再验**：…` carries markdown emphasis, so neither states one. Reporting
-   *  those would judge punctuation, and the reader's whole vocabulary is words. */
+   *  A colon label is `stated` when the whole label is a RUN of words — letters, digits, `_` and
+   *  `-`, space-separated. `Foo: x` states one, and so does `New file: x`, whose comparison word
+   *  is the `new` the vocabulary does not carry; a word run states a label in whatever language
+   *  it is written, and the skeleton carries one, so a non-English spelling there is a misspelling
+   *  its consumer reports. A label carrying punctuation, a quote or markdown emphasis
+   *  (`以及那条判「…：`, `改完再验**：`) states none: there the colon closed a clause of prose, and
+   *  reporting it would judge punctuation rather than a label. */
   static #labelOf(
     segment: string,
   ): { readonly label: string; readonly rest: string; readonly stated: boolean } | null {
@@ -2579,19 +2589,12 @@ export class FileDeclarations {
       return {
         label: colon[1] ?? "",
         rest: segment.slice(colon[0].length),
-        stated: FileDeclarations.#isWord(colon[1] ?? ""),
+        stated: FileDeclarations.LABEL_TEXT.test(colon[1] ?? ""),
       };
     }
     const bare = FileDeclarations.WORD_LABEL.exec(segment);
     if (bare === null) return null;
     return { label: bare[1] ?? "", rest: segment.slice(bare[0].length), stated: false };
-  }
-
-  /** Whether a label text is ONE word — letters, digits, `_` and `-` only, no whitespace and no
-   *  punctuation. That is the shape a declared spelling has, so it is also the shape a misspelled
-   *  one can have; anything else is prose the colon merely ended. */
-  static #isWord(label: string): boolean {
-    return /^[\p{L}\p{N}_-]+$/u.test(label);
   }
 
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper

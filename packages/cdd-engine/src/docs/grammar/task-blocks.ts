@@ -10,7 +10,8 @@
 //
 // `DependsOn` is read as the union of its value lines: a value line — one whose value, before
 // its own parenthetical prose and a leading list marker aside, is NOTHING BUT ids, comma- or
-// space-separated — contributes those ids; `none` and an empty value mean "no edges". A line
+// space-separated, each id spelled bare or behind the `Task ` head a plan's own sentences use —
+// contributes those ids; `none` and an empty value mean "no edges". A line
 // whose value is not an id list is prose, not a value line, and contributes no id: neither a
 // line that opens with prose nor a line that merely OPENS with an id and then continues as
 // prose (`2 的接口先改）`, a reason's tail wrapped onto the next line) turns a number it
@@ -55,6 +56,12 @@ export class TaskBlockGrammar {
 
   /** A dependency id token — the declared `DependsOn` value domain. */
   static readonly ID_TOKEN = /^\d+$/;
+
+  /** The `Task ` head an id may carry — `Task 1, Task 2` names the same two ids `1, 2` does, and
+   *  a plan in this repository spells them that way. The head is a word, not a sigil, so its case
+   *  is not semantic; it is stripped BEFORE the line is split, so it never becomes a token of its
+   *  own and never puts a value line outside the id-list shape. */
+  static readonly ID_HEAD = /\btask\s+/gi;
 
   /** The list marker a value line may carry — `- 3` spells the same value as `3`. Markdown's
    *  bullet is punctuation in front of a value, never part of it. */
@@ -140,7 +147,8 @@ export class TaskBlocks {
 
   /** One block's declared dependency ids, sorted and deduplicated. The declared value domain
    *  is the `DependsOn id` value line — a value line being one whose value is NOTHING BUT ids,
-   *  a leading list marker aside — so each such line is read and the union answers: a line
+   *  a leading list marker and an id's `Task ` head aside — so each such line is read and the
+   *  union answers: a line
    *  declaring one id is as much an edge as a comma set. A line whose value is not an id list is
    *  prose and declares nothing, whether it opens with prose or merely opens with an id and then
    *  continues as prose: a reason continued onto the following line names ids without declaring
@@ -157,15 +165,18 @@ export class TaskBlocks {
   }
 
   /** One line's declared ids — empty for a line that is not a value line. The value is EVERY
-   *  token of the line, a leading list marker aside: one token that is not an id makes the whole
-   *  line prose, which is what keeps a reason's continuation line out of the edge set however it
-   *  happens to open. The prose tail is cut BEFORE the tokens are read, so a parenthetical
-   *  reason's numbers never reach the id test — and the cut is per line, so a line break is not a
-   *  state this reader carries: a line whose whole value is ids is a value line, however it was
-   *  meant. */
+   *  token of the line, a leading list marker and an id's `Task ` head aside: one token that is
+   *  not an id makes the whole line prose, which is what keeps a reason's continuation line out
+   *  of the edge set however it happens to open. The prose tail is cut BEFORE the tokens are
+   *  read, so a parenthetical reason's numbers never reach the id test — and the cut is per line,
+   *  so a line break is not a state this reader carries: a line whose whole value is ids is a
+   *  value line, however it was meant. */
   static #valueIds(line: string): readonly number[] {
     const prefix = line.split(TaskBlockGrammar.PROSE_TAIL)[0] ?? "";
-    const tokens = prefix.split(/[,\s]+/).filter((token) => token !== "");
+    const tokens = prefix
+      .replace(TaskBlockGrammar.ID_HEAD, "")
+      .split(/[,\s]+/)
+      .filter((token) => token !== "");
     const values =
       tokens[0] !== undefined && TaskBlockGrammar.LIST_MARKER.test(tokens[0])
         ? tokens.slice(1)

@@ -1400,6 +1400,19 @@ describe("the DependsOn surface has one reader — the grammar's", () => {
     expect(findings[0]?.message).toContain("unregistered task 99");
   });
 
+  it("reads an id list spelled with `Task ` heads — the head names the same id", () => {
+    // A plan may spell its dependency ids the way the repository's earlier plans do. The head is
+    // stripped before the line is split, so a headed list is a value line like any other and the
+    // graph legs take the same two edges; an undeclared id behind a head is still undeclared.
+    const headed = planWith("Task 1, Task 3");
+    expect(TaskBlocks.parse(headed).dependsOn(2)).toEqual([1, 3]);
+    expect(TaskGraph.parse(headed).depsOf(2)).toEqual([1, 3]);
+    expect(crosslinkOf(headed)).toEqual([]);
+    const undeclared = crosslinkOf(planWith("Task 1, Task 42"));
+    expect(undeclared.map((finding) => finding.kind)).toEqual(["crosslink"]);
+    expect(undeclared[0]?.message).toContain("unregistered task 42");
+  });
+
   it("never turns a wrapped reason's PROSE continuation into an edge — no self-loop on a legal plan", () => {
     // The same declaration, with its reason folded onto a second line that continues as prose.
     // The continuation names the block's own id, so a reader that treats every non-empty line as
@@ -1862,6 +1875,23 @@ describe("the `Files` label declaration", () => {
     expect(findings[0]?.message).toBe("label outside the declared vocabulary: foo");
     // An undeclared label claims no path, so no `Create:` conflict surfaces beside it.
     expect(admittedInFiles(bytes)).toEqual([]);
+  });
+
+  it("prints the same finding for an undeclared label of more than one word", () => {
+    // The claim face compares a label's FIRST word, and a label may take several: `New file:` is
+    // the shape a misspelled `Create:` row takes, so it is a spelling the vocabulary does not
+    // carry — it claims no path and prints the one finding, rather than a row that silently
+    // claims nothing and escapes the late-create arm behind a `Create:` of its own.
+    const bytes = planWithFiles("- Create: `a.ts`", "- New file: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "create", claim: "create" },
+      { path: "a.ts", verb: "other", claim: { kind: "outside", word: "new" } },
+    ]);
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toBe("label outside the declared vocabulary: new");
+    // The verdict answers a membership question, never a claim: the row admits nothing.
+    expect(admittedInFiles(bytes)).toEqual(["a.ts"]);
   });
 
   it("hands a bare continuation after an undeclared label no claim", () => {

@@ -461,6 +461,24 @@ describe("task blocks", () => {
     expect(bulleted.dependsOn(2)).toEqual([1, 3, 4]);
   });
 
+  it("reads an id list spelled with `Task ` heads — a head names the same id", () => {
+    // A `DependsOn` line may name its ids the way the repository's earlier plans do — `Task 1,
+    // Task 2`, one head per id. The head is not part of the id, so it is stripped BEFORE the
+    // line is split: a line whose value is ids and heads declares them, and the whole-value
+    // test keeps a line that continues as prose out of the edge set.
+    const headed = (line: string): readonly number[] =>
+      TaskBlocks.parse(
+        ["### Task 9: nine", "", "#### DependsOn", "", line, ""].join("\n"),
+      ).dependsOn(9);
+    expect(headed("Task 1, Task 2")).toEqual([1, 2]);
+    expect(headed("1, Task 2")).toEqual([1, 2]);
+    expect(headed("- Task 1, Task 2")).toEqual([1, 2]);
+    // The neighbours: a head never excuses a value that is not an id list, and the prose tail
+    // is still cut first, so a reason that names a task adds no id.
+    expect(headed("Task 2 的接口先改）")).toEqual([]);
+    expect(headed("Task 1（理由见 Task 3）")).toEqual([1]);
+  });
+
   it("reads a dependency cycle out", () => {
     const blocks = TaskBlocks.parse(PLAN);
     expect(blocks.cycles()).toEqual([[1, 2]]);

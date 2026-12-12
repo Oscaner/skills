@@ -231,8 +231,10 @@ const PRESENCE_HOMES: ReadonlySet<string> = new Set([
 /**
  * Invariant — the abstract strategy: one class, one structural judgment. Subclasses
  * implement `evaluate(ctx)` and read all judgment data from the declared registries plus
- * the parse face carried by the context; the one collaborator a strategy may be handed at
- * construction is the placeholder-form set it exempts.
+ * the parse face carried by the context. The base class's ONE injection is the placeholder-form
+ * set it exempts; a subclass that needs a reader of its own declares it the same way
+ * (`SingleCreateInvariant#admits`) and for the same one reason — a synthetic fixture must run
+ * the same judgment with one value varied.
  */
 export abstract class Invariant {
   /** The declared placeholder forms this strategy exempts — the exemption's ONE read face.
@@ -244,8 +246,9 @@ export abstract class Invariant {
   /** The invariant's name — the finding attribution label, verbatim the rule id. */
   abstract readonly name: string;
 
-  /** A strategy is declared by its row alone: the only inert fact it may be handed is the
-   *  placeholder-form set it exempts. */
+  /** A strategy is declared by its row alone: the base class's one inert fact is the
+   *  placeholder-form set it exempts. A subclass declares its own reader where it has one
+   *  (`SingleCreateInvariant#admits`), never a second judgment datum. */
   constructor(placeholderForms: readonly PlaceholderFormRow[] = PLACEHOLDER_FORMS) {
     this.#placeholderForms = placeholderForms;
   }

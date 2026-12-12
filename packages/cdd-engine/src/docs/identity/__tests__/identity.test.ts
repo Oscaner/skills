@@ -267,11 +267,16 @@ describe("the retired face surface", () => {
     });
   }
 
-  it("carries no member-form `gaps` of the retired prose face", () => {
+  it("carries no member-form `gaps` of the retired prose face or face table", () => {
     // The BARE word stays alive in prose (`completion.ts`'s "DIFFERENT gaps", `invariants.ts`'s
-    // "face gaps"), so this arm reads the member shape only: the static call and the private
-    // member the walk carried.
-    expect(new Scan().filesMatching(/(?:ProseFace\.gaps|#gaps)(?![A-Za-z0-9_$])/)).toEqual([]);
+    // "face gaps"), so this arm reads the member shape with its owner named: the two static
+    // `gaps` collectors the retirement took, one per class. The private-member spelling is
+    // deliberately NOT read — no member of that spelling ever stood on this tree (a log search
+    // for it answers only the deletion commit), so reading it would ban a name rather than
+    // guard a retired shape, and would fire on the first unrelated private member to take it.
+    expect(new Scan().filesMatching(/(?:ProseFace\.gaps|FaceMap\.gaps)(?![A-Za-z0-9_$])/)).toEqual(
+      [],
+    );
   });
 });
 

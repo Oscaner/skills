@@ -30,12 +30,12 @@
 // Module-level exports are the types and the class — zero behaviour-carrying bare functions.
 
 import type { RepoPath } from "../../env/paths/root.ts";
+import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { MarkdownTree } from "../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../grammar/task-blocks.ts";
 import { DocSyntaxError, docTypeParsers, type ParsedDoc } from "../identity/doc-parse.ts";
 import { Projector } from "../identity/project.ts";
 import { declaredRegistries } from "../identity/registry.ts";
-import { RowSource, type Translator } from "../identity/translate.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../identity/types.ts";
 import type { DocumentIndex, DocumentWorld } from "./closure.ts";
 import { DocumentIndex as Index } from "./closure.ts";
@@ -106,13 +106,10 @@ export interface DocRuleBinding {
 }
 
 /** The coordinator's construction facts: the rule table it judges through (the injection
- *  seam), the recognition table its row source canonicalizes with, and the document world
- *  every text read goes through. */
+ *  seam) and the document world every text read goes through. */
 export interface JudgeOptions {
   /** The rule table — `RULE_REGISTRY` in production, a small declared set in a test. */
   readonly registry?: readonly RuleDeclaration[];
-  /** The canonicalize seam — the word table's locale rows in production. */
-  readonly translator: Translator;
   /** The document world — `env/workspace` behind the injected read faces. */
   readonly world: DocumentWorld;
 }
@@ -132,8 +129,6 @@ export class Judge {
   readonly #registry: readonly RuleDeclaration[];
   /** The projection carrier — the derived parse / skeleton faces the judgment reads. */
   readonly #projector = new Projector(declaredRegistries);
-  /** The canonicalize seam of every judgment over this instance. */
-  readonly #translator: Translator;
   /** The document world every text read goes through. */
   readonly #world: DocumentWorld;
   /** The document index over that world — one construction per instance, so the slug and
@@ -143,7 +138,6 @@ export class Judge {
   constructor(opts: JudgeOptions) {
     this.#registry = opts.registry ?? RULE_REGISTRY;
     this.#strategies = Judge.policy(this.#registry);
-    this.#translator = opts.translator;
     this.#world = opts.world;
     this.#index = new Index(opts.world.documents(), opts.world.complete());
   }
@@ -194,13 +188,13 @@ export class Judge {
   }
 
   /** The assembled judgment context — the shared split / parse / project seam of both entries
-   *  (one context construction, one canonicalize pass). It is public because the reference
+   *  (one context construction, one front-matter split). It is public because the reference
    *  lint reads the SAME context the judgment just built: one parse, two faces. */
   contextOf(input: JudgeInput): JudgeContext {
-    // The row source resolves the raw front-matter head, then canonicalizes the body ONCE:
-    // the line face, the tree face and the parse face all read the same normalized bytes.
-    const { head, text } = new RowSource(this.#translator).read(input.content);
-    const tree = MarkdownTree.parse(text);
+    // One front-matter split: the head is read raw (front matter is data, never body prose)
+    // and the body is the tree parse's input — no recognition pass sits between them.
+    const { head, body } = frontmatterOf(input.content);
+    const tree = MarkdownTree.parse(body);
     // The selector face reads blocks as STRUCTURE for every document type: the reserved set
     // is the plan's grammar, and the plan's own parse below is where it is asserted — so a
     // charter or spec carrying a task-shaped appendix is judged, never refused.
@@ -218,8 +212,6 @@ export class Judge {
       ...(input.phaseId === undefined ? {} : { phaseId: input.phaseId }),
       tree,
       selector: new SelectorEngine(tree, blocks),
-      text,
-      translator: this.#translator,
       world: this.#world,
       index: this.#index,
       ...(input.taskLayers === undefined ? {} : { taskLayers: input.taskLayers }),

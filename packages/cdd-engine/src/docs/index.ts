@@ -22,8 +22,8 @@
 // Four segments are in place: `grammar/` (the markdown tree, the body projection, the
 // lineage read, the front matter and the task-block grammar, all pure text reads) ·
 // `identity/` (the four document types and their declared registries, the location
-// vocabulary, the six derived projections,
-// the four parse faces, the recognition layer and the `SKILL.md` anatomy contract) ·
+// vocabulary, the six derived projections, the four parse faces and the `SKILL.md`
+// anatomy contract) ·
 // `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
 // table and the strategy family it points at, the coordinator, the locator engine, the WARN
@@ -52,7 +52,6 @@ import type { DeclaredTypeMiss } from "./identity/declared-type.ts";
 import { declaredTypeOf } from "./identity/declared-type.ts";
 import { Projector } from "./identity/project.ts";
 import { declaredRegistries } from "./identity/registry.ts";
-import { type LocalizedWord, Translator } from "./identity/translate.ts";
 import { DOC_TYPE_VALUES, type DocType, type ElementRegistry } from "./identity/types.ts";
 import { ClosedDocument, type DocumentWorld } from "./judging/closure.ts";
 import {
@@ -122,24 +121,14 @@ export {
   Projector,
 } from "./identity/project.ts";
 export {
-  DOC_FACES,
   declaredRegistries,
-  FaceMap,
   isLegalSlug,
   SLUG_VALUE_PATTERN,
 } from "./identity/registry.ts";
 export { SKILL_ANATOMY } from "./identity/skill-anatomy.ts";
 export {
-  type CanonicalDocument,
-  type LocalizedWord,
-  RowSource,
-  Translator,
-} from "./identity/translate.ts";
-export {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
-  type DocFace,
-  type DocFaceEntry,
   type DocType,
   type ElementLocation,
   type ElementRegistry,
@@ -222,7 +211,6 @@ export {
   type LedgerRule,
   LedgerRuleBase,
   LedgerTaskSetRule,
-  type ProseLine,
 } from "./judging/invariants.ts";
 export {
   type DocRuleBinding,
@@ -363,10 +351,6 @@ export interface DocumentsOptions {
    *  finding instead of reading the empty set as a clean repository. The composition root
    *  injects the real one (`env/` behind this port). */
   readonly world?: DocumentWorld;
-  /** The recognition rows the row source canonicalizes with — the word table's locale rows
-   *  in production. Absent → no alias is recognized, which is the identity for an
-   *  English-primary document. */
-  readonly localeRows?: readonly LocalizedWord[];
 }
 
 /**
@@ -403,7 +387,6 @@ export class Documents {
       textWriter: opts.textWriter,
     });
     this.#judge = new Judge({
-      translator: new Translator(opts.localeRows ?? []),
       world: this.#world,
     });
     this.#closed = new ClosedDocument({

@@ -37,6 +37,7 @@ import {
   DecisionAddressUniqueInvariant,
   DecisionIdUniqueInvariant,
   DecisionIndexRowShapeInvariant,
+  DeclaredSectionInvariant,
   DependencyCellGrammarInvariant,
   DependsOnCycleInvariant,
   DomainInvariant,
@@ -44,10 +45,8 @@ import {
   HollowInvariant,
   LedgerLayeringRule,
   LedgerTaskSetRule,
-  LineCoordinateInvariant,
   LinkShapeInvariant,
   ListMarkerInvariant,
-  LiveArithmeticInvariant,
   PhaseDesignSpecIsPhaseSpecInvariant,
   PhaseIdUniqueInvariant,
   PhaseInventoryRowShapeInvariant,
@@ -119,6 +118,15 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new PresenceInvariant(),
+  },
+  {
+    scope: "doc",
+    id: "declared-section",
+    docTypes: "all",
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new DeclaredSectionInvariant(),
   },
   {
     scope: "doc",
@@ -419,26 +427,8 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     skipWhenClosed: false,
     create: () => new PhaseDesignSpecIsPhaseSpecInvariant(),
   },
-  // The shape gate — the rows below. A description of the tree as it stands is prose, not a
-  // shape violation; these three are the shapes.
-  {
-    scope: "doc",
-    id: "line-coordinate",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: true,
-    create: () => new LineCoordinateInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "live-arithmetic",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: true,
-    create: () => new LiveArithmeticInvariant(),
-  },
+  // The shape gate — the row below. A description of the tree as it stands is prose, not a
+  // shape violation; this one is the shape.
   {
     scope: "doc",
     id: "change-history-date-shape",

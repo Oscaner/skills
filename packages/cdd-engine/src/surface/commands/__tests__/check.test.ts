@@ -634,15 +634,39 @@ describe("the check command's output face", () => {
   });
 
   it("states every exempted row as a yield, and never as a pass", () => {
-    const rows = [rowOf("line-coordinate")];
+    const rows = [rowOf("change-history-date-shape")];
     const { cli, out } = surfaceOf(rows);
     const code = cli.report({ kind: "check", value: judged({ closed: true }) }, "check");
     expect(code).toBe(0);
-    expect(out.join("")).toContain(`line-coordinate: ${WORDS.checked.skipped["closed-document"]}`);
+    expect(out.join("")).toContain(
+      `change-history-date-shape: ${WORDS.checked.skipped["closed-document"]}`,
+    );
     // The same judgment the gate reads, over the same two document facts.
     expect(skipReasonOf(rows[0] as RuleDeclaration, { closed: true, layersAvailable: true })).toBe(
       "closed-document",
     );
+    // The neighbour: a row on an OPEN document yields nothing — it is judged, so it leaves no
+    // yield line at all. This pair is the whole of what a synthetic row can prove.
+    const open = surfaceOf(rows);
+    expect(open.cli.report({ kind: "check", value: judged({ closed: false }) }, "check")).toBe(0);
+    expect(open.out.join("")).not.toContain(WORDS.checked.skipped["closed-document"]);
+    expect(
+      skipReasonOf(rows[0] as RuleDeclaration, { closed: false, layersAvailable: true }),
+    ).toBeNull();
+  });
+
+  it("keeps no declared row for either retired shape rule", () => {
+    // The read is over the SHIPPED table, never over the injected rows above: `surfaceOf`
+    // replaces the rule set, so a synthetic row can say nothing about the registry. The ids
+    // are assembled from their parts, so this file is not itself a carrier of either one.
+    const ids = new Set(RULE_REGISTRY.map((row) => row.id));
+    for (const retired of [
+      ["line", "coordinate"],
+      ["live", "arithmetic"],
+    ]) {
+      const id = retired.join("-");
+      expect(ids.has(id), `the rule table still declares ${id}`).toBe(false);
+    }
   });
 
   it("prints the plan face's graph issues, and refuses on them", () => {

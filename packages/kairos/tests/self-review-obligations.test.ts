@@ -68,7 +68,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
-import { DOC_TYPE_VALUES } from "../../cdd-engine/src/docs/identity/types.ts";
+import { DOC_TYPE_VALUES, type DocType } from "../../cdd-engine/src/docs/identity/types.ts";
 import { SEVERITY_RUBRIC } from "../../cdd-engine/src/docs/judging/criteria.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
@@ -266,6 +266,45 @@ const lensWordsOf = (text: string): readonly string[] => {
     if (words.length > 0) break;
   }
   return words;
+};
+
+/** The heading a branch file's coordinate-tier table opens with — the tier's own home, one per
+ *  type, and the same heading in every branch file so a reader finds it where it expects to. */
+const TIER_SECTION = "## Coordinate tier";
+
+/** One target type's tier row keys, in declaration order — one key is one criterion row. The arm
+ *  reads the key column and the table's presence, never a sentence: a reworded row stays green
+ *  and a deleted one is red. `single-spec` has no entry of its own — both spec types are one
+ *  review kind, so its table carries the `phase-spec` keys and points at that file's wording. */
+const TIER_ROW_KEYS: Readonly<Record<Exclude<DocType, "single-spec">, readonly string[]>> = {
+  plan: [
+    "coordinate-tier",
+    "existence-by-verb",
+    "create-row-range",
+    "symbol-absent",
+    "range-drift",
+  ],
+  "phase-spec": ["coordinate-tier", "symbol-absent", "range-drift"],
+  charter: ["coordinate-tier", "symbol-absent", "range-drift"],
+};
+
+/** The first-column keys of the table under `TIER_SECTION`, in declaration order, and nothing
+ *  from the prose around it — a table that left the section, or lost a row, reads as a shorter
+ *  set rather than as a pass. */
+const tierRowKeysOf = (text: string): readonly string[] => {
+  const start = text.indexOf(TIER_SECTION);
+  if (start === -1) return [];
+  const keys: string[] = [];
+  for (const line of text.slice(start).split("\n").slice(1)) {
+    const row = /^\| `([a-z][a-z-]*)` \|/.exec(line);
+    if (row !== null) {
+      keys.push(row[1] ?? "");
+      continue;
+    }
+    if (line.startsWith("|") || line.trim().length === 0) continue;
+    if (keys.length > 0) break;
+  }
+  return keys;
 };
 
 /** The branch-owned lens words an entry text takes up in its own words — a backticked token is
@@ -814,6 +853,21 @@ describe("P53 — every document type ships its branch file, and the reading nod
       expect(opening, `branches/${type}.md does not declare the type it serves`).toContain(
         `serves the target type \`${type}\``,
       );
+    }
+  });
+
+  it("each branch file carries this type's coordinate tier as a table of named rows", () => {
+    // The tier is this type's criteria for coordinates, and its shape is one table with one row
+    // per criterion: the arm reads the table's presence and its key column, never the wording.
+    // `single-spec` borrows the `phase-spec` keys — both types are one review kind, and that
+    // file keeps the wording, so a copy here would be the second home it forbids.
+    for (const type of DOC_TYPE_VALUES) {
+      const text = files.get(`${type}.md`) ?? "";
+      expect(text, `branches/${type}.md carries no coordinate-tier table`).toContain(TIER_SECTION);
+      const expected = type === "single-spec" ? TIER_ROW_KEYS["phase-spec"] : TIER_ROW_KEYS[type];
+      expect(tierRowKeysOf(text), `branches/${type}.md coordinate-tier row keys`).toEqual([
+        ...expected,
+      ]);
     }
   });
 });

@@ -1916,9 +1916,9 @@ describe("the `Files` label declaration", () => {
     expect(singleCreateOf(bytes)).toEqual([]);
   });
   it("reads a colon that closes a prose clause as prose, never as a misspelled label", () => {
-    // A stated label is ONE word of letters — the unit both faces compare. A clause of prose
-    // closed by a colon, or a spelling carrying markdown emphasis, states none; the row keeps
-    // the claim its last real label declared, and nothing is reported.
+    // A stated label is a RUN of words — the unit both faces compare. A clause of prose closed by
+    // a colon, or a spelling carrying punctuation or markdown emphasis, is not one: it states
+    // none, the row keeps the claim its last real label declared, and nothing is reported.
     for (const row of [
       "- Modify: `a.ts`；以及那条判「非 plan 文档的臂：`b.ts`",
       "- Modify: `a.ts`；改完再验**：`b.ts`",

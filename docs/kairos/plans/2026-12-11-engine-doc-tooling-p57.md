@@ -349,6 +349,50 @@ none
 #### DependsOn
 6
 
+### Task 8: 骨架单语 —— 退役 locale 路径与词表别名
+
+#### Objective
+骨架与它的词表只有一种语言：英文。系统不提供任何 locale 的识别或渲染路径 —— 这是本相位第四条不变式（词表进声明面）的语言面：词表搬家是为了**一个家**，不是为了语言。
+
+要退役的是一条**尽头没有读者的链**，四处各自都能证明自己无读者：`docs/index.ts#DocumentsOptions#localeRows` 在生产路径上永不上传（`?? []`）；`docs/identity/translate.ts#Translator#canonicalize` 因此没有一行可换，`RowSource` 的整篇归一化是空转；`Translator#localize` 零调用点；它的产物 `docs/judging/invariants.ts#JudgeContext#text` 自 §1.2 删掉行走面之后已无读者。同一裁定也撤掉本相位刚落的五行语言别名（`硬` · `已满足` · `新建` · `创建` · `修改`）：它们不是"同一 claim 的英文拼写"（那是 `add` · `modified` · `Other`），而是另一种语言的写法，按本裁定应被拒。
+
+#### Files
+- Delete: `packages/cdd-engine/src/docs/identity/translate.ts`
+- Modify: `packages/cdd-engine/src/docs/judging/judge.ts` —— `RowSource` 的用法退化为拆 front matter；`text` 字段的传参删掉
+- Modify: `packages/cdd-engine/src/docs/judging/invariants.ts` —— 删 `JudgeContext#text`；`DependencyClauses` 的声明行读法去掉别名归一
+- Modify: `packages/cdd-engine/src/docs/identity/registry.ts` —— `DependencyWordRow` 的 `aliases` 列退役；五行语言别名删掉；label 声明行只留英文成员
+- Modify: `packages/cdd-engine/src/docs/index.ts` —— 删 `Translator` · `LocalizedWord` · `RowSource` · `localeRows` 的导出与入参
+- Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` —— 删 translator 一族断言，补零读
+- Modify: `packages/cdd-engine/src/docs/judging/__tests__/judging.test.ts` —— `创建:` / `修改:` 反转为词表外 finding
+- Modify: `AGENTS.md` —— 语言纪律补一句骨架单语
+
+#### Consumes
+- 规格 §3.2（一个家 · 骨架单语）· §3.3（英文闭集成员）· §3.4（同组声明行不带语言维度）· §Constraints（骨架单语那条约束）
+- 裁定来源：W5 期间的两次口头裁定（骨架按英文主语言判 · 整删 `Translator`）
+
+#### Produces
+- 一个不含 `Translator` · `LocalizedWord` · `localeRows` · `canonicalize` · `JudgeContext#text` 的 docs 面
+- 一组只含英文成员的判据词表声明行
+- `AGENTS.md` 的一句语言纪律
+
+#### Steps
+- 删 `translate.ts` 整类；`RowSource` 退化为拆 front matter，`Judge` 的 `#translator` 入参删掉 — checkable: `rg -n 'Translator|LocalizedWord|localeRows|canonicalize' packages/cdd-engine/src` 无输出（exit 1），且 `pnpm exec tsc --noEmit -p packages/cdd-engine` exit 0
+- 删 `JudgeContext#text` 与它的构造 — checkable: `rg -n 'readonly text' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）
+- 删 `DependencyWordRow#aliases` 与五行语言别名；label 声明行只留 `create` · `modify` · `test` · `delete` · `other` · `add` · `modified` — checkable: `rg -n '硬|已满足|新建|创建|修改' packages/cdd-engine/src/docs/identity/registry.ts` 无输出（exit 1）
+- `创建:` / `修改:` 的夹具反转为词表外 finding；`Add:` / `Other:` / `修改: ` 三条英文与既有行的期望保持 — checkable: 三条夹具各自的期望成立
+- `AGENTS.md` 的语言纪律补一句：引擎与技能层的骨架词只有英文，无 locale 路径 — checkable: `rg -n 'skeleton.*English-only|single-language' AGENTS.md` 有输出
+- 全门 — checkable: `pnpm run validate` exit 0 且 `pnpm run emit:check` 报 fresh
+
+#### Acceptance
+- `rg -n 'Translator|LocalizedWord|localeRows|canonicalize' packages/cdd-engine/src` 无输出（exit 1）—— 四名字在引擎源码零残留
+- `JudgeContext#text` 零读取；`docs/` 对 `surface/` 的 import 仍零命中
+- `硬：…` 是一条 finding；`创建: x` / `修改: x` 是词表外 finding；`Add: x` 仍 `verb: other` / `claim: create`；`Other: x` 仍零 finding；两条 `Create:` 仍拒
+- `packages/kairos/skills/**` 下零 `.zh-CN.md`；README 家族三份与架构图的 zh-CN 源与产物不动
+- `pnpm run validate` exit 0；`pnpm run emit:check` 报 fresh
+
+#### DependsOn
+7
+
 ## Change history
 
 | Version | date | summary | author |
@@ -364,3 +408,4 @@ none
 | v0.9 | 2026-12-11 | 计划评审轮 8 的三条 findings 全数落定（2 blocker · 1 warn，无 rejected）：Task 2 把那条判「非 plan 文档的任务形附录由普通行判」的臂点进 `Files` 与步骤，本波只摘掉它注入的那半（`rowOf("line-coordinate")` 取的是本波要删的行），Task 3 在 `declared-section` 落成后改指过去，两处都写明删掉整条臂或在 Task 3 不补回都不是绿路 · Task 3 把「已声明」恢复成规格 §2.1 的析取（这个 heading 被一个已声明位置接受、或它的某个祖先被接受），谓词自己答这个析取、一个 heading 一次调用，补上 §2.2 那条「已声明 `## ` 之下的 `### ` heading 沉默」的邻居臂，并撤回 v0.8 里「phase-spec 在 `## Constraints` 之下没有 heading 位置」与「`### Foo` 落在那里仍是一条」两句（`## Constraints` 是那个类型自己声明的 `## ` 位置，祖先认领它） · Task 5 的 claim 列改成一行拼写 `other` 认领 `none`（`Other` 经小写归一落到它，第二行永远查不到），`none` 那格写 `["other"]`，`Other` 那一行的变异换成删掉 `other` 那一行 | perch-orchestrator（docs-fix 轮 8） |
 | v0.10 | 2026-12-11 | 计划评审轮 9 的四条 findings：三条落定、一条被驳（2 blocker · 2 warn，1 rejected）。Task 5 把 claim 列的成员表记录从 `Record<FileClaim, …>` 六格改成 `Record<Exclude<FileClaim, { kind: "outside" }>, …>` 五格 —— `outside` 是带比较词的标签变体而不是第六个字面成员，变体留在键域里整份记录就是 TS2344，它的答案（含那个比较词）由 `Foo: x` 的夹具证明，第五个变异随之改成「删掉变体 → `#claimOf` 的回值不再是 `FileClaim`」，`Produces` 与步骤 3 同批写出变体形 · Task 3 把 plan 夹具的 `## Constraints` 之下那条读降为邻居臂（`Constraint delta sub-heading` 自己就接受它，只读 heading 自身的实现同样沉默），析取那一半改由 phase-spec 夹具上 `## Design` 之下的 `### Foo` 隔离，两半各有一读 · Task 7 把 `claim-shapes.test.ts` 的映射散文从一处改成两处（`RULE_IDS_BY_SHAPE` 上方注释 + 模块头 arm 清单的 `mapping` 那一句），步骤与验收同批给出 `pin. → one` 的零读 · Task 3 的第一条 blocker（`declared-section` 只读 `walk: "heading"` 会让每份 plan 的七个 `####` 字段各报一条、语料 21–63 条）被驳：本计划的「已声明」是含祖先链的析取，语料九份 plan 与四份 phase-spec 在该读法下都是零候选，`CLEAN.plan` 的七个字段由 `### Task 1:` 认领 | 编排者（docs-fix 轮 9） |
 | v0.11 | 2026-12-11 | 计划评审轮 10 的四条 findings 全数落定（4 warn，无 blocker，无 rejected）：Task 5 把 §3.2 的两样判定字面词按符号写进写面与步骤 —— 公开的 `DependencyClauses.CLASSES` 删掉、私有 `#headOf` 的两个 head 字面换成声明行的读法（`#headOf` 仍私有、`DependencyClause.kind` 不动），各给一条退役读（`static readonly CLASSES` · 引号形的 `"hard"` / `"satisfied"` · `head === "‖"` 与 `/\^depends-on`），并补一条本地化 head 的夹具（答 `depends-on` 并带出它的目标），夹具清单因此是八条 · Task 6 给 `#isPlaceholder` 的另两支各自一条零读（`rg -nF '^<[^>]+>$'` 与 `rg -nF '^:::fill'`，都落在带 `^` 锚的测试行上而不是散文里的裸词）加一条改声明的臂（删掉链接目标那一行的占位形 → 同一个 `<foo>` 值从豁免变一条 finding）· Task 7 的映射读从 `pin. → one\|narrative. → one`（只命中模块头那一句）换成退役 id 在这个文件里的整份零读 `rg -n 'line-coordinate' packages/kairos/tests/claim-shapes.test.ts`，三处（注释与两个表项）一起归零 · Task 4 把 `ctx.tree` 那个括号改对（`JudgeContext#tree` 是 `MarkdownTree`；`TaskBlock[]` 是 `PlanParsed#taskBlocks`、由 `Invariant#tasks` 读出），与同一任务 `Acceptance` 的说法一致 | 编排者（docs-fix 轮 10） |
+| v0.12 | 2026-12-11 | **追加 T8（层 8，`DependsOn: 7`）**：W5 实现期间的两条口头裁定把「骨架单语」登记为本相位第六面 —— 骨架与它的词表只有英文、系统不提供 locale 路径。要退役的是一条尽头没有读者的链：`localeRows` 生产永不上传 · `canonicalize` 无行可换 · `localize` 零调用点 · `JudgeContext#text` 自 W2 删掉行走面后无读者；同时撤掉 W5 落的五行语言别名，`创建:` / `修改:` 反转为词表外 finding。规格回填为 `v0.14`，charter 为 `v6.13`。 | 编排者（cdd-dev） |

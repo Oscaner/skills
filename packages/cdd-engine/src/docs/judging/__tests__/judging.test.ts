@@ -1226,6 +1226,17 @@ describe("the DependsOn surface has one reader — the grammar's", () => {
     expect(TaskGraph.parse(wrapped).validate()).toEqual([]);
     expect(crosslinkOf(wrapped)).toEqual([]);
   });
+
+  it("keeps that plan legal when the reason's tail line OPENS with a number", () => {
+    // The same declaration, with the reason's tail line beginning with the number it mentions.
+    // Judging a value line by its OPENING token rather than by its whole value reads
+    // `2 的接口先改）` as a second value line, answers `[1, 2]`, and the graph refuses the plan
+    // for the self-loop — the same defect one notch narrower, on the same legal document.
+    const folded = planWith("1（理由：等 3 落地，\n2 的接口先改）");
+    expect(TaskBlocks.parse(folded).dependsOn(2)).toEqual([1]);
+    expect(TaskGraph.parse(folded).validate()).toEqual([]);
+    expect(crosslinkOf(folded)).toEqual([]);
+  });
 });
 
 // ---------------------------------------------------------------------------

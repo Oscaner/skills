@@ -405,7 +405,9 @@ describe("task blocks", () => {
     // value line's prose: the continuation is not a `DependsOn id` value line, so no number it
     // mentions may become an edge. Reading it as one would take an id the reason only mentions
     // — here the block's own (`2`) — as a declared dependency, and the graph would then refuse
-    // a legal plan for a self-loop. The neighbour arm keeps the widening this task delivers.
+    // a legal plan for a self-loop. The judgment is the whole line's value, not its opening
+    // token: the continuation below OPENS with the number, which is exactly the shape an
+    // opening-token test lets through. The neighbour arm keeps the widening this task delivers.
     const wrapped = TaskBlocks.parse(
       [
         "### Task 2: two",
@@ -418,6 +420,24 @@ describe("task blocks", () => {
       ].join("\n"),
     );
     expect(wrapped.dependsOn(2)).toEqual([1]);
+    const numericContinuation = TaskBlocks.parse(
+      [
+        "### Task 2: two",
+        "",
+        "#### DependsOn",
+        "",
+        "1（理由：等 3 落地，",
+        "2 的接口先改）",
+        "",
+      ].join("\n"),
+    );
+    expect(numericContinuation.dependsOn(2)).toEqual([1]);
+    // The same class spelled on ONE line: a value that is not an id list is prose, and its
+    // leading id is not an edge either.
+    const mixed = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "3 的接口未定", ""].join("\n"),
+    );
+    expect(mixed.dependsOn(2)).toEqual([]);
     const twoValueLines = TaskBlocks.parse(
       ["### Task 2: two", "", "#### DependsOn", "", "1", "", "99", ""].join("\n"),
     );

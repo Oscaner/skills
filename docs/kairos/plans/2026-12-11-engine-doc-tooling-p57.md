@@ -249,15 +249,15 @@ none
 ### Task 6: placeholder 的豁免来源换成声明
 
 #### Objective
-`Invariant#isPlaceholder` 用四个字面串关掉九个面（空值 · `Pending` / `[Pending]` · `<…>` 链接占位 · `:::fill`）。交付后它的判定依据是声明，不是字面词：链接目标与 slug 值读同一份声明，front-matter 槽那一支的豁免得由调用点的槽分类（`docs/identity/project.ts#Projector#skeleton`，本身从声明格算出来）放行，本方法自己不读槽分类。
+`Invariant#isPlaceholder` 用四个字面串关掉九个面（空值 · `Pending` / `[Pending]` · `<…>` 链接占位 · `:::fill`）。交付后它的判定依据是声明，不是字面词：链接目标与 slug 值读同一份声明（三条占位形行：`<…>` · `Pending` / `[Pending]` · `:::fill` 前缀），front-matter 槽那一支的豁免得由调用点的槽分类（`docs/identity/project.ts#Projector#skeleton`，本身从声明格算出来）放行，本方法自己不读槽分类。
 
 两条边界必须写死：**空值恒豁免** —— 它不是一个词，是缺席；"缺"归 `presence`，不归词表，所以它不在声明面上占一行。**表格格的占位形留在各 cell 自己的 `valuePattern` 里**（已经声明过、不改）：`DomainInvariant` 的表格支从不读 `isPlaceholder`，`Dependency cell` 的 `^.+$` 就是"空即缺陷"的守卫 —— 空掉会同时滑过值域与格子文法两半。
 
-**签名不动，doc-type 的差异落在调用点。** 声明行按「链接目标 · slug 值」两类登记，不带 doc-type 键；`Invariant#isPlaceholder` 保持 `(target: string)`，它的调用点零改动。§3.4 的「按 doc-type 登记」因此落在既有的一处：front-matter 那一支的豁免条件由调用点的 `DomainInvariant#skeletonFills(ctx, anchor)` 判，而 `ctx.skeleton` 本身就是按 doc-type 投出来的 `Projector#skeleton` 面 —— 一个 doc-type 需要的不同占位形落在它的槽分类上，不从 `#isPlaceholder` 的签名里过。槽分类不是这个方法的输入：它只答「这个值是不是占位形」，doc-type 的差异由上游那个布尔定。
+**签名不动，doc-type 的差异落在调用点。** 声明行按**占位形**三条登记（`<…>` 链接占位 · `Pending` / `[Pending]` · `:::fill` 前缀），不带 doc-type 键 —— 行的是形，不是面；`Invariant#isPlaceholder` 保持 `(target: string)`，它的调用点零改动，三个面（链接目标 · slug 值 · front-matter 槽的填充值）读同一组声明行。**第三行是今天那第三支的家**：`:::fill <slot>` 写在链接目标或 slug 值上今天豁免、交付后仍豁免（`Pending` / `[Pending]` 同理），所以这一波没有一行行为变化要判 —— 反过来，若把这一支退役而不加行，两个读面上的豁免会静默消失，而计划、规格与验收都没有一行判它。§3.4 的「按 doc-type 登记」因此落在既有的一处：front-matter 那一支的豁免条件由调用点的 `DomainInvariant#skeletonFills(ctx, anchor)` 判，而 `ctx.skeleton` 本身就是按 doc-type 投出来的 `Projector#skeleton` 面 —— 一个 doc-type 需要的不同占位形落在它的槽分类上，不从 `#isPlaceholder` 的签名里过。槽分类不是这个方法的输入：它只答「这个值是不是占位形」，doc-type 的差异由上游那个布尔定。
 
 #### Files
 - Modify: `packages/cdd-engine/src/docs/judging/invariants.ts` —— `Invariant#isPlaceholder` 的判定依据换成声明（签名不变，调用点零改动）
-- Modify: `packages/cdd-engine/src/docs/identity/registry.ts` —— 链接目标与 slug 值的占位形声明（front-matter 槽已由 `skeleton` 声明）
+- Modify: `packages/cdd-engine/src/docs/identity/registry.ts` —— 三条占位形声明行（`<…>` 链接占位 · `Pending` / `[Pending]` · `:::fill` 前缀），与 `declaredRegistries` 并列；front-matter 槽的槽分类已由 `skeleton` 声明
 - Modify: `packages/cdd-engine/src/docs/judging/__tests__/judging.test.ts` —— 三条夹具
 - Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` —— 槽分类的读法
 
@@ -266,12 +266,12 @@ none
 
 #### Produces
 - `packages/cdd-engine/src/docs/judging/invariants.ts#Invariant#isPlaceholder`（读声明）
-- 链接目标与 slug 值的占位形声明行
+- 三条占位形声明行（`<…>` 链接占位 · `Pending` / `[Pending]` · `:::fill` 前缀），`#isPlaceholder` 的三个面读同一组
 
 #### Steps
-- `#isPlaceholder` 的其余三支改成读声明（链接目标 · slug 值），四个字面串删掉；front-matter 那一支的豁免条件仍由调用点的 `#skeletonFills` 读 `Projector#skeleton` 判 —— 本方法不读槽分类、不收 doc-type 键 — checkable: `rg -n '"Pending"|\[Pending\]' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）· `rg -nF '^<[^>]+>$' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）· `rg -nF '^:::fill' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）—— 后两条读的是那两支的字面测试本身（`:::fill` 在同一份文件的散文里还活着，所以读落在带 `^` 锚的测试行上，不是裸词上）—— 三支各有自己的零读，且 `rg -n 'isPlaceholder\([^)]*,' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）—— 每个调用点仍只传一个实参
+- `#isPlaceholder` 的其余三支各改成读自己那一行声明（`<…>` · `Pending` / `[Pending]` · `:::fill` 前缀，三个面读同一组行），四个字面串删掉；front-matter 那一支的豁免条件仍由调用点的 `#skeletonFills` 读 `Projector#skeleton` 判 —— 本方法不读槽分类、不收 doc-type 键 — checkable: `rg -n '"Pending"|\[Pending\]' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）· `rg -nF '^<[^>]+>$' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）· `rg -nF '^:::fill' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）—— 三条零读各判的是「那一支的字面测试不在」，不是「那个词已进声明面」—— 后者由步骤 3 的三条改声明臂判（三支各一条）；`:::fill` 在同一份文件的散文里还活着，所以读落在带 `^` 锚的测试行上，不是裸词上；三支各有自己的零读，且 `rg -n 'isPlaceholder\([^)]*,' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）—— 每个调用点仍只传一个实参
 - 保留空值恒豁免，并在源码注释里写明它的理由 —— checkable: 一条空 front-matter 槽的夹具 → 无 finding。这条臂的落位是**读 `#isPlaceholder` 的那几个面**（空 front-matter 槽 · 空链目标 · 空 slug 值），不是空 `Dependency cell`：那一格是格子占位形那一步的反面形状（`^.+$` 要它报），同一份「空格夹具」两处期望相反，职责按读面分
-- 三条夹具：`[Pending](<pending>)` 仍豁免 · 真值格里手写的 `Pending` 报一条 · 空值在空值豁免那一步列出的那几个面上恒豁免 — checkable: 三条各自的期望成立；再加一条**改声明**的臂（不是第四条夹具）：把链接目标那一行的占位形从声明里删掉，同一个 `<foo>` 值从豁免变成一条 finding —— 这一支的来源因此可判，不是靠「正则仍在、夹具仍绿」背书
+- 三条夹具：`[Pending](<pending>)` 仍豁免 · 真值格里手写的 `Pending` 报一条 · 空值在空值豁免那一步列出的那几个面上恒豁免 — checkable: 三条各自的期望成立；再加**三条改声明**的臂（不是第四条夹具，三支各一条）：删掉 `<…>` 那一行，同一个 `<foo>` 值从豁免变成一条 finding；删掉 `Pending` / `[Pending]` 那一行，同一个 `Pending` 链接目标从豁免变成一条 finding；删掉 `:::fill` 那一行，写在链接目标或 slug 值上的同一个 `:::fill <slot>` 值从豁免变成一条 finding —— 三支的来源因此各自可判，不是靠「正则仍在、夹具仍绿」背书
 - 格子占位形留在 `valuePattern`（不改），确认 `Dependency cell` 的 `^.+$` 仍在 —— checkable: 空 `Dependency cell` 夹具产出一条 `domain` finding（空掉仍被判）；它与空值豁免那一步的夹具是两个面，不能互相充数
 - `identity.test.ts` 读槽分类本身：`Projector#skeleton` 的 front-matter 槽格是由声明格算出来的（`home` · `refKind` · `valuePattern`），不靠一条自己的规则 —— 臂改一格声明（把一个 slug-ref 键的 `refKind` 改掉），同一键的槽类跟着变；并读 `#skeletonFills` 只认 `link` / `content` 两类，其余槽类不进豁免 — checkable: `pnpm -C packages/cdd-engine exec vitest run src/docs/identity/__tests__/identity.test.ts` exit 0；把槽类改成一个手写的字面表（不再从声明算）后，同一变异不再让槽类跟着变
 
@@ -280,7 +280,7 @@ none
 - `#isPlaceholder` 的签名仍是 `(target: string)`（调用点不传第二个实参），声明行不带 doc-type 键 —— per-doc-type 的那一半落在调用点的槽分类上，而不是这个方法的参数里
 - 槽分类有一条声明驱动的读法：改一格声明（`refKind` · `valuePattern` · `home`）后同一键的槽类跟着变，而 `#skeletonFills` 只认 `link` / `content` 两类 —— 豁免面的 doc-type 差异由声明格算出来，不由一条零散规则定
 - `rg -n '"Pending"|\[Pending\]' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）
-- `<…>` 与 `:::fill` 两支的来源是声明，不是字面测试：`rg -nF '^<[^>]+>$' packages/cdd-engine/src/docs/judging/invariants.ts` 与 `rg -nF '^:::fill' packages/cdd-engine/src/docs/judging/invariants.ts` 各自无输出（exit 1），且删掉链接目标那一行的占位形后同一个 `<foo>` 值变一条 finding
+- `<…>` · `Pending` / `[Pending]` · `:::fill` 三支各有自己的一行声明，三条零读（`rg -nF '^<[^>]+>$'` · `rg -n '"Pending"|\[Pending\]'` · `rg -nF '^:::fill'` 均落 `packages/cdd-engine/src/docs/judging/invariants.ts`）各自无输出（exit 1），而它们判的只是「那一支的字面测试不在」，不判「那个词已进声明面」；后半由三条**改声明**臂判：删掉任一行后同一个值在同一个读面上从豁免变一条 finding，`<…>` · `Pending` 链接目标 · `:::fill <slot>` 三行各一条
 - `pnpm -C packages/cdd-engine exec vitest run src/docs/judging/__tests__/judging.test.ts src/docs/identity/__tests__/identity.test.ts` exit 0
 
 #### DependsOn
@@ -308,7 +308,7 @@ none
 - Modify: `packages/kairos/tests/self-review-obligations.test.ts` —— 分档与漂移处置的断言，加在既有「每个 branch 在自己的首段声明它服务的类型」那条臂旁边（这个套件已经在读 `branches/*.md`）；臂读那张表的在场与行键集合，不读措辞，并读 `single-spec.md` 指向表的行键与 `phase-spec.md` 分档表的行键相同
 - Modify: `AGENTS.md` —— "line coordinates" 那个短语
 - Modify: `docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` —— 七行 change-history 补第四格、P56 的 Record 格去 `✔ `
-- Create: `.changeset/p57-prose-structure-boundary.md`
+- Create: `.changeset/p57-prose-structure-boundary.md` —— 正文覆盖两个包的消费面变化，并按已登记的规格 §3.2 与 charter `v6.13` 行写明 Task 8 的引擎侧消费面变化（`Translator` · `LocalizedWord` · `RowSource` · `CanonicalDocument` 四个导出与 `DocumentsOptions#localeRows` 入参退役）：那条 changeset 在第 7 波写下、第 8 波只交付它已经写的字节，不回改它
 
 #### Consumes
 - 规格 §1.3（按文档类型与动词分档 · 四个 branch · 存在性按动词 · 符号缺失与区间漂移的两条处置 · 主文件只留指针）、§Constraints（charter 两个预存红 · minor）—— §1.3 的「`spec` 一档同时管 `phase-spec` 与 `single-spec`」在本波落成两次：两条 branch 都写同一条纪律，`single-spec.md` 按它自己的「不是第二个家」把它写成指向表（行键同一组，措辞住在 `phase-spec.md`）
@@ -321,17 +321,17 @@ none
 - `AGENTS.md` 里一个不再邀请重建形门的短语
 - `packages/kairos/tests/claim-shapes.test.ts#RULE_IDS_BY_SHAPE`：`pin` / `narrative` 两项空集，以及陈述同一份映射的两处散文随表改写 —— 它上方那段 shape → 规则 id 的注释，与模块头 arm 清单的 `mapping` 那一句（三项俱空，没有一句还说某个 shape 解析到退役 id）
 - 两条套件臂：分档与漂移（`packages/kairos/tests/self-review-obligations.test.ts`）· 孪生与映射（`packages/kairos/tests/claim-shapes.test.ts`）；主文件那一半是一条读法（`SKILL.md` 零字节变化），不是一条臂
-- 一条 minor changeset；charter 的 `check --spec` 转绿
+- 一条 minor changeset，正文同时登记 Task 8 的消费面变化（四个导出的删除与 `localeRows` 入参退役）；charter 的 `check --spec` 转绿
 
 #### Steps
 - 三个 branch 各写本类型的分档（`plan.md` · `phase-spec.md` · `charter.md`），record 没有 branch 文件这一句落 `charter.md`；分档写成一张**表**，一行一条判据（列：判的事 · 本类型的档位 · 处置落在哪里），断言只读这张表的在场与行键集合 —— 与同文件 `lensWordsOf` 读 lens 表首列的读法同形：表在、行键齐即绿，删掉一行即红。**`single-spec.md` 不写第二张表**：它的「No sentence of this file is a second home」把 `spec` 一档的措辞留在 `phase-spec.md`，而两个类型共用同一档，copy 那些行就会得到一张与那边逐字相同的表，正是它自己要删的那份副本 —— 所以本文件写一张与它自己 lens 表同形的指向表：首列是同一组行键，第二列写「措辞在 `phase-spec.md`」，臂读的行键集合因此逐份可比，句子的家只有一个。措辞、句子数、"coordinate" 这个词都不读：钉一个词的臂换个措辞就误红、把别处抄来的一段散文换个写法就绿，两条都是本波要关掉的通道 — checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` exit 0，删掉任一份 branch 表里的一行后同一条臂变红（含 `single-spec.md` 的指向表），把表外的一句散文改写一遍后它仍是绿的
 - 两个 `Present tense is refused` 家族随同收窄，两个 writer 的 `narrative` bullet 一并：`branches/plan.md` · `branches/phase-spec.md` 里那句无条件的「never a prose `path:line`」与两份 writer 的 `narrative` 一并改成与 `marker sweep` 同形的有条件说法 —— 坐标从不是工作项的替代、也从不是断言，作为视线在 plan 允许、在 spec 出现即由 docs-fix 删；两份 writer 那一句在两边逐字节相同（孪生臂读的是同一句），收窄的是这条 bullet、分档不搬进它；同一步说明分档表是这句话的落地而不是废止 — checkable: 四处的家族句与同文件（两条 branch）或同族文件（两份 writer）逐句对读，不再对同一个问题给出相反答案（把任一处改回无条件的拒绝，那个分歧就重现，而分档表那一条臂仍是绿的）
 - `branches/plan.md` 写存在性按动词判（`Create:` 已在树上即 blocker，`Modify:` / `Delete:` / `Test:` 不在树上即 blocker）与 `Create:` 行上的区间不判；三个 branch 各自的 pin 面写符号不在即 blocker（与类型无关）与漂移的两条处置（本轮在改 → warn 进 carrier；本轮只读过 → 报告里一条 observation），`single-spec.md` 的同一组行指过去 —— 这几件事各是上一步那张表里的一行 — checkable: 同一条臂扩到这两件事后 exit 0，且删掉 `plan.md` 表里存在性那一行后它变红
 - 主 `SKILL.md` 零改动（它已经只是指针，分档只住在 branch 文件里）：这一半是一条读法，不是一条新臂 —— 入口的结构由 `packages/kairos/tests/skill-anatomy.test.ts` 那两条既有读法（heading 注册表 · frontmatter）把着，那个文件因此零字节变化；而"这段散文是不是抄来的分档"是内容判断，机械臂要么钉一个词（换个措辞就绿了，那条臂就成了通道）要么误红一句合法措辞；branch 那一半能上臂，是因为它有一张表可读，主文件没有 — checkable: `git diff --stat -- packages/kairos/skills/cdd-docs-review/SKILL.md packages/kairos/tests/skill-anatomy.test.ts` 为空
-- 两个 writer 的 claim-shape 三行 bullet 删掉末尾那段规则名括注（连两边括号一起去，不是只去 backtick）、**逐字节相同**；`narrative` 那一句同时按上一步收窄，两份 writer 里仍逐字节相同；分档落到 `cdd-plan` 的 `Citations` bullet 与两份 writer 的非 claim-shape 散文；同一步把陈述同一份映射的**两处**散文随表改写：`packages/kairos/tests/claim-shapes.test.ts#RULE_IDS_BY_SHAPE` 上方那段注释（它今天写着 `narrative` 解析到 `line-coordinate`）与模块头 arm 清单里 `mapping` 那一句（它今天写着 `pin` → one、`count` → none、`narrative` → one）—— 本步把 `pin` / `narrative` 两项都改成空集，两处于是都成了表已经不再说的话（表读的是集合本身、本步的 `rg` 只扫 `packages/kairos/skills`，两处都不读它）；改写后的两处说三个 shape 都解析到一个固定的集合，而那个集合对 `pin` 与 `narrative` 已是空集 — checkable: `pnpm -C packages/kairos exec vitest run tests/claim-shapes.test.ts` exit 0，`rg -n 'line-coordinate' packages/kairos/tests/claim-shapes.test.ts` 无输出（exit 1）—— 退役 id 在这个文件里三处一起归零（`RULE_IDS_BY_SHAPE` 上方那段注释，与表里的 `pin` / `narrative` 两项）；`rg -n 'pin. → one|narrative. → one' packages/kairos/tests/claim-shapes.test.ts` 只作补充读（它只命中模块头那一句，覆盖不全，因此不拿来当零读），且 `rg -n 'never a prose' packages/kairos/skills/cdd-plan/SKILL.md packages/kairos/skills/cdd-spec-writer/SKILL.md` 的两行仍是同一句
+- 两个 writer 的 claim-shape 三行 bullet 删掉末尾那段规则名括注（连两边括号一起去，不是只去 backtick）、**逐字节相同**；`narrative` 那一句同时按上一步收窄，两份 writer 里仍逐字节相同；分档落到 `cdd-plan` 的 `Citations` bullet 与两份 writer 的非 claim-shape 散文；同一步把陈述同一份映射的**两处**散文随表改写：`packages/kairos/tests/claim-shapes.test.ts#RULE_IDS_BY_SHAPE` 上方那段注释（它今天写着 `narrative` 解析到 `line-coordinate`）与模块头 arm 清单里 `mapping` 那一句（它今天写着 `pin` → one、`count` → none、`narrative` → one）—— 本步把 `pin` / `narrative` 两项都改成空集，两处于是都成了表已经不再说的话（表读的是集合本身、本步的 `rg` 只扫 `packages/kairos/skills`，两处都不读它）；改写后的两处说三个 shape 都解析到一个固定的集合，而那个集合对 `pin` 与 `narrative` 已是空集 — checkable: `pnpm -C packages/kairos exec vitest run tests/claim-shapes.test.ts` exit 0，`rg -n 'line-coordinate' packages/kairos/tests/claim-shapes.test.ts` 无输出（exit 1）—— 退役 id 在这个文件里三处一起归零（`RULE_IDS_BY_SHAPE` 上方那段注释，与表里的 `pin` / `narrative` 两项）；`rg -n 'pin. → one|narrative. → one' packages/kairos/tests/claim-shapes.test.ts` 只作补充读（它只命中模块头那一句，覆盖不全，因此不拿来当零读）—— 两份 writer 的 `narrative` 仍是同一句这一半由孪生臂读（逐字节），收窄后那一句说什么由步骤 2 的家族句对读承担；不另钉 `never a prose` 这个词：收窄后的句子可以合法地不含它，钉它就要求把那个词硬塞回去
 - `AGENTS.md` 的 "line coordinates" 短语收窄成"骨架的坐标"或删掉 — checkable: `rg -n 'line coordinates' AGENTS.md` 无输出（exit 1）
 - charter 的七行 change-history 补第四格 `author`、P56 的 Record 格写成整格链接 — checkable: `node packages/cdd-engine/src/bin.ts check --spec docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` exit 0
-- 写一条 minor changeset，覆盖两个包的消费面变化 — checkable: `pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` exit 0
+- 写一条 minor changeset，覆盖两个包的消费面变化 —— 正文按已登记的 charter `v6.13` 行与规格 §3.2 文，并点名 Task 8 删掉的四个导出与 `localeRows` 入参（登记先于实现：第 7 波写下这段正文时第 8 波还没落，措辞不依赖它的代码）；Task 8 不再动这个文件 — checkable: `pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` exit 0，且 `rg -n 'Translator|localeRows' .changeset/p57-prose-structure-boundary.md` 有输出（引擎侧消费面变化在正文里）
 - 全门 — checkable: `pnpm run validate` exit 0，且 `pnpm run emit:check` 报 fresh
 
 #### Acceptance
@@ -343,7 +343,7 @@ none
 - 两个 writer 的 claim-shape 三行逐字节相同；`pnpm -C packages/kairos exec vitest run tests/claim-shapes.test.ts` exit 0；`packages/kairos/tests/claim-shapes.test.ts#RULE_IDS_BY_SHAPE` 上方的注释与模块头 arm 清单的 `mapping` 那一句都不再说任何 shape 解析到某个规则 id（`rg -n 'line-coordinate' packages/kairos/tests/claim-shapes.test.ts` 无输出（exit 1）—— 三处一起归零：`RULE_IDS_BY_SHAPE` 上方那段注释与表里的 `pin` / `narrative` 两项；`pin. → one` 那一串只命中模块头那一句，作补充读且不拿它当覆盖；两处与表逐句对读 —— 这是一条读法，不是一条臂：注释的措辞没有可读的结构）
 - `rg -n 'line coordinates' AGENTS.md` 无输出（exit 1）
 - `check --spec docs/kairos/charters/2026-10-10-engine-doc-tooling-charter.md` exit 0 —— 父 charter 的两个预存红恢复
-- 一条 **minor** changeset（`scripts/__tests__/changeset-levels.test.ts` exit 0）
+- 一条 **minor** changeset（`scripts/__tests__/changeset-levels.test.ts` exit 0），正文里同时读到引擎侧消费面变化（`rg -n 'Translator|localeRows' .changeset/p57-prose-structure-boundary.md` 有输出）—— 四个导出的删除与一个入参的退役是消费面会读到的公告，不由级别门代为验收
 - `pnpm run validate` exit 0；`pnpm run emit:check` 报 fresh
 
 #### DependsOn
@@ -362,12 +362,12 @@ none
 - Modify: `packages/cdd-engine/src/docs/judging/invariants.ts` —— 删 `JudgeContext#text` 与 `#translator`（连同它们那两段「canonicalized BODY text」与「the SAME canonicalize seam」注释）；`DependencyClauses` 的声明行读法去掉别名归一（`#classOf` 不再读 `aliases`）；`DependencyCellGrammarInvariant` 与 `Files` label 读者两处「绝不经过 translator 的 `canonicalize`」的散文改写成退役后的理由（词表只在它自己的槽上读，没有全文识别层）
 - Modify: `packages/cdd-engine/src/docs/identity/registry.ts` —— `DependencyWordRow` 的 `aliases` 列退役；六个中文拼写删掉（`DependencyHeadRow` 上的 `依赖` 与 class / label 行上的五个）；label 声明行只留英文成员；文件头那句「translator's `canonicalize`」与 `## Change history` facet 上方那句「judge's canonicalize row-source」改口（词表只在它自己的槽上归一，没有全文识别层）
 - Modify: `packages/cdd-engine/src/docs/index.ts` —— 删 `Translator` · `LocalizedWord` · `RowSource` · `CanonicalDocument` · `localeRows` 的导出与入参（含 `localeRows` 选项上那段「the row source canonicalizes」的注释）
-- Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` —— 删 translator 一族断言（`canonicalize` / `localize` 与 `RowSource` 的几条臂），补零读；`wordTables()` 去掉 `aliases` 展平（只读 `canonical` 与 label 的 `spelling`），per-row 的两条 `aliases` 循环收成单拼写；`CLAIM_ROWS` 的 `create` / `modify` 两格改成英文闭集（`create: ["create", "add"]` · `modify: ["modify", "modified"]`）
-- Modify: `packages/cdd-engine/src/docs/judging/__tests__/judging.test.ts` —— `新建:` / `创建:` / `修改:` 反转为词表外 finding；「accepts a localized class spelling」那条 `硬` 臂反转（期望从 `[]` 变成 `["dependency-cell-grammar"]`）；「reads a localized head spelling and carries its target to the crosslink」的两条断言同样反转（`依赖 P2（…）` 是一条 `dependency-cell-grammar` finding），target 读法的邻居臂改用规范拼写 `depends-on P9（…）`
+- Modify: `packages/cdd-engine/src/docs/identity/__tests__/identity.test.ts` —— 删 translator 一族断言（`canonicalize` / `localize` 与 `RowSource` 的几条臂），补零读；**退役层在別处载体上的四处指称各有处置**（它们不是 translate 的断言，是別的臂与模块头对那个层的指称，删、改、留是三种不同的处置）：模块头 arm 清单的「the three exclusions」收成一条（留 `docs/` 对 `surface/` 的 import 零命中，T5 那两条排除臂随 `Translator` 退役）· spelling 回读臂里那句「can hand it to the translator as a `LocalizedWord`」的注释改口（只说记录的形不带 `en` 词、不带 locale 列）·「keeps the declared rows out of the translator's alias table」整条退役或改写成「声明行不是识别行」的纯结构读（它的一半断言读的是 `index.ts` 的 `localeRows` 接线，那处接线随入参一起消失）·「leaves the prose bytes of every declared spelling unchanged」整条退役（两个断言都构造 `RowSource` / `Translator`，主体已不存在）；`wordTables()` 去掉 `aliases` 展平（只读 `canonical` 与 label 的 `spelling`），per-row 的两条 `aliases` 循环收成单拼写；`CLAIM_ROWS` 的 `create` / `modify` 两格改成英文闭集（`create: ["create", "add"]` · `modify: ["modify", "modified"]`）
+- Modify: `packages/cdd-engine/src/docs/judging/__tests__/judging.test.ts` —— `新建:` / `创建:` / `修改:` 反转为词表外 finding；「accepts a localized class spelling」那条 `硬` 臂反转（期望从 `[]` 变成 `["dependency-cell-grammar"]`）；「reads a localized head spelling and carries its target to the crosslink」的两条断言同样反转（`依赖 P2（…）` 是一条 `dependency-cell-grammar` finding），target 读法的邻居臂改用规范拼写 `depends-on P9（…）`；`Translator` 的 import 与 `JudgeOptions#translator` 那条构造入参（`translator: new Translator([])`）随第 1 步的入参删除同批去掉
 - Modify: `AGENTS.md` —— 语言纪律补一句骨架单语
 
 #### Consumes
-- 规格 §3.2（一个家 · 骨架单语）· §3.3（英文闭集成员）· §3.4（同组声明行不带语言维度）· §Constraints（骨架单语那条约束）
+- 规格 §3.2（一个家 · 骨架单语 · **一行一个 canonical 词、没有别名列** —— `DependencyWordRow#aliases` 退役的出处）· §3.3（英文闭集成员）· §Constraints（骨架单语那条约束）
 - 父 charter 的 P57 Phase 行 ⑥ 与 `v6.13` 行（登记先于实现）：W5 期间的两条口头裁定 —— 骨架按英文主语言判 · `Translator` 整删 —— 已在那里登记，本任务按登记交付，而 T7 读同一行的 ①–⑤
 
 #### Produces
@@ -380,12 +380,12 @@ none
 - 删 `JudgeContext#text` 与 `#translator`，连同它们那两段注释 — checkable: `rg -n 'canonicalized BODY text' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出（exit 1）；活着的同名邻居另有一条读：`rg -n 'readonly text: string;' packages/cdd-engine/src/docs/judging/invariants.ts` 恰好命中两处 —— `DependencyClause#text`（`DependencyCellGrammarInvariant#evaluate` 的 finding 消息读它）与 `Files` 读者 `#segmentsOf` 返回值里内联的一对，两处都不动
 - 删 `DependencyWordRow#aliases` 与六个中文拼写（`依赖` 在 head 行，`硬` · `已满足` 在 class 行，`新建` · `创建` · `修改` 在 label 行）；label 声明行只留 `create` · `modify` · `test` · `delete` · `other` · `add` · `modified` — checkable: `rg -n '硬|已满足|依赖|新建|创建|修改' packages/cdd-engine/src/docs/identity/registry.ts` 无输出（exit 1）
 - `新建:` / `创建:` / `修改:` 的夹具反转为一条 `label outside the declared vocabulary` finding；`硬：…` 与 `依赖 P2（…）` 两条反转为一条 `dependency-cell-grammar` finding；`Add:` 与 `Other:` 的期望保持，`Create:` 那条规范行不动 — checkable: 这五条夹具各自的期望成立（`Add: x` 仍 `verb: other` / `claim: create`，`Other: x` 仍零 finding）
-- 退役名在散文里的载体一并改口 —— registry 与 invariants 各两处（前者文件头与 `## Change history` facet 上方，后者 `DependencyCellGrammarInvariant` 与 `Files` label 读者）：这些句子今天指着一个不再存在的层，留着就是一份沉默的旧答案；改写后的句子说词表只在它自己的槽上归一、没有全文识别层，不说「绝不经过 translator」。`judge.ts` 里 `contextOf` 旁几处随第 1 步的机制改口 — checkable: `rg -ni 'translator|canonicaliz(e|es)\b' packages/cdd-engine/src` 无输出（exit 1）—— 末字的 `\b` 是必要的：`canonicalized` 在 `grammar/task-blocks.ts#cycles` 里是另一个意思，它留着
-- `AGENTS.md` 的语言纪律补一句：引擎与技能层的骨架词只有英文，无 locale 路径 — checkable: `rg -n 'skeleton.*English-only|single-language' AGENTS.md` 有输出
+- 退役名在散文里的载体一并改口 —— registry 与 invariants 各两处（前者文件头与 `## Change history` facet 上方，后者 `DependencyCellGrammarInvariant` 与 `Files` label 读者）：这些句子今天指着一个不再存在的层，留着就是一份沉默的旧答案；改写后的句子说词表只在它自己的槽上归一、没有全文识别层，不说「绝不经过 translator」。`judge.ts` 里 `contextOf` 旁几处随第 1 步的机制改口；两个测试文件的载体同批处置（`identity.test.ts` 的四处与 `judging.test.ts` 的两处，逐处见 `Files`）—— 这一类的扫面是 `rg -n 'translator|Translator|canonicaliz(e|es)\b|LocalizedWord' packages/cdd-engine/src --glob '**/__tests__/**'`，今天 20 条（两个文件），交付后 0 条 — checkable: `rg -ni 'translator|canonicaliz(e|es)\b' packages/cdd-engine/src` 无输出（exit 1）—— 末字的 `\b` 是必要的：`canonicalized` 在 `grammar/task-blocks.ts#cycles` 里是另一个意思，它留着
+- `AGENTS.md` 的语言纪律补一句：引擎与技能层的骨架词只有英文，无 locale 路径 —— 这一句住进既有的 `**Language policy.**` 那条 bullet，不进「Structure can be mechanized; content cannot」那张清单 — checkable: 位置与在场读，不读措辞：`rg -n '^- \*\*Language policy\.\*\*' AGENTS.md` 有输出（那条 bullet 仍在），句子的落点由 `git diff -U0 -- AGENTS.md` 的单个 hunk 证明（只动这一条 bullet）；新句子的拼写不读 —— 一条措辞读换个说法就误红，与本任务步骤 5 那条扫描的纪律相反
 - 全门 — checkable: `pnpm run validate` exit 0 且 `pnpm run emit:check` 报 fresh
 
 #### Acceptance
-- `rg -nw 'Translator|LocalizedWord|RowSource|CanonicalDocument|localeRows' packages/cdd-engine/src` 无输出（exit 1），且 `rg -ni 'translator|canonicaliz(e|es)\b' packages/cdd-engine/src` 无输出（exit 1）—— 规格 §3.2 的六名齐了：前一条读覆盖其中五名，`canonicalize` 归后一条，它同时钉住 `translator` 这个散文载体（散文里没有一处还指着那个层）
+- `rg -nw 'Translator|LocalizedWord|RowSource|CanonicalDocument|localeRows' packages/cdd-engine/src` 无输出（exit 1），且 `rg -ni 'translator|canonicaliz(e|es)\b' packages/cdd-engine/src` 无输出（exit 1）—— 规格 §3.2 的六名齐了：前一条读覆盖其中五名，`canonicalize` 归后一条，它同时钉住 `translator` 这个散文载体（散文里没有一处还指着那个层）；测试面在同一个扫面里，四处臂名/注释载体与两处 import/入参载体逐处列在 `Files` 上（`--glob '**/__tests__/**'` 那一面今天 20 条）
 - `JudgeContext#text` 与 `#translator` 零读取（`rg -n 'canonicalized BODY text' packages/cdd-engine/src/docs/judging/invariants.ts` 无输出，而 `readonly text: string;` 仍恰好命中 `DependencyClause#text` 与 `#segmentsOf` 内联的那一对）；`docs/` 对 `surface/` 的 import 仍零命中
 - `硬：…` 与 `依赖 P2（…）` 各是一条 `dependency-cell-grammar` finding（head 行的 `依赖` 已退役，规范拼写 `depends-on P2（…）` 仍带出它的 target）；`新建: x` / `创建: x` / `修改: x` 是词表外 finding；`Add: x` 仍 `verb: other` / `claim: create`；`Other: x` 仍零 finding；两条 `Create:` 仍拒
 - `packages/kairos/skills/**` 下零 `.zh-CN.md`；README 家族三份与架构图的 zh-CN 源与产物不动
@@ -411,3 +411,4 @@ none
 | v0.11 | 2026-12-11 | 计划评审轮 10 的四条 findings 全数落定（4 warn，无 blocker，无 rejected）：Task 5 把 §3.2 的两样判定字面词按符号写进写面与步骤 —— 公开的 `DependencyClauses.CLASSES` 删掉、私有 `#headOf` 的两个 head 字面换成声明行的读法（`#headOf` 仍私有、`DependencyClause.kind` 不动），各给一条退役读（`static readonly CLASSES` · 引号形的 `"hard"` / `"satisfied"` · `head === "‖"` 与 `/\^depends-on`），并补一条本地化 head 的夹具（答 `depends-on` 并带出它的目标），夹具清单因此是八条 · Task 6 给 `#isPlaceholder` 的另两支各自一条零读（`rg -nF '^<[^>]+>$'` 与 `rg -nF '^:::fill'`，都落在带 `^` 锚的测试行上而不是散文里的裸词）加一条改声明的臂（删掉链接目标那一行的占位形 → 同一个 `<foo>` 值从豁免变一条 finding）· Task 7 的映射读从 `pin. → one\|narrative. → one`（只命中模块头那一句）换成退役 id 在这个文件里的整份零读 `rg -n 'line-coordinate' packages/kairos/tests/claim-shapes.test.ts`，三处（注释与两个表项）一起归零 · Task 4 把 `ctx.tree` 那个括号改对（`JudgeContext#tree` 是 `MarkdownTree`；`TaskBlock[]` 是 `PlanParsed#taskBlocks`、由 `Invariant#tasks` 读出），与同一任务 `Acceptance` 的说法一致 | 编排者（docs-fix 轮 10） |
 | v0.12 | 2026-12-11 | **追加 T8（层 8，`DependsOn: 7`）**：W5 实现期间的两条口头裁定把「骨架单语」登记为本相位第六面 —— 骨架与它的词表只有英文、系统不提供 locale 路径。要退役的是一条尽头没有读者的链：`localeRows` 生产永不上传 · `canonicalize` 无行可换 · `localize` 零调用点 · `JudgeContext#text` 自 W2 删掉行走面后无读者；同时撤掉 W5 落的五行语言别名，`创建:` / `修改:` 反转为词表外 finding。规格回填为 `v0.14`，charter 为 `v6.13`。 | 编排者（cdd-dev） |
 | v0.13 | 2026-12-11 | 计划评审轮 11 的八条 findings 全数落定（3 blocker · 5 warn，无 rejected）：T8 的 `JudgeContext#text` 零读收窄到被退役字段自己的声明（`canonicalized BODY text`），并为活着的邻居补一条「`readonly text: string;` 恰好两处」的期望（`DependencyClause#text` 与 `#segmentsOf` 内联的一对）· 六名零读补齐 `RowSource` 与 `CanonicalDocument`，`index.ts` 的删除清单同批补齐，拆分结果的类型随 `RowSource` 删除而不是改名搬进 `judge.ts` · 中文拼写从五个改成六个（补 head 行的 `依赖`），两条 `依赖` 夹具反转为词表外 clause · 步骤 4 对 `修改:` 的双写收成一句（`Add:` / `Other:` 保持、`新建:` / `创建:` / `修改:` 反转）· Constraints 的链与计数不再手打（从 `DependsOn` 读），键域例子从已退役的 `DOC_FACES` 换成 `DeclaredRegistries` · T8 的两个测试行点名 `wordTables()` 的 `aliases` 展平、`CLAIM_ROWS` 的两格与 `硬` 臂 · T8 的 `Consumes` 指向 charter 的 ⑥ 与 `v6.13` 行而不是一次无落点的口头裁定 · 整词 `canonicalize` 的零读换成散文零读（`translator` 与 `canonicaliz(e`+`es)` 的整词），并把 registry 与 invariants 各两处、`judge.ts` 与 `index.ts` 的散文载体点进 `Files` 与一条步骤 | 编排者（docs-fix 轮 11） |
+| v0.14 | 2026-12-11 | 计划评审轮 12 的六条 findings 全数落定（6 warn，无 blocker，无 rejected）：T6 的 `:::fill` 支补上它自己的声明家 —— 声明行改成三条占位形（`<…>` · `Pending` / `[Pending]` · `:::fill` 前缀），三个面读同一组，豁免面行为不变，三支各配一条改声明臂，三条零读改口成只判「那一支的字面测试不在」 · T8 的 `Files` 点名退役层在 `identity.test.ts` 与 `judging.test.ts` 的六处指称与各自处置（模块头排除清单收成一条 · 回读臂的注释改口 · 两条排除臂退役 · import 与构造入参随删除同批走），并给出 `--glob '**/__tests__/**'` 的扫面（今天 20 条） · T7 步骤 5 的 `never a prose` 措辞读删掉（孪生臂判逐字节相同、家族句对读判说什么） · T8 的 `AGENTS.md` 措辞读换成在场与位置读 · changeset 的正文义务归 T7：四个导出与 `localeRows` 入参的退役由第 7 波写进正文、第 8 波不回改，T7 步骤与验收各补一条正文读 · T8 的 `Consumes` 删掉无出处的 §3.4，改锚 §3.2 的「一行一个 canonical 词、没有别名列」 | 编排者（docs-fix 轮 12） |

@@ -2,8 +2,9 @@
 // The identity segment's pins:
 //   · four document types, each with its own registry; an unknown type throws; the slug
 //     domain answers both a legal value and an escaping one;
-//   · the retired face surface — the face table, its declarations and the prose walk — is
-//     read to zero, one whole-word read per name, so a retired export cannot come back;
+//   · the two retired surfaces — the face table with its declarations and prose walk, and the
+//     locale path — are read to zero, one whole-word read per name, so a retired export
+//     cannot come back;
 //   · all six projections derive from the registry — a doctored registry row moves the
 //     projection it feeds;
 //   · the json face answers the same bytes twice, and refuses a target as a declared
@@ -293,6 +294,31 @@ describe("the retired face surface", () => {
       [],
     );
   });
+});
+
+describe("the retired locale path", () => {
+  /** The names the locale retirement takes — the class with its two members, the type it
+   *  answered, the row source it read through, the document that read produced, and the option
+   *  field that wired one into the judgment. Each name carries its own whole-word read, so a
+   *  retired export cannot come back.
+   *
+   *  Every needle is assembled from its parts, and that is load-bearing rather than cosmetic:
+   *  the retirement's own zero-read covers `src` for these spellings, so a literal here would
+   *  print the very hit it forbids. The read is the guard; a literal would be its residue. */
+  const RETIRED_LOCALE_NAMES: readonly string[] = [
+    ["Trans", "lator"].join(""),
+    ["Localized", "Word"].join(""),
+    ["Row", "Source"].join(""),
+    ["Canonical", "Document"].join(""),
+    ["locale", "Rows"].join(""),
+    ["canonical", "ize"].join(""),
+  ];
+
+  for (const name of RETIRED_LOCALE_NAMES) {
+    it(`carries no ${name} in the production source`, () => {
+      expect(new Scan().filesMatching(Scan.wholeWord(name)), name).toEqual([]);
+    });
+  }
 });
 
 describe("the six projections", () => {
@@ -1052,7 +1078,7 @@ describe("the segment boundary", () => {
   });
 
   it("carries no `docs/` module that reads `surface/` — the judgment slice is not a consumer", () => {
-    // The third exclusion of the declared word tables' contract: the judgment data lives in
+    // The boundary exclusion of the declared word tables' contract: the judgment data lives in
     // `docs/`, and the only allowed direction is `surface/` → `docs/`.
     expect(SpecifierScan.src(["docs"], ["surface"]).reaches()).toEqual([]);
   });

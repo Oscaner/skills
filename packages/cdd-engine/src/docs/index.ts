@@ -22,8 +22,8 @@
 // Four segments are in place: `grammar/` (the markdown tree, the body projection, the
 // lineage read, the front matter and the task-block grammar, all pure text reads) ·
 // `identity/` (the four document types and their declared registries, the location
-// vocabulary, the six derived projections,
-// the four parse faces, the recognition layer and the `SKILL.md` anatomy contract) ·
+// vocabulary, the six derived projections, the four parse faces and the `SKILL.md`
+// anatomy contract) ·
 // `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
 // table and the strategy family it points at, the coordinator, the locator engine, the WARN

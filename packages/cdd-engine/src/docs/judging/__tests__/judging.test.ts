@@ -3,8 +3,10 @@
 // rule answers a paired fixture (one violation reported, one compliant neighbour silent), the
 // coordinator composes and stamps in order, the locator engine covers its walks, the reference
 // lint never enters a verdict, the path grammar and the proven-closure reading answer their
-// arms, the plan-block extraction answers `null` where the block grammar breaks, and the
-// downgrade note composes in exactly one place.
+// arms, the plan-block extraction answers `null` where the block grammar breaks, the dependency
+// cell and `Files` label vocabularies answer from their declaration rows (localized spellings
+// included, an undeclared label reported once), and the downgrade note composes in exactly one
+// place.
 //
 // Everything here is measured against the ENGINE and a fixture this file owns — never against
 // this repository's own documents (they are the material the engine consumes in a real run).
@@ -32,6 +34,8 @@ import {
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
 import type { FindingDraft, InjectedGraphIssue, JudgeContext, LedgerFacts } from "../invariants.ts";
 import {
+  type DependencyClause,
+  DependencyClauses,
   type FileDeclaration,
   FileDeclarations,
   Invariant,
@@ -1090,6 +1094,50 @@ describe("the dependency cell's non-empty half — the one judgment `domain` kee
   });
 });
 
+describe("the dependency cell's declared vocabulary", () => {
+  /** One phase row whose dependency cell is the given expression. */
+  const withCell = (value: string): string =>
+    doctored(CHARTER, [[PHASE_ROW_1, phaseRowWith(value)]]);
+
+  it("accepts a localized class spelling the declaration carries", () => {
+    // The class word is read off the declaration, so a declared alias is inside the grammar
+    // exactly as its canonical spelling is.
+    expect(
+      kindsOver(["dependency-cell-grammar"], withCell("depends-on P2（硬：extends P9's seam）")),
+    ).toEqual([]);
+  });
+
+  it("rejects a class spelling the declaration does not carry", () => {
+    expect(
+      kindsOver(
+        ["dependency-cell-grammar"],
+        withCell("depends-on P2（urgent：an undeclared class）"),
+      ),
+    ).toEqual(["dependency-cell-grammar"]);
+  });
+
+  it("reads a localized head spelling and carries its target to the crosslink", () => {
+    const cell = "依赖 P2（hard：the first phase delivers the seam）";
+    const clauses: readonly DependencyClause[] = DependencyClauses.of(cell);
+    expect(clauses[0]?.kind).toBe("depends-on");
+    expect(DependencyClauses.targets(cell)).toEqual(["P2"]);
+    // The head word comes from the declaration, so the localized cell is legal AND its target
+    // reaches the same reader the crosslink uses — a registered phase is silent…
+    expect(kindsOver(["dependency-cell-grammar", "crosslink"], withCell(cell))).toEqual([]);
+    // …and an unregistered one is reported, which proves the target was read.
+    expect(
+      kindsOver(["crosslink"], withCell("依赖 P9（hard：a phase the inventory does not carry）")),
+    ).toEqual(["crosslink"]);
+  });
+
+  it("still answers the canonical head and class through the same declaration", () => {
+    // The pair for the two readbacks: the canonical spellings the rows declare are the bytes
+    // the clean fixture writes, and a head word outside the table is refused.
+    expect(DependencyClauses.of("depends-on P2（satisfied：the seam holds）")[0]?.valid).toBe(true);
+    expect(DependencyClauses.of("depends P2（hard：not a declared head）")[0]?.valid).toBe(false);
+  });
+});
+
 describe("the dependency crosslink reads clause targets only", () => {
   const withTarget = (value: string): string =>
     doctored(CHARTER, [
@@ -1333,15 +1381,25 @@ const declarationsInFiles = (bytes: string): readonly FileDeclaration[] =>
 
 /** The declarations the ADMISSION keeps — the reader's output minus its non-claiming records.
  *  A citation's token comes back from the reader with claim `none` (its contract, and the
- *  reason `emptyFileTasks` cannot move), and the gate is what drops it. */
+ *  reason `emptyFileTasks` cannot move), and the gate is what drops it; a spelling the label
+ *  vocabulary does not carry comes back as the reader's `outside` verdict and claims nothing
+ *  either. */
 const admittedInFiles = (bytes: string): readonly string[] =>
   TaskBlocks.parse(bytes, "plan")
     .blocks()
     .flatMap((block) =>
       FileDeclarations.of(block)
-        .filter((declaration) => declaration.claim !== "none")
+        .filter(
+          (declaration) =>
+            declaration.claim !== "none" && !FileDeclarations.isOutside(declaration.claim),
+        )
         .map((declaration) => declaration.path),
     );
+
+/** The whole `single-create` verdict over one fixture — the rule's own evaluation, the same
+ *  entry the coordinator calls. */
+const singleCreateOf = (bytes: string): readonly FindingDraft[] =>
+  new SingleCreateInvariant().evaluate(judgeOver({}).contextOf(inputOf("plan", bytes)));
 
 /** Every backticked token on the fixture's `Files` lines — the candidate set the admission
  *  gate chooses from, citation tokens included. */
@@ -1368,9 +1426,6 @@ const without = (all: readonly string[], admitted: readonly string[]): readonly 
 };
 
 describe("single-create's declared domain", () => {
-  const singleCreateOf = (bytes: string): readonly FindingDraft[] =>
-    new SingleCreateInvariant().evaluate(judgeOver({}).contextOf(inputOf("plan", bytes)));
-
   it("admits the slice form a `Create:` row declares — no longer a token read as no path", () => {
     // The pair: the admission this rule carried before the change reads the slice as no path.
     expect(PathShape.pathOf("docs/adr/")).toBeNull();
@@ -1424,12 +1479,12 @@ describe("single-create's declared domain", () => {
   });
 
   it("keeps a stated non-declaring label's continuations citations — never the label behind it", () => {
-    // The vocabulary decides a label's CLAIM, never its OWNERSHIP: a `Note:` segment states its
-    // own label, so the bare `docs/adr/` after it carries `none` and not the `Create:` from two
-    // segments back. A second task's `Create:` on it is therefore no double.
+    // The vocabulary decides a label's CLAIM, never its OWNERSHIP: an `Other:` segment states a
+    // declared label whose claim is `none`, so the bare `docs/adr/` after it carries `none` and
+    // not the `Create:` from two segments back. A second task's `Create:` on it is no double.
     for (const separator of ["·", "；"]) {
       const bytes = planWithFiles(
-        `- Create: \`a.ts\` ${separator} Note: see the ADR ${separator} \`docs/adr/\``,
+        `- Create: \`a.ts\` ${separator} Other: see the ADR ${separator} \`docs/adr/\``,
         "- Create: `docs/adr/`",
       );
       expect(admittedInFiles(bytes)).toEqual(["a.ts", "docs/adr/"]);
@@ -1441,9 +1496,9 @@ describe("single-create's declared domain", () => {
     // The shape a plan writes for a task that extends an existing test file: the row states the
     // new file, then a grouping label the claim table does not know, then the test paths. The
     // label OWNS its continuations, so neither test path inherits the `Create:` three segments
-    // back; p21 task 7 reads this way, and a reader that carried the declaring label across the
-    // grouping spelling would report a second `Create:` on a plan that states none.
-    for (const label of ["测试", "Tests:"]) {
+    // back. The two arms are the two ways a label can be undeclared: a bare word the vocabulary
+    // does not carry is prose (no claim, no finding), and a declared `Other:` states `none`.
+    for (const label of ["测试", "Other:"]) {
       const row = `- Create: \`a.ts\` · ${label} \`t1.test.ts\` · \`t2.test.ts\``;
       const bytes = planWithFiles(row);
       expect(declarationsInFiles(bytes)).toEqual([
@@ -1567,7 +1622,7 @@ describe("single-create's declared domain", () => {
 
   it("finds the same set with the slice domain switched off — spec ⑥'s equivalence arm", () => {
     const fixture = planWithFiles(
-      "- Create: `a.ts` · `docs/adr/` · Note: `docs/future/`\n" +
+      "- Create: `a.ts` · `docs/adr/` · Other: `docs/future/`\n" +
         "- Create: `packages/engine/source/alpha.ts`（records in `docs/decisions/`；its twin in `packages/engine/source/beta.ts`）",
       "- Create: `a.ts`",
     );
@@ -1607,6 +1662,107 @@ describe("single-create's declared domain", () => {
       "docs/decisions/",
       "packages/engine/source/beta.ts",
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the `Files` label declaration — the two columns the reader answers from
+// ---------------------------------------------------------------------------
+
+describe("the `Files` label declaration", () => {
+  it("reads `Add:` as the `other` verb and the `create` claim — two columns, two facts", () => {
+    const bytes = planWithFiles("- Add: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([{ path: "a.ts", verb: "other", claim: "create" }]);
+    // The claim makes the row a DECLARING row, and only the canonical `Create:` verb makes it a
+    // creating one: a later `Create:` is late, while two `Add:` rows would create nothing.
+    const late = planWithFiles("- Add: `a.ts`", "- Create: `a.ts`");
+    const findings = singleCreateOf(late);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("a.ts");
+    expect(findings[0]?.message).toContain("task 2");
+  });
+
+  it("gives `创建:` and `Create:` one verdict — the same claim across two spellings", () => {
+    const bytes = planWithFiles("- 创建: `a.ts`", "- Create: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "other", claim: "create" },
+      { path: "a.ts", verb: "create", claim: "create" },
+    ]);
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("task 2");
+    // The neighbour: two canonical `Create:` rows stay refused on the double-create arm.
+    const double = singleCreateOf(planWithFiles("- Create: `a.ts`", "- Create: `a.ts`"));
+    expect(double).toHaveLength(1);
+    expect(double[0]?.message).toContain("tasks 1, 2");
+  });
+
+  it("is silent on `Other:` — the bucket is one declared row, reached through normalization", () => {
+    const bytes = planWithFiles("- Other: `a.ts`", "- Other: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "other", claim: "none" },
+      { path: "a.ts", verb: "other", claim: "none" },
+    ]);
+    expect(singleCreateOf(bytes)).toEqual([]);
+    // `Other` and `other` are one row, never two: the reader lowercases before it looks up.
+    expect(declarationsInFiles(planWithFiles("- other: `a.ts`"))).toEqual(
+      declarationsInFiles(planWithFiles("- Other: `a.ts`")),
+    );
+  });
+
+  it("prints one finding for a label the vocabulary does not carry — once per word", () => {
+    const bytes = planWithFiles("- Foo: `a.ts`", "- Foo: `b.ts`");
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ field: "Files", kind: "single-create" });
+    // The word the claim face carried up is the message's label and the dedupe key: two rows
+    // writing one spelling report it once.
+    expect(findings[0]?.message).toBe("label outside the declared vocabulary: foo");
+    // An undeclared label claims no path, so no `Create:` conflict surfaces beside it.
+    expect(admittedInFiles(bytes)).toEqual([]);
+  });
+
+  it("hands a bare continuation after an undeclared label no claim", () => {
+    const bytes = planWithFiles("- Foo: `a.ts` · `b.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "other", claim: { kind: "outside", word: "foo" } },
+      { path: "b.ts", verb: "other", claim: "none" },
+    ]);
+    expect(admittedInFiles(bytes)).toEqual([]);
+    expect(singleCreateOf(bytes)).toHaveLength(1);
+  });
+
+  it("reads a prose segment's opening word as prose, never as a misspelled label", () => {
+    // The colon form STATES a label; a bare opening word only acts as one when the declaration
+    // carries it (`新建 `x`` does, `新增 `x`` does not). A row that cites a path in prose
+    // therefore stays silent, and the cited token claims nothing.
+    const bytes = planWithFiles("- Modify: `a.ts` —— the twin row；新增 `b.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "modify", claim: "modify" },
+      { path: "b.ts", verb: "other", claim: "none" },
+    ]);
+    expect(singleCreateOf(bytes)).toEqual([]);
+  });
+  it("reads a colon that closes a prose clause as prose, never as a misspelled label", () => {
+    // A stated label is ONE word of letters — the unit both faces compare. A clause of prose
+    // closed by a colon, or a spelling carrying markdown emphasis, states none; the row keeps
+    // the claim its last real label declared, and nothing is reported.
+    for (const row of [
+      "- Modify: `a.ts`；以及那条判「非 plan 文档的臂：`b.ts`",
+      "- Modify: `a.ts`；改完再验**：`b.ts`",
+    ]) {
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes), row).toEqual([
+        { path: "a.ts", verb: "modify", claim: "modify" },
+        { path: "b.ts", verb: "other", claim: "none" },
+      ]);
+      expect(singleCreateOf(bytes), row).toEqual([]);
+    }
+    // A word-shaped spelling the table does not carry IS a misspelled label, whatever the row
+    // around it: `New:` reads as the one finding this contract prints.
+    const typo = singleCreateOf(planWithFiles("- Modify: `a.ts`；New: `b.ts`"));
+    expect(typo).toHaveLength(1);
+    expect(typo[0]?.message).toBe("label outside the declared vocabulary: new");
   });
 });
 

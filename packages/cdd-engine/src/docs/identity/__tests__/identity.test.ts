@@ -24,7 +24,13 @@
 //     header joins the arm without an edit here;
 //   · the phase spec's conditional header row publishes the header its declaration spells and
 //     never the retired spelling — a conditional element that stops matching goes silent, so a
-//     rename applied to both declaration sites would otherwise shrink the row unnoticed.
+//     rename applied to both declaration sites would otherwise shrink the row unnoticed;
+//   · the two declared word tables answer their consumers column by column: a spelling is unique
+//     to one row, every row reads back the value its own column declares, and each column's
+//     member set is the engine's own closed type — a literal record the compiler keeps
+//     exhaustive, never a hand-copied list and never a read of this repository's prose;
+//   · the three exclusions hold — the rows are not recognition rows (no alias table, no
+//     `canonicalize` rewrite of prose), and no `docs/` module imports `surface/`.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -34,7 +40,13 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
-import { DECISION_INDEX_COLUMNS, PHASE_INVENTORY_COLUMNS } from "../../judging/invariants.ts";
+import type { FileClaim, FileVerb } from "../../judging/invariants.ts";
+import {
+  DECISION_INDEX_COLUMNS,
+  DependencyClauses,
+  FileDeclarations,
+  PHASE_INVENTORY_COLUMNS,
+} from "../../judging/invariants.ts";
 import { SelectorEngine } from "../../judging/selectors.ts";
 import {
   CharterParser,
@@ -45,9 +57,15 @@ import {
   SingleSpecParser,
 } from "../doc-parse.ts";
 import { Projector } from "../project.ts";
-import { declaredRegistries, isLegalSlug } from "../registry.ts";
+import {
+  DEPENDENCY_CLASSES,
+  DEPENDENCY_HEADS,
+  declaredRegistries,
+  FILE_LABEL_ROWS,
+  isLegalSlug,
+} from "../registry.ts";
 import { SKILL_ANATOMY } from "../skill-anatomy.ts";
-import { Translator } from "../translate.ts";
+import { RowSource, Translator } from "../translate.ts";
 import {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
@@ -849,9 +867,161 @@ describe("the anatomy contract", () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// the declared word tables
+// ---------------------------------------------------------------------------
+
+/** The three declared word tables as `name → every spelling the table carries` — one arm reads
+ *  all three, so a group that stops declaring a spelling cannot slip past a per-table list. */
+const wordTables = (): readonly (readonly [string, readonly string[]])[] => [
+  ["label", FILE_LABEL_ROWS.map((row) => row.spelling)],
+  ["dependency head", DEPENDENCY_HEADS.flatMap((row) => [row.canonical, ...row.aliases])],
+  ["dependency class", DEPENDENCY_CLASSES.flatMap((row) => [row.canonical, ...row.aliases])],
+];
+
+describe("the declared word tables", () => {
+  /** The verb column's expected rows — a literal record the compiler keeps exhaustive: a verb
+   *  added to `FileVerb` leaves a cell missing here and a verb removed leaves an excess one.
+   *  `other` is the bucket, never a row — it is read off an unregistered spelling below. */
+  const VERB_ROWS: Readonly<Record<Exclude<FileVerb, "other">, string>> = {
+    create: "create",
+    modify: "modify",
+    test: "test",
+    delete: "delete",
+  };
+
+  /** The claim column's expected rows — the LITERAL half of `FileClaim`, five cells. The
+   *  `outside` variant is not a cell: `Record`'s key domain holds no object, so the domain
+   *  excludes it, and its answer comes from the reader's own verdict below (and from the
+   *  judging fixture that prints the finding). */
+  const CLAIM_ROWS: Readonly<Record<Exclude<FileClaim, { kind: "outside" }>, readonly string[]>> = {
+    create: ["create", "add", "新建", "创建"],
+    modify: ["modify", "修改", "modified"],
+    test: ["test"],
+    delete: ["delete"],
+    none: ["other"],
+  };
+
+  it("gives every spelling one row — no two rows claim one spelling", () => {
+    for (const [name, spellings] of wordTables()) {
+      expect(new Set(spellings).size, name).toBe(spellings.length);
+    }
+  });
+
+  it("reads every row's spelling back on the consumer of its own column", () => {
+    // The label table has two consumers, one per column; the dependency tables share the one
+    // clause reader. The recorded shape carries no `en` word and no locale column, so no row
+    // can be handed to the translator as a `LocalizedWord`.
+    for (const row of FILE_LABEL_ROWS) {
+      if (row.verb !== undefined) expect(FileDeclarations.verbOf(row.spelling)).toBe(row.verb);
+      expect(FileDeclarations.claimOf(row.spelling), row.spelling).toEqual(row.claim);
+      // A label reaches the reader with its colon; one trailing colon is peeled before lookup.
+      expect(FileDeclarations.claimOf(`${row.spelling}:`), row.spelling).toEqual(row.claim);
+    }
+    const classSpelling = DEPENDENCY_CLASSES[0]?.canonical ?? "";
+    for (const row of DEPENDENCY_HEADS) {
+      for (const spelling of [row.canonical, ...row.aliases]) {
+        const cell =
+          row.kind === "none"
+            ? `${spelling}（no hard dependency）`
+            : `${spelling} P1（${classSpelling}：a reason）`;
+        const clause = DependencyClauses.of(cell)[0];
+        expect(clause?.kind, spelling).toBe(row.kind);
+        expect(clause?.valid, spelling).toBe(true);
+        if (row.kind === "depends-on") expect(clause?.target, spelling).toBe("P1");
+      }
+    }
+    for (const row of DEPENDENCY_CLASSES) {
+      for (const spelling of [row.canonical, ...row.aliases]) {
+        const clause = DependencyClauses.of(`depends-on P1（${spelling}：a reason）`)[0];
+        expect(clause?.valid, spelling).toBe(true);
+      }
+    }
+    // A spelling no row declares is refused by each reader — the table is the only basis.
+    expect(DependencyClauses.of("depends P1（a reason）")[0]?.kind).toBeNull();
+    expect(DependencyClauses.of(`depends-on P1（urgent：a reason）`)[0]?.valid).toBe(false);
+    expect(FileDeclarations.claimOf("never-declared")).toEqual({
+      kind: "outside",
+      word: "never-declared",
+    });
+  });
+
+  it("covers the verb face exactly — the bucket is read off an unregistered spelling", () => {
+    const declared = FILE_LABEL_ROWS.filter((row) => row.verb !== undefined);
+    expect(declared.map((row) => row.spelling).sort()).toEqual(Object.values(VERB_ROWS).sort());
+    for (const [verb, spelling] of Object.entries(VERB_ROWS) as [FileVerb, string][]) {
+      expect(FileDeclarations.verbOf(spelling), spelling).toBe(verb);
+    }
+    // `other` is the fallback, not a fifth row: no row declares it as its verb.
+    expect(FILE_LABEL_ROWS.filter((row) => row.verb === "other")).toEqual([]);
+    expect(FileDeclarations.verbOf("never-declared")).toBe("other");
+    expect(FileDeclarations.verbOf("other")).toBe("other");
+  });
+
+  it("covers the claim face exactly — five cells, the bucket reached by normalization", () => {
+    const expected = new Map<string, string>();
+    for (const [claim, spellings] of Object.entries(CLAIM_ROWS)) {
+      for (const spelling of spellings) {
+        expect(expected.has(spelling), spelling).toBe(false);
+        expected.set(spelling, claim);
+      }
+    }
+    const declared = new Map(FILE_LABEL_ROWS.map((row) => [row.spelling, row.claim]));
+    expect([...declared.keys()].sort()).toEqual([...expected.keys()].sort());
+    for (const [spelling, claim] of expected) {
+      expect(declared.get(spelling), spelling).toBe(claim);
+      expect(FileDeclarations.claimOf(spelling), spelling).toEqual(claim);
+      // `Other` is not a second row: the reader lowercases the comparison word first.
+      expect(FileDeclarations.claimOf(spelling.toUpperCase()), spelling).toEqual(claim);
+    }
+    // No row declares the reader's `outside` verdict: by definition no row carries that word.
+    expect(FILE_LABEL_ROWS.every((row) => typeof row.claim === "string")).toBe(true);
+  });
+
+  it("keeps the declared rows out of the translator's alias table", () => {
+    // A recognition row is keyed by its canonical `en` word plus one column per locale; these
+    // rows carry neither, so no declared spelling can be rewritten by `canonicalize`.
+    for (const row of [...FILE_LABEL_ROWS, ...DEPENDENCY_HEADS, ...DEPENDENCY_CLASSES]) {
+      expect(Object.keys(row)).not.toContain("en");
+    }
+    // The one construction site of the document alias table never receives a declared row.
+    const site = readFileSync(path.join(DOCS_ROOT, "index.ts"), "utf8");
+    for (const name of ["FILE_LABEL_ROWS", "DEPENDENCY_HEADS", "DEPENDENCY_CLASSES"]) {
+      expect(site, name).not.toContain(name);
+    }
+  });
+
+  it("leaves the prose bytes of every declared spelling unchanged", () => {
+    const prose = wordTables()
+      .flatMap(([, spellings]) => spellings)
+      .map((word) => `${word}: the word stays as written`)
+      .join("\n");
+    // The production recognition table carries no alias row, so a body is its own identity.
+    expect(new RowSource(new Translator([])).read(prose).text).toBe(prose);
+    // The hazard the exclusion prevents: registered as an alias, the same body is rewritten
+    // everywhere — prose included, which is why the rows live on the judgment slot instead.
+    const hazard = new RowSource(new Translator([{ en: "modify", zh: "修改" }]));
+    expect(hazard.read(prose).text).not.toBe(prose);
+  });
+});
+
 describe("the segment boundary", () => {
   it("imports nothing from `judging/` — the parse faces extract, they do not judge", () => {
-    expect(new SpecifierScan("identity").reaches("judging")).toEqual([]);
+    expect(SpecifierScan.docs("identity", "judging").reaches()).toEqual([]);
+  });
+
+  it("carries no `docs/` module that reads `surface/` — the judgment slice is not a consumer", () => {
+    // The third exclusion of the declared word tables' contract: the judgment data lives in
+    // `docs/`, and the only allowed direction is `surface/` → `docs/`.
+    expect(SpecifierScan.src(["docs"], ["surface"]).reaches()).toEqual([]);
+  });
+
+  it("sees a real `src` edge, so the zero above is measured rather than assumed", () => {
+    // The reader this arm needs resolves each end from `src`. A reader that resolved both ends
+    // under `docs/` would hold at zero on a non-existent `src/docs/surface` and be blind to the
+    // violation it is named for. The docs slice's own entry imports `env/` (its path roots), so
+    // that allowed edge is what proves this read sees edges at all.
+    expect(SpecifierScan.src(["docs"], ["env"]).reaches().length).toBeGreaterThan(0);
   });
 });
 
@@ -904,25 +1074,44 @@ class Scan {
   }
 }
 
-/** The import-face scan: the specifiers of one `docs/` segment that land in another. */
+/** The import-face scan: the specifiers of one module subtree that land in another. Both ends
+ *  are ABSOLUTE, one reader serving every boundary this file judges — `identity/` → `judging/`
+ *  (the parse faces extract, they never judge), `src/docs` → `src/surface` (the judgment slice
+ *  never reads the consumer slice) and the positive arm that proves the read sees an edge.
+ *  A reader that resolved both ends under one root could not judge the `src` boundary at all:
+ *  `docs/` + `surface` would name a non-existent `src/docs/surface` and hold at zero by
+ *  construction, blind to the very violation the arm is named for. */
 class SpecifierScan {
-  readonly #segment: string;
+  readonly #from: string;
+  readonly #to: string;
 
-  constructor(segment: string) {
-    this.#segment = segment;
+  constructor(from: string, to: string) {
+    this.#from = from;
+    this.#to = to;
   }
 
-  /** One row per offending edge — `<file> -> <specifier>`, nothing when the segment does
-   *  not reach the named sibling. */
-  reaches(sibling: string): string[] {
-    const from = path.join(DOCS_ROOT, this.#segment);
-    const to = path.join(DOCS_ROOT, sibling);
+  /** Two subtrees of the docs slice — both ends under `DOCS_ROOT`. */
+  static docs(from: string, to: string): SpecifierScan {
+    return new SpecifierScan(path.join(DOCS_ROOT, from), path.join(DOCS_ROOT, to));
+  }
+
+  /** Two subtrees of `src` — each end resolved from `ENGINE_ROOT/src`. */
+  static src(from: readonly string[], to: readonly string[]): SpecifierScan {
+    return new SpecifierScan(
+      path.join(ENGINE_ROOT, "src", ...from),
+      path.join(ENGINE_ROOT, "src", ...to),
+    );
+  }
+
+  /** One row per offending edge — `<file> -> <specifier>`, nothing when no module of `from`
+   *  reaches `to`. */
+  reaches(): string[] {
     const offences: string[] = [];
-    for (const file of SpecifierScan.#files(from)) {
+    for (const file of SpecifierScan.#files(this.#from)) {
       for (const specifier of SpecifierScan.#specifiersIn(readFileSync(file, "utf8"))) {
         if (!specifier.startsWith(".")) continue;
         const resolved = path.resolve(path.dirname(file), specifier);
-        if (resolved === to || resolved.startsWith(`${to}${path.sep}`)) {
+        if (resolved === this.#to || resolved.startsWith(`${this.#to}${path.sep}`)) {
           offences.push(`${path.relative(ENGINE_ROOT, file)} -> ${specifier}`);
         }
       }

@@ -16,6 +16,12 @@
 // declared element — and splitting the four registries into four modules would buy
 // navigation cost without removing a single variation.
 //
+// The same file carries the WORD declarations beside the element registries: the dependency
+// cell's head and class vocabulary, and the `Files` label vocabulary. They are judgment-slot
+// data — a reader normalizes a spelling through them before it judges — and deliberately not
+// recognition rows: the translator's `canonicalize` rewrites whole bodies, which would edit
+// prose that merely carries the same word.
+//
 // `Loc` is the location factory (a composed query reads as one expression at its row).
 
 import type { DeclaredRegistries, ElementLocation, RegistryElement, When } from "./types.ts";
@@ -1274,3 +1280,74 @@ export const declaredRegistries: DeclaredRegistries = {
   "phase-spec": { docType: "phase-spec", elements: PHASE_SPEC },
   "single-spec": { docType: "single-spec", elements: SINGLE_SPEC },
 };
+
+// ---------------------------------------------------------------------------
+// the word declarations beside the registries
+// ---------------------------------------------------------------------------
+
+/** One declared word of the dependency-cell grammar: the canonical spelling plus every
+ *  localized spelling that recognizes to it. A reader normalizes an observed spelling through
+ *  these rows, so a localized spelling is accepted once it is declared here and a spelling the
+ *  table does not carry stays outside the grammar. */
+export interface DependencyWordRow {
+  /** The canonical spelling — the value a reader answers. */
+  readonly canonical: string;
+  /** Localized spellings that recognize to the canonical form. */
+  readonly aliases: readonly string[];
+}
+
+/** One declared dependency-clause HEAD: the word a clause opens with, plus the clause kind that
+ *  word produces. The kind is the recognition result (`depends-on` carries a target, `none`
+ *  stands alone), so the reader answers it from the row rather than from a code literal. */
+export interface DependencyHeadRow extends DependencyWordRow {
+  readonly kind: "depends-on" | "none";
+}
+
+/** The declared head vocabulary of a `Dependency` cell's clause grammar — the words a clause
+ *  may open with. */
+export const DEPENDENCY_HEADS: readonly DependencyHeadRow[] = [
+  { canonical: "depends-on", aliases: ["依赖"], kind: "depends-on" },
+  { canonical: "‖", aliases: [], kind: "none" },
+];
+
+/** The declared class vocabulary of a `depends-on` clause — the words a clause's body may open
+ *  with, before its colon. */
+export const DEPENDENCY_CLASSES: readonly DependencyWordRow[] = [
+  { canonical: "hard", aliases: ["硬"] },
+  { canonical: "satisfied", aliases: ["已满足"] },
+];
+
+/** One declared `Files` label spelling — one row per spelling, carrying the two facts that
+ *  spelling answers: the VERB face (what the row states) and the CLAIM face (whether the path it
+ *  names is claimed, and as what). The two facts cannot share a column: `Add:` states `other` and
+ *  claims `create`.
+ *
+ *  A row whose `verb` cell is absent declares no verb — the `other` bucket and every claim-only
+ *  alias read `other` there, because the bucket is not a verb. `other`/`Other` is ONE row: the
+ *  reader lowercases a label's comparison word before it looks the spelling up, so a second row
+ *  for the capitalized form could never be found. */
+export interface FileLabelRow {
+  /** The spelling as it is compared — a label's lowercased first word, one trailing colon
+   *  already peeled by the reader. */
+  readonly spelling: string;
+  /** The verb column — absent on a spelling that carries a claim only. */
+  readonly verb?: string;
+  /** The claim column — the fact a claim consumer judges. */
+  readonly claim: string;
+}
+
+/** The declared `Files` label vocabulary — every spelling a label may carry. The four verbs are
+ *  one row each; the bucket row claims `none`; the alias spellings keep the claim each one
+ *  inferred before this table existed, written into the claim column alone. */
+export const FILE_LABEL_ROWS: readonly FileLabelRow[] = [
+  { spelling: "create", verb: "create", claim: "create" },
+  { spelling: "modify", verb: "modify", claim: "modify" },
+  { spelling: "test", verb: "test", claim: "test" },
+  { spelling: "delete", verb: "delete", claim: "delete" },
+  { spelling: "other", claim: "none" },
+  { spelling: "add", claim: "create" },
+  { spelling: "新建", claim: "create" },
+  { spelling: "创建", claim: "create" },
+  { spelling: "修改", claim: "modify" },
+  { spelling: "modified", claim: "modify" },
+];

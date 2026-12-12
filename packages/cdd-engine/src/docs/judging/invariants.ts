@@ -52,6 +52,13 @@ import {
   type SectionBlock,
 } from "../identity/doc-parse.ts";
 import type { DocShape, DocSkeleton, DocSlices, ElementSlice } from "../identity/project.ts";
+import {
+  DEPENDENCY_CLASSES,
+  DEPENDENCY_HEADS,
+  type DependencyHeadRow,
+  FILE_LABEL_ROWS,
+  type FileLabelRow,
+} from "../identity/registry.ts";
 import type { Translator } from "../identity/translate.ts";
 import type {
   DeclaredRegistries,
@@ -1318,6 +1325,14 @@ export interface DependencyClause {
  * pair is still one annotation, and a paren left unclosed is a depth that never returns to
  * zero under the same one model, whoever typed it.
  *
+ * The two JUDGMENT vocabularies — the head words and the class words — are declared beside the
+ * element registries (`identity/registry.ts#DEPENDENCY_HEADS` · `#DEPENDENCY_CLASSES`), never
+ * written into this class: an observed spelling is normalized through those rows before it is
+ * judged, so a localized spelling is accepted the moment it is declared and no head or class
+ * word exists as a code literal. The declaration is read HERE, at the clause slot, and never
+ * through the translator's `canonicalize`: that seam rewrites a whole body, and a declared word
+ * would then also edit prose that merely carries the same spelling.
+ *
  * This grammar cannot live on the element's `valuePattern`: any pattern over free text is a
  * coarse "contains" filter that would refuse every legal annotation along with the illegal
  * clause. That is why the cell's declared value shape is a locator only and the judgment is
@@ -1325,9 +1340,6 @@ export interface DependencyClause {
  */
 // biome-ignore lint/complexity/noStaticOnlyClass: the clause grammar is a declared static reader set — the repo's zero-bare-function discipline admits no standalone parser.
 export class DependencyClauses {
-  /** The closed class vocabulary of a `depends-on` clause. */
-  static readonly CLASSES: ReadonlySet<string> = new Set(["hard", "satisfied"]);
-
   /** The clause separators, tested one character at a time: only a ` · ` at paren depth ZERO
    *  separates two clauses — a separator inside `<annotation>` belongs to the annotation. */
   static readonly SEPARATOR = " · ";
@@ -1360,7 +1372,10 @@ export class DependencyClauses {
 
   /** The ONE paren model of this class: a character's contribution to the paren depth, both
    *  widths present. The splitter and the reader read it through `#depthStep` and nothing
-   *  else, so the two can no longer hold two answers to "is this parenthesis structural". */
+   *  else, so the two can no longer hold two answers to "is this parenthesis structural". It
+   *  stays a CODE table, not a declaration row: it accepts both paren widths and refuses no
+   *  spelling, so it is a width model rather than a judgment word — nothing is recognized or
+   *  rejected by it. */
   static readonly PAREN_DEPTH: ReadonlyMap<string, 1 | -1> = new Map<string, 1 | -1>([
     ["（", 1],
     ["(", 1],
@@ -1430,24 +1445,56 @@ export class DependencyClauses {
     return null;
   }
 
-  /** One clause's head — `depends-on <target>` or the `‖` form. */
+  /** One clause's head — a declared HEAD spelling, then its `P<n>` target. The words come from
+   *  the declaration, so a localized spelling is accepted once it is declared and a spelling the
+   *  table does not carry is outside the grammar. */
   static #headOf(
     head: string,
   ): { readonly kind: "depends-on" | "none"; readonly target: string | null } | null {
-    const target = /^depends-on\s+(P\d+(?:\.\d+)*)$/.exec(head)?.[1];
-    if (target !== undefined) return { kind: "depends-on", target };
-    return head === "‖" ? { kind: "none", target: null } : null;
+    const declared = DependencyClauses.#headRowOf(head);
+    if (declared === null) return null;
+    if (declared.row.kind === "none") {
+      return declared.rest === "" ? { kind: "none", target: null } : null;
+    }
+    const target = /^(P\d+(?:\.\d+)*)$/.exec(declared.rest)?.[1];
+    return target === undefined ? null : { kind: "depends-on", target };
   }
 
-  /** Whether a `depends-on` clause's body reads `<class>：<annotation>` with the class in the
-   *  closed set and a non-empty annotation. The first colon separates the two; a colon inside
-   *  the annotation belongs to it. */
+  /** The declared head row one head text opens with, plus the text after it. The longest
+   *  declared spelling wins at the position, so an alias that begins with another spelling
+   *  cannot shadow it. */
+  static #headRowOf(
+    text: string,
+  ): { readonly row: DependencyHeadRow; readonly rest: string } | null {
+    const spellings = DEPENDENCY_HEADS.flatMap((row) =>
+      [row.canonical, ...row.aliases].map((spelling) => ({ row, spelling })),
+    ).sort((left, right) => right.spelling.length - left.spelling.length);
+    for (const { row, spelling } of spellings) {
+      if (!text.startsWith(spelling)) continue;
+      return { row, rest: text.slice(spelling.length).trim() };
+    }
+    return null;
+  }
+
+  /** Whether a `depends-on` clause's body reads `<class>：<annotation>` with a DECLARED class and
+   *  a non-empty annotation. The first colon separates the two; a colon inside the annotation
+   *  belongs to it, and the class spelling is normalized through the declaration, so an
+   *  undeclared spelling stays outside the grammar. */
   static #classAndAnnotationHold(body: string): boolean {
     const at = body.search(/[：:]/);
     if (at < 0) return false;
     const declared = body.slice(0, at).trim();
     const annotation = body.slice(at + 1).trim();
-    return DependencyClauses.CLASSES.has(declared) && annotation.length > 0;
+    return DependencyClauses.#classOf(declared) !== null && annotation.length > 0;
+  }
+
+  /** The canonical class one spelling stands for — a declared canonical form or one of its
+   *  aliases. Null when the spelling is outside the declared class vocabulary. */
+  static #classOf(spelling: string): string | null {
+    for (const row of DEPENDENCY_CLASSES) {
+      if (row.canonical === spelling || row.aliases.includes(spelling)) return row.canonical;
+    }
+    return null;
   }
 }
 
@@ -2358,16 +2405,27 @@ export class DependsOnCycleInvariant extends Invariant {
 // ---------------------------------------------------------------------------
 
 /** The VERB face's vocabulary — what a `Files` row's label says, five values with the `other`
- *  bucket catching every out-of-vocabulary spelling (never a guess at what the spelling
- *  meant). */
+ *  bucket catching every spelling the declared verb column does not carry (never a guess at
+ *  what the spelling meant). */
 export type FileVerb = "create" | "modify" | "test" | "delete" | "other";
 
 /** The CLAIM face's answer — whether a row's path is claimed by the line that names it, and
  *  with which spelling. Deliberately a SECOND fact, wider than "created or modified": the
- *  claim face covers the whole verb vocabulary, so `Test:` and `Delete:` claim their path
- *  exactly as `Create:` and `Modify:` do, and the `other` bucket's spellings claim only
- *  through the two closed label sets below. */
-export type FileClaim = "create" | "modify" | "test" | "delete" | "none";
+ *  claim face covers the whole declared label vocabulary (`identity/registry.ts#FILE_LABEL_ROWS`),
+ *  so `Test:` and `Delete:` claim their path exactly as `Create:` and `Modify:` do.
+ *
+ *  The `outside` variant is the reader's answer for a label the vocabulary does not carry: it
+ *  carries the comparison word, and the CONSUMER decides what that means — this reader answers a
+ *  membership question, it never judges a spelling. It is a tagged variant rather than a
+ *  literal member so the closed claim set stays a key domain: a record keyed by
+ *  `Exclude<FileClaim, { kind: "outside" }>` compiles, and no row can declare the variant. */
+export type FileClaim =
+  | "create"
+  | "modify"
+  | "test"
+  | "delete"
+  | "none"
+  | { readonly kind: "outside"; readonly word: string };
 
 /** One `Files` row's declaration — the (verb, claim, path) triple one inline segment names. */
 export interface FileDeclaration {
@@ -2378,7 +2436,7 @@ export interface FileDeclaration {
   readonly path: string;
   /** The verb face's reading of the row's label. */
   readonly verb: FileVerb;
-  /** The claim face's reading of the same label. */
+  /** The claim face's reading of the row's label. */
   readonly claim: FileClaim;
 }
 
@@ -2403,22 +2461,18 @@ export interface FileDeclaration {
  * label written around one (`Modify (diagram evidence):`) stays one label and its declarations
  * survive.
  *
+ * Both faces read the declared label table (`identity/registry.ts#FILE_LABEL_ROWS`), one column
+ * each, and only at the label slot: no word of the vocabulary is a code literal, and no row
+ * reaches the translator's `canonicalize` — that seam rewrites a whole body, so a label spelling
+ * registered there would also edit prose carrying the same word. The reader answers MEMBERSHIP;
+ * what an undeclared spelling means is the consumer's judgment (`outside` below).
+ *
  * The read lives beside its only consumer: the block grammar normalizes the section shapes
  * and the claim face reads the row's own spelling, so a second reader would be the drift this
  * family exists to prevent.
  */
 // biome-ignore lint/complexity/noStaticOnlyClass: the `Files` row reader is a declared static reader set — the repo's zero-bare-function discipline admits no standalone parser.
 export class FileDeclarations {
-  /** The four vocabulary spellings of the verb face — everything else is `other`. */
-  static readonly VERBS: ReadonlySet<string> = new Set(["create", "modify", "test", "delete"]);
-
-  /** The claim face's CREATE label set — the `other` spellings that claim a creation. A
-   *  closed set, not a reading of what the word means. */
-  static readonly CREATE_LABELS: ReadonlySet<string> = new Set(["add", "新建"]);
-
-  /** The claim face's MODIFY label set — the `other` spellings that claim a change. */
-  static readonly MODIFY_LABELS: ReadonlySet<string> = new Set(["修改", "modified"]);
-
   /** The inline segment separators of one `Files` value line, tested one character at a time
    *  by the segment walk — a separator inside a paren or a quoted span never splits. */
   static readonly SEPARATORS = /[;；、·]/;
@@ -2451,21 +2505,37 @@ export class FileDeclarations {
     return declarations;
   }
 
-  /** The verb face's reading of one label — the five-value vocabulary over the label's first
-   *  word, lowercased, with one trailing colon peeled. */
+  /** The verb face's reading of one label — the declared verb column over the label's first
+   *  word, lowercased, with one trailing colon peeled. A spelling whose row declares no verb
+   *  column — the bucket and every claim-only alias — reads `other`, and so does a spelling the
+   *  table does not carry at all. */
   static verbOf(label: string): FileVerb {
-    const word = FileDeclarations.#labelWordOf(label);
-    return FileDeclarations.VERBS.has(word) ? (word as FileVerb) : "other";
+    const row = FileDeclarations.#rowOf(label);
+    return (row?.verb ?? "other") as FileVerb;
   }
 
-  /** The claim face's reading of one label — the four vocabulary verbs claim by their own
-   *  spelling, and the `other` bucket claims only through the two closed label sets. */
+  /** The claim face's reading of one label — the declared claim column, or the `outside`
+   *  verdict carrying the comparison word when the table does not carry the spelling. The two
+   *  columns are read apart on purpose: `Add:` states `other` and claims `create`. */
   static claimOf(label: string): FileClaim {
+    const row = FileDeclarations.#rowOf(label);
+    if (row !== undefined) return row.claim as FileClaim;
+    return { kind: "outside", word: FileDeclarations.#labelWordOf(label) };
+  }
+
+  /** Whether a claim is the reader's out-of-vocabulary verdict rather than a claim. A consumer
+   *  reads this BEFORE the claim, because the verdict answers "is this spelling declared", not
+   *  "does this row claim its path". */
+  static isOutside(claim: FileClaim): claim is { readonly kind: "outside"; readonly word: string } {
+    return typeof claim === "object";
+  }
+
+  /** The declared row one label names — the ONE normalization both faces share: first word,
+   *  lowercased, one trailing colon peeled, then a lookup on the spelling column. `Other` and
+   *  `other` therefore reach the same row. */
+  static #rowOf(label: string): FileLabelRow | undefined {
     const word = FileDeclarations.#labelWordOf(label);
-    if (FileDeclarations.VERBS.has(word)) return word as FileClaim;
-    if (FileDeclarations.CREATE_LABELS.has(word)) return "create";
-    if (FileDeclarations.MODIFY_LABELS.has(word)) return "modify";
-    return "none";
+    return FILE_LABEL_ROWS.find((row) => row.spelling === word);
   }
 
   /** The label's comparison word — its first space-separated word, lowercased, with one
@@ -2474,13 +2544,37 @@ export class FileDeclarations {
     return (label.trim().split(/\s+/)[0] ?? "").toLowerCase().replace(/[:：]$/, "");
   }
 
-  /** One segment's label in either form — the colon form first, then the opening bare word. */
-  static #labelOf(segment: string): { readonly label: string; readonly rest: string } | null {
+  /** One segment's label in either form — the colon form first, then the opening bare word. The
+   *  two forms answer differently at an UNDECLARED spelling: a colon STATES a label, so an
+   *  undeclared spelling there is a misspelled label; a bare first word only ACTS as a label when
+   *  the declaration carries it, because a prose segment (`新增 `x``) opens with a word that is
+   *  not a label at all.
+   *
+   *  A colon label is `stated` only when the whole label is ONE word of letters and digits — the
+   *  unit both faces compare. `Foo: x` states a label; `见第 3 步：…` closes a clause of prose
+   *  with a colon, and `改完再验**：…` carries markdown emphasis, so neither states one. Reporting
+   *  those would judge punctuation, and the reader's whole vocabulary is words. */
+  static #labelOf(
+    segment: string,
+  ): { readonly label: string; readonly rest: string; readonly stated: boolean } | null {
     const colon = FileDeclarations.ROW_LABEL.exec(segment);
-    if (colon !== null) return { label: colon[1] ?? "", rest: segment.slice(colon[0].length) };
+    if (colon !== null) {
+      return {
+        label: colon[1] ?? "",
+        rest: segment.slice(colon[0].length),
+        stated: FileDeclarations.#isWord(colon[1] ?? ""),
+      };
+    }
     const bare = FileDeclarations.WORD_LABEL.exec(segment);
     if (bare === null) return null;
-    return { label: bare[1] ?? "", rest: segment.slice(bare[0].length) };
+    return { label: bare[1] ?? "", rest: segment.slice(bare[0].length), stated: false };
+  }
+
+  /** Whether a label text is ONE word — letters, digits, `_` and `-` only, no whitespace and no
+   *  punctuation. That is the shape a declared spelling has, so it is also the shape a misspelled
+   *  one can have; anything else is prose the colon merely ended. */
+  static #isWord(label: string): boolean {
+    return /^[\p{L}\p{N}_-]+$/u.test(label);
   }
 
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper
@@ -2504,13 +2598,21 @@ export class FileDeclarations {
       // continuations after it whatever its claim: the vocabulary decides the claim, never the
       // ownership, so a `测试`/`Note:` label lends `none` and never a `Create:` from further back.
       const face: FileVerb = label === null ? verb : FileDeclarations.verbOf(label.label);
-      const claims: FileClaim = label === null ? claim : FileDeclarations.claimOf(label.label);
+      const stated: FileClaim = label === null ? claim : FileDeclarations.claimOf(label.label);
+      // A bare word is a label only when the declaration carries it: reading every prose
+      // segment's opening word as a misspelled label would report the row's own prose. The
+      // colon form states a label outright, so an undeclared spelling THERE is the reader's
+      // `outside` verdict and only that form reaches the consumer as one.
+      const recorded: FileClaim =
+        label !== null && FileDeclarations.isOutside(stated) && !label.stated ? "none" : stated;
       if (label !== null) {
         verb = face;
-        claim = claims;
+        // The `outside` verdict answers a membership question, never a claim: it lends `none`
+        // to the bare continuations after it, exactly as a stated `Other:` does.
+        claim = FileDeclarations.isOutside(stated) ? "none" : stated;
       }
       for (const target of FileDeclarations.#tokensOf(label === null ? segment.text : label.rest)) {
-        declarations.push({ path: target, verb: face, claim: claims });
+        declarations.push({ path: target, verb: face, claim: recorded });
       }
       // A citation's tokens come back with claim `none`, whatever its form — the exclusion is
       // the gate's, and the record is what keeps the row a declaration for the second consumer.
@@ -2599,9 +2701,11 @@ export class FileDeclarations {
 /** single-create — one path is CREATED once, and its `Create:` row comes before every other
  *  declaring row. The judgment needs two answers the `Files` reader keeps apart: the VERB face
  *  says what a row's label states, and the CLAIM face says whether the row claims its path at
- *  all. The claim face covers the whole verb vocabulary — a `Test:` or a `Delete:` row claims
- *  its path exactly as `Modify:` does — and an out-of-vocabulary `Add:` / `修改` spelling
- *  claims through its own closed label set, so two spellings of one defect get one verdict.
+ *  all. The claim face covers the whole declared label vocabulary — a `Test:` or a `Delete:` row
+ *  claims its path exactly as `Modify:` does, and a spelling whose row carries a claim alone
+ *  (`Add:` · `修改`) claims what that row declares — so two spellings of one defect get one
+ *  verdict. A label the vocabulary does not carry is the third answer: it claims no path, and
+ *  this rule prints the one finding that says so.
  *
  *  The rule reads the declaration SET, never a line count: a path declared twice on one row is
  *  one declaration, a path restated as `Modify:` after its `Create:` is the normal increment,
@@ -2647,23 +2751,33 @@ export class SingleCreateInvariant extends Invariant {
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const findings: FindingDraft[] = [];
-    for (const [claimed, tasks] of this.#claimSets(ctx)) {
+    const outside = new Set<string>();
+    for (const [claimed, tasks] of this.#claimSets(ctx, outside)) {
       findings.push(...this.#judgePath(ctx, claimed, tasks));
     }
+    for (const word of outside) findings.push(this.#outsideFinding(ctx, word));
     return findings;
   }
 
-  /** Every claimed path of the plan, mapped to the tasks that claim it — with `true` on the
-   *  tasks whose row carries the canonical `Create:` verb. A path is counted once per task:
+  /** The claim set every path-level judgment reads [...]. A path is counted once per task:
    *  an inline restatement of the same row is one declaration. Tokens outside the declared
    *  domain (`<slug>`, a bare word, a `#`-member, the bare `/`) name no location and claim
    *  nothing. This admission is also where the prose fact is judged: the reader hands back a
    *  citation's token with claim `none`, so the citation exclusion lives HERE, not in the
-   *  reader — `frame.ts#emptyFilesOf` keeps reading the row as a file change. */
-  #claimSets(ctx: JudgeContext): ReadonlyMap<string, ReadonlyMap<number, boolean>> {
+   *  reader — `frame.ts#emptyFilesOf` keeps reading the row as a file change. A spelling the
+   *  label vocabulary does not carry claims NO path either, and its comparison word is
+   *  collected for the one finding it produces. */
+  #claimSets(
+    ctx: JudgeContext,
+    outside: Set<string>,
+  ): ReadonlyMap<string, ReadonlyMap<number, boolean>> {
     const paths = new Map<string, Map<number, boolean>>();
     for (const block of this.tasks(ctx)) {
       for (const declaration of FileDeclarations.of(block)) {
+        if (FileDeclarations.isOutside(declaration.claim)) {
+          outside.add(declaration.claim.word);
+          continue;
+        }
         if (declaration.claim === "none") continue;
         if (!this.#admits(declaration.path)) continue;
         const tasks = paths.get(declaration.path) ?? new Map<number, boolean>();
@@ -2672,6 +2786,18 @@ export class SingleCreateInvariant extends Invariant {
       }
     }
     return paths;
+  }
+
+  /** The one finding an out-of-vocabulary label produces — printed once per WORD, so two rows
+   *  that write the same label report it once. The word is the claim face's own comparison
+   *  word, so the message and the dedupe key are the same spelling. */
+  #outsideFinding(ctx: JudgeContext, word: string): FindingDraft {
+    return this.finding(
+      ctx,
+      "Files",
+      `label outside the declared vocabulary: ${word}`,
+      "write the label as one of the declared spellings (Create: · Modify: · Test: · Delete:), or drop it",
+    );
   }
 
   /** One path's verdict — the canonical `Create:` rows against every earlier declaring task.

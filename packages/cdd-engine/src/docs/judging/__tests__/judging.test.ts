@@ -18,9 +18,10 @@ import { FrontMatterError } from "../../grammar/frontmatter.ts";
 import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
+import { DocParser, docTypeParsers } from "../../identity/doc-parse.ts";
 import { declaredRegistries } from "../../identity/registry.ts";
 import { Translator } from "../../identity/translate.ts";
-import type { DocType } from "../../identity/types.ts";
+import type { DocType, ElementRegistry } from "../../identity/types.ts";
 import { Documents } from "../../index.ts";
 import {
   ClosedDocument,
@@ -39,6 +40,7 @@ import {
   SingleCreateInvariant,
 } from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
+import { skipReasonOf } from "../reading.ts";
 import {
   type DocRuleDeclaration,
   RULE_REGISTRY,
@@ -623,6 +625,10 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
   domain: {
     docKey: "plan",
     violation: doctored(PLAN, [["version: v0.1", "version: v1"]]),
+  },
+  "declared-section": {
+    docKey: "phase-spec",
+    violation: doctored(SPEC, [["## Design", "## Foo\n\nProse.\n\n## Design"]]),
   },
   crosslink: {
     docKey: "charter",
@@ -1581,6 +1587,124 @@ describe("the presence rejection's declared shape", () => {
 });
 
 // ---------------------------------------------------------------------------
+// declared-section — the structure a declared section has to claim
+// ---------------------------------------------------------------------------
+
+/** The clean phase-spec with `## Constraints` respelled as a longer heading: the location that
+ *  accepts a prefix still claims it, while the anchor's `valuePattern` does not. */
+const CAVEATED = doctored(SPEC, [["## Constraints", "## Constraints and caveats"]]);
+
+/** The clean phase-spec with body text placed before its first `## ` heading. */
+const HEAD_BODY = doctored(SPEC, [["## Design", "A line of head prose.\n\n## Design"]]);
+
+/** The clean phase-spec with an undeclared rank-2 heading at the head of the body. */
+const STRAY_SECTION = doctored(SPEC, [["## Design", "## Foo\n\nProse.\n\n## Design"]]);
+
+/** The clean phase-spec with an undeclared `### ` heading before any declared ancestor — the
+ *  same judgment the stray `## ` carries, so rank decides nothing. */
+const STRAY_HEADING = doctored(SPEC, [["## Design", "### Foo\n\n## Design"]]);
+
+describe("declared-section — the structure a declared section has to claim", () => {
+  /** One document judged through ONE declared row — the row's own answer, never a full-table
+   *  verdict. */
+  const findingsOf = (docKey: DocType, content: string, id = "declared-section") =>
+    judgeOver({ registry: [rowOf(id)] }).judge(inputOf(docKey, content));
+
+  const fieldsOf = (docKey: DocType, content: string, id = "declared-section") =>
+    findingsOf(docKey, content, id).map((finding) => finding.field);
+
+  it("reports an undeclared rank-2 heading", () => {
+    expect(fieldsOf("phase-spec", STRAY_SECTION)).toEqual(["## Foo"]);
+  });
+
+  it("reports body text before the first `## ` heading — the head region", () => {
+    const findings = findingsOf("phase-spec", HEAD_BODY);
+    expect(findings.map((finding) => finding.field)).toEqual(["(document head)"]);
+    expect(findings[0]?.severity).toBe("block");
+    // The whole region is ONE location: a second block joins the same finding.
+    const twoBlocks = doctored(SPEC, [
+      ["## Design", "A line of head prose.\n\n- and a head bullet.\n\n## Design"],
+    ]);
+    expect(fieldsOf("phase-spec", twoBlocks)).toEqual(["(document head)"]);
+  });
+
+  it("reports a heading of any rank before the first section when no ancestor claims it", () => {
+    expect(fieldsOf("phase-spec", STRAY_HEADING)).toEqual(["### Foo"]);
+  });
+
+  it("is silent on the declared sections and on a `### ` heading a declared section claims", () => {
+    expect(findingsOf("phase-spec", SPEC)).toEqual([]);
+    // `### Foo` under `## Design`: no declared location accepts the heading ITSELF — the
+    // design body's `/^### \d+\. /` and `/^#### \d+\.\d+ /` both miss it — so only the
+    // ancestor claims it. An implementation that read the heading alone would report here.
+    const nested = doctored(SPEC, [["#### 1.1 First item", "### Foo\n\n#### 1.1 First item"]]);
+    expect(findingsOf("phase-spec", nested)).toEqual([]);
+  });
+
+  it("answers each rule its own question on `## Constraints and caveats`", () => {
+    // One heading, three rules, three questions — asserted one rule at a time, never as a
+    // verdict over the whole fixture.
+    expect(findingsOf("phase-spec", CAVEATED)).toEqual([]);
+    expect(findingsOf("phase-spec", CAVEATED, "section-order")).toEqual([]);
+    const domain = findingsOf("phase-spec", CAVEATED, "domain");
+    expect(domain.map((finding) => finding.field)).toEqual(["## Constraints"]);
+    expect(domain[0]?.severity).toBe("block");
+  });
+
+  it("judges the location's `from`, not only its `match` — the plan fixture", () => {
+    // `Constraint delta sub-heading` is `/^### /` FROM `## Constraints`: a `### Foo` at the
+    // body head matches the pattern and reaches nothing, so it is undeclared.
+    const atHead = doctored(PLAN, [["## Constraints", "### Foo\n\n## Constraints"]]);
+    expect(fieldsOf("plan", atHead)).toEqual(["### Foo"]);
+    // The same heading under `## Constraints` is the neighbour arm: that location's `from` is
+    // reached, so the document is silent — a reading of `from`, not a proof of the disjunction.
+    const underConstraints = doctored(PLAN, [
+      ["## Constraints\n\n- one rule", "## Constraints\n\n- one rule\n\n### Foo\n\nprose"],
+    ]);
+    expect(findingsOf("plan", underConstraints)).toEqual([]);
+  });
+
+  it("answers with the parse face's own reader, on the heading both can share", () => {
+    const tree = MarkdownTree.parse(CAVEATED);
+    const sections = docTypeParsers["phase-spec"].parse(tree).sections.map((s) => s.heading);
+    expect(sections).toContain("## Constraints and caveats");
+    expect(
+      DocParser.headingClaimed(declaredRegistries["phase-spec"], "## Constraints and caveats", []),
+    ).toBe(true);
+  });
+
+  it("takes its candidates from the tree while the predicate reads the set it was handed", () => {
+    // (a) the predicate, called directly: one heading, two registry sets, two answers.
+    const declared = declaredRegistries["phase-spec"];
+    const withoutDesign: ElementRegistry = {
+      docType: "phase-spec",
+      elements: declared.elements.filter((element) => element.anchor !== "## Design"),
+    };
+    expect(DocParser.headingClaimed(declared, "## Design", [])).toBe(true);
+    expect(DocParser.headingClaimed(withoutDesign, "## Design", [])).toBe(false);
+
+    // (b) the candidate side: one registry, two documents — deleting the stray heading drops
+    // its candidate, and the registry set the predicate reads is not what moved.
+    expect(fieldsOf("phase-spec", STRAY_SECTION)).toEqual(["## Foo"]);
+    expect(findingsOf("phase-spec", SPEC)).toEqual([]);
+    expect(DocParser.headingClaimed(declared, "## Foo", [])).toBe(false);
+  });
+
+  it("keeps its row on a closed document — `check` reads no substitute yield row", () => {
+    const row = documentsOver()
+      .ruleRows()
+      .find((candidate) => candidate.id === "declared-section");
+    expect(row).toBeDefined();
+    if (row === undefined) return;
+    expect(row.skipWhenClosed).toBe(false);
+    expect(skipReasonOf(row, { closed: true, layersAvailable: true })).toBeNull();
+    expect(
+      skipReasonOf({ ...row, skipWhenClosed: true }, { closed: true, layersAvailable: true }),
+    ).toBe("closed-document");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // the retired version-comparison rules
 // ---------------------------------------------------------------------------
 
@@ -1877,14 +2001,16 @@ describe("the document-syntax refusal", () => {
   ]);
 
   it("judges a non-plan document's task-shaped appendix by its own rows", () => {
-    const kinds = judgeOver({})
+    // The injected row is the one that judges an undeclared section: the appendix's
+    // `## Appendix — an example block`, `### Task 1: an example` and both `#### Objective`
+    // headings carry no charter declaration, so the ordinary row — not a refusal — answers
+    // them. A row that reported nothing would prove the opposite.
+    const kinds = judgeOver({ registry: [rowOf("declared-section")] })
       .judge(inputOf("charter", APPENDIX))
       .map((finding) => finding.kind);
     expect(kinds).not.toContain("doc-syntax");
-    // The half that proves the ordinary rows REACHED the appendix rather than a refusal
-    // replacing the verdict returns with the row that judges an undeclared section: no row in
-    // the table reports this fixture today, and an injected row that reports nothing would
-    // prove the opposite.
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const kind of kinds) expect(kind).toBe("declared-section");
   });
 
   it("answers no observation where the judgment refuses the document", () => {

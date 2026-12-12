@@ -37,6 +37,7 @@ import {
   DecisionAddressUniqueInvariant,
   DecisionIdUniqueInvariant,
   DecisionIndexRowShapeInvariant,
+  DeclaredSectionInvariant,
   DependencyCellGrammarInvariant,
   DependsOnCycleInvariant,
   DomainInvariant,
@@ -117,6 +118,15 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new PresenceInvariant(),
+  },
+  {
+    scope: "doc",
+    id: "declared-section",
+    docTypes: "all",
+    severity: "block",
+    seat: ["dispatch", "close"],
+    skipWhenClosed: false,
+    create: () => new DeclaredSectionInvariant(),
   },
   {
     scope: "doc",

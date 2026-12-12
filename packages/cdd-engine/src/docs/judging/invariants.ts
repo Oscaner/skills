@@ -3,9 +3,9 @@
 // class, and the rule table (`judging/rules.ts`) is the list — each declared row names
 // exactly one class here, and the class's `name` is verbatim the row id.
 //
-//   doc scope    — presence · domain · crosslink · section-order · continuity · residue ·
-//                  hollow · file-existence · sibling-scan · link-shape · slug-ref ·
-//                  cross-doc-chain · section-scoped-domain ·
+//   doc scope    — presence · declared-section · domain · crosslink · section-order ·
+//                  continuity · residue · hollow · file-existence · sibling-scan ·
+//                  link-shape · slug-ref · cross-doc-chain · section-scoped-domain ·
 //                  phase-design-spec-is-phase-spec;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
@@ -41,13 +41,14 @@ import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { Lineage } from "../grammar/lineage.ts";
 import type { MarkdownTree } from "../grammar/markdown-tree.ts";
 import type { TaskBlock } from "../grammar/types.ts";
-import type {
-  ChainLink,
-  CharterParsed,
-  DesignGroup,
-  ParsedDoc,
-  ParsedTable,
-  SectionBlock,
+import {
+  type ChainLink,
+  type CharterParsed,
+  type DesignGroup,
+  DocParser,
+  type ParsedDoc,
+  type ParsedTable,
+  type SectionBlock,
 } from "../identity/doc-parse.ts";
 import type { DocShape, DocSkeleton, DocSlices, ElementSlice } from "../identity/project.ts";
 import type { Translator } from "../identity/translate.ts";
@@ -652,6 +653,72 @@ export class PresenceInvariant extends Invariant {
     if (location.walk === "heading") return location.match;
     if (location.walk === "taskField" && location.match.startsWith("#")) return location.match;
     return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// declared-section — the structure a declared section has to claim
+// ---------------------------------------------------------------------------
+
+/** declared-section — every heading and every head body block is claimed by a declared
+ *  section of the document type's registry. The candidate set is derived from the TREE, never
+ *  from the registry: the registry's anchors would accept themselves, so a candidate list read
+ *  off them could never report anything. Two halves, one judgment — a heading of any rank that
+ *  no declared location accepts (directly or through an ancestor), and body text sitting before
+ *  the document's first `## ` heading. */
+export class DeclaredSectionInvariant extends Invariant {
+  readonly name = "declared-section";
+
+  evaluate(ctx: JudgeContext): FindingDraft[] {
+    return [...this.#unclaimedHeadings(ctx), ...this.#headBody(ctx)];
+  }
+
+  /** The first half — every heading node of the document, any rank, judged once against the
+   *  registry the judgment was handed. The ancestor chain is the predicate's second half: a
+   *  heading under a declared section is claimed by that ancestor. */
+  #unclaimedHeadings(ctx: JudgeContext): FindingDraft[] {
+    const registry = this.registry(ctx);
+    const findings: FindingDraft[] = [];
+    const open: { depth: number; text: string }[] = [];
+    for (const heading of ctx.tree.headings()) {
+      while (open.length > 0 && (open[open.length - 1]?.depth ?? 0) >= heading.depth) open.pop();
+      const ancestors = open.map((entry) => entry.text);
+      if (!DocParser.headingClaimed(registry, heading.text, ancestors)) {
+        findings.push(
+          this.finding(
+            ctx,
+            heading.text,
+            `no declared section claims ${heading.text} — no declared location accepts it or one of its ancestors`,
+            "move the heading under a declared section, or declare the section in the document type's registry",
+          ),
+        );
+      }
+      open.push({ depth: heading.depth, text: heading.text });
+    }
+    return findings;
+  }
+
+  /** The second half — the body blocks before the document's first `## ` heading are ONE
+   *  location (the head region), so the region reports once however many blocks it holds.
+   *  Heading lines belong to the first half, so no heading is reported by both halves; fence
+   *  contents are prose here and a `## ` quoted inside one is never the first section. */
+  #headBody(ctx: JudgeContext): FindingDraft[] {
+    const firstSection = ctx.tree.sections()[0]?.line ?? Number.POSITIVE_INFINITY;
+    const document = ctx.tree.document;
+    const carries = document.topNodes().some((node) => {
+      if (node.type === "heading" || node.type === "yaml") return false;
+      if ((node.position?.start?.line ?? Number.POSITIVE_INFINITY) >= firstSection) return false;
+      return document.textOf(node).trim() !== "";
+    });
+    if (!carries) return [];
+    return [
+      this.finding(
+        ctx,
+        "(document head)",
+        "body text sits before the first `## ` heading, where no declared section claims it",
+        "move the body text under a declared section — a document's body starts at its first `## ` section",
+      ),
+    ];
   }
 }
 

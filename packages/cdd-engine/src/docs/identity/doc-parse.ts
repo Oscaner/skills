@@ -193,16 +193,12 @@ export abstract class DocParser<P extends ParsedDoc> {
   abstract readonly docTypeName: DocType;
 
   readonly #slicesByAnchor: ReadonlyMap<string, ElementSlice>;
-  readonly #elementsByAnchor: ReadonlyMap<string, ElementLocation>;
 
   constructor(key: DocType) {
     this.key = key;
     this.registry = declaredRegistries[key];
     this.slices = projector.slices()[key];
     this.#slicesByAnchor = new Map(this.slices.slices.map((slice) => [slice.anchor, slice]));
-    this.#elementsByAnchor = new Map(
-      this.registry.elements.map((element) => [element.anchor, element.selector]),
-    );
   }
 
   /** The pure structural parse over one already-built tree and its typed head. Nothing
@@ -215,7 +211,7 @@ export abstract class DocParser<P extends ParsedDoc> {
   protected sectionsOf(tree: MarkdownTree): SectionBlock[] {
     const out: SectionBlock[] = [];
     for (const section of tree.sections()) {
-      if (!this.#declaredSection(section.text)) continue;
+      if (!DocParser.headingClaimed(this.registry, section.text, [])) continue;
       out.push({ heading: section.text, lines: section.lines });
     }
     return out;
@@ -238,7 +234,7 @@ export abstract class DocParser<P extends ParsedDoc> {
    *  never blended in. */
   protected tableSection(tree: MarkdownTree, anchor: string): ParsedTable {
     for (const section of tree.sections()) {
-      if (!this.#declaredSection(section.text)) continue;
+      if (!DocParser.headingClaimed(this.registry, section.text, [])) continue;
       if (!this.#sectionConforms(section.text, anchor)) continue;
       const end = section.line + section.lines.length;
       const tables = tree.document
@@ -278,14 +274,48 @@ export abstract class DocParser<P extends ParsedDoc> {
     return heading.startsWith(anchor);
   }
 
-  /** Whether a rank-2 heading line is a declared section — a registry element located by
-   *  a heading walk accepts it (a literal line, a heading prefix or a pattern). */
-  #declaredSection(heading: string): boolean {
-    for (const location of this.#elementsByAnchor.values()) {
-      if (location.walk !== "heading") continue;
-      if (DocParser.headingMatches(location, heading)) return true;
-    }
-    return false;
+  /** Whether a declared heading location of one registry has CLAIMED a heading — the ONE
+   *  answer to "is this structure part of a declared section", so the parse face and the rule
+   *  that judges an undeclared heading cannot answer differently. It answers a DISJUNCTION:
+   *  either the heading itself, or one of its ancestors, is accepted by a `walk: "heading"`
+   *  location of the given registry. Acceptance takes two facts at once — the location's
+   *  `match` accepts the node's text (`headingMatches`), AND the node's ancestor chain reaches
+   *  the location's `from` scope (`from: "root"` is satisfied by every chain, so the rank-2
+   *  read `sectionsOf` makes is unchanged). A location whose `match` is wider than its `from`
+   *  (`## Constraints`'s `/^### /` sub-heading) therefore claims nothing outside its section.
+   *
+   *  The registry is a PARAMETER, never a module constant: the judgment's caller passes the
+   *  judged document type's registry, and a fixture passes a set it built — the answer follows
+   *  the set it was given. `ancestors` is the heading's ancestor chain, outermost first. */
+  static headingClaimed(
+    registry: ElementRegistry,
+    heading: string,
+    ancestors: readonly string[],
+  ): boolean {
+    const chain = [...ancestors, heading];
+    return chain.some((node, index) =>
+      DocParser.#acceptedAt(registry, node, chain.slice(0, index)),
+    );
+  }
+
+  /** Whether one node of the chain is accepted by a declared heading location. */
+  static #acceptedAt(
+    registry: ElementRegistry,
+    heading: string,
+    ancestors: readonly string[],
+  ): boolean {
+    return registry.elements.some((element) => {
+      const location = element.selector;
+      if (location.walk !== "heading") return false;
+      if (!DocParser.headingMatches(location, heading)) return false;
+      return DocParser.#reachesScope(location.from, ancestors);
+    });
+  }
+
+  /** Whether an ancestor chain reaches a location's `from` scope. */
+  static #reachesScope(scope: "root" | ElementLocation, ancestors: readonly string[]): boolean {
+    if (scope === "root") return true;
+    return ancestors.some((ancestor) => DocParser.headingMatches(scope, ancestor));
   }
 
   /** The heading match face: a literal accepts itself and its prefixes, a pattern is

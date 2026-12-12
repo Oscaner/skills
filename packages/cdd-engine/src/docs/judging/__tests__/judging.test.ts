@@ -1475,6 +1475,21 @@ describe("single-create's declared domain", () => {
     }
   });
 
+  it("keeps one claim key across a coordinate and its bare form — the reader strips the line once", () => {
+    // Task 1 names the file with a line coordinate, task 2 creates it bare. The reader strips
+    // the suffix on the way into `FileDeclaration.path`, so admission and the claim key read
+    // one token: with the strip removed these are two keys and the late `Create:` is silent.
+    const bytes = planWithFiles("- Modify: `a.ts:41`", "- Create: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "modify", claim: "modify" },
+      { path: "a.ts", verb: "create", claim: "create" },
+    ]);
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("a.ts");
+    expect(findings[0]?.message).toContain("task 2");
+  });
+
   it("finds the same set with the slice domain switched off — spec ⑥'s equivalence arm", () => {
     const fixture = planWithFiles(
       "- Create: `a.ts` · `docs/adr/` · Note: `docs/future/`\n" +
@@ -2091,15 +2106,26 @@ describe("the reference lint", () => {
 // ---------------------------------------------------------------------------
 
 describe("the path grammar", () => {
-  it("reads a path-shaped token as a path, with its line span", () => {
+  it("reads a path-shaped token as the location it names — the coordinate is not part of the form", () => {
     expect(PathShape.pathOf("packages/cdd-engine/src/bin.ts")).toEqual({
       path: "packages/cdd-engine/src/bin.ts",
     });
     expect(PathShape.pathOf("docs/kairos/specs/x.md:12-14")).toEqual({
       path: "docs/kairos/specs/x.md",
-      firstLine: 12,
-      lastLine: 14,
     });
+    // The form carries no line, and a consumer cannot read one back out of it.
+    expect(Object.keys(PathShape.pathOf("a.ts:41") ?? {})).toEqual(["path"]);
+  });
+
+  it("strips the coordinate suffix and nothing else", () => {
+    expect(PathShape.stripCoordinate("a.ts:41")).toBe("a.ts");
+    expect(PathShape.stripCoordinate("a.ts:41-57")).toBe("a.ts");
+    // The slice spelling keeps its trailing `/` — the admission reads that byte — and the
+    // leading `./` is not this erasure's business either.
+    expect(PathShape.stripCoordinate("docs/adr/")).toBe("docs/adr/");
+    expect(PathShape.stripCoordinate("./a.ts:1-2")).toBe("./a.ts");
+    // A version tail is not a coordinate.
+    expect(PathShape.stripCoordinate("@scope/pkg@1.3.0")).toBe("@scope/pkg@1.3.0");
   });
 
   it("reads a pattern-shaped token as no coordinate", () => {

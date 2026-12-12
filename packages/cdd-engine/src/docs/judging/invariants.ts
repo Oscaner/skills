@@ -2308,7 +2308,10 @@ export type FileClaim = "create" | "modify" | "test" | "delete" | "none";
 
 /** One `Files` row's declaration — the (verb, claim, path) triple one inline segment names. */
 export interface FileDeclaration {
-  /** The path token as written (the shape filter is the judgment's, not the reader's). */
+  /** The path token as written, minus the coordinate — the reader strips one `:N` / `:N-M`
+   *  suffix (`PathShape#stripCoordinate`) and performs no other erasure, so a leading `./`
+   *  and a trailing `/` reach this field as written. A consumer that wants the line back
+   *  cannot read it: the field names the location, not the line. */
   readonly path: string;
   /** The verb face's reading of the row's label. */
   readonly verb: FileVerb;
@@ -2511,7 +2514,10 @@ export class FileDeclarations {
   }
 
   /** One segment's path tokens — the quoted spans are the declaration when the segment quotes
-   *  its paths, and an unquoted value (already split at the separators) is one token. */
+   *  its paths, and an unquoted value (already split at the separators) is one token. Each
+   *  token loses its coordinate suffix HERE, once, and keeps every other byte: the admission
+   *  and the claim key below read this one spelling, so `a.ts:41` and `a.ts` never split a
+   *  claim. */
   static #tokensOf(value: string): readonly string[] {
     const remainder = value.trim();
     if (FileDeclarations.PLACEHOLDERS.has(remainder.toLowerCase())) return [];
@@ -2520,8 +2526,10 @@ export class FileDeclarations {
       .filter((token) => token.length > 0);
     // A segment that quotes its paths declares exactly those; a quoted placeholder declares
     // none of them.
-    if (spans.length === 0) return [remainder];
-    return spans.filter((token) => !FileDeclarations.PLACEHOLDERS.has(token.toLowerCase()));
+    const tokens = spans.length === 0 ? [remainder] : spans;
+    return tokens
+      .filter((token) => !FileDeclarations.PLACEHOLDERS.has(token.toLowerCase()))
+      .map((token) => PathShape.stripCoordinate(token));
   }
 }
 

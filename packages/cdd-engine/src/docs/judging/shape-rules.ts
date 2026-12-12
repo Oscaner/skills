@@ -1,9 +1,11 @@
 // packages/cdd-engine/src/docs/judging/shape-rules.ts
 // The path grammar the shape rules read: `PathShape` answers one question for every
 // reader that has to decide whether a backticked or tabulated token NAMES A LOCATION —
-// `pathOf` gives the `path.ext[:line[-line]]` form (or null), `isPattern` says whether a
-// token is a placeholder family rather than a coordinate, and `normalize` is the ONE
-// spelling of a path's written form (a leading `./` and trailing slashes are prose).
+// `pathOf` answers whether a token is a location (its `path.ext[:line[-line]]` syntax, and
+// no other), `isPattern` says whether a token is a placeholder family rather than a
+// coordinate, and two erasures stand apart: `stripCoordinate` removes the coordinate a
+// `Files` token carries, `normalize` removes the link face's prose (a leading `./` and
+// trailing slashes). They are one method each, never one method — see `stripCoordinate`.
 //
 // It lives beside the rule table it serves (`judging/rules.ts`) because the two are one
 // thing read twice: a rule that judges a claimed file reads its tokens through this
@@ -15,11 +17,10 @@
 
 import type { RepoPath } from "../../env/paths/root.ts";
 
-/** One path-shaped token: the path plus the optional line / range it names. */
+/** One path-shaped token: the location it names. The coordinate that located it is not part
+ *  of the form — `stripCoordinate` is where a token loses it, so no consumer can read it back. */
 export interface PathForm {
   readonly path: string;
-  readonly firstLine?: number;
-  readonly lastLine?: number;
 }
 
 /** The extensions a SEPARATOR-LESS token must carry to be a path — a dotted member name
@@ -45,9 +46,9 @@ const FILE_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * PathShape — the path grammar. The three answers below are the whole surface: what a
- * token means as a location, what counts as a placeholder instead, and how a written path
- * is normalized before any comparison.
+ * PathShape — the path grammar. The answers below are the whole surface: whether a token
+ * names a location, what counts as a placeholder instead, the ONE erasure of a coordinate
+ * suffix, and how a written link is normalized before any comparison.
  */
 // biome-ignore lint/complexity/noStaticOnlyClass: the path grammar is a declared static vocabulary set — the repo's zero-bare-function discipline admits no standalone predicates.
 export class PathShape {
@@ -58,7 +59,8 @@ export class PathShape {
     return /[*<>{}|\s]/.test(token);
   }
 
-  /** The path shape `path.ext[:line[-line]]`, or null when the token is not path-shaped.
+  /** Whether `path.ext[:line[-line]]` names a location — the form with its coordinate
+   *  skipped, or null when the token is not path-shaped.
    *  An extension is required — `BLOCKED/TIMEOUT`, `--spec/--plan` and
    *  `findings/artifacts/notes` are prose compounds, and `ReviewKey` is a symbol. The
    *  extension VOCABULARY, however, only gates a token with no separator: behind a `/`,
@@ -72,7 +74,7 @@ export class PathShape {
    *  where they belong. */
   static pathOf(token: string): PathForm | null {
     if (PathShape.isPattern(token)) return null;
-    const match = /^(?<file>[^\s:]+)(?::(?<first>\d+)(?:-(?<last>\d+))?)?$/.exec(token);
+    const match = /^(?<file>[^\s:]+)(?::\d+(?:-\d+)?)?$/.exec(token);
     const groups = match?.groups;
     if (groups === undefined) return null;
     const file = groups.file;
@@ -93,13 +95,16 @@ export class PathShape {
     // A final segment opening with `.` is a dotfile NAME (`.kairos/.gitignore`), a
     // configuration word rather than a coordinate.
     if ((file.split("/").pop() ?? file).startsWith(".")) return null;
-    const first = groups.first === undefined ? undefined : Number(groups.first);
-    const last = groups.last === undefined ? undefined : Number(groups.last);
-    return {
-      path: file,
-      ...(first === undefined ? {} : { firstLine: first }),
-      ...(last === undefined ? {} : { lastLine: last }),
-    };
+    return { path: PathShape.stripCoordinate(token) };
+  }
+
+  /** The coordinate's ONE erasure — the `:<first>[-<last>]` suffix a `Files` token may carry,
+   *  and nothing else: a leading `./`, a trailing `/` (the slice spelling the admission reads)
+   *  and a `#` member segment all come back as written. Deliberately NOT folded into
+   *  `normalize`: a trailing `/` is prose on the link face and a SLICE on the `Files` face, so
+   *  normalizing it away would leave every slice declaration outside the admitted domain. */
+  static stripCoordinate(token: string): string {
+    return token.replace(/:\d+(?:-\d+)?$/, "");
   }
 
   /** The ONE spelling of a path's normalization — a leading `./` and trailing slashes

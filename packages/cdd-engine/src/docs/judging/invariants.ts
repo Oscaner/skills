@@ -2467,6 +2467,14 @@ export interface FileDeclaration {
  * registered there would also edit prose carrying the same word. The reader answers MEMBERSHIP;
  * what an undeclared spelling means is the consumer's judgment (`outside` below).
  *
+ * That verdict reaches a declaration only for a spelling the line STATES — the colon form whose
+ * label is one word (`Foo: x`, `New: x`). A bare opening word (`新增 `b.ts``) and a colon form
+ * carrying a multi-word label (`Tests unit: `a.ts``) record `none` and print nothing, because
+ * prose ends a clause with a colon too, so reading every bare word as a misspelled label would
+ * report the row's own prose; `#labelOf` carries that shape test. `claimOf` answers membership
+ * for ANY label, so the gate belongs to the LINE reader: widening it means widening this one,
+ * never reading the verdict as unconditional.
+ *
  * The read lives beside its only consumer: the block grammar normalizes the section shapes
  * and the claim face reads the row's own spelling, so a second reader would be the drift this
  * family exists to prevent.

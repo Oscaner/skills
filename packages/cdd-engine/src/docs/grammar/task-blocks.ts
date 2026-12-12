@@ -13,8 +13,12 @@
 // space-separated — contributes those ids; `none` and an empty value mean "no edges". A line
 // whose value is not an id list is prose, not a value line, and contributes no id: neither a
 // line that opens with prose nor a line that merely OPENS with an id and then continues as
-// prose (`2 的接口先改）`, the tail of a reason wrapped onto the next line) turns a number it
-// mentions into an edge. This is the surface's ONE reader —
+// prose (`2 的接口先改）`, a reason's tail wrapped onto the next line) turns a number it
+// mentions into an edge. That judgment is per LINE — the reader carries no parenthetical state
+// across a line break — so a continuation line whose OWN value is nothing but ids is a value
+// line and declares those ids: `1（理由：等 3 落地` followed by `2` answers `[1, 2]`, because the
+// second line is a declared value line, not because any reason's number was read. This is the
+// surface's ONE reader —
 // the crosslink judgment and both graph legs take their edges from here. Cycles
 // are read out rather than rejected here — whether a cycle blocks a wave is the gate's
 // judgment, not the grammar's. A reserved section declared TWICE inside one block IS
@@ -139,10 +143,12 @@ export class TaskBlocks {
    *  a leading list marker aside — so each such line is read and the union answers: a line
    *  declaring one id is as much an edge as a comma set. A line whose value is not an id list is
    *  prose and declares nothing, whether it opens with prose or merely opens with an id and then
-   *  continues as prose: a reason wrapped onto the following line names ids without declaring
-   *  them, and none of them is an edge. An absent section, an empty value and the bare `none`
-   *  all answer the empty set; the parenthetical tail after `(` / `（` is prose, never a
-   *  dependency — per line, so a reason naming `#42` adds no id. */
+   *  continues as prose: a reason continued onto the following line names ids without declaring
+   *  them WHENEVER that line's own value is not an id list. The judgment is per line, so the
+   *  reader carries no parenthetical state over a line break: a continuation line whose whole
+   *  value is ids is itself a value line and declares them. An absent section, an empty value and
+   *  the bare `none` all answer the empty set; the parenthetical tail after `(` / `（` is prose,
+   *  never a dependency — per line, so a reason naming `#42` adds no id. */
   dependsOnOf(block: TaskBlock): readonly number[] {
     const section = block.sections.find((entry) => entry.key === "DependsOn");
     if (section === undefined) return [];
@@ -152,9 +158,11 @@ export class TaskBlocks {
 
   /** One line's declared ids — empty for a line that is not a value line. The value is EVERY
    *  token of the line, a leading list marker aside: one token that is not an id makes the whole
-   *  line prose, which is what keeps a wrapped reason's tail line out of the edge set however it
-   *  happens to open. The prose tail is cut BEFORE the tokens are read, so a reason's numbers
-   *  never reach the id test whichever line the reason sits on. */
+   *  line prose, which is what keeps a reason's continuation line out of the edge set however it
+   *  happens to open. The prose tail is cut BEFORE the tokens are read, so a parenthetical
+   *  reason's numbers never reach the id test — and the cut is per line, so a line break is not a
+   *  state this reader carries: a line whose whole value is ids is a value line, however it was
+   *  meant. */
   static #valueIds(line: string): readonly number[] {
     const prefix = line.split(TaskBlockGrammar.PROSE_TAIL)[0] ?? "";
     const tokens = prefix.split(/[,\s]+/).filter((token) => token !== "");

@@ -400,14 +400,15 @@ describe("task blocks", () => {
     expect(blocks.dependsOn(9)).toEqual([1, 3, 4, 99]);
   });
 
-  it("reads a value line's ids, never the tail of a reason wrapped onto the next line", () => {
-    // A reason that opens on the value line and CONTINUES on the following line is still that
-    // value line's prose: the continuation is not a `DependsOn id` value line, so no number it
-    // mentions may become an edge. Reading it as one would take an id the reason only mentions
-    // — here the block's own (`2`) — as a declared dependency, and the graph would then refuse
-    // a legal plan for a self-loop. The judgment is the whole line's value, not its opening
-    // token: the continuation below OPENS with the number, which is exactly the shape an
-    // opening-token test lets through. The neighbour arm keeps the widening this task delivers.
+  it("reads a value line's ids, never the numbers a PROSE continuation line mentions", () => {
+    // A reason that opens on the value line and CONTINUES on the following line AS PROSE is
+    // still that value line's prose: the continuation's value is not an id list, so it is not a
+    // `DependsOn id` value line and no number it mentions may become an edge. Reading it as one
+    // would take an id the reason only mentions — here the block's own (`2`) — as a declared
+    // dependency, and the graph would then refuse a legal plan for a self-loop. The judgment is
+    // the whole line's value, not its opening token: the continuation below OPENS with the
+    // number, which is exactly the shape an opening-token test lets through. The neighbour arm
+    // keeps the widening this task delivers.
     const wrapped = TaskBlocks.parse(
       [
         "### Task 2: two",
@@ -432,6 +433,16 @@ describe("task blocks", () => {
       ].join("\n"),
     );
     expect(numericContinuation.dependsOn(2)).toEqual([1]);
+    // The boundary of that class, pinned rather than left to prose: the judgment is per LINE and
+    // no parenthetical state crosses a line break, so a continuation line that is NOTHING BUT ids
+    // is a value line by the declared domain, whatever the line above it started. The reader
+    // therefore answers `[1, 2]` here — the second id is OWNED by the second line, never read out
+    // of the reason. A future reader that starts carrying the parenthetical across the break
+    // would fail this arm, which is the point.
+    const idOnlyContinuation = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "1（理由：等 3 落地", "2", ""].join("\n"),
+    );
+    expect(idOnlyContinuation.dependsOn(2)).toEqual([1, 2]);
     // The same class spelled on ONE line: a value that is not an id list is prose, and its
     // leading id is not an edge either.
     const mixed = TaskBlocks.parse(

@@ -29,7 +29,7 @@ issues: '#660'
 
 **D2 · 一句 gate 契约，三段缺一不可。** 每条 `Approval gate` 段落必须读得出三件事：(a) **归属** —— 批准是作者的（它是这个流程里唯一能批准的人）；(b) **对象** —— 批准授权的是引擎 `next:` 印出的**那一轮**，不是文档的终态，也不是「继续」（续跑不是对象）；(c) **提名方式** —— 那一步由引擎的 `next:` 行给出（`cdd board --plan <path>` / `cdd board --spec <path>` 的 `next:` 值），散文**不键入被派发那一轮的命令字面量**——只读的 `cdd board` 可以点，它不是那个事实的家。
 
-(c) 是这条契约的骨架：把命令敲进散文，就把「下一轮是哪一轮」这个事实放进第二个家，而它的家是引擎的 `next:` face —— 类型词或旗标一改，散文不会被任何东西拖着走。**空值不是许可：** `next:` 行不指名一个可派发的轮次时（`route` 为 `null` 的那几格，枚举的唯一声明处是 A3）没有要授权的轮次，那句话不得把批准说成授权一次 dispatch。三份 orchestrator gate（`cdd-dev` · `cdd-plan` · `cdd-spec-writer`）同批按此改写：`cdd-plan` 与 `cdd-spec-writer` 是同一句形、只差名词的两份同一缺陷，留一份等于留下一次误 dispatch。
+(c) 是这条契约的骨架：把命令敲进散文，就把「下一轮是哪一轮」这个事实放进第二个家，而它的家是引擎的 `next:` face —— 类型词或旗标一改，散文不会被任何东西拖着走。**空值不是许可：** `next:` 行不指名一个可派发的轮次时（`PreFlightContext` 的 `route` 格为 `null` 的那几格，枚举的唯一声明处是 A3）没有要授权的轮次，那句话不得把批准说成授权一次 dispatch。三份 orchestrator gate（`cdd-dev` · `cdd-plan` · `cdd-spec-writer`）同批按此改写：`cdd-plan` 与 `cdd-spec-writer` 是同一句形、只差名词的两份同一缺陷，留一份等于留下一次误 dispatch。
 
 **D3 · `route` 拒绝行印出那个 hop 的 `next:` 值，且字节只由 `nextValue` 产出。** 结构腿的拒绝在正文之后增加一行 detail row，内容是那个 hop 的 `next:` 值：`packages/cdd-engine/src/surface/render/route.ts#RouteRenderer#nextValue` 是这条路**唯一**的产出点 —— board 的 `next:`、capsule 的 `next:`、任务腿拒绝行的内联 `next:`，与本条新增的行，都是同一个 `NextHop` 的同一份字节。装配分层是硬的：`run/` 侧只**携带**那个 hop（它与 `route` 格在 `packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#preflight` 的同一次装配里），**组装字节归 surface** —— 词表在 surface，run 层自己拼一行就等于造了第二个词表。
 
@@ -43,21 +43,21 @@ issues: '#660'
 
 **D8 · 消费者可见的触发面不变。** `cdd-dev` 仍在「a slug 的第一次 implement / review / fix dispatch 之前」停下，`cdd-plan` 与 `cdd-spec-writer` 仍在「第一次 NEXT-LOOP dispatch 之前」停下 —— 变的是**授权的对象**与**提名方式**（D1 · D2），不是什么时候停、停几次。
 
-**D9 · 版本级是 minor。** 这是消费面散文与一条拒绝行 detail 的字节变化，CDD 流程语义不变 —— 按 D74 的分级判据（版本跟方法论契约走）判 **minor**，`major` 不适用。
+**D9 · 版本级是 minor。** 这是消费面散文与一条拒绝行 detail 的字节变化 —— 阶段与触发面不变（D8），变的是审批的对象与提名方式 —— 按 D74 的分级判据（版本跟方法论契约走）判 **minor**，`major` 不适用。
 
 ## Acceptance
 
-**测试 seam 先定名。** 三条：
+**测试 seam 先定名。** 两个 seam 与一处不是 seam：
 
-- **渲染 seam** —— `packages/cdd-engine/src/surface/render/` 下直接对一个携带 hop 的 `PreFlightVerdict` 调 `RouteRenderer#refusalBody` / `#refusalDetails`，断言 stderr 面的字节；不经真 dispatch、不占 in-flight 记录。
-- **派发面 seam** —— 引擎既有的黑盒派发臂（dirty-tree 不相容，CI 或干净树上跑），只用来钉「拒绝真的出现在那次 dispatch 上」。
+- **渲染 seam** —— `packages/cdd-engine/src/surface/render/` 下直接对一个携带 hop 的 `PreFlightVerdict` 调 `RouteRenderer#refusalBody` / `#refusalDetails`，断言 stderr 面的字节；不经真 dispatch、不占 in-flight 记录。A2 · A3 · A4 走这条。
+- **装配 seam** —— 经 `packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#preflight(frame, holding)` 交出携带 hop 的 `PreFlightContext`，再由 surface 渲染（`refusalBody` / `refusalDetails`）：它钉的是**装配漏没漏**（真路径把那个 hop 交出去了），不是渲染器会不会拼。A1 走这条。
 - **散文面不是 seam** —— gate 段落没有可判的机制面，B1 是**读回**，不是臂（D6）。
 
 | # | 验收 | seam |
 |---|---|---|
-| A1 | **违规臂 · 拒绝行印那个 `next:` 值**：要求的轮次是 `review`（`--type plan`），请求是 `implement --tasks 1` —— 正文照旧（`not-your-turn` 那一句原样保留），随后恰一行 `  next: <那个 hop 的 nextValue>`，且该行与**同一个 hop** 经 `nextValue` 的取值逐字节相等；断言的是「拒绝与它要求的指令在同一行输出里出现」，不是「有一个字符串在 stderr 里」 | 渲染 seam：带 hop 的 `PreFlightVerdict` → `refusalBody` + `refusalDetails` |
+| A1 | **违规臂 · 拒绝行印那个 `next:` 值**：要求的轮次是 `review`（`--type plan`），请求是 `implement --tasks 1` —— 正文照旧（`not-your-turn` 那一句原样保留），随后恰一行 `  next: <那个 hop 的 nextValue>`，且该行与**同一个 hop** 经 `nextValue` 的取值逐字节相等；断言的是「拒绝与它要求的指令在同一行输出里出现」，不是「有一个字符串在 stderr 里」 | 装配 seam：经 `AdvanceReads#preflight(frame, holding)` 的真实装配 → `refusalBody` + `refusalDetails` |
 | A2 | **邻居臂 · 同轮放行**：head 与请求是同一对词（按 `Lifecycle.opOf` 折叠后的 `branch-review` ↔ `review` 也属同轮）→ 零拒绝、stderr 上零新字节；既有臂全绿即它成立 | 渲染 seam + 既有渲染臂 |
-| A3 | **无 head 的邻居臂**：`route` 为 `null`（`done` · `handoff` · `soft-cap` · 失败面）时 `route` 行不拒绝，故**不印** `next:` 行 —— 拒绝行不许多出一条空行或一个 `(none)` 退化值 | 渲染 seam：`RouteHead = null` 的 verdict |
+| A3 | **无 head 的邻居臂**：`PreFlightContext` 的 `route` 格为 `null`（`done` · `handoff` · `soft-cap` · 失败面）时 `route` 行不拒绝，故**不印** `next:` 行 —— 拒绝行不许多出一条空行或一个 `(none)` 退化值 | 渲染 seam：`PreFlightVerdict` 携带一个 hop 轴为 `null` 的 `NextHop`（四格各一格） |
 | A4 | **携带 hop 不得放宽判据**：要求的轮次是 wave 的一次 review、请求是 branch 的一次 review → 仍然拒绝，且印出的 `next:` 值是 wave 的那一条 —— 这一格钉住 D7：hop 只用来印，`type` 的比较照旧 | 渲染 seam：两个 mirror 各一格 |
 | A5 | **board 字节不变**：board 的 `next:` / `reason:` 行与本期之前逐字节相同（新增只在拒绝面）—— 既有 board 渲染臂全绿即它成立 | 既有 board 臂 |
 | A6 | **引擎套件**：`pnpm -C packages/cdd-engine exec vitest run` 退 0 | 既有门禁 |
@@ -92,3 +92,4 @@ issues: '#660'
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-12 | 设计会话收敛（grilling 八条裁定 · 目标 single-spec）：审批权归作者、授权对象是 head 指名的那一轮（D1）；一句 gate 契约三段 —— 归属 · 对象 · 由引擎 `next:` 提名且散文不键入命令（D2），三份 orchestrator gate 同批改写；`route` 拒绝行携带 head，值只由 `nextValue` 产出、run 只携带 hop（D3）；结构腿走 detail row、任务腿内联形不动（D4）；`user-invocable: false` 落两份 dispatch-round skill 且不立臂（D5）；类的关闭是阅读而非机制（D6）；`route` 判据与 board 字节不动（D7）；触发面不变（D8）；版本级 minor（D9）。普查广度取三条 gate 同批（`cdd-spec-writer` 与 `cdd-plan` 是同一句形、只差名词的第三份） | [human] · pi · group/perch-orchestrator |
 | v0.2 | 2026-12-12 | 第 1 轮评审修复：D2(c) 与 B1 的禁令限定到**被派发那一轮**的命令字面量，与 Constraints 的「`cdd board` 可以点」不再互斥（D2(c) 是声明处，B1 指回它）；D2 的空值句改为「`next:` 行不指名一个可派发的轮次」，`route` 为 `null` 的枚举只留 A3 一处（补 `soft-cap` 与失败面两格）；根因段的「两次/第三份」换成 record 里可指的两条差异登记；上一期裁定范围不再写终止号（「从 D1 起的全部裁定」）；`head` 一词只留给 `RouteHead` 那一对词，渲染值一律写成「那个 hop 的 `next:` 值」（D3 · D4 · A1 · A4 · R7 与标题同步） | [human] · pi · group/perch-orchestrator |
+| v0.3 | 2026-12-12 | 第 2 轮评审修复：seam 段从「三条」改为两个 seam 与一处不是 seam —— 删掉派发面黑盒 seam，新增装配 seam（经 `AdvanceReads#preflight` 交出携带 hop 的 `PreFlightContext`），A1 的 seam 列改用真实装配；A3 的 seam 列不再让 verdict 携带 `RouteHead`，改为携带 hop 轴为 `null` 的 `NextHop`，A 列的 `route` 写成 `PreFlightContext` 的 `route` 格、与 gate row 的 `route` 分开（D2 的空值句与 A3 同步改法）；D9 的「CDD 流程语义不变」换成「阶段与触发面不变（D8），变的是审批的对象与提名方式」 | [human] · pi · group/perch-orchestrator |

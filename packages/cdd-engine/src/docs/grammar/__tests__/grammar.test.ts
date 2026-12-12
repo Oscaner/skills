@@ -11,8 +11,8 @@
 //   · the injected read face — two readers over one coordinate read two documents, and
 //     `docs/**` imports no `node:fs` and no `judging/`;
 //   · home-driven extraction — moving an element's declared home moves the result;
-//   · task blocks — a `DependsOn` line reads its id list, `none` reads empty, and a
-//     dependency cycle is read out.
+//   · task blocks — every `DependsOn` value line contributes its id list, `none` reads
+//     empty, and a dependency cycle is read out.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -377,6 +377,27 @@ describe("task blocks", () => {
       ["### Task 9: nine", "", "#### DependsOn", "", "2, 3", ""].join("\n"),
     );
     expect(multi.dependsOn(9)).toEqual([2, 3]);
+  });
+
+  it("reads EVERY value line under the section, the union of them", () => {
+    // The declared value domain is every `DependsOn id` value line, so a second id line is a
+    // declared edge rather than a line the reader leaves unread beside the first. The prose
+    // tail is stripped per LINE: the reason after `（` never contributes an id.
+    const blocks = TaskBlocks.parse(
+      [
+        "### Task 9: nine",
+        "",
+        "#### DependsOn",
+        "",
+        "1",
+        "",
+        "99（理由见 #42）",
+        "",
+        "3, 4",
+        "",
+      ].join("\n"),
+    );
+    expect(blocks.dependsOn(9)).toEqual([1, 3, 4, 99]);
   });
 
   it("reads a dependency cycle out", () => {

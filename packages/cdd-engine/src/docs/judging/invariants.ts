@@ -40,6 +40,7 @@ import type { FrontMatter } from "../grammar/frontmatter.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { Lineage } from "../grammar/lineage.ts";
 import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
+import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
 import {
   type ChainLink,
@@ -302,8 +303,10 @@ export abstract class Invariant {
       : null;
   }
 
-  /** The plan's task blocks, in document order — the ONE block read (the parse record's own
-   *  extraction: no second parse of the tree). */
+  /** The plan's task blocks, in document order — the parse record's own extraction: this
+   *  reader performs no second parse of the tree. A strategy that needs the grammar's block
+   *  INSTANCE (the `DependsOn` reader) takes `TaskBlocks.of(ctx.tree, …)` itself and owns that
+   *  cost at its own site. */
   protected tasks(ctx: JudgeContext): readonly TaskBlock[] {
     return this.record(ctx, "plan")?.taskBlocks ?? [];
   }
@@ -1261,9 +1264,14 @@ export class CrosslinkInvariant extends Invariant {
     if (ctx.docKey !== "plan") return [];
     const findings: FindingDraft[] = [];
     const blocks = this.tasks(ctx);
+    // The edges come from the grammar's ONE `DependsOn` reader — the same reader the two
+    // graph legs take — so this rule and the graph can never disagree about which ids a block
+    // declares. The context carries the tree, not a `TaskBlocks` instance: this is the one
+    // block parse the rule pays for, taken once and asked per block.
+    const grammar = TaskBlocks.of(ctx.tree, "plan");
     const ids = new Set(blocks.map((block) => block.id));
     for (const block of blocks) {
-      for (const id of CrosslinkInvariant.#dependsOnOf(block)) {
+      for (const id of grammar.dependsOnOf(block)) {
         if (ids.has(id)) continue;
         findings.push(
           this.finding(
@@ -1276,18 +1284,6 @@ export class CrosslinkInvariant extends Invariant {
       }
     }
     return findings;
-  }
-
-  /** The numeric DependsOn values of a task block — a read of the section's lines, not the
-   *  grammar's edge normalization: this rule reports every number the author wrote there. */
-  static #dependsOnOf(block: TaskBlock): readonly number[] {
-    const ids: number[] = [];
-    const section = block.sections.find((entry) => entry.key === "DependsOn");
-    if (section === undefined) return ids;
-    for (const value of section.lines) {
-      for (const match of value.matchAll(/\b([1-9]\d*)\b/g)) ids.push(Number(match[1]));
-    }
-    return ids;
   }
 }
 

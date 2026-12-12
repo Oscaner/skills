@@ -8,8 +8,10 @@
 // would duplicate the boundary logic, and the boundary is the hard part — a block ends
 // at the next heading of rank 3 or shallower, never at its first `####` child.
 //
-// `DependsOn` is read as a single-line value: the ids before any parenthetical prose,
-// comma- or space-separated, with `none` and an empty value meaning "no edges". Cycles
+// `DependsOn` is read as the union of its value lines: every non-empty line under the
+// section contributes the ids before its own parenthetical prose, comma- or space-separated,
+// with `none` and an empty value meaning "no edges". This is the surface's ONE reader — the
+// crosslink judgment and both graph legs take their edges from here. Cycles
 // are read out rather than rejected here — whether a cycle blocks a wave is the gate's
 // judgment, not the grammar's. A reserved section declared TWICE inside one block IS
 // rejected here — but only in the `plan` scope: the reserved set is the PLAN's grammar, so a
@@ -124,19 +126,21 @@ export class TaskBlocks {
     return this.#blocks.find((block) => block.id === id) ?? null;
   }
 
-  /** One block's declared dependency ids, sorted and deduplicated. An absent section,
-   *  an empty value and the bare `none` all answer the empty set; the parenthetical
-   *  tail after `(` / `（` is prose, never a dependency. */
+  /** One block's declared dependency ids, sorted and deduplicated. The declared value domain
+   *  is EVERY `DependsOn id` value line under the section, so each line is read and the union
+   *  answers: a line declaring one id is as much an edge as a comma set. An absent section, an
+   *  empty value and the bare `none` all answer the empty set; the parenthetical tail after
+   *  `(` / `（` is prose, never a dependency — per line, so a reason naming `#42` adds no id. */
   dependsOnOf(block: TaskBlock): readonly number[] {
     const section = block.sections.find((entry) => entry.key === "DependsOn");
     if (section === undefined) return [];
-    const first = section.lines.find((line) => line.trim().length > 0);
-    if (first === undefined) return [];
-    const prefix = first.split(TaskBlockGrammar.PROSE_TAIL)[0] ?? "";
     const ids: number[] = [];
-    for (const token of prefix.split(/[,\s]+/)) {
-      if (!TaskBlockGrammar.ID_TOKEN.test(token)) continue;
-      ids.push(Number(token));
+    for (const line of section.lines) {
+      const prefix = line.split(TaskBlockGrammar.PROSE_TAIL)[0] ?? "";
+      for (const token of prefix.split(/[,\s]+/)) {
+        if (!TaskBlockGrammar.ID_TOKEN.test(token)) continue;
+        ids.push(Number(token));
+      }
     }
     return [...new Set(ids)].sort((left, right) => left - right);
   }

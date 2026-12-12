@@ -1115,6 +1115,108 @@ describe("the dependency crosslink reads clause targets only", () => {
 });
 
 // ---------------------------------------------------------------------------
+// the DependsOn surface — one reader, and the graph legs that inherit its edges
+// ---------------------------------------------------------------------------
+
+describe("the DependsOn surface has one reader — the grammar's", () => {
+  /** A plan of three blocks; block 2's `DependsOn` section holds `dependsOn` verbatim (one
+   *  value line per blank-line-separated run) and its Objective cites Task 1. Block 1's own
+   *  dependency is `firstDependsOn`, so the same builder can close a mutual pair. */
+  const planWith = (dependsOn: string, firstDependsOn = "none"): string =>
+    [
+      "---",
+      "title: One reader plan",
+      "doc-type: plan",
+      "version: v0.1",
+      "date: 2026-01-15",
+      "slug: 2026-01-15-fixture-design",
+      "---",
+      "",
+      "## Constraints",
+      "",
+      "- one rule",
+      "",
+      ...taskOf(1, firstDependsOn),
+      "",
+      ...taskOf(2, dependsOn, "none", "- Modify `a.ts`").map((line) =>
+        line === "the objective of task 2" ? "see Task 1 for the shape" : line,
+      ),
+      "",
+      ...taskOf(3, "none"),
+      "",
+      ...HISTORY,
+    ].join("\n");
+
+  /** The one fixture the four graph outputs are read off: block 2 declares TWO value lines
+   *  (`99`, then `1`), `99` is undeclared, and block 1 depends back on block 2. */
+  const MULTI_LINE = planWith("99\n\n1", "2");
+  /** The same plan with block 2's second value line dropped — the pairing that shows the line
+   *  is what declares the edge. */
+  const FIRST_LINE_ONLY = planWith("99", "2");
+
+  /** The crosslink findings one plan fixture reports — the one rule, so no other face joins. */
+  const crosslinkOf = (content: string): readonly FindingDraft[] =>
+    judgeOver({ registry: [rowOf("crosslink")] }).judge(inputOf("plan", content));
+
+  /** The missing-edge observations a plan fixture draws — the lint family this fixture is
+   *  read for, never the whole warn set (a numbering advisory is a different reading). */
+  const missingEdgeWarns = (content: string): readonly string[] =>
+    documentsOver()
+      .lintOf(inputOf("plan", content))
+      .map((warn) => warn.message)
+      .filter((message) => message.includes("suspected missing edge"));
+
+  it("reads both value lines' ids — `TaskBlocks#dependsOnOf`", () => {
+    const blocks = TaskBlocks.parse(MULTI_LINE);
+    expect(blocks.dependsOn(2)).toEqual([1, 99]);
+  });
+
+  it("takes the same two edges — `TaskGraph#depsOf`", () => {
+    expect(TaskGraph.parse(MULTI_LINE).depsOf(2)).toEqual([1, 99]);
+  });
+
+  it("reads the mutual pair as a cycle — `TaskBlocks#cycles`", () => {
+    expect(TaskBlocks.parse(MULTI_LINE).cycles()).toEqual([[1, 2]]);
+  });
+
+  it("silences the missing-edge observation the second value line declares", () => {
+    // Task 1 is cited by block 2's Objective and declared only by the SECOND value line, so
+    // the lint reading the full declared set is the only reason no suspect is left.
+    expect(missingEdgeWarns(MULTI_LINE)).toEqual([]);
+    const narrowed = missingEdgeWarns(FIRST_LINE_ONLY);
+    expect(narrowed.length).toBe(1);
+    expect(narrowed[0]).toContain("Task 1");
+  });
+
+  it("reports the undeclared id the value line carries — crosslink", () => {
+    const findings = crosslinkOf(MULTI_LINE);
+    expect(findings.map((finding) => finding.kind)).toEqual(["crosslink"]);
+    expect(findings[0]?.field).toBe("Task 2");
+    expect(findings[0]?.message).toContain("unregistered task 99");
+  });
+
+  it("reads a prose tail as prose and accepts the line", () => {
+    // `42` sits inside the parenthetical reason, so it is never a dependency assertion — and
+    // `3` IS declared, so the line reports nothing.
+    expect(crosslinkOf(planWith("3（理由见 #42）"))).toEqual([]);
+  });
+
+  it("reports an undeclared id inside a comma set", () => {
+    const findings = crosslinkOf(planWith("3, 42"));
+    expect(findings.length).toBe(1);
+    expect(findings[0]?.message).toContain("unregistered task 42");
+  });
+
+  it("reports an undeclared id on a second value line", () => {
+    // The second id line is inside the declared value domain, so no `domain` finding joins:
+    // the surface answers it as an edge and crosslink judges that edge.
+    const findings = crosslinkOf(planWith("1\n\n99"));
+    expect(findings.map((finding) => finding.kind)).toEqual(["crosslink"]);
+    expect(findings[0]?.message).toContain("unregistered task 99");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // the record links the chain resolves
 // ---------------------------------------------------------------------------
 

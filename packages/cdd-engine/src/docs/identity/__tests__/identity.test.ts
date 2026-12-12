@@ -63,6 +63,7 @@ import {
   declaredRegistries,
   FILE_LABEL_ROWS,
   isLegalSlug,
+  PLACEHOLDER_FORMS,
 } from "../registry.ts";
 import { SKILL_ANATOMY } from "../skill-anatomy.ts";
 import { RowSource, Translator } from "../translate.ts";
@@ -334,6 +335,91 @@ describe("the six projections", () => {
     expect(base).toContain("## Constraints");
     expect(moved).not.toContain("## Constraints");
     expect(moved.length).toBe(base.length - 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the skeleton's slot classification — the declared cells, not a key list of its own
+// ---------------------------------------------------------------------------
+
+/** One registry whose one element carries a doctored cell set — the declaration the slot class
+ *  must answer to. */
+const registryWith = (
+  type: DocType,
+  anchor: string,
+  cells: Partial<RegistryElement>,
+): DeclaredRegistries => ({
+  ...declaredRegistries,
+  [type]: {
+    docType: type,
+    elements: declaredRegistries[type].elements.map((element) =>
+      element.anchor === anchor ? { ...element, ...cells } : element,
+    ),
+  },
+});
+
+/** Whether one emitted head line's VALUE is a declared placeholder form — the value half read as
+ *  the bytes the generator wrote (`':::fill <key>'` on a content slot, `<charter-slug>` on a link
+ *  slot). */
+const carriesPlaceholderForm = (line: string): boolean => {
+  const value = line
+    .slice(line.indexOf(":") + 1)
+    .trim()
+    .replace(/^'|'$/g, "");
+  return PLACEHOLDER_FORMS.some((row) => row.pattern.test(value));
+};
+
+describe("the skeleton's slot classification", () => {
+  /** One head key's projected slot class under the given registries. */
+  const headSlotOf = (registries: DeclaredRegistries, type: DocType, anchor: string) =>
+    new Projector(registries).skeleton()[type].frontmatter.find((slot) => slot.anchor === anchor)
+      ?.slot;
+
+  it("classifies a head key from its declared cells", () => {
+    expect(headSlotOf(declaredRegistries, "phase-spec", "program")).toBe("link");
+    // The ref-kind cell owns the class: the same key stops being a link slot.
+    expect(
+      headSlotOf(
+        registryWith("phase-spec", "program", { refKind: "none" }),
+        "phase-spec",
+        "program",
+      ),
+    ).toBe("content");
+    // The value-shape cell owns it too: a closed enum domain is a generator truth, never a fill.
+    expect(
+      headSlotOf(
+        registryWith("phase-spec", "title", { valuePattern: "^(?:yes|no)$" }),
+        "phase-spec",
+        "title",
+      ),
+    ).toBe("generator-truth");
+  });
+
+  it("leaves the head channel when the home cell moves — and the class follows it", () => {
+    const moved = new Projector(
+      registryWith("phase-spec", "program", { home: "table" }),
+    ).skeleton()["phase-spec"];
+    expect(moved.frontmatter.map((slot) => slot.anchor)).not.toContain("program");
+    // The body channel now carries the key, classed as the fixed scaffold a table token is.
+    expect(moved.slots.find((slot) => slot.anchor === "program")?.slot).toBe("scaffold");
+  });
+
+  it("carries a holder form on the link and content classes alone", () => {
+    // The generator writes `:::fill <key>` on a content slot and a `<…>` scalar on a link slot,
+    // and a true literal on every other class — so the exemption's two classes are read off the
+    // emitted bytes, never off a second list beside the declaration.
+    const projector = new Projector(declaredRegistries);
+    for (const type of DOC_TYPE_VALUES) {
+      const block = frontmatterBlockOf(documents().skeletonOf(type));
+      const holders = block
+        .filter((line) => carriesPlaceholderForm(line))
+        .map((line) => line.slice(0, line.indexOf(":")));
+      const exempt = projector
+        .skeleton()
+        [type].frontmatter.filter((slot) => slot.slot === "link" || slot.slot === "content")
+        .map((slot) => slot.anchor);
+      expect(holders).toEqual(exempt);
+    }
   });
 });
 

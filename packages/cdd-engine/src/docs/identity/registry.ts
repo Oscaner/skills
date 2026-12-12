@@ -20,7 +20,9 @@
 // cell's head and class vocabulary, and the `Files` label vocabulary. They are judgment-slot
 // data — a reader normalizes a spelling through them before it judges — and deliberately not
 // recognition rows: the translator's `canonicalize` rewrites whole bodies, which would edit
-// prose that merely carries the same word.
+// prose that merely carries the same word. Beside them sit the placeholder FORMS — the shapes
+// a holder value carries, read by the judgment plane's one exemption (`Invariant#isPlaceholder`)
+// rather than by a reader that normalizes a spelling.
 //
 // `Loc` is the location factory (a composed query reads as one expression at its row).
 
@@ -1280,6 +1282,33 @@ export const declaredRegistries: DeclaredRegistries = {
   "phase-spec": { docType: "phase-spec", elements: PHASE_SPEC },
   "single-spec": { docType: "single-spec", elements: SINGLE_SPEC },
 };
+
+// ---------------------------------------------------------------------------
+// the placeholder forms beside the registries
+// ---------------------------------------------------------------------------
+
+/** One declared placeholder FORM — the shape a holder value carries, matched against the
+ *  TRIMMED value. A row states a SHAPE, never a surface: the three faces that read these rows (a
+ *  chain link target, a slug value and a front-matter slot's fill) share one table, so no face
+ *  carries a literal of its own and no row carries a doc-type key. The one per-document-type
+ *  difference — which front-matter slots may carry a holder form — rides the CALLER's slot
+ *  classification (`Projector#skeleton`), which is itself computed from the declared cells. */
+export interface PlaceholderFormRow {
+  /** The form's name — the word a declaration cites. */
+  readonly form: string;
+  /** The trimmed value's whole shape. */
+  readonly pattern: RegExp;
+}
+
+/** The declared placeholder forms — the ONE source of the placeholder exemption. A value whose
+ *  trimmed shape matches a row is a holder state, not a value. ABSENCE is deliberately not a
+ *  row: the empty value is not a word, and the missing case belongs to `presence`, so a row
+ *  here would put every absent value on the word face. */
+export const PLACEHOLDER_FORMS: readonly PlaceholderFormRow[] = [
+  { form: "link-placeholder", pattern: /^<[^>]+>$/ },
+  { form: "pending", pattern: /^(?:Pending|\[Pending\])$/ },
+  { form: "fill-slot", pattern: /^:::fill(?:\s|$)/ },
+];
 
 // ---------------------------------------------------------------------------
 // the word declarations beside the registries

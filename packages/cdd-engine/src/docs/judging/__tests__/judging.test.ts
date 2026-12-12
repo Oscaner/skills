@@ -21,7 +21,11 @@ import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
 import { DocParser, docTypeParsers } from "../../identity/doc-parse.ts";
-import { declaredRegistries } from "../../identity/registry.ts";
+import {
+  declaredRegistries,
+  PLACEHOLDER_FORMS,
+  type PlaceholderFormRow,
+} from "../../identity/registry.ts";
 import { Translator } from "../../identity/translate.ts";
 import type { DocType, ElementRegistry } from "../../identity/types.ts";
 import { Documents } from "../../index.ts";
@@ -34,14 +38,19 @@ import {
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
 import type { FindingDraft, InjectedGraphIssue, JudgeContext, LedgerFacts } from "../invariants.ts";
 import {
+  CrossDocChainInvariant,
   type DependencyClause,
   DependencyClauses,
+  DomainInvariant,
   type FileDeclaration,
   FileDeclarations,
+  FileExistenceInvariant,
   Invariant,
+  LinkShapeInvariant,
   LinkTargetShape,
   PresenceInvariant,
   SingleCreateInvariant,
+  SlugRefInvariant,
 } from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
 import { skipReasonOf } from "../reading.ts";
@@ -1135,6 +1144,126 @@ describe("the dependency cell's declared vocabulary", () => {
     // the clean fixture writes, and a head word outside the table is refused.
     expect(DependencyClauses.of("depends-on P2（satisfied：the seam holds）")[0]?.valid).toBe(true);
     expect(DependencyClauses.of("depends P2（hard：not a declared head）")[0]?.valid).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the placeholder exemption — the declared forms, and the faces that read them
+// ---------------------------------------------------------------------------
+
+/** The declared placeholder rows minus one named form — the doctored declaration an arm hands a
+ *  strategy, so the exemption is judged by TAKING A ROW AWAY rather than by a pattern that
+ *  happens to still match. */
+const formsWithout = (form: string): readonly PlaceholderFormRow[] =>
+  PLACEHOLDER_FORMS.filter((row) => row.form !== form);
+
+/** The findings ONE strategy instance reports over one document — the direct seam a doctored
+ *  declaration needs: the coordinator composes its strategies from the rule table's factories,
+ *  which hand every strategy the declared row set. */
+const findingsOf = (
+  strategy: Invariant,
+  docKey: DocType,
+  content: string,
+): readonly FindingDraft[] => strategy.evaluate(judgeOver({}).contextOf(inputOf(docKey, content)));
+
+/** The clean charter whose FIRST chain cell carries the given link — the link-target face the
+ *  exemption is read on (`doctored` replaces one occurrence). */
+const charterWithDesignLink = (link: string): string =>
+  doctored(CHARTER, [["[spec](docs/kairos/specs/spec.md)", link]]);
+
+describe("the placeholder exemption reads the declared forms", () => {
+  it("keeps the pending link pair exempt on every link face it reaches", () => {
+    const pending = charterWithDesignLink("[Pending](<pending>)");
+    const judgement = judgeOver({
+      registry: [
+        "file-existence",
+        "link-shape",
+        "sibling-scan",
+        "phase-design-spec-is-phase-spec",
+      ].map(rowOf),
+    }).judge(inputOf("charter", pending));
+    expect(judgement).toEqual([]);
+  });
+
+  it("reports a hand-written Pending in a truth cell — a cell owns its shape", () => {
+    // The exemption is a WORD face: nothing about it reaches a table cell, whose declared
+    // `valuePattern` is the whole judgment there.
+    const cell = doctored(CHARTER, [[DECISION_ROW, DECISION_ROW.replace("accepted", "Pending")]]);
+    expect(kindsOver(["domain"], cell)).toEqual(["domain"]);
+  });
+
+  it("reads the angle-placeholder row: without it the same target is a link-shape defect", () => {
+    const pending = charterWithDesignLink("[Pending](<pending>)");
+    expect(findingsOf(new LinkShapeInvariant(), "charter", pending)).toEqual([]);
+    expect(
+      findingsOf(new LinkShapeInvariant(formsWithout("link-placeholder")), "charter", pending).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["link-shape"]);
+  });
+
+  it("reads the pending row: without it the same target names a missing file", () => {
+    const pending = charterWithDesignLink("[Pending](Pending)");
+    expect(findingsOf(new FileExistenceInvariant(), "charter", pending)).toEqual([]);
+    expect(
+      findingsOf(new FileExistenceInvariant(formsWithout("pending")), "charter", pending).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["file-existence"]);
+  });
+
+  it("reads the fill-slot row on both faces it reaches", () => {
+    // One fixture, two read faces (the front-matter scalar and the slug reference): the same
+    // row set governs both, so removing the row takes both exemptions with it.
+    const fill = doctored(SPEC, [
+      ["program: 2026-01-15-fixture-program", 'program: ":::fill program"'],
+    ]);
+    expect(findingsOf(new DomainInvariant(), "phase-spec", fill)).toEqual([]);
+    expect(findingsOf(new SlugRefInvariant(), "phase-spec", fill)).toEqual([]);
+    expect(
+      findingsOf(new DomainInvariant(formsWithout("fill-slot")), "phase-spec", fill).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["domain"]);
+    expect(
+      findingsOf(new SlugRefInvariant(formsWithout("fill-slot")), "phase-spec", fill).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["slug-ref"]);
+  });
+});
+
+describe("the empty value is exempt without a declared row", () => {
+  it("stays exempt on a front-matter slot", () => {
+    const empty = doctored(SPEC, [["title: Fixture spec", 'title: ""']]);
+    expect(findingsOf(new DomainInvariant(), "phase-spec", empty)).toEqual([]);
+    // Absence is not a word: the exemption answers with NO declared row at all.
+    expect(findingsOf(new DomainInvariant([]), "phase-spec", empty)).toEqual([]);
+  });
+
+  it("stays exempt on the slug value the identity chain reads", () => {
+    const empty = doctored(PLAN, [["slug: 2026-01-15-fixture-design", 'slug: ""']]);
+    expect(findingsOf(new DomainInvariant(), "plan", empty)).toEqual([]);
+    expect(findingsOf(new CrossDocChainInvariant(), "plan", empty)).toEqual([]);
+  });
+
+  it("stays exempt on a blank link target", () => {
+    const blank = charterWithDesignLink("[spec]( )");
+    expect(findingsOf(new FileExistenceInvariant(), "charter", blank)).toEqual([]);
+    expect(findingsOf(new LinkShapeInvariant(), "charter", blank)).toEqual([]);
+  });
+});
+
+describe("the front-matter slot's exemption is the slot classification", () => {
+  it("exempts a content slot and reports a scaffold slot for the same form", () => {
+    // The form is identical; the CALLER's classification decides. `slug` is a content slot of
+    // the head, `date` is the fixed scaffold whose value is a true literal.
+    const contentSlot = doctored(SPEC, [["slug: 2026-01-15-fixture-design", "slug: Pending"]]);
+    expect(findingsOf(new DomainInvariant(), "phase-spec", contentSlot)).toEqual([]);
+    const scaffoldSlot = doctored(SPEC, [["date: 2026-01-15", "date: Pending"]]);
+    expect(
+      findingsOf(new DomainInvariant(), "phase-spec", scaffoldSlot).map((finding) => finding.field),
+    ).toEqual(["date"]);
   });
 });
 

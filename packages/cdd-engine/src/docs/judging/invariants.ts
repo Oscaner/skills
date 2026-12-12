@@ -58,6 +58,8 @@ import {
   type DependencyHeadRow,
   FILE_LABEL_ROWS,
   type FileLabelRow,
+  PLACEHOLDER_FORMS,
+  type PlaceholderFormRow,
 } from "../identity/registry.ts";
 import type { Translator } from "../identity/translate.ts";
 import type {
@@ -229,11 +231,24 @@ const PRESENCE_HOMES: ReadonlySet<string> = new Set([
 /**
  * Invariant — the abstract strategy: one class, one structural judgment. Subclasses
  * implement `evaluate(ctx)` and read all judgment data from the declared registries plus
- * the parse face carried by the context.
+ * the parse face carried by the context; the one collaborator a strategy may be handed at
+ * construction is the placeholder-form set it exempts.
  */
 export abstract class Invariant {
+  /** The declared placeholder forms this strategy exempts — the exemption's ONE read face.
+   *  A row set handed in moves the exemption for that strategy alone (the same relation
+   *  `Projector` holds to a doctored registry); the composition root passes nothing and every
+   *  production strategy reads the declared table. */
+  readonly #placeholderForms: readonly PlaceholderFormRow[];
+
   /** The invariant's name — the finding attribution label, verbatim the rule id. */
   abstract readonly name: string;
+
+  /** A strategy is declared by its row alone: the only inert fact it may be handed is the
+   *  placeholder-form set it exempts. */
+  constructor(placeholderForms: readonly PlaceholderFormRow[] = PLACEHOLDER_FORMS) {
+    this.#placeholderForms = placeholderForms;
+  }
 
   /** Run the strategy — the single evaluation entry. */
   abstract evaluate(ctx: JudgeContext): FindingDraft[];
@@ -244,15 +259,18 @@ export abstract class Invariant {
   }
 
   /** Whether a value's raw form marks it as a holder placeholder (no existence or domain
-   *  judgment): the empty value, the two pending forms, the `<…>` link placeholder and the
-   *  skeleton's `:::fill <slot>` content slot. The ONE placeholder contract every strategy
-   *  shares. */
+   *  judgment). The ONE placeholder contract every strategy shares, and it is DECLARED: the
+   *  declared form rows are the whole source, so the three faces that call this (a chain link
+   *  target, a slug value and a front-matter slot's fill) read one table and none of them
+   *  keeps a literal of its own.
+   *
+   *  An EMPTY value is exempt WITHOUT a row, and deliberately so: absence is not a word. A
+   *  missing value is `presence`'s judgment, so a row here would put every absent value on the
+   *  word face — the exemption answers "is this a holder form", never "is this missing". */
   protected isPlaceholder(target: string): boolean {
     const trimmed = target.trim();
     if (trimmed === "") return true;
-    if (trimmed === "Pending" || trimmed === "[Pending]") return true;
-    if (/^<[^>]+>$/.test(trimmed)) return true;
-    return /^:::fill(?:\s|$)/.test(trimmed);
+    return this.#placeholderForms.some((row) => row.pattern.test(trimmed));
   }
 
   /** The judged doc type's declared registry. */

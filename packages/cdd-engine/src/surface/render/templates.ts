@@ -267,7 +267,6 @@ const MODE_SHELLS = {
     "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
     "**Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.",
     "**Escaped pipes:** a `## Change history` summary cell that needs a literal vertical bar carries `\\|` — a bare `|` splits the cell in two and the row stops matching the declared header.",
-    "**Written shape:** the edit obeys the two shape rules the check named below answers for — `line-coordinate` (cite a module path and symbol, never a line number), `live-arithmetic` (state no arithmetic over counts).",
     "- {{> cl:check-document}}",
     "**Check line = defect:** every line the check prints names a defect this round repairs in the judged document, and a non-zero exit is a round that is not finished.",
     '**Dispositions:** every requested finding needs one disposition, keyed by the finding\'s ordinal in the requesting carrier (`"1"`, `"2"`, …) or by its summary text, valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` — a missing or mis-keyed disposition fails the round, and one row answers one finding: two findings that resolve to the same key cover neither and fail the round.',
@@ -417,7 +416,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 36;
+const PROMPT_VERSION = 37;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts

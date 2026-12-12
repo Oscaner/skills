@@ -151,18 +151,3 @@ export interface ElementRegistry {
  *  set: a type added to `DOC_TYPE_VALUES` and forgotten here is a compile error, not a
  *  silently absent registry that only blows up at the first read of it. */
 export type DeclaredRegistries = Readonly<Record<DocType, ElementRegistry>>;
-
-/** The role a heading-anchored element plays in a judgment: a condition that must hold
- *  (`decision`), a record of what happened (`record`), or an identity / position
- *  registration (`registration`). The three roles are a gate's scope — a shape rule
- *  judges `decision` sections only — which is why the role is declared data. */
-export type DocFace = "decision" | "record" | "registration";
-
-/** One declared face row: the element's `anchor` (the row's key, never the title literal
- *  a judgment matches on) and its role. */
-export interface DocFaceEntry {
-  /** The registry element's anchor. */
-  readonly anchor: string;
-  /** The role the heading plays. */
-  readonly face: DocFace;
-}

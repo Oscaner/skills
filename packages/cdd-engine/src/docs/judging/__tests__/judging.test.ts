@@ -3,8 +3,9 @@
 // rule answers a paired fixture (one violation reported, one compliant neighbour silent), the
 // coordinator composes and stamps in order, the locator engine covers its walks, the reference
 // lint never enters a verdict, the path grammar and the proven-closure reading answer their
-// arms, the plan-block extraction answers `null` where the block grammar breaks, and the
-// downgrade note composes in exactly one place.
+// arms, the plan-block extraction answers `null` where the block grammar breaks, the dependency
+// cell and `Files` label vocabularies answer from their declaration rows with an undeclared
+// spelling reported as a finding, and the downgrade note composes in exactly one place.
 //
 // Everything here is measured against the ENGINE and a fixture this file owns — never against
 // this repository's own documents (they are the material the engine consumes in a real run).
@@ -18,9 +19,13 @@ import { FrontMatterError } from "../../grammar/frontmatter.ts";
 import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
-import { declaredRegistries, FaceMap } from "../../identity/registry.ts";
-import { Translator } from "../../identity/translate.ts";
-import type { DeclaredRegistries, DocType } from "../../identity/types.ts";
+import { DocParser, docTypeParsers } from "../../identity/doc-parse.ts";
+import {
+  declaredRegistries,
+  PLACEHOLDER_FORMS,
+  type PlaceholderFormRow,
+} from "../../identity/registry.ts";
+import type { DocType, ElementRegistry } from "../../identity/types.ts";
 import { Documents } from "../../index.ts";
 import {
   ClosedDocument,
@@ -31,15 +36,22 @@ import {
 import { displayReason, REGRADE_MARK, REGRADE_NOTE_SEPARATOR, regradeNote } from "../criteria.ts";
 import type { FindingDraft, InjectedGraphIssue, JudgeContext, LedgerFacts } from "../invariants.ts";
 import {
+  CrossDocChainInvariant,
+  type DependencyClause,
+  DependencyClauses,
+  DomainInvariant,
   type FileDeclaration,
   FileDeclarations,
+  FileExistenceInvariant,
   Invariant,
-  LineCoordinateInvariant,
+  LinkShapeInvariant,
   LinkTargetShape,
   PresenceInvariant,
   SingleCreateInvariant,
+  SlugRefInvariant,
 } from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
+import { skipReasonOf } from "../reading.ts";
 import {
   type DocRuleDeclaration,
   RULE_REGISTRY,
@@ -354,7 +366,6 @@ const judgeOver = (opts: {
 }): Judge =>
   new Judge({
     ...(opts.registry === undefined ? {} : { registry: opts.registry }),
-    translator: new Translator([]),
     world: worldOf(opts.files, opts.documents, opts.complete ?? true),
   });
 
@@ -625,6 +636,10 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     docKey: "plan",
     violation: doctored(PLAN, [["version: v0.1", "version: v1"]]),
   },
+  "declared-section": {
+    docKey: "phase-spec",
+    violation: doctored(SPEC, [["## Design", "## Foo\n\nProse.\n\n## Design"]]),
+  },
   crosslink: {
     docKey: "charter",
     // The unregistered target is swapped at the CLAUSE HEAD, not at the whole cell: the cell's
@@ -742,21 +757,6 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     docKey: "charter",
     violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/bespoke.md)"],
-    ]),
-  },
-  "line-coordinate": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [
-      [
-        "## Background & root cause\n\nProse.",
-        "## Background & root cause\n\nsee line 42 of the module.",
-      ],
-    ]),
-  },
-  "live-arithmetic": {
-    docKey: "single-spec",
-    violation: doctored(SINGLE, [
-      ["## Background & root cause\n\nProse.", "## Background & root cause\n\n2 - 1 = 1 rules."],
     ]),
   },
   "change-history-date-shape": {
@@ -1100,6 +1100,181 @@ describe("the dependency cell's non-empty half — the one judgment `domain` kee
   });
 });
 
+describe("the dependency cell's declared vocabulary", () => {
+  /** One phase row whose dependency cell is the given expression. */
+  const withCell = (value: string): string =>
+    doctored(CHARTER, [[PHASE_ROW_1, phaseRowWith(value)]]);
+
+  it("rejects a class spelling outside the declared vocabulary", () => {
+    // The class word is read off the declaration at its own slot, so a spelling the table does
+    // not carry is outside the grammar — there is no localized alias to answer for it.
+    expect(
+      kindsOver(["dependency-cell-grammar"], withCell("depends-on P2（硬：extends P9's seam）")),
+    ).toEqual(["dependency-cell-grammar"]);
+  });
+
+  it("rejects a class spelling the declaration does not carry", () => {
+    expect(
+      kindsOver(
+        ["dependency-cell-grammar"],
+        withCell("depends-on P2（urgent：an undeclared class）"),
+      ),
+    ).toEqual(["dependency-cell-grammar"]);
+  });
+
+  it("reports a head spelling outside the declared vocabulary and reads the canonical one's target", () => {
+    // The head word is read off the declaration, so a spelling the table does not carry leaves
+    // the clause outside the grammar…
+    expect(
+      kindsOver(
+        ["dependency-cell-grammar"],
+        withCell("依赖 P2（hard：the first phase delivers the seam）"),
+      ),
+    ).toEqual(["dependency-cell-grammar"]);
+    // …while the canonical spelling carries its target to the crosslink: a registered phase is
+    // silent…
+    const cell = "depends-on P2（hard：the first phase delivers the seam）";
+    const clauses: readonly DependencyClause[] = DependencyClauses.of(cell);
+    expect(clauses[0]?.kind).toBe("depends-on");
+    expect(DependencyClauses.targets(cell)).toEqual(["P2"]);
+    expect(kindsOver(["dependency-cell-grammar", "crosslink"], withCell(cell))).toEqual([]);
+    // …and an unregistered one is reported, which proves the target was read.
+    expect(
+      kindsOver(
+        ["crosslink"],
+        withCell("depends-on P9（hard：a phase the inventory does not carry）"),
+      ),
+    ).toEqual(["crosslink"]);
+  });
+
+  it("still answers the canonical head and class through the same declaration", () => {
+    // The pair for the two readbacks: the canonical spellings the rows declare are the bytes
+    // the clean fixture writes, and a head word outside the table is refused.
+    expect(DependencyClauses.of("depends-on P2（satisfied：the seam holds）")[0]?.valid).toBe(true);
+    expect(DependencyClauses.of("depends P2（hard：not a declared head）")[0]?.valid).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the placeholder exemption — the declared forms, and the faces that read them
+// ---------------------------------------------------------------------------
+
+/** The declared placeholder rows minus one named form — the doctored declaration an arm hands a
+ *  strategy, so the exemption is judged by TAKING A ROW AWAY rather than by a pattern that
+ *  happens to still match. */
+const formsWithout = (form: string): readonly PlaceholderFormRow[] =>
+  PLACEHOLDER_FORMS.filter((row) => row.form !== form);
+
+/** The findings ONE strategy instance reports over one document — the direct seam a doctored
+ *  declaration needs: the coordinator composes its strategies from the rule table's factories,
+ *  which hand every strategy the declared row set. */
+const findingsOf = (
+  strategy: Invariant,
+  docKey: DocType,
+  content: string,
+): readonly FindingDraft[] => strategy.evaluate(judgeOver({}).contextOf(inputOf(docKey, content)));
+
+/** The clean charter whose FIRST chain cell carries the given link — the link-target face the
+ *  exemption is read on (`doctored` replaces one occurrence). */
+const charterWithDesignLink = (link: string): string =>
+  doctored(CHARTER, [["[spec](docs/kairos/specs/spec.md)", link]]);
+
+describe("the placeholder exemption reads the declared forms", () => {
+  it("keeps the pending link pair exempt on every link face it reaches", () => {
+    const pending = charterWithDesignLink("[Pending](<pending>)");
+    const judgement = judgeOver({
+      registry: [
+        "file-existence",
+        "link-shape",
+        "sibling-scan",
+        "phase-design-spec-is-phase-spec",
+      ].map(rowOf),
+    }).judge(inputOf("charter", pending));
+    expect(judgement).toEqual([]);
+  });
+
+  it("reports a hand-written Pending in a truth cell — a cell owns its shape", () => {
+    // The exemption is a WORD face: nothing about it reaches a table cell, whose declared
+    // `valuePattern` is the whole judgment there.
+    const cell = doctored(CHARTER, [[DECISION_ROW, DECISION_ROW.replace("accepted", "Pending")]]);
+    expect(kindsOver(["domain"], cell)).toEqual(["domain"]);
+  });
+
+  it("reads the angle-placeholder row: without it the same target is a link-shape defect", () => {
+    const pending = charterWithDesignLink("[Pending](<pending>)");
+    expect(findingsOf(new LinkShapeInvariant(), "charter", pending)).toEqual([]);
+    expect(
+      findingsOf(new LinkShapeInvariant(formsWithout("link-placeholder")), "charter", pending).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["link-shape"]);
+  });
+
+  it("reads the pending row: without it the same target names a missing file", () => {
+    const pending = charterWithDesignLink("[Pending](Pending)");
+    expect(findingsOf(new FileExistenceInvariant(), "charter", pending)).toEqual([]);
+    expect(
+      findingsOf(new FileExistenceInvariant(formsWithout("pending")), "charter", pending).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["file-existence"]);
+  });
+
+  it("reads the fill-slot row on both faces it reaches", () => {
+    // One fixture, two read faces (the front-matter scalar and the slug reference): the same
+    // row set governs both, so removing the row takes both exemptions with it.
+    const fill = doctored(SPEC, [
+      ["program: 2026-01-15-fixture-program", 'program: ":::fill program"'],
+    ]);
+    expect(findingsOf(new DomainInvariant(), "phase-spec", fill)).toEqual([]);
+    expect(findingsOf(new SlugRefInvariant(), "phase-spec", fill)).toEqual([]);
+    expect(
+      findingsOf(new DomainInvariant(formsWithout("fill-slot")), "phase-spec", fill).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["domain"]);
+    expect(
+      findingsOf(new SlugRefInvariant(formsWithout("fill-slot")), "phase-spec", fill).map(
+        (finding) => finding.kind,
+      ),
+    ).toEqual(["slug-ref"]);
+  });
+});
+
+describe("the empty value is exempt without a declared row", () => {
+  it("stays exempt on a front-matter slot", () => {
+    const empty = doctored(SPEC, [["title: Fixture spec", 'title: ""']]);
+    expect(findingsOf(new DomainInvariant(), "phase-spec", empty)).toEqual([]);
+    // Absence is not a word: the exemption answers with NO declared row at all.
+    expect(findingsOf(new DomainInvariant([]), "phase-spec", empty)).toEqual([]);
+  });
+
+  it("stays exempt on the slug value the identity chain reads", () => {
+    const empty = doctored(PLAN, [["slug: 2026-01-15-fixture-design", 'slug: ""']]);
+    expect(findingsOf(new DomainInvariant(), "plan", empty)).toEqual([]);
+    expect(findingsOf(new CrossDocChainInvariant(), "plan", empty)).toEqual([]);
+  });
+
+  it("stays exempt on a blank link target", () => {
+    const blank = charterWithDesignLink("[spec]( )");
+    expect(findingsOf(new FileExistenceInvariant(), "charter", blank)).toEqual([]);
+    expect(findingsOf(new LinkShapeInvariant(), "charter", blank)).toEqual([]);
+  });
+});
+
+describe("the front-matter slot's exemption is the slot classification", () => {
+  it("exempts a content slot and reports a scaffold slot for the same form", () => {
+    // The form is identical; the CALLER's classification decides. `slug` is a content slot of
+    // the head, `date` is the fixed scaffold whose value is a true literal.
+    const contentSlot = doctored(SPEC, [["slug: 2026-01-15-fixture-design", "slug: Pending"]]);
+    expect(findingsOf(new DomainInvariant(), "phase-spec", contentSlot)).toEqual([]);
+    const scaffoldSlot = doctored(SPEC, [["date: 2026-01-15", "date: Pending"]]);
+    expect(
+      findingsOf(new DomainInvariant(), "phase-spec", scaffoldSlot).map((finding) => finding.field),
+    ).toEqual(["date"]);
+  });
+});
+
 describe("the dependency crosslink reads clause targets only", () => {
   const withTarget = (value: string): string =>
     doctored(CHARTER, [
@@ -1121,6 +1296,146 @@ describe("the dependency crosslink reads clause targets only", () => {
 
   it("is silent on the ‖ form — it declares no target", () => {
     expect(kindsOver(["crosslink"], CHARTER)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the DependsOn surface — one reader, and the graph legs that inherit its edges
+// ---------------------------------------------------------------------------
+
+describe("the DependsOn surface has one reader — the grammar's", () => {
+  /** A plan of three blocks; block 2's `DependsOn` section holds `dependsOn` verbatim (one
+   *  value line per blank-line-separated run) and its Objective cites Task 1. Block 1's own
+   *  dependency is `firstDependsOn`, so the same builder can close a mutual pair. */
+  const planWith = (dependsOn: string, firstDependsOn = "none"): string =>
+    [
+      "---",
+      "title: One reader plan",
+      "doc-type: plan",
+      "version: v0.1",
+      "date: 2026-01-15",
+      "slug: 2026-01-15-fixture-design",
+      "---",
+      "",
+      "## Constraints",
+      "",
+      "- one rule",
+      "",
+      ...taskOf(1, firstDependsOn),
+      "",
+      ...taskOf(2, dependsOn, "none", "- Modify `a.ts`").map((line) =>
+        line === "the objective of task 2" ? "see Task 1 for the shape" : line,
+      ),
+      "",
+      ...taskOf(3, "none"),
+      "",
+      ...HISTORY,
+    ].join("\n");
+
+  /** The one fixture the four graph outputs are read off: block 2 declares TWO value lines
+   *  (`99`, then `1`), `99` is undeclared, and block 1 depends back on block 2. */
+  const MULTI_LINE = planWith("99\n\n1", "2");
+  /** The same plan with block 2's second value line dropped — the pairing that shows the line
+   *  is what declares the edge. */
+  const FIRST_LINE_ONLY = planWith("99", "2");
+
+  /** The crosslink findings one plan fixture reports — the one rule, so no other face joins. */
+  const crosslinkOf = (content: string): readonly FindingDraft[] =>
+    judgeOver({ registry: [rowOf("crosslink")] }).judge(inputOf("plan", content));
+
+  /** The missing-edge observations a plan fixture draws — the lint family this fixture is
+   *  read for, never the whole warn set (a numbering advisory is a different reading). */
+  const missingEdgeWarns = (content: string): readonly string[] =>
+    documentsOver()
+      .lintOf(inputOf("plan", content))
+      .map((warn) => warn.message)
+      .filter((message) => message.includes("suspected missing edge"));
+
+  it("reads both value lines' ids — `TaskBlocks#dependsOnOf`", () => {
+    const blocks = TaskBlocks.parse(MULTI_LINE);
+    expect(blocks.dependsOn(2)).toEqual([1, 99]);
+  });
+
+  it("takes the same two edges — `TaskGraph#depsOf`", () => {
+    expect(TaskGraph.parse(MULTI_LINE).depsOf(2)).toEqual([1, 99]);
+  });
+
+  it("reads the mutual pair as a cycle — `TaskBlocks#cycles`", () => {
+    expect(TaskBlocks.parse(MULTI_LINE).cycles()).toEqual([[1, 2]]);
+  });
+
+  it("silences the missing-edge observation the second value line declares", () => {
+    // Task 1 is cited by block 2's Objective and declared only by the SECOND value line, so
+    // the lint reading the full declared set is the only reason no suspect is left.
+    expect(missingEdgeWarns(MULTI_LINE)).toEqual([]);
+    const narrowed = missingEdgeWarns(FIRST_LINE_ONLY);
+    expect(narrowed.length).toBe(1);
+    expect(narrowed[0]).toContain("Task 1");
+  });
+
+  it("reports the undeclared id the value line carries — crosslink", () => {
+    const findings = crosslinkOf(MULTI_LINE);
+    expect(findings.map((finding) => finding.kind)).toEqual(["crosslink"]);
+    expect(findings[0]?.field).toBe("Task 2");
+    expect(findings[0]?.message).toContain("unregistered task 99");
+  });
+
+  it("reads a prose tail as prose and accepts the line", () => {
+    // `42` sits inside the parenthetical reason, so it is never a dependency assertion — and
+    // `3` IS declared, so the line reports nothing.
+    expect(crosslinkOf(planWith("3（理由见 #42）"))).toEqual([]);
+  });
+
+  it("reports an undeclared id inside a comma set", () => {
+    const findings = crosslinkOf(planWith("3, 42"));
+    expect(findings.length).toBe(1);
+    expect(findings[0]?.message).toContain("unregistered task 42");
+  });
+
+  it("reports an undeclared id on a second value line", () => {
+    // The second id line is inside the declared value domain, so no `domain` finding joins:
+    // the surface answers it as an edge and crosslink judges that edge.
+    const findings = crosslinkOf(planWith("1\n\n99"));
+    expect(findings.map((finding) => finding.kind)).toEqual(["crosslink"]);
+    expect(findings[0]?.message).toContain("unregistered task 99");
+  });
+
+  it("reads an id list spelled with `Task ` heads — the head names the same id", () => {
+    // A plan may spell its dependency ids the way the repository's earlier plans do. The head is
+    // stripped before the line is split, so a headed list is a value line like any other and the
+    // graph legs take the same two edges; an undeclared id behind a head is still undeclared.
+    const headed = planWith("Task 1, Task 3");
+    expect(TaskBlocks.parse(headed).dependsOn(2)).toEqual([1, 3]);
+    expect(TaskGraph.parse(headed).depsOf(2)).toEqual([1, 3]);
+    expect(crosslinkOf(headed)).toEqual([]);
+    const undeclared = crosslinkOf(planWith("Task 1, Task 42"));
+    expect(undeclared.map((finding) => finding.kind)).toEqual(["crosslink"]);
+    expect(undeclared[0]?.message).toContain("unregistered task 42");
+  });
+
+  it("never turns a wrapped reason's PROSE continuation into an edge — no self-loop on a legal plan", () => {
+    // The same declaration, with its reason folded onto a second line that continues as prose.
+    // The continuation names the block's own id, so a reader that treats every non-empty line as
+    // a value line answers `[1, 2]`, the graph reports `self-loop@T2`, and the gate withholds the
+    // whole plan. The wrapped spelling is a layout choice, so the reader answers the declared ids
+    // alone — the class is a continuation whose value is not an id list; a continuation line that
+    // is nothing but ids is a value line by the declared domain, pinned in the grammar suite.
+    const wrapped = planWith("1（理由：等 3 落地，\n再动 2 的接口）");
+    expect(TaskBlocks.parse(wrapped).dependsOn(2)).toEqual([1]);
+    expect(TaskBlocks.parse(wrapped).cycles()).toEqual([]);
+    expect(TaskGraph.parse(wrapped).validate()).toEqual([]);
+    expect(crosslinkOf(wrapped)).toEqual([]);
+  });
+
+  it("keeps that plan legal when the reason's tail line OPENS with a number", () => {
+    // The same declaration, with the reason's tail line beginning with the number it mentions.
+    // Judging a value line by its OPENING token rather than by its whole value reads
+    // `2 的接口先改）` as a second value line, answers `[1, 2]`, and the graph refuses the plan
+    // for the self-loop — the same defect one notch narrower, on the same legal document.
+    const folded = planWith("1（理由：等 3 落地，\n2 的接口先改）");
+    expect(TaskBlocks.parse(folded).dependsOn(2)).toEqual([1]);
+    expect(TaskGraph.parse(folded).validate()).toEqual([]);
+    expect(crosslinkOf(folded)).toEqual([]);
   });
 });
 
@@ -1177,48 +1492,6 @@ describe("the record links the chain resolves", () => {
 });
 
 // ---------------------------------------------------------------------------
-// the legacy decision facet — the element is what keeps its role
-// ---------------------------------------------------------------------------
-
-describe("the legacy decision facet", () => {
-  /** A charter written before the index: the old facet instead, carrying a path-plus-line
-   *  coordinate — the exact line a `decision`-face heading would refuse. */
-  const LEGACY_CHARTER = doctored(CHARTER, [
-    [
-      DECISION_INDEX,
-      "### 设计决策留存\n\nthe ruling lives at docs/kairos/judging/invariants.ts:41\n\n",
-    ],
-  ]);
-
-  it("keeps the old heading's role, so the shape gate is silent under it", () => {
-    expect(FaceMap.roleOf("charter", "### 设计决策留存")).toBe("registration");
-    expect(kindsOver(["line-coordinate"], LEGACY_CHARTER)).toEqual([]);
-  });
-
-  it("is red on the same fixture once the element is gone", () => {
-    const context = judgeOver({}).contextOf(inputOf("charter", LEGACY_CHARTER));
-    const anchor = "### 设计决策留存";
-    // The counter-arm the declaration cannot express on itself: the SAME judgment over a
-    // registry set that no longer carries the element. The face map derives its rows from the
-    // context's registries, so the role disappears with the element.
-    const withoutLegacy: DeclaredRegistries = {
-      ...context.registries,
-      charter: {
-        docType: "charter",
-        elements: context.registries.charter.elements.filter(
-          (element) => element.anchor !== anchor,
-        ),
-      },
-    };
-    const findings = new LineCoordinateInvariant().evaluate({
-      ...context,
-      registries: withoutLegacy,
-    });
-    expect(findings.map((finding) => finding.field)).toEqual([anchor]);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // single-create — the declared domain accepts the slice form
 // ---------------------------------------------------------------------------
 
@@ -1258,15 +1531,25 @@ const declarationsInFiles = (bytes: string): readonly FileDeclaration[] =>
 
 /** The declarations the ADMISSION keeps — the reader's output minus its non-claiming records.
  *  A citation's token comes back from the reader with claim `none` (its contract, and the
- *  reason `emptyFileTasks` cannot move), and the gate is what drops it. */
+ *  reason `emptyFileTasks` cannot move), and the gate is what drops it; a spelling the label
+ *  vocabulary does not carry comes back as the reader's `outside` verdict and claims nothing
+ *  either. */
 const admittedInFiles = (bytes: string): readonly string[] =>
   TaskBlocks.parse(bytes, "plan")
     .blocks()
     .flatMap((block) =>
       FileDeclarations.of(block)
-        .filter((declaration) => declaration.claim !== "none")
+        .filter(
+          (declaration) =>
+            declaration.claim !== "none" && !FileDeclarations.isOutside(declaration.claim),
+        )
         .map((declaration) => declaration.path),
     );
+
+/** The whole `single-create` verdict over one fixture — the rule's own evaluation, the same
+ *  entry the coordinator calls. */
+const singleCreateOf = (bytes: string): readonly FindingDraft[] =>
+  new SingleCreateInvariant().evaluate(judgeOver({}).contextOf(inputOf("plan", bytes)));
 
 /** Every backticked token on the fixture's `Files` lines — the candidate set the admission
  *  gate chooses from, citation tokens included. */
@@ -1293,9 +1576,6 @@ const without = (all: readonly string[], admitted: readonly string[]): readonly 
 };
 
 describe("single-create's declared domain", () => {
-  const singleCreateOf = (bytes: string): readonly FindingDraft[] =>
-    new SingleCreateInvariant().evaluate(judgeOver({}).contextOf(inputOf("plan", bytes)));
-
   it("admits the slice form a `Create:` row declares — no longer a token read as no path", () => {
     // The pair: the admission this rule carried before the change reads the slice as no path.
     expect(PathShape.pathOf("docs/adr/")).toBeNull();
@@ -1349,12 +1629,12 @@ describe("single-create's declared domain", () => {
   });
 
   it("keeps a stated non-declaring label's continuations citations — never the label behind it", () => {
-    // The vocabulary decides a label's CLAIM, never its OWNERSHIP: a `Note:` segment states its
-    // own label, so the bare `docs/adr/` after it carries `none` and not the `Create:` from two
-    // segments back. A second task's `Create:` on it is therefore no double.
+    // The vocabulary decides a label's CLAIM, never its OWNERSHIP: an `Other:` segment states a
+    // declared label whose claim is `none`, so the bare `docs/adr/` after it carries `none` and
+    // not the `Create:` from two segments back. A second task's `Create:` on it is no double.
     for (const separator of ["·", "；"]) {
       const bytes = planWithFiles(
-        `- Create: \`a.ts\` ${separator} Note: see the ADR ${separator} \`docs/adr/\``,
+        `- Create: \`a.ts\` ${separator} Other: see the ADR ${separator} \`docs/adr/\``,
         "- Create: `docs/adr/`",
       );
       expect(admittedInFiles(bytes)).toEqual(["a.ts", "docs/adr/"]);
@@ -1366,9 +1646,9 @@ describe("single-create's declared domain", () => {
     // The shape a plan writes for a task that extends an existing test file: the row states the
     // new file, then a grouping label the claim table does not know, then the test paths. The
     // label OWNS its continuations, so neither test path inherits the `Create:` three segments
-    // back; p21 task 7 reads this way, and a reader that carried the declaring label across the
-    // grouping spelling would report a second `Create:` on a plan that states none.
-    for (const label of ["测试", "Tests:"]) {
+    // back. The two arms are the two ways a label can be undeclared: a bare word the vocabulary
+    // does not carry is prose (no claim, no finding), and a declared `Other:` states `none`.
+    for (const label of ["测试", "Other:"]) {
       const row = `- Create: \`a.ts\` · ${label} \`t1.test.ts\` · \`t2.test.ts\``;
       const bytes = planWithFiles(row);
       expect(declarationsInFiles(bytes)).toEqual([
@@ -1475,9 +1755,24 @@ describe("single-create's declared domain", () => {
     }
   });
 
+  it("keeps one claim key across a coordinate and its bare form — the reader strips the line once", () => {
+    // Task 1 names the file with a line coordinate, task 2 creates it bare. The reader strips
+    // the suffix on the way into `FileDeclaration.path`, so admission and the claim key read
+    // one token: with the strip removed these are two keys and the late `Create:` is silent.
+    const bytes = planWithFiles("- Modify: `a.ts:41`", "- Create: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "modify", claim: "modify" },
+      { path: "a.ts", verb: "create", claim: "create" },
+    ]);
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("a.ts");
+    expect(findings[0]?.message).toContain("task 2");
+  });
+
   it("finds the same set with the slice domain switched off — spec ⑥'s equivalence arm", () => {
     const fixture = planWithFiles(
-      "- Create: `a.ts` · `docs/adr/` · Note: `docs/future/`\n" +
+      "- Create: `a.ts` · `docs/adr/` · Other: `docs/future/`\n" +
         "- Create: `packages/engine/source/alpha.ts`（records in `docs/decisions/`；its twin in `packages/engine/source/beta.ts`）",
       "- Create: `a.ts`",
     );
@@ -1517,6 +1812,129 @@ describe("single-create's declared domain", () => {
       "docs/decisions/",
       "packages/engine/source/beta.ts",
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the `Files` label declaration — the two columns the reader answers from
+// ---------------------------------------------------------------------------
+
+describe("the `Files` label declaration", () => {
+  it("reads `Add:` as the `other` verb and the `create` claim — two columns, two facts", () => {
+    const bytes = planWithFiles("- Add: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([{ path: "a.ts", verb: "other", claim: "create" }]);
+    // The claim makes the row a DECLARING row, and only the canonical `Create:` verb makes it a
+    // creating one: a later `Create:` is late, while two `Add:` rows would create nothing.
+    const late = planWithFiles("- Add: `a.ts`", "- Create: `a.ts`");
+    const findings = singleCreateOf(late);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("a.ts");
+    expect(findings[0]?.message).toContain("task 2");
+  });
+
+  it("reports the retired localized labels as spellings outside the vocabulary", () => {
+    // The declaration is English-only: a localized label states no claim, so each retired
+    // spelling reads as the one finding an undeclared label prints.
+    for (const spelling of ["新建", "创建", "修改"]) {
+      const bytes = planWithFiles(`- ${spelling}: \`a.ts\``);
+      expect(declarationsInFiles(bytes), spelling).toEqual([
+        { path: "a.ts", verb: "other", claim: { kind: "outside", word: spelling } },
+      ]);
+      const findings = singleCreateOf(bytes);
+      expect(findings, spelling).toHaveLength(1);
+      expect(findings[0]?.message, spelling).toBe(
+        `label outside the declared vocabulary: ${spelling}`,
+      );
+    }
+    // The neighbour: two canonical `Create:` rows stay refused on the double-create arm.
+    const double = singleCreateOf(planWithFiles("- Create: `a.ts`", "- Create: `a.ts`"));
+    expect(double).toHaveLength(1);
+    expect(double[0]?.message).toContain("tasks 1, 2");
+  });
+
+  it("is silent on `Other:` — the bucket is one declared row, reached through normalization", () => {
+    const bytes = planWithFiles("- Other: `a.ts`", "- Other: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "other", claim: "none" },
+      { path: "a.ts", verb: "other", claim: "none" },
+    ]);
+    expect(singleCreateOf(bytes)).toEqual([]);
+    // `Other` and `other` are one row, never two: the reader lowercases before it looks up.
+    expect(declarationsInFiles(planWithFiles("- other: `a.ts`"))).toEqual(
+      declarationsInFiles(planWithFiles("- Other: `a.ts`")),
+    );
+  });
+
+  it("prints one finding for a label the vocabulary does not carry — once per word", () => {
+    const bytes = planWithFiles("- Foo: `a.ts`", "- Foo: `b.ts`");
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ field: "Files", kind: "single-create" });
+    // The word the claim face carried up is the message's label and the dedupe key: two rows
+    // writing one spelling report it once.
+    expect(findings[0]?.message).toBe("label outside the declared vocabulary: foo");
+    // An undeclared label claims no path, so no `Create:` conflict surfaces beside it.
+    expect(admittedInFiles(bytes)).toEqual([]);
+  });
+
+  it("prints the same finding for an undeclared label of more than one word", () => {
+    // The claim face compares a label's FIRST word, and a label may take several: `New file:` is
+    // the shape a misspelled `Create:` row takes, so it is a spelling the vocabulary does not
+    // carry — it claims no path and prints the one finding, rather than a row that silently
+    // claims nothing and escapes the late-create arm behind a `Create:` of its own.
+    const bytes = planWithFiles("- Create: `a.ts`", "- New file: `a.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "create", claim: "create" },
+      { path: "a.ts", verb: "other", claim: { kind: "outside", word: "new" } },
+    ]);
+    const findings = singleCreateOf(bytes);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toBe("label outside the declared vocabulary: new");
+    // The verdict answers a membership question, never a claim: the row admits nothing.
+    expect(admittedInFiles(bytes)).toEqual(["a.ts"]);
+  });
+
+  it("hands a bare continuation after an undeclared label no claim", () => {
+    const bytes = planWithFiles("- Foo: `a.ts` · `b.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "other", claim: { kind: "outside", word: "foo" } },
+      { path: "b.ts", verb: "other", claim: "none" },
+    ]);
+    expect(admittedInFiles(bytes)).toEqual([]);
+    expect(singleCreateOf(bytes)).toHaveLength(1);
+  });
+
+  it("reads a prose segment's opening word as prose, never as a misspelled label", () => {
+    // The colon form STATES a label; a bare opening word only acts as one when the declaration
+    // carries it, and every declared spelling is English. A row that cites a path in prose
+    // therefore stays silent, and the cited token claims nothing.
+    const bytes = planWithFiles("- Modify: `a.ts` —— the twin row；新增 `b.ts`");
+    expect(declarationsInFiles(bytes)).toEqual([
+      { path: "a.ts", verb: "modify", claim: "modify" },
+      { path: "b.ts", verb: "other", claim: "none" },
+    ]);
+    expect(singleCreateOf(bytes)).toEqual([]);
+  });
+  it("reads a colon that closes a prose clause as prose, never as a misspelled label", () => {
+    // A stated label is a RUN of words — the unit both faces compare. A clause of prose closed by
+    // a colon, or a spelling carrying punctuation or markdown emphasis, is not one: it states
+    // none, the row keeps the claim its last real label declared, and nothing is reported.
+    for (const row of [
+      "- Modify: `a.ts`；以及那条判「非 plan 文档的臂：`b.ts`",
+      "- Modify: `a.ts`；改完再验**：`b.ts`",
+    ]) {
+      const bytes = planWithFiles(row);
+      expect(declarationsInFiles(bytes), row).toEqual([
+        { path: "a.ts", verb: "modify", claim: "modify" },
+        { path: "b.ts", verb: "other", claim: "none" },
+      ]);
+      expect(singleCreateOf(bytes), row).toEqual([]);
+    }
+    // A word-shaped spelling the table does not carry IS a misspelled label, whatever the row
+    // around it: `New:` reads as the one finding this contract prints.
+    const typo = singleCreateOf(planWithFiles("- Modify: `a.ts`；New: `b.ts`"));
+    expect(typo).toHaveLength(1);
+    expect(typo[0]?.message).toBe("label outside the declared vocabulary: new");
   });
 });
 
@@ -1620,6 +2038,137 @@ describe("the presence rejection's declared shape", () => {
       .judge(inputOf("plan", bullet))
       .filter((finding) => finding.field === "**Steps**");
     expect(still).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// declared-section — the structure a declared section has to claim
+// ---------------------------------------------------------------------------
+
+/** The clean phase-spec with `## Constraints` respelled as a longer heading: the location that
+ *  accepts a prefix still claims it, while the anchor's `valuePattern` does not. */
+const CAVEATED = doctored(SPEC, [["## Constraints", "## Constraints and caveats"]]);
+
+/** The clean phase-spec with body text placed before its first `## ` heading. */
+const HEAD_BODY = doctored(SPEC, [["## Design", "A line of head prose.\n\n## Design"]]);
+
+/** The clean phase-spec with an undeclared rank-2 heading at the head of the body. */
+const STRAY_SECTION = doctored(SPEC, [["## Design", "## Foo\n\nProse.\n\n## Design"]]);
+
+/** The clean phase-spec with an undeclared `### ` heading before any declared ancestor — the
+ *  same judgment the stray `## ` carries, so rank decides nothing. */
+const STRAY_HEADING = doctored(SPEC, [["## Design", "### Foo\n\n## Design"]]);
+
+describe("declared-section — the structure a declared section has to claim", () => {
+  /** One document judged through ONE declared row — the row's own answer, never a full-table
+   *  verdict. */
+  const findingsOf = (docKey: DocType, content: string, id = "declared-section") =>
+    judgeOver({ registry: [rowOf(id)] }).judge(inputOf(docKey, content));
+
+  const fieldsOf = (docKey: DocType, content: string, id = "declared-section") =>
+    findingsOf(docKey, content, id).map((finding) => finding.field);
+
+  it("reports an undeclared rank-2 heading", () => {
+    expect(fieldsOf("phase-spec", STRAY_SECTION)).toEqual(["## Foo"]);
+  });
+
+  it("reports body text before the first `## ` heading — the head region", () => {
+    const findings = findingsOf("phase-spec", HEAD_BODY);
+    expect(findings.map((finding) => finding.field)).toEqual(["(document head)"]);
+    expect(findings[0]?.severity).toBe("block");
+    // The whole region is ONE location: a second block joins the same finding.
+    const twoBlocks = doctored(SPEC, [
+      ["## Design", "A line of head prose.\n\n- and a head bullet.\n\n## Design"],
+    ]);
+    expect(fieldsOf("phase-spec", twoBlocks)).toEqual(["(document head)"]);
+  });
+
+  it("reports a heading of any rank before the first section when no ancestor claims it", () => {
+    expect(fieldsOf("phase-spec", STRAY_HEADING)).toEqual(["### Foo"]);
+  });
+
+  it("reads the ancestor chain from the tree's nesting, at any depth", () => {
+    // Two levels under an undeclared `## Foo`: every node is reported, so the walk reaches a
+    // grandchild through the tree's own branches rather than judging the roots alone.
+    const deep = doctored(SPEC, [["## Design", "## Foo\n\n### Foo\n\n#### Bar\n\n## Design"]]);
+    expect(fieldsOf("phase-spec", deep)).toEqual(["## Foo", "### Foo", "#### Bar"]);
+    // The same depth under the declared `## Design`: silent — the grandchild is claimed by its
+    // outermost ancestor, which is the chain the tree owns.
+    const claimed = doctored(SPEC, [
+      ["### Acceptance criteria", "### Foo\n\n#### Bar\n\n### Acceptance criteria"],
+    ]);
+    expect(findingsOf("phase-spec", claimed)).toEqual([]);
+  });
+
+  it("is silent on the declared sections and on a `### ` heading a declared section claims", () => {
+    expect(findingsOf("phase-spec", SPEC)).toEqual([]);
+    // `### Foo` under `## Design`: no declared location accepts the heading ITSELF — the
+    // design body's `/^### \d+\. /` and `/^#### \d+\.\d+ /` both miss it — so only the
+    // ancestor claims it. An implementation that read the heading alone would report here.
+    const nested = doctored(SPEC, [["#### 1.1 First item", "### Foo\n\n#### 1.1 First item"]]);
+    expect(findingsOf("phase-spec", nested)).toEqual([]);
+  });
+
+  it("answers each rule its own question on `## Constraints and caveats`", () => {
+    // One heading, three rules, three questions — asserted one rule at a time, never as a
+    // verdict over the whole fixture.
+    expect(findingsOf("phase-spec", CAVEATED)).toEqual([]);
+    expect(findingsOf("phase-spec", CAVEATED, "section-order")).toEqual([]);
+    const domain = findingsOf("phase-spec", CAVEATED, "domain");
+    expect(domain.map((finding) => finding.field)).toEqual(["## Constraints"]);
+    expect(domain[0]?.severity).toBe("block");
+  });
+
+  it("judges the location's `from`, not only its `match` — the plan fixture", () => {
+    // `Constraint delta sub-heading` is `/^### /` FROM `## Constraints`: a `### Foo` at the
+    // body head matches the pattern and reaches nothing, so it is undeclared.
+    const atHead = doctored(PLAN, [["## Constraints", "### Foo\n\n## Constraints"]]);
+    expect(fieldsOf("plan", atHead)).toEqual(["### Foo"]);
+    // The same heading under `## Constraints` is the neighbour arm: that location's `from` is
+    // reached, so the document is silent — a reading of `from`, not a proof of the disjunction.
+    const underConstraints = doctored(PLAN, [
+      ["## Constraints\n\n- one rule", "## Constraints\n\n- one rule\n\n### Foo\n\nprose"],
+    ]);
+    expect(findingsOf("plan", underConstraints)).toEqual([]);
+  });
+
+  it("answers with the parse face's own reader, on the heading both can share", () => {
+    const tree = MarkdownTree.parse(CAVEATED);
+    const sections = docTypeParsers["phase-spec"].parse(tree).sections.map((s) => s.heading);
+    expect(sections).toContain("## Constraints and caveats");
+    expect(
+      DocParser.headingClaimed(declaredRegistries["phase-spec"], "## Constraints and caveats", []),
+    ).toBe(true);
+  });
+
+  it("takes its candidates from the tree while the predicate reads the set it was handed", () => {
+    // (a) the predicate, called directly: one heading, two registry sets, two answers.
+    const declared = declaredRegistries["phase-spec"];
+    const withoutDesign: ElementRegistry = {
+      docType: "phase-spec",
+      elements: declared.elements.filter((element) => element.anchor !== "## Design"),
+    };
+    expect(DocParser.headingClaimed(declared, "## Design", [])).toBe(true);
+    expect(DocParser.headingClaimed(withoutDesign, "## Design", [])).toBe(false);
+
+    // (b) the candidate side: one registry, two documents — deleting the stray heading drops
+    // its candidate, and the registry set the predicate reads is not what moved.
+    expect(fieldsOf("phase-spec", STRAY_SECTION)).toEqual(["## Foo"]);
+    expect(findingsOf("phase-spec", SPEC)).toEqual([]);
+    expect(DocParser.headingClaimed(declared, "## Foo", [])).toBe(false);
+  });
+
+  it("keeps its row on a closed document — `check` reads no substitute yield row", () => {
+    const row = documentsOver()
+      .ruleRows()
+      .find((candidate) => candidate.id === "declared-section");
+    expect(row).toBeDefined();
+    if (row === undefined) return;
+    expect(row.skipWhenClosed).toBe(false);
+    expect(skipReasonOf(row, { closed: true, layersAvailable: true })).toBeNull();
+    expect(
+      skipReasonOf({ ...row, skipWhenClosed: true }, { closed: true, layersAvailable: true }),
+    ).toBe("closed-document");
   });
 });
 
@@ -1920,16 +2469,16 @@ describe("the document-syntax refusal", () => {
   ]);
 
   it("judges a non-plan document's task-shaped appendix by its own rows", () => {
-    const kinds = judgeOver({})
+    // The injected row is the one that judges an undeclared section: the appendix's
+    // `## Appendix — an example block`, `### Task 1: an example` and both `#### Objective`
+    // headings carry no charter declaration, so the ordinary row — not a refusal — answers
+    // them. A row that reported nothing would prove the opposite.
+    const kinds = judgeOver({ registry: [rowOf("declared-section")] })
       .judge(inputOf("charter", APPENDIX))
       .map((finding) => finding.kind);
     expect(kinds).not.toContain("doc-syntax");
-    // The ordinary rows reached the appendix rather than a refusal replacing the verdict.
-    const ordinary = judgeOver({ registry: [rowOf("line-coordinate")] }).judge(
-      inputOf("charter", APPENDIX),
-    );
-    expect(ordinary.length).toBeGreaterThan(0);
-    for (const finding of ordinary) expect(finding.kind).toBe("line-coordinate");
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const kind of kinds) expect(kind).toBe("declared-section");
   });
 
   it("answers no observation where the judgment refuses the document", () => {
@@ -2091,15 +2640,26 @@ describe("the reference lint", () => {
 // ---------------------------------------------------------------------------
 
 describe("the path grammar", () => {
-  it("reads a path-shaped token as a path, with its line span", () => {
+  it("reads a path-shaped token as the location it names — the coordinate is not part of the form", () => {
     expect(PathShape.pathOf("packages/cdd-engine/src/bin.ts")).toEqual({
       path: "packages/cdd-engine/src/bin.ts",
     });
     expect(PathShape.pathOf("docs/kairos/specs/x.md:12-14")).toEqual({
       path: "docs/kairos/specs/x.md",
-      firstLine: 12,
-      lastLine: 14,
     });
+    // The form carries no line, and a consumer cannot read one back out of it.
+    expect(Object.keys(PathShape.pathOf("a.ts:41") ?? {})).toEqual(["path"]);
+  });
+
+  it("strips the coordinate suffix and nothing else", () => {
+    expect(PathShape.stripCoordinate("a.ts:41")).toBe("a.ts");
+    expect(PathShape.stripCoordinate("a.ts:41-57")).toBe("a.ts");
+    // The slice spelling keeps its trailing `/` — the admission reads that byte — and the
+    // leading `./` is not this erasure's business either.
+    expect(PathShape.stripCoordinate("docs/adr/")).toBe("docs/adr/");
+    expect(PathShape.stripCoordinate("./a.ts:1-2")).toBe("./a.ts");
+    // A version tail is not a coordinate.
+    expect(PathShape.stripCoordinate("@scope/pkg@1.3.0")).toBe("@scope/pkg@1.3.0");
   });
 
   it("reads a pattern-shaped token as no coordinate", () => {

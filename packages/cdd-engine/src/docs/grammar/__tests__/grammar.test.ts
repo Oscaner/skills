@@ -11,8 +11,8 @@
 //   · the injected read face — two readers over one coordinate read two documents, and
 //     `docs/**` imports no `node:fs` and no `judging/`;
 //   · home-driven extraction — moving an element's declared home moves the result;
-//   · task blocks — a `DependsOn` line reads its id list, `none` reads empty, and a
-//     dependency cycle is read out.
+//   · task blocks — every `DependsOn` value line contributes its id list, `none` reads
+//     empty, and a dependency cycle is read out.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -377,6 +377,106 @@ describe("task blocks", () => {
       ["### Task 9: nine", "", "#### DependsOn", "", "2, 3", ""].join("\n"),
     );
     expect(multi.dependsOn(9)).toEqual([2, 3]);
+  });
+
+  it("reads EVERY value line under the section, the union of them", () => {
+    // The declared value domain is every `DependsOn id` value line, so a second id line is a
+    // declared edge rather than a line the reader leaves unread beside the first. The prose
+    // tail is stripped per LINE: the reason after `（` never contributes an id.
+    const blocks = TaskBlocks.parse(
+      [
+        "### Task 9: nine",
+        "",
+        "#### DependsOn",
+        "",
+        "1",
+        "",
+        "99（理由见 #42）",
+        "",
+        "3, 4",
+        "",
+      ].join("\n"),
+    );
+    expect(blocks.dependsOn(9)).toEqual([1, 3, 4, 99]);
+  });
+
+  it("reads a value line's ids, never the numbers a PROSE continuation line mentions", () => {
+    // A reason that opens on the value line and CONTINUES on the following line AS PROSE is
+    // still that value line's prose: the continuation's value is not an id list, so it is not a
+    // `DependsOn id` value line and no number it mentions may become an edge. Reading it as one
+    // would take an id the reason only mentions — here the block's own (`2`) — as a declared
+    // dependency, and the graph would then refuse a legal plan for a self-loop. The judgment is
+    // the whole line's value, not its opening token: the continuation below OPENS with the
+    // number, which is exactly the shape an opening-token test lets through. The neighbour arm
+    // keeps the widening this task delivers.
+    const wrapped = TaskBlocks.parse(
+      [
+        "### Task 2: two",
+        "",
+        "#### DependsOn",
+        "",
+        "1（理由：等 3 落地，",
+        "再动 2 的接口）",
+        "",
+      ].join("\n"),
+    );
+    expect(wrapped.dependsOn(2)).toEqual([1]);
+    const numericContinuation = TaskBlocks.parse(
+      [
+        "### Task 2: two",
+        "",
+        "#### DependsOn",
+        "",
+        "1（理由：等 3 落地，",
+        "2 的接口先改）",
+        "",
+      ].join("\n"),
+    );
+    expect(numericContinuation.dependsOn(2)).toEqual([1]);
+    // The boundary of that class, pinned rather than left to prose: the judgment is per LINE and
+    // no parenthetical state crosses a line break, so a continuation line that is NOTHING BUT ids
+    // is a value line by the declared domain, whatever the line above it started. The reader
+    // therefore answers `[1, 2]` here — the second id is OWNED by the second line, never read out
+    // of the reason. A future reader that starts carrying the parenthetical across the break
+    // would fail this arm, which is the point.
+    const idOnlyContinuation = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "1（理由：等 3 落地", "2", ""].join("\n"),
+    );
+    expect(idOnlyContinuation.dependsOn(2)).toEqual([1, 2]);
+    // The same class spelled on ONE line: a value that is not an id list is prose, and its
+    // leading id is not an edge either.
+    const mixed = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "3 的接口未定", ""].join("\n"),
+    );
+    expect(mixed.dependsOn(2)).toEqual([]);
+    const twoValueLines = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "1", "", "99", ""].join("\n"),
+    );
+    expect(twoValueLines.dependsOn(2)).toEqual([1, 99]);
+    // The list marker is punctuation in front of a value, not the start of prose: `- 1` declares
+    // the same edge `1` does, so a bulleted declaration stays a value line.
+    const bulleted = TaskBlocks.parse(
+      ["### Task 2: two", "", "#### DependsOn", "", "- 1", "", "- 3, 4", ""].join("\n"),
+    );
+    expect(bulleted.dependsOn(2)).toEqual([1, 3, 4]);
+  });
+
+  it("reads an id list spelled with `Task ` heads — a head names the same id", () => {
+    // A `DependsOn` line may name its ids the way the repository's earlier plans do — `Task 1,
+    // Task 2`, one head per id. The head is not part of the id, so it is stripped BEFORE the
+    // line is split: a line whose value is ids and heads declares them, and the whole-value
+    // test keeps a line that continues as prose out of the edge set.
+    const headed = (line: string): readonly number[] =>
+      TaskBlocks.parse(
+        ["### Task 9: nine", "", "#### DependsOn", "", line, ""].join("\n"),
+      ).dependsOn(9);
+    expect(headed("Task 1, Task 2")).toEqual([1, 2]);
+    expect(headed("1, Task 2")).toEqual([1, 2]);
+    expect(headed("- Task 1, Task 2")).toEqual([1, 2]);
+    // The neighbours: a head never excuses a value that is not an id list, and the prose tail
+    // is still cut first, so a reason that names a task adds no id.
+    expect(headed("Task 2 的接口先改）")).toEqual([]);
+    expect(headed("Task 1（理由见 Task 3）")).toEqual([1]);
   });
 
   it("reads a dependency cycle out", () => {

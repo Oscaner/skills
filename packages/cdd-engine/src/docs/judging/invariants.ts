@@ -3,9 +3,9 @@
 // class, and the rule table (`judging/rules.ts`) is the list — each declared row names
 // exactly one class here, and the class's `name` is verbatim the row id.
 //
-//   doc scope    — presence · domain · crosslink · section-order · continuity · residue ·
-//                  hollow · file-existence · sibling-scan · link-shape · slug-ref ·
-//                  cross-doc-chain · section-scoped-domain ·
+//   doc scope    — presence · declared-section · domain · crosslink · section-order ·
+//                  continuity · residue · hollow · file-existence · sibling-scan ·
+//                  link-shape · slug-ref · cross-doc-chain · section-scoped-domain ·
 //                  phase-design-spec-is-phase-spec;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
@@ -15,8 +15,7 @@
 //                 the table shapes — phase-inventory-row-shape;
 //                 the dependency cell — dependency-cell-grammar;
 //                 the record face — record-not-doc-root-entry;
-//                 the shape gate — line-coordinate · live-arithmetic ·
-//                  change-history-date-shape;
+//                 the shape gate — change-history-date-shape;
 //                 the graph legs — wave-width-at-most-three · single-create ·
 //                  dangling-task-ref · depends-on-cycle · change-history-newest-last;
 //   ledger scope — closed-wave-fits-depends-on-layers · planned-tasks-vs-recorded-tasks
@@ -40,22 +39,30 @@ import type { RepoPath } from "../../env/paths/root.ts";
 import type { FrontMatter } from "../grammar/frontmatter.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { Lineage } from "../grammar/lineage.ts";
-import type { MarkdownTree } from "../grammar/markdown-tree.ts";
+import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
+import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
-import type {
-  ChainLink,
-  CharterParsed,
-  DesignGroup,
-  ParsedDoc,
-  ParsedTable,
-  SectionBlock,
+import {
+  type ChainLink,
+  type CharterParsed,
+  type DesignGroup,
+  DocParser,
+  type ParsedDoc,
+  type ParsedTable,
+  type SectionBlock,
 } from "../identity/doc-parse.ts";
 import type { DocShape, DocSkeleton, DocSlices, ElementSlice } from "../identity/project.ts";
-import { FaceMap } from "../identity/registry.ts";
-import type { Translator } from "../identity/translate.ts";
+import {
+  DEPENDENCY_CLASSES,
+  DEPENDENCY_HEADS,
+  type DependencyHeadRow,
+  FILE_LABEL_ROWS,
+  type FileLabelRow,
+  PLACEHOLDER_FORMS,
+  type PlaceholderFormRow,
+} from "../identity/registry.ts";
 import type {
   DeclaredRegistries,
-  DocFace,
   DocType,
   ElementLocation,
   ElementRegistry,
@@ -139,16 +146,6 @@ export interface JudgeContext {
   readonly tree: MarkdownTree;
   /** The tree's locator face — the same parse, read as resolved nodes. */
   readonly selector: SelectorEngine;
-  /** The row source's canonicalized BODY text (front matter excluded) — the ONE read face
-   *  of the shape rules and the sentence index. Reading the document's own file instead
-   *  would also judge the front-matter lines, which sit under no registered section and
-   *  would land as face gaps: a document with a clean body would be refused for its data
-   *  head. */
-  readonly text: string;
-  /** The row-source translator — the SAME canonicalize seam the judged document's lines
-   *  went through. A strategy that parses a FOREIGN document (the chain lineage) reads it
-   *  through this instance, so one alias registration canonicalizes both faces alike. */
-  readonly translator: Translator;
   /** The injected document world — text reads only, never a filesystem. */
   readonly world: DocumentWorld;
   /** The document index over that world — the slug / doc-type relation. */
@@ -223,11 +220,27 @@ const PRESENCE_HOMES: ReadonlySet<string> = new Set([
 /**
  * Invariant — the abstract strategy: one class, one structural judgment. Subclasses
  * implement `evaluate(ctx)` and read all judgment data from the declared registries plus
- * the parse face carried by the context.
+ * the parse face carried by the context. The base class's ONE injection is the placeholder-form
+ * set it exempts; a subclass that needs a reader of its own declares it the same way
+ * (`SingleCreateInvariant#admits`) and for the same one reason — a synthetic fixture must run
+ * the same judgment with one value varied.
  */
 export abstract class Invariant {
+  /** The declared placeholder forms this strategy exempts — the exemption's ONE read face.
+   *  A row set handed in moves the exemption for that strategy alone (the same relation
+   *  `Projector` holds to a doctored registry); the composition root passes nothing and every
+   *  production strategy reads the declared table. */
+  readonly #placeholderForms: readonly PlaceholderFormRow[];
+
   /** The invariant's name — the finding attribution label, verbatim the rule id. */
   abstract readonly name: string;
+
+  /** A strategy is declared by its row alone: the base class's one inert fact is the
+   *  placeholder-form set it exempts. A subclass declares its own reader where it has one
+   *  (`SingleCreateInvariant#admits`), never a second judgment datum. */
+  constructor(placeholderForms: readonly PlaceholderFormRow[] = PLACEHOLDER_FORMS) {
+    this.#placeholderForms = placeholderForms;
+  }
 
   /** Run the strategy — the single evaluation entry. */
   abstract evaluate(ctx: JudgeContext): FindingDraft[];
@@ -238,15 +251,18 @@ export abstract class Invariant {
   }
 
   /** Whether a value's raw form marks it as a holder placeholder (no existence or domain
-   *  judgment): the empty value, the two pending forms, the `<…>` link placeholder and the
-   *  skeleton's `:::fill <slot>` content slot. The ONE placeholder contract every strategy
-   *  shares. */
+   *  judgment). The ONE placeholder contract every strategy shares, and it is DECLARED: the
+   *  declared form rows are the whole source, so the three faces that call this (a chain link
+   *  target, a slug value and a front-matter slot's fill) read one table and none of them
+   *  keeps a literal of its own.
+   *
+   *  An EMPTY value is exempt WITHOUT a row, and deliberately so: absence is not a word. A
+   *  missing value is `presence`'s judgment, so a row here would put every absent value on the
+   *  word face — the exemption answers "is this a holder form", never "is this missing". */
   protected isPlaceholder(target: string): boolean {
     const trimmed = target.trim();
     if (trimmed === "") return true;
-    if (trimmed === "Pending" || trimmed === "[Pending]") return true;
-    if (/^<[^>]+>$/.test(trimmed)) return true;
-    return /^:::fill(?:\s|$)/.test(trimmed);
+    return this.#placeholderForms.some((row) => row.pattern.test(trimmed));
   }
 
   /** The judged doc type's declared registry. */
@@ -304,8 +320,10 @@ export abstract class Invariant {
       : null;
   }
 
-  /** The plan's task blocks, in document order — the ONE block read (the parse record's own
-   *  extraction: no second parse of the tree). */
+  /** The plan's task blocks, in document order — the parse record's own extraction: this
+   *  reader performs no second parse of the tree. A strategy that needs the grammar's block
+   *  INSTANCE (the `DependsOn` reader) takes `TaskBlocks.of(ctx.tree, …)` itself and owns that
+   *  cost at its own site. */
   protected tasks(ctx: JudgeContext): readonly TaskBlock[] {
     return this.record(ctx, "plan")?.taskBlocks ?? [];
   }
@@ -655,6 +673,75 @@ export class PresenceInvariant extends Invariant {
     if (location.walk === "heading") return location.match;
     if (location.walk === "taskField" && location.match.startsWith("#")) return location.match;
     return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// declared-section — the structure a declared section has to claim
+// ---------------------------------------------------------------------------
+
+/** declared-section — every heading and every head body block is claimed by a declared
+ *  section of the document type's registry. The candidate set is derived from the TREE, never
+ *  from the registry: the registry's anchors would accept themselves, so a candidate list read
+ *  off them could never report anything. Two halves, one judgment — a heading of any rank that
+ *  no declared location accepts (directly or through an ancestor), and body text sitting before
+ *  the document's first `## ` heading. */
+export class DeclaredSectionInvariant extends Invariant {
+  readonly name = "declared-section";
+
+  evaluate(ctx: JudgeContext): FindingDraft[] {
+    return [...this.#unclaimedHeadings(ctx), ...this.#headBody(ctx)];
+  }
+
+  /** The first half — every heading node of the document, any rank, judged once against the
+   *  registry the judgment was handed. The ancestor chain is the predicate's second half: a
+   *  heading under a declared section is claimed by that ancestor. The chain is read from the
+   *  tree's own nesting (`MarkdownTree#branches`), never rebuilt here — rank nesting has one
+   *  home, so this rule cannot drift from what the tree considers an ancestor. */
+  #unclaimedHeadings(ctx: JudgeContext): FindingDraft[] {
+    const registry = this.registry(ctx);
+    const findings: FindingDraft[] = [];
+    const walk = (branches: readonly HeadingBranch[], ancestors: readonly string[]): void => {
+      for (const branch of branches) {
+        const text = branch.heading.text;
+        if (!DocParser.headingClaimed(registry, text, ancestors)) {
+          findings.push(
+            this.finding(
+              ctx,
+              text,
+              `no declared section claims ${text} — no declared location accepts it or one of its ancestors`,
+              "move the heading under a declared section, or declare the section in the document type's registry",
+            ),
+          );
+        }
+        walk(branch.children, [...ancestors, text]);
+      }
+    };
+    walk(ctx.tree.branches(), []);
+    return findings;
+  }
+
+  /** The second half — the body blocks before the document's first `## ` heading are ONE
+   *  location (the head region), so the region reports once however many blocks it holds.
+   *  Heading lines belong to the first half, so no heading is reported by both halves; fence
+   *  contents are prose here and a `## ` quoted inside one is never the first section. */
+  #headBody(ctx: JudgeContext): FindingDraft[] {
+    const firstSection = ctx.tree.sections()[0]?.line ?? Number.POSITIVE_INFINITY;
+    const document = ctx.tree.document;
+    const carries = document.topNodes().some((node) => {
+      if (node.type === "heading" || node.type === "yaml") return false;
+      if ((node.position?.start?.line ?? Number.POSITIVE_INFINITY) >= firstSection) return false;
+      return document.textOf(node).trim() !== "";
+    });
+    if (!carries) return [];
+    return [
+      this.finding(
+        ctx,
+        "(document head)",
+        "body text sits before the first `## ` heading, where no declared section claims it",
+        "move the body text under a declared section — a document's body starts at its first `## ` section",
+      ),
+    ];
   }
 }
 
@@ -1194,9 +1281,14 @@ export class CrosslinkInvariant extends Invariant {
     if (ctx.docKey !== "plan") return [];
     const findings: FindingDraft[] = [];
     const blocks = this.tasks(ctx);
+    // The edges come from the grammar's ONE `DependsOn` reader — the same reader the two
+    // graph legs take — so this rule and the graph can never disagree about which ids a block
+    // declares. The context carries the tree, not a `TaskBlocks` instance: this is the one
+    // block parse the rule pays for, taken once and asked per block.
+    const grammar = TaskBlocks.of(ctx.tree, "plan");
     const ids = new Set(blocks.map((block) => block.id));
     for (const block of blocks) {
-      for (const id of CrosslinkInvariant.#dependsOnOf(block)) {
+      for (const id of grammar.dependsOnOf(block)) {
         if (ids.has(id)) continue;
         findings.push(
           this.finding(
@@ -1209,18 +1301,6 @@ export class CrosslinkInvariant extends Invariant {
       }
     }
     return findings;
-  }
-
-  /** The numeric DependsOn values of a task block — a read of the section's lines, not the
-   *  grammar's edge normalization: this rule reports every number the author wrote there. */
-  static #dependsOnOf(block: TaskBlock): readonly number[] {
-    const ids: number[] = [];
-    const section = block.sections.find((entry) => entry.key === "DependsOn");
-    if (section === undefined) return ids;
-    for (const value of section.lines) {
-      for (const match of value.matchAll(/\b([1-9]\d*)\b/g)) ids.push(Number(match[1]));
-    }
-    return ids;
   }
 }
 
@@ -1255,6 +1335,13 @@ export interface DependencyClause {
  * pair is still one annotation, and a paren left unclosed is a depth that never returns to
  * zero under the same one model, whoever typed it.
  *
+ * The two JUDGMENT vocabularies — the head words and the class words — are declared beside the
+ * element registries (`identity/registry.ts#DEPENDENCY_HEADS` · `#DEPENDENCY_CLASSES`), never
+ * written into this class: an observed spelling is read against those rows before it is judged,
+ * so no head or class word exists as a code literal. Each declared word is read at its OWN slot
+ * and nowhere else — there is no whole-body recognition pass, so a declared word never edits
+ * prose that merely carries the same spelling.
+ *
  * This grammar cannot live on the element's `valuePattern`: any pattern over free text is a
  * coarse "contains" filter that would refuse every legal annotation along with the illegal
  * clause. That is why the cell's declared value shape is a locator only and the judgment is
@@ -1262,9 +1349,6 @@ export interface DependencyClause {
  */
 // biome-ignore lint/complexity/noStaticOnlyClass: the clause grammar is a declared static reader set — the repo's zero-bare-function discipline admits no standalone parser.
 export class DependencyClauses {
-  /** The closed class vocabulary of a `depends-on` clause. */
-  static readonly CLASSES: ReadonlySet<string> = new Set(["hard", "satisfied"]);
-
   /** The clause separators, tested one character at a time: only a ` · ` at paren depth ZERO
    *  separates two clauses — a separator inside `<annotation>` belongs to the annotation. */
   static readonly SEPARATOR = " · ";
@@ -1297,7 +1381,10 @@ export class DependencyClauses {
 
   /** The ONE paren model of this class: a character's contribution to the paren depth, both
    *  widths present. The splitter and the reader read it through `#depthStep` and nothing
-   *  else, so the two can no longer hold two answers to "is this parenthesis structural". */
+   *  else, so the two can no longer hold two answers to "is this parenthesis structural". It
+   *  stays a CODE table, not a declaration row: it accepts both paren widths and refuses no
+   *  spelling, so it is a width model rather than a judgment word — nothing is recognized or
+   *  rejected by it. */
   static readonly PAREN_DEPTH: ReadonlyMap<string, 1 | -1> = new Map<string, 1 | -1>([
     ["（", 1],
     ["(", 1],
@@ -1367,24 +1454,55 @@ export class DependencyClauses {
     return null;
   }
 
-  /** One clause's head — `depends-on <target>` or the `‖` form. */
+  /** One clause's head — a declared HEAD spelling, then its `P<n>` target. The words come from
+   *  the declaration, so a spelling the table does not carry is outside the grammar. */
   static #headOf(
     head: string,
   ): { readonly kind: "depends-on" | "none"; readonly target: string | null } | null {
-    const target = /^depends-on\s+(P\d+(?:\.\d+)*)$/.exec(head)?.[1];
-    if (target !== undefined) return { kind: "depends-on", target };
-    return head === "‖" ? { kind: "none", target: null } : null;
+    const declared = DependencyClauses.#headRowOf(head);
+    if (declared === null) return null;
+    if (declared.row.kind === "none") {
+      return declared.rest === "" ? { kind: "none", target: null } : null;
+    }
+    const target = /^(P\d+(?:\.\d+)*)$/.exec(declared.rest)?.[1];
+    return target === undefined ? null : { kind: "depends-on", target };
   }
 
-  /** Whether a `depends-on` clause's body reads `<class>：<annotation>` with the class in the
-   *  closed set and a non-empty annotation. The first colon separates the two; a colon inside
-   *  the annotation belongs to it. */
+  /** The declared head row one head text opens with, plus the text after it. The longest
+   *  declared spelling wins at the position, so one declared head cannot shadow another. */
+  static #headRowOf(
+    text: string,
+  ): { readonly row: DependencyHeadRow; readonly rest: string } | null {
+    const spellings = DEPENDENCY_HEADS.map((row) => ({
+      row,
+      spelling: row.canonical,
+    })).sort((left, right) => right.spelling.length - left.spelling.length);
+    for (const { row, spelling } of spellings) {
+      if (!text.startsWith(spelling)) continue;
+      return { row, rest: text.slice(spelling.length).trim() };
+    }
+    return null;
+  }
+
+  /** Whether a `depends-on` clause's body reads `<class>：<annotation>` with a DECLARED class and
+   *  a non-empty annotation. The first colon separates the two; a colon inside the annotation
+   *  belongs to it, and the class spelling is read against the declaration, so an undeclared
+   *  spelling stays outside the grammar. */
   static #classAndAnnotationHold(body: string): boolean {
     const at = body.search(/[：:]/);
     if (at < 0) return false;
     const declared = body.slice(0, at).trim();
     const annotation = body.slice(at + 1).trim();
-    return DependencyClauses.CLASSES.has(declared) && annotation.length > 0;
+    return DependencyClauses.#classOf(declared) !== null && annotation.length > 0;
+  }
+
+  /** The canonical class one spelling stands for — a declared canonical form. Null when the
+   *  spelling is outside the declared class vocabulary. */
+  static #classOf(spelling: string): string | null {
+    for (const row of DEPENDENCY_CLASSES) {
+      if (row.canonical === spelling) return row.canonical;
+    }
+    return null;
   }
 }
 
@@ -2295,24 +2413,38 @@ export class DependsOnCycleInvariant extends Invariant {
 // ---------------------------------------------------------------------------
 
 /** The VERB face's vocabulary — what a `Files` row's label says, five values with the `other`
- *  bucket catching every out-of-vocabulary spelling (never a guess at what the spelling
- *  meant). */
+ *  bucket catching every spelling the declared verb column does not carry (never a guess at
+ *  what the spelling meant). */
 export type FileVerb = "create" | "modify" | "test" | "delete" | "other";
 
 /** The CLAIM face's answer — whether a row's path is claimed by the line that names it, and
  *  with which spelling. Deliberately a SECOND fact, wider than "created or modified": the
- *  claim face covers the whole verb vocabulary, so `Test:` and `Delete:` claim their path
- *  exactly as `Create:` and `Modify:` do, and the `other` bucket's spellings claim only
- *  through the two closed label sets below. */
-export type FileClaim = "create" | "modify" | "test" | "delete" | "none";
+ *  claim face covers the whole declared label vocabulary (`identity/registry.ts#FILE_LABEL_ROWS`),
+ *  so `Test:` and `Delete:` claim their path exactly as `Create:` and `Modify:` do.
+ *
+ *  The `outside` variant is the reader's answer for a label the vocabulary does not carry: it
+ *  carries the comparison word, and the CONSUMER decides what that means — this reader answers a
+ *  membership question, it never judges a spelling. It is a tagged variant rather than a
+ *  literal member so the closed claim set stays a key domain: a record keyed by
+ *  `Exclude<FileClaim, { kind: "outside" }>` compiles, and no row can declare the variant. */
+export type FileClaim =
+  | "create"
+  | "modify"
+  | "test"
+  | "delete"
+  | "none"
+  | { readonly kind: "outside"; readonly word: string };
 
 /** One `Files` row's declaration — the (verb, claim, path) triple one inline segment names. */
 export interface FileDeclaration {
-  /** The path token as written (the shape filter is the judgment's, not the reader's). */
+  /** The path token as written, minus the coordinate — the reader strips one `:N` / `:N-M`
+   *  suffix (`PathShape#stripCoordinate`) and performs no other erasure, so a leading `./`
+   *  and a trailing `/` reach this field as written. A consumer that wants the line back
+   *  cannot read it: the field names the location, not the line. */
   readonly path: string;
   /** The verb face's reading of the row's label. */
   readonly verb: FileVerb;
-  /** The claim face's reading of the same label. */
+  /** The claim face's reading of the row's label. */
   readonly claim: FileClaim;
 }
 
@@ -2337,22 +2469,30 @@ export interface FileDeclaration {
  * label written around one (`Modify (diagram evidence):`) stays one label and its declarations
  * survive.
  *
+ * Both faces read the declared label table (`identity/registry.ts#FILE_LABEL_ROWS`), one column
+ * each, and only at the label slot: no word of the vocabulary is a code literal, and a declared
+ * spelling is read there and nowhere else — there is no whole-body recognition pass, so a label
+ * word never edits prose carrying the same spelling. The reader answers MEMBERSHIP; what an
+ * undeclared spelling means is the consumer's judgment (`outside` below).
+ *
+ * That verdict reaches a declaration only for a spelling the line STATES — the colon form whose
+ * label is a RUN of words: letters, digits, `_` and `-`, space-separated, compared by its first
+ * word through `#labelWordOf`. `Foo: x` states one, and so does `New file: `a.ts``, whose
+ * comparison word is the `new` the table does not carry — that spelling prints the one finding.
+ * A bare opening word (`新增 `b.ts``) never states one (`stated: false`): prose opens with a word
+ * too, so reading every one as a misspelled label would report the row's own prose. A label
+ * carrying punctuation, a quote or markdown emphasis (`以及那条判「…：`, `改完再验**：`) states
+ * none either — there the colon closed a clause of prose, so the segment records `none` and
+ * prints nothing rather than judging punctuation; `#labelOf` carries that shape test. `claimOf`
+ * answers membership for ANY label, so the gate belongs to the LINE reader: widening it means
+ * widening this one, never reading the verdict as unconditional.
+ *
  * The read lives beside its only consumer: the block grammar normalizes the section shapes
  * and the claim face reads the row's own spelling, so a second reader would be the drift this
  * family exists to prevent.
  */
 // biome-ignore lint/complexity/noStaticOnlyClass: the `Files` row reader is a declared static reader set — the repo's zero-bare-function discipline admits no standalone parser.
 export class FileDeclarations {
-  /** The four vocabulary spellings of the verb face — everything else is `other`. */
-  static readonly VERBS: ReadonlySet<string> = new Set(["create", "modify", "test", "delete"]);
-
-  /** The claim face's CREATE label set — the `other` spellings that claim a creation. A
-   *  closed set, not a reading of what the word means. */
-  static readonly CREATE_LABELS: ReadonlySet<string> = new Set(["add", "新建"]);
-
-  /** The claim face's MODIFY label set — the `other` spellings that claim a change. */
-  static readonly MODIFY_LABELS: ReadonlySet<string> = new Set(["修改", "modified"]);
-
   /** The inline segment separators of one `Files` value line, tested one character at a time
    *  by the segment walk — a separator inside a paren or a quoted span never splits. */
   static readonly SEPARATORS = /[;；、·]/;
@@ -2362,9 +2502,17 @@ export class FileDeclarations {
   static readonly FIELD_MARKER = /^\*\*[^*]+\*\*\s*[:：]\s*/;
 
   /** The optional line label a `Files` segment may carry, COLON form — `Create:` ·
-   *  `Modify (diagram evidence):` · `修改：`. A label carries no dot and no slash: a
+   *  `Modify (diagram evidence):` · `Modify（diagram evidence）：`. A label carries no dot and no
+   *  slash: a
    *  path-shaped token before a colon (`cli.ts:41`) is a coordinate, never a verb. */
   static readonly ROW_LABEL = /^([^:：`/.]{1,40}?)\s*[:：]\s*/;
+
+  /** The whole shape a stated label's TEXT takes — one or more words of letters, digits, `_` and
+   *  `-`, space-separated. A label may carry several words and is compared by its first, so a
+   *  multi-word spelling (`New file:`) is one the vocabulary can judge. What this shape excludes
+   *  is punctuation, a quote or markdown emphasis: a segment carrying one of those ends a clause
+   *  of prose with its colon rather than stating a label. */
+  static readonly LABEL_TEXT = /^[\p{L}\p{N}_-]+(?:\s+[\p{L}\p{N}_-]+)*$/u;
 
   /** The leading label in its BARE-word form (`- Create `x``) — the first word, taken
    *  whenever it is shaped like a label rather than like a value. */
@@ -2385,21 +2533,37 @@ export class FileDeclarations {
     return declarations;
   }
 
-  /** The verb face's reading of one label — the five-value vocabulary over the label's first
-   *  word, lowercased, with one trailing colon peeled. */
+  /** The verb face's reading of one label — the declared verb column over the label's first
+   *  word, lowercased, with one trailing colon peeled. A spelling whose row declares no verb
+   *  column — the bucket and every claim-only alias — reads `other`, and so does a spelling the
+   *  table does not carry at all. */
   static verbOf(label: string): FileVerb {
-    const word = FileDeclarations.#labelWordOf(label);
-    return FileDeclarations.VERBS.has(word) ? (word as FileVerb) : "other";
+    const row = FileDeclarations.#rowOf(label);
+    return (row?.verb ?? "other") as FileVerb;
   }
 
-  /** The claim face's reading of one label — the four vocabulary verbs claim by their own
-   *  spelling, and the `other` bucket claims only through the two closed label sets. */
+  /** The claim face's reading of one label — the declared claim column, or the `outside`
+   *  verdict carrying the comparison word when the table does not carry the spelling. The two
+   *  columns are read apart on purpose: `Add:` states `other` and claims `create`. */
   static claimOf(label: string): FileClaim {
+    const row = FileDeclarations.#rowOf(label);
+    if (row !== undefined) return row.claim as FileClaim;
+    return { kind: "outside", word: FileDeclarations.#labelWordOf(label) };
+  }
+
+  /** Whether a claim is the reader's out-of-vocabulary verdict rather than a claim. A consumer
+   *  reads this BEFORE the claim, because the verdict answers "is this spelling declared", not
+   *  "does this row claim its path". */
+  static isOutside(claim: FileClaim): claim is { readonly kind: "outside"; readonly word: string } {
+    return typeof claim === "object";
+  }
+
+  /** The declared row one label names — the ONE normalization both faces share: first word,
+   *  lowercased, one trailing colon peeled, then a lookup on the spelling column. `Other` and
+   *  `other` therefore reach the same row. */
+  static #rowOf(label: string): FileLabelRow | undefined {
     const word = FileDeclarations.#labelWordOf(label);
-    if (FileDeclarations.VERBS.has(word)) return word as FileClaim;
-    if (FileDeclarations.CREATE_LABELS.has(word)) return "create";
-    if (FileDeclarations.MODIFY_LABELS.has(word)) return "modify";
-    return "none";
+    return FILE_LABEL_ROWS.find((row) => row.spelling === word);
   }
 
   /** The label's comparison word — its first space-separated word, lowercased, with one
@@ -2408,13 +2572,33 @@ export class FileDeclarations {
     return (label.trim().split(/\s+/)[0] ?? "").toLowerCase().replace(/[:：]$/, "");
   }
 
-  /** One segment's label in either form — the colon form first, then the opening bare word. */
-  static #labelOf(segment: string): { readonly label: string; readonly rest: string } | null {
+  /** One segment's label in either form — the colon form first, then the opening bare word. The
+   *  two forms answer differently at an UNDECLARED spelling: a colon STATES a label, so an
+   *  undeclared spelling there is a misspelled label; a bare first word only ACTS as a label when
+   *  the declaration carries it, because a prose segment (`新增 `x``) opens with a word that is
+   *  not a label at all.
+   *
+   *  A colon label is `stated` when the whole label is a RUN of words — letters, digits, `_` and
+   *  `-`, space-separated. `Foo: x` states one, and so does `New file: x`, whose comparison word
+   *  is the `new` the vocabulary does not carry; a word run states a label in whatever language
+   *  it is written, and the skeleton carries one, so a non-English spelling there is a misspelling
+   *  its consumer reports. A label carrying punctuation, a quote or markdown emphasis
+   *  (`以及那条判「…：`, `改完再验**：`) states none: there the colon closed a clause of prose, and
+   *  reporting it would judge punctuation rather than a label. */
+  static #labelOf(
+    segment: string,
+  ): { readonly label: string; readonly rest: string; readonly stated: boolean } | null {
     const colon = FileDeclarations.ROW_LABEL.exec(segment);
-    if (colon !== null) return { label: colon[1] ?? "", rest: segment.slice(colon[0].length) };
+    if (colon !== null) {
+      return {
+        label: colon[1] ?? "",
+        rest: segment.slice(colon[0].length),
+        stated: FileDeclarations.LABEL_TEXT.test(colon[1] ?? ""),
+      };
+    }
     const bare = FileDeclarations.WORD_LABEL.exec(segment);
     if (bare === null) return null;
-    return { label: bare[1] ?? "", rest: segment.slice(bare[0].length) };
+    return { label: bare[1] ?? "", rest: segment.slice(bare[0].length), stated: false };
   }
 
   /** One `Files` value line's declarations — the bullet and the legacy field wrapper
@@ -2438,13 +2622,21 @@ export class FileDeclarations {
       // continuations after it whatever its claim: the vocabulary decides the claim, never the
       // ownership, so a `测试`/`Note:` label lends `none` and never a `Create:` from further back.
       const face: FileVerb = label === null ? verb : FileDeclarations.verbOf(label.label);
-      const claims: FileClaim = label === null ? claim : FileDeclarations.claimOf(label.label);
+      const stated: FileClaim = label === null ? claim : FileDeclarations.claimOf(label.label);
+      // A bare word is a label only when the declaration carries it: reading every prose
+      // segment's opening word as a misspelled label would report the row's own prose. The
+      // colon form states a label outright, so an undeclared spelling THERE is the reader's
+      // `outside` verdict and only that form reaches the consumer as one.
+      const recorded: FileClaim =
+        label !== null && FileDeclarations.isOutside(stated) && !label.stated ? "none" : stated;
       if (label !== null) {
         verb = face;
-        claim = claims;
+        // The `outside` verdict answers a membership question, never a claim: it lends `none`
+        // to the bare continuations after it, exactly as a stated `Other:` does.
+        claim = FileDeclarations.isOutside(stated) ? "none" : stated;
       }
       for (const target of FileDeclarations.#tokensOf(label === null ? segment.text : label.rest)) {
-        declarations.push({ path: target, verb: face, claim: claims });
+        declarations.push({ path: target, verb: face, claim: recorded });
       }
       // A citation's tokens come back with claim `none`, whatever its form — the exclusion is
       // the gate's, and the record is what keeps the row a declaration for the second consumer.
@@ -2511,7 +2703,10 @@ export class FileDeclarations {
   }
 
   /** One segment's path tokens — the quoted spans are the declaration when the segment quotes
-   *  its paths, and an unquoted value (already split at the separators) is one token. */
+   *  its paths, and an unquoted value (already split at the separators) is one token. Each
+   *  token loses its coordinate suffix HERE, once, and keeps every other byte: the admission
+   *  and the claim key below read this one spelling, so `a.ts:41` and `a.ts` never split a
+   *  claim. */
   static #tokensOf(value: string): readonly string[] {
     const remainder = value.trim();
     if (FileDeclarations.PLACEHOLDERS.has(remainder.toLowerCase())) return [];
@@ -2520,17 +2715,21 @@ export class FileDeclarations {
       .filter((token) => token.length > 0);
     // A segment that quotes its paths declares exactly those; a quoted placeholder declares
     // none of them.
-    if (spans.length === 0) return [remainder];
-    return spans.filter((token) => !FileDeclarations.PLACEHOLDERS.has(token.toLowerCase()));
+    const tokens = spans.length === 0 ? [remainder] : spans;
+    return tokens
+      .filter((token) => !FileDeclarations.PLACEHOLDERS.has(token.toLowerCase()))
+      .map((token) => PathShape.stripCoordinate(token));
   }
 }
 
 /** single-create — one path is CREATED once, and its `Create:` row comes before every other
  *  declaring row. The judgment needs two answers the `Files` reader keeps apart: the VERB face
  *  says what a row's label states, and the CLAIM face says whether the row claims its path at
- *  all. The claim face covers the whole verb vocabulary — a `Test:` or a `Delete:` row claims
- *  its path exactly as `Modify:` does — and an out-of-vocabulary `Add:` / `修改` spelling
- *  claims through its own closed label set, so two spellings of one defect get one verdict.
+ *  all. The claim face covers the whole declared label vocabulary — a `Test:` or a `Delete:` row
+ *  claims its path exactly as `Modify:` does, and a spelling whose row carries a claim alone
+ *  (`Add:` · `modified`) claims what that row declares — so two spellings of one defect get one
+ *  verdict. A label the vocabulary does not carry is the third answer: it claims no path, and
+ *  this rule prints the one finding that says so.
  *
  *  The rule reads the declaration SET, never a line count: a path declared twice on one row is
  *  one declaration, a path restated as `Modify:` after its `Create:` is the normal increment,
@@ -2576,23 +2775,33 @@ export class SingleCreateInvariant extends Invariant {
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const findings: FindingDraft[] = [];
-    for (const [claimed, tasks] of this.#claimSets(ctx)) {
+    const outside = new Set<string>();
+    for (const [claimed, tasks] of this.#claimSets(ctx, outside)) {
       findings.push(...this.#judgePath(ctx, claimed, tasks));
     }
+    for (const word of outside) findings.push(this.#outsideFinding(ctx, word));
     return findings;
   }
 
-  /** Every claimed path of the plan, mapped to the tasks that claim it — with `true` on the
-   *  tasks whose row carries the canonical `Create:` verb. A path is counted once per task:
+  /** The claim set every path-level judgment reads [...]. A path is counted once per task:
    *  an inline restatement of the same row is one declaration. Tokens outside the declared
    *  domain (`<slug>`, a bare word, a `#`-member, the bare `/`) name no location and claim
    *  nothing. This admission is also where the prose fact is judged: the reader hands back a
    *  citation's token with claim `none`, so the citation exclusion lives HERE, not in the
-   *  reader — `frame.ts#emptyFilesOf` keeps reading the row as a file change. */
-  #claimSets(ctx: JudgeContext): ReadonlyMap<string, ReadonlyMap<number, boolean>> {
+   *  reader — `frame.ts#emptyFilesOf` keeps reading the row as a file change. A spelling the
+   *  label vocabulary does not carry claims NO path either, and its comparison word is
+   *  collected for the one finding it produces. */
+  #claimSets(
+    ctx: JudgeContext,
+    outside: Set<string>,
+  ): ReadonlyMap<string, ReadonlyMap<number, boolean>> {
     const paths = new Map<string, Map<number, boolean>>();
     for (const block of this.tasks(ctx)) {
       for (const declaration of FileDeclarations.of(block)) {
+        if (FileDeclarations.isOutside(declaration.claim)) {
+          outside.add(declaration.claim.word);
+          continue;
+        }
         if (declaration.claim === "none") continue;
         if (!this.#admits(declaration.path)) continue;
         const tasks = paths.get(declaration.path) ?? new Map<number, boolean>();
@@ -2601,6 +2810,18 @@ export class SingleCreateInvariant extends Invariant {
       }
     }
     return paths;
+  }
+
+  /** The one finding an out-of-vocabulary label produces — printed once per WORD, so two rows
+   *  that write the same label report it once. The word is the claim face's own comparison
+   *  word, so the message and the dedupe key are the same spelling. */
+  #outsideFinding(ctx: JudgeContext, word: string): FindingDraft {
+    return this.finding(
+      ctx,
+      "Files",
+      `label outside the declared vocabulary: ${word}`,
+      "write the label as one of the declared spellings (Create: · Modify: · Test: · Delete:), or drop it",
+    );
   }
 
   /** One path's verdict — the canonical `Create:` rows against every earlier declaring task.
@@ -2637,208 +2858,5 @@ export class SingleCreateInvariant extends Invariant {
         "move the Create: row to the first task that claims the path, and let later tasks declare Modify:",
       ),
     ];
-  }
-}
-
-// ---------------------------------------------------------------------------
-// the shape gate — line coordinates, live arithmetic, prose faces
-// ---------------------------------------------------------------------------
-
-/** The three `line-coordinate` shapes: `第 N 行` · `line N` · a path followed by `:N`. The
- *  third shape requires at least one LETTER before its colon: a file name carries one, a
- *  decimal ratio (`4.5:1`) does not — the colon alone does not make a coordinate, so a ratio
- *  is prose rather than a misreported line. */
-const LINE_COORDINATES: readonly RegExp[] = [
-  /第\s*\d+\s*行/g,
-  /\blines?\s+\d+/gi,
-  /(?=[\w./-]*[A-Za-z])[\w./-]+\.\w+:\d+/g,
-];
-
-/** The `live-arithmetic` token grammar — integer, optional spaces, one operator glyph of the
- *  closed set (`−` U+2212 · `-` ASCII · `–` en dash, all one verdict), optional spaces,
- *  integer, `=`, integer. Where the operands come from is NOT part of the grammar: the shape
- *  alone is the violation. */
-const LIVE_ARITHMETIC = /(?<![\w.])\d+\s*[−–-]\s*\d+\s*=\s*\d+(?![\w.])/g;
-
-/** One prose line of a document body — the shared line read of the shape grammars. */
-export interface ProseLine {
-  /** The 1-based line number in the source text (fence lines still count). */
-  readonly line: number;
-  /** The line verbatim — the symbol-candidate read face. */
-  readonly raw: string;
-  /** The same line with every inline code span removed — the token-grammar read face, so a
-   *  claim quoted in a code span is a citation and never a violation. */
-  readonly blanked: string;
-}
-
-/** One prose line of the judged document with the face the map places it in. */
-interface ProseLineRecord extends ProseLine {
-  /** The heading the line sits under ("" before the first heading). */
-  readonly heading: string;
-  /** The face the map places the line in; `unmapped` is the map's own gap. */
-  readonly role: DocFace | "unmapped";
-}
-
-/**
- * ProseLines — the prose-line split of one document body: the lines a shape grammar can
- * judge. Fenced lines never arrive (the document index's own code-line map is the ONE fence
- * judgment — this class holds no second copy), and each returned line carries both read
- * faces: the verbatim text and the same line with its inline code spans removed, so a claim
- * quoted in a code span is a citation, never a violation. The heading-stack walk advances
- * along THIS read — one split, both families.
- */
-// biome-ignore lint/complexity/noStaticOnlyClass: the prose-line split is a declared static reader set — the repo's zero-bare-function discipline admits no standalone splitter.
-export class ProseLines {
-  /** The prose lines of one body with both read faces — the ONE line read of the shape
-   *  grammars. */
-  static of(tree: MarkdownTree): readonly ProseLine[] {
-    const document = tree.document;
-    const out: ProseLine[] = [];
-    for (let line = 1; line <= document.lineCount(); line += 1) {
-      if (document.isCodeLine(line)) continue;
-      out.push({ line, raw: document.line(line), blanked: document.bareOf(line) });
-    }
-    return out;
-  }
-}
-
-// biome-ignore lint/complexity/noStaticOnlyClass: the heading-stack prose walk is a declared static reader set — the repo's zero-bare-function discipline admits no standalone walker.
-class ProseWalk {
-  /** Every non-blank prose line of the judged body with its face role — the ONE
-   *  heading-stack advance behind the shape grammars. The stack keeps headings
-   *  outermost-first; `FaceMap.roleIn` receives it innermost-first, so a `#### 7.5.1` item
-   *  inherits the role of the `### 7.` group above it. The rows are derived from the
-   *  context's OWN registries, so a judgment over an injected registry set reads the roles
-   *  that set declares (the declared set in production). */
-  static of(ctx: JudgeContext): readonly ProseLineRecord[] {
-    const records: ProseLineRecord[] = [];
-    const rows = FaceMap.rows(ctx.registries);
-    const stack: string[] = [];
-    for (const entry of ProseLines.of(ctx.tree)) {
-      const level = ProseWalk.#levelOf(entry.raw);
-      if (level > 0) {
-        while (stack.length > 0 && ProseWalk.#levelOf(stack[stack.length - 1] ?? "") >= level) {
-          stack.pop();
-        }
-        stack.push(entry.raw);
-      }
-      if (entry.raw.trim() === "") continue;
-      records.push({
-        line: entry.line,
-        raw: entry.raw,
-        blanked: entry.blanked,
-        heading: stack[stack.length - 1] ?? "",
-        role: FaceMap.roleIn(rows, ctx.docKey, entry.raw, [...stack].reverse()),
-      });
-    }
-    return records;
-  }
-
-  /** The ATX heading level of a line (0 when it is not a heading). */
-  static #levelOf(line: string): number {
-    const hashes = /^#{1,6}\s/.exec(line);
-    return hashes === null ? 0 : hashes[0].trim().length;
-  }
-}
-
-// biome-ignore lint/complexity/noStaticOnlyClass: the shared shape-rule frame is a declared static walk frame — the repo's zero-bare-function discipline admits no standalone frame.
-class ProseFace {
-  /** The shared evaluation frame of the shape grammars: only a DECISION-face line is judged.
-   *  A line whose heading the map cannot place is not a token question — it is the map's own
-   *  gap, reported once by `gaps()`. */
-  static judge(
-    ctx: JudgeContext,
-    judgeLine: (record: ProseLineRecord) => readonly FindingDraft[],
-  ): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    for (const record of ProseWalk.of(ctx)) {
-      if (record.role !== "decision") continue;
-      findings.push(...judgeLine(record));
-    }
-    return findings;
-  }
-
-  /** The gap verdict — ONE finding per heading the map cannot place (the `unmapped` face
-   *  cannot be judged for a token, so the gap itself is the verdict, never a silence). It is
-   *  produced by ONE row of the shape gate: the gap is a property of the face, so the same
-   *  gap under every grammar must not report once per grammar. */
-  static gaps(ctx: JudgeContext, kind: string): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    const reported = new Set<string>();
-    for (const record of ProseWalk.of(ctx)) {
-      if (record.role !== "unmapped") continue;
-      if (reported.has(record.heading)) continue;
-      reported.add(record.heading);
-      findings.push({
-        path: ctx.path,
-        field: ProseFace.fieldOf(record),
-        message: `this line sits under a heading with no declared face (${record.heading === "" ? "the document head" : record.heading}), so the shape gate cannot place it`,
-        fix: "declare the section's role once in the doc-face map; the gap is the verdict, never a silence",
-        kind,
-      });
-    }
-    return findings;
-  }
-
-  /** The finding field of a walked line — the heading it sits under, or the document head
-   *  when no heading places it. */
-  static fieldOf(record: ProseLineRecord): string {
-    return record.heading === "" ? "(document head)" : record.heading;
-  }
-}
-
-/** line-coordinate — the decision face cites no line number. A claim cites a module path plus
- *  a symbol name; a line coordinate is not a pin. The row also carries the shape gate's ONE
- *  zero-candidate arm: a document whose face map places nothing is reported as the gap, never
- *  read as a clean document. */
-export class LineCoordinateInvariant extends Invariant {
-  readonly name = "line-coordinate";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    return [...ProseFace.gaps(ctx, this.name), ...this.#coordinatesOf(ctx)];
-  }
-
-  /** The line coordinates of every decision-face line. */
-  #coordinatesOf(ctx: JudgeContext): FindingDraft[] {
-    return ProseFace.judge(ctx, (record) => {
-      const findings: FindingDraft[] = [];
-      for (const pattern of LINE_COORDINATES) {
-        for (const match of record.blanked.matchAll(pattern)) {
-          findings.push(
-            this.finding(
-              ctx,
-              ProseFace.fieldOf(record),
-              `the decision face carries a line coordinate: ${match[0]}`,
-              "cite the module path and the symbol name instead of a line number",
-            ),
-          );
-        }
-      }
-      return findings;
-    });
-  }
-}
-
-/** live-arithmetic — the decision face states no arithmetic over counts. The rule is a token
- *  grammar, not a semantic one: the operands' provenance is absent from it, and the three
- *  operator glyphs carry one verdict. */
-export class LiveArithmeticInvariant extends Invariant {
-  readonly name = "live-arithmetic";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    return ProseFace.judge(ctx, (record) => {
-      const findings: FindingDraft[] = [];
-      for (const match of record.blanked.matchAll(LIVE_ARITHMETIC)) {
-        findings.push(
-          this.finding(
-            ctx,
-            ProseFace.fieldOf(record),
-            `the decision face carries an arithmetic over counts: ${match[0]}`,
-            "restate the claim as the condition a guard maintains, never as an operation over counts",
-          ),
-        );
-      }
-      return findings;
-    });
   }
 }

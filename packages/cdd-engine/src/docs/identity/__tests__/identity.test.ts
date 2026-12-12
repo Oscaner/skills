@@ -2,16 +2,15 @@
 // The identity segment's pins:
 //   · four document types, each with its own registry; an unknown type throws; the slug
 //     domain answers both a legal value and an escaping one;
-//   · the declared face table covers its domain, and a face set that disagrees with the
-//     sections a document actually carries is red;
+//   · the two retired surfaces — the face table with its declarations and prose walk, and the
+//     locale path — are read to zero, one whole-word read per name, so a retired export
+//     cannot come back;
 //   · all six projections derive from the registry — a doctored registry row moves the
 //     projection it feeds;
 //   · the json face answers the same bytes twice, and refuses a target as a declared
 //     value (never a throw, never a rendered schema);
 //   · `identity/` imports nothing from `judging/` — the parse faces extract, they do not
 //     judge;
-//   · the recognition layer is table-driven: an edited row set changes what is
-//     recognized (zero hard-coded branches);
 //   · the `SKILL.md` anatomy contract is one declaration, readable as data;
 //   · the four parse faces extract what the grammar holds (a task block, a design group,
 //     a phase row) and nothing more — including the rows a blank line detaches from
@@ -24,7 +23,12 @@
 //     header joins the arm without an edit here;
 //   · the phase spec's conditional header row publishes the header its declaration spells and
 //     never the retired spelling — a conditional element that stops matching goes silent, so a
-//     rename applied to both declaration sites would otherwise shrink the row unnoticed.
+//     rename applied to both declaration sites would otherwise shrink the row unnoticed;
+//   · the two declared word tables answer their consumers column by column: a spelling is unique
+//     to one row, every row reads back the value its own column declares, and each column's
+//     member set is the engine's own closed type — a literal record the compiler keeps
+//     exhaustive, never a hand-copied list and never a read of this repository's prose;
+//   · the boundary exclusion holds — no `docs/` module imports `surface/`.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -34,7 +38,13 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
-import { DECISION_INDEX_COLUMNS, PHASE_INVENTORY_COLUMNS } from "../../judging/invariants.ts";
+import type { FileClaim, FileVerb } from "../../judging/invariants.ts";
+import {
+  DECISION_INDEX_COLUMNS,
+  DependencyClauses,
+  FileDeclarations,
+  PHASE_INVENTORY_COLUMNS,
+} from "../../judging/invariants.ts";
 import { SelectorEngine } from "../../judging/selectors.ts";
 import {
   CharterParser,
@@ -45,9 +55,15 @@ import {
   SingleSpecParser,
 } from "../doc-parse.ts";
 import { Projector } from "../project.ts";
-import { DOC_FACES, declaredRegistries, FaceMap, isLegalSlug } from "../registry.ts";
+import {
+  DEPENDENCY_CLASSES,
+  DEPENDENCY_HEADS,
+  declaredRegistries,
+  FILE_LABEL_ROWS,
+  isLegalSlug,
+  PLACEHOLDER_FORMS,
+} from "../registry.ts";
 import { SKILL_ANATOMY } from "../skill-anatomy.ts";
-import { Translator } from "../translate.ts";
 import {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
@@ -204,51 +220,19 @@ describe("the document identity", () => {
   });
 });
 
-describe("the registry and the doc faces", () => {
-  it("covers its domain — every heading element carries a role", () => {
-    expect(FaceMap.gaps()).toEqual([]);
-    for (const type of DOC_TYPE_VALUES) {
-      expect(DOC_FACES[type].length).toBeGreaterThan(0);
-    }
-  });
-
-  it("is red when a face declaration disagrees with the sections the body carries", () => {
-    // The fixture supplies BOTH arms: one body that carries exactly the declared
-    // single-spec sections, and one that dropped a section.
-    const declared = DOC_FACES["single-spec"]
-      .filter((entry) => entry.anchor.startsWith("## "))
-      .map((entry) => entry.anchor);
+describe("the registry and the body a parser walks", () => {
+  it("reads the declared sections a body carries, and a body that dropped one", () => {
+    // The fixture supplies BOTH arms: one body that carries exactly the declared single-spec
+    // sections, and one that dropped a section. The declared list is the registry's own `## `
+    // rows — the parse face answers the declaration, never a second list.
+    const declared = declaredRegistries["single-spec"].elements
+      .map((element) => element.anchor)
+      .filter((anchor) => anchor.startsWith("## "));
     const parsed = new SingleSpecParser("single-spec").parse(MarkdownTree.parse(SINGLE_SPEC_BODY));
     expect(parsed.sections.map((section) => section.heading)).toEqual(declared);
-    for (const heading of parsed.sections.map((section) => section.heading)) {
-      expect(FaceMap.roleOf("single-spec", heading)).not.toBe("unmapped");
-    }
     const trimmed = SINGLE_SPEC_BODY.replace("## Acceptance\nprose\n\n", "");
     const short = new SingleSpecParser("single-spec").parse(MarkdownTree.parse(trimmed));
     expect(short.sections.map((section) => section.heading)).not.toEqual(declared);
-    // A role removed from the declaration is reported as a gap, not silently dropped.
-    const doctored = {
-      ...DOC_FACES,
-      "single-spec": DOC_FACES["single-spec"].filter((entry) => entry.anchor !== "## Acceptance"),
-    };
-    expect(FaceMap.gaps(doctored)).toEqual([{ docType: "single-spec", anchor: "## Acceptance" }]);
-  });
-
-  it("reports a lost role on the alternative surface as a gap — the pair of its declaration", () => {
-    // The declaration row is what keeps the section JUDGED: dropping it leaves the registry
-    // element with no role, and `gaps()` names it instead of silently judging nothing.
-    const doctored = {
-      ...DOC_FACES,
-      "phase-spec": DOC_FACES["phase-spec"].filter(
-        (entry) => entry.anchor !== "## Rejected approaches",
-      ),
-    };
-    expect(FaceMap.gaps(doctored)).toEqual([
-      { docType: "phase-spec", anchor: "## Rejected approaches" },
-    ]);
-    // …and with the declaration in place the same anchor resolves to the `decision` face, so
-    // the section's prose is judged rather than falling through to line-coordinate.
-    expect(FaceMap.roleOf("phase-spec", "## Rejected approaches")).toBe("decision");
   });
 
   it("emits the alternative surface into the two prose faces and into neither ledger", () => {
@@ -268,13 +252,73 @@ describe("the registry and the doc faces", () => {
       ["phase-spec"].slots.find((candidate) => candidate.anchor === "## Rejected approaches");
     expect(slot?.presence).toBe("recommended");
   });
+});
 
-  it("places a field under its task block, so the innermost heading wins", () => {
-    expect(FaceMap.roleOf("plan", "### Task 1: the first task")).toBe("decision");
-    expect(FaceMap.roleOf("plan", "#### Objective")).toBe("decision");
-    expect(FaceMap.roleOf("plan", "#### Undeclared", ["### Task 1: x"])).toBe("decision");
-    expect(FaceMap.roleOf("plan", "#### Undeclared")).toBe("unmapped");
+describe("the retired face surface", () => {
+  /** The names the retirement takes: the face table with its two declarations, the five prose
+   *  walk names, the two retired shape rules and their two pattern tables. Each name carries
+   *  its own read — a substring read would let `ProseLine` stand guard over `ProseLines` and
+   *  `ProseLineRecord`, and `DocFace` over `DocFaceEntry`. */
+  const RETIRED_NAMES: readonly string[] = [
+    "DOC_FACES",
+    "FaceMap",
+    "DocFace",
+    "DocFaceEntry",
+    "FaceRow",
+    "HEADING_ANCHOR",
+    "ProseLine",
+    "ProseLineRecord",
+    "ProseLines",
+    "ProseWalk",
+    "ProseFace",
+    "LineCoordinateInvariant",
+    "LiveArithmeticInvariant",
+    "LINE_COORDINATES",
+    "LIVE_ARITHMETIC",
+  ];
+
+  for (const name of RETIRED_NAMES) {
+    it(`carries no ${name} in the production source`, () => {
+      expect(new Scan().filesMatching(Scan.wholeWord(name)), name).toEqual([]);
+    });
+  }
+
+  it("carries no member-form `gaps` of the retired prose face or face table", () => {
+    // The BARE word stays alive in prose (`completion.ts`'s "DIFFERENT gaps", `invariants.ts`'s
+    // "face gaps"), so this arm reads the member shape with its owner named: the two static
+    // `gaps` collectors the retirement took, one per class. The private-member spelling is
+    // deliberately NOT read — no member of that spelling ever stood on this tree (a log search
+    // for it answers only the deletion commit), so reading it would ban a name rather than
+    // guard a retired shape, and would fire on the first unrelated private member to take it.
+    expect(new Scan().filesMatching(/(?:ProseFace\.gaps|FaceMap\.gaps)(?![A-Za-z0-9_$])/)).toEqual(
+      [],
+    );
   });
+});
+
+describe("the retired locale path", () => {
+  /** The names the locale retirement takes — the class with its two members, the type it
+   *  answered, the row source it read through, the document that read produced, and the option
+   *  field that wired one into the judgment. Each name carries its own whole-word read, so a
+   *  retired export cannot come back.
+   *
+   *  Every needle is assembled from its parts, and that is load-bearing rather than cosmetic:
+   *  the retirement's own zero-read covers `src` for these spellings, so a literal here would
+   *  print the very hit it forbids. The read is the guard; a literal would be its residue. */
+  const RETIRED_LOCALE_NAMES: readonly string[] = [
+    ["Trans", "lator"].join(""),
+    ["Localized", "Word"].join(""),
+    ["Row", "Source"].join(""),
+    ["Canonical", "Document"].join(""),
+    ["locale", "Rows"].join(""),
+    ["canonical", "ize"].join(""),
+  ];
+
+  for (const name of RETIRED_LOCALE_NAMES) {
+    it(`carries no ${name} in the production source`, () => {
+      expect(new Scan().filesMatching(Scan.wholeWord(name)), name).toEqual([]);
+    });
+  }
 });
 
 describe("the six projections", () => {
@@ -313,6 +357,91 @@ describe("the six projections", () => {
     expect(base).toContain("## Constraints");
     expect(moved).not.toContain("## Constraints");
     expect(moved.length).toBe(base.length - 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the skeleton's slot classification — the declared cells, not a key list of its own
+// ---------------------------------------------------------------------------
+
+/** One registry whose one element carries a doctored cell set — the declaration the slot class
+ *  must answer to. */
+const registryWith = (
+  type: DocType,
+  anchor: string,
+  cells: Partial<RegistryElement>,
+): DeclaredRegistries => ({
+  ...declaredRegistries,
+  [type]: {
+    docType: type,
+    elements: declaredRegistries[type].elements.map((element) =>
+      element.anchor === anchor ? { ...element, ...cells } : element,
+    ),
+  },
+});
+
+/** Whether one emitted head line's VALUE is a declared placeholder form — the value half read as
+ *  the bytes the generator wrote (`':::fill <key>'` on a content slot, `<charter-slug>` on a link
+ *  slot). */
+const carriesPlaceholderForm = (line: string): boolean => {
+  const value = line
+    .slice(line.indexOf(":") + 1)
+    .trim()
+    .replace(/^'|'$/g, "");
+  return PLACEHOLDER_FORMS.some((row) => row.pattern.test(value));
+};
+
+describe("the skeleton's slot classification", () => {
+  /** One head key's projected slot class under the given registries. */
+  const headSlotOf = (registries: DeclaredRegistries, type: DocType, anchor: string) =>
+    new Projector(registries).skeleton()[type].frontmatter.find((slot) => slot.anchor === anchor)
+      ?.slot;
+
+  it("classifies a head key from its declared cells", () => {
+    expect(headSlotOf(declaredRegistries, "phase-spec", "program")).toBe("link");
+    // The ref-kind cell owns the class: the same key stops being a link slot.
+    expect(
+      headSlotOf(
+        registryWith("phase-spec", "program", { refKind: "none" }),
+        "phase-spec",
+        "program",
+      ),
+    ).toBe("content");
+    // The value-shape cell owns it too: a closed enum domain is a generator truth, never a fill.
+    expect(
+      headSlotOf(
+        registryWith("phase-spec", "title", { valuePattern: "^(?:yes|no)$" }),
+        "phase-spec",
+        "title",
+      ),
+    ).toBe("generator-truth");
+  });
+
+  it("leaves the head channel when the home cell moves — and the class follows it", () => {
+    const moved = new Projector(
+      registryWith("phase-spec", "program", { home: "table" }),
+    ).skeleton()["phase-spec"];
+    expect(moved.frontmatter.map((slot) => slot.anchor)).not.toContain("program");
+    // The body channel now carries the key, classed as the fixed scaffold a table token is.
+    expect(moved.slots.find((slot) => slot.anchor === "program")?.slot).toBe("scaffold");
+  });
+
+  it("carries a holder form on the link and content classes alone", () => {
+    // The generator writes `:::fill <key>` on a content slot and a `<…>` scalar on a link slot,
+    // and a true literal on every other class — so the exemption's two classes are read off the
+    // emitted bytes, never off a second list beside the declaration.
+    const projector = new Projector(declaredRegistries);
+    for (const type of DOC_TYPE_VALUES) {
+      const block = frontmatterBlockOf(documents().skeletonOf(type));
+      const holders = block
+        .filter((line) => carriesPlaceholderForm(line))
+        .map((line) => line.slice(0, line.indexOf(":")));
+      const exempt = projector
+        .skeleton()
+        [type].frontmatter.filter((slot) => slot.slot === "link" || slot.slot === "content")
+        .map((slot) => slot.anchor);
+      expect(holders).toEqual(exempt);
+    }
   });
 });
 
@@ -806,27 +935,6 @@ describe("the parse faces", () => {
   });
 });
 
-describe("the recognition layer", () => {
-  it("recognizes through its injected rows and changes when the rows change", () => {
-    const rows = [
-      { en: "## Design", zh: "## 设计" },
-      { en: "## Constraints", zh: "## 约束" },
-    ];
-    const translator = new Translator(rows);
-    expect(translator.canonicalize("## 设计")).toBe("## Design");
-    expect(translator.canonicalize("## 约束与边界")).toBe("## Constraints与边界");
-    expect(translator.canonicalize("## Design")).toBe("## Design");
-    // A rewritten table recognizes a different alias — no branch knows the words.
-    const rewritten = new Translator([{ en: "## 约束", zh: "## 边界" }]);
-    expect(rewritten.canonicalize("## 边界")).toBe("## 约束");
-    expect(rewritten.canonicalize("## 设计")).toBe("## 设计");
-    expect(translator.localize("## Design", "zh")).toBe("## 设计");
-    expect(translator.localize("## Design", "en")).toBe("## Design");
-    expect(translator.localize("## Design", "ja")).toBeNull();
-    expect(translator.localize("never declared", "en")).toBeNull();
-  });
-});
-
 describe("the anatomy contract", () => {
   it("declares the section allowlist as readable data, in one place", () => {
     const registry = SKILL_ANATOMY.sectionRegistry;
@@ -846,56 +954,231 @@ describe("the anatomy contract", () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// the declared word tables
+// ---------------------------------------------------------------------------
+
+/** The three declared word tables as `name → every spelling the table carries` — one arm reads
+ *  all three, so a group that stops declaring a spelling cannot slip past a per-table list. */
+const wordTables = (): readonly (readonly [string, readonly string[]])[] => [
+  ["label", FILE_LABEL_ROWS.map((row) => row.spelling)],
+  ["dependency head", DEPENDENCY_HEADS.map((row) => row.canonical)],
+  ["dependency class", DEPENDENCY_CLASSES.map((row) => row.canonical)],
+];
+
+describe("the declared word tables", () => {
+  /** The verb column's expected rows — a literal record the compiler keeps exhaustive: a verb
+   *  added to `FileVerb` leaves a cell missing here and a verb removed leaves an excess one.
+   *  `other` is the bucket, never a row — it is read off an unregistered spelling below. */
+  const VERB_ROWS: Readonly<Record<Exclude<FileVerb, "other">, string>> = {
+    create: "create",
+    modify: "modify",
+    test: "test",
+    delete: "delete",
+  };
+
+  /** The claim column's expected rows — the LITERAL half of `FileClaim`, five cells. The
+   *  `outside` variant is not a cell: `Record`'s key domain holds no object, so the domain
+   *  excludes it, and its answer comes from the reader's own verdict below (and from the
+   *  judging fixture that prints the finding). */
+  const CLAIM_ROWS: Readonly<Record<Exclude<FileClaim, { kind: "outside" }>, readonly string[]>> = {
+    create: ["create", "add"],
+    modify: ["modify", "modified"],
+    test: ["test"],
+    delete: ["delete"],
+    none: ["other"],
+  };
+
+  it("gives every spelling one row — no two rows claim one spelling", () => {
+    for (const [name, spellings] of wordTables()) {
+      expect(new Set(spellings).size, name).toBe(spellings.length);
+    }
+  });
+
+  it("reads every row's spelling back on the consumer of its own column", () => {
+    // The label table has two consumers, one per column; the dependency tables share the one
+    // clause reader. Both read a declared row at its own slot, so each row's canonical spelling
+    // (a label's `spelling`) is the only bytes either consumer has to carry.
+    for (const row of FILE_LABEL_ROWS) {
+      if (row.verb !== undefined) expect(FileDeclarations.verbOf(row.spelling)).toBe(row.verb);
+      expect(FileDeclarations.claimOf(row.spelling), row.spelling).toEqual(row.claim);
+      // A label reaches the reader with its colon; one trailing colon is peeled before lookup.
+      expect(FileDeclarations.claimOf(`${row.spelling}:`), row.spelling).toEqual(row.claim);
+    }
+    const classSpelling = DEPENDENCY_CLASSES[0]?.canonical ?? "";
+    for (const row of DEPENDENCY_HEADS) {
+      const spelling = row.canonical;
+      const cell =
+        row.kind === "none"
+          ? `${spelling}（no hard dependency）`
+          : `${spelling} P1（${classSpelling}：a reason）`;
+      const clause = DependencyClauses.of(cell)[0];
+      expect(clause?.kind, spelling).toBe(row.kind);
+      expect(clause?.valid, spelling).toBe(true);
+      if (row.kind === "depends-on") expect(clause?.target, spelling).toBe("P1");
+    }
+    for (const row of DEPENDENCY_CLASSES) {
+      const clause = DependencyClauses.of(`depends-on P1（${row.canonical}：a reason）`)[0];
+      expect(clause?.valid, row.canonical).toBe(true);
+    }
+    // A spelling no row declares is refused by each reader — the table is the only basis.
+    expect(DependencyClauses.of("depends P1（a reason）")[0]?.kind).toBeNull();
+    expect(DependencyClauses.of(`depends-on P1（urgent：a reason）`)[0]?.valid).toBe(false);
+    expect(FileDeclarations.claimOf("never-declared")).toEqual({
+      kind: "outside",
+      word: "never-declared",
+    });
+  });
+
+  it("covers the verb face exactly — the bucket is read off an unregistered spelling", () => {
+    const declared = FILE_LABEL_ROWS.filter((row) => row.verb !== undefined);
+    expect(declared.map((row) => row.spelling).sort()).toEqual(Object.values(VERB_ROWS).sort());
+    for (const [verb, spelling] of Object.entries(VERB_ROWS) as [FileVerb, string][]) {
+      expect(FileDeclarations.verbOf(spelling), spelling).toBe(verb);
+    }
+    // `other` is the fallback, not a fifth row: no row declares it as its verb.
+    expect(FILE_LABEL_ROWS.filter((row) => row.verb === "other")).toEqual([]);
+    expect(FileDeclarations.verbOf("never-declared")).toBe("other");
+    expect(FileDeclarations.verbOf("other")).toBe("other");
+  });
+
+  it("covers the claim face exactly — five cells, the bucket reached by normalization", () => {
+    const expected = new Map<string, string>();
+    for (const [claim, spellings] of Object.entries(CLAIM_ROWS)) {
+      for (const spelling of spellings) {
+        expect(expected.has(spelling), spelling).toBe(false);
+        expected.set(spelling, claim);
+      }
+    }
+    const declared = new Map(FILE_LABEL_ROWS.map((row) => [row.spelling, row.claim]));
+    expect([...declared.keys()].sort()).toEqual([...expected.keys()].sort());
+    for (const [spelling, claim] of expected) {
+      expect(declared.get(spelling), spelling).toBe(claim);
+      expect(FileDeclarations.claimOf(spelling), spelling).toEqual(claim);
+      // `Other` is not a second row: the reader lowercases the comparison word first.
+      expect(FileDeclarations.claimOf(spelling.toUpperCase()), spelling).toEqual(claim);
+    }
+    // No row declares the reader's `outside` verdict: by definition no row carries that word.
+    expect(FILE_LABEL_ROWS.every((row) => typeof row.claim === "string")).toBe(true);
+  });
+
+  it("declares judgment rows, never recognition rows — no row carries a locale column", () => {
+    // A recognition key is a canonical word plus one column per locale; the skeleton is
+    // monolingual, so a declared row is the spelling a reader reads at its own slot and nothing
+    // else — the shape alone says no row can be recognized over a whole body.
+    for (const row of [...FILE_LABEL_ROWS, ...DEPENDENCY_HEADS, ...DEPENDENCY_CLASSES]) {
+      expect(Object.keys(row)).not.toContain("en");
+    }
+  });
+});
+
 describe("the segment boundary", () => {
   it("imports nothing from `judging/` — the parse faces extract, they do not judge", () => {
-    expect(new SpecifierScan("identity").reaches("judging")).toEqual([]);
+    expect(SpecifierScan.docs("identity", "judging").reaches()).toEqual([]);
+  });
+
+  it("carries no `docs/` module that reads `surface/` — the judgment slice is not a consumer", () => {
+    // The boundary exclusion of the declared word tables' contract: the judgment data lives in
+    // `docs/`, and the only allowed direction is `surface/` → `docs/`.
+    expect(SpecifierScan.src(["docs"], ["surface"]).reaches()).toEqual([]);
+  });
+
+  it("sees a real `src` edge, so the zero above is measured rather than assumed", () => {
+    // The reader this arm needs resolves each end from `src`. A reader that resolved both ends
+    // under `docs/` would hold at zero on a non-existent `src/docs/surface` and be blind to the
+    // violation it is named for. The docs slice's own entry imports `env/` (its path roots), so
+    // that allowed edge is what proves this read sees edges at all.
+    expect(SpecifierScan.src(["docs"], ["env"]).reaches().length).toBeGreaterThan(0);
   });
 });
 
 /** The `src/**` scan: which non-test modules mention one identifier. */
 class Scan {
-  /** The `src`-relative paths whose non-test text mentions the needle. */
+  /** The `src`-relative paths whose non-test text mentions the needle — a SUBSTRING read, so
+   *  `DocFace` also hits `DocFaceEntry`. A read that must not collapse one name into another
+   *  goes through `wholeWord` below. */
   filesUsing(needle: string): string[] {
+    return this.#collect((text) => text.includes(needle));
+  }
+
+  /** The `src`-relative paths whose non-test text matches the pattern. */
+  filesMatching(pattern: RegExp): string[] {
+    return this.#collect((text) => pattern.test(text));
+  }
+
+  /** Every `src`-relative non-test path whose text the predicate accepts. */
+  #collect(matches: (text: string) => boolean): string[] {
     const root = path.join(ENGINE_ROOT, "src");
     const found: string[] = [];
-    Scan.#walk(root, root, needle, found);
+    Scan.#walk(root, root, matches, found);
     return found.sort();
   }
 
+  /** The whole-word reading of one identifier — `ProseLine` never matches `ProseLines` or
+   *  `ProseLineRecord`, and `FaceRow` never matches the unrelated `FaceRows`. */
+  static wholeWord(name: string): RegExp {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?<![A-Za-z0-9_$])${escaped}(?![A-Za-z0-9_$])`);
+  }
+
   /** Collect a directory's non-test TypeScript files, or test one file. */
-  static #walk(target: string, root: string, needle: string, found: string[]): void {
+  static #walk(
+    target: string,
+    root: string,
+    matches: (text: string) => boolean,
+    found: string[],
+  ): void {
     const stats = statSync(target);
     if (stats.isDirectory()) {
       for (const entry of readdirSync(target, { withFileTypes: true })) {
         if (entry.isDirectory() && entry.name === "__tests__") continue;
-        Scan.#walk(path.join(target, entry.name), root, needle, found);
+        Scan.#walk(path.join(target, entry.name), root, matches, found);
       }
       return;
     }
     if (!target.endsWith(".ts")) return;
-    if (readFileSync(target, "utf8").includes(needle)) found.push(path.relative(root, target));
+    if (matches(readFileSync(target, "utf8"))) found.push(path.relative(root, target));
   }
 }
 
-/** The import-face scan: the specifiers of one `docs/` segment that land in another. */
+/** The import-face scan: the specifiers of one module subtree that land in another. Both ends
+ *  are ABSOLUTE, one reader serving every boundary this file judges — `identity/` → `judging/`
+ *  (the parse faces extract, they never judge), `src/docs` → `src/surface` (the judgment slice
+ *  never reads the consumer slice) and the positive arm that proves the read sees an edge.
+ *  A reader that resolved both ends under one root could not judge the `src` boundary at all:
+ *  `docs/` + `surface` would name a non-existent `src/docs/surface` and hold at zero by
+ *  construction, blind to the very violation the arm is named for. */
 class SpecifierScan {
-  readonly #segment: string;
+  readonly #from: string;
+  readonly #to: string;
 
-  constructor(segment: string) {
-    this.#segment = segment;
+  constructor(from: string, to: string) {
+    this.#from = from;
+    this.#to = to;
   }
 
-  /** One row per offending edge — `<file> -> <specifier>`, nothing when the segment does
-   *  not reach the named sibling. */
-  reaches(sibling: string): string[] {
-    const from = path.join(DOCS_ROOT, this.#segment);
-    const to = path.join(DOCS_ROOT, sibling);
+  /** Two subtrees of the docs slice — both ends under `DOCS_ROOT`. */
+  static docs(from: string, to: string): SpecifierScan {
+    return new SpecifierScan(path.join(DOCS_ROOT, from), path.join(DOCS_ROOT, to));
+  }
+
+  /** Two subtrees of `src` — each end resolved from `ENGINE_ROOT/src`. */
+  static src(from: readonly string[], to: readonly string[]): SpecifierScan {
+    return new SpecifierScan(
+      path.join(ENGINE_ROOT, "src", ...from),
+      path.join(ENGINE_ROOT, "src", ...to),
+    );
+  }
+
+  /** One row per offending edge — `<file> -> <specifier>`, nothing when no module of `from`
+   *  reaches `to`. */
+  reaches(): string[] {
     const offences: string[] = [];
-    for (const file of SpecifierScan.#files(from)) {
+    for (const file of SpecifierScan.#files(this.#from)) {
       for (const specifier of SpecifierScan.#specifiersIn(readFileSync(file, "utf8"))) {
         if (!specifier.startsWith(".")) continue;
         const resolved = path.resolve(path.dirname(file), specifier);
-        if (resolved === to || resolved.startsWith(`${to}${path.sep}`)) {
+        if (resolved === this.#to || resolved.startsWith(`${this.#to}${path.sep}`)) {
           offences.push(`${path.relative(ENGINE_ROOT, file)} -> ${specifier}`);
         }
       }

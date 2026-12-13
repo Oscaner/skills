@@ -1,6 +1,6 @@
 # 2026-12-12-approval-gate-contract · 审批门只授权引擎指名的那一轮 — 记录
 
-> 判据只有一个来源：规格 `docs/kairos/specs/2026-12-12-approval-gate-contract-design.md`（v0.9）与计划 `docs/kairos/plans/2026-12-12-approval-gate-contract.md`（v0.9）。本文件是交付的差异登记与读回名单，不是第二套判据。
+> 判据只有一个来源：规格 `docs/kairos/specs/2026-12-12-approval-gate-contract-design.md` 与计划 `docs/kairos/plans/2026-12-12-approval-gate-contract.md`。本文件是交付的差异登记与读回名单，不是第二套判据。
 
 ## 一句话结论
 
@@ -108,5 +108,5 @@ built: 渲染格只断印出的值取自 hop（拒绝是 verdict 的输入，不
 | `pnpm run emit:check` | 0 | `OK — emit fresh`（本期无 emit 触发面：未改任何 `package.json#oscaner`、版本、`templates/report/issue-body.json` 或 `docs/diagrams/src/*.json`） |
 
 - 零模块级裸函数：本期新增行为落在既有 `RouteRenderer` 的成员上（`static #hopCarried` 是类成员），`check:no-bare-functions` 绿。
-- 记录不是 doc root 条目：本文件的路径是 `docs/kairos/records/2026-12-12-approval-gate-contract.md`，`git ls-files` 在 `records/` 下命中它；`charters` 与 `specs` 两处没有同名文件。**`plans` 那一处如实记一笔**：计划自己的文件名就是 `docs/kairos/plans/2026-12-12-approval-gate-contract.md`（同 basename、不同目录），故「三处不出现该文件名」按字面读不成立 —— 成立的只是它的实质：本文件是**记录**（`records/` 下、无 `doc-type` 门类），不是三处 doc root 的任何一条；计划是本期的判据来源，不是本记录的第二个家。文档面在本轮只读，这条计划侧的命名重叠不在本轮写面内。
+- 记录不是 doc root 条目，按**身份**判、不按文件名判：`git ls-files docs/kairos/records/2026-12-12-approval-gate-contract.md` 在 `records/` 下命中它；本文件 front-matter 零 `doc-type`，故不是 `charters` · `specs` · `plans` 三个 doc root 的任何一条目。计划的 Acceptance 已按同一身份判据写成这一形（`git ls-files` 命中 · 在 `records/` 下 · 零 `doc-type`），本记录复跑的两条读数不变；计划是本期的判据来源，不是本记录的第二个家。
 - 提交：`docs(records): register the approval-gate contract's delivery readings`。

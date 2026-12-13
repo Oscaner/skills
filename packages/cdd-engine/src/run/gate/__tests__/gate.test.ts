@@ -50,7 +50,7 @@ import { Clock } from "../../../env/process/clock.ts";
 import type { FileOps } from "../../../env/workspace/atomic.ts";
 import { NodeFileOps, WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { Words } from "../../../surface/words/words.ts";
-import { DISPATCH_REASON, NEXT_HOP_REASON } from "../../advance/next.ts";
+import { DISPATCH_REASON, NEXT_HOP_REASON, type NextHop } from "../../advance/next.ts";
 import { WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
 import { Authority } from "../authority.ts";
@@ -223,6 +223,31 @@ const fixture = (opts: { readonly clean?: boolean; readonly ops?: FileOps } = {}
   return { repo, root, clock, refusal, docs, tree, gate, workspace, ledger };
 };
 
+/** The fixed hop a case hands the gate: ONE token of the reason table and every cell a
+ *  render reads left empty. A placeholder for a required cell — the cases that judge what a
+ *  refusal PRINTS build their own hop, because a fixed value would make the boundary arm a
+ *  tautology. */
+const NO_HOP: NextHop = {
+  face: null,
+  target: null,
+  hop: null,
+  to: null,
+  reason: NEXT_HOP_REASON.faceClosed,
+  route: null,
+};
+
+/** One real hop the gate is handed beside a head: the wave review a `route` refusal demands.
+ *  It is an ordinary value of the declared shape, so `toBe` can tell "the hop that was
+ *  carried" from "a hop that looks like it". */
+const ROUTE_HOP: NextHop = {
+  face: "wave",
+  target: { type: "wave", id: "1", plan: "docs/kairos/plans/p9.md" },
+  hop: "review",
+  to: null,
+  reason: NEXT_HOP_REASON.taskOpen,
+  route: { kind: "review" },
+};
+
 /** One dispatch's gate inputs, with the face's own cells overridden per case. */
 const contextOf = (over: Partial<PreFlightContext> = {}): PreFlightContext => ({
   type: "wave",
@@ -236,6 +261,7 @@ const contextOf = (over: Partial<PreFlightContext> = {}): PreFlightContext => ({
   doc: null,
   frozen: [],
   route: null,
+  nextHop: NO_HOP,
   rows: null,
   ...over,
 });
@@ -751,6 +777,36 @@ describe("the route leg — the dispatch boundary", () => {
     }
     // Two faces, two prefixes: `refused:` and `reason:` are different rows.
     expect(table.token).not.toBe(words.station("reason"));
+  });
+
+  it("hands the surface the hop its `route` refusal demands, and only that row's", async () => {
+    const { gate } = fixture();
+    const verdict = await gate.vet(
+      contextOf({
+        type: "wave",
+        op: "implement",
+        route: headOf("review", "wave"),
+        nextHop: ROUTE_HOP,
+      }),
+    );
+    expect(verdict.gate).toBe("route");
+    // The hop rides the verdict as the SAME object the context carried: the gate carries and
+    // decides, it never renders.
+    expect(verdict.next).toBe(ROUTE_HOP);
+    // The record's conclusion stays the reason word — the board's `refused:` row prints that
+    // cell, so the demanded step may not join it (`details` untouched, `#detailOf` unmoved).
+    expect(verdict.details).toBeUndefined();
+    expect(verdict.record?.detail).toBe("not-your-turn");
+  });
+
+  it("leaves the other structural rows' refusals without a hop — the assembly side", async () => {
+    // The dirty tree refuses before `route` ever judges, and its recovery sentence names a
+    // tree to clean, never a step to dispatch — so the hop in the context stays unprinted.
+    const { gate } = fixture({ clean: false });
+    const verdict = await gate.vet(contextOf({ nextHop: ROUTE_HOP }));
+    expect(verdict.ok).toBe(false);
+    expect(verdict.gate).toBe("tree-clean");
+    expect(verdict.next).toBeUndefined();
   });
 
   it("spells no second fold — the head's verb is folded where it is assembled, not here", () => {

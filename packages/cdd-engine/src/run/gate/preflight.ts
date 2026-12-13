@@ -343,6 +343,20 @@ export interface PreFlightVerdict {
    *  approved verdict. `vet` assembles it and writes nothing; `settle` publishes it. Named
    *  for the FACT, not for the `Refusal` collaborator that stores it. */
   readonly record?: RefusalBody;
+  /** The hop the refusing `route` row was judged against — filled by `#refuse` ONLY when that
+   *  row refused, so the surface can print the step the refusal demands. The cell's absence
+   *  (not a `null` value) is how "this refusal carries no hop" is spelled: the decision is
+   *  `#refuse`'s, taken once, and the render face reads it back instead of re-deciding the row
+   *  name. A verdict built outside the gate may carry any hop, which is why the render face
+   *  guards on the ROW as well as on this cell.
+   *
+   *  The cell is OPAQUE here on purpose. A hop's shape belongs to `run/advance/next.ts`, and
+   *  this segment's boundary forbids reaching that segment — the ban covers TYPE-ONLY imports
+   *  (`run/gate/__tests__/gate.test.ts#foreignEdges`, whose violation arm is one). So the gate
+   *  carries the value and names none of its cells: it is a payload this segment never reads,
+   *  judged at its ONE read point (`surface/render/route.ts#RouteRenderer#refusalDetails`),
+   *  which is also its ONE writer's peer (`run/advance/reads.ts` assembles it). */
+  readonly next?: unknown;
 }
 
 /** One dispatch's gate inputs. Everything here is a FACT already read (the tree's
@@ -385,6 +399,20 @@ export interface PreFlightContext {
    *  adjudication, or a failure face whose route is null): the `route` row then judges
    *  nothing, because there is no second named step to disagree with. */
   readonly route: RouteHead | null;
+  /** The hop that step was read off — the SAME object the `route` cell above names, handed
+   *  over in the same assembly (`run/advance/reads.ts#AdvanceReads.preflight`) rather than by
+   *  a second `hopOf`. This is the hop ITSELF, never a rendered value: a `route` refusal prints
+   *  it through the surface's one producer. `null` is not in this cell's domain — the
+   *  assembly's `hopOf` answers a hop, so there is no "hands over no hop" arm here; whether a
+   *  given REFUSAL carries one is `PreFlightVerdict#next`'s optional cell. On the four faces
+   *  whose `route` cell is `null` (a closure, a face-to-face handoff, the soft-cap
+   *  adjudication, a failure face whose route is null) the `route` row admits the request and
+   *  refuses nothing — the hop still stands here, and no `route` refusal is produced.
+   *
+   *  OPAQUE, for the reason `PreFlightVerdict#next` states: the hop's shape lives in the
+   *  advance segment, which this one may not name even in a type import. The gate hands the
+   *  value on untouched and reads none of its cells. */
+  readonly nextHop: unknown;
   /** The stations' reading of this dispatch, or `null` when the face has NO input face —
    *  then every station yields and judges nothing. */
   readonly rows: readonly DispatchRowReading[] | null;
@@ -841,6 +869,10 @@ export class PreFlight {
       ...(spec.reason === undefined ? {} : { reason: spec.reason }),
       ...(spec.details === undefined ? {} : { details: spec.details }),
       ...(spec.holding === undefined ? {} : { holding: spec.holding }),
+      // The ROW decides whether the refusal carries its hop: `route` is the one row whose
+      // recovery sentence names a step to dispatch, so it is the one row that prints it. The
+      // decision is taken here, once — the render face reads `gate` and `next` back.
+      ...(spec.gate === "route" ? { next: ctx.nextHop } : {}),
       order: [...tally.order],
       checked: [...tally.checked, ...this.#ruleRows(tally.doc, tally.ledger)],
       record: {

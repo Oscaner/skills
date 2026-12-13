@@ -1,6 +1,7 @@
 ---
 name: cdd-docs-review
 description: Reviews one CDD document — a phase spec, a single spec, a plan or a program charter — against the tree it describes. Judges three faces (the world the document asserts, the document's self-consistency, conformance with the decisions the engine already renders), a seven-form failure catalogue and the self-check obligations, and walks one branch per document type, whose own file carries that type's questions, node order and lens words. One procedure serves two consumers — a dispatched review round (one reviewer per round, findings into the round's carrier, status derived by the engine, nothing printed) and an author-side self-check inside a writing flow (defects fixed in place, no carrier, no status, nothing printed). One-pass procedure, no self-loop, not a workflow stage of its own.
+user-invocable: false
 ---
 
 # Kairos CDD-Docs-Review

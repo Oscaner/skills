@@ -38,7 +38,7 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 - **不立 `## Contract` 五槽。** 它的槽值仍是散文，只把前导段落改名，还多留一个洞（纪律被写进 `Contract` 槽里）。段集只有一段。
 - **不做 `emit` 生成共享子句块。** 单独立项；本程序只到「等式可判」，七份拷贝由发行形态决定，不去掉。
-- **不给 `Rule` / `Reason` 设形态约束。** 不判句数、不判字节、不判句式 —— 句数上限可被压缩满足，语义只能阅读。
+- **不给 `Rule` / `Reason` 设形态约束。** 不判句数、不判长度上限、不判句式 —— 句数上限可被压缩满足，语义只能阅读。**四字段的「非空在场」不属于形态约束**：一个字段可以短、可以长、可以写得难看，但必须写了；空值与「没写」在读者眼里是同一件事，所以空值是一条在场判的 finding。这一格由 P1 的在场判承担，不是本行禁止的那种「拿长度冒充身份」。
 - **不动既有骨架的其余成员。** digraph 的三类节点与 `NEXT-LOOP` 两条出边的固定短语 · `Do/Read/Exit/Fail` 四元素 · 闭集 roster · 节点/边上限 15/17 · consumer purity · front-matter 真 YAML · 端点 `BLOCKED` 约定，一条都不改。
 - **不变更方法论。** 流程语义不动，版本级仍判 minor。
 
@@ -104,8 +104,8 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.1 | 2026-12-13 | **立项**：段集 v2（一个条件段 `## Disciplines`，四字段）+ 三条结构臂（标题闭集 · `Applies to` 完备由 `Do` 块的树域动词派生 · 同 family 等式）+ `Authority` 词表化；三相串行（契约与检查面 → 三份编排型 → 收尾与 BLOCK）；两项出册（`## Contract` 五槽 · `emit` 生成共享子句块）。 | [human] · perch-orchestrator（kairos:cdd-design 元层裁定 · 2026-12-13） |
-| v0.2 | 2026-12-13 | **回填（评审第 1 轮 in-band）**：审批门的停次登记为本程序的范围 —— 每个 slug 只停一次，其后 hop 由 `next:` 驱动；P2 的结论格与 Cross-cutting 同批记上，来源是该门自己 `D1` / `D8` 的裁定与散文里两句可能的读法。 | 编排者（cdd-spec-writer 回填） |
+| v0.1 | 2026-12-13 | **立项**：段集 v2（一个条件段 `## Disciplines`，四字段）+ 三条结构臂（标题闭集 · `Applies to` 完备由 `Do` 块的树域动词派生 · 同 family 等式）+ `Authority` 词表化；三相串行（契约与检查面 → 三份编排型 → 收尾与 BLOCK）；两项出册（`## Contract` 五槽 · `emit` 生成共享子句块）。 | [human] · perch-orchestrator（kairos:cdd-design 元层裁定 · 2026-12-13） || v0.2 | 2026-12-13 | **回填（评审第 1 轮 in-band）**：审批门的停次登记为本程序的范围 —— 每个 slug 只停一次，其后 hop 由 `next:` 驱动；P2 的结论格与 Cross-cutting 同批记上，来源是该门自己 `D1` / `D8` 的裁定与散文里两句可能的读法。 | 编排者（cdd-spec-writer 回填） |
 | v0.3 | 2026-12-13 | **修复（评审第 1 轮）**：同 family 等式收成 `Rule` + `Reason` + `Authority` 三个字段，`Applies to` 豁免、由臂 (b) 的覆盖与节点存在守住；`## Disciplines` 由条件段升为公共段（可为空），BLOCK 判据改为 `# ` 行后零非空文本、引言归 front-matter `description`；`Authority` 闭集不收裸 `none`，只收引擎词表 token · `failure-modes:self` · `human-gate` 三类类型化成员；派发面由树域动词收成引擎调用形状 `cdd-engine@latest (implement\|review\|fix)`；纪律 family 单独立键 `disciplineFamilies`，与 `SkillRosterRow.family` 分名；四张表各自声明列类且无 measurement 列；Issue inventory 的改判逐项列出五项。 | 编排者（cdd-docs-fix） |
 | v0.4 | 2026-12-13 | **修复（评审第 2 轮）**：结构臂由三条改为四条并逐条命名 —— (a) 标题闭集 · (b) `Applies to` 双向（节点存在判 + 派发面覆盖判）· (c) 同 family 相等 · (d) `Authority` 成员归属；`## Document scope` 的臂括号、Goal ②、Goal ③（「可机制化的只有这一半」指认为臂 (d)）、`### Cross-cutting` 的两处臂句与 P1 结论格同批改口；`Authority` 闭集加第四类类型化成员 `procedure:self`（指纪律自身的 `Rule` 是本技能程序的来源），并写它的禁用面：能指向引擎印出的那一行却写 `procedure:self` 是阅读面的 finding；特性分支改写为本程序的工作分支约定，`BASE_BRANCH · empty-value` 只留给 base artifact 缺席；`## Constraints` 的来源句删「本会话」与「十二项」两个坐标，改指本文件的 Goal / Non-goals / Cross-cutting 裁定。 | 编排者（cdd-docs-fix） |
 | v0.5 | 2026-12-13 | **修复（评审第 3 轮）**：`### Goal ①` 的字段表注文改成与 ③ 同一句 —— `Authority` 是声明面成员表里的一个类型化成员（四类见 ③），删掉「引擎权威的词表 key」；同一段的自由前导段落 BLOCK 判据把区间锚到 front-matter 围栏、把「一行 `# ` 标题」写进同一条判据的域，缺 `# ` 行本身红，并写明 `# ` 行作为骨架成员由 P1 声明；`## Boundary rules` 的 serial-phase 句改写成设计流程的登记门（`cdd-design` 的 `phase-registered?` 节点），写明它是编排者的规则而非引擎的拒绝、引擎对依赖格只判 target 在册，引擎侧拦截须由某个相位的 spec 立。 | 编排者（cdd-docs-fix） |
+| v0.6 | 2026-12-13 | **回填 `### Non-goals`（P1 规格评审第 6 轮 F3）**：`Rule` / `Reason` 的禁令从「不判字节」改为「不判句数 · 不判长度上限 · 不判句式」，并把「四字段的非空在场」明确排除在外 —— 空值与「没写」在读者眼里是同一件事，所以它是一条在场判的 finding，不是被禁的形态约束。撤掉这一格会重开「一条 `- **Rule**: ` 空值的纪律四臂全过」的洞。 | 编排者（cdd-spec-writer 回填） |

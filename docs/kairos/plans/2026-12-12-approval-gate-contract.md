@@ -115,7 +115,7 @@ none
 ### Task 3: 发布声明 —— 两包 minor changeset
 
 #### Objective
-给本期两处消费面变化各写一条 `minor` 的 changeset，分级按 `case` 的判据（消费面可见字节变化仍是 minor，`major` 机器禁）。
+给本期两处消费面变化各写一条 `minor` 的 changeset —— 消费面可见字节变化仍是 minor，`major` 机器禁（`.changeset/README.md` 的 D74 判据）。
 
 #### Files
 - Create: .changeset/approval-gate-contract.md
@@ -129,7 +129,7 @@ none
 `.changeset/approval-gate-contract.md` —— `@oscaner-skills/kairos` 与 `@oscaner-skills/cdd-engine` 各一条 `minor`
 
 #### Steps
-- 写 changeset：kairos 一条说「三份 orchestrator gate 的审批归属与提名方式改写，README 双语那句「呈上产物连同批准它的自检结论」同批改写，两份 round skill 不再出现在 `/` 菜单」；cdd-engine 一条说「`route` 拒绝行印出它要求的 `next:` 值」；两侧都判 `minor` — checkable: `rg -c 'minor' .changeset/approval-gate-contract.md` 为 2；`rg -c 'major' .changeset/approval-gate-contract.md` 为 0
+- 写 changeset：kairos 一条说「三份 orchestrator gate 的审批归属与提名方式改写，README 双语那句「呈上产物连同批准它的自检结论」同批改写，两份 round skill 不再出现在 `/` 菜单」；cdd-engine 一条说「`route` 拒绝行印出它要求的 `next:` 值」；两侧都判 `minor` — checkable: 两条读数都锚在 front matter 的整行上（级别字只住在 fence 里，`scripts/__tests__/changeset-levels.test.ts#levelsOf` 也只解析 fence —— 正文提到级别字既不证伪也不凑数）：`rg -c '^"@oscaner-skills/(kairos|cdd-engine)": minor$' .changeset/approval-gate-contract.md` 为 2；`rg -n '^"@oscaner-skills/(kairos|cdd-engine)": major$' .changeset/approval-gate-contract.md` 无输出且退出 1
 - 跑分级门禁，确认没有被误判成 `major` 的条目 — checkable: `pnpm exec vitest run scripts/__tests__/changeset-levels.test.ts` 退出 0
 
 #### Acceptance
@@ -157,11 +157,12 @@ none
 
 #### Steps
 - 记交付读数：A1–A9 各自的臂名与所在文件、两个套件与 `validate` 的终态、B1 的三处散文结论（三份 gate 段落 · `cdd-dev` 的 Output contract 那一句 · README 双语那一句） — checkable: `rg -c '2026-12-12-approval-gate-contract' docs/kairos/records/2026-12-12-approval-gate-contract.md` ≥ 1 且 `git ls-files --error-unmatch docs/kairos/records/2026-12-12-approval-gate-contract.md` 在提交前失败
-- 记差异：计划与实交付的每一处偏离一条，写成 `delivered-as` / `planned` / `built` 三行，只追加不改写 — checkable: 若本期零偏离，记录明写「零偏离」一行；`rg -c '^delivered-as: ' docs/kairos/records/2026-12-12-approval-gate-contract.md` 与记录里声明的条数一致
+- 记差异：计划与实交付的每一处偏离一条，写成 `delivered-as` / `planned` / `built` 三行，只追加不改写 — checkable: 本期不是零偏离（Acceptance 点名的那两节 `delivered-as: T1` 即两处），故记录不写「零偏离」一行；`rg -c '^delivered-as: ' docs/kairos/records/2026-12-12-approval-gate-contract.md` 与记录里声明的条数一致
 - 跑全量门禁 — checkable: `pnpm run validate` 退出 0（规格 A8）
 
 #### Acceptance
 - `pnpm run validate` 退出 0；`pnpm run emit:check` 报 fresh（本期无 emit 触发面，读数应仍是 fresh）。
+- 两节 `delivered-as: T1` 的差异必须在记录里存在，其余各项即使零偏离也不得以「零偏离」一行交差 —— 这两处偏离由已闭合的 T1 承担（T1 字节不动，差异落在记录里）：① 承载格的机制叙述 —— `planned` 写「收窄在 `#refusalDetails` · twin pin 在编译期判 · `nextValue(verdict.next)` 逐字拼字节」，`built` 写「收窄在 `RouteRenderer#hopCarried`（`surface/render/route.ts`）· 边界由 `run/gate/__tests__/gate.test.ts` 的 `the segment boundary` 用例（`imports no later run segment …`）在测试期判 · 步 4 经 `#hopCarried` 收窄后调 `nextValue`」；② A4 的两个家 —— `planned` 写「A4 全由渲染 seam 的两个 mirror 承载，两 mirror 仍拒」，`built` 写「渲染格只断印出的值取自 hop（拒绝是 verdict 的输入，不是断言）· `type` 的比较照旧由既有 `gate.test.ts` 的 `compares the target's TYPE too — an op-only compare would admit the mirrors` 用例真判」。
 - 记录不是 doc root 条目：`git ls-files docs/kairos/records/2026-12-12-approval-gate-contract.md` 命中，且 `docs/kairos/charters` · `docs/kairos/specs` · `docs/kairos/plans` 三处不出现该文件名。
 
 #### DependsOn
@@ -179,3 +180,4 @@ none
 | v0.6 | 2026-12-12 | **第 4 轮评审修复**：散文面按 Constraints 的计数单位从两处扩到三处 —— T2 的 `Files` 补 `packages/kairos/README.md` 与 `README.zh-CN.md` 两份手维护的消费面，新增改写那一句的一步（自查不是批准，授权对象是 `cdd board` 印出的那一轮，双语同形），Objective · `Produces` · `Consumes` 的三条锚与 B1 读回 · 消费面纯度 · 自包含同批覆盖，两个零命中读数的 scope 从 `packages/kairos/skills` 扩到 `packages/kairos`（`--glob '!**/CHANGELOG.md'`），T3 的 changeset 描述与 T4 的读回名单随之；删掉 `cdd-dev` 那一步的 `rg -n 'next:'` checkable（它今天在目标文件上就已命中，空转），该步的机制面交给 B1 的读回；`route.ts` 那一步的「其余四个结构行」改成五个（补 `plan-ledger`，`plan-freeze` 只声明不拒），与规格 D3 的范围句同口径；点名既有臂 `packages/kairos/tests/self-review-obligations.test.ts` 钉住的三处字节，并写明删哪一句会让哪一条红 | [human] · pi · group/perch-orchestrator |
 | v0.7 | 2026-12-12 | **第 5 轮评审修复**：A1 的载体收成一处 —— `reads.test.ts` 的装配格从「只断 `nextHop` 与 `route` 同源」改成「一次真实装配走到字节」（`preflight` → `vet` → `refusalBody` / `refusalDetails`，渲染器在该格直接构造），`plan` 面前沿这一代价写进同一步（`wire()` 多一个「记哪几条线」的参数，文件不变），与 T1 `Consumes` 的 seam 声明对齐；A2 的第二侧从不存在的 render 臂改成生产面调用事实（`refusalDetails` 只在拒绝路径上被调用），`reads.test.ts` 既有臂的标题引全；删掉 T2 两步里的两条散文字形读数（`no round to authorise` · `detail row`），两处的散文面交给 B1 的读回 | [human] · pi · group/perch-orchestrator |
 | v0.8 | 2026-12-12 | **波 1 评审的文档回填（reviewer 指定，不改代码）**：承载格的两个类型从 `NextHop` 改成 `unknown` —— `run/gate` 不得命名 advance 段的类型，收窄在 surface 的唯一读取点；四处字面量的读数从「各 1」改成「各至少 1」，并写明 `gate.test.ts` 为 3 的理由（两条新臂各需一个特定 hop） | [human] · pi · group/perch-orchestrator |
+| v0.9 | 2026-12-12 | **第 6 轮评审修复**：T3 的两条整文件词数读数（`rg -c 'minor'` 为 2 · `rg -c 'major'` 为 0）换成只看 front matter fence 的整行形（包键行以 `: minor` / `: major` 结尾），正文提到级别字既不证伪也不凑数；T3 Objective 的 `case` 跨度删掉，只留 D74 的复述；F1 · F2 落在已冻结的 T1 上，按裁定取差异登记 —— T1 字节不动，T4 的 Acceptance 点名记录必须存在两节 `delivered-as: T1`（承载格的机制叙述 · A4 的两个家），T4 的记差异一步同批改成「本期不是零偏离」 | [human] · pi · group/perch-orchestrator |

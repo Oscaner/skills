@@ -26,13 +26,13 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 - `- **Applies to**: ` · `- **Rule**: ` · `- **Reason**: ` · `- **Authority**: `
 
-四字段的形态由 `disciplineElements` 声明（照 `nodeElements` 的既有形状，一处声明、探针从它读），读的是它们的**在场**，不读书写顺序。**空段合法** —— 一份没有跨节点纪律的技能写 `## Disciplines` 后直接接下一段，不写占位行。
+四字段的形态由 `disciplineElements` 声明（照 `nodeElements` 的既有形状，一处声明、探针从它读），读的是它们的**在场**，不读书写顺序。**在场是非空值**：`- **Applies to**: ` 后面没有内容不是在场，是空；`Applies to` 至少一个值，`Rule` 与 `Reason` 不得为空字节 —— 这是字节事实，不是句式约束（不判句数、不判字节上限、不判语气）。空值由在场判自己产出 label（§2.5），四臂没有一条替它兜底。**空段合法** —— 一份没有跨节点纪律的技能写 `## Disciplines` 后直接接下一段，不写占位行。
 
-**`public` 的段存在判做成 stage-aware。** `public` 的语义是「每份技能必备」，而 `seeded` 期五份未迁移技能还没有这一段 —— 照字面判，`check()` 的 `missing public section` 会为它们逐份产出 finding，`seeded` 与 `public` 就自相矛盾。所以那条存在判读 `disciplineStage`：`seeded` 时不为 `## Disciplines` 产出 finding，`closed` 时产出。它同样落成吃 `(src, anatomy)` 的 `static` —— `static publicSectionProblem(src, anatomy): AnatomyFinding[]`：四个既有公共段的缺失照旧产出，`## Disciplines` 那一条按 `disciplineStage` 定。`check()` 调它，自己不写 `if stage`，`closed` 那一半因此在 P1 就有夹具可达（喂一段没有 `## Disciplines` 的源码 + 同一个 anatomy 即可），不给 P3 留一个「只有翻开关才第一次运行」的判据。「段必在」因此只有一处表达（`SKILL_ANATOMY.disciplineStage`）—— 既不搬键，也不把一个没有驱动者的段键塞进 `conditional`（`conditional` 今天空着，收一条没人判的段键正是空转 gate）。
+**`public` 的段存在判做成 stage-aware。** `public` 的语义是「每份技能必备」，而 `seeded` 期五份未迁移技能还没有这一段 —— 照字面判，`check()` 的 `missing public section` 会为它们逐份产出 finding，`seeded` 与 `public` 就自相矛盾。所以那条存在判读 `disciplineStage`：`seeded` 时不为 `## Disciplines` 产出 finding，`closed` 时产出。它同样落成吃 `(src, anatomy)` 的 `static` —— `static publicSectionProblem(src, anatomy): string[]`：四个既有公共段的缺失照旧产出，`## Disciplines` 那一条按 `disciplineStage` 定。返回 **label 数组**，不是 `AnatomyFinding[]` —— 后者必填 `skill`，而签名里没有承载技能名的输入，判据构造不出合法返回值；先例 `frontmatterProblem` 返回的也是裸 label（`string | null`），返回数组只因为这两个入口都可能有不止一条。`skill` 是聚合面的事实、由 `check()` 补，见 §2。`check()` 调它，自己不写 `if stage`，`closed` 那一半因此在 P1 就有夹具可达（喂一段没有 `## Disciplines` 的源码 + 一份 `disciplineStage: "closed"` 的 in-memory anatomy 变体即可 —— 不动 shipped 常量），不给 P3 留一个「只有翻开关才第一次运行」的判据。「段必在」因此只有一处表达（`SKILL_ANATOMY.disciplineStage`）—— 既不搬键，也不把一个没有驱动者的段键塞进 `conditional`（`conditional` 今天空着，收一条没人判的段键正是空转 gate）。
 
 `Applies to` 的值是一组节点名，取自本技能 digraph 的节点集 —— mermaid 里 **rect 与 diamond** 两类标签（`finish?` 是 diamond，已在集内；orphan 那条判据今天用的就是同一并集），每个名字用反引号包住、`·` 连接；`Rule` 与 `Reason` 是无形态约束的散文 —— 不判句数、不判字节、不判句式。
 
-**标题形态按段收窄。** 两条判据的输入面不同，要收窄的实质只有一条：`headingKinds.nodeName` 的节点标题闭集（`unregistered ### heading(s)`）读 `an.headings.h3`，即全文每一条 `### ` 行 —— 它收窄为**只扫 `## Node Definitions` 段**；「orphan `### ` section with no digraph node」读的是 `an.sections`，那是 `extractSections` 按「`### ` 后跟一反引号包住的标题」这一形态收集的**反引号标题**集，纪律标题不带反引号、本就不在它的域内，因此对它只做同一个按段收窄的动作，并记明这一步在今日树上是**行为中性**的。收窄之后，`## Node Definitions` 段的 `### ` 仍套节点标题形态（`### ` 后跟一个反引号包住的节点名），`## Disciplines` 段的 `### ` 是纪律标题，它的合法性由臂 (a) 对 `disciplineFamilies` 判，不由节点闭集判。收窄而不是加第二个全局 kind —— 给全局添一种 kind 会让 `### foo` 在任何段都合法，把「哪一段允许哪种标题」这个结构事实换成一个更弱的全局允许表。
+**标题形态按段收窄。** 两条判据的输入面不同，要收窄的实质只有一条：`headingKinds.nodeName` 的节点标题闭集（`unregistered ### heading(s)`）读 `an.headings.h3`，即全文每一条 `### ` 行 —— 它收窄为**只扫 `## Node Definitions` 段**；「orphan `### ` section with no digraph node」读的是 `an.sections`，那是 `extractSections` 按「`### ` 后跟一反引号包住的标题」这一形态收集的**反引号标题**集，纪律标题不带反引号、本就不在它的域内，因此对它只做同一个按段收窄的动作，并记明这一步在今日树上是**行为中性**的。收窄之后，`## Node Definitions` 段的 `### ` 仍套节点标题形态（`### ` 后跟一个反引号包住的节点名），`## Disciplines` 段的 `### ` 是纪律标题，它的合法性由臂 (a) 对 `disciplineFamilies` 判，不由节点闭集判。声明面自己的自述同批改口：`SKILL_ANATOMY.wording.headingKindRule` 今天写的是全局句（every live `### ` heading is a backticked node-name heading … any other `### ` form is registry-external → BLOCK）。收窄之后纪律标题是正当的 `### ` 裸文本，那条自述即成假，所以 `wording.headingKindRule` 与本段**同批改写**为「`## Node Definitions` 段内的 `### `」—— 不留给实现者一个「让自述成立、把收窄撤掉」的出口。收窄而不是加第二个全局 kind —— 给全局添一种 kind 会让 `### foo` 在任何段都合法，把「哪一段允许哪种标题」这个结构事实换成一个更弱的全局允许表。
 
 #### 1.2 `disciplineStage`：一个开关，两态
 
@@ -49,7 +49,7 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 本相位只声明这个成员并判它的存在（缺行红、多于一行也红）。「其余非空文本即 BLOCK」这一半的启用属 P3：`seeded` 期五份未迁移技能的前导段落仍合法。
 
-这条存在判的入口按 `frontmatterProblem` 的先例落成 `SkillAnatomyCheck` 上的 `static titleProblem(src, anatomy): AnatomyFinding[]`（吃源码 + 声明面，与 §2 的单源臂同形）：`headingKinds.title.pattern` 与 `# ` 行的条数是它唯一的读数。两条 label —— `title: missing the "# " heading`（零行）与 `title: more than one "# " heading`（多于一行）；恰好一行是唯一不红的形态。
+这条存在判的入口按 `frontmatterProblem` 的先例落成 `SkillAnatomyCheck` 上的 `static titleProblem(src, anatomy): string[]`（吃源码 + 声明面，与 §2 的单源臂同形；同样返回 label 数组、`skill` 由 `check()` 补）：`headingKinds.title.pattern` 与 `# ` 行的条数是它唯一的读数，读**`stripFences` 之后的正文** —— 与 `headings.h2` / `headings.h3` 同底（`analyzeSkill` 的注释写明「so fenced content cannot masquerade as headings」），围栏里的一行 `# install …` 注释因此不计入条数。两条 label —— `title: missing the "# " heading`（零行）与 `title: more than one "# " heading`（多于一行）；恰好一行是唯一不红的形态。
 
 #### 1.4 两个表：`disciplineFamilies` 与 `authorityMembers`
 
@@ -84,7 +84,9 @@ P2 / P3 每迁一条纪律加一行，行集随迁移增长；行集**不由技�
 
 **每条臂的入口是一个 `static` 判据。** 一条臂落地为 `SkillAnatomyCheck` 上的一个 `static` 方法（先例 `static frontmatterProblem(src, anatomy)`），入口形状有**两种**，由这条臂判的关系决定：
 
-- **单源臂** —— (a) 标题闭集 · (b) 双向 · (d) 成员归属：入口是「一段 `SKILL.md` 源码 + 声明面 → findings」，与先例同形。
+**单源入口返回 label 数组 `string[]`，不是 `AnatomyFinding[]`。** 那个类型必填 `skill`（`skill-anatomy.test.ts#AnatomyFinding`），而单源入口吃的是「一段源码 + 声明面」，签名里没有任何输入承载技能名 —— 判据构造不出合法的 finding 行。`skill` 是**聚合面**的事实：`check()` 拿到 label 后补 `skill: name`。这条同时管 §1.1 的 `publicSectionProblem` 与 §1.3 的 `titleProblem`；分区臂 (c) 的每一行都自带 `skill`，所以它照旧返回 `AnatomyFinding[]`。
+
+- **单源臂** —— (a) 标题闭集 · (b) 双向 · (d) 成员归属：入口是「一段 `SKILL.md` 源码 + 声明面 → label 数组」，与先例同形。
 - **分区臂** —— (c) 同 family 相等：它判的是**跨技能**的关系，一段源码里读不到第二个成员，所以入口吃**派生的分区行**而不是源码 —— `static familyEquality(rows: readonly { skill, discipline, applies, rule, reason, authority }[]): AnatomyFinding[]`。行类型带 `applies` 一列（存 `Applies to` 的字段值），所以「同 family、三字段相同而 `Applies to` 不同」这对行在类型里写得出来，豁免是可证的差异而不是一句声明；判据只比 `rule` · `reason` · `authority`，`applies` 被读到但不进比较。分区由 `disciplineFamilies` 派生，`check()` 把每份技能的纪律三字段值连同 `applies` 填进行里。
 
 `check()` 逐条调用同一批 `static`，自己只做三件事：遍历 `SKILL_DIRS`、派生分区、聚合 finding —— **它自己不作这四条臂的判**（今日它体内的 h2 闭集、`missing public section`、h3 闭集、digraph 内容、节点元素、增长界、纯度、边条件各族判定留在原地，不重构；存在判与 `title` 域的存在判是 `static`，见 §1.1 与 §1.3）。成对夹具因此不必经过楼面：单源臂的夹具直接喂字符串，分区臂的夹具直接喂两条合成的分区行，判的是这条判据在同一份实现下的输出，与 `check()` 判楼面走的是同一份实现，不是第二份。
@@ -95,7 +97,7 @@ P2 / P3 每迁一条纪律加一行，行集随迁移增长；行集**不由技�
 
 #### 2.2 臂 (b) 双向
 
-- **存在向**：`Applies to` 的每个值必须是本技能 digraph 的一个节点名 —— 节点集是 mermaid 里 **rect 与 diamond** 两类标签的并集（`finish?` 是 diamond，已在集内；orphan 那条判据今天用的就是同一并集），不是「带 `### ` 定义的标题」这个更窄的集合。
+- **存在向**：`Applies to` 的每个值必须是本技能 digraph 的一个节点名 —— 节点集是 mermaid 里 **rect 与 diamond** 两类标签的并集（`finish?` 是 diamond，已在集内；orphan 那条判据今天用的就是同一并集），不是「带 `### ` 定义的标题」这个更窄的集合。量词落在**非空**值上：`- **Applies to**: ` 后面空着是空值，由 §2.5 的在场判产出它自己的 label —— 存在向在空集上平凡为真，不能替它兜底。
 - **覆盖向**：`Do` 块中出现**引擎调用形状** `cdd-engine@latest (implement|review|fix)` 的节点是派发面节点，必须被至少一条纪律的 `Applies to` 点名。
 
 两向缺一即红。形状本身排除了两类误命中，不需要第二张排除名单：import 一个 procedure（`/kairos:cdd-docs-review`）不是引擎调用，否定句里的裸动词（`no review self-loop`）没有引擎调用形状。
@@ -114,15 +116,15 @@ P2 / P3 每迁一条纪律加一行，行集随迁移增长；行集**不由技�
 
 #### 2.5 四字段的在场判（不是第五条臂）
 
-四臂之外还有一条**元素在场**判，它不扩臂名集合。它与既有 `nodeElements` 的「node 缺 `**Do:**` 元素」是同一类：**在场**不是一条**关系** —— 闭集 · 双向 · 相等 · 成员归属才是关系，所以这一条不叫臂。判据是 `disciplineElements` 声明的四个字段（`Applies to` · `Rule` · `Reason` · `Authority`）逐条在纪律块内出现，缺一即红，label 照 node 那条的句式写成 `discipline `<title>`: missing its **Authority** field`（字段名换成缺的那一个）。
+四臂之外还有一条**元素在场**判，它不扩臂名集合。它与既有 `nodeElements` 的「node 缺 `**Do:**` 元素」是同一类：**在场**不是一条**关系** —— 闭集 · 双向 · 相等 · 成员归属才是关系，所以这一条不叫臂。判据是 `disciplineElements` 声明的四个字段（`Applies to` · `Rule` · `Reason` · `Authority`）逐条在纪律块内**以非空值**出现，缺一即红，label 照 node 那条的句式写成 `discipline `<title>`: missing its **Authority** field`（字段名换成缺的那一个）。**在场是非空值，不只是标签行。** 只写 `- **Applies to**: ` 而冒号后为空字节，是行在、值不在 —— 这一半由第二条 label 承担：`discipline `<title>`: empty **Applies to**`（四字段各一条）。两条分开是为可诊断性：`missing` 说标签行没有，`empty` 说行在而值为空，修法不同。`Applies to` 至少一个值、`Rule` 与 `Reason` 不得为空字节 —— 字节事实，不是句式约束：charter 的 Non-goals 禁的是拿长度冒充身份，不是禁「必须说了点什么」。
 
-声明了 grammar 而不判它，就是给「A gate that passes because it does nothing」留一格：一条只写 `Applies to` 与 `Rule` 的纪律四臂全绿 —— 臂 (a) 标题有行 · 臂 (b) 两向照常 · 臂 (c) 空字节等式平凡成立 · 臂 (d) 无值可判 —— 于是一份只声明不判的 `disciplineElements` 能把缺字段的纪律一路放绿到 P3。
+声明了 grammar 而不判它，就是给「A gate that passes because it does nothing」留一格：一条只写 `Applies to` 与 `Rule` 的纪律四臂全绿 —— 臂 (a) 标题有行 · 臂 (b) 两向照常 · 臂 (c) 空字节等式平凡成立 · 臂 (d) 无值可判 —— 于是一份只声明不判的 `disciplineElements` 能把缺字段的纪律一路放绿到 P3。值全空字节的纪律多一层：`Applies to` 的空集让臂 (b) 的存在向平凡为真，臂 (c) 的等式在空字节上成立，臂 (d) 无值可判 —— 空值只有这条在场判能拦。
 
 #### 2.6 成对夹具
 
 每条臂一对 inline fixture（违规 + 邻居），断言「这一臂红、另一臂不红」：夹具经 §2 的 `static` 判据调用，不经过 `SKILL_DIRS`；源码由本相位自选，不指向仓库里的任何文档。三条单源臂的夹具是一段 inline `SKILL.md` 字符串，必须能让 `analyzeSkill` 跑通（front-matter + `# ` 标题 + **五个公共段** + 一张 mermaid 块）；被审的纪律块写在 `## Disciplines` 里。臂 (c) 的夹具是两条**合成的分区行**（同 family、同技能或不同技能，`Rule` 差一字节），不构造任何技能源码 —— 这正是它能为「同 family 两份」立违规臂的原因。
 
-在场判同样一对：缺 `Authority` 的红、四字段齐备的不红。`titleProblem` 同样一对：缺 `# ` 行的红（或多于一行 `# ` 的红）、恰好一行的不红。臂 (d) 的违规 fixture 用 `Authority: words:summary:`（`summary` 是内容格、无冒号、不在派生集合），它的邻居是 `words:status:` 与 `words:handoff:` —— 后者同时是第三源的邻居臂。
+在场判同样一对：缺 `Authority` 的红、四字段齐备且非空的不红；空值另有一条违规夹具（四字段齐备、值全为空字节，label 走 `empty`），它与前者共一条邻居（四字段齐备且非空），两条违规各自只红在自己的 label 上。`titleProblem` 同样一对：缺 `# ` 行的红（或多于一行 `# ` 的红）、恰好一行的不红；邻居夹具在恰好一行 `# ` 之外再带一行围栏内的 `# install …` 注释 —— 读数底是 `stripFences` 之后的正文，所以它仍绿，这一对同时证明「围栏内容不冒充标题」。臂 (d) 的违规 fixture 用 `Authority: words:summary:`（`summary` 是内容格、无冒号、不在派生集合），它的邻居是 `words:status:` 与 `words:handoff:` —— 后者同时是第三源的邻居臂。
 
 ### 3. 两份试点
 
@@ -149,20 +151,23 @@ P2 / P3 每迁一条纪律加一行，行集随迁移增长；行集**不由技�
 
 本相位为它触碰的三个 family（`invocation-discipline` · `dispatch-boundary` · `failure-face`）立**一份 canonical 文本**：`Rule` 与 `Reason` 各一句，写成**读者义务**。判据是一个否定式而不是字数：正文**不枚举引擎产物** —— 不列 gate 行名、不列 `pid` / 命令 / 开始时间这类身份字段、不列 capsule 槽名的字面清单；引擎会印什么由 `Authority` 的词承担。`finish-gate` 与 `band-division` 是单例，搬原文，但同受这一判据约束（搬的时候把枚举删掉）。P2 迁移 `cdd-dev` / `cdd-plan` / `cdd-spec-writer` 时**采用同一份字节**，只写各自的 `Applies to`。先立一份的人拥有它 —— 否则 P2 一轮里同时做「迁移」与「重写已迁者」两件事。
 
+**跨相位归属：⑲ 臂与这份 canonical 文本正面冲突。** `packages/kairos/tests/skill-surface-consistency.test.ts` 的 ⑲ 臂把 `cdd-dev` 的 gate 行 roster 钉成「非空 + 与 `CDD_BLOCKED_GATES` 集合相等」，而那份 roster 正住在 `cdd-dev` 的 `Invocation discipline` 前导段落里 —— 否定式禁枚举引擎产物，两者不可能同时成立。裁定：**P2 迁移 `cdd-dev` 时退役 ⑲ 臂，并连同它守的那份 roster 一起删**。一条臂守的如果是**一份拷贝**，而这份拷贝本身按 charter ③ 与 H5 要被删掉，那这条臂与它守的东西一起退役 —— 不为一份已删拷贝留判据。roster 的家是 `CDD_BLOCKED_GATES`（引擎声明面）；读者义务（pre-dispatch 的拒绝面带锚、被派发的一轮从不带）留在该纪律的 `Rule` 里，不进 `Rule` 的行集。这是 P2 的 plan 要读到的指令，不是 P1 的验收 —— P1 不改那条臂，也不改 `cdd-dev`。
+
 ### Acceptance criteria
 
 - `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` — 声明面含 `disciplines` 段键（在 `sectionRegistry.public` 里，`[...public, ...conditional]` 的并集等式照旧成立）、`disciplineElements` 四字段、`disciplineFamilies` 五行、`authorityMembers` 四类与 `title` 域，`disciplineStage` 是顶层键且其值为 `seeded`
-- `missing public section` 判 stage-aware — 由 `static publicSectionProblem(src, anatomy)` 承载；`seeded` 下五份未迁移技能各缺 `## Disciplines` 而不产该 finding，`closed` 下产出（成对夹具直接喂源码 + anatomy 就能到 `closed` 那一半，无需翻开关）；两份试点迁入后 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 仍绿
-- `packages/kairos/tests/skill-anatomy.test.ts#SkillAnatomyCheck` — 四条臂各有实现，各自是一个 `static` 判据且与 `check()` 共用：单源臂（(a) · (b) · (d)）吃「源码 + 声明面」，分区臂 (c) 吃派生的分区行（行类型带 `applies`）；`check()` 只遍历 · 派生 · 聚合，自己不作这四条臂的判（其余既有判定留在原地）；finding label 以臂名开头
-- 元素在场判 — 缺任一字段的纪律红，label 形如 `discipline `<title>`: missing its **Authority** field`；四字段齐备的纪律不红
-- h3 判据按段收窄 — `unregistered ### heading(s)`（读全文 `### ` 行）收窄为只扫 `## Node Definitions` 段；`orphan ### section` 读的是反引号标题集、纪律标题本不在其域内，同一步收窄对它行为中性；两份试点迁入纪律段后 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 仍绿
+- `missing public section` 判 stage-aware — 由 `static publicSectionProblem(src, anatomy): string[]` 承载（返回 label 数组，`skill` 由 `check()` 聚合时补）；`seeded` 下五份未迁移技能各缺 `## Disciplines` 而不产该 finding，`closed` 下产出（成对夹具直接喂源码 + 一份 `disciplineStage: "closed"` 的 in-memory anatomy 变体就能到 `closed` 那一半 —— 只需在夹具里换 stage 值，不动 shipped 常量）；两份试点迁入后 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 仍绿
+- `packages/kairos/tests/skill-anatomy.test.ts#SkillAnatomyCheck` — 四条臂各有实现，各自是一个 `static` 判据且与 `check()` 共用：单源臂（(a) · (b) · (d)）吃「源码 + 声明面」并返回 label 数组（`skill` 由 `check()` 补），分区臂 (c) 吃派生的分区行（行类型带 `applies`）并返回 `AnatomyFinding[]`；`check()` 只遍历 · 派生 · 聚合，自己不作这四条臂的判（其余既有判定留在原地）；finding label 以臂名开头
+- 元素在场判 — 缺任一字段的纪律红，label 形如 `discipline `<title>`: missing its **Authority** field`；四字段齐全而值为空字节的纪律也红，label 形如 `discipline `<title>`: empty **Applies to**`（四字段各一条）；四字段齐备且非空的纪律不红
+- h3 判据按段收窄 — `unregistered ### heading(s)`（读全文 `### ` 行）收窄为只扫 `## Node Definitions` 段；`orphan ### section` 读的是反引号标题集、纪律标题本不在其域内，同一步收窄对它行为中性；`SKILL_ANATOMY.wording.headingKindRule` 与收窄同批改写，限定为「`## Node Definitions` 段内的 `### `」；两份试点迁入纪律段后 `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 仍绿
 - 成对夹具 — 每条臂一条违规 fixture 与一条邻居 fixture，违规那条只红在本臂；夹具只调 `static` 判据，不经 `SKILL_DIRS`
-- `arm (b) existence` — `Applies to` 值不存在时红
+- `arm (b) existence` — `Applies to` 值不存在时红；空值（有标签行、无值）由在场判的 `empty` label 承担，不由本臂承担
 - `arm (b) coverage` — 夹具的派发面节点未被点名时红；`cdd-close` 与 `cdd-docs-fix` 因零派发面不红
 - `arm (c)` — 喂两条同 family 的合成分区行，`Rule` 差一字节即红；同 family、三字段相同而 `Applies to` 不同则不红（`applies` 在行类型里，可被喂出差异；它不进等式）
 - `arm (d)` — `words:` 中段不在派生集合时红（`words:summary:` 属此类）；`words:status:` 与 `words:handoff:` 通过；三类字面量各有一条通过 fixture
-- `title` 域 — 由 `static titleProblem(src, anatomy)` 承载；缺 `# ` 行的夹具红（label `title: missing the "# " heading`）、`# ` 行多于一条的夹具红、恰好一行的不红
+- `title` 域 — 由 `static titleProblem(src, anatomy): string[]` 承载；缺 `# ` 行的夹具红（label `title: missing the "# " heading`）、`# ` 行多于一条的夹具红、恰好一行的不红（邻居夹具带一行围栏内 `# install …` 仍绿）；读数底是 `stripFences` 之后的正文
 - `cdd-close` 与 `cdd-docs-fix` 的 `SKILL.md` — 前导段落为零（程序介绍在 front-matter `description`），纪律条数、`Authority` 与 `Applies to` 的取值都与 3.1 / 3.2 的表一致
+- 跨相位归属 — §3.3 与 Constraints 写明 P2 迁移 `cdd-dev` 时退役 ⑲ 臂（`packages/kairos/tests/skill-surface-consistency.test.ts`）并连同它守的 roster 一起删，roster 的家是 `CDD_BLOCKED_GATES`；P2 的 plan 因此读到一条指令，而不是撞到一条红套件；本相位不改那条臂也不改 `cdd-dev`
 - `pnpm run validate` — exit 0；两个包各一条 `minor` changeset
 
 ## Rejected approaches
@@ -170,7 +175,7 @@ P2 / P3 每迁一条纪律加一行，行集随迁移增长；行集**不由技�
 - **per-skill 迁移标记**（roster 每行一个位）：七份各有自己的状态就是七个逃生位，与 charter 否掉的 `Family: none（…）` 同形。
 - **手抄 `authorityTokens`**：第二个家，引擎改词时它不会跟着动；派生集合的读数来自 `WORDS` 本身。
 - **裸 token 成员**（不加 `words:` 前缀）：命名空间靠「有没有冒号」区分，靠不住；前缀让「这是引擎印的词」成为断言的一部分。
-- **独立 fixture 目录**（`tests/fixtures/skills/*/SKILL.md`）：要能过骨架自身的解析；现有探针都不读它 —— `check:no-bare-functions` 只扫 `*.ts`，`grep-sweep-regression` 与 `SKILL_DIRS` 只读 `packages/kairos/skills/` —— 因此它证明不了楼面的判定；`analyzeSkill` 吃字符串，inline 天然契合。
+- **独立 fixture 目录**（`tests/fixtures/skills/*/SKILL.md`）：要能过骨架自身的解析；现有探针的读数分两半 —— `check:no-bare-functions` 只扫 `*.ts`，`SKILL_DIRS` 与 `grep-sweep-regression` 的 SKILL.md-only 组只读 `packages/kairos/skills/`，但它的**通用 token 组**扫 `packages/` + README 家族 + `marketplace/source.json`（含 `--include="*.md"`），会读到 `packages/kairos/tests/fixtures/skills/*/SKILL.md`：一个放进该目录的退役词会红，而那个红与本节要判的楼面判定无关 —— 因此它仍证明不了楼面的判定；`analyzeSkill` 吃字符串，inline 天然契合。
 - **把 BLOCK 提前到本相位**：未迁移的其余五份技能立刻红，`validate` 在相位中途不可能绿；charter 已裁 BLOCK 属 P3。
 - **本相位迁完七份**：与注册的相位切分冲突（P2 三份 · P3 两份）。
 - **`authorityMembers` 允许一个纪律写多个成员**：`Invocation discipline` 的尾巴（`--cutover` 的接管）确实指着第二个面，但多成员会让臂 (c) 的等式对象变成集合比较，而本相位的取舍是「一个纪律一个成员」；这条留给 P2/P3 的评审若真的挡住再开。
@@ -185,11 +190,13 @@ P2 / P3 每迁一条纪律加一行，行集随迁移增长；行集**不由技�
 - **charter 是契约**：本相位不重开「一段 / 四条臂 / `disciplineStage` 两态 / 四类成员」；发现 charter 与树冲突时回填 charter 再改这里。
 - **版本级**：消费面字节变化（技能文本与骨架契约）按 charter 的判据发 **minor**；`major` 不适用。
 - **BLOCK 与 `closed` 的翻转是 P3 的交付**，本相位只保证它被声明、且 `seeded` 下整门绿。
+- **跨相位 disposition 落到 P2**：⑲ 臂（`packages/kairos/tests/skill-surface-consistency.test.ts`）与 `cdd-dev` 的 `Invocation discipline` 前导 roster 在 P2 迁移那一轮一起退役（§3.3），roster 的家是 `CDD_BLOCKED_GATES`；本相位不改那条臂，也不改 `cdd-dev`。
 
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
+| v0.5 | 2026-12-13 | 评审第 4 轮七条发现收口：两个单源 `static`（`publicSectionProblem` · `titleProblem`）与 §2 的单源臂入口改为返回 label 数组 `string[]`，`skill` 由 `check()` 聚合时补（`AnatomyFinding` 必填 `skill`，单源签名无承载它的输入），分区臂 (c) 因每行自带 `skill` 照旧返回 `AnatomyFinding[]`；四字段的在场判定义为**非空值**并增第二条 label（`discipline <title>: empty **Applies to**`，四字段各一条），`Applies to` 至少一个值、`Rule` / `Reason` 不得为空字节，空值不再靠四臂兜底；`closed` 半的夹具改用 in-memory 的 `disciplineStage: "closed"` anatomy 变体、不动 shipped 常量；`titleProblem` 的读数底写明为 `stripFences` 之后的正文（围栏内 `# ` 行不计入）并给邻居夹具；`SKILL_ANATOMY.wording.headingKindRule` 与 h3 收窄同批改写为「`## Node Definitions` 段内的 `### `」；新增跨相位 disposition（§3.3 + Constraints）：P2 迁移 `cdd-dev` 时退役 ⑲ 臂并连同其 roster 一起删，canonical 文本接管；`Rejected approaches` 的「独立 fixture 目录」一条改正 `grep-sweep-regression` 扫描根的事实（通用 token 组读 `packages/**/*.md`） | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.4 | 2026-12-13 | 评审第 3 轮五条发现收口：臂 (c) 的行类型补 `applies` 一列（`static familyEquality(rows: readonly { skill, discipline, applies, rule, reason, authority }[])`），豁免臂因此可把「`Applies to` 不同」作为喂进去的差异而证；`check()` 的定位并验收项限定到「这四条臂」（其余各族判定留在体内不重构），stage-aware 的 `missing public section` 判落成 `static publicSectionProblem(src, anatomy)`，`closed` 半由夹具可达；`title` 域按 `frontmatterProblem` 先例落成 `static titleProblem(src, anatomy)`，两条 label（缺行 · 多于一行）；`words:` 第三源改正为 `capsule.keys` 三行从 `capsule.slots` 选出的标签加冒号，`summary` 的排除因此是派生不是手写例外；成对夹具形态改「五个公共段（含 `## Disciplines`）」并写明被审纪律块写在 `## Disciplines` 里 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.3 | 2026-12-13 | 评审第 2 轮八条发现收口：`disciplines` 落 `sectionRegistry.public`（charter ① 的公共段），`missing public section` 判做成 stage-aware（`seeded` 不产 finding、`closed` 产出）；臂 (c) 的入口改为吃派生的分区行（`static familyEquality(rows)`），`check()` 定位改为「遍历 · 派生 · 聚合、自己不作判」，其余三条臂仍吃源码；orphan 判据的前提改正（它读反引号标题集），收窄动作标为行为中性；`Applies to` 的节点集写明为 rect 与 diamond 两类标签，两张试点表补 `Applies to` 一列（`cdd-close` 三条绑四个节点、`finish-gate` 只绑 `finish?`、`cdd-docs-fix` 一条绑四个节点）；`disciplineStage` 位置钉为 `SKILL_ANATOMY` 顶层键、与 `sectionRegistry` 同级；删「顺序固定」（四字段只判在场）、删 `--dry-run` · `--force` · `--harness` 举例只留派生句、删「会被 `no-bare-functions` 一类探针扫到」半句 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.2 | 2026-12-13 | 首轮评审十条发现收口：纪律标题按段收窄（`unregistered ### heading(s)` 与 orphan 两条 h3 判据只扫 `## Node Definitions` 段）；四字段的在场判立为独立判据、不扩臂名集合；顶层键统一拼写为 `disciplineStage`；`words:` 派生四源改正（排除三句 `WORDS.inFlight.recovery` · `capsule.statuses` 的六个值 · `summary:` 不进集合 · 第四源写成 `scope: "dispatch"` 的命令旗标）；未迁移 **五份** · **五个** family 两处算术；每条臂的入口立为 `static` 判据，成对夹具脱离 `SKILL_DIRS`；臂 (d) 补 `words:summary:` 违规臂与 `status:` / `handoff:` 邻居臂 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |

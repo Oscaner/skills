@@ -46,6 +46,7 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 - **`Authority` 是 key，不是句子，也不是源码路径。** 技能里写引擎源码路径违 consumer purity（消费者装的是包，没有 monorepo 布局），且该形状已被探针钉在零命中；指向不可解析的家等于没有家。
 - **family 的成员表住声明面。** 分区由 `SKILL_ANATOMY` 派生；技能自填 `Family:`（尤其 `Family: none（…）`）是退出通道，不作为逃生阀。
 - **分期迁移合法，永久豁免不合法。** 前导段落在迁移期仍合法，BLOCK 在最后一个相位落 —— 它有终点，所以不是通道。
+- **审批门在每个 slug 只停一次。** 一次批准授权的是引擎 `next:` 指名的那一轮（不是每一轮，也不是文档的终态）；首个 dispatch 之后，循环的每一次 hop 都由 `next:` 驱动，不再回头要批准。三份 `Approval gate` 今天同时写着 `before the first … dispatch` 与 `an approval buys one dispatch` —— 前者说停一次，后者可读成停每一次。P2 把这条并在它的 family 纪律里一次说清。
 - **能判的只有结构。** 三条臂判的都是关系（存在 · 覆盖 · 相等），不是句子含义；「这条纪律是否授权了引擎授予的那一轮」仍然只能由 `cdd-docs-review` 的阅读面判。
 - **每条规则留成对夹具**：违规必报 · 邻居沉默；零候选那一臂是生产者的义务，不是消费者的。
 - **版本级以方法论契约为准**：CDD 流程语义不变 ⇒ changeset 判 **minor**，即使消费面字节破坏。
@@ -63,7 +64,7 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
 | P1 | 契约与检查面（`## Disciplines` 段 · 三条结构臂 · 两份试点） | 待交付：引擎的骨架契约多一个有类型的段与三条可判的臂，且两份试点先证明段集不误伤 —— `cdd-docs-fix` 保持零纪律段（它的规则全在节点局部，条件段对它不要求），`cdd-close` 的四条子句拆进 `Disciplines` | [Pending] | Pending | [p1](<docs/kairos/records/p1.md>) | ‖（无硬依赖 —— 本程序第一相） |
-| P2 | 三份编排型技能（`cdd-dev` · `cdd-plan` · `cdd-spec-writer`） | 待交付：全族前导段落的大头被拆进 `Disciplines`，其中属于引擎措辞的复述改成 `Authority` 词表 key，只留读者义务 | [Pending] | Pending | [p2](<docs/kairos/records/p2.md>) | depends-on P1（hard：段集与臂由 P1 立，本相只在其上迁移） |
+| P2 | 三份编排型技能（`cdd-dev` · `cdd-plan` · `cdd-spec-writer`） | 待交付：全族前导段落的大头被拆进 `Disciplines`，其中属于引擎措辞的复述改成 `Authority` 词表 key，只留读者义务；并把三份 `Approval gate` 的**停次**一次说清（每个 slug 只停一次，其后 hop 由 `next:` 驱动） | [Pending] | Pending | [p2](<docs/kairos/records/p2.md>) | depends-on P1（hard：段集与臂由 P1 立，本相只在其上迁移） |
 | P3 | 收尾（`cdd-design` · `cdd-docs-review`）+ 前导段落转 BLOCK | 待交付：七份技能零前导段落，BLOCK 落地，`AGENTS.md` 与 `packages/kairos/README.md` 随同改口 | [Pending] | Pending | [p3](<docs/kairos/records/p3.md>) | depends-on P2（hard：P2 迁完三份编排型技能；P1 的段集与 BLOCK 臂经 P2 传递） |
 
 ## Boundary rules
@@ -96,3 +97,4 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-13 | **立项**：段集 v2（一个条件段 `## Disciplines`，四字段）+ 三条结构臂（标题闭集 · `Applies to` 完备由 `Do` 块的树域动词派生 · 同 family 等式）+ `Authority` 词表化；三相串行（契约与检查面 → 三份编排型 → 收尾与 BLOCK）；两项出册（`## Contract` 五槽 · `emit` 生成共享子句块）。 | [human] · perch-orchestrator（kairos:cdd-design 元层裁定 · 2026-12-13） |
+| v0.2 | 2026-12-13 | **回填（评审第 1 轮 in-band）**：审批门的停次登记为本程序的范围 —— 每个 slug 只停一次，其后 hop 由 `next:` 驱动；P2 的结论格与 Cross-cutting 同批记上，来源是该门自己 `D1` / `D8` 的裁定与散文里两句可能的读法。 | 编排者（cdd-spec-writer 回填） |

@@ -16,6 +16,8 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 ## File paths
 
+列类：`Artifact` · `Path` 两列均为 identity；本表无 measurement 列。
+
 | Artifact | Path |
 |---|---|
 | Charter | `charters/2026-12-13-skill-anatomy-v2-charter.md` |
@@ -26,11 +28,11 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 ### Goal
 
-**① 段集 v2。** `SKILL_ANATOMY` 增一个**条件段** `## Disciplines`（有派发面才要求）：每条纪律一个 `### ` 标题，四个字段 —— `Applies to`（它绑的节点）· `Rule`（授权对象或禁止项）· `Reason`（为什么）· `Authority`（引擎权威的词表 key）。自由前导段落作为一类被禁止：`# ` 标题行之后、首个 `## ` 之前出现自由散文即 BLOCK（标题行是唯一允许的先行文本）。
+**① 段集 v2。** `SKILL_ANATOMY` 增一个**公共段** `## Disciplines`（可为空：有派发面的技能必须被至少一条纪律覆盖，没有派发面的技能不被要求覆盖，但它自己的跨节点规则仍是一条纪律）：每条纪律一个 `### ` 标题，四个字段 —— `Applies to`（它绑的节点，不参与臂 (c) 的等式）· `Rule`（授权对象或禁止项）· `Reason`（为什么）· `Authority`（引擎权威的词表 key）；`Rule` · `Reason` · `Authority` 三者进同 family 等式。自由前导段落作为一类被禁止：`# ` 标题行之后、首个 `## ` 之前零非空文本，出现任何非空文本即 BLOCK —— 程序介绍归 front-matter `description`，那段自由散文面不再复活。
 
-**② 三条结构臂。** (`a`) 标题闭集：`### ` 级的纪律标题必须在 `SKILL_ANATOMY` 有 family 行，无行者红；(`b`) `Applies to` 完备：`Do` 块内含树域动词 token 的节点（派发面）必须被至少一条纪律点名；(`c`) 同 family 等式：凡带同一 family 纪律的技能，该纪律的字节必须相同 —— 分区由声明面派生，作者没有退出通道。
+**② 三条结构臂。** (`a`) 标题闭集：`### ` 级的纪律标题必须在 `SKILL_ANATOMY` 的 `disciplineFamilies` 行集（`### 标题 → family`）里有一行，无行者红；(`b`) `Applies to` 完备：`Do` 块中出现引擎调用形状 `cdd-engine@latest (implement|review|fix)` 的节点（派发面）必须被至少一条纪律点名；(`c`) 同 family 等式：凡带同一 family 纪律的技能，该纪律的 `Rule` + `Reason` + `Authority` 三个字段的字节必须相同 —— 分区由声明面派生，作者没有退出通道；`Applies to` 豁免该等式，它点名的是本技能自己的节点，正确性由臂 (b) 的覆盖判与节点存在判守住。
 
-**③ 引擎事实成为词表成员。** `Authority` 的值必须属于引擎声明的词表闭集；散文不复述引擎措辞，读者义务留下、引擎措辞删掉。可机制化的只有「这个值属于闭集」这一半，删哪一句是阅读面的判决。
+**③ 引擎事实成为词表成员。** `Authority` 的值必须属于引擎声明的词表闭集；散文不复述引擎措辞，读者义务留下、引擎措辞删掉。可机制化的只有「这个值属于闭集」这一半，删哪一句是阅读面的判决。闭集里没有「无权威」这一格，只有三类**类型化成员** —— 引擎词表 token · `failure-modes:self`（指本技能自己的 Failure Modes 表）· `human-gate`（指人的决定）；`cdd-close` 的 `Finish is the terminal gate` 取 `human-gate`，`Failure face` 取 `failure-modes:self`。成员表由 P1 的 spec 落在声明面，本文件只写它存在与它的三类。
 
 ### Non-goals
 
@@ -42,28 +44,32 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 ### Cross-cutting
 
-- **一段，不是两段。** 跨节点纪律与「invocation form · cost · read order」共用一个槽位：后者各写成一条 discipline，`Applies to` 指全部节点。一个散文面，一个可判的覆盖关系。
+- **一段，不是两段。** 跨节点纪律与「invocation form · cost · read order」共用一个槽位：后者各写成一条 discipline，`Applies to` 只点名本技能的节点，其正确性由臂 (b) 判。一个散文面，一个可判的覆盖关系。
 - **`Authority` 是 key，不是句子，也不是源码路径。** 技能里写引擎源码路径违 consumer purity（消费者装的是包，没有 monorepo 布局），且该形状已被探针钉在零命中；指向不可解析的家等于没有家。
-- **family 的成员表住声明面。** 分区由 `SKILL_ANATOMY` 派生；技能自填 `Family:`（尤其 `Family: none（…）`）是退出通道，不作为逃生阀。
+- **纪律 family 的成员表住声明面。** 纪律标题到 family 的成员表住 `SKILL_ANATOMY` 的 `disciplineFamilies` 键（`### 标题 → family`），分区由它派生；`SkillRosterRow.family` 仍是技能 digraph 的家族，两个概念不共用名字。技能自填 `Family:`（尤其 `Family: none（…）`）是退出通道，不作为逃生阀。
 - **分期迁移合法，永久豁免不合法。** 前导段落在迁移期仍合法，BLOCK 在最后一个相位落 —— 它有终点，所以不是通道。
 - **审批门在每个 slug 只停一次。** 一次批准授权的是引擎 `next:` 指名的那一轮（不是每一轮，也不是文档的终态）；首个 dispatch 之后，循环的每一次 hop 都由 `next:` 驱动，不再回头要批准。三份 `Approval gate` 今天同时写着 `before the first … dispatch` 与 `an approval buys one dispatch` —— 前者说停一次，后者可读成停每一次。P2 把这条并在它的 family 纪律里一次说清。
-- **能判的只有结构。** 三条臂判的都是关系（存在 · 覆盖 · 相等），不是句子含义；「这条纪律是否授权了引擎授予的那一轮」仍然只能由 `cdd-docs-review` 的阅读面判。
+- **能判的只有结构。** 两条臂判存在与相等（纪律标题在 `disciplineFamilies` 里存在 · 同 family 的三个字段字节相等），覆盖由引擎调用形状派生 —— 它派生自命令形状，不是关系判据；三者都不是句子含义。「这条纪律是否授权了引擎授予的那一轮」仍然只能由 `cdd-docs-review` 的阅读面判。
 - **每条规则留成对夹具**：违规必报 · 邻居沉默；零候选那一臂是生产者的义务，不是消费者的。
 - **版本级以方法论契约为准**：CDD 流程语义不变 ⇒ changeset 判 **minor**，即使消费面字节破坏。
 
 ## Issue inventory
 
+列类：`Phase` · `Issue (ref)` 为 identity，`Title summary` 为 narrative；本表无 measurement 列。
+
 | Phase | Issue (ref) | Title summary |
 |---|---|---|
 | P1 | #668 | 重新设计技能骨架：给跨节点纪律与引擎事实各一个类型化槽位，并消灭七份技能之间的同句漂移 |
 
-`#668` 是问题陈述与测量，不承担设计细节；它的两项建议已被本程序改判（`emit` 生成出册 · 六步迁移序收成三相），细节以本文件为准。
+`#668` 是问题陈述与测量，承担设计细节、不承担裁定权。它的五项建议已被本程序改判：`## Contract` 五槽出册（见 Non-goals）· 技能自填 `Family:` 出册（见 Cross-cutting）· `Authority` 由可解析的 `路径#符号` 改为词表 key（见 Goal ③）· `emit` 生成共享子句块出册（见 Non-goals）· 六步迁移序收成三相（见 Phase inventory）。细节以本文件为准。
 
 ## Phase inventory
 
+列类：`#` 为 identity，`Conclusion` 为 narrative，`Phase` · `Design spec` · `Implementation plan` · `Record` · `Dependency` 五列为 identity；本表无 measurement 列。
+
 | # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |
 |---|---|---|---|---|---|---|
-| P1 | 契约与检查面（`## Disciplines` 段 · 三条结构臂 · 两份试点） | 待交付：引擎的骨架契约多一个有类型的段与三条可判的臂，且两份试点先证明段集不误伤 —— `cdd-docs-fix` 保持零纪律段（它的规则全在节点局部，条件段对它不要求），`cdd-close` 的四条子句拆进 `Disciplines` | [Pending] | Pending | [p1](<docs/kairos/records/p1.md>) | ‖（无硬依赖 —— 本程序第一相） |
+| P1 | 契约与检查面（`## Disciplines` 段 · 三条结构臂 · 两份试点） | 待交付：引擎的骨架契约多一个有类型的段与三条可判的臂，且两份试点先证明段集不误伤 —— `cdd-docs-fix` 的验收是「一条 discipline、零派发面覆盖要求」（它没有派发面，不被要求覆盖，但它的跨节点规则仍落成一条纪律），`cdd-close` 的四条子句拆进 `Disciplines` | [Pending] | Pending | [p1](<docs/kairos/records/p1.md>) | ‖（无硬依赖 —— 本程序第一相） |
 | P2 | 三份编排型技能（`cdd-dev` · `cdd-plan` · `cdd-spec-writer`） | 待交付：全族前导段落的大头被拆进 `Disciplines`，其中属于引擎措辞的复述改成 `Authority` 词表 key，只留读者义务；并把三份 `Approval gate` 的**停次**一次说清（每个 slug 只停一次，其后 hop 由 `next:` 驱动） | [Pending] | Pending | [p2](<docs/kairos/records/p2.md>) | depends-on P1（hard：段集与臂由 P1 立，本相只在其上迁移） |
 | P3 | 收尾（`cdd-design` · `cdd-docs-review`）+ 前导段落转 BLOCK | 待交付：七份技能零前导段落，BLOCK 落地，`AGENTS.md` 与 `packages/kairos/README.md` 随同改口 | [Pending] | Pending | [p3](<docs/kairos/records/p3.md>) | depends-on P2（hard：P2 迁完三份编排型技能；P1 的段集与 BLOCK 臂经 P2 传递） |
 
@@ -83,7 +89,7 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 - **语言纪律**：内部 `docs/kairos/**` 中文；消费面 `packages/kairos/skills/**` 英文主源，无中文镜像。
 - **消费者形态**：安装的是包，没有 monorepo 布局 —— 所以技能里不出现引擎源码路径，也不出现引擎内部符号名。
 - **文档身份的判法**：`slug:` 是唯一身份；`doc-type` 是闭集成员；路径是派生面。
-- **段集的成员由一处声明**：`## Disciplines` 是**条件段**（有派发面才要求），加段不需要第二处登记 —— 段集、臂与 family 表同住 `SKILL_ANATOMY`。
+- **段集的成员由一处声明**：`## Disciplines` 是**公共段**（可为空；有派发面的技能必须被至少一条纪律覆盖，没有派发面的技能不被要求覆盖），加段不需要第二处登记 —— 段集、臂与纪律 family 表同住 `SKILL_ANATOMY`。
 
 ## Maintenance
 
@@ -94,7 +100,10 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 ## Change history
 
+列类：`Version` · `date` 为 identity，`summary` 为 narrative，`author` 为 identity；本表无 measurement 列。
+
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-13 | **立项**：段集 v2（一个条件段 `## Disciplines`，四字段）+ 三条结构臂（标题闭集 · `Applies to` 完备由 `Do` 块的树域动词派生 · 同 family 等式）+ `Authority` 词表化；三相串行（契约与检查面 → 三份编排型 → 收尾与 BLOCK）；两项出册（`## Contract` 五槽 · `emit` 生成共享子句块）。 | [human] · perch-orchestrator（kairos:cdd-design 元层裁定 · 2026-12-13） |
 | v0.2 | 2026-12-13 | **回填（评审第 1 轮 in-band）**：审批门的停次登记为本程序的范围 —— 每个 slug 只停一次，其后 hop 由 `next:` 驱动；P2 的结论格与 Cross-cutting 同批记上，来源是该门自己 `D1` / `D8` 的裁定与散文里两句可能的读法。 | 编排者（cdd-spec-writer 回填） |
+| v0.3 | 2026-12-13 | **修复（评审第 1 轮）**：同 family 等式收成 `Rule` + `Reason` + `Authority` 三个字段，`Applies to` 豁免、由臂 (b) 的覆盖与节点存在守住；`## Disciplines` 由条件段升为公共段（可为空），BLOCK 判据改为 `# ` 行后零非空文本、引言归 front-matter `description`；`Authority` 闭集不收裸 `none`，只收引擎词表 token · `failure-modes:self` · `human-gate` 三类类型化成员；派发面由树域动词收成引擎调用形状 `cdd-engine@latest (implement\|review\|fix)`；纪律 family 单独立键 `disciplineFamilies`，与 `SkillRosterRow.family` 分名；四张表各自声明列类且无 measurement 列；Issue inventory 的改判逐项列出五项。 | 编排者（cdd-docs-fix） |

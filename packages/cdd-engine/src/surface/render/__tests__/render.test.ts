@@ -30,7 +30,8 @@ import { Clock } from "../../../env/process/clock.ts";
 import type { ProvisionStep } from "../../../env/provision/init.ts";
 import type { LineRowRefusal } from "../../../run/advance/drift-station.ts";
 import type { UsageReason } from "../../../run/advance/frame.ts";
-import type { NextHop } from "../../../run/advance/next.ts";
+import type { NextHop, PipelineEntry } from "../../../run/advance/next.ts";
+import { NEXT_HOP_REASON, SOFT_CAP_SUGGESTION } from "../../../run/advance/next.ts";
 import type { WaveVerdict } from "../../../run/advance/wave.ts";
 import type { InFlightRecord } from "../../../run/dispatch/inflight.ts";
 import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.ts";
@@ -1174,6 +1175,143 @@ describe("the route face — one assembly point", () => {
     expect(board).not.toContain(tokens.judgement.failed);
     expect(board).not.toContain(progress.fixNote);
     expect(new GraphView(words).render(tree())).toBe(board);
+  });
+
+  /** One review hop over a plan — the step a `route` refusal demands when the plan face has
+   *  not been reviewed yet. Built from the declared shapes, never from a rendered string. */
+  const PLAN_REVIEW: NextHop = {
+    face: "plan",
+    target: { type: "plan", id: "docs/kairos/plans/p9.md" },
+    hop: "review",
+    to: null,
+    reason: NEXT_HOP_REASON.taskOpen,
+    route: { kind: "review" },
+  };
+
+  /** One review hop over a wave batch — the neighbour whose TARGET is what a mirror moves: one
+   *  verb, two targets, so a value read off the request instead of the hop would disagree. */
+  const WAVE_REVIEW: NextHop = {
+    face: "wave",
+    target: { type: "wave", id: "1", plan: rel("docs/kairos/plans/p9.md") },
+    hop: "review",
+    to: null,
+    reason: NEXT_HOP_REASON.taskOpen,
+    route: { kind: "review" },
+  };
+
+  /** The same review one face over — the branch line's own hop. */
+  const BRANCH_REVIEW: NextHop = {
+    face: "branch",
+    target: { type: "branch", id: "branch", plan: rel("docs/kairos/plans/p9.md") },
+    hop: "branch-review",
+    to: null,
+    reason: NEXT_HOP_REASON.taskOpen,
+    route: { kind: "review" },
+  };
+
+  /** One structural refusal of the given cells, as the gate assembles it. */
+  const refused = (over: Partial<PreFlightVerdict>): PreFlightVerdict => ({
+    ok: false,
+    order: [],
+    checked: [],
+    ...over,
+  });
+
+  it("appends the demanded step after the body, from the ONE value producer", () => {
+    const verdict = refused({ gate: "route", reason: "not-your-turn", next: PLAN_REVIEW });
+    // The body keeps the row's own sentence: the new row is a detail, never a second cause.
+    expect(route.refusalBody(verdict)).toBe(`route · ${words.refusalReason("not-your-turn")}`);
+    const value = route.nextValue(PLAN_REVIEW);
+    expect(value).toBe("review --type plan --plan docs/kairos/plans/p9.md");
+    // Exactly ONE row, indented like every other detail row, carrying that value verbatim.
+    expect(route.refusalDetails(verdict)).toEqual([`  ${words.capsuleLine("next")} ${value}`]);
+    // The record's conclusion cell is untouched: the new row never joins `details`.
+    expect(verdict.details).toBeUndefined();
+    expect(verdict.record).toBeUndefined();
+  });
+
+  it("prints nothing on the four faces whose route cell is null — no blank row, no degradation", () => {
+    // `route` is null on a closure, a face-to-face handoff, the soft-cap adjudication and a
+    // failure face: the row ADMITS the request there, so no `route` refusal exists on those
+    // faces. The seam supplies the refusal that stands beside them (another row refused) and
+    // a hop whose HOP axis is null, one per face, carrying the route that face would carry.
+    const entry: PipelineEntry = { kind: "ref", ref: "kairos:cdd-plan" };
+    const cells: readonly NextHop[] = [
+      {
+        face: null,
+        target: null,
+        hop: null,
+        to: null,
+        reason: NEXT_HOP_REASON.faceClosed,
+        route: { kind: "done" },
+      },
+      {
+        face: "phase-spec",
+        target: { type: "phase-spec", id: "docs/spec.md" },
+        hop: null,
+        to: entry,
+        reason: NEXT_HOP_REASON.closedLine,
+        route: { kind: "handoff", entry },
+      },
+      {
+        face: "wave",
+        target: { type: "wave", id: "1", plan: rel("docs/kairos/plans/p9.md") },
+        hop: null,
+        to: null,
+        reason: NEXT_HOP_REASON.softCap,
+        route: { kind: "soft-cap", message: SOFT_CAP_SUGGESTION },
+      },
+      {
+        face: null,
+        target: null,
+        hop: null,
+        to: null,
+        reason: NEXT_HOP_REASON.docClassBlocked,
+        route: null,
+      },
+    ];
+    const detail = "the document's headings moved";
+    for (const hop of cells) {
+      const verdict = refused({
+        gate: "doc-contract",
+        reason: "doc-contract",
+        details: [detail],
+        next: hop,
+      });
+      // A guard keyed on the hop's PRESENCE alone would print a row for every cell above:
+      // `nextValue` answers a value on all four.
+      expect(route.nextValue(hop)).not.toBeNull();
+      const rows = route.refusalDetails(verdict);
+      expect(rows).toEqual([`  ${detail}`]);
+      expect(rows.join("\n")).not.toContain("(none)");
+      expect(rows.every((row) => row.trim() !== "")).toBe(true);
+    }
+  });
+
+  it("still prints the hop it was judged against when only the TARGET moved — both mirrors", () => {
+    // The head names a wave review while the request was a branch review: refused, and the row
+    // prints the WAVE step. The mirror is one face over — a branch head against a wave request
+    // — and prints the branch step. In both, the printed value is the hop's, so a value taken
+    // from the request instead would swap the two.
+    const wave = refused({ gate: "route", reason: "not-your-turn", next: WAVE_REVIEW });
+    const branch = refused({ gate: "route", reason: "not-your-turn", next: BRANCH_REVIEW });
+    expect(route.refusalBody(wave)).toBe(`route · ${words.refusalReason("not-your-turn")}`);
+    expect(route.refusalBody(branch)).toBe(`route · ${words.refusalReason("not-your-turn")}`);
+    expect(route.refusalDetails(wave)).toEqual([
+      `  ${words.capsuleLine("next")} ${route.nextValue(WAVE_REVIEW)}`,
+    ]);
+    expect(route.refusalDetails(branch)).toEqual([
+      `  ${words.capsuleLine("next")} ${route.nextValue(BRANCH_REVIEW)}`,
+    ]);
+    expect(route.nextValue(WAVE_REVIEW)).not.toBe(route.nextValue(BRANCH_REVIEW));
+  });
+
+  it("leaves the other structural rows' bytes exactly as they were — the scope neighbour", () => {
+    // The dirty-tree row is the neighbour A9 names: it carries a hop all the same (the verdict
+    // is the seam's), and the render face must still print its body and its details alone.
+    const verdict = refused({ gate: "tree-clean", reason: "dirty-tree", next: PLAN_REVIEW });
+    expect(route.refusalBody(verdict)).toBe(`tree-clean · ${words.refusalReason("dirty-tree")}`);
+    expect(route.refusalDetails(verdict)).toEqual([]);
   });
 });
 

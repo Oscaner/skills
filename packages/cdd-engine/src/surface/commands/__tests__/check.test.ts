@@ -50,6 +50,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import { NEXT_HOP_REASON, type NextHop } from "../../../run/advance/next.ts";
 import type { DocJudgment, PreFlightContext } from "../../../run/gate/preflight.ts";
 import { PreFlight } from "../../../run/gate/preflight.ts";
 import { Refusal } from "../../../run/gate/refusal.ts";
@@ -780,6 +781,18 @@ interface JudgedFixture {
   readonly files: Readonly<Record<string, string>>;
 }
 
+/** The hop a read-command fixture hands the gate: ONE token of the reason table and every
+ *  cell a render reads left empty. A placeholder for a required cell — a read command judges
+ *  no dispatch, so it names no step. */
+const NO_HOP: NextHop = {
+  face: null,
+  target: null,
+  hop: null,
+  to: null,
+  reason: NEXT_HOP_REASON.faceClosed,
+  route: null,
+};
+
 /** One dispatch's gate inputs over a fixture — the cells a read command can answer, plus the
  *  face the fixture's own type judges. The plan's graph and layers ride the advance face's own
  *  assembly (`judgeInputOf` over the plan text and its graph). */
@@ -798,6 +811,7 @@ const contextOf = (fixture: JudgedFixture): PreFlightContext => {
     doc: judgeInputOf(fixture.type, fixture.path as RepoPath, text, graph),
     frozen: [],
     route: null,
+    nextHop: NO_HOP,
     rows: [],
   };
 };

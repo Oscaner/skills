@@ -55,6 +55,7 @@ import { HOST_IDS } from "../../../env/process/host.ts";
 import { Lock } from "../../../env/process/lock.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { NEXT_HOP_REASON, type NextHop } from "../../advance/next.ts";
 import { PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { ArtifactIdentity, WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
@@ -103,6 +104,18 @@ const SLUG = "p9";
 
 /** The wave line every case records under. */
 const LINE = "tasks-1";
+
+/** The hop this file's gate literal hands the gate: ONE token of the reason table and every
+ *  cell a render reads left empty. A placeholder for a required cell, never an assembly —
+ *  these cases judge the in-flight row, where the boundary carries no head and prints nothing. */
+const NO_HOP: NextHop = {
+  face: null,
+  target: null,
+  hop: null,
+  to: null,
+  reason: NEXT_HOP_REASON.faceClosed,
+  route: null,
+};
 
 /** The temp repositories this file made, removed after every case. */
 const created: string[] = [];
@@ -1540,6 +1553,7 @@ describe("the refusal books no round", () => {
       // The route head names no step here: this case judges the `in-flight` row, and the
       // dispatch boundary stands down on a context that carries no head.
       route: null,
+      nextHop: NO_HOP,
       rows: null,
     });
     expect(verdict.ok).toBe(false);

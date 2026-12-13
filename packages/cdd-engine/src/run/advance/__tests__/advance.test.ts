@@ -97,6 +97,8 @@ import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
 import {
   DISPATCH_REASON,
+  NEXT_HOP_REASON,
+  type NextHop,
   NextRoutes,
   PIPELINE_NEXT,
   REVIEW_CYCLE_CAP,
@@ -126,6 +128,20 @@ const CHARTER_REL = "docs/kairos/charters/2026-01-01-p9.md" as RepoPath;
 /** The ending's ONE sentence, as the fixture's end-note read answers it (see the `reads`
  *  literal): the record's hard messages and the capsule's `reason:` cell both print it. */
 const END_NOTE = "the round left no output in its log tail";
+
+/** The hop this file's read double hands the gate: ONE token of the reason table and every
+ *  cell a render reads left empty. It is a PLACEHOLDER for a required cell, not an assembly —
+ *  this file judges the line leg, so its double dictates no head and no step (see the
+ *  `preflight` literal below). The route row's own arms read the real assembly
+ *  (`run/advance/__tests__/reads.test.ts`) or build their own hop (`run/gate/__tests__`). */
+const NO_HOP: NextHop = {
+  face: null,
+  target: null,
+  hop: null,
+  to: null,
+  reason: NEXT_HOP_REASON.faceClosed,
+  route: null,
+};
 
 /** The temp repos this file made. */
 const created: string[] = [];
@@ -523,7 +539,9 @@ const fixture = (
       // The route head's step is left unassembled in this double: the `route` row's own arms
       // live in `run/gate/__tests__/gate.test.ts`, and a double that dictated a head would
       // replace THIS suite's subject (the line leg's refusals) with the dispatch boundary's.
+      // The hop rides as the same empty value for the same reason.
       route: null,
+      nextHop: NO_HOP,
       rows: null,
     }),
     dispatchFrame: (facts) => ({

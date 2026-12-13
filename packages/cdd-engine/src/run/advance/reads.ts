@@ -472,12 +472,18 @@ export class AdvanceReads implements LifecycleReads {
   // -------------------------------------------------------------------------
 
   /** The gate context of one dispatch: the station rows, the plan/ledger bundle, the judged
-   *  document, the frozen task blocks, the route head's step and the tree's occupancy. */
+   *  document, the frozen task blocks, the route head's step, the hop that step was read off
+   *  and the tree's occupancy. The hop is carried as a VALUE: the bytes a `route` refusal
+   *  prints are the surface's, never this segment's. */
   preflight(frame: FrameFacts, holding: InFlightState): PreFlightContext {
     this.#frame = frame;
     const artifact = this.#artifactOf(frame);
     const frozen = this.#frozenOf(frame);
     const values = this.#valuesOf(frame, this.#briefName(frame), artifact, frozen);
+    // ONE read of the hop, handed to both cells that report it: the pair of words the
+    // boundary compares and the hop a `route` refusal prints. A second `hopOf` here is how
+    // the enforced step and the printed one start disagreeing.
+    const hop = this.hopOf(frame);
     return {
       type: frame.type,
       slug: frame.slug,
@@ -490,7 +496,8 @@ export class AdvanceReads implements LifecycleReads {
       planLedger: this.#planLedgerOf(frame),
       doc: this.#docOf(frame),
       frozen,
-      route: AdvanceReads.#routeHeadOf(this.hopOf(frame)),
+      route: AdvanceReads.#routeHeadOf(hop),
+      nextHop: hop,
       rows: this.#stationsOf(frame, values, artifact),
     };
   }

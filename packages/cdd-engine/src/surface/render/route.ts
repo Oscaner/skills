@@ -316,7 +316,14 @@ export class RouteRenderer {
 
   /** The refusal's detail rows, already indented as the channel prints them. The wave gate's
    *  `split` cause is the ONE cause that carries the wave board (the three sections
-   *  `graph.ts` lays out); every other cause prints the details the verdict carries. */
+   *  `graph.ts` lays out); every other cause prints the details the verdict carries. A `route`
+   *  refusal appends ONE further row — the step the refusal demands — after every row above.
+   *  Two conditions pin two different facts: the ROW fixes the scope (no other row's recovery
+   *  sentence names a step), and the presence of the carried hop is the gate's own decision
+   *  (`#refuse` fills it for this row alone), not a property of the hop's shape. The value is
+   *  `nextValue`'s — this row is a third caller of the ONE producer, never a second spelling;
+   *  and it is not added to `PreFlightVerdict#details`, whose first member is the REFUSAL
+   *  RECORD's conclusion (the board's standing-refusal row prints that cell). */
   refusalDetails(verdict: RefusalVerdict, tree: GraphTree | null = null): readonly string[] {
     if (RouteRenderer.isLine(verdict)) {
       return !("leg" in verdict) && verdict.reason === "split" && tree !== null
@@ -332,7 +339,23 @@ export class RouteRenderer {
     // here would move a byte the words plane owns.
     const station = RouteRenderer.#stationDetailOf(verdict);
     const carried = (verdict.details ?? []).map((detail) => `  ${detail}`);
-    return station === null ? carried : [...station.slice(1), ...carried];
+    const rows = station === null ? carried : [...station.slice(1), ...carried];
+    const hop = RouteRenderer.#hopCarried(verdict.next);
+    const next = hop === null ? null : this.nextValue(hop);
+    if (verdict.gate === "route" && next !== null) {
+      return [...rows, `  ${this.#words.capsuleLine("next")} ${next}`];
+    }
+    return rows;
+  }
+
+  /** The hop one `route` refusal carries, read back into this face's own type. The gate
+   *  segment TRANSPORTS the cell without naming a single one of its cells — its boundary test
+   *  forbids reaching `run/advance`, and that ban covers type-only imports — so the narrowing
+   *  happens here, once, at the only place the value is ever read. The claim is safe by
+   *  construction rather than by the `as`: `run/advance/reads.ts#AdvanceReads.preflight` is the
+   *  cell's ONE producer and fills it with the frame's own hop, and no other writer exists. */
+  static #hopCarried(cell: unknown): NextHop | null {
+    return cell === undefined || cell === null ? null : (cell as NextHop);
   }
 
   /** Whether one verdict is a LINE-leg refusal — the wave gate's (its `open` cell), the drift

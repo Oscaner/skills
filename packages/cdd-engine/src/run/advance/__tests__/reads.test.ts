@@ -46,6 +46,7 @@ import { PluginRoster } from "../../../env/provision/plugins.ts";
 import { GitClient, type RevisionFile } from "../../../env/vcs/git.ts";
 import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
+import { RouteRenderer } from "../../../surface/render/route.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { Child, type DispatchFrame } from "../../dispatch/child.ts";
@@ -62,6 +63,7 @@ import type { FrameFacts, FrameRequest } from "../frame.ts";
 import { Lifecycle } from "../lifecycle.ts";
 import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
+import type { NextHop } from "../next.ts";
 import { Pipeline } from "../pipeline.ts";
 import { AdvanceReads, CarrierReads, type PromptBandReads } from "../reads.ts";
 import { WaveGate } from "../wave.ts";
@@ -282,6 +284,10 @@ const wire = (
   host: string | (() => string) = "claude",
   gitOf: (repo: string) => GitClient = (repo) => new GitClient(repo),
   refKeys: () => readonly string[] = () => REF_KEYS,
+  // Which document lines the fixture records a REVIEW round on. The default walks past both
+  // document faces, which is what a wave dispatch needs; a case that judges the head of an
+  // unreviewed face records fewer, so the frontier stands exactly there.
+  reviewed: readonly ("phase-spec" | "plan")[] = ["phase-spec", "plan"],
 ): Wired => {
   const repo = fixtureRepo();
   const env = new Env({ baseName: "base.json", cwd: repo });
@@ -365,11 +371,11 @@ const wire = (
     }),
   });
   // THE TREE THIS STEP RUNS ON. A wave implement dispatch is dispatched only where the route
-  // head NAMES it, and the head is the pipeline's own read: the two document faces have
-  // reviewed the bytes they hold, so the frontier has walked past them and stands at the wave's
-  // implement round. A fixture that booked no round would be refused at the dispatch boundary
-  // (`route · not-your-turn`) before any of this file's subjects was reached.
-  for (const line of ["phase-spec", "plan"] as const) {
+  // head NAMES it, and the head is the pipeline's own read: by default the two document faces
+  // have reviewed the bytes they hold, so the frontier has walked past them and stands at the
+  // wave's implement round. A fixture that booked no round would be refused at the dispatch
+  // boundary (`route · not-your-turn`) — which is precisely the case `reviewed` is narrowed for.
+  for (const line of reviewed) {
     const rel = line === "plan" ? PLAN_REL : SPEC_REL;
     ledger.recordRound(line, { op: "review", cycle: 1 });
     ledger.recordDocReview(line, rel, docBodyOf(readFileSync(path.join(repo, rel), "utf8")));
@@ -1394,6 +1400,42 @@ describe("the route head's step", () => {
     const mirrored = await wired.gate.vet({ ...context, op: "implement" });
     expect(mirrored.ok).toBe(false);
     expect(mirrored.reason).toBe("not-your-turn");
+  }, 120_000);
+
+  it("prints the step its own refusal demands — the assembly, the judgment, the row", async () => {
+    // The plan face has NOT been reviewed, so the frontier head names the plan's review while
+    // the frame asks for the wave's implement round. ONE assembly hands the context over, the
+    // real boundary refuses it, and the surface renders that same verdict — so this case IS
+    // the acceptance sentence: the refusal and the step it demands in one output.
+    const wired = wire(new PromptBandsRenderer(), "claude", undefined, undefined, ["phase-spec"]);
+    const context = wired.reads.preflight(wired.frame, { kind: "absent", locked: false });
+    // The gate carries the hop OPAQUELY — its segment may not name the advance segment's types,
+    // type imports included — so this arm reads the cell back into the shape the assembly really
+    // put there. A test sits outside that boundary and names it.
+    const hop = context.nextHop as NextHop;
+    // The head and the hop are ONE read: the head's verb is the hop's own step and its type is
+    // the hop's target type — the pair the row compares and the value the row prints.
+    expect(context.route).toEqual({ op: "review", type: "plan" });
+    expect(hop.hop).toBe("review");
+    expect(hop.target?.type).toBe("plan");
+    const verdict = await wired.gate.vet(context);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.gate).toBe("route");
+    expect(verdict.next).toBe(hop);
+    // The refusal's conclusion cell is the reason word — the new row never joins `details`,
+    // whose first member the standing record and the board's `refused:` row print.
+    expect(verdict.details).toBeUndefined();
+    const renderer = new RouteRenderer(new Words({ clock: wired.env.process.clock }));
+    const words = new Words({ clock: wired.env.process.clock });
+    // The body keeps the row's own sentence, byte for byte.
+    expect(renderer.refusalBody(verdict)).toBe(
+      `${words.refusalRow("route")} · ${words.refusalReason("not-your-turn")}`,
+    );
+    // …and the row below it is the demanded step, the SAME value this hop renders on its own
+    // (never a second spelling of it), one line, indented like every other detail row.
+    const value = renderer.nextValue(hop) ?? "";
+    expect(value).not.toBe("");
+    expect(renderer.refusalDetails(verdict)).toEqual([`  ${words.capsuleLine("next")} ${value}`]);
   }, 120_000);
 });
 

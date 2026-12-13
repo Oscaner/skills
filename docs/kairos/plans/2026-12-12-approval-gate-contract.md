@@ -11,14 +11,14 @@ base: develop
 - **散文不键入被派发那一轮的命令。** 三份 `Approval gate` 段落只能点 `cdd board` 与它印出的 `next:` 值；被派发那一轮的命令字面量一律不写（规格 D2(c)，那是这条禁令的唯一声明处）。
 - **一个产出点。** 那个 `next:` 值只由 `packages/cdd-engine/src/surface/render/route.ts#RouteRenderer#nextValue` 产出；`run/` 侧只携带 hop，不拼字节（规格 D3）。
 - **范围只到 `route`。** 那一行 detail 挂在 `gate === "route"` 的拒绝上；其余结构腿与五个 station 的拒绝零新字节（规格 D3 的范围句 · A9）。
-- **判据不动。** `route` 行仍只比 `{op, type}` 一对词；四处字节本期零变化：board 的 `next:` / `reason:` 两行、`route` 拒绝的正文句、`lineRefusalText` 的内联形、以及拒绝记录的 `detail` 格与 board 的 `refusal:` 行（规格 D7 · D4 的字节面）。
+- **判据不动。** `route` 行仍只比 `{op, type}` 一对词；四处字节本期零变化：board 的 `next:` / `reason:` 两行、`route` 拒绝的正文句、`lineRefusalText` 的内联形、以及拒绝记录的 `detail` 格与 board 的 `refused:` 行（规格 D7 · D4 的字节面）。
 - **散文面是两处。** 三份 `Approval gate` 段落，以及 `packages/kairos/skills/cdd-dev/SKILL.md` 的 Output contract 里那一句把两个 `next:` 面分开的话（规格 D6：D3 证伪了它的前提，故本期收它）。
 - **消费面纯度。** 五份 `SKILL.md` 的改动只点读者能敲的命令与可观察结果，零引擎内部名（不改它们在 `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` 下的标题结构）。
 
 ### Task 1: 引擎面 —— hop 从读取面走到 `route` 拒绝行
 
 #### Objective
-把「`route` 拒绝时它要求的是哪一轮」做成一条只有一个产出点的行：读取面的同一次装配把那个 hop 交给 gate（与 `route` 格取同一个值），gate 的同一个拒绝装配点在**只有 `route` 行拒绝时**把它带上 verdict，surface 的唯一渲染点把它拼成一行 detail（**经 `refusalDetails` 从 verdict 携带的 hop 追加，不经 `#details`** —— 那个数组的首条同时喂拒绝记录的 `detail` 格与 board 的 `refusal:` 行）。其余结构腿与五个 station 的拒绝字节不变。
+把「`route` 拒绝时它要求的是哪一轮」做成一条只有一个产出点的行：读取面的同一次装配把那个 hop 交给 gate（与 `route` 格取同一个值），gate 的同一个拒绝装配点在**只有 `route` 行拒绝时**把它带上 verdict，surface 的唯一渲染点把它拼成一行 detail（**经 `refusalDetails` 从 verdict 携带的 hop 追加，不经 `#details`** —— 那个数组的首条同时喂拒绝记录的 `detail` 格与 board 的 `refused:` 行）。其余结构腿与五个 station 的拒绝字节不变。
 
 #### Files
 - Modify: packages/cdd-engine/src/run/advance/reads.ts
@@ -26,6 +26,7 @@ base: develop
 - Modify: packages/cdd-engine/src/surface/render/route.ts
 - Test: packages/cdd-engine/src/run/advance/__tests__/reads.test.ts
 - Test: packages/cdd-engine/src/run/gate/__tests__/gate.test.ts
+- Test: packages/cdd-engine/src/surface/commands/__tests__/check.test.ts
 - Test: packages/cdd-engine/src/surface/render/__tests__/render.test.ts
 
 #### Consumes
@@ -35,6 +36,7 @@ base: develop
   - D4 —— 结构面走 detail row，任务腿内联形不动
   - D7 —— 判据仍只比 `{op, type}`，board 字节不变
   - A1（装配 seam）· A2 · A3 · A4 · A5 · A9
+  - 验收前言 · 两个 seam 与「散文面不是 seam」—— 装配 seam 由 A1 承载（经 `AdvanceReads#preflight` 交出携带 hop 的 context），渲染 seam 由 `render.test.ts` 承载；散文面没有 seam，只有 B1 的读回
 - **树上符号**（只读）：`packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#preflight`（`route` 格与 hop 的唯一装配点）· `packages/cdd-engine/src/run/gate/preflight.ts#PreFlight#vet` 与其 `#refuse`（拒绝的同一装配点）· `packages/cdd-engine/src/run/gate/preflight.ts#RouteHead`（保持一对词）· `packages/cdd-engine/src/surface/render/route.ts#RouteRenderer#nextValue` 与 `#refusalDetails` · `packages/cdd-engine/src/run/advance/next.ts#NextHop`
 - **前序交付**：无（本计划的第一波）
 
@@ -44,15 +46,16 @@ base: develop
 #### Steps
 - `reads.ts`：`preflight()` 里对 `hopOf(frame)` 只取一次，同一结果同时喂 `route` 格与新增的 `nextHop` 格（两格同源，不由第二次 `hopOf` 产出） — checkable: `rg -n 'nextHop' packages/cdd-engine/src/run/advance/reads.ts` 命中一处赋值；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0
 - `preflight.ts`：`PreFlightContext` 加 `readonly nextHop: NextHop | null`，注释写明它 `null` 的四格（终态 · handoff · soft-cap 裁决 · route 为 null 的失败面，即 A3 的那一格） — checkable: `rg -c 'readonly nextHop' packages/cdd-engine/src/run/gate/preflight.ts` 为 1；tsc 退出 0
+- `surface/commands/__tests__/check.test.ts`：`contextOf` 的 `PreFlightContext` 字面量补新格，值取该 fixture 帧的 hop、无 hop 时为 `null`。它与 `run/gate/__tests__/gate.test.ts#contextOf` 是同一个 context 的两个字面量 —— 两处都补，才说明它是唯一装配面；新格保持必填，故漏装配在 `tsc` 上红，而不是在运行期静默 — checkable: `rg -c 'nextHop' packages/cdd-engine/src/surface/commands/__tests__/check.test.ts` 为 1；`pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0
 - `preflight.ts`：`PreFlightVerdict` 加 `readonly next?: NextHop | null`，并在 `#refuse` 里只对 `spec.gate === "route"` 填 `next: ctx.nextHop` —— 范围由一个装配点决定，渲染面不判行名 — checkable: `rg -n 'next:' packages/cdd-engine/src/run/gate/preflight.ts` 在 `#refuse` 体内命中一处且带 `gate === "route"` 的条件；tsc 退出 0
-- `route.ts`：`refusalDetails` 在 `verdict.next` 非 `undefined` 且 `nextValue(verdict.next)` 非 `null` 时，把那一行追加到既有 detail rows 之后（前缀取词表里 `next:` 行标签，与 capsule 同一标签；缩进随既有 detail rows）；**新行不写进 `PreFlightVerdict#details`** —— 那一格的首条仍是原因词，`#detailOf` 的输入与 board 的 `refusal:` 行都不动 — checkable: `rg -n 'nextValue' packages/cdd-engine/src/surface/render/route.ts` 在 `refusalDetails` 体内命中；`rg -n 'details' packages/cdd-engine/src/run/gate/preflight.ts` 在 `#refuse` 体内不带 `next`；`pnpm -C packages/cdd-engine exec vitest run src/surface/render` 退出 0
-- 臂：`reads.test.ts` 加 A1 的装配格（经 `AdvanceReads#preflight(frame, holding)` 构造 context，断言 `nextHop` 与 `route` 同源：同一帧下 `route` 非 `null` 时 `nextHop` 是那个 hop）；`gate.test.ts` 加两格（`route` 行拒绝时 verdict 带 `next`；`tree-clean` 行拒绝时 `next` 为 `undefined` —— A9 的装配侧）；`render.test.ts` 加五格字节臂（A1 违规 · A2 同轮放行零新字节 · A3 route 为 `null` 不印 · A4 wave/branch 两个 mirror 仍拒且印 wave 那一句 · A9 非 `route` 拒绝零新字节） — checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/advance/__tests__/reads.test.ts src/run/gate/__tests__/gate.test.ts src/surface/render/__tests__/render.test.ts` 退出 0
+- `route.ts`：`refusalDetails` 在 `verdict.next !== undefined` 时把那一行追加到既有 detail rows 之后（前缀取词表里 `next:` 行标签，与 capsule 同一标签；缩进随既有 detail rows），字节由 `nextValue(verdict.next)` 产出 —— 它为 `null` 时（装配交出的 `nextHop` 为 `null`）那一行不追加。**guard 不写第二条谓词，因为退化格不可达**：`#refuse` 只在 `spec.gate === "route"` 时填 `next`（其余四行与五个 station 上它是 `undefined`，A9 的另一侧），而 `route` 行只在 `RouteHead` 非 `null` 时拒绝 —— 那要求 hop 与 target 都非 `null`，故被填的 hop 一定指名一个可派发的步骤，`nextValue` 的退化词（`done` · `blocked <docType>` · soft-cap 的 message）在这条行上到不了；给一个不可达状态补谓词，会被下一位读者当成「存在退化格」的证据。**新行不写进 `PreFlightVerdict#details`** —— 那一格的首条仍是原因词，`#detailOf` 的输入与 board 的 `refused:` 行都不动 — checkable: `rg -n 'nextValue' packages/cdd-engine/src/surface/render/route.ts` 在 `refusalDetails` 体内命中；`rg -n 'details' packages/cdd-engine/src/run/gate/preflight.ts` 在 `#refuse` 体内不带 `next`；`pnpm -C packages/cdd-engine exec vitest run src/surface/render` 退出 0
+- 臂：`reads.test.ts` 加 A1 的装配格（经 `AdvanceReads#preflight(frame, holding)` 构造 context，断言 `nextHop` 与 `route` 同源：同一帧下 `route` 非 `null` 时 `nextHop` 是那个 hop）；`gate.test.ts` 加两格（`route` 行拒绝时 verdict 带 `next`；`tree-clean` 行拒绝时 `next` 为 `undefined` —— A9 的装配侧）；`render.test.ts` 加五格字节臂（A1 违规 · A2 同轮放行零新字节 · A3 四格各一格：`route` 格为 `null` 时 `route` 行不拒绝，故 `refusalDetails` 零追加 —— 无空行、无 `(none)` 退化值，`next` 未填与 `nextHop: null` 两种落法都不印 · A4 wave/branch 两个 mirror 仍拒且印 wave 那一句 · A9 非 `route` 拒绝零新字节） — checkable: `pnpm -C packages/cdd-engine exec vitest run src/run/advance/__tests__/reads.test.ts src/run/gate/__tests__/gate.test.ts src/surface/render/__tests__/render.test.ts` 退出 0
 
 #### Acceptance
 - `pnpm exec tsc --noEmit -p packages/cdd-engine` 退出 0；`pnpm -C packages/cdd-engine exec vitest run` 退出 0（规格 A6）。
 - A1：一次 `review --type plan` 的 head 配一次 `implement --tasks 1` 的请求，`refusalBody` 之后恰一行 `  next: <那个 hop 的 nextValue>`，且该行与同一个 hop 单独经 `nextValue` 的取值逐字节相等；正文 `not-your-turn` 那一句零变化。
 - A2 · A3 · A4 · A9 各自的格见 `gate.test.ts` / `render.test.ts` 的新臂；A5（board 字节不变）由既有 board 臂全绿承担。
-- 第四处冻结字节：一条 standing 的 `route` 拒绝写进记录后，它的 `detail` 格仍是原因词（board 的 `refusal:` 行逐字不变）—— 臂断言加在 `gate.test.ts` 一侧（verdict 的 `details` 不被新行污染），并把 `pnpm -C packages/cdd-engine exec vitest run src/surface/__tests__` 的既有 board 臂当作字节读数。
+- 第四处冻结字节：一条 standing 的 `route` 拒绝写进记录后，它的 `detail` 格仍是原因词（board 的 `refused:` 行逐字不变）—— 臂断言加在 `gate.test.ts` 一侧（verdict 的 `details` 不被新行污染），字节读数取真正渲染 `refused:` 行的两个机主：`render.test.ts` 的 `prints one refusal row per state, and none for an absent record` 与 `gate.test.ts` 的 `keeps the refused tail and the routed reason in their own word domains` —— `pnpm -C packages/cdd-engine exec vitest run src/surface/render/__tests__/render.test.ts src/run/gate/__tests__/gate.test.ts` 退出 0（`src/surface/__tests__/` 只有 `blocked-gates.test.ts`，读的是 `CDD_BLOCKED` 行集合的等式，不渲染 board）。
 - D4 的两侧：任务腿 `lineRefusalText` 的内联形零变化 —— 它落在本任务改的同一个文件里，所以这一条不由路径 diff 判，由 `render.test.ts` 里既有的 `lineRefusalText` 臂全绿承担；结构腿走的是新增的 detail row，不改任何既有行。
 - 范围可由一处断言：`rg -c 'gate === "route"' packages/cdd-engine/src/run/gate/preflight.ts` 为 1 —— 范围词只在装配点出现一次。
 
@@ -79,6 +82,7 @@ none
   - D6 —— 散文面是两处：三份 gate 段落与 `cdd-dev` Output contract 那一句
   - D8 —— 触发面不变
   - B1 —— 两处散文的读回判据
+  - Constraints · 消费面纯度 —— 三份 gate 段落与 `cdd-dev` 的 Output contract 那一句只点读者能敲的命令与可观察结果，零引擎内部名
 - **树上符号**（只读）：`packages/cdd-engine/src/env/process/host.ts#DISPATCH`（哪两个 skill 由引擎派发 —— 读它定名单，不把它写进散文）· `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY`（五份文件的标题结构必须不变）
 - **前序交付**：无
 
@@ -88,14 +92,14 @@ none
 #### Steps
 - `cdd-dev`：删掉 `that approved it`，改说这套东西是**作者的**批准、批准的是 `cdd board --plan <path>` 印成 `next:` 的那一轮，并写明 author-side 自查不是 dispatch 的许可来源；`before the first implement / review / fix dispatch of a slug` 的触发句保留 — checkable: `rg 'that approved it' packages/kairos/skills/cdd-dev/SKILL.md` 无输出且退出 1；`rg -n 'next:' packages/kairos/skills/cdd-dev/SKILL.md` 命中该段
 - `cdd-plan` 与 `cdd-spec-writer`：同一句形改到 D2 的三段（只差被写文档的名词），resume 由 `cdd board --spec` / `--plan` 印出的 `next:` 值提名，不键入那一轮的命令 — checkable: `rg -c 'dispatch only after an explicit approval' packages/kairos/skills/cdd-plan/SKILL.md packages/kairos/skills/cdd-spec-writer/SKILL.md` 各 1；`rg -n 'the self-check conclusion that approved it' packages/kairos/skills` 无输出且退出 1
-- 三份 gate 段落都补「空值不是许可」的落法（`next:` 落在终态 · handoff · soft-cap 裁决时没有要授权的轮次） — checkable: `rg -c 'no round to authorise' packages/kairos/skills/cdd-dev/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md packages/kairos/skills/cdd-spec-writer/SKILL.md` 各 1
+- 三份 gate 段落都补「空值不是许可」的落法 —— 散文只写条件：`next:` 行不指名一个可派发的轮次时，没有要授权的轮次，那句话不得把批准说成授权一次 dispatch；可观察词只取读者在 board 的 `next:` 行上看得见的那些。四格的枚举留在规格 `A3`，不复制进 `SKILL.md`；本句是给实现者的口径，不是要抄进散文的枚举 —— `handoff` · `soft-cap` 这类引擎内部格名不进散文 — checkable: `rg -c 'no round to authorise' packages/kairos/skills/cdd-dev/SKILL.md packages/kairos/skills/cdd-plan/SKILL.md packages/kairos/skills/cdd-spec-writer/SKILL.md` 各 1；散文侧的字面读数由 T2 Acceptance 的 B1 读回承担（`handoff` · `soft-cap` 在这三份文件里已有别的、合法的出现，故不设零命中 grep）
 - `cdd-dev` 的 Output contract：把那句「refusal face 的 `next:` 是单行 stderr 里的后缀」改成两面各自的行形 —— 任务腿的 `next:` 是单行里的内联后缀（` — <cause> · next: <值>`），`route` 拒绝的 `next:` 是缩进两空格的 detail 行；紧随其后那句（扫行首 `next:` 问的是 capsule 的问题）原样保留 — checkable: `rg -n 'suffix inside a single stderr line' packages/kairos/skills/cdd-dev/SKILL.md` 无输出且退出 1；`rg -c 'detail row' packages/kairos/skills/cdd-dev/SKILL.md` 为 1
 - 两份 round skill 的 front-matter 加 `user-invocable: false`，标题结构一格不动 — checkable: `rg -c '^user-invocable: false$' packages/kairos/skills/cdd-docs-review/SKILL.md packages/kairos/skills/cdd-docs-fix/SKILL.md` 各 1
 
 #### Acceptance
 - `pnpm -C packages/kairos exec vitest run` 退出 0（规格 A7：front-matter 仍过真 YAML 解析，标题注册表与节点语法不变）。
 - 消费面纯度：`rg -n 'RouteHead|refusalDetails|PreFlightContext|advance/reads|AdvanceOutcome' packages/kairos/skills` 无输出且退出 1。
-- B1 读回：两处散文逐句读 —— 三份 gate 段落按规格 D2 的 (a)(b)(c) 与那条空值句；`cdd-dev` 的 Output contract 那一句按「两个面各自的行形」读。逐条结论连同不适用项一并进 T4 的记录。
+- B1 读回：两处散文逐句读 —— 三份 gate 段落按规格 D2 的 (a)(b)(c) 与那条空值句；空值句另按「只点读者在 board 的 `next:` 行上看得见的词」读，用引擎内部格名点名 `next:` 的落点（`handoff` · `soft-cap` 一类，这三份文件里另有合法的出现，故 grep 不判）即算违反；`cdd-dev` 的 Output contract 那一句按「两个面各自的行形」读。逐条结论连同不适用项一并进 T4 的记录。
 - D8 的读数：三份文件里 `before the first … dispatch` 的触发句仍在原处，未被改写。
 
 #### DependsOn
@@ -138,6 +142,7 @@ none
 
 #### Consumes
 - **规格锚**：全部裁定（D1–D9）与验收（A1–A9 · B1）是这份记录的判据来源
+- **规格锚**：Constraints · 零模块级裸函数 —— `pnpm run check:no-bare-functions`（`validate` 的一环），本期新增行为落在既有 `RouteRenderer` 的成员上
 - **前序交付**：T1 的引擎面与臂读数、T2 的散文面与 B1 读回、T3 的两条 changeset
 
 #### Produces
@@ -160,4 +165,5 @@ none
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-12 | 计划落 v0.1：四任务三波 —— T1 引擎面（hop 从读取面走到 `route` 拒绝行，一次装配、一处产出、范围由装配点定）· T2 消费面（三份 gate 段落按规格 D2 改写 + 两份 front-matter）；T3 changeset（两包 minor）挂在 T1 与 T2 之后；T4 记录与 `validate` 收口。`backfill-design` 阶段先回填了规格 D3 的范围句（那一行只属 `route` 行），plan 与 spec 同批一致 | [human] · pi · group/perch-orchestrator |
-| v0.2 | 2026-12-12 | **设计回填的同步（规格 v0.5 的 F1 · F3）**：散文面从三处扩到四处（T2 增 `cdd-dev` 的 Output contract 那一句，B1 读回随之覆盖它）；T1 定死「新行经 `refusalDetails` 从 verdict 的 hop 追加、不经 `#details`」，并把拒绝记录的 `detail` 格与 board 的 `refusal:` 行写成**第四处冻结字节**，附臂 | [human] · pi · group/perch-orchestrator |
+| v0.2 | 2026-12-12 | **设计回填的同步（规格 v0.5 的 F1 · F3）**：散文面从三处扩到四处（T2 增 `cdd-dev` 的 Output contract 那一句，B1 读回随之覆盖它）；T1 定死「新行经 `refusalDetails` 从 verdict 的 hop 追加、不经 `#details`」，并把拒绝记录的 `detail` 格与 board 的 `refused:` 行写成**第四处冻结字节**，附臂 | [human] · pi · group/perch-orchestrator |
+| v0.3 | 2026-12-12 | **第 1 轮评审修复**：board 的 standing 拒绝行统一称 `refused:`（五处 —— 旧稿的行名与 `WORDS.refusal.token` 的值 `refused:` 不符，树上没有任何以旧名开头的 board 行）；`PreFlightContext` 的第二处字面量 `surface/commands/__tests__/check.test.ts` 进 T1 的 `Files`，`nextHop` 保持必填（可选化会让「漏装配」通过类型检查，而那正是 A1 要钉的失败模式）；`route.ts` 的 guard 收成 `verdict.next !== undefined` 并写明退化词为何不可达；第四处冻结字节的读数换成真正渲染 `refused:` 行的两个机主（`render.test.ts` · `gate.test.ts`，`src/surface/__tests__/` 不渲染 board）；T1 · T2 · T4 的 `Consumes` 补齐三处无主锚（seam 声明 · 消费面纯度 · 零模块级裸函数）；空值句改成只写条件，四格枚举留在规格 `A3`，引擎内部格名不进散文 | [human] · pi · group/perch-orchestrator |

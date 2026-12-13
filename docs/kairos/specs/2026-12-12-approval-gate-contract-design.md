@@ -25,7 +25,7 @@ issues: '#660'
 
 ## Design decisions
 
-**D1 · 审批权属于作者，授权的对象是 head 指名的那一轮。** 一次批准买的是**一次 dispatch**，不是「这份文档已终态」。文档在它的评审线闭合之前不是终态，所以把批准说成「计划已通过」就是把评审门当成可省的。author-side 自查在任何解释下都不授权 dispatch：它改文档、不留 carrier、不报状态（该段落的既有定义），它**不是** dispatch 的许可来源；路由由引擎判。这一条同时是 ① 的判决：`cdd-dev` 的 gate 删掉「that approved it」，改说这套东西是谁的批准、批准的对象是什么。
+**D1 · 审批权属于作者，授权的对象是 head 指名的那一轮。** 一次批准买的是**一次 dispatch**，不是「这份文档已终态」。文档在它的评审线闭合之前不是终态，所以把批准说成「计划已通过」就是把评审门当成可省的。author-side 自查在任何解释下都不授权 dispatch：它改文档、不留 carrier、不报状态（该段落的既有定义），它**不是** dispatch 的许可来源；路由由引擎判。这一条同时是 ① 的判决：`cdd-dev` 的 gate 删掉「that approved it」，改说这套东西是谁的批准、批准的对象是什么。**那句话还有第二个家：** `packages/kairos/README.md` 与 `README.zh-CN.md` 的同一句（「呈上产物连同批准它的自检结论」）也把它写成已批准的结论 —— 已发行、面向消费者，本期的散文面收它（Constraints 的 D6 条）。
 
 **D2 · 一句 gate 契约，三段缺一不可。** 每条 `Approval gate` 段落必须读得出三件事：(a) **归属** —— 批准是作者的（它是这个流程里唯一能批准的人）；(b) **对象** —— 批准授权的是引擎 `next:` 印出的**那一轮**，不是文档的终态，也不是「继续」（续跑不是对象）；(c) **提名方式** —— 那一步由引擎的 `next:` 行给出（`cdd board --plan <path>` / `cdd board --spec <path>` 的 `next:` 值），散文**不键入被派发那一轮的命令字面量**——只读的 `cdd board` 可以点，它不是那个事实的家。
 
@@ -64,7 +64,7 @@ issues: '#660'
 | A6 | **引擎套件**：`pnpm -C packages/cdd-engine exec vitest run` 退 0 | 既有门禁 |
 | A7 | **kairos 套件**：两处 front-matter 加了 `user-invocable` 之后，`packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY.frontmatter` 那条规则仍判两个块可解析，标题注册表与节点语法不受影响（判它的守卫是 `packages/kairos/tests/skill-anatomy.test.ts#SkillAnatomyCheck.frontmatterProblem`）—— `pnpm -C packages/kairos exec vitest run` 退 0 | 既有门禁 |
 | A8 | `pnpm run validate` 退 0（含 `emit:check` · `check:no-bare-functions` · `check:dist-smoke` · `version-sync`） | 既有门禁 |
-| B1 | **读回（非臂）**：三份 `Approval gate` 段落按 D2 的 (a)(b)(c) 与那条空值句逐句读 —— 零句把授权给自查；每份都从引擎的 `next:` 行取那一步；零被派发那一轮的命令字面量（`cdd board` 这类只读调用可以点）；触发面与 D8 一致。另读 `cdd-dev` 的 Output contract 那一句：两个面各自的行形都在（任务腿内联后缀 · `route` 拒绝缩进 detail 行），且它不再把拒绝面的 `next:` 说成一概是单行内的后缀。结果逐条留在本轮的读回名单里 | 阅读（D6），无 seam |
+| B1 | **读回（非臂）**：三份 `Approval gate` 段落按 D2 的 (a)(b)(c) 与那条空值句逐句读 —— 零句把授权给自查；每份都从引擎的 `next:` 行取那一步；零被派发那一轮的命令字面量（`cdd board` 这类只读调用可以点）；触发面与 D8 一致。另读 `cdd-dev` 的 Output contract 那一句：两个面各自的行形都在（任务腿内联后缀 · `route` 拒绝缩进 detail 行），且它不再把拒绝面的 `next:` 说成一概是单行内的后缀。另读 `packages/kairos/README.md` 与 `packages/kairos/README.zh-CN.md` 那一句：呈上的是产物，批准是作者的、授权的是 `cdd board` 印出的 `next:` 那一轮，自查不在批准链上，且两份镜像说的是同一件事。结果逐条留在本轮的读回名单里 | 阅读（D6），无 seam |
 
 ## Rejected approaches
 
@@ -80,12 +80,12 @@ issues: '#660'
 
 ## Constraints
 
-- **散文语义不机制化（D6）。** 本期散文面是两处：三份 `Approval gate` 段落，与 `packages/kairos/skills/cdd-dev/SKILL.md` 的 Output contract 里那一句把两个 `next:` 面分开的话（D3 证伪了它的前提）。两处都没有臂，只有 B1 的读回。
+- **散文语义不机制化（D6）。** 本期散文面是**三处**：三份 `Approval gate` 段落；`packages/kairos/skills/cdd-dev/SKILL.md` 的 Output contract 里那一句把两个 `next:` 面分开的话（D3 证伪了它的前提）；以及 `packages/kairos/README.md` 与它的 `README.zh-CN.md` 里那一句「呈上产物连同批准它的自检结论」（D1 证伪了它 —— 自查不授权 dispatch，批准是作者的、授权的是引擎印出的那一轮）。三处都没有臂，只有 B1 的读回。
 - **字节面（D4）。** 四处本期零字节变化：board 的 `next:` / `reason:` 两行、`route` 拒绝的正文句（`not-your-turn` 的句子）、任务腿 `lineRefusalText` 的内联形，以及**拒绝记录的 `detail` 格与 board 的 `refusal:` 行**（新行不经 `details`，故 `#detailOf` 的输入不动）；新增只有 `route` 拒绝面的那一行 detail。
 - **值同源与分层（D3）。** 见 D3 —— 单产出点与 `run/` 只携带 hop 两条都在那里。
 - **零模块级裸函数**（`pnpm run check:no-bare-functions`）：新增行为落在既有的 `RouteRenderer` 或既有类的成员上。
-- **消费面纯度。** 本期散文面的句子（三份 `SKILL.md` 的 gate 段落与 `cdd-dev` 的 Output contract 那一句）只点读者能敲的命令（`cdd board` 与它印出的 `next:` 值），零引擎内部名（`RouteHead` · `preflight` · `refusalDetails` 一类不得出现）。
-- **自包含（D2）。** 每份 gate 段落与 `cdd-dev` 的 Output contract 那一句各自单独读得通 —— 它不引本规格、不引另外两份技能。
+- **消费面纯度。** 本期散文面的句子（三份 `SKILL.md` 的 gate 段落、`cdd-dev` 的 Output contract 那一句、README 双语那一句）只点读者能敲的命令（`cdd board` 与它印出的 `next:` 值），零引擎内部名（`RouteHead` · `preflight` · `refusalDetails` 一类不得出现）。
+- **自包含（D2）。** 每份 gate 段落、`cdd-dev` 的 Output contract 那一句与 README 双语那一句各自单独读得通 —— 它不引本规格、不引另外两份技能。
 
 ## Change history
 
@@ -96,3 +96,4 @@ issues: '#660'
 | v0.3 | 2026-12-12 | 第 2 轮评审修复：seam 段从「三条」改为两个 seam 与一处不是 seam —— 删掉派发面黑盒 seam，新增装配 seam（经 `AdvanceReads#preflight` 交出携带 hop 的 `PreFlightContext`），A1 的 seam 列改用真实装配；A3 的 seam 列不再让 verdict 携带 `RouteHead`，改为携带 hop 轴为 `null` 的 `NextHop`，A 列的 `route` 写成 `PreFlightContext` 的 `route` 格、与 gate row 的 `route` 分开（D2 的空值句与 A3 同步改法）；D9 的「CDD 流程语义不变」换成「阶段与触发面不变（D8），变的是审批的对象与提名方式」 | [human] · pi · group/perch-orchestrator |
 | v0.4 | 2026-12-12 | **backfill（plan 轮的设计回填）**：D3 的第二句「结构腿的拒绝」宽于它所要管的东西 —— 那一行只属于 `route` 那一条拒绝（恢复是「去 dispatch 哪一轮」），同属结构腿的其余行与五个 station 的恢复是各自正文已经写明的那句话；D3 补范围句，D4 · A5 · Constraints 的范围词同批收窄到 `route`，新增 A9（非 `route` 的结构腿拒绝零新字节）作邻居臂 | [human] · pi · group/perch-orchestrator |
 | v0.5 | 2026-12-12 | 第 3 轮评审修复：D3 的范围句改按**行**枚举（`route` 是加这一行的唯一结构行，`plan-freeze` 只声明不拒，其余五个结构行与五个 station 不加），并点名 `in-flight` 行的两个原因词 `held` 与 `corrupt-record` 同归「不加」，判据是各自正文的恢复语而不是原因词表；D4 把「detail row」定死为 `refusalDetails` 从 hop 经 `nextValue` 追加、不经 `details`，故 `#detailOf` 的输入不动；Constraints 的字节面补第四处冻结（拒绝记录的 `detail` 格与 board 的 `refusal:` 行）；散文面扩到 `cdd-dev` 的 Output contract 那一句（本期 D3 证伪其「单行内后缀」前提），改写成两个面各自的行形，D6 · Constraints 的散文面清单 · 「散文面不是 seam」那条 · B1 的读回 · 消费面纯度同批覆盖 | [human] · pi · group/perch-orchestrator |
+| v0.6 | 2026-12-12 | **backfill（plan 轮第二处设计回填）**：本期要收的那句「自查批准了产物」在消费者 README 里有第二个家（`packages/kairos/README.md` 与 `README.zh-CN.md` 各一句），而散文面只声明了技能文件 —— D1 点名这处归属，Constraints 的 D6 / 消费面纯度 / 自包含三条同批把散文面从两处扩到三处，B1 的读回随之覆盖双语那一句 | [human] · pi · group/perch-orchestrator |

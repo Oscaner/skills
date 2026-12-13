@@ -28,7 +28,7 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 ### Goal
 
-**① 段集 v2。** `SKILL_ANATOMY` 增一个**公共段** `## Disciplines`（可为空：有派发面的技能必须被至少一条纪律覆盖，没有派发面的技能不被要求覆盖，但它自己的跨节点规则仍是一条纪律）：每条纪律一个 `### ` 标题，四个字段 —— `Applies to`（它绑的节点，不参与臂 (c) 的等式）· `Rule`（授权对象或禁止项）· `Reason`（为什么）· `Authority`（引擎权威的词表 key）；`Rule` · `Reason` · `Authority` 三者进同 family 等式。自由前导段落作为一类被禁止：`# ` 标题行之后、首个 `## ` 之前零非空文本，出现任何非空文本即 BLOCK —— 程序介绍归 front-matter `description`，那段自由散文面不再复活。
+**① 段集 v2。** `SKILL_ANATOMY` 增一个**公共段** `## Disciplines`（可为空：有派发面的技能必须被至少一条纪律覆盖，没有派发面的技能不被要求覆盖，但它自己的跨节点规则仍是一条纪律）：每条纪律一个 `### ` 标题，四个字段 —— `Applies to`（它绑的节点，不参与臂 (c) 的等式）· `Rule`（授权对象或禁止项）· `Reason`（为什么）· `Authority`（声明面成员表里的一个类型化成员，四类见 ③）；`Rule` · `Reason` · `Authority` 三者进同 family 等式。自由前导段落作为一类被禁止：front-matter 围栏之后、首个 `## ` 之前只允许**一行** `# ` 标题，其余非空文本出现即 BLOCK，缺 `# ` 行本身也红 —— 程序介绍归 front-matter `description`，那段自由散文面不再复活；`# ` 行作为骨架的一个成员由 P1 声明（`SKILL_ANATOMY` 的标题域），本文件只写它的存在与它对 BLOCK 区间的作用。
 
 **② 四条结构臂。** (`a`) 标题闭集：`### ` 级的纪律标题必须在 `SKILL_ANATOMY` 的 `disciplineFamilies` 行集（`### 标题 → family`）里有一行，无行者红；(`b`) `Applies to` **双向**：每个 `Applies to` 的值必须点名本技能 digraph 里的一个节点（节点存在判），且 `Do` 块中出现引擎调用形状 `cdd-engine@latest (implement|review|fix)` 的节点（派发面）必须被至少一条纪律点名（覆盖判），两向缺一即红；(`c`) 同 family 等式：凡带同一 family 纪律的技能，该纪律的 `Rule` + `Reason` + `Authority` 三个字段的字节必须相同 —— 分区由声明面派生，作者没有退出通道；`Applies to` 豁免该等式，它点名的是本技能自己的节点，它的两个方向都由臂 (b) 判；(`d`) `Authority` 成员归属：`Authority` 的值必须属于声明面成员表里的一个类型化成员（成员分类见 ③），闭集外的值红。
 
@@ -75,7 +75,7 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 
 ## Boundary rules
 
-- 每 phase 完整 brainstorm → plan → dev 闭环；**serial-phase 硬门**：注册 phase 的 hard-dependency 前驱 Design spec ≠ Done → BLOCKED。
+- 每 phase 完整 brainstorm → plan → dev 闭环；**serial-phase 硬门**是设计流程的登记门（`cdd-design` 的 `phase-registered?` 节点：注册 phase 的 hard-dependency 前驱 Design spec ≠ Done 时不放行 grilling）—— 它是编排者的规则，不是引擎的拒绝；引擎对依赖格只判 target 在册。若要让引擎拦住，那是一条新的引擎判据，须由某个相位的 spec 立。
 - **验证面的归属**：臂由成对夹具判（违规必报 · 邻居沉默），散文语义由 `cdd-docs-review` 的阅读面判，生成物一致性只经 `emit:check`。规定本体住 `AGENTS.md`，此处只留指针。
 - **边界的划法**：按消费者划，不按路径划 —— 本程序的消费面是 `packages/kairos/skills/**` 与其探针、`SKILL_ANATOMY`、README family 与 `AGENTS.md`。
 - **相位开工的两件初始化**：特性分支（`feat/<phase>`）与 `base.json`（`cdd base set --source plan-field`）。特性分支是**本程序的工作分支约定** —— 由编排者建，由 `--type branch` 的 diff 面消费（`origin/<BASE_BRANCH>..HEAD`）；它不是引擎的前置条件，引擎不读当前分支名，`BASE_BRANCH` 取自 base artifact。所以 `BASE_BRANCH · empty-value` 只留给 base artifact 缺席：在基线上开工不会被这一格拦住，wave 与 branch 的派发照常发生，branch review 的 diff 落空集而无人接住。要让引擎拦住「在基线上派发」，那是一条新的引擎判据，须由某个相位的 spec 立，不属于本 Boundary 句。
@@ -108,3 +108,4 @@ Charter only, zero implementation detail. 本程序收口 `SKILL.md` 骨架的�
 | v0.2 | 2026-12-13 | **回填（评审第 1 轮 in-band）**：审批门的停次登记为本程序的范围 —— 每个 slug 只停一次，其后 hop 由 `next:` 驱动；P2 的结论格与 Cross-cutting 同批记上，来源是该门自己 `D1` / `D8` 的裁定与散文里两句可能的读法。 | 编排者（cdd-spec-writer 回填） |
 | v0.3 | 2026-12-13 | **修复（评审第 1 轮）**：同 family 等式收成 `Rule` + `Reason` + `Authority` 三个字段，`Applies to` 豁免、由臂 (b) 的覆盖与节点存在守住；`## Disciplines` 由条件段升为公共段（可为空），BLOCK 判据改为 `# ` 行后零非空文本、引言归 front-matter `description`；`Authority` 闭集不收裸 `none`，只收引擎词表 token · `failure-modes:self` · `human-gate` 三类类型化成员；派发面由树域动词收成引擎调用形状 `cdd-engine@latest (implement\|review\|fix)`；纪律 family 单独立键 `disciplineFamilies`，与 `SkillRosterRow.family` 分名；四张表各自声明列类且无 measurement 列；Issue inventory 的改判逐项列出五项。 | 编排者（cdd-docs-fix） |
 | v0.4 | 2026-12-13 | **修复（评审第 2 轮）**：结构臂由三条改为四条并逐条命名 —— (a) 标题闭集 · (b) `Applies to` 双向（节点存在判 + 派发面覆盖判）· (c) 同 family 相等 · (d) `Authority` 成员归属；`## Document scope` 的臂括号、Goal ②、Goal ③（「可机制化的只有这一半」指认为臂 (d)）、`### Cross-cutting` 的两处臂句与 P1 结论格同批改口；`Authority` 闭集加第四类类型化成员 `procedure:self`（指纪律自身的 `Rule` 是本技能程序的来源），并写它的禁用面：能指向引擎印出的那一行却写 `procedure:self` 是阅读面的 finding；特性分支改写为本程序的工作分支约定，`BASE_BRANCH · empty-value` 只留给 base artifact 缺席；`## Constraints` 的来源句删「本会话」与「十二项」两个坐标，改指本文件的 Goal / Non-goals / Cross-cutting 裁定。 | 编排者（cdd-docs-fix） |
+| v0.5 | 2026-12-13 | **修复（评审第 3 轮）**：`### Goal ①` 的字段表注文改成与 ③ 同一句 —— `Authority` 是声明面成员表里的一个类型化成员（四类见 ③），删掉「引擎权威的词表 key」；同一段的自由前导段落 BLOCK 判据把区间锚到 front-matter 围栏、把「一行 `# ` 标题」写进同一条判据的域，缺 `# ` 行本身红，并写明 `# ` 行作为骨架成员由 P1 声明；`## Boundary rules` 的 serial-phase 句改写成设计流程的登记门（`cdd-design` 的 `phase-registered?` 节点），写明它是编排者的规则而非引擎的拒绝、引擎对依赖格只判 target 在册，引擎侧拦截须由某个相位的 spec 立。 | 编排者（cdd-docs-fix） |

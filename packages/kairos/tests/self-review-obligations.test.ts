@@ -103,14 +103,27 @@ const DOCS_REVIEW_PI_REF = "/skill:cdd-docs-review";
 const DOCS_FIX_REF = "/kairos:cdd-docs-fix";
 const DOCS_FIX_PI_REF = "/skill:cdd-docs-fix";
 
-/** The pinned surface tokens — one spelling per obligation (the shipped word face). */
+/** The pinned surface tokens — one spelling per obligation (the shipped word face). The two
+ *  discipline tokens are the `### ` titles themselves: a discipline is one block with one
+ *  title, so the title is what a pin reads and a bolded lead-in inside a paragraph is not. */
 const TOKENS = {
-  approvalGate: "**Approval gate**",
-  writeAuthority: "**Write authority**",
+  approvalGate: "### Approval gate",
+  writeAuthority: "### Write authority",
   submission: "this document was written by the orchestrator in this session",
   roundLog: ".kairos/cdd/<slug>/logs/",
   blockedChannel: "`CDD_BLOCKED`",
 } as const;
+
+/** The two read-only forms the approval gate names as its nomination — the invocation the
+ *  reader runs to obtain the value it points the author at. A gate that names only "the value
+ *  the board prints" leaves the step before a waiting author to be re-derived from nothing, so
+ *  the invocation is what the pin reads. Both forms sit in the one canonical byte-string, so
+ *  each flow carries both whatever its own document type is. */
+const NOMINATION_FORMS = ["`cdd board --plan <path>`", "`cdd board --spec <path>`"] as const;
+
+/** The section the discipline pins read — the one home of a discipline title. A token read on
+ *  the whole file would let another section answer a pin the discipline itself must carry. */
+const DISCIPLINE_SECTION = "## Disciplines";
 
 /** The severity rubric's anchor phrases — the CODE-FACE tier prose, whose one home is the
  *  engine; a consumer file that repeats any of them has shipped a second copy. The calibration
@@ -463,8 +476,9 @@ class SeveritySplit {
 
 /**
  * The shipped SKILL.md face — read once, queried per skill. `carrying` / `clauseOf`
- * are the two grep shapes the pins need (a file hit vs the ONE sentence that carries a
+ * are the two grep shapes the pins need (a file hit vs the ONE discipline that carries a
  * clause, so "the submission line sits inside the approval-gate sentence" is checkable).
+ * Both read the `## Disciplines` section: a discipline title lives there and nowhere else.
  */
 class SkillSurface {
   readonly #texts: ReadonlyMap<string, string>;
@@ -489,20 +503,31 @@ class SkillSurface {
     return text;
   }
 
-  /** The roster members whose text carries a token, in roster order. */
-  carrying(token: string): readonly string[] {
-    return ROSTER.filter((skill) => this.text(skill).includes(token));
+  /** One skill's `## Disciplines` section — its heading line through the next `## ` heading.
+   *  Empty when the skill carries no such section, which is the state of an un-migrated skill. */
+  disciplineSectionOf(skill: string): string {
+    const text = this.text(skill);
+    const at = text.indexOf(DISCIPLINE_SECTION);
+    if (at === -1) return "";
+    const rest = text.slice(at);
+    const next = rest.search(/\n## /);
+    return next === -1 ? rest : rest.slice(0, next);
   }
 
-  /** The ONE clause carrying a token — from the token to the next bolded clause start
-   *  (or the end of the line), so a clause written as several sentences stays whole. */
+  /** The roster members whose discipline section carries a token, in roster order. */
+  carrying(token: string): readonly string[] {
+    return ROSTER.filter((skill) => this.disciplineSectionOf(skill).includes(token));
+  }
+
+  /** The ONE discipline carrying a token — from the token to the next `### ` title, so a
+   *  discipline written as four fields stays whole while its neighbour stays out. */
   clauseOf(skill: string, token: string): string {
-    const text = this.text(skill);
-    const start = text.indexOf(token);
+    const section = this.disciplineSectionOf(skill);
+    const start = section.indexOf(token);
     if (start === -1) return "";
-    const rest = text.slice(start + token.length);
-    const next = rest.search(/\s\*\*[A-Z]/);
-    return next === -1 ? (rest.split("\n")[0] ?? "") : rest.slice(0, next);
+    const rest = section.slice(start + token.length);
+    const next = rest.search(/\n### /);
+    return next === -1 ? rest : rest.slice(0, next);
   }
 }
 
@@ -523,6 +548,19 @@ describe("P22 §7.2 — the approval gate lives with the dispatcher, in exactly 
       expect(sentence, `${skill}'s gate does not require an explicit approval`).toContain(
         "dispatch only after an explicit approval",
       );
+    }
+  });
+
+  // The nomination is a reader obligation, not an engine restatement: the gate hands the
+  // author a value, so the read-only invocation that produces it is named where the gate is.
+  it("each gate names the read-only invocation that prints the value it points the author at", () => {
+    for (const skill of DISPATCH_OWNERS) {
+      const clause = SURFACE.clauseOf(skill, TOKENS.approvalGate);
+      for (const form of NOMINATION_FORMS) {
+        expect(clause, `${skill}'s gate points at the board without naming ${form}`).toContain(
+          form,
+        );
+      }
     }
   });
 });

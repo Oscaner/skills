@@ -285,13 +285,21 @@ export const SKILL_ANATOMY = {
   // The discipline family table (§1.4) — the discipline title (the `### ` text, verbatim)
   // as the key, the family as the value. Titles therefore enter the family equation
   // implicitly: one family, one title. Rows grow with each migration and are never filled
-  // by a skill itself; the five here are the seeded set.
+  // by a skill itself; this table is the seeded set.
   disciplineFamilies: {
     "Invocation discipline": "invocation-discipline",
     "Dispatch boundary": "dispatch-boundary",
     "Failure face": "failure-face",
     "Finish is the terminal gate": "finish-gate",
     "The division with the dispatch band": "band-division",
+    // The five families the orchestration migration opens (§2.1) — one title text, one family.
+    // A title joins the table before any skill carries it: arm (a) asks for the row, so the
+    // declaration face leads and the shipped prose follows.
+    "Round rhythm": "round-rhythm",
+    "Approval gate": "approval-gate",
+    "Write authority": "write-authority",
+    "Round logs": "round-logs",
+    "Output contract": "output-contract",
   },
   // The `Authority` members (§1.4) — the one class the discipline may name plus the three
   // typed literals. `words` declares the CLASS (a label the engine renders to the reader):

@@ -28,10 +28,11 @@
 //      and a freshly generated skeleton proves the claim false. The pinned bytes are
 //      that parenthetical's own words, one arm per skill file — never the token
 //      `doc-contract`, which `cdd-spec-writer`'s `author-spec` node names legitimately.
-//   ⑲ refusal-channel roster — `cdd-dev` spells the `CDD_BLOCKED_GATES` rows out one by
-//      one; the engine owns that set (`surface/index.ts` derives it from the gate's
-//      closed row vocabulary), so the shipped roster is pinned against it row for row
-//      rather than against a typed copy.
+//   ⑲ refusal-channel roster (retired, guarded by a zero-hit arm) — `cdd-dev` used to read
+//      the `CDD_BLOCKED_GATES` rows out one by one; the engine prints that set, so the
+//      instruction points at the channel instead. The arm now reads the `## Disciplines`
+//      section and reddens if the roster comes back: the anchor sentence is zero-hit there,
+//      and no `### ` discipline block names two or more different rows, whatever joins them.
 //   ⑳ design-flow write boundary + the ledger failure face + the discipline sentences —
 //      the write boundary is stated ONCE, in the preamble before the digraph, and `I1` points
 //      at it; the boundary's members are each read at its own post — the product sentence, the
@@ -261,41 +262,6 @@ test("⑮ the SKILL prose carries zero hard-coded absolute root prefix", () => {
   }
 });
 
-/** The sentence in `cdd-dev` that spells the refusal channel out row by row — the anchor
- *  naming the channel, and the clause closing the enumeration. */
-const ROSTER_ANCHOR = "the gate rows under `CDD_BLOCKED_GATES`";
-const ROSTER_CLOSE = "— carry the anchor";
-
-/** The roster a skill spells between its anchor and its closing clause: the backticked row
- *  names, in the order the sentence prints them (empty when either half is absent). */
-const blockedRosterOf = (text: string): string[] => {
-  const start = text.indexOf(ROSTER_ANCHOR);
-  if (start < 0) return [];
-  const tail = text.slice(start);
-  const close = tail.indexOf(ROSTER_CLOSE);
-  if (close < 0) return [];
-  return [...tail.slice(0, close).matchAll(/`([^`]+)`/g)]
-    .map((match) => match[1]!)
-    .filter((row) => row !== "CDD_BLOCKED_GATES");
-};
-
-test("⑲ cdd-dev spells every row the CDD_BLOCKED channel carries, and no row it does not", () => {
-  // The engine owns the set: `CDD_BLOCKED_GATES` derives from the gate's closed row
-  // vocabulary minus the two rows that keep their own bare `cdd <verb>:` face. The
-  // instruction document reads it out, so the roster is pinned as a set equality — a row
-  // that joins the channel unseen reddens this arm, and so does naming an excluded row.
-  const text = readFileSync(path.join(SKILLS_DIR, "cdd-dev", "SKILL.md"), "utf8");
-  const roster = blockedRosterOf(text);
-  expect(
-    roster.length,
-    "cdd-dev/SKILL.md carries no `CDD_BLOCKED_GATES` roster — the excluded face is named row by row there, and nowhere else in the shipped prose",
-  ).toBeGreaterThan(0);
-  expect(
-    [...roster].sort(),
-    "cdd-dev/SKILL.md's `CDD_BLOCKED_GATES` roster drifted from the engine's channel rows — the instruction must name every row the channel carries, and no row it does not",
-  ).toEqual([...CDD_BLOCKED_GATES].sort());
-});
-
 /** The body of one `## <heading>` section, up to the next `## ` heading — empty when the
  *  heading is absent, so a renamed section reddens the arm instead of throwing. */
 const sectionOf = (text: string, heading: string): string => {
@@ -316,6 +282,47 @@ const nodeSectionOf = (section: string, node: string): string => {
   const next = body.indexOf("\n### ");
   return next < 0 ? body : body.slice(0, next);
 };
+
+/** The anchor sentence the retired roster arm read `cdd-dev`'s enumeration from — the sentence
+ *  that turned the refusal channel into a copy of the engine's row set. Zero-hit in
+ *  `## Disciplines`: the channel is the engine's to print. */
+const ROSTER_ANCHOR = "the gate rows under `CDD_BLOCKED_GATES`";
+
+/** The `### ` discipline blocks of a section body, in order — the regions a roster is judged
+ *  in. The text before the first block is none of them: a discipline's rule sits in its block. */
+const disciplineBlocksOf = (section: string): string[] => section.split(/^### /m).slice(1);
+
+/** The gate row names a block carries, read off the declared set. A row name is a standalone
+ *  token — an ordinary English word that merely contains one (`artifacts`, `carriers`) is not
+ *  one of them — so the connector a roster uses never matters, and neither does its wrapping. */
+const rowsNamedIn = (block: string): string[] => {
+  const tokens = new Set(block.split(/[^A-Za-z0-9-]+/));
+  return CDD_BLOCKED_GATES.filter((row) => tokens.has(row));
+};
+
+test("⑲ cdd-dev's Disciplines carry no roster of the CDD_BLOCKED channel's rows", () => {
+  // The engine owns the set (`CDD_BLOCKED_GATES` derives from the gate's closed row
+  // vocabulary), so the instruction names the channel and never its members. Two different
+  // row names in one `### ` discipline block are a roster, whatever joins them; one alone is
+  // a word the rule itself uses, so it is not judged.
+  const text = readFileSync(path.join(SKILLS_DIR, "cdd-dev", "SKILL.md"), "utf8");
+  const disciplines = sectionOf(text, "Disciplines");
+  expect(
+    disciplines.length,
+    "cdd-dev/SKILL.md carries no `## Disciplines` section — the zero-hit reading has no window, so the arm reddens on its own name instead of passing over nothing",
+  ).toBeGreaterThan(0);
+  expect(
+    disciplines.includes(ROSTER_ANCHOR),
+    "cdd-dev/SKILL.md names the CDD_BLOCKED channel's rows as a list again — the engine prints them, so the instruction points at the channel and never spells the roster",
+  ).toBe(false);
+  for (const block of disciplineBlocksOf(disciplines)) {
+    const named = rowsNamedIn(block);
+    expect(
+      named.length,
+      `cdd-dev/SKILL.md's \`${block.split("\n")[0]}\` discipline names ${named.join(" · ")} — two different gate row names in one block are a roster, whatever joins them`,
+    ).toBeLessThan(2);
+  }
+});
 
 /** The one token a site yields. Each site reads its own window, so a site that stops
  *  yielding names itself instead of blaming a neighbour. */

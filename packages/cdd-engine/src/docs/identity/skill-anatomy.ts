@@ -158,6 +158,10 @@ export interface SkillAnatomyContract {
    *  union, never the literal `as const` would collect — a probe reaches the `closed` half by
    *  overriding this one key on an in-memory variant of the shipped constant. */
   disciplineStage: "seeded" | "closed";
+  /** The section key the discipline stage gates — a key of `sectionRegistry.sections`. Declared
+   *  here so every judgment that needs the discipline section reads the key off this one home
+   *  instead of restating the literal; a rename moves it once, in the declaration face. */
+  disciplineSection: string;
   digraph: AnatomyDigraph;
   nodeDefinitions: AnatomyNodeDefinitions;
   nodeElements: AnatomyNodeElements;
@@ -230,6 +234,11 @@ export const SKILL_ANATOMY = {
   // section, `closed` requires it. The flip belongs to the closing phase; this phase lands
   // `seeded` and proves the `closed` half by an in-memory variant, never by the value here.
   disciplineStage: "seeded",
+  // The one section the discipline stage gates — the section where a skill's cross-node rules
+  // live, named as the `sectionRegistry.sections` key it registers. One home: the probe's three
+  // reads (the stage-aware presence judgment, the `### ` kind skip, the discipline block read)
+  // resolve this key rather than carrying a copy of the literal.
+  disciplineSection: "disciplines",
   digraph: {
     sectionHeading: "## Flow Digraph",
     mermaidOnly: true,

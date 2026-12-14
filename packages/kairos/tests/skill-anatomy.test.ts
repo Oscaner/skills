@@ -35,13 +35,10 @@ const SKILL_DIRS = readdirSync(SKILLS_ROOT, { withFileTypes: true })
   .filter((ent) => ent.isDirectory())
   .map((ent) => ent.name);
 
-/** The one public section the discipline stage gates — `## Disciplines` is required only once
- *  the stage closes. The stage itself is the contract's own top-level key, never a field here. */
-const DISCIPLINE_SECTION_KEY = "disciplines";
-
-/** The engine's render face — the two files whose row builders write a printed `<label>: `
- *  head, one of the three declaration faces the `Authority` `words:` member class is derived
- *  from (see `rowPrintedLabels`). */
+/** The engine's render face — the whole slice, read file-agnostically: every label a render
+ *  file prints is derived from what it hands a row-construction call, never from a list of the
+ *  files that happen to print one today. One of the declaration faces the `Authority` `words:`
+ *  member class is derived from (see `renderRowTexts`). */
 const RENDER_FACE_DIR = path.join(
   fileURLToPath(new URL("..", import.meta.url)),
   "..",
@@ -253,16 +250,24 @@ const leafStrings = (value: unknown): string[] => {
 };
 
 /** One leaf's leading label (`block:` · `log: ` → `block:` · `log:`) — the shape of a word the
- *  engine prints at the head of a cell. */
+ *  engine prints at the head of a cell. A word-table leaf is prose, so only a ONE-token head is
+ *  a label here; the render face's row heads are read by `ROW_LABEL_HEAD` instead. */
 const LEADING_LABEL = /^([A-Za-z][\w-]*):(?: |$)/;
 
-/** The two render faces that build PRINTED rows — the capsule (one round's `status · handoff`
- *  line and the row order beneath it) and the board (the tree's own rows). The other render
- *  files write error messages and station lines, never a cell label. */
-const ROW_PRINT_FACES = ["capsule.ts", "board.ts"] as const;
+/** A printed row's head — the bytes before the row literal's first colon, when they read as a
+ *  label (letters, digits, `-`, single spaces) and not as a sentence. Unlike `LEADING_LABEL`
+ *  this one admits a multi-word head (`would write:`) because a literal at a print site IS a
+ *  row head by construction, whereas a word-table leaf is prose that may spell a sentence. */
+const ROW_LABEL_HEAD = /^([A-Za-z][\w-]*(?: [A-Za-z][\w-]*)*):/;
 
-/** The two call sites that write a printed row's bytes: `rows.push(…)` and `#line(…)`. */
-const ROW_BUILDER_CALL = /(?:rows\.push|#line)\(/g;
+/** A row/cell construction call — the shapes a render file hands printed bytes to: a row list's
+ *  `push`, a cell list's `push`, and the static `#line`. */
+const ROW_BUILD_CALL = /(?:\b(?:rows|lines|cells)\.push|#line)\(/g;
+
+/** A labelled row tuple — `["<label>:", value]` — the pair form a renderer hands its row heads to
+ *  the line it composes (the preview face's five heads). Its first element is a label by
+ *  construction: the tuple pairs a head with the value printed beside it. */
+const ROW_PAIR_LITERAL = /\[\s*"([A-Za-z][\w -]*:)"/g;
 
 /** A row builder's string literal — the row's own bytes, a template's `${…}` holes included. */
 const ROW_LITERAL = /["`]([^"`\n]*)["`]/g;
@@ -292,46 +297,52 @@ const callArguments = (src: string, from: number): string => {
  *  in negative prose (`no review self-loop`), so no second exclusion list exists. */
 const ENGINE_CALL = /cdd-engine@latest\s+(?:implement|review|fix)\b/;
 
-/** The row texts one print face writes — the string literals of its `rows.push(…)` / `#line(…)`
- *  arguments, plus an identifier argument resolved to its module-level row-text const. The read
- *  is ANCHORED at the print sites, never over the file's bytes: an error message's `templates: `
- *  prefix and a class name's `RouteRenderer: ` prefix are written in a `throw`, so neither
- *  reaches here. A comment spelling a label is no label the face prints, so every comment form
- *  is dropped first — whole-line, block and trailing `//`. */
-const rowTextsOf = (file: string): string[] => {
-  const src = readFileSync(path.join(RENDER_FACE_DIR, file), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|\s)\/\/[^\n]*$/gm, "$1");
-  const consts = new Map([...src.matchAll(ROW_TEXT_CONST)].map((m) => [m[1]!, m[2]!] as const));
+/** The row texts the render slice prints — for EVERY `.ts` file in the slice: the string literals
+ *  of its row-construction arguments (plus an identifier argument resolved to its module-level
+ *  row-text const) and its labelled row pairs. The read is ANCHORED at those print shapes, never
+ *  over a file's bytes: an error message's `templates: ` prefix is written in a `throw` and a
+ *  class name's `RouteRenderer: ` prefix in a message, so neither reaches here. A comment
+ *  spelling a label is no label the face prints, so every comment form is dropped first —
+ *  whole-line, block and trailing `//`. Deriving over the DIRECTORY, not over a file list, keeps
+ *  a render file that starts printing a label inside the class with no edit here. */
+const renderRowTexts = (): string[] => {
   const texts: string[] = [];
-  for (const call of src.matchAll(ROW_BUILDER_CALL)) {
-    const args = callArguments(src, (call.index ?? 0) + call[0].length);
-    for (const literal of args.matchAll(ROW_LITERAL)) texts.push(literal[1]!);
-    for (const name of args.matchAll(/[A-Za-z_$][\w$]*/g)) {
-      const text = consts.get(name[0]);
-      if (text !== undefined) texts.push(text);
+  for (const file of readdirSync(RENDER_FACE_DIR)
+    .filter((name) => name.endsWith(".ts"))
+    .sort()) {
+    const src = readFileSync(path.join(RENDER_FACE_DIR, file), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|\s)\/\/[^\n]*$/gm, "$1");
+    const consts = new Map([...src.matchAll(ROW_TEXT_CONST)].map((m) => [m[1]!, m[2]!] as const));
+    for (const pair of src.matchAll(ROW_PAIR_LITERAL)) texts.push(pair[1]!);
+    for (const call of src.matchAll(ROW_BUILD_CALL)) {
+      const args = callArguments(src, (call.index ?? 0) + call[0].length);
+      for (const literal of args.matchAll(ROW_LITERAL)) texts.push(literal[1]!);
+      for (const name of args.matchAll(/[A-Za-z_$][\w$]*/g)) {
+        const text = consts.get(name[0]!);
+        if (text !== undefined) texts.push(text);
+      }
     }
   }
   return texts;
 };
 
 /** The labels the engine prints at the head of a row — the render face's half of the member
- *  class. A row text that OPENS with `<label>: ` names one; a value cell, an error message and a
+ *  class. A row text that OPENS with `<label>: ` names one, and the row's own indentation is not
+ *  part of the label (`  lock: <holder>` prints `lock:`); a value cell, an error message and a
  *  class name name none, so the class stays a subset of the words a reader resolves. */
 const rowPrintedLabels = (): Set<string> => {
   const labels = new Set<string>();
-  for (const file of ROW_PRINT_FACES) {
-    for (const content of rowTextsOf(file)) {
-      const leading = content.match(LEADING_LABEL);
-      if (leading !== null) labels.add(`${leading[1]}:`);
-    }
+  for (const text of renderRowTexts()) {
+    const head = text.trim().match(ROW_LABEL_HEAD);
+    if (head !== null) labels.add(`${head[1]}:`);
   }
   return labels;
 };
 
 /** The labels the engine prints to the reader — the `Authority` `words:` member class, DERIVED
  *  from its three declaration faces and never listed: the word table's own label leaves plus
- *  the capsule keys its renderer suffixes with `: `, the labels the two print faces write at the
+ *  the capsule keys its renderer suffixes with `: `, the labels the render slice writes at the
  *  head of a row (`rowPrintedLabels`), and the dispatch face's declared flags. A label the
  *  engine starts printing joins the class without an edit here; `summary` is outside it by
  *  derivation (the capsule prints it as a bare content cell — no label, no colon). */
@@ -710,7 +721,7 @@ class SkillAnatomyCheck {
     const present = new Set(h2Headings(src));
     const labels: string[] = [];
     for (const key of reg.public) {
-      if (key === DISCIPLINE_SECTION_KEY && anatomy.disciplineStage !== "closed") continue;
+      if (key === anatomy.disciplineSection && anatomy.disciplineStage !== "closed") continue;
       const heading = reg.sections[key]?.heading;
       if (heading !== undefined && !present.has(heading)) {
         labels.push(`missing public section \`${heading}\``);
@@ -866,15 +877,17 @@ class SkillAnatomyCheck {
   /** The `### ` kind judgment, narrowed per section — DERIVED from where each line sits, never
    *  from an enumerated section list. Inside `## Node Definitions` a `### ` line must be a
    *  backticked node-name heading; inside `## Disciplines` the titles are discipline titles and
-   *  arm (a) judges them; every other placement — the preamble before the first `## `, a line
-   *  in `## Invariants` / `## Failure Modes` / `## Flow Digraph`, and any unregistered section —
-   *  is registry-external and produces the label. */
+   *  arm (a) judges them; every other placement — the preamble after the front-matter fence and
+   *  before the first `## `, a line in `## Invariants` / `## Failure Modes` / `## Flow Digraph`,
+   *  and any unregistered section — is registry-external and produces the label. The reading base
+   *  is the two steps `titleProblem` uses: the front-matter block is outside the region (its
+   *  `### ` line is a YAML comment, never a heading) and fences are blanked after that. */
   static headingKindProblem(src: string, anatomy: SkillAnatomyContract): string[] {
-    const body = stripFences(src);
+    const body = stripFences(readFrontmatter(src, anatomy.frontmatter.fence).body);
     const sections = h2LinesOf(body);
     const registry = anatomy.sectionRegistry;
     const nodeHeading = registry.sections.nodeDefinitions.heading;
-    const disciplineHeading = registry.sections[DISCIPLINE_SECTION_KEY]?.heading;
+    const disciplineHeading = registry.sections[anatomy.disciplineSection]?.heading;
     const nodeName = new RegExp(registry.headingKinds.nodeName.pattern);
     const labels: string[] = [];
     for (const match of body.matchAll(/^### [^\n]*$/gm)) {
@@ -894,7 +907,7 @@ class SkillAnatomyCheck {
    *  none, and under `closed` the missing section is the presence judgment's label rather than
    *  four arms' second report. */
   static #disciplineSection(src: string, anatomy: SkillAnatomyContract): string | null {
-    const heading = anatomy.sectionRegistry.sections[DISCIPLINE_SECTION_KEY]?.heading;
+    const heading = anatomy.sectionRegistry.sections[anatomy.disciplineSection]?.heading;
     if (heading === undefined) return null;
     return sectionText(stripFences(src), heading);
   }
@@ -1093,6 +1106,17 @@ test("the public-section presence judgment is stage-aware — `## Disciplines` i
     "missing public section `## Invariants`",
     "missing public section `## Failure Modes`",
   ]);
+  // The gated key is DERIVED: it is the declaration's own `disciplineSection`, and the three
+  // judgments that need the section resolve it there. This pins the relation that makes that
+  // single home work — the declared key names a registered PUBLIC section — so a rename on the
+  // declaration face cannot leave the judgments pointing at a key no section row carries (which
+  // would make the presence branch require nothing and the four arms judge an empty set).
+  const gatedSection = SKILL_ANATOMY.disciplineSection;
+  expect(
+    SKILL_ANATOMY.sectionRegistry.sections[gatedSection],
+    `the gated section key \`${gatedSection}\` names no section row`,
+  ).toBeDefined();
+  expect(SKILL_ANATOMY.sectionRegistry.public).toContain(gatedSection);
 });
 
 // The `# ` title-domain judgment — one predicate over a WINDOW (after the front-matter fence,
@@ -1436,14 +1460,28 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:status:" }),
   });
   expect(SkillAnatomyCheck.authorityMemberProblem(status, SKILL_ANATOMY)).toEqual([]);
-  // The members the two print faces write at the head of a row are in the class; the labels
-  // their neighbours print in an ERROR MESSAGE are not — `templates: ` opens a thrown
-  // configuration error, never a capsule or board row, so a discipline citing it names a word
-  // the reader never resolves.
+  // The members the render slice prints at the head of a row are in the class; the labels a
+  // render file writes in an ERROR MESSAGE are not — `templates: ` opens a thrown configuration
+  // error, never a printed row, so a discipline citing it names a word the reader never
+  // resolves.
   const capsuleRow = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:doc:" }),
   });
   expect(SkillAnatomyCheck.authorityMemberProblem(capsuleRow, SKILL_ANATOMY)).toEqual([]);
+  // The same class one render face over: `preview.ts` publishes its row heads as labelled
+  // pairs and prints `lock:` on its held block, and `init.ts` prints `init:` — every one of
+  // them a label the reader resolves, so every one a legal member. A derivation anchored to
+  // two named files rejects all three, and its finding tells the author a word the engine
+  // prints is not printed.
+  for (const label of ["words:step:", "words:lock:", "words:init:", "words:reads:"]) {
+    const printed = probeSkill({
+      disciplines: disciplineLines("Invocation discipline", { Authority: label }),
+    });
+    expect(
+      SkillAnatomyCheck.authorityMemberProblem(printed, SKILL_ANATOMY),
+      `\`${label}\` is a label a render face prints to the reader`,
+    ).toEqual([]);
+  }
   const reasonCell = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:log:" }),
   });
@@ -1497,6 +1535,24 @@ test("the `### ` kind judgment is narrowed per section — a preamble or section
   expect(SkillAnatomyCheck.headingKindProblem(nodeTitle, SKILL_ANATOMY)).toEqual([]);
   const disciplineTitle = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
   expect(SkillAnatomyCheck.headingKindProblem(disciplineTitle, SKILL_ANATOMY)).toEqual([]);
+  // Neighbour: a `### ` line at line start INSIDE the front-matter block — `### …` is a legal
+  // YAML comment line there, and the frontmatter gate parses the block clean. It is outside the
+  // region this judgment reads, exactly as `titleProblem` drops the block before counting `# `
+  // lines. A read base that starts from the raw source reds a legal document and teaches the
+  // author to edit valid prose to satisfy the judgment.
+  const frontmatterH3 = [
+    "---",
+    `name: ${PROBE_SLUG}`,
+    "### a front-matter comment",
+    "---",
+    "",
+    `# ${PROBE_SLUG}`,
+    "",
+    "## Flow Digraph",
+    "",
+  ].join("\n");
+  expect(SkillAnatomyCheck.frontmatterProblem(frontmatterH3, SKILL_ANATOMY)).toBeNull();
+  expect(SkillAnatomyCheck.headingKindProblem(frontmatterH3, SKILL_ANATOMY)).toEqual([]);
 });
 
 // The contract's route-fact wording governs what a SKILL.md may say about `next:` — it is the

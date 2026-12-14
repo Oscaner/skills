@@ -87,3 +87,22 @@ export const subsectionBodyOf = (text: string, head: string): string => {
   const next = rest.search(/\n### |\n## /);
   return next === -1 ? rest : rest.slice(0, next);
 };
+
+/** One `## ` section's body: its heading line excluded, the window ending at the next `## `
+ *  heading or at the file's end, whichever comes first. `head` is the heading's own bytes, with
+ *  or without the leading `## ` (`Invariants` · `## Disciplines`); `""` when the heading is
+ *  absent, so a renamed section reddens the arm that reads it instead of letting that arm match
+ *  rows in a neighbour.
+ *
+ *  The section-level sibling of `subsectionBodyOf` above, and one implementation for one rule
+ *  for the same reason: the three readers this replaces spelled the same `\n## <heading>\n`
+ *  marker, the same slice past it and the same `\n## ` right bound in three places, two of them
+ *  reading the same shipped file (`cdd-docs-review/SKILL.md`) through different windows. */
+export const sectionBodyOf = (text: string, head: string): string => {
+  const heading = head.startsWith("## ") ? head : `## ${head}`;
+  const start = text.startsWith(`${heading}\n`) ? 0 : text.indexOf(`\n${heading}\n`);
+  if (start === -1) return "";
+  const rest = text.slice(start + (start === 0 ? 0 : 1) + heading.length + 1);
+  const next = rest.indexOf("\n## ");
+  return next === -1 ? rest : rest.slice(0, next);
+};

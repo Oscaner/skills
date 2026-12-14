@@ -72,7 +72,7 @@ import { describe, expect, it } from "vitest";
 import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../../cdd-engine/src/docs/identity/types.ts";
 import { SEVERITY_RUBRIC } from "../../cdd-engine/src/docs/judging/criteria.ts";
-import { subsectionBodyOf } from "./helpers.ts";
+import { sectionBodyOf, subsectionBodyOf } from "./helpers.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
@@ -319,21 +319,16 @@ const entryLensWordsOf = (text: string, words: readonly string[]): readonly stri
  *  harness spellings are the two tokens it is counted in. */
 const countOf = (segment: string, token: string): number => segment.split(token).length - 1;
 
-/** The `## Invariants` section's body — heading line excluded, next `## ` heading (or the file's
- *  end) as the bound. `""` when the section is absent, so a lost table reddens the arm that reads
- *  it instead of matching rows in a neighbour. */
-const invariantsSectionOf = (text: string): string => {
-  const marker = "\n## Invariants\n";
-  const start = text.indexOf(marker);
-  if (start === -1) return "";
-  const body = text.slice(start + marker.length);
-  const next = body.search(/\n## /);
-  return next === -1 ? body : body.slice(0, next);
-};
+/** The section the `## Invariants` pins read — the heading's own bytes, spelled once so every
+ *  reader of the run reads one window (`invariantRowOf`, `obligationIdsOf` and the
+ *  calibration's tier-and-tail rows through it). */
+const INVARIANTS_SECTION = "## Invariants";
 
 /** One `## Invariants` row's judgement column, by row id — `""` when the row is absent. */
 const invariantRowOf = (text: string, id: string): string => {
-  const row = new RegExp(`^\\|\\s*${id}\\s*\\|(.+)\\|\\s*$`, "m").exec(invariantsSectionOf(text));
+  const row = new RegExp(`^\\|\\s*${id}\\s*\\|(.+)\\|\\s*$`, "m").exec(
+    sectionBodyOf(text, INVARIANTS_SECTION),
+  );
   return row === null ? "" : (row[1] ?? "").trim();
 };
 
@@ -347,7 +342,7 @@ const OBLIGATION_ROWS = { first: 15, last: 26 } as const;
  *  and is never read as a discipline id. */
 const obligationIdsOf = (text: string): readonly string[] => {
   const ids: string[] = [];
-  for (const line of invariantsSectionOf(text).split("\n")) {
+  for (const line of sectionBodyOf(text, INVARIANTS_SECTION).split("\n")) {
     const row = /^\|\s*I(\d+)\s*\|(.+)\|\s*$/.exec(line);
     if (row === null) continue;
     const at = Number(row[1]);
@@ -513,15 +508,11 @@ class SkillSurface {
     return text;
   }
 
-  /** One skill's `## Disciplines` section — its heading line through the next `## ` heading.
-   *  Empty when the skill carries no such section, which is the state of an un-migrated skill. */
+  /** One skill's `## Disciplines` section, its heading line excluded — the window every
+   *  discipline pin reads, and the section-level rule `helpers.ts#sectionBodyOf` owns. Empty
+   *  when the skill carries no such section, which is the state of an un-migrated skill. */
   disciplineSectionOf(skill: string): string {
-    const text = this.text(skill);
-    const at = text.indexOf(DISCIPLINE_SECTION);
-    if (at === -1) return "";
-    const rest = text.slice(at);
-    const next = rest.search(/\n## /);
-    return next === -1 ? rest : rest.slice(0, next);
+    return sectionBodyOf(this.text(skill), DISCIPLINE_SECTION);
   }
 
   /** The roster members whose discipline section carries a token, in roster order. */

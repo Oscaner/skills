@@ -55,7 +55,7 @@ import { DOC_ROOT_SEGMENTS } from "../../cdd-engine/src/env/paths/doc-roots.ts";
 import { REFS } from "../../cdd-engine/src/env/process/host.ts";
 import { WorkspaceRoot } from "../../cdd-engine/src/env/workspace/workspace.ts";
 import { CDD_BLOCKED_GATES } from "../../cdd-engine/src/surface/index.ts";
-import { subsectionBodyOf } from "./helpers.ts";
+import { sectionBodyOf, subsectionBodyOf } from "./helpers.ts";
 
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
@@ -263,17 +263,6 @@ test("⑮ the SKILL prose carries zero hard-coded absolute root prefix", () => {
   }
 });
 
-/** The body of one `## <heading>` section, up to the next `## ` heading — empty when the
- *  heading is absent, so a renamed section reddens the arm instead of throwing. */
-const sectionOf = (text: string, heading: string): string => {
-  const marker = `\n## ${heading}\n`;
-  const start = text.indexOf(marker);
-  if (start < 0) return "";
-  const body = text.slice(start + marker.length);
-  const next = body.indexOf("\n## ");
-  return next < 0 ? body : body.slice(0, next);
-};
-
 /** The body of one `### `<node>`` node definition, up to the next `### ` heading. */
 const nodeSectionOf = (section: string, node: string): string => {
   const marker = `\n### \`${node}\``;
@@ -307,7 +296,7 @@ test("⑲ cdd-dev's Disciplines carry no roster of the CDD_BLOCKED channel's row
   // row names in one `### ` discipline block are a roster, whatever joins them; one alone is
   // a word the rule itself uses, so it is not judged.
   const text = readFileSync(path.join(SKILLS_DIR, "cdd-dev", "SKILL.md"), "utf8");
-  const disciplines = sectionOf(text, "Disciplines");
+  const disciplines = sectionBodyOf(text, "Disciplines");
   expect(
     disciplines.length,
     "cdd-dev/SKILL.md carries no `## Disciplines` section — the zero-hit reading has no window, so the arm reddens on its own name instead of passing over nothing",
@@ -340,7 +329,7 @@ const failureRowOf = (
   text: string,
   token: string,
 ): { failure: string; behavior: string; reason: string } | null => {
-  for (const match of sectionOf(text, "Failure Modes").matchAll(
+  for (const match of sectionBodyOf(text, "Failure Modes").matchAll(
     /^\|([^|\n]+)\|([^|\n]+)\|([^|\n]+)\|\s*$/gm,
   )) {
     const row = {
@@ -520,9 +509,10 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
   //    green on the very shape this group exists to refuse. The blocking row's `behavior` cell
   //    names no `none` at all: that cell states the stop and the recovery action, while `none`
   //    is a verdict of the exit, defined there and never in the row that must not produce it.
-  const exploreFail = nodeSectionOf(sectionOf(text, "Node Definitions"), "explore-context").match(
-    /- \*\*Fail\*\*:([\s\S]*)/,
-  )?.[1];
+  const exploreFail = nodeSectionOf(
+    sectionBodyOf(text, "Node Definitions"),
+    "explore-context",
+  ).match(/- \*\*Fail\*\*:([\s\S]*)/)?.[1];
   expect(exploreFail, "cdd-design carries no `explore-context` `Fail` bullet").toBeTruthy();
   const blockedBranches = (exploreFail ?? "").match(/BLOCKED \(`[^`]+`\)/g) ?? [];
   expect(
@@ -563,7 +553,7 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
   //    without judging what any sentence means: a terminal's `BLOCKED` text lives in its
   //    definition, never in its id, so a check over the bare id would only catch an author who
   //    wrote the word into the edge label.
-  const digraph = sectionOf(text, "Flow Digraph");
+  const digraph = sectionBodyOf(text, "Flow Digraph");
   const nodeBodies = digraphNodeBodies(digraph);
   const modeEdges = [...digraph.matchAll(/^ {2}M -->(.+)$/gm)].map((match) => match[1]!.trim());
   expect(
@@ -605,7 +595,10 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
       `no \`mode?\` out-edge names \`${word}\` — the two routes are the ownership verdict's two answers, and each edge label carries its own`,
     ).toBe(true);
   }
-  const grillingBody = nodeSectionOf(sectionOf(text, "Node Definitions"), "run-grilling-session");
+  const grillingBody = nodeSectionOf(
+    sectionBodyOf(text, "Node Definitions"),
+    "run-grilling-session",
+  );
   expect(
     grillingBody.includes(GRILLING_IRREPLACEABLE),
     "`run-grilling-session` carries no irreplaceability sentence — an imported grilling is never stood in for by a one-shot questionnaire",

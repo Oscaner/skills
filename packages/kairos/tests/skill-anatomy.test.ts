@@ -101,12 +101,28 @@ const readFrontmatter = (src: string, fence: string): FrontmatterRead => {
   };
 };
 
+/** One `## ` heading line with its offset in the fence-stripped body — the heading set and the
+ *  section readers share this read, so a heading carrying trailing whitespace (a space, a tab, a
+ *  CRLF `\r`) is one section to both and neither can locate a section the other declares absent. */
+interface H2Line {
+  heading: string;
+  start: number;
+  end: number;
+}
+
+/** The `## ` heading lines of an already fence-stripped body, each heading trimmed. */
+const h2LinesOf = (body: string): H2Line[] =>
+  [...body.matchAll(/^## [^\n]*$/gm)].map((m) => ({
+    heading: m[0].trim(),
+    start: m.index,
+    end: m.index + m[0].length,
+  }));
+
 /** The `## ` headings of a SKILL.md — one read shared by the parse record's `headings.h2`
  *  and the registry judgments that read the same `## ` set (the section presence check), so a
  *  widened or narrowed heading read cannot leave one judgment seeing a heading the other
  *  does not. */
-const h2Headings = (src: string): string[] =>
-  [...stripFences(src).matchAll(/^## [^\n]*$/gm)].map((m) => m[0].trim());
+const h2Headings = (src: string): string[] => h2LinesOf(stripFences(src)).map((l) => l.heading);
 
 /** The digraph parse — operator []/decision {}/terminal (()) nodes + `-->` edges. */
 const parseDigraph = (src: string): Pick<AnalyzedSkill, "nodes" | "edges"> => {
@@ -576,11 +592,11 @@ class SkillAnatomyCheck {
     const heading = anatomy.sectionRegistry.sections[DISCIPLINE_SECTION_KEY]?.heading;
     if (heading === undefined) return [];
     const body = stripFences(src);
-    const start = body.search(new RegExp(`^${escapeRegExp(heading)}$`, "m"));
-    if (start === -1) return [];
-    const afterHeading = body.slice(start + heading.length);
-    const end = afterHeading.search(/^## /m);
-    const section = end === -1 ? afterHeading : afterHeading.slice(0, end);
+    const lines = h2LinesOf(body);
+    const at = lines.findIndex((line) => line.heading === heading);
+    if (at === -1) return [];
+    const sectionEnd = lines[at + 1]?.start ?? body.length;
+    const section = body.slice(lines[at]!.end, sectionEnd);
     const heads = [...section.matchAll(/^### ([^\n]*)$/gm)].map((m) => ({
       title: m[1]!.trim(),
       start: m.index,
@@ -780,9 +796,14 @@ test("the `# ` title domain counts one window — each label fires alone, four n
 });
 
 // The four-field presence judgment — non-empty values, two labels per shape, and an empty
-// `## Disciplines` section that is silent (an empty section is legal; no placeholder row).
-const disciplineProbe = (block: string): string =>
-  ["# probe", "", "## Disciplines", "", block, ""].join("\n");
+// `## Disciplines` section that is silent (an empty section is legal; no placeholder row). The
+// section line is a parameter so the heading shape itself can be varied: the presence check reads
+// every `## ` heading trimmed, so a heading carrying trailing whitespace is the same registered
+// section to it — the discipline read must locate it the same way.
+const disciplineProbeAt = (heading: string, block: string): string =>
+  ["# probe", "", heading, "", block, ""].join("\n");
+
+const disciplineProbe = (block: string): string => disciplineProbeAt("## Disciplines", block);
 
 const DISCIPLINE_HEADING = "### Invocation discipline";
 
@@ -824,6 +845,28 @@ test("the discipline four-field presence judgment reads non-empty values — a m
   // An empty `## Disciplines` section is legal — the judgment never presupposes a discipline.
   expect(SkillAnatomyCheck.disciplinePresenceProblem(disciplineProbe(""), SKILL_ANATOMY)).toEqual(
     [],
+  );
+});
+
+test("the discipline read locates the section the same way its presence check does — trailing whitespace and CRLF are that section", () => {
+  const MISSING_AUTHORITY = ["discipline Invocation discipline: missing its **Authority** field"];
+  // Trailing space / tab on the heading line: the presence check already calls the section
+  // present (it trims each `## ` heading), so the discipline inside must still be judged.
+  for (const heading of ["## Disciplines ", "## Disciplines\t"]) {
+    const src = disciplineProbeAt(heading, DISCIPLINE_WITHOUT_AUTHORITY);
+    expect(
+      SkillAnatomyCheck.publicSectionProblem(src, SKILL_ANATOMY),
+      `the presence check must treat ${JSON.stringify(heading)} as the registered section`,
+    ).not.toContain("missing public section `## Disciplines`");
+    expect(SkillAnatomyCheck.disciplinePresenceProblem(src, SKILL_ANATOMY)).toEqual(
+      MISSING_AUTHORITY,
+    );
+  }
+  // A CRLF source carries a `\r` in front of every line ending — the same heading bytes once
+  // trimmed, so the omitted field is still red.
+  const crlf = disciplineProbe(DISCIPLINE_WITHOUT_AUTHORITY).replace(/\n/g, "\r\n");
+  expect(SkillAnatomyCheck.disciplinePresenceProblem(crlf, SKILL_ANATOMY)).toEqual(
+    MISSING_AUTHORITY,
   );
 });
 

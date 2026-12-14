@@ -133,6 +133,14 @@ interface H2Line {
   end: number;
 }
 
+/** The structural reading base every heading and section read starts from — ONE helper, so the
+ *  section-presence check, the discipline slice, the `# ` title window and the `### ` scan cannot
+ *  drift onto different bases. Two steps, in this order: drop the leading `---` block (its `## ` /
+ *  `### ` / `# ` lines are YAML comments, never headings), then blank the ``` fences (a fenced
+ *  line never masquerades as a heading). */
+const structureBody = (src: string, anatomy: SkillAnatomyContract): string =>
+  stripFences(readFrontmatter(src, anatomy.frontmatter.fence).body);
+
 /** The `## ` heading lines of an already fence-stripped body, each heading trimmed. */
 const h2LinesOf = (body: string): H2Line[] =>
   [...body.matchAll(/^## [^\n]*$/gm)].map((m) => ({
@@ -144,8 +152,9 @@ const h2LinesOf = (body: string): H2Line[] =>
 /** The `## ` headings of a SKILL.md — one read shared by the parse record's `headings.h2`
  *  and the registry judgments that read the same `## ` set (the section presence check), so a
  *  widened or narrowed heading read cannot leave one judgment seeing a heading the other
- *  does not. */
-const h2Headings = (src: string): string[] => h2LinesOf(stripFences(src)).map((l) => l.heading);
+ *  does not. Read on `structureBody`, the base every sibling judgment uses. */
+const h2Headings = (src: string, anatomy: SkillAnatomyContract): string[] =>
+  h2LinesOf(structureBody(src, anatomy)).map((l) => l.heading);
 
 /** One `## ` section's text — the bytes between its heading line's end and the next `## `
  *  heading's start (the body's end when it is last). The ONE section slice the discipline read
@@ -229,7 +238,7 @@ const analyzeSkill = (name: string, src: string): AnalyzedSkill => {
   return {
     name,
     src,
-    headings: { h2: h2Headings(src) },
+    headings: { h2: h2Headings(src, SKILL_ANATOMY) },
     digraph: digraphSection(src, flowDigraphHeading),
     ...parseDigraph(src),
     sections: extractSections(src, nodeDefinitionsHeading),
@@ -718,7 +727,7 @@ class SkillAnatomyCheck {
    *  aggregation face's fact, filled by `check()`, not an input of this judgment. */
   static publicSectionProblem(src: string, anatomy: SkillAnatomyContract): string[] {
     const reg = anatomy.sectionRegistry;
-    const present = new Set(h2Headings(src));
+    const present = new Set(h2Headings(src, anatomy));
     const labels: string[] = [];
     for (const key of reg.public) {
       if (key === anatomy.disciplineSection && anatomy.disciplineStage !== "closed") continue;
@@ -740,7 +749,7 @@ class SkillAnatomyCheck {
    *  pattern's `.` matches a space, so the raw line would slip through). The three labels are
    *  mutually exclusive; `skill` is the aggregation face's fact, filled by `check()`. */
   static titleProblem(src: string, anatomy: SkillAnatomyContract): string[] {
-    const body = stripFences(readFrontmatter(src, anatomy.frontmatter.fence).body);
+    const body = structureBody(src, anatomy);
     const firstH2 = body.search(/^## /m);
     const window = firstH2 === -1 ? body : body.slice(0, firstH2);
     const titles = window.split("\n").filter((line) => line.startsWith("# "));
@@ -772,7 +781,7 @@ class SkillAnatomyCheck {
    *  filled by `check()`, so the return shape is the label array. */
   static disciplineFamilyProblem(src: string, anatomy: SkillAnatomyContract): string[] {
     return SkillAnatomyCheck.#disciplineBlocks(src, anatomy)
-      .filter(({ title }) => anatomy.disciplineFamilies[title] === undefined)
+      .filter(({ title }) => SkillAnatomyCheck.#familyOf(title, anatomy) === null)
       .map(
         ({ title }) =>
           `arm (a): discipline title "${title}" carries no row in the discipline family table`,
@@ -883,7 +892,7 @@ class SkillAnatomyCheck {
    *  is the two steps `titleProblem` uses: the front-matter block is outside the region (its
    *  `### ` line is a YAML comment, never a heading) and fences are blanked after that. */
   static headingKindProblem(src: string, anatomy: SkillAnatomyContract): string[] {
-    const body = stripFences(readFrontmatter(src, anatomy.frontmatter.fence).body);
+    const body = structureBody(src, anatomy);
     const sections = h2LinesOf(body);
     const registry = anatomy.sectionRegistry;
     const nodeHeading = registry.sections.nodeDefinitions.heading;
@@ -909,7 +918,7 @@ class SkillAnatomyCheck {
   static #disciplineSection(src: string, anatomy: SkillAnatomyContract): string | null {
     const heading = anatomy.sectionRegistry.sections[anatomy.disciplineSection]?.heading;
     if (heading === undefined) return null;
-    return sectionText(stripFences(src), heading);
+    return sectionText(structureBody(src, anatomy), heading);
   }
 
   /** The disciplines of the `## Disciplines` section — each `### ` title with the four field
@@ -930,6 +939,17 @@ class SkillAnatomyCheck {
     }));
   }
 
+  /** One discipline title's family — `null` when the table carries no row for it. The read is an
+   *  OWN-key read: `disciplineFamilies` is a plain object, so a title naming an inherited member
+   *  (`constructor`, `toString`, `__proto__`) would otherwise answer with `Object.prototype`'s
+   *  member, silencing arm (a) and putting a function into the derived `family` column. ONE
+   *  home for the lookup — arm (a) and the partition derivation both read it. */
+  static #familyOf(title: string, anatomy: SkillAnatomyContract): string | null {
+    return Object.hasOwn(anatomy.disciplineFamilies, title)
+      ? (anatomy.disciplineFamilies[title] ?? null)
+      : null;
+  }
+
   /** The partition rows one skill contributes — the family DERIVED from `disciplineFamilies`
    *  (a title with no row contributes `""`, which arm (c) skips: arm (a) owns that title). */
   static #partitionRows(
@@ -939,7 +959,7 @@ class SkillAnatomyCheck {
   ): DisciplineRow[] {
     return SkillAnatomyCheck.#disciplineBlocks(src, anatomy).map(({ title, values }) => ({
       skill,
-      family: anatomy.disciplineFamilies[title] ?? "",
+      family: SkillAnatomyCheck.#familyOf(title, anatomy) ?? "",
       applies: SkillAnatomyCheck.#fieldValue(values, "applies") ?? "",
       rule: SkillAnatomyCheck.#fieldValue(values, "rule") ?? "",
       reason: SkillAnatomyCheck.#fieldValue(values, "reason") ?? "",
@@ -1258,6 +1278,37 @@ test("the discipline read locates the section the same way its presence check do
   );
 });
 
+// A YAML comment is not a heading. The leading `---` block is outside every structural region
+// (spec §1.1 puts the preamble region after it), so a `## Disciplines` comment line must not make
+// the section present and a `### ` comment line must not become a discipline. This document is
+// legal — its front matter parses clean — and carries no such section anywhere.
+test("the discipline read starts after the front-matter block — a `## Disciplines` comment is not that section", () => {
+  expect(
+    SkillAnatomyCheck.frontmatterProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY),
+  ).toBeNull();
+  // No section, so no discipline: the comment line is no `### ` title and produces neither a
+  // presence label nor an arm (a) label.
+  expect(
+    SkillAnatomyCheck.disciplinePresenceProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY),
+  ).toEqual([]);
+  expect(
+    SkillAnatomyCheck.disciplineFamilyProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY),
+  ).toEqual([]);
+  // The section gate must see the same absence the four arms see: at `closed` the missing
+  // `## Disciplines` is the presence judgment's label — a heading read over the raw source finds
+  // the comment line and passes the gate over a section that does not exist.
+  expect(
+    SkillAnatomyCheck.publicSectionProblem(FRONTMATTER_SECTION_COMMENTS, {
+      ...SKILL_ANATOMY,
+      disciplineStage: "closed",
+    }),
+  ).toEqual(["missing public section `## Disciplines`"]);
+  // The `### ` comment line is outside the judged region for the kind judgment too.
+  expect(SkillAnatomyCheck.headingKindProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY)).toEqual(
+    [],
+  );
+});
+
 // The four discipline arms and the section-narrowed `### ` kind judgment. Every fixture is an
 // inline SKILL.md-shaped probe built here — the fixture owns its name (a neutral slug), nothing
 // points at a repository document, and no case touches `SKILL_DIRS`: each judgment is called
@@ -1337,6 +1388,29 @@ const probeSkill = (options: {
   return lines.join("\n");
 };
 
+/** A legal SKILL.md whose front matter carries `## Disciplines` and a `### ` line as YAML comments
+ *  — and which carries no such section anywhere. Deliberately not built through `probeSkill`:
+ *  the comment lines ARE the fixture, so the block is written out rather than templated. */
+const FRONTMATTER_SECTION_COMMENTS = [
+  "---",
+  `name: ${PROBE_SLUG}`,
+  "description: an inline skill-anatomy probe",
+  "## Disciplines",
+  "### a yaml comment",
+  "---",
+  "",
+  `# ${PROBE_SLUG}`,
+  "",
+  "## Flow Digraph",
+  "",
+  "## Node Definitions",
+  "",
+  "## Invariants",
+  "",
+  "## Failure Modes",
+  "",
+].join("\n");
+
 test("arm (a): a discipline title outside the family table is red — the registered neighbour is green", () => {
   const unregistered = probeSkill({ disciplines: disciplineLines("Unregistered discipline") });
   expect(SkillAnatomyCheck.disciplineFamilyProblem(unregistered, SKILL_ANATOMY)).toEqual([
@@ -1344,6 +1418,22 @@ test("arm (a): a discipline title outside the family table is red — the regist
   ]);
   const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
   expect(SkillAnatomyCheck.disciplineFamilyProblem(registered, SKILL_ANATOMY)).toEqual([]);
+});
+
+test("arm (a): a title naming an inherited object member carries no row — the family table is asked for its OWN keys", () => {
+  // `disciplineFamilies` is a plain object, so an `in`-shaped read answers for `Object.prototype`
+  // too. A discipline titled after an inherited member carries no row and must be red like any
+  // other row-less title; a read that consults the prototype chain silences arm (a) here and puts
+  // a function into the derived `family` column the family equation groups on.
+  for (const title of ["constructor", "toString", "valueOf", "__proto__"]) {
+    const inherited = probeSkill({ disciplines: disciplineLines(title) });
+    expect(
+      SkillAnatomyCheck.disciplineFamilyProblem(inherited, SKILL_ANATOMY),
+      `\`${title}\` is no row of the discipline family table`,
+    ).toEqual([
+      `arm (a): discipline title "${title}" carries no row in the discipline family table`,
+    ]);
+  }
 });
 
 test("arm (b) existence: an Applies to value naming no digraph node is red — a real node is green", () => {

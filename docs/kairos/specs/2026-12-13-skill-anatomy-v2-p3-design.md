@@ -26,7 +26,7 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 #### 1.2 五件事同批
 
-两个判据（段必须在 · 前导段落必须空）与臂 (c) 的字节等式一起生效，所以**五件事必须落在同一个任务里**：`disciplineStage` 的翻转 · `titleProblem` 的 BLOCK label · 两份技能的迁移 · 五份已迁技能的段序移到 public 序末位（§3）· 六处 pin 的改写。任何一处落在别的提交里，中间态就是红的。
+两个判据（段必须在 · 前导段落必须空）与臂 (c) 的字节等式一起生效，所以**五件事必须落在同一个任务里**：`disciplineStage` 的翻转 · `titleProblem` 的 BLOCK label · 两份技能的迁移 · 六处 pin 的改写。任何一处落在别的提交里，中间态就是红的。
 
 「七份同时满足」是这条约束的**结果**，不是写面：`cdd-close` · `cdd-dev` · `cdd-docs-fix` · `cdd-plan` · `cdd-spec-writer` 五份的纪律块字节与 family 集今天已经满足目标态，本相位只动它们的段序（字节因此会动）；本任务的 `Files` 只写上面五件事碰到的文件。
 
@@ -46,7 +46,7 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 五条子句：三条共享（`Invocation discipline` · `Dispatch boundary` · `Failure face`，adopt canonical 字节），两条新 family（`Position discipline` → `position-discipline` · `Write boundary` → `write-boundary`）。前导段落归零，介绍进 front-matter `description`（合并口径见 §4.3 对 `cdd-docs-review` 介绍段的那一行：同一法，既有 `description` 不重写）。
 
-**`## Disciplines` 的落位写死为 public 序的末位** —— `sectionRegistry.public` 的最后一位，即 `## Failure Modes` 之后。五份已迁技能今天把这个段排在 `## Node Definitions` 与 `## Invariants` 之间，与声明序不一致；本相位把它们的段序一并移到该位置（§1.2 的第四件事），纪律块的字节与 family 集不动，只有段落位置动。
+**`## Disciplines` 的落位：两份新迁移的技能把它排在 public 序的末位**（`## Failure Modes` 之后，与 `sectionRegistry.public` 同序）。**五份已迁技能不动** —— 没有任何判据读文档里的段序（测试只判成员与按段切片），为一处不被判的顺序改动五份文件是白动。这一句只对本次新写的那两份生效：它给读者一个可预期的地方，不是一个 gate。
 
 同批改 `## Invariants` 的 I1：该行今天写「the write boundary is the one stated before the digraph, and this row adds nothing to it」；write boundary 迁进 `## Disciplines`（该段现在排在最末）之后，这句成假话。I1 改成指向 `## Disciplines` 里的 `Write boundary` 纪律，与断言句同批落地 —— 消费面不留一条指向旧位置的指针（`skill-surface-consistency` 的 ⑳ 同批改读新位置，见 §7）。
 
@@ -166,3 +166,4 @@ docs-review 的 `## Disciplines` 因此是**三条共享 + 三条新纪律 + 一
 | v0.3 | 2026-12-14 | 第 2 轮评审九条全数落地（F1–F9），按裁定改准：docs-review 的纪律计为**七条**（三条共享 + 三条新 + `calibration`），§4.2 · §5 · 验收同批；验收的臂 (c) 拆成「七份全员运行」与「六份 carrier 字节相同」两条读数（`cdd-docs-fix` 不在其中）；§7 的 pin 表改成本轮实测的**六处**普查（⑳ 的三项与 I1 指针各占一行，`CALIBRATION_POINTER` 补为第六处）；校准块的框话 · 理由句与 docs-review 介绍段各给去处（逐字搬进纪律 `Rule` / `Reason`，介绍段进 front-matter `description`）；P48 改准为五条臂并写明第四条的新切片边界；`obligationIdsOf` 的新读面钉成 §4.3 那二十行；§4.2 的两份前导区副本删除、副本里那句理由并进 I4；§1.2 把「七份同批」改为「四件事同批」，五份字节不变是结果不是写面。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.4 | 2026-12-14 | 第 3 轮评审九条全数落地（F1–F9），按裁定改准：§2.1 的区间左界改为 front-matter 围栏（与 charter Goal ①、P1 §1.3 同一句，`# ` 之前那一格不再被放过），`### ` 行仍红、label 归 `headingKindProblem` 不重复报，夹具补至三格；§6.2 的 AGENTS 句与验收的七份前导行用同一措辞；「既有 I1…I6 不动」改为 I1 · I2 · I3 · I5 · I6 不动、I4 判据正文补一句（§4.3 与验收同批）；§5 改写为「七条纪律都有 family 行、其中四条是新行」；§4.3 补一行「两处内部结构指南随块退役」并写明理由；§7 补第七行「翻转的连带陈述」（七处注释，不加臂）；§7 第一行点名该用例里**两条** shipped 常量读（`:1106` · `:1123`）；`CALIBRATION_POINTER` 改成本轮实测的 4 处与「一处声明、四份各比对一次」；⑳ 的 I1 指针补零臂。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.5 | 2026-12-14 | 第 4 轮评审五条全数落地（F1–F5），按两条原则性裁定改准：**撤掉校准块的「一字不改」**，改成「最短改写 + pin 重锚」—— 框话保留 `this procedure carries the document face's calibration block` 逐字、指示词换成具名对象，pin 断言新句在场与旧写法零命中；判据句留纪律 `Reason`、主标保留，冒号之后以一句具名指针指 `I7` / `I8`，与两档的「相邻」解除（F2）；`## Disciplines` 落位写死为 public 序末位（`## Failure Modes` 之后），五份已迁技能的段序同批移到该位置、字节因此会动（§3）；介绍段并 `description` 的合并口径与尾句方位词改写写死（F3）；块「结构消失、内容仍在」写明，退役理由与「one home」以 entry 为单位读（F4）；翻转的连带陈述改成一条命令的读数、当前读数八处（含 `self-review-obligations.test.ts:506-507`），不再写死成员表（F5）；§1.2 由四件事改为五件事，验收同批。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
+| v0.6 | 2026-12-14 | **设计回填（写计划时发现）**：撤回「五份已迁技能的段序移到 public 序末位」—— 文档里的 `## ` 段序没有任何判据在读（测试只判成员与按段切片），为一处不被判的顺序动五份文件是白动。落位句改成只对本次新写的两份生效，并写明它给读者一个可预期的地方、不是一个 gate；§1.2 的「同一任务五件事」随之回到四件。 | 编排者（cdd-plan 回填） |

@@ -1,0 +1,135 @@
+---
+title: 技能骨架 v2 · P2 三份编排型技能 — Phase Spec
+doc-type: phase-spec
+date: 2026-12-14
+slug: 2026-12-13-skill-anatomy-v2-p2-design
+program: 2026-12-13-skill-anatomy-v2
+author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举十二条 + grilling 四裁定）"
+---
+
+## Design
+
+P1 立了段与四条臂，只迁了两份最便宜的技能。本相位迁**三份编排型**（`cdd-dev` · `cdd-plan` · `cdd-spec-writer`）—— 它们承载全族前导段落里最大的一块（三份合计过半），且它们身上有三样 P1 没碰的东西：三份 `Approval gate` 的停次、`cdd-dev` 的 `Output contract` 里那份引擎门行的 roster，以及 `skill-surface-consistency` 的 ⑲ 臂（它守的正是那份 roster）。
+
+锁定的取舍（本相位不重开）：
+
+- **六条共享标题各立一份 canonical**，字节全族相同；各技能独有细节由 `Authority` 指向引擎运行时打印的那一行，不在纪律里复述。
+- **`disciplineStage` 仍 `seeded`** —— `closed` 与前导段落 BLOCK 属 P3。本相位之后七份技能里仍有两份（`cdd-design` · `cdd-docs-review`）带着前导段落，它们不被判。
+- **⑲ 臂随 roster 一起退役**，同批落一条「roster 零命中」臂 —— 只删不设零命中臂等于没退役。
+
+### 1. 六份 canonical 与它们的字节基准
+
+#### 1.1 六个同名标题是同一条规则
+
+`disciplineFamilies` 的**键是标题原文**，所以同名标题在臂 (c) 下只能是一份字节。三份技能今天的同名子句字节各异，逐条读下来它们**确实是同一条规则**，差异全在例子与引擎措辞上：
+
+| 标题 | family | 今天的字节（dev · plan · spec-writer） | 本相位 |
+|---|---|---|---|
+| `Invocation discipline` | `invocation-discipline` | 1,643 · 1,000 · 940 | 统一为 `cdd-close` 那份 + 一句「拒绝行点名持有者」 |
+| `Dispatch boundary` | `dispatch-boundary` | 927 · 913 · 823 | 统一为 `cdd-close` 那份 |
+| `Failure face` | `failure-face` | 154 · 154 · 154 | 已逐字节相同，零改动 |
+| `Round rhythm` | `round-rhythm` | 280 · 294 · 294 | 本相位首立一份 |
+| `Approval gate` | `approval-gate` | 1,395 · 1,381 · 1,381 | 本相位首立一份，并入 §4 的停次句 |
+| `Write authority` | `write-authority` | 705 · 1,072 · 1,301 | 本相位首立一份 |
+
+#### 1.2 canonical 的判据与 `cdd-close` 的补句
+
+**canonical 的判据与 P1 同一条否定式**：正文不枚举引擎产物 —— 不列 gate 行名、不列 `pid` / 命令 / 开始时间这类身份字段、不列 capsule 槽名的字面清单。引擎会印什么，由 `Authority` 的词承担。
+
+**`cdd-close` 的 `Invocation discipline` 要补一句**：它的 canonical 是三个 family 的字节基准，而 in-flight 拒绝的**读者义务**（拒绝行点名持有者，读者据此判活性）今天只在 `cdd-dev` 的那 600 余字节里。补进 canonical 的是义务那一句，不是字段枚举。
+
+### 2. 新五行 family 与 `Authority`
+
+#### 2.1 五行的取值
+
+| 标题 | family | `Authority` | 为什么 |
+|---|---|---|---|
+| `Round rhythm` | `round-rhythm` | `words:status:` | 一轮的结束由 capsule 的 `status:` 宣布 |
+| `Approval gate` | `approval-gate` | `human-gate` | 批准是人的决定 |
+| `Write authority` | `write-authority` | `procedure:self` | 写面的划分是本技能程序自己的事 |
+| `Round logs` | `round-logs` | `words:log:` | 它讲的就是 `log:` 坐标（`cdd-dev` 独有） |
+| `Output contract` | `output-contract` | `words:CDD_BLOCKED:` | 它讲的就是那个通道锚（`cdd-dev` 独有） |
+
+#### 2.2 两处取值来自渲染面派生
+
+`words:log:` 与 `words:status:` 都取自 P1 的渲染面派生 —— 前者是 `capsule.reason.logPrefix` 印出来的词，后者是 capsule 的 status 槽。
+
+### 3. `Output contract` 的保留与删除
+
+2,428 B 的正文里，引擎措辞的复述与读者义务混在一句里。分界：
+
+#### 3.1 留：三条读者义务
+
+**留** —— 读者靠它决定动作：
+
+1. 宣布一轮结束的**只有** capsule（`status:` · `reason:` · `next:`）。
+2. `CDD_BLOCKED:` 是**另一个面**：它宣布「没有一轮被派发」。
+3. 派发面那条同形拒绝把 `next:` 印在正文下一行、**缩进两格**，而 capsule 的 `next:` 齐左 —— 扫行的读取者据此分清两个面。
+
+#### 3.2 删：四类引擎措辞复述
+
+**删** —— 引擎每次都会印：
+
+- 九个 gate 行名（`CDD_BLOCKED_GATES` 的成员）；
+- `cdd <verb>:` 锚的四类家族逐一列举；
+- 双空格句；
+- task-leg 的 `next:` 是 stderr 行后缀、route-leg 是 detail row 的那段论证。
+
+### 4. `Approval gate` 的停次句
+
+#### 4.1 一句话说清停次
+
+三份 gate 今天同时写着 `before the first … dispatch` 与 `an approval buys one dispatch` —— 前者说停一次，后者可读成停每一次。canonical 里一句说清：
+
+> 每个 slug 只停一次；一次批准授权的是引擎 `next:` 指名的那一轮（不是每一轮，也不是文档的终态），其后每一跳都由 `next:` 驱动。
+
+### 5. 跨相位退役：⑲ 臂与 roster
+
+#### 5.1 ⑲ 与它的零命中臂
+
+`packages/kairos/tests/skill-surface-consistency.test.ts` 的 ⑲ 臂要求 `cdd-dev` 逐行拼出 `CDD_BLOCKED_GATES` 的每一行。⑲ 与 §3 的删除项**不可能同时成立**（一条臂守着的拷贝按 charter 的 `### Goal` ③ 要被删掉）。
+
+处置：⑲ 臂退役，同批落一条**零命中臂** —— 读 `cdd-dev/SKILL.md` 的 `## Disciplines` 段（按段切片，不扫全文），断言 `CDD_BLOCKED_GATES` 的九行零命中；`CDD_BLOCKED_GATES` 从 `packages/cdd-engine/src/surface/index.ts` import，不手抄。它与 P1 计划里那条同形，也是「派生锚在结构上」的第三次应用。
+
+### 6. 三份技能的一次迁移
+
+#### 6.1 四份技能同一相位落地
+
+臂 (c) 在**第二个成员出现时**就开始比较，所以四份技能不能分批：`cdd-close`（补一句 + 两条新 family）与三份编排型必须在同一相位落地，否则中间态里 `cdd-dev` 的 `Invocation discipline` 与本族其它成员不同字节即红。
+
+一次落地意味着每一份技能的删与写在同一个提交里 —— 前导段落归零、介绍进 `description`、六条（或其中适用的几条）纪律成块、`Applies to` 各写各的。
+
+### Acceptance criteria
+
+- `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` — `disciplineFamilies` 增五行（`round-rhythm` · `approval-gate` · `write-authority` · `round-logs` · `output-contract`），键为标题原文；`disciplineStage` 仍为 `seeded`
+- 四份技能的 `## Disciplines` — `invocation-discipline` · `dispatch-boundary` · `failure-face` 三条的 `Rule` / `Reason` / `Authority` 在 `cdd-close` · `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 四份里逐字节相同（臂 (c) 零 finding 即证）
+- 三份编排型技能的 `round-rhythm` · `approval-gate` · `write-authority` 三者在彼此之间逐字节相同（同上，臂 (c) 判）
+- 四份技能的 `SKILL.md` — 前导段落为零（front-matter 之后只有一行 `# ` 标题）；程序介绍在 front-matter `description`
+- `packages/kairos/skills/cdd-dev/SKILL.md` 的 `Output contract` — 只保留 §3 的三条读者义务；`CDD_BLOCKED_GATES` 的九行在该技能的 `## Disciplines` 段内零命中（由下面那条零命中臂判）
+- `packages/kairos/tests/skill-surface-consistency.test.ts` — ⑲ 臂删除；新增一条零命中臂：读 `cdd-dev/SKILL.md` 的 `## Disciplines` 段切片，断言 `CDD_BLOCKED_GATES`（import 自声明面）九行零命中
+- `Approval gate` 的 canonical — 含 §4 那一句停次；三份技能的 gate 里不再同时出现 `before the first …` 与 `an approval buys one dispatch` 这组可读成两解的句子
+- `pnpm run validate` — exit 0；`pnpm -C packages/kairos exec vitest run` 全绿；两个包各一条 `minor` changeset
+
+## Rejected approaches
+
+- **给同名标题按技能拆 family**（例如 `write-authority-dev` / `write-authority-plan`）：family 的键是标题原文，拆 family 就必须拆标题 —— 而「同一规则两个标题」正是本程序要收的漂移。
+- **把 dev 的 in-flight 字段枚举留在 `Invocation discipline`**：那会让另外三份被迫携带 dev 的细节，或者让 family 分裂。字段名由引擎在拒绝行上印，读者不需要技能复述。
+- **⑲ 臂只删不设零命中臂**：删掉唯一的守卫之后，roster 可以从前导段落悄悄回来而套件全绿 —— 「跨相位的退役若只有散文，等于没有退役」。
+- **把 `Output contract` 整条删掉**：它的三条读者义务（哪个面宣布结束 · 两个面的区分 · 缩进与齐左的差别）是读者动作的依据，不是引擎措辞的复述。
+- **分批迁移四份技能**：臂 (c) 在第二个成员出现时就开始比较，中间态必红。
+
+## Constraints
+
+- **canonical 的判据是否定式**：正文不枚举引擎产物（gate 行名 · 身份字段 · capsule 槽名字面清单），引擎印什么由 `Authority` 的词承担。
+- **派生不手抄**：零命中臂的禁集从 `packages/cdd-engine/src/surface/index.ts#CDD_BLOCKED_GATES` 读，不写一份字面清单。
+- **消费面纯**：四份技能的文本不出现引擎源码路径、不出现引擎内部符号名。
+- **`disciplineStage` 不翻**：`closed` 与前导段落 BLOCK 属 P3；本相位落在 `seeded` 下整门绿。
+- **一次落地**：四份技能在同一相位改完，不为中间态开豁免。
+- **版本级**：消费面字节变化按 charter 的判据发 `minor`，两个包各一条。
+- **charter 是契约**：不重开「六条 canonical · 五条新 family · `seeded` · ⑲ 退役」；发现与树冲突时回填 charter 再改这里。
+
+## Change history
+
+| Version | date | summary | author |
+| --- | --- | --- | --- |
+| v0.1 | 2026-12-14 | 设计会话收敛（枚举十二条 · grilling 四裁定）：六条共享标题各立一份 canonical（键是标题原文 ⇒ 同名只能同字节）；`cdd-close` 的 `invocation-discipline` 补一句「拒绝行点名持有者」；新五行 family 与它们的 `Authority`（含 `words:log:` / `words:status:` 两处渲染面派生）；`Output contract` 的留/删分界（三条读者义务 vs 四类引擎措辞复述）；`Approval gate` 的停次句；⑲ 臂退役 + 零命中臂；四份技能一次落地；`disciplineStage` 仍 `seeded`。 | [human] · perch-orchestrator（kairos:cdd-design） |

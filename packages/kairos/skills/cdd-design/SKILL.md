@@ -5,12 +5,6 @@ description: Independent brainstorm orchestrator -- Node-anchored flow with digr
 
 # Kairos CDD-Design
 
-Full brainstorm flow orchestration, callable standalone — this flow's own `explore-context` lands the request's design context and reports three facts — ledger source · ownership candidate · next node — and the `mode?` gate then judges **ownership**: a request that falls inside a registered program's charter scope ⇒ `phase-within-program`, which gates on whether the phase is registered in the parent charter; a request that belongs to no registered program ⇒ `new-program`, which routes straight to grilling with no inventory check.
-
-**Invocation discipline** — every engine command runs as a background dispatch: launch it in the background and await the completion notification — never poll — then read the whole output once, before any other command touches it; a later query on that same file is a second read of something already read, and the query may never be the first read — a filtered first read is how a command that never ran survives as a made decision, since the surviving lines speak either way. Foreground execution is a cost, not a style: of the engine's commands only the three that take the tree — `implement` · `review` · `fix` — occupy the in-flight record, so one of those three is killed, not slow, when it runs in the foreground, and the abort it leaves behind is an in-flight record that blocks the next dispatch; the read commands (`board` · `base` · `schema` · `check`) and the previews take no lock and write no record. **Dispatch boundary** — the obligation runs both ways: a dispatched child carries every verification / build command to completion inside its own turn, never ending that turn to await a background task it launched itself — ending the turn terminates the child, so the awaited notification never arrives and the round dies half-finished while still looking successful; the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. **Failure face** — cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior. **Position discipline** — no node's verdict is silent: the flow's position is the last node whose verdict was reported, and a node the flow passed without reporting is re-entered. Each node reports its verdict as one line, `[node] verdict: …`.
-
-**Write boundary** — while this skill is loaded, the agent itself writes no file outside `run-cdd-spec` and `run-cdd-charter`, and runs no command that changes the working tree, the history or a remote. Three writes sit inside that boundary, each named by the object it touches: the writer flow's own commit (`cdd-spec-writer`'s `commit-spec`, which `I3` makes immediate), `run-cdd-charter · sync`'s registration write of the parent charter, and the review / fix rounds the engine's `next:` face dispatches — those take the tree, and the engine's in-flight record guards them. The writer takes over when one of those two nodes imports `/kairos:cdd-spec-writer`, and it is the same agent, in this session; past that point the boundary holds only that nothing writes the tree outside the writer flow and the `next:` face. Every request is a requirement to analyse: a destructive verb in it (delete, migrate, replace, rewrite history) is content the grilling asks scope, dependencies, acceptance and rollback of, and it lands in the spec or charter as a risk and a precondition — a backup, an explicit confirmation — never as a step this session performs. An answer to any question this flow asks decides what is built, never who runs it: execution reaches the tree only through the plan and dev lanes.
-
 ## Flow Digraph
 
 ```mermaid
@@ -107,7 +101,7 @@ flowchart TD
 
 | # | Invariant |
 |---|---|
-| I1 | **Design first** — this flow's only artefact is a verdict; the write boundary is the one stated before the digraph, and this row adds nothing to it. Zero implementation dispatch — no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation |
+| I1 | **Design first** — this flow's only artefact is a verdict; the write boundary is the one stated in the `Write boundary` discipline under `## Disciplines`, and this row adds nothing to it. Zero implementation dispatch — no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation |
 | I2 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; a fix commit opens a new review, never a re-run of a closed one. Two lanes, and no borrowing between them: a decision the human states lands on the page, because it exists nowhere else; a finding a review names lands in the sidecar and is applied by the fix round, because an in-place edit moves the document's digest away from the review that recorded it — the engine answers `doc-drift` and hands the same face back on the next dispatch, so the shortcut costs a round and changes nothing |
 | I3 | **Spec commit discipline** — spec approved = commit immediately; do not wait for dev merge (enforced inside the spec-writer flows) |
 | I4 | **Mid-Flight Backfill** — a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **commit on its own** — a standalone change, never mixed with implementation commits; (3) **pause the loop until clean** — an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED); (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
@@ -123,3 +117,40 @@ flowchart TD
 | A `phase-within-program` path producing a `single-spec` | BLOCKED (stop before the write, re-judge the ownership) | Shape contradicts ownership |
 | Charter sync inconsistent | BLOCKED (charter-sync-failed) | Refuse to register an inconsistent phase |
 | Completed round with no `next:` line (not BLOCKED/TIMEOUT) | HARD_ERROR — report the carried reason, re-run the same command to continue | No dispatchable next |
+
+## Disciplines
+
+### Invocation discipline
+
+- **Applies to**: `explore-context` · `mode?` · `phase-registered?` · `run-grilling-session` · `size?` · `run-cdd-spec` · `run-cdd-charter` · `handoff-next` · `handoff-phase-design`
+- **Rule**: Launch every invocation in the background, await its completion notification without polling, then read the whole output once before anything else touches that file — a later query rereads what the flow already holds and is never the first read. A round that takes the tree is dispatched like any other: left in the foreground it is killed, not slow, and the in-flight record it leaves behind blocks the next dispatch. That refusal names who blocks, so the reader judges liveness at that line and never by re-running the command: a live holder is identified there, a holder that is gone prints no identity instead, and an unreadable record names its own damage. Every shape that is not a live holder carries the `--cutover` step that takes it over, and a live holder is refused whatever the flag says. The read commands (`board` · `base` · `schema` · `check`) and the previews take no lock and write no record, so the only thing they cost in the foreground is their own running time.
+- **Reason**: A filtered first read is what a step that never ran looks like when it wants to look decided — whatever lines survived will still answer something.
+- **Authority**: words:CDD_BLOCKED:
+
+### Dispatch boundary
+
+- **Applies to**: `explore-context` · `mode?` · `phase-registered?` · `run-grilling-session` · `size?` · `run-cdd-spec` · `run-cdd-charter` · `handoff-next` · `handoff-phase-design`
+- **Rule**: Carry every verification and build invocation to completion inside the turn that launched it — a dispatched child never ends its own turn to await a background task it started, and the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. That contract is booked by line, not by process: a round this flow dispatches lands one row on the ledger its line belongs to, and a row is read by its `end.cause`, never by an exit code, because a row exists only where occupancy returned `ran` — the killed attempt books no row, so a missing row is a kill and never a counter-example to booking.
+- **Reason**: A child that ends its turn to wait is terminated before the notification arrives, so the round dies half-finished while still looking successful.
+- **Authority**: words:status:
+
+### Failure face
+
+- **Applies to**: `explore-context` · `mode?` · `phase-registered?` · `run-grilling-session` · `size?` · `run-cdd-spec` · `run-cdd-charter` · `handoff-next` · `handoff-phase-design`
+- **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
+- **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
+- **Authority**: failure-modes:self
+
+### Position discipline
+
+- **Applies to**: `explore-context` · `mode?` · `phase-registered?` · `run-grilling-session` · `size?` · `run-cdd-spec` · `run-cdd-charter` · `handoff-next` · `handoff-phase-design`
+- **Rule**: No node's verdict is silent: the flow's position is the last node whose verdict was reported, and a node the flow passed without reporting is re-entered. Each node reports its verdict as one line, `[node] verdict: …`.
+- **Reason**: A position read off the last reported verdict is the one fact the reader and the flow share, so a node that reported nothing leaves both unable to say where the flow stands.
+- **Authority**: procedure:self
+
+### Write boundary
+
+- **Applies to**: `explore-context` · `mode?` · `phase-registered?` · `run-grilling-session` · `size?` · `run-cdd-spec` · `run-cdd-charter` · `handoff-next` · `handoff-phase-design`
+- **Rule**: While this skill is loaded, the agent itself writes no file outside `run-cdd-spec` and `run-cdd-charter`, and runs no command that changes the working tree, the history or a remote. Three writes sit inside that boundary, each named by the object it touches: the writer flow's own commit (`cdd-spec-writer`'s `commit-spec`, which `I3` makes immediate), `run-cdd-charter · sync`'s registration write of the parent charter, and the review / fix rounds the engine's `next:` face dispatches — those take the tree, and the engine's in-flight record guards them. The writer takes over when one of those two nodes imports `/kairos:cdd-spec-writer`, and it is the same agent, in this session; past that point the boundary holds only that nothing writes the tree outside the writer flow and the `next:` face. Every request is a requirement to analyse: a destructive verb in it (delete, migrate, replace, rewrite history) is content the grilling asks scope, dependencies, acceptance and rollback of, and it lands in the spec or charter as a risk and a precondition — a backup, an explicit confirmation — never as a step this session performs. An answer to any question this flow asks decides what is built, never who runs it: execution reaches the tree only through the plan and dev lanes.
+- **Reason**: The boundary is a statement about this session's hand rather than about the flow's deliverables, so an admitted write is named by the object it touches instead of being left to a reader's judgement of scope.
+- **Authority**: procedure:self

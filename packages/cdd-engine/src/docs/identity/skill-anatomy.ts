@@ -151,12 +151,13 @@ export interface SkillRosterRow {
 /** The full skill-anatomy contract — the typed structure facts the guard consumes. */
 export interface SkillAnatomyContract {
   sectionRegistry: AnatomySectionRegistry;
-  /** The discipline stage — one switch, two states. `seeded`: the discipline arms judge only
-   *  the skills carrying `## Disciplines`, the preamble region is not judged, and the
-   *  public-section presence judgment does not require the section. `closed`: the section is
-   *  required (it may be empty) and the preamble region is enforced. The declared type is the
-   *  union, never the literal `as const` would collect — a probe reaches the `closed` half by
-   *  overriding this one key on an in-memory variant of the shipped constant. */
+  /** The discipline stage — one switch, two states, and the shipped value is `closed`. `closed`:
+   *  `## Disciplines` is required (it may be empty) and the preamble region is judged empty.
+   *  `seeded`: the discipline arms judge only the skills carrying `## Disciplines`, the preamble
+   *  region is not judged, and the public-section presence judgment does not require the
+   *  section. The declared type is the union, never the literal `as const` would collect — a
+   *  probe reaches the `seeded` half by overriding this one key on an in-memory variant of the
+   *  shipped constant. */
   disciplineStage: "seeded" | "closed";
   /** The section key the discipline stage gates — a key of `sectionRegistry.sections`. Declared
    *  here so every judgment that needs the discipline section reads the key off this one home
@@ -199,7 +200,8 @@ const SECTION_REGISTRY = {
     invariants: { heading: "## Invariants" },
     failureModes: { heading: "## Failure Modes" },
     // The one discipline section (§1.1) — a public section, and the only key the discipline
-    // stage gates: `seeded` admits the un-migrated skills that carry no such section yet.
+    // stage gates: at the shipped `closed` stage the section is required, and `seeded` — a state
+    // only an in-memory variant reaches — is the half that does not require it.
     disciplines: { heading: "## Disciplines" },
   },
   headingKinds: {
@@ -229,11 +231,12 @@ const SKILL_ROSTER: Readonly<Record<string, SkillRosterRow>> = {
 export const SKILL_ANATOMY = {
   sectionRegistry: SECTION_REGISTRY,
   // The discipline stage (§1.2) — a top-level key, the peer of `sectionRegistry` (a section
-  // row carries heading + requiredCarriers only). One switch, two states: `seeded` judges
-  // the four discipline arms on the skills carrying `## Disciplines` and requires no such
-  // section, `closed` requires it. The flip belongs to the closing phase; this phase lands
-  // `seeded` and proves the `closed` half by an in-memory variant, never by the value here.
-  disciplineStage: "seeded",
+  // row carries heading + requiredCarriers only). One switch, two states: `closed` requires
+  // the section and judges the preamble region empty, `seeded` judges the four discipline arms
+  // on the skills carrying `## Disciplines` and requires no such section. The shipped value is
+  // `closed`; `seeded` stays declarable because it is the stage a probe reaches by override,
+  // never a state the tree is in.
+  disciplineStage: "closed",
   // The one section the discipline stage gates — the section where a skill's cross-node rules
   // live, named as the `sectionRegistry.sections` key it registers. One home: the probe's three
   // reads (the stage-aware presence judgment, the `### ` kind skip, the discipline block read)
@@ -285,7 +288,7 @@ export const SKILL_ANATOMY = {
   // The discipline family table (§1.4) — the discipline title (the `### ` text, verbatim)
   // as the key, the family as the value. Titles therefore enter the family equation
   // implicitly: one family, one title. Rows grow with each migration and are never filled
-  // by a skill itself; this table is the seeded set.
+  // by a skill itself; this table is the declared set, and its rows are the whole of it.
   disciplineFamilies: {
     "Invocation discipline": "invocation-discipline",
     "Dispatch boundary": "dispatch-boundary",
@@ -300,6 +303,14 @@ export const SKILL_ANATOMY = {
     "Write authority": "write-authority",
     "Round logs": "round-logs",
     "Output contract": "output-contract",
+    // The six families the closing migration opens (§5) — the last two skills' own titles. A
+    // title joins the table before any skill carries it, exactly as the five above did.
+    "Position discipline": "position-discipline",
+    "Write boundary": "write-boundary",
+    "Dispatch round": "dispatch-round",
+    "Author-side self-check": "author-side-self-check",
+    "Named by type, branched by type": "named-by-type",
+    "The document face's calibration": "calibration",
   },
   // The `Authority` members (§1.4) — the one class the discipline may name plus the three
   // typed literals. `words` declares the CLASS (a label the engine renders to the reader):

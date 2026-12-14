@@ -721,10 +721,10 @@ class SkillAnatomyCheck {
   }
 
   /** The public-section presence judgment — the four registry sections are required at every
-   *  stage, and `## Disciplines` joins them only once the discipline stage is `closed`: under
-   *  `seeded` the un-migrated skills have yet to carry the section, so requiring it there would
-   *  contradict the stage that admits them. Returns the missing-section labels — `skill` is the
-   *  aggregation face's fact, filled by `check()`, not an input of this judgment. */
+   *  stage, and `## Disciplines` joins them at the shipped `closed` stage: only the `seeded`
+   *  half, which an in-memory variant reaches by override, leaves the section unrequired. Returns
+   *  the missing-section labels — `skill` is the aggregation face's fact, filled by `check()`,
+   *  not an input of this judgment. */
   static publicSectionProblem(src: string, anatomy: SkillAnatomyContract): string[] {
     const reg = anatomy.sectionRegistry;
     const present = new Set(h2Headings(src, anatomy));
@@ -739,24 +739,39 @@ class SkillAnatomyCheck {
     return labels;
   }
 
-  /** The `# ` title-domain judgment — ONE predicate: the number of non-empty lines starting
-   *  with `# ` in the window after the front-matter fence and before the first `## ` line. The
-   *  reading base is two steps: drop the leading `---` block first, then `stripFences` (so a
+  /** The `# ` title-domain judgment — TWO judgments over ONE window (after the front-matter
+   *  fence, before the first `## ` line). The first counts the `# ` lines: exactly one, and its
+   *  content non-empty. The second reads the preamble region: outside that one title line and the
+   *  `### ` lines — whose labels `headingKindProblem` owns, so one line keeps one owner — the
+   *  window carries no non-empty text. The second judgment reads `disciplineStage` and fires only
+   *  at `closed`, the shipped stage; at the probe-only `seeded` stage it is silent.
+   *
+   *  The reading base is two steps: drop the leading `---` block first, then `stripFences` (so a
    *  front-matter `# ` comment cannot become a second title, and a fenced `# install …` line is
-   *  content, not a title). The declared `headingKinds.title` pattern judges CONTENT only — it
-   *  never participates in the count — so it is tested against the line's trimmed content: a
-   *  `# ` followed only by whitespace is "exactly one, empty", not "zero" and not a pass (the
-   *  pattern's `.` matches a space, so the raw line would slip through). The three labels are
-   *  mutually exclusive; `skill` is the aggregation face's fact, filled by `check()`. */
+   *  neither a title nor preamble prose — a fenced line is a sample, and this judgment reads it
+   *  as one). The declared `headingKinds.title` pattern judges CONTENT only — it never
+   *  participates in the count — so it is tested against the line's trimmed content: a `# `
+   *  followed only by whitespace is "exactly one, empty", not "zero" and not a pass (the
+   *  pattern's `.` matches a space, so the raw line would slip through). The four labels are
+   *  mutually exclusive — one per violation, in the order the window states them; `skill` is the
+   *  aggregation face's fact, filled by `check()`. */
   static titleProblem(src: string, anatomy: SkillAnatomyContract): string[] {
     const body = structureBody(src, anatomy);
     const firstH2 = body.search(/^## /m);
     const window = firstH2 === -1 ? body : body.slice(0, firstH2);
-    const titles = window.split("\n").filter((line) => line.startsWith("# "));
+    const lines = window.split("\n");
+    const titles = lines.filter((line) => line.startsWith("# "));
     if (titles.length === 0) return ['title: missing the "# " heading'];
     if (titles.length > 1) return ['title: more than one "# " heading'];
     const titlePattern = new RegExp(anatomy.sectionRegistry.headingKinds.title.pattern);
-    return titlePattern.test(titles[0]!.trim()) ? [] : ['title: empty "# " heading'];
+    if (!titlePattern.test(titles[0]!.trim())) return ['title: empty "# " heading'];
+    if (anatomy.disciplineStage !== "closed") return [];
+    const stray = lines.filter(
+      (line) => line.trim() !== "" && !line.startsWith("# ") && !line.startsWith("### "),
+    );
+    return stray.length === 0
+      ? []
+      : ['title: non-empty text between the front-matter fence and the first "## " heading'];
   }
 
   /** The four-field presence judgment — every declared discipline field must carry a NON-EMPTY
@@ -912,9 +927,9 @@ class SkillAnatomyCheck {
   }
 
   /** The `## Disciplines` section's text — `null` when the skill carries no such section. The
-   *  four arms judge only a skill that carries it: under `seeded` an un-migrated skill has
-   *  none, and under `closed` the missing section is the presence judgment's label rather than
-   *  four arms' second report. */
+   *  four arms judge only a skill that carries it: at the shipped `closed` stage a missing section
+   *  is the presence judgment's label rather than four arms' second report, and the `seeded`
+   *  stage — reachable only by override — keeps them silent on a skill that carries none. */
   static #disciplineSection(src: string, anatomy: SkillAnatomyContract): string | null {
     const heading = anatomy.sectionRegistry.sections[anatomy.disciplineSection]?.heading;
     if (heading === undefined) return null;
@@ -1083,9 +1098,12 @@ test("the frontmatter gate is non-vacuous — a bare-colon description is a real
   );
 });
 
-// The public-section presence judgment is stage-aware — `## Disciplines` is required only at the
-// closing stage, while the four registry sections stay required at every stage. The `closed` half
-// is reached by overriding the stage key on an in-memory variant of the shipped constant.
+// The public-section presence judgment is stage-aware — `## Disciplines` is required at the
+// shipped `closed` stage, while the four registry sections stay required at every stage. The
+// `seeded` half is reached by overriding the stage key on an in-memory variant of the shipped
+// constant, so neither half is reachable only by flipping the declaration.
+const SEEDED_ANATOMY: SkillAnatomyContract = { ...SKILL_ANATOMY, disciplineStage: "seeded" };
+
 const SECTIONS_WITHOUT_DISCIPLINES = [
   "# probe",
   "",
@@ -1100,10 +1118,10 @@ const SECTIONS_WITHOUT_DISCIPLINES = [
 ].join("\n");
 
 test("the public-section presence judgment is stage-aware — `## Disciplines` is required only at `closed`", () => {
-  // `seeded` is the shipped stage: the un-migrated skills carry no `## Disciplines` yet, so the
-  // source that misses only that section is silent.
+  // `seeded` is reachable only as an in-memory variant, and there the source that misses only
+  // that section is silent.
   expect(
-    SkillAnatomyCheck.publicSectionProblem(SECTIONS_WITHOUT_DISCIPLINES, SKILL_ANATOMY),
+    SkillAnatomyCheck.publicSectionProblem(SECTIONS_WITHOUT_DISCIPLINES, SEEDED_ANATOMY),
   ).toEqual([]);
   // `closed` requires the section — one label, naming it.
   expect(
@@ -1120,7 +1138,7 @@ test("the public-section presence judgment is stage-aware — `## Disciplines` i
     }),
   ).toEqual([]);
   // The stage gates one key, never the set: the four registry sections are required as before.
-  expect(SkillAnatomyCheck.publicSectionProblem("# probe\n", SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.publicSectionProblem("# probe\n", SEEDED_ANATOMY)).toEqual([
     "missing public section `## Flow Digraph`",
     "missing public section `## Node Definitions`",
     "missing public section `## Invariants`",
@@ -1139,8 +1157,8 @@ test("the public-section presence judgment is stage-aware — `## Disciplines` i
   expect(SKILL_ANATOMY.sectionRegistry.public).toContain(gatedSection);
 });
 
-// The `# ` title-domain judgment — one predicate over a WINDOW (after the front-matter fence,
-// before the first `## `), with three mutually exclusive labels. The fixtures are inline
+// The `# ` title-domain judgment — two judgments over one WINDOW (after the front-matter fence,
+// before the first `## `), with four mutually exclusive labels. The fixtures are inline
 // SKILL.md-shaped probes; the window neighbours each kill one wrong reading base.
 const titleProbe = (lines: readonly string[]): string =>
   ["---", "name: probe", "---", ...lines].join("\n");
@@ -1199,6 +1217,49 @@ test("the `# ` title domain counts one window — each label fires alone, four n
     SkillAnatomyCheck.titleProblem(
       titleProbe(["", "# probe", "", "## Invariants", "# note", ""]),
       SKILL_ANATOMY,
+    ),
+  ).toEqual([]);
+});
+
+const PREAMBLE_LABEL =
+  'title: non-empty text between the front-matter fence and the first "## " heading';
+
+// The fourth title label — the preamble region judged empty at the shipped `closed` stage. The
+// region is the window the other three labels read: after the front-matter fence, before the first
+// `## ` line.
+test("the preamble region is judged empty — prose above the title and prose under it are both red, and a `### ` line keeps its one owner", () => {
+  // ① Between the fence and the `# ` title — the region's left edge. A window written as "after
+  //    the `# ` line" passes this cell, so the left edge is the one fact this case reads.
+  expect(
+    SkillAnatomyCheck.titleProblem(
+      titleProbe(["", "a prose line above the title", "", "# probe", "", "## Flow Digraph"]),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([PREAMBLE_LABEL]);
+  // ② Between the `# ` title and the first `## ` line.
+  expect(
+    SkillAnatomyCheck.titleProblem(
+      titleProbe(["", "# probe", "", "a prose line under the title", "", "## Flow Digraph"]),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([PREAMBLE_LABEL]);
+  // ③ The neighbour — no prose at all, which is the live shape of every shipped skill.
+  expect(SkillAnatomyCheck.titleProblem(titleProbe(TITLE_WITH_SECTIONS), SKILL_ANATOMY)).toEqual(
+    [],
+  );
+  // ④ A `### ` line in the region keeps its one owner: `headingKindProblem` names it and this
+  //    judgment stays silent, so one line is never reported twice.
+  const headingKindOnly = titleProbe(["", "# probe", "", "### foo", "", "## Flow Digraph"]);
+  expect(SkillAnatomyCheck.titleProblem(headingKindOnly, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.headingKindProblem(headingKindOnly, SKILL_ANATOMY)).toEqual([
+    'unregistered `### ` heading(s): "### foo"',
+  ]);
+  // ⑤ The stage read — the same red source is silent at `seeded`, the half an in-memory variant
+  //    reaches: a `seeded` run must not judge a region it does not require to be empty.
+  expect(
+    SkillAnatomyCheck.titleProblem(
+      titleProbe(["", "# probe", "", "a prose line under the title", "", "## Flow Digraph"]),
+      SEEDED_ANATOMY,
     ),
   ).toEqual([]);
 });

@@ -34,9 +34,9 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 #### 2.1 判据挂在 `titleProblem`
 
-`static titleProblem(src, anatomy)` 今天判 `# ` 行的条数与内容。BLOCK 是**同一段区间的第二条判据**：`# ` 行之后、首个 `## ` 之前出现任何非空文本即红。一个判据管一个区间，不新开一条臂。
+`static titleProblem(src, anatomy)` 今天判 `# ` 行的条数与内容。BLOCK 是**同一段区间的第二条判据**，区间与 charter `### Goal` ①、P1 spec §1.3 是同一句：**front-matter 围栏之后、首个 `## ` 之前**，除那一行 `# ` 标题外出现任何非空文本即红。左界是围栏，不是 `# ` 行 —— 判据读的窗口是 `window = body.slice(0, firstH2)`（`skill-anatomy.test.ts:753-754`），所以写在 `# ` 标题**之前**、围栏之后的散文同样落在窗里；把区间写成「`# ` 行之后」会放过整整一格。`### ` 行也在红之列，只是它们的 label 由 `headingKindProblem` 出（`unregistered ### heading(s)`，`skill-anatomy.test.ts:1607`）—— 本判据不重复报那一条，一行只有一个主人。一个判据管一个区间，不新开一条臂。
 
-三条既有 label 不变（缺行 · 多于一行 · 空标题），新增第四条：前导区非空。夹具一对：一行散文插在 `# ` 与 `## ` 之间 → 红；零散文 → 绿。
+三条既有 label 不变（缺行 · 多于一行 · 空标题），新增第四条：前导区非空。夹具三格：散文插在 front-matter 围栏与 `# ` 标题之间 → 红；散文插在 `# ` 与 `## ` 之间 → 红；零散文 → 绿。区间里的 `### foo` 只拿 `headingKindProblem` 一条 label，本判据不重复报。
 
 #### 2.2 与 `closed` 的关系
 
@@ -68,7 +68,7 @@ docs-review 的 `## Disciplines` 因此是**三条共享 + 三条新纪律 + 一
 
 #### 4.3 校准块与自检义务表拆成纪律与 `## Invariants` 行
 
-**校准块的每个部件逐条落位，判断内容一字不改。** 块今天是一段粗体，拆开之后每个部件仍在，只是换了家：
+**校准块的判断内容逐条落位、一字不改；两处内部结构指南随块退役。** 块今天是一段粗体，拆开之后每个判断部件仍在，只是换了家：
 
 | 部件 | 去处 |
 | --- | --- |
@@ -79,6 +79,7 @@ docs-review 的 `## Disciplines` 因此是**三条共享 + 三条新纪律 + 一
 | `warn` 档的判据 | `## Invariants` 一行 |
 | 尾部六条义务（同类同等级不变 · 跨级写明理由 · 沉默不是许可 · 判前列出被放下的行为 · 每条轴分开报 · 先承认做对的部分） | 每条一行 `## Invariants`，按块原文逐条抄 |
 | docs-review 的介绍段（`# ` 标题与首个 `## ` 之间那段散文） | front-matter `description`（与 §3 对 `cdd-design` 同法）—— 前导区因此为零 |
+| 块的两处内部结构指南（`Its opening line is the stance this face reads for itself:` · `Its tail is the duty the whole face keeps, unchanged across the types:`） | **随块退役，不搬**：这两句说的是这块由哪几个部分构成 —— 拆行之后每个部件都有自己的家（纪律标题 · `## Invariants` 行），指南指向的那个「块」不再存在，留着只指向一个没有对象的家；尾部那句带的范围事实（每种文档类型读到同一份义务）由并进 `Rule` 的「one block of bytes for every document type」承载，不丢 |
 
 块尾那句「one block of bytes for every document type」（类型分支只拥有自己的问句、不带这个块的一份副本；code face 的 rubric 是引擎的另一张表、永不导入）并进该纪律的 `Rule`：粗体段这个形态消失，而它说的事（一份定义、分支不带副本）仍然成立。
 
@@ -86,11 +87,11 @@ docs-review 的 `## Disciplines` 因此是**三条共享 + 三条新纪律 + 一
 
 **形不成纪律的是表，不是「`Applies to` 会空转」。** `## Disciplines` 的四字段收的是规则 —— 一句 `Rule`、一句 `Reason`、一个 `Applies to` 集、一处 `Authority`；一张 id → 问句的查表物不是规则，压成四字段会丢掉它作为查表物的用处（评审者要按 id 查问句）。`## Invariants` 的原生形态正是「一行一条判据」，所以两张内容表与校准块的两档、尾部都进那里。这条理由也把 §4.2 与 §4.3 分开：三条新纪律是授权 / 禁止句，不是查表物；`Named by type` 的 `Applies to` 本来就接近全部节点，可见「`Applies to` 只能写所有节点」分不开两个方向。
 
-**`#` 列的值域是 `[A-Z]+\d+`。** 声明面（`skill-anatomy.ts#invariants` 的 `rowPattern`）把该列钉成 `^\|\s*[A-Z]+\d+\s*\|`，所以每行分配一个 `I<n>`：既有 I1…I6 不动，新行从 **I7** 起连续编号 —— 校准块八行（两档 + 尾部六条）在前、义务表十二行在后，到 **I26** 为止。义务 id（连字符小写那种）写在该行判据的**正文**里，例如「…（`evidence-before-assertion` 这条义务）」。值是判据的语义，不能拿一列装两种东西。
+**`#` 列的值域是 `[A-Z]+\d+`。** 声明面（`skill-anatomy.ts#invariants` 的 `rowPattern`）把该列钉成 `^\|\s*[A-Z]+\d+\s*\|`，所以每行分配一个 `I<n>`：I1 · I2 · I3 · I5 · I6 不动，**I4 的判据正文补一句**（§4.2 那句 fan-out —— 它不补就再没有家，而补了就与「其余五行逐行不动」相斥，所以例外在这里写明），新行从 **I7** 起连续编号 —— 校准块八行（两档 + 尾部六条）在前、义务表十二行在后，到 **I26** 为止。义务 id（连字符小写那种）写在该行判据的**正文**里，例如「…（`evidence-before-assertion` 这条义务）」。值是判据的语义，不能拿一列装两种东西。
 
 ### 5. `disciplineFamilies` 从 10 行到 16 行
 
-新增六行：`position-discipline` · `write-boundary` · `dispatch-round` · `author-side-self-check` · `named-by-type` · `calibration`。docs-review 的七条纪律里只有四条是 family —— `One reviewer per round` 与 `No second vocabulary` 留在 `## Invariants`（§4.2），不新增 family。
+新增六行：`cdd-design` 两条（`position-discipline` · `write-boundary`）+ `cdd-docs-review` 四条（`dispatch-round` · `author-side-self-check` · `named-by-type` · `calibration`）。docs-review 的七条纪律**都有** family 行 —— 三条共享的行已在，上面列的四条是**新**行；`One reviewer per round` 与 `No second vocabulary` 留在 `## Invariants`（§4.2），它们**不是纪律**，因此不进那七条、也不新增 family。
 
 ### 6. `AGENTS.md` 与 README 的改口 —— 一处加注，一处零命中登记
 
@@ -101,35 +102,36 @@ docs-review 的 `## Disciplines` 因此是**三条共享 + 三条新纪律 + 一
 
 #### 6.2 处置
 
-不改那一句的宾语（注册表判的仍是标题，区间判据是另一条），而是在同一句之后**加一句**：`# ` 标题与首个 `## ` 之间的区间由 `titleProblem` 判空，前导段落因此是一条 finding。README 零改动，本相位在验收里登记这条零命中（不留一句「已改口」的假话）。
+不改那一句的宾语（注册表判的仍是标题，区间判据是另一条），而是在同一句之后**加一句**（区间措辞与 §2.1 同一句，不换说法）：front-matter 围栏之后、首个 `## ` 之前除那一行 `# ` 标题外不得有非空文本，这段区间由 `titleProblem` 判空，前导段落因此是一条 finding。README 零改动，本相位在验收里登记这条零命中（不留一句「已改口」的假话）。
 
-父 charter 的 P3 行同向：`docs/kairos/charters/2026-12-13-skill-anatomy-v2-charter.md` 的 P3 行现写「`AGENTS.md` 加一句；`packages/kairos/README.md` **零命中** —— 它没有一句谈骨架或前导段落，本相位不改它」，charter 的 `## Change history` v1.2 行记下这次回填。本节指回那一行，两处不再各说一半。
+父 charter 的 P3 行同向：`docs/kairos/charters/2026-12-13-skill-anatomy-v2-charter.md` 的 P3 行现写「`AGENTS.md` 加一句（区间由标题判据判空）；`packages/kairos/README.md` **零命中** —— 它没有一句谈骨架或前导段落，本相位不改它」，charter 的 `## Change history` v1.2 行记下这次回填。本节指回那一行，两处不再各说一半。
 
 ### 7. 六处既有 pin 的处置
 
-目标形态打破六处读面 —— ⑳ 的三项与它的 I1 指针各占一行。逐条给去处，不留给实现者发现：
+目标形态打破六处读面 —— ⑳ 的三项与它的 I1 指针各占一行。逐条给去处，不留给实现者发现。表的最后一行不是读面，而是**翻转的连带陈述**：同一批文件里的注释被翻转说反，注释不是读面（不新增臂），但必须同批改完：
 
 | pin | 今天读什么 | 改后读什么 |
 | --- | --- | --- |
-| `skill-anatomy.test.ts` 的在场判据用例（用 shipped 常量断言「`seeded` 下缺段静默」） | `SKILL_ANATOMY` —— 翻转后已是 `closed`，那条断言必红 | 改用内存里的 `seeded` 变体，断言语义不变 |
+| `skill-anatomy.test.ts` 的在场判据用例（同一个 `test` 里**两条** shipped 常量读：`:1106` 断言「`seeded` 下缺段静默」、`:1123` 对 `"# probe\n"` 期望四个 registry 段） | `SKILL_ANATOMY` —— 翻转后已是 `closed`，两条断言都必红（`:1123` 会多出 `missing public section ## Disciplines` 一条） | **两条都**改用内存里的 `seeded` 变体，断言语义不变 |
 | `self-review-obligations.test.ts#obligationIdsOf` | 前导段落里「连字符 id + 反引号 + — + 问句」的项目行 | 改从 `## Invariants` 读：只读 §4.3 那二十行（I7…I26），取每行第二列里被反引号包住的连字符词 —— I2 行内的 `cross-doc-chain` 不属于那二十行，因此不被读进义务定义集 |
 | 同文件 `MODE_HEADS`（两个粗体头） | 段区间到下一个粗体段 | 改用两条纪律的 `### ` 标题，段区间到下一个 `### `；P48 五条臂，其中第四条 `the clauses shared by both modes carry no carrier` 的切片边界同批改成「两条模式纪律之前的共享部分」（取两个 `### ` 标题里较早的那个作界），臂名里的对象因此仍在 |
 | 同文件 `CALIBRATION_HEAD` / `CALIBRATION_PARTS`（P54） | 块头恰一次，部件落在同一粗体段 | 块头改读纪律标题 `### The document face's calibration` 恰一次，部件逐条读纪律段与其后的 `## Invariants` 行 |
 | `skill-surface-consistency.test.ts` ⑳ 的 `WRITE_BOUNDARY_FRAGMENTS`（三片段） | 落在 `## Flow Digraph` 之前的前导区（`preamble`） | 改读 `## Disciplines` 段的 `Write boundary` 纪律正文 |
 | ⑳ 的 `POSITION_DISCIPLINE_SENTENCE` | 同一个 `preamble` | 改读 `## Disciplines` 段的 `Position discipline` 纪律正文 |
 | ⑳ 的 `VERDICT_LINE_FORMAT` | 同一个 `preamble` | 同上：`## Disciplines` 段的 `Position discipline` 纪律正文 |
-| ⑳ 的 `I1_WRITE_BOUNDARY_POINTER` | I1 行内的「the write boundary is the one stated before the digraph」 | 换成指向 `## Disciplines` 里 `Write boundary` 纪律的那句（§3），与纪律同批落地 |
-| `self-review-obligations.test.ts` 的 `CALIBRATION_POINTER`（四份 `branches/*.md`，五处出现，`charter.md` 两次） | 「outside the type criteria this file owns, the calibration block arrives with the procedure's entry」 | 四份同句改指向纪律标题 `The document face's calibration`；常量一处声明、五处比对，同批改，不各写一份 |
+| ⑳ 的 `I1_WRITE_BOUNDARY_POINTER` | I1 行内的「the write boundary is the one stated before the digraph」 | 换成指向 `## Disciplines` 里 `Write boundary` 纪律的那句（§3），与纪律同批落地；同一处补一条**零臂** `not.toContain("the write boundary is the one stated before the digraph")` —— 只判新句在场等于允许两句并存，而并存的那句正是被这次移动变假的 |
+| `self-review-obligations.test.ts` 的 `CALIBRATION_POINTER`（逐字句 **4 处**，四份 `branches/*.md` 各一次：`charter.md:7` · `phase-spec.md:3` · `plan.md:3` · `single-spec.md:3`） | 「outside the type criteria this file owns, the calibration block arrives with the procedure's entry」；`charter.md:107` 另有一句不同写法的指针（`it arrives with the procedure's entry`），常量读不到它，本相不改 | 四份同句改指向纪律标题 `The document face's calibration`；常量一处声明（`:919`）、**一个 filter 在四份文件上各比较一次**（`:1059`），同批改，不各写一份 |
+| 翻转的连带陈述（注释，不是 pin） | `skill-anatomy.ts` 三处把 `seeded` 写成现行态、把 `closed` 写成「只能靠 in-memory 变体到达」：`:154-159`（`a probe reaches the closed half by overriding this one key on an in-memory variant of the shipped constant`）· `:201-202`（`seeded admits the un-migrated skills that carry no such section yet`）· `:231-235`（`The flip belongs to the closing phase; this phase lands seeded and proves the closed half by an in-memory variant, never by the value here`）；`skill-anatomy.test.ts` 的同前提弱句四处（`:725` · `:915` · `:1086-1088` · `:1103-1105`）—— 翻转之后逐句成反话：现行值是 `closed`，`seeded` 才是靠变体到达的一半，七份技能都已迁移 | 七处逐句改写：`seeded` 那半边由 in-memory 变体到达、`closed` 是现行值、不再以「未迁移技能」为前提；不新增臂（注释不是读面），其中 `:1086-1088` 与 `:1103-1105` 随本表第一行那条断言的改写同批落地 |
 
 ### Acceptance criteria
 
 - `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` — `disciplineStage` 为 `closed`；`disciplineFamilies` 十六行（键为标题原文）
-- `packages/kairos/tests/skill-anatomy.test.ts#SkillAnatomyCheck` — `titleProblem` 在前导区非空时产出第四条 label；成对夹具：散文插在 `# ` 与 `## ` 之间红、零散文绿；「`seeded` 下缺段静默」那条断言改成内存 `seeded` 变体（§7 第一行）
-- 七份 `packages/kairos/skills/*/SKILL.md` — 前导段落为零（front-matter 之后只有一行 `# ` 标题）；每份都携带 `## Disciplines`（可为空）；`cdd-close` · `cdd-dev` · `cdd-docs-fix` · `cdd-plan` · `cdd-spec-writer` 五份字节不变
+- `packages/kairos/tests/skill-anatomy.test.ts#SkillAnatomyCheck` — `titleProblem` 在区间（front-matter 围栏之后、首个 `## ` 之前）非空时产出第四条 label；夹具三格：散文插在围栏与 `# ` 标题之间红 · 散文插在 `# ` 与 `## ` 之间红 · 零散文绿；区间里的 `### foo` 只拿 `headingKindProblem` 一条 label、本判据不重复报（§2.1）；「`seeded` 下缺段静默」那**两条**断言（`:1106` · `:1123`）都改成内存 `seeded` 变体（§7 第一行）
+- 七份 `packages/kairos/skills/*/SKILL.md` — 前导段落为零（front-matter 围栏之后、首个 `## ` 之前只有一行 `# ` 标题）；每份都携带 `## Disciplines`（可为空）；`cdd-close` · `cdd-dev` · `cdd-docs-fix` · `cdd-plan` · `cdd-spec-writer` 五份字节不变
 - `cdd-design` 与 `cdd-docs-review` 的 `## Disciplines` — 分别五条与七条纪律（docs-review：三条共享 + 三条新纪律 + 一条 `calibration`；`One reviewer per round` 与 `No second vocabulary` 留 `## Invariants` 的 I4 / I6 原处，前导区的两份副本删除、副本里那句「code review 默认 fan out」并进 I4 判据正文）；`cdd-design` 的 I1 指向 `Write boundary` 纪律
-- `cdd-docs-review` 的 `## Invariants` — 既有 I1…I6 不动，新行从 I7 起连续编号到 I26（校准块八行 + 义务表十二行）；`#` 列每行匹配 `^\|\s*[A-Z]+\d+\s*\|`，十二个义务 id 落在判据正文里
+- `cdd-docs-review` 的 `## Invariants` — I1 · I2 · I3 · I5 · I6 逐行不动、I4 的判据正文补一句（§4.2 的 fan-out 句），新行从 I7 起连续编号到 I26（校准块八行 + 义务表十二行）；`#` 列每行匹配 `^\|\s*[A-Z]+\d+\s*\|`，十二个义务 id 落在判据正文里
 - 臂 (c) — 两条读数分开：臂在七份全员上运行而零 finding；三个共享 family 在六份 carrier（`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-review` · `cdd-plan` · `cdd-spec-writer`）里三字段逐字节相同 —— `cdd-docs-fix` 只携带 `band-division` 一条，不在其中
-- `pnpm -C packages/kairos exec vitest run` — 全绿；被改写的六处 pin 逐条按 §7 落地：`skill-anatomy.test.ts` 的内存 `seeded` 变体 · `obligationIdsOf` 改读 `## Invariants` 的二十行 · `MODE_HEADS` 五条臂与新切片边界 · `CALIBRATION_HEAD` / `CALIBRATION_PARTS` 改读纪律标题与其后的 Invariants 行 · `skill-surface-consistency` ⑳ 三项与 I1 指针改读 `## Disciplines` · `CALIBRATION_POINTER` 四份分支文件改指向纪律标题
+- `pnpm -C packages/kairos exec vitest run` — 全绿；被改写的六处 pin 逐条按 §7 落地：`skill-anatomy.test.ts` 的内存 `seeded` 变体 · `obligationIdsOf` 改读 `## Invariants` 的二十行 · `MODE_HEADS` 五条臂与新切片边界 · `CALIBRATION_HEAD` / `CALIBRATION_PARTS` 改读纪律标题与其后的 Invariants 行 · `skill-surface-consistency` ⑳ 三项与 I1 指针改读 `## Disciplines`（I1 同批补零臂：旧句 `the write boundary is the one stated before the digraph` 不在 I1 行内）· `CALIBRATION_POINTER` 四份分支文件各一处同句改指向纪律标题（常量一处声明、四份各比对一次）
 - `AGENTS.md` — `Consumer-surface purity (iron rule)` 段那一句**之后加一句**（区间由 `titleProblem` 判空）；`packages/kairos/README.md` 零改动（零命中登记；charter P3 行 v1.2 已同向，§6）
 - `pnpm run validate` — exit 0；`emit:check` fresh；两个包各一条 `minor` changeset
 
@@ -157,3 +159,4 @@ docs-review 的 `## Disciplines` 因此是**三条共享 + 三条新纪律 + 一
 | v0.1 | 2026-12-14 | 设计会话收敛（枚举九条 · grilling 三裁定）：`closed` 翻转 + 七份同批；BLOCK 并入 `titleProblem` 作同一区间的第二条判据（不出新臂）；`cdd-design` 五条 → 三条共享 + 两条新 family；`cdd-docs-review` 十条 → 三条共享 + 五条纪律 + 两张内容表拆成 `## Invariants` 行（不立 family，`Applies to` 因此不退化成「所有节点」）；`disciplineFamilies` 10 → 17；`AGENTS.md` 一句加注、README 零命中登记。 | [human] · perch-orchestrator（kairos:cdd-design） |
 | v0.2 | 2026-12-14 | 第 1 轮评审十条全数落地（F1–F10），按裁定改准：五处既有 pin 逐条给去处（§7）；校准块九部件改为一纪律 `The document face's calibration` + 八行 Invariants，`One reviewer per round` 与 `No second vocabulary` 留 I4 / I6 原处（§4.2 三条新纪律 · 六条新 family · `disciplineFamilies` 16 行）；`#` 列改回 `I<n>`、义务 id 进判据正文；`seeded` 行为与臂域按 P1 契约改准；否掉内容表成纪律的理由换成「四字段收规则、表是查表物」；两处计数改为按 slug 列名的集合；charter P3 行回填后指回（§6）。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.3 | 2026-12-14 | 第 2 轮评审九条全数落地（F1–F9），按裁定改准：docs-review 的纪律计为**七条**（三条共享 + 三条新 + `calibration`），§4.2 · §5 · 验收同批；验收的臂 (c) 拆成「七份全员运行」与「六份 carrier 字节相同」两条读数（`cdd-docs-fix` 不在其中）；§7 的 pin 表改成本轮实测的**六处**普查（⑳ 的三项与 I1 指针各占一行，`CALIBRATION_POINTER` 补为第六处）；校准块的框话 · 理由句与 docs-review 介绍段各给去处（逐字搬进纪律 `Rule` / `Reason`，介绍段进 front-matter `description`）；P48 改准为五条臂并写明第四条的新切片边界；`obligationIdsOf` 的新读面钉成 §4.3 那二十行；§4.2 的两份前导区副本删除、副本里那句理由并进 I4；§1.2 把「七份同批」改为「四件事同批」，五份字节不变是结果不是写面。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
+| v0.4 | 2026-12-14 | 第 3 轮评审九条全数落地（F1–F9），按裁定改准：§2.1 的区间左界改为 front-matter 围栏（与 charter Goal ①、P1 §1.3 同一句，`# ` 之前那一格不再被放过），`### ` 行仍红、label 归 `headingKindProblem` 不重复报，夹具补至三格；§6.2 的 AGENTS 句与验收的七份前导行用同一措辞；「既有 I1…I6 不动」改为 I1 · I2 · I3 · I5 · I6 不动、I4 判据正文补一句（§4.3 与验收同批）；§5 改写为「七条纪律都有 family 行、其中四条是新行」；§4.3 补一行「两处内部结构指南随块退役」并写明理由；§7 补第七行「翻转的连带陈述」（七处注释，不加臂）；§7 第一行点名该用例里**两条** shipped 常量读（`:1106` · `:1123`）；`CALIBRATION_POINTER` 改成本轮实测的 4 处与「一处声明、四份各比对一次」；⑳ 的 I1 指针补零臂。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |

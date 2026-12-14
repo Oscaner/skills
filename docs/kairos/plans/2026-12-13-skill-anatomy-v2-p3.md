@@ -13,7 +13,7 @@ base: develop
 - **一次落地**：`disciplineStage` 翻 `closed` 之后 `## Disciplines` 对七份必须存在、前导段落对七份必须空 —— 所以声明面、两份迁移、pin 重锚必须落在**同一波**里。中间态必红，那是设计，不是故障。
 - **规划上限与同时性**：一波最多三个任务，而本相位的前三件必须**同时**落地 —— 同时性用**同一个波**表达，不用依赖边：T1 · T2 · T3 都写 `DependsOn: none`（它们是同一个波的三块），T4 写 `DependsOn: 1, 2, 3`。写成 1→2→3 的链会把它们拆成三个波，而第一波（只翻 `closed`）必红。
 - **读数形状**：退出码 · 声明面派生（`node -e` import）· 按段/按块切片。`rg` 对全文做字面子串计数不是合法形状。
-- **内容表拆行不拆语义**：本相位**拆行**产出的 `I7`–`I26` 行保留原表部件的原文，不重写判断内容。**两处例外**：`cdd-design` 的 `I1` 按 §3 改指 `## Disciplines` 的 `Write boundary` 纪律；`cdd-docs-review` 的 `I4` 按 §4.2 补一句（副本里 I4 没有的那句）。
+- **内容表拆行不拆语义**：本相位**拆行**产出的 `I15`–`I26` 行保留原表部件的原文，不重写判断内容。**两处例外**：`cdd-design` 的 `I1` 按 §3 改指 `## Disciplines` 的 `Write boundary` 纪律；`cdd-docs-review` 的 `I4` 按 §4.2 补一句（副本里 I4 没有的那句）。
 - **逐字 pin 的句子**：位置可换、字节不改 —— 除非它的指示词所指的对象已经搬走（那时最短改写 + pin 重锚，成对：新句在场 · 旧句零命中）。
 - **消费面纯**：两份技能的文本不出现引擎源码路径、不出现引擎内部符号名。
 - **版本级**：两个包各一条 `minor` changeset。
@@ -90,7 +90,7 @@ none
 ### Task 3: 六处既有 pin 的重锚
 
 #### Objective
-按规格 §7 的三段读法处置既有读面：`skill-surface-consistency.test.ts` 的 ⑳ 四项（三片段 + `POSITION_DISCIPLINE_SENTENCE` · `VERDICT_LINE_FORMAT` · `I1` 指针的成对断言）与 `description` 臂；`self-review-obligations.test.ts` 的 `obligationIdsOf` · `MODE_HEADS`（两个端点）· `CALIBRATION_HEAD` / `CALIBRATION_PARTS` 与同一个 `block` 变量的另两条臂 · `CALIBRATION_POINTER`（四份 `branches/*.md`）；`OBLIGATION_HEAD` 同批删除 —— 新读面按 `## Invariants` 的 `I7`–`I26` 定位，这个粗体头常量此后无人读（`packages/kairos/tests/tsconfig.json` 未开 `noUnusedLocals`，留着不会红，因此不会有人被提醒）。
+按规格 §7 的三段读法处置既有读面：`skill-surface-consistency.test.ts` 的 ⑳ 四项（三片段 + `POSITION_DISCIPLINE_SENTENCE` · `VERDICT_LINE_FORMAT` · `I1` 指针的成对断言）与 `description` 臂；`self-review-obligations.test.ts` 的 `obligationIdsOf` · `MODE_HEADS`（两个端点）· `CALIBRATION_HEAD` / `CALIBRATION_PARTS` 与同一个 `block` 变量的另两条臂 · `CALIBRATION_POINTER`（四份 `branches/*.md`）；`OBLIGATION_HEAD` 同批删除 —— 新读面按 `## Invariants` 的 `I15`–`I26` 定位，这个粗体头常量此后无人读（`packages/kairos/tests/tsconfig.json` 未开 `noUnusedLocals`，留着不会红，因此不会有人被提醒）。
 
 #### Files
 - Modify: `packages/kairos/tests/self-review-obligations.test.ts`
@@ -108,7 +108,7 @@ none
 - 树上的符号：`packages/kairos/skills/cdd-docs-review/SKILL.md` 的 `## Disciplines` 与 `## Invariants`
 
 #### Produces
-六处读面的重锚：三片段 · `POSITION_DISCIPLINE_SENTENCE` · `VERDICT_LINE_FORMAT` 读 `## Disciplines` 的对应纪律正文；`I1` 指针常量换成指向 `Write boundary` 纪律的新句 + 零臂（该行的字节归 Task 2，此处只改读它的常量与零臂）；`obligationIdsOf` 读 `## Invariants` 的 `I7`–`I26` 行内反引号连字符词；`MODE_HEADS` 改 `### ` 标题且 P48 第四条臂两个端点同批写；`CALIBRATION_*` 三个常量读纪律标题与 `I7`–`I14`；四份 branch 文件的指针句改成指向纪律标题。
+六处读面的重锚：三片段 · `POSITION_DISCIPLINE_SENTENCE` · `VERDICT_LINE_FORMAT` 读 `## Disciplines` 的对应纪律正文；`I1` 指针常量换成指向 `Write boundary` 纪律的新句 + 零臂（该行的字节归 Task 2，此处只改读它的常量与零臂）；`obligationIdsOf` 读 `## Invariants` 的 `I15`–`I26` 行内反引号连字符词；`MODE_HEADS` 改 `### ` 标题且 P48 第四条臂两个端点同批写；`CALIBRATION_*` 三个常量读纪律标题与 `I7`–`I14`；四份 branch 文件的指针句改成指向纪律标题。
 
 #### Steps
 - ⑳ 的四项改读 `## Disciplines`，`I1` 指针加零臂 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts` 通过；把旧句临时写回时零臂红。
@@ -161,5 +161,5 @@ none
 | v0.1 | 2026-12-14 | 计划起草（四任务两波：`{1,2,3}` → `{4}`）。第一波必须同批，因为 `closed` 让「段必在」和「前导段落必空」对七份同时生效；一波最多三个任务，所以声明面与它的判据合成一个、两份迁移一个、六处 pin 一个，`AGENTS.md` 与 changeset 收到第二波。 | [human] · perch-orchestrator（kairos:cdd-plan） |
 | v0.2 | 2026-12-14 | 第 1 轮评审八条全数落地（F1–F8），按裁定改准：F1 第四条 label 的夹具集回到规格 §2.1 的判别格（围栏与 `# ` 之间插散文红是左界的唯一判别格，围栏内散文一格由邻居 2 覆盖、不另立新格）；F2 第四条 label 读 `disciplineStage`（`seeded` 沉默、`closed` 产出）写进 Objective 与验收并补一格 `seeded` 变体夹具，§1.1 锚改成两件事并带上「臂不加阶段判断」；F3 Task 3 的 Consumes 改写成同波形态、不写任务关系（`DependsOn` 仍是 `none`）；F4 `MODE_HEADS` 切片两个端点逐字写进 Step 3 并写明起点为何不是文首；F5 Task 4 补 `packages/kairos/README.md` 零命中登记（Objective · Step 读数 · 验收）；F6 六行 family 按「标题原文 → family」成对写出；F7 注释面删掉坐标清单、以 §7.3 的筛后集为准；F8 Task 2 的话题锚展开成一行一条要求，Task 3 补 `OBLIGATION_HEAD` 的删除。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.3 | 2026-12-14 | 第 2 轮评审四条全数落地（F1–F4），按裁定改准：F1 `cdd-design` 的 `## Invariants` `I1` 行没有任务承载 —— Task 2 的 Objective · §3 锚 · Produces · 新 Step 与它的 checkable · Acceptance 五处补上「I1 改指 `## Disciplines` 的 `Write boundary` 纪律」，旧句零命中 · 新句恰一次，与本相位 Task 3 的 `I1_WRITE_BOUNDARY_POINTER` 同批（两侧同时改，单改任一侧必红）；F2 注释池只扫一份文件 —— Task 1 Step 3 的池改成 §7.3 的两文件命令（`skill-anatomy.ts` + `skill-anatomy.test.ts`，筛后七处，含两份 test docstring），Task 3 补迁移那一类的 Step 与验收（池 36 行、筛后 19 行）；F3 change-history 行序改升序、最新在末行；F4 「P2 的十条 family 行」改成「P1 五行（`ed1ce37e`）+ P2 五行，任一期都不单独交付十行」。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
-| v0.4 | 2026-12-14 | 第 3 轮评审三条全数落地（F1–F3），按裁定改准：F1 `calibration` 纪律的四字段在计划里只落了两格 —— §4.3 的锚补 `family calibration` · `Applies to: judge · defect?`（两个节点，不是全部节点）· `Authority: procedure:self`，Step 3 的 checkable 补两条声明面派生的读数（该纪律的 `Applies to` 恰为 `judge` 与 `defect?` 两个值 · `I4` 行含 fan-out 那一句），验收同批登记；F2 Constraints 的「内容表拆行不拆语义」收窄到本相位拆行产出的 `I7`–`I26` 行，并点名两处例外（`cdd-design` 的 `I1` 按 §3 改指 `Write boundary` 纪律 · `cdd-docs-review` 的 `I4` 按 §4.2 补一句）；F3 Task 2 补两条结构事实的读数 —— 两份的 `## ` 段序末两行为 `## Failure Modes` · `## Disciplines`（Step 3 的段枚举），`description:` 行在 `git diff -U0` 的 hunk 里零命中（Step 1 的读数），两条同时登记进验收。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
+| v0.4 | 2026-12-14 | 第 3 轮评审三条全数落地（F1–F3），按裁定改准：F1 `calibration` 纪律的四字段在计划里只落了两格 —— §4.3 的锚补 `family calibration` · `Applies to: judge · defect?`（两个节点，不是全部节点）· `Authority: procedure:self`，Step 3 的 checkable 补两条声明面派生的读数（该纪律的 `Applies to` 恰为 `judge` 与 `defect?` 两个值 · `I4` 行含 fan-out 那一句），验收同批登记；F2 Constraints 的「内容表拆行不拆语义」收窄到本相位拆行产出的 `I15`–`I26` 行，并点名两处例外（`cdd-design` 的 `I1` 按 §3 改指 `Write boundary` 纪律 · `cdd-docs-review` 的 `I4` 按 §4.2 补一句）；F3 Task 2 补两条结构事实的读数 —— 两份的 `## ` 段序末两行为 `## Failure Modes` · `## Disciplines`（Step 3 的段枚举），`description:` 行在 `git diff -U0` 的 hunk 里零命中（Step 1 的读数），两条同时登记进验收。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.5 | 2026-12-14 | 第 4 轮评审两条全数落地（F1–F2），按裁定改准：F1 注释面的「筛后 19 行」是一类的读数、却被写成了成员集 —— Task 3 的 Step 5 拆成池与判据两半（迁移那一类池 36 行、筛后 19 行照旧；校准块那一类新增一条判据与它的池，池今天 40 行），成员是判据筛出的行、含池外命中，`self-review-obligations.test.ts:42-43` 的 ⑩ 头注释与 `:993` 的 P54 第一条臂标题作为实例（不是成员集）点名；Acceptance 的闭包补上这条语义判据与它的枚举命令，并写明不新增臂。F2 `description` 那条读数锚在工作区与索引上 —— 实现轮 `git add` 之后它恒真 —— 读改锚到基线提交 `develop`（`git diff -U0 develop`，三个窗口都读得到；`develop...HEAD` 在提交前恒零命中），Task 2 的 Step 1 与 Acceptance 同批。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |

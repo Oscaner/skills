@@ -56,6 +56,15 @@ interface AnatomyFinding {
   skill: string;
 }
 
+/** One discipline block inside `## Disciplines` — its `### ` title text and the four field
+ *  values keyed by display name (`null` = the label line is absent, `""` = the label line is
+ *  there and its value is empty). One record, shared by the presence judgment and, later, the
+ *  family equation. */
+interface DisciplineBlock {
+  title: string;
+  values: Record<string, string | null>;
+}
+
 /** RegExp-escape a literal (the schema-contract patterns are quoted verbatim). */
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -189,6 +198,12 @@ class SkillAnatomyCheck {
         this.#findings.push({ label: `unregistered \`## \` heading(s): "${h}"`, skill: name });
       }
       for (const label of SkillAnatomyCheck.publicSectionProblem(an.src, anatomy)) {
+        this.#findings.push({ label, skill: name });
+      }
+      for (const label of SkillAnatomyCheck.titleProblem(an.src, anatomy)) {
+        this.#findings.push({ label, skill: name });
+      }
+      for (const label of SkillAnatomyCheck.disciplinePresenceProblem(an.src, anatomy)) {
         this.#findings.push({ label, skill: name });
       }
       for (const h of an.headings.h3.filter((h) => !NODE_HEADING_RE.test(h))) {
@@ -489,6 +504,81 @@ class SkillAnatomyCheck {
     return labels;
   }
 
+  /** The `# ` title-domain judgment — ONE predicate: the number of non-empty lines starting
+   *  with `# ` in the window after the front-matter fence and before the first `## ` line. The
+   *  reading base is two steps: drop the leading `---` block first, then `stripFences` (so a
+   *  front-matter `# ` comment cannot become a second title, and a fenced `# install …` line is
+   *  content, not a title). The declared `headingKinds.title` pattern judges CONTENT only — it
+   *  never participates in the count — so a lone `# ` line is "exactly one, empty", not "zero"
+   *  and not a pass. The three labels are mutually exclusive; `skill` is the aggregation face's
+   *  fact, filled by `check()`. */
+  static titleProblem(src: string, anatomy: SkillAnatomyContract): string[] {
+    const lines = src.split("\n");
+    const fence = anatomy.frontmatter.fence;
+    const close = lines[0]?.trim() === fence ? lines.indexOf(fence, 1) : -1;
+    const body = stripFences(close === -1 ? src : lines.slice(close + 1).join("\n"));
+    const firstH2 = body.search(/^## /m);
+    const window = firstH2 === -1 ? body : body.slice(0, firstH2);
+    const titles = window.split("\n").filter((line) => line.startsWith("# "));
+    if (titles.length === 0) return ['title: missing the "# " heading'];
+    if (titles.length > 1) return ['title: more than one "# " heading'];
+    const titlePattern = new RegExp(anatomy.sectionRegistry.headingKinds.title.pattern);
+    return titlePattern.test(titles[0]!) ? [] : ['title: empty "# " heading'];
+  }
+
+  /** The four-field presence judgment — every declared discipline field must carry a NON-EMPTY
+   *  value in every discipline block. A missing label line and an empty value are two different
+   *  labels (the fix differs: add the line vs. fill it); both name the discipline by its `### `
+   *  title text, so the prefix and the discipline name are both in the reading. An empty
+   *  `## Disciplines` section is silent: the presence judgment never presupposes that the
+   *  section holds a discipline. `skill` is filled by `check()`. */
+  static disciplinePresenceProblem(src: string, anatomy: SkillAnatomyContract): string[] {
+    const labels: string[] = [];
+    for (const { title, values } of SkillAnatomyCheck.#disciplineBlocks(src, anatomy)) {
+      for (const [field, value] of Object.entries(values)) {
+        if (value === null) labels.push(`discipline ${title}: missing its **${field}** field`);
+        else if (value === "") labels.push(`discipline ${title}: empty **${field}**`);
+      }
+    }
+    return labels;
+  }
+
+  /** The disciplines of the `## Disciplines` section — each `### ` title with the four field
+   *  values read once, here. This is the single value read (`null` = label line absent, `""` =
+   *  empty value) the presence judgment and the family equation both consume. */
+  static #disciplineBlocks(src: string, anatomy: SkillAnatomyContract): DisciplineBlock[] {
+    const heading = anatomy.sectionRegistry.sections[DISCIPLINE_SECTION_KEY]?.heading;
+    if (heading === undefined) return [];
+    const body = stripFences(src);
+    const start = body.search(new RegExp(`^${escapeRegExp(heading)}$`, "m"));
+    if (start === -1) return [];
+    const afterHeading = body.slice(start + heading.length);
+    const end = afterHeading.search(/^## /m);
+    const section = end === -1 ? afterHeading : afterHeading.slice(0, end);
+    const heads = [...section.matchAll(/^### ([^\n]*)$/gm)].map((m) => ({
+      title: m[1]!.trim(),
+      start: m.index,
+      end: m.index + m[0].length,
+    }));
+    return heads.map((head, i) => ({
+      title: head.title,
+      values: SkillAnatomyCheck.#fieldValues(section.slice(head.end, heads[i + 1]?.start), anatomy),
+    }));
+  }
+
+  /** The four field values of one discipline block — the bytes after the declared label
+   *  prefix, trimmed. `null` when no line of the block carries the label. */
+  static #fieldValues(block: string, anatomy: SkillAnatomyContract): Record<string, string | null> {
+    const values: Record<string, string | null> = {};
+    const lines = block.split("\n");
+    for (const [field, element] of Object.entries(anatomy.disciplineElements)) {
+      const re = new RegExp(element.pattern);
+      const line = lines.find((l) => re.test(l));
+      values[field] = line === undefined ? null : line.replace(re, "").trim();
+    }
+    return values;
+  }
+
   /** The frontmatter judgment as a pure static — extracted so the gate can be
    *  exercised directly (a probe source) as well as over the live skills. Returns
    *  the finding label, or null when the frontmatter block parses. */
@@ -600,6 +690,114 @@ test("the public-section presence judgment is stage-aware — `## Disciplines` i
     "missing public section `## Invariants`",
     "missing public section `## Failure Modes`",
   ]);
+});
+
+// The `# ` title-domain judgment — one predicate over a WINDOW (after the front-matter fence,
+// before the first `## `), with three mutually exclusive labels. The fixtures are inline
+// SKILL.md-shaped probes; the window neighbours each kill one wrong reading base.
+const titleProbe = (lines: readonly string[]): string =>
+  ["---", "name: probe", "---", ...lines].join("\n");
+
+const TITLE_WITH_SECTIONS = ["", "# probe", "", "## Flow Digraph", ""];
+
+test("the `# ` title domain counts one window — each label fires alone, four neighbours stay green", () => {
+  // The three violations — one label each, mutually exclusive.
+  expect(
+    SkillAnatomyCheck.titleProblem(titleProbe(["", "## Flow Digraph", ""]), SKILL_ANATOMY),
+  ).toEqual(['title: missing the "# " heading']);
+  expect(
+    SkillAnatomyCheck.titleProblem(
+      titleProbe(["", "# probe", "", "# second", "", "## Flow Digraph"]),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual(['title: more than one "# " heading']);
+  expect(
+    SkillAnatomyCheck.titleProblem(titleProbe(["", "# ", "", "## Flow Digraph"]), SKILL_ANATOMY),
+  ).toEqual(['title: empty "# " heading']);
+  // Neighbour 1 — exactly one title line.
+  expect(SkillAnatomyCheck.titleProblem(titleProbe(TITLE_WITH_SECTIONS), SKILL_ANATOMY)).toEqual(
+    [],
+  );
+  // Neighbour 2 — a fenced `# install …` line is content: the count runs over `stripFences`.
+  expect(
+    SkillAnatomyCheck.titleProblem(
+      titleProbe(["", "# probe", "", "```", "# install the engine", "```", "", "## Flow Digraph"]),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([]);
+  // Neighbour 3 — a `# ` comment INSIDE the front-matter block is not a second title: the
+  // reading base drops the leading `---` block before it counts.
+  expect(
+    SkillAnatomyCheck.titleProblem(
+      [
+        "---",
+        "name: probe",
+        "# a frontmatter comment",
+        "---",
+        "",
+        "# probe",
+        "",
+        "## Flow Digraph",
+      ].join("\n"),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([]);
+  // Neighbour 4 — the window: a `# note` line under `## Invariants` is outside it, so a count
+  // over the whole body (which would see two `# ` lines) is red here.
+  expect(
+    SkillAnatomyCheck.titleProblem(
+      titleProbe(["", "# probe", "", "## Invariants", "# note", ""]),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([]);
+});
+
+// The four-field presence judgment — non-empty values, two labels per shape, and an empty
+// `## Disciplines` section that is silent (an empty section is legal; no placeholder row).
+const disciplineProbe = (block: string): string =>
+  ["# probe", "", "## Disciplines", "", block, ""].join("\n");
+
+const DISCIPLINE_HEADING = "### Invocation discipline";
+
+const DISCIPLINE_WITHOUT_AUTHORITY = [
+  DISCIPLINE_HEADING,
+  "- **Applies to**: `finish?`",
+  "- **Rule**: one rule",
+  "- **Reason**: one reason",
+].join("\n");
+
+const DISCIPLINE_COMPLETE = [
+  DISCIPLINE_HEADING,
+  "- **Applies to**: `finish?`",
+  "- **Rule**: one rule",
+  "- **Reason**: one reason",
+  "- **Authority**: human-gate",
+].join("\n");
+
+test("the discipline four-field presence judgment reads non-empty values — a missing label and an empty value are two labels", () => {
+  // The violation — the exact string, so both the prefix and the discipline title are read.
+  expect(
+    SkillAnatomyCheck.disciplinePresenceProblem(
+      disciplineProbe(DISCIPLINE_WITHOUT_AUTHORITY),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual(["discipline Invocation discipline: missing its **Authority** field"]);
+  // The neighbour — all four fields carry a value.
+  expect(
+    SkillAnatomyCheck.disciplinePresenceProblem(
+      disciplineProbe(DISCIPLINE_COMPLETE),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([]);
+  // The empty-value violation — the label line is there, its value is not.
+  const emptyAppliesTo = DISCIPLINE_COMPLETE.replace("`finish?`", "   ");
+  expect(
+    SkillAnatomyCheck.disciplinePresenceProblem(disciplineProbe(emptyAppliesTo), SKILL_ANATOMY),
+  ).toEqual(["discipline Invocation discipline: empty **Applies to**"]);
+  // An empty `## Disciplines` section is legal — the judgment never presupposes a discipline.
+  expect(SkillAnatomyCheck.disciplinePresenceProblem(disciplineProbe(""), SKILL_ANATOMY)).toEqual(
+    [],
+  );
 });
 
 // The contract's route-fact wording governs what a SKILL.md may say about `next:` — it is the

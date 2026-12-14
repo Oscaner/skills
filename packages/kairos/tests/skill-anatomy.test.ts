@@ -742,10 +742,9 @@ class SkillAnatomyCheck {
         );
       }
     }
-    const doElement = new RegExp(anatomy.nodeElements.do.pattern, "m");
     for (const { name, block } of nodeBlocks(src)) {
-      const doLine = block.split("\n").find((line) => doElement.test(line));
-      if (doLine === undefined || !ENGINE_CALL.test(doLine)) continue;
+      const doText = SkillAnatomyCheck.#doElementText(block, anatomy);
+      if (doText === null || !ENGINE_CALL.test(doText)) continue;
       if (named.has(name)) continue;
       labels.push(
         `arm (b) coverage: dispatch node \`${name}\` is named by no discipline's Applies to`,
@@ -889,6 +888,23 @@ class SkillAnatomyCheck {
   static #fieldValue(values: Record<string, string | null>, field: string): string | null {
     const key = Object.keys(values).find((k) => k.split(/\s+/)[0]?.toLowerCase() === field);
     return key === undefined ? null : (values[key] ?? null);
+  }
+
+  /** One node's `Do` element text — the label line plus its continuation lines, up to the next
+   *  DECLARED element. The quantifier judges the element, never one physical line: a wrapped
+   *  `Do` whose engine call sits on a continuation line stays inside the domain, and no second
+   *  element (`Read` · `Exit` · `Fail`) leaks in. `null` when the block carries no `Do` label. */
+  static #doElementText(block: string, anatomy: SkillAnatomyContract): string | null {
+    const lines = block.split("\n");
+    const doPattern = new RegExp(anatomy.nodeElements.do.pattern);
+    const at = lines.findIndex((line) => doPattern.test(line));
+    if (at === -1) return null;
+    const elementPatterns = Object.values(anatomy.nodeElements).map(
+      (element) => new RegExp(element.pattern),
+    );
+    const tail = lines.slice(at + 1);
+    const nextElement = tail.findIndex((line) => elementPatterns.some((re) => re.test(line)));
+    return [lines[at]!, ...(nextElement === -1 ? tail : tail.slice(0, nextElement))].join("\n");
   }
 
   /** The node names one `Applies to` value carries — each name backticked, joined by `·`. An
@@ -1280,6 +1296,25 @@ test("arm (b) coverage: a dispatch-face node no discipline names is red — nami
     }),
   });
   expect(SkillAnatomyCheck.appliesToProblem(named, SKILL_ANATOMY)).toEqual([]);
+  // A `Do` wrapped over two lines: the engine call sits on the continuation line, and the
+  // quantifier's domain is the ELEMENT — a one-line read would let this node go unnamed unseen.
+  const wrappedDo = ["- **Do**: dispatch the wave via", "  `cdd-engine@latest implement`"];
+  const wrappedUnnamed = probeSkill({
+    mermaid,
+    nodes: [{ name: "dispatch", lines: wrappedDo }],
+    disciplines: disciplineLines("Invocation discipline", { "Applies to": "`finish?`" }),
+  });
+  expect(SkillAnatomyCheck.appliesToProblem(wrappedUnnamed, SKILL_ANATOMY)).toEqual([
+    "arm (b) coverage: dispatch node `dispatch` is named by no discipline's Applies to",
+  ]);
+  const wrappedNamed = probeSkill({
+    mermaid,
+    nodes: [{ name: "dispatch", lines: wrappedDo }],
+    disciplines: disciplineLines("Invocation discipline", {
+      "Applies to": "`dispatch` · `finish?`",
+    }),
+  });
+  expect(SkillAnatomyCheck.appliesToProblem(wrappedNamed, SKILL_ANATOMY)).toEqual([]);
 });
 
 const partitionRow = (over: Partial<DisciplineRow> = {}): DisciplineRow => ({

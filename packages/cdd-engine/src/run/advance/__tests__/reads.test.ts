@@ -65,7 +65,7 @@ import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
 import type { NextHop } from "../next.ts";
 import { Pipeline } from "../pipeline.ts";
-import { AdvanceReads, CarrierReads, type PromptBandReads } from "../reads.ts";
+import { AdvanceReads, CarrierReads, frozenSetOf, type PromptBandReads } from "../reads.ts";
 import { WaveGate } from "../wave.ts";
 
 /** The workspace key the fixture's documents declare, and their coordinates. */
@@ -1224,7 +1224,9 @@ describe("the target document's two revisions", () => {
  *  Two readings, two questions: the ledger's HISTORICAL snapshot (`WaveLine#planTasks`) says
  *  WHETHER the wave closed, the wave row's own task ids say WHICH blocks that closure froze.
  *  The snapshot's content is the plan's whole task set at closure time, so reading it would
- *  freeze blocks the wave never covered. */
+ *  freeze blocks the wave never covered. The derivation is FRAME-FREE: it takes the target's
+ *  type, the judged document's bytes and the ledger's wave rows, and every arm here hands
+ *  those three cells the way a caller does. */
 describe("the frozen task blocks", () => {
   /** A plan carrying two task blocks — the appending-work shape a recomputed wave produces. */
   const TWO_TASKS = [
@@ -1243,9 +1245,31 @@ describe("the frozen task blocks", () => {
   ].join("\n");
   const TWO_TASKS_REL = "docs/kairos/plans/p9-two.md" as RepoPath;
 
-  const frozenOf = (wired: Wired, doc: string | null): readonly number[] =>
-    wired.reads.preflight({ ...wired.frame, type: "plan", doc }, { kind: "absent", locked: false })
-      .frozen;
+  /** One document's current bytes, read here so the derivation itself reads no file. */
+  const textOf = (wired: Wired, rel: string | null): string | null => {
+    if (rel === null) return null;
+    try {
+      return readFileSync(path.join(wired.repo, rel), "utf8");
+    } catch {
+      return null;
+    }
+  };
+
+  /** The derivation's three cells, handed in directly. */
+  const frozenOf = (
+    wired: Wired,
+    type: FrameFacts["type"],
+    doc: string | null,
+  ): readonly number[] => frozenSetOf(type, textOf(wired, doc), wired.ledger.waveLines());
+
+  /** The `plan`-typed frame one arm reads the producer face through — the SAME two cells a
+   *  plan dispatch carries, so the hop is derived over the document under judgment. */
+  const planFrame = (wired: Wired, doc: string): FrameFacts => ({
+    ...wired.frame,
+    type: "plan",
+    doc,
+    target: { type: "plan", id: doc },
+  });
 
   it("freezes the closed wave's OWN tasks — never the snapshot's whole plan", () => {
     const wired = wire(new PromptBandsRenderer());
@@ -1253,7 +1277,7 @@ describe("the frozen task blocks", () => {
     // The wave covered task 1; the plan it closed over already carried task 11 too. The
     // snapshot therefore reads `[1, 11]`, and only the row's own `[1]` may freeze.
     wired.ledger.closeWave("tasks-1", [1, 11]);
-    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([1]);
+    expect(frozenOf(wired, "plan", TWO_TASKS_REL)).toEqual([1]);
   }, 120_000);
 
   it("keeps a never-dispatched block unfrozen when the wave was recomputed to include it", () => {
@@ -1262,7 +1286,7 @@ describe("the frozen task blocks", () => {
     const wired = wire(new PromptBandsRenderer());
     repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
     wired.ledger.closeWave("tasks-1", [1]);
-    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([1]);
+    expect(frozenOf(wired, "plan", TWO_TASKS_REL)).toEqual([1]);
   }, 120_000);
 
   it("answers no frozen block when the wave never closed — the two readings stay apart", () => {
@@ -1270,12 +1294,57 @@ describe("the frozen task blocks", () => {
     // rewrite is allowed. A gate reading the current closure state would flip the pair.
     const wired = wire(new PromptBandsRenderer());
     repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
-    expect(frozenOf(wired, TWO_TASKS_REL)).toEqual([]);
+    expect(frozenOf(wired, "plan", TWO_TASKS_REL)).toEqual([]);
   }, 120_000);
 
   it("answers no frozen block off the document faces", () => {
     const wired = wire(new PromptBandsRenderer());
-    expect(frozenOf(wired, null)).toEqual([]);
+    expect(frozenOf(wired, "plan", null)).toEqual([]);
+  }, 120_000);
+
+  it("gates on the target TYPE, not on what the document happens to carry", () => {
+    // A specification target may hold a plan full of task blocks and a closed wave all the
+    // same: the set that target declares is empty, and it is empty because of the type. A
+    // derivation that skipped this cell would answer `[1]` for every one of these.
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
+    wired.ledger.closeWave("tasks-1", [1]);
+    expect(frozenOf(wired, "plan", TWO_TASKS_REL)).toEqual([1]);
+    for (const type of ["phase-spec", "single-spec", "charter", "wave", "branch"] as const) {
+      expect(frozenOf(wired, type, TWO_TASKS_REL), `type ${type}`).toEqual([]);
+    }
+    // The same tree through the REAL assembly: a phase-spec frame — the spec document is the
+    // judged one, and `plan:` names a plan this fixture's ledger closed a wave over — declares
+    // the empty set, and the hop the instruction value is built from carries no cell. Today and
+    // after this change the fixture answers empty here: the arm is the neighbour half, and it
+    // states that the type gate holds on a document whose own bytes carry no task block.
+    const specFrame: FrameFacts = { ...wired.frame, type: "phase-spec", doc: SPEC_REL };
+    const context = wired.reads.preflight(specFrame, { kind: "absent", locked: false });
+    expect(context.frozen).toEqual([]);
+    // The hop the context carries is the producer's own value: read it through the producer's
+    // typed face, because the gate's cell is deliberately `unknown` (it judges no hop shape).
+    expect("frozen" in wired.reads.hopOf(specFrame)).toBe(false);
+  }, 120_000);
+
+  it("carries the set on the hop every producer hands out, and carries nothing when it is empty", () => {
+    const wired = wire(new PromptBandsRenderer());
+    repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
+    wired.ledger.closeWave("tasks-1", [1]);
+    const carrying = wired.reads.hopOf(planFrame(wired, TWO_TASKS_REL));
+    expect(carrying.frozen).toEqual([1]);
+    // The pre-flight's gate cell is read OFF that same hop: one derivation feeds the declared
+    // set and the instruction value, so the two cannot disagree about which blocks froze.
+    const context = wired.reads.preflight(planFrame(wired, TWO_TASKS_REL), {
+      kind: "absent",
+      locked: false,
+    });
+    expect(context.frozen).toEqual([1]);
+    expect(wired.reads.hopOf(planFrame(wired, TWO_TASKS_REL)).frozen).toEqual([1]);
+    // An empty set travels as NO cell: the file reads nothing when the wave never closed (the
+    // value side of "an empty set prints nothing").
+    const open = wire(new PromptBandsRenderer());
+    repoWrite(open.repo, TWO_TASKS_REL, TWO_TASKS);
+    expect("frozen" in open.reads.hopOf(planFrame(open, TWO_TASKS_REL))).toBe(false);
   }, 120_000);
 });
 

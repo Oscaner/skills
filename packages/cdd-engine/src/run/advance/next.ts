@@ -215,6 +215,9 @@ export interface NextHop {
   readonly reason: DispatchReason;
   /** The render payload (null = no route: the failure face). */
   readonly route: Route | null;
+  /** The frozen task blocks this dispatch declared — the set an adjudication may assume. Absent
+   *  when nothing is frozen: an empty set prints nothing, so it travels as nothing. */
+  readonly frozen?: readonly number[];
 }
 
 /** One decision's facts — the round the table judges, as VALUES. Nothing here is a second

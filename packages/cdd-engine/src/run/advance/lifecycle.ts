@@ -88,8 +88,7 @@ const WRITE_BACK_UNMEASURED =
  *  kept it: the blindness refuses the round instead of passing as "unchanged". The three-state
  *  revision read (`env/vcs/git.ts#GitClient.fileAt`) exists to keep "cannot tell" apart from an
  *  empty answer, and this is the entry that carries the distinction to the booking. */
-const FREEZE_UNMEASURED =
-  "plan-freeze could not measure the target document's frozen blocks (no dispatch baseline, or a revision that answered no bytes) — the freeze was not judged, so the round does not pass";
+const FREEZE_UNMEASURED = `${PLAN_FREEZE_ROW} could not measure the target document's frozen blocks (no dispatch baseline, or a revision that answered no bytes) — the freeze was not judged, so the round does not pass`;
 
 /** The record side's own ending, asserted at the ONE face-construction site. Every record this
  *  tree books carries `end`, so the record half of `DispatchFace.end` has exactly one reading:
@@ -136,6 +135,7 @@ import type {
   PreFlightContext,
   PreFlightVerdict,
 } from "../gate/preflight.ts";
+import { PLAN_FREEZE_ROW } from "../gate/preflight.ts";
 import type {
   CrashedRound,
   EndedCause,
@@ -1404,7 +1404,7 @@ export class Lifecycle {
    *  travels through a round, which is why it has no signal here. */
   static #frozenBlocksOf(checked: readonly CheckedRow[]): readonly number[] {
     const row = checked.find(
-      (candidate) => candidate.row === "plan-freeze" && candidate.reading.kind === "plan-freeze",
+      (candidate) => candidate.row === PLAN_FREEZE_ROW && candidate.reading.kind === "plan-freeze",
     );
     return row === undefined || row.reading.kind !== "plan-freeze" ? [] : [...row.reading.blocks];
   }

@@ -79,6 +79,15 @@ export interface AnatomyDisciplineFamilies {
   [title: string]: string;
 }
 
+/** The discipline CARRIERS — the family slug as the key, the skills that must carry that family
+ *  as the value. The declaration face leads and the shipped prose follows: a family whose
+ *  carrier set names a skill is a family that skill's document owes, and the arm reads this
+ *  table rather than a list written beside it. An empty value declares a family no skill
+ *  carries yet — the state a migration opens in. */
+export interface AnatomyDisciplineCarriers {
+  [family: string]: readonly string[];
+}
+
 /** The `Authority` members a discipline may name — the one class plus the three typed
  *  literals. `words` declares the CLASS (a label the engine renders to the reader), never a
  *  member set: the set is derived from the declaration faces that print labels, so a label
@@ -168,6 +177,7 @@ export interface SkillAnatomyContract {
   nodeElements: AnatomyNodeElements;
   disciplineElements: AnatomyDisciplineElements;
   disciplineFamilies: AnatomyDisciplineFamilies;
+  disciplineCarriers: AnatomyDisciplineCarriers;
   authorityMembers: AnatomyAuthorityMembers;
   invariants: { table: { rowPattern: string } };
   failureModes: { table: { rowPattern: string } };
@@ -311,6 +321,15 @@ export const SKILL_ANATOMY = {
     "Author-side self-check": "author-side-self-check",
     "Named by type, branched by type": "named-by-type",
     "The document face's calibration": "calibration",
+    // The frozen-block family — the block a closed wave has frozen and what a round may do
+    // with it. Declared here first: the two carriers' prose follows in the same change.
+    "Frozen block": "frozen-block",
+  },
+  // The carrier sets — which skills owe which family. A family named here is one its carriers'
+  // documents must carry: the arm reads this table, so retiring a carrier is an edit here and
+  // never a word the shipped prose loses silently.
+  disciplineCarriers: {
+    "frozen-block": ["cdd-plan", "cdd-dev"],
   },
   // The `Authority` members (§1.4) — the one class the discipline may name plus the three
   // typed literals. `words` declares the CLASS (a label the engine renders to the reader):

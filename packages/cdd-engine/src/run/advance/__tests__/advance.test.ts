@@ -992,6 +992,50 @@ describe("the declared failures", () => {
     expect(closedPlan.verdict).toMatchObject({ ok: false, leg: "line", reason: "unchanged" });
   });
 
+  /** The board's `next:` row is a PRODUCER of the instruction value: the frozen set rides on the
+   *  hop it hands out, derived from the board's own three cells (the target's type, the judged
+   *  document's bytes and the ledger's wave rows). Delete that producer and the first arm below
+   *  goes red while the non-board producer's arm (`reads.test.ts`) stays green — the two are
+   *  judged apart on purpose. */
+  const nextHopOf = async (fx: Fixture, request: FrameRequest): Promise<NextHop | null> => {
+    const board = await fx.run.boardOf(request);
+    if (board.kind !== "board") return null;
+    const row = board.rows.find(
+      (candidate): candidate is Extract<BoardRow, { kind: "next" }> => candidate.kind === "next",
+    );
+    return row?.hop ?? null;
+  };
+
+  it("carries the frozen set on the board's next row — a plan target over a closed wave", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    const hop = await nextHopOf(fx, { command: "board", type: "plan", plan: PLAN_REL });
+    expect(hop?.frozen).toEqual([1]);
+    // No closed wave, no set — and the cell is ABSENT rather than an empty list.
+    const open = fixture();
+    oneTaskPlan(open);
+    const nothing = await nextHopOf(open, { command: "board", type: "plan", plan: PLAN_REL });
+    expect(nothing !== null && "frozen" in nothing).toBe(false);
+  });
+
+  it("carries no frozen set on a target that is not a plan — a phase-spec board over a closed wave", async () => {
+    // The judged document is the SPEC, whose body carries no task block, and the ledger holds a
+    // closed wave over the plan — so every derivation that looked at "does the read text carry a
+    // task block" would answer the same empty set here. The type is what the gate judges.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    const hop = await nextHopOf(fx, {
+      command: "board",
+      type: "phase-spec",
+      spec: SPEC_REL,
+      plan: PLAN_REL,
+    });
+    expect(hop).not.toBeNull();
+    expect(hop !== null && "frozen" in hop).toBe(false);
+  });
+
   it("refuses a verb a moved document line is not at, with the frontier's own reason", async () => {
     const fx = fixture();
     oneTaskPlan(fx);

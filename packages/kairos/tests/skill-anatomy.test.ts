@@ -24,6 +24,7 @@ import {
   type SkillAnatomyContract,
   type SkillRosterRow,
 } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { PRE_FLIGHT_GATE_NAMES } from "../../cdd-engine/src/run/gate/preflight.ts";
 import { CLI_COMMANDS } from "../../cdd-engine/src/surface/commands/declare.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 import { EXPECTED } from "./helpers.ts";
@@ -370,6 +371,11 @@ const printedWordLabels = (
   for (const key of words.capsule.keys.success) labels.add(`${key}:`);
   for (const key of words.capsule.keys.failure) labels.add(`${key}:`);
   for (const label of rowPrintedLabels()) labels.add(label);
+  // The gate's own row names. A `checked:` row prints its name from the VALUE it carries, so
+  // the render slice holds no literal for `plan-freeze:` and a derivation over that slice alone
+  // would call a name the engine prints "never printed". The declaration face is the gate's row
+  // table, and reading it here keeps the class DERIVED — one home, no list beside it.
+  for (const row of PRE_FLIGHT_GATE_NAMES) labels.add(`${row}:`);
   for (const spec of commands) {
     if (spec.scope !== "dispatch") continue;
     for (const { key } of spec.keys) labels.add(`--${key}`);
@@ -439,7 +445,11 @@ class SkillAnatomyCheck {
       for (const label of SkillAnatomyCheck.headingKindProblem(an.src, anatomy)) {
         this.#findings.push({ label, skill: name });
       }
-      rows.push(...SkillAnatomyCheck.#partitionRows(name, an.src, anatomy));
+      const ownRows = SkillAnatomyCheck.#partitionRows(name, an.src, anatomy);
+      for (const label of SkillAnatomyCheck.carrierPresenceProblem(name, ownRows, anatomy)) {
+        this.#findings.push({ label, skill: name });
+      }
+      rows.push(...ownRows);
 
       // The digraph section content — mermaid-only + zero trailing prose.
       if (an.digraph.mermaid === null) {
@@ -800,6 +810,26 @@ class SkillAnatomyCheck {
       .map(
         ({ title }) =>
           `arm (a): discipline title "${title}" carries no row in the discipline family table`,
+      );
+  }
+
+  /** The CARRIER arm — `disciplineCarriers` declares which skills owe which family, and this
+   *  reads that declaration rather than a list written beside it: a skill the table names as a
+   *  carrier must carry a discipline of that family. One label per absent pair; `skill` is
+   *  filled by `check()`. A skill the table names as a carrier of no family is not judged, and
+   *  a family whose carrier set is empty is owed by nobody. */
+  static carrierPresenceProblem(
+    skill: string,
+    rows: readonly DisciplineRow[],
+    anatomy: SkillAnatomyContract,
+  ): string[] {
+    const carried = new Set(rows.map((row) => row.family).filter((family) => family !== ""));
+    return Object.entries(anatomy.disciplineCarriers)
+      .filter(([, carriers]) => carriers.includes(skill))
+      .filter(([family]) => !carried.has(family))
+      .map(
+        ([family]) =>
+          `carrier: ${skill} is a declared carrier of family ${family} and carries none of it`,
       );
   }
 
@@ -1494,6 +1524,45 @@ test("arm (a): a title naming an inherited object member carries no row — the 
     ).toEqual([
       `arm (a): discipline title "${title}" carries no row in the discipline family table`,
     ]);
+  }
+});
+
+test("the carrier arm: a declared carrier that carries no discipline of the family is red — the neighbour is green", () => {
+  const row = (skill: string, family: string): DisciplineRow => ({
+    skill,
+    family,
+    applies: "",
+    rule: "",
+    reason: "",
+    authority: "",
+  });
+  // Both declared carriers, each carrying the family: green.
+  for (const carrier of SKILL_ANATOMY.disciplineCarriers["frozen-block"] ?? []) {
+    expect(
+      SkillAnatomyCheck.carrierPresenceProblem(
+        carrier,
+        [row(carrier, "frozen-block")],
+        SKILL_ANATOMY,
+      ),
+    ).toEqual([]);
+  }
+  // The same carrier with nothing of that family — the family it carries is a different one, so
+  // the declaration is the only fact that makes this red.
+  expect(
+    SkillAnatomyCheck.carrierPresenceProblem(
+      "cdd-dev",
+      [row("cdd-dev", "round-logs")],
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([
+    "carrier: cdd-dev is a declared carrier of family frozen-block and carries none of it",
+  ]);
+  // No discipline at all: the same finding, so an empty section cannot pass unseen.
+  expect(SkillAnatomyCheck.carrierPresenceProblem("cdd-plan", [], SKILL_ANATOMY)).toHaveLength(1);
+  // A skill the table names as no carrier is not judged by this arm at any point.
+  const carriers = new Set<string>(Object.values(SKILL_ANATOMY.disciplineCarriers).flat());
+  for (const name of SKILL_DIRS.filter((skill) => !carriers.has(skill))) {
+    expect(SkillAnatomyCheck.carrierPresenceProblem(name, [], SKILL_ANATOMY), name).toEqual([]);
   }
 });
 

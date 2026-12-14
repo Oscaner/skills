@@ -57,6 +57,7 @@ import { Authority } from "../authority.ts";
 import {
   type CheckedRow,
   type DocJudgment,
+  PLAN_FREEZE_ROW,
   PRE_FLIGHT_GATE_NAMES,
   PRE_FLIGHT_REASONS,
   PreFlight,
@@ -1429,7 +1430,7 @@ describe("the plan-freeze declaration face", () => {
     const { gate } = fixture();
     const verdict = await gate.vet(contextOf({ type: "plan", frozen: [3, 7] }));
     expect(verdict.ok).toBe(true);
-    const row = verdict.checked.find((candidate) => candidate.row === "plan-freeze");
+    const row = verdict.checked.find((candidate) => candidate.row === PLAN_FREEZE_ROW);
     expect(row?.reading).toEqual({ kind: "plan-freeze", blocks: [3, 7] });
   });
 
@@ -1438,7 +1439,7 @@ describe("the plan-freeze declaration face", () => {
     // label and no block set, so the value never fabricates an empty `{}`.
     const { gate } = fixture();
     const verdict = await gate.vet(contextOf({ type: "plan", frozen: [] }));
-    const row = verdict.checked.find((candidate) => candidate.row === "plan-freeze");
+    const row = verdict.checked.find((candidate) => candidate.row === PLAN_FREEZE_ROW);
     expect(row?.reading).toEqual({ kind: "ran" });
   });
 
@@ -1456,7 +1457,7 @@ describe("the plan-freeze declaration face", () => {
     for (const type of ["wave", "branch"] as const) {
       const { gate } = fixture();
       const verdict = await gate.vet(contextOf({ type, frozen: [3, 7] }));
-      expect(verdict.checked.map((row) => row.row)).not.toContain("plan-freeze");
+      expect(verdict.checked.map((row) => row.row)).not.toContain(PLAN_FREEZE_ROW);
     }
   });
 });

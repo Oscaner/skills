@@ -34,6 +34,10 @@ const SKILL_DIRS = readdirSync(SKILLS_ROOT, { withFileTypes: true })
   .filter((ent) => ent.isDirectory())
   .map((ent) => ent.name);
 
+/** The one public section the discipline stage gates — `## Disciplines` is required only once
+ *  the stage closes. The stage itself is the contract's own top-level key, never a field here. */
+const DISCIPLINE_SECTION_KEY = "disciplines";
+
 /** An analyzed SKILL.md — the parse record the anatomy assertions read. */
 interface AnalyzedSkill {
   name: string;
@@ -177,13 +181,8 @@ class SkillAnatomyCheck {
       for (const h of an.headings.h2.filter((h) => !known.has(h))) {
         this.#findings.push({ label: `unregistered \`## \` heading(s): "${h}"`, skill: name });
       }
-      for (const key of reg.public) {
-        if (!an.headings.h2.includes(SECTION_HEADINGS[key]!)) {
-          this.#findings.push({
-            label: `missing public section \`${SECTION_HEADINGS[key]}\``,
-            skill: name,
-          });
-        }
+      for (const label of SkillAnatomyCheck.publicSectionProblem(an.src, anatomy)) {
+        this.#findings.push({ label, skill: name });
       }
       for (const h of an.headings.h3.filter((h) => !NODE_HEADING_RE.test(h))) {
         this.#findings.push({ label: `unregistered \`### \` heading(s): "${h}"`, skill: name });
@@ -464,6 +463,27 @@ class SkillAnatomyCheck {
     if (problem !== null) this.#findings.push({ label: problem, skill: name });
   }
 
+  /** The public-section presence judgment — the four registry sections are required at every
+   *  stage, and `## Disciplines` joins them only once the discipline stage is `closed`: under
+   *  `seeded` the un-migrated skills have yet to carry the section, so requiring it there would
+   *  contradict the stage that admits them. Returns the missing-section labels — `skill` is the
+   *  aggregation face's fact, filled by `check()`, not an input of this judgment. */
+  static publicSectionProblem(src: string, anatomy: SkillAnatomyContract): string[] {
+    const reg = anatomy.sectionRegistry;
+    const present = new Set(
+      [...stripFences(src).matchAll(/^## [^\n]*$/gm)].map((m) => m[0].trim()),
+    );
+    const labels: string[] = [];
+    for (const key of reg.public) {
+      if (key === DISCIPLINE_SECTION_KEY && anatomy.disciplineStage !== "closed") continue;
+      const heading = reg.sections[key]?.heading;
+      if (heading !== undefined && !present.has(heading)) {
+        labels.push(`missing public section \`${heading}\``);
+      }
+    }
+    return labels;
+  }
+
   /** The frontmatter judgment as a pure static — extracted so the gate can be
    *  exercised directly (a probe source) as well as over the live skills. Returns
    *  the finding label, or null when the frontmatter block parses. */
@@ -530,6 +550,51 @@ test("the frontmatter gate is non-vacuous — a bare-colon description is a real
   expect(SkillAnatomyCheck.frontmatterProblem("# no frontmatter\n", SKILL_ANATOMY)).toContain(
     "no leading frontmatter",
   );
+});
+
+// The public-section presence judgment is stage-aware — `## Disciplines` is required only at the
+// closing stage, while the four registry sections stay required at every stage. The `closed` half
+// is reached by overriding the stage key on an in-memory variant of the shipped constant.
+const SECTIONS_WITHOUT_DISCIPLINES = [
+  "# probe",
+  "",
+  "## Flow Digraph",
+  "",
+  "## Node Definitions",
+  "",
+  "## Invariants",
+  "",
+  "## Failure Modes",
+  "",
+].join("\n");
+
+test("the public-section presence judgment is stage-aware — `## Disciplines` is required only at `closed`", () => {
+  // `seeded` is the shipped stage: the un-migrated skills carry no `## Disciplines` yet, so the
+  // source that misses only that section is silent.
+  expect(
+    SkillAnatomyCheck.publicSectionProblem(SECTIONS_WITHOUT_DISCIPLINES, SKILL_ANATOMY),
+  ).toEqual([]);
+  // `closed` requires the section — one label, naming it.
+  expect(
+    SkillAnatomyCheck.publicSectionProblem(SECTIONS_WITHOUT_DISCIPLINES, {
+      ...SKILL_ANATOMY,
+      disciplineStage: "closed",
+    }),
+  ).toEqual(["missing public section `## Disciplines`"]);
+  // The neighbour — with the (empty) section in place the closed stage is silent too.
+  expect(
+    SkillAnatomyCheck.publicSectionProblem(`${SECTIONS_WITHOUT_DISCIPLINES}## Disciplines\n`, {
+      ...SKILL_ANATOMY,
+      disciplineStage: "closed",
+    }),
+  ).toEqual([]);
+  // The stage gates one key, never the set: the four registry sections are required as before.
+  expect(SkillAnatomyCheck.publicSectionProblem("# probe\n", SKILL_ANATOMY)).toEqual([
+    "missing public section `## Flow Digraph`",
+    "missing public section `## Node Definitions`",
+    "missing public section `## Invariants`",
+    "missing public section `## Failure Modes`",
+  ]);
 });
 
 // The contract's route-fact wording governs what a SKILL.md may say about `next:` — it is the

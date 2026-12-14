@@ -21,12 +21,13 @@
 // Module-level exports are the type declarations and the declared constant — zero
 // behaviour-carrying bare functions.
 
-/** The section-registry keys — the strict `## ` allowlist (public + conditional). */
+/** The section-registry keys — the strict `## ` allowlist (public + conditional)
+ *  plus the heading grammar: the node-name `### ` kind and the `# ` title kind. */
 export interface AnatomySectionRegistry {
   public: readonly string[];
   conditional: readonly string[];
   sections: Readonly<Record<string, AnatomySectionRow>>;
-  headingKinds: { nodeName: { pattern: string } };
+  headingKinds: { nodeName: { pattern: string }; title: { pattern: string } };
 }
 
 /** One section registry row — the canonical heading (+ the conditional carriers). */
@@ -62,6 +63,29 @@ export interface AnatomyDigraph {
 /** The per-node four-element contract — the `### `node`` definitions' bullet fields. */
 export interface AnatomyNodeElements {
   [field: string]: { pattern: string };
+}
+
+/** The per-discipline four-field contract — the `### ` discipline titles' bullet fields,
+ *  keyed by the display name each label prints. */
+export interface AnatomyDisciplineElements {
+  [field: string]: { pattern: string };
+}
+
+/** The discipline family table — the discipline title (the `### ` text, verbatim) as the key,
+ *  the family it belongs to as the value. Titles therefore enter the family equation
+ *  implicitly: one family, one title. Rows grow with each migration; a skill never fills a
+ *  row itself. */
+export interface AnatomyDisciplineFamilies {
+  [title: string]: string;
+}
+
+/** The `Authority` members a discipline may name — the one class plus the three typed
+ *  literals. `words` declares the CLASS (a label the engine renders to the reader), never a
+ *  member set: the set is derived from the declaration faces that print labels, so a label
+ *  the engine starts rendering joins the class without an edit here. */
+export interface AnatomyAuthorityMembers {
+  words: { kind: string };
+  typed: readonly string[];
 }
 
 /** The node-definition grammar — the `### `node`` heading kind + the extension rule. */
@@ -127,9 +151,19 @@ export interface SkillRosterRow {
 /** The full skill-anatomy contract — the typed structure facts the guard consumes. */
 export interface SkillAnatomyContract {
   sectionRegistry: AnatomySectionRegistry;
+  /** The discipline stage — one switch, two states. `seeded`: the discipline arms judge only
+   *  the skills carrying `## Disciplines`, the preamble region is not judged, and the
+   *  public-section presence judgment does not require the section. `closed`: the section is
+   *  required (it may be empty) and the preamble region is enforced. The declared type is the
+   *  union, never the literal `as const` would collect — a probe reaches the `closed` half by
+   *  overriding this one key on an in-memory variant of the shipped constant. */
+  disciplineStage: "seeded" | "closed";
   digraph: AnatomyDigraph;
   nodeDefinitions: AnatomyNodeDefinitions;
   nodeElements: AnatomyNodeElements;
+  disciplineElements: AnatomyDisciplineElements;
+  disciplineFamilies: AnatomyDisciplineFamilies;
+  authorityMembers: AnatomyAuthorityMembers;
   invariants: { table: { rowPattern: string } };
   failureModes: { table: { rowPattern: string } };
   blockedTerminal: { stateToken: string; requires: readonly string[] };
@@ -150,17 +184,27 @@ export interface SkillAnatomyContract {
 }
 
 /** The section-heading registry — the strict `## `/`### ` allowlist (public +
- *  conditional sections + the node-name heading grammar). */
+ *  conditional sections + the heading grammar: the node-name `### ` kind and the `# `
+ *  title kind). */
 const SECTION_REGISTRY = {
-  public: ["flowDigraph", "nodeDefinitions", "invariants", "failureModes"],
+  public: ["flowDigraph", "nodeDefinitions", "invariants", "failureModes", "disciplines"],
   conditional: [],
   sections: {
     flowDigraph: { heading: "## Flow Digraph" },
     nodeDefinitions: { heading: "## Node Definitions" },
     invariants: { heading: "## Invariants" },
     failureModes: { heading: "## Failure Modes" },
+    // The one discipline section (§1.1) — a public section, and the only key the discipline
+    // stage gates: `seeded` admits the un-migrated skills that carry no such section yet.
+    disciplines: { heading: "## Disciplines" },
   },
-  headingKinds: { nodeName: { pattern: "^### `[^`]+`$" } },
+  headingKinds: {
+    // The backticked node-name `### ` heading the `## Node Definitions` section carries.
+    nodeName: { pattern: "^### `[^`]+`$" },
+    // The `# ` document title: one line after the front-matter, the only non-empty text
+    // before the first `## `. The pattern judges content only — it never counts.
+    title: { pattern: "^# .+$" },
+  },
 } as const;
 
 /** The skill roster — exactly these members ship, and a directory scan may carry zero more
@@ -180,6 +224,12 @@ const SKILL_ROSTER: Readonly<Record<string, SkillRosterRow>> = {
  *  diagnostic wording the checks quote (single source, never a guard literal). */
 export const SKILL_ANATOMY = {
   sectionRegistry: SECTION_REGISTRY,
+  // The discipline stage (§1.2) — a top-level key, the peer of `sectionRegistry` (a section
+  // row carries heading + requiredCarriers only). One switch, two states: `seeded` judges
+  // the four discipline arms on the skills carrying `## Disciplines` and requires no such
+  // section, `closed` requires it. The flip belongs to the closing phase; this phase lands
+  // `seeded` and proves the `closed` half by an in-memory variant, never by the value here.
+  disciplineStage: "seeded",
   digraph: {
     sectionHeading: "## Flow Digraph",
     mermaidOnly: true,
@@ -211,6 +261,36 @@ export const SKILL_ANATOMY = {
     read: { pattern: "^- \\*\\*Read\\*\\*:" },
     exit: { pattern: "^- \\*\\*Exit\\*\\*:" },
     fail: { pattern: "^- \\*\\*Fail\\*\\*:" },
+  },
+  // The per-discipline four-field contract (§1.1) — the `### ` discipline titles' bullet
+  // fields. The KEYS are the display names the labels print (`**Authority**`, not
+  // `**authority:**`), so a label needs no hand-written key → display-name map; the key
+  // prints into the bold label verbatim. A field's value is the bytes after its label
+  // prefix, trimmed — one read, shared by the presence judgment and the family equation.
+  disciplineElements: {
+    "Applies to": { pattern: "^- \\*\\*Applies to\\*\\*:" },
+    Rule: { pattern: "^- \\*\\*Rule\\*\\*:" },
+    Reason: { pattern: "^- \\*\\*Reason\\*\\*:" },
+    Authority: { pattern: "^- \\*\\*Authority\\*\\*:" },
+  },
+  // The discipline family table (§1.4) — the discipline title (the `### ` text, verbatim)
+  // as the key, the family as the value. Titles therefore enter the family equation
+  // implicitly: one family, one title. Rows grow with each migration and are never filled
+  // by a skill itself; the five here are the seeded set.
+  disciplineFamilies: {
+    "Invocation discipline": "invocation-discipline",
+    "Dispatch boundary": "dispatch-boundary",
+    "Failure face": "failure-face",
+    "Finish is the terminal gate": "finish-gate",
+    "The division with the dispatch band": "band-division",
+  },
+  // The `Authority` members (§1.4) — the one class the discipline may name plus the three
+  // typed literals. `words` declares the CLASS (a label the engine renders to the reader):
+  // the member set is derived from the declaration faces that print labels, so it is never
+  // hand-listed here, and a label the engine starts rendering joins the class unedited.
+  authorityMembers: {
+    words: { kind: "rendered-label" },
+    typed: ["failure-modes:self", "human-gate", "procedure:self"],
   },
   invariants: { table: { rowPattern: "^\\|\\s*[A-Z]+\\d+\\s*\\|" } },
   failureModes: { table: { rowPattern: "^\\|[^\\n]+\\|$" } },
@@ -258,7 +338,7 @@ export const SKILL_ANATOMY = {
     registryRule:
       "the section-heading registry is a STRICT allowlist — a registry-external heading is a BLOCK because an undefined section is uncertainty on the consumer's real entry surface",
     headingKindRule:
-      "every live `### ` heading is a backticked node-name heading (a node-definitions entry) — any other `### ` form is registry-external → BLOCK",
+      "every `### ` heading inside the `## Node Definitions` section is a backticked node-name heading (a node-definitions entry) — any other `### ` form there is registry-external → BLOCK; outside that section a `### ` heading is a discipline title, judged by the discipline family closure, and every other `### ` form is registry-external → BLOCK",
     digraphContentRule:
       "the Flow Digraph section carries EXACTLY ONE mermaid block and ZERO trailing prose — a flow intro line below the mermaid is redundant narration, forbidden on the consumer surface",
     nodeElementRule:

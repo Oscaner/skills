@@ -24,6 +24,7 @@ import {
   type SkillAnatomyContract,
   type SkillRosterRow,
 } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { CLI_COMMANDS } from "../../cdd-engine/src/surface/commands/declare.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 import { EXPECTED } from "./helpers.ts";
 
@@ -37,6 +38,17 @@ const SKILL_DIRS = readdirSync(SKILLS_ROOT, { withFileTypes: true })
 /** The one public section the discipline stage gates — `## Disciplines` is required only once
  *  the stage closes. The stage itself is the contract's own top-level key, never a field here. */
 const DISCIPLINE_SECTION_KEY = "disciplines";
+
+/** The engine's render face — its hardcoded `<label>: ` spellings are one of the three
+ *  declaration faces the `Authority` `words:` member class is derived from. */
+const RENDER_FACE_DIR = path.join(
+  fileURLToPath(new URL("..", import.meta.url)),
+  "..",
+  "cdd-engine",
+  "src",
+  "surface",
+  "render",
+);
 
 /** An analyzed SKILL.md — the parse record the anatomy assertions read. */
 interface AnalyzedSkill {
@@ -63,6 +75,19 @@ interface AnatomyFinding {
 interface DisciplineBlock {
   title: string;
   values: Record<string, string | null>;
+}
+
+/** One partition row — a discipline's family (derived by `check()` from `disciplineFamilies`),
+ *  its `Applies to` reading and the three field values arm (c) compares. `applies` is carried
+ *  so the exemption is a difference a fixture can feed, never compared as part of the
+ *  equation. */
+interface DisciplineRow {
+  skill: string;
+  family: string;
+  applies: string;
+  rule: string;
+  reason: string;
+  authority: string;
 }
 
 /** RegExp-escape a literal (the schema-contract patterns are quoted verbatim). */
@@ -124,6 +149,17 @@ const h2LinesOf = (body: string): H2Line[] =>
  *  does not. */
 const h2Headings = (src: string): string[] => h2LinesOf(stripFences(src)).map((l) => l.heading);
 
+/** One `## ` section's text — the bytes between its heading line's end and the next `## `
+ *  heading's start (the body's end when it is last). The ONE section slice the discipline read
+ *  and the node-definition read share, so neither can locate a section the other declares
+ *  absent. `null` when no `## ` line carries the heading. */
+const sectionText = (body: string, heading: string): string | null => {
+  const lines = h2LinesOf(body);
+  const at = lines.findIndex((line) => line.heading === heading);
+  if (at === -1) return null;
+  return body.slice(lines[at]!.end, lines[at + 1]?.start ?? body.length);
+};
+
 /** The digraph parse — operator []/decision {}/terminal (()) nodes + `-->` edges. */
 const parseDigraph = (src: string): Pick<AnalyzedSkill, "nodes" | "edges"> => {
   const m = src.match(/```mermaid\n([\s\S]*?)```/);
@@ -148,12 +184,16 @@ const parseDigraph = (src: string): Pick<AnalyzedSkill, "nodes" | "edges"> => {
   return { nodes, edges };
 };
 
-/** The `### `node`` section headers — the node-definitions' parsing record. */
-const extractSections = (src: string): string[] => {
-  const sections: string[] = [];
-  const re = /^### `([^`]+)`/gm;
-  for (const m of src.matchAll(re)) sections.push(m[1]!);
-  return sections;
+/** The `### `node`` section headers — the node-definitions' parsing record. Narrowed to the
+ *  `## Node Definitions` section: a backticked `### ` line outside it is not a node definition,
+ *  so the orphan judgment reads the section rather than the whole document. On today's tree the
+ *  narrowing is behaviour-neutral (every live backticked `### ` line sits in that section) and
+ *  it keeps a discipline title — which carries no backticks — outside the orphan judgment by
+ *  construction rather than by convention. */
+const extractSections = (src: string, nodeDefinitionsHeading: string): string[] => {
+  const section = sectionText(stripFences(src), nodeDefinitionsHeading);
+  if (section === null) return [];
+  return [...section.matchAll(/^### `([^`]+)`/gm)].map((m) => m[1]!);
 };
 
 /** The digraph section's mermaid block + the trailing prose after its close fence. */
@@ -188,6 +228,7 @@ const nodeBlocks = (src: string): AnalyzedSkill["blocks"] => {
 const analyzeSkill = (name: string, src: string): AnalyzedSkill => {
   const stripped = stripFences(src);
   const flowDigraphHeading = SKILL_ANATOMY.sectionRegistry.sections.flowDigraph.heading;
+  const nodeDefinitionsHeading = SKILL_ANATOMY.sectionRegistry.sections.nodeDefinitions.heading;
   return {
     name,
     src,
@@ -197,9 +238,71 @@ const analyzeSkill = (name: string, src: string): AnalyzedSkill => {
     },
     digraph: digraphSection(src, flowDigraphHeading),
     ...parseDigraph(src),
-    sections: extractSections(src),
+    sections: extractSections(src, nodeDefinitionsHeading),
     blocks: nodeBlocks(src),
   };
+};
+
+/** Every string leaf of a nested declaration — the walk the word table's own labels are read
+ *  with (a leaf is a word the table declares, never a shape this file knows). */
+const leafStrings = (value: unknown): string[] => {
+  if (typeof value === "string") return [value];
+  if (typeof value !== "object" || value === null) return [];
+  const leaves: string[] = [];
+  for (const item of Object.values(value as Record<string, unknown>)) {
+    leaves.push(...leafStrings(item));
+  }
+  return leaves;
+};
+
+/** One leaf's leading label (`block:` · `log: ` → `block:` · `log:`) — the shape of a word the
+ *  engine prints at the head of a cell. */
+const LEADING_LABEL = /^([A-Za-z][\w-]*):(?: |$)/;
+
+/** A printed `<label>: ` spelling — the byte shape, never a name. */
+const PRINTED_LABEL = /["`]([A-Za-z][\w-]*): /g;
+
+/** The engine-call shape a `Do` block carries when its node is a dispatch-face node. The shape
+ *  itself excludes a `/`-prefixed skill reference (`/kairos:cdd-docs-review`) and a bare verb
+ *  in negative prose (`no review self-loop`), so no second exclusion list exists. */
+const ENGINE_CALL = /cdd-engine@latest\s+(?:implement|review|fix)\b/;
+
+/** The render face's code with its comment blocks dropped — a comment spelling a label is not
+ *  a label the face prints. */
+const renderFaceCode = (): string =>
+  readdirSync(RENDER_FACE_DIR)
+    .filter((name) => name.endsWith(".ts"))
+    .map((name) => readFileSync(path.join(RENDER_FACE_DIR, name), "utf8"))
+    .join("\n")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** The labels the engine prints to the reader — the `Authority` `words:` member class, DERIVED
+ *  from its three declaration faces and never listed: the word table's own label leaves plus
+ *  the capsule keys its renderer suffixes with `: `, the render face's printed `<label>: `
+ *  spellings, and the dispatch face's declared flags. A label the engine starts printing joins
+ *  the class without an edit here; `summary` is outside it by derivation (the capsule prints it
+ *  as a bare content cell — no label, no colon). */
+const printedWordLabels = (
+  words: typeof WORDS,
+  commands: readonly {
+    readonly scope: string;
+    readonly keys: readonly { readonly key: string }[];
+  }[],
+): Set<string> => {
+  const labels = new Set<string>();
+  for (const leaf of leafStrings(words)) {
+    const leading = leaf.match(LEADING_LABEL);
+    if (leading !== null) labels.add(`${leading[1]}:`);
+  }
+  for (const key of words.capsule.keys.success) labels.add(`${key}:`);
+  for (const key of words.capsule.keys.failure) labels.add(`${key}:`);
+  for (const print of renderFaceCode().matchAll(PRINTED_LABEL)) labels.add(`${print[1]}:`);
+  for (const spec of commands) {
+    if (spec.scope !== "dispatch") continue;
+    for (const { key } of spec.keys) labels.add(`--${key}`);
+  }
+  return labels;
 };
 
 /**
@@ -218,7 +321,6 @@ class SkillAnatomyCheck {
     const SECTION_HEADINGS = Object.fromEntries(
       Object.entries(reg.sections).map(([key, node]) => [key, node.heading]),
     ) as Record<string, string>;
-    const NODE_HEADING_RE = new RegExp(reg.headingKinds.nodeName.pattern, "m");
     const GROWTH_NODE_LIMIT = anatomy.growthBoundary.nodeLimit;
     const GROWTH_EDGE_LIMIT = anatomy.growthBoundary.edgeLimit;
     const REGISTERED_CROSSINGS = Object.keys(anatomy.growthBoundary.registry.crossings);
@@ -231,6 +333,9 @@ class SkillAnatomyCheck {
         new RegExp(node.pattern, "m"),
       ]),
     ) as Record<string, RegExp>;
+
+    // The partition rows the family equation reads — derived here, filled per skill below.
+    const rows: DisciplineRow[] = [];
 
     for (const name of SKILL_DIRS) {
       const skillPath = path.join(SKILLS_ROOT, name, "SKILL.md");
@@ -250,9 +355,19 @@ class SkillAnatomyCheck {
       for (const label of SkillAnatomyCheck.disciplinePresenceProblem(an.src, anatomy)) {
         this.#findings.push({ label, skill: name });
       }
-      for (const h of an.headings.h3.filter((h) => !NODE_HEADING_RE.test(h))) {
-        this.#findings.push({ label: `unregistered \`### \` heading(s): "${h}"`, skill: name });
+      for (const label of SkillAnatomyCheck.disciplineFamilyProblem(an.src, anatomy)) {
+        this.#findings.push({ label, skill: name });
       }
+      for (const label of SkillAnatomyCheck.appliesToProblem(an.src, anatomy)) {
+        this.#findings.push({ label, skill: name });
+      }
+      for (const label of SkillAnatomyCheck.authorityMemberProblem(an.src, anatomy)) {
+        this.#findings.push({ label, skill: name });
+      }
+      for (const label of SkillAnatomyCheck.headingKindProblem(an.src, anatomy)) {
+        this.#findings.push({ label, skill: name });
+      }
+      rows.push(...SkillAnatomyCheck.#partitionRows(name, an.src, anatomy));
 
       // The digraph section content — mermaid-only + zero trailing prose.
       if (an.digraph.mermaid === null) {
@@ -371,6 +486,10 @@ class SkillAnatomyCheck {
         }
       }
     }
+
+    // The cross-skill partition arm — the rows were derived inside the traversal above, so
+    // this aggregation adds no second derivation and no judgment of its own.
+    this.#findings.push(...SkillAnatomyCheck.familyEquality(rows));
 
     return this.#findings;
   }
@@ -585,18 +704,157 @@ class SkillAnatomyCheck {
     return labels;
   }
 
+  /** Arm (a) — the discipline-title closure: every `### ` discipline title carries a row in
+   *  `disciplineFamilies`. A row-less title is the one label this arm produces; `skill` is
+   *  filled by `check()`, so the return shape is the label array. */
+  static disciplineFamilyProblem(src: string, anatomy: SkillAnatomyContract): string[] {
+    return SkillAnatomyCheck.#disciplineBlocks(src, anatomy)
+      .filter(({ title }) => anatomy.disciplineFamilies[title] === undefined)
+      .map(
+        ({ title }) =>
+          `arm (a): discipline title "${title}" carries no row in the discipline family table`,
+      );
+  }
+
+  /** Arm (b) — the two-way `Applies to` judgment. Existence: every named value names a node of
+   *  this skill's digraph (the rect ∪ diamond label set); an empty value names none and is the
+   *  presence judgment's `empty` label, so this arm lets it pass. Coverage: every node whose
+   *  `Do` block carries the engine-call shape is named by at least one discipline. A skill
+   *  carrying no `## Disciplines` section is not judged (see `#disciplineSection`). */
+  static appliesToProblem(src: string, anatomy: SkillAnatomyContract): string[] {
+    if (SkillAnatomyCheck.#disciplineSection(src, anatomy) === null) return [];
+    const labels: string[] = [];
+    const nodeLabels = new Set(
+      parseDigraph(src)
+        .nodes.filter((node) => node.type !== "terminal")
+        .map((node) => node.label),
+    );
+    const blocks = SkillAnatomyCheck.#disciplineBlocks(src, anatomy);
+    const named = new Set<string>();
+    for (const { values } of blocks) {
+      for (const name of SkillAnatomyCheck.#appliesToNames(values)) named.add(name);
+    }
+    for (const { title, values } of blocks) {
+      for (const name of SkillAnatomyCheck.#appliesToNames(values)) {
+        if (nodeLabels.has(name)) continue;
+        labels.push(
+          `arm (b) existence: discipline ${title}: Applies to value \`${name}\` names no node of this skill's digraph`,
+        );
+      }
+    }
+    const doElement = new RegExp(anatomy.nodeElements.do.pattern, "m");
+    for (const { name, block } of nodeBlocks(src)) {
+      const doLine = block.split("\n").find((line) => doElement.test(line));
+      if (doLine === undefined || !ENGINE_CALL.test(doLine)) continue;
+      if (named.has(name)) continue;
+      labels.push(
+        `arm (b) coverage: dispatch node \`${name}\` is named by no discipline's Applies to`,
+      );
+    }
+    return labels;
+  }
+
+  /** Arm (c) — the same-family equation. The rows are the DERIVED partition (`check()` fills
+   *  each family from `disciplineFamilies`), and the comparison is the three carried field
+   *  values only: `applies` is read into the row so the exemption is a difference a fixture can
+   *  feed, never compared. Each row carries its own `skill`, hence the `AnatomyFinding[]`. */
+  static familyEquality(rows: readonly DisciplineRow[]): AnatomyFinding[] {
+    const findings: AnatomyFinding[] = [];
+    const groups = new Map<string, DisciplineRow[]>();
+    for (const row of rows) {
+      // A title with no family row is arm (a)'s to report, never a family of its own.
+      if (row.family === "") continue;
+      const group = groups.get(row.family);
+      if (group === undefined) groups.set(row.family, [row]);
+      else group.push(row);
+    }
+    for (const [family, group] of groups) {
+      const head = group[0]!;
+      for (const row of group.slice(1)) {
+        for (const field of ["rule", "reason", "authority"] as const) {
+          if (head[field] === row[field]) continue;
+          findings.push({
+            label: `arm (c): family ${family}: **${field}** differs between ${head.skill} and ${row.skill}`,
+            skill: row.skill,
+          });
+        }
+      }
+    }
+    return findings;
+  }
+
+  /** Arm (d) — the `Authority` member judgment: a `words:` value's token must be a label the
+   *  engine prints to the reader (the member set is derived from its declaration faces in
+   *  `printedWordLabels`, never listed here), and a value without that prefix must be one of
+   *  the typed literals. An empty value is the presence judgment's `empty` label, so this arm
+   *  lets it pass. `skill` is filled by `check()`. */
+  static authorityMemberProblem(src: string, anatomy: SkillAnatomyContract): string[] {
+    const members = printedWordLabels(WORDS, CLI_COMMANDS);
+    const labels: string[] = [];
+    for (const { title, values } of SkillAnatomyCheck.#disciplineBlocks(src, anatomy)) {
+      const value = SkillAnatomyCheck.#fieldValue(values, "authority") ?? "";
+      if (value === "") continue;
+      if (value.startsWith("words:")) {
+        const token = value.slice("words:".length);
+        if (!members.has(token)) {
+          labels.push(
+            `arm (d): discipline ${title}: \`${value}\` names no word the engine prints to the reader`,
+          );
+        }
+        continue;
+      }
+      if (!anatomy.authorityMembers.typed.includes(value)) {
+        labels.push(
+          `arm (d): discipline ${title}: \`${value}\` is neither a \`words:\` member nor a typed literal`,
+        );
+      }
+    }
+    return labels;
+  }
+
+  /** The `### ` kind judgment, narrowed per section — DERIVED from where each line sits, never
+   *  from an enumerated section list. Inside `## Node Definitions` a `### ` line must be a
+   *  backticked node-name heading; inside `## Disciplines` the titles are discipline titles and
+   *  arm (a) judges them; every other placement — the preamble before the first `## `, a line
+   *  in `## Invariants` / `## Failure Modes` / `## Flow Digraph`, and any unregistered section —
+   *  is registry-external and produces the label. */
+  static headingKindProblem(src: string, anatomy: SkillAnatomyContract): string[] {
+    const body = stripFences(src);
+    const sections = h2LinesOf(body);
+    const registry = anatomy.sectionRegistry;
+    const nodeHeading = registry.sections.nodeDefinitions.heading;
+    const disciplineHeading = registry.sections[DISCIPLINE_SECTION_KEY]?.heading;
+    const nodeName = new RegExp(registry.headingKinds.nodeName.pattern);
+    const labels: string[] = [];
+    for (const match of body.matchAll(/^### [^\n]*$/gm)) {
+      const at = match.index ?? 0;
+      const owners = sections.filter((line) => line.start < at);
+      const owner = owners[owners.length - 1]?.heading;
+      if (owner === disciplineHeading) continue;
+      const heading = match[0].trim();
+      if (owner === nodeHeading && nodeName.test(heading)) continue;
+      labels.push(`unregistered \`### \` heading(s): "${heading}"`);
+    }
+    return labels;
+  }
+
+  /** The `## Disciplines` section's text — `null` when the skill carries no such section. The
+   *  four arms judge only a skill that carries it: under `seeded` an un-migrated skill has
+   *  none, and under `closed` the missing section is the presence judgment's label rather than
+   *  four arms' second report. */
+  static #disciplineSection(src: string, anatomy: SkillAnatomyContract): string | null {
+    const heading = anatomy.sectionRegistry.sections[DISCIPLINE_SECTION_KEY]?.heading;
+    if (heading === undefined) return null;
+    return sectionText(stripFences(src), heading);
+  }
+
   /** The disciplines of the `## Disciplines` section — each `### ` title with the four field
    *  values read once, here. This is the single value read (`null` = label line absent, `""` =
-   *  empty value) the presence judgment and the family equation both consume. */
+   *  empty value) the presence judgment, the three single-source arms and the family equation
+   *  all consume. */
   static #disciplineBlocks(src: string, anatomy: SkillAnatomyContract): DisciplineBlock[] {
-    const heading = anatomy.sectionRegistry.sections[DISCIPLINE_SECTION_KEY]?.heading;
-    if (heading === undefined) return [];
-    const body = stripFences(src);
-    const lines = h2LinesOf(body);
-    const at = lines.findIndex((line) => line.heading === heading);
-    if (at === -1) return [];
-    const sectionEnd = lines[at + 1]?.start ?? body.length;
-    const section = body.slice(lines[at]!.end, sectionEnd);
+    const section = SkillAnatomyCheck.#disciplineSection(src, anatomy);
+    if (section === null) return [];
     const heads = [...section.matchAll(/^### ([^\n]*)$/gm)].map((m) => ({
       title: m[1]!.trim(),
       start: m.index,
@@ -606,6 +864,38 @@ class SkillAnatomyCheck {
       title: head.title,
       values: SkillAnatomyCheck.#fieldValues(section.slice(head.end, heads[i + 1]?.start), anatomy),
     }));
+  }
+
+  /** The partition rows one skill contributes — the family DERIVED from `disciplineFamilies`
+   *  (a title with no row contributes `""`, which arm (c) skips: arm (a) owns that title). */
+  static #partitionRows(
+    skill: string,
+    src: string,
+    anatomy: SkillAnatomyContract,
+  ): DisciplineRow[] {
+    return SkillAnatomyCheck.#disciplineBlocks(src, anatomy).map(({ title, values }) => ({
+      skill,
+      family: anatomy.disciplineFamilies[title] ?? "",
+      applies: SkillAnatomyCheck.#fieldValue(values, "applies") ?? "",
+      rule: SkillAnatomyCheck.#fieldValue(values, "rule") ?? "",
+      reason: SkillAnatomyCheck.#fieldValue(values, "reason") ?? "",
+      authority: SkillAnatomyCheck.#fieldValue(values, "authority") ?? "",
+    }));
+  }
+
+  /** One declared field's value from a block's value record — the field named by the row
+   *  contract's own spelling (`applies` → `Applies to`), derived from the display name's first
+   *  word, so no second display-name map exists. */
+  static #fieldValue(values: Record<string, string | null>, field: string): string | null {
+    const key = Object.keys(values).find((k) => k.split(/\s+/)[0]?.toLowerCase() === field);
+    return key === undefined ? null : (values[key] ?? null);
+  }
+
+  /** The node names one `Applies to` value carries — each name backticked, joined by `·`. An
+   *  empty value carries none; the presence judgment owns that cell. */
+  static #appliesToNames(values: Record<string, string | null>): string[] {
+    const applies = SkillAnatomyCheck.#fieldValue(values, "applies") ?? "";
+    return [...applies.matchAll(/`([^`]+)`/g)].map((match) => match[1]!.trim());
   }
 
   /** The four field values of one discipline block — the bytes after the declared label
@@ -868,6 +1158,220 @@ test("the discipline read locates the section the same way its presence check do
   expect(SkillAnatomyCheck.disciplinePresenceProblem(crlf, SKILL_ANATOMY)).toEqual(
     MISSING_AUTHORITY,
   );
+});
+
+// The four discipline arms and the section-narrowed `### ` kind judgment. Every fixture is an
+// inline SKILL.md-shaped probe built here — the fixture owns its name (a neutral slug), nothing
+// points at a repository document, and no case touches `SKILL_DIRS`: each judgment is called
+// directly with its source.
+const PROBE_SLUG = "2026-01-01-demo-p39-design";
+
+/** One `### ` discipline block — its title and its four field lines. Field ORDER is the
+ *  caller's; every judgment reads presence, never order. */
+const disciplineLines = (title: string, over: Readonly<Record<string, string>> = {}): string[] => {
+  const fields: Record<string, string> = {
+    "Applies to": "`run`",
+    Rule: "one rule",
+    Reason: "one reason",
+    Authority: "human-gate",
+    ...over,
+  };
+  return [
+    `### ${title}`,
+    ...Object.entries(fields).map(([field, value]) => `- **${field}**: ${value}`),
+    "",
+  ];
+};
+
+/** An inline SKILL.md-shaped probe — front-matter, a `# ` title, the mermaid digraph, the node
+ *  definitions, the two tables and the discipline blocks one case judges. */
+const probeSkill = (options: {
+  preamble?: readonly string[];
+  mermaid?: readonly string[];
+  afterDigraph?: readonly string[];
+  nodes?: ReadonlyArray<{ name: string; lines: readonly string[] }>;
+  invariants?: readonly string[];
+  disciplines?: readonly string[];
+}): string => {
+  const lines = [
+    "---",
+    `name: ${PROBE_SLUG}`,
+    "description: an inline skill-anatomy probe",
+    "---",
+    "",
+    `# ${PROBE_SLUG}`,
+    "",
+    ...(options.preamble ?? []),
+    "",
+    "## Flow Digraph",
+    "",
+    "```mermaid",
+    ...(options.mermaid ?? ["flowchart TD", "  run[run] --> finish{finish?}"]),
+    "```",
+    "",
+    ...(options.afterDigraph ?? []),
+    "## Node Definitions",
+    "",
+  ];
+  for (const node of options.nodes ?? []) {
+    lines.push(`### \`${node.name}\``, "", ...node.lines, "");
+  }
+  lines.push(
+    "## Invariants",
+    "",
+    "| id | fact |",
+    "| --- | --- |",
+    "| I1 | one invariant |",
+    "",
+    ...(options.invariants ?? []),
+    "",
+    "## Failure Modes",
+    "",
+    "| mode | face |",
+    "| --- | --- |",
+    "| F1 | one failure |",
+    "",
+    "## Disciplines",
+    "",
+    ...(options.disciplines ?? []),
+    "",
+  );
+  return lines.join("\n");
+};
+
+test("arm (a): a discipline title outside the family table is red — the registered neighbour is green", () => {
+  const unregistered = probeSkill({ disciplines: disciplineLines("Unregistered discipline") });
+  expect(SkillAnatomyCheck.disciplineFamilyProblem(unregistered, SKILL_ANATOMY)).toEqual([
+    'arm (a): discipline title "Unregistered discipline" carries no row in the discipline family table',
+  ]);
+  const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
+  expect(SkillAnatomyCheck.disciplineFamilyProblem(registered, SKILL_ANATOMY)).toEqual([]);
+});
+
+test("arm (b) existence: an Applies to value naming no digraph node is red — a real node is green", () => {
+  const ghost = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { "Applies to": "`ghost`" }),
+  });
+  expect(SkillAnatomyCheck.appliesToProblem(ghost, SKILL_ANATOMY)).toEqual([
+    "arm (b) existence: discipline Invocation discipline: Applies to value `ghost` names no node of this skill's digraph",
+  ]);
+  const real = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { "Applies to": "`finish?` · `run`" }),
+  });
+  expect(SkillAnatomyCheck.appliesToProblem(real, SKILL_ANATOMY)).toEqual([]);
+});
+
+test("arm (b) coverage: a dispatch-face node no discipline names is red — naming it is green", () => {
+  const mermaid = ["flowchart TD", "  dispatch[dispatch] --> finish{finish?}"];
+  const nodes = [{ name: "dispatch", lines: ["- **Do**: dispatch `cdd-engine@latest implement`"] }];
+  const unnamed = probeSkill({
+    mermaid,
+    nodes,
+    disciplines: disciplineLines("Invocation discipline", { "Applies to": "`finish?`" }),
+  });
+  expect(SkillAnatomyCheck.appliesToProblem(unnamed, SKILL_ANATOMY)).toEqual([
+    "arm (b) coverage: dispatch node `dispatch` is named by no discipline's Applies to",
+  ]);
+  const named = probeSkill({
+    mermaid,
+    nodes,
+    disciplines: disciplineLines("Invocation discipline", {
+      "Applies to": "`dispatch` · `finish?`",
+    }),
+  });
+  expect(SkillAnatomyCheck.appliesToProblem(named, SKILL_ANATOMY)).toEqual([]);
+});
+
+const partitionRow = (over: Partial<DisciplineRow> = {}): DisciplineRow => ({
+  skill: "probe-a",
+  family: "invocation-discipline",
+  applies: "`run`",
+  rule: "one rule",
+  reason: "one reason",
+  authority: "human-gate",
+  ...over,
+});
+
+test("arm (c): one family with a differing Rule is red — an Applies to difference is exempt", () => {
+  expect(
+    SkillAnatomyCheck.familyEquality([
+      partitionRow(),
+      partitionRow({ skill: "probe-b", rule: "one rulE" }),
+    ]),
+  ).toEqual([
+    {
+      label: "arm (c): family invocation-discipline: **rule** differs between probe-a and probe-b",
+      skill: "probe-b",
+    },
+  ]);
+  expect(
+    SkillAnatomyCheck.familyEquality([
+      partitionRow(),
+      partitionRow({ skill: "probe-b", applies: "`finish?`" }),
+    ]),
+  ).toEqual([]);
+});
+
+test("arm (d) membership: a `words:` value naming no printed label is red — `words:status:` is green", () => {
+  const summary = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { Authority: "words:summary:" }),
+  });
+  expect(SkillAnatomyCheck.authorityMemberProblem(summary, SKILL_ANATOMY)).toEqual([
+    "arm (d): discipline Invocation discipline: `words:summary:` names no word the engine prints to the reader",
+  ]);
+  const nonsense = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { Authority: "words:nonsense" }),
+  });
+  expect(SkillAnatomyCheck.authorityMemberProblem(nonsense, SKILL_ANATOMY)).toEqual([
+    "arm (d): discipline Invocation discipline: `words:nonsense` names no word the engine prints to the reader",
+  ]);
+  const status = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { Authority: "words:status:" }),
+  });
+  expect(SkillAnatomyCheck.authorityMemberProblem(status, SKILL_ANATOMY)).toEqual([]);
+  // An empty Authority is the presence judgment's cell — arm (d) produces no label for it.
+  const empty = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { Authority: "   " }),
+  });
+  expect(SkillAnatomyCheck.authorityMemberProblem(empty, SKILL_ANATOMY)).toEqual([]);
+});
+
+test("arm (d) shape: a value with no `words:` prefix outside the typed literals is red — each typed literal is green", () => {
+  const shape = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { Authority: "status:" }),
+  });
+  expect(SkillAnatomyCheck.authorityMemberProblem(shape, SKILL_ANATOMY)).toEqual([
+    "arm (d): discipline Invocation discipline: `status:` is neither a `words:` member nor a typed literal",
+  ]);
+  for (const literal of SKILL_ANATOMY.authorityMembers.typed) {
+    const typed = probeSkill({
+      disciplines: disciplineLines("Invocation discipline", { Authority: literal }),
+    });
+    expect(SkillAnatomyCheck.authorityMemberProblem(typed, SKILL_ANATOMY)).toEqual([]);
+  }
+});
+
+test("the `### ` kind judgment is narrowed per section — a preamble or section line is red, a node title is green", () => {
+  const preamble = probeSkill({ preamble: ["### foo"] });
+  expect(SkillAnatomyCheck.headingKindProblem(preamble, SKILL_ANATOMY)).toEqual([
+    'unregistered `### ` heading(s): "### foo"',
+  ]);
+  const invariants = probeSkill({ invariants: ["### foo"] });
+  expect(SkillAnatomyCheck.headingKindProblem(invariants, SKILL_ANATOMY)).toEqual([
+    'unregistered `### ` heading(s): "### foo"',
+  ]);
+  // A `### ` line after the mermaid block — the section is `## Flow Digraph`, which is not the
+  // node-definitions section, so the line is registry-external on its own.
+  const afterDigraph = probeSkill({ afterDigraph: ["### x"] });
+  expect(SkillAnatomyCheck.headingKindProblem(afterDigraph, SKILL_ANATOMY)).toEqual([
+    'unregistered `### ` heading(s): "### x"',
+  ]);
+  // Neighbours: a backticked node title inside `## Node Definitions`, and a discipline title
+  // inside `## Disciplines` (arm (a)'s to judge by construction).
+  const nodeTitle = probeSkill({ nodes: [{ name: "run", lines: ["- **Do**: run it"] }] });
+  expect(SkillAnatomyCheck.headingKindProblem(nodeTitle, SKILL_ANATOMY)).toEqual([]);
+  const disciplineTitle = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
+  expect(SkillAnatomyCheck.headingKindProblem(disciplineTitle, SKILL_ANATOMY)).toEqual([]);
 });
 
 // The contract's route-fact wording governs what a SKILL.md may say about `next:` — it is the

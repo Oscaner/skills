@@ -11,18 +11,18 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 收尾相：把 `disciplineStage` 翻到 `closed`，让「前导段落」成为一类被判红的东西，并把最后两份技能（`cdd-design` · `cdd-docs-review`）迁进 P1 立的段。到本相位末，七份技能的 `SKILL.md` 都是「front-matter + 一行标题 + 若干已声明段」。
 
-这一相与前两相的分量不同：它**不改机制**，改的是机制的**覆盖面** —— P1 落的那四条臂与三条在场判据在 `seeded` 下只判带段的技能，翻到 `closed` 之后判全部七份，且 `## Disciplines` 从「可为空」变成「必须在」。
+这一相与前两相的分量不同：它**不改机制**，改的是机制的**覆盖面** —— P1 落的那条在场判据今天在 `seeded` 下对 `## Disciplines` 这个键直接跳过，一条都不产出；翻到 `closed` 之后，`## Disciplines` 从「可为空」变成「必须在」，前导段落从「可写散文」变成「必须为空」，七份技能逐份被抓。四条臂的读法不变（§1.1）。
 
 ### 1. `closed` 翻转与它的后果
 
 #### 1.1 一个开关，两件事
 
-`SKILL_ANATOMY.disciplineStage` 从 `seeded` 改为 `closed`。两件事同时生效：
+`SKILL_ANATOMY.disciplineStage` 从 `seeded` 改为 `closed`。按 P1 立下的阶段契约（P1 spec §1.2），同时生效的只有两件：
 
-1. `publicSectionProblem` 对 **七份** 技能产出 `## Disciplines` 的缺失判断（`seeded` 下它只对已经带了该段的技能沉默）；
-2. 四条臂的域从「带段的技能」变成「全部技能」。
+1. **段必在** —— `publicSectionProblem` 对 **七份** 技能逐份产出 `## Disciplines` 的缺失判断。`seeded` 下它对 `disciplines` 这个键直接 `continue`，对**任何**技能都不产出该条 —— 包括没带段的技能，所以翻转不是「只让未迁移的两份从绿变红」，而是一条今天一条都不产出、翻转后逐份产出的判断。
+2. **前导段落 BLOCK** —— `titleProblem` 的新 label（§2），同样随翻转开始产出。
 
-一份技能因此不能靠「不写这一段」避开判定。
+臂不参与这两件事：四条臂读 `#disciplineSection`，为 null 时返回空，缺失的段由在场判据报，臂不重复报。**不给臂加阶段判断** —— 加了同一个缺段会被报两次。一份技能因此不能靠「不写这一段」避开判定。
 
 #### 1.2 七份同批
 
@@ -44,28 +44,46 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 五条子句：三条共享（`Invocation discipline` · `Dispatch boundary` · `Failure face`，adopt canonical 字节），两条新 family（`Position discipline` → `position-discipline` · `Write boundary` → `write-boundary`）。前导段落归零，介绍进 front-matter `description`。
 
+同批改 `## Invariants` 的 I1：该行今天写「the write boundary is the one stated before the digraph, and this row adds nothing to it」；write boundary 迁进 `## Disciplines`（五份已迁技能都把这个段排在 `## Node Definitions` 之后）之后，这句成假话。I1 改成指向 `## Disciplines` 里的 `Write boundary` 纪律，与断言句同批落地 —— 消费面不留一条指向旧位置的指针（`skill-surface-consistency` 的 ⑳ 同批改读新位置，见 §7）。
+
 ### 4. `cdd-docs-review` 迁移
 
-十条子句分三类：
+十条子句分三处落：
 
 #### 4.1 三条共享
 
 `Invocation discipline` · `Dispatch boundary` · `Failure face` —— adopt canonical 字节。
 
-#### 4.2 五条纪律
+#### 4.2 三条纪律，两条留原地
 
-`Dispatch round` → `dispatch-round` · `Author-side self-check` → `author-side-self-check` · `One reviewer per round` → `one-reviewer-per-round` · `Named by type, branched by type` → `named-by-type` · `No second vocabulary` → `no-second-vocabulary`。五个 family，`Authority` 一律 `procedure:self`。
+升成纪律的是三条：`Dispatch round` → `dispatch-round` · `Author-side self-check` → `author-side-self-check` · `Named by type, branched by type` → `named-by-type`。三个 family，`Authority` 一律 `procedure:self`。
 
-#### 4.3 两张内容表拆成 `## Invariants` 行
+`One reviewer per round` 与 `No second vocabulary` **不升成纪律，留原地**：`cdd-docs-review` 的 `## Invariants` 的 I4 与 I6 就是这两条。升成纪律等于同一条规则两个家，而 I6 自己写的正是「一处定义、一处使用」—— 文档会用自己的判据反驳自己。这两行的判据正文不动。
 
-- **校准块**（两档 + 尾判）：拆成三行，`#` 列取既有 `## Invariants` 的下三个空位 —— `blocker` 与 `warn` 各自的判据一行、尾部那条「同一轮内已判过的缺陷不再重判」一行。
-- **自检义务表**（id → 问句）：每个 id 一行，`#` 列**直接写该 id**（它们本来就是标识），问句进第二列；不重编号、不合并。
+docs-review 的 `## Disciplines` 因此是**三条共享 + 三条新 = 六条**。
 
-两表因此不立 family：`## Disciplines` 只装规则（四字段、无表），而 `## Invariants` 的原生形态正是「一行一条判据」。这条同时是「`Applies to` 不退化」的理由 —— 若把内容表做成纪律，它们的 `Applies to` 只能写「所有节点」，那是空转。
+#### 4.3 校准块与自检义务表拆成纪律与 `## Invariants` 行
 
-### 5. `disciplineFamilies` 从 10 行到 17 行
+**校准块的九个部件逐条落位，判断内容一字不改。** 块今天是一段粗体，拆开之后每个部件仍在，只是换了家：
 
-新增七行：`position-discipline` · `write-boundary` · `dispatch-round` · `author-side-self-check` · `one-reviewer-per-round` · `named-by-type` · `no-second-vocabulary`。
+| 部件 | 去处 |
+| --- | --- |
+| 开场立场句（`calibrate findings by real severity, not everything is a blocker`）与判据句（`changes what the person acting on this document has to do`） | 纪律 `The document face's calibration` → family `calibration`，`Applies to: judge · defect?`（两个节点，不是全部节点），`Authority: procedure:self` |
+| `blocker` 档的判据 | `## Invariants` 一行 |
+| `warn` 档的判据 | `## Invariants` 一行 |
+| 尾部六条义务（同类同等级不变 · 跨级写明理由 · 沉默不是许可 · 判前列出被放下的行为 · 每条轴分开报 · 先承认做对的部分） | 每条一行 `## Invariants`，按块原文逐条抄 |
+
+块尾那句「one block of bytes for every document type」（类型分支只拥有自己的问句、不带这个块的一份副本；code face 的 rubric 是引擎的另一张表、永不导入）并进该纪律的 `Rule`：粗体段这个形态消失，而它说的事（一份定义、分支不带副本）仍然成立。
+
+**自检义务表**（十二个 id → 问句）每个 id 一行，问句进判据正文。
+
+**形不成纪律的是表，不是「`Applies to` 会空转」。** `## Disciplines` 的四字段收的是规则 —— 一句 `Rule`、一句 `Reason`、一个 `Applies to` 集、一处 `Authority`；一张 id → 问句的查表物不是规则，压成四字段会丢掉它作为查表物的用处（评审者要按 id 查问句）。`## Invariants` 的原生形态正是「一行一条判据」，所以两张内容表与校准块的两档、尾部都进那里。这条理由也把 §4.2 与 §4.3 分开：三条新纪律是授权 / 禁止句，不是查表物；`Named by type` 的 `Applies to` 本来就接近全部节点，可见「`Applies to` 只能写所有节点」分不开两个方向。
+
+**`#` 列的值域是 `[A-Z]+\d+`。** 声明面（`skill-anatomy.ts#invariants` 的 `rowPattern`）把该列钉成 `^\|\s*[A-Z]+\d+\s*\|`，所以每行分配一个 `I<n>`：既有 I1…I6 不动，新行从 **I7** 起连续编号 —— 校准块八行（两档 + 尾部六条）在前、义务表十二行在后，到 **I26** 为止。义务 id（连字符小写那种）写在该行判据的**正文**里，例如「…（`evidence-before-assertion` 这条义务）」。值是判据的语义，不能拿一列装两种东西。
+
+### 5. `disciplineFamilies` 从 10 行到 16 行
+
+新增六行：`position-discipline` · `write-boundary` · `dispatch-round` · `author-side-self-check` · `named-by-type` · `calibration`。七行降为六行是因为 `One reviewer per round` 与 `No second vocabulary` 留原地（§4.2），它们不新增 family。
 
 ### 6. `AGENTS.md` 与 README 的改口 —— 一处加注，一处零命中登记
 
@@ -78,20 +96,37 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 不改那一句的宾语（注册表判的仍是标题，区间判据是另一条），而是在同一句之后**加一句**：`# ` 标题与首个 `## ` 之间的区间由 `titleProblem` 判空，前导段落因此是一条 finding。README 零改动，本相位在验收里登记这条零命中（不留一句「已改口」的假话）。
 
+父 charter 的 P3 行同向：`docs/kairos/charters/2026-12-13-skill-anatomy-v2-charter.md` 的 P3 行现写「`AGENTS.md` 加一句；`packages/kairos/README.md` **零命中** —— 它没有一句谈骨架或前导段落，本相位不改它」，charter 的 `## Change history` v1.2 行记下这次回填。本节指回那一行，两处不再各说一半。
+
+### 7. 五处既有 pin 的处置
+
+目标形态打破五处读面。逐条给去处，不留给实现者发现：
+
+| pin | 今天读什么 | 改后读什么 |
+| --- | --- | --- |
+| `skill-anatomy.test.ts` 的在场判据用例（用 shipped 常量断言「`seeded` 下缺段静默」） | `SKILL_ANATOMY` —— 翻转后已是 `closed`，那条断言必红 | 改用内存里的 `seeded` 变体，断言语义不变 |
+| `self-review-obligations.test.ts#obligationIdsOf` | 前导段落里「连字符 id + 反引号 + — + 问句」的项目行 | 改从 `## Invariants` 行的判据正文读同一形状：id 仍在，位置换了 |
+| 同文件 `MODE_HEADS`（两个粗体头） | 段区间到下一个粗体段 | 改用两条纪律的 `### ` 标题，段区间到下一个 `### `；P48 四条臂断言的对象不变 |
+| 同文件 `CALIBRATION_HEAD` / `CALIBRATION_PARTS`（P54） | 块头恰一次，九部件落在同一粗体段 | 块头改读纪律标题 `### The document face's calibration` 恰一次，部件逐条读纪律段与其后的 `## Invariants` 行 |
+| `skill-surface-consistency.test.ts` ⑳ | write-boundary 三片段 · position-discipline 句 · verdict-line 格式落在 `## Flow Digraph` 之前的前导区，另核 I1 的「stated before the digraph」句 | 三片段改读 `## Disciplines` 段（已迁技能都把它排在 `## Node Definitions` 之后）；I1 的指针句换成指向 `Write boundary` 纪律的那句（§3） |
+
+四份 `branches/*.md` 的 `CALIBRATION_POINTER`（「outside the type criteria this file owns, the calibration block arrives with the procedure's entry」）同批核对：块拆成纪律 + Invariants 行之后，指针改指向纪律标题 `The document face's calibration` —— 四份同句，不各写一份。
+
 ### Acceptance criteria
 
-- `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` — `disciplineStage` 为 `closed`；`disciplineFamilies` 十七行（键为标题原文）
-- `packages/kairos/tests/skill-anatomy.test.ts#SkillAnatomyCheck` — `titleProblem` 在前导区非空时产出第四条 label；成对夹具：散文插在 `# ` 与 `## ` 之间红、零散文绿
-- 七份 `packages/kairos/skills/*/SKILL.md` — 前导段落为零（front-matter 之后只有一行 `# ` 标题）；每份都携带 `## Disciplines`（可为空）；四份已在 P1/P2 迁完的技能字节不变
-- `cdd-design` 与 `cdd-docs-review` 的 `## Disciplines` — 分别五条与八条纪律（docs-review 的十条子句里，三条共享 + 五条纪律进段，两张表转 `## Invariants` 行）
-- 臂 (c) — 三个共享 family 在四份（close · design · docs-review + 各自的另两份）里逐字节相同；臂在七份全员上运行而零 finding
-- `pnpm -C packages/kairos exec vitest run` — 全绿（含 `self-review-obligations` 与 `skill-surface-consistency` 的既有 pin）
-- `AGENTS.md` — `Consumer-surface purity (iron rule)` 段那一句**之后加一句**（区间由 `titleProblem` 判空）；`packages/kairos/README.md` 零改动（零命中登记）
+- `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY` — `disciplineStage` 为 `closed`；`disciplineFamilies` 十六行（键为标题原文）
+- `packages/kairos/tests/skill-anatomy.test.ts#SkillAnatomyCheck` — `titleProblem` 在前导区非空时产出第四条 label；成对夹具：散文插在 `# ` 与 `## ` 之间红、零散文绿；「`seeded` 下缺段静默」那条断言改成内存 `seeded` 变体（§7 第一行）
+- 七份 `packages/kairos/skills/*/SKILL.md` — 前导段落为零（front-matter 之后只有一行 `# ` 标题）；每份都携带 `## Disciplines`（可为空）；`cdd-close` · `cdd-dev` · `cdd-docs-fix` · `cdd-plan` · `cdd-spec-writer` 五份字节不变
+- `cdd-design` 与 `cdd-docs-review` 的 `## Disciplines` — 分别五条与六条纪律（docs-review：三条共享 + 三条新纪律，`One reviewer per round` 与 `No second vocabulary` 留 `## Invariants` 的 I4 / I6 原处）；`cdd-design` 的 I1 指向 `Write boundary` 纪律
+- `cdd-docs-review` 的 `## Invariants` — 既有 I1…I6 不动，新行从 I7 起连续编号到 I26（校准块八行 + 义务表十二行）；`#` 列每行匹配 `^\|\s*[A-Z]+\d+\s*\|`，十二个义务 id 落在判据正文里
+- 臂 (c) — 三个共享 family 在七份（`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-fix` · `cdd-docs-review` · `cdd-plan` · `cdd-spec-writer`）里逐字节相同；臂在七份全员上运行而零 finding
+- `pnpm -C packages/kairos exec vitest run` — 全绿；被改写的五处 pin 逐条按 §7 落地：`skill-anatomy.test.ts` 的内存 `seeded` 变体 · `obligationIdsOf` 改读 `## Invariants` 判据正文 · `MODE_HEADS` 改读 `### ` 纪律标题 · `CALIBRATION_HEAD` / `CALIBRATION_PARTS` 改读纪律标题与其后的 Invariants 行 · `skill-surface-consistency` ⑳ 改读 `## Disciplines` 与新的 I1 指针
+- `AGENTS.md` — `Consumer-surface purity (iron rule)` 段那一句**之后加一句**（区间由 `titleProblem` 判空）；`packages/kairos/README.md` 零改动（零命中登记；charter P3 行 v1.2 已同向，§6）
 - `pnpm run validate` — exit 0；`emit:check` fresh；两个包各一条 `minor` changeset
 
 ## Rejected approaches
 
-- **把两张内容表压成四字段纪律**：四字段只收散文，一张表压成一句 `Rule` 会丢掉它作为查表物的用处（评审者要按 id 查问句），而 `Applies to` 只能写「所有节点」—— 空转。
+- **把两张内容表压成四字段纪律**：四字段收的是规则（一句 `Rule` · 一句 `Reason` · 一个 `Applies to` 集 · 一处 `Authority`），一张 id → 问句的查表物压成一句 `Rule` 会丢掉它作为查表物的用处（评审者要按 id 查问句）。「`Applies to` 会空转」不是这条理由 —— 三条新纪律里 `Named by type` 的 `Applies to` 本来就接近全部节点。
 - **新增第六个段装内容表**：超出本相位的注册范围（段集属 charter 的 `### Goal` ①，改它要回 charter）。
 - **给 `cdd-docs-review` 的十条各立一个 family**：校准块与义务表不是规则，立 family 等于让臂 (c) 去比两张表的字节 —— 那会强迫每份携带它们的技能带同一份表，而它们只有一份。
 - **把 BLOCK 做成第五条臂**：它不是关系（不是闭集 · 双向 · 相等 · 成员归属），是**一个区间的判据**，与 `titleProblem` 的另三条 label 同属一处。
@@ -99,15 +134,16 @@ author: "[human] · perch-orchestrator（magpie）（kairos:cdd-design · 枚举
 
 ## Constraints
 
-- **判据一处**：BLOCK 并入 `titleProblem`，不新开判据；七条新 family 进 `disciplineFamilies`，不第二处登记。
-- **内容表拆行不拆语义**：`## Invariants` 的一行保留原表的 id 与问句，不重写判断内容。
+- **判据一处**：BLOCK 并入 `titleProblem`，不新开判据；六条新 family 进 `disciplineFamilies`，不第二处登记。
+- **拆行不拆语义**：`## Invariants` 的一行保留原表的 id 与问句、校准块部件的原文，不重写判断内容。
 - **消费面纯**：`cdd-design` 与 `cdd-docs-review` 的文本不出现引擎源码路径、不出现引擎内部符号名。
 - **一次落地**：七份技能同一任务改完。
 - **版本级**：两个包各一条 `minor` changeset。
-- **charter 是契约**：不重开「`closed` · BLOCK 并入 `titleProblem` · 两张表转 Invariants · 七条新 family」；发现与树冲突时回填 charter 再改这里。
+- **charter 是契约**：不重开「`closed` · BLOCK 并入 `titleProblem` · 两张表转 Invariants · 六条新 family」；发现与树冲突时回填 charter 再改这里。
 
 ## Change history
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-14 | 设计会话收敛（枚举九条 · grilling 三裁定）：`closed` 翻转 + 七份同批；BLOCK 并入 `titleProblem` 作同一区间的第二条判据（不出新臂）；`cdd-design` 五条 → 三条共享 + 两条新 family；`cdd-docs-review` 十条 → 三条共享 + 五条纪律 + 两张内容表拆成 `## Invariants` 行（不立 family，`Applies to` 因此不退化成「所有节点」）；`disciplineFamilies` 10 → 17；`AGENTS.md` 一句加注、README 零命中登记。 | [human] · perch-orchestrator（kairos:cdd-design） |
+| v0.2 | 2026-12-14 | 第 1 轮评审十条全数落地（F1–F10），按裁定改准：五处既有 pin 逐条给去处（§7）；校准块九部件改为一纪律 `The document face's calibration` + 八行 Invariants，`One reviewer per round` 与 `No second vocabulary` 留 I4 / I6 原处（§4.2 三条新纪律 · 六条新 family · `disciplineFamilies` 16 行）；`#` 列改回 `I<n>`、义务 id 进判据正文；`seeded` 行为与臂域按 P1 契约改准；否掉内容表成纪律的理由换成「四字段收规则、表是查表物」；两处计数改为按 slug 列名的集合；charter P3 行回填后指回（§6）。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |

@@ -64,6 +64,13 @@ const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\
 const stripFences = (src: string): string =>
   src.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*\n?/gm, (m) => m.replace(/[^\n]/g, ""));
 
+/** The `## ` headings of a SKILL.md — one read shared by the parse record's `headings.h2`
+ *  and the registry judgments that read the same `## ` set (the section presence check), so a
+ *  widened or narrowed heading read cannot leave one judgment seeing a heading the other
+ *  does not. */
+const h2Headings = (src: string): string[] =>
+  [...stripFences(src).matchAll(/^## [^\n]*$/gm)].map((m) => m[0].trim());
+
 /** The digraph parse — operator []/decision {}/terminal (()) nodes + `-->` edges. */
 const parseDigraph = (src: string): Pick<AnalyzedSkill, "nodes" | "edges"> => {
   const m = src.match(/```mermaid\n([\s\S]*?)```/);
@@ -132,7 +139,7 @@ const analyzeSkill = (name: string, src: string): AnalyzedSkill => {
     name,
     src,
     headings: {
-      h2: [...stripped.matchAll(/^## [^\n]*$/gm)].map((mm) => mm[0].trim()),
+      h2: h2Headings(src),
       h3: [...stripped.matchAll(/^### [^\n]*$/gm)].map((mm) => mm[0].trim()),
     },
     digraph: digraphSection(src, flowDigraphHeading),
@@ -470,9 +477,7 @@ class SkillAnatomyCheck {
    *  aggregation face's fact, filled by `check()`, not an input of this judgment. */
   static publicSectionProblem(src: string, anatomy: SkillAnatomyContract): string[] {
     const reg = anatomy.sectionRegistry;
-    const present = new Set(
-      [...stripFences(src).matchAll(/^## [^\n]*$/gm)].map((m) => m[0].trim()),
-    );
+    const present = new Set(h2Headings(src));
     const labels: string[] = [];
     for (const key of reg.public) {
       if (key === DISCIPLINE_SECTION_KEY && anatomy.disciplineStage !== "closed") continue;

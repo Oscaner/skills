@@ -110,7 +110,7 @@ none
 ### Task 3: ⑲ 臂退役与零命中臂
 
 #### Objective
-删掉 `skill-surface-consistency.test.ts` 的 ⑲ 臂（它要求 `cdd-dev` 逐行拼出 `CDD_BLOCKED_GATES` 的每一行），同批落一条零命中臂：读 `cdd-dev/SKILL.md` 的 `## Disciplines` 段切片，判两件事 —— 锚句 `the gate rows under \`CDD_BLOCKED_GATES\`` 零命中，且同一纪律块内不出现两个以上不同的 gate 行名。禁集从声明面 import。
+删掉 `skill-surface-consistency.test.ts` 的 ⑲ 臂（它要求 `cdd-dev` 逐行拼出 `CDD_BLOCKED_GATES` 的每一行），同批落一条零命中臂：读 `packages/kairos/skills/cdd-dev/SKILL.md` 的 `## Disciplines` 段切片，判两件事 —— 锚句 `the gate rows under \`CDD_BLOCKED_GATES\`` 零命中，且同一纪律块内不出现两个以上不同的 gate 行名。禁集从声明面 import。
 
 #### Files
 - Modify: `packages/kairos/tests/skill-surface-consistency.test.ts`
@@ -127,7 +127,7 @@ none
 
 #### Steps
 - 删 ⑲ 臂及其专用的常量与注释 —— checkable（三条退出码，不做逐行文字裁决；`⑲` 那个字符不在 ASCII 源里，所以读数取旧臂的 ASCII 字符串）: `rg -qF 'spells every row' packages/kairos/tests/skill-surface-consistency.test.ts`、`rg -qF 'roster drifted from the engine' packages/kairos/tests/skill-surface-consistency.test.ts`、`rg -qF 'toEqual([...CDD_BLOCKED_GATES].sort())' packages/kairos/tests/skill-surface-consistency.test.ts` 各退出 1 —— 旧臂的标题、它的漂移断言与那句整表相等都不在了；`CDD_BLOCKED_GATES` 的 import 与它在新臂里的引用照旧存在，因此不按全文出现次数判。
-- 落零命中臂：`CDD_BLOCKED_GATES` import 自 `surface/index.ts`；段切片取 `cdd-dev/SKILL.md` 的 `## Disciplines`；判锚句与「同一块内 ≥2 个不同行名」—— checkable（成对，两条退出码）: 基线 `pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts` 退出 0；把锚句插在 `## Disciplines` 行之后、同一条命令退出非 0，从备份还原后再跑一次退出 0 —— ``f=packages/kairos/skills/cdd-dev/SKILL.md; cp "$f" /tmp/cdd-dev.skill.bak; awk '{print} /^## Disciplines$/{print "the gate rows under `CDD_BLOCKED_GATES`"}' /tmp/cdd-dev.skill.bak > "$f"; pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts; cp /tmp/cdd-dev.skill.bak "$f"; pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts``（第一条退出非 0、第二条退出 0；插入的锚句与 Task 3 Step 1 判的是同一串）。
+- 落零命中臂：`CDD_BLOCKED_GATES` import 自 `surface/index.ts`；段切片取 `packages/kairos/skills/cdd-dev/SKILL.md` 的 `## Disciplines`；判锚句与「同一块内 ≥2 个不同行名」—— checkable（成对，两条退出码）: 基线 `pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts` 退出 0；把锚句插在 `## Disciplines` 行之后、同一条命令退出非 0，从备份还原后再跑一次退出 0 —— ``f=packages/kairos/skills/cdd-dev/SKILL.md; cp "$f" /tmp/cdd-dev.skill.bak; awk '{print} /^## Disciplines$/{print "the gate rows under `CDD_BLOCKED_GATES`"}' /tmp/cdd-dev.skill.bak > "$f"; pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts; cp /tmp/cdd-dev.skill.bak "$f"; pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts``（第一条退出非 0、第二条退出 0；插入的锚句与 Task 3 Step 1 判的是同一串）。
 
 #### Acceptance
 `pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts` 通过；Step 2 那对退出码立：把锚句插到 `## Disciplines` 段首时该臂红（备份还原后回绿）；`pnpm exec tsc --noEmit -p packages/kairos/tests` 退出 0。

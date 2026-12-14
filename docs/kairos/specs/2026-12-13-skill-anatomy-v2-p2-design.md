@@ -99,7 +99,7 @@ P1 立了段与四条臂，只迁了两份最便宜的技能。本相位迁**三
 
 **gate 行名的 roster 在本文档只在这里定义**：同一个 `### ` 纪律块里出现两个或以上**不同**的 gate 行名，就是一份 roster；连接符不问 —— `tree-clean · in-flight`、`tree-clean, in-flight, doc-contract`、换行排开、或写进散文，都是同一件东西。一个块里只有一个 gate 行名不算 roster：`route` · `carrier` 是纪律正文本来就该用的词，共享的规则句里就有。
 
-处置：⑲ 臂退役，同批落一条**零命中臂** —— 读 `cdd-dev/SKILL.md` 的 `## Disciplines` 段（按段切片，不扫全文），判**两件**，任一件命中即红：① 锚句 “the gate rows under `CDD_BLOCKED_GATES`” 出现在该段内；② 段内任一个 `### ` 纪律块里出现一份 roster（上面那个定义）。禁集从 `packages/cdd-engine/src/surface/index.ts` 的 `CDD_BLOCKED_GATES` import、不手抄，判的是同一块内的**聚集**。读数与 P1 计划 Task 4 / Task 5 那条 gate 行零命中同形（禁集从声明面派生 · 只在 `## Disciplines` 的段切片内读），不同处是那条判行名出现、这条判行名的聚集。臂读的是整段，所以它同时是 §3.1 义务 3 那条改写约束的判据 —— 回来的 roster 一律红，无论连接符；一个块里只有一个行名不判。
+处置：⑲ 臂退役，同批落一条**零命中臂** —— 读 `packages/kairos/skills/cdd-dev/SKILL.md` 的 `## Disciplines` 段（按段切片，不扫全文），判**两件**，任一件命中即红：① 锚句 “the gate rows under `CDD_BLOCKED_GATES`” 出现在该段内；② 段内任一个 `### ` 纪律块里出现一份 roster（上面那个定义）。禁集从 `packages/cdd-engine/src/surface/index.ts` 的 `CDD_BLOCKED_GATES` import、不手抄，判的是同一块内的**聚集**。读数与 P1 计划 Task 4 / Task 5 那条 gate 行零命中同形（禁集从声明面派生 · 只在 `## Disciplines` 的段切片内读），不同处是那条判行名出现、这条判行名的聚集。臂读的是整段，所以它同时是 §3.1 义务 3 那条改写约束的判据 —— 回来的 roster 一律红，无论连接符；一个块里只有一个行名不判。
 
 ### 6. 三份技能的一次迁移
 
@@ -120,7 +120,7 @@ P1 立了段与四条臂，只迁了两份最便宜的技能。本相位迁**三
 - `cdd-close` 的 `## Disciplines` 仍为四条，family 集不变 —— 它只得到 §1.2 的 canonical 例外补充（清单只住 §1.1）
 - 四份技能的 `SKILL.md` — 前导段落为零：`# ` 行之后到首个 `## ` 之间零非空行。这条由**结构读数**判（一段 `sed` / `awk` 切片即可）；骨架上不判它 —— `seeded` 期前导区不判是设计，BLOCK 属 P3。程序介绍在 front-matter `description`
 - `packages/kairos/skills/cdd-dev/SKILL.md` 的 `Output contract` — 只保留 §3 的三条读者义务，且义务 3 的改写不带回 gate 行名的 roster；该技能的 `## Disciplines` 段内零命中 roster（由下面那条零命中臂判）
-- `packages/kairos/tests/skill-surface-consistency.test.ts` — ⑲ 臂删除；新增一条零命中臂：读 `cdd-dev/SKILL.md` 的 `## Disciplines` 段切片，判 §5.1 那两件（锚句在场 · 同一 `### ` 纪律块里一份 roster，连接符不问），禁集 `CDD_BLOCKED_GATES` import 自声明面，一个块里只有一个行名不判
+- `packages/kairos/tests/skill-surface-consistency.test.ts` — ⑲ 臂删除；新增一条零命中臂：读 `packages/kairos/skills/cdd-dev/SKILL.md` 的 `## Disciplines` 段切片，判 §5.1 那两件（锚句在场 · 同一 `### ` 纪律块里一份 roster，连接符不问），禁集 `CDD_BLOCKED_GATES` import 自声明面，一个块里只有一个行名不判
 - `Approval gate` 的 canonical — 含 §4 那一句停次；三份技能的 gate 里不再同时出现 `before the first …` 与 `an approval buys one dispatch` 这组可读成两解的句子
 - `pnpm run validate` — exit 0；`pnpm -C packages/kairos exec vitest run` 全绿；两个包各一条 `minor` changeset
 

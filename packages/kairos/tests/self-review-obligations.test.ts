@@ -114,6 +114,13 @@ const TOKENS = {
   blockedChannel: "`CDD_BLOCKED`",
 } as const;
 
+/** The two read-only forms the approval gate names as its nomination — the invocation the
+ *  reader runs to obtain the value it points the author at. A gate that names only "the value
+ *  the board prints" leaves the step before a waiting author to be re-derived from nothing, so
+ *  the invocation is what the pin reads. Both forms sit in the one canonical byte-string, so
+ *  each flow carries both whatever its own document type is. */
+const NOMINATION_FORMS = ["`cdd board --plan <path>`", "`cdd board --spec <path>`"] as const;
+
 /** The section the discipline pins read — the one home of a discipline title. A token read on
  *  the whole file would let another section answer a pin the discipline itself must carry. */
 const DISCIPLINE_SECTION = "## Disciplines";
@@ -541,6 +548,19 @@ describe("P22 §7.2 — the approval gate lives with the dispatcher, in exactly 
       expect(sentence, `${skill}'s gate does not require an explicit approval`).toContain(
         "dispatch only after an explicit approval",
       );
+    }
+  });
+
+  // The nomination is a reader obligation, not an engine restatement: the gate hands the
+  // author a value, so the read-only invocation that produces it is named where the gate is.
+  it("each gate names the read-only invocation that prints the value it points the author at", () => {
+    for (const skill of DISPATCH_OWNERS) {
+      const clause = SURFACE.clauseOf(skill, TOKENS.approvalGate);
+      for (const form of NOMINATION_FORMS) {
+        expect(clause, `${skill}'s gate points at the board without naming ${form}`).toContain(
+          form,
+        );
+      }
     }
   });
 });

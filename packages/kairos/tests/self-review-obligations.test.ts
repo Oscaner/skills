@@ -368,11 +368,12 @@ const obligationIdsOf = (text: string): readonly string[] => {
 
 /**
  * CitationSites — the reference side's one-directional check: an id a shipped skill cites must
- * resolve in the definition block. Each side is one fact of its own: the block states what each
- * discipline asks (its definition), and a flow names the disciplines the step at its declared
- * site binds to (its citation). A flow binds to a subset by nature, so requiring equality would
- * redden on that subset while staying silent about a citation that resolves nowhere. The scanned
- * surface is the declared site alone — see `CITATION_SITES` for the boundary it draws.
+ * resolve in the `## Invariants` rows the obligations occupy (`I15`–`I26`). Each side is one fact
+ * of its own: those rows state what each discipline asks (its definition), and a flow names the
+ * disciplines the step at its declared site binds to (its citation). A flow binds to a subset by
+ * nature, so requiring equality would redden on that subset while staying silent about a citation
+ * that resolves nowhere. The scanned surface is the declared site alone — see `CITATION_SITES`
+ * for the boundary it draws.
  */
 class CitationSites {
   readonly #defined: ReadonlySet<string>;
@@ -691,13 +692,13 @@ describe("P48 — the two authoring flows import the procedure instead of restat
   });
 });
 
-describe("P53 — a cited discipline id resolves in the procedure's own definition block", () => {
+describe("P53 — a cited discipline id resolves in the `## Invariants` obligation rows", () => {
   const defined = obligationIdsOf(SURFACE.text("cdd-docs-review"));
   const refs = new CitationSites(defined);
 
-  it("states the definition block, so the check has a side to resolve against", () => {
+  it("states those `## Invariants` rows, so the check has a side to resolve against", () => {
     expect(defined.length).toBeGreaterThan(0);
-    expect(new Set(defined).size, "the definition block repeats an id").toBe(defined.length);
+    expect(new Set(defined).size, "the obligation rows repeat an id").toBe(defined.length);
   });
 
   it("resolves every id cited at a flow's declared site — cited ⊆ defined", () => {
@@ -712,9 +713,7 @@ describe("P53 — a cited discipline id resolves in the procedure's own definiti
       expect(cited.length, `${skill} cites no discipline id at its declared site`).toBeGreaterThan(
         0,
       );
-      expect(refs.unresolved(cited), `${skill} cites an id no definition block carries`).toEqual(
-        [],
-      );
+      expect(refs.unresolved(cited), `${skill} cites an id no obligation row carries`).toEqual([]);
     }
   });
 
@@ -983,6 +982,8 @@ const CALIBRATION_PARTS = [
   "`warn`",
   "only what a reader believes is wrong",
   "a defect already graded in the same class keeps that grade",
+  "crossing grades names its reason in the finding",
+  "its silence is not permission",
   "before the verdict, list every behavior considered and set aside",
   "report every axis separately",
   "acknowledge what was done well",

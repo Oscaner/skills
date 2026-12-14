@@ -23,13 +23,13 @@ P1 立了段与四条臂，只迁了两份最便宜的技能。本相位迁**三
 
 `disciplineFamilies` 的**键是标题原文**，所以同名标题在臂 (c) 下只能是一份字节。三份技能今天的同名子句逐条读下来，六条共享标题的差异只有三种形态：
 
-- **形态 ① · 措辞不同、规则同一。** 差异在例子与引擎措辞上，整条统一到 `cdd-close` 那份。例外是**两项**读者义务，按它们今天住在谁身上分：`cdd-dev` `Invocation discipline` 里的「拒绝行点名持有者」（`cdd-plan` · `cdd-spec-writer` 没有这一句），与三份编排型都写的 `Dispatch boundary` 读行句（下表那一行，`cdd-close` 缺它）。两项都补进 canonical，补的是义务那一句，不是字段枚举。
+- **形态 ① · 措辞不同、规则同一。** 差异在例子与引擎措辞上，整条统一到 `cdd-close` 那份。例外是**三处**，全按「今天住在谁身上」分：① `cdd-dev` `Invocation discipline` 里的「拒绝行点名持有者」（`cdd-plan` · `cdd-spec-writer` 没有这一句）；② 三份编排型都写、`cdd-close` 缺的 `Dispatch boundary` 读行句；③ 三份编排型都写、`cdd-close` 缺的那条**读命令不占记录**的规则（`board` / `base` / `schema` / `check` 与预览在前台跑没有代价）—— 它是读者义务，不是引擎措辞复述。三处都补进 canonical，补的是义务那一句，不是字段枚举。
 - **形态 ② · 字段不齐。** 三份只有一句粗体子句，没有 `Reason`、没有 `Authority`、没有 `### ` 块；`cdd-close` 已经是有四个字段的块。以 `cdd-close` 那份为准，三份补齐到同一字节。
 - **形态 ③ · 规则同、实例不同。** 三份各自把实例写进了句子（提交哪份文档、停在哪个面、谁提交、记在哪本账上），读起来像三条规则。本相位首立一份 canonical，`Rule` 只写规则句；**实例的家是各技能的节点文本**，纪律里不写实例。
 
 | 标题 | family | 差异形态 | 本相位 |
 |---|---|---|---|
-| `Invocation discipline` | `invocation-discipline` | ①，且比基线多一句读者义务 | 以 `cdd-close` 那份为基准，补进义务那一句「拒绝行点名持有者」 |
+| `Invocation discipline` | `invocation-discipline` | ①，且比基线多两处读者义务 | 以 `cdd-close` 那份为基准，补进「拒绝行点名持有者」与「读命令不占记录」两处 |
 | `Dispatch boundary` | `dispatch-boundary` | ①，且比基线多一句读者义务 | 两向义务那句统一为 `cdd-close` 那份；读行那句是**读者义务**（一轮的结束记在账本上，一行由 `end.cause` 读、不看退出码，缺失的行是一次 kill 而不是反例）—— 补进 canonical，`cdd-close` 的字节因此也变；哪本账（`wave ledger` · `branch ledger` · `document ledger`）是实例，落进各技能的节点文本 |
 | `Failure face` | `failure-face` | ② | 以 `cdd-close` 那份为准，三份补齐 `Reason` / `Authority` 与 `### ` 块 |
 | `Round rhythm` | `round-rhythm` | ③ | 首立一份 canonical 写规则句；提交义务的实例留各节点 |
@@ -150,3 +150,4 @@ P1 立了段与四条臂，只迁了两份最便宜的技能。本相位迁**三
 | v0.2 | 2026-12-14 | **修复（规格评审第 1 轮，十条全接受）**：六条共享标题改写成**三种差异形态**（措辞不同规则同一 · 字段不齐 · 规则同实例不同），并把差异的**家**指名 —— 规则句进 canonical，实例住节点文本；`Failure face` 不再是「零改动」，三份要补齐 `Reason` / `Authority` 与 `### ` 块；canonical 判据收成两句（正文不列引擎清单 · 面锚是义务且各出现一次），`status:` · `reason:` · `next:` 因此合法；散文里的字节读数全删，改指句子；`cdd-close` 得零条新 family，acceptance 多一行；§6.1 指向 charter 的 P2 注册格（v1.0 已先行回填）；义务 3 的改写不得带回 gate 行名，零命中臂是它的判据；前导段落零改成结构读数，骨架判据在 P3 到来。 | 编排者（cdd-docs-fix） |
 | v0.3 | 2026-12-14 | **修复（规格评审第 2 轮，五条全接受）**：canonical 判据的「面锚各出现一次」从计数改成**性质**（点在那里读者据此动作；`Output contract` 各点名一次就够，别处引用不算违反，列举成 roster 才算），另两处复述删掉（验收 6 · `Constraints`）；`Dispatch boundary` 一段按**三类**拆开 —— 两向义务与账本读行义务进 canonical，账本名字留节点文本，`cdd-close` 因此多得一句，§6.1 与验收 4 同步成「两句」；⑲ 的替补臂改判 **roster 的排布**（锚句在场 · 两个以上 gate 行名相连），九个行名单独出现不判，验收 7 同形；`Round logs` 补一条验收，§6.1 的「六条」改成「六条共享 + `cdd-dev` 独有的两条」；义务 3 的约束与验收 6 随之改判 roster 的形状（行名单独出现不在臂里）；序数「第三次应用」删掉，改指 P1 计划 Task 4 / Task 5 那条读数。 | 编排者（cdd-docs-fix） |
 | v0.4 | 2026-12-14 | **修复（规格评审第 3 轮，三条全接受）**：形态 ① 的例外从「一类一句」改成**两项**并按来源逐条写明（只在 `cdd-dev` 的「拒绝行点名持有者」，与三份编排型都写的 `Dispatch boundary` 读行句），表的 `Invocation discipline` 行差异形态同步成「①，且比基线多一句读者义务」，§1.2 不再复述来源、只写 `cdd-close` 补哪两句；零命中臂从「两个行名以 ` · ` 相连」放宽到**同一 `### ` 纪律块里两个或以上不同的 gate 行名**（连接符不问），`roster` 因此在 §5.1 只定义一次，§3.1 义务 3 只指向它、不复述形状，验收 6 与 7 同形；全文按「一句计数 + 一处枚举」扫过一遍，余下的计数逐项与枚举对齐。 | 编排者（cdd-docs-fix） |
+| v0.5 | 2026-12-14 | **设计回填（计划评审第 1 轮 F3）**：`invocation-discipline` 的例外由两处改**三处** —— 第三处是三份编排型都写、`cdd-close` 缺的那条「读命令与预览不占记录、不写记录」的规则。它是读者义务（哪几类命令在前台跑没有代价），不是引擎措辞复述，因此归 canonical。表的 `Invocation discipline` 行同步成「多两处读者义务」。 | 编排者（cdd-plan 回填） |

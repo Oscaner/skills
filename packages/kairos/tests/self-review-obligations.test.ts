@@ -22,10 +22,10 @@
 //      in the flow is never read, so an ordinary name (a route station, a mode) needs no entry
 //      anywhere. The block may carry ids no flow cites: a discipline is cited where a step binds
 //      to it, so equality between the two sides is never the fact;
-//   ⑦ THE TWO MODES (×1, `cdd-docs-review`) — the procedure's body splits at its two bolded
-//      mode headings, and the split is asserted as a pair: the dispatch mode names the carrier
-//      (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
-//      neither, the shared preamble names no carrier at all, and neither mode prints;
+//   ⑦ THE TWO MODES (×1, `cdd-docs-review`) — the procedure states its two modes as two
+//      `### ` disciplines, and the split is asserted as a pair: the dispatch mode names the
+//      carrier (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
+//      neither, the clauses both modes share name no carrier at all, and neither mode prints;
 //   ⑧ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — the label set is per-type and lives
 //      in the branch; severity has one home per face family and neither home is a branch: a
 //      document finding is graded by the procedure's own calibration block, a code finding by
@@ -39,11 +39,13 @@
 //      naming the type it serves. A deleted pointer or a renamed file reddens here instead of
 //      reaching a published pair whose every document round starts with no criteria.
 //
-//   ⑩ THE CALIBRATION BLOCK (×1, `cdd-docs-review`) — the document face's own block (its
-//      opening line, its two tiers and its tail) lives in the procedure's entry, once, and the
-//      shipped directory carries no sentence sending the scale back to the prompt or to the
-//      engine. The scan's domain is the whole shipped directory, not the entry file: a type
-//      file that kept the old pointer would tell its round to grade with a scale nobody reads.
+//   ⑩ THE CALIBRATION CLAUSE (×1, `cdd-docs-review`) — the document face's calibration lives
+//      in the `The document face's calibration` discipline, once: its `Rule` states the stance
+//      and names where the rest of the clause sits, and that rest is the `## Invariants` rows
+//      `I7`–`I14` read by id. The shipped directory carries no sentence sending the scale back
+//      to the prompt or to the engine. The scan's domain is the whole shipped directory, not
+//      the entry file: a type file that kept the old pointer would tell its round to grade with
+//      a scale nobody reads.
 //
 //   ⑪ THE REPAIR-PROGRAM POINTER (×1, `cdd-dev`) — the `NEXT-LOOP` hub is where a
 //      `needs-document-edit` row leaves the round for the orchestrator's own hand, so that
@@ -131,25 +133,21 @@ const DISCIPLINE_SECTION = "## Disciplines";
  *  phrases have a shipped home of their own. */
 const RUBRIC_RESTATEMENTS = ["declared acceptance gate", "a legal input escapes"];
 
-/** The heading the self-check obligations block opens with — the ids it lists are the
- *  definition home, and this block is where the procedure states them. */
-const OBLIGATION_HEAD = "**The self-check obligations**";
-
-/** The two bolded mode headings the procedure's body splits at — the boundary this pin reads.
- *  `dispatch` is the mode a review round runs in, `authorSide` the checklist a writing flow
- *  holds itself to before submitting. */
+/** The two `### ` discipline titles the procedure states its two modes under — the boundary this
+ *  pin reads. `dispatch` is the mode a review round runs in, `authorSide` the checklist a
+ *  writing flow holds itself to before submitting. */
 const MODE_HEADS = {
-  dispatch: "**Dispatch round**",
-  authorSide: "**Author-side self-check**",
+  dispatch: "### Dispatch round",
+  authorSide: "### Author-side self-check",
 } as const;
 
-/** The mode segment of one shipped text: from its bolded heading to the next bolded paragraph
- *  start, so a clause reads as belonging to the mode it sits in rather than to the whole file. */
+/** The mode segment of one shipped text: from its `### ` discipline title to the next `### `
+ *  title, so a clause reads as belonging to the mode it sits in and a neighbour stays out. */
 const modeSegmentOf = (text: string, head: string): string => {
   const start = text.indexOf(head);
   if (start === -1) return "";
   const rest = text.slice(start + head.length);
-  const next = rest.search(/\n\*\*[A-Z]/);
+  const next = rest.search(/\n### /);
   return next === -1 ? rest : rest.slice(0, next);
 };
 
@@ -330,20 +328,40 @@ const entryLensWordsOf = (text: string, words: readonly string[]): readonly stri
  *  harness spellings are the two tokens it is counted in. */
 const countOf = (segment: string, token: string): number => segment.split(token).length - 1;
 
-/** The ids the procedure lists in its self-check obligations block: the bullet ids under
- *  `OBLIGATION_HEAD`, up to the first non-bullet paragraph after them. This IS the definition
- *  home — an id resolves here or it resolves nowhere. */
+/** The `## Invariants` section's body — heading line excluded, next `## ` heading (or the file's
+ *  end) as the bound. `""` when the section is absent, so a lost table reddens the arm that reads
+ *  it instead of matching rows in a neighbour. */
+const invariantsSectionOf = (text: string): string => {
+  const marker = "\n## Invariants\n";
+  const start = text.indexOf(marker);
+  if (start === -1) return "";
+  const body = text.slice(start + marker.length);
+  const next = body.search(/\n## /);
+  return next === -1 ? body : body.slice(0, next);
+};
+
+/** One `## Invariants` row's judgement column, by row id — `""` when the row is absent. */
+const invariantRowOf = (text: string, id: string): string => {
+  const row = new RegExp(`^\\|\\s*${id}\\s*\\|(.+)\\|\\s*$`, "m").exec(invariantsSectionOf(text));
+  return row === null ? "" : (row[1] ?? "").trim();
+};
+
+/** The row id the self-check obligations start and end at — `I7`–`I14` are the calibration's
+ *  tiers and tail, `I15`–`I26` the twelve obligations, so this run is the definition home. */
+const OBLIGATION_ROWS = { first: 15, last: 26 } as const;
+
+/** The ids the procedure defines: the backticked kebab words in the judgement column of the
+ *  `## Invariants` rows the obligations occupy. This IS the definition home — an id resolves here
+ *  or it resolves nowhere. The run is read by row id, so I2's `cross-doc-chain` sits outside it
+ *  and is never read as a discipline id. */
 const obligationIdsOf = (text: string): readonly string[] => {
-  const head = text.indexOf(OBLIGATION_HEAD);
-  if (head === -1) return [];
   const ids: string[] = [];
-  for (const line of text.slice(head).split("\n").slice(1)) {
-    const match = /^- `([a-z][a-z-]*)` — /.exec(line);
-    if (match !== null) {
-      ids.push(match[1] ?? "");
-      continue;
-    }
-    if (ids.length > 0 && line.trim().length > 0) break;
+  for (const line of invariantsSectionOf(text).split("\n")) {
+    const row = /^\|\s*I(\d+)\s*\|(.+)\|\s*$/.exec(line);
+    if (row === null) continue;
+    const at = Number(row[1]);
+    if (at < OBLIGATION_ROWS.first || at > OBLIGATION_ROWS.last) continue;
+    for (const match of (row[2] ?? "").matchAll(ID_SHAPE)) ids.push(match[1] ?? "");
   }
   return ids;
 };
@@ -727,9 +745,21 @@ describe("P48 — the procedure's two modes are separated by name, one clause ea
   const text = SURFACE.text("cdd-docs-review");
   const dispatch = modeSegmentOf(text, MODE_HEADS.dispatch);
   const authorSide = modeSegmentOf(text, MODE_HEADS.authorSide);
-  const preamble = text.slice(0, text.indexOf(MODE_HEADS.dispatch));
+  // The clauses the two modes share: from the `## Disciplines` heading line to whichever mode
+  // discipline comes first. BOTH endpoints are declared here — the start is that section's
+  // heading, never the top of the file. The section sits last in this entry, so a slice from the
+  // file's start would cross `## Flow Digraph`, `## Node Definitions`, `## Invariants` and
+  // `## Failure Modes`, and the `carry` node's `Do` names the round's carrier: the arm would then
+  // redden somewhere that has nothing to do with the clauses both modes share.
+  const modeStarts = [MODE_HEADS.dispatch, MODE_HEADS.authorSide]
+    .map((head) => text.indexOf(head))
+    .filter((at) => at !== -1);
+  const sharedClauses = text.slice(
+    text.indexOf(DISCIPLINE_SECTION),
+    modeStarts.length === 0 ? text.length : Math.min(...modeStarts),
+  );
 
-  it("carries both modes, each as its own paragraph", () => {
+  it("carries both modes, each as its own discipline", () => {
     expect(dispatch.length, "the procedure carries no dispatch mode").toBeGreaterThan(0);
     expect(authorSide.length, "the procedure carries no author-side mode").toBeGreaterThan(0);
   });
@@ -759,11 +789,14 @@ describe("P48 — the procedure's two modes are separated by name, one clause ea
   });
 
   it("the clauses shared by both modes carry no carrier, which is one mode's alone", () => {
-    // The promotion this arm forbids: lift the carrier sentence into the shared preamble and
-    // every per-mode assertion above stays green while both consumers are told to write a
-    // carrier the authoring flows never define.
-    expect(preamble.length, "the dispatch heading opens the body").toBeGreaterThan(0);
-    expect(preamble, "the shared preamble carries the round's carrier").not.toContain(
+    // The promotion this arm forbids: lift the carrier sentence into the shared run and every
+    // per-mode assertion above stays green while both consumers are told to write a carrier the
+    // authoring flows never define.
+    expect(
+      sharedClauses.length,
+      "the `## Disciplines` section opens before the mode disciplines",
+    ).toBeGreaterThan(0);
+    expect(sharedClauses, "the shared clauses carry the round's carrier").not.toContain(
       CARRIER_TOKEN,
     );
   });
@@ -910,14 +943,19 @@ describe("P53 — every document type ships its branch file, and the reading nod
   });
 });
 
-/** The heading the procedure's calibration block opens with — the block's one home, and the
- *  token a pin reads it by. Its body runs to the next bolded paragraph or the next section. */
-const CALIBRATION_HEAD = "**The document face's calibration block**";
+/** The `### ` title the procedure's calibration clause is declared under — the clause's one
+ *  discipline, and the token a pin reads it by. Its body runs to the next `### ` title. */
+const CALIBRATION_HEAD = "### The document face's calibration";
 
-/** The sentence a type file uses to send the reader to that block — one spelling, four files,
- *  so a type file cannot grow a second home for the scale. */
+/** The `## Invariants` rows the clause's remaining parts live in — the two tiers and the tail's
+ *  six obligations, `I7`–`I14`. Read BY ROW ID, never by paragraph adjacency: the discipline sits
+ *  last in the entry and the table before it, so adjacency would have found nothing. */
+const CALIBRATION_ROWS = ["I7", "I8", "I9", "I10", "I11", "I12", "I13", "I14"] as const;
+
+/** The sentence a type file uses to send the reader to that discipline — one spelling, four
+ *  files, so a type file cannot grow a second home for the scale. */
 const CALIBRATION_POINTER =
-  "outside the type criteria this file owns, the calibration block arrives with the procedure's entry";
+  "outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline";
 
 /** The fragment set that must not survive in the shipped directory: each one sends the scale
  *  back to the prompt or to the engine, which is the second home the block retired. Only these
@@ -932,11 +970,12 @@ const PROMPT_POINTERS = [
  *  nouns for every type, so a kind's own pair here would make one block print two meanings. */
 const KIND_NOUNS = ["spec", "plan", "charter", "downstream author", "implementer", "phase author"];
 
-/** The block's required parts — the stance line, the criterion, the two tiers and the tail's
- *  four duties. Each is a fact of the block, so a block that kept only its tiers reddens on
- *  every missing part rather than on a length. Both tiers owe their own sentence, not just
- *  their token: a tier rewritten into a line that says nothing keeps the token, so pinning the
- *  token alone would leave that tier's criterion unread while every arm here stayed green. */
+/** The clause's required parts — the stance, the criterion, the two tiers and the tail's six
+ *  obligations (the `## Invariants` rows `I9`–`I14`). Each is a fact of the clause, so a clause
+ *  that kept only its tiers reddens on every missing part rather than on a length. Both tiers owe
+ *  their own sentence, not just their token: a tier rewritten into a line that says nothing keeps
+ *  the token, so pinning the token alone would leave that tier's criterion unread while every arm
+ *  here stayed green. */
 const CALIBRATION_PARTS = [
   "calibrate findings by real severity, not everything is a blocker",
   "changes what the person acting on this document has to do",
@@ -974,25 +1013,32 @@ const procedureFiles = (): ReadonlyMap<string, string> => {
   return files;
 };
 
-/** One bolded paragraph's body: from its heading token to the next bolded paragraph or the next
- *  section, so the block reads as the paragraph it is declared in and nothing beside it. */
-const boldSegmentOf = (text: string, head: string): string => {
+/** One `### ` discipline's body: from its title to the next `### ` title, so a claim read here
+ *  is that discipline's own and never a neighbour's. */
+const disciplineSegmentOf = (text: string, head: string): string => {
   const start = text.indexOf(head);
   if (start === -1) return "";
   const rest = text.slice(start + head.length);
-  const bounds = [rest.search(/\n\*\*[A-Z]/), rest.indexOf("\n## ")].filter(
-    (index) => index !== -1,
-  );
-  return bounds.length === 0 ? rest : rest.slice(0, Math.min(...bounds));
+  const next = rest.search(/\n### /);
+  return next === -1 ? rest : rest.slice(0, next);
 };
 
-describe("P54 — the document face's calibration block lives in the procedure's entry", () => {
-  const entry = SURFACE.text("cdd-docs-review");
-  const block = boldSegmentOf(entry, CALIBRATION_HEAD);
+/** The calibration clause as one text: the discipline's own body plus the eight `## Invariants`
+ *  rows its tiers and tail live in. One clause with two homes in one entry, so a reader of it
+ *  reads both — and the rows are fetched by id, never by adjacency. */
+const calibrationClauseOf = (text: string): string =>
+  [
+    disciplineSegmentOf(text, CALIBRATION_HEAD),
+    ...CALIBRATION_ROWS.map((id) => invariantRowOf(text, id)),
+  ].join("\n");
 
-  it("carries the block once, with its opening line, its two tiers and its tail", () => {
-    expect(countOf(entry, CALIBRATION_HEAD), "the block has more than one home").toBe(1);
-    expect(block.length, "the procedure carries no calibration block").toBeGreaterThan(0);
+describe("P54 — the document face's calibration clause lives in the procedure's entry", () => {
+  const entry = SURFACE.text("cdd-docs-review");
+  const block = calibrationClauseOf(entry);
+
+  it("carries the clause once, with its stance, its two tiers and its tail's obligations", () => {
+    expect(countOf(entry, CALIBRATION_HEAD), "the clause has more than one home").toBe(1);
+    expect(block.length, "the procedure carries no calibration clause").toBeGreaterThan(0);
     for (const part of CALIBRATION_PARTS) {
       expect(block, `the block lost its part: ${part}`).toContain(part);
     }

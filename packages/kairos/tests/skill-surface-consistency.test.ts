@@ -34,18 +34,18 @@
 //      section and reddens if the roster comes back: the anchor sentence is zero-hit there,
 //      and no `### ` discipline block names two or more different rows, whatever joins them.
 //   ⑳ design-flow write boundary + the ledger failure face + the discipline sentences —
-//      the write boundary is stated ONCE, in the preamble before the digraph, and `I1` points
-//      at it; the boundary's members are each read at its own post — the product sentence, the
-//      pointer, the boundary sentence's characteristic fragments (one arm per fragment), the
-//      position sentence, the `[node] verdict:` format sentence, and the retired half-sentence's
-//      absence from `I1` — while the ledger failure face is ONE token at its two posts
-//      (`explore-context`'s `Fail` and the `Failure Modes` behavior column) with the withdrawn
-//      `missing request` branch absent, and the grilling node's irreplaceability sentence
-//      stands at its own post; the request-kind axis is retired outright (its tokens read zero
-//      across the file, one by one); the `mode?` gate opens exactly two labelled routes, each
-//      resolving through the digraph's node definitions to a named node, with no route landing
-//      on a terminal whose body opens with `BLOCKED`; and the description hands the request to
-//      the writer rather than dispatching it.
+//      the write boundary is stated ONCE, in the `Write boundary` discipline of the
+//      `## Disciplines` section, and `I1` points at it; the boundary's members are each read at
+//      its own post — the product sentence, the pointer, the boundary sentence's characteristic
+//      fragments (one arm per fragment), the position sentence, the `[node] verdict:` format
+//      sentence, and the retired half-sentence's absence from `I1` — while the ledger failure
+//      face is ONE token at its two posts (`explore-context`'s `Fail` and the `Failure Modes`
+//      behavior column) with the withdrawn `missing request` branch absent, and the grilling
+//      node's irreplaceability sentence stands at its own post; the request-kind axis is retired
+//      outright (its tokens read zero across the file, one by one); the `mode?` gate opens
+//      exactly two labelled routes, each resolving through the digraph's node definitions to a
+//      named node, with no route landing on a terminal whose body opens with `BLOCKED`; and the
+//      description hands the request to the writer rather than dispatching it.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -355,10 +355,17 @@ const failureRowOf = (
 /** `I1`'s product sentence — this flow's boundary stated as the artefact it hands over. */
 const PRODUCT_SENTENCE = /this flow's only artefact is a verdict/;
 
-/** `I1`'s pointer to the single place the write boundary is stated — the preamble sentence
- *  before the digraph. The row adds nothing to the boundary, so the pointer is the whole of
- *  what it carries; with the pointer gone the invariant names a rule no reader can find. */
-const I1_WRITE_BOUNDARY_POINTER = "the write boundary is the one stated before the digraph";
+/** `I1`'s pointer to the single place the write boundary is stated — the `Write boundary`
+ *  discipline of the `## Disciplines` section. The row adds nothing to the boundary, so the
+ *  pointer is the whole of what it carries; with the pointer gone the invariant names a rule no
+ *  reader can find. */
+const I1_WRITE_BOUNDARY_POINTER =
+  "the write boundary is the one stated in the `Write boundary` discipline under `## Disciplines`";
+
+/** The pointer the row carried before the boundary moved into that discipline. It is read as its
+ *  own zero arm: asserting only that the new pointer is present would let both sentences stand,
+ *  and the older one is the reading the move made false. */
+const RETIRED_I1_WRITE_BOUNDARY_POINTER = "the write boundary is the one stated before the digraph";
 
 /** The boundary sentence's own characteristic fragments, read one at a time: whose subject the
  *  boundary has (the agent, not the flow), where a destructive item in a request lands (never a
@@ -371,12 +378,14 @@ const WRITE_BOUNDARY_FRAGMENTS: readonly string[] = [
 ];
 
 /** The half-sentence the boundary row used to end on — a request that needs the tree changed is
- *  not this flow's — retired with the boundary's move to the preamble: the row points at the
- *  boundary now, and that half-sentence was the reading that left the agent free outside it. */
+ *  not this flow's — retired with the boundary's move into the `Write boundary` discipline: the
+ *  row points at the boundary now, and that half-sentence was the reading that left the agent
+ *  free outside it. */
 const RETIRED_BOUNDARY_HALF_SENTENCE = "is not this flow's";
 
-/** The verdict-line format the preamble states — the shape a node's report takes, so a node
- *  that reported nothing is visible from the output instead of inferred by the reader. */
+/** The verdict-line format the `Position discipline` discipline states — the shape a node's
+ *  report takes, so a node that reported nothing is visible from the output instead of inferred
+ *  by the reader. */
 const VERDICT_LINE_FORMAT = "[node] verdict:";
 
 /** The grilling node's irreplaceability sentence — an imported grilling is not a one-shot
@@ -392,8 +401,9 @@ const RETIRED_REQUEST_KIND_TOKENS: readonly string[] = [
   "execution-only",
 ];
 
-/** The preamble's position-discipline sentence — where a node that reported nothing leaves
- *  the flow. The preamble is everything before the digraph, the window a reader meets first. */
+/** The `Position discipline` discipline's sentence — where a node that reported nothing leaves
+ *  the flow. It lives in the `## Disciplines` section, the one place this flow states the rules
+ *  that bind more than one node. */
 const POSITION_DISCIPLINE_SENTENCE =
   /the flow's position is the last node whose verdict was reported/;
 
@@ -431,14 +441,25 @@ const digraphNodeBodies = (digraph: string): Map<string, string> => {
  *  further along its body is a node whose name says something else. */
 const opensWithBlocked = (body: string): boolean => /^[\s([{*_`]*BLOCKED\b/.test(body);
 
-test("⑳ cdd-design states its write boundary once before the digraph, points `I1` at it, retires the request-kind axis, and keeps its ledger failure face at one token", () => {
+/** One `### ` discipline's body — from its title to the next `### ` title, so a claim read here
+ *  is that discipline's own and never a neighbour's. `""` when no such title exists, so a
+ *  renamed discipline reddens the arm that reads it instead of throwing. */
+const disciplineBodyOf = (text: string, title: string): string => {
+  const start = text.indexOf(`\n### ${title}\n`);
+  if (start < 0) return "";
+  const body = text.slice(start + 1);
+  const next = body.search(/\n### |\n## /);
+  return next < 0 ? body : body.slice(0, next);
+};
+
+test("⑳ cdd-design states its write boundary once in its `Write boundary` discipline, points `I1` at it, retires the request-kind axis, and keeps its ledger failure face at one token", () => {
   const text = readFileSync(path.join(SKILLS_DIR, "cdd-design", "SKILL.md"), "utf8");
 
-  // ② The boundary is stated once, in the preamble, and the invariant row points at it. The
-  //    members, each read at its own post: the product sentence, the `I1` pointer to the
-  //    boundary, the boundary sentence's characteristic fragments (one arm per fragment), the
-  //    position-discipline sentence, the verdict-line format, and the retired half-sentence's
-  //    absence from `I1`.
+  // ② The boundary is stated once, in the `Write boundary` discipline, and the invariant row
+  //    points at it. The members, each read at its own post: the product sentence, the `I1`
+  //    pointer to the boundary, that pointer's retired form (its own zero arm), the boundary
+  //    sentence's characteristic fragments (one arm per fragment), the position-discipline
+  //    sentence, the verdict-line format, and the retired half-sentence's absence from `I1`.
   const productBody = invariantRowsOf(text).get("I1");
   expect(
     productBody,
@@ -453,23 +474,32 @@ test("⑳ cdd-design states its write boundary once before the digraph, points `
     "I1 carries no pointer to the write boundary — the row must send the reader to the one place the boundary is stated",
   ).toBe(true);
   expect(
+    productBody?.includes(RETIRED_I1_WRITE_BOUNDARY_POINTER) ?? true,
+    "I1 still points at the pre-digraph window the boundary left — asserting only that the new pointer is present would let both sentences stand, and the older one is the reading the move made false",
+  ).toBe(false);
+  expect(
     productBody?.includes(RETIRED_BOUNDARY_HALF_SENTENCE) ?? true,
     "I1 carries the retired half-sentence again — a request that needs the tree changed is not this flow's reads as licence to act outside the flow, which is the reading the pointer replaced",
   ).toBe(false);
-  const preamble = text.slice(0, text.indexOf("\n## Flow Digraph"));
+  const writeBoundary = disciplineBodyOf(text, "Write boundary");
+  expect(
+    writeBoundary.length,
+    "cdd-design carries no `Write boundary` discipline — the boundary is stated once, in that discipline, and each of its three claims must be readable there",
+  ).toBeGreaterThan(0);
   for (const fragment of WRITE_BOUNDARY_FRAGMENTS) {
     expect(
-      preamble.includes(fragment),
-      `the preamble carries no \`${fragment}\` — the write boundary is stated once, before the digraph, and each of its three claims must be readable there`,
+      writeBoundary.includes(fragment),
+      `the \`Write boundary\` discipline carries no \`${fragment}\` — each of the boundary's three claims must be readable there`,
     ).toBe(true);
   }
+  const positionDiscipline = disciplineBodyOf(text, "Position discipline");
   expect(
-    POSITION_DISCIPLINE_SENTENCE.test(preamble),
-    "the preamble carries no position-discipline sentence — a node that reported no verdict is re-entered, and that sentence lives once, before the digraph",
+    POSITION_DISCIPLINE_SENTENCE.test(positionDiscipline),
+    "the `Position discipline` discipline carries no position sentence — a node that reported no verdict is re-entered, and that sentence lives once, in that discipline",
   ).toBe(true);
   expect(
-    preamble.includes(VERDICT_LINE_FORMAT),
-    "the preamble carries no verdict-line format — the position rule needs a readable shape, so a node that reported nothing is visible from the output",
+    positionDiscipline.includes(VERDICT_LINE_FORMAT),
+    "the `Position discipline` discipline carries no verdict-line format — the position rule needs a readable shape, so a node that reported nothing is visible from the output",
   ).toBe(true);
 
   // ③ The retirement is total: each retired sentence is absent from the whole file, read one

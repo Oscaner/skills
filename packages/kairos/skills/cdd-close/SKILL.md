@@ -1,13 +1,9 @@
 ---
 name: cdd-close
-description: Independent cdd-close orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Owns its Git finish menu (merge / PR / keep / discard) and gates on the landed finish outcome, then closes related issues. Layers personal rules (no worktrees / conventional commits / typed-discard). Callable standalone; invoke as kairos:cdd-close（pi：/skill:cdd-close）.
+description: Independent cdd-close orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Lands the closeout backfill first -- the shipped-state docs, in whichever of its two branches the branch carries (a registered phase row, or a standalone single-spec's own version row and change history) -- so a merge decision ships the closeout with the branch. Then owns its Git finish menu (merge / PR / keep / discard), gates on the landed finish outcome, and closes related issues. Layers personal rules (no worktrees / conventional commits / typed-discard). Callable standalone; invoke as kairos:cdd-close（pi：/skill:cdd-close）.
 ---
 
 # Kairos CDD-Close
-
-Development branch close-out: the closeout backfill — the shipped-state docs — lands and commits FIRST, in whichever of its two branches this branch carries (a registered phase row: the closeout version rows and the parent charter's Phase inventory → Done; a standalone single-spec with no phase row: only the spec's own version row and `## Change history`); then this skill's own finish menu decides merge / PR / keep / discard, the finish gate routes the outcome, then related issues are closed — a human-decision surface, not next-driven, with no review self-loop. The backfill-before-finish ordering keeps the finish menu from running over an un-backfilled branch, so a merge decision ships the closeout with the branch.
-
-**Invocation discipline** — every command runs as a background dispatch: launch it in the background and await the completion notification — never poll — then read the whole output once, before any other command touches that file; a query afterwards is a reread of what this flow already holds, and the query may never be the first read — a filtered first read is the shape a step that never ran takes when it wants to look decided, because whatever lines survived will still answer something. The cost belongs to the dispatch rows, not to every command: of the engine's commands only the three that take the tree — `implement` · `review` · `fix` — occupy the in-flight record, so one of those three is killed, not slow, when it runs in the foreground, and the abort leaves behind an in-flight record that blocks the next dispatch; this flow dispatches no such round — what it runs is git, `gh` and the tests, and the read commands (`board` · `base` · `schema` · `check`) with the previews take no lock at all. **Dispatch boundary** — the obligation runs both ways: a dispatched child carries every verification / build command to completion inside its own turn, never ending that turn to await a background task it launched itself — ending the turn terminates the child, so the awaited notification never arrives and the round dies half-finished while still looking successful; the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. **Finish is the terminal gate** — the finish decision is a human-decision surface: it ends the flow at the gate + terminal (no review self-loop); a blocked round carries its reason on stderr with no `next:` line consumed here. **Failure face** — cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior.
 
 ## Flow Digraph
 
@@ -53,6 +49,36 @@ flowchart TD
 - **Read**: the finished work's Issue inventory — a registered phase: the parent charter's item row for that phase + the spec's Issue inventory; a standalone single-spec: the spec's own `issues:` front-matter line — plus the finished branch
 - **Exit**: Issues closed → the APPROVED terminal
 - **Fail**: `gh` unavailable → report + fail-open (do not block the finish)
+
+## Disciplines
+
+### Invocation discipline
+
+- **Applies to**: `run-cdd-close-session` · `closeout-backfill` · `finish?` · `close-issues`
+- **Rule**: Launch every invocation in the background, await its completion notification without polling, then read the whole output once before anything else touches that file — a later query rereads what the flow already holds and is never the first read. A round that takes the tree is dispatched like any other: left in the foreground it is killed, not slow, and the record it leaves behind blocks the next dispatch.
+- **Reason**: A filtered first read is what a step that never ran looks like when it wants to look decided — whatever lines survived will still answer something.
+- **Authority**: words:CDD_BLOCKED:
+
+### Dispatch boundary
+
+- **Applies to**: `run-cdd-close-session` · `closeout-backfill` · `finish?` · `close-issues`
+- **Rule**: Carry every verification and build invocation to completion inside the turn that launched it — a dispatched child never ends its own turn to await a background task it started, and the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0.
+- **Reason**: A child that ends its turn to wait is terminated before the notification arrives, so the round dies half-finished while still looking successful.
+- **Authority**: words:status:
+
+### Finish is the terminal gate
+
+- **Applies to**: `finish?`
+- **Rule**: Treat the finish decision as a human-decision surface — the flow ends at the gate and its terminal, with no review self-loop, and a blocked round carries its reason on stderr and is consumed by no pipeline instruction.
+- **Reason**: The human decision is the terminal authority, so a flow that keeps a step open after the answer landed only asks the same question again.
+- **Authority**: human-gate
+
+### Failure face
+
+- **Applies to**: `run-cdd-close-session` · `closeout-backfill` · `finish?` · `close-issues`
+- **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
+- **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
+- **Authority**: failure-modes:self
 
 ## Invariants
 

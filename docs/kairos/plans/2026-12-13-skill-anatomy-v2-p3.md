@@ -31,7 +31,7 @@ base: develop
 
 #### Consumes
 - 规格锚：§1.1（两件事：`## Disciplines` 段必在 · 前导段落 BLOCK 并入 `titleProblem`；**臂不加阶段判断**）· §2.1（BLOCK 并入 `titleProblem`、区间与四格夹具 · `### ` 行的 label 归 `headingKindProblem`）· §2.2（`seeded` 下第四条 label 不产出）· §5（六行 family）· §7.3（三个成因的注释池与判据）
-- 前序交付：P1 的 `titleProblem` 与三条 label；P2 的十条 family 行
+- 前序交付：P1 的 `titleProblem` 与三条 label；family 行共十行 —— P1 五行（`ed1ce37e`）+ P2 五行，任一期都不单独交付十行
 - 树上的符号：`packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY`
 
 #### Produces
@@ -40,7 +40,7 @@ base: develop
 #### Steps
 - 翻转值并加六行 family（键是 `### ` 标题原文、值是 family：`Position discipline` → `position-discipline` · `Write boundary` → `write-boundary` · `Dispatch round` → `dispatch-round` · `Author-side self-check` → `author-side-self-check` · `Named by type, branched by type` → `named-by-type` · `The document face's calibration` → `calibration`）—— checkable: `node -e 'const m = await import("./packages/cdd-engine/src/docs/identity/skill-anatomy.ts"); console.log(m.SKILL_ANATOMY.disciplineStage, Object.keys(m.SKILL_ANATOMY.disciplineFamilies).length)'` 打印 `closed 16`，且臂 (a) 在七份技能上零 finding（键写成 `named-by-type` 这类 family 值时它报 `carries no row in the discipline family table`）。
 - 落第四条 label 与区间（左界 = front-matter 围栏，右界 = 首个 `## `；排除那一行 `# ` 标题与 `### ` 行；围栏内容经 `stripFences` 后为空白，因此不构成非空文本）—— checkable: 与规格 §2.1 同形的四格 —— ① 一行散文插在 front-matter 围栏与 `# ` 标题之间红（区间左界的唯一判别格）· ② 一行散文插在 `# ` 与首个 `## ` 之间红 · ③ 零散文绿 · ④ 前导区一行 `### foo` 只拿 `headingKindProblem` 一条 label、本条不重复报；围栏里一段散文不另立新格 —— 它是邻居 2（围栏里的 `# install the engine` 期望成 `[]`）已覆盖的那一格。
-- 按规格 §7.3 的池与判据处置注释面（翻转那一类与新判据那一类，成员是筛出来的读数、不是手列清单）—— checkable: `rg -n 'seeded' packages/cdd-engine/src/docs/identity/skill-anatomy.ts` 与 `titleProblem` / `publicSectionProblem` 两份 docstring 各读一遍，每一行都不再把旧状态陈述为现行值；读数写进 disposition，成员以 §7.3 的筛后集为准。
+- 按规格 §7.3 的池与判据处置注释面（翻转那一类与新判据那一类，成员是筛出来的读数、不是手列清单）—— checkable: `grep -rn 'seeded' packages/cdd-engine/src/docs/identity/skill-anatomy.ts packages/kairos/tests/*.test.ts` 今天 10 行、筛后七处（`skill-anatomy.ts` 四处 · `skill-anatomy.test.ts` 三处，含 `#disciplineSection` 的 docstring 与 `seeded` is the shipped stage 那一句）逐处改准，且 `titleProblem` / `publicSectionProblem` 两份 docstring 各读一遍，每一行都不再把旧状态陈述为现行值；读数写进 disposition，成员以 §7.3 的筛后集为准（池跨两份文件，与 §7.3 同一句）。
 - 同一个 `test` 里两条 shipped 常量读（`:1106` · `:1123`）改成 in-memory `seeded` 变体 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 通过。
 
 #### Acceptance
@@ -52,7 +52,7 @@ none
 ### Task 2: 两份技能迁移
 
 #### Objective
-`cdd-design` 与 `cdd-docs-review` 迁进 `## Disciplines`（段排在 public 序末位，即 `## Failure Modes` 之后）：前导段落归零、介绍段删除（`description` 一字不动）；`cdd-design` 五条子句 → 三条共享 canonical + 两条新纪律（`Position discipline` → `position-discipline` · `Write boundary` → `write-boundary`，两条 `Authority` 取 `procedure:self`）；`cdd-docs-review` 十条 → 三条共享 + 三条新纪律（`Dispatch round` → `dispatch-round` · `Author-side self-check` → `author-side-self-check` · `Named by type, branched by type` → `named-by-type`，`Authority` 一律 `procedure:self`）+ `calibration` 一条，两张内容表拆成 `## Invariants` 行（校准两档 + 尾部义务 → `I7`–`I14`；义务 id → 各自一行，`#` 列取 `I<n>`，id 写进判据正文）；`One reviewer per round` 与 `No second vocabulary` 留 `## Invariants`（I4 · I6），其副本随前导段落删除，副本里 I4 没有的那句并进 I4 正文；`dispatch-round` 与 `author-side-self-check` 的 `Rule` 只写模式本身、指向 I1 / I3、不逐句复述它们；自检义务表的表头句（今天住在前导区里）并进 `author-side-self-check` 的 `Rule`。
+`cdd-design` 与 `cdd-docs-review` 迁进 `## Disciplines`（段排在 public 序末位，即 `## Failure Modes` 之后）：前导段落归零、介绍段删除（`description` 一字不动）；`cdd-design` 五条子句 → 三条共享 canonical + 两条新纪律（`Position discipline` → `position-discipline` · `Write boundary` → `write-boundary`，两条 `Authority` 取 `procedure:self`）；`cdd-docs-review` 十条 → 三条共享 + 三条新纪律（`Dispatch round` → `dispatch-round` · `Author-side self-check` → `author-side-self-check` · `Named by type, branched by type` → `named-by-type`，`Authority` 一律 `procedure:self`）+ `calibration` 一条，两张内容表拆成 `## Invariants` 行（校准两档 + 尾部义务 → `I7`–`I14`；义务 id → 各自一行，`#` 列取 `I<n>`，id 写进判据正文）；`One reviewer per round` 与 `No second vocabulary` 留 `## Invariants`（I4 · I6），其副本随前导段落删除，副本里 I4 没有的那句并进 I4 正文；`dispatch-round` 与 `author-side-self-check` 的 `Rule` 只写模式本身、指向 I1 / I3、不逐句复述它们；自检义务表的表头句（今天住在前导区里）并进 `author-side-self-check` 的 `Rule`；同批把 `cdd-design` 的 `## Invariants` `I1` 行改成指向 `## Disciplines` 里 `Write boundary` 纪律的那一句（今天那句「the write boundary is the one stated before the digraph」在迁移后成假话，旧句该文件零命中、新句恰一次，与 Task 3 的 `I1_WRITE_BOUNDARY_POINTER` 同批落地）。
 
 #### Files
 - Modify: `packages/kairos/skills/cdd-design/SKILL.md`
@@ -62,7 +62,7 @@ none
 
 #### Consumes
 - 规格锚（一行一条要求）：
-  - §3 `cdd-design` 的迁移：五条子句 = 三条共享 adopt canonical 字节（`Invocation discipline` · `Dispatch boundary` · `Failure face`）+ 两条新纪律 `Position discipline`（family `position-discipline`）与 `Write boundary`（family `write-boundary`），两条 `Authority: procedure:self`；前导段落归零、介绍段删除、`description` 字节不动
+  - §3 `cdd-design` 的迁移：五条子句 = 三条共享 adopt canonical 字节（`Invocation discipline` · `Dispatch boundary` · `Failure face`）+ 两条新纪律 `Position discipline`（family `position-discipline`）与 `Write boundary`（family `write-boundary`），两条 `Authority: procedure:self`；前导段落归零、介绍段删除、`description` 字节不动；同批改 `## Invariants` 的 `I1` 行 —— 替掉「the write boundary is the one stated before the digraph, and this row adds nothing to it」，改成指向 `Write boundary` 纪律（消费面不留一条指向旧位置的指针）
   - §4.1 三条共享 adopt canonical 字节（与 design 同三条）
   - §4.2 三条升级到纪律：`Dispatch round` → `dispatch-round` · `Author-side self-check` → `author-side-self-check` · `Named by type, branched by type` → `named-by-type`，`Authority` 一律 `procedure:self`；`One reviewer per round` 与 `No second vocabulary` 留 `## Invariants` 的 I4 / I6 原地，前导区那两份粗体副本随 BLOCK 删除，副本里 I4 没有的那句（code review 默认 fan out、只在文档面被覆盖）并进 I4 判据正文、I6 正文不动；两条模式纪律的 `Rule` 只写模式本身、指向 I1 / I3，不逐句复述它们
   - §4.3 校准块：纪律 `The document face's calibration` 的 `Rule` 收框话（最短改写后逐字在场，旧写法 `calibration block — its opening line, its two tiers and its tail` 在 entry 内零命中）· 立场句 · 「one block of bytes for every document type」一句，`Reason` 收判据句（逐字一次，冒号之后指 `I7` / `I8`）与立场句之后那句理由（「一份文档的同一缺陷高一级」的来源）；两档 → `I7` / `I8`（判据正文的主语自足：`the finding does:` / `the finding does not:`）· 尾部六条 → `I9`–`I14`；两处内部结构指南随形态退役、不搬（它们带的范围事实由并进 `Rule` 的那一句承载）
@@ -72,16 +72,17 @@ none
 - 树上的符号：`packages/kairos/skills/cdd-close/SKILL.md` 的三条 canonical
 
 #### Produces
-两份技能的 `## Disciplines` 段（design 五条 · docs-review 七条）与它们的 `## Invariants` 行；前导段落为零；`description` 字节不变。
+两份技能的 `## Disciplines` 段（design 五条 · docs-review 七条）与它们的 `## Invariants` 行；前导段落为零；`description` 字节不变；`cdd-design` 的 `I1` 行改指 `Write boundary` 纪律（旧句零命中）。
 
 #### Steps
 - 删两份的前导段落（含介绍段），`description` 一字不改 —— checkable: 对每份跑 `awk 'BEGIN{n=0} /^---$/{n++; if(n==2){p=1; next}} p&&/^## /{exit} p&&NF'`，只打印那一行 `# ` 标题。
 - 写 design 的五条（三条 adopt canonical 字节、两条新纪律）—— checkable: 在 `cdd-design/SKILL.md` 的 `## Disciplines` 段内数 `^### ` = 5，且三条共享的字段值与 `cdd-close` 逐字节相同（臂 (c) 判），`Position discipline` 与 `Write boundary` 两条的 `Authority` 都是 `procedure:self`（臂 (d) 的成员判据）。
 - 写 docs-review 的七条 + 把两张表拆成 `## Invariants` 行 —— checkable: 该段 `^### ` = 7；`## Invariants` 的 `#` 列是 `I1`–`I26` 连续编号（校准两档 `I7` / `I8` · 尾部六条 `I9`–`I14` · 义务十二行 `I15`–`I26`），每行匹配 `^\|\s*[A-Z]+\d+\s*\|`；`rg -n 'its opening line, its two tiers and its tail' packages/kairos/skills/` 零命中（块作为结构已消失）。
 - 把 `:20`（`Dispatch round`）与 `:90`（`carry` 的 `Do`）里的「块」的说法改成具名坐标 —— checkable: `rg -n 'the calibration block|its tail' packages/kairos/skills/cdd-docs-review/SKILL.md` 的命中都指向新家（纪律标题或 `I7`–`I14`）。
+- 把 `cdd-design` 的 `## Invariants` `I1` 行改指 `Write boundary` 纪律 —— checkable: `rg -n 'the write boundary is the one stated before the digraph' packages/kairos/skills/cdd-design/SKILL.md` 零命中，且该行指向 `## Disciplines` 的 `Write boundary` 纪律的句子恰一次（与 Task 3 的 `I1_WRITE_BOUNDARY_POINTER` 同批：两侧同时改，单改任一侧必红）。
 
 #### Acceptance
-`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 通过且零 finding（七份全员在 `closed` 下，臂的域是全部技能）；两份的前导段落为零（Step 1 的读数）；design 五条 · docs-review 七条；`pnpm -C packages/kairos exec vitest run tests/grep-sweep-regression.test.ts` 通过。
+`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 通过且零 finding（七份全员在 `closed` 下，臂的域是全部技能）；两份的前导段落为零（Step 1 的读数）；design 五条 · docs-review 七条；`cdd-design` 的 `I1` 行指向 `Write boundary` 纪律（旧句该文件零命中、新句恰一次，与 Task 3 的零臂成对）；`pnpm -C packages/kairos exec vitest run tests/grep-sweep-regression.test.ts` 通过。
 
 #### DependsOn
 none
@@ -107,16 +108,17 @@ none
 - 树上的符号：`packages/kairos/skills/cdd-docs-review/SKILL.md` 的 `## Disciplines` 与 `## Invariants`
 
 #### Produces
-六处读面的重锚：三片段 · `POSITION_DISCIPLINE_SENTENCE` · `VERDICT_LINE_FORMAT` 读 `## Disciplines` 的对应纪律正文；`I1` 指针换成新句 + 零臂；`obligationIdsOf` 读 `## Invariants` 的 `I7`–`I26` 行内反引号连字符词；`MODE_HEADS` 改 `### ` 标题且 P48 第四条臂两个端点同批写；`CALIBRATION_*` 三个常量读纪律标题与 `I7`–`I14`；四份 branch 文件的指针句改成指向纪律标题。
+六处读面的重锚：三片段 · `POSITION_DISCIPLINE_SENTENCE` · `VERDICT_LINE_FORMAT` 读 `## Disciplines` 的对应纪律正文；`I1` 指针常量换成指向 `Write boundary` 纪律的新句 + 零臂（该行的字节归 Task 2，此处只改读它的常量与零臂）；`obligationIdsOf` 读 `## Invariants` 的 `I7`–`I26` 行内反引号连字符词；`MODE_HEADS` 改 `### ` 标题且 P48 第四条臂两个端点同批写；`CALIBRATION_*` 三个常量读纪律标题与 `I7`–`I14`；四份 branch 文件的指针句改成指向纪律标题。
 
 #### Steps
 - ⑳ 的四项改读 `## Disciplines`，`I1` 指针加零臂 —— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-surface-consistency.test.ts` 通过；把旧句临时写回时零臂红。
 - `obligationIdsOf` 改读 `## Invariants` 行内 —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 通过，且该函数对今天的 `cdd-docs-review` 返回的 id 数 = 拆行后的义务行数。
 - `MODE_HEADS` · `CALIBRATION_HEAD` · `CALIBRATION_PARTS` · `block` 的两条臂同批改 —— checkable: 同一条 vitest 命令通过。P48 第四条臂（`the clauses shared by both modes carry no carrier`）的两个端点在同一步写死：起点 = `## Disciplines` 的标题行（`text.indexOf(DISCIPLINE_SECTION)`，**不是文首** —— 迁移后 `## Disciplines` 落在条目末位，从文首切会跨过 `## Flow Digraph` · `## Node Definitions` · `## Invariants` · `## Failure Modes`，而 `carry` 节点的 `Do` 带 `OUTPUT_HANDOFF` 字面，臂会在与共享子句无关的地方变红）；终点 = `MODE_HEADS.dispatch` / `MODE_HEADS.authorSide` 两个 `### ` 标题里较早的那个。
 - 四份 `branches/*.md` 的指针句改指纪律标题 —— checkable: `rg -n 'calibration block arrives with the procedure' packages/kairos/skills/cdd-docs-review/branches/` 零命中（旧指针句消失），新句四份各一次。
+- 按 §7.3 迁移那一类改准读面上的注释 —— checkable: `grep -rn 'preamble\|before the digraph\|bolded' packages/kairos/tests/*.test.ts` 今天 36 行、筛后 19 行逐行改准（含常量 docstring 与「states its write boundary once before the digraph」那条测试标题），另三类排除理由照 §7.3 抄进交付说明。
 
 #### Acceptance
-`pnpm -C packages/kairos exec vitest run` 全绿（15 文件）；`pnpm exec tsc --noEmit -p packages/kairos/tests` 退出 0；六处读面的每一处都有一句说明「今天读什么 → 改后读什么」，缺口为零。
+`pnpm -C packages/kairos exec vitest run` 全绿（15 文件）；`pnpm exec tsc --noEmit -p packages/kairos/tests` 退出 0；六处读面的每一处都有一句说明「今天读什么 → 改后读什么」，缺口为零；§7.3 迁移那一类的注释逐行改准（池 36 行、筛后 19 行，不留一处把写边界 / 位置纪律 / 模式头陈述为在 `preamble` 里或 `before the digraph`）。
 
 #### DependsOn
 none
@@ -154,5 +156,6 @@ none
 
 | Version | date | summary | author |
 | --- | --- | --- | --- |
-| v0.2 | 2026-12-14 | 第 1 轮评审八条全数落地（F1–F8），按裁定改准：F1 第四条 label 的夹具集回到规格 §2.1 的判别格（围栏与 `# ` 之间插散文红是左界的唯一判别格，围栏内散文一格由邻居 2 覆盖、不另立新格）；F2 第四条 label 读 `disciplineStage`（`seeded` 沉默、`closed` 产出）写进 Objective 与验收并补一格 `seeded` 变体夹具，§1.1 锚改成两件事并带上「臂不加阶段判断」；F3 Task 3 的 Consumes 改写成同波形态、不写任务关系（`DependsOn` 仍是 `none`）；F4 `MODE_HEADS` 切片两个端点逐字写进 Step 3 并写明起点为何不是文首；F5 Task 4 补 `packages/kairos/README.md` 零命中登记（Objective · Step 读数 · 验收）；F6 六行 family 按「标题原文 → family」成对写出；F7 注释面删掉坐标清单、以 §7.3 的筛后集为准；F8 Task 2 的话题锚展开成一行一条要求，Task 3 补 `OBLIGATION_HEAD` 的删除。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
 | v0.1 | 2026-12-14 | 计划起草（四任务两波：`{1,2,3}` → `{4}`）。第一波必须同批，因为 `closed` 让「段必在」和「前导段落必空」对七份同时生效；一波最多三个任务，所以声明面与它的判据合成一个、两份迁移一个、六处 pin 一个，`AGENTS.md` 与 changeset 收到第二波。 | [human] · perch-orchestrator（kairos:cdd-plan） |
+| v0.2 | 2026-12-14 | 第 1 轮评审八条全数落地（F1–F8），按裁定改准：F1 第四条 label 的夹具集回到规格 §2.1 的判别格（围栏与 `# ` 之间插散文红是左界的唯一判别格，围栏内散文一格由邻居 2 覆盖、不另立新格）；F2 第四条 label 读 `disciplineStage`（`seeded` 沉默、`closed` 产出）写进 Objective 与验收并补一格 `seeded` 变体夹具，§1.1 锚改成两件事并带上「臂不加阶段判断」；F3 Task 3 的 Consumes 改写成同波形态、不写任务关系（`DependsOn` 仍是 `none`）；F4 `MODE_HEADS` 切片两个端点逐字写进 Step 3 并写明起点为何不是文首；F5 Task 4 补 `packages/kairos/README.md` 零命中登记（Objective · Step 读数 · 验收）；F6 六行 family 按「标题原文 → family」成对写出；F7 注释面删掉坐标清单、以 §7.3 的筛后集为准；F8 Task 2 的话题锚展开成一行一条要求，Task 3 补 `OBLIGATION_HEAD` 的删除。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |
+| v0.3 | 2026-12-14 | 第 2 轮评审四条全数落地（F1–F4），按裁定改准：F1 `cdd-design` 的 `## Invariants` `I1` 行没有任务承载 —— Task 2 的 Objective · §3 锚 · Produces · 新 Step 与它的 checkable · Acceptance 五处补上「I1 改指 `## Disciplines` 的 `Write boundary` 纪律」，旧句零命中 · 新句恰一次，与本相位 Task 3 的 `I1_WRITE_BOUNDARY_POINTER` 同批（两侧同时改，单改任一侧必红）；F2 注释池只扫一份文件 —— Task 1 Step 3 的池改成 §7.3 的两文件命令（`skill-anatomy.ts` + `skill-anatomy.test.ts`，筛后七处，含两份 test docstring），Task 3 补迁移那一类的 Step 与验收（池 36 行、筛后 19 行）；F3 change-history 行序改升序、最新在末行；F4 「P2 的十条 family 行」改成「P1 五行（`ed1ce37e`）+ P2 五行，任一期都不单独交付十行」。 | [human] · perch-orchestrator（kairos:cdd-docs-fix） |

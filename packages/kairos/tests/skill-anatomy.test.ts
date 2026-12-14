@@ -73,6 +73,34 @@ const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\
 const stripFences = (src: string): string =>
   src.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*\n?/gm, (m) => m.replace(/[^\n]/g, ""));
 
+/** The leading `---` front-matter block, read once (see `readFrontmatter`). `open`/`close` are
+ *  line indices — `-1` means no leading block (`open`) or an unclosed one (`close`); `block`
+ *  holds the fenced bytes and `body` the source after the close fence. */
+interface FrontmatterRead {
+  open: number;
+  close: number;
+  block: string | null;
+  body: string;
+}
+
+/** The leading front-matter block as ONE read. Its two consumers want different halves — the
+ *  front-matter gate reports "absent" and "unclosed" separately (so it needs `open` and
+ *  `close`), the `# ` title window counts from the line after the close fence (so it needs
+ *  `body`) — and neither may re-derive the drop on its own, or a widened front-matter read in
+ *  one judgment would leave the other counting a YAML `# ` comment as a second title. */
+const readFrontmatter = (src: string, fence: string): FrontmatterRead => {
+  const lines = src.split("\n");
+  if (lines[0]?.trim() !== fence) return { open: -1, close: -1, block: null, body: src };
+  const close = lines.indexOf(fence, 1);
+  if (close === -1) return { open: 0, close: -1, block: null, body: src };
+  return {
+    open: 0,
+    close,
+    block: lines.slice(1, close).join("\n"),
+    body: lines.slice(close + 1).join("\n"),
+  };
+};
+
 /** The `## ` headings of a SKILL.md — one read shared by the parse record's `headings.h2`
  *  and the registry judgments that read the same `## ` set (the section presence check), so a
  *  widened or narrowed heading read cannot leave one judgment seeing a heading the other
@@ -509,21 +537,19 @@ class SkillAnatomyCheck {
    *  reading base is two steps: drop the leading `---` block first, then `stripFences` (so a
    *  front-matter `# ` comment cannot become a second title, and a fenced `# install …` line is
    *  content, not a title). The declared `headingKinds.title` pattern judges CONTENT only — it
-   *  never participates in the count — so a lone `# ` line is "exactly one, empty", not "zero"
-   *  and not a pass. The three labels are mutually exclusive; `skill` is the aggregation face's
-   *  fact, filled by `check()`. */
+   *  never participates in the count — so it is tested against the line's trimmed content: a
+   *  `# ` followed only by whitespace is "exactly one, empty", not "zero" and not a pass (the
+   *  pattern's `.` matches a space, so the raw line would slip through). The three labels are
+   *  mutually exclusive; `skill` is the aggregation face's fact, filled by `check()`. */
   static titleProblem(src: string, anatomy: SkillAnatomyContract): string[] {
-    const lines = src.split("\n");
-    const fence = anatomy.frontmatter.fence;
-    const close = lines[0]?.trim() === fence ? lines.indexOf(fence, 1) : -1;
-    const body = stripFences(close === -1 ? src : lines.slice(close + 1).join("\n"));
+    const body = stripFences(readFrontmatter(src, anatomy.frontmatter.fence).body);
     const firstH2 = body.search(/^## /m);
     const window = firstH2 === -1 ? body : body.slice(0, firstH2);
     const titles = window.split("\n").filter((line) => line.startsWith("# "));
     if (titles.length === 0) return ['title: missing the "# " heading'];
     if (titles.length > 1) return ['title: more than one "# " heading'];
     const titlePattern = new RegExp(anatomy.sectionRegistry.headingKinds.title.pattern);
-    return titlePattern.test(titles[0]!) ? [] : ['title: empty "# " heading'];
+    return titlePattern.test(titles[0]!.trim()) ? [] : ['title: empty "# " heading'];
   }
 
   /** The four-field presence judgment — every declared discipline field must carry a NON-EMPTY
@@ -583,14 +609,11 @@ class SkillAnatomyCheck {
    *  exercised directly (a probe source) as well as over the live skills. Returns
    *  the finding label, or null when the frontmatter block parses. */
   static frontmatterProblem(src: string, anatomy: SkillAnatomyContract): string | null {
-    const fence = anatomy.frontmatter.fence;
-    const lines = src.split("\n");
-    if (lines[0]?.trim() !== fence) return "the SKILL.md carries no leading frontmatter block";
-    const close = lines.indexOf(fence, 1);
-    if (close === -1) return "the SKILL.md frontmatter block is not closed";
-    const block = lines.slice(1, close).join("\n");
+    const front = readFrontmatter(src, anatomy.frontmatter.fence);
+    if (front.open === -1) return "the SKILL.md carries no leading frontmatter block";
+    if (front.close === -1) return "the SKILL.md frontmatter block is not closed";
     try {
-      parseYaml(block);
+      parseYaml(front.block!);
       return null;
     } catch (err) {
       const detail = err instanceof Error ? err.message.split("\n")[0] : String(err);
@@ -714,6 +737,12 @@ test("the `# ` title domain counts one window — each label fires alone, four n
   expect(
     SkillAnatomyCheck.titleProblem(titleProbe(["", "# ", "", "## Flow Digraph"]), SKILL_ANATOMY),
   ).toEqual(['title: empty "# " heading']);
+  // The same empty-title violation one whitespace further — `# ` followed only by spaces still
+  // carries no title text, so the content test must read the trimmed content, not the raw line
+  // (the declared pattern's `.` matches a space).
+  expect(
+    SkillAnatomyCheck.titleProblem(titleProbe(["", "#   ", "", "## Flow Digraph"]), SKILL_ANATOMY),
+  ).toEqual(['title: empty "# " heading']);
   // Neighbour 1 — exactly one title line.
   expect(SkillAnatomyCheck.titleProblem(titleProbe(TITLE_WITH_SECTIONS), SKILL_ANATOMY)).toEqual(
     [],
@@ -726,22 +755,20 @@ test("the `# ` title domain counts one window — each label fires alone, four n
     ),
   ).toEqual([]);
   // Neighbour 3 — a `# ` comment INSIDE the front-matter block is not a second title: the
-  // reading base drops the leading `---` block before it counts.
-  expect(
-    SkillAnatomyCheck.titleProblem(
-      [
-        "---",
-        "name: probe",
-        "# a frontmatter comment",
-        "---",
-        "",
-        "# probe",
-        "",
-        "## Flow Digraph",
-      ].join("\n"),
-      SKILL_ANATOMY,
-    ),
-  ).toEqual([]);
+  // reading base drops the leading `---` block before it counts. Both front-matter readers are
+  // asserted on this one source, so the two cannot drift into reading the block differently.
+  const withFrontmatterComment = [
+    "---",
+    "name: probe",
+    "# a frontmatter comment",
+    "---",
+    "",
+    "# probe",
+    "",
+    "## Flow Digraph",
+  ].join("\n");
+  expect(SkillAnatomyCheck.titleProblem(withFrontmatterComment, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.frontmatterProblem(withFrontmatterComment, SKILL_ANATOMY)).toBeNull();
   // Neighbour 4 — the window: a `# note` line under `## Invariants` is outside it, so a count
   // over the whole body (which would see two `# ` lines) is red here.
   expect(

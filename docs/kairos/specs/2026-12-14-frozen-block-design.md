@@ -24,7 +24,7 @@ issues: '#675'
 
 **缺口一（引擎，一处）**：那份已派生的集合只进入**子轮的 prompt**，从不进入**编排者的 `next:` 行**。于是写裁定的那一侧看不见它 —— 而写裁定的是编排者。
 
-**缺口二（技能，一处）**：冻结规则本身写得很完整，却住在 `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` **节点散文**里，不在 `## Disciplines` 之内。后果是三重的：臂 (b) 的 `Applies to` 看不见它；`disciplineFamilies` 没有它的行，于是没有任何一条臂判它；而会写裁定与批次的其余技能里，`cdd-dev` 只有 `NEXT-LOOP` `Exit` 的一句处置（`packages/kairos/skills/cdd-dev/SKILL.md`：两条处置的枚举 + 「never by reopening the wave」），**没有不变量** —— 那条不变量一旦成文，它那句就是同一条判据的第二处陈述；其余六份技能对它一字未提（`grep -c frozen`：`cdd-plan` 3 · `cdd-dev` 1 · 其余 0）。收窄面因此是两份载体，不是一份（D4）。
+**缺口二（技能，一处）**：冻结规则本身写得很完整，却住在 `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` **节点散文**里，不在 `## Disciplines` 之内。后果是三重的：臂 (b) 的 `Applies to` 看不见它；`disciplineFamilies` 没有它的行，于是没有任何一条臂判它；而会写裁定与批次的其余技能里，`cdd-dev` 只有 `NEXT-LOOP` `Exit` 的一句处置（`packages/kairos/skills/cdd-dev/SKILL.md`：两条处置的枚举 + 「never by reopening the wave」），**没有不变量** —— 那条不变量一旦成文，它那句就是同一条判据的第二处陈述；`cdd-close` · `cdd-design` · `cdd-docs-fix` · `cdd-docs-review` · `cdd-spec-writer` 对它一字未提（`grep -c frozen`：`cdd-plan` 3 · `cdd-dev` 1 · 其余 0）。收窄面因此是两份载体（三处陈述），不是一处（D4）。
 
 **缺口三（一处，来自缺口的成因）**：`Write authority` 家族的 `Rule` 已经写着「the **structure face**……is never the round's」与「the orchestrator **batches** it onto that document's own line」，却从没说批次**不得落进冻结块**。
 
@@ -35,12 +35,19 @@ issues: '#675'
 
 - **形**：`(plan-freeze: {3, 7})` —— 行名 + 冒号 + 空格 + 集合，整体入括号。
 - **位**：行末，接在该 hop 已有的全部文本之后；它自身之外不新增任何分隔符。
-- **分隔**：与前面的命令片段之间**一个空格** —— 该行既有的连接方式。这一行不引入 ` · `（那个分隔符是 capsule 的 `reason:` 格与 `checked:` 行的事，`packages/cdd-engine/src/surface/words/words.ts#Words#capsuleSeparator`，`next:` 行上没有它）。
-- **来源**：集合由 `packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#frozenOf` 派生 —— 判据措辞是「**已派生的冻结集非空时**」，不是「目标文档声明了冻结块」：声明冻结的是账本，文档不声明它。
+- **分隔**：与前面的命令片段之间**一个空格** —— 该行既有的连接方式。这一行不引入 ` · `。
+- **来源**：集合由 `packages/cdd-engine/src/run/advance/reads.ts#AdvanceReads#frozenOf` 派生 —— 判据措辞是「**已派生的冻结集非空时**」，不是「目标文档声明了冻结块」：声明冻结的是账本，文档不声明它。**集合挂在 hop 上，一位写者**：hop 的值类型（`packages/cdd-engine/src/run/advance/next.ts` 的 `Route`）增一个冻结集字段，填充发生在 hop 的组装处 —— `NextRoutes#nextOf`（一处组装）拿到这份已派生的读数才成一个 hop；读数经 `packages/cdd-engine/src/run/advance/pipeline.ts#Pipeline#hopOf` 注入（两个渲染面读到的 hop 都由它产出），注入形态与同文件的 `docClassOf` 相同 —— 这一段自己不读文档、不读账本。于是 board 的 `next:` 行与子轮印出的 hop 是同一个对象、同一个集合，不另算一份。`route.ts` 的头注释禁止渲染面读账本与文档（「no ledger, no clock, no document, no file」），本条只是服从它。
 
-集合的括号与连接由 `packages/cdd-engine/src/surface/words/words.ts#Words#checkedPlanFreeze` 一处产出（该函数的注释即本条的判据：「a block list has ONE spelling」），行名与子轮 `checked:` 行里的那一段同一来源（见 A2），合成点在 `packages/cdd-engine/src/surface/render/route.ts#RouteRenderer#nextValue`：该格多接一个入参，其余字节由它照旧拼出。**一处合成，读它的行同印**：`nextValue` 是唯一合成点，它的使用处 —— board 的 `next:` 行（`boardRows`）· capsule 的 `next:` 行（`capsuleRows`）· refusal 的 route 行（`refusalDetails`）· task face 的 refusal 行（`lineRefusalText`）—— 读同一个值，因此都印它；反过来，「只印一处」的实现需要第二个合成点，正是本条排除的分叉。
+集合的括号与连接由 `packages/cdd-engine/src/surface/words/words.ts#Words#checkedPlanFreeze` 一处产出（该函数的注释即本条的判据：「a block list has ONE spelling」），行名与子轮 `checked:` 行里的那一段同一来源（见 A2），合成点在 `packages/cdd-engine/src/surface/render/route.ts#RouteRenderer#nextValue`：它读 hop 上那个字段，把括号句接在自己已拼出的文本之后，**不新增入参** —— 值跟着 hop 走，签名不跟着长。**一处合成，四位读者零派生，四位都印**：四位从它们**已经收到**的东西上读，没有一位去读账本或文档 ——
 
-空白与不可读两个边界不另立判据：集合为空（目标是无任务块的文档，或计划不是 doc-shape 目标）则该行不印任何字节，与今日逐字节相同 —— 这就是保留的处置（A1 第二臂已覆盖）。不可读那一格：行序上 `doc-contract` 与 `plan-ledger` 确在 `plan-freeze` 之前（`packages/cdd-engine/src/run/gate/preflight.ts#STRUCTURE_ROWS`），但两行对 `null` 都只记 `ran`、不拒 —— `#docContract` 在 `ctx.doc === null` 时返 `refusal: null`，`#planLedger` 在 bundle 为 null 时同样 —— 而 `reads.ts#AdvanceReads` 的 `#docOf` 读不出文件时正返回 null；这一格今天走不到，是 **frame 组装**对同一坐标先返 `read-failure` 所为（`packages/cdd-engine/src/run/advance/frame.ts#Frame` 的 `#slugOf`）。本条因此把守卫记在那一处，不记在前面的行序上，也不为它另立判据。
+- board 的 `next:` 行：`boardRows(hop)`，hop 由板值的 `next` 行带来（`packages/cdd-engine/src/run/index.ts` 的 `#rowsOf` 把 `Pipeline#hopOf` 的结果放进那一行）；
+- capsule 的 `next:` 行：`capsuleRows(facts.hop, …)`；
+- refusal 的 route 行：`refusalDetails(verdict, tree)` 从 `verdict.next` 上取 hop（`#hopCarried`），不另收参数；
+- task face 的 refusal 行：`lineRefusalText(verb, phase, verdict, hop)` 直接收到 hop。
+
+四位都印，没有一位刻意不印：一处合成点之下，「只印一处」的实现需要第二个合成点，正是本条排除的分叉。
+
+空白与不可读两个边界不另立判据：集合为空（该轮的目标不是 doc-shape —— wave · branch；文档没有任务块；没有已闭合的波次覆盖其中任何一块）则该行不印任何字节，与今日逐字节相同 —— 这就是保留的处置（A1 第二臂已覆盖）。不可读那一格：行序上 `doc-contract` 与 `plan-ledger` 确在 `plan-freeze` 之前（`packages/cdd-engine/src/run/gate/preflight.ts#STRUCTURE_ROWS`），但两行对 `null` 都只记 `ran`、不拒 —— `#docContract` 在 `ctx.doc === null` 时返 `refusal: null`，`#planLedger` 在 bundle 为 null 时同样 —— 而 `reads.ts#AdvanceReads` 的 `#docOf` 读不出文件时正返回 null；这一格今天走不到，是 **frame 组装**对同一坐标先返 `read-failure` 所为（`packages/cdd-engine/src/run/advance/frame.ts#Frame` 的 `#slugOf`）。本条因此把守卫记在那一处，不记在前面的行序上，也不为它另立判据。
 
 **D2 · 技能：新开一个 family，标题 `Frozen block`（`frozen-block`），载体两份。**
 载体是 `cdd-plan`（`author-plan` · `NEXT-LOOP`）与 `cdd-dev`（`NEXT-LOOP`）。`cdd-spec-writer` 不载：规格没有任务块，冻结集按构造恒空。family 行先进 `packages/cdd-engine/src/docs/identity/skill-anatomy.ts` 的 `disciplineFamilies`，再由两份技能携带 —— 声明面在前、散文在后，与已有 family 的顺序约定一致。
@@ -51,20 +58,21 @@ issues: '#675'
 - **Reason**：块记的是「当时允许造什么」，把它改来与交付一致，等于让记录与交付再也不会分歧 —— 唯一能举证它们曾经分歧的东西就此消失。
 - **Authority**：`words:plan-freeze:` —— 引擎为这份集合印出的那个行名，**带尾冒号**，与已发行值（`words:status:` · `words:CDD_BLOCKED:` · `words:log:`）同形。它不是新词：`plan-freeze` 是 gate 行名，`checked:` 行把它印成 `plan-freeze: {3, 7}`，而 `words` 类的成员由「声明面印出的标签」派生 —— `packages/cdd-engine/src/docs/identity/skill-anatomy.ts#SKILL_ANATOMY#authorityMembers` 的原话是「a label the engine starts rendering joins the class unedited」—— 因此这个已印出的行名以未经编辑的方式入册。缺的是**派生的读面**，不是成员表里的一行：`checked:` 行的行名由 `packages/cdd-engine/src/surface/render/route.ts#RouteRenderer#rowLine` 的 `${row.row}: ……` 拼出，`packages/kairos/tests/skill-anatomy.test.ts#printedWordLabels` 的收集面今天没读它（补法见 A2，不是手抄一行）。不取 `words:checked:`：那个值指向整族的标题，本条指的不是族，而是这一行。
 
-**D4 · 两份载体的既有陈述各收缩为指针。**
+**D4 · 三处载体的既有陈述各收缩为指针。**
 `packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` `Do` 块里那段冻结文字分成两半：**不变量与处置**移入 D3 的纪律（一处家）；留下的只有计划作者才做的机械 —— 差异块的三行形式（`delivered-as:` / `planned:` / `built:`，一个字段一行）、四种情形（空 · 不变 · 一对多 · 缺字段）、以及记录目录在文档世界之外这一事实。段落开头指向纪律，不复述它。
-`packages/kairos/skills/cdd-dev/SKILL.md` 的 `NEXT-LOOP` `Exit` 里那一句同样一分为二：**保留**它说的「本节点怎么读出下一步」（那句在它自己的职责内）；**移出**处置枚举（「a difference section in the phase record, or a new task」）与「never by reopening the wave」—— 两半都是 D3 的不变量，后者本就是「冻结单调」的一部分。指针写法与 `author-plan` 一致：点名 `Frozen block` 纪律，不复述。两份载体就是 A5 的判据必须读两个文件的原因：只收缩 `author-plan` 会把同一条判据留在 `cdd-dev` 里成为第二处陈述。
+同一文件的 `NEXT-LOOP` `Do` 今天把同一条不变量又写了一句（「a finding that lands on the content face of an already-frozen task block has exactly two dispositions and no third … and the block itself is never brought into line with what was built」），而 D2 已把 `NEXT-LOOP` 列为该载体的节点。同法一分为二：**保留**本节点自己欠的那部分（它怎么读引擎的 `next:` 面、文档面修复的指针）；**移出**两条处置的枚举与「never brought into line with what was built」—— 两半都是 D3 的不变量。指针写法与 `author-plan` 一致。
+`packages/kairos/skills/cdd-dev/SKILL.md` 的 `NEXT-LOOP` `Exit` 里那一句同样一分为二：**保留**它说的「本节点怎么读出下一步」（那句在它自己的职责内）；**移出**处置枚举（「a difference section in the phase record, or a new task」）与「never by reopening the wave」—— 两半都是 D3 的不变量，后者本就是「冻结单调」的一部分。指针写法与 `author-plan` 一致：点名 `Frozen block` 纪律，不复述。三处就是 A5 的判据必须读两个文件的三个位置的原因：只收缩 `author-plan` 会把同一条判据留在 `cdd-plan` 的 `NEXT-LOOP` 与 `cdd-dev` 的 `NEXT-LOOP` 里成为第二、第三处陈述。
 
 **D5 · 记录不给闸、不给新行；它的读者写在页上。**
 board 的 `record` 一词已被在飞的派发记录占用（`pid` · `op` · `cycle` · `attempt` · `slug` · `wave`），而 board 词表里没有承接差异的第二个词；引擎不解析 `delivered-as`。因此不给记录加闸，也不加 board 行：读者由 D3 的 `Rule` 点名（下一个设计者，经 charter 的 `Record` 格 —— 那已是一条受检的关系：目标文件必须存在）。
 
 ## Acceptance
 
-- **A1 · 引擎印点** — 锚在 `packages/cdd-engine/src/surface/render/__tests__/render.test.ts`（该文件已有 `plan-freeze` 行「byte for byte」那条）。两条臂，两条都是**整行等值**（`toEqual` 一整行，`toContain` 不再接受）：doc-shape hop 且已派生的冻结集非空 ⇒ `next:` 行整行 —— 既有文本 + 一个空格 + `(plan-freeze: {3, 7})`；集合为空 ⇒ 整行与今日逐字节相同（违规必报 · 邻居沉默）。同一合成点被多处读，故该臂对两个消费者各判一次：board 的 `next:` 行与 `lineRefusalText` 的 refusal 行。
-- **A2 · 槽位闭合** — 锚在 `packages/kairos/tests/skill-anatomy.test.ts`。`disciplineFamilies` 有 `frozen-block` 行；两份载体各有一条 `### Frozen block`；臂 (a) 的闭集判据覆盖到它。同一条臂再判 Authority 的两个共用产出点：臂 (d) 对 `words:plan-freeze:` 绿 —— 这要求把 gate 行名纳入 `#printedWordLabels` 的收集面（`checked:` 行的行名由 `#rowLine` 拼出，今天收集面没读它）；以及它们各自的产出点不再手拼 —— `values.ts` 的 `FROZEN_BLOCKS` 改调 `checkedPlanFreeze`（` except blocks {3, 7}` 的字节不变），`route.ts` 的 `next:` 行名取自同一派生面而不新写字面量（判据：两处产出点不含手拼的 `{` 或 `"plan-freeze"` 字面量）。不另加一条判 arm (d) 已判之事的臂。
+- **A1 · 引擎印点** — 锚在 `packages/cdd-engine/src/surface/render/__tests__/render.test.ts`（该文件已有 `plan-freeze` 行「byte for byte」那条）。**主臂走生产路径**：夹具计划 + 账本里有已闭合的波次，从板命令自己的 `next:` 行出发 —— 那行的 hop 由 `Pipeline#hopOf` 从真实账本派生，不是测试里构造一个带值的 hop（构造出来的 hop 自己提供了它要判的东西）。该行**整行等值**（`toEqual` 一整行，`toContain` 不再接受）：既有文本 + 一个空格 + `(plan-freeze: {3, 7})`；集合没被串进 hop 时这条臂**必须红** —— 今天正是那种构建：行照旧打印、括号缺席。**配对臂**：同一夹具去掉已闭合的波次，`next:` 行整行与今日逐字节相同（违规必报 · 邻居沉默）。其余三位读者的行都经同一个 `nextValue` 拿值（四位的旅程见 D1），因此不单独构造 hop 去判：集合若不进 hop，主臂同时判住它们。
+- **A2 · 槽位闭合** — 锚在 `packages/kairos/tests/skill-anatomy.test.ts`。`disciplineFamilies` 有 `frozen-block` 行；两份载体各有一条 `### Frozen block`；臂 (a) 的闭集判据覆盖到它。同一条臂再判 Authority：臂 (d) 对 `words:plan-freeze:` 绿 —— 这要求把 gate 的行名纳入 `#printedWordLabels` 的收集面（`checked:` 行的行名由 `#rowLine` 从 `row.row` 拼出，今天收集面没读它；收集面读的是 gate 已声明的行名 —— `packages/cdd-engine/src/run/gate/preflight.ts` 的 `StructureRow` · `STRUCTURE_ROWS` —— 不是手抄一行，也不是新开一个 words 叶子）。拼法判据两半。**其一，允许拼写处是一个闭集**：`plan-freeze` 这个行名只在 gate 的行名表里声明一次，引擎其余站点要么读那个已声明的名字（`row.row` 承载它，`DECLARE_ONLY_ROWS` 与 `lifecycle.ts` 的比对引用它，改一个名字就是编译错，不是静默漂移），要么根本不拼它。**其二，臂的证据是一次拼写普查**：`packages/cdd-engine/src/surface/render/route.ts` 与 `packages/cdd-engine/src/run/dispatch/values.ts` 里「把这个标签拼成字节」的位置为 0 —— `next:` 的括号句与 `checked:` 行共用同一来源，`FROZEN_BLOCKS` 改调 `checkedPlanFreeze`（` except blocks {3, 7}` 的字节不变）；普查列出引擎里该标签的每一处出现及其计数，并把每一处归入两类之一（已声明行名的引用 · 拼成字节），落在第二类即红。**手写块集合那半**：`next:` 行与那个槽都不含**手写的块集合** —— 括号与列表连接只在 words 层一处产出（`route.ts` 里模板括号遍地，只有这个读法能把它与模板语法分开）。不另加一条判 arm (d) 已判之事的臂。
 - **A3 · 同 family 同字节** — 锚在 `packages/kairos/tests/skill-anatomy.test.ts`，与 A2 同一文件、不同的臂（A2 判存在与闭集，A3 判同 family 同字节）。`cdd-plan` 与 `cdd-dev` 的该条纪律，`Rule` · `Reason` · `Authority` 三字段逐字节相同，`Applies to` 各自只点本技能的节点。这条臂**不需要新写**：`disciplineFamilies` 加一行、两份载体各一条 `### Frozen block` 之后，臂 (c)（`SkillAnatomyCheck.familyEquality`）自动比较三字段、臂 (b)（`SkillAnatomyCheck.appliesToProblem`）自动判 `Applies to`。若确要加臂，只允许加在臂 (c) 的 fixtures 上，并写出它判的不是臂 (c) 已判的那件事 —— 在 `packages/kairos/tests/skill-surface-consistency.test.ts` 新写一条只比这两份技能的臂，就是同一个不变量的第二个 owner。
 - **A4 · 消费面纯净** — 锚在 `packages/kairos/tests/grep-sweep-regression.test.ts`。该条纪律正文零命中引擎源码路径、类成员名、声明面标识符。
-- **A5 · 指针不重复** — 判据读**两份载体**：`packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` 段与 `packages/kairos/skills/cdd-dev/SKILL.md` 的 `NEXT-LOOP` `Exit`。两份都收缩之后，冻结的不变量在这两份技能里各只有一处陈述（纪律本身）：`author-plan` 段只剩 D4 列出的机械，`NEXT-LOOP` 的 `Exit` 只剩它自己职责内的「怎么读出下一步」，两处都不再出现「两条处置」的复述、也不再出现「never by reopening the wave」。判据是一条阅读，读两个文件。
+- **A5 · 指针不重复** — 判据读**三处**：`packages/kairos/skills/cdd-plan/SKILL.md` 的 `author-plan` `Do` 段 · 同一文件的 `NEXT-LOOP` `Do` 段 · `packages/kairos/skills/cdd-dev/SKILL.md` 的 `NEXT-LOOP` `Exit` 段。三处都收缩之后，冻结的不变量在这两份技能里各只有一处陈述（纪律本身）：`author-plan` 段只剩 D4 列出的机械，`cdd-plan` 的 `NEXT-LOOP` 只剩它自己职责内的读面与指针，`cdd-dev` 的 `NEXT-LOOP` `Exit` 只剩它自己职责内的「怎么读出下一步」；三处都不再出现「两条处置」的复述、也不再出现「never by reopening the wave」与「never brought into line with what was built」。判据是一条阅读，读两个文件的三个位置。
 
 ## Rejected approaches
 
@@ -91,3 +99,4 @@ board 的 `record` 一词已被在飞的派发记录占用（`pid` · `op` · `c
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-14 | 初稿：引擎印点（D1）· 新 family（D2/D3）· 段收缩为指针（D4）· 记录读者写在页上（D5）；六条驳回 | kang |
 | v0.2 | 2026-12-14 | 首轮评审回填：D1 定下 `(plan-freeze: {3, 7})` 的字节、分隔与「一处合成」· `Authority` 取 `words:plan-freeze:` 并补派生读面 · A3 锚改到 `skill-anatomy.test.ts` · D4/A5 覆盖两份载体 · 不可达的因据换成 frame 组装 · A1 改整行等值 | kang |
+| v0.3 | 2026-12-14 | 次轮评审回填：F1 `cdd-plan` 的 `NEXT-LOOP` `Do` 与 `author-plan` 同法收缩，D4 列三处、A5 读三处 · F2 集合挂在 hop 上（`Route` 字段 + `Pipeline#hopOf` 注入，一位写者），四位读者零派生、都印，A1 主臂改走板命令自己的 `next:` 行 · F3 背景改成员枚举 · F4 删掉分隔符括号 · F5 空集因据换成 `#frozenOf` 的三条 · F6 A2 的拼法判据改为「允许拼写处的闭集 + 拼写普查 + 手写块集合」 | kang |

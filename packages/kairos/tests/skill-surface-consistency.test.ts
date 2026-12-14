@@ -55,6 +55,7 @@ import { DOC_ROOT_SEGMENTS } from "../../cdd-engine/src/env/paths/doc-roots.ts";
 import { REFS } from "../../cdd-engine/src/env/process/host.ts";
 import { WorkspaceRoot } from "../../cdd-engine/src/env/workspace/workspace.ts";
 import { CDD_BLOCKED_GATES } from "../../cdd-engine/src/surface/index.ts";
+import { subsectionBodyOf } from "./helpers.ts";
 
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
@@ -441,17 +442,6 @@ const digraphNodeBodies = (digraph: string): Map<string, string> => {
  *  further along its body is a node whose name says something else. */
 const opensWithBlocked = (body: string): boolean => /^[\s([{*_`]*BLOCKED\b/.test(body);
 
-/** One `### ` discipline's body — from its title to the next `### ` title, so a claim read here
- *  is that discipline's own and never a neighbour's. `""` when no such title exists, so a
- *  renamed discipline reddens the arm that reads it instead of throwing. */
-const disciplineBodyOf = (text: string, title: string): string => {
-  const start = text.indexOf(`\n### ${title}\n`);
-  if (start < 0) return "";
-  const body = text.slice(start + 1);
-  const next = body.search(/\n### |\n## /);
-  return next < 0 ? body : body.slice(0, next);
-};
-
 test("⑳ cdd-design states its write boundary once in its `Write boundary` discipline, points `I1` at it, retires the request-kind axis, and keeps its ledger failure face at one token", () => {
   const text = readFileSync(path.join(SKILLS_DIR, "cdd-design", "SKILL.md"), "utf8");
 
@@ -481,7 +471,7 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
     productBody?.includes(RETIRED_BOUNDARY_HALF_SENTENCE) ?? true,
     "I1 carries the retired half-sentence again — a request that needs the tree changed is not this flow's reads as licence to act outside the flow, which is the reading the pointer replaced",
   ).toBe(false);
-  const writeBoundary = disciplineBodyOf(text, "Write boundary");
+  const writeBoundary = subsectionBodyOf(text, "Write boundary");
   expect(
     writeBoundary.length,
     "cdd-design carries no `Write boundary` discipline — the boundary is stated once, in that discipline, and each of its three claims must be readable there",
@@ -492,7 +482,7 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
       `the \`Write boundary\` discipline carries no \`${fragment}\` — each of the boundary's three claims must be readable there`,
     ).toBe(true);
   }
-  const positionDiscipline = disciplineBodyOf(text, "Position discipline");
+  const positionDiscipline = subsectionBodyOf(text, "Position discipline");
   expect(
     POSITION_DISCIPLINE_SENTENCE.test(positionDiscipline),
     "the `Position discipline` discipline carries no position sentence — a node that reported no verdict is re-entered, and that sentence lives once, in that discipline",

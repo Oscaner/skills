@@ -72,6 +72,7 @@ import { describe, expect, it } from "vitest";
 import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../../cdd-engine/src/docs/identity/types.ts";
 import { SEVERITY_RUBRIC } from "../../cdd-engine/src/docs/judging/criteria.ts";
+import { subsectionBodyOf } from "./helpers.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
@@ -140,16 +141,6 @@ const MODE_HEADS = {
   dispatch: "### Dispatch round",
   authorSide: "### Author-side self-check",
 } as const;
-
-/** The mode segment of one shipped text: from its `### ` discipline title to the next `### `
- *  title, so a clause reads as belonging to the mode it sits in and a neighbour stays out. */
-const modeSegmentOf = (text: string, head: string): string => {
-  const start = text.indexOf(head);
-  if (start === -1) return "";
-  const rest = text.slice(start + head.length);
-  const next = rest.search(/\n### /);
-  return next === -1 ? rest : rest.slice(0, next);
-};
 
 /** The round's findings carrier — a path only the dispatch mode may name. */
 const CARRIER_TOKEN = "OUTPUT_HANDOFF";
@@ -742,8 +733,8 @@ describe("P53 — a cited discipline id resolves in the `## Invariants` obligati
 
 describe("P48 — the procedure's two modes are separated by name, one clause each", () => {
   const text = SURFACE.text("cdd-docs-review");
-  const dispatch = modeSegmentOf(text, MODE_HEADS.dispatch);
-  const authorSide = modeSegmentOf(text, MODE_HEADS.authorSide);
+  const dispatch = subsectionBodyOf(text, MODE_HEADS.dispatch);
+  const authorSide = subsectionBodyOf(text, MODE_HEADS.authorSide);
   // The clauses the two modes share: from the `## Disciplines` heading line to whichever mode
   // discipline comes first. BOTH endpoints are declared here — the start is that section's
   // heading, never the top of the file. The section sits last in this entry, so a slice from the
@@ -821,7 +812,7 @@ describe("P53 — severity stays with the procedure, the lens set with the branc
    *  runs in, and the node that writes the findings. */
   const severitySegments = (source: string): ReadonlyMap<string, string> =>
     new Map([
-      ["dispatch", modeSegmentOf(source, MODE_HEADS.dispatch)],
+      ["dispatch", subsectionBodyOf(source, MODE_HEADS.dispatch)],
       ["carry", nodeOf(source, "carry")],
     ]);
 
@@ -969,13 +960,16 @@ const PROMPT_POINTERS = [
  *  nouns for every type, so a kind's own pair here would make one block print two meanings. */
 const KIND_NOUNS = ["spec", "plan", "charter", "downstream author", "implementer", "phase author"];
 
-/** The clause's required parts — the stance, the criterion, the two tiers and the tail's six
- *  obligations (the `## Invariants` rows `I9`–`I14`). Each is a fact of the clause, so a clause
- *  that kept only its tiers reddens on every missing part rather than on a length. Both tiers owe
- *  their own sentence, not just their token: a tier rewritten into a line that says nothing keeps
- *  the token, so pinning the token alone would leave that tier's criterion unread while every arm
- *  here stayed green. */
+/** The clause's required parts — the Rule's pointer to where the rest of the clause sits, the
+ *  stance, the criterion, the two tiers and the tail's six obligations (the `## Invariants` rows
+ *  `I9`–`I14`). Each is a fact of the clause, so a clause that kept only its tiers reddens on
+ *  every missing part rather than on a length. Both tiers owe their own sentence, not just their
+ *  token: a tier rewritten into a line that says nothing keeps the token, so pinning the token
+ *  alone would leave that tier's criterion unread while every arm here stayed green. The
+ *  pointer is pinned as bytes too: it is the one sentence that says WHERE the tiers and the tail
+ *  live, so a rewrite of it sends a reader to a place the entry no longer has. */
 const CALIBRATION_PARTS = [
+  "the stance it states, the two tiers in ## Invariants and the tail's obligations there",
   "calibrate findings by real severity, not everything is a blocker",
   "changes what the person acting on this document has to do",
   "would have to build something different",
@@ -994,12 +988,16 @@ const CALIBRATION_PARTS = [
 const CALIBRATION_CRITERION =
   "The criterion is therefore whether the finding changes what the person acting on this document has to do:";
 
-/** The three sentences this block replaced, each owed its own zero-occurrence arm: the retired
- *  framework sentence and the two retired tier bullets. */
+/** The four sentences this block replaced, each owed its own zero-occurrence arm: the retired
+ *  framework sentence, the two retired tier bullets, and the retired indicator that named the
+ *  block's parts (`its opening line, its two tiers and its tail`). That last one is the phrasing
+ *  a rewrite copies first — it reads as the block's own shape rather than as one naming of it —
+ *  and the presence arm above cannot see it: `calibration block` is shared by both spellings. */
 const RETIRED_CALIBRATION_PARTS = [
   "changes what the next person decides",
   "the person acting on this document would build the wrong thing",
   "that person can resolve it correctly on their own",
+  "its opening line, its two tiers and its tail",
 ];
 
 /** The shipped review procedure's files — its `SKILL.md` and every branch file beside it. The
@@ -1014,22 +1012,12 @@ const procedureFiles = (): ReadonlyMap<string, string> => {
   return files;
 };
 
-/** One `### ` discipline's body: from its title to the next `### ` title, so a claim read here
- *  is that discipline's own and never a neighbour's. */
-const disciplineSegmentOf = (text: string, head: string): string => {
-  const start = text.indexOf(head);
-  if (start === -1) return "";
-  const rest = text.slice(start + head.length);
-  const next = rest.search(/\n### /);
-  return next === -1 ? rest : rest.slice(0, next);
-};
-
 /** The calibration clause as one text: the discipline's own body plus the eight `## Invariants`
  *  rows its tiers and tail live in. One clause with two homes in one entry, so a reader of it
  *  reads both — and the rows are fetched by id, never by adjacency. */
 const calibrationClauseOf = (text: string): string =>
   [
-    disciplineSegmentOf(text, CALIBRATION_HEAD),
+    subsectionBodyOf(text, CALIBRATION_HEAD),
     ...CALIBRATION_ROWS.map((id) => invariantRowOf(text, id)),
   ].join("\n");
 
@@ -1069,9 +1057,11 @@ describe("P54 — the document face's calibration clause lives in the procedure'
   });
 
   it("retires the old calibration sentences and keeps the new criterion to one occurrence", () => {
-    // Retirement is an arm, not a prose edit: the three sentences the entry replaced keep their
+    // Retirement is an arm, not a prose edit: the four sentences the entry replaced keep their
     // own zero-occurrence check, so a later rewrite cannot quietly bring one back while the
-    // parts list above still finds its successor.
+    // parts list above still finds its successor. The indicator is the half that keeps the
+    // presence arm honest — `calibration block` reads in both spellings, so pairing "the new
+    // indicator is here" with "the old one is gone" is what makes the rewrite a move.
     for (const retired of RETIRED_CALIBRATION_PARTS) {
       expect(entry, `the entry still carries the retired sentence: ${retired}`).not.toContain(
         retired,

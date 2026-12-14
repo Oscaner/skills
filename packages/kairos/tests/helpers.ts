@@ -63,3 +63,27 @@ export const harnessFreePath = ({
     })
     .join(path.delimiter);
 };
+
+// ---------------------------------------------------------------------------
+// shipped-markdown reading — ONE slicer for one rule
+// ---------------------------------------------------------------------------
+
+/** One `### ` subsection's body: its heading excluded, the window ending at the first of the
+ *  next `### ` title and the next `## ` heading, so a clause read here belongs to the
+ *  subsection it sits in and never to a neighbour or to the section that follows it. `head` is
+ *  the title's own bytes, with or without the leading `### ` (`### Dispatch round` ·
+ *  `Write boundary`); the trailing newline is the slice's, never the caller's. `""` when the
+ *  title is absent, so a renamed heading reddens the arm that reads it instead of throwing.
+ *
+ *  ONE implementation for ONE rule: the three readers this replaces sliced the same window
+ *  their own way — two byte-identical, one also ending at `## ` — so a change to the rule
+ *  (a CRLF fixture, a heading that keeps reading past its section) landed in one copy and left
+ *  the others reading a different window while every arm stayed green. */
+export const subsectionBodyOf = (text: string, head: string): string => {
+  const title = head.startsWith("### ") ? head : `### ${head}`;
+  const start = text.startsWith(`${title}\n`) ? 0 : text.indexOf(`\n${title}\n`);
+  if (start === -1) return "";
+  const rest = text.slice(start + (start === 0 ? 0 : 1) + title.length + 1);
+  const next = rest.search(/\n### |\n## /);
+  return next === -1 ? rest : rest.slice(0, next);
+};

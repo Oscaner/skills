@@ -27,8 +27,8 @@ document review. The document face's calibration block and its self-check obliga
 stop being bold paragraphs: the grading stance, its reason and the criterion stay a
 discipline's `Rule` and `Reason`, while the two severity tiers, the tail's six obligations and
 the twelve obligation ids become rows of `## Invariants`, one judgement per row. `One reviewer
-per round` and `No second vocabulary` stay where they are, each binding a single node rather
-than the whole flow.
+per round` and `No second vocabulary` stay where they are, neither executed by a single node
+on its own, so `## Invariants` is their home.
 
 The engine's discipline family table declares the six new titles, so the byte-equality arm
 judges the shared blocks from the declaration surface instead of from a list typed into a

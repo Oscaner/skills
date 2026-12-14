@@ -8,15 +8,15 @@ base: develop
 
 ## Constraints
 
-实现子读到的约束面 —— 每一条都能被本计划的 `Acceptance` 判到：
+实现子读到的约束面 —— 每条末尾的括注指出谁判它：
 
-- **一次落地**：四份技能（`cdd-close` · `cdd-dev` · `cdd-plan` · `cdd-spec-writer`）必须在**同一个任务**里改完。臂 (c) 在第二个成员出现时就开始比较，分批必红 —— 中间态没有豁免，也不为它开一个。
-- **canonical 的两条判据**：正文不列引擎的清单（九个 gate 行名 · 锚家族逐一列举）；点名读者要认的面锚（`status:` · `reason:` · `next:`）是义务，在 `Output contract` 里各出现一次。
-- **派生不手抄**：零命中臂的禁集从 `packages/cdd-engine/src/surface/index.ts#CDD_BLOCKED_GATES` import，不写一份字面清单。
-- **消费面纯**：四份技能的文本不出现引擎源码路径、不出现引擎内部符号名（`grep-sweep-regression` 的零命中兜底）。
-- **`disciplineStage` 不翻**：`closed` 与前导段落 BLOCK 属 P3。
-- **版本级**：两个包各一条 `minor` changeset。
-- **读数形状**：一条 checkable 只有三种合法形状 —— 退出码 · 声明面派生（`node -e` import）· 按段/按块切片读数。`rg` 对全文做字面子串计数不是合法形状。
+- **一次落地**：四份技能（`cdd-close` · `cdd-dev` · `cdd-plan` · `cdd-spec-writer`）必须在**同一个任务**里改完。臂 (c) 在第二个成员出现时就开始比较，分批必红 —— 中间态没有豁免，也不为它开一个。（判它：`skill-anatomy.test.ts` 的臂 (c) 零 finding）
+- **canonical 的两条判据**：住 `docs/kairos/specs/2026-12-13-skill-anatomy-v2-p2-design.md` §1.2，本文件不复述。（判它：评审读 spec 那一节，不读本文件）
+- **派生不手抄**：零命中臂的禁集从 `packages/cdd-engine/src/surface/index.ts#CDD_BLOCKED_GATES` import，不写一份字面清单。（判它：Task 3 那条臂的 import）
+- **消费面纯**：四份技能的文本不出现引擎源码路径、不出现引擎内部符号名。（判它：`grep-sweep-regression.test.ts` 的零命中）
+- **`disciplineStage` 不翻**：`closed` 与前导段落 BLOCK 属 P3。（判它：Task 1 的 `node -e` 读数）
+- **版本级**：两个包各一条 `minor` changeset。（判它：Task 4 的 changeset 读数）
+- **读数形状**：一条 checkable 只有三种合法形状 —— 退出码 · 声明面派生（`node -e` 解析声明面）· 按段/按块切片读数。`rg` 对全文做字面子串计数不是合法形状。（判它：本计划每条 checkable 自己的形状）
 
 ### Task 1: 声明面：五行 family
 
@@ -49,40 +49,57 @@ none
 ### Task 2: 四份技能一次落地：六条 canonical 与它们的实例
 
 #### Objective
-把 `cdd-close` · `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 在同一次改动里迁进 `## Disciplines`：前导段落归零、程序介绍进 front-matter `description`、六条共享标题各成一块四字段纪律。`Rule` 写规则，实例（哪份文档、哪个账本名）住各技能的节点文本；`cdd-dev` 另得 `Round logs` 与 `Output contract` 两条独有纪律，`cdd-close` 的 `Invocation discipline` 补一句「拒绝行点名持有者」，`cdd-dev` 的两句读者义务（拒绝行点名持有者 · 一行由 `end.cause` 读）并进对应 canonical。
+把 `cdd-close` · `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 在同一次改动里迁进 `## Disciplines`：前导段落归零、程序介绍进 front-matter `description`、六条共享标题各成一块四字段纪律。`Rule` 只写规则句，实例（哪份文档、哪个触发面、写面、哪本账）搬进各技能的节点文本，目的地节点见 `Produces`；`cdd-dev` 另得 `Round logs` 与 `Output contract` 两条独有纪律。`Invocation discipline` 的 canonical 取 `cdd-close` 的两句，再加 §1.1 形态 ① 列的三处例外（清单只住 §1.1，本文件不复述）—— 其中「读命令与预览不占锁、不写记录」那一处今天只在三份编排型里，只抄 `cdd-close` 的字节会把它从发布面删掉。`Dispatch boundary` 的账本读行义务同样进 canonical（四份都带），账本名字留节点。
 
 #### Files
 - Modify: `packages/kairos/skills/cdd-close/SKILL.md`
 - Modify: `packages/kairos/skills/cdd-dev/SKILL.md`
 - Modify: `packages/kairos/skills/cdd-plan/SKILL.md`
 - Modify: `packages/kairos/skills/cdd-spec-writer/SKILL.md`
+- Modify: `packages/kairos/tests/self-review-obligations.test.ts`
 
 `git ls-files <每个 path>` 必须命中；任一未命中即失败。
 
 #### Consumes
 - 规格锚：§1.1（六条的三类差异形态）· §1.2（canonical 判据与两句补句）· §2.1（五行的 `Authority`）· §3.1 / §3.2（`Output contract` 的留删分界）· §4.1（停次句）
 - 前序交付：Task 1 的五行（臂 (a) 的行集）
-- 树上的符号：`packages/kairos/skills/cdd-close/SKILL.md` 的三块纪律（`invocation-discipline` · `dispatch-boundary` · `failure-face` 的字节基准）
+- 树上的符号：`packages/kairos/skills/cdd-close/SKILL.md` 的三块纪律（`invocation-discipline` · `dispatch-boundary` · `failure-face` 的字节基准）；`packages/kairos/tests/self-review-obligations.test.ts` 的三组 pin（`TOKENS.approvalGate` · `TOKENS.writeAuthority` · `TOKENS.roundLog`）与读它们的 `carrying()` / `clauseOf()`
 
 #### Produces
-四份 `SKILL.md` 的 `## Disciplines` 段：`invocation-discipline` · `dispatch-boundary` · `failure-face` 三条在四份之间逐字节相同；`round-rhythm` · `approval-gate` · `write-authority` 三条在三份编排型之间逐字节相同；`round-logs` · `output-contract` 两条只在 `cdd-dev`。
+四份 `SKILL.md` 的 `## Disciplines` 段：`invocation-discipline` · `dispatch-boundary` · `failure-face` 三条在四份之间逐字节相同；`round-rhythm` · `approval-gate` · `write-authority` 三条在三份编排型之间逐字节相同；`round-logs` · `output-contract` 两条只在 `cdd-dev`。`packages/kairos/tests/self-review-obligations.test.ts` 的三组 pin 改读 `### ` 标题，语义不变 —— `Approval gate` 与 `Write authority` 各仍归三份编排型，`roundLog` 仍只归 `cdd-dev`。
+
+实例搬进哪一节（搬的是今天那一句，措辞不重写，读数就按这句话取）：
+
+| 实例 | 今天住哪 | 目的地节点 |
+| --- | --- | --- |
+| `Approval gate` 的提交对象与触发面 · `cdd-dev` | 前导段落里的 `the plan this dispatch implements` | `### implement-wave` |
+| `Approval gate` 的提交对象与触发面 · `cdd-plan` | 前导段落里的 `the authored plan` | `### NEXT-LOOP` |
+| `Approval gate` 的提交对象与触发面 · `cdd-spec-writer` | 前导段落里的 `the authored spec` | `### NEXT-LOOP` |
+| `Write authority` 的写面实例 · `cdd-spec-writer` | 前导段落里 authoring the spec 与 content / structure face 的分界 | `### author-spec` |
+| `Write authority` 的写面实例 · `cdd-plan` | 前导段落里 authoring the plan 与 content / structure face 的分界 | `### author-plan` |
+| `Write authority` 的写面实例 · `cdd-dev` | 前导段落里 implement / fix 写代码、`needs-document-edit` 交回编排者 | `### implement-wave` · `### NEXT-LOOP` |
+| `Dispatch boundary` 的账本名 · `cdd-dev` | 前导段落里的 `wave ledger` · `branch ledger` | `### implement-wave` · `### NEXT-LOOP` |
+| `Dispatch boundary` 的账本名 · `cdd-plan` | 前导段落里的 `document ledger` | `### NEXT-LOOP` |
+| `Dispatch boundary` 的账本名 · `cdd-spec-writer` | 前导段落里的 `document ledger` | `### NEXT-LOOP` |
 
 #### Steps
 - 四份技能各删前导段落、把程序介绍并进 front-matter `description` —— checkable: 对每份跑 `awk 'BEGIN{n=0} /^---$/{n++; if(n==2){p=1; next}} p&&/^## /{exit} p&&NF' <path>`，只打印那一行 `# ` 标题。
 - 写六条 canonical；`Applies to` 各写各的（`cdd-dev` / `cdd-plan` / `cdd-spec-writer` 的节点名不同）—— checkable: `pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 通过且零 finding（臂 (a) 行集 · 臂 (b) 双向 · 臂 (c) 字节相等 · 臂 (d) 成员归属全部走这条）。
 - `cdd-dev` 的 `Output contract` 只留 §3.1 的三条读者义务，删掉 §3.2 的四类复述 —— checkable: 那条 roster 形状在 `cdd-dev` 的 `## Disciplines` 段内零命中（Task 3 的臂判它；本任务用同一读数自检）。
-- `cdd-dev` 写 `Round logs`（`Authority: words:log:`）与 `Output contract`（`Authority: words:CDD_BLOCKED:`）两条独有纪律 —— checkable: `rg -c '^### ' <cdd-dev 的 ## Disciplines 段>` 为八条（六条共享 + 两条独有）。
+- `cdd-dev` 写 `Round logs`（`Authority: words:log:`）与 `Output contract`（`Authority: words:CDD_BLOCKED:`）两条独有纪律 —— checkable（按段切片，切片条件写进同一条命令）: `awk '/^## Disciplines$/{p=1;next} p&&/^## /{exit} p&&/^### /{n++} END{print n+0}' packages/kairos/skills/cdd-dev/SKILL.md` 打印 `8`（六条共享 + 两条独有）。
+- 把 `self-review-obligations.test.ts` 的两组 pin 从粗体行改到 `### ` 标题：`**Approval gate**` → `### Approval gate`、`**Write authority**` → `### Write authority`，各仍钉 `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 三份；读面收进 `## Disciplines` 段（`carrying()` 只在段内认标题，`clauseOf()` 的边界从下一个粗体子句改成下一个 `### ` 标题）。`roundLog` 那条 pin 的语义不变：只钉 `cdd-dev`，且它那一块的 `Rule` 同一条带 `.kairos/cdd/<slug>/logs/` · `CDD_BLOCKED` · `stderr` 三样 —— checkable: `pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 退出 0，且 `rg -q '\*\*Approval gate\*\*' packages/kairos/tests/self-review-obligations.test.ts` 退出 1（粗体行不再是 pin 的对象）。
 
 #### Acceptance
-`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 通过且零 finding（四份技能的四条臂 + 三条在场/存在判据）；`pnpm exec tsc --noEmit -p packages/kairos/tests` 退出 0；四份技能的前导段落为零（Step 1 的读数）；`pnpm -C packages/kairos exec vitest run tests/grep-sweep-regression.test.ts` 通过。
+`pnpm -C packages/kairos exec vitest run tests/skill-anatomy.test.ts` 通过且零 finding（四份技能的四条臂 + 三条在场/存在判据）；`pnpm -C packages/kairos exec vitest run tests/self-review-obligations.test.ts` 通过（三组 pin 改读标题后仍全绿）；`pnpm exec tsc --noEmit -p packages/kairos/tests` 退出 0；四份技能的前导段落为零（Step 1 的读数）；`pnpm -C packages/kairos exec vitest run tests/grep-sweep-regression.test.ts` 通过。
 
-三条按段切片读数，各由一条命令打印：
+四条按段/按块切片读数，各由一条命令打印：
 
-- **纪律块数**：`awk` 取每份技能的 `## Disciplines` 段，数 `^### ` 行 —— `cdd-close` 四条（family 集不变）· `cdd-dev` 八条（六条共享 + `round-logs` · `output-contract`）· `cdd-plan` 与 `cdd-spec-writer` 各六条。
-- **停次句**：`approval-gate` 的 `Rule` 里含「每个 slug 只停一次」与「引擎 `next:` 指名的那一轮」两处语义；读数是在 `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 三份的该块内 `rg` 这两句，各命中一次（三份字节相同，因此等价于一处）。
-- **roster 零命中**：`cdd-dev` 的 `## Disciplines` 段内不含锚句、也不含两个以上不同的 gate 行名。
+- **纪律块数**：`awk '/^## Disciplines$/{p=1;next} p&&/^## /{exit} p&&/^### /{n++} END{print n+0}' packages/kairos/skills/<skill>/SKILL.md` —— `cdd-close` 打印 `4`（family 集不变）· `cdd-dev` 打印 `8`（六条共享 + `round-logs` · `output-contract`）· `cdd-plan` 与 `cdd-spec-writer` 各打印 `6`。
+- **停次句**：canonical 的 `Rule` 用两句英文措辞写停次 —— `Once per slug` 与 `the round the engine's next: line names`；读数按块切片，在 `cdd-dev` · `cdd-plan` · `cdd-spec-writer` 三份的 `### Approval gate` 块内各命中一次（三份字节相同，因此等价于一处）：`awk '/^### Approval gate$/{p=1;next} p&&/^### /{exit} p' packages/kairos/skills/cdd-dev/SKILL.md | rg -c 'Once per slug'` 打印 `1`，同一切片 `rg -c "the round the engine's next: line names"` 打印 `1`。
+- **实例在节点里**：切片取目的地节点，`rg -q` 退出 0 —— `cdd-dev` 的 `implement-wave` 块带 `wave ledger`、其 `NEXT-LOOP` 块带 `branch ledger`；`cdd-plan` 与 `cdd-spec-writer` 的 `NEXT-LOOP` 块各带 `document ledger`。切片命令同形：`awk '/^### .*implement-wave/{p=1;next} p&&/^### /{exit} p' packages/kairos/skills/cdd-dev/SKILL.md | rg -q 'wave ledger'`；gate 的提交对象实例同形（`cdd-dev` 的 `implement-wave` 带 `the plan this dispatch implements`，`cdd-plan` / `cdd-spec-writer` 的 `NEXT-LOOP` 各带 `the authored plan` / `the authored spec`）。
+- **roster 零命中**：`cdd-dev` 的 `## Disciplines` 段内不含锚句、也不含两个以上不同的 gate 行名（Task 3 那条臂判它；本任务用同一读数自检）。
 
-**这一波被中途杀掉时怎么办**：树会因臂 (c) 而红 —— 那是设计，不是故障。恢复只有一个方向：把四份文件补完并在**一个提交**里落地，不拆波、不带中间态通过。
+**这一波被中途杀掉时怎么办**：树会因臂 (c) 而红 —— 那是设计，不是故障。恢复只有一个方向：把四份技能连同那条测试的 pin 补完并在**一个提交**里落地，不拆波、不带中间态通过。
 
 #### DependsOn
 1
@@ -106,7 +123,7 @@ none
 `skill-surface-consistency.test.ts` 少一条 ⑲、多一条 roster 零命中臂。
 
 #### Steps
-- 删 ⑲ 臂及其专用的常量与注释 —— checkable: `rg -n '⑲|gate rows under' packages/kairos/tests/skill-surface-consistency.test.ts` 只在新增的臂里命中。
+- 删 ⑲ 臂及其专用的常量与注释 —— checkable（`⑲` 那个字符不在 ASCII 源里，读数取旧臂的字符串与退出码，不做全文字面子串计数）: `rg -q 'spells every row' packages/kairos/tests/skill-surface-consistency.test.ts` 与 `rg -q 'roster drifted from the engine' packages/kairos/tests/skill-surface-consistency.test.ts` 各退出 1（旧臂的标题与它的漂移断言都不在了）；`rg -n 'CDD_BLOCKED_GATES' packages/kairos/tests/skill-surface-consistency.test.ts` 打印的每一行都落在新增臂里 —— import 一行与那条臂自己的引用，旧臂的 `toEqual([...CDD_BLOCKED_GATES].sort())` 不再存在。
 - 落零命中臂：`CDD_BLOCKED_GATES` import 自 `surface/index.ts`；段切片取 `cdd-dev/SKILL.md` 的 `## Disciplines`；判锚句与「同一块内 ≥2 个不同行名」—— checkable: 该臂在今天的树上绿（Task 2 已删 roster），把 roster 临时写回时红。
 
 #### Acceptance
@@ -134,7 +151,7 @@ none
 `.changeset/skill-anatomy-v2-p2.md` —— 两个包各一条 `minor`。
 
 #### Steps
-- 写 changeset —— checkable: `rg -c '"@oscaner-skills/(cdd-engine|kairos)": minor' .changeset/skill-anatomy-v2-p2.md` 命中 2 行。
+- 写 changeset —— checkable（解析声明面，不做全文字面子串计数）: `node -e 'const t=require("node:fs").readFileSync(".changeset/skill-anatomy-v2-p2.md","utf8"); const rows=t.split("\n").map((l)=>l.trim()).filter((l)=>l.includes("@oscaner-skills/")); console.log(rows.join(" | "))'` 打印 `"@oscaner-skills/cdd-engine": minor | "@oscaner-skills/kairos": minor`。
 
 #### Acceptance
 `pnpm run validate` 退出 0；`pnpm run emit:check` 报 fresh；`.changeset/skill-anatomy-v2-p2.md` 被 `git ls-files` 命中。
@@ -147,3 +164,4 @@ none
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-14 | 计划起草（四任务四波）：声明面五行 → 四份技能一次落地（六条 canonical + 两条独有纪律 + 两句补句）→ ⑲ 退役与零命中臂 → changeset 与整门。四份技能必须同任务落地，因为臂 (c) 在第二个成员出现时就开始比较。 | [human] · perch-orchestrator（kairos:cdd-plan） |
+| v0.2 | 2026-12-14 | **修复（计划评审第 1 轮，六条全接受）**：Task 2 的写面补上 `packages/kairos/tests/self-review-obligations.test.ts` —— 两组 pin 改读 `### ` 标题（语义不变，`roundLog` 仍只归 `cdd-dev` 且三样同句）；停次句读数从中文句子换成英文措辞 `Once per slug` 与 `the round the engine's next: line names`，按 `### Approval gate` 块切片读；`Invocation discipline` 的 canonical 认下 §1.1 的第三处例外（读命令与预览不占锁、不写记录），本文件只留指针；Constraints 的 canonical 判据改成指回 spec §1.2 的一行指针，并逐条注明谁判它；三条不合法的 checkable 改成退出码 / `awk` 段切片 / 声明面解析；补一张「实例 → 节点」的对应（提交对象、写面、账本名各自的节点）与对应的切片读数。 | 编排者（cdd-docs-fix） |

@@ -1,13 +1,9 @@
 ---
 name: cdd-spec-writer
-description: Independent spec-writer -- Node-anchored flow with digraph as single control-flow source of truth. Lands the design decisions in this session, then authors the target spec (single-spec / phase-spec / charter — one parameterized flow), commits it before the review-fix loop, and runs the loop following the engine's next face — the engine's next directive carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-spec-writer（pi：/skill:cdd-spec-writer）.
+description: Independent spec-writer -- Node-anchored flow with digraph as single control-flow source of truth. Writes the target spec from the design decisions the session lands — single-spec / phase-spec / charter under one parameterized flow (the schema target + scope gates + authoring differ by variant; the review-fix rhythm and the Invariants are the single shared skeleton) — commits the authored spec before the review-fix loop, and runs the loop following the engine's next face; on closure that face carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-spec-writer（pi：/skill:cdd-spec-writer）.
 ---
 
 # Kairos CDD-Spec-Writer
-
-Writes the target spec from the design decisions the session lands — single-spec / phase-spec / charter under one parameterized flow (the schema target + scope gates + authoring differ by variant; the review-fix rhythm and the Invariants are the single shared skeleton) — commits it before reviewing under the cdd spec contract; on closure the engine's `next:` face carries the pipeline continuation.
-
-**Invocation discipline** — every engine command runs as a background dispatch: launch it in the background and await the completion notification — never poll — then read the whole output once, before any other command touches that file; a query on the same file afterwards reads what is already there, and the query may never be the first read — a first read that filters is precisely how a round nobody ran passes for finished, because what remains always reads like a conclusion. Foreground is not a slower way to do the same thing: among the engine's commands only the three that take the tree — `implement` · `review` · `fix` — occupy the in-flight record, and so one of those three is killed, not slow, when it runs in the foreground, with the abort leaving an in-flight record that blocks the next dispatch; the read commands (`board` · `base` · `schema` · `check`) and the previews take no lock and write no record. **Dispatch boundary** — the obligation runs both ways: a dispatched child carries every verification / build command to completion inside its own turn, never ending that turn to await a background task it launched itself — ending the turn terminates the child, so the awaited notification never arrives and the round dies half-finished while still looking successful; the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. This flow books on the `document ledger` alone — no wave line, no branch line — and each row is read by its `end.cause`, never by an exit code, since a row exists only where occupancy returned `ran`; the killed attempt books no row, so a row's absence is a kill and not an argument against booking. **Round rhythm** — one review pass per dispatch; a fix round re-enters the review while the route is not done; commit the authored spec before the first review round; ensure the working tree is clean before entering review (dirty → BLOCKED; the orchestrator writes no tree during dispatch). **Approval gate** — before the first NEXT-LOOP dispatch, submit the authored spec to the author and stop; dispatch only after an explicit approval, and a dispatch without one is a violation — the submitted line declares its authorship plainly: `this document was written by the orchestrator in this session`. Three things that sentence must leave with the author, in this order: the approval is the author's, since the author is the only party in this flow who can give one; it authorizes ONE round — the round the engine's `next:` names, never the spec's finished state and never a general "continue", because an approval buys one dispatch and not a finished document; and that round is nominated by the engine, so point the author at `cdd board --spec <path>` and take the `next:` value it prints, rather than typing the dispatch yourself — the board is where that value is produced, and prose that spells the command hands the fact "which round is next" a second home. The self-check above is not a source of permission: it is a pre-commit read of the spec inside this flow, it writes the spec, it carries no findings and reports no status, so no dispatch is ever authorized by it. Nor is an empty answer a licence — when the printed `next:` value names no round that can be dispatched, there is no round to authorize, and this gate asks the author to approve nothing. **Write authority** — the two lanes are one split, and neither borrows the other. The author writes the document; the fix round writes the dispositions. Authoring the spec stays the orchestrator's — it is written in this session, never handed to a subagent that holds only a brief, because the ruling's reasons live in the session while the brief is not part of the document, so a paraphrase that drifts has no reader who could see it; and the author never takes the fix round's half either — a finding is answered in the sidecar and applied by a dispatched fix round, never edited in place as a substitute. A dispatched implement or fix round holds no part of the spec: its write surface is the code and the tests it writes in place, the spec's content face is read-only to it, a finding that needs a document edit leaves that round as `needs-document-edit` for the orchestrator to batch onto the spec's own line, and its structure face (the generated section skeleton) stays as generated — the orchestrator alone reshapes it. That split has a reason, and it is one sentence: an in-place edit moves the spec's digest off the version the review recorded, so the engine answers `doc-drift` and hands the same face back — the chain in full lives in `cdd-design`'s Review Convergence invariant. **Failure face** — cross-node failure handling lives in the Failure Modes table below (the single source); node `Fail` entries keep only local behavior.
 
 ## Flow Digraph
 
@@ -47,6 +43,8 @@ flowchart TD
   - **pin** — one fact points to one place: a behavior claim cites a colocated pin, a closed set reports its declaration site plus a member table read from that site, and a precondition names the accessor instead of restating its internals; a module-level symbol is written `<path>#<SYMBOL>`, a class member `<path>#<Class>#<member>`, and a line coordinate is not a pin
   - **count** — a count carries no mechanical face — no census registry exists and no gate compares the value; a bare integer plus a count unit in prose is the writing convention, not a refusal — while an arithmetic over live counts still is; naming the guard that maintains the value is the reason for the reference, not its form
   - **narrative** — a present-tense description of the tree as it stands belongs to neither document: what belongs to the plan is the work item (`- Modify: <path>`); the condition that must hold belongs to the spec, so restate such a description as that condition; and a coordinate is neither — never the substitute for a work item and never an assertion, so a plan may carry one as a sight line while in a spec its occurrence is a writing observation a docs-fix round deletes
+
+  **Who may write this document.** Authoring the spec stays the orchestrator's — it is written in this session, and the reason sits in the session, not in a brief a subagent could be handed. A dispatched round holds the spec's content face read-only, while its structure face — the generated section skeleton — stays the orchestrator's and is snapshotted by the engine at dispatch.
 - **Read**: the design decisions landed in this session + the target's structural contract (phase-spec/charter variants also read the parent charter)
 - **Exit**: File written → `run-cdd-docs-review-session`
 - **Fail**: The landed design decisions unusable or write error → BLOCKED (missing design input)
@@ -60,7 +58,7 @@ flowchart TD
 
 ### `commit-spec`
 
-- **Do**: `git add` the spec + conventional commit.
+- **Do**: `git add` the spec + conventional commit — commit the authored spec before the first review round, and the tree is clean when the review is dispatched.
 - **Read**: The committed spec file path
 - **Exit**: Commit complete → `NEXT-LOOP`
 - **Fail**: Git error → report + fail-open (do not block user spec review)
@@ -68,9 +66,55 @@ flowchart TD
 ### `NEXT-LOOP`
 
 - **Do**: Run the review-fix rhythm for the authored spec — one review pass per dispatch. Dispatch the review round on the current ref, `--type` naming the session target's own word — `npx -y @oscaner-skills/cdd-engine@latest review --type <single-spec|phase-spec|charter> --spec <path>` (a fixed word would have this skill author one kind and review another); every later hop follows the engine's `next:` face. Fixes dispatch via the fix round — never an in-place edit as a substitute; a BLOCKED/TIMEOUT round's carried reason is reported, never overridden.
+
+  Approving the spec is this node's first act: submit the authored spec to the author and stop, dispatch only after an explicit approval, and let the engine's printed value name the round that approval buys. The spec's rounds book on the document ledger — this flow dispatches no wave round and routes no branch, so the document line alone carries what it did.
 - **Read**: the full stdout — the review conclusion, the findings handoff path, and the engine's `next:` face
 - **Exit**: the engine's `next:` line is the only instruction — read it, follow the next line literally, and never derive the next state from what the loop looks like it ought to do. Each fix pass re-enters this hub while that route keeps the loop alive (the `until next is terminal` self-loop); the engine derives one of four outcomes and prints which on `next:`, so the four below are read as recognition, never as a judgement to make — a route that once returned a blocker earns one confirming review after the fix, and a `next:` that names a further review is that confirmation rather than a judgement on the spec; a warn-only round closes after its fix, and that fix landing carries the spec to its next stage; a round that returned neither blocker nor warning closes as it stands, with no fix round; and an in-place edit during the loop — the orchestrator's own backfill rather than a fix — makes the engine answer `doc-drift`, so that spec is re-reviewed before another verdict counts. Two departures are out of bounds: never step ahead of the line by closing on the expectation that the loop must be done, and never run an extra round on the expectation that another review is still owed; a route that leaves the loop ends this skill's flow
 - **Fail**: Re-running a review after a closure conclusion → violates Review Convergence (stop + report)
+
+## Disciplines
+
+### Invocation discipline
+
+- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `commit-spec` · `NEXT-LOOP`
+- **Rule**: Launch every invocation in the background, await its completion notification without polling, then read the whole output once before anything else touches that file — a later query rereads what the flow already holds and is never the first read. A round that takes the tree is dispatched like any other: left in the foreground it is killed, not slow, and the in-flight record it leaves behind blocks the next dispatch. That refusal names who blocks, so the reader judges liveness at that line and never by re-running the command: a live holder is identified there, a holder that is gone prints no identity instead, and an unreadable record names its own damage. Every shape that is not a live holder carries the `--cutover` step that takes it over, and a live holder is refused whatever the flag says. The read commands (`board` · `base` · `schema` · `check`) and the previews take no lock and write no record, so the only thing they cost in the foreground is their own running time.
+- **Reason**: A filtered first read is what a step that never ran looks like when it wants to look decided — whatever lines survived will still answer something.
+- **Authority**: words:CDD_BLOCKED:
+
+### Dispatch boundary
+
+- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `commit-spec` · `NEXT-LOOP`
+- **Rule**: Carry every verification and build invocation to completion inside the turn that launched it — a dispatched child never ends its own turn to await a background task it started, and the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. That contract is booked by line, not by process: a round this flow dispatches lands one row on the ledger its line belongs to, and a row is read by its `end.cause`, never by an exit code, because a row exists only where occupancy returned `ran` — the killed attempt books no row, so a missing row is a kill and never a counter-example to booking.
+- **Reason**: A child that ends its turn to wait is terminated before the notification arrives, so the round dies half-finished while still looking successful.
+- **Authority**: words:status:
+
+### Round rhythm
+
+- **Applies to**: `commit-spec` · `NEXT-LOOP`
+- **Rule**: One review pass per dispatch; a fix round re-enters the review while the route is not done; every commit this flow owes lands before the review round it precedes, and ensure the working tree is clean before entering review (dirty → BLOCKED) — the orchestrator writes no tree during a dispatch.
+- **Reason**: A review reads a ref, not a working tree, so a round dispatched over uncommitted work judges bytes no commit carries, and the fix that follows lands on top of a document the review never saw.
+- **Authority**: words:status:
+
+### Approval gate
+
+- **Applies to**: `commit-spec` · `NEXT-LOOP`
+- **Rule**: On a slug's first dispatch, submit this flow's own document for that slug to the author and stop; dispatch only after an explicit approval, and a dispatch without one is a violation. Once per slug: a single approval authorizes the round the engine's next: line names — not every round, and not the document's finished state — and every hop after it is driven by that same line. The submitted line declares the document's authorship plainly: `this document was written by the orchestrator in this session`. That sentence leaves three things with the author, in this order: the approval is the author's, and the author is the only party in this flow who can give one; what it authorizes is that one round; and that round is nominated by the engine, so the author is pointed at the value the board prints rather than at a command retyped into this prose — a second spelling of "which round is next" is a second home for that fact. A self-check grants nothing: the author-side pass over the document writes it, carries no findings and reports no status, so it is never the source of a dispatch. Nor is an empty answer a licence — when the printed value names no round that can be dispatched, there is no round to authorize, and this gate asks the author to approve nothing.
+- **Reason**: The approval is the author's, so a gate that never stops asks for it again after it was given, and a round authorized by a general continue is a round nobody approved.
+- **Authority**: human-gate
+
+### Write authority
+
+- **Applies to**: `author-spec` · `NEXT-LOOP`
+- **Rule**: Creation stays the orchestrator's: the flow's own documents are written in this session, never handed wholesale to a subagent that holds only a brief. A dispatched implement or fix round writes code and the tests it writes in place, so a document's content face is read-only to it — a finding that needs a document edit does not land in that round: it leaves the round's findings with its `fix` cell reading `needs-document-edit`, and the orchestrator batches it onto that document's own line. The structure face — the skeleton the engine generated and the section set the document is built on — is never the round's: the engine snapshots it at dispatch and judges hard on a round-internal change.
+- **Reason**: An in-place edit moves a document's digest off the version the review recorded, so the engine answers `doc-drift` and hands the same face back — the round is judged twice against two different documents.
+- **Authority**: procedure:self
+
+### Failure face
+
+- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `commit-spec` · `NEXT-LOOP`
+- **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
+- **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
+- **Authority**: failure-modes:self
 
 ## Invariants
 

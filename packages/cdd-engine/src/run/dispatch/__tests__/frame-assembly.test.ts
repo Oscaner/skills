@@ -423,6 +423,51 @@ describe("the round-context zone", () => {
     }
   });
 
+  it("gives each band only the half of the commit clause that is true for it", () => {
+    const workBands = bandsOf().filter((band) => band.family === "work");
+    const reviewBands = bandsOf().filter((band) => band.family === "review");
+    expect(workBands).toHaveLength(WORK_MODES.length);
+    expect(reviewBands).toHaveLength(TARGET_TYPE_VALUES.length);
+    for (const band of workBands) {
+      const positional = positionalForBand(band);
+      expect(positional, `${band.family}:${band.key}`).toContain(
+        "Commit each round's change as one atomic conventional commit",
+      );
+      expect(positional, `${band.family}:${band.key}`).not.toContain(
+        "committing belongs to the orchestrator",
+      );
+    }
+    for (const band of reviewBands) {
+      const positional = positionalForBand(band);
+      expect(positional, `${band.family}:${band.key}`).toContain(
+        "A read-only round has nothing to commit",
+      );
+      expect(positional, `${band.family}:${band.key}`).not.toContain("Commit each round's change");
+    }
+  });
+
+  it("names exactly one of the two commit clauses on every declared band's shell", () => {
+    const references = ["{{> cl:atomic-commit}}", "{{> cl:read-only-round}}"];
+    for (const band of bandsOf()) {
+      const shell = shellOf(band).join("\n");
+      const count = references.reduce(
+        (sum, reference) => sum + shell.split(reference).length - 1,
+        0,
+      );
+      expect(count, `${band.family}:${band.key} names ${count} commit clauses`).toBe(1);
+    }
+  });
+
+  it("splits the commit clause without adding or dropping a byte", () => {
+    const before =
+      "Commit each round's change as one atomic conventional commit scoped to the round — no mixed or out-of-scope content, no AI-generation trailers. A read-only round has nothing to commit: its only writes are the prescribed `OUTPUT_*` artifacts, and committing belongs to the orchestrator.";
+    const work = TEMPLATE_PROMPT.clauses["cl:atomic-commit"] ?? "";
+    const readonly = TEMPLATE_PROMPT.clauses["cl:read-only-round"] ?? "";
+    expect(work.length).toBeGreaterThan(0);
+    expect(readonly.length).toBeGreaterThan(0);
+    expect(`${work} ${readonly}`).toBe(before);
+  });
+
   it("ships the freeze clause with no capability value and no block slot", () => {
     // The clause prints in all four shells, and the capability VALUE is the shell's own line:
     // a second spelling here would contradict a `may.amend = code` round, and a block slot

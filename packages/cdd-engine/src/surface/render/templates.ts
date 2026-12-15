@@ -351,7 +351,7 @@ const REVIEW_TAIL: readonly string[] = [
   "- {{> cl:no-infinite-loop}}",
   "- {{> cl:plan-freeze}}",
   "- {{> cl:own-document}}",
-  "- {{> cl:atomic-commit}}",
+  "- {{> cl:read-only-round}}",
   "- {{> cl:self-validate}}",
   "- {{> cl:no-secret-access}}",
   "- {{> cl:sync-completion}}",
@@ -416,7 +416,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 37;
+const PROMPT_VERSION = 38;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -549,7 +549,9 @@ export const CLAUSES: Readonly<Record<string, string>> = {
   "cl:own-document":
     "Write only your own documents: this round writes its own target document plus the files its own instruction names — an **implement** round writes the task files its wave brief names at `### Task N:`; a **fix** or **docs-fix** round writes the code files the findings view names (on a docs-fix round that is the judged document itself); a **review** round has no code write surface at all — its target document is read-only and its only writes are the prescribed `OUTPUT_*` artifacts, its `findings` carrier among them, never a document outside its own target — the `Read-only` sentence in this same prompt states the same rule from the carrier side. Every other document — the parent charter, a sibling spec, the plan — lies outside this round's write authority and lands through the orchestrator's backfill, never by the round's own hand. The division with `cl:plan-freeze`: that clause governs permission INSIDE the target document (may this document be changed at all), while this one governs the boundary of the document SET (which documents may be touched); when both are broken, the freeze clause is the one reported first.",
   "cl:atomic-commit":
-    "Commit each round's change as one atomic conventional commit scoped to the round — no mixed or out-of-scope content, no AI-generation trailers. A read-only round has nothing to commit: its only writes are the prescribed `OUTPUT_*` artifacts, and committing belongs to the orchestrator.",
+    "Commit each round's change as one atomic conventional commit scoped to the round — no mixed or out-of-scope content, no AI-generation trailers.",
+  "cl:read-only-round":
+    "A read-only round has nothing to commit: its only writes are the prescribed `OUTPUT_*` artifacts, and committing belongs to the orchestrator.",
   "cl:self-validate":
     "Self-validate before returning: run the validation/checks your change requires and record the evidence (command + exit code + result) in the report.",
   "cl:no-secret-access":

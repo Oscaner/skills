@@ -25,7 +25,8 @@
 // producers are this step's reads, and the token judgment they share lives in
 // `ReferenceTable`, which owns the one invariant they need (one document, one judgment).
 //
-// Module-level exports are types, the constants the material sections are named by, and the
+// Module-level exports are types, the constants the material sections are named by, the ONE
+// frame-free derivation this segment hands its producers (and its one attachment point), and the
 // classes — zero behaviour-carrying bare functions.
 
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
@@ -87,6 +88,62 @@ const REACH_LINE_LIMIT = 12;
 /** The finding count one `hot:` section must reach before it prints. The gate counts FINDINGS,
  *  never rounds: one round landing three findings on a section is the stronger signal. */
 const HOT_THRESHOLD = 3;
+
+/**
+ * THE frozen-set derivation — frame-free and pure: the target type, the judged document's own
+ * bytes and the ledger's wave rows in, the document's task ids whose task set a wave has
+ * CLOSED out. Every producer of a `next:` value and the dispatch face itself call THIS
+ * function, so the set the gate declares and the set the instruction carries cannot be two
+ * readings.
+ *
+ * Two DIFFERENT facts answer two different questions, and neither may read the other: whether
+ * a wave closed is the historical snapshot's own shape (`WaveLine#planTasks` is null while the
+ * wave is open and non-null once it closed, written once by `Ledger#closeWave`), while WHICH
+ * blocks that closure froze is the wave row's own task ids (`WaveLine#taskIds`, off the line
+ * word). The snapshot's CONTENT is the plan's whole task set at closure time, never the blocks
+ * the closure covered — reading it would freeze every block the plan already declared,
+ * including waves never dispatched. The current closure state (`LinePhase#waveClosedAt`) is a
+ * third reading and deliberately unused: a recomputed wave layer would flip a block back to
+ * unfrozen and launder the very edit the freeze refuses.
+ *
+ * The TARGET TYPE is the gate, and the empty answer is a fact about the target rather than
+ * about the document: only a `plan` target derives a set, so a `phase-spec` / `single-spec` /
+ * `charter` target — even one whose `plan:` names a plan full of task blocks — answers the
+ * empty set, as does a `wave` / `branch` target. No read face is opened here either: the
+ * caller hands the text it already holds, so the derivation opens no file, reads no clock and
+ * touches no ledger of its own.
+ */
+export const frozenSetOf = (
+  type: TargetType,
+  text: string | null,
+  waves: readonly WaveLine[],
+): readonly number[] => {
+  if (type !== "plan" || text === null) return [];
+  const closed = new Set<number>();
+  for (const line of waves) {
+    if (line.planTasks === null) continue;
+    for (const id of line.taskIds) closed.add(id);
+  }
+  if (closed.size === 0) return [];
+  return TaskBlocks.parse(text)
+    .blocks()
+    .map((block) => block.id)
+    .filter((id) => closed.has(id))
+    .sort((left, right) => left - right);
+};
+
+/**
+ * The hop CARRYING the frozen-block set its own dispatch derived — the ONE attachment point, so
+ * the capsule, both refusals and the board's `next:` row hand out the same cell off the same
+ * derivation. The VALUE's shape is declared beside its other cells (`next.ts#NextHop`); this is
+ * where a producer fills it, so the value's file carries no assembly and the set enters through
+ * the producers that read the tree.
+ *
+ * An EMPTY set stays ABSENT: a face with nothing frozen hands out the hop it always handed out,
+ * which is the value-side twin of "an empty set prints nothing".
+ */
+export const frozenHopOf = (hop: NextHop, blocks: readonly number[]): NextHop =>
+  blocks.length === 0 ? hop : { ...hop, frozen: blocks };
 
 /** One round-context declaration's exigibility arm, as the prompt band declares it. */
 export interface ExigibleArmRead {
@@ -156,6 +213,10 @@ export interface StationWording {
     readonly emptyFound: string;
     readonly repair: readonly string[];
   };
+  /** The capability sentence's frozen-block clause, composed by the words plane — ` except
+   *  blocks {3, 7}`, and the empty string when nothing is frozen. This segment carries the
+   *  result; it spells neither the clause nor the block list. */
+  planFreezeClause(blocks: readonly number[]): string;
   identityWords(round: RoundIdentity): string;
 }
 
@@ -478,12 +539,14 @@ export class AdvanceReads implements LifecycleReads {
   preflight(frame: FrameFacts, holding: InFlightState): PreFlightContext {
     this.#frame = frame;
     const artifact = this.#artifactOf(frame);
-    const frozen = this.#frozenOf(frame);
-    const values = this.#valuesOf(frame, this.#briefName(frame), artifact, frozen);
     // ONE read of the hop, handed to both cells that report it: the pair of words the
     // boundary compares and the hop a `route` refusal prints. A second `hopOf` here is how
     // the enforced step and the printed one start disagreeing.
     const hop = this.hopOf(frame);
+    // The frozen set is read OFF that hop: the value the instruction carries and the cell the
+    // gate declares are one derivation, never two.
+    const frozen = hop.frozen ?? [];
+    const values = this.#valuesOf(frame, this.#briefName(frame), artifact, frozen);
     return {
       type: frame.type,
       slug: frame.slug,
@@ -529,7 +592,12 @@ export class AdvanceReads implements LifecycleReads {
     const host = this.#o.host();
     if (!isHostId(host)) return { kind: "no-host" };
     const artifact = this.#artifactOf(frame);
-    const values = this.#valuesOf(frame, briefPath, artifact, this.#frozenOf(frame));
+    const values = this.#valuesOf(
+      frame,
+      briefPath,
+      artifact,
+      frozenSetOf(frame.type, this.docText(frame), this.#o.ledger.waveLines()),
+    );
     const identity = this.#identityOf(frame);
     const stem = ArtifactIdentity.nameOf(identity, "log").slice(0, -RoundLogLayout.SUFFIX.length);
     const log = this.#workspaceOf(frame).roundLogOf(stem);
@@ -997,9 +1065,14 @@ export class AdvanceReads implements LifecycleReads {
     return head;
   }
 
-  /** The line's ONE next hop — the very object the board's `next:` row renders. */
+  /** The line's ONE next hop — the very object the board's `next:` row renders, carrying the
+   *  frozen-block set this frame derives. The capsule and both refusals read their hop here, so
+   *  the set travels with every value they print; an empty set travels as no cell at all. */
   hopOf(frame: FrameFacts): NextHop {
-    return this.#o.pipeline.hopOf(frame.pipeline);
+    return frozenHopOf(
+      this.#o.pipeline.hopOf(frame.pipeline),
+      frozenSetOf(frame.type, this.docText(frame), this.#o.ledger.waveLines()),
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -1014,7 +1087,13 @@ export class AdvanceReads implements LifecycleReads {
     artifact: ArtifactSnapshot,
     frozen: readonly number[],
   ): Readonly<Record<string, string>> {
-    const scene = this.#sceneOf(frame, briefPath, frozen);
+    const scene = this.#sceneOf(
+      frame,
+      briefPath,
+      // The clause is the words plane's bytes (the sentence is consumer-visible), so the set is
+      // composed there and the scene carries the finished clause rather than the ids.
+      this.#o.wording.planFreezeClause(frozen),
+    );
     return DispatchValues.compose(
       {
         // The VERB is the command's, never the line's derived phase: a fix request on a line
@@ -1401,7 +1480,7 @@ export class AdvanceReads implements LifecycleReads {
   #sceneOf(
     frame: FrameFacts,
     briefPath: string,
-    frozen: readonly number[],
+    frozenClause: string,
   ): Parameters<typeof DispatchValues.compose>[1] {
     const identity = this.#identityOf(frame);
     const evidence = ArtifactIdentity.nameOf(identity, "evidence");
@@ -1421,38 +1500,8 @@ export class AdvanceReads implements LifecycleReads {
       evidencePath: TargetFaces.isDocShape(frame.type) ? "" : this.#o.workspace.relOf(evidence),
       handoffPath: this.#o.workspace.relOf(ArtifactIdentity.nameOf(identity, "final")),
       handoffSchema: this.#handoffSchemaOf(frame),
-      frozenBlocks: frozen,
+      frozenClause,
     };
-  }
-
-  /** The target document's frozen task blocks — its task ids whose task set a wave has CLOSED.
-   *  Two DIFFERENT facts answer two different questions, and neither may read the other:
-   *  whether a wave closed is the historical snapshot's own shape (`WaveLine#planTasks` is
-   *  null while the wave is open and non-null once it closed, written once by
-   *  `Ledger#closeWave`), while WHICH blocks that closure froze is the wave row's own task ids
-   *  (`WaveLine#taskIds`, off the line word). The snapshot's CONTENT is the plan's whole task
-   *  set at closure time, never the blocks the closure covered — reading it would freeze every
-   *  block the plan already declared, including waves never dispatched. The current closure
-   *  state (`LinePhase#waveClosedAt`) is a third reading and deliberately unused: a recomputed
-   *  wave layer would flip a block back to unfrozen and launder the very edit the freeze
-   *  refuses. Derived ONCE here — the gate DECLARES the set and the round's output check reads
-   *  it back off that declaration, so the two faces cannot disagree about which blocks are
-   *  protected. */
-  #frozenOf(frame: FrameFacts): readonly number[] {
-    if (!TargetFaces.isDocShape(frame.type) || frame.doc === null) return [];
-    const text = this.#readRel(frame.doc);
-    if (text === null) return [];
-    const closed = new Set<number>();
-    for (const line of this.#o.ledger.waveLines()) {
-      if (line.planTasks === null) continue;
-      for (const id of line.taskIds) closed.add(id);
-    }
-    if (closed.size === 0) return [];
-    return TaskBlocks.parse(text)
-      .blocks()
-      .map((block) => block.id)
-      .filter((id) => closed.has(id))
-      .sort((left, right) => left - right);
   }
 
   /** The `## Handoff schema` section of this dispatch's prompt — the plane's writable subset

@@ -47,6 +47,7 @@ import type { InFlightState, TargetFact } from "../run/dispatch/inflight.ts";
 import {
   type CheckedRow,
   type InFlightReading,
+  PLAN_FREEZE_ROW,
   PRE_FLIGHT_GATE_NAMES,
   type PreFlightGateName,
   type PreFlightVerdict,
@@ -1049,7 +1050,7 @@ const OWN_FACE_ROWS: readonly PreFlightGateName[] = ["graph", "plan-ledger"];
  *  may not touch) and refuse nothing at the door: their judgment is the round's own output
  *  check, under the existing `contract-violation` word. Excluded from the channel so the
  *  shipped roster's sentence — every row in it carries the anchor — stays true. */
-const DECLARE_ONLY_ROWS: readonly PreFlightGateName[] = ["plan-freeze"];
+const DECLARE_ONLY_ROWS: readonly PreFlightGateName[] = [PLAN_FREEZE_ROW];
 
 /** The pre-flight rows that own the `CDD_BLOCKED` channel — the gate's closed row set minus
  *  the two own-face rows and the declare-only family, derived here at module load so a

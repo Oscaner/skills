@@ -55,6 +55,7 @@ import { HOST_IDS } from "../../../env/process/host.ts";
 import { Lock } from "../../../env/process/lock.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { Words } from "../../../surface/words/words.ts";
 import { NEXT_HOP_REASON, type NextHop } from "../../advance/next.ts";
 import { PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
@@ -1140,7 +1141,7 @@ describe("the value assembly — one composition, one basis", () => {
     evidencePath: ".kairos/cdd/p9/tasks-1,2-implement-1-test-evidence.json",
     handoffPath: ".kairos/cdd/p9/tasks-1,2-implement-1.c1.json",
     handoffSchema: "{}",
-    frozenBlocks: [],
+    frozenClause: "",
   });
 
   it("collapses every path cell onto the repository basis exactly once", () => {
@@ -1319,18 +1320,22 @@ describe("the value assembly — one composition, one basis", () => {
       attempt: 1,
     };
     // A frozen set prints the narrowing clause; an empty one leaves the sentence untouched, so
-    // the slot's absence is the declared form rather than a stray `{}` or a doubled space.
+    // the slot's absence is the declared form rather than a stray `{}` or a doubled space. The
+    // clause itself is the WORDS plane's bytes — the fixture fills the scene's one cell from the
+    // table, so this arm judges the composition and the record's passthrough together: a clause
+    // spelled a second time down here would print a doubled gap or lose its braces.
+    const words = new Words({ clock: new Clock(() => FIXED_NOW) });
     const frozen = DispatchValues.compose(
       identity,
-      { ...scene(), frozenBlocks: [3, 7] },
+      { ...scene(), frozenClause: words.planFreezeClause([3, 7]) },
       { kind: "read", reviewsPath: null, read: { kind: "absent" } },
     );
     expect(frozen.FROZEN_BLOCKS).toBe(" except blocks {3, 7}");
-    const open = DispatchValues.compose(identity, scene(), {
-      kind: "read",
-      reviewsPath: null,
-      read: { kind: "absent" },
-    });
+    const open = DispatchValues.compose(
+      identity,
+      { ...scene(), frozenClause: words.planFreezeClause([]) },
+      { kind: "read", reviewsPath: null, read: { kind: "absent" } },
+    );
     expect(open.FROZEN_BLOCKS).toBe("");
   });
 

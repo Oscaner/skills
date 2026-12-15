@@ -34,7 +34,11 @@ import type { NextHop, PipelineEntry } from "../../../run/advance/next.ts";
 import { NEXT_HOP_REASON, SOFT_CAP_SUGGESTION } from "../../../run/advance/next.ts";
 import type { WaveVerdict } from "../../../run/advance/wave.ts";
 import type { InFlightRecord } from "../../../run/dispatch/inflight.ts";
-import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.ts";
+import {
+  type CheckedRow,
+  PLAN_FREEZE_ROW,
+  type PreFlightVerdict,
+} from "../../../run/gate/preflight.ts";
 import type { RefusalFacts, RefusalState } from "../../../run/gate/refusal.ts";
 import type {
   ArtifactObservation,
@@ -985,11 +989,11 @@ describe("the route face — one assembly point", () => {
     // The declaration narrows to a block list; the braces and the join belong to the words
     // layer, so route.ts composes the row label alone.
     const checked: readonly CheckedRow[] = [
-      { row: "plan-freeze", reading: { kind: "plan-freeze", blocks: [3, 7] } },
+      { row: PLAN_FREEZE_ROW, reading: { kind: "plan-freeze", blocks: [3, 7] } },
     ];
     expect(route.checkedBlock(checked)).toEqual(["checked:", "  plan-freeze: {3, 7}"]);
     // No frozen block: the row's name alone, zero braces.
-    const empty: readonly CheckedRow[] = [{ row: "plan-freeze", reading: { kind: "ran" } }];
+    const empty: readonly CheckedRow[] = [{ row: PLAN_FREEZE_ROW, reading: { kind: "ran" } }];
     expect(route.checkedBlock(empty)).toEqual(["checked:", "  plan-freeze"]);
   });
 

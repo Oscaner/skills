@@ -1,6 +1,6 @@
 # single-spec branch
 
-**This branch serves the target type `single-spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It is the `phase-spec` branch with one node removed, and it writes that one difference and nothing beside it: the criteria prose, the lens questions and the per-node Do and Exit all live in `phase-spec.md`, and a second copy of any of them here would be the copy that drifts — outside the type criteria this file owns, the calibration block arrives with the procedure's entry.
+**This branch serves the target type `single-spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It is the `phase-spec` branch with one node removed, and it writes that one difference and nothing beside it: the criteria prose, the lens questions and the per-node Do and Exit all live in `phase-spec.md`, and a second copy of any of them here would be the copy that drifts — outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline.
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes a mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a document that passed.
 

@@ -58,6 +58,7 @@ import { type AdvanceOutcome, Lifecycle, type LifecycleReads } from "./advance/l
 import type { LinePhase, LineState } from "./advance/line-phase.ts";
 import type { NextHop } from "./advance/next.ts";
 import type { Pipeline } from "./advance/pipeline.ts";
+import { frozenHopOf, frozenSetOf } from "./advance/reads.ts";
 import { TargetFaces, type TargetType } from "./advance/target-faces.ts";
 import type { WaveBoard, WaveVerdict } from "./advance/wave.ts";
 import type { Child } from "./dispatch/child.ts";
@@ -1412,11 +1413,22 @@ export class Run {
   }
 
   /** The board's rows: the occupancy, the ONE next hop, every document line, every wave line
-   *  and the branch line — each cell a fact, none a judgment. */
-  #rowsOf(scene: FrameScene, holding: InFlightState): readonly BoardRow[] {
+   *  and the branch line — each cell a fact, none a judgment. The hop is a PRODUCER of the
+   *  `next:` value, so it carries the frozen-block set this board's own read face derives: the
+   *  target type and the judged document's path are the scene's, the document's bytes are the
+   *  step reads' own (`LifecycleReads#docText` — no second read face), and the wave rows are
+   *  the ledger's. A board whose target is not a plan derives the empty set and carries no
+   *  cell at all. */
+  #rowsOf(scene: FrameFacts, holding: InFlightState): readonly BoardRow[] {
     const rows: BoardRow[] = [
       { kind: "in-flight", state: holding },
-      { kind: "next", hop: this.#pipeline.hopOf(scene.pipeline) },
+      {
+        kind: "next",
+        hop: frozenHopOf(
+          this.#pipeline.hopOf(scene.pipeline),
+          frozenSetOf(scene.type, this.#stepReads.docText(scene), this.#ledger.waveLines()),
+        ),
+      },
     ];
     for (const line of Run.#docLinesOf(scene)) {
       // A CHARTER's row is recorded in the program's workspace, not this node's: the seat

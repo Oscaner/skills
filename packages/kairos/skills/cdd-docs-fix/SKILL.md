@@ -1,14 +1,10 @@
 ---
 name: cdd-docs-fix
-description: Repairs one CDD document from the findings a dispatched round carried and the rulings that came with them. Verifies each finding before editing, applies it to the judged document as the class it names rather than the instance it cites, sweeps every place that pointed at what changed, and records one disposition per finding. One-pass procedure, no self-loop — the document face's repair program, and the one home both a round with a document write surface and the orchestrator's hand read.
+description: Repairs one CDD document from the findings a dispatched round carried and the rulings that came with them. Verifies each finding before editing, applies it to the judged document as the class it names rather than the instance it cites, sweeps every place that pointed at what changed, and records one disposition per finding. One-pass procedure, no self-loop — the document face's repair program, and the one home both a round with a document write surface and the orchestrator's hand read, the latter pasting the `needs-document-edit` lines itself once the round's capability leaves that face read-only.
 user-invocable: false
 ---
 
 # Kairos CDD-Docs-Fix
-
-The document face's repair procedure — one pass from a round's findings to their dispositions. It is the program the round that repairs a document reads, and the same program the orchestrator's hand reads when a round's capability leaves the document face read-only and the `needs-document-edit` lines are pasted by the orchestrator instead of a dispatched child: one home, two pointers.
-
-**The division with the dispatch band.** The band renders the round's instruction and the written shape its lines must keep — a line's written shape, a table's cells, a `|` that must be escaped, the carrier's own fields — while the verdict on those bytes belongs to the check clause the band carries, never to the band itself. What this procedure carries is what the round thinks with while it edits: closing a finding's whole class, sweeping the places that pointed at what changed, and leaving one disposition per finding. The two faces never restate each other.
 
 ## Flow Digraph
 
@@ -54,6 +50,15 @@ flowchart TD
 - **Read**: the round's findings; the edits this pass landed
 - **Exit**: one disposition per finding → the `findings disposed` terminal
 - **Fail**: a finding leaves the round with no disposition → BLOCKED (the finding named)
+
+## Disciplines
+
+### The division with the dispatch band
+
+- **Applies to**: `read-findings` · `apply` · `sweep` · `dispositions`
+- **Rule**: Let the dispatch band own its round's instruction and the written shape its lines must keep, and the check clause it carries own the verdict on those bytes — what this procedure carries is what the round thinks with while it edits, closing a finding's whole class, sweeping every referrer of what changed, and leaving one disposition per finding. The two faces never restate each other.
+- **Reason**: A procedure that restates the band makes the round answer two instructions, and once one of them is edited the other is the one the reader still follows.
+- **Authority**: procedure:self
 
 ## Invariants
 

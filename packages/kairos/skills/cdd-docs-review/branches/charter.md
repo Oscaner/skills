@@ -4,7 +4,7 @@
 
 **A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a charter that passed.
 
-The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the calibration: outside the type criteria this file owns, the calibration block arrives with the procedure's entry, and a copy here would be the second home. For this type the person acting on this document is the program owner who registers phases in the inventory and draws the fence: what they would build wrong is a registered phase whose scope descends into implementation detail, a dependency edge that collides in the schedule, or a non-goal that filters nothing. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with the nodes of either spec branch or of a plan branch.
+The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here. Neither is the calibration: outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline, and a copy here would be the second home. For this type the person acting on this document is the program owner who registers phases in the inventory and draws the fence: what they would build wrong is a registered phase whose scope descends into implementation detail, a dependency edge that collides in the schedule, or a non-goal that filters nothing. A charter's phases are not waves, its records are not plans, and its five nodes therefore share no order with the nodes of either spec branch or of a plan branch.
 
 ## Lens vocabulary
 
@@ -116,7 +116,7 @@ A charter differs from a spec and a plan here rather than being exempt from them
 
 ### Closed waves are history — transposed to closed phases
 
-A closed wave is history: what it delivered is settled, and the difference between what the plan carried and what was built is recorded in the phase record, appended and never rewritten. A charter has phases rather than waves, so the rule reaches this branch in its transposed form: a finding on a phase row the tree shows closed is answered by aligning the cell with what was delivered, never by re-opening that phase's scope, and a finding that would rewrite the split the phase registered is not raised. Binds to: `inventory`, `boundary`.
+A charter has phases rather than waves, so the rule reaches this branch in its transposed form, and this transposition is this branch's own: a finding on a phase row the tree shows closed is answered by aligning the cell with what was delivered, never by re-opening that phase's scope, and a finding that would rewrite the split the phase registered is not raised. Where a difference between what a plan carried and what was built is recorded belongs to the plan face's `Frozen block` discipline, not to a second statement here. Binds to: `inventory`, `boundary`.
 
 ### Verification evidence — not applicable to this type
 

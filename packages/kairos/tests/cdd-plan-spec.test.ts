@@ -15,13 +15,15 @@
 //     plan record" (orchestrating skills speak the record, never the ledger file
 //     name).
 //
-// ② The frozen-block discipline (P30 §2.7, re-anchored on the two dispositions): the
-// `NEXT-LOOP` hop — the skill's only fix-dispatch node — carries the duty that a finding on
-// an already-frozen task block is answered by one of exactly two dispositions (a difference
-// section appended to the phase record, or the work carried as a new task), never by editing
-// the block. The pin slices the node segment: the `author-plan` node's freeze point states the
-// same two dispositions for the plan's own authoring discipline, so a whole-file substring
-// would let that bullet satisfy the fix hop's pin.
+// ② The frozen-block discipline (P30 §2.7, re-anchored on the two dispositions, and again on
+// the family discipline that now owns them): a finding on an already-frozen task block is
+// answered by one of exactly two dispositions (a difference section appended to the phase
+// record, or the work carried as a new task), never by editing the block. The duty used to ride
+// the `NEXT-LOOP` node's own prose and is now stated once, in `### Frozen block`; the pin follows
+// the duty onto that block, and reads its SCOPE — `Applies to` naming `NEXT-LOOP`, the skill's
+// only fix-dispatch node — so a discipline that described the block but narrowed itself away
+// from the fix hop cannot pass. The pointer half is pinned too: the node names the discipline it
+// answers to, which is what keeps one rule from drifting back into two statements.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -51,12 +53,36 @@ const nodeText = (text: string, name: string): string => {
   return text.slice(start, end);
 };
 
+/** One `### ` block of `## Disciplines` — from its own heading to the next `### ` or `## `
+ *  heading, or to the end of the file. The frozen-block duty lives in a discipline now, so the
+ *  pin slices THAT block: a whole-file substring would let any node's prose satisfy it. */
+const disciplineBlock = (text: string, title: string): string => {
+  const start = text.indexOf(`### ${title}`);
+  if (start === -1) return "";
+  const bounds = ["\n### ", "\n## "]
+    .map((marker) => text.indexOf(marker, start + 1))
+    .filter((index) => index !== -1);
+  const end = bounds.length === 0 ? text.length : Math.min(...bounds);
+  return text.slice(start, end);
+};
+
 /** The frozen-block discipline's two dispositions (spec §5.2) — a difference section in the
  *  phase record, or the work carried as a new task. The third disposition, rewriting the
  *  block to match what was built, is the one the spec excludes. */
 const FROZEN_BLOCK_DISPOSITIONS = [
   "append a difference section to the phase record",
   "carry the work as a new task",
+] as const;
+
+/** The no-charter reader's landing point. The discipline names two routes by program shape,
+ *  and only one of them has a checked relation behind it: a charter program's `Record` cell
+ *  names a file that must exist, while a program with no charter has nothing but these bytes.
+ *  So the route is pinned with the place it arrives at — a path, and the header obligation that
+ *  makes the record the reader's pointer target — because a route with no address is a rule its
+ *  reader cannot execute. */
+const FROZEN_NO_CHARTER_ROUTE = [
+  "docs/kairos/records/<slug>.md",
+  "the only sources it is read against",
 ] as const;
 
 /** The retired framing — amending the document to the delivered split, and the fix-dispatch
@@ -95,18 +121,34 @@ test("author-plan node mandates the plan-header `slug:` identity key convention"
   );
 });
 
-test("the NEXT-LOOP node carries the frozen-block discipline — two dispositions and no third", () => {
+test("the frozen-block discipline owns the two dispositions and applies to the fix hop", () => {
   const skill = readFileSync(SKILL, "utf8");
-  const node = nodeText(skill, "NEXT-LOOP");
-  expect(node.length, "NEXT-LOOP node missing").toBeGreaterThan(0);
-  for (const disposition of FROZEN_BLOCK_DISPOSITIONS) expect(node).toContain(disposition);
-  // The duty rides the FIX HOP's own sentence: it names the finding it disposes of, a shape
-  // the `author-plan` freeze point does not take, so the node slice is what keeps it honest.
-  expect(node, "the fix hop does not name the finding its dispositions answer").toContain(
-    "a finding that lands on the content face of an already-frozen task block",
+  const block = disciplineBlock(skill, "Frozen block");
+  expect(block.length, "the `### Frozen block` discipline is missing").toBeGreaterThan(0);
+  // The SCOPE is the half the node slice used to carry: the duty belongs to the fix-dispatch
+  // hop, so a discipline that mentioned the block but left `NEXT-LOOP` out of `Applies to`
+  // would leave that hop unowned, and the plan's authoring node names it too.
+  expect(block, "the discipline does not apply to the fix hop").toContain("`NEXT-LOOP`");
+  expect(block, "the discipline does not apply to the plan's authoring node").toContain(
+    "`author-plan`",
   );
-  expect(node, "the fix hop still disposes of a finding as an edit to the block").not.toContain(
+  for (const disposition of FROZEN_BLOCK_DISPOSITIONS) expect(block).toContain(disposition);
+  // The duty names the finding it disposes of, which is what keeps the enumeration anchored:
+  // a block that listed two dispositions without saying which finding they answer describes a
+  // rule nobody can apply.
+  expect(block, "the discipline does not name the finding its dispositions answer").toContain(
+    "A finding that lands on a frozen block",
+  );
+  expect(block, "the discipline still disposes of a finding as an edit to the block").not.toContain(
     "amend the document",
+  );
+  for (const route of FROZEN_NO_CHARTER_ROUTE) {
+    expect(block, `the no-charter route names no landing point: ${route}`).toContain(route);
+  }
+  // One home: the node that used to restate the duty points at it instead.
+  const node = nodeText(skill, "NEXT-LOOP");
+  expect(node, "the fix hop lost its pointer to the frozen-block discipline").toContain(
+    "`Frozen block`",
   );
   for (const retired of RETIRED_FRAMING) {
     expect(skill, `the retired framing survived: ${retired}`).not.toContain(retired);

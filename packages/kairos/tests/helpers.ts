@@ -63,3 +63,46 @@ export const harnessFreePath = ({
     })
     .join(path.delimiter);
 };
+
+// ---------------------------------------------------------------------------
+// shipped-markdown reading — ONE slicer for one rule
+// ---------------------------------------------------------------------------
+
+/** One `### ` subsection's body: its heading excluded, the window ending at the first of the
+ *  next `### ` title and the next `## ` heading, so a clause read here belongs to the
+ *  subsection it sits in and never to a neighbour or to the section that follows it. `head` is
+ *  the title's own bytes, with or without the leading `### ` (`### Dispatch round` ·
+ *  `Write boundary`); the trailing newline is the slice's, never the caller's. `""` when the
+ *  title is absent, so a renamed heading reddens the arm that reads it instead of throwing.
+ *
+ *  ONE implementation for ONE rule: the three readers this replaces sliced the same window
+ *  their own way — two byte-identical, one also ending at `## ` — so a change to the rule
+ *  (a CRLF fixture, a heading that keeps reading past its section) landed in one copy and left
+ *  the others reading a different window while every arm stayed green. */
+export const subsectionBodyOf = (text: string, head: string): string => {
+  const title = head.startsWith("### ") ? head : `### ${head}`;
+  const start = text.startsWith(`${title}\n`) ? 0 : text.indexOf(`\n${title}\n`);
+  if (start === -1) return "";
+  const rest = text.slice(start + (start === 0 ? 0 : 1) + title.length + 1);
+  const next = rest.search(/\n### |\n## /);
+  return next === -1 ? rest : rest.slice(0, next);
+};
+
+/** One `## ` section's body: its heading line excluded, the window ending at the next `## `
+ *  heading or at the file's end, whichever comes first. `head` is the heading's own bytes, with
+ *  or without the leading `## ` (`Invariants` · `## Disciplines`); `""` when the heading is
+ *  absent, so a renamed section reddens the arm that reads it instead of letting that arm match
+ *  rows in a neighbour.
+ *
+ *  The section-level sibling of `subsectionBodyOf` above, and one implementation for one rule
+ *  for the same reason: the three readers this replaces spelled the same `\n## <heading>\n`
+ *  marker, the same slice past it and the same `\n## ` right bound in three places, two of them
+ *  reading the same shipped file (`cdd-docs-review/SKILL.md`) through different windows. */
+export const sectionBodyOf = (text: string, head: string): string => {
+  const heading = head.startsWith("## ") ? head : `## ${head}`;
+  const start = text.startsWith(`${heading}\n`) ? 0 : text.indexOf(`\n${heading}\n`);
+  if (start === -1) return "";
+  const rest = text.slice(start + (start === 0 ? 0 : 1) + heading.length + 1);
+  const next = rest.indexOf("\n## ");
+  return next === -1 ? rest : rest.slice(0, next);
+};

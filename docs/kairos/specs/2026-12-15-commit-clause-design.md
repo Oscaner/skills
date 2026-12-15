@@ -29,7 +29,7 @@ issue 初稿把缺口写成「没有一份 shipped 技能告诉我要提交」�
 - **评审带**（`TARGET_TYPE_VALUES` 的全部六个成员：`phase-spec` · `charter` · `plan` · `single-spec` · `wave` · `branch` —— 四个文档评审面与两条代码评审带都是 read-only 轮，壳的尾部是 `REVIEW_TAIL`）读的那条只带 read-only 的陈述：「A read-only round has nothing to commit: its only writes are the prescribed `OUTPUT_*` artifacts, and committing belongs to the orchestrator.」
 - **两条合起来逐字节就是今天那一条**：新子句只由现有那一句切分而来，不新造一句、不改一个词 —— 拆分是一次 partition，不是一次改写。两条都声明在词层同一张表里（`packages/cdd-engine/src/surface/render/templates.ts#CLAUSES`，一个家）；哪个壳点名哪一条是壳表里的一行（声明，不是散文）。
 - **名字归计划**：子句 id 取什么、壳表怎么写、要不要把壳表抽成按带的表，是放置。子句 id 是内部名（渲染时不出现在提示里），不是新词。
-- **带集由声明面派生**：工作带的名字集读 `packages/cdd-engine/src/surface/render/templates.ts#WORK_MODES`（三个），评审带的名字集读 `packages/cdd-engine/src/docs/identity/types.ts#TARGET_TYPE_VALUES`（六个），不手抄第二个列表；两轴相乘共九条带（见 A3）。
+- **带集由声明面派生**：工作带的名字集读 `packages/cdd-engine/src/surface/render/templates.ts#WORK_MODES`（三个），评审带的名字集读 `packages/cdd-engine/src/docs/identity/types.ts#TARGET_TYPE_VALUES`（六个），不手抄第二个列表；两族合计九条带（见 A3）。
 
 **D2 · 技能面不动。** 不给 `cdd-docs-fix` 加句子、不加纪律；不动 `cdd-plan` / `cdd-spec-writer` 的 I2。两条理由都在树上：派发带拥有本轮指令是 `cdd-docs-fix` 自己的纪律（`The division with the dispatch band`，Authority `procedure:self`）；I2 的两行是对编排者为真的陈述，不是子轮的输入。
 
@@ -41,7 +41,7 @@ issue 初稿把缺口写成「没有一份 shipped 技能告诉我要提交」�
 
 - **A2 · 评审带只读 read-only 那一句** —— 同法、生产链、对 `TARGET_TYPE_VALUES` 派生的六个评审带各一条：渲染后的提示**含**「A read-only round has nothing to commit」，且**不含**「Commit each round's change」。
 
-- **A3 · 每个带恰好一条** —— 判据不手抄带清单：从声明面派生全部带（`WORK_MODES` × `TARGET_TYPE_VALUES`，3 工作带 × 6 评审带 = 9 条带），每个带的壳文本里两条子句引用**恰为一** —— 零条（漏了）或两条（两句同时出现）都红。判法与 `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 里 check 子句的 `CHECK_CARRYING` 那条臂同形。
+- **A3 · 每个带恰好一条** —— 判据不手抄带清单：从声明面派生全部带（`WORK_MODES` 与 `TARGET_TYPE_VALUES` 两族合并：3 工作带 + 6 评审带 = 9 条带），每个带的壳文本里两条子句引用**恰为一** —— 零条（漏了）或两条（两句同时出现）都红。判法与 `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 里 check 子句的 `CHECK_CARRYING` 那条臂同形。
 
 - **A4 · 不新造词** —— 两条子句的文本是今天那一条的切分：工作句 + 一个空格 + 评审句 = 拆分前 `cl:atomic-commit` 的字节。改写（少一个词、多一个词、换语气）红。
 
@@ -72,3 +72,4 @@ issue 初稿把缺口写成「没有一份 shipped 技能告诉我要提交」�
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-15 | 初稿：诊断收成「一句子句被两个带同时读」· D1 按带拆两条（合起来逐字节等于今天那一条）· D2/D3 不动技能面与判定面 · A1/A2 生产链按带读渲染字节 · A3 每带恰一 · A4 不新造词 · A5 封条重锚；五条驳回 | kang |
 | v0.2 | 2026-12-15 | 评审回填：评审带集改为 `TARGET_TYPE_VALUES` 六成员（含 `wave` · `branch`）· A2 正面臂钉子句独有字节「A read-only round has nothing to commit」· 驳回第三行理由改为「加限定词不删该句，A1 的『不含』臂会红」 | kang |
+| v0.3 | 2026-12-15 | 评审 2 回填：D1 与 A3 的带集派生改为并集表述（两族合计九条带，3 工作带 + 6 评审带 = 9 条带），不再写相乘 | kang |

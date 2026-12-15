@@ -2,14 +2,16 @@
 // The paths segment's pins: the basis resolves to the git top level or throws naming
 // the directory it read; the doc roots are derived from the one declared constant; and
 // the slug index answers a unique path, an `invalid` set for a doubled slug, or absence
-// — never a silently chosen first file.
+// — never a silently chosen first file. The record directory is declared beside the doc
+// roots and is not one of them: a record takes no digest and no gate, so no scan may
+// come to read it.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { DOC_ROOT_KEYS, DOC_ROOT_SEGMENTS, docRootsOf } from "../doc-roots.ts";
+import { DOC_ROOT_KEYS, DOC_ROOT_SEGMENTS, docRootsOf, RECORD_ROOT_SEGMENT } from "../doc-roots.ts";
 import { type RepoPath, RepoRoot } from "../root.ts";
 import { NodeDirectoryListing, SlugIndex } from "../slug-index.ts";
 
@@ -86,6 +88,17 @@ describe("the doc roots", () => {
     const inside = `${DOC_ROOT_SEGMENTS.plans}/p1.md` as RepoPath;
     expect(docs.contains(inside)).toBe(true);
     expect(docs.contains("docs/other/x.md" as RepoPath)).toBe(false);
+  });
+
+  it("exclude the record directory — a record is what no digest and no gate reaches", () => {
+    // The declaration that matters is the negative one: the record directory sits beside the
+    // roots so shipped prose can name where a difference goes, and outside them so a record
+    // never becomes a document the engine scans. Folding it into the root set would give a
+    // record a digest by accident, which is the one thing its shape cannot carry.
+    const repo = tempRepo("env-docs-records-");
+    const docs = docRootsOf(RepoRoot.of(repo));
+    expect(docs.contains(`${RECORD_ROOT_SEGMENT}/p9.md` as RepoPath)).toBe(false);
+    expect(Object.values<string>(DOC_ROOT_SEGMENTS)).not.toContain(RECORD_ROOT_SEGMENT);
   });
 });
 

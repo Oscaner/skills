@@ -116,7 +116,7 @@ A charter differs from a spec and a plan here rather than being exempt from them
 
 ### Closed waves are history — transposed to closed phases
 
-A closed wave is history: what it delivered is settled, and the difference between what the plan carried and what was built is recorded in the phase record, appended and never rewritten. A charter has phases rather than waves, so the rule reaches this branch in its transposed form: a finding on a phase row the tree shows closed is answered by aligning the cell with what was delivered, never by re-opening that phase's scope, and a finding that would rewrite the split the phase registered is not raised. Binds to: `inventory`, `boundary`.
+A charter has phases rather than waves, so the rule reaches this branch in its transposed form, and this transposition is this branch's own: a finding on a phase row the tree shows closed is answered by aligning the cell with what was delivered, never by re-opening that phase's scope, and a finding that would rewrite the split the phase registered is not raised. Where a difference between what a plan carried and what was built is recorded belongs to the plan face's `Frozen block` discipline, not to a second statement here. Binds to: `inventory`, `boundary`.
 
 ### Verification evidence — not applicable to this type
 

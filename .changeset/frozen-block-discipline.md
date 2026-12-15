@@ -14,3 +14,10 @@ tail yesterday is byte-identical today.
 The dispatch prompt's capability sentence keeps its ` except blocks {…}` narrowing, now composed
 by the same word table instead of inside the record's assembly — the prompt bytes, the record's
 slot name and the checked row are unchanged.
+
+The `cdd-plan` and `cdd-dev` skills carry the frozen-block rule as one discipline instead of inside
+the prose of the nodes that meet it, and it names the landing point of each reader: a charter
+program's phase `Record` cell, or — for a program with no charter, a single-spec one included —
+`docs/kairos/records/<slug>.md`, whose header names the spec and the plan as the only sources it
+is read against. The document review's branch files point at that discipline rather than restating
+it, so a difference goes to one stated home wherever a round meets it.

@@ -22,6 +22,14 @@ export const DOC_ROOT_SEGMENTS = {
 /** The three doc-root keys, in scan order. */
 export const DOC_ROOT_KEYS = ["charters", "specs", "plans"] as const;
 
+/** The record directory — the ONE path the methodology names OUTSIDE the document
+ *  world. A program's difference records live here, and what makes them records is
+ *  that they take no digest and no gate: no scan reads this directory, so it is
+ *  deliberately NOT a member of `DOC_ROOT_SEGMENTS`, and `DocRoots#contains` answers
+ *  false for it. Declared at this leaf so shipped prose naming where a difference
+ *  goes reads one value instead of spelling the segments. */
+export const RECORD_ROOT_SEGMENT = "docs/kairos/records";
+
 /** One doc-root key. */
 export type DocRootKey = (typeof DOC_ROOT_KEYS)[number];
 

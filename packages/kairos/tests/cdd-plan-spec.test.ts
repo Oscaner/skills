@@ -74,6 +74,17 @@ const FROZEN_BLOCK_DISPOSITIONS = [
   "carry the work as a new task",
 ] as const;
 
+/** The no-charter reader's landing point. The discipline names two routes by program shape,
+ *  and only one of them has a checked relation behind it: a charter program's `Record` cell
+ *  names a file that must exist, while a program with no charter has nothing but these bytes.
+ *  So the route is pinned with the place it arrives at — a path, and the header obligation that
+ *  makes the record the reader's pointer target — because a route with no address is a rule its
+ *  reader cannot execute. */
+const FROZEN_NO_CHARTER_ROUTE = [
+  "docs/kairos/records/<slug>.md",
+  "the only sources it is read against",
+] as const;
+
 /** The retired framing — amending the document to the delivered split, and the fix-dispatch
  *  ban that belonged to it. Pinned at zero over the whole file: a fix hop that kept either
  *  would state a second, contradictory disposition beside these two. */
@@ -131,6 +142,9 @@ test("the frozen-block discipline owns the two dispositions and applies to the f
   expect(block, "the discipline still disposes of a finding as an edit to the block").not.toContain(
     "amend the document",
   );
+  for (const route of FROZEN_NO_CHARTER_ROUTE) {
+    expect(block, `the no-charter route names no landing point: ${route}`).toContain(route);
+  }
   // One home: the node that used to restate the duty points at it instead.
   const node = nodeText(skill, "NEXT-LOOP");
   expect(node, "the fix hop lost its pointer to the frozen-block discipline").toContain(

@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.40.0
+
+### Minor Changes
+
+- [#683](https://github.com/Oscaner/skills/pull/683) [`1e36cda`](https://github.com/Oscaner/skills/commit/1e36cda0d7c3a5bf0579082e24fcfb5cb63a980e) Thanks [@Oscaner](https://github.com/Oscaner)! - Split the dispatched commit clause by band: the three work bands (`implement` · `fix` · `docs-fix`) now carry only the commit obligation, and the six review bands carry only the read-only statement. The prompt bytes change on every band, so `$version` moves to 38.
+
 ## 4.39.0
 
 ### Minor Changes

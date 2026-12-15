@@ -24,6 +24,7 @@ import {
   type SkillAnatomyContract,
   type SkillRosterRow,
 } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { PRE_FLIGHT_GATE_NAMES } from "../../cdd-engine/src/run/gate/preflight.ts";
 import { CLI_COMMANDS } from "../../cdd-engine/src/surface/commands/declare.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 import { EXPECTED } from "./helpers.ts";
@@ -370,6 +371,11 @@ const printedWordLabels = (
   for (const key of words.capsule.keys.success) labels.add(`${key}:`);
   for (const key of words.capsule.keys.failure) labels.add(`${key}:`);
   for (const label of rowPrintedLabels()) labels.add(label);
+  // The gate's own row names. A `checked:` row prints its name from the VALUE it carries, so
+  // the render slice holds no literal for `plan-freeze:` and a derivation over that slice alone
+  // would call a name the engine prints "never printed". The declaration face is the gate's row
+  // table, and reading it here keeps the class DERIVED — one home, no list beside it.
+  for (const row of PRE_FLIGHT_GATE_NAMES) labels.add(`${row}:`);
   for (const spec of commands) {
     if (spec.scope !== "dispatch") continue;
     for (const { key } of spec.keys) labels.add(`--${key}`);
@@ -408,6 +414,9 @@ class SkillAnatomyCheck {
 
     // The partition rows the family equation reads — derived here, filled per skill below.
     const rows: DisciplineRow[] = [];
+    // The same rows keyed by the skill that contributed them — the carrier arm's input, so its
+    // outer iteration is the declaration rather than this scan.
+    const rowsBySkill = new Map<string, DisciplineRow[]>();
 
     for (const name of SKILL_DIRS) {
       const skillPath = path.join(SKILLS_ROOT, name, "SKILL.md");
@@ -439,7 +448,9 @@ class SkillAnatomyCheck {
       for (const label of SkillAnatomyCheck.headingKindProblem(an.src, anatomy)) {
         this.#findings.push({ label, skill: name });
       }
-      rows.push(...SkillAnatomyCheck.#partitionRows(name, an.src, anatomy));
+      const ownRows = SkillAnatomyCheck.#partitionRows(name, an.src, anatomy);
+      rowsBySkill.set(name, ownRows);
+      rows.push(...ownRows);
 
       // The digraph section content — mermaid-only + zero trailing prose.
       if (an.digraph.mermaid === null) {
@@ -558,6 +569,11 @@ class SkillAnatomyCheck {
         }
       }
     }
+
+    // The carrier arm — it iterates the declaration, so it runs once over every skill rather
+    // than inside the per-skill traversal: a declared carrier naming no skill has no iteration
+    // of its own to be found in.
+    this.#findings.push(...SkillAnatomyCheck.carrierPresenceProblem(rowsBySkill, anatomy));
 
     // The cross-skill partition arm — the rows were derived inside the traversal above, so
     // this aggregation adds no second derivation and no judgment of its own.
@@ -801,6 +817,38 @@ class SkillAnatomyCheck {
         ({ title }) =>
           `arm (a): discipline title "${title}" carries no row in the discipline family table`,
       );
+  }
+
+  /** The CARRIER arm — `disciplineCarriers` declares which skills owe which family, and this
+   *  reads that declaration as the OUTER iteration rather than filtering the scanned skills
+   *  through it: every declared carrier must resolve to a skill that was scanned, and every
+   *  one that resolves must carry a discipline of that family. Iterating the declaration is
+   *  what makes a name that resolves to nothing visible — a typo, or a renamed carrier's
+   *  residue, is a red label instead of a pair no iteration visits. Two label shapes, one per
+   *  layer; the row's `skill` is the carrier the declaration named. A family whose carrier set
+   *  is empty is owed by nobody. */
+  static carrierPresenceProblem(
+    rowsBySkill: ReadonlyMap<string, readonly DisciplineRow[]>,
+    anatomy: SkillAnatomyContract,
+  ): AnatomyFinding[] {
+    const findings: AnatomyFinding[] = [];
+    for (const [family, carriers] of Object.entries(anatomy.disciplineCarriers)) {
+      for (const carrier of carriers) {
+        const ownRows = rowsBySkill.get(carrier);
+        if (ownRows === undefined) {
+          findings.push({
+            label: `carrier: ${carrier} is declared a carrier of family ${family} and names no skill`,
+            skill: carrier,
+          });
+        } else if (!ownRows.some((row) => row.family === family)) {
+          findings.push({
+            label: `carrier: ${carrier} is a declared carrier of family ${family} and carries none of it`,
+            skill: carrier,
+          });
+        }
+      }
+    }
+    return findings;
   }
 
   /** Arm (b) — the two-way `Applies to` judgment. Existence: every named value names a node of
@@ -1495,6 +1543,84 @@ test("arm (a): a title naming an inherited object member carries no row — the 
       `arm (a): discipline title "${title}" carries no row in the discipline family table`,
     ]);
   }
+});
+
+test("the carrier arm: the declaration is the iteration — a carrier carrying no discipline of the family is red, and so is a carrier naming no skill", () => {
+  const row = (skill: string, family: string): DisciplineRow => ({
+    skill,
+    family,
+    applies: "",
+    rule: "",
+    reason: "",
+    authority: "",
+  });
+  const carried = (families: Record<string, string>): Map<string, DisciplineRow[]> =>
+    new Map(Object.entries(families).map(([skill, family]) => [skill, [row(skill, family)]]));
+  const declared: Record<string, string> = Object.fromEntries(
+    Object.entries(SKILL_ANATOMY.disciplineCarriers).flatMap(([family, carriers]) =>
+      carriers.map((carrier) => [carrier, family] as const),
+    ),
+  );
+
+  // Every declared carrier, each carrying its family: green.
+  expect(SkillAnatomyCheck.carrierPresenceProblem(carried(declared), SKILL_ANATOMY)).toEqual([]);
+
+  // The same carriers with nothing of that family — the family they carry is a different one, so
+  // the declaration is the only fact that makes this red.
+  expect(
+    SkillAnatomyCheck.carrierPresenceProblem(
+      carried(Object.fromEntries(Object.keys(declared).map((carrier) => [carrier, "round-logs"]))),
+      SKILL_ANATOMY,
+    ),
+  ).toEqual([
+    {
+      label:
+        "carrier: cdd-plan is a declared carrier of family frozen-block and carries none of it",
+      skill: "cdd-plan",
+    },
+    {
+      label: "carrier: cdd-dev is a declared carrier of family frozen-block and carries none of it",
+      skill: "cdd-dev",
+    },
+  ]);
+
+  // No discipline at all: the same inner-layer finding, so an empty section cannot pass unseen.
+  const empty = new Map(carried(declared));
+  empty.set("cdd-plan", []);
+  expect(SkillAnatomyCheck.carrierPresenceProblem(empty, SKILL_ANATOMY)).toEqual([
+    {
+      label:
+        "carrier: cdd-plan is a declared carrier of family frozen-block and carries none of it",
+      skill: "cdd-plan",
+    },
+  ]);
+
+  // The OUTER layer: a declared carrier the scan never saw resolves to nothing, and the name
+  // itself is the finding — a typo or a rename's residue cannot be silently unvisited.
+  const missing = new Map(carried(declared));
+  missing.delete("cdd-dev");
+  expect(SkillAnatomyCheck.carrierPresenceProblem(missing, SKILL_ANATOMY)).toEqual([
+    {
+      label: "carrier: cdd-dev is declared a carrier of family frozen-block and names no skill",
+      skill: "cdd-dev",
+    },
+  ]);
+
+  // A skill the table names as no carrier is not judged by this arm at any point.
+  const named = new Set(Object.keys(declared));
+  const bystanders = carried(declared);
+  for (const skill of SKILL_DIRS.filter((name) => !named.has(name))) {
+    bystanders.set(skill, [row(skill, "round-logs")]);
+  }
+  expect(SkillAnatomyCheck.carrierPresenceProblem(bystanders, SKILL_ANATOMY)).toEqual([]);
+
+  // A family whose carrier set is empty is owed by nobody.
+  expect(
+    SkillAnatomyCheck.carrierPresenceProblem(new Map(), {
+      ...SKILL_ANATOMY,
+      disciplineCarriers: { "frozen-block": [] },
+    }),
+  ).toEqual([]);
 });
 
 test("arm (b) existence: an Applies to value naming no digraph node is red — a real node is green", () => {

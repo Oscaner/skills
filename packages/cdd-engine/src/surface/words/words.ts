@@ -222,6 +222,16 @@ export interface CheckedWords {
   readonly skipped: Readonly<Record<SkipReason, string>>;
   /** The `plan-ledger` gate row's plan-ahead info (`{count}` fill slot). */
   readonly planAhead: string;
+  /** The plan-freeze row's SECOND shape — the capability sentence's narrowing,
+   *  ` except blocks {3, 7}`. The clause's leading space is this row's own byte, because the
+   *  template's slot has to vanish WHOLE when nothing is frozen: an empty set prints nothing,
+   *  never a stray gap. `{blocks}` is `checkedPlanFreeze`'s braces-and-join, so the block list
+   *  keeps its one spelling. */
+  readonly planFreezeClause: string;
+  /** The row's THIRD shape — the parenthetical a `next:` value ends with,
+   *  `(plan-freeze: {3, 7})`. `{row}` is the gate's declared row NAME, handed in as a value by
+   *  the caller (this table never spells the name), and `{blocks}` is the same join. */
+  readonly planFreezeRow: string;
   /** The in-flight gate row's six state words. The fourth state (a stale holder whose
    *  target is gone) does NOT ride a row of its own: it renders through
    *  `inFlight.targetGone`, and a row here would be a second spelling of it. `carrierOnly`
@@ -696,6 +706,8 @@ export const WORDS = {
       "no-ledger-facts": "skipped (no ledger facts)",
     },
     planAhead: "plan-ledger: info (plan leads ledger by {count} tasks)",
+    planFreezeClause: " except blocks {blocks}",
+    planFreezeRow: "({row}: {blocks})",
     inFlight: {
       free: "free — no dispatch holds this tree",
       carrierOnly: "carrier-only — the lock carrier stands with no record behind it",
@@ -1060,6 +1072,25 @@ export class Words {
    *  this layer's, so a block list has ONE spelling and route.ts composes none of it. */
   checkedPlanFreeze(blocks: readonly number[]): string {
     return `{${blocks.join(", ")}}`;
+  }
+
+  /** The capability sentence's frozen-block clause — ` except blocks {3, 7}`, and the empty
+   *  string when nothing is frozen. This is the same row's SECOND shape, composed over
+   *  `checkedPlanFreeze` rather than re-spelling the list: the sentence is consumer-visible
+   *  bytes, so the words plane produces them whole and the dispatch segment carries the
+   *  result. */
+  planFreezeClause(blocks: readonly number[]): string {
+    if (blocks.length === 0) return "";
+    return WORDS.checked.planFreezeClause.replace("{blocks}", this.checkedPlanFreeze(blocks));
+  }
+
+  /** The frozen set's THIRD shape — the parenthetical a `next:` value ends with. The row NAME
+   *  arrives as a value, so a rename of that gate row moves its one declaration and no
+   *  renderer; the braces and the join stay `checkedPlanFreeze`'s. */
+  planFreezeRow(row: string, blocks: readonly number[]): string {
+    return WORDS.checked.planFreezeRow
+      .replace("{row}", row)
+      .replace("{blocks}", this.checkedPlanFreeze(blocks));
   }
 
   /** The whole check family. */

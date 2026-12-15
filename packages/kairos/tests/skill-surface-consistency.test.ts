@@ -14,7 +14,10 @@
 //      resolve, or a host-form drift, fails here).
 //   ⑮ SKILL path literal ↔ the declared segments — the `docs/kairos/…` and `.kairos/cdd`
 //      literals a SKILL names must match the engine's declared doc roots / workspace
-//      segment (a renamed root fails here, never silently drifting).
+//      segment (a renamed root fails here, never silently drifting). The record
+//      directory is declared beside the doc roots and is read here too: it is the one
+//      path the methodology names outside the document world, so a skill that says
+//      where a difference goes names it without a doc root being invented for it.
 //   ⑯ ruling landing sentence — the three orchestrators that dispatch a fix round each
 //      carry the landing instruction at their own invariant table tail, and the sentence
 //      is ONE sentence: the three land at the same engineered path, so three slightly
@@ -51,7 +54,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { DOC_ROOT_SEGMENTS } from "../../cdd-engine/src/env/paths/doc-roots.ts";
+import {
+  DOC_ROOT_SEGMENTS,
+  RECORD_ROOT_SEGMENT,
+} from "../../cdd-engine/src/env/paths/doc-roots.ts";
 import { REFS } from "../../cdd-engine/src/env/process/host.ts";
 import { WorkspaceRoot } from "../../cdd-engine/src/env/workspace/workspace.ts";
 import { CDD_BLOCKED_GATES } from "../../cdd-engine/src/surface/index.ts";
@@ -132,9 +138,16 @@ test("⑭ the `pi：/skill:bare` companion form matches the ref's declared pi sp
 });
 
 test("⑮ every SKILL doc-root / workspace literal matches the engine's declared segments", () => {
-  // The declared engine path facts: the doc roots + the workspace segment. Every
-  // `docs/kairos/...` or `.kairos/cdd` literal a SKILL names must name one of these.
-  const declared = [...Object.values(DOC_ROOT_SEGMENTS), WorkspaceRoot.DEFAULT_SEGMENT];
+  // The declared engine path facts: the doc roots + the workspace segment + the record
+  // directory. Every `docs/kairos/...` or `.kairos/cdd` literal a SKILL names must name one
+  // of these. The record directory is in the set because it is a path the methodology names
+  // and a skill must be able to name — a difference with no address is a route its reader
+  // cannot follow — while it stays out of `DOC_ROOT_SEGMENTS`, where a digest would reach it.
+  const declared = [
+    ...Object.values(DOC_ROOT_SEGMENTS),
+    WorkspaceRoot.DEFAULT_SEGMENT,
+    RECORD_ROOT_SEGMENT,
+  ];
   for (const file of skillFiles()) {
     const text = readFileSync(file, "utf8");
     // The doc-root namespace (the common parent — `docs/kairos`) + the workspace

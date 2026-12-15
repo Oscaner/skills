@@ -11,13 +11,13 @@
 // carrying a row the equation does not).
 
 import { describe, expect, it } from "vitest";
-import { PRE_FLIGHT_GATE_NAMES } from "../../run/gate/preflight.ts";
+import { PLAN_FREEZE_ROW, PRE_FLIGHT_GATE_NAMES } from "../../run/gate/preflight.ts";
 import { CDD_BLOCKED_GATES } from "../index.ts";
 
 describe("the CDD_BLOCKED channel's row set is derived from the gate's closed set", () => {
   it("equals the gate's row set minus the two own-face rows and the declare-only row", () => {
     const expected = PRE_FLIGHT_GATE_NAMES.filter(
-      (row) => row !== "graph" && row !== "plan-ledger" && row !== "plan-freeze",
+      (row) => row !== "graph" && row !== "plan-ledger" && row !== PLAN_FREEZE_ROW,
     );
     expect(CDD_BLOCKED_GATES).toEqual(expected);
   });
@@ -26,6 +26,6 @@ describe("the CDD_BLOCKED channel's row set is derived from the gate's closed se
     // The shipped roster lists the rows that CARRY the anchor. `plan-freeze` declares only
     // (its refusal is the round's output check, under `contract-violation`), so it joins
     // neither the channel nor the shipped sentence that spells it out.
-    expect(CDD_BLOCKED_GATES).not.toContain("plan-freeze");
+    expect(CDD_BLOCKED_GATES).not.toContain(PLAN_FREEZE_ROW);
   });
 });

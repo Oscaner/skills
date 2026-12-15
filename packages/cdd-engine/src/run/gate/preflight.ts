@@ -89,6 +89,14 @@ import {
 import type { RoundOp } from "../ledger/identity.ts";
 import type { Refusal, RefusalBody, RefusalPublish } from "./refusal.ts";
 
+/** The `plan-freeze` row's NAME — declared once, here, and read by every site that carries or
+ *  compares it. The row is judged against a `PreFlightGateName` in the type system and against
+ *  this value at runtime, so a rename moves one declaration instead of a census. Two
+ *  vocabularies share this spelling and stay apart: the `CheckedReading["kind"]` discriminant,
+ *  the template key that prints the row and the sentence that names it judge a reading, never
+ *  the row name, so they keep their own literals and a rename of this value does not move them. */
+export const PLAN_FREEZE_ROW = "plan-freeze";
+
 /** The structural legs, in judgment order — the gate's own half of the row set. */
 export type StructureRow =
   | "tree-clean"
@@ -109,7 +117,7 @@ export const STRUCTURE_ROWS = [
   "plan-ledger",
   "doc-contract",
   "route",
-  "plan-freeze",
+  PLAN_FREEZE_ROW,
 ] as const satisfies readonly StructureRow[];
 
 /** The pre-dispatch stations — MEMBERS of the gate's row set, never a second set beside it.
@@ -529,7 +537,7 @@ export class PreFlight {
     if (row === "graph") return face.graph && graph;
     if (row === "plan-ledger") return face.ledger;
     if (row === "doc-contract") return face.docContract;
-    if (row === "plan-freeze") return face.planFreeze;
+    if (row === PLAN_FREEZE_ROW) return face.planFreeze;
     return true;
   }
 
@@ -596,7 +604,7 @@ export class PreFlight {
     if (row === "plan-ledger") return this.#planLedger(ctx, carried);
     if (row === "doc-contract") return this.#docContract(ctx, carried);
     if (row === "route") return PreFlight.#route(ctx, carried);
-    if (row === "plan-freeze") return PreFlight.#planFreeze(ctx, carried);
+    if (row === PLAN_FREEZE_ROW) return PreFlight.#planFreeze(ctx, carried);
     throw new Error(`PreFlight: the gate row "${row}" has no leg`);
   }
 
@@ -767,10 +775,10 @@ export class PreFlight {
    *  prints the row's name alone — the gate's declared "no value" reading. */
   static #planFreeze(ctx: PreFlightContext, carried: RowCarried): RowStep {
     return {
-      ran: ["plan-freeze" as const],
+      ran: [PLAN_FREEZE_ROW],
       checked: [
         {
-          row: "plan-freeze",
+          row: PLAN_FREEZE_ROW,
           reading:
             ctx.frozen.length === 0
               ? { kind: "ran" as const }

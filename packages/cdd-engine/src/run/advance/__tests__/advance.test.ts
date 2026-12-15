@@ -42,6 +42,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { specifiersIn } from "../../../../tests/support/module-specifiers.ts";
+import { Boot } from "../../../bin.ts";
 import {
   CompletionCriteria,
   type CompletionFacts,
@@ -59,14 +60,21 @@ import {
   TaskBlocks,
   TaskGraph,
 } from "../../../docs/index.ts";
+import { Env } from "../../../env/index.ts";
 import { docRootsOf } from "../../../env/paths/doc-roots.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
 import { NodeDirectoryListing, SlugIndex } from "../../../env/paths/slug-index.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { Clock } from "../../../env/process/clock.ts";
+import { REF_KEYS } from "../../../env/process/host.ts";
 import { Lock } from "../../../env/process/lock.ts";
+import { GitClient } from "../../../env/vcs/git.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import { BriefRenderer } from "../../../surface/render/brief.ts";
+import { RouteRenderer } from "../../../surface/render/route.ts";
+import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
 import type { EvidenceRead, RoundFinding } from "../../dispatch/handoff.ts";
 import { InFlight } from "../../dispatch/inflight.ts";
@@ -74,6 +82,7 @@ import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { type BoardOutcome, type BoardRow, Run, type RunOptions } from "../../index.ts";
+import { Artifacts } from "../../ledger/artifacts.ts";
 import { CarrierLine } from "../../ledger/carrier-line.ts";
 import { RoundIdentity } from "../../ledger/identity.ts";
 import {
@@ -106,6 +115,7 @@ import {
   WAVE_GATE_REASON,
 } from "../next.ts";
 import { Pipeline } from "../pipeline.ts";
+import { AdvanceReads, CarrierReads } from "../reads.ts";
 import { TARGET_FACES, TargetFaces } from "../target-faces.ts";
 import { WaveGate, type WaveInput } from "../wave.ts";
 
@@ -990,6 +1000,80 @@ describe("the declared failures", () => {
     expect(closedPlan.kind).toBe("blocked");
     if (closedPlan.kind !== "blocked" || closedPlan.leg !== "line") return;
     expect(closedPlan.verdict).toMatchObject({ ok: false, leg: "line", reason: "unchanged" });
+  });
+
+  /** The board's `next:` row is a PRODUCER of the instruction value: the frozen set rides on the
+   *  hop it hands out, derived from the board's own three cells (the target's type, the judged
+   *  document's bytes and the ledger's wave rows). Delete that producer and the first arm below
+   *  goes red while the non-board producer's arm (`reads.test.ts`) stays green — the two are
+   *  judged apart on purpose. */
+  const nextHopOf = async (fx: Fixture, request: FrameRequest): Promise<NextHop | null> => {
+    const board = await fx.run.boardOf(request);
+    if (board.kind !== "board") return null;
+    const row = board.rows.find(
+      (candidate): candidate is Extract<BoardRow, { kind: "next" }> => candidate.kind === "next",
+    );
+    return row?.hop ?? null;
+  };
+
+  it("carries the frozen set on the board's next row — a plan target over a closed wave", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    const hop = await nextHopOf(fx, { command: "board", type: "plan", plan: PLAN_REL });
+    expect(hop?.frozen).toEqual([1]);
+    // No closed wave, no set — and the cell is ABSENT rather than an empty list.
+    const open = fixture();
+    oneTaskPlan(open);
+    const nothing = await nextHopOf(open, { command: "board", type: "plan", plan: PLAN_REL });
+    expect(nothing !== null && "frozen" in nothing).toBe(false);
+  });
+
+  it("carries no frozen set on a target that is not a plan — a phase-spec board over a closed wave", async () => {
+    // The judged document is the SPEC, whose body carries no task block, and the ledger holds a
+    // closed wave over the plan — so every derivation that looked at "does the read text carry a
+    // task block" would answer the same empty set here. The type is what the gate judges.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    const hop = await nextHopOf(fx, {
+      command: "board",
+      type: "phase-spec",
+      spec: SPEC_REL,
+      plan: PLAN_REL,
+    });
+    expect(hop).not.toBeNull();
+    expect(hop !== null && "frozen" in hop).toBe(false);
+  });
+
+  /** The board command's `next:` row is where an instruction VALUE becomes bytes: this arm
+   *  takes the hop the board hands out above and prints it through the ONE route renderer, so
+   *  the parenthetical is judged on the line a reader actually sees. The whole row is the
+   *  assertion — `toContain` would pass on a tail printed by some other assembly point — and the
+   *  paired arm is the same board with no closed wave, byte-identical to its declared form. */
+  it("prints the frozen set on the board command's own next row, and nothing when nothing is frozen", async () => {
+    const printed = async (fx: Fixture): Promise<readonly string[]> => {
+      const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
+      if (board.kind !== "board") return [];
+      const row = board.rows.find(
+        (candidate): candidate is Extract<BoardRow, { kind: "next" }> => candidate.kind === "next",
+      );
+      const route = new RouteRenderer(new Words({ clock: new Clock(() => FIXED_NOW) }));
+      return route.boardRows(row?.hop ?? null);
+    };
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    expect(await printed(fx)).toEqual([
+      "  next:    review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
+      "  reason:  task-open",
+    ]);
+    const open = fixture();
+    oneTaskPlan(open);
+    expect(await printed(open)).toEqual([
+      "  next:    review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md",
+      "  reason:  task-open",
+    ]);
   });
 
   it("refuses a verb a moved document line is not at, with the frontier's own reason", async () => {
@@ -4059,4 +4143,150 @@ describe("the frozen task block's output check", () => {
     expect(unmeasured).toHaveLength(1);
     expect(unmeasured[0]?.cause).toBe("contract-violation");
   });
+});
+
+/**
+ * The capability sentence's frozen-block clause, judged on the PRODUCTION chain.
+ *
+ * The clause reaches a `docs-fix` prompt through three steps the tree owns: the set derived off
+ * the line's hop, the clause composed by the words plane, and the scene cell the value record
+ * carries into the template's slot. Two fixtures elsewhere spell the clause THEMSELVES — one
+ * composes it from the words plane and feeds the record, one writes the bytes into a hand-built
+ * record — so neither can see a broken step between the set and the prompt: a fixture that hands
+ * over what production hands over is the only fixture that can judge this. The arms below read
+ * the bytes out of the prompt the real assembly renders, so a producer that stopped passing the
+ * set (or passed an empty one) rings here.
+ */
+describe("the capability sentence's frozen clause", () => {
+  /** One temp tree carrying the one-task plan, its identity document and the charter above it. */
+  const docsFixTree = (): string => {
+    const repo = tempRepo();
+    writeDoc(
+      repo,
+      CHARTER_REL,
+      { title: "charter", docType: "charter", slug: "p9-charter", status: "Approved" },
+      "# charter\n",
+    );
+    writeDoc(
+      repo,
+      SPEC_REL,
+      { title: "spec", docType: "phase-spec", slug: SLUG, program: "p9-charter" },
+      "# spec\n\nplan: p9\n",
+    );
+    writeFileSync(path.join(repo, PLAN_REL), planDoc([{ id: 1, dependsOn: "none" }]), "utf8");
+    return repo;
+  };
+
+  /** The production read face every collaborator of the composition root hands it — the real
+   *  `AdvanceReads`, not a double: the arm judges the bytes the chain produces. */
+  const wiredOf = (repo: string) => {
+    const env = new Env({ baseName: "base.json", cwd: repo });
+    const workspace = env.workspace.at(SLUG);
+    const readRepo = (rel: string): string | null => {
+      const read = env.workspace.at("").readText(rel as RepoPath);
+      return read.kind === "text" ? read.value : null;
+    };
+    const artifacts = new Artifacts();
+    const ledger = new Ledger({
+      workspace,
+      names: () => env.paths.listing.files(env.paths.root.relativize(workspace.path)),
+      artifacts,
+    });
+    const carriers = new CarrierReads({ workspace });
+    const lines = new LinePhase({
+      facts: ledger,
+      carried: (line, record) => carriers.factsOf(line, record),
+      text: readRepo,
+    });
+    const pipeline = new Pipeline({
+      lines,
+      waves: () => ledger.waveLines(),
+      docClassOf: (target) => target.type,
+    });
+    const clock = env.process.clock;
+    const reads = new AdvanceReads({
+      paths: env.paths,
+      workspace,
+      clock,
+      git: new GitClient(repo),
+      ledger,
+      lines,
+      carriers,
+      pipeline,
+      artifacts,
+      documents: new FakeJudgment(),
+      world: Boot.worldOf(env, readRepo),
+      brief: new BriefRenderer(),
+      prompts: new PromptBandsRenderer(),
+      wording: Boot.wordingOf(clock),
+      host: () => "claude",
+      refKeys: () => REF_KEYS,
+      planText: readRepo,
+      baseBranch: () => "main",
+    });
+    return { env, workspace, ledger, reads };
+  };
+
+  /** The plan line's `fix` frame — a `fix` request on a doc-shaped target rides the `docs-fix`
+   *  band, the ONE band whose capability sentence carries the frozen-block clause. */
+  const docsFixFrameOf = (repo: string, dir: string): FrameFacts => {
+    const planText = readFileSync(path.join(repo, PLAN_REL), "utf8");
+    const graph = TaskGraph.parse(planText);
+    const line = RoundIdentity.lineWordOf("plan");
+    return {
+      kind: "frame",
+      state: "open",
+      command: "fix",
+      cutover: false,
+      type: "plan",
+      slug: SLUG,
+      key: line,
+      doc: PLAN_REL,
+      planPath: PLAN_REL,
+      planText,
+      graph,
+      emptyFileTasks: new Set<number>(),
+      tasks: [1],
+      target: { type: "plan", id: PLAN_REL },
+      identity: { key: line, doc: PLAN_REL },
+      program: "p9-charter",
+      charter: CHARTER_REL,
+      pipeline: { specType: "phase-spec", specPath: SPEC_REL, planPath: PLAN_REL, graph },
+      workspace: { dir, id: SLUG },
+      phase: "fix",
+      openPhase: "fix",
+      round: 1,
+      attempt: 1,
+      reviews: null,
+    };
+  };
+
+  /** The prompt the production read hands the child — the one positional, unwrapped. */
+  const promptOf = (wired: ReturnType<typeof wiredOf>, repo: string): string => {
+    const full = wired.reads.dispatchFrame(
+      docsFixFrameOf(repo, wired.workspace.path),
+      `.kairos/cdd/${SLUG}/plan-fix-1-brief.md`,
+    );
+    if (full.kind !== "frame")
+      throw new Error(`the fixture's frame did not assemble: ${full.kind}`);
+    return full.frame.args.join("\n");
+  };
+
+  it("prints the clause the closed wave froze, and drops it with nothing frozen", () => {
+    const frozen = docsFixTree();
+    const wired = wiredOf(frozen);
+    // The wave closed over task 1 — the fact the set is derived from. Its row is the wave line's
+    // own, and the plan names the very block: the two cells line up, so the set is `[1]`.
+    wired.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    expect(promptOf(wired, frozen)).toContain(
+      "`capability: may.amend = content except blocks {1}`",
+    );
+    // The paired arm: the SAME tree with the wave still open. The sentence must read its
+    // declared bytes — no gap, no bare ` except blocks` and no empty braces.
+    const open = docsFixTree();
+    const unwired = wiredOf(open);
+    const sentence = promptOf(unwired, open);
+    expect(sentence).toContain("`capability: may.amend = content`");
+    expect(sentence).not.toContain("except blocks");
+  }, 120_000);
 });

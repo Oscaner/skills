@@ -213,6 +213,10 @@ export interface StationWording {
     readonly emptyFound: string;
     readonly repair: readonly string[];
   };
+  /** The capability sentence's frozen-block clause, composed by the words plane — ` except
+   *  blocks {3, 7}`, and the empty string when nothing is frozen. This segment carries the
+   *  result; it spells neither the clause nor the block list. */
+  planFreezeClause(blocks: readonly number[]): string;
   identityWords(round: RoundIdentity): string;
 }
 
@@ -1083,7 +1087,13 @@ export class AdvanceReads implements LifecycleReads {
     artifact: ArtifactSnapshot,
     frozen: readonly number[],
   ): Readonly<Record<string, string>> {
-    const scene = this.#sceneOf(frame, briefPath, frozen);
+    const scene = this.#sceneOf(
+      frame,
+      briefPath,
+      // The clause is the words plane's bytes (the sentence is consumer-visible), so the set is
+      // composed there and the scene carries the finished clause rather than the ids.
+      this.#o.wording.planFreezeClause(frozen),
+    );
     return DispatchValues.compose(
       {
         // The VERB is the command's, never the line's derived phase: a fix request on a line
@@ -1470,7 +1480,7 @@ export class AdvanceReads implements LifecycleReads {
   #sceneOf(
     frame: FrameFacts,
     briefPath: string,
-    frozen: readonly number[],
+    frozenClause: string,
   ): Parameters<typeof DispatchValues.compose>[1] {
     const identity = this.#identityOf(frame);
     const evidence = ArtifactIdentity.nameOf(identity, "evidence");
@@ -1490,7 +1500,7 @@ export class AdvanceReads implements LifecycleReads {
       evidencePath: TargetFaces.isDocShape(frame.type) ? "" : this.#o.workspace.relOf(evidence),
       handoffPath: this.#o.workspace.relOf(ArtifactIdentity.nameOf(identity, "final")),
       handoffSchema: this.#handoffSchemaOf(frame),
-      frozenBlocks: frozen,
+      frozenClause,
     };
   }
 

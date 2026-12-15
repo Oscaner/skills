@@ -664,6 +664,7 @@ export class Boot {
       skillRef: refusal.skillRef,
       dispatchInput: refusal.dispatchInput,
       artifact: refusal.artifact,
+      planFreezeClause: (blocks) => words.planFreezeClause(blocks),
       identityWords: (round) => words.identityWords(round),
     };
   }

@@ -43,6 +43,7 @@ import type {
   PreFlightReason,
   PreFlightVerdict,
 } from "../../run/gate/preflight.ts";
+import { PLAN_FREEZE_ROW } from "../../run/gate/preflight.ts";
 import type { StopWord } from "../../run/ledger/ledger.ts";
 import type { Words } from "../words/words.ts";
 import { type GraphTree, GraphView } from "./graph.ts";
@@ -113,8 +114,20 @@ export class RouteRenderer {
   }
 
   /** The `next:` VALUE of one hop; `null` when the hop is absent (the failure face) or when
-   *  the present hop stands for no dispatchable route. */
+   *  the present hop stands for no dispatchable route. A hop carrying a frozen-block set ends
+   *  with the declared parenthetical (`(plan-freeze: {3, 7})`), so the capsule, the board and
+   *  both refusal faces print one set one way — the row name is the gate's declared value and
+   *  the block list is the words layer's, so this face spells neither. An absent set appends
+   *  nothing. */
   nextValue(hop: NextHop | null): string | null {
+    const value = this.#routeValue(hop);
+    if (value === null || hop?.frozen === undefined || hop.frozen.length === 0) return value;
+    return `${value} ${this.#words.planFreezeRow(PLAN_FREEZE_ROW, hop.frozen)}`;
+  }
+
+  /** The hop's own value, before the frozen-set parenthetical — the route literal, the
+   *  terminal word or the declared absence clause. */
+  #routeValue(hop: NextHop | null): string | null {
     if (hop === null) return null;
     if (hop.route?.kind === "soft-cap") return hop.route.message;
     if (hop.hop !== null && hop.route !== null) return this.render(hop.route, hop.target);
@@ -227,7 +240,9 @@ export class RouteRenderer {
       return RouteRenderer.#inFlightWord(words, reading, takeover);
     }
     // The block-number spelling lives in the words layer alone: this face composes the row
-    // label and the value's join, never the set's own braces.
+    // label and the value's join, never the set's own braces. The `plan-freeze` discriminant
+    // here shares its spelling with the gate ROW's name and stays unwelded: renaming the row
+    // moves that one declaration and leaves this arm alone, and the reverse holds too.
     if (reading.kind === "plan-freeze") return words.checkedPlanFreeze(reading.blocks);
     if (reading.kind === "rule") {
       if (reading.result === "passed") return checked.passed;
@@ -297,7 +312,8 @@ export class RouteRenderer {
       case "plan-ledger":
       case "doc-contract":
       case "route":
-      case "plan-freeze":
+      // The row NAME, read from its one declaration so a rename moves no renderer here.
+      case PLAN_FREEZE_ROW:
       case "no-host":
       case "carrier":
       case "dispatch-input":

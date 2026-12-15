@@ -67,6 +67,8 @@ import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import { Lock } from "../../../env/process/lock.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import { RouteRenderer } from "../../../surface/render/route.ts";
+import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
 import type { EvidenceRead, RoundFinding } from "../../dispatch/handoff.ts";
 import { InFlight } from "../../dispatch/inflight.ts";
@@ -1034,6 +1036,36 @@ describe("the declared failures", () => {
     });
     expect(hop).not.toBeNull();
     expect(hop !== null && "frozen" in hop).toBe(false);
+  });
+
+  /** The board command's `next:` row is where an instruction VALUE becomes bytes: this arm
+   *  takes the hop the board hands out above and prints it through the ONE route renderer, so
+   *  the parenthetical is judged on the line a reader actually sees. The whole row is the
+   *  assertion — `toContain` would pass on a tail printed by some other assembly point — and the
+   *  paired arm is the same board with no closed wave, byte-identical to its declared form. */
+  it("prints the frozen set on the board command's own next row, and nothing when nothing is frozen", async () => {
+    const printed = async (fx: Fixture): Promise<readonly string[]> => {
+      const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
+      if (board.kind !== "board") return [];
+      const row = board.rows.find(
+        (candidate): candidate is Extract<BoardRow, { kind: "next" }> => candidate.kind === "next",
+      );
+      const route = new RouteRenderer(new Words({ clock: new Clock(() => FIXED_NOW) }));
+      return route.boardRows(row?.hop ?? null);
+    };
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    expect(await printed(fx)).toEqual([
+      "  next:    review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
+      "  reason:  task-open",
+    ]);
+    const open = fixture();
+    oneTaskPlan(open);
+    expect(await printed(open)).toEqual([
+      "  next:    review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md",
+      "  reason:  task-open",
+    ]);
   });
 
   it("refuses a verb a moved document line is not at, with the frontier's own reason", async () => {

@@ -1,5 +1,99 @@
 # @oscaner-skills/cdd-engine
 
+## 4.39.0
+
+### Minor Changes
+
+- [#677](https://github.com/Oscaner/skills/pull/677) [`0d6eee1`](https://github.com/Oscaner/skills/commit/0d6eee180666c760d4885b84878543bf775e7903) Thanks [@Oscaner](https://github.com/Oscaner)! - A `next:` value now says which task blocks a completed wave has frozen. When the target is a
+  plan and the ledger holds a closed wave, the line ends with `(plan-freeze: {3, 7})` — the same
+  ids the `checked:` block already declares — so a reader of the board, the capsule or a refusal
+  sees the protected set before a round starts rather than after it is refused. The parenthetical
+  is composed once, in the word table, from the row name the gate declares and the one block-list
+  spelling the `checked:` face prints; an empty set appends nothing, so every line that carried no
+  tail yesterday is byte-identical today.
+  
+  The dispatch prompt's capability sentence keeps its ` except blocks {…}` narrowing, now composed
+  by the same word table instead of inside the record's assembly — the prompt bytes, the record's
+  slot name and the checked row are unchanged.
+  
+  The `cdd-plan` and `cdd-dev` skills carry the frozen-block rule as one discipline instead of inside
+  the prose of the nodes that meet it, and it names the landing point of each reader: a charter
+  program's phase `Record` cell, or — for a program with no charter, a single-spec one included —
+  `docs/kairos/records/<slug>.md`, whose header names the spec and the plan as the only sources it
+  is read against. The document review's branch files point at that discipline rather than restating
+  it, so a difference goes to one stated home wherever a round meets it.
+
+- [#673](https://github.com/Oscaner/skills/pull/673) [`b7d6d69`](https://github.com/Oscaner/skills/commit/b7d6d699c73802f3d7e56ca75c83258494efa329) Thanks [@Oscaner](https://github.com/Oscaner)! - A `SKILL.md` gains one typed section and the skeleton gains four arms that judge it. `## Disciplines` holds a skill's cross-node rules, one `### ` title per discipline, each block carrying four declared fields: `Applies to` (the digraph nodes the discipline governs, as a `·`-joined run of backticked node names), `Rule`, `Reason` and `Authority`. An empty section is legal — a skill with no cross-node rule writes the heading and moves on.
+  
+  The four arms are named in the finding label: `(a)` the discipline titles are a closed set, so a title outside the family table is registry-external; `(b)` `Applies to` is judged both ways, every value it names being a node of the skill's own digraph and every node whose `Do` block dispatches an engine round being named by at least one discipline — a node that dispatches nothing needs no discipline's silence; `(c)` two blocks mapped to the same family must carry equal `Rule`, `Reason` and `Authority` bytes, so one rule has one spelling, while `Applies to` names that skill's own nodes and is exempt; `(d)` `Authority` is a member of a set derived from the declaration surface — the labels the engine prints for a reader, the skill's own failure table, a human decision, or the discipline's own rule — never a hand-copied list.
+  
+  `### ` headings are now judged per section rather than over the whole file. `## Node Definitions` keeps the node-name closure, `## Disciplines` titles are judged by the family table instead, and every other `### ` form — the preamble region, `## Invariants`, `## Failure Modes`, `## Flow Digraph`, any section nobody registered — is registry-external, where before only the backticked form was read. The skeleton also declares the `# ` title: exactly one such line after the front matter and before the first `## `.
+  
+  This phase ships `disciplineStage: seeded`, one switch with two states and no third: the arms judge the skills that carry the section, and the section is not yet required of any skill. Requiring it, and refusing preamble prose, is the closing phase's flip — a skill cannot stay behind by declaring a field of its own.
+  
+  On the `kairos` side the two pilot skills migrate. `cdd-close` states four disciplines — invocation discipline, dispatch boundary, finish as the terminal gate, and the failure face — and `cdd-docs-fix` one, its division with the dispatch band. Both lose the region that preceded their first section: the program introduction moves into the front-matter `description`, and the bold run-in clauses become the discipline blocks. The bytes a reader follows are unchanged; where they are written is not.
+  
+  The other skills are untouched. Their preamble and their inline rules stay as they are until their own migration lands, and the arms have nothing to say about them while the stage is `seeded`.
+
+- [#674](https://github.com/Oscaner/skills/pull/674) [`82e3766`](https://github.com/Oscaner/skills/commit/82e37667cc6e6ab7813a789a78cbf26eb3de0985) Thanks [@Oscaner](https://github.com/Oscaner)! - The orchestration skills' cross-node rules now live in one canonical place. `cdd-close`,
+  `cdd-dev`, `cdd-plan` and `cdd-spec-writer` each carry a `## Disciplines` section whose blocks
+  are drawn from one shared set of family titles — `Invocation discipline`, `Dispatch boundary`,
+  `Failure face` in all four, and `Round rhythm`, `Approval gate`, `Write authority` in the three
+  that orchestrate a pipeline. `cdd-dev` adds its own `Round logs` and `Output contract`. Two
+  blocks mapped to the same family carry equal `Rule`, `Reason` and `Authority` bytes, so one rule
+  has one spelling across the family, while `Applies to` names each skill's own digraph nodes and
+  is the one field a shared block is allowed to differ on. The engine's discipline family table
+  declares the new titles (`Round rhythm`, `Approval gate`, `Write authority`, `Round logs`,
+  `Output contract`), so the closure and byte-equality arms judge them from the declaration surface
+  rather than from a list typed into a test.
+  
+  `cdd-close` gains the two reader obligations its own flow owes: the in-flight refusal names who
+  blocks and what every non-live shape costs, and its read commands and previews take no lock and
+  write no record — the only thing they spend in the foreground is their own running time. Its
+  `Dispatch boundary` now says a ledger row is read by its `end.cause`, never by an exit code, and
+  that a missing row is a kill rather than a counter-example.
+  
+  Sentence-level instances that only one skill needs — which plan a dispatch implements, who
+  commits the authored document, which ledger a round reads, the authoring-versus-content split —
+  have moved out of the shared blocks and into the node text that needs them. The three
+  orchestration skills' preamble prose is gone, and each program introduction now rides the
+  front matter's `description`, which the anatomy gate parses as YAML and keeps colon-free.
+  
+  `cdd-dev` is no longer required to spell out the gate's row vocabulary: the arm that demanded
+  it is retired and replaced by one that forbids it, so a discipline block naming the roster is a
+  finding instead of an obligation.
+
+- [#676](https://github.com/Oscaner/skills/pull/676) [`0c523e3`](https://github.com/Oscaner/skills/commit/0c523e3bcffec3fc5c670848757ce5ea6746a2e1) Thanks [@Oscaner](https://github.com/Oscaner)! - The discipline stage closes. `## Disciplines` is now required of every skill: a skill with no
+  cross-node rule still writes the heading and moves on, but the section itself is no longer
+  optional, and a missing one is a finding on every skill rather than only on the skills that
+  opted in. The arms stay silent when the section is absent — they read it by its own name and
+  have nothing to say about a section that is not there — so the requirement is stated once and
+  cannot be met by declining to write the section.
+  
+  Preamble prose is refused. Between the front-matter fence and the first `## `, the only
+  non-empty text a `SKILL.md` may carry is its single `# ` title line; the left boundary is the
+  fence rather than that line, so a paragraph written above the title is judged too. The
+  interval is owned by the check that already judges the title, which gains a fourth label
+  beside the three it printed before, so a preamble paragraph is a finding in the vocabulary
+  that was already there rather than a second one. Fenced content is a sample — the example
+  table in `## Failure Modes`, a path sample under `skills/` — not this skill's own prose, and
+  it stays outside the reading.
+  
+  `cdd-design` and `cdd-docs-review` migrate last. Their program introductions are gone, each
+  fact in them already having a home, and their bold run-in rules become `## Disciplines`
+  blocks: `Position discipline` and `Write boundary` for the brainstorm flow, `Dispatch round`,
+  `Author-side self-check`, `Named by type` and `The document face's calibration` for the
+  document review. The document face's calibration block and its self-check obligations table
+  stop being bold paragraphs: the grading stance, its reason and the criterion stay a
+  discipline's `Rule` and `Reason`, while the two severity tiers, the tail's six obligations and
+  the twelve obligation ids become rows of `## Invariants`, one judgement per row. `One reviewer
+  per round` and `No second vocabulary` stay where they are, neither executed by a single node
+  on its own, so `## Invariants` is their home.
+  
+  The engine's discipline family table declares the six new titles, so the byte-equality arm
+  judges the shared blocks from the declaration surface instead of from a list typed into a
+  test.
+
 ## 4.38.0
 
 ### Minor Changes

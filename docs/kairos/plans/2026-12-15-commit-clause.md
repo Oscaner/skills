@@ -27,9 +27,67 @@ base: develop
 - Create: .changeset/commit-clause-split.md
 
 #### Consumes
-- 规格锚：§D1（按带拆两条、合起来逐字节等于今天那一条、带集由声明面派生）· §D2 / §D3（不动技能面与判定面）· §A1 · §A2 · §A3 · §A4 · §A5 · §Constraints
-- 前序交付：无（`DependsOn: none`）
-- 树上的符号：`packages/cdd-engine/src/surface/render/templates.ts#CLAUSES`（`cl:atomic-commit` 一条两句话的文本）· `packages/cdd-engine/src/surface/render/templates.ts#MODE_SHELLS`（三个工作壳各点名 `{{> cl:atomic-commit}}` 一次）· `packages/cdd-engine/src/surface/render/templates.ts#REVIEW_TAIL`（点名 `{{> cl:atomic-commit}}` 一次，六条评审壳共同继承）· `packages/cdd-engine/src/surface/render/templates.ts#REVIEW_SHELLS` 与 `#REVIEW_VARIANTS`（六个评审面）· `packages/cdd-engine/src/surface/render/templates.ts#WORK_MODES` 与 `packages/cdd-engine/src/docs/identity/types.ts#TARGET_TYPE_VALUES`（两族名单：3 + 6 = 9 条带的并集，不是乘积）· `packages/cdd-engine/src/surface/render/templates.ts#PROMPT_VERSION`（今天 37）与 `packages/cdd-engine/src/surface/render/templates.ts#REVIEW_CLAUSE_REST`（**已经**带「committing belongs to the orchestrator」这一短语 —— 是 A2 正面臂必须钉只读句子句独有字节的原因）· `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#assembleDispatchFrame`（生产链的装配处）· `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts` 的 `bandsOf()`（`WORK_MODES` + `TARGET_TYPE_VALUES` 两族并集）· `shellOf(band)`（壳的声明文本）· `positionalForBand(band)`（经 `assembleDispatchFrame` 产出的那条 positional）· `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 的 `allBands()` · `bandTextOf(band)` · 封条臂与 `BAND_CONTRACT_SEALS`（今天 `[37, "69cdfec…"]` 一行）
+
+**Spec anchor**
+
+§D1
+
+- 工作带的子句只带提交义务
+- 评审带的子句只带 read-only 陈述
+- 两条合起来逐字节就是今天那一条
+- 两条声明在 `CLAUSES` 一处、壳表点名哪一条
+- 名字归计划
+- 带集由 `WORK_MODES` 与 `TARGET_TYPE_VALUES` 两族合并派生
+
+§D2
+
+- 技能面不动
+
+§D3
+
+- 判定面不动
+
+§A1
+
+- 正面：工作带的渲染提示含「Commit each round's change as one atomic conventional commit」
+- 负面：工作带的渲染提示不含「committing belongs to the orchestrator」
+- 生产链锚：判据读 `assembleDispatchFrame` 的产出，不是测试自拼的夹具
+
+§A2
+
+- 正面：评审带的渲染提示含「A read-only round has nothing to commit」
+- 负面：评审带的渲染提示不含「Commit each round's change」
+
+§A3
+
+- 每个带恰一：每个带的壳文本里两条子句引用恰为一，零条或两条都红
+- 带名集派生：从 `WORK_MODES` 与 `TARGET_TYPE_VALUES` 两族合并派生九条带，不手抄第二份清单
+
+§A4
+
+- 不新造词：工作句 + 一个空格 + 评审句 = 拆分前 `cl:atomic-commit` 的字节
+
+§A5
+
+- 版本 + 摘要同批：`PROMPT_VERSION` 前进一格并落新摘要
+- `emit:check` fresh：改完 `pnpm run emit:check` 仍须 fresh
+
+§Constraints
+
+- 子句文本不新造词
+- 一处声明
+- 不改技能、不改判定
+- 封条同批
+- 消费面纯净
+- 版本级：只声明 `@oscaner-skills/cdd-engine` 的 `minor`
+
+**A symbol on the tree**
+
+- `packages/cdd-engine/src/surface/render/templates.ts#CLAUSES`（`cl:atomic-commit` 一条两句话的文本）· `packages/cdd-engine/src/surface/render/templates.ts#MODE_SHELLS`（三个工作壳各点名 `{{> cl:atomic-commit}}` 一次）· `packages/cdd-engine/src/surface/render/templates.ts#REVIEW_TAIL`（点名 `{{> cl:atomic-commit}}` 一次，六条评审壳共同继承）· `packages/cdd-engine/src/surface/render/templates.ts#REVIEW_SHELLS` 与 `#REVIEW_VARIANTS`（六个评审面）· `packages/cdd-engine/src/surface/render/templates.ts#WORK_MODES` 与 `packages/cdd-engine/src/docs/identity/types.ts#TARGET_TYPE_VALUES`（两族名单：3 + 6 = 9 条带的并集，不是乘积）· `packages/cdd-engine/src/surface/render/templates.ts#PROMPT_VERSION`（今天 37）与 `packages/cdd-engine/src/surface/render/templates.ts#REVIEW_CLAUSE_REST`（**已经**带「committing belongs to the orchestrator」这一短语 —— 是 A2 正面臂必须钉只读句子句独有字节的原因）· `packages/cdd-engine/src/run/dispatch/frame-assembly.ts#assembleDispatchFrame`（生产链的装配处）· `packages/cdd-engine/src/run/dispatch/__tests__/frame-assembly.test.ts` 的 `bandsOf()`（`WORK_MODES` + `TARGET_TYPE_VALUES` 两族并集）· `shellOf(band)`（壳的声明文本）· `positionalForBand(band)`（经 `assembleDispatchFrame` 产出的那条 positional）· `packages/cdd-engine/src/surface/render/__tests__/render.test.ts` 的 `allBands()` · `bandTextOf(band)` · 封条臂与 `BAND_CONTRACT_SEALS`（今天 `[37, "69cdfec…"]` 一行）
+
+**A prior task's delivery**
+
+- 无（`DependsOn: none`）
 
 #### Produces
 - `CLAUSES` 里两条子句：`cl:atomic-commit`（只留工作句）与 `cl:read-only-round`（只留只读句）—— 两个键名写死；`REVIEW_TAIL` 点名 `cl:read-only-round`，三个工作壳仍点名 `cl:atomic-commit`。
@@ -55,3 +113,4 @@ none
 | Version | date | summary | author |
 | --- | --- | --- | --- |
 | v0.1 | 2026-12-15 | 初稿：一任务一任务波 —— 拆 `cl:atomic-commit` 为 `cl:atomic-commit` + `cl:read-only-round`、`REVIEW_TAIL` 点只读句、封条 37→38、四条验收臂（A1 / A2 生产链 · A3 壳层恰一 · A4 切分）与 cdd-engine 的 `minor` changeset | kang |
+| v0.2 | 2026-12-15 | 评审 1 回填：`Consumes` 改成三块标签（**Spec anchor** · **A symbol on the tree** · **A prior task's delivery**），规格锚按节名逐需求一行 | kang |

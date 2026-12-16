@@ -1,6 +1,6 @@
 ---
 name: cdd-spec-writer
-description: Independent spec-writer -- Node-anchored flow with digraph as single control-flow source of truth. Writes the target spec from the design decisions the session lands — single-spec / phase-spec / charter under one parameterized flow (the schema target + scope gates + authoring differ by variant; the review-fix rhythm and the Invariants are the single shared skeleton) — commits the authored spec before the review-fix loop, and runs the loop following the engine's next face; on closure that face carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-spec-writer（pi：/skill:cdd-spec-writer）.
+description: Independent spec-writer -- Node-anchored flow with digraph as single control-flow source of truth. Writes the target spec from the design decisions the session lands — single-spec / phase-spec / charter under one parameterized flow (the schema target + scope gates + authoring differ by variant; the review-fix rhythm and the Invariants are the single shared skeleton) — commits the authored spec before the review-fix loop only when the document root is tracked in git (an untracked document root lands the spec on disk as the fact), and runs the loop following the engine's next face; on closure that face carries the pipeline continuation. Callable standalone; invoke as kairos:cdd-spec-writer（pi：/skill:cdd-spec-writer）.
 ---
 
 # Kairos CDD-Spec-Writer
@@ -10,8 +10,10 @@ description: Independent spec-writer -- Node-anchored flow with digraph as singl
 ```mermaid
 flowchart TD
   A[author-spec] --> S[run-cdd-docs-review-session]
-  S --> C[commit-spec]
-  C --> L[NEXT-LOOP]
+  S --> D{doc-tracked?}
+  D -->|tracked| C[commit-spec]
+  D -->|untracked| L[NEXT-LOOP]
+  C --> L
   L -->|until next is terminal| L
   L -->|no next| Z2((BLOCKED))
 ```
@@ -51,15 +53,22 @@ flowchart TD
 
 ### `run-cdd-docs-review-session`
 
-- **Do**: Import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and run its author-side self-check mode over the just-written spec before committing; it lands the self-check verdict. This variant's supplement holds what the procedure leaves to the flow — the five checks, substance first: (1) **capture** — every design decision the session landed is in the spec, every ruling recorded; (2) **sufficiency** — could the downstream plan author act without guessing? Name each place where a wrong guess would change what gets built; (3) **consistency** — doc-type / naming / cross-references agree; (4) **failure modes** — the design addresses the failure modes and edge conditions it implies; (5) **proportion** — the spec carries decisions, not a transcript of the work. Then the mechanical tail: zero leftover `:::fill` markers and zero unfilled `<>` skeleton fields — the check is about unreplaced skeleton slots, never about a placeholder inside prose. Issues found are fixed inline on the same file; this is a pre-commit self-check inside this flow, not a review round (no `next:` dispatch, no findings carrier).
+- **Do**: Import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and run its author-side self-check mode over the just-written spec — on the tracked arm before the commit, on the untracked arm before the document lands on disk as the fact; it lands the self-check verdict. This variant's supplement holds what the procedure leaves to the flow — the five checks, substance first: (1) **capture** — every design decision the session landed is in the spec, every ruling recorded; (2) **sufficiency** — could the downstream plan author act without guessing? Name each place where a wrong guess would change what gets built; (3) **consistency** — doc-type / naming / cross-references agree; (4) **failure modes** — the design addresses the failure modes and edge conditions it implies; (5) **proportion** — the spec carries decisions, not a transcript of the work. Then the mechanical tail: zero leftover `:::fill` markers and zero unfilled `<>` skeleton fields — the check is about unreplaced skeleton slots, never about a placeholder inside prose. Issues found are fixed inline on the same file; this is a self-check inside this flow before the commit or the landing, not a review round (no `next:` dispatch, no findings carrier).
 - **Read**: nothing before the import
-- **Exit**: verdict landed → `commit-spec`
+- **Exit**: verdict landed → `doc-tracked?`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table); an unresolvable defect needing design input → BLOCKED (missing design input)
+
+### `doc-tracked?`
+
+- **Do**: Determine whether the document root is tracked in git with one check over the whole root — `git ls-files -- docs/kairos/`: non-empty output ⇒ `tracked`; empty output ⇒ `untracked`. The question is the root's index membership, asked once for the repository and never per file and never an ignore check, so a newly written file in a tracked root is still `tracked`.
+- **Read**: the document root `docs/kairos/` (one answer per repository)
+- **Exit**: index entries exist → `tracked` ⇒ `commit-spec`; none exist → `untracked` ⇒ `NEXT-LOOP`, leaving the document on disk as the fact with no commit
+- **Fail**: the check command cannot run (git unavailable) → report and take the `untracked` arm (fail-open, never block the user's flow)
 
 ### `commit-spec`
 
-- **Do**: `git add` the spec + conventional commit — commit the authored spec before the first review round, and the tree is clean when the review is dispatched.
-- **Read**: The committed spec file path
+- **Do**: On the tracked arm only — `git add` the spec + one conventional commit, so the authored spec commits before the first review round and the tree is clean when the review is dispatched.
+- **Read**: The spec file path (a new file in a tracked document root belongs in this commit)
 - **Exit**: Commit complete → `NEXT-LOOP`
 - **Fail**: Git error → report + fail-open (do not block user spec review)
 
@@ -76,23 +85,23 @@ flowchart TD
 
 ### Invocation discipline
 
-- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `commit-spec` · `NEXT-LOOP`
+- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-spec` · `NEXT-LOOP`
 - **Rule**: Launch every invocation in the background, await its completion notification without polling, then read the whole output once before anything else touches that file — a later query rereads what the flow already holds and is never the first read. A round that takes the tree is dispatched like any other: left in the foreground it is killed, not slow, and the in-flight record it leaves behind blocks the next dispatch. That refusal names who blocks, so the reader judges liveness at that line and never by re-running the command: a live holder is identified there, a holder that is gone prints no identity instead, and an unreadable record names its own damage. Every shape that is not a live holder carries the `--cutover` step that takes it over, and a live holder is refused whatever the flag says. The read commands (`board` · `base` · `schema` · `check`) and the previews take no lock and write no record, so the only thing they cost in the foreground is their own running time.
 - **Reason**: A filtered first read is what a step that never ran looks like when it wants to look decided — whatever lines survived will still answer something.
 - **Authority**: words:CDD_BLOCKED:
 
 ### Dispatch boundary
 
-- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `commit-spec` · `NEXT-LOOP`
+- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-spec` · `NEXT-LOOP`
 - **Rule**: Carry every verification and build invocation to completion inside the turn that launched it — a dispatched child never ends its own turn to await a background task it started, and the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. That contract is booked by line, not by process: a round this flow dispatches lands one row on the ledger its line belongs to, and a row is read by its `end.cause`, never by an exit code, because a row exists only where occupancy returned `ran` — the killed attempt books no row, so a missing row is a kill and never a counter-example to booking.
 - **Reason**: A child that ends its turn to wait is terminated before the notification arrives, so the round dies half-finished while still looking successful.
 - **Authority**: words:status:
 
 ### Round rhythm
 
-- **Applies to**: `commit-spec` · `NEXT-LOOP`
-- **Rule**: One review pass per dispatch; a fix round re-enters the review while the route is not done; every commit this flow owes lands before the review round it precedes, and ensure the working tree is clean before entering review (dirty → BLOCKED) — the orchestrator writes no tree during a dispatch.
-- **Reason**: A review reads a ref, not a working tree, so a round dispatched over uncommitted work judges bytes no commit carries, and the fix that follows lands on top of a document the review never saw.
+- **Applies to**: `doc-tracked?` · `commit-spec` · `NEXT-LOOP`
+- **Rule**: One review pass per dispatch; a fix round re-enters the review while the route is not done; on the tracked arm every commit this flow owes lands before the review round it precedes, and ensure the working tree is clean before entering review (dirty → BLOCKED) — on the untracked arm the document lands on disk as the fact and the tree stays clean without a commit; the orchestrator writes no tree during a dispatch.
+- **Reason**: A review round reads the document body as dispatched, so on the tracked arm a round dispatched over uncommitted work judges bytes no commit carries and the fix that follows lands on top of a document the review never saw; on the untracked arm the document on disk is the fact and git sees nothing to stage.
 - **Authority**: words:status:
 
 ### Approval gate
@@ -111,7 +120,7 @@ flowchart TD
 
 ### Failure face
 
-- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `commit-spec` · `NEXT-LOOP`
+- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-spec` · `NEXT-LOOP`
 - **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
 - **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
 - **Authority**: failure-modes:self
@@ -120,15 +129,15 @@ flowchart TD
 
 | # | Invariant |
 |---|---|
-| I1 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; a fix commit opens a new review, never a re-run of a closed one |
-| I2 | **Spec commit discipline** — the authored spec commits before the first review round; each fix round commits its own changes — approval closes the loop on a committed state; do not wait for dev merge. A fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — `doc: +0/−0` printed beside `fixed N > 0` is the fingerprint of a round that never landed, not a round that found nothing to do |
-| I3 | **Mid-Flight Backfill** — a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **commit on its own** — a standalone change, never mixed with implementation commits; (3) **pause the loop until clean** — an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED); (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
+| I1 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; on the tracked arm a fix commit opens a new review, and on the untracked arm the fixed bytes on disk open it at the next dispatch — never a re-run of a closed one |
+| I2 | **Spec commit discipline** — on the tracked arm (the document root is tracked in git) the authored spec commits before the first review round and each fix round commits its own changes, so approval closes the loop on a committed state; on the untracked arm the authored spec and each fix round land on disk as the fact, with no commit and the tree clean; do not wait for dev merge. On the tracked arm a fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — `doc: +0/−0` printed beside `fixed N > 0` is the fingerprint of a round that never landed, not a round that found nothing to do |
+| I3 | **Mid-Flight Backfill** — a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **land on its own** — on the tracked arm commit it as a standalone change, never mixed with implementation commits, while on the untracked arm it lands on disk as the fact; (3) **pause the loop until clean** — on the tracked arm an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED), while on the untracked arm the tree stays clean; (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
 | I4 | **Ruling Landing** — when a fix dispatch needs a ruling on a finding, the ruling lands at the sidecar path the engine prints in `next:`; the orchestrator never derives that path itself. When the engine prints `none`, there is nothing to land: a sibling file whose name is not the one printed is not an input, never fetch it from disk yourself. |
 
 ## Failure Modes
 
 | failure | behavior | reason |
 |---|---|---|
-| review re-run after a closure conclusion (REVIEW_FIX / APPROVED) | Violates I1 (Review Convergence) — stop + report to user | A fix commit opens a new review, never a re-run of a closed one |
-| Git commit error | report + fail-open | Do not block user spec review |
+| review re-run after a closure conclusion (REVIEW_FIX / APPROVED) | Violates I1 (Review Convergence) — stop + report to user | On the tracked arm a fix commit opens a new review; on the untracked arm the fixed bytes on disk open it at the next dispatch — never a re-run of a closed one |
+| Git commit error | report + fail-open | Tracked arm only — on the untracked arm the document lands on disk and no commit runs; do not block user spec review |
 | Completed round with no `next:` line (not BLOCKED/TIMEOUT) | HARD_ERROR — report the carried reason, re-run the same command to continue | No dispatchable next |

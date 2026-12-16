@@ -416,7 +416,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 38;
+const PROMPT_VERSION = 39;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -549,7 +549,7 @@ export const CLAUSES: Readonly<Record<string, string>> = {
   "cl:own-document":
     "Write only your own documents: this round writes its own target document plus the files its own instruction names — an **implement** round writes the task files its wave brief names at `### Task N:`; a **fix** or **docs-fix** round writes the code files the findings view names (on a docs-fix round that is the judged document itself); a **review** round has no code write surface at all — its target document is read-only and its only writes are the prescribed `OUTPUT_*` artifacts, its `findings` carrier among them, never a document outside its own target — the `Read-only` sentence in this same prompt states the same rule from the carrier side. Every other document — the parent charter, a sibling spec, the plan — lies outside this round's write authority and lands through the orchestrator's backfill, never by the round's own hand. The division with `cl:plan-freeze`: that clause governs permission INSIDE the target document (may this document be changed at all), while this one governs the boundary of the document SET (which documents may be touched); when both are broken, the freeze clause is the one reported first.",
   "cl:atomic-commit":
-    "Commit each round's change as one atomic conventional commit scoped to the round — no mixed or out-of-scope content, no AI-generation trailers.",
+    "Commit each round's change as one atomic conventional commit scoped to the round — no mixed or out-of-scope content, no AI-generation trailers. Tracked document root (`git ls-files -- docs/kairos/` non-empty): add this round's changed paths — including code, tests and documents created in this round — and land them in that one commit. Untracked document root (`git ls-files -- docs/kairos/` empty): code, test and metadata changes still land in that one commit as usual, while an edit to a document under `docs/kairos/` is the fact as soon as it is on disk — do not stage it, do not commit it and do not report it as an error — and every new file in the tracked tree still enters that commit.",
   "cl:read-only-round":
     "A read-only round has nothing to commit: its only writes are the prescribed `OUTPUT_*` artifacts, and committing belongs to the orchestrator.",
   "cl:self-validate":

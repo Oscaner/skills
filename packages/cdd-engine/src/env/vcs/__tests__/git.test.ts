@@ -1,12 +1,13 @@
 // packages/cdd-engine/src/env/vcs/__tests__/git.test.ts
 // The vcs segment's pins:
-//   · the three git reads — the top level, the status, the commits — each answers on a
+//   · the three git reads — the status, the HEAD and the commit range — each answers on a
 //     real repository, and the status read is pinned on both a clean and a dirty tree;
-//   · every read is fail-open: outside a repository the top level is null and the status
-//     counts dirty, never a throw;
+//   · every read is fail-open: outside a repository the status counts dirty and HEAD is
+//     null, never a throw; an absent base or unreadable repository is the empty commit list;
 //   · the plan source answers a plan's BYTES by the identity its document declares, an
 //     ambiguous set when two documents declare it, and absence otherwise — never a
-//     derived file name.
+//     derived file name. The retired git helpers (top-level, path range, diff, file read)
+//     are absent from the face: only the three reads above remain.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -86,14 +87,7 @@ afterEach(() => {
 });
 
 describe("the git reads", () => {
-  it("answers the top level of a repository, and null outside one", async () => {
-    const repo = tempRepo("vcs-top-");
-    mkdirSync(path.join(repo, "a", "b"), { recursive: true });
-    expect(await new GitClient(repo).topLevel(path.join(repo, "a", "b"))).toBe(repo);
-    expect(await new GitClient(tempDir("vcs-nogit-")).topLevel()).toBeNull();
-  });
-
-  it("reads the status of a clean tree and of a dirty one", async () => {
+  it("reads the status of a clean tree, a dirty one and a non-repository", async () => {
     const repo = tempRepo("vcs-status-");
     seed(repo, "a.txt", "a\n");
     expect(await new GitClient(repo).isClean()).toBe(true);
@@ -102,74 +96,39 @@ describe("the git reads", () => {
     expect(await new GitClient(tempDir("vcs-nogit-status-")).isClean()).toBe(false);
   });
 
-  it("answers the commits a range added, and the paths it touched", async () => {
+  it("answers the current HEAD sha, null outside a repository and null on an unborn branch", async () => {
+    const repo = tempRepo("vcs-head-");
+    const client = new GitClient(repo);
+    // A repository with no commit yet has no HEAD to name: the read answers null, never a
+    // fabricated ref.
+    expect(await client.head()).toBeNull();
+    seed(repo, "a.txt", "a\n");
+    const first = await client.head();
+    expect(first).toMatch(/^[0-9a-f]{40}$/);
+    seed(repo, "b.txt", "b\n");
+    const second = await client.head();
+    expect(second).toMatch(/^[0-9a-f]{40}$/);
+    expect(second).not.toBe(first);
+    expect(await new GitClient(tempDir("vcs-head-nogit-")).head()).toBeNull();
+  });
+
+  it("answers the commits a range added, and the empty list on every unreadable boundary", async () => {
     const repo = tempRepo("vcs-commits-");
     seed(repo, "a.txt", "a\n");
     const client = new GitClient(repo);
     const base = await client.head();
-    expect(base).not.toBeNull();
+    if (base === null) throw new Error("the fixture's seed commit has no head");
     seed(repo, "b.txt", "b\n");
-    const commits = await client.commitsSince(base);
-    expect(commits.map((commit) => commit.subject)).toEqual(["add b.txt"]);
-    expect(await client.pathsSince(base)).toEqual(["b.txt"]);
-    // An absent base is "cannot tell", never "nothing changed", and a readable range
-    // with no commit after the head is the empty list.
-    expect(await client.pathsSince(null)).toBeNull();
-    expect(await client.pathsSince(await client.head())).toEqual([]);
-  });
-
-  it("diffs one range filtered to one path, and answers null when the path is not editable", async () => {
-    const repo = tempRepo("vcs-diff-");
-    writeFileSync(path.join(repo, "a.txt"), "one\ntwo\nthree\n", "utf8");
-    writeFileSync(path.join(repo, "b.txt"), "b\n", "utf8");
-    git(repo, ["add", "-A"]);
-    git(repo, ["commit", "-q", "-m", "seed"]);
-    const client = new GitClient(repo);
-    const base = await client.head();
-    if (base === null) throw new Error("the fixture's seed commit has no head");
-    writeFileSync(path.join(repo, "a.txt"), "one\nTWO\nthree\nfour\n", "utf8");
-    writeFileSync(path.join(repo, "b.txt"), "b2\n", "utf8");
-    git(repo, ["add", "-A"]);
-    git(repo, ["commit", "-q", "-m", "edit"]);
-    // The range filtered to `a.txt`: line 2 rewritten, line 4 appended. The `+++` header above
-    // the hunks never counts as an added line, and another path's edit never reaches this one.
-    expect(await client.diffOf(base, "a.txt")).toEqual({
-      added: 2,
-      removed: 1,
-      changedLines: [2, 4],
-    });
-    expect(await client.diffOf(base, "b.txt")).toEqual({
-      added: 1,
-      removed: 1,
-      changedLines: [1],
-    });
-    // A path outside version control has no range — the answer is null, never a zero diff.
-    writeFileSync(path.join(repo, "c.txt"), "c\n", "utf8");
-    expect(await client.diffOf(base, "c.txt")).toBeNull();
-    // An unreadable base is the same declared null.
-    expect(await client.diffOf("no-such-sha", "a.txt")).toBeNull();
-  });
-
-  it("reads one path's bytes at one revision, and keeps absence apart from unreadable", async () => {
-    const repo = tempRepo("vcs-file-at-");
-    seed(repo, "a.txt", "first\n");
-    const client = new GitClient(repo);
-    const base = await client.head();
-    if (base === null) throw new Error("the fixture's seed commit has no head");
-    seed(repo, "a.txt", "second\n");
     const head = await client.head();
     if (head === null) throw new Error("the fixture's edit commit has no head");
-    // Two revisions of one path answer their own bytes — the read is pinned at the revision,
-    // never at the working tree.
-    expect(await client.fileAt(base, "a.txt")).toEqual({ kind: "text", value: "first\n" });
-    expect(await client.fileAt(head, "a.txt")).toEqual({ kind: "text", value: "second\n" });
-    // A path the revision does not carry is ABSENT: there is no byte to compare.
-    expect(await client.fileAt(base, "b.txt")).toEqual({ kind: "absent" });
-    // An unreadable repository is a different fact — the read learned nothing, and it never
-    // collapses into the absent arm.
-    expect(await new GitClient(tempDir("vcs-file-at-nogit-")).fileAt(base, "a.txt")).toEqual({
-      kind: "unreadable",
-    });
+    expect(await client.commitsSince(base)).toEqual([{ sha: head, subject: "add b.txt" }]);
+    // A readable range with no commit after the head is the empty list.
+    expect(await client.commitsSince(head)).toEqual([]);
+    // An absent base, a base that names no commit and a non-repository all answer the empty
+    // list — fail-open never throws across the seam.
+    expect(await client.commitsSince(null)).toEqual([]);
+    expect(await client.commitsSince("no-such-sha")).toEqual([]);
+    expect(await new GitClient(tempDir("vcs-commits-nogit-")).commitsSince(base)).toEqual([]);
   });
 });
 

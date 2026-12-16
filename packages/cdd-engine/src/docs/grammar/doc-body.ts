@@ -40,16 +40,35 @@ export const namesChangeHistory = (heading: string): boolean => {
   return name === CHANGE_HISTORY;
 };
 
-/** Project a document onto its reviewed body. */
-export const docBodyOf = (content: string): string => {
+/** A projected document body with its line map back to the original 1-based line numbers. */
+export interface DocBodyProjection {
+  readonly body: string;
+  /** Map one projected 1-based body line back to its 1-based line in the original document. */
+  readonly lineOf: (bodyLine: number) => number;
+}
+
+/** Project a document onto its reviewed body and carry the line map back to the original. */
+export const docBodyProjectionOf = (content: string): DocBodyProjection => {
   const lines = lineSplitOf(content);
   const closing = headFenceOf(lines);
   const bodyStart = closing === -1 ? 0 : closing + 1;
   const bodyLines = lines.slice(bodyStart);
   const dropped = DocBody.changeHistoryLines(bodyLines);
-  if (bodyStart === 0 && dropped.size === 0) return content;
-  return lineJoinOf(bodyLines.filter((_, index) => !dropped.has(index)));
+  const kept: string[] = [];
+  const origins: number[] = [];
+  for (let index = 0; index < bodyLines.length; index += 1) {
+    if (dropped.has(index)) continue;
+    kept.push(bodyLines[index] ?? "");
+    origins.push(bodyStart + index + 1);
+  }
+  return {
+    body: lineJoinOf(kept),
+    lineOf: (bodyLine) => origins[bodyLine - 1] ?? bodyLine,
+  };
 };
+
+/** Project a document onto its reviewed body. */
+export const docBodyOf = (content: string): string => docBodyProjectionOf(content).body;
 
 /** The body projection's line-dropping decision, kept beside the projection. Which section
  *  it drops is the module's shared `namesChangeHistory`, never a second comparison. */

@@ -30,7 +30,15 @@ import {
 } from "./identity.ts";
 
 /** The artifact kinds one round identity renders — the closed set. */
-export type ArtifactKind = "draft" | "final" | "report" | "log" | "crash" | "evidence" | "rulings";
+export type ArtifactKind =
+  | "draft"
+  | "final"
+  | "report"
+  | "log"
+  | "crash"
+  | "evidence"
+  | "rulings"
+  | "snapshot";
 
 /** The declared kinds, in the order a refusal names them — the runtime companion. */
 export const ARTIFACT_KINDS = [
@@ -41,6 +49,7 @@ export const ARTIFACT_KINDS = [
   "crash",
   "evidence",
   "rulings",
+  "snapshot",
 ] as const satisfies readonly ArtifactKind[];
 
 /** The tree-level artifacts — the engine's own workspace-domain files, which no round
@@ -84,6 +93,7 @@ const CYCLE_TAG = /^(?<stem>.+)\.c(?<cycle>\d+)$/;
 const TAILS: readonly { readonly suffix: string; readonly kind: ArtifactKind }[] = [
   { suffix: "-test-evidence.json", kind: "evidence" },
   { suffix: ".rulings.md", kind: "rulings" },
+  { suffix: ".base.md", kind: "snapshot" },
   { suffix: "-report.md", kind: "report" },
   { suffix: ".log", kind: "log" },
 ];
@@ -142,6 +152,8 @@ export class ArtifactIdentity {
         return `${stem}-test-evidence.json`;
       case "rulings":
         return `${stem}.c${round.cycle}.rulings.md`;
+      case "snapshot":
+        return `${stem}.base.md`;
     }
   }
 

@@ -15,3 +15,6 @@ docs/diagrams/*.delivery.json
 docs/diagrams/*.finalize.json
 docs/diagrams/*.finalize-summary.json
 docs/diagrams/*.browser-check.json
+
+# CDD internal program documents (consumer tree keeps them on disk only)
+docs/kairos/

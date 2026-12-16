@@ -18,10 +18,10 @@
 //      directory is declared beside the doc roots and is read here too: it is the one
 //      path the methodology names outside the document world, so a skill that says
 //      where a difference goes names it without a doc root being invented for it.
-//   ⑯ ruling landing sentence — the three orchestrators that dispatch a fix round each
-//      carry the landing instruction at their own invariant table tail, and the sentence
-//      is ONE sentence: the three land at the same engineered path, so three slightly
-//      different instructions would be three different contracts.
+//   ⑯ ruling landing equality (retired) — the three orchestrators' landing instruction
+//      is now the `ruling-landing` discipline family: the byte-equality obligation lives in
+//      the family arm (c) and the carrier arm of `skill-anatomy.test.ts`, so this suite
+//      carries no second equality pin beside it.
 //   ⑰ sidecar file-name literal — the landing instruction points at the path the engine
 //      prints, never at a file name the orchestrator would have to derive; a literal
 //      spelling in shipped prose teaches the second expression we retired.
@@ -191,15 +191,6 @@ const skillDocsFiles = (): string[] => {
 /** Every shipped skill prose file — the SKILL.md roster plus its doc companions. */
 const skillProseFiles = (): string[] => [...skillFiles(), ...skillDocsFiles()].sort();
 
-/** The invariant row the ruling landing instruction sits at, per skill. The row id is
- *  fixed where the instruction became a contract; it is the table's tail there, so only a
- *  renumbering of that table can lose it. */
-const RULING_LANDING_ROWS: Record<string, string> = {
-  "cdd-dev": "I6",
-  "cdd-plan": "I5",
-  "cdd-spec-writer": "I4",
-};
-
 /** The `| I<n> | body |` rows of a document, keyed by row id (the invariant table shape). */
 const invariantRowsOf = (text: string): Map<string, string> => {
   const rows = new Map<string, string>();
@@ -208,26 +199,6 @@ const invariantRowsOf = (text: string): Map<string, string> => {
   }
   return rows;
 };
-
-test("⑯ the ruling landing instruction is ONE sentence across the three orchestrators", () => {
-  const bodies = new Map<string, string>();
-  for (const [skill, row] of Object.entries(RULING_LANDING_ROWS)) {
-    const rows = invariantRowsOf(readFileSync(path.join(SKILLS_DIR, skill, "SKILL.md"), "utf8"));
-    const body = rows.get(row);
-    expect(
-      body,
-      `${skill}/SKILL.md carries no ${row} invariant row — the ruling landing instruction is missing`,
-    ).toBeTruthy();
-    bodies.set(skill, body!);
-  }
-  const [leadSkill, leadBody] = [...bodies.entries()][0]!;
-  for (const [skill, body] of bodies) {
-    expect(
-      body,
-      `${skill}/SKILL.md's ${RULING_LANDING_ROWS[skill]} sentence drifted from ${leadSkill}/SKILL.md's — one landing path, one sentence`,
-    ).toBe(leadBody);
-  }
-});
 
 test("⑰ shipped skill prose carries zero sidecar file-name literal", () => {
   // The instruction says WHERE the ruling goes by naming the path the engine prints in

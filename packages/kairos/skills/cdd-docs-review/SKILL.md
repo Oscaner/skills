@@ -65,7 +65,6 @@ flowchart TD
 | # | Invariant |
 |---|---|
 | I1 | **One home for the judgement** — the three faces, the failure catalogue and the obligation ids are stated once, here, and each type's questions, node order and lens words once in that type's branch; a call site takes each from its one home instead of restating it |
-| I2 | **No contract re-judgement** — a decision the engine already renders (`presence` · `change-history-*` · `cross-doc-chain` · `residue`) stands as given; the contract-conformance face only asks whether the prose agrees with it |
 | I3 | **The reviewer never judges its own round** — in a dispatch round the status is derived by the engine from the findings carrier, and nothing is printed |
 | I4 | **One reviewer per round** — a round on the document face runs one agent and never fans out into parallel sub-agents; the generic two-axis code review fans out by default, and that default is overridden here, on the document face only |
 | I5 | **A missing input is reported, never filled in** — a face this type's branch names with no readable input, a target that does not resolve or a question its inputs cannot answer is a BLOCKED round |
@@ -121,7 +120,7 @@ flowchart TD
 ### Failure face
 
 - **Applies to**: `read-target` · `judge` · `defect?` · `carry`
-- **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
+- **Rule**: Keep this skill's own cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour; cross-skill shared failure rules live in their discipline family.
 - **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
 - **Authority**: failure-modes:self
 

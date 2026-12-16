@@ -79,7 +79,7 @@ flowchart TD
   Approving the spec is this node's first act: submit the authored spec to the author and stop, dispatch only after an explicit approval, and let the engine's printed value name the round that approval buys. The spec's rounds book on the document ledger — this flow dispatches no wave round and routes no branch, so the document line alone carries what it did.
 - **Read**: the full stdout — the review conclusion, the findings handoff path, and the engine's `next:` face
 - **Exit**: the engine's `next:` line is the only instruction — read it, follow the next line literally, and never derive the next state from what the loop looks like it ought to do. Each fix pass re-enters this hub while that route keeps the loop alive (the `until next is terminal` self-loop); the engine derives one of four outcomes and prints which on `next:`, so the four below are read as recognition, never as a judgement to make — a route that once returned a blocker earns one confirming review after the fix, and a `next:` that names a further review is that confirmation rather than a judgement on the spec; a warn-only round closes after its fix, and that fix landing carries the spec to its next stage; a round that returned neither blocker nor warning closes as it stands, with no fix round; and an in-place edit during the loop — the orchestrator's own backfill rather than a fix — makes the engine answer `doc-drift`, so that spec is re-reviewed before another verdict counts. Two departures are out of bounds: never step ahead of the line by closing on the expectation that the loop must be done, and never run an extra round on the expectation that another review is still owed; a route that leaves the loop ends this skill's flow
-- **Fail**: Re-running a review after a closure conclusion → violates Review Convergence (stop + report)
+- **Fail**: Re-running a review after a closure conclusion → violates Review convergence (stop + report)
 
 ## Disciplines
 
@@ -121,23 +121,51 @@ flowchart TD
 ### Failure face
 
 - **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-spec` · `NEXT-LOOP`
-- **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
+- **Rule**: Keep this skill's own cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour; cross-skill shared failure rules live in their discipline family.
 - **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
 - **Authority**: failure-modes:self
+
+### Review convergence
+
+- **Applies to**: `NEXT-LOOP`
+- **Rule**: a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; on the tracked arm a fix commit opens a new review, and on the untracked arm the fixed bytes on disk open it at the next dispatch — never a re-run of a closed one. Two lanes, and no borrowing between them: a decision the human states lands on the page, because it exists nowhere else; a finding a review names lands in the sidecar and is applied by the fix round, because an in-place edit moves the document's digest off the version the review recorded, so the next dispatch is handed the same face again and the shortcut costs a round and changes nothing.
+- **Reason**: A loop steered by anything other than the engine's `next:` face re-runs a round that already closed or skips one that was owed, and an in-place edit spends a round without advancing the document.
+- **Authority**: words:status:
+
+### Mid-flight backfill
+
+- **Applies to**: `NEXT-LOOP`
+- **Rule**: a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **land on its own** — on the tracked arm commit it as a standalone change, never mixed with implementation commits, while on the untracked arm it lands on disk as the fact; (3) **pause the loop until clean** — on the tracked arm an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED), while on the untracked arm the tree stays clean; (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority.
+- **Reason**: A backfill deferred past the call that raised it loses the hot context, and one mixed into implementation commits makes the review judge bytes the backfill's own round never saw.
+- **Authority**: words:status:
+
+### Ruling landing
+
+- **Applies to**: `NEXT-LOOP`
+- **Rule**: when a fix dispatch needs a ruling on a finding, the ruling lands at the sidecar path the engine prints in `next:`; the orchestrator never derives that path itself. When the engine prints `none`, there is nothing to land: a sibling file whose name is not the one printed is not an input, never fetch it from disk yourself.
+- **Reason**: A path derived rather than printed is a second home for the engine's own fact, and the ruling it lands on is not the one the round was dispatched for.
+- **Authority**: words:next:
+
+### Document commit discipline
+
+- **Applies to**: `commit-spec` · `NEXT-LOOP`
+- **Rule**: on the tracked arm (the document root is tracked in git) the authored document commits before the first review round and each fix round commits its own changes, so approval closes the loop on a committed state; on the untracked arm the authored document and each fix round land on disk as the fact, with no commit and the tree clean; do not wait for dev merge. On the tracked arm a fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — a round that never landed is not a round that found nothing to do. A git commit error reports and fails open: tracked arm only — on the untracked arm the document lands on disk and no commit runs; do not block user review.
+- **Reason**: A document approved over uncommitted work is a document no review read, and a commit error that blocked the user would trade a local tooling failure for a stuck flow.
+- **Authority**: words:doc:
+
+### Round failure handling
+
+- **Applies to**: `NEXT-LOOP`
+- **Rule**: a completed round with no `next:` line that is neither BLOCKED nor TIMEOUT is HARD_ERROR — report the carried reason and re-run the same command to continue.
+- **Reason**: A round that ended without a next line leaves no round to dispatch, so the carried reason is reported and the same command is re-run.
+- **Authority**: words:status:
 
 ## Invariants
 
 | # | Invariant |
 |---|---|
-| I1 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; on the tracked arm a fix commit opens a new review, and on the untracked arm the fixed bytes on disk open it at the next dispatch — never a re-run of a closed one |
-| I2 | **Spec commit discipline** — on the tracked arm (the document root is tracked in git) the authored spec commits before the first review round and each fix round commits its own changes, so approval closes the loop on a committed state; on the untracked arm the authored spec and each fix round land on disk as the fact, with no commit and the tree clean; do not wait for dev merge. On the tracked arm a fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — `doc: +0/−0` printed beside `fixed N > 0` is the fingerprint of a round that never landed, not a round that found nothing to do |
-| I3 | **Mid-Flight Backfill** — a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **land on its own** — on the tracked arm commit it as a standalone change, never mixed with implementation commits, while on the untracked arm it lands on disk as the fact; (3) **pause the loop until clean** — on the tracked arm an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED), while on the untracked arm the tree stays clean; (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
-| I4 | **Ruling Landing** — when a fix dispatch needs a ruling on a finding, the ruling lands at the sidecar path the engine prints in `next:`; the orchestrator never derives that path itself. When the engine prints `none`, there is nothing to land: a sibling file whose name is not the one printed is not an input, never fetch it from disk yourself. |
 
 ## Failure Modes
 
 | failure | behavior | reason |
 |---|---|---|
-| review re-run after a closure conclusion (REVIEW_FIX / APPROVED) | Violates I1 (Review Convergence) — stop + report to user | On the tracked arm a fix commit opens a new review; on the untracked arm the fixed bytes on disk open it at the next dispatch — never a re-run of a closed one |
-| Git commit error | report + fail-open | Tracked arm only — on the untracked arm the document lands on disk and no commit runs; do not block user spec review |
-| Completed round with no `next:` line (not BLOCKED/TIMEOUT) | HARD_ERROR — report the carried reason, re-run the same command to continue | No dispatchable next |

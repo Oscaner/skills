@@ -1572,11 +1572,28 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
     [],
   );
 
+  // Rank the declared carriers by how many families they owe, so the two carrier-selection
+  // cases below pick a carrier from the declaration rather than naming one.
+  const familiesByCarrier = new Map<string, string[]>();
+  for (const { carrier, family } of declaredPairs) {
+    familiesByCarrier.set(carrier, [...(familiesByCarrier.get(carrier) ?? []), family]);
+  }
+  const rankedCarriers = [...familiesByCarrier.entries()].sort(
+    ([, a], [, b]) => b.length - a.length,
+  );
+  const emptyCarrier = rankedCarriers[0]![0];
+  const missingCarrier = rankedCarriers[1]![0];
+  // A family name that is declared but carries no carrier row — the wrong family these rows
+  // carry, derived so no declared carrier family is spelled here.
+  const wrongFamily = Object.keys(SKILL_ANATOMY.disciplineFamilies).find(
+    (family) => !(family in SKILL_ANATOMY.disciplineCarriers),
+  )!;
+
   // The same carriers with nothing of that family — every row carries a different family, so
   // the declaration is the only fact that makes each pair red.
   expect(
     SkillAnatomyCheck.carrierPresenceProblem(
-      carried(declaredPairs.map((pair) => ({ ...pair, family: "round-logs" }))),
+      carried(declaredPairs.map((pair) => ({ ...pair, family: wrongFamily }))),
       SKILL_ANATOMY,
     ),
   ).toEqual(
@@ -1588,10 +1605,10 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
 
   // No discipline at all: the same inner-layer finding, so an empty section cannot pass unseen.
   const empty = carried(declaredPairs);
-  empty.set("cdd-plan", []);
+  empty.set(emptyCarrier, []);
   expect(SkillAnatomyCheck.carrierPresenceProblem(empty, SKILL_ANATOMY)).toEqual(
     declaredPairs
-      .filter(({ carrier }) => carrier === "cdd-plan")
+      .filter(({ carrier }) => carrier === emptyCarrier)
       .map(({ carrier, family }) => ({
         label: `carrier: ${carrier} is a declared carrier of family ${family} and carries none of it`,
         skill: carrier,
@@ -1601,10 +1618,10 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
   // The OUTER layer: a declared carrier the scan never saw resolves to nothing, and the name
   // itself is the finding — a typo or a rename's residue cannot be silently unvisited.
   const missing = carried(declaredPairs);
-  missing.delete("cdd-dev");
+  missing.delete(missingCarrier);
   expect(SkillAnatomyCheck.carrierPresenceProblem(missing, SKILL_ANATOMY)).toEqual(
     declaredPairs
-      .filter(({ carrier }) => carrier === "cdd-dev")
+      .filter(({ carrier }) => carrier === missingCarrier)
       .map(({ carrier, family }) => ({
         label: `carrier: ${carrier} is declared a carrier of family ${family} and names no skill`,
         skill: carrier,
@@ -1615,15 +1632,16 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
   const named = new Set<string>(declaredPairs.map(({ carrier }) => carrier));
   const bystanders = carried(declaredPairs);
   for (const skill of SKILL_DIRS.filter((name) => !named.has(name))) {
-    bystanders.set(skill, [row(skill, "round-logs")]);
+    bystanders.set(skill, [row(skill, wrongFamily)]);
   }
   expect(SkillAnatomyCheck.carrierPresenceProblem(bystanders, SKILL_ANATOMY)).toEqual([]);
 
   // A family whose carrier set is empty is owed by nobody.
+  const emptyFamily = Object.keys(SKILL_ANATOMY.disciplineCarriers)[0]!;
   expect(
     SkillAnatomyCheck.carrierPresenceProblem(new Map(), {
       ...SKILL_ANATOMY,
-      disciplineCarriers: { "frozen-block": [] },
+      disciplineCarriers: { [emptyFamily]: [] },
     }),
   ).toEqual([]);
 });

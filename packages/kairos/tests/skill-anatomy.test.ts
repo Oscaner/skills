@@ -1585,7 +1585,7 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
   const missingCarrier = rankedCarriers[1]![0];
   // A family name that is declared but carries no carrier row — the wrong family these rows
   // carry, derived so no declared carrier family is spelled here.
-  const wrongFamily = Object.keys(SKILL_ANATOMY.disciplineFamilies).find(
+  const wrongFamily = Object.values(SKILL_ANATOMY.disciplineFamilies).find(
     (family) => !(family in SKILL_ANATOMY.disciplineCarriers),
   )!;
 

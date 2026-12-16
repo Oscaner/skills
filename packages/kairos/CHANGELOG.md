@@ -1,5 +1,11 @@
 # @oscaner-skills/kairos
 
+## 1.31.0
+
+### Minor Changes
+
+- [#700](https://github.com/Oscaner/skills/pull/700) [`8166e10`](https://github.com/Oscaner/skills/commit/8166e10962da320cf4ec9f512bfc58dad6564e3d) Thanks [@Oscaner](https://github.com/Oscaner)! - Trim the Invariants and Failure Modes tables to each skill's own criteria and move the shared cross-skill rules into five Disciplines families.
+
 ## 1.30.0
 
 ### Minor Changes

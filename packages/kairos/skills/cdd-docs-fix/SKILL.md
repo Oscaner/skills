@@ -65,17 +65,13 @@ flowchart TD
 | # | Invariant |
 |---|---|
 | I1 | **One home for the repair program** — the clauses this procedure carries have no second copy; the dispatch launches this procedure and never restates them |
-| I2 | **Class before instance** — a finding is closed when the command that found it returns empty across the document, never when its one cited instance is edited |
-| I3 | **A sweep follows every edit** — no round ends with a referrer still pointing at a name the round moved |
-| I4 | **One disposition per finding** — every finding the carrier listed leaves the round with a disposition, and a finding without one blocks |
-| I5 | **Verify before you edit** — a finding whose subject does not reproduce in this round is reported, never applied |
 
 ## Failure Modes
 
 | failure | behavior | reason | recovery |
 |---|---|---|---|
-| the findings carrier or a ruling cannot be read | BLOCKED (unreadable input) | a repair invented from a missing finding is worse than none (I5) | report the carrier or ruling that failed; the round re-dispatches once it is readable |
-| a finding's subject does not reproduce in this round | BLOCKED (unverified finding) | the judged document and the tree are the only inputs (I5) | report the finding and the command that found nothing |
-| a class cannot be closed inside the judged document | BLOCKED (class boundary) | carrying the remainder silently leaves the class open one round longer (I2) | name the class, the part closed and the part outside this document |
-| a referrer outside this round's write surface still points at what changed | BLOCKED (referrer outside the surface) | an edit that leaves a stale referrer ships a second answer (I3) | name the referrer and the document that owns it |
-| a finding leaves the round without a disposition | BLOCKED (missing disposition) | the carrier's findings are the round's whole input, and an unrecorded one is unread (I4) | record the disposition before the round ends |
+| the findings carrier or a ruling cannot be read | BLOCKED (unreadable input) | a repair invented from a missing finding is worse than none (`read-findings`) | report the carrier or ruling that failed; the round re-dispatches once it is readable |
+| a finding's subject does not reproduce in this round | BLOCKED (unverified finding) | the judged document and the tree are the only inputs (`read-findings`) | report the finding and the command that found nothing |
+| a class cannot be closed inside the judged document | BLOCKED (class boundary) | carrying the remainder silently leaves the class open one round longer (`apply`) | name the class, the part closed and the part outside this document |
+| a referrer outside this round's write surface still points at what changed | BLOCKED (referrer outside the surface) | an edit that leaves a stale referrer ships a second answer (`sweep`) | name the referrer and the document that owns it |
+| a finding leaves the round without a disposition | BLOCKED (missing disposition) | the carrier's findings are the round's whole input, and an unrecorded one is unread (`dispositions`) | record the disposition before the round ends |

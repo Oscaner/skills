@@ -1,5 +1,13 @@
 # @oscaner-skills/cdd-engine
 
+## 4.41.0
+
+### Minor Changes
+
+- [#696](https://github.com/Oscaner/skills/pull/696) [`69e7b7e`](https://github.com/Oscaner/skills/commit/69e7b7ec6e5af4952d873728f5b0034075b67f13) Thanks [@Oscaner](https://github.com/Oscaner)! - The `cl:atomic-commit` clause is now conditional on the document root's index membership: a tracked root commits this round's changed paths including new files together as one commit; an untracked root keeps document edits on disk as the fact while code, tests and metadata still commit. `$version` moves to 39 and the band contract seal is re-anchored.
+
+- [#689](https://github.com/Oscaner/skills/pull/689) [`d5ca669`](https://github.com/Oscaner/skills/commit/d5ca669d57ace455ff6ba68eb2e752d2200d3c85) Thanks [@Oscaner](https://github.com/Oscaner)! - The document readouts (`docGrowthOf` · `docRevisionsOf` · `touchedDoc`) now measure the baseline snapshot against the current document body through `docTextDiffOf`, so tracked and untracked documents read the same and the diff never asks git for commits, paths or a HEAD sha. Dispatch writes the bound document's projected body into the round workspace as `<round>.base.md`.
+
 ## 4.40.0
 
 ### Minor Changes

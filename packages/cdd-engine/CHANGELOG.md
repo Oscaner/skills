@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.42.0
+
+### Minor Changes
+
+- [#700](https://github.com/Oscaner/skills/pull/700) [`8166e10`](https://github.com/Oscaner/skills/commit/8166e10962da320cf4ec9f512bfc58dad6564e3d) Thanks [@Oscaner](https://github.com/Oscaner)! - Register the five rule-table discipline families and their carriers in the skill-anatomy declaration, and remove the two unused invariants / failureModes row-pattern declarations.
+
 ## 4.41.0
 
 ### Minor Changes

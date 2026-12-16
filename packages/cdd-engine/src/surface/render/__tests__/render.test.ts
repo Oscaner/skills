@@ -409,7 +409,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [38, "0aa565cc794d3ab4edd70245f8cdf56be662af82eb6964311f4ab5bed3d62bd2"],
+  [39, "0aa565cc794d3ab4edd70245f8cdf56be662af82eb6964311f4ab5bed3d62bd2"],
 ]);
 
 describe("the prompt bands", () => {

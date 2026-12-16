@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
 import {
   CompletionCriteria,
   type CompletionFacts,
+  FIX_ZERO_COMMITS,
   IMPLEMENT_CARRIER_ABSENT,
   IMPLEMENT_VERIFICATION_WAVE,
   REVIEW_NO_CONCLUSION,
@@ -285,6 +286,34 @@ describe("the completion criteria", () => {
       kind: "violation",
       message: expect.stringContaining("carries no dispatch baseline"),
     });
+  });
+
+  it("refuses a null commit count as an unmeasured baseline, never as zero commits", () => {
+    // A document line reads no commit coordinate at all, and a group with no baseline measured
+    // none: both reach the criterion as null, and neither may read as the zero-commit refusal.
+    const unmeasured = CompletionCriteria.judge("implement", factsOf({ commits: null }));
+    expect(unmeasured.kind).toBe("violation");
+    if (unmeasured.kind !== "violation") return;
+    expect(unmeasured.message).toContain("carries no dispatch baseline");
+    expect(unmeasured.message).not.toContain("committed nothing");
+  });
+
+  it("emits FIX_ZERO_COMMITS only on a measured zero — null is no observation", () => {
+    const judged = (commits: number | null) =>
+      CompletionCriteria.judge(
+        "fix",
+        factsOf({ commits, dispositions: { "1": { status: "fixed" } }, requested: [{}] }),
+      );
+    const observed = judged(0);
+    expect(observed.kind).toBe("done");
+    if (observed.kind !== "done") return;
+    expect(observed.observations.map((row) => row.message)).toContain(FIX_ZERO_COMMITS);
+    // Null is the document line's unmeasured cell: the fix round is still judged on its
+    // dispositions, and no zero-commit observation may stand in for a count nobody read.
+    const unmeasured = judged(null);
+    expect(unmeasured.kind).toBe("done");
+    if (unmeasured.kind !== "done") return;
+    expect(unmeasured.observations.map((row) => row.message)).not.toContain(FIX_ZERO_COMMITS);
   });
 
   it("books a committed implement round's absent carrier instead of gating it", () => {

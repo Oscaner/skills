@@ -460,12 +460,23 @@ describe("the round-context zone", () => {
 
   it("splits the commit clause without adding or dropping a byte", () => {
     const before =
-      "Commit each round's change as one atomic conventional commit scoped to the round — no mixed or out-of-scope content, no AI-generation trailers. A read-only round has nothing to commit: its only writes are the prescribed `OUTPUT_*` artifacts, and committing belongs to the orchestrator.";
+      "Commit each round's change as one atomic conventional commit scoped to the round — no mixed or out-of-scope content, no AI-generation trailers. Tracked document root (`git ls-files -- docs/kairos/` non-empty): add this round's changed paths — including code, tests and documents created in this round — and land them in that one commit. Untracked document root (`git ls-files -- docs/kairos/` empty): code, test and metadata changes still land in that one commit as usual, while an edit to a document under `docs/kairos/` is the fact as soon as it is on disk — do not stage it, do not commit it and do not report it as an error — and every new file in the tracked tree still enters that commit. A read-only round has nothing to commit: its only writes are the prescribed `OUTPUT_*` artifacts, and committing belongs to the orchestrator.";
     const work = TEMPLATE_PROMPT.clauses["cl:atomic-commit"] ?? "";
     const readonly = TEMPLATE_PROMPT.clauses["cl:read-only-round"] ?? "";
     expect(work.length).toBeGreaterThan(0);
     expect(readonly.length).toBeGreaterThan(0);
     expect(`${work} ${readonly}`).toBe(before);
+  });
+
+  it("conditions the commit clause on the document root's index membership", () => {
+    const work = TEMPLATE_PROMPT.clauses["cl:atomic-commit"] ?? "";
+    expect(work.startsWith("Commit each round's change as one atomic conventional commit")).toBe(
+      true,
+    );
+    expect(work).toContain("`git ls-files -- docs/kairos/`");
+    expect(work).toContain("Tracked document root");
+    expect(work).toContain("Untracked document root");
+    expect(work).toContain("do not stage it, do not commit it");
   });
 
   it("ships the freeze clause with no capability value and no block slot", () => {

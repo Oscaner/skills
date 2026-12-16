@@ -67,12 +67,16 @@ export type CompletionVerb = "implement" | "review" | "fix";
 /** The facts a completion judgment reads — never the round's own verdict (a verdict must
  *  never be an input to the judgment that produces it). */
 export interface CompletionFacts {
-  /** The commits the round's group produced since `groupBase`. */
-  readonly commits: number;
+  /** The commits the round's group produced since `groupBase`, or null when nothing was
+   *  measured: a DOCUMENT line never reads commits (its completion is not a commit judgment),
+   *  and a group with no baseline measured none. Null is NEVER read as zero commits — a
+   *  criterion that needs the count refuses on the unmeasured fact instead. */
+  readonly commits: number | null;
   /** The group's dispatch baseline — the EARLIEST record's `dispatchBase` on the group, and
    *  the HEAD a zero-commit refusal names. Null when the group carries none (a legacy fold,
-   *  a non-git tree): the judgment then refuses on that fact rather than reading an
-   *  unmeasurable round as an empty one. */
+   *  a non-git tree) or on a document line, which reads no commit coordinate at all: the
+   *  judgment then refuses on that fact rather than reading an unmeasurable round as an
+   *  empty one. */
   readonly groupBase: string | null;
   /** Whether the round persisted a carrier at all. An implement round is judged by its
    *  COMMITS, so an absent carrier is an observation, never a refusal. */
@@ -167,7 +171,9 @@ export class CommitsCriterion implements CompletionCriterion {
 
   judge(facts: CompletionFacts): CompletionVerdict {
     const base = facts.groupBase;
-    if (base === null) return { kind: "violation", message: NO_GROUP_BASELINE };
+    if (base === null || facts.commits === null) {
+      return { kind: "violation", message: NO_GROUP_BASELINE };
+    }
     if (facts.commits > 0) return CommitsCriterion.#complete(facts, []);
     if (!CommitsCriterion.isVerificationWave(facts)) {
       return {
@@ -408,7 +414,9 @@ export class DispositionsCriterion implements CompletionCriterion {
     if (facts.matchedBySummary === true) {
       observations.push({ grade: "soft", message: FIX_LEGACY_INPUT });
     }
-    if (facts.commits === 0) observations.push({ grade: "soft", message: FIX_ZERO_COMMITS });
+    if (facts.commits !== null && facts.commits === 0) {
+      observations.push({ grade: "soft", message: FIX_ZERO_COMMITS });
+    }
     return observations;
   }
 }

@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { Documents } from "../../index.ts";
-import { docBodyOf } from "../doc-body.ts";
+import { docBodyOf, docBodyProjectionOf } from "../doc-body.ts";
 import { DocSyntaxError } from "../doc-syntax.ts";
 import { type HomeElement, HomeExtractor } from "../extract.ts";
 import { FrontMatterError, frontmatterOf } from "../frontmatter.ts";
@@ -288,6 +288,22 @@ describe("the record face", () => {
   it("returns a document with neither face verbatim", () => {
     const plain = "## Design\n\nbody\n";
     expect(docBodyOf(plain)).toBe(plain);
+  });
+
+  it("projects with a line map back to the original 1-based lines, and identity without faces", () => {
+    const projection = docBodyProjectionOf(DOC);
+    expect(projection.body).toBe(docBodyOf(DOC));
+    const original = DOC.split("\n");
+    const bodyLines = projection.body.split("\n");
+    expect(projection.lineOf(1)).toBe(7);
+    expect(projection.lineOf(2)).toBe(8);
+    for (const [index, line] of bodyLines.entries()) {
+      expect(original[projection.lineOf(index + 1) - 1]).toBe(line);
+    }
+    const plain = "## Design\n\nbody\n";
+    const plainProjection = docBodyProjectionOf(plain);
+    expect(plainProjection.body).toBe(plain);
+    expect(plainProjection.lineOf(3)).toBe(3);
   });
 
   it("keeps a CRLF document's line endings — the body is the same byte slice the old tree took", () => {

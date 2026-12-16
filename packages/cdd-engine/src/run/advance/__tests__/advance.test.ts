@@ -82,7 +82,7 @@ import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { type BoardOutcome, type BoardRow, Run, type RunOptions } from "../../index.ts";
-import { Artifacts } from "../../ledger/artifacts.ts";
+import { ArtifactIdentity, Artifacts } from "../../ledger/artifacts.ts";
 import { CarrierLine } from "../../ledger/carrier-line.ts";
 import { RoundIdentity } from "../../ledger/identity.ts";
 import {
@@ -115,7 +115,7 @@ import {
   WAVE_GATE_REASON,
 } from "../next.ts";
 import { Pipeline } from "../pipeline.ts";
-import { AdvanceReads, CarrierReads } from "../reads.ts";
+import { AdvanceReads, CarrierReads, frozenSetOf } from "../reads.ts";
 import { TARGET_FACES, TargetFaces } from "../target-faces.ts";
 import { WaveGate, type WaveInput } from "../wave.ts";
 
@@ -352,7 +352,7 @@ interface Fixture {
   readonly docs: FakeJudgment;
   readonly assignments: { clean: boolean };
   readonly runner: FakeRunner;
-  readonly writes: { count: number; fail: boolean };
+  readonly writes: { count: number; fail: boolean; failOn?: string };
   readonly carriedByKey: Map<string, CarriedFacts>;
   readonly prior: { findings: readonly RoundFinding[] };
   readonly requesting: {
@@ -361,7 +361,7 @@ interface Fixture {
     rulings?: string;
   };
   readonly commits: { count: number; bases: string[] };
-  readonly groupBase: { value: string | null };
+  readonly groupBase: { value: string | null; calls: number };
   /** The HEAD this dispatch starts from — the dispatch baseline the step reads ONCE and
    *  records on both writes. */
   readonly head: { value: string | null };
@@ -445,7 +445,7 @@ const fixture = (
     rulings?: string;
   } = { findings: [] };
   const commits = { count: 1, bases: [] as string[] };
-  const groupBase: { value: string | null } = { value: "base" };
+  const groupBase: { value: string | null; calls: number } = { value: "base", calls: 0 };
   const head: { value: string | null } = { value: HEAD_SHA };
   const touchedDoc: { value: boolean | null; bases: (string | null)[] } = {
     value: false,
@@ -513,7 +513,22 @@ const fixture = (
     refusal,
     aborts: () => ledger.recordAbort(),
   });
-  const writes = { count: 0, fail: false };
+  const writes: { count: number; fail: boolean; failOn?: string } = { count: 0, fail: false };
+  const snapshotIdentityOf = (facts: FrameFacts): RoundIdentity =>
+    new RoundIdentity({
+      line: facts.key,
+      op: opOf(facts.phase),
+      cycle: facts.round,
+      attempt: facts.attempt,
+    });
+  const docTextOf = (facts: FrameFacts): string | null => {
+    if (facts.doc === null) return null;
+    try {
+      return readFileSync(path.join(repo, facts.doc), "utf8");
+    } catch {
+      return null;
+    }
+  };
   const reads: LifecycleReads = {
     // The gate context the production read composes: the request's own `--cutover` reaches it
     // (`AdvanceReads#preflight`), and a stub that dropped it would make
@@ -575,8 +590,19 @@ const fixture = (
     }),
     writeText: (name, content) => {
       writes.count += 1;
-      if (writes.fail) return { kind: "write-failure", target: name as RepoPath };
+      if (writes.fail || writes.failOn === name) {
+        return { kind: "write-failure", target: name as RepoPath };
+      }
       return workspace.writeText(name, content);
+    },
+    snapshotNameOf: (facts) => ArtifactIdentity.nameOf(snapshotIdentityOf(facts), "snapshot"),
+    snapshotOf: (facts) => {
+      if (facts.doc === null) return { kind: "absent" as const };
+      const raw = docTextOf(facts);
+      return {
+        name: ArtifactIdentity.nameOf(snapshotIdentityOf(facts), "snapshot"),
+        text: raw === null ? null : docBodyOf(raw),
+      };
     },
     carried: async (facts) => carriedFor(opOf(facts.phase), facts.round),
     priorFindings: () => prior.findings,
@@ -587,14 +613,7 @@ const fixture = (
         return [];
       }
     },
-    docText: (facts) => {
-      if (facts.doc === null) return null;
-      try {
-        return readFileSync(path.join(repo, facts.doc), "utf8");
-      } catch {
-        return null;
-      }
-    },
+    docText: docTextOf,
     takeable: () => opts.takeable ?? false,
     namesThisRound: () => opts.namesThisRound ?? false,
     reopenRequested: () => opts.reopenRequested ?? false,
@@ -603,7 +622,10 @@ const fixture = (
       commits.bases.push(base);
       return commits.count;
     },
-    groupBase: () => groupBase.value,
+    groupBase: () => {
+      groupBase.calls += 1;
+      return groupBase.value;
+    },
     head: async () => head.value,
     touchedDoc: async (_frame, base) => {
       touchedDoc.bases.push(base);
@@ -1762,6 +1784,20 @@ describe("the pre-dispatch refusals", () => {
     fx.writes.fail = true;
     const outcome = await fx.run.advance(waveRequest());
     expect(outcome).toEqual({ kind: "write-failure", target: "brief.md" });
+    expect(fx.runner.spawns).toBe(0);
+    expect(fx.ledger.rounds(RoundIdentity.lineWordOf("wave", "1"))).toEqual([]);
+  });
+
+  it("returns the snapshot landing's own write failure after the brief landed", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    const snapshotName = "tasks-1-implement-1.base.md";
+    fx.writes.failOn = snapshotName;
+    const outcome = await fx.run.advance(waveRequest());
+    expect(outcome).toEqual({ kind: "write-failure", target: snapshotName });
+    // The brief was written first (fixed write order), and the snapshot failure stopped the
+    // dispatch before any child or round existed.
+    expect(fx.writes.count).toBe(2);
     expect(fx.runner.spawns).toBe(0);
     expect(fx.ledger.rounds(RoundIdentity.lineWordOf("wave", "1"))).toEqual([]);
   });
@@ -3487,6 +3523,72 @@ describe("the round state's committed-without-report judgment", () => {
     expect(targetActionOf(unmeasured)).toBe(true);
   });
 
+  it("answers a document line whose log tail is empty while its own text moved (shape ①)", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    await docAtFix(fx);
+    fx.logTail.value = { kind: "tail", lines: [] };
+    fx.growth.value = { kind: "range", added: 1, removed: 0, changedLines: [4] };
+    const moved = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    expect(moved.kind).toBe("dispatch");
+    if (moved.kind !== "dispatch") return;
+    expect(moved.face.committedWithoutReport).toBe(true);
+    expect(moved.result.round.verdict.targetAction).toBe(false);
+    expect(moved.result.round.violations.map((row) => row.cause)).toContain("contract-violation");
+  });
+
+  it("reads the document line's shape ① from its own movement, never the group's commits", async () => {
+    // The group's commit count is a wave-line operand. On a document line an empty tail with
+    // unmoved text is silent even when commits exist, and moved text is silent when commits are
+    // zero — the two halves together pin that the commit count is not a document-line operand.
+    const committed = fixture();
+    oneTaskPlan(committed);
+    await docAtFix(committed);
+    committed.logTail.value = { kind: "tail", lines: [] };
+    committed.commits.count = 4;
+    committed.growth.value = { kind: "range", added: 0, removed: 0, changedLines: [] };
+    const still = await committed.run.advance({
+      command: "fix",
+      type: "phase-spec",
+      spec: SPEC_REL,
+    });
+    expect(still.kind).toBe("dispatch");
+    if (still.kind !== "dispatch") return;
+    // The report of `fixed 3` over an unmoved document is shape ② — it is the unmoved text,
+    // not shape ①, that the row states; flipping commits alone cannot change this judgment.
+    expect(still.face.committedWithoutReport).toBe(true);
+
+    const quiet = fixture();
+    oneTaskPlan(quiet);
+    await docAtFix(quiet);
+    quiet.logTail.value = { kind: "tail", lines: [] };
+    quiet.commits.count = 0;
+    quiet.growth.value = { kind: "range", added: 2, removed: 1, changedLines: [4, 5] };
+    const moved = await quiet.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    expect(moved.kind).toBe("dispatch");
+    if (moved.kind !== "dispatch") return;
+    expect(moved.face.committedWithoutReport).toBe(true);
+  });
+
+  it("keeps a wave line's shape ① on the group's commit count — moved document text alone is silent", async () => {
+    // The wave face's document cell is a spec it never wrote: a moved spec with zero commits is
+    // not the silence shape, while the same empty tail with a commit is.
+    const fx = fixture();
+    oneTaskPlan(fx);
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    fx.commits.bases.length = 0;
+    fx.logTail.value = { kind: "tail", lines: [] };
+    fx.commits.count = 0;
+    fx.growth.value = { kind: "range", added: 3, removed: 0, changedLines: [4] };
+    fx.carriedByKey.set("review:1", { findings: [], status: null });
+    const silent = await fx.run.advance(waveReviewRequest());
+    expect(silent.kind).toBe("dispatch");
+    if (silent.kind !== "dispatch") return;
+    expect(silent.face.committedWithoutReport).toBeUndefined();
+    expect(silent.result.round.verdict.targetAction).toBe(true);
+    expect(fx.commits.bases).toEqual(["base"]);
+  });
+
   it("answers a document line that reported fixes over an unmoved document", async () => {
     // Shape ②: the report and the document disagree — `fixed 3` with `doc: +0/−0`.
     const fx = fixture();
@@ -3522,6 +3624,34 @@ describe("the round state's committed-without-report judgment", () => {
     expect(healthy.face.doc).toEqual({ added: 0, removed: 0 });
     expect(healthy.face.committedWithoutReport).toBeUndefined();
     expect(healthy.result.round.verdict.targetAction).toBe(true);
+  });
+
+  it("reads no commit coordinate on a document line — neither commits nor groupBase is asked", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    await docAtFix(fx);
+    fx.commits.bases.length = 0;
+    fx.commits.count = 0;
+    fx.groupBase.calls = 0;
+    fx.growth.value = { kind: "range", added: 1, removed: 1, changedLines: [4] };
+    const outcome = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    expect(outcome.kind).toBe("dispatch");
+    if (outcome.kind !== "dispatch") return;
+    // Neither completion nor the round-state operand asked git for a commit count or a group
+    // baseline: the document line's whole judgment is its own text movement.
+    expect(fx.commits.bases).toEqual([]);
+    expect(fx.groupBase.calls).toBe(0);
+    const soft = outcome.result.round.violations
+      .filter((row) => row.grade === "soft")
+      .map((row) => row.message);
+    expect(soft).not.toContain(FIX_ZERO_COMMITS);
+    // The wave half asks both — the paired arm that keeps the guard from disabling the read.
+    const wave = fixture();
+    oneTaskPlan(wave);
+    const stepped = await wave.run.advance(waveRequest());
+    expect(stepped.kind).toBe("dispatch");
+    expect(wave.commits.bases).toEqual(["base"]);
+    expect(wave.groupBase.calls).toBe(2);
   });
 
   it("leaves a fix round's report of no dispositions short of the fingerprint", async () => {
@@ -3569,14 +3699,14 @@ describe("the round's recorded growth", () => {
     }
   });
 
-  it("measures the booking's range from the dispatch's OWN baseline", async () => {
+  it("measures the booking's range from the dispatch's OWN snapshot coordinate", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
-    // The read takes its left end as an ARGUMENT: the booking passes the HEAD this dispatch
-    // measured (the value its record will hold), never a baseline read off the frame.
+    // The read takes its left end as an ARGUMENT: the booking passes this round's snapshot
+    // coordinate, never the git dispatch baseline the record holds.
     fx.head.value = "own-baseline";
     expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
-    expect(fx.growth.bases).toEqual(["own-baseline"]);
+    expect(fx.growth.bases).toEqual(["tasks-1-implement-1.base.md"]);
   });
 });
 
@@ -3882,13 +4012,38 @@ describe("the dry run", () => {
     ).toBe("dispatch");
   });
 
+  it("writes the bound document's projected body into the workspace, and nothing when none is bound", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    const outcome = await fx.run.advance(waveRequest());
+    expect(outcome.kind).toBe("dispatch");
+    const snapshot = path.join(fx.options.workspace.path, "tasks-1-implement-1.base.md");
+    const frame = fx.frame.of(waveRequest());
+    if (frame.kind !== "frame" || frame.doc === null)
+      throw new Error("the wave frame binds no document");
+    expect(readFileSync(snapshot, "utf8")).toBe(
+      docBodyOf(readFileSync(path.join(fx.repo, frame.doc), "utf8")),
+    );
+    const bound = fixture();
+    oneTaskPlan(bound);
+    const bareFrame = bound.frame.of(waveRequest());
+    if (bareFrame.kind !== "frame") throw new Error("the bare wave frame did not assemble");
+    const branch = await bound.lifecycle.advance({ ...bareFrame, doc: null });
+    expect(branch.kind).toBe("dispatch");
+    expect(bound.writes.count).toBe(1);
+    expect(existsSync(path.join(bound.options.workspace.path, "tasks-1-implement-1.base.md"))).toBe(
+      false,
+    );
+  });
+
   it("keeps the brief landing on the task face alone", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", { findings: [], status: null });
     const request = { command: "review", type: "phase-spec" as const, spec: SPEC_REL };
     // A preview names no brief a doc dispatch would never write, and a real doc dispatch
-    // writes none — `INPUT_WAVE_BRIEF` stays empty off the task face.
+    // writes none — `INPUT_WAVE_BRIEF` stays empty off the task face; the one write is the
+    // dispatch snapshot.
     const preview = await fx.run.previewOf(request);
     expect(preview.kind).toBe("pass");
     if (preview.kind !== "pass") return;
@@ -3897,14 +4052,17 @@ describe("the dry run", () => {
     expect(dispatched.kind).toBe("dispatch");
     if (dispatched.kind !== "dispatch") return;
     expect(dispatched.result.brief).toBe("");
-    expect(fx.writes.count).toBe(0);
-    // A write face that answers the declared failure does not refuse a doc dispatch: no
-    // brief was ever going to land on that face.
+    expect(fx.writes.count).toBe(1);
+    // A write face that fails on the snapshot refuses the doc dispatch with the snapshot's
+    // own coordinate: the document line still owes its dispatch snapshot.
     const reprobe = fixture();
     oneTaskPlan(reprobe);
     reprobe.carriedByKey.set("review:1", { findings: [], status: null });
     reprobe.writes.fail = true;
-    expect((await reprobe.run.advance(request)).kind).toBe("dispatch");
+    expect(await reprobe.run.advance(request)).toEqual({
+      kind: "write-failure",
+      target: "phase-spec-review-1.base.md",
+    });
   });
 
   it("answers the assembly failures with the same kind the dispatch does", async () => {
@@ -4033,7 +4191,7 @@ describe("the frozen task block's output check", () => {
     fx.carriedByKey.set("review:1", { findings: [], status: null });
     fx.frozen.value = blocks;
     fx.revisions.value = { kind: "revisions", path: SPEC_REL, base, head };
-    const outcome = await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL });
+    const outcome = await fx.run.advance({ command: "review", type: "plan", plan: PLAN_REL });
     if (outcome.kind !== "dispatch") throw new Error(`expected a dispatch, got ${outcome.kind}`);
     return outcome.result.round.violations;
   };
@@ -4127,15 +4285,66 @@ describe("the frozen task block's output check", () => {
     expect(frozenHard(rows)).toHaveLength(0);
   });
 
+  it("reports a changed frozen block on a plan line even when nothing committed (uncommitted)", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    // A closed wave row derived the non-empty frozen set the gate declares, and the block moved
+    // in the current document with no commit behind it: the plan line refuses either way.
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    fx.frozen.value = frozenSetOf(
+      "plan",
+      readFileSync(path.join(fx.repo, PLAN_REL), "utf8"),
+      fx.ledger.waveLines(),
+    );
+    expect(fx.frozen.value).toEqual([1]);
+    fx.carriedByKey.set("review:1", { findings: [], status: null });
+    fx.revisions.value = {
+      kind: "revisions",
+      path: PLAN_REL,
+      base: planWith(["- Create: `a.ts`"]),
+      head: planWith(["- Create: `b.ts`"]),
+    };
+    fx.commits.count = 0;
+    const outcome = await fx.run.advance({ command: "review", type: "plan", plan: PLAN_REL });
+    expect(outcome.kind).toBe("dispatch");
+    if (outcome.kind !== "dispatch") return;
+    const hard = outcome.result.round.violations.filter(
+      (row) => row.grade === "hard" && row.message.includes("is frozen"),
+    );
+    expect(hard).toHaveLength(1);
+    expect(hard[0]?.cause).toBe("contract-violation");
+  });
+
+  it("runs no frozen-block check on a wave line — the same changed bytes stay unjudged", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
+    fx.frozen.value = [1];
+    fx.revisions.value = {
+      kind: "revisions",
+      path: PLAN_REL,
+      base: planWith(["- Create: `a.ts`"]),
+      head: planWith(["- Create: `b.ts`"]),
+    };
+    const outcome = await fx.run.advance(waveRequest());
+    expect(outcome.kind).toBe("dispatch");
+    if (outcome.kind !== "dispatch") return;
+    expect(
+      outcome.result.round.violations.filter(
+        (row) => row.grade === "hard" && row.message.includes("is frozen"),
+      ),
+    ).toEqual([]);
+  });
+
   it("refuses — never passes — when the revisions could not be read", async () => {
-    // `fileAt` answers three states, and "cannot tell" is not "unchanged": an unmeasured
+    // The revision read answers three states, and "cannot tell" is not "unchanged": an unmeasured
     // freeze books its own hard entry instead of folding into zero violations.
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", { findings: [], status: null });
     fx.frozen.value = [1];
     fx.revisions.value = { kind: "unreadable" };
-    const outcome = await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL });
+    const outcome = await fx.run.advance({ command: "review", type: "plan", plan: PLAN_REL });
     if (outcome.kind !== "dispatch") throw new Error(`expected a dispatch, got ${outcome.kind}`);
     const unmeasured = outcome.result.round.violations.filter(
       (row) => row.grade === "hard" && row.message.includes("plan-freeze could not measure"),

@@ -65,7 +65,7 @@ import type {
 import { type ArtifactRead, ArtifactReads } from "../ledger/artifact-reads.ts";
 import { ArtifactIdentity, type Artifacts } from "../ledger/artifacts.ts";
 import { CarrierLine } from "../ledger/carrier-line.ts";
-import { RoundIdentity } from "../ledger/identity.ts";
+import { ROUND_OPS, RoundIdentity, type RoundOp } from "../ledger/identity.ts";
 import type { Ledger, RoundEnd, RoundLogTail, RoundRecord, WaveLine } from "../ledger/ledger.ts";
 import { docTextDiffOf } from "./doc-text-diff.ts";
 import type { FrameFacts } from "./frame.ts";
@@ -760,10 +760,10 @@ export class AdvanceReads implements LifecycleReads {
    *  earlier round has no snapshot to measure from. Never this round's own record (a brief is
    *  assembled before the round is booked, so its own snapshot does not exist yet). */
   #earlierBaseOf(frame: FrameFacts): string | null {
-    // `#recordsOf` answers in `(cycle, attempt)` order, so the last record before this frame is
-    // the previous round on the line.
-    const earlier = this.#recordsOf(frame).filter((record) => AdvanceReads.#before(record, frame));
-    const record = earlier.at(-1);
+    // The shared `(cycle, op order, attempt)` key (D7) decides the previous round: the ledger's
+    // own `(cycle, attempt)` order cannot separate ops booked at the same coordinate, so the
+    // latest record strictly before this frame is chosen under that key, not by array position.
+    const record = AdvanceReads.#latestBeforeOf(this.#recordsOf(frame), frame);
     if (record === undefined) return null;
     return ArtifactIdentity.nameOf(
       new RoundIdentity({
@@ -1694,11 +1694,54 @@ export class AdvanceReads implements LifecycleReads {
     return command === "implement" || command === "fix" ? command : "review";
   }
 
-  /** Whether one record precedes this frame's round on the line. */
+  /** The line's record order — `(cycle, op order, attempt)` with op order
+   *  `implement < review < fix` (D7). Two records sharing a `(cycle, attempt)` across ops
+   *  (review and fix at one cycle) are ordered by op, so `#before` and `#earlierBaseOf` answer
+   *  the same "before this frame". */
+  static #orderOf(op: RoundOp, cycle: number, attempt: number): readonly [number, number, number] {
+    return [cycle, ROUND_OPS.indexOf(op), attempt];
+  }
+
+  /** Lexicographic comparison over the shared record-order key. */
+  static #compareOrder(
+    left: readonly [number, number, number],
+    right: readonly [number, number, number],
+  ): number {
+    for (const index of [0, 1, 2] as const) {
+      const delta = left[index] - right[index];
+      if (delta !== 0) return delta;
+    }
+    return 0;
+  }
+
+  /** Whether one record precedes this frame's round on the line, under the shared key. */
   static #before(record: RoundRecord, frame: FrameFacts): boolean {
-    return record.cycle === frame.round
-      ? record.attempt < frame.attempt
-      : record.cycle < frame.round;
+    return (
+      AdvanceReads.#compareOrder(
+        AdvanceReads.#orderOf(record.op, record.cycle, record.attempt),
+        AdvanceReads.#orderOf(AdvanceReads.#opOf(frame), frame.round, frame.attempt),
+      ) < 0
+    );
+  }
+
+  /** The latest record strictly before this frame under the shared line order (D7). */
+  static #latestBeforeOf(
+    records: readonly RoundRecord[],
+    frame: FrameFacts,
+  ): RoundRecord | undefined {
+    const frameKey = AdvanceReads.#orderOf(AdvanceReads.#opOf(frame), frame.round, frame.attempt);
+    let latest: RoundRecord | undefined;
+    for (const record of records) {
+      const key = AdvanceReads.#orderOf(record.op, record.cycle, record.attempt);
+      if (AdvanceReads.#compareOrder(key, frameKey) >= 0) continue;
+      if (latest === undefined) {
+        latest = record;
+        continue;
+      }
+      const latestKey = AdvanceReads.#orderOf(latest.op, latest.cycle, latest.attempt);
+      if (AdvanceReads.#compareOrder(latestKey, key) < 0) latest = record;
+    }
+    return latest;
   }
 
   /** One carrier's parsed draft, or an empty object when the bytes do not parse (the carrier

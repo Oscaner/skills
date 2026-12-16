@@ -2,12 +2,11 @@
 // The git read face: the three judgments the engine needs from the repository — whether
 // the working tree is clean, its current HEAD and the commits a range added.
 //
-// Every read is FAIL-OPEN on the boundary the engine cares about: a non-repo, a missing
-// branch or an unreadable git answers the declared empty value (null / false / []) and
-// never throws across the seam. The two "cannot tell" shapes stay distinct from the
-// "nothing there" shapes — a readable range with no commit is `[]`, an absent base is
-// `[]` too — because collapsing them would let a round claim it touched nothing when the
-// engine in fact could not read.
+// Every read is FAIL-OPEN on the boundary the engine cares about: an absent base, a
+// non-repo, a missing branch or an unreadable git answers the declared empty value
+// (`isClean` false, `head` null, `commitsSince` []) and never throws across the seam. An
+// absent base folding into the empty list is that one declared contract (A7 / D6), not a
+// distinction the seam keeps: a diagnostic fact never breaks a record.
 //
 // The class is stateless: construction is cheap and collaborators receive it injected.
 // `RepoRoot.of` resolves the repository root through its own `git rev-parse` read and
@@ -25,7 +24,8 @@ export interface GitCommit {
 
 /**
  * GitClient — the engine's git read adapter. Invariant: no method throws, and every
- * "cannot tell" answer stays distinguishable from an empty one.
+ * unreadable boundary answers the declared empty value (`isClean` false, `head` null,
+ * `commitsSince` []).
  */
 export class GitClient {
   /** The working directory the engine runs in — the default basis of every read. */

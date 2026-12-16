@@ -75,11 +75,10 @@
 //
 // Module-level exports are types and the class — zero behaviour-carrying bare functions.
 
-/** The write-back gate's own observation — a round that could not MEASURE whether its own
- *  commits touched the input it binds keeps the previous binding and books this fact, so the
- *  blindness is on record instead of passing as "untouched". The old tree's sentence, byte
- *  for byte: an operator reading a ledger row should not have to learn a second wording for
- *  the same blindness. */
+/** The write-back gate's own observation — a round whose touched-document read came back
+ *  unmeasured binds the CURRENT bytes and books this fact, so the blindness is on record
+ *  instead of passing as "untouched". The old tree's sentence, byte for byte: an operator
+ *  reading a ledger row should not have to learn a second wording for the same blindness. */
 const WRITE_BACK_UNMEASURED =
   "the reviewed-revision write-back could not measure whether this round touched the document (no dispatch baseline or an unreadable repository) — the current bytes were bound";
 
@@ -1119,8 +1118,8 @@ export class Lifecycle {
    *  never covers is a `fix` whose commits touched NOTHING of that input: a fix that edited
    *  nothing produced no digest, and binding the current bytes anyway would record an
    *  out-of-round movement as reviewed and close a line no round has read. An UNMEASURABLE
-   *  range is not that case: nothing was measured, so the bind stands and the round has booked
-   *  `WRITE_BACK_UNMEASURED`. `implement` binds nothing on any state — it judges no input, so
+   *  range is not that case: nothing was measured, so the current bytes are bound and the
+   *  round has booked `WRITE_BACK_UNMEASURED`. `implement` binds nothing on any state — it judges no input, so
    *  `#touchedOf` does not even measure one. Only a review OPENS a batch: a fix moves the
    *  recorded digest and leaves the line's review-batch counter alone. */
   #bindReviewed(
@@ -1418,7 +1417,7 @@ export class Lifecycle {
   }
 
   /** The write-back blindness as a graded entry — SOFT, because the round still concluded: it
-   *  kept the previous binding and states why it could not measure its own bytes. */
+   *  binds the current bytes and states why it could not measure its own movement. */
   static #writeBackOf(touched: boolean | null | undefined): readonly RoundViolation[] {
     if (touched !== null) return [];
     return [{ grade: "soft", cause: CONTRACT_VIOLATION, message: WRITE_BACK_UNMEASURED }];

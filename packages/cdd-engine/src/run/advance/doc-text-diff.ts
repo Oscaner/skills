@@ -6,6 +6,11 @@
 // `---` would be read as front matter a second time. Counts and changed lines live on the
 // projected body's new side (1-based); the caller maps them back to the original document's
 // lines through the projection's own `lineOf`.
+//
+// Repeated lines admit more than one valid alignment (a duplicated list item can be read as
+// added at any of its copies). Where that happens this implementation's alignment is the
+// authority — the retired `git diff` alignment is not — and the A6 fixtures pin it with
+// literal expectations on a repeated-line pair.
 
 import { diffLines } from "diff";
 
@@ -17,7 +22,8 @@ export interface DocTextDiff {
   readonly changedLines: readonly number[];
 }
 
-/** Diff two already-projected document bodies. */
+/** Diff two already-projected document bodies. Where a repeated line admits several valid
+ *  alignments, this implementation's alignment is the reading. */
 export const docTextDiffOf = (beforeBody: string, afterBody: string): DocTextDiff => {
   let added = 0;
   let removed = 0;

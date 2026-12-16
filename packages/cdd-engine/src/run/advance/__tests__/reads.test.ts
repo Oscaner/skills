@@ -1206,6 +1206,20 @@ describe("the document text diff and its projected growth", () => {
         after: "",
         expected: { added: 0, removed: 2, changedLines: [1] },
       },
+      // Third cell (A6): a repeated line admits more than one valid alignment. A duplicated
+      // list item can be read as added at its first or its last copy; this implementation's
+      // alignment is the authority (the retired git-diff alignment, which named line 3, is
+      // not), so the literal expectation pins the last copy at line 5.
+      {
+        before: "# Doc\n\n- item\n- item\n\nend\n",
+        after: "# Doc\n\n- item\n- item\n- item\n\nend\n",
+        expected: { added: 1, removed: 0, changedLines: [5] },
+      },
+      {
+        before: "# Doc\n\n- item\n- item\n- item\n\nend\n",
+        after: "# Doc\n\n- item\n- item\n\nend\n",
+        expected: { added: 0, removed: 1, changedLines: [4] },
+      },
     ];
     for (const fixture of cases) {
       // The fixture is its own projection, as the A6 arm requires.
@@ -2082,6 +2096,62 @@ describe("the brief's material sections", () => {
     );
     expect(git.commitsBases).toEqual([]);
     expect(git.headCalls).toBe(0);
+  }, 120_000);
+
+  it("orders same-cycle records by op (implement < review < fix) so a same-coordinate brief reaches its prior op (A9)", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const baseline = "# spec\n\n`docs/kairos/plans/p9.md` — older mention\n";
+    repoWrite(wired.repo, SPEC_REL, baseline);
+    // Both records sit at the SAME `(cycle, attempt)` = (1, 1): the old `(cycle, attempt)` key
+    // could not order them, so a brief at that coordinate saw no baseline and printed no reach.
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "implement", round: 1, attempt: 1 },
+      docBodyOf(baseline),
+    );
+    wired.ledger.recordRound("tasks-1", {
+      op: "implement",
+      cycle: 1,
+      attempt: 1,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const afterImplement = `${baseline}\n\`docs/kairos/plans/p9.md\` — implement round.\n`;
+    repoWrite(wired.repo, SPEC_REL, afterImplement);
+    const reviewBrief = await wired.reads.brief({
+      ...wired.frame,
+      phase: "review",
+      round: 1,
+      attempt: 1,
+    });
+    expect(reviewBrief.reach).toBe(
+      "reach: you changed `docs/kairos/plans/p9.md`; these lines still mention it: 3",
+    );
+    // The review record leaves its own snapshot at the same coordinate; the fix brief then
+    // reaches the REVIEW snapshot (the latest strictly before it), never the implement one.
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 1, attempt: 1 },
+      docBodyOf(afterImplement),
+    );
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const afterReview = `${afterImplement}\n\`docs/kairos/plans/p9.md\` — review round.\n`;
+    repoWrite(wired.repo, SPEC_REL, afterReview);
+    const fixBrief = await wired.reads.brief({
+      ...wired.frame,
+      phase: "fix",
+      round: 1,
+      attempt: 1,
+    });
+    expect(fixBrief.reach).toBe(
+      "reach: you changed `docs/kairos/plans/p9.md`; these lines still mention it: 3 · 5",
+    );
   }, 120_000);
 
   it("measures from the round booked IMMEDIATELY before, and reads a missing snapshot as `absent`", async () => {

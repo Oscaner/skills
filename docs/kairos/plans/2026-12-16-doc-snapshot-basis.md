@@ -302,6 +302,65 @@ none
 #### DependsOn
 1
 
+### Task 4: 本仓自己退出跟踪（第一个试验田）
+
+#### Objective
+把本仓（`Oscaner/skills`）自己做成规格 D4 的第一个消费仓：`.gitignore` 增一行 `docs/kairos/`，`git rm -r --cached docs/kairos` 把整树从 git 索引移除（文件留在磁盘、内容字节不动），一条 conventional commit 提交；然后验证引擎在「文档不被跟踪」的本仓上照常工作（`cdd check` · `cdd board` · `pnpm run validate`），并把第一手读数记进本轮报告；异常只登记 issue，不在本任务内改引擎。
+
+#### Files
+- Modify: .gitignore
+- Other: docs/kairos/ — 仅从 git 索引整树移除（`git rm -r --cached`），文件字节不在写面
+
+#### Consumes
+
+**Spec anchor**
+
+§D4
+
+- 引擎不得向文档树写任何文件
+- ignore 入口归消费者（`.gitignore` 里的 `docs/kairos/` 或 `.git/info/exclude`）
+- `tree-clean` 语义不变
+
+§A5
+
+- 引擎不写文档树；`docs/kairos/**` 无写面
+
+§Background
+
+- 文档未跟踪时读数不得消失或恒为假，冻结检查也不得默默通过
+
+§Constraints
+
+- 不向文档树写
+
+**A symbol on the tree**
+
+- `.gitignore`（现有行 `.kairos` 等）· `docs/kairos/` 的现有跟踪集（`git ls-files docs/kairos`）
+- `packages/cdd-engine/src/env/paths/doc-roots.ts#DOC_ROOT_SEGMENTS` · `#RECORD_ROOT_SEGMENT`（未跟踪后仍按文件系统读）
+- `packages/cdd-engine/src/env/workspace/workspace.ts#WorkspaceRoot#ensure`（`.kairos/.gitignore` 的 keep-out 标记，不是文档根的）
+
+**A prior task's delivery**
+
+- 任务 2 与任务 3 的交付（快照基判据面与 `simple-git` 退役）—— 本任务在它们之后验证「文档不被跟踪时引擎照常工作」
+
+#### Produces
+- `.gitignore` 的一行 `docs/kairos/`。
+- 索引里 `docs/kairos/**` 归零（`git ls-files docs/kairos` 空），磁盘文件仍在。
+- 一条 conventional commit（只含这两类改动）。
+
+#### Steps
+- 加 ignore 行 — `.gitignore` 增一行 `docs/kairos/` — checkable: `rg -n '^docs/kairos/$' .gitignore` 命中一处；`git check-ignore -v docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 命中该行
+- 整树移出索引 — `git rm -r --cached docs/kairos` — checkable: `git ls-files docs/kairos` 无输出；`test -f docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 为真（文件留盘）；`git status --porcelain` 空
+- 提交 — 一条 conventional commit 提交（`.gitignore` + 索引删除） — checkable: `git show --stat HEAD` 含 `.gitignore` 与 `docs/kairos/` 的删除；`git status --porcelain` 空
+- 验证引擎在未跟踪文档的本仓上照常工作 — checkable: `node packages/cdd-engine/src/bin.ts check --spec docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 退出 0（`cdd check: passed`）；`node packages/cdd-engine/src/bin.ts board --plan docs/kairos/plans/2026-12-16-doc-snapshot-basis.md` 输出含 `next:` 行；`pnpm run validate` 退出 0
+- 记第一手读数 — 把本次试验读数（`git ls-files docs/kairos` 空 · 引擎命令照常 · 任何异常）写进本轮报告；异常登记 issue、不改引擎 — checkable: 报告里有该读数段；若登记了 issue，其号出现在报告内
+
+#### Acceptance
+`git ls-files docs/kairos` 空、`docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 仍在磁盘可读、`git status --porcelain` 空（由 `.gitignore` 的 `docs/kairos/` 一行罩住）；`cdd check --spec docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 退出 0、`cdd board --plan docs/kairos/plans/2026-12-16-doc-snapshot-basis.md` 输出 `next:` 行、`pnpm run validate` 退出 0；异常按「登记 issue、不改引擎」处置并记入本轮报告。
+
+#### DependsOn
+2,3
+
 ## Change history
 
 | Version | date | summary | author |
@@ -310,3 +369,4 @@ none
 | v0.2 | 2026-12-16 | 评审回填：任务 1 补 `advance.test.ts` 假实现、形状自持、旧 stub 删除与当前侧过 `docBodyOf`；任务 2 补文档线 `groupBase` 与提交数零读、`CommitsCriterion` 的 null 语义、旧注释清理；任务 3 补旧名两侧计数；Constraints 加读面不改，Consumes 补 §Background / §D4 / §D5 其余不动 | kang |
 | v0.3 | 2026-12-16 | 评审 2 回填：任务 1 增 `doc-body.ts#docBodyProjectionOf` 带行号映射投影入口并列入 Files 与 `grammar.test.ts`，`docTextDiffOf` 改收原文、A6 夹具取投影即自身的原文对，补当前文档不存在答空正文（计删除 / `touchedDoc` 真 / `docRevisionsOf` 当前侧空）与读取失败区分；任务 2 Step 2 的 `isDocShape` checkable 限定到 `#completionFactsOf` 方法体，旧注释清理守 `lifecycle.ts`；任务 3 零旧名 rg 收窄到 `git.ts` 写面 | kang |
 | v0.4 | 2026-12-16 | 评审 3 回填：任务 1 `docTextDiffOf` 改只收两份已投影正文、行号由调用方经投影 `lineOf` 映回原文，四态先探 `World#exists` 定顺序，快照名做成 `snapshotNameOf(frame)` 纯读、`snapshotOf` 形状写明，写序先 brief 后快照并点名改写 `advance.test.ts` 两支断言、补正文首行 `---` 的 A8 夹具；任务 2 A2 全量等式臂改挂 `reads.test.ts` 生产链 booking、`reads.test.ts` 进 Files，stub 夹具不承载 A2 | kang |
+| v0.5 | 2026-12-16 | 用户裁定追加 Task 4（本仓自己退出跟踪 —— 第一个试验田；DependsOn 2,3 → W3 {4}）：`.gitignore` 增一行 `docs/kairos/`、`git rm -r --cached docs/kairos`、引擎照常验证与第一手读数；异常只登记 issue、不改引擎 | kang |

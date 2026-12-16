@@ -43,7 +43,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { PluginRoster } from "../../../env/provision/plugins.ts";
-import { GitClient, type RevisionFile } from "../../../env/vcs/git.ts";
+import { GitClient } from "../../../env/vcs/git.ts";
 import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { RouteRenderer } from "../../../surface/render/route.ts";
@@ -58,6 +58,7 @@ import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { Artifacts } from "../../ledger/artifacts.ts";
 import { Ledger } from "../../ledger/ledger.ts";
+import { docTextDiffOf } from "../doc-text-diff.ts";
 import { DriftStation } from "../drift-station.ts";
 import type { FrameFacts, FrameRequest } from "../frame.ts";
 import { Lifecycle } from "../lifecycle.ts";
@@ -194,40 +195,6 @@ class CountingRunner implements ChildRunner {
   }
 }
 
-/** The git seam stand-in for the range read: records every baseline it was asked to measure
- *  from and answers a range with no change. Both material readers go through it, so the two
- *  ends one round asks for are visible in one list. */
-class RecordingGit extends GitClient {
-  readonly bases: string[] = [];
-
-  override async diffOf(base: string): Promise<{
-    added: number;
-    removed: number;
-    changedLines: readonly number[];
-  }> {
-    this.bases.push(base);
-    return { added: 0, removed: 0, changedLines: [] };
-  }
-}
-
-/** The git seam stand-in for the two-revision document read: records every `(rev, path)` pair
- *  it was asked for and answers per revision. Both ends of one round go through it, so the
- *  ONE path both reads were made at is visible in one list. */
-class RevisionGit extends GitClient {
-  readonly calls: { readonly rev: string; readonly target: string }[] = [];
-  readonly #byRev: Readonly<Record<string, RevisionFile>>;
-
-  constructor(cwd: string, byRev: Readonly<Record<string, RevisionFile>>) {
-    super(cwd);
-    this.#byRev = byRev;
-  }
-
-  override async fileAt(rev: string, target: string): Promise<RevisionFile> {
-    this.calls.push({ rev, target });
-    return this.#byRev[rev] ?? { kind: "absent" };
-  }
-}
-
 /** A prompt-band read that declares NO band: the render an environment with no matching row
  *  produces. It is the injection point that makes the empty-render arm reachable without a
  *  fabricated document — the band table itself is a render face, not this segment's. */
@@ -239,22 +206,6 @@ const NO_BAND_PROMPTS: PromptBandReads = {
   },
   clauses: () => ({}),
 };
-
-/** The git seam stand-in: ONLY `pathsSince` is scripted. Every other read stays the real
- *  `GitClient` over the temp tree, so this arm is about the one range the guard measures and
- *  the stub cannot vouch for a fact it does not answer. */
-class ScriptedGit extends GitClient {
-  readonly #answer: readonly string[] | null;
-
-  constructor(cwd: string, answer: readonly string[] | null) {
-    super(cwd);
-    this.#answer = answer;
-  }
-
-  override async pathsSince(): Promise<readonly string[] | null> {
-    return this.#answer;
-  }
-}
 
 /** One wired step over a temp tree. */
 interface Wired {
@@ -441,11 +392,12 @@ const repoWrite = (repo: string, rel: string, text: string): void => {
   writeFileSync(absolute, text, "utf8");
 };
 
-/** Commit every pending change in one fixture repo — the range a growth read measures. */
-const commitAll = (repo: string, message: string): void => {
-  const identity = ["-c", "user.name=reads", "-c", "user.email=reads@oscaner.dev"];
-  spawnSync("git", ["-C", repo, ...identity, "add", "-A"], { encoding: "utf8" });
-  spawnSync("git", ["-C", repo, ...identity, "commit", "-qm", message], { encoding: "utf8" });
+/** Stage a dispatch snapshot in the frame's workspace, as `Lifecycle#land` would. */
+const stageSnapshot = (wired: Wired, frame: FrameFacts, body: string): string => {
+  const name = wired.reads.snapshotNameOf(frame);
+  wired.workspace.ensure();
+  wired.workspace.writeText(name, body);
+  return name;
 };
 
 afterEach(() => {
@@ -944,39 +896,124 @@ describe("the skill-ref station's sentence", () => {
   });
 });
 
-/** The round's own-bytes read — the ONE guard that decides whether a fix bound the input it
- *  edits. Each arm drives `AdvanceReads#touchedDoc` itself (the production read), over a git
- *  seam whose only scripted answer is the range's path set. */
-describe("the touched-document read", () => {
-  it("answers true when the frame's DOCUMENT is the touched path, with no plan to fall back to", async () => {
-    const wired = wire(
-      new PromptBandsRenderer(),
-      "claude",
-      (repo) => new ScriptedGit(repo, [SPEC_REL]),
-    );
-    // A document-binding frame with NO plan: the document is the input the round edits, so the
-    // read must measure `doc` and not only the plan a fallback would name.
-    expect(await wired.reads.touchedDoc({ ...wired.frame, planPath: null }, "base-sha")).toBe(true);
+/** The round's own-bytes read and the two document readings beside it — all three answer off
+ *  the baseline snapshot against the current document body, never off git. */
+describe("the snapshot-based document reads", () => {
+  const BEFORE = "line one\nline two\nline three\n";
+  const AFTER = "line one\nline TWO\nline three\nline four\n";
+  const EXPECTED_GROWTH = {
+    kind: "range" as const,
+    added: 2,
+    removed: 1,
+    changedLines: [2, 4],
+  };
+
+  const readingsOf = async (wired: Wired, frame: FrameFacts, base: string) => ({
+    growth: await wired.reads.docGrowthOf(frame, base),
+    revisions: await wired.reads.docRevisionsOf(frame, base),
+    touched: await wired.reads.touchedDoc(frame, base),
+  });
+
+  it("measures an untracked document and answers the same bytes as a tracked one (A1 · A2)", async () => {
+    const tracked = wire(new PromptBandsRenderer());
+    const baseName = stageSnapshot(tracked, tracked.frame, BEFORE);
+    repoWrite(tracked.repo, SPEC_REL, AFTER);
+    const trackedReadings = await readingsOf(tracked, tracked.frame, baseName);
+    expect(trackedReadings).toEqual({
+      growth: EXPECTED_GROWTH,
+      revisions: { kind: "revisions", path: SPEC_REL, base: BEFORE, head: AFTER },
+      touched: true,
+    });
+
+    const ignored = wire(new PromptBandsRenderer());
+    spawnSync("git", ["-C", ignored.repo, "rm", "--cached", "-q", SPEC_REL], {
+      encoding: "utf8",
+    });
+    repoWrite(ignored.repo, ".gitignore", `.kairos\n${SPEC_REL}\n`);
+    const ignoredBase = stageSnapshot(ignored, ignored.frame, BEFORE);
+    repoWrite(ignored.repo, SPEC_REL, AFTER);
+    const ignoredReadings = await readingsOf(ignored, ignored.frame, ignoredBase);
+    expect(ignoredReadings).toEqual(trackedReadings);
   }, 120_000);
 
-  it("answers true on the fallback arm — no document, the plan is the touched path", async () => {
-    const wired = wire(
-      new PromptBandsRenderer(),
-      "claude",
-      (repo) => new ScriptedGit(repo, [PLAN_REL]),
+  it("names the snapshot from frame identity alone, never from the bound document", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const name = wired.reads.snapshotNameOf(wired.frame);
+    expect(name).toBe("tasks-1-implement-1.base.md");
+    expect(wired.reads.snapshotNameOf({ ...wired.frame, doc: null })).toBe(name);
+    expect(wired.reads.snapshotNameOf({ ...wired.frame, attempt: 2 })).toBe(
+      "tasks-1-implement-1-a2.base.md",
     );
-    expect(await wired.reads.touchedDoc({ ...wired.frame, doc: null }, "base-sha")).toBe(true);
   }, 120_000);
 
-  it("answers false when the range touched another path", async () => {
-    const wired = wire(
-      new PromptBandsRenderer(),
-      "claude",
-      (repo) => new ScriptedGit(repo, [PLAN_REL]),
-    );
-    expect(await wired.reads.touchedDoc({ ...wired.frame, planPath: null }, "base-sha")).toBe(
-      false,
-    );
+  it("projects the snapshot body, and keeps the coordinate when the document cannot be read", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const withHead = `---\ntitle: x\n---\n\nbody\n## Change history\n| v1 |\n`;
+    repoWrite(wired.repo, SPEC_REL, withHead);
+    expect(wired.reads.snapshotOf(wired.frame)).toEqual({
+      name: "tasks-1-implement-1.base.md",
+      text: docBodyOf(withHead),
+    });
+    expect(wired.reads.snapshotOf({ ...wired.frame, doc: null })).toEqual({ kind: "absent" });
+    const missing = { ...wired.frame, doc: "docs/kairos/specs/missing.md" as RepoPath };
+    expect(wired.reads.snapshotOf(missing)).toEqual({
+      name: "tasks-1-implement-1.base.md",
+      text: null,
+    });
+  }, 120_000);
+
+  it("orders the four states: absent snapshot, unreadable snapshot, deleted current, unreadable current", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const missingSnapshot = wired.reads.snapshotNameOf(wired.frame);
+    expect(await wired.reads.docGrowthOf(wired.frame, missingSnapshot)).toEqual({ kind: "absent" });
+    expect(await wired.reads.docRevisionsOf(wired.frame, missingSnapshot)).toEqual({
+      kind: "absent",
+    });
+    expect(await wired.reads.touchedDoc(wired.frame, missingSnapshot)).toBeNull();
+
+    wired.workspace.ensure();
+    mkdirSync(path.join(wired.workspace.path, missingSnapshot), { recursive: true });
+    expect(await wired.reads.docGrowthOf(wired.frame, missingSnapshot)).toEqual({
+      kind: "unreadable",
+    });
+    expect(await wired.reads.docRevisionsOf(wired.frame, missingSnapshot)).toEqual({
+      kind: "unreadable",
+    });
+    expect(await wired.reads.touchedDoc(wired.frame, missingSnapshot)).toBeNull();
+
+    const deleted = wire(new PromptBandsRenderer());
+    const deletedBase = stageSnapshot(deleted, deleted.frame, BEFORE);
+    rmSync(path.join(deleted.repo, SPEC_REL));
+    expect(await deleted.reads.docGrowthOf(deleted.frame, deletedBase)).toEqual({
+      kind: "range",
+      added: 0,
+      removed: 3,
+      changedLines: [1],
+    });
+    expect(await deleted.reads.docRevisionsOf(deleted.frame, deletedBase)).toEqual({
+      kind: "revisions",
+      path: SPEC_REL,
+      base: BEFORE,
+      head: "",
+    });
+    expect(await deleted.reads.touchedDoc(deleted.frame, deletedBase)).toBe(true);
+
+    const unreadable = wire(new PromptBandsRenderer());
+    const unreadableBase = stageSnapshot(unreadable, unreadable.frame, BEFORE);
+    rmSync(path.join(unreadable.repo, SPEC_REL));
+    mkdirSync(path.join(unreadable.repo, SPEC_REL));
+    expect(await unreadable.reads.docGrowthOf(unreadable.frame, unreadableBase)).toEqual({
+      kind: "unreadable",
+    });
+    expect(await unreadable.reads.docRevisionsOf(unreadable.frame, unreadableBase)).toEqual({
+      kind: "unreadable",
+    });
+    expect(await unreadable.reads.touchedDoc(unreadable.frame, unreadableBase)).toBeNull();
+
+    expect(await wired.reads.docGrowthOf({ ...wired.frame, doc: null }, missingSnapshot)).toEqual({
+      kind: "absent",
+    });
+    expect(await wired.reads.touchedDoc(wired.frame, null)).toBeNull();
   }, 120_000);
 });
 
@@ -1119,100 +1156,155 @@ describe("the round's end note", () => {
   }, 120_000);
 });
 
-/** The target document's growth — the read both the record's `docGrowth` key and the `reach:`
- *  section derive from. Three answers, and the arms below keep them apart. */
-describe("the target document's growth read", () => {
-  it("answers `absent` when there is no baseline or no target document", async () => {
-    const wired = wire(new PromptBandsRenderer());
-    // No baseline: nothing to measure the range FROM, which is not a zero change.
-    expect(await wired.reads.docGrowthOf(wired.frame, null)).toEqual({ kind: "absent" });
-    // No target document: nothing to measure the range ON.
-    expect(await wired.reads.docGrowthOf({ ...wired.frame, doc: null }, "base-sha")).toEqual({
-      kind: "absent",
-    });
+/** The target document's growth read and the text diff under it — the read both the record's
+ *  `docGrowth` key and the `reach:` section derive from. */
+describe("the document text diff and its projected growth", () => {
+  it("matches the literal git-diff shape on projected-equal bodies (A6)", () => {
+    const cases: readonly {
+      readonly before: string;
+      readonly after: string;
+      readonly expected: { added: number; removed: number; changedLines: readonly number[] };
+    }[] = [
+      {
+        before: "line one\nline two\nline three\n",
+        after: "line one\nline TWO\nline three\nline four\n",
+        expected: { added: 2, removed: 1, changedLines: [2, 4] },
+      },
+      {
+        before: "a\nb\nc\n",
+        after: "a\nc\n",
+        expected: { added: 0, removed: 1, changedLines: [1] },
+      },
+      {
+        before: "a\nb\nc\n",
+        after: "b\nc\n",
+        expected: { added: 0, removed: 1, changedLines: [1] },
+      },
+      {
+        before: "a\nb\nc\n",
+        after: "a\nb\n",
+        expected: { added: 0, removed: 1, changedLines: [2] },
+      },
+      {
+        before: "a\nb\nc\n",
+        after: "a\nx\ny\nc\n",
+        expected: { added: 2, removed: 1, changedLines: [2, 3] },
+      },
+      {
+        before: "a\nb\nc\n",
+        after: "x\na\nb\nc\n",
+        expected: { added: 1, removed: 0, changedLines: [1] },
+      },
+      {
+        before: "a\nb\n",
+        after: "",
+        expected: { added: 0, removed: 2, changedLines: [1] },
+      },
+    ];
+    for (const fixture of cases) {
+      // The fixture is its own projection, as the A6 arm requires.
+      expect(docBodyOf(fixture.before)).toBe(fixture.before);
+      expect(docBodyOf(fixture.after)).toBe(fixture.after);
+      expect(docTextDiffOf(fixture.before, fixture.after)).toEqual(fixture.expected);
+    }
   }, 120_000);
 
-  it("answers `unreadable` for a path the range cannot measure", async () => {
+  it("reports +0/−0 when only the YAML head or the change-history register moves (A8)", async () => {
     const wired = wire(new PromptBandsRenderer());
-    const base = await new GitClient(wired.repo).head();
-    if (base === null) throw new Error("the fixture repo has no head");
-    // A document outside version control has no range: a zero diff here would report a file
-    // nobody measured as untouched, which is the one thing this read refuses to say.
-    const absent = { ...wired.frame, doc: "docs/kairos/specs/untracked.md" as RepoPath };
-    expect(await wired.reads.docGrowthOf(absent, base)).toEqual({ kind: "unreadable" });
-    // …and a baseline the repository cannot resolve is the same answer.
-    expect(await wired.reads.docGrowthOf(wired.frame, "no-such-sha")).toEqual({
-      kind: "unreadable",
-    });
-  }, 120_000);
-
-  it("answers the range's counts and the CURRENT lines it covers", async () => {
-    const wired = wire(new PromptBandsRenderer());
-    const base = await new GitClient(wired.repo).head();
-    if (base === null) throw new Error("the fixture repo has no head");
-    repoWrite(wired.repo, SPEC_REL, "line one\nline two\nline three\n");
-    commitAll(wired.repo, "seed the three lines");
-    const before = await new GitClient(wired.repo).head();
-    if (before === null) throw new Error("the seeded commit has no head");
-    // Line 2 rewritten, line 4 appended — the two edits one round would have produced.
-    repoWrite(wired.repo, SPEC_REL, "line one\nline TWO\nline three\nline four\n");
-    commitAll(wired.repo, "edit the spec");
-    expect(await wired.reads.docGrowthOf(wired.frame, before)).toEqual({
-      kind: "range",
-      added: 2,
-      removed: 1,
-      changedLines: [2, 4],
-    });
-    // The baseline is the ARGUMENT, not a frame cell: the same tree measured from its first
-    // commit answers the whole edit, which is the pair that proves the caller picks the range.
+    const before = [
+      "---",
+      "title: t",
+      "---",
+      "",
+      "## Design",
+      "",
+      "alpha",
+      "beta",
+      "",
+      "## Change history",
+      "| v0.1 |",
+    ].join("\n");
+    const base = stageSnapshot(wired, wired.frame, docBodyOf(before));
+    repoWrite(wired.repo, SPEC_REL, before.replace("title: t", "title: renamed"));
     expect(await wired.reads.docGrowthOf(wired.frame, base)).toEqual({
       kind: "range",
-      added: 4,
-      removed: 10,
-      changedLines: [1, 2, 3, 4],
+      added: 0,
+      removed: 0,
+      changedLines: [],
     });
-  }, 120_000);
-});
-
-/** The target document's TWO revisions — the dispatch baseline and the round's end. One
- *  relativized coordinate feeds both reads, and the two absences (`unreadable` · `absent`)
- *  stay apart from a measured, unchanged document. */
-describe("the target document's two revisions", () => {
-  it("reads both faces at ONE relativized coordinate", async () => {
-    let git!: RevisionGit;
-    const wired = wire(new PromptBandsRenderer(), "claude", (repo) => {
-      git = new RevisionGit(repo, {
-        "base-sha": { kind: "text", value: "base bytes\n" },
-        HEAD: { kind: "text", value: "head bytes\n" },
-      });
-      return git;
-    });
-    const read = await wired.reads.docRevisionsOf(wired.frame, "base-sha");
-    expect(read).toEqual({
+    expect(await wired.reads.touchedDoc(wired.frame, base)).toBe(false);
+    expect(await wired.reads.docRevisionsOf(wired.frame, base)).toEqual({
       kind: "revisions",
       path: SPEC_REL,
-      base: "base bytes\n",
-      head: "head bytes\n",
+      base: docBodyOf(before),
+      head: docBodyOf(before),
     });
-    // One coordinate, two revisions: the reads' paths are byte-identical and the revisions
-    // are the two ends of the round's own range.
-    expect(git.calls.map((call) => call.target)).toEqual([SPEC_REL, SPEC_REL]);
-    expect(git.calls.map((call) => call.rev)).toEqual(["base-sha", "HEAD"]);
+    repoWrite(wired.repo, SPEC_REL, before.replace("| v0.1 |", "| v0.2 |"));
+    expect(await wired.reads.docGrowthOf(wired.frame, base)).toEqual({
+      kind: "range",
+      added: 0,
+      removed: 0,
+      changedLines: [],
+    });
   }, 120_000);
 
-  it("answers `unreadable` when the range cannot be read — never `unchanged`", async () => {
-    const wired = wire(
-      new PromptBandsRenderer(),
-      "claude",
-      (repo) => new RevisionGit(repo, { "base-sha": { kind: "unreadable" } }),
-    );
-    expect(await wired.reads.docRevisionsOf(wired.frame, "base-sha")).toEqual({
-      kind: "unreadable",
+  it("maps body changes back to the current document's original 1-based lines (A8)", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const before = [
+      "---",
+      "title: t",
+      "---",
+      "",
+      "## Design",
+      "",
+      "alpha",
+      "beta",
+      "",
+      "## Change history",
+      "| v0.1 |",
+    ].join("\n");
+    const base = stageSnapshot(wired, wired.frame, docBodyOf(before));
+    repoWrite(wired.repo, SPEC_REL, before.replace("alpha", "gamma"));
+    expect(await wired.reads.docGrowthOf(wired.frame, base)).toEqual({
+      kind: "range",
+      added: 1,
+      removed: 1,
+      changedLines: [7],
+    });
+  }, 120_000);
+
+  it("projects a document whose body starts with `---` only once and keeps the line map", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const before = ["---", "title: t", "---", "---", "", "---", "alpha", "beta"].join("\n");
+    const base = stageSnapshot(wired, wired.frame, docBodyOf(before));
+    repoWrite(wired.repo, SPEC_REL, before.replace("beta", "BETA"));
+    expect(await wired.reads.docGrowthOf(wired.frame, base)).toEqual({
+      kind: "range",
+      added: 1,
+      removed: 1,
+      changedLines: [8],
+    });
+  }, 120_000);
+
+  it("maps a deleted body first line to the original line, never to line 0", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const before = "---\ntitle: t\n---\nalpha\nbeta\n";
+    const base = stageSnapshot(wired, wired.frame, docBodyOf(before));
+    repoWrite(wired.repo, SPEC_REL, "---\ntitle: t\n---\nbeta\n");
+    expect(await wired.reads.docGrowthOf(wired.frame, base)).toEqual({
+      kind: "range",
+      added: 0,
+      removed: 1,
+      changedLines: [4],
     });
   }, 120_000);
 
   it("answers `absent` when the frame carries no document or no baseline", async () => {
     const wired = wire(new PromptBandsRenderer());
+    expect(await wired.reads.docGrowthOf(wired.frame, null)).toEqual({ kind: "absent" });
+    expect(await wired.reads.docGrowthOf({ ...wired.frame, doc: null }, "base-sha")).toEqual({
+      kind: "absent",
+    });
     expect(await wired.reads.docRevisionsOf({ ...wired.frame, doc: null }, "base-sha")).toEqual({
       kind: "absent",
     });
@@ -1616,27 +1708,31 @@ describe("the refs table", () => {
 
   it("asks the range read twice per wave round, from the two DIFFERENT left ends", async () => {
     // One mechanism, two consumers: the brief's `reach:` measures from the last recorded
-    // round's baseline, the booking's `docGrowth` from the round's own. Sharing the read is
-    // not sharing the call — the two ranges are different questions about one document.
-    const recording: RecordingGit[] = [];
-    const wired = wire(new PromptBandsRenderer(), "claude", (repo) => {
-      const git = new RecordingGit(repo);
-      recording.push(git);
-      return git;
-    });
-    const git = recording[0];
-    if (git === undefined) throw new Error("the fixture wired no recording git");
+    // round's snapshot, the booking's `docGrowth` from this round's own snapshot. Sharing the
+    // read is not sharing the call — the two ranges are different questions about one document.
+    const wired = wire(new PromptBandsRenderer());
     wired.ledger.recordRound("tasks-1", {
       op: "review",
       cycle: 1,
       attempt: 1,
-      dispatchBase: "previous-base",
       verdict: { treeClean: true, targetAction: true },
       violations: [],
     });
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 1, attempt: 1 },
+      docBodyOf("before\n"),
+    );
+    stageSnapshot(wired, wired.frame, docBodyOf("after\n"));
+    const bases: (string | null)[] = [];
+    const original = wired.reads.docGrowthOf.bind(wired.reads);
+    wired.reads.docGrowthOf = async (frame, base) => {
+      bases.push(base);
+      return original(frame, base);
+    };
     await wired.reads.brief({ ...wired.frame, round: 2 });
-    await wired.reads.docGrowthOf(wired.frame, "own-base");
-    expect(git.bases).toEqual(["previous-base", "own-base"]);
+    await wired.reads.docGrowthOf(wired.frame, wired.reads.snapshotNameOf(wired.frame));
+    expect(bases).toEqual(["tasks-1-review-1.base.md", "tasks-1-implement-1.base.md"]);
   }, 120_000);
 });
 
@@ -1684,23 +1780,21 @@ describe("the brief's material sections", () => {
   /** One committed mention of the fixture's plan token, on its own line. */
   const MENTION = "`docs/kairos/plans/p9.md` — mention";
 
-  /** `count` mentions committed BEFORE the measured round, then one mention the round itself
-   *  changed — the document whose mention list the cap bounds. The round's baseline is the
-   *  commit that closed the seeded mentions, so exactly one line falls in the range. */
+  /** `count` mentions present BEFORE the measured round, then one mention the round itself
+   *  changed — the document whose mention list the cap bounds. The previous round's snapshot
+   *  holds the seeded mentions, so exactly one line falls in the range. */
   const boundedMentions = async (count: number): Promise<Wired> => {
     const wired = wire(new PromptBandsRenderer());
     const seeded = Array.from({ length: count }, (_unused, index) => `${MENTION} ${index + 1}.`);
     appendTo(wired, `\n${seeded.join("\n")}`);
-    commitAll(wired.repo, "seed the mentions");
-    const base = await new GitClient(wired.repo).head();
-    if (base === null) throw new Error("the fixture repo has no head");
+    const baseline = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
     appendTo(wired, `\n${MENTION} changed by this round.`);
-    commitAll(wired.repo, "the round's own edit");
+    const recordFrame: FrameFacts = { ...wired.frame, phase: "review", round: 1, attempt: 1 };
+    stageSnapshot(wired, recordFrame, docBodyOf(baseline));
     wired.ledger.recordRound("tasks-1", {
       op: "review",
       cycle: 1,
       attempt: 1,
-      dispatchBase: base,
       verdict: { treeClean: true, targetAction: true },
       violations: [],
     });
@@ -1709,28 +1803,29 @@ describe("the brief's material sections", () => {
 
   it("appends refs → reach → hot at the render's end, and prints no Notes heading", async () => {
     const wired = wire(new PromptBandsRenderer());
-    // The document first gains an OLD mention of the token, committed before the round the
-    // reach section measures: that mention is what "still mentioned elsewhere" means.
+    // The document first gains an OLD mention of the token, captured in the previous round's
+    // snapshot: that mention is what "still mentioned elsewhere" means.
     appendTo(wired, "\n`docs/kairos/plans/p9.md` — an older mention.");
-    commitAll(wired.repo, "an older mention");
-    const base = await new GitClient(wired.repo).head();
-    if (base === null) throw new Error("the fixture repo has no head");
+    const baseline = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
     // Now the round's own edit: the same token on its own new line, and a stale one.
     appendTo(
       wired,
       "\n`docs/kairos/plans/p9.md` — a changed token.\n`docs/kairos/gone.md` — stale.",
     );
-    commitAll(wired.repo, "stage the spec");
     seedReviews(wired, [1, 2, 3], "§3");
-    // The last record before the dispatch carries the baseline the reach section measures from.
+    // The last record before the dispatch carries the snapshot the reach section measures from.
     wired.ledger.recordRound("tasks-1", {
       op: "review",
       cycle: 4,
       attempt: 1,
-      dispatchBase: base,
       verdict: { treeClean: true, targetAction: true },
       violations: [],
     });
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 4, attempt: 1 },
+      docBodyOf(baseline),
+    );
     const landing = await wired.reads.brief({ ...wired.frame, round: 5 });
     // The older mention sits on line 12; lines 14 and 15 are the round's own edit.
     const refs = "refs: 1 resolved · 1 unresolved — docs/kairos/gone.md (line 15)";
@@ -1761,7 +1856,6 @@ describe("the brief's material sections", () => {
       "# spec\n\n`docs/kairos/plans/p9.md`\n`docs/kairos/gone.md` — stale.\n",
     );
     appendTo(wired, "\n`docs/kairos/plans/p9.md` — an older mention.");
-    commitAll(wired.repo, "an older mention");
     // BOTH wave materials are STAGED, so their absence below is the face's answer and not an
     // empty tree: three findings on one section (a `hot:` row would print) and a recorded
     // baseline the range cannot resolve (a `reach:` row would print).
@@ -1794,34 +1888,90 @@ describe("the brief's material sections", () => {
     expect(landing.content).not.toContain("reach:");
   }, 120_000);
 
-  it("measures from the round booked IMMEDIATELY before, and reads an empty baseline as `absent`", async () => {
+  it("measures both rounds against their own snapshots on one shared HEAD, reading no commits or sha (A9)", async () => {
+    class CountingGit extends GitClient {
+      readonly commitsBases: string[] = [];
+      headCalls = 0;
+
+      override async commitsSince(base: string | null): Promise<readonly never[]> {
+        this.commitsBases.push(String(base));
+        return [];
+      }
+
+      override async head(): Promise<string | null> {
+        this.headCalls += 1;
+        return null;
+      }
+    }
+    const git = new CountingGit("/tmp");
+    const wired = wire(new PromptBandsRenderer(), "claude", () => git);
+    const baseline = "# spec\n\n`docs/kairos/plans/p9.md` — older mention\n";
+    repoWrite(wired.repo, SPEC_REL, baseline);
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 1, attempt: 1 },
+      docBodyOf(baseline),
+    );
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const state1 = `${baseline}\n\`docs/kairos/plans/p9.md\` — round one.\n`;
+    repoWrite(wired.repo, SPEC_REL, state1);
+    const roundTwo = await wired.reads.brief({ ...wired.frame, round: 2 });
+    expect(roundTwo.reach).toBe(
+      "reach: you changed `docs/kairos/plans/p9.md`; these lines still mention it: 3",
+    );
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 2, attempt: 1 },
+      docBodyOf(state1),
+    );
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 2,
+      attempt: 1,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const state2 = `${state1}\n\`docs/kairos/plans/p9.md\` — round two.\n`;
+    repoWrite(wired.repo, SPEC_REL, state2);
+    const roundThree = await wired.reads.brief({ ...wired.frame, round: 3 });
+    expect(roundThree.reach).toBe(
+      "reach: you changed `docs/kairos/plans/p9.md`; these lines still mention it: 3 · 5",
+    );
+    expect(git.commitsBases).toEqual([]);
+    expect(git.headCalls).toBe(0);
+  }, 120_000);
+
+  it("measures from the round booked IMMEDIATELY before, and reads a missing snapshot as `absent`", async () => {
     const wired = wire(new PromptBandsRenderer());
     appendTo(wired, "\n`docs/kairos/plans/p9.md` — an older mention.");
-    commitAll(wired.repo, "an older mention");
-    const base = await new GitClient(wired.repo).head();
-    if (base === null) throw new Error("the fixture repo has no head");
-    // Cycle 1 recorded a real baseline; cycle 2 — the round IMMEDIATELY before this brief —
-    // recorded none (the tail read's fail-open arm, or a legacy row folded in as `null`).
-    const seeded: readonly (readonly [number, string | null])[] = [
-      [1, base],
-      [2, null],
-    ];
-    for (const [cycle, dispatchBase] of seeded) {
+    const baseline = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
+    // Cycle 1 has a staged snapshot; cycle 2 — the round IMMEDIATELY before this brief — has
+    // none, so the reach baseline is absent even though cycle 1's would have produced a range.
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 1, attempt: 1 },
+      docBodyOf(baseline),
+    );
+    for (const cycle of [1, 2]) {
       wired.ledger.recordRound("tasks-1", {
         op: "review",
         cycle,
         attempt: 1,
-        dispatchBase,
         verdict: { treeClean: true, targetAction: true },
         violations: [],
       });
     }
-    // This round's own edit IS a token change the older baseline would report as reached.
+    // This round's own edit IS a token change cycle 1's snapshot would report as reached.
     appendTo(wired, "\n`docs/kairos/plans/p9.md` — the round's own edit.");
-    commitAll(wired.repo, "this round's own edit");
     const landing = await wired.reads.brief({ ...wired.frame, round: 3 });
-    // The left end is the immediately previous record's `dispatchBase`, taken as recorded: a
-    // `null` there is no interval at all, never a range measured from cycle 1's baseline.
+    // The left end is the immediately previous record's snapshot: its absence is no interval at
+    // all, never a range measured from cycle 1's snapshot.
     expect(landing.reach).toBeUndefined();
     expect(landing.content).not.toContain("reach:");
   }, 120_000);
@@ -1845,34 +1995,43 @@ describe("the brief's material sections", () => {
 
   it("speaks when the range cannot be read, and stays silent when the range changed no token", async () => {
     const wired = wire(new PromptBandsRenderer());
-    // A recorded baseline the repository cannot resolve: the range is unreadable, which is a
-    // fact to PRINT — silence here was the shipped complaint this section exists for.
+    // The previous round's snapshot exists but cannot be read: that range is unreadable, which
+    // is a fact to PRINT — silence here was the shipped complaint this section exists for.
     wired.ledger.recordRound("tasks-1", {
       op: "review",
       cycle: 1,
       attempt: 1,
-      dispatchBase: "no-such-sha",
       verdict: { treeClean: true, targetAction: true },
       violations: [],
     });
+    const unreadableName = wired.reads.snapshotNameOf({
+      ...wired.frame,
+      phase: "review",
+      round: 1,
+      attempt: 1,
+    });
+    wired.workspace.ensure();
+    mkdirSync(path.join(wired.workspace.path, unreadableName), { recursive: true });
     const unreadable = await wired.reads.brief({ ...wired.frame, round: 2 });
     expect(unreadable.reach).toBe("reach: this round's change range cannot be read");
     // A readable range whose changed lines carry no token is NO change to report: the section
     // is absent, which is not the same answer as an empty mention list.
     const plain = wire(new PromptBandsRenderer());
-    const base = await new GitClient(plain.repo).head();
-    if (base === null) throw new Error("the fixture repo has no head");
+    const baseline = readFileSync(path.join(plain.repo, SPEC_REL), "utf8");
+    stageSnapshot(
+      plain,
+      { ...plain.frame, phase: "review", round: 1, attempt: 1 },
+      docBodyOf(baseline),
+    );
     plain.ledger.recordRound("tasks-1", {
       op: "review",
       cycle: 1,
       attempt: 1,
-      dispatchBase: base,
       verdict: { treeClean: true, targetAction: true },
       violations: [],
     });
     const text = readFileSync(path.join(plain.repo, SPEC_REL), "utf8");
     repoWrite(plain.repo, SPEC_REL, `${text}a sentence with no code span.\n`);
-    commitAll(plain.repo, "a tokenless edit");
     const silent = await plain.reads.brief({ ...plain.frame, round: 2 });
     expect(silent.reach).toBeUndefined();
     expect(silent.content).not.toContain("reach:");

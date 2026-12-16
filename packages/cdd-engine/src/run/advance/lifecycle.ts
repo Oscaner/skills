@@ -356,6 +356,12 @@ export type DocRevisionsRead =
   | { readonly kind: "unreadable" }
   | { readonly kind: "absent" };
 
+/** The dispatch snapshot's read: absent when the frame binds no document, else the snapshot
+ *  name and the projected body bytes (null when the bound document could not be read). */
+export type SnapshotRead =
+  | { readonly kind: "absent" }
+  | { readonly name: string; readonly text: string | null };
+
 /** The landed brief — the repository coordinate the write face answered and the projection the
  *  round binds. A review round binds that projection as the digest it reviewed, so the landing
  *  is handed to the booking rather than re-rendered there; the landed BYTES are not a cell, so a
@@ -424,6 +430,11 @@ export interface LifecycleReads {
   readonly brief: (frame: FrameFacts) => Promise<BriefLanding>;
   /** The workspace's text write face (workspace basis). */
   readonly writeText: (name: string, content: string) => WriteOutcome;
+  /** The snapshot name one frame's dispatch owns — pure frame identity, never a document read. */
+  readonly snapshotNameOf: (frame: FrameFacts) => string;
+  /** The snapshot the dispatch lands before the child starts: the bound document projected onto
+   *  its body, or `absent` when the frame binds no document. */
+  readonly snapshotOf: (frame: FrameFacts) => SnapshotRead;
   /** The checked carrier read of the round this frame dispatched. */
   readonly carried: (frame: FrameFacts) => Promise<CarriedFacts>;
   /** The findings of the most recent judged record carrying a non-empty set — the regrade
@@ -467,13 +478,10 @@ export interface LifecycleReads {
    *  never invents a baseline a record does not hold. Null on a tree with no HEAD (a non-repo,
    *  or a branch with no commit yet). */
   readonly head: () => Promise<string | null>;
-  /** Whether THIS round's own commits touched the input the round binds — a document line's
-   *  document, a wave line's plan. The git read (`base..HEAD`'s path set) and the comparison
-   *  against that coordinate are the seam's, because the repository basis is: this segment does
-   *  no path work, so the fact arrives folded. THREE answers, and the third is the one that
-   *  matters: `true` / `false` off a READABLE range, and `null` when the range cannot be read
-   *  (no baseline, an unreadable repository). `null` is not `false` — nothing was measured, so
-   *  the binding stands and the round books `WRITE_BACK_UNMEASURED`. */
+  /** Whether THIS round's own bytes moved the input the round binds — a document line's
+   *  document, a wave line's plan. The comparison is the baseline snapshot's body against the
+   *  current document's projected body, and `null` means nothing was measured (no baseline, no
+   *  bound document, or an unreadable snapshot/current side). */
   readonly touchedDoc: (frame: FrameFacts, base: string | null) => Promise<boolean | null>;
   /** The round's test-evidence file as the evidence gate reads it. Read once in the booking;
    *  a face that owes no evidence file is never asked. */
@@ -492,17 +500,17 @@ export interface LifecycleReads {
   readonly endNoteOf: (end: RoundEnd) => string;
   /** The target document's growth across ONE explicit range. Three answers, never two: a range
    *  (`added` · `removed` · `changedLines`), `unreadable` (nothing could be measured) and
-   *  `absent` (no baseline, or no target document). The baseline is an ARGUMENT because the two
-   *  readers ask different questions of the same read: the booking measures THIS round's range
-   *  from the record it is about to write, while the `reach:` cell measures from the previous
-   *  recorded round. */
+   *  `absent` (no baseline, or no target document). The baseline is an ARGUMENT — a snapshot
+   *  coordinate — because the two readers ask different questions of the same read: the booking
+   *  measures THIS round's range from its own snapshot, while the `reach:` cell measures from the
+   *  previous recorded round's snapshot. */
   readonly docGrowthOf: (frame: FrameFacts, base: string | null) => Promise<DocGrowthRead>;
-  /** Both revisions of the round's target document — the dispatch baseline and the round's
-   *  end — through ONE relativized coordinate, the same basis `touchedDoc` measures. Three
-   *  answers, never two: `revisions`, `absent` (no target document, or no baseline) and
-   *  `unreadable` (the repository could not be read). A revision that does not carry the path
-   *  hands the empty text: a deleted block is a changed block, so the judgment reads the
-   *  absence instead of skipping it. */
+  /** Both revisions of the round's target document — the dispatch snapshot and the current
+   *  document, both projected onto their bodies through ONE coordinate. Three answers, never
+   *  two: `revisions`, `absent` (no target document, or no baseline) and `unreadable` (a snapshot
+   *  or current document that exists but could not be read). A missing current document hands
+   *  the empty text: a deleted document is a changed document, so the judgment reads the absence
+   *  instead of skipping it. */
   readonly docRevisionsOf: (frame: FrameFacts, base: string | null) => Promise<DocRevisionsRead>;
   /** The `refs:` table of the document THIS round judges — the ONE producer, so the brief and
    *  the `--dry-run` row cannot disagree about which reference is stale. Empty when the frame
@@ -778,25 +786,30 @@ export class Lifecycle {
     });
   }
 
-  /** Land the brief, or answer its declared failure — the ONE write before the child exists.
-   *  The brief is the TASK face's artifact (the target row's batch cell), so a doc or branch
-   *  dispatch lands none: `INPUT_WAVE_BRIEF` stays empty there and a preview names no brief a
-   *  real dispatch would never write. */
+  /** Land the brief and the dispatch snapshot, or answer the declared failure — the writes
+   *  before the child exists. The brief is the TASK face's artifact, so a doc or branch
+   *  dispatch lands none; the snapshot lands for every frame carrying a bound document. The
+   *  write order is fixed: brief first (wave face only), then snapshot. */
   async #land(
     frame: FrameFacts,
   ): Promise<{ kind: "landed"; landed: LandedBrief } | AdvanceOutcomeFail> {
-    if (!TargetFaces.advancesBatch(frame.type)) {
-      return { kind: "landed", landed: { path: "" } };
+    let landed: LandedBrief = { path: "" };
+    if (TargetFaces.advancesBatch(frame.type)) {
+      const brief = await this.#reads.brief(frame);
+      const outcome = this.#reads.writeText(brief.name, brief.content);
+      if (outcome.kind === "write-failure") {
+        return { kind: "write-failure", target: String(outcome.target) };
+      }
+      landed = { path: String(outcome.target), reviewed: brief.reviewed };
     }
-    const brief = await this.#reads.brief(frame);
-    const outcome = this.#reads.writeText(brief.name, brief.content);
-    if (outcome.kind === "write-failure") {
-      return { kind: "write-failure", target: String(outcome.target) };
+    const snapshot = this.#reads.snapshotOf(frame);
+    if ("name" in snapshot && snapshot.text !== null) {
+      const outcome = this.#reads.writeText(snapshot.name, snapshot.text);
+      if (outcome.kind === "write-failure") {
+        return { kind: "write-failure", target: String(outcome.target) };
+      }
     }
-    return {
-      kind: "landed",
-      landed: { path: String(outcome.target), reviewed: brief.reviewed },
-    };
+    return { kind: "landed", landed };
   }
 
   /** Dispatch inside the tree's occupancy, then book and route the round. */
@@ -893,8 +906,10 @@ export class Lifecycle {
   }> {
     // The two reads the booking owns happen ONCE, before the record is written: the round's
     // own-bytes fact (the binding's gate, and the blindness it books) and the evidence read
-    // (the criterion's `evidenceOk` cell AND the round's hard entry).
-    const touched = await this.#touchedOf(frame, dispatch.base);
+    // (the criterion's `evidenceOk` cell AND the round's hard entry). The document reads take
+    // this round's snapshot coordinate, never the git dispatch baseline.
+    const snapshotBase = this.#reads.snapshotNameOf(frame);
+    const touched = await this.#touchedOf(frame, snapshotBase);
     const evidence = Lifecycle.#owesEvidence(frame) ? this.#reads.evidence(frame) : null;
     // The completion facts are assembled ONCE too: the criterion judges them and the capsule's
     // fix counts read the SAME pair back, so a row the round was never judged on is not
@@ -909,10 +924,10 @@ export class Lifecycle {
       logPath: dispatch.log,
       logTail: this.#reads.logTailOf(dispatch.log),
     };
-    // The growth cell is measured ONCE, from this round's own baseline, and written only when a
+    // The growth cell is measured ONCE, from this round's snapshot, and written only when a
     // range was actually read: `absent` and `unreadable` leave the key out rather than landing a
     // `+0/−0` that would read as "measured, nothing changed".
-    const growth = await this.#reads.docGrowthOf(frame, dispatch.base);
+    const growth = await this.#reads.docGrowthOf(frame, snapshotBase);
     // The round's two SILENCES, judged here because this is the one place the round's own
     // ending, its growth and its disposition table are all in hand. ONE read feeds both the
     // summary row and the fingerprint, so the row a reader sees and the fact the judgment
@@ -934,7 +949,7 @@ export class Lifecycle {
     // The frozen blocks' OUTPUT CHECK — the judgment face of `plan-freeze`. It runs here
     // because this is where the round's own bytes exist; the declaration face could not judge
     // them (the round's edit did not exist at dispatch time).
-    const frozen = await this.#frozenViolationsOf(frame, dispatch.base, dispatch.frozen);
+    const frozen = await this.#frozenViolationsOf(frame, snapshotBase, dispatch.frozen);
     const violations = [
       ...this.#violationsOf(carried, dispatch.findings, end),
       ...this.#dispatchViolationsOf(end),

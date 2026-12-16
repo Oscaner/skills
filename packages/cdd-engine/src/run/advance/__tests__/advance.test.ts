@@ -82,7 +82,7 @@ import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
 import { type BoardOutcome, type BoardRow, Run, type RunOptions } from "../../index.ts";
-import { Artifacts } from "../../ledger/artifacts.ts";
+import { ArtifactIdentity, Artifacts } from "../../ledger/artifacts.ts";
 import { CarrierLine } from "../../ledger/carrier-line.ts";
 import { RoundIdentity } from "../../ledger/identity.ts";
 import {
@@ -352,7 +352,7 @@ interface Fixture {
   readonly docs: FakeJudgment;
   readonly assignments: { clean: boolean };
   readonly runner: FakeRunner;
-  readonly writes: { count: number; fail: boolean };
+  readonly writes: { count: number; fail: boolean; failOn?: string };
   readonly carriedByKey: Map<string, CarriedFacts>;
   readonly prior: { findings: readonly RoundFinding[] };
   readonly requesting: {
@@ -513,7 +513,22 @@ const fixture = (
     refusal,
     aborts: () => ledger.recordAbort(),
   });
-  const writes = { count: 0, fail: false };
+  const writes: { count: number; fail: boolean; failOn?: string } = { count: 0, fail: false };
+  const snapshotIdentityOf = (facts: FrameFacts): RoundIdentity =>
+    new RoundIdentity({
+      line: facts.key,
+      op: opOf(facts.phase),
+      cycle: facts.round,
+      attempt: facts.attempt,
+    });
+  const docTextOf = (facts: FrameFacts): string | null => {
+    if (facts.doc === null) return null;
+    try {
+      return readFileSync(path.join(repo, facts.doc), "utf8");
+    } catch {
+      return null;
+    }
+  };
   const reads: LifecycleReads = {
     // The gate context the production read composes: the request's own `--cutover` reaches it
     // (`AdvanceReads#preflight`), and a stub that dropped it would make
@@ -575,8 +590,19 @@ const fixture = (
     }),
     writeText: (name, content) => {
       writes.count += 1;
-      if (writes.fail) return { kind: "write-failure", target: name as RepoPath };
+      if (writes.fail || writes.failOn === name) {
+        return { kind: "write-failure", target: name as RepoPath };
+      }
       return workspace.writeText(name, content);
+    },
+    snapshotNameOf: (facts) => ArtifactIdentity.nameOf(snapshotIdentityOf(facts), "snapshot"),
+    snapshotOf: (facts) => {
+      if (facts.doc === null) return { kind: "absent" as const };
+      const raw = docTextOf(facts);
+      return {
+        name: ArtifactIdentity.nameOf(snapshotIdentityOf(facts), "snapshot"),
+        text: raw === null ? null : docBodyOf(raw),
+      };
     },
     carried: async (facts) => carriedFor(opOf(facts.phase), facts.round),
     priorFindings: () => prior.findings,
@@ -587,14 +613,7 @@ const fixture = (
         return [];
       }
     },
-    docText: (facts) => {
-      if (facts.doc === null) return null;
-      try {
-        return readFileSync(path.join(repo, facts.doc), "utf8");
-      } catch {
-        return null;
-      }
-    },
+    docText: docTextOf,
     takeable: () => opts.takeable ?? false,
     namesThisRound: () => opts.namesThisRound ?? false,
     reopenRequested: () => opts.reopenRequested ?? false,
@@ -1762,6 +1781,20 @@ describe("the pre-dispatch refusals", () => {
     fx.writes.fail = true;
     const outcome = await fx.run.advance(waveRequest());
     expect(outcome).toEqual({ kind: "write-failure", target: "brief.md" });
+    expect(fx.runner.spawns).toBe(0);
+    expect(fx.ledger.rounds(RoundIdentity.lineWordOf("wave", "1"))).toEqual([]);
+  });
+
+  it("returns the snapshot landing's own write failure after the brief landed", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    const snapshotName = "tasks-1-implement-1.base.md";
+    fx.writes.failOn = snapshotName;
+    const outcome = await fx.run.advance(waveRequest());
+    expect(outcome).toEqual({ kind: "write-failure", target: snapshotName });
+    // The brief was written first (fixed write order), and the snapshot failure stopped the
+    // dispatch before any child or round existed.
+    expect(fx.writes.count).toBe(2);
     expect(fx.runner.spawns).toBe(0);
     expect(fx.ledger.rounds(RoundIdentity.lineWordOf("wave", "1"))).toEqual([]);
   });
@@ -3569,14 +3602,14 @@ describe("the round's recorded growth", () => {
     }
   });
 
-  it("measures the booking's range from the dispatch's OWN baseline", async () => {
+  it("measures the booking's range from the dispatch's OWN snapshot coordinate", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
-    // The read takes its left end as an ARGUMENT: the booking passes the HEAD this dispatch
-    // measured (the value its record will hold), never a baseline read off the frame.
+    // The read takes its left end as an ARGUMENT: the booking passes this round's snapshot
+    // coordinate, never the git dispatch baseline the record holds.
     fx.head.value = "own-baseline";
     expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
-    expect(fx.growth.bases).toEqual(["own-baseline"]);
+    expect(fx.growth.bases).toEqual(["tasks-1-implement-1.base.md"]);
   });
 });
 
@@ -3882,13 +3915,38 @@ describe("the dry run", () => {
     ).toBe("dispatch");
   });
 
+  it("writes the bound document's projected body into the workspace, and nothing when none is bound", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    const outcome = await fx.run.advance(waveRequest());
+    expect(outcome.kind).toBe("dispatch");
+    const snapshot = path.join(fx.options.workspace.path, "tasks-1-implement-1.base.md");
+    const frame = fx.frame.of(waveRequest());
+    if (frame.kind !== "frame" || frame.doc === null)
+      throw new Error("the wave frame binds no document");
+    expect(readFileSync(snapshot, "utf8")).toBe(
+      docBodyOf(readFileSync(path.join(fx.repo, frame.doc), "utf8")),
+    );
+    const bound = fixture();
+    oneTaskPlan(bound);
+    const bareFrame = bound.frame.of(waveRequest());
+    if (bareFrame.kind !== "frame") throw new Error("the bare wave frame did not assemble");
+    const branch = await bound.lifecycle.advance({ ...bareFrame, doc: null });
+    expect(branch.kind).toBe("dispatch");
+    expect(bound.writes.count).toBe(1);
+    expect(existsSync(path.join(bound.options.workspace.path, "tasks-1-implement-1.base.md"))).toBe(
+      false,
+    );
+  });
+
   it("keeps the brief landing on the task face alone", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", { findings: [], status: null });
     const request = { command: "review", type: "phase-spec" as const, spec: SPEC_REL };
     // A preview names no brief a doc dispatch would never write, and a real doc dispatch
-    // writes none — `INPUT_WAVE_BRIEF` stays empty off the task face.
+    // writes none — `INPUT_WAVE_BRIEF` stays empty off the task face; the one write is the
+    // dispatch snapshot.
     const preview = await fx.run.previewOf(request);
     expect(preview.kind).toBe("pass");
     if (preview.kind !== "pass") return;
@@ -3897,14 +3955,17 @@ describe("the dry run", () => {
     expect(dispatched.kind).toBe("dispatch");
     if (dispatched.kind !== "dispatch") return;
     expect(dispatched.result.brief).toBe("");
-    expect(fx.writes.count).toBe(0);
-    // A write face that answers the declared failure does not refuse a doc dispatch: no
-    // brief was ever going to land on that face.
+    expect(fx.writes.count).toBe(1);
+    // A write face that fails on the snapshot refuses the doc dispatch with the snapshot's
+    // own coordinate: the document line still owes its dispatch snapshot.
     const reprobe = fixture();
     oneTaskPlan(reprobe);
     reprobe.carriedByKey.set("review:1", { findings: [], status: null });
     reprobe.writes.fail = true;
-    expect((await reprobe.run.advance(request)).kind).toBe("dispatch");
+    expect(await reprobe.run.advance(request)).toEqual({
+      kind: "write-failure",
+      target: "phase-spec-review-1.base.md",
+    });
   });
 
   it("answers the assembly failures with the same kind the dispatch does", async () => {

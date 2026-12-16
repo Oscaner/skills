@@ -29,6 +29,11 @@
 // frame-free derivation this segment hands its producers (and its one attachment point), and the
 // classes — zero behaviour-carrying bare functions.
 
+import {
+  type DocBodyProjection,
+  docBodyOf,
+  docBodyProjectionOf,
+} from "../../docs/grammar/doc-body.ts";
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import type { DocType } from "../../docs/identity/types.ts";
@@ -62,6 +67,7 @@ import { ArtifactIdentity, type Artifacts } from "../ledger/artifacts.ts";
 import { CarrierLine } from "../ledger/carrier-line.ts";
 import { RoundIdentity } from "../ledger/identity.ts";
 import type { Ledger, RoundEnd, RoundLogTail, RoundRecord, WaveLine } from "../ledger/ledger.ts";
+import { docTextDiffOf } from "./doc-text-diff.ts";
 import type { FrameFacts } from "./frame.ts";
 import {
   type BriefLanding,
@@ -71,6 +77,7 @@ import {
   type EvidenceFile,
   Lifecycle,
   type LifecycleReads,
+  type SnapshotRead,
 } from "./lifecycle.ts";
 import type { CarriedFacts, LinePhase } from "./line-phase.ts";
 import type { NextHop } from "./next.ts";
@@ -747,16 +754,26 @@ export class AdvanceReads implements LifecycleReads {
       .join("\n");
   }
 
-  /** The baseline `reach:` measures from — the record booked IMMEDIATELY before this frame on
-   *  this line, taken as recorded and never skipped for an empty one: that round's own baseline
-   *  is what the section measures from, so a null there is the `absent` answer, not an
-   *  invitation to measure from an older round's baseline. Never this round's own record (a
-   *  brief is assembled before the round is booked, so its own baseline does not exist yet). */
+  /** The baseline `reach:` measures from — the snapshot coordinate of the record booked
+   *  IMMEDIATELY before this frame on this line, rebuilt from that record's own op/cycle/attempt
+   *  and the line key (never its `dispatchBase`). A nullable answer is the `absent` baseline: no
+   *  earlier round has no snapshot to measure from. Never this round's own record (a brief is
+   *  assembled before the round is booked, so its own snapshot does not exist yet). */
   #earlierBaseOf(frame: FrameFacts): string | null {
     // `#recordsOf` answers in `(cycle, attempt)` order, so the last record before this frame is
     // the previous round on the line.
     const earlier = this.#recordsOf(frame).filter((record) => AdvanceReads.#before(record, frame));
-    return earlier.at(-1)?.dispatchBase ?? null;
+    const record = earlier.at(-1);
+    if (record === undefined) return null;
+    return ArtifactIdentity.nameOf(
+      new RoundIdentity({
+        line: frame.key,
+        op: record.op,
+        cycle: record.cycle,
+        attempt: record.attempt,
+      }),
+      "snapshot",
+    );
   }
 
   /** The dispatched brief's landing — the workspace's own text write face. */
@@ -801,6 +818,24 @@ export class AdvanceReads implements LifecycleReads {
   /** The judged document's current FILE bytes — the review line's digest binding. */
   docText(frame: FrameFacts): string | null {
     return frame.doc === null ? null : this.#readRel(frame.doc);
+  }
+
+  /** The snapshot coordinate one frame's dispatch owns — pure frame identity (line, op, cycle,
+   *  attempt), never the bound document. */
+  snapshotNameOf(frame: FrameFacts): string {
+    return ArtifactIdentity.nameOf(this.#identityOf(frame), "snapshot");
+  }
+
+  /** The snapshot the dispatch lands before the child starts: the bound document projected onto
+   *  its reviewed body. A frame with no bound document answers `absent`; a bound document that
+   *  cannot be read keeps its coordinate and answers `text: null`. */
+  snapshotOf(frame: FrameFacts): SnapshotRead {
+    if (frame.doc === null) return { kind: "absent" };
+    const raw = this.docText(frame);
+    return {
+      name: this.snapshotNameOf(frame),
+      text: raw === null ? null : docBodyOf(raw),
+    };
   }
 
   /** The `refs:` table of the document this round JUDGES — the ONE production point, read by
@@ -896,55 +931,95 @@ export class AdvanceReads implements LifecycleReads {
     return this.#o.git.head();
   }
 
-  /** Whether this round's own commits touched the input the round binds. Three answers:
-   *  `true` / `false` off a READABLE range, `null` when nothing was measured. The bound path is
-   *  the line's OWN binding target — its document on a doc line, the plan where the line binds
-   *  no document (a wave, and a plan line whose identity read excludes plan docs) — because a
-   *  fix EDITS what it binds: measuring the plan on a `phase-spec` line would answer `false` for
-   *  the very edit the binding exists to record, leaving the pre-fix digest on record and
-   *  reopening the fix's own close as drift (#561). */
+  /** Whether THIS round's own bytes moved the input the round binds: the baseline snapshot's
+   *  body against the current document's projected body. `null` is the unmeasured state (no
+   *  baseline, no bound document, or a side that exists but cannot be read). A missing current
+   *  document is a change (a deletion), never `false`. */
   async touchedDoc(frame: FrameFacts, base: string | null): Promise<boolean | null> {
-    const paths = await this.#o.git.pathsSince(base);
-    if (paths === null) return null;
-    const bound = frame.doc ?? frame.planPath;
-    if (bound === null) return false;
-    const wanted = this.#o.paths.root.relativize(bound);
-    return paths.some((path) => this.#o.paths.root.relativize(path) === wanted);
+    if (frame.doc === null || base === null) return null;
+    const snapshot = this.#snapshotBasisOf(frame, base);
+    if (snapshot.kind !== "ok") return null;
+    const current = this.#currentDocOf(frame);
+    if (current.kind !== "ok") return null;
+    if (current.deleted) return true;
+    return current.body !== snapshot.body;
   }
 
-  /** The target document's growth across ONE explicit range. The baseline is an ARGUMENT and
-   *  never read off the frame: `dispatchBase` lives only on a round record, and the two readers
-   *  ask different questions of the same read (the booking this round's range, the `reach:`
-   *  cell the previous round's). Three answers, never two — `absent` (no baseline or no target
-   *  document) and `unreadable` (nothing could be measured) both stay out of `range`, so a
-   *  zero count can only ever mean a measured, unchanged document. */
+  /** The target document's growth across ONE explicit range, measured from a baseline snapshot.
+   *  The baseline is an ARGUMENT and never read off the frame: the two readers ask different
+   *  questions of the same read (the booking this round's snapshot, the `reach:` cell the previous
+   *  round's). Three answers, never two — `absent` (no baseline or no target document) and
+   *  `unreadable` (a snapshot or current document that exists but cannot be read) both stay out
+   *  of `range`, so a zero count can only ever mean a measured, unchanged document. The changed
+   *  lines are mapped through the current projection back to the original document's 1-based
+   *  lines. */
   async docGrowthOf(frame: FrameFacts, base: string | null): Promise<DocGrowthRead> {
     if (frame.doc === null || base === null) return { kind: "absent" };
-    const diff = await this.#o.git.diffOf(base, String(this.#o.paths.root.relativize(frame.doc)));
-    return diff === null ? { kind: "unreadable" } : { kind: "range", ...diff };
+    const snapshot = this.#snapshotBasisOf(frame, base);
+    if (snapshot.kind !== "ok") return snapshot;
+    const current = this.#currentDocOf(frame);
+    if (current.kind !== "ok") return current;
+    const diff = docTextDiffOf(snapshot.body, current.body);
+    const changedLines =
+      current.projection === null
+        ? diff.changedLines
+        : diff.changedLines.map((line) => current.projection!.lineOf(line));
+    return { kind: "range", added: diff.added, removed: diff.removed, changedLines };
   }
 
-  /** Both revisions of the round's target document — the dispatch baseline and the round's
-   *  end. ONE relativized coordinate feeds both reads (the same basis `touchedDoc` measures),
-   *  so a round is never judged on a path it did not touch. A revision that does not carry
-   *  the path answers the empty text: a deleted document is a changed document, so the
-   *  judgment reads the absence rather than skipping it. */
+  /** Both revisions of the round's target document — the dispatch snapshot and the current
+   *  document, both projected onto their bodies. ONE relativized coordinate feeds the current
+   *  read (the same basis `touchedDoc` measures), so a round is never judged on a path it did not
+   *  touch. A missing current document answers the empty text: a deleted document is a changed
+   *  document, so the judgment reads the absence rather than skipping it. */
   async docRevisionsOf(frame: FrameFacts, base: string | null): Promise<DocRevisionsRead> {
     if (frame.doc === null || base === null) return { kind: "absent" };
-    const path = String(this.#o.paths.root.relativize(frame.doc));
-    const [before, after] = await Promise.all([
-      this.#o.git.fileAt(base, path),
-      this.#o.git.fileAt("HEAD", path),
-    ]);
-    if (before.kind === "unreadable" || after.kind === "unreadable") {
-      return { kind: "unreadable" };
-    }
+    const snapshot = this.#snapshotBasisOf(frame, base);
+    if (snapshot.kind !== "ok") return snapshot;
+    const current = this.#currentDocOf(frame);
+    if (current.kind !== "ok") return current;
     return {
       kind: "revisions",
-      path,
-      base: before.kind === "text" ? before.value : "",
-      head: after.kind === "text" ? after.value : "",
+      path: String(this.#o.paths.root.relativize(frame.doc)),
+      base: snapshot.body,
+      head: current.body,
     };
+  }
+
+  /** Read the baseline snapshot's projected body: absent when the snapshot does not exist,
+   *  unreadable when it exists but cannot be read. */
+  #snapshotBasisOf(
+    frame: FrameFacts,
+    base: string,
+  ):
+    | { readonly kind: "ok"; readonly body: string }
+    | { readonly kind: "absent" }
+    | { readonly kind: "unreadable" } {
+    const rel = this.#workspaceOf(frame).relOf(base);
+    if (!this.#o.world.exists(rel)) return { kind: "absent" };
+    const text = this.#readRel(rel);
+    return text === null ? { kind: "unreadable" } : { kind: "ok", body: text };
+  }
+
+  /** Read the current document and project it once. A missing current document is the empty
+   *  body with `deleted: true`; a document that exists but cannot be read is `unreadable`. */
+  #currentDocOf(frame: FrameFacts):
+    | {
+        readonly kind: "ok";
+        readonly body: string;
+        readonly projection: DocBodyProjection | null;
+        readonly deleted: boolean;
+      }
+    | { readonly kind: "unreadable" } {
+    if (frame.doc === null) throw new Error("AdvanceReads: a document read ran without a document");
+    const rel = this.#o.paths.root.relativize(frame.doc);
+    if (!this.#o.world.exists(rel)) {
+      return { kind: "ok", body: "", projection: null, deleted: true };
+    }
+    const raw = this.#readRel(rel);
+    if (raw === null) return { kind: "unreadable" };
+    const projection = docBodyProjectionOf(raw);
+    return { kind: "ok", body: projection.body, projection, deleted: false };
   }
 
   /** The round's test-evidence file, read once — the artifact identity's own name. */

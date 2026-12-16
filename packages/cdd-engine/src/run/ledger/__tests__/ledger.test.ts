@@ -588,6 +588,18 @@ describe("the artifact identity", () => {
     expect(ArtifactIdentity.attribute("notes.md")).toBeNull();
   });
 
+  it("names a snapshot artifact, attributes it back, and keeps it out of the write set", () => {
+    const round = new RoundIdentity({ line: "tasks-1", op: "implement", cycle: 1, attempt: 2 });
+    const name = ArtifactIdentity.nameOf(round, "snapshot");
+    expect(name).toBe("tasks-1-implement-1-a2.base.md");
+    const attribute = ArtifactIdentity.attribute(name);
+    expect(attribute?.round.key).toBe(round.key);
+    expect(attribute?.kind).toBe("snapshot");
+    expect(ArtifactIdentity.prescribedOf(round)).not.toContain("snapshot");
+    const { ledger } = fixture();
+    expect(ledger.writeSetOf("tasks-1", "implement", 1, 2)).not.toContain(`.kairos/cdd/p9/${name}`);
+  });
+
   it("reads a legacy cycle-less name's LINE and KIND without inventing an identity", () => {
     // The engine that shipped before this tree minted carriers with no cycle segment. No
     // round identity can name one (a cycle is required), but its kind still attributes — the

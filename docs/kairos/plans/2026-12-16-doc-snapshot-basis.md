@@ -349,8 +349,8 @@ none
 - 一条 conventional commit（只含这两类改动）。
 
 #### Steps
-- 加 ignore 行 — `.gitignore` 增一行 `docs/kairos/` — checkable: `rg -n '^docs/kairos/$' .gitignore` 命中一处；`git check-ignore -v docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 命中该行
-- 整树移出索引 — `git rm -r --cached docs/kairos` — checkable: `git ls-files docs/kairos` 无输出；`test -f docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 为真（文件留盘）；`git status --porcelain` 空
+- 加 ignore 行 — `.gitignore` 增一行 `docs/kairos/` — checkable: `rg -n '^docs/kairos/$' .gitignore` 命中一处；`git check-ignore -v --no-index docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 命中该行
+- 整树移出索引 — `git rm -r --cached docs/kairos` — checkable: `git ls-files docs/kairos` 无输出；`test -f docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 为真（文件留盘）；`git status --porcelain` 非空且含 `docs/kairos/` 的暂存删除（`D  docs/kairos/…`）与未暂存的 `?? .gitignore`（此步应看到待提交的索引删除；clean 断言在 Step 3 提交之后）
 - 提交 — 一条 conventional commit 提交（`.gitignore` + 索引删除） — checkable: `git show --stat HEAD` 含 `.gitignore` 与 `docs/kairos/` 的删除；`git status --porcelain` 空
 - 验证引擎在未跟踪文档的本仓上照常工作 — checkable: `node packages/cdd-engine/src/bin.ts check --spec docs/kairos/specs/2026-12-16-doc-snapshot-basis-design.md` 退出 0（`cdd check: passed`）；`node packages/cdd-engine/src/bin.ts board --plan docs/kairos/plans/2026-12-16-doc-snapshot-basis.md` 输出含 `next:` 行；`pnpm run validate` 退出 0
 - 记第一手读数 — 把本次试验读数（`git ls-files docs/kairos` 空 · 引擎命令照常 · 任何异常）写进本轮报告；异常登记 issue、不改引擎 — checkable: 报告里有该读数段；若登记了 issue，其号出现在报告内
@@ -370,3 +370,4 @@ none
 | v0.3 | 2026-12-16 | 评审 2 回填：任务 1 增 `doc-body.ts#docBodyProjectionOf` 带行号映射投影入口并列入 Files 与 `grammar.test.ts`，`docTextDiffOf` 改收原文、A6 夹具取投影即自身的原文对，补当前文档不存在答空正文（计删除 / `touchedDoc` 真 / `docRevisionsOf` 当前侧空）与读取失败区分；任务 2 Step 2 的 `isDocShape` checkable 限定到 `#completionFactsOf` 方法体，旧注释清理守 `lifecycle.ts`；任务 3 零旧名 rg 收窄到 `git.ts` 写面 | kang |
 | v0.4 | 2026-12-16 | 评审 3 回填：任务 1 `docTextDiffOf` 改只收两份已投影正文、行号由调用方经投影 `lineOf` 映回原文，四态先探 `World#exists` 定顺序，快照名做成 `snapshotNameOf(frame)` 纯读、`snapshotOf` 形状写明，写序先 brief 后快照并点名改写 `advance.test.ts` 两支断言、补正文首行 `---` 的 A8 夹具；任务 2 A2 全量等式臂改挂 `reads.test.ts` 生产链 booking、`reads.test.ts` 进 Files，stub 夹具不承载 A2 | kang |
 | v0.5 | 2026-12-16 | 用户裁定追加 Task 4（本仓自己退出跟踪 —— 第一个试验田；DependsOn 2,3 → W3 {4}）：`.gitignore` 增一行 `docs/kairos/`、`git rm -r --cached docs/kairos`、引擎照常验证与第一手读数；异常只登记 issue、不改引擎 | kang |
+| v0.6 | 2026-12-16 | 评审 4 回填：Task 4 Step 1 的 `git check-ignore` 加 `--no-index`（tracked 文件默认不报）；Step 2 的 `git status --porcelain` 改断言非空且含待提交的索引删除与未暂存 `.gitignore`，clean 断言只留 Step 3 与 Acceptance | kang |

@@ -12,10 +12,10 @@ issues: '#682'
 `#682` 的问题是「如何让 cdd-engine 不再要求 `docs/kairos/**` 必须进 git 跟踪」。缺口必须收成一句话：**读面必须零 git 依赖，而记账面不得把「轮次对文档做了什么」量成 git 提交区间的差，必须量文档正文自己的事实。**
 
 - **读面必须零 git 依赖**：正文、slug、`doc_hash`、`doc-drift` 都必须从文件系统读；`doc_hash` 的记录摘要按记录基准（新记录 sha1；读取按摘要宽度识别 sha1 / sha256），输入是文档投影正文（`docBodyOf`）。
-- **记账面的三处文档读数必须只从正文得出**：`docGrowthOf`（capsule 的 `doc: +x/−y` 与 `committedWithoutReportOf` 形 ②）、`touchedDoc`（`#bindReviewed` 的第二状态）、`docRevisionsOf`（冻结块的两个版本）。只要基线来自 git 提交，文档未跟踪时读数就消失或恒为假，冻结检查也默默通过。
+- **记账面的三处文档读数必须只从正文得出**：`docGrowthOf`（capsule 的 `doc: +x/−y` 与 `committedWithoutReportOf` 形 ②）、`touchedDoc`（`#bindReviewed` 的第二状态）、`docRevisionsOf`（冻结块的两个版本）。基线以正文为基、不来自 git 提交：文档未跟踪时读数不得消失或恒为假，冻结检查也不得默默通过。
 - **同源的一处**：形 ①（空日志尾 + `groupCommits > 0`）若在文档线上要求提交数存在，文档未被跟踪时这一形永不触。
 - **与跟踪无关的盲点必须关闭**：已跟踪但未提交的文档编辑必须同样计入移动，冻结块检查必须同样看得到变化。
-- **`tree-clean`** 保持今天的行为：未跟踪且未 ignore 的文档判脏，被 ignore 的判净（与 `.kairos/` 同一机制）。
+- **`tree-clean`** 语义不变：未跟踪且未 ignore 的文档判脏，被 ignore 的判净（与 `.kairos/` 同一机制）。
 
 根因：**「轮次对文档做了什么」必须从文档自己的正文上量，而不是从 git 提交区间上量。** 换成正文为基，跟踪与否就不再进入判据；三处读数随之对跟踪与不跟踪给同一个答案。
 
@@ -25,7 +25,7 @@ issues: '#682'
 
 - `docGrowthOf` = `diff(快照, 当前正文)` 的行数与 `changedLines` —— capsule 的 `doc:` 格与形 ② 的同一个读数；
 - `docRevisionsOf` =（快照，当前正文）—— 冻结块输出检查的两个面；
-- `touchedDoc` = 快照 ≠ 当前正文 —— 绑定的第二状态。
+- `touchedDoc` = 快照 ≠ 当前正文 —— 绑定的第二状态；它解到**本轮**派发快照坐标，快照缺失 / 不可读时答声明的未测值 `null`（不折成 `false` / `true`）—— 它仍让 `#bindReviewed` 保留旧绑定并记 `WRITE_BACK_UNMEASURED` 软观察。
 
 文档路径上的 `ls-tree` / `fileAt` / `pathsSince` 调用必须全部退掉。文本对比必须用 npm 包 `diff`（`kpdecker/jsdiff`，`diffLines`）—— 行级 diff、零运行时依赖；结果形状必须是 `PathDiff`（`added` · `removed` · `changedLines`，新侧 1-based 行号；文件头纯删除（新侧 start 0）归一到第 1 行）。
 
@@ -38,20 +38,20 @@ issues: '#682'
 
 文档线的 completion 事实包不得按提交判：`CompletionFacts#commits` 与 `FIX_ZERO_COMMITS` 软观察只在非文档线（wave / 代码轮）读提交数；文档线「这一轮动没动」由正文移动答（`fixed N > 0` 且移动 0 已是 hard 形 ②）。非文档线（wave / 代码轮）保持今天的操作数（组基线上的提交数）不变。
 
-**D3 · 未提交的编辑与提交的编辑一个读数。** 因为读的是正文：已跟踪文档里「编辑了但没提交」的轮次，`doc:` 格必须测得到移动；冻结块检查必须看得到变化（把今天的盲点关掉）。未提交这一事实由下一跳的 `tree-clean` 判（与今天一样：脏树被拒），不进 `doc:` 的读数。
+**D3 · 未提交的编辑与提交的编辑一个读数。** 因为读的是正文：已跟踪文档里「编辑了但没提交」的轮次，`doc:` 格必须测得到移动；冻结块检查必须看得到变化。未提交这一事实由下一跳的 `tree-clean` 判（脏树被拒），不进 `doc:` 的读数。
 
 **D4 · ignore 标记归消费者。** 引擎不得向文档树写任何文件（`.kairos/.gitignore` 是引擎自有区的 keep-out 标记，`docs/kairos/` 不是）。要让文档不进跟踪，消费仓自己加 ignore 入口（`.gitignore` 里的 `docs/kairos/` 或 `.git/info/exclude`）；`tree-clean` 语义不变（未 ignore 的未跟踪文件计数为脏）。
 
 **D5 · 其余不动。** `doc_hash` / `doc-drift`、slug 扫描、读面、ledger、`tree-clean`、代码仓库自己的提交计数与代码轮的操作数都不在写面内。`dispatchBase`（HEAD sha）只服务代码线：implement 的 `CommitsCriterion`、fix 的 `FIX_ZERO_COMMITS`、以及形 ① 的 `groupCommits`（`commitsSince(groupBase)`）；文档读数（`docGrowthOf` / `docRevisionsOf` / `touchedDoc`）的调用链与文档线的 completion 事实包都不读提交、不读 `dispatchBase`。文档历史不再进 git 是消费者的选择与代价（引擎不读文档历史）。
 
-**D6 · `simple-git` 退役。** D1 之后 `GitClient` 的七种读法中三种退役（`diffOf` · `pathsSince` · `fileAt`），`topLevel` 的调用只允许来自测试；剩下的三条生产读各须是一条 git 命令 —— `isClean`（`git status --porcelain`，`tree-clean` 闸）· `head`（`git rev-parse HEAD`，`dispatchBase`）· `commitsSince`（`git log … base..HEAD`，代码线形 ①）。三条必须改走已有依赖 `execa`（`^10.2.1`），`simple-git` 从 `packages/cdd-engine/package.json#dependencies` 移除；答案形状与 fail-open 边界不变（照今天的夹具：`isClean` 为 boolean、非仓回答 false；`head` 回答 sha 或 null、非仓与无提交回答 null；`commitsSince` 回答列表、缺 base 或不可读回答空表），不新增三态返回。git **读**接缝（`GitClient`，`env/vcs/git.ts`）保持唯一；`env/paths/root.ts#RepoRoot.of` 的仓库根解析（`git rev-parse --show-toplevel`）仍在 `git.ts` 之外，本期不动。
+**D6 · `simple-git` 退役。** D1 之后 `GitClient` 的七种读法中三种退役（`diffOf` · `pathsSince` · `fileAt`），`topLevel` 的调用只允许来自测试；剩下的三条生产读各须是一条 git 命令 —— `isClean`（`git status --porcelain`，`tree-clean` 闸）· `head`（`git rev-parse HEAD`，`dispatchBase`）· `commitsSince`（`git log … base..HEAD`，代码线形 ①）。三条必须改走已有依赖 `execa`（`^10.2.1`），`simple-git` 从 `packages/cdd-engine/package.json#dependencies` 移除；答案形状与 fail-open 边界不变（照今天的实现 —— `git.ts` 的注释与 catch 分支：`isClean` 为 boolean、非仓回答 false；`head` 回答 sha 或 null、非仓与无提交回答 null；`commitsSince` 回答列表、缺 base 或不可读回答空表；`isClean` 三例已有夹具，`head` / `commitsSince` 的边界夹具由 A7 新增），不新增三态返回。git **读**接缝（`GitClient`，`env/vcs/git.ts`）保持唯一；`env/paths/root.ts#RepoRoot.of` 的仓库根解析（`git rev-parse --show-toplevel`）仍在 `git.ts` 之外，本期不动。
 
 **D7 · 基线坐标是派发快照，不是提交 sha —— 文档 diff 不读 git log、不读 commit sha。** 文档 diff 的基线不得是一个提交 sha：只要 diff 还按 sha 取基线，它就仍绑在 git 的提交图谱上（文档未跟踪时两轮 HEAD 相同）。所以基线的坐标必须是**那次派发的快照**：
 
 - **每轮派发留一份，按完整派发身份命名（`line` · `op` · `cycle` · `attempt`），并复用 `packages/cdd-engine/src/run/ledger/artifacts.ts#ArtifactIdentity.nameOf` 的既有 `line-op-cycle[-a<attempt>]` 命名规则，不新造命名法** —— `line` 取自账本行键 / frame key，不是轮次记录（轮次记录只有 `op` / `cycle` / `attempt`）。不按 HEAD sha 命名 —— 文档不进跟踪时两轮之间 HEAD 不变，按 sha 命名会互相覆盖；快照必须活在 `.kairos/cdd/<slug>/…` workspace 里，不覆盖、不清理（`reach:` 要读上一轮的）。
 - **`base` 参数就是快照坐标，不是 sha**：`docGrowthOf` / `docRevisionsOf` 只认快照坐标；`AdvanceReads#earlierBaseOf` 答上一轮记录的**快照坐标**（不再是 `dispatchBase`）；哪一份基线的快照由派发身份解开 —— 文档读数处处不出现提交 sha。`dispatchBase`（HEAD sha）只服务代码线（见 D5）。
 - **两个读者拿的是不同的基线**：本轮自己的 `docGrowthOf` / `docRevisionsOf` 解到**本轮**派发快照；wave brief 的 `reach:` 段（`AdvanceReads#reachOf`）解到**上一轮**派发快照 —— 范围仍是「上一轮基线 → 现在」。快照缺失 / 不可读各自答声明的 `absent` / `unreadable`，不静默折零。
-- **wave 线的快照必须就是计划正文。** wave 派发（`--plan` 命名）必须把计划正文作为本轮文档（`frame.doc`）并快照它（过 `docBodyOf`）；brief 的 `reviewed`（task-only 投影 `taskBody(text, blocks, tasks)`）是一次投影 + 摘要绑定，不是 diff，不变；`doc:` 格与 `reach:` 段读的是同一份计划快照。
+- **wave 线的快照必须就是计划正文。** wave 派发（`--plan` 命名）必须把计划正文作为本轮文档（`frame.doc`）并快照它（过 `docBodyOf`）；brief 的 `reviewed`（task-only 投影 `taskBody(text, blocks, tasks)`）是一次投影 + 摘要绑定，不是 diff，不变；`doc:` 格与 `reach:` 段读的都是计划正文的 `docBodyOf` 快照切片（区别于 brief 的 `reviewed` 的 task-only 投影）—— `doc:` 用本轮快照、`reach:` 用上一轮快照。
 - **冻结块检查的前提是 plan 线且冻结集非空（至少一个由已关闭 wave 行派生的冻结块）；wave 线与其余类型不执行冻结检查。** 冻结块的两个版本必须是（本轮快照，当前正文）。`frozenSetOf` 与 `FACE_ROWS` 的 `planFreeze` 面集都不变；`#frozenViolationsOf` 的两个版本不再来自提交 —— 未提交的也必须在改冻结块时查到（A10）。
 
 ## Acceptance
@@ -60,13 +60,13 @@ issues: '#682'
 
 - **A2 · 同一行为，跟踪与否答案相等** —— 两个只差「文档是否被跟踪」的夹具仓，同一轮同样的文档编辑得到同一份胶囊（`doc:` 格、轮状态与软观察）与同一个判定（`committedWithoutReportOf` 两形，含 `FIX_ZERO_COMMITS` 是否出现）与同一个 `next:`；判据是一条等式：两份读数逐字节相等（含软观察）。
 
-- **A3 · 未提交的编辑也看得见** —— 已跟踪文档的夹具仓，fix 轮改了文档但未提交：`doc:` 移动实测不为 0（不再是 +0/−0）；冻结块在 plan 线且冻结集非空（至少一个由已关闭 wave 行派生的冻结块）的夹具里被改时，冻结输出检查报 hard `contract-violation`（今天两端同 `HEAD` 会放行）。未提交本身仍由下一跳 `tree-clean` 判。
+- **A3 · 未提交的编辑也看得见** —— 已跟踪文档的夹具仓，fix 轮改了文档但未提交：`doc:` 移动实测不为 0（不再是 +0/−0）；冻结块在 plan 线且冻结集非空（至少一个由已关闭 wave 行派生的冻结块）的夹具里被改时，冻结输出检查报 hard `contract-violation`。未提交本身仍由下一跳 `tree-clean` 判。
 
 - **A4 · 两形静默在文档线上同基** —— 形 ①：空日志尾 + 本文档移动 > 0 ⇒ 触（文档被跟踪与不被跟踪两个夹具都触）；形 ②：`fixed N > 0` + 本文档移动 = 0 ⇒ 触（两个夹具都触）。wave / 代码线仍读组基线上的提交数。
 
 - **A5 · 引擎不写文档树；版本** —— 没有任何 `docs/kairos/**` 下的写面；`.kairos/` 内快照随 workspace 一起被 ignore；`@oscaner-skills/cdd-engine` 一条 `minor` changeset；`pnpm run validate` 出口 0。
 
-- **A6 · 文本 diff 的读数与今天一致** —— 同一对文本（改前 / 改后）经新 diff 得到 `PathDiff`，除「文件头纯删除」这一格外与今天 `GitClient#diffOf` 对同一对文本给出的 `added` · `removed` · `changedLines` 逐项相等（纯删除取洞所落的行；新侧 1-based；文件头纯删除（新侧 start 0）由规则归一到第 1 行 —— 今天答 0、新规则答 1，该格由规则显式定义）。
+- **A6 · 文本 diff 的读数与今天一致** —— 同一对**已过 `docBodyOf` 投影的正文**（改前 / 改后）经新 diff 得到 `PathDiff`，除两格外与今天 `GitClient#diffOf` 对同一对投影正文给出的 `added` · `removed` · `changedLines` 逐项相等：一是「文件头纯删除」（纯删除取洞所落的行；新侧 1-based；新侧 start 0 由规则归一到第 1 行 —— 今天答 0、新规则答 1，该格由规则显式定义），二是被排除的两面（开头 YAML 头与 `## Change history`）不计移动（由 A8 定义）。
 
 - **A7 · `simple-git` 退役** —— `packages/cdd-engine/src/**` 零 `simple-git` import；`package.json#dependencies` 有 `diff` 无 `simple-git`；剩下三条 git 读（`isClean` · `head` · `commitsSince`）的答案形状与 fail-open 边界各有夹具（true/false 与非仓 false · sha/null 与无提交 null · 列表与缺 base / 不可读空表），且边界仍 fail-open 不抛。
 
@@ -112,3 +112,4 @@ issues: '#682'
 | v0.4 | 2026-12-16 | 回填：D7 基线是派发快照（按派发保留、不按 HEAD sha 命名；wave brief `reach:` 解上一轮基线；`reviewed` 投影不变；冻结块两版 = 本轮快照与当前正文）· 新增 A9 · 驳回加「按 sha 命名」一行 · 约束加「基线可解」 | kang |
 | v0.5 | 2026-12-16 | 回填：D7 收紧为「基线坐标是快照坐标，不是提交 sha —— 文档 diff 不读 git log / 不读 commit sha」（`base` 只认快照坐标、`earlierBaseOf` 答快照坐标、`dispatchBase` 只留给代码线的提交计数）· A9 加「零 commitsSince / pathsSince / 提交 sha」 · D5 限定 dispatchBase 归属 · 约束「基线可解」改写 | kang |
 | v0.6 | 2026-12-16 | 评审回填：快照名改为完整派发身份（`line` · `op` · `cycle` · `attempt`，复用 `ArtifactIdentity.nameOf`，`line` 取自账本行键 / frame key）· D6 与 A7 改述答案形状与 fail-open 边界、删三分说法 · D6 收窄 git 读接缝并点名 `RepoRoot.of` · 背景 `doc_hash` 基准改写（新记录 sha1，按宽度识别）· A6 定义文件头纯删除归一到第 1 行 · D2 / D5 / A2 收口文档线 completion 事实包不读提交、含软观察 · D7 冻结检查前提写明 plan 线且冻结集非空，A3 / A9 夹具拆出 A10 · 全文改条件句 | kang |
+| v0.7 | 2026-12-16 | 评审回填：A6 文本对限定为已过 `docBodyOf` 投影的正文，与 `diffOf` 的差异写成两格（文件头纯删除归一 + 被排除两面不计移动）· D7 改述 `doc:` 与 `reach:` 读同一份计划正文快照切片（本轮 / 上一轮不同基线）· D1 补 `touchedDoc` 坐标与缺失/不可读答 `null` · D6 改「照今天的实现」并写明夹具现状 · Background / D3 / A3 现在时机制句改为条件 | kang |

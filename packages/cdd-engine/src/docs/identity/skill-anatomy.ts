@@ -179,8 +179,6 @@ export interface SkillAnatomyContract {
   disciplineFamilies: AnatomyDisciplineFamilies;
   disciplineCarriers: AnatomyDisciplineCarriers;
   authorityMembers: AnatomyAuthorityMembers;
-  invariants: { table: { rowPattern: string } };
-  failureModes: { table: { rowPattern: string } };
   blockedTerminal: { stateToken: string; requires: readonly string[] };
   growthBoundary: AnatomyGrowthBoundary;
   consumerPurity: AnatomyConsumerPurity;
@@ -324,12 +322,24 @@ export const SKILL_ANATOMY = {
     // The frozen-block family — the block a closed wave has frozen and what a round may do
     // with it. Declared here first: the two carriers' prose follows in the same change.
     "Frozen block": "frozen-block",
+    // The five shared rule-table families — cross-skill rules that used to be copied into
+    // each skill's invariant and failure-mode tables. One title text, one family.
+    "Review convergence": "review-convergence",
+    "Mid-flight backfill": "mid-flight-backfill",
+    "Ruling landing": "ruling-landing",
+    "Document commit discipline": "document-commit-discipline",
+    "Round failure handling": "round-failure-handling",
   },
   // The carrier sets — which skills owe which family. A family named here is one its carriers'
   // documents must carry: the arm reads this table, so retiring a carrier is an edit here and
   // never a word the shipped prose loses silently.
   disciplineCarriers: {
     "frozen-block": ["cdd-plan", "cdd-dev"],
+    "review-convergence": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-spec-writer"],
+    "mid-flight-backfill": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-spec-writer"],
+    "ruling-landing": ["cdd-dev", "cdd-plan", "cdd-spec-writer"],
+    "document-commit-discipline": ["cdd-design", "cdd-plan", "cdd-spec-writer"],
+    "round-failure-handling": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-spec-writer"],
   },
   // The `Authority` members (§1.4) — the one class the discipline may name plus the three
   // typed literals. `words` declares the CLASS (a label the engine renders to the reader):
@@ -339,8 +349,6 @@ export const SKILL_ANATOMY = {
     words: { kind: "rendered-label" },
     typed: ["failure-modes:self", "human-gate", "procedure:self"],
   },
-  invariants: { table: { rowPattern: "^\\|\\s*[A-Z]+\\d+\\s*\\|" } },
-  failureModes: { table: { rowPattern: "^\\|[^\\n]+\\|$" } },
   blockedTerminal: {
     stateToken: "BLOCKED",
     requires: ["blocking reason", "recovery action", "no silent fallback"],

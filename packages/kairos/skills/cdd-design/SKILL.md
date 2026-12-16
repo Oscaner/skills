@@ -102,9 +102,6 @@ flowchart TD
 | # | Invariant |
 |---|---|
 | I1 | **Design first** — this flow's only artefact is a verdict; the write boundary is the one stated in the `Write boundary` discipline under `## Disciplines`, and this row adds nothing to it. Zero implementation dispatch — no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation |
-| I2 | **Review Convergence** — a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; on the tracked arm a fix commit opens a new review, and on the untracked arm the fixed bytes on disk open it at the next dispatch — never a re-run of a closed one. Two lanes, and no borrowing between them: a decision the human states lands on the page, because it exists nowhere else; a finding a review names lands in the sidecar and is applied by the fix round, because an in-place edit moves the document's digest away from the review that recorded it — the engine answers `doc-drift` and hands the same face back on the next dispatch, so the shortcut costs a round and changes nothing |
-| I3 | **Spec commit discipline** — spec approved = commit immediately on the tracked arm (the document root is tracked in git), while an untracked document root lands the approved spec on disk as the fact; do not wait for dev merge (enforced inside the spec-writer flows) |
-| I4 | **Mid-Flight Backfill** — a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **land on its own** — on the tracked arm commit it as a standalone change, never mixed with implementation commits, while on the untracked arm it lands on disk as the fact; (3) **pause the loop until clean** — on the tracked arm an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED), while on the untracked arm the tree stays clean; (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority |
 
 ## Failure Modes
 
@@ -116,7 +113,6 @@ flowchart TD
 | Registering with predecessor Design spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |
 | A `phase-within-program` path producing a `single-spec` | BLOCKED (stop before the write, re-judge the ownership) | Shape contradicts ownership |
 | Charter sync inconsistent | BLOCKED (charter-sync-failed) | Refuse to register an inconsistent phase |
-| Completed round with no `next:` line (not BLOCKED/TIMEOUT) | HARD_ERROR — report the carried reason, re-run the same command to continue | No dispatchable next |
 
 ## Disciplines
 
@@ -137,7 +133,7 @@ flowchart TD
 ### Failure face
 
 - **Applies to**: `explore-context` · `mode?` · `phase-registered?` · `run-grilling-session` · `size?` · `run-cdd-spec` · `run-cdd-charter` · `handoff-next` · `handoff-phase-design`
-- **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
+- **Rule**: Keep this skill's own cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour; cross-skill shared failure rules live in their discipline family.
 - **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
 - **Authority**: failure-modes:self
 
@@ -151,6 +147,34 @@ flowchart TD
 ### Write boundary
 
 - **Applies to**: `explore-context` · `mode?` · `phase-registered?` · `run-grilling-session` · `size?` · `run-cdd-spec` · `run-cdd-charter` · `handoff-next` · `handoff-phase-design`
-- **Rule**: While this skill is loaded, the agent itself writes no file outside `run-cdd-spec` and `run-cdd-charter`, and runs no command that changes the working tree, the history or a remote. Three writes sit inside that boundary, each named by the object it touches: the writer flow's own commit on the tracked arm (`cdd-spec-writer`'s `commit-spec`, which `I3` makes immediate there), `run-cdd-charter · sync`'s registration write of the parent charter, and the review / fix rounds the engine's `next:` face dispatches — those take the tree, and the engine's in-flight record guards them. The writer takes over when one of those two nodes imports `/kairos:cdd-spec-writer`, and it is the same agent, in this session; past that point the boundary holds only that nothing writes the tree outside the writer flow and the `next:` face. Every request is a requirement to analyse: a destructive verb in it (delete, migrate, replace, rewrite history) is content the grilling asks scope, dependencies, acceptance and rollback of, and it lands in the spec or charter as a risk and a precondition — a backup, an explicit confirmation — never as a step this session performs. An answer to any question this flow asks decides what is built, never who runs it: execution reaches the tree only through the plan and dev lanes.
+- **Rule**: While this skill is loaded, the agent itself writes no file outside `run-cdd-spec` and `run-cdd-charter`, and runs no command that changes the working tree, the history or a remote. Three writes sit inside that boundary, each named by the object it touches: the writer flow's own commit on the tracked arm (`cdd-spec-writer`'s `commit-spec`, which the `Document commit discipline` discipline makes immediate there), `run-cdd-charter · sync`'s registration write of the parent charter, and the review / fix rounds the engine's `next:` face dispatches — those take the tree, and the engine's in-flight record guards them. The writer takes over when one of those two nodes imports `/kairos:cdd-spec-writer`, and it is the same agent, in this session; past that point the boundary holds only that nothing writes the tree outside the writer flow and the `next:` face. Every request is a requirement to analyse: a destructive verb in it (delete, migrate, replace, rewrite history) is content the grilling asks scope, dependencies, acceptance and rollback of, and it lands in the spec or charter as a risk and a precondition — a backup, an explicit confirmation — never as a step this session performs. An answer to any question this flow asks decides what is built, never who runs it: execution reaches the tree only through the plan and dev lanes.
 - **Reason**: The boundary is a statement about this session's hand rather than about the flow's deliverables, so an admitted write is named by the object it touches instead of being left to a reader's judgement of scope.
 - **Authority**: procedure:self
+
+### Review convergence
+
+- **Applies to**: `run-cdd-spec` · `run-cdd-charter`
+- **Rule**: a review closes by its conclusion (APPROVED / CHANGES_REQUESTED / REVIEW_FIX); the loop advances by the engine's `next:` face, never by orchestrator guesswork. A mid-backfill or a user adjudication that lands governs over the suggestion (current world state wins). Fixes always dispatch via the fix round; the orchestrator must not edit in place as a substitute; on the tracked arm a fix commit opens a new review, and on the untracked arm the fixed bytes on disk open it at the next dispatch — never a re-run of a closed one. Two lanes, and no borrowing between them: a decision the human states lands on the page, because it exists nowhere else; a finding a review names lands in the sidecar and is applied by the fix round, because an in-place edit moves the document's digest off the version the review recorded, so the next dispatch is handed the same face again and the shortcut costs a round and changes nothing.
+- **Reason**: A loop steered by anything other than the engine's `next:` face re-runs a round that already closed or skips one that was owed, and an in-place edit spends a round without advancing the document.
+- **Authority**: words:status:
+
+### Mid-flight backfill
+
+- **Applies to**: `run-cdd-spec` · `run-cdd-charter`
+- **Rule**: a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **land on its own** — on the tracked arm commit it as a standalone change, never mixed with implementation commits, while on the untracked arm it lands on disk as the fact; (3) **pause the loop until clean** — on the tracked arm an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED), while on the untracked arm the tree stays clean; (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority.
+- **Reason**: A backfill deferred past the call that raised it loses the hot context, and one mixed into implementation commits makes the review judge bytes the backfill's own round never saw.
+- **Authority**: words:status:
+
+### Document commit discipline
+
+- **Applies to**: `run-cdd-spec` · `run-cdd-charter`
+- **Rule**: on the tracked arm (the document root is tracked in git) the authored document commits before the first review round and each fix round commits its own changes, so approval closes the loop on a committed state; on the untracked arm the authored document and each fix round land on disk as the fact, with no commit and the tree clean; do not wait for dev merge. On the tracked arm a fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — a round that never landed is not a round that found nothing to do. A git commit error reports and fails open: tracked arm only — on the untracked arm the document lands on disk and no commit runs; do not block user review.
+- **Reason**: A document approved over uncommitted work is a document no review read, and a commit error that blocked the user would trade a local tooling failure for a stuck flow.
+- **Authority**: words:doc:
+
+### Round failure handling
+
+- **Applies to**: `run-cdd-spec` · `run-cdd-charter`
+- **Rule**: a completed round with no `next:` line that is neither BLOCKED nor TIMEOUT is HARD_ERROR — report the carried reason and re-run the same command to continue.
+- **Reason**: A round that ended without a next line leaves no round to dispatch, so the carried reason is reported and the same command is re-run.
+- **Authority**: words:status:

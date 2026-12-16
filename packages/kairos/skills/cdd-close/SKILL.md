@@ -93,7 +93,7 @@ flowchart TD
 ### Failure face
 
 - **Applies to**: `run-cdd-close-session` · `closeout-backfill` · `doc-tracked?` · `commit-closeout` · `finish?` · `close-issues`
-- **Rule**: Keep cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour.
+- **Rule**: Keep this skill's own cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour; cross-skill shared failure rules live in their discipline family.
 - **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
 - **Authority**: failure-modes:self
 
@@ -103,15 +103,12 @@ flowchart TD
 |---|---|
 | I1 | **No Worktrees** — work finishes in a normal repository, never in a worktree; worktree state is a pre-development violation (not cdd-close's scope), so the menu carries one form |
 | I2 | **Conventional Commits + No Attribution** — merge commit / PR title follows conventional commits; no trailers / footers / inline attribution |
-| I3 | **Finish is the terminal gate** — the finish decision is a human-decision surface: it ends the flow at the gate + terminal (no review self-loop); a blocked round carries its reason on stderr, with no `next:` line consumed here |
 | I4 | **Closeout before finish** — the closeout backfill is on disk before the finish menu runs, in full for whichever branch shape the work carries: with a phase row, the closeout version rows + Phase inventory → Done; without one (a standalone single-spec), only the spec's own version row + change-history row and no Phase inventory touched. On the tracked arm (the document root is tracked in git) one conventional `docs(kairos)` commit carries the written closeout and the tree is clean before the menu; on the untracked arm the closeout on disk is the fact and the tree is already clean — the finish decision never ships an un-backfilled branch |
 
 ## Failure Modes
 
 | failure | behavior | reason |
 |---|---|---|
-| Tests red before merge | BLOCKED (fix tests) | Do not merge/PR a red branch |
-| Menu unrecognized input reaches the 3-attempt limit | BLOCKED (menu exhausted) | Cannot obtain user decision |
 | Merge conflict / push rejected / PR open failure | implicit fail-open (stop + report; branch and base retained; user recovers then re-runs cdd-close) | Do not auto-resolve |
 | `mattpocock-skills` missing while the menu selected PR | report the readable missing the reference names, open the PR with a plainly authored body, and keep `close-issues` reachable | The reference owns the body's shape, never this merge's value |
 | Closeout backfill or its commit fails (dirty tree / write error / git error) | stop + report + fail-open | Do not enter the finish menu with the closeout unwritten, or uncommitted on the tracked arm (the untracked arm leaves it on disk as the fact) |

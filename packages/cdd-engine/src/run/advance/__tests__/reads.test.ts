@@ -33,6 +33,8 @@ import { Boot } from "../../../bin.ts";
 import type { JudgeInput } from "../../../docs/index.ts";
 import {
   docBodyOf,
+  FIX_LEGACY_INPUT,
+  FIX_ZERO_COMMITS,
   type LedgerFacts,
   RULE_REGISTRY,
   type RuleDeclaration,
@@ -61,7 +63,7 @@ import { Ledger } from "../../ledger/ledger.ts";
 import { docTextDiffOf } from "../doc-text-diff.ts";
 import { DriftStation } from "../drift-station.ts";
 import type { FrameFacts, FrameRequest } from "../frame.ts";
-import { Lifecycle } from "../lifecycle.ts";
+import { type AdvanceOutcome, Lifecycle } from "../lifecycle.ts";
 import { LinePhase } from "../line-phase.ts";
 import { LineRows } from "../line-rows.ts";
 import type { NextHop } from "../next.ts";
@@ -178,6 +180,9 @@ class FakeJudgment implements DocJudgment {
 /** The child seam stand-in — a spawn counter, and the exit code a real child would answer. */
 class CountingRunner implements ChildRunner {
   spawns = 0;
+  /** The round's own edit, run between the snapshot landing and the booking — the one
+   *  place a fixture changes the document a round owns while the child runs. */
+  onRun?: () => void;
 
   async run(): Promise<{
     code: number | null;
@@ -186,6 +191,7 @@ class CountingRunner implements ChildRunner {
     facts: { overBudget: boolean; stopped: boolean; signal: string | null };
   }> {
     this.spawns += 1;
+    this.onRun?.();
     return {
       code: 0,
       stdout: "",
@@ -1309,6 +1315,137 @@ describe("the document text diff and its projected growth", () => {
       kind: "absent",
     });
     expect(await wired.reads.docRevisionsOf(wired.frame, null)).toEqual({ kind: "absent" });
+  }, 120_000);
+});
+
+describe("the document line's committed-without-report judgment on the production chain", () => {
+  /** One doc-line fix booking over a fresh production fixture. The two arms differ only in
+   *  whether the target document is tracked by git (`tracked`), and `move` decides whether the
+   *  round edits its own document during the child's run. */
+  const docFixOutcome = async (opts: { tracked: boolean; move: boolean }) => {
+    const wired = wire(new PromptBandsRenderer(), "claude", undefined, undefined, []);
+    const repo = wired.repo;
+    if (!opts.tracked) {
+      spawnSync("git", ["-C", repo, "rm", "--cached", "-q", SPEC_REL], { encoding: "utf8" });
+      writeFileSync(path.join(repo, ".gitignore"), `.kairos\n${SPEC_REL}\n`, "utf8");
+      spawnSync("git", ["-C", repo, "add", ".gitignore"], { encoding: "utf8" });
+      spawnSync(
+        "git",
+        [
+          "-C",
+          repo,
+          "-c",
+          "user.name=reads",
+          "-c",
+          "user.email=reads@oscaner.dev",
+          "commit",
+          "-qm",
+          "untrack the spec",
+        ],
+        { encoding: "utf8" },
+      );
+    }
+    // The review that opened this fix cycle: a blocker finding recorded on the line, its
+    // carrier and ruling sidecar on the workspace, and the document digest the line reviewed.
+    const specNow = readFileSync(path.join(repo, SPEC_REL), "utf8");
+    wired.workspace.writeJson("phase-spec-review-1.json", {
+      findings: [{ severity: "blocker", lens: "correctness", summary: "a" }],
+    });
+    wired.workspace.writeText("phase-spec-review-1.c1.rulings.md", "# rulings\n");
+    wired.ledger.recordDocReview("phase-spec", SPEC_REL, docBodyOf(specNow));
+    wired.ledger.recordRound("phase-spec", {
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    const fixFrame: FrameFacts = {
+      ...wired.frame,
+      type: "phase-spec",
+      key: "phase-spec",
+      command: "fix",
+      phase: "fix",
+      openPhase: "fix",
+      round: 1,
+      attempt: 1,
+      doc: SPEC_REL,
+      target: { type: "phase-spec", id: SPEC_REL },
+      reviews: null,
+    };
+    wired.runner.onRun = () => {
+      if (opts.move) {
+        repoWrite(wired.repo, SPEC_REL, `${specNow}the round's own line.\n`);
+      }
+      wired.workspace.writeJson("phase-spec-fix-1.json", {
+        status: "APPROVED",
+        artifacts: {},
+        dispositions: { a: { status: "fixed" } },
+      });
+    };
+    const outcome = await wired.lifecycle.advance(fixFrame);
+    if (outcome.kind !== "dispatch") {
+      throw new Error(`expected a dispatch, got ${outcome.kind}`);
+    }
+    return { wired, outcome };
+  };
+
+  /** The booking readouts the two tracking fixtures must agree on by bytes. */
+  const bookingOf = (outcome: Extract<AdvanceOutcome, { kind: "dispatch" }>) => ({
+    capsule: outcome.capsule,
+    face: outcome.face,
+    verdict: outcome.result.round.verdict,
+    violations: outcome.result.round.violations,
+    docGrowth: outcome.result.round.docGrowth,
+    route: outcome.result.route,
+  });
+
+  it("answers byte-for-byte the same booking for a tracked and an untracked document (A2)", async () => {
+    const tracked = await docFixOutcome({ tracked: true, move: true });
+    const untracked = await docFixOutcome({ tracked: false, move: true });
+    for (const { outcome } of [tracked, untracked]) {
+      // Shape ①: an empty log tail with the document's own text moved. The doc line never
+      // reads commits: the fix dispositions still yield their soft observation, and the
+      // zero-commit observation never appears on either side.
+      expect(outcome.face.committedWithoutReport).toBe(true);
+      expect(outcome.result.round.docGrowth).toEqual({ added: 1, removed: 0 });
+      expect(outcome.face.doc).toEqual({ added: 1, removed: 0 });
+      expect(outcome.result.round.verdict.targetAction).toBe(false);
+      const soft = outcome.result.round.violations
+        .filter((row) => row.grade === "soft")
+        .map((row) => row.message);
+      expect(soft).toContain(FIX_LEGACY_INPUT);
+      expect(soft).not.toContain(FIX_ZERO_COMMITS);
+    }
+    expect(JSON.stringify(bookingOf(tracked.outcome))).toBe(
+      JSON.stringify(bookingOf(untracked.outcome)),
+    );
+  }, 120_000);
+
+  it("triggers both document-line silence shapes on both fixtures, text movement as one base (A4)", async () => {
+    const cases = [
+      { tracked: true, move: true },
+      { tracked: false, move: true },
+      { tracked: true, move: false },
+      { tracked: false, move: false },
+    ];
+    for (const opts of cases) {
+      const { outcome } = await docFixOutcome(opts);
+      expect(
+        outcome.face.committedWithoutReport,
+        `tracked=${opts.tracked} moved=${opts.move}`,
+      ).toBe(true);
+      const soft = outcome.result.round.violations
+        .filter((row) => row.grade === "soft")
+        .map((row) => row.message);
+      expect(soft).not.toContain(FIX_ZERO_COMMITS);
+    }
+    // The moved and unmoved pair differ only in the document's own byte movement: shape ① is
+    // the move while the tail is empty, shape ② is the unmoved text beside `fixed > 0`.
+    const moved = await docFixOutcome({ tracked: true, move: true });
+    const unmoved = await docFixOutcome({ tracked: true, move: false });
+    expect(moved.outcome.result.round.docGrowth).toEqual({ added: 1, removed: 0 });
+    expect(unmoved.outcome.result.round.docGrowth).toEqual({ added: 0, removed: 0 });
   }, 120_000);
 });
 

@@ -86,8 +86,8 @@ const WRITE_BACK_UNMEASURED =
 /** The freeze gate's own refusal — a round that DECLARED frozen blocks while neither revision
  *  of the target document could be read has not measured the freeze, so it is not a round that
  *  kept it: the blindness refuses the round instead of passing as "unchanged". The three-state
- *  revision read (`env/vcs/git.ts#GitClient.fileAt`) exists to keep "cannot tell" apart from an
- *  empty answer, and this is the entry that carries the distinction to the booking. */
+ *  revision read (`run/advance/reads.ts#AdvanceReads#docRevisionsOf`) keeps "cannot tell" apart
+ *  from an empty answer, and this is the entry that carries the distinction to the booking. */
 const FREEZE_UNMEASURED = `${PLAN_FREEZE_ROW} could not measure the target document's frozen blocks (no dispatch baseline, or a revision that answered no bytes) — the freeze was not judged, so the round does not pass`;
 
 /** The record side's own ending, asserted at the ONE face-construction site. Every record this
@@ -942,9 +942,13 @@ export class Lifecycle {
       // group's first recorded `dispatchBase`, never this dispatch's HEAD: "the round's commits"
       // and "the commits since a HEAD this round just measured" are two different facts, and the
       // completion bundle already measured the former (`#completionFactsOf` reads the same
-      // `commits(groupBase)`). A group that recorded no baseline answers `null` and therefore
-      // ZERO — an unmeasured range is not a commit.
-      groupCommits: Lifecycle.#groupCommitsOf(this.#reads.groupBase(frame), facts),
+      // `commits(groupBase)`). A document line reads NO commit coordinate at all (its two shapes
+      // read the document's own text movement), so `groupBase` is not even read there. A group
+      // that recorded no baseline answers `null` and therefore ZERO — an unmeasured range is not
+      // a commit.
+      groupCommits: TargetFaces.isDocShape(frame.type)
+        ? 0
+        : Lifecycle.#groupCommitsOf(this.#reads.groupBase(frame), facts),
     });
     // The frozen blocks' OUTPUT CHECK — the judgment face of `plan-freeze`. It runs here
     // because this is where the round's own bytes exist; the declaration face could not judge
@@ -1206,30 +1210,34 @@ export class Lifecycle {
 
   /** The round's commit count since its group's RECORDED baseline. Two facts answer zero — a
    *  group that recorded no baseline (a group's first dispatch, whose own record is the one
-   *  about to be written) and an unreadable repository (the git read answers an empty list) —
-   *  and neither is a commit: the round-state row is not printed on a measurement nobody took. */
+   *  about to be written) and an unmeasured commit count (the document line reads none) — and
+   *  neither is a commit: the round-state row is not printed on a measurement nobody took. */
   static #groupCommitsOf(recordedBase: string | null, facts: CompletionFacts): number {
-    return recordedBase === null ? 0 : facts.commits;
+    return recordedBase === null || facts.commits === null ? 0 : facts.commits;
   }
 
   /**
    * The round-state fact `round: committed without a report` prints — TWO trigger shapes, judged
    * apart because they state two different silences:
    *
-   *   ① the round's log tail was READ and held no line (an empty output) while the tree carries a
-   *     commit since the group's recorded baseline — on either line, because a round that says
-   *     nothing says nothing whichever plane it ran on;
+   *   ① the round's log tail was READ and held no line (an empty output) while the tree carries
+   *     work since the group's recorded baseline — the tree-side operand is the DOCUMENT's own
+   *     text movement on a document line, and the group's commit count on every other line (a
+   *     wave round's plan is judged by its commits; a document's completion is never a commit
+   *     judgment);
    *   ② a DOCUMENT line's round reported `fixed N > 0` beside a measured `doc: +0/−0` — the
    *     fingerprint of a report that disagrees with the document it claims to have changed.
    *
-   * Shape ②'s applicability is the LINE, read off the cheap shape rather than off the bytes: an
+   * Both document-line shapes read ONE base: the document's own text movement. Shape ②'s
+   * applicability is the LINE, read off the cheap shape rather than off the bytes: an
    * implementation round's document face is read-only, so its `doc:` cell names a plan it never
    * wrote and the byte pair is the NORM there — it carries no difference and triggers nothing.
    *
-   * Neither "could not read" state is a trigger: an unreadable tail is not an empty one, and a
+   * Neither "could not read" state is a trigger: an unreadable tail is not an empty one, an
+   * unmeasured growth (`absent` / `unreadable`) is not a moved or unmoved document, and a
    * baseline the group never recorded (or a repository that cannot be read) answers zero
-   * commits. A measured `doc:` cell is required for shape ② — the absence of the measurement is
-   * not a zero change.
+   * commits. A measured `doc:` cell is required for both document-line shapes — the absence of
+   * the measurement is not a zero change.
    */
   static committedWithoutReportOf(input: {
     readonly type: TargetType;
@@ -1239,11 +1247,13 @@ export class Lifecycle {
     readonly groupCommits: number;
   }): boolean {
     const emptyOutput = input.end.logTail.kind === "tail" && input.end.logTail.lines.length === 0;
-    if (emptyOutput && input.groupCommits > 0) return true;
-    if (!TargetFaces.isDocShape(input.type)) return false;
-    const unmoved =
-      input.growth.kind === "range" && input.growth.added === 0 && input.growth.removed === 0;
-    return unmoved && (input.counts?.fixed ?? 0) > 0;
+    if (!TargetFaces.isDocShape(input.type)) {
+      return emptyOutput && input.groupCommits > 0;
+    }
+    if (input.growth.kind !== "range") return false;
+    const moved = input.growth.added > 0 || input.growth.removed > 0;
+    if (emptyOutput && moved) return true;
+    return !moved && (input.counts?.fixed ?? 0) > 0;
   }
 
   /** The round-state hard entry — the SAME fact the capsule row prints, booked so the round does
@@ -1344,15 +1354,18 @@ export class Lifecycle {
     base: string | null,
     evidence: EvidenceFile | null,
   ): Promise<CompletionFacts> {
+    // A DOCUMENT line reads NO commit coordinate: its completion is not a commit judgment, so
+    // `groupBase` stays null and `commits` stays null without asking the reads for either.
+    const docShape = TargetFaces.isDocShape(frame.type);
     // ONE baseline for the whole bundle: the group's RECORDED baseline, else the HEAD this
     // dispatch just measured and the booking is about to write — a group's first round has no
     // record yet, and without the fallback every group would refuse on a baseline it never
     // lacked.
-    const groupBase = this.#reads.groupBase(frame) ?? base;
+    const groupBase = docShape ? null : (this.#reads.groupBase(frame) ?? base);
     const facts: CompletionFacts = {
       // A group that measured no baseline counts nothing: the criterion refuses on `groupBase`
-      // first (counting needs a HEAD to count from), so this cell is never consulted there.
-      commits: groupBase === null ? 0 : await this.#reads.commits(groupBase),
+      // first (counting needs a HEAD to count from), and a document line never reads a commit.
+      commits: groupBase === null ? null : await this.#reads.commits(groupBase),
       groupBase,
       carrierWritten: carried.status !== null || carried.findings !== null,
       // The judge plane's ONE conclusion cell, beside the carrier's presence: a parsed judge
@@ -1436,7 +1449,7 @@ export class Lifecycle {
     base: string | null,
     blocks: readonly number[],
   ): Promise<readonly RoundViolation[]> {
-    if (blocks.length === 0) return [];
+    if (frame.type !== "plan" || blocks.length === 0) return [];
     const revisions = await this.#reads.docRevisionsOf(frame, base);
     if (revisions.kind !== "revisions") {
       return [{ grade: "hard", cause: CONTRACT_VIOLATION, message: FREEZE_UNMEASURED }];

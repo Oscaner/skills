@@ -5796,7 +5796,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>package.json#oscaner is the only hand-written source — emit derives source.json, every harness manifest and the issue forms</li>
           <li>emit:check fails CI on any drift, so a generated product is never hand-edited</li>
-          <li>kairos ships the skills — cdd-design, cdd-spec-writer, cdd-plan, cdd-dev, cdd-close, cdd-docs-review and cdd-docs-fix; cdd-engine ships the CLI to npm</li>
+          <li>kairos ships the skills — cdd-design, cdd-spec-writer, cdd-plan, cdd-dev, cdd-close, cdd-docs-review, cdd-docs-fix and cdd-prune; cdd-engine ships the CLI to npm</li>
         </ul>
       </div>
 
@@ -5806,7 +5806,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Execution</h3>
         </div>
         <ul>
-          <li>The engine runs its commands — implement · review · fix · check · base · schema · board · init</li>
+          <li>The engine runs its commands — implement · review · fix · check · base · schema · board · prune · init</li>
           <li>Every dispatch passes the same gate order first: tree-clean → in-flight → graph → plan-ledger → wave → doc-contract</li>
           <li>The child receives a static shell, a frozen return block and one round-context zone, so the prompt-cache prefix stays byte-stable</li>
           <li>A plan&#39;s task waves are at most three tasks wide — the engine refuses a wider wave rather than splitting it</li>

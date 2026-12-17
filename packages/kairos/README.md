@@ -14,7 +14,7 @@ kairos is the distribution vehicle for a cdd-first methodology: it packages **co
 
 ## Skills
 
-The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix`.
+The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`.
 
 | Skill | Type | Description |
 |-------|------|-------------|
@@ -25,6 +25,7 @@ The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-d
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
 | `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the self-check obligation ids |
 | `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
+| `cdd-prune` | Utility | The retirement procedure: reads the engine's read-only prune scan, adds the phase delivery verdict per closed-program batch, and applies only the confirmed deletions |
 
 Every orchestrator submits its document to you at its dedicated `waiting-approval` stop and stops for your explicit approval before the first round is dispatched; a hop that does not pass through that node is treated as already approved and dispatches directly. The approval is yours alone, and what you approve is the content and direction the orchestrator authored in this session; one approval authorizes the engine's `next:` face along that document line's review and fix rounds to closure — it still does not authorize the document's finished state itself, and does not authorize rounds outside that document line. That approval is invalidated only when the orchestrator itself rewrites the document and routes back through `waiting-approval`. A self-check that passed authorizes nothing: it is the orchestrator's own read of the document, never the approval a dispatch waits on.
 
@@ -86,7 +87,7 @@ Nothing else needs setting up. Every skill fetches the engine on demand, and run
 
 ## CDD engine CLI
 
-The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (implement / review / fix / check / base / schema / board / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
+The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (implement / review / fix / check / base / schema / board / prune / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
 
 | Identifier | CLI binary | Host marker | Ship |
 |------------|------------|-------------|------|

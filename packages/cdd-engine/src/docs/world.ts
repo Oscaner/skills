@@ -13,9 +13,10 @@
 // this adapter. The two cells it answers that the default cannot:
 //   · `documents()` — the slug and the recognized `doc-type:` of every readable candidate,
 //     which is what the slug rules, the chain rules and the closure reading walk;
-//   · `complete()` — whether the scan DISCARDED a candidate (one that could not be read, or
-//     one that declares no recognized `doc-type:`). An incomplete scan cannot answer an
-//     absence, so the chain's "no identity document" arm stays silent over it.
+//   · `complete()` — whether the scan DISCARDED a candidate (one that could not be read,
+//     one that declares no recognized `doc-type:`, or one that declares a recognized type
+//     but no `slug:`). An incomplete scan cannot answer an absence, so the chain's "no
+//     identity document" arm stays silent over it.
 //
 // `exists` is derived from the same listing read, and `list` IS that read: neither opens a
 // second opinion about which names the directory holds.
@@ -59,7 +60,8 @@ export class DocWorld implements DocumentWorld {
   readonly #roots: DocRootPaths;
   readonly #listing: DirectoryListing;
   readonly #readText: (rel: RepoPath) => string | null;
-  /** Candidates the scan discarded — unreadable, or declaring no recognized `doc-type:`. */
+  /** Candidates the scan discarded — unreadable, declaring no recognized `doc-type:`, or
+   *  declaring one with no `slug:`. */
   readonly #discarded: number;
 
   constructor(reads: DocWorldReads) {
@@ -128,7 +130,10 @@ export class DocWorld implements DocumentWorld {
           continue;
         }
         const slug = slugOf(text);
-        if (slug === null || slug.length === 0) continue;
+        if (slug === null || slug.length === 0) {
+          discarded += 1;
+          continue;
+        }
         documents.push({ rel, slug, docType: declared.type });
       }
     }

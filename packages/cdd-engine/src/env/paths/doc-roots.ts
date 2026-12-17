@@ -30,6 +30,11 @@ export const DOC_ROOT_KEYS = ["charters", "specs", "plans"] as const;
  *  goes reads one value instead of spelling the segments. */
 export const RECORD_ROOT_SEGMENT = "docs/kairos/records";
 
+/** The prune report root — the gitignored directory a prune run writes its report under,
+ *  declared beside the record root so shipped prose names one value instead of spelling
+ *  the segments. It sits OUTSIDE `.kairos/cdd`, so a report is never a workspace candidate. */
+export const PRUNE_ROOT_SEGMENT = ".kairos/prune";
+
 /** One doc-root key. */
 export type DocRootKey = (typeof DOC_ROOT_KEYS)[number];
 

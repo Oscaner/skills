@@ -221,6 +221,14 @@ export class LinePhase {
     return route?.kind === "fix" || NextRoutes.onExitSide(route);
   }
 
+  /** Whether the line's ROUNDS alone sit at the pending `fix` hop — the ledger route before
+   *  the drift override `routeOf` applies. It takes no document on purpose: the drift fact is
+   *  `reopenedAt`'s, and the takeover's second leg asks only whether a pending fix sits
+   *  beneath the drift for the reopen to resolve. */
+  pendingFixAt(key: string, type: TargetType): boolean {
+    return this.#ledgerRouteOf(key, type)?.kind === "fix";
+  }
+
   /** The two digest ends of one document line's movement — the digest its review bound and
    *  today's bytes, both on the recorded basis; `null` when the line recorded no digest, the
    *  document cannot be read, or the bytes have not moved. This is the drift FACT alone: the

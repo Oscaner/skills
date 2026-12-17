@@ -2061,7 +2061,7 @@ describe("the six hop cells", () => {
       }),
       text: () => null,
     });
-    expect(line.routeOf("branch", "branch")).toEqual({ kind: "fix", ...requesting });
+    expect(line.routeOf("branch", "branch", null)).toEqual({ kind: "fix", ...requesting });
   });
 
   it("routes a fix round by its blockers alone", () => {
@@ -4159,8 +4159,8 @@ describe("the target table", () => {
     // The phase word each row selects, read off one assembly.
     expect(branch.phase).toBe("branch-review");
     expect(doc.phase).toBe("review");
-    expect(fx.lines.phaseOf("branch", "branch")).toBe("branch-review");
-    expect(fx.lines.phaseOf("phase-spec", "phase-spec")).toBe("review");
+    expect(fx.lines.phaseOf("branch", "branch", PLAN_REL)).toBe("branch-review");
+    expect(fx.lines.phaseOf("phase-spec", "phase-spec", SPEC_REL)).toBe("review");
 
     // The SAME step, driven by both rows: neither closes a wave line (no batch cell).
     expect((await fx.run.advance({ command: "review", type: "branch", plan: PLAN_REL })).kind).toBe(

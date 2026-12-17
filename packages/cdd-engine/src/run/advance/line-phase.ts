@@ -161,7 +161,7 @@ export class LinePhase {
    *  holds no open hop). A DOCUMENT line whose body drifted past the digest its review bound
    *  overrides a pending fix hop to `review` — the `next:` face and the preflight `route`
    *  gate both read this hop, so the review the movement owes is the one dispatchable round. */
-  routeOf(key: string, type: TargetType, doc: string | null = null): Route | null {
+  routeOf(key: string, type: TargetType, doc: string | null): Route | null {
     const route = this.#ledgerRouteOf(key, type);
     if (route?.kind !== "fix") return route;
     if (doc === null || this.driftPairOf(key, doc) === null) return route;
@@ -187,7 +187,7 @@ export class LinePhase {
 
   /** The line's open phase — the ONE mapping from its active hop (the review hop reads the
    *  face's own review-lead mode word, the fix hop `fix`, a closed line null). */
-  phaseOf(key: string, type: TargetType, doc: string | null = null): RoundPhase | null {
+  phaseOf(key: string, type: TargetType, doc: string | null): RoundPhase | null {
     const route = this.routeOf(key, type, doc);
     if (route === null) return null;
     if (route.kind === "review") return TargetFaces.phaseOfHop(type, "review");

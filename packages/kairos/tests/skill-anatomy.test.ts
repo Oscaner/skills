@@ -707,10 +707,11 @@ class SkillAnatomyCheck {
   /** The edge-condition contract findings (v1.20 — the label-free rule reversed; D33/D35;
    *  skeleton v3 subgraph): every edge out of a decision node carries an explicit condition
    *  label; the loop hub compound node carries EXACTLY TWO pinned out-edges whose labels are
-   *  engine-lexicon pinned phrases, and the allowlist also governs the labeled edges declared
-   *  inside a subgraph block (the inner review/fix/backfill/next-wave edges). Outer edges that
-   *  are neither hub out-edges nor inner declared edges — `tracked` / `untracked` and other
-   *  skills' local labels — sit outside the allowlist. */
+   *  engine-lexicon pinned phrases, and the allowlist also governs the labeled edges touching
+   *  an inner subgraph node (the inner review/fix/backfill/next-wave edges) — scoped by the
+   *  edge's endpoints, never by the line's declaring block, so an inner edge written after
+   *  `end` is governed too. Outer-only edges — `tracked` / `untracked` and other skills'
+   *  local labels — sit outside the allowlist. */
   static edgeConditionProblem(
     an: AnalyzedSkill,
     anatomy: SkillAnatomyContract,
@@ -719,9 +720,11 @@ class SkillAnatomyCheck {
     const labels: string[] = [];
     const labelId = new Map<string, string>();
     const idLabel = new Map<string, string>();
+    const innerIds = new Set<string>();
     for (const node of an.nodes) {
       labelId.set(node.label, node.id);
       idLabel.set(node.id, node.label);
+      if (node.subgraph !== null) innerIds.add(node.id);
     }
     const diamondIds = new Set(an.nodes.filter((n) => n.type === "diamond").map((n) => n.id));
 
@@ -767,9 +770,14 @@ class SkillAnatomyCheck {
       }
     }
     // The inner subgraph edges with a label are governed by the same allowlist; an unlabeled
-    // non-decision inner edge is not a condition edge, and outer edges stay outside.
+    // non-decision inner edge is not a condition edge, and outer-only edges stay outside. The
+    // scope is the edge's endpoints (either end an inner node), never the declaring block — a
+    // block-outside edge between inner nodes is still an inner edge. Hub out-edges were judged
+    // above and are not reported twice.
     for (const edge of an.edges) {
-      if (edge.subgraph === null || edge.label === "") continue;
+      if (edge.from === hubId) continue;
+      if (edge.label === "") continue;
+      if (!innerIds.has(edge.from) && !innerIds.has(edge.to)) continue;
       if (conditions.includes(edge.label)) continue;
       labels.push(
         `the inner subgraph edge label "${edge.label}" is outside the engine-lexicon pinned phrases`,
@@ -2096,6 +2104,31 @@ test("the allowlist governs inner labeled edges only — an inner bogus label is
   expect(SkillAnatomyCheck.edgeConditionProblem(red, SKILL_ANATOMY, LOOP_ROW)).toEqual([
     'the inner subgraph edge label "stale" is outside the engine-lexicon pinned phrases',
   ]);
+});
+
+test("the allowlist is scoped by endpoints — an inner-to-inner edge declared after `end` is governed, its lexicon-labelled neighbour is green", () => {
+  const base = [
+    "flowchart TD",
+    "  A[entry] --> L",
+    "  subgraph L[NEXT-LOOP]",
+    "    R[review-round] -->|fix| F[fix-round]",
+    "  end",
+    "  R -->|%LABEL%| F",
+    "  L -->|until next is terminal| L",
+    "  L -->|no next| Z((BLOCKED))",
+  ];
+  const red = analyzeSkill(
+    "probe-inner-outside-red",
+    probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "bogus")) }),
+  );
+  expect(SkillAnatomyCheck.edgeConditionProblem(red, SKILL_ANATOMY, LOOP_ROW)).toEqual([
+    'the inner subgraph edge label "bogus" is outside the engine-lexicon pinned phrases',
+  ]);
+  const green = analyzeSkill(
+    "probe-inner-outside-green",
+    probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "review")) }),
+  );
+  expect(SkillAnatomyCheck.edgeConditionProblem(green, SKILL_ANATOMY, LOOP_ROW)).toEqual([]);
 });
 
 test("every skill carrying the Approval gate family has a waiting-approval node in its digraph", () => {

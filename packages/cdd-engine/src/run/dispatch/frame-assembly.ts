@@ -26,13 +26,14 @@
 // is spelled here. A record that names no declared row renders nothing, and nothing is a
 // refusal.
 //
-// The host difference is DATA: the command, the invoke prefix, the prompt form and the child env
-// are four columns of the harness contract, so the only branch here is "which host row", and the
-// slash-ref prefix is resolved from the dispatch table plus the per-host reference table rather
-// than spelled.
+// The host difference is DATA: the command, the invoke prefix (including any declared tool-deny
+// flag), the prompt form and the child env are columns of the harness contract, so the only
+// branch here is "which host row", and the slash-ref prefix is resolved from the dispatch table
+// plus the per-host reference table rather than spelled.
 //
-// Module-level exports are the declared types and the two compositions (the frame assembly and
-// the one-positional prompt form) — zero behaviour-carrying bare functions.
+// Module-level exports are the declared types and the three compositions (the invoke argv
+// prefix, the frame assembly and the one-positional prompt form) — zero behaviour-carrying bare
+// functions.
 
 import type { TargetType } from "../../docs/identity/types.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
@@ -41,6 +42,7 @@ import {
   type DispatchRow,
   HOSTS,
   type HostId,
+  type HostRow,
   type PromptForm,
   REFS,
 } from "../../env/process/host.ts";
@@ -217,6 +219,17 @@ const skillRefOf = (host: HostId, frame: DispatchFrameSource): string | null =>
 export const childPromptOf = (form: PromptForm, ref: string | null, prompt: string): string =>
   form === "ref-prefixed" && ref !== null ? `${ref} ${prompt}` : prompt;
 
+/** One host row's invoke argv prefix — the declared invoke tokens, then the tool-deny flag and
+ *  its joined single value token when the row declares both. A row with no flag data or an
+ *  empty list appends nothing. */
+export const invokeArgsOf = (row: HostRow): readonly string[] => {
+  const invoke = row.invoke.split(" ").filter((part) => part.length > 0);
+  const disabled = row.disabledTools ?? [];
+  const flag = row.disableFlag;
+  if (flag === undefined || disabled.length === 0) return invoke;
+  return [...invoke, flag.flag, disabled.join(flag.separator)];
+};
+
 /**
  * Assemble one dispatch's frame from its declared inputs. Invariant: exactly one rendered prompt
  * enters the argv, and an empty render answers the refusal instead of a frame (see the file's
@@ -227,7 +240,7 @@ export const assembleDispatchFrame = (inputs: DispatchAssembly): DispatchAssembl
   const prompt = parts === null ? "" : promptOf(parts, inputs.values, inputs.prompts.clauses());
   if (prompt.trim().length === 0) return { kind: "empty-prompt", briefPath: inputs.briefPath };
   const row = HOSTS[inputs.host];
-  const invokePrefix = row.invoke.split(" ").filter((part) => part.length > 0);
+  const invokePrefix = invokeArgsOf(row);
   const positional = childPromptOf(row.promptForm, skillRefOf(inputs.host, inputs.frame), prompt);
   return {
     kind: "frame",

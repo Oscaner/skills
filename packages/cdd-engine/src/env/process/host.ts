@@ -6,9 +6,9 @@
 //     the tuple, the `HOSTS` key set closes over it, and the `--harness` value range
 //     reads it. A second copy of the literal list anywhere is a drift.
 //   · `HOSTS` — one row per harness (cli · invoke · prompt form · output · ship ·
-//     the detect marker · capability columns · the dispatch env). The detect rows are
-//     the ONLY copy of the host-marker environment keys: a channel-closure guard
-//     derives its whitelist from them, never from a second table.
+//     the detect marker · capability columns · the dispatch env · the tool-deny data).
+//     The detect rows are the ONLY copy of the host-marker environment keys: a
+//     channel-closure guard derives its whitelist from them, never from a second table.
 //   · `DISPATCH` — the skill-ref each dispatch face resolves to, and `SLOT_WORDS` the ONE
 //     type-face spelling of its key domain (both of the table's faces derive from it; the
 //     value side stays literal, because literal keys are what `satisfies DispatchTable` checks).
@@ -52,6 +52,15 @@ export interface HostCapabilities {
   parallel: boolean | "pending";
 }
 
+/** How one host's argv carries a disabled-tool list — the flag token and the separator
+ *  joining the names into one value token. */
+export interface HostDisableFlag {
+  /** The flag token placed before the joined value token. */
+  readonly flag: string;
+  /** The separator joining the disabled names into that single value token. */
+  readonly separator: string;
+}
+
 /** One harness's adaptation facts. */
 export interface HostRow {
   /** The harness CLI binary. */
@@ -68,6 +77,10 @@ export interface HostRow {
   detect: HostDetectSpec;
   /** The capability facts. */
   capabilities: HostCapabilities;
+  /** Tool names or `*` patterns the child must not receive; absent or empty adds nothing. */
+  readonly disabledTools?: readonly string[];
+  /** How the disabled list rides argv; absent adds no flag and no value token. */
+  readonly disableFlag?: HostDisableFlag;
   /** The per-host dispatch env the engine layers over the inherited one. */
   env: Readonly<Record<string, string>>;
 }
@@ -149,7 +162,10 @@ export const HOSTS = {
     ship: "full",
     detect: { env: "CLAUDE_CODE_SESSION_ID", aiAgentPrefix: "claude-code" },
     capabilities: { parallel: true },
-    env: { FORCE_PROMPT_CACHING_5M: "1" },
+    env: {
+      FORCE_PROMPT_CACHING_5M: "1",
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+    },
   },
   pi: {
     promptForm: "ref-prefixed",
@@ -159,6 +175,8 @@ export const HOSTS = {
     ship: "full",
     detect: { env: "AI_AGENT", value: "pi" },
     capabilities: { parallel: "pending" },
+    disabledTools: ["bg_*"],
+    disableFlag: { flag: "--exclude-tools", separator: "," },
     env: { PI_CACHE_RETENTION: "short" },
   },
 } as const satisfies Readonly<Record<HostId, HostRow>>;

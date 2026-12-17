@@ -80,6 +80,18 @@ export type EndedCause =
   | "stalled"
   | "signal";
 
+/** The runtime companion of `EndedCause` — the ONE list of the six terminal causes, so a
+ *  reader that tests `end.cause` against the closed set derives the words from here
+ *  instead of copying a second tuple. */
+export const ENDED_CAUSES = [
+  "completed",
+  "child-exit",
+  "spawn-failure",
+  "over-budget",
+  "stalled",
+  "signal",
+] as const satisfies readonly EndedCause[];
+
 /** The crash word one CRASHED round's cell carries — the record side's closed set, declared
  *  here and nowhere else. The left half is a STOPPING fact (`child-exit` · `spawn-failure` and
  *  the three termination causes); the right half is the record side's two refusal words:

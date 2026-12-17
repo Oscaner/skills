@@ -141,6 +141,14 @@ const closedProgress = (cause = "completed"): Record<string, unknown> =>
     },
   ]);
 
+const pendingFixLedger = (): Record<string, unknown> =>
+  progressOf([
+    {
+      wave: "phase-spec",
+      rounds: [roundOf({ op: "review" })],
+    },
+  ]);
+
 const scanFor = (
   repo: string,
   opts: {
@@ -336,6 +344,80 @@ describe("closed-program batches", () => {
     expect(batch.basis).toContain("docs/kairos/specs/outsider.md");
   });
 
+  it("ignores a fenced-code link as an external referrer and still blocks on a real body link", async () => {
+    const repo = makeRepo();
+    writeCharter(repo, "prog-fenced", [
+      { id: "P1", design: "df-design.md", plan: "df-plan.md", record: "df-record.md" },
+    ]);
+    writePhaseSpec(repo, "df", "prog-fenced");
+    writePlan(repo, "df-plan");
+    writeRecord(repo, "df-record.md");
+    writeWorkspace(repo, "df-plan", closedProgress());
+    writeSingleSpec(
+      repo,
+      "fenced-referrer",
+      "```md\n[design](docs/kairos/specs/df-design.md)\n```\n",
+    );
+    writeCharter(repo, "prog-real", [
+      { id: "P1", design: "dr-design.md", plan: "dr-plan.md", record: "dr-record.md" },
+    ]);
+    writePhaseSpec(repo, "dr", "prog-real");
+    writePlan(repo, "dr-plan");
+    writeRecord(repo, "dr-record.md");
+    writeWorkspace(repo, "dr-plan", closedProgress());
+    writeSingleSpec(repo, "real-referrer", "[design](docs/kairos/specs/dr-design.md)\n");
+
+    const entries = await entriesOf(repo, "docs");
+    expect(byId(entries, "batch:prog-fenced").status).toBe("candidate");
+    const realBatch = byId(entries, "batch:prog-real");
+    expect(realBatch).toMatchObject({ status: "blocked", blocked: "blocked:external-referrer" });
+    expect(realBatch.basis).toContain("docs/kairos/specs/real-referrer.md");
+  });
+
+  it("blocks a batch whose phase workspace carrier is missing or unreadable and keeps the clean neighbor", async () => {
+    const repo = makeRepo();
+    writeCharter(repo, "prog-mc", [
+      { id: "P1", design: "pmc-design.md", plan: "pmc-plan.md", record: "pmc-record.md" },
+    ]);
+    writePhaseSpec(repo, "pmc", "prog-mc");
+    writePlan(repo, "pmc-plan");
+    writeRecord(repo, "pmc-record.md");
+    writeWorkspace(repo, "pmc-plan", pendingFixLedger());
+
+    writeCharter(repo, "prog-ur", [
+      { id: "P1", design: "pur-design.md", plan: "pur-plan.md", record: "pur-record.md" },
+    ]);
+    writePhaseSpec(repo, "pur", "prog-ur");
+    writePlan(repo, "pur-plan");
+    writeRecord(repo, "pur-record.md");
+    writeWorkspace(repo, "pur-plan", pendingFixLedger());
+    mkdirSync(path.join(repo, ".kairos/cdd/pur-plan/phase-spec-review-1.json"), {
+      recursive: true,
+    });
+
+    writeCharter(repo, "prog-ok", [
+      { id: "P1", design: "pok-design.md", plan: "pok-plan.md", record: "pok-record.md" },
+    ]);
+    writePhaseSpec(repo, "pok", "prog-ok");
+    writePlan(repo, "pok-plan");
+    writeRecord(repo, "pok-record.md");
+    writeWorkspace(repo, "pok-plan", pendingFixLedger());
+    writeAt(
+      repo,
+      ".kairos/cdd/pok-plan/phase-spec-review-1.json",
+      `${JSON.stringify({ findings: [] })}\n`,
+    );
+
+    const entries = await entriesOf(repo, "docs");
+    for (const slug of ["prog-mc", "prog-ur"]) {
+      expect(byId(entries, `batch:${slug}`)).toMatchObject({
+        status: "blocked",
+        blocked: "blocked:pending-fix-unreadable",
+      });
+    }
+    expect(byId(entries, "batch:prog-ok").status).toBe("candidate");
+  });
+
   it("blocks the batch for a standing in-flight record on live and stale alike", async () => {
     const repo = makeRepo();
     writeCharter(repo, "prog", [
@@ -418,6 +500,28 @@ describe("orphan documents", () => {
     expect(linked.basis).toContain("docs/kairos/specs/source.md");
   });
 
+  it("ignores a link inside a fenced code block and still counts a real body link", async () => {
+    const repo = makeRepo();
+    writeSingleSpec(repo, "fenced-target");
+    writeSingleSpec(repo, "real-target");
+    writeSingleSpec(
+      repo,
+      "fenced-source",
+      "```md\n[target](docs/kairos/specs/fenced-target.md)\n```\n",
+    );
+    writeSingleSpec(repo, "real-source", "[target](docs/kairos/specs/real-target.md)\n");
+
+    const entries = await entriesOf(repo, "docs");
+    expect(byId(entries, "doc:docs/kairos/specs/fenced-target.md")).toMatchObject({
+      status: "candidate",
+      basis: "no inbound links",
+    });
+    expect(byId(entries, "doc:docs/kairos/specs/real-target.md")).toMatchObject({
+      status: "blocked",
+      blocked: "blocked-by-link",
+    });
+  });
+
   it("matches standing in-flight records by slug or plan path, and in-flight outranks blocked-by-link", async () => {
     const repo = makeRepo();
     writeSingleSpec(repo, "in-flight-slug");
@@ -456,6 +560,13 @@ describe("orphan documents", () => {
       "---\ntitle: X\ndoc-type: single-spec\n---\n# X\n",
     );
     writeWorkspace(repo, "w-closed", closedProgress());
+    const home = tempDir("prune-home-");
+    ensureStores(home, repo);
+    const enginePath = writeTranscript(
+      storeDirFor(home, repo, "pi"),
+      "engine.jsonl",
+      engineTranscript("w-closed"),
+    );
 
     const entries = await entriesOf(repo, "docs");
     expect(byId(entries, "doc:docs/kairos/specs/orphan.md")).toMatchObject({
@@ -463,6 +574,11 @@ describe("orphan documents", () => {
       blocked: "blocked:index-incomplete",
     });
     expect(byId(entries, "workspace:w-closed").status).toBe("candidate");
+    const sessions = await entriesOf(repo, "sessions", { home });
+    expect(byId(sessions, `session:${enginePath}`)).toMatchObject({
+      status: "candidate",
+      basis: "workspace-closed",
+    });
   });
 });
 
@@ -576,28 +692,31 @@ describe("workspaces", () => {
     });
   });
 
-  it("blocks unknown row types and unreadable pending-fix carriers as pending-fix-unreadable", async () => {
+  it("blocks unknown row types and missing, unreadable or malformed pending-fix carriers as pending-fix-unreadable", async () => {
     const repo = makeRepo();
     writeWorkspace(repo, "w-unknown", progressOf([{ wave: "mystery", rounds: [roundOf()] }]));
-    writeWorkspace(
-      repo,
-      "w-carrier",
-      progressOf([
-        {
-          wave: "phase-spec",
-          rounds: [roundOf({ op: "review" })],
-        },
-      ]),
-    );
+    writeWorkspace(repo, "w-carrier", pendingFixLedger());
     writeAt(repo, ".kairos/cdd/w-carrier/phase-spec-review-1.json", "{broken");
+    writeWorkspace(repo, "w-carrier-missing", pendingFixLedger());
+    writeWorkspace(repo, "w-carrier-unreadable", pendingFixLedger());
+    mkdirSync(path.join(repo, ".kairos/cdd/w-carrier-unreadable/phase-spec-review-1.json"), {
+      recursive: true,
+    });
+    writeWorkspace(repo, "w-clean", pendingFixLedger());
+    writeAt(
+      repo,
+      ".kairos/cdd/w-clean/phase-spec-review-1.json",
+      `${JSON.stringify({ findings: [] })}\n`,
+    );
 
     const entries = await entriesOf(repo, "docs");
-    for (const slug of ["w-unknown", "w-carrier"]) {
+    for (const slug of ["w-unknown", "w-carrier", "w-carrier-missing", "w-carrier-unreadable"]) {
       expect(byId(entries, `workspace:${slug}`)).toMatchObject({
         status: "blocked",
         blocked: "blocked:pending-fix-unreadable",
       });
     }
+    expect(byId(entries, "workspace:w-clean").status).toBe("candidate");
   });
 
   it("blocks empty ledgers and accepts a mixed ledger with a terminal round row", async () => {
@@ -739,6 +858,39 @@ describe("harness sessions", () => {
       class: "session",
       status: "blocked",
       blocked: "blocked:session-unreadable",
+    });
+  });
+
+  it("blocks sessions whose workspace pending-fix carrier is missing or unreadable and keeps the clean neighbor", async () => {
+    const repo = makeRepo();
+    const home = tempDir("prune-home-");
+    ensureStores(home, repo);
+    writeWorkspace(repo, "w-mc", pendingFixLedger());
+    writeWorkspace(repo, "w-ur", pendingFixLedger());
+    mkdirSync(path.join(repo, ".kairos/cdd/w-ur/phase-spec-review-1.json"), {
+      recursive: true,
+    });
+    writeWorkspace(repo, "w-ok", pendingFixLedger());
+    writeAt(
+      repo,
+      ".kairos/cdd/w-ok/phase-spec-review-1.json",
+      `${JSON.stringify({ findings: [] })}\n`,
+    );
+    const piStore = storeDirFor(home, repo, "pi");
+    const mcPath = writeTranscript(piStore, "mc.jsonl", engineTranscript("w-mc"));
+    const urPath = writeTranscript(piStore, "ur.jsonl", engineTranscript("w-ur"));
+    const okPath = writeTranscript(piStore, "ok.jsonl", engineTranscript("w-ok"));
+
+    const entries = await entriesOf(repo, "sessions", { home });
+    for (const transcript of [mcPath, urPath]) {
+      expect(byId(entries, `session:${transcript}`)).toMatchObject({
+        status: "blocked",
+        blocked: "blocked:pending-fix-unreadable",
+      });
+    }
+    expect(byId(entries, `session:${okPath}`)).toMatchObject({
+      status: "candidate",
+      basis: "workspace-closed",
     });
   });
 

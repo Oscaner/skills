@@ -264,7 +264,6 @@ export {
   PRUNE_BLOCKED_PRIORITY,
   PRUNE_BLOCKED_TOKENS,
   PRUNE_ENTRY_CLASSES,
-  PRUNE_TERMINAL_CAUSES,
   type PruneBlockedToken,
   type PruneEntry,
   type PruneEntryClass,

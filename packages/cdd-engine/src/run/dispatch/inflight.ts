@@ -253,6 +253,23 @@ export class InFlight {
     return { kind: "corrupt", locked: existsSync(Lock.carrierOf(this.path())) };
   }
 
+  /** The read-only three-state read of one workspace family's record — zero writes, zero
+   *  locks and zero liveness probes. A pure-read consumer (the prune scan) needs only
+   *  absent · held · corrupt: the record is readable from the same parser, the leftover
+   *  carrier from the same lock coordinate, and a record present-but-unreadable is
+   *  `corrupt`, never `absent`. Liveness is not judged here, so `alive` stays the
+   *  fail-closed `true` and no target probing is done. */
+  static inspectReadOnly(root: WorkspaceRoot): InFlightState {
+    const target = path.join(root.path, InFlight.FILE);
+    const read = InFlight.#readRecordAt(target);
+    const locked = existsSync(Lock.carrierOf(target));
+    if (read.kind === "ok") {
+      return { kind: "held", record: read.record, alive: true, targetGone: [] };
+    }
+    if (read.kind === "absent") return { kind: "absent", locked };
+    return { kind: "corrupt", locked };
+  }
+
   /** Take the record. The order is fixed: marker → (the flag's takeover) → live-holder
    *  guard → lock → record. The guard is this class's own fail-closed check, so no second
    *  write point can displace a live holder. A failed lock reads the standing record
@@ -396,9 +413,14 @@ export class InFlight {
    *  will not answer the record's cells; the caller's three-state read tells the two
    *  apart. */
   #readRecord(): RecordRead {
+    return InFlight.#readRecordAt(this.path());
+  }
+
+  /** The record read at one absolute path — absent, corrupt or whole (see `#readRecord`). */
+  static #readRecordAt(target: string): RecordRead {
     let text: string;
     try {
-      text = readFileSync(this.path(), "utf8");
+      text = readFileSync(target, "utf8");
     } catch (raw) {
       const code = (raw as NodeJS.ErrnoException).code;
       return code === "ENOENT" ? { kind: "absent" } : { kind: "corrupt" };

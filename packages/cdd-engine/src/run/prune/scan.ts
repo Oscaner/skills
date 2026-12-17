@@ -19,6 +19,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { MarkdownTree } from "../../docs/grammar/markdown-tree.ts";
 import { TARGET_TYPE_VALUES, type TargetType } from "../../docs/identity/types.ts";
 import {
@@ -28,14 +29,15 @@ import {
   frontmatterOf,
 } from "../../docs/index.ts";
 import type { DocumentWorld } from "../../docs/judging/closure.ts";
+import { RECORD_ROOT_SEGMENT } from "../../env/paths/doc-roots.ts";
 import type { RepoPath, RepoRoot } from "../../env/paths/root.ts";
 import { HOST_IDS, HOSTS, type HostId, type HostSessionStore } from "../../env/process/host.ts";
 import { WorkspaceRoot } from "../../env/workspace/workspace.ts";
 import { LinePhase, type LineReads } from "../advance/line-phase.ts";
 import { Handoff } from "../dispatch/handoff.ts";
-import type { InFlightRecord, InFlightState } from "../dispatch/inflight.ts";
+import { InFlight, type InFlightRecord, type InFlightState } from "../dispatch/inflight.ts";
 import { RoundIdentity } from "../ledger/identity.ts";
-import { Ledger } from "../ledger/ledger.ts";
+import { ENDED_CAUSES, Ledger } from "../ledger/ledger.ts";
 
 /** The two prune faces. */
 export type PruneFace = "docs" | "sessions";
@@ -103,17 +105,6 @@ export const WORKSPACE_BLOCKED_PRIORITY: readonly PruneBlockedToken[] = [
   "blocked:ledger-empty",
 ];
 
-/** The explicit terminal `end.cause` set — a row is terminal only when its cause is one of
- *  these six words. */
-export const PRUNE_TERMINAL_CAUSES = [
-  "completed",
-  "child-exit",
-  "spawn-failure",
-  "over-budget",
-  "stalled",
-  "signal",
-] as const;
-
 /** The uniform entry shape. */
 export interface PruneEntry {
   readonly id: string;
@@ -156,9 +147,6 @@ export interface PruneScanOptions {
   readonly sessionStores?: Partial<Readonly<Record<HostId, HostSessionStore>>>;
 }
 
-/** A markdown link `[text](target)` on one line — the same grammar the rule plane uses. */
-const MARKDOWN_LINK = /\[[^\]]*\]\(([^)]+)\)/g;
-
 /** A warning-free workspace directory listing; an absent or unreadable directory answers []. */
 const directoryNames = (absolute: string): readonly string[] => {
   try {
@@ -195,13 +183,14 @@ export class PruneScan {
     this.#root = opts.root;
     this.#world = opts.world;
     this.#home = opts.home ?? homedir();
-    this.#inflightRead = opts.inflight ?? (() => this.#readInFlight());
     this.#sessionStores = opts.sessionStores ?? {};
     this.#workspaceRoot = new WorkspaceRoot({
       basis: opts.root,
       now: () => 0,
       baseName: "base.json",
     });
+    this.#inflightRead =
+      opts.inflight ?? (async () => InFlight.inspectReadOnly(this.#workspaceRoot));
   }
 
   /** Run one scan, optionally filtered to one face. */
@@ -227,60 +216,12 @@ export class PruneScan {
     return entries.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
   }
 
-  /** The default three-state in-flight read — `.kairos/cdd/in-flight.json`, zero writes and
-   *  zero liveness probes: `live` and `stale` records answer the same `held` state here. */
-  async #readInFlight(): Promise<InFlightState> {
-    const file = path.join(this.#root.absolute, ".kairos", "cdd", "in-flight.json");
-    const locked = existsSync(`${file}.lock`);
-    let text: string;
-    try {
-      text = readFileSync(file, "utf8");
-    } catch (raw) {
-      const code = (raw as NodeJS.ErrnoException).code;
-      return code === "ENOENT" ? { kind: "absent", locked } : { kind: "corrupt", locked };
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      return { kind: "corrupt", locked };
-    }
-    if (!isRecord(value)) return { kind: "corrupt", locked };
-    if (typeof value.command !== "string" || typeof value.slug !== "string") {
-      return { kind: "corrupt", locked };
-    }
-    if (
-      typeof value.pid !== "number" ||
-      !Number.isFinite(value.pid) ||
-      typeof value.startedAt !== "number" ||
-      !Number.isFinite(value.startedAt)
-    ) {
-      return { kind: "corrupt", locked };
-    }
-    const textCell = (cell: unknown): string | null => (typeof cell === "string" ? cell : null);
-    const numberCell = (cell: unknown): number | null =>
-      typeof cell === "number" && Number.isFinite(cell) ? cell : null;
-    const record: InFlightRecord = {
-      pid: value.pid,
-      command: value.command,
-      slug: value.slug,
-      startedAt: value.startedAt,
-      wave: textCell(value.wave),
-      phase: textCell(value.phase),
-      cycle: numberCell(value.cycle),
-      attempt: numberCell(value.attempt),
-      plan: textCell(value.plan),
-      dispatchBase: textCell(value.dispatchBase),
-    };
-    return { kind: "held", record, alive: false, targetGone: [] };
-  }
-
   // -------------------------------------------------------------------------
   // documents face
   // -------------------------------------------------------------------------
 
   /** Every entry the docs face emits: closed-program batches, orphan documents and
-   *  `.kairos/cdd` workspaces. */
+   *  phase workspaces. */
   #scanDocs(held: InFlightRecord | null): PruneEntry[] {
     const docs = this.#scanDocuments();
     const byRel = new Map(docs.map((doc) => [String(doc.rel), doc] as const));
@@ -294,15 +235,11 @@ export class PruneScan {
     return entries;
   }
 
-  /** Every existing markdown document under `docs/kairos/**`, indexed or not. */
+  /** Every existing markdown document under the doc roots and the record root, indexed
+   *  or not. */
   #scanDocuments(): readonly ScanDoc[] {
     const roots = this.#world.roots();
-    const directories = [
-      roots.charters,
-      roots.specs,
-      roots.plans,
-      "docs/kairos/records" as RepoPath,
-    ];
+    const directories = [roots.charters, roots.specs, roots.plans, RECORD_ROOT_SEGMENT as RepoPath];
     const indexedByRel = new Map(
       this.#world.documents().map((entry) => [String(entry.rel), entry] as const),
     );
@@ -362,12 +299,8 @@ export class PruneScan {
     }
     for (const doc of docs) {
       if (doc.text === null) continue;
-      for (const match of doc.text.matchAll(MARKDOWN_LINK)) {
-        const raw = (match[1] ?? "").trim();
-        if (raw.length === 0) continue;
-        const link =
-          raw.startsWith("<") && raw.endsWith(">") ? raw.slice(1, -1) : (raw.split(/\s+/)[0] ?? "");
-        if (link.length === 0 || link.startsWith("#") || link.includes("://")) continue;
+      for (const link of this.#linksIn(doc.text)) {
+        if (link.startsWith("#") || link.includes("://")) continue;
         const target = this.#resolveLinkTarget(String(doc.rel), link, known);
         if (target !== null) addEdge(target, String(doc.rel));
       }
@@ -386,6 +319,25 @@ export class PruneScan {
       }
     }
     return inbound;
+  }
+
+  /** Every markdown link target in one markdown text — read through the document
+   *  grammar (mdast), so front matter and fenced code are excluded by construction and
+   *  no second link regex exists. */
+  #linksIn(markdown: string): readonly string[] {
+    let document: MarkdownDocument;
+    try {
+      document = MarkdownDocument.parse(markdown);
+    } catch {
+      return [];
+    }
+    const targets: string[] = [];
+    for (const node of document.collect("link")) {
+      if (typeof node.url !== "string") continue;
+      const target = node.url.trim();
+      if (target.length > 0) targets.push(target);
+    }
+    return targets;
   }
 
   /** Resolve one markdown link target to a document path: repo-root form first, then the
@@ -424,11 +376,11 @@ export class PruneScan {
     cell: string,
     indexed: readonly { readonly rel: RepoPath; readonly slug: string; readonly docType: string }[],
   ): { readonly ok: true; readonly rel: RepoPath; readonly slug: string } | { readonly ok: false } {
-    const targets = [...cell.matchAll(MARKDOWN_LINK)].map((match) => (match[1] ?? "").trim());
+    const targets = this.#linksIn(cell);
     if (targets.length !== 1) return { ok: false };
-    const target = (targets[0]!.split("#")[0] ?? "").split(/\s+/)[0] ?? "";
+    const target = targets[0]!.split("#")[0] ?? "";
     if (target.length === 0) return { ok: false };
-    const basename = path.posix.basename(target.replace(/^<|>$/g, ""));
+    const basename = path.posix.basename(target);
     const hits = indexed.filter((entry) => path.posix.basename(entry.rel) === basename);
     if (hits.length !== 1) return { ok: false };
     const hit = hits[0]!;
@@ -497,13 +449,11 @@ export class PruneScan {
             planSlugs.push(plan.slug);
             planRels.push(String(plan.rel));
           }
-          const recordLinks = [...phase.recordCell.matchAll(MARKDOWN_LINK)].map((match) =>
-            (match[1] ?? "").trim(),
-          );
+          const recordLinks = this.#linksIn(phase.recordCell);
           if (recordLinks.length !== 1) {
             fail("blocked:phase-unresolved", `phase ${phase.id} Record path does not resolve`);
           } else {
-            const recordTarget = recordLinks[0]!.split(/\s+/)[0] ?? "";
+            const recordTarget = recordLinks[0]!;
             const resolved =
               recordTarget.length === 0
                 ? null
@@ -615,10 +565,10 @@ export class PruneScan {
     return entries;
   }
 
-  /** The `.kairos/cdd/<slug>` workspace entries — one per existing workspace directory. */
+  /** The workspace entries — one per existing workspace directory. */
   #scanWorkspaces(held: InFlightRecord | null): readonly PruneEntry[] {
     const entries: PruneEntry[] = [];
-    const base = path.join(this.#root.absolute, ".kairos", "cdd");
+    const base = this.#workspaceRoot.path;
     let names: string[] = [];
     try {
       names = readdirSync(base, { withFileTypes: true })
@@ -662,13 +612,13 @@ export class PruneScan {
 
   /** Evaluate one workspace's closure judgment over its `progress.json`. */
   #workspaceOutcome(slug: string): WorkspaceOutcome {
-    const directory = path.join(this.#root.absolute, ".kairos", "cdd", slug);
+    const workspace = this.#workspaceRoot.at(slug);
+    const directory = workspace.path;
     try {
       if (!statSync(directory).isDirectory()) return { kind: "absent" };
     } catch {
       return { kind: "absent" };
     }
-    const workspace = this.#workspaceRoot.at(slug);
     const raw = workspace.readJson(Ledger.FILE);
     if (raw.kind !== "ok" || !isRecord(raw.value) || !Array.isArray(raw.value.waves)) {
       return {
@@ -712,7 +662,15 @@ export class PruneScan {
           basis: "a ledger row carries an unknown row type",
         };
       }
-      const type = this.#rowTypeOf(key);
+      const kind = RoundIdentity.lineKindOfRowKey(key);
+      const type: TargetType | null =
+        kind === "wave"
+          ? "wave"
+          : kind === "branch"
+            ? "branch"
+            : (TARGET_TYPE_VALUES as readonly string[]).includes(key)
+              ? (key as TargetType)
+              : null;
       if (type === null) {
         return {
           kind: "blocked",
@@ -721,8 +679,7 @@ export class PruneScan {
         };
       }
       try {
-        const lineKey = type === "wave" ? RoundIdentity.lineWordOf("wave", key) : key;
-        if (factors.pendingFixAt(lineKey, type)) pendingFix = true;
+        if (factors.pendingFixAt(RoundIdentity.lineWordOfRowKey(key), type)) pendingFix = true;
       } catch {
         return {
           kind: "blocked",
@@ -748,23 +705,13 @@ export class PruneScan {
     return { kind: "closed" };
   }
 
-  /** Classify one persisted row key into its target type; null for an unknown row type. */
-  #rowTypeOf(rowKey: string): TargetType | null {
-    if (/^\d+(,\d+)*$/.test(rowKey)) return "wave";
-    if (rowKey === "branch") return "branch";
-    if ((TARGET_TYPE_VALUES as readonly string[]).includes(rowKey)) return rowKey as TargetType;
-    return null;
-  }
-
   /** Whether one ledger round carries a terminal `end` from the explicit six-cause set. */
   #isTerminalRecord(record: unknown): boolean {
     if (!isRecord(record)) return false;
     const end = record.end;
     if (!isRecord(end)) return false;
     const cause = end.cause;
-    return (
-      typeof cause === "string" && (PRUNE_TERMINAL_CAUSES as readonly string[]).includes(cause)
-    );
+    return typeof cause === "string" && (ENDED_CAUSES as readonly string[]).includes(cause);
   }
 
   /** The line-phase reader reused for the per-row pending-fix judgment. */
@@ -781,9 +728,9 @@ export class PruneScan {
         const split = RoundIdentity.splitLineWord(line);
         const type = split.kind === "wave" ? "wave" : line;
         const carrier = ledger.carrierPathOf(type, split.key, record);
-        if (carrier === "") return { readable: false, findings: null, status: null };
+        if (carrier === "") throw new Error(`carrier missing for line ${line}`);
         const read = workspace.readText(carrier);
-        if (read.kind !== "text") return { readable: false, findings: null, status: null };
+        if (read.kind !== "text") throw new Error(`carrier unreadable: ${carrier}`);
         let value: unknown;
         try {
           value = JSON.parse(read.value);

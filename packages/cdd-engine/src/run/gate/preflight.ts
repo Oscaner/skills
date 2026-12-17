@@ -175,8 +175,8 @@ export const PRE_FLIGHT_REASONS = [
  *  The fold is applied where this value is assembled (`run/advance/reads.ts`), never here: the
  *  one fold lives in `run/advance/lifecycle.ts#Lifecycle.opOf` (`branch-review → review`), and
  *  this segment may not reach the advance segment — a second table here would be exactly the
- *  drift the one-fold rule forbids. A head that names NO step (`done` · `handoff` ·
- *  `soft-cap`), and the failure face whose route is null, assemble as `null`: there is no
+ *  drift the one-fold rule forbids. A head that names NO step (`done` · `handoff`), and
+ *  the failure face whose route is null, assemble as `null`: there is no
  *  second named step to be out of turn with, so the row has nothing to judge. */
 export interface RouteHead {
   /** The head's verb, folded onto the ledger's op vocabulary. */
@@ -403,8 +403,8 @@ export interface PreFlightContext {
   readonly frozen: readonly number[];
   /** The route head's step — the ONE instruction a dispatch follows, read once by the
    *  assembly (`run/advance/reads.ts#AdvanceReads.preflight`) off the pipeline hop. `null`
-   *  when the head names no step (a closure, a face-to-face handoff, the soft-cap
-   *  adjudication, or a failure face whose route is null): the `route` row then judges
+   *  when the head names no step (a closure, a face-to-face handoff, or a failure face
+   *  whose route is null): the `route` row then judges
    *  nothing, because there is no second named step to disagree with. */
   readonly route: RouteHead | null;
   /** The hop that step was read off — the SAME object the `route` cell above names, handed
@@ -412,10 +412,10 @@ export interface PreFlightContext {
    *  a second `hopOf`. This is the hop ITSELF, never a rendered value: a `route` refusal prints
    *  it through the surface's one producer. `null` is not in this cell's domain — the
    *  assembly's `hopOf` answers a hop, so there is no "hands over no hop" arm here; whether a
-   *  given REFUSAL carries one is `PreFlightVerdict#next`'s optional cell. On the four faces
-   *  whose `route` cell is `null` (a closure, a face-to-face handoff, the soft-cap
-   *  adjudication, a failure face whose route is null) the `route` row admits the request and
-   *  refuses nothing — the hop still stands here, and no `route` refusal is produced.
+   *  given REFUSAL carries one is `PreFlightVerdict#next`'s optional cell. On the three
+   *  faces whose `route` cell is `null` (a closure, a face-to-face handoff, a failure face
+   *  whose route is null) the `route` row admits the request and refuses nothing — the hop
+   *  still stands here, and no `route` refusal is produced.
    *
    *  OPAQUE, for the reason `PreFlightVerdict#next` states: the hop's shape lives in the
    *  advance segment, which this one may not name even in a type import. The gate hands the

@@ -95,18 +95,8 @@ export type Route =
       readonly reviews?: string;
       readonly rulings?: string;
     }
-  /** the review-cycle soft cap — the hop defers to user adjudication. */
-  | { readonly kind: "soft-cap"; readonly message: string }
   /** the face-to-face handoff. */
   | { readonly kind: "handoff"; readonly entry: PipelineEntry };
-
-/** The review-cycle soft cap — the consecutive-blocker run length at which the fix face
- *  defers the next hop to user adjudication. Soft by nature: a default suggestion the user
- *  or the plan's write authority overrides. THE one literal in `src/**`. */
-export const REVIEW_CYCLE_CAP = 80;
-
-/** The soft-cap suggestion's bytes. */
-export const SOFT_CAP_SUGGESTION = "BLOCKED: review-cycle-cap — user adjudicates";
 
 /** The the face-internal verb a line can hop to. */
 export type Hop = "implement" | "review" | "branch-review" | "fix";
@@ -150,7 +140,6 @@ export const DISPATCH_REASON = {
   // station — the signs a `next:` hop is named by
   briefDrift: { token: "brief-drift", leg: "station" },
   docDrift: { token: "doc-drift", leg: "station" },
-  softCap: { token: "soft-cap", leg: "station" },
   taskOpen: { token: "task-open", leg: "station" },
   docClassBlocked: { token: "doc-class-blocked", leg: "station" },
 } as const satisfies Record<string, DispatchReasonRow>;
@@ -193,7 +182,6 @@ export const NEXT_HOP_REASON = {
   pendingFix: DISPATCH_REASON.pendingFix.token,
   closedLine: DISPATCH_REASON.closedLine.token,
   faceClosed: DISPATCH_REASON.faceClosed.token,
-  softCap: DISPATCH_REASON.softCap.token,
   taskOpen: DISPATCH_REASON.taskOpen.token,
   docClassBlocked: DISPATCH_REASON.docClassBlocked.token,
 } as const;
@@ -232,8 +220,6 @@ export interface RoundFacts {
   readonly status: "APPROVED" | "BLOCKED" | null;
   /** The judge carrier's findings; null when the round wrote none. */
   readonly findings: readonly RoundFinding[] | null;
-  /** The consecutive-blocker run length this fix round closes (the soft cap's cell). */
-  readonly consecutiveBlockers: number;
   /** The ready task batch — a closure reads it to tell `next-wave` from `done`. */
   readonly readyBatch: readonly number[];
 }
@@ -260,8 +246,7 @@ export interface HopInput {
 export class NextRoutes {
   /** The C5 decision table — the one-way hop chain and the unified closure terminal:
    *  implement → review · review with findings → fix · review approved → close · fix with
-   *  blockers → review · fix clean → close · the soft cap → the adjudication row. A
-   *  failure status produces no next line at all. */
+   *  blockers → review · fix clean → close. A failure status produces no next line at all. */
   routeOf(round: RoundFacts): Route | null {
     if (round.status === "BLOCKED") return null;
     if (round.phase === "implement") return { kind: "review" };
@@ -269,17 +254,8 @@ export class NextRoutes {
     if (round.phase === "review" || round.phase === "branch-review") {
       return findings.length > 0 ? NextRoutes.#fixRoute(round) : this.#close(round.readyBatch);
     }
-    if (NextRoutes.atSoftCap(round.consecutiveBlockers)) {
-      return { kind: "soft-cap", message: SOFT_CAP_SUGGESTION };
-    }
     if (findings.some(NextRoutes.#blocker)) return { kind: "review" };
     return this.#close(round.readyBatch);
-  }
-
-  /** Whether a fix round's consecutive-blocker run has reached the soft cap — the ONE
-   *  threshold read, so the cap's literal has one home. */
-  static atSoftCap(consecutiveBlockers: number): boolean {
-    return consecutiveBlockers >= REVIEW_CYCLE_CAP;
   }
 
   /** The constant route → hop map. It reads the face because a `review` route carries no
@@ -307,13 +283,12 @@ export class NextRoutes {
     };
   }
 
-  /** The named fact behind the hop, in the table's own order: the soft cap · a pending fix
-   *  · a drift-reopened line (the brief's movement and a document's revision are two
-   *  tokens) · an open line advancing · an unjudgeable doc class · a closed face · the
-   *  closed line's handoff. */
+  /** The named fact behind the hop, in the table's own order: a pending fix · a
+   *  drift-reopened line (the brief's movement and a document's revision are two tokens) ·
+   *  an open line advancing · an unjudgeable doc class · a closed face · the closed line's
+   *  handoff. */
   reasonOf(input: HopInput): DispatchReason {
     const route = input.route;
-    if (route?.kind === "soft-cap") return NEXT_HOP_REASON.softCap;
     if (route?.kind === "fix") return NEXT_HOP_REASON.pendingFix;
     if (route?.kind === "review" && input.gate.briefDrift) return NEXT_HOP_REASON.briefDrift;
     if (route?.kind === "review" && input.gate.docDrift) return NEXT_HOP_REASON.docDrift;

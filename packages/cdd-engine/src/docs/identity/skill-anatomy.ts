@@ -430,6 +430,5 @@ export const SKILL_ANATOMY = {
     "next-wave",
     "review",
     "fix",
-    "soft-cap",
   ],
 } as const satisfies SkillAnatomyContract;

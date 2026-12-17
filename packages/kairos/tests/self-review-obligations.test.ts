@@ -552,6 +552,18 @@ describe("P22 §7.2 — the approval gate lives with the dispatcher, in exactly 
     }
   });
 
+  it("each gate skips a second stop over the same approved bytes", () => {
+    for (const skill of DISPATCH_OWNERS) {
+      const clause = SURFACE.clauseOf(skill, TOKENS.approvalGate);
+      expect(
+        clause,
+        `${skill}'s gate stops again over the document's exact current bytes already approved`,
+      ).toContain(
+        "When the session already carries the author's approval of the document's exact current bytes, the gate does not stop again",
+      );
+    }
+  });
+
   // The nomination is a reader obligation, not an engine restatement: the gate hands the
   // author a value, so the read-only invocation that produces it is named where the gate is.
   it("each gate names the read-only invocation that prints the value it points the author at", () => {

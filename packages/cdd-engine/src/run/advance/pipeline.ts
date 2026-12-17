@@ -151,8 +151,8 @@ export class Pipeline {
   /** The route a hop reports, AFTER the drift reopen — a document that moved past the digest
    *  its review bound makes an EXIT-side route (a closure, a face-to-face handoff, no route at
    *  all) describe bytes nobody judged, so the hop becomes the review the movement owes. A
-   *  still-open hop (review / fix) and the soft-cap adjudication keep their own route: a
-   *  pending fix outranks drift. The scope predicate is the ONE `onExitSide`, so this hop and
+   *  still-open hop (review / fix) keeps its own route: a pending fix outranks drift. The
+   *  scope predicate is the ONE `onExitSide`, so this hop and
    *  every other drift-reopen reader agree on where the override stops. */
   static #reopenedRoute(route: Route | null, docDrift: boolean): Route | null {
     return docDrift && NextRoutes.onExitSide(route) ? { kind: "review" } : route;

@@ -162,12 +162,12 @@ export class LinePhase {
     const lead = LinePhase.#latestCompleted(records, reviewLead);
     if (lead === null) return { kind: "review" };
     if (!LinePhase.#completedCycles(records, "fix").includes(lead.cycle)) {
-      const route = this.#roundRoute(key, type, lead.record);
+      const route = this.#roundRoute(key, lead.record);
       return route?.kind === "fix" ? route : null;
     }
     const fix = LinePhase.#latestCompleted(records, "fix");
     if (fix === null) return null;
-    const route = this.#roundRoute(key, type, fix.record);
+    const route = this.#roundRoute(key, fix.record);
     return route?.kind === "review" ? route : null;
   }
 
@@ -190,8 +190,8 @@ export class LinePhase {
     const fix = LinePhase.#completedCycles(records, "fix").includes(lead.cycle)
       ? LinePhase.#latestCompleted(records, "fix")
       : null;
-    if (fix === null) return NextRoutes.routeClosed(this.#roundRoute(key, type, lead.record));
-    return NextRoutes.routeClosed(this.#roundRoute(key, type, fix.record));
+    if (fix === null) return NextRoutes.routeClosed(this.#roundRoute(key, lead.record));
+    return NextRoutes.routeClosed(this.#roundRoute(key, fix.record));
   }
 
   /** Whether the document's movement reopens the line onto its review lead — the ONE
@@ -275,7 +275,7 @@ export class LinePhase {
       ? LinePhase.#latestCompleted(records, "fix")
       : null;
     const carried = fixCycle ?? lead;
-    const route = this.#roundRoute(LinePhase.waveLineWord(key), "wave", carried.record);
+    const route = this.#roundRoute(LinePhase.waveLineWord(key), carried.record);
     if (route === null) return null;
     if (route.kind === "review") return { kind: "review" };
     if (route.kind !== "fix") return null;
@@ -327,27 +327,6 @@ export class LinePhase {
     return LinePhase.#completedCycles(this.#facts.rounds(key), phase);
   }
 
-  /** The CONSECUTIVE blocker run a round at `cycle` closes — the soft cap's ONE counter. The
-   *  walk starts at `cycle` and goes back over the line's completed review-lead rounds while
-   *  each carries a blocker finding, stopping at the first clean round or unreadable carrier.
-   *  `key` is the ledger line word, so a wave line passes its own spine. */
-  blockerRunOf(key: string, type: TargetType, cycle: number): number {
-    const records = this.#facts.rounds(key);
-    const lead = LinePhase.#opOf(TargetFaces.reviewLeadOf(type));
-    let run = 0;
-    for (let at = cycle; at >= 1; at -= 1) {
-      const record = records.find(
-        (candidate) =>
-          candidate.op === lead && candidate.cycle === at && candidate.verdict.targetAction,
-      );
-      if (record === undefined) break;
-      const carried = this.#carried(LinePhase.waveLineWord(key), record);
-      if ((carried.findings ?? []).filter(LinePhase.#blocker).length === 0) break;
-      run += 1;
-    }
-    return run;
-  }
-
   /** Whether a wave line ever recorded a round — the face-level ENTRY predicate's cell: a
    *  dispatched but refused round still entered the face, because the ledger books it. */
   waveRecordedAt(key: string): boolean {
@@ -363,7 +342,7 @@ export class LinePhase {
       ? LinePhase.#latestCompleted(records, "fix")
       : null;
     return NextRoutes.routeClosed(
-      this.#roundRoute(LinePhase.waveLineWord(key), "wave", (fixCycle ?? lead).record),
+      this.#roundRoute(LinePhase.waveLineWord(key), (fixCycle ?? lead).record),
     );
   }
 
@@ -388,7 +367,7 @@ export class LinePhase {
 
   /** One round's C5 route through the carried facts — null when the round's carrier is
    *  unreadable (a round that cannot be read cannot be judged closed). */
-  #roundRoute(key: string, type: TargetType, record: RoundRecord): Route | null {
+  #roundRoute(key: string, record: RoundRecord): Route | null {
     const carried = this.#carried(key, record);
     // A carrier that cannot be read cannot be judged: no facts, no route, so the line stays
     // open (`null` is not the closure side). Answering `done` from an absent carrier would
@@ -402,7 +381,6 @@ export class LinePhase {
       phase: record.op,
       status: carried.status,
       findings: record.op === "fix" ? this.#sourceFindingsOf(key, record) : carried.findings,
-      consecutiveBlockers: record.op === "fix" ? this.blockerRunOf(key, type, record.cycle) : 0,
       // A line-internal route's closure answer is `done` by declaration: this route judges
       // whether THE LINE's hop is exhausted, and the batch continuation is the booking's own
       // frontier read (`Lifecycle#readyBatchOf`), never a second wave decomposition here.
@@ -447,10 +425,5 @@ export class LinePhase {
   /** The ledger op one phase word records under — a branch review rides `review`. */
   static #opOf(phase: RoundPhase): "implement" | "review" | "fix" {
     return phase === "branch-review" ? "review" : phase;
-  }
-
-  /** Whether one finding is a blocker. */
-  static #blocker(finding: RoundFinding): boolean {
-    return finding.severity === "blocker";
   }
 }

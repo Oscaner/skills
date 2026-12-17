@@ -129,7 +129,6 @@ export class RouteRenderer {
    *  terminal word or the declared absence clause. */
   #routeValue(hop: NextHop | null): string | null {
     if (hop === null) return null;
-    if (hop.route?.kind === "soft-cap") return hop.route.message;
     if (hop.hop !== null && hop.route !== null) return this.render(hop.route, hop.target);
     if (hop.to !== null) return this.render({ kind: "handoff", entry: hop.to }, hop.target);
     if (hop.reason === NEXT_HOP_REASON.docClassBlocked) {
@@ -421,8 +420,6 @@ export class RouteRenderer {
         return this.#reviewText(target);
       case "fix":
         return this.#fixText(route, target);
-      case "soft-cap":
-        return route.message;
     }
   }
 

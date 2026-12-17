@@ -624,7 +624,7 @@ export class Frame {
         ? Frame.#expectedPhaseOf(type, command)
         : null;
     }
-    const open = this.#lines.walk.phaseOf(key, type);
+    const open = this.#lines.walk.phaseOf(key, type, doc);
     if (open !== null) return open;
     // A document line's closure is as OF the digest its review bound: a document that moved
     // past it owes that review, and the pipeline hop already names the round. So a REVIEW

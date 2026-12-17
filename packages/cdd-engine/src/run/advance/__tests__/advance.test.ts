@@ -365,8 +365,11 @@ interface Fixture {
   readonly head: { value: string | null };
   /** Whether the round's own commits touched the input it binds — the fix binding's gate, a
    *  fact the REAL read derives from `dispatchBase..HEAD`'s path set. `null` is the
-   *  UNMEASURABLE range (no baseline, or an unreadable repository). */
-  readonly touchedDoc: { value: boolean | null; bases: (string | null)[] };
+   *  UNMEASURABLE range (no baseline, or an unreadable repository). `onRead` is a one-shot
+   *  hook the fixture runs AT this read: a test can land a round's own document edit after
+   *  the request was admitted and before the binding reads the bytes (a pre-request edit is
+   *  drift, which now outranks a pending fix and refuses the fix request). */
+  readonly touchedDoc: { value: boolean | null; bases: (string | null)[]; onRead?: () => void };
   /** The test-evidence file's read — the evidence gate's one input — and how many times the
    *  step asked for it (one read per round, none on a face that owes no file). */
   readonly evidence: { read: EvidenceRead; reads: number };
@@ -445,7 +448,7 @@ const fixture = (
   const commits = { count: 1, bases: [] as string[] };
   const groupBase: { value: string | null; calls: number } = { value: "base", calls: 0 };
   const head: { value: string | null } = { value: HEAD_SHA };
-  const touchedDoc: { value: boolean | null; bases: (string | null)[] } = {
+  const touchedDoc: { value: boolean | null; bases: (string | null)[]; onRead?: () => void } = {
     value: false,
     bases: [],
   };
@@ -627,6 +630,9 @@ const fixture = (
     head: async () => head.value,
     touchedDoc: async (_frame, base) => {
       touchedDoc.bases.push(base);
+      const hook = touchedDoc.onRead;
+      touchedDoc.onRead = undefined;
+      hook?.();
       return touchedDoc.value;
     },
     evidence: (facts) => {
@@ -2055,7 +2061,7 @@ describe("the six hop cells", () => {
       }),
       text: () => null,
     });
-    expect(line.routeOf("branch", "branch")).toEqual({ kind: "fix", ...requesting });
+    expect(line.routeOf("branch", "branch", null)).toEqual({ kind: "fix", ...requesting });
   });
 
   it("routes a fix round by its blockers alone", () => {
@@ -2188,6 +2194,88 @@ describe("the drift reopen and the closure terminal", () => {
     expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("reopened");
   });
 
+  it("reopens a pending fix onto its review when the document drifts, and keeps the fix when it does not", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.carriedByKey.set("review:1", {
+      findings: [{ severity: "warn", summary: "a warn" }],
+      status: null,
+    });
+    expect(
+      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
+    ).toBe("dispatch");
+    const hopOf = () => {
+      const frame = fx.frame.of({ command: "review", type: "phase-spec", spec: SPEC_REL });
+      if (frame.kind !== "frame") throw new Error("the fixture's frame did not assemble");
+      return fx.pipeline.hopOf({ ...frame.pipeline, graph: null, planPath: null });
+    };
+    // Neighbour arm — an un-drifted pending fix keeps its `fix` hop and the `pending-fix`
+    // reason; a registration write leaves the reviewed BODY alone, so `driftPairOf` stays null
+    // and the route does not move.
+    const reviewed = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    expect(fx.lines.phaseOf("phase-spec", "phase-spec", SPEC_REL)).toBe("fix");
+    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
+    expect(hopOf().route).toEqual({ kind: "fix" });
+    expect(hopOf().reason).toBe("pending-fix");
+    writeFileSync(
+      path.join(fx.repo, SPEC_REL),
+      reviewed.replace("version: v0.1", "version: v0.2"),
+      "utf8",
+    );
+    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    expect(hopOf().reason).toBe("pending-fix");
+    // Violation arm — the reviewed body moved, so drift outranks the pending fix: the route,
+    // the line phase and the hop all name the review the movement owes, with the existing
+    // `doc-drift` reason.
+    const bumped = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+    writeFileSync(path.join(fx.repo, SPEC_REL), `${bumped}\nbackfill in round\n`, "utf8");
+    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(true);
+    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "review" });
+    expect(fx.lines.phaseOf("phase-spec", "phase-spec", SPEC_REL)).toBe("review");
+    expect(hopOf().route).toEqual({ kind: "review" });
+    expect(hopOf().reason).toBe("doc-drift");
+    // The pending `fix` request is refused with the drift reason, while the `review` request
+    // the hop names is the one that dispatches.
+    const refused = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    expect(refused.kind).toBe("blocked");
+    if (refused.kind !== "blocked") return;
+    expect(refused.leg).toBe("line");
+    if (refused.leg !== "line") return;
+    expect(refused.verdict.reason).toBe("doc-drift");
+    fx.carriedByKey.set("review:2", { findings: [], status: null });
+    expect(
+      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
+    ).toBe("dispatch");
+  });
+
+  it("keeps a pending fix when the drift read has no evidence", () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    // No recorded digest: a pending-fix line nobody bound still answers `fix`.
+    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 1 });
+    fx.carriedByKey.set("review:1", {
+      findings: [{ severity: "warn", summary: "a warn" }],
+      status: null,
+    });
+    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    // An unreadable document: a digest is recorded, but today's bytes cannot be read — no
+    // drift evidence, so the pending fix stays.
+    fx.ledger.recordDocReview(
+      "phase-spec",
+      SPEC_REL,
+      docBodyOf(readFileSync(path.join(fx.repo, SPEC_REL), "utf8")),
+    );
+    rmSync(path.join(fx.repo, SPEC_REL));
+    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+  });
+
   it("holds the frontier at the drifted identity document, above an open branch line", () => {
     const fx = fixture();
     oneTaskPlan(fx);
@@ -2298,16 +2386,20 @@ describe("the drift reopen and the closure terminal", () => {
       (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
     ).toBe("dispatch");
     const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-    writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
-    const postFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+    const postFix = `${preFix}\nthe fix's own edit\n`;
     fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
       status: "APPROVED",
       dispositions: { "1": { status: "fixed" } },
     });
-    // The fix's own commit touched the document it judges.
+    // The fix's own commit touched the document it judges — landed AT the binding's own read,
+    // so the request sees the reviewed bytes (drift would turn the pending fix into a review)
+    // while the binding reads the post-fix revision.
     fx.touchedDoc.value = true;
+    fx.touchedDoc.onRead = () => {
+      writeFileSync(path.join(fx.repo, SPEC_REL), postFix, "utf8");
+    };
     const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
@@ -2378,7 +2470,6 @@ describe("the drift reopen and the closure terminal", () => {
         (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
       ).toBe("dispatch");
       const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-      writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
       fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
       fx.carriedByKey.set("fix:1", {
         findings: null,
@@ -2386,6 +2477,11 @@ describe("the drift reopen and the closure terminal", () => {
         dispositions: { "1": { status: "fixed" } },
       });
       fx.touchedDoc.value = touched;
+      // Land the fix's own edit at the binding's read: the request must see the reviewed bytes
+      // so the fix is admitted, and the binding must read the bytes the fix produced.
+      fx.touchedDoc.onRead = () => {
+        writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
+      };
       expect(
         (await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL })).kind,
       ).toBe("dispatch");
@@ -2422,13 +2518,13 @@ describe("the drift reopen and the closure terminal", () => {
     ).toBe("dispatch");
     const reviewed = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     expect(fx.ledger.docHashOf("phase-spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(reviewed)));
-    // The document moves in a commit OUTSIDE any round. Drift never outranks a pending fix, so
-    // the line reads `open` at its fix hop — and the movement stays an unreviewed fact.
-    writeFileSync(path.join(fx.repo, SPEC_REL), `${reviewed}\namended out of round\n`, "utf8");
+    // The line is open at its pending fix hop — the fix hop is the one owed while the
+    // document still equals the reviewed digest.
     expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("open");
-    // The fix round edits only code: its own commits never touched the document it judges, so it
-    // produced no digest and the review's binding stands — the movement is NOT laundered into
-    // "reviewed", and the line keeps saying the document moved.
+    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    // The document moves during the fix's own booking — an edit the fix round did NOT deliver
+    // (its commits never touched the document it judges), so the untouched fix binds nothing:
+    // the movement is NOT laundered into "reviewed", and the line keeps saying it moved.
     fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
@@ -2436,6 +2532,9 @@ describe("the drift reopen and the closure terminal", () => {
       dispositions: { "1": { status: "fixed" } },
     });
     fx.touchedDoc.value = false;
+    fx.touchedDoc.onRead = () => {
+      writeFileSync(path.join(fx.repo, SPEC_REL), `${reviewed}\namended out of round\n`, "utf8");
+    };
     const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
@@ -2464,8 +2563,7 @@ describe("the drift reopen and the closure terminal", () => {
         (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
       ).toBe("dispatch");
       const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-      writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
-      const postFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+      const postFix = `${preFix}\nthe fix's own edit\n`;
       fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
       // The rows the criterion judges: the requested finding is covered in both arms, and the
       // incomplete arm adds one naming no review ever reported — the ONE shape that books a
@@ -2478,6 +2576,11 @@ describe("the drift reopen and the closure terminal", () => {
           : { "1": { status: "fixed" }, F9: { status: "fixed" } },
       });
       fx.touchedDoc.value = true;
+      // Land the fix's own edit at the binding's read: the request sees the reviewed bytes and
+      // the binding reads the revision the fix produced.
+      fx.touchedDoc.onRead = () => {
+        writeFileSync(path.join(fx.repo, SPEC_REL), postFix, "utf8");
+      };
       const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
       expect(fix.kind).toBe("dispatch");
       if (fix.kind !== "dispatch") throw new Error("the fix round was not dispatched");
@@ -2515,8 +2618,7 @@ describe("the drift reopen and the closure terminal", () => {
       (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
     ).toBe("dispatch");
     const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-    writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
-    const postFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
+    const postFix = `${preFix}\nthe fix's own edit\n`;
     fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
@@ -2526,6 +2628,9 @@ describe("the drift reopen and the closure terminal", () => {
     // The range cannot be read (no baseline, or an unreadable repository): NOTHING was measured,
     // which is not the same fact as "measured, and it touched nothing".
     fx.touchedDoc.value = null;
+    fx.touchedDoc.onRead = () => {
+      writeFileSync(path.join(fx.repo, SPEC_REL), postFix, "utf8");
+    };
     const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
@@ -4054,8 +4159,8 @@ describe("the target table", () => {
     // The phase word each row selects, read off one assembly.
     expect(branch.phase).toBe("branch-review");
     expect(doc.phase).toBe("review");
-    expect(fx.lines.phaseOf("branch", "branch")).toBe("branch-review");
-    expect(fx.lines.phaseOf("phase-spec", "phase-spec")).toBe("review");
+    expect(fx.lines.phaseOf("branch", "branch", PLAN_REL)).toBe("branch-review");
+    expect(fx.lines.phaseOf("phase-spec", "phase-spec", SPEC_REL)).toBe("review");
 
     // The SAME step, driven by both rows: neither closes a wave line (no batch cell).
     expect((await fx.run.advance({ command: "review", type: "branch", plan: PLAN_REL })).kind).toBe(

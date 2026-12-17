@@ -552,15 +552,28 @@ describe("P22 §7.2 — the approval gate lives with the dispatcher, in exactly 
     }
   });
 
-  it("each gate skips a second stop over the same approved bytes", () => {
+  it("each gate anchors the approval stop on waiting-approval and authorizes the next face to closure", () => {
     for (const skill of DISPATCH_OWNERS) {
       const clause = SURFACE.clauseOf(skill, TOKENS.approvalGate);
+      expect(clause, `${skill}'s gate is not anchored on the waiting-approval node`).toContain(
+        "`waiting-approval`",
+      );
       expect(
         clause,
-        `${skill}'s gate stops again over the document's exact current bytes already approved`,
-      ).toContain(
-        "When the session already carries the author's approval of the document's exact current bytes, the gate does not stop again",
-      );
+        `${skill}'s gate does not name the content and direction the orchestrator authored`,
+      ).toContain("content and direction");
+      expect(
+        clause,
+        `${skill}'s gate does not authorize the engine's next face through the review and fix rounds to closure`,
+      ).toContain("one approval authorizes the engine's `next:` face");
+      expect(
+        clause,
+        `${skill}'s gate does not keep the boundary: approval authorizes neither the finished state nor rounds outside the document line`,
+      ).toContain("does not authorize the document's finished state itself");
+      expect(
+        clause,
+        `${skill}'s gate does not invalidate the approval when the orchestrator rewrites the document through backfill-document`,
+      ).toContain("`backfill-document`");
     }
   });
 

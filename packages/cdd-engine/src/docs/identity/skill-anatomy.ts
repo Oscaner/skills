@@ -58,6 +58,26 @@ export interface AnatomyDigraph {
    *  nothing derives it: no engine runtime constant carries these phrases, and no
    *  gate pins this slot to the word table. A moved phrase set is edited here. */
   nextLoopConditions: readonly string[];
+  /** The skeleton v3 subgraph grammar — a `subgraph ID[Label] … end` block declares ONE
+   *  compound node whose id is the subgraph id and whose label is the bracketed Label;
+   *  nodes declared inside the block are its inner nodes (the same operator / decision /
+   *  terminal shapes), and edges may cross the boundary in either direction or target the
+   *  compound id from outside. A node's subgraph ownership is its declaration position
+   *  inside the block — an edge written outside the block never changes that ownership. */
+  subgraph: {
+    /** The block-opener keyword. */
+    keyword: string;
+    /** The block-closer keyword. */
+    endKeyword: string;
+    /** The compound-node header shape: opener keyword + id + bracketed label. */
+    headerPattern: string;
+    /** Whether inner nodes are declared in the block and belong to the compound node. */
+    innerNodes: boolean;
+    /** Whether edges may cross the boundary (outer↔inner) or enter/leave via the compound id. */
+    crossBoundaryEdges: boolean;
+    /** The section key whose unique mermaid block alone may carry a subgraph block. */
+    scope: string;
+  };
 }
 
 /** The per-node four-element contract — the `### `node`` definitions' bullet fields. */
@@ -270,6 +290,20 @@ export const SKILL_ANATOMY = {
     // `next:` instance: `until next is terminal` self-loop · the `no next` failure
     // face. Each label must be one of these — the guard asserts it).
     nextLoopConditions: ["until next is terminal", "no next"],
+    // Skeleton v3 — the subgraph block shape: `subgraph ID[Label] … end`. The subgraph id is a
+    // compound node (with its own `###` definition and four elements); nodes declared inside
+    // the block are its inner nodes (the same operator / decision / terminal shapes); edges may
+    // cross the boundary in either direction or target the compound id. Ownership follows the
+    // declaration position inside the block, never an edge outside it. A subgraph is legal only
+    // inside the one mermaid block of `## Flow Digraph`.
+    subgraph: {
+      keyword: "subgraph",
+      endKeyword: "end",
+      headerPattern: "^\\s*subgraph\\s+(\\w+)\\[([^\\]]+)\\]\\s*$",
+      innerNodes: true,
+      crossBoundaryEdges: true,
+      scope: "flowDigraph",
+    },
   },
   nodeDefinitions: {
     sectionHeading: "## Node Definitions",
@@ -407,11 +441,11 @@ export const SKILL_ANATOMY = {
     closedSetRule:
       "the kairos skills are a CLOSED set registered in this contract's roster — the directory scan must carry exactly these members: an extra member is a new skill entering without registration, a missing member is a retired skill leaving without a plan entry",
     loopShapeRule:
-      "the five-chain unified skeleton — every loop-family skill digraph carries the shared NEXT-LOOP hub; the hub carries TWO out-edges (the `until next is terminal` self-loop · the `no next` BLOCKED face) and NO handoff-* terminal — its closure routes through the engine's next face (the dissolved handoff, D33) (digraph↔Node Definitions↔text-reference consistency, shared node names must never drift)",
+      "the five-chain unified skeleton — every loop-family skill digraph carries the shared NEXT-LOOP hub; in skeleton v3 the hub is a COMPOUND subgraph node (`subgraph L[NEXT-LOOP] … end`) with inner dispatch-round nodes, and keeps TWO out-edges on the compound node itself (the `until next is terminal` self-loop · the `no next` BLOCKED face) and NO handoff-* terminal — its closure routes through the engine's next face (the dissolved handoff, D33); inner nodes are declared inside the block and belong to that compound node, cross-boundary edges are allowed, and an edge outside the block never changes ownership (digraph↔Node Definitions↔text-reference consistency, shared node names must never drift)",
     enderShapeRule:
       "the explicit no-self-loop exceptions — cdd-close ends at the finish semantic gate + terminal, cdd-docs-review is a one-shot review procedure, cdd-design is a forked-routing one-pass flow; a NEXT-LOOP self-loop in any of them is a shape violation",
     edgeConditionRule:
-      "decision edges carry explicit condition labels — the NEXT-LOOP hub's out-edges ARE the pinned loop conditions (`until next is terminal` → self-loop · `no next` → BLOCKED) and every edge out of a decision node is condition-labeled; an unlabeled decision edge, a bare NEXT-LOOP self-loop, or a NEXT-LOOP out-edge count/condition that deviates from the pinned shape is a shape violation (the edge-zero-state-label rule retired v1.20)",
+      "decision edges carry explicit condition labels — the NEXT-LOOP compound hub's two pinned out-edges ARE the loop conditions (`until next is terminal` → self-loop · `no next` → BLOCKED) and every edge out of a decision node is condition-labeled; the allowlist governs the compound hub's pinned out-edges and the inner subgraph edges (`review` · `fix` · `next-wave` · `backfill?`), while `tracked` / `untracked` and other skills' local labels sit outside it; an unlabeled decision edge, a bare NEXT-LOOP self-loop, a compound hub out-edge count/condition that deviates from the pinned shape, or a governed inner edge label outside the allowlist is a shape violation (the edge-zero-state-label rule retired v1.20)",
     routeFactRule:
       "the `next:` face renders through the word table's template rows — a pipeline `ref` renders the `route to {ref} skill` instruction phrase, a `literal` a cdd command string, a `done` the bare terminal word; a full cdd command string never follows the next: token on a line; BLOCKED/TIMEOUT carry no next line and are not consumed as next steps",
   },
@@ -430,5 +464,6 @@ export const SKILL_ANATOMY = {
     "next-wave",
     "review",
     "fix",
+    "backfill?",
   ],
 } as const satisfies SkillAnatomyContract;

@@ -49,14 +49,34 @@ const RENDER_FACE_DIR = path.join(
   "render",
 );
 
+/** One parsed digraph node — the subgraph ownership plus whether it is a compound subgraph
+ *  node itself. Ownership follows the declaration position inside a `subgraph` block; an edge
+ *  written outside the block never changes it. */
+interface DigraphNode {
+  id: string;
+  type: "rect" | "diamond" | "terminal";
+  label: string;
+  subgraph: string | null;
+  compound: boolean;
+}
+
+/** One parsed digraph edge — `subgraph` names the block that declared the edge, `null` when the
+ *  edge sits outside every subgraph block (a cross-boundary edge keeps its declaring block). */
+interface DigraphEdge {
+  from: string;
+  label: string;
+  to: string;
+  subgraph: string | null;
+}
+
 /** An analyzed SKILL.md — the parse record the anatomy assertions read. */
 interface AnalyzedSkill {
   name: string;
   src: string;
   headings: { h2: string[] };
   digraph: { mermaid: string | null; trailing: string };
-  nodes: Array<{ id: string; type: "rect" | "diamond" | "terminal"; label: string }>;
-  edges: Array<{ from: string; label: string; to: string }>;
+  nodes: DigraphNode[];
+  edges: DigraphEdge[];
   sections: string[];
   blocks: Array<{ name: string; block: string }>;
 }
@@ -168,26 +188,54 @@ const sectionText = (body: string, heading: string): string | null => {
   return body.slice(lines[at]!.end, lines[at + 1]?.start ?? body.length);
 };
 
-/** The digraph parse — operator []/decision {}/terminal (()) nodes + `-->` edges. */
+/** The digraph parse — operator []/decision {}/terminal (()) nodes + `-->` edges, plus the
+ *  skeleton v3 subgraph scope: `subgraph ID[Label]` opens a compound node whose block declares
+ *  inner nodes, `end` closes it, and edges may cross the boundary. Ownership is the node's
+ *  declaration position, never an edge written outside the block. */
 const parseDigraph = (src: string): Pick<AnalyzedSkill, "nodes" | "edges"> => {
   const m = src.match(/```mermaid\n([\s\S]*?)```/);
   if (m === null) return { nodes: [], edges: [] };
   const block = m[1]!;
-  const nodes: AnalyzedSkill["nodes"] = [];
+  const subgraph = SKILL_ANATOMY.digraph.subgraph;
+  const headerRe = new RegExp(subgraph.headerPattern);
+  const nodes: DigraphNode[] = [];
   const seen = new Set<string>();
+  const edges: DigraphEdge[] = [];
   const nodeRe = /(\w+)\[([^\]]+)\]|(\w+)\{([^}]+)\}|(\w+)\(\(([^)]+)\)\)/g;
-  for (let mm = nodeRe.exec(block); mm !== null; mm = nodeRe.exec(block)) {
-    const id = mm[1] ?? mm[3] ?? mm[5];
-    const label = (mm[2] ?? mm[4] ?? mm[6] ?? "").trim();
-    const type = mm[2] !== undefined ? "rect" : mm[4] !== undefined ? "diamond" : "terminal";
-    if (seen.has(id)) continue;
-    seen.add(id);
-    nodes.push({ id, type, label });
-  }
-  const edges: AnalyzedSkill["edges"] = [];
   const edgeRe = /(\w+)(?:\[[^\]]*\]|\{[^}]*\}|\(\([^)]*\)\))?\s*-->\s*(?:\|([^|]*)\|)?\s*(\w+)/g;
-  for (let em = edgeRe.exec(block); em !== null; em = edgeRe.exec(block)) {
-    edges.push({ from: em[1]!, label: (em[2] ?? "").trim(), to: em[3]! });
+  let owner: string | null = null;
+  for (const line of block.split("\n")) {
+    const header = headerRe.exec(line);
+    if (header !== null) {
+      const id = header[1]!;
+      const label = header[2]!.trim();
+      if (!seen.has(id)) {
+        seen.add(id);
+        nodes.push({ id, type: "rect", label, subgraph: null, compound: true });
+      }
+      owner = id;
+      continue;
+    }
+    if (owner !== null && line.trim() === subgraph.endKeyword) {
+      owner = null;
+      continue;
+    }
+    for (let mm = nodeRe.exec(line); mm !== null; mm = nodeRe.exec(line)) {
+      const id = mm[1] ?? mm[3] ?? mm[5];
+      const label = (mm[2] ?? mm[4] ?? mm[6] ?? "").trim();
+      const type = mm[2] !== undefined ? "rect" : mm[4] !== undefined ? "diamond" : "terminal";
+      if (id === undefined || seen.has(id)) continue;
+      seen.add(id);
+      nodes.push({ id, type, label, subgraph: owner, compound: false });
+    }
+    for (let em = edgeRe.exec(line); em !== null; em = edgeRe.exec(line)) {
+      edges.push({
+        from: em[1]!,
+        label: (em[2] ?? "").trim(),
+        to: em[3]!,
+        subgraph: owner,
+      });
+    }
   }
   return { nodes, edges };
 };
@@ -465,20 +513,10 @@ class SkillAnatomyCheck {
         });
       }
 
-      // Assertion 1 — the bidirectional operator-node ↔ definition completeness.
-      const nodeLabels = new Set(an.nodes.filter((n) => n.type === "rect").map((n) => n.label));
-      const diamonds = new Set(an.nodes.filter((n) => n.type === "diamond").map((n) => n.label));
-      for (const n of an.nodes.filter((n) => n.type === "rect" && !an.sections.includes(n.label))) {
-        this.#findings.push({
-          label: `dangling node without a \`### \`node\`\` definition: "${n.label}" (id=${n.id})`,
-          skill: name,
-        });
-      }
-      for (const s of an.sections.filter((s) => !nodeLabels.has(s) && !diamonds.has(s))) {
-        this.#findings.push({
-          label: `orphan \`### \` section with no digraph node: \`${s}\``,
-          skill: name,
-        });
+      // Assertion 1 — the bidirectional operator-node ↔ definition completeness, covering
+      // outer nodes, the compound subgraph node and its inner nodes from the one parse record.
+      for (const label of SkillAnatomyCheck.nodeCompletenessProblem(an)) {
+        this.#findings.push({ label, skill: name });
       }
 
       // The per-node four-element contract.
@@ -601,8 +639,16 @@ class SkillAnatomyCheck {
     if (family === "loop") {
       if (hubNode === undefined) {
         this.#findings.push({ label: `missing the shared ${hub} hub`, skill: name });
-      } else if (!hubSelfLoop) {
-        this.#findings.push({ label: `the ${hub} hub carries no single self-loop`, skill: name });
+      } else {
+        if (!hubNode.compound) {
+          this.#findings.push({
+            label: `the ${hub} hub is not a compound subgraph node`,
+            skill: name,
+          });
+        }
+        if (!hubSelfLoop) {
+          this.#findings.push({ label: `the ${hub} hub carries no single self-loop`, skill: name });
+        }
       }
     } else {
       if (hubSelfLoop) {
@@ -637,11 +683,48 @@ class SkillAnatomyCheck {
     anatomy: SkillAnatomyContract,
     row: SkillRosterRow | undefined,
   ): void {
+    for (const label of SkillAnatomyCheck.edgeConditionProblem(an, anatomy, row)) {
+      this.#findings.push({ label, skill: name });
+    }
+  }
+
+  /** The bidirectional node ↔ definition completeness — every rect node (outer, compound or
+   *  inner) owes a backticked `### ` definition, and every backticked section names a digraph
+   *  node. One judgment over the parse record, so the subgraph scope is covered by construction. */
+  static nodeCompletenessProblem(an: AnalyzedSkill): string[] {
+    const labels: string[] = [];
+    const nodeLabels = new Set(an.nodes.filter((n) => n.type === "rect").map((n) => n.label));
+    const diamonds = new Set(an.nodes.filter((n) => n.type === "diamond").map((n) => n.label));
+    for (const n of an.nodes.filter((n) => n.type === "rect" && !an.sections.includes(n.label))) {
+      labels.push(`dangling node without a \`### \`node\`\` definition: "${n.label}" (id=${n.id})`);
+    }
+    for (const s of an.sections.filter((s) => !nodeLabels.has(s) && !diamonds.has(s))) {
+      labels.push(`orphan \`### \` section with no digraph node: \`${s}\``);
+    }
+    return labels;
+  }
+
+  /** The edge-condition contract findings (v1.20 — the label-free rule reversed; D33/D35;
+   *  skeleton v3 subgraph): every edge out of a decision node carries an explicit condition
+   *  label; the loop hub compound node carries EXACTLY TWO pinned out-edges whose labels are
+   *  engine-lexicon pinned phrases, and the allowlist also governs the labeled edges touching
+   *  an inner subgraph node (the inner review/fix/backfill/next-wave edges) — scoped by the
+   *  edge's endpoints, never by the line's declaring block, so an inner edge written after
+   *  `end` is governed too. Outer-only edges — `tracked` / `untracked` and other skills'
+   *  local labels — sit outside the allowlist. */
+  static edgeConditionProblem(
+    an: AnalyzedSkill,
+    anatomy: SkillAnatomyContract,
+    row: SkillRosterRow | undefined,
+  ): string[] {
+    const labels: string[] = [];
     const labelId = new Map<string, string>();
     const idLabel = new Map<string, string>();
+    const innerIds = new Set<string>();
     for (const node of an.nodes) {
       labelId.set(node.label, node.id);
       idLabel.set(node.id, node.label);
+      if (node.subgraph !== null) innerIds.add(node.id);
     }
     const diamondIds = new Set(an.nodes.filter((n) => n.type === "diamond").map((n) => n.id));
 
@@ -649,22 +732,15 @@ class SkillAnatomyCheck {
     // carries an explicit condition.
     for (const edge of an.edges) {
       if (diamondIds.has(edge.from) && edge.label === "") {
-        this.#findings.push({
-          label: `unlabeled decision edge ${edge.from} → ${edge.to}`,
-          skill: name,
-        });
+        labels.push(`unlabeled decision edge ${edge.from} → ${edge.to}`);
       }
     }
 
-    if (row === undefined || row.family !== "loop") return;
+    if (row === undefined || row.family !== "loop") return labels;
 
     const hub = anatomy.digraph.loopHubNode.name;
     const hubId = labelId.get(hub);
-    if (hubId === undefined) return; // the missing-hub finding is the family shape's row
-    // The label allowlist — the contract's `edgeConditionWords` (the NEXT-LOOP phrases
-    // plus the closure status words plus the `next:` route words). A hub out-edge label
-    // outside this set is a shape violation; nothing derives the set from the engine
-    // word table, so a word move there must edit that array in the same change.
+    if (hubId === undefined) return labels; // the missing-hub finding is the family shape's row
     const conditions = anatomy.edgeConditionWords;
     const out = an.edges.filter((e) => e.from === hubId);
 
@@ -673,32 +749,41 @@ class SkillAnatomyCheck {
     const selfLoop = an.edges.find((e) => e.from === hubId && e.to === hubId);
     const noNext = out.find((e) => e.label === "no next");
     if (selfLoop === undefined || selfLoop.label !== "until next is terminal") {
-      this.#findings.push({
-        label: `the ${hub} self-loop must carry the pinned condition label "until next is terminal"`,
-        skill: name,
-      });
+      labels.push(
+        `the ${hub} self-loop must carry the pinned condition label "until next is terminal"`,
+      );
     }
     if (noNext === undefined || !(idLabel.get(noNext.to) ?? "").startsWith("BLOCKED")) {
-      this.#findings.push({
-        label: `the ${hub} failure face must be the "no next" edge into the BLOCKED terminal`,
-        skill: name,
-      });
+      labels.push(`the ${hub} failure face must be the "no next" edge into the BLOCKED terminal`);
     }
     const expectedOut = 2;
     if (out.length !== expectedOut) {
-      this.#findings.push({
-        label: `the ${hub} hub carries ${out.length} out-edge(s), expected exactly the ${expectedOut} pinned`,
-        skill: name,
-      });
+      labels.push(
+        `the ${hub} hub carries ${out.length} out-edge(s), expected exactly the ${expectedOut} pinned`,
+      );
     }
     for (const edge of out) {
       if (!conditions.includes(edge.label)) {
-        this.#findings.push({
-          label: `the ${hub} out-edge label "${edge.label}" is outside the engine-lexicon pinned phrases`,
-          skill: name,
-        });
+        labels.push(
+          `the ${hub} out-edge label "${edge.label}" is outside the engine-lexicon pinned phrases`,
+        );
       }
     }
+    // The inner subgraph edges with a label are governed by the same allowlist; an unlabeled
+    // non-decision inner edge is not a condition edge, and outer-only edges stay outside. The
+    // scope is the edge's endpoints (either end an inner node), never the declaring block — a
+    // block-outside edge between inner nodes is still an inner edge. Hub out-edges were judged
+    // above and are not reported twice.
+    for (const edge of an.edges) {
+      if (edge.from === hubId) continue;
+      if (edge.label === "") continue;
+      if (!innerIds.has(edge.from) && !innerIds.has(edge.to)) continue;
+      if (conditions.includes(edge.label)) continue;
+      labels.push(
+        `the inner subgraph edge label "${edge.label}" is outside the engine-lexicon pinned phrases`,
+      );
+    }
+    return labels;
   }
 
   /** The author-entry bootstrap findings (§10 · the D29-regression guard): for each
@@ -1873,5 +1958,190 @@ test("the contract's route-fact wording speaks the current `next:` contract, nev
   ).toContain(WORDS.route.handoffRef);
   for (const [label, re] of RETIRED_ROUTE_FACTS) {
     expect(row, `the route-fact wording carries ${label}`).not.toMatch(re);
+  }
+});
+
+test("the subgraph parser assigns ownership by declaration position and keeps cross-boundary edges", () => {
+  const source = probeSkill({
+    mermaid: [
+      "flowchart TD",
+      "  A[entry] --> W[waiting-approval]",
+      "  W --> R",
+      "  subgraph L[NEXT-LOOP]",
+      "    R[review-round] -->|fix| F[fix-round]",
+      "    F -->|review| R",
+      "    F -->|backfill?| W",
+      "  end",
+      "  L -->|until next is terminal| L",
+      "  L -->|no next| Z((BLOCKED))",
+    ],
+  });
+  const an = analyzeSkill("probe-subgraph", source);
+  const nodeOfLabel = (label: string): DigraphNode => {
+    const found = an.nodes.find((n) => n.label === label);
+    expect(found, `no parsed node ${label}`).toBeDefined();
+    return found!;
+  };
+  expect(nodeOfLabel("NEXT-LOOP").compound).toBe(true);
+  expect(nodeOfLabel("NEXT-LOOP").subgraph).toBeNull();
+  expect(nodeOfLabel("waiting-approval").subgraph).toBeNull();
+  expect(nodeOfLabel("review-round").subgraph).toBe("L");
+  expect(nodeOfLabel("fix-round").subgraph).toBe("L");
+  const crossOut = an.edges.find(
+    (e) => e.from === nodeOfLabel("fix-round").id && e.to === nodeOfLabel("waiting-approval").id,
+  );
+  expect(
+    crossOut?.subgraph,
+    "an inner-declared cross-boundary edge keeps its declaring block",
+  ).toBe("L");
+  const outer = an.edges.find(
+    (e) => e.from === nodeOfLabel("waiting-approval").id && e.to === nodeOfLabel("review-round").id,
+  );
+  expect(outer?.subgraph).toBeNull();
+  const hubLoop = an.edges.find(
+    (e) => e.from === nodeOfLabel("NEXT-LOOP").id && e.to === nodeOfLabel("NEXT-LOOP").id,
+  );
+  expect(hubLoop?.label).toBe("until next is terminal");
+  expect(hubLoop?.subgraph).toBeNull();
+});
+
+test("an inner subgraph node without a definition is red — the defined neighbour is green", () => {
+  const mermaid = [
+    "flowchart TD",
+    "  A[entry] --> L",
+    "  subgraph L[NEXT-LOOP]",
+    "    R[review-round] -->|fix| L",
+    "  end",
+    "  L -->|until next is terminal| L",
+    "  L -->|no next| Z((BLOCKED))",
+  ];
+  const quad = ["- **Do**: one", "- **Read**: two", "- **Exit**: three", "- **Fail**: four"];
+  const red = analyzeSkill(
+    "probe-red-inner",
+    probeSkill({
+      mermaid,
+      nodes: [
+        { name: "entry", lines: quad },
+        { name: "NEXT-LOOP", lines: quad },
+      ],
+    }),
+  );
+  expect(SkillAnatomyCheck.nodeCompletenessProblem(red)).toEqual([
+    'dangling node without a `### `node`` definition: "review-round" (id=R)',
+  ]);
+  const green = analyzeSkill(
+    "probe-green-inner",
+    probeSkill({
+      mermaid,
+      nodes: [
+        { name: "entry", lines: quad },
+        { name: "NEXT-LOOP", lines: quad },
+        { name: "review-round", lines: quad },
+      ],
+    }),
+  );
+  expect(SkillAnatomyCheck.nodeCompletenessProblem(green)).toEqual([]);
+});
+
+const LOOP_ROW: SkillRosterRow = { role: "orchestrator", family: "loop" };
+
+test("a hub third out-edge is red — the two pinned out-edges are green", () => {
+  const base = [
+    "flowchart TD",
+    "  A[entry] --> L",
+    "  subgraph L[NEXT-LOOP]",
+    "    R[review-round] -->|fix| F[fix-round]",
+    "    F -->|review| R",
+    "  end",
+    "  L -->|until next is terminal| L",
+    "  L -->|no next| Z((BLOCKED))",
+  ];
+  const green = analyzeSkill("probe-green-hub", probeSkill({ mermaid: base }));
+  expect(SkillAnatomyCheck.edgeConditionProblem(green, SKILL_ANATOMY, LOOP_ROW)).toEqual([]);
+  const red = analyzeSkill(
+    "probe-red-hub",
+    probeSkill({
+      mermaid: [...base.slice(0, -1), "  L -->|review| A", base[base.length - 1]!],
+    }),
+  );
+  expect(SkillAnatomyCheck.edgeConditionProblem(red, SKILL_ANATOMY, LOOP_ROW)).toEqual([
+    "the NEXT-LOOP hub carries 3 out-edge(s), expected exactly the 2 pinned",
+  ]);
+});
+
+test("the allowlist governs inner labeled edges only — an inner bogus label is red, outer local labels and backfill? are green", () => {
+  const green = analyzeSkill(
+    "probe-inner-green",
+    probeSkill({
+      mermaid: [
+        "flowchart TD",
+        "  D{doc-tracked?} -->|tracked| A[entry]",
+        "  D -->|untracked| L",
+        "  subgraph L[NEXT-LOOP]",
+        "    R[review-round] -->|backfill?| B[backfill-document]",
+        "    B -->|review| R",
+        "  end",
+        "  L -->|until next is terminal| L",
+        "  L -->|no next| Z((BLOCKED))",
+      ],
+    }),
+  );
+  expect(SkillAnatomyCheck.edgeConditionProblem(green, SKILL_ANATOMY, LOOP_ROW)).toEqual([]);
+  const red = analyzeSkill(
+    "probe-inner-red",
+    probeSkill({
+      mermaid: [
+        "flowchart TD",
+        "  A[entry] --> L",
+        "  subgraph L[NEXT-LOOP]",
+        "    R[review-round] -->|stale| F[fix-round]",
+        "  end",
+        "  L -->|until next is terminal| L",
+        "  L -->|no next| Z((BLOCKED))",
+      ],
+    }),
+  );
+  expect(SkillAnatomyCheck.edgeConditionProblem(red, SKILL_ANATOMY, LOOP_ROW)).toEqual([
+    'the inner subgraph edge label "stale" is outside the engine-lexicon pinned phrases',
+  ]);
+});
+
+test("the allowlist is scoped by endpoints — an inner-to-inner edge declared after `end` is governed, its lexicon-labelled neighbour is green", () => {
+  const base = [
+    "flowchart TD",
+    "  A[entry] --> L",
+    "  subgraph L[NEXT-LOOP]",
+    "    R[review-round] -->|fix| F[fix-round]",
+    "  end",
+    "  R -->|%LABEL%| F",
+    "  L -->|until next is terminal| L",
+    "  L -->|no next| Z((BLOCKED))",
+  ];
+  const red = analyzeSkill(
+    "probe-inner-outside-red",
+    probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "bogus")) }),
+  );
+  expect(SkillAnatomyCheck.edgeConditionProblem(red, SKILL_ANATOMY, LOOP_ROW)).toEqual([
+    'the inner subgraph edge label "bogus" is outside the engine-lexicon pinned phrases',
+  ]);
+  const green = analyzeSkill(
+    "probe-inner-outside-green",
+    probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "review")) }),
+  );
+  expect(SkillAnatomyCheck.edgeConditionProblem(green, SKILL_ANATOMY, LOOP_ROW)).toEqual([]);
+});
+
+test("every skill carrying the Approval gate family has a waiting-approval node in its digraph", () => {
+  const gateTitle = "### Approval gate";
+  const carriers = SKILL_DIRS.filter((name) =>
+    readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8").includes(gateTitle),
+  );
+  expect(carriers.length, "no skill carries the Approval gate family").toBeGreaterThan(0);
+  for (const name of carriers) {
+    const an = analyzeSkill(name, readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8"));
+    expect(
+      an.nodes.some((n) => n.label === "waiting-approval"),
+      `${name} carries the Approval gate family but no waiting-approval node`,
+    ).toBe(true);
   }
 });

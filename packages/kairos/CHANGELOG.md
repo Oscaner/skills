@@ -1,5 +1,11 @@
 # @oscaner-skills/kairos
 
+## 1.32.0
+
+### Minor Changes
+
+- [#704](https://github.com/Oscaner/skills/pull/704) [`7aa6016`](https://github.com/Oscaner/skills/commit/7aa6016eee9c3d4f9615523197be61ed2372d03f) Thanks [@Oscaner](https://github.com/Oscaner)! - Confirm each flow's approval gate once per document version: stop only while this session carries no approval of the document's exact current bytes, fold the base question into a pending gate, merge coverage into grilling, and align the READMEs and tests.
+
 ## 1.31.0
 
 ### Minor Changes

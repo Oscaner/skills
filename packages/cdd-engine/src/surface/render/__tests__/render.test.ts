@@ -31,7 +31,7 @@ import type { ProvisionStep } from "../../../env/provision/init.ts";
 import type { LineRowRefusal } from "../../../run/advance/drift-station.ts";
 import type { UsageReason } from "../../../run/advance/frame.ts";
 import type { NextHop, PipelineEntry } from "../../../run/advance/next.ts";
-import { NEXT_HOP_REASON, SOFT_CAP_SUGGESTION } from "../../../run/advance/next.ts";
+import { NEXT_HOP_REASON } from "../../../run/advance/next.ts";
 import type { WaveVerdict } from "../../../run/advance/wave.ts";
 import type { InFlightRecord } from "../../../run/dispatch/inflight.ts";
 import {
@@ -1234,9 +1234,9 @@ describe("the route face — one assembly point", () => {
     expect(verdict.record).toBeUndefined();
   });
 
-  it("prints nothing on the four faces whose route cell is null — no blank row, no degradation", () => {
-    // `route` is null on a closure, a face-to-face handoff, the soft-cap adjudication and a
-    // failure face: the row ADMITS the request there, so no `route` refusal exists on those
+  it("prints nothing on the three faces whose route cell is null — no blank row, no degradation", () => {
+    // `route` is null on a closure, a face-to-face handoff and a failure face: the row ADMITS
+    // the request there, so no `route` refusal exists on those
     // faces. The seam supplies the refusal that stands beside them (another row refused) and
     // a hop whose HOP axis is null, one per face, carrying the route that face would carry.
     const entry: PipelineEntry = { kind: "ref", ref: "kairos:cdd-plan" };
@@ -1258,14 +1258,6 @@ describe("the route face — one assembly point", () => {
         route: { kind: "handoff", entry },
       },
       {
-        face: "wave",
-        target: { type: "wave", id: "1", plan: rel("docs/kairos/plans/p9.md") },
-        hop: null,
-        to: null,
-        reason: NEXT_HOP_REASON.softCap,
-        route: { kind: "soft-cap", message: SOFT_CAP_SUGGESTION },
-      },
-      {
         face: null,
         target: null,
         hop: null,
@@ -1283,7 +1275,7 @@ describe("the route face — one assembly point", () => {
         next: hop,
       });
       // A guard keyed on the hop's PRESENCE alone would print a row for every cell above:
-      // `nextValue` answers a value on all four.
+      // `nextValue` answers a value on all three.
       expect(route.nextValue(hop)).not.toBeNull();
       const rows = route.refusalDetails(verdict);
       expect(rows).toEqual([`  ${detail}`]);

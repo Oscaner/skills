@@ -515,9 +515,6 @@ export interface LifecycleReads {
    *  the `--dry-run` row cannot disagree about which reference is stale. Empty when the frame
    *  carries no target document (no document, no table). */
   readonly refsOf: (frame: FrameFacts) => string;
-  /** The consecutive-blocker run the round at `frame.round` closes — the soft cap's ONE
-   *  counter, read off the line's completed review rounds. */
-  readonly blockerRun: (frame: FrameFacts) => number;
   /** The line's ONE next hop for this frame — the very object the board's `next:` row
    *  renders (`run/advance/pipeline.ts#Pipeline#hopOf` over the frame's own pipeline cells),
    *  so the capsule and the board state one hop. Absent → the capsule prints no route row
@@ -1500,7 +1497,6 @@ export class Lifecycle {
       phase: frame.phase,
       status: carried.status,
       findings: this.#judgedFindingsOf(frame, carried),
-      consecutiveBlockers: this.#reads.blockerRun(frame),
       readyBatch,
       ...(carried.requesting === undefined ? {} : { requesting: carried.requesting }),
     };

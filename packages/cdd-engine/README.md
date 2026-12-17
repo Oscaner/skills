@@ -62,9 +62,9 @@ A wave carries at most three tasks (`MAX_TASKS_PER_WAVE`), enforced as a hard ga
 
 Every dispatched round (`implement` / `review` / `fix`) pipes the child's stdout and stderr into one append-only log file per round — `.kairos/cdd/<slug>/logs/<stem>.log` — and never echoes that output on the engine's own face. The name is the round's report stem, so a re-dispatch carries its `-a{attempt}` suffix and never overwrites the first attempt's log. `--dry-run` dispatches nothing, so it writes no log. When the round itself is rejected or cut short, its `CDD_BLOCKED` line on stderr names that round's log path: diagnosing one round is one file away instead of an outside `ps` read. A pre-flight refusal (dirty tree · in-flight · doc contract) names no log — no round was ever dispatched.
 
-### Review-cycle soft cap
+### Review convergence
 
-The soft cap is a budget, not a convergence rule: after `REVIEW_CYCLE_CAP` consecutive blocker cycles the engine stops suggesting the next hop and hands that decision to the user (`soft-cap`). Convergence itself is decided by the findings' grades alone — any blocker sends the line back to fix and then to a re-review, warn-only findings are fixed and close without a re-review, and a review with zero findings approves.
+Convergence is decided by the findings' grades alone — any blocker sends the line back to fix and then to a re-review, warn-only findings are fixed and close without a re-review, and a review with zero findings approves.
 
 ## Migration
 

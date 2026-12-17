@@ -137,11 +137,9 @@ export {
   PIPELINE_NEXT,
   type PipelineEntry,
   type PipelineKey,
-  REVIEW_CYCLE_CAP,
   type RoundFacts,
   type Route,
   type RouteHop,
-  SOFT_CAP_SUGGESTION,
   WAVE_GATE_REASON,
   type WaveGateReason,
 } from "./advance/next.ts";

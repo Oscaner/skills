@@ -120,25 +120,6 @@
       ]
     },
     {
-      "id": "softcap",
-      "type": "waiting",
-      "label": "Soft cap",
-      "sublabel": "80 consecutive blocker cycles",
-      "tag": "the user adjudicates",
-      "sources": [
-        {
-          "path": "packages/cdd-engine/src/run/advance/next.ts",
-          "line": 103,
-          "end_line": 106
-        },
-        {
-          "path": "packages/cdd-engine/src/run/advance/next.ts",
-          "line": 98,
-          "end_line": 99
-        }
-      ]
-    },
-    {
       "id": "blocked",
       "type": "failure",
       "label": "BLOCKED / TIMEOUT",
@@ -197,13 +178,6 @@
       "label": "REVIEW_FIX"
     },
     {
-      "id": "fix-softcap",
-      "from": "fix",
-      "to": "softcap",
-      "label": "cap",
-      "variant": "security"
-    },
-    {
       "id": "closure-implement",
       "from": "closure",
       "to": "implement",
@@ -257,8 +231,7 @@
       "items": [
         "The review's findings decide the route: any finding → fix; zero findings → close now",
         "The fix answers every finding with a disposition — it never authors a verdict of its own",
-        "After the fix: a blocker left → re-review; warn only → REVIEW_FIX closure, no re-review",
-        "80 consecutive blocker cycles reaches the soft cap: the run defers to the user instead of looping unseen"
+        "After the fix: a blocker left → re-review; warn only → REVIEW_FIX closure, no re-review"
       ]
     },
     {

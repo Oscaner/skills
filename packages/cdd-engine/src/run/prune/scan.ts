@@ -24,11 +24,14 @@ import { MarkdownTree } from "../../docs/grammar/markdown-tree.ts";
 import { TARGET_TYPE_VALUES, type TargetType } from "../../docs/identity/types.ts";
 import {
   type CharterParsed,
+  ClosedDocument,
   docTypeParsers,
   type FrontMatter,
   frontmatterOf,
+  type IndexedDocument,
 } from "../../docs/index.ts";
 import type { DocumentWorld } from "../../docs/judging/closure.ts";
+import { FileExistenceInvariant } from "../../docs/judging/invariants.ts";
 import { RECORD_ROOT_SEGMENT } from "../../env/paths/doc-roots.ts";
 import type { RepoPath, RepoRoot } from "../../env/paths/root.ts";
 import { HOST_IDS, HOSTS, type HostId, type HostSessionStore } from "../../env/process/host.ts";
@@ -227,7 +230,7 @@ export class PruneScan {
     const byRel = new Map(docs.map((doc) => [String(doc.rel), doc] as const));
     const indexed = this.#world.documents();
     const inbound = this.#inboundSources(docs, indexed);
-    const batches = this.#scanBatches(docs, byRel, inbound, held);
+    const batches = this.#scanBatches(byRel, inbound, held);
     const batchMembers = new Set(batches.flatMap((batch) => batch.members.map(String)));
     const entries: PruneEntry[] = batches.map((batch) => batch.entry);
     entries.push(...this.#scanOrphans(docs, batchMembers, inbound, held));
@@ -246,7 +249,13 @@ export class PruneScan {
     const rels: RepoPath[] = [];
     const seen = new Set<string>();
     for (const directory of directories) {
-      for (const name of directoryNames(path.join(this.#root.absolute, directory))) {
+      let names: readonly string[];
+      try {
+        names = this.#world.list(directory);
+      } catch {
+        names = [];
+      }
+      for (const name of names) {
         if (!name.endsWith(".md")) continue;
         const rel = `${directory}/${name}` as RepoPath;
         if (seen.has(String(rel))) continue;
@@ -340,51 +349,58 @@ export class PruneScan {
     return targets;
   }
 
-  /** Resolve one markdown link target to a document path: repo-root form first, then the
-   *  source document's directory. */
+  /** Resolve one markdown link target to an existing document path through the engine's
+   *  chain-link resolution (repo-root form first, then the source document's directory). */
   #resolveLinkTarget(sourceRel: string, raw: string, known: ReadonlySet<string>): string | null {
-    const target = raw.split("#")[0] ?? "";
+    const target = (raw.split("#")[0] ?? "").trim();
     if (target.length === 0) return null;
-    const fromRoot = path.posix.normalize(target.replace(/^\.\//, ""));
-    if (known.has(fromRoot)) return fromRoot;
-    const fromDoc = path.posix.normalize(path.posix.join(path.posix.dirname(sourceRel), target));
-    return known.has(fromDoc) ? fromDoc : null;
+    const resolved = FileExistenceInvariant.targetPath(sourceRel as RepoPath, target, (rel) =>
+      known.has(String(rel)),
+    );
+    return known.has(String(resolved)) ? String(resolved) : null;
   }
 
-  /** Resolve one chain link to an existing file path (repo-root form, then doc-relative). */
-  #resolveExisting(sourceRel: string, raw: string, known: ReadonlySet<string>): string | null {
-    const target = (raw.split("#")[0] ?? "").replace(/^\.\//, "");
+  /** Resolve one chain link to an existing file path through the engine's chain-link
+   *  resolution and the document world's existence probe. */
+  #resolveExisting(sourceRel: string, raw: string): string | null {
+    const target = (raw.split("#")[0] ?? "").trim();
     if (target.length === 0) return null;
-    const fromRoot = path.posix.normalize(target);
-    if (known.has(fromRoot) || this.#fileExists(fromRoot)) return fromRoot;
-    const fromDoc = path.posix.normalize(path.posix.join(path.posix.dirname(sourceRel), target));
-    if (known.has(fromDoc) || this.#fileExists(fromDoc)) return fromDoc;
-    return null;
+    const resolved = FileExistenceInvariant.targetPath(sourceRel as RepoPath, target, (rel) =>
+      this.#world.exists(rel),
+    );
+    return this.#world.exists(resolved) ? String(resolved) : null;
   }
 
-  /** One file-existence probe on the repo basis (a directory is not a file). */
-  #fileExists(rel: string): boolean {
-    try {
-      return statSync(this.#root.resolve(rel as RepoPath)).isFile();
-    } catch {
-      return false;
+  /** Every document name one phase registration cell writes: markdown link targets plus the
+   *  Done-form backticked names of the one cell grammar (`ClosedDocument.filesOf`). */
+  #cellNames(cell: string): readonly string[] {
+    const names: string[] = [];
+    for (const link of this.#linksIn(cell)) {
+      const target = (link.split("#")[0] ?? "").trim();
+      if (target.length === 0) continue;
+      names.push(path.posix.basename(target));
     }
+    for (const name of ClosedDocument.filesOf(cell)) {
+      const trimmed = name.trim();
+      if (trimmed.length > 0) names.push(trimmed);
+    }
+    return [...new Set(names)];
   }
 
-  /** Resolve a phase-cell link by unique basename over the document index. */
+  /** Resolve every name a phase cell writes by unique basename over the document index. */
   #resolveIndexedByBasename(
     cell: string,
-    indexed: readonly { readonly rel: RepoPath; readonly slug: string; readonly docType: string }[],
-  ): { readonly ok: true; readonly rel: RepoPath; readonly slug: string } | { readonly ok: false } {
-    const targets = this.#linksIn(cell);
-    if (targets.length !== 1) return { ok: false };
-    const target = targets[0]!.split("#")[0] ?? "";
-    if (target.length === 0) return { ok: false };
-    const basename = path.posix.basename(target);
-    const hits = indexed.filter((entry) => path.posix.basename(entry.rel) === basename);
-    if (hits.length !== 1) return { ok: false };
-    const hit = hits[0]!;
-    return { ok: true, rel: hit.rel, slug: hit.slug };
+    indexed: readonly IndexedDocument[],
+  ): { readonly ok: true; readonly hits: readonly IndexedDocument[] } | { readonly ok: false } {
+    const names = this.#cellNames(cell);
+    if (names.length === 0) return { ok: false };
+    const hits: IndexedDocument[] = [];
+    for (const name of names) {
+      const matches = indexed.filter((entry) => path.posix.basename(entry.rel) === name);
+      if (matches.length !== 1) return { ok: false };
+      hits.push(matches[0]!);
+    }
+    return { ok: true, hits };
   }
 
   /** Parse a charter's phase-inventory rows through the engine's charter parser. */
@@ -402,14 +418,12 @@ export class PruneScan {
 
   /** One charter's closed-program-batch entry and member set. */
   #scanBatches(
-    docs: readonly ScanDoc[],
     byRel: ReadonlyMap<string, ScanDoc>,
     inbound: ReadonlyMap<string, ReadonlySet<string>>,
     held: InFlightRecord | null,
   ): readonly BatchResult[] {
     const results: BatchResult[] = [];
     const indexed = this.#world.documents();
-    const allKnown = new Set(docs.map((doc) => String(doc.rel)));
     const complete = this.#world.complete();
     const charters = indexed
       .filter((entry) => entry.docType === "charter")
@@ -436,7 +450,7 @@ export class PruneScan {
               `phase ${phase.id} Design spec does not resolve uniquely`,
             );
           } else {
-            members.push(String(design.rel));
+            for (const hit of design.hits) members.push(String(hit.rel));
           }
           const plan = this.#resolveIndexedByBasename(phase.planCell, indexed);
           if (!plan.ok) {
@@ -445,9 +459,11 @@ export class PruneScan {
               `phase ${phase.id} Implementation plan does not resolve uniquely`,
             );
           } else {
-            members.push(String(plan.rel));
-            planSlugs.push(plan.slug);
-            planRels.push(String(plan.rel));
+            for (const hit of plan.hits) {
+              members.push(String(hit.rel));
+              planSlugs.push(hit.slug);
+              planRels.push(String(hit.rel));
+            }
           }
           const recordLinks = this.#linksIn(phase.recordCell);
           if (recordLinks.length !== 1) {
@@ -457,7 +473,7 @@ export class PruneScan {
             const resolved =
               recordTarget.length === 0
                 ? null
-                : this.#resolveExisting(String(charter.rel), recordTarget, allKnown);
+                : this.#resolveExisting(String(charter.rel), recordTarget);
             if (resolved === null) {
               fail("blocked:phase-unresolved", `phase ${phase.id} Record path does not exist`);
             } else {

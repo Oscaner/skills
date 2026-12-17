@@ -269,6 +269,72 @@ describe("closed-program batches", () => {
     expect(byId(entries, "workspace:demo-p1").basis).toBe("workspace-closed");
   });
 
+  it("resolves Done-form Design spec and Implementation plan cells through the registration grammar", async () => {
+    const repo = makeRepo();
+    writeAt(
+      repo,
+      "docs/kairos/charters/prog.md",
+      [
+        headOf("charter", "prog"),
+        "# Demo program",
+        "",
+        "## Phase inventory",
+        "",
+        "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+        "|---|---|---|---|---|---|---|",
+        "| P1 | Phase | first | ✔ Done（`demo-p1-design.md` · 2026-01-15） | ✔ Done（`demo-p1.md` · 2026-01-15） | [record](docs/kairos/records/r1.md) | — |",
+        "",
+      ].join("\n"),
+    );
+    writePhaseSpec(repo, "demo-p1", "prog");
+    writePlan(repo, "demo-p1");
+    writeRecord(repo, "r1.md");
+    writeWorkspace(repo, "demo-p1", closedProgress());
+
+    const entries = await entriesOf(repo, "docs");
+    const batch = byId(entries, "batch:prog");
+    expect(batch.status).toBe("candidate");
+    expect(batch.basis).toContain("docs/kairos/charters/prog.md");
+    expect(batch.basis).toContain("docs/kairos/specs/demo-p1-design.md");
+    expect(batch.basis).toContain("docs/kairos/plans/demo-p1.md");
+    expect(batch.basis).toContain("docs/kairos/records/r1.md");
+    expect(entries.some((entry) => entry.blocked === "blocked:external-referrer")).toBe(false);
+    expect(byId(entries, "workspace:demo-p1").status).toBe("candidate");
+  });
+
+  it("resolves every name of a one-to-many Done cell", async () => {
+    const repo = makeRepo();
+    writeAt(
+      repo,
+      "docs/kairos/charters/prog.md",
+      [
+        headOf("charter", "prog"),
+        "# Demo program",
+        "",
+        "## Phase inventory",
+        "",
+        "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+        "|---|---|---|---|---|---|---|",
+        "| P1 | Phase | first | ✔ Done（`demo-p1-design.md` · `demo-p1-extra.md` · 2026-01-15） | ✔ Done（`demo-p1.md` · 2026-01-15） | [record](docs/kairos/records/r1.md) | — |",
+        "",
+      ].join("\n"),
+    );
+    writePhaseSpec(repo, "demo-p1", "prog");
+    writeAt(
+      repo,
+      "docs/kairos/specs/demo-p1-extra.md",
+      [headOf("phase-spec", "demo-p1-extra", ["program: prog"]), "# Extra phase", ""].join("\n"),
+    );
+    writePlan(repo, "demo-p1");
+    writeRecord(repo, "r1.md");
+    writeWorkspace(repo, "demo-p1", closedProgress());
+
+    const batch = byId(await entriesOf(repo, "docs"), "batch:prog");
+    expect(batch.status).toBe("candidate");
+    expect(batch.basis).toContain("docs/kairos/specs/demo-p1-design.md");
+    expect(batch.basis).toContain("docs/kairos/specs/demo-p1-extra.md");
+  });
+
   it("treats a missing phase workspace directory as a satisfied premise", async () => {
     const repo = makeRepo();
     writeCharter(repo, "prog", [

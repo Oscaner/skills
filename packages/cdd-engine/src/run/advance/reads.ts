@@ -878,14 +878,15 @@ export class AdvanceReads implements LifecycleReads {
   }
 
   /** Whether the drifted line asks for a reopen — the takeover's second leg. Drift alone is
-   *  not enough: the line must also sit at the pending fix the reopen resolves. */
+   *  not enough: the line's LEDGER route must also sit at the pending fix the reopen resolves,
+   *  read without the document so the drift-overridden `review` phase never masks it. */
   reopenRequested(frame: FrameFacts): boolean {
     const drifted =
       frame.type === "wave"
         ? this.#o.lines.briefDriftedAt(frame.key)
         : this.#o.lines.reopenedAt(frame.key, frame.type, frame.doc);
     if (!drifted) return false;
-    return this.#o.lines.phaseOf(frame.key, frame.type) === "fix";
+    return this.#o.lines.pendingFixAt(frame.key, frame.type);
   }
 
   /** The requesting review's carrier, as a fix round reads it — its findings and the two

@@ -150,12 +150,14 @@ export class Pipeline {
 
   /** The route a hop reports, AFTER the drift reopen — a document that moved past the digest
    *  its review bound makes an EXIT-side route (a closure, a face-to-face handoff, no route at
-   *  all) describe bytes nobody judged, so the hop becomes the review the movement owes. A
-   *  still-open hop (review / fix) keeps its own route: a pending fix outranks drift. The
-   *  scope predicate is the ONE `onExitSide`, so this hop and
-   *  every other drift-reopen reader agree on where the override stops. */
+   *  all) AND a pending `fix` hop describe bytes nobody judged, so the hop becomes the review
+   *  the movement owes. The scope predicate is the ONE `onExitSide` plus the pending-fix hop,
+   *  so this hop and every other drift-reopen reader agree on where the override stops; a hop
+   *  already at `review` is left to that hop. */
   static #reopenedRoute(route: Route | null, docDrift: boolean): Route | null {
-    return docDrift && NextRoutes.onExitSide(route) ? { kind: "review" } : route;
+    return docDrift && (NextRoutes.onExitSide(route) || route?.kind === "fix")
+      ? { kind: "review" }
+      : route;
   }
 
   /** Whether the wave face still HOLDS a request below it — the face was ENTERED and its
@@ -213,7 +215,7 @@ export class Pipeline {
   branchLineOpen(planPath: string | null): boolean | undefined {
     if (planPath === null) return undefined;
     if (this.#lines.reopenedAt("branch", "branch", planPath)) return true;
-    return this.#lines.routeOf("branch", "branch") !== null;
+    return this.#lines.routeOf("branch", "branch", planPath) !== null;
   }
 
   /** One face's observed facts — the pivot onto the per-face readings below. */
@@ -230,7 +232,7 @@ export class Pipeline {
     const type = input.specType ?? "phase-spec";
     return {
       closed: this.#lines.stateOf(type, type, input.specPath) === "closed",
-      active: input.specPath === null ? null : this.#lines.routeOf(type, type),
+      active: input.specPath === null ? null : this.#lines.routeOf(type, type, input.specPath),
       target: input.specPath === null ? null : { type, id: input.specPath },
     };
   }
@@ -241,7 +243,7 @@ export class Pipeline {
     const planPath = input.planPath;
     return {
       closed: this.#lines.stateOf("plan", "plan", planPath) === "closed",
-      active: planPath === null ? null : this.#lines.routeOf("plan", "plan"),
+      active: planPath === null ? null : this.#lines.routeOf("plan", "plan", planPath),
       target: planPath === null ? null : { type: "plan", id: planPath, plan: planPath },
     };
   }
@@ -273,7 +275,7 @@ export class Pipeline {
     const planPath = input.planPath;
     return {
       closed: this.#lines.stateOf("branch", "branch", planPath) === "closed",
-      active: this.#lines.routeOf("branch", "branch"),
+      active: this.#lines.routeOf("branch", "branch", planPath),
       target: { type: "branch", id: "branch", ...(planPath === null ? {} : { plan: planPath }) },
     };
   }

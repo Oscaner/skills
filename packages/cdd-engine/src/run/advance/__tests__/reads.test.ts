@@ -852,6 +852,52 @@ describe("the takeover's two reads — liveness authorizes, identity counts", ()
   });
 });
 
+/** The takeover's reopen leg reads the LEDGER's pending-fix route, never the drift-overridden
+ *  phase: a drifted pending fix authorizes the reopen while a drifted exit-side line asks for
+ *  none. Both arms drive the production `AdvanceReads#reopenRequested` over a real ledger and
+ *  real document bytes — a stub of the read would pin neither cell. */
+describe("the reopen's pending-fix read", () => {
+  it("authorizes a drifted pending fix, and not a drifted exit-side line", () => {
+    const wired = wire(NO_BAND_PROMPTS);
+    const exitSide = { ...wired.frame, type: "plan" as const, key: "plan", doc: PLAN_REL };
+    const pendingFix = {
+      ...wired.frame,
+      type: "phase-spec" as const,
+      key: "phase-spec",
+      doc: SPEC_REL,
+    };
+    // The fixture's two review rounds both bound the bytes they reviewed; neither line moved
+    // yet, so no reopen asks at all.
+    expect(wired.reads.reopenRequested(exitSide)).toBe(false);
+    expect(wired.reads.reopenRequested(pendingFix)).toBe(false);
+    // The phase-spec review now carries a finding, so its ledger route is the pending fix hop
+    // that drift reopens onto `review` — not yet drifted, so the route is still `fix`.
+    wired.workspace.writeJson("phase-spec-review-1.json", {
+      findings: [{ severity: "warn", summary: "a warn" }],
+    });
+    expect(wired.lines.routeOf(pendingFix.key, pendingFix.type, pendingFix.doc)?.kind).toBe("fix");
+    expect(wired.reads.reopenRequested(pendingFix)).toBe(false);
+    // Drift on the pending fix: the route flips to `review`, and the takeover leg still reads
+    // the ledger-only pending fix beneath it and authorizes the reopen.
+    const specText = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
+    writeFileSync(path.join(wired.repo, SPEC_REL), `${specText}\nbackfill in round\n`, "utf8");
+    expect(wired.lines.routeOf(pendingFix.key, pendingFix.type, pendingFix.doc)).toEqual({
+      kind: "review",
+    });
+    expect(wired.lines.phaseOf(pendingFix.key, pendingFix.type, pendingFix.doc)).toBe("review");
+    expect(wired.reads.reopenRequested(pendingFix)).toBe(true);
+    // Drift on the exit-side plan line: the line reopens at `review`, but no pending fix sits
+    // under the drift, so the takeover leg answers false.
+    const planText = readFileSync(path.join(wired.repo, PLAN_REL), "utf8");
+    writeFileSync(path.join(wired.repo, PLAN_REL), `${planText}\nbackfill after closure\n`, "utf8");
+    expect(wired.lines.reopenedAt(exitSide.key, exitSide.type, exitSide.doc)).toBe(true);
+    // The exit-side line holds no active ledger hop; the hop's drift reopen is a pipeline
+    // reading, and the takeover leg asks only for a pending fix beneath the drift.
+    expect(wired.lines.routeOf(exitSide.key, exitSide.type, exitSide.doc)).toBeNull();
+    expect(wired.reads.reopenRequested(exitSide)).toBe(false);
+  }, 120_000);
+});
+
 describe("the skill-ref station's sentence", () => {
   /** The template, read from its own home — every expectation below is derived from this value,
    *  so no arm types a second copy of the sentence. */

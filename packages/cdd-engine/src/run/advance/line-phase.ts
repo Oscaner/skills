@@ -5,10 +5,13 @@
 // INVARIANT — a line's closure, its active hop and its phase are all read off the LEDGER's
 // own rounds (one walk, one answer), and this file carries no wording: a refusal sentence
 // belongs to the render face, so nothing here spells one. The drift-aware reopen is the ONE
-// judgment both the pipeline frontier and the dispatch gate read, and drift never outranks a
-// pending fix — a live hop keeps its round, so no face names a round another face refuses.
-// A wave line's drift compares the recorded digest against TODAY's task-only projection, the
-// same bytes the binding hashed, so the landed brief's round-context section never reopens it.
+// judgment both the pipeline frontier and the dispatch gate read, and drift OUTRANKS a
+// pending fix: a document line whose reviewed body moved returns its `review` hop rather than
+// the pending `fix` hop, so the `next:` face (and the preflight `route` gate that follows it)
+// name the review the movement owes — a live hop keeps its round, so no face names a round
+// another face refuses. A wave line's drift compares the recorded digest against TODAY's
+// task-only projection, the same bytes the binding hashed, so the landed brief's
+// round-context section never reopens it.
 //
 // A round's FACTS (its findings and its work status) arrive through an injected carrier
 // read: reading a carrier is the dispatch segment's checked read, and a second read here
@@ -155,8 +158,19 @@ export class LinePhase {
   /** The line's active hop: a line with no review-lead round yet answers the review hop; a
    *  review whose cycle no completed fix matches answers the one-way fix hop; a
    *  blocker-carrying fix answers the re-review hop; a clean round answers null (the line
-   *  holds no open hop). */
-  routeOf(key: string, type: TargetType): Route | null {
+   *  holds no open hop). A DOCUMENT line whose body drifted past the digest its review bound
+   *  overrides a pending fix hop to `review` — the `next:` face and the preflight `route`
+   *  gate both read this hop, so the review the movement owes is the one dispatchable round. */
+  routeOf(key: string, type: TargetType, doc: string | null): Route | null {
+    const route = this.#ledgerRouteOf(key, type);
+    if (route?.kind !== "fix") return route;
+    if (doc === null || this.driftPairOf(key, doc) === null) return route;
+    return { kind: "review" };
+  }
+
+  /** The ledger-only active hop — the route the rounds alone declare, before the drift
+   *  override `routeOf` applies to a pending fix. */
+  #ledgerRouteOf(key: string, type: TargetType): Route | null {
     const records = this.#facts.rounds(key);
     const reviewLead = TargetFaces.reviewLeadOf(type);
     const lead = LinePhase.#latestCompleted(records, reviewLead);
@@ -173,8 +187,8 @@ export class LinePhase {
 
   /** The line's open phase — the ONE mapping from its active hop (the review hop reads the
    *  face's own review-lead mode word, the fix hop `fix`, a closed line null). */
-  phaseOf(key: string, type: TargetType): RoundPhase | null {
-    const route = this.routeOf(key, type);
+  phaseOf(key: string, type: TargetType, doc: string | null): RoundPhase | null {
+    const route = this.routeOf(key, type, doc);
     if (route === null) return null;
     if (route.kind === "review") return TargetFaces.phaseOfHop(type, "review");
     if (route.kind === "fix") return "fix";
@@ -195,13 +209,24 @@ export class LinePhase {
   }
 
   /** Whether the document's movement reopens the line onto its review lead — the ONE
-   *  drift-reopen judgment. Drift never outranks a pending fix: only an EXIT-side route can
-   *  be replaced, because only it predates the movement of the bytes the line reviewed. The
-   *  recorded digest is the doc line's own `doc_hash` cell, which `docDriftOf` answers
-   *  `null` for when nothing was recorded — absence needs no second guard here. */
+   *  drift-reopen judgment. Drift OUTRANKS a pending fix: both an EXIT-side route and a
+   *  pending `fix` hop are replaced by the review the movement owes (the `next:` face and the
+   *  preflight `route` gate read the same answer), while a route already on its review hop is
+   *  left to that hop. The recorded digest is the doc line's own `doc_hash` cell, which
+   *  `docDriftOf` answers `null` for when nothing was recorded — absence needs no second
+   *  guard here; an unreadable document or an unmoved body is the same `null`. */
   reopenedAt(key: string, type: TargetType, doc: string | null): boolean {
     if (this.driftPairOf(key, doc) === null) return false;
-    return NextRoutes.onExitSide(this.routeOf(key, type));
+    const route = this.#ledgerRouteOf(key, type);
+    return route?.kind === "fix" || NextRoutes.onExitSide(route);
+  }
+
+  /** Whether the line's ROUNDS alone sit at the pending `fix` hop — the ledger route before
+   *  the drift override `routeOf` applies. It takes no document on purpose: the drift fact is
+   *  `reopenedAt`'s, and the takeover's second leg asks only whether a pending fix sits
+   *  beneath the drift for the reopen to resolve. */
+  pendingFixAt(key: string, type: TargetType): boolean {
+    return this.#ledgerRouteOf(key, type)?.kind === "fix";
   }
 
   /** The two digest ends of one document line's movement — the digest its review bound and

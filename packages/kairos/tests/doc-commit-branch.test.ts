@@ -13,18 +13,22 @@ const SKILLS_ROOT = path.resolve(HERE, "../skills");
 
 const SKILLS = ["cdd-spec-writer", "cdd-plan", "cdd-close", "cdd-design", "cdd-dev"] as const;
 
+// The two arms converge on the approval stop: the tracked arm commits before it and the
+// untracked arm lands the document on disk as the fact before the same stop. The loop now
+// lives inside the `NEXT-LOOP` subgraph, so this parser reads the compound node and its
+// inner nodes from the same mermaid block.
 const TWO_ARM_FLOWS = [
   {
     skill: "cdd-spec-writer",
     commitNode: "commit-spec",
-    commitTarget: "NEXT-LOOP",
-    untrackedTarget: "NEXT-LOOP",
+    commitTarget: "waiting-approval",
+    untrackedTarget: "waiting-approval",
   },
   {
     skill: "cdd-plan",
     commitNode: "commit-plan",
-    commitTarget: "NEXT-LOOP",
-    untrackedTarget: "NEXT-LOOP",
+    commitTarget: "waiting-approval",
+    untrackedTarget: "waiting-approval",
   },
   {
     skill: "cdd-close",

@@ -26,7 +26,7 @@ The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-d
 | `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the self-check obligation ids |
 | `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
 
-Every orchestrator presents its artifact and stops for your explicit approval before its first dispatch. The approval is yours alone, and what it authorizes is one round — the one `cdd board` prints on its `next:` line. A self-check that passed authorizes nothing: it is the orchestrator's own read of the document, never the approval a dispatch waits on.
+Every orchestrator submits its document to you and stops for your explicit approval before the first round is dispatched; when this session already carries your approval of the document's exact current bytes, the gate does not stop again and continues straight to the round the engine's `next:` line names. The approval is yours alone, and what you approve is the document's content version — it authorizes the one round `cdd board` prints on its `next:` line. A self-check that passed authorizes nothing: it is the orchestrator's own read of the document, never the approval a dispatch waits on.
 
 ## Installation
 

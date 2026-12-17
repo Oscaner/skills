@@ -651,6 +651,8 @@ describe("the host row's tool-deny data", () => {
     const piRow = HOSTS.pi as HostRow;
     // The missing-fields row: the claude row declares no argv deny data at all.
     expect(invokeArgsOf(HOSTS.claude)).toEqual(invokePrefixOf("claude"));
+    // The missing-flag neighbor: a list without a flag spelling still appends zero tokens.
+    expect(invokeArgsOf({ ...piRow, disableFlag: undefined })).toEqual(invokePrefixOf("pi"));
     // The empty-list neighbor: a flag with no names still appends zero tokens.
     expect(invokeArgsOf({ ...piRow, disabledTools: [] })).toEqual(invokePrefixOf("pi"));
     // The join semantics: multiple names collapse into ONE comma-separated value token.
@@ -659,6 +661,32 @@ describe("the host row's tool-deny data", () => {
       "--exclude-tools",
       "bg_*,other",
     ]);
+  });
+
+  it("keeps the prompt as the last positional and places any deny flag before it", () => {
+    for (const host of HOST_IDS) {
+      const frame = frameFor(inputsOf({ host }));
+      const band = promptOf(valuesOf());
+      const positional = positionalOf(frame);
+      // The prompt is the last argv entry and appears in exactly that one argument.
+      expect(frame.args.at(-1), host).toBe(positional);
+      expect(positional.endsWith(band), host).toBe(true);
+      expect(
+        frame.args.filter((arg) => arg.includes(band)),
+        host,
+      ).toEqual([positional]);
+      // A host carrying argv deny data places its flag and single value token before the
+      // prompt, never after it and never swallowing the prompt into the value token.
+      const row = HOSTS[host] as HostRow;
+      const disabled = row.disabledTools ?? [];
+      if (row.disableFlag !== undefined && disabled.length > 0) {
+        const flagIndex = frame.args.indexOf(row.disableFlag.flag);
+        expect(flagIndex, host).toBeGreaterThanOrEqual(0);
+        expect(flagIndex, host).toBeLessThan(frame.args.length - 1);
+        expect(frame.args[flagIndex + 1], host).toBe(disabled.join(row.disableFlag.separator));
+        expect(flagIndex + 2, host).toBe(frame.args.length - 1);
+      }
+    }
   });
 });
 

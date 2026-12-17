@@ -3444,15 +3444,17 @@ describe("the preview", () => {
     );
   });
 
-  it("derives the child row from the same host row and invoke assembly", () => {
+  it("updates pi's child row with the deny flag and leaves claude's argv zero-appended", () => {
     // pi's declared flag and comma-joined value token appear exactly where the frame puts
-    // them; claude's env-variable branch leaves the argv prefix unchanged.
+    // them; claude's env-variable branch appends zero argv tokens.
     const childRowOf = (host: string): string | undefined =>
       preview.passBlock(wavePass({ host })).find((row) => row.trimStart().startsWith("child:"));
     expect(childRowOf("pi")).toBe("  child:       pi -p --mode text --exclude-tools bg_*");
-    expect(childRowOf("claude")).toBe(
+    const claudeRow = childRowOf("claude");
+    expect(claudeRow).toBe(
       "  child:       claude -p --output-format text --dangerously-skip-permissions --exclude-dynamic-system-prompt-sections",
     );
+    expect(claudeRow).not.toContain("--exclude-tools");
     expect(childRowOf("")).toBe("  child:       ");
   });
 

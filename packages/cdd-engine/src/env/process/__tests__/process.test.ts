@@ -180,14 +180,17 @@ describe("the host contract", () => {
   it("pins the tool-deny rows and the dispatch env entries that carry them", () => {
     const rowOf = (host: HostId): HostRow => HOSTS[host];
     const pi = rowOf("pi");
+    expect(Array.isArray(pi.disabledTools)).toBe(true);
     expect(pi.disabledTools).toEqual(["bg_*"]);
     expect(pi.disableFlag).toEqual({ flag: "--exclude-tools", separator: "," });
-    expect(pi.env.PI_CACHE_RETENTION).toBe("short");
+    expect(pi.env).toEqual({ PI_CACHE_RETENTION: "short" });
     const claude = rowOf("claude");
-    expect(claude.disabledTools ?? []).toEqual([]);
+    expect(claude.disabledTools).toBeUndefined();
     expect(claude.disableFlag).toBeUndefined();
-    expect(claude.env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS).toBe("1");
-    expect(claude.env.FORCE_PROMPT_CACHING_5M).toBe("1");
+    expect(claude.env).toEqual({
+      FORCE_PROMPT_CACHING_5M: "1",
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+    });
   });
 
   it("keeps the host-marker environment keys in ONE place", () => {

@@ -35,11 +35,13 @@ const STATEMENTS = {
 const REVIEW_FIX_WORD = "REVIEW_FIX";
 
 /** The retired soft-cap vocabulary — no diagram source and no site A4 names may carry a word
- *  from this list, so a reintroduced node, symbol or sentence turns the arm red. */
+ *  from this list, matched case-insensitively so a label or node id cannot slip through by
+ *  casing. The unhyphenated `softcap` stem catches the removed node and `fix-softcap` edge. */
 const RETIRED_VOCABULARY = [
   "soft cap",
   "软上限",
   "soft-cap",
+  "softcap",
   "softCap",
   "REVIEW_CYCLE_CAP",
   "SOFT_CAP_SUGGESTION",
@@ -148,15 +150,16 @@ describe("the graded convergence loop — the diagrams and the runtime agree (th
     const hits: string[] = [];
     for (const source of SOURCES) {
       for (const text of source.strings) {
+        const lowered = text.toLowerCase();
         for (const word of RETIRED_VOCABULARY) {
-          if (text.includes(word)) hits.push(`${source.name}: ${word}`);
+          if (lowered.includes(word.toLowerCase())) hits.push(`${source.name}: ${word}`);
         }
       }
     }
     for (const rel of RETIRED_SITES) {
-      const text = readFileSync(path.join(ROOT, rel), "utf8");
+      const lowered = readFileSync(path.join(ROOT, rel), "utf8").toLowerCase();
       for (const word of RETIRED_VOCABULARY) {
-        if (text.includes(word)) hits.push(`${rel}: ${word}`);
+        if (lowered.includes(word.toLowerCase())) hits.push(`${rel}: ${word}`);
       }
     }
     expect(hits).toEqual([]);

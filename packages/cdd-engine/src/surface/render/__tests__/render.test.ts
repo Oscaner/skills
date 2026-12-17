@@ -3439,9 +3439,21 @@ describe("the preview", () => {
         "  reads:       .kairos/cdd/p9/tasks-1-brief.md (would re-render from the current plan)",
         "  would write: .kairos/cdd/p9/tasks-1-implement-1.json · .kairos/cdd/p9/tasks-1-implement-1-report.md · .kairos/cdd/p9/tasks-1-implement-1-test-evidence.json",
         '  would record: progress.waves["1"].rounds += { op: implement, cycle: 1, attempt: 1 }',
-        "  child:       pi -p --mode text",
+        "  child:       pi -p --mode text --exclude-tools bg_*",
       ].join("\n"),
     );
+  });
+
+  it("derives the child row from the same host row and invoke assembly", () => {
+    // pi's declared flag and comma-joined value token appear exactly where the frame puts
+    // them; claude's env-variable branch leaves the argv prefix unchanged.
+    const childRowOf = (host: string): string | undefined =>
+      preview.passBlock(wavePass({ host })).find((row) => row.trimStart().startsWith("child:"));
+    expect(childRowOf("pi")).toBe("  child:       pi -p --mode text --exclude-tools bg_*");
+    expect(childRowOf("claude")).toBe(
+      "  child:       claude -p --output-format text --dangerously-skip-permissions --exclude-dynamic-system-prompt-sections",
+    );
+    expect(childRowOf("")).toBe("  child:       ");
   });
 
   it("prints a document round's two write slots and its own ledger row key", () => {

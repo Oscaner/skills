@@ -10,7 +10,8 @@
 //     the same counter reaches one when a frame does exist;
 //   · the data plane — the prompt form, the command, the invoke prefix and the child env all
 //     come from the harness rows; switching the host switches the columns, so no literal row
-//     can satisfy both;
+//     can satisfy both; the tool-deny data rides the same rows, with pi's flag inserted before
+//     the prompt positional and claude's background disable carried in the child env;
 //   · the input cells — each one's provenance is its own arm: swapping the host moves the
 //     command and the env while the spawn directory and the log stand still, swapping a value
 //     moves the prompt's bytes while the command stands still, the directory is the path
@@ -48,6 +49,7 @@ import {
   HOST_IDS,
   HOSTS,
   type HostId,
+  type HostRow,
   REFS,
 } from "../../../env/process/host.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
@@ -66,6 +68,7 @@ import {
   childPromptOf,
   type DispatchAssembly,
   type DispatchValuesRecord,
+  invokeArgsOf,
 } from "../frame-assembly.ts";
 
 /** This test's own directory — the text scan reads the module beside it. */
@@ -243,9 +246,30 @@ const positionalForBand = (band: BandRef): string => {
   return positionalOf(frameFor(inputsOf({ frame, values: valuesOf({ ROLE: band.key }) })));
 };
 
-/** The invoke prefix of one host row — the non-empty segments of the declared column. */
-const prefixOf = (host: HostId): readonly string[] =>
+/** The declared invoke tokens of one host row. */
+const invokePrefixOf = (host: HostId): readonly string[] =>
   HOSTS[host].invoke.split(" ").filter((part) => part.length > 0);
+
+/** The tool-deny tokens a declared row appends after its invoke tokens, derived from the row
+ *  itself — none when it declares no flag data or an empty list. */
+const denyTokensOf = (host: HostId): readonly string[] => {
+  const row = HOSTS[host] as HostRow;
+  const disabled = row.disabledTools ?? [];
+  if (row.disableFlag === undefined || disabled.length === 0) return [];
+  return [row.disableFlag.flag, disabled.join(row.disableFlag.separator)];
+};
+
+/** The whole argv prefix before the prompt positional. */
+const prefixOf = (host: HostId): readonly string[] => [
+  ...invokePrefixOf(host),
+  ...denyTokensOf(host),
+];
+
+/** Whether one declared tool name or `*` pattern matches a child tool name. */
+const matchesPattern = (pattern: string, name: string): boolean => {
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  return new RegExp(`^${escaped}$`).test(name);
+};
 
 /** The assemble-then-narrow helper: the frame an arm expects, with the refusal kept loud. */
 const frameFor = (inputs: DispatchAssembly): DispatchFrame => {
@@ -571,6 +595,73 @@ describe("the round-context zone", () => {
   });
 });
 
+describe("the host row's tool-deny data", () => {
+  it("inserts pi's flag and comma-joined single token before the prompt positional", () => {
+    const frame = frameFor(inputsOf({ host: "pi" }));
+    const positional = positionalOf(frame);
+    // The exact token order and separator: the flag plus one value token, after the invoke
+    // prefix and before the prompt positional.
+    expect(frame.args).toEqual(["-p", "--mode", "text", "--exclude-tools", "bg_*", positional]);
+    expect(frame.args.slice(0, invokePrefixOf("pi").length)).toEqual(invokePrefixOf("pi"));
+    expect(positionalOf(frame)).toBe(positional);
+    const valueToken = frame.args[4] ?? "";
+    expect(valueToken).toBe("bg_*");
+    expect(valueToken.includes(" ")).toBe(false);
+    // The declared pattern covers the whole observed background-run family (including
+    // `bg_delegate`) and leaves the child's `bash` / `read` tools enabled.
+    const row = HOSTS.pi as HostRow;
+    const patterns = row.disabledTools ?? [];
+    for (const name of [
+      "bg_run",
+      "bg_run_pi_attested",
+      "bg_status",
+      "bg_logs",
+      "bg_kill",
+      "bg_delegate",
+      "bg_result",
+    ]) {
+      expect(
+        patterns.some((pattern) => matchesPattern(pattern, name)),
+        name,
+      ).toBe(true);
+    }
+    for (const name of ["bash", "read"]) {
+      expect(
+        patterns.some((pattern) => matchesPattern(pattern, name)),
+        name,
+      ).toBe(false);
+    }
+  });
+
+  it("carries claude's background disable in the child env and appends nothing to argv", () => {
+    const frame = frameFor(inputsOf({ host: "claude" }));
+    const positional = positionalOf(frame);
+    // The environment-variable branch: argv stays exactly the invoke prefix plus the prompt
+    // positional, while the background-disable variable rides the child env.
+    expect(frame.args).toEqual([...invokePrefixOf("claude"), positional]);
+    expect(frame.args.length).toBe(invokePrefixOf("claude").length + 1);
+    expect(frame.env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS).toBe("1");
+    expect(frame.env.FORCE_PROMPT_CACHING_5M).toBe("1");
+    const row = HOSTS.claude as HostRow;
+    expect(row.disabledTools ?? []).toEqual([]);
+    expect(row.disableFlag).toBeUndefined();
+  });
+
+  it("appends nothing when the deny data is absent or the list is empty", () => {
+    const piRow = HOSTS.pi as HostRow;
+    // The missing-fields row: the claude row declares no argv deny data at all.
+    expect(invokeArgsOf(HOSTS.claude)).toEqual(invokePrefixOf("claude"));
+    // The empty-list neighbor: a flag with no names still appends zero tokens.
+    expect(invokeArgsOf({ ...piRow, disabledTools: [] })).toEqual(invokePrefixOf("pi"));
+    // The join semantics: multiple names collapse into ONE comma-separated value token.
+    expect(invokeArgsOf({ ...piRow, disabledTools: ["bg_*", "other"] })).toEqual([
+      ...invokePrefixOf("pi"),
+      "--exclude-tools",
+      "bg_*,other",
+    ]);
+  });
+});
+
 describe("the harness row's columns", () => {
   it("reads the command, the invoke prefix and the child env off the host's own row", () => {
     for (const host of HOST_IDS) {
@@ -770,8 +861,14 @@ describe("the single source", () => {
       "--mode text",
       "FORCE_PROMPT_CACHING",
       "PI_CACHE_RETENTION",
+      "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS",
+      "--exclude-tools",
+      "disallowedTools",
+      "bg_",
     ];
     expect(spells.filter((spell) => text.includes(spell))).toEqual([]);
+    // Zero tool-name literals of any kind: no child tool is spelled here.
+    expect(/"bash"|"read"/.test(text)).toBe(false);
     // And the two foreign segments stay out of its imports: the render face arrives injected,
     // the frame arrives structurally, so nothing here names a frontier or a byte module.
     expect(text).not.toContain('"../advance/');

@@ -32,10 +32,11 @@
 //
 // Module-level exports are the types and the class — zero bare functions.
 
-import { HOSTS } from "../../env/process/host.ts";
+import { HOSTS, type HostRow, isHostId } from "../../env/process/host.ts";
 import type { FrameFacts } from "../../run/advance/frame.ts";
 import type { RouteTarget } from "../../run/advance/target-faces.ts";
 import type { RoundPhase } from "../../run/dispatch/child.ts";
+import { invokeArgsOf } from "../../run/dispatch/frame-assembly.ts";
 import type { InFlightState } from "../../run/dispatch/inflight.ts";
 import type { CheckedRow } from "../../run/gate/preflight.ts";
 import type { RoundWrite } from "../../run/ledger/ledger.ts";
@@ -227,12 +228,12 @@ export class Preview {
     return null;
   }
 
-  /** The child invocation the real run would spawn — `<host> <invoke>`. A host-less tree
-   *  never reaches a forecast (the gate refuses that dispatch first), so the row reads the
-   *  host table directly. */
+  /** The child invocation the real run would spawn — `<host> <argv prefix>` from the same
+   *  host row and invoke assembly the dispatch frame uses. A host-less tree never reaches a
+   *  forecast (the gate refuses that dispatch first), so the row reads the host table directly. */
   #childOf(host: string): string {
-    if (host === "") return "";
-    const row = HOSTS[host as keyof typeof HOSTS];
-    return row === undefined ? "" : `${host} ${row.invoke}`;
+    if (!isHostId(host)) return "";
+    const row: HostRow = HOSTS[host];
+    return `${host} ${invokeArgsOf(row).join(" ")}`;
   }
 }

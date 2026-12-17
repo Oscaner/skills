@@ -32,7 +32,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Env } from "../../index.ts";
 import { type ChildRun, Terminator } from "../child-runner.ts";
 import { Clock } from "../clock.ts";
-import { DISPATCH, detectHost, HOST_IDS, HOSTS, REF_KEYS, REFS } from "../host.ts";
+import {
+  DISPATCH,
+  detectHost,
+  HOST_IDS,
+  HOSTS,
+  type HostId,
+  type HostRow,
+  REF_KEYS,
+  REFS,
+} from "../host.ts";
 import { Lock, type LockHolder } from "../lock.ts";
 import { ProcessFacts, type ProcRow } from "../proc.ts";
 
@@ -168,6 +177,19 @@ describe("the lock", () => {
 });
 
 describe("the host contract", () => {
+  it("pins the tool-deny rows and the dispatch env entries that carry them", () => {
+    const rowOf = (host: HostId): HostRow => HOSTS[host];
+    const pi = rowOf("pi");
+    expect(pi.disabledTools).toEqual(["bg_*"]);
+    expect(pi.disableFlag).toEqual({ flag: "--exclude-tools", separator: "," });
+    expect(pi.env.PI_CACHE_RETENTION).toBe("short");
+    const claude = rowOf("claude");
+    expect(claude.disabledTools ?? []).toEqual([]);
+    expect(claude.disableFlag).toBeUndefined();
+    expect(claude.env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS).toBe("1");
+    expect(claude.env.FORCE_PROMPT_CACHING_5M).toBe("1");
+  });
+
   it("keeps the host-marker environment keys in ONE place", () => {
     const scan = new Scan();
     expect(scan.filesUsing(["CLAUDE_CODE_SESSION_ID", "AI_AGENT"])).toEqual([

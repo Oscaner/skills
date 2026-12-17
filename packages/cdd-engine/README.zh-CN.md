@@ -67,10 +67,10 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 三个派发动词（`implement` / `review` / `fix`）一律把子进程的 stdout 与 stderr 落进该轮自己的 append 日志文件——`.kairos/cdd/<slug>/logs/<stem>.log`——且从不回显到引擎自身的输出面。文件名取该轮的 report stem，故重派带 `-a{attempt}` 后缀，绝不覆盖首次 attempt 的日志。`--dry-run` 不派发，故不落日志。一轮自身被拒或被杀时，stderr 上那条 `CDD_BLOCKED` 行点名该轮的日志路径：诊断一轮只需打开一个文件，而不必从外部读 `ps`。pre-flight 拒绝（dirty tree · in-flight · doc-contract）不点名日志——那一轮根本没派发。
 
-### 复审软上限
+### 复审收敛
 
 
-软上限是预算，不是收敛机制：连续 `REVIEW_CYCLE_CAP` 个 blocker 周期之后，引擎不再建议下一跳，把该决定交给人裁（`soft-cap`）。收敛本身只由 findings 的档位决定——出现任一 blocker 就把线推回 fix 再重审，只有 warn 则修完即收口、不进重审，零 findings 即通过。
+收敛只由 findings 的档位决定——出现任一 blocker 就把线推回 fix 再重审，只有 warn 则修完即收口、不进重审，零 findings 即通过。
 
 ## 迁移
 

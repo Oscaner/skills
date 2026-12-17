@@ -1032,11 +1032,6 @@ export class AdvanceReads implements LifecycleReads {
     };
   }
 
-  /** The consecutive-blocker run the round at `frame.round` closes. */
-  blockerRun(frame: FrameFacts): number {
-    return this.#o.lines.blockerRunOf(frame.key, frame.type, frame.round);
-  }
-
   /** The tail of the round log at the coordinate the dispatch answered — a NEW read, because
    *  the stopping fact is only useful beside the bytes that explain it. TWO limits bind, and
    *  whichever binds first wins: the last `LOG_TAIL_LINES` lines, within `LOG_TAIL_BYTES` of

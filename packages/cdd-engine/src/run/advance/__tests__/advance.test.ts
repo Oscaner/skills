@@ -12,7 +12,7 @@
 //     and the three states carry ONE `checked` row set;
 //   · the settle point — a refused dispatch lands the verdict's own record, an approved one
 //     clears the door's fact, and a preview changes neither;
-//   · the six hop cells, the soft cap's ONE threshold and the wave gate's five rows with their
+//   · the six hop cells and the wave gate's five rows with their
 //     neighbour arms and their row order;
 //   · the drift reopen and the closure terminal — a fix binds only the digest its OWN commits
 //     produced (an untouched fix leaves the previous binding standing), and only a review opens
@@ -110,8 +110,6 @@ import {
   type NextHop,
   NextRoutes,
   PIPELINE_NEXT,
-  REVIEW_CYCLE_CAP,
-  SOFT_CAP_SUGGESTION,
   WAVE_GATE_REASON,
 } from "../next.ts";
 import { Pipeline } from "../pipeline.ts";
@@ -654,7 +652,6 @@ const fixture = (
       refsTable.calls += 1;
       return refsTable.value;
     },
-    blockerRun: (facts) => lines.blockerRunOf(facts.key, facts.type, facts.round),
     // The pipeline's own hop — the object the refusal and the board both render.
     hopOf: (facts) => pipeline.hopOf(facts.pipeline),
   };
@@ -2021,7 +2018,6 @@ describe("the six hop cells", () => {
       phase: "review",
       status: null,
       findings: [{ severity: "blocker", summary: "row" }],
-      consecutiveBlockers: 0,
       readyBatch: [],
       requesting,
     });
@@ -2032,7 +2028,6 @@ describe("the six hop cells", () => {
         phase: "review",
         status: null,
         findings: [{ severity: "blocker", summary: "row" }],
-        consecutiveBlockers: 0,
         readyBatch: [],
       }),
     ).toEqual({ kind: "fix" });
@@ -2063,17 +2058,21 @@ describe("the six hop cells", () => {
     expect(line.routeOf("branch", "branch")).toEqual({ kind: "fix", ...requesting });
   });
 
-  it("reads the soft cap's threshold from the ONE constant", () => {
-    expect(NextRoutes.atSoftCap(REVIEW_CYCLE_CAP - 1)).toBe(false);
-    expect(NextRoutes.atSoftCap(REVIEW_CYCLE_CAP)).toBe(true);
-    const capped = routes.routeOf({
+  it("routes a fix round by its blockers alone", () => {
+    const reopened = routes.routeOf({
       phase: "fix",
       status: null,
-      findings: [{ severity: "blocker" }],
-      consecutiveBlockers: REVIEW_CYCLE_CAP,
+      findings: [{ severity: "blocker", summary: "row" }],
       readyBatch: [],
     });
-    expect(capped?.kind).toBe("soft-cap");
+    expect(reopened).toEqual({ kind: "review" });
+    const closed = routes.routeOf({
+      phase: "fix",
+      status: null,
+      findings: [{ severity: "warn", summary: "note" }],
+      readyBatch: [],
+    });
+    expect(closed).toEqual({ kind: "done" });
   });
 });
 
@@ -2598,7 +2597,6 @@ describe("the drift reopen and the closure terminal", () => {
       phase: "fix",
       status: null,
       findings: [{ severity: "warn" }],
-      consecutiveBlockers: 0,
       readyBatch: [],
     });
     expect(clean).toEqual({ kind: "done" });
@@ -2606,7 +2604,6 @@ describe("the drift reopen and the closure terminal", () => {
       phase: "review",
       status: null,
       findings: [],
-      consecutiveBlockers: 0,
       readyBatch: [],
     });
     expect(review).toEqual({ kind: "done" });
@@ -3879,72 +3876,28 @@ describe("the fix completion judgment", () => {
   });
 });
 
-describe("the soft cap's counter", () => {
-  const reviews = (count: number) =>
-    Array.from({ length: count }, (_, index) => ({
-      op: "review" as const,
-      cycle: index + 1,
-      attempt: 1,
-      dispatchBase: null,
-      verdict: { treeClean: true, targetAction: true },
-      violations: [],
-      carrierDigest: null,
-    }));
-
-  const lineOf = (count: number, cleanCycle: number | null): LinePhase =>
-    new LinePhase({
-      facts: {
-        rounds: (key) => (key === "branch" ? reviews(count) : []),
-        docDriftOf: () => null,
-        reviewedOf: () => null,
-      },
-      carried: (_line, record) => ({
-        findings:
-          record.cycle === cleanCycle ? [] : [{ severity: "blocker" as const, summary: "row" }],
-        status: null,
-      }),
-      text: () => null,
-    });
-
-  it("walks the line's completed reviews back from the fix round, not the round's own set", () => {
-    const run = REVIEW_CYCLE_CAP + 1;
-    expect(lineOf(run, null).blockerRunOf("branch", "branch", run)).toBe(run);
-    expect(lineOf(run, 41).blockerRunOf("branch", "branch", run)).toBe(run - 41);
-    expect(lineOf(run, run).blockerRunOf("branch", "branch", run)).toBe(0);
-    // The count the route reads: the cap's own threshold, crossed by the run alone.
-    const routes = new NextRoutes();
-    const capped = routes.routeOf({
-      phase: "fix",
-      status: null,
-      findings: [],
-      consecutiveBlockers: lineOf(run, null).blockerRunOf("branch", "branch", run),
-      readyBatch: [],
-    });
-    expect(capped).toEqual({ kind: "soft-cap", message: SOFT_CAP_SUGGESTION });
-    const open = routes.routeOf({
-      phase: "fix",
-      status: null,
-      findings: [],
-      consecutiveBlockers: lineOf(run, 41).blockerRunOf("branch", "branch", run),
-      readyBatch: [],
-    });
-    expect(open).toEqual({ kind: "done" });
-  });
-
-  it("feeds that run to the route a real fix round books", async () => {
+describe("a fix past the retired threshold", () => {
+  const runFix = async (
+    findings: readonly { readonly severity: "blocker" | "warn"; readonly summary: string }[],
+  ) => {
     const fx = fixture();
     oneTaskPlan(fx);
-    fixableWave(fx, REVIEW_CYCLE_CAP + 1);
-    fx.carriedByKey.set(`fix:${REVIEW_CYCLE_CAP + 1}`, {
-      findings: [],
-      status: "APPROVED",
-      dispositions: {},
-    });
+    fixableWave(fx, 81);
+    fx.requesting.findings = [...findings];
+    fx.carriedByKey.set("fix:81", { findings: null, status: "APPROVED", dispositions: {} });
     const outcome = await fx.run.advance(waveRequest({ command: "fix" }));
     expect(outcome.kind).toBe("dispatch");
-    if (outcome.kind !== "dispatch") return;
-    expect(outcome.result.round.cycle).toBe(REVIEW_CYCLE_CAP + 1);
-    expect(outcome.result.route).toEqual({ kind: "soft-cap", message: SOFT_CAP_SUGGESTION });
+    if (outcome.kind !== "dispatch") return null;
+    expect(outcome.result.round.cycle).toBe(81);
+    return outcome.result.route;
+  };
+
+  it("routes a blocker-carrying fix at cycle 81 back to review", async () => {
+    expect(await runFix([{ severity: "blocker", summary: "row" }])).toEqual({ kind: "review" });
+  });
+
+  it("closes a clean fix at cycle 81 with no new limit", async () => {
+    expect(await runFix([])).toEqual({ kind: "done" });
   });
 });
 

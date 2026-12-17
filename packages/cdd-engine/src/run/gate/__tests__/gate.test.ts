@@ -697,8 +697,8 @@ describe("the route leg — the dispatch boundary", () => {
       const verdict = await gate.vet(contextOf({ type: head.type, op: head.op, route: head }));
       expect(verdict.ok, `${head.op}/${head.type}`).toBe(true);
     }
-    // The headless arm: a closure, a face-to-face handoff, the soft-cap adjudication and the
-    // failure face all hand over no step, so there is no second named step to be out of turn
+    // The headless arm: a closure, a face-to-face handoff and the failure face all hand over
+    // no step, so there is no second named step to be out of turn
     // with — and the row still RAN (it is in the order), it simply judged nothing.
     for (const op of ["implement", "review", "fix"] as const) {
       const verdict = await gate.vet(contextOf({ type: "wave", op, route: null }));

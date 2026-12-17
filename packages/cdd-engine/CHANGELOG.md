@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.43.0
+
+### Minor Changes
+
+- [#704](https://github.com/Oscaner/skills/pull/704) [`4ed3b69`](https://github.com/Oscaner/skills/commit/4ed3b69a81389c1bfa6035abb16ca89824bbb7c5) Thanks [@Oscaner](https://github.com/Oscaner)! - Retire the review-cycle soft cap: remove the `soft-cap` route, its constants and counter path, its rendering branch and exports, and update the docs and tests for the convergence-only rule.
+
 ## 4.42.0
 
 ### Minor Changes

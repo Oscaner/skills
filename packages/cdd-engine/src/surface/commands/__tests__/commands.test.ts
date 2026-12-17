@@ -208,6 +208,7 @@ describe("the declaration", () => {
       "base",
       "schema",
       "board",
+      "prune",
       "init",
     ]);
     // One spelling per flag: two rows claiming `--plan` would be two declarations of one

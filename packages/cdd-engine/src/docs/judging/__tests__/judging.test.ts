@@ -3006,7 +3006,7 @@ describe("the downgrade note", () => {
     // and the separator are spelled into the template — a second home all the same.
     const inlined = {
       rel: "run/surface/board.ts",
-      text: `const note = \`${REGRADE_MARK}${REGRADE_NOTE_SEPARATOR}the reason\`;`,
+      text: `const note = \`downgraded without a regrade reason${REGRADE_NOTE_SEPARATOR}the reason\`;`,
     };
     const throughTheOneHome = {
       rel: "run/surface/board.ts",
@@ -3041,20 +3041,24 @@ describe("the downgrade note", () => {
   });
 });
 
-/** The one name a note composition cannot be built without — the mark's sentence. Only this
- *  entry is a needle: a module that names it either calls the one composition or builds a
- *  copy. `regradeNote` is deliberately absent — it is the ONE entry a render site calls, so
- *  its callers are not second homes. `displayReason` and `REGRADE_NOTE_SEPARATOR` are absent
- *  for the same reason one step down: they are a FOLD and a JOIN, and faces that are not the
- *  note write both. The board's `notes +M` segment is the child's observations joined with
- *  the separator and folded row by row, so those two spellings name no second home. */
+/** The one export name a note composition cannot be built without — the mark's catalog key.
+ *  Only this entry is a name needle: a module that names it either calls the one composition
+ *  or builds a copy. `regradeNote` is deliberately absent — it is the ONE entry a render site
+ *  calls, so its callers are not second homes. `displayReason` and `REGRADE_NOTE_SEPARATOR`
+ *  are absent for the same reason one step down: they are a FOLD and a JOIN, and faces that
+ *  are not the note write both. The board's `notes +M` segment is the child's observations
+ *  joined with the separator and folded row by row, so those two spellings name no second
+ *  home. */
 const NOTE_NAMES = /\bREGRADE_MARK\b/;
 
-/** The mark's declared VALUE — the second way a render site writes a copy: no export is named
- *  and the sentence is spelled into a template. Read off the one home rather than retyped
- *  here, so a change to the mark moves this scan with it. The separator's `"; "` carries no
- *  letter and is punctuation the whole tree writes, so it is not a needle (see `NOTE_NAMES`). */
-const NOTE_VALUES: readonly string[] = [REGRADE_MARK].filter((value) => /[A-Za-z]/.test(value));
+/** The mark's declared VALUES — both the catalog key and its rendered `en` sentence: the
+ *  second way a render site writes a copy is to spell the sentence into a template without
+ *  naming any export. The sentence is read off the `en` catalog rather than retyped here, so
+ *  a change to the mark moves this scan with it. The separator's `"; "` carries no letter and
+ *  is punctuation the whole tree writes, so it is not a needle (see `NOTE_NAMES`). */
+const NOTE_VALUES: readonly string[] = [REGRADE_MARK, enTranslate(REGRADE_MARK)].filter((value) =>
+  /[A-Za-z]/.test(value),
+);
 
 /** One literal's regex source — the value is matched as the bytes it is, not as a pattern. */
 const literalOf = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -3235,5 +3239,62 @@ describe("the zh-CN judgment arms", () => {
     expect(regradeNote(1, [], zhTranslate)).toBe("降级但未说明重评原因");
     expect(regradeNote(1, ["late edit"], zhTranslate)).toBe("降级但未说明重评原因; late edit");
     expect(regradeNote(1, [], enTranslate)).toBe("downgraded without a regrade reason");
+  });
+
+  it("renders the missing-edge lint list through the injected zh-CN catalog", () => {
+    const plan = [
+      "---",
+      "title: Fixture plan",
+      "doc-type: plan",
+      "version: v0.1",
+      "date: 2026-01-15",
+      "slug: 2026-01-15-fixture-design",
+      "---",
+      "",
+      "## Constraints",
+      "",
+      "- one rule",
+      "",
+      ...taskOf(1, "none"),
+      "",
+      ...taskOf(2, "none"),
+      "",
+      ...taskOf(3, "none").map((line) =>
+        line === "the objective of task 3" ? "see Task 1 and Task 2 for the shape" : line,
+      ),
+      "",
+      ...HISTORY,
+    ].join("\n");
+    const documents = new Documents({
+      readText: (target) => ({ kind: "read-failure", target }),
+      today: "2026-01-15",
+      textWriter: (target) => ({ kind: "written", target }),
+      world: worldOf(),
+      translate: zhTranslate,
+    });
+    const warns = documents.lintOf(inputOf("plan", plan));
+    expect(warns).toHaveLength(1);
+    expect(warns[0]?.message).toBe(
+      zhTranslate("judging.lint.missingEdge", { id: 3, list: "任务 1、任务 2" }),
+    );
+    expect(warns[0]?.message).not.toMatch(/\bTask\b/);
+    expect(warns[0]?.message).not.toContain(" and ");
+  });
+
+  it("renders the late-create task list through the injected zh-CN catalog", () => {
+    const bytes = planWithFiles("- Add: `a.ts`", "- Modify: `a.ts`", "- Create: `a.ts`");
+    const findings = new SingleCreateInvariant().evaluate(
+      judgeOver({ translate: zhTranslate }).contextOf(inputOf("plan", bytes)),
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toBe(
+      zhTranslate("judging.singleCreate.lateCreate", {
+        owner: 3,
+        claimed: "a.ts",
+        earlier: "任务 1、任务 2",
+      }),
+    );
+    expect(findings[0]?.message).not.toContain("task ");
+    expect(findings[0]?.message).not.toContain(", ");
   });
 });

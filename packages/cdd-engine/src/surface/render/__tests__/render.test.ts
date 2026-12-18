@@ -3902,6 +3902,29 @@ describe("the zh-CN render arm", () => {
       "将运行: pi install",
       "init: 1 步（pi · install）— 试运行，未执行任何操作",
     ]);
+    const zhPreview = new Preview(zhWords, zhRoute);
+    const previewStep = zhPreview.passBlock(wavePass())[1] ?? "";
+    expect(previewStep).toContain("implement 第 1 轮 — wave 1");
+    expect(previewStep).not.toContain(" round ");
+    const zhFace = new UsageFace({
+      words: zhWords,
+      usageLine: (commandPath) => `Usage: cdd ${commandPath} [options]`,
+    });
+    const unmatched = zhFace.report(
+      {
+        kind: "usage",
+        reason: {
+          kind: "board-unmatched",
+          misses: [
+            { flag: "--plan", target: "missing1.md" },
+            { flag: "--spec", target: "missing2.md" },
+          ],
+        },
+      },
+      "board",
+    );
+    expect(unmatched.text).toBe("cdd board: 没有文档匹配 --plan missing1.md、--spec missing2.md\n");
+    expect(unmatched.text).not.toContain(" and ");
     // Frozen tokens and labels stay byte-equal to the en table.
     expect(zhWords.capsuleSeparator()).toBe(words.capsuleSeparator());
     expect(zhWords.boardWords().progress.markers).toEqual(words.boardWords().progress.markers);

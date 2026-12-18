@@ -2943,7 +2943,9 @@ export class SingleCreateInvariant extends Invariant {
         {
           owner,
           claimed,
-          earlier: earlier.map((task) => `task ${task}`).join(", "),
+          earlier: earlier
+            .map((task) => ctx.translate("judging.singleCreate.lateCreateItem", { task }))
+            .join(ctx.translate("judging.singleCreate.lateCreateJoin")),
         },
         "move the Create: row to the first task that claims the path, and let later tasks declare Modify:",
       ),

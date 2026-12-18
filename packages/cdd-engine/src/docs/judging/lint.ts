@@ -96,7 +96,9 @@ export class LintPass {
       const declared = LintPass.#declaredEdgesOf(block, blocks);
       const suspects = this.#suspectRefsOf(block, declared, registered);
       if (suspects.length === 0) continue;
-      const list = suspects.map((id) => `Task ${id}`).join(" and ");
+      const list = suspects
+        .map((id) => ctx.translate("judging.lint.missingEdgeItem", { id }))
+        .join(ctx.translate("judging.lint.missingEdgeJoin"));
       warns.push({
         path: ctx.path,
         field: `Task ${block.id}`,

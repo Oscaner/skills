@@ -100,8 +100,8 @@ const RECORD_END_ABSENT =
 /** The round-state hard entry — a round that committed while leaving no report to read. The
  *  two trigger shapes are one fact about one round, so they share one sentence; the ROW the
  *  report face prints is the capsule's own bytes
- *  (`surface/render/capsule.ts#COMMITTED_WITHOUT_REPORT`), and neither face composes the
- *  other's wording. */
+ *  (`surface/render/capsule.ts` renders the `surface.render.capsule.committedWithoutReport`
+ *  catalog key through `Words#translate`), and neither face composes the other's wording. */
 const COMMITTED_WITHOUT_REPORT_NOTE =
   "the round committed without leaving a report to read — its log tail held no line, or a document line reported fixes while its document did not move";
 

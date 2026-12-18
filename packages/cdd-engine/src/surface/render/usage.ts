@@ -79,9 +79,11 @@ export interface UsageByteRow {
   readonly message: (reason: UsageReason, context: UsageContext, words: Words) => string;
 }
 
-/** The board's missed-target list, as one byte: the items joined by ` and `. */
-const missesOf = (misses: readonly { readonly flag: string; readonly target: string }[]): string =>
-  misses.map((miss) => `${miss.flag} ${miss.target}`).join(" and ");
+/** The board's missed-target list, as one byte: the items joined by the catalog connective. */
+const missesOf = (
+  misses: readonly { readonly flag: string; readonly target: string }[],
+  join: string,
+): string => misses.map((miss) => `${miss.flag} ${miss.target}`).join(join);
 
 /** THE byte table — one row per usage member, keyed by the member's own name. */
 export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = {
@@ -171,7 +173,10 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     producer: "run/advance/frame.ts#Frame",
     message: (reason, _context, words) =>
       words.translate("surface.usage.boardUnmatched", {
-        misses: reason.kind === "board-unmatched" ? missesOf(reason.misses) : "",
+        misses:
+          reason.kind === "board-unmatched"
+            ? missesOf(reason.misses, words.translate("surface.usage.boardUnmatchedJoin"))
+            : "",
       }),
   },
   "board-unreadable": {

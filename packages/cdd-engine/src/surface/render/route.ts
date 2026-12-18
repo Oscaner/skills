@@ -281,7 +281,8 @@ export class RouteRenderer {
    *  front of the two that keep their own face (`graph` · `plan-ledger`). The no-gate verdict
    *  takes the command anchor: it is not a row refusing, so no channel owns it. That absence
    *  is NOT an error — a `--cutover` dispatch whose takeover no leg authorizes answers a
-   *  structure leg that PASSED, and its sentence is the declared `WORDS.refusal.doubleGap`.
+   *  structure leg that PASSED, and its sentence is the declared `Words#refusalDoubleGap`
+   *  (`surface.refusal.doubleGap`).
    *  `fill` is the template's own value where the reason word carries one — a graph refusal's
    *  violation count, or the filled holder report a `held` refusal prints (the gate's own
    *  reading carries the pid, never the holder's command line). An absent fill never leaves a

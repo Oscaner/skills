@@ -11,7 +11,7 @@
 //   · the status line — `status: <status> · handoff: <path>`; a failure status (`BLOCKED` ·
 //     `TIMEOUT`) prints `status` alone, plus `handoff` only when the round wrote a crash
 //     record; a round that wrote no carrier fills that slot with
-//     `surface/words/words.ts#WORDS.capsule.absentCarrier`, so the absence is stated rather
+//     `Words#capsuleAbsentCarrier` (`surface.capsule.absentCarrier`), so the absence is stated rather
 //     than printed as an empty half;
 //   · the summary row — between the status line and the growth row; its absence shortens the
 //     frame by one ROW, never by one slot;

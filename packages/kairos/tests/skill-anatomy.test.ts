@@ -333,7 +333,7 @@ const ROW_LITERAL = /["`]([^"`\n]*)["`]/g;
 
 /** A module-level row-text const — `const NAME = "row text"`. A push argument naming one prints
  *  the same bytes a literal at the call site would, so the derived class follows that ONE
- *  identifier step (`COMMITTED_WITHOUT_REPORT` is the round row's own text). */
+ *  identifier step (`BOARD_NEXT` in `route.ts` is one such module-level row-text const). */
 const ROW_TEXT_CONST = /const ([A-Za-z_$][\w$]*) = ["`]([^"`\n]*)["`];/g;
 
 /** One call's argument text — from just after its open paren to its balanced close, so a nested

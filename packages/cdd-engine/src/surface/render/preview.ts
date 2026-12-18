@@ -175,7 +175,11 @@ export class Preview {
 
   /** The next step's identity — `<phase> round <round> — <target>`. */
   #stepOf(frame: FrameFacts): string {
-    return `${frame.phase} round ${frame.round} — ${Preview.#targetOf(frame)}`;
+    return this.#words.translate("surface.render.preview.step", {
+      phase: frame.phase,
+      round: frame.round,
+      target: Preview.#targetOf(frame),
+    });
   }
 
   /** The step's target word — the wave's task group on the task face, the line's type

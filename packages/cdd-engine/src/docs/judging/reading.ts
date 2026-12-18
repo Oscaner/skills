@@ -22,8 +22,9 @@
 
 import type { RuleDeclaration } from "./rules.ts";
 
-/** The two yield reasons a DOCUMENT's own facts decide — the entries `WORDS.checked.skipped`
- *  renders, and the only two a document reading can answer. */
+/** The two yield reasons a DOCUMENT's own facts decide — the entries `Words#checkedSkip`
+ *  renders from the `surface.checked.skipped.*` catalog keys, and the only two a document
+ *  reading can answer. */
 export type ReadingYield = "closed-document" | "no-plan-layers";
 
 /** The ONE document rule that reads the plan's topological layers — the row whose verdict is

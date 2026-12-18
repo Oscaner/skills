@@ -60,10 +60,10 @@ class Answer {
    *  The update hint's gate is closed and its transport is a substitute on EVERY boot arm:
    *  a version arm must read the same bytes on a developer's terminal as it does in CI, and
    *  a real transport would answer a registry rather than the bytes this class asserts. */
-  async run(argv: readonly string[]): Promise<number> {
+  async run(argv: readonly string[], locale = "en"): Promise<number> {
     return main(argv, {
       io: this.streams,
-      hostEnv: { CDD_LOCALE: "en" },
+      hostEnv: { CDD_LOCALE: locale },
       stderrIsTTY: false,
       registry: async () => ({ kind: "unanswered", reason: "connection" }),
     });
@@ -229,6 +229,35 @@ describe("D7 — the two execution paths", () => {
     expect(await parse.runOnParseFace(["--help", "--version"])).toBe(0);
     expect(parse.stdout).toBe(VERSION_BYTES);
     expect(parse.stderr).toBe("");
+  });
+});
+
+describe("the zh-CN boot short circuit", () => {
+  const zh = Messages.of("zh-CN").translate;
+
+  it("renders the --help and no-args program help from the zh-CN cli catalog", async () => {
+    const description = zh("cli.program.description");
+    const heading = zh("cli.help.examplesHeading");
+    const englishDescription = Messages.english().translate("cli.program.description");
+    expect(description).not.toBe(englishDescription);
+
+    for (const argv of [["--help"], ["-h"], ["help"]] as const) {
+      const answer = new Answer();
+      expect(await answer.run(argv, "zh-CN")).toBe(0);
+      expect(answer.stdout).toContain(description);
+      expect(answer.stdout).toContain(heading);
+      expect(answer.stdout).toContain(zh("cli.command.check.description"));
+      expect(answer.stdout).not.toContain(englishDescription);
+      expect(answer.stderr).toBe("");
+    }
+
+    const nothing = new Answer();
+    expect(await nothing.run([], "zh-CN")).toBe(2);
+    expect(nothing.stdout).toBe("");
+    expect(nothing.stderr).toContain(description);
+    expect(nothing.stderr).toContain(heading);
+    expect(nothing.stderr).toContain(zh("cli.command.check.description"));
+    expect(nothing.stderr).not.toContain(englishDescription);
   });
 });
 

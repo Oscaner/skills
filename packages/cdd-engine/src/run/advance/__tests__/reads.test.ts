@@ -30,7 +30,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Boot } from "../../../bin.ts";
-import type { JudgeInput } from "../../../docs/index.ts";
+import type { JudgeInput, Translate } from "../../../docs/index.ts";
 import {
   docBodyOf,
   FIX_LEGACY_INPUT,
@@ -49,6 +49,7 @@ import { PluginRoster } from "../../../env/provision/plugins.ts";
 import { GitClient } from "../../../env/vcs/git.ts";
 import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
+import { Preview } from "../../../surface/render/preview.ts";
 import { RouteRenderer } from "../../../surface/render/route.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
 import { Messages } from "../../../surface/words/messages.ts";
@@ -252,6 +253,9 @@ const wire = (
   // document faces, which is what a wave dispatch needs; a case that judges the head of an
   // unreviewed face records fewer, so the frontier stands exactly there.
   reviewed: readonly ("phase-spec" | "plan")[] = ["phase-spec", "plan"],
+  // The translator the whole wired step reads through; `en` pins today's bytes and a locale
+  // arm injects the target catalog.
+  translator: Translate = translate,
 ): Wired => {
   const repo = fixtureRepo();
   const env = new Env({ baseName: "base.json", cwd: repo });
@@ -296,7 +300,8 @@ const wire = (
     world,
     brief: new BriefRenderer(),
     prompts,
-    wording: Boot.wordingOf(clock, translate),
+    wording: Boot.wordingOf(clock, translator),
+    translate: translator,
     host: typeof host === "function" ? host : () => host,
     refKeys,
     planText: readRepo,
@@ -318,7 +323,7 @@ const wire = (
   });
   const runner = new CountingRunner();
   const lifecycle = new Lifecycle({
-    translate,
+    translate: translator,
     gate,
     authority: new Authority(),
     drift: new DriftStation({ lines, waves: pipeline }),
@@ -329,7 +334,7 @@ const wire = (
     reads,
     waveGate: new WaveGate(),
     waveInput: (facts) => ({
-      graph: facts.graph ?? TaskGraph.parse("", translate),
+      graph: facts.graph ?? TaskGraph.parse("", translator),
       closed: pipeline.closedTasks(),
       waves: ledger.waveLines(),
       phaseOf: (key) => lines.wavePhaseOf(key),
@@ -2476,4 +2481,93 @@ describe("the zh-CN station wording arm", () => {
     ]);
     expect(wording.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
   });
+});
+
+describe("the zh-CN material wording arm", () => {
+  it("renders the preview refs row and the brief reach/hot sections from the zh-CN catalog", async () => {
+    const wired = wire(
+      new PromptBandsRenderer(),
+      "claude",
+      undefined,
+      undefined,
+      undefined,
+      zhTranslate,
+    );
+    const append = (text: string): void => {
+      const current = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
+      repoWrite(wired.repo, SPEC_REL, `${current}${text}\n`);
+    };
+    append("\n`docs/kairos/plans/p9.md` — an older mention.");
+    const baseline = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
+    append("\n`docs/kairos/plans/p9.md` — a changed token.\n`docs/kairos/gone.md` — stale.");
+    for (const cycle of [1, 2, 3]) {
+      wired.workspace.writeJson(`tasks-1-review-${cycle}.json`, {
+        findings: [
+          {
+            severity: "warn",
+            lens: "correctness",
+            summary: "again",
+            section: "§3",
+            line: 12,
+          },
+        ],
+      });
+      wired.ledger.recordRound("tasks-1", {
+        op: "review",
+        cycle,
+        attempt: 1,
+        dispatchBase: "sha",
+        verdict: { treeClean: true, targetAction: true },
+        violations: [],
+      });
+    }
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 4,
+      attempt: 1,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 4, attempt: 1 },
+      docBodyOf(baseline),
+    );
+    const landing = await wired.reads.brief({ ...wired.frame, round: 5 });
+    const refs = wired.reads.refsOf({ ...wired.frame, round: 5 });
+    expect(refs).toBe("引用: 1 已解析 · 1 未解析 — docs/kairos/gone.md（第 15 行）");
+    expect(landing.refs).toBe(refs);
+    expect(landing.reach).toBe(
+      [
+        "波及: 你改动了 `docs/kairos/plans/p9.md`；以下行仍提到它：12",
+        "波及: 你改动了 `docs/kairos/gone.md`；以下行仍提到它：（无）",
+      ].join("\n"),
+    );
+    expect(landing.hot).toBe("热点: docs/kairos/specs/p9-design.md#§3 — 3 个发现，跨 3 轮 · 行 12");
+    for (const line of [refs, landing.reach ?? "", landing.hot ?? ""]) {
+      for (const word of [
+        "resolved",
+        "unresolved",
+        "findings across",
+        "(line ",
+        "you changed",
+        "these lines",
+      ]) {
+        expect(line, `${line} carries no ${word}`).not.toContain(word);
+      }
+    }
+    const zhWords = new Words({ clock: new Clock(() => 0), translate: zhTranslate });
+    const preview = new Preview(zhWords, new RouteRenderer(zhWords));
+    const rows = preview.passBlock({
+      frame: { ...wired.frame, round: 5 },
+      host: "",
+      brief: "",
+      writes: [],
+      ledger: { row: 'progress.waves["1"]', op: "implement" },
+      refs,
+    });
+    expect(rows.at(-1)).toBe(`  ${refs}`);
+    expect(rows.at(-1)).not.toContain("resolved");
+    expect(rows.at(-1)).not.toContain("unresolved");
+  }, 120_000);
 });

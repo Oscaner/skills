@@ -4497,6 +4497,7 @@ describe("the capability sentence's frozen clause", () => {
       brief: new BriefRenderer(),
       prompts: new PromptBandsRenderer(),
       wording: Boot.wordingOf(clock, translate),
+      translate,
       host: () => "claude",
       refKeys: () => REF_KEYS,
       planText: readRepo,

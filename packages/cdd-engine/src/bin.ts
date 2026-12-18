@@ -569,6 +569,7 @@ export class Boot {
       brief,
       prompts: new PromptBandsRenderer(),
       wording: Boot.wordingOf(clock, translate),
+      translate,
       host: () => env.process.host(),
       refKeys: () => REF_KEYS,
       planText: reads.readRepo,

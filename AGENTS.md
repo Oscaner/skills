@@ -26,7 +26,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 | `packages/cdd-engine/src/` | engine source: four slices `docs/` `env/` `run/` `surface/` + `bin.ts` (composition root) |
 | `packages/cdd-engine/src/<slice>/__tests__/` | engine tests, colocated per slice |
 | `templates/report/` | the repo-side issue-body template, `issue-body.json` — the **only** source of the repo's issue forms |
-| `scripts/` | repo automation: `run.ts` (emit / emit-check / version-sync), `emit.ts`, `monitor-dispatch.ts`, `lib/`; tests in `scripts/__tests__/` |
+| `scripts/` | repo automation: `run.ts` (emit / emit-check / version-sync / dist-smoke), `emit.ts`, `monitor-dispatch.ts`, `lib/`; tests in `scripts/__tests__/` |
 | `docs/kairos/{charters,specs,plans,records}/` | internal program documents (Chinese). The charter is the live contract; a phase — or a standalone single-spec — adds its own spec, plan and record under those roots as it runs. What the v6.0 rewrite retired (five phases' worth of design documents, plans and records) lives only in git (`git log --diff-filter=D -- docs/kairos`) and is never rebuilt from the retired copies |
 | `docs/diagrams/` | bilingual diagrams — see below, the HTML is generated |
 | `.changeset/` | release declarations; `.changeset/README.md` is the authoritative release reference |

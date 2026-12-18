@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.46.0
+
+### Minor Changes
+
+- [#719](https://github.com/Oscaner/skills/pull/719) [`767ddaf`](https://github.com/Oscaner/skills/commit/767ddaf8caa2a7b7402ca8b5747a8d1be5a6bce1) Thanks [@Oscaner](https://github.com/Oscaner)! - Exclude the harness session running `cdd prune` itself from prune candidates via each host's current-session identity environment keys.
+
 ## 4.45.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.45.0
+
+### Minor Changes
+
+- [#715](https://github.com/Oscaner/skills/pull/715) [`312b58a`](https://github.com/Oscaner/skills/commit/312b58a87947689a2fa4379d25e1b972fa23d716) Thanks [@Oscaner](https://github.com/Oscaner)! - Add the read-only `cdd prune` subcommand with its `--face=<docs|sessions>` selector: it scans expired documents, ledgers and harness dispatch transcripts and prints the uniform entry list, writing nothing, taking no lock and offering no deletion option or bypass channel; the harness registry gains each host's session-store path and cwd encoding.
+
 ## 4.44.0
 
 ### Minor Changes

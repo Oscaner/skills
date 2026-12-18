@@ -25,6 +25,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { main } from "../bin.ts";
 import { CommandTreeBuilder } from "../surface/commands/projection.ts";
 import { Cli } from "../surface/index.ts";
+import { Messages } from "../surface/words/messages.ts";
 
 /** This package's manifest — the version's ONE source, read at test time so no arm types it. */
 const MANIFEST = JSON.parse(
@@ -39,7 +40,8 @@ afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 /** The program's help block, read off the declaration's ONE owner — the same assembly a
  *  parse-face help request prints, so an arm that compares the short circuit to it is
  *  comparing two executions of one assembly rather than two help texts. */
-const programHelp = (): string => new CommandTreeBuilder().programHelpText();
+const programHelp = (): string =>
+  new CommandTreeBuilder(Messages.english().translate).programHelpText();
 
 /** One invocation's two streams, as a caller observes them. */
 class Answer {
@@ -61,6 +63,7 @@ class Answer {
   async run(argv: readonly string[]): Promise<number> {
     return main(argv, {
       io: this.streams,
+      hostEnv: { CDD_LOCALE: "en" },
       stderrIsTTY: false,
       registry: async () => ({ kind: "unanswered", reason: "connection" }),
     });
@@ -69,7 +72,7 @@ class Answer {
   /** Run one argv on the parse face directly — the execution path a caller reaching past
    *  the entry takes, with no short circuit in front of it. */
   async runOnParseFace(argv: readonly string[]): Promise<number> {
-    return new Cli({ io: this.streams }).run(argv);
+    return new Cli({ io: this.streams, translate: Messages.english().translate }).run(argv);
   }
 
   get stdout(): string {

@@ -355,7 +355,11 @@ interface Reading {
  *  `Boot#main` (a `Cli.run` never reaches it), so every case here — including the
  *  slug-absent arm — goes through the real entry with the fixture root as the working
  *  directory. */
-const check = async (root: string, argv: readonly string[]): Promise<Reading> => {
+const check = async (
+  root: string,
+  argv: readonly string[],
+  hostEnv: Readonly<Record<string, string>> = { ...process.env, CDD_LOCALE: "en" },
+): Promise<Reading> => {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = process.cwd();
@@ -363,6 +367,7 @@ const check = async (root: string, argv: readonly string[]): Promise<Reading> =>
   try {
     const code = await Boot.main(argv, {
       io: { stdout: (text) => out.push(text), stderr: (text) => err.push(text) },
+      hostEnv,
     });
     return { code, stdout: out.join(""), stderr: err.join("") };
   } finally {
@@ -582,6 +587,7 @@ const rowOf = (id: string): RuleDeclaration => ({
 const surfaceOf = (rows: readonly RuleDeclaration[] = []): { cli: Cli; out: string[] } => {
   const out: string[] = [];
   const cli = new Cli({
+    translate,
     documents: { ruleRows: () => rows } as unknown as Documents,
     io: { stdout: (text) => out.push(text), stderr: () => undefined },
   });
@@ -1148,5 +1154,36 @@ describe("the check command touches neither the tree nor a round", () => {
     for (const rel of TREE_RECORDS) {
       expect(fs.readFileSync(path.join(root, rel), "utf8"), rel).toBe(before[rel]);
     }
+  });
+});
+
+describe("the zh-CN check arm", () => {
+  const zh = Messages.of("zh-CN").translate;
+
+  it("renders the command's help face from the zh-CN cli catalog", async () => {
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["check", "--help"], {
+      ...process.env,
+      CDD_LOCALE: "zh-CN",
+    });
+    expect(reading.code).toBe(0);
+    const flat = `${reading.stdout}${reading.stderr}`.replace(/\s+/g, " ").trim();
+    expect(flat).toContain(zh("cli.command.check.description"));
+    expect(flat).toContain(zh("cli.arg.spec.help"));
+    expect(flat).toContain(zh("cli.help.examplesHeading"));
+    expect(flat).toContain(zh("cli.command.check.example"));
+    expect(zh("cli.command.check.description")).not.toBe(
+      translate("cli.command.check.description"),
+    );
+  });
+
+  it("renders a check usage refusal from the zh-CN surface catalog", async () => {
+    const reading = await check(
+      fixtureRepo(CLEAN_FILES),
+      ["check", "--plan", PLAN_PATH, "--spec", SPEC_PATH],
+      { ...process.env, CDD_LOCALE: "zh-CN" },
+    );
+    expect(reading.code).toBe(2);
+    expect(reading.stderr).toBe(`${zh("surface.check.usage.bothTargets")}\n`);
+    expect(reading.stderr).not.toBe(`${translate("surface.check.usage.bothTargets")}\n`);
   });
 });

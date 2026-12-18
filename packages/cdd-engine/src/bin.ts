@@ -427,10 +427,10 @@ export class Boot {
       case "version":
         return await Boot.#answerVersion(streams, seams);
       case "program-help":
-        streams.stdout(new CommandTreeBuilder().programHelpText());
+        streams.stdout(new CommandTreeBuilder(seams.translate).programHelpText());
         return 0;
       case "no-args":
-        streams.stderr(new CommandTreeBuilder().programHelpText());
+        streams.stderr(new CommandTreeBuilder(seams.translate).programHelpText());
         return 2;
     }
   }

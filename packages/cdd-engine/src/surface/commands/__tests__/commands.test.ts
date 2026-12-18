@@ -25,12 +25,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, it } from "vitest";
 import { DOC_TYPE_VALUES, TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
 import type { Documents } from "../../../docs/index.ts";
+import { MAX_TASKS_PER_WAVE } from "../../../docs/judging/wave-width.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
 import type { BaseArtifact, BaseRead, BaseWrite } from "../../../env/workspace/base-artifact.ts";
+import { CatalogLoader } from "../../../locale/index.ts";
 import type { FrameRequest } from "../../../run/advance/frame.ts";
 import { AdvanceReads } from "../../../run/advance/reads.ts";
 import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.ts";
@@ -187,6 +190,7 @@ class Harness {
 
   constructor(options: ConstructorParameters<typeof Cli>[0] = {}) {
     this.cli = new Cli({
+      translate,
       ...options,
       io: { stdout: (text) => this.out.push(text), stderr: (text) => this.err.push(text) },
     });
@@ -306,7 +310,7 @@ describe("the declaration", () => {
   it("describes the board's depth axis by row family, and names every depth it declares", () => {
     const row = ARGV_CHANNEL.detail;
     expect(row.type).toBe("enum");
-    const help = row.help;
+    const help = translate(row.help);
     // Every declared depth is named, read off the row's own `values`: a renamed stop cannot
     // leave the sentence describing a face nobody can ask for.
     for (const value of row.values) expect(help).toContain(`${value} (`);
@@ -341,7 +345,7 @@ describe("the declaration", () => {
         .replace(/\s+/g, " ")
         .trim();
     const parenthetical = (text: string): string => /`?brief`? \(([^)]*)\)/.exec(text)?.[1] ?? "";
-    const help = fold(parenthetical(ARGV_CHANNEL.detail.help));
+    const help = fold(parenthetical(translate(ARGV_CHANNEL.detail.help)));
     const docstring = fold(parenthetical(readFileSync(fileOf("surface/render/board.ts"), "utf8")));
     for (const [where, text] of [
       ["--help", help],
@@ -712,7 +716,7 @@ describe("the three misuse layers", () => {
       const [usageLine, errorLine] = harness.stderr.split("\n");
       // Two sources, one derivation: the usage byte and the node's help head are the same
       // assembly, so they cannot drift.
-      const builder = new CommandTreeBuilder();
+      const builder = new CommandTreeBuilder(translate);
       expect(usageLine).toBe(builder.usageLineOf(command));
       expect(errorLine?.startsWith("error: ")).toBe(true);
       // The scope rejection is a declared row's value, not commander's `unknown option`
@@ -1494,5 +1498,148 @@ describe("the skeleton landing", () => {
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the zh-CN command-tree arm", () => {
+  const zhRead = new CatalogLoader().read("zh-CN");
+  const enRead = new CatalogLoader().read("en");
+  const catalog = zhRead.kind === "ok" ? zhRead.entries : {};
+  const enCatalog = enRead.kind === "ok" ? enRead.entries : {};
+  const zh = Messages.of("zh-CN").translate;
+
+  /** One catalog entry formatted as the zh-CN locale renders it. */
+  const fromCatalog = (key: string, params: Record<string, string | number> = {}): string => {
+    const entry = catalog[key];
+    expect(entry, `zh-CN catalog carries ${key}`).toBeDefined();
+    return String(new IntlMessageFormat(entry ?? "", "zh-CN").format(params));
+  };
+
+  it("renders every command description, flag help and the program facts from the zh-CN catalog", () => {
+    const builder = new CommandTreeBuilder(zh);
+    expect(builder.program.description()).toBe(fromCatalog("cli.program.description"));
+    for (const spec of CLI_COMMANDS) {
+      const node = builder.program.commands.find((candidate) => candidate.name() === spec.name);
+      expect(node, `command node ${spec.name}`).toBeDefined();
+      expect(node?.description()).toBe(fromCatalog(spec.description, { max: MAX_TASKS_PER_WAVE }));
+      const assertOptions = (owner: typeof node, keys: typeof spec.keys, where: string): void => {
+        for (const declared of keys) {
+          const row = ARGV_CHANNEL[declared.key];
+          if (row === undefined) continue;
+          const option = owner?.options.find((candidate) => candidate.long === row.flag);
+          expect(option, `${where} offers ${row.flag}`).toBeDefined();
+          const expected =
+            declared.valueType === "branch"
+              ? fromCatalog("cli.help.baseBranch")
+              : fromCatalog(row.help, { max: MAX_TASKS_PER_WAVE });
+          expect(option?.description).toBe(
+            `${expected}${declared.required === true ? fromCatalog("cli.help.requiredMarker") : ""}`,
+          );
+        }
+      };
+      assertOptions(node, spec.keys, spec.name);
+      for (const leaf of spec.leaves ?? []) {
+        const leafNode = node?.commands.find((candidate) => candidate.name() === leaf.name);
+        expect(leafNode, `leaf node ${spec.name} ${leaf.name}`).toBeDefined();
+        expect(leafNode?.description()).toBe(fromCatalog(leaf.description));
+        assertOptions(leafNode, leaf.keys, `${spec.name} ${leaf.name}`);
+      }
+    }
+    // Program-scope rows are registered on every node and speak the zh-CN catalog too.
+    const implement = builder.program.commands.find(
+      (candidate) => candidate.name() === "implement",
+    );
+    for (const row of Object.values(ARGV_CHANNEL).filter((entry) => entry.scope === "program")) {
+      if (row.flag === "--help") continue;
+      const owner = row.flag === "--version" ? builder.program : implement;
+      const option = owner?.options.find((candidate) => candidate.long === row.flag);
+      expect(option?.description, `program option ${row.flag}`).toBe(fromCatalog(row.help));
+    }
+    // Both catalogs differ on human sentences: the zh-CN arm is not accidentally reading en.
+    expect(fromCatalog("cli.program.description")).not.toBe(enCatalog["cli.program.description"]);
+  });
+
+  it("renders zh-CN help, the schema term and the usage errors through the injected port", async () => {
+    // `commander` wraps its help columns, so every byte assertion folds whitespace first.
+    const flat = (text: string): string => text.replace(/\s+/g, " ").trim();
+    const program = new Harness({ translate: zh });
+    expect(await program.cli.run(["--help"])).toBe(0);
+    const programOut = flat(program.stdout);
+    expect(programOut).toContain(fromCatalog("cli.program.description"));
+    expect(programOut).toContain(fromCatalog("cli.help.examplesHeading"));
+    const members = Object.values(ARGV_CHANNEL)
+      .filter((row) => row.scope === "program")
+      .map((row) => row.flag)
+      .join(", ");
+    expect(programOut).toContain(fromCatalog("cli.help.programFlags", { members }));
+    expect(programOut).toContain(
+      fromCatalog("cli.command.implement.description", { max: MAX_TASKS_PER_WAVE }),
+    );
+    expect(programOut).toContain(fromCatalog("cli.command.implement.example"));
+
+    const implement = new Harness({ translate: zh });
+    expect(await implement.cli.run(["implement", "--help"])).toBe(0);
+    const implementOut = flat(implement.stdout);
+    expect(implementOut).toContain(fromCatalog("cli.arg.tasks.help", { max: MAX_TASKS_PER_WAVE }));
+    expect(implementOut).toContain(fromCatalog("cli.help.requiredMarker"));
+    expect(implementOut).toContain(fromCatalog("cli.help.examplesHeading"));
+    expect(implementOut).toContain(fromCatalog("cli.command.implement.example"));
+
+    const baseSet = new Harness({ translate: zh });
+    expect(await baseSet.cli.run(["base", "set", "--help"])).toBe(0);
+    expect(flat(baseSet.stdout)).toContain(fromCatalog("cli.help.baseBranch"));
+
+    const schemaGet = new Harness({ translate: zh });
+    expect(await schemaGet.cli.run(["schema", "get", "--help"])).toBe(0);
+    expect(flat(schemaGet.stdout)).toContain(
+      fromCatalog("cli.help.schemaTypeArgument", { types: SCHEMA_PRIMARY_KEYS.join(" | ") }),
+    );
+
+    const required = new Harness({ translate: zh });
+    expect(await required.cli.run(["review", "--type", "wave"])).toBe(2);
+    expect(required.stderr).toBe(
+      `error: ${fromCatalog("cli.error.requiredWhenType", {
+        missing: "--plan",
+        type: "wave",
+      })}\n`,
+    );
+
+    const unknownType = new Harness({ translate: zh });
+    expect(await unknownType.cli.run(["schema", "get", "nope"])).toBe(2);
+    expect(unknownType.stderr).toContain(
+      fromCatalog("cli.error.unknownSchemaType", {
+        raw: "nope",
+        available: SCHEMA_PRIMARY_KEYS.join(", "),
+      }),
+    );
+
+    const badEnum = new Harness({ translate: zh });
+    expect(await badEnum.cli.run(["board", "--detail", "nope"])).toBe(2);
+    expect(badEnum.stderr).toContain(
+      fromCatalog("cli.error.enumMustBeOneOf", {
+        values: ARGV_CHANNEL.detail.values.join(" | "),
+      }),
+    );
+
+    const badList = new Harness({ translate: zh });
+    expect(await badList.cli.run(["implement", "--tasks", "x", "--plan", "p.md"])).toBe(2);
+    expect(badList.stderr).toContain(
+      fromCatalog("cli.error.intListMustBeIntegers", { invalid: "x" }),
+    );
+  });
+
+  it("keeps the en bytes unchanged when the en translator is injected", async () => {
+    const program = new Harness({ translate: Messages.english().translate });
+    expect(await program.cli.run(["--help"])).toBe(0);
+    expect(program.stdout).toContain("the CDD engine's command line");
+    expect(program.stdout).toContain("Examples:");
+    expect(program.stdout).toContain("run the task implement phase — at most 3 tasks per wave");
+    const node = new Harness({ translate: Messages.english().translate });
+    expect(await node.cli.run(["implement", "--help"])).toBe(0);
+    expect(node.stdout).toContain(" (required)");
+    expect(node.stdout).toContain("the CDD plan document path");
+    const required = new Harness({ translate: Messages.english().translate });
+    expect(await required.cli.run(["review", "--type", "wave"])).toBe(2);
+    expect(required.stderr).toBe("error: --plan required when --type wave\n");
   });
 });

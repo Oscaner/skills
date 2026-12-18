@@ -97,6 +97,7 @@ import {
 } from "./render/templates.ts";
 import type { UsageInput, UsageReport } from "./render/usage.ts";
 import { UsageFace } from "./render/usage.ts";
+import { Messages } from "./words/messages.ts";
 import { Words } from "./words/words.ts";
 
 export {
@@ -245,16 +246,15 @@ export class Cli {
   #exitCode = 0;
 
   constructor(opts: CliOptions = {}) {
-    this.words = new Words({
-      clock: opts.clock ?? new Clock(),
-      ...(opts.translate === undefined ? {} : { translate: opts.translate }),
-    });
+    const translate = opts.translate ?? Messages.english().translate;
+    this.words = new Words({ clock: opts.clock ?? new Clock(), translate });
     this.route = new RouteRenderer(this.words, {
       ...(opts.host === undefined ? {} : { host: opts.host }),
     });
     // The projection first: the usage face's line is that tree's own first help line, so the
-    // default derivations point at the tree this surface just assembled.
-    this.#builder = new CommandTreeBuilder();
+    // default derivations point at the tree this surface just assembled. The tree carries the
+    // same translator the word face holds, so help and usage never speak two languages.
+    this.#builder = new CommandTreeBuilder(translate);
     this.usage = new UsageFace({
       words: this.words,
       usageLine: opts.usageLine ?? ((commandPath) => this.#builder.usageLineOf(commandPath)),

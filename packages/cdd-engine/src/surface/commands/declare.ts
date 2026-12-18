@@ -36,7 +36,7 @@ import { MAX_TASKS_PER_WAVE } from "../../docs/judging/wave-width.ts";
 import { HOST_IDS } from "../../env/process/host.ts";
 import type { BaseRead, BaseWrite } from "../../env/workspace/base-artifact.ts";
 import type { FrameRequest } from "../../run/advance/frame.ts";
-import type { AdvanceOutcome, BoardOutcome, PreviewOutcome } from "../../run/index.ts";
+import type { AdvanceOutcome, BoardOutcome, PreviewOutcome, PruneEntry } from "../../run/index.ts";
 import type { BoardDisplay } from "../render/board.ts";
 import type { InitLine } from "../render/init.ts";
 import type { UsageInput } from "../render/usage.ts";
@@ -164,6 +164,12 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     values: ["json", "skeleton"],
     help: "the schema render face — json (the derived declaration, default) or skeleton (the scaffold written into <target>)",
   },
+  face: {
+    flag: "--face",
+    type: "enum",
+    values: ["docs", "sessions"],
+    help: "the prune scan face — docs (documents and ledgers) or sessions (harness dispatch transcripts); absent scans both faces",
+  },
 };
 
 /** The shaped channel types — the ones whose raw value has a domain to check. A `string`,
@@ -227,6 +233,7 @@ export type CliVerb =
   | "schema"
   | "base"
   | "board"
+  | "prune"
   | "init";
 
 /** The nested leaf words — the sub-command surfaces of the pure commands. */
@@ -370,6 +377,14 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     keys: [{ key: "plan" }, { key: "spec" }, { key: "detail" }],
   },
   {
+    name: "prune",
+    description:
+      "scan expired documents, ledgers and harness sessions for retirement (a read: no round, no lock, no record, no deletion option)",
+    scope: "pure",
+    example: "cdd prune --face=docs",
+    keys: [{ key: "face" }],
+  },
+  {
     name: "init",
     description: "install or update the kairos plugin set for a harness",
     scope: "preview",
@@ -504,7 +519,9 @@ export type CliOutcome =
   /** One `check` invocation's closed value — the document's judgment, or the invocation shape
    *  the command refused before any read. The surface door renders it, so the shell composes
    *  no byte and picks no stream. */
-  | { readonly kind: "check"; readonly value: CheckValue };
+  | { readonly kind: "check"; readonly value: CheckValue }
+  /** One `prune` scan's entries, in the uniform entry shape. */
+  | { readonly kind: "prune"; readonly value: readonly PruneEntry[] };
 
 /** The ONE output face a shell holds — the surface door's report method, as a shell sees it.
  *  `commandPath` is the caller's own node path, handed over rather than re-derived so the

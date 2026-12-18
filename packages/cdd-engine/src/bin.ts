@@ -55,7 +55,7 @@ import { Env } from "./env/index.ts";
 import type { RepoPath } from "./env/paths/root.ts";
 import type { SlugIndex } from "./env/paths/slug-index.ts";
 import { Clock } from "./env/process/clock.ts";
-import { type HostEnv, REF_KEYS } from "./env/process/host.ts";
+import { HOSTS, type HostEnv, REF_KEYS } from "./env/process/host.ts";
 import type { PlanText } from "./env/vcs/plan-source.ts";
 import { Workspace } from "./env/workspace/workspace.ts";
 import { DriftStation } from "./run/advance/drift-station.ts";
@@ -80,6 +80,7 @@ import {
   type BoardPhaseEntry,
   type BoardReads,
   type DocSeat,
+  PruneScan,
   Run,
 } from "./run/index.ts";
 import { Artifacts } from "./run/ledger/artifacts.ts";
@@ -283,6 +284,7 @@ export class Boot {
     const gateApplies =
       argv[0] !== "board" &&
       argv[0] !== "check" &&
+      argv[0] !== "prune" &&
       (target?.flag === "--spec" || argv[0] === "base");
     if (verdict !== null && gateApplies) {
       stderr(`${words.station("blocked")} ${words.slugRefusal(verdict)}\n`);
@@ -308,6 +310,16 @@ export class Boot {
       // same out-of-tree fact the work commands' frame does.
       relative: (raw) => env.paths.root.callerPath(raw),
       provisioner: env.provision,
+      prune: (face) =>
+        new PruneScan({
+          root: env.paths.root,
+          world,
+          inflight: async () => InFlight.inspectReadOnly(env.workspace),
+          sessionStores: {
+            claude: HOSTS.claude.sessionStore,
+            pi: HOSTS.pi.sessionStore,
+          },
+        }).run(face),
       ...(seams.io === undefined ? {} : { io: seams.io }),
     });
     return cli.run(argv);

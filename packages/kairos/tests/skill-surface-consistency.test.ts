@@ -56,6 +56,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import {
   DOC_ROOT_SEGMENTS,
+  PRUNE_ROOT_SEGMENT,
   RECORD_ROOT_SEGMENT,
 } from "../../cdd-engine/src/env/paths/doc-roots.ts";
 import { REFS } from "../../cdd-engine/src/env/process/host.ts";
@@ -147,6 +148,7 @@ test("⑮ every SKILL doc-root / workspace literal matches the engine's declared
     ...Object.values(DOC_ROOT_SEGMENTS),
     WorkspaceRoot.DEFAULT_SEGMENT,
     RECORD_ROOT_SEGMENT,
+    PRUNE_ROOT_SEGMENT,
   ];
   for (const file of skillFiles()) {
     const text = readFileSync(file, "utf8");

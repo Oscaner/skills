@@ -260,6 +260,19 @@ export {
   type RefusalPublish,
   type RefusalState,
 } from "./gate/refusal.ts";
+export {
+  PRUNE_BLOCKED_PRIORITY,
+  PRUNE_BLOCKED_TOKENS,
+  PRUNE_ENTRY_CLASSES,
+  type PruneBlockedToken,
+  type PruneEntry,
+  type PruneEntryClass,
+  type PruneEntryStatus,
+  type PruneFace,
+  PruneScan,
+  type PruneScanOptions,
+  WORKSPACE_BLOCKED_PRIORITY,
+} from "./prune/scan.ts";
 export type {
   ArtifactObservation,
   BranchLine,

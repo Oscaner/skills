@@ -571,14 +571,14 @@
       "items": [
         "package.json#oscaner is the only hand-written source — emit derives source.json, every harness manifest and the issue forms",
         "emit:check fails CI on any drift, so a generated product is never hand-edited",
-        "kairos ships the skills — cdd-design, cdd-spec-writer, cdd-plan, cdd-dev, cdd-close, cdd-docs-review and cdd-docs-fix; cdd-engine ships the CLI to npm"
+        "kairos ships the skills — cdd-design, cdd-spec-writer, cdd-plan, cdd-dev, cdd-close, cdd-docs-review, cdd-docs-fix and cdd-prune; cdd-engine ships the CLI to npm"
       ]
     },
     {
       "dot": "emerald",
       "title": "Execution",
       "items": [
-        "The engine runs its commands — implement · review · fix · check · base · schema · board · init",
+        "The engine runs its commands — implement · review · fix · check · base · schema · board · prune · init",
         "Every dispatch passes the same gate order first: tree-clean → in-flight → graph → plan-ledger → wave → doc-contract",
         "The child receives a static shell, a frozen return block and one round-context zone, so the prompt-cache prefix stays byte-stable",
         "A plan's task waves are at most three tasks wide — the engine refuses a wider wave rather than splitting it"

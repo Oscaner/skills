@@ -33,6 +33,7 @@ Global option: `--dry-run` — preview the next dispatch step and the artifacts 
 | `base` | `cdd base set\|get` | Read/write the `base.json` artifact (single CDD `--plan` target) |
 | `schema` | `cdd schema get <type>` | Print the canonical doc-structure schema (discovery-only, zero enforcement) |
 | `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | Render the entry document's progress board (charter/phase-spec/single-spec/plan/wave/branch; pure read, zero enforcement) |
+| `prune` | `cdd prune --face=<docs\|sessions>` | Scan expired documents, ledgers and harness sessions for retirement (pure read, zero writes, no deletion option) |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | Install or update the kairos plugin set for a harness (repo-independent, streams inherited) |
 
 Use `cdd <command> --help` for a command's full option list (for example `cdd review --tasks` / `--spec` / `--plan` / `--cutover`). `cdd --version` prints the version of the installed engine — like `cdd --help`, it answers before any command runs, in any directory, including one that is not a repository. In a terminal, when a newer version has been published, it also prints one line to stderr after the version line, naming that version. Set `CDD_NO_UPDATE_CHECK=1` to switch that hint off.

@@ -254,6 +254,11 @@ export {
   type TextWriter,
 } from "./skeleton/assembler.ts";
 
+/** The translation port — the single declaration of the human-facing message lookup.
+ *  Producers in `docs/`, `run/` and the surface slice resolve a catalog key through this one
+ *  signature; the adapter lives at the edge and the composition root wires one instance. */
+export type Translate = (key: string, params?: Record<string, string | number>) => string;
+
 /** A document's text, as one read face answers it. */
 export interface RepoText {
   /** The success discriminator. */

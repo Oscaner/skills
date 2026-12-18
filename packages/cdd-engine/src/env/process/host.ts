@@ -52,6 +52,22 @@ export interface HostCapabilities {
   parallel: boolean | "pending";
 }
 
+/** How one current-session env key matches the running process's own transcript. */
+export type SessionMatch = "absolute-path" | "filename-suffix" | "filename-stem";
+
+/** One current-session identity env key and the transcript match it answers. */
+export interface SessionIdentityKey {
+  /** The environment key that names the current session. */
+  readonly env: string;
+  /** How the key's value matches a transcript file. */
+  readonly match: SessionMatch;
+}
+
+/** One harness's current-session identity — the env keys, in matching precedence order. */
+export interface HostSessionIdentity {
+  readonly keys: readonly SessionIdentityKey[];
+}
+
 /** One harness's session store — the root a harness writes its dispatch transcripts
  *  under, and the cwd encoding that selects the directory for one repository. */
 export interface HostSessionStore {
@@ -95,6 +111,8 @@ export interface HostRow {
   /** The harness session store: where dispatch transcripts live and how the repo cwd
    *  encodes into its directory name. */
   readonly sessionStore: HostSessionStore;
+  /** The env keys that name the session this process is running inside, in precedence order. */
+  readonly sessionIdentity: HostSessionIdentity;
 }
 
 /** The target-type words `DispatchTable` is keyed by — the ONE spelling of them as a TYPE, so
@@ -182,6 +200,9 @@ export const HOSTS = {
       root: "~/.claude/projects",
       encodeCwd: (cwd) => cwd.replace(/[^A-Za-z0-9]/g, "-"),
     },
+    sessionIdentity: {
+      keys: [{ env: "CLAUDE_CODE_SESSION_ID", match: "filename-stem" }],
+    },
   },
   pi: {
     promptForm: "ref-prefixed",
@@ -197,6 +218,12 @@ export const HOSTS = {
     sessionStore: {
       root: "~/.pi/agent/sessions",
       encodeCwd: (cwd) => `--${cwd.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`,
+    },
+    sessionIdentity: {
+      keys: [
+        { env: "PI_SESSION_FILE", match: "absolute-path" },
+        { env: "PI_SESSION_ID", match: "filename-suffix" },
+      ],
     },
   },
 } as const satisfies Readonly<Record<HostId, HostRow>>;

@@ -148,6 +148,8 @@ export interface PruneScanOptions {
   readonly inflight?: () => Promise<InFlightState>;
   /** Override a host's session store (a test seam — never a second production table). */
   readonly sessionStores?: Partial<Readonly<Record<HostId, HostSessionStore>>>;
+  /** The environment view the current-session identity is read from (defaults to `{}`). */
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 /** A warning-free workspace directory listing; an absent or unreadable directory answers []. */
@@ -180,6 +182,7 @@ export class PruneScan {
   readonly #home: string;
   readonly #inflightRead: () => Promise<InFlightState>;
   readonly #sessionStores: Partial<Readonly<Record<HostId, HostSessionStore>>>;
+  readonly #env: Readonly<Record<string, string | undefined>>;
   readonly #workspaceRoot: WorkspaceRoot;
 
   constructor(opts: PruneScanOptions) {
@@ -187,6 +190,7 @@ export class PruneScan {
     this.#world = opts.world;
     this.#home = opts.home ?? homedir();
     this.#sessionStores = opts.sessionStores ?? {};
+    this.#env = opts.env ?? {};
     this.#workspaceRoot = new WorkspaceRoot({
       basis: opts.root,
       now: () => 0,
@@ -830,6 +834,7 @@ export class PruneScan {
       }
       for (const name of names) {
         const absolute = path.resolve(directory, name);
+        if (this.#isCurrentSession(hostId, name, absolute)) continue;
         const id = `session:${absolute}`;
         let text: string;
         try {
@@ -895,6 +900,23 @@ export class PruneScan {
       }
     }
     return entries;
+  }
+
+  /** Whether one transcript is the harness session this process is running inside — the
+   *  host row's identity keys in precedence order; a hit skips the transcript unread. */
+  #isCurrentSession(hostId: HostId, name: string, absolute: string): boolean {
+    for (const key of HOSTS[hostId].sessionIdentity.keys) {
+      const value = this.#env[key.env];
+      if (value === undefined || value.length === 0) continue;
+      if (key.match === "absolute-path") {
+        if (path.resolve(value) === absolute) return true;
+      } else if (key.match === "filename-suffix") {
+        if (name.endsWith(`_${value}.jsonl`)) return true;
+      } else if (name === `${value}.jsonl`) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Expand one `~`-prefixed store root under the scan's home. */

@@ -211,6 +211,16 @@ describe("the host contract", () => {
     );
   });
 
+  it("carries each harness's current-session identity env keys", () => {
+    expect(HOSTS.pi.sessionIdentity.keys).toEqual([
+      { env: "PI_SESSION_FILE", match: "absolute-path" },
+      { env: "PI_SESSION_ID", match: "filename-suffix" },
+    ]);
+    expect(HOSTS.claude.sessionIdentity.keys).toEqual([
+      { env: "CLAUDE_CODE_SESSION_ID", match: "filename-stem" },
+    ]);
+  });
+
   it("keeps the host-marker environment keys in ONE place", () => {
     const scan = new Scan();
     expect(scan.filesUsing(["CLAUDE_CODE_SESSION_ID", "AI_AGENT"])).toEqual([

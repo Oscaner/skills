@@ -315,6 +315,7 @@ export class Boot {
           root: env.paths.root,
           world,
           inflight: async () => InFlight.inspectReadOnly(env.workspace),
+          env: process.env,
           sessionStores: {
             claude: HOSTS.claude.sessionStore,
             pi: HOSTS.pi.sessionStore,

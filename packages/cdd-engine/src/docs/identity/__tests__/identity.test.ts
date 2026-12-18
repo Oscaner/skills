@@ -35,11 +35,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
-import { CatalogLoader } from "../../../locale/index.ts";
-import { Messages } from "../../../surface/words/messages.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
-import { Documents, type Translate } from "../../index.ts";
+import { Documents } from "../../index.ts";
 import type { FileClaim, FileVerb } from "../../judging/invariants.ts";
 import {
   DECISION_INDEX_COLUMNS,
@@ -80,19 +79,7 @@ const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const DOCS_ROOT = path.join(ENGINE_ROOT, "src", "docs");
 
 /** The strict translator fixture — a catalog lookup whose missing key throws. */
-const loader = new CatalogLoader();
-const keysOf = (locale: string): ReadonlySet<string> => {
-  const read = loader.read(locale);
-  if (read.kind !== "ok") throw new Error(`catalog ${locale} unreadable`);
-  return new Set(Object.keys(read.entries));
-};
-const strictOf =
-  (messages: Messages, keys: ReadonlySet<string>): Translate =>
-  (key, params) => {
-    if (!keys.has(key)) throw new Error(`missing catalog key: ${key}`);
-    return messages.translate(key, params);
-  };
-const enTranslate = strictOf(Messages.english(loader), keysOf("en"));
+const enTranslate = strictTranslateOf("en");
 
 /** A `Documents` facade over a reader that never has a file to read. */
 const documents = (): Documents =>

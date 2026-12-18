@@ -181,11 +181,13 @@ export interface RefusalWords {
    *  resolve to no install row. The keys are named because the station's whole judgment is
    *  "which key has no home", and a bare station name would withhold it. */
   readonly skillRef: string;
-  /** The six named reasons' words, keyed by the gate's own reason set. The `held` row is
-   *  the in-flight report's TEMPLATE — a renderer fills it through `Words#inFlightHeld` and
-   *  never prints it raw — and `corrupt-record` is the in-flight family's corrupt-lock
-   *  sentence: one fact, one spelling, so both rows reference the family. */
-  readonly reasons: Readonly<Record<PreFlightReason, string>>;
+  /** The fixed-sentence reasons' words, keyed by the gate's own reason set minus the
+   *  count-bearing `graph` reason: that one has no fixed sentence and is read through
+   *  `Words#refusalReason("graph", { count })`. The `held` row is the in-flight report's
+   *  TEMPLATE — a renderer fills it through `Words#inFlightHeld` and never prints it raw —
+   *  and `corrupt-record` is the in-flight family's corrupt-lock sentence: one fact, one
+   *  spelling, so both rows reference the family. */
+  readonly reasons: Readonly<Record<Exclude<PreFlightReason, "graph">, string>>;
   /** The `refused:` row's token — the board and the preview share it. */
   readonly token: string;
   /** The two-space value gap the preview prints after the token. */
@@ -209,7 +211,9 @@ export interface RefusalWords {
 // checked
 // ---------------------------------------------------------------------------
 
-/** The checked family — the `checked:` face. */
+/** The checked family — the `checked:` face. The two count-bearing rows have no fixed
+ *  field here: read `warned` through `Words#checkedWarned(count)` and `planAhead` through
+ *  `Words#checkedPlanAhead(count)`, so the catalog's ICU plural always receives a number. */
 export interface CheckedWords {
   /** The block's heading row. */
   readonly heading: string;
@@ -217,13 +221,9 @@ export interface CheckedWords {
   readonly passed: string;
   /** The rule ran and found a blocking finding. */
   readonly failed: string;
-  /** The rule ran and reported warnings only (`{count}` fill slot). */
-  readonly warned: string;
   /** One row per declared yield reason — keyed by the gate's own set, so a new yield cannot
    *  render as a blank row. */
   readonly skipped: Readonly<Record<SkipReason, string>>;
-  /** The `plan-ledger` gate row's plan-ahead info (`{count}` fill slot). */
-  readonly planAhead: string;
   /** The plan-freeze row's SECOND shape — the capability sentence's narrowing,
    *  ` except blocks {3, 7}`. The clause's leading space is this row's own byte, because the
    *  template's slot has to vanish WHOLE when nothing is frozen: an empty set prints nothing,
@@ -875,7 +875,6 @@ export class Words {
         "dirty-tree": this.#translate("surface.refusal.reasons.dirty-tree"),
         held: this.refusalReason("held"),
         "corrupt-record": this.#translate("surface.refusal.reasons.corrupt-record"),
-        graph: this.#translate("surface.refusal.reasons.graph", { count: 0 }),
         "doc-contract": this.#translate("surface.refusal.reasons.doc-contract"),
         "not-your-turn": this.#translate("surface.refusal.reasons.not-your-turn"),
       },
@@ -917,7 +916,14 @@ export class Words {
 
   /** One named refusal reason's word. `held` answers the held report's template (the
    *  caller fills it through `inFlightHeld`) and `corrupt-record` the corrupt-lock
-   *  sentence — neither is a second spelling of the in-flight row. */
+   *  sentence — neither is a second spelling of the in-flight row. `graph` is
+   *  count-bearing with no fixed default: the caller supplies the number the catalog's ICU
+   *  plural selects on. */
+  refusalReason(reason: "graph", params: { readonly count: number }): string;
+  refusalReason(
+    reason: Exclude<PreFlightReason, "graph">,
+    params?: Record<string, string | number>,
+  ): string;
   refusalReason(reason: PreFlightReason, params: Record<string, string | number> = {}): string {
     if (reason === "held") {
       return this.#translate("surface.refusal.reasons.held", {
@@ -933,7 +939,7 @@ export class Words {
       });
     }
     if (reason === "graph") {
-      return this.#translate("surface.refusal.reasons.graph", { count: 0, ...params });
+      return this.#translate("surface.refusal.reasons.graph", { count: Number(params.count ?? 0) });
     }
     return this.#translate(`surface.refusal.reasons.${reason}`, params);
   }
@@ -945,7 +951,6 @@ export class Words {
       heading: literal.heading,
       passed: literal.passed,
       failed: literal.failed,
-      warned: this.checkedWarned(0),
       skipped: {
         "no-doc-target": this.#translate("surface.checked.skipped.no-doc-target"),
         "doc-not-judged": this.#translate("surface.checked.skipped.doc-not-judged"),
@@ -954,7 +959,6 @@ export class Words {
         "no-plan-layers": this.#translate("surface.checked.skipped.no-plan-layers"),
         "no-ledger-facts": this.#translate("surface.checked.skipped.no-ledger-facts"),
       },
-      planAhead: this.checkedPlanAhead(0),
       planFreezeClause: this.#translate("surface.checked.planFreezeClause", { blocks: "{blocks}" }),
       planFreezeRow: this.#translate("surface.checked.planFreezeRow", {
         row: "{row}",

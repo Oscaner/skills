@@ -109,11 +109,18 @@ describe("the refusal sets", () => {
   });
 
   it("names every declared reason, one readable row each", () => {
-    const reasons = new Words({ clock: pinnedClock() }).refusalWords().reasons;
-    expect(Object.keys(reasons)).toEqual([...PRE_FLIGHT_REASONS]);
-    for (const reason of PRE_FLIGHT_REASONS) {
-      expect(reasons[reason].trim().length).toBeGreaterThan(0);
+    const words = new Words({ clock: pinnedClock() });
+    const reasons = words.refusalWords().reasons;
+    const fixed = PRE_FLIGHT_REASONS.filter((reason) => reason !== "graph");
+    expect(Object.keys(reasons)).toEqual(fixed);
+    for (const reason of fixed) {
+      expect(reasons[reason as keyof typeof reasons].trim().length).toBeGreaterThan(0);
     }
+    // `graph` is count-bearing, so it has no fixed sentence in the record: the parameterized
+    // read fills the count and renders the pre-i18n en sentence byte for byte.
+    expect(words.refusalReason("graph", { count: 2 })).toBe(
+      "the plan graph has 2 edge violation(s) — fix the **DependsOn** edges first",
+    );
   });
 
   it("spells the held refusal's detail as the held report, never a second sentence", () => {
@@ -176,6 +183,14 @@ describe("the checked face", () => {
     ] as const) {
       expect(words.checkedSkip(reason).length).toBeGreaterThan(0);
     }
+  });
+
+  it("renders the count-bearing rows only through their parameterized reads", () => {
+    // The ICU plurals take a number, so the fixed-row fields were dropped: these two reads
+    // are the contract, and under `en` they render today's sentences byte for byte.
+    const words = new Words({ clock: pinnedClock() });
+    expect(words.checkedWarned(2)).toBe("warned — 2 warning(s)");
+    expect(words.checkedPlanAhead(3)).toBe("plan-ledger: info (plan leads ledger by 3 tasks)");
   });
 
   it("spells a block set in ONE home — the braces and the join live with the checked words", () => {

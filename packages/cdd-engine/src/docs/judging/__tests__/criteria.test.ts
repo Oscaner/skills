@@ -17,9 +17,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CatalogLoader } from "../../../locale/index.ts";
-import { Messages } from "../../../surface/words/messages.ts";
-import type { Translate } from "../../index.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
 import {
   CompletionCriteria,
   type CompletionFacts,
@@ -50,20 +48,8 @@ const SRC_DIR = path.resolve(JUDGING_DIR, "../..");
 /** The strict translator fixtures — a catalog lookup whose missing key throws instead of
  *  falling back to the key name. `en` pins today's bytes; `zh-CN` proves the injected port
  *  reaches every completion sentence. */
-const loader = new CatalogLoader();
-const keysOf = (locale: string): ReadonlySet<string> => {
-  const read = loader.read(locale);
-  if (read.kind !== "ok") throw new Error(`catalog ${locale} unreadable`);
-  return new Set(Object.keys(read.entries));
-};
-const strictOf =
-  (messages: Messages, keys: ReadonlySet<string>): Translate =>
-  (key, params) => {
-    if (!keys.has(key)) throw new Error(`missing catalog key: ${key}`);
-    return messages.translate(key, params);
-  };
-const en = strictOf(Messages.english(loader), keysOf("en"));
-const zh = strictOf(Messages.of("zh-CN", loader), keysOf("zh-CN"));
+const en = strictTranslateOf("en");
+const zh = strictTranslateOf("zh-CN");
 
 /** The criteria entry, bound once so the zh-CN arms reach the same entry without a new call site. */
 const judgeEntry = CompletionCriteria.judge.bind(CompletionCriteria);

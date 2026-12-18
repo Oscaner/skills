@@ -19,9 +19,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
-import { CatalogLoader } from "../../../locale/index.ts";
-import { Messages } from "../../../surface/words/messages.ts";
-import { Documents, type Translate } from "../../index.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
+import { Documents } from "../../index.ts";
 import { docBodyOf, docBodyProjectionOf } from "../doc-body.ts";
 import { DocSyntaxError } from "../doc-syntax.ts";
 import { type HomeElement, HomeExtractor } from "../extract.ts";
@@ -35,20 +34,8 @@ const DOCS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 
 /** The strict translator fixture — a catalog lookup whose missing key throws instead of
  *  falling back to the key name, so an English sentence can never slip in as a key. */
-const loader = new CatalogLoader();
-const keysOf = (locale: string): ReadonlySet<string> => {
-  const read = loader.read(locale);
-  if (read.kind !== "ok") throw new Error(`catalog ${locale} unreadable`);
-  return new Set(Object.keys(read.entries));
-};
-const strictOf =
-  (messages: Messages, keys: ReadonlySet<string>): Translate =>
-  (key, params) => {
-    if (!keys.has(key)) throw new Error(`missing catalog key: ${key}`);
-    return messages.translate(key, params);
-  };
-const enTranslate = strictOf(Messages.english(loader), keysOf("en"));
-const zhTranslate = strictOf(Messages.of("zh-CN", loader), keysOf("zh-CN"));
+const enTranslate = strictTranslateOf("en");
+const zhTranslate = strictTranslateOf("zh-CN");
 
 /** One fixture document: a head, a fenced block that quotes structure and a table, an
  *  accepted-shape table, and the registration section. */

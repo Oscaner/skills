@@ -15,8 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
-import { CatalogLoader } from "../../../locale/index.ts";
-import { Messages } from "../../../surface/words/messages.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
 import { FrontMatterError } from "../../grammar/frontmatter.ts";
 import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
@@ -74,20 +73,8 @@ const rel = (written: string): RepoPath => written as RepoPath;
 /** The strict translator fixtures — a catalog lookup whose missing key throws instead of
  *  falling back to the key name. `en` pins today's bytes; `zh-CN` proves every judgment face
  *  resolves through the injected port. */
-const loader = new CatalogLoader();
-const keysOf = (locale: string): ReadonlySet<string> => {
-  const read = loader.read(locale);
-  if (read.kind !== "ok") throw new Error(`catalog ${locale} unreadable`);
-  return new Set(Object.keys(read.entries));
-};
-const strictOf =
-  (messages: Messages, keys: ReadonlySet<string>): Translate =>
-  (key, params) => {
-    if (!keys.has(key)) throw new Error(`missing catalog key: ${key}`);
-    return messages.translate(key, params);
-  };
-const enTranslate = strictOf(Messages.english(loader), keysOf("en"));
-const zhTranslate = strictOf(Messages.of("zh-CN", loader), keysOf("zh-CN"));
+const enTranslate = strictTranslateOf("en");
+const zhTranslate = strictTranslateOf("zh-CN");
 
 const SPEC_PATH = rel("docs/kairos/specs/spec.md");
 const PLAN_PATH = rel("docs/kairos/plans/plan.md");

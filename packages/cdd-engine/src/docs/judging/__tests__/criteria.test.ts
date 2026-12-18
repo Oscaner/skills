@@ -17,6 +17,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { CatalogLoader } from "../../../locale/index.ts";
+import { Messages } from "../../../surface/words/messages.ts";
+import type { Translate } from "../../index.ts";
 import {
   CompletionCriteria,
   type CompletionFacts,
@@ -43,6 +46,27 @@ const JUDGING_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
  *  the one slice that happens to hold the literal today. A cross-slice copy (`run/`,
  *  `surface/`, `env/`) is the likeliest second spelling, so the scan starts at `src`. */
 const SRC_DIR = path.resolve(JUDGING_DIR, "../..");
+
+/** The strict translator fixtures — a catalog lookup whose missing key throws instead of
+ *  falling back to the key name. `en` pins today's bytes; `zh-CN` proves the injected port
+ *  reaches every completion sentence. */
+const loader = new CatalogLoader();
+const keysOf = (locale: string): ReadonlySet<string> => {
+  const read = loader.read(locale);
+  if (read.kind !== "ok") throw new Error(`catalog ${locale} unreadable`);
+  return new Set(Object.keys(read.entries));
+};
+const strictOf =
+  (messages: Messages, keys: ReadonlySet<string>): Translate =>
+  (key, params) => {
+    if (!keys.has(key)) throw new Error(`missing catalog key: ${key}`);
+    return messages.translate(key, params);
+  };
+const en = strictOf(Messages.english(loader), keysOf("en"));
+const zh = strictOf(Messages.of("zh-CN", loader), keysOf("zh-CN"));
+
+/** The criteria entry, bound once so the zh-CN arms reach the same entry without a new call site. */
+const judgeEntry = CompletionCriteria.judge.bind(CompletionCriteria);
 
 /** The product scan: which non-test modules carry one literal. A `__tests__` directory is
  *  the test surface and stays outside the scan; the pin judges where the product stores a
@@ -272,17 +296,17 @@ describe("the completion criteria", () => {
   it("fails an implement round that committed nothing, naming its baseline", () => {
     // Byte-exact: the refusal prints the group's baseline sha, so an operator reads which
     // HEAD the round left untouched.
-    expect(CompletionCriteria.judge("implement", factsOf())).toEqual({
+    expect(CompletionCriteria.judge("implement", factsOf(), en)).toEqual({
       kind: "violation",
       message: `the group committed nothing since its baseline ${BASELINE}`,
     });
-    expect(CompletionCriteria.judge("implement", factsOf({ commits: 2 }))).toEqual({
+    expect(CompletionCriteria.judge("implement", factsOf({ commits: 2 }), en)).toEqual({
       kind: "done",
       observations: [],
     });
     // A group with no baseline has no HEAD to measure against — refusing is the only
     // honest answer (an unmeasurable round must not read as an empty one).
-    expect(CompletionCriteria.judge("implement", factsOf({ groupBase: null }))).toEqual({
+    expect(CompletionCriteria.judge("implement", factsOf({ groupBase: null }), en)).toEqual({
       kind: "violation",
       message: expect.stringContaining("carries no dispatch baseline"),
     });
@@ -291,7 +315,7 @@ describe("the completion criteria", () => {
   it("refuses a null commit count as an unmeasured baseline, never as zero commits", () => {
     // A document line reads no commit coordinate at all, and a group with no baseline measured
     // none: both reach the criterion as null, and neither may read as the zero-commit refusal.
-    const unmeasured = CompletionCriteria.judge("implement", factsOf({ commits: null }));
+    const unmeasured = CompletionCriteria.judge("implement", factsOf({ commits: null }), en);
     expect(unmeasured.kind).toBe("violation");
     if (unmeasured.kind !== "violation") return;
     expect(unmeasured.message).toContain("carries no dispatch baseline");
@@ -303,27 +327,28 @@ describe("the completion criteria", () => {
       CompletionCriteria.judge(
         "fix",
         factsOf({ commits, dispositions: { "1": { status: "fixed" } }, requested: [{}] }),
+        en,
       );
     const observed = judged(0);
     expect(observed.kind).toBe("done");
     if (observed.kind !== "done") return;
-    expect(observed.observations.map((row) => row.message)).toContain(FIX_ZERO_COMMITS);
+    expect(observed.observations.map((row) => row.message)).toContain(en(FIX_ZERO_COMMITS));
     // Null is the document line's unmeasured cell: the fix round is still judged on its
     // dispositions, and no zero-commit observation may stand in for a count nobody read.
     const unmeasured = judged(null);
     expect(unmeasured.kind).toBe("done");
     if (unmeasured.kind !== "done") return;
-    expect(unmeasured.observations.map((row) => row.message)).not.toContain(FIX_ZERO_COMMITS);
+    expect(unmeasured.observations.map((row) => row.message)).not.toContain(en(FIX_ZERO_COMMITS));
   });
 
   it("books a committed implement round's absent carrier instead of gating it", () => {
     // An implement round is judged by its COMMITS: a round that wrote no handoff draft
     // still concludes, and the missing carrier lands as a soft observation.
     expect(
-      CompletionCriteria.judge("implement", factsOf({ commits: 1, carrierWritten: false })),
+      CompletionCriteria.judge("implement", factsOf({ commits: 1, carrierWritten: false }), en),
     ).toEqual({
       kind: "done",
-      observations: [{ grade: "soft", message: IMPLEMENT_CARRIER_ABSENT }],
+      observations: [{ grade: "soft", message: en(IMPLEMENT_CARRIER_ABSENT) }],
     });
   });
 
@@ -333,10 +358,10 @@ describe("the completion criteria", () => {
     // zero-commit round keeps the `committed nothing` refusal (P30 §2.4).
     const verification = { waveTasks: [1, 2], emptyFileTasks: new Set([1, 2]) };
     expect(
-      CompletionCriteria.judge("implement", factsOf({ ...verification, evidenceOk: true })),
+      CompletionCriteria.judge("implement", factsOf({ ...verification, evidenceOk: true }), en),
     ).toEqual({
       kind: "done",
-      observations: [{ grade: "soft", message: IMPLEMENT_VERIFICATION_WAVE }],
+      observations: [{ grade: "soft", message: en(IMPLEMENT_VERIFICATION_WAVE) }],
     });
     // The verification booking sits before the absent-carrier booking — one order, so a
     // completed round's observation list is the same on every read.
@@ -344,16 +369,17 @@ describe("the completion criteria", () => {
       CompletionCriteria.judge(
         "implement",
         factsOf({ ...verification, evidenceOk: true, carrierWritten: false }),
+        en,
       ),
     ).toEqual({
       kind: "done",
       observations: [
-        { grade: "soft", message: IMPLEMENT_VERIFICATION_WAVE },
-        { grade: "soft", message: IMPLEMENT_CARRIER_ABSENT },
+        { grade: "soft", message: en(IMPLEMENT_VERIFICATION_WAVE) },
+        { grade: "soft", message: en(IMPLEMENT_CARRIER_ABSENT) },
       ],
     });
     expect(
-      CompletionCriteria.judge("implement", factsOf({ ...verification, evidenceOk: false })),
+      CompletionCriteria.judge("implement", factsOf({ ...verification, evidenceOk: false }), en),
     ).toEqual({
       kind: "violation",
       message: expect.stringContaining("a verification wave still owes green evidence"),
@@ -364,23 +390,24 @@ describe("the completion criteria", () => {
       CompletionCriteria.judge(
         "implement",
         factsOf({ waveTasks: [1, 2], emptyFileTasks: new Set([1]), evidenceOk: true }),
+        en,
       ),
     ).toEqual({ kind: "violation", message: expect.stringContaining("committed nothing") });
     expect(
-      CompletionCriteria.judge("implement", factsOf({ waveTasks: [], evidenceOk: true })),
+      CompletionCriteria.judge("implement", factsOf({ waveTasks: [], evidenceOk: true }), en),
     ).toEqual({ kind: "violation", message: expect.stringContaining("committed nothing") });
     // Commits decide first: a wave that also committed is done on its commits.
     expect(
-      CompletionCriteria.judge("implement", factsOf({ commits: 1, evidenceOk: false })),
+      CompletionCriteria.judge("implement", factsOf({ commits: 1, evidenceOk: false }), en),
     ).toEqual({ kind: "done", observations: [] });
   });
 
   it("accepts an EMPTY findings array as the review's APPROVED conclusion", () => {
-    expect(CompletionCriteria.judge("review", factsOf({ findings: [] }))).toEqual({
+    expect(CompletionCriteria.judge("review", factsOf({ findings: [] }), en)).toEqual({
       kind: "done",
       observations: [],
     });
-    expect(CompletionCriteria.judge("review", factsOf({ findings: [{}] }))).toEqual({
+    expect(CompletionCriteria.judge("review", factsOf({ findings: [{}] }), en)).toEqual({
       kind: "done",
       observations: [],
     });
@@ -394,25 +421,49 @@ describe("the completion criteria", () => {
       { concluded: false, findings: null },
       { concluded: false, findings: [] },
     ]) {
-      expect(CompletionCriteria.judge("review", factsOf(over))).toEqual({
+      expect(CompletionCriteria.judge("review", factsOf(over), en)).toEqual({
         kind: "violation",
-        message: REVIEW_NO_CONCLUSION,
+        message: en(REVIEW_NO_CONCLUSION),
       });
     }
     // The retired sentence — the old read asked the disk, this one asks the cell.
-    expect(REVIEW_NO_CONCLUSION).toBe(
+    expect(en(REVIEW_NO_CONCLUSION)).toBe(
       "the round handed over no conclusion in the shape it declared",
     );
-    expect(REVIEW_NO_CONCLUSION).not.toContain("persisted no judge carrier");
+    expect(en(REVIEW_NO_CONCLUSION)).not.toContain("persisted no judge carrier");
+  });
+
+  it("renders every completion sentence through the injected zh-CN catalog", () => {
+    const committed = judgeEntry("implement", factsOf(), zh);
+    expect(committed).toEqual({
+      kind: "violation",
+      message: zh("judging.completion.groupCommittedNothing", { base: BASELINE }),
+    });
+    expect(committed.kind === "violation" ? committed.message : "").toBe(
+      "该组自基线 4f1c2ab 以来没有任何提交",
+    );
+    const carried = judgeEntry("implement", factsOf({ commits: 1, carrierWritten: false }), zh);
+    expect(carried).toEqual({
+      kind: "done",
+      observations: [{ grade: "soft", message: zh(IMPLEMENT_CARRIER_ABSENT) }],
+    });
+    expect(en(IMPLEMENT_CARRIER_ABSENT)).toBe(
+      "the implement round wrote no handoff carrier — the round is judged by its commits, not by its draft",
+    );
+    expect(zh(REVIEW_NO_CONCLUSION)).toBe("该轮未按声明的形状交出结论");
+    expect(judgeEntry("review", factsOf({ concluded: false }), zh)).toEqual({
+      kind: "violation",
+      message: zh(REVIEW_NO_CONCLUSION),
+    });
   });
 
   it("answers every declared verb, and throws at lookup for one outside the registry", () => {
     // The three declared verbs each carry their own criterion. The throw is still the behaviour
     // for a word outside them — a dispatch of an unported verb can never read as "done".
     for (const verb of ["implement", "review", "fix"] as const) {
-      expect(() => CompletionCriteria.of(verb)).not.toThrow();
+      expect(() => CompletionCriteria.of(verb, en)).not.toThrow();
     }
-    expect(() => CompletionCriteria.of("publish" as unknown as "fix")).toThrow(
+    expect(() => CompletionCriteria.of("publish" as unknown as "fix", en)).toThrow(
       /no completion criterion/,
     );
   });
@@ -422,7 +473,7 @@ describe("the task graph", () => {
   it("names an over-wide dependency layer and reads the graph's own decomposition", () => {
     // Four tasks with no dependency between them are ONE batch of four — the ceiling is
     // three, so the read names that batch and its tasks.
-    const graph = TaskGraph.parse(planOf([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]));
+    const graph = TaskGraph.parse(planOf([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]), en);
     expect(graph.batches()).toEqual([[1, 2, 3, 4]]);
     expect(MAX_TASKS_PER_WAVE).toBe(3);
     const wide = new WaveWidth(graph).violations();
@@ -434,6 +485,7 @@ describe("the task graph", () => {
     // one, so nothing is over-wide.
     const chained = TaskGraph.parse(
       planOf([{ id: 1 }, { id: 2, deps: "1" }, { id: 3, deps: "2" }, { id: 4, deps: "3" }]),
+      en,
     );
     expect(chained.batches()).toEqual([[1], [2], [3], [4]]);
     expect(new WaveWidth(chained).fits()).toBe(true);
@@ -448,11 +500,11 @@ describe("the task graph", () => {
   });
 
   it("reports the four edge-failure classes on their own arms", () => {
-    const selfLoop = TaskGraph.parse(planOf([{ id: 1, deps: "1" }]));
+    const selfLoop = TaskGraph.parse(planOf([{ id: 1, deps: "1" }]), en);
     expect(selfLoop.validate().map((issue) => issue.kind)).toContain("self-loop");
     expect(TaskGraph.detailLine(selfLoop.validate()[0] as never)).toContain("self-loop@T1:");
 
-    const missing = TaskGraph.parse(planOf([{ id: 1, deps: "9" }]));
+    const missing = TaskGraph.parse(planOf([{ id: 1, deps: "9" }]), en);
     expect(missing.validate().map((issue) => issue.kind)).toContain("missing-id");
     // A phantom edge leaves its task unwaved — the derivation halts, it never recurses.
     expect(missing.batches()).toEqual([]);
@@ -462,6 +514,7 @@ describe("the task graph", () => {
         { id: 1, deps: "2" },
         { id: 2, deps: "1" },
       ]),
+      en,
     );
     const cycleIssue = cycle.validate().find((issue) => issue.kind === "cycle");
     expect(cycleIssue).toBeDefined();
@@ -482,6 +535,7 @@ describe("the task graph", () => {
         "x",
         "",
       ].join("\n"),
+      en,
     );
     expect(edgeLess.validate().map((issue) => issue.kind)).toContain("missing-edge");
   });
@@ -496,13 +550,14 @@ describe("the task graph", () => {
       lines(
         TaskGraph.parse(
           ["---", "title: 'x'", "doc-type: plan", "---", "", "### Task 1: t", ""].join("\n"),
+          en,
         ),
       ),
     ).toEqual(["missing-edge@T1: task 1 declares no **DependsOn** edge"]);
-    expect(lines(TaskGraph.parse(planOf([{ id: 1, deps: "9" }])))).toEqual([
+    expect(lines(TaskGraph.parse(planOf([{ id: 1, deps: "9" }]), en))).toEqual([
       "missing-id@T1: task 1 depends on unregistered task 9",
     ]);
-    expect(lines(TaskGraph.parse(planOf([{ id: 1, deps: "1" }])))).toEqual([
+    expect(lines(TaskGraph.parse(planOf([{ id: 1, deps: "1" }]), en))).toEqual([
       "self-loop@T1: task 1 depends on itself",
     ]);
     expect(
@@ -512,6 +567,7 @@ describe("the task graph", () => {
             { id: 1, deps: "2" },
             { id: 2, deps: "1" },
           ]),
+          en,
         ),
       ),
     ).toEqual([
@@ -522,6 +578,7 @@ describe("the task graph", () => {
   it("derives waves topologically and moves the frontier with the done set", () => {
     const graph = TaskGraph.parse(
       planOf([{ id: 1 }, { id: 2 }, { id: 3, deps: "1,2" }, { id: 4, deps: "3" }]),
+      en,
     );
     expect(graph.batches()).toEqual([[1, 2], [3], [4]]);
     // Every batch is internally independent — the topological property, one assertion.
@@ -533,5 +590,13 @@ describe("the task graph", () => {
     expect(graph.frontier(new Set())).toEqual([1, 2]);
     expect(graph.frontier(new Set([1, 2]))).toEqual([3]);
     expect(graph.frontier(new Set([1, 2, 3, 4]))).toEqual([]);
+  });
+
+  it("renders graph issue messages through the injected zh-CN catalog", () => {
+    const graph = TaskGraph.parse(planOf([{ id: 1, deps: "1" }]), zh);
+    expect(graph.validate().map((issue) => issue.message)).toEqual([
+      zh("judging.graph.selfLoop", { id: 1 }),
+    ]);
+    expect(zh("judging.graph.selfLoop", { id: 1 })).toBe("任务 1 依赖自身");
   });
 });

@@ -356,6 +356,8 @@ export interface DocumentsOptions {
    *  finding instead of reading the empty set as a clean repository. The composition root
    *  injects the real one (`env/` behind this port). */
   readonly world?: DocumentWorld;
+  /** The translation port every human-facing message is resolved through. */
+  readonly translate: Translate;
 }
 
 /**
@@ -370,6 +372,7 @@ export interface DocumentsOptions {
  */
 export class Documents {
   readonly #readText: DocumentReader;
+  readonly #translate: Translate;
   readonly #projector = new Projector(declaredRegistries);
   readonly #criteria: ReviewCriteria = CRITERIA;
   readonly #skeleton: SkeletonAssembler;
@@ -384,6 +387,7 @@ export class Documents {
 
   constructor(opts: DocumentsOptions) {
     this.#readText = opts.readText;
+    this.#translate = opts.translate;
     this.#degraded = opts.world === undefined;
     this.#world = opts.world ?? Documents.#readerWorld(opts.readText);
     this.#skeleton = new SkeletonAssembler({
@@ -393,6 +397,7 @@ export class Documents {
     });
     this.#judge = new Judge({
       world: this.#world,
+      translate: this.#translate,
     });
     this.#closed = new ClosedDocument({
       index: this.#judge.index,
@@ -427,12 +432,11 @@ export class Documents {
   /** The refusal a missing world earns — the ONE finding outside the declared rule set that
    *  this entry owns. It names the construction fact, never a repository defect: an empty
    *  index is not evidence that a document has no identity pair. */
-  static #noWorld(path: RepoPath): Finding {
+  #noWorld(path: RepoPath): Finding {
     return {
       path,
       field: "world",
-      message:
-        "the judgment reads through no document world — a missing injection is not a clean repository",
+      message: this.#translate("judging.noWorld"),
       fix: "construct Documents with the document world (the composition root fills it from the repository scan)",
       kind: "no-world",
       severity: "block",
@@ -509,7 +513,7 @@ export class Documents {
    *  empty repository. */
   judge(input: JudgeInput): readonly Finding[] {
     this.registryOf(input.docKey);
-    if (this.#degraded) return [Documents.#noWorld(input.path)];
+    if (this.#degraded) return [this.#noWorld(input.path)];
     return this.#judge.judge(input, this.closedAt(input.path));
   }
 
@@ -541,7 +545,7 @@ export class Documents {
         ...(declared.raw === undefined ? {} : { raw: declared.raw }),
       };
     }
-    const graph = Documents.#graphOf(declared.type, read.value);
+    const graph = this.#graphOf(declared.type, read.value);
     const issues = graph === null ? [] : graph.validate();
     // A plan with a graph issue answers at best a PARTIAL decomposition — `batches()` halts on
     // an unsatisfiable dependency, and a cycle, a self-loop and a phantom id are three
@@ -563,10 +567,10 @@ export class Documents {
 
   /** The plan face's task graph, built through the ONE nullable extraction — `null` on every
    *  other document type and on a plan whose block grammar breaks. */
-  static #graphOf(type: DocType, text: string): TaskGraph | null {
+  #graphOf(type: DocType, text: string): TaskGraph | null {
     if (type !== "plan") return null;
     const blocks = TaskGraph.blocksOrNull(text);
-    return blocks === null ? null : new TaskGraph(blocks);
+    return blocks === null ? null : new TaskGraph(blocks, this.#translate);
   }
 
   /** The WARN observation face — the reference lint over the SAME parse context the judgment

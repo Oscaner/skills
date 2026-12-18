@@ -74,6 +74,7 @@ import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { RouteRenderer } from "../../../surface/render/route.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { Messages } from "../../../surface/words/messages.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
 import type { EvidenceRead, RoundFinding } from "../../dispatch/handoff.ts";
@@ -116,6 +117,9 @@ import { Pipeline } from "../pipeline.ts";
 import { AdvanceReads, CarrierReads, frozenSetOf } from "../reads.ts";
 import { TARGET_FACES, TargetFaces } from "../target-faces.ts";
 import { WaveGate, type WaveInput } from "../wave.ts";
+
+/** The pinned `en` translator every fixture constructs its readers with. */
+const translate = Messages.english().translate;
 
 /** This segment's directory and product modules. */
 const ADVANCE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -483,6 +487,7 @@ const fixture = (
   });
   const driftStation = new DriftStation({ lines, waves: pipeline });
   const frame = new Frame({
+    translate,
     driftedUpstream: (facts) => driftStation.refusalOf(facts) !== null,
     reads: {
       root: basis,
@@ -609,7 +614,9 @@ const fixture = (
     priorFindings: () => prior.findings,
     planTasks: () => {
       try {
-        return [...TaskGraph.parse(readFileSync(path.join(repo, PLAN_REL), "utf8")).nodes()];
+        return [
+          ...TaskGraph.parse(readFileSync(path.join(repo, PLAN_REL), "utf8"), translate).nodes(),
+        ];
       } catch {
         return [];
       }
@@ -663,12 +670,13 @@ const fixture = (
   };
   const waveGate = new WaveGate();
   const waveInputOf = (facts: FrameFacts): WaveInput => ({
-    graph: facts.graph ?? TaskGraph.parse(""),
+    graph: facts.graph ?? TaskGraph.parse("", translate),
     closed: pipeline.closedTasks(),
     waves: ledger.waveLines(),
     phaseOf: (key) => lines.wavePhaseOf(key),
   });
   const lifecycle = new Lifecycle({
+    translate,
     gate,
     authority: new Authority(),
     drift: driftStation,
@@ -681,6 +689,7 @@ const fixture = (
     waveInput: waveInputOf,
   });
   const options: RunOptions = {
+    translate,
     workspace,
     names: () => [],
     gate,
@@ -2091,7 +2100,7 @@ describe("the wave gate", () => {
     phaseOf: () => "implement",
   });
   const graphOf = (tasks: readonly { readonly id: number; readonly dependsOn: string }[]) =>
-    new TaskGraph(TaskBlocks.parse(planBody(tasks), "plan"));
+    new TaskGraph(TaskBlocks.parse(planBody(tasks), "plan"), translate);
 
   it("reports the mixed batch and not the append case", () => {
     const fx = fixture();
@@ -2308,7 +2317,7 @@ describe("the drift reopen and the closure terminal", () => {
       specType: "phase-spec" as const,
       specPath: SPEC_REL,
       planPath: PLAN_REL,
-      graph: TaskGraph.parse(readFileSync(path.join(fx.repo, PLAN_REL), "utf8")),
+      graph: TaskGraph.parse(readFileSync(path.join(fx.repo, PLAN_REL), "utf8"), translate),
     });
     expect(fx.pipeline.closedTasks()).toEqual(new Set([1]));
     // Nothing moved: the identity face is closed, so the frontier is the branch line's own.
@@ -2729,7 +2738,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("is done exactly when the dispositions cover the request", () => {
-    const criterion = CompletionCriteria.of("fix");
+    const criterion = CompletionCriteria.of("fix", translate);
     const requested = [{ summary: "the first thing" }];
     expect(
       criterion.judge(facts({ dispositions: { "1": { status: "fixed" } }, requested })),
@@ -2739,7 +2748,7 @@ describe("the fix completion criterion", () => {
   it("pairs on the finding's ordinal in the requesting carrier — and books nothing", () => {
     // An ordinal-keyed table is the NORMAL form, never a migration trace: a round that pairs
     // every finding by its position concludes with zero observations.
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     const requested = [{ summary: "the first thing" }, { summary: "the second thing" }];
     expect(
       criterion.judge(
@@ -2755,7 +2764,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("still pairs on the summary, and books that pairing once", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     const verdict = criterion.judge(
       facts({
         dispositions: { "the first thing": { status: "fixed" } },
@@ -2765,11 +2774,11 @@ describe("the fix completion criterion", () => {
     );
     expect(verdict.kind).toBe("done");
     if (verdict.kind !== "done") return;
-    expect(verdict.observations).toEqual([{ grade: "soft", message: FIX_LEGACY_INPUT }]);
+    expect(verdict.observations).toEqual([{ grade: "soft", message: translate(FIX_LEGACY_INPUT) }]);
   });
 
   it("refuses a retired row name as a key — no dual track, it is neither ordinal nor summary", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     const verdict = criterion.judge(
       facts({
         dispositions: { F1: { status: "fixed" } },
@@ -2784,7 +2793,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("names both sides of the difference in ONE message", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     const verdict = criterion.judge(
       facts({
         dispositions: { "1": { status: "fixed" }, F9: { status: "fixed" } },
@@ -2799,7 +2808,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("refuses two findings that resolve to one row, and names the pair", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     // `FINDING` holds no uniqueness rule for a summary, so two findings can spell one text.
     // One row would then answer BOTH of them: the judgment would say `done` and no face would
     // report the finding nobody disposed of, so the row is refused as covering neither.
@@ -2822,7 +2831,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("refuses a summary that spells another finding's ordinal — one row, two claimants", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     // Finding 1 pairs on its ordinal `"1"`; finding 2's summary is the text `"1"`, so it pairs
     // on the same row. The collision is between the two key KINDS, not two summaries.
     const requested = [{ summary: "the guard is missing" }, { summary: "1" }];
@@ -2844,7 +2853,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("refuses a reasonless rejection and counts the two statuses", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     const rejected = criterion.judge(
       facts({
         dispositions: { "1": { status: "rejected" } },
@@ -2882,7 +2891,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("refuses a cell the wire vocabulary does not declare", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     // The frozen dispatch prompt declares the cell as `{ "status": "fixed" | "rejected" }`, so
     // any other word is a shape refusal — never a row the summary counts as neither value.
     const wrongWord = { "1": { decision: "fixed" } } as unknown as Readonly<
@@ -2897,7 +2906,7 @@ describe("the fix completion criterion", () => {
   });
 
   it("books the empty input and the zero commits as observations", () => {
-    const criterion = new DispositionsCriterion();
+    const criterion = new DispositionsCriterion(translate);
     const verdict = criterion.judge(facts({ dispositions: {}, requested: [], commits: 0 }));
     expect(verdict.kind).toBe("done");
     if (verdict.kind !== "done") return;
@@ -2933,7 +2942,7 @@ describe("the capsule summary", () => {
       { severity: "blocker", summary: "row", impact: { scenario: "repro" } },
     ];
     fx.prior.findings = prior;
-    const note = regradeNote(1, []);
+    const note = regradeNote(1, [], translate);
     expect(note).toBeDefined();
     const downgraded = await fx.run.advance(waveReviewRequest());
     expect(downgraded.kind).toBe("dispatch");
@@ -2962,7 +2971,7 @@ describe("the capsule summary", () => {
     const stated = await withReason.run.advance(waveReviewRequest());
     expect(stated.kind).toBe("dispatch");
     if (stated.kind !== "dispatch") return;
-    expect(stated.capsule.summary).toBe(regradeNote(0, ["narrowed scope"]));
+    expect(stated.capsule.summary).toBe(regradeNote(0, ["narrowed scope"], translate));
 
     const unchanged = fixture();
     oneTaskPlan(unchanged);
@@ -3746,7 +3755,7 @@ describe("the round state's committed-without-report judgment", () => {
     const soft = outcome.result.round.violations
       .filter((row) => row.grade === "soft")
       .map((row) => row.message);
-    expect(soft).not.toContain(FIX_ZERO_COMMITS);
+    expect(soft).not.toContain(translate(FIX_ZERO_COMMITS));
     // The wave half asks both — the paired arm that keeps the guard from disabling the read.
     const wave = fixture();
     oneTaskPlan(wave);
@@ -3952,11 +3961,13 @@ describe("the fix completion judgment", () => {
     expect(outcome.kind).toBe("dispatch");
     if (outcome.kind !== "dispatch") return;
     expect(outcome.result.round.verdict.targetAction).toBe(true);
-    expect(outcome.result.round.violations.map((row) => row.message)).toContain(FIX_ZERO_COMMITS);
+    expect(outcome.result.round.violations.map((row) => row.message)).toContain(
+      translate(FIX_ZERO_COMMITS),
+    );
     // An ordinal-keyed table books nothing about the retired id column: the ordinal is the
     // normal pairing form, so this round's only observations are its own two facts.
     expect(outcome.result.round.violations.map((row) => row.message)).not.toContain(
-      FIX_LEGACY_INPUT,
+      translate(FIX_LEGACY_INPUT),
     );
   });
 
@@ -3977,7 +3988,7 @@ describe("the fix completion judgment", () => {
     const soft = outcome.result.round.violations
       .filter((row) => row.grade === "soft")
       .map((row) => row.message);
-    expect(soft).toContain(FIX_LEGACY_INPUT);
+    expect(soft).toContain(translate(FIX_LEGACY_INPUT));
   });
 });
 
@@ -4485,7 +4496,7 @@ describe("the capability sentence's frozen clause", () => {
       world: Boot.worldOf(env, readRepo),
       brief: new BriefRenderer(),
       prompts: new PromptBandsRenderer(),
-      wording: Boot.wordingOf(clock),
+      wording: Boot.wordingOf(clock, translate),
       host: () => "claude",
       refKeys: () => REF_KEYS,
       planText: readRepo,
@@ -4498,7 +4509,7 @@ describe("the capability sentence's frozen clause", () => {
    *  band, the ONE band whose capability sentence carries the frozen-block clause. */
   const docsFixFrameOf = (repo: string, dir: string): FrameFacts => {
     const planText = readFileSync(path.join(repo, PLAN_REL), "utf8");
-    const graph = TaskGraph.parse(planText);
+    const graph = TaskGraph.parse(planText, translate);
     const line = RoundIdentity.lineWordOf("plan");
     return {
       kind: "frame",

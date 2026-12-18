@@ -225,7 +225,7 @@ export class RouteRenderer {
   static #rowLine(words: Words, row: CheckedRow, takeover: boolean): string {
     const reading = row.reading;
     if (reading.kind === "plan-ledger") {
-      return words.checkedWords().planAhead.replace("{count}", String(reading.ahead));
+      return words.checkedPlanAhead(reading.ahead);
     }
     if (reading.kind === "ran") return row.row;
     return `${row.row}: ${RouteRenderer.#valueOf(words, reading, takeover)}`;
@@ -246,7 +246,7 @@ export class RouteRenderer {
     if (reading.kind === "rule") {
       if (reading.result === "passed") return checked.passed;
       if (reading.result === "failed") return checked.failed;
-      return checked.warned.replace("{count}", String(reading.count));
+      return words.checkedWarned(reading.count);
     }
     return "";
   }
@@ -402,7 +402,7 @@ export class RouteRenderer {
     const value = this.nextValue(hop);
     const reject =
       value === null ? cause : `${cause} · ${this.#words.capsuleLine("next")} ${value}`;
-    return `cdd ${verb}: cannot dispatch a ${phase} round — ${reject}`;
+    return this.#words.translate("surface.render.route.lineRefusal", { verb, phase, reject });
   }
 
   /** The one route → literal face: the complete executable command (a line hop), the
@@ -449,7 +449,7 @@ export class RouteRenderer {
     // which the record already holds (the gate derived it once).
     if (reason === undefined) return RouteRenderer.#stationDetailOf(verdict)?.[0] ?? null;
     if (reason === "graph") {
-      return this.#words.refusalReason(reason).replace("{count}", fill ?? "0");
+      return this.#words.refusalReason(reason, { count: Number(fill ?? "0") });
     }
     if (reason === "held") return fill ?? RouteRenderer.#heldRow(this.#words, verdict);
     return this.#words.refusalReason(reason);

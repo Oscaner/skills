@@ -45,7 +45,7 @@ import type {
 import type { RoundEnd } from "../../../run/ledger/ledger.ts";
 import { Cli, FAILURE_REASONS, USAGE_BYTES } from "../../index.ts";
 import type { InitLine } from "../../render/init.ts";
-import { WORDS } from "../../words/words.ts";
+import { Messages } from "../../words/messages.ts";
 import { BaseCommand } from "../base.ts";
 import { BoardCommand } from "../board.ts";
 import {
@@ -64,6 +64,9 @@ import { InitCommand } from "../init.ts";
 import { CommandTreeBuilder, ScopeGuard } from "../projection.ts";
 import { ReviewCommand } from "../review.ts";
 import { SchemaCommand } from "../schema.ts";
+
+/** The pinned `en` translator every fixture constructs its readers with. */
+const translate = Messages.english().translate;
 
 /** One parsed invocation, as a shell reads it — the shape every shell pin starts from. */
 const parsed = (over: Partial<ParsedCommand> = {}): ParsedCommand => ({
@@ -812,7 +815,7 @@ describe("the exit-code table", () => {
       await harness.cli.run(["implement", "--tasks", "1", "--plan", "p.md"]);
       return harness.stderr;
     };
-    const stale = WORDS.checked.inFlight.stale.replace("{pid}", "42");
+    const stale = translate("surface.checked.inFlight.stale", { pid: 42 });
     const dead = await hold(false);
     expect(dead).toContain(stale);
     expect(dead).not.toContain("is already in flight");
@@ -831,7 +834,7 @@ describe("the exit-code table", () => {
     // A preview's two faces carry the same state: the `lock:` row would name a holder that is
     // gone, and the hint after it would repeat the state a third time. The state's ONE home is
     // the checked row, so the stale word appears exactly once in the whole output.
-    const stale = WORDS.checked.inFlight.stale.replace("{pid}", "42");
+    const stale = translate("surface.checked.inFlight.stale", { pid: 42 });
     const harness = new Harness({
       run: stubRun(
         { advance: [], preview: [] },
@@ -882,7 +885,10 @@ describe("the exit-code table", () => {
     // its mark" from "the tree is free". `#heldReport`'s absent arm is where that choice
     // lives, and the cheapest wrong implementation — a one-line `return carrierOnly` — leaves
     // the second arm red while every other reader still passes.
-    const inFlight = WORDS.checked.inFlight;
+    const inFlight = {
+      carrierOnly: translate("surface.checked.inFlight.carrierOnly"),
+      free: translate("surface.checked.inFlight.free"),
+    };
     const preview = new Harness({
       run: stubRun(
         { advance: [], preview: [] },
@@ -903,7 +909,9 @@ describe("the exit-code table", () => {
     // states the fact and then the step a reader may take, because this request carried no
     // takeover: the advice rides beside the fact, never inside it.
     expect(preview.stdout).toContain(inFlight.carrierOnly);
-    expect(preview.stdout).toContain(`${inFlight.carrierOnly} ${WORDS.checked.carrierOnlyStep}`);
+    expect(preview.stdout).toContain(
+      `${inFlight.carrierOnly} ${translate("surface.checked.carrierOnlyStep")}`,
+    );
     expect(preview.stdout.split(inFlight.carrierOnly)).toHaveLength(2);
     expect(preview.stdout).not.toContain("would record:");
     expect(preview.stdout).not.toContain("  lock:");
@@ -921,7 +929,7 @@ describe("the exit-code table", () => {
     const carried = await dispatch(true);
     expect(carried).toContain(inFlight.carrierOnly);
     // The refusal prescribes the takeover step: nothing was carried to take one over.
-    expect(carried).toContain(WORDS.checked.carrierOnlyStep);
+    expect(carried).toContain(translate("surface.checked.carrierOnlyStep"));
     expect(carried).not.toContain(inFlight.free);
     const free = await dispatch(false);
     expect(free).toContain(inFlight.free);
@@ -934,7 +942,10 @@ describe("the exit-code table", () => {
     // advice, and this request already took it: one output never reads back the flag it was
     // given — which is the difference the word alone cannot make, because it cannot see a
     // request. The fact stays; the sentence beside it goes.
-    const inFlight = WORDS.checked.inFlight;
+    const inFlight = {
+      carrierOnly: translate("surface.checked.inFlight.carrierOnly"),
+      free: translate("surface.checked.inFlight.free"),
+    };
     const harness = new Harness({
       run: stubRun(
         { advance: [], preview: [] },
@@ -960,7 +971,7 @@ describe("the exit-code table", () => {
     ).toBe(0);
     expect(harness.stderr).toContain(inFlight.carrierOnly);
     expect(harness.stderr.split(inFlight.carrierOnly)).toHaveLength(2);
-    expect(harness.stderr).not.toContain(WORDS.checked.carrierOnlyStep);
+    expect(harness.stderr).not.toContain(translate("surface.checked.carrierOnlyStep"));
     // The forecast's blocked face makes the same decision: a structure refusal still prints
     // the rows it read, and the flag it was handed is not a step it may offer back. Two
     // requests over one stub, so the difference judged is the flag alone.
@@ -992,11 +1003,11 @@ describe("the exit-code table", () => {
       return `${preview.stdout}${preview.stderr}`;
     };
     expect(await blockedPreview(false)).toContain(
-      `${inFlight.carrierOnly} ${WORDS.checked.carrierOnlyStep}`,
+      `${inFlight.carrierOnly} ${translate("surface.checked.carrierOnlyStep")}`,
     );
     const flaggedPreview = await blockedPreview(true);
     expect(flaggedPreview).toContain(inFlight.carrierOnly);
-    expect(flaggedPreview).not.toContain(WORDS.checked.carrierOnlyStep);
+    expect(flaggedPreview).not.toContain(translate("surface.checked.carrierOnlyStep"));
   });
 
   it("chooses the structure leg's channel per row — anchored, bare, and the no-row gap", async () => {
@@ -1041,7 +1052,9 @@ describe("the exit-code table", () => {
     // and no byte degrading into `undefined`.
     const gap = await blocked({ ok: true, order: ["tree-clean"], checked: [] });
     expect(gap.code).toBe(1);
-    expect(gap.stderr.split("\n")[0]).toBe(`cdd implement: ${WORDS.refusal.doubleGap}`);
+    expect(gap.stderr.split("\n")[0]).toBe(
+      `cdd implement: ${translate("surface.refusal.doubleGap")}`,
+    );
     expect(gap.stderr).not.toContain("undefined");
   });
 
@@ -1266,7 +1279,9 @@ describe("the exit-code table", () => {
     // Both slots stay on the line — the absence is stated, never shortened out of the shape —
     // and the VALUE that fills the carrier slot belongs to the word table, not to this face.
     const [statusLine] = harness.stdout.split("\n");
-    expect(statusLine).toBe(`status: APPROVED · handoff: ${WORDS.capsule.absentCarrier}`);
+    expect(statusLine).toBe(
+      `status: APPROVED · handoff: ${translate("surface.capsule.absentCarrier")}`,
+    );
   });
 
   it("exits 1 on a round that stopped, printing its carrier's word and no summary row", async () => {
@@ -1462,6 +1477,7 @@ describe("the skeleton landing", () => {
           writeFileSync(absolute, text, "utf8");
           return { kind: "written", target: rel };
         },
+        translate,
       });
       const harness = new Harness({
         documents,

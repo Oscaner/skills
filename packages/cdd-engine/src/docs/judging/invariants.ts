@@ -68,6 +68,7 @@ import type {
   ElementRegistry,
   RegistryElement,
 } from "../identity/types.ts";
+import type { Translate } from "../index.ts";
 import type { DocumentIndex, DocumentWorld } from "./closure.ts";
 import { docNamespaceOf, docRootNamesOf } from "./closure.ts";
 import type { ResolvedNode, SelectorEngine } from "./selectors.ts";
@@ -150,6 +151,8 @@ export interface JudgeContext {
   readonly world: DocumentWorld;
   /** The document index over that world — the slug / doc-type relation. */
   readonly index: DocumentIndex;
+  /** The translation port every finding message is resolved through. */
+  readonly translate: Translate;
   /** The plan's topological layers (one task-id set per layer), injected by the caller —
    *  the graph is the ONE derivation authority, so a layer-reading rule never re-derives
    *  batches. Absent on a call site that carries no plan graph: the layer-reading rule then
@@ -245,9 +248,16 @@ export abstract class Invariant {
   /** Run the strategy — the single evaluation entry. */
   abstract evaluate(ctx: JudgeContext): FindingDraft[];
 
-  /** The single finding-construction point. */
-  protected finding(ctx: JudgeContext, field: string, message: string, fix: string): FindingDraft {
-    return { path: ctx.path, field, message, fix, kind: this.name };
+  /** The single finding-construction point: a catalog key and its named parameters resolve
+   *  through the injected translation port into the draft's message. */
+  protected finding(
+    ctx: JudgeContext,
+    field: string,
+    key: string,
+    params: Readonly<Record<string, string | number>>,
+    fix: string,
+  ): FindingDraft {
+    return { path: ctx.path, field, message: ctx.translate(key, params), fix, kind: this.name };
   }
 
   /** Whether a value's raw form marks it as a holder placeholder (no existence or domain
@@ -433,9 +443,16 @@ export abstract class LedgerRuleBase implements LedgerRule {
   /** Run the rule over the doc judgment context + the ledger fact bundle. */
   abstract evaluate(ctx: JudgeContext, ledger: LedgerFacts): FindingDraft[];
 
-  /** The single finding-construction point (one home per scope). */
-  protected finding(ctx: JudgeContext, field: string, message: string, fix: string): FindingDraft {
-    return { path: ctx.path, field, message, fix, kind: this.name };
+  /** The single finding-construction point (one home per scope): a catalog key and its named
+   *  parameters resolve through the injected translation port into the draft's message. */
+  protected finding(
+    ctx: JudgeContext,
+    field: string,
+    key: string,
+    params: Readonly<Record<string, string | number>>,
+    fix: string,
+  ): FindingDraft {
+    return { path: ctx.path, field, message: ctx.translate(key, params), fix, kind: this.name };
   }
 }
 
@@ -458,7 +475,8 @@ export class LedgerLayeringRule extends LedgerRuleBase {
         this.finding(
           ctx,
           "open Waves",
-          `the open wave {${wave.join(",")}} spans more than one DependsOn layer (${layers})`,
+          "judging.ledger.openWave",
+          { wave: wave.join(","), layers },
           "keep a wave on one topological layer — add the missing DependsOn edges so the batch is one layer",
         ),
       );
@@ -484,7 +502,8 @@ export class LedgerTaskSetRule extends LedgerRuleBase {
         this.finding(
           ctx,
           "Task id",
-          `the ledger records Task ${id}, which the plan no longer carries`,
+          "judging.ledger.plannedTaskMissing",
+          { id },
           "restore the task block or remove the ledger row",
         ),
       );
@@ -529,7 +548,11 @@ export class PresenceInvariant extends Invariant {
           this.finding(
             ctx,
             element.anchor,
-            `missing required element: ${element.anchor}${PresenceInvariant.#declaredClause(element)}`,
+            "judging.presence.missing",
+            {
+              anchor: element.anchor,
+              clause: PresenceInvariant.#declaredClause(ctx, element),
+            },
             `add the "${element.anchor}" key to the document's front matter`,
           ),
         );
@@ -540,7 +563,11 @@ export class PresenceInvariant extends Invariant {
           this.finding(
             ctx,
             element.anchor,
-            `missing required element: ${element.anchor}${PresenceInvariant.#declaredClause(element)}`,
+            "judging.presence.missing",
+            {
+              anchor: element.anchor,
+              clause: PresenceInvariant.#declaredClause(ctx, element),
+            },
             `add the "${element.anchor}" ${element.home} element to the document`,
           ),
         );
@@ -573,7 +600,8 @@ export class PresenceInvariant extends Invariant {
             this.finding(
               ctx,
               element.anchor,
-              `duplicate heading registration: ${trimmed}`,
+              "judging.presence.duplicateHeading",
+              { trimmed },
               `keep "${trimmed}" in exactly one place`,
             ),
           );
@@ -623,12 +651,13 @@ export class PresenceInvariant extends Invariant {
       for (const key of this.#requiredFieldKeys(ctx)) {
         if (keys.has(key)) continue;
         const element = this.elementOf(ctx, `#### ${key}`);
-        const clause = element === undefined ? "" : PresenceInvariant.#declaredClause(element);
+        const clause = element === undefined ? "" : PresenceInvariant.#declaredClause(ctx, element);
         findings.push(
           this.finding(
             ctx,
             `**${key}**`,
-            `task ${block.id} carries no **${key}** field${clause}`,
+            "judging.presence.missingTaskField",
+            { id: block.id, key, clause },
             `add the "#### ${key}" heading to the task block`,
           ),
         );
@@ -642,13 +671,14 @@ export class PresenceInvariant extends Invariant {
    *  Two unreadable cells answer with the other alone: a location that starts at the document
    *  root (a front-matter key, a task block's reserved section, a step leaf) has
    *  no heading to name, and an element that declares no value shape has no shape half. */
-  static #declaredClause(element: RegistryElement): string {
-    const shape =
-      element.valuePattern === undefined ? null : `the declared shape is ${element.valuePattern}`;
+  static #declaredClause(ctx: JudgeContext, element: RegistryElement): string {
+    const shape = element.valuePattern === undefined ? null : element.valuePattern;
     const host = PresenceInvariant.#hostSection(element.selector.from);
-    if (shape !== null && host !== null) return ` — ${shape} under ${host}`;
-    if (shape !== null) return ` — ${shape}`;
-    if (host !== null) return ` — the element lives under ${host}`;
+    if (shape !== null && host !== null) {
+      return ctx.translate("judging.presence.clauseShapeUnder", { pattern: shape, host });
+    }
+    if (shape !== null) return ctx.translate("judging.presence.clauseShape", { pattern: shape });
+    if (host !== null) return ctx.translate("judging.presence.clauseHost", { host });
     return "";
   }
 
@@ -709,7 +739,8 @@ export class DeclaredSectionInvariant extends Invariant {
             this.finding(
               ctx,
               text,
-              `no declared section claims ${text} — no declared location accepts it or one of its ancestors`,
+              "judging.declaredSection.unclaimed",
+              { text },
               "move the heading under a declared section, or declare the section in the document type's registry",
             ),
           );
@@ -738,7 +769,8 @@ export class DeclaredSectionInvariant extends Invariant {
       this.finding(
         ctx,
         "(document head)",
-        "body text sits before the first `## ` heading, where no declared section claims it",
+        "judging.declaredSection.headBody",
+        {},
         "move the body text under a declared section — a document's body starts at its first `## ` section",
       ),
     ];
@@ -762,7 +794,8 @@ export class ChangeHistoryVersionUniqueInvariant extends Invariant {
           this.finding(
             ctx,
             "Change history",
-            `duplicate change-history version: ${version} registers more than once`,
+            "judging.changeHistory.duplicateVersion",
+            { version },
             "keep each lineage version in exactly one Change-history row",
           ),
         );
@@ -790,7 +823,8 @@ export class ChangeHistoryRowShapeInvariant extends Invariant {
         this.finding(
           ctx,
           "Change history",
-          `a Change-history row carries ${row.length} cells against the ${width}-column header`,
+          "judging.changeHistory.rowShape",
+          { cells: row.length, width },
           "keep the row on one line — a hard-wrapped cell parses as a row of its own",
         ),
       );
@@ -822,7 +856,8 @@ export class ChangeHistoryHeaderColumnsInvariant extends Invariant {
       this.finding(
         ctx,
         "Change history",
-        `the Change-history header reads "${cells.join(" | ")}" against the declared "${declared.join(" | ")}"`,
+        "judging.changeHistory.headerColumns",
+        { cells: cells.join(" | "), declared: declared.join(" | ") },
         `write the header as | ${declared.join(" | ")} | — the column set is declared, not free-form`,
       ),
     ];
@@ -899,7 +934,8 @@ abstract class TableShapeInvariant extends Invariant {
       this.finding(
         ctx,
         this.shape.field,
-        `the ${this.shape.title} header reads "${cells.join(" | ")}" against the declared "${declared.join(" | ")}"`,
+        "judging.table.headerColumns",
+        { title: this.shape.title, cells: cells.join(" | "), declared: declared.join(" | ") },
         `write the header as | ${declared.join(" | ")} | — the column set is declared, not free-form`,
       ),
     ];
@@ -914,7 +950,8 @@ abstract class TableShapeInvariant extends Invariant {
         this.finding(
           ctx,
           this.shape.field,
-          `a ${this.shape.title} row carries ${row.length} cells against the ${declared.length}-column header`,
+          "judging.table.rowShape",
+          { title: this.shape.title, cells: row.length, width: declared.length },
           "keep the row on one line with one cell per declared column — a hard-wrapped cell parses as a row of its own",
         ),
       );
@@ -969,7 +1006,8 @@ export class RowHomeInvariant extends Invariant {
           this.finding(
             ctx,
             section.heading,
-            `a change-history row sits in ${section.heading}: ${first}`,
+            "judging.changeHistory.rowOutside",
+            { heading: section.heading, first },
             "move the row back into the ## Change history table",
           ),
         );
@@ -1004,7 +1042,8 @@ export class ChangeHistoryNewestLastInvariant extends Invariant {
         this.finding(
           ctx,
           "Change history",
-          `the Change-history version ${right} reverses the table's direction after ${left} — the version sequence is monotonic`,
+          "judging.changeHistory.versionDirection",
+          { right, left },
           "move the row so the table reads in one direction (ascending or descending), or correct its version",
         ),
       );
@@ -1033,7 +1072,8 @@ export class ChangeHistoryDateShapeInvariant extends Invariant {
         this.finding(
           ctx,
           "Change history",
-          `the Change history date cell is not an ISO date: ${cell === "" ? "(empty)" : cell}`,
+          "judging.changeHistory.dateShape",
+          { cell: cell === "" ? ctx.translate("judging.changeHistory.emptyDate") : cell },
           "write the date cell as an ISO date (YYYY-MM-DD) — the Change history date element's declared valuePattern",
         ),
       );
@@ -1060,7 +1100,8 @@ export class TaskIdUniqueInvariant extends Invariant {
           this.finding(
             ctx,
             "### Task N:",
-            `duplicate task id: Task ${block.id} registers more than once`,
+            "judging.taskId.duplicate",
+            { id: block.id },
             "keep each task id in exactly one task block",
           ),
         );
@@ -1087,7 +1128,8 @@ export class PhaseIdUniqueInvariant extends Invariant {
           this.finding(
             ctx,
             "Phase inventory",
-            `duplicate phase registration: ${phase.id} registers more than once`,
+            "judging.phaseId.duplicate",
+            { id: phase.id },
             "keep each phase id in exactly one Phase-inventory row",
           ),
         );
@@ -1118,7 +1160,8 @@ export class DecisionIdUniqueInvariant extends Invariant {
           this.finding(
             ctx,
             "Decision index",
-            `duplicate decision marker: ${marker} registers more than once`,
+            "judging.decisionId.duplicate",
+            { marker },
             "keep each decision marker in exactly one Decision-index row",
           ),
         );
@@ -1163,7 +1206,8 @@ export class DomainInvariant extends Invariant {
             this.finding(
               ctx,
               element.anchor,
-              `value outside the declared domain: ${value}`,
+              "judging.domain.outside",
+              { value },
               `make the front-matter ${element.anchor} value match ${rawPattern}`,
             ),
           );
@@ -1186,7 +1230,8 @@ export class DomainInvariant extends Invariant {
           this.finding(
             ctx,
             element.anchor,
-            `value outside the declared domain: ${node.text.trim()}`,
+            "judging.domain.outside",
+            { value: node.text.trim() },
             `make the node match ${slice.valuePattern.source}`,
           ),
         );
@@ -1247,7 +1292,8 @@ export class CrosslinkInvariant extends Invariant {
           this.finding(
             ctx,
             "Issue inventory",
-            `issue row phase ${JSON.stringify(phaseCell)} is not a Phase-inventory id`,
+            "judging.issueInventory.phaseUnknown",
+            { phase: JSON.stringify(phaseCell) },
             "set the Issue-inventory Phase column to a registered phase id",
           ),
         );
@@ -1264,7 +1310,8 @@ export class CrosslinkInvariant extends Invariant {
             this.finding(
               ctx,
               "Phase inventory",
-              `dependency of ${phase.id} references unregistered phase ${token}`,
+              "judging.phaseInventory.dependencyUnknown",
+              { phase: phase.id, token },
               `register ${token} in the Phase inventory or fix the dependency cell`,
             ),
           );
@@ -1294,7 +1341,8 @@ export class CrosslinkInvariant extends Invariant {
           this.finding(
             ctx,
             `Task ${block.id}`,
-            `task ${block.id} depends on unregistered task ${id}`,
+            "judging.crosslink.planDependencyUnknown",
+            { id: block.id, target: id },
             "set DependsOn to a task id present in the plan (or `none`)",
           ),
         );
@@ -1529,7 +1577,8 @@ export class DependencyCellGrammarInvariant extends Invariant {
           this.finding(
             ctx,
             "Dependency cell",
-            `the dependency cell of ${phase.id} carries a clause outside the declared grammar: ${clause.text}`,
+            "judging.dependencyCell.outsideGrammar",
+            { phase: phase.id, clause: clause.text },
             "write each clause as `depends-on P<n>（hard|satisfied：<reason>）`, or the whole cell as `‖（<reason>）` when it has no hard dependency",
           ),
         );
@@ -1539,7 +1588,8 @@ export class DependencyCellGrammarInvariant extends Invariant {
         this.finding(
           ctx,
           "Dependency cell",
-          `the dependency cell of ${phase.id} mixes the ‖ form with depends-on clauses`,
+          "judging.dependencyCell.mixedForm",
+          { phase: phase.id },
           "write `‖（<reason>）` alone — it stands for the cell that carries no hard dependency",
         ),
       );
@@ -1570,7 +1620,8 @@ export class SectionOrderInvariant extends Invariant {
           this.finding(
             ctx,
             section.heading,
-            `${section.heading} appears out of the declared section order`,
+            "judging.sectionOrder.outOfOrder",
+            { heading: section.heading },
             `move the section to its registry position (${match.index + 1} of the declared sequence)`,
           ),
         );
@@ -1618,7 +1669,8 @@ export class ContinuityInvariant extends Invariant {
         this.finding(
           ctx,
           `Task ${block.id}`,
-          `task numbering is not contiguous from 1 (task ${block.id} at position ${index + 1})`,
+          "judging.numbering.taskContiguous",
+          { id: block.id, position: index + 1 },
           "renumber the tasks so they run exactly 1..N without gaps or duplicates",
         ),
       );
@@ -1637,7 +1689,8 @@ export class ContinuityInvariant extends Invariant {
           this.finding(
             ctx,
             "### N. group heading",
-            `design group numbering is not contiguous from 1 (group ${group.number} at position ${index + 1})`,
+            "judging.numbering.designGroupContiguous",
+            { group: group.number, position: index + 1 },
             "renumber the design groups so they run exactly 1..N",
           ),
         );
@@ -1659,7 +1712,8 @@ export class ContinuityInvariant extends Invariant {
         this.finding(
           ctx,
           "#### N.M item heading",
-          `design item numbering drifts within group ${groupNumber} (item ${item.number} at position ${index + 1})`,
+          "judging.numbering.designItemDrift",
+          { groupNumber, item: item.number, position: index + 1 },
           "renumber the items within each group so they run N.1..N.M",
         ),
       );
@@ -1688,7 +1742,8 @@ export class ResidueInvariant extends Invariant {
         this.finding(
           ctx,
           element.anchor,
-          `conditional residue: ${element.anchor} content appears while ${owner} is absent`,
+          "judging.conditional.residue",
+          { anchor: element.anchor, owner },
           `remove the ${element.anchor} content or add the ${owner} section`,
         ),
       );
@@ -1718,7 +1773,8 @@ export class HollowInvariant extends Invariant {
         this.finding(
           ctx,
           anchor,
-          `${anchor} section is hollow — the section heading carries no data rows`,
+          "judging.hollow.table",
+          { anchor },
           "either add the table's data rows or remove the empty section",
         ),
       );
@@ -1736,7 +1792,8 @@ export class HollowInvariant extends Invariant {
         this.finding(
           ctx,
           `Task ${block.id}`,
-          `task ${block.id} is a hollow shell — the block carries no fields`,
+          "judging.hollow.task",
+          { id: block.id },
           "fill the task block with its Objective/Files/Consumes/Produces/Steps/Acceptance/DependsOn fields or delete it",
         ),
       );
@@ -1760,7 +1817,8 @@ export class HollowInvariant extends Invariant {
         this.finding(
           ctx,
           "## Design",
-          "the Design section is hollow — the heading carries no design groups",
+          "judging.hollow.design",
+          {},
           "add the double-layer design outline (### N. groups with #### N.M items) or remove the section",
         ),
       );
@@ -1773,7 +1831,8 @@ export class HollowInvariant extends Invariant {
         this.finding(
           ctx,
           section.heading,
-          `${section.heading} section is hollow — the heading carries no content`,
+          "judging.hollow.section",
+          { heading: section.heading },
           "add the section's content or remove the empty section",
         ),
       );
@@ -1797,7 +1856,8 @@ export class ListMarkerInvariant extends Invariant {
         this.finding(
           ctx,
           "list-marker",
-          `the list item carries a doubled marker: ${node.text}`,
+          "judging.listMarker.doubled",
+          { text: node.text },
           "merge the doubled list marker into a single marker",
         ),
       );
@@ -1883,7 +1943,8 @@ export class FileExistenceInvariant extends Invariant {
         this.finding(
           ctx,
           source,
-          `the chain link target does not resolve to an existing file: ${shape.target}`,
+          "judging.chain.fileExistence",
+          { target: shape.target },
           `fix the link target (repo-root form ${docNamespaceOf(ctx.world.roots())}/... or a file-relative path)`,
         ),
       );
@@ -1953,7 +2014,8 @@ export class LinkShapeInvariant extends FileExistenceInvariant {
         this.finding(
           ctx,
           source,
-          `the chain link target is not a bare relative path: ${link.target}`,
+          "judging.chain.linkShape",
+          { target: link.target },
           shape.reason ?? "",
         ),
       );
@@ -1991,7 +2053,8 @@ export class SiblingScanInvariant extends FileExistenceInvariant {
         this.finding(
           ctx,
           source,
-          `the cross-linked doc ${basename} is not a same-family sibling (not present in the sibling docs scan)`,
+          "judging.chain.sibling",
+          { basename },
           `link to a sibling doc under the same ${docRootNamesOf(ctx.world.roots())} family`,
         ),
       );
@@ -2042,7 +2105,8 @@ export class RecordNotDocRootEntryInvariant extends FileExistenceInvariant {
         this.finding(
           ctx,
           source,
-          `the record address names a direct entry of a document root: ${shape.target}`,
+          "judging.recordAddress.directRootEntry",
+          { target: shape.target },
           "move the record out of the document root — a direct `.md` entry there is read as a document, cannot declare a doc-type, and drops the scan's completeness",
         ),
       );
@@ -2080,7 +2144,8 @@ export class DecisionAddressUniqueInvariant extends FileExistenceInvariant {
           this.finding(
             ctx,
             "Decision index",
-            `two decision rows name one record file through two addresses: ${first} · ${shape.target}`,
+            "judging.decisionAddress.duplicate",
+            { first, target: shape.target },
             "give each ruling its own record file — one ruling, one address",
           ),
         );
@@ -2113,7 +2178,11 @@ export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
         this.finding(
           ctx,
           `Phase inventory · ${phase.id}`,
-          PhaseDesignSpecIsPhaseSpecInvariant.#messageOf(phase.id, docType),
+          "judging.phaseDesignSpec.notPhaseSpec",
+          {
+            phaseId: phase.id,
+            declared: PhaseDesignSpecIsPhaseSpecInvariant.#declaredOf(ctx, docType),
+          },
           "either register this design as a phase document (doc-type: phase-spec, with the program: key naming this program) or drop the row from the Phase inventory",
         ),
       );
@@ -2121,11 +2190,12 @@ export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
     return findings;
   }
 
-  /** The one-line message — the row, and the doc-type the target actually declares. A target
-   *  declaring no doc-type reads as that absence, never as an empty value. */
-  static #messageOf(phaseId: string, docType: string | null): string {
-    const declared = docType === null ? "declares no doc-type" : `declares doc-type: ${docType}`;
-    return `the Phase inventory row ${phaseId} points its Design spec at a document that ${declared} — a registered phase's design spec must be a phase-spec`;
+  /** The doc-type the target actually declares, as the catalog sentence that names it. A
+   *  target declaring no doc-type reads as that absence, never as an empty value. */
+  static #declaredOf(ctx: JudgeContext, docType: string | null): string {
+    return docType === null
+      ? ctx.translate("judging.phaseDesignSpec.noDocType")
+      : ctx.translate("judging.phaseDesignSpec.declaresDocType", { docType });
   }
 
   /** The `doc-type:` the cell's single link target declares — `undefined` when the cell
@@ -2166,7 +2236,8 @@ export class SlugRefInvariant extends Invariant {
         this.finding(
           ctx,
           element.anchor,
-          `the ${element.anchor} reference names no on-disk charter document: ${value}`,
+          "judging.slugRef.unresolved",
+          { anchor: element.anchor, value },
           `name the slug: of an existing charter document (${value} resolves to nothing)`,
         ),
       );
@@ -2207,7 +2278,8 @@ export class CrossDocChainInvariant extends Invariant {
       this.finding(
         ctx,
         "Phase inventory",
-        `dispatch phase ${ctx.phaseId} is not registered in the parent charter's Phase inventory`,
+        "judging.dispatchPhase.unregistered",
+        { phaseId: ctx.phaseId },
         `register phase ${ctx.phaseId} in the Phase inventory`,
       ),
     ];
@@ -2233,7 +2305,8 @@ export class CrossDocChainInvariant extends Invariant {
       this.finding(
         ctx,
         "slug",
-        `the plan carries no identity document with the same slug: ${slug}`,
+        "judging.planSlug.noIdentity",
+        { slug },
         `add a spec document declaring slug: ${slug} (its doc-type is charter / phase-spec / single-spec)`,
       ),
     ];
@@ -2267,7 +2340,8 @@ export class SectionScopedDomainInvariant extends Invariant {
         this.finding(
           ctx,
           "Issue inventory",
-          `issue ref inside Issue inventory is outside its declared domain: ${ref}`,
+          "judging.issueRef.outsideDomain",
+          { ref },
           "use the anchored `#NNN#issuecomment-<digits>` / bare `#NNN` / `[#NNN]` / `none` or a parenthetical note",
         ),
       );
@@ -2294,7 +2368,8 @@ export class SectionScopedDomainInvariant extends Invariant {
         this.finding(
           ctx,
           "### N. group heading",
-          `a design-group heading appears outside ## Design: ${heading.text.trim()}`,
+          "judging.designGroup.outsideDesign",
+          { text: heading.text.trim() },
           "move the group heading under ## Design (design-body surface only)",
         ),
       );
@@ -2328,7 +2403,8 @@ export class WaveWidthInvariant extends Invariant {
         this.finding(
           ctx,
           "DependsOn",
-          `the DependsOn layer {${ids.join(",")}} carries ${ids.length} tasks, above the ${MAX_TASKS_PER_WAVE}-task limit`,
+          "judging.dependsOnLayer.tooWide",
+          { ids: ids.join(","), count: ids.length, max: MAX_TASKS_PER_WAVE },
           `chain the extra tasks through the plan's **DependsOn** edges so no layer carries more than ${MAX_TASKS_PER_WAVE} tasks`,
         ),
       );
@@ -2357,7 +2433,8 @@ export class DanglingTaskRefInvariant extends Invariant {
             this.finding(
               ctx,
               `Task ${block.id}`,
-              `the ${section.key} row names task ${id}, which the plan does not declare`,
+              "judging.danglingTaskRef",
+              { section: section.key, id },
               `point the ${section.key} row at a declared task, or declare the task it names`,
             ),
           );
@@ -2404,7 +2481,13 @@ export class DependsOnCycleInvariant extends Invariant {
     if (ctx.docKey !== "plan") return [];
     return (ctx.graphIssues ?? [])
       .filter((issue) => issue.kind === "cycle")
-      .map((issue) => this.finding(ctx, `Task ${issue.task}`, issue.detail, issue.fix));
+      .map((issue) => ({
+        path: ctx.path,
+        field: `Task ${issue.task}`,
+        message: issue.detail,
+        fix: issue.fix,
+        kind: this.name,
+      }));
   }
 }
 
@@ -2819,7 +2902,8 @@ export class SingleCreateInvariant extends Invariant {
     return this.finding(
       ctx,
       "Files",
-      `label outside the declared vocabulary: ${word}`,
+      "judging.fileLabel.outsideVocabulary",
+      { word },
       "write the label as one of the declared spellings (Create: · Modify: · Test: · Delete:), or drop it",
     );
   }
@@ -2841,7 +2925,8 @@ export class SingleCreateInvariant extends Invariant {
         this.finding(
           ctx,
           "Files",
-          `the Create: declaration for ${claimed} appears in tasks ${creates.join(", ")}`,
+          "judging.singleCreate.duplicateCreates",
+          { claimed, creates: creates.join(", ") },
           "keep one Create: row per path — the row that first claims the path owns its creation",
         ),
       ];
@@ -2854,7 +2939,12 @@ export class SingleCreateInvariant extends Invariant {
       this.finding(
         ctx,
         "Files",
-        `task ${owner} declares Create: ${claimed}, after ${earlier.map((task) => `task ${task}`).join(", ")} already declared it`,
+        "judging.singleCreate.lateCreate",
+        {
+          owner,
+          claimed,
+          earlier: earlier.map((task) => `task ${task}`).join(", "),
+        },
         "move the Create: row to the first task that claims the path, and let later tasks declare Modify:",
       ),
     ];

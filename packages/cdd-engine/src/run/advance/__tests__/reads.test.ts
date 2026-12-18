@@ -43,6 +43,7 @@ import {
 import { Env } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
+import { Clock } from "../../../env/process/clock.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { PluginRoster } from "../../../env/provision/plugins.ts";
 import { GitClient } from "../../../env/vcs/git.ts";
@@ -50,7 +51,9 @@ import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { RouteRenderer } from "../../../surface/render/route.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { Messages } from "../../../surface/words/messages.ts";
 import { Words } from "../../../surface/words/words.ts";
+
 import { Child, type DispatchFrame } from "../../dispatch/child.ts";
 import { Handoff } from "../../dispatch/handoff.ts";
 import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
@@ -70,6 +73,10 @@ import type { NextHop } from "../next.ts";
 import { Pipeline } from "../pipeline.ts";
 import { AdvanceReads, CarrierReads, frozenSetOf, type PromptBandReads } from "../reads.ts";
 import { WaveGate } from "../wave.ts";
+
+/** The pinned translator fixtures — `en` pins today's bytes; `zh-CN` drives the locale arm. */
+const translate = Messages.english().translate;
+const zhTranslate = Messages.of("zh-CN").translate;
 
 /** The workspace key the fixture's documents declare, and their coordinates. */
 const SLUG = "p9";
@@ -289,7 +296,7 @@ const wire = (
     world,
     brief: new BriefRenderer(),
     prompts,
-    wording: Boot.wordingOf(clock),
+    wording: Boot.wordingOf(clock, translate),
     host: typeof host === "function" ? host : () => host,
     refKeys,
     planText: readRepo,
@@ -311,6 +318,7 @@ const wire = (
   });
   const runner = new CountingRunner();
   const lifecycle = new Lifecycle({
+    translate,
     gate,
     authority: new Authority(),
     drift: new DriftStation({ lines, waves: pipeline }),
@@ -321,7 +329,7 @@ const wire = (
     reads,
     waveGate: new WaveGate(),
     waveInput: (facts) => ({
-      graph: facts.graph ?? TaskGraph.parse(""),
+      graph: facts.graph ?? TaskGraph.parse("", translate),
       closed: pipeline.closedTasks(),
       waves: ledger.waveLines(),
       phaseOf: (key) => lines.wavePhaseOf(key),
@@ -339,7 +347,7 @@ const wire = (
     workspace.writeJson(`${line}-review-1.json`, { findings: [] });
   }
   const planText = readRepo(PLAN_REL) ?? "";
-  const graph = TaskGraph.parse(planText);
+  const graph = TaskGraph.parse(planText, translate);
   const frame: FrameFacts = {
     kind: "frame",
     state: "open",
@@ -737,6 +745,7 @@ describe("the path basis of the round context", () => {
       ledger: wired.ledger,
       pipeline: wired.pipeline,
       drift: new DriftStation({ lines: wired.lines, waves: wired.pipeline }),
+      translate,
     });
     const asFrame = (request: FrameRequest): FrameFacts => {
       const frame = assembly.of(request);
@@ -910,7 +919,7 @@ describe("the skill-ref station's sentence", () => {
     // One fill point, and one wiring: `Boot#wordingOf` is the `StationWording` construction
     // site, so a copy-paste onto a sibling cell (seven same-typed strings) reds here.
     expect(template).toContain("{keys}");
-    expect(Boot.wordingOf(wired.env.process.clock).skillRef).toBe(template);
+    expect(Boot.wordingOf(wired.env.process.clock, translate).skillRef).toBe(template);
   });
 
   it("refuses a key no install row owns — the template really filled, the key named", async () => {
@@ -1474,8 +1483,8 @@ describe("the document line's committed-without-report judgment on the productio
       const soft = outcome.result.round.violations
         .filter((row) => row.grade === "soft")
         .map((row) => row.message);
-      expect(soft).toContain(FIX_LEGACY_INPUT);
-      expect(soft).not.toContain(FIX_ZERO_COMMITS);
+      expect(soft).toContain(translate(FIX_LEGACY_INPUT));
+      expect(soft).not.toContain(translate(FIX_ZERO_COMMITS));
     }
     expect(JSON.stringify(bookingOf(tracked.outcome))).toBe(
       JSON.stringify(bookingOf(untracked.outcome)),
@@ -1498,7 +1507,7 @@ describe("the document line's committed-without-report judgment on the productio
       const soft = outcome.result.round.violations
         .filter((row) => row.grade === "soft")
         .map((row) => row.message);
-      expect(soft).not.toContain(FIX_ZERO_COMMITS);
+      expect(soft).not.toContain(translate(FIX_ZERO_COMMITS));
     }
     // The moved and unmoved pair differ only in the document's own byte movement: shape ① is
     // the move while the tail is empty, shape ② is the unmoved text beside `fixed > 0`.
@@ -1683,7 +1692,7 @@ describe("the route head's step", () => {
       specType: "phase-spec" as const,
       specPath: SPEC_REL,
       planPath: PLAN_REL,
-      graph: TaskGraph.parse(PLAN_TEXT),
+      graph: TaskGraph.parse(PLAN_TEXT, translate),
     };
     // The fixture's own tree: both document faces are closed and the wave face was never
     // entered, so the head is the plan's face-to-face handoff — NO step. A null cell is not an
@@ -2448,4 +2457,23 @@ describe("the carrier's conclusion cell", () => {
     expect(wired.frame.tasks).toEqual([1]);
     expect(readFileSync(path.join(wired.repo, PLAN_REL), "utf8")).toBe(PLAN_TEXT);
   }, 120_000);
+});
+
+describe("the zh-CN station wording arm", () => {
+  it("renders the station and refusal sentences from the zh-CN catalog", () => {
+    const wording = Boot.wordingOf(new Clock(() => 0), zhTranslate);
+    expect(wording.skillRef).toBe(
+      "引用键 {keys} 未解析到任何安装行 — 提供它们的插件不在安装契约中，因此派发在子进程存在之前就被拒绝",
+    );
+    expect(wording.noHost).toBe("未检测到宿主 harness（请在受支持的 harness 中运行 cdd）");
+    expect(wording.artifact.invalid).toBe("rulings 附属文件 — {reason}");
+    expect(wording.artifact.reason).toBe(
+      "artifact-identity · 本轮的 `{kind}` 附属文件偏离了它渲染出的名字",
+    );
+    expect(wording.artifact.repair).toEqual([
+      "  repair:   把找到的文件重命名为推导出的名字 — 引擎从不移动、",
+      "            改写或删除工件；工作区归你所有",
+    ]);
+    expect(wording.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
+  });
 });

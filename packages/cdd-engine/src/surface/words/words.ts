@@ -48,6 +48,7 @@
 // Module-level exports are types, the declared data and the class — zero
 // behaviour-carrying bare functions.
 
+import type { Translate } from "../../docs/index.ts";
 import type { Clock } from "../../env/process/clock.ts";
 import type { TargetFact } from "../../run/dispatch/inflight.ts";
 import type {
@@ -57,6 +58,7 @@ import type {
   SkipReason,
 } from "../../run/gate/preflight.ts";
 import type { CrashedRound, StopWord } from "../../run/ledger/ledger.ts";
+import { Messages } from "./messages.ts";
 
 // ---------------------------------------------------------------------------
 // capsule
@@ -550,10 +552,10 @@ export interface CheckWords {
 // the table
 // ---------------------------------------------------------------------------
 
-/** The fix round's disposition summary — ONE template. The two counts and their filling are
- *  the criteria's; only the word face lives here. It shares the capsule's summary cell with
- *  the re-grade note. */
-export const FIX_DISPOSITIONS_SUMMARY = "fixed {fixed} · rejected {rejected}";
+/** The fix round's disposition summary catalog key — ONE template. The two counts and their
+ *  filling are the criteria's; only the word face lives here. It shares the capsule's summary
+ *  cell with the re-grade note. */
+export const FIX_DISPOSITIONS_SUMMARY = "surface.summary.fixDispositions";
 
 // ---------------------------------------------------------------------------
 // the in-flight family
@@ -575,58 +577,27 @@ export const FIX_DISPOSITIONS_SUMMARY = "fixed {fixed} · rejected {rejected}";
  *  without counting`); a test over the spelling below would pass any rephrasing and prove
  *  nothing. */
 const IN_FLIGHT = {
-  held: "a dispatch is already in flight — pid {pid} · command: {command} · started: {startedAt} · running for {uptime} · wave: {wave} · cycle: {cycle} · attempt: {attempt} · slug: {slug}",
-  stealable:
-    "the holding process is gone — re-run with --cutover to take the in-flight record over",
   targetGone: {
-    lead: "the dispatch's target is gone —",
-    cells: {
-      plan: "the plan the record names is not on this tree",
-      workspace: "the record's workspace directory is not on this tree",
-    },
     separator: " · ",
-    takeover: "re-run with --cutover to take the in-flight record over",
   },
-  corruptLocked:
-    "the in-flight record is unreadable and its lock is still on disk — re-run with --cutover to take it over",
-  corruptUnlocked:
-    "the in-flight record is unreadable and no lock is left behind — re-run with --cutover to take it over",
-  lockHeld:
-    "held by pid {pid} · command: {command} · started: {startedAt} · wave: {wave} · slug: {slug}",
-  lockOnly: "held by an unreadable in-flight record — the lock is still on disk",
-  free: "free — no dispatch holds this tree",
-  recovery: [
-    "look at the working tree first",
-    "commit the changes that work",
-    "discard the ones that are broken",
-  ],
 } as const;
 
-/** The one word table. */
+/** The one word table — the FROZEN face: protocol tokens, row labels, templates and
+ *  labels stay literal; every human-facing sentence is a catalog entry reached through the
+ *  injected translation port. */
 export const WORDS = {
   capsule: {
-    /** The emit key rows — one declaration per status class. A success status renders
-     *  `status · handoff`; a failure status renders `status` alone, plus `handoff` only when
-     *  the round wrote a crash record. */
     keys: {
       success: ["status", "handoff"],
       failure: ["status"],
       handoff: "handoff",
     },
     failureStatuses: ["BLOCKED", "TIMEOUT"],
-    /** The six handoff-conclusion values (`UNREAD` is the judge plane's — a carrier that
-     *  handed no conclusion over). */
     statuses: ["APPROVED", "BLOCKED", "CHANGES_REQUESTED", "REVIEW_FIX", "TIMEOUT", "UNREAD"],
     separator: " · ",
     slots: { status: "status", handoff: "handoff", summary: "summary" },
     lines: { next: "next:", reason: "reason:" },
-    /** The printed slot order — `status` → summary → `next:` → `reason:`. */
     order: ["status", "summary", "next", "reason"],
-    /** The `handoff:` cell's value when the round wrote no carrier — a stated absence, never
-     *  an empty half of the line. */
-    absentCarrier: "(none — the round wrote no carrier)",
-    /** The `reason:` row's two fixed prefixes and the substitution a free-text cell takes
-     *  before it joins the row. */
     reason: { logPrefix: "log: ", sanitizedSeparator: " / " },
     stations: {
       next: "next:",
@@ -639,8 +610,6 @@ export const WORDS = {
   refusal: {
     prefix: "CDD_BLOCKED:",
     join: " · ",
-    /** The stations' words. The station word IS the row's own name, so the row set and the
-     *  printed vocabulary cannot disagree. */
     stations: {
       "no-host": "no-host",
       carrier: "carrier",
@@ -648,195 +617,64 @@ export const WORDS = {
       artifact: "artifact",
       "skill-ref": "skill-ref",
     },
-    skillRef:
-      "reference key(s) {keys} resolve to no install row — the plugin that ships them is missing from the install contract, so the dispatch is refused before a child exists",
-    /** The six named reasons — each row is the sentence the reason stands for. Two rows are
-     *  NOT a sentence but the in-flight family's own word: `held` is the held report's
-     *  template (the gate's detail for that reason is the report filled from the record's
-     *  cells, so a sentence here would print without the holder's pid, command and uptime)
-     *  and `corrupt-record` is the corrupt-lock sentence verbatim. */
-    reasons: {
-      "dirty-tree":
-        "the working tree is dirty — commit or discard your changes (recovery is the orchestrator's job; the engine only refuses — it never stashes, makes a temporary commit, or resumes a dirty tree), then re-run the same command",
-      held: IN_FLIGHT.held,
-      "corrupt-record": IN_FLIGHT.corruptLocked,
-      graph: "the plan graph has {count} edge violation(s) — fix the **DependsOn** edges first",
-      "doc-contract":
-        "the target document fails the doc-contract — fix its structural findings first",
-      "not-your-turn":
-        "the request is not the step the route head names — the head is the only instruction, so dispatch exactly that round (no flag opens a deviation)",
-    },
     token: "refused:",
     gap: "  ",
-    corrupt: "unreadable refusal record",
     dispatchInput: {
       station: "dispatch-input",
       segment: "{row} · {token} · {reason}",
       separator: "; ",
     },
-    /** The gate's continuation rows — `  derived:  <value>` (the §2.4 contract). */
     artifact: {
-      invalid: "rulings sidecar — {reason}",
-      reason: "artifact-identity · the round's `{kind}` sidecar sits off its rendered name",
       derived: "  derived:  {derived}",
       found: "  found:    {found}",
       identity: "  identity: {identity}",
       foundJoin: " · ",
       emptyFound: "(none)",
-      repair: [
-        "  repair:   rename the found file to the derived name — the engine never moves,",
-        "            rewrites or deletes an artifact; the workspace is yours",
-      ],
     },
     carrier: "carrier-mismatch",
-    noHost: "no host harness detected (run cdd from within a supported harness)",
-    doubleGap: "cannot dispatch --cutover — nothing to take over · nothing to reopen",
   },
   checked: {
     heading: "checked:",
     passed: "passed",
     failed: "failed",
-    warned: "warned — {count} warning(s)",
-    skipped: {
-      "no-doc-target": "skipped (no doc target)",
-      "doc-not-judged": "skipped (not judged)",
-      "unreadable-doc": "skipped (unreadable doc)",
-      "closed-document": "skipped (closed document)",
-      "no-plan-layers": "info (plan layers: unavailable)",
-      "no-ledger-facts": "skipped (no ledger facts)",
-    },
-    planAhead: "plan-ledger: info (plan leads ledger by {count} tasks)",
-    planFreezeClause: " except blocks {blocks}",
-    planFreezeRow: "({row}: {blocks})",
-    inFlight: {
-      free: "free — no dispatch holds this tree",
-      carrierOnly: "carrier-only — the lock carrier stands with no record behind it",
-      held: "held — pid {pid}",
-      stale: "stale holder — pid {pid} (re-run with --cutover to take over)",
-      corruptLocked: "unreadable record — lock on disk",
-      corruptUnlocked: "unreadable record — no lock behind",
-    },
-    carrierOnlyStep: "(re-run with --cutover to take it over)",
   },
   check: {
     groups: { block: "block:", warn: "warn:" },
-    /** The conclusion row — the exit code stated once, in words. A reader learns the detail
-     *  from the rows above; a second judgment here would judge the same document twice. */
     conclusion: "cdd check: {verdict}",
     verdicts: { pass: "passed", fail: "failed" },
-    /** The definition domain's exit-2 bytes — each names the flag, the target or the declared
-     *  value it refused, so a reader repairs the invocation without re-reading the document. */
-    usage: {
-      missingTarget: "exactly one of --plan <path> or --spec <path> is required",
-      bothTargets: "--plan and --spec name two different documents — pass exactly one",
-      unreadableTarget: "cannot read file: {target}",
-      unknownDocType: "unknown doc-type: {raw} — the head must declare one of the document types",
-      absentDocType: "no usable doc-type: value — the document head must declare doc-type:",
-      unparsableFrontMatter: "cannot parse the front matter — the head's YAML is broken",
-    },
   },
   inFlight: IN_FLIGHT,
-  summary: {
-    fixDispositions: FIX_DISPOSITIONS_SUMMARY,
-  },
   board: {
-    titles: { graph: "graph:", waveBoard: "wave board:", progress: "progress:" },
     progress: {
       markers: { done: "✔", current: "▶", pending: "○" },
-      /** The one word the two boards' LEGENDS differ by. */
-      scopes: { board: "current", graph: "current wave" },
-      /** The current wave's row annotation — the graph view's own mark. It is NOT the
-       *  legend's scope word: the two cells are different facts of the same board, so one
-       *  word cannot serve both. */
-      annotation: "in-flight",
-      /** The legend tail's ONE progress template — `{done}` / `{current}` / `{pending}` are
-       *  the declared markers and `{scope}` is the board's own scope word. */
-      legend: "progress: {done} done · {current} {scope} · {pending} pending",
-      /** The judgement glyphs' explanations — the second sentence family on the same line,
-       *  because the same screen carries both. */
-      judgement: {
-        passed: "review — no blocking finding",
-        failed: "review — blocking findings",
-      },
-      /** Said once, on the node board's legend: a fix carrier declares no findings. */
-      fixNote: "fix rounds carry no findings",
     },
     facts: {
-      /** The orphan row's join is an em dash — the record has no round, so the name and the
-       *  sentence are not two list cells. */
-      orphan: { label: "orphan:", join: " — ", unowned: "no recorded round owns it" },
-      /** The two stop-word families, one row each, each declaring its WORD alone: their cells
-       *  join on the board's one list separator, so no second ` · ` lives in this table. A cell
-       *  stays space-separated inside itself, and the `died:` row's cells carry the advice tail
-       *  below. */
+      orphan: { label: "orphan:", join: " — " },
       died: { label: "died:" },
       blocked: { label: "blocked:" },
       round: "{row} · {op} {cycle}·a{attempt} {cause}",
       advice: " — {advice}",
     },
-    reads: { label: "reads:", orphanDrafts: " · orphan drafts: ", join: " · " },
-    /** The conclusion segment — `current:` names the row, `blockers:` counts its blocking
-     *  round, and `attribution` carries the row label a reading names when that row is not the
-     *  `current:` one. The second word is the `blockers` column's too: one word, one fact. */
+    reads: { join: " · " },
     conclusion: { current: "current:", blockers: "blockers:", attribution: "({row})" },
-    /** The `stuck:` section — the line every branch shares, the quantifier each one fills, and
-     *  the continuation rows a review round's blocking findings print beneath it. */
     stuck: {
       label: "stuck:",
       line: "{row} · {op} {cycle} · {quantifier}",
-      blockers: "blockers {n}",
-      unreadable: "carriers unreadable",
       continuation: "  - ",
       position: "{section}:{line}",
     },
-    /** The notes observation block: the family's announcer and one note's own bytes. Its body
-     *  rides `facts.advice` — the ONE em-dash tail. */
     note: { label: "notes:", line: "{row} · {op} {cycle}·a{attempt}" },
-    /** The charter-unreadable note: the program board has no phase row to read, so there is no
-     *  state column at all — this sentence says why rather than leaving the slot empty. */
-    charterUnreadable:
-      "phases: unreadable — the charter's `## Phase inventory` table did not read, so no phase row is printed",
-    /** The two absence glyphs — a value that could not be read, a row that has none. */
     absence: { unreadable: "?", none: "—" },
-    /** The `blockers` cell's third byte: the round a ruling stopped. */
-    rulings: "held by rulings",
-    /** The interruption family's advice — one sentence per word, five words, no more. */
-    diedAdvice: {
-      "child-exit":
-        "the child exited before it wrote a carrier — read its log, then re-run the round",
-      "spawn-failure":
-        "the child never started — check the harness command and the plugin install, then re-run",
-      "over-budget":
-        "the round ran past its budget — narrow the task or split the wave, then re-run",
-      stalled: "the round stopped making progress — read its log, then re-run it",
-      signal: "the host signalled the round — read its log, then re-run it",
-    },
-    /** The document lines' own words. */
     lines: { charter: "charter", spec: "spec", plan: "plan", wave: "wave" },
-    /** The absence a row prints rather than a cell it never had. */
-    absent: "(none)",
-    /** The branch row's two state words — the reopened state prints `open` because the line
-     *  IS open again. */
     states: { closed: "closed", open: "open" },
-    /** One round token's vocabulary. */
     tokens: {
       judgement: { passed: "✓", failed: "✗" },
       attempts: "(a{attempt})",
       count: "+{count}",
       notes: "notes",
     },
-    /** The two boards' shared table — one display name per column, printed once as the
-     *  header; every cell beneath it is a bare value. */
     program: {
       pending: "Pending",
-      columns: {
-        row: "row",
-        status: "status",
-        provenance: "version/tasks/wave",
-        rounds: "rounds",
-        findings: "findings",
-        blockers: "blockers",
-      },
       cells: ["row", "status", "provenance", "rounds", "findings", "blockers"],
       subRows: ["spec", "plan", "branch"],
       join: " · ",
@@ -854,14 +692,7 @@ export const WORDS = {
     gap: "   ",
     states: { ok: "ok", absent: "absent", misplaced: "misplaced", invalid: "invalid" },
     anomalyPrefix: "! ",
-    /** The board's continuation labels — `derived  <value>`, no colon (a different byte
-     *  contract from `refusal.artifact`'s rows). */
     continuation: { derived: "derived", found: "found", reason: "reason" },
-  },
-  /** The `CDD_WARN` channel's one sentence — the fact that a caller's path resolved outside
-   *  the repository. The path arrives as a value. */
-  warn: {
-    outsideRepo: "path is outside the repository: {path}",
   },
   route: {
     done: "done",
@@ -869,9 +700,6 @@ export const WORDS = {
     fix: "fix",
     implement: "implement",
     handoffRef: "route to {ref} skill",
-    /** The fix hop's readback sentence — the finding-to-ruling instruction the fix round
-     *  owes, with `{path}` the rulings sidecar the hop consumed. A RESULT sentence, never a
-     *  naming rule: the path arrives as a value, so no reader derives one from it. */
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:
       "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|single-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
@@ -930,9 +758,16 @@ export type GuardFamily = keyof typeof GUARD_BAN_WORDS;
  */
 export class Words {
   readonly #clock: Clock;
+  readonly #translate: Translate;
 
-  constructor(opts: { readonly clock: Clock }) {
+  constructor(opts: { readonly clock: Clock; readonly translate?: Translate }) {
     this.#clock = opts.clock;
+    this.#translate = opts.translate ?? Messages.english().translate;
+  }
+
+  /** The catalog lookup the render faces reach through this one word facade. */
+  translate(key: string, params?: Record<string, string | number>): string {
+    return this.#translate(key, params);
   }
 
   /** The capsule emit keys of one status class, in the pinned order. */
@@ -965,7 +800,7 @@ export class Words {
 
   /** The explicit absence of a carrier — the `handoff:` cell's declared value. */
   capsuleAbsentCarrier(): string {
-    return WORDS.capsule.absentCarrier;
+    return this.#translate("surface.capsule.absentCarrier");
   }
 
   /** The `reason:` row's coordinate prefix (`log: `). */
@@ -991,15 +826,13 @@ export class Words {
   /** The out-of-tree warning's whole sentence — the `warn` station's one row, filled with the
    *  repo-relative spelling the path basis produced. */
   outsideRepo(path: string): string {
-    return WORDS.warn.outsideRepo.replace("{path}", path);
+    return this.#translate("surface.warn.outsideRepo", { path });
   }
 
   /** The capsule's summary cell for a fix round — the one template, filled with the two
    *  counts the criteria supply. */
   dispositionsSummary(fixed: number, rejected: number): string {
-    return WORDS.summary.fixDispositions
-      .replace("{fixed}", String(fixed))
-      .replace("{rejected}", String(rejected));
+    return this.#translate("surface.summary.fixDispositions", { fixed, rejected });
   }
 
   /** One identity refusal's sentence — the workspace key has no source, a value outside the
@@ -1032,7 +865,38 @@ export class Words {
 
   /** The whole refusal family. */
   refusalWords(): RefusalWords {
-    return WORDS.refusal;
+    const literal = WORDS.refusal;
+    return {
+      prefix: literal.prefix,
+      join: literal.join,
+      stations: literal.stations,
+      skillRef: this.#translate("surface.refusal.skillRef", { keys: "{keys}" }),
+      reasons: {
+        "dirty-tree": this.#translate("surface.refusal.reasons.dirty-tree"),
+        held: this.refusalReason("held"),
+        "corrupt-record": this.#translate("surface.refusal.reasons.corrupt-record"),
+        graph: this.#translate("surface.refusal.reasons.graph", { count: 0 }),
+        "doc-contract": this.#translate("surface.refusal.reasons.doc-contract"),
+        "not-your-turn": this.#translate("surface.refusal.reasons.not-your-turn"),
+      },
+      token: literal.token,
+      gap: literal.gap,
+      corrupt: this.#translate("surface.refusal.corrupt"),
+      dispatchInput: literal.dispatchInput,
+      artifact: {
+        invalid: this.#translate("surface.refusal.artifact.invalid", { reason: "{reason}" }),
+        reason: this.#translate("surface.refusal.artifact.reason", { kind: "{kind}" }),
+        derived: literal.artifact.derived,
+        found: literal.artifact.found,
+        identity: literal.artifact.identity,
+        foundJoin: literal.artifact.foundJoin,
+        emptyFound: literal.artifact.emptyFound,
+        repair: this.#translate("surface.refusal.artifact.repair").split("\n"),
+      },
+      carrier: literal.carrier,
+      noHost: this.#translate("surface.refusal.noHost"),
+      doubleGap: this.#translate("surface.refusal.doubleGap"),
+    };
   }
 
   /** One pre-dispatch station's word. */
@@ -1048,24 +912,79 @@ export class Words {
 
   /** The double-gap takeover's sentence — the refusal body of a verdict that carries no row. */
   refusalDoubleGap(): string {
-    return WORDS.refusal.doubleGap;
+    return this.#translate("surface.refusal.doubleGap");
   }
 
   /** One named refusal reason's word. `held` answers the held report's template (the
    *  caller fills it through `inFlightHeld`) and `corrupt-record` the corrupt-lock
    *  sentence — neither is a second spelling of the in-flight row. */
-  refusalReason(reason: PreFlightReason): string {
-    return WORDS.refusal.reasons[reason];
+  refusalReason(reason: PreFlightReason, params: Record<string, string | number> = {}): string {
+    if (reason === "held") {
+      return this.#translate("surface.refusal.reasons.held", {
+        pid: "{pid}",
+        command: "{command}",
+        startedAt: "{startedAt}",
+        uptime: "{uptime}",
+        wave: "{wave}",
+        cycle: "{cycle}",
+        attempt: "{attempt}",
+        slug: "{slug}",
+        ...params,
+      });
+    }
+    if (reason === "graph") {
+      return this.#translate("surface.refusal.reasons.graph", { count: 0, ...params });
+    }
+    return this.#translate(`surface.refusal.reasons.${reason}`, params);
   }
 
   /** The whole checked family. */
   checkedWords(): CheckedWords {
-    return WORDS.checked;
+    const literal = WORDS.checked;
+    return {
+      heading: literal.heading,
+      passed: literal.passed,
+      failed: literal.failed,
+      warned: this.checkedWarned(0),
+      skipped: {
+        "no-doc-target": this.#translate("surface.checked.skipped.no-doc-target"),
+        "doc-not-judged": this.#translate("surface.checked.skipped.doc-not-judged"),
+        "unreadable-doc": this.#translate("surface.checked.skipped.unreadable-doc"),
+        "closed-document": this.#translate("surface.checked.skipped.closed-document"),
+        "no-plan-layers": this.#translate("surface.checked.skipped.no-plan-layers"),
+        "no-ledger-facts": this.#translate("surface.checked.skipped.no-ledger-facts"),
+      },
+      planAhead: this.checkedPlanAhead(0),
+      planFreezeClause: this.#translate("surface.checked.planFreezeClause", { blocks: "{blocks}" }),
+      planFreezeRow: this.#translate("surface.checked.planFreezeRow", {
+        row: "{row}",
+        blocks: "{blocks}",
+      }),
+      inFlight: {
+        free: this.#translate("surface.checked.inFlight.free"),
+        carrierOnly: this.#translate("surface.checked.inFlight.carrierOnly"),
+        held: this.#translate("surface.checked.inFlight.held", { pid: "{pid}" }),
+        stale: this.#translate("surface.checked.inFlight.stale", { pid: "{pid}" }),
+        corruptLocked: this.#translate("surface.checked.inFlight.corruptLocked"),
+        corruptUnlocked: this.#translate("surface.checked.inFlight.corruptUnlocked"),
+      },
+      carrierOnlyStep: this.#translate("surface.checked.carrierOnlyStep"),
+    };
+  }
+
+  /** One rule row's warned word — ICU plural over the count. */
+  checkedWarned(count: number): string {
+    return this.#translate("surface.checked.warned", { count });
+  }
+
+  /** The plan-ledger info row — its count filled through the catalog. */
+  checkedPlanAhead(count: number): string {
+    return this.#translate("surface.checked.planAhead", { count });
   }
 
   /** One declared yield reason's row. */
   checkedSkip(reason: SkipReason): string {
-    return WORDS.checked.skipped[reason];
+    return this.#translate(`surface.checked.skipped.${reason}`);
   }
 
   /** The `plan-freeze` row's declared block set — `{3, 7}`. The braces and the list join are
@@ -1081,21 +1000,39 @@ export class Words {
    *  result. */
   planFreezeClause(blocks: readonly number[]): string {
     if (blocks.length === 0) return "";
-    return WORDS.checked.planFreezeClause.replace("{blocks}", this.checkedPlanFreeze(blocks));
+    return this.#translate("surface.checked.planFreezeClause", {
+      blocks: this.checkedPlanFreeze(blocks),
+    });
   }
 
   /** The frozen set's THIRD shape — the parenthetical a `next:` value ends with. The row NAME
    *  arrives as a value, so a rename of that gate row moves its one declaration and no
    *  renderer; the braces and the join stay `checkedPlanFreeze`'s. */
   planFreezeRow(row: string, blocks: readonly number[]): string {
-    return WORDS.checked.planFreezeRow
-      .replace("{row}", row)
-      .replace("{blocks}", this.checkedPlanFreeze(blocks));
+    return this.#translate("surface.checked.planFreezeRow", {
+      row,
+      blocks: this.checkedPlanFreeze(blocks),
+    });
   }
 
   /** The whole check family. */
   checkWords(): CheckWords {
-    return WORDS.check;
+    const literal = WORDS.check;
+    return {
+      groups: literal.groups,
+      conclusion: literal.conclusion,
+      verdicts: literal.verdicts,
+      usage: {
+        missingTarget: this.#translate("surface.check.usage.missingTarget"),
+        bothTargets: this.#translate("surface.check.usage.bothTargets"),
+        unreadableTarget: this.#translate("surface.check.usage.unreadableTarget", {
+          target: "{target}",
+        }),
+        unknownDocType: this.#translate("surface.check.usage.unknownDocType", { raw: "{raw}" }),
+        absentDocType: this.#translate("surface.check.usage.absentDocType"),
+        unparsableFrontMatter: this.#translate("surface.check.usage.unparsableFrontMatter"),
+      },
+    };
   }
 
   /** One severity group's title. */
@@ -1111,12 +1048,55 @@ export class Words {
   /** One usage-class refusal, with its one fill slot (`{target}` or `{raw}`). A line that
    *  carries no slot is handed back unchanged — the fill is the table's, never a caller's. */
   checkUsage(kind: CheckUsageKind, value = ""): string {
-    return WORDS.check.usage[kind].replace(/\{(?:target|raw)\}/, value);
+    if (kind === "unreadableTarget") {
+      return this.#translate("surface.check.usage.unreadableTarget", { target: value });
+    }
+    if (kind === "unknownDocType") {
+      return this.#translate("surface.check.usage.unknownDocType", { raw: value });
+    }
+    return this.#translate(`surface.check.usage.${kind}`);
   }
 
   /** The whole in-flight family. */
   inFlightWords(): InFlightWords {
-    return WORDS.inFlight;
+    return {
+      held: this.#translate("surface.inFlight.held", {
+        pid: "{pid}",
+        command: "{command}",
+        startedAt: "{startedAt}",
+        uptime: "{uptime}",
+        wave: "{wave}",
+        cycle: "{cycle}",
+        attempt: "{attempt}",
+        slug: "{slug}",
+      }),
+      stealable: this.#translate("surface.inFlight.stealable"),
+      targetGone: {
+        lead: this.#translate("surface.inFlight.targetGone.lead"),
+        cells: {
+          plan: this.#translate("surface.inFlight.targetGone.cells.plan"),
+          workspace: this.#translate("surface.inFlight.targetGone.cells.workspace"),
+        },
+        separator: WORDS.inFlight.targetGone.separator,
+        takeover: this.#translate("surface.inFlight.targetGone.takeover"),
+      },
+      corruptLocked: this.#translate("surface.inFlight.corruptLocked"),
+      corruptUnlocked: this.#translate("surface.inFlight.corruptUnlocked"),
+      lockHeld: this.#translate("surface.inFlight.lockHeld", {
+        pid: "{pid}",
+        command: "{command}",
+        startedAt: "{startedAt}",
+        wave: "{wave}",
+        slug: "{slug}",
+      }),
+      lockOnly: this.#translate("surface.inFlight.lockOnly"),
+      free: this.#translate("surface.inFlight.free"),
+      recovery: [
+        this.#translate("surface.inFlight.recovery.0"),
+        this.#translate("surface.inFlight.recovery.1"),
+        this.#translate("surface.inFlight.recovery.2"),
+      ],
+    };
   }
 
   /** The held report of one record — the single filler of the row's slots. The two instants
@@ -1133,15 +1113,16 @@ export class Words {
     readonly slug: string;
   }): string {
     const uptimeMinutes = Math.max(0, Math.floor((this.#clock.now() - facts.startedAt) / 60_000));
-    return WORDS.inFlight.held
-      .replace("{pid}", String(facts.pid))
-      .replace("{command}", facts.command)
-      .replace("{startedAt}", this.#clock.isoOf(facts.startedAt))
-      .replace("{uptime}", `${uptimeMinutes}m`)
-      .replace("{wave}", facts.wave ?? "none")
-      .replace("{cycle}", String(facts.cycle ?? "none"))
-      .replace("{attempt}", String(facts.attempt ?? "none"))
-      .replace("{slug}", facts.slug);
+    return this.#translate("surface.inFlight.held", {
+      pid: facts.pid,
+      command: facts.command,
+      startedAt: this.#clock.isoOf(facts.startedAt),
+      uptime: `${uptimeMinutes}m`,
+      wave: facts.wave ?? "none",
+      cycle: facts.cycle ?? "none",
+      attempt: facts.attempt ?? "none",
+      slug: facts.slug,
+    });
   }
 
   /** The absent record's word — the ONE selector of the absence sentence. A record that is
@@ -1152,22 +1133,23 @@ export class Words {
    *  fact, the step is advice, and the caller holding the flag decides whether to give it — a
    *  face that already passed `--cutover` never prescribes the flag it just used. */
   inFlightAbsence(locked: boolean, takeoverAuthorized = false): string {
-    const { carrierOnly, free } = WORDS.checked.inFlight;
+    const checked = this.checkedWords();
+    const { carrierOnly, free } = checked.inFlight;
     if (!locked) return free;
-    return takeoverAuthorized ? carrierOnly : `${carrierOnly} ${WORDS.checked.carrierOnlyStep}`;
+    return takeoverAuthorized ? carrierOnly : `${carrierOnly} ${checked.carrierOnlyStep}`;
   }
 
   /** The stale holder's word — the ONE filler of the `{pid}` slot. The preview's `checked:`
    *  row and both hold refusals read it, so one state has one sentence and one filler. */
   inFlightStale(pid: number): string {
-    return WORDS.checked.inFlight.stale.replace("{pid}", String(pid));
+    return this.#translate("surface.checked.inFlight.stale", { pid });
   }
 
   /** The fourth state's naked line — the ONE renderer the four observation faces read. Only
    *  the cells that read out missing render, and no `held` prefix: the caller owns the row's
    *  own spelling. */
   inFlightTargetGone(gone: readonly TargetFact[]): string {
-    const row = WORDS.inFlight.targetGone;
+    const row = this.inFlightWords().targetGone;
     const cells = gone.map((fact) => row.cells[fact]);
     return `${row.lead} ${cells.join(row.separator)} — ${row.takeover}`;
   }
@@ -1175,7 +1157,7 @@ export class Words {
   /** The dead holder's takeover hint — the fourth state's line when a target fact read out
    *  missing, else the ordinary `stealable` sentence. */
   inFlightTakeoverHint(gone: readonly TargetFact[]): string {
-    return gone.length > 0 ? this.inFlightTargetGone(gone) : WORDS.inFlight.stealable;
+    return gone.length > 0 ? this.inFlightTargetGone(gone) : this.inFlightWords().stealable;
   }
 
   /** The preview / board lock row of one holder record. */
@@ -1186,17 +1168,91 @@ export class Words {
     readonly wave: string | null;
     readonly slug: string;
   }): string {
-    return WORDS.inFlight.lockHeld
-      .replace("{pid}", String(record.pid))
-      .replace("{command}", record.command)
-      .replace("{startedAt}", this.#clock.isoOf(record.startedAt))
-      .replace("{wave}", record.wave ?? "none")
-      .replace("{slug}", record.slug);
+    return this.#translate("surface.inFlight.lockHeld", {
+      pid: record.pid,
+      command: record.command,
+      startedAt: this.#clock.isoOf(record.startedAt),
+      wave: record.wave ?? "none",
+      slug: record.slug,
+    });
   }
 
   /** The whole board family. */
   boardWords(): BoardWords {
-    return WORDS.board;
+    const literal = WORDS.board;
+    return {
+      titles: {
+        graph: this.#translate("surface.board.titles.graph"),
+        waveBoard: this.#translate("surface.board.titles.waveBoard"),
+        progress: this.#translate("surface.board.titles.progress"),
+      },
+      progress: {
+        markers: literal.progress.markers,
+        scopes: {
+          board: this.#translate("surface.board.progress.scopes.board"),
+          graph: this.#translate("surface.board.progress.scopes.graph"),
+        },
+        annotation: this.#translate("surface.board.progress.annotation"),
+        legend: this.#translate("surface.board.progress.legend", {
+          done: "{done}",
+          current: "{current}",
+          pending: "{pending}",
+          scope: "{scope}",
+        }),
+        judgement: {
+          passed: this.#translate("surface.board.progress.judgement.passed"),
+          failed: this.#translate("surface.board.progress.judgement.failed"),
+        },
+        fixNote: this.#translate("surface.board.progress.fixNote"),
+      },
+      facts: {
+        orphan: {
+          ...literal.facts.orphan,
+          unowned: this.#translate("surface.board.facts.orphan.unowned"),
+        },
+        died: literal.facts.died,
+        blocked: literal.facts.blocked,
+        round: literal.facts.round,
+        advice: literal.facts.advice,
+      },
+      conclusion: literal.conclusion,
+      absence: literal.absence,
+      rulings: this.#translate("surface.board.rulings"),
+      stuck: {
+        ...literal.stuck,
+        blockers: this.#translate("surface.board.stuck.blockers", { n: "{n}" }),
+        unreadable: this.#translate("surface.board.stuck.unreadable"),
+      },
+      note: literal.note,
+      charterUnreadable: this.#translate("surface.board.charterUnreadable"),
+      diedAdvice: {
+        "child-exit": this.#translate("surface.board.diedAdvice.child-exit"),
+        "spawn-failure": this.#translate("surface.board.diedAdvice.spawn-failure"),
+        "over-budget": this.#translate("surface.board.diedAdvice.over-budget"),
+        stalled: this.#translate("surface.board.diedAdvice.stalled"),
+        signal: this.#translate("surface.board.diedAdvice.signal"),
+      },
+      lines: literal.lines,
+      absent: this.#translate("surface.board.absent"),
+      states: literal.states,
+      tokens: literal.tokens,
+      program: {
+        ...literal.program,
+        columns: {
+          row: this.#translate("surface.board.program.columns.row"),
+          status: this.#translate("surface.board.program.columns.status"),
+          provenance: this.#translate("surface.board.program.columns.provenance"),
+          rounds: this.#translate("surface.board.program.columns.rounds"),
+          findings: this.#translate("surface.board.program.columns.findings"),
+          blockers: this.#translate("surface.board.program.columns.blockers"),
+        },
+      },
+      reads: {
+        label: this.#translate("surface.board.reads.label"),
+        orphanDrafts: this.#translate("surface.board.reads.orphanDrafts"),
+        join: literal.reads.join,
+      },
+    };
   }
 
   /** One board's legend tail — the ONE progress template filled from the declared markers
@@ -1205,12 +1261,13 @@ export class Words {
    *  (it prints no round), so the two scopes differ by more than the scope word here and the
    *  declared rows say which glyphs each one explains. */
   legendTail(scope: "board" | "graph"): string {
-    const progress = WORDS.board.progress;
-    const base = progress.legend
-      .replace("{done}", progress.markers.done)
-      .replace("{current}", progress.markers.current)
-      .replace("{pending}", progress.markers.pending)
-      .replace("{scope}", progress.scopes[scope]);
+    const progress = this.boardWords().progress;
+    const base = this.#translate("surface.board.progress.legend", {
+      done: progress.markers.done,
+      current: progress.markers.current,
+      pending: progress.markers.pending,
+      scope: progress.scopes[scope],
+    });
     if (scope !== "board") return base;
     const judgement = WORDS.board.tokens.judgement;
     return [
@@ -1223,7 +1280,7 @@ export class Words {
 
   /** The current wave's row annotation (`← <word>`) — never the legend's scope word. */
   currentWaveAnnotation(): string {
-    return WORDS.board.progress.annotation;
+    return this.#translate("surface.board.progress.annotation");
   }
 
   /** One stop word's recovery advice, or null for a word the interruption table does not
@@ -1231,7 +1288,7 @@ export class Words {
    *  ruling words — but the FAMILY is not decided here: `run/ledger/ledger.ts#Ledger.familyOf`
    *  is that one partition, and this accessor only answers the table's own read. */
   diedAdviceOf(cause: StopWord): string | null {
-    const table: Readonly<Partial<Record<StopWord, string>>> = WORDS.board.diedAdvice;
+    const table: Readonly<Partial<Record<StopWord, string>>> = this.boardWords().diedAdvice;
     return table[cause] ?? null;
   }
 

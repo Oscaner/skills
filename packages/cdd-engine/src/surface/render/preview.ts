@@ -47,9 +47,6 @@ import type { RouteRenderer } from "./route.ts";
  *  value starts at the same column (`would record:` is the longest label). */
 const LABEL_WIDTH = 12;
 
-/** The header's one shared tail. */
-const HEADER_TAIL = "preview (no repo changes)";
-
 /** The one passing preview's facts — the read's own values plus the orphan drafts the
  *  workspace carries (the `reads:` row's suffix). */
 export interface PreviewPass {
@@ -97,12 +94,16 @@ export class Preview {
    *  (the `refs:` table, printed as the bytes the brief appends rather than re-derived here). */
   passBlock(pass: PreviewPass): readonly string[] {
     const frame = pass.frame;
+    const words = this.#words;
     const rows: readonly (readonly [string, string])[] = [
-      ["step:", this.#stepOf(frame)],
-      ["reads:", `${this.#readsOf(frame, pass.brief)}${this.#orphanSuffix(pass.orphans ?? [])}`],
-      ["would write:", this.#writesOf(pass.writes)],
-      ["would record:", this.#recordsOf(frame, pass.ledger)],
-      ["child:", this.#childOf(pass.host)],
+      [words.translate("surface.render.preview.stepLabel"), this.#stepOf(frame)],
+      [
+        words.translate("surface.board.reads.label"),
+        `${this.#readsOf(frame, pass.brief)}${this.#orphanSuffix(pass.orphans ?? [])}`,
+      ],
+      [words.translate("surface.render.preview.wouldWrite"), this.#writesOf(pass.writes)],
+      [words.translate("surface.render.preview.wouldRecord"), this.#recordsOf(frame, pass.ledger)],
+      [words.translate("surface.render.preview.child"), this.#childOf(pass.host)],
     ];
     const material = pass.refs === undefined || pass.refs === "" ? [] : [`  ${pass.refs}`];
     return [
@@ -130,7 +131,11 @@ export class Preview {
     const rows = [this.#header(verb)];
     // A dead record names a holder that is gone: the identity row and the takeover hint say the
     // same thing the `checked:` row says, so neither is printed here.
-    if (!dead) rows.push(`  lock: ${this.#lockValueOf(state)}`);
+    if (!dead) {
+      rows.push(
+        `  ${this.#words.translate("surface.render.preview.lock")} ${this.#lockValueOf(state)}`,
+      );
+    }
     if (state.kind === "corrupt" && state.locked)
       rows.push(this.#words.inFlightWords().corruptLocked);
     return [...rows, ...this.#route.checkedBlock(checked, takeover)];
@@ -156,7 +161,7 @@ export class Preview {
 
   /** The block header — `cdd <verb>: preview (no repo changes)`. */
   #header(verb: string): string {
-    return `cdd ${verb}: ${HEADER_TAIL}`;
+    return `cdd ${verb}: ${this.#words.translate("surface.render.preview.headerTail")}`;
   }
 
   /** The `lock:` row's value — the holder's identity, the lock-without-record shape, or the
@@ -189,7 +194,9 @@ export class Preview {
   /** The round's read input — the brief a wave dispatch re-renders from the current plan,
    *  or the document the round judges. */
   #readsOf(frame: FrameFacts, brief: string): string {
-    if (frame.target?.type === "wave") return `${brief} (would re-render from the current plan)`;
+    if (frame.target?.type === "wave") {
+      return `${brief} ${this.#words.translate("surface.render.preview.rerenderPlan")}`;
+    }
     if (Preview.#isDocTarget(frame.target)) return frame.doc ?? "";
     return frame.planPath ?? "";
   }

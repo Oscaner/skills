@@ -106,9 +106,6 @@ const LABEL_WIDTH = 9;
  *  `art:` header. */
 const CONTINUATION = "           ";
 
-/** The board's header — the command's own name, the same word the command surface spells. */
-const HEADER = "cdd board";
-
 /** The board's blank column — the one separator between a board's sections. */
 const BLANK = "";
 
@@ -302,7 +299,7 @@ export class BoardView {
 
   /** The header — the command word and the tree's own identity. */
   #header(value: BoardValue): string {
-    return `${HEADER}: ${value.slug}`;
+    return `${this.#words.translate("surface.board.header")}: ${value.slug}`;
   }
 
   /** The tree fact block — occupancy, orphans, the two stop-word rows, the standing refusal. The

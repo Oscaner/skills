@@ -24,6 +24,7 @@ import {
   type SkillAnatomyContract,
   type SkillRosterRow,
 } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { CatalogLoader } from "../../cdd-engine/src/locale/index.ts";
 import { PRE_FLIGHT_GATE_NAMES } from "../../cdd-engine/src/run/gate/preflight.ts";
 import { CLI_COMMANDS } from "../../cdd-engine/src/surface/commands/declare.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
@@ -398,6 +399,19 @@ const rowPrintedLabels = (): Set<string> => {
   return labels;
 };
 
+/** The printed labels the catalog carries — the translation face's leading-label words, the
+ *  fourth declaration face after the catalog migration moved the render row heads there. */
+const catalogPrintedLabels = (): Set<string> => {
+  const labels = new Set<string>();
+  const read = new CatalogLoader().read("en");
+  if (read.kind !== "ok") return labels;
+  for (const leaf of Object.values(read.entries)) {
+    const leading = leaf.match(LEADING_LABEL);
+    if (leading !== null) labels.add(`${leading[1]}:`);
+  }
+  return labels;
+};
+
 /** The labels the engine prints to the reader — the `Authority` `words:` member class, DERIVED
  *  from its three declaration faces and never listed: the word table's own label leaves plus
  *  the capsule keys its renderer suffixes with `: `, the labels the render slice writes at the
@@ -416,6 +430,7 @@ const printedWordLabels = (
     const leading = leaf.match(LEADING_LABEL);
     if (leading !== null) labels.add(`${leading[1]}:`);
   }
+  for (const label of catalogPrintedLabels()) labels.add(label);
   for (const key of words.capsule.keys.success) labels.add(`${key}:`);
   for (const key of words.capsule.keys.failure) labels.add(`${key}:`);
   for (const label of rowPrintedLabels()) labels.add(label);

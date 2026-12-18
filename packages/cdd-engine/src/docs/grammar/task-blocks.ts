@@ -298,7 +298,8 @@ export class TaskBlocks {
       if (seen.has(section.key)) {
         throw new DocSyntaxError(
           anchor,
-          `task ${id} carries the reserved section "${anchor}" more than once`,
+          "judging.docSyntax.reservedSectionRepeated",
+          { id, anchor },
           `keep one "${anchor}" section per task block — merge the duplicate bodies into the first one`,
         );
       }

@@ -12,11 +12,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { CatalogLoader } from "../../../locale/index.ts";
+import { Messages } from "../../../surface/words/messages.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
 import { Projector } from "../../identity/project.ts";
 import { declaredRegistries } from "../../identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../../identity/types.ts";
-import { Documents, type DocumentsOptions } from "../../index.ts";
+import { Documents, type DocumentsOptions, type Translate } from "../../index.ts";
 import { FileDeclarations } from "../../judging/invariants.ts";
 import { SkeletonAssembler } from "../assembler.ts";
 
@@ -25,6 +27,21 @@ const DOCS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 
 /** The corpus's frozen day — one date for every case that renders. */
 const FROZEN_DAY = "2026-11-25";
+
+/** The strict translator fixture — a catalog lookup whose missing key throws. */
+const loader = new CatalogLoader();
+const keysOf = (locale: string): ReadonlySet<string> => {
+  const read = loader.read(locale);
+  if (read.kind !== "ok") throw new Error(`catalog ${locale} unreadable`);
+  return new Set(Object.keys(read.entries));
+};
+const strictOf =
+  (messages: Messages, keys: ReadonlySet<string>): Translate =>
+  (key, params) => {
+    if (!keys.has(key)) throw new Error(`missing catalog key: ${key}`);
+    return messages.translate(key, params);
+  };
+const enTranslate = strictOf(Messages.english(loader), keysOf("en"));
 
 /** A reader that never has a file to read — the skeleton faces read nothing. */
 const noReader = (target: RepoPath) => ({ kind: "read-failure" as const, target });
@@ -40,6 +57,7 @@ const documentsWith = (opts: Partial<DocumentsOptions> = {}) => {
       return { kind: "written", target };
     },
     ...opts,
+    translate: opts.translate ?? enTranslate,
   });
   return { documents, writes };
 };

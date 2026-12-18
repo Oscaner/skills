@@ -32,6 +32,7 @@ import {
   PRE_FLIGHT_REASONS,
   ROW_STATIONS,
 } from "../../../run/gate/preflight.ts";
+import { Messages } from "../messages.ts";
 import { type BoardFactRowWords, FIX_DISPOSITIONS_SUMMARY, WORDS, Words } from "../words.ts";
 
 /** The engine's `src` root — the scan set. */
@@ -45,6 +46,10 @@ const FIXED_NOW = 1_700_000_000_000;
 
 /** A fixed clock — the word table reads no wall clock of its own. */
 const pinnedClock = (): Clock => new Clock(() => FIXED_NOW);
+
+/** The catalog lookups the word-face pins read their English / zh-CN expected bytes from. */
+const en = Messages.english().translate;
+const zh = Messages.of("zh-CN").translate;
 
 /** One source file with its comments blanked — prose may name a byte, code may not. */
 const stripComments = (text: string): string =>
@@ -71,17 +76,26 @@ const sourcesCarrying = (
 
 /** The sentences one fact is spelled with — each one a row this table owns. */
 const OWNED_SENTENCES = (): readonly string[] => [
-  WORDS.refusal.reasons["dirty-tree"],
-  WORDS.refusal.reasons["doc-contract"],
-  WORDS.inFlight.held,
-  WORDS.inFlight.recovery[0],
-  WORDS.inFlight.corruptLocked,
-  WORDS.checked.skipped["no-doc-target"],
-  WORDS.checked.skipped["no-ledger-facts"],
-  WORDS.board.facts.orphan.unowned,
-  WORDS.board.titles.waveBoard,
-  WORDS.refusal.corrupt,
-  WORDS.summary.fixDispositions,
+  en("surface.refusal.reasons.dirty-tree"),
+  en("surface.refusal.reasons.doc-contract"),
+  en("surface.inFlight.held", {
+    pid: "{pid}",
+    command: "{command}",
+    startedAt: "{startedAt}",
+    uptime: "{uptime}",
+    wave: "{wave}",
+    cycle: "{cycle}",
+    attempt: "{attempt}",
+    slug: "{slug}",
+  }),
+  en("surface.inFlight.recovery.0"),
+  en("surface.inFlight.corruptLocked"),
+  en("surface.checked.skipped.no-doc-target"),
+  en("surface.checked.skipped.no-ledger-facts"),
+  en("surface.board.facts.orphan.unowned"),
+  en("surface.board.titles.waveBoard"),
+  en("surface.refusal.corrupt"),
+  en("surface.summary.fixDispositions", { fixed: "{fixed}", rejected: "{rejected}" }),
 ];
 
 describe("the refusal sets", () => {
@@ -95,9 +109,10 @@ describe("the refusal sets", () => {
   });
 
   it("names every declared reason, one readable row each", () => {
-    expect(Object.keys(WORDS.refusal.reasons)).toEqual([...PRE_FLIGHT_REASONS]);
+    const reasons = new Words({ clock: pinnedClock() }).refusalWords().reasons;
+    expect(Object.keys(reasons)).toEqual([...PRE_FLIGHT_REASONS]);
     for (const reason of PRE_FLIGHT_REASONS) {
-      expect(WORDS.refusal.reasons[reason].trim().length).toBeGreaterThan(0);
+      expect(reasons[reason].trim().length).toBeGreaterThan(0);
     }
   });
 
@@ -107,9 +122,12 @@ describe("the refusal sets", () => {
     // template is what fills it. So this row is the template, not a paraphrase: a sentence
     // of its own here would print without the holder's pid, command and uptime, a byte no
     // face produces.
-    expect(WORDS.refusal.reasons.held).toBe(WORDS.inFlight.held);
+    const words = new Words({ clock: pinnedClock() });
+    const refusal = words.refusalWords();
+    const inFlight = words.inFlightWords();
+    expect(refusal.reasons.held).toBe(inFlight.held);
     // Same rule for the other in-flight-backed reason: the gate answers the family's row.
-    expect(WORDS.refusal.reasons["corrupt-record"]).toBe(WORDS.inFlight.corruptLocked);
+    expect(refusal.reasons["corrupt-record"]).toBe(inFlight.corruptLocked);
   });
 
   it("declares the blocked anchor and the station join once", () => {
@@ -121,7 +139,7 @@ describe("the refusal sets", () => {
 
 describe("the checked face", () => {
   it("carries the six in-flight state rows", () => {
-    const rows = WORDS.checked.inFlight;
+    const rows = new Words({ clock: pinnedClock() }).checkedWords().inFlight;
     expect(Object.keys(rows)).toEqual([
       "free",
       "carrierOnly",
@@ -137,10 +155,13 @@ describe("the checked face", () => {
     // The `checked:` rows and the held block's tail sentences are different byte contracts:
     // a corrupt record reads as a short row in the checked list and as an instruction in the
     // block, and neither may stand in for the other.
-    expect(WORDS.checked.inFlight.corruptLocked).not.toBe(WORDS.inFlight.corruptLocked);
-    expect(WORDS.checked.inFlight.corruptUnlocked).not.toBe(WORDS.inFlight.corruptUnlocked);
-    expect(WORDS.checked.inFlight.corruptLocked).toBe("unreadable record — lock on disk");
-    expect(WORDS.checked.inFlight.corruptUnlocked).toBe("unreadable record — no lock behind");
+    const words = new Words({ clock: pinnedClock() });
+    const checked = words.checkedWords().inFlight;
+    const inFlight = words.inFlightWords();
+    expect(checked.corruptLocked).not.toBe(inFlight.corruptLocked);
+    expect(checked.corruptUnlocked).not.toBe(inFlight.corruptUnlocked);
+    expect(checked.corruptLocked).toBe("unreadable record — lock on disk");
+    expect(checked.corruptUnlocked).toBe("unreadable record — no lock behind");
   });
 
   it("declares one yield row per reason the gate can render", () => {
@@ -179,10 +200,13 @@ describe("the capsule", () => {
 
   it("fills the disposition summary template to its own shape", () => {
     const words = new Words({ clock: pinnedClock() });
-    expect(FIX_DISPOSITIONS_SUMMARY).toBe("fixed {fixed} · rejected {rejected}");
+    expect(FIX_DISPOSITIONS_SUMMARY).toBe("surface.summary.fixDispositions");
+    expect(en(FIX_DISPOSITIONS_SUMMARY, { fixed: "{fixed}", rejected: "{rejected}" })).toBe(
+      "fixed {fixed} · rejected {rejected}",
+    );
     expect(words.dispositionsSummary(3, 1)).toBe("fixed 3 · rejected 1");
-    // The two slots are the template's, not a second pair of words.
-    expect(WORDS.summary.fixDispositions).toBe(FIX_DISPOSITIONS_SUMMARY);
+    // The translation lives in the catalog, never as an English sentence inside WORDS.
+    expect(JSON.stringify(WORDS)).not.toContain("fixed {fixed}");
   });
 
   it("keeps the re-grade note out of the table — its composition belongs to the criteria", () => {
@@ -202,7 +226,7 @@ describe("the capsule", () => {
 });
 
 describe("one spelling only", () => {
-  it("writes no owned sentence anywhere but the table", () => {
+  it("writes no owned sentence anywhere but the catalog-backed table", () => {
     const sources = productionSources();
     expect(sources.length).toBeGreaterThan(10);
     for (const sentence of OWNED_SENTENCES()) {
@@ -213,7 +237,7 @@ describe("one spelling only", () => {
   it("sees a second copy when there is one — the scan cannot pass on a spelling mismatch", () => {
     // The red arm: the very sentence, written into a renderer the way a hand-rolled board
     // would. The scan reads the code (comments are blanked), so a quoted literal is a hit.
-    const sentence = WORDS.board.facts.orphan.unowned;
+    const sentence = en("surface.board.facts.orphan.unowned");
     const renderer = [
       { path: "surface/render/board.ts", text: `rows.push(\`  orphan: \${name} — ${sentence}\`);` },
     ];
@@ -225,14 +249,14 @@ describe("one spelling only", () => {
   });
 
   it("carries the three progress markers once, and one legend template two scopes fill", () => {
-    const { markers, legend, scopes, annotation, judgement, fixNote } = WORDS.board.progress;
+    const words = new Words({ clock: pinnedClock() });
+    const { markers, legend, scopes, annotation, judgement, fixNote } = words.boardWords().progress;
     expect(Object.values(markers)).toEqual(["✔", "▶", "○"]);
     // ONE template: the three markers and the scope word are SLOTS, never re-spelled.
     expect(legend).toContain("{done}");
     expect(legend).toContain("{current}");
     expect(legend).toContain("{pending}");
     expect(legend).toContain("{scope}");
-    const words = new Words({ clock: pinnedClock() });
     for (const scope of ["board", "graph"] as const) {
       const tail = words.legendTail(scope);
       expect(tail).toContain(markers.done);
@@ -267,7 +291,7 @@ describe("one spelling only", () => {
     expect(words.currentWaveAnnotation()).toBe(annotation);
     expect(annotation).not.toBe(scopes.graph);
     expect(annotation).not.toBe(scopes.board);
-    expect(WORDS.board.titles.progress).toBe("progress:");
+    expect(words.boardWords().titles.progress).toBe("progress:");
   });
 
   it("declares the two judgement glyphs and only two — the recovered edge is retired", () => {
@@ -284,7 +308,8 @@ describe("one spelling only", () => {
   });
 
   it("declares the six display columns once, with the old column words retired", () => {
-    const { columns, cells, subRows, join } = WORDS.board.program;
+    const { columns, cells, subRows, join } = new Words({ clock: pinnedClock() }).boardWords()
+      .program;
     // The header's six names, in one order, spelled once. The first column is `row` — its
     // cells name a row, and only one of the row families is a phase.
     expect(cells).toEqual(["row", "status", "provenance", "rounds", "findings", "blockers"]);
@@ -310,7 +335,7 @@ describe("one spelling only", () => {
   });
 
   it("names the `findings` column once — the word lives in the table's header row", () => {
-    const { columns, cells } = WORDS.board.program;
+    const { columns, cells } = new Words({ clock: pinnedClock() }).boardWords().program;
     const rendered = cells.map((column) => columns[column]);
     expect(rendered.filter((name) => name === "findings")).toHaveLength(1);
   });
@@ -343,7 +368,9 @@ describe("one spelling only", () => {
       attribution: "({row})",
     });
     // `blockers:` and the column's `blockers` are one word for one fact, one colon apart.
-    expect(WORDS.board.conclusion.blockers).toBe(`${WORDS.board.program.columns.blockers}:`);
+    expect(WORDS.board.conclusion.blockers).toBe(
+      `${new Words({ clock: pinnedClock() }).boardWords().program.columns.blockers}:`,
+    );
     // The attribution is a SHELL, not a word: the row label rides in its one placeholder.
     expect(WORDS.board.conclusion.attribution.replace("{row}", "charter")).toBe("(charter)");
     // Two conclusions, two glyphs: unread is not absent.
@@ -352,7 +379,8 @@ describe("one spelling only", () => {
   });
 
   it("spells the `stuck:` section's four branches off ONE line", () => {
-    const stuck = WORDS.board.stuck;
+    const board = new Words({ clock: pinnedClock() }).boardWords();
+    const stuck = board.stuck;
     // One line shell carries the row, the round's coordinate and the quantifier slot; the four
     // branches fill that slot alone — a count, a ruling, an unreadable carrier.
     expect(stuck.label).toBe("stuck:");
@@ -362,17 +390,17 @@ describe("one spelling only", () => {
     expect(stuck.unreadable).toBe("carriers unreadable");
     // The ruling branch reuses the `blockers` column's ONE phrase: on one diagram the two faces
     // print the same word, so a second spelling here would be a second source.
-    expect(WORDS.board.rulings).toBe("held by rulings");
+    expect(board.rulings).toBe("held by rulings");
     // The continuation row's two cells: the list marker, and a position whose colon belongs to
     // the line alone.
     expect(stuck.continuation).toBe("  - ");
     expect(stuck.position.replace("{section}", "§4.1").replace("{line}", "12")).toBe("§4.1:12");
     // The charter-unreadable note is one sentence, and it says WHY the slot is empty.
-    expect(WORDS.board.charterUnreadable.startsWith("phases: unreadable")).toBe(true);
+    expect(board.charterUnreadable.startsWith("phases: unreadable")).toBe(true);
   });
 
   it("gives every interruption word one sentence, and the two ruling words none", () => {
-    const advice = WORDS.board.diedAdvice;
+    const advice = new Words({ clock: pinnedClock() }).boardWords().diedAdvice;
     expect(Object.keys(advice).sort()).toEqual(
       ["child-exit", "over-budget", "signal", "spawn-failure", "stalled"].sort(),
     );
@@ -390,22 +418,24 @@ describe("one spelling only", () => {
 
 describe("the board's fact block and artifact rows", () => {
   it("reads every label of the tree fact block", () => {
+    const board = new Words({ clock: pinnedClock() }).boardWords();
     expect(WORDS.board.facts.orphan.label).toBe("orphan:");
-    expect(WORDS.board.facts.orphan.unowned).toBe("no recorded round owns it");
+    expect(board.facts.orphan.unowned).toBe("no recorded round owns it");
     // The one stop-word cell shape, and the two family rows it fills.
     expect(WORDS.board.facts.round).toBe("{row} · {op} {cycle}·a{attempt} {cause}");
     expect(WORDS.board.facts.advice).toBe(" — {advice}");
-    expect(WORDS.board.reads.label).toBe("reads:");
-    expect(WORDS.board.reads.orphanDrafts).toBe(" · orphan drafts: ");
-    expect(WORDS.board.reads.join).toBe(" · ");
+    expect(board.reads.label).toBe("reads:");
+    expect(board.reads.orphanDrafts).toBe(" · orphan drafts: ");
+    expect(board.reads.join).toBe(" · ");
   });
 
   it("composes each row with its own join — the shipped lines, byte for byte", () => {
     // The orphan row separates its name from the sentence with an em dash — a byte of its own.
     // The two stop-word rows declare NO join: their cells join on the board's one list
     // separator, the same byte the capsules' segments spend, read through its accessor.
-    const { orphan, died, blocked } = WORDS.board.facts;
-    const separator = new Words({ clock: pinnedClock() }).capsuleSeparator();
+    const words = new Words({ clock: pinnedClock() });
+    const { orphan, died, blocked } = words.boardWords().facts;
+    const separator = words.capsuleSeparator();
     expect(orphan.join).toBe(" — ");
     const orphanRow = (name: string): string =>
       `  ${orphan.label} ${name}${orphan.join}${orphan.unowned}`;
@@ -429,10 +459,11 @@ describe("the board's fact block and artifact rows", () => {
 
   it("answers one stop word's advice, and null for a ruling", () => {
     const words = new Words({ clock: pinnedClock() });
+    const advice = words.boardWords().diedAdvice;
     // Five words, five sentences — and the two ruling words answer no sentence, because advice
     // on a designed result reads as an accident.
-    expect(words.diedAdviceOf("child-exit")).toBe(WORDS.board.diedAdvice["child-exit"]);
-    expect(words.diedAdviceOf("signal")).toBe(WORDS.board.diedAdvice.signal);
+    expect(words.diedAdviceOf("child-exit")).toBe(advice["child-exit"]);
+    expect(words.diedAdviceOf("signal")).toBe(advice.signal);
     expect(words.diedAdviceOf("round-blocked")).toBeNull();
     expect(words.diedAdviceOf("contract-violation")).toBeNull();
     // The cell: one shape for both families, with the advice appended only where the ledger
@@ -446,7 +477,7 @@ describe("the board's fact block and artifact rows", () => {
       family: "died" as const,
     };
     expect(words.boardCrashCell("wave W1", cell)).toBe(
-      `wave W1 · fix 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
+      `wave W1 · fix 2·a1 child-exit — ${advice["child-exit"]}`,
     );
     const blocked = {
       ...cell,
@@ -476,10 +507,11 @@ describe("the board's fact block and artifact rows", () => {
     });
     // The gate's rows are the colon form with the two-space column; the board's carry no
     // colon. One label source could not serve both, which is why they are two rows.
+    const words = new Words({ clock: pinnedClock() });
     expect(WORDS.refusal.artifact.derived).toContain("derived:");
     expect(WORDS.refusal.artifact.derived).toContain("  derived:  {derived}");
     expect(WORDS.artifacts.continuation.derived).not.toContain(":");
-    expect(WORDS.refusal.artifact.repair).toHaveLength(2);
+    expect(words.refusalWords().artifact.repair).toHaveLength(2);
   });
 
   it("casts the artifact coordinate once, and keeps the board's list separator single", () => {
@@ -533,14 +565,13 @@ describe("the in-flight family", () => {
 
   it("renders the fourth state's naked line from the cells that read out missing", () => {
     const words = new Words({ clock: pinnedClock() });
-    expect(words.inFlightTargetGone([])).toContain(WORDS.inFlight.targetGone.lead);
-    expect(words.inFlightTargetGone(["plan"])).toContain(WORDS.inFlight.targetGone.cells.plan);
-    expect(words.inFlightTargetGone(["plan"])).not.toContain(
-      WORDS.inFlight.targetGone.cells.workspace,
-    );
+    const row = words.inFlightWords().targetGone;
+    expect(words.inFlightTargetGone([])).toContain(row.lead);
+    expect(words.inFlightTargetGone(["plan"])).toContain(row.cells.plan);
+    expect(words.inFlightTargetGone(["plan"])).not.toContain(row.cells.workspace);
     // The takeover hint: the naked line when a fact is gone, the ordinary sentence otherwise.
     expect(words.inFlightTakeoverHint(TARGET_FACTS)).toBe(words.inFlightTargetGone(TARGET_FACTS));
-    expect(words.inFlightTakeoverHint([])).toBe(WORDS.inFlight.stealable);
+    expect(words.inFlightTakeoverHint([])).toBe(words.inFlightWords().stealable);
     expect(words.inFlightTakeoverHint([])).toContain("--cutover");
   });
 
@@ -548,7 +579,9 @@ describe("the in-flight family", () => {
     const words = new Words({ clock: pinnedClock() });
     // One filler for one state: the row's template with exactly the pid slot substituted, so
     // the preview's `checked:` row and both hold refusals print one sentence.
-    expect(words.inFlightStale(42)).toBe(WORDS.checked.inFlight.stale.replace("{pid}", "42"));
+    expect(words.inFlightStale(42)).toBe(
+      words.checkedWords().inFlight.stale.replace("{pid}", "42"),
+    );
     expect(words.inFlightStale(42)).toContain("pid 42");
   });
 
@@ -563,8 +596,8 @@ describe("the in-flight family", () => {
     });
     expect(lock).toContain("held by pid 4242");
     expect(lock).toContain("wave: none");
-    expect(WORDS.inFlight.free).toBe("free — no dispatch holds this tree");
-    expect(WORDS.inFlight.recovery).toHaveLength(3);
+    expect(words.inFlightWords().free).toBe("free — no dispatch holds this tree");
+    expect(words.inFlightWords().recovery).toHaveLength(3);
   });
 });
 
@@ -605,6 +638,51 @@ describe("the word-table class", () => {
     expect(["stale", "gate", "shape"]).toEqual(["stale", "gate", "shape"]);
     for (const family of ["stale", "gate", "shape"] as const) {
       expect(words.guardBanWords(family).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("the zh-CN injected arm", () => {
+  it("renders human-facing sentences from zh-CN while frozen tokens stay byte-literal", () => {
+    const words = new Words({ clock: pinnedClock(), translate: zh });
+    expect(words.capsuleAbsentCarrier()).toBe("（无 — 本轮未写交接载体）");
+    expect(words.outsideRepo("a.ts")).toBe("路径位于仓库之外: a.ts");
+    expect(words.dispositionsSummary(1, 2)).toBe("已修复 1 · 已拒绝 2");
+    expect(words.boardWords().titles.progress).toBe("进度:");
+    expect(words.boardWords().absent).toBe("（无）");
+    expect(words.boardWords().program.columns.row).toBe("行");
+    expect(words.checkedWarned(2)).toBe("警告 — 2 条警告");
+    expect(words.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
+    expect(words.refusalReason("graph", { count: 2 })).toBe(
+      "计划图有 2 条边违规 — 请先修复 **DependsOn** 边",
+    );
+    expect(words.translate("surface.render.capsule.committedWithoutReport")).toBe(
+      "round: 已提交但未写报告",
+    );
+    // Frozen tokens and labels stay byte-equal to the literal table.
+    expect(words.capsuleSeparator()).toBe(WORDS.capsule.separator);
+    expect(words.boardWords().progress.markers).toEqual(WORDS.board.progress.markers);
+    expect(words.statusVocab()).toEqual(WORDS.capsule.statuses);
+    expect(words.routeWord("done")).toBe(WORDS.route.done);
+  });
+
+  it("keeps translated sentences out of the WORDS literal table", () => {
+    const literal = JSON.stringify(WORDS);
+    expect(literal).not.toContain("no recorded round owns it");
+    expect(literal).not.toContain("cdd board");
+    expect(literal).not.toContain("free — no dispatch holds this tree");
+    expect(literal).not.toContain("downgraded without a regrade reason");
+  });
+
+  it("defaults to en without reading the environment", () => {
+    const previous = process.env.LANG;
+    process.env.LANG = "zh_CN.UTF-8";
+    try {
+      const words = new Words({ clock: pinnedClock() });
+      expect(words.outsideRepo("a.ts")).toBe("path is outside the repository: a.ts");
+    } finally {
+      if (previous === undefined) delete process.env.LANG;
+      else process.env.LANG = previous;
     }
   });
 });

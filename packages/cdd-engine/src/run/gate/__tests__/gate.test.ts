@@ -49,6 +49,7 @@ import { RepoRoot } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { FileOps } from "../../../env/workspace/atomic.ts";
 import { NodeFileOps, WorkspaceRoot } from "../../../env/workspace/workspace.ts";
+import { Messages } from "../../../surface/words/messages.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { DISPATCH_REASON, NEXT_HOP_REASON, type NextHop } from "../../advance/next.ts";
 import { WORKSPACE_ARTIFACTS } from "../../ledger/artifacts.ts";
@@ -68,6 +69,9 @@ import {
   STRUCTURE_ROWS,
 } from "../preflight.ts";
 import { Refusal } from "../refusal.ts";
+
+/** The pinned `en` translator every fixture constructs its readers with. */
+const translate = Messages.english().translate;
 
 /** The `src`-relative directory this file pins. */
 const GATE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -329,7 +333,7 @@ const ledgerTarget = (opts: {
 const approvedPlanContext = (target: ReturnType<typeof ledgerTarget>): PreFlightContext =>
   contextOf({
     type: "plan",
-    graph: TaskGraph.parse(planText({ 1: "none" })),
+    graph: TaskGraph.parse(planText({ 1: "none" }), translate),
     planLedger: target,
     doc: { docKey: "plan", path: DOC_REL, content: "body", taskLayers: [[1]] },
     rows: [],
@@ -397,7 +401,7 @@ const writtenRefusals = (): readonly WrittenRefusal[] => {
     {
       label: "graph",
       fx: looping,
-      ctx: contextOf({ graph: TaskGraph.parse(planText({ 1: "1", 2: "none" })) }),
+      ctx: contextOf({ graph: TaskGraph.parse(planText({ 1: "1", 2: "none" }), translate) }),
       detail: "self-loop@T1: task 1 depends on itself",
     },
     {
@@ -477,7 +481,7 @@ describe("the gate row set", () => {
     // input face, so the pre-dispatch stations stand down and the order is the derivation
     // MINUS them — the same subtraction the wave face applies to a batch-less dispatch.
     const verdict = await gate.vet(
-      contextOf({ type: "wave", graph: TaskGraph.parse(planText({ 1: "none" })) }),
+      contextOf({ type: "wave", graph: TaskGraph.parse(planText({ 1: "none" }), translate) }),
     );
     expect(verdict.ok).toBe(true);
     const standing = PreFlight.rowsOf("wave", { graph: true }).filter(
@@ -495,7 +499,7 @@ describe("the gate row set", () => {
     const approved = await gate.vet(
       contextOf({
         type: "plan",
-        graph: TaskGraph.parse(planText({ 1: "none" })),
+        graph: TaskGraph.parse(planText({ 1: "none" }), translate),
         rows: [],
       }),
     );
@@ -549,7 +553,7 @@ describe("the gate row set", () => {
     seen.add(String(locked.reason));
     const looped = fixture();
     const graph = await looped.gate.vet(
-      contextOf({ type: "wave", graph: TaskGraph.parse(planText({ 1: "1" })) }),
+      contextOf({ type: "wave", graph: TaskGraph.parse(planText({ 1: "1" }), translate) }),
     );
     seen.add(String(graph.reason));
     const doc = fixture();
@@ -828,7 +832,10 @@ describe("the graph leg", () => {
   it("refuses a self-dependent plan from the graph's own failure set", async () => {
     const { gate } = fixture();
     const verdict = await gate.vet(
-      contextOf({ type: "wave", graph: TaskGraph.parse(planText({ 1: "1", 2: "none" })) }),
+      contextOf({
+        type: "wave",
+        graph: TaskGraph.parse(planText({ 1: "1", 2: "none" }), translate),
+      }),
     );
     expect(verdict.ok).toBe(false);
     expect(verdict.gate).toBe("graph");
@@ -1293,7 +1300,7 @@ describe("the two yielding conditions", () => {
     const judged = await plan.gate.vet(
       contextOf({
         type: "plan",
-        graph: TaskGraph.parse(planText({ 1: "none" })),
+        graph: TaskGraph.parse(planText({ 1: "none" }), translate),
         doc: { docKey: "plan", path: DOC_REL, content: "body" },
         rows: [],
       }),
@@ -1361,6 +1368,7 @@ describe("the checked face's readings", () => {
       readText: (target) => ({ kind: "text", target, value: "body" }),
       today: FIXED_TODAY,
       textWriter: (target) => ({ kind: "written", target }),
+      translate,
     });
     const gate = new PreFlight({
       repoRoot: repo,

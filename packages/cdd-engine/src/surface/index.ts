@@ -33,7 +33,7 @@
 import { writeSync } from "node:fs";
 import { type Command, CommanderError } from "commander";
 import type { TaskBlocks } from "../docs/grammar/task-blocks.ts";
-import type { DeclaredTypeMiss, Documents, Finding } from "../docs/index.ts";
+import type { DeclaredTypeMiss, Documents, Finding, Translate } from "../docs/index.ts";
 import { JudgingLine, skipReasonOf } from "../docs/index.ts";
 import { Clock } from "../env/process/clock.ts";
 import type { Provisioner } from "../env/provision/init.ts";
@@ -171,6 +171,8 @@ export {
 export interface CliOptions {
   /** The clock a pinned run injects. */
   readonly clock?: Clock;
+  /** The translation port the word table resolves every human-facing sentence through. */
+  readonly translate?: Translate;
   /** The dispatch host the route face renders skill references for (`""` = no harness). */
   readonly host?: string;
   /** The usage line face — the ONE derivation of a command node's first help line. The
@@ -243,7 +245,10 @@ export class Cli {
   #exitCode = 0;
 
   constructor(opts: CliOptions = {}) {
-    this.words = new Words({ clock: opts.clock ?? new Clock() });
+    this.words = new Words({
+      clock: opts.clock ?? new Clock(),
+      ...(opts.translate === undefined ? {} : { translate: opts.translate }),
+    });
     this.route = new RouteRenderer(this.words, {
       ...(opts.host === undefined ? {} : { host: opts.host }),
     });
@@ -258,7 +263,7 @@ export class Cli {
     this.board = new BoardView(this.words, this.route);
     this.preview = new Preview(this.words, this.route);
     this.brief = new BriefRenderer();
-    this.init = new InitRenderer();
+    this.init = new InitRenderer(this.words);
     this.graph = new GraphView(this.words);
     this.prompts = new PromptBandsRenderer();
     this.#io = opts.io ?? Cli.#processWriters();

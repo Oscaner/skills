@@ -29,13 +29,37 @@ const writeCatalog = (root: string, name: string, value: unknown): void => {
   writeFileSync(path.join(root, name), text, "utf8");
 };
 
-/** Placeholder names in one ICU message — the set the cross-locale gate compares. */
+type AstNode = {
+  type?: number;
+  value?: string;
+  options?: Record<string, { value?: readonly AstNode[] }>;
+  children?: readonly AstNode[];
+};
+
+/** Placeholder names in one ICU message — every argument name in the parsed AST, including
+ *  plural/select arguments nested under their branches, so a locale cannot drop an argument. */
 const placeholdersOf = (message: string): readonly string[] => {
   const found = new Set<string>();
-  for (const match of message.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)) {
-    found.add(match[1] as string);
-  }
+  const walk = (nodes: readonly AstNode[]): void => {
+    for (const node of nodes) {
+      if (node.type !== undefined && node.type >= 1 && node.type <= 4) {
+        if (typeof node.value === "string") found.add(node.value);
+      }
+      if (node.type === 5 || node.type === 6) {
+        if (typeof node.value === "string") found.add(node.value);
+        for (const option of Object.values(node.options ?? {})) walk(option.value ?? []);
+      }
+      if (Array.isArray(node.children)) walk(node.children);
+    }
+  };
+  walk(new IntlMessageFormat(message, "en").getAst() as unknown as readonly AstNode[]);
   return [...found].sort();
+};
+
+/** Whether one ICU message's top-level AST carries a plural argument named `count`. */
+const hasCountPlural = (message: string, locale: string): boolean => {
+  const nodes = new IntlMessageFormat(message, locale).getAst() as unknown as readonly AstNode[];
+  return nodes.some((node) => node.type === 6 && node.value === "count");
 };
 
 afterEach(() => {
@@ -148,6 +172,34 @@ describe("the Messages adapter", () => {
     );
     expect(Messages.available()).toContain("en");
     expect(Messages.available()).toContain("zh-CN");
+  });
+
+  it("keeps the count-bearing packaged messages in ICU plural form and preserves en bytes", () => {
+    const loader = new CatalogLoader();
+    const enRead = loader.read("en");
+    const zhRead = loader.read("zh-CN");
+    expect(enRead.kind).toBe("ok");
+    expect(zhRead.kind).toBe("ok");
+    if (enRead.kind !== "ok" || zhRead.kind !== "ok") return;
+    for (const key of ["surface.checked.warned", "surface.refusal.reasons.graph"] as const) {
+      expect(hasCountPlural(enRead.entries[key] as string, "en"), `en plural ${key}`).toBe(true);
+      expect(hasCountPlural(zhRead.entries[key] as string, "zh-CN"), `zh plural ${key}`).toBe(true);
+    }
+    expect(Messages.of("en").translate("surface.checked.warned", { count: 2 })).toBe(
+      "warned — 2 warning(s)",
+    );
+    expect(Messages.of("en").translate("surface.checked.warned", { count: 1 })).toBe(
+      "warned — 1 warning(s)",
+    );
+    expect(Messages.of("zh-CN").translate("surface.checked.warned", { count: 2 })).toBe(
+      "警告 — 2 条警告",
+    );
+    expect(Messages.of("en").translate("surface.refusal.reasons.graph", { count: 1 })).toBe(
+      "the plan graph has 1 edge violation(s) — fix the **DependsOn** edges first",
+    );
+    expect(Messages.of("zh-CN").translate("surface.refusal.reasons.graph", { count: 1 })).toBe(
+      "计划图有 1 条边违规 — 请先修复 **DependsOn** 边",
+    );
   });
 
   it("keeps the packaged catalogs key-equal, placeholder-equal and ICU-parseable", () => {

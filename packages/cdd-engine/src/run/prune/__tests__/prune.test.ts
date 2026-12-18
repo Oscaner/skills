@@ -3,7 +3,15 @@
 // ledger and session store with neutral fixture slugs — no repository document is read
 // and no real harness store is touched.
 
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -154,6 +162,7 @@ const scanFor = (
   opts: {
     readonly home?: string;
     readonly inflight?: () => Promise<InFlightState>;
+    readonly env?: Readonly<Record<string, string | undefined>>;
   } = {},
 ): PruneScan => {
   const root = new RepoRoot(repo);
@@ -178,6 +187,7 @@ const scanFor = (
     world,
     home: opts.home ?? tempDir("prune-home-"),
     ...(opts.inflight === undefined ? {} : { inflight: opts.inflight }),
+    ...(opts.env === undefined ? {} : { env: opts.env }),
   });
 };
 
@@ -187,6 +197,7 @@ const entriesOf = async (
   opts: {
     readonly home?: string;
     readonly inflight?: () => Promise<InFlightState>;
+    readonly env?: Readonly<Record<string, string | undefined>>;
   } = {},
 ): Promise<readonly PruneEntry[]> => scanFor(repo, opts).run(face);
 
@@ -1002,6 +1013,197 @@ describe("harness sessions", () => {
     });
     expect(entries.some((entry) => entry.id === "harness:pi")).toBe(false);
     expect(byId(entries, `session:${piPath}`).status).toBe("candidate");
+  });
+
+  it("skips the current pi session by PI_SESSION_FILE and keeps its neighbor", async () => {
+    const repo = makeRepo();
+    const home = tempDir("prune-home-");
+    ensureStores(home, repo);
+    writeWorkspace(repo, "w1", closedProgress());
+    const piStore = storeDirFor(home, repo, "pi");
+    const currentPath = writeTranscript(
+      piStore,
+      "2026-01-01_current.jsonl",
+      engineTranscript("w1"),
+    );
+    const neighborPath = writeTranscript(
+      piStore,
+      "2026-01-01_neighbor.jsonl",
+      engineTranscript("w1"),
+    );
+
+    const entries = await entriesOf(repo, "sessions", {
+      home,
+      env: { PI_SESSION_FILE: currentPath },
+    });
+    expect(entries.some((entry) => entry.id === `session:${currentPath}`)).toBe(false);
+    expect(entries.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
+      `session:${neighborPath}`,
+    ]);
+    expect(byId(entries, `session:${neighborPath}`)).toMatchObject({
+      status: "candidate",
+      basis: "workspace-closed",
+    });
+  });
+
+  it("skips the current pi session by PI_SESSION_ID suffix and keeps its neighbor", async () => {
+    const repo = makeRepo();
+    const home = tempDir("prune-home-");
+    ensureStores(home, repo);
+    const piStore = storeDirFor(home, repo, "pi");
+    const currentPath = writeTranscript(
+      piStore,
+      "2026-01-01_sess-abc.jsonl",
+      engineTranscript("w-gone"),
+    );
+    const neighborPath = writeTranscript(
+      piStore,
+      "2026-01-01_sess-other.jsonl",
+      engineTranscript("w-gone"),
+    );
+
+    const entries = await entriesOf(repo, "sessions", {
+      home,
+      env: { PI_SESSION_ID: "sess-abc" },
+    });
+    expect(entries.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
+      `session:${neighborPath}`,
+    ]);
+    expect(entries.some((entry) => entry.id === `session:${currentPath}`)).toBe(false);
+    expect(byId(entries, `session:${neighborPath}`)).toMatchObject({
+      status: "candidate",
+      basis: "workspace-absent",
+    });
+  });
+
+  it("skips the current claude session by CLAUDE_CODE_SESSION_ID stem and keeps its neighbor", async () => {
+    const repo = makeRepo();
+    const home = tempDir("prune-home-");
+    ensureStores(home, repo);
+    writeWorkspace(repo, "w1", closedProgress());
+    const claudeStore = storeDirFor(home, repo, "claude");
+    const currentPath = writeTranscript(claudeStore, "sess-claude.jsonl", engineTranscript("w1"));
+    const neighborPath = writeTranscript(claudeStore, "neighbor.jsonl", engineTranscript("w1"));
+
+    const entries = await entriesOf(repo, "sessions", {
+      home,
+      env: { CLAUDE_CODE_SESSION_ID: "sess-claude" },
+    });
+    expect(entries.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
+      `session:${neighborPath}`,
+    ]);
+    expect(entries.some((entry) => entry.id === `session:${currentPath}`)).toBe(false);
+    expect(byId(entries, `session:${neighborPath}`)).toMatchObject({
+      status: "candidate",
+      basis: "workspace-closed",
+    });
+  });
+
+  it("skips an unreadable or unparseable current session without emitting blocked", async () => {
+    const piRepo = makeRepo();
+    const piHome = tempDir("prune-home-");
+    ensureStores(piHome, piRepo);
+    writeWorkspace(piRepo, "w1", closedProgress());
+    const piStore = storeDirFor(piHome, piRepo, "pi");
+    const unreadablePath = writeTranscript(
+      piStore,
+      "2026-01-01_sess-ur.jsonl",
+      engineTranscript("w1"),
+    );
+    const piNeighbor = writeTranscript(piStore, "2026-01-01_sess-ok.jsonl", engineTranscript("w1"));
+    chmodSync(unreadablePath, 0o000);
+
+    const piEntries = await entriesOf(piRepo, "sessions", {
+      home: piHome,
+      env: { PI_SESSION_ID: "sess-ur" },
+    });
+    expect(piEntries.some((entry) => entry.id === `session:${unreadablePath}`)).toBe(false);
+    expect(piEntries.some((entry) => entry.blocked === "blocked:session-unreadable")).toBe(false);
+    expect(byId(piEntries, `session:${piNeighbor}`).status).toBe("candidate");
+
+    const claudeRepo = makeRepo();
+    const claudeHome = tempDir("prune-home-");
+    ensureStores(claudeHome, claudeRepo);
+    writeWorkspace(claudeRepo, "w1", closedProgress());
+    const claudeStore = storeDirFor(claudeHome, claudeRepo, "claude");
+    const unparseablePath = writeTranscript(claudeStore, "sess-bad.jsonl", "{not-json\n");
+    const claudeNeighbor = writeTranscript(claudeStore, "neighbor.jsonl", engineTranscript("w1"));
+
+    const claudeEntries = await entriesOf(claudeRepo, "sessions", {
+      home: claudeHome,
+      env: { CLAUDE_CODE_SESSION_ID: "sess-bad" },
+    });
+    expect(claudeEntries.some((entry) => entry.id === `session:${unparseablePath}`)).toBe(false);
+    expect(claudeEntries.some((entry) => entry.blocked === "blocked:session-unreadable")).toBe(
+      false,
+    );
+    expect(byId(claudeEntries, `session:${claudeNeighbor}`).status).toBe("candidate");
+  });
+
+  it("classifies a dispatch-signature transcript normally when no session identity env is set", async () => {
+    const repo = makeRepo();
+    const home = tempDir("prune-home-");
+    ensureStores(home, repo);
+    writeWorkspace(repo, "w1", closedProgress());
+    const piStore = storeDirFor(home, repo, "pi");
+    const enginePath = writeTranscript(
+      piStore,
+      "2026-01-01_sess-abc.jsonl",
+      engineTranscript("w1"),
+    );
+
+    const entries = await entriesOf(repo, "sessions", { home, env: {} });
+    expect(byId(entries, `session:${enginePath}`)).toMatchObject({
+      status: "candidate",
+      basis: "workspace-closed",
+    });
+  });
+
+  it("resolves pi PI_SESSION_FILE before falling back to PI_SESSION_ID when both are set", async () => {
+    const repo = makeRepo();
+    const home = tempDir("prune-home-");
+    ensureStores(home, repo);
+    const piStore = storeDirFor(home, repo, "pi");
+    const fileTarget = writeTranscript(
+      piStore,
+      "2026-01-01_one.jsonl",
+      engineTranscript("w-absent"),
+    );
+    const idTarget = writeTranscript(
+      piStore,
+      "2026-01-01_sess-b.jsonl",
+      engineTranscript("w-absent"),
+    );
+    const neighbor = writeTranscript(
+      piStore,
+      "2026-01-01_neighbor.jsonl",
+      engineTranscript("w-absent"),
+    );
+
+    const fileOnly = await entriesOf(repo, "sessions", {
+      home,
+      env: { PI_SESSION_FILE: fileTarget },
+    });
+    expect(fileOnly.some((entry) => entry.id === `session:${fileTarget}`)).toBe(false);
+    expect(byId(fileOnly, `session:${idTarget}`).status).toBe("candidate");
+
+    const missFallsBack = await entriesOf(repo, "sessions", {
+      home,
+      env: {
+        PI_SESSION_FILE: path.join(piStore, "missing.jsonl"),
+        PI_SESSION_ID: "sess-b",
+      },
+    });
+    expect(missFallsBack.some((entry) => entry.id === `session:${idTarget}`)).toBe(false);
+    expect(byId(missFallsBack, `session:${fileTarget}`).status).toBe("candidate");
+
+    const both = await entriesOf(repo, "sessions", {
+      home,
+      env: { PI_SESSION_FILE: fileTarget, PI_SESSION_ID: "sess-b" },
+    });
+    expect(both.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
+      `session:${neighbor}`,
+    ]);
   });
 
   it("filters entries by face", async () => {

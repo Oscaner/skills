@@ -123,6 +123,12 @@ pnpm --filter @oscaner-skills/cdd-engine build      # tsc 构建发布产物 dis
 
 仓库开发期间引擎须从源面直调（`node packages/cdd-engine/src/bin.ts`）——绝不要经全局安装或链接，可能过期。仓库自身的约定（门禁、生成文件、提交纪律）见 [`AGENTS.md`](../../AGENTS.md)。
 
+### i18n
+
+交互消息由发布包 `dist/` 旁的 JSON 目录 `locales/<locale>.json` 加载——每个 locale 一份文件，每份都是把消息键映射到 ICU 消息串的 JSON 对象。loader 依自身模块 URL（`../../locales/`）解析根，因此在 `src/` 与 `dist/` 下都落在同一个包根目录上。
+
+候选顺序：包自身的 `locales/` 根（当前仅一个候选）。根缺失或不可读时，loader 逐一报告尝试过的候选路径。
+
 ## 许可
 
 MIT

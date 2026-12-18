@@ -118,6 +118,12 @@ pnpm --filter @oscaner-skills/cdd-engine build      # tsc-emit the published dis
 
 During repository development the engine is invoked straight on the source entry (`node packages/cdd-engine/src/bin.ts`) — never through a global install or link, which can go stale. The repository's own conventions (gates, generated files, commit discipline) are in [`AGENTS.md`](../../AGENTS.md).
 
+### i18n
+
+Interactive messages are loaded from JSON catalogs at `locales/<locale>.json` in the published package, beside `dist/` — one file per locale, each a JSON object mapping a message key to an ICU message string. The loader resolves the root from its own module URL (`../../locales/`), which lands on the same package-root directory from both `src/` and `dist/`.
+
+Candidate order: the package's own `locales/` root (a single candidate today). When the root is missing or unreadable, the loader reports every candidate path it tried.
+
 ## License
 
 MIT

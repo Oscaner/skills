@@ -30,6 +30,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { Env } from "../../index.ts";
+import { RepoRoot } from "../../paths/root.ts";
 import { type ChildRun, Terminator } from "../child-runner.ts";
 import { Clock } from "../clock.ts";
 import {
@@ -191,6 +192,23 @@ describe("the host contract", () => {
       FORCE_PROMPT_CACHING_5M: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
     });
+  });
+
+  it("carries each harness session store root and encodes the git top-level cwd", () => {
+    expect(HOSTS.pi.sessionStore.root).toBe("~/.pi/agent/sessions");
+    expect(HOSTS.claude.sessionStore.root).toBe("~/.claude/projects");
+    const repo = tempRepo("proc-session-store-");
+    const nested = path.join(repo, "nested");
+    mkdirSync(nested, { recursive: true });
+    const top = RepoRoot.of(nested).absolute;
+    expect(top).toBe(repo);
+    expect(HOSTS.pi.sessionStore.encodeCwd(top)).toBe(
+      `--${top.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`,
+    );
+    expect(HOSTS.claude.sessionStore.encodeCwd(top)).toBe(top.replace(/[^A-Za-z0-9]/g, "-"));
+    expect(HOSTS.pi.sessionStore.encodeCwd(top)).not.toBe(
+      HOSTS.pi.sessionStore.encodeCwd(process.cwd()),
+    );
   });
 
   it("keeps the host-marker environment keys in ONE place", () => {

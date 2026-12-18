@@ -16,6 +16,7 @@ export interface MdNode {
   readonly type?: string;
   readonly depth?: number;
   readonly value?: string;
+  readonly url?: string;
   readonly children?: readonly MdNode[];
   readonly position?: MdSpan;
 }

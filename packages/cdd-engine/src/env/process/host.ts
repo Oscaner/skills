@@ -52,6 +52,15 @@ export interface HostCapabilities {
   parallel: boolean | "pending";
 }
 
+/** One harness's session store — the root a harness writes its dispatch transcripts
+ *  under, and the cwd encoding that selects the directory for one repository. */
+export interface HostSessionStore {
+  /** The store root, `~`-prefixed relative to the user's home directory. */
+  readonly root: string;
+  /** Encode the git top-level absolute repository path into the store's directory name. */
+  readonly encodeCwd: (cwd: string) => string;
+}
+
 /** How one host's argv carries a disabled-tool list — the flag token and the separator
  *  joining the names into one value token. */
 export interface HostDisableFlag {
@@ -83,6 +92,9 @@ export interface HostRow {
   readonly disableFlag?: HostDisableFlag;
   /** The per-host dispatch env the engine layers over the inherited one. */
   env: Readonly<Record<string, string>>;
+  /** The harness session store: where dispatch transcripts live and how the repo cwd
+   *  encodes into its directory name. */
+  readonly sessionStore: HostSessionStore;
 }
 
 /** The target-type words `DispatchTable` is keyed by — the ONE spelling of them as a TYPE, so
@@ -166,6 +178,10 @@ export const HOSTS = {
       FORCE_PROMPT_CACHING_5M: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
     },
+    sessionStore: {
+      root: "~/.claude/projects",
+      encodeCwd: (cwd) => cwd.replace(/[^A-Za-z0-9]/g, "-"),
+    },
   },
   pi: {
     promptForm: "ref-prefixed",
@@ -178,6 +194,10 @@ export const HOSTS = {
     disabledTools: ["bg_*"],
     disableFlag: { flag: "--exclude-tools", separator: "," },
     env: { PI_CACHE_RETENTION: "short" },
+    sessionStore: {
+      root: "~/.pi/agent/sessions",
+      encodeCwd: (cwd) => `--${cwd.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`,
+    },
   },
 } as const satisfies Readonly<Record<HostId, HostRow>>;
 

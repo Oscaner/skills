@@ -252,6 +252,7 @@ const SKILL_ROSTER: Readonly<Record<string, SkillRosterRow>> = {
   "cdd-close": { role: "orchestrator", family: "close" },
   "cdd-docs-review": { role: "utility", family: "onepass" },
   "cdd-docs-fix": { role: "utility", family: "onepass" },
+  "cdd-prune": { role: "utility", family: "onepass" },
 };
 
 /** The skill-anatomy contract — one typed constant: the structure facts + the
@@ -363,6 +364,7 @@ export const SKILL_ANATOMY = {
     "Ruling landing": "ruling-landing",
     "Document commit discipline": "document-commit-discipline",
     "Round failure handling": "round-failure-handling",
+    "Prune authorization": "prune-authorization",
   },
   // The carrier sets — which skills owe which family. A family named here is one its carriers'
   // documents must carry: the arm reads this table, so retiring a carrier is an edit here and
@@ -374,6 +376,7 @@ export const SKILL_ANATOMY = {
     "ruling-landing": ["cdd-dev", "cdd-plan", "cdd-spec-writer"],
     "document-commit-discipline": ["cdd-design", "cdd-plan", "cdd-spec-writer"],
     "round-failure-handling": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-spec-writer"],
+    "prune-authorization": ["cdd-prune"],
   },
   // The `Authority` members (§1.4) — the one class the discipline may name plus the three
   // typed literals. `words` declares the CLASS (a label the engine renders to the reader):

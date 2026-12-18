@@ -52,7 +52,13 @@ import {
   type PreFlightGateName,
   type PreFlightVerdict,
 } from "../run/gate/preflight.ts";
-import type { AdvanceOutcome, BoardOutcome, PreviewOutcome, Run } from "../run/index.ts";
+import type {
+  AdvanceOutcome,
+  BoardOutcome,
+  PreviewOutcome,
+  PruneEntry,
+  Run,
+} from "../run/index.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
 import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
@@ -68,6 +74,7 @@ import { FixCommand } from "./commands/fix.ts";
 import { ImplementCommand } from "./commands/implement.ts";
 import { InitCommand } from "./commands/init.ts";
 import { CommandTreeBuilder, ScopeGuard } from "./commands/projection.ts";
+import { PruneCommand, type PruneRead } from "./commands/prune.ts";
 import { ReviewCommand } from "./commands/review.ts";
 import { type RelativePath, SchemaCommand } from "./commands/schema.ts";
 import type { BoardDisplay, BoardShape, BoardValue } from "./render/board.ts";
@@ -186,6 +193,8 @@ export interface CliOptions {
   readonly relative?: RelativePath;
   /** The harness provisioner the `init` face drives. */
   readonly provisioner?: Provisioner;
+  /** The read-only prune scan the `prune` face drives. */
+  readonly prune?: PruneRead;
 }
 
 /**
@@ -260,6 +269,7 @@ export class Cli {
       boardType: opts.boardType,
       relative: opts.relative,
       provisioner: opts.provisioner,
+      prune: opts.prune,
     };
     Cli.#wireOutput(this.#builder.program, this.#io);
     this.#wireActions();
@@ -438,6 +448,8 @@ export class Cli {
         return outcome.exitCode;
       case "check":
         return this.#reportCheck(outcome.value);
+      case "prune":
+        return this.#reportPrune(outcome.value);
       default:
         return this.#reportUsage(outcome, commandPath);
     }
@@ -529,6 +541,23 @@ export class Cli {
     return value.reason === "missing-target"
       ? words.checkUsage("missingTarget")
       : words.checkUsage("bothTargets");
+  }
+
+  /** One prune scan — every entry printed as one JSON line of the uniform entry shape
+   *  `{ id, class, status, basis, blocked? }`; `blocked` appears only on a blocked entry and
+   *  carries exactly one word. */
+  #reportPrune(entries: readonly PruneEntry[]): number {
+    for (const entry of entries) {
+      const row = {
+        id: entry.id,
+        class: entry.class,
+        status: entry.status,
+        basis: entry.basis,
+        ...(entry.blocked === undefined ? {} : { blocked: entry.blocked }),
+      };
+      this.#io.stdout(`${JSON.stringify(row)}\n`);
+    }
+    return 0;
   }
 
   /** One declared-type refusal's line — each reason names the value or the key the head failed
@@ -838,7 +867,7 @@ export class Cli {
         this.#exitCode = await this.#dispatch(leaf, command);
       });
     };
-    for (const verb of ["implement", "review", "fix", "check", "board", "init"] as const) {
+    for (const verb of ["implement", "review", "fix", "check", "board", "prune", "init"] as const) {
       attach(Cli.#nodeOf(this.#builder.program, verb, null), null);
     }
     attach(Cli.#nodeOf(this.#builder.program, "base", "set"), "set");
@@ -885,6 +914,8 @@ export class Cli {
           typeOf: (request) => this.#need("boardType")(request),
           report,
         }).run(parsed);
+      case "prune":
+        return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
       case "base set":
       case "base get":
         return new BaseCommand({
@@ -1069,4 +1100,5 @@ interface CommandEntries {
   readonly boardType?: TargetTypeRead;
   readonly relative?: RelativePath;
   readonly provisioner?: Provisioner;
+  readonly prune?: PruneRead;
 }

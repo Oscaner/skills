@@ -16,7 +16,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 
 ## 技能
 
-`cdd-*` 家族——`cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix`。
+`cdd-*` 家族——`cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`。
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
@@ -27,6 +27,7 @@ kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**�
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
 | `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 自检义务 id |
 | `cdd-docs-fix` | 工具 | 文档修复程序：验证一次派发轮次的发现与裁定，按它指名的类落地，普查每处改动的引用者，并为每条发现记一条处置 |
+| `cdd-prune` | 工具 | 退役程序：读取引擎的只读 prune 扫描，为每个闭合程序批补上逐相位交付读数，只执行已确认的删除 |
 
 每个编排器都会在专属的 `waiting-approval` 停点把文档提交给你，并在首轮派发前停下来等待你的明确批准；不经该节点的 hop 默认视为已获批准，直接派发。批准只属于你，你批准的对象是编排者在本次会话中撰写的文档内容与方向；一次批准授权引擎的 `next:` 面沿该文档线的 review 与 fix 轮走到闭合——它仍不授权文档终态本身，也不授权该文档线以外的轮次。只有当编排者自己改写文档并经由 `backfill-document` 回到 `waiting-approval` 时，这份批准才失效。自查通过不授权任何事：它只是编排器对文档自身的通读，从来不是派发所等待的那份批准。
 
@@ -88,7 +89,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 ## CDD 引擎 CLI
 
-引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（implement / review / fix / check / base / schema / board / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
+引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（implement / review / fix / check / base / schema / board / prune / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
 
 | 标识符 | CLI 二进制 | 宿主 marker | 交付状态 |
 |--------|------------|-------------|----------|

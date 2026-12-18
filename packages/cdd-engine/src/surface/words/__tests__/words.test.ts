@@ -666,7 +666,7 @@ describe("the zh-CN injected arm", () => {
     expect(words.boardWords().titles.progress).toBe("进度:");
     expect(words.boardWords().absent).toBe("（无）");
     expect(words.boardWords().program.columns.row).toBe("行");
-    expect(words.checkedWarned(2)).toBe("警告 — 2 条警告");
+    expect(words.checkedWarned(2)).toBe("warned — 2 条警告");
     expect(words.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
     expect(words.refusalReason("graph", { count: 2 })).toBe(
       "计划图有 2 条边违规 — 请先修复 **DependsOn** 边",

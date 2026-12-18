@@ -14,13 +14,13 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { IntlMessageFormat } from "intl-messageformat";
 import { afterAll, describe, expect, it } from "vitest";
+import { catalogViolations, keySetViolations } from "../../tests/support/catalog-parity.ts";
 import { Boot } from "../bin.ts";
 import type { Translate } from "../docs/index.ts";
 import { Clock } from "../env/process/clock.ts";
 import { CatalogLoader } from "../locale/index.ts";
-import type { CheckedRow } from "../run/gate/preflight.ts";
+import type { CheckedRow, SkipReason } from "../run/gate/preflight.ts";
 import type { PruneEntry } from "../run/prune/scan.ts";
 import { ARGV_CHANNEL, CLI_COMMANDS } from "../surface/commands/declare.ts";
 import { Cli } from "../surface/index.ts";
@@ -38,79 +38,6 @@ const PACKAGE_ROOT = path.resolve(SRC_ROOT, "..");
 // ---------------------------------------------------------------------------
 // catalog validation — the A5 structural gate as pure checks over fixture data
 // ---------------------------------------------------------------------------
-
-type AstNode = {
-  type?: number;
-  value?: string;
-  options?: Record<string, { value?: readonly AstNode[] }>;
-  children?: readonly AstNode[];
-};
-
-/** Placeholder names in one ICU message — every argument name in the parsed AST, including
- *  plural / select arguments nested under their branches. */
-const placeholdersOf = (message: string, locale: string): readonly string[] => {
-  const found = new Set<string>();
-  const walk = (nodes: readonly AstNode[]): void => {
-    for (const node of nodes) {
-      if (node.type !== undefined && node.type >= 1 && node.type <= 4) {
-        if (typeof node.value === "string") found.add(node.value);
-      }
-      if (node.type === 5 || node.type === 6) {
-        if (typeof node.value === "string") found.add(node.value);
-        for (const option of Object.values(node.options ?? {})) walk(option.value ?? []);
-      }
-      if (Array.isArray(node.children)) walk(node.children);
-    }
-  };
-  walk(new IntlMessageFormat(message, locale).getAst() as unknown as readonly AstNode[]);
-  return [...found].sort();
-};
-
-/** One ICU message's parse problem, or null when it parses. */
-const parseProblem = (message: string, locale: string): string | null => {
-  try {
-    new IntlMessageFormat(message, locale);
-    return null;
-  } catch (raw) {
-    return raw instanceof Error ? raw.message : String(raw);
-  }
-};
-
-/** Every violation of the catalog consistency rule for one target locale against `en`. */
-const catalogViolations = (
-  en: Readonly<Record<string, string>>,
-  target: Readonly<Record<string, string>>,
-  locale: string,
-): readonly string[] => {
-  const violations: string[] = [];
-  const enKeys = Object.keys(en).sort();
-  const targetKeys = Object.keys(target).sort();
-  for (const key of enKeys) {
-    if (target[key] === undefined) violations.push(`${locale}: missing key ${key}`);
-  }
-  for (const key of targetKeys) {
-    if (en[key] === undefined) violations.push(`${locale}: extra key ${key}`);
-  }
-  for (const key of enKeys) {
-    const enMessage = en[key];
-    const targetMessage = target[key];
-    if (enMessage === undefined || targetMessage === undefined) continue;
-    const enProblem = parseProblem(enMessage, "en");
-    if (enProblem !== null) violations.push(`en: ${key}: ${enProblem}`);
-    const targetProblem = parseProblem(targetMessage, locale);
-    if (targetProblem !== null) violations.push(`${locale}: ${key}: ${targetProblem}`);
-    if (enProblem === null && targetProblem === null) {
-      const left = placeholdersOf(enMessage, "en");
-      const right = placeholdersOf(targetMessage, locale);
-      if (left.join(",") !== right.join(",")) {
-        violations.push(
-          `${locale}: ${key}: placeholders [${right.join(",")}] != [${left.join(",")}]`,
-        );
-      }
-    }
-  }
-  return violations;
-};
 
 /** Every violation of the disjoint / exhaustive partition over the declared point ids. */
 const partitionViolations = (input: {
@@ -199,6 +126,19 @@ const rendererModules = (): readonly string[] => {
   ];
 };
 
+/** Every production source module under `src` — the translation-producer scan set. */
+const productionModules = (): readonly string[] =>
+  readdirSync(SRC_ROOT, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
+    .filter((entry) => !entry.parentPath.includes("__tests__"))
+    .map((entry) => path.relative(SRC_ROOT, path.join(entry.parentPath, entry.name)))
+    .filter((relative) => relative !== path.join("surface", "words", "word-classification.ts"))
+    .sort();
+
+/** One source file with its comments blanked — prose may name a byte, code may not. */
+const stripComments = (text: string): string =>
+  text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+
 /** Catalog-key-shaped string literals in one source text. */
 const catalogKeysOfSource = (text: string): readonly string[] => {
   const keys = new Set<string>();
@@ -235,14 +175,21 @@ describe("A5 — the shipped catalogs", () => {
     expect(Object.keys(en).length).toBeGreaterThan(0);
   });
 
-  it("keeps every declared translation key present in both packaged catalogs", () => {
+  it("declares every catalog key in TRANSLATION_KEY_LIST and keeps both catalogs equal to it", () => {
     const en = catalogEntries("en");
     const zh = catalogEntries("zh-CN");
-    expect(new Set(TRANSLATION_KEY_LIST).size).toBe(TRANSLATION_KEY_LIST.length);
+    expect(keySetViolations(TRANSLATION_KEY_LIST, Object.keys(en))).toEqual([]);
+    expect(keySetViolations(TRANSLATION_KEY_LIST, Object.keys(zh))).toEqual([]);
     for (const key of TRANSLATION_KEY_LIST) {
       expect(en[key], `en carries ${key}`).toBeDefined();
       expect(zh[key], `zh-CN carries ${key}`).toBeDefined();
     }
+  });
+
+  it("reds on an undeclared catalog key, a missing declared key and a duplicate declaration", () => {
+    expect(keySetViolations(["a"], ["a", "b"])).toContain("catalog key undeclared: b");
+    expect(keySetViolations(["a", "b"], ["a"])).toContain("declared key missing from catalog: b");
+    expect(keySetViolations(["a", "a"], ["a"])).toContain("duplicate declared key a");
   });
 
   it("reds on an added key", () => {
@@ -297,28 +244,29 @@ describe("A5 — the classification partition", () => {
     for (const entry of frozenRenderer) {
       const [module, anchor] = entry.point.split("#");
       expect(anchor, `${entry.point} carries an anchor`).toBeTruthy();
-      const text = readFileSync(path.join(SRC_ROOT, module ?? ""), "utf8");
+      const text = stripComments(readFileSync(path.join(SRC_ROOT, module ?? ""), "utf8"));
       expect(text.includes(entry.literal), `${entry.point} is pinned in ${module}`).toBe(true);
     }
 
-    // Every catalog key a declared renderer module spells is in the translation key list,
+    // Every catalog key every translation producer spells is in the translation key list,
     // and so is every declare.ts help / description / example cell.
     const modules = rendererModules();
     const sourceKeys = modules.flatMap((module) =>
       catalogKeysOfSource(readFileSync(path.join(SRC_ROOT, module), "utf8")),
     );
+    const producerKeys = productionModules().flatMap((module) =>
+      catalogKeysOfSource(readFileSync(path.join(SRC_ROOT, module), "utf8")),
+    );
+    const renderedTranslatedKeys = [...new Set(sourceKeys)].sort();
     const sourceKeySet = new Set(sourceKeys);
     const cliKeys = declaredCliKeys();
-    const renderedTranslatedKeys = [
-      ...new Set([...sourceKeys, "surface.board.reads.orphanDrafts"]),
-    ].sort();
-    expect(TRANSLATION_KEY_LIST).toEqual(renderedTranslatedKeys);
-    for (const key of [...sourceKeys, ...cliKeys]) {
+    for (const key of [...producerKeys, ...sourceKeys, ...cliKeys]) {
       expect(TRANSLATION_KEY_LIST, `${key} is declared`).toContain(key);
     }
     for (const key of cliKeys) {
       expect(sourceKeySet.has(key), `declare.ts carries ${key}`).toBe(true);
     }
+    expect(producerKeys).toContain("surface.board.reads.orphanDrafts");
 
     // The union is exhaustive and disjoint over the leaves and declared renderer points.
     expect(
@@ -326,11 +274,16 @@ describe("A5 — the classification partition", () => {
         leaves: leafPoints,
         frozenPoints: FROZEN_LIST.map((entry) => entry.point),
         translationKeys: TRANSLATION_KEY_LIST,
-        declaredPoints: [...frozenRenderer.map((entry) => entry.point), ...renderedTranslatedKeys],
+        declaredPoints: [
+          ...frozenRenderer.map((entry) => entry.point),
+          ...renderedTranslatedKeys,
+          ...cliKeys,
+        ],
       }),
     ).toEqual([]);
     expect(frozenRenderer.length).toBeGreaterThan(0);
     expect(sourceKeys.length).toBeGreaterThan(0);
+    expect(producerKeys.length).toBeGreaterThan(sourceKeys.length);
   });
 
   it("reds on an unclassified leaf", () => {
@@ -340,6 +293,16 @@ describe("A5 — the classification partition", () => {
       translationKeys: [],
     });
     expect(violations).toContain("unclassified leaf WORDS.capsule.newLeaf");
+  });
+
+  it("pins frozen renderer literals in code, never in a comment", () => {
+    const progress = FROZEN_LIST.find(
+      (entry) => entry.point === "surface/render/init.ts#progressLine",
+    );
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: pins the frozen template source text verbatim.
+    expect(progress?.literal).toContain("init[${ordinal}/${facts.steps.length}]");
+    const commentOnly = `// ${progress?.literal}\nconst untouched = 1;\n`;
+    expect(stripComments(commentOnly).includes(progress?.literal ?? "")).toBe(false);
   });
 
   it("reds on a point that is both frozen and translated", () => {
@@ -499,8 +462,50 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
     const enLedger = enRoute.checkedBlock(ledgerRows);
     const zhLedger = zhRoute.checkedBlock(ledgerRows);
     expect(zhLedger[0]).toBe(enLedger[0]);
-    expect(zhLedger[1]?.startsWith("  plan-ledger: ")).toBe(true);
-    expect(enLedger[1]?.startsWith("  plan-ledger: ")).toBe(true);
+    const ledgerFrozen = "  plan-ledger: info";
+    const enLedgerLine = enLedger[1] ?? "";
+    const zhLedgerLine = zhLedger[1] ?? "";
+    expect(enLedgerLine.startsWith(ledgerFrozen)).toBe(true);
+    expect(zhLedgerLine.slice(0, ledgerFrozen.length)).toBe(ledgerFrozen);
+    expect([" ", "（"]).toContain(zhLedgerLine[ledgerFrozen.length]);
+    expect(zhWords.checkedPlanAhead(2).startsWith("plan-ledger: info")).toBe(true);
+
+    const warnRows: readonly CheckedRow[] = [
+      { row: "presence", reading: { kind: "rule", result: "warned", count: 2 } },
+    ];
+    const enWarned = enRoute.checkedBlock(warnRows);
+    const zhWarned = zhRoute.checkedBlock(warnRows);
+    const warnedFrozen = "  presence: warned";
+    expect(enWarned[1]?.startsWith(`${warnedFrozen} `)).toBe(true);
+    expect(zhWarned[1]?.startsWith(`${warnedFrozen} `)).toBe(true);
+    expect(zhWarned[1]?.slice(0, warnedFrozen.length)).toBe(warnedFrozen);
+    expect(zhWords.checkedWarned(2).startsWith("warned ")).toBe(true);
+
+    const skipReasons: readonly SkipReason[] = [
+      "no-doc-target",
+      "doc-not-judged",
+      "unreadable-doc",
+      "closed-document",
+      "no-plan-layers",
+      "no-ledger-facts",
+    ];
+    const skipRows: readonly CheckedRow[] = skipReasons.map((reason) => ({
+      row: `presence-${reason}`,
+      reading: { kind: "skipped", reason },
+    }));
+    const enSkipped = enRoute.checkedBlock(skipRows);
+    const zhSkipped = zhRoute.checkedBlock(skipRows);
+    expect(enSkipped[0]).toBe(zhSkipped[0]);
+    skipReasons.forEach((reason, index) => {
+      const token = reason === "no-plan-layers" ? "info" : "skipped";
+      const frozen = `  presence-${reason}: ${token}`;
+      const enLine = enSkipped[index + 1] ?? "";
+      const zhLine = zhSkipped[index + 1] ?? "";
+      expect(enLine.startsWith(`${frozen} `), `en ${reason} token`).toBe(true);
+      expect(zhLine.startsWith(frozen), `zh-CN ${reason} token`).toBe(true);
+      expect(zhLine.slice(0, frozen.length), `zh-CN ${reason} prefix`).toBe(frozen);
+      expect([" ", "（"]).toContain(zhLine[frozen.length]);
+    });
     expect(zhWords.checkConclusion("pass")).toBe(enWords.checkConclusion("pass"));
     expect(zhWords.checkConclusion("fail")).toBe(enWords.checkConclusion("fail"));
     expect(zhWords.checkGroup("block")).toBe(enWords.checkGroup("block"));

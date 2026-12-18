@@ -3890,7 +3890,7 @@ describe("the zh-CN render arm", () => {
     expect(statusLine).toBe("status: APPROVED · handoff: （无 — 本轮未写交接载体）");
     expect(zhRoute.programBoardRows()).toEqual(enRoute.programBoardRows());
     expect(zhRoute.boardRows(null)).toEqual(enRoute.boardRows(null));
-    expect(zhWords.checkedWarned(2)).toBe("警告 — 2 条警告");
+    expect(zhWords.checkedWarned(2)).toBe("warned — 2 条警告");
     expect(zhWords.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
     const init = new InitRenderer(zhWords).preview({
       host: "pi",

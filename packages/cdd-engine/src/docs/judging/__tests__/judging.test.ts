@@ -3065,9 +3065,14 @@ const NOTE_NEEDLES: readonly RegExp[] = [
   ...NOTE_VALUES.map((value) => new RegExp(literalOf(value))),
 ];
 
-/** The two modules allowed to mention those needles: the ONE home, and the docs barrel that
- *  re-exports the public surface. Every other product module composes through `regradeNote`. */
-const NOTE_HOMES: ReadonlySet<string> = new Set(["docs/judging/criteria.ts", "docs/index.ts"]);
+/** The modules allowed to mention those needles: the ONE home, the docs barrel that re-exports
+ *  the public surface, and the declared catalog-key classification that lists the mark's key as
+ *  data. Every other product module composes through `regradeNote`. */
+const NOTE_HOMES: ReadonlySet<string> = new Set([
+  "docs/judging/criteria.ts",
+  "docs/index.ts",
+  "surface/words/word-classification.ts",
+]);
 
 /** The product modules carrying a second copy of the note's composition — the one-home scan. */
 const secondHomesOf = (

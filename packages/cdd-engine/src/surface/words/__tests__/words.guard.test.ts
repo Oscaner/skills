@@ -114,12 +114,19 @@ describe("the takeover flag's hard cut — one spelling, zero alias", () => {
   });
 });
 
-/** The faces reading the row's cells directly — the table's home aside. */
+/** The word-face data homes — the table plus its declared catalog-key classification, which
+ *  names the row's keys as data and reads no cell. */
+const WORD_DATA_FILES = new Set([
+  path.join("surface", "words", "words.ts"),
+  path.join("surface", "words", "word-classification.ts"),
+]);
+
+/** The faces reading the row's cells directly — the word-face data homes aside. */
 const readersOfRowCells = (
   sources: readonly { readonly rel: string; readonly text: string }[],
 ): readonly string[] =>
   sources
-    .filter((source) => !RELEASE_FILES.has(source.rel))
+    .filter((source) => !WORD_DATA_FILES.has(source.rel))
     .filter((source) => source.text.includes("targetGone.cells"))
     .map((source) => source.rel);
 

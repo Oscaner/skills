@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
 import { FrontMatterError } from "../../grammar/frontmatter.ts";
 import { Lineage } from "../../grammar/lineage.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
@@ -26,7 +27,7 @@ import {
   type PlaceholderFormRow,
 } from "../../identity/registry.ts";
 import type { DocType, ElementRegistry } from "../../identity/types.ts";
-import { Documents } from "../../index.ts";
+import { Documents, type Translate } from "../../index.ts";
 import {
   ClosedDocument,
   DocumentIndex,
@@ -68,6 +69,12 @@ import { TaskGraph } from "../task-graph.ts";
 
 /** The repo-relative coordinate a fixture is judged under. */
 const rel = (written: string): RepoPath => written as RepoPath;
+
+/** The strict translator fixtures — a catalog lookup whose missing key throws instead of
+ *  falling back to the key name. `en` pins today's bytes; `zh-CN` proves every judgment face
+ *  resolves through the injected port. */
+const enTranslate = strictTranslateOf("en");
+const zhTranslate = strictTranslateOf("zh-CN");
 
 const SPEC_PATH = rel("docs/kairos/specs/spec.md");
 const PLAN_PATH = rel("docs/kairos/plans/plan.md");
@@ -363,10 +370,12 @@ const judgeOver = (opts: {
   files?: ReadonlyMap<string, string>;
   documents?: readonly IndexedDocument[];
   complete?: boolean;
+  translate?: Translate;
 }): Judge =>
   new Judge({
     ...(opts.registry === undefined ? {} : { registry: opts.registry }),
     world: worldOf(opts.files, opts.documents, opts.complete ?? true),
+    translate: opts.translate ?? enTranslate,
   });
 
 /** The slice entry over a reader that reads nothing and the fixture world — the face pair
@@ -377,6 +386,7 @@ const documentsOver = (): Documents =>
     today: "2026-01-15",
     textWriter: (target) => ({ kind: "written", target }),
     world: worldOf(),
+    translate: enTranslate,
   });
 
 /** The ONE row of a rule id — the single-rule registry a paired fixture judges through. */
@@ -1357,7 +1367,7 @@ describe("the DependsOn surface has one reader — the grammar's", () => {
   });
 
   it("takes the same two edges — `TaskGraph#depsOf`", () => {
-    expect(TaskGraph.parse(MULTI_LINE).depsOf(2)).toEqual([1, 99]);
+    expect(TaskGraph.parse(MULTI_LINE, enTranslate).depsOf(2)).toEqual([1, 99]);
   });
 
   it("reads the mutual pair as a cycle — `TaskBlocks#cycles`", () => {
@@ -1406,7 +1416,7 @@ describe("the DependsOn surface has one reader — the grammar's", () => {
     // graph legs take the same two edges; an undeclared id behind a head is still undeclared.
     const headed = planWith("Task 1, Task 3");
     expect(TaskBlocks.parse(headed).dependsOn(2)).toEqual([1, 3]);
-    expect(TaskGraph.parse(headed).depsOf(2)).toEqual([1, 3]);
+    expect(TaskGraph.parse(headed, enTranslate).depsOf(2)).toEqual([1, 3]);
     expect(crosslinkOf(headed)).toEqual([]);
     const undeclared = crosslinkOf(planWith("Task 1, Task 42"));
     expect(undeclared.map((finding) => finding.kind)).toEqual(["crosslink"]);
@@ -1423,7 +1433,7 @@ describe("the DependsOn surface has one reader — the grammar's", () => {
     const wrapped = planWith("1（理由：等 3 落地，\n再动 2 的接口）");
     expect(TaskBlocks.parse(wrapped).dependsOn(2)).toEqual([1]);
     expect(TaskBlocks.parse(wrapped).cycles()).toEqual([]);
-    expect(TaskGraph.parse(wrapped).validate()).toEqual([]);
+    expect(TaskGraph.parse(wrapped, enTranslate).validate()).toEqual([]);
     expect(crosslinkOf(wrapped)).toEqual([]);
   });
 
@@ -1434,7 +1444,7 @@ describe("the DependsOn surface has one reader — the grammar's", () => {
     // for the self-loop — the same defect one notch narrower, on the same legal document.
     const folded = planWith("1（理由：等 3 落地，\n2 的接口先改）");
     expect(TaskBlocks.parse(folded).dependsOn(2)).toEqual([1]);
-    expect(TaskGraph.parse(folded).validate()).toEqual([]);
+    expect(TaskGraph.parse(folded, enTranslate).validate()).toEqual([]);
     expect(crosslinkOf(folded)).toEqual([]);
   });
 });
@@ -2513,8 +2523,8 @@ describe("the plan-block extraction", () => {
     expect(TaskGraph.blocksOrNull(DOUBLED_FILES)).toBeNull();
     // The neighbour: the throwing parse is a different ANSWER, not a softer grammar — the
     // callers that own a refusal still read the same break as their own rejection.
-    expect(() => TaskGraph.parse(DOUBLED_FILES)).toThrow();
-    expect(TaskGraph.parse(PLAN).nodes()).toEqual([1]);
+    expect(() => TaskGraph.parse(DOUBLED_FILES, enTranslate)).toThrow();
+    expect(TaskGraph.parse(PLAN, enTranslate).nodes()).toEqual([1]);
   });
 });
 
@@ -2891,6 +2901,7 @@ describe("the four clean fixtures under the shipped table", () => {
         today: "2026-01-15",
         textWriter: (target) => ({ kind: "written", target }),
         world: worldOf(),
+        translate: enTranslate,
       });
       const input = inputOf(docType, CLEAN[docType]);
       expect(documents.judge(input)).toEqual([]);
@@ -2904,6 +2915,7 @@ describe("the four clean fixtures under the shipped table", () => {
       today: "2026-01-15",
       textWriter: (target) => ({ kind: "written", target }),
       world: worldOf(),
+      translate: enTranslate,
     });
     expect(documents.ruleRows()).toBe(RULE_REGISTRY);
     expect(documents.closedAt(SPEC_PATH)).toBe(false);
@@ -2920,6 +2932,7 @@ const documentsWithoutWorld = (): Documents =>
     readText: (target) => ({ kind: "read-failure", target }),
     today: "2026-01-15",
     textWriter: (target) => ({ kind: "written", target }),
+    translate: enTranslate,
   });
 
 describe("the default document world", () => {
@@ -2942,6 +2955,7 @@ describe("the default document world", () => {
       today: "2026-01-15",
       textWriter: (target) => ({ kind: "written", target }),
       world: worldOf(),
+      translate: enTranslate,
     });
     expect(withWorld.judge(inputOf("plan", PLAN))).toEqual([]);
   });
@@ -2953,22 +2967,24 @@ describe("the default document world", () => {
 
 describe("the downgrade note", () => {
   it("prints the mark alone when the reason is owed and none is stated", () => {
-    expect(regradeNote(1, [])).toBe(REGRADE_MARK);
+    expect(regradeNote(1, [], enTranslate)).toBe(enTranslate(REGRADE_MARK));
   });
 
   it("prints one stated reason alone, folded onto one line", () => {
-    expect(regradeNote(0, ["a · b"])).toBe("a; b");
-    expect(regradeNote(0, ["first\nsecond"])).toBe("first second");
+    expect(regradeNote(0, ["a · b"], enTranslate)).toBe("a; b");
+    expect(regradeNote(0, ["first\nsecond"], enTranslate)).toBe("first second");
     expect(displayReason("  padded reason  ")).toBe("padded reason");
   });
 
   it("prints nothing at all when the round owes no reason", () => {
-    expect(regradeNote(0, [])).toBeUndefined();
-    expect(regradeNote(0, ["   "])).toBeUndefined();
+    expect(regradeNote(0, [], enTranslate)).toBeUndefined();
+    expect(regradeNote(0, ["   "], enTranslate)).toBeUndefined();
   });
 
   it("joins the mark and a stated reason with the declared separator", () => {
-    expect(regradeNote(1, ["late edit"])).toBe(`${REGRADE_MARK}${REGRADE_NOTE_SEPARATOR}late edit`);
+    expect(regradeNote(1, ["late edit"], enTranslate)).toBe(
+      `downgraded without a regrade reason${REGRADE_NOTE_SEPARATOR}late edit`,
+    );
   });
 
   it("composes in exactly one place — no second copy under src/", () => {
@@ -2990,7 +3006,7 @@ describe("the downgrade note", () => {
     // and the separator are spelled into the template — a second home all the same.
     const inlined = {
       rel: "run/surface/board.ts",
-      text: `const note = \`${REGRADE_MARK}${REGRADE_NOTE_SEPARATOR}the reason\`;`,
+      text: `const note = \`downgraded without a regrade reason${REGRADE_NOTE_SEPARATOR}the reason\`;`,
     };
     const throughTheOneHome = {
       rel: "run/surface/board.ts",
@@ -3025,20 +3041,24 @@ describe("the downgrade note", () => {
   });
 });
 
-/** The one name a note composition cannot be built without — the mark's sentence. Only this
- *  entry is a needle: a module that names it either calls the one composition or builds a
- *  copy. `regradeNote` is deliberately absent — it is the ONE entry a render site calls, so
- *  its callers are not second homes. `displayReason` and `REGRADE_NOTE_SEPARATOR` are absent
- *  for the same reason one step down: they are a FOLD and a JOIN, and faces that are not the
- *  note write both. The board's `notes +M` segment is the child's observations joined with
- *  the separator and folded row by row, so those two spellings name no second home. */
+/** The one export name a note composition cannot be built without — the mark's catalog key.
+ *  Only this entry is a name needle: a module that names it either calls the one composition
+ *  or builds a copy. `regradeNote` is deliberately absent — it is the ONE entry a render site
+ *  calls, so its callers are not second homes. `displayReason` and `REGRADE_NOTE_SEPARATOR`
+ *  are absent for the same reason one step down: they are a FOLD and a JOIN, and faces that
+ *  are not the note write both. The board's `notes +M` segment is the child's observations
+ *  joined with the separator and folded row by row, so those two spellings name no second
+ *  home. */
 const NOTE_NAMES = /\bREGRADE_MARK\b/;
 
-/** The mark's declared VALUE — the second way a render site writes a copy: no export is named
- *  and the sentence is spelled into a template. Read off the one home rather than retyped
- *  here, so a change to the mark moves this scan with it. The separator's `"; "` carries no
- *  letter and is punctuation the whole tree writes, so it is not a needle (see `NOTE_NAMES`). */
-const NOTE_VALUES: readonly string[] = [REGRADE_MARK].filter((value) => /[A-Za-z]/.test(value));
+/** The mark's declared VALUES — both the catalog key and its rendered `en` sentence: the
+ *  second way a render site writes a copy is to spell the sentence into a template without
+ *  naming any export. The sentence is read off the `en` catalog rather than retyped here, so
+ *  a change to the mark moves this scan with it. The separator's `"; "` carries no letter and
+ *  is punctuation the whole tree writes, so it is not a needle (see `NOTE_NAMES`). */
+const NOTE_VALUES: readonly string[] = [REGRADE_MARK, enTranslate(REGRADE_MARK)].filter((value) =>
+  /[A-Za-z]/.test(value),
+);
 
 /** One literal's regex source — the value is matched as the bytes it is, not as a pattern. */
 const literalOf = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -3049,9 +3069,14 @@ const NOTE_NEEDLES: readonly RegExp[] = [
   ...NOTE_VALUES.map((value) => new RegExp(literalOf(value))),
 ];
 
-/** The two modules allowed to mention those needles: the ONE home, and the docs barrel that
- *  re-exports the public surface. Every other product module composes through `regradeNote`. */
-const NOTE_HOMES: ReadonlySet<string> = new Set(["docs/judging/criteria.ts", "docs/index.ts"]);
+/** The modules allowed to mention those needles: the ONE home, the docs barrel that re-exports
+ *  the public surface, and the declared catalog-key classification that lists the mark's key as
+ *  data. Every other product module composes through `regradeNote`. */
+const NOTE_HOMES: ReadonlySet<string> = new Set([
+  "docs/judging/criteria.ts",
+  "docs/index.ts",
+  "surface/words/word-classification.ts",
+]);
 
 /** The product modules carrying a second copy of the note's composition — the one-home scan. */
 const secondHomesOf = (
@@ -3124,5 +3149,152 @@ describe("the alternative surface — recommended, never required", () => {
       .map((finding) => finding.field);
     expect(fields).toContain("## Constraints");
     expect(fields).not.toContain("## Rejected approaches");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the zh-CN arms — every judgment face resolves through the injected port
+// ---------------------------------------------------------------------------
+
+describe("the zh-CN judgment arms", () => {
+  /** One plan whose task block declares a reserved section twice — the parse face's break. */
+  const DOUBLED = doctored(PLAN, [
+    ["#### Consumes", "#### Objective\n\na second objective\n\n#### Consumes"],
+  ]);
+
+  it("renders an invariant rule's finding through the injected zh-CN catalog", () => {
+    const findings = judgeOver({
+      registry: [rowOf("presence")],
+      translate: zhTranslate,
+    }).judge(inputOf("plan", doctored(PLAN, [["#### Consumes\n\nnone\n\n", ""]])));
+    const clause = zhTranslate("judging.presence.clauseShape", { pattern: "^#### Consumes$" });
+    expect(findings[0]?.message).toBe(
+      zhTranslate("judging.presence.missingTaskField", { id: 1, key: "Consumes", clause }),
+    );
+    expect(findings[0]?.message).toBe(
+      "任务 1 缺少 **Consumes** 字段 — 声明的形状是 ^#### Consumes$",
+    );
+  });
+
+  it("renders the graph issue through the injected zh-CN catalog", () => {
+    const selfLoop = [
+      "---",
+      "title: 'fixture'",
+      "doc-type: plan",
+      "---",
+      "",
+      "### Task 1: one",
+      "",
+      "#### DependsOn",
+      "",
+      "1",
+      "",
+    ].join("\n");
+    expect(
+      TaskGraph.parse(selfLoop, zhTranslate)
+        .validate()
+        .map((issue) => issue.message),
+    ).toEqual([zhTranslate("judging.graph.selfLoop", { id: 1 })]);
+    expect(zhTranslate("judging.graph.selfLoop", { id: 1 })).toBe("任务 1 依赖自身");
+  });
+
+  it("renders the no-world refusal through the injected zh-CN catalog", () => {
+    const documents = new Documents({
+      readText: (target) => ({ kind: "read-failure", target }),
+      today: "2026-01-15",
+      textWriter: (target) => ({ kind: "written", target }),
+      translate: zhTranslate,
+    });
+    expect(documents.judge(inputOf("plan", PLAN))[0]?.message).toBe(zhTranslate("judging.noWorld"));
+    expect(zhTranslate("judging.noWorld")).toBe(
+      "判定没有通过任何文档世界读取 — 缺少注入不等于仓库干净",
+    );
+  });
+
+  it("renders the doc-syntax finding through the injected zh-CN catalog", () => {
+    const findings = judgeOver({ translate: zhTranslate }).judge(inputOf("plan", DOUBLED));
+    expect(findings[0]?.message).toBe(
+      zhTranslate("judging.docSyntax.reservedSectionRepeated", {
+        id: 1,
+        anchor: "#### Objective",
+      }),
+    );
+    expect(findings[0]?.message).toBe('任务 1 多次包含保留区段 "#### Objective"');
+  });
+
+  it("renders a rule fault through the injected zh-CN catalog", () => {
+    const registry: readonly RuleDeclaration[] = [
+      rowFor("throwing-rule", () => new ThrowingRule() as unknown as Invariant),
+    ];
+    const findings = judgeOver({ registry, translate: zhTranslate }).judge(inputOf("plan", PLAN));
+    expect(findings[0]?.message).toBe(
+      zhTranslate("judging.ruleFault", { ruleId: "throwing-rule", detail: "a strategy broke" }),
+    );
+    expect(findings[0]?.message).toBe(
+      "规则 throwing-rule 在判定此文档时崩溃: a strategy broke — 结论未知，而非干净",
+    );
+  });
+
+  it("renders the regrade note through the injected zh-CN catalog", () => {
+    expect(regradeNote(1, [], zhTranslate)).toBe("降级但未说明重评原因");
+    expect(regradeNote(1, ["late edit"], zhTranslate)).toBe("降级但未说明重评原因; late edit");
+    expect(regradeNote(1, [], enTranslate)).toBe("downgraded without a regrade reason");
+  });
+
+  it("renders the missing-edge lint list through the injected zh-CN catalog", () => {
+    const plan = [
+      "---",
+      "title: Fixture plan",
+      "doc-type: plan",
+      "version: v0.1",
+      "date: 2026-01-15",
+      "slug: 2026-01-15-fixture-design",
+      "---",
+      "",
+      "## Constraints",
+      "",
+      "- one rule",
+      "",
+      ...taskOf(1, "none"),
+      "",
+      ...taskOf(2, "none"),
+      "",
+      ...taskOf(3, "none").map((line) =>
+        line === "the objective of task 3" ? "see Task 1 and Task 2 for the shape" : line,
+      ),
+      "",
+      ...HISTORY,
+    ].join("\n");
+    const documents = new Documents({
+      readText: (target) => ({ kind: "read-failure", target }),
+      today: "2026-01-15",
+      textWriter: (target) => ({ kind: "written", target }),
+      world: worldOf(),
+      translate: zhTranslate,
+    });
+    const warns = documents.lintOf(inputOf("plan", plan));
+    expect(warns).toHaveLength(1);
+    expect(warns[0]?.message).toBe(
+      zhTranslate("judging.lint.missingEdge", { id: 3, list: "任务 1、任务 2" }),
+    );
+    expect(warns[0]?.message).not.toMatch(/\bTask\b/);
+    expect(warns[0]?.message).not.toContain(" and ");
+  });
+
+  it("renders the late-create task list through the injected zh-CN catalog", () => {
+    const bytes = planWithFiles("- Add: `a.ts`", "- Modify: `a.ts`", "- Create: `a.ts`");
+    const findings = new SingleCreateInvariant().evaluate(
+      judgeOver({ translate: zhTranslate }).contextOf(inputOf("plan", bytes)),
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toBe(
+      zhTranslate("judging.singleCreate.lateCreate", {
+        owner: 3,
+        claimed: "a.ts",
+        earlier: "任务 1、任务 2",
+      }),
+    );
+    expect(findings[0]?.message).not.toContain("task ");
+    expect(findings[0]?.message).not.toContain(", ");
   });
 });

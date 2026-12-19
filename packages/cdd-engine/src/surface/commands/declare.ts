@@ -32,7 +32,6 @@
 
 import { TARGET_TYPE_VALUES } from "../../docs/identity/types.ts";
 import type { ProjectionResult, SkeletonWrite } from "../../docs/index.ts";
-import { MAX_TASKS_PER_WAVE } from "../../docs/judging/wave-width.ts";
 import { HOST_IDS } from "../../env/process/host.ts";
 import type { BaseRead, BaseWrite } from "../../env/workspace/base-artifact.ts";
 import type { FrameRequest } from "../../run/advance/frame.ts";
@@ -57,7 +56,7 @@ export interface ChannelArgRow {
   readonly values: readonly string[];
   /** The program-scope marker — registered on every command node. */
   readonly scope?: "program";
-  /** The flag-level help line, single-sourced here. */
+  /** The flag-level help line's catalog key, single-sourced here. */
   readonly help: string;
 }
 
@@ -72,69 +71,69 @@ const TYPE_VALUES: readonly string[] = [
 
 /** The argv channel — the flag / type / domain single source. */
 export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
-  plan: { flag: "--plan", type: "path", values: [], help: "the CDD plan document path" },
+  plan: { flag: "--plan", type: "path", values: [], help: "cli.arg.plan.help" },
   spec: {
     flag: "--spec",
     type: "path",
     values: [],
-    help: "the document under review — a phase-spec, a charter or a single-spec",
+    help: "cli.arg.spec.help",
   },
   reviews: {
     flag: "--reviews",
     type: "path",
     values: [],
-    help: "the source review handoff JSON path",
+    help: "cli.arg.reviews.help",
   },
   tasks: {
     flag: "--tasks",
     type: "int-list",
     values: [],
-    help: `the task ids of the wave group (comma-separated) — at most ${MAX_TASKS_PER_WAVE} tasks per wave`,
+    help: "cli.arg.tasks.help",
   },
   type: {
     flag: "--type",
     type: "enum",
     values: TYPE_VALUES,
-    help: "the target face of the round",
+    help: "cli.arg.type.help",
   },
-  base: { flag: "--base", type: "string", values: [], help: "the base artifact branch name" },
+  base: { flag: "--base", type: "string", values: [], help: "cli.arg.base.help" },
   source: {
     flag: "--source",
     type: "enum",
     values: ["plan-field", "branch-upstream", "conversation-context", "user-confirmed"],
-    help: "the base artifact's source channel",
+    help: "cli.arg.source.help",
   },
-  force: { flag: "--force", type: "bool", values: [], help: "override the existing base artifact" },
+  force: { flag: "--force", type: "bool", values: [], help: "cli.arg.force.help" },
   cutover: {
     flag: "--cutover",
     type: "bool",
     values: [],
-    help: "take over a standing in-flight record nobody holds — a dead holder · an unreadable record · a leftover carrier (the only takeover path)",
+    help: "cli.arg.cutover.help",
   },
   harness: {
     flag: "--harness",
     type: "enum",
     values: HOST_IDS,
-    help: "the harness whose plugin set is installed or updated",
+    help: "cli.arg.harness.help",
   },
   update: {
     flag: "--update",
     type: "bool",
     values: [],
-    help: "update the installed plugin set instead of installing it",
+    help: "cli.arg.update.help",
   },
   includeRecommends: {
     flag: "--include-recommends",
     type: "bool",
     values: [],
-    help: "also install/update the recommended pi capability packages",
+    help: "cli.arg.includeRecommends.help",
   },
   dryRun: {
     flag: "--dry-run",
     type: "bool",
     values: [],
     scope: "program",
-    help: "preview the next dispatch step and its expected artifacts — zero repo writes, no round consumed (implement/review/fix/init)",
+    help: "cli.arg.dryRun.help",
   },
   help: {
     flag: "--help",
@@ -142,7 +141,7 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     type: "bool",
     values: [],
     scope: "program",
-    help: "show this help",
+    help: "cli.arg.help.help",
   },
   version: {
     flag: "--version",
@@ -150,25 +149,25 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     type: "bool",
     values: [],
     scope: "program",
-    help: "show the package version",
+    help: "cli.arg.version.help",
   },
   detail: {
     flag: "--detail",
     type: "enum",
     values: ["brief", "standard", "full"],
-    help: "the board's depth, one row family at a time — brief (the header, the conclusion segment, the contract rows, and, on the program board alone, the done tail line and the charter-unreadable note) · standard (every row, the stuck: section and the anomalous artifact rows, the default) · full (every artifact observation, plus the node board's note count and its note observation block)",
+    help: "cli.arg.detail.help",
   },
   output: {
     flag: "--output",
     type: "enum",
     values: ["json", "skeleton"],
-    help: "the schema render face — json (the derived declaration, default) or skeleton (the scaffold written into <target>)",
+    help: "cli.arg.output.help",
   },
   face: {
     flag: "--face",
     type: "enum",
     values: ["docs", "sessions"],
-    help: "the prune scan face — docs (documents and ledgers) or sessions (harness dispatch transcripts); absent scans both faces",
+    help: "cli.arg.face.help",
   },
 };
 
@@ -189,7 +188,9 @@ export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> =
   enum: {
     parse(raw, row) {
       if (row.values.includes(raw)) return raw;
-      throw new InvalidArgumentValue(`must be one of ${row.values.join(" | ")}`);
+      throw new InvalidArgumentValue("cli.error.enumMustBeOneOf", {
+        values: row.values.join(" | "),
+      });
     },
   },
   "int-list": {
@@ -197,16 +198,14 @@ export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> =
       const parts = raw.split(",").map((part) => part.trim());
       const invalid = parts.find((part) => !/^\d+$/.test(part));
       if (invalid !== undefined) {
-        throw new InvalidArgumentValue(
-          `--tasks <n|n,n,…> — must be comma-separated integers: ${invalid}`,
-        );
+        throw new InvalidArgumentValue("cli.error.intListMustBeIntegers", { invalid });
       }
       return [...new Set(parts.map(Number))].sort((left, right) => left - right).join(",");
     },
   },
   int: {
     parse(raw) {
-      if (!/^\d+$/.test(raw)) throw new InvalidArgumentValue("must be an integer");
+      if (!/^\d+$/.test(raw)) throw new InvalidArgumentValue("cli.error.mustBeInteger");
       return raw;
     },
   },
@@ -218,9 +217,16 @@ export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> =
  * parse layer's byte stays `commander`'s and this file imports no CLI library.
  */
 export class InvalidArgumentValue extends Error {
-  constructor(message: string) {
-    super(message);
+  /** The catalog key the projection resolves before handing the refusal to `commander`. */
+  readonly key: string;
+  /** The key's named interpolation parameters. */
+  readonly params: Readonly<Record<string, string | number>>;
+
+  constructor(key: string, params: Readonly<Record<string, string | number>> = {}) {
+    super(key);
     this.name = "InvalidArgumentValue";
+    this.key = key;
+    this.params = params;
   }
 }
 
@@ -288,16 +294,16 @@ export interface CliCommandSpec {
 export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   {
     name: "implement",
-    description: `run the task implement phase — at most ${MAX_TASKS_PER_WAVE} tasks per wave`,
+    description: "cli.command.implement.description",
     scope: "dispatch",
-    example: "cdd implement --tasks 1,2 --plan <path>",
+    example: "cli.command.implement.example",
     keys: [{ key: "tasks", required: true }, { key: "plan", required: true }, { key: "cutover" }],
   },
   {
     name: "review",
-    description: "run a review — wave | branch | phase-spec | charter | plan | single-spec",
+    description: "cli.command.review.description",
     scope: "dispatch",
-    example: "cdd review --type phase-spec --spec <path>",
+    example: "cli.command.review.example",
     keys: [
       { key: "type", required: true },
       { key: "tasks" },
@@ -308,9 +314,9 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   },
   {
     name: "fix",
-    description: "fix review findings — wave | branch | phase-spec | charter | plan | single-spec",
+    description: "cli.command.fix.description",
     scope: "dispatch",
-    example: "cdd fix --type wave --tasks 1 --reviews .kairos/cdd/<slug>/tasks-1-review-1.json",
+    example: "cli.command.fix.example",
     keys: [
       { key: "type", required: true },
       { key: "tasks" },
@@ -322,22 +328,21 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   },
   {
     name: "check",
-    description:
-      "judge one document's own declared face — exit 0 is the only pass (a read: no round, no lock, no record)",
+    description: "cli.command.check.description",
     scope: "pure",
-    example: "cdd check --spec <path>",
+    example: "cli.command.check.example",
     keys: [{ key: "spec" }, { key: "plan" }],
   },
   {
     name: "base",
-    description: "read/write base.json (single CDD --plan target)",
+    description: "cli.command.base.description",
     scope: "pure",
-    example: "cdd base set --plan <path> --base develop --source plan-field",
+    example: "cli.command.base.example",
     keys: [],
     leaves: [
       {
         name: "set",
-        description: "write the base artifact",
+        description: "cli.command.base.set.description",
         keys: [
           { key: "plan", required: true },
           { key: "base", required: true, valueType: "branch" },
@@ -347,22 +352,21 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       },
       {
         name: "get",
-        description: "read the base artifact",
+        description: "cli.command.base.get.description",
         keys: [{ key: "plan", required: true }],
       },
     ],
   },
   {
     name: "schema",
-    description: "read canonical doc-structure schemas (discovery, zero enforcement)",
+    description: "cli.command.schema.description",
     scope: "pure",
-    example: "cdd schema get phase-spec",
+    example: "cli.command.schema.example",
     keys: [{ key: "plan" }],
     leaves: [
       {
         name: "get",
-        description:
-          "print the derived doc-structure schema for <type> (the --output json face, default) or render the derived doc skeleton into <target> (the --output skeleton face)",
+        description: "cli.command.schema.get.description",
         keys: [{ key: "plan" }, { key: "output" }],
         positionals: [{ key: "type", required: true }, { key: "target" }],
       },
@@ -370,25 +374,23 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   },
   {
     name: "board",
-    description:
-      "render the progress board from a --plan or --spec entry (charter/phase-spec/single-spec/plan/wave/branch)",
+    description: "cli.command.board.description",
     scope: "pure",
-    example: "cdd board --plan <path>",
+    example: "cli.command.board.example",
     keys: [{ key: "plan" }, { key: "spec" }, { key: "detail" }],
   },
   {
     name: "prune",
-    description:
-      "scan expired documents, ledgers and harness sessions for retirement (a read: no round, no lock, no record, no deletion option)",
+    description: "cli.command.prune.description",
     scope: "pure",
-    example: "cdd prune --face=docs",
+    example: "cli.command.prune.example",
     keys: [{ key: "face" }],
   },
   {
     name: "init",
-    description: "install or update the kairos plugin set for a harness",
+    description: "cli.command.init.description",
     scope: "preview",
-    example: "cdd init --harness=claude",
+    example: "cli.command.init.example",
     keys: [{ key: "harness", required: true }, { key: "update" }, { key: "includeRecommends" }],
   },
 ];

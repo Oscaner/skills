@@ -23,8 +23,8 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { NextHop } from "../../../run/advance/next.ts";
 import type { CheckedRow } from "../../../run/gate/preflight.ts";
-import { WORDS, Words } from "../../words/words.ts";
-import { Capsule, COMMITTED_WITHOUT_REPORT } from "../capsule.ts";
+import { Words } from "../../words/words.ts";
+import { Capsule } from "../capsule.ts";
 import { RouteRenderer } from "../route.ts";
 
 /** The pinned clock — every rendered instant is the injected clock's. */
@@ -32,6 +32,9 @@ const CLOCK = new Clock(() => 1_700_000_000_000);
 
 /** The one word table under test. */
 const words = new Words({ clock: CLOCK });
+
+/** The round-state row's bytes, resolved through the injected catalog port. */
+const COMMITTED_WITHOUT_REPORT = words.translate("surface.render.capsule.committedWithoutReport");
 
 /** The one route face under test. */
 const route = new RouteRenderer(words);
@@ -148,6 +151,6 @@ describe("the round-state row", () => {
     // part of the status/handoff pair, and the pair carries no part of it.
     expect(COMMITTED_WITHOUT_REPORT.startsWith("round: ")).toBe(true);
     expect(COMMITTED_WITHOUT_REPORT).not.toContain(words.capsuleSeparator());
-    expect(WORDS.capsule.absentCarrier).not.toBe(COMMITTED_WITHOUT_REPORT);
+    expect(words.capsuleAbsentCarrier()).not.toBe(COMMITTED_WITHOUT_REPORT);
   });
 });

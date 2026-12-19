@@ -30,6 +30,7 @@
 // points at.
 
 import type { TargetType } from "../identity/types.ts";
+import type { Translate } from "../index.ts";
 
 /** One grading tier, ascending by harm. */
 export type CriteriaTier = "blocker" | "warn";
@@ -108,12 +109,13 @@ export const CRITERIA_ROWS: readonly CriteriaRow[] = [
   },
 ];
 
-/** The downgrade mark (the `regrade-mark` row's display line) — the token the board's verb
- *  cell and the capsule's summary line print when a finding returns one tier lower and its
- *  round states no reason. It is declared beside the criteria table because the mark has
- *  exactly one source (never a second copy at a render site), and it is deliberately NOT a
- *  rubric cell: a display token has no place in the tier prose a grader calibrates against. */
-export const REGRADE_MARK = "downgraded without a regrade reason";
+/** The downgrade mark's catalog key (the `regrade-mark` row's display line) — the token the
+ *  board's verb cell and the capsule's summary line print when a finding returns one tier
+ *  lower and its round states no reason. It is declared beside the criteria table because the
+ *  mark has exactly one source (never a second copy at a render site), and it is deliberately
+ *  NOT a rubric cell: a display token has no place in the tier prose a grader calibrates
+ *  against. */
+export const REGRADE_MARK = "judging.regrade.mark";
 
 /** The separator between two downgrade notes on ONE face — the mark and a stated reason are
  *  two sentences, never one spliced phrase. */
@@ -141,9 +143,13 @@ export const displayReason = (reason: string): string =>
  *  reason, and a round with neither prints nothing at all (`undefined` = zero bytes on both
  *  faces). A stated reason is folded first, so a line break or the board's own ` · ` never
  *  splits the one line / one token it rides. */
-export const regradeNote = (owing: number, reasons: readonly string[]): string | undefined => {
+export const regradeNote = (
+  owing: number,
+  reasons: readonly string[],
+  translate: Translate,
+): string | undefined => {
   const stated = reasons.map(displayReason).filter((reason) => reason.length > 0);
-  const parts = [...(owing > 0 ? [REGRADE_MARK] : []), ...stated];
+  const parts = [...(owing > 0 ? [translate(REGRADE_MARK)] : []), ...stated];
   return parts.length === 0 ? undefined : parts.join(REGRADE_NOTE_SEPARATOR);
 };
 

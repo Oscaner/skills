@@ -29,6 +29,7 @@
 
 import type { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import { TARGET_TYPE_VALUES } from "../../docs/identity/types.ts";
+import type { Translate } from "../../docs/index.ts";
 import { FileDeclarations } from "../../docs/judging/invariants.ts";
 import { TaskGraph } from "../../docs/judging/task-graph.ts";
 import type { RepoPath, RepoRoot } from "../../env/paths/root.ts";
@@ -174,6 +175,8 @@ export interface FrameLines {
 export interface FrameOptions {
   readonly reads: FrameReads;
   readonly lines: FrameLines;
+  /** The translation port every TaskGraph message is resolved through. */
+  readonly translate: Translate;
   /** Whether a document ABOVE this request moved past the digest its review bound — the ONE
    *  drift station's answer, injected so this assembly holds no second drift judgment. A
    *  closed line is not automatically undispatchable: when a face above it moved, the movement
@@ -274,11 +277,6 @@ export interface FrameFacts extends FrameScene {
  *  gates judge the request before it. */
 export type FrameOutcome = FrameFacts | Usage | ReadFailure;
 
-/** The graph of one extraction — no extraction, no graph, and the frame then declares no task
- *  set. */
-const graphOf = (blocks: TaskBlocks | null): TaskGraph | null =>
-  blocks === null ? null : new TaskGraph(blocks);
-
 /** The tasks of one extraction whose `Files` declaration names no path. An empty result is a
  *  REAL claim ("this plan changes files"), so the read fails SAFE: an absent section, a blank
  *  value and a placeholder declare zero paths, and an unrecognized value stays a path. */
@@ -304,11 +302,19 @@ export class Frame {
   readonly #reads: FrameReads;
   readonly #lines: FrameLines;
   readonly #driftedUpstream: FrameOptions["driftedUpstream"];
+  readonly #translate: Translate;
 
   constructor(opts: FrameOptions) {
     this.#reads = opts.reads;
     this.#lines = opts.lines;
     this.#driftedUpstream = opts.driftedUpstream;
+    this.#translate = opts.translate;
+  }
+
+  /** The graph of one extraction — no extraction, no graph, and the frame then declares no
+   *  task set. */
+  #graphOf(blocks: TaskBlocks | null): TaskGraph | null {
+    return blocks === null ? null : new TaskGraph(blocks, this.#translate);
   }
 
   /** Assemble one round's frame. */
@@ -341,7 +347,7 @@ export class Frame {
           : Frame.#derivedRead(this.#reads.planText(planPath));
     const blocks =
       plan !== null && plan.kind === "text" ? TaskGraph.blocksOrNull(plan.value) : null;
-    const graph = graphOf(blocks);
+    const graph = this.#graphOf(blocks);
     const unknown = Frame.#unknownTaskOf(taskIds.ids, graph);
     if (unknown !== null) {
       return {

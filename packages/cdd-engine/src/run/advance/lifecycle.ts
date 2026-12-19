@@ -100,13 +100,14 @@ const RECORD_END_ABSENT =
 /** The round-state hard entry — a round that committed while leaving no report to read. The
  *  two trigger shapes are one fact about one round, so they share one sentence; the ROW the
  *  report face prints is the capsule's own bytes
- *  (`surface/render/capsule.ts#COMMITTED_WITHOUT_REPORT`), and neither face composes the
- *  other's wording. */
+ *  (`surface/render/capsule.ts` renders the `surface.render.capsule.committedWithoutReport`
+ *  catalog key through `Words#translate`), and neither face composes the other's wording. */
 const COMMITTED_WITHOUT_REPORT_NOTE =
   "the round committed without leaving a report to read — its log tail held no line, or a document line reported fixes while its document did not move";
 
 import { docBodyOf } from "../../docs/grammar/doc-body.ts";
 import { type FrozenFace, TaskBlocks } from "../../docs/grammar/task-blocks.ts";
+import type { Translate } from "../../docs/index.ts";
 import {
   CompletionCriteria,
   type CompletionFacts,
@@ -525,6 +526,8 @@ export interface LifecycleReads {
 /** The construction facts. */
 export interface LifecycleOptions {
   readonly gate: PreFlight;
+  /** The translation port completion and regrade messages resolve through. */
+  readonly translate: Translate;
   readonly authority: Authority;
   readonly inflight: InFlight;
   readonly child: Child;
@@ -592,10 +595,12 @@ export class Lifecycle {
   readonly #waveInput: (frame: FrameFacts) => WaveInput;
   readonly #drift: DriftStation;
   readonly #rows: LineRows;
+  readonly #translate: Translate;
   readonly #routes = new NextRoutes();
 
   constructor(opts: LifecycleOptions) {
     this.#gate = opts.gate;
+    this.#translate = opts.translate;
     this.#authority = opts.authority;
     this.#inflight = opts.inflight;
     this.#child = opts.child;
@@ -1187,7 +1192,7 @@ export class Lifecycle {
     const current = carried.findings ?? [];
     const prior = this.#reads.priorFindings(frame);
     const owing = Handoff.downgrades(prior, current).length;
-    const note = regradeNote(owing, Handoff.regradeReasons(prior, current));
+    const note = regradeNote(owing, Handoff.regradeReasons(prior, current), this.#translate);
     return note === undefined ? {} : { summary: note };
   }
 
@@ -1329,7 +1334,7 @@ export class Lifecycle {
    *  withholds the booking's `targetAction`: a review round that persisted no judge carrier and
    *  an implement round that committed nothing are refused here, never completed by omission. */
   #completionOf(frame: FrameFacts, facts: CompletionFacts): readonly RoundViolation[] {
-    const verdict = CompletionCriteria.judge(Lifecycle.opOf(frame.phase), facts);
+    const verdict = CompletionCriteria.judge(Lifecycle.opOf(frame.phase), facts, this.#translate);
     if (verdict.kind === "violation") {
       return [{ grade: "hard", cause: CONTRACT_VIOLATION, message: verdict.message }];
     }

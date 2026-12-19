@@ -30,7 +30,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Boot } from "../../../bin.ts";
-import type { JudgeInput } from "../../../docs/index.ts";
+import type { JudgeInput, Translate } from "../../../docs/index.ts";
 import {
   docBodyOf,
   FIX_LEGACY_INPUT,
@@ -43,14 +43,18 @@ import {
 import { Env } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ChildRunner } from "../../../env/process/child-runner.ts";
+import { Clock } from "../../../env/process/clock.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { PluginRoster } from "../../../env/provision/plugins.ts";
 import { GitClient } from "../../../env/vcs/git.ts";
 import type { Workspace } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
+import { Preview } from "../../../surface/render/preview.ts";
 import { RouteRenderer } from "../../../surface/render/route.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { Messages } from "../../../surface/words/messages.ts";
 import { Words } from "../../../surface/words/words.ts";
+
 import { Child, type DispatchFrame } from "../../dispatch/child.ts";
 import { Handoff } from "../../dispatch/handoff.ts";
 import { InFlight, type InFlightRecord, type InFlightState } from "../../dispatch/inflight.ts";
@@ -70,6 +74,10 @@ import type { NextHop } from "../next.ts";
 import { Pipeline } from "../pipeline.ts";
 import { AdvanceReads, CarrierReads, frozenSetOf, type PromptBandReads } from "../reads.ts";
 import { WaveGate } from "../wave.ts";
+
+/** The pinned translator fixtures — `en` pins today's bytes; `zh-CN` drives the locale arm. */
+const translate = Messages.english().translate;
+const zhTranslate = Messages.of("zh-CN").translate;
 
 /** The workspace key the fixture's documents declare, and their coordinates. */
 const SLUG = "p9";
@@ -245,6 +253,9 @@ const wire = (
   // document faces, which is what a wave dispatch needs; a case that judges the head of an
   // unreviewed face records fewer, so the frontier stands exactly there.
   reviewed: readonly ("phase-spec" | "plan")[] = ["phase-spec", "plan"],
+  // The translator the whole wired step reads through; `en` pins today's bytes and a locale
+  // arm injects the target catalog.
+  translator: Translate = translate,
 ): Wired => {
   const repo = fixtureRepo();
   const env = new Env({ baseName: "base.json", cwd: repo });
@@ -289,7 +300,8 @@ const wire = (
     world,
     brief: new BriefRenderer(),
     prompts,
-    wording: Boot.wordingOf(clock),
+    wording: Boot.wordingOf(clock, translator),
+    translate: translator,
     host: typeof host === "function" ? host : () => host,
     refKeys,
     planText: readRepo,
@@ -311,6 +323,7 @@ const wire = (
   });
   const runner = new CountingRunner();
   const lifecycle = new Lifecycle({
+    translate: translator,
     gate,
     authority: new Authority(),
     drift: new DriftStation({ lines, waves: pipeline }),
@@ -321,7 +334,7 @@ const wire = (
     reads,
     waveGate: new WaveGate(),
     waveInput: (facts) => ({
-      graph: facts.graph ?? TaskGraph.parse(""),
+      graph: facts.graph ?? TaskGraph.parse("", translator),
       closed: pipeline.closedTasks(),
       waves: ledger.waveLines(),
       phaseOf: (key) => lines.wavePhaseOf(key),
@@ -339,7 +352,7 @@ const wire = (
     workspace.writeJson(`${line}-review-1.json`, { findings: [] });
   }
   const planText = readRepo(PLAN_REL) ?? "";
-  const graph = TaskGraph.parse(planText);
+  const graph = TaskGraph.parse(planText, translate);
   const frame: FrameFacts = {
     kind: "frame",
     state: "open",
@@ -737,6 +750,7 @@ describe("the path basis of the round context", () => {
       ledger: wired.ledger,
       pipeline: wired.pipeline,
       drift: new DriftStation({ lines: wired.lines, waves: wired.pipeline }),
+      translate,
     });
     const asFrame = (request: FrameRequest): FrameFacts => {
       const frame = assembly.of(request);
@@ -910,7 +924,7 @@ describe("the skill-ref station's sentence", () => {
     // One fill point, and one wiring: `Boot#wordingOf` is the `StationWording` construction
     // site, so a copy-paste onto a sibling cell (seven same-typed strings) reds here.
     expect(template).toContain("{keys}");
-    expect(Boot.wordingOf(wired.env.process.clock).skillRef).toBe(template);
+    expect(Boot.wordingOf(wired.env.process.clock, translate).skillRef).toBe(template);
   });
 
   it("refuses a key no install row owns — the template really filled, the key named", async () => {
@@ -1474,8 +1488,8 @@ describe("the document line's committed-without-report judgment on the productio
       const soft = outcome.result.round.violations
         .filter((row) => row.grade === "soft")
         .map((row) => row.message);
-      expect(soft).toContain(FIX_LEGACY_INPUT);
-      expect(soft).not.toContain(FIX_ZERO_COMMITS);
+      expect(soft).toContain(translate(FIX_LEGACY_INPUT));
+      expect(soft).not.toContain(translate(FIX_ZERO_COMMITS));
     }
     expect(JSON.stringify(bookingOf(tracked.outcome))).toBe(
       JSON.stringify(bookingOf(untracked.outcome)),
@@ -1498,7 +1512,7 @@ describe("the document line's committed-without-report judgment on the productio
       const soft = outcome.result.round.violations
         .filter((row) => row.grade === "soft")
         .map((row) => row.message);
-      expect(soft).not.toContain(FIX_ZERO_COMMITS);
+      expect(soft).not.toContain(translate(FIX_ZERO_COMMITS));
     }
     // The moved and unmoved pair differ only in the document's own byte movement: shape ① is
     // the move while the tail is empty, shape ② is the unmoved text beside `fixed > 0`.
@@ -1683,7 +1697,7 @@ describe("the route head's step", () => {
       specType: "phase-spec" as const,
       specPath: SPEC_REL,
       planPath: PLAN_REL,
-      graph: TaskGraph.parse(PLAN_TEXT),
+      graph: TaskGraph.parse(PLAN_TEXT, translate),
     };
     // The fixture's own tree: both document faces are closed and the wave face was never
     // entered, so the head is the plan's face-to-face handoff — NO step. A null cell is not an
@@ -2447,5 +2461,113 @@ describe("the carrier's conclusion cell", () => {
     expect(wired.frame.graph).not.toBeNull();
     expect(wired.frame.tasks).toEqual([1]);
     expect(readFileSync(path.join(wired.repo, PLAN_REL), "utf8")).toBe(PLAN_TEXT);
+  }, 120_000);
+});
+
+describe("the zh-CN station wording arm", () => {
+  it("renders the station and refusal sentences from the zh-CN catalog", () => {
+    const wording = Boot.wordingOf(new Clock(() => 0), zhTranslate);
+    expect(wording.skillRef).toBe(
+      "引用键 {keys} 未解析到任何安装行 — 提供它们的插件不在安装契约中，因此派发在子进程存在之前就被拒绝",
+    );
+    expect(wording.noHost).toBe("未检测到宿主 harness（请在受支持的 harness 中运行 cdd）");
+    expect(wording.artifact.invalid).toBe("rulings 附属文件 — {reason}");
+    expect(wording.artifact.reason).toBe(
+      "artifact-identity · 本轮的 `{kind}` 附属文件偏离了它渲染出的名字",
+    );
+    expect(wording.artifact.repair).toEqual([
+      "  repair:   把找到的文件重命名为推导出的名字 — 引擎从不移动、",
+      "            改写或删除工件；工作区归你所有",
+    ]);
+    expect(wording.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
+  });
+});
+
+describe("the zh-CN material wording arm", () => {
+  it("renders the preview refs row and the brief reach/hot sections from the zh-CN catalog", async () => {
+    const wired = wire(
+      new PromptBandsRenderer(),
+      "claude",
+      undefined,
+      undefined,
+      undefined,
+      zhTranslate,
+    );
+    const append = (text: string): void => {
+      const current = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
+      repoWrite(wired.repo, SPEC_REL, `${current}${text}\n`);
+    };
+    append("\n`docs/kairos/plans/p9.md` — an older mention.");
+    const baseline = readFileSync(path.join(wired.repo, SPEC_REL), "utf8");
+    append("\n`docs/kairos/plans/p9.md` — a changed token.\n`docs/kairos/gone.md` — stale.");
+    for (const cycle of [1, 2, 3]) {
+      wired.workspace.writeJson(`tasks-1-review-${cycle}.json`, {
+        findings: [
+          {
+            severity: "warn",
+            lens: "correctness",
+            summary: "again",
+            section: "§3",
+            line: 12,
+          },
+        ],
+      });
+      wired.ledger.recordRound("tasks-1", {
+        op: "review",
+        cycle,
+        attempt: 1,
+        dispatchBase: "sha",
+        verdict: { treeClean: true, targetAction: true },
+        violations: [],
+      });
+    }
+    wired.ledger.recordRound("tasks-1", {
+      op: "review",
+      cycle: 4,
+      attempt: 1,
+      verdict: { treeClean: true, targetAction: true },
+      violations: [],
+    });
+    stageSnapshot(
+      wired,
+      { ...wired.frame, phase: "review", round: 4, attempt: 1 },
+      docBodyOf(baseline),
+    );
+    const landing = await wired.reads.brief({ ...wired.frame, round: 5 });
+    const refs = wired.reads.refsOf({ ...wired.frame, round: 5 });
+    expect(refs).toBe("引用: 1 已解析 · 1 未解析 — docs/kairos/gone.md（第 15 行）");
+    expect(landing.refs).toBe(refs);
+    expect(landing.reach).toBe(
+      [
+        "波及: 你改动了 `docs/kairos/plans/p9.md`；以下行仍提到它：12",
+        "波及: 你改动了 `docs/kairos/gone.md`；以下行仍提到它：（无）",
+      ].join("\n"),
+    );
+    expect(landing.hot).toBe("热点: docs/kairos/specs/p9-design.md#§3 — 3 个发现，跨 3 轮 · 行 12");
+    for (const line of [refs, landing.reach ?? "", landing.hot ?? ""]) {
+      for (const word of [
+        "resolved",
+        "unresolved",
+        "findings across",
+        "(line ",
+        "you changed",
+        "these lines",
+      ]) {
+        expect(line, `${line} carries no ${word}`).not.toContain(word);
+      }
+    }
+    const zhWords = new Words({ clock: new Clock(() => 0), translate: zhTranslate });
+    const preview = new Preview(zhWords, new RouteRenderer(zhWords));
+    const rows = preview.passBlock({
+      frame: { ...wired.frame, round: 5 },
+      host: "",
+      brief: "",
+      writes: [],
+      ledger: { row: 'progress.waves["1"]', op: "implement" },
+      refs,
+    });
+    expect(rows.at(-1)).toBe(`  ${refs}`);
+    expect(rows.at(-1)).not.toContain("resolved");
+    expect(rows.at(-1)).not.toContain("unresolved");
   }, 120_000);
 });

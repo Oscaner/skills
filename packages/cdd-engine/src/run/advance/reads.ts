@@ -25,7 +25,7 @@
 // producers are this step's reads, and the token judgment they share lives in
 // `ReferenceTable`, which owns the one invariant they need (one document, one judgment).
 //
-// Module-level exports are types, the constants the material sections are named by, the ONE
+// Module-level exports are types, the catalog keys the material sections are named by, the ONE
 // frame-free derivation this segment hands its producers (and its one attachment point), and the
 // classes — zero behaviour-carrying bare functions.
 
@@ -37,7 +37,7 @@ import {
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TaskBlocks } from "../../docs/grammar/task-blocks.ts";
 import type { DocType } from "../../docs/identity/types.ts";
-import { declaredTypeOf, type JudgeInput, judgeInputOf } from "../../docs/index.ts";
+import { declaredTypeOf, type JudgeInput, judgeInputOf, type Translate } from "../../docs/index.ts";
 import type { FixDisposition } from "../../docs/judging/completion.ts";
 import type { LedgerFacts } from "../../docs/judging/invariants.ts";
 import { LedgerTaskSetRule } from "../../docs/judging/invariants.ts";
@@ -84,10 +84,10 @@ import type { NextHop } from "./next.ts";
 import type { Pipeline } from "./pipeline.ts";
 import { TargetFaces, type TargetType } from "./target-faces.ts";
 
-/** The brief's three material labels — the bytes each appended section is named by. */
-const REFS_LABEL = "refs:";
-const REACH_LABEL = "reach:";
-const HOT_LABEL = "hot:";
+/** The brief's three material labels — the catalog keys each appended section is named by. */
+const REFS_LABEL_KEY = "surface.render.material.refs.label";
+const REACH_LABEL_KEY = "surface.render.material.reach.label";
+const HOT_LABEL_KEY = "surface.render.material.hot.label";
 
 /** The changed-line list's ceiling — past it the list stops and names the total. */
 const REACH_LINE_LIMIT = 12;
@@ -390,10 +390,16 @@ export class ReferenceTable {
 
   readonly #world: DocWorld;
   readonly #text: string;
+  readonly #translate: Translate;
 
-  constructor(opts: { readonly world: DocWorld; readonly text: string }) {
+  constructor(opts: {
+    readonly world: DocWorld;
+    readonly text: string;
+    readonly translate: Translate;
+  }) {
     this.#world = opts.world;
     this.#text = opts.text;
+    this.#translate = opts.translate;
   }
 
   /** Every token one text's INLINE-CODE spans carry, in document order, filtered to the
@@ -421,9 +427,14 @@ export class ReferenceTable {
     }
     const rows = [...judged.entries()];
     const unresolved = rows.filter(([, row]) => !row.resolved);
-    const head = `${rows.length - unresolved.length} resolved · ${unresolved.length} unresolved`;
+    const head = this.#translate("surface.render.material.refs.head", {
+      resolved: rows.length - unresolved.length,
+      unresolved: unresolved.length,
+    });
     if (unresolved.length === 0) return head;
-    const items = unresolved.map(([token, row]) => `${token} (line ${row.line})`);
+    const items = unresolved.map(([token, row]) =>
+      this.#translate("surface.render.material.refs.item", { token, line: row.line }),
+    );
     return `${head} — ${items.join("; ")}`;
   }
 
@@ -501,6 +512,9 @@ export interface AdvanceReadsOptions {
   readonly brief: BriefReads;
   readonly prompts: PromptBandReads;
   readonly wording: StationWording;
+  /** The translation port for the material rows (`refs:` · `reach:` · `hot:`) this segment
+   *  produces — injected from the composition root so the segment spells no sentence. */
+  readonly translate: Translate;
   /** The dispatch host the one probe read ("" = no harness). */
   readonly host: () => string;
   /** The reference keys this dispatch must resolve to an install row — a READ, so the list the
@@ -673,8 +687,9 @@ export class AdvanceReads implements LifecycleReads {
   async #reachOf(frame: FrameFacts): Promise<string> {
     const growth = await this.docGrowthOf(frame, this.#earlierBaseOf(frame));
     if (growth.kind === "absent") return "";
+    const label = this.#o.translate(REACH_LABEL_KEY);
     if (growth.kind === "unreadable") {
-      return `${REACH_LABEL} this round's change range cannot be read`;
+      return `${label} ${this.#o.translate("surface.render.material.reach.unreadable")}`;
     }
     const text = this.docText(frame);
     if (text === null || growth.changedLines.length === 0) return "";
@@ -686,18 +701,17 @@ export class AdvanceReads implements LifecycleReads {
     return tokens
       .map(
         (token) =>
-          `${REACH_LABEL} you changed \`${token}\`; these lines still mention it: ${AdvanceReads.#mentionsOf(spans, token, changed)}`,
+          `${label} ${this.#o.translate("surface.render.material.reach.changed", {
+            token,
+            mentions: this.#mentionsOf(spans, token, changed),
+          })}`,
       )
       .join("\n");
   }
 
   /** The OTHER lines of one document that mention one token — the list is bounded, and a
    *  bounded list names its total so a long document cannot grow the row. */
-  static #mentionsOf(
-    spans: readonly CodeSpan[],
-    token: string,
-    changed: ReadonlySet<number>,
-  ): string {
+  #mentionsOf(spans: readonly CodeSpan[], token: string, changed: ReadonlySet<number>): string {
     const lines = [
       ...new Set(
         spans
@@ -705,9 +719,14 @@ export class AdvanceReads implements LifecycleReads {
           .map((span) => span.line),
       ),
     ].sort((left, right) => left - right);
-    if (lines.length === 0) return "(none)";
+    if (lines.length === 0) return this.#o.translate("surface.render.material.reach.none");
     const shown = lines.slice(0, REACH_LINE_LIMIT);
-    const rest = lines.length > shown.length ? ` · … · ${lines.length} total` : "";
+    const rest =
+      lines.length > shown.length
+        ? ` · … · ${this.#o.translate("surface.render.material.reach.total", {
+            count: lines.length,
+          })}`
+        : "";
     return `${shown.join(" · ")}${rest}`;
   }
 
@@ -748,8 +767,18 @@ export class AdvanceReads implements LifecycleReads {
         const hits =
           bucket.lines.size === 0
             ? ""
-            : ` · lines ${[...bucket.lines].sort((a, b) => a - b).join(", ")}`;
-        return `${HOT_LABEL} ${String(frame.doc)}#${section} — ${bucket.count} findings across ${bucket.rounds.size} rounds${hits}`;
+            : ` · ${this.#o.translate("surface.render.material.hot.lines", {
+                lines: [...bucket.lines].sort((a, b) => a - b).join(", "),
+              })}`;
+        return `${this.#o.translate(HOT_LABEL_KEY)} ${this.#o.translate(
+          "surface.render.material.hot.line",
+          {
+            doc: String(frame.doc),
+            section,
+            findings: bucket.count,
+            rounds: bucket.rounds.size,
+          },
+        )}${hits}`;
       })
       .join("\n");
   }
@@ -847,7 +876,11 @@ export class AdvanceReads implements LifecycleReads {
   refsOf(frame: FrameFacts): string {
     const text = this.docText(frame);
     if (text === null) return "";
-    return `${REFS_LABEL} ${new ReferenceTable({ world: this.#o.world, text }).table()}`;
+    return `${this.#o.translate(REFS_LABEL_KEY)} ${new ReferenceTable({
+      world: this.#o.world,
+      text,
+      translate: this.#o.translate,
+    }).table()}`;
   }
 
   /** Whether the tree holds a record a dispatch may take over — the authorization's own fact,

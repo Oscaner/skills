@@ -53,6 +53,7 @@ import type {
 } from "../../../run/index.ts";
 import type { ArtifactRead } from "../../../run/ledger/artifact-reads.ts";
 import { Cli } from "../../index.ts";
+import { Messages } from "../../words/messages.ts";
 import { WORDS, Words } from "../../words/words.ts";
 import { type BoardValue, BoardView, FOLDED_BOARD } from "../board.ts";
 import { BriefRenderer } from "../brief.ts";
@@ -109,6 +110,9 @@ const CLOCK = new Clock(() => 1_700_000_000_000);
 
 /** The one word table under test. */
 const words = new Words({ clock: CLOCK });
+
+/** The pinned `en` translator for direct `regradeNote` calls. */
+const en = Messages.english().translate;
 
 /** The one route face under test. */
 const route = new RouteRenderer(words);
@@ -827,7 +831,7 @@ describe("the capsule", () => {
     });
     expect(fix[1]).toBe("fixed 2 · rejected 0");
     expect(words.dispositionsSummary(5, 3)).toBe("fixed 5 · rejected 3");
-    const note = regradeNote(1, ["the guard is second-order"]) ?? "";
+    const note = regradeNote(1, ["the guard is second-order"], en) ?? "";
     expect(capsule.emit({ status: "CHANGES_REQUESTED", handoff: "h.json", summary: note })[1]).toBe(
       note,
     );
@@ -856,7 +860,9 @@ describe("the capsule", () => {
   it("states an absent carrier with the word table's own bytes", () => {
     const [statusLine] = capsule.emit({ status: "APPROVED", handoff: "" });
     expect(statusLine).toBe(`status: APPROVED · handoff: ${words.capsuleAbsentCarrier()}`);
-    expect(words.capsuleAbsentCarrier()).toBe(WORDS.capsule.absentCarrier);
+    expect(words.capsuleAbsentCarrier()).toBe(
+      Messages.english().translate("surface.capsule.absentCarrier"),
+    );
   });
 
   it("prints a round that ended as its status line plus the `reason:` row alone", () => {
@@ -1074,7 +1080,7 @@ describe("the route face — one assembly point", () => {
       checked: [],
     };
     expect(route.refusalBody(graph, "3")).toBe(
-      `graph · ${words.refusalReason("graph").replace("{count}", "3")}`,
+      `graph · ${words.refusalReason("graph", { count: 3 })}`,
     );
   });
 
@@ -1112,7 +1118,7 @@ describe("the route face — one assembly point", () => {
       checked: [],
     };
     expect(route.refusalBody(structure, "2")).toBe(
-      `graph · ${words.refusalReason("graph").replace("{count}", "2")}`,
+      `graph · ${words.refusalReason("graph", { count: 2 })}`,
     );
     // A station row: the row word IS its body, and the conclusion it carries prints as the
     // first detail row after the anchor.
@@ -1486,7 +1492,7 @@ describe("the board", () => {
     expect(body).toContain("orphan: draft.json — no recorded round owns it");
     // The cell names ITS OWN row first, then the round's four cells, then the family's advice.
     expect(body).toContain(
-      `  ${diedRow.label} wave W1 · implement 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
+      `  ${diedRow.label} wave W1 · implement 2·a1 child-exit — ${words.boardWords().diedAdvice["child-exit"]}`,
     );
     // The retired word: no byte of the board says `crashed` any more.
     expect(body).not.toContain("crashed");
@@ -1552,7 +1558,7 @@ describe("the board", () => {
     // One word per family, each family ONE row: the interruption family's cell carries the
     // sentence its word owns, and the ruling family's cells carry none.
     expect(rows[index(facts.died.label)]).toBe(
-      `  ${facts.died.label} wave W1 · fix 2·a1 child-exit — ${WORDS.board.diedAdvice["child-exit"]}`,
+      `  ${facts.died.label} wave W1 · fix 2·a1 child-exit — ${words.boardWords().diedAdvice["child-exit"]}`,
     );
     const blocked = rows[index(facts.blocked.label)] ?? "";
     // The cells run in the order the table above prints their rows — the charter line first,
@@ -1563,7 +1569,7 @@ describe("the board", () => {
     );
     // Advice on a ruling would read a designed result as an accident: no tail, no em dash.
     expect(blocked).not.toContain(" — ");
-    for (const sentence of Object.values(WORDS.board.diedAdvice)) {
+    for (const sentence of Object.values(words.boardWords().diedAdvice)) {
       expect(blocked).not.toContain(sentence);
     }
     // Exactly one row per family, in the block's own order (`died:` above `blocked:`).
@@ -1601,7 +1607,7 @@ describe("the board", () => {
       `  ${facts.blocked.label} wave W1 · fix 1·a1 round-blocked · wave ? · fix 2·a1 round-blocked`,
     );
     expect(unrowedAt(facts.died.label)).toBe(
-      `  ${facts.died.label} branch · review 1·a1 signal — ${WORDS.board.diedAdvice.signal}`,
+      `  ${facts.died.label} branch · review 1·a1 signal — ${words.boardWords().diedAdvice.signal}`,
     );
     // The dropped wave's member set appears nowhere on the board: the ordinal is unreadable, so
     // no cell prints the task set that group once held — a `{9}` would be a number the reader
@@ -1622,7 +1628,7 @@ describe("the board", () => {
     });
     diedWords.forEach((cause, at) => {
       expect(rendered[at]).toBe(
-        `  died: wave W1 · implement 1·a1 ${cause} — ${WORDS.board.diedAdvice[cause]}`,
+        `  died: wave W1 · implement 1·a1 ${cause} — ${words.boardWords().diedAdvice[cause]}`,
       );
     });
     // Five words, five sentences: one sentence serving two words would say the two accidents
@@ -1639,7 +1645,7 @@ describe("the board", () => {
       // The cell ends at its cause: no third field, and no sentence borrowed from the other
       // family's table.
       expect(row).toBe(`  blocked: wave W1 · implement 1·a1 ${cause}`);
-      for (const sentence of Object.values(WORDS.board.diedAdvice)) {
+      for (const sentence of Object.values(words.boardWords().diedAdvice)) {
         expect(row).not.toContain(sentence);
       }
     }
@@ -2653,7 +2659,7 @@ describe("the board", () => {
   });
 
   it("hands the regrade note through untouched — no composition at a render site", () => {
-    const note = regradeNote(1, ["a second-order guard"]) ?? "";
+    const note = regradeNote(1, ["a second-order guard"], en) ?? "";
     const value = boardValue({
       rows: [waveRow([1], false, true, [round({ op: "review", regrade: note })])],
     });
@@ -2683,10 +2689,10 @@ describe("the board", () => {
     // No downgrade: the segment is ZERO bytes, so the mark and the note count sit adjacent.
     expect(rowOf(undefined)).toContain(`review 1 ✓ ${tokens.notes} +1`);
     // An owing round: the note rides between the mark and ` notes +M`.
-    const mark = regradeNote(1, []) ?? "";
+    const mark = regradeNote(1, [], en) ?? "";
     expect(rowOf(mark)).toContain(`review 1 ✓ ${mark} ${tokens.notes} +1`);
     // A stated reason: the FOLDED sentence replaces nothing and splits nothing.
-    const stated = regradeNote(1, ["the guard is\nsecond-order"]) ?? "";
+    const stated = regradeNote(1, ["the guard is\nsecond-order"], en) ?? "";
     expect(stated).not.toContain("\n");
     expect(rowOf(stated)).toContain(`review 1 ✓ ${stated} ${tokens.notes} +1`);
   });
@@ -3192,7 +3198,7 @@ describe("the board's `stuck:` section and conclusion", () => {
     const body = rows.join("\n");
     const note = rows.findIndex((row) => row.startsWith("  phases: unreadable"));
     expect(note).toBeGreaterThan(-1);
-    expect(rows[note]).toBe(`  ${WORDS.board.charterUnreadable}`);
+    expect(rows[note]).toBe(`  ${words.boardWords().charterUnreadable}`);
     // The counting line degrades to the same absent byte, and `done 0` never appears.
     expect(body).toContain("done —");
     expect(body).not.toContain("done 0");
@@ -3598,7 +3604,7 @@ describe("the preview", () => {
 });
 
 describe("the init face's four exits", () => {
-  const renderer = new InitRenderer();
+  const renderer = new InitRenderer(words);
   const steps: readonly ProvisionStep[] = [
     { packageName: "superpowers", tier: "core", argv: ["claude", "plugin", "install", "a"] },
     { packageName: "kairos", tier: "core", argv: ["pi", "plugin", "install", "b"] },
@@ -3869,5 +3875,60 @@ describe("the render folder's wording discipline", () => {
         expect(source.text.includes(row), `${source.rel} restates a word-table row`).toBe(false);
       }
     }
+  });
+});
+
+describe("the zh-CN render arm", () => {
+  it("renders human sentences from zh-CN while frozen tokens stay en byte-equal", () => {
+    const zh = Messages.of("zh-CN").translate;
+    const zhWords = new Words({ clock: CLOCK, translate: zh });
+    const enRoute = new RouteRenderer(words);
+    const zhRoute = new RouteRenderer(zhWords);
+    const zhCapsule = new Capsule(zhWords, zhRoute);
+    expect(zhWords.capsuleAbsentCarrier()).toBe("（无 — 本轮未写交接载体）");
+    const [statusLine] = zhCapsule.emit({ status: "APPROVED", handoff: "", hop: null });
+    expect(statusLine).toBe("status: APPROVED · handoff: （无 — 本轮未写交接载体）");
+    expect(zhRoute.programBoardRows()).toEqual(enRoute.programBoardRows());
+    expect(zhRoute.boardRows(null)).toEqual(enRoute.boardRows(null));
+    expect(zhWords.checkedWarned(2)).toBe("warned — 2 条警告");
+    expect(zhWords.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
+    const init = new InitRenderer(zhWords).preview({
+      host: "pi",
+      shape: "install",
+      recommended: false,
+      steps: [{ packageName: "x", tier: "core", argv: ["pi", "install"] }],
+    });
+    expect(init.map((line) => line.text)).toEqual([
+      "将运行: pi install",
+      "init: 1 步（pi · install）— 试运行，未执行任何操作",
+    ]);
+    const zhPreview = new Preview(zhWords, zhRoute);
+    const previewStep = zhPreview.passBlock(wavePass())[1] ?? "";
+    expect(previewStep).toContain("implement 第 1 轮 — wave 1");
+    expect(previewStep).not.toContain(" round ");
+    const zhFace = new UsageFace({
+      words: zhWords,
+      usageLine: (commandPath) => `Usage: cdd ${commandPath} [options]`,
+    });
+    const unmatched = zhFace.report(
+      {
+        kind: "usage",
+        reason: {
+          kind: "board-unmatched",
+          misses: [
+            { flag: "--plan", target: "missing1.md" },
+            { flag: "--spec", target: "missing2.md" },
+          ],
+        },
+      },
+      "board",
+    );
+    expect(unmatched.text).toBe("cdd board: 没有文档匹配 --plan missing1.md、--spec missing2.md\n");
+    expect(unmatched.text).not.toContain(" and ");
+    // Frozen tokens and labels stay byte-equal to the en table.
+    expect(zhWords.capsuleSeparator()).toBe(words.capsuleSeparator());
+    expect(zhWords.boardWords().progress.markers).toEqual(words.boardWords().progress.markers);
+    expect(zhWords.boardWords().program.cells).toEqual(words.boardWords().program.cells);
+    expect(zhWords.boardWords().program.join).toBe(words.boardWords().program.join);
   });
 });

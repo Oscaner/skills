@@ -3,17 +3,19 @@
 // product set into the repo root, `emit-check` byte-compares it against the committed
 // products and judges the diagram twins' five generation-consistency legs, and
 // `version-sync` audits the package version convergence (the CI + precommit thin step).
-// The validate orchestrator is dissolved (P5 — every check lives in its
-// owning package suite; the native per-suite CI sequence succeeds it) and the cdd
-// smoke moved into the engine test plane (its release gate runs
-// `pnpm -C packages/cdd-engine run smoke`). This file is the composition root — the
-// orchestrators' declared entry, executable directly or consumed by tests.
+// `dist-smoke` builds the engine and smokes the published `dist/` (direct run, symlink
+// run and both shipped locale catalogs). The validate orchestrator is dissolved (P5 —
+// every check lives in its owning package suite; the native per-suite CI sequence
+// succeeds it) and the cdd smoke moved into the engine test plane (its release gate
+// runs `pnpm -C packages/cdd-engine run smoke`). This file is the composition root —
+// the orchestrators' declared entry, executable directly or consumed by tests.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { emitComparer, emitService, REPO_ROOT } from "./emit.ts";
 import { DiagramTwins } from "./lib/diagrams.ts";
+import { DistSmoke } from "./lib/dist-smoke.ts";
 import { VersionSync } from "./lib/version-sync.ts";
 
 // biome-ignore lint/complexity/noStaticOnlyClass: the composition root's entry face — the main dispatch is a static member (zero-bare-function discipline).
@@ -51,8 +53,11 @@ export class RunCli {
       case "version-sync":
         VersionSync.run();
         return;
+      case "dist-smoke":
+        await DistSmoke.run();
+        return;
       default:
-        process.stderr.write("usage: run <emit|emit-check|version-sync>\n");
+        process.stderr.write("usage: run <emit|emit-check|version-sync|dist-smoke>\n");
         process.exitCode = 2;
     }
   }

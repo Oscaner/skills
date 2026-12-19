@@ -35,6 +35,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
 import { FrontMatter } from "../../grammar/frontmatter.ts";
 import { MarkdownTree } from "../../grammar/markdown-tree.ts";
 import { Documents } from "../../index.ts";
@@ -77,12 +78,16 @@ const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 /** The docs slice root. */
 const DOCS_ROOT = path.join(ENGINE_ROOT, "src", "docs");
 
+/** The strict translator fixture — a catalog lookup whose missing key throws. */
+const enTranslate = strictTranslateOf("en");
+
 /** A `Documents` facade over a reader that never has a file to read. */
 const documents = (): Documents =>
   new Documents({
     readText: (target) => ({ kind: "read-failure", target }),
     today: "2026-01-01",
     textWriter: (target) => ({ kind: "written", target }),
+    translate: enTranslate,
   });
 
 /** The typed head of a fixture body. */
@@ -722,6 +727,7 @@ const documentsWithDoc = (target: RepoPath, content: string): Documents =>
         : { kind: "read-failure", target: read },
     today: "2026-01-01",
     textWriter: (written) => ({ kind: "written", target: written }),
+    translate: enTranslate,
     world: {
       documents: () => [],
       read: (read) => (read === target ? content : null),

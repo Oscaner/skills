@@ -76,21 +76,14 @@ export interface UsageByteRow {
    *  parts, so a pin can resolve it. */
   readonly producer: string;
   /** The member's message — the bytes after the shape's own prefix. */
-  readonly message: (reason: UsageReason, context: UsageContext) => string;
+  readonly message: (reason: UsageReason, context: UsageContext, words: Words) => string;
 }
 
-/** The board's missed-target list, as one byte: the items joined by ` and `. */
-const missesOf = (misses: readonly { readonly flag: string; readonly target: string }[]): string =>
-  misses.map((miss) => `${miss.flag} ${miss.target}`).join(" and ");
-
-/** The one message a `--dry-run` scope refusal prints. */
-const DRY_RUN_SCOPE =
-  "--dry-run previews the next dispatch step and its expected artifacts — it applies to implement / review / fix / init only";
-
-/** The extra skeleton target's one message — the PLACEHOLDER, never the value: the row states
- *  the shape the json face takes, and the caller's own path adds nothing a reader needs. */
-const EXTRA_TARGET =
-  "cdd schema get: unexpected <target> — the json render takes no target (use --output skeleton <target> to render the scaffold into a document)";
+/** The board's missed-target list, as one byte: the items joined by the catalog connective. */
+const missesOf = (
+  misses: readonly { readonly flag: string; readonly target: string }[],
+  join: string,
+): string => misses.map((miss) => `${miss.flag} ${miss.target}`).join(join);
 
 /** THE byte table — one row per usage member, keyed by the member's own name. */
 export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = {
@@ -99,38 +92,41 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/advance/frame.ts#Frame",
-    message: (_reason, context) =>
-      `cdd ${context.commandPath} --type wave: missing required --tasks <n|n,n,…>`,
+    message: (_reason, context, words) =>
+      words.translate("surface.usage.missingTasks", { commandPath: context.commandPath }),
   },
   "missing-skeleton-target": {
     shape: "usage",
     stream: "stderr",
     exitCode: 2,
     producer: "docs/index.ts#Documents",
-    message: () => "cdd schema get --output skeleton: missing <target>",
+    message: (_reason, _context, words) => words.translate("surface.usage.missingSkeletonTarget"),
   },
   "extra-target": {
     shape: "usage",
     stream: "stderr",
     exitCode: 2,
     producer: "docs/index.ts#Documents",
-    message: () => EXTRA_TARGET,
+    message: (_reason, _context, words) => words.translate("surface.usage.extraTarget"),
   },
   "missing-plan-or-spec": {
     shape: "usage",
     stream: "stderr",
     exitCode: 2,
     producer: "run/index.ts#Run",
-    message: () => "cdd board: pass --plan and/or --spec",
+    message: (_reason, _context, words) => words.translate("surface.usage.missingPlanOrSpec"),
   },
   "unknown-task": {
     shape: "usage",
     stream: "stderr",
     exitCode: 2,
     producer: "run/advance/frame.ts#Frame",
-    message: (reason) =>
+    message: (reason, _context, words) =>
       reason.kind === "unknown-task"
-        ? `cdd ${reason.command}: task ${reason.task} not found in the plan`
+        ? words.translate("surface.usage.unknownTask", {
+            command: reason.command,
+            task: reason.task,
+          })
         : "",
   },
   "dry-run-scope": {
@@ -138,47 +134,62 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "surface/commands/projection.ts#ScopeGuard",
-    message: () => DRY_RUN_SCOPE,
+    message: (_reason, _context, words) => words.translate("surface.usage.dryRunScope"),
   },
   "read-failure": {
     shape: "usage",
     stream: "stderr",
     exitCode: 2,
     producer: "env/workspace/workspace.ts#Workspace",
-    message: (reason) => `cannot read file: ${reason.kind === "read-failure" ? reason.target : ""}`,
+    message: (reason, _context, words) =>
+      words.translate("surface.usage.readFailure", {
+        target: reason.kind === "read-failure" ? reason.target : "",
+      }),
   },
   "write-failure": {
     shape: "usage",
     stream: "stderr",
     exitCode: 2,
     producer: "docs/index.ts#Documents",
-    message: (reason) =>
-      `cannot write file: ${reason.kind === "write-failure" ? reason.target : ""}`,
+    message: (reason, _context, words) =>
+      words.translate("surface.usage.writeFailure", {
+        target: reason.kind === "write-failure" ? reason.target : "",
+      }),
   },
   "base-conflict": {
     shape: "usage",
     stream: "stderr",
     exitCode: 2,
     producer: "env/workspace/base-artifact.ts#BaseArtifact",
-    message: (reason) =>
-      `cdd base set: base already set to ${reason.kind === "base-conflict" ? reason.existing : ""} — pass --force to override`,
+    message: (reason, _context, words) =>
+      words.translate("surface.usage.baseConflict", {
+        existing: reason.kind === "base-conflict" ? reason.existing : "",
+      }),
   },
   "board-unmatched": {
     shape: "single",
     stream: "stderr",
     exitCode: 2,
     producer: "run/advance/frame.ts#Frame",
-    message: (reason) =>
-      `cdd board: no docs match ${reason.kind === "board-unmatched" ? missesOf(reason.misses) : ""}`,
+    message: (reason, _context, words) =>
+      words.translate("surface.usage.boardUnmatched", {
+        misses:
+          reason.kind === "board-unmatched"
+            ? missesOf(reason.misses, words.translate("surface.usage.boardUnmatchedJoin"))
+            : "",
+      }),
   },
   "board-unreadable": {
     shape: "single",
     stream: "stderr",
     exitCode: 2,
     producer: "run/index.ts#Run",
-    message: (reason) =>
+    message: (reason, _context, words) =>
       reason.kind === "board-unreadable"
-        ? `cdd board: cannot read ${reason.flag} ${reason.target}`
+        ? words.translate("surface.usage.boardUnreadable", {
+            flag: reason.flag,
+            target: reason.target,
+          })
         : "",
   },
   "base-absent": {
@@ -186,8 +197,10 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "env/workspace/base-artifact.ts#BaseArtifact",
-    message: (reason) =>
-      `cdd base get: missing or corrupt base artifact at ${reason.kind === "base-absent" ? reason.target : ""}`,
+    message: (reason, _context, words) =>
+      words.translate("surface.usage.baseAbsent", {
+        target: reason.kind === "base-absent" ? reason.target : "",
+      }),
   },
 };
 
@@ -262,7 +275,7 @@ export class UsageFace {
     const reason = value.kind === "usage" ? value.reason : UsageFace.translate(value);
     const row = USAGE_BYTES[reason.kind];
     const context: UsageContext = { commandPath, usageLine: this.#usageLine };
-    const message = row.message(reason, context);
+    const message = row.message(reason, context, this.#words);
     if (row.shape === "single")
       return { stream: row.stream, text: `${message}\n`, exitCode: row.exitCode };
     const usage = this.#usageLine(commandPath);

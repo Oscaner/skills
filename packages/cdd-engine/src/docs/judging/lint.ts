@@ -96,11 +96,13 @@ export class LintPass {
       const declared = LintPass.#declaredEdgesOf(block, blocks);
       const suspects = this.#suspectRefsOf(block, declared, registered);
       if (suspects.length === 0) continue;
-      const list = suspects.map((id) => `Task ${id}`).join(" and ");
+      const list = suspects
+        .map((id) => ctx.translate("judging.lint.missingEdgeItem", { id }))
+        .join(ctx.translate("judging.lint.missingEdgeJoin"));
       warns.push({
         path: ctx.path,
         field: `Task ${block.id}`,
-        message: `task ${block.id} prose-references ${list} with no matching **DependsOn** declaration — a suspected missing edge (WARN: the author's intent is authoritative, never a gate)`,
+        message: ctx.translate("judging.lint.missingEdge", { id: block.id, list }),
         fix: `declare the edge in the block's **DependsOn** line, or treat the reference as prose (task ${list})`,
         kind: "reference-lint",
       });
@@ -118,7 +120,7 @@ export class LintPass {
         warns.push({
           path: ctx.path,
           field: `Task ${block.id}`,
-          message: `task ${block.id} depends on the higher-numbered Task ${dep} — legal (forward references), but the numbering no longer follows the topological reading order; consider renumbering (advisory only)`,
+          message: ctx.translate("judging.lint.forwardRef", { id: block.id, dep }),
           fix: "renumber the pair for a linear reading order, or keep the forward dependency — the engine derives waves from **DependsOn** alone",
           kind: "reference-lint",
         });
@@ -157,7 +159,11 @@ export class LintPass {
         warns.push({
           path: ctx.path,
           field: `Task ${block.id}`,
-          message: `task ${block.id} depends on Task ${dep}, already reachable via declared dependency Task ${redundantVia} — declare direct prerequisites only (advisory: redundant edges are inert for the wave derivation, but clutter the graph)`,
+          message: ctx.translate("judging.lint.transitive", {
+            id: block.id,
+            dep,
+            redundantVia,
+          }),
           fix: `drop ${dep} from the block's **DependsOn** (or keep it — the engine reduces the display, the closure is unchanged)`,
           kind: "reference-lint",
         });

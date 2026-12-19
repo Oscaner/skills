@@ -19,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
 import { Documents } from "../../index.ts";
 import { docBodyOf, docBodyProjectionOf } from "../doc-body.ts";
 import { DocSyntaxError } from "../doc-syntax.ts";
@@ -30,6 +31,11 @@ import { TaskBlocks } from "../task-blocks.ts";
 
 /** The docs slice's root — the import-face scan's basis. */
 const DOCS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+/** The strict translator fixture — a catalog lookup whose missing key throws instead of
+ *  falling back to the key name, so an English sentence can never slip in as a key. */
+const enTranslate = strictTranslateOf("en");
+const zhTranslate = strictTranslateOf("zh-CN");
 
 /** One fixture document: a head, a fenced block that quotes structure and a table, an
  *  accepted-shape table, and the registration section. */
@@ -338,6 +344,7 @@ const documentsOf = (readText: (target: RepoPath) => { kind: string }) =>
     readText: readText as never,
     today: "2026-01-01",
     textWriter: (target) => ({ kind: "written", target }),
+    translate: enTranslate,
   });
 
 describe("the injected read face", () => {
@@ -513,7 +520,9 @@ describe("task blocks", () => {
       "b.ts",
       "",
     ].join("\n");
-    expect(() => TaskBlocks.parse(content, "plan")).toThrow(/#### Files/);
+    expect(() => TaskBlocks.parse(content, "plan")).toThrow(
+      /judging\.docSyntax\.reservedSectionRepeated/,
+    );
   });
 
   it("asserts the reserved section only in the plan scope", () => {
@@ -565,9 +574,13 @@ describe("task blocks", () => {
     expect(caught).toBeInstanceOf(DocSyntaxError);
     const syntax = caught as DocSyntaxError;
     expect(syntax.field).toBe("#### DependsOn");
-    expect(syntax.message).toBe(
+    expect(syntax.key).toBe("judging.docSyntax.reservedSectionRepeated");
+    expect(syntax.params).toEqual({ id: 1, anchor: "#### DependsOn" });
+    expect(syntax.message).toBe("judging.docSyntax.reservedSectionRepeated");
+    expect(enTranslate(syntax.key, syntax.params)).toBe(
       'task 1 carries the reserved section "#### DependsOn" more than once',
     );
+    expect(zhTranslate(syntax.key, syntax.params)).toBe('任务 1 多次包含保留区段 "#### DependsOn"');
     expect(syntax.fix.length).toBeGreaterThan(0);
   });
 

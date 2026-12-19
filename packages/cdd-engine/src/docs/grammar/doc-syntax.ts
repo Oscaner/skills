@@ -9,23 +9,32 @@
 // cannot throw it is a rejection nothing can raise.
 
 /**
- * DocSyntaxError — the document-syntax rejection. The anchored field, the message and the
- * fix all ride the rejection, so the judgment face materializes one finding without
+ * DocSyntaxError — the document-syntax rejection. The anchored field, the catalog key with
+ * its named parameters, and the fix all ride the rejection, so the judgment face resolves
+ * the message through the injected translation port and materializes one finding without
  * re-deriving any of the three from a string.
  */
 export class DocSyntaxError extends Error {
   /** The anchored field the break sits on. */
   readonly field: string;
-  /** The one-line message — what is structurally wrong. */
-  readonly detail: string;
+  /** The catalog key of the one-line message — what is structurally wrong. */
+  readonly key: string;
+  /** The named parameters the catalog entry fills. */
+  readonly params: Readonly<Record<string, string | number>>;
   /** The actionable fix. */
   readonly fix: string;
 
-  constructor(field: string, detail: string, fix: string) {
-    super(detail);
+  constructor(
+    field: string,
+    key: string,
+    params: Readonly<Record<string, string | number>>,
+    fix: string,
+  ) {
+    super(key);
     this.name = "DocSyntaxError";
     this.field = field;
-    this.detail = detail;
+    this.key = key;
+    this.params = params;
     this.fix = fix;
   }
 }

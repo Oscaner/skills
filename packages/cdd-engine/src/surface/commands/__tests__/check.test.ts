@@ -55,8 +55,12 @@ import type { DocJudgment, PreFlightContext } from "../../../run/gate/preflight.
 import { PreFlight } from "../../../run/gate/preflight.ts";
 import { Refusal } from "../../../run/gate/refusal.ts";
 import { Cli } from "../../index.ts";
+import { Messages } from "../../words/messages.ts";
 import { WORDS } from "../../words/words.ts";
 import { CLI_COMMANDS } from "../declare.ts";
+
+/** The pinned `en` translator the fixtures construct their readers with. */
+const translate = Messages.english().translate;
 
 // ---------------------------------------------------------------------------
 // fixtures — one temporary git tree, one place it is made
@@ -351,7 +355,11 @@ interface Reading {
  *  `Boot#main` (a `Cli.run` never reaches it), so every case here — including the
  *  slug-absent arm — goes through the real entry with the fixture root as the working
  *  directory. */
-const check = async (root: string, argv: readonly string[]): Promise<Reading> => {
+const check = async (
+  root: string,
+  argv: readonly string[],
+  hostEnv: Readonly<Record<string, string>> = { ...process.env, CDD_LOCALE: "en" },
+): Promise<Reading> => {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = process.cwd();
@@ -359,6 +367,7 @@ const check = async (root: string, argv: readonly string[]): Promise<Reading> =>
   try {
     const code = await Boot.main(argv, {
       io: { stdout: (text) => out.push(text), stderr: (text) => err.push(text) },
+      hostEnv,
     });
     return { code, stdout: out.join(""), stderr: err.join("") };
   } finally {
@@ -467,7 +476,7 @@ describe("the check command's definition domain", () => {
       SPEC_PATH,
     ]);
     expect(reading.code).toBe(2);
-    expect(reading.stderr).toBe(`${WORDS.check.usage.bothTargets}\n`);
+    expect(reading.stderr).toBe(`${translate("surface.check.usage.bothTargets")}\n`);
   });
 
   it("answers 2 when the target cannot be read, naming the path", async () => {
@@ -475,7 +484,7 @@ describe("the check command's definition domain", () => {
     const reading = await check(fixtureRepo(CLEAN_FILES), ["check", "--spec", missing]);
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(
-      `${WORDS.check.usage.unreadableTarget.replace("{target}", missing)}\n`,
+      `${translate("surface.check.usage.unreadableTarget", { target: missing })}\n`,
     );
   });
 
@@ -487,7 +496,7 @@ describe("the check command's definition domain", () => {
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(
-      `${WORDS.check.usage.unknownDocType.replace("{raw}", "phase-specs")}\n`,
+      `${translate("surface.check.usage.unknownDocType", { raw: "phase-specs" })}\n`,
     );
   });
 
@@ -519,7 +528,7 @@ describe("the check command's definition domain", () => {
       ["check", "--spec", broken],
     );
     expect(reading.code).toBe(2);
-    expect(reading.stderr).toBe(`${WORDS.check.usage.unparsableFrontMatter}\n`);
+    expect(reading.stderr).toBe(`${translate("surface.check.usage.unparsableFrontMatter")}\n`);
   });
 
   it("answers 1 and prints a presence finding when the slug line is absent", async () => {
@@ -578,6 +587,7 @@ const rowOf = (id: string): RuleDeclaration => ({
 const surfaceOf = (rows: readonly RuleDeclaration[] = []): { cli: Cli; out: string[] } => {
   const out: string[] = [];
   const cli = new Cli({
+    translate,
     documents: { ruleRows: () => rows } as unknown as Documents,
     io: { stdout: (text) => out.push(text), stderr: () => undefined },
   });
@@ -640,7 +650,7 @@ describe("the check command's output face", () => {
     const code = cli.report({ kind: "check", value: judged({ closed: true }) }, "check");
     expect(code).toBe(0);
     expect(out.join("")).toContain(
-      `change-history-date-shape: ${WORDS.checked.skipped["closed-document"]}`,
+      `change-history-date-shape: ${translate("surface.checked.skipped.closed-document")}`,
     );
     // The same judgment the gate reads, over the same two document facts.
     expect(skipReasonOf(rows[0] as RuleDeclaration, { closed: true, layersAvailable: true })).toBe(
@@ -650,7 +660,7 @@ describe("the check command's output face", () => {
     // yield line at all. This pair is the whole of what a synthetic row can prove.
     const open = surfaceOf(rows);
     expect(open.cli.report({ kind: "check", value: judged({ closed: false }) }, "check")).toBe(0);
-    expect(open.out.join("")).not.toContain(WORDS.checked.skipped["closed-document"]);
+    expect(open.out.join("")).not.toContain(translate("surface.checked.skipped.closed-document"));
     expect(
       skipReasonOf(rows[0] as RuleDeclaration, { closed: false, layersAvailable: true }),
     ).toBeNull();
@@ -742,6 +752,7 @@ const documentsOver = (files: Readonly<Record<string, string>>): Documents =>
     today: RELEASE,
     textWriter: (target) => ({ kind: "written", target }),
     world: worldOf(files),
+    translate,
   });
 
 /** The instant the refusal collaborator timestamps through. `vet` writes nothing, so the value
@@ -770,7 +781,7 @@ const gateAt = (root: string, docs: DocJudgment): PreFlight =>
  *  the advance face's frame reads, so a broken plan reaches the gate with no graph at all. */
 const graphOf = (text: string): TaskGraph | null => {
   const blocks = Graph.blocksOrNull(text);
-  return blocks === null ? null : new Graph(blocks);
+  return blocks === null ? null : new Graph(blocks, translate);
 };
 
 /** One fixture the equality arm reads twice: the face it judges, its coordinate, and the file
@@ -942,7 +953,8 @@ const CLOSED_ROWS: readonly string[] = RULE_REGISTRY.filter(
 ).map((row) => row.id);
 
 /** The yield line one exempted row prints — the word table's own reading. */
-const CLOSED_YIELD = (id: string): string => `${id}: ${WORDS.checked.skipped["closed-document"]}`;
+const CLOSED_YIELD = (id: string): string =>
+  `${id}: ${translate("surface.checked.skipped.closed-document")}`;
 
 describe("the check command's verdict is the gate's verdict", () => {
   it("agrees on a block-finding document, byte for byte", async () => {
@@ -1012,7 +1024,9 @@ describe("the check command's verdict is the gate's verdict", () => {
     expect(detail.startsWith("cycle@")).toBe(true);
     // The command prints the SAME edge line, plus the layer yield.
     expect(lines).toContain(detail);
-    expect(lines).toContain(`${LAYER_RULE}: ${WORDS.checked.skipped["no-plan-layers"]}`);
+    expect(lines).toContain(
+      `${LAYER_RULE}: ${translate("surface.checked.skipped.no-plan-layers")}`,
+    );
     // No layer READING: the rule judged nothing, so it printed no finding row of its own.
     expect(lines.some((line) => line.startsWith(`${LAYER_RULE}@`))).toBe(false);
   });
@@ -1027,7 +1041,9 @@ describe("the check command's verdict is the gate's verdict", () => {
     expect(detail.startsWith("self-loop@")).toBe(true);
     // Both faces print the SAME edge line, plus the layer yield.
     expect(lines).toContain(detail);
-    expect(lines).toContain(`${LAYER_RULE}: ${WORDS.checked.skipped["no-plan-layers"]}`);
+    expect(lines).toContain(
+      `${LAYER_RULE}: ${translate("surface.checked.skipped.no-plan-layers")}`,
+    );
     // No layer READING on a partial decomposition: the rule judges nothing and prints no row.
     expect(lines.some((line) => line.startsWith(`${LAYER_RULE}@`))).toBe(false);
   });
@@ -1043,7 +1059,9 @@ describe("the check command's verdict is the gate's verdict", () => {
     expect(syntax).toContain("#### Files");
     expect(lines).toContain(syntax);
     // With no extraction there are no layers, so the layer rule yields and says so.
-    expect(lines).toContain(`${LAYER_RULE}: ${WORDS.checked.skipped["no-plan-layers"]}`);
+    expect(lines).toContain(
+      `${LAYER_RULE}: ${translate("surface.checked.skipped.no-plan-layers")}`,
+    );
   });
 
   it("agrees on a proven-closed document — exemption rows, never a pass", async () => {
@@ -1054,7 +1072,7 @@ describe("the check command's verdict is the gate's verdict", () => {
     // is: a closed document's silence is a list of exemptions, not a green verdict.
     expect(CLOSED_ROWS.length).toBeGreaterThan(0);
     const yieldLines = lines.filter((line) =>
-      line.includes(WORDS.checked.skipped["closed-document"]),
+      line.includes(translate("surface.checked.skipped.closed-document")),
     );
     expect(yieldLines).toEqual(CLOSED_ROWS.map(CLOSED_YIELD));
     expect(lines.at(-1)).toBe(`${CONCLUSION_PREFIX}passed`);
@@ -1136,5 +1154,36 @@ describe("the check command touches neither the tree nor a round", () => {
     for (const rel of TREE_RECORDS) {
       expect(fs.readFileSync(path.join(root, rel), "utf8"), rel).toBe(before[rel]);
     }
+  });
+});
+
+describe("the zh-CN check arm", () => {
+  const zh = Messages.of("zh-CN").translate;
+
+  it("renders the command's help face from the zh-CN cli catalog", async () => {
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["check", "--help"], {
+      ...process.env,
+      CDD_LOCALE: "zh-CN",
+    });
+    expect(reading.code).toBe(0);
+    const flat = `${reading.stdout}${reading.stderr}`.replace(/\s+/g, " ").trim();
+    expect(flat).toContain(zh("cli.command.check.description"));
+    expect(flat).toContain(zh("cli.arg.spec.help"));
+    expect(flat).toContain(zh("cli.help.examplesHeading"));
+    expect(flat).toContain(zh("cli.command.check.example"));
+    expect(zh("cli.command.check.description")).not.toBe(
+      translate("cli.command.check.description"),
+    );
+  });
+
+  it("renders a check usage refusal from the zh-CN surface catalog", async () => {
+    const reading = await check(
+      fixtureRepo(CLEAN_FILES),
+      ["check", "--plan", PLAN_PATH, "--spec", SPEC_PATH],
+      { ...process.env, CDD_LOCALE: "zh-CN" },
+    );
+    expect(reading.code).toBe(2);
+    expect(reading.stderr).toBe(`${zh("surface.check.usage.bothTargets")}\n`);
+    expect(reading.stderr).not.toBe(`${translate("surface.check.usage.bothTargets")}\n`);
   });
 });

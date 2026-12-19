@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.47.0
+
+### Minor Changes
+
+- [#723](https://github.com/Oscaner/skills/pull/723) [`f5d900a`](https://github.com/Oscaner/skills/commit/f5d900a6394f00375ab11b27128d374b9d3bd24e) Thanks [@Oscaner](https://github.com/Oscaner)! - Interactive surface i18n: locale detection and message catalog loading.
+
 ## 4.46.0
 
 ### Minor Changes

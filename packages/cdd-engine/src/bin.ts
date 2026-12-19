@@ -46,6 +46,7 @@ import {
   declaredTypeOf,
   docTypeParsers,
   MarkdownTree,
+  type Translate,
 } from "./docs/index.ts";
 import { ClosedDocument } from "./docs/judging/closure.ts";
 import { TaskGraph } from "./docs/judging/task-graph.ts";
@@ -56,8 +57,10 @@ import type { RepoPath } from "./env/paths/root.ts";
 import type { SlugIndex } from "./env/paths/slug-index.ts";
 import { Clock } from "./env/process/clock.ts";
 import { HOSTS, type HostEnv, REF_KEYS } from "./env/process/host.ts";
+import { localeOf } from "./env/process/locale.ts";
 import type { PlanText } from "./env/vcs/plan-source.ts";
 import { Workspace } from "./env/workspace/workspace.ts";
+import { CatalogLoader } from "./locale/index.ts";
 import { DriftStation } from "./run/advance/drift-station.ts";
 import { type DocFacts, Frame } from "./run/advance/frame.ts";
 import { Lifecycle } from "./run/advance/lifecycle.ts";
@@ -98,6 +101,7 @@ import { CommandTreeBuilder } from "./surface/commands/projection.ts";
 import { Cli, VersionCheck, type VersionProbe, VersionSource } from "./surface/index.ts";
 import { BriefRenderer } from "./surface/render/brief.ts";
 import { PromptBandsRenderer } from "./surface/render/templates.ts";
+import { Messages } from "./surface/words/messages.ts";
 import { Words } from "./surface/words/words.ts";
 
 /** The base artifact's file name inside one phase workspace — the composition root owns this
@@ -146,6 +150,7 @@ interface ProgramFactSeams {
   readonly hostEnv: HostEnv;
   readonly localVersion: string;
   readonly updateBudgetMs: number;
+  readonly translate: Translate;
 }
 
 /** One target document's workspace-key verdict — the declared slug, or the refusal that names
@@ -181,6 +186,7 @@ export interface FrameAssemblyInput {
   readonly ledger: Ledger;
   readonly pipeline: Pipeline;
   readonly drift: DriftStation;
+  readonly translate: Translate;
 }
 
 /** The seams a caller may substitute for one invocation — the surface's two writers, the
@@ -209,6 +215,9 @@ export interface BootSeams {
   /** The update check's budget in milliseconds: the checker's race deadline and the real
    *  transport's abort deadline are this one value. Default `UPDATE_BUDGET_MS`. */
   readonly updateBudgetMs?: number;
+  /** The locale catalog root — the package `locales/` directory by default; a harness injects
+   *  a fixture root to drive the startup-failure arms. */
+  readonly catalogRoot?: URL;
 }
 
 /**
@@ -229,9 +238,28 @@ export class Boot {
     // document, so they are answered before a single collaborator exists — which is also what
     // makes them answerable in a directory that is no repository at all.
     const streams = Boot.#streamsOf(seams);
+    // The catalog is loaded before the program-fact short circuit: the `--version` update hint
+    // is a catalog entry, and a catalog the invocation cannot read is a startup failure on
+    // every command, including the short-circuit ones.
+    let translate: Translate;
+    try {
+      const loader = new CatalogLoader({
+        ...(seams.catalogRoot === undefined ? {} : { root: seams.catalogRoot }),
+      });
+      const catalogs = Messages.available(loader);
+      const locale = localeOf(seams.hostEnv ?? process.env, catalogs);
+      translate = Messages.of(locale, loader).translate;
+    } catch (raw) {
+      streams.stderr(`cdd: ${raw instanceof Error ? raw.message : String(raw)}\n`);
+      return 1;
+    }
     const asked = Boot.#programFactOf(argv);
     if (asked !== null) {
-      return await Boot.#answerProgramFact(asked, streams, Boot.#factSeamsOf(seams, asked));
+      return await Boot.#answerProgramFact(
+        asked,
+        streams,
+        Boot.#factSeamsOf(seams, asked, translate),
+      );
     }
     // The ONE word table and the ONE writer every seam below reports through: the out-of-tree
     // sink is wired HERE because `env/` reports the fact and spells no sentence. A path that
@@ -239,7 +267,7 @@ export class Boot {
     // same argv value (the identity gate, then the frame), and one input is one warning.
     const clock = new Clock();
     const stderr = streams.stderr;
-    const words = new Words({ clock });
+    const words = new Words({ clock, translate });
     const warned = new Set<string>();
     const env = new Env({
       baseName: BASE_NAME,
@@ -271,6 +299,7 @@ export class Boot {
       today: clock.dayOf(clock.now()),
       textWriter: (target, text) => family.writeTextAt(target, text),
       world,
+      translate,
     });
     const target = Boot.targetOf(argv);
     const resolved = target === null ? null : Boot.workspaceKeyOf(env, index, readRepo, target);
@@ -297,9 +326,10 @@ export class Boot {
     const wiring =
       slug === null
         ? null
-        : Boot.phaseRun({ env, reads: { readRepo, index, documents, world }, slug });
+        : Boot.phaseRun({ env, reads: { readRepo, index, documents, world }, slug, translate });
     const cli = new Cli({
       clock,
+      translate,
       host: env.process.host(),
       ...(wiring === null
         ? {}
@@ -369,7 +399,11 @@ export class Boot {
    *  default is chosen, so "the caller injected nothing" and "the caller injected this value"
    *  cannot diverge from what a real invocation does. The manifest is read only for the version
    *  fact: a help answer pays no file read. */
-  static #factSeamsOf(seams: BootSeams, asked: ProgramFact): ProgramFactSeams {
+  static #factSeamsOf(
+    seams: BootSeams,
+    asked: ProgramFact,
+    translate: Translate,
+  ): ProgramFactSeams {
     return {
       registry: seams.registry,
       stderrIsTTY: seams.stderrIsTTY ?? process.stderr.isTTY === true,
@@ -377,6 +411,7 @@ export class Boot {
       localVersion:
         asked.kind === "version" ? (seams.localVersion ?? new VersionSource().current()) : "",
       updateBudgetMs: seams.updateBudgetMs ?? UPDATE_BUDGET_MS,
+      translate,
     };
   }
 
@@ -392,10 +427,10 @@ export class Boot {
       case "version":
         return await Boot.#answerVersion(streams, seams);
       case "program-help":
-        streams.stdout(new CommandTreeBuilder().programHelpText());
+        streams.stdout(new CommandTreeBuilder(seams.translate).programHelpText());
         return 0;
       case "no-args":
-        streams.stderr(new CommandTreeBuilder().programHelpText());
+        streams.stderr(new CommandTreeBuilder(seams.translate).programHelpText());
         return 2;
     }
   }
@@ -418,7 +453,13 @@ export class Boot {
     if (verdict.kind === "silent") return 0;
     // The hint is a reader's line, never a machine's: it goes to the diagnostic stream and
     // names the version the comparison read, so no second judgment sits between the two.
-    streams.stderr(`cdd: ${ENGINE_PACKAGE}@${verdict.newer} is available (installed: ${local})\n`);
+    streams.stderr(
+      `${seams.translate("surface.render.version.updateHint", {
+        package: ENGINE_PACKAGE,
+        newer: verdict.newer,
+        local,
+      })}\n`,
+    );
     return 0;
   }
 
@@ -459,12 +500,13 @@ export class Boot {
     readonly env: Env;
     readonly reads: GraphReads;
     readonly slug: string;
+    readonly translate: Translate;
   }): {
     readonly run: Run;
     readonly base: (planArg: string) => BaseResolution;
     readonly boardType: TargetTypeRead;
   } {
-    const { env, reads, slug } = parts;
+    const { env, reads, slug, translate } = parts;
     const clock = env.process.clock;
     const workspace = env.workspace.at(slug);
     const workspaceRel = env.paths.root.relativize(workspace.path);
@@ -492,6 +534,7 @@ export class Boot {
       ledger,
       pipeline,
       drift,
+      translate,
     });
     const refusal = new Refusal({ root: env.workspace, clock });
     const gate = new PreFlight({
@@ -525,13 +568,15 @@ export class Boot {
       world: reads.world,
       brief,
       prompts: new PromptBandsRenderer(),
-      wording: Boot.wordingOf(clock),
+      wording: Boot.wordingOf(clock, translate),
+      translate,
       host: () => env.process.host(),
       refKeys: () => REF_KEYS,
       planText: reads.readRepo,
       baseBranch: () => Boot.baseBranchOf(workspace),
     });
     const lifecycle = new Lifecycle({
+      translate,
       gate,
       authority: new Authority(),
       drift,
@@ -542,7 +587,7 @@ export class Boot {
       reads: readers,
       waveGate,
       waveInput: (facts) => ({
-        graph: facts.graph ?? TaskGraph.parse(""),
+        graph: facts.graph ?? TaskGraph.parse("", translate),
         closed: pipeline.closedTasks(),
         waves: ledger.waveLines(),
         phaseOf: (key) => lines.wavePhaseOf(key),
@@ -550,13 +595,14 @@ export class Boot {
     });
     const board: BoardReads = {
       docFacts: (target) => Boot.docFactsOf(reads.readRepo, target),
-      phases: async (charterSlug) => Boot.phaseBoards(env, reads, charterSlug),
+      phases: async (charterSlug) => Boot.phaseBoards(env, reads, charterSlug, translate),
       // The charter's own seat: its `charter` row is recorded in the PROGRAM's workspace,
       // never the phase's, so a node board reads that one line from there.
       charterSeat: (charterSlug) => Boot.seatOf(env, charterSlug),
       charterPhases: (charterSlug) => Boot.charterReadsOf(reads, charterSlug),
     };
     const run = new Run({
+      translate,
       workspace,
       names: () => env.paths.listing.files(workspaceRel),
       artifacts,
@@ -586,8 +632,9 @@ export class Boot {
    *  harness runs. A second copy of it in a test is a copy that keeps pinning yesterday's
    *  seams while the CLI's move: this member exists because such a copy was reviewed. */
   static frameOf(parts: FrameAssemblyInput): Frame {
-    const { env, readRepo, index, lines, ledger, pipeline, drift } = parts;
+    const { env, readRepo, index, lines, ledger, pipeline, drift, translate } = parts;
     return new Frame({
+      translate,
       driftedUpstream: (facts) => drift.refusalOf(facts) !== null,
       reads: {
         root: env.paths.root,
@@ -668,8 +715,8 @@ export class Boot {
 
   /** The station rows' wording — the word table's cells handed over as values, so the reads
    *  hear no render implementation. */
-  static wordingOf(clock: Env["process"]["clock"]): StationWording {
-    const words = new Words({ clock });
+  static wordingOf(clock: Env["process"]["clock"], translate: Translate): StationWording {
+    const words = new Words({ clock, translate });
     const refusal = words.refusalWords();
     return {
       join: refusal.join,
@@ -780,6 +827,7 @@ export class Boot {
     env: Env,
     reads: GraphReads,
     charterSlug: string,
+    translate: Translate,
   ): Promise<readonly BoardPhaseEntry[]> {
     const phases: {
       readonly slug: string;
@@ -797,7 +845,7 @@ export class Boot {
     }
     const boards: BoardPhaseEntry[] = [];
     for (const phase of phases.sort(Boot.phaseCompare)) {
-      const own = Boot.phaseRun({ env, reads, slug: phase.slug });
+      const own = Boot.phaseRun({ env, reads, slug: phase.slug, translate });
       const board = await own.run.boardOf({
         command: "board",
         type: (Boot.docTypeOf(reads.readRepo(phase.rel)) ?? "phase-spec") as DocType,

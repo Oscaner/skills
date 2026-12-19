@@ -21,6 +21,7 @@
 import type { MarkdownTree } from "../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
+import type { Translate } from "../index.ts";
 
 /** The four edge-validation classes — the graph's whole judgment vocabulary, judged on the
  *  normalized (deduped, sorted) edges the grammar extracts, never on the author's literal. */
@@ -76,9 +77,13 @@ export class TaskGraph {
   /** Each task's extracted edge record, keyed by task id. */
   readonly #edges: ReadonlyMap<number, EdgeRecord>;
 
+  /** The translation port every graph issue message is resolved through. */
+  readonly #translate: Translate;
+
   /** Build from one task-block extraction — the caller's own parse, so the graph and every
    *  other reader judge the same blocks. */
-  constructor(blocks: TaskBlocks) {
+  constructor(blocks: TaskBlocks, translate: Translate) {
+    this.#translate = translate;
     const parsed = blocks.blocks();
     this.#nodes = parsed.map((block) => block.id).sort((left, right) => left - right);
     const edges = new Map<number, EdgeRecord>();
@@ -89,14 +94,14 @@ export class TaskGraph {
   /** Build from one markdown tree — the convenience entry a caller holding a plan uses. The
    *  read is the plan's own scope: a break of the plan's block grammar is a refusal here, not
    *  a silently merged block. */
-  static of(tree: MarkdownTree): TaskGraph {
-    return new TaskGraph(TaskBlocks.of(tree, "plan"));
+  static of(tree: MarkdownTree, translate: Translate): TaskGraph {
+    return new TaskGraph(TaskBlocks.of(tree, "plan"), translate);
   }
 
   /** Build from one plan's text directly. A plan whose block grammar breaks is refused HERE —
    *  the caller that would rather declare "no extraction" reads `blocksOrNull` instead. */
-  static parse(text: string): TaskGraph {
-    return new TaskGraph(TaskBlocks.parse(text, "plan"));
+  static parse(text: string, translate: Translate): TaskGraph {
+    return new TaskGraph(TaskBlocks.parse(text, "plan"), translate);
   }
 
   /** The plan's task blocks, or `null` when the block grammar breaks — the ONE nullable
@@ -132,7 +137,7 @@ export class TaskGraph {
       issues.push({
         kind: "cycle",
         task: cycleTask,
-        message: `a directed dependency cycle closes over task ${cycleTask}: task dependencies must form a DAG`,
+        message: this.#translate("judging.graph.cycle", { cycleTask }),
         fix: "break the cycle — no task may depend on a task that reaches back to it",
       });
     }
@@ -181,7 +186,7 @@ export class TaskGraph {
         {
           kind: "missing-edge",
           task: id,
-          message: `task ${id} declares no **DependsOn** edge`,
+          message: this.#translate("judging.graph.missingEdge", { id }),
           fix: "add a - **DependsOn**: line (`none` = the explicit no-dependency declaration)",
         },
       ];
@@ -193,7 +198,7 @@ export class TaskGraph {
       issues.push({
         kind: "missing-id",
         task: id,
-        message: `task ${id} depends on unregistered task ${missing.join(", ")}`,
+        message: this.#translate("judging.graph.missingId", { id, missing: missing.join(", ") }),
         fix: `set **DependsOn** to a task id present in the plan (${missing.join(", ")} is not)`,
       });
     }
@@ -201,7 +206,7 @@ export class TaskGraph {
       issues.push({
         kind: "self-loop",
         task: id,
-        message: `task ${id} depends on itself`,
+        message: this.#translate("judging.graph.selfLoop", { id }),
         fix: `a task may never depend on its own number — drop ${id} from the block's **DependsOn**`,
       });
     }

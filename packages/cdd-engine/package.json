@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "locales/"
   ],
   "main": "./dist/bin.js",
   "exports": {
@@ -28,6 +29,7 @@
     "commander": "^15.1.0",
     "diff": "^9.0.0",
     "execa": "^10.2.1",
+    "intl-messageformat": "^12.2.1",
     "jsonc-parser": "^3.3.1",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-frontmatter": "^2.0.1",

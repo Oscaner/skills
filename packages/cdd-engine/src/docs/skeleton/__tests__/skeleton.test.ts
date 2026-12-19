@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RepoPath } from "../../../env/paths/root.ts";
+import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
 import { TaskBlocks } from "../../grammar/task-blocks.ts";
 import { Projector } from "../../identity/project.ts";
 import { declaredRegistries } from "../../identity/registry.ts";
@@ -25,6 +26,9 @@ const DOCS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 
 /** The corpus's frozen day — one date for every case that renders. */
 const FROZEN_DAY = "2026-11-25";
+
+/** The strict translator fixture — a catalog lookup whose missing key throws. */
+const enTranslate = strictTranslateOf("en");
 
 /** A reader that never has a file to read — the skeleton faces read nothing. */
 const noReader = (target: RepoPath) => ({ kind: "read-failure" as const, target });
@@ -40,6 +44,7 @@ const documentsWith = (opts: Partial<DocumentsOptions> = {}) => {
       return { kind: "written", target };
     },
     ...opts,
+    translate: opts.translate ?? enTranslate,
   });
   return { documents, writes };
 };

@@ -11,17 +11,17 @@
 //   · the status line — `status: <status> · handoff: <path>`; a failure status (`BLOCKED` ·
 //     `TIMEOUT`) prints `status` alone, plus `handoff` only when the round wrote a crash
 //     record; a round that wrote no carrier fills that slot with
-//     `surface/words/words.ts#WORDS.capsule.absentCarrier`, so the absence is stated rather
+//     `Words#capsuleAbsentCarrier` (`surface.capsule.absentCarrier`), so the absence is stated rather
 //     than printed as an empty half;
 //   · the summary row — between the status line and the growth row; its absence shortens the
 //     frame by one ROW, never by one slot;
 //   · the growth row — `doc: +N/−M`, printed off the record's own `docGrowth` key: the key's
 //     PRESENCE is the whole measurement, so a record without it prints no row and this face
 //     re-measures nothing;
-//   · the round row — `round: committed without a report`, printed only when the round's own
-//     settlement answered that fact: it is a ROUND's state, not a contract row, so it rides
-//     neither the word table's key set nor the route renderer. Position: the last row before
-//     the route rows, so the summary and growth rows stand above it;
+//   · the round row — the catalog's committed-without-report sentence, printed only when the
+//     round's own settlement answered that fact: it is a ROUND's state, not a contract row, so
+//     it rides neither the word table's key set nor the route renderer. Position: the last row
+//     before the route rows, so the summary and growth rows stand above it;
 //   · the route rows — `next:` and its `reason:` for a round with a hop, the `reason:` alone
 //     for a round that ended (the shared route renderer spells both).
 //
@@ -35,11 +35,6 @@ import type { NextHop } from "../../run/advance/next.ts";
 import type { RoundDocGrowth } from "../../run/ledger/ledger.ts";
 import type { CapsuleKey, Words } from "../words/words.ts";
 import type { RouteRenderer, RouteStop } from "./route.ts";
-
-/** The round-state row's ONE literal — a round that committed but left no report to read. It
- *  is a fact about the ROUND, so it is neither a capsule emit-key (the pair stays
- *  `status · handoff`) nor a route value: nothing but the round's own settlement decides it. */
-export const COMMITTED_WITHOUT_REPORT = "round: committed without a report";
 
 /** One round's capsule facts — the values the row order is filled from. */
 export interface CapsuleFacts {
@@ -102,7 +97,9 @@ export class Capsule {
     const rows: string[] = [statusLine];
     if (facts.summary !== undefined) rows.push(facts.summary);
     if (facts.doc !== undefined) rows.push(`doc: +${facts.doc.added}/−${facts.doc.removed}`);
-    if (facts.committedWithoutReport === true) rows.push(COMMITTED_WITHOUT_REPORT);
+    if (facts.committedWithoutReport === true) {
+      rows.push(words.translate("surface.render.capsule.committedWithoutReport"));
+    }
     rows.push(...this.#route.capsuleRows(facts.hop ?? null, facts.stop, facts.logPath));
     return rows;
   }

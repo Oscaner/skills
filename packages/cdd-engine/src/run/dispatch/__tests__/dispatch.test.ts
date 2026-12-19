@@ -55,6 +55,7 @@ import { HOST_IDS } from "../../../env/process/host.ts";
 import { Lock } from "../../../env/process/lock.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { PromptBandsRenderer } from "../../../surface/render/templates.ts";
+import { Messages } from "../../../surface/words/messages.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { NEXT_HOP_REASON, type NextHop } from "../../advance/next.ts";
 import { PreFlight } from "../../gate/preflight.ts";
@@ -1324,7 +1325,10 @@ describe("the value assembly — one composition, one basis", () => {
     // clause itself is the WORDS plane's bytes — the fixture fills the scene's one cell from the
     // table, so this arm judges the composition and the record's passthrough together: a clause
     // spelled a second time down here would print a doubled gap or lose its braces.
-    const words = new Words({ clock: new Clock(() => FIXED_NOW) });
+    const words = new Words({
+      clock: new Clock(() => FIXED_NOW),
+      translate: Messages.english().translate,
+    });
     const frozen = DispatchValues.compose(
       identity,
       { ...scene(), frozenClause: words.planFreezeClause([3, 7]) },

@@ -37,6 +37,7 @@ import { DocSyntaxError, docTypeParsers, type ParsedDoc } from "../identity/doc-
 import { Projector } from "../identity/project.ts";
 import { declaredRegistries } from "../identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../identity/types.ts";
+import type { Translate } from "../index.ts";
 import type { DocumentIndex, DocumentWorld } from "./closure.ts";
 import { DocumentIndex as Index } from "./closure.ts";
 import type {
@@ -112,6 +113,8 @@ export interface JudgeOptions {
   readonly registry?: readonly RuleDeclaration[];
   /** The document world — `env/workspace` behind the injected read faces. */
   readonly world: DocumentWorld;
+  /** The translation port every human-facing message is resolved through. */
+  readonly translate: Translate;
 }
 
 /**
@@ -131,6 +134,8 @@ export class Judge {
   readonly #projector = new Projector(declaredRegistries);
   /** The document world every text read goes through. */
   readonly #world: DocumentWorld;
+  /** The translation port every human-facing message is resolved through. */
+  readonly #translate: Translate;
   /** The document index over that world — one construction per instance, so the slug and
    *  doc-type relation a judgment reads is the same one its closure read saw. */
   readonly #index: DocumentIndex;
@@ -139,6 +144,7 @@ export class Judge {
     this.#registry = opts.registry ?? RULE_REGISTRY;
     this.#strategies = Judge.policy(this.#registry);
     this.#world = opts.world;
+    this.#translate = opts.translate;
     this.#index = new Index(opts.world.documents(), opts.world.complete());
   }
 
@@ -214,6 +220,7 @@ export class Judge {
       selector: new SelectorEngine(tree, blocks),
       world: this.#world,
       index: this.#index,
+      translate: this.#translate,
       ...(input.taskLayers === undefined ? {} : { taskLayers: input.taskLayers }),
       ...(input.graphIssues === undefined ? {} : { graphIssues: input.graphIssues }),
     };
@@ -225,12 +232,12 @@ export class Judge {
    *  finding has no declaration: the parse face has always been a refusal, so it reads
    *  `block`. Any OTHER throw from the same step is a programming break and rethrows — the
    *  context construction is the only caught step, never a strategy. */
-  static #syntaxFinding(input: JudgeInput, error: unknown): Finding {
+  static #syntaxFinding(input: JudgeInput, error: unknown, translate: Translate): Finding {
     if (!(error instanceof DocSyntaxError)) throw error;
     return {
       path: input.path,
       field: error.field,
-      message: error.message,
+      message: translate(error.key, error.params),
       fix: error.fix,
       kind: "doc-syntax",
       severity: "block",
@@ -241,12 +248,17 @@ export class Judge {
    *  refuses under the broken rule's id instead of reading as clean. The findings already
    *  stamped stay in the answer, and the loop continues: one fault never silences the rest of
    *  the table. */
-  static #faultFinding(input: JudgeInput, declaration: RuleDeclaration, error: unknown): Finding {
+  static #faultFinding(
+    input: JudgeInput,
+    declaration: RuleDeclaration,
+    error: unknown,
+    translate: Translate,
+  ): Finding {
     const detail = error instanceof Error ? error.message : String(error);
     return {
       path: input.path,
       field: declaration.id,
-      message: `the rule ${declaration.id} broke while judging this document: ${detail} — the verdict is unknown, not clean`,
+      message: translate("judging.ruleFault", { ruleId: declaration.id, detail }),
       fix: `repair the rule ${declaration.id} (its own pin names the fixture that broke); every finding of this judgment is untrusted until it runs`,
       kind: "rule-fault",
       severity: "block",
@@ -261,13 +273,14 @@ export class Judge {
     input: JudgeInput,
     declaration: RuleDeclaration,
     findings: Finding[],
+    translate: Translate,
     run: () => readonly FindingDraft[],
   ): void {
     try {
       findings.push(...Judge.stamped(run(), declaration));
     } catch (error) {
       if (error instanceof DocSyntaxError) throw error;
-      findings.push(Judge.#faultFinding(input, declaration, error));
+      findings.push(Judge.#faultFinding(input, declaration, error, translate));
     }
   }
 
@@ -281,12 +294,12 @@ export class Judge {
     try {
       context = this.contextOf(input);
     } catch (error) {
-      return [Judge.#syntaxFinding(input, error)];
+      return [Judge.#syntaxFinding(input, error, this.#translate)];
     }
     const findings: Finding[] = [];
     for (const binding of this.#strategies[input.docKey]) {
       if (closed && binding.declaration.skipWhenClosed) continue;
-      Judge.#contain(input, binding.declaration, findings, () =>
+      Judge.#contain(input, binding.declaration, findings, this.#translate, () =>
         binding.strategy.evaluate(context),
       );
     }
@@ -302,7 +315,7 @@ export class Judge {
     try {
       context = this.contextOf(input);
     } catch (error) {
-      return [Judge.#syntaxFinding(input, error)];
+      return [Judge.#syntaxFinding(input, error, this.#translate)];
     }
     const findings: Finding[] = [];
     for (const declaration of this.#registry) {
@@ -311,7 +324,9 @@ export class Judge {
         continue;
       }
       const rule: LedgerRule = declaration.create();
-      Judge.#contain(input, declaration, findings, () => rule.evaluate(context, ledger));
+      Judge.#contain(input, declaration, findings, this.#translate, () =>
+        rule.evaluate(context, ledger),
+      );
     }
     return findings;
   }

@@ -19,6 +19,7 @@
 // Module-level exports are the types, the declared words and the class — zero bare functions.
 
 import type { ProvisionRequest, ProvisionStep } from "../../env/provision/init.ts";
+import type { Words } from "../words/words.ts";
 
 /** One rendered line, with the stream it belongs on. */
 export interface InitLine {
@@ -44,13 +45,24 @@ export interface InitFacts {
  * exits, each carrying its own stream (see the file's header).
  */
 export class InitRenderer {
+  readonly #words: Words;
+
+  constructor(words: Words) {
+    this.#words = words;
+  }
+
   /** The preview block — one `would run:` line per step, the dry-run summary, then the
    *  empty-tier info row when the flag was requested and nothing recommended was planned.
    *  Zero spawn, zero write. */
   preview(facts: InitFacts): readonly InitLine[] {
     return [
       ...facts.steps.map((step) =>
-        InitRenderer.#line("stdout", `would run: ${step.argv.join(" ")}`),
+        InitRenderer.#line(
+          "stdout",
+          this.#words.translate("surface.render.init.wouldRun", {
+            command: step.argv.join(" "),
+          }),
+        ),
       ),
       InitRenderer.#line("stdout", this.#summaryOf(facts, false)),
       ...this.#emptyTierLines(facts),
@@ -88,17 +100,22 @@ export class InitRenderer {
     const lines: InitLine[] = [
       InitRenderer.#line(
         "stderr",
-        `init[${ordinal}/${facts.steps.length}] · ${step.argv.join(" ")} · exit ${exitCode}`,
+        this.#words.translate("surface.render.init.failureLine", {
+          ordinal,
+          total: facts.steps.length,
+          command: step.argv.join(" "),
+          exitCode,
+        }),
       ),
     ];
     if (step.tier === "recommended") {
-      lines.push(InitRenderer.#line("stderr", InitRenderer.#recommendedFailureOf(step, facts)));
+      lines.push(InitRenderer.#line("stderr", this.#recommendedFailureOf(step, facts)));
     }
     if (facts.shape === "update") {
       lines.push(
         InitRenderer.#line(
           "stderr",
-          `if the package is not installed, run cdd init --harness=${facts.host} without --update first`,
+          this.#words.translate("surface.render.init.updateHint", { host: facts.host }),
         ),
       );
     }
@@ -115,10 +132,13 @@ export class InitRenderer {
    *  tier was requested; `ok` selects the run face's word, the preview adds its dry-run tail. */
   #summaryOf(facts: InitFacts, ok: boolean): string {
     const { core, recommended } = InitRenderer.#countsOf(facts.steps);
-    const head = ok ? `init: ${facts.steps.length} steps ok` : `init: ${facts.steps.length} steps`;
-    const tier = facts.recommended ? ` · ${core} core + ${recommended} recommended` : "";
-    const tail = ok ? "" : " — dry run, nothing executed";
-    return `${head} (${facts.host} · ${facts.shape}${tier})${tail}`;
+    const tier = facts.recommended
+      ? this.#words.translate("surface.render.init.tierSplit", { core, recommended })
+      : "";
+    return this.#words.translate(
+      ok ? "surface.render.init.summaryRun" : "surface.render.init.summaryPreview",
+      { count: facts.steps.length, host: facts.host, shape: facts.shape, tier },
+    );
   }
 
   /** The tier split of one sequence — counted off each step's own tier. */
@@ -131,14 +151,21 @@ export class InitRenderer {
    *  carries zero recommended steps. A silent no-op would read as "installed". */
   #emptyTierLines(facts: InitFacts): readonly InitLine[] {
     if (!facts.recommended || InitRenderer.#countsOf(facts.steps).recommended > 0) return [];
-    return [InitRenderer.#line("stdout", `init: no recommended packages for ${facts.host}`)];
+    return [
+      InitRenderer.#line(
+        "stdout",
+        this.#words.translate("surface.render.init.emptyTier", { host: facts.host }),
+      ),
+    ];
   }
 
   /** The recommended-tier failure sentence — one wording per command shape. */
-  static #recommendedFailureOf(step: ProvisionStep, facts: InitFacts): string {
-    const head = `init: ${step.packageName} is a recommended package — `;
-    return facts.shape === "update"
-      ? `${head}run cdd init --harness=${facts.host} --include-recommends without --update first`
-      : `${head}the core plugin set is already installed`;
+  #recommendedFailureOf(step: ProvisionStep, facts: InitFacts): string {
+    return this.#words.translate(
+      facts.shape === "update"
+        ? "surface.render.init.recommendedUpdateFailure"
+        : "surface.render.init.recommendedInstallFailure",
+      { packageName: step.packageName, host: facts.host },
+    );
   }
 }

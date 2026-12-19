@@ -1,7 +1,7 @@
 // packages/kairos/tests/recovery-wording.test.ts — the recovery-discipline wording gate
 //
 // The consumer face's interruption-recovery discipline is THREE canonical sentences,
-// one byte string shared by the engine word face (`surface/words/words.ts#WORDS.inFlight.recovery`)
+// one byte string shared by the engine catalog (`surface.inFlight.recovery.0..2`)
 // and the shipped kairos skills. This gate asserts the consumer surface:
 //
 //   ① the ABSENCE side — no SKILL.md carries a banned recovery shortcut. The table
@@ -20,7 +20,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
+import { Messages } from "../../cdd-engine/src/surface/words/messages.ts";
 
 const SKILLS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
@@ -116,7 +116,12 @@ test("① every destructive-action fixture is caught by a banned pattern", () =>
 });
 
 test("② a SKILL.md quotes the three canonical recovery sentences verbatim", () => {
-  const sentences = WORDS.inFlight.recovery;
+  const translate = Messages.english().translate;
+  const sentences = [
+    translate("surface.inFlight.recovery.0"),
+    translate("surface.inFlight.recovery.1"),
+    translate("surface.inFlight.recovery.2"),
+  ];
   const carriers = skillFiles().filter((file) => {
     const text = readFileSync(file, "utf8");
     return sentences.every((sentence) => text.includes(sentence));

@@ -41,6 +41,7 @@
 // with a registration row — the row's `#` cell and the slug's ordinal — and the ordinal is the
 // ONLY key: a cell's file name feeds the `missing` reading and never a pairing.
 
+import type { Translate } from "../docs/index.ts";
 import { regradeNote, reviewKindOf } from "../docs/judging/criteria.ts";
 import type { RepoPath } from "../env/paths/root.ts";
 import type { LineRowRefusal } from "./advance/drift-station.ts";
@@ -701,6 +702,8 @@ export type PreviewOutcome =
  *  the composition root builds for the gate (the gate itself and the tree-level refusal
  *  record, which the release point clears through the same instance). */
 export interface RunOptions extends LedgerOptions {
+  /** The translation port regrade notes resolve through. */
+  readonly translate: Translate;
   /** The one line walk every phase cell is read off. */
   readonly lines: LinePhase;
   /** The scene assembly the three argv-side commands share. */
@@ -788,6 +791,7 @@ class BoardCarriers {
   readonly #identities: readonly RoundIdentity[];
   readonly #pathOf: (record: RoundRecord) => RepoPath | "";
   readonly #text: (target: RepoPath) => string | null;
+  readonly #translate: Translate;
   readonly #cache = new Map<RoundRecord, CarrierContent>();
 
   constructor(opts: {
@@ -795,7 +799,9 @@ class BoardCarriers {
     readonly line: string;
     readonly pathOf: (record: RoundRecord) => RepoPath | "";
     readonly text: (target: RepoPath) => string | null;
+    readonly translate: Translate;
   }) {
+    this.#translate = opts.translate;
     this.#records = opts.records;
     this.#identities = opts.records.map(
       (record) =>
@@ -827,7 +833,7 @@ class BoardCarriers {
     const current = BoardCarriers.#findingsOf(this.contentOf(record));
     const prior = this.#priorOf(record);
     const owing = Handoff.downgrades(prior, current).length;
-    return regradeNote(owing, Handoff.regradeReasons(prior, current));
+    return regradeNote(owing, Handoff.regradeReasons(prior, current), this.#translate);
   }
 
   /** One carrier's graded findings — the empty set for the unreadable shape. */
@@ -932,9 +938,11 @@ export class Run {
   readonly #host: () => string;
   readonly #board: BoardReads | null;
   readonly #workspace: LedgerOptions["workspace"];
+  readonly #translate: Translate;
 
   constructor(opts: RunOptions) {
     this.#ledger = new Ledger(opts);
+    this.#translate = opts.translate;
     this.#refusal = opts.refusal;
     this.facts = this.#ledger;
     this.gate = opts.gate;
@@ -1530,6 +1538,7 @@ export class Run {
       line: "charter",
       pathOf: (record) => seat.carrierPathOf(record),
       text: (target) => seat.readText(target),
+      translate: this.#translate,
     });
     return seat.rounds.map((record) => Run.#roundOf(record, carriers));
   }
@@ -1552,6 +1561,7 @@ export class Run {
         const read = this.#workspace.readText(target);
         return read.kind === "text" ? read.value : null;
       },
+      translate: this.#translate,
     });
     return records.map((record) => Run.#roundOf(record, carriers));
   }

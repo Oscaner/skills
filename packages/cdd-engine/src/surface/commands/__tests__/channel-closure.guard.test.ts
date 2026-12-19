@@ -18,6 +18,7 @@
 
 import { describe, expect, it } from "vitest";
 import { DISPATCH, HOSTS, REFS } from "../../../env/process/host.ts";
+import { CatalogLoader } from "../../../locale/index.ts";
 import { PIPELINE_NEXT } from "../../../run/advance/next.ts";
 import { ARGV_CHANNEL, CLI_COMMANDS } from "../declare.ts";
 
@@ -57,6 +58,26 @@ describe("the CLI channel closure — command keys × the declared argv channel"
     const get = schema?.leaves?.find((leaf) => leaf.name === "get");
     expect(get?.keys.map((declared) => declared.key)).toContain("output");
     expect(ARGV_CHANNEL.output?.values).toEqual(["json", "skeleton"]);
+  });
+
+  it("closes every declared help, description and example key over both packaged catalogs", () => {
+    // The declaration holds catalog keys, not sentences: every text cell it declares must
+    // resolve in the en baseline and in the shipped target locale.
+    const keys = new Set<string>();
+    for (const row of Object.values(ARGV_CHANNEL)) keys.add(row.help);
+    for (const command of CLI_COMMANDS) {
+      keys.add(command.description);
+      if (command.example !== undefined) keys.add(command.example);
+      for (const leaf of command.leaves ?? []) keys.add(leaf.description);
+    }
+    const loader = new CatalogLoader();
+    for (const locale of ["en", "zh-CN"] as const) {
+      const read = loader.read(locale);
+      expect(read.kind, `${locale} catalog reads`).toBe("ok");
+      if (read.kind !== "ok") continue;
+      const missing = [...keys].filter((key) => read.entries[key] === undefined);
+      expect(missing, `${locale} carries every declared CLI text key`).toEqual([]);
+    }
   });
 });
 

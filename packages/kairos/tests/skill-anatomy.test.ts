@@ -24,6 +24,7 @@ import {
   type SkillAnatomyContract,
   type SkillRosterRow,
 } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { CatalogLoader } from "../../cdd-engine/src/locale/index.ts";
 import { PRE_FLIGHT_GATE_NAMES } from "../../cdd-engine/src/run/gate/preflight.ts";
 import { CLI_COMMANDS } from "../../cdd-engine/src/surface/commands/declare.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
@@ -332,7 +333,7 @@ const ROW_LITERAL = /["`]([^"`\n]*)["`]/g;
 
 /** A module-level row-text const — `const NAME = "row text"`. A push argument naming one prints
  *  the same bytes a literal at the call site would, so the derived class follows that ONE
- *  identifier step (`COMMITTED_WITHOUT_REPORT` is the round row's own text). */
+ *  identifier step (`BOARD_NEXT` in `route.ts` is one such module-level row-text const). */
 const ROW_TEXT_CONST = /const ([A-Za-z_$][\w$]*) = ["`]([^"`\n]*)["`];/g;
 
 /** One call's argument text — from just after its open paren to its balanced close, so a nested
@@ -398,6 +399,19 @@ const rowPrintedLabels = (): Set<string> => {
   return labels;
 };
 
+/** The printed labels the catalog carries — the translation face's leading-label words, the
+ *  fourth declaration face after the catalog migration moved the render row heads there. */
+const catalogPrintedLabels = (): Set<string> => {
+  const labels = new Set<string>();
+  const read = new CatalogLoader().read("en");
+  if (read.kind !== "ok") return labels;
+  for (const leaf of Object.values(read.entries)) {
+    const leading = leaf.match(LEADING_LABEL);
+    if (leading !== null) labels.add(`${leading[1]}:`);
+  }
+  return labels;
+};
+
 /** The labels the engine prints to the reader — the `Authority` `words:` member class, DERIVED
  *  from its three declaration faces and never listed: the word table's own label leaves plus
  *  the capsule keys its renderer suffixes with `: `, the labels the render slice writes at the
@@ -416,6 +430,7 @@ const printedWordLabels = (
     const leading = leaf.match(LEADING_LABEL);
     if (leading !== null) labels.add(`${leading[1]}:`);
   }
+  for (const label of catalogPrintedLabels()) labels.add(label);
   for (const key of words.capsule.keys.success) labels.add(`${key}:`);
   for (const key of words.capsule.keys.failure) labels.add(`${key}:`);
   for (const label of rowPrintedLabels()) labels.add(label);

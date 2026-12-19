@@ -23,6 +23,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { Cli } from "../../index.ts";
+import { Messages } from "../../words/messages.ts";
 import { ARGV_CHANNEL, type ChannelArgRow } from "../declare.ts";
 import { CommandTreeBuilder } from "../projection.ts";
 import { VersionSource } from "../version-source.ts";
@@ -47,9 +48,13 @@ const tsFilesUnder = (root: string): readonly string[] =>
     return entry.name.endsWith(".ts") ? [full] : [];
   });
 
+/** The pinned `en` translator this file's fixtures resolve the declaration's keys through. */
+const translate = Messages.english().translate;
+
 /** The program help bytes a fresh declaration-only tree prints — read off the tree's ONE
  *  owner, the same assembly the short circuit and the parse face print. */
-const programHelp = (): string => new CommandTreeBuilder().programHelpText();
+const programHelp = (): string =>
+  new CommandTreeBuilder(Messages.english().translate).programHelpText();
 
 /** The Options-area line one flags spelling opens, whitespace normalised — a wrapped help line
  *  or a widened column must not decide this reading. */
@@ -169,7 +174,7 @@ describe("A4 — the version row's cells have a reader", () => {
     // tells a reader's cells from a coincidental default.
     const line = optionLine(programHelp(), `${row.alias ?? ""}, ${row.flag}`);
     expect(line, "the Options area offers the declared version flag").toBe(
-      `${row.alias}, ${row.flag} ${row.help}`,
+      `${row.alias}, ${row.flag} ${translate(row.help)}`,
     );
   });
 

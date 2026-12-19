@@ -22,7 +22,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { WORDS } from "../surface/words/words.ts";
+import { Messages } from "../surface/words/messages.ts";
+
+/** The pinned `en` translator the black-box expectations are read through. */
+const translate = Messages.english().translate;
 
 /** The engine package's `src` root and its entry. */
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -206,7 +209,7 @@ const smoke = (repo: string, argv: readonly string[]): SmokeReading => {
   const result = spawnSync(process.execPath, ["--experimental-strip-types", ENTRY, ...argv], {
     cwd: repo,
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_CODE_SESSION_ID: "smoke" },
+    env: { ...process.env, CLAUDE_CODE_SESSION_ID: "smoke", CDD_LOCALE: "en" },
   });
   return { stdout: result.stdout ?? "", stderr: result.stderr ?? "", code: result.status };
 };
@@ -285,7 +288,11 @@ describe("the carrier-only forecast prescribes the takeover only where it is mis
     try {
       // The tree's residue: a lock carrier whose record never landed.
       mkdirSync(path.join(repo, ".kairos/cdd/in-flight.json.lock"), { recursive: true });
-      const { inFlight, carrierOnlyStep } = WORDS.checked;
+      const inFlight = {
+        carrierOnly: translate("surface.checked.inFlight.carrierOnly"),
+        free: translate("surface.checked.inFlight.free"),
+      };
+      const carrierOnlyStep = translate("surface.checked.carrierOnlyStep");
       const unflagged = smoke(repo, [
         "review",
         "--type",

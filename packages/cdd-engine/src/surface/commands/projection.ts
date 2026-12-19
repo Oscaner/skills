@@ -30,7 +30,10 @@
 // Module-level exports are types and classes — zero behaviour-carrying bare functions.
 
 import { Command, InvalidArgumentError } from "commander";
+import type { Translate } from "../../docs/index.ts";
+import { MAX_TASKS_PER_WAVE } from "../../docs/judging/wave-width.ts";
 import type { Usage, UsageReason } from "../../run/advance/frame.ts";
+import { Messages } from "../words/messages.ts";
 import {
   ARGV_CHANNEL,
   type ChannelArgRow,
@@ -67,12 +70,16 @@ export class CommandTreeBuilder {
   /** The assembled program — the composition root's parse and help face. */
   readonly program: Command;
 
-  constructor() {
+  /** The translation port every human-facing help and usage sentence resolves through. */
+  readonly #translate: Translate;
+
+  constructor(translate: Translate = Messages.english().translate) {
+    this.#translate = translate;
     this.program = new Command("cdd");
     // The exit override is wired FIRST: every `.command()` copies the inherited settings,
     // so a rejection anywhere in the tree throws instead of exiting the process.
     this.program.exitOverride();
-    this.program.description("the CDD engine's command line");
+    this.program.description(this.#translate("cli.program.description"));
     // `commander`'s native `.version()`: it registers the flags on the program and writes the
     // answer itself, so the bytes and the exit code stay the library's. All three arguments
     // come from the two sources this fact owns — the value from the package manifest, the
@@ -82,11 +89,13 @@ export class CommandTreeBuilder {
     this.program.version(
       new VersionSource().current(),
       CommandTreeBuilder.#declaredFlags(versionRow),
-      versionRow.help,
+      this.#translate(versionRow.help),
     );
     this.program.addHelpText(
       "afterAll",
-      `program flags (accepted at any position): ${CommandTreeBuilder.#programFlagMembers()}`,
+      this.#translate("cli.help.programFlags", {
+        members: CommandTreeBuilder.#programFlagMembers(),
+      }),
     );
     this.#bindProgramScopes(this.program);
     this.#injectProgramExamples();
@@ -137,11 +146,14 @@ export class CommandTreeBuilder {
    *  injection and the nested leaves. */
   #projectCommand(spec: CliCommandSpec): void {
     const node = this.program.command(spec.name);
-    node.description(spec.description);
+    node.description(this.#commandText(spec.description));
     this.#bindOptions(node, spec.keys);
     this.#bindArguments(node, spec.positionals);
     this.#bindProgramScopes(node);
-    if (spec.example !== undefined) node.addHelpText("after", `Examples:\n  ${spec.example}`);
+    if (spec.example !== undefined) {
+      const heading = this.#translate("cli.help.examplesHeading");
+      node.addHelpText("after", `${heading}\n  ${this.#commandText(spec.example)}`);
+    }
     for (const leaf of spec.leaves ?? []) this.#projectLeaf(node, leaf);
   }
 
@@ -149,7 +161,7 @@ export class CommandTreeBuilder {
    *  set follows the errored node and never a sibling's. */
   #projectLeaf(parent: Command, leaf: CliLeafSpec): void {
     const node = parent.command(leaf.name);
-    node.description(leaf.description);
+    node.description(this.#commandText(leaf.description));
     this.#bindOptions(node, leaf.keys);
     this.#bindArguments(node, leaf.positionals);
     this.#bindProgramScopes(node);
@@ -171,10 +183,10 @@ export class CommandTreeBuilder {
   #registerOption(node: Command, declared: CliArgSpec, row: ChannelArgRow): void {
     const token = CommandTreeBuilder.#valueToken(row, declared.valueType);
     const flags = `${CommandTreeBuilder.#declaredFlags(row)}${token === "" ? "" : ` ${token}`}`;
-    const help = `${CommandTreeBuilder.#optionHelp(row, declared.valueType)}${
-      declared.required === true ? " (required)" : ""
+    const help = `${this.#optionHelp(row, declared.valueType)}${
+      declared.required === true ? this.#translate("cli.help.requiredMarker") : ""
     }`;
-    const parseArg = CommandTreeBuilder.#parseArgOf(row, declared.valueType);
+    const parseArg = this.#parseArgOf(row, declared.valueType);
     if (declared.required === true) {
       if (parseArg === undefined) node.requiredOption(flags, help);
       else node.requiredOption(flags, help, parseArg);
@@ -191,9 +203,9 @@ export class CommandTreeBuilder {
     for (const positional of positionals ?? []) {
       const raw = positional.key;
       const bracket = positional.required === true ? `<${raw}>` : `[${raw}]`;
-      const description = CommandTreeBuilder.#argumentDescription(raw);
+      const description = this.#argumentDescription(raw);
       if (raw === "type") {
-        node.argument(bracket, description, CommandTreeBuilder.#parseTypeKey);
+        node.argument(bracket, description, (value: string) => this.#parseTypeKey(value));
       } else if (description === "") {
         node.argument(bracket);
       } else {
@@ -243,17 +255,22 @@ export class CommandTreeBuilder {
     if (group === undefined) return;
     const missing = group.filter((flag) => opts[keyOfFlag(flag)] === undefined);
     if (missing.length > 0) {
-      throw new InvalidArgumentError(`${missing.join(" ")} required when --type ${type}`);
+      throw new InvalidArgumentError(
+        this.#translate("cli.error.requiredWhenType", { missing: missing.join(" "), type }),
+      );
     }
   }
 
   /** The program face's Examples section — the rows' example lines, single-sourced from the
    *  command declarations. */
   #injectProgramExamples(): void {
-    const examples = CLI_COMMANDS.filter((spec) => spec.example !== undefined).map(
-      (spec) => `  ${spec.example}`,
+    const examples = CLI_COMMANDS.flatMap((spec) =>
+      spec.example === undefined ? [] : [`  ${this.#commandText(spec.example)}`],
     );
-    if (examples.length > 0) this.program.addHelpText("after", `Examples:\n${examples.join("\n")}`);
+    if (examples.length > 0) {
+      const heading = this.#translate("cli.help.examplesHeading");
+      this.program.addHelpText("after", `${heading}\n${examples.join("\n")}`);
+    }
   }
 
   /** The value token of one option — the display suffix `commander` prints in the flags
@@ -268,15 +285,17 @@ export class CommandTreeBuilder {
     return "";
   }
 
-  /** One option's help line — the channel row's own text, or the branch override's domain
-   *  sentence (the same override family as its `<branch>` token). */
-  static #optionHelp(row: ChannelArgRow, override: CliValueOverride | undefined): string {
-    return override === "branch" ? "the base branch name" : row.help;
+  /** One option's help line — the channel row's own catalog entry, or the branch override's
+   *  domain sentence (the same override family as its `<branch>` token). */
+  #optionHelp(row: ChannelArgRow, override: CliValueOverride | undefined): string {
+    return override === "branch"
+      ? this.#translate("cli.help.baseBranch")
+      : this.#translate(row.help, { max: MAX_TASKS_PER_WAVE });
   }
 
   /** One option's value-domain parser — table-driven, and absent for a row with no shape
    *  (or for the branch override, which registers none). */
-  static #parseArgOf(
+  #parseArgOf(
     row: ChannelArgRow,
     override: CliValueOverride | undefined,
   ): ((value: string) => string) | undefined {
@@ -289,7 +308,9 @@ export class CommandTreeBuilder {
       try {
         return shape.parse(value, row);
       } catch (raw) {
-        if (raw instanceof InvalidArgumentValue) throw new InvalidArgumentError(raw.message);
+        if (raw instanceof InvalidArgumentValue) {
+          throw new InvalidArgumentError(this.#translate(raw.key, raw.params));
+        }
         throw raw;
       }
     };
@@ -298,11 +319,14 @@ export class CommandTreeBuilder {
   /** The schema `<type>` vocabulary check — primary spellings normalize to themselves, the
    *  legacy alias to its kebab key, and an unknown type rejects with the one vocabulary
    *  list. */
-  static #parseTypeKey(raw: string): string {
+  #parseTypeKey(raw: string): string {
     const key = SCHEMA_TYPE_KEYS[raw];
     if (key === undefined) {
       throw new InvalidArgumentError(
-        `unknown schema type: ${raw} (available: ${SCHEMA_PRIMARY_KEYS.join(", ")})`,
+        this.#translate("cli.error.unknownSchemaType", {
+          raw,
+          available: SCHEMA_PRIMARY_KEYS.join(", "),
+        }),
       );
     }
     return key;
@@ -310,8 +334,18 @@ export class CommandTreeBuilder {
 
   /** The `type` argument's description — the primary vocabulary, single-sourced from the
    *  alias table. */
-  static #argumentDescription(raw: string): string {
-    return raw === "type" ? `the schema type — ${SCHEMA_PRIMARY_KEYS.join(" | ")}` : "";
+  #argumentDescription(raw: string): string {
+    return raw === "type"
+      ? this.#translate("cli.help.schemaTypeArgument", {
+          types: SCHEMA_PRIMARY_KEYS.join(" | "),
+        })
+      : "";
+  }
+
+  /** One command or leaf declaration's catalog text — the declared key resolved with the one
+   *  interpolation parameter the command rows carry. */
+  #commandText(key: string): string {
+    return this.#translate(key, { max: MAX_TASKS_PER_WAVE });
   }
 }
 

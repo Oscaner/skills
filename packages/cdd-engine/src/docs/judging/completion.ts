@@ -27,8 +27,10 @@
 // implement round that wrote no draft, a verification wave that concluded on its declaration
 // and green evidence. They never gate the round; the ledger's `soft` row is where they land.
 //
-// Module-level exports are types, the declared sentences and the registry — zero
+// Module-level exports are types, the declared keys and the registry — zero
 // behaviour-carrying bare functions.
+
+import type { Translate } from "../index.ts";
 
 /** One finding's disposition status — the two declared values, spelled as the frozen dispatch
  *  prompt spells the cell. */
@@ -124,25 +126,21 @@ export interface CompletionObservation {
 /** The implement round's absent-carrier observation — an implement round is judged by its
  *  COMMITS, so a round that committed its work but wrote no handoff draft still concludes;
  *  the missing carrier is booked, never gated. */
-export const IMPLEMENT_CARRIER_ABSENT =
-  "the implement round wrote no handoff carrier — the round is judged by its commits, not by its draft";
+export const IMPLEMENT_CARRIER_ABSENT = "judging.completion.implementCarrierAbsent";
 
 /** The verification-wave observation — the wave's every task declares an empty `Files`, so
  *  its empty diff IS the plan's declaration and its green evidence is the round's
  *  completion. Booked soft: the round concluded on the declaration rather than on a diff. */
-export const IMPLEMENT_VERIFICATION_WAVE =
-  "the implement round committed nothing — every task of this wave declares an empty `Files`, so the round concluded on its green evidence as a verification wave";
+export const IMPLEMENT_VERIFICATION_WAVE = "judging.completion.implementVerificationWave";
 
 /** A group with no baseline has no HEAD to measure against — the old module's refusal, kept
  *  byte for byte, so the sentence a blocked round prints never drifts from the one operators
  *  already read. */
-const NO_GROUP_BASELINE =
-  "the round's group carries no dispatch baseline — a completion judgment needs the HEAD the group started from";
+const NO_GROUP_BASELINE = "judging.completion.noGroupBaseline";
 
 /** The verification wave's own refusal: a wave that declares no file changes on every task
  *  still owes green evidence. */
-const VERIFICATION_NEEDS_EVIDENCE =
-  "the wave declares no file changes on every task, but this round's test evidence is not green — a verification wave still owes green evidence";
+const VERIFICATION_NEEDS_EVIDENCE = "judging.completion.verificationNeedsEvidence";
 
 /** One criterion's verdict: done with the round's observations (none is an empty list), or
  *  the violation a refusal prints. */
@@ -162,6 +160,12 @@ export interface CompletionCriterion {
  *  no member at all ("every member" is vacuously true over an empty set, so the empty set is
  *  refused first). */
 export class CommitsCriterion implements CompletionCriterion {
+  readonly #translate: Translate;
+
+  constructor(translate: Translate) {
+    this.#translate = translate;
+  }
+
   /** Whether this round is a verification wave: it declares at least one member and every
    *  member's `Files` declaration names no path. */
   static isVerificationWave(facts: CompletionFacts): boolean {
@@ -172,29 +176,31 @@ export class CommitsCriterion implements CompletionCriterion {
   judge(facts: CompletionFacts): CompletionVerdict {
     const base = facts.groupBase;
     if (base === null || facts.commits === null) {
-      return { kind: "violation", message: NO_GROUP_BASELINE };
+      return { kind: "violation", message: this.#translate(NO_GROUP_BASELINE) };
     }
-    if (facts.commits > 0) return CommitsCriterion.#complete(facts, []);
+    if (facts.commits > 0) return this.#complete(facts, []);
     if (!CommitsCriterion.isVerificationWave(facts)) {
       return {
         kind: "violation",
-        message: `the group committed nothing since its baseline ${base}`,
+        message: this.#translate("judging.completion.groupCommittedNothing", { base }),
       };
     }
     if (!facts.evidenceOk) {
       // The two refusals name DIFFERENT gaps: a wave that declares no file changes and owes
       // evidence is not the same defect as a wave that simply produced nothing.
-      return { kind: "violation", message: VERIFICATION_NEEDS_EVIDENCE };
+      return { kind: "violation", message: this.#translate(VERIFICATION_NEEDS_EVIDENCE) };
     }
-    return CommitsCriterion.#complete(facts, [IMPLEMENT_VERIFICATION_WAVE]);
+    return this.#complete(facts, [this.#translate(IMPLEMENT_VERIFICATION_WAVE)]);
   }
 
   /** A completed round's verdict plus its observations — the criterion's own sentences, then
    *  the absent-carrier booking when the round wrote no draft. Both live in this one place, so
    *  no branch can book an observation under a second spelling. */
-  static #complete(facts: CompletionFacts, observations: readonly string[]): CompletionVerdict {
+  #complete(facts: CompletionFacts, observations: readonly string[]): CompletionVerdict {
     const booked = observations.map((message) => ({ grade: "soft" as const, message }));
-    if (!facts.carrierWritten) booked.push({ grade: "soft", message: IMPLEMENT_CARRIER_ABSENT });
+    if (!facts.carrierWritten) {
+      booked.push({ grade: "soft", message: this.#translate(IMPLEMENT_CARRIER_ABSENT) });
+    }
     return { kind: "done", observations: booked };
   }
 }
@@ -202,19 +208,15 @@ export class CommitsCriterion implements CompletionCriterion {
 /** The fix round's two bookkeeping observations — a round with nothing to dispose of, and a
  *  table that paired at least one finding by its summary instead of its ordinal. Both are
  *  facts about the input, never a defect. */
-export const FIX_EMPTY_INPUT =
-  "the requesting review carrier carries no finding — the fix round owed no disposition";
+export const FIX_EMPTY_INPUT = "judging.completion.fixEmptyInput";
 
-export const FIX_LEGACY_INPUT =
-  "at least one disposition paired on the finding's summary — the direct form is the finding's ordinal in the requesting carrier";
+export const FIX_LEGACY_INPUT = "judging.completion.fixLegacyInput";
 
-export const FIX_ZERO_COMMITS =
-  "the fix round committed nothing — the dispositions are its own statement";
+export const FIX_ZERO_COMMITS = "judging.completion.fixZeroCommits";
 
 /** The absent-carrier refusal — a fix round is judged by its dispositions, so a round with no
  *  table has not concluded. */
-const NO_DISPOSITIONS =
-  "the fix round persisted no dispositions — the round is judged by what it did with each finding";
+const NO_DISPOSITIONS = "judging.completion.noDispositions";
 
 /** The first sentence of a summary — the message's pairing form (a long summary would make
  *  the one message unreadable, and the finding's ordinal already identifies the row). */
@@ -242,9 +244,17 @@ interface Pairing {
  * the dispatch prompt declares, and a rejection states its reason.
  */
 export class DispositionsCriterion implements CompletionCriterion {
+  readonly #translate: Translate;
+
+  constructor(translate: Translate) {
+    this.#translate = translate;
+  }
+
   judge(facts: CompletionFacts): CompletionVerdict {
     const dispositions = facts.dispositions ?? null;
-    if (dispositions === null) return { kind: "violation", message: NO_DISPOSITIONS };
+    if (dispositions === null) {
+      return { kind: "violation", message: this.#translate(NO_DISPOSITIONS) };
+    }
     const requested = facts.requested ?? [];
     const tableKeys = Object.keys(dispositions);
     const pairing = DispositionsCriterion.#pairingOf(requested, tableKeys);
@@ -256,12 +266,12 @@ export class DispositionsCriterion implements CompletionCriterion {
     if (pairs.includes(null) || pairing.shared.size > 0 || unknown.length > 0) {
       return {
         kind: "violation",
-        message: DispositionsCriterion.#coverageMessage(requested, pairs, unknown, pairing.shared),
+        message: this.#coverageMessage(requested, pairs, unknown, pairing.shared),
       };
     }
-    const shape = DispositionsCriterion.#shapeRefusal(dispositions);
+    const shape = this.#shapeRefusal(dispositions);
     if (shape !== null) return { kind: "violation", message: shape };
-    return { kind: "done", observations: DispositionsCriterion.#observations(facts, requested) };
+    return { kind: "done", observations: this.#observations(facts, requested) };
   }
 
   /**
@@ -352,16 +362,20 @@ export class DispositionsCriterion implements CompletionCriterion {
    *  naming its row: a `status` outside the declared vocabulary, and a rejection with no reason.
    *  Read off the parsed carrier, so the cell is `unknown` here: the type states the declared
    *  vocabulary, never what a child wrote to disk. */
-  static #shapeRefusal(dispositions: Readonly<Record<string, FixDisposition>>): string | null {
+  #shapeRefusal(dispositions: Readonly<Record<string, FixDisposition>>): string | null {
     for (const [key, row] of Object.entries(dispositions)) {
       const cell = row as { readonly status?: unknown; readonly reason?: unknown } | null;
       const status = cell?.status;
       if (status !== "fixed" && status !== "rejected") {
-        return `disposition "${key}" declares status ${JSON.stringify(status)} — use \`fixed\` or \`rejected\``;
+        const shown = JSON.stringify(status);
+        return this.#translate("judging.completion.dispositionStatus", {
+          key,
+          status: shown === undefined ? "undefined" : shown,
+        });
       }
       const reason = cell?.reason;
       if (status === "rejected" && (typeof reason !== "string" || reason.trim().length === 0)) {
-        return `disposition "${key}" is rejected without a reason — a rejection must state why`;
+        return this.#translate("judging.completion.dispositionRejectedWithoutReason", { key });
       }
     }
     return null;
@@ -370,7 +384,7 @@ export class DispositionsCriterion implements CompletionCriterion {
   /** ONE message naming every side of the difference: the missing findings with their ordinal
    *  and their summary's first sentence, the pairs of findings that resolved to one key, and the
    *  unknown keys marked as such. */
-  static #coverageMessage(
+  #coverageMessage(
     requested: readonly RequestedFinding[],
     pairs: readonly (string | null)[],
     unknown: readonly string[],
@@ -383,9 +397,13 @@ export class DispositionsCriterion implements CompletionCriterion {
     if (missing.length > 0) {
       const named = missing.map(({ finding, ordinal }) => {
         const summary = firstSentence(finding.summary ?? "");
-        return summary.length === 0 ? ordinal : `${ordinal}: ${summary}`;
+        return summary.length === 0
+          ? ordinal
+          : this.#translate("judging.completion.coverageNamedSummary", { ordinal, summary });
       });
-      parts.push(`missing: ${named.join(" · ")}`);
+      parts.push(
+        this.#translate("judging.completion.coverageMissing", { named: named.join(" · ") }),
+      );
     }
     if (shared.size > 0) {
       // The claimants are named by ordinal: the row's key alone would leave a child guessing
@@ -394,28 +412,43 @@ export class DispositionsCriterion implements CompletionCriterion {
         const owners = pairs.flatMap((pair, index) =>
           pair === key ? [DispositionsCriterion.#ordinalOf(index)] : [],
         );
-        return `${owners.join(" · ")} both name "${key}"`;
+        return this.#translate("judging.completion.coverageConflictEntry", {
+          owners: owners.join(" · "),
+          key,
+        });
       });
-      parts.push(`conflict: ${conflicts.join(" · ")}`);
+      parts.push(
+        this.#translate("judging.completion.coverageConflict", {
+          conflicts: conflicts.join(" · "),
+        }),
+      );
     }
-    if (unknown.length > 0)
-      parts.push(`unknown: ${unknown.map((key) => `${key} unknown`).join(" · ")}`);
-    return `the dispositions do not cover the review's findings — ${parts.join("; ")}`;
+    if (unknown.length > 0) {
+      const unnamed = unknown.map((key) =>
+        this.#translate("judging.completion.coverageUnknownEntry", { key }),
+      );
+      parts.push(
+        this.#translate("judging.completion.coverageUnknown", { unknown: unnamed.join(" · ") }),
+      );
+    }
+    return this.#translate("judging.completion.coveragePrefix", { parts: parts.join("; ") });
   }
 
   /** The completed round's bookkeeping observations — the three declared soft facts. They
    *  never gate the round. */
-  static #observations(
+  #observations(
     facts: CompletionFacts,
     requested: readonly RequestedFinding[],
   ): readonly CompletionObservation[] {
     const observations: CompletionObservation[] = [];
-    if (requested.length === 0) observations.push({ grade: "soft", message: FIX_EMPTY_INPUT });
+    if (requested.length === 0) {
+      observations.push({ grade: "soft", message: this.#translate(FIX_EMPTY_INPUT) });
+    }
     if (facts.matchedBySummary === true) {
-      observations.push({ grade: "soft", message: FIX_LEGACY_INPUT });
+      observations.push({ grade: "soft", message: this.#translate(FIX_LEGACY_INPUT) });
     }
     if (facts.commits !== null && facts.commits === 0) {
-      observations.push({ grade: "soft", message: FIX_ZERO_COMMITS });
+      observations.push({ grade: "soft", message: this.#translate(FIX_ZERO_COMMITS) });
     }
     return observations;
   }
@@ -426,23 +459,32 @@ export class DispositionsCriterion implements CompletionCriterion {
  *  carrier with no declared conclusion slot) and they are ONE fact to the operator: nothing
  *  was closed out, so nothing can be rolled up. The sentence that named the persisted carrier
  *  retired with the old read: the criterion no longer asks the disk, it asks the cell. */
-export const REVIEW_NO_CONCLUSION = "the round handed over no conclusion in the shape it declared";
+export const REVIEW_NO_CONCLUSION = "judging.completion.reviewNoConclusion";
 
 /** The review criterion — a round is done when its carrier handed over a conclusion in the
  *  shape it declared, and that conclusion carries a `findings` array. An empty array is a
  *  valid approval. */
 export class FindingsCriterion implements CompletionCriterion {
+  readonly #translate: Translate;
+
+  constructor(translate: Translate) {
+    this.#translate = translate;
+  }
+
   judge(facts: CompletionFacts): CompletionVerdict {
     if (facts.concluded && facts.findings !== null) return { kind: "done", observations: [] };
-    return { kind: "violation", message: REVIEW_NO_CONCLUSION };
+    return { kind: "violation", message: this.#translate(REVIEW_NO_CONCLUSION) };
   }
 }
 
-/** The verb-keyed registry — one criterion per ported verb. An unported verb has no row. */
-export const COMPLETION_CRITERIA: Readonly<Partial<Record<CompletionVerb, CompletionCriterion>>> = {
-  implement: new CommitsCriterion(),
-  review: new FindingsCriterion(),
-  fix: new DispositionsCriterion(),
+/** The verb-keyed registry — one criterion class per ported verb. An unported verb has no
+ *  row. The translator is injected at construction through `CompletionCriteria.of`. */
+export const COMPLETION_CRITERIA: Readonly<
+  Partial<Record<CompletionVerb, new (translate: Translate) => CompletionCriterion>>
+> = {
+  implement: CommitsCriterion,
+  review: FindingsCriterion,
+  fix: DispositionsCriterion,
 };
 
 /**
@@ -452,16 +494,20 @@ export const COMPLETION_CRITERIA: Readonly<Partial<Record<CompletionVerb, Comple
 // biome-ignore lint/complexity/noStaticOnlyClass: the registry's one lookup face — the zero-bare-function discipline admits no standalone lookup.
 export class CompletionCriteria {
   /** The criterion one verb is judged by — an unported verb throws at lookup. */
-  static of(verb: CompletionVerb): CompletionCriterion {
-    const criterion = COMPLETION_CRITERIA[verb];
-    if (criterion === undefined) {
+  static of(verb: CompletionVerb, translate: Translate): CompletionCriterion {
+    const Criterion = COMPLETION_CRITERIA[verb];
+    if (Criterion === undefined) {
       throw new Error(`no completion criterion is registered for the "${verb}" verb`);
     }
-    return criterion;
+    return new Criterion(translate);
   }
 
   /** One round's completion verdict, through the verb's own criterion. */
-  static judge(verb: CompletionVerb, facts: CompletionFacts): CompletionVerdict {
-    return CompletionCriteria.of(verb).judge(facts);
+  static judge(
+    verb: CompletionVerb,
+    facts: CompletionFacts,
+    translate: Translate,
+  ): CompletionVerdict {
+    return CompletionCriteria.of(verb, translate).judge(facts);
   }
 }

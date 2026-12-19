@@ -25,6 +25,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { main } from "../bin.ts";
 import { CommandTreeBuilder } from "../surface/commands/projection.ts";
 import { Cli } from "../surface/index.ts";
+import { Messages } from "../surface/words/messages.ts";
 
 /** This package's manifest — the version's ONE source, read at test time so no arm types it. */
 const MANIFEST = JSON.parse(
@@ -39,7 +40,8 @@ afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
 /** The program's help block, read off the declaration's ONE owner — the same assembly a
  *  parse-face help request prints, so an arm that compares the short circuit to it is
  *  comparing two executions of one assembly rather than two help texts. */
-const programHelp = (): string => new CommandTreeBuilder().programHelpText();
+const programHelp = (): string =>
+  new CommandTreeBuilder(Messages.english().translate).programHelpText();
 
 /** One invocation's two streams, as a caller observes them. */
 class Answer {
@@ -58,9 +60,10 @@ class Answer {
    *  The update hint's gate is closed and its transport is a substitute on EVERY boot arm:
    *  a version arm must read the same bytes on a developer's terminal as it does in CI, and
    *  a real transport would answer a registry rather than the bytes this class asserts. */
-  async run(argv: readonly string[]): Promise<number> {
+  async run(argv: readonly string[], locale = "en"): Promise<number> {
     return main(argv, {
       io: this.streams,
+      hostEnv: { CDD_LOCALE: locale },
       stderrIsTTY: false,
       registry: async () => ({ kind: "unanswered", reason: "connection" }),
     });
@@ -69,7 +72,7 @@ class Answer {
   /** Run one argv on the parse face directly — the execution path a caller reaching past
    *  the entry takes, with no short circuit in front of it. */
   async runOnParseFace(argv: readonly string[]): Promise<number> {
-    return new Cli({ io: this.streams }).run(argv);
+    return new Cli({ io: this.streams, translate: Messages.english().translate }).run(argv);
   }
 
   get stdout(): string {
@@ -226,6 +229,35 @@ describe("D7 — the two execution paths", () => {
     expect(await parse.runOnParseFace(["--help", "--version"])).toBe(0);
     expect(parse.stdout).toBe(VERSION_BYTES);
     expect(parse.stderr).toBe("");
+  });
+});
+
+describe("the zh-CN boot short circuit", () => {
+  const zh = Messages.of("zh-CN").translate;
+
+  it("renders the --help and no-args program help from the zh-CN cli catalog", async () => {
+    const description = zh("cli.program.description");
+    const heading = zh("cli.help.examplesHeading");
+    const englishDescription = Messages.english().translate("cli.program.description");
+    expect(description).not.toBe(englishDescription);
+
+    for (const argv of [["--help"], ["-h"], ["help"]] as const) {
+      const answer = new Answer();
+      expect(await answer.run(argv, "zh-CN")).toBe(0);
+      expect(answer.stdout).toContain(description);
+      expect(answer.stdout).toContain(heading);
+      expect(answer.stdout).toContain(zh("cli.command.check.description"));
+      expect(answer.stdout).not.toContain(englishDescription);
+      expect(answer.stderr).toBe("");
+    }
+
+    const nothing = new Answer();
+    expect(await nothing.run([], "zh-CN")).toBe(2);
+    expect(nothing.stdout).toBe("");
+    expect(nothing.stderr).toContain(description);
+    expect(nothing.stderr).toContain(heading);
+    expect(nothing.stderr).toContain(zh("cli.command.check.description"));
+    expect(nothing.stderr).not.toContain(englishDescription);
   });
 });
 

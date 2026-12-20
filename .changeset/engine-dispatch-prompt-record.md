@@ -1,4 +1,5 @@
 ---
+"@oscaner-skills/kairos": minor
 "@oscaner-skills/cdd-engine": minor
 ---
 

@@ -172,6 +172,7 @@ export {
   type DispatchFrame,
   type DispatchLog,
   type DispatchOutcome,
+  type DispatchPromptRecord,
   ROUND_PHASES,
   type RoundPhase,
   type TerminationCause,

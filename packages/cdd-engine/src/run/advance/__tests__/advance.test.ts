@@ -70,6 +70,7 @@ import { Clock } from "../../../env/process/clock.ts";
 import { REF_KEYS } from "../../../env/process/host.ts";
 import { Lock } from "../../../env/process/lock.ts";
 import { GitClient } from "../../../env/vcs/git.ts";
+import { RoundLogLayout } from "../../../env/workspace/round-log.ts";
 import { WorkspaceRoot } from "../../../env/workspace/workspace.ts";
 import { BriefRenderer } from "../../../surface/render/brief.ts";
 import { RouteRenderer } from "../../../surface/render/route.ts";
@@ -78,7 +79,7 @@ import { Messages } from "../../../surface/words/messages.ts";
 import { Words } from "../../../surface/words/words.ts";
 import { Child } from "../../dispatch/child.ts";
 import type { EvidenceRead, RoundFinding } from "../../dispatch/handoff.ts";
-import { InFlight } from "../../dispatch/inflight.ts";
+import { InFlight, type InFlightRecord, type LivenessRead } from "../../dispatch/inflight.ts";
 import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
@@ -133,6 +134,9 @@ const HEAD_SHA = "9f1c0de5ba5eba11d15c0ffee0123456789abcd";
 /** A fixed instant and day. */
 const FIXED_NOW = 1_700_000_000_000;
 const SLUG = "p9";
+
+/** The stub frame's last positional — the prompt bytes a dispatch writes verbatim. */
+const STUB_PROMPT = "/kairos:cdd-dev the stub prompt positional";
 const PLAN_REL = "docs/kairos/plans/p9.md" as RepoPath;
 const SPEC_REL = "docs/kairos/specs/2026-01-01-p9.md" as RepoPath;
 const CHARTER_REL = "docs/kairos/charters/2026-01-01-p9.md" as RepoPath;
@@ -328,6 +332,7 @@ class FakeRunner implements ChildRunner {
   };
   spawns = 0;
   kills = false;
+  onRun?: () => void;
 
   async run(): Promise<{
     code: number | null;
@@ -336,6 +341,7 @@ class FakeRunner implements ChildRunner {
     facts: { overBudget: boolean; stopped: boolean; signal: string | null };
   }> {
     this.spawns += 1;
+    this.onRun?.();
     if (this.kills) throw new Error("the harness killed the round");
     return { code: this.code, stdout: "", stderr: "", facts: { ...this.facts } };
   }
@@ -417,6 +423,8 @@ const fixture = (
      *  workspace) from this node ledger's (which records nothing for that word), so a case
      *  that scripts rounds here asserts WHICH seat the row was read from. */
     readonly charterRounds?: readonly RoundRecord[];
+    /** The liveness script the occupancy judges dead records by; production by default. */
+    readonly liveness?: LivenessRead;
   } = {},
 ): Fixture => {
   const repo = tempRepo();
@@ -518,6 +526,7 @@ const fixture = (
     clock,
     refusal,
     aborts: () => ledger.recordAbort(),
+    ...(opts.liveness === undefined ? {} : { liveness: opts.liveness }),
   });
   const writes: { count: number; fail: boolean; failOn?: string } = { count: 0, fail: false };
   const snapshotIdentityOf = (facts: FrameFacts): RoundIdentity =>
@@ -575,17 +584,32 @@ const fixture = (
       nextHop: NO_HOP,
       rows: null,
     }),
-    dispatchFrame: (facts) => ({
-      kind: "frame",
-      frame: {
-        command: "true",
-        args: [],
-        cwd: repo,
-        env: {},
-        phase: facts.phase,
-        log: { file: path.join(root.path, "round.log"), path: "round.log" as RepoPath },
-      },
-    }),
+    dispatchFrame: (facts) => {
+      const stem = ArtifactIdentity.nameOf(snapshotIdentityOf(facts), "log").slice(
+        0,
+        -RoundLogLayout.SUFFIX.length,
+      );
+      const log = workspace.roundLogOf(stem);
+      const coordinate = workspace.promptRecordOf(stem);
+      return {
+        kind: "frame",
+        frame: {
+          command: "true",
+          args: ["--stub-flag", STUB_PROMPT],
+          cwd: repo,
+          env: {},
+          phase: facts.phase,
+          log: { file: basis.resolve(log), path: log },
+          promptRecord: {
+            file: coordinate.file,
+            path: coordinate.path,
+            write: (text) => {
+              workspace.writePromptRecord(stem, text);
+            },
+          },
+        },
+      };
+    },
     brief: async () => ({
       name: "brief.md",
       content: `${briefBytes.content}\n${refsTable.value}\n`,
@@ -3315,10 +3339,11 @@ describe("the round's recorded ending", () => {
     if (stepped.kind !== "dispatch") return;
     // The record says HOW the round ended, beside the coordinate and the tail that ONE read
     // answered — three cells under one key, none of them derived at read time.
+    const logPath = fx.options.workspace.roundLogOf("tasks-1-implement-1");
     expect(booked(fx)?.end).toEqual({
       cause: "spawn-failure",
-      logPath: "round.log",
-      logTail: { kind: "tail", lines: ["tail of round.log"] },
+      logPath,
+      logTail: { kind: "tail", lines: [`tail of ${logPath}`] },
     });
     // The hard row and the board's `crashed:` cell are the SAME word: one fact, one name.
     expect(hardOf(stepped).map((row) => row.cause)).toEqual(["spawn-failure"]);
@@ -4146,6 +4171,148 @@ describe("the dry run", () => {
       kind: "usage",
       reason: { kind: "unknown-task", command: "implement", task: 9 },
     });
+  });
+});
+
+describe("the prompt record's landing", () => {
+  const promptsDirOf = (fx: Fixture): string => path.join(fx.options.workspace.path, "prompts");
+
+  const promptFileOf = (fx: Fixture): string =>
+    fx.options.workspace.promptRecordOf("tasks-1-implement-1").file;
+
+  const recordPathOf = (fx: Fixture): string =>
+    path.join(fx.options.workspace.root.path, InFlight.FILE);
+
+  const seedHeld = (fx: Fixture): void => {
+    mkdirSync(fx.options.workspace.root.path, { recursive: true });
+    writeFileSync(
+      recordPathOf(fx),
+      `${JSON.stringify(
+        {
+          pid: 1,
+          command: "cdd implement --tasks 1",
+          slug: SLUG,
+          startedAt: FIXED_NOW,
+          wave: "1",
+          phase: "implement",
+          cycle: 1,
+          attempt: 1,
+          plan: PLAN_REL,
+          dispatchBase: null,
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+  };
+
+  it("creates no prompts directory on a dry run, a gate refusal or a held tree", async () => {
+    const dry = fixture();
+    oneTaskPlan(dry);
+    expect((await dry.run.previewOf(waveRequest())).kind).toBe("pass");
+    expect(existsSync(promptsDirOf(dry))).toBe(false);
+    expect(dry.runner.spawns).toBe(0);
+
+    const refused = fixture();
+    oneTaskPlan(refused);
+    refused.assignments.clean = false;
+    expect((await refused.run.advance(waveRequest())).kind).toBe("blocked");
+    expect(existsSync(promptsDirOf(refused))).toBe(false);
+    expect(refused.runner.spawns).toBe(0);
+
+    const held = fixture();
+    oneTaskPlan(held);
+    seedHeld(held);
+    expect((await held.run.advance(waveRequest())).kind).toBe("held");
+    expect(existsSync(promptsDirOf(held))).toBe(false);
+    expect(held.runner.spawns).toBe(0);
+  });
+
+  it("writes the positional bytes before the runner spawns and keeps the file on abnormal endings", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    const promptPath = promptFileOf(fx);
+    let atSpawn: string | null = null;
+    fx.runner.onRun = () => {
+      atSpawn = existsSync(promptPath) ? readFileSync(promptPath, "utf8") : null;
+    };
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    expect(atSpawn).toBe(STUB_PROMPT);
+    expect(readFileSync(promptPath, "utf8")).toBe(STUB_PROMPT);
+    const bookedLog = fx.ledger.rounds("tasks-1").at(-1)?.end?.logPath ?? "";
+    expect(path.basename(promptPath, ".md")).toBe(path.basename(bookedLog, ".log"));
+
+    const spawnFailure = fixture();
+    oneTaskPlan(spawnFailure);
+    spawnFailure.runner.code = null;
+    expect((await spawnFailure.run.advance(waveRequest())).kind).toBe("dispatch");
+    expect(readFileSync(promptFileOf(spawnFailure), "utf8")).toBe(STUB_PROMPT);
+
+    const cut = fixture();
+    oneTaskPlan(cut);
+    cut.runner.code = 143;
+    cut.runner.facts.signal = "SIGKILL";
+    expect((await cut.run.advance(waveRequest())).kind).toBe("dispatch");
+    expect(readFileSync(promptFileOf(cut), "utf8")).toBe(STUB_PROMPT);
+  });
+
+  it("fails open when the prompt write cannot land and leaves no marker", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    mkdirSync(fx.options.workspace.path, { recursive: true });
+    writeFileSync(promptsDirOf(fx), "not a directory", "utf8");
+    const outcome = await fx.run.advance(waveRequest());
+    expect(outcome.kind).toBe("dispatch");
+    expect(fx.runner.spawns).toBe(1);
+    expect(fx.ledger.rounds("tasks-1").length).toBe(1);
+    expect(existsSync(promptFileOf(fx))).toBe(false);
+    expect(readFileSync(promptsDirOf(fx), "utf8")).toBe("not a directory");
+  });
+
+  it("writes only the current round's prompt on a historical workspace and never backfills", async () => {
+    const fx = fixture();
+    oneTaskPlan(fx);
+    fx.options.workspace.ensure();
+    writeFileSync(path.join(fx.options.workspace.path, "tasks-1-implement-0.json"), "{}\n", "utf8");
+    expect(existsSync(promptsDirOf(fx))).toBe(false);
+    expect((await fx.run.advance(waveRequest())).kind).toBe("dispatch");
+    expect(readdirSync(promptsDirOf(fx))).toEqual(["tasks-1-implement-1.md"]);
+    expect(existsSync(path.join(promptsDirOf(fx), "tasks-1-implement-0.md"))).toBe(false);
+    expect(existsSync(path.join(fx.options.workspace.path, "tasks-1-implement-0.json"))).toBe(true);
+  });
+
+  it("lets a killed attempt's prompt stand and rotates a --cutover re-dispatch to <stem>.2.md", async () => {
+    const fx = fixture({
+      liveness: { live: async () => false },
+      takeable: true,
+      namesThisRound: true,
+    });
+    oneTaskPlan(fx);
+    fx.runner.kills = true;
+    await expect(fx.run.advance(waveRequest())).rejects.toThrow("the harness killed the round");
+    const promptPath = promptFileOf(fx);
+    expect(readFileSync(promptPath, "utf8")).toBe(STUB_PROMPT);
+    const record = JSON.parse(readFileSync(recordPathOf(fx), "utf8")) as InFlightRecord;
+    expect(record).toMatchObject({ slug: SLUG, phase: "implement", cycle: 1, attempt: 1 });
+    expect(fx.runner.spawns).toBe(1);
+
+    fx.runner.kills = false;
+    const second = await fx.run.advance(waveRequest({ cutover: true }));
+    expect(second.kind).toBe("dispatch");
+    expect(fx.runner.spawns).toBe(2);
+    const directory = promptsDirOf(fx);
+    expect(readdirSync(directory).sort()).toEqual([
+      "tasks-1-implement-1.2.md",
+      "tasks-1-implement-1.md",
+    ]);
+    expect(readFileSync(path.join(directory, "tasks-1-implement-1.md"), "utf8")).toBe(STUB_PROMPT);
+    expect(readFileSync(path.join(directory, "tasks-1-implement-1.2.md"), "utf8")).toBe(
+      STUB_PROMPT,
+    );
+    const bookedLog = fx.ledger.rounds("tasks-1").at(-1)?.end?.logPath ?? "";
+    expect(path.basename(promptPath, ".md")).toBe(path.basename(bookedLog, ".log"));
+    expect(fx.ledger.read()?.harnessAbortCount).toBe(1);
   });
 });
 

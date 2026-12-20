@@ -21,6 +21,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -517,6 +518,131 @@ describe("the dispatch frame's production read", () => {
         throw new Error(`the fixture's frame did not assemble: ${full.kind}`);
       expect(full.frame.args.join("\n")).toContain(`\`CYCLE\`: ${booked.cycle}`);
     }
+  }, 120_000);
+});
+
+describe("the prompt record's landing", () => {
+  /** The production frame for one fixture frame — the real assembly over the real workspace. */
+  const frameOf = (wired: Wired, frame: FrameFacts = wired.frame): DispatchFrame => {
+    const full = wired.reads.dispatchFrame(frame, BRIEF_REL);
+    if (full.kind !== "frame")
+      throw new Error(`the fixture's frame did not assemble: ${full.kind}`);
+    return full.frame;
+  };
+
+  const promptsDirOf = (wired: Wired): string => path.join(wired.workspace.path, "prompts");
+
+  it("derives the prompt coordinate from the round log stem and creates no prompts directory", () => {
+    const wired = wire(new PromptBandsRenderer());
+    const frame = frameOf(wired);
+    const logStem = path.basename(String(frame.log.path)).replace(/\.log$/, "");
+    const expected = wired.workspace.promptRecordOf(logStem);
+    expect(frame.promptRecord.file).toBe(expected.file);
+    expect(frame.promptRecord.path).toBe(expected.path);
+    expect(path.basename(String(frame.promptRecord.path))).toBe(`${logStem}.md`);
+    expect(existsSync(promptsDirOf(wired))).toBe(false);
+
+    const next = frameOf(wired, { ...wired.frame, attempt: 2 });
+    const nextStem = path.basename(String(next.log.path)).replace(/\.log$/, "");
+    expect(nextStem).not.toBe(logStem);
+    expect(next.promptRecord.file).toBe(wired.workspace.promptRecordOf(nextStem).file);
+    expect(next.promptRecord.path).toBe(wired.workspace.promptRecordOf(nextStem).path);
+    expect(existsSync(promptsDirOf(wired))).toBe(false);
+  }, 120_000);
+
+  it("writes the frame positional verbatim before spawn, independently of locale", async () => {
+    for (const [locale, translator] of [
+      ["en", translate],
+      ["zh-CN", zhTranslate],
+    ] as const) {
+      const wired = wire(
+        new PromptBandsRenderer(),
+        "claude",
+        undefined,
+        undefined,
+        undefined,
+        translator,
+      );
+      const frame = frameOf(wired);
+      const positional = frame.args.at(-1) ?? "";
+      expect(positional.length, locale).toBeGreaterThan(0);
+      expect(existsSync(promptsDirOf(wired)), locale).toBe(false);
+      let atSpawn: string | null = null;
+      wired.runner.onRun = () => {
+        atSpawn = existsSync(frame.promptRecord.file)
+          ? readFileSync(frame.promptRecord.file, "utf8")
+          : null;
+      };
+      const outcome = await wired.lifecycle.advance(wired.frame);
+      expect(outcome.kind, locale).toBe("dispatch");
+      expect(atSpawn, locale).toBe(positional);
+      expect(readFileSync(frame.promptRecord.file, "utf8"), locale).toBe(positional);
+    }
+  }, 120_000);
+
+  it("rotates a same-stem second dispatch to <stem>.2.md and keeps the first file's bytes", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    const frame = frameOf(wired);
+    const child = new Child({ runner: wired.runner, clock: wired.env.process.clock });
+    const first = frame.args.at(-1) ?? "";
+    await child.dispatch(frame);
+    const second = "/kairos:cdd-dev the second positional";
+    await child.dispatch({
+      ...frame,
+      args: [...frame.args.slice(0, -1), second],
+    });
+    const directory = promptsDirOf(wired);
+    const stem = path.basename(String(frame.promptRecord.path), ".md");
+    expect(readFileSync(path.join(directory, `${stem}.md`), "utf8")).toBe(first);
+    expect(readFileSync(path.join(directory, `${stem}.2.md`), "utf8")).toBe(second);
+  }, 120_000);
+
+  it("writes no prompt and creates no prompts directory on empty-prompt, no-host and gate refusal", async () => {
+    const empty = wire(NO_BAND_PROMPTS);
+    const emptyOutcome = await empty.lifecycle.advance(empty.frame);
+    expect(emptyOutcome.kind).toBe("write-failure");
+    expect(existsSync(promptsDirOf(empty))).toBe(false);
+    expect(empty.runner.spawns).toBe(0);
+
+    const hostless = wire(new PromptBandsRenderer(), "");
+    expect(hostless.reads.dispatchFrame(hostless.frame, BRIEF_REL)).toEqual({ kind: "no-host" });
+    expect(existsSync(promptsDirOf(hostless))).toBe(false);
+
+    const narrowed = wire(new PromptBandsRenderer(), "claude", undefined, undefined, [
+      "phase-spec",
+    ]);
+    const refused = await narrowed.lifecycle.advance(narrowed.frame);
+    expect(refused.kind).toBe("blocked");
+    expect(existsSync(promptsDirOf(narrowed))).toBe(false);
+    expect(narrowed.runner.spawns).toBe(0);
+  }, 120_000);
+
+  it("fails open when the prompt write cannot land, leaving the same missing-file semantics as an older round", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    wired.workspace.ensure();
+    writeFileSync(promptsDirOf(wired), "not a directory", "utf8");
+    const outcome = await wired.lifecycle.advance(wired.frame);
+    expect(outcome.kind).toBe("dispatch");
+    expect(wired.runner.spawns).toBe(1);
+    expect(wired.ledger.rounds("tasks-1").length).toBe(1);
+    const coordinate = wired.workspace.promptRecordOf("tasks-1-implement-1");
+    expect(existsSync(coordinate.file)).toBe(false);
+    expect(wired.workspace.readText(coordinate.path).kind).toBe("read-failure");
+    const historical = wired.workspace.promptRecordOf("tasks-1-implement-0");
+    expect(wired.workspace.readText(historical.path).kind).toBe("read-failure");
+    expect(readFileSync(promptsDirOf(wired), "utf8")).toBe("not a directory");
+  }, 120_000);
+
+  it("writes only this round's prompt on a historical workspace and never backfills older rounds", async () => {
+    const wired = wire(new PromptBandsRenderer());
+    wired.workspace.ensure();
+    writeFileSync(path.join(wired.workspace.path, "tasks-1-implement-0.json"), "{}\n", "utf8");
+    expect(existsSync(promptsDirOf(wired))).toBe(false);
+    const outcome = await wired.lifecycle.advance(wired.frame);
+    expect(outcome.kind).toBe("dispatch");
+    expect(readdirSync(promptsDirOf(wired))).toEqual(["tasks-1-implement-1.md"]);
+    expect(existsSync(path.join(wired.workspace.path, "tasks-1-implement-0.json"))).toBe(true);
+    expect(existsSync(path.join(promptsDirOf(wired), "tasks-1-implement-0.md"))).toBe(false);
   }, 120_000);
 });
 

@@ -46,7 +46,7 @@ import {
   type PromptForm,
   REFS,
 } from "../../env/process/host.ts";
-import type { DispatchFrame, DispatchLog, RoundPhase } from "./child.ts";
+import type { DispatchFrame, DispatchLog, DispatchPromptRecord, RoundPhase } from "./child.ts";
 
 /** One round-context record — the flat `string` record the pre-frame assembly composes
  *  (`run/dispatch/values.ts#DispatchValues`). */
@@ -118,6 +118,9 @@ export interface DispatchAssembly {
   /** The round log's two spellings of one file — the workspace's coordinate and its absolute
    *  open point. */
   readonly log: DispatchLog;
+  /** The round's prompt record — base coordinate and its write entry, from the workspace's
+   *  layout through the advance read. */
+  readonly promptRecord: DispatchPromptRecord;
 }
 
 /** What one assembly answers: the frame to hand the child, or the refusal of an empty render
@@ -251,6 +254,7 @@ export const assembleDispatchFrame = (inputs: DispatchAssembly): DispatchAssembl
       phase: inputs.frame.phase,
       cwd: inputs.cwd,
       log: inputs.log,
+      promptRecord: inputs.promptRecord,
     },
   };
 };

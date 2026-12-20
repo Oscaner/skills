@@ -32,7 +32,7 @@
 // against what the composition root will actually hand them, without the product file reaching
 // either foreign segment.
 
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,7 +62,12 @@ import {
 } from "../../../surface/render/templates.ts";
 import type { FrameFacts } from "../../advance/frame.ts";
 import type { TargetType } from "../../advance/target-faces.ts";
-import { Child, type DispatchFrame, type DispatchLog } from "../child.ts";
+import {
+  Child,
+  type DispatchFrame,
+  type DispatchLog,
+  type DispatchPromptRecord,
+} from "../child.ts";
 import {
   assembleDispatchFrame,
   childPromptOf,
@@ -81,6 +86,13 @@ const SLUG = "p39";
 const STUB_LOG: DispatchLog = {
   file: "/repo/.kairos/cdd/p39/logs/tasks-16,20-implement-1.log",
   path: ".kairos/cdd/p39/logs/tasks-16,20-implement-1.log" as RepoPath,
+};
+
+/** The round's prompt record coordinate passed through the assembly. */
+const STUB_PROMPT: DispatchPromptRecord = {
+  file: "/repo/.kairos/cdd/p39/prompts/tasks-16,20-implement-1.md",
+  path: ".kairos/cdd/p39/prompts/tasks-16,20-implement-1.md" as RepoPath,
+  write: () => {},
 };
 
 /** One frame's facts — the phase and the target type are the two cells this assembly reads,
@@ -152,6 +164,7 @@ const inputsOf = (over: Partial<DispatchAssembly> = {}): DispatchAssembly => ({
   host: "claude",
   cwd: "/repo",
   log: STUB_LOG,
+  promptRecord: STUB_PROMPT,
   ...over,
 });
 
@@ -612,7 +625,11 @@ describe("the host row's tool-deny data", () => {
     ]);
     expect(frame.args.slice(0, invokePrefixOf("pi").length)).toEqual(invokePrefixOf("pi"));
     expect(positionalOf(frame)).toBe(positional);
-    const valueToken = frame.args[5] ?? "";
+    // The deny value is the token after the flag, never a hard-coded index that moves whenever
+    // the invoke prefix grows a session-suppression token.
+    const flagIndex = frame.args.indexOf("--exclude-tools");
+    const valueToken = frame.args[flagIndex + 1] ?? "";
+    expect(flagIndex).toBeGreaterThan(0);
     expect(valueToken).toBe("bg_*");
     expect(valueToken.includes(" ")).toBe(false);
     // The declared pattern covers the whole observed background-run family (including
@@ -641,7 +658,7 @@ describe("the host row's tool-deny data", () => {
     }
   });
 
-  it("carries claude's background disable in the child env and appends nothing to argv", () => {
+  it("carries claude's background disable in the child env and appends no deny flag to argv", () => {
     const frame = frameFor(inputsOf({ host: "claude" }));
     const positional = positionalOf(frame);
     // The environment-variable branch: argv stays exactly the invoke prefix plus the prompt
@@ -655,13 +672,13 @@ describe("the host row's tool-deny data", () => {
     expect(row.disableFlag).toBeUndefined();
   });
 
-  it("appends nothing when the deny data is absent or the list is empty", () => {
+  it("appends no deny flag tokens when the deny data is absent or the list is empty", () => {
     const piRow = HOSTS.pi as HostRow;
     // The missing-fields row: the claude row declares no argv deny data at all.
     expect(invokeArgsOf(HOSTS.claude)).toEqual(invokePrefixOf("claude"));
-    // The missing-flag neighbor: a list without a flag spelling still appends zero tokens.
+    // The missing-flag neighbor: a list without a flag spelling still appends zero deny tokens.
     expect(invokeArgsOf({ ...piRow, disableFlag: undefined })).toEqual(invokePrefixOf("pi"));
-    // The empty-list neighbor: a flag with no names still appends zero tokens.
+    // The empty-list neighbor: a flag with no names still appends zero deny tokens.
     expect(invokeArgsOf({ ...piRow, disabledTools: [] })).toEqual(invokePrefixOf("pi"));
     // The join semantics: multiple names collapse into ONE comma-separated value token.
     expect(invokeArgsOf({ ...piRow, disabledTools: ["bg_*", "other"] })).toEqual([
@@ -756,6 +773,25 @@ describe("the input cells' provenance", () => {
     const frame = frameFor(inputsOf({ cwd: paths.root.absolute }));
     expect(frame.cwd).toBe(root.absolute);
     expect(frame.cwd).toBe(paths.root.absolute);
+  });
+
+  it("carries the prompt record's base coordinate from its inputs without touching the filesystem", () => {
+    const root = tempRepo();
+    const workspace = new WorkspaceRoot({
+      basis: root,
+      now: () => 0,
+      baseName: "base.json",
+    }).at(SLUG);
+    const coordinate = workspace.promptRecordOf("tasks-16,20-implement-1");
+    const frame = frameFor(
+      inputsOf({
+        cwd: root.absolute,
+        promptRecord: { ...coordinate, write: () => {} },
+      }),
+    );
+    expect(frame.promptRecord.file).toBe(coordinate.file);
+    expect(frame.promptRecord.path).toBe(coordinate.path);
+    expect(existsSync(path.join(workspace.path, "prompts"))).toBe(false);
   });
 
   it("takes the log's two spellings as one file, from the workspace's own coordinate", () => {

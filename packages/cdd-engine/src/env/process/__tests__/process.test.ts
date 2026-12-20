@@ -194,6 +194,11 @@ describe("the host contract", () => {
     });
   });
 
+  it("carries each harness's session-suppression flag on its invoke row", () => {
+    expect(HOSTS.claude.invoke).toContain("--no-session-persistence");
+    expect(HOSTS.pi.invoke).toContain("--no-session");
+  });
+
   it("carries each harness session store root and encodes the git top-level cwd", () => {
     expect(HOSTS.pi.sessionStore.root).toBe("~/.pi/agent/sessions");
     expect(HOSTS.claude.sessionStore.root).toBe("~/.claude/projects");

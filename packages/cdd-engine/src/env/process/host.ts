@@ -187,7 +187,7 @@ export const HOSTS = {
     promptForm: "ref-prefixed",
     cli: "claude",
     invoke:
-      "-p --output-format text --dangerously-skip-permissions --exclude-dynamic-system-prompt-sections",
+      "-p --output-format text --dangerously-skip-permissions --exclude-dynamic-system-prompt-sections --no-session-persistence",
     output: "text",
     ship: "full",
     detect: { env: "CLAUDE_CODE_SESSION_ID", aiAgentPrefix: "claude-code" },
@@ -207,7 +207,7 @@ export const HOSTS = {
   pi: {
     promptForm: "ref-prefixed",
     cli: "pi",
-    invoke: "-p --mode text",
+    invoke: "-p --mode text --no-session",
     output: "text",
     ship: "full",
     detect: { env: "AI_AGENT", value: "pi" },

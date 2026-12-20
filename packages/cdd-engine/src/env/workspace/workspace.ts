@@ -36,6 +36,7 @@ import path from "node:path";
 import type { RepoPath, RepoRoot } from "../paths/root.ts";
 import { Atomic, type FileOps } from "./atomic.ts";
 import { BaseArtifact, type BaseHome, type JsonRead } from "./base-artifact.ts";
+import { type PromptRecordCoordinate, PromptRecordLayout } from "./prompt-record.ts";
 import { RoundLogLayout } from "./round-log.ts";
 import { Seal } from "./seal.ts";
 
@@ -247,6 +248,39 @@ export class Workspace implements BaseHome {
   /** One round's log coordinate (created lazily with its directory). */
   roundLogOf(name: string): RepoPath {
     return new RoundLogLayout(this.path, this.root.basis).pathOf(name);
+  }
+
+  /** One round's base prompt-record coordinate — pure, creates no directory. */
+  promptRecordOf(stem: string): PromptRecordCoordinate {
+    const layout = new PromptRecordLayout(this.path, this.root.basis);
+    return { file: layout.absoluteOf(stem), path: layout.pathOf(stem) };
+  }
+
+  /** Write one round's prompt record. Exclusive creation never overwrites an existing
+   *  file: a same-stem collision rotates to `<stem>.<n>.md` (smallest n >= 2). The
+   *  `prompts/` directory is created only when this write actually runs; a failure is
+   *  declared, never thrown. */
+  writePromptRecord(stem: string, text: string): WriteOutcome {
+    const layout = new PromptRecordLayout(this.path, this.root.basis);
+    try {
+      mkdirSync(layout.directory(), { recursive: true });
+    } catch {
+      return { kind: "write-failure", target: layout.pathOf(stem) };
+    }
+    let ordinal = PromptRecordLayout.FIRST_ORDINAL;
+    for (;;) {
+      const target = layout.pathOf(stem, ordinal);
+      try {
+        writeFileSync(layout.absoluteOf(stem, ordinal), text, { encoding: "utf8", flag: "wx" });
+        return { kind: "written", target };
+      } catch (raw) {
+        if ((raw as NodeJS.ErrnoException).code === "EEXIST") {
+          ordinal = layout.nextOrdinal(ordinal);
+          continue;
+        }
+        return { kind: "write-failure", target };
+      }
+    }
   }
 
   /** The permission-bit face of one workspace child. Which names are carriers is the

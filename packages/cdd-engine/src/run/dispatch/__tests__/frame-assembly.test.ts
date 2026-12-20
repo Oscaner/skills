@@ -601,10 +601,18 @@ describe("the host row's tool-deny data", () => {
     const positional = positionalOf(frame);
     // The exact token order and separator: the flag plus one value token, after the invoke
     // prefix and before the prompt positional.
-    expect(frame.args).toEqual(["-p", "--mode", "text", "--exclude-tools", "bg_*", positional]);
+    expect(frame.args).toEqual([
+      "-p",
+      "--mode",
+      "text",
+      "--no-session",
+      "--exclude-tools",
+      "bg_*",
+      positional,
+    ]);
     expect(frame.args.slice(0, invokePrefixOf("pi").length)).toEqual(invokePrefixOf("pi"));
     expect(positionalOf(frame)).toBe(positional);
-    const valueToken = frame.args[4] ?? "";
+    const valueToken = frame.args[5] ?? "";
     expect(valueToken).toBe("bg_*");
     expect(valueToken.includes(" ")).toBe(false);
     // The declared pattern covers the whole observed background-run family (including

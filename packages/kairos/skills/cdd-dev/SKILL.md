@@ -141,7 +141,7 @@ flowchart TD
 ### Round logs
 
 - **Applies to**: `implement-wave` · `review-round` · `fix-round`
-- **Rule**: Every dispatch child's own output lands in `.kairos/cdd/<slug>/logs/<stem>.log`; the `CDD_BLOCKED` anchor on stderr belongs to the face that refuses a dispatch, and it names no round's log — a dispatched round's ending reaches the dispatcher through the capsule instead, whose `reason:` row carries the log coordinate the record's `end.logPath` holds, and that row together with the file it names is where a dispatched failure is read.
+- **Rule**: Every dispatch child's own output lands in `.kairos/cdd/<slug>/logs/<stem>.log`, and the prompt bytes it received land beside it in `.kairos/cdd/<slug>/prompts/<stem>.md` under the same stem (an existing record keeps its bytes and a new one lands at `<stem>.<n>.md`; only a real dispatch writes one, and a write failure is silent fail-open); the `CDD_BLOCKED` anchor on stderr belongs to the face that refuses a dispatch, and it names no round's log — a dispatched round's ending reaches the dispatcher through the capsule instead, whose `reason:` row carries the log coordinate the record's `end.logPath` holds, and that row together with the file it names is where a dispatched failure is read.
 - **Reason**: A log path printed only on failure would be a path the reader has to derive; naming it in the ending row is what makes the file reachable from the round that produced it.
 - **Authority**: words:log:
 

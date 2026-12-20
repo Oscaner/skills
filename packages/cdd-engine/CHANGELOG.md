@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.48.0
+
+### Minor Changes
+
+- [#728](https://github.com/Oscaner/skills/pull/728) [`6b5733a`](https://github.com/Oscaner/skills/commit/6b5733aaeeebf6e25833061f5485f9417d689b62) Thanks [@Oscaner](https://github.com/Oscaner)! - Record each dispatched round's prompt bytes under `.kairos/cdd/<slug>/prompts/<stem>.md` (same-stem collisions land at `<stem>.<n>.md`), and append each host's session-suppression flag to dispatch commands (`--no-session-persistence` on claude, `--no-session` on pi).
+
 ## 4.47.0
 
 ### Minor Changes

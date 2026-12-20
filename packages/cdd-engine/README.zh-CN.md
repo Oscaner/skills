@@ -68,6 +68,8 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 三个派发动词（`implement` / `review` / `fix`）一律把子进程的 stdout 与 stderr 落进该轮自己的 append 日志文件——`.kairos/cdd/<slug>/logs/<stem>.log`——且从不回显到引擎自身的输出面。文件名取该轮的 report stem，故重派带 `-a{attempt}` 后缀，绝不覆盖首次 attempt 的日志。`--dry-run` 不派发，故不落日志。一轮自身被拒或被杀时，stderr 上那条 `CDD_BLOCKED` 行点名该轮的日志路径：诊断一轮只需打开一个文件，而不必从外部读 `ps`。pre-flight 拒绝（dirty tree · in-flight · doc-contract）不点名日志——那一轮根本没派发。
 
+真正派发出去的一轮还会把交给子进程的 prompt 字节记到 `.kairos/cdd/<slug>/prompts/<stem>.md`，与它的 `logs/<stem>.log` 共用同一个 report stem。文件内容逐字节等于子进程收到的 prompt positional——没有标题、元信息或其他换行。同 stem 的记录已存在时，既有文件保留原字节，新记录落 `<stem>.<n>.md`（最小整数 n ≥ 2）。只有真正派发才写 prompt 记录：`--dry-run`、空 prompt、无宿主、门禁拒绝与 in-flight `held` 都不写、也不创建 `prompts/` 目录。写失败是 fail-open：派发照常继续，退出码、轮次记录与胶囊路由不变，不额外打印 stderr 行，而缺失的 prompt 文件也无法区分历史轮次与写失败。派发命令带宿主的会话抑制 flag——claude 用 `--no-session-persistence`、pi 用 `--no-session`——故派发出去的会话不在宿主 session store 留下 transcript。
+
 ### 复审收敛
 
 

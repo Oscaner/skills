@@ -24,7 +24,7 @@ flowchart TD
 
 ### `face-select`
 
-- **Do**: Choose the prune face from the user's request: `--face=docs` for documents and ledgers (closed-program batches · orphan documents · phase workspaces) or `--face=sessions` for harness dispatch transcripts. Both faces share the same five-node shape and the same authorization gate; they run and are confirmed separately. When the request names neither face, ask which one before scanning.
+- **Do**: Choose the prune face from the user's request: `--face=docs` for documents and ledgers (closed-program batches · orphan documents · phase workspaces) or `--face=sessions` for harness dispatch transcripts. The sessions face retires existing or externally created host sessions; a dispatch started by the current engine suppresses session persistence and leaves no transcript in the host session store. Both faces share the same five-node shape and the same authorization gate; they run and are confirmed separately. When the request names neither face, ask which one before scanning.
 - **Read**: the user's request
 - **Exit**: one face selected → `preview`
 - **Fail**: the request names no face and the user does not choose one, or names both with no order → BLOCKED (name the missing face)

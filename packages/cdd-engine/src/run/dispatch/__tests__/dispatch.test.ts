@@ -228,6 +228,7 @@ const fixture = (
   // taken (`reads.test.ts` drives `AdvanceReads#dispatchFrame`), so this fixture asks the
   // workspace for a coordinate and derives nothing else from it.
   const logPath = workspace.roundLogOf("tasks-1-implement-1");
+  const promptRecord = workspace.promptRecordOf("tasks-1-implement-1");
   const frame: DispatchFrame = {
     command: "cdd-implement",
     args: ["--tasks", "1"],
@@ -235,6 +236,13 @@ const fixture = (
     env: {},
     phase: "implement",
     log: { file: basis.resolve(logPath), path: logPath },
+    promptRecord: {
+      file: promptRecord.file,
+      path: promptRecord.path,
+      write: (text) => {
+        workspace.writePromptRecord("tasks-1-implement-1", text);
+      },
+    },
   };
   const record: InFlightRecord = {
     pid: process.pid,
@@ -1397,6 +1405,7 @@ describe("the value assembly — one composition, one basis", () => {
         host: HOST_IDS[0],
         cwd: fx.repo,
         log: fx.frame.log,
+        promptRecord: fx.frame.promptRecord,
       });
       if (assembled.kind !== "frame") throw new Error("the round rendered no prompt");
       return String(assembled.frame.args.at(-1));
@@ -1419,6 +1428,7 @@ describe("the value assembly — one composition, one basis", () => {
         host: HOST_IDS[0],
         cwd: fx.repo,
         log: fx.frame.log,
+        promptRecord: fx.frame.promptRecord,
       });
       if (assembled.kind !== "frame") throw new Error("the round rendered no prompt");
       const occupancy = await fx.inflight.occupy(

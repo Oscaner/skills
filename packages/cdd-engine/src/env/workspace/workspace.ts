@@ -8,8 +8,8 @@
 //     repo stays clean across dispatches without adding an ignore rule of its own. The
 //     ignore affects untracked files only — a user who git-tracks the workspace keeps
 //     seeing its changes.
-//   Workspace     — one dispatch workspace (`<base>/<slug>/`), with the two TEXT write
-//     faces the whole engine is allowed to use and the one text READ face:
+//   Workspace     — one dispatch workspace (`<base>/<slug>/`), with the three TEXT
+//     write faces the whole engine is allowed to use and the one text READ face:
 //       · writeText(name, text)      — WORKSPACE basis: the dispatched brief, which the
 //                                      engine writes and the child reads inside the same
 //                                      workspace. Returns its repo-relative path, because
@@ -22,20 +22,27 @@
 //                                      cannot read and leaves an untracked file behind; a
 //                                      skeleton spelled workspace-relative writes nothing
 //                                      while echoing a path nobody wrote.
+//       · writePromptRecord(stem, text) — WORKSPACE basis: one round's prompt record,
+//                                      exclusively created (`flag: "wx"`) so an existing
+//                                      file is never overwritten; a same-stem collision
+//                                      rotates to `<stem>.<n>.md` (smallest n >= 2).
 //       · readText(target)           — REPO basis, the one material read entry, so
 //                                      `docs/**` carries zero `node:fs`.
 //     A failed read or write is a DECLARED value, never a throw and never an empty
 //     string; the wording of the consumer's byte belongs to the render face.
 //
-// Every write rides `Atomic` (temp sibling + rename). The `FileOps` implementation
-// below is the engine's one syscall layout; `writeFileSync` appears in this file and
-// nowhere else in `src/**`.
+// Every write rides `Atomic` (temp sibling + rename) EXCEPT `writePromptRecord`: that
+// one write is an exclusive create (`flag: "wx"`) and must NOT temp-sibling/rename,
+// because a rename would silently overwrite an existing record instead of rotating to
+// the next ordinal. The `FileOps` implementation below is the engine's one syscall
+// layout; `writeFileSync` appears in this file and nowhere else in `src/**`.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { RepoPath, RepoRoot } from "../paths/root.ts";
 import { Atomic, type FileOps } from "./atomic.ts";
 import { BaseArtifact, type BaseHome, type JsonRead } from "./base-artifact.ts";
+import { type PromptRecordCoordinate, PromptRecordLayout } from "./prompt-record.ts";
 import { RoundLogLayout } from "./round-log.ts";
 import { Seal } from "./seal.ts";
 
@@ -247,6 +254,43 @@ export class Workspace implements BaseHome {
   /** One round's log coordinate (created lazily with its directory). */
   roundLogOf(name: string): RepoPath {
     return new RoundLogLayout(this.path, this.root.basis).pathOf(name);
+  }
+
+  /** One round's base prompt-record coordinate — pure, creates no directory. */
+  promptRecordOf(stem: string): PromptRecordCoordinate {
+    const layout = new PromptRecordLayout(this.path, this.root.basis);
+    return { file: layout.absoluteOf(stem), path: layout.pathOf(stem) };
+  }
+
+  /** Write one round's prompt record. Exclusive creation never overwrites an existing
+   *  file: a same-stem collision rotates to `<stem>.<n>.md` (smallest n >= 2). The
+   *  `prompts/` directory is created only when this write actually runs, and the
+   *  workspace family is ensured first so the keep-out marker is published like its
+   *  sibling write faces; a failure is declared, never thrown. */
+  writePromptRecord(stem: string, text: string): WriteOutcome {
+    const layout = new PromptRecordLayout(this.path, this.root.basis);
+    try {
+      this.ensure();
+      mkdirSync(layout.directory(), { recursive: true });
+    } catch {
+      return { kind: "write-failure", target: layout.pathOf(stem) };
+    }
+    let ordinal = PromptRecordLayout.FIRST_ORDINAL;
+    for (;;) {
+      const target = layout.pathOf(stem, ordinal);
+      const absolute = layout.absoluteOf(stem, ordinal);
+      try {
+        writeFileSync(absolute, text, { encoding: "utf8", flag: "wx" });
+        return { kind: "written", target };
+      } catch (raw) {
+        if ((raw as NodeJS.ErrnoException).code === "EEXIST") {
+          ordinal = layout.nextOrdinal(ordinal);
+          continue;
+        }
+        rmSync(absolute, { force: true });
+        return { kind: "write-failure", target };
+      }
+    }
   }
 
   /** The permission-bit face of one workspace child. Which names are carriers is the

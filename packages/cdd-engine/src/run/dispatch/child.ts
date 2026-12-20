@@ -83,6 +83,18 @@ export interface DispatchLog {
   readonly path: RepoPath;
 }
 
+/** The round's prompt record — its base coordinate (same two spellings as `DispatchLog`)
+ *  and the one write entry bound to this round's stem. The write is an observation, never
+ *  the round's content, so a failing write never blocks the spawn. */
+export interface DispatchPromptRecord {
+  /** The absolute base prompt file. */
+  readonly file: string;
+  /** The same file's repo-relative coordinate. */
+  readonly path: RepoPath;
+  /** Write the prompt bytes; a same-stem collision rotates inside the write entry. */
+  readonly write: (text: string) => void;
+}
+
 /** One dispatch's frame — everything the child needs, and nothing this segment judges. */
 export interface DispatchFrame {
   /** The command to spawn. */
@@ -97,6 +109,8 @@ export interface DispatchFrame {
   readonly phase: RoundPhase;
   /** The round's log file. */
   readonly log: DispatchLog;
+  /** The round's prompt record — base coordinate and its write entry. */
+  readonly promptRecord: DispatchPromptRecord;
 }
 
 /** One dispatch's outcome — the child's own exit code, the log's coordinate and the
@@ -137,6 +151,10 @@ export class Child {
    *  answers `code: null`), never a throw; the log channel is opened first and closed in
    *  the same turn, so a failed spawn leaves no open descriptor behind. */
   async dispatch(frame: DispatchFrame): Promise<DispatchOutcome> {
+    // The prompt record lands BEFORE the round log opens and BEFORE the runner is called:
+    // an abnormal ending still leaves the prompt the round was spawned with, and a failed
+    // write is swallowed so the observation never becomes a lost dispatch.
+    this.#writePromptRecord(frame);
     const log = Child.#openLog(frame.log);
     // The cadence is the observer's, created the instant the child exists — held in a cell
     // because the seam hands the handle over through a callback, never a return value.
@@ -161,6 +179,19 @@ export class Child {
     } finally {
       running.watch?.stop();
       log?.close();
+    }
+  }
+
+  /** Write this dispatch's prompt record from the last positional, fail-open: a write
+   *  entry that throws or answers a failure never reaches the caller and never blocks the
+   *  spawn. */
+  #writePromptRecord(frame: DispatchFrame): void {
+    const positional = frame.args.at(-1);
+    if (positional === undefined) return;
+    try {
+      frame.promptRecord.write(positional);
+    } catch {
+      // Fail-open: the prompt record is an observation, never the round's content.
     }
   }
 

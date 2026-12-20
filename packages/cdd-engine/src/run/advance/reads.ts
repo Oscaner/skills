@@ -621,7 +621,11 @@ export class AdvanceReads implements LifecycleReads {
     );
     const identity = this.#identityOf(frame);
     const stem = ArtifactIdentity.nameOf(identity, "log").slice(0, -RoundLogLayout.SUFFIX.length);
-    const log = this.#workspaceOf(frame).roundLogOf(stem);
+    const workspace = this.#workspaceOf(frame);
+    const log = workspace.roundLogOf(stem);
+    // The prompt record's coordinate is a pure query — no directory is created until the
+    // child's write entry actually runs.
+    const promptRecord = workspace.promptRecordOf(stem);
     return assembleDispatchFrame({
       frame,
       briefPath: briefPath as RepoPath,
@@ -630,6 +634,13 @@ export class AdvanceReads implements LifecycleReads {
       host,
       cwd: this.#o.paths.root.absolute,
       log: { file: this.#o.paths.root.resolve(log), path: log },
+      promptRecord: {
+        file: promptRecord.file,
+        path: promptRecord.path,
+        write: (text: string): void => {
+          workspace.writePromptRecord(stem, text);
+        },
+      },
     });
   }
 

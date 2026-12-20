@@ -8,9 +8,11 @@
 
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -92,6 +94,7 @@ describe("the prompt-record write", () => {
       target: ".kairos/cdd/slug-c/prompts/implement-1.md",
     });
     expect(readFileSync(path.join(workspace.path, "prompts", "implement-1.md"), "utf8")).toBe(text);
+    expect(existsSync(path.join(repo, ".kairos", ".gitignore"))).toBe(true);
   });
 
   it("keeps an existing record and rotates same-stem writes through .2.md and .3.md", () => {
@@ -127,5 +130,23 @@ describe("the prompt-record write", () => {
     });
     expect(existsSync(path.join(workspace.path, "prompts"))).toBe(false);
     expect(readFileSync(workspace.path, "utf8")).toBe("not a directory");
+  });
+
+  it("declares a write failure without throwing when the prompt file cannot be created", () => {
+    const repo = tempRepo("prompt-record-unwritable-");
+    const workspace = familyOf(repo).at("slug-f");
+    const directory = path.join(workspace.path, "prompts");
+    mkdirSync(directory, { recursive: true });
+    chmodSync(directory, 0o555);
+    try {
+      const outcome = workspace.writePromptRecord("implement-1", "prompt bytes");
+      expect(outcome).toEqual({
+        kind: "write-failure",
+        target: ".kairos/cdd/slug-f/prompts/implement-1.md",
+      });
+      expect(readdirSync(directory)).toEqual([]);
+    } finally {
+      chmodSync(directory, 0o755);
+    }
   });
 });

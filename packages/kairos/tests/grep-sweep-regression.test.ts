@@ -94,9 +94,9 @@ test("grep sweep: subagent-driven-development in non-vendor code → 0 hits", ()
 // The consumer-surface purity sweep: the shipped skill prose names what a consumer TYPES,
 // never the module that implements it (a consumer installs a package; it has no
 // `packages/cdd-engine/src/`). This test is the one home of the consumer-surface purity
-// invariant across every first-party plugin, so its scan set is every first-party plugin
-// skills root (`SKILL_ROOTS`) — a second plugin's shipped prose enters the sweep without
-// an edit here. Three internal-name shapes are pinned at zero — an engine
+// invariant, its scan set is the hand-written roots in `SKILL_ROOTS` — a new first-party
+// plugin's skills root must be added to `SKILL_ROOTS` here before its shipped prose enters
+// the sweep. Three internal-name shapes are pinned at zero — an engine
 // source path in any of the engine's four slices (`surface/render/route.ts`,
 // `run/advance/lifecycle.ts`, `env/process/lock.ts`, `docs/grammar/doc-body.ts`) plus the
 // `src/`-rooted form that names the composition root (`src/bin.ts`), a registry name
@@ -110,8 +110,9 @@ test("grep sweep: subagent-driven-development in non-vendor code → 0 hits", ()
 const SKILL_ROOTS = ["packages/kairos/skills/", "packages/lexis/skills/"] as const;
 
 // One live control per scanned root — proves the sweep reads each root rather than one of
-// them: `implement` is a consumer verb in the kairos prose (at least once per kairos skill),
-// and `prose` is the lexis rulebook's own subject word (at least once per lexis skill).
+// them. The controls are aggregate per-root floors, not per-file guarantees: `implement` is
+// a consumer verb in the kairos prose (58 hits in the kairos root, floor `EXPECTED` = 8, the kairos roster size),
+// and `prose` is the lexis rulebook's own subject word (3 hits in the lexis root, floor 2).
 const ROOT_CONTROLS: readonly (readonly [root: string, word: string, min: number])[] = [
   ["packages/kairos/skills/", "implement", EXPECTED],
   ["packages/lexis/skills/", "prose", 2],

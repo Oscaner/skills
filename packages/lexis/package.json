@@ -1,0 +1,52 @@
+{
+  "name": "@oscaner-skills/lexis",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Lexis writing skills: reader-oriented prose rules and a prose polishing workflow.",
+  "keywords": [
+    "pi-package",
+    "lexis",
+    "writing",
+    "prose"
+  ],
+  "author": {
+    "name": "Oscaner Miao",
+    "email": "oscaner1997@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Oscaner/skills",
+    "directory": "packages/lexis"
+  },
+  "homepage": "https://github.com/Oscaner/skills",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  },
+  "files": [
+    "skills/",
+    ".claude-plugin/",
+    "README.md",
+    "README.zh-CN.md",
+    "package.json"
+  ],
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "oscaner": {
+    "claude": {
+      "category": "lexis"
+    },
+    "contentRoot": ".",
+    "harnesses": [
+      "claude",
+      "pi"
+    ]
+  }
+}

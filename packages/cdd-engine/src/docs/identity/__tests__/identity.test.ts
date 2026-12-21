@@ -64,7 +64,6 @@ import {
   isLegalSlug,
   PLACEHOLDER_FORMS,
 } from "../registry.ts";
-import { SKILL_ANATOMY } from "../skill-anatomy.ts";
 import {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,
@@ -938,25 +937,6 @@ describe("the parse faces", () => {
     for (const type of DOC_TYPE_VALUES) {
       expect(docTypeParsers[type].registry.docType).toBe(type);
     }
-  });
-});
-
-describe("the anatomy contract", () => {
-  it("declares the section allowlist as readable data, in one place", () => {
-    const registry = SKILL_ANATOMY.sectionRegistry;
-    const declared = [...registry.public, ...registry.conditional].sort();
-    expect(declared).toEqual(Object.keys(registry.sections).sort());
-    for (const [key, row] of Object.entries(registry.sections)) {
-      expect(row.heading.startsWith("## ")).toBe(true);
-      expect(`${key}`.length).toBeGreaterThan(0);
-    }
-    expect(SKILL_ANATOMY.digraph.sectionHeading).toBe(
-      SKILL_ANATOMY.sectionRegistry.sections.flowDigraph.heading,
-    );
-    // One declaration in `src/**`: the guard's constant has no second home.
-    expect(new Scan().filesUsing("const SKILL_ANATOMY")).toEqual([
-      "docs/identity/skill-anatomy.ts",
-    ]);
   });
 });
 

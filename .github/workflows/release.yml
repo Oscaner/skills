@@ -104,6 +104,8 @@ jobs:
             tag_prefix: "kairos@"
           - name: cdd-engine
             tag_prefix: "cdd-engine@"
+          - name: lexis
+            tag_prefix: "lexis@"
     steps:
       - uses: actions/checkout@v7
         with:

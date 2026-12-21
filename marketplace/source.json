@@ -29,6 +29,22 @@
           "harness"
         ]
       }
+    },
+    {
+      "name": "lexis",
+      "contentRoot": "packages/lexis",
+      "version": "0.1.0",
+      "description": "Lexis writing skills: reader-oriented prose rules and a prose polishing workflow.",
+      "author": {
+        "name": "Oscaner Miao",
+        "email": "oscaner1997@gmail.com"
+      },
+      "homepage": "https://github.com/Oscaner/skills",
+      "repository": "https://github.com/Oscaner/skills",
+      "license": "MIT",
+      "claude": {
+        "category": "lexis"
+      }
     }
   ]
 }

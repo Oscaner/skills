@@ -48,6 +48,29 @@ jobs:
           command: pnpm -C packages/kairos test
           install-pi: "true"
 
+  lexis-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/validate
+        with:
+          command: pnpm -C packages/lexis test
+          install-pi: "true"
+
+  anatomy-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/validate
+        with:
+          command: pnpm -C packages/skill-anatomy test
+
   scripts-unit:
     runs-on: ubuntu-latest
     steps:

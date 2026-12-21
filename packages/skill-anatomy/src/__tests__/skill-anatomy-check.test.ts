@@ -100,6 +100,12 @@ describe("the shared skill-anatomy contract", () => {
     expect(Object.hasOwn(SKILL_ANATOMY, "labelProvider")).toBe(false);
   });
 
+  it("the growth boundary stands where it always did — two limits and no crossing", () => {
+    expect(SKILL_ANATOMY.growthBoundary.nodeLimit).toBe(15);
+    expect(SKILL_ANATOMY.growthBoundary.edgeLimit).toBe(17);
+    expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual([]);
+  });
+
   it("declares the contract constant once under this package's src tree", () => {
     const needle = ["const", "SKILL_ANATOMY"].join(" ");
     const holders = tsFiles(PACKAGE_SRC)

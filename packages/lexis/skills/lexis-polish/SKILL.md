@@ -43,6 +43,27 @@ flowchart TD
 - **Exit**: one finding list per rule group, each finding naming the missing relation, referent or expression → `repair?`.
 - **Fail**: no passage or manuscript text is in hand → ask the author for the text instead of inventing an example or a passage.
 
+Contrast examples to calibrate each finding, drawn from the same sources as the `lexis-style` rules rather than restating them:
+
+| Weak opener | Better |
+| --- | --- |
+| The cache is cold. The reason is simple: nothing warmed it. | The cache is cold. Nothing warmed it. |
+| Three options exist. First: merge. | Three options exist: merge, rebase and squash. |
+| 我在这行做了十年，也带团队。 | 带团队是这十年里才有的事。 |
+
+| Seam | Bridge |
+| --- | --- |
+| … 我知道这事瞒不了一周。→ 第二天我到了公司才发现晚了。 | … 我知道这事瞒不了一周。→ 没瞒住，第二天到了公司就有人问起。 |
+
+| Instead of | Write |
+| --- | --- |
+| The reason is simple: the cache is cold. | The reason is simple. The cache is cold. |
+| He rewrote the parser — slowly, carefully — and shipped it. | He rewrote the parser slowly and carefully, then shipped it. |
+| Three options: merge, rebase, squash. | Three options are merge, rebase and squash. |
+| 我算了下：还差三小时。 | 我算了下，还差三小时。 |
+| 他不是懒 —— 是不敢。 | 他不是懒。他是不敢。 |
+| 首先，我们要分析问题。其次，我们要提出方案。 | 先看清问题，再谈方案。 |
+
 ### `repair?`
 
 - **Do**: Gate on the mode chosen at `mode?`. In `rewrite` mode continue to `repair`; in `diagnose-only` mode skip `repair` and go straight to `deliver`.
@@ -52,7 +73,7 @@ flowchart TD
 
 ### `repair`
 
-- **Do**: Apply the fixes the diagnosis named while preserving every fact, the degree of certainty, citations and the author's voice. Edit a file in place only when the author named that file and asked for an edit; otherwise put the rewritten passage in the reply. Do not reorder the paragraph structure, and do not add a new claim to smooth a seam. Keep each change tied to the rule group that found it, for example replacing a label colon with a sentence, naming a missing referent in the first sentence of the new paragraph, or restoring one term for one thing.
+- **Do**: Apply the fixes the diagnosis named while preserving every fact, the degree of certainty, citations and the author's voice. Edit a file in place only when the author named that file and asked for an edit; otherwise put the rewritten passage in the reply. Do not reorder the paragraph structure, and do not add a new claim to smooth a seam. Keep each change tied to the rule group that found it, for example replacing a label colon with a sentence, naming a missing referent in the first sentence of the new paragraph, or restoring one term for one thing, calibrated against the contrast examples listed under `diagnose`.
 - **Read**: the diagnosis, the source passage or named file, and the chosen mode.
 - **Exit**: the rewritten passage, or the named file edited in place → `deliver`.
 - **Fail**: the source text is missing, or the author asked for an edit without naming a file → ask before editing and deliver no silent file change.

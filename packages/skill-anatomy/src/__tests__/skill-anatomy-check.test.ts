@@ -759,6 +759,21 @@ test("arm (d) shape: a value with no `words:` prefix outside the typed literals 
   }
 });
 
+test("arm (d) stays green for a profile with no `words:` class and no label provider — typed literals only", () => {
+  const typedOnly: SkillProfile = {
+    roster: {},
+    disciplineFamilies: FIXTURE_PROFILE.disciplineFamilies,
+    disciplineCarriers: {},
+    authorityMembers: { typed: FIXTURE_PROFILE.authorityMembers.typed },
+    authorBootstrap: { entries: [] },
+    edgeConditionWords: FIXTURE_PROFILE.edgeConditionWords,
+  };
+  const green = probeSkill({
+    disciplines: disciplineLines("Invocation discipline", { Authority: "procedure:self" }),
+  });
+  expect(SkillAnatomyCheck.authorityMemberProblem(green, typedOnly)).toEqual([]);
+});
+
 test("the `### ` kind judgment is narrowed per section — a preamble or section line is red, a node title is green", () => {
   const preamble = probeSkill({ preamble: ["### foo"] });
   expect(SkillAnatomyCheck.headingKindProblem(preamble, SKILL_ANATOMY)).toEqual([

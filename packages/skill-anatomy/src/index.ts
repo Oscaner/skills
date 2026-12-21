@@ -76,9 +76,10 @@ export interface AnatomyDisciplineCarriers {
   [family: string]: readonly string[];
 }
 
-/** The `Authority` members a discipline may name — the one class plus the typed literals. */
+/** The `Authority` members a discipline may name — the optional rendered-label class and the
+ *  typed literals. */
 export interface AnatomyAuthorityMembers {
-  words: { kind: string };
+  words?: { kind: string };
   typed: readonly string[];
 }
 

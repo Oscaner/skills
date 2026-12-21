@@ -34,7 +34,6 @@ export const LEXIS_PROFILE: SkillProfile = {
     "keep-facts-certainty": ["lexis-polish"],
   },
   authorityMembers: {
-    words: { kind: "rendered-label" },
     typed: ["procedure:self", "human-gate"],
   },
   authorBootstrap: { entries: [] },

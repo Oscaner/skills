@@ -109,7 +109,7 @@ export interface AnatomyFrontmatter {
  *  skeleton bootstrap literal each one's Do must carry. */
 export interface AnatomyAuthorBootstrap {
   entries: readonly { skill: string; node: string }[];
-  skeletonCommandPattern: string;
+  skeletonCommandPattern?: string;
 }
 
 /** One roster row — a shipped skill, named by its directory. */
@@ -144,13 +144,13 @@ export interface SkillAnatomyContract {
 
 /** The plugin-specific data a consumer supplies beside the shared anatomy contract. */
 export interface SkillProfile {
-  skills: { registry: Readonly<Record<string, SkillRosterRow>> };
+  roster: Readonly<Record<string, SkillRosterRow>>;
   disciplineFamilies: AnatomyDisciplineFamilies;
   disciplineCarriers: AnatomyDisciplineCarriers;
   authorityMembers: AnatomyAuthorityMembers;
   authorBootstrap: AnatomyAuthorBootstrap;
   edgeConditionWords: readonly string[];
-  labelProvider: SkillLabelProvider;
+  labelProvider?: SkillLabelProvider;
 }
 
 /** The section-heading registry — the strict `## `/`### ` allowlist (public +

@@ -1,6 +1,6 @@
 # Changesets
 
-We use [changesets](https://github.com/changesets/changesets) to manage releases for the first-party packages **`@oscaner-skills/kairos`** and **`@oscaner-skills/cdd-engine`** (independent semver per package). They are workspace packages under `packages/`; a package releases when a changeset names it.
+We use [changesets](https://github.com/changesets/changesets) to manage releases for the first-party packages **`@oscaner-skills/kairos`**, **`@oscaner-skills/cdd-engine`** and **`@oscaner-skills/lexis`** (independent semver per package). `@oscaner-skills/kairos` and `@oscaner-skills/cdd-engine` ship as one release batch; `@oscaner-skills/lexis` follows its own independent version line. They are workspace packages under `packages/`; a package releases when a changeset names it.
 
 **Integration branch:** `develop` — feature PRs merge here and accumulate `.changeset/*.md` files.
 
@@ -8,14 +8,15 @@ We use [changesets](https://github.com/changesets/changesets) to manage releases
 
 ## When to add a changeset
 
-Run `pnpm changeset` when you change behavior or wiring under `packages/kairos/` or `packages/cdd-engine/`. Version bumps are computed by the native `changeset version`, run by the changesets/action on the Version PR:
+Run `pnpm changeset` when you change behavior or wiring under `packages/kairos/`, `packages/cdd-engine/` or `packages/lexis/`. Version bumps are computed by the native `changeset version`, run by the changesets/action on the Version PR:
 
 - `@oscaner-skills/kairos` → plain semver bump (patch / minor / major per the changeset's declared type)
 - `@oscaner-skills/cdd-engine` → plain semver bump (patch / minor / major per the changeset's declared type)
+- `@oscaner-skills/lexis` → plain semver bump on its independent version line (patch / minor / major per the changeset's declared type)
 
 ## Version scheme
 
-Both packages follow plain semver, bumped independently of each other:
+All three packages follow plain semver, bumped independently of each other:
 
 - `0.1.0` → `0.1.1` for a `patch` changeset
 - `0.1.1` → `0.2.0` for a `minor` changeset

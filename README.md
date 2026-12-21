@@ -73,9 +73,19 @@ Requires Node ≥ 24 — the engine's floor, since it runs its TypeScript entry 
 | **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). The `cdd-*` skills plus the CDD engine |
 | **mattpocock-skills** | Upstream — [mattpocock/skills](https://github.com/mattpocock/skills). Precision tools: `grilling`, `tdd` |
 
-Both first-party packages ship as one release — see the [kairos installation section](packages/kairos/README.md#installation).
+kairos and cdd-engine ship as one release; lexis follows its own independent version line — see the [kairos installation section](packages/kairos/README.md#installation) and the [lexis README](packages/lexis/README.md).
 
 Upstream versions follow their own release schedules — `cdd init` installs whatever each publisher currently publishes.
+
+### Standalone first-party plugins
+
+`lexis` is a standalone first-party plugin and is **not** installed by `cdd init`. Install it separately:
+
+| Plugin | Install |
+|--------|---------|
+| **lexis** | Claude Code: `claude plugin marketplace add oscaner/skills`, then `claude plugin install lexis@oscaner-skills` · Pi: `pi install npm:@oscaner-skills/lexis` |
+
+See the [lexis README](packages/lexis/README.md) for its skills and installation contract.
 
 ### First run
 
@@ -96,6 +106,9 @@ Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the e
 │   ├── kairos/        # plugin: cdd-* skills
 │   │   ├── skills/    # SKILL.md per skill — the shipped consumer surface
 │   │   └── tests/     # anatomy, word-face and behaviour-tree probes
+│   ├── lexis/         # plugin: lexis-* writing skills
+│   │   ├── skills/    # SKILL.md per skill — the shipped consumer surface
+│   │   └── tests/     # anatomy, package-surface and install-smoke probes
 │   └── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
 │       └── src/       # four slices: docs · env · run · surface
 └── templates/         # the issue-body template behind this repo's issue forms
@@ -133,6 +146,7 @@ Two orchestrators import it directly rather than through a dispatch row — `cdd
 ## Documentation
 
 - [`packages/kairos/README.md`](packages/kairos/README.md) — skills, install, quick start, harness table
+- [`packages/lexis/README.md`](packages/lexis/README.md) — writing skills, install, installation contract
 - [`packages/cdd-engine/README.md`](packages/cdd-engine/README.md) — the `cdd` CLI reference
 - [`.changeset/README.md`](.changeset/README.md) — versioning and release flow
 - [`docs/diagrams/README.md`](docs/diagrams/README.md) — the diagrams and how to regenerate them
@@ -148,7 +162,7 @@ pnpm run emit       # regenerate the derived products from package.json#oscaner
 pnpm run validate   # the full gate
 ```
 
-`pnpm run validate` holds the whole assertion surface: emit freshness · the root, kairos and engine test suites · typecheck ×3 · a built-`dist` import and one live command · package version sync · zero module-level bare functions. Changing behaviour in either package also owes a changeset — the version tracks the methodology contract, so a consumer-visible byte change is still a minor, and `major` is machine-banned. Adding a first-party plugin means creating `packages/<name>/package.json` with an `oscaner` field, running `pnpm run emit`, and adding a changeset.
+`pnpm run validate` holds the whole assertion surface: emit freshness · the root, kairos, lexis, skill-anatomy and engine test suites · typecheck for every package · a built-`dist` import and one live command · package version sync · zero module-level bare functions. Changing behaviour in any first-party package also owes a changeset — the version tracks the methodology contract, so a consumer-visible byte change is still a minor, and `major` is machine-banned. Adding a first-party plugin means creating `packages/<name>/package.json` with an `oscaner` field, running `pnpm run emit`, and adding a changeset.
 
 Engine work calls the local source rather than the published release: `node packages/cdd-engine/src/bin.ts <subcommand>`. Focused commands, the generated-file inventory and the commit conventions are in [`AGENTS.md`](AGENTS.md).
 

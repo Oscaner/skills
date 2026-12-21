@@ -4,7 +4,7 @@ The marketplace is **package-as-source**: `packages/<name>/package.json#oscaner`
 
 ## Edit workflow
 
-First-party plugins (`kairos`):
+First-party plugins (`kairos`, `lexis`):
 
 1. Edit `packages/<name>/package.json` — the `oscaner` field (contentRoot, harnesses, keywords, claude) is the SOT. Adding a package dir with that field auto-joins the emit; no hand registration.
 2. Run emit:
@@ -39,5 +39,6 @@ Files include `"_generated": "… — do not edit"`. CI step 7 fails if emit out
 | Plugin | Canonical version source |
 |--------|-------------------------|
 | `kairos` | `packages/kairos/package.json` (SOT) |
+| `lexis` | `packages/lexis/package.json` (SOT) |
 
 Emit fails when `source.json` versions disagree with the truth sources.

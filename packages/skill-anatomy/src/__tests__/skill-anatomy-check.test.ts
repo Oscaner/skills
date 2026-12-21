@@ -36,6 +36,7 @@ const REPO_ROOT = path.resolve(TEST_DIR, "../../../..");
 const tsFiles = (dir: string): string[] => {
   const files: string[] = [];
   for (const name of readdirSync(dir).sort()) {
+    if (name === "node_modules") continue;
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) files.push(...tsFiles(full));
     else if (name.endsWith(".ts")) files.push(full);
@@ -45,6 +46,43 @@ const tsFiles = (dir: string): string[] => {
 
 const relTo = (root: string, file: string): string =>
   path.relative(root, file).split(path.sep).join("/");
+
+/** The twelve declaration names the shared package owns — the parse entry, the section
+ *  readers and the check itself. A declaration of any of them outside this package is a
+ *  second copy of the anatomy contract; the consumer roots below stay at zero. */
+const SHARED_ANATOMY_SYMBOLS = [
+  "SkillAnatomyCheck",
+  "analyzeSkill",
+  "parseDigraph",
+  "extractSections",
+  "digraphSection",
+  "nodeBlocks",
+  "structureBody",
+  "h2LinesOf",
+  "h2Headings",
+  "sectionText",
+  "readFrontmatter",
+  "leafStrings",
+] as const;
+
+/** The declaration shape of a shared anatomy symbol — the module-level declaration form, not a
+ *  member access (`Handoff.sectionText`) and not a prose mention in a comment. */
+const SHARED_ANATOMY_DECLARATION = new RegExp(
+  `^(?:export\\s+)?(?:const|function|class|let)\\s+(${SHARED_ANATOMY_SYMBOLS.join("|")})\\b`,
+  "gm",
+);
+
+/** The consumer roots the shared anatomy declarations were swept out of. */
+const SHARED_ANATOMY_SCAN_ROOTS = [
+  "packages/kairos/tests",
+  "packages/lexis/tests",
+  "packages/cdd-engine/src",
+  "packages/cdd-engine/tests",
+] as const;
+
+/** What the sweep leaves alone — the shared package itself is the symbols' one home, and the
+ *  internal program records under `docs/` are history, never live code. */
+const SHARED_ANATOMY_EXCLUDED_PREFIXES = ["packages/skill-anatomy/", "docs/"] as const;
 
 const FIXTURE_PROFILE: SkillProfile = {
   roster: {},
@@ -128,6 +166,28 @@ describe("the shared skill-anatomy contract", () => {
       .filter((file) => readFileSync(file, "utf8").includes("cdd-engine"))
       .map((file) => relTo(REPO_ROOT, file));
     expect(offenders).toEqual([]);
+  });
+
+  it("declares the twelve shared anatomy symbols only here — zero redeclarations in the consumer roots", () => {
+    const files = SHARED_ANATOMY_SCAN_ROOTS.flatMap((rel) =>
+      tsFiles(path.join(REPO_ROOT, rel)),
+    ).filter((file) => {
+      const rel = relTo(REPO_ROOT, file);
+      return !SHARED_ANATOMY_EXCLUDED_PREFIXES.some((prefix) => rel.startsWith(prefix));
+    });
+    expect(files.length, "the consumer roots hold no TypeScript file").toBeGreaterThan(0);
+    const hits: string[] = [];
+    for (const file of files) {
+      for (const match of readFileSync(file, "utf8").matchAll(SHARED_ANATOMY_DECLARATION)) {
+        hits.push(`${relTo(REPO_ROOT, file)}: ${match[1]}`);
+      }
+    }
+    expect(hits, "shared anatomy declarations redeclared in a consumer root").toEqual([]);
+    // Non-vacuity: the declaration pattern fires on every one of the twelve symbols in this
+    // package's own source — the one excluded home the sweep expects them to live in.
+    const own = readFileSync(path.join(PACKAGE_SRC, "index.ts"), "utf8");
+    const declared = [...own.matchAll(SHARED_ANATOMY_DECLARATION)].map((match) => match[1]);
+    expect([...new Set(declared)].sort()).toEqual([...SHARED_ANATOMY_SYMBOLS].sort());
   });
 });
 

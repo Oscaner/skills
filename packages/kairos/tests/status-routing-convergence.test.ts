@@ -15,7 +15,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILLS_ROOT = path.resolve(HERE, "..", "skills");
@@ -23,10 +23,10 @@ const SKILLS_ROOT = path.resolve(HERE, "..", "skills");
 // The convergence carriers — the C1 ①④ status-routing re-anchor set (the loop-chain skills whose
 // Review Convergence words the orchestrator surface). Scope is self-describing: this is the set
 // that carries the convergence discipline, not an arbitrary file list. The set is DERIVED from
-// the skill-anatomy roster's `family` field — the one home of "who is loop family" — so a skill
+// the kairos anatomy profile's `family` field — the one home of "who is loop family" — so a skill
 // leaving or joining the family needs no edit here; `review-loop-clean-tree.test.ts` pins the
 // same derivation on its own side, and its source-shape arm reads this binding too.
-const CARRIERS = Object.entries(SKILL_ANATOMY.skills.registry)
+const CARRIERS = Object.entries(KAIROS_PROFILE.roster)
   .filter(([, row]) => row.family === "loop")
   .map(([name]) => name);
 

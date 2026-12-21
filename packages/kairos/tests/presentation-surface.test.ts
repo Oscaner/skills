@@ -182,7 +182,7 @@ test("kairos README: philosophy walkthrough present (cdd as the distributed disc
   );
 });
 
-test("zh mirror set: exactly the root + two package mirrors, zero others", () => {
+test("zh mirror set: exactly the root + three package mirrors, zero others", () => {
   const found: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -196,17 +196,19 @@ test("zh mirror set: exactly the root + two package mirrors, zero others", () =>
   found.sort();
   expect(
     found,
-    `zh-CN mirror set drifted from the root + two-package three: ${found.join(", ")}`,
+    `zh-CN mirror set drifted from the root + three-package four: ${found.join(", ")}`,
   ).toEqual([
     "README.zh-CN.md",
     "packages/cdd-engine/README.zh-CN.md",
     "packages/kairos/README.zh-CN.md",
+    "packages/lexis/README.zh-CN.md",
   ]);
 });
 
 const MIRROR_PAIRS = [
   ["README.md", "README.zh-CN.md"],
   ["packages/kairos/README.md", "packages/kairos/README.zh-CN.md"],
+  ["packages/lexis/README.md", "packages/lexis/README.zh-CN.md"],
   ["packages/cdd-engine/README.md", "packages/cdd-engine/README.zh-CN.md"],
 ];
 
@@ -236,6 +238,7 @@ const ZH_HEADING_SEQUENCES: Record<string, string[]> = {
     "许可",
   ],
   "packages/cdd-engine/README.zh-CN.md": ["包定位", "安装", "CLI", "迁移", "开发说明", "许可"],
+  "packages/lexis/README.zh-CN.md": ["这是什么", "技能", "安装", "许可"],
 };
 
 for (const [en, zh] of MIRROR_PAIRS) {

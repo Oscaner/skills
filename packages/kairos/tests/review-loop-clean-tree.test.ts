@@ -6,7 +6,7 @@
 // enforced by the engine's entry gate (dirty → BLOCKED); the skills only state the obligation and
 // must not re-implement it.
 //
-// The carrier set is DERIVED from the skill-anatomy roster's `family` field — the one home of
+// The carrier set is DERIVED from the kairos anatomy profile's `family` field — the one home of
 // "who is loop family" — never a hand-written member list: a typed table here would have to be
 // edited on the next family change, and until that edit it would silently disagree with the
 // roster. The source-shape arm at the bottom pins the derivation itself, because a runtime value
@@ -16,14 +16,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
+import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILLS_ROOT = path.resolve(HERE, "..", "skills");
 
 // The loop-family carriers — derived from the roster's own `family` field, so adding or retiring a
 // loop-family skill needs no edit on this side.
-const CARRIERS = Object.entries(SKILL_ANATOMY.skills.registry)
+const CARRIERS = Object.entries(KAIROS_PROFILE.roster)
   .filter(([, row]) => row.family === "loop")
   .map(([name]) => name);
 
@@ -58,8 +58,8 @@ const carrierBindingOf = (file: string): string => {
 test("the loop-family carrier set is derived from the roster, never a typed member list", () => {
   for (const file of CARRIER_BINDINGS) {
     const binding = carrierBindingOf(file);
-    expect(binding, `${file}'s CARRIERS must read the skill-anatomy roster`).toMatch(
-      /SKILL_ANATOMY/,
+    expect(binding, `${file}'s CARRIERS must read the kairos anatomy profile`).toMatch(
+      /KAIROS_PROFILE/,
     );
     expect(
       binding,

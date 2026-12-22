@@ -1,9 +1,10 @@
 // packages/lexis/tests/package-surface.test.ts
 // The lexis package-surface probe: every shipped lexis SKILL.md carries its own
-// name and a non-empty description, relative references in the skill body resolve
-// to existing files, and packages/lexis/package.json declares the pi package
-// contract. No repository-path or engine-symbol scan lives here — the consumer
-// surface purity sweep owns that invariant.
+// name and a non-empty description, its body is pure English (zero CJK characters)
+// and links its two language files under locales/, relative references in the skill
+// body resolve to existing files, and packages/lexis/package.json declares the pi
+// package contract. No repository-path or engine-symbol scan lives here — the
+// consumer surface purity sweep owns that invariant.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -40,6 +41,13 @@ const frontmatterField = (src: string, field: string): string | null => {
   }
   return null;
 };
+
+// CJK unified ideographs plus CJK and fullwidth punctuation — the lexis skill body
+// is pure English and carries language-specific text only in its locales/ files.
+const CJK_PATTERN = /[\u3000-\u9fff\uff00-\uffef]/;
+
+// The language files every lexis skill body links, relative to its own directory.
+const LOCALE_FILES = ["locales/english.md", "locales/chinese.md"] as const;
 
 const relativeLinks = (body: string): string[] => {
   const links: string[] = [];
@@ -78,6 +86,30 @@ test("every lexis skill declares a non-empty description", () => {
       (description ?? "").trim().length,
       `${dir} description must be non-empty`,
     ).toBeGreaterThan(0);
+  }
+});
+
+test("every lexis skill's SKILL.md body carries zero CJK characters", () => {
+  for (const dir of skillDirs()) {
+    const src = readFileSync(path.join(SKILLS_DIR, dir, "SKILL.md"), "utf8");
+    const hit = src.match(CJK_PATTERN);
+    expect(
+      hit,
+      `${dir}/SKILL.md must be pure English; found CJK character: ${hit?.[0] ?? ""}`,
+    ).toBeNull();
+  }
+});
+
+test("every lexis skill's SKILL.md links its locales/ language files and they exist", () => {
+  for (const dir of skillDirs()) {
+    const skillDir = path.join(SKILLS_DIR, dir);
+    const src = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+    const links = relativeLinks(src).map((target) => path.resolve(skillDir, target));
+    for (const localeFile of LOCALE_FILES) {
+      const resolved = path.resolve(skillDir, localeFile);
+      expect(links.includes(resolved), `${dir}/SKILL.md must link ${localeFile}`).toBe(true);
+      expect(existsSync(resolved), `${dir}/${localeFile} must exist`).toBe(true);
+    }
   }
 });
 

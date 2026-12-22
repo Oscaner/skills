@@ -38,31 +38,10 @@ flowchart TD
 
 ### `diagnose`
 
-- **Do**: Check the passage against the `lexis-style` rule groups one group at a time, in the order `paragraphs`, `connectives`, `reference`, `punctuation`, and name the problem without restating the rule text. For a paragraph seam, put the last sentence of one paragraph beside the first sentence of the next, name what they fail to share, and name the missing relation before any rewrite; do not add a connective to supply a missing referent. For reference, locate each pronoun, time or scope expression, and ellipsis that can be read two ways, for example 会议前两天他出差了 → 离会议还有两天时他出差了, 会议改到周五前 → 会议改到周五上午, and 请他在它还很小的时候看看 → 请他在项目还很小的时候看一眼项目. For terms, flag a fresh figure where the piece already has a concrete word. For punctuation, apply the `punctuation` rule group's scan and cite that rule group for each hit.
-- **Read**: the passage's paragraph boundaries, first and last sentences, register changes, connectives, pronouns and time or scope phrases, ellipses, repeated terms and fresh synonyms, and punctuation marks.
+- **Do**: Check the passage against the `lexis-style` rule groups one group at a time, in the order `paragraphs`, `connectives`, `reference`, `punctuation`, and name the problem without restating the rule text. For the passage's language, read the contrast examples and language-specific diagnosis guidance in [locales/english.md](./locales/english.md) for English or [locales/chinese.md](./locales/chinese.md) for Chinese, and calibrate each finding against them. For a paragraph seam, put the last sentence of one paragraph beside the first sentence of the next, name what they fail to share, and name the missing relation before any rewrite; do not add a connective to supply a missing referent. For reference, locate each pronoun, time or scope expression, and ellipsis that can be read two ways, and pair it with the clearer form the language file gives. For terms, flag a fresh figure where the piece already has a concrete word. For punctuation, apply the `punctuation` rule group's scan and cite that rule group for each hit.
+- **Read**: the passage's paragraph boundaries, first and last sentences, register changes, connectives, pronouns and time or scope phrases, ellipses, repeated terms and fresh synonyms, and punctuation marks; the passage's language file under `locales/`.
 - **Exit**: one finding list per rule group, each finding naming the missing relation, referent or expression → `repair?`.
 - **Fail**: no passage or manuscript text is in hand → ask the author for the text instead of inventing an example or a passage.
-
-Contrast examples to calibrate each finding, drawn from the same sources as the `lexis-style` rules rather than restating them:
-
-| Weak opener | Better |
-| --- | --- |
-| The cache is cold. The reason is simple: nothing warmed it. | The cache is cold. Nothing warmed it. |
-| Three options exist. First: merge. | Three options exist: merge, rebase and squash. |
-| 我在这行做了十年，也带团队。 | 带团队是这十年里才有的事。 |
-
-| Seam | Bridge |
-| --- | --- |
-| … 我知道这事瞒不了一周。→ 第二天我到了公司才发现晚了。 | … 我知道这事瞒不了一周。→ 没瞒住，第二天到了公司就有人问起。 |
-
-| Instead of | Write |
-| --- | --- |
-| The reason is simple: the cache is cold. | The reason is simple. The cache is cold. |
-| He rewrote the parser — slowly, carefully — and shipped it. | He rewrote the parser slowly and carefully, then shipped it. |
-| Three options: merge, rebase, squash. | Three options are merge, rebase and squash. |
-| 我算了下：还差三小时。 | 我算了下，还差三小时。 |
-| 他不是懒 —— 是不敢。 | 他不是懒。他是不敢。 |
-| 首先，我们要分析问题。其次，我们要提出方案。 | 先看清问题，再谈方案。 |
 
 ### `repair?`
 
@@ -73,7 +52,7 @@ Contrast examples to calibrate each finding, drawn from the same sources as the 
 
 ### `repair`
 
-- **Do**: Apply the fixes the diagnosis named while preserving every fact, the degree of certainty, citations and the author's voice. Edit a file in place only when the author named that file and asked for an edit; otherwise put the rewritten passage in the reply. Do not reorder the paragraph structure, and do not add a new claim to smooth a seam. Keep each change tied to the rule group that found it, for example replacing a label colon with a sentence, naming a missing referent in the first sentence of the new paragraph, or restoring one term for one thing, calibrated against the contrast examples listed under `diagnose`.
+- **Do**: Apply the fixes the diagnosis named while preserving every fact, the degree of certainty, citations and the author's voice. Edit a file in place only when the author named that file and asked for an edit; otherwise put the rewritten passage in the reply. Do not reorder the paragraph structure, and do not add a new claim to smooth a seam. Keep each change tied to the rule group that found it, for example replacing a label colon with a sentence, naming a missing referent in the first sentence of the new paragraph, or restoring one term for one thing, calibrated against the contrast examples in the passage's language file ([locales/english.md](./locales/english.md) for English, [locales/chinese.md](./locales/chinese.md) for Chinese).
 - **Read**: the diagnosis, the source passage or named file, and the chosen mode.
 - **Exit**: the rewritten passage, or the named file edited in place → `deliver`.
 - **Fail**: the source text is missing, or the author asked for an edit without naming a file → ask before editing and deliver no silent file change.

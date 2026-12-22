@@ -1,5 +1,11 @@
 # @oscaner-skills/kairos
 
+## 1.37.0
+
+### Minor Changes
+
+- [#734](https://github.com/Oscaner/skills/pull/734) [`5a158ae`](https://github.com/Oscaner/skills/commit/5a158ae82a8785837a3353e2fe44884dc6f47289) Thanks [@Oscaner](https://github.com/Oscaner)! - Adopt the shared skill-anatomy check with the kairos profile and engine-derived label provider.
+
 ## 1.36.0
 
 ### Minor Changes

@@ -1,25 +1,32 @@
 # English guidance — lexis-polish
 
-English contrast examples and language-specific diagnosis guidance for the `lexis-polish` workflow. The rules themselves live in `lexis-style`; these examples calibrate the findings `diagnose` names and the fixes `repair` applies, drawn from the same sources as the rule groups rather than restating them.
+English-specific calibration for `lexis-polish`: general diagnostic patterns and minimal contrast pairs. The rule text lives in `lexis-style`; the pairs below show the shape of a finding, not a script for one passage, so substitute the author's subject, terms and facts.
 
 ## Contrast examples
 
-### Paragraph openers
+### Paragraph openers and transitions
 
-| Weak opener | Better |
-| --- | --- |
-| The cache is cold. The reason is simple: nothing warmed it. | The cache is cold. Nothing warmed it. |
-| Three options exist. First: merge. | Three options exist: merge, rebase and squash. |
+| Pattern | Weak | Better |
+| --- | --- | --- |
+| Explanation opened with a label | The task failed. The reason is simple: one step was skipped. | The task failed. One step was skipped. |
+| A label before a list | Three steps remain. First: review. | Three steps remain: review, test and release. |
+| A new paragraph without a backward link | The premise is unproven. → The experiment failed. | The premise is unproven. → The premise failed, so the experiment proved nothing. |
 
-In the second row the colon introduces a list and stays; in the first row it labels a sentence and goes.
+### Reference and terms
+
+| Pattern | Ambiguous | Clearer |
+| --- | --- | --- |
+| Time or scope expression with two readings | Reply within three days. | Reply within three days of receiving the notice. |
+| Pronoun with two possible antecedents | The plan outgrew the draft, so it was revised. | The plan outgrew the draft, so the draft was revised. |
+| New figure for a thing already named | The method is slow. The approach needs a rewrite. | The method is slow. The method needs a rewrite. |
 
 ### Punctuation
 
-| Instead of | Write |
-| --- | --- |
-| The reason is simple: the cache is cold. | The reason is simple. The cache is cold. |
-| He rewrote the parser — slowly, carefully — and shipped it. | He rewrote the parser slowly and carefully, then shipped it. |
-| Three options: merge, rebase, squash. | Three options are merge, rebase and squash. |
+| Pattern | Instead of | Write |
+| --- | --- | --- |
+| Label colon | The result is simple: the check failed. | The result is simple. The check failed. |
+| Dash joining two assertions | The task failed — the cause was clear. | The task failed. The cause was clear. |
+| Label before a list | Requirements: speed, safety, cost. | The requirements are speed, safety and cost. |
 
 ## Diagnosis notes
 

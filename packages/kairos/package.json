@@ -36,6 +36,7 @@
     "package.json"
   ],
   "devDependencies": {
+    "@oscaner-skills/skill-anatomy": "workspace:*",
     "vitest": "^5.1.2"
   },
   "oscaner": {

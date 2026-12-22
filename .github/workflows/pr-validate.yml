@@ -4,13 +4,16 @@
 # equivalence map of the old `scripts/validate.ts` step table:
 #   · emit freshness / drift         → emit-check job (pnpm run emit:check)
 #   · kairos anatomy + word-face + behavior tree → kairos-suite job (pnpm -C packages/kairos test)
+#   · lexis skills + package surface → lexis-suite job (pnpm -C packages/lexis test)
+#   · shared skill-anatomy contract  → anatomy-suite job (pnpm -C packages/skill-anatomy test)
 #   · engine word-face + channel + handoff audits → the engine-suite job's guard files
 #   · the engine vitest suite        → engine-suite job (pnpm -C packages/cdd-engine test)
 #   · scripts unit tests             → scripts-unit job (pnpm exec vitest run)
 #   · type-check                     → typecheck job (pnpm run typecheck)
 #   · built-dist import + first command → dist-smoke job (pnpm run check:dist-smoke)
 #   · package version sync           → version-sync job (pnpm run version-sync)
-#   · zero module-level bare functions (the engine + kairos/tests + scripts .ts surfaces)
+#   · zero module-level bare functions (the engine, kairos/tests, lexis/tests,
+#     skill-anatomy/src, cdd-engine/tests and scripts .ts surfaces)
 #                                    → no-bare-functions job (pnpm run check:no-bare-functions)
 # The precommit script runs the tree-independent subset (the same commands minus the
 # engine suite — its black-box dispatch is dirty-tree incompatible by ruling).
@@ -47,6 +50,29 @@ jobs:
         with:
           command: pnpm -C packages/kairos test
           install-pi: "true"
+
+  lexis-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/validate
+        with:
+          command: pnpm -C packages/lexis test
+          install-pi: "true"
+
+  anatomy-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/validate
+        with:
+          command: pnpm -C packages/skill-anatomy test
 
   scripts-unit:
     runs-on: ubuntu-latest

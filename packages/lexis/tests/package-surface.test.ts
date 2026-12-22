@@ -1,0 +1,148 @@
+// packages/lexis/tests/package-surface.test.ts
+// The lexis package-surface probe: every shipped lexis SKILL.md carries its own
+// name and a non-empty description, its body is pure English (zero CJK characters)
+// and links its two language files under locales/, relative references in the skill
+// body resolve to existing files, and packages/lexis/package.json declares the pi
+// package contract. No repository-path or engine-symbol scan lives here — the
+// consumer surface purity sweep owns that invariant.
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "vitest";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PKG_DIR = path.resolve(HERE, "..");
+const SKILLS_DIR = path.join(PKG_DIR, "skills");
+
+type LexisPackage = {
+  keywords?: string[];
+  pi?: { skills?: string[] };
+  files?: string[];
+};
+
+const loadPackage = (): LexisPackage =>
+  JSON.parse(readFileSync(path.join(PKG_DIR, "package.json"), "utf8")) as LexisPackage;
+
+const skillDirs = (): string[] =>
+  readdirSync(SKILLS_DIR, { withFileTypes: true })
+    .filter((ent) => ent.isDirectory() && existsSync(path.join(SKILLS_DIR, ent.name, "SKILL.md")))
+    .map((ent) => ent.name)
+    .sort();
+
+const frontmatterField = (src: string, field: string): string | null => {
+  const lines = src.split("\n");
+  if (lines[0]?.trim() !== "---") return null;
+  const close = lines.indexOf("---", 1);
+  if (close === -1) return null;
+  for (const line of lines.slice(1, close)) {
+    const match = line.match(new RegExp(`^${field}:\\s*(.*)$`));
+    if (match !== null) return match[1]!.trim().replace(/^["']|["']$/g, "");
+  }
+  return null;
+};
+
+// CJK unified ideographs plus CJK and fullwidth punctuation — the lexis skill body
+// is pure English and carries language-specific text only in its locales/ files.
+const CJK_PATTERN = /[\u3000-\u9fff\uff00-\uffef]/;
+
+// The language files every lexis skill body links, relative to its own directory.
+const LOCALE_FILES = ["locales/english.md", "locales/chinese.md"] as const;
+
+const relativeLinks = (body: string): string[] => {
+  const links: string[] = [];
+  for (const match of body.matchAll(/\]\(([^)]+)\)/g)) {
+    const target = match[1]!.trim().split(/\s+/)[0]!;
+    if (
+      target === "" ||
+      target.startsWith("#") ||
+      target.includes("://") ||
+      target.startsWith("mailto:")
+    ) {
+      continue;
+    }
+    links.push(target);
+  }
+  return links;
+};
+
+test("every lexis skill's frontmatter name matches its directory and carries the lexis- prefix", () => {
+  const dirs = skillDirs();
+  expect(dirs.length, "no lexis skill directories found").toBeGreaterThan(0);
+  for (const dir of dirs) {
+    const src = readFileSync(path.join(SKILLS_DIR, dir, "SKILL.md"), "utf8");
+    const name = frontmatterField(src, "name");
+    expect(name, `${dir}/SKILL.md must declare name`).toBe(dir);
+    expect(name?.startsWith("lexis-"), `${dir} name must carry the lexis- prefix`).toBe(true);
+  }
+});
+
+test("every lexis skill declares a non-empty description", () => {
+  for (const dir of skillDirs()) {
+    const src = readFileSync(path.join(SKILLS_DIR, dir, "SKILL.md"), "utf8");
+    const description = frontmatterField(src, "description");
+    expect(description, `${dir}/SKILL.md must declare description`).not.toBeNull();
+    expect(
+      (description ?? "").trim().length,
+      `${dir} description must be non-empty`,
+    ).toBeGreaterThan(0);
+  }
+});
+
+test("every lexis skill's SKILL.md body carries zero CJK characters", () => {
+  for (const dir of skillDirs()) {
+    const src = readFileSync(path.join(SKILLS_DIR, dir, "SKILL.md"), "utf8");
+    const hit = src.match(CJK_PATTERN);
+    expect(
+      hit,
+      `${dir}/SKILL.md must be pure English; found CJK character: ${hit?.[0] ?? ""}`,
+    ).toBeNull();
+  }
+});
+
+test("every lexis skill's SKILL.md links its locales/ language files and they exist", () => {
+  for (const dir of skillDirs()) {
+    const skillDir = path.join(SKILLS_DIR, dir);
+    const src = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+    const links = relativeLinks(src).map((target) => path.resolve(skillDir, target));
+    for (const localeFile of LOCALE_FILES) {
+      const resolved = path.resolve(skillDir, localeFile);
+      expect(links.includes(resolved), `${dir}/SKILL.md must link ${localeFile}`).toBe(true);
+      expect(existsSync(resolved), `${dir}/${localeFile} must exist`).toBe(true);
+    }
+  }
+});
+
+test("relative references in every lexis skill body resolve to existing files", () => {
+  for (const dir of skillDirs()) {
+    const skillDir = path.join(SKILLS_DIR, dir);
+    const src = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+    for (const target of relativeLinks(src)) {
+      expect(
+        existsSync(path.resolve(skillDir, target)),
+        `${dir}/SKILL.md references missing relative path: ${target}`,
+      ).toBe(true);
+    }
+  }
+});
+
+test("packages/lexis/package.json declares the pi package contract", () => {
+  const pkg = loadPackage();
+  expect(
+    Array.isArray(pkg.keywords) && pkg.keywords.includes("pi-package"),
+    "keywords must contain the literal pi-package",
+  ).toBe(true);
+  expect(pkg.pi?.skills).toEqual(["./skills"]);
+  for (const key of ["extensions", "prompts"]) {
+    expect(!Object.hasOwn(pkg.pi ?? {}, key), `pi must not declare an ${key} key`).toBe(true);
+  }
+  const declared = (pkg.pi?.skills ?? []).map((p) => p.replace(/^\.\//, ""));
+  const whitelist = (pkg.files ?? []).map((p) => p.replace(/\/$/, ""));
+  expect(declared.length, "pi.skills must declare at least one path").toBeGreaterThan(0);
+  for (const pathEntry of declared) {
+    expect(
+      whitelist.some((w) => pathEntry === w || pathEntry.startsWith(`${w}/`)),
+      `pi-declared path ${pathEntry} must be covered by a package files whitelist entry`,
+    ).toBe(true);
+  }
+});

@@ -125,7 +125,6 @@ export {
   isLegalSlug,
   SLUG_VALUE_PATTERN,
 } from "./identity/registry.ts";
-export { SKILL_ANATOMY } from "./identity/skill-anatomy.ts";
 export {
   type DeclaredRegistries,
   DOC_TYPE_VALUES,

@@ -1,0 +1,41 @@
+# @oscaner-skills/lexis
+
+[English](README.md) | [中文](README.zh-CN.md)
+
+## What this is
+
+Lexis is an installable plugin for AI coding harnesses (Claude Code and Pi) that carries a reader-oriented prose rulebook and a polishing workflow. The rules cover paragraphs and transitions, connectives, reference and terms, and punctuation, with English and Chinese guidance kept distinct where the two traditions differ.
+
+## Skills
+
+| Skill | Description |
+|---|---|
+| `lexis-style` | The prose rulebook: the four rule groups, their reasons and sources, the disciplines, and the failure modes |
+| `lexis-polish` | The prose polishing workflow: diagnose a passage, name the seam, and revise against the rulebook |
+
+## Installation
+
+Install the declared upstream package `mattpocock-skills` first, then install Lexis with the commands for your harness.
+
+```bash
+# Claude Code — mattpocock-skills, then lexis
+claude plugin marketplace add mattpocock/skills
+claude plugin install mattpocock-skills@mattpocock
+claude plugin marketplace add oscaner/skills
+claude plugin install lexis@oscaner-skills
+
+# Pi — mattpocock-skills, then lexis
+pi install git:github.com/mattpocock/skills
+pi install npm:@oscaner-skills/lexis
+```
+
+| Package | Claude Code | Pi |
+|---|---|---|
+| mattpocock-skills | `claude plugin marketplace add mattpocock/skills；claude plugin install mattpocock-skills@mattpocock` | `pi install git:github.com/mattpocock/skills` |
+| lexis | `claude plugin marketplace add oscaner/skills；claude plugin install lexis@oscaner-skills` | `pi install npm:@oscaner-skills/lexis` |
+
+Run the commands in one cell one at a time; the separator is only for display. `mattpocock-skills` is a declared upstream dependency and comes before Lexis in the installation order.
+
+## License
+
+MIT

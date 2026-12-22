@@ -77,9 +77,19 @@
 | **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。`cdd-*` 技能及 CDD 引擎 |
 | **mattpocock-skills** | 上游——[mattpocock/skills](https://github.com/mattpocock/skills)。精准工具：`grilling`、`tdd` |
 
-第一方的两个包同属一次发布——见 [kairos 安装一节](packages/kairos/README.md#installation)。
+kairos 与 cdd-engine 同属一次发布；lexis 与 skill-anatomy 各自走独立版本线——见 [kairos 安装一节](packages/kairos/README.md#installation) 与 [lexis README](packages/lexis/README.md)。
 
 上游版本遵循各自的发布节奏——`cdd init` 安装各发布方当前发布的版本。
+
+### 独立安装的第一方插件
+
+`lexis` 是独立安装的第一方插件，**不由 `cdd init` 安装**。请单独安装：
+
+| 插件 | 安装 |
+|------|------|
+| **lexis** | Claude Code：先 `claude plugin marketplace add oscaner/skills`，再 `claude plugin install lexis@oscaner-skills` · Pi：`pi install npm:@oscaner-skills/lexis` |
+
+技能与安装契约见 [lexis README](packages/lexis/README.md)。
 
 ### 首次运行
 
@@ -100,10 +110,17 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 │   ├── kairos/        # 插件：cdd-* 技能
 │   │   ├── skills/    # 每个技能一份 SKILL.md——对外的交付面
 │   │   └── tests/     # 结构解剖、词面与行为树探针
-│   └── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI
-│       └── src/       # 四个切片：docs · env · run · surface
+│   ├── lexis/         # 插件：lexis-* 写作技能
+│   │   ├── skills/    # 每个技能一份 SKILL.md——对外的交付面
+│   │   └── tests/     # 结构解剖、包表面与安装烟雾探针
+│   ├── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI
+│   │   └── src/       # 四个切片：docs · env · run · surface
+│   └── skill-anatomy/ # @oscaner-skills/skill-anatomy——共享技能解剖契约
+│       └── src/       # SKILL_ANATOMY · SkillProfile · SkillAnatomyCheck
 └── templates/         # 本仓 issue 表单背后的 issue-body 模板
 ```
+
+`packages/skill-anatomy/` 是共享的技能解剖契约与检查，发布为 `@oscaner-skills/skill-anatomy`。
 
 市场采用**包即源**模式。元数据位于各第一方 `package.json#oscaner`；一个 emit 步骤派生全部产物，因此清单不可能与它所描述的包不一致：
 
@@ -137,6 +154,7 @@ package.json#oscaner → pnpm run emit → marketplace/source.json
 ## 文档
 
 - [`packages/kairos/README.md`](packages/kairos/README.md)——技能、安装、快速开始、harness 对照表
+- [`packages/lexis/README.md`](packages/lexis/README.md)——写作技能、安装与安装契约
 - [`packages/cdd-engine/README.md`](packages/cdd-engine/README.md)——`cdd` CLI 参考
 - [`.changeset/README.md`](.changeset/README.md)——版本与发布流程
 - [`docs/diagrams/README.md`](docs/diagrams/README.md)——图表及其重新生成方式
@@ -152,7 +170,7 @@ pnpm run emit       # 从 package.json#oscaner 重新生成派生产物
 pnpm run validate   # 完整门禁
 ```
 
-`pnpm run validate` 覆盖整个断言面：emit 新鲜度 · 根、kairos、引擎三套测试 · 类型检查 ×3 · 构建后的 `dist` 导入并实跑一条命令 · 包版本同步 · 零模块级裸函数。改动任一个包的行为还需附带 changeset——版本跟随方法论契约，所以即便对外可见的字节变更也只是 minor，`major` 由机器禁止。新增第一方插件：创建带 `oscaner` 字段的 `packages/<name>/package.json`，运行 `pnpm run emit`，并添加 changeset。
+`pnpm run validate` 覆盖整个断言面：emit 新鲜度 · 根、kairos、lexis、skill-anatomy 与引擎测试套件 · 每个包的类型检查 · 构建后的 `dist` 导入并实跑一条命令 · 包版本同步 · 零模块级裸函数。改动任一个第一方包的行为还需附带 changeset——版本跟随方法论契约，所以即便对外可见的字节变更也只是 minor，`major` 由机器禁止。新增第一方插件：创建带 `oscaner` 字段的 `packages/<name>/package.json`，运行 `pnpm run emit`，并添加 changeset。
 
 引擎开发调用本地源码而非已发布版本：`node packages/cdd-engine/src/bin.ts <子命令>`。聚焦命令、生成文件清单与提交约定见 [`AGENTS.md`](AGENTS.md)。
 

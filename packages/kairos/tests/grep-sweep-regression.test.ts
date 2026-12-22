@@ -93,7 +93,10 @@ test("grep sweep: subagent-driven-development in non-vendor code → 0 hits", ()
 
 // The consumer-surface purity sweep: the shipped skill prose names what a consumer TYPES,
 // never the module that implements it (a consumer installs a package; it has no
-// `packages/cdd-engine/src/`). Three internal-name shapes are pinned at zero — an engine
+// `packages/cdd-engine/src/`). This test is the one home of the consumer-surface purity
+// invariant, its scan set is the hand-written roots in `SKILL_ROOTS` — a new first-party
+// plugin's skills root must be added to `SKILL_ROOTS` here before its shipped prose enters
+// the sweep. Three internal-name shapes are pinned at zero — an engine
 // source path in any of the engine's four slices (`surface/render/route.ts`,
 // `run/advance/lifecycle.ts`, `env/process/lock.ts`, `docs/grammar/doc-body.ts`) plus the
 // `src/`-rooted form that names the composition root (`src/bin.ts`), a registry name
@@ -104,6 +107,17 @@ test("grep sweep: subagent-driven-development in non-vendor code → 0 hits", ()
 // apart from a file name or a product name (`README.md`, `SKILL.md`, `Node.js`), and a guard
 // that cries wolf on legitimate prose gets weakened instead of read. Prose about code —
 // `implement`, a flag, a rendered line — is the form the gate asks for and never matches.
+const SKILL_ROOTS = ["packages/kairos/skills/", "packages/lexis/skills/"] as const;
+
+// One live control per scanned root — proves the sweep reads each root rather than one of
+// them. The controls are aggregate per-root floors, not per-file guarantees: `implement` is
+// a consumer verb in the kairos prose (58 hits in the kairos root, floor `EXPECTED` = 8, the kairos roster size),
+// and `prose` is the lexis rulebook's own subject word (6 hits in the lexis root, floor 2).
+const ROOT_CONTROLS: readonly (readonly [root: string, word: string, min: number])[] = [
+  ["packages/kairos/skills/", "implement", EXPECTED],
+  ["packages/lexis/skills/", "prose", 2],
+];
+
 test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", () => {
   // The path class admits every character the engine's own file names use: the hyphens
   // (`doc-body.ts`, `child-runner.ts`) and underscores are why `[a-z/]` would leave two of the
@@ -112,20 +126,24 @@ test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", 
   const registryShape = "CLI_COMMANDS|CommandScope";
   const memberShape = "[A-Za-z][A-Za-z0-9]*#[a-z][A-Za-z0-9]*";
   const internalShape = `${sourceShape}|${registryShape}|${memberShape}`;
-  const hits = (expr: string): number =>
+  const hitsIn = (root: string, expr: string): number =>
     parseInt(
-      execSync(
-        `grep -rnoE '${expr}' packages/kairos/skills/ --include="*.md" 2>/dev/null | wc -l`,
-        {
-          cwd: REPO,
-          encoding: "utf8",
-        },
-      ).trim(),
+      execSync(`grep -rnoE '${expr}' ${root} --include="*.md" 2>/dev/null | wc -l`, {
+        cwd: REPO,
+        encoding: "utf8",
+      }).trim(),
       10,
     );
-  // The scan set is live: the shipped SKILL.md files answer this control well above the
-  // roster's own size, so a zero below is the prose's zero and not an empty scan.
-  expect(hits("implement")).toBeGreaterThanOrEqual(EXPECTED);
+  const hits = (expr: string): number =>
+    SKILL_ROOTS.reduce((total, root) => total + hitsIn(root, expr), 0);
+  // The scan set is live in every root: each control word answers above the per-root floor, so
+  // a zero below is the prose's zero and not an empty scan.
+  for (const [root, word, min] of ROOT_CONTROLS) {
+    expect(
+      hitsIn(root, word),
+      `the consumer-surface purity sweep must read ${root}`,
+    ).toBeGreaterThanOrEqual(min);
+  }
   expect(hits(internalShape), `engine-internal names: ${hits(internalShape)} hits`).toBe(0);
   // The shapes separate an internal name from prose: every expression matches the bytes the
   // gate exists for — one path per slice, the composition root, both registry names and the

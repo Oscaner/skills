@@ -69,18 +69,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { SKILL_ANATOMY } from "../../cdd-engine/src/docs/identity/skill-anatomy.ts";
 import { DOC_TYPE_VALUES, type DocType } from "../../cdd-engine/src/docs/identity/types.ts";
 import { SEVERITY_RUBRIC } from "../../cdd-engine/src/docs/judging/criteria.ts";
+import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 import { sectionBodyOf, subsectionBodyOf } from "./helpers.ts";
 
 /** The shipped skills root — every pinned file resolves under it. */
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
 
-/** The skill roster this pin reads — derived from the typed skill-anatomy roster, never a
+/** The skill roster this pin reads — derived from the kairos anatomy profile, never a
  *  second member table. Sorted, because the arms compare `carrying`'s result against
  *  `.sort()`-ed owner lists; the order is that comparison's declaration, not an accident. */
-const ROSTER = Object.keys(SKILL_ANATOMY.skills.registry).sort();
+const ROSTER = Object.keys(KAIROS_PROFILE.roster).sort();
 
 /** The flows that author + dispatch the first NEXT-loop round (§7.2's three landing
  *  points) — the approval gate, the write authority and the submission line. */

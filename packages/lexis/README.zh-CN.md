@@ -1,0 +1,43 @@
+# @oscaner-skills/lexis
+
+> 🔗 **Mirror 同步声明**：本文件（`README.zh-CN.md`）是英文源 [README.md](README.md) 的同步中文 **mirror**——顶层章节集合逐条一致（4 段，节点按位置一一对应）；语义以英文源为准。**同步时间戳**：2026-12-20。
+
+[English](README.md) | [中文](README.zh-CN.md)
+
+## 这是什么
+
+Lexis 是面向 AI 编程 harness（Claude Code 与 Pi）的可安装插件，承载一套面向读者的写作规则母本与一条润色流程。规则覆盖段落与过渡、关联词、指代与术语、标点；中英两种传统有差异的地方分别说明。
+
+## 技能
+
+| 技能 | 说明 |
+|---|---|
+| `lexis-style` | 写作规则母本：四组规则、其理由与出处、纪律与失败形态 |
+| `lexis-polish` | 行文润色流程：诊断段落、指名接缝，并对照规则母本修改 |
+
+## 安装
+
+先安装声明的上游包 `mattpocock-skills`，再按所用 harness 的命令安装 Lexis。
+
+```bash
+# Claude Code——先 mattpocock-skills，后 lexis
+claude plugin marketplace add mattpocock/skills
+claude plugin install mattpocock-skills@mattpocock
+claude plugin marketplace add oscaner/skills
+claude plugin install lexis@oscaner-skills
+
+# Pi——先 mattpocock-skills，后 lexis
+pi install git:github.com/mattpocock/skills
+pi install npm:@oscaner-skills/lexis
+```
+
+| Package | Claude Code | Pi |
+|---|---|---|
+| mattpocock-skills | `claude plugin marketplace add mattpocock/skills；claude plugin install mattpocock-skills@mattpocock` | `pi install git:github.com/mattpocock/skills` |
+| lexis | `claude plugin marketplace add oscaner/skills；claude plugin install lexis@oscaner-skills` | `pi install npm:@oscaner-skills/lexis` |
+
+同一格内的命令请逐条执行；分隔符仅用于并列展示。`mattpocock-skills` 是声明的上游依赖，安装顺序排在 Lexis 之前。
+
+## 许可
+
+MIT

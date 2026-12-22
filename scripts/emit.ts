@@ -44,7 +44,11 @@ const SOURCE_TOP = {
 
 /** The fully-owned product roots — every file inside is generator output (the stale
  *  walk's base set). */
-export const BASE_PRODUCT_ROOTS = [".claude-plugin", "packages/kairos/.claude-plugin"] as const;
+export const BASE_PRODUCT_ROOTS = [
+  ".claude-plugin",
+  "packages/kairos/.claude-plugin",
+  "packages/lexis/.claude-plugin",
+] as const;
 
 /** The standalone product files — not inside a product root (stale-walk inventory). */
 export const PRODUCT_FILES = [

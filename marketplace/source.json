@@ -11,7 +11,7 @@
     {
       "name": "kairos",
       "contentRoot": "packages/kairos",
-      "version": "1.36.0",
+      "version": "1.37.0",
       "description": "Standalone kairos skills: orchestration + cdd-* family + CDD engine.",
       "author": {
         "name": "Oscaner Miao",
@@ -33,7 +33,7 @@
     {
       "name": "lexis",
       "contentRoot": "packages/lexis",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "Lexis writing skills: reader-oriented prose rules and a prose polishing workflow.",
       "author": {
         "name": "Oscaner Miao",

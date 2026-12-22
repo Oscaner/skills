@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.49.0
+
+### Minor Changes
+
+- [#734](https://github.com/Oscaner/skills/pull/734) [`5a158ae`](https://github.com/Oscaner/skills/commit/5a158ae82a8785837a3353e2fe44884dc6f47289) Thanks [@Oscaner](https://github.com/Oscaner)! - Move the shared skill-anatomy contract and check out of the engine into the shared skill-anatomy workspace package.
+
 ## 4.48.0
 
 ### Minor Changes

@@ -30,13 +30,12 @@ English-specific rules, examples and sources for the four `lexis-style` rule gro
 
 ## Punctuation
 
-- **House style.** Avoid the label colon and the dash as a label; let the sentence carry the relation with a period, a comma, because, so, namely, parentheses or a second sentence; use em dashes sparingly.
+- **English marks.** The colon and dash marks to scan in English prose are `: `, `—` and `–`; the scan behavior and exemption list live in the `punctuation` rule group.
 - **APA 7.** §6.5 forbids a colon after an introduction that is not an independent clause or complete sentence; §6.6 warns that overuse of the em dash weakens the flow.
 - **Chicago and GOV.UK.** Chicago accepts colons in running text to introduce a complete sentence or a fragment and treats em dashes as one standard way to set off text (CMOS 18 ch. 6; CMOS Shop Talk); GOV.UK uses a colon to introduce a list after a lead-in, allows dashes to expand a bullet item, and bans semicolons as often misread.
 - **House style, not a universal norm.** The ban on label colons and dashes is house style; the manuals differ by function. Disputed by function and manual.
 - **"X is not Y — it is Z".** A taste preference, not a documented norm: no consulted source bans it (Orwell, Politics and the English Language; Strunk, The Elements of Style, Rule 14; APA 7 §6.6). The faults to name are ready-made phrasing, mechanical symmetry and dash overuse.
-- **The scan before sending.** Scan the draft for `: `, `—`, `–`; every hit must be quoted speech, code, YAML, a table, a block lead-in or a list, or it is rewritten into a sentence. Three or more in a short reply means the passage wants shorter sentences, not smarter punctuation.
-- **Always fine.** Hyphens in compounds, paths, times, ratios, code, YAML and tables; a colon introducing a fenced code block, a list, or quoted speech.
+- **Three or more in a short reply.** Three or more scanned marks in a short reply mean the passage wants shorter sentences, not smarter punctuation.
 
 | Instead of | Write |
 | --- | --- |

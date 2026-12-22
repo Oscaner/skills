@@ -1,11 +1,36 @@
 {
   "name": "@oscaner-skills/skill-anatomy",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Shared skill-anatomy contract: the structure grammar and profile types for node-anchored skills.",
+  "author": {
+    "name": "Oscaner Miao",
+    "email": "oscaner1997@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Oscaner/skills",
+    "directory": "packages/skill-anatomy"
+  },
+  "homepage": "https://github.com/Oscaner/skills",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "src/"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
   "scripts": {
     "test": "vitest run"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

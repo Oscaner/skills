@@ -11,7 +11,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family.
 - `packages/lexis/` — **first-party plugin**, in-tree: the `lexis-*` skill family (`lexis-style` · `lexis-polish`).
 - `packages/cdd-engine/` — the `cdd` CLI: implement / review / fix / check / base / schema / board / prune / init.
-- `packages/skill-anatomy/` — private workspace package: the shared skill-anatomy contract and check consumed by the plugin test suites (not published).
+- `packages/skill-anatomy/` — public workspace package, non-plugin: the shared skill-anatomy contract and check consumed by the plugin test suites. It carries `files` and `exports` for publication, is not listed in `marketplace/source.json`, and ships through the `skill-anatomy@` release matrix row with its own changeset.
 - mattpocock-skills is an **upstream third-party** plugin — never vendored here; it installs via its own official commands. kairos orchestrators reference its skills as `/`-prefixed `plugin:skill` names.
 
 ## Toolchain
@@ -151,7 +151,7 @@ No hand-written version literals in shipped docs: the README plugin table must n
 - **Do not commit unless the user asks.** No `git worktree` — forbidden.
 - `git add -f` on a gitignored path requires explicit user confirmation.
 - Feature PRs target **`develop`**; releases flow `develop → main` → Version PR → publish. `.changeset/README.md` is the authoritative flow, including the ten hard-won release-wiring constraints — read it before touching release wiring.
-- **Changeset obligation:** after changing behaviour or wiring under `packages/kairos/`, `packages/lexis/` or `packages/cdd-engine/`, add a changeset (`pnpm run changeset`, or a hand-written `.changeset/<slug>.md`). Level criterion (D74): the version tracks the **methodology contract**, not byte-level CLI compatibility — a consumer-visible breaking byte change (flag, `--type` word, rendered literal) is still **minor**; `major` is effectively reserved for a change to the methodology itself and is **machine-banned** by `scripts/__tests__/changeset-levels.test.ts`.
+- **Changeset obligation:** after changing behaviour or wiring under `packages/kairos/`, `packages/cdd-engine/`, `packages/lexis/` or `packages/skill-anatomy/`, add a changeset (`pnpm run changeset`, or a hand-written `.changeset/<slug>.md`). Level criterion (D74): the version tracks the **methodology contract**, not byte-level CLI compatibility — a consumer-visible breaking byte change (flag, `--type` word, rendered literal) is still **minor**; `major` is effectively reserved for a change to the methodology itself and is **machine-banned** by `scripts/__tests__/changeset-levels.test.ts`.
 
 ## Completion criteria
 

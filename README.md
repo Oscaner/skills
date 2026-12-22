@@ -73,7 +73,7 @@ Requires Node ≥ 24 — the engine's floor, since it runs its TypeScript entry 
 | **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). The `cdd-*` skills plus the CDD engine |
 | **mattpocock-skills** | Upstream — [mattpocock/skills](https://github.com/mattpocock/skills). Precision tools: `grilling`, `tdd` |
 
-kairos and cdd-engine ship as one release; lexis follows its own independent version line — see the [kairos installation section](packages/kairos/README.md#installation) and the [lexis README](packages/lexis/README.md).
+kairos and cdd-engine ship as one release batch; lexis and skill-anatomy each follow their own independent version line — see the [kairos installation section](packages/kairos/README.md#installation) and the [lexis README](packages/lexis/README.md).
 
 Upstream versions follow their own release schedules — `cdd init` installs whatever each publisher currently publishes.
 
@@ -109,10 +109,14 @@ Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the e
 │   ├── lexis/         # plugin: lexis-* writing skills
 │   │   ├── skills/    # SKILL.md per skill — the shipped consumer surface
 │   │   └── tests/     # anatomy, package-surface and install-smoke probes
-│   └── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
-│       └── src/       # four slices: docs · env · run · surface
+│   ├── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
+│   │   └── src/       # four slices: docs · env · run · surface
+│   └── skill-anatomy/ # @oscaner-skills/skill-anatomy — shared skill-anatomy contract
+│       └── src/       # SKILL_ANATOMY · SkillProfile · SkillAnatomyCheck
 └── templates/         # the issue-body template behind this repo's issue forms
 ```
+
+`packages/skill-anatomy/` is the shared skill-anatomy contract and check, published as `@oscaner-skills/skill-anatomy`.
 
 The marketplace is **package-as-source**. Metadata lives in each first-party `package.json#oscaner`; one emit step derives every product, so a manifest can never disagree with the package it describes:
 

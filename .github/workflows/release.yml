@@ -106,6 +106,8 @@ jobs:
             tag_prefix: "cdd-engine@"
           - name: lexis
             tag_prefix: "lexis@"
+          - name: skill-anatomy
+            tag_prefix: "skill-anatomy@"
     steps:
       - uses: actions/checkout@v7
         with:

@@ -77,7 +77,7 @@
 | **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。`cdd-*` 技能及 CDD 引擎 |
 | **mattpocock-skills** | 上游——[mattpocock/skills](https://github.com/mattpocock/skills)。精准工具：`grilling`、`tdd` |
 
-kairos 与 cdd-engine 同属一次发布；lexis 走自己的独立版本线——见 [kairos 安装一节](packages/kairos/README.md#installation) 与 [lexis README](packages/lexis/README.md)。
+kairos 与 cdd-engine 同属一次发布；lexis 与 skill-anatomy 各自走独立版本线——见 [kairos 安装一节](packages/kairos/README.md#installation) 与 [lexis README](packages/lexis/README.md)。
 
 上游版本遵循各自的发布节奏——`cdd init` 安装各发布方当前发布的版本。
 
@@ -113,10 +113,14 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 │   ├── lexis/         # 插件：lexis-* 写作技能
 │   │   ├── skills/    # 每个技能一份 SKILL.md——对外的交付面
 │   │   └── tests/     # 结构解剖、包表面与安装烟雾探针
-│   └── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI
-│       └── src/       # 四个切片：docs · env · run · surface
+│   ├── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI
+│   │   └── src/       # 四个切片：docs · env · run · surface
+│   └── skill-anatomy/ # @oscaner-skills/skill-anatomy——共享技能解剖契约
+│       └── src/       # SKILL_ANATOMY · SkillProfile · SkillAnatomyCheck
 └── templates/         # 本仓 issue 表单背后的 issue-body 模板
 ```
+
+`packages/skill-anatomy/` 是共享的技能解剖契约与检查，发布为 `@oscaner-skills/skill-anatomy`。
 
 市场采用**包即源**模式。元数据位于各第一方 `package.json#oscaner`；一个 emit 步骤派生全部产物，因此清单不可能与它所描述的包不一致：
 

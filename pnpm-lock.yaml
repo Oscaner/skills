@@ -263,17 +263,27 @@ importers:
 
   packages/kairos:
     devDependencies:
+      '@oscaner-skills/skill-anatomy':
+        specifier: workspace:*
+        version: link:../skill-anatomy
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.3.5(@types/node@26.6.12)(yaml@2.9.1))
 
   packages/lexis:
     devDependencies:
+      '@oscaner-skills/skill-anatomy':
+        specifier: workspace:*
+        version: link:../skill-anatomy
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.3.5(@types/node@26.6.12)(yaml@2.9.1))
 
   packages/skill-anatomy:
+    dependencies:
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
       vitest:
         specifier: ^5.1.2

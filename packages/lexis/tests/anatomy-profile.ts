@@ -7,7 +7,7 @@
 // disciplines; the authority values are typed literals only, and the profile carries
 // empty author-bootstrap and edge-condition sets with no rendered-label provider.
 
-import type { SkillProfile } from "../../skill-anatomy/src/index.ts";
+import type { SkillProfile } from "@oscaner-skills/skill-anatomy";
 
 /** The lexis skill-anatomy profile. */
 export const LEXIS_PROFILE: SkillProfile = {

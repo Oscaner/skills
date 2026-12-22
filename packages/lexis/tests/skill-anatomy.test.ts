@@ -7,9 +7,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { analyzeSkill, SkillAnatomyCheck } from "@oscaner-skills/skill-anatomy";
 import { expect, test } from "vitest";
-
-import { analyzeSkill, SkillAnatomyCheck } from "../../skill-anatomy/src/index.ts";
 import { LEXIS_PROFILE } from "./anatomy-profile.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

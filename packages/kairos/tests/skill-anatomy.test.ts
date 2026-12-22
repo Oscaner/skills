@@ -9,8 +9,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "vitest";
-import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 import {
   analyzeSkill,
   type DigraphNode,
@@ -19,7 +17,9 @@ import {
   SkillAnatomyCheck,
   type SkillAnatomyContract,
   type SkillRosterRow,
-} from "../../skill-anatomy/src/index.ts";
+} from "@oscaner-skills/skill-anatomy";
+import { expect, test } from "vitest";
+import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 import { EXPECTED } from "./helpers.ts";
 

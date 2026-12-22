@@ -13,12 +13,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-
+import { leafStrings, type SkillProfile } from "@oscaner-skills/skill-anatomy";
 import { CatalogLoader } from "../../cdd-engine/src/locale/index.ts";
 import { PRE_FLIGHT_GATE_NAMES } from "../../cdd-engine/src/run/gate/preflight.ts";
 import { CLI_COMMANDS } from "../../cdd-engine/src/surface/commands/declare.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
-import { leafStrings, type SkillProfile } from "../../skill-anatomy/src/index.ts";
 
 /** The engine's render face — the whole slice, read file-agnostically: every label a render
  *  file prints is derived from what it hands a row-construction call, never from a list of the

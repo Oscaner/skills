@@ -112,7 +112,7 @@ const SKILL_ROOTS = ["packages/kairos/skills/", "packages/lexis/skills/"] as con
 // One live control per scanned root — proves the sweep reads each root rather than one of
 // them. The controls are aggregate per-root floors, not per-file guarantees: `implement` is
 // a consumer verb in the kairos prose (58 hits in the kairos root, floor `EXPECTED` = 8, the kairos roster size),
-// and `prose` is the lexis rulebook's own subject word (3 hits in the lexis root, floor 2).
+// and `prose` is the lexis rulebook's own subject word (6 hits in the lexis root, floor 2).
 const ROOT_CONTROLS: readonly (readonly [root: string, word: string, min: number])[] = [
   ["packages/kairos/skills/", "implement", EXPECTED],
   ["packages/lexis/skills/", "prose", 2],

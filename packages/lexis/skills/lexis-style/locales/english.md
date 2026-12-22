@@ -35,7 +35,6 @@ English-specific rules, examples and sources for the four `lexis-style` rule gro
 - **Chicago and GOV.UK.** Chicago accepts colons in running text to introduce a complete sentence or a fragment and treats em dashes as one standard way to set off text (CMOS 18 ch. 6; CMOS Shop Talk); GOV.UK uses a colon to introduce a list after a lead-in, allows dashes to expand a bullet item, and bans semicolons as often misread.
 - **House style, not a universal norm.** The ban on label colons and dashes is house style; the manuals differ by function. Disputed by function and manual.
 - **"X is not Y — it is Z".** A taste preference, not a documented norm: no consulted source bans it (Orwell, Politics and the English Language; Strunk, The Elements of Style, Rule 14; APA 7 §6.6). The faults to name are ready-made phrasing, mechanical symmetry and dash overuse.
-- **Three or more in a short reply.** Three or more scanned marks in a short reply mean the passage wants shorter sentences, not smarter punctuation.
 
 | Instead of | Write |
 | --- | --- |

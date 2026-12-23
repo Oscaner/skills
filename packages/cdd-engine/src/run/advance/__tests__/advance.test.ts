@@ -1123,13 +1123,13 @@ describe("the declared failures", () => {
     oneTaskPlan(fx);
     fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
     expect(await printed(fx)).toEqual([
-      "  next:    review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
+      "  next:    round review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
       "  reason:  task-open",
     ]);
     const open = fixture();
     oneTaskPlan(open);
     expect(await printed(open)).toEqual([
-      "  next:    review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md",
+      "  next:    round review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md",
       "  reason:  task-open",
     ]);
   });

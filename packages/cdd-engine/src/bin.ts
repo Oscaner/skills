@@ -1146,11 +1146,27 @@ export class Boot {
     return Boot.#nodeChainOf(argv).some((node) => (node as CliCommandSpec).needsRun === true);
   }
 
-  /** The declared node chain an argv's leading words name, longest match first. */
+  /** The declared node chain an argv's leading words name, longest match first. Program-scope
+   *  flags are accepted at any position, so a legal argv may put one ahead of the command
+   *  words; each declared program row (and a value it carries) is skipped at the head before
+   *  the node match starts. */
   static #nodeChainOf(argv: readonly string[]): readonly (CliCommandSpec | CliLeafSpec)[] {
     const chain: (CliCommandSpec | CliLeafSpec)[] = [];
     let level: readonly (CliCommandSpec | CliLeafSpec)[] = CLI_COMMANDS;
-    for (const word of argv) {
+    let at = 0;
+    while (at < argv.length) {
+      const word = argv[at];
+      if (word === undefined || word === ARGV_SEPARATOR) break;
+      const row = Object.values(ARGV_CHANNEL).find(
+        (candidate) =>
+          candidate.scope === "program" && (candidate.flag === word || candidate.alias === word),
+      );
+      if (row === undefined) break;
+      at += row.type === "bool" ? 1 : 2;
+    }
+    for (; at < argv.length; at += 1) {
+      const word = argv[at];
+      if (word === undefined) break;
       const spec = level.find((candidate) => candidate.name === word);
       if (spec === undefined) break;
       chain.push(spec);
@@ -1166,6 +1182,7 @@ export class Boot {
    *  trigger a redirect. */
   static #retiredRedirectOf(first: string | undefined, translate: Translate): string | null {
     if (first === undefined) return null;
+    if (!Object.hasOwn(RETIRED_SPELLINGS, first)) return null;
     const movedTo = RETIRED_SPELLINGS[first];
     if (movedTo === undefined) return null;
     return translate("cli.error.commandMoved", { old: first, new: movedTo });

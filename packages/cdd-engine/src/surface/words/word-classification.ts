@@ -148,9 +148,9 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
   { point: "WORDS.artifacts.continuation.found", literal: "found" },
   { point: "WORDS.artifacts.continuation.reason", literal: "reason" },
   { point: "WORDS.route.done", literal: "done" },
-  { point: "WORDS.route.review", literal: "review" },
-  { point: "WORDS.route.fix", literal: "fix" },
-  { point: "WORDS.route.implement", literal: "implement" },
+  { point: "WORDS.route.review", literal: "round review" },
+  { point: "WORDS.route.fix", literal: "round fix" },
+  { point: "WORDS.route.implement", literal: "round implement" },
   { point: "WORDS.route.handoffRef", literal: "route to {ref} skill" },
   {
     point: "WORDS.route.fixReadback",

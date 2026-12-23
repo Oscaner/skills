@@ -53,7 +53,7 @@
   "surface.inFlight.recovery.2": "丢弃损坏的改动",
   "surface.summary.fixDispositions": "已修复 {fixed} · 已拒绝 {rejected}",
   "surface.warn.outsideRepo": "路径位于仓库之外: {path}",
-  "surface.board.header": "cdd inspect 面板",
+  "surface.board.header": "cdd inspect board",
   "surface.board.titles.graph": "图:",
   "surface.board.titles.waveBoard": "波次看板:",
   "surface.board.titles.progress": "进度:",

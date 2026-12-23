@@ -255,9 +255,14 @@ describe("the retired spellings — redirect before parsing", () => {
   });
 
   it("keeps an unknown first word as commander's unknown-command usage error, exit 2", async () => {
-    const answer = new Answer();
-    expect(await answer.run(["nope"])).toBe(2);
-    expect(answer.stderr).toContain("unknown command 'nope'");
+    // Prototype names are the neighbours that catch a plain-object lookup: `constructor` and
+    // `__proto__` resolve on `Object.prototype` while being neither active nor retired words.
+    for (const word of ["nope", "constructor", "__proto__"] as const) {
+      const answer = new Answer();
+      expect(await answer.run([word]), word).toBe(2);
+      expect(answer.stderr, word).toContain(`unknown command '${word}'`);
+      expect(answer.stderr, word).not.toContain("has moved");
+    }
   });
 });
 
@@ -394,5 +399,15 @@ describe("the declared boot flags — Boot#needsRun over the node path", () => {
         RUN_NODES.includes(path) || RUN_NODES.some((node) => path.startsWith(`${node} `));
       expect(Boot.needsRun(path.split(" ")), path).toBe(expected);
     }
+  });
+
+  it("reads the node path past a leading declared program flag", () => {
+    // Program-scope flags are accepted at any position, so a legal argv may put one ahead of
+    // the command words; the chain must still find the node it names.
+    expect(
+      Boot.needsRun(["--dry-run", "round", "implement", "--tasks", "1", "--plan", "p.md"]),
+    ).toBe(true);
+    expect(Boot.needsRun(["--dry-run", "inspect", "board"])).toBe(true);
+    expect(Boot.needsRun(["--dry-run", "inspect", "check"])).toBe(false);
   });
 });

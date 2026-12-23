@@ -1274,7 +1274,7 @@ describe("the exit-code table", () => {
     expect(code).toBe(0);
     expect(harness.stdout.split("\n")).toEqual([
       "status: APPROVED · handoff: .kairos/cdd/p9/tasks-1-implement-1.c1.json",
-      "next: review --type phase-spec --spec docs/kairos/specs/p9-design.md",
+      "next: round review --type phase-spec --spec docs/kairos/specs/p9-design.md",
       // The `reason:` row carries the ending's coordinate in its own fixed `log: ` cell, so
       // the hop's own reason bytes stay where they were.
       "reason: task-open · log: round.log",

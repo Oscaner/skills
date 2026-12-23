@@ -253,6 +253,36 @@ describe("the composed process answers the consumer's two faces", () => {
     }
   }, 120_000);
 
+  it("reads a leading --dry-run before the command word at both boot judgments", () => {
+    const repo = materialize();
+    try {
+      // `inspect board` is a read face, so the identity gate must not block a slugless target;
+      // the pure command's declared `dry-run-scope` usage rejection is the answer.
+      const board = smoke(repo, ["--dry-run", "inspect", "board", "--spec", "missing.md"]);
+      expect(board.code).toBe(2);
+      expect(board.stderr).toContain("Usage: cdd inspect board [options]");
+      expect(board.stderr).toContain(translate("surface.usage.dryRunScope"));
+      expect(board.stderr).not.toContain("CDD_BLOCKED");
+      // A work round composes its graph, so the frame's own read failure answers instead of
+      // the surface reporting its run entry as unwired.
+      const implement = smoke(repo, [
+        "--dry-run",
+        "round",
+        "implement",
+        "--tasks",
+        "1",
+        "--plan",
+        "docs/kairos/plans/missing.md",
+      ]);
+      expect(implement.code).toBe(2);
+      expect(implement.stderr).toContain("Usage: cdd round implement [options]");
+      expect(implement.stderr).toContain("cannot read file");
+      expect(implement.stderr).not.toContain("not wired");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 120_000);
+
   it("redirects a retired spelling with exit 2 and writes nothing", () => {
     const repo = materialize();
     try {

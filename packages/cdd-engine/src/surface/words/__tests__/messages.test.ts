@@ -141,7 +141,7 @@ describe("the Messages adapter", () => {
     const en = Messages.of("en");
     const zh = Messages.of("zh-CN");
     expect(en.translate("surface.board.header")).toBe("cdd inspect board");
-    expect(zh.translate("surface.board.header")).toBe("cdd inspect 面板");
+    expect(zh.translate("surface.board.header")).toBe("cdd inspect board");
     expect(en.translate("surface.check.usage.unreadableTarget", { target: "a.md" })).toBe(
       "cannot read file: a.md",
     );

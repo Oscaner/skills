@@ -1306,7 +1306,7 @@ describe("the route face — one assembly point", () => {
     // The body keeps the row's own sentence: the new row is a detail, never a second cause.
     expect(route.refusalBody(verdict)).toBe(`route · ${words.refusalReason("not-your-turn")}`);
     const value = route.nextValue(PLAN_REVIEW);
-    expect(value).toBe("review --type plan --plan docs/kairos/plans/p9.md");
+    expect(value).toBe("round review --type plan --plan docs/kairos/plans/p9.md");
     // Exactly ONE row, indented like every other detail row, carrying that value verbatim.
     expect(route.refusalDetails(verdict)).toEqual([`  ${words.capsuleLine("next")} ${value}`]);
     // The record's conclusion cell is untouched: the new row never joins `details`.

@@ -1,6 +1,6 @@
 ---
 name: lexis-exposition
-description: Plan, draft through the named upstream writing sessions, or audit the explanation layer of explanatory writing and popular science in English or Chinese across focus, grounding, structure, evidence, terminology and closure, with a gated review before polishing. Runs a hard prerequisite on lexis-style.
+description: Plan, draft through the named upstream writing sessions, or audit the explanation layer of explanatory writing (popular science, cultural interpretation, knowledge longform) in English or Chinese across focus, grounding, structure, evidence, terminology and closure, with a gated review before polishing. Explains concepts, classification, process, history and cultural context, and mechanism, and allows examples, narrative and closing commentary; excludes the argument layer, academic citation format, short social copy and literary prose. Runs a hard prerequisite on lexis-style.
 ---
 
 # Lexis Exposition
@@ -66,7 +66,7 @@ flowchart TD
 
 ### `mode?`
 
-- **Do**: Choose the mode. `compose` applies when the author asks to write an explanation piece or plan its explanation layer; `audit` applies when the author asks to review the explanation layer of an existing manuscript. Ask the author when the request cannot decide the mode.
+- **Do**: Choose the mode. `compose` applies when the author asks to write an explanation piece or plan its explanation layer; `audit` applies when the author asks to review the explanation layer of an existing manuscript. Ask the author when the request cannot decide the mode. This genre covers explanatory writing, popular science, cultural interpretation and knowledge longform, explains concepts, classification, process, history and cultural context, and mechanism, allows examples, narrative and closing commentary, and excludes the argument layer, academic citation format, short social copy and literary prose; name that boundary when the request lies outside it.
 - **Read**: the author's request and whether an existing manuscript or planning material is in hand.
 - **Exit**: `compose` → `focus`; `audit` → `audit-focus`.
 - **Fail**: the mode cannot be determined from the request → ask the author which mode they want before continuing.

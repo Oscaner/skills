@@ -62,14 +62,15 @@ import type {
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
 import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
-import type {
-  ChecksDisplay,
-  CliLeafName,
-  CliOutcome,
-  CliVerb,
-  CommandReporter,
-  ParsedCommand,
-  TextStreams,
+import {
+  type ChecksDisplay,
+  CLI_COMMANDS,
+  type CliCommandSpec,
+  type CliLeafName,
+  type CliOutcome,
+  type CommandReporter,
+  type ParsedCommand,
+  type TextStreams,
 } from "./commands/declare.ts";
 import { FixCommand } from "./commands/fix.ts";
 import { ImplementCommand } from "./commands/implement.ts";
@@ -895,8 +896,10 @@ export class Cli {
   // the actions — one thin shell per command node
   // -------------------------------------------------------------------------
 
-  /** Attach one action per command node and per leaf. `commander` discards an action's
-   *  return value, so each shell writes the run's code into `#exitCode`. */
+  /** Attach one action per action-bearing declaration node, derived from the one
+   *  command-tree declaration: the group nodes themselves, every member, every leaf, and
+   *  the leaf-less top-level nodes. `commander` discards an action's return value, so each
+   *  shell writes the run's code into `#exitCode`. */
   #wireActions(): void {
     const attach = (node: Command, leaf: CliLeafName | null): void => {
       node.action(async (...args: unknown[]) => {
@@ -904,22 +907,23 @@ export class Cli {
         this.#exitCode = await this.#dispatch(leaf, command);
       });
     };
-    for (const verb of ["implement", "review", "fix", "check", "board", "prune", "init"] as const) {
-      attach(Cli.#nodeOf(this.#builder.program, verb, null), null);
-    }
-    attach(Cli.#nodeOf(this.#builder.program, "base", "set"), "set");
-    attach(Cli.#nodeOf(this.#builder.program, "base", "get"), "get");
-    attach(Cli.#nodeOf(this.#builder.program, "schema", "get"), "get");
-  }
-
-  /** One node of the assembled tree, by verb and (when it is a leaf) by its own name. */
-  static #nodeOf(program: Command, verb: CliVerb, leaf: string | null): Command {
-    const parent = program.commands.find((candidate) => candidate.name() === verb);
-    if (parent === undefined) throw new Error(`cdd: no command node "${verb}"`);
-    if (leaf === null) return parent;
-    const node = parent.commands.find((candidate) => candidate.name() === leaf);
-    if (node === undefined) throw new Error(`cdd: no leaf node "${verb} ${leaf}"`);
-    return node;
+    const wire = (parent: Command, spec: CliCommandSpec): void => {
+      const node = parent.commands.find((candidate) => candidate.name() === spec.name);
+      if (node === undefined) throw new Error(`cdd: no command node "${spec.name}"`);
+      if (spec.leaves !== undefined) {
+        for (const leaf of spec.leaves) {
+          const leafNode = node.commands.find((candidate) => candidate.name() === leaf.name);
+          if (leafNode === undefined) {
+            throw new Error(`cdd: no leaf node "${spec.name} ${leaf.name}"`);
+          }
+          attach(leafNode, leaf.name);
+        }
+        return;
+      }
+      attach(node, null);
+      for (const member of spec.members ?? []) wire(node, member);
+    };
+    for (const spec of CLI_COMMANDS) wire(this.#builder.program, spec);
   }
 
   /** One invocation: read the parsed cells, run the scope guard, hand them to the ONE shell. */
@@ -931,27 +935,31 @@ export class Cli {
       dryRun: parsed.dryRun,
     });
     if (rejection !== null) return this.report(rejection, parsed.commandPath);
+    if (parsed.commandPath === "round" || parsed.commandPath === "inspect") {
+      this.#io.stderr(this.#groupHelpText(command));
+      return 2;
+    }
     const report = this.#reporter;
     switch (parsed.commandPath) {
-      case "implement":
+      case "round implement":
         return new ImplementCommand({ run: this.#need("run"), report }).run(parsed);
-      case "review":
+      case "round review":
         return new ReviewCommand({ run: this.#need("run"), report }).run(parsed);
-      case "fix":
+      case "round fix":
         return new FixCommand({ run: this.#need("run"), report }).run(parsed);
-      case "check":
+      case "inspect check":
         return new CheckCommand({
           documents: this.#need("documents"),
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      case "board":
+      case "inspect board":
         return await new BoardCommand({
           run: this.#need("run"),
           typeOf: (request) => this.#need("boardType")(request),
           report,
         }).run(parsed);
-      case "prune":
+      case "inspect prune":
         return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
       case "base set":
       case "base get":
@@ -965,13 +973,33 @@ export class Cli {
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      default:
+      case "init":
         return await new InitCommand({
           provisioner: this.#need("provisioner"),
           renderer: this.init,
           report,
         }).run(parsed);
+      default:
+        return 2;
     }
+  }
+
+  /** One group node's help bytes, captured from the node's own `outputHelp()` so the bare
+   *  group call prints the same block its `--help` prints (including the program afterAll
+   *  line). The node's writers are swapped for the capture and restored before returning. */
+  #groupHelpText(command: Command): string {
+    const previous = command.configureOutput();
+    const written: string[] = [];
+    command.configureOutput({
+      writeOut: (text) => written.push(text),
+      writeErr: (text) => written.push(text),
+    });
+    try {
+      command.outputHelp();
+    } finally {
+      command.configureOutput(previous);
+    }
+    return written.join("");
   }
 
   /** The argv paths this surface reads for their REPORT alone — a flag whose VALUE another
@@ -1012,11 +1040,15 @@ export class Cli {
       if (value === undefined) continue;
       args[key] = typeof value === "boolean" ? (value ? "true" : "false") : String(value);
     }
-    const parent = command.parent;
-    const commandPath =
-      parent === null || parent.name() === "cdd"
-        ? command.name()
-        : `${parent.name()} ${command.name()}`;
+    const segments: string[] = [];
+    for (
+      let node: Command | null = command;
+      node !== null && node.parent !== null;
+      node = node.parent
+    ) {
+      segments.unshift(node.name());
+    }
+    const commandPath = segments.join(" ");
     return {
       commandPath,
       leaf,

@@ -22,7 +22,7 @@ import { Clock } from "../env/process/clock.ts";
 import { CatalogLoader } from "../locale/index.ts";
 import type { CheckedRow, SkipReason } from "../run/gate/preflight.ts";
 import type { PruneEntry } from "../run/prune/scan.ts";
-import { ARGV_CHANNEL, CLI_COMMANDS } from "../surface/commands/declare.ts";
+import { ARGV_CHANNEL, CLI_COMMANDS, type CliCommandSpec } from "../surface/commands/declare.ts";
 import { Cli } from "../surface/index.ts";
 import { Capsule } from "../surface/render/capsule.ts";
 import { RouteRenderer } from "../surface/render/route.ts";
@@ -151,15 +151,20 @@ const catalogKeysOfSource = (text: string): readonly string[] => {
   return [...keys].sort();
 };
 
-/** Every key the CLI declaration's `help` / `description` / `example` cells name. */
+/** Every key the CLI declaration's `help` / `description` / `example` cells name, across
+ *  top-level nodes, group members and leaves. */
 const declaredCliKeys = (): readonly string[] => {
   const keys = new Set<string>();
+  const collect = (commands: readonly CliCommandSpec[]): void => {
+    for (const command of commands) {
+      keys.add(command.description);
+      if (command.example !== undefined) keys.add(command.example);
+      for (const leaf of command.leaves ?? []) keys.add(leaf.description);
+      collect(command.members ?? []);
+    }
+  };
   for (const row of Object.values(ARGV_CHANNEL)) keys.add(row.help);
-  for (const command of CLI_COMMANDS) {
-    keys.add(command.description);
-    if (command.example !== undefined) keys.add(command.example);
-    for (const leaf of command.leaves ?? []) keys.add(leaf.description);
-  }
+  collect(CLI_COMMANDS);
   return [...keys].sort();
 };
 

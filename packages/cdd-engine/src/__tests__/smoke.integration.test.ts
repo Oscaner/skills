@@ -243,11 +243,25 @@ describe("the composed process answers the consumer's two faces", () => {
   it("prints the command tree's own help and exits 0", () => {
     const repo = materialize();
     try {
-      const reading = smoke(repo, ["board", "--help"]);
+      const reading = smoke(repo, ["inspect", "board", "--help"]);
       expect(reading.code).toBe(0);
-      expect(reading.stdout).toContain("Usage: cdd board");
+      expect(reading.stdout).toContain("Usage: cdd inspect board");
       expect(reading.stdout).toContain("Options:");
       expect(reading.stderr).toBe("");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("redirects a retired spelling with exit 2 and writes nothing", () => {
+    const repo = materialize();
+    try {
+      const before = treeOf(repo);
+      const reading = smoke(repo, ["implement", "--help"]);
+      expect(reading.code).toBe(2);
+      expect(reading.stdout).toBe("");
+      expect(reading.stderr).toBe("cdd implement has moved to cdd round implement\n");
+      expect(treeOf(repo)).toEqual(before);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -260,7 +274,15 @@ describe("the composed process answers the consumer's two faces", () => {
       // The request IS the step this tree's route head names: a fixture carrying documents but
       // no round yet owes its identity document's first review, so any other round would be
       // refused at the dispatch boundary before the forecast was reached.
-      const reading = smoke(repo, ["review", "--type", "phase-spec", "--spec", SPEC, "--dry-run"]);
+      const reading = smoke(repo, [
+        "round",
+        "review",
+        "--type",
+        "phase-spec",
+        "--spec",
+        SPEC,
+        "--dry-run",
+      ]);
       expect(reading.code).toBe(0);
       for (const label of ["step:", "reads:", "would write:", "would record:", "child:"]) {
         expect(reading.stdout).toContain(`  ${label}`);
@@ -294,6 +316,7 @@ describe("the carrier-only forecast prescribes the takeover only where it is mis
       };
       const carrierOnlyStep = translate("surface.checked.carrierOnlyStep");
       const unflagged = smoke(repo, [
+        "round",
         "review",
         "--type",
         "phase-spec",
@@ -307,6 +330,7 @@ describe("the carrier-only forecast prescribes the takeover only where it is mis
       // The held face claims no record: the tree is not free, so nothing would be booked.
       expect(held).not.toContain("would record:");
       const flagged = smoke(repo, [
+        "round",
         "review",
         "--type",
         "phase-spec",

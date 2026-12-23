@@ -25,13 +25,20 @@ import { ARGV_CHANNEL, CLI_COMMANDS } from "../declare.ts";
 /** Every key any command or leaf declares — the closure's forward leg's input. */
 const declaredKeys = (): ReadonlySet<string> => {
   const keys = new Set<string>();
-  const collect = (spec: { readonly keys: readonly { readonly key: string }[] }): void => {
+  const collect = (spec: {
+    readonly keys: readonly { readonly key: string }[];
+    readonly leaves?: readonly { readonly keys: readonly { readonly key: string }[] }[];
+    readonly members?: readonly {
+      readonly keys: readonly { readonly key: string }[];
+      readonly leaves?: readonly { readonly keys: readonly { readonly key: string }[] }[];
+      readonly members?: readonly unknown[];
+    }[];
+  }): void => {
     for (const declared of spec.keys) keys.add(declared.key);
+    for (const leaf of spec.leaves ?? []) collect(leaf);
+    for (const member of spec.members ?? []) collect(member as typeof spec);
   };
-  for (const command of CLI_COMMANDS) {
-    collect(command);
-    for (const leaf of command.leaves ?? []) collect(leaf);
-  }
+  for (const command of CLI_COMMANDS) collect(command);
   return keys;
 };
 
@@ -65,11 +72,22 @@ describe("the CLI channel closure — command keys × the declared argv channel"
     // resolve in the en baseline and in the shipped target locale.
     const keys = new Set<string>();
     for (const row of Object.values(ARGV_CHANNEL)) keys.add(row.help);
-    for (const command of CLI_COMMANDS) {
-      keys.add(command.description);
-      if (command.example !== undefined) keys.add(command.example);
-      for (const leaf of command.leaves ?? []) keys.add(leaf.description);
-    }
+    const collectText = (
+      commands: readonly {
+        readonly description: string;
+        readonly example?: string;
+        readonly leaves?: readonly { readonly description: string }[];
+        readonly members?: readonly unknown[];
+      }[],
+    ): void => {
+      for (const command of commands) {
+        keys.add(command.description);
+        if (command.example !== undefined) keys.add(command.example);
+        for (const leaf of command.leaves ?? []) keys.add(leaf.description);
+        collectText((command.members ?? []) as typeof commands);
+      }
+    };
+    collectText(CLI_COMMANDS);
     const loader = new CatalogLoader();
     for (const locale of ["en", "zh-CN"] as const) {
       const read = loader.read(locale);

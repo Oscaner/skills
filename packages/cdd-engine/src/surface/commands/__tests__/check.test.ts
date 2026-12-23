@@ -394,7 +394,8 @@ const CONCLUSION_PREFIX = WORDS.check.conclusion.split("{verdict}")[0] ?? "";
 
 describe("the check command's declaration", () => {
   it("is a pure command that takes no --type key", () => {
-    const row = CLI_COMMANDS.find((command) => command.name === "check");
+    const inspect = CLI_COMMANDS.find((command) => command.name === "inspect");
+    const row = inspect?.members?.find((command) => command.name === "check");
     expect(row?.scope).toBe("pure");
     expect(row?.keys.map((key) => key.key)).toEqual(["spec", "plan"]);
     // A `--type` key on the row would be the second hand-written home of the type word; the
@@ -406,8 +407,13 @@ describe("the check command's declaration", () => {
     // One document, two declared faces: as a charter the Decision-index table is judged, as a
     // phase-spec it is not. Same bytes, same tree — only the `doc-type:` line moves.
     const files = withFile(CLEAN_FILES, SINGLE_PATH, SINGLE.replace("single-spec", "charter"));
-    const asCharter = await check(fixtureRepo(files), ["check", "--spec", SINGLE_PATH]);
-    const asSingle = await check(fixtureRepo(CLEAN_FILES), ["check", "--spec", SINGLE_PATH]);
+    const asCharter = await check(fixtureRepo(files), ["inspect", "check", "--spec", SINGLE_PATH]);
+    const asSingle = await check(fixtureRepo(CLEAN_FILES), [
+      "inspect",
+      "check",
+      "--spec",
+      SINGLE_PATH,
+    ]);
     expect(linesOf(asCharter)).not.toEqual(linesOf(asSingle));
     expect(asCharter.code).toBe(1);
     expect(asSingle.code).toBe(0);
@@ -415,6 +421,7 @@ describe("the check command's declaration", () => {
 
   it("refuses a --type flag as an unknown option", async () => {
     const reading = await check(fixtureRepo(CLEAN_FILES), [
+      "inspect",
       "check",
       "--type",
       "plan",
@@ -431,7 +438,12 @@ describe("the check command's declaration", () => {
 
 describe("the check command's definition domain", () => {
   it("answers 0 for a clean document", async () => {
-    const reading = await check(fixtureRepo(CLEAN_FILES), ["check", "--spec", SPEC_PATH]);
+    const reading = await check(fixtureRepo(CLEAN_FILES), [
+      "inspect",
+      "check",
+      "--spec",
+      SPEC_PATH,
+    ]);
     expect(reading.code).toBe(0);
     expect(reading.stderr).toBe("");
     expect(reading.stdout.trim()).toBe(`${CONCLUSION_PREFIX}passed`);
@@ -450,6 +462,7 @@ describe("the check command's definition domain", () => {
       "Prose.",
     ].join("\n");
     const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SPEC_PATH, broken)), [
+      "inspect",
       "check",
       "--spec",
       SPEC_PATH,
@@ -460,7 +473,7 @@ describe("the check command's definition domain", () => {
   });
 
   it("answers 2 when no target flag is given, naming both flags", async () => {
-    const reading = await check(fixtureRepo(CLEAN_FILES), ["check"]);
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["inspect", "check"]);
     expect(reading.code).toBe(2);
     expect(reading.stderr).toContain("--plan");
     expect(reading.stderr).toContain("--spec");
@@ -469,6 +482,7 @@ describe("the check command's definition domain", () => {
 
   it("answers 2 when both target flags are given, naming the ambiguity", async () => {
     const reading = await check(fixtureRepo(CLEAN_FILES), [
+      "inspect",
       "check",
       "--plan",
       PLAN_PATH,
@@ -481,7 +495,7 @@ describe("the check command's definition domain", () => {
 
   it("answers 2 when the target cannot be read, naming the path", async () => {
     const missing = "docs/kairos/specs/absent.md";
-    const reading = await check(fixtureRepo(CLEAN_FILES), ["check", "--spec", missing]);
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["inspect", "check", "--spec", missing]);
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(
       `${translate("surface.check.usage.unreadableTarget", { target: missing })}\n`,
@@ -492,7 +506,7 @@ describe("the check command's definition domain", () => {
     const unknown = "docs/kairos/specs/2026-01-15-unknown-design.md";
     const reading = await check(
       fixtureRepo(withFile(CLEAN_FILES, unknown, SPEC.replace("phase-spec", "phase-specs"))),
-      ["check", "--spec", unknown],
+      ["inspect", "check", "--spec", unknown],
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(
@@ -503,6 +517,7 @@ describe("the check command's definition domain", () => {
   it("answers 2 when the head carries no front matter fence, naming the doc-type key", async () => {
     const bare = "docs/kairos/specs/2026-01-15-bare-design.md";
     const reading = await check(fixtureRepo(withFile(CLEAN_FILES, bare, "## Design\n\nProse.\n")), [
+      "inspect",
       "check",
       "--spec",
       bare,
@@ -515,7 +530,7 @@ describe("the check command's definition domain", () => {
     const empty = "docs/kairos/specs/2026-01-15-empty-design.md";
     const reading = await check(
       fixtureRepo(withFile(CLEAN_FILES, empty, `---\ndoc-type:\nslug: s\n---\n\n## Design\n`)),
-      ["check", "--spec", empty],
+      ["inspect", "check", "--spec", empty],
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toContain("doc-type:");
@@ -525,7 +540,7 @@ describe("the check command's definition domain", () => {
     const broken = "docs/kairos/specs/2026-01-15-broken-yaml.md";
     const reading = await check(
       fixtureRepo(withFile(CLEAN_FILES, broken, "---\n- [unclosed\n---\n\n## Design\n")),
-      ["check", "--spec", broken],
+      ["inspect", "check", "--spec", broken],
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(`${translate("surface.check.usage.unparsableFrontMatter")}\n`);
@@ -537,6 +552,7 @@ describe("the check command's definition domain", () => {
     const slugless = "docs/kairos/specs/2026-01-15-slugless-design.md";
     const text = SPEC.replace("slug: 2026-01-15-fixture-design\n", "");
     const reading = await check(fixtureRepo(withFile(CLEAN_FILES, slugless, text)), [
+      "inspect",
       "check",
       "--spec",
       slugless,
@@ -613,7 +629,7 @@ describe("the check command's output face", () => {
           ],
         }),
       },
-      "check",
+      "inspect check",
     );
     expect(code).toBe(0);
     const printed = out.join("");
@@ -633,7 +649,10 @@ describe("the check command's output face", () => {
       kind: "presence",
       severity: "block" as const,
     };
-    const code = cli.report({ kind: "check", value: judged({ findings: [finding] }) }, "check");
+    const code = cli.report(
+      { kind: "check", value: judged({ findings: [finding] }) },
+      "inspect check",
+    );
     expect(code).toBe(1);
     const printed = out.join("");
     expect(printed).toContain(BLOCK_TITLE);
@@ -647,7 +666,7 @@ describe("the check command's output face", () => {
   it("states every exempted row as a yield, and never as a pass", () => {
     const rows = [rowOf("change-history-date-shape")];
     const { cli, out } = surfaceOf(rows);
-    const code = cli.report({ kind: "check", value: judged({ closed: true }) }, "check");
+    const code = cli.report({ kind: "check", value: judged({ closed: true }) }, "inspect check");
     expect(code).toBe(0);
     expect(out.join("")).toContain(
       `change-history-date-shape: ${translate("surface.checked.skipped.closed-document")}`,
@@ -659,7 +678,9 @@ describe("the check command's output face", () => {
     // The neighbour: a row on an OPEN document yields nothing — it is judged, so it leaves no
     // yield line at all. This pair is the whole of what a synthetic row can prove.
     const open = surfaceOf(rows);
-    expect(open.cli.report({ kind: "check", value: judged({ closed: false }) }, "check")).toBe(0);
+    expect(
+      open.cli.report({ kind: "check", value: judged({ closed: false }) }, "inspect check"),
+    ).toBe(0);
     expect(open.out.join("")).not.toContain(translate("surface.checked.skipped.closed-document"));
     expect(
       skipReasonOf(rows[0] as RuleDeclaration, { closed: false, layersAvailable: true }),
@@ -683,7 +704,10 @@ describe("the check command's output face", () => {
   it("prints the plan face's graph issues, and refuses on them", () => {
     const { cli, out } = surfaceOf();
     const issue = "cycle@T1: a directed dependency cycle closes over task 1";
-    const code = cli.report({ kind: "check", value: judged({ graphIssues: [issue] }) }, "check");
+    const code = cli.report(
+      { kind: "check", value: judged({ graphIssues: [issue] }) },
+      "inspect check",
+    );
     expect(code).toBe(1);
     expect(out.join("")).toContain(issue);
     expect(out.join("")).toContain(`${CONCLUSION_PREFIX}failed`);
@@ -832,6 +856,7 @@ const contextOf = (fixture: JudgedFixture): PreFlightContext => {
 const judgeBoth = async (fixture: JudgedFixture) => {
   const root = fixtureRepo(fixture.files);
   const reading = await check(root, [
+    "inspect",
     "check",
     fixture.type === "plan" ? "--plan" : "--spec",
     fixture.path,
@@ -989,7 +1014,10 @@ describe("the check command's verdict is the gate's verdict", () => {
       severity: "warn",
     };
     const { cli, out } = surfaceOf();
-    const code = cli.report({ kind: "check", value: judged({ findings: [warn] }) }, "check");
+    const code = cli.report(
+      { kind: "check", value: judged({ findings: [warn] }) },
+      "inspect check",
+    );
     const verdict = await gateAt(fixtureRepo(CLEAN_FILES), gateDocsOf([warn])).vet(
       contextOf({ type: "phase-spec", path: SPEC_PATH, files: CLEAN_FILES }),
     );
@@ -1145,7 +1173,7 @@ describe("the check command touches neither the tree nor a round", () => {
     const before = Object.fromEntries(
       TREE_RECORDS.map((rel) => [rel, fs.readFileSync(path.join(root, rel), "utf8")]),
     );
-    const reading = await check(root, ["check", "--plan", PLAN_PATH]);
+    const reading = await check(root, ["inspect", "check", "--plan", PLAN_PATH]);
     // The exit code is the document's verdict, not a gate's: a dirty tree and a live holder
     // are facts about a DISPATCH, and this command dispatches nothing.
     expect([0, 1]).toContain(reading.code);
@@ -1161,7 +1189,7 @@ describe("the zh-CN check arm", () => {
   const zh = Messages.of("zh-CN").translate;
 
   it("renders the command's help face from the zh-CN cli catalog", async () => {
-    const reading = await check(fixtureRepo(CLEAN_FILES), ["check", "--help"], {
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["inspect", "check", "--help"], {
       ...process.env,
       CDD_LOCALE: "zh-CN",
     });
@@ -1179,7 +1207,7 @@ describe("the zh-CN check arm", () => {
   it("renders a check usage refusal from the zh-CN surface catalog", async () => {
     const reading = await check(
       fixtureRepo(CLEAN_FILES),
-      ["check", "--plan", PLAN_PATH, "--spec", SPEC_PATH],
+      ["inspect", "check", "--plan", PLAN_PATH, "--spec", SPEC_PATH],
       { ...process.env, CDD_LOCALE: "zh-CN" },
     );
     expect(reading.code).toBe(2);

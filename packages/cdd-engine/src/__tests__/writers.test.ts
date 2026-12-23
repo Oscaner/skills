@@ -65,7 +65,7 @@ describe("the composed process's default writers", () => {
     });
     const out = capture("stdout");
     try {
-      const code = await main(["board", "--help"]);
+      const code = await main(["inspect", "board", "--help"]);
       expect(code).toBe(0);
       // The tail rode `process.stdout.write`: the run kept its exit code and its bytes never
       // became an internal error.
@@ -83,7 +83,7 @@ describe("the composed process's default writers", () => {
     });
     const err = capture("stderr");
     try {
-      const code = await main(["board", "--help"]);
+      const code = await main(["inspect", "board", "--help"]);
       expect(code).toBe(1);
       expect(err.bytes.join("")).toContain("EBADF");
       // The error channel is the STREAM's writer, never the synchronous one: a writer that

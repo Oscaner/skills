@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.50.0
+
+### Minor Changes
+
+- [#744](https://github.com/Oscaner/skills/pull/744) [`aa44e67`](https://github.com/Oscaner/skills/commit/aa44e6748fc9a9f7ac138b73fb9ce58a4443435b) Thanks [@Oscaner](https://github.com/Oscaner)! - Fold the `checked:` block into a counting summary line plus the non-passing rows by default, and add `--checks failed|all` to `implement`, `review` and `fix` so a full checked list stays one flag away.
+
 ## 4.49.0
 
 ### Minor Changes

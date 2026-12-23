@@ -235,6 +235,10 @@ class RecordingReporter implements CommandReporter {
   progress(): void {
     // No progress lines in this shell.
   }
+
+  checksDisplayOf(checks: string | undefined): { readonly checks: "failed" | "all" } {
+    return { checks: checks === "all" ? "all" : "failed" };
+  }
 }
 
 describe("cdd prune — declaration and help", () => {

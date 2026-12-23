@@ -455,12 +455,27 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
       { row: "domain", reading: { kind: "rule", result: "passed", count: 0 } },
       { row: "link", reading: { kind: "rule", result: "failed", count: 0 } },
     ];
-    expect(zhRoute.checkedBlock(rows)).toEqual(enRoute.checkedBlock(rows));
+    // The full block's frozen rows are byte-equal under both locales.
+    expect(zhRoute.checkedBlock(rows, false, "all")).toEqual(
+      enRoute.checkedBlock(rows, false, "all"),
+    );
+    // The default folded block opens with each locale's own summary line: the `checked:`
+    // prefix is byte-equal (the heading is a frozen token) and the count words are the
+    // translated template filled with the same counts.
+    const enSummary = enRoute.checkedBlock(rows)[0] ?? "";
+    const zhSummary = zhRoute.checkedBlock(rows)[0] ?? "";
+    expect(enSummary).toBe("checked: 2 passed · 1 failed · 0 skipped");
+    expect(enSummary.startsWith("checked: ")).toBe(true);
+    expect(zhSummary.startsWith("checked: ")).toBe(true);
+    expect(zhSummary.slice(0, "checked: ".length)).toBe(enSummary.slice(0, "checked: ".length));
+    expect(zhSummary).toBe(
+      `checked: ${zh("surface.checked.summary", { passed: 2, failed: 1, skipped: 0 })}`,
+    );
     const ledgerRows: readonly CheckedRow[] = [
       { row: "plan-ledger", reading: { kind: "plan-ledger", ahead: 2 } },
     ];
-    const enLedger = enRoute.checkedBlock(ledgerRows);
-    const zhLedger = zhRoute.checkedBlock(ledgerRows);
+    const enLedger = enRoute.checkedBlock(ledgerRows, false, "all");
+    const zhLedger = zhRoute.checkedBlock(ledgerRows, false, "all");
     expect(zhLedger[0]).toBe(enLedger[0]);
     const ledgerFrozen = "  plan-ledger: info";
     const enLedgerLine = enLedger[1] ?? "";
@@ -473,8 +488,8 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
     const warnRows: readonly CheckedRow[] = [
       { row: "presence", reading: { kind: "rule", result: "warned", count: 2 } },
     ];
-    const enWarned = enRoute.checkedBlock(warnRows);
-    const zhWarned = zhRoute.checkedBlock(warnRows);
+    const enWarned = enRoute.checkedBlock(warnRows, false, "all");
+    const zhWarned = zhRoute.checkedBlock(warnRows, false, "all");
     const warnedFrozen = "  presence: warned";
     expect(enWarned[1]?.startsWith(`${warnedFrozen} `)).toBe(true);
     expect(zhWarned[1]?.startsWith(`${warnedFrozen} `)).toBe(true);
@@ -493,8 +508,8 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
       row: `presence-${reason}`,
       reading: { kind: "skipped", reason },
     }));
-    const enSkipped = enRoute.checkedBlock(skipRows);
-    const zhSkipped = zhRoute.checkedBlock(skipRows);
+    const enSkipped = enRoute.checkedBlock(skipRows, false, "all");
+    const zhSkipped = zhRoute.checkedBlock(skipRows, false, "all");
     expect(enSkipped[0]).toBe(zhSkipped[0]);
     skipReasons.forEach((reason, index) => {
       const token = reason === "no-plan-layers" ? "info" : "skipped";

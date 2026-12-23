@@ -971,7 +971,7 @@ describe("the route face — one assembly point", () => {
     expect(value).not.toContain("\n");
   });
 
-  it("renders the checked block from the row set it is handed", () => {
+  it("folds the default checked block to the summary line plus the non-passing rows", () => {
     const checked: readonly CheckedRow[] = [
       { row: "tree-clean", reading: { kind: "ran" } },
       { row: "in-flight", reading: { kind: "in-flight", state: "free" } },
@@ -981,6 +981,64 @@ describe("the route face — one assembly point", () => {
       { row: "link", reading: { kind: "rule", result: "warned", count: 2 } },
     ];
     expect(route.checkedBlock(checked)).toEqual([
+      "checked: 3 passed · 0 failed · 1 skipped",
+      "  plan-ledger: info (plan leads ledger by 2 tasks)",
+      "  link: warned — 2 warning(s)",
+    ]);
+    // An empty row set is the zero summary alone, never a bare heading.
+    expect(route.checkedBlock([])).toEqual(["checked: 0 passed · 0 failed · 0 skipped"]);
+    // A row set with only passing rows prints the summary alone.
+    expect(route.checkedBlock([{ row: "tree-clean", reading: { kind: "ran" } }])).toEqual([
+      "checked: 1 passed · 0 failed · 0 skipped",
+    ]);
+  });
+
+  it("counts every CheckedReading member and keeps the non-passing rows in input order", () => {
+    const checked: readonly CheckedRow[] = [
+      { row: "tree-clean", reading: { kind: "ran" } },
+      { row: "in-flight-a", reading: { kind: "in-flight", state: "free" } },
+      { row: "domain", reading: { kind: "rule", result: "passed", count: 0 } },
+      { row: "in-flight-b", reading: { kind: "in-flight", state: "stale", pid: 42 } },
+      { row: "in-flight-c", reading: { kind: "in-flight", state: "held", pid: 7 } },
+      { row: "in-flight-d", reading: { kind: "in-flight", state: "carrier-only" } },
+      { row: "in-flight-e", reading: { kind: "in-flight", state: "corrupt-locked" } },
+      { row: "in-flight-f", reading: { kind: "in-flight", state: "corrupt-unlocked" } },
+      {
+        row: "in-flight-g",
+        reading: { kind: "in-flight", state: "stale-target-gone", pid: 9, targetGone: ["plan"] },
+      },
+      { row: "plan-ledger", reading: { kind: "plan-ledger", ahead: 3 } },
+      { row: PLAN_FREEZE_ROW, reading: { kind: "plan-freeze", blocks: [3] } },
+      { row: "yield", reading: { kind: "skipped", reason: "no-ledger-facts" } },
+      { row: "block-rule", reading: { kind: "rule", result: "failed", count: 1 } },
+      { row: "warn-rule", reading: { kind: "rule", result: "warned", count: 2 } },
+    ];
+    const block = route.checkedBlock(checked);
+    expect(block[0]).toBe("checked: 3 passed · 1 failed · 1 skipped");
+    expect(block.slice(1)).toEqual([
+      `  in-flight-b: ${words.inFlightStale(42)}`,
+      `  in-flight-c: ${words.checkedWords().inFlight.held.replace("{pid}", "7")}`,
+      `  in-flight-d: ${words.inFlightAbsence(true)}`,
+      `  in-flight-e: ${words.checkedWords().inFlight.corruptLocked}`,
+      `  in-flight-f: ${words.checkedWords().inFlight.corruptUnlocked}`,
+      `  in-flight-g: ${words.inFlightTargetGone(["plan"])}`,
+      "  plan-ledger: info (plan leads ledger by 3 tasks)",
+      "  plan-freeze: {3}",
+      "  block-rule: failed",
+      "  warn-rule: warned — 2 warning(s)",
+    ]);
+  });
+
+  it("prints the full checked block byte for byte under the `all` display", () => {
+    const checked: readonly CheckedRow[] = [
+      { row: "tree-clean", reading: { kind: "ran" } },
+      { row: "in-flight", reading: { kind: "in-flight", state: "free" } },
+      { row: "plan-ledger", reading: { kind: "plan-ledger", ahead: 2 } },
+      { row: "presence", reading: { kind: "skipped", reason: "no-doc-target" } },
+      { row: "domain", reading: { kind: "rule", result: "passed", count: 0 } },
+      { row: "link", reading: { kind: "rule", result: "warned", count: 2 } },
+    ];
+    expect(route.checkedBlock(checked, false, "all")).toEqual([
       "checked:",
       "  tree-clean",
       "  in-flight: free — no dispatch holds this tree",
@@ -989,6 +1047,7 @@ describe("the route face — one assembly point", () => {
       "  domain: passed",
       "  link: warned — 2 warning(s)",
     ]);
+    expect(route.checkedBlock([], false, "all")).toEqual(["checked:"]);
   });
 
   it("renders the plan-freeze row's declared block set, byte for byte", () => {
@@ -997,10 +1056,18 @@ describe("the route face — one assembly point", () => {
     const checked: readonly CheckedRow[] = [
       { row: PLAN_FREEZE_ROW, reading: { kind: "plan-freeze", blocks: [3, 7] } },
     ];
-    expect(route.checkedBlock(checked)).toEqual(["checked:", "  plan-freeze: {3, 7}"]);
+    expect(route.checkedBlock(checked, false, "all")).toEqual([
+      "checked:",
+      "  plan-freeze: {3, 7}",
+    ]);
+    expect(route.checkedBlock(checked)).toEqual([
+      "checked: 0 passed · 0 failed · 0 skipped",
+      "  plan-freeze: {3, 7}",
+    ]);
     // No frozen block: the row's name alone, zero braces.
     const empty: readonly CheckedRow[] = [{ row: PLAN_FREEZE_ROW, reading: { kind: "ran" } }];
-    expect(route.checkedBlock(empty)).toEqual(["checked:", "  plan-freeze"]);
+    expect(route.checkedBlock(empty, false, "all")).toEqual(["checked:", "  plan-freeze"]);
+    expect(route.checkedBlock(empty)).toEqual(["checked: 1 passed · 0 failed · 0 skipped"]);
   });
 
   it("renders the split cause's detail as the wave board and nothing for the other causes", () => {
@@ -3519,9 +3586,10 @@ describe("the preview", () => {
   });
 
   it("renders the lock row for a live holder and leaves a dead record to the checked face", () => {
+    const summary = words.checkedSummary(0, 0, 0);
     const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
-    expect(free[2]).toBe("checked:");
+    expect(free[2]).toBe(summary);
     const held = preview.heldBlock(
       "implement",
       { kind: "held", record: holder(), alive: true, targetGone: [] },
@@ -3538,7 +3606,7 @@ describe("the preview", () => {
       { kind: "held", record: holder(), alive: false, targetGone: [] },
       [],
     );
-    expect(dead).toEqual(["cdd implement: preview (no repo changes)", "checked:"]);
+    expect(dead).toEqual(["cdd implement: preview (no repo changes)", summary]);
     const gone = preview.heldBlock(
       "implement",
       { kind: "held", record: holder(), alive: false, targetGone: ["plan"] },
@@ -3552,8 +3620,9 @@ describe("the preview", () => {
     // absences still differ. With the carrier on disk the block is byte-identical to a dead
     // record's — the lock row would name a holder that does not exist — while a bare absence
     // prints the free row: not every absence is a holder's ghost.
+    const summary = words.checkedSummary(0, 0, 0);
     const carrierOnly = preview.heldBlock("implement", { kind: "absent", locked: true }, []);
-    expect(carrierOnly).toEqual(["cdd implement: preview (no repo changes)", "checked:"]);
+    expect(carrierOnly).toEqual(["cdd implement: preview (no repo changes)", summary]);
     const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
   });
@@ -3565,7 +3634,7 @@ describe("the preview", () => {
       `  lock: ${words.inFlightWords().lockOnly}`,
       words.inFlightWords().corruptLocked,
     ]);
-    expect(rows.at(-1)).toBe("checked:");
+    expect(rows.at(-1)).toBe(words.checkedSummary(0, 0, 0));
     expect(preview.heldBlock("implement", { kind: "corrupt", locked: false }, [])).toHaveLength(3);
   });
 
@@ -3602,6 +3671,37 @@ describe("the preview", () => {
         .blockedBlock("implement", { body: "body", details: [] }, checked)
         .slice(-block.length),
     ).toEqual(block);
+  });
+
+  it("folds the held and blocked tails by default and restores the full block under `all`", () => {
+    const checked: readonly CheckedRow[] = [
+      { row: "tree-clean", reading: { kind: "ran" } },
+      { row: "link", reading: { kind: "rule", result: "failed", count: 1 } },
+    ];
+    const folded = ["checked: 1 passed · 1 failed · 0 skipped", "  link: failed"];
+    const full = ["checked:", "  tree-clean", "  link: failed"];
+    const held = preview.heldBlock("implement", { kind: "absent", locked: false }, checked);
+    expect(held.slice(-folded.length)).toEqual(folded);
+    const heldAll = preview.heldBlock(
+      "implement",
+      { kind: "absent", locked: false },
+      checked,
+      false,
+      "all",
+    );
+    expect(heldAll.slice(-full.length)).toEqual(full);
+    const blocked = preview.blockedBlock("implement", { body: "body", details: [] }, checked);
+    expect(blocked.slice(-folded.length)).toEqual(folded);
+    const blockedAll = preview.blockedBlock(
+      "implement",
+      { body: "body", details: [] },
+      checked,
+      false,
+      "all",
+    );
+    expect(blockedAll.slice(-full.length)).toEqual(full);
+    // The pass block carries no checked tail at all — the diagnostic stream owns those rows.
+    expect(preview.passBlock(wavePass({})).some((line) => line.startsWith("checked:"))).toBe(false);
   });
 });
 

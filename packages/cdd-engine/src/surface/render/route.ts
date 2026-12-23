@@ -18,9 +18,10 @@
 //     as well (the round's stop word, its ending sentence and its log coordinate);
 //   · `capsuleRows` — the capsule's `next:` / `reason:` rows;
 //   · `boardRows` — the board's own two columns for the same hop (always two rows);
-//   · `checkedBlock` — the `checked:` heading plus one line per row of the caller's row set
-//     (the row set is CARRIED by the verdict that produced it — this file never re-derives
-//     which rules ran);
+//   · `checkedBlock` — the `checked:` block over the caller's row set (the row set is
+//     CARRIED by the verdict that produced it — this file never re-derives which rules ran):
+//     by default one counting summary line plus the non-passing rows only, or the full
+//     heading-plus-rows shape under `all`;
 //   · `refusalBody` / `refusalDetails` — the refusal's one line and its detail rows, with
 //     the wave-board's three sections for the `split` cause (read from `graph.ts`, which is
 //     the only place a wave board is laid out);
@@ -78,6 +79,16 @@ export type LineVerdict = WaveVerdict | LineRowRefusal;
 /** One refusal, as this face reads it: the structure leg's verdict, the wave gate's, or the
  *  line leg's drift row. */
 export type RefusalVerdict = PreFlightVerdict | LineVerdict;
+
+/** The `checked:` block's display mode — `failed` (the default) folds every passing row
+ *  into the one counting summary line and keeps the non-passing rows; `all` prints the full
+ *  heading-plus-rows block. */
+export type CheckedDisplay = "failed" | "all";
+
+/** One counted classification of a `CheckedRow` — the three summary counts, or `null` for a
+ *  row the summary does not count (a `warned` rule, an `in-flight` non-free state, a
+ *  `plan-ledger` ahead row and a `plan-freeze` block row). */
+type CheckedTally = "passed" | "failed" | "skipped" | null;
 
 /** The failure face's two cells, exactly as `run/advance/lifecycle.ts#DispatchFace.stop`
  *  carries them: the RECORD side's stop word (the `reason:` row's first cell) and the round's
@@ -206,17 +217,107 @@ export class RouteRenderer {
     return [`${BOARD_NEXT}${next ?? BOARD_NO_NEXT}`, `${BOARD_REASON}${reason ?? BOARD_NO_NEXT}`];
   }
 
-  /** The `checked:` block — the heading plus one row per carried row. The reading's word
+  /** The `checked:` block — the ONE renderer of the checked face, in two display modes.
+   *  `failed` (the default) opens with the counting summary line the words plane composes and
+   *  then prints only the non-passing rows, filtered in place from the input row set so their
+   *  relative order is the caller's; a row set with no non-passing row prints the summary
+   *  alone. `all` prints the full heading-plus-rows block byte for byte. The reading's word
    *  selection is the word table's: a gate row prints its own label, a rule row its result,
    *  a yield its declared reason. `takeover` is the requesting command's own flag: a row that
    *  offers a step (`carrier-only`'s takeover) omits it when the request already carried it,
    *  so one output never prescribes the flag it was given. */
-  checkedBlock(checked: readonly CheckedRow[], takeover = false): readonly string[] {
+  checkedBlock(
+    checked: readonly CheckedRow[],
+    takeover = false,
+    display: CheckedDisplay = "failed",
+  ): readonly string[] {
     const words = this.#words;
-    return [
-      words.checkedWords().heading,
-      ...checked.map((row) => `  ${RouteRenderer.#rowLine(words, row, takeover)}`),
-    ];
+    if (display === "all") {
+      return [
+        words.checkedWords().heading,
+        ...checked.map((row) => `  ${RouteRenderer.#rowLine(words, row, takeover)}`),
+      ];
+    }
+    const counts = RouteRenderer.#countsOf(checked);
+    const summary = words.checkedSummary(counts.passed, counts.failed, counts.skipped);
+    const rows = checked
+      .filter((row) => RouteRenderer.#isNonPassing(row.reading))
+      .map((row) => `  ${RouteRenderer.#rowLine(words, row, takeover)}`);
+    return [summary, ...rows];
+  }
+
+  /** The three summary counts over one row set, classified over the closed `CheckedReading`
+   *  set: `ran`, a `free` in-flight state and a `passed` rule count as passed; `skipped`
+   *  counts as skipped; a `failed` rule counts as failed. Every other reading is counted by
+   *  none of the three and still prints below the summary line. */
+  static #countsOf(checked: readonly CheckedRow[]): {
+    readonly passed: number;
+    readonly failed: number;
+    readonly skipped: number;
+  } {
+    let passed = 0;
+    let failed = 0;
+    let skipped = 0;
+    for (const row of checked) {
+      const tally = RouteRenderer.#tallyOf(row.reading);
+      if (tally === "passed") passed += 1;
+      else if (tally === "failed") failed += 1;
+      else if (tally === "skipped") skipped += 1;
+    }
+    return { passed, failed, skipped };
+  }
+
+  /** One reading's summary count — exhaustive over the closed `CheckedReading` set, `null`
+   *  for the readings the counts do not carry. */
+  static #tallyOf(reading: CheckedReading): CheckedTally {
+    switch (reading.kind) {
+      case "ran":
+        return "passed";
+      case "in-flight":
+        return reading.state === "free" ? "passed" : null;
+      case "rule":
+        if (reading.result === "passed") return "passed";
+        if (reading.result === "failed") return "failed";
+        return null;
+      case "skipped":
+        return "skipped";
+      case "plan-ledger":
+      case "plan-freeze":
+        return null;
+      default: {
+        const unclassified: never = reading;
+        throw new Error(
+          `RouteRenderer: "${String(unclassified)}" is not a declared checked reading`,
+          { cause: unclassified },
+        );
+      }
+    }
+  }
+
+  /** Whether one reading is a non-passing row the default display keeps below the summary:
+   *  a `failed` or `warned` rule, a non-`free` in-flight state, a `plan-ledger` ahead row and
+   *  a `plan-freeze` block row. Exhaustive over the closed `CheckedReading` set. */
+  static #isNonPassing(reading: CheckedReading): boolean {
+    switch (reading.kind) {
+      case "ran":
+      case "skipped":
+        return false;
+      case "in-flight":
+        return reading.state !== "free";
+      case "rule":
+        return reading.result !== "passed";
+      case "plan-ledger":
+        return reading.ahead > 0;
+      case "plan-freeze":
+        return reading.blocks.length > 0;
+      default: {
+        const unclassified: never = reading;
+        throw new Error(
+          `RouteRenderer: "${String(unclassified)}" is not a declared checked reading`,
+          { cause: unclassified },
+        );
+      }
+    }
   }
 
   /** One checked row's line — the row's own label plus its value, except the plan-ledger

@@ -976,6 +976,13 @@ export class Words {
     };
   }
 
+  /** The default folded block's ONE summary line — the checked heading, a space, then the
+   *  translated count template. The heading is the table's and the count words are the
+   *  catalog's, so the renderer prints this line whole and spells no prefix or separator. */
+  checkedSummary(passed: number, failed: number, skipped: number): string {
+    return `${WORDS.checked.heading} ${this.#translate("surface.checked.summary", { passed, failed, skipped })}`;
+  }
+
   /** One rule row's warned word — ICU plural over the count. */
   checkedWarned(count: number): string {
     return this.#translate("surface.checked.warned", { count });

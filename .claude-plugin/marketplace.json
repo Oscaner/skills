@@ -32,7 +32,7 @@
     {
       "name": "lexis",
       "source": "./packages/lexis",
-      "description": "Lexis writing skills: reader-oriented prose rules and a prose polishing workflow.",
+      "description": "Lexis writing skills: reader-oriented prose rules, a prose polishing workflow, and an argumentative essay layer.",
       "author": {
         "name": "Oscaner Miao",
         "email": "oscaner1997@gmail.com"

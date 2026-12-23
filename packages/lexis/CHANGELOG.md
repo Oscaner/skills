@@ -1,5 +1,11 @@
 # @oscaner-skills/lexis
 
+## 0.3.1
+
+### Patch Changes
+
+- [#742](https://github.com/Oscaner/skills/pull/742) [`f6c8152`](https://github.com/Oscaner/skills/commit/f6c81521cd14d1d7801c2da749c4e3a8ed8fb456) Thanks [@Oscaner](https://github.com/Oscaner)! - Mention the argumentative essay layer in the package description.
+
 ## 0.3.0
 
 ### Minor Changes

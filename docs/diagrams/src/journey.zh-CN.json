@@ -505,7 +505,7 @@
       "id": "fix-review",
       "from": "fix",
       "to": "review",
-      "label": "blocker · 重新评审",
+      "label": "blocker 再次",
       "variant": "dashed"
     },
     {

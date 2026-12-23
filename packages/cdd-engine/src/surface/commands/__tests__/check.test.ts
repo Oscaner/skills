@@ -564,6 +564,49 @@ describe("the check command's definition domain", () => {
 });
 
 // ---------------------------------------------------------------------------
+// the boot identity gate — the read-face exclusion by node path
+// ---------------------------------------------------------------------------
+
+describe("the boot identity gate's read-face exclusion", () => {
+  const SLUGLESS = "docs/kairos/specs/2026-01-15-slugless-design.md";
+  const refusal = `${WORDS.capsule.stations.blocked} ${WORDS.route.slugMissing}`;
+
+  /** One fixture with an unresolvable target — a document declaring no `slug:`. */
+  const sluglessRepo = (): string =>
+    fixtureRepo(
+      withFile(CLEAN_FILES, SLUGLESS, SPEC.replace("slug: 2026-01-15-fixture-design\n", "")),
+    );
+
+  it("refuses a document face's unresolvable target before the command runs", async () => {
+    for (const argv of [
+      ["round", "review", "--type", "phase-spec", "--spec", SLUGLESS],
+      ["base", "set", "--plan", SLUGLESS, "--base", "main", "--source", "plan-field"],
+    ] as const) {
+      const reading = await check(sluglessRepo(), argv);
+      expect(reading.code, argv.join(" ")).toBe(1);
+      expect(reading.stdout, argv.join(" ")).toBe("");
+      expect(reading.stderr, argv.join(" ")).toBe(`${refusal}\n`);
+    }
+  });
+
+  it("lets a read face's unresolvable target reach its own answer, with no slug refusal", async () => {
+    const board = await check(sluglessRepo(), ["inspect", "board", "--spec", SLUGLESS]);
+    expect(board.stderr).not.toContain(WORDS.route.slugMissing);
+    expect(board.stderr).not.toContain(WORDS.capsule.stations.blocked);
+    expect(board.stderr).toBe(
+      `${translate("surface.usage.boardUnreadable", { flag: "--spec", target: SLUGLESS })}\n`,
+    );
+    expect(board.code).toBe(2);
+
+    const prune = await check(sluglessRepo(), ["inspect", "prune", "--spec", SLUGLESS]);
+    expect(prune.stderr).not.toContain(WORDS.route.slugMissing);
+    expect(prune.stderr).not.toContain(WORDS.capsule.stations.blocked);
+    expect(prune.stderr).toContain("unknown option");
+    expect(prune.code).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // A4 — the output face
 // ---------------------------------------------------------------------------
 

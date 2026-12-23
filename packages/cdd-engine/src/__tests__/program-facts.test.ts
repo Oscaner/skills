@@ -22,8 +22,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { main } from "../bin.ts";
-import { RETIRED_SPELLINGS } from "../surface/commands/declare.ts";
+import { Boot, main } from "../bin.ts";
+import {
+  CLI_COMMANDS,
+  type CliCommandSpec,
+  RETIRED_SPELLINGS,
+} from "../surface/commands/declare.ts";
 import { CommandTreeBuilder } from "../surface/commands/projection.ts";
 import { Cli } from "../surface/index.ts";
 import { Messages } from "../surface/words/messages.ts";
@@ -341,5 +345,54 @@ describe("the judgment order's neighbours", () => {
     const answer = new Answer();
     expect(await answer.run(["--version", "--help"])).toBe(0);
     expect(answer.stdout).toBe(VERSION_BYTES);
+  });
+});
+
+describe("the declared boot flags — Boot#needsRun over the node path", () => {
+  /** The spec's run-dependent roster: the node paths a graph is composed for. The paths
+   *  exercised below are walked off the declaration, so a node it gains joins the coverage
+   *  without a second list. */
+  const RUN_NODES: readonly string[] = [
+    "round implement",
+    "round review",
+    "round fix",
+    "inspect board",
+    "base",
+  ];
+
+  /** Every node path the declaration carries — top-level, members and leaves alike. */
+  const declaredPaths = (
+    specs: readonly CliCommandSpec[],
+    prefix: readonly string[] = [],
+  ): readonly string[] =>
+    specs.flatMap((spec) => {
+      const segments = [...prefix, spec.name];
+      const path = segments.join(" ");
+      return [
+        path,
+        ...(spec.members === undefined ? [] : declaredPaths(spec.members, segments)),
+        ...(spec.leaves ?? []).map((leaf) => [...segments, leaf.name].join(" ")),
+      ];
+    });
+
+  it("answers true only for the run-dependent paths and their leaves, and false for the neighbours", () => {
+    const paths = declaredPaths(CLI_COMMANDS);
+    // The walk covers both answers and the named negatives, so one constant cannot pass.
+    for (const path of [
+      ...RUN_NODES,
+      "round",
+      "inspect",
+      "inspect check",
+      "inspect prune",
+      "schema get",
+      "init",
+    ]) {
+      expect(paths, path).toContain(path);
+    }
+    for (const path of paths) {
+      const expected =
+        RUN_NODES.includes(path) || RUN_NODES.some((node) => path.startsWith(`${node} `));
+      expect(Boot.needsRun(path.split(" ")), path).toBe(expected);
+    }
   });
 });

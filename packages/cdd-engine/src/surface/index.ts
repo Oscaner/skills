@@ -928,6 +928,13 @@ export class Cli {
 
   /** One invocation: read the parsed cells, run the scope guard, hand them to the ONE shell. */
   async #dispatch(leaf: CliLeafName | null, command: Command): Promise<number> {
+    // A group node's action serves its bare call and its declared scope rejection. The action
+    // also makes commander skip its own unknown-command classification for an unmatched
+    // operand, so the word is handed to that same refusal here — the group node and its
+    // leaf-less neighbours answer one unknown-command byte, not the excess-argument row.
+    if (leaf === null && command.commands.length > 0 && command.args.length > 0) {
+      return Cli.#unknownGroupWord(command);
+    }
     const parsed = this.#parsedOf(leaf, command);
     this.#reportOutsidePaths(parsed);
     const rejection = this.#scope.rejectionOf({
@@ -982,6 +989,14 @@ export class Cli {
       default:
         return 2;
     }
+  }
+
+  /** The group node's unmatched operand answered through commander's own unknown-command
+   *  refusal — its message, suggestion and error code, never a second spelling of any of the
+   *  three. Commander exposes the classifier only when no action handler is attached, which the
+   *  group node needs for its bare call, so the word is handed to that refusal directly. */
+  static #unknownGroupWord(command: Command): never {
+    return (command as unknown as { unknownCommand(): never }).unknownCommand();
   }
 
   /** One group node's help bytes, captured from the node's own `outputHelp()` so the bare

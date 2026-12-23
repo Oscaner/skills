@@ -168,6 +168,15 @@ export class CommandTreeBuilder {
     }
     for (const leaf of spec.leaves ?? []) this.#projectLeaf(node, leaf);
     for (const member of spec.members ?? []) this.#projectCommand(node, member);
+    if (spec.members !== undefined) {
+      // A group node carries an action for its bare call and its scope rejection. Commander
+      // classifies a non-member word as an unknown command only when no action handler sits on
+      // the node, and offers the implicit help word only then too, so the two cells that
+      // depend on it are restored here: the excess word reaches the action (which answers it
+      // with the library's unknown-command refusal) and `help` still dispatches to this node.
+      node.allowExcessArguments(true);
+      node.helpCommand(true);
+    }
   }
 
   /** One leaf node — each leaf binds its OWN declared keys, so the did-you-mean candidate

@@ -813,6 +813,35 @@ describe("the three misuse layers", () => {
     expect(help.stdout.startsWith("Usage: cdd [options] [command]")).toBe(true);
     expect(help.stderr).toBe("");
   });
+
+  it("classifies an unmatched word under a group node as an unknown command, not an excess argument", async () => {
+    for (const [group, nearMiss, member] of [
+      ["round", "implemnt", "implement"],
+      ["inspect", "bord", "board"],
+    ] as const) {
+      const harness = new Harness();
+      expect(await harness.cli.run([group, "frobnicate"]), group).toBe(2);
+      expect(harness.stderr, group).toBe("error: unknown command 'frobnicate'\n");
+      expect(harness.stderr, group).not.toContain("too many arguments");
+      // The neighbour: a near miss earns the same suggestion a leaf-less node prints.
+      const typo = new Harness();
+      expect(await typo.cli.run([group, nearMiss]), group).toBe(2);
+      expect(typo.stderr, group).toContain(`error: unknown command '${nearMiss}'`);
+      expect(typo.stderr, group).toContain(`(Did you mean ${member}?)`);
+      expect(typo.stderr, group).not.toContain("too many arguments");
+    }
+  });
+
+  it("answers the group's own help for its implicit help word, like the leaf-less nodes", async () => {
+    for (const group of ["round", "inspect"] as const) {
+      const implicit = new Harness();
+      expect(await implicit.cli.run([group, "help"]), group).toBe(0);
+      const flag = new Harness();
+      expect(await flag.cli.run([group, "--help"]), group).toBe(0);
+      expect(implicit.stdout, group).toBe(flag.stdout);
+      expect(implicit.stderr, group).toBe("");
+    }
+  });
 });
 
 describe("the --type value domain", () => {

@@ -200,6 +200,23 @@ describe("the checked face", () => {
     expect(words.checkedPlanFreeze([3, 7])).toBe("{3, 7}");
     expect(words.checkedPlanFreeze([3])).toBe("{3}");
   });
+
+  it("composes the folded block's summary line from the heading and the count template", () => {
+    const words = new Words({ clock: pinnedClock() });
+    expect(words.checkedSummary(2, 1, 3)).toBe("checked: 2 passed · 1 failed · 3 skipped");
+    expect(words.checkedSummary(0, 0, 0)).toBe("checked: 0 passed · 0 failed · 0 skipped");
+    // The catalog value carries the counts alone — the `checked:` prefix is the heading's,
+    // composed by the words method and never spelled inside the template.
+    expect(en("surface.checked.summary", { passed: 2, failed: 1, skipped: 3 })).toBe(
+      "2 passed · 1 failed · 3 skipped",
+    );
+    const zhSummary = new Words({ clock: pinnedClock(), translate: zh });
+    expect(zhSummary.checkedSummary(2, 1, 3)).toBe(
+      `checked: ${zh("surface.checked.summary", { passed: 2, failed: 1, skipped: 3 })}`,
+    );
+    expect(zhSummary.checkedSummary(2, 1, 3).startsWith("checked: ")).toBe(true);
+    expect(zhSummary.checkedSummary(2, 1, 3)).not.toBe(words.checkedSummary(2, 1, 3));
+  });
 });
 
 describe("the capsule", () => {

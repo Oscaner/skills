@@ -14,6 +14,7 @@
   "surface.refusal.noHost": "no host harness detected (run cdd from within a supported harness)",
   "surface.refusal.doubleGap": "cannot dispatch --cutover — nothing to take over · nothing to reopen",
   "surface.checked.warned": "warned — {count, plural, one {# warning(s)} other {# warning(s)}}",
+  "surface.checked.summary": "{passed} passed · {failed} failed · {skipped} skipped",
   "surface.checked.skipped.no-doc-target": "skipped (no doc target)",
   "surface.checked.skipped.doc-not-judged": "skipped (not judged)",
   "surface.checked.skipped.unreadable-doc": "skipped (unreadable doc)",

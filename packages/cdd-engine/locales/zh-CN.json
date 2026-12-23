@@ -14,6 +14,7 @@
   "surface.refusal.noHost": "未检测到宿主 harness（请在受支持的 harness 中运行 cdd）",
   "surface.refusal.doubleGap": "无法派发 --cutover — 没有可接管的记录 · 没有可重新打开的记录",
   "surface.checked.warned": "warned — {count, plural, other {# 条警告}}",
+  "surface.checked.summary": "{passed} 项通过 · {failed} 项失败 · {skipped} 项跳过",
   "surface.checked.skipped.no-doc-target": "skipped（没有文档目标）",
   "surface.checked.skipped.doc-not-judged": "skipped（未判定）",
   "surface.checked.skipped.unreadable-doc": "skipped（文档不可读）",

@@ -95,6 +95,10 @@ class RecordingReporter implements CommandReporter {
   progress(lines: readonly InitLine[]): void {
     void lines;
   }
+
+  checksDisplayOf(checks: string | undefined): { readonly checks: "failed" | "all" } {
+    return { checks: checks === "all" ? "all" : "failed" };
+  }
 }
 
 /** A recording progress face — the `init` shell writes one line per step here. */

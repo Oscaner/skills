@@ -9,7 +9,7 @@
 import type { FrameRequest } from "../../run/advance/frame.ts";
 import type { TargetType } from "../../run/advance/target-faces.ts";
 import type { Run } from "../../run/index.ts";
-import type { ChecksDisplay, CliOutcome, CommandReporter, ParsedCommand } from "./declare.ts";
+import type { CliOutcome, CommandReporter, ParsedCommand } from "./declare.ts";
 
 /** ReviewCommand — the `review` shell. Invariant: one frame request, one entry, one report
  *  (see the file's header). */
@@ -25,17 +25,11 @@ export class ReviewCommand {
   /** Run one `review` invocation. */
   async run(parsed: ParsedCommand): Promise<number> {
     const request: FrameRequest = ReviewCommand.requestOf(parsed);
-    const display = ReviewCommand.displayOf(parsed);
+    const display = this.#report.checksDisplayOf(parsed.args.checks);
     const outcome: CliOutcome = parsed.dryRun
       ? { kind: "preview-entry", value: await this.#run.previewOf(request), request, display }
       : { kind: "advance-entry", value: await this.#run.advance(request), request, display };
     return this.#report.report(outcome, parsed.commandPath);
-  }
-
-  /** The checked block's display — the `--checks` value as a presentation value; an absent
-   *  flag is the declared default (`failed`). Presentation only: it never enters the request. */
-  static displayOf(parsed: ParsedCommand): ChecksDisplay {
-    return { checks: parsed.args.checks === "all" ? "all" : "failed" };
   }
 
   /** The parsed flags, as the frame's argv-side input — one mapping, no judgment: the

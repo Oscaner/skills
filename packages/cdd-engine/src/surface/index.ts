@@ -63,6 +63,7 @@ import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
 import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
 import type {
+  ChecksDisplay,
   CliLeafName,
   CliOutcome,
   CliVerb,
@@ -427,6 +428,12 @@ export class Cli {
   /** The ONE output face — a declared answer becomes bytes on its own stream and an exit
    *  code. Every shell hands its entry's return value here unchanged, so no shell picks a
    *  stream and none spells a byte. */
+  /** The checked block's display from a work verb's raw `--checks` value — the ONE mapper
+   *  behind every shell's display, so the flag renders identically on them all. */
+  checksDisplayOf(checks: string | undefined): ChecksDisplay {
+    return { checks: checks === "all" ? "all" : "failed" };
+  }
+
   report(outcome: CliOutcome, commandPath: string): number {
     switch (outcome.kind) {
       case "advance-entry":
@@ -984,6 +991,7 @@ export class Cli {
     return {
       report: (outcome, commandPath) => this.report(outcome, commandPath),
       progress: (lines) => this.progress(lines),
+      checksDisplayOf: (checks) => this.checksDisplayOf(checks),
     };
   }
 

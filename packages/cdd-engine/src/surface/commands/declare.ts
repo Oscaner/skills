@@ -482,9 +482,9 @@ export interface ParsedCommand {
 // the value vocabulary a shell hands its output face
 // ---------------------------------------------------------------------------
 
-/** What a work verb PRINTS of its checked block — the shell's `--checks` mapping handed to
- *  the output face with the outcome, the board `display` pattern. Presentation only: it
- *  never enters `FrameRequest`. */
+/** What a work verb PRINTS of its checked block — the `--checks` display the output face
+ *  mapped and the shell handed back with the outcome, the board `display` pattern.
+ *  Presentation only: it never enters `FrameRequest`. */
 export interface ChecksDisplay {
   /** The checked block's display mode — `failed` (the default fold) or `all` (every row). */
   readonly checks: CheckedDisplay;
@@ -548,6 +548,10 @@ export type CliOutcome =
 export interface CommandReporter {
   /** Write one declared answer through its own stream and answer the exit code. */
   report(outcome: CliOutcome, commandPath: string): number;
+  /** The checked block's display for one work verb's raw `--checks` flag value — the ONE
+   *  mapper every shell asks, so the flag renders identically on them all. An absent flag is
+   *  the declared default (`failed`). Presentation only: it never enters the request. */
+  checksDisplayOf(checks: string | undefined): ChecksDisplay;
   /** Write lines a long-running step produced BEFORE its next action — the `init` face's
    *  progress row, which must land ahead of the spawn it announces. Each line carries its own
    *  stream, so this is the same pair writers `report` uses and not a second spellout. */

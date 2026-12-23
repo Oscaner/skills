@@ -250,7 +250,7 @@
       "lane": "engine",
       "col": 3,
       "type": "messagebus",
-      "label": "cdd implement",
+      "label": "cdd round implement",
       "sublabel": "简报 + 派发",
       "tag": "已过门禁",
       "sources": [
@@ -266,7 +266,7 @@
       "lane": "engine",
       "col": 4,
       "type": "messagebus",
-      "label": "cdd review",
+      "label": "cdd round review",
       "sublabel": "findings 载体",
       "sources": [
         {
@@ -281,7 +281,7 @@
       "lane": "engine",
       "col": 5,
       "type": "messagebus",
-      "label": "cdd fix",
+      "label": "cdd round fix",
       "sublabel": "每条发现一个处置",
       "sources": [
         {
@@ -456,7 +456,7 @@
       "id": "dev-impl",
       "from": "dev",
       "to": "impl",
-      "label": "cdd implement"
+      "label": "cdd round implement"
     },
     {
       "id": "impl-implchild",
@@ -474,7 +474,7 @@
       "id": "impl-review",
       "from": "impl",
       "to": "review",
-      "label": "next: review"
+      "label": "next: round review"
     },
     {
       "id": "review-reviewchild",
@@ -505,7 +505,7 @@
       "id": "fix-review",
       "from": "fix",
       "to": "review",
-      "label": "blocker · 重新评审",
+      "label": "blocker 再次",
       "variant": "dashed"
     },
     {
@@ -570,7 +570,7 @@
       "items": [
         "每次派发一条轮次记录：基线 HEAD、终态判定、分级违规与载体路径",
         "每个子进程自己的输出落在 .kairos/cdd/<slug>/logs/，被阻断的运行会在 stderr 上指名该文件",
-        "next: 与紧随其后的原因行一起收尾，而 cdd board 从账本渲染同一个判定"
+        "next: 与紧随其后的原因行一起收尾，而 cdd inspect board 从账本渲染同一个判定"
       ]
     }
   ]

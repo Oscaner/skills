@@ -94,7 +94,11 @@ import type { TargetTypeRead } from "./surface/commands/board.ts";
 import {
   ARGV_CHANNEL,
   type ChannelArgRow,
+  CLI_COMMANDS,
+  type CliCommandSpec,
+  type CliLeafSpec,
   type ParsedCommand,
+  RETIRED_SPELLINGS,
   type TextStreams,
 } from "./surface/commands/declare.ts";
 import { CommandTreeBuilder } from "./surface/commands/projection.ts";
@@ -137,9 +141,7 @@ const ENGINE_PACKAGE = "@oscaner-skills/cdd-engine";
 /** The program-fact answers the short circuit can give — the closed set of verdicts its one
  *  judgment order produces, or null for "hand the argv back to the parse". */
 type ProgramFact =
-  | { readonly kind: "version" }
-  | { readonly kind: "program-help" }
-  | { readonly kind: "no-args" };
+  { readonly kind: "version" } | { readonly kind: "program-help" } | { readonly kind: "no-args" };
 
 /** One invocation's program-fact seams with their defaults resolved — the update hint's four
  *  cells plus the environment view its gate reads. `localVersion` is empty on the facts that
@@ -261,6 +263,13 @@ export class Boot {
         Boot.#factSeamsOf(seams, asked, translate),
       );
     }
+    // The retired spellings' one-line redirect — after the program facts (so `--version`
+    // still answers) and before parsing (so an old word never reaches the tree).
+    const retired = Boot.#retiredRedirectOf(argv[0], translate);
+    if (retired !== null) {
+      streams.stderr(`${retired}\n`);
+      return 2;
+    }
     // The ONE word table and the ONE writer every seam below reports through: the out-of-tree
     // sink is wired HERE because `env/` reports the fact and spells no sentence. A path that
     // leaves the repository is warned about ONCE per invocation — several readers normalize the
@@ -307,14 +316,14 @@ export class Boot {
     // The identity gate is the DOCUMENT face's (`--spec`, and `base`, whose plan must name a
     // workspace before it can read the artifact) — the faces whose workspace key has no other
     // source. A `--plan` target's key comes from the plan read itself, so an unreadable plan
-    // reaches the frame and answers that frame's own declared failure. `check` and `board` are
-    // the two READ commands: neither depends on a document SLUG, so a slug the index cannot
-    // resolve is the document's own finding rather than a refusal before the command runs.
-    const gateApplies =
-      argv[0] !== "board" &&
-      argv[0] !== "check" &&
-      argv[0] !== "prune" &&
-      (target?.flag === "--spec" || argv[0] === "base");
+    // reaches the frame and answers that frame's own declared failure. The read faces
+    // (`inspect check` / `inspect board` / `inspect prune`) are excluded by their node path:
+    // none depends on a document SLUG, so a slug the index cannot resolve is the document's
+    // own finding rather than a refusal before the command runs.
+    const nodeChain = Boot.#nodeChainOf(argv);
+    const readFace = nodeChain.some((node) => (node as CliCommandSpec).readFace === true);
+    const baseFace = nodeChain[0]?.name === "base";
+    const gateApplies = !readFace && (target?.flag === "--spec" || baseFace);
     if (verdict !== null && gateApplies) {
       stderr(`${words.station("blocked")} ${words.slugRefusal(verdict)}\n`);
       return 1;
@@ -1130,13 +1139,52 @@ export class Boot {
     return null;
   }
 
-  /** Whether one invocation reads the phase graph — the commands whose bodies consult the
-   *  ledger, the gate or the documents through it: implement, review, fix, board, base.
-   *  `schema` and `init` do not. The roster is named rather than counted, because a count
-   *  beside it is a second statement of the list and drifts from it (this one said "six"
-   *  beside five names). */
+  /** Whether one invocation reads the phase graph — derived from the declaration: any node
+   *  along the invocation's node path marked `needsRun` (the work members, `inspect board`
+   *  and `base` with its leaves). `schema` and `init` carry no such mark. */
   static needsRun(argv: readonly string[]): boolean {
-    return ["implement", "review", "fix", "board", "base"].includes(argv[0] ?? "");
+    return Boot.#nodeChainOf(argv).some((node) => (node as CliCommandSpec).needsRun === true);
+  }
+
+  /** The declared node chain an argv's command words name, longest match first. Program-scope
+   *  flags are accepted at any position, so a legal argv may put one between command words;
+   *  each declared program row (and a value it would carry) is skipped wherever it appears
+   *  while the node match walks argv. */
+  static #nodeChainOf(argv: readonly string[]): readonly (CliCommandSpec | CliLeafSpec)[] {
+    const chain: (CliCommandSpec | CliLeafSpec)[] = [];
+    let level: readonly (CliCommandSpec | CliLeafSpec)[] = CLI_COMMANDS;
+    let at = 0;
+    while (at < argv.length) {
+      const word = argv[at];
+      if (word === undefined || word === ARGV_SEPARATOR) break;
+      const row = Object.values(ARGV_CHANNEL).find(
+        (candidate) =>
+          candidate.scope === "program" && (candidate.flag === word || candidate.alias === word),
+      );
+      if (row !== undefined) {
+        at += row.type === "bool" ? 1 : 2;
+        continue;
+      }
+      const spec = level.find((candidate) => candidate.name === word);
+      if (spec === undefined) break;
+      chain.push(spec);
+      const command = spec as CliCommandSpec;
+      level = [...(command.members ?? []), ...(command.leaves ?? [])];
+      if (level.length === 0) break;
+      at += 1;
+    }
+    return chain;
+  }
+
+  /** The retired-first-word redirect line, or null when the first word is not retired. Only
+   *  the first word is judged: flag values, positionals and operands after `--` never
+   *  trigger a redirect. */
+  static #retiredRedirectOf(first: string | undefined, translate: Translate): string | null {
+    if (first === undefined) return null;
+    if (!Object.hasOwn(RETIRED_SPELLINGS, first)) return null;
+    const movedTo = RETIRED_SPELLINGS[first];
+    if (movedTo === undefined) return null;
+    return translate("cli.error.commandMoved", { old: first, new: movedTo });
   }
 }
 

@@ -392,9 +392,11 @@ const docFixFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     attempt: 1,
   }) as unknown as Parameters<Preview["passBlock"]>[0]["frame"];
 
-/** The band contract's digest, over all six bands: the declared row (its version line taken
- *  out, so the number can move on its own), the shared return zone, and the round-context
- *  layout whose slots the child fills. */
+/** The band contract's digest, over all six bands and the clause partials they reference: the
+ *  declared row (its version line taken out, so the number can move on its own), the shared
+ *  return zone, the round-context layout whose slots the child fills, and every clause the
+ *  shells expand. The shells name clauses by slot, so the slot bytes alone cannot see a
+ *  clause edit — the clause table is folded in under its own names to close that gap. */
 const bandContractDigest = (): string => {
   const renderer = new PromptBandsRenderer();
   const bytesOf = (family: BandFamily, key: string): string => {
@@ -405,7 +407,12 @@ const bandContractDigest = (): string => {
     ...WORK_MODES.map((mode) => `work:${mode}\n${bytesOf("work", mode)}`),
     ...TARGET_TYPE_VALUES.map((type) => `review:${type}\n${bytesOf("review", type)}`),
   ];
-  return createHash("sha256").update(bands.join("\n"), "utf8").digest("hex");
+  const clauses = Object.entries(renderer.clauses())
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([name, text]) => `clause:${name}\n${text}`);
+  return createHash("sha256")
+    .update([...bands, ...clauses].join("\n"), "utf8")
+    .digest("hex");
 };
 
 /** One seal per shipped band contract, keyed by the `$version` that declares it. One row, never
@@ -413,7 +420,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [39, "0aa565cc794d3ab4edd70245f8cdf56be662af82eb6964311f4ab5bed3d62bd2"],
+  [40, "82ca2c472f8b85541a694d35bea4925c5de8c165cecbb1b369c49f4963ed5eb4"],
 ]);
 
 describe("the prompt bands", () => {
@@ -707,7 +714,7 @@ describe("the prompt bands", () => {
 
   it("names the consumer's invocation, never a path into this repository", () => {
     const clause = checkClause();
-    expect(clause).toContain("npx -y @oscaner-skills/cdd-engine@latest check");
+    expect(clause).toContain("npx -y @oscaner-skills/cdd-engine@latest inspect check");
     expect(clause, "the clause names this repo's source").not.toContain("packages/cdd-engine");
     expect(clause, "the clause names a path into the tree").not.toContain("src/");
     // The cells are prompt values, never shell variables: an exported name would be expanded
@@ -775,8 +782,8 @@ describe("the prompt bands", () => {
     }
     // The arm bites: a copy whose clause names the module that implements the reading goes red.
     const injected = expandClauses(bandTextOf({ family: "work", key: "docs-fix" })).replace(
-      "cdd-engine@latest check`",
-      "cdd-engine@latest check` (`packages/cdd-engine/src/docs/index.ts`)",
+      "cdd-engine@latest inspect check`",
+      "cdd-engine@latest inspect check` (`packages/cdd-engine/src/docs/index.ts`)",
     );
     expect(INTERNAL.test(injected)).toBe(true);
   });
@@ -914,6 +921,26 @@ describe("the route face — one assembly point", () => {
     expect(route.nextValue(other)).not.toBe(value);
     expect(route.capsuleRows(other)[0]).toBe(`next: ${route.nextValue(other)}`);
     expect(route.boardRows(other)[0]).toBe(`  next:    ${route.nextValue(other)}`);
+  });
+
+  it("prints the fix and next-wave hops with the grouped command paths as literals", () => {
+    // The words are pinned as literals here: a revert of `WORDS.route.fix` / `implement` to the
+    // retired bare spellings must red on the bytes a consumer reads, not only on the word
+    // table's own internal consistency.
+    expect(route.nextValue(FIX_HOP)).toBe(
+      "round fix --type phase-spec --spec docs/spec.md --reviews .kairos/cdd/p9/spec-review-1.c1.json",
+    );
+    const nextWave: NextHop = {
+      face: "wave",
+      target: { type: "wave", id: "1,2", plan: rel("docs/kairos/plans/p9.md") },
+      hop: "implement",
+      to: null,
+      reason: "task-open",
+      route: { kind: "next-wave", tasks: "1,2" },
+    };
+    expect(route.nextValue(nextWave)).toBe(
+      "round implement --plan docs/kairos/plans/p9.md --tasks 1,2",
+    );
   });
 
   it("appends the fix readback sentence only when the hop consumed a rulings sidecar", () => {
@@ -1097,11 +1124,11 @@ describe("the route face — one assembly point", () => {
     };
     expect(route.refusalBody(verdict)).toBe(`tree-clean · ${words.refusalReason("dirty-tree")}`);
     const line: WaveVerdict = { ok: false, reason: "split", open: [1], phases: [] };
-    expect(route.lineRefusalText("implement", "implement", line, FIX_HOP)).toBe(
-      `cdd implement: cannot dispatch a implement round — split · next: ${route.nextValue(FIX_HOP)}`,
+    expect(route.lineRefusalText("round implement", "implement", line, FIX_HOP)).toBe(
+      `cdd round implement: cannot dispatch a implement round — split · next: ${route.nextValue(FIX_HOP)}`,
     );
-    expect(route.lineRefusalText("implement", "implement", line)).toBe(
-      "cdd implement: cannot dispatch a implement round — split",
+    expect(route.lineRefusalText("round implement", "implement", line)).toBe(
+      "cdd round implement: cannot dispatch a implement round — split",
     );
     // A held refusal never prints a template slot: the caller's filled report when it has
     // one, the checked face's closed row otherwise.
@@ -1299,7 +1326,7 @@ describe("the route face — one assembly point", () => {
     // The body keeps the row's own sentence: the new row is a detail, never a second cause.
     expect(route.refusalBody(verdict)).toBe(`route · ${words.refusalReason("not-your-turn")}`);
     const value = route.nextValue(PLAN_REVIEW);
-    expect(value).toBe("review --type plan --plan docs/kairos/plans/p9.md");
+    expect(value).toBe("round review --type plan --plan docs/kairos/plans/p9.md");
     // Exactly ONE row, indented like every other detail row, carrying that value verbatim.
     expect(route.refusalDetails(verdict)).toEqual([`  ${words.capsuleLine("next")} ${value}`]);
     // The record's conclusion cell is untouched: the new row never joins `details`.
@@ -3201,7 +3228,7 @@ describe("the board's `stuck:` section and conclusion", () => {
       }),
       { detail: "brief" },
     );
-    expect(node[0]).toBe("cdd board: p9");
+    expect(node[0]).toBe("cdd inspect board: p9");
     expect(node[2]).toBe("  current: plan · blockers: 2");
     const nodeBody = node.join("\n");
     for (const folded of ["version/tasks/wave", "stuck:", "art:", "orphan:", "notes:"])
@@ -3475,6 +3502,7 @@ describe("the brief", () => {
  *  the repo-relative basis. */
 const wavePass = (over: Partial<PreviewPass> = {}): PreviewPass => ({
   frame: passFrame(),
+  commandPath: "round implement",
   host: "pi",
   brief: ".kairos/cdd/p9/tasks-1-brief.md",
   writes: [
@@ -3491,7 +3519,7 @@ describe("the preview", () => {
 
   it("renders the pass block as the header plus five rows, with no route and no checked face", () => {
     const rows = preview.passBlock(wavePass());
-    expect(rows[0]).toBe("cdd implement: preview (no repo changes)");
+    expect(rows[0]).toBe("cdd round implement: preview (no repo changes)");
     const labels = rows.slice(1).map((row) => row.trim().split(":")[0]);
     expect(labels).toEqual(["step", "reads", "would write", "would record", "child"]);
     expect(rows.join("\n")).not.toContain("next:");
@@ -3507,7 +3535,7 @@ describe("the preview", () => {
     // or that appended a slot the naming rule does not prescribe — reds here.
     expect(preview.passBlock(wavePass()).join("\n")).toBe(
       [
-        "cdd implement: preview (no repo changes)",
+        "cdd round implement: preview (no repo changes)",
         "  step:        implement round 1 — wave 1",
         "  reads:       .kairos/cdd/p9/tasks-1-brief.md (would re-render from the current plan)",
         "  would write: .kairos/cdd/p9/tasks-1-implement-1.json · .kairos/cdd/p9/tasks-1-implement-1-report.md · .kairos/cdd/p9/tasks-1-implement-1-test-evidence.json",
@@ -3587,11 +3615,11 @@ describe("the preview", () => {
 
   it("renders the lock row for a live holder and leaves a dead record to the checked face", () => {
     const summary = words.checkedSummary(0, 0, 0);
-    const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
+    const free = preview.heldBlock("round implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
     expect(free[2]).toBe(summary);
     const held = preview.heldBlock(
-      "implement",
+      "round implement",
       { kind: "held", record: holder(), alive: true, targetGone: [] },
       [],
     );
@@ -3602,13 +3630,13 @@ describe("the preview", () => {
     // title alone is left with no rows checked). The fourth state rides the same row's own
     // reading, so the block is byte-identical whether a target fact is missing or not.
     const dead = preview.heldBlock(
-      "implement",
+      "round implement",
       { kind: "held", record: holder(), alive: false, targetGone: [] },
       [],
     );
-    expect(dead).toEqual(["cdd implement: preview (no repo changes)", summary]);
+    expect(dead).toEqual(["cdd round implement: preview (no repo changes)", summary]);
     const gone = preview.heldBlock(
-      "implement",
+      "round implement",
       { kind: "held", record: holder(), alive: false, targetGone: ["plan"] },
       [],
     );
@@ -3621,21 +3649,23 @@ describe("the preview", () => {
     // record's — the lock row would name a holder that does not exist — while a bare absence
     // prints the free row: not every absence is a holder's ghost.
     const summary = words.checkedSummary(0, 0, 0);
-    const carrierOnly = preview.heldBlock("implement", { kind: "absent", locked: true }, []);
-    expect(carrierOnly).toEqual(["cdd implement: preview (no repo changes)", summary]);
-    const free = preview.heldBlock("implement", { kind: "absent", locked: false }, []);
+    const carrierOnly = preview.heldBlock("round implement", { kind: "absent", locked: true }, []);
+    expect(carrierOnly).toEqual(["cdd round implement: preview (no repo changes)", summary]);
+    const free = preview.heldBlock("round implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
   });
 
   it("appends the corrupt-lock sentence after the lock row when the lock is still on disk", () => {
-    const rows = preview.heldBlock("implement", { kind: "corrupt", locked: true }, []);
+    const rows = preview.heldBlock("round implement", { kind: "corrupt", locked: true }, []);
     expect(rows.slice(0, 3)).toEqual([
-      "cdd implement: preview (no repo changes)",
+      "cdd round implement: preview (no repo changes)",
       `  lock: ${words.inFlightWords().lockOnly}`,
       words.inFlightWords().corruptLocked,
     ]);
     expect(rows.at(-1)).toBe(words.checkedSummary(0, 0, 0));
-    expect(preview.heldBlock("implement", { kind: "corrupt", locked: false }, [])).toHaveLength(3);
+    expect(
+      preview.heldBlock("round implement", { kind: "corrupt", locked: false }, []),
+    ).toHaveLength(3);
   });
 
   it("renders the blocked block from the route face's body and details, checked at the tail", () => {
@@ -3648,11 +3678,11 @@ describe("the preview", () => {
       checked: [{ row: "tree-clean", reading: { kind: "ran" } }],
     };
     const rows = preview.blockedBlock(
-      "review",
+      "round review",
       { body: route.refusalBody(verdict), details: route.refusalDetails(verdict) },
       verdict.checked,
     );
-    expect(rows[0]).toBe("cdd review: preview (no repo changes)");
+    expect(rows[0]).toBe("cdd round review: preview (no repo changes)");
     expect(rows[1]).toBe(`  ${words.refusalWords().token}  ${route.refusalBody(verdict)}`);
     expect(rows[2]).toBe("  presence@title: the title is missing");
     expect(rows.slice(3)).toEqual(route.checkedBlock(verdict.checked));
@@ -3663,12 +3693,12 @@ describe("the preview", () => {
     const block = route.checkedBlock(checked);
     expect(
       preview
-        .heldBlock("implement", { kind: "absent", locked: false }, checked)
+        .heldBlock("round implement", { kind: "absent", locked: false }, checked)
         .slice(-block.length),
     ).toEqual(block);
     expect(
       preview
-        .blockedBlock("implement", { body: "body", details: [] }, checked)
+        .blockedBlock("round implement", { body: "body", details: [] }, checked)
         .slice(-block.length),
     ).toEqual(block);
   });
@@ -3680,20 +3710,20 @@ describe("the preview", () => {
     ];
     const folded = ["checked: 1 passed · 1 failed · 0 skipped", "  link: failed"];
     const full = ["checked:", "  tree-clean", "  link: failed"];
-    const held = preview.heldBlock("implement", { kind: "absent", locked: false }, checked);
+    const held = preview.heldBlock("round implement", { kind: "absent", locked: false }, checked);
     expect(held.slice(-folded.length)).toEqual(folded);
     const heldAll = preview.heldBlock(
-      "implement",
+      "round implement",
       { kind: "absent", locked: false },
       checked,
       false,
       "all",
     );
     expect(heldAll.slice(-full.length)).toEqual(full);
-    const blocked = preview.blockedBlock("implement", { body: "body", details: [] }, checked);
+    const blocked = preview.blockedBlock("round implement", { body: "body", details: [] }, checked);
     expect(blocked.slice(-folded.length)).toEqual(folded);
     const blockedAll = preview.blockedBlock(
-      "implement",
+      "round implement",
       { body: "body", details: [] },
       checked,
       false,
@@ -3810,14 +3840,17 @@ describe("the usage face", () => {
     };
     for (const [name, reason] of Object.entries(members)) {
       recorded.length = 0;
-      const report = face.report({ kind: "usage", reason: reason as never }, "implement");
+      const report = face.report({ kind: "usage", reason: reason as never }, "round implement");
       expect(report.exitCode, name).toBe(2);
       expect(report.stream, name).toBe("stderr");
       const lines = report.text.split("\n").filter((line) => line !== "");
       expect(lines).toHaveLength(2);
-      expect(lines[0], name).toBe("Usage: cdd implement [options]");
+      expect(lines[0], name).toBe("Usage: cdd round implement [options]");
       expect(lines[1], name).toMatch(/^error: /);
-      expect(recorded, name).toEqual(["implement"]);
+      expect(recorded, name).toEqual(["round implement"]);
+      if (name === "unknown-task") {
+        expect(lines[1]).toBe("error: cdd round implement: task 7 not found in the plan");
+      }
     }
     expect(
       face.report(
@@ -3841,14 +3874,16 @@ describe("the usage face", () => {
     recorded.length = 0;
     const unmatched = face.report(
       { kind: "usage", reason: { kind: "board-unmatched", misses } },
-      "board",
+      "inspect board",
     );
-    expect(unmatched.text).toBe("cdd board: no docs match --plan docs/a.md and --spec docs/b.md\n");
+    expect(unmatched.text).toBe(
+      "cdd inspect board: no docs match --plan docs/a.md and --spec docs/b.md\n",
+    );
     const unreadable = face.report(
       { kind: "usage", reason: { kind: "board-unreadable", flag: "--plan", target: "docs/a.md" } },
-      "board",
+      "inspect board",
     );
-    expect(unreadable.text).toBe("cdd board: cannot read --plan docs/a.md\n");
+    expect(unreadable.text).toBe("cdd inspect board: cannot read --plan docs/a.md\n");
     expect(unreadable.exitCode).toBe(2);
     const absent = face.report(
       { kind: "usage", reason: { kind: "base-absent", target: ".kairos/cdd/p9/base.json" } },
@@ -3938,8 +3973,9 @@ describe("the surface door", () => {
       cli.usageReport({ kind: "usage", reason: { kind: "read-failure", target: "a.md" } }).text,
     ).toContain("cannot read file: a.md");
     expect(
-      cli.usageReport({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }, "board").text,
-    ).toBe("Usage: cdd board\nerror: cdd board: pass --plan and/or --spec\n");
+      cli.usageReport({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }, "inspect board")
+        .text,
+    ).toBe("Usage: cdd inspect board\nerror: cdd inspect board: pass --plan and/or --spec\n");
     expect(cli.briefName(passFrame())).toBe("tasks-1-brief.md");
   });
 });
@@ -4023,9 +4059,11 @@ describe("the zh-CN render arm", () => {
           ],
         },
       },
-      "board",
+      "inspect board",
     );
-    expect(unmatched.text).toBe("cdd board: 没有文档匹配 --plan missing1.md、--spec missing2.md\n");
+    expect(unmatched.text).toBe(
+      "cdd inspect board: 没有文档匹配 --plan missing1.md、--spec missing2.md\n",
+    );
     expect(unmatched.text).not.toContain(" and ");
     // Frozen tokens and labels stay byte-equal to the en table.
     expect(zhWords.capsuleSeparator()).toBe(words.capsuleSeparator());

@@ -640,7 +640,7 @@ export const WORDS = {
   },
   check: {
     groups: { block: "block:", warn: "warn:" },
-    conclusion: "cdd check: {verdict}",
+    conclusion: "cdd inspect check: {verdict}",
     verdicts: { pass: "passed", fail: "failed" },
   },
   inFlight: IN_FLIGHT,
@@ -696,9 +696,9 @@ export const WORDS = {
   },
   route: {
     done: "done",
-    review: "review",
-    fix: "fix",
-    implement: "implement",
+    review: "round review",
+    fix: "round fix",
+    implement: "round implement",
     handoffRef: "route to {ref} skill",
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:

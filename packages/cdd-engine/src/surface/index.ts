@@ -62,14 +62,15 @@ import type {
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
 import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
-import type {
-  ChecksDisplay,
-  CliLeafName,
-  CliOutcome,
-  CliVerb,
-  CommandReporter,
-  ParsedCommand,
-  TextStreams,
+import {
+  type ChecksDisplay,
+  CLI_COMMANDS,
+  type CliCommandSpec,
+  type CliLeafName,
+  type CliOutcome,
+  type CommandReporter,
+  type ParsedCommand,
+  type TextStreams,
 } from "./commands/declare.ts";
 import { FixCommand } from "./commands/fix.ts";
 import { ImplementCommand } from "./commands/implement.ts";
@@ -328,24 +329,24 @@ export class Cli {
    *  prints the step a row offers only while the request carried no such step. `display` picks
    *  the checked tail's fold — `failed` (the default) or `all`. */
   previewHeld(
-    verb: string,
+    commandPath: string,
     state: InFlightState,
     checked: readonly CheckedRow[],
     takeover = false,
     display: CheckedDisplay = "failed",
   ): readonly string[] {
-    return this.preview.heldBlock(verb, state, checked, takeover, display);
+    return this.preview.heldBlock(commandPath, state, checked, takeover, display);
   }
 
   /** The dry-run blocked block. */
   previewBlocked(
-    verb: string,
+    commandPath: string,
     refusal: PreviewRefusal,
     checked: readonly CheckedRow[],
     takeover = false,
     display: CheckedDisplay = "failed",
   ): readonly string[] {
-    return this.preview.blockedBlock(verb, refusal, checked, takeover, display);
+    return this.preview.blockedBlock(commandPath, refusal, checked, takeover, display);
   }
 
   /** The `checked:` block — the row set the verdict carried, rendered for the request that
@@ -437,11 +438,21 @@ export class Cli {
   report(outcome: CliOutcome, commandPath: string): number {
     switch (outcome.kind) {
       case "advance-entry":
-        return this.#reportAdvance(outcome.value, outcome.request, outcome.display.checks);
+        return this.#reportAdvance(
+          outcome.value,
+          outcome.request,
+          outcome.display.checks,
+          commandPath,
+        );
       case "preview-entry":
-        return this.#reportPreview(outcome.value, outcome.request, outcome.display.checks);
+        return this.#reportPreview(
+          outcome.value,
+          outcome.request,
+          outcome.display.checks,
+          commandPath,
+        );
       case "board-entry":
-        return this.#reportBoard(outcome.value, outcome.display);
+        return this.#reportBoard(outcome.value, outcome.display, commandPath);
       case "base-read":
         return outcome.value.kind === "artifact"
           ? this.#write("stdout", `${JSON.stringify(outcome.value.value, null, 2)}\n`)
@@ -602,8 +613,8 @@ export class Cli {
    *  the dispatch side (the doc-contract row a ROUND is refused on) and reaches no cell this
    *  face reads — the board's document value carries header cells only — so the marker and its
    *  exit 2 are a run-segment decision, not a render one. */
-  #reportBoard(outcome: BoardOutcome, display: BoardDisplay): number {
-    if (outcome.kind !== "board") return this.#reportUsage(outcome, "board");
+  #reportBoard(outcome: BoardOutcome, display: BoardDisplay, commandPath: string): number {
+    if (outcome.kind !== "board") return this.#reportUsage(outcome, commandPath);
     const shape: BoardShape = outcome.phases.length > 0 ? "program" : "node";
     for (const line of this.boardRows(outcome, shape, display)) this.#io.stdout(`${line}\n`);
     return 0;
@@ -621,7 +632,12 @@ export class Cli {
    * The exit code follows the same value: `Lifecycle#failedOf` reads the round's ending, its
    * conclusion word and its plane, and a failed round exits 1 while a succeeded one exits 0.
    */
-  #reportAdvance(outcome: AdvanceOutcome, request: FrameRequest, display: CheckedDisplay): number {
+  #reportAdvance(
+    outcome: AdvanceOutcome,
+    request: FrameRequest,
+    display: CheckedDisplay,
+    commandPath: string,
+  ): number {
     const takeover = request.cutover === true;
     if (outcome.kind === "dispatch") return this.#reportCapsule(outcome, takeover, display);
     if (outcome.kind === "held") {
@@ -635,12 +651,20 @@ export class Cli {
             request,
             outcome.checked,
             display,
+            commandPath,
             outcome.tree,
             outcome.hop,
           )
-        : this.#reportBlocked(outcome.verdict, "structure", request, outcome.checked, display);
+        : this.#reportBlocked(
+            outcome.verdict,
+            "structure",
+            request,
+            outcome.checked,
+            display,
+            commandPath,
+          );
     }
-    return this.#reportUsage(outcome, request.command);
+    return this.#reportUsage(outcome, commandPath);
   }
 
   /** One round's capsule — the step's own cells, the ONE summary composition and the rows it
@@ -777,18 +801,19 @@ export class Cli {
     request: FrameRequest,
     checked: readonly CheckedRow[],
     display: CheckedDisplay,
+    commandPath: string,
     tree: GraphTree | null = null,
     hop: NextHop | null = null,
   ): number {
     if (leg === "line") {
       const phase = CDD_PHASE_OF.of(request.command, request.type);
       const line = verdict as WaveVerdict | LineRowRefusal;
-      this.#io.stderr(`${this.route.lineRefusalText(request.command, phase, line, hop)}\n`);
+      this.#io.stderr(`${this.route.lineRefusalText(commandPath, phase, line, hop)}\n`);
       for (const detail of this.route.refusalDetails(line, tree)) {
         this.#io.stderr(`${detail}\n`);
       }
     } else {
-      this.#writeStructureBlocked(request.command, verdict as PreFlightVerdict);
+      this.#writeStructureBlocked(commandPath, verdict as PreFlightVerdict);
     }
     this.#writeChecked(checked, request.cutover === true, display);
     return 1;
@@ -796,7 +821,7 @@ export class Cli {
 
   /** The structure leg's line — the `CDD_BLOCKED` anchor for the rows that own that channel,
    *  the command channel for the two that keep their own face, then the detail rows. */
-  #writeStructureBlocked(verb: string, verdict: PreFlightVerdict): void {
+  #writeStructureBlocked(commandPath: string, verdict: PreFlightVerdict): void {
     // The held row's own report is the record's cells filled through the word table — the
     // gate hands the reading over, and the FILL belongs to this face (one sentence, one
     // spelling, the same one `#reportHeld` prints).
@@ -806,7 +831,7 @@ export class Cli {
         : this.route.refusalBody(verdict);
     const anchor = CDD_BLOCKED_GATES.includes(verdict.gate ?? "")
       ? `${this.words.station("blocked")} ${body}`
-      : `cdd ${verb}: ${body}`;
+      : `cdd ${commandPath}: ${body}`;
     this.#io.stderr(`${anchor}\n`);
     for (const detail of this.route.refusalDetails(verdict)) this.#io.stderr(`${detail}\n`);
   }
@@ -819,9 +844,14 @@ export class Cli {
   /** One dry-run forecast — the passing block (its `checked:` rows on the diagnostic stream,
    *  exactly where the real dispatch reports them), the held block, the blocked block or the
    *  line-leg refusal, and the declared usage value on the usage face. */
-  #reportPreview(outcome: PreviewOutcome, request: FrameRequest, display: CheckedDisplay): number {
+  #reportPreview(
+    outcome: PreviewOutcome,
+    request: FrameRequest,
+    display: CheckedDisplay,
+    commandPath: string,
+  ): number {
     if (outcome.kind === "usage" || outcome.kind === "read-failure") {
-      return this.#reportUsage(outcome, request.command);
+      return this.#reportUsage(outcome, commandPath);
     }
     if (outcome.kind === "refused") {
       return this.#reportBlocked(
@@ -830,6 +860,7 @@ export class Cli {
         request,
         outcome.checked,
         display,
+        commandPath,
         outcome.tree,
         outcome.hop,
       );
@@ -838,7 +869,7 @@ export class Cli {
       return this.#writeLines(
         "stdout",
         this.previewHeld(
-          request.command,
+          commandPath,
           outcome.state,
           outcome.checked,
           request.cutover === true,
@@ -851,7 +882,7 @@ export class Cli {
       return this.#writeLines(
         "stdout",
         this.previewBlocked(
-          request.command,
+          commandPath,
           {
             body: this.route.refusalBody(outcome.verdict),
             details: this.route.refusalDetails(outcome.verdict),
@@ -868,6 +899,7 @@ export class Cli {
       "stdout",
       this.preview.passBlock({
         frame: outcome.frame,
+        commandPath,
         host: outcome.host,
         brief: outcome.brief,
         writes: outcome.writes,
@@ -895,8 +927,10 @@ export class Cli {
   // the actions — one thin shell per command node
   // -------------------------------------------------------------------------
 
-  /** Attach one action per command node and per leaf. `commander` discards an action's
-   *  return value, so each shell writes the run's code into `#exitCode`. */
+  /** Attach one action per action-bearing declaration node, derived from the one
+   *  command-tree declaration: the group nodes themselves, every member, every leaf, and
+   *  the leaf-less top-level nodes. `commander` discards an action's return value, so each
+   *  shell writes the run's code into `#exitCode`. */
   #wireActions(): void {
     const attach = (node: Command, leaf: CliLeafName | null): void => {
       node.action(async (...args: unknown[]) => {
@@ -904,26 +938,34 @@ export class Cli {
         this.#exitCode = await this.#dispatch(leaf, command);
       });
     };
-    for (const verb of ["implement", "review", "fix", "check", "board", "prune", "init"] as const) {
-      attach(Cli.#nodeOf(this.#builder.program, verb, null), null);
-    }
-    attach(Cli.#nodeOf(this.#builder.program, "base", "set"), "set");
-    attach(Cli.#nodeOf(this.#builder.program, "base", "get"), "get");
-    attach(Cli.#nodeOf(this.#builder.program, "schema", "get"), "get");
-  }
-
-  /** One node of the assembled tree, by verb and (when it is a leaf) by its own name. */
-  static #nodeOf(program: Command, verb: CliVerb, leaf: string | null): Command {
-    const parent = program.commands.find((candidate) => candidate.name() === verb);
-    if (parent === undefined) throw new Error(`cdd: no command node "${verb}"`);
-    if (leaf === null) return parent;
-    const node = parent.commands.find((candidate) => candidate.name() === leaf);
-    if (node === undefined) throw new Error(`cdd: no leaf node "${verb} ${leaf}"`);
-    return node;
+    const wire = (parent: Command, spec: CliCommandSpec): void => {
+      const node = parent.commands.find((candidate) => candidate.name() === spec.name);
+      if (node === undefined) throw new Error(`cdd: no command node "${spec.name}"`);
+      if (spec.leaves !== undefined) {
+        for (const leaf of spec.leaves) {
+          const leafNode = node.commands.find((candidate) => candidate.name() === leaf.name);
+          if (leafNode === undefined) {
+            throw new Error(`cdd: no leaf node "${spec.name} ${leaf.name}"`);
+          }
+          attach(leafNode, leaf.name);
+        }
+        return;
+      }
+      attach(node, null);
+      for (const member of spec.members ?? []) wire(node, member);
+    };
+    for (const spec of CLI_COMMANDS) wire(this.#builder.program, spec);
   }
 
   /** One invocation: read the parsed cells, run the scope guard, hand them to the ONE shell. */
   async #dispatch(leaf: CliLeafName | null, command: Command): Promise<number> {
+    // A group node's action serves its bare call and its declared scope rejection. The action
+    // also makes commander skip its own unknown-command classification for an unmatched
+    // operand, so the word is handed to that same refusal here — the group node and its
+    // leaf-less neighbours answer one unknown-command byte, not the excess-argument row.
+    if (leaf === null && command.commands.length > 0 && command.args.length > 0) {
+      return Cli.#unknownGroupWord(command);
+    }
     const parsed = this.#parsedOf(leaf, command);
     this.#reportOutsidePaths(parsed);
     const rejection = this.#scope.rejectionOf({
@@ -931,27 +973,31 @@ export class Cli {
       dryRun: parsed.dryRun,
     });
     if (rejection !== null) return this.report(rejection, parsed.commandPath);
+    if (parsed.commandPath === "round" || parsed.commandPath === "inspect") {
+      this.#io.stderr(this.#groupHelpText(command));
+      return 2;
+    }
     const report = this.#reporter;
     switch (parsed.commandPath) {
-      case "implement":
+      case "round implement":
         return new ImplementCommand({ run: this.#need("run"), report }).run(parsed);
-      case "review":
+      case "round review":
         return new ReviewCommand({ run: this.#need("run"), report }).run(parsed);
-      case "fix":
+      case "round fix":
         return new FixCommand({ run: this.#need("run"), report }).run(parsed);
-      case "check":
+      case "inspect check":
         return new CheckCommand({
           documents: this.#need("documents"),
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      case "board":
+      case "inspect board":
         return await new BoardCommand({
           run: this.#need("run"),
           typeOf: (request) => this.#need("boardType")(request),
           report,
         }).run(parsed);
-      case "prune":
+      case "inspect prune":
         return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
       case "base set":
       case "base get":
@@ -965,13 +1011,41 @@ export class Cli {
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      default:
+      case "init":
         return await new InitCommand({
           provisioner: this.#need("provisioner"),
           renderer: this.init,
           report,
         }).run(parsed);
+      default:
+        return 2;
     }
+  }
+
+  /** The group node's unmatched operand answered through commander's own unknown-command
+   *  refusal — its message, suggestion and error code, never a second spelling of any of the
+   *  three. Commander exposes the classifier only when no action handler is attached, which the
+   *  group node needs for its bare call, so the word is handed to that refusal directly. */
+  static #unknownGroupWord(command: Command): never {
+    return (command as unknown as { unknownCommand(): never }).unknownCommand();
+  }
+
+  /** One group node's help bytes, captured from the node's own `outputHelp()` so the bare
+   *  group call prints the same block its `--help` prints (including the program afterAll
+   *  line). The node's writers are swapped for the capture and restored before returning. */
+  #groupHelpText(command: Command): string {
+    const previous = command.configureOutput();
+    const written: string[] = [];
+    command.configureOutput({
+      writeOut: (text) => written.push(text),
+      writeErr: (text) => written.push(text),
+    });
+    try {
+      command.outputHelp();
+    } finally {
+      command.configureOutput(previous);
+    }
+    return written.join("");
   }
 
   /** The argv paths this surface reads for their REPORT alone — a flag whose VALUE another
@@ -1012,11 +1086,15 @@ export class Cli {
       if (value === undefined) continue;
       args[key] = typeof value === "boolean" ? (value ? "true" : "false") : String(value);
     }
-    const parent = command.parent;
-    const commandPath =
-      parent === null || parent.name() === "cdd"
-        ? command.name()
-        : `${parent.name()} ${command.name()}`;
+    const segments: string[] = [];
+    for (
+      let node: Command | null = command;
+      node !== null && node.parent !== null;
+      node = node.parent
+    ) {
+      segments.unshift(node.name());
+    }
+    const commandPath = segments.join(" ");
     return {
       commandPath,
       leaf,

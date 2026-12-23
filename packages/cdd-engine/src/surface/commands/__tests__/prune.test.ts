@@ -245,7 +245,7 @@ describe("cdd prune — declaration and help", () => {
   it("lists --face and both of its values on --help", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["prune", "--help"])).toBe(0);
+    expect(await harness.cli.run(["inspect", "prune", "--help"])).toBe(0);
     expect(harness.stdout).toContain("--face <docs|sessions>");
     const faceLine = harness.stdout.split("\n").find((line) => line.includes("--face")) ?? "";
     expect(faceLine).toContain("docs");
@@ -258,7 +258,7 @@ describe("cdd prune — declaration and help", () => {
       calls += 1;
       return [];
     });
-    expect(await harness.cli.run(["prune", "--face=bogus"])).toBe(2);
+    expect(await harness.cli.run(["inspect", "prune", "--face=bogus"])).toBe(2);
     expect(harness.stderr).toContain("must be one of docs | sessions");
     expect(calls).toBe(0);
   });
@@ -268,7 +268,7 @@ describe("cdd prune — face selection and uniform entry output", () => {
   it("scans both faces when --face is absent", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["prune"])).toBe(0);
+    expect(await harness.cli.run(["inspect", "prune"])).toBe(0);
     const entries = entriesOf(harness.stdout);
     const classes = new Set(entries.map((entry) => entry.class));
     expect(classes.has("workspace")).toBe(true);
@@ -281,7 +281,7 @@ describe("cdd prune — face selection and uniform entry output", () => {
   it("emits every entry in the uniform shape with blocked present only on a blocked entry", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["prune"])).toBe(0);
+    expect(await harness.cli.run(["inspect", "prune"])).toBe(0);
     const entries = entriesOf(harness.stdout);
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
@@ -299,7 +299,7 @@ describe("cdd prune — face selection and uniform entry output", () => {
   it("--face=docs scans only the document and ledger classes", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["prune", "--face=docs"])).toBe(0);
+    expect(await harness.cli.run(["inspect", "prune", "--face=docs"])).toBe(0);
     const classes = new Set(entriesOf(harness.stdout).map((entry) => entry.class));
     expect(classes.has("workspace")).toBe(true);
     expect(classes.has("orphan")).toBe(true);
@@ -310,7 +310,7 @@ describe("cdd prune — face selection and uniform entry output", () => {
   it("--face=sessions scans only the harness session classes", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["prune", "--face=sessions"])).toBe(0);
+    expect(await harness.cli.run(["inspect", "prune", "--face=sessions"])).toBe(0);
     const entries = entriesOf(harness.stdout);
     const classes = new Set(entries.map((entry) => entry.class));
     expect(classes.has("session")).toBe(true);
@@ -332,7 +332,7 @@ describe("cdd prune — pure read", () => {
       path.join(parts.repo, ".kairos/cdd/in-flight.json.lock"),
       "utf8",
     );
-    expect(await harness.cli.run(["prune"])).toBe(0);
+    expect(await harness.cli.run(["inspect", "prune"])).toBe(0);
     expect(snapshot(parts.repo)).toEqual(beforeRepo);
     expect(snapshot(parts.home)).toEqual(beforeHome);
     expect(readFileSync(path.join(parts.repo, ".kairos/cdd/in-flight.json"), "utf8")).toBe(
@@ -359,7 +359,7 @@ describe("PruneCommand — the thin shell", () => {
       report: reporter,
     });
     const invoke = (args: Record<string, string>): ParsedCommand => ({
-      commandPath: "prune",
+      commandPath: "inspect prune",
       leaf: null,
       args,
       positionals: [],

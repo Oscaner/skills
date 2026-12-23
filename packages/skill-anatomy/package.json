@@ -1,6 +1,6 @@
 {
   "name": "@oscaner-skills/skill-anatomy",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Shared skill-anatomy contract: the structure grammar and profile types for node-anchored skills.",
   "author": {

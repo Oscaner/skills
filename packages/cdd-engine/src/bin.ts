@@ -1146,10 +1146,10 @@ export class Boot {
     return Boot.#nodeChainOf(argv).some((node) => (node as CliCommandSpec).needsRun === true);
   }
 
-  /** The declared node chain an argv's leading words name, longest match first. Program-scope
-   *  flags are accepted at any position, so a legal argv may put one ahead of the command
-   *  words; each declared program row (and a value it carries) is skipped at the head before
-   *  the node match starts. */
+  /** The declared node chain an argv's command words name, longest match first. Program-scope
+   *  flags are accepted at any position, so a legal argv may put one between command words;
+   *  each declared program row (and a value it would carry) is skipped wherever it appears
+   *  while the node match walks argv. */
   static #nodeChainOf(argv: readonly string[]): readonly (CliCommandSpec | CliLeafSpec)[] {
     const chain: (CliCommandSpec | CliLeafSpec)[] = [];
     let level: readonly (CliCommandSpec | CliLeafSpec)[] = CLI_COMMANDS;
@@ -1161,18 +1161,17 @@ export class Boot {
         (candidate) =>
           candidate.scope === "program" && (candidate.flag === word || candidate.alias === word),
       );
-      if (row === undefined) break;
-      at += row.type === "bool" ? 1 : 2;
-    }
-    for (; at < argv.length; at += 1) {
-      const word = argv[at];
-      if (word === undefined) break;
+      if (row !== undefined) {
+        at += row.type === "bool" ? 1 : 2;
+        continue;
+      }
       const spec = level.find((candidate) => candidate.name === word);
       if (spec === undefined) break;
       chain.push(spec);
       const command = spec as CliCommandSpec;
       level = [...(command.members ?? []), ...(command.leaves ?? [])];
       if (level.length === 0) break;
+      at += 1;
     }
     return chain;
   }

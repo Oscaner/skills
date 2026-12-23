@@ -401,13 +401,17 @@ describe("the declared boot flags — Boot#needsRun over the node path", () => {
     }
   });
 
-  it("reads the node path past a leading declared program flag", () => {
+  it("reads the node path past a declared program flag at any position", () => {
     // Program-scope flags are accepted at any position, so a legal argv may put one ahead of
-    // the command words; the chain must still find the node it names.
+    // or between the command words; the chain must still find the node it names.
     expect(
       Boot.needsRun(["--dry-run", "round", "implement", "--tasks", "1", "--plan", "p.md"]),
     ).toBe(true);
     expect(Boot.needsRun(["--dry-run", "inspect", "board"])).toBe(true);
     expect(Boot.needsRun(["--dry-run", "inspect", "check"])).toBe(false);
+    // Between the group node and its member: the member is still the node the argv names.
+    expect(Boot.needsRun(["round", "--dry-run", "implement"])).toBe(true);
+    expect(Boot.needsRun(["inspect", "--dry-run", "board"])).toBe(true);
+    expect(Boot.needsRun(["inspect", "--dry-run", "check"])).toBe(false);
   });
 });

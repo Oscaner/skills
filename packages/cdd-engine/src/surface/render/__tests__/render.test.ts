@@ -923,6 +923,26 @@ describe("the route face — one assembly point", () => {
     expect(route.boardRows(other)[0]).toBe(`  next:    ${route.nextValue(other)}`);
   });
 
+  it("prints the fix and next-wave hops with the grouped command paths as literals", () => {
+    // The words are pinned as literals here: a revert of `WORDS.route.fix` / `implement` to the
+    // retired bare spellings must red on the bytes a consumer reads, not only on the word
+    // table's own internal consistency.
+    expect(route.nextValue(FIX_HOP)).toBe(
+      "round fix --type phase-spec --spec docs/spec.md --reviews .kairos/cdd/p9/spec-review-1.c1.json",
+    );
+    const nextWave: NextHop = {
+      face: "wave",
+      target: { type: "wave", id: "1,2", plan: rel("docs/kairos/plans/p9.md") },
+      hop: "implement",
+      to: null,
+      reason: "task-open",
+      route: { kind: "next-wave", tasks: "1,2" },
+    };
+    expect(route.nextValue(nextWave)).toBe(
+      "round implement --plan docs/kairos/plans/p9.md --tasks 1,2",
+    );
+  });
+
   it("appends the fix readback sentence only when the hop consumed a rulings sidecar", () => {
     const rulings = rel(".kairos/cdd/p9/spec-review-1.c1.rulings.md");
     const bare = route.nextValue(FIX_HOP) ?? "";

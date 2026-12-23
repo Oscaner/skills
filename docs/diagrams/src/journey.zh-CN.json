@@ -474,7 +474,7 @@
       "id": "impl-review",
       "from": "impl",
       "to": "review",
-      "label": "next: review"
+      "label": "next: round review"
     },
     {
       "id": "review-reviewchild",

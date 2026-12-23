@@ -253,31 +253,51 @@ describe("the composed process answers the consumer's two faces", () => {
     }
   }, 120_000);
 
-  it("reads a leading --dry-run before the command word at both boot judgments", () => {
+  it("reads a --dry-run before or between the command words at both boot judgments", () => {
     const repo = materialize();
     try {
-      // `inspect board` is a read face, so the identity gate must not block a slugless target;
-      // the pure command's declared `dry-run-scope` usage rejection is the answer.
-      const board = smoke(repo, ["--dry-run", "inspect", "board", "--spec", "missing.md"]);
-      expect(board.code).toBe(2);
-      expect(board.stderr).toContain("Usage: cdd inspect board [options]");
-      expect(board.stderr).toContain(translate("surface.usage.dryRunScope"));
-      expect(board.stderr).not.toContain("CDD_BLOCKED");
-      // A work round composes its graph, so the frame's own read failure answers instead of
-      // the surface reporting its run entry as unwired.
-      const implement = smoke(repo, [
-        "--dry-run",
-        "round",
-        "implement",
-        "--tasks",
-        "1",
-        "--plan",
-        "docs/kairos/plans/missing.md",
-      ]);
-      expect(implement.code).toBe(2);
-      expect(implement.stderr).toContain("Usage: cdd round implement [options]");
-      expect(implement.stderr).toContain("cannot read file");
-      expect(implement.stderr).not.toContain("not wired");
+      const boardArgvs: readonly (readonly string[])[] = [
+        ["--dry-run", "inspect", "board", "--spec", "missing.md"],
+        ["inspect", "--dry-run", "board", "--spec", "missing.md"],
+      ];
+      for (const argv of boardArgvs) {
+        // `inspect board` is a read face, so the identity gate must not block a slugless
+        // target; the pure command's declared `dry-run-scope` usage rejection is the answer.
+        const board = smoke(repo, argv);
+        expect(board.code).toBe(2);
+        expect(board.stderr).toContain("Usage: cdd inspect board [options]");
+        expect(board.stderr).toContain(translate("surface.usage.dryRunScope"));
+        expect(board.stderr).not.toContain("CDD_BLOCKED");
+      }
+      const implementArgvs: readonly (readonly string[])[] = [
+        [
+          "--dry-run",
+          "round",
+          "implement",
+          "--tasks",
+          "1",
+          "--plan",
+          "docs/kairos/plans/missing.md",
+        ],
+        [
+          "round",
+          "--dry-run",
+          "implement",
+          "--tasks",
+          "1",
+          "--plan",
+          "docs/kairos/plans/missing.md",
+        ],
+      ];
+      for (const argv of implementArgvs) {
+        // A work round composes its graph, so the frame's own read failure answers instead
+        // of the surface reporting its run entry as unwired.
+        const implement = smoke(repo, argv);
+        expect(implement.code).toBe(2);
+        expect(implement.stderr).toContain("Usage: cdd round implement [options]");
+        expect(implement.stderr).toContain("cannot read file");
+        expect(implement.stderr).not.toContain("not wired");
+      }
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }

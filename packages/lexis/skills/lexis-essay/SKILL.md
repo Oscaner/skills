@@ -39,10 +39,10 @@ flowchart TD
 
   mode -->|compose| thesis
   mode -->|audit| auditThesis
-  closure --> fragments
+  closure -->|plan complete| fragments
   fragments -->|mattpocock-skills missing| blockedUpstream((BLOCKED: install mattpocock-skills))
   shape -->|mattpocock-skills missing| blockedUpstream
-  shape --> essayReview
+  shape -->|draft ready| essayReview
   reviewQ -->|thesis gap| thesis
   reviewQ -->|skeleton gap| skeleton
   reviewQ -->|evidence gap| evidence
@@ -52,7 +52,7 @@ flowchart TD
   reviewQ -->|pass| polish[run-lexis-polish-session]
   polish -->|lexis-polish missing| blockedPolish((BLOCKED: load lexis-polish))
   polish --> doneEssay((DONE: essay delivered))
-  deliverReport --> doneReport((DONE: report delivered))
+  deliverReport -->|report complete| doneReport((DONE: report delivered))
 ```
 
 ## Node Definitions

@@ -1,15 +1,12 @@
 # English guidance — lexis-essay
 
-This file is a template of English argument conventions, terminology, minimal neutral examples and verifiable sources for `lexis-essay`. It is not a script for one manuscript: replace every object, person and fact in the examples with the author's own subject, terms and material. The general rules, the fixed fallacy list and the workflow live in `SKILL.md`; this file carries only the English-language calibration.
+This file is a template of English-language calibration — argument wording, terminology, minimal neutral examples and verifiable sources — for `lexis-essay`. It is not a script for one manuscript: replace every object, person and fact in the examples with the author's own subject, terms and material. The general rules, the fixed fallacy list and the workflow live in `SKILL.md`; this file carries only the English-language calibration.
 
 ## Argument conventions in English
 
-- **Thesis statement.** State the central claim as a complete, arguable sentence with its scope and stance visible. A topic phrase such as "the proposal" is not a thesis; a thesis names what the essay will defend and within what bounds. Conventional place: the end of the opening paragraph, though a short essay may open with it directly.
-- **Counterargument and rebuttal.** Name the strongest opposing view in its own terms, then answer it. Keep a **concession** (a point the essay grants) visibly distinct from a **rebuttal** (the answer that limits or defeats the objection); a rebuttal that answers a weaker version of the objection is not a rebuttal.
-- **Claim, evidence and warrant.** In the Toulmin model, a claim is supported by evidence through a warrant, the implicit general premise licensed by the evidence. When a reader could ask "how does this evidence support that claim?", the warrant is missing and should be stated.
-- **Hedging and certainty.** English academic prose marks the strength of a claim with modals and qualifiers ("may", "suggests", "in this case"). Match the hedge to the evidence; do not upgrade a hedged finding into a universal law, and do not erase the author's own degree of certainty.
-- **Signposting is not argument.** "First", "second", "in conclusion" show order, not a relation between claim and evidence; state the relation in the sentence itself.
-- **House style.** The placement of a thesis at the end of the opening paragraph is a strong convention, not a universal law; narrative or exploratory essays may delay it. Treat the placement as judgment, and name that status when reporting.
+- **Thesis placement.** An English academic essay conventionally places the thesis statement at the end of its opening paragraph, though a short essay may open with it directly. This placement is a strong convention, not a universal law; narrative or exploratory essays may delay it, so treat the placement as judgment and name that status when reporting.
+- **Hedging and certainty.** English marks a claim's strength with modal auxiliaries and hedges such as `may`, `might`, `suggests`, `tends to`, `in this case` and `under these conditions`.
+- **Signposting.** English signposts such as `first`, `second` and `in conclusion` name order or sequence; they are not by themselves a claim–evidence relation.
 
 ## Terminology
 
@@ -38,11 +35,22 @@ These pairs show the shape of a gap, not wording for a particular essay.
 | Concession | The change has no downside. | The migration cost is real; the argument is that the recurring saving outweighs it. |
 | Closure | In conclusion, many things matter. | The change helps focused work, and its mentoring cost is the limit the proposal must still answer. |
 
-| Fallacy shape | Gap in the claim–evidence chain |
+### Fixed core list — English names and minimal examples
+
+| Fallacy | Minimal neutral example |
 | --- | --- |
-| An opposing view is described only in a weak form | the argument answers a claim the other side does not make |
-| A speaker's title is the only support cited | status stands where relevant evidence is owed |
-| Two options are presented as the only ones | the evidence does not exclude a third option |
+| straw man | "Our opponent wants to phase out single-use plastic, so they clearly want to ban all plastic." |
+| ad hominem | "That study's data cannot be trusted because its author is arrogant." |
+| false dilemma | "Either we ban it outright or we do nothing at all." |
+| slippery slope | "If we allow one late arrival, soon nobody will show up on time." |
+| circular reasoning | "This report is reliable because the report says it is reliable." |
+| hasty generalization | "Two colleagues I asked agree, so the whole company agrees." |
+| false cause / post hoc | "Test scores rose after we changed the seating, so the seating raised them." |
+| appeal to authority | "An expert says the plan works, so it must work." |
+| appeal to emotion | "Reject this plan and you will let down every colleague working overtime." |
+| false analogy | "The park charges for parking to maintain its lawns, so the library should charge readers too." |
+| equivocation | "Freedom means being unconstrained; therefore any constraint violates freedom." |
+| red herring | "Never mind the budget overrun; what really matters is how hard the team worked." |
 
 ## Sources
 

@@ -138,13 +138,19 @@ describe("the shared skill-anatomy contract", () => {
     expect(Object.hasOwn(SKILL_ANATOMY, "labelProvider")).toBe(false);
   });
 
-  it("the growth boundary stands where it always did — two limits and the registered lexis-essay crossing", () => {
+  it("the growth boundary stands where it always did — two limits and the registered lexis-argument and lexis-exposition crossings", () => {
     expect(SKILL_ANATOMY.growthBoundary.nodeLimit).toBe(15);
     expect(SKILL_ANATOMY.growthBoundary.edgeLimit).toBe(17);
-    expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual(["lexis-essay"]);
-    expect(
-      SKILL_ANATOMY.growthBoundary.registry.crossings["lexis-essay"]?.trim().length,
-    ).toBeGreaterThan(0);
+    expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual([
+      "lexis-argument",
+      "lexis-exposition",
+    ]);
+    for (const crossing of ["lexis-argument", "lexis-exposition"] as const) {
+      expect(
+        SKILL_ANATOMY.growthBoundary.registry.crossings[crossing]?.trim().length,
+        `${crossing} needs a non-empty rationale`,
+      ).toBeGreaterThan(0);
+    }
   });
 
   it("declares the contract constant once under this package's src tree", () => {
@@ -1037,8 +1043,20 @@ test("an unregistered over-limit skill still reports the growth boundary", () =>
   ).toBe(true);
 });
 
-test("a registered lexis-essay crossing skips the growth boundary limit", () => {
-  const labels = checkOverLimit("lexis-essay");
+test("a registered lexis-argument crossing skips the growth boundary limit", () => {
+  const labels = checkOverLimit("lexis-argument");
+  expect(
+    labels.some((label) => label.includes("crosses the growth boundary")),
+    "a registered crossing must skip the growth boundary finding",
+  ).toBe(false);
+  expect(
+    labels.some((label) => label.includes("dangling node without")),
+    "the other structural judgments still run for a registered crossing",
+  ).toBe(true);
+});
+
+test("a registered lexis-exposition crossing skips the growth boundary limit", () => {
+  const labels = checkOverLimit("lexis-exposition");
   expect(
     labels.some((label) => label.includes("crosses the growth boundary")),
     "a registered crossing must skip the growth boundary finding",

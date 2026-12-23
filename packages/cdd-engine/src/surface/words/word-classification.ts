@@ -233,6 +233,7 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
  *  translated face, including translated renderer literal points and judging messages). */
 export const TRANSLATION_KEY_LIST: readonly string[] = [
   "cli.arg.base.help",
+  "cli.arg.checks.help",
   "cli.arg.cutover.help",
   "cli.arg.detail.help",
   "cli.arg.dryRun.help",
@@ -425,6 +426,7 @@ export const TRANSLATION_KEY_LIST: readonly string[] = [
   "surface.checked.skipped.no-ledger-facts",
   "surface.checked.skipped.no-plan-layers",
   "surface.checked.skipped.unreadable-doc",
+  "surface.checked.summary",
   "surface.checked.warned",
   "surface.inFlight.corruptLocked",
   "surface.inFlight.corruptUnlocked",

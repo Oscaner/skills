@@ -30,9 +30,10 @@ export class ImplementCommand {
       ...(parsed.args.plan === undefined ? {} : { plan: parsed.args.plan }),
       ...(parsed.args.cutover === "true" ? { cutover: true } : {}),
     };
+    const display = this.#report.checksDisplayOf(parsed.args.checks);
     const outcome: CliOutcome = parsed.dryRun
-      ? { kind: "preview-entry", value: await this.#run.previewOf(request), request }
-      : { kind: "advance-entry", value: await this.#run.advance(request), request };
+      ? { kind: "preview-entry", value: await this.#run.previewOf(request), request, display }
+      : { kind: "advance-entry", value: await this.#run.advance(request), request, display };
     return this.#report.report(outcome, parsed.commandPath);
   }
 }

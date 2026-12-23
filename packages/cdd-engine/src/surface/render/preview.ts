@@ -41,7 +41,7 @@ import type { InFlightState } from "../../run/dispatch/inflight.ts";
 import type { CheckedRow } from "../../run/gate/preflight.ts";
 import type { RoundWrite } from "../../run/ledger/ledger.ts";
 import type { Words } from "../words/words.ts";
-import type { RouteRenderer } from "./route.ts";
+import type { CheckedDisplay, RouteRenderer } from "./route.ts";
 
 /** The preview row's label column — `  ` plus the label padded to this width, so every
  *  value starts at the same column (`would record:` is the longest label). */
@@ -125,6 +125,7 @@ export class Preview {
     state: InFlightState,
     checked: readonly CheckedRow[],
     takeover = false,
+    display: CheckedDisplay = "failed",
   ): readonly string[] {
     const dead =
       (state.kind === "held" && !state.alive) || (state.kind === "absent" && state.locked);
@@ -138,7 +139,7 @@ export class Preview {
     }
     if (state.kind === "corrupt" && state.locked)
       rows.push(this.#words.inFlightWords().corruptLocked);
-    return [...rows, ...this.#route.checkedBlock(checked, takeover)];
+    return [...rows, ...this.#route.checkedBlock(checked, takeover, display)];
   }
 
   /** The blocked block — the refusal row, the verdict's detail rows, then the checked rows.
@@ -149,13 +150,14 @@ export class Preview {
     refusal: PreviewRefusal,
     checked: readonly CheckedRow[],
     takeover = false,
+    display: CheckedDisplay = "failed",
   ): readonly string[] {
     const row = this.#words.refusalWords();
     return [
       this.#header(verb),
       `  ${row.token}${row.gap}${refusal.body}`,
       ...refusal.details,
-      ...this.#route.checkedBlock(checked, takeover),
+      ...this.#route.checkedBlock(checked, takeover, display),
     ];
   }
 

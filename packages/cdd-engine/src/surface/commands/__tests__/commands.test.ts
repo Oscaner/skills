@@ -34,7 +34,7 @@ import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
 import type { BaseArtifact, BaseRead, BaseWrite } from "../../../env/workspace/base-artifact.ts";
 import { CatalogLoader } from "../../../locale/index.ts";
-import type { FrameRequest } from "../../../run/advance/frame.ts";
+import type { FrameFacts, FrameRequest } from "../../../run/advance/frame.ts";
 import { AdvanceReads } from "../../../run/advance/reads.ts";
 import type { CheckedRow, PreFlightVerdict } from "../../../run/gate/preflight.ts";
 import type {
@@ -94,6 +94,10 @@ class RecordingReporter implements CommandReporter {
 
   progress(lines: readonly InitLine[]): void {
     void lines;
+  }
+
+  checksDisplayOf(checks: string | undefined): { readonly checks: "failed" | "all" } {
+    return { checks: checks === "all" ? "all" : "failed" };
   }
 }
 
@@ -381,6 +385,7 @@ describe("the shells — three actions and no fourth", () => {
       kind: "advance-entry",
       value: answer,
       request: calls.advance[0],
+      display: { checks: "failed" },
     });
     expect(report.outcomes[0]?.commandPath).toBe("implement");
   });
@@ -393,6 +398,45 @@ describe("the shells — three actions and no fourth", () => {
     expect(calls.advance).toEqual([]);
     expect(calls.preview).toHaveLength(1);
     expect(report.outcomes[0]?.outcome.kind).toBe("preview-entry");
+  });
+
+  it("maps --checks to the outcome display on every work shell and entry kind, never into the request", async () => {
+    const workVerbs = ["implement", "review", "fix"] as const;
+    for (const verb of workVerbs) {
+      for (const dryRun of [false, true]) {
+        for (const [flag, expected] of [
+          [undefined, "failed"],
+          ["failed", "failed"],
+          ["all", "all"],
+        ] as const) {
+          const calls: RunCalls = { advance: [], preview: [] };
+          const report = new RecordingReporter();
+          const run = stubRun(calls);
+          const args =
+            verb === "implement"
+              ? { tasks: "1", plan: "p.md", ...(flag === undefined ? {} : { checks: flag }) }
+              : {
+                  type: "wave",
+                  plan: "p.md",
+                  ...(flag === undefined ? {} : { checks: flag }),
+                };
+          const command = parsed({ commandPath: verb, args, dryRun });
+          if (verb === "implement") await new ImplementCommand({ run, report }).run(command);
+          else if (verb === "review") await new ReviewCommand({ run, report }).run(command);
+          else await new FixCommand({ run, report }).run(command);
+          const label = `${verb} ${flag ?? "default"} dryRun=${dryRun}`;
+          const outcome = report.outcomes[0]?.outcome;
+          expect(outcome?.kind, label).toBe(dryRun ? "preview-entry" : "advance-entry");
+          if (outcome?.kind !== "advance-entry" && outcome?.kind !== "preview-entry") {
+            throw new Error(`expected an entry outcome for ${label}`);
+          }
+          expect(outcome.display, label).toEqual({ checks: expected });
+          const request = dryRun ? calls.preview[0] : calls.advance[0];
+          expect(outcome.request, label).toBe(request);
+          expect("checks" in (request ?? {}), label).toBe(false);
+        }
+      }
+    }
   });
 
   it("review and fix read the --type and --spec cells the declaration validated", async () => {
@@ -1097,7 +1141,7 @@ describe("the exit-code table", () => {
       "reason: task-open · log: round.log",
       "",
     ]);
-    expect(harness.stderr).toContain("tree-clean");
+    expect(harness.stderr).toBe(`${harness.cli.words.checkedSummary(1, 0, 0)}\n`);
   });
 
   it("prints a failure round's status word with its `reason:` row and exits 1", async () => {
@@ -1347,6 +1391,299 @@ describe("the exit-code table", () => {
     const code = await harness.cli.run(["fix", "--type", "wave", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(0);
     expect(harness.stdout.split("\n")[1]).toBe("fixed 3 · rejected 1");
+  });
+});
+
+/** The two checked rows every fold arm carries: one passing row the default folds and one
+ *  failing row both modes keep visible. */
+const FOLD_ROWS: readonly CheckedRow[] = [
+  { row: "tree-clean", reading: { kind: "ran" } },
+  { row: "link", reading: { kind: "rule", result: "failed", count: 1 } },
+];
+
+/** The default folded block and the `all` block for `FOLD_ROWS`, byte for byte. */
+const FOLDED_BLOCK = ["checked: 1 passed · 1 failed · 0 skipped", "  link: failed"];
+const FULL_BLOCK = ["checked:", "  tree-clean", "  link: failed"];
+
+/** The three work verbs, in declaration order. */
+const WORK_VERBS = ["implement", "review", "fix"] as const;
+
+/** One work verb's argv, with the optional `--checks` value appended last. */
+const workArgv = (verb: (typeof WORK_VERBS)[number], checks?: string): readonly string[] => [
+  verb,
+  ...(verb === "implement" ? [] : ["--type", "wave"]),
+  "--tasks",
+  "1",
+  "--plan",
+  "p.md",
+  ...(checks === undefined ? [] : ["--checks", checks]),
+];
+
+/** One checked surface's fixture: its entry answer and the stream the checked block rides. */
+interface CheckedSurface {
+  readonly name: string;
+  readonly dryRun: boolean;
+  readonly exitCode: number;
+  readonly stream: "stdout" | "stderr";
+  readonly outcome: (
+    checked: readonly CheckedRow[],
+    verb: (typeof WORK_VERBS)[number],
+  ) => AdvanceOutcome | PreviewOutcome;
+}
+
+/** The dispatch capsule's approved answer carrying the fixture's checked rows. */
+const capsuleOutcome = (checked: readonly CheckedRow[]): AdvanceOutcome => ({
+  kind: "dispatch",
+  result: DISPATCH_RESULT,
+  capsule: {},
+  face: {
+    status: "APPROVED",
+    end: ROUND_END,
+    handoff: ".kairos/cdd/p9/tasks-1-implement-1.c1.json",
+    crashRecord: false,
+    hop: REVIEW_HOP,
+  },
+  checked,
+});
+
+/** A passing preview answer carrying the fixture's checked rows. */
+const passPreviewOutcome = (
+  checked: readonly CheckedRow[],
+  verb: (typeof WORK_VERBS)[number],
+): PreviewOutcome => ({
+  kind: "pass",
+  frame: {
+    kind: "frame",
+    command: verb,
+    recover: false,
+    type: "wave",
+    slug: "p9",
+    key: "tasks-1",
+    doc: null,
+    planPath: "docs/kairos/plans/p9.md",
+    planText: null,
+    graph: null,
+    emptyFileTasks: new Set(),
+    tasks: [1],
+    target: { type: "wave", id: "1", plan: "docs/kairos/plans/p9.md" },
+    program: null,
+    charter: null,
+    identity: { type: "wave", doc: null, plan: null },
+    pipeline: { specType: null, specPath: null, planPath: null, graph: null },
+    workspace: { dir: "p9", id: "p9" },
+    phase: "implement",
+    round: 1,
+    attempt: 1,
+  } as unknown as FrameFacts,
+  host: "pi",
+  brief: ".kairos/cdd/p9/tasks-1-brief.md",
+  writes: [".kairos/cdd/p9/tasks-1-implement-1.json"],
+  ledger: { row: 'progress.waves["1"]', op: "implement" },
+  checked,
+  orphans: [],
+  refs: "",
+});
+
+/** The structure-leg refusal fixture — a gate whose word collides with no checked row label. */
+const structureBlockedVerdict: PreFlightVerdict = {
+  ok: false,
+  gate: "doc-contract",
+  reason: "doc-contract",
+  details: [],
+  order: ["doc-contract"],
+  checked: [],
+};
+
+/** Every surface that prints a checked block, across both entries and all three verbs. */
+const checkedSurfaces: readonly CheckedSurface[] = [
+  {
+    name: "dispatch capsule",
+    dryRun: false,
+    exitCode: 0,
+    stream: "stderr",
+    outcome: (checked) => capsuleOutcome(checked),
+  },
+  {
+    name: "dispatch held",
+    dryRun: false,
+    exitCode: 1,
+    stream: "stderr",
+    outcome: (checked) => ({
+      kind: "held",
+      state: { kind: "absent", locked: false },
+      checked,
+    }),
+  },
+  {
+    name: "dispatch blocked",
+    dryRun: false,
+    exitCode: 1,
+    stream: "stderr",
+    outcome: (checked) => ({
+      kind: "blocked",
+      leg: "structure",
+      verdict: structureBlockedVerdict,
+      checked,
+    }),
+  },
+  {
+    name: "preview pass",
+    dryRun: true,
+    exitCode: 0,
+    stream: "stderr",
+    outcome: (checked, verb) => passPreviewOutcome(checked, verb),
+  },
+  {
+    name: "preview held",
+    dryRun: true,
+    exitCode: 1,
+    stream: "stdout",
+    outcome: (checked) => ({
+      kind: "held",
+      state: { kind: "absent", locked: false },
+      checked,
+    }),
+  },
+  {
+    name: "preview blocked",
+    dryRun: true,
+    exitCode: 1,
+    stream: "stdout",
+    outcome: (checked) => ({
+      kind: "blocked",
+      verdict: structureBlockedVerdict,
+      checked,
+    }),
+  },
+  {
+    name: "preview refused",
+    dryRun: true,
+    exitCode: 1,
+    stream: "stderr",
+    outcome: (checked) => ({
+      kind: "refused",
+      verdict: { ok: false, leg: "line", reason: "closed-line" },
+      checked,
+      tree: null,
+      hop: null,
+    }),
+  },
+];
+
+describe("the --checks flag", () => {
+  it("declares one enum row and takes it on the three work verbs alone", () => {
+    const row = ARGV_CHANNEL.checks;
+    expect(row.flag).toBe("--checks");
+    expect(row.type).toBe("enum");
+    expect(row.values).toEqual(["failed", "all"]);
+    expect(row.help).toBe("cli.arg.checks.help");
+    const declaring = CLI_COMMANDS.filter((spec) =>
+      spec.keys.some((key) => key.key === "checks"),
+    ).map((spec) => spec.name);
+    expect(declaring).toEqual([...WORK_VERBS]);
+  });
+
+  it("prints the flag and its domain on the three work verbs, and not on the read commands", async () => {
+    for (const verb of WORK_VERBS) {
+      const harness = new Harness();
+      expect(await harness.cli.run([verb, "--help"])).toBe(0);
+      const flat = harness.stdout.replace(/\s+/g, " ");
+      expect(flat, verb).toContain(`--checks <${ARGV_CHANNEL.checks.values.join("|")}>`);
+      expect(flat, verb).toContain(translate(ARGV_CHANNEL.checks.help));
+    }
+    const board = new Harness();
+    expect(await board.cli.run(["board", "--help"])).toBe(0);
+    expect(board.stdout).not.toContain("--checks");
+  });
+
+  it("refuses the flag on every command that does not declare it — exit 2", async () => {
+    const invocations: readonly (readonly string[])[] = [
+      ["check", "--plan", "p.md", "--checks", "all"],
+      ["board", "--plan", "p.md", "--checks", "all"],
+      ["prune", "--checks", "all"],
+      ["init", "--harness", "pi", "--checks", "all"],
+      ["base", "get", "--plan", "p.md", "--checks", "all"],
+      ["schema", "get", "plan", "--checks", "all"],
+    ];
+    for (const argv of invocations) {
+      const harness = new Harness();
+      expect(await harness.cli.run(argv), argv.join(" ")).toBe(2);
+      expect(harness.stderr, argv.join(" ")).toContain("unknown option '--checks'");
+    }
+  });
+
+  it("answers one error line on a --checks value outside its domain", async () => {
+    const harness = new Harness();
+    const code = await harness.cli.run([
+      "implement",
+      "--tasks",
+      "1",
+      "--plan",
+      "p.md",
+      "--checks",
+      "nope",
+    ]);
+    expect(code).toBe(2);
+    expect(harness.stderr).toContain(`must be one of ${ARGV_CHANNEL.checks.values.join(" | ")}`);
+  });
+
+  it("folds by default and on --checks failed on every checked surface, and restores full under --checks all", async () => {
+    const strip = (text: string, block: readonly string[]): string => {
+      const tail = `${block.join("\n")}\n`;
+      return text.endsWith(tail) ? text.slice(0, -tail.length) : text;
+    };
+    for (const verb of WORK_VERBS) {
+      for (const surface of checkedSurfaces) {
+        const outputs = new Map<string, { readonly stdout: string; readonly stderr: string }>();
+        for (const flag of [undefined, "failed", "all"] as const) {
+          const answer = surface.outcome(FOLD_ROWS, verb);
+          const harness = new Harness({
+            run: stubRun(
+              { advance: [], preview: [] },
+              surface.dryRun
+                ? { preview: answer as PreviewOutcome }
+                : { advance: answer as AdvanceOutcome },
+            ),
+          });
+          const argv = surface.dryRun
+            ? [...workArgv(verb, flag), "--dry-run"]
+            : workArgv(verb, flag);
+          const code = await harness.cli.run(argv);
+          const label = `${verb} · ${surface.name} · ${flag ?? "default"}`;
+          expect(code, label).toBe(surface.exitCode);
+          const block = flag === "all" ? FULL_BLOCK : FOLDED_BLOCK;
+          const stream = surface.stream === "stdout" ? harness.stdout : harness.stderr;
+          expect(stream.endsWith(`${block.join("\n")}\n`), label).toBe(true);
+          expect(stream, label).not.toContain(flag === "all" ? "1 passed" : "tree-clean");
+          outputs.set(flag ?? "default", { stdout: harness.stdout, stderr: harness.stderr });
+        }
+        const folded = outputs.get("default") ?? { stdout: "", stderr: "" };
+        const all = outputs.get("all") ?? { stdout: "", stderr: "" };
+        const foldedStream = surface.stream === "stdout" ? folded.stdout : folded.stderr;
+        const allStream = surface.stream === "stdout" ? all.stdout : all.stderr;
+        const foldedOther = surface.stream === "stdout" ? folded.stderr : folded.stdout;
+        const allOther = surface.stream === "stdout" ? all.stderr : all.stdout;
+        // The bytes outside the checked block stay identical across the two modes: the terminal
+        // contract (capsule, refusal, preview rows) is untouched by the display.
+        expect(foldedOther, `${verb} · ${surface.name} · other stream`).toBe(allOther);
+        expect(strip(foldedStream, FOLDED_BLOCK), `${verb} · ${surface.name} · prefix`).toBe(
+          strip(allStream, FULL_BLOCK),
+        );
+      }
+    }
+  });
+
+  it("prints the pass preview's checked block once, ahead of the pass block and only on the diagnostic stream", async () => {
+    const harness = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        { preview: passPreviewOutcome(FOLD_ROWS, "implement") },
+      ),
+    });
+    expect(await harness.cli.run([...workArgv("implement"), "--dry-run"])).toBe(0);
+    expect(harness.stderr).toBe(`${FOLDED_BLOCK.join("\n")}\n`);
+    expect(harness.stdout).not.toContain("checked:");
+    expect(harness.stderr.split("checked:")).toHaveLength(2);
   });
 });
 

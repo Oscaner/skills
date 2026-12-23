@@ -7,7 +7,7 @@
 
 import type { FrameRequest } from "../../run/advance/frame.ts";
 import type { Run } from "../../run/index.ts";
-import type { CliOutcome, CommandReporter, ParsedCommand } from "./declare.ts";
+import type { ChecksDisplay, CliOutcome, CommandReporter, ParsedCommand } from "./declare.ts";
 
 /** ImplementCommand — the `implement` shell. Invariant: one frame request, one entry, one
  *  report (see the file's header). */
@@ -30,9 +30,16 @@ export class ImplementCommand {
       ...(parsed.args.plan === undefined ? {} : { plan: parsed.args.plan }),
       ...(parsed.args.cutover === "true" ? { cutover: true } : {}),
     };
+    const display = ImplementCommand.displayOf(parsed);
     const outcome: CliOutcome = parsed.dryRun
-      ? { kind: "preview-entry", value: await this.#run.previewOf(request), request }
-      : { kind: "advance-entry", value: await this.#run.advance(request), request };
+      ? { kind: "preview-entry", value: await this.#run.previewOf(request), request, display }
+      : { kind: "advance-entry", value: await this.#run.advance(request), request, display };
     return this.#report.report(outcome, parsed.commandPath);
+  }
+
+  /** The checked block's display — the `--checks` value as a presentation value; an absent
+   *  flag is the declared default (`failed`). Presentation only: it never enters the request. */
+  static displayOf(parsed: ParsedCommand): ChecksDisplay {
+    return { checks: parsed.args.checks === "all" ? "all" : "failed" };
   }
 }

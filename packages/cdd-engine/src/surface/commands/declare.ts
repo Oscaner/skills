@@ -38,6 +38,7 @@ import type { FrameRequest } from "../../run/advance/frame.ts";
 import type { AdvanceOutcome, BoardOutcome, PreviewOutcome, PruneEntry } from "../../run/index.ts";
 import type { BoardDisplay } from "../render/board.ts";
 import type { InitLine } from "../render/init.ts";
+import type { CheckedDisplay } from "../render/route.ts";
 import type { UsageInput } from "../render/usage.ts";
 import type { CheckValue } from "./check.ts";
 
@@ -169,6 +170,12 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     values: ["docs", "sessions"],
     help: "cli.arg.face.help",
   },
+  checks: {
+    flag: "--checks",
+    type: "enum",
+    values: ["failed", "all"],
+    help: "cli.arg.checks.help",
+  },
 };
 
 /** The shaped channel types — the ones whose raw value has a domain to check. A `string`,
@@ -232,15 +239,7 @@ export class InvalidArgumentValue extends Error {
 
 /** The subcommand words — the command face. */
 export type CliVerb =
-  | "implement"
-  | "review"
-  | "fix"
-  | "check"
-  | "schema"
-  | "base"
-  | "board"
-  | "prune"
-  | "init";
+  "implement" | "review" | "fix" | "check" | "schema" | "base" | "board" | "prune" | "init";
 
 /** The nested leaf words — the sub-command surfaces of the pure commands. */
 export type CliLeafName = "get" | "set";
@@ -297,7 +296,12 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     description: "cli.command.implement.description",
     scope: "dispatch",
     example: "cli.command.implement.example",
-    keys: [{ key: "tasks", required: true }, { key: "plan", required: true }, { key: "cutover" }],
+    keys: [
+      { key: "tasks", required: true },
+      { key: "plan", required: true },
+      { key: "cutover" },
+      { key: "checks" },
+    ],
   },
   {
     name: "review",
@@ -310,6 +314,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       { key: "plan" },
       { key: "spec" },
       { key: "cutover" },
+      { key: "checks" },
     ],
   },
   {
@@ -324,6 +329,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
       { key: "spec" },
       { key: "plan" },
       { key: "cutover" },
+      { key: "checks" },
     ],
   },
   {
@@ -476,6 +482,14 @@ export interface ParsedCommand {
 // the value vocabulary a shell hands its output face
 // ---------------------------------------------------------------------------
 
+/** What a work verb PRINTS of its checked block — the shell's `--checks` mapping handed to
+ *  the output face with the outcome, the board `display` pattern. Presentation only: it
+ *  never enters `FrameRequest`. */
+export interface ChecksDisplay {
+  /** The checked block's display mode — `failed` (the default fold) or `all` (every row). */
+  readonly checks: CheckedDisplay;
+}
+
 /** One command's declared answer, as a shell hands it back — the union of everything a
  *  `run/`, `docs/` or `env/` entry can return. A shell composes nothing: it calls one entry
  *  and hands the value over, and the surface's ONE output face decides which stream the
@@ -485,11 +499,13 @@ export interface ParsedCommand {
 export type CliOutcome =
   /** A work command's dispatch step, with the request it was handed — the verb and the target
    *  type the refusal bytes and the capsule's step row are read from. The shell already holds
-   *  this value, so handing it over spells nothing twice. */
+   *  this value, so handing it over spells nothing twice. `display` is the presentation value
+   *  the shell mapped its `--checks` flag to. */
   | {
       readonly kind: "advance-entry";
       readonly value: AdvanceOutcome;
       readonly request: FrameRequest;
+      readonly display: ChecksDisplay;
     }
   /** A work command's `--dry-run` forecast, with the request it was handed — the command
    *  word the forecast's header and its usage values name. */
@@ -497,6 +513,7 @@ export type CliOutcome =
       readonly kind: "preview-entry";
       readonly value: PreviewOutcome;
       readonly request: FrameRequest;
+      readonly display: ChecksDisplay;
     }
   /** The board's read. `display` is the two display switches the caller typed — the shell
    *  passes the flag VALUES down and judges neither which family prints nor which round is

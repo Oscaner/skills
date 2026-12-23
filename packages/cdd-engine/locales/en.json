@@ -156,6 +156,7 @@
   "cli.arg.detail.help": "the board's depth, one row family at a time — brief (the header, the conclusion segment, the contract rows, and, on the program board alone, the done tail line and the charter-unreadable note) · standard (every row, the stuck: section and the anomalous artifact rows, the default) · full (every artifact observation, plus the node board's note count and its note observation block)",
   "cli.arg.output.help": "the schema render face — json (the derived declaration, default) or skeleton (the scaffold written into '<target>')",
   "cli.arg.face.help": "the prune scan face — docs (documents and ledgers) or sessions (harness dispatch transcripts); absent scans both faces",
+  "cli.arg.checks.help": "the checked block's display — failed (the counting summary plus the non-passing rows, the default) or all (every checked row)",
   "cli.command.implement.description": "run the task implement phase — at most {max} tasks per wave",
   "cli.command.implement.example": "cdd implement --tasks 1,2 --plan '<path>'",
   "cli.command.review.description": "run a review — wave | branch | phase-spec | charter | plan | single-spec",

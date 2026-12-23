@@ -233,6 +233,7 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
  *  translated face, including translated renderer literal points and judging messages). */
 export const TRANSLATION_KEY_LIST: readonly string[] = [
   "cli.arg.base.help",
+  "cli.arg.checks.help",
   "cli.arg.cutover.help",
   "cli.arg.detail.help",
   "cli.arg.dryRun.help",

@@ -156,6 +156,7 @@
   "cli.arg.detail.help": "面板的详细程度，一次一类行 — brief（头部、结论段、契约行，且仅程序面板包含 done 尾行与章程不可读说明）· standard（所有行、stuck: 区段与异常工件行，默认）· full（所有工件观测，加上节点面板的 notes 计数及其 note 观测块）",
   "cli.arg.output.help": "schema 渲染面 — json（推导出的声明，默认）或 skeleton（写入 '<target>' 的脚手架）",
   "cli.arg.face.help": "prune 扫描面 — docs（文档与账本）或 sessions（harness 派发记录）；缺省时扫描两个面",
+  "cli.arg.checks.help": "checked 块的显示模式 — failed（计数汇总加非通过行，默认）或 all（全部 checked 行）",
   "cli.command.implement.description": "运行任务实现阶段 — 每波最多 {max} 个任务",
   "cli.command.implement.example": "cdd implement --tasks 1,2 --plan '<path>'",
   "cli.command.review.description": "运行评审 — wave | branch | phase-spec | charter | plan | single-spec",

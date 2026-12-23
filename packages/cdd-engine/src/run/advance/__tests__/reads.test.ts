@@ -2686,6 +2686,7 @@ describe("the zh-CN material wording arm", () => {
     const preview = new Preview(zhWords, new RouteRenderer(zhWords));
     const rows = preview.passBlock({
       frame: { ...wired.frame, round: 5 },
+      commandPath: "round implement",
       host: "",
       brief: "",
       writes: [],

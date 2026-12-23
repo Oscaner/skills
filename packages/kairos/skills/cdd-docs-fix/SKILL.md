@@ -32,7 +32,7 @@ flowchart TD
 
 ### `apply`
 
-- **Do**: Land each finding in the judged document, changing the class it names and never only the instance it cites. **Close the class, not the instance.** A finding that is one instance of a kind is repaired only when the command that found it returns empty across the whole document — the cited instance is the sample, never the extent. That command is `npx -y @oscaner-skills/cdd-engine@latest check` on the judged document, and exit 0 is the only pass.
+- **Do**: Land each finding in the judged document, changing the class it names and never only the instance it cites. **Close the class, not the instance.** A finding that is one instance of a kind is repaired only when the command that found it returns empty across the whole document — the cited instance is the sample, never the extent. That command is `npx -y @oscaner-skills/cdd-engine@latest inspect check` on the judged document, and exit 0 is the only pass.
 - **Read**: the verified findings; the judged document
 - **Exit**: every finding's class closed → `sweep`
 - **Fail**: a finding's class cannot be closed inside this document → BLOCKED (the class boundary named)

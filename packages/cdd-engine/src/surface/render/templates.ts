@@ -416,7 +416,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 39;
+const PROMPT_VERSION = 40;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -565,7 +565,7 @@ export const CLAUSES: Readonly<Record<string, string>> = {
   // angle-bracketed names are round-context cells, so the child substitutes a value and the
   // line never reads as shell to expand.
   "cl:check-document":
-    "**Check the document before you hand off:** run `npx -y @oscaner-skills/cdd-engine@latest check` on the judged document — `--plan <INPUT_PLAN>` on the plan face, `--spec <INPUT_SPEC>` on a spec face, `--spec <INPUT_CHARTER>` on the charter face. An angle-bracketed name stands for that round-context cell's value, substituted as a value and never expanded as shell syntax. Exit 0 is the only passing answer: a non-zero exit, and every line the command prints, names a defect of this document. On the plan face exit 0 answers for both the `graph` and the `doc-contract` lines; on the other document faces it answers for `doc-contract` alone.",
+    "**Check the document before you hand off:** run `npx -y @oscaner-skills/cdd-engine@latest inspect check` on the judged document — `--plan <INPUT_PLAN>` on the plan face, `--spec <INPUT_SPEC>` on a spec face, `--spec <INPUT_CHARTER>` on the charter face. An angle-bracketed name stands for that round-context cell's value, substituted as a value and never expanded as shell syntax. Exit 0 is the only passing answer: a non-zero exit, and every line the command prints, names a defect of this document. On the plan face exit 0 answers for both the `graph` and the `doc-contract` lines; on the other document faces it answers for `doc-contract` alone.",
   // The three sentences that explain the `CYCLE` cell. They ride every band's fixed text —
   // the three work shells and the one review frame — because the cell they explain prints in
   // all four round-context layouts. Sentence ① names no op, so it reads the same bytes in

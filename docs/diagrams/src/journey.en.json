@@ -250,7 +250,7 @@
       "lane": "engine",
       "col": 3,
       "type": "messagebus",
-      "label": "cdd implement",
+      "label": "cdd round implement",
       "sublabel": "brief + dispatch",
       "tag": "gated",
       "sources": [
@@ -266,7 +266,7 @@
       "lane": "engine",
       "col": 4,
       "type": "messagebus",
-      "label": "cdd review",
+      "label": "cdd round review",
       "sublabel": "the findings carrier",
       "sources": [
         {
@@ -281,8 +281,8 @@
       "lane": "engine",
       "col": 5,
       "type": "messagebus",
-      "label": "cdd fix",
-      "sublabel": "a disposition per finding",
+      "label": "cdd round fix",
+      "sublabel": "disposition per finding",
       "sources": [
         {
           "path": "packages/cdd-engine/src/surface/commands/declare.ts",
@@ -456,7 +456,7 @@
       "id": "dev-impl",
       "from": "dev",
       "to": "impl",
-      "label": "cdd implement"
+      "label": "cdd round implement"
     },
     {
       "id": "impl-implchild",
@@ -474,7 +474,7 @@
       "id": "impl-review",
       "from": "impl",
       "to": "review",
-      "label": "next: review"
+      "label": "next: round review"
     },
     {
       "id": "review-reviewchild",
@@ -505,7 +505,7 @@
       "id": "fix-review",
       "from": "fix",
       "to": "review",
-      "label": "blocker · re-review",
+      "label": "blocker again",
       "variant": "dashed"
     },
     {
@@ -570,7 +570,7 @@
       "items": [
         "A round record per dispatch: the baseline HEAD, a terminal verdict, the graded violations, the carrier path",
         "Each child's own output lands in .kairos/cdd/<slug>/logs/ and a blocked run names that file on stderr",
-        "next: and the reason line that follows it close the run, and cdd board renders the same judgment from the ledger"
+        "next: and the reason line that follows it close the run, and cdd inspect board renders the same judgment from the ledger"
       ]
     }
   ]

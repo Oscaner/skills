@@ -52,6 +52,8 @@ const LABEL_WIDTH = 12;
 export interface PreviewPass {
   /** The round's frame — the step row, the record's own cells and the write-back leg. */
   readonly frame: FrameFacts;
+  /** The command node path the caller typed — the preview header's prefix. */
+  readonly commandPath: string;
   /** The dispatch host fact (`""` when no harness marker matched). */
   readonly host: string;
   /** The round's read input, on the repo-relative basis (`""` off the task face). */
@@ -107,7 +109,7 @@ export class Preview {
     ];
     const material = pass.refs === undefined || pass.refs === "" ? [] : [`  ${pass.refs}`];
     return [
-      this.#header(frame.command),
+      this.#header(pass.commandPath),
       ...rows.map(([label, value]) => `  ${label.padEnd(LABEL_WIDTH)} ${value}`),
       ...material,
     ];
@@ -121,7 +123,7 @@ export class Preview {
    *  `takeover` is the requesting command's flag, handed to the checked tail: the rows it
    *  produced may not prescribe a step the request already took. */
   heldBlock(
-    verb: string,
+    commandPath: string,
     state: InFlightState,
     checked: readonly CheckedRow[],
     takeover = false,
@@ -129,7 +131,7 @@ export class Preview {
   ): readonly string[] {
     const dead =
       (state.kind === "held" && !state.alive) || (state.kind === "absent" && state.locked);
-    const rows = [this.#header(verb)];
+    const rows = [this.#header(commandPath)];
     // A dead record names a holder that is gone: the identity row and the takeover hint say the
     // same thing the `checked:` row says, so neither is printed here.
     if (!dead) {
@@ -146,7 +148,7 @@ export class Preview {
    *  `body` and `details` arrive as ONE value from the route face, which owns both; `takeover`
    *  travels to the checked tail the same way it does through the held block. */
   blockedBlock(
-    verb: string,
+    commandPath: string,
     refusal: PreviewRefusal,
     checked: readonly CheckedRow[],
     takeover = false,
@@ -154,16 +156,16 @@ export class Preview {
   ): readonly string[] {
     const row = this.#words.refusalWords();
     return [
-      this.#header(verb),
+      this.#header(commandPath),
       `  ${row.token}${row.gap}${refusal.body}`,
       ...refusal.details,
       ...this.#route.checkedBlock(checked, takeover, display),
     ];
   }
 
-  /** The block header — `cdd <verb>: preview (no repo changes)`. */
-  #header(verb: string): string {
-    return `cdd ${verb}: ${this.#words.translate("surface.render.preview.headerTail")}`;
+  /** The block header — `cdd <commandPath>: preview (no repo changes)`. */
+  #header(commandPath: string): string {
+    return `cdd ${commandPath}: ${this.#words.translate("surface.render.preview.headerTail")}`;
   }
 
   /** The `lock:` row's value — the holder's identity, the lock-without-record shape, or the

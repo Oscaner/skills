@@ -358,13 +358,13 @@ for (const rel of ENGINE_README_CLI_TABLES) {
 const BOARD_USAGE_PINS: Record<string, { usage: RegExp; retired: RegExp }> = {
   "packages/cdd-engine/README.md": {
     usage:
-      /^\|\s*`board`\s*\|\s*`cdd board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`\s*\|/m,
-    retired: /cdd board <slug>/,
+      /^\|\s*`inspect`\s*\|[^\n]*`cdd inspect board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`[^\n]*\|\s*$/m,
+    retired: /cdd (?:board|inspect board) <slug>/,
   },
   "packages/cdd-engine/README.zh-CN.md": {
     usage:
-      /^\|\s*`board`\s*\|\s*`cdd board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`\s*\|/m,
-    retired: /cdd board <slug>/,
+      /^\|\s*`inspect`\s*\|[^\n]*`cdd inspect board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`[^\n]*\|\s*$/m,
+    retired: /cdd (?:board|inspect board) <slug>/,
   },
 };
 
@@ -373,7 +373,7 @@ for (const [rel, pin] of Object.entries(BOARD_USAGE_PINS)) {
     const cli = sectionOf(read(rel), "## CLI");
     expect(
       cli,
-      `${rel} board row must document \`cdd board --plan <path> / --spec <path>\``,
+      `${rel} inspect row must document \`cdd inspect board --plan <path> / --spec <path>\``,
     ).toMatch(pin.usage);
     expect(cli, `${rel} must not resurface the retired positional-slug board form`).not.toMatch(
       pin.retired,

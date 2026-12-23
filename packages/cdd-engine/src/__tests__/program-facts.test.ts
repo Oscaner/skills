@@ -22,7 +22,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { main } from "../bin.ts";
+import { Boot, main } from "../bin.ts";
+import {
+  CLI_COMMANDS,
+  type CliCommandSpec,
+  RETIRED_SPELLINGS,
+} from "../surface/commands/declare.ts";
 import { CommandTreeBuilder } from "../surface/commands/projection.ts";
 import { Cli } from "../surface/index.ts";
 import { Messages } from "../surface/words/messages.ts";
@@ -138,7 +143,7 @@ describe("A2 — the answers outside a repository", () => {
       // The block is the tree's own: the header, the command list and the derived program
       // flags — a second, hand-written help text would have to reproduce all three.
       expect(nothing.stderr.startsWith("Usage: cdd")).toBe(true);
-      expect(nothing.stderr).toContain("Commands:");
+      expect(nothing.stderr).toContain("Work rounds");
       expect(nothing.stderr).toContain("--version");
     } finally {
       process.chdir(cwd);
@@ -176,16 +181,88 @@ describe("A5 — the positional asymmetry", () => {
     const answer = new Answer();
     // `check` with no `--spec` answers a usage error when it runs; the version byte and an
     // empty error stream say it never did.
-    expect(await answer.run(["check", "--version"])).toBe(0);
+    expect(await answer.run(["inspect", "check", "--version"])).toBe(0);
     expect(answer.stdout).toBe(VERSION_BYTES);
     expect(answer.stderr).toBe("");
   });
 
   it("hands a command's --help to the parse face, which answers that NODE", async () => {
     const answer = new Answer();
-    expect(await answer.run(["review", "--help"])).toBe(0);
-    expect(answer.stdout.split("\n")[0]).toBe("Usage: cdd review [options]");
+    expect(await answer.run(["round", "review", "--help"])).toBe(0);
+    expect(answer.stdout.split("\n")[0]).toBe("Usage: cdd round review [options]");
     expect(answer.stderr).toBe("");
+  });
+});
+
+describe("the program help — four role sections and the nine examples", () => {
+  it("prints the four sections in order, lists no retired spelling as a command and keeps nine examples", () => {
+    const help = programHelp();
+    const headings = ["Work rounds", "Read faces", "Artifacts", "Bootstrap"];
+    const positions = headings.map((heading) => help.indexOf(`\n${heading}\n`));
+    for (const [index, position] of positions.entries()) {
+      expect(position, `section ${headings[index]} is printed`).toBeGreaterThan(-1);
+      if (index > 0) expect(position).toBeGreaterThan(positions[index - 1] ?? -1);
+    }
+    for (const retired of Object.keys(RETIRED_SPELLINGS)) {
+      expect(help, `${retired} is no command line`).not.toMatch(
+        new RegExp(`^ {2}${retired}\\b`, "m"),
+      );
+    }
+    const examples = help.slice(help.indexOf("Examples:")).split("\n");
+    const exampleLines = examples.filter((line) => line.startsWith("  cdd "));
+    expect(exampleLines).toHaveLength(9);
+    for (const line of exampleLines)
+      expect(line).not.toMatch(/cdd (implement|review|fix|check|board|prune)\b/);
+  });
+});
+
+describe("the retired spellings — redirect before parsing", () => {
+  it("routes every leading retired word to its new path, exit 2, nothing on stdout", async () => {
+    for (const [old, movedTo] of Object.entries(RETIRED_SPELLINGS)) {
+      const answer = new Answer();
+      expect(await answer.run([old]), old).toBe(2);
+      expect(answer.stdout, old).toBe("");
+      expect(answer.stderr, old).toBe(`cdd ${old} has moved to cdd ${movedTo}\n`);
+    }
+  });
+
+  it("answers --version first, redirects --help, and lets a leading --help answer the program help", async () => {
+    const version = new Answer();
+    expect(await version.run(["implement", "--version"])).toBe(0);
+    expect(version.stdout).toBe(VERSION_BYTES);
+    expect(version.stderr).toBe("");
+
+    const help = new Answer();
+    expect(await help.run(["implement", "--help"])).toBe(2);
+    expect(help.stdout).toBe("");
+    expect(help.stderr).toBe("cdd implement has moved to cdd round implement\n");
+
+    const both = new Answer();
+    expect(await both.run(["--help", "--version"])).toBe(0);
+    expect(both.stdout).toBe(programHelp());
+    expect(both.stderr).toBe("");
+  });
+
+  it("judges only the first word — a flag value, a positional or an operand after -- never redirects", async () => {
+    for (const argv of [
+      ["schema", "get", "implement"],
+      ["--", "implement"],
+    ] as const) {
+      const answer = new Answer();
+      await answer.run(argv);
+      expect(answer.stderr, argv.join(" ")).not.toContain("has moved");
+    }
+  });
+
+  it("keeps an unknown first word as commander's unknown-command usage error, exit 2", async () => {
+    // Prototype names are the neighbours that catch a plain-object lookup: `constructor` and
+    // `__proto__` resolve on `Object.prototype` while being neither active nor retired words.
+    for (const word of ["nope", "constructor", "__proto__"] as const) {
+      const answer = new Answer();
+      expect(await answer.run([word]), word).toBe(2);
+      expect(answer.stderr, word).toContain(`unknown command '${word}'`);
+      expect(answer.stderr, word).not.toContain("has moved");
+    }
   });
 });
 
@@ -246,7 +323,8 @@ describe("the zh-CN boot short circuit", () => {
       expect(await answer.run(argv, "zh-CN")).toBe(0);
       expect(answer.stdout).toContain(description);
       expect(answer.stdout).toContain(heading);
-      expect(answer.stdout).toContain(zh("cli.command.check.description"));
+      expect(answer.stdout).toContain(zh("cli.command.round.description"));
+      expect(answer.stdout).toContain(zh("cli.command.inspect.description"));
       expect(answer.stdout).not.toContain(englishDescription);
       expect(answer.stderr).toBe("");
     }
@@ -256,7 +334,7 @@ describe("the zh-CN boot short circuit", () => {
     expect(nothing.stdout).toBe("");
     expect(nothing.stderr).toContain(description);
     expect(nothing.stderr).toContain(heading);
-    expect(nothing.stderr).toContain(zh("cli.command.check.description"));
+    expect(nothing.stderr).toContain(zh("cli.command.round.description"));
     expect(nothing.stderr).not.toContain(englishDescription);
   });
 });
@@ -272,5 +350,68 @@ describe("the judgment order's neighbours", () => {
     const answer = new Answer();
     expect(await answer.run(["--version", "--help"])).toBe(0);
     expect(answer.stdout).toBe(VERSION_BYTES);
+  });
+});
+
+describe("the declared boot flags — Boot#needsRun over the node path", () => {
+  /** The spec's run-dependent roster: the node paths a graph is composed for. The paths
+   *  exercised below are walked off the declaration, so a node it gains joins the coverage
+   *  without a second list. */
+  const RUN_NODES: readonly string[] = [
+    "round implement",
+    "round review",
+    "round fix",
+    "inspect board",
+    "base",
+  ];
+
+  /** Every node path the declaration carries — top-level, members and leaves alike. */
+  const declaredPaths = (
+    specs: readonly CliCommandSpec[],
+    prefix: readonly string[] = [],
+  ): readonly string[] =>
+    specs.flatMap((spec) => {
+      const segments = [...prefix, spec.name];
+      const path = segments.join(" ");
+      return [
+        path,
+        ...(spec.members === undefined ? [] : declaredPaths(spec.members, segments)),
+        ...(spec.leaves ?? []).map((leaf) => [...segments, leaf.name].join(" ")),
+      ];
+    });
+
+  it("answers true only for the run-dependent paths and their leaves, and false for the neighbours", () => {
+    const paths = declaredPaths(CLI_COMMANDS);
+    // The walk covers both answers and the named negatives, so one constant cannot pass.
+    for (const path of [
+      ...RUN_NODES,
+      "round",
+      "inspect",
+      "inspect check",
+      "inspect prune",
+      "schema get",
+      "init",
+    ]) {
+      expect(paths, path).toContain(path);
+    }
+    for (const path of paths) {
+      const expected =
+        RUN_NODES.includes(path) || RUN_NODES.some((node) => path.startsWith(`${node} `));
+      expect(Boot.needsRun(path.split(" ")), path).toBe(expected);
+    }
+  });
+
+  it("reads the node path past a declared program flag at any position", () => {
+    // Program-scope flags are accepted at any position, so a legal argv may put one ahead of
+    // or between the command words; the chain must still find the node it names.
+    expect(
+      Boot.needsRun(["--dry-run", "round", "implement", "--tasks", "1", "--plan", "p.md"]),
+    ).toBe(true);
+    expect(Boot.needsRun(["--dry-run", "inspect", "board"])).toBe(true);
+    expect(Boot.needsRun(["--dry-run", "inspect", "check"])).toBe(false);
+    // Between the group node and its member: the member is still the node the argv names.
+    expect(Boot.needsRun(["round", "--dry-run", "implement"])).toBe(true);
+    expect(Boot.needsRun(["inspect", "--dry-run", "board"])).toBe(true);
+    expect(Boot.needsRun(["inspect", "--dry-run", "check"])).toBe(false);
   });
 });

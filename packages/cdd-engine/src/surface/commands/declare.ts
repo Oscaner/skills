@@ -237,12 +237,41 @@ export class InvalidArgumentValue extends Error {
   }
 }
 
-/** The subcommand words — the command face. */
+/** The command-node words — the top-level commands, the group members and the leaf
+ *  commands. */
 export type CliVerb =
-  "implement" | "review" | "fix" | "check" | "schema" | "base" | "board" | "prune" | "init";
+  | "round"
+  | "inspect"
+  | "implement"
+  | "review"
+  | "fix"
+  | "check"
+  | "board"
+  | "prune"
+  | "base"
+  | "schema"
+  | "init";
 
 /** The nested leaf words — the sub-command surfaces of the pure commands. */
 export type CliLeafName = "get" | "set";
+
+/** The program-help section identifiers — one heading per top-level role group. */
+export type CliSectionName = "workRounds" | "readFaces" | "artifacts" | "bootstrap";
+
+/** One program-help section — its identifier and the catalog key of its heading. */
+export interface CliSectionSpec {
+  readonly id: CliSectionName;
+  /** The heading's catalog key (both locales carry it). */
+  readonly title: string;
+}
+
+/** The four program-help sections, in the order the help face prints them. */
+export const CLI_SECTIONS: readonly CliSectionSpec[] = [
+  { id: "workRounds", title: "cli.help.sections.workRounds" },
+  { id: "readFaces", title: "cli.help.sections.readFaces" },
+  { id: "artifacts", title: "cli.help.sections.artifacts" },
+  { id: "bootstrap", title: "cli.help.sections.bootstrap" },
+];
 
 /** A per-command value-type override — the one declared key whose value shape differs from
  *  the channel's global typing (`base set`'s `--base` carries a branch name). */
@@ -275,7 +304,8 @@ export type CommandScope =
   /** A pure command: `--dry-run` does not apply, so it is a usage rejection. */
   | "pure";
 
-/** One subcommand declaration. */
+/** One command declaration — a top-level node, a group member or (through `members`) a
+ *  nested node. */
 export interface CliCommandSpec {
   readonly name: CliVerb;
   readonly description: string;
@@ -284,66 +314,116 @@ export interface CliCommandSpec {
   readonly keys: readonly CliArgSpec[];
   readonly positionals?: readonly CliArgSpec[];
   readonly leaves?: readonly CliLeafSpec[];
+  /** The group's member commands, in declaration order. */
+  readonly members?: readonly CliCommandSpec[];
   /** One minimal runnable example (the help face's Examples section). */
   readonly example?: string;
+  /** The program-help section this top-level command is listed under. */
+  readonly section?: CliSectionName;
+  /** Whether one invocation of this node composes the phase graph (`Boot#needsRun`). */
+  readonly needsRun?: boolean;
+  /** Whether this node is a read face the identity gate never blocks (`Boot#main`). */
+  readonly readFace?: boolean;
 }
 
-/** The subcommand declarations, in the order the help face prints them — the three work
- *  verbs, then the read commands, then the bootstrap face. */
+/** The command declarations, in the order the help face prints them — the two role groups
+ *  (`round` and `inspect`), then the artifacts (`base` · `schema`) and the bootstrap face
+ *  (`init`). */
 export const CLI_COMMANDS: readonly CliCommandSpec[] = [
   {
-    name: "implement",
-    description: "cli.command.implement.description",
-    scope: "dispatch",
-    example: "cli.command.implement.example",
-    keys: [
-      { key: "tasks", required: true },
-      { key: "plan", required: true },
-      { key: "cutover" },
-      { key: "checks" },
-    ],
-  },
-  {
-    name: "review",
-    description: "cli.command.review.description",
-    scope: "dispatch",
-    example: "cli.command.review.example",
-    keys: [
-      { key: "type", required: true },
-      { key: "tasks" },
-      { key: "plan" },
-      { key: "spec" },
-      { key: "cutover" },
-      { key: "checks" },
-    ],
-  },
-  {
-    name: "fix",
-    description: "cli.command.fix.description",
-    scope: "dispatch",
-    example: "cli.command.fix.example",
-    keys: [
-      { key: "type", required: true },
-      { key: "tasks" },
-      { key: "reviews" },
-      { key: "spec" },
-      { key: "plan" },
-      { key: "cutover" },
-      { key: "checks" },
-    ],
-  },
-  {
-    name: "check",
-    description: "cli.command.check.description",
+    name: "round",
+    description: "cli.command.round.description",
     scope: "pure",
-    example: "cli.command.check.example",
-    keys: [{ key: "spec" }, { key: "plan" }],
+    section: "workRounds",
+    keys: [],
+    members: [
+      {
+        name: "implement",
+        description: "cli.command.implement.description",
+        scope: "dispatch",
+        example: "cli.command.implement.example",
+        needsRun: true,
+        keys: [
+          { key: "tasks", required: true },
+          { key: "plan", required: true },
+          { key: "cutover" },
+          { key: "checks" },
+        ],
+      },
+      {
+        name: "review",
+        description: "cli.command.review.description",
+        scope: "dispatch",
+        example: "cli.command.review.example",
+        needsRun: true,
+        keys: [
+          { key: "type", required: true },
+          { key: "tasks" },
+          { key: "plan" },
+          { key: "spec" },
+          { key: "cutover" },
+          { key: "checks" },
+        ],
+      },
+      {
+        name: "fix",
+        description: "cli.command.fix.description",
+        scope: "dispatch",
+        example: "cli.command.fix.example",
+        needsRun: true,
+        keys: [
+          { key: "type", required: true },
+          { key: "tasks" },
+          { key: "reviews" },
+          { key: "spec" },
+          { key: "plan" },
+          { key: "cutover" },
+          { key: "checks" },
+        ],
+      },
+    ],
+  },
+  {
+    name: "inspect",
+    description: "cli.command.inspect.description",
+    scope: "pure",
+    section: "readFaces",
+    keys: [],
+    members: [
+      {
+        name: "check",
+        description: "cli.command.check.description",
+        scope: "pure",
+        example: "cli.command.check.example",
+        readFace: true,
+        keys: [{ key: "spec" }, { key: "plan" }],
+      },
+      {
+        name: "board",
+        description: "cli.command.board.description",
+        scope: "pure",
+        example: "cli.command.board.example",
+        needsRun: true,
+        readFace: true,
+        keys: [{ key: "plan" }, { key: "spec" }, { key: "detail" }],
+      },
+      {
+        name: "prune",
+        description: "cli.command.prune.description",
+        scope: "pure",
+        example: "cli.command.prune.example",
+        readFace: true,
+        keys: [{ key: "face" }],
+      },
+    ],
   },
   {
     name: "base",
     description: "cli.command.base.description",
     scope: "pure",
+    section: "artifacts",
     example: "cli.command.base.example",
+    needsRun: true,
     keys: [],
     leaves: [
       {
@@ -367,6 +447,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     name: "schema",
     description: "cli.command.schema.description",
     scope: "pure",
+    section: "artifacts",
     example: "cli.command.schema.example",
     keys: [{ key: "plan" }],
     leaves: [
@@ -379,43 +460,62 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     ],
   },
   {
-    name: "board",
-    description: "cli.command.board.description",
-    scope: "pure",
-    example: "cli.command.board.example",
-    keys: [{ key: "plan" }, { key: "spec" }, { key: "detail" }],
-  },
-  {
-    name: "prune",
-    description: "cli.command.prune.description",
-    scope: "pure",
-    example: "cli.command.prune.example",
-    keys: [{ key: "face" }],
-  },
-  {
     name: "init",
     description: "cli.command.init.description",
     scope: "preview",
+    section: "bootstrap",
     example: "cli.command.init.example",
     keys: [{ key: "harness", required: true }, { key: "update" }, { key: "includeRecommends" }],
   },
 ];
 
-/** One scope row — a pure command and the program flag its parse accepts but its body
- *  refuses. Derived from the command declarations, never typed. */
+/** One scope row — a pure node's full path and the program flag its parse accepts but its
+ *  body refuses. Derived from the command declarations, never typed. */
 export interface ScopeRow {
-  /** The command whose `--dry-run` is a usage rejection. */
-  readonly verb: CliVerb;
+  /** The node path whose `--dry-run` is a usage rejection. */
+  readonly commandPath: string;
   /** The program flag's spelling, as the channel declares it. */
   readonly flag: string;
 }
 
-/** The scope rejection's row set — the `pure` commands, with the program flag's own
- *  spelling. Every row translates into the SAME usage member (the scope rejection), so a
- *  command can never be refused on a scope row of its own invention. */
-export const SCOPE_ROWS: readonly ScopeRow[] = CLI_COMMANDS.filter(
-  (spec) => spec.scope === "pure",
-).map((spec) => ({ verb: spec.name, flag: ARGV_CHANNEL.dryRun.flag }));
+/** The pure rows of one declaration level — each pure node's path (leaves inherit their
+ *  parent's scope). */
+const pureRowsOf = (
+  specs: readonly CliCommandSpec[],
+  prefix: readonly string[],
+): readonly ScopeRow[] => {
+  const rows: ScopeRow[] = [];
+  for (const spec of specs) {
+    const commandPath = [...prefix, spec.name].join(" ");
+    if (spec.scope === "pure") {
+      rows.push({ commandPath, flag: ARGV_CHANNEL.dryRun.flag });
+      for (const leaf of spec.leaves ?? []) {
+        rows.push({ commandPath: `${commandPath} ${leaf.name}`, flag: ARGV_CHANNEL.dryRun.flag });
+      }
+    }
+    if (spec.members !== undefined) {
+      rows.push(...pureRowsOf(spec.members, [...prefix, spec.name]));
+    }
+  }
+  return rows;
+};
+
+/** The scope rejection's row set — the `pure` nodes keyed by full node path, with the
+ *  program flag's own spelling. Every row translates into the SAME usage member (the scope
+ *  rejection), so a command can never be refused on a scope row of its own invention. */
+export const SCOPE_ROWS: readonly ScopeRow[] = pureRowsOf(CLI_COMMANDS, []);
+
+/** The retired first-level spellings — old word → the node path that replaced it. Data,
+ *  never a second command table: the CLI refuses a leading match and points at the new
+ *  path. */
+export const RETIRED_SPELLINGS: Readonly<Record<string, string>> = {
+  implement: "round implement",
+  review: "round review",
+  fix: "round fix",
+  check: "inspect check",
+  board: "inspect board",
+  prune: "inspect prune",
+};
 
 /** The schema `<type>` vocabulary — the `get` leaf's ONE table: the primary document keys
  *  plus the legacy `phaseSpec` alias normalized to the kebab spelling. */
@@ -433,14 +533,14 @@ export const SCHEMA_PRIMARY_KEYS: readonly string[] = Object.entries(SCHEMA_TYPE
   .filter(([spelling, key]) => spelling === key)
   .map(([spelling]) => spelling);
 
-/** The conditional required group per work verb and target type — the preAction hook's data
- *  face. The document shapes carry `--spec`, the wave / plan / branch faces carry `--plan`,
- *  and the branch fix carries the requesting carrier too. Non-exclusive: a round declaring
- *  both `--plan` and `--spec` stays accepted. */
+/** The conditional required group per work node path and target type — the preAction
+ *  hook's data face. The document shapes carry `--spec`, the wave / plan / branch faces
+ *  carry `--plan`, and the branch fix carries the requesting carrier too. Non-exclusive: a
+ *  round declaring both `--plan` and `--spec` stays accepted. */
 export const REQUIRED_GROUPS: Readonly<
-  Record<"review" | "fix", Readonly<Record<string, readonly string[]>>>
+  Record<"round review" | "round fix", Readonly<Record<string, readonly string[]>>>
 > = {
-  review: {
+  "round review": {
     wave: ["--plan"],
     branch: ["--plan"],
     "phase-spec": ["--spec"],
@@ -448,7 +548,7 @@ export const REQUIRED_GROUPS: Readonly<
     plan: ["--plan"],
     "single-spec": ["--spec"],
   },
-  fix: {
+  "round fix": {
     wave: ["--plan"],
     branch: ["--reviews", "--plan"],
     "phase-spec": ["--spec"],
@@ -466,7 +566,8 @@ export const keyOfFlag = (flag: string): string => flag.replace(/^--/, "");
  *  `"false"`), the positionals and the program flag's own value. This is the whole of
  *  "取参": a shell maps these cells onto the ONE entry's request and calls it. */
 export interface ParsedCommand {
-  /** The space-joined node path (`implement` · `base set` · `schema get`). */
+  /** The space-joined node path (`round implement` · `inspect check` · `base set` ·
+   *  `schema get` · `init`). */
   readonly commandPath: string;
   /** The nested leaf word; null on a verb. */
   readonly leaf: CliLeafName | null;

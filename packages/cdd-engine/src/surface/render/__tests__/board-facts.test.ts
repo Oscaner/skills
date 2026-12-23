@@ -475,7 +475,7 @@ describe("the four missing-field places", () => {
     expect(cells[4]).toBe(words.boardWords().absence.unreadable);
     expect(cells[4]).not.toBe("0");
     // The board is still a board: the header and the contract rows stand around the reading.
-    expect(rows[0]).toBe("cdd board: p9");
+    expect(rows[0]).toBe("cdd inspect board: p9");
     expect(rows.filter((row) => row.startsWith("  next:"))).toHaveLength(1);
   });
 

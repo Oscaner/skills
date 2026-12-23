@@ -551,10 +551,18 @@ const shellFiles = (): readonly string[] =>
     .map((name) => name.slice(0, -".ts".length))
     .sort();
 
-/** The command shells: `CLI_COMMANDS`'s row set and the shell files are the same set. */
+/** The shell roster the declaration declares — every group flattened to its members, plus
+ *  the leaf-command top-level nodes (`leaves` are no shell files). */
+const shellRoster = (): readonly string[] =>
+  CLI_COMMANDS.flatMap((command) => command.members ?? [command])
+    .map((command) => command.name)
+    .sort();
+
+/** The command shells: the flattened declaration's row set and the shell files are the
+ *  same set. */
 const SHELL_REGISTRATION: Registration = {
   family: "command shells",
-  rows: () => CLI_COMMANDS.map((command) => command.name).sort(),
+  rows: shellRoster,
   units: shellFiles,
 };
 

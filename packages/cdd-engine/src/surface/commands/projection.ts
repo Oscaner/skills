@@ -38,6 +38,7 @@ import {
   ARGV_CHANNEL,
   type ChannelArgRow,
   CLI_COMMANDS,
+  CLI_SECTIONS,
   type CliArgSpec,
   type CliCommandSpec,
   type CliLeafSpec,
@@ -79,6 +80,13 @@ export class CommandTreeBuilder {
     // The exit override is wired FIRST: every `.command()` copies the inherited settings,
     // so a rejection anywhere in the tree throws instead of exiting the process.
     this.program.exitOverride();
+    // The four role sections are the only command groups the program face prints: the
+    // library's implicit `help` command still dispatches (`cdd help <node>`) but is not a
+    // declared command and never earns a heading of its own.
+    this.program.configureHelp({
+      visibleCommands: (cmd: Command): Command[] =>
+        cmd.commands.filter((candidate) => candidate.name() !== "help"),
+    });
     this.program.description(this.#translate("cli.program.description"));
     // `commander`'s native `.version()`: it registers the flags on the program and writes the
     // answer itself, so the bytes and the exit code stay the library's. All three arguments
@@ -99,7 +107,7 @@ export class CommandTreeBuilder {
     );
     this.#bindProgramScopes(this.program);
     this.#injectProgramExamples();
-    for (const spec of CLI_COMMANDS) this.#projectCommand(spec);
+    for (const spec of CLI_COMMANDS) this.#projectCommand(this.program, spec);
     this.program.hook("preAction", (_parent, action) => this.#assertRequiredGroups(action));
   }
 
@@ -142,11 +150,15 @@ export class CommandTreeBuilder {
     return node;
   }
 
-  /** One command node — description, option/argument binding, program scopes, the Examples
-   *  injection and the nested leaves. */
-  #projectCommand(spec: CliCommandSpec): void {
-    const node = this.program.command(spec.name);
+  /** One command node — description, option/argument binding, program scopes, the help
+   *  section heading, the Examples injection, the nested leaves and the group members. */
+  #projectCommand(parent: Command, spec: CliCommandSpec): void {
+    const node = parent.command(spec.name);
     node.description(this.#commandText(spec.description));
+    if (spec.section !== undefined) {
+      const section = CLI_SECTIONS.find((row) => row.id === spec.section);
+      if (section !== undefined) node.helpGroup(this.#translate(section.title));
+    }
     this.#bindOptions(node, spec.keys);
     this.#bindArguments(node, spec.positionals);
     this.#bindProgramScopes(node);
@@ -155,6 +167,16 @@ export class CommandTreeBuilder {
       node.addHelpText("after", `${heading}\n  ${this.#commandText(spec.example)}`);
     }
     for (const leaf of spec.leaves ?? []) this.#projectLeaf(node, leaf);
+    for (const member of spec.members ?? []) this.#projectCommand(node, member);
+    if (spec.members !== undefined) {
+      // A group node carries an action for its bare call and its scope rejection. Commander
+      // classifies a non-member word as an unknown command only when no action handler sits on
+      // the node, and offers the implicit help word only then too, so the two cells that
+      // depend on it are restored here: the excess word reaches the action (which answers it
+      // with the library's unknown-command refusal) and `help` still dispatches to this node.
+      node.allowExcessArguments(true);
+      node.helpCommand(true);
+    }
   }
 
   /** One leaf node — each leaf binds its OWN declared keys, so the did-you-mean candidate
@@ -242,16 +264,30 @@ export class CommandTreeBuilder {
     }
   }
 
-  /** The conditional-required groups — the review/fix rows of `REQUIRED_GROUPS`: the target
-   *  type's required face must be present. Non-exclusive, and a rejection is `commander`'s
-   *  own error so the exit-code normalization needs no second branch. */
+  /** One node's full path — every ancestor before the program, space-joined. */
+  #pathOf(node: Command): string {
+    const names: string[] = [];
+    for (let current: Command | null = node; current !== null; current = current.parent) {
+      if (current.parent === null) break;
+      names.unshift(current.name());
+    }
+    return names.join(" ");
+  }
+
+  /** The conditional-required groups — the `round review` / `round fix` rows of
+   *  `REQUIRED_GROUPS`: the target type's required face must be present. Non-exclusive, and
+   *  a rejection is `commander`'s own error so the exit-code normalization needs no second
+   *  branch. */
   #assertRequiredGroups(action: Command): void {
-    const verb = action.name();
-    if (verb !== "review" && verb !== "fix") return;
+    const path = this.#pathOf(action);
+    const rows = (
+      REQUIRED_GROUPS as Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>
+    )[path];
+    if (rows === undefined) return;
     const opts = action.opts();
     const type = typeof opts.type === "string" ? opts.type : undefined;
     if (type === undefined) return;
-    const group = REQUIRED_GROUPS[verb][type];
+    const group = rows[type];
     if (group === undefined) return;
     const missing = group.filter((flag) => opts[keyOfFlag(flag)] === undefined);
     if (missing.length > 0) {
@@ -261,12 +297,15 @@ export class CommandTreeBuilder {
     }
   }
 
-  /** The program face's Examples section — the rows' example lines, single-sourced from the
-   *  command declarations. */
+  /** The program face's Examples section — every declared row's example line (top-level and
+   *  group members alike), single-sourced from the command declarations. */
   #injectProgramExamples(): void {
-    const examples = CLI_COMMANDS.flatMap((spec) =>
-      spec.example === undefined ? [] : [`  ${this.#commandText(spec.example)}`],
-    );
+    const collect = (specs: readonly CliCommandSpec[]): readonly string[] =>
+      specs.flatMap((spec) => [
+        ...(spec.example === undefined ? [] : [`  ${this.#commandText(spec.example)}`]),
+        ...collect(spec.members ?? []),
+      ]);
+    const examples = collect(CLI_COMMANDS);
     if (examples.length > 0) {
       const heading = this.#translate("cli.help.examplesHeading");
       this.program.addHelpText("after", `${heading}\n${examples.join("\n")}`);
@@ -370,13 +409,12 @@ export class ScopeGuard {
   readonly #rows: ReadonlyMap<string, string>;
 
   constructor(rows: readonly ScopeRow[] = SCOPE_ROWS) {
-    this.#rows = new Map(rows.map((row) => [row.verb, row.flag]));
+    this.#rows = new Map(rows.map((row) => [row.commandPath, row.flag]));
   }
 
   /** The rejection one request earns, or null when the command takes the flag. */
   rejectionOf(request: ScopeRequest): Usage | null {
-    const verb = request.commandPath.split(" ")[0] ?? "";
-    if (this.#rows.get(verb) === undefined) return null;
+    if (this.#rows.get(request.commandPath) === undefined) return null;
     if (!request.dryRun) return null;
     const reason: UsageReason = { kind: "dry-run-scope", command: request.commandPath };
     return { kind: "usage", reason };

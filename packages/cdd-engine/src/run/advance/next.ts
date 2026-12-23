@@ -47,7 +47,7 @@ export const PIPELINE_NEXT: Readonly<Record<TargetType, PipelineEntry>> = {
   charter: { kind: "done" },
   plan: { kind: "ref", ref: "kairos:cdd-dev" },
   "single-spec": { kind: "ref", ref: "kairos:cdd-plan" },
-  wave: { kind: "literal", literal: "review --type branch --plan <plan>" },
+  wave: { kind: "literal", literal: "round review --type branch --plan <plan>" },
   branch: { kind: "ref", ref: "kairos:cdd-close" },
 };
 

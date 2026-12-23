@@ -24,21 +24,17 @@ npm install @oscaner-skills/cdd-engine
 
 ## CLI
 
-全局选项：`--dry-run`——预览下一步派发及其期望的产物，对 repo 零写入、不消耗轮次（implement / review / fix / init）。
+全局选项：`--dry-run`——预览下一步派发及其期望的产物，对 repo 零写入、不消耗轮次（round implement / round review / round fix / init）。
 
 | 子命令 | 用法 | 用途 |
 |--------|------|------|
-| `implement` | `cdd implement --tasks=<n> [--plan=<path>]` | 运行任务 implement 阶段 |
-| `review` | `cdd review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | 运行评审——wave、branch、phase-spec、charter、plan 或 single-spec |
-| `fix` | `cdd fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | 修复评审发现——wave、branch、phase-spec、charter、plan 或 single-spec |
-| `check` | `cdd check --spec <path> / --plan <path>` | 按文档自身 `doc-type:` 声明的规则判一份文档（纯读、零执法） |
+| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` · `cdd round fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | 运行一个工作回合——implement、review 或 fix |
+| `inspect` | `cdd inspect check --spec <path> / --plan <path>` · `cdd inspect board --plan <path> / --spec <path> --detail <brief\|standard\|full>` · `cdd inspect prune --face=<docs\|sessions>` | 只读检视面——check、board 或 prune |
 | `base` | `cdd base set\|get` | 读写 `base.json` 产物（单一 CDD `--plan` 目标） |
 | `schema` | `cdd schema get <type>` | 打印 canonical 文档结构 schema（发现型、零执法） |
-| `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | 渲染入口文档的进度板（charter/phase-spec/single-spec/plan/wave/branch；纯读、零执法） |
-| `prune` | `cdd prune --face=<docs\|sessions>` | 扫描可退役的过期文档、账本与 harness 会话（纯读、零写入、无删除选项） |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | 为指定 harness 安装或更新 kairos 插件集（与 repo 无关，三流继承） |
 
-用 `cdd <command> --help` 查看某命令的完整选项列表（例如 `cdd review --tasks` / `--spec` / `--plan` / `--cutover`）。`cdd --version` 打印已安装引擎的版本——与 `cdd --help` 一样，它在任何命令运行之前作答，在任何目录下都成立，包括不是仓库的目录。在终端里，若发布了更新的版本，它还会在版本行之后往 stderr 打一行，点名那个版本。设 `CDD_NO_UPDATE_CHECK=1` 可关掉这条提示。
+用 `cdd <command> --help` 查看某命令的完整选项列表（例如 `cdd round review --tasks` / `--spec` / `--plan` / `--cutover`）。`cdd --version` 打印已安装引擎的版本——与 `cdd --help` 一样，它在任何命令运行之前作答，在任何目录下都成立，包括不是仓库的目录。在终端里，若发布了更新的版本，它还会在版本行之后往 stderr 打一行，点名那个版本。设 `CDD_NO_UPDATE_CHECK=1` 可关掉这条提示。
 
 ### 评审判据
 
@@ -79,7 +75,8 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 文档身份即 front-matter 的 `slug:` 键。这退役了「按文件名推演文档身份」：属于 **major breaking** 变更，且**零双读**——旧键不再被读取，旧入口形也不再被接受。
 
-- **board 入口改为文档路径**：`cdd board --plan <path>` / `cdd board --spec <path>` 取代退役的 positional slug 形。
+- **board 入口改为文档路径**：`cdd inspect board --plan <path>` / `cdd inspect board --spec <path>` 取代退役的 positional slug 形。
+- **分组命令**：六个原一级动词收进各自分组：implement → cdd round implement · review → cdd round review · fix → cdd round fix · check → cdd inspect check · board → cdd inspect board · prune → cdd inspect prune。
 - **身份是声明出来的，不是推演出来的**：文档由 front-matter 所写的 `slug:` 定位，文件名不承载任何身份含义。旧路径键不再被读取（留着是惰性的，不报错）；plan 的程序链经「与它同 slug 的身份文档」解析——phase-spec 的 `program:` 指向其 charter，而 charter / single-spec 自身即链根。
 - **按 run 的工作区随键走**：`.kairos/cdd/<slug>/` 目录以 plan 文档的 `slug:` 为键。遗留在旧键命名下的目录**不复用**——没有 run 会续用或迁移它。但报告会话的台账扫描仍会读其记录，故在不再需要那段历史时手动删除。
 

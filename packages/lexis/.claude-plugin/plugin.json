@@ -1,7 +1,7 @@
 {
   "_generated": "scripts/run.ts emit — do not edit",
   "name": "lexis",
-  "description": "Lexis writing skills: reader-oriented prose rules and a prose polishing workflow.",
+  "description": "Lexis writing skills: reader-oriented prose rules, a prose polishing workflow, and an argumentative essay layer.",
   "version": "0.3.0",
   "author": {
     "name": "Oscaner Miao",

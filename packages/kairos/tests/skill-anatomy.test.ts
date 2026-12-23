@@ -43,14 +43,18 @@ test("the shipped SKILL.md products pass the skill-anatomy contract (the live gr
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
 
-test("the growth boundary stands where it always did — two limits and no crossing", () => {
-  // The limits and the empty crossing registry are the frame every live digraph sits inside.
-  // This pin outlived the obligation registry that used to be asserted beside it: a discipline
-  // is instruction prose, and it now lives in the review procedure's own id block, which moved
-  // no structure fact — not a node, not an edge, not a crossing.
+test("the growth boundary stands where it always did — two limits and the registered lexis-essay crossing", () => {
+  // The limits and the registered crossing registry are the frame every live digraph sits
+  // inside. This pin outlived the obligation registry that used to be asserted beside it: a
+  // discipline is instruction prose, and it now lives in the review procedure's own id block,
+  // which moved no structure fact — not a node, not an edge, not a crossing beyond the
+  // registered lexis-essay one.
   expect(SKILL_ANATOMY.growthBoundary.nodeLimit).toBe(15);
   expect(SKILL_ANATOMY.growthBoundary.edgeLimit).toBe(17);
-  expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual([]);
+  expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual(["lexis-essay"]);
+  expect(
+    SKILL_ANATOMY.growthBoundary.registry.crossings["lexis-essay"]?.trim().length,
+  ).toBeGreaterThan(0);
 });
 
 test("the frontmatter gate is non-vacuous — a bare-colon description is a real YAML break (D42)", () => {

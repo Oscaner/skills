@@ -12,6 +12,7 @@ Lexis is an installable plugin for AI coding harnesses (Claude Code and Pi) that
 |---|---|
 | `lexis-style` | The prose rulebook: the four rule groups, their reasons and sources, the disciplines, and the failure modes |
 | `lexis-polish` | The prose polishing workflow: diagnose a passage, name the seam, and revise against the rulebook |
+| `lexis-essay` | The essay argument layer: plan or audit thesis, skeleton, evidence, rebuttal, fallacies and closure, with a named review gate before polishing |
 
 ## Installation
 

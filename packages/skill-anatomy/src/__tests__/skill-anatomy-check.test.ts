@@ -138,10 +138,13 @@ describe("the shared skill-anatomy contract", () => {
     expect(Object.hasOwn(SKILL_ANATOMY, "labelProvider")).toBe(false);
   });
 
-  it("the growth boundary stands where it always did — two limits and no crossing", () => {
+  it("the growth boundary stands where it always did — two limits and the registered lexis-essay crossing", () => {
     expect(SKILL_ANATOMY.growthBoundary.nodeLimit).toBe(15);
     expect(SKILL_ANATOMY.growthBoundary.edgeLimit).toBe(17);
-    expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual([]);
+    expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual(["lexis-essay"]);
+    expect(
+      SKILL_ANATOMY.growthBoundary.registry.crossings["lexis-essay"]?.trim().length,
+    ).toBeGreaterThan(0);
   });
 
   it("declares the contract constant once under this package's src tree", () => {
@@ -1000,4 +1003,48 @@ test("check() runs over a skills root with a profile — a valid probe is green"
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const overLimitMermaid = (): string[] => {
+  const ids = Array.from({ length: 16 }, (_, i) => `n${i}`);
+  return [
+    "flowchart TD",
+    ...ids.slice(0, -1).map((id, i) => `  ${id}[${id}] --> ${ids[i + 1]!}[${ids[i + 1]!}]`),
+  ];
+};
+
+const checkOverLimit = (skillName: string): string[] => {
+  const root = mkdtempSync(path.join(tmpdir(), "skill-anatomy-"));
+  try {
+    const skillDir = path.join(root, skillName);
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(path.join(skillDir, "SKILL.md"), probeSkill({ mermaid: overLimitMermaid() }));
+    const profile: SkillProfile = {
+      ...FIXTURE_PROFILE,
+      roster: { [skillName]: { role: "utility", family: "onepass" } },
+    };
+    return new SkillAnatomyCheck(profile, root).check().map((finding) => finding.label);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+};
+
+test("an unregistered over-limit skill still reports the growth boundary", () => {
+  const labels = checkOverLimit("probe-over-limit");
+  expect(
+    labels.some((label) => label.includes("crosses the growth boundary")),
+    "an unregistered skill over the limit must report the growth boundary",
+  ).toBe(true);
+});
+
+test("a registered lexis-essay crossing skips the growth boundary limit", () => {
+  const labels = checkOverLimit("lexis-essay");
+  expect(
+    labels.some((label) => label.includes("crosses the growth boundary")),
+    "a registered crossing must skip the growth boundary finding",
+  ).toBe(false);
+  expect(
+    labels.some((label) => label.includes("dangling node without")),
+    "the other structural judgments still run for a registered crossing",
+  ).toBe(true);
 });

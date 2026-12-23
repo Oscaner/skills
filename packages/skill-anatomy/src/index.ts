@@ -303,7 +303,10 @@ export const SKILL_ANATOMY = {
     nodeLimit: 15,
     edgeLimit: 17,
     registry: {
-      crossings: {} as Record<string, string>,
+      crossings: {
+        "lexis-essay":
+          "The six argument-planning nodes, the six argument-audit nodes, the two upstream drafting sessions and the lexis-polish call each need their own node; compressing them would blur task boundaries.",
+      } as Record<string, string>,
     },
   },
   consumerPurity: {

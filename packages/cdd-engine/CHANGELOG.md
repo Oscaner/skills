@@ -1,5 +1,13 @@
 # @oscaner-skills/cdd-engine
 
+## 4.51.0
+
+### Minor Changes
+
+- [#748](https://github.com/Oscaner/skills/pull/748) [`d80be20`](https://github.com/Oscaner/skills/commit/d80be204cdda6b7ebb86c7545fd17d9ab5816115) Thanks [@Oscaner](https://github.com/Oscaner)! - Group the cdd CLI under the first-level commands `round` · `inspect` · `base` · `schema` · `init` — `round` carries `implement` / `review` / `fix`, `inspect` carries `check` / `board` / `prune` — with the help face rendered as sections, usage lines printing the new paths, and the named commands (the round faces and `check`) prefixed by their new command path.
+  
+  The retired flat spellings are hard-cut: they are now refused with a retirement directive that names the regrouped command in place of the old one, and the old spelling never parses, dispatches, takes a lock or writes a record. The kairos consumer surface, the README pairs, `AGENTS.md`, the diagram sources and the `cl:check-document` prompt band are resynchronised to the grouped command tree.
+
 ## 4.50.0
 
 ### Minor Changes

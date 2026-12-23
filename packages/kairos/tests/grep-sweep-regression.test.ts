@@ -205,6 +205,37 @@ test("grep sweep: the retired consumer-face lexicon in shipped prose → 0 hits"
   );
 });
 
+// The renamed lexis token: `lexis-essay` was renamed to `lexis-argument`, and the current live
+// surface (the README pair, AGENTS.md, the lexis anatomy profile and the lexis tests) must carry
+// zero residual. Historical `docs/kairos/**` records are outside this scan set by construction —
+// they record the old name as history, never as a live surface.
+test("grep sweep: the renamed lexis skill token in its current live surface → 0 hits", () => {
+  const surfaces = [
+    "packages/lexis/README.md",
+    "packages/lexis/README.zh-CN.md",
+    "AGENTS.md",
+    "packages/lexis/tests",
+  ].join(" ");
+  const count = parseInt(
+    execSync(`grep -rn "lexis-essay" ${surfaces} 2>/dev/null | wc -l`, {
+      cwd: REPO,
+      encoding: "utf8",
+    }).trim(),
+    10,
+  );
+  expect(count, `"lexis-essay" has ${count} current-live-surface hits — expected 0`).toBe(0);
+  // The scan set is live: the replacement name is present on the same surface, so a zero
+  // above is the prose's zero and not an empty scan.
+  const argumentCount = parseInt(
+    execSync(`grep -rn "lexis-argument" ${surfaces} 2>/dev/null | wc -l`, {
+      cwd: REPO,
+      encoding: "utf8",
+    }).trim(),
+    10,
+  );
+  expect(argumentCount, "the renamed token must be live in the scanned surface").toBeGreaterThan(0);
+});
+
 // P23 §6.2 — the consumer-face tier sweep: the install surface belongs to the READMEs,
 // so the shipped skill prose (the SKILL.md files + cdd-dev/docs/base.md) must carry zero
 // `--include-recommends` literal and zero recommended package name. The command shape

@@ -117,6 +117,14 @@ const rowPrintedLabels = (): Set<string> => {
   return labels;
 };
 
+/** One declaration row as the rendered-label derivation reads it — a top-level command or a
+ *  group member, with the members it carries. */
+interface PrintedCommandSpec {
+  readonly scope: string;
+  readonly keys: readonly { readonly key: string }[];
+  readonly members?: readonly PrintedCommandSpec[];
+}
+
 /** The printed labels the catalog carries — the translation face's leading-label words, the
  *  fourth declaration face after the catalog migration moved the render row heads there. */
 const catalogPrintedLabels = (): Set<string> => {
@@ -139,10 +147,7 @@ const catalogPrintedLabels = (): Set<string> => {
  *  a bare content cell — no label, no colon). */
 const printedWordLabels = (
   words: typeof WORDS,
-  commands: readonly {
-    readonly scope: string;
-    readonly keys: readonly { readonly key: string }[];
-  }[],
+  commands: readonly PrintedCommandSpec[],
 ): Set<string> => {
   const labels = new Set<string>();
   for (const leaf of leafStrings(words)) {
@@ -158,10 +163,15 @@ const printedWordLabels = (
   // would call a name the engine prints "never printed". The declaration face is the gate's row
   // table, and reading it here keeps the class DERIVED — one home, no list beside it.
   for (const row of PRE_FLIGHT_GATE_NAMES) labels.add(`${row}:`);
-  for (const spec of commands) {
-    if (spec.scope !== "dispatch") continue;
-    for (const { key } of spec.keys) labels.add(`--${key}`);
-  }
+  const collectDispatchKeys = (specs: readonly PrintedCommandSpec[]): void => {
+    for (const spec of specs) {
+      if (spec.scope === "dispatch") {
+        for (const { key } of spec.keys) labels.add(`--${key}`);
+      }
+      if (spec.members !== undefined) collectDispatchKeys(spec.members);
+    }
+  };
+  collectDispatchKeys(commands);
   return labels;
 };
 

@@ -140,8 +140,8 @@ describe("the Messages adapter", () => {
   it("serves the packaged en baseline and differs in zh-CN", () => {
     const en = Messages.of("en");
     const zh = Messages.of("zh-CN");
-    expect(en.translate("surface.board.header")).toBe("cdd board");
-    expect(zh.translate("surface.board.header")).toBe("cdd 面板");
+    expect(en.translate("surface.board.header")).toBe("cdd inspect board");
+    expect(zh.translate("surface.board.header")).toBe("cdd inspect 面板");
     expect(en.translate("surface.check.usage.unreadableTarget", { target: "a.md" })).toBe(
       "cannot read file: a.md",
     );

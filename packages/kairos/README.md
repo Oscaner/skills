@@ -70,7 +70,7 @@ They are opt-in: `cdd init --harness=pi --include-recommends` installs them besi
 
 1. Install the plugin set with `cdd init --harness=<claude|pi>` — see [Installation](#installation).
 2. Invoke the first orchestrator. It hands off to `cdd-spec-writer`, `cdd-plan`, `cdd-dev` and `cdd-close` in turn, each one following the engine's `next:` line.
-3. Watch the same judgment as a board with `cdd board --plan <path>`.
+3. Watch the same judgment as a board with `cdd inspect board --plan <path>`.
 
 In Claude Code, a skill is invoked by its qualified name; pi uses the bare form:
 
@@ -87,7 +87,7 @@ Nothing else needs setting up. Every skill fetches the engine on demand, and run
 
 ## CDD engine CLI
 
-The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (implement / review / fix / check / base / schema / board / prune / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
+The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (round / inspect / base / schema / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
 
 | Identifier | CLI binary | Host marker | Ship |
 |------------|------------|-------------|------|

@@ -578,7 +578,7 @@
       "dot": "emerald",
       "title": "Execution",
       "items": [
-        "The engine runs its commands — implement · review · fix · check · base · schema · board · prune · init",
+        "The engine runs its commands — round · inspect · base · schema · init",
         "Every dispatch passes the same gate order first: tree-clean → in-flight → graph → plan-ledger → wave → doc-contract",
         "The child receives a static shell, a frozen return block and one round-context zone, so the prompt-cache prefix stays byte-stable",
         "A plan's task waves are at most three tasks wide — the engine refuses a wider wave rather than splitting it"

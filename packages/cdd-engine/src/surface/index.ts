@@ -329,24 +329,24 @@ export class Cli {
    *  prints the step a row offers only while the request carried no such step. `display` picks
    *  the checked tail's fold — `failed` (the default) or `all`. */
   previewHeld(
-    verb: string,
+    commandPath: string,
     state: InFlightState,
     checked: readonly CheckedRow[],
     takeover = false,
     display: CheckedDisplay = "failed",
   ): readonly string[] {
-    return this.preview.heldBlock(verb, state, checked, takeover, display);
+    return this.preview.heldBlock(commandPath, state, checked, takeover, display);
   }
 
   /** The dry-run blocked block. */
   previewBlocked(
-    verb: string,
+    commandPath: string,
     refusal: PreviewRefusal,
     checked: readonly CheckedRow[],
     takeover = false,
     display: CheckedDisplay = "failed",
   ): readonly string[] {
-    return this.preview.blockedBlock(verb, refusal, checked, takeover, display);
+    return this.preview.blockedBlock(commandPath, refusal, checked, takeover, display);
   }
 
   /** The `checked:` block — the row set the verdict carried, rendered for the request that
@@ -438,11 +438,21 @@ export class Cli {
   report(outcome: CliOutcome, commandPath: string): number {
     switch (outcome.kind) {
       case "advance-entry":
-        return this.#reportAdvance(outcome.value, outcome.request, outcome.display.checks);
+        return this.#reportAdvance(
+          outcome.value,
+          outcome.request,
+          outcome.display.checks,
+          commandPath,
+        );
       case "preview-entry":
-        return this.#reportPreview(outcome.value, outcome.request, outcome.display.checks);
+        return this.#reportPreview(
+          outcome.value,
+          outcome.request,
+          outcome.display.checks,
+          commandPath,
+        );
       case "board-entry":
-        return this.#reportBoard(outcome.value, outcome.display);
+        return this.#reportBoard(outcome.value, outcome.display, commandPath);
       case "base-read":
         return outcome.value.kind === "artifact"
           ? this.#write("stdout", `${JSON.stringify(outcome.value.value, null, 2)}\n`)
@@ -603,8 +613,8 @@ export class Cli {
    *  the dispatch side (the doc-contract row a ROUND is refused on) and reaches no cell this
    *  face reads — the board's document value carries header cells only — so the marker and its
    *  exit 2 are a run-segment decision, not a render one. */
-  #reportBoard(outcome: BoardOutcome, display: BoardDisplay): number {
-    if (outcome.kind !== "board") return this.#reportUsage(outcome, "board");
+  #reportBoard(outcome: BoardOutcome, display: BoardDisplay, commandPath: string): number {
+    if (outcome.kind !== "board") return this.#reportUsage(outcome, commandPath);
     const shape: BoardShape = outcome.phases.length > 0 ? "program" : "node";
     for (const line of this.boardRows(outcome, shape, display)) this.#io.stdout(`${line}\n`);
     return 0;
@@ -622,7 +632,12 @@ export class Cli {
    * The exit code follows the same value: `Lifecycle#failedOf` reads the round's ending, its
    * conclusion word and its plane, and a failed round exits 1 while a succeeded one exits 0.
    */
-  #reportAdvance(outcome: AdvanceOutcome, request: FrameRequest, display: CheckedDisplay): number {
+  #reportAdvance(
+    outcome: AdvanceOutcome,
+    request: FrameRequest,
+    display: CheckedDisplay,
+    commandPath: string,
+  ): number {
     const takeover = request.cutover === true;
     if (outcome.kind === "dispatch") return this.#reportCapsule(outcome, takeover, display);
     if (outcome.kind === "held") {
@@ -636,12 +651,20 @@ export class Cli {
             request,
             outcome.checked,
             display,
+            commandPath,
             outcome.tree,
             outcome.hop,
           )
-        : this.#reportBlocked(outcome.verdict, "structure", request, outcome.checked, display);
+        : this.#reportBlocked(
+            outcome.verdict,
+            "structure",
+            request,
+            outcome.checked,
+            display,
+            commandPath,
+          );
     }
-    return this.#reportUsage(outcome, request.command);
+    return this.#reportUsage(outcome, commandPath);
   }
 
   /** One round's capsule — the step's own cells, the ONE summary composition and the rows it
@@ -778,18 +801,19 @@ export class Cli {
     request: FrameRequest,
     checked: readonly CheckedRow[],
     display: CheckedDisplay,
+    commandPath: string,
     tree: GraphTree | null = null,
     hop: NextHop | null = null,
   ): number {
     if (leg === "line") {
       const phase = CDD_PHASE_OF.of(request.command, request.type);
       const line = verdict as WaveVerdict | LineRowRefusal;
-      this.#io.stderr(`${this.route.lineRefusalText(request.command, phase, line, hop)}\n`);
+      this.#io.stderr(`${this.route.lineRefusalText(commandPath, phase, line, hop)}\n`);
       for (const detail of this.route.refusalDetails(line, tree)) {
         this.#io.stderr(`${detail}\n`);
       }
     } else {
-      this.#writeStructureBlocked(request.command, verdict as PreFlightVerdict);
+      this.#writeStructureBlocked(commandPath, verdict as PreFlightVerdict);
     }
     this.#writeChecked(checked, request.cutover === true, display);
     return 1;
@@ -797,7 +821,7 @@ export class Cli {
 
   /** The structure leg's line — the `CDD_BLOCKED` anchor for the rows that own that channel,
    *  the command channel for the two that keep their own face, then the detail rows. */
-  #writeStructureBlocked(verb: string, verdict: PreFlightVerdict): void {
+  #writeStructureBlocked(commandPath: string, verdict: PreFlightVerdict): void {
     // The held row's own report is the record's cells filled through the word table — the
     // gate hands the reading over, and the FILL belongs to this face (one sentence, one
     // spelling, the same one `#reportHeld` prints).
@@ -807,7 +831,7 @@ export class Cli {
         : this.route.refusalBody(verdict);
     const anchor = CDD_BLOCKED_GATES.includes(verdict.gate ?? "")
       ? `${this.words.station("blocked")} ${body}`
-      : `cdd ${verb}: ${body}`;
+      : `cdd ${commandPath}: ${body}`;
     this.#io.stderr(`${anchor}\n`);
     for (const detail of this.route.refusalDetails(verdict)) this.#io.stderr(`${detail}\n`);
   }
@@ -820,9 +844,14 @@ export class Cli {
   /** One dry-run forecast — the passing block (its `checked:` rows on the diagnostic stream,
    *  exactly where the real dispatch reports them), the held block, the blocked block or the
    *  line-leg refusal, and the declared usage value on the usage face. */
-  #reportPreview(outcome: PreviewOutcome, request: FrameRequest, display: CheckedDisplay): number {
+  #reportPreview(
+    outcome: PreviewOutcome,
+    request: FrameRequest,
+    display: CheckedDisplay,
+    commandPath: string,
+  ): number {
     if (outcome.kind === "usage" || outcome.kind === "read-failure") {
-      return this.#reportUsage(outcome, request.command);
+      return this.#reportUsage(outcome, commandPath);
     }
     if (outcome.kind === "refused") {
       return this.#reportBlocked(
@@ -831,6 +860,7 @@ export class Cli {
         request,
         outcome.checked,
         display,
+        commandPath,
         outcome.tree,
         outcome.hop,
       );
@@ -839,7 +869,7 @@ export class Cli {
       return this.#writeLines(
         "stdout",
         this.previewHeld(
-          request.command,
+          commandPath,
           outcome.state,
           outcome.checked,
           request.cutover === true,
@@ -852,7 +882,7 @@ export class Cli {
       return this.#writeLines(
         "stdout",
         this.previewBlocked(
-          request.command,
+          commandPath,
           {
             body: this.route.refusalBody(outcome.verdict),
             details: this.route.refusalDetails(outcome.verdict),
@@ -869,6 +899,7 @@ export class Cli {
       "stdout",
       this.preview.passBlock({
         frame: outcome.frame,
+        commandPath,
         host: outcome.host,
         brief: outcome.brief,
         writes: outcome.writes,

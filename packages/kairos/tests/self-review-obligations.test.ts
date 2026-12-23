@@ -122,7 +122,10 @@ const TOKENS = {
  *  the board prints" leaves the step before a waiting author to be re-derived from nothing, so
  *  the invocation is what the pin reads. Both forms sit in the one canonical byte-string, so
  *  each flow carries both whatever its own document type is. */
-const NOMINATION_FORMS = ["`cdd board --plan <path>`", "`cdd board --spec <path>`"] as const;
+const NOMINATION_FORMS = [
+  "`cdd inspect board --plan <path>`",
+  "`cdd inspect board --spec <path>`",
+] as const;
 
 /** The section the discipline pins read — the one home of a discipline title. A token read on
  *  the whole file would let another section answer a pin the discipline itself must carry. */

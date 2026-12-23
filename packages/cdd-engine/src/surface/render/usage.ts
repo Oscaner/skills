@@ -121,10 +121,10 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/advance/frame.ts#Frame",
-    message: (reason, _context, words) =>
+    message: (reason, context, words) =>
       reason.kind === "unknown-task"
         ? words.translate("surface.usage.unknownTask", {
-            command: reason.command,
+            command: context.commandPath,
             task: reason.task,
           })
         : "",

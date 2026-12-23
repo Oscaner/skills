@@ -72,7 +72,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 1. 用 `cdd init --harness=<claude|pi>` 安装插件集——见[安装](#安装)。
 2. 调用第一个编排器。它会依次交接给 `cdd-spec-writer`、`cdd-plan`、`cdd-dev`、`cdd-close`，每一步都跟随引擎的 `next:` 行。
-3. 需要看板时，`cdd board --plan <path>` 会把同一个判定渲染成进度板。
+3. 需要看板时，`cdd inspect board --plan <path>` 会把同一个判定渲染成进度板。
 
 在 Claude Code 中按限定名调用技能；pi 使用裸形式：
 
@@ -89,7 +89,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 ## CDD 引擎 CLI
 
-引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（implement / review / fix / check / base / schema / board / prune / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
+引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（round / inspect / base / schema / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
 
 | 标识符 | CLI 二进制 | 宿主 marker | 交付状态 |
 |--------|------------|-------------|----------|

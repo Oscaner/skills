@@ -640,7 +640,7 @@ export const WORDS = {
   },
   check: {
     groups: { block: "block:", warn: "warn:" },
-    conclusion: "cdd check: {verdict}",
+    conclusion: "cdd inspect check: {verdict}",
     verdicts: { pass: "passed", fail: "failed" },
   },
   inFlight: IN_FLIGHT,

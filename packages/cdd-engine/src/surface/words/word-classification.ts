@@ -83,7 +83,7 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
   { point: "WORDS.checked.failed", literal: "failed" },
   { point: "WORDS.check.groups.block", literal: "block:" },
   { point: "WORDS.check.groups.warn", literal: "warn:" },
-  { point: "WORDS.check.conclusion", literal: "cdd check: {verdict}" },
+  { point: "WORDS.check.conclusion", literal: "cdd inspect check: {verdict}" },
   { point: "WORDS.check.verdicts.pass", literal: "passed" },
   { point: "WORDS.check.verdicts.fail", literal: "failed" },
   { point: "WORDS.inFlight.targetGone.separator", literal: " · " },
@@ -220,7 +220,7 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
   {
     point: "surface/render/preview.ts#commandPrefix",
     // biome-ignore lint/suspicious/noTemplateCurlyInString: pins the frozen template source text verbatim.
-    literal: 'cdd ${verb}: ${this.#words.translate("surface.render.preview.headerTail")}',
+    literal: 'cdd ${commandPath}: ${this.#words.translate("surface.render.preview.headerTail")}',
   },
   { point: "surface/commands/projection.ts#valueToken.branch", literal: "<branch>" },
   { point: "surface/commands/projection.ts#valueToken.path", literal: "<path>" },

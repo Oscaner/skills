@@ -22,21 +22,17 @@ npm install @oscaner-skills/cdd-engine
 
 ## CLI
 
-Global option: `--dry-run` — preview the next dispatch step and the artifacts it expects, with zero repo writes and no round consumed (implement / review / fix / init).
+Global option: `--dry-run` — preview the next dispatch step and the artifacts it expects, with zero repo writes and no round consumed (round implement / round review / round fix / init).
 
 | Subcommand | Usage | Purpose |
 |------------|-------|---------|
-| `implement` | `cdd implement --tasks=<n> [--plan=<path>]` | Run the task implement phase |
-| `review` | `cdd review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | Run a review — wave, branch, phase-spec, charter, plan, or single-spec |
-| `fix` | `cdd fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | Fix review findings — wave, branch, phase-spec, charter, plan, or single-spec |
-| `check` | `cdd check --spec <path> / --plan <path>` | Judge one document against the rules its own `doc-type:` declares (pure read, zero enforcement) |
+| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` · `cdd round fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | Run one work round — implement, review or fix |
+| `inspect` | `cdd inspect check --spec <path> / --plan <path>` · `cdd inspect board --plan <path> / --spec <path> --detail <brief\|standard\|full>` · `cdd inspect prune --face=<docs\|sessions>` | Read-only inspection faces — check, board or prune |
 | `base` | `cdd base set\|get` | Read/write the `base.json` artifact (single CDD `--plan` target) |
 | `schema` | `cdd schema get <type>` | Print the canonical doc-structure schema (discovery-only, zero enforcement) |
-| `board` | `cdd board --plan <path> / --spec <path> --detail <brief\|standard\|full>` | Render the entry document's progress board (charter/phase-spec/single-spec/plan/wave/branch; pure read, zero enforcement) |
-| `prune` | `cdd prune --face=<docs\|sessions>` | Scan expired documents, ledgers and harness sessions for retirement (pure read, zero writes, no deletion option) |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | Install or update the kairos plugin set for a harness (repo-independent, streams inherited) |
 
-Use `cdd <command> --help` for a command's full option list (for example `cdd review --tasks` / `--spec` / `--plan` / `--cutover`). `cdd --version` prints the version of the installed engine — like `cdd --help`, it answers before any command runs, in any directory, including one that is not a repository. In a terminal, when a newer version has been published, it also prints one line to stderr after the version line, naming that version. Set `CDD_NO_UPDATE_CHECK=1` to switch that hint off.
+Use `cdd <command> --help` for a command's full option list (for example `cdd round review --tasks` / `--spec` / `--plan` / `--cutover`). `cdd --version` prints the version of the installed engine — like `cdd --help`, it answers before any command runs, in any directory, including one that is not a repository. In a terminal, when a newer version has been published, it also prints one line to stderr after the version line, naming that version. Set `CDD_NO_UPDATE_CHECK=1` to switch that hint off.
 
 ### Review criteria
 
@@ -73,7 +69,8 @@ Convergence is decided by the findings' grades alone — any blocker sends the l
 
 Document identity is the front-matter `slug:` key. This retired the file-name-derived identity: a **major breaking** change with **zero dual-read** — the retired keys are simply not read, and the retired entry form is not accepted.
 
-- **Board entry is a document path.** `cdd board --plan <path>` / `cdd board --spec <path>` replace the retired positional-slug form.
+- **Board entry is a document path.** `cdd inspect board --plan <path>` / `cdd inspect board --spec <path>` replace the retired positional-slug form.
+- **Grouped commands.** The six former top-level verbs now live under their group: implement → cdd round implement · review → cdd round review · fix → cdd round fix · check → cdd inspect check · board → cdd inspect board · prune → cdd inspect prune.
 - **Identity is declared, not derived.** A document is keyed by the `slug:` its front matter carries — the file name carries no identity meaning at all. The retired path keys are no longer read (leaving one in place is inert, not an error); a plan's program chain resolves through the identity document sharing its `slug:` — a phase-spec's `program:` names its charter, while a charter or single-spec is its own chain root.
 - **Per-run workspaces follow the key.** The `.kairos/cdd/<slug>/` directory is keyed by the plan document's `slug:`. A directory left under a retired file-name-derived key is **not reused** by any run — no run resumes or migrates it. A reporting session's ledger scan still reads its records, so delete it by hand once you no longer need that history.
 

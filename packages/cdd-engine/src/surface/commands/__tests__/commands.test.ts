@@ -989,6 +989,7 @@ describe("the exit-code table", () => {
     ]);
     // A hold is a refusal, so the preview exits 1 with its block on the standard stream.
     expect(code).toBe(1);
+    expect(harness.stdout.split("\n")[0]).toBe("cdd round implement: preview (no repo changes)");
     expect(harness.stdout).toContain(stale);
     expect(harness.stdout).not.toContain("held by pid");
     expect(harness.stdout.split(stale)).toHaveLength(2);
@@ -1160,16 +1161,88 @@ describe("the exit-code table", () => {
       checked: [],
     });
     expect(bare.code).toBe(1);
-    expect(bare.stderr.startsWith("cdd implement: graph")).toBe(true);
+    expect(bare.stderr.startsWith("cdd round implement: graph")).toBe(true);
     expect(bare.stderr).not.toContain("CDD_BLOCKED");
     // The third cell is the one a row-shaped reading misses: no `gate`, one declared sentence,
     // and no byte degrading into `undefined`.
     const gap = await blocked({ ok: true, order: ["tree-clean"], checked: [] });
     expect(gap.code).toBe(1);
     expect(gap.stderr.split("\n")[0]).toBe(
-      `cdd implement: ${translate("surface.refusal.doubleGap")}`,
+      `cdd round implement: ${translate("surface.refusal.doubleGap")}`,
     );
     expect(gap.stderr).not.toContain("undefined");
+  });
+
+  it("passes the parsed node path through every usage and refusal prefix", async () => {
+    const advance = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        {
+          advance: {
+            kind: "usage",
+            reason: { kind: "unknown-task", command: "implement", task: 7 },
+          },
+        },
+      ),
+    });
+    expect(await advance.cli.run(["round", "implement", "--tasks", "7", "--plan", "p.md"])).toBe(2);
+    expect(advance.stderr.split("\n")).toEqual([
+      "Usage: cdd round implement [options]",
+      "error: cdd round implement: task 7 not found in the plan",
+      "",
+    ]);
+
+    const board = new Harness({
+      run: {
+        boardOf: async () => ({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }),
+      } as unknown as Run,
+      boardType: () => "plan",
+    });
+    expect(await board.cli.run(["inspect", "board"])).toBe(2);
+    expect(board.stderr).toBe(
+      "Usage: cdd inspect board [options]\nerror: cdd inspect board: pass --plan and/or --spec\n",
+    );
+
+    const line = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        {
+          advance: {
+            kind: "blocked",
+            leg: "line",
+            verdict: { ok: false, reason: "split", open: [1], phases: [] },
+            checked: [],
+            tree: null,
+            hop: null,
+          },
+        },
+      ),
+    });
+    expect(await line.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"])).toBe(1);
+    expect(line.stderr.split("\n")[0]).toBe(
+      "cdd round implement: cannot dispatch a implement round — split",
+    );
+
+    const previewUsage = new Harness({
+      run: stubRun(
+        { advance: [], preview: [] },
+        { preview: { kind: "usage", reason: { kind: "missing-tasks" } } },
+      ),
+    });
+    expect(
+      await previewUsage.cli.run([
+        "round",
+        "implement",
+        "--tasks",
+        "1",
+        "--plan",
+        "p.md",
+        "--dry-run",
+      ]),
+    ).toBe(2);
+    expect(previewUsage.stderr).toContain(
+      "error: cdd round implement --type wave: missing required --tasks <n|n,n,…>",
+    );
   });
 
   it("renders one dispatch step's capsule from the step's own cells, then the rows that ran", async () => {

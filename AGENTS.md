@@ -10,7 +10,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family.
 - `packages/lexis/` — **first-party plugin**, in-tree: the `lexis-*` skill family (`lexis-style` · `lexis-polish` · `lexis-essay`).
-- `packages/cdd-engine/` — the `cdd` CLI: implement / review / fix / check / base / schema / board / prune / init.
+- `packages/cdd-engine/` — the `cdd` CLI: round / inspect / base / schema / init.
 - `packages/skill-anatomy/` — public workspace package, non-plugin: the shared skill-anatomy contract and check consumed by the plugin test suites. It carries `files` and `exports` for publication, is not listed in `marketplace/source.json`, and ships through the `skill-anatomy@` release matrix row with its own changeset.
 - mattpocock-skills is an **upstream third-party** plugin — never vendored here; it installs via its own official commands. kairos orchestrators reference its skills as `/`-prefixed `plugin:skill` names.
 

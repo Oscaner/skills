@@ -392,9 +392,11 @@ const docFixFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     attempt: 1,
   }) as unknown as Parameters<Preview["passBlock"]>[0]["frame"];
 
-/** The band contract's digest, over all six bands: the declared row (its version line taken
- *  out, so the number can move on its own), the shared return zone, and the round-context
- *  layout whose slots the child fills. */
+/** The band contract's digest, over all six bands and the clause partials they reference: the
+ *  declared row (its version line taken out, so the number can move on its own), the shared
+ *  return zone, the round-context layout whose slots the child fills, and every clause the
+ *  shells expand. The shells name clauses by slot, so the slot bytes alone cannot see a
+ *  clause edit — the clause table is folded in under its own names to close that gap. */
 const bandContractDigest = (): string => {
   const renderer = new PromptBandsRenderer();
   const bytesOf = (family: BandFamily, key: string): string => {
@@ -405,7 +407,12 @@ const bandContractDigest = (): string => {
     ...WORK_MODES.map((mode) => `work:${mode}\n${bytesOf("work", mode)}`),
     ...TARGET_TYPE_VALUES.map((type) => `review:${type}\n${bytesOf("review", type)}`),
   ];
-  return createHash("sha256").update(bands.join("\n"), "utf8").digest("hex");
+  const clauses = Object.entries(renderer.clauses())
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([name, text]) => `clause:${name}\n${text}`);
+  return createHash("sha256")
+    .update([...bands, ...clauses].join("\n"), "utf8")
+    .digest("hex");
 };
 
 /** One seal per shipped band contract, keyed by the `$version` that declares it. One row, never
@@ -413,7 +420,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [40, "0aa565cc794d3ab4edd70245f8cdf56be662af82eb6964311f4ab5bed3d62bd2"],
+  [40, "82ca2c472f8b85541a694d35bea4925c5de8c165cecbb1b369c49f4963ed5eb4"],
 ]);
 
 describe("the prompt bands", () => {

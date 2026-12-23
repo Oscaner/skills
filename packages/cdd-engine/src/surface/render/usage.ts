@@ -59,7 +59,7 @@ export type FailureValue =
 /** The context one row renders with — the command path a message names and the injected
  *  usage line. */
 export interface UsageContext {
-  /** The command path the caller typed (`implement` · `review --type wave` · `base set`). */
+  /** The command path the caller typed (`round implement` · `round review --type wave` · `base set`). */
   readonly commandPath: string;
   /** The command node's own first help line — the injected face, never a literal. */
   readonly usageLine: (commandPath: string) => string;

@@ -9,7 +9,7 @@ Guidance for coding agents in this repository. `CLAUDE.md` is a symlink to this 
 The home of **CDD (continuously-discovered development)** and the vehicle that distributes it: the practice encoded as skills and driven by the `cdd` engine, released as installable plugins for Claude Code and pi. The marketplace is **Package-as-source** — each `package.json#oscaner` is the single source of truth for its plugin, and every consumer manifest is derived from it.
 
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family.
-- `packages/lexis/` — **first-party plugin**, in-tree: the `lexis-*` skill family (`lexis-style` · `lexis-polish`).
+- `packages/lexis/` — **first-party plugin**, in-tree: the `lexis-*` skill family (`lexis-style` · `lexis-polish` · `lexis-essay`).
 - `packages/cdd-engine/` — the `cdd` CLI: implement / review / fix / check / base / schema / board / prune / init.
 - `packages/skill-anatomy/` — public workspace package, non-plugin: the shared skill-anatomy contract and check consumed by the plugin test suites. It carries `files` and `exports` for publication, is not listed in `marketplace/source.json`, and ships through the `skill-anatomy@` release matrix row with its own changeset.
 - mattpocock-skills is an **upstream third-party** plugin — never vendored here; it installs via its own official commands. kairos orchestrators reference its skills as `/`-prefixed `plugin:skill` names.
@@ -25,7 +25,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 |---|---|
 | `packages/kairos/skills/` | the skills (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-fix` · `cdd-docs-review` · `cdd-plan` · `cdd-prune` · `cdd-spec-writer`) — `SKILL.md` + optional `docs/` |
 | `packages/kairos/tests/` | the kairos suite (skill anatomy, word faces, behaviour trees, pi-package contract) |
-| `packages/lexis/skills/` | the skills (`lexis-polish` · `lexis-style`) — `SKILL.md` + optional `docs/` |
+| `packages/lexis/skills/` | the skills (`lexis-essay` · `lexis-polish` · `lexis-style`) — `SKILL.md` + optional `docs/` |
 | `packages/lexis/tests/` | the lexis suite (anatomy profile, skill anatomy, package surface, pi install smoke) |
 | `packages/skill-anatomy/src/` | the shared skill-anatomy contract and check (`SKILL_ANATOMY` · `SkillProfile` · `SkillAnatomyCheck`) with colocated tests |
 | `packages/cdd-engine/src/` | engine source: four slices `docs/` `env/` `run/` `surface/` + `bin.ts` (composition root) |

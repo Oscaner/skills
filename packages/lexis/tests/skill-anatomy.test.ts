@@ -2,8 +2,8 @@
 // The lexis-side skill-anatomy check: the shared structure grammar and check from
 // `packages/skill-anatomy` driven by the lexis anatomy profile, plus the topology red
 // assertions the lexis skills owe (the rulebook chain, the polishing workflow's
-// prerequisite block and the argument, exposition and copy orchestrators' nodes, gates
-// and subgraph boundaries).
+// prerequisite block and the argument, exposition, copy and narrative orchestrators'
+// nodes, gates and subgraph boundaries).
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -32,13 +32,23 @@ test("the shipped lexis SKILL.md products pass the skill-anatomy check (the live
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
 
-test("the lexis growth boundary carries two limits and the three genre crossing rationales", () => {
+test("the lexis growth boundary carries two limits and the four genre crossing rationales", () => {
   const boundary = LEXIS_PROFILE.growthBoundary;
   expect(boundary?.nodeLimit).toBe(15);
   expect(boundary?.edgeLimit).toBe(17);
   const crossings = boundary?.crossings ?? {};
-  expect(Object.keys(crossings)).toEqual(["lexis-argument", "lexis-exposition", "lexis-copy"]);
-  for (const crossing of ["lexis-argument", "lexis-exposition", "lexis-copy"] as const) {
+  expect(Object.keys(crossings)).toEqual([
+    "lexis-argument",
+    "lexis-exposition",
+    "lexis-copy",
+    "lexis-narrative",
+  ]);
+  for (const crossing of [
+    "lexis-argument",
+    "lexis-exposition",
+    "lexis-copy",
+    "lexis-narrative",
+  ] as const) {
     expect(
       crossings[crossing]?.trim().length,
       `${crossing} needs a non-empty rationale`,
@@ -550,6 +560,165 @@ test("lexis-copy audit branch never edges into upstream drafting or polishing", 
   );
   const forbidden = new Set(
     ["run-writing-fragments-session", "run-writing-beats-session", "run-lexis-polish-session"].map(
+      (label) => idOf.get(label),
+    ),
+  );
+  const offending = an.edges.filter((e) => auditIds.has(e.from) && forbidden.has(e.to));
+  expect(offending, "audit records findings and never drafts or polishes").toEqual([]);
+});
+
+test("lexis-narrative declares its 24 node definitions and the narrative planning, audit, gate and dependency nodes", () => {
+  const an = analyzeSkill("lexis-narrative", readSkill("lexis-narrative"), LEXIS_ANATOMY);
+  const labels = new Set(an.nodes.map((n) => n.label));
+  expect(an.sections.length).toBe(24);
+  const nonTerminal = an.nodes
+    .filter((n) => n.type !== "terminal")
+    .map((n) => n.label)
+    .sort();
+  expect([...an.sections].sort()).toEqual(nonTerminal);
+  for (const required of [
+    "focus",
+    "sequence",
+    "scene",
+    "tension",
+    "voice",
+    "reflection",
+    "audit-focus",
+    "audit-sequence",
+    "audit-scene",
+    "audit-tension",
+    "audit-voice",
+    "audit-reflection",
+    "deliver-report",
+    "narrative-review",
+    "review?",
+    "run-lexis-style-session",
+    "mode?",
+    "run-writing-fragments-session",
+    "run-writing-shape-session",
+    "run-lexis-polish-session",
+    "planning",
+    "drafting",
+    "review",
+    "audit-boundary",
+  ]) {
+    expect(labels.has(required), `missing node ${required}`).toBe(true);
+  }
+});
+
+test("lexis-narrative routes the six narrative review gaps back to planning and gates every pass through review?", () => {
+  const an = analyzeSkill("lexis-narrative", readSkill("lexis-narrative"), LEXIS_ANATOMY);
+  const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
+  for (const [gap, target] of [
+    ["focus gap", "focus"],
+    ["sequence gap", "sequence"],
+    ["scene gap", "scene"],
+    ["tension gap", "tension"],
+    ["voice gap", "voice"],
+    ["reflection gap", "reflection"],
+  ] as const) {
+    const edge = an.edges.find(
+      (e) => e.from === idOf.get("review?") && e.to === idOf.get(target) && e.label === gap,
+    );
+    expect(edge, `review? --${gap}--> ${target}`).toBeDefined();
+  }
+  const labels = an.nodes.map((n) => n.label);
+  expect(labels.includes("route?"), "no route? node").toBe(false);
+  expect(labels.includes("run-writing-beats-session"), "no writing-beats node").toBe(false);
+  expect(labels.includes("run-writing-shape-session"), "fixed writing-shape node is present").toBe(
+    true,
+  );
+  const polishIn = an.edges.filter((e) => e.to === idOf.get("run-lexis-polish-session"));
+  expect(polishIn.length, "the review gate is the only entry to polish").toBeGreaterThan(0);
+  for (const edge of polishIn) {
+    expect(edge.from, "only review? enters polish").toBe(idOf.get("review?"));
+    expect(edge.label, "only a pass enters polish").toBe("pass");
+  }
+});
+
+test("lexis-narrative stops on a missing lexis-style, mattpocock-skills or lexis-polish prerequisite", () => {
+  const an = analyzeSkill("lexis-narrative", readSkill("lexis-narrative"), LEXIS_ANATOMY);
+  const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
+  const blockedTerminals = new Set(
+    an.nodes
+      .filter((n) => n.type === "terminal" && n.label.startsWith("BLOCKED"))
+      .map((n) => n.label),
+  );
+  expect([...blockedTerminals].sort()).toEqual([
+    "BLOCKED: install mattpocock-skills",
+    "BLOCKED: load lexis-polish",
+    "BLOCKED: load lexis-style",
+  ]);
+  const blockedEdges = an.edges.filter((e) => {
+    const target = an.nodes.find((n) => n.id === e.to);
+    return target?.type === "terminal" && target.label.startsWith("BLOCKED");
+  });
+  expect(blockedEdges.length, "four named BLOCKED edges").toBe(4);
+  for (const [from, edgeLabel, terminalLabel] of [
+    ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
+    [
+      "run-writing-fragments-session",
+      "mattpocock-skills missing",
+      "BLOCKED: install mattpocock-skills",
+    ],
+    [
+      "run-writing-shape-session",
+      "mattpocock-skills missing",
+      "BLOCKED: install mattpocock-skills",
+    ],
+    ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
+  ] as const) {
+    const edge = an.edges.find((e) => e.from === idOf.get(from) && e.label === edgeLabel);
+    expect(edge, `${from} --${edgeLabel}--> ${terminalLabel}`).toBeDefined();
+    const target = an.nodes.find((n) => n.id === edge?.to);
+    expect(target?.type, `${terminalLabel} is a terminal`).toBe("terminal");
+    expect(target?.label).toBe(terminalLabel);
+  }
+});
+
+test("lexis-narrative groups planning, drafting, review and audit-boundary into subgraphs with their members", () => {
+  const an = analyzeSkill("lexis-narrative", readSkill("lexis-narrative"), LEXIS_ANATOMY);
+  const groups: Record<string, readonly string[]> = {
+    planning: ["focus", "sequence", "scene", "tension", "voice", "reflection"],
+    drafting: ["run-writing-fragments-session", "run-writing-shape-session"],
+    review: ["narrative-review", "review?"],
+    "audit-boundary": [
+      "audit-focus",
+      "audit-sequence",
+      "audit-scene",
+      "audit-tension",
+      "audit-voice",
+      "audit-reflection",
+      "deliver-report",
+    ],
+  };
+  for (const [boundary, members] of Object.entries(groups)) {
+    const compound = an.nodes.find((n) => n.label === boundary);
+    expect(compound?.compound, `${boundary} is a compound node`).toBe(true);
+    expect(compound?.subgraph, `${boundary} sits outside every subgraph`).toBeNull();
+    for (const member of members) {
+      const node = an.nodes.find((n) => n.label === member);
+      expect(node?.subgraph, `${member} belongs to the ${boundary} subgraph`).toBe(compound?.id);
+    }
+  }
+});
+
+test("lexis-narrative audit branch never edges into upstream drafting or polishing", () => {
+  const an = analyzeSkill("lexis-narrative", readSkill("lexis-narrative"), LEXIS_ANATOMY);
+  const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
+  const auditIds = new Set(
+    [
+      "audit-focus",
+      "audit-sequence",
+      "audit-scene",
+      "audit-tension",
+      "audit-voice",
+      "audit-reflection",
+      "deliver-report",
+    ].map((label) => idOf.get(label)),
+  );
+  const forbidden = new Set(
+    ["run-writing-fragments-session", "run-writing-shape-session", "run-lexis-polish-session"].map(
       (label) => idOf.get(label),
     ),
   );

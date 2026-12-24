@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeSkill, SkillAnatomyCheck } from "@oscaner-skills/skill-anatomy";
 import { expect, test } from "vitest";
-import { SKILL_ANATOMY } from "../../../scripts/lib/skill-anatomy-contract.ts";
+import { LEXIS_ANATOMY } from "./anatomy-contract.ts";
 import { LEXIS_PROFILE } from "./anatomy-profile.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -27,7 +27,7 @@ test("the lexis skills are the closed roster set — directory scan equals the l
 });
 
 test("the shipped lexis SKILL.md products pass the skill-anatomy check (the live green face)", () => {
-  const findings = new SkillAnatomyCheck(LEXIS_PROFILE, SKILLS_ROOT, SKILL_ANATOMY).check();
+  const findings = new SkillAnatomyCheck(LEXIS_PROFILE, SKILLS_ROOT, LEXIS_ANATOMY).check();
   const lines = findings.map((f) => `  ${f.skill}: ${f.label}`);
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
@@ -47,7 +47,7 @@ test("the lexis growth boundary carries two limits and the two genre crossing ra
 });
 
 test("lexis-style is the four-rule chain into the APPLIED terminal — no contract, no upstream node, no BLOCKED edge", () => {
-  const an = analyzeSkill("lexis-style", readSkill("lexis-style"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-style", readSkill("lexis-style"), LEXIS_ANATOMY);
   expect(an.nodes.map((n) => n.label).sort()).toEqual([
     "APPLIED: rules held",
     "connectives",
@@ -83,7 +83,7 @@ test("lexis-style is the four-rule chain into the APPLIED terminal — no contra
 });
 
 test("lexis-polish carries its workflow nodes and the lexis-style missing BLOCKED edge", () => {
-  const an = analyzeSkill("lexis-polish", readSkill("lexis-polish"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-polish", readSkill("lexis-polish"), LEXIS_ANATOMY);
   const labels = new Set(an.nodes.map((n) => n.label));
   for (const required of [
     "run-lexis-style-session",
@@ -106,7 +106,7 @@ test("lexis-polish carries its workflow nodes and the lexis-style missing BLOCKE
 });
 
 test("lexis-argument declares its 24 node definitions and the planning, audit, gate and dependency nodes", () => {
-  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), LEXIS_ANATOMY);
   const labels = new Set(an.nodes.map((n) => n.label));
   expect(an.sections.length).toBe(24);
   const nonTerminal = an.nodes
@@ -145,7 +145,7 @@ test("lexis-argument declares its 24 node definitions and the planning, audit, g
 });
 
 test("lexis-argument routes the six review gaps back to planning and gates every pass through review?", () => {
-  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), LEXIS_ANATOMY);
   const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
   for (const [gap, target] of [
     ["thesis gap", "thesis"],
@@ -172,7 +172,7 @@ test("lexis-argument routes the six review gaps back to planning and gates every
 });
 
 test("lexis-argument stops on a missing lexis-style, mattpocock-skills or lexis-polish prerequisite", () => {
-  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), LEXIS_ANATOMY);
   const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
   for (const [from, edgeLabel, terminalLabel] of [
     ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
@@ -197,7 +197,7 @@ test("lexis-argument stops on a missing lexis-style, mattpocock-skills or lexis-
 });
 
 test("lexis-argument groups planning, drafting, review and audit-boundary into subgraphs with their members", () => {
-  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), LEXIS_ANATOMY);
   const groups: Record<string, readonly string[]> = {
     planning: ["thesis", "skeleton", "evidence", "rebuttal", "fallacies", "closure"],
     drafting: ["run-writing-fragments-session", "run-writing-shape-session"],
@@ -224,7 +224,7 @@ test("lexis-argument groups planning, drafting, review and audit-boundary into s
 });
 
 test("lexis-argument audit branch never edges into upstream drafting or polishing", () => {
-  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-argument", readSkill("lexis-argument"), LEXIS_ANATOMY);
   const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
   const auditIds = new Set(
     [
@@ -247,7 +247,7 @@ test("lexis-argument audit branch never edges into upstream drafting or polishin
 });
 
 test("lexis-exposition declares its 24 node definitions and the planning, audit, gate and dependency nodes", () => {
-  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), LEXIS_ANATOMY);
   const labels = new Set(an.nodes.map((n) => n.label));
   expect(an.sections.length).toBe(24);
   const nonTerminal = an.nodes
@@ -286,7 +286,7 @@ test("lexis-exposition declares its 24 node definitions and the planning, audit,
 });
 
 test("lexis-exposition routes the six review gaps back to planning and gates every pass through review?", () => {
-  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), LEXIS_ANATOMY);
   const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
   for (const [gap, target] of [
     ["focus gap", "focus"],
@@ -313,7 +313,7 @@ test("lexis-exposition routes the six review gaps back to planning and gates eve
 });
 
 test("lexis-exposition stops on a missing lexis-style, mattpocock-skills or lexis-polish prerequisite", () => {
-  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), LEXIS_ANATOMY);
   const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
   const blockedTerminals = new Set(
     an.nodes
@@ -348,7 +348,7 @@ test("lexis-exposition stops on a missing lexis-style, mattpocock-skills or lexi
 });
 
 test("lexis-exposition groups planning, drafting, review and audit-boundary into subgraphs with their members", () => {
-  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), LEXIS_ANATOMY);
   const groups: Record<string, readonly string[]> = {
     planning: ["focus", "grounding", "structure", "evidence", "terminology", "closure"],
     drafting: ["run-writing-fragments-session", "run-writing-shape-session"],
@@ -375,7 +375,7 @@ test("lexis-exposition groups planning, drafting, review and audit-boundary into
 });
 
 test("lexis-exposition audit branch never edges into upstream drafting or polishing", () => {
-  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), SKILL_ANATOMY);
+  const an = analyzeSkill("lexis-exposition", readSkill("lexis-exposition"), LEXIS_ANATOMY);
   const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
   const auditIds = new Set(
     [

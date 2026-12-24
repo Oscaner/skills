@@ -18,8 +18,8 @@ import {
   type SkillRosterRow,
 } from "@oscaner-skills/skill-anatomy";
 import { expect, test } from "vitest";
-import { SKILL_ANATOMY } from "../../../scripts/lib/skill-anatomy-contract.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
+import { KAIROS_ANATOMY } from "./anatomy-contract.ts";
 import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 import { EXPECTED } from "./helpers.ts";
 
@@ -38,7 +38,7 @@ test("the kairos skills are the closed roster set — directory scan equals the 
 });
 
 test("the shipped SKILL.md products pass the skill-anatomy contract (the live green face)", () => {
-  const findings = new SkillAnatomyCheck(KAIROS_PROFILE, SKILLS_ROOT, SKILL_ANATOMY).check();
+  const findings = new SkillAnatomyCheck(KAIROS_PROFILE, SKILLS_ROOT, KAIROS_ANATOMY).check();
   const lines = findings.map((f) => `  ${f.skill}: ${f.label}`);
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
@@ -65,14 +65,14 @@ test("the frontmatter gate is non-vacuous — a bare-colon description is a real
     "",
     "# probe",
   ].join("\n");
-  expect(SkillAnatomyCheck.frontmatterProblem(brokenSrc, SKILL_ANATOMY)).toContain(
+  expect(SkillAnatomyCheck.frontmatterProblem(brokenSrc, KAIROS_ANATOMY)).toContain(
     "fails real YAML parsing",
   );
   // The fix shape — the bare colon reworded — parses clean.
   const fixedSrc = brokenSrc.replace("the engine's next: line", "the engine's next face");
-  expect(SkillAnatomyCheck.frontmatterProblem(fixedSrc, SKILL_ANATOMY)).toBeNull();
+  expect(SkillAnatomyCheck.frontmatterProblem(fixedSrc, KAIROS_ANATOMY)).toBeNull();
   // A SKILL.md with no frontmatter block is a finding too.
-  expect(SkillAnatomyCheck.frontmatterProblem("# no frontmatter\n", SKILL_ANATOMY)).toContain(
+  expect(SkillAnatomyCheck.frontmatterProblem("# no frontmatter\n", KAIROS_ANATOMY)).toContain(
     "no leading frontmatter",
   );
 });
@@ -81,7 +81,7 @@ test("the frontmatter gate is non-vacuous — a bare-colon description is a real
 // shipped `closed` stage, while the four registry sections stay required at every stage. The
 // `seeded` half is reached by overriding the stage key on an in-memory variant of the shipped
 // constant, so neither half is reachable only by flipping the declaration.
-const SEEDED_ANATOMY: SkillAnatomyContract = { ...SKILL_ANATOMY, disciplineStage: "seeded" };
+const SEEDED_ANATOMY: SkillAnatomyContract = { ...KAIROS_ANATOMY, disciplineStage: "seeded" };
 
 const SECTIONS_WITHOUT_DISCIPLINES = [
   "# probe",
@@ -105,14 +105,14 @@ test("the public-section presence judgment is stage-aware — `## Disciplines` i
   // `closed` requires the section — one label, naming it.
   expect(
     SkillAnatomyCheck.publicSectionProblem(SECTIONS_WITHOUT_DISCIPLINES, {
-      ...SKILL_ANATOMY,
+      ...KAIROS_ANATOMY,
       disciplineStage: "closed",
     }),
   ).toEqual(["missing public section `## Disciplines`"]);
   // The neighbour — with the (empty) section in place the closed stage is silent too.
   expect(
     SkillAnatomyCheck.publicSectionProblem(`${SECTIONS_WITHOUT_DISCIPLINES}## Disciplines\n`, {
-      ...SKILL_ANATOMY,
+      ...KAIROS_ANATOMY,
       disciplineStage: "closed",
     }),
   ).toEqual([]);
@@ -128,12 +128,12 @@ test("the public-section presence judgment is stage-aware — `## Disciplines` i
   // single home work — the declared key names a registered PUBLIC section — so a rename on the
   // declaration face cannot leave the judgments pointing at a key no section row carries (which
   // would make the presence branch require nothing and the four arms judge an empty set).
-  const gatedSection = SKILL_ANATOMY.disciplineSection;
+  const gatedSection = KAIROS_ANATOMY.disciplineSection;
   expect(
-    SKILL_ANATOMY.sectionRegistry.sections[gatedSection],
+    KAIROS_ANATOMY.sectionRegistry.sections[gatedSection],
     `the gated section key \`${gatedSection}\` names no section row`,
   ).toBeDefined();
-  expect(SKILL_ANATOMY.sectionRegistry.public).toContain(gatedSection);
+  expect(KAIROS_ANATOMY.sectionRegistry.public).toContain(gatedSection);
 });
 
 // The `# ` title-domain judgment — two judgments over one WINDOW (after the front-matter fence,
@@ -147,32 +147,32 @@ const TITLE_WITH_SECTIONS = ["", "# probe", "", "## Flow Digraph", ""];
 test("the `# ` title domain counts one window — each label fires alone, four neighbours stay green", () => {
   // The three violations — one label each, mutually exclusive.
   expect(
-    SkillAnatomyCheck.titleProblem(titleProbe(["", "## Flow Digraph", ""]), SKILL_ANATOMY),
+    SkillAnatomyCheck.titleProblem(titleProbe(["", "## Flow Digraph", ""]), KAIROS_ANATOMY),
   ).toEqual(['title: missing the "# " heading']);
   expect(
     SkillAnatomyCheck.titleProblem(
       titleProbe(["", "# probe", "", "# second", "", "## Flow Digraph"]),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual(['title: more than one "# " heading']);
   expect(
-    SkillAnatomyCheck.titleProblem(titleProbe(["", "# ", "", "## Flow Digraph"]), SKILL_ANATOMY),
+    SkillAnatomyCheck.titleProblem(titleProbe(["", "# ", "", "## Flow Digraph"]), KAIROS_ANATOMY),
   ).toEqual(['title: empty "# " heading']);
   // The same empty-title violation one whitespace further — `# ` followed only by spaces still
   // carries no title text, so the content test must read the trimmed content, not the raw line
   // (the declared pattern's `.` matches a space).
   expect(
-    SkillAnatomyCheck.titleProblem(titleProbe(["", "#   ", "", "## Flow Digraph"]), SKILL_ANATOMY),
+    SkillAnatomyCheck.titleProblem(titleProbe(["", "#   ", "", "## Flow Digraph"]), KAIROS_ANATOMY),
   ).toEqual(['title: empty "# " heading']);
   // Neighbour 1 — exactly one title line.
-  expect(SkillAnatomyCheck.titleProblem(titleProbe(TITLE_WITH_SECTIONS), SKILL_ANATOMY)).toEqual(
+  expect(SkillAnatomyCheck.titleProblem(titleProbe(TITLE_WITH_SECTIONS), KAIROS_ANATOMY)).toEqual(
     [],
   );
   // Neighbour 2 — a fenced `# install …` line is content: the count runs over `stripFences`.
   expect(
     SkillAnatomyCheck.titleProblem(
       titleProbe(["", "# probe", "", "```", "# install the engine", "```", "", "## Flow Digraph"]),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual([]);
   // Neighbour 3 — a `# ` comment INSIDE the front-matter block is not a second title: the
@@ -188,14 +188,14 @@ test("the `# ` title domain counts one window — each label fires alone, four n
     "",
     "## Flow Digraph",
   ].join("\n");
-  expect(SkillAnatomyCheck.titleProblem(withFrontmatterComment, SKILL_ANATOMY)).toEqual([]);
-  expect(SkillAnatomyCheck.frontmatterProblem(withFrontmatterComment, SKILL_ANATOMY)).toBeNull();
+  expect(SkillAnatomyCheck.titleProblem(withFrontmatterComment, KAIROS_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.frontmatterProblem(withFrontmatterComment, KAIROS_ANATOMY)).toBeNull();
   // Neighbour 4 — the window: a `# note` line under `## Invariants` is outside it, so a count
   // over the whole body (which would see two `# ` lines) is red here.
   expect(
     SkillAnatomyCheck.titleProblem(
       titleProbe(["", "# probe", "", "## Invariants", "# note", ""]),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual([]);
 });
@@ -212,25 +212,25 @@ test("the preamble region is judged empty — prose above the title and prose un
   expect(
     SkillAnatomyCheck.titleProblem(
       titleProbe(["", "a prose line above the title", "", "# probe", "", "## Flow Digraph"]),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual([PREAMBLE_LABEL]);
   // ② Between the `# ` title and the first `## ` line.
   expect(
     SkillAnatomyCheck.titleProblem(
       titleProbe(["", "# probe", "", "a prose line under the title", "", "## Flow Digraph"]),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual([PREAMBLE_LABEL]);
   // ③ The neighbour — no prose at all, which is the live shape of every shipped skill.
-  expect(SkillAnatomyCheck.titleProblem(titleProbe(TITLE_WITH_SECTIONS), SKILL_ANATOMY)).toEqual(
+  expect(SkillAnatomyCheck.titleProblem(titleProbe(TITLE_WITH_SECTIONS), KAIROS_ANATOMY)).toEqual(
     [],
   );
   // ④ A `### ` line in the region keeps its one owner: `headingKindProblem` names it and this
   //    judgment stays silent, so one line is never reported twice.
   const headingKindOnly = titleProbe(["", "# probe", "", "### foo", "", "## Flow Digraph"]);
-  expect(SkillAnatomyCheck.titleProblem(headingKindOnly, SKILL_ANATOMY)).toEqual([]);
-  expect(SkillAnatomyCheck.headingKindProblem(headingKindOnly, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.titleProblem(headingKindOnly, KAIROS_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.headingKindProblem(headingKindOnly, KAIROS_ANATOMY)).toEqual([
     'unregistered `### ` heading(s): "### foo"',
   ]);
   // ⑤ The stage read — the same red source is silent at `seeded`, the half an in-memory variant
@@ -275,23 +275,23 @@ test("the discipline four-field presence judgment reads non-empty values — a m
   expect(
     SkillAnatomyCheck.disciplinePresenceProblem(
       disciplineProbe(DISCIPLINE_WITHOUT_AUTHORITY),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual(["discipline Invocation discipline: missing its **Authority** field"]);
   // The neighbour — all four fields carry a value.
   expect(
     SkillAnatomyCheck.disciplinePresenceProblem(
       disciplineProbe(DISCIPLINE_COMPLETE),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual([]);
   // The empty-value violation — the label line is there, its value is not.
   const emptyAppliesTo = DISCIPLINE_COMPLETE.replace("`finish?`", "   ");
   expect(
-    SkillAnatomyCheck.disciplinePresenceProblem(disciplineProbe(emptyAppliesTo), SKILL_ANATOMY),
+    SkillAnatomyCheck.disciplinePresenceProblem(disciplineProbe(emptyAppliesTo), KAIROS_ANATOMY),
   ).toEqual(["discipline Invocation discipline: empty **Applies to**"]);
   // An empty `## Disciplines` section is legal — the judgment never presupposes a discipline.
-  expect(SkillAnatomyCheck.disciplinePresenceProblem(disciplineProbe(""), SKILL_ANATOMY)).toEqual(
+  expect(SkillAnatomyCheck.disciplinePresenceProblem(disciplineProbe(""), KAIROS_ANATOMY)).toEqual(
     [],
   );
 });
@@ -303,17 +303,17 @@ test("the discipline read locates the section the same way its presence check do
   for (const heading of ["## Disciplines ", "## Disciplines\t"]) {
     const src = disciplineProbeAt(heading, DISCIPLINE_WITHOUT_AUTHORITY);
     expect(
-      SkillAnatomyCheck.publicSectionProblem(src, SKILL_ANATOMY),
+      SkillAnatomyCheck.publicSectionProblem(src, KAIROS_ANATOMY),
       `the presence check must treat ${JSON.stringify(heading)} as the registered section`,
     ).not.toContain("missing public section `## Disciplines`");
-    expect(SkillAnatomyCheck.disciplinePresenceProblem(src, SKILL_ANATOMY)).toEqual(
+    expect(SkillAnatomyCheck.disciplinePresenceProblem(src, KAIROS_ANATOMY)).toEqual(
       MISSING_AUTHORITY,
     );
   }
   // A CRLF source carries a `\r` in front of every line ending — the same heading bytes once
   // trimmed, so the omitted field is still red.
   const crlf = disciplineProbe(DISCIPLINE_WITHOUT_AUTHORITY).replace(/\n/g, "\r\n");
-  expect(SkillAnatomyCheck.disciplinePresenceProblem(crlf, SKILL_ANATOMY)).toEqual(
+  expect(SkillAnatomyCheck.disciplinePresenceProblem(crlf, KAIROS_ANATOMY)).toEqual(
     MISSING_AUTHORITY,
   );
 });
@@ -324,18 +324,18 @@ test("the discipline read locates the section the same way its presence check do
 // legal — its front matter parses clean — and carries no such section anywhere.
 test("the discipline read starts after the front-matter block — a `## Disciplines` comment is not that section", () => {
   expect(
-    SkillAnatomyCheck.frontmatterProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY),
+    SkillAnatomyCheck.frontmatterProblem(FRONTMATTER_SECTION_COMMENTS, KAIROS_ANATOMY),
   ).toBeNull();
   // No section, so no discipline: the comment line is no `### ` title and produces neither a
   // presence label nor an arm (a) label.
   expect(
-    SkillAnatomyCheck.disciplinePresenceProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY),
+    SkillAnatomyCheck.disciplinePresenceProblem(FRONTMATTER_SECTION_COMMENTS, KAIROS_ANATOMY),
   ).toEqual([]);
   expect(
     SkillAnatomyCheck.disciplineFamilyProblem(
       FRONTMATTER_SECTION_COMMENTS,
       KAIROS_PROFILE,
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     ),
   ).toEqual([]);
   // The section gate must see the same absence the four arms see: at `closed` the missing
@@ -343,14 +343,14 @@ test("the discipline read starts after the front-matter block — a `## Discipli
   // the comment line and passes the gate over a section that does not exist.
   expect(
     SkillAnatomyCheck.publicSectionProblem(FRONTMATTER_SECTION_COMMENTS, {
-      ...SKILL_ANATOMY,
+      ...KAIROS_ANATOMY,
       disciplineStage: "closed",
     }),
   ).toEqual(["missing public section `## Disciplines`"]);
   // The `### ` comment line is outside the judged region for the kind judgment too.
-  expect(SkillAnatomyCheck.headingKindProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY)).toEqual(
-    [],
-  );
+  expect(
+    SkillAnatomyCheck.headingKindProblem(FRONTMATTER_SECTION_COMMENTS, KAIROS_ANATOMY),
+  ).toEqual([]);
 });
 
 // The four discipline arms and the section-narrowed `### ` kind judgment. Every fixture is an
@@ -458,13 +458,13 @@ const FRONTMATTER_SECTION_COMMENTS = [
 test("arm (a): a discipline title outside the family table is red — the registered neighbour is green", () => {
   const unregistered = probeSkill({ disciplines: disciplineLines("Unregistered discipline") });
   expect(
-    SkillAnatomyCheck.disciplineFamilyProblem(unregistered, KAIROS_PROFILE, SKILL_ANATOMY),
+    SkillAnatomyCheck.disciplineFamilyProblem(unregistered, KAIROS_PROFILE, KAIROS_ANATOMY),
   ).toEqual([
     'arm (a): discipline title "Unregistered discipline" carries no row in the discipline family table',
   ]);
   const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
   expect(
-    SkillAnatomyCheck.disciplineFamilyProblem(registered, KAIROS_PROFILE, SKILL_ANATOMY),
+    SkillAnatomyCheck.disciplineFamilyProblem(registered, KAIROS_PROFILE, KAIROS_ANATOMY),
   ).toEqual([]);
 });
 
@@ -476,7 +476,7 @@ test("arm (a): a title naming an inherited object member carries no row — the 
   for (const title of ["constructor", "toString", "valueOf", "__proto__"]) {
     const inherited = probeSkill({ disciplines: disciplineLines(title) });
     expect(
-      SkillAnatomyCheck.disciplineFamilyProblem(inherited, KAIROS_PROFILE, SKILL_ANATOMY),
+      SkillAnatomyCheck.disciplineFamilyProblem(inherited, KAIROS_PROFILE, KAIROS_ANATOMY),
       `\`${title}\` is no row of the discipline family table`,
     ).toEqual([
       `arm (a): discipline title "${title}" carries no row in the discipline family table`,
@@ -589,13 +589,13 @@ test("arm (b) existence: an Applies to value naming no digraph node is red — a
   const ghost = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { "Applies to": "`ghost`" }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(ghost, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.appliesToProblem(ghost, KAIROS_ANATOMY)).toEqual([
     "arm (b) existence: discipline Invocation discipline: Applies to value `ghost` names no node of this skill's digraph",
   ]);
   const real = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { "Applies to": "`finish?` · `run`" }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(real, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.appliesToProblem(real, KAIROS_ANATOMY)).toEqual([]);
   // The same value in plain prose — no backticks. The value read is `·`-separated names with the
   // backticks optional, so `ghost` IS a name here and the existence face reds; a name the digraph
   // carries stays green in either spelling. A read that only recognises backticked tokens sees no
@@ -603,13 +603,13 @@ test("arm (b) existence: an Applies to value naming no digraph node is red — a
   const plainGhost = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { "Applies to": "run · ghost" }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(plainGhost, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.appliesToProblem(plainGhost, KAIROS_ANATOMY)).toEqual([
     "arm (b) existence: discipline Invocation discipline: Applies to value `ghost` names no node of this skill's digraph",
   ]);
   const plainReal = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { "Applies to": "run · finish?" }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(plainReal, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.appliesToProblem(plainReal, KAIROS_ANATOMY)).toEqual([]);
 });
 
 test("arm (b) coverage: a dispatch-face node no discipline names is red — naming it is green", () => {
@@ -620,7 +620,7 @@ test("arm (b) coverage: a dispatch-face node no discipline names is red — nami
     nodes,
     disciplines: disciplineLines("Invocation discipline", { "Applies to": "`finish?`" }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(unnamed, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.appliesToProblem(unnamed, KAIROS_ANATOMY)).toEqual([
     "arm (b) coverage: dispatch node `dispatch` is named by no discipline's Applies to",
   ]);
   const named = probeSkill({
@@ -630,7 +630,7 @@ test("arm (b) coverage: a dispatch-face node no discipline names is red — nami
       "Applies to": "`dispatch` · `finish?`",
     }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(named, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.appliesToProblem(named, KAIROS_ANATOMY)).toEqual([]);
   // A `Do` wrapped over two lines: the engine call sits on the continuation line, and the
   // quantifier's domain is the ELEMENT — a one-line read would let this node go unnamed unseen.
   const wrappedDo = ["- **Do**: dispatch the wave via", "  `cdd-engine@latest implement`"];
@@ -639,7 +639,7 @@ test("arm (b) coverage: a dispatch-face node no discipline names is red — nami
     nodes: [{ name: "dispatch", lines: wrappedDo }],
     disciplines: disciplineLines("Invocation discipline", { "Applies to": "`finish?`" }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(wrappedUnnamed, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.appliesToProblem(wrappedUnnamed, KAIROS_ANATOMY)).toEqual([
     "arm (b) coverage: dispatch node `dispatch` is named by no discipline's Applies to",
   ]);
   const wrappedNamed = probeSkill({
@@ -649,7 +649,7 @@ test("arm (b) coverage: a dispatch-face node no discipline names is red — nami
       "Applies to": "`dispatch` · `finish?`",
     }),
   });
-  expect(SkillAnatomyCheck.appliesToProblem(wrappedNamed, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.appliesToProblem(wrappedNamed, KAIROS_ANATOMY)).toEqual([]);
 });
 
 const partitionRow = (over: Partial<DisciplineRow> = {}): DisciplineRow => ({
@@ -686,21 +686,23 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
   const summary = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:summary:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(summary, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual([
-    "arm (d): discipline Invocation discipline: `words:summary:` names no word the engine prints to the reader",
-  ]);
+  expect(SkillAnatomyCheck.authorityMemberProblem(summary, KAIROS_PROFILE, KAIROS_ANATOMY)).toEqual(
+    [
+      "arm (d): discipline Invocation discipline: `words:summary:` names no word the engine prints to the reader",
+    ],
+  );
   const nonsense = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:nonsense" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(nonsense, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
-    [
-      "arm (d): discipline Invocation discipline: `words:nonsense` names no word the engine prints to the reader",
-    ],
-  );
+  expect(
+    SkillAnatomyCheck.authorityMemberProblem(nonsense, KAIROS_PROFILE, KAIROS_ANATOMY),
+  ).toEqual([
+    "arm (d): discipline Invocation discipline: `words:nonsense` names no word the engine prints to the reader",
+  ]);
   const status = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:status:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(status, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
+  expect(SkillAnatomyCheck.authorityMemberProblem(status, KAIROS_PROFILE, KAIROS_ANATOMY)).toEqual(
     [],
   );
   // The members the render slice prints at the head of a row are in the class; the labels a
@@ -711,7 +713,7 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:doc:" }),
   });
   expect(
-    SkillAnatomyCheck.authorityMemberProblem(capsuleRow, KAIROS_PROFILE, SKILL_ANATOMY),
+    SkillAnatomyCheck.authorityMemberProblem(capsuleRow, KAIROS_PROFILE, KAIROS_ANATOMY),
   ).toEqual([]);
   // The same class one render face over: `preview.ts` publishes its row heads as labelled
   // pairs and prints `lock:` on its held block, and `init.ts` prints `init:` — every one of
@@ -723,7 +725,7 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
       disciplines: disciplineLines("Invocation discipline", { Authority: label }),
     });
     expect(
-      SkillAnatomyCheck.authorityMemberProblem(printed, KAIROS_PROFILE, SKILL_ANATOMY),
+      SkillAnatomyCheck.authorityMemberProblem(printed, KAIROS_PROFILE, KAIROS_ANATOMY),
       `\`${label}\` is a label a render face prints to the reader`,
     ).toEqual([]);
   }
@@ -731,13 +733,13 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:log:" }),
   });
   expect(
-    SkillAnatomyCheck.authorityMemberProblem(reasonCell, KAIROS_PROFILE, SKILL_ANATOMY),
+    SkillAnatomyCheck.authorityMemberProblem(reasonCell, KAIROS_PROFILE, KAIROS_ANATOMY),
   ).toEqual([]);
   const errorPrefix = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:templates:" }),
   });
   expect(
-    SkillAnatomyCheck.authorityMemberProblem(errorPrefix, KAIROS_PROFILE, SKILL_ANATOMY),
+    SkillAnatomyCheck.authorityMemberProblem(errorPrefix, KAIROS_PROFILE, KAIROS_ANATOMY),
   ).toEqual([
     "arm (d): discipline Invocation discipline: `words:templates:` names no word the engine prints to the reader",
   ]);
@@ -745,7 +747,7 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
   const empty = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "   " }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(empty, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
+  expect(SkillAnatomyCheck.authorityMemberProblem(empty, KAIROS_PROFILE, KAIROS_ANATOMY)).toEqual(
     [],
   );
 });
@@ -754,14 +756,14 @@ test("arm (d) shape: a value with no `words:` prefix outside the typed literals 
   const shape = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "status:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(shape, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.authorityMemberProblem(shape, KAIROS_PROFILE, KAIROS_ANATOMY)).toEqual([
     "arm (d): discipline Invocation discipline: `status:` is neither a `words:` member nor a typed literal",
   ]);
   for (const literal of KAIROS_PROFILE.authorityMembers.typed) {
     const typed = probeSkill({
       disciplines: disciplineLines("Invocation discipline", { Authority: literal }),
     });
-    expect(SkillAnatomyCheck.authorityMemberProblem(typed, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
+    expect(SkillAnatomyCheck.authorityMemberProblem(typed, KAIROS_PROFILE, KAIROS_ANATOMY)).toEqual(
       [],
     );
   }
@@ -769,25 +771,25 @@ test("arm (d) shape: a value with no `words:` prefix outside the typed literals 
 
 test("the `### ` kind judgment is narrowed per section — a preamble or section line is red, a node title is green", () => {
   const preamble = probeSkill({ preamble: ["### foo"] });
-  expect(SkillAnatomyCheck.headingKindProblem(preamble, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.headingKindProblem(preamble, KAIROS_ANATOMY)).toEqual([
     'unregistered `### ` heading(s): "### foo"',
   ]);
   const invariants = probeSkill({ invariants: ["### foo"] });
-  expect(SkillAnatomyCheck.headingKindProblem(invariants, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.headingKindProblem(invariants, KAIROS_ANATOMY)).toEqual([
     'unregistered `### ` heading(s): "### foo"',
   ]);
   // A `### ` line after the mermaid block — the section is `## Flow Digraph`, which is not the
   // node-definitions section, so the line is registry-external on its own.
   const afterDigraph = probeSkill({ afterDigraph: ["### x"] });
-  expect(SkillAnatomyCheck.headingKindProblem(afterDigraph, SKILL_ANATOMY)).toEqual([
+  expect(SkillAnatomyCheck.headingKindProblem(afterDigraph, KAIROS_ANATOMY)).toEqual([
     'unregistered `### ` heading(s): "### x"',
   ]);
   // Neighbours: a backticked node title inside `## Node Definitions`, and a discipline title
   // inside `## Disciplines` (arm (a)'s to judge by construction).
   const nodeTitle = probeSkill({ nodes: [{ name: "run", lines: ["- **Do**: run it"] }] });
-  expect(SkillAnatomyCheck.headingKindProblem(nodeTitle, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.headingKindProblem(nodeTitle, KAIROS_ANATOMY)).toEqual([]);
   const disciplineTitle = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
-  expect(SkillAnatomyCheck.headingKindProblem(disciplineTitle, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.headingKindProblem(disciplineTitle, KAIROS_ANATOMY)).toEqual([]);
   // Neighbour: a `### ` line at line start INSIDE the front-matter block — `### …` is a legal
   // YAML comment line there, and the frontmatter gate parses the block clean. It is outside the
   // region this judgment reads, exactly as `titleProblem` drops the block before counting `# `
@@ -804,8 +806,8 @@ test("the `### ` kind judgment is narrowed per section — a preamble or section
     "## Flow Digraph",
     "",
   ].join("\n");
-  expect(SkillAnatomyCheck.frontmatterProblem(frontmatterH3, SKILL_ANATOMY)).toBeNull();
-  expect(SkillAnatomyCheck.headingKindProblem(frontmatterH3, SKILL_ANATOMY)).toEqual([]);
+  expect(SkillAnatomyCheck.frontmatterProblem(frontmatterH3, KAIROS_ANATOMY)).toBeNull();
+  expect(SkillAnatomyCheck.headingKindProblem(frontmatterH3, KAIROS_ANATOMY)).toEqual([]);
 });
 
 // The contract's route-fact wording governs what a SKILL.md may say about `next:` — it is the
@@ -819,7 +821,7 @@ const RETIRED_ROUTE_FACTS: Array<[string, RegExp]> = [
 ];
 
 test("the contract's route-fact wording speaks the current `next:` contract, never a retired stance", () => {
-  const row = SKILL_ANATOMY.wording.routeFactRule;
+  const row = KAIROS_ANATOMY.wording.routeFactRule;
   expect(
     row,
     "the route-fact wording must quote the word table's pipeline instruction phrase",
@@ -844,7 +846,7 @@ test("the subgraph parser assigns ownership by declaration position and keeps cr
       "  L -->|no next| Z((BLOCKED))",
     ],
   });
-  const an = analyzeSkill("probe-subgraph", source, SKILL_ANATOMY);
+  const an = analyzeSkill("probe-subgraph", source, KAIROS_ANATOMY);
   const nodeOfLabel = (label: string): DigraphNode => {
     const found = an.nodes.find((n) => n.label === label);
     expect(found, `no parsed node ${label}`).toBeDefined();
@@ -893,7 +895,7 @@ test("an inner subgraph node without a definition is red — the defined neighbo
         { name: "NEXT-LOOP", lines: quad },
       ],
     }),
-    SKILL_ANATOMY,
+    KAIROS_ANATOMY,
   );
   expect(SkillAnatomyCheck.nodeCompletenessProblem(red)).toEqual([
     'dangling node without a `### `node`` definition: "review-round" (id=R)',
@@ -908,7 +910,7 @@ test("an inner subgraph node without a definition is red — the defined neighbo
         { name: "review-round", lines: quad },
       ],
     }),
-    SKILL_ANATOMY,
+    KAIROS_ANATOMY,
   );
   expect(SkillAnatomyCheck.nodeCompletenessProblem(green)).toEqual([]);
 });
@@ -926,19 +928,19 @@ test("a hub third out-edge is red — the two pinned out-edges are green", () =>
     "  L -->|until next is terminal| L",
     "  L -->|no next| Z((BLOCKED))",
   ];
-  const green = analyzeSkill("probe-green-hub", probeSkill({ mermaid: base }), SKILL_ANATOMY);
+  const green = analyzeSkill("probe-green-hub", probeSkill({ mermaid: base }), KAIROS_ANATOMY);
   expect(
-    SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
+    SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, KAIROS_ANATOMY, LOOP_ROW),
   ).toEqual([]);
   const red = analyzeSkill(
     "probe-red-hub",
     probeSkill({
       mermaid: [...base.slice(0, -1), "  L -->|review| A", base[base.length - 1]!],
     }),
-    SKILL_ANATOMY,
+    KAIROS_ANATOMY,
   );
   expect(
-    SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
+    SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, KAIROS_ANATOMY, LOOP_ROW),
   ).toEqual(["the NEXT-LOOP hub carries 3 out-edge(s), expected exactly the 2 pinned"]);
 });
 
@@ -958,10 +960,10 @@ test("the allowlist governs inner labeled edges only — an inner bogus label is
         "  L -->|no next| Z((BLOCKED))",
       ],
     }),
-    SKILL_ANATOMY,
+    KAIROS_ANATOMY,
   );
   expect(
-    SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
+    SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, KAIROS_ANATOMY, LOOP_ROW),
   ).toEqual([]);
   const red = analyzeSkill(
     "probe-inner-red",
@@ -976,10 +978,10 @@ test("the allowlist governs inner labeled edges only — an inner bogus label is
         "  L -->|no next| Z((BLOCKED))",
       ],
     }),
-    SKILL_ANATOMY,
+    KAIROS_ANATOMY,
   );
   expect(
-    SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
+    SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, KAIROS_ANATOMY, LOOP_ROW),
   ).toEqual(['the inner subgraph edge label "stale" is outside the engine-lexicon pinned phrases']);
 });
 
@@ -997,18 +999,18 @@ test("the allowlist is scoped by endpoints — an inner-to-inner edge declared a
   const red = analyzeSkill(
     "probe-inner-outside-red",
     probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "bogus")) }),
-    SKILL_ANATOMY,
+    KAIROS_ANATOMY,
   );
   expect(
-    SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
+    SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, KAIROS_ANATOMY, LOOP_ROW),
   ).toEqual(['the inner subgraph edge label "bogus" is outside the engine-lexicon pinned phrases']);
   const green = analyzeSkill(
     "probe-inner-outside-green",
     probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "review")) }),
-    SKILL_ANATOMY,
+    KAIROS_ANATOMY,
   );
   expect(
-    SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
+    SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, KAIROS_ANATOMY, LOOP_ROW),
   ).toEqual([]);
 });
 
@@ -1022,7 +1024,7 @@ test("every skill carrying the Approval gate family has a waiting-approval node 
     const an = analyzeSkill(
       name,
       readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8"),
-      SKILL_ANATOMY,
+      KAIROS_ANATOMY,
     );
     expect(
       an.nodes.some((n) => n.label === "waiting-approval"),

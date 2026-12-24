@@ -22,12 +22,12 @@ The shared test-utility package consumed by the plugin suites to judge skill ana
 
 ## Repository contract
 
-`packages/skill-anatomy` is a reusable test toolkit, not the home of this repository's skill conventions. The concrete `SKILL_ANATOMY` contract for this repository lives in [`scripts/lib/skill-anatomy-contract.ts`](../../scripts/lib/skill-anatomy-contract.ts); the consumer profiles live beside each plugin's tests:
+`packages/skill-anatomy` is a reusable test toolkit, not the home of this repository's skill conventions. The concrete `SkillAnatomyContract` constants are held by each consumer package inside its local test tree, beside the consumer profiles:
 
-- [`packages/kairos/tests/anatomy-profile.ts`](../kairos/tests/anatomy-profile.ts)
-- [`packages/lexis/tests/anatomy-profile.ts`](../lexis/tests/anatomy-profile.ts)
+- [`packages/kairos/tests/anatomy-contract.ts`](../kairos/tests/anatomy-contract.ts) (`KAIROS_ANATOMY`) and [`packages/kairos/tests/anatomy-profile.ts`](../kairos/tests/anatomy-profile.ts)
+- [`packages/lexis/tests/anatomy-contract.ts`](../lexis/tests/anatomy-contract.ts) (`LEXIS_ANATOMY`) and [`packages/lexis/tests/anatomy-profile.ts`](../lexis/tests/anatomy-profile.ts)
 
-Every parser, predicate and `SkillAnatomyCheck` constructor takes the concrete `SkillAnatomyContract` explicitly; the package exports no default contract and no `SKILL_ANATOMY` value. `growthBoundary` (`nodeLimit`, `edgeLimit`, optional `crossings`) belongs to `SkillProfile`, so the repository's limits and crossing rationales live on the owning profile rather than in the package.
+Every parser, predicate and `SkillAnatomyCheck` constructor takes the concrete `SkillAnatomyContract` explicitly; the package exports no default contract and no concrete contract value such as `KAIROS_ANATOMY` or `LEXIS_ANATOMY`. `growthBoundary` (`nodeLimit`, `edgeLimit`, optional `crossings`) belongs to `SkillProfile`, so the repository's limits and crossing rationales live on the owning profile rather than in the package.
 
 ## Usage
 

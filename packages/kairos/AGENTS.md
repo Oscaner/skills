@@ -13,7 +13,7 @@ Package-specific guidance for the kairos plugin. Repository-wide rules stay in t
 
 - `tests/presentation-surface.test.ts` owns the README-family and `CLAUDE.md` pins: the positioning sentence, the cdd philosophy anchors, the top-level heading skeletons, the verified `Claude Code` + `Pi` claim pair, the skill-inventory table equal to the `skills/` directory scan, and the root + three-package `.zh-CN.md` mirror set. An intentional README rewrite updates both languages and the pinned heading sequences in that test together.
 - `tests/grep-sweep-regression.test.ts` owns the consumer-surface purity sweep: engine-internal names and retired names stay at zero in the shipped skill prose and the README family.
-- `tests/skill-anatomy.test.ts` runs the shared `SkillAnatomyCheck` against the kairos skills with the kairos `KAIROS_PROFILE` and the repository contract in `scripts/lib/skill-anatomy-contract.ts`. Skill-shape rules (one node one thing, growth-boundary crossings on the profile, subgraph boundaries, consumer-surface purity) live in the root [`AGENTS.md`](../../AGENTS.md).
+- `tests/skill-anatomy.test.ts` runs the shared `SkillAnatomyCheck` against the kairos skills with the kairos `KAIROS_PROFILE` and the package-local contract in `tests/anatomy-contract.ts#KAIROS_ANATOMY`. Skill-shape rules (one node one thing, growth-boundary crossings on the profile, subgraph boundaries, consumer-surface purity) live in the root [`AGENTS.md`](../../AGENTS.md).
 
 ## Commands
 

@@ -1,9 +1,9 @@
-// scripts/lib/skill-anatomy-contract.ts
-// The repository's ONE concrete skill-anatomy contract — the structure grammar, the diagnostic
-// wording and the host-command patterns the kairos and lexis test suites share. This file is
-// not published: the shared package exports only the contract type.
+// packages/lexis/tests/anatomy-contract.ts
+// The lexis concrete skill-anatomy contract — the structure grammar, the diagnostic wording
+// and the host-command patterns the lexis suite drives the shared mechanism with. Local to
+// this package's test tree: it imports only the shared package's contract type.
 
-import type { SkillAnatomyContract } from "../../packages/skill-anatomy/src/index.ts";
+import type { SkillAnatomyContract } from "@oscaner-skills/skill-anatomy";
 
 /** The section-heading registry — the strict `## `/`### ` allowlist (public +
  *  conditional sections + the heading grammar: the node-name `### ` kind and the `# `
@@ -24,9 +24,9 @@ const SECTION_REGISTRY = {
   },
 } as const;
 
-/** The concrete skill-anatomy contract — one typed constant: the structure facts plus the
- *  diagnostic wording the checks quote (single source, never a check literal). */
-export const SKILL_ANATOMY = {
+/** The concrete lexis skill-anatomy contract — one typed constant: the structure facts plus
+ *  the diagnostic wording the checks quote (single source, never a check literal). */
+export const LEXIS_ANATOMY = {
   sectionRegistry: SECTION_REGISTRY,
   disciplineStage: "closed",
   disciplineSection: "disciplines",

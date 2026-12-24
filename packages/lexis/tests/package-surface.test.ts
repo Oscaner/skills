@@ -2,8 +2,9 @@
 // The lexis package-surface probe: every shipped lexis SKILL.md carries its own
 // name and a non-empty description, its body is pure English (zero CJK characters)
 // and links its two language files under locales/, relative references in the skill
-// body resolve to existing files, and packages/lexis/package.json declares the pi
-// package contract. No repository-path or engine-symbol scan lives here — the
+// body resolve to existing files, lexis-copy links its six platform guides under
+// platforms/ and they exist non-empty, and packages/lexis/package.json declares the
+// pi package contract. No repository-path or engine-symbol scan lives here — the
 // consumer surface purity sweep owns that invariant.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -123,6 +124,32 @@ test("relative references in every lexis skill body resolve to existing files", 
         `${dir}/SKILL.md references missing relative path: ${target}`,
       ).toBe(true);
     }
+  }
+});
+
+// The initial platform guides every platform-enabled lexis skill carries, relative to
+// its own directory. lexis-copy owns all six.
+const PLATFORM_FILES = [
+  "platforms/xiaohongshu.md",
+  "platforms/weibo.md",
+  "platforms/wechat-moments.md",
+  "platforms/x-twitter.md",
+  "platforms/linkedin.md",
+  "platforms/douyin.md",
+] as const;
+
+test("lexis-copy links its six platform guides and each guide exists non-empty", () => {
+  const skillDir = path.join(SKILLS_DIR, "lexis-copy");
+  const src = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+  const links = relativeLinks(src).map((target) => path.resolve(skillDir, target));
+  for (const platformFile of PLATFORM_FILES) {
+    const resolved = path.resolve(skillDir, platformFile);
+    expect(links.includes(resolved), `lexis-copy/SKILL.md must link ${platformFile}`).toBe(true);
+    expect(existsSync(resolved), `lexis-copy/${platformFile} must exist`).toBe(true);
+    expect(
+      readFileSync(resolved, "utf8").trim().length,
+      `lexis-copy/${platformFile} must be non-empty`,
+    ).toBeGreaterThan(0);
   }
 });
 

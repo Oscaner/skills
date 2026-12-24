@@ -2,12 +2,12 @@
 // The lexis skill-anatomy profile: the plugin-specific data the shared
 // `SkillAnatomyCheck` consumes beside the plugin-independent contract.
 //
-// The lexis skills are one-pass flows: the two utility skills and the two genre
+// The lexis skills are one-pass flows: the two utility skills and the three genre
 // orchestrators. Their discipline families are the rulebook's cross-node disciplines,
-// the polishing workflow's cross-node disciplines and the argument and exposition
-// layers' cross-node disciplines; the authority values are typed literals only, and
-// the profile carries empty author-bootstrap and edge-condition sets with no
-// rendered-label provider.
+// the polishing workflow's cross-node disciplines, the argument and exposition
+// layers' cross-node disciplines and the copy layer's cross-node disciplines; the
+// authority values are typed literals only, and the profile carries empty
+// author-bootstrap and edge-condition sets with no rendered-label provider.
 
 import type { SkillProfile } from "@oscaner-skills/skill-anatomy";
 
@@ -18,6 +18,7 @@ export const LEXIS_PROFILE: SkillProfile = {
     "lexis-polish": { role: "utility", family: "onepass" },
     "lexis-argument": { role: "orchestrator", family: "onepass" },
     "lexis-exposition": { role: "orchestrator", family: "onepass" },
+    "lexis-copy": { role: "orchestrator", family: "onepass" },
   },
   disciplineFamilies: {
     "The reader brings ordinary language": "reader-brings-ordinary-language",
@@ -32,20 +33,26 @@ export const LEXIS_PROFILE: SkillProfile = {
     "Keep the author's material intact": "keep-author-material-intact",
     "Explanation rules have one home": "exposition-rules-one-home",
     "Explanation review is a gate": "exposition-review-is-a-gate",
+    "Copy rules have one home": "copy-rules-one-home",
+    "Copy review is a gate": "copy-review-is-a-gate",
+    "No fabricated persuasion": "no-fabricated-persuasion",
   },
   disciplineCarriers: {
     "reader-brings-ordinary-language": ["lexis-style"],
     "rules-are-heuristics": ["lexis-style"],
     "one-home-for-the-rules": ["lexis-style"],
     "house-style-not-universal": ["lexis-style"],
-    "load-contract-first": ["lexis-polish", "lexis-argument", "lexis-exposition"],
+    "load-contract-first": ["lexis-polish", "lexis-argument", "lexis-exposition", "lexis-copy"],
     "report-missing-relation": ["lexis-polish"],
     "keep-facts-certainty": ["lexis-polish"],
     "argument-rules-one-home": ["lexis-argument"],
     "review-is-a-gate": ["lexis-argument"],
     "exposition-rules-one-home": ["lexis-exposition"],
     "exposition-review-is-a-gate": ["lexis-exposition"],
-    "keep-author-material-intact": ["lexis-argument", "lexis-exposition"],
+    "copy-rules-one-home": ["lexis-copy"],
+    "copy-review-is-a-gate": ["lexis-copy"],
+    "no-fabricated-persuasion": ["lexis-copy"],
+    "keep-author-material-intact": ["lexis-argument", "lexis-exposition", "lexis-copy"],
   },
   authorityMembers: {
     typed: ["procedure:self", "human-gate"],
@@ -60,6 +67,8 @@ export const LEXIS_PROFILE: SkillProfile = {
         "the six argument-planning nodes and six audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
       "lexis-exposition":
         "the six explanation-planning nodes and six audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+      "lexis-copy":
+        "the six copy-planning nodes and six audit nodes plus the upstream writing-fragments, writing-beats and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
     },
   },
 };

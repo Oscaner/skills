@@ -88,7 +88,7 @@ export const LEXIS_PROFILE: SkillProfile = {
       "lexis-copy":
         "the six copy-planning nodes and six audit nodes plus the upstream writing-fragments, writing-beats and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
       "lexis-narrative":
-        "the six narrative-planning nodes and six audit nodes plus the upstream writing-fragments and writing-shape calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+        "the six narrative-planning nodes and six audit nodes plus the upstream writing-fragments, writing-shape and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
     },
   },
 };

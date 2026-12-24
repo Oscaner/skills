@@ -25,33 +25,24 @@ First-party plugins are built here and published by us; upstream plugins are ins
 
 Requires Node ≥ 24 — the engine runs its TypeScript entry through native type stripping — and the harness CLI on `PATH`.
 
-### What gets installed
+### 1. Install kairos
 
-`cdd init` installs the plugin set **in order**, through the harness's own command channel (`claude plugin *` / `pi *`):
-
-| Plugin | Source |
-|--------|--------|
-| **kairos** | First-party — [`packages/kairos/`](packages/kairos/), published as [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos). The `cdd-*` skills plus the CDD engine |
-| **mattpocock-skills** | Upstream — [mattpocock/skills](https://github.com/mattpocock/skills). Precision tools: `grilling`, `tdd` |
-
-Package installation details, versioning and manual per-harness commands live in the [kairos README](packages/kairos/README.md#installation), the [cdd-engine README](packages/cdd-engine/README.md) and the [lexis README](packages/lexis/README.md).
-
-### Standalone first-party plugins
-
-`lexis` is a standalone first-party plugin and is **not** installed by `cdd init`. Install it separately:
-
-| Plugin | Install |
-|--------|---------|
-| **lexis** | Claude Code: `claude plugin marketplace add oscaner/skills`, then `claude plugin install lexis@oscaner-skills` · Pi: `pi install npm:@oscaner-skills/lexis` |
-
-### First run
+The CDD plugin set includes `kairos` and its upstream `mattpocock-skills` dependency:
 
 ```bash
 npx -y @oscaner-skills/cdd-engine@latest init --harness=claude
 npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ```
 
-Re-run with `--update` to refresh an existing install, or install `cdd` globally (`npm i -g @oscaner-skills/cdd-engine`) to drop the prefix. Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the engine's `next:` line.
+Re-run with `--update` to refresh an existing install, or install `cdd` globally (`npm i -g @oscaner-skills/cdd-engine`) to drop the prefix. Manual per-harness commands, installed packages and versioning live in the [kairos README](packages/kairos/README.md#installation).
+
+### 2. Install lexis separately (optional)
+
+`lexis` is a standalone first-party plugin and is **not** installed by `cdd init`. Its install commands live in the [lexis README](packages/lexis/README.md#installation).
+
+### 3. Start a change
+
+Invoke `/kairos:cdd-design` and follow the engine's `next:` line. Harness-specific invocation forms are in the [kairos quick start](packages/kairos/README.md#quick-start).
 
 ## How it is built
 
@@ -104,4 +95,4 @@ Engine work calls the local source rather than the published release: `node pack
 
 ## License
 
-First-party code (`kairos`, marketplace tooling): [MIT](LICENSE).
+First-party packages and repository tooling (`kairos`, `lexis`, `cdd-engine`, `skill-anatomy`): [MIT](LICENSE). Upstream plugins such as `mattpocock-skills` remain under their own licenses.

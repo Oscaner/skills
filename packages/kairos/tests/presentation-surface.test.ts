@@ -251,15 +251,15 @@ for (const [en, zh] of MIRROR_PAIRS) {
   });
 }
 
-test("P4.1 behavior: root README plugin table carries no hand-written version (single source: manifest + npm)", () => {
-  const md = read("README.md");
-  const table = sectionOf(md, "### What gets installed");
-  const row = table.match(/^\|\s*\*\*kairos\*\*\s*\|/m);
-  expect(row, "kairos plugin table row missing in README.md").toBeTruthy();
-  // Zero hand-written versions (P4.2 "release with no hand-pinned versions"): the README plugin
-  // table must not carry a \d+.\d+.\d+ pin — version single source = package.json -> marketplace
+test("P4.1 behavior: kairos README installation table carries no hand-written version (single source: manifest + npm)", () => {
+  const md = read("packages/kairos/README.md");
+  const table = sectionOf(md, "## Installation");
+  const row = table.match(/^\|\s*kairos\s*\|/m);
+  expect(row, "kairos installation table row missing in packages/kairos/README.md").toBeTruthy();
+  // Zero hand-written versions (P4.2 "release with no hand-pinned versions"): the install table
+  // must not carry a \d+.\d+.\d+ pin — version single source = package.json -> marketplace
   // manifest -> npm (version-sync keeps the machine surface consistent)
-  expect(table, "README plugin table must not hand-pin a version").not.toMatch(
+  expect(table, "kairos installation table must not hand-pin a version").not.toMatch(
     /\|\s*\d+\.\d+\.\d+\s*\|/,
   );
 });

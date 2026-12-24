@@ -29,33 +29,24 @@
 
 需要 Node ≥ 24——引擎通过原生类型擦除直接运行 TypeScript 入口——并需要 harness CLI 在 `PATH` 上。
 
-### 会装什么
+### 1. 安装 kairos
 
-`cdd init` 按序通过 harness 自己的命令渠道（`claude plugin *` / `pi *`）安装插件集：
-
-| 插件 | 来源 |
-|------|------|
-| **kairos** | 第一方——[`packages/kairos/`](packages/kairos/)，以 [`@oscaner-skills/kairos`](https://www.npmjs.com/package/@oscaner-skills/kairos) 发布。`cdd-*` 技能及 CDD 引擎 |
-| **mattpocock-skills** | 上游——[mattpocock/skills](https://github.com/mattpocock/skills)。精准工具：`grilling`、`tdd` |
-
-各包的安装细节、版本管理与逐 harness 手工命令见 [kairos README](packages/kairos/README.zh-CN.md#安装)、[cdd-engine README](packages/cdd-engine/README.zh-CN.md) 与 [lexis README](packages/lexis/README.zh-CN.md)。
-
-### 独立安装的第一方插件
-
-`lexis` 是独立安装的第一方插件，**不由 `cdd init` 安装**。请单独安装：
-
-| 插件 | 安装 |
-|------|------|
-| **lexis** | Claude Code：先 `claude plugin marketplace add oscaner/skills`，再 `claude plugin install lexis@oscaner-skills` · Pi：`pi install npm:@oscaner-skills/lexis` |
-
-### 首次运行
+CDD 插件集包含 `kairos` 及其上游依赖 `mattpocock-skills`：
 
 ```bash
 npx -y @oscaner-skills/cdd-engine@latest init --harness=claude
 npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 ```
 
-对已有安装加 `--update` 刷新，或全局安装 `cdd`（`npm i -g @oscaner-skills/cdd-engine`）以省去前缀。然后调用第一个编排器——`/kairos:cdd-design`——并跟着引擎的 `next:` 行走下去。
+对已有安装加 `--update` 刷新，或全局安装 `cdd`（`npm i -g @oscaner-skills/cdd-engine`）以省去前缀。逐 harness 手工命令、安装内容与版本管理见 [kairos README](packages/kairos/README.zh-CN.md#安装)。
+
+### 2. 单独安装 lexis（可选）
+
+`lexis` 是独立的第一方插件，**不由 `cdd init` 安装**。安装命令见 [lexis README](packages/lexis/README.zh-CN.md#安装)。
+
+### 3. 开始一次变更
+
+调用 `/kairos:cdd-design` 并跟随引擎的 `next:` 行。不同 harness 的调用形式见 [kairos 快速开始](packages/kairos/README.zh-CN.md#快速开始)。
 
 ## 架构与实现
 
@@ -108,4 +99,4 @@ pnpm run validate   # 完整门禁
 
 ## 许可
 
-第一方代码（`kairos`、marketplace 工具链）：[MIT](LICENSE)。
+第一方包与仓库工具链（`kairos`、`lexis`、`cdd-engine`、`skill-anatomy`）：[MIT](LICENSE)。上游插件（如 `mattpocock-skills`）仍遵循各自的许可。

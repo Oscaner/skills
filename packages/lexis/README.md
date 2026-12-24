@@ -14,7 +14,7 @@ Lexis is an installable plugin for AI coding harnesses (Claude Code and Pi) that
 | `lexis-polish` | The prose polishing workflow: diagnose a passage, name the seam, and revise against the rulebook |
 | `lexis-argument` | The argumentative essay layer: plan or audit thesis, skeleton, evidence, rebuttal, fallacies and closure, with a named review gate before polishing |
 | `lexis-exposition` | The explanatory writing layer: plan or audit focus, grounding, structure, evidence, terminology and closure for explanatory pieces, with a named review gate before polishing |
-| `lexis-copy` | The short-form copy layer: plan, draft or audit platform copy — hook, message, format, proof and call to action — with platform guides, language conventions and a named review gate before polishing |
+| `lexis-copy` | The short-form copy layer: plan, draft or audit platform copy — brief, hook, message, format, proof and call to action — with platform guides, language conventions and a named review gate before polishing |
 
 Migration note: the former essay-family skill name is retired and no longer available; use `lexis-argument` instead.
 

@@ -105,7 +105,7 @@ export const SKILL_ANATOMY = {
     nodeDefinitionRule:
       "every digraph operator node has a definition heading and every definition heading names a digraph operator node (bidirectional completeness) — orphans and dangling nodes fail",
     growthRule:
-      "crossing the growth boundary requires a rationale registered in this contract's growth registry — NEVER inside the consumer-shipped SKILL.md (consumer-surface purity)",
+      "crossing the growth boundary requires a rationale registered in the profile's growthBoundary.crossings registry — NEVER inside the consumer-shipped SKILL.md (consumer-surface purity)",
     purityRule:
       "SKILL.md is an instruction document — growth/refactor narrative headings are forbidden in ANY form; the rationale surface lives here, the consumer skill carries zero trace",
     closedSetRule:

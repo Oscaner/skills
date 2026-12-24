@@ -111,12 +111,12 @@ Then invoke the first orchestrator — `/kairos:cdd-design` — and follow the e
 │   │   └── tests/     # anatomy, package-surface and install-smoke probes
 │   ├── cdd-engine/    # @oscaner-skills/cdd-engine — the cdd CLI
 │   │   └── src/       # four slices: docs · env · run · surface
-│   └── skill-anatomy/ # @oscaner-skills/skill-anatomy — shared skill-anatomy contract
-│       └── src/       # SKILL_ANATOMY · SkillProfile · SkillAnatomyCheck
+│   └── skill-anatomy/ # @oscaner-skills/skill-anatomy — shared skill-anatomy test toolkit
+│       └── src/       # SkillAnatomyContract · SkillProfile · SkillAnatomyCheck
 └── templates/         # the issue-body template behind this repo's issue forms
 ```
 
-`packages/skill-anatomy/` is the shared skill-anatomy contract and check, published as `@oscaner-skills/skill-anatomy`.
+`packages/skill-anatomy/` is the shared skill-anatomy test toolkit (parsing and judgment mechanisms plus contract/profile types), published as `@oscaner-skills/skill-anatomy`. The repo-level `SKILL_ANATOMY` contract lives in `scripts/lib/skill-anatomy-contract.ts`.
 
 The marketplace is **package-as-source**. Metadata lives in each first-party `package.json#oscaner`; one emit step derives every product, so a manifest can never disagree with the package it describes:
 

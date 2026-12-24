@@ -115,12 +115,12 @@ npx -y @oscaner-skills/cdd-engine@latest init --harness=pi
 │   │   └── tests/     # 结构解剖、包表面与安装烟雾探针
 │   ├── cdd-engine/    # @oscaner-skills/cdd-engine——cdd CLI
 │   │   └── src/       # 四个切片：docs · env · run · surface
-│   └── skill-anatomy/ # @oscaner-skills/skill-anatomy——共享技能解剖契约
-│       └── src/       # SKILL_ANATOMY · SkillProfile · SkillAnatomyCheck
+│   └── skill-anatomy/ # @oscaner-skills/skill-anatomy——共享技能解剖测试工具包
+│       └── src/       # SkillAnatomyContract · SkillProfile · SkillAnatomyCheck
 └── templates/         # 本仓 issue 表单背后的 issue-body 模板
 ```
 
-`packages/skill-anatomy/` 是共享的技能解剖契约与检查，发布为 `@oscaner-skills/skill-anatomy`。
+`packages/skill-anatomy/` 是共享的技能解剖测试工具包（解析与判据机制及契约/档案类型），发布为 `@oscaner-skills/skill-anatomy`；仓库级 `SKILL_ANATOMY` 契约位于 `scripts/lib/skill-anatomy-contract.ts`。
 
 市场采用**包即源**模式。元数据位于各第一方 `package.json#oscaner`；一个 emit 步骤派生全部产物，因此清单不可能与它所描述的包不一致：
 

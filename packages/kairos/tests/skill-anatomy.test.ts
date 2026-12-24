@@ -13,12 +13,12 @@ import {
   analyzeSkill,
   type DigraphNode,
   type DisciplineRow,
-  SKILL_ANATOMY,
   SkillAnatomyCheck,
   type SkillAnatomyContract,
   type SkillRosterRow,
 } from "@oscaner-skills/skill-anatomy";
 import { expect, test } from "vitest";
+import { SKILL_ANATOMY } from "../../../scripts/lib/skill-anatomy-contract.ts";
 import { WORDS } from "../../cdd-engine/src/surface/words/words.ts";
 import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 import { EXPECTED } from "./helpers.ts";
@@ -38,29 +38,18 @@ test("the kairos skills are the closed roster set — directory scan equals the 
 });
 
 test("the shipped SKILL.md products pass the skill-anatomy contract (the live green face)", () => {
-  const findings = new SkillAnatomyCheck(KAIROS_PROFILE, SKILLS_ROOT).check();
+  const findings = new SkillAnatomyCheck(KAIROS_PROFILE, SKILLS_ROOT, SKILL_ANATOMY).check();
   const lines = findings.map((f) => `  ${f.skill}: ${f.label}`);
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
 
-test("the growth boundary stands where it always did — two limits and the registered lexis-argument and lexis-exposition crossings", () => {
-  // The limits and the registered crossing registry are the frame every live digraph sits
-  // inside. This pin outlived the obligation registry that used to be asserted beside it: a
-  // discipline is instruction prose, and it now lives in the review procedure's own id block,
-  // which moved no structure fact — not a node, not an edge, not a crossing beyond the
-  // registered lexis-argument and lexis-exposition ones.
-  expect(SKILL_ANATOMY.growthBoundary.nodeLimit).toBe(15);
-  expect(SKILL_ANATOMY.growthBoundary.edgeLimit).toBe(17);
-  expect(Object.keys(SKILL_ANATOMY.growthBoundary.registry.crossings)).toEqual([
-    "lexis-argument",
-    "lexis-exposition",
-  ]);
-  for (const crossing of ["lexis-argument", "lexis-exposition"] as const) {
-    expect(
-      SKILL_ANATOMY.growthBoundary.registry.crossings[crossing]?.trim().length,
-      `${crossing} needs a non-empty rationale`,
-    ).toBeGreaterThan(0);
-  }
+test("the growth boundary stands where it always did — two limits and no registered crossings", () => {
+  // The limits are the frame every live digraph sits inside; the kairos profile registers no
+  // crossing, so every kairos skill stays inside both limits without an exemption.
+  const boundary = KAIROS_PROFILE.growthBoundary;
+  expect(boundary?.nodeLimit).toBe(15);
+  expect(boundary?.edgeLimit).toBe(17);
+  expect(boundary?.crossings).toEqual({});
 });
 
 test("the frontmatter gate is non-vacuous — a bare-colon description is a real YAML break (D42)", () => {
@@ -343,7 +332,11 @@ test("the discipline read starts after the front-matter block — a `## Discipli
     SkillAnatomyCheck.disciplinePresenceProblem(FRONTMATTER_SECTION_COMMENTS, SKILL_ANATOMY),
   ).toEqual([]);
   expect(
-    SkillAnatomyCheck.disciplineFamilyProblem(FRONTMATTER_SECTION_COMMENTS, KAIROS_PROFILE),
+    SkillAnatomyCheck.disciplineFamilyProblem(
+      FRONTMATTER_SECTION_COMMENTS,
+      KAIROS_PROFILE,
+      SKILL_ANATOMY,
+    ),
   ).toEqual([]);
   // The section gate must see the same absence the four arms see: at `closed` the missing
   // `## Disciplines` is the presence judgment's label — a heading read over the raw source finds
@@ -464,11 +457,15 @@ const FRONTMATTER_SECTION_COMMENTS = [
 
 test("arm (a): a discipline title outside the family table is red — the registered neighbour is green", () => {
   const unregistered = probeSkill({ disciplines: disciplineLines("Unregistered discipline") });
-  expect(SkillAnatomyCheck.disciplineFamilyProblem(unregistered, KAIROS_PROFILE)).toEqual([
+  expect(
+    SkillAnatomyCheck.disciplineFamilyProblem(unregistered, KAIROS_PROFILE, SKILL_ANATOMY),
+  ).toEqual([
     'arm (a): discipline title "Unregistered discipline" carries no row in the discipline family table',
   ]);
   const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
-  expect(SkillAnatomyCheck.disciplineFamilyProblem(registered, KAIROS_PROFILE)).toEqual([]);
+  expect(
+    SkillAnatomyCheck.disciplineFamilyProblem(registered, KAIROS_PROFILE, SKILL_ANATOMY),
+  ).toEqual([]);
 });
 
 test("arm (a): a title naming an inherited object member carries no row — the family table is asked for its OWN keys", () => {
@@ -479,7 +476,7 @@ test("arm (a): a title naming an inherited object member carries no row — the 
   for (const title of ["constructor", "toString", "valueOf", "__proto__"]) {
     const inherited = probeSkill({ disciplines: disciplineLines(title) });
     expect(
-      SkillAnatomyCheck.disciplineFamilyProblem(inherited, KAIROS_PROFILE),
+      SkillAnatomyCheck.disciplineFamilyProblem(inherited, KAIROS_PROFILE, SKILL_ANATOMY),
       `\`${title}\` is no row of the discipline family table`,
     ).toEqual([
       `arm (a): discipline title "${title}" carries no row in the discipline family table`,
@@ -689,19 +686,23 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
   const summary = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:summary:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(summary, KAIROS_PROFILE)).toEqual([
+  expect(SkillAnatomyCheck.authorityMemberProblem(summary, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual([
     "arm (d): discipline Invocation discipline: `words:summary:` names no word the engine prints to the reader",
   ]);
   const nonsense = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:nonsense" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(nonsense, KAIROS_PROFILE)).toEqual([
-    "arm (d): discipline Invocation discipline: `words:nonsense` names no word the engine prints to the reader",
-  ]);
+  expect(SkillAnatomyCheck.authorityMemberProblem(nonsense, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
+    [
+      "arm (d): discipline Invocation discipline: `words:nonsense` names no word the engine prints to the reader",
+    ],
+  );
   const status = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:status:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(status, KAIROS_PROFILE)).toEqual([]);
+  expect(SkillAnatomyCheck.authorityMemberProblem(status, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
+    [],
+  );
   // The members the render slice prints at the head of a row are in the class; the labels a
   // render file writes in an ERROR MESSAGE are not — `templates: ` opens a thrown configuration
   // error, never a printed row, so a discipline citing it names a word the reader never
@@ -709,7 +710,9 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
   const capsuleRow = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:doc:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(capsuleRow, KAIROS_PROFILE)).toEqual([]);
+  expect(
+    SkillAnatomyCheck.authorityMemberProblem(capsuleRow, KAIROS_PROFILE, SKILL_ANATOMY),
+  ).toEqual([]);
   // The same class one render face over: `preview.ts` publishes its row heads as labelled
   // pairs and prints `lock:` on its held block, and `init.ts` prints `init:` — every one of
   // them a label the reader resolves, so every one a legal member. A derivation anchored to
@@ -720,39 +723,47 @@ test("arm (d) membership: a `words:` value naming no printed label is red — `w
       disciplines: disciplineLines("Invocation discipline", { Authority: label }),
     });
     expect(
-      SkillAnatomyCheck.authorityMemberProblem(printed, KAIROS_PROFILE),
+      SkillAnatomyCheck.authorityMemberProblem(printed, KAIROS_PROFILE, SKILL_ANATOMY),
       `\`${label}\` is a label a render face prints to the reader`,
     ).toEqual([]);
   }
   const reasonCell = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:log:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(reasonCell, KAIROS_PROFILE)).toEqual([]);
+  expect(
+    SkillAnatomyCheck.authorityMemberProblem(reasonCell, KAIROS_PROFILE, SKILL_ANATOMY),
+  ).toEqual([]);
   const errorPrefix = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "words:templates:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(errorPrefix, KAIROS_PROFILE)).toEqual([
+  expect(
+    SkillAnatomyCheck.authorityMemberProblem(errorPrefix, KAIROS_PROFILE, SKILL_ANATOMY),
+  ).toEqual([
     "arm (d): discipline Invocation discipline: `words:templates:` names no word the engine prints to the reader",
   ]);
   // An empty Authority is the presence judgment's cell — arm (d) produces no label for it.
   const empty = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "   " }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(empty, KAIROS_PROFILE)).toEqual([]);
+  expect(SkillAnatomyCheck.authorityMemberProblem(empty, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
+    [],
+  );
 });
 
 test("arm (d) shape: a value with no `words:` prefix outside the typed literals is red — each typed literal is green", () => {
   const shape = probeSkill({
     disciplines: disciplineLines("Invocation discipline", { Authority: "status:" }),
   });
-  expect(SkillAnatomyCheck.authorityMemberProblem(shape, KAIROS_PROFILE)).toEqual([
+  expect(SkillAnatomyCheck.authorityMemberProblem(shape, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual([
     "arm (d): discipline Invocation discipline: `status:` is neither a `words:` member nor a typed literal",
   ]);
   for (const literal of KAIROS_PROFILE.authorityMembers.typed) {
     const typed = probeSkill({
       disciplines: disciplineLines("Invocation discipline", { Authority: literal }),
     });
-    expect(SkillAnatomyCheck.authorityMemberProblem(typed, KAIROS_PROFILE)).toEqual([]);
+    expect(SkillAnatomyCheck.authorityMemberProblem(typed, KAIROS_PROFILE, SKILL_ANATOMY)).toEqual(
+      [],
+    );
   }
 });
 
@@ -833,7 +844,7 @@ test("the subgraph parser assigns ownership by declaration position and keeps cr
       "  L -->|no next| Z((BLOCKED))",
     ],
   });
-  const an = analyzeSkill("probe-subgraph", source);
+  const an = analyzeSkill("probe-subgraph", source, SKILL_ANATOMY);
   const nodeOfLabel = (label: string): DigraphNode => {
     const found = an.nodes.find((n) => n.label === label);
     expect(found, `no parsed node ${label}`).toBeDefined();
@@ -882,6 +893,7 @@ test("an inner subgraph node without a definition is red — the defined neighbo
         { name: "NEXT-LOOP", lines: quad },
       ],
     }),
+    SKILL_ANATOMY,
   );
   expect(SkillAnatomyCheck.nodeCompletenessProblem(red)).toEqual([
     'dangling node without a `### `node`` definition: "review-round" (id=R)',
@@ -896,6 +908,7 @@ test("an inner subgraph node without a definition is red — the defined neighbo
         { name: "review-round", lines: quad },
       ],
     }),
+    SKILL_ANATOMY,
   );
   expect(SkillAnatomyCheck.nodeCompletenessProblem(green)).toEqual([]);
 });
@@ -913,7 +926,7 @@ test("a hub third out-edge is red — the two pinned out-edges are green", () =>
     "  L -->|until next is terminal| L",
     "  L -->|no next| Z((BLOCKED))",
   ];
-  const green = analyzeSkill("probe-green-hub", probeSkill({ mermaid: base }));
+  const green = analyzeSkill("probe-green-hub", probeSkill({ mermaid: base }), SKILL_ANATOMY);
   expect(
     SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
   ).toEqual([]);
@@ -922,6 +935,7 @@ test("a hub third out-edge is red — the two pinned out-edges are green", () =>
     probeSkill({
       mermaid: [...base.slice(0, -1), "  L -->|review| A", base[base.length - 1]!],
     }),
+    SKILL_ANATOMY,
   );
   expect(
     SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
@@ -944,6 +958,7 @@ test("the allowlist governs inner labeled edges only — an inner bogus label is
         "  L -->|no next| Z((BLOCKED))",
       ],
     }),
+    SKILL_ANATOMY,
   );
   expect(
     SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
@@ -961,6 +976,7 @@ test("the allowlist governs inner labeled edges only — an inner bogus label is
         "  L -->|no next| Z((BLOCKED))",
       ],
     }),
+    SKILL_ANATOMY,
   );
   expect(
     SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
@@ -981,6 +997,7 @@ test("the allowlist is scoped by endpoints — an inner-to-inner edge declared a
   const red = analyzeSkill(
     "probe-inner-outside-red",
     probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "bogus")) }),
+    SKILL_ANATOMY,
   );
   expect(
     SkillAnatomyCheck.edgeConditionProblem(red, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
@@ -988,6 +1005,7 @@ test("the allowlist is scoped by endpoints — an inner-to-inner edge declared a
   const green = analyzeSkill(
     "probe-inner-outside-green",
     probeSkill({ mermaid: base.map((line) => line.replace("%LABEL%", "review")) }),
+    SKILL_ANATOMY,
   );
   expect(
     SkillAnatomyCheck.edgeConditionProblem(green, KAIROS_PROFILE, SKILL_ANATOMY, LOOP_ROW),
@@ -1001,7 +1019,11 @@ test("every skill carrying the Approval gate family has a waiting-approval node 
   );
   expect(carriers.length, "no skill carries the Approval gate family").toBeGreaterThan(0);
   for (const name of carriers) {
-    const an = analyzeSkill(name, readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8"));
+    const an = analyzeSkill(
+      name,
+      readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8"),
+      SKILL_ANATOMY,
+    );
     expect(
       an.nodes.some((n) => n.label === "waiting-approval"),
       `${name} carries the Approval gate family but no waiting-approval node`,

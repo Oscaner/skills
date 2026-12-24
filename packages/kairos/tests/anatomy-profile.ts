@@ -248,4 +248,5 @@ export const KAIROS_PROFILE: SkillProfile = {
   labelProvider: {
     renderedLabels: () => [...printedWordLabels(WORDS, CLI_COMMANDS)],
   },
+  growthBoundary: { nodeLimit: 15, edgeLimit: 17, crossings: {} },
 };

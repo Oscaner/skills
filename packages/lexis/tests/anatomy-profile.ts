@@ -52,4 +52,14 @@ export const LEXIS_PROFILE: SkillProfile = {
   },
   authorBootstrap: { entries: [] },
   edgeConditionWords: [],
+  growthBoundary: {
+    nodeLimit: 15,
+    edgeLimit: 17,
+    crossings: {
+      "lexis-argument":
+        "the six argument-planning nodes and six audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+      "lexis-exposition":
+        "the six explanation-planning nodes and six audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+    },
+  },
 };

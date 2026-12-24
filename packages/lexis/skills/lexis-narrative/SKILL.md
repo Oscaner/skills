@@ -282,7 +282,7 @@ flowchart TD
 
 ### Keep the author's material intact
 
-- **Applies to**: `focus` · `sequence` · `scene` · `tension` · `voice` · `reflection` · `run-writing-fragments-session` · `run-writing-shape-session` · `audit-focus` · `audit-sequence` · `audit-scene` · `audit-tension` · `audit-voice` · `audit-reflection` · `deliver-report`
+- **Applies to**: `focus` · `sequence` · `scene` · `tension` · `voice` · `reflection` · `run-writing-fragments-session` · `run-writing-shape-session` · `narrative-review` · `review?` · `audit-focus` · `audit-sequence` · `audit-scene` · `audit-tension` · `audit-voice` · `audit-reflection` · `deliver-report`
 - **Rule**: Preserve the author's facts, stance, degree of certainty, quotations and existing citations, edit only files the author named, and never overwrite the author's original manuscript; ask for missing material instead of inventing it.
 - **Reason**: The argument layer judges and plans the author's own argument, not a replacement; invented facts or a silent rewrite change what is being claimed.
 - **Authority**: procedure:self

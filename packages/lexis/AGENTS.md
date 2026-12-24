@@ -4,7 +4,7 @@ Package-specific guidance for the lexis plugin. Repository-wide rules stay in th
 
 ## Package boundaries
 
-- `skills/` carries the shipped `lexis-*` writing family: the shared prose layers (`lexis-style` · `lexis-polish`) and the genre layers (`lexis-argument` · `lexis-exposition` and later registered seats). A skill's `SKILL.md` and its `locales/` files are the consumer surface.
+- `skills/` carries the shipped `lexis-*` writing family: the shared prose layers (`lexis-style` · `lexis-polish`) and the genre layers (`lexis-argument` · `lexis-exposition` · `lexis-copy` and later registered seats). A skill's `SKILL.md`, its `locales/` files and any skill-owned `platforms/` guides are the consumer surface.
 - `tests/` carries the lexis suite: anatomy profile, skill anatomy, package surface and pi install smoke.
 - `README.md` / `README.zh-CN.md` are the package's writing, skill and installation reference (mirror pair kept in sync).
 - `lexis` is a standalone first-party plugin, not installed by `cdd init`, and does not depend on the `cdd` engine. Genre skill seats follow the genre map in the repository charter.

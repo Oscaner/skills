@@ -3,8 +3,8 @@
 // name and a non-empty description, its body is pure English (zero CJK characters)
 // and links its two language files under locales/, relative references in the skill
 // body resolve to existing files, lexis-copy links its six platform guides under
-// platforms/ and they exist non-empty, and packages/lexis/package.json declares the
-// pi package contract. No repository-path or engine-symbol scan lives here — the
+// platforms/ and they exist non-empty, both READMEs carry a skill-table row for every
+// skill directory, and packages/lexis/package.json declares the pi package contract. No repository-path or engine-symbol scan lives here — the
 // consumer surface purity sweep owns that invariant.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -150,6 +150,22 @@ test("lexis-copy links its six platform guides and each guide exists non-empty",
       readFileSync(resolved, "utf8").trim().length,
       `lexis-copy/${platformFile} must be non-empty`,
     ).toBeGreaterThan(0);
+  }
+});
+
+const readmeSkillRows = (readme: string): string[] =>
+  readFileSync(path.join(PKG_DIR, readme), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("| `lexis-"))
+    .map((line) => line.split("|")[1]!.trim().replace(/^`|`$/g, ""));
+
+test("both lexis READMEs list a skill-table row for every skill directory", () => {
+  const dirs = skillDirs();
+  for (const readme of ["README.md", "README.zh-CN.md"]) {
+    const rows = readmeSkillRows(readme);
+    for (const dir of dirs) {
+      expect(rows.includes(dir), `${readme} skill table must include a row for ${dir}`).toBe(true);
+    }
   }
 });
 

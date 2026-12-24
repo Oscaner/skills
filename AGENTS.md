@@ -9,7 +9,7 @@ Guidance for coding agents in this repository. `CLAUDE.md` is a symlink to this 
 The home of **CDD (continuously-discovered development)** and the vehicle that distributes it: the practice encoded as skills and driven by the `cdd` engine, released as installable plugins for Claude Code and pi. The marketplace is **Package-as-source** — each `package.json#oscaner` is the single source of truth for its plugin, and every consumer manifest is derived from it.
 
 - `packages/kairos/` — **first-party plugin**, in-tree: the `cdd-*` skill family, including `cdd-docs-review` and `cdd-docs-fix`. See [`packages/kairos/AGENTS.md`](packages/kairos/AGENTS.md).
-- `packages/lexis/` — **first-party plugin**, in-tree: the `lexis-*` writing skill family (`lexis-style` · `lexis-polish` · `lexis-argument` · `lexis-exposition`). See [`packages/lexis/AGENTS.md`](packages/lexis/AGENTS.md).
+- `packages/lexis/` — **first-party plugin**, in-tree: the `lexis-*` writing skill family (`lexis-style` · `lexis-polish` · `lexis-argument` · `lexis-exposition` · `lexis-copy`). See [`packages/lexis/AGENTS.md`](packages/lexis/AGENTS.md).
 - `packages/cdd-engine/` — the `cdd` CLI: round / inspect / base / schema / init. See [`packages/cdd-engine/AGENTS.md`](packages/cdd-engine/AGENTS.md).
 - `packages/skill-anatomy/` — public workspace package, non-plugin: the shared skill-anatomy test toolkit (mechanisms plus injectable contract/profile types) consumed by the plugin test suites. See [`packages/skill-anatomy/AGENTS.md`](packages/skill-anatomy/AGENTS.md).
 - mattpocock-skills is an **upstream third-party** plugin — never vendored here; it installs via its own official commands. kairos orchestrators reference its skills as `/`-prefixed `plugin:skill` names.
@@ -26,7 +26,7 @@ Package-specific disciplines live in each package's `AGENTS.md`; this root file 
 | Path | Owns |
 |---|---|
 | `packages/kairos/` | the kairos plugin: `skills/` (`SKILL.md` + optional `docs/`) and `tests/`; details in [`packages/kairos/AGENTS.md`](packages/kairos/AGENTS.md) |
-| `packages/lexis/` | the lexis plugin: `skills/` (`SKILL.md` + `locales/`) and `tests/`; details in [`packages/lexis/AGENTS.md`](packages/lexis/AGENTS.md) |
+| `packages/lexis/` | the lexis plugin: `skills/` (`SKILL.md` + `locales/` + `platforms/`) and `tests/`; details in [`packages/lexis/AGENTS.md`](packages/lexis/AGENTS.md) |
 | `packages/cdd-engine/` | the `cdd` CLI (`round / inspect / base / schema / init`): `src/{docs,env,run,surface}` slices and `bin.ts` composition root; details in [`packages/cdd-engine/AGENTS.md`](packages/cdd-engine/AGENTS.md) |
 | `packages/skill-anatomy/` | the shared test-utility toolkit: one capability module per file behind a pure `index.ts` gate; details in [`packages/skill-anatomy/AGENTS.md`](packages/skill-anatomy/AGENTS.md) |
 | `templates/report/` | the repo-side issue-body template, `issue-body.json` — the **only** source of the repo's issue forms |

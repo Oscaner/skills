@@ -27,7 +27,7 @@ The home of **CDD (continuously-discovered development)** and the vehicle that d
 | `packages/kairos/tests/` | the kairos suite (skill anatomy, word faces, behaviour trees, pi-package contract) |
 | `packages/lexis/skills/` | the skills (`lexis-style` · `lexis-polish` · `lexis-argument` · `lexis-exposition`) — `SKILL.md` + optional `docs/` |
 | `packages/lexis/tests/` | the lexis suite (anatomy profile, skill anatomy, package surface, pi install smoke) |
-| `packages/skill-anatomy/src/` | the shared skill-anatomy test toolkit — one module per capability (`contract` · `source` · `document` · `disciplines` · `digraph` · `growth` · `check`) behind a pure re-export `index.ts`, exporting the injectable contract and judgment types (`SkillAnatomyContract` · `SkillProfile` · `SkillAnatomyCheck`), with colocated tests |
+| `packages/skill-anatomy/src/` | the shared test utility toolkit for skill anatomy — one module per capability (`contract` · `source` · `document` · `disciplines` · `digraph` · `growth` · `check`) behind a pure re-export `index.ts`, exporting the injectable contract and judgment types (`SkillAnatomyContract` · `SkillProfile` · `SkillAnatomyCheck`), with colocated tests |
 | `packages/cdd-engine/src/` | engine source: four slices `docs/` `env/` `run/` `surface/` + `bin.ts` (composition root) |
 | `packages/cdd-engine/src/<slice>/__tests__/` | engine tests, colocated per slice |
 | `templates/report/` | the repo-side issue-body template, `issue-body.json` — the **only** source of the repo's issue forms |

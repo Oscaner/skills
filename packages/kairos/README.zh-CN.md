@@ -1,18 +1,51 @@
 # @oscaner-skills/kairos
 
-> 🔗 **Mirror 同步声明**：本文件（`README.zh-CN.md`）是英文源 [README.md](README.md) 的同步中文 **mirror**——顶层章节集合逐条一致（7 段，节点按位置一一对应）；语义以英文源为准。**同步时间戳**：2026-11-03。
+> 🔗 **Mirror 同步声明**：本文件（`README.zh-CN.md`）是英文源 [README.md](README.md) 的同步中文 **mirror**——顶层章节集合逐条一致（8 段，节点按位置一一对应）；语义以英文源为准。**同步时间戳**：2026-12-24。
 
 [English](README.md) | [中文](README.zh-CN.md)
 
 `cdd-*` 家族承载整条链路——把一次变更走完 design → spec → plan → dev → close 的编排器、评审这些阶段所写文档的评审程序、清扫一次派发轮次所陈发现的修复程序——外加为它们所派发的每一轮做出判定的引擎。以可安装插件形式发布，供 AI 编程 harness 使用（已在 **Claude Code** 与 **Pi** 上验证）。
 
-## kairos 理念导览
+## cdd 理念导览
 
-kairos 是 cdd-first 方法论的分发载体：它把**持续发现式开发**打包成可安装技能，并在整个流程背后放上确定性的 `cdd` 引擎。方法论本身——推理方式、收敛规则与图表——在仓库 [README](../README.md) 里。
+**cdd（continuously-discovered development，持续发现式开发）** 将规划视为持续发现的过程，而非一次性前置文档。需求通过小步、可验证的增量来发现：每个任务都对照计划规划、由宿主 harness 执行，并对照共享的收敛规则评审——因此下一个增量总是基于前一个增量实际学到的东西来规划。
 
-- **cdd 是核心纪律。** 工作沿三模式链运行——implement → review → fix——每个阶段都由同一条收敛规则收口，而不是由截止日期收口。
+### 为什么这样设计
+
+- **发现而非预测。** 评审发现成为下一轮的输入；不凭信任接纳任何需求。
+- **小步、可验证的增量。** 每个任务都有计划、简报与显式状态。
+- **单一来源，派生产物。** 事实只存一处，对外发布的东西都由它派生，纸面与实践不会漂移。
+- **确定性执行。** 同样的计划、同样的简报、同样的命令、同样的结果。
+
+### 三种模式链
+
+核心循环是一条链：`implement` 执行简报，`review` 对照固定标准评审结果，`fix` 应用发现。被阻断的评审经 `fix` 回到重新评审；收敛的评审推进到下一组。最终的分支评审关闭本次变更。
+
+### 收敛纪律
+
+每条发现都带有严重级别——**blocker** 或 **warn**——以及一个 lens。**Review Convergence** 是唯一的收口规则：blocker 进入 `fix` 并重新评审；仅 warn 时以 `REVIEW_FIX` 收敛；零发现直接关闭。同一条规则关闭 wave、branch、phase-spec、charter、plan 与 single-spec 评审，因此没有任何一个面可以自造停止条件。
+
+### kairos 作为分发载体
+
+kairos 把该方法论打包成可安装技能，并在整个流程背后放上确定性的 `cdd` 引擎：
+
+- **cdd 是核心纪律。** 工作沿三模式链运行，每个阶段都由同一条收敛规则收口，而不是由截止日期收口。
 - **编排是流程层。** 技能承载对话与文档：澄清性提问、在结构化评审下写出的规格与计划、分支收尾。一个阶段以评审结束，而不是以假设结束。
 - **引擎是执行层。** `cdd` CLI 让链条确定化——同样的计划、同样的简报、同样的命令、同样的结果。它派发每一轮、裁定终态判定、推演下一个去向，因此没有任何技能重新实现它的机制。
+
+## 流程
+
+一次变更经过五个阶段。每个阶段都是一个编排器，派发引擎轮次，并且只有当它的产物收敛后才交给下一阶段：
+
+| 阶段 | 编排器 | 交付给你什么 |
+|---|---|---|
+| 设计 | `cdd-design` | 设计对话，并落到一种 spec 形态——single-spec、phase-spec 或程序章程 |
+| 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec |
+| 计划 | `cdd-plan` | 任务波次——每波至多三个任务，由引擎强制执行 |
+| 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
+| 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
+
+`cdd-docs-review` 判每一种文档面（phase-spec、single-spec、plan、charter）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档、账本与会话。编排器在 `waiting-approval` 点停下，在首轮派发前等待你的明确批准。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
 
 ## 技能
 
@@ -101,6 +134,19 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 ## 与上游插件共存
 
 kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性的而非约定性的：pi 的扁平命名空间没有限定语法，而唯一的裸名让每个 kairos 技能在任意上游插件旁都无可歧义。inline 引用按 harness 条件化——Claude Code 会把 `/mattpocock-skills:*` 这类插件限定引用解析到属主包，pi 只调用裸 `/skill:<name>`，由 `cdd-*` 的唯一性承担同样的保证。
+
+
+### 上游面
+
+代码面不写在本仓。`packages/cdd-engine/src/env/process/host.ts#DISPATCH` 把它们交给 **mattpocock-skills**，由各宿主自己的包管理器安装，**从不 vendor 进本仓**：
+
+| 面 | 交给 |
+|---|---|
+| `implement` | `mattpocock-skills:implement` |
+| `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
+| `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
+
+文档面不外派给第三方插件。它们的评审解析到 `kairos:cdd-docs-review`，修复解析到 `kairos:cdd-docs-fix`；`cdd-design` 在设计前沿之前打开 `/mattpocock-skills:grilling`，`cdd-close` 用 `/mattpocock-skills:pr` 写 PR 描述。散文中点名的跨技能引用键都登记在 `REF_KEYS`，供派发前置 `skill-ref` 站解析。
 
 仓库架构与开发者/引擎旅程见双语[图表集](../../docs/diagrams/index.html)。
 

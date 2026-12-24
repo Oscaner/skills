@@ -65,6 +65,15 @@ An actually dispatched round also records the prompt bytes handed to the child a
 
 Convergence is decided by the findings' grades alone — any blocker sends the line back to fix and then to a re-review, warn-only findings are fixed and close without a re-review, and a review with zero findings approves.
 
+
+### Round judgment
+
+The engine, not the orchestrator, decides what happens next, and it decides from evidence:
+
+- **Every dispatch closes with a verdict.** A round books a record even when it is blocked or times out, so "the round did nothing" is never a silent absence.
+- **Completion is a criterion per verb, never the child's exit code.** `implement` must leave a commit, `review` must leave a findings carrier that validates, and `fix` must answer every finding of the request.
+- **The next hop is derived, then printed with its reason.** Each run ends with its `next:` line and the reason line that follows it, and `cdd inspect board --plan <path>` renders that same judgment as a progress board.
+
 ## Migration
 
 Document identity is the front-matter `slug:` key. This retired the file-name-derived identity: a **major breaking** change with **zero dual-read** — the retired keys are simply not read, and the retired entry form is not accepted.

@@ -4,13 +4,46 @@
 
 The `cdd-*` family carries the whole chain — the orchestrators that move a change through design → spec → plan → dev → close, the review program that judges the documents those stages produce, and the repair program that sweeps a dispatched round's findings — plus the engine that judges every round they dispatch. Packaged as an installable plugin for AI coding harnesses (verified on **Claude Code** and **Pi**).
 
-## The kairos philosophy
+## The cdd philosophy
 
-kairos is the distribution vehicle for a cdd-first methodology: it packages **continuously-discovered development** as installable skills and puts the deterministic `cdd` engine behind the whole flow. The methodology itself — the reasoning, the convergence rule, the diagrams — lives in the repository [README](../README.md).
+**cdd (continuously-discovered development)** treats planning as an ongoing discovery process, not a front-loaded document. Requirements are discovered in small, verifiable increments: each task is planned against the plan, executed by the host harness, and reviewed against shared convergence rules — so the next increment is planned from what the previous one actually learned.
 
-- **cdd as the core discipline.** Work runs through the three-mode chain — implement → review → fix — and every phase closes under one convergence rule instead of a deadline.
-- **Orchestration as the flow layer.** The skills carry the conversation and the documents: the clarifying questions, the spec and the plan written under structured review, the branch close-out. A phase ends with a review, never with an assumption.
+### Why cdd is designed this way
+
+- **Discover, don't predict.** Review findings become the next round's input; no requirement is taken on faith.
+- **Small, verifiable increments.** Every task has a plan, a brief, and an explicit status.
+- **Single sources, derived products.** Facts live once; shipped artifacts are derived, so paper and practice cannot drift.
+- **Deterministic execution.** Same plan, same brief, same commands, same outcome.
+
+### The three-mode chain
+
+The core loop is a chain: `implement` executes the brief, `review` judges the result against fixed criteria, and `fix` applies the findings. A blocked review routes back through `fix` and is re-reviewed; a converged review advances to the next group. A final branch review closes the change.
+
+### Convergence discipline
+
+Every finding carries a severity — **blocker** or **warn** — and a lens. **Review Convergence** is the single closure rule: blockers route to `fix` and a re-review; warn-only closes as `REVIEW_FIX`; zero findings closes outright. The same rule closes wave, branch, phase-spec, charter, plan, and single-spec reviews, so no face invents a stopping condition of its own.
+
+### kairos as the distribution vehicle
+
+kairos packages the methodology as installable skills and puts the deterministic `cdd` engine behind the flow:
+
+- **cdd as the core discipline.** Work runs through the three-mode chain and every phase closes under one convergence rule instead of a deadline.
+- **Orchestration as the flow layer.** The skills carry the conversation and documents: clarifying questions, the spec and plan under structured review, the branch close-out. A phase ends with a review, never with an assumption.
 - **The engine as the execution layer.** The `cdd` CLI makes the chain deterministic — same plan, same brief, same commands, same outcome. It dispatches each round, judges the terminal verdict and derives the next hop, so no skill re-implements its mechanics.
+
+## The flow
+
+A change moves through five stages. Each stage is an orchestrator that dispatches engine rounds, and each hands off to the next only when its artifact has converged:
+
+| Stage | Orchestrator | What it hands you |
+|---|---|---|
+| Design | `cdd-design` | the design conversation, routed to one spec shape — single-spec, phase-spec, or the program charter |
+| Spec | `cdd-spec-writer` | the spec, reviewed to convergence and committed |
+| Plan | `cdd-plan` | the task waves — at most three tasks per wave, enforced by the engine |
+| Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
+| Close | `cdd-close` | the finish decision, then the linked issues |
+
+`cdd-docs-review` judges every document face (phase-spec, single-spec, plan, charter); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents, ledgers and sessions. The orchestrator stops at its `waiting-approval` point for your explicit approval before dispatching the first round. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
 
 ## Skills
 
@@ -99,6 +132,19 @@ The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its sin
 ## Co-existing with upstream plugins
 
 kairos ships every skill under the `cdd-*` family name, so coexistence is structural rather than a convention: pi's flat namespace has no qualification syntax, and the unique bare names keep every kairos skill unambiguous beside any upstream plugin. Inline references are harness-conditional — Claude Code resolves a plugin-qualified import such as `/mattpocock-skills:*` to the owning package, while pi invokes the bare `/skill:<name>`, where `cdd-*` uniqueness does the same job.
+
+
+### Upstream faces
+
+The code faces are not written here. `packages/cdd-engine/src/env/process/host.ts#DISPATCH` delegates them to **mattpocock-skills**, provisioned through each harness's own package manager and never vendored into this repository:
+
+| Face | Delegates to |
+|---|---|
+| `implement` | `mattpocock-skills:implement` |
+| `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
+| `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
+
+The document faces do not delegate to an upstream plugin. Their review resolves to `kairos:cdd-docs-review` and their fix resolves to `kairos:cdd-docs-fix`; `cdd-design` opens `/mattpocock-skills:grilling` before the design frontier, and `cdd-close` authors a pull-request body with `/mattpocock-skills:pr`. Every cross-skill reference key named in prose sits in `REF_KEYS` so the pre-dispatch `skill-ref` station resolves it.
 
 Repository architecture and the developer/engine journey are drawn in the bilingual [diagram set](../../docs/diagrams/index.html).
 

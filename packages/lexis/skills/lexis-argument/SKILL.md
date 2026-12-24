@@ -1,9 +1,9 @@
 ---
-name: lexis-essay
+name: lexis-argument
 description: Plan, draft through the named upstream writing sessions, or audit the argument layer of an essay in English or Chinese across thesis, skeleton, evidence, rebuttal, fallacies and closure, with a gated review before polishing. Runs a hard prerequisite on lexis-style.
 ---
 
-# Lexis Essay
+# Lexis Argument
 
 ## Flow Digraph
 

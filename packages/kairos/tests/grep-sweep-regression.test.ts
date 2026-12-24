@@ -109,6 +109,15 @@ test("grep sweep: subagent-driven-development in non-vendor code → 0 hits", ()
 // `implement`, a flag, a rendered line — is the form the gate asks for and never matches.
 const SKILL_ROOTS = ["packages/kairos/skills/", "packages/lexis/skills/"] as const;
 
+// The shipped kairos README pair carries the same purity contract as the skill roots: both
+// files are in `packages/kairos/package.json#files`, so a consumer installing the package
+// receives them. The root README and the cdd-engine README stay outside the scan set — they
+// document the CLI and may name the composition root.
+const SHIPPED_README_SURFACES = [
+  "packages/kairos/README.md",
+  "packages/kairos/README.zh-CN.md",
+] as const;
+
 // One live control per scanned root — proves the sweep reads each root rather than one of
 // them. The controls are aggregate per-root floors, not per-file guarantees: `implement` is
 // a consumer verb in the kairos prose (58 hits in the kairos root, floor `EXPECTED` = 8, the kairos roster size),
@@ -116,9 +125,11 @@ const SKILL_ROOTS = ["packages/kairos/skills/", "packages/lexis/skills/"] as con
 const ROOT_CONTROLS: readonly (readonly [root: string, word: string, min: number])[] = [
   ["packages/kairos/skills/", "implement", EXPECTED],
   ["packages/lexis/skills/", "prose", 2],
+  ["packages/kairos/README.md", "implement", 1],
+  ["packages/kairos/README.zh-CN.md", "implement", 1],
 ];
 
-test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", () => {
+test("grep sweep: engine-internal names in the shipped prose → 0 hits", () => {
   // The path class admits every character the engine's own file names use: the hyphens
   // (`doc-body.ts`, `child-runner.ts`) and underscores are why `[a-z/]` would leave two of the
   // four slices and both root files unreachable.
@@ -135,7 +146,10 @@ test("grep sweep: engine-internal names in the shipped skill prose → 0 hits", 
       10,
     );
   const hits = (expr: string): number =>
-    SKILL_ROOTS.reduce((total, root) => total + hitsIn(root, expr), 0);
+    [...SKILL_ROOTS, ...SHIPPED_README_SURFACES].reduce(
+      (total, root) => total + hitsIn(root, expr),
+      0,
+    );
   // The scan set is live in every root: each control word answers above the per-root floor, so
   // a zero below is the prose's zero and not an empty scan.
   for (const [root, word, min] of ROOT_CONTROLS) {
@@ -203,6 +217,37 @@ test("grep sweep: the retired consumer-face lexicon in shipped prose → 0 hits"
   expect(count, `retired consumer-face lexicon has ${count} shipped-prose hits — expected 0`).toBe(
     0,
   );
+});
+
+// The renamed lexis token: `lexis-essay` was renamed to `lexis-argument`, and the current live
+// surface (the README pair, AGENTS.md, the lexis anatomy profile and the lexis tests) must carry
+// zero residual. Historical `docs/kairos/**` records are outside this scan set by construction —
+// they record the old name as history, never as a live surface.
+test("grep sweep: the renamed lexis skill token in its current live surface → 0 hits", () => {
+  const surfaces = [
+    "packages/lexis/README.md",
+    "packages/lexis/README.zh-CN.md",
+    "AGENTS.md",
+    "packages/lexis/tests",
+  ].join(" ");
+  const count = parseInt(
+    execSync(`grep -rn "lexis-essay" ${surfaces} 2>/dev/null | wc -l`, {
+      cwd: REPO,
+      encoding: "utf8",
+    }).trim(),
+    10,
+  );
+  expect(count, `"lexis-essay" has ${count} current-live-surface hits — expected 0`).toBe(0);
+  // The scan set is live: the replacement name is present on the same surface, so a zero
+  // above is the prose's zero and not an empty scan.
+  const argumentCount = parseInt(
+    execSync(`grep -rn "lexis-argument" ${surfaces} 2>/dev/null | wc -l`, {
+      cwd: REPO,
+      encoding: "utf8",
+    }).trim(),
+    10,
+  );
+  expect(argumentCount, "the renamed token must be live in the scanned surface").toBeGreaterThan(0);
 });
 
 // P23 §6.2 — the consumer-face tier sweep: the install surface belongs to the READMEs,

@@ -1,6 +1,6 @@
-# English guidance — lexis-essay
+# English guidance — lexis-argument
 
-This file is a template of English-language calibration — argument wording, terminology, minimal neutral examples and verifiable sources — for `lexis-essay`. It is not a script for one manuscript: replace every object, person and fact in the examples with the author's own subject, terms and material. The general rules, the fixed fallacy list and the workflow live in `SKILL.md`; this file carries only the English-language calibration.
+This file is a template of English-language calibration — argument wording, terminology, minimal neutral examples and verifiable sources — for `lexis-argument`. It is not a script for one manuscript: replace every object, person and fact in the examples with the author's own subject, terms and material. The general rules, the fixed fallacy list and the workflow live in `SKILL.md`; this file carries only the English-language calibration.
 
 ## Argument conventions in English
 

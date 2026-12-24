@@ -138,7 +138,7 @@ kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性�
 
 ### 上游面
 
-代码面不写在本仓。`packages/cdd-engine/src/env/process/host.ts#DISPATCH` 把它们交给 **mattpocock-skills**，由各宿主自己的包管理器安装，**从不 vendor 进本仓**：
+代码面不写在本仓。它们各自交给 **mattpocock-skills**，由各宿主自己的包管理器安装，**从不 vendor 进本仓**：
 
 | 面 | 交给 |
 |---|---|
@@ -146,7 +146,7 @@ kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性�
 | `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
 | `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
 
-文档面不外派给第三方插件。它们的评审解析到 `kairos:cdd-docs-review`，修复解析到 `kairos:cdd-docs-fix`；`cdd-design` 在设计前沿之前打开 `/mattpocock-skills:grilling`，`cdd-close` 用 `/mattpocock-skills:pr` 写 PR 描述。散文中点名的跨技能引用键都登记在 `REF_KEYS`，供派发前置 `skill-ref` 站解析。
+文档面不外派给第三方插件。它们的评审解析到 `kairos:cdd-docs-review`，修复解析到 `kairos:cdd-docs-fix`；`cdd-design` 在设计前沿之前打开 `/mattpocock-skills:grilling`，`cdd-close` 用 `/mattpocock-skills:pr` 写 PR 描述。技能散文中点名的每个跨技能引用都解析到一个已安装的插件；引用到的插件没有安装行时，派发在子进程启动之前就被拒绝。
 
 仓库架构与开发者/引擎旅程见双语[图表集](../../docs/diagrams/index.html)。
 

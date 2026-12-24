@@ -136,7 +136,7 @@ kairos ships every skill under the `cdd-*` family name, so coexistence is struct
 
 ### Upstream faces
 
-The code faces are not written here. `packages/cdd-engine/src/env/process/host.ts#DISPATCH` delegates them to **mattpocock-skills**, provisioned through each harness's own package manager and never vendored into this repository:
+The code faces are not written here. Each one delegates to **mattpocock-skills**, provisioned through each harness's own package manager and never vendored into this repository:
 
 | Face | Delegates to |
 |---|---|
@@ -144,7 +144,7 @@ The code faces are not written here. `packages/cdd-engine/src/env/process/host.t
 | `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
 | `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
 
-The document faces do not delegate to an upstream plugin. Their review resolves to `kairos:cdd-docs-review` and their fix resolves to `kairos:cdd-docs-fix`; `cdd-design` opens `/mattpocock-skills:grilling` before the design frontier, and `cdd-close` authors a pull-request body with `/mattpocock-skills:pr`. Every cross-skill reference key named in prose sits in `REF_KEYS` so the pre-dispatch `skill-ref` station resolves it.
+The document faces do not delegate to an upstream plugin. Their review resolves to `kairos:cdd-docs-review` and their fix resolves to `kairos:cdd-docs-fix`; `cdd-design` opens `/mattpocock-skills:grilling` before the design frontier, and `cdd-close` authors a pull-request body with `/mattpocock-skills:pr`. Every cross-skill reference a shipped skill names in prose resolves to an installed plugin; when one does not, the dispatch is refused before a child process starts.
 
 Repository architecture and the developer/engine journey are drawn in the bilingual [diagram set](../../docs/diagrams/index.html).
 

@@ -57,7 +57,7 @@ The patterns below are optional options at most, never a mandatory template. The
 - Lee Gutkind, *You Can't Make This Stuff Up: The Complete Guide to Writing Creative Nonfiction* (Da Capo/Lifelong Books, 2012) — scene, summary, frame and the nonfiction truth contract.
 - Tracy Kidder and Richard Todd, *Good Prose: The Art of Nonfiction* (Random House, 2013) — narrative nonfiction craft, structure and revision.
 - Vivian Gornick, *The Situation and the Story: The Art of Personal Narrative* (Farrar, Straus and Giroux, 2001) — the narrator's position and the story behind the situation.
-- Ursula K. Le Guin, *Steering the Craft* (Eightfold Path Publishing; later editions by Tin House) — point of view, tense and sentence rhythm in narrative.
+- Ursula K. Le Guin, *Steering the Craft* (Eighth Mountain Press, 1998; revised edition by Mariner, 2015) — point of view, tense and sentence rhythm in narrative.
 - Joseph Campbell, *The Hero with a Thousand Faces* (Pantheon Books, 1949) — the Hero's Journey pattern listed above as an option.
 - Syd Field, *Screenplay: The Foundations of Screenwriting* (Dell; multiple editions) — the three-act structure listed above as an option.
 

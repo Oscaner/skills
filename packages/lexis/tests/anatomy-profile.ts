@@ -2,10 +2,10 @@
 // The lexis skill-anatomy profile: the plugin-specific data the shared
 // `SkillAnatomyCheck` consumes beside the plugin-independent contract.
 //
-// The lexis skills are one-pass flows: the two utility skills and the six genre
+// The lexis skills are one-pass flows: the two utility skills and the seven genre
 // orchestrators. Their discipline families are the rulebook's cross-node disciplines,
 // the polishing workflow's cross-node disciplines, the argument, exposition, copy,
-// narrative, literary and paper layers' cross-node disciplines; the authority values are typed literals
+// narrative, literary, paper and practical layers' cross-node disciplines; the authority values are typed literals
 // only, and the profile carries empty author-bootstrap and edge-condition sets with no
 // rendered-label provider.
 
@@ -22,6 +22,7 @@ export const LEXIS_PROFILE: SkillProfile = {
     "lexis-narrative": { role: "orchestrator", family: "onepass" },
     "lexis-literary": { role: "orchestrator", family: "onepass" },
     "lexis-paper": { role: "orchestrator", family: "onepass" },
+    "lexis-practical": { role: "orchestrator", family: "onepass" },
   },
   disciplineFamilies: {
     "The reader brings ordinary language": "reader-brings-ordinary-language",
@@ -48,6 +49,9 @@ export const LEXIS_PROFILE: SkillProfile = {
     "Paper rules have one home": "paper-rules-one-home",
     "Paper review is a gate": "paper-review-is-a-gate",
     "No fabricated source": "no-fabricated-source",
+    "Practical rules have one home": "practical-rules-one-home",
+    "Practical review is a gate": "practical-review-is-a-gate",
+    "No fabricated authority": "no-fabricated-authority",
   },
   disciplineCarriers: {
     "reader-brings-ordinary-language": ["lexis-style"],
@@ -62,6 +66,7 @@ export const LEXIS_PROFILE: SkillProfile = {
       "lexis-narrative",
       "lexis-literary",
       "lexis-paper",
+      "lexis-practical",
     ],
     "report-missing-relation": ["lexis-polish"],
     "keep-facts-certainty": ["lexis-polish"],
@@ -82,6 +87,7 @@ export const LEXIS_PROFILE: SkillProfile = {
       "lexis-narrative",
       "lexis-literary",
       "lexis-paper",
+      "lexis-practical",
     ],
     "literary-rules-one-home": ["lexis-literary"],
     "literary-review-is-a-gate": ["lexis-literary"],
@@ -89,6 +95,9 @@ export const LEXIS_PROFILE: SkillProfile = {
     "paper-rules-one-home": ["lexis-paper"],
     "paper-review-is-a-gate": ["lexis-paper"],
     "no-fabricated-source": ["lexis-paper"],
+    "practical-rules-one-home": ["lexis-practical"],
+    "practical-review-is-a-gate": ["lexis-practical"],
+    "no-fabricated-authority": ["lexis-practical"],
   },
   authorityMembers: {
     typed: ["procedure:self", "human-gate"],
@@ -111,6 +120,8 @@ export const LEXIS_PROFILE: SkillProfile = {
         "the six literary-planning nodes and six audit nodes plus the upstream writing-fragments, writing-shape and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
       "lexis-paper":
         "the six paper-planning nodes, paper-review and six audit nodes plus the upstream writing-fragments, writing-shape and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+      "lexis-practical":
+        "the six practical-planning nodes, practical-review and six audit nodes plus the upstream writing-fragments, writing-shape and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
     },
   },
 };

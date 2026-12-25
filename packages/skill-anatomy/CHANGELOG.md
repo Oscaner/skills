@@ -1,5 +1,13 @@
 # @oscaner-skills/skill-anatomy
 
+## 0.4.0
+
+### Minor Changes
+
+- [#752](https://github.com/Oscaner/skills/pull/752) [`70ee536`](https://github.com/Oscaner/skills/commit/70ee536ca1fd576b4983c4c5b204e2a2fa32f621) Thanks [@Oscaner](https://github.com/Oscaner)! - Rename the `lexis-essay` growth-boundary crossing key to `lexis-argument` and add the `lexis-exposition` crossing, each with a non-empty rationale; the node and edge limits stay unchanged.
+  
+  Make the package a pure test toolkit: the concrete contract constant is no longer exported and every parsing and judgment API takes an explicit `SkillAnatomyContract` argument. Each consuming package holds its own concrete contract in its local test file — `packages/kairos/tests/anatomy-contract.ts#KAIROS_ANATOMY` and `packages/lexis/tests/anatomy-contract.ts#LEXIS_ANATOMY` — instead of sharing one outside the packages. Growth-boundary configuration (node and edge limits plus crossings) moves to `SkillProfile.growthBoundary`, and the source splits into one module per capability behind a re-export-only `index.ts`.
+
 ## 0.3.0
 
 ### Minor Changes

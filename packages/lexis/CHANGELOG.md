@@ -1,5 +1,21 @@
 # @oscaner-skills/lexis
 
+## 0.4.0
+
+### Minor Changes
+
+- [#752](https://github.com/Oscaner/skills/pull/752) [`70ee536`](https://github.com/Oscaner/skills/commit/70ee536ca1fd576b4983c4c5b204e2a2fa32f621) Thanks [@Oscaner](https://github.com/Oscaner)! - Rename the public `lexis-essay` skill to `lexis-argument` and add the `lexis-exposition` skill for explanatory writing and popular science. Migrate by installing the new package version and invoking `lexis-argument` instead of the retired `lexis-essay` name; the old name is no longer available and no alias is kept. The package description now covers both the argumentative essay and explanatory writing layers.
+
+- [#753](https://github.com/Oscaner/skills/pull/753) [`be28ef3`](https://github.com/Oscaner/skills/commit/be28ef3d3d3fb2c81229ebfd26e37d591e665c9c) Thanks [@Oscaner](https://github.com/Oscaner)! - Add the `lexis-copy` short-form copy genre layer: planning, drafting and auditing platform copy through the named review gate before polishing, with six platform guides and language conventions.
+
+- [#755](https://github.com/Oscaner/skills/pull/755) [`e86782c`](https://github.com/Oscaner/skills/commit/e86782cb7c3da310b944e27f8af049c90ddf92b4) Thanks [@Oscaner](https://github.com/Oscaner)! - Add the `lexis-literary` prose and personal essay layer: plan, draft or audit the literary layer of personal essays, reflective and lyric prose, prose sketches and literary nonfiction through six planning and six audit responsibilities behind a named review gate before polishing, with language conventions and no fabricated detail. The package description now covers the literary prose layer alongside argumentative essays, explanatory writing, short-form copy and narrative nonfiction.
+
+- [#754](https://github.com/Oscaner/skills/pull/754) [`80dc22c`](https://github.com/Oscaner/skills/commit/80dc22c853113861ef838a74f5b97d1f08029449) Thanks [@Oscaner](https://github.com/Oscaner)! - Add the `lexis-narrative` narrative nonfiction layer: plan, draft or audit personal narrative, memoir fragments, people stories and narrative nonfiction through six planning and six audit responsibilities behind a named review gate before polishing, with language conventions and no fabricated detail. The package description now covers the narrative genre layer alongside argumentative essays, explanatory writing and short-form copy.
+
+- [#756](https://github.com/Oscaner/skills/pull/756) [`d7817de`](https://github.com/Oscaner/skills/commit/d7817de8a3a6f133f42d03efbb405265dc180437) Thanks [@Oscaner](https://github.com/Oscaner)! - Add the `lexis-paper` academic paper layer: plan, draft or audit academic papers, theses, dissertations and review articles through six planning, drafting and review responsibilities behind a named review gate before polishing, with language conventions and no fabricated sources or claims. The package description now covers the academic paper layer alongside argumentative essays, explanatory writing, short-form copy, narrative nonfiction, and literary prose and personal essay.
+
+- [#757](https://github.com/Oscaner/skills/pull/757) [`a86f9ad`](https://github.com/Oscaner/skills/commit/a86f9ade3a7157810a6f5f51763b8b12f27f3b84) Thanks [@Oscaner](https://github.com/Oscaner)! - Add the `lexis-practical` practical writing layer: plan, draft or audit official documents, transaction documents and work letters or emails through six planning, drafting and review responsibilities behind a named review gate before polishing, with language conventions and the facts-and-accountability completeness contract. The package description now covers the practical writing layer alongside argumentative essays, explanatory writing, short-form copy, narrative nonfiction, literary prose and personal essay, and academic paper.
+
 ## 0.3.1
 
 ### Patch Changes

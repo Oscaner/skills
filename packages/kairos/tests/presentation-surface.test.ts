@@ -43,15 +43,14 @@ const POSITIONING_SENTENCE =
   "A cdd-first methodology: continuously-discovered development as the core discipline, AI coding skills as the distribution vehicle.";
 
 const PHILOSOPHY_HEADING = "## The cdd philosophy";
-const OSP_PHILOSOPHY_HEADING = "## The kairos philosophy";
+const FLOW_HEADING = "## The flow";
 
 // The P4.1-era behavior section headings — the root README's behavior layer must carry every
-// one after the philosophy layer, in this order. Re-pinned on the 2026-11-03 restructure (the
-// EN + zh pair together): the behavior layer is now what-you-get → the flow → onboarding →
-// build → docs → contributing → license, with the plugin table carried inside onboarding.
+// one in this order. The cdd philosophy and five-stage flow live in the kairos README; the
+// root README is the repository surface (what this is → onboarding → build → docs →
+// contributing → license), with the plugin table carried inside onboarding.
 const ROOT_BEHAVIOR_HEADINGS = [
   "What this is",
-  "The flow",
   "Get started",
   "How it is built",
   "Documentation",
@@ -101,20 +100,17 @@ test("root README: positioning sentence present without the word harness", () =>
   expect(POSITIONING_SENTENCE).toMatch(/AI coding skills/);
 });
 
-test("root README: three-stage skeleton ordered (positioning → philosophy → behavior)", () => {
+test("root README: positioning leads the behavior layer", () => {
   const md = read("README.md");
   const pos = md.indexOf(POSITIONING_SENTENCE);
-  const phil = md.indexOf(PHILOSOPHY_HEADING);
   const behavior = md.indexOf("## What this is");
   expect(pos !== -1, "positioning sentence missing").toBeTruthy();
-  expect(phil !== -1, "philosophy section heading missing").toBeTruthy();
   expect(behavior !== -1, "behavior layer heading (## What this is) missing").toBeTruthy();
-  expect(pos < phil, "positioning sentence must precede the philosophy section").toBeTruthy();
-  expect(phil < behavior, "philosophy section must precede the behavior layer").toBeTruthy();
+  expect(pos < behavior, "positioning sentence must precede the behavior layer").toBeTruthy();
 });
 
-test("root README: the cdd philosophy walkthrough carries the four anchors", () => {
-  const md = read("README.md");
+test("kairos README: the cdd philosophy walkthrough carries the four anchors", () => {
+  const md = read("packages/kairos/README.md");
   const section = sectionOf(md, PHILOSOPHY_HEADING);
   // anchor 1 — what cdd is (the discipline is defined here)
   expect(section, "cdd token missing").toMatch(/cdd/);
@@ -132,10 +128,10 @@ test("root README: the cdd philosophy walkthrough carries the four anchors", () 
   expect(section, "convergence discipline anchor missing").toMatch(/convergence/i);
 });
 
-test("root README: all P4.1 behavior sections carried after the philosophy layer", () => {
+test("root README: all P4.1 behavior sections carried in order", () => {
   const md = read("README.md");
-  const start = md.indexOf(PHILOSOPHY_HEADING);
-  expect(start !== -1, "philosophy heading must exist before the behavior check").toBeTruthy();
+  const start = md.indexOf("## What this is");
+  expect(start !== -1, "What this is heading must exist before the behavior check").toBeTruthy();
   const body = md.slice(start);
   let prev = 0;
   for (const heading of ROOT_BEHAVIOR_HEADINGS) {
@@ -172,14 +168,17 @@ test("CLAUDE.md: positioning sentence + surviving single-source wording", () => 
   ).toContain(CDD_SUBCOMMANDS.join(" / "));
 });
 
-test("kairos README: philosophy walkthrough present (cdd as the distributed discipline)", () => {
+test("kairos README: cdd philosophy and flow present", () => {
   const md = read("packages/kairos/README.md");
-  expect(md, "kairos philosophy section missing").toMatch(/^## The kairos philosophy$/m);
-  const section = sectionOf(md, OSP_PHILOSOPHY_HEADING);
+  expect(md, "kairos cdd philosophy section missing").toMatch(/^## The cdd philosophy$/m);
+  const section = sectionOf(md, PHILOSOPHY_HEADING);
   expect(section, "cdd anchor missing in kairos philosophy").toMatch(/cdd/i);
   expect(section, "mode-chain/engine anchor missing in kairos philosophy").toMatch(
     /implement|review|fix/,
   );
+  expect(md, "kairos flow section missing").toMatch(/^## The flow$/m);
+  const flow = sectionOf(md, FLOW_HEADING);
+  expect(flow, "flow anchor missing in kairos README").toMatch(/cdd-design/);
 });
 
 test("zh mirror set: exactly the root + three package mirrors, zero others", () => {
@@ -218,18 +217,10 @@ const MIRROR_PAIRS = [
 // new sequences only when a legit README rewrite renames the mirrored section (EN + zh
 // together).
 const ZH_HEADING_SEQUENCES: Record<string, string[]> = {
-  "README.zh-CN.md": [
-    "cdd 理念导览",
-    "这是什么",
-    "流程",
-    "快速上手",
-    "架构与实现",
-    "文档",
-    "参与贡献",
-    "许可",
-  ],
+  "README.zh-CN.md": ["这是什么", "快速上手", "架构与实现", "文档", "参与贡献", "许可"],
   "packages/kairos/README.zh-CN.md": [
-    "kairos 理念导览",
+    "cdd 理念导览",
+    "流程",
     "技能",
     "安装",
     "快速开始",
@@ -260,15 +251,15 @@ for (const [en, zh] of MIRROR_PAIRS) {
   });
 }
 
-test("P4.1 behavior: root README plugin table carries no hand-written version (single source: manifest + npm)", () => {
-  const md = read("README.md");
-  const table = sectionOf(md, "### What gets installed");
-  const row = table.match(/^\|\s*\*\*kairos\*\*\s*\|/m);
-  expect(row, "kairos plugin table row missing in README.md").toBeTruthy();
-  // Zero hand-written versions (P4.2 "release with no hand-pinned versions"): the README plugin
-  // table must not carry a \d+.\d+.\d+ pin — version single source = package.json -> marketplace
+test("P4.1 behavior: kairos README installation table carries no hand-written version (single source: manifest + npm)", () => {
+  const md = read("packages/kairos/README.md");
+  const table = sectionOf(md, "## Installation");
+  const row = table.match(/^\|\s*kairos\s*\|/m);
+  expect(row, "kairos installation table row missing in packages/kairos/README.md").toBeTruthy();
+  // Zero hand-written versions (P4.2 "release with no hand-pinned versions"): the install table
+  // must not carry a \d+.\d+.\d+ pin — version single source = package.json -> marketplace
   // manifest -> npm (version-sync keeps the machine surface consistent)
-  expect(table, "README plugin table must not hand-pin a version").not.toMatch(
+  expect(table, "kairos installation table must not hand-pin a version").not.toMatch(
     /\|\s*\d+\.\d+\.\d+\s*\|/,
   );
 });

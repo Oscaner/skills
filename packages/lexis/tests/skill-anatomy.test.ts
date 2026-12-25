@@ -2,7 +2,7 @@
 // The lexis-side skill-anatomy check: the shared structure grammar and check from
 // `packages/skill-anatomy` driven by the lexis anatomy profile, plus the topology red
 // assertions the lexis skills owe (the rulebook chain, the polishing workflow's
-// prerequisite block and the argument, exposition, copy, narrative and literary
+// prerequisite block and the argument, exposition, copy, narrative, literary and paper
 // orchestrators' nodes, gates and subgraph boundaries).
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -32,7 +32,7 @@ test("the shipped lexis SKILL.md products pass the skill-anatomy check (the live
   expect(lines, `anatomy findings:\n${lines.join("\n")}`).toEqual([]);
 });
 
-test("the lexis growth boundary carries two limits and the five genre crossing rationales", () => {
+test("the lexis growth boundary carries two limits and the six genre crossing rationales", () => {
   const boundary = LEXIS_PROFILE.growthBoundary;
   expect(boundary?.nodeLimit).toBe(15);
   expect(boundary?.edgeLimit).toBe(17);
@@ -43,6 +43,7 @@ test("the lexis growth boundary carries two limits and the five genre crossing r
     "lexis-copy",
     "lexis-narrative",
     "lexis-literary",
+    "lexis-paper",
   ]);
   for (const crossing of [
     "lexis-argument",
@@ -50,6 +51,7 @@ test("the lexis growth boundary carries two limits and the five genre crossing r
     "lexis-copy",
     "lexis-narrative",
     "lexis-literary",
+    "lexis-paper",
   ] as const) {
     expect(
       crossings[crossing]?.trim().length,
@@ -433,6 +435,45 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["shape gap", "shape"],
       ["voice gap", "voice"],
       ["texture gap", "texture"],
+      ["closure gap", "closure"],
+    ],
+    absentLabels: ["route?", "run-writing-beats-session"],
+    absentFragments: [],
+    presentLabels: ["run-writing-shape-session"],
+    blockedEdges: [
+      ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
+      [
+        "run-writing-fragments-session",
+        "mattpocock-skills missing",
+        "BLOCKED: install mattpocock-skills",
+      ],
+      [
+        "run-writing-shape-session",
+        "mattpocock-skills missing",
+        "BLOCKED: install mattpocock-skills",
+      ],
+      ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
+    ],
+  },
+  {
+    skill: "lexis-paper",
+    planning: ["focus", "evidence", "argument", "shape", "voice", "closure"],
+    audit: [
+      "audit-focus",
+      "audit-evidence",
+      "audit-argument",
+      "audit-shape",
+      "audit-voice",
+      "audit-closure",
+    ],
+    review: "paper-review",
+    drafting: ["run-writing-fragments-session", "run-writing-shape-session"],
+    gaps: [
+      ["focus gap", "focus"],
+      ["evidence gap", "evidence"],
+      ["argument gap", "argument"],
+      ["shape gap", "shape"],
+      ["voice gap", "voice"],
       ["closure gap", "closure"],
     ],
     absentLabels: ["route?", "run-writing-beats-session"],

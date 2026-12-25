@@ -4,7 +4,7 @@
 
 ## What this is
 
-Lexis is an installable plugin for AI coding harnesses (Claude Code and Pi) that carries a reader-oriented prose rulebook, a polishing workflow, and genre layers for argumentative essays, explanatory writing, short-form copy and narrative nonfiction. The rules cover paragraphs and transitions, connectives, reference and terms, and punctuation, with English and Chinese guidance kept distinct where the two traditions differ.
+Lexis is an installable plugin for AI coding harnesses (Claude Code and Pi) that carries a reader-oriented prose rulebook, a polishing workflow, and genre layers for argumentative essays, explanatory writing, short-form copy, narrative nonfiction, and literary prose and the personal essay. The rules cover paragraphs and transitions, connectives, reference and terms, and punctuation, with English and Chinese guidance kept distinct where the two traditions differ.
 
 ## Skills
 
@@ -16,6 +16,7 @@ Lexis is an installable plugin for AI coding harnesses (Claude Code and Pi) that
 | `lexis-exposition` | The explanatory writing layer: plan or audit focus, grounding, structure, evidence, terminology and closure for explanatory pieces, with a named review gate before polishing |
 | `lexis-copy` | The short-form copy layer: plan, draft or audit platform copy — brief, hook, message, format, proof and call to action — with platform guides, language conventions and a named review gate before polishing |
 | `lexis-narrative` | The narrative nonfiction layer: plan, draft or audit personal narrative, memoir fragments, people stories and narrative nonfiction — focus, sequence, scene, tension, voice and reflection — with language conventions and a named review gate before polishing |
+| `lexis-literary` | The prose and personal essay layer: plan, draft or audit the literary layer of personal essays, reflective and lyric prose, prose sketches and literary nonfiction — focus, material, shape, voice, texture and closure — with language conventions and a named review gate before polishing |
 
 Migration note: the former essay-family skill name is retired and no longer available; use `lexis-argument` instead.
 

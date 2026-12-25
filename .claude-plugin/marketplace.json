@@ -32,7 +32,7 @@
     {
       "name": "lexis",
       "source": "./packages/lexis",
-      "description": "Lexis writing skills: reader-oriented prose rules, a prose polishing workflow, an argumentative essay layer, an explanatory writing layer, a short-form copy layer, and a narrative nonfiction layer.",
+      "description": "Lexis writing skills: reader-oriented prose rules, a prose polishing workflow, an argumentative essay layer, an explanatory writing layer, a short-form copy layer, a narrative nonfiction layer, and a literary prose and personal essay layer.",
       "author": {
         "name": "Oscaner Miao",
         "email": "oscaner1997@gmail.com"

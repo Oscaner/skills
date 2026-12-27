@@ -47,6 +47,8 @@ pi install npm:@oscaner-skills/lexis
 
 同一格内的命令请逐条执行；分隔符仅用于并列展示。`mattpocock-skills` 是声明的上游依赖，安装顺序排在 Lexis 之前。
 
+上游起草技能 `writing-fragments`、`writing-shape`、`writing-beats` 即使已安装也不由模型自动触发。起草阶段需要用户手动运行其命令（Pi `/skill:<name>`，Claude Code `/mattpocock-skills:<name>`）后继续。
+
 ## 许可
 
 MIT

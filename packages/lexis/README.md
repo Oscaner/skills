@@ -45,6 +45,8 @@ pi install npm:@oscaner-skills/lexis
 
 Run the commands in one cell one at a time; the separator is only for display. `mattpocock-skills` is a declared upstream dependency and comes before Lexis in the installation order.
 
+Even when installed, the upstream drafting skills `writing-fragments`, `writing-shape` and `writing-beats` are not triggered automatically by the model. At the drafting stage the user runs each one manually (`/skill:<name>` in Pi, `/mattpocock-skills:<name>` in Claude Code) and then continues.
+
 ## License
 
 MIT

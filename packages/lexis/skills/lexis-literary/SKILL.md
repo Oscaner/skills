@@ -40,8 +40,6 @@ flowchart TD
   mode -->|compose| focus
   mode -->|audit| auditFocus
   closure -->|plan complete| fragments
-  fragments -->|mattpocock-skills missing| blockedUpstream((BLOCKED: install mattpocock-skills))
-  shapeDraft -->|mattpocock-skills missing| blockedUpstream
   shapeDraft -->|draft ready| literaryReview
   reviewQ -->|focus gap| focus
   reviewQ -->|material gap| material
@@ -122,24 +120,24 @@ flowchart TD
 
 ### `drafting`
 
-- **Do**: Bound the upstream drafting stage. `run-writing-fragments-session` appends fragments to the same working markdown file, then `run-writing-shape-session` shapes that file as the raw material pile into the finished prose written to a separate draft file path named by the author (ask once when unnamed). The stage exits only when the draft file is written; each inner node's failure stops at its own face and no missing upstream install is silently bypassed. Candidate versions are produced only when the author explicitly asks, written to the author-named draft file or another path the author names, with no third mode; no file the author did not name is written, and the author's original manuscript is never overwritten.
-- **Read**: the working plan and material pile file, the draft file path, whether the author asked for candidate versions, and whether the named upstream skills are available.
-- **Exit**: the draft file is written from the working pile → `literary-review`.
-- **Fail**: `mattpocock-skills` is missing → `BLOCKED (install mattpocock-skills)`; the author refuses to name the draft path → ask once before continuing.
+- **Do**: Bound the upstream drafting stage. `run-writing-fragments-session` appends fragments to the same working markdown file, then `run-writing-shape-session` shapes that file as the raw material pile into the finished prose written to a separate draft file path named by the author (ask once when unnamed). When an upstream drafting skill is not in the session's callable skill list, the owning inner node hands the turn back to the author for a manual run and never silently degrades; the stage exits only when the file at the draft file path is written.
+- **Read**: the working plan and pile file, the draft file path, and the session's callable skill list.
+- **Exit**: the file at the draft file path is written from the working pile → `literary-review`; the stage does not advance while an inner node is docked.
+- **Fail**: an upstream drafting skill is not callable → the inner node submits its docking line and stops; the callable branch cannot invoke the upstream skill or completes without its output in the file, or the docked author declines to run the upstream skill or runs it without output landing in the file → stop and report, never draft in the inner node's place and never skip; the author refuses to name the draft file path → ask once before continuing.
 
 ### `run-writing-fragments-session`
 
-- **Do**: Invoke the upstream `writing-fragments` skill by name only — in Claude Code `/mattpocock-skills:writing-fragments`, in pi `/skill:writing-fragments` — to append fragments to the same working markdown file named by the author. Do not copy, inline or restate the upstream flow.
-- **Read**: the working markdown file and the author's request.
-- **Exit**: fragments are appended to the same working file → `run-writing-shape-session`.
-- **Fail**: `mattpocock-skills` is absent or `writing-fragments` cannot be loaded → `BLOCKED (install mattpocock-skills)`.
+- **Do**: When the upstream `writing-fragments` skill is in the session's callable skill list, invoke it by name only — in pi `/skill:writing-fragments`, in Claude Code `/mattpocock-skills:writing-fragments` — to append fragments to the same working markdown file named by the author. When it is not in the callable skill list, submit one docking line and stop at this node until the author runs it and the upstream writes its fragments into the same file: name `writing-fragments`, state that it is not in this session's callable skill list and may be uninstalled or installed but manual-only (`disable-model-invocation: true`), then give the next step — if installed, run `/skill:writing-fragments` in pi or `/mattpocock-skills:writing-fragments` in Claude Code and continue; if uninstalled, install `mattpocock-skills` per the Installation section of the Lexis README and run the same command. The docking line never claims which install state holds, does not probe the filesystem or package directories, and writes no install layout. Do not copy, inline or restate the upstream flow, and never draft the fragments yourself.
+- **Read**: the session's callable skill list, the working markdown file, and the author's request.
+- **Exit**: fragments are appended to the working file → `run-writing-shape-session`; the dock does not advance until the author has run the upstream and its output is written into the file.
+- **Fail**: the callable branch cannot invoke `writing-fragments` or completes without fragments written into the file → stop and report, never draft the fragments yourself and never skip; the docked author declines to run `writing-fragments` or runs it and nothing lands in the file → stop and report, never draft the fragments yourself and never skip.
 
 ### `run-writing-shape-session`
 
-- **Do**: Invoke the upstream `writing-shape` skill by name only — in Claude Code `/mattpocock-skills:writing-shape`, in pi `/skill:writing-shape` — using the working markdown file as the raw material pile and writing the finished prose to the separate draft file path named by the author. Ask the author once when the draft path is unnamed and remember it; never overwrite the author's original manuscript. Do not copy, inline or restate the upstream flow.
-- **Read**: the working file as raw material pile, the draft file path and the author's request.
-- **Exit**: the prose is written to the draft file → `literary-review`.
-- **Fail**: `mattpocock-skills` is absent or `writing-shape` cannot be loaded → `BLOCKED (install mattpocock-skills)`; the draft path is unnamed → ask the author once before writing.
+- **Do**: When the upstream `writing-shape` skill is in the session's callable skill list, invoke it by name only — in pi `/skill:writing-shape`, in Claude Code `/mattpocock-skills:writing-shape` — using the working markdown file as the raw material pile and writing the finished prose to the separate draft file path named by the author. Ask once when the draft file path is unnamed and remember it; never overwrite the author's original manuscript. When it is not in the callable skill list, submit one docking line and stop at this node until the author runs it and the upstream writes the draft into the draft file path: name `writing-shape`, state that it is not in this session's callable skill list and may be uninstalled or installed but manual-only (`disable-model-invocation: true`), then give the next step — if installed, run `/skill:writing-shape` in pi or `/mattpocock-skills:writing-shape` in Claude Code and continue; if uninstalled, install `mattpocock-skills` per the Installation section of the Lexis README and run the same command. The docking line never claims which install state holds, does not probe the filesystem or package directories, and writes no install layout. Do not copy, inline or restate the upstream flow, and never draft the prose yourself.
+- **Read**: the session's callable skill list, the working file as raw material pile, the draft file path and the author's request.
+- **Exit**: the draft is written to the draft file path → `literary-review`; the dock does not advance until the author has run the upstream and its output is written into the file.
+- **Fail**: the callable branch cannot invoke `writing-shape` or completes without the draft written into the draft file path → stop and report, never draft the prose yourself and never skip; the docked author declines to run `writing-shape` or runs it and nothing lands in the draft file path → stop and report, never draft the prose yourself and never skip; the draft file path is unnamed → ask once before writing.
 
 ### `review`
 
@@ -240,13 +238,14 @@ flowchart TD
 | I9 | **One run serves one manuscript or one theme** — `audit` audits one author-named manuscript per run and `compose` writes one theme per run; when the author names multiple manuscripts or themes at once, ask once which one this run serves, and only when the author separately asks does each other one get its own independent run |
 | I10 | **No invented text and no research scope creep** — when no manuscript, theme or material is in hand, the run asks the author for it; the skill performs no topic research, does not check citation format, and does no domain asset work |
 | I11 | **Genre boundary holds** — this layer covers prose and the personal essay — personal essay, reflective and lyric prose, prose sketch and literary nonfiction — and leaves poetry, fiction and drama outside it; it does not take event-driven real experience, memoir fragments or people stories from `lexis-narrative`, argumentation from `lexis-argument`, or explaining an object through logical development from `lexis-exposition`, keeps the established short-form copy, academic paper and practical writing boundaries, depends on no external workflow engine, vendors or copies no upstream text, and adds no mechanical content gate |
+| I12 | **Upstream drafting is author-triggered and never bypassed or written for** — when an upstream drafting skill is in the session's callable skill list it is delegated by name, and when it is not the run docks at the drafting node and waits for the author to run it; this skill never drafts fragments or the prose itself |
 
 ## Failure Modes
 
 | failure | behavior | reason | recovery |
 |---|---|---|---|
 | `lexis-style` is missing | stop with `BLOCKED (load lexis-style)` | the rule contract is the prerequisite and no literary judgment runs without it | load it with `/lexis:lexis-style` in Claude Code or `/skill:lexis-style` in pi, then rerun |
-| `mattpocock-skills` is missing | stop with `BLOCKED (install mattpocock-skills)` | the upstream drafting skills are a declared install prerequisite and are never vendored or bypassed | install `mattpocock-skills` so `writing-fragments` and `writing-shape` resolve, then rerun the drafting stage |
+| an upstream drafting skill (`writing-fragments`, `writing-shape`) is not in the callable skill list — uninstalled, or installed but `disable-model-invocation: true` manual-only | stop at the drafting node and submit the docking line; the callable branch cannot invoke it or leaves no output in the file → stop and report | upstream drafting is a declared prerequisite and is never vendored, bypassed or written in its place | if installed, run `/skill:<name>` in pi or `/mattpocock-skills:<name>` in Claude Code and continue; if uninstalled, install `mattpocock-skills` per the Installation section of the Lexis README and run the same command |
 | `lexis-polish` is missing | stop with `BLOCKED (load lexis-polish)` | polishing is delegated to its own skill and the literary layer does not restate it | load `lexis-polish` with `/lexis:lexis-polish` in Claude Code or `/skill:lexis-polish` in pi, then rerun |
 | no manuscript or no material is in hand | ask the author for the manuscript, theme or material instead of inventing text | invented text, facts or quotations package something that did not happen as the author's own experience | request the missing manuscript or material, then resume the run at the node that needed it |
 | `literary-review` finds a gap | return to the owning planning node — `focus`, `material`, `shape`, `voice`, `texture` or `closure` — after the author confirms the plan update, and re-walk the downstream nodes | a gap in the literary layer cannot be repaired by polishing prose | confirm the plan update with the author, route along the matching gap edge, and redo the review gate |

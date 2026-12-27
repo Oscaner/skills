@@ -135,16 +135,24 @@ type GenreOrchestratorSpec = {
   readonly blockedEdges: readonly (readonly [from: string, edgeLabel: string, terminal: string])[];
 };
 
-const BLOCKED_TERMINALS = [
-  "BLOCKED: install mattpocock-skills",
-  "BLOCKED: load lexis-polish",
-  "BLOCKED: load lexis-style",
-] as const;
+const BLOCKED_TERMINALS = ["BLOCKED: load lexis-polish", "BLOCKED: load lexis-style"] as const;
+
+const DOCKING_TOKENS = ["disable-model-invocation", "/skill:", "/mattpocock-skills:"] as const;
+
+const draftingNodeDo = (source: string, node: string): string => {
+  const heading = `### \`${node}\``;
+  const start = source.indexOf(heading);
+  if (start < 0) return "";
+  const rest = source.slice(start + heading.length);
+  const nextHeading = rest.search(/\n### `/);
+  const section = nextHeading < 0 ? rest : rest.slice(0, nextHeading);
+  return section.split("\n").find((line) => line.startsWith("- **Do**:")) ?? "";
+};
 
 const analyzeGenre = (skill: string) => analyzeSkill(skill, readSkill(skill), LEXIS_ANATOMY);
 
 /** The one topology assertion shape every genre orchestrator owes: 24 node definitions, six
- *  review gaps back to planning, the review gate into polish, four named BLOCKED edges, four
+ *  review gaps back to planning, the review gate into polish, two named BLOCKED edges, four
  *  stage subgraphs and an isolated audit branch. Each skill supplies only its own data. */
 const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
   const required = [
@@ -207,7 +215,7 @@ const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
     }
   });
 
-  test(`${spec.skill} stops on a missing lexis-style, mattpocock-skills or lexis-polish prerequisite`, () => {
+  test(`${spec.skill} stops on a missing lexis-style or lexis-polish prerequisite`, () => {
     const an = analyzeGenre(spec.skill);
     const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
     const blockedTerminals = new Set(
@@ -220,13 +228,28 @@ const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
       const target = an.nodes.find((n) => n.id === e.to);
       return target?.type === "terminal" && target.label.startsWith("BLOCKED");
     });
-    expect(blockedEdges.length, "four named BLOCKED edges").toBe(4);
+    expect(blockedEdges.length, "two named BLOCKED edges").toBe(2);
     for (const [from, edgeLabel, terminalLabel] of spec.blockedEdges) {
       const edge = an.edges.find((e) => e.from === idOf.get(from) && e.label === edgeLabel);
       expect(edge, `${from} --${edgeLabel}--> ${terminalLabel}`).toBeDefined();
       const target = an.nodes.find((n) => n.id === edge?.to);
       expect(target?.type, `${terminalLabel} is a terminal`).toBe("terminal");
       expect(target?.label).toBe(terminalLabel);
+    }
+  });
+
+  test(`${spec.skill} docks at each drafting node when the upstream skill is manual-only`, () => {
+    const an = analyzeGenre(spec.skill);
+    const source = readSkill(spec.skill);
+    const labels = new Set(an.nodes.map((n) => n.label));
+    for (const node of spec.drafting) {
+      expect(labels.has(node), `${node} is a declared node`).toBe(true);
+      const doText = draftingNodeDo(source, node);
+      expect(doText, `${node} carries a Do line`).not.toBe("");
+      for (const token of DOCKING_TOKENS) {
+        expect(doText.includes(token), `${node} Do carries ${token}`).toBe(true);
+      }
+      expect(doText.includes("BLOCKED"), `${node} Do carries no BLOCKED state`).toBe(false);
     }
   });
 
@@ -288,16 +311,6 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
     presentLabels: [],
     blockedEdges: [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
-      [
-        "run-writing-fragments-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
-      [
-        "run-writing-shape-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
   },
@@ -327,16 +340,6 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
     presentLabels: [],
     blockedEdges: [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
-      [
-        "run-writing-fragments-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
-      [
-        "run-writing-shape-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
   },
@@ -366,16 +369,6 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
     presentLabels: ["run-writing-beats-session"],
     blockedEdges: [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
-      [
-        "run-writing-fragments-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
-      [
-        "run-writing-beats-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
   },
@@ -405,16 +398,6 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
     presentLabels: ["run-writing-shape-session"],
     blockedEdges: [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
-      [
-        "run-writing-fragments-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
-      [
-        "run-writing-shape-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
   },
@@ -444,16 +427,6 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
     presentLabels: ["run-writing-shape-session"],
     blockedEdges: [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
-      [
-        "run-writing-fragments-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
-      [
-        "run-writing-shape-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
   },
@@ -483,16 +456,6 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
     presentLabels: ["run-writing-shape-session"],
     blockedEdges: [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
-      [
-        "run-writing-fragments-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
-      [
-        "run-writing-shape-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
   },
@@ -522,16 +485,6 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
     presentLabels: ["run-writing-shape-session"],
     blockedEdges: [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
-      [
-        "run-writing-fragments-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
-      [
-        "run-writing-shape-session",
-        "mattpocock-skills missing",
-        "BLOCKED: install mattpocock-skills",
-      ],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
   },

@@ -1,6 +1,6 @@
 # English guidance — lexis-copy
 
-This file is a language template for `lexis-copy`, not a script for one copy draft. It carries English-language copy conventions, terminology, minimal neutral examples and verifiable sources; replace every object, person and fact in the examples with the author's own subject, terms and material. The general rules, the six copy duties and the workflow live in `SKILL.md`; this file does not restate them or the platform guides.
+This file is a language template for `lexis-copy`, not a script for one copy draft. It carries English-language copy conventions, terminology, minimal neutral examples and verifiable sources; replace every object, person and fact in the examples with the author's own subject, terms and material. The general rules, the seven copy duties and the workflow live in `SKILL.md`; this file does not restate them or the platform guides.
 
 ## Copy conventions in English
 
@@ -10,6 +10,25 @@ This file is a language template for `lexis-copy`, not a script for one copy dra
 - **Specifics over superlatives.** Prefer a specific, verifiable detail (`twelve replies`, `one keystroke`) to a general superlative (`the best`, `amazing`). A superlative with no support is a proof gap, not a style preference.
 - **Calls to action.** An English CTA reads most plainly as an imperative phrase (`Compare the plans`, `Read the note`) rather than a nominal label. When the brief records no action goal, a plain statement of the main point serves better than an imperative.
 - **Numbers and units.** English copy commonly uses Arabic numerals with a space before a unit (`5 minutes`, `3 files`), though style guides differ on figures below ten. Treat the choice as house style or judgment and keep it consistent.
+
+## Register conventions
+
+The brief has already fixed the reader, the platform and the tone; this section is the judgment about which register tiers fits that brief, not a rule about which words to avoid. Ask what tone the brief fixes, what the platform guide and the brand voice suggest about distance and formality, how close the brand stands to this reader, and whether the reader expects a friendly nudge, an official note, or a direct offer. Record the reader profile and the chosen tier in the working file's voice section; when the author has given an instruction, follow it.
+
+- **Conversational and close.** The brand addresses the reader as someone it knows and keeps the sentences spoken and direct. Ask whether the closeness matches the brief and the platform rather than slipping into slang the brand does not use.
+- **Restrained and formal.** The brand addresses the reader at a distance and keeps claims precise and unfussy. Ask whether the formality stays readable and whether the plain wording survives without becoming stiff.
+- **Direct promotional.** The brand asks the reader to act and puts the offer or next step up front. Ask whether the urgency is supported by the material and whether the directness still respects the platform's audience.
+
+| Tier | Less fitting shape | More fitting shape |
+| --- | --- | --- |
+| Conversational and close | Kindly be advised that the setting is now available. | Heads up, the setting you asked about is live. |
+| Conversational and close | Users may now export their data. | You can take your data with you now. |
+| Restrained and formal | OMG huge news, grab it now! | The update is available today; existing settings carry over unchanged. |
+| Restrained and formal | Stop missing out on this total game-changer. | The change removes one manual step from the existing workflow. |
+| Direct promotional | We have prepared a solution that may help you potentially save time. | Save the manual step; try the new setting today. |
+| Direct promotional | The setting has been thoughtfully designed for your convenience. | One click imports your old layout; switch it on now. |
+
+These examples show only the shape of a register choice; they are not a word list and not a rewrite script for any particular manuscript. Replace every object, person and fact with the author's own subject and material.
 
 ## Terminology
 
@@ -23,7 +42,7 @@ This file is a language template for `lexis-copy`, not a script for one copy dra
 | named gap | a missing fact, support or constraint recorded where it belongs instead of invented |
 | no-action close | an ending that states the main point without asking for a click, purchase or follow |
 | platform-native mechanism | deliberate platform formatting such as hashtags, @ mentions, emoji, link placement or line breaks |
-| working file | the author-named markdown file holding the six planning sections and the material pile |
+| working file | the author-named markdown file holding the seven planning sections and the material pile |
 | draft file | the separate author-named file the finished short copy is written to |
 
 ## Minimal neutral examples

@@ -1,6 +1,6 @@
 ---
 name: lexis-argument
-description: Plan, draft through the named upstream writing sessions, or audit the argument layer of an essay in English or Chinese across thesis, skeleton, evidence, rebuttal, fallacies and closure, with a gated review before polishing. Runs a hard prerequisite on lexis-style.
+description: Plan, draft through the named upstream writing sessions, or audit the argument layer of an essay in English or Chinese across thesis, skeleton, evidence, rebuttal, fallacies, register and closure, with a gated review before polishing. Runs a hard prerequisite on lexis-style.
 ---
 
 # Lexis Argument
@@ -17,7 +17,8 @@ flowchart TD
     skeleton --> evidence[evidence]
     evidence --> rebuttal[rebuttal]
     rebuttal --> fallacies[fallacies]
-    fallacies --> closure[closure]
+    fallacies --> register[register]
+    register --> closure[closure]
   end
 
   subgraph drafting[drafting]
@@ -33,21 +34,21 @@ flowchart TD
     auditSkeleton --> auditEvidence[audit-evidence]
     auditEvidence --> auditRebuttal[audit-rebuttal]
     auditRebuttal --> auditFallacies[audit-fallacies]
-    auditFallacies --> auditClosure[audit-closure]
+    auditFallacies --> auditRegister[audit-register]
+    auditRegister --> auditClosure[audit-closure]
     auditClosure --> deliverReport[deliver-report]
   end
 
   mode -->|compose| thesis
   mode -->|audit| auditThesis
   closure -->|plan complete| fragments
-  fragments -->|mattpocock-skills missing| blockedUpstream((BLOCKED: install mattpocock-skills))
-  shape -->|mattpocock-skills missing| blockedUpstream
   shape -->|draft ready| essayReview
   reviewQ -->|thesis gap| thesis
   reviewQ -->|skeleton gap| skeleton
   reviewQ -->|evidence gap| evidence
   reviewQ -->|rebuttal gap| rebuttal
   reviewQ -->|fallacies gap| fallacies
+  reviewQ -->|register gap| register
   reviewQ -->|closure gap| closure
   reviewQ -->|pass| polish[run-lexis-polish-session]
   polish -->|lexis-polish missing| blockedPolish((BLOCKED: load lexis-polish))
@@ -73,9 +74,9 @@ flowchart TD
 
 ### `planning`
 
-- **Do**: Bound the argument-planning stage of compose. The six planning nodes run in order, `thesis` → `skeleton` → `evidence` → `rebuttal` → `fallacies` → `closure`, each writing its own section of the author-named working markdown file, which serves as both argument plan and material pile. The stage exits only when the closure section is written without a new claim or evidence; a gap found inside one node is fixed at that node and never silently carried forward, and the boundary does not itself draft prose.
+- **Do**: Bound the argument-planning stage of compose. The seven planning nodes run in order, `thesis` → `skeleton` → `evidence` → `rebuttal` → `fallacies` → `register` → `closure`, each writing its own section of the author-named working markdown file, which serves as both argument plan and material pile. The stage exits only when the closure section is written without a new claim or evidence; a gap found inside one node is fixed at that node and never silently carried forward, and the boundary does not itself draft prose.
 - **Read**: the author's request, the working markdown file path and the material in hand.
-- **Exit**: the working file carries all six planning sections → `run-writing-fragments-session`.
+- **Exit**: the working file carries all seven planning sections → `run-writing-fragments-session`.
 - **Fail**: no topic, material or working file path is available → ask the author for it instead of inventing content or choosing a file silently.
 
 ### `thesis`
@@ -110,54 +111,61 @@ flowchart TD
 
 - **Do**: Check every planned reasoning chain in the working file against the fixed twelve-item core list of fallacies, naming each by the gap it leaves between claim and evidence rather than by a label attached to a person. The closed core list is: straw man (answers a weaker or distorted version of the opposing claim instead of the strongest one), ad hominem (attacks the person or motive instead of the claim's evidence), false dilemma (presents two options as exhaustive when another exists), slippery slope (claims an inevitable chain of consequences without support for each link), circular reasoning (uses the conclusion as its own evidence), hasty generalization (draws a broad conclusion from too few or unrepresentative cases), false cause / post hoc (treats sequence or correlation as causation), appeal to authority (accepts a claim because of the speaker's status without relevant evidence), appeal to emotion (substitutes emotional response for evidence), false analogy (treats two cases as alike in the relevant respect without support), equivocation (shifts the meaning of a key term between premise and conclusion), red herring (introduces an irrelevant issue that diverts from the claim). The list is closed: do not expand it into an unbounded catalogue. Write each gap found into the fallacies section of the working file, with the repair clue pointing at the planning node that owns it.
 - **Read**: the working file's thesis through rebuttal sections, the fixed core list above, and the language file for the essay's language.
-- **Exit**: every planned reasoning chain assessed and each gap named in the working file → `closure`.
+- **Exit**: every planned reasoning chain assessed and each gap named in the working file → `register`.
 - **Fail**: a reasoning chain is incomplete or unreadable → ask the author for the missing premise or evidence rather than guessing it.
+
+### `register`
+
+- **Do**: Settle the essay's register tier before closure by asking the three tenor questions: who the reader is and how much background they bring; how distant or close the author's relation to that reader is; and whether the essay is kept for reference, read for the first time or passed on. Fix the tier and the reader profile those answers imply, then write the reader profile, the chosen tier and the author's confirmation into the register section of the working file. An explicit register instruction from the author, whether in the working file, the request or the conversation, is recorded as given and never overridden or rewritten. When the author has not indicated one, propose the tier the register conventions in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) suggest for this genre and confirm that proposal once with the author before recording it. When neither the material nor the request can settle a tier, ask the author once and never choose a tier silently; when the author says "you decide", record the proposed tier and mark it as a proposal. Judge no specific word and keep no word list: tier names are judgment questions in the language file.
+- **Read**: the working file's thesis through fallacies sections, the author's material and request, and the register conventions in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) for the essay's language.
+- **Exit**: the reader profile, the chosen tier and the author's confirmation are written into the working file's register section → `closure`.
+- **Fail**: no tier can be settled from the material and request and the author does not answer or refuses to give one → stop and report instead of choosing a tier silently.
 
 ### `closure`
 
 - **Do**: Close the argument back to the central thesis, answer the opening and the concession recorded at `rebuttal`, and state the argument's significance or its limits. Introduce no new claim and no new evidence; when the ending needs either, name that need for the owning earlier node instead. Write the closure into the working file's closure section, finishing the plan that becomes the material pile.
-- **Read**: the working file's thesis, skeleton, evidence, rebuttal and fallacies sections, and the language file for the essay's language.
+- **Read**: the working file's thesis, skeleton, evidence, rebuttal, fallacies and register sections, and the language file for the essay's language.
 - **Exit**: the closure section is written without a new claim or evidence and the working file holds the complete plan and pile → `run-writing-fragments-session`.
 - **Fail**: the closure requires a new claim or evidence → return to `evidence` or `rebuttal` first instead of smuggling it into the ending.
 
 ### `drafting`
 
-- **Do**: Bound the upstream drafting stage. `run-writing-fragments-session` appends fragments to the same working markdown file, then `run-writing-shape-session` shapes that file as the raw material pile into the essay written to a separate essay file path named by the author (ask once when unnamed). The stage exits only when the essay file is written; each inner node's failure stops at its own face and no missing upstream install is silently bypassed.
-- **Read**: the working plan and pile file, the essay file path, and whether the named upstream skills are available.
-- **Exit**: the essay file is written from the working pile → `essay-review`.
-- **Fail**: `mattpocock-skills` is missing → `BLOCKED (install mattpocock-skills)`; the author refuses to name the essay file path → ask once before continuing.
+- **Do**: Bound the upstream drafting stage. `run-writing-fragments-session` appends fragments to the same working markdown file, then `run-writing-shape-session` shapes that file as the raw material pile into the finished essay written to a separate essay file path named by the author (ask once when unnamed). When an upstream drafting skill is not in the session's callable skill list, the owning inner node hands the turn back to the author for a manual run and never silently degrades; the stage exits only when the file at the essay file path is written.
+- **Read**: the working plan and pile file, the essay file path, and the session's callable skill list.
+- **Exit**: the file at the essay file path is written from the working pile → `essay-review`; the stage does not advance while an inner node is docked.
+- **Fail**: an upstream drafting skill is not callable → the inner node submits its docking line and stops; the callable branch cannot invoke the upstream skill or completes without its output in the file, or the docked author declines to run the upstream skill or runs it without output landing in the file → stop and report, never draft in the inner node's place and never skip; the author refuses to name the essay file path → ask once before continuing.
 
 ### `run-writing-fragments-session`
 
-- **Do**: Invoke the upstream `writing-fragments` skill by name only — in Claude Code `/mattpocock-skills:writing-fragments`, in pi `/skill:writing-fragments` — to append fragments to the same working markdown file named by the author. Do not copy, inline or restate the upstream flow.
-- **Read**: the working markdown file and the author's request.
-- **Exit**: fragments are appended to the working file → `run-writing-shape-session`.
-- **Fail**: `mattpocock-skills` is absent or `writing-fragments` cannot be loaded → `BLOCKED (install mattpocock-skills)`.
+- **Do**: When the upstream `writing-fragments` skill is in the session's callable skill list, invoke it by name only — in pi `/skill:writing-fragments`, in Claude Code `/mattpocock-skills:writing-fragments` — to append fragments to the same working markdown file named by the author. When it is not in the callable skill list, submit one docking line and stop at this node until the author runs it and the upstream writes its fragments into the same file: name `writing-fragments`, state that it is not in this session's callable skill list and may be uninstalled or installed but manual-only (`disable-model-invocation: true`), then give the next step — if installed, run `/skill:writing-fragments` in pi or `/mattpocock-skills:writing-fragments` in Claude Code and continue; if uninstalled, install `mattpocock-skills` per the Installation section of the Lexis README and run the same command. The docking line never claims which install state holds, does not probe the filesystem or package directories, and writes no install layout. Do not copy, inline or restate the upstream flow, and never draft the fragments yourself.
+- **Read**: the session's callable skill list, the working markdown file, and the author's request.
+- **Exit**: fragments are appended to the working file → `run-writing-shape-session`; the dock does not advance until the author has run the upstream and its output is written into the file.
+- **Fail**: the callable branch cannot invoke `writing-fragments` or completes without fragments written into the file → stop and report, never draft the fragments yourself and never skip; the docked author declines to run `writing-fragments` or runs it and nothing lands in the file → stop and report, never draft the fragments yourself and never skip.
 
 ### `run-writing-shape-session`
 
-- **Do**: Invoke the upstream `writing-shape` skill by name only — in Claude Code `/mattpocock-skills:writing-shape`, in pi `/skill:writing-shape` — using the working markdown file as the raw material pile and writing the finished essay to the separate essay file path named by the author. Ask once when the essay path is unnamed and remember it; never overwrite the author's original manuscript. Do not copy, inline or restate the upstream flow.
-- **Read**: the working file as raw material pile, the essay file path and the author's request.
-- **Exit**: the essay is written to the essay file → `essay-review`.
-- **Fail**: `mattpocock-skills` is absent or `writing-shape` cannot be loaded → `BLOCKED (install mattpocock-skills)`; the essay path is unnamed → ask once before writing.
+- **Do**: When the upstream `writing-shape` skill is in the session's callable skill list, invoke it by name only — in pi `/skill:writing-shape`, in Claude Code `/mattpocock-skills:writing-shape` — using the working markdown file as the raw material pile and writing the finished essay to the separate essay file path named by the author. Ask once when the essay file path is unnamed and remember it; never overwrite the author's original manuscript. When it is not in the callable skill list, submit one docking line and stop at this node until the author runs it and the upstream writes the draft into the essay file path: name `writing-shape`, state that it is not in this session's callable skill list and may be uninstalled or installed but manual-only (`disable-model-invocation: true`), then give the next step — if installed, run `/skill:writing-shape` in pi or `/mattpocock-skills:writing-shape` in Claude Code and continue; if uninstalled, install `mattpocock-skills` per the Installation section of the Lexis README and run the same command. The docking line never claims which install state holds, does not probe the filesystem or package directories, and writes no install layout. Do not copy, inline or restate the upstream flow, and never draft the essay yourself.
+- **Read**: the session's callable skill list, the working file as raw material pile, the essay file path and the author's request.
+- **Exit**: the draft is written to the essay file path → `essay-review`; the dock does not advance until the author has run the upstream and its output is written into the file.
+- **Fail**: the callable branch cannot invoke `writing-shape` or completes without the draft written into the essay file path → stop and report, never draft the essay yourself and never skip; the docked author declines to run `writing-shape` or runs it and nothing lands in the essay file path → stop and report, never draft the essay yourself and never skip; the essay file path is unnamed → ask once before writing.
 
 ### `review`
 
-- **Do**: Bound the post-drafting gate. `essay-review` rechecks the finished essay against the six argument duties and the working plan, and `review?` sends every gap back to its owning planning node while a pass enters `run-lexis-polish-session`. There is no edge that bypasses the gate straight to polish; a failure inside the boundary stops at its own face rather than crossing silently.
+- **Do**: Bound the post-drafting gate. `essay-review` rechecks the finished essay against the seven argument duties and the working plan, and `review?` sends every gap back to its owning planning node while a pass enters `run-lexis-polish-session`. There is no edge that bypasses the gate straight to polish; a failure inside the boundary stops at its own face rather than crossing silently.
 - **Read**: the essay file, the working plan and the `essay-review` record.
 - **Exit**: a pass routes to `run-lexis-polish-session`; a named gap routes back to its owning planning node.
 - **Fail**: the review is incomplete or a gap cannot be classified → stop and ask the author instead of passing the essay on.
 
 ### `essay-review`
 
-- **Do**: After drafting, recheck the finished essay against the six argument duties (thesis, skeleton, evidence, rebuttal, fallacies, closure) and the working plan, and record the review result. Name every gap with the planning node that owns it: a thesis gap, skeleton gap, evidence gap, rebuttal gap, fallacies gap or closure gap. Recheck fallacies against the fixed twelve-item core list in this skill. Do not rewrite the essay body.
+- **Do**: After drafting, recheck the finished essay against the seven argument duties (thesis, skeleton, evidence, rebuttal, fallacies, register, closure) and the working plan, and record the review result. Recheck the essay's register against the register decision and reader profile recorded in the working file. Name every gap with the planning node that owns it: a thesis gap, skeleton gap, evidence gap, rebuttal gap, fallacies gap, register gap or closure gap. Recheck fallacies against the fixed twelve-item core list in this skill. Do not rewrite the essay body.
 - **Read**: the finished essay file, the working plan, the fixed core fallacy list and the language file for the essay's language.
 - **Exit**: a review record with either a pass or named gaps, each carrying its owning planning node → `review?`.
-- **Fail**: the essay or the working plan is unavailable → ask the author for it; a gap fits none of the six duties → stop and report it rather than silently passing.
+- **Fail**: the essay or the working plan is unavailable → ask the author for it; a gap fits none of the seven duties → stop and report it rather than silently passing.
 
 ### `review?`
 
-- **Do**: Route the review record. On a pass, continue to `run-lexis-polish-session`. On a named gap, return along the labeled edge to its owning planning node — `thesis gap` → `thesis`, `skeleton gap` → `skeleton`, `evidence gap` → `evidence`, `rebuttal gap` → `rebuttal`, `fallacies gap` → `fallacies`, `closure gap` → `closure` — after the author confirms the plan update, then rerun the downstream nodes. Never pass an essay with an open gap to polish.
+- **Do**: Route the review record. On a pass, continue to `run-lexis-polish-session`. On a named gap, return along the labeled edge to its owning planning node — `thesis gap` → `thesis`, `skeleton gap` → `skeleton`, `evidence gap` → `evidence`, `rebuttal gap` → `rebuttal`, `fallacies gap` → `fallacies`, `register gap` → `register`, `closure gap` → `closure` — after the author confirms the plan update, then rerun the downstream nodes. Never pass an essay with an open gap to polish.
 - **Read**: the `essay-review` record and the author's confirmation of any plan update.
 - **Exit**: `pass` → `run-lexis-polish-session`; a named gap → its owning planning node.
 - **Fail**: a gap cannot be classified or the author declines to update the plan → stop and report the findings instead of routing or silently passing.
@@ -171,14 +179,14 @@ flowchart TD
 
 ### `audit-boundary`
 
-- **Do**: Bound the audit stage. The six read-only audit nodes run in order, `audit-thesis` → `audit-skeleton` → `audit-evidence` → `audit-rebuttal` → `audit-fallacies` → `audit-closure`, then `deliver-report` aggregates their findings. The stage only reads the author's named manuscript and records findings; it never rewrites the manuscript and never enters the drafting upstream skills or `run-lexis-polish-session` on its own. A failure inside the boundary is reported at its own face and never crosses silently.
+- **Do**: Bound the audit stage. The seven read-only audit nodes run in order, `audit-thesis` → `audit-skeleton` → `audit-evidence` → `audit-rebuttal` → `audit-fallacies` → `audit-register` → `audit-closure`, then `deliver-report` aggregates their findings. The stage only reads the author's named manuscript and records findings; it never rewrites the manuscript and never enters the drafting upstream skills or `run-lexis-polish-session` on its own. A failure inside the boundary is reported at its own face and never crosses silently.
 - **Read**: the author's named manuscript and the findings recorded so far.
 - **Exit**: `deliver-report` delivers the report → `((DONE: report delivered))`.
 - **Fail**: no manuscript is in hand → ask the author for it; a required audit node has recorded no finding → return to that node before reporting.
 
 ### `audit-thesis`
 
-- **Do**: Read the author's manuscript and judge only the thesis duty: whether the central claim is clear, arguable and properly scoped, and whether a topic has been mistaken for a claim. Record thesis findings only; do not rewrite the manuscript and do not wander into the other five duties.
+- **Do**: Read the author's manuscript and judge only the thesis duty: whether the central claim is clear, arguable and properly scoped, and whether a topic has been mistaken for a claim. Record thesis findings only; do not rewrite the manuscript and do not wander into the other six duties.
 - **Read**: the author's manuscript and the language conventions in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md).
 - **Exit**: the thesis findings are recorded → `audit-skeleton`.
 - **Fail**: no manuscript is in hand → ask the author for the manuscript instead of inventing text.
@@ -208,8 +216,15 @@ flowchart TD
 
 - **Do**: Check the manuscript's reasoning chains against the fixed twelve-item core list of fallacies defined at `fallacies` in this skill, naming each finding by the gap it leaves between claim and evidence. The list is closed: do not expand it. Record fallacies findings only; do not rewrite the manuscript.
 - **Read**: the manuscript, the fixed core fallacy list in this skill, and the language file for the manuscript's language.
-- **Exit**: the fallacies findings are recorded, each naming its claim-evidence gap → `audit-closure`.
+- **Exit**: the fallacies findings are recorded, each naming its claim-evidence gap → `audit-register`.
 - **Fail**: no manuscript is in hand → ask the author for it; a chain is incomplete → record the missing premise as the finding rather than guessing it.
+
+### `audit-register`
+
+- **Do**: Read the manuscript and judge only the register duty: whether the manuscript's register matches the register decision and the reader profile recorded in the working file's register section, and whether the essay holds one tier throughout rather than shifting without a bridge. Take that recorded register section as the only basis for the judgment; record register findings only, do not rewrite the manuscript, and never re-tier the essay by ear. When the working file has no register section, record that absence as the register gap rather than filling the tier in for the author.
+- **Read**: the manuscript and the register section of the working file. When the working file carries no register section, record the missing section as the gap.
+- **Exit**: the register findings are recorded → `audit-closure`.
+- **Fail**: no manuscript is in hand → ask the author for the manuscript; the working file's register section is missing → record the missing register section as the gap instead of inventing a tier.
 
 ### `audit-closure`
 
@@ -220,8 +235,8 @@ flowchart TD
 
 ### `deliver-report`
 
-- **Do**: Aggregate the six audit nodes' findings into one report delivered to the author, each finding labeled by its owning argument duty. Do not edit the manuscript; if the author separately asks for a fix, route them to the matching skill or compose mode in a new request. The audit chain carries no edge into drafting or polishing.
-- **Read**: the six sets of audit findings and the manuscript's identity.
+- **Do**: Aggregate the seven audit nodes' findings into one report delivered to the author, each finding labeled by its owning argument duty. Do not edit the manuscript; if the author separately asks for a fix, route them to the matching skill or compose mode in a new request. The audit chain carries no edge into drafting or polishing.
+- **Read**: the seven sets of audit findings and the manuscript's identity.
 - **Exit**: the report is delivered → `((DONE: report delivered))`.
 - **Fail**: any audit node has recorded no finding → return to that node before delivering; no manuscript is in hand → ask the author for it.
 
@@ -236,7 +251,7 @@ flowchart TD
 
 ### Argument rules have one home
 
-- **Applies to**: `thesis` · `skeleton` · `evidence` · `rebuttal` · `fallacies` · `closure` · `audit-thesis` · `audit-skeleton` · `audit-evidence` · `audit-rebuttal` · `audit-fallacies` · `audit-closure`
+- **Applies to**: `thesis` · `skeleton` · `evidence` · `rebuttal` · `fallacies` · `register` · `closure` · `audit-thesis` · `audit-skeleton` · `audit-evidence` · `audit-rebuttal` · `audit-fallacies` · `audit-register` · `audit-closure`
 - **Rule**: Keep the argument-layer rules, reasons, fallacy definitions and procedures in this skill only. Reference the `lexis-style` rule groups by name for sentence and paragraph concerns and the `lexis-polish` session by name for polishing; never restate their rule text or copy the upstream drafting flow.
 - **Reason**: One home per rule keeps an argument judgment from drifting against a second copy, and the genre orchestrator stays a thin composition of argument rules, upstream drafting and the polishing session.
 - **Authority**: procedure:self
@@ -250,7 +265,7 @@ flowchart TD
 
 ### Keep the author's material intact
 
-- **Applies to**: `evidence` · `rebuttal` · `run-writing-fragments-session` · `run-writing-shape-session` · `audit-thesis` · `audit-skeleton` · `audit-evidence` · `audit-rebuttal` · `audit-fallacies` · `audit-closure` · `deliver-report`
+- **Applies to**: `evidence` · `rebuttal` · `run-writing-fragments-session` · `run-writing-shape-session` · `audit-thesis` · `audit-skeleton` · `audit-evidence` · `audit-rebuttal` · `audit-fallacies` · `audit-register` · `audit-closure` · `deliver-report`
 - **Rule**: Preserve the author's facts, stance, degree of certainty, quotations and existing citations, edit only files the author named, and never overwrite the author's original manuscript; ask for missing material instead of inventing it.
 - **Reason**: The argument layer judges and plans the author's own argument, not a replacement; invented facts or a silent rewrite change what is being claimed.
 - **Authority**: procedure:self
@@ -266,13 +281,15 @@ flowchart TD
 | I5 | **No research or citation formatting** — the skill performs no topic research and does not check citation format; it never invents facts, evidence, quotations or sources |
 | I6 | **Author-named files only** — no file the author did not name is edited, the original manuscript is never overwritten, and a plan change is made only after the author confirms it |
 | I7 | **No invented text** — when no manuscript, topic or material is in hand, the run asks the author for it |
+| I8 | **Upstream drafting is author-triggered and never bypassed or written for** — when an upstream drafting skill is in the session's callable skill list it is delegated by name, and when it is not the run docks at the drafting node and waits for the author to run it; this skill never drafts fragments or the essay itself |
+| I9 | **The register decision is recorded and author-confirmed** — the register tier and reader profile are written into the working file's register section; an explicit author instruction is recorded as given, an unspecified tier is proposed once and confirmed by the author, an undeterminable tier is asked once; `essay-review` and the audit nodes judge the essay against that record and never re-tier it by ear |
 
 ## Failure Modes
 
 | failure | behavior | reason | recovery |
 |---|---|---|---|
 | `lexis-style` is missing | stop with `BLOCKED (load lexis-style)` | the rule contract is the prerequisite and no judgment runs without it | load it with `/lexis:lexis-style` in Claude Code or `/skill:lexis-style` in pi, then rerun |
-| `mattpocock-skills` is missing | stop with `BLOCKED (install mattpocock-skills)` | the upstream drafting skills are a declared install prerequisite and are never vendored or bypassed | install `mattpocock-skills` so `writing-fragments` and `writing-shape` resolve, then rerun the drafting stage |
+| an upstream drafting skill (`writing-fragments`, `writing-shape`) is not in the callable skill list — uninstalled, or installed but `disable-model-invocation: true` manual-only | stop at the drafting node and submit the docking line; the callable branch cannot invoke it or leaves no output in the file → stop and report | upstream drafting is a declared prerequisite and is never vendored, bypassed or written in its place | if installed, run `/skill:<name>` in pi or `/mattpocock-skills:<name>` in Claude Code and continue; if uninstalled, install `mattpocock-skills` per the Installation section of the Lexis README and run the same command |
 | `lexis-polish` is missing | stop with `BLOCKED (load lexis-polish)` | polishing is delegated to its own skill and the argument layer does not restate it | load `lexis-polish` with `/lexis:lexis-polish` in Claude Code or `/skill:lexis-polish` in pi, then rerun |
 | no manuscript or no material is in hand | ask the author for the manuscript, topic or material instead of inventing text | invented text or sources teaches a made-up case and change the author's claim | request the missing manuscript or material, then resume the run at the node that needed it |
 | `essay-review` finds a gap | return to the planning node that owns the gap, after the author confirms the plan update, and rerun downstream nodes | a gap in the argument layer cannot be repaired by polishing prose | confirm the plan update with the author, route along the matching gap edge, and redo the review gate |

@@ -14,9 +14,9 @@ Lexis 是面向 AI 编程 harness（Claude Code 与 Pi）的可安装插件，�
 |---|---|
 | `lexis-style` | 写作规则母本：四组规则、其理由与出处、纪律与失败形态 |
 | `lexis-polish` | 行文润色流程：诊断段落、指名接缝，并对照规则母本修改 |
-| `lexis-argument` | 议论文论证层：规划或审查论点、骨架、证据、反驳、谬误与收束，润色前设有具名审查闸门 |
-| `lexis-exposition` | 说明文说明层：规划或审查说明对象、读者起点、结构、证据、术语与收束，润色前设有具名审查闸门 |
-| `lexis-copy` | 短文案体裁层：规划、起草或审查平台文案的简报、钩子、信息、形式、证据与行动号召，附带平台指南、语言约定，润色前设有具名审查闸门 |
+| `lexis-argument` | 议论文论证层：规划或审查论点、骨架、证据、反驳、谬误、语域与收束，润色前设有具名审查闸门 |
+| `lexis-exposition` | 说明文说明层：规划或审查说明对象、读者起点、结构、证据、术语、语域与收束，润色前设有具名审查闸门 |
+| `lexis-copy` | 短文案体裁层：规划、起草或审查平台文案的简报、钩子、信息、形式、证据、语域与行动号召，附带平台指南、语言约定，润色前设有具名审查闸门 |
 | `lexis-narrative` | 记叙与叙事体裁层：规划、起草或审查个人叙事、回忆片段、人物故事与叙事性非虚构的核心事件、顺序、场景、张力、叙述者站位与观照，附带语言约定，润色前设有具名审查闸门 |
 | `lexis-literary` | 散文与随笔体裁层：规划、起草或审查个人随笔、抒情与思辨散文、札记与文学性非虚构的文学层——主题与切入角度、素材、塑形、声音、质地与落点，附带语言约定，润色前设有具名审查闸门 |
 | `lexis-paper` | 学术论文体裁层：规划、起草或审查学术论文、学位论文、综述与毕业论文——聚焦、证据、论证、结构、语域与收束，附带语言约定，润色前设有具名审查闸门 |
@@ -46,6 +46,8 @@ pi install npm:@oscaner-skills/lexis
 | lexis | `claude plugin marketplace add oscaner/skills；claude plugin install lexis@oscaner-skills` | `pi install npm:@oscaner-skills/lexis` |
 
 同一格内的命令请逐条执行；分隔符仅用于并列展示。`mattpocock-skills` 是声明的上游依赖，安装顺序排在 Lexis 之前。
+
+上游起草技能 `writing-fragments`、`writing-shape`、`writing-beats` 即使已安装也不由模型自动触发。起草阶段需要用户手动运行其命令（Pi `/skill:<name>`，Claude Code `/mattpocock-skills:<name>`）后继续。
 
 ## 许可
 

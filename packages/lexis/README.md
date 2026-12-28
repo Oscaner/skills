@@ -12,9 +12,9 @@ Lexis is an installable plugin for AI coding harnesses (Claude Code and Pi) that
 |---|---|
 | `lexis-style` | The prose rulebook: the four rule groups, their reasons and sources, the disciplines, and the failure modes |
 | `lexis-polish` | The prose polishing workflow: diagnose a passage, name the seam, and revise against the rulebook |
-| `lexis-argument` | The argumentative essay layer: plan or audit thesis, skeleton, evidence, rebuttal, fallacies and closure, with a named review gate before polishing |
-| `lexis-exposition` | The explanatory writing layer: plan or audit focus, grounding, structure, evidence, terminology and closure for explanatory pieces, with a named review gate before polishing |
-| `lexis-copy` | The short-form copy layer: plan, draft or audit platform copy — brief, hook, message, format, proof and call to action — with platform guides, language conventions and a named review gate before polishing |
+| `lexis-argument` | The argumentative essay layer: plan or audit thesis, skeleton, evidence, rebuttal, fallacies, register and closure, with a named review gate before polishing |
+| `lexis-exposition` | The explanatory writing layer: plan or audit focus, grounding, structure, evidence, terminology, register and closure for explanatory pieces, with a named review gate before polishing |
+| `lexis-copy` | The short-form copy layer: plan, draft or audit platform copy — brief, hook, message, format, proof, voice and call to action — with platform guides, language conventions and a named review gate before polishing |
 | `lexis-narrative` | The narrative nonfiction layer: plan, draft or audit personal narrative, memoir fragments, people stories and narrative nonfiction — focus, sequence, scene, tension, voice and reflection — with language conventions and a named review gate before polishing |
 | `lexis-literary` | The prose and personal essay layer: plan, draft or audit the literary layer of personal essays, reflective and lyric prose, prose sketches and literary nonfiction — focus, material, shape, voice, texture and closure — with language conventions and a named review gate before polishing |
 | `lexis-paper` | The academic paper layer: plan, draft or audit academic papers, theses, dissertations and review articles — focus, evidence, argument, shape, voice and closure — with language conventions and a named review gate before polishing |
@@ -44,6 +44,8 @@ pi install npm:@oscaner-skills/lexis
 | lexis | `claude plugin marketplace add oscaner/skills；claude plugin install lexis@oscaner-skills` | `pi install npm:@oscaner-skills/lexis` |
 
 Run the commands in one cell one at a time; the separator is only for display. `mattpocock-skills` is a declared upstream dependency and comes before Lexis in the installation order.
+
+Even when installed, the upstream drafting skills `writing-fragments`, `writing-shape` and `writing-beats` are not triggered automatically by the model. At the drafting stage the user runs each one manually (`/skill:<name>` in Pi, `/mattpocock-skills:<name>` in Claude Code) and then continues.
 
 ## License
 

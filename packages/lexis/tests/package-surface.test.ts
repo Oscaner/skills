@@ -3,7 +3,8 @@
 // name and a non-empty description, its body is pure English (zero CJK characters)
 // and links its two language files under locales/, relative references in the skill
 // body resolve to existing files, lexis-copy links its six platform guides under
-// platforms/ and they exist non-empty, both READMEs carry a skill-table row for every
+// platforms/ and they exist non-empty, no SKILL.md carries the retired
+// `install mattpocock-skills` directive, both READMEs carry a skill-table row for every
 // skill directory, and packages/lexis/package.json declares the pi package contract. No repository-path or engine-symbol scan lives here — the
 // consumer surface purity sweep owns that invariant.
 
@@ -158,6 +159,18 @@ const readmeSkillRows = (readme: string): string[] =>
     .split("\n")
     .filter((line) => line.startsWith("| `lexis-"))
     .map((line) => line.split("|")[1]!.trim().replace(/^`|`$/g, ""));
+
+test("no lexis skill's SKILL.md carries the retired install mattpocock-skills directive", () => {
+  const dirs = skillDirs();
+  expect(dirs.length, "no lexis skill directories found").toBeGreaterThan(0);
+  for (const dir of dirs) {
+    const src = readFileSync(path.join(SKILLS_DIR, dir, "SKILL.md"), "utf8");
+    expect(
+      src.includes("install mattpocock-skills"),
+      `${dir}/SKILL.md must not carry the retired install mattpocock-skills directive`,
+    ).toBe(false);
+  }
+});
 
 test("both lexis READMEs list a skill-table row for every skill directory", () => {
   const dirs = skillDirs();

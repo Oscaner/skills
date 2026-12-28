@@ -136,11 +136,18 @@ type GenreOrchestratorSpec = {
   readonly presentLabels: readonly string[];
   readonly blockedEdges: readonly (readonly [from: string, edgeLabel: string, terminal: string])[];
   readonly registerNode?: string;
+  /** The genre's own wording for the finished file's path; every drafting node's `Do` must
+   *  name it when it hands the working file path upstream. */
+  readonly draftPathTerm: string;
 };
 
 const BLOCKED_TERMINALS = ["BLOCKED: load lexis-polish", "BLOCKED: load lexis-style"] as const;
 
 const DOCKING_TOKENS = ["disable-model-invocation", "/skill:", "/mattpocock-skills:"] as const;
+
+/** The terms a drafting node's `Do` may use for the working file path — the default
+ *  placement's `<stem>-working.md` file the upstream skill writes into. */
+const WORKING_FILE_PATH_TERMS = ["working file path", "working markdown file path"] as const;
 
 /** One node definition's named element line — the `- **<element>**:` line, or the empty
  *  string when the node or its element is absent. */
@@ -159,6 +166,17 @@ const nodeElement = (
 };
 
 const draftingNodeDo = (source: string, node: string): string => nodeElement(source, node, "Do");
+
+/** The body of a skill's `## Invariants` section — up to the next `## ` heading, or the
+ *  empty string when the section is absent. */
+const invariantsSection = (source: string): string => {
+  const marker = "\n## Invariants\n";
+  const start = source.indexOf(marker);
+  if (start < 0) return "";
+  const rest = source.slice(start + marker.length);
+  const nextHeading = rest.search(/\n## /);
+  return nextHeading < 0 ? rest : rest.slice(0, nextHeading);
+};
 
 const analyzeGenre = (skill: string) => analyzeSkill(skill, readSkill(skill), LEXIS_ANATOMY);
 
@@ -285,6 +303,38 @@ const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
     }
   });
 
+  test(`${spec.skill} places the working file by default beside the finished file`, () => {
+    const source = readSkill(spec.skill);
+    const planningDo = nodeElement(source, "planning", "Do");
+    expect(
+      planningDo.includes("-working.md"),
+      "planning Do names the -working.md default placement",
+    ).toBe(true);
+    const firstPlanningNode = spec.planning[0]!;
+    const firstDo = nodeElement(source, firstPlanningNode, "Do");
+    expect(
+      firstDo.includes("-working.md"),
+      `${firstPlanningNode} Do names the -working.md default placement`,
+    ).toBe(true);
+    for (const node of spec.drafting) {
+      const doText = draftingNodeDo(source, node);
+      expect(
+        WORKING_FILE_PATH_TERMS.some((term) => doText.includes(term)),
+        `${node} Do names the working file path`,
+      ).toBe(true);
+      expect(
+        doText.includes(spec.draftPathTerm),
+        `${node} Do names the finished file as ${spec.draftPathTerm}`,
+      ).toBe(true);
+    }
+    const invariants = invariantsSection(source);
+    expect(invariants, `${spec.skill} carries a ## Invariants section`).not.toBe("");
+    expect(
+      invariants.split("\n").some((line) => line.includes("-working.md")),
+      "the ## Invariants section carries a row naming -working.md",
+    ).toBe(true);
+  });
+
   test(`${spec.skill} audit branch never edges into upstream drafting or polishing`, () => {
     const an = analyzeGenre(spec.skill);
     const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
@@ -365,6 +415,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
     registerNode: "register",
+    draftPathTerm: "essay file path",
   },
   {
     skill: "lexis-exposition",
@@ -397,6 +448,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
     registerNode: "register",
+    draftPathTerm: "essay file path",
   },
   {
     skill: "lexis-copy",
@@ -429,6 +481,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
     registerNode: "voice",
+    draftPathTerm: "draft file path",
   },
   {
     skill: "lexis-narrative",
@@ -458,6 +511,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
+    draftPathTerm: "narrative draft file path",
   },
   {
     skill: "lexis-literary",
@@ -487,6 +541,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
+    draftPathTerm: "draft file path",
   },
   {
     skill: "lexis-paper",
@@ -516,6 +571,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
+    draftPathTerm: "draft path",
   },
   {
     skill: "lexis-practical",
@@ -545,6 +601,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
+    draftPathTerm: "draft path",
   },
 ];
 

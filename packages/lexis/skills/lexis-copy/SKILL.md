@@ -298,12 +298,12 @@ flowchart TD
 
 - **Applies to**: `copy-review` · `review?`
 - **Rule**: Route every reviewed copy through `copy-review` and `review?` before `run-lexis-polish-session`; send an open gap back to its owning planning node only after the author confirms the plan update, and stop to report when the author declines or the gap cannot be classified.
-- **Reason**: Sentence and paragraph polish cannot cover a copy gap, so an ungated pass would deliver smoother copy that still fails its own brief, hook, message, format, proof or cta duty.
+- **Reason**: Sentence and paragraph polish cannot cover a copy gap, so an ungated pass would deliver smoother copy that still fails its own brief, hook, message, format, proof, voice or cta duty.
 - **Authority**: human-gate
 
 ### Keep the author's material intact
 
-- **Applies to**: `proof` · `cta` · `run-writing-fragments-session` · `run-writing-beats-session` · `audit-brief` · `audit-hook` · `audit-message` · `audit-format` · `audit-proof` · `audit-cta` · `deliver-report`
+- **Applies to**: `proof` · `cta` · `run-writing-fragments-session` · `run-writing-beats-session` · `audit-brief` · `audit-hook` · `audit-message` · `audit-format` · `audit-proof` · `audit-voice` · `audit-cta` · `deliver-report`
 - **Rule**: Preserve the author's facts, stance, degree of certainty, quotations and existing citations, edit only files the author named, and never overwrite the author's original manuscript; ask for missing material instead of inventing it.
 - **Reason**: The argument layer judges and plans the author's own argument, not a replacement; invented facts or a silent rewrite change what is being claimed.
 - **Authority**: procedure:self

@@ -265,7 +265,7 @@ flowchart TD
 
 ### Keep the author's material intact
 
-- **Applies to**: `evidence` · `terminology` · `run-writing-fragments-session` · `run-writing-shape-session` · `audit-focus` · `audit-grounding` · `audit-structure` · `audit-evidence` · `audit-terminology` · `audit-closure` · `deliver-report`
+- **Applies to**: `evidence` · `terminology` · `run-writing-fragments-session` · `run-writing-shape-session` · `audit-focus` · `audit-grounding` · `audit-structure` · `audit-evidence` · `audit-terminology` · `audit-register` · `audit-closure` · `deliver-report`
 - **Rule**: Preserve the author's facts, stance, degree of certainty, quotations and existing citations, edit only files the author named, and never overwrite the author's original manuscript; ask for missing material instead of inventing it.
 - **Reason**: The argument layer judges and plans the author's own argument, not a replacement; invented facts or a silent rewrite change what is being claimed.
 - **Authority**: procedure:self

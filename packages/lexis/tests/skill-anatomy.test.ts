@@ -121,7 +121,9 @@ test("lexis-polish carries its workflow nodes and the lexis-style missing BLOCKE
   expect(target?.label.startsWith("BLOCKED")).toBe(true);
 });
 
-/** The topology data one genre orchestrator contributes to the shared assertion shape. */
+/** The topology data one genre orchestrator contributes to the shared assertion shape. The
+ *  optional `registerNode` names the genre's register planning node (its audit node is
+ *  `audit-<name>`) and is carried only by the genres that own a register face. */
 type GenreOrchestratorSpec = {
   readonly skill: string;
   readonly planning: readonly string[];
@@ -133,27 +135,37 @@ type GenreOrchestratorSpec = {
   readonly absentFragments: readonly string[];
   readonly presentLabels: readonly string[];
   readonly blockedEdges: readonly (readonly [from: string, edgeLabel: string, terminal: string])[];
+  readonly registerNode?: string;
 };
 
 const BLOCKED_TERMINALS = ["BLOCKED: load lexis-polish", "BLOCKED: load lexis-style"] as const;
 
 const DOCKING_TOKENS = ["disable-model-invocation", "/skill:", "/mattpocock-skills:"] as const;
 
-const draftingNodeDo = (source: string, node: string): string => {
+/** One node definition's named element line — the `- **<element>**:` line, or the empty
+ *  string when the node or its element is absent. */
+const nodeElement = (
+  source: string,
+  node: string,
+  element: "Do" | "Read" | "Exit" | "Fail",
+): string => {
   const heading = `### \`${node}\``;
   const start = source.indexOf(heading);
   if (start < 0) return "";
   const rest = source.slice(start + heading.length);
   const nextHeading = rest.search(/\n### `/);
   const section = nextHeading < 0 ? rest : rest.slice(0, nextHeading);
-  return section.split("\n").find((line) => line.startsWith("- **Do**:")) ?? "";
+  return section.split("\n").find((line) => line.startsWith(`- **${element}**:`)) ?? "";
 };
+
+const draftingNodeDo = (source: string, node: string): string => nodeElement(source, node, "Do");
 
 const analyzeGenre = (skill: string) => analyzeSkill(skill, readSkill(skill), LEXIS_ANATOMY);
 
-/** The one topology assertion shape every genre orchestrator owes: 24 node definitions, six
- *  review gaps back to planning, the review gate into polish, two named BLOCKED edges, four
- *  stage subgraphs and an isolated audit branch. Each skill supplies only its own data. */
+/** The one topology assertion shape every genre orchestrator owes: one node definition per
+ *  declared node, the review gaps back to planning, the review gate into polish, two named
+ *  BLOCKED edges, four stage subgraphs and an isolated audit branch. Each skill supplies only
+ *  its own data. */
 const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
   const required = [
     ...spec.planning,
@@ -170,11 +182,12 @@ const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
     "review",
     "audit-boundary",
   ];
+  const expectedNodes = new Set(required).size;
 
-  test(`${spec.skill} declares its 24 node definitions and the planning, audit, gate and dependency nodes`, () => {
+  test(`${spec.skill} declares its ${expectedNodes} node definitions and the planning, audit, gate and dependency nodes`, () => {
     const an = analyzeGenre(spec.skill);
     const labels = new Set(an.nodes.map((n) => n.label));
-    expect(an.sections.length).toBe(24);
+    expect(an.sections.length).toBe(expectedNodes);
     const nonTerminal = an.nodes
       .filter((n) => n.type !== "terminal")
       .map((n) => n.label)
@@ -185,7 +198,7 @@ const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
     }
   });
 
-  test(`${spec.skill} routes the six review gaps back to planning and gates every pass through review?`, () => {
+  test(`${spec.skill} routes the ${spec.gaps.length} review gaps back to planning and gates every pass through review?`, () => {
     const an = analyzeGenre(spec.skill);
     const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
     for (const [gap, target] of spec.gaps) {
@@ -282,18 +295,55 @@ const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
     const offending = an.edges.filter((e) => auditIds.has(e.from) && forbidden.has(e.to));
     expect(offending, "audit records findings and never drafts or polishes").toEqual([]);
   });
+
+  test(`${spec.skill} keeps the declared planning order as adjacent edges`, () => {
+    const an = analyzeGenre(spec.skill);
+    const idOf = new Map(an.nodes.map((n) => [n.label, n.id]));
+    for (let i = 0; i < spec.planning.length - 1; i += 1) {
+      const from = spec.planning[i]!;
+      const to = spec.planning[i + 1]!;
+      const edge = an.edges.find((e) => e.from === idOf.get(from) && e.to === idOf.get(to));
+      expect(edge, `${from} → ${to}`).toBeDefined();
+    }
+  });
+
+  const registerNode = spec.registerNode;
+  if (registerNode !== undefined) {
+    test(`${spec.skill} carries the register face on its register node and audit node`, () => {
+      const source = readSkill(spec.skill);
+      const doText = nodeElement(source, registerNode, "Do");
+      for (const token of ["working file", "confirm", "reader"]) {
+        expect(doText.includes(token), `${registerNode} Do carries ${token}`).toBe(true);
+      }
+      const exitText = nodeElement(source, registerNode, "Exit");
+      expect(
+        exitText.includes(`${registerNode} section`),
+        `${registerNode} Exit names its ${registerNode} section`,
+      ).toBe(true);
+      const auditText = nodeElement(source, `audit-${registerNode}`, "Do");
+      expect(
+        auditText.includes(registerNode),
+        `audit-${registerNode} Do names ${registerNode}`,
+      ).toBe(true);
+      expect(
+        auditText.includes("do not rewrite"),
+        `audit-${registerNode} Do carries do not rewrite`,
+      ).toBe(true);
+    });
+  }
 };
 
 const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
   {
     skill: "lexis-argument",
-    planning: ["thesis", "skeleton", "evidence", "rebuttal", "fallacies", "closure"],
+    planning: ["thesis", "skeleton", "evidence", "rebuttal", "fallacies", "register", "closure"],
     audit: [
       "audit-thesis",
       "audit-skeleton",
       "audit-evidence",
       "audit-rebuttal",
       "audit-fallacies",
+      "audit-register",
       "audit-closure",
     ],
     review: "essay-review",
@@ -304,6 +354,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["evidence gap", "evidence"],
       ["rebuttal gap", "rebuttal"],
       ["fallacies gap", "fallacies"],
+      ["register gap", "register"],
       ["closure gap", "closure"],
     ],
     absentLabels: ["route?", "writing-beats"],
@@ -313,16 +364,18 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
+    registerNode: "register",
   },
   {
     skill: "lexis-exposition",
-    planning: ["focus", "grounding", "structure", "evidence", "terminology", "closure"],
+    planning: ["focus", "grounding", "structure", "evidence", "terminology", "register", "closure"],
     audit: [
       "audit-focus",
       "audit-grounding",
       "audit-structure",
       "audit-evidence",
       "audit-terminology",
+      "audit-register",
       "audit-closure",
     ],
     review: "exposition-review",
@@ -333,6 +386,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["structure gap", "structure"],
       ["evidence gap", "evidence"],
       ["terminology gap", "terminology"],
+      ["register gap", "register"],
       ["closure gap", "closure"],
     ],
     absentLabels: ["route?", "writing-beats"],
@@ -342,16 +396,18 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
+    registerNode: "register",
   },
   {
     skill: "lexis-copy",
-    planning: ["brief", "hook", "message", "format", "proof", "cta"],
+    planning: ["brief", "hook", "message", "format", "proof", "voice", "cta"],
     audit: [
       "audit-brief",
       "audit-hook",
       "audit-message",
       "audit-format",
       "audit-proof",
+      "audit-voice",
       "audit-cta",
     ],
     review: "copy-review",
@@ -362,6 +418,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["message gap", "message"],
       ["format gap", "format"],
       ["proof gap", "proof"],
+      ["voice gap", "voice"],
       ["cta gap", "cta"],
     ],
     absentLabels: ["route?"],
@@ -371,6 +428,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
       ["run-lexis-style-session", "lexis-style missing", "BLOCKED: load lexis-style"],
       ["run-lexis-polish-session", "lexis-polish missing", "BLOCKED: load lexis-polish"],
     ],
+    registerNode: "voice",
   },
   {
     skill: "lexis-narrative",

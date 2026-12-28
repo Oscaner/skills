@@ -1,6 +1,6 @@
 # Douyin
 
-This platform guide carries the platform mechanisms and stable conventions for Douyin short-video spoken scripts and captions. It does not restate the six copy duties or the prose rule groups, which live in the skill itself. Limits on this platform change; verify the current platform limit with the author or in the platform's own help before relying on it.
+This platform guide carries the platform mechanisms and stable conventions for Douyin short-video spoken scripts and captions. It does not restate the seven copy duties or the prose rule groups, which live in the skill itself. Limits on this platform change; verify the current platform limit with the author or in the platform's own help before relying on it.
 
 ## Platform mechanisms
 

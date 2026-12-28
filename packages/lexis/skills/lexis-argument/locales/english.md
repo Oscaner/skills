@@ -8,6 +8,25 @@ This file is a template of English-language calibration — argument wording, te
 - **Hedging and certainty.** English marks a claim's strength with modal auxiliaries and hedges such as `may`, `might`, `suggests`, `tends to`, `in this case` and `under these conditions`.
 - **Signposting.** English signposts such as `first`, `second` and `in conclusion` name order or sequence; they are not by themselves a claim–evidence relation.
 
+## Register conventions
+
+Register here is a judgment about the occasion the argument appears in and the relation it sets with the reader, not a rule about which words to avoid. Ask what occasion publishes the piece (a newspaper editorial, a column or blog, an academic review or course paper), what the reader expects to grant the writer, how much distance or intimacy the relation carries, and whether the piece argues a public judgment, a considered personal take, or a claim weighed against its field. Record the reader profile and the chosen tier in the working file's register section; when the author has given an instruction, follow it.
+
+- **Newspaper editorial or op-ed.** The piece speaks in a public voice to a general readership and asks for a judgment on a public matter. Ask whether the stand is stated plainly and whether the reader is given the grounds rather than the writer's private experience.
+- **Column or blog.** The piece speaks in an individual voice to a readership that knows the writer. Ask whether first person and a closer address carry the argument without loosening its warrant.
+- **Academic review or course paper.** The piece speaks to readers who weigh it against the field and expect claims bounded by evidence and prior work. Ask whether the claim is hedged to its evidence and placed against the literature it enters.
+
+| Tier | Less fitting shape | More fitting shape |
+| --- | --- | --- |
+| Editorial or op-ed | I guess the city should maybe think about fixing the buses. | The city's bus budget pays for more routes than its ridership serves; the council should say which routes it will defend. |
+| Editorial or op-ed | The fee is, like, totally unfair to everyone. | The fee falls hardest on residents with the fewest alternatives; the council can keep the service and shift the cost. |
+| Column or blog | Pursuant to the aforementioned considerations, one may observe a change. | I tried the four-day week for a month; the surprising part was not the extra day off. |
+| Column or blog | It is hereby resolved that remote work is good. | What changed my mind about remote work was the quiet hour before anyone else logged on. |
+| Academic review or course paper | Everybody knows this method is the best one. | Across the three studies reviewed, the method reduced error; its advantage outside these samples remains untested. |
+| Academic review or course paper | So obviously the policy failed. | The evidence is consistent with a compliance shortfall, though the study cannot separate that from a change in reporting. |
+
+These examples show only the shape of a register choice; they are not a word list and not a rewrite script for any particular manuscript. Replace every object, person and fact with the author's own subject and material.
+
 ## Terminology
 
 | Term | Meaning in English argument |

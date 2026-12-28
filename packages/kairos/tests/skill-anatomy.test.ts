@@ -1014,21 +1014,31 @@ test("the allowlist is scoped by endpoints — an inner-to-inner edge declared a
   ).toEqual([]);
 });
 
-test("every skill carrying the Approval gate family has a waiting-approval node in its digraph", () => {
-  const gateTitle = "### Approval gate";
+test("every Intent window carrier pins the intent-window node and its two exits", () => {
+  const windowTitle = "### Intent window";
   const carriers = SKILL_DIRS.filter((name) =>
-    readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8").includes(gateTitle),
+    readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8").includes(windowTitle),
   );
-  expect(carriers.length, "no skill carries the Approval gate family").toBeGreaterThan(0);
+  expect(carriers.length, "no skill carries the Intent window family").toBeGreaterThan(0);
   for (const name of carriers) {
     const an = analyzeSkill(
       name,
       readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8"),
       KAIROS_ANATOMY,
     );
+    const node = an.nodes.find((n) => n.label === "intent-window");
     expect(
-      an.nodes.some((n) => n.label === "waiting-approval"),
-      `${name} carries the Approval gate family but no waiting-approval node`,
-    ).toBe(true);
+      node,
+      `${name} carries the Intent window family but no intent-window node`,
+    ).toBeDefined();
+    const labelOf = (id: string): string => an.nodes.find((n) => n.id === id)?.label ?? "";
+    const exits = an.edges
+      .filter((e) => e.from === node?.id)
+      .map((e) => `${e.label} → ${labelOf(e.to)}`)
+      .sort();
+    expect(exits, `${name} intent-window out-edges`).toEqual([
+      "change → author-spec",
+      "continue → review-round",
+    ]);
   }
 });

@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "commander": "^15.1.0",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "execa": "^10.2.1",
     "intl-messageformat": "^12.2.1",
     "jsonc-parser": "^3.3.1",

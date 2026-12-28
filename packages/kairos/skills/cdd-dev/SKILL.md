@@ -10,9 +10,7 @@ description: Independent cdd-dev orchestrator -- Node-anchored flow with digraph
 ```mermaid
 flowchart TD
   A[determine-base] --> B0[set-base]
-  B0 --> W[waiting-approval]
-  W --> C[implement-wave]
-  W --> R
+  B0 --> C[implement-wave]
   C --> R
   subgraph L[NEXT-LOOP]
     R[review-round] -->|fix| F[fix-round]
@@ -23,14 +21,14 @@ flowchart TD
   end
   L -->|until next is terminal| L
   L -->|no next| Z1((BLOCKED))
-  D --> W
+  D --> R
 ```
 
 ## Node Definitions
 
 ### `determine-base`
 
-- **Do**: Resolve the base branch — inference sources in order: plan `base` field → branch upstream (`git rev-parse --abbrev-ref @{u}`) → conversation context; if none yields a definitive base, ask the user — do not guess. When inference fails entirely, ask the base in this node's own question stop — independent of the approval stop; after the answer, `set-base` persists the base and `waiting-approval` follows. The base may already be present in the artifact (`npx -y @oscaner-skills/cdd-engine@latest base get --plan <path>`); skip inference when the artifact is present.
+- **Do**: Resolve the base branch — inference sources in order: plan `base` field → branch upstream (`git rev-parse --abbrev-ref @{u}`) → conversation context; if none yields a definitive base, ask the user — do not guess. When inference fails entirely, ask the base in this node's own question stop — independent of the intent window; after the answer, `set-base` persists the base and `implement-wave` follows. The base may already be present in the artifact (`npx -y @oscaner-skills/cdd-engine@latest base get --plan <path>`); skip inference when the artifact is present.
 - **Read**: plan document + git upstream + conversation context + `npx -y @oscaner-skills/cdd-engine@latest base get --plan <path>`
 - **Exit**: base resolved → `set-base`
 - **Fail**: user refuses to confirm → BLOCKED: base-undecided
@@ -39,22 +37,15 @@ flowchart TD
 
 - **Do**: Persist the base via the engine CLI — `npx -y @oscaner-skills/cdd-engine@latest base set --plan <path> --base <branch> --source <enum>`, where `source` is `plan-field` | `branch-upstream` | `conversation-context` | `user-confirmed`. The engine is the sole write/read path for the artifact — never hand-write it; `set` is idempotent, refusals and validation errors are engine-handled.
 - **Read**: `npx -y @oscaner-skills/cdd-engine@latest base get --plan <path>` (the artifact on stdout)
-- **Exit**: artifact written (or already present) → `waiting-approval`
+- **Exit**: artifact written (or already present) → `implement-wave`
 - **Fail**: engine refusal / validation error → report to user; user decides (no hand-written artifact)
 
 ### `implement-wave`
 
-- **Do**: Dispatch `npx -y @oscaner-skills/cdd-engine@latest round implement --tasks <n|n,n,…> --plan <path>` — one dispatch wave per iteration; dispatch each wave as the engine returns it, never a hand-picked subset. A pre-flight row reading `plan leads ledger by N tasks` is a hint, not an error — the plan legitimately runs ahead of the ledger, so dispatch the new wave as usual. A round cut short is recovered from the working tree: look at the working tree first, commit the changes that work on the tracked arm (document edits in an untracked document root stay on disk as the fact), discard the ones that are broken. Approval of this round follows the `Approval gate` discipline, and on the tracked arm the implement child commits its own work while on the untracked arm its document edits land on disk as the fact, so the tree is clean before the review round that follows; this flow's wave rounds land on the wave ledger. The dispatched implement and fix rounds write code and the tests they write in place — a finding that needs a document edit does not land there: it leaves the round as `needs-document-edit` for the orchestrator to batch onto that document's own line.
+- **Do**: Dispatch `npx -y @oscaner-skills/cdd-engine@latest round implement --tasks <n|n,n,…> --plan <path>` — one dispatch wave per iteration; dispatch each wave as the engine returns it, never a hand-picked subset. A pre-flight row reading `plan leads ledger by N tasks` is a hint, not an error — the plan legitimately runs ahead of the ledger, so dispatch the new wave as usual. A round cut short is recovered from the working tree: look at the working tree first, commit the changes that work on the tracked arm (document edits in an untracked document root stay on disk as the fact), discard the ones that are broken. The human gate is `cdd-spec-writer`'s `Intent window` discipline, whose continue already authorizes the engine's `next:` face along this whole phase line, so this dispatch needs no confirmation of its own; on the tracked arm the implement child commits its own work while on the untracked arm its document edits land on disk as the fact, so the tree is clean before the review round that follows; this flow's wave rounds land on the wave ledger. The dispatched implement and fix rounds write code and the tests they write in place — a finding that needs a document edit does not land there: it leaves the round as `needs-document-edit` for the orchestrator to batch onto that document's own line.
 - **Read**: the full stdout — its conclusion and the engine's `next:` face; a dispatched round's ending is stated there too, as the capsule's `reason:` row carrying the stop word and the log coordinate (the pre-dispatch `CDD_BLOCKED` anchor is not this channel)
 - **Exit**: dispatch complete → `review-round`
 - **Fail**: nested CLI exits with no output → BLOCKED: engine-error (report via the repository's issue forms — `.github/ISSUE_TEMPLATE`)
-
-### `waiting-approval`
-
-- **Do**: Submit the flow's plan document to the author and stop — the unique approval stop of the `Approval gate` discipline. The submitted line declares the document's authorship plainly: `this document was written by the orchestrator in this session`, and points the author at the `next:` value `cdd inspect board --plan <path>` prints (`cdd inspect board --spec <path>` where the document is a spec), then waits for an explicit approval. A self-check grants nothing and an empty answer is not a licence: dispatch only after an explicit approval.
-- **Read**: the plan document + the `next:` value `cdd inspect board --plan <path>` prints (the board's `next:` line)
-- **Exit**: author approved → `implement-wave` on the first pass, or → `review-round` when re-entering after a backfill; one approval authorizes the engine's `next:` face along this document line's review and fix rounds to closure, and the approval is invalidated only when the orchestrator itself rewrites the document through `backfill-document` and returns here
-- **Fail**: author refuses approval → stop + report (no dispatch)
 
 ### `NEXT-LOOP`
 
@@ -82,51 +73,44 @@ flowchart TD
 
 ### `backfill-document`
 
-- **Do**: Land the orchestrator's own mid-loop rewrite of this document through the state its incoming edge selects; this rewrite invalidates the approval and always returns through `waiting-approval` for a fresh approval. **State 1 — entered from `review-round`**: while that review round is still in flight, kill the review-round child, land the backfill (tracked arm: one standalone commit; untracked arm: on disk as the fact), pass through `waiting-approval`, and dispatch `review-round` again; the stale in-flight record is cleared by the next dispatch along the existing `--cutover` takeover path and the abort books on the existing killed-attempt count — no new engine abort or withdrawal contract is added. When the review round finished with `next: round fix`, the backfill makes the document drift outrank the pending fix, so the pending fix hop is void and `review-round` is dispatched again after `waiting-approval` instead of running `fix-round` (saving the pending fix round). When the finished route was on the exit side (no findings, due to close), the backfill makes the document drift reopen through the existing exit-side reopen, so after `waiting-approval` `review-round` is dispatched again. When the backfill changes no document bytes, no drift pair forms and the flow continues as normal with no new review round. **State 2 — entered from `fix-round`**: land the backfill, pass through `waiting-approval`, and dispatch `review-round` through the existing exit-side drift reopen, carrying the `doc-drift` reason when the post-fix route is still review.
+- **Do**: Land the orchestrator's own mid-loop rewrite of this document through the state its incoming edge selects; the orchestrator's own rewrite passes through no window and reopens no author question — it returns straight to `review-round`. **State 1 — entered from `review-round`**: while that review round is still in flight, kill the review-round child, land the backfill (tracked arm: one standalone commit; untracked arm: on disk as the fact), and dispatch `review-round` again; the stale in-flight record is cleared by the next dispatch along the existing `--cutover` takeover path and the abort books on the existing killed-attempt count — no new engine abort or withdrawal contract is added. When the review round finished with `next: round fix`, the backfill makes the document drift outrank the pending fix, so the pending fix hop is void and `review-round` is dispatched again instead of running `fix-round` (saving the pending fix round). When the finished route was on the exit side (no findings, due to close), the backfill makes the document drift reopen through the existing exit-side reopen, so `review-round` is dispatched again. When the backfill changes no document bytes, no drift pair forms and the flow continues as normal with no new review round. **State 2 — entered from `fix-round`**: land the backfill and dispatch `review-round` through the existing exit-side drift reopen, carrying the `doc-drift` reason when the post-fix route is still review.
 - **Read**: the user's ruling or backfill + the document + the drift state
-- **Exit**: backfill landed and re-approved at `waiting-approval` → `review-round`
+- **Exit**: backfill landed → `review-round`
 - **Fail**: tracked-arm backfill not landed as a standalone commit, or a write error → stop + report
 
 ## Disciplines
 
 ### Invocation discipline
 
-- **Applies to**: `determine-base` · `set-base` · `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `determine-base` · `set-base` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Launch every invocation in the background, await its completion notification without polling, then read the whole output once before anything else touches that file — a later query rereads what the flow already holds and is never the first read. A round that takes the tree is dispatched like any other: left in the foreground it is killed, not slow, and the in-flight record it leaves behind blocks the next dispatch. That refusal names who blocks, so the reader judges liveness at that line and never by re-running the command: a live holder is identified there, a holder that is gone prints no identity instead, and an unreadable record names its own damage. Every shape that is not a live holder carries the `--cutover` step that takes it over, and a live holder is refused whatever the flag says. The read commands (`inspect board` · `base` · `schema` · `inspect check`) and the previews take no lock and write no record, so the only thing they cost in the foreground is their own running time.
 - **Reason**: A filtered first read is what a step that never ran looks like when it wants to look decided — whatever lines survived will still answer something.
 - **Authority**: words:CDD_BLOCKED:
 
 ### Dispatch boundary
 
-- **Applies to**: `determine-base` · `set-base` · `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `determine-base` · `set-base` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Carry every verification and build invocation to completion inside the turn that launched it — a dispatched child never ends its own turn to await a background task it started, and the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. That contract is booked by line, not by process: a round this flow dispatches lands one row on the ledger its line belongs to, and a row is read by its `end.cause`, never by an exit code, because a row exists only where occupancy returned `ran` — the killed attempt books no row, so a missing row is a kill and never a counter-example to booking.
 - **Reason**: A child that ends its turn to wait is terminated before the notification arrives, so the round dies half-finished while still looking successful.
 - **Authority**: words:status:
 
 ### Round rhythm
 
-- **Applies to**: `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: One review pass per dispatch; a fix round re-enters the review while the route is not done; on the tracked arm every commit this flow owes lands before the review round it precedes, and ensure the working tree is clean before entering review (dirty → BLOCKED) — on the untracked arm the document lands on disk as the fact and the tree stays clean without a commit; the orchestrator writes no tree during a dispatch.
 - **Reason**: A review round reads the document body as dispatched, so on the tracked arm a round dispatched over uncommitted work judges bytes no commit carries and the fix that follows lands on top of a document the review never saw; on the untracked arm the document on disk is the fact and git sees nothing to stage.
 - **Authority**: words:status:
 
-### Approval gate
-
-- **Applies to**: `set-base` · `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
-- **Rule**: The unique approval stop is the `waiting-approval` node: only a hop that passes through that node stops for the author's approval, and a hop that does not pass through it is treated as already approved and dispatches directly. At `waiting-approval`, submit this flow's own document to the author and stop; dispatch only after an explicit approval. The approval is the author's, and the author is the only party in this flow who can give one; what the author approves is the content and direction the orchestrator authored in this session before the first review round, and one approval authorizes the engine's `next:` face along that document line's review and fix rounds to closure (a terminal `next:`) — it still does not authorize the document's finished state itself, and does not authorize any round outside that document line. That approval is invalidated only when the orchestrator itself rewrites the document — a user adjudication or backfill the orchestrator lands, routed through the `backfill-document` node back to `waiting-approval` — and then the flow waits for a fresh approval at `waiting-approval`. The submitted line declares the document's authorship plainly: `this document was written by the orchestrator in this session`, and points the author at the `next:` value `cdd inspect board --plan <path>` prints (`cdd inspect board --spec <path>` where the document is a spec) rather than at a command retyped into this prose — a second spelling of "which round is next" is a second home for that fact. A self-check grants nothing: the author-side pass over the document writes it, carries no findings and reports no status, so it is never the source of a dispatch. Nor is an empty answer a licence — when the printed value names no round that can be dispatched, there is no round to authorize, and this gate asks the author to approve nothing.
-- **Reason**: The approval is the author's, given to the content and direction authored in this session; one approval covers the `next:` face's review and fix rounds to closure, so a gate that stops again over review-fix writes asks for an approval already given, while a document the orchestrator rewrote itself or one with no recorded approval leaves the author unasked — and a round authorized by a general continue is a round nobody approved.
-- **Authority**: human-gate
-
 ### Write authority
 
-- **Applies to**: `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Creation stays the orchestrator's: the flow's own documents are written in this session, never handed wholesale to a subagent that holds only a brief. A dispatched implement or fix round writes code and the tests it writes in place, so a document's content face is read-only to it — a finding that needs a document edit does not land in that round: it leaves the round's findings with its `fix` cell reading `needs-document-edit`, and the orchestrator batches it onto that document's own line. The structure face — the skeleton the engine generated and the section set the document is built on — is never the round's: the engine snapshots it at dispatch and judges hard on a round-internal change.
 - **Reason**: An in-place edit moves a document's digest off the version the review recorded, so the engine answers `doc-drift` and hands the same face back — the round is judged twice against two different documents.
 - **Authority**: procedure:self
 
 ### Failure face
 
-- **Applies to**: `determine-base` · `set-base` · `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `determine-base` · `set-base` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Keep this skill's own cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour; cross-skill shared failure rules live in their discipline family.
 - **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
 - **Authority**: failure-modes:self
@@ -147,7 +131,7 @@ flowchart TD
 
 ### Output contract
 
-- **Applies to**: `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `implement-wave` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Three reader obligations, and nothing beside them. One: what announces that a dispatched round has ended is the capsule alone — its `status:` · `reason:` · `next:` rows, and no line beside them. Two: `CDD_BLOCKED:` is a different face, and it announces that no round was dispatched at all — a dispatched round whose carrier declares `BLOCKED` reaches the dispatcher as `status: BLOCKED` together with a `reason:` row, never through that anchor. Three: the dispatch face's own refusal of the same shape prints its `next:` value on the line below its body and indented two spaces, while the capsule's `next:` sits flush left — a reader scanning for a line that begins with `next:` is asking the capsule's question, and the indent, never the label, is what separates the two rows.
 - **Reason**: Two faces answering whether the round is over give the reader two answers to one question, and the one it finds first is not the one that is true.
 - **Authority**: words:CDD_BLOCKED:
@@ -161,7 +145,7 @@ flowchart TD
 
 ### Mid-flight backfill
 
-- **Applies to**: `waiting-approval` · `implement-wave` · `NEXT-LOOP` · `backfill-document`
+- **Applies to**: `implement-wave` · `NEXT-LOOP` · `backfill-document`
 - **Rule**: a user-raised backfill of charter/spec/plan docs surfaced while a dispatch is in flight lands through four ordered steps on the current call's return: (1) **land immediately** — hot context, no deferral; (2) **land on its own** — on the tracked arm commit it as a standalone change, never mixed with implementation commits, while on the untracked arm it lands on disk as the fact; (3) **pause the loop until clean** — on the tracked arm an uncommitted backfill trips the next review's entry gate (dirty → BLOCKED), while on the untracked arm the tree stays clean; (4) **audit in-band on resume** — the next review audits the backfill in-band; a backfill rewriting the current task's own plan/spec text routes through the orchestrator's plan write authority.
 - **Reason**: A backfill deferred past the call that raised it loses the hot context, and one mixed into implementation commits makes the review judge bytes the backfill's own round never saw.
 - **Authority**: words:status:

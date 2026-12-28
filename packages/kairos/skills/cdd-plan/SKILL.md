@@ -180,8 +180,8 @@ flowchart TD
 ### Document commit discipline
 
 - **Applies to**: `commit-plan` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
-- **Rule**: on the tracked arm (the document root is tracked in git) the authored document commits before the first review round and each fix round commits its own changes, so approval closes the loop on a committed state; on the untracked arm the authored document and each fix round land on disk as the fact, with no commit and the tree clean; do not wait for dev merge. On the tracked arm a fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — a round that never landed is not a round that found nothing to do. A git commit error reports and fails open: tracked arm only — on the untracked arm the document lands on disk and no commit runs; do not block user review.
-- **Reason**: A document approved over uncommitted work is a document no review read, and a commit error that blocked the user would trade a local tooling failure for a stuck flow.
+- **Rule**: on the tracked arm (the document root is tracked in git) the authored document commits before the first review round and each fix round commits its own changes, so the loop closes on a committed state; on the untracked arm the authored document and each fix round land on disk as the fact, with no commit and the tree clean; do not wait for dev merge. On the tracked arm a fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — a round that never landed is not a round that found nothing to do. A git commit error reports and fails open: tracked arm only — on the untracked arm the document lands on disk and no commit runs; do not block user review.
+- **Reason**: A document reviewed over uncommitted work is a document no review read, and a commit error that blocked the user would trade a local tooling failure for a stuck flow.
 - **Authority**: words:doc:
 
 ### Round failure handling

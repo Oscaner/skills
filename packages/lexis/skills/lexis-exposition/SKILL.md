@@ -1,6 +1,6 @@
 ---
 name: lexis-exposition
-description: Plan, draft through the named upstream writing sessions, or audit the explanation layer of explanatory writing (popular science, cultural interpretation, knowledge longform) in English or Chinese across focus, grounding, structure, evidence, terminology and closure, with a gated review before polishing. Explains concepts, classification, process, history and cultural context, and mechanism, and allows examples, narrative and closing commentary; excludes the argument layer, academic citation format, short social copy and literary prose. Runs a hard prerequisite on lexis-style.
+description: Plan, draft through the named upstream writing sessions, or audit the explanation layer of explanatory writing (popular science, cultural interpretation, knowledge longform) in English or Chinese across focus, grounding, structure, evidence, terminology, register and closure, with a gated review before polishing. Explains concepts, classification, process, history and cultural context, and mechanism, and allows examples, narrative and closing commentary; excludes the argument layer, academic citation format, short social copy and literary prose. Runs a hard prerequisite on lexis-style.
 ---
 
 # Lexis Exposition
@@ -17,7 +17,8 @@ flowchart TD
     grounding --> structure[structure]
     structure --> evidence[evidence]
     evidence --> terminology[terminology]
-    terminology --> closure[closure]
+    terminology --> register[register]
+    register --> closure[closure]
   end
 
   subgraph drafting[drafting]
@@ -33,7 +34,8 @@ flowchart TD
     auditGrounding --> auditStructure[audit-structure]
     auditStructure --> auditEvidence[audit-evidence]
     auditEvidence --> auditTerminology[audit-terminology]
-    auditTerminology --> auditClosure[audit-closure]
+    auditTerminology --> auditRegister[audit-register]
+    auditRegister --> auditClosure[audit-closure]
     auditClosure --> deliverReport[deliver-report]
   end
 
@@ -46,6 +48,7 @@ flowchart TD
   reviewQ -->|structure gap| structure
   reviewQ -->|evidence gap| evidence
   reviewQ -->|terminology gap| terminology
+  reviewQ -->|register gap| register
   reviewQ -->|closure gap| closure
   reviewQ -->|pass| polish[run-lexis-polish-session]
   polish -->|lexis-polish missing| blockedPolish((BLOCKED: load lexis-polish))
@@ -71,9 +74,9 @@ flowchart TD
 
 ### `planning`
 
-- **Do**: Bound the explanation-planning stage of compose. The six planning nodes run in order, `focus` → `grounding` → `structure` → `evidence` → `terminology` → `closure`, each writing its own section of the author-named working markdown file, which serves as both explanation plan and material pile. The stage exits only when the closure section is written without introducing a new concept; a gap found inside one node is fixed at that node and never silently carried forward, and the boundary does not itself draft prose. Ask the author once for the working markdown file path when none is named and remember it; when the path already exists, ask the author whether to continue that file or choose another instead of overwriting it silently.
+- **Do**: Bound the explanation-planning stage of compose. The seven planning nodes run in order, `focus` → `grounding` → `structure` → `evidence` → `terminology` → `register` → `closure`, each writing its own section of the author-named working markdown file, which serves as both explanation plan and material pile. The stage exits only when the closure section is written without introducing a new concept; a gap found inside one node is fixed at that node and never silently carried forward, and the boundary does not itself draft prose. Ask the author once for the working markdown file path when none is named and remember it; when the path already exists, ask the author whether to continue that file or choose another instead of overwriting it silently.
 - **Read**: the author's request, the working markdown file path and the material in hand.
-- **Exit**: the working file carries all six planning sections, including the material pile → `run-writing-fragments-session`.
+- **Exit**: the working file carries all seven planning sections, including the material pile → `run-writing-fragments-session`.
 - **Fail**: no topic, material or working file path is available → ask the author for it instead of inventing content or choosing a file silently.
 
 ### `focus`
@@ -108,13 +111,20 @@ flowchart TD
 
 - **Do**: Define each key term at first use, keep one term for one thing, and use as few unexplained terms as possible; never replace a concrete word already given with a fresh metaphor. Record term decisions into the terminology section of the working file. Use the term tables and minimal neutral examples in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) for the piece's language.
 - **Read**: the working file's focus through evidence sections, the author's material, and the language file for the piece's language.
-- **Exit**: every key term is defined at first use and one term per thing is recorded in the working file's terminology section → `closure`.
+- **Exit**: every key term is defined at first use and one term per thing is recorded in the working file's terminology section → `register`.
 - **Fail**: a key term cannot be defined from the author's material → ask the author or return to `grounding`; never invent a definition.
+
+### `register`
+
+- **Do**: Settle the explanation's register tier before closure by asking the three tenor questions: who the reader is and how much background they already have; how distant or close the author's relation to that reader is; and whether the piece is kept for reference, read for the first time or passed on. Fix the tier and the reader profile those answers imply, then write the reader profile, the chosen tier and the author's confirmation into the register section of the working file. An explicit register instruction from the author, whether in the working file, the request or the conversation, is recorded as given and never overridden or rewritten. When the author has not indicated one, propose the tier the register conventions in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) suggest for this genre and confirm that proposal once with the author before recording it. When neither the material nor the request can settle a tier, ask the author once and never choose a tier silently; when the author says "you decide", record the proposed tier and mark it as a proposal. Judge no specific word and keep no word list: tier names are judgment questions in the language file.
+- **Read**: the working file's focus through terminology sections, the author's material and request, and the register conventions in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) for the piece's language.
+- **Exit**: the reader profile, the chosen tier and the author's confirmation are written into the working file's register section → `closure`.
+- **Fail**: no tier can be settled from the material and request and the author does not answer or refuses to give one → stop and report instead of choosing a tier silently.
 
 ### `closure`
 
 - **Do**: Close the explanation back to its object and the reader's takeaway, stating the mechanism's significance or its practical implications; introduce no new concept and no new evidence. When the ending needs either, name that need for the owning earlier node instead. Write the closure into the closure section of the working file, completing the plan that becomes the material pile.
-- **Read**: the working file's focus, grounding, structure, evidence and terminology sections, and the language file for the piece's language.
+- **Read**: the working file's focus, grounding, structure, evidence, terminology and register sections, and the language file for the piece's language.
 - **Exit**: the closure section is written without a new concept and the working file holds the complete plan and material pile → `run-writing-fragments-session`.
 - **Fail**: the closure requires a new concept or evidence → return to the owning earlier node instead of smuggling it into the ending.
 
@@ -141,21 +151,21 @@ flowchart TD
 
 ### `review`
 
-- **Do**: Bound the post-drafting gate. `exposition-review` rechecks the finished piece against the six explanation duties and the working plan, and `review?` sends every gap back to its owning planning node while a pass enters `run-lexis-polish-session`. There is no edge that bypasses the gate straight to polish; a failure inside the boundary stops at its own face rather than crossing silently.
+- **Do**: Bound the post-drafting gate. `exposition-review` rechecks the finished piece against the seven explanation duties and the working plan, and `review?` sends every gap back to its owning planning node while a pass enters `run-lexis-polish-session`. There is no edge that bypasses the gate straight to polish; a failure inside the boundary stops at its own face rather than crossing silently.
 - **Read**: the essay file, the working plan and the `exposition-review` record.
 - **Exit**: a pass routes to `run-lexis-polish-session`; a named gap routes back to its owning planning node.
 - **Fail**: the review is incomplete or a gap cannot be classified → stop and ask the author instead of passing the piece on.
 
 ### `exposition-review`
 
-- **Do**: After drafting, recheck the finished piece against the six explanation duties (focus, grounding, structure, evidence, terminology, closure) and the working plan, and record the review result. Name every gap with the planning node that owns it: a focus gap, grounding gap, structure gap, evidence gap, terminology gap or closure gap. Do not rewrite the piece body.
+- **Do**: After drafting, recheck the finished piece against the seven explanation duties (focus, grounding, structure, evidence, terminology, register, closure) and the working plan, and record the review result. Recheck the piece's register against the register decision and reader profile recorded in the working file. Name every gap with the planning node that owns it: a focus gap, grounding gap, structure gap, evidence gap, terminology gap, register gap or closure gap. Do not rewrite the piece body.
 - **Read**: the finished essay file, the working plan, and the language file for the piece's language.
 - **Exit**: a review record with either a pass or named gaps, each carrying its owning planning node → `review?`.
-- **Fail**: the essay file or the working plan is unavailable → ask the author for it; a gap fits none of the six duties → stop and report it rather than silently passing.
+- **Fail**: the essay file or the working plan is unavailable → ask the author for it; a gap fits none of the seven duties → stop and report it rather than silently passing.
 
 ### `review?`
 
-- **Do**: Route the review record. On a pass, continue to `run-lexis-polish-session`. On a named gap, return along the labeled edge to its owning planning node — `focus gap` → `focus`, `grounding gap` → `grounding`, `structure gap` → `structure`, `evidence gap` → `evidence`, `terminology gap` → `terminology`, `closure gap` → `closure` — after the author confirms the plan update, then rerun the downstream nodes. Never pass a piece with an open gap to polish.
+- **Do**: Route the review record. On a pass, continue to `run-lexis-polish-session`. On a named gap, return along the labeled edge to its owning planning node — `focus gap` → `focus`, `grounding gap` → `grounding`, `structure gap` → `structure`, `evidence gap` → `evidence`, `terminology gap` → `terminology`, `register gap` → `register`, `closure gap` → `closure` — after the author confirms the plan update, then rerun the downstream nodes. Never pass a piece with an open gap to polish.
 - **Read**: the `exposition-review` record and the author's confirmation of any plan update.
 - **Exit**: `pass` → `run-lexis-polish-session`; a named gap → its owning planning node.
 - **Fail**: a gap cannot be classified or the author declines to update the plan → stop and report the findings instead of routing or silently passing.
@@ -169,14 +179,14 @@ flowchart TD
 
 ### `audit-boundary`
 
-- **Do**: Bound the audit stage. The six read-only audit nodes run in order, `audit-focus` → `audit-grounding` → `audit-structure` → `audit-evidence` → `audit-terminology` → `audit-closure`, then `deliver-report` aggregates their findings. The stage only reads the author's named manuscript and records findings; it never rewrites the manuscript and never enters the drafting upstream skills or `run-lexis-polish-session` on its own. A failure inside the boundary is reported at its own face and never crosses silently.
+- **Do**: Bound the audit stage. The seven read-only audit nodes run in order, `audit-focus` → `audit-grounding` → `audit-structure` → `audit-evidence` → `audit-terminology` → `audit-register` → `audit-closure`, then `deliver-report` aggregates their findings. The stage only reads the author's named manuscript and records findings; it never rewrites the manuscript and never enters the drafting upstream skills or `run-lexis-polish-session` on its own. A failure inside the boundary is reported at its own face and never crosses silently.
 - **Read**: the author's named manuscript and the findings recorded so far.
 - **Exit**: `deliver-report` delivers the report → `((DONE: report delivered))`.
 - **Fail**: no manuscript is in hand → ask the author for it; a required audit node has recorded no finding → return to that node before reporting.
 
 ### `audit-focus`
 
-- **Do**: Read the author's manuscript and judge only the focus duty: whether the explanation object, scope and reader takeaway are clear, and whether a mechanism has been replaced by a mere topic label. Record focus findings only; do not rewrite the manuscript and do not wander into the other five duties.
+- **Do**: Read the author's manuscript and judge only the focus duty: whether the explanation object, scope and reader takeaway are clear, and whether a mechanism has been replaced by a mere topic label. Record focus findings only; do not rewrite the manuscript and do not wander into the other six duties.
 - **Read**: the author's manuscript and the language conventions in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md).
 - **Exit**: the focus findings are recorded → `audit-grounding`.
 - **Fail**: no manuscript is in hand → ask the author for the manuscript instead of inventing text.
@@ -206,8 +216,15 @@ flowchart TD
 
 - **Do**: Read the manuscript and judge only the terminology duty: whether each key term is defined at first use, whether one term holds one thing, whether unexplained terms crowd the text, and whether a fresh metaphor replaces an already-given concrete word. Record terminology findings only; do not rewrite the manuscript.
 - **Read**: the manuscript, the term tables in the manuscript's language file, and all prior audit findings.
-- **Exit**: the terminology findings are recorded → `audit-closure`.
+- **Exit**: the terminology findings are recorded → `audit-register`.
 - **Fail**: no manuscript is in hand → ask the author for it; a term's meaning cannot be determined from the manuscript → record the undefined term as the finding instead of inventing a definition.
+
+### `audit-register`
+
+- **Do**: Read the manuscript and judge only the register duty: whether the manuscript's register matches the register decision and the reader profile recorded in the working file's register section, and whether the piece holds one tier throughout rather than shifting without a bridge. Take that recorded register section as the only basis for the judgment; record register findings only, do not rewrite the manuscript, and never re-tier the piece by ear. When the working file has no register section, record that absence as the register gap rather than filling the tier in for the author.
+- **Read**: the manuscript and the register section of the working file. When the working file carries no register section, record the missing section as the gap.
+- **Exit**: the register findings are recorded → `audit-closure`.
+- **Fail**: no manuscript is in hand → ask the author for the manuscript; the working file's register section is missing → record the missing register section as the gap instead of inventing a tier.
 
 ### `audit-closure`
 
@@ -218,8 +235,8 @@ flowchart TD
 
 ### `deliver-report`
 
-- **Do**: Aggregate the six audit nodes' findings into one report delivered to the author, each finding labeled by its owning explanation duty. Do not edit the manuscript; if the author separately asks for a fix, route them to the matching skill or compose mode in a new request. The audit chain carries no edge into drafting or polishing.
-- **Read**: the six sets of audit findings and the manuscript's identity.
+- **Do**: Aggregate the seven audit nodes' findings into one report delivered to the author, each finding labeled by its owning explanation duty. Do not edit the manuscript; if the author separately asks for a fix, route them to the matching skill or compose mode in a new request. The audit chain carries no edge into drafting or polishing.
+- **Read**: the seven sets of audit findings and the manuscript's identity.
 - **Exit**: the report is delivered → `((DONE: report delivered))`.
 - **Fail**: any audit node has recorded no finding → return to that node before delivering; no manuscript is in hand → ask the author for it.
 
@@ -234,7 +251,7 @@ flowchart TD
 
 ### Explanation rules have one home
 
-- **Applies to**: `focus` · `grounding` · `structure` · `evidence` · `terminology` · `closure` · `audit-focus` · `audit-grounding` · `audit-structure` · `audit-evidence` · `audit-terminology` · `audit-closure`
+- **Applies to**: `focus` · `grounding` · `structure` · `evidence` · `terminology` · `register` · `closure` · `audit-focus` · `audit-grounding` · `audit-structure` · `audit-evidence` · `audit-terminology` · `audit-register` · `audit-closure`
 - **Rule**: Keep the exposition-layer rules, reasons, explanation-method guidance and procedures in this skill only. Reference the `lexis-style` rule groups by name for sentence and paragraph concerns and the `lexis-polish` session by name for polishing; never restate their rule text or copy the upstream drafting flow.
 - **Reason**: One home per rule keeps an explanation judgment from drifting against a second copy, and the genre orchestrator stays a thin composition of explanation rules, upstream drafting and the polishing session.
 - **Authority**: procedure:self
@@ -264,8 +281,9 @@ flowchart TD
 | I5 | **No topic research or citation formatting** — the skill performs no topic research and does not check citation format; it never invents facts, examples, quotations or sources |
 | I6 | **Author-named files only** — no file the author did not name is edited, the original manuscript is never overwritten, and a plan change is made only after the author confirms it |
 | I7 | **No invented text** — when no manuscript, topic or material is in hand, the run asks the author for it |
-| I8 | **One working file, one final essay file** — compose keeps the explanation plan and the material pile in one working markdown file (its path asked once and remembered; an existing file is never overwritten without asking whether to continue it or choose another), the six planning nodes write its six planning sections, `run-writing-fragments-session` appends fragments to that same file, `run-writing-shape-session` uses it as the raw material pile, and the finished piece is written to a separate essay file path named by the author or asked once; `audit` reads the author-named manuscript only |
-| I9 | **Upstream drafting is author-triggered and never bypassed or written for** — when an upstream drafting skill is in the session's callable skill list it is delegated by name, and when it is not the run docks at the drafting node and waits for the author to run it; this skill never drafts fragments or the essay itself |
+| I8 | **One working file, one final essay file** — compose keeps the explanation plan and the material pile in one working markdown file (its path asked once and remembered; an existing file is never overwritten without asking whether to continue it or choose another), the seven planning nodes write its seven planning sections, `run-writing-fragments-session` appends fragments to that same file, `run-writing-shape-session` uses it as the raw material pile, and the finished piece is written to a separate essay file path named by the author or asked once; `audit` reads the author-named manuscript only |
+| I9 | **The register decision is recorded and author-confirmed** — the register tier and reader profile are written into the working file's register section; an explicit author instruction is recorded as given, an unspecified tier is proposed once and confirmed by the author, an undeterminable tier is asked once; `exposition-review` and the audit nodes judge the piece against that record and never re-tier it by ear |
+| I10 | **Upstream drafting is author-triggered and never bypassed or written for** — when an upstream drafting skill is in the session's callable skill list it is delegated by name, and when it is not the run docks at the drafting node and waits for the author to run it; this skill never drafts fragments or the essay itself |
 
 ## Failure Modes
 

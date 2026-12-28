@@ -109,11 +109,11 @@ export const LEXIS_PROFILE: SkillProfile = {
     edgeLimit: 17,
     crossings: {
       "lexis-argument":
-        "the six argument-planning nodes and six audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+        "the seven argument-planning nodes and seven audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
       "lexis-exposition":
-        "the six explanation-planning nodes and six audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+        "the seven explanation-planning nodes and seven audit nodes plus the upstream drafting and polishing calls carry more edges than the shared limit — each step is one action, registered rather than folded",
       "lexis-copy":
-        "the six copy-planning nodes and six audit nodes plus the upstream writing-fragments, writing-beats and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
+        "the seven copy-planning nodes and seven audit nodes plus the upstream writing-fragments, writing-beats and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
       "lexis-narrative":
         "the six narrative-planning nodes and six audit nodes plus the upstream writing-fragments, writing-shape and lexis-polish calls carry more edges than the shared limit — each step is one action, registered rather than folded",
       "lexis-literary":

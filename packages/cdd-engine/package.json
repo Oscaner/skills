@@ -27,9 +27,9 @@
   },
   "dependencies": {
     "commander": "^15.1.0",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "execa": "^10.2.1",
-    "intl-messageformat": "^12.2.1",
+    "intl-messageformat": "^13.0.0",
     "jsonc-parser": "^3.3.1",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-frontmatter": "^2.0.1",

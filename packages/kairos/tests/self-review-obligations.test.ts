@@ -2,44 +2,46 @@
 // discipline clauses. The obligations are instruction prose, so they live on the shipped face
 // and nowhere else in the engine:
 //
-//   ① THE APPROVAL GATE (×3) — every flow that dispatches the first NEXT-loop round
-//      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) submits the artifact and stops;
-//   ② THE WRITE AUTHORITY (×3) — the same three state the three-way split (creation to
+//   ① THE INTENT WINDOW (×1, `cdd-spec-writer`) — the family's one approval stop is the
+//      `intent-window` node, and the discipline lives in the spec-writer alone: the author is
+//      the only party who answers, an empty answer is not a continue and still waits, the
+//      author's continue authorizes the engine's `next:` face along the whole phase line to
+//      closure, and the window is no approval of the content;
+//   ② THE WRITE AUTHORITY (×3) — the three flows that dispatch the first NEXT-loop round
+//      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) state the three-way split (creation to
 //      the orchestrator, content-face amendment to the dispatched round, structure face
 //      to the orchestrator alone);
-//   ③ THE SUBMISSION declaration (×3) — the approval-gate sentence itself names the
-//      authorship (`this document was written by the orchestrator in this session`);
-//   ④ THE ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
+//   ③ THE ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
 //      and which line names that path on failure;
-//   ⑤ ZERO RESTATEMENT — no shipped consumer file re-words the severity rubric's code-face
+//   ④ ZERO RESTATEMENT — no shipped consumer file re-words the severity rubric's code-face
 //      tier prose (the engine's single source), so the surface carries no second copy to drift.
 //      The scan reads each skill's `SKILL.md` AND the branch files its review procedure ships.
 //      The calibration TAIL is not on that list: it moved into the review procedure's own block
-//      (⑩), so its phrases have a shipped home and are no longer the engine's alone;
-//   ⑥ THE ID RESOLUTION (one direction) — every discipline id a writing flow cites at its
+//      (⑨), so its phrases have a shipped home and are no longer the engine's alone;
+//   ⑤ THE ID RESOLUTION (one direction) — every discipline id a writing flow cites at its
 //      declared citation site must resolve in the review procedure's own id block, which is the
 //      id's one definition home. The site is a POSITION, not a token: a kebab word anywhere else
 //      in the flow is never read, so an ordinary name (a route station, a mode) needs no entry
 //      anywhere. The block may carry ids no flow cites: a discipline is cited where a step binds
 //      to it, so equality between the two sides is never the fact;
-//   ⑦ THE TWO MODES (×1, `cdd-docs-review`) — the procedure states its two modes as two
+//   ⑥ THE TWO MODES (×1, `cdd-docs-review`) — the procedure states its two modes as two
 //      `### ` disciplines, and the split is asserted as a pair: the dispatch mode names the
 //      carrier (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
 //      neither, the clauses both modes share name no carrier at all, and neither mode prints;
-//   ⑧ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — the label set is per-type and lives
+//   ⑦ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — the label set is per-type and lives
 //      in the branch; severity has one home per face family and neither home is a branch: a
 //      document finding is graded by the procedure's own calibration block, a code finding by
 //      the rubric in `docs/judging/criteria.ts`. Both severity sources name the procedure's
 //      block and no branch path, and each branch file declares that type's lens words while
 //      the entry declares none;
-//   ⑨ THE BRANCH SELECTOR (×1, `cdd-docs-review`) — the criteria leave the prompt, so the branch
+//   ⑧ THE BRANCH SELECTOR (×1, `cdd-docs-review`) — the criteria leave the prompt, so the branch
 //      file is the only place a document round reads its criteria from. Three structural facts
 //      keep that reachable: one file per document type, the reading node naming
 //      `branches/<TARGET_TYPE>.md` with no mapping table beside it, and each file opening by
 //      naming the type it serves. A deleted pointer or a renamed file reddens here instead of
 //      reaching a published pair whose every document round starts with no criteria.
 //
-//   ⑩ THE CALIBRATION CLAUSE (×1, `cdd-docs-review`) — the document face's calibration lives
+//   ⑨ THE CALIBRATION CLAUSE (×1, `cdd-docs-review`) — the document face's calibration lives
 //      in the `The document face's calibration` discipline, once: its `Rule` states the stance
 //      and names where the rest of the clause sits, and that rest is the `## Invariants` rows
 //      `I7`–`I14` read by id. The shipped directory carries no sentence sending the scale back
@@ -47,7 +49,7 @@
 //      the entry file: a type file that kept the old pointer would tell its round to grade with
 //      a scale nobody reads.
 //
-//   ⑪ THE REPAIR-PROGRAM POINTER (×1, `cdd-dev`) — the `NEXT-LOOP` hub is where a
+//   ⑩ THE REPAIR-PROGRAM POINTER (×1, `cdd-dev`) — the `NEXT-LOOP` hub is where a
 //      `needs-document-edit` row leaves the round for the orchestrator's own hand, so that
 //      node — and no whole-file read a sibling node could satisfy — names the document face's
 //      repair program in the family's two spellings. One pointer: the program's own entry is
@@ -83,7 +85,7 @@ const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 const ROSTER = Object.keys(KAIROS_PROFILE.roster).sort();
 
 /** The flows that author + dispatch the first NEXT-loop round (§7.2's three landing
- *  points) — the approval gate, the write authority and the submission line. */
+ *  points) — the write authority's three carriers. */
 const DISPATCH_OWNERS = ["cdd-spec-writer", "cdd-plan", "cdd-dev"] as const;
 
 /** The authoring flows whose `run-cdd-docs-review-session` node imports the review procedure
@@ -110,21 +112,25 @@ const DOCS_FIX_PI_REF = "/skill:cdd-docs-fix";
  *  discipline tokens are the `### ` titles themselves: a discipline is one block with one
  *  title, so the title is what a pin reads and a bolded lead-in inside a paragraph is not. */
 const TOKENS = {
-  approvalGate: "### Approval gate",
+  intentWindow: "### Intent window",
   writeAuthority: "### Write authority",
-  submission: "this document was written by the orchestrator in this session",
   roundLog: ".kairos/cdd/<slug>/logs/",
   blockedChannel: "`CDD_BLOCKED`",
 } as const;
 
-/** The two read-only forms the approval gate names as its nomination — the invocation the
- *  reader runs to obtain the value it points the author at. A gate that names only "the value
- *  the board prints" leaves the step before a waiting author to be re-derived from nothing, so
- *  the invocation is what the pin reads. Both forms sit in the one canonical byte-string, so
- *  each flow carries both whatever its own document type is. */
-const NOMINATION_FORMS = [
-  "`cdd inspect board --plan <path>`",
-  "`cdd inspect board --spec <path>`",
+/** The Intent window discipline's one title — the check that it lives in the spec-writer alone
+ *  reads it as a `### ` discipline block, never as a bolded lead-in inside a paragraph. */
+const INTENT_WINDOW_OWNER = "cdd-spec-writer";
+
+/** The clauses the discipline states, each read inside its own block: the sole answering party,
+ *  the empty answer that still waits, the continue that authorizes the engine's `next:` face to
+ *  closure, and the window that is no approval of the content. */
+const INTENT_WINDOW_CLAUSES = [
+  "the author is the only party in this flow who answers",
+  "An empty answer is not a continue and still waits",
+  "authorizes the engine's `next:` face",
+  "to closure",
+  "is not an approval of the content",
 ] as const;
 
 /** The section the discipline pins read — the one home of a discipline title. A token read on
@@ -485,7 +491,7 @@ class SeveritySplit {
 /**
  * The shipped SKILL.md face — read once, queried per skill. `carrying` / `clauseOf`
  * are the two grep shapes the pins need (a file hit vs the ONE discipline that carries a
- * clause, so "the submission line sits inside the approval-gate sentence" is checkable).
+ * clause, so "the answering party sits inside the Intent window block" is checkable).
  * Both read the `## Disciplines` section: a discipline title lives there and nowhere else.
  */
 class SkillSurface {
@@ -537,59 +543,27 @@ class SkillSurface {
 
 const SURFACE = SkillSurface.of();
 
-describe("P22 §7.2 — the approval gate lives with the dispatcher, in exactly three flows", () => {
-  it("the gate sentence lands in the authoring flows and the executor, and nowhere else", () => {
-    expect(SURFACE.carrying(TOKENS.approvalGate)).toEqual([...DISPATCH_OWNERS].sort());
+describe("the Intent window discipline lives in the spec-writer alone", () => {
+  it("the discipline lands in one flow and in no other", () => {
+    expect(SURFACE.carrying(TOKENS.intentWindow)).toEqual([INTENT_WINDOW_OWNER]);
   });
 
-  it("each gate stops the dispatch until the author explicitly approves", () => {
-    for (const skill of DISPATCH_OWNERS) {
-      const sentence = SURFACE.clauseOf(skill, TOKENS.approvalGate);
-      expect(sentence, `${skill} carries no approval-gate clause`).not.toBe("");
-      expect(sentence, `${skill}'s gate does not stop before the dispatch`).toMatch(
-        /submit .* to the author and stop/,
-      );
-      expect(sentence, `${skill}'s gate does not require an explicit approval`).toContain(
-        "dispatch only after an explicit approval",
+  it("the discipline states the window's sole answering party, its empty answer and its continue", () => {
+    const clause = SURFACE.clauseOf(INTENT_WINDOW_OWNER, TOKENS.intentWindow);
+    expect(clause, `${INTENT_WINDOW_OWNER} carries no Intent window clause`).not.toBe("");
+    for (const expected of INTENT_WINDOW_CLAUSES) {
+      expect(clause, `${INTENT_WINDOW_OWNER}'s Intent window clause lacks ${expected}`).toContain(
+        expected,
       );
     }
   });
 
-  it("each gate anchors the approval stop on waiting-approval and authorizes the next face to closure", () => {
-    for (const skill of DISPATCH_OWNERS) {
-      const clause = SURFACE.clauseOf(skill, TOKENS.approvalGate);
-      expect(clause, `${skill}'s gate is not anchored on the waiting-approval node`).toContain(
-        "`waiting-approval`",
-      );
+  it("no other flow copies the discipline's body", () => {
+    for (const skill of ROSTER.filter((name) => name !== INTENT_WINDOW_OWNER)) {
       expect(
-        clause,
-        `${skill}'s gate does not name the content and direction the orchestrator authored`,
-      ).toContain("content and direction");
-      expect(
-        clause,
-        `${skill}'s gate does not authorize the engine's next face through the review and fix rounds to closure`,
-      ).toContain("one approval authorizes the engine's `next:` face");
-      expect(
-        clause,
-        `${skill}'s gate does not keep the boundary: approval authorizes neither the finished state nor rounds outside the document line`,
-      ).toContain("does not authorize the document's finished state itself");
-      expect(
-        clause,
-        `${skill}'s gate does not invalidate the approval when the orchestrator rewrites the document through backfill-document`,
-      ).toContain("`backfill-document`");
-    }
-  });
-
-  // The nomination is a reader obligation, not an engine restatement: the gate hands the
-  // author a value, so the read-only invocation that produces it is named where the gate is.
-  it("each gate names the read-only invocation that prints the value it points the author at", () => {
-    for (const skill of DISPATCH_OWNERS) {
-      const clause = SURFACE.clauseOf(skill, TOKENS.approvalGate);
-      for (const form of NOMINATION_FORMS) {
-        expect(clause, `${skill}'s gate points at the board without naming ${form}`).toContain(
-          form,
-        );
-      }
+        SURFACE.disciplineSectionOf(skill),
+        `${skill} restates the Intent window discipline's body`,
+      ).not.toContain(INTENT_WINDOW_CLAUSES[0]);
     }
   });
 });
@@ -608,18 +582,6 @@ describe("P22 §7.3 — the write authority is stated three ways in the same thr
       expect(sentence, `${skill} does not reserve creation to the orchestrator`).toContain(
         "written in this session",
       );
-    }
-  });
-});
-
-describe("P22 §7.3 — the submission line names the authorship, inside the gate sentence", () => {
-  it("each approval-gate sentence carries the submission declaration", () => {
-    expect(SURFACE.carrying(TOKENS.submission)).toEqual([...DISPATCH_OWNERS].sort());
-    for (const skill of DISPATCH_OWNERS) {
-      expect(
-        SURFACE.clauseOf(skill, TOKENS.approvalGate),
-        `${skill}'s submission line is not inside the approval-gate sentence`,
-      ).toContain(TOKENS.submission);
     }
   });
 });

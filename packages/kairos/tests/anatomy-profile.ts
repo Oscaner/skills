@@ -195,7 +195,7 @@ export const KAIROS_PROFILE: SkillProfile = {
     "Finish is the terminal gate": "finish-gate",
     "The division with the dispatch band": "band-division",
     "Round rhythm": "round-rhythm",
-    "Approval gate": "approval-gate",
+    "Intent window": "intent-window",
     "Write authority": "write-authority",
     "Round logs": "round-logs",
     "Output contract": "output-contract",
@@ -244,6 +244,9 @@ export const KAIROS_PROFILE: SkillProfile = {
     "review",
     "fix",
     "backfill?",
+    "continue",
+    "change",
+    "untracked",
   ],
   labelProvider: {
     renderedLabels: () => [...printedWordLabels(WORDS, CLI_COMMANDS)],

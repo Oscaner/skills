@@ -288,3 +288,29 @@ test("grep sweep: the recommended-tier flag and package names in skill prose →
     expect(hits, `"${literal}" has ${hits} hits in the shipped skill prose — expected 0`).toBe(0);
   }
 });
+
+// The intent window replaced the approval stop, so the shipped README pair carries no residual
+// of the retired node name. The sweeps above floor their scan per ROOT; this one asserts the
+// pair FILE by FILE, because a per-root aggregate would pass a pair whose one language still
+// named the retired stop. The pair is the one home that told a consumer where the flow waits.
+test("grep sweep: the retired approval stop in the shipped README pair → 0 hits per file", () => {
+  const hitsIn = (file: string, pattern: string): number =>
+    parseInt(
+      execSync(`grep -c -e "${pattern}" ${file} 2>/dev/null || true`, {
+        cwd: REPO,
+        encoding: "utf8",
+      }).trim() || "0",
+      10,
+    );
+  for (const file of SHIPPED_README_SURFACES) {
+    expect(hitsIn(file, "waiting-approval"), `${file} still names the retired approval stop`).toBe(
+      0,
+    );
+    // The scan reads the file: the replacement name is live in both READMEs, so the zero above
+    // is the prose's zero and not an empty read.
+    expect(
+      hitsIn(file, "intent-window"),
+      `${file} names no intent window, so the zero above may be an empty read`,
+    ).toBeGreaterThan(0);
+  }
+});

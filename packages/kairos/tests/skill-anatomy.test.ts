@@ -1014,12 +1014,12 @@ test("the allowlist is scoped by endpoints — an inner-to-inner edge declared a
   ).toEqual([]);
 });
 
-test("every skill carrying the Approval gate family has a waiting-approval node in its digraph", () => {
-  const gateTitle = "### Approval gate";
+test("every skill carrying the Intent window family has an intent-window node in its digraph", () => {
+  const windowTitle = "### Intent window";
   const carriers = SKILL_DIRS.filter((name) =>
-    readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8").includes(gateTitle),
+    readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8").includes(windowTitle),
   );
-  expect(carriers.length, "no skill carries the Approval gate family").toBeGreaterThan(0);
+  expect(carriers.length, "no skill carries the Intent window family").toBeGreaterThan(0);
   for (const name of carriers) {
     const an = analyzeSkill(
       name,
@@ -1027,8 +1027,8 @@ test("every skill carrying the Approval gate family has a waiting-approval node 
       KAIROS_ANATOMY,
     );
     expect(
-      an.nodes.some((n) => n.label === "waiting-approval"),
-      `${name} carries the Approval gate family but no waiting-approval node`,
+      an.nodes.some((n) => n.label === "intent-window"),
+      `${name} carries the Intent window family but no intent-window node`,
     ).toBe(true);
   }
 });

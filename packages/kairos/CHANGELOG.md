@@ -1,5 +1,11 @@
 # @oscaner-skills/kairos
 
+## 1.39.0
+
+### Minor Changes
+
+- [#775](https://github.com/Oscaner/skills/pull/775) [`223c412`](https://github.com/Oscaner/skills/commit/223c412990d062101f20258cba31d7ccd798e517) Thanks [@Oscaner](https://github.com/Oscaner)! - Replace the per-flow approval gate with the intent window: `cdd-spec-writer` is the one approval stop and the author's continue authorizes the engine's `next:` face along the phase line to closure. The plan and dispatch approval stops are gone, and the kairos READMEs now describe the window and its reopening.
+
 ## 1.38.0
 
 ### Minor Changes

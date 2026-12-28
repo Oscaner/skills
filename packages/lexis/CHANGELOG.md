@@ -1,5 +1,13 @@
 # @oscaner-skills/lexis
 
+## 0.5.0
+
+### Minor Changes
+
+- [#763](https://github.com/Oscaner/skills/pull/763) [`8de35fb`](https://github.com/Oscaner/skills/commit/8de35fb1f61658553f97867c97c3646c92ca09c2) Thanks [@Oscaner](https://github.com/Oscaner)! - Drafting delegation in the genre skills now docks at the drafting nodes when an upstream `mattpocock-skills` drafting skill is manual-only: the author runs `writing-fragments`, `writing-shape` or `writing-beats` manually and then continues. The upstream-missing BLOCKED terminal and its edges are retired; the `lexis-style` and `lexis-polish` BLOCKED states stay.
+
+- [#767](https://github.com/Oscaner/skills/pull/767) [`a42c226`](https://github.com/Oscaner/skills/commit/a42c2266d224683a8136b08c776bd0ea074363f5) Thanks [@Oscaner](https://github.com/Oscaner)! - Register now belongs to the genre layer. `lexis-exposition` and `lexis-argument` gain a `register` planning node, `lexis-copy` gains a `voice` planning node, and each of the three adds a matching audit node plus review and recheck coverage: the register tier is settled by the three tenor questions, written into the author-named working file, an explicit author instruction always wins, an unspecified tier is proposed once for confirmation, and an undeterminable tier is asked once. Each of the three ships the register conventions in both language files (`## Register conventions` in English, `## 语域约定` in Chinese). `lexis-style` and `lexis-polish` are unchanged.
+
 ## 0.4.0
 
 ### Minor Changes

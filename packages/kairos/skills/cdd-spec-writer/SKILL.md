@@ -76,7 +76,7 @@ flowchart TD
 
 ### `commit-spec`
 
-- **Do**: On the tracked arm only — `git add` the spec + one conventional commit, so the authored spec commits before the first review round and the tree is clean when the review is dispatched.
+- **Do**: On the tracked arm only — `git add` the spec + one conventional commit, so the authored spec commits before the first review round and the tree is clean when the review is dispatched. A rewrite that landed not one contract byte skips this node — no empty commit — and returns straight to `intent-window`.
 - **Read**: The spec file path (a new file in a tracked document root belongs in this commit)
 - **Exit**: Commit complete → `intent-window`
 - **Fail**: Git error → report + fail-open (do not block user spec review)

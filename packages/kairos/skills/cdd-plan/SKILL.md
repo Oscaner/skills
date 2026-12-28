@@ -82,7 +82,7 @@ flowchart TD
 - **Do**: On the tracked arm only — `git add` the plan + one conventional commit, so the authored plan commits before the first review round and the tree is clean when the review is dispatched.
 - **Read**: The plan file path (a new file in a tracked document root belongs in this commit)
 - **Exit**: Commit complete → `review-round`
-- **Fail**: Git error → report + fail-open (do not block user plan review)
+- **Fail**: Git error → report + fail-open (do not block the review loop)
 
 ### `NEXT-LOOP`
 

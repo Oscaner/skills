@@ -1014,7 +1014,7 @@ test("the allowlist is scoped by endpoints — an inner-to-inner edge declared a
   ).toEqual([]);
 });
 
-test("every skill carrying the Intent window family has an intent-window node in its digraph", () => {
+test("every Intent window carrier pins the intent-window node and its two exits", () => {
   const windowTitle = "### Intent window";
   const carriers = SKILL_DIRS.filter((name) =>
     readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8").includes(windowTitle),
@@ -1026,9 +1026,19 @@ test("every skill carrying the Intent window family has an intent-window node in
       readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8"),
       KAIROS_ANATOMY,
     );
+    const node = an.nodes.find((n) => n.label === "intent-window");
     expect(
-      an.nodes.some((n) => n.label === "intent-window"),
+      node,
       `${name} carries the Intent window family but no intent-window node`,
-    ).toBe(true);
+    ).toBeDefined();
+    const labelOf = (id: string): string => an.nodes.find((n) => n.id === id)?.label ?? "";
+    const exits = an.edges
+      .filter((e) => e.from === node?.id)
+      .map((e) => `${e.label} → ${labelOf(e.to)}`)
+      .sort();
+    expect(exits, `${name} intent-window out-edges`).toEqual([
+      "change → author-spec",
+      "continue → review-round",
+    ]);
   }
 });

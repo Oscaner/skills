@@ -1,5 +1,11 @@
 # @oscaner-skills/kairos
 
+## 1.40.0
+
+### Minor Changes
+
+- [#792](https://github.com/Oscaner/skills/pull/792) [`f4dffc8`](https://github.com/Oscaner/skills/commit/f4dffc8cb39f4ceb41053997c4eaba7fa7441bf5) Thanks [@Oscaner](https://github.com/Oscaner)! - The shipped skills and READMEs name the independent document type `standalone-spec` instead of `single-spec`, and the docs-review branch file is renamed to match. The `cdd-docs-review` branch for that document type and every `--type standalone-spec` reference in the consumer prose follow the renamed token; the other document types (`charter`, `phase-spec`, `plan`), the `cdd-design` skill, the `## Design` section and the `cdd-spec-writer` skill keep their names.
+
 ## 1.39.0
 
 ### Minor Changes

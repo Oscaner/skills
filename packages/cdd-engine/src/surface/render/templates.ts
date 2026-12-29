@@ -88,7 +88,6 @@ export interface RequiredArm {
  *  station-row producer assembles the `dispatch-input` reading the gate refuses on, and it
  *  reads the arms off these declarations rather than keeping a second table beside them. */
 export interface ContextLine {
-  /** The rendered line. */
   readonly line: string;
   /** The cell's value names a file that must exist — the only bit `target-absent` reads. */
   readonly path?: true;
@@ -208,6 +207,7 @@ const MODE_SHELLS = {
     "- {{> cl:no-full-tree-find}}",
     "- {{> cl:bash-stall-limit}}",
     "- {{> cl:no-infinite-loop}}",
+    "- {{> cl:code-carries-behaviour}}",
     "- {{> cl:plan-freeze}}",
     "- {{> cl:own-document}}",
     "- {{> cl:atomic-commit}}",
@@ -242,6 +242,7 @@ const MODE_SHELLS = {
     "- {{> cl:no-full-tree-find}}",
     "- {{> cl:bash-stall-limit}}",
     "- {{> cl:no-infinite-loop}}",
+    "- {{> cl:code-carries-behaviour}}",
     "- {{> cl:plan-freeze}}",
     "- {{> cl:own-document}}",
     "- {{> cl:atomic-commit}}",
@@ -367,7 +368,7 @@ const REVIEW_TAIL: readonly string[] = [
  * carry that answer:
  *
  *   · a CODE face (`wave` · `branch`) prints its lens labels and the criteria body its
- *     foreign review procedure was always graded from — the four numbered questions, byte for
+ *     foreign review procedure was always graded from — the numbered questions, byte for
  *     byte as before;
  *   · a DOCUMENT face prints a POINTER: its type-specific criteria and the calibration they
  *     are graded against live in the review procedure's entry and in that type's branch, so
@@ -416,7 +417,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 41;
+const PROMPT_VERSION = 43;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -547,6 +548,8 @@ export const CLAUSES: Readonly<Record<string, string>> = {
     "Put a `timeout` on every Bash command — no single invocation may run longer than 15 minutes; a command that stalls without progress is terminated and replaced with an equivalent, lighter command.",
   "cl:no-infinite-loop":
     "Never run an unbounded loop — no `while True: pass`, no `while true; do …; done`, no spin-wait or tail-follow that only a human can stop. A wait must carry a bounded exit condition (a timeout, a max-attempt counter, or a terminating predicate) that ends the loop on its own.",
+  "cl:code-carries-behaviour":
+    "Comments carry only what the code cannot express: external constraints, platform-forced non-obvious behaviour, links. Everything else the code says itself: naming carries domain meaning, types encode constraints, one unit one responsibility, structure mirrors the domain. Remove surprise with rename, extract, type or restructure — never with prose that explains it. When this round writes a file, delete the comments in that file that restate its code and let the code say it instead — inside this round's write surface, that cleanup is part of the change, not scope creep.",
   "cl:plan-freeze":
     "Approved plan/spec files are frozen beyond the round's declared `capability: may.amend` scope — without that declaration a needed change goes out through findings, never an in-place edit; the structure face is outside amending authority in every round.",
   "cl:own-document":
@@ -627,12 +630,10 @@ export class PromptBandsRenderer {
     this.#prompt = prompt;
   }
 
-  /** The band contract's version. */
   version(): number {
     return this.#prompt.$version;
   }
 
-  /** The work modes the table declares. */
   modes(): readonly WorkModeRowKey[] {
     return WORK_MODES;
   }
@@ -665,17 +666,14 @@ export class PromptBandsRenderer {
     };
   }
 
-  /** One work mode's prompt band. */
   prompt(mode: WorkModeRowKey): string {
     return PromptBandsRenderer.#band(this.bandOf("work", mode));
   }
 
-  /** One review prompt band. */
   review(type: TargetType): string {
     return PromptBandsRenderer.#band(this.bandOf("review", type));
   }
 
-  /** The ONE join: the version line, the row, then the shared return zone. */
   static #band(parts: PromptBandParts): string {
     return [...parts.fixed, ...parts.returning].join("\n");
   }

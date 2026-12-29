@@ -88,7 +88,6 @@ export interface RequiredArm {
  *  station-row producer assembles the `dispatch-input` reading the gate refuses on, and it
  *  reads the arms off these declarations rather than keeping a second table beside them. */
 export interface ContextLine {
-  /** The rendered line. */
   readonly line: string;
   /** The cell's value names a file that must exist — the only bit `target-absent` reads. */
   readonly path?: true;
@@ -631,12 +630,10 @@ export class PromptBandsRenderer {
     this.#prompt = prompt;
   }
 
-  /** The band contract's version. */
   version(): number {
     return this.#prompt.$version;
   }
 
-  /** The work modes the table declares. */
   modes(): readonly WorkModeRowKey[] {
     return WORK_MODES;
   }
@@ -669,17 +666,14 @@ export class PromptBandsRenderer {
     };
   }
 
-  /** One work mode's prompt band. */
   prompt(mode: WorkModeRowKey): string {
     return PromptBandsRenderer.#band(this.bandOf("work", mode));
   }
 
-  /** One review prompt band. */
   review(type: TargetType): string {
     return PromptBandsRenderer.#band(this.bandOf("review", type));
   }
 
-  /** The ONE join: the version line, the row, then the shared return zone. */
   static #band(parts: PromptBandParts): string {
     return [...parts.fixed, ...parts.returning].join("\n");
   }

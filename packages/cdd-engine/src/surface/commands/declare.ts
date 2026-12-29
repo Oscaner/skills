@@ -30,7 +30,7 @@
 // Module-level exports are types and declared constant data — zero behaviour-carrying bare
 // functions (the projection algorithm lives in the one builder class beside this file).
 
-import { RETIRED_DOC_TYPE_SPELLINGS } from "../../docs/identity/declared-type.ts";
+import { retiredDocTypeSpellingOf } from "../../docs/identity/declared-type.ts";
 import { TARGET_TYPE_VALUES } from "../../docs/identity/types.ts";
 import type { ProjectionResult, SkeletonWrite } from "../../docs/index.ts";
 import { HOST_IDS } from "../../env/process/host.ts";
@@ -196,7 +196,7 @@ export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> =
   enum: {
     parse(raw, row) {
       if (row.values.includes(raw)) return raw;
-      const retired = RETIRED_DOC_TYPE_SPELLINGS[raw];
+      const retired = retiredDocTypeSpellingOf(raw);
       if (retired !== undefined && row.values.includes(retired)) {
         throw new InvalidArgumentValue("cli.error.retiredDocType", { raw, type: retired });
       }

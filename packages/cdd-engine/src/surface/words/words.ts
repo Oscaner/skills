@@ -48,7 +48,7 @@
 // Module-level exports are types, the declared data and the class — zero
 // behaviour-carrying bare functions.
 
-import { RETIRED_DOC_TYPE_SPELLINGS } from "../../docs/identity/declared-type.ts";
+import { retiredDocTypeSpellingOf } from "../../docs/identity/declared-type.ts";
 import type { Translate } from "../../docs/index.ts";
 import type { Clock } from "../../env/process/clock.ts";
 import type { TargetFact } from "../../run/dispatch/inflight.ts";
@@ -1074,7 +1074,7 @@ export class Words {
     if (kind === "retiredDocType") {
       return this.#translate("surface.check.usage.retiredDocType", {
         raw: value,
-        type: RETIRED_DOC_TYPE_SPELLINGS[value] ?? "",
+        type: retiredDocTypeSpellingOf(value) ?? "",
       });
     }
     return this.#translate(`surface.check.usage.${kind}`);

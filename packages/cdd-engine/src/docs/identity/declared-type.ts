@@ -30,6 +30,17 @@ export const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
   "single-spec": "standalone-spec",
 };
 
+/** Read the retired-spelling table for one raw word — the ONE lookup every refusal renderer
+ *  goes through. It is an OWN-property read: a raw value that names an inherited
+ *  `Object.prototype` member (`constructor`, `toString`) answers `undefined` like any other
+ *  unknown word, instead of resolving to the inherited function and rendering its source as
+ *  the replacement type. A word outside the table answers `undefined`; the caller decides
+ *  whether that is a generic unknown-value refusal or a pass-through. */
+export const retiredDocTypeSpellingOf = (declared: string): DocType | undefined =>
+  Object.hasOwn(RETIRED_DOC_TYPE_SPELLINGS, declared)
+    ? RETIRED_DOC_TYPE_SPELLINGS[declared]
+    : undefined;
+
 /** The retired doc-type spellings, read back as the line words a pre-rename artifact name
  *  carries — READ-SIDE ONLY, never a write path (every rendered name spells the current word).
  *  The retired spellings have this ONE home, and the artifact name grammar's reverse parse reads
@@ -38,13 +49,6 @@ export const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
 export const RETIRED_DOC_TYPE_LINE_WORDS: readonly string[] = Object.keys(
   RETIRED_DOC_TYPE_SPELLINGS,
 );
-
-/** Normalize a raw front-matter `doc-type` value to the word the engine writes. The domain rule
- *  that judges the raw head value reads through it, so a document written with a retired
- *  spelling is judged as the word the engine writes; the declared-type read itself keeps no
- *  normalization and answers `unknown-value` with the word it was handed. */
-export const docTypeSpellingOf = (declared: string): string =>
-  RETIRED_DOC_TYPE_SPELLINGS[declared] ?? declared;
 
 /** Why a declared-type read fell short — two absences and the broken head. */
 export type DeclaredTypeMiss = "absent-line" | "unknown-value" | "unparsable-front-matter";

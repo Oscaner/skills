@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from "vitest";
 import { type DeclaredTypeRead, DOC_TYPE_VALUES, declaredTypeOf } from "../../index.ts";
-import { RETIRED_DOC_TYPE_SPELLINGS } from "../declared-type.ts";
+import { RETIRED_DOC_TYPE_SPELLINGS, retiredDocTypeSpellingOf } from "../declared-type.ts";
 
 /** One fixture document: a fence around the given head lines, then a body. */
 const documentOf = (head: readonly string[]): string =>
@@ -61,6 +61,16 @@ describe("the declared-type read", () => {
       raw: "single-spec",
     });
     expect(RETIRED_DOC_TYPE_SPELLINGS).toEqual({ "single-spec": "standalone-spec" });
+  });
+
+  it("answers the retired spelling only for an own key of the table", () => {
+    expect(retiredDocTypeSpellingOf("single-spec")).toBe("standalone-spec");
+    // An inherited `Object.prototype` member is not a retired spelling: the lookup is an own
+    // read, so an unknown value naming one answers undefined like any other unknown word.
+    for (const raw of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {
+      expect(retiredDocTypeSpellingOf(raw)).toBeUndefined();
+    }
+    expect(retiredDocTypeSpellingOf("epilogue")).toBeUndefined();
   });
 
   it("answers `unknown-value` with the original string", () => {

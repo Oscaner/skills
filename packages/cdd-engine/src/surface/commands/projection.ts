@@ -30,7 +30,7 @@
 // Module-level exports are types and classes — zero behaviour-carrying bare functions.
 
 import { Command, InvalidArgumentError } from "commander";
-import { RETIRED_DOC_TYPE_SPELLINGS } from "../../docs/identity/declared-type.ts";
+import { retiredDocTypeSpellingOf } from "../../docs/identity/declared-type.ts";
 import type { Translate } from "../../docs/index.ts";
 import { MAX_TASKS_PER_WAVE } from "../../docs/judging/wave-width.ts";
 import type { Usage, UsageReason } from "../../run/advance/frame.ts";
@@ -362,7 +362,7 @@ export class CommandTreeBuilder {
   #parseTypeKey(raw: string): string {
     const key = SCHEMA_TYPE_KEYS[raw];
     if (key !== undefined) return key;
-    const retired = RETIRED_DOC_TYPE_SPELLINGS[raw];
+    const retired = retiredDocTypeSpellingOf(raw);
     if (retired !== undefined) {
       throw new InvalidArgumentError(
         this.#translate("cli.error.retiredDocType", { raw, type: retired }),

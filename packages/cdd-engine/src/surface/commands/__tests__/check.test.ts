@@ -441,6 +441,24 @@ describe("the check command's declaration", () => {
     );
   });
 
+  it("keeps the generic unknown line for a value naming an Object.prototype member", async () => {
+    // An unknown doc-type value that collides with an inherited Object.prototype member
+    // (`constructor`, `toString`) is still just unknown: it must never resolve through the
+    // retired-spelling table and render the inherited function as the replacement word.
+    for (const raw of ["constructor", "toString"]) {
+      const fixture = SINGLE.replace("doc-type: standalone-spec", `doc-type: ${raw}`);
+      const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, fixture)), [
+        "inspect",
+        "check",
+        "--spec",
+        SINGLE_PATH,
+      ]);
+      expect(reading.code).toBe(2);
+      expect(reading.stderr).toBe(`${translate("surface.check.usage.unknownDocType", { raw })}\n`);
+      expect(reading.stderr).not.toContain("native code");
+    }
+  });
+
   it("refuses a --type flag as an unknown option", async () => {
     const reading = await check(fixtureRepo(CLEAN_FILES), [
       "inspect",

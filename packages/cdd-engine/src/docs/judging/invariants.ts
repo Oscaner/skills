@@ -42,7 +42,6 @@ import { Lineage } from "../grammar/lineage.ts";
 import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
-import { docTypeSpellingOf } from "../identity/declared-type.ts";
 import {
   type ChainLink,
   type CharterParsed,
@@ -1202,19 +1201,17 @@ export class DomainInvariant extends Invariant {
         }
         const rawPattern = element.valuePattern;
         if (rawPattern === undefined) continue;
-        // The `doc-type` key's value domain has ONE home (`declared-type.ts#declaredTypeOf`), and
-        // its retired-spelling normalization belongs to that home: judging the raw head value
-        // against the current vocabulary would refuse a document whose only difference is the
-        // retired word, which the declared-type read answers as the current type. Every other
-        // front-matter key is judged as written.
-        const value = element.anchor === "doc-type" ? docTypeSpellingOf(raw) : raw;
-        if (!new RegExp(rawPattern).test(value)) {
+        // The `doc-type` key's value domain has ONE home (`declared-type.ts#declaredTypeOf`):
+        // the retired spelling is refused there (`unknown-value` carrying the old word), so this
+        // rule judges the raw head value against the registered pattern like every other
+        // front-matter key — a second normalization here would keep a retired word conforming.
+        if (!new RegExp(rawPattern).test(raw)) {
           findings.push(
             this.finding(
               ctx,
               element.anchor,
               "judging.domain.outside",
-              { value },
+              { value: raw },
               `make the front-matter ${element.anchor} value match ${rawPattern}`,
             ),
           );

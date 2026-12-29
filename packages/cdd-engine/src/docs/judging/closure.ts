@@ -10,8 +10,8 @@
 //                      the chain rules ask it (a charter by program slug, whether ANY
 //                      identity document carries a slug). It answers a SET and never picks.
 //   `ClosedDocument` — the one POSITIVE closure reading: a charter's `## Phase inventory`
-//                      rows name a file in two cells (`phase-spec` · `Implementation
-//                      plan`), and a phase spec and its plan are two faces of ONE
+//                      rows name a file in two cells (`phase-spec` · `plan`), and a
+//                      phase spec and its plan are two faces of ONE
 //                      registration. A cell's file name is resolved against the indexed
 //                      documents' basenames, and only a UNIQUE hit on the judged document
 //                      proves closure: zero hits and several hits prove nothing, because a

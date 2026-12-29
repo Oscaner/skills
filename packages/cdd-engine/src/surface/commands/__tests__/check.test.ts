@@ -419,6 +419,22 @@ describe("the check command's declaration", () => {
     expect(asSingle.code).toBe(0);
   });
 
+  it("judges a retired doc-type spelling as the word the engine writes, so only that word differs", async () => {
+    // The retired spelling is normalized at the declared-type read (the value domain's one
+    // home); the raw head value is not judged a second time against the current vocabulary,
+    // so a document whose only difference is the retired word passes like its renamed twin.
+    const retired = SINGLE.replace("doc-type: standalone-spec", "doc-type: single-spec");
+    const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, retired)), [
+      "inspect",
+      "check",
+      "--spec",
+      SINGLE_PATH,
+    ]);
+    expect(reading.stderr).toBe("");
+    expect(reading.code).toBe(0);
+    expect(reading.stdout.trim()).toBe(`${CONCLUSION_PREFIX}passed`);
+  });
+
   it("refuses a --type flag as an unknown option", async () => {
     const reading = await check(fixtureRepo(CLEAN_FILES), [
       "inspect",

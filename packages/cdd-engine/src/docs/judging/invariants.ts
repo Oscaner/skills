@@ -42,6 +42,7 @@ import { Lineage } from "../grammar/lineage.ts";
 import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
+import { docTypeSpellingOf } from "../identity/declared-type.ts";
 import {
   type ChainLink,
   type CharterParsed,
@@ -1190,17 +1191,23 @@ export class DomainInvariant extends Invariant {
       // the declared shape is the finding. The pattern is read from the REGISTRY ELEMENT:
       // the projection deliberately stops both slice RegExp compilations for front matter.
       if (slice.home === "frontmatter") {
-        const value = ctx.head.value(element.anchor);
-        if (value === null) continue;
+        const raw = ctx.head.value(element.anchor);
+        if (raw === null) continue;
         // The skeleton's own placeholders (`:::fill <slot>` / `<…>`) are holder states, not
         // values — the strict scalar shapes judge a CONCRETE value. The exemption is SCOPED
         // to the keys the skeleton actually fills, so a hand-written placeholder on a truth
         // key (a fixed version / date / status literal) stays a finding.
-        if (DomainInvariant.#skeletonFills(ctx, element.anchor) && this.isPlaceholder(value)) {
+        if (DomainInvariant.#skeletonFills(ctx, element.anchor) && this.isPlaceholder(raw)) {
           continue;
         }
         const rawPattern = element.valuePattern;
         if (rawPattern === undefined) continue;
+        // The `doc-type` key's value domain has ONE home (`declared-type.ts#declaredTypeOf`), and
+        // its retired-spelling normalization belongs to that home: judging the raw head value
+        // against the current vocabulary would refuse a document whose only difference is the
+        // retired word, which the declared-type read answers as the current type. Every other
+        // front-matter key is judged as written.
+        const value = element.anchor === "doc-type" ? docTypeSpellingOf(raw) : raw;
         if (!new RegExp(rawPattern).test(value)) {
           findings.push(
             this.finding(

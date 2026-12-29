@@ -29,8 +29,21 @@ const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
   "single-spec": "standalone-spec",
 };
 
-/** Normalize a declared `doc-type:` value to the current vocabulary. */
-const currentDocTypeSpelling = (declared: string): string =>
+/** The retired doc-type spellings, read back as the line words a pre-rename artifact name
+ *  carries — READ-SIDE ONLY, never a write path (every rendered name spells the current word).
+ *  The retired spellings have this ONE home, and the artifact name grammar's reverse parse reads
+ *  this table for the old word rather than keeping a second copy of it, so a consumer workspace
+ *  written before the rename keeps attributing its own closed-round artifacts. */
+export const RETIRED_DOC_TYPE_LINE_WORDS: readonly string[] = Object.keys(
+  RETIRED_DOC_TYPE_SPELLINGS,
+);
+
+/** Normalize a declared `doc-type:` value to the word the engine writes. This is the value
+ *  domain's ONE normalization: `declaredTypeOf` narrows the head through it, and the domain rule
+ *  judges a raw front-matter `doc-type` value through it too — the retired spelling reads as the
+ *  current word in both places. A value outside both sets passes through unchanged, so a caller
+ *  answers `unknown-value` with the word it was handed. */
+export const docTypeSpellingOf = (declared: string): string =>
   RETIRED_DOC_TYPE_SPELLINGS[declared] ?? declared;
 
 /** Why a declared-type read fell short — two absences and the broken head. */
@@ -57,7 +70,7 @@ export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   if (declared === null || declared.length === 0) {
     return { kind: "miss", reason: "absent-line" };
   }
-  const current = currentDocTypeSpelling(declared);
+  const current = docTypeSpellingOf(declared);
   return (DOC_TYPE_VALUES as readonly string[]).includes(current)
     ? { kind: "declared", type: current as DocType }
     : { kind: "miss", reason: "unknown-value", raw: declared };

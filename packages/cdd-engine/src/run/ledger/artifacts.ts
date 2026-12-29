@@ -22,6 +22,7 @@
 // fabricated round: one table, one spelling per name, and every tree-level reader derives
 // its path from it.
 
+import { RETIRED_DOC_TYPE_LINE_WORDS } from "../../docs/identity/declared-type.ts";
 import {
   RoundIdentity as Identity,
   ROUND_OPS,
@@ -58,14 +59,23 @@ export const WORKSPACE_ARTIFACTS = {
 /** The workspace-level artifact names, as a closed set. */
 export type WorkspaceArtifact = keyof typeof WORKSPACE_ARTIFACTS;
 
-/** The line words the name grammar reads back — the waves' spine and the five fixed
- *  words. The document words come before nothing else that could swallow them, so
+/** The line words the name grammar READS BACK for the current tree — the waves' spine and the
+ *  four fixed words. The document words come before nothing else that could swallow them, so
  *  `standalone-spec` never reads as `spec` and `phase-spec` keeps its tail. */
 const LINE_WORDS = "tasks-[\\d,]+|standalone-spec|phase-spec|charter|plan|branch";
 
+/** The same read, widened by the retired line words a consumer workspace written before the
+ *  rename still holds on disk — READ-SIDE ONLY, never a write path: every rendered name spells
+ *  the current word (`ArtifactIdentity.nameOf`), and no caller validates a new name against this
+ *  set. The retired spellings have one home (`docs/identity/declared-type.ts`), read here rather
+ *  than copied; without them `attribute` would answer null for a consumer's own closed rounds
+ *  and the board would print those artifacts as unattributed observations (the same failure
+ *  `CYCLELESS_STEM` guards for the cycle segment). */
+const READ_BACK_LINE_WORDS = `${LINE_WORDS}|${RETIRED_DOC_TYPE_LINE_WORDS.join("|")}`;
+
 /** The round stem's parse — line, op, cycle and the optional attempt segment. */
 const STEM = new RegExp(
-  `^(?<line>${LINE_WORDS})-(?<op>${ROUND_OPS.join("|")})-(?<cycle>\\d+)(?:-a(?<attempt>\\d+))?$`,
+  `^(?<line>${READ_BACK_LINE_WORDS})-(?<op>${ROUND_OPS.join("|")})-(?<cycle>\\d+)(?:-a(?<attempt>\\d+))?$`,
 );
 
 /** The CYCLE-LESS stem's parse — the name a carrier minted before the cycle segment existed
@@ -73,7 +83,9 @@ const STEM = new RegExp(
  *  written by the engine that shipped before it holds them, and every round of it was
  *  attributed by kind; a reader that answered `null` for them would print a consumer's own
  *  closed-round artifacts as unattributed observations. */
-const CYCLELESS_STEM = new RegExp(`^(?<line>${LINE_WORDS})-(?<op>${ROUND_OPS.join("|")})$`);
+const CYCLELESS_STEM = new RegExp(
+  `^(?<line>${READ_BACK_LINE_WORDS})-(?<op>${ROUND_OPS.join("|")})$`,
+);
 
 /** The `.c<cycle>` closing tag a `final` / `rulings` name carries. */
 const CYCLE_TAG = /^(?<stem>.+)\.c(?<cycle>\d+)$/;

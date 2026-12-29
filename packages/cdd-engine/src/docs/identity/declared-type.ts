@@ -25,7 +25,9 @@ import { DOC_TYPE_VALUES, type DocType } from "./types.ts";
  *  table is the ONE home of the retired doc-type spelling on the document-type side: the
  *  declared-type read no longer accepts an old word (it answers `unknown-value` carrying it
  *  in `raw`), and every refusal renderer that has to name the replacement reads this table
- *  instead of keeping a second copy. A value outside both sets passes through unchanged. */
+ *  instead of keeping a second copy. A word outside the table is no retired spelling at all:
+ *  `retiredDocTypeSpellingOf` answers `undefined` and the declared-type read refuses the word
+ *  as `unknown-value`. Nothing passes through unchanged. */
 export const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
   "single-spec": "standalone-spec",
 };
@@ -34,8 +36,8 @@ export const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
  *  goes through. It is an OWN-property read: a raw value that names an inherited
  *  `Object.prototype` member (`constructor`, `toString`) answers `undefined` like any other
  *  unknown word, instead of resolving to the inherited function and rendering its source as
- *  the replacement type. A word outside the table answers `undefined`; the caller decides
- *  whether that is a generic unknown-value refusal or a pass-through. */
+ *  the replacement type. A word outside the table answers `undefined` and stays an unknown
+ *  value for the caller to refuse. */
 export const retiredDocTypeSpellingOf = (declared: string): DocType | undefined =>
   Object.hasOwn(RETIRED_DOC_TYPE_SPELLINGS, declared)
     ? RETIRED_DOC_TYPE_SPELLINGS[declared]

@@ -4,8 +4,9 @@
 // and links its two language files under locales/, relative references in the skill
 // body resolve to existing files, lexis-copy links its six platform guides under
 // platforms/ and they exist non-empty, no SKILL.md carries the retired
-// `install mattpocock-skills` directive, both READMEs carry a skill-table row for every
-// skill directory, and packages/lexis/package.json declares the pi package contract. No repository-path or engine-symbol scan lives here — the
+// `install mattpocock-skills` directive or a retired working-file placement stem, both READMEs
+// carry a skill-table row for every skill directory, and packages/lexis/package.json declares
+// the pi package contract. No repository-path or engine-symbol scan lives here — the
 // consumer surface purity sweep owns that invariant.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -169,6 +170,32 @@ test("no lexis skill's SKILL.md carries the retired install mattpocock-skills di
       src.includes("install mattpocock-skills"),
       `${dir}/SKILL.md must not carry the retired install mattpocock-skills directive`,
     ).toBe(false);
+  }
+});
+
+// The phrasings that put the working-file path on the author's naming hand. The shipped
+// skills now derive that path from the default placement and never ask for it separately,
+// so every one of these stems is retired from the consumer surface.
+const RETIRED_WORKING_FILE_STEMS = [
+  "for the working markdown file path when none is named",
+  "once for the path when none is named",
+  "for the working file path when none is named",
+  "for the path, remember it",
+  "the working file path is unnamed or collides",
+  "its path asked once and remembered",
+] as const;
+
+test("no lexis skill's SKILL.md carries a retired working-file placement stem", () => {
+  const dirs = skillDirs();
+  expect(dirs.length, "no lexis skill directories found").toBeGreaterThan(0);
+  for (const dir of dirs) {
+    const src = readFileSync(path.join(SKILLS_DIR, dir, "SKILL.md"), "utf8").toLowerCase();
+    for (const stem of RETIRED_WORKING_FILE_STEMS) {
+      expect(
+        src.includes(stem.toLowerCase()),
+        `${dir}/SKILL.md must not carry the retired working-file stem: ${stem}`,
+      ).toBe(false);
+    }
   }
 });
 

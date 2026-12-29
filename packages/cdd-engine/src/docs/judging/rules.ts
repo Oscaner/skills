@@ -49,7 +49,7 @@ import {
   ListMarkerInvariant,
   PhaseIdUniqueInvariant,
   PhaseInventoryRowShapeInvariant,
-  PhasePhaseSpecIsPhaseSpecInvariant,
+  PhaseSpecCellIsPhaseSpecInvariant,
   PresenceInvariant,
   RecordNotDocRootEntryInvariant,
   ResidueInvariant,
@@ -420,12 +420,12 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   },
   {
     scope: "doc",
-    id: "phase-phase-spec-is-phase-spec",
+    id: "phase-spec-cell-is-phase-spec",
     docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
-    create: () => new PhasePhaseSpecIsPhaseSpecInvariant(),
+    create: () => new PhaseSpecCellIsPhaseSpecInvariant(),
   },
   // The shape gate — the row below. A description of the tree as it stands is prose, not a
   // shape violation; this one is the shape.

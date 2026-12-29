@@ -762,7 +762,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: PLAN,
     graphIssues: [CYCLE_ISSUE],
   },
-  "phase-phase-spec-is-phase-spec": {
+  "phase-spec-cell-is-phase-spec": {
     docKey: "charter",
     violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/bespoke.md)"],
@@ -1196,7 +1196,7 @@ describe("the placeholder exemption reads the declared forms", () => {
         "file-existence",
         "link-shape",
         "sibling-scan",
-        "phase-phase-spec-is-phase-spec",
+        "phase-spec-cell-is-phase-spec",
       ].map(rowOf),
     }).judge(inputOf("charter", pending));
     expect(judgement).toEqual([]);

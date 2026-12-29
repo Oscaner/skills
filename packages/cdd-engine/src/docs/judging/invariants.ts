@@ -6,7 +6,7 @@
 //   doc scope    — presence · declared-section · domain · crosslink · section-order ·
 //                  continuity · residue · hollow · file-existence · sibling-scan ·
 //                  link-shape · slug-ref · cross-doc-chain · section-scoped-domain ·
-//                  phase-phase-spec-is-phase-spec;
+//                  phase-spec-cell-is-phase-spec;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
 //                  change-history-row-not-in-other-table · list-marker-not-doubled;
@@ -2159,14 +2159,14 @@ export class DecisionAddressUniqueInvariant extends FileExistenceInvariant {
   }
 }
 
-/** phase-phase-spec-is-phase-spec — a Phase-inventory row's phase-spec cell must point at a
+/** phase-spec-cell-is-phase-spec — a Phase-inventory row's phase-spec cell must point at a
  *  document declaring `doc-type: phase-spec`. A phase row registered in a program's ledger
  *  cannot borrow a bespoke `standalone-spec` as its design: either the design belongs to the
  *  program (and is therefore a phase-spec) or the row must leave the inventory. Present facts
  *  only: a cell with no single bare link target, a placeholder, or a target the world cannot
  *  read is NOT judged — a missing file is `file-existence`'s call. */
-export class PhasePhaseSpecIsPhaseSpecInvariant extends Invariant {
-  readonly name = "phase-phase-spec-is-phase-spec";
+export class PhaseSpecCellIsPhaseSpecInvariant extends Invariant {
+  readonly name = "phase-spec-cell-is-phase-spec";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "charter") return [];
@@ -2185,7 +2185,7 @@ export class PhasePhaseSpecIsPhaseSpecInvariant extends Invariant {
           "judging.phaseDesignSpec.notPhaseSpec",
           {
             phaseId: phase.id,
-            declared: PhasePhaseSpecIsPhaseSpecInvariant.#declaredOf(ctx, docType),
+            declared: PhaseSpecCellIsPhaseSpecInvariant.#declaredOf(ctx, docType),
           },
           "either register this design as a phase document (doc-type: phase-spec, with the program: key naming this program) or drop the row from the Phase inventory",
         ),

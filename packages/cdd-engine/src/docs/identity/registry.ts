@@ -1127,10 +1127,10 @@ const PHASE_SPEC = [
   },
 ] as const satisfies readonly RegistryRow[];
 const SINGLE_SPEC = [
-  // single-spec — the lightest registry: the head block and four prose sections.
+  // standalone-spec — the lightest registry: the head block and four prose sections.
   // Header block — YAML front-matter keys (the frontmatter-home anchor IS the
   // key name). The repaired/ruling carrier keeps the issue pointer as an
-  // optional `issues` scalar (single-spec only, §2.3).
+  // optional `issues` scalar (standalone-spec only, §2.3).
   {
     anchor: "title",
     presence: "required",
@@ -1279,7 +1279,7 @@ export const declaredRegistries: DeclaredRegistries = {
   charter: { docType: "charter", elements: CHARTER },
   plan: { docType: "plan", elements: PLAN },
   "phase-spec": { docType: "phase-spec", elements: PHASE_SPEC },
-  "single-spec": { docType: "single-spec", elements: SINGLE_SPEC },
+  "standalone-spec": { docType: "standalone-spec", elements: SINGLE_SPEC },
 };
 
 // ---------------------------------------------------------------------------

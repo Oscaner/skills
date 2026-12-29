@@ -129,7 +129,7 @@ export class SkeletonAssembler {
         return this.#renderPlan(skeleton, probe);
       case "phase-spec":
         return this.#renderPhaseSpec(skeleton, probe);
-      case "single-spec":
+      case "standalone-spec":
         return this.#renderSingleSpec(skeleton, probe);
     }
   }
@@ -247,8 +247,8 @@ export class SkeletonAssembler {
     return lines;
   }
 
-  /** The single-spec skeleton: the head, the prose sections and the change history. No
-   *  `### N.` outline and no `program:` key — the single-spec's deliberate deviations. */
+  /** The standalone-spec skeleton: the head, the prose sections and the change history. No
+   *  `### N.` outline and no `program:` key — the standalone-spec's deliberate deviations. */
   #renderSingleSpec(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];
     this.#pushFrontmatter(skeleton, lines);

@@ -21,6 +21,18 @@
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./types.ts";
 
+/** The retired doc-type spellings, read-side only — the old word maps to the word the engine
+ *  writes. This table lives here because this reader is the one home of the `doc-type:`
+ *  value-domain judgment; no other surface keeps a second copy of it. A value outside both
+ *  sets passes through unchanged so the caller answers `unknown-value`. */
+const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
+  "single-spec": "standalone-spec",
+};
+
+/** Normalize a declared `doc-type:` value to the current vocabulary. */
+const currentDocTypeSpelling = (declared: string): string =>
+  RETIRED_DOC_TYPE_SPELLINGS[declared] ?? declared;
+
 /** Why a declared-type read fell short — two absences and the broken head. */
 export type DeclaredTypeMiss = "absent-line" | "unknown-value" | "unparsable-front-matter";
 
@@ -45,7 +57,8 @@ export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   if (declared === null || declared.length === 0) {
     return { kind: "miss", reason: "absent-line" };
   }
-  return (DOC_TYPE_VALUES as readonly string[]).includes(declared)
-    ? { kind: "declared", type: declared as DocType }
+  const current = currentDocTypeSpelling(declared);
+  return (DOC_TYPE_VALUES as readonly string[]).includes(current)
+    ? { kind: "declared", type: current as DocType }
     : { kind: "miss", reason: "unknown-value", raw: declared };
 };

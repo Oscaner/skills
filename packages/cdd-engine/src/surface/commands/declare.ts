@@ -523,7 +523,7 @@ export const SCHEMA_TYPE_KEYS: Readonly<Record<string, string>> = {
   charter: "charter",
   plan: "plan",
   "phase-spec": "phase-spec",
-  "single-spec": "single-spec",
+  "standalone-spec": "standalone-spec",
   phaseSpec: "phase-spec",
 };
 
@@ -546,7 +546,7 @@ export const REQUIRED_GROUPS: Readonly<
     "phase-spec": ["--spec"],
     charter: ["--spec"],
     plan: ["--plan"],
-    "single-spec": ["--spec"],
+    "standalone-spec": ["--spec"],
   },
   "round fix": {
     wave: ["--plan"],
@@ -554,7 +554,7 @@ export const REQUIRED_GROUPS: Readonly<
     "phase-spec": ["--spec"],
     charter: ["--spec"],
     plan: ["--plan"],
-    "single-spec": ["--spec"],
+    "standalone-spec": ["--spec"],
   },
 };
 

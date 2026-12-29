@@ -410,7 +410,7 @@ export class Projector {
       charter: project(this.#registries.charter),
       plan: project(this.#registries.plan),
       "phase-spec": project(this.#registries["phase-spec"]),
-      "single-spec": project(this.#registries["single-spec"]),
+      "standalone-spec": project(this.#registries["standalone-spec"]),
     };
   }
 

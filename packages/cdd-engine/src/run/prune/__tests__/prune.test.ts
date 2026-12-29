@@ -108,7 +108,7 @@ const writeRecord = (repo: string, name: string, body = "# Record\n"): void => {
 };
 
 const writeSingleSpec = (repo: string, slug: string, body = "# Single\n"): void => {
-  writeAt(repo, `docs/kairos/specs/${slug}.md`, [headOf("single-spec", slug), body].join("\n"));
+  writeAt(repo, `docs/kairos/specs/${slug}.md`, [headOf("standalone-spec", slug), body].join("\n"));
 };
 
 const roundOf = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -634,7 +634,7 @@ describe("orphan documents", () => {
     writeAt(
       repo,
       "docs/kairos/specs/no-slug.md",
-      "---\ntitle: X\ndoc-type: single-spec\n---\n# X\n",
+      "---\ntitle: X\ndoc-type: standalone-spec\n---\n# X\n",
     );
     writeWorkspace(repo, "w-closed", closedProgress());
     const home = tempDir("prune-home-");

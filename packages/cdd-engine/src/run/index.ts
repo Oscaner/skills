@@ -339,8 +339,7 @@ export interface BoardRound {
 /** One findings count as a column reads it: a number the carrier states, or the fact that the
  *  carrier could not be read. `0` is the first shape's zero, never this second one. */
 export type FindingCount =
-  | { readonly kind: "count"; readonly n: number }
-  | { readonly kind: "unreadable" };
+  { readonly kind: "count"; readonly n: number } | { readonly kind: "unreadable" };
 
 /** One round's blocking state — four of the five bytes the `blockers` column can print (the
  *  fifth, `—`, belongs to a row with no round at all, so no round carries it). `count` holds
@@ -1231,7 +1230,7 @@ export class Run {
     const docs = own.rows.filter(
       (row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc",
     );
-    const spec = docs.find((row) => row.line === "phase-spec" || row.line === "single-spec");
+    const spec = docs.find((row) => row.line === "phase-spec" || row.line === "standalone-spec");
     const plan = docs.find((row) => row.line === "plan");
     const branch = own.rows.find(
       (row): row is Extract<BoardRow, { kind: "branch" }> => row.kind === "branch",

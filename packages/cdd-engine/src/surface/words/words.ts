@@ -702,7 +702,7 @@ export const WORDS = {
     handoffRef: "route to {ref} skill",
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:
-      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|single-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
+      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|standalone-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
     docTypeValue:
       "the doc declares `doc-type: {value}`, which is outside the declared domain — use one of {domain} and re-run",
     slugMissing:

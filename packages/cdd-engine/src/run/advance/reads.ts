@@ -114,7 +114,7 @@ const HOT_THRESHOLD = 3;
  * unfrozen and launder the very edit the freeze refuses.
  *
  * The TARGET TYPE is the gate, and the empty answer is a fact about the target rather than
- * about the document: only a `plan` target derives a set, so a `phase-spec` / `single-spec` /
+ * about the document: only a `plan` target derives a set, so a `phase-spec` / `standalone-spec` /
  * `charter` target — even one whose `plan:` names a plan full of task blocks — answers the
  * empty set, as does a `wave` / `branch` target. No read face is opened here either: the
  * caller hands the text it already holds, so the derivation opens no file, reads no clock and

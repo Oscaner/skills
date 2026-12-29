@@ -267,11 +267,11 @@ const CHARTER = [
   ...HISTORY,
 ].join("\n");
 
-/** A clean single-spec: the five declared sections. */
+/** A clean standalone-spec: the five declared sections. */
 const SINGLE = [
   "---",
   "title: Fixture single",
-  "doc-type: single-spec",
+  "doc-type: standalone-spec",
   "version: v0.1",
   "date: 2026-01-15",
   "slug: 2026-01-15-fixture-single",
@@ -302,7 +302,7 @@ const CLEAN: Readonly<Record<DocType, string>> = {
   charter: CHARTER,
   plan: PLAN,
   "phase-spec": SPEC,
-  "single-spec": SINGLE,
+  "standalone-spec": SINGLE,
 };
 
 /** The four clean documents' coordinates, by doc type. */
@@ -310,11 +310,11 @@ const CLEAN_PATH: Readonly<Record<DocType, RepoPath>> = {
   charter: CHARTER_PATH,
   plan: PLAN_PATH,
   "phase-spec": SPEC_PATH,
-  "single-spec": SINGLE_PATH,
+  "standalone-spec": SINGLE_PATH,
 };
 
 /** The world the clean fixtures live in: the four documents, the two documents the program's
- *  Phase inventory links, one bespoke single-spec the `phase-design-spec` arm reads, and the
+ *  Phase inventory links, one bespoke standalone-spec the `phase-design-spec` arm reads, and the
  *  three record files the inventory's addresses name. A record address must resolve like any
  *  other chain link, so every one the clean charter writes is a file here. */
 const CLEAN_FILES: ReadonlyMap<string, string> = new Map([
@@ -342,7 +342,7 @@ const CLEAN_INDEX: readonly IndexedDocument[] = [
   { rel: CHARTER_PATH, slug: "2026-01-15-fixture-program", docType: "charter" },
   { rel: SPEC_PATH, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
   { rel: PLAN_PATH, slug: "2026-01-15-fixture-design", docType: "plan" },
-  { rel: SINGLE_PATH, slug: "2026-01-15-fixture-single", docType: "single-spec" },
+  { rel: SINGLE_PATH, slug: "2026-01-15-fixture-single", docType: "standalone-spec" },
 ];
 
 /** One world over a file map — the read, existence, listing, index and scan-completeness faces
@@ -553,7 +553,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "change-history-version-unique": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       [
         "| v0.1 | 2026-01-15 | first | author |",
@@ -562,19 +562,19 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "change-history-row-shape": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       ["| v0.1 | 2026-01-15 | first | author |", "| v0.1 | 2026-01-15 | first |"],
     ]),
   },
   "change-history-header-columns": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       ["| Version | date | summary | author |", "| Version | date | detail | author |"],
     ]),
   },
   "change-history-newest-last": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       [
         "| v0.1 | 2026-01-15 | first | author |",
@@ -660,7 +660,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "section-order": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       [
         "## Background & root cause\n\nProse.\n\n## Design decisions",
@@ -724,7 +724,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: doctored(CHARTER, [["| `a.ts` | the file |", "| v0.2 | the file |"]]),
   },
   "list-marker-not-doubled": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [["- one rule", "- - one rule"]]),
   },
   "wave-width-at-most-three": {
@@ -770,7 +770,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "change-history-date-shape": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       ["| v0.1 | 2026-01-15 | first | author |", "| v0.1 | 15/01/2026 | first | author |"],
     ]),
@@ -2641,7 +2641,7 @@ describe("the reference lint", () => {
   });
 
   it("answers no observation outside a plan", () => {
-    expect(documentsOver().lintOf(inputOf("single-spec", SINGLE))).toEqual([]);
+    expect(documentsOver().lintOf(inputOf("standalone-spec", SINGLE))).toEqual([]);
   });
 });
 

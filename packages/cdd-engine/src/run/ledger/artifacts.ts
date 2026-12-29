@@ -31,14 +31,7 @@ import {
 
 /** The artifact kinds one round identity renders — the closed set. */
 export type ArtifactKind =
-  | "draft"
-  | "final"
-  | "report"
-  | "log"
-  | "crash"
-  | "evidence"
-  | "rulings"
-  | "snapshot";
+  "draft" | "final" | "report" | "log" | "crash" | "evidence" | "rulings" | "snapshot";
 
 /** The declared kinds, in the order a refusal names them — the runtime companion. */
 export const ARTIFACT_KINDS = [
@@ -67,8 +60,8 @@ export type WorkspaceArtifact = keyof typeof WORKSPACE_ARTIFACTS;
 
 /** The line words the name grammar reads back — the waves' spine and the five fixed
  *  words. The document words come before nothing else that could swallow them, so
- *  `single-spec` never reads as `spec` and `phase-spec` keeps its tail. */
-const LINE_WORDS = "tasks-[\\d,]+|single-spec|phase-spec|charter|plan|branch";
+ *  `standalone-spec` never reads as `spec` and `phase-spec` keeps its tail. */
+const LINE_WORDS = "tasks-[\\d,]+|standalone-spec|phase-spec|charter|plan|branch";
 
 /** The round stem's parse — line, op, cycle and the optional attempt segment. */
 const STEM = new RegExp(

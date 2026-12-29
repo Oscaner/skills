@@ -99,13 +99,7 @@ export const PLAN_FREEZE_ROW = "plan-freeze";
 
 /** The structural legs, in judgment order — the gate's own half of the row set. */
 export type StructureRow =
-  | "tree-clean"
-  | "in-flight"
-  | "graph"
-  | "plan-ledger"
-  | "doc-contract"
-  | "route"
-  | "plan-freeze";
+  "tree-clean" | "in-flight" | "graph" | "plan-ledger" | "doc-contract" | "route" | "plan-freeze";
 
 /** The declared structural rows, in judgment order. `route` sits after the tree's own rows and
  *  before the declaration-only `plan-freeze`: the dispatch boundary judges a request only once
@@ -152,12 +146,7 @@ export const PRE_FLIGHT_GATE_NAMES: readonly PreFlightGateName[] = [
  *  ← `route`; the `plan-ledger` row refuses without a reason word, exactly as its own
  *  readings read. */
 export type PreFlightReason =
-  | "dirty-tree"
-  | "held"
-  | "corrupt-record"
-  | "graph"
-  | "doc-contract"
-  | "not-your-turn";
+  "dirty-tree" | "held" | "corrupt-record" | "graph" | "doc-contract" | "not-your-turn";
 
 /** The declared reasons, in judgment order. */
 export const PRE_FLIGHT_REASONS = [
@@ -207,7 +196,7 @@ const FACE_ROWS: Readonly<Record<TargetType, FaceRows>> = {
   plan: { graph: true, ledger: true, docContract: true, planFreeze: true },
   branch: { graph: false, ledger: true, docContract: false, planFreeze: false },
   "phase-spec": { graph: false, ledger: false, docContract: true, planFreeze: true },
-  "single-spec": { graph: false, ledger: false, docContract: true, planFreeze: true },
+  "standalone-spec": { graph: false, ledger: false, docContract: true, planFreeze: true },
   charter: { graph: false, ledger: false, docContract: true, planFreeze: true },
 };
 

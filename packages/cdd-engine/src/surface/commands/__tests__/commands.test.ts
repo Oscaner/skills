@@ -280,7 +280,7 @@ describe("the declaration", () => {
       "phase-spec",
       "charter",
       "plan",
-      "single-spec",
+      "standalone-spec",
     ]);
   });
 

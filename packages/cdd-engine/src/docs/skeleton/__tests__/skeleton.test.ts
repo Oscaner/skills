@@ -157,7 +157,7 @@ describe("the slice's boundary", () => {
   });
 
   it("composes each family without a filesystem — the assembler holds the writer, not fs", () => {
-    const type: DocType = "single-spec";
+    const type: DocType = "standalone-spec";
     const { documents } = documentsWith();
     expect(documents.skeletonOf(type).length).toBeGreaterThan(0);
   });

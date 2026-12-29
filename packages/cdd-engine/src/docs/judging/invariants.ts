@@ -2157,7 +2157,7 @@ export class DecisionAddressUniqueInvariant extends FileExistenceInvariant {
 
 /** phase-design-spec-is-phase-spec — a Phase-inventory row's Design-spec cell must point at a
  *  document declaring `doc-type: phase-spec`. A phase row registered in a program's ledger
- *  cannot borrow a bespoke `single-spec` as its design: either the design belongs to the
+ *  cannot borrow a bespoke `standalone-spec` as its design: either the design belongs to the
  *  program (and is therefore a phase-spec) or the row must leave the inventory. Present facts
  *  only: a cell with no single bare link target, a placeholder, or a target the world cannot
  *  read is NOT judged — a missing file is `file-existence`'s call. */
@@ -2288,7 +2288,7 @@ export class CrossDocChainInvariant extends Invariant {
   /** The plan chain face — the plan's identity chain is the identity document sharing its
    *  `slug:`: a plan with no same-slug identity document has no design spec to dispatch
    *  against, and the finding names the `slug` key. The positive half is any identity
-   *  document (charter / phase-spec / single-spec) carrying the same slug. */
+   *  document (charter / phase-spec / standalone-spec) carrying the same slug. */
   #planChain(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const slug = ctx.head.slug;
@@ -2307,7 +2307,7 @@ export class CrossDocChainInvariant extends Invariant {
         "slug",
         "judging.planSlug.noIdentity",
         { slug },
-        `add a spec document declaring slug: ${slug} (its doc-type is charter / phase-spec / single-spec)`,
+        `add a spec document declaring slug: ${slug} (its doc-type is charter / phase-spec / standalone-spec)`,
       ),
     ];
   }

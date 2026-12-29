@@ -93,7 +93,7 @@ const documents = (): Documents =>
 const headOf = (head: Record<string, string>): FrontMatter =>
   new FrontMatter(head as Record<string, unknown>);
 
-/** A single-spec body: the five declared sections, one line each. */
+/** A standalone-spec body: the five declared sections, one line each. */
 const SINGLE_SPEC_BODY = [
   "# Single spec",
   "",
@@ -226,16 +226,18 @@ describe("the document identity", () => {
 
 describe("the registry and the body a parser walks", () => {
   it("reads the declared sections a body carries, and a body that dropped one", () => {
-    // The fixture supplies BOTH arms: one body that carries exactly the declared single-spec
+    // The fixture supplies BOTH arms: one body that carries exactly the declared standalone-spec
     // sections, and one that dropped a section. The declared list is the registry's own `## `
     // rows — the parse face answers the declaration, never a second list.
-    const declared = declaredRegistries["single-spec"].elements
+    const declared = declaredRegistries["standalone-spec"].elements
       .map((element) => element.anchor)
       .filter((anchor) => anchor.startsWith("## "));
-    const parsed = new SingleSpecParser("single-spec").parse(MarkdownTree.parse(SINGLE_SPEC_BODY));
+    const parsed = new SingleSpecParser("standalone-spec").parse(
+      MarkdownTree.parse(SINGLE_SPEC_BODY),
+    );
     expect(parsed.sections.map((section) => section.heading)).toEqual(declared);
     const trimmed = SINGLE_SPEC_BODY.replace("## Acceptance\nprose\n\n", "");
-    const short = new SingleSpecParser("single-spec").parse(MarkdownTree.parse(trimmed));
+    const short = new SingleSpecParser("standalone-spec").parse(MarkdownTree.parse(trimmed));
     expect(short.sections.map((section) => section.heading)).not.toEqual(declared);
   });
 
@@ -243,7 +245,7 @@ describe("the registry and the body a parser walks", () => {
     const projector = new Projector(declaredRegistries);
     const slotsOf = (type: DocType): readonly string[] =>
       projector.skeleton()[type].slots.map((slot) => slot.anchor);
-    for (const type of ["phase-spec", "single-spec"] as const) {
+    for (const type of ["phase-spec", "standalone-spec"] as const) {
       expect(slotsOf(type)).toContain("## Rejected approaches");
     }
     // The charter's rejected approaches moved into the decision records, and the plan owns no
@@ -776,9 +778,9 @@ const OLD_FRONTMATTER: Readonly<Record<DocType, readonly string[]>> = {
     "program: <charter-slug>",
     "author: ':::fill author'",
   ],
-  "single-spec": [
+  "standalone-spec": [
     "title: ':::fill title'",
-    "doc-type: single-spec",
+    "doc-type: standalone-spec",
     "version: v0.1",
     "date: 2026-01-01",
     "slug: ':::fill slug'",

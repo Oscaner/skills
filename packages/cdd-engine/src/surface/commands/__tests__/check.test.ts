@@ -296,7 +296,7 @@ const CHARTER = [
 const SINGLE = [
   "---",
   "title: Fixture single",
-  "doc-type: single-spec",
+  "doc-type: standalone-spec",
   "version: v0.1",
   `date: ${RELEASE}`,
   "slug: 2026-01-15-fixture-single",
@@ -406,7 +406,7 @@ describe("the check command's declaration", () => {
   it("takes the judged type from the document's own doc-type, so the rule set changes with it", async () => {
     // One document, two declared faces: as a charter the Decision-index table is judged, as a
     // phase-spec it is not. Same bytes, same tree — only the `doc-type:` line moves.
-    const files = withFile(CLEAN_FILES, SINGLE_PATH, SINGLE.replace("single-spec", "charter"));
+    const files = withFile(CLEAN_FILES, SINGLE_PATH, SINGLE.replace("standalone-spec", "charter"));
     const asCharter = await check(fixtureRepo(files), ["inspect", "check", "--spec", SINGLE_PATH]);
     const asSingle = await check(fixtureRepo(CLEAN_FILES), [
       "inspect",
@@ -787,7 +787,7 @@ const CLEAN_INDEX: readonly IndexedDocument[] = [
   { rel: CHARTER_PATH as RepoPath, slug: "2026-01-15-fixture-program", docType: "charter" },
   { rel: SPEC_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
   { rel: PLAN_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "plan" },
-  { rel: SINGLE_PATH as RepoPath, slug: "2026-01-15-fixture-single", docType: "single-spec" },
+  { rel: SINGLE_PATH as RepoPath, slug: "2026-01-15-fixture-single", docType: "standalone-spec" },
 ];
 
 /** The document world over one fixture file set — the read, existence, listing, index and
@@ -991,8 +991,8 @@ const CLEAN_PLAN_FIXTURE: JudgedFixture = {
   files: withFile(CLEAN_FILES, PLAN_PATH, PLAN),
 };
 
-/** The clean charter with its first phase registered Done on the single-spec — the ONE fact
- *  that proves the single-spec closed (`ClosedDocument` reads the phase inventory's cells). */
+/** The clean charter with its first phase registered Done on the standalone-spec — the ONE fact
+ *  that proves the standalone-spec closed (`ClosedDocument` reads the phase inventory's cells). */
 const CLOSED_CHARTER = CHARTER.replace(
   "| [spec](docs/kairos/specs/2026-01-15-fixture-design.md) |",
   "| ✔ Done（`2026-01-15-fixture-single.md` · 2026-01-15） |",
@@ -1000,7 +1000,7 @@ const CLOSED_CHARTER = CHARTER.replace(
 
 /** The proven-closed document — the exemption arm's fixture. */
 const CLOSED_FIXTURE: JudgedFixture = {
-  type: "single-spec",
+  type: "standalone-spec",
   path: SINGLE_PATH,
   files: withFile(CLEAN_FILES, CHARTER_PATH, CLOSED_CHARTER),
 };

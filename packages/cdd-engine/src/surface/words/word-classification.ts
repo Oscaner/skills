@@ -159,7 +159,7 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
   {
     point: "WORDS.route.docType",
     literal:
-      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|single-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
+      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|standalone-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
   },
   {
     point: "WORDS.route.docTypeValue",

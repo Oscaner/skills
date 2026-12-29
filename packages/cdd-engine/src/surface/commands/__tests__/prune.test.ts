@@ -59,7 +59,7 @@ const headOf = (type: string, slug: string): string =>
   ["---", "title: Demo", `doc-type: ${type}`, `slug: ${slug}`, "---"].join("\n");
 
 const writeSingleSpec = (repo: string, slug: string, body = "# Single\n"): void => {
-  writeAt(repo, `docs/kairos/specs/${slug}.md`, `${headOf("single-spec", slug)}\n${body}`);
+  writeAt(repo, `docs/kairos/specs/${slug}.md`, `${headOf("standalone-spec", slug)}\n${body}`);
 };
 
 const roundOf = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({

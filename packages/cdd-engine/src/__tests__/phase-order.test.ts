@@ -595,7 +595,7 @@ describe("the `current:` identity cell", () => {
 
   it("answers the read document's row label on a node board", () => {
     expect(Run.currentOf("phase-spec", { phases: [], registration: null })).toBe("spec");
-    expect(Run.currentOf("single-spec", { phases: [], registration: null })).toBe("spec");
+    expect(Run.currentOf("standalone-spec", { phases: [], registration: null })).toBe("spec");
     expect(Run.currentOf("plan", { phases: [], registration: null })).toBe("plan");
     // A charter with no phase row is a NODE board too — the display face picks the layout off
     // the same row set — so its own label is the answer, not the program board's `null`.

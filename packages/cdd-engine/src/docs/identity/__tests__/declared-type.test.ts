@@ -6,7 +6,9 @@
 //     fence, no key) and a key whose value the reader cannot use (empty, or a list);
 //   · `unknown-value` carries the offending string as `raw`, so a caller renders the word
 //     without re-reading the head;
-//   · `unparsable-front-matter` is the broken block, the one case the split throws on.
+//   · `unparsable-front-matter` is the broken block, the one case the split throws on;
+//   · the retired spelling `single-spec` normalizes to `standalone-spec` and still answers
+//     `declared`, so a document written before the rename stays readable.
 
 import { describe, expect, it } from "vitest";
 import { type DeclaredTypeRead, DOC_TYPE_VALUES, declaredTypeOf } from "../../index.ts";
@@ -48,6 +50,13 @@ describe("the declared-type read", () => {
     expect(missOf(declaredTypeOf(documentOf(["doc-type:"])))).toBe("absent-line");
     // The key with a value that is not a scalar string.
     expect(missOf(declaredTypeOf(documentOf(["doc-type: [plan, charter]"])))).toBe("absent-line");
+  });
+
+  it("normalizes the retired spelling single-spec to standalone-spec", () => {
+    expect(declaredTypeOf(documentOf(["doc-type: single-spec"]))).toEqual({
+      kind: "declared",
+      type: "standalone-spec",
+    });
   });
 
   it("answers `unknown-value` with the original string", () => {

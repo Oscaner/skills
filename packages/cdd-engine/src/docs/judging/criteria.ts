@@ -92,10 +92,19 @@ export const CRITERIA_ROWS: readonly CriteriaRow[] = [
   {
     id: "expression-only",
     tier: "warn",
-    body: "Pure expression — naming, line-wrapping, comment wording, ordering inside one file — is a `notes` line, not a finding: it changes neither behaviour nor anyone's judgment, and a finding that stays must name the judgment it changes.",
+    body: "Pure expression — naming, line-wrapping, ordering, layout inside one file — is a `notes` line, not a finding: it changes neither behaviour nor anyone's judgment, and a finding that stays must name the judgment it changes. A comment that restates its code, and a behaviour a reader can learn only from a comment or prose, sit outside this exemption: the next reader forms a belief from them, so they are judged as findings.",
     duty: "A warn here owes two halves: the judgment it changes, and this tier's price — a fix round owed, and no re-grade of that round.",
     counterExample:
       "A naming inconsistency that stays self-consistent inside one file is a `notes` line, not a finding: no cross-surface reader is misled.",
+    face: "numbered",
+  },
+  {
+    id: "prose-restates-code",
+    tier: "warn",
+    body: "A comment or docstring that restates what its code already says is a warn: it hands the next reader the same fact a second time, the reader trusts it as a source, and nothing keeps it in step with the code it copies. A comment or docstring already drifted from its code stays with `debt-consequence`, whose stale-docstring instance owns it.",
+    duty: "A warn here owes the consequence: which reader trusts the restatement, and which change leaves it saying what its code no longer does.",
+    counterExample:
+      "A comment carrying what the code cannot — an external constraint, a platform-forced non-obvious behaviour, a link — is not a restatement; it is the one place that fact can live, so it is not a finding.",
     face: "numbered",
   },
   {
@@ -273,8 +282,8 @@ export const reviewGuideOf = (kind: CodeReviewKind): string => {
 };
 
 /** One lens question row — the `(review kind, lens)` cells it answers. `reviewKinds` is
- *  multi-valued exactly where kinds share one row: the four declared rows carry both code
- *  faces, so their text is stored once and expanded per kind. Every row here is a code-face
+ *  multi-valued exactly where kinds share one row: every declared row carries both code
+ *  faces, so its text is stored once and expanded per kind. Every row here is a code-face
  *  row and carries its `question`; a document kind's questions live in the review
  *  procedure's branch for its type, so no row bears a document kind. */
 export interface LensQuestionRow {
@@ -291,8 +300,8 @@ export interface LensQuestionRow {
   readonly face: "numbered";
 }
 
-/** The declared lens question table — the two code faces and nothing else: each of the four
- *  rows answers both of them, its text stored once and expanded per kind. */
+/** The declared lens question table — the two code faces and nothing else: each declared
+ *  row answers both of them, its text stored once and expanded per kind. */
 export const LENS_QUESTION_ROWS: readonly LensQuestionRow[] = [
   {
     id: "standards-lens",
@@ -324,6 +333,13 @@ export const LENS_QUESTION_ROWS: readonly LensQuestionRow[] = [
     lens: "scope",
     question:
       "Does the change land outside the wave brief's `**Files:**` surface and the plan's intent, and is that out-of-scope change consumed?",
+    face: "numbered",
+  },
+  {
+    id: "readability-lens",
+    reviewKinds: ["wave", "branch"],
+    lens: "readability",
+    question: "Does this change make a reader learn the behaviour only from comments or prose?",
     face: "numbered",
   },
 ];

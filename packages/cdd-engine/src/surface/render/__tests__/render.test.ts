@@ -420,7 +420,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [41, "ff3aa361ee8dd5a04b20dbbb984ea8595ae2d9fc69348114222c03f367edc96e"],
+  [43, "98c7149664396c9a8ae2ffef326baba13e42783576b6ef329cf146953c534ce8"],
 ]);
 
 describe("the prompt bands", () => {
@@ -495,8 +495,8 @@ describe("the prompt bands", () => {
   it("renders each review band at its pinned line count with the five obligations intact", () => {
     const renderer = new PromptBandsRenderer();
     const counts: Readonly<Record<string, number>> = {
-      wave: 43,
-      branch: 43,
+      wave: 44,
+      branch: 44,
       "phase-spec": 39,
       "standalone-spec": 39,
       plan: 39,
@@ -525,7 +525,7 @@ describe("the prompt bands", () => {
     for (const type of ["wave", "branch"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} carries no lens label row`).toContain("**Lens labels:**");
-      expect(band.split("\n").filter((line) => numbered.test(line)).length).toBe(4);
+      expect(band.split("\n").filter((line) => numbered.test(line)).length).toBe(5);
     }
     for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
@@ -695,6 +695,50 @@ describe("the prompt bands", () => {
         bandTextOf(band),
         `${band.family}:${band.key} carries a check line it has no document to check`,
       ).not.toContain(reference);
+    }
+  });
+
+  it("carries the code-carries-behaviour clause on the two code-writing shells and nowhere else", () => {
+    const clause = TEMPLATE_PROMPT.clauses["cl:code-carries-behaviour"] ?? "";
+    expect(clause.length, "the clause is declared").toBeGreaterThan(0);
+    for (const phrase of [
+      "external constraints",
+      "platform",
+      "links",
+      "naming",
+      "types",
+      "one unit one responsibility",
+      "structure",
+      "rename",
+      "extract",
+      "type",
+      "restructure",
+      "write surface",
+      "scope creep",
+    ]) {
+      expect(clause, `clause lost "${phrase}"`).toContain(phrase);
+    }
+    const slot = "- {{> cl:code-carries-behaviour}}";
+    const carrying: readonly BandRef[] = [
+      { family: "work", key: "implement" },
+      { family: "work", key: "fix" },
+    ];
+    for (const band of carrying) {
+      const raw = bandTextOf(band);
+      expect(raw.split(slot).length - 1, `${band.family}:${band.key}: the clause slot`).toBe(1);
+      const expanded = expandClauses(raw);
+      for (const phrase of ["external constraints", "one unit one responsibility", "rename"]) {
+        expect(expanded, `${band.family}:${band.key}: expanded clause`).toContain(phrase);
+      }
+    }
+    const carryingKeys = new Set(carrying.map((band) => `${band.family}:${band.key}`));
+    for (const band of allBands().filter((one) => !carryingKeys.has(`${one.family}:${one.key}`))) {
+      const raw = bandTextOf(band);
+      expect(raw, `${band.family}:${band.key} carries the code clause slot`).not.toContain(slot);
+      expect(
+        expandClauses(raw),
+        `${band.family}:${band.key} carries the code clause text`,
+      ).not.toContain("one unit one responsibility");
     }
   });
 

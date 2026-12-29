@@ -16,8 +16,16 @@ const REPO = path.resolve(HERE, "..", "..", "..");
 // residual, so the sweep neither reads nor excludes them.
 
 const grepCount = (pattern: string, extraArgs = "") => {
+  // Five excludes share the one scan string:
+  // - `/CHANGELOG.md` — release history, a frozen record of the past, never a live surface;
+  // - `grep-sweep-regression.test.ts` — this file's own TOKENS list names every retired token;
+  // - `docs/identity/declared-type.ts` — the sole home of the retired-spelling table that
+  //   rejects the old doc-type spelling and points at standalone-spec;
+  // - `__tests__/` — test files that assert the retired spelling is rejected;
+  // - `presentation-surface.test.ts` — its OLD_KAIROS_SKILL_NAMES ban holds
+  //   `writing-single-spec`, a retired skill name unrelated to the doc-type vocabulary.
   try {
-    const cmd = `grep -rn "${pattern}" ${extraArgs} packages/ README.md marketplace/source.json --include="*.md" --include="*.json" --include="*.ts" 2>/dev/null | grep -v "/CHANGELOG.md" | grep -v "grep-sweep-regression.test.ts" | wc -l`;
+    const cmd = `grep -rn "${pattern}" ${extraArgs} packages/ README.md marketplace/source.json --include="*.md" --include="*.json" --include="*.ts" 2>/dev/null | grep -v "/CHANGELOG.md" | grep -v "grep-sweep-regression.test.ts" | grep -v "docs/identity/declared-type.ts" | grep -v "__tests__/" | grep -v "presentation-surface.test.ts" | wc -l`;
     return parseInt(execSync(cmd, { cwd: REPO, encoding: "utf8" }).trim(), 10);
   } catch {
     return 0;
@@ -35,6 +43,7 @@ const TOKENS = [
   ["executing-plans", "renamed skill"],
   ["cli-code-review", "deleted skill"],
   ["review-dispatch", "dissolved doc"],
+  ["single-spec", "renamed doc type (→ standalone-spec)"],
 ];
 
 // Tokens requiring SKILL.md-only scope filter
@@ -51,6 +60,29 @@ for (const [token, desc] of TOKENS) {
     expect(count, `"${token}" has ${count} in-scope hits — expected 0`).toBe(0);
   });
 }
+
+// The generated diagram sources are a published surface (they compile into the HTML
+// diagrams that ship beside the docs), so the retired doc-type spelling is pinned at zero
+// there too. This arm stands on its own rather than only through `emit:check` freshness:
+// the source could be edited to the old word and emitted freshly, and the sweep still trips.
+// A live control on `standalone-spec` proves the scan root is read, so the zero is the
+// sources' zero and not an empty read.
+test("grep sweep: the retired single-spec doc type in docs/diagrams/src → 0 hits", () => {
+  const count = (pattern: string): number =>
+    parseInt(
+      execSync(`grep -rn "${pattern}" docs/diagrams/src --include="*.json" 2>/dev/null | wc -l`, {
+        cwd: REPO,
+        encoding: "utf8",
+      }).trim(),
+      10,
+    );
+  expect(
+    count("standalone-spec"),
+    "the diagram sources must name the current doc type, or this scan root is empty",
+  ).toBeGreaterThan(0);
+  const retired = count("single-spec");
+  expect(retired, `"single-spec" has ${retired} hits in docs/diagrams/src — expected 0`).toBe(0);
+});
 
 // SKILL.md-only tokens (old format headings)
 for (const [token, desc] of SKILL_ONLY_TOKENS) {

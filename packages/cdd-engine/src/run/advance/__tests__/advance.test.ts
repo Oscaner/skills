@@ -221,7 +221,7 @@ const docFactsOf =
           docType === "plan" ||
           docType === "charter" ||
           docType === "phase-spec" ||
-          docType === "single-spec"
+          docType === "standalone-spec"
             ? docType
             : null,
         program,

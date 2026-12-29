@@ -588,7 +588,7 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
       "wave",
       "branch",
       "phase-spec",
-      "single-spec",
+      "standalone-spec",
       "plan",
       "charter",
     ] as const) {

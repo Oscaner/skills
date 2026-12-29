@@ -212,8 +212,7 @@ const planOf = (...tasks: readonly (readonly string[])[]): string =>
 
 const PLAN = planOf(taskOf(1, "none"));
 
-const PHASE_HEADER =
-  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
+const PHASE_HEADER = "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |";
 
 const PHASE_ROW_1 =
   "| P1 | First phase | first outcome | [spec](docs/kairos/specs/2026-01-15-fixture-design.md) | [plan](docs/kairos/plans/2026-01-15-fixture-design.md) | [P1](docs/kairos/records/p1.md) | ‖（no hard dependency） |";
@@ -296,7 +295,7 @@ const CHARTER = [
 const SINGLE = [
   "---",
   "title: Fixture single",
-  "doc-type: single-spec",
+  "doc-type: standalone-spec",
   "version: v0.1",
   `date: ${RELEASE}`,
   "slug: 2026-01-15-fixture-single",
@@ -406,7 +405,7 @@ describe("the check command's declaration", () => {
   it("takes the judged type from the document's own doc-type, so the rule set changes with it", async () => {
     // One document, two declared faces: as a charter the Decision-index table is judged, as a
     // phase-spec it is not. Same bytes, same tree — only the `doc-type:` line moves.
-    const files = withFile(CLEAN_FILES, SINGLE_PATH, SINGLE.replace("single-spec", "charter"));
+    const files = withFile(CLEAN_FILES, SINGLE_PATH, SINGLE.replace("standalone-spec", "charter"));
     const asCharter = await check(fixtureRepo(files), ["inspect", "check", "--spec", SINGLE_PATH]);
     const asSingle = await check(fixtureRepo(CLEAN_FILES), [
       "inspect",
@@ -417,6 +416,47 @@ describe("the check command's declaration", () => {
     expect(linesOf(asCharter)).not.toEqual(linesOf(asSingle));
     expect(asCharter.code).toBe(1);
     expect(asSingle.code).toBe(0);
+  });
+
+  it("refuses a retired doc-type spelling by name and points at standalone-spec", async () => {
+    // The retired spelling is outside the closed set: the read answers `unknown-value`, and
+    // the refusal names the replacement word rather than the generic unknown doc-type line.
+    const retired = SINGLE.replace("doc-type: standalone-spec", "doc-type: single-spec");
+    const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, retired)), [
+      "inspect",
+      "check",
+      "--spec",
+      SINGLE_PATH,
+    ]);
+    expect(reading.code).toBe(2);
+    expect(reading.stderr).toBe(
+      `${translate("surface.check.usage.retiredDocType", {
+        raw: "single-spec",
+        type: "standalone-spec",
+      })}\n`,
+    );
+    expect(reading.stderr).toContain("standalone-spec");
+    expect(reading.stderr).not.toContain(
+      translate("surface.check.usage.unknownDocType", { raw: "single-spec" }),
+    );
+  });
+
+  it("keeps the generic unknown line for a value naming an Object.prototype member", async () => {
+    // An unknown doc-type value that collides with an inherited Object.prototype member
+    // (`constructor`, `toString`) is still just unknown: it must never resolve through the
+    // retired-spelling table and render the inherited function as the replacement word.
+    for (const raw of ["constructor", "toString"]) {
+      const fixture = SINGLE.replace("doc-type: standalone-spec", `doc-type: ${raw}`);
+      const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, fixture)), [
+        "inspect",
+        "check",
+        "--spec",
+        SINGLE_PATH,
+      ]);
+      expect(reading.code).toBe(2);
+      expect(reading.stderr).toBe(`${translate("surface.check.usage.unknownDocType", { raw })}\n`);
+      expect(reading.stderr).not.toContain("native code");
+    }
   });
 
   it("refuses a --type flag as an unknown option", async () => {
@@ -787,7 +827,7 @@ const CLEAN_INDEX: readonly IndexedDocument[] = [
   { rel: CHARTER_PATH as RepoPath, slug: "2026-01-15-fixture-program", docType: "charter" },
   { rel: SPEC_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
   { rel: PLAN_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "plan" },
-  { rel: SINGLE_PATH as RepoPath, slug: "2026-01-15-fixture-single", docType: "single-spec" },
+  { rel: SINGLE_PATH as RepoPath, slug: "2026-01-15-fixture-single", docType: "standalone-spec" },
 ];
 
 /** The document world over one fixture file set — the read, existence, listing, index and
@@ -991,8 +1031,8 @@ const CLEAN_PLAN_FIXTURE: JudgedFixture = {
   files: withFile(CLEAN_FILES, PLAN_PATH, PLAN),
 };
 
-/** The clean charter with its first phase registered Done on the single-spec — the ONE fact
- *  that proves the single-spec closed (`ClosedDocument` reads the phase inventory's cells). */
+/** The clean charter with its first phase registered Done on the standalone-spec — the ONE fact
+ *  that proves the standalone-spec closed (`ClosedDocument` reads the phase inventory's cells). */
 const CLOSED_CHARTER = CHARTER.replace(
   "| [spec](docs/kairos/specs/2026-01-15-fixture-design.md) |",
   "| ✔ Done（`2026-01-15-fixture-single.md` · 2026-01-15） |",
@@ -1000,7 +1040,7 @@ const CLOSED_CHARTER = CHARTER.replace(
 
 /** The proven-closed document — the exemption arm's fixture. */
 const CLOSED_FIXTURE: JudgedFixture = {
-  type: "single-spec",
+  type: "standalone-spec",
   path: SINGLE_PATH,
   files: withFile(CLEAN_FILES, CHARTER_PATH, CLOSED_CHARTER),
 };

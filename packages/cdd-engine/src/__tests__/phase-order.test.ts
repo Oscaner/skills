@@ -364,7 +364,7 @@ describe("the three absence readings under their one precondition", () => {
   });
 
   it("keeps a name healthy when it resolves to ANOTHER file of this row's own phase", () => {
-    // The `Design spec` cell writes the phase document without the `-design` tail; this row
+    // The `phase-spec` cell writes the phase document without the `-design` tail; this row
     // pairs with the `-design` file. The index holds both files — one phase, two spellings —
     // and the name the cell wrote resolves to exactly one document, whose key is this row's
     // own: healthy. Judged on the hit's ordinal key, never on the hit's identity as a file.
@@ -511,12 +511,12 @@ describe("the charter's registration read", () => {
       ].join("\n");
     // The `phase` column is the table's own gate: without it the parser answers no row, and
     // the board must read that as "the table did not read", never as "nothing is registered".
-    expect(Boot.registrationOf(header(["#", "Design spec", "Implementation plan"]))).toEqual({
+    expect(Boot.registrationOf(header(["#", "phase-spec", "plan"]))).toEqual({
       rows: [],
       readable: false,
     });
     const read = Boot.registrationOf(
-      `${header(["#", "Phase", "Design spec", "Implementation plan"])}| P2 | a title | ${doneCell("x.md")} | [Pending] |\n`,
+      `${header(["#", "Phase", "phase-spec", "plan"])}| P2 | a title | ${doneCell("x.md")} | [Pending] |\n`,
     );
     expect(read.readable).toBe(true);
     expect(read.rows.map((entry) => entry.id)).toEqual(["P2"]);
@@ -595,7 +595,7 @@ describe("the `current:` identity cell", () => {
 
   it("answers the read document's row label on a node board", () => {
     expect(Run.currentOf("phase-spec", { phases: [], registration: null })).toBe("spec");
-    expect(Run.currentOf("single-spec", { phases: [], registration: null })).toBe("spec");
+    expect(Run.currentOf("standalone-spec", { phases: [], registration: null })).toBe("spec");
     expect(Run.currentOf("plan", { phases: [], registration: null })).toBe("plan");
     // A charter with no phase row is a NODE board too — the display face picks the layout off
     // the same row set — so its own label is the answer, not the program board's `null`.

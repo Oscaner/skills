@@ -23,7 +23,7 @@
 
 ### 收敛纪律
 
-每条发现都带有严重级别——**blocker** 或 **warn**——以及一个 lens。**Review Convergence** 是唯一的收口规则：blocker 进入 `fix` 并重新评审；仅 warn 时以 `REVIEW_FIX` 收敛；零发现直接关闭。同一条规则关闭 wave、branch、phase-spec、charter、plan 与 single-spec 评审，因此没有任何一个面可以自造停止条件。
+每条发现都带有严重级别——**blocker** 或 **warn**——以及一个 lens。**Review Convergence** 是唯一的收口规则：blocker 进入 `fix` 并重新评审；仅 warn 时以 `REVIEW_FIX` 收敛；零发现直接关闭。同一条规则关闭 wave、branch、phase-spec、charter、plan 与 standalone-spec 评审，因此没有任何一个面可以自造停止条件。
 
 ### kairos 作为分发载体
 
@@ -39,13 +39,13 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 
 | 阶段 | 编排器 | 交付给你什么 |
 |---|---|---|
-| 设计 | `cdd-design` | 设计对话，并落到一种 spec 形态——single-spec、phase-spec 或程序章程 |
+| 设计 | `cdd-design` | 设计对话，并落到一种 spec 形态——standalone-spec、phase-spec 或程序章程 |
 | 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec |
 | 计划 | `cdd-plan` | 任务波次——每波至多三个任务，由引擎强制执行 |
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-docs-review` 判每一种文档面（phase-spec、single-spec、plan、charter）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档、账本与会话。`cdd-spec-writer` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
+`cdd-docs-review` 判每一种文档面（phase-spec、standalone-spec、plan、charter）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档、账本与会话。`cdd-spec-writer` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
 
 ## 技能
 
@@ -53,8 +53,8 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
-| `cdd-design` | 编排器 | 头脑风暴路由（模式/档位/规模门禁）；交给参数化 spec-writer（single-spec / phase-spec / 程序章程） |
-| `cdd-spec-writer` | Spec-writer | 合并后的 single-spec / phase-spec / charter writer：在同一套参数化流程下撰写、评审并提交目标 spec |
+| `cdd-design` | 编排器 | 头脑风暴路由（模式/档位/规模门禁）；交给参数化 spec-writer（standalone-spec / phase-spec / 程序章程） |
+| `cdd-spec-writer` | Spec-writer | 合并后的 standalone-spec / phase-spec / charter writer：在同一套参数化流程下撰写、评审并提交目标 spec |
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |

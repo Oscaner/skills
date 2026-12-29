@@ -159,7 +159,7 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
   {
     point: "WORDS.route.docType",
     literal:
-      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|single-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
+      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|standalone-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
   },
   {
     point: "WORDS.route.docTypeValue",
@@ -279,6 +279,7 @@ export const TRANSLATION_KEY_LIST: readonly string[] = [
   "cli.error.intListMustBeIntegers",
   "cli.error.mustBeInteger",
   "cli.error.requiredWhenType",
+  "cli.error.retiredDocType",
   "cli.error.unknownSchemaType",
   "cli.help.baseBranch",
   "cli.help.examplesHeading",
@@ -414,6 +415,7 @@ export const TRANSLATION_KEY_LIST: readonly string[] = [
   "surface.check.usage.absentDocType",
   "surface.check.usage.bothTargets",
   "surface.check.usage.missingTarget",
+  "surface.check.usage.retiredDocType",
   "surface.check.usage.unknownDocType",
   "surface.check.usage.unparsableFrontMatter",
   "surface.check.usage.unreadableTarget",

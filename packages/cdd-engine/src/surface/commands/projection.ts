@@ -30,6 +30,7 @@
 // Module-level exports are types and classes — zero behaviour-carrying bare functions.
 
 import { Command, InvalidArgumentError } from "commander";
+import { retiredDocTypeSpellingOf } from "../../docs/identity/declared-type.ts";
 import type { Translate } from "../../docs/index.ts";
 import { MAX_TASKS_PER_WAVE } from "../../docs/judging/wave-width.ts";
 import type { Usage, UsageReason } from "../../run/advance/frame.ts";
@@ -356,19 +357,23 @@ export class CommandTreeBuilder {
   }
 
   /** The schema `<type>` vocabulary check — primary spellings normalize to themselves, the
-   *  legacy alias to its kebab key, and an unknown type rejects with the one vocabulary
-   *  list. */
+   *  legacy alias to its kebab key, a retired doc-type spelling rejects pointing at the word
+   *  that replaced it, and an unknown type rejects with the one vocabulary list. */
   #parseTypeKey(raw: string): string {
     const key = SCHEMA_TYPE_KEYS[raw];
-    if (key === undefined) {
+    if (key !== undefined) return key;
+    const retired = retiredDocTypeSpellingOf(raw);
+    if (retired !== undefined) {
       throw new InvalidArgumentError(
-        this.#translate("cli.error.unknownSchemaType", {
-          raw,
-          available: SCHEMA_PRIMARY_KEYS.join(", "),
-        }),
+        this.#translate("cli.error.retiredDocType", { raw, type: retired }),
       );
     }
-    return key;
+    throw new InvalidArgumentError(
+      this.#translate("cli.error.unknownSchemaType", {
+        raw,
+        available: SCHEMA_PRIMARY_KEYS.join(", "),
+      }),
+    );
   }
 
   /** The `type` argument's description — the primary vocabulary, single-sourced from the

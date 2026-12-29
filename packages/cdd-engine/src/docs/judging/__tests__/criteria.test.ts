@@ -184,7 +184,7 @@ describe("the lens table", () => {
 
   it("maps the two spec-shaped targets onto ONE kind", () => {
     expect(reviewKindOf("phase-spec")).toBe("spec");
-    expect(reviewKindOf("single-spec")).toBe("spec");
+    expect(reviewKindOf("standalone-spec")).toBe("spec");
     expect(reviewKindOf("plan")).toBe("plan");
     expect(reviewKindOf("wave")).toBe("wave");
     expect(reviewKindOf("branch")).toBe("branch");

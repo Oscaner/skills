@@ -48,6 +48,7 @@
 // Module-level exports are types, the declared data and the class — zero
 // behaviour-carrying bare functions.
 
+import { retiredDocTypeSpellingOf } from "../../docs/identity/declared-type.ts";
 import type { Translate } from "../../docs/index.ts";
 import type { Clock } from "../../env/process/clock.ts";
 import type { TargetFact } from "../../run/dispatch/inflight.ts";
@@ -531,6 +532,7 @@ export type CheckUsageKind =
   | "bothTargets"
   | "unreadableTarget"
   | "unknownDocType"
+  | "retiredDocType"
   | "absentDocType"
   | "unparsableFrontMatter";
 
@@ -702,7 +704,7 @@ export const WORDS = {
     handoffRef: "route to {ref} skill",
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:
-      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|single-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
+      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|standalone-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
     docTypeValue:
       "the doc declares `doc-type: {value}`, which is outside the declared domain — use one of {domain} and re-run",
     slugMissing:
@@ -1040,6 +1042,10 @@ export class Words {
           target: "{target}",
         }),
         unknownDocType: this.#translate("surface.check.usage.unknownDocType", { raw: "{raw}" }),
+        retiredDocType: this.#translate("surface.check.usage.retiredDocType", {
+          raw: "{raw}",
+          type: "{type}",
+        }),
         absentDocType: this.#translate("surface.check.usage.absentDocType"),
         unparsableFrontMatter: this.#translate("surface.check.usage.unparsableFrontMatter"),
       },
@@ -1064,6 +1070,12 @@ export class Words {
     }
     if (kind === "unknownDocType") {
       return this.#translate("surface.check.usage.unknownDocType", { raw: value });
+    }
+    if (kind === "retiredDocType") {
+      return this.#translate("surface.check.usage.retiredDocType", {
+        raw: value,
+        type: retiredDocTypeSpellingOf(value) ?? "",
+      });
     }
     return this.#translate(`surface.check.usage.${kind}`);
   }

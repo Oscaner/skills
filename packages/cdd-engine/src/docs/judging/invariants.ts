@@ -6,7 +6,7 @@
 //   doc scope    — presence · declared-section · domain · crosslink · section-order ·
 //                  continuity · residue · hollow · file-existence · sibling-scan ·
 //                  link-shape · slug-ref · cross-doc-chain · section-scoped-domain ·
-//                  phase-design-spec-is-phase-spec;
+//                  phase-spec-cell-is-phase-spec;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
 //                  change-history-row-not-in-other-table · list-marker-not-doubled;
@@ -876,8 +876,8 @@ export const PHASE_INVENTORY_COLUMNS = [
   "#",
   "Phase",
   "Conclusion",
-  "Design spec",
-  "Implementation plan",
+  "phase-spec",
+  "plan",
   "Record",
   "Dependency",
 ] as const;
@@ -1190,24 +1190,28 @@ export class DomainInvariant extends Invariant {
       // the declared shape is the finding. The pattern is read from the REGISTRY ELEMENT:
       // the projection deliberately stops both slice RegExp compilations for front matter.
       if (slice.home === "frontmatter") {
-        const value = ctx.head.value(element.anchor);
-        if (value === null) continue;
+        const raw = ctx.head.value(element.anchor);
+        if (raw === null) continue;
         // The skeleton's own placeholders (`:::fill <slot>` / `<…>`) are holder states, not
         // values — the strict scalar shapes judge a CONCRETE value. The exemption is SCOPED
         // to the keys the skeleton actually fills, so a hand-written placeholder on a truth
         // key (a fixed version / date / status literal) stays a finding.
-        if (DomainInvariant.#skeletonFills(ctx, element.anchor) && this.isPlaceholder(value)) {
+        if (DomainInvariant.#skeletonFills(ctx, element.anchor) && this.isPlaceholder(raw)) {
           continue;
         }
         const rawPattern = element.valuePattern;
         if (rawPattern === undefined) continue;
-        if (!new RegExp(rawPattern).test(value)) {
+        // The `doc-type` key's value domain has ONE home (`declared-type.ts#declaredTypeOf`):
+        // the retired spelling is refused there (`unknown-value` carrying the old word), so this
+        // rule judges the raw head value against the registered pattern like every other
+        // front-matter key — a second normalization here would keep a retired word conforming.
+        if (!new RegExp(rawPattern).test(raw)) {
           findings.push(
             this.finding(
               ctx,
               element.anchor,
               "judging.domain.outside",
-              { value },
+              { value: raw },
               `make the front-matter ${element.anchor} value match ${rawPattern}`,
             ),
           );
@@ -1953,7 +1957,7 @@ export class FileExistenceInvariant extends Invariant {
   }
 
   /** The chain links of the judged doc type — the four sources the chain resolves: the
-   *  Phase-inventory Design-spec and Implementation-plan cells (a doc family each), the
+   *  Phase-inventory phase-spec and plan cells (a doc family each), the
    *  phase's Record cell and the Decision-index `#` cell (both RECORD links, whose target is
    *  a record file rather than a document). The doc-level chain keys (`program:` and the
    *  retired path keys) never appear here: a slug reference is not a path. */
@@ -2155,14 +2159,14 @@ export class DecisionAddressUniqueInvariant extends FileExistenceInvariant {
   }
 }
 
-/** phase-design-spec-is-phase-spec — a Phase-inventory row's Design-spec cell must point at a
+/** phase-spec-cell-is-phase-spec — a Phase-inventory row's phase-spec cell must point at a
  *  document declaring `doc-type: phase-spec`. A phase row registered in a program's ledger
- *  cannot borrow a bespoke `single-spec` as its design: either the design belongs to the
+ *  cannot borrow a bespoke `standalone-spec` as its design: either the design belongs to the
  *  program (and is therefore a phase-spec) or the row must leave the inventory. Present facts
  *  only: a cell with no single bare link target, a placeholder, or a target the world cannot
  *  read is NOT judged — a missing file is `file-existence`'s call. */
-export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
-  readonly name = "phase-design-spec-is-phase-spec";
+export class PhaseSpecCellIsPhaseSpecInvariant extends Invariant {
+  readonly name = "phase-spec-cell-is-phase-spec";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "charter") return [];
@@ -2181,7 +2185,7 @@ export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
           "judging.phaseDesignSpec.notPhaseSpec",
           {
             phaseId: phase.id,
-            declared: PhaseDesignSpecIsPhaseSpecInvariant.#declaredOf(ctx, docType),
+            declared: PhaseSpecCellIsPhaseSpecInvariant.#declaredOf(ctx, docType),
           },
           "either register this design as a phase document (doc-type: phase-spec, with the program: key naming this program) or drop the row from the Phase inventory",
         ),
@@ -2288,7 +2292,7 @@ export class CrossDocChainInvariant extends Invariant {
   /** The plan chain face — the plan's identity chain is the identity document sharing its
    *  `slug:`: a plan with no same-slug identity document has no design spec to dispatch
    *  against, and the finding names the `slug` key. The positive half is any identity
-   *  document (charter / phase-spec / single-spec) carrying the same slug. */
+   *  document (charter / phase-spec / standalone-spec) carrying the same slug. */
   #planChain(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const slug = ctx.head.slug;
@@ -2307,7 +2311,7 @@ export class CrossDocChainInvariant extends Invariant {
         "slug",
         "judging.planSlug.noIdentity",
         { slug },
-        `add a spec document declaring slug: ${slug} (its doc-type is charter / phase-spec / single-spec)`,
+        `add a spec document declaring slug: ${slug} (its doc-type is charter / phase-spec / standalone-spec)`,
       ),
     ];
   }

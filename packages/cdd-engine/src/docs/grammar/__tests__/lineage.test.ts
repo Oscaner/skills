@@ -81,7 +81,7 @@ describe("the lineage's section boundary", () => {
     const content = [
       "## Phase inventory",
       "",
-      "| Phase | Design spec | Implementation plan | Dependency |",
+      "| Phase | phase-spec | plan | Dependency |",
       "| --- | --- | --- | --- |",
       "| P1 | v9.9 | pending | none |",
       "",

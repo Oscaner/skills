@@ -77,7 +77,7 @@ const writeCharter = (
       "",
       "## Phase inventory",
       "",
-      "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+      "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |",
       "|---|---|---|---|---|---|---|",
       ...rows,
       "",
@@ -108,7 +108,7 @@ const writeRecord = (repo: string, name: string, body = "# Record\n"): void => {
 };
 
 const writeSingleSpec = (repo: string, slug: string, body = "# Single\n"): void => {
-  writeAt(repo, `docs/kairos/specs/${slug}.md`, [headOf("single-spec", slug), body].join("\n"));
+  writeAt(repo, `docs/kairos/specs/${slug}.md`, [headOf("standalone-spec", slug), body].join("\n"));
 };
 
 const roundOf = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -280,7 +280,7 @@ describe("closed-program batches", () => {
     expect(byId(entries, "workspace:demo-p1").basis).toBe("workspace-closed");
   });
 
-  it("resolves Done-form Design spec and Implementation plan cells through the registration grammar", async () => {
+  it("resolves Done-form phase-spec and plan cells through the registration grammar", async () => {
     const repo = makeRepo();
     writeAt(
       repo,
@@ -291,7 +291,7 @@ describe("closed-program batches", () => {
         "",
         "## Phase inventory",
         "",
-        "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+        "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |",
         "|---|---|---|---|---|---|---|",
         "| P1 | Phase | first | ✔ Done（`demo-p1-design.md` · 2026-01-15） | ✔ Done（`demo-p1.md` · 2026-01-15） | [record](docs/kairos/records/r1.md) | — |",
         "",
@@ -324,7 +324,7 @@ describe("closed-program batches", () => {
         "",
         "## Phase inventory",
         "",
-        "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+        "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |",
         "|---|---|---|---|---|---|---|",
         "| P1 | Phase | first | ✔ Done（`demo-p1-design.md` · `demo-p1-extra.md` · 2026-01-15） | ✔ Done（`demo-p1.md` · 2026-01-15） | [record](docs/kairos/records/r1.md) | — |",
         "",
@@ -634,7 +634,7 @@ describe("orphan documents", () => {
     writeAt(
       repo,
       "docs/kairos/specs/no-slug.md",
-      "---\ntitle: X\ndoc-type: single-spec\n---\n# X\n",
+      "---\ntitle: X\ndoc-type: standalone-spec\n---\n# X\n",
     );
     writeWorkspace(repo, "w-closed", closedProgress());
     const home = tempDir("prune-home-");

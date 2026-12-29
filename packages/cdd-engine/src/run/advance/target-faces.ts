@@ -83,8 +83,8 @@ export const TARGET_FACES: Readonly<Record<TargetType, TargetFace>> = {
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },
   },
-  "single-spec": {
-    type: "single-spec",
+  "standalone-spec": {
+    type: "standalone-spec",
     audit: { kind: "doc-path" },
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },

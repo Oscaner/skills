@@ -38,7 +38,7 @@ export const DOC_TYPE_VALUES = [
   "charter",
   "plan",
   "phase-spec",
-  "single-spec",
+  "standalone-spec",
 ] as const satisfies readonly TargetType[];
 
 /** The target types the parameterized lifecycle serves — the CLI `--type` vocabulary:
@@ -53,20 +53,14 @@ export const TARGET_TYPE_VALUES = [
   "phase-spec",
   "charter",
   "plan",
-  "single-spec",
+  "standalone-spec",
   "wave",
   "branch",
 ] as const;
 
 /** The referential kind an element takes part in — what its value points at. */
 export type RefKind =
-  | "none"
-  | "version-lineage"
-  | "markdown-link"
-  | "phase-id"
-  | "issue-ref"
-  | "slug-ref"
-  | "task-id";
+  "none" | "version-lineage" | "markdown-link" | "phase-id" | "issue-ref" | "slug-ref" | "task-id";
 
 /** The document surface an element belongs to — where its anchor lives. */
 export type Home =
@@ -82,14 +76,7 @@ export type Home =
 
 /** The structural walks a location is built from. */
 export type Walk =
-  | "frontmatter"
-  | "heading"
-  | "table"
-  | "row"
-  | "cell"
-  | "list"
-  | "taskField"
-  | "taskStep";
+  "frontmatter" | "heading" | "table" | "row" | "cell" | "list" | "taskField" | "taskStep";
 
 /** The positional guards a walk may carry. */
 export type When = "first" | "last" | "tableBody" | "inTaskBlock";

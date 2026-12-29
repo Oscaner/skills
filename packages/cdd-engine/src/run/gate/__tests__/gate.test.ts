@@ -618,7 +618,7 @@ describe("the route leg — the dispatch boundary", () => {
       "plan",
       "branch",
       "phase-spec",
-      "single-spec",
+      "standalone-spec",
       "charter",
     ] as const) {
       const { gate } = fixture();

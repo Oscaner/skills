@@ -33,6 +33,7 @@
 import { writeSync } from "node:fs";
 import { type Command, CommanderError } from "commander";
 import type { TaskBlocks } from "../docs/grammar/task-blocks.ts";
+import { retiredDocTypeSpellingOf } from "../docs/identity/declared-type.ts";
 import type { DeclaredTypeMiss, Documents, Finding, Translate } from "../docs/index.ts";
 import { JudgingLine, skipReasonOf } from "../docs/index.ts";
 import { Clock } from "../env/process/clock.ts";
@@ -593,7 +594,12 @@ export class Cli {
   /** One declared-type refusal's line — each reason names the value or the key the head failed
    *  on, never a generic "no type". */
   static #checkTypeMissLine(reason: DeclaredTypeMiss, words: Words, raw?: string): string {
-    if (reason === "unknown-value") return words.checkUsage("unknownDocType", raw ?? "");
+    if (reason === "unknown-value") {
+      const retired = raw === undefined ? undefined : retiredDocTypeSpellingOf(raw);
+      return retired === undefined
+        ? words.checkUsage("unknownDocType", raw ?? "")
+        : words.checkUsage("retiredDocType", raw ?? "");
+    }
     if (reason === "unparsable-front-matter") return words.checkUsage("unparsableFrontMatter");
     return words.checkUsage("absentDocType");
   }

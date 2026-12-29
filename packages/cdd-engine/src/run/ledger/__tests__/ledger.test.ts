@@ -626,6 +626,29 @@ describe("the artifact identity", () => {
     expect(ArtifactIdentity.lineAndKindOf("tasks-1-implement-2.c3.json")).toBeNull();
   });
 
+  it("attributes a pre-rename carrier whose line word is the retired doc-type spelling", () => {
+    // A consumer workspace written before the rename holds carriers on the retired line word.
+    // The reverse parse reads it (read-side only — no rendered name spells it any more), so
+    // those artifacts keep their kind and their line instead of reading as orphans.
+    const retired = ArtifactIdentity.attribute("single-spec-review-1.c1.json");
+    expect(retired?.round.line).toBe("single-spec");
+    expect(retired?.round.op).toBe("review");
+    expect(retired?.round.cycle).toBe(1);
+    expect(retired?.kind).toBe("final");
+    expect(ArtifactIdentity.lineAndKindOf("single-spec-fix-2-report.md")).toEqual({
+      line: "single-spec",
+      kind: "report",
+    });
+    // The write face still renders the current word, never the retired one.
+    const round = new RoundIdentity({
+      line: "standalone-spec",
+      op: "review",
+      cycle: 1,
+      attempt: 1,
+    });
+    expect(ArtifactIdentity.nameOf(round, "final")).toBe("standalone-spec-review-1.c1.json");
+  });
+
   it("refuses a second registration of one artifact", () => {
     const artifacts = new Artifacts();
     const round = new RoundIdentity({ line: "branch", op: "review", cycle: 1, attempt: 1 });

@@ -1739,7 +1739,7 @@ describe("the frozen task blocks", () => {
     repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
     wired.ledger.closeWave("tasks-1", [1]);
     expect(frozenOf(wired, "plan", TWO_TASKS_REL)).toEqual([1]);
-    for (const type of ["phase-spec", "single-spec", "charter", "wave", "branch"] as const) {
+    for (const type of ["phase-spec", "standalone-spec", "charter", "wave", "branch"] as const) {
       expect(frozenOf(wired, type, TWO_TASKS_REL), `type ${type}`).toEqual([]);
     }
     // The same tree through the REAL assembly: a phase-spec frame — the spec document is the

@@ -285,9 +285,9 @@ const TIER_SECTION = "## Coordinate tier";
 
 /** One target type's tier row keys, in declaration order — one key is one criterion row. The arm
  *  reads the key column and the table's presence, never a sentence: a reworded row stays green
- *  and a deleted one is red. `single-spec` has no entry of its own — both spec types are one
+ *  and a deleted one is red. `standalone-spec` has no entry of its own — both spec types are one
  *  review kind, so its table carries the `phase-spec` keys and points at that file's wording. */
-const TIER_ROW_KEYS: Readonly<Record<Exclude<DocType, "single-spec">, readonly string[]>> = {
+const TIER_ROW_KEYS: Readonly<Record<Exclude<DocType, "standalone-spec">, readonly string[]>> = {
   plan: [
     "coordinate-tier",
     "existence-by-verb",
@@ -901,12 +901,13 @@ describe("P53 — every document type ships its branch file, and the reading nod
   it("each branch file carries this type's coordinate tier as a table of named rows", () => {
     // The tier is this type's criteria for coordinates, and its shape is one table with one row
     // per criterion: the arm reads the table's presence and its key column, never the wording.
-    // `single-spec` borrows the `phase-spec` keys — both types are one review kind, and that
+    // `standalone-spec` borrows the `phase-spec` keys — both types are one review kind, and that
     // file keeps the wording, so a copy here would be the second home it forbids.
     for (const type of DOC_TYPE_VALUES) {
       const text = files.get(`${type}.md`) ?? "";
       expect(text, `branches/${type}.md carries no coordinate-tier table`).toContain(TIER_SECTION);
-      const expected = type === "single-spec" ? TIER_ROW_KEYS["phase-spec"] : TIER_ROW_KEYS[type];
+      const expected =
+        type === "standalone-spec" ? TIER_ROW_KEYS["phase-spec"] : TIER_ROW_KEYS[type];
       expect(tierRowKeysOf(text), `branches/${type}.md coordinate-tier row keys`).toEqual([
         ...expected,
       ]);

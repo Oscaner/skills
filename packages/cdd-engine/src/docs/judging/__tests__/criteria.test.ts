@@ -29,6 +29,7 @@ import {
 import {
   CRITERIA,
   CRITERIA_BODIES,
+  CriteriaTiers,
   LENS_QUESTION_ROWS,
   LENS_QUESTIONS,
   ReviewCriteria,
@@ -159,7 +160,7 @@ describe("the lens table", () => {
     expect(shared.question).toBe(LENS_QUESTIONS.of("branch", "standards").question);
   });
 
-  it("keeps a stored question to the two node faces' four rows, and nothing more", () => {
+  it("keeps a stored question to a node-face row, and nothing more", () => {
     // The set, never a grep: the eleven document questions left this table for the review
     // procedure, so a document row that still stores one has shipped a second copy — while a
     // node row that lost its text prints a bare `1. ` in the prompt it composes.
@@ -212,6 +213,53 @@ describe("the lens table", () => {
     expect(Object.keys(CRITERIA_BODIES).sort()).toEqual(["branch", "wave"]);
     expect(CRITERIA.bodyOf("wave").length).toBeGreaterThan(0);
     expect(() => CRITERIA.bodyOf("plan")).toThrow(/kairos:cdd-docs-review/g);
+  });
+});
+
+describe("the code-documentation criteria", () => {
+  const READABILITY_QUESTION =
+    "Does this change make a reader learn the behaviour only from comments or prose?";
+
+  it("narrows the expression-only exemption to naming and layout inside one file", () => {
+    const body = CriteriaTiers.of("expression-only").body;
+    // Self-consistent naming and layout inside one file remain notes.
+    expect(body).toContain("naming");
+    expect(body).toContain("layout");
+    expect(body).toContain("`notes`");
+    // The old blanket exemption over comment wording is gone: a restating comment and a
+    // behaviour a reader learns only from comments or prose are no longer notes.
+    expect(body).not.toContain("comment wording");
+    expect(body).toContain("restates its code");
+    expect(body).toContain("only from a comment or prose");
+    expect(body).toContain("outside this exemption");
+  });
+
+  it("declares prose-restates-code as a filled warn row beside debt-consequence", () => {
+    const row = CriteriaTiers.of("prose-restates-code");
+    expect(row.tier).toBe("warn");
+    expect(row.face).toBe("numbered");
+    expect(row.body.trim().length).toBeGreaterThan(0);
+    expect(row.duty.trim().length).toBeGreaterThan(0);
+    expect(row.counterExample.trim().length).toBeGreaterThan(0);
+    expect(row.body).toContain("restates what its code already says");
+    expect(row.body).toContain("debt-consequence");
+    // The drifted-comment instance stays with debt-consequence, unchanged.
+    expect(CriteriaTiers.of("debt-consequence").body).toContain("a stale docstring");
+  });
+
+  it("adds the readability lens question to both code kinds under its own lens", () => {
+    for (const kind of ["wave", "branch"] as const) {
+      const row = LENS_QUESTIONS.of(kind, "readability");
+      expect(row.id).toBe("readability-lens");
+      expect(row.reviewKinds).toEqual(["wave", "branch"]);
+      expect(row.face).toBe("numbered");
+      expect(row.question).toBe(READABILITY_QUESTION);
+      expect(CRITERIA.textOf(kind)).toContain(READABILITY_QUESTION);
+    }
+    // The ask is an added row, not a rewrite of the standards question.
+    expect(LENS_QUESTIONS.of("wave", "standards").question).toContain(
+      "Does the change break the repository's own standard",
+    );
   });
 });
 

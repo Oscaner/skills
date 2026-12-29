@@ -418,7 +418,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 42;
+const PROMPT_VERSION = 43;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -550,7 +550,7 @@ export const CLAUSES: Readonly<Record<string, string>> = {
   "cl:no-infinite-loop":
     "Never run an unbounded loop — no `while True: pass`, no `while true; do …; done`, no spin-wait or tail-follow that only a human can stop. A wait must carry a bounded exit condition (a timeout, a max-attempt counter, or a terminating predicate) that ends the loop on its own.",
   "cl:code-carries-behaviour":
-    "Comments carry only what the code cannot express: external constraints, platform-forced non-obvious behaviour, links. Everything else the code says itself: naming carries domain meaning, types encode constraints, one unit one responsibility, structure mirrors the domain. Remove surprise with rename, extract, type or restructure — never with prose that explains it.",
+    "Comments carry only what the code cannot express: external constraints, platform-forced non-obvious behaviour, links. Everything else the code says itself: naming carries domain meaning, types encode constraints, one unit one responsibility, structure mirrors the domain. Remove surprise with rename, extract, type or restructure — never with prose that explains it. When this round writes a file, delete the comments in that file that restate its code and let the code say it instead — inside this round's write surface, that cleanup is part of the change, not scope creep.",
   "cl:plan-freeze":
     "Approved plan/spec files are frozen beyond the round's declared `capability: may.amend` scope — without that declaration a needed change goes out through findings, never an in-place edit; the structure face is outside amending authority in every round.",
   "cl:own-document":

@@ -222,12 +222,9 @@ describe("the code-documentation criteria", () => {
 
   it("narrows the expression-only exemption to naming and layout inside one file", () => {
     const body = CriteriaTiers.of("expression-only").body;
-    // Self-consistent naming and layout inside one file remain notes.
     expect(body).toContain("naming");
     expect(body).toContain("layout");
     expect(body).toContain("`notes`");
-    // The old blanket exemption over comment wording is gone: a restating comment and a
-    // behaviour a reader learns only from comments or prose are no longer notes.
     expect(body).not.toContain("comment wording");
     expect(body).toContain("restates its code");
     expect(body).toContain("only from a comment or prose");
@@ -243,7 +240,6 @@ describe("the code-documentation criteria", () => {
     expect(row.counterExample.trim().length).toBeGreaterThan(0);
     expect(row.body).toContain("restates what its code already says");
     expect(row.body).toContain("debt-consequence");
-    // The drifted-comment instance stays with debt-consequence, unchanged.
     expect(CriteriaTiers.of("debt-consequence").body).toContain("a stale docstring");
   });
 
@@ -256,7 +252,6 @@ describe("the code-documentation criteria", () => {
       expect(row.question).toBe(READABILITY_QUESTION);
       expect(CRITERIA.textOf(kind)).toContain(READABILITY_QUESTION);
     }
-    // The ask is an added row, not a rewrite of the standards question.
     expect(LENS_QUESTIONS.of("wave", "standards").question).toContain(
       "Does the change break the repository's own standard",
     );

@@ -420,7 +420,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [42, "f6b13027b112947303c423c5e24054602708aa89c8242568904f8b16ef72c267"],
+  [43, "98c7149664396c9a8ae2ffef326baba13e42783576b6ef329cf146953c534ce8"],
 ]);
 
 describe("the prompt bands", () => {
@@ -701,7 +701,6 @@ describe("the prompt bands", () => {
   it("carries the code-carries-behaviour clause on the two code-writing shells and nowhere else", () => {
     const clause = TEMPLATE_PROMPT.clauses["cl:code-carries-behaviour"] ?? "";
     expect(clause.length, "the clause is declared").toBeGreaterThan(0);
-    // Both halves: the comment boundary and the positive obligations with their four actions.
     for (const phrase of [
       "external constraints",
       "platform",
@@ -714,6 +713,8 @@ describe("the prompt bands", () => {
       "extract",
       "type",
       "restructure",
+      "write surface",
+      "scope creep",
     ]) {
       expect(clause, `clause lost "${phrase}"`).toContain(phrase);
     }

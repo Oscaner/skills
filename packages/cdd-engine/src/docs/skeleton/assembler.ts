@@ -56,8 +56,8 @@ const FRONT_MATTER_LINKS: Record<string, string> = {
  *  `#recordLink` composes both from the one marker. */
 const TRUTH_LINES: Record<string, string> = {
   "Issue ref cell": "none",
-  "Implementation plan cell": "Pending",
-  "Design spec cell": "[Pending]",
+  "plan cell": "Pending",
+  "phase-spec cell": "[Pending]",
   "Status cell": "accepted",
 };
 
@@ -398,14 +398,14 @@ export class SkeletonAssembler {
     probe.add("Phase inventory columns");
     probe.add("Phase row");
     probe.add("Phase id token");
-    probe.add("Implementation plan cell");
-    probe.add("Design spec cell");
+    probe.add("plan cell");
+    probe.add("phase-spec cell");
     probe.add("Phase record cell");
     probe.add("Dependency cell");
     const row = (phase: string, dependency: string, record: string): string =>
-      `| ${phase} | :::fill phase-name | :::fill conclusion | ${SkeletonAssembler.#truth("Design spec cell")} | ${SkeletonAssembler.#truth("Implementation plan cell")} | ${SkeletonAssembler.#recordLink(record)} | ${dependency} |`;
+      `| ${phase} | :::fill phase-name | :::fill conclusion | ${SkeletonAssembler.#truth("phase-spec cell")} | ${SkeletonAssembler.#truth("plan cell")} | ${SkeletonAssembler.#recordLink(record)} | ${dependency} |`;
     return [
-      "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |",
+      "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |",
       "| --- | --- | --- | --- | --- | --- | --- |",
       row("P1", "‖（no hard dependency）", "PN"),
       row("P2", "depends-on P1（hard：delivers the seam P2 extends）", "PM"),

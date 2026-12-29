@@ -21,7 +21,7 @@ The core loop is a chain: `implement` executes the brief, `review` judges the re
 
 ### Convergence discipline
 
-Every finding carries a severity — **blocker** or **warn** — and a lens. **Review Convergence** is the single closure rule: blockers route to `fix` and a re-review; warn-only closes as `REVIEW_FIX`; zero findings closes outright. The same rule closes wave, branch, phase-spec, charter, plan, and single-spec reviews, so no face invents a stopping condition of its own.
+Every finding carries a severity — **blocker** or **warn** — and a lens. **Review Convergence** is the single closure rule: blockers route to `fix` and a re-review; warn-only closes as `REVIEW_FIX`; zero findings closes outright. The same rule closes wave, branch, phase-spec, charter, plan, and standalone-spec reviews, so no face invents a stopping condition of its own.
 
 ### kairos as the distribution vehicle
 
@@ -37,13 +37,13 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 
 | Stage | Orchestrator | What it hands you |
 |---|---|---|
-| Design | `cdd-design` | the design conversation, routed to one spec shape — single-spec, phase-spec, or the program charter |
+| Design | `cdd-design` | the design conversation, routed to one spec shape — standalone-spec, phase-spec, or the program charter |
 | Spec | `cdd-spec-writer` | the spec, reviewed to convergence and committed |
 | Plan | `cdd-plan` | the task waves — at most three tasks per wave, enforced by the engine |
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-`cdd-docs-review` judges every document face (phase-spec, single-spec, plan, charter); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents, ledgers and sessions. `cdd-spec-writer` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
+`cdd-docs-review` judges every document face (phase-spec, standalone-spec, plan, charter); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents, ledgers and sessions. `cdd-spec-writer` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
 
 ## Skills
 
@@ -51,8 +51,8 @@ The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-d
 
 | Skill | Type | Description |
 |-------|------|-------------|
-| `cdd-design` | Orchestrator | Brainstorm routing (mode/register/size gates); hands off to the parameterized spec-writer (single-spec / phase-spec / program charter) |
-| `cdd-spec-writer` | Spec-writer | The merged single-spec / phase-spec / charter writer: authors, reviews, and commits the target spec under one parameterized flow |
+| `cdd-design` | Orchestrator | Brainstorm routing (mode/register/size gates); hands off to the parameterized spec-writer (standalone-spec / phase-spec / program charter) |
+| `cdd-spec-writer` | Spec-writer | The merged standalone-spec / phase-spec / charter writer: authors, reviews, and commits the target spec under one parameterized flow |
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |

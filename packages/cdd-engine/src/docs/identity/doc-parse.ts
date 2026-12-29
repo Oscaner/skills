@@ -66,9 +66,9 @@ export interface ParsedTable {
 export interface ChainPhase {
   /** The registered phase id. */
   readonly id: string;
-  /** The Design-spec cell text (link tokens). */
+  /** The phase-spec cell text (link tokens). */
   readonly designCell: string;
-  /** The Implementation-plan cell text (link tokens). */
+  /** The plan cell text (link tokens). */
   readonly planCell: string;
   /** The Record cell text (link tokens) — the phase's record address, resolved by the same
    *  chain read as the two document cells. */
@@ -366,8 +366,8 @@ export class CharterParser extends DocParser<CharterParsed> {
       columns.set(cell.toLowerCase(), index);
     }
     if (columns.get("phase") === undefined) return [];
-    const design = columns.get("design spec");
-    const plan = columns.get("implementation plan");
+    const design = columns.get("phase-spec");
+    const plan = columns.get("plan");
     const record = columns.get("record");
     const dependency = columns.get("dependency");
     const phases: ChainPhase[] = [];

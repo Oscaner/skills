@@ -1,6 +1,6 @@
 ---
 name: cdd-design
-description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context in this session, judges which program owns the change and gates on phase registration, runs grilling, and hands the request to the parameterized spec-writer（/kairos:cdd-spec-writer） under one template (single-spec / phase-spec / charter). Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
+description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context in this session, judges which program owns the change and gates on phase registration, runs grilling, and hands the request to the parameterized spec-writer（/kairos:cdd-spec-writer） under one template (standalone-spec / phase-spec / charter). Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
 ---
 
 # Kairos CDD-Design
@@ -19,7 +19,7 @@ flowchart TD
   G --> X{size?}
   X -->|phase-within-program · fit| W[run-cdd-spec]
   X -->|phase-within-program · oversized| C[run-cdd-charter]
-  X -->|new-program · single-spec| W[run-cdd-spec]
+  X -->|new-program · standalone-spec| W[run-cdd-spec]
   X -->|new-program · multi| C[run-cdd-charter]
   W --> H[handoff-next]
   C --> D[handoff-phase-design]
@@ -46,7 +46,7 @@ flowchart TD
 - **Do**: Read the parent charter's Phase inventory — is the requested phase registered? `new-program` never passes through this node (`mode?` routes it directly to grilling). Not registered → run the register-reflow node, then re-judge
 - **Read**: parent charter (`docs/kairos/charters/*-charter.md`) Phase inventory
 - **Exit**: registered → `run-grilling-session`; not registered → `run-cdd-charter · sync` → re-judge
-- **Fail**: Phase inventory missing or unparseable → BLOCKED (charter-sync-failed); **serial-phase** — registering a new phase whose hard-dependency predecessor has **Design spec ≠ `Done`** in the parent inventory → BLOCKED (never release grilling for an unmet phase)
+- **Fail**: Phase inventory missing or unparseable → BLOCKED (charter-sync-failed); **serial-phase** — registering a new phase whose hard-dependency predecessor has **phase-spec ≠ `Done`** in the parent inventory → BLOCKED (never release grilling for an unmet phase)
 
 ### `run-cdd-charter · sync`
 
@@ -64,14 +64,14 @@ flowchart TD
 
 ### `size?`
 
-- **Do**: Judge SIZE only — `mode?` has already fixed the shape family, so size no longer decides between single-spec and phase-spec: on the `new-program` path — does the program fit one freestanding spec (`single-spec` → one unregistered standalone spec) or become a multi-phase program (`multi` → a charter)? on the `phase-within-program` path — does this phase fit one phase spec (`fit` → phase-spec · `oversized` → a charter that syncs the sub-phase split into the parent)? Size moves the document's length and task split, never its belonging
+- **Do**: Judge SIZE only — `mode?` has already fixed the shape family, so size no longer decides between standalone-spec and phase-spec: on the `new-program` path — does the program fit one freestanding spec (`standalone-spec` → one unregistered standalone spec) or become a multi-phase program (`multi` → a charter)? on the `phase-within-program` path — does this phase fit one phase spec (`fit` → phase-spec · `oversized` → a charter that syncs the sub-phase split into the parent)? Size moves the document's length and task split, never its belonging
 - **Read**: grilling output + exploration context + the parent charter's scope (phase-within-program mode)
-- **Exit**: `phase-within-program` path — `fit` → `run-cdd-spec` (phase-spec target) · `oversized` → `run-cdd-charter`; `new-program` path — `single-spec` → `run-cdd-spec` (standalone single-spec target) · `multi` → `run-cdd-charter` (charter target). The `phase-within-program` path carries no `single-spec` exit
-- **Fail**: A `phase-within-program` path resolving to a `single-spec` target → BLOCKED (shape contradicts ownership)
+- **Exit**: `phase-within-program` path — `fit` → `run-cdd-spec` (phase-spec target) · `oversized` → `run-cdd-charter`; `new-program` path — `standalone-spec` → `run-cdd-spec` (standalone-spec target) · `multi` → `run-cdd-charter` (charter target). The `phase-within-program` path carries no `standalone-spec` exit
+- **Fail**: A `phase-within-program` path resolving to a `standalone-spec` target → BLOCKED (shape contradicts ownership)
 
 ### `run-cdd-spec`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (single-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent charter's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the phase and decision records carry the reasoning behind them
+- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the target parameter (standalone-spec / phase-spec — the two near-identical dispatch variants are ONE node). That program runs in this session and lands the document's front-matter identity — `slug:` on either target, plus `program:` (the parent charter's `slug:`) on the phase-spec target. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the phase and decision records carry the reasoning behind them
 - **Read**: grilling output + exploration context
 - **Exit**: Handoff executed → `handoff-next`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
@@ -110,8 +110,8 @@ flowchart TD
 | Ledger exists but unreadable | BLOCKED (`charter-ledger-unreadable`) — a registered charter's scope / registration rows could not be read: name the path that could not be read and stop | An unreadable ledger would otherwise be reported as `none`, which is the verdict "no registered program owns this" |
 | Grilling plugin missing | BLOCKED (install mattpocock-skills — see the kairos README's installation table) | Block policy: no degradation |
 | Phase inventory missing / unparseable | BLOCKED (charter-sync-failed) — re-run the charter sync | Registration gate cannot run |
-| Registering with predecessor Design spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |
-| A `phase-within-program` path producing a `single-spec` | BLOCKED (stop before the write, re-judge the ownership) | Shape contradicts ownership |
+| Registering with predecessor phase-spec ≠ Done | BLOCKED (serial-phase) | Never release grilling for an unmet phase |
+| A `phase-within-program` path producing a `standalone-spec` | BLOCKED (stop before the write, re-judge the ownership) | Shape contradicts ownership |
 | Charter sync inconsistent | BLOCKED (charter-sync-failed) | Refuse to register an inconsistent phase |
 
 ## Disciplines

@@ -6,7 +6,7 @@
 //   doc scope    — presence · declared-section · domain · crosslink · section-order ·
 //                  continuity · residue · hollow · file-existence · sibling-scan ·
 //                  link-shape · slug-ref · cross-doc-chain · section-scoped-domain ·
-//                  phase-design-spec-is-phase-spec;
+//                  phase-phase-spec-is-phase-spec;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
 //                  change-history-row-not-in-other-table · list-marker-not-doubled;
@@ -877,8 +877,8 @@ export const PHASE_INVENTORY_COLUMNS = [
   "#",
   "Phase",
   "Conclusion",
-  "Design spec",
-  "Implementation plan",
+  "phase-spec",
+  "plan",
   "Record",
   "Dependency",
 ] as const;
@@ -1960,7 +1960,7 @@ export class FileExistenceInvariant extends Invariant {
   }
 
   /** The chain links of the judged doc type — the four sources the chain resolves: the
-   *  Phase-inventory Design-spec and Implementation-plan cells (a doc family each), the
+   *  Phase-inventory phase-spec and plan cells (a doc family each), the
    *  phase's Record cell and the Decision-index `#` cell (both RECORD links, whose target is
    *  a record file rather than a document). The doc-level chain keys (`program:` and the
    *  retired path keys) never appear here: a slug reference is not a path. */
@@ -2162,14 +2162,14 @@ export class DecisionAddressUniqueInvariant extends FileExistenceInvariant {
   }
 }
 
-/** phase-design-spec-is-phase-spec — a Phase-inventory row's Design-spec cell must point at a
+/** phase-phase-spec-is-phase-spec — a Phase-inventory row's phase-spec cell must point at a
  *  document declaring `doc-type: phase-spec`. A phase row registered in a program's ledger
  *  cannot borrow a bespoke `standalone-spec` as its design: either the design belongs to the
  *  program (and is therefore a phase-spec) or the row must leave the inventory. Present facts
  *  only: a cell with no single bare link target, a placeholder, or a target the world cannot
  *  read is NOT judged — a missing file is `file-existence`'s call. */
-export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
-  readonly name = "phase-design-spec-is-phase-spec";
+export class PhasePhaseSpecIsPhaseSpecInvariant extends Invariant {
+  readonly name = "phase-phase-spec-is-phase-spec";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "charter") return [];
@@ -2188,7 +2188,7 @@ export class PhaseDesignSpecIsPhaseSpecInvariant extends Invariant {
           "judging.phaseDesignSpec.notPhaseSpec",
           {
             phaseId: phase.id,
-            declared: PhaseDesignSpecIsPhaseSpecInvariant.#declaredOf(ctx, docType),
+            declared: PhasePhaseSpecIsPhaseSpecInvariant.#declaredOf(ctx, docType),
           },
           "either register this design as a phase document (doc-type: phase-spec, with the program: key naming this program) or drop the row from the Phase inventory",
         ),

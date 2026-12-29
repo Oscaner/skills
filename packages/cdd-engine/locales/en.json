@@ -228,7 +228,7 @@
   "judging.chain.sibling": "the cross-linked doc {basename} is not a same-family sibling (not present in the sibling docs scan)",
   "judging.recordAddress.directRootEntry": "the record address names a direct entry of a document root: {target}",
   "judging.decisionAddress.duplicate": "two decision rows name one record file through two addresses: {first} · {target}",
-  "judging.phaseDesignSpec.notPhaseSpec": "the Phase inventory row {phaseId} points its Design spec at a document that {declared} — a registered phase's design spec must be a phase-spec",
+  "judging.phaseDesignSpec.notPhaseSpec": "the Phase inventory row {phaseId} points its phase-spec at a document that {declared} — a registered phase's phase-spec column must point at a phase-spec",
   "judging.phaseDesignSpec.noDocType": "declares no doc-type",
   "judging.phaseDesignSpec.declaresDocType": "declares doc-type: {docType}",
   "judging.slugRef.unresolved": "the {anchor} reference names no on-disk charter document: {value}",

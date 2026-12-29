@@ -212,8 +212,7 @@ const planOf = (...tasks: readonly (readonly string[])[]): string =>
 
 const PLAN = planOf(taskOf(1, "none"));
 
-const PHASE_HEADER =
-  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
+const PHASE_HEADER = "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |";
 
 const PHASE_ROW_1 =
   "| P1 | First phase | first outcome | [spec](docs/kairos/specs/2026-01-15-fixture-design.md) | [plan](docs/kairos/plans/2026-01-15-fixture-design.md) | [P1](docs/kairos/records/p1.md) | ‖（no hard dependency） |";

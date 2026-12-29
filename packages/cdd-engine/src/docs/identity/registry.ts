@@ -397,12 +397,12 @@ const CHARTER = [
     anchor: "Phase inventory columns",
     presence: "required",
     valuePattern:
-      "^\\| # \\| Phase \\| Conclusion \\| Design spec \\| Implementation plan \\| Record \\| Dependency \\|$",
+      "^\\| # \\| Phase \\| Conclusion \\| phase-spec \\| plan \\| Record \\| Dependency \\|$",
     refKind: "none",
     home: "table",
     selector: Loc.table(
       Loc.heading("## Phase inventory"),
-      /^\| # \| Phase \| Conclusion \| Design spec \| Implementation plan \| Record \| Dependency \|$/,
+      /^\| # \| Phase \| Conclusion \| phase-spec \| plan \| Record \| Dependency \|$/,
     ),
   },
   {
@@ -426,7 +426,7 @@ const CHARTER = [
     ),
   },
   {
-    anchor: "Implementation plan cell",
+    anchor: "plan cell",
     presence: "required",
     valuePattern:
       "^(?:✔\\s*)?(?:Pending|\\[Pending\\]|In-flight|\\[In-flight\\]|Done|\\[[^\\]]+\\]\\([^)]+\\))(?:\\s*[（(][^）)]*[）)])?(?:\\s+[\\s\\S]*)?$",
@@ -439,7 +439,7 @@ const CHARTER = [
     ),
   },
   {
-    anchor: "Design spec cell",
+    anchor: "phase-spec cell",
     presence: "required",
     valuePattern:
       "^(?:✔\\s*)?(?:\\[[^\\]]+\\]\\([^)]+\\)|P\\d+(\\.\\d+)*-design|Done|\\[Pending\\])(?:\\s*[（(][^）)]*[）)])?(?:\\s+[\\s\\S]*)?$",

@@ -175,8 +175,7 @@ const PLAN = [
 
 /** The declared Phase-inventory header every clean fixture carries — the column set
  *  `phase-inventory-row-shape` holds a charter to, byte for byte. */
-const PHASE_HEADER =
-  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
+const PHASE_HEADER = "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |";
 
 /** The two Phase-inventory rows of the clean charter — the declared seven columns, the
  *  record address and the dependency cell written exactly as the contract reads them: one
@@ -608,7 +607,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: doctored(CHARTER, [
       [
         PHASE_HEADER,
-        "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+        "| # | Phase | Scope | phase-spec | plan | Acceptance criteria | Dependency |",
       ],
     ]),
   },
@@ -763,7 +762,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: PLAN,
     graphIssues: [CYCLE_ISSUE],
   },
-  "phase-design-spec-is-phase-spec": {
+  "phase-phase-spec-is-phase-spec": {
     docKey: "charter",
     violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/bespoke.md)"],
@@ -945,7 +944,7 @@ describe("the Phase inventory's row and header shape", () => {
     const stale = doctored(CHARTER, [
       [
         PHASE_HEADER,
-        "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+        "| # | Phase | Scope | phase-spec | plan | Acceptance criteria | Dependency |",
       ],
     ]);
     expect(fieldsOf("phase-inventory-row-shape", stale)).toEqual(["Phase inventory"]);
@@ -1197,7 +1196,7 @@ describe("the placeholder exemption reads the declared forms", () => {
         "file-existence",
         "link-shape",
         "sibling-scan",
-        "phase-design-spec-is-phase-spec",
+        "phase-phase-spec-is-phase-spec",
       ].map(rowOf),
     }).judge(inputOf("charter", pending));
     expect(judgement).toEqual([]);
@@ -2708,7 +2707,7 @@ const charterOf = (cells: { design: string; plan: string }): string =>
     "",
     "## Phase inventory",
     "",
-    "| Phase | Design spec | Implementation plan | Dependency |",
+    "| Phase | phase-spec | plan | Dependency |",
     "| --- | --- | --- | --- |",
     `| P1 | ✔ Done（\`${cells.design}\` · 2026-01-15） | ✔ Done（\`${cells.plan}\` · 2026-01-15） | none |`,
     "",
@@ -2759,7 +2758,7 @@ describe("the identity chain over an incomplete scan", () => {
 
 describe("the absolute link target", () => {
   const ABSOLUTE = "/Users/x/spec.md";
-  /** A charter whose Design-spec cell names an existing absolute file — a spelling defect the
+  /** A charter whose phase-spec cell names an existing absolute file — a spelling defect the
    *  shape face owns, never a missing file. */
   const absolute = doctored(CHARTER, [
     ["[spec](docs/kairos/specs/spec.md)", `[spec](${ABSOLUTE})`],

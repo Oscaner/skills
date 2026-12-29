@@ -228,7 +228,7 @@
   "judging.chain.sibling": "交叉链接的文档 {basename} 不是同族兄弟文档（不在兄弟文档扫描中）",
   "judging.recordAddress.directRootEntry": "记录地址指向文档根目录下的直接条目: {target}",
   "judging.decisionAddress.duplicate": "两条决策行通过两个地址指向同一个记录文件: {first} · {target}",
-  "judging.phaseDesignSpec.notPhaseSpec": "Phase inventory 行 {phaseId} 的 Design spec 指向的文档{declared} — 已注册阶段的设计说明必须是 phase-spec",
+  "judging.phaseDesignSpec.notPhaseSpec": "Phase inventory 行 {phaseId} 的 phase-spec 指向的文档{declared} — 已注册阶段的设计说明必须是 phase-spec",
   "judging.phaseDesignSpec.noDocType": "未声明 doc-type",
   "judging.phaseDesignSpec.declaresDocType": "声明了 doc-type: {docType}",
   "judging.slugRef.unresolved": "{anchor} 引用没有指向任何磁盘上的章程文档: {value}",

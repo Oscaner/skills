@@ -1,6 +1,6 @@
 ---
 name: cdd-close
-description: Independent cdd-close orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Lands the closeout backfill first -- the shipped-state docs, in whichever of its two branches the branch carries (a registered phase row, or a standalone single-spec's own version row and change history) -- so a merge decision ships the closeout with the branch. Then owns its Git finish menu (merge / PR / keep / discard), gates on the landed finish outcome, and closes related issues. Layers personal rules (no worktrees / conventional commits / typed-discard). Callable standalone; invoke as kairos:cdd-close（pi：/skill:cdd-close）.
+description: Independent cdd-close orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Lands the closeout backfill first -- the shipped-state docs, in whichever of its two branches the branch carries (a registered phase row, or a standalone-spec's own version row and change history) -- so a merge decision ships the closeout with the branch. Then owns its Git finish menu (merge / PR / keep / discard), gates on the landed finish outcome, and closes related issues. Layers personal rules (no worktrees / conventional commits / typed-discard). Callable standalone; invoke as kairos:cdd-close（pi：/skill:cdd-close）.
 ---
 
 # Kairos CDD-Close
@@ -30,7 +30,7 @@ flowchart TD
 
 ### `closeout-backfill`
 
-- **Do**: Write the closeout before any finish decision — the shipped-state docs, with the branch shape picked explicitly from what the branch actually carries; this node only writes, and how the written bytes are recorded belongs to `doc-tracked?`. **With a phase row** (the work completes a registered phase) ⇒ write the closeout version rows (plan / spec / parent charter version bumps · the parent-charter Phase inventory cells → Done · the acceptance delivery record · the change-history rows). **Without a phase row** (a standalone single-spec) ⇒ write only the spec's own version row plus its `## Change history` row, and touch no charter's Phase inventory. A failure at this node stops before the menu, never runs the finish over an unwritten closeout
+- **Do**: Write the closeout before any finish decision — the shipped-state docs, with the branch shape picked explicitly from what the branch actually carries; this node only writes, and how the written bytes are recorded belongs to `doc-tracked?`. **With a phase row** (the work completes a registered phase) ⇒ write the closeout version rows (plan / spec / parent charter version bumps · the parent-charter Phase inventory cells → Done · the acceptance delivery record · the change-history rows). **Without a phase row** (a standalone-spec) ⇒ write only the spec's own version row plus its `## Change history` row, and touch no charter's Phase inventory. A failure at this node stops before the menu, never runs the finish over an unwritten closeout
 - **Read**: whichever branch applies — with a phase row: the phase's plan / spec / charter version rows + the parent-charter Phase inventory; without one: the standalone spec's own version row + its `issues:` line — plus `git status`
 - **Exit**: closeout written → `doc-tracked?`
 - **Fail**: dirty tree / write error → stop + report (do not enter the finish menu with an unwritten closeout)
@@ -44,8 +44,8 @@ flowchart TD
 
 ### `commit-closeout`
 
-- **Do**: `git add` the documents `closeout-backfill` wrote + one conventional `docs(kairos)` commit — this node writes nothing; every closeout edit already sits on disk, and the single answer from the document root covers the whole written set (a standalone single-spec: the spec; a registered phase: the plan · spec · parent charter + the delivery record).
-- **Read**: the written closeout document paths (a standalone single-spec: the spec; a registered phase: the plan · spec · parent charter + the delivery record)
+- **Do**: `git add` the documents `closeout-backfill` wrote + one conventional `docs(kairos)` commit — this node writes nothing; every closeout edit already sits on disk, and the single answer from the document root covers the whole written set (a standalone-spec: the spec; a registered phase: the plan · spec · parent charter + the delivery record).
+- **Read**: the written closeout document paths (a standalone-spec: the spec; a registered phase: the plan · spec · parent charter + the delivery record)
 - **Exit**: Commit complete → `finish?`
 - **Fail**: Git commit failure → report and stop before `finish?` (never carry an uncommitted closeout into the finish menu)
 
@@ -62,8 +62,8 @@ flowchart TD
 
 ### `close-issues`
 
-- **Do**: Close the issues that shipped with the finished work — for each `#NNN` in the finished work's scope, `gh issue close NNN` with the shipped state. The scope read follows the same two branches the closeout took: a registered phase reads the parent charter's item row for the phase, a standalone single-spec reads its own `issues:` line
-- **Read**: the finished work's Issue inventory — a registered phase: the parent charter's item row for that phase + the spec's Issue inventory; a standalone single-spec: the spec's own `issues:` front-matter line — plus the finished branch
+- **Do**: Close the issues that shipped with the finished work — for each `#NNN` in the finished work's scope, `gh issue close NNN` with the shipped state. The scope read follows the same two branches the closeout took: a registered phase reads the parent charter's item row for the phase, a standalone-spec reads its own `issues:` line
+- **Read**: the finished work's Issue inventory — a registered phase: the parent charter's item row for that phase + the spec's Issue inventory; a standalone-spec: the spec's own `issues:` front-matter line — plus the finished branch
 - **Exit**: Issues closed → the APPROVED terminal
 - **Fail**: `gh` unavailable → report + fail-open (do not block the finish)
 
@@ -103,7 +103,7 @@ flowchart TD
 |---|---|
 | I1 | **No Worktrees** — work finishes in a normal repository, never in a worktree; worktree state is a pre-development violation (not cdd-close's scope), so the menu carries one form |
 | I2 | **Conventional Commits + No Attribution** — merge commit / PR title follows conventional commits; no trailers / footers / inline attribution |
-| I4 | **Closeout before finish** — the closeout backfill is on disk before the finish menu runs, in full for whichever branch shape the work carries: with a phase row, the closeout version rows + Phase inventory → Done; without one (a standalone single-spec), only the spec's own version row + change-history row and no Phase inventory touched. On the tracked arm (the document root is tracked in git) one conventional `docs(kairos)` commit carries the written closeout and the tree is clean before the menu; on the untracked arm the closeout on disk is the fact and the tree is already clean — the finish decision never ships an un-backfilled branch |
+| I4 | **Closeout before finish** — the closeout backfill is on disk before the finish menu runs, in full for whichever branch shape the work carries: with a phase row, the closeout version rows + Phase inventory → Done; without one (a standalone-spec), only the spec's own version row + change-history row and no Phase inventory touched. On the tracked arm (the document root is tracked in git) one conventional `docs(kairos)` commit carries the written closeout and the tree is clean before the menu; on the untracked arm the closeout on disk is the fact and the tree is already clean — the finish decision never ships an un-backfilled branch |
 
 ## Failure Modes
 

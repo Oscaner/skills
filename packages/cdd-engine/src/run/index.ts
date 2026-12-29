@@ -390,13 +390,13 @@ export interface BoardPhaseCell {
 export type PhaseReading = "done" | "pending" | "unread";
 
 /** One phase row's status cell — one reading array per document column, in the charter's own
- *  column order (`Design spec` first). Two columns, never one composed value: the row prints
+ *  column order (`phase-spec` first). Two columns, never one composed value: the row prints
  *  them side by side, and which of the two a reading belongs to is the charter's fact, not
  *  this layer's judgment. */
 export interface BoardPhaseStatus {
-  /** The `Design spec` column's readings, one per file name the cell writes. */
+  /** The `phase-spec` column's readings, one per file name the cell writes. */
   readonly design: readonly PhaseReading[];
-  /** The `Implementation plan` column's readings, one per file name the cell writes. */
+  /** The `plan` column's readings, one per file name the cell writes. */
   readonly plan: readonly PhaseReading[];
 }
 

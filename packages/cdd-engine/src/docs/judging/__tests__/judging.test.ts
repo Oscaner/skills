@@ -175,8 +175,7 @@ const PLAN = [
 
 /** The declared Phase-inventory header every clean fixture carries — the column set
  *  `phase-inventory-row-shape` holds a charter to, byte for byte. */
-const PHASE_HEADER =
-  "| # | Phase | Conclusion | Design spec | Implementation plan | Record | Dependency |";
+const PHASE_HEADER = "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |";
 
 /** The two Phase-inventory rows of the clean charter — the declared seven columns, the
  *  record address and the dependency cell written exactly as the contract reads them: one
@@ -267,11 +266,11 @@ const CHARTER = [
   ...HISTORY,
 ].join("\n");
 
-/** A clean single-spec: the five declared sections. */
+/** A clean standalone-spec: the five declared sections. */
 const SINGLE = [
   "---",
   "title: Fixture single",
-  "doc-type: single-spec",
+  "doc-type: standalone-spec",
   "version: v0.1",
   "date: 2026-01-15",
   "slug: 2026-01-15-fixture-single",
@@ -302,7 +301,7 @@ const CLEAN: Readonly<Record<DocType, string>> = {
   charter: CHARTER,
   plan: PLAN,
   "phase-spec": SPEC,
-  "single-spec": SINGLE,
+  "standalone-spec": SINGLE,
 };
 
 /** The four clean documents' coordinates, by doc type. */
@@ -310,11 +309,11 @@ const CLEAN_PATH: Readonly<Record<DocType, RepoPath>> = {
   charter: CHARTER_PATH,
   plan: PLAN_PATH,
   "phase-spec": SPEC_PATH,
-  "single-spec": SINGLE_PATH,
+  "standalone-spec": SINGLE_PATH,
 };
 
 /** The world the clean fixtures live in: the four documents, the two documents the program's
- *  Phase inventory links, one bespoke single-spec the `phase-design-spec` arm reads, and the
+ *  Phase inventory links, one bespoke standalone-spec the `phase-design-spec` arm reads, and the
  *  three record files the inventory's addresses name. A record address must resolve like any
  *  other chain link, so every one the clean charter writes is a file here. */
 const CLEAN_FILES: ReadonlyMap<string, string> = new Map([
@@ -342,7 +341,7 @@ const CLEAN_INDEX: readonly IndexedDocument[] = [
   { rel: CHARTER_PATH, slug: "2026-01-15-fixture-program", docType: "charter" },
   { rel: SPEC_PATH, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
   { rel: PLAN_PATH, slug: "2026-01-15-fixture-design", docType: "plan" },
-  { rel: SINGLE_PATH, slug: "2026-01-15-fixture-single", docType: "single-spec" },
+  { rel: SINGLE_PATH, slug: "2026-01-15-fixture-single", docType: "standalone-spec" },
 ];
 
 /** One world over a file map — the read, existence, listing, index and scan-completeness faces
@@ -553,7 +552,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "change-history-version-unique": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       [
         "| v0.1 | 2026-01-15 | first | author |",
@@ -562,19 +561,19 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "change-history-row-shape": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       ["| v0.1 | 2026-01-15 | first | author |", "| v0.1 | 2026-01-15 | first |"],
     ]),
   },
   "change-history-header-columns": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       ["| Version | date | summary | author |", "| Version | date | detail | author |"],
     ]),
   },
   "change-history-newest-last": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       [
         "| v0.1 | 2026-01-15 | first | author |",
@@ -608,7 +607,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: doctored(CHARTER, [
       [
         PHASE_HEADER,
-        "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+        "| # | Phase | Scope | phase-spec | plan | Acceptance criteria | Dependency |",
       ],
     ]),
   },
@@ -660,7 +659,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     ]),
   },
   "section-order": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       [
         "## Background & root cause\n\nProse.\n\n## Design decisions",
@@ -724,7 +723,7 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: doctored(CHARTER, [["| `a.ts` | the file |", "| v0.2 | the file |"]]),
   },
   "list-marker-not-doubled": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [["- one rule", "- - one rule"]]),
   },
   "wave-width-at-most-three": {
@@ -763,14 +762,14 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: PLAN,
     graphIssues: [CYCLE_ISSUE],
   },
-  "phase-design-spec-is-phase-spec": {
+  "phase-spec-cell-is-phase-spec": {
     docKey: "charter",
     violation: doctored(CHARTER, [
       ["[spec](docs/kairos/specs/spec.md)", "[spec](docs/kairos/specs/bespoke.md)"],
     ]),
   },
   "change-history-date-shape": {
-    docKey: "single-spec",
+    docKey: "standalone-spec",
     violation: doctored(SINGLE, [
       ["| v0.1 | 2026-01-15 | first | author |", "| v0.1 | 15/01/2026 | first | author |"],
     ]),
@@ -945,7 +944,7 @@ describe("the Phase inventory's row and header shape", () => {
     const stale = doctored(CHARTER, [
       [
         PHASE_HEADER,
-        "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+        "| # | Phase | Scope | phase-spec | plan | Acceptance criteria | Dependency |",
       ],
     ]);
     expect(fieldsOf("phase-inventory-row-shape", stale)).toEqual(["Phase inventory"]);
@@ -1197,7 +1196,7 @@ describe("the placeholder exemption reads the declared forms", () => {
         "file-existence",
         "link-shape",
         "sibling-scan",
-        "phase-design-spec-is-phase-spec",
+        "phase-spec-cell-is-phase-spec",
       ].map(rowOf),
     }).judge(inputOf("charter", pending));
     expect(judgement).toEqual([]);
@@ -2641,7 +2640,7 @@ describe("the reference lint", () => {
   });
 
   it("answers no observation outside a plan", () => {
-    expect(documentsOver().lintOf(inputOf("single-spec", SINGLE))).toEqual([]);
+    expect(documentsOver().lintOf(inputOf("standalone-spec", SINGLE))).toEqual([]);
   });
 });
 
@@ -2708,7 +2707,7 @@ const charterOf = (cells: { design: string; plan: string }): string =>
     "",
     "## Phase inventory",
     "",
-    "| Phase | Design spec | Implementation plan | Dependency |",
+    "| Phase | phase-spec | plan | Dependency |",
     "| --- | --- | --- | --- |",
     `| P1 | ✔ Done（\`${cells.design}\` · 2026-01-15） | ✔ Done（\`${cells.plan}\` · 2026-01-15） | none |`,
     "",
@@ -2759,7 +2758,7 @@ describe("the identity chain over an incomplete scan", () => {
 
 describe("the absolute link target", () => {
   const ABSOLUTE = "/Users/x/spec.md";
-  /** A charter whose Design-spec cell names an existing absolute file — a spelling defect the
+  /** A charter whose phase-spec cell names an existing absolute file — a spelling defect the
    *  shape face owns, never a missing file. */
   const absolute = doctored(CHARTER, [
     ["[spec](docs/kairos/specs/spec.md)", `[spec](${ABSOLUTE})`],

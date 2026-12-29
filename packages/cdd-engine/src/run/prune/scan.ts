@@ -451,17 +451,14 @@ export class PruneScan {
           if (!design.ok) {
             fail(
               "blocked:phase-unresolved",
-              `phase ${phase.id} Design spec does not resolve uniquely`,
+              `phase ${phase.id} phase-spec does not resolve uniquely`,
             );
           } else {
             for (const hit of design.hits) members.push(String(hit.rel));
           }
           const plan = this.#resolveIndexedByBasename(phase.planCell, indexed);
           if (!plan.ok) {
-            fail(
-              "blocked:phase-unresolved",
-              `phase ${phase.id} Implementation plan does not resolve uniquely`,
-            );
+            fail("blocked:phase-unresolved", `phase ${phase.id} plan does not resolve uniquely`);
           } else {
             for (const hit of plan.hits) {
               members.push(String(hit.rel));

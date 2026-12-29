@@ -47,9 +47,9 @@ import {
   LedgerTaskSetRule,
   LinkShapeInvariant,
   ListMarkerInvariant,
-  PhaseDesignSpecIsPhaseSpecInvariant,
   PhaseIdUniqueInvariant,
   PhaseInventoryRowShapeInvariant,
+  PhaseSpecCellIsPhaseSpecInvariant,
   PresenceInvariant,
   RecordNotDocRootEntryInvariant,
   ResidueInvariant,
@@ -420,12 +420,12 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   },
   {
     scope: "doc",
-    id: "phase-design-spec-is-phase-spec",
+    id: "phase-spec-cell-is-phase-spec",
     docTypes: ["charter"],
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
-    create: () => new PhaseDesignSpecIsPhaseSpecInvariant(),
+    create: () => new PhaseSpecCellIsPhaseSpecInvariant(),
   },
   // The shape gate — the row below. A description of the tree as it stands is prose, not a
   // shape violation; this one is the shape.

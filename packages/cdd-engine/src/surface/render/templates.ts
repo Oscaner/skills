@@ -402,7 +402,7 @@ const REVIEW_SHELLS: Readonly<Record<TargetType, readonly string[]>> = {
   "phase-spec": reviewShell("phase-spec"),
   charter: reviewShell("charter"),
   plan: reviewShell("plan"),
-  "single-spec": reviewShell("single-spec"),
+  "standalone-spec": reviewShell("standalone-spec"),
 };
 
 const RETURN_PROSE = [
@@ -416,7 +416,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 40;
+const PROMPT_VERSION = 41;
 
 // ---------------------------------------------------------------------------
 // the round-context layouts
@@ -478,7 +478,10 @@ const DOCS_FIX_CONTEXT: readonly ContextLine[] = [
   cell("INPUT_PLAN", { path: true, requiredOn: [{ types: ["plan"] }] }),
   cell("INPUT_SPEC", {
     path: true,
-    requiredOn: [{ types: ["phase-spec", "single-spec"] }, { types: ["plan"], when: "identity" }],
+    requiredOn: [
+      { types: ["phase-spec", "standalone-spec"] },
+      { types: ["plan"], when: "identity" },
+    ],
   }),
   cell("INPUT_CHARTER", {
     path: true,
@@ -507,7 +510,7 @@ const REVIEW_CONTEXT: readonly ContextLine[] = [
   cell("INPUT_SPEC", {
     path: true,
     requiredOn: [
-      { types: ["phase-spec", "single-spec"] },
+      { types: ["phase-spec", "standalone-spec"] },
       { types: ["plan", "branch", "wave"], when: "identity" },
     ],
   }),
@@ -591,7 +594,7 @@ export const REVIEW_VARIANTS: Readonly<Record<TargetType, ReviewVariantRow>> = {
   "phase-spec": row("phase-spec", REVIEW_SHELLS["phase-spec"], REVIEW_CONTEXT),
   charter: row("charter", REVIEW_SHELLS.charter, REVIEW_CONTEXT),
   plan: row("plan", REVIEW_SHELLS.plan, REVIEW_CONTEXT),
-  "single-spec": row("single-spec", REVIEW_SHELLS["single-spec"], REVIEW_CONTEXT),
+  "standalone-spec": row("standalone-spec", REVIEW_SHELLS["standalone-spec"], REVIEW_CONTEXT),
 };
 
 /** The prompt data plane — the two band families, the shared return zone and the clause

@@ -410,7 +410,7 @@ export class Projector {
       charter: project(this.#registries.charter),
       plan: project(this.#registries.plan),
       "phase-spec": project(this.#registries["phase-spec"]),
-      "single-spec": project(this.#registries["single-spec"]),
+      "standalone-spec": project(this.#registries["standalone-spec"]),
     };
   }
 
@@ -589,7 +589,7 @@ export class Projector {
     // The link-typed anchor slots are the front-matter slug references (the
     // phase-spec `program:` key) — their values render as placeholder links
     // (`<…>` targets on the exemption chain), never `:::fill`. The enum-typed
-    // table cells (a Design-spec cell, a markdown-link implementation-plan cell)
+    // table cells (a phase-spec cell, a markdown-link plan cell)
     // ride the generator-truth class, never a link slot — the home + ref-kind pair
     // keys the class (the frontmatter-home anchors are now YAML keys, so the old
     // `\[`-shape probe no longer applies).

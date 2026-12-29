@@ -241,7 +241,7 @@ export class DriftStation {
    *  prefix is the faces ABOVE it. A standalone specification is the specification face; a
    *  type the pipeline never walks (the charter) answers -1 and has no upstream at all. */
   static faceIndexOf(type: TargetType): number {
-    const face = type === "single-spec" ? "phase-spec" : type;
+    const face = type === "standalone-spec" ? "phase-spec" : type;
     return (PIPELINE_FACES as readonly string[]).includes(face)
       ? PIPELINE_FACES.indexOf(face as PhaseFaceKey)
       : -1;

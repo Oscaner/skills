@@ -28,7 +28,7 @@ npm install @oscaner-skills/cdd-engine
 
 | 子命令 | 用法 | 用途 |
 |--------|------|------|
-| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` · `cdd round fix --type=<wave\|branch\|phase-spec\|charter\|plan\|single-spec>` | 运行一个工作回合——implement、review 或 fix |
+| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|phase-spec\|charter\|plan\|standalone-spec>` · `cdd round fix --type=<wave\|branch\|phase-spec\|charter\|plan\|standalone-spec>` | 运行一个工作回合——implement、review 或 fix |
 | `inspect` | `cdd inspect check --spec <path> / --plan <path>` · `cdd inspect board --plan <path> / --spec <path> --detail <brief\|standard\|full>` · `cdd inspect prune --face=<docs\|sessions>` | 只读检视面——check、board 或 prune |
 | `base` | `cdd base set\|get` | 读写 `base.json` 产物（单一 CDD `--plan` 目标） |
 | `schema` | `cdd schema get <type>` | 打印 canonical 文档结构 schema（发现型、零执法） |
@@ -44,7 +44,7 @@ npm install @oscaner-skills/cdd-engine
 |------------------|----------|
 | `wave`、`branch`（节点形状） | 变更面四轴——standards、spec、buildability、scope |
 | `plan`（计划文档） | 已装 `kairos:cdd-docs-review` 的 `branches/plan.md` |
-| `phase-spec`、`single-spec`（spec 形状的文档） | `branches/phase-spec.md`，差量写在 `branches/single-spec.md` |
+| `phase-spec`、`standalone-spec`（spec 形状的文档） | `branches/phase-spec.md`，差量写在 `branches/standalone-spec.md` |
 | `charter`（程序章程） | `branches/charter.md` |
 
 每份评审 prompt 只带目标类型与跨类型共享的严重度校准，不带该类型的判据散文、节点顺序与 lens 词——那三样住在分支文件里；名字就是全部的选择器：轮次上下文的 `TARGET_TYPE` 格、分支文件名与 procedure 的分支是同一个字符串，没有需要对齐的映射表。每份分支文件开头点名它服务的类型，于是版本不配对时读起来是「缺一支」，而不是「文档通过了」。本包与 `@oscaner-skills/kairos` 同批升级：引擎新于已装插件时，文档面拿到的是校准与分支名，别的判据一样没有。
@@ -86,7 +86,7 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 - **board 入口改为文档路径**：`cdd inspect board --plan <path>` / `cdd inspect board --spec <path>` 取代退役的 positional slug 形。
 - **分组命令**：六个原一级动词收进各自分组：implement → cdd round implement · review → cdd round review · fix → cdd round fix · check → cdd inspect check · board → cdd inspect board · prune → cdd inspect prune。
-- **身份是声明出来的，不是推演出来的**：文档由 front-matter 所写的 `slug:` 定位，文件名不承载任何身份含义。旧路径键不再被读取（留着是惰性的，不报错）；plan 的程序链经「与它同 slug 的身份文档」解析——phase-spec 的 `program:` 指向其 charter，而 charter / single-spec 自身即链根。
+- **身份是声明出来的，不是推演出来的**：文档由 front-matter 所写的 `slug:` 定位，文件名不承载任何身份含义。旧路径键不再被读取（留着是惰性的，不报错）；plan 的程序链经「与它同 slug 的身份文档」解析——phase-spec 的 `program:` 指向其 charter，而 charter / standalone-spec 自身即链根。
 - **按 run 的工作区随键走**：`.kairos/cdd/<slug>/` 目录以 plan 文档的 `slug:` 为键。遗留在旧键命名下的目录**不复用**——没有 run 会续用或迁移它。但报告会话的台账扫描仍会读其记录，故在不再需要那段历史时手动删除。
 
 ### 旧拼写的裁定 sidecar

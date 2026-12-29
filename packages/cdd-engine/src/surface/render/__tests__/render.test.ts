@@ -420,7 +420,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [40, "82ca2c472f8b85541a694d35bea4925c5de8c165cecbb1b369c49f4963ed5eb4"],
+  [41, "ff3aa361ee8dd5a04b20dbbb984ea8595ae2d9fc69348114222c03f367edc96e"],
 ]);
 
 describe("the prompt bands", () => {
@@ -498,7 +498,7 @@ describe("the prompt bands", () => {
       wave: 43,
       branch: 43,
       "phase-spec": 39,
-      "single-spec": 39,
+      "standalone-spec": 39,
       plan: 39,
       charter: 39,
     };
@@ -527,7 +527,7 @@ describe("the prompt bands", () => {
       expect(band, `${type} carries no lens label row`).toContain("**Lens labels:**");
       expect(band.split("\n").filter((line) => numbered.test(line)).length).toBe(4);
     }
-    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
+    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} still carries a lens label row`).not.toContain("**Lens labels:**");
       expect(
@@ -544,7 +544,7 @@ describe("the prompt bands", () => {
   // deletion. The code faces keep the rubric, because their procedure reads it here.
   it("points the document faces at the procedure, under the target's own word", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
+    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} lost its criteria line`).toContain(
         `**Criteria — ${type}:** ${CALIBRATE_POINTER}`,
@@ -583,7 +583,7 @@ describe("the prompt bands", () => {
   // only. Neither sentence promises the calibration in the band.
   it("names where a document face's criteria live, in the clause and in the line", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
+    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
       expect(
@@ -619,7 +619,7 @@ describe("the prompt bands", () => {
     for (const type of ["wave", "branch"] as const) {
       expect(renderer.review(type)).toContain("review the criteria below");
     }
-    for (const type of ["phase-spec", "single-spec", "plan", "charter"] as const) {
+    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} still points below for criteria`).not.toContain(
         "review the criteria below",
@@ -653,7 +653,7 @@ describe("the prompt bands", () => {
     { family: "work", key: "docs-fix" },
     { family: "review", key: "plan" },
     { family: "review", key: "phase-spec" },
-    { family: "review", key: "single-spec" },
+    { family: "review", key: "standalone-spec" },
     { family: "review", key: "charter" },
   ];
 
@@ -1623,13 +1623,13 @@ describe("the board", () => {
     const facts = WORDS.board.facts;
     const rows = board.render(
       boardValue({
-        rows: [docRow("charter"), waveRow([1]), docRow("single-spec")],
+        rows: [docRow("charter"), waveRow([1]), docRow("standalone-spec")],
         facts: {
           ...NO_FACTS,
           crashed: [
             crashCell({ line: "tasks-1", op: "fix", cycle: 2, attempt: 1 }),
             crashCell({
-              line: "single-spec",
+              line: "standalone-spec",
               op: "review",
               cycle: 1,
               attempt: 1,
@@ -1657,7 +1657,7 @@ describe("the board", () => {
     const blocked = rows[index(facts.blocked.label)] ?? "";
     // The cells run in the order the table above prints their rows — the charter line first,
     // then the specification — and each names its OWN row: a single specification prints
-    // `spec` (never `single-spec`) and the charter line prints `charter`.
+    // `spec` (never `standalone-spec`) and the charter line prints `charter`.
     expect(blocked).toBe(
       `  ${facts.blocked.label} charter · review 3·a1 round-blocked · spec · review 1·a1 contract-violation`,
     );

@@ -170,7 +170,7 @@ const CHARTER_TEXT = [
   "",
   "## Phase inventory",
   "",
-  "| # | Phase | Scope | Design spec | Implementation plan | Acceptance criteria | Dependency |",
+  "| # | Phase | Scope | phase-spec | plan | Acceptance criteria | Dependency |",
   "| --- | --- | --- | --- | --- | --- | --- |",
   `| ${SLUG} | the phase | scope a | [spec](docs/kairos/specs/${SLUG}-design.md) | [plan](${PLAN}) | criteria a |  |`,
   "",

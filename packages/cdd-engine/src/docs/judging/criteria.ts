@@ -229,7 +229,7 @@ export const SEVERITY_RUBRIC = `${RUBRIC_PREAMBLE} ${CriteriaTiers.render()} ${C
 /** The kinds a review is dispatched for. Only the two code faces declare a criteria body
  *  here; a document kind's criteria live in the review procedure's branch for its type, and
  *  `spec` survives as the kind both spec-shaped targets resolve to. */
-export type ReviewKind = Exclude<TargetType, "phase-spec" | "single-spec"> | "spec";
+export type ReviewKind = Exclude<TargetType, "phase-spec" | "standalone-spec"> | "spec";
 
 /** The code-face kinds, in declaration order — the ONE declaration of that set; the type is
  *  read off it, so a third entry could not enter the array without entering the type. */
@@ -247,7 +247,7 @@ export const isCodeReviewKind = (kind: ReviewKind): kind is CodeReviewKind =>
  *  `spec` kind, so a target cannot silently drift onto another target's calibration slots or
  *  onto another target's label on the board. */
 export const reviewKindOf = (type: TargetType): ReviewKind =>
-  type === "phase-spec" || type === "single-spec" ? "spec" : type;
+  type === "phase-spec" || type === "standalone-spec" ? "spec" : type;
 
 /** The two code faces' slot values — one pair each, filled into the shared rubric. The map is
  *  keyed by `CodeReviewKind` on purpose: a document face's calibration lives in the review

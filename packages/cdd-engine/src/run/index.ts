@@ -339,8 +339,7 @@ export interface BoardRound {
 /** One findings count as a column reads it: a number the carrier states, or the fact that the
  *  carrier could not be read. `0` is the first shape's zero, never this second one. */
 export type FindingCount =
-  | { readonly kind: "count"; readonly n: number }
-  | { readonly kind: "unreadable" };
+  { readonly kind: "count"; readonly n: number } | { readonly kind: "unreadable" };
 
 /** One round's blocking state — four of the five bytes the `blockers` column can print (the
  *  fifth, `—`, belongs to a row with no round at all, so no round carries it). `count` holds
@@ -391,13 +390,13 @@ export interface BoardPhaseCell {
 export type PhaseReading = "done" | "pending" | "unread";
 
 /** One phase row's status cell — one reading array per document column, in the charter's own
- *  column order (`Design spec` first). Two columns, never one composed value: the row prints
+ *  column order (`phase-spec` first). Two columns, never one composed value: the row prints
  *  them side by side, and which of the two a reading belongs to is the charter's fact, not
  *  this layer's judgment. */
 export interface BoardPhaseStatus {
-  /** The `Design spec` column's readings, one per file name the cell writes. */
+  /** The `phase-spec` column's readings, one per file name the cell writes. */
   readonly design: readonly PhaseReading[];
-  /** The `Implementation plan` column's readings, one per file name the cell writes. */
+  /** The `plan` column's readings, one per file name the cell writes. */
   readonly plan: readonly PhaseReading[];
 }
 
@@ -1231,7 +1230,7 @@ export class Run {
     const docs = own.rows.filter(
       (row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc",
     );
-    const spec = docs.find((row) => row.line === "phase-spec" || row.line === "single-spec");
+    const spec = docs.find((row) => row.line === "phase-spec" || row.line === "standalone-spec");
     const plan = docs.find((row) => row.line === "plan");
     const branch = own.rows.find(
       (row): row is Extract<BoardRow, { kind: "branch" }> => row.kind === "branch",

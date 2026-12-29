@@ -30,6 +30,7 @@
 // Module-level exports are types and declared constant data — zero behaviour-carrying bare
 // functions (the projection algorithm lives in the one builder class beside this file).
 
+import { retiredDocTypeSpellingOf } from "../../docs/identity/declared-type.ts";
 import { TARGET_TYPE_VALUES } from "../../docs/identity/types.ts";
 import type { ProjectionResult, SkeletonWrite } from "../../docs/index.ts";
 import { HOST_IDS } from "../../env/process/host.ts";
@@ -195,6 +196,10 @@ export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> =
   enum: {
     parse(raw, row) {
       if (row.values.includes(raw)) return raw;
+      const retired = retiredDocTypeSpellingOf(raw);
+      if (retired !== undefined && row.values.includes(retired)) {
+        throw new InvalidArgumentValue("cli.error.retiredDocType", { raw, type: retired });
+      }
       throw new InvalidArgumentValue("cli.error.enumMustBeOneOf", {
         values: row.values.join(" | "),
       });
@@ -523,7 +528,7 @@ export const SCHEMA_TYPE_KEYS: Readonly<Record<string, string>> = {
   charter: "charter",
   plan: "plan",
   "phase-spec": "phase-spec",
-  "single-spec": "single-spec",
+  "standalone-spec": "standalone-spec",
   phaseSpec: "phase-spec",
 };
 
@@ -546,7 +551,7 @@ export const REQUIRED_GROUPS: Readonly<
     "phase-spec": ["--spec"],
     charter: ["--spec"],
     plan: ["--plan"],
-    "single-spec": ["--spec"],
+    "standalone-spec": ["--spec"],
   },
   "round fix": {
     wave: ["--plan"],
@@ -554,7 +559,7 @@ export const REQUIRED_GROUPS: Readonly<
     "phase-spec": ["--spec"],
     charter: ["--spec"],
     plan: ["--plan"],
-    "single-spec": ["--spec"],
+    "standalone-spec": ["--spec"],
   },
 };
 

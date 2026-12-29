@@ -280,7 +280,7 @@ describe("the declaration", () => {
       "phase-spec",
       "charter",
       "plan",
-      "single-spec",
+      "standalone-spec",
     ]);
   });
 
@@ -858,6 +858,31 @@ describe("the --type value domain", () => {
     const harness = new Harness();
     expect(await harness.cli.run(["inspect", "board", "--detail", "nope"])).toBe(2);
     expect(harness.stderr).toContain(`must be one of ${ARGV_CHANNEL.detail.values.join(" | ")}`);
+  });
+
+  it("refuses the retired single-spec spelling on --type, naming standalone-spec", async () => {
+    const harness = new Harness();
+    expect(
+      await harness.cli.run(["round", "review", "--type", "single-spec", "--spec", "s.md"]),
+    ).toBe(2);
+    expect(harness.stderr).toContain("standalone-spec");
+    expect(harness.stderr).not.toContain(
+      translate("cli.error.enumMustBeOneOf", {
+        values: ARGV_CHANNEL.type.values.join(" | "),
+      }),
+    );
+  });
+
+  it("refuses the retired single-spec spelling on schema get, naming standalone-spec", async () => {
+    const harness = new Harness();
+    expect(await harness.cli.run(["schema", "get", "single-spec"])).toBe(2);
+    expect(harness.stderr).toContain("standalone-spec");
+    expect(harness.stderr).not.toContain(
+      translate("cli.error.unknownSchemaType", {
+        raw: "single-spec",
+        available: SCHEMA_PRIMARY_KEYS.join(", "),
+      }),
+    );
   });
 });
 

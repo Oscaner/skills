@@ -131,7 +131,7 @@ export interface HostRow {
  *  vocabulary and missing from the table), never "two tables exist". The order here is the
  *  review band's reading order, which is NOT the identity vocabulary's canonical order; nobody
  *  outside this file keys off either name. */
-const SLOT_WORDS = ["phase-spec", "single-spec", "plan", "charter", "wave", "branch"] as const;
+const SLOT_WORDS = ["phase-spec", "standalone-spec", "plan", "charter", "wave", "branch"] as const;
 
 /** One dispatch slot word — the key domain of both dispatch-table faces, module-local like the
  *  tuple it derives from. */
@@ -240,7 +240,7 @@ export const DISPATCH = {
     wave: { ref: "mattpocock-skills:code-review" },
     branch: { ref: "mattpocock-skills:code-review" },
     "phase-spec": { ref: "kairos:cdd-docs-review" },
-    "single-spec": { ref: "kairos:cdd-docs-review" },
+    "standalone-spec": { ref: "kairos:cdd-docs-review" },
     plan: { ref: "kairos:cdd-docs-review" },
     charter: { ref: "kairos:cdd-docs-review" },
   },
@@ -248,7 +248,7 @@ export const DISPATCH = {
     wave: { ref: "mattpocock-skills:diagnosing-bugs" },
     branch: { ref: "mattpocock-skills:diagnosing-bugs" },
     "phase-spec": { ref: "kairos:cdd-docs-fix" },
-    "single-spec": { ref: "kairos:cdd-docs-fix" },
+    "standalone-spec": { ref: "kairos:cdd-docs-fix" },
     plan: { ref: "kairos:cdd-docs-fix" },
     charter: { ref: "kairos:cdd-docs-fix" },
   },

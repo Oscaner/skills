@@ -8,7 +8,7 @@
 //                  change register;
 //   phase-spec   → the `## Design` double layer (groups + items) and the head's chain
 //                  anchors;
-//   single-spec  → the prose section surface and the degraded chain root.
+//   standalone-spec  → the prose section surface and the degraded chain root.
 //
 // WHICH heading is a section, which line is a table row and which anchor a value belongs
 // to all come from the declared registry (its anchors and value shapes) and from the
@@ -66,9 +66,9 @@ export interface ParsedTable {
 export interface ChainPhase {
   /** The registered phase id. */
   readonly id: string;
-  /** The Design-spec cell text (link tokens). */
+  /** The phase-spec cell text (link tokens). */
   readonly designCell: string;
-  /** The Implementation-plan cell text (link tokens). */
+  /** The plan cell text (link tokens). */
   readonly planCell: string;
   /** The Record cell text (link tokens) — the phase's record address, resolved by the same
    *  chain read as the two document cells. */
@@ -160,9 +160,9 @@ export interface PhaseSpecParsed {
   readonly chain: ChainRoot;
 }
 
-/** The single-spec parse record — the head and the prose section surface. */
+/** The standalone-spec parse record — the head and the prose section surface. */
 export interface SingleSpecParsed {
-  readonly docType: "single-spec";
+  readonly docType: "standalone-spec";
   readonly head: FrontMatter | null;
   readonly title: string;
   readonly sections: readonly SectionBlock[];
@@ -366,8 +366,8 @@ export class CharterParser extends DocParser<CharterParsed> {
       columns.set(cell.toLowerCase(), index);
     }
     if (columns.get("phase") === undefined) return [];
-    const design = columns.get("design spec");
-    const plan = columns.get("implementation plan");
+    const design = columns.get("phase-spec");
+    const plan = columns.get("plan");
     const record = columns.get("record");
     const dependency = columns.get("dependency");
     const phases: ChainPhase[] = [];
@@ -506,16 +506,16 @@ export class PhaseSpecParser extends DocParser<PhaseSpecParsed> {
  * (linkless) face.
  */
 export class SingleSpecParser extends DocParser<SingleSpecParsed> {
-  readonly docTypeName = "single-spec" as const;
+  readonly docTypeName = "standalone-spec" as const;
 
   parse(tree: MarkdownTree, head: FrontMatter | null = null): SingleSpecParsed {
     return {
-      docType: "single-spec",
+      docType: "standalone-spec",
       head,
       title: head?.title ?? "",
       sections: this.sectionsOf(tree),
       tables: { "Change history": this.tableSection(tree, "## Change history") },
-      chain: { docType: "single-spec", programLink: null, phases: [] },
+      chain: { docType: "standalone-spec", programLink: null, phases: [] },
     };
   }
 }
@@ -525,5 +525,5 @@ export const docTypeParsers: Record<DocType, DocParser<ParsedDoc>> = {
   charter: new CharterParser("charter"),
   plan: new PlanParser("plan"),
   "phase-spec": new PhaseSpecParser("phase-spec"),
-  "single-spec": new SingleSpecParser("single-spec"),
+  "standalone-spec": new SingleSpecParser("standalone-spec"),
 };

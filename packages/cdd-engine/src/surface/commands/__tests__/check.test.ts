@@ -418,10 +418,9 @@ describe("the check command's declaration", () => {
     expect(asSingle.code).toBe(0);
   });
 
-  it("judges a retired doc-type spelling as the word the engine writes, so only that word differs", async () => {
-    // The retired spelling is normalized at the declared-type read (the value domain's one
-    // home); the raw head value is not judged a second time against the current vocabulary,
-    // so a document whose only difference is the retired word passes like its renamed twin.
+  it("refuses a retired doc-type spelling by name and points at standalone-spec", async () => {
+    // The retired spelling is outside the closed set: the read answers `unknown-value`, and
+    // the refusal names the replacement word rather than the generic unknown doc-type line.
     const retired = SINGLE.replace("doc-type: standalone-spec", "doc-type: single-spec");
     const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, retired)), [
       "inspect",
@@ -429,9 +428,17 @@ describe("the check command's declaration", () => {
       "--spec",
       SINGLE_PATH,
     ]);
-    expect(reading.stderr).toBe("");
-    expect(reading.code).toBe(0);
-    expect(reading.stdout.trim()).toBe(`${CONCLUSION_PREFIX}passed`);
+    expect(reading.code).toBe(2);
+    expect(reading.stderr).toBe(
+      `${translate("surface.check.usage.retiredDocType", {
+        raw: "single-spec",
+        type: "standalone-spec",
+      })}\n`,
+    );
+    expect(reading.stderr).toContain("standalone-spec");
+    expect(reading.stderr).not.toContain(
+      translate("surface.check.usage.unknownDocType", { raw: "single-spec" }),
+    );
   });
 
   it("refuses a --type flag as an unknown option", async () => {

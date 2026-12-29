@@ -21,11 +21,12 @@
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./types.ts";
 
-/** The retired doc-type spellings, read-side only — the old word maps to the word the engine
- *  writes. This table lives here because this reader is the one home of the `doc-type:`
- *  value-domain judgment; no other surface keeps a second copy of it. A value outside both
- *  sets passes through unchanged so the caller answers `unknown-value`. */
-const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
+/** The retired doc-type spellings — the old word maps to the word the engine writes. This
+ *  table is the ONE home of the retired doc-type spelling on the document-type side: the
+ *  declared-type read no longer accepts an old word (it answers `unknown-value` carrying it
+ *  in `raw`), and every refusal renderer that has to name the replacement reads this table
+ *  instead of keeping a second copy. A value outside both sets passes through unchanged. */
+export const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
   "single-spec": "standalone-spec",
 };
 
@@ -38,11 +39,10 @@ export const RETIRED_DOC_TYPE_LINE_WORDS: readonly string[] = Object.keys(
   RETIRED_DOC_TYPE_SPELLINGS,
 );
 
-/** Normalize a declared `doc-type:` value to the word the engine writes. This is the value
- *  domain's ONE normalization: `declaredTypeOf` narrows the head through it, and the domain rule
- *  judges a raw front-matter `doc-type` value through it too — the retired spelling reads as the
- *  current word in both places. A value outside both sets passes through unchanged, so a caller
- *  answers `unknown-value` with the word it was handed. */
+/** Normalize a raw front-matter `doc-type` value to the word the engine writes. The domain rule
+ *  that judges the raw head value reads through it, so a document written with a retired
+ *  spelling is judged as the word the engine writes; the declared-type read itself keeps no
+ *  normalization and answers `unknown-value` with the word it was handed. */
 export const docTypeSpellingOf = (declared: string): string =>
   RETIRED_DOC_TYPE_SPELLINGS[declared] ?? declared;
 
@@ -70,8 +70,7 @@ export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   if (declared === null || declared.length === 0) {
     return { kind: "miss", reason: "absent-line" };
   }
-  const current = docTypeSpellingOf(declared);
-  return (DOC_TYPE_VALUES as readonly string[]).includes(current)
-    ? { kind: "declared", type: current as DocType }
+  return (DOC_TYPE_VALUES as readonly string[]).includes(declared)
+    ? { kind: "declared", type: declared as DocType }
     : { kind: "miss", reason: "unknown-value", raw: declared };
 };

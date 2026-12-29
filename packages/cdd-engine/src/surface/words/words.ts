@@ -48,6 +48,7 @@
 // Module-level exports are types, the declared data and the class — zero
 // behaviour-carrying bare functions.
 
+import { RETIRED_DOC_TYPE_SPELLINGS } from "../../docs/identity/declared-type.ts";
 import type { Translate } from "../../docs/index.ts";
 import type { Clock } from "../../env/process/clock.ts";
 import type { TargetFact } from "../../run/dispatch/inflight.ts";
@@ -531,6 +532,7 @@ export type CheckUsageKind =
   | "bothTargets"
   | "unreadableTarget"
   | "unknownDocType"
+  | "retiredDocType"
   | "absentDocType"
   | "unparsableFrontMatter";
 
@@ -1040,6 +1042,10 @@ export class Words {
           target: "{target}",
         }),
         unknownDocType: this.#translate("surface.check.usage.unknownDocType", { raw: "{raw}" }),
+        retiredDocType: this.#translate("surface.check.usage.retiredDocType", {
+          raw: "{raw}",
+          type: "{type}",
+        }),
         absentDocType: this.#translate("surface.check.usage.absentDocType"),
         unparsableFrontMatter: this.#translate("surface.check.usage.unparsableFrontMatter"),
       },
@@ -1064,6 +1070,12 @@ export class Words {
     }
     if (kind === "unknownDocType") {
       return this.#translate("surface.check.usage.unknownDocType", { raw: value });
+    }
+    if (kind === "retiredDocType") {
+      return this.#translate("surface.check.usage.retiredDocType", {
+        raw: value,
+        type: RETIRED_DOC_TYPE_SPELLINGS[value] ?? "",
+      });
     }
     return this.#translate(`surface.check.usage.${kind}`);
   }

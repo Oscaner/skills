@@ -7,11 +7,13 @@
 //   · `unknown-value` carries the offending string as `raw`, so a caller renders the word
 //     without re-reading the head;
 //   · `unparsable-front-matter` is the broken block, the one case the split throws on;
-//   · the retired spelling `single-spec` normalizes to `standalone-spec` and still answers
-//     `declared`, so a document written before the rename stays readable.
+//   · the retired spelling `single-spec` no longer answers `declared`: it falls to
+//     `unknown-value` with the old word in `raw`, and the retired-spelling table names the
+//     word to use instead.
 
 import { describe, expect, it } from "vitest";
 import { type DeclaredTypeRead, DOC_TYPE_VALUES, declaredTypeOf } from "../../index.ts";
+import { RETIRED_DOC_TYPE_SPELLINGS } from "../declared-type.ts";
 
 /** One fixture document: a fence around the given head lines, then a body. */
 const documentOf = (head: readonly string[]): string =>
@@ -52,11 +54,13 @@ describe("the declared-type read", () => {
     expect(missOf(declaredTypeOf(documentOf(["doc-type: [plan, charter]"])))).toBe("absent-line");
   });
 
-  it("normalizes the retired spelling single-spec to standalone-spec", () => {
+  it("answers `unknown-value` for the retired single-spec spelling, carrying the old word", () => {
     expect(declaredTypeOf(documentOf(["doc-type: single-spec"]))).toEqual({
-      kind: "declared",
-      type: "standalone-spec",
+      kind: "miss",
+      reason: "unknown-value",
+      raw: "single-spec",
     });
+    expect(RETIRED_DOC_TYPE_SPELLINGS).toEqual({ "single-spec": "standalone-spec" });
   });
 
   it("answers `unknown-value` with the original string", () => {

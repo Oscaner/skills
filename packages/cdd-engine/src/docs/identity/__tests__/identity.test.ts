@@ -1060,6 +1060,14 @@ describe("the declared word tables", () => {
   });
 });
 
+describe("the retired doc-type spelling", () => {
+  it("has one home — declared-type.ts alone names it in the source", () => {
+    // The document-type side keeps the retired spelling in ONE table, so a refusal renderer
+    // reads that table instead of spelling the old word a second time.
+    expect(new Scan().filesUsing("single-spec")).toEqual(["docs/identity/declared-type.ts"]);
+  });
+});
+
 describe("the segment boundary", () => {
   it("imports nothing from `judging/` — the parse faces extract, they do not judge", () => {
     expect(SpecifierScan.docs("identity", "judging").reaches()).toEqual([]);

@@ -180,7 +180,7 @@ const printedWordLabels = (
 export const KAIROS_PROFILE: SkillProfile = {
   roster: {
     "cdd-design": { role: "orchestrator", family: "onepass" },
-    "cdd-spec-writer": { role: "spec-writer", family: "loop" },
+    "cdd-writing-docs": { role: "writer", family: "loop" },
     "cdd-plan": { role: "orchestrator", family: "loop" },
     "cdd-dev": { role: "executor", family: "loop" },
     "cdd-close": { role: "orchestrator", family: "close" },
@@ -215,11 +215,11 @@ export const KAIROS_PROFILE: SkillProfile = {
   },
   disciplineCarriers: {
     "frozen-block": ["cdd-plan", "cdd-dev"],
-    "review-convergence": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-spec-writer"],
-    "mid-flight-backfill": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-spec-writer"],
-    "ruling-landing": ["cdd-dev", "cdd-plan", "cdd-spec-writer"],
-    "document-commit-discipline": ["cdd-design", "cdd-plan", "cdd-spec-writer"],
-    "round-failure-handling": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-spec-writer"],
+    "review-convergence": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    "mid-flight-backfill": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    "ruling-landing": ["cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    "document-commit-discipline": ["cdd-design", "cdd-plan", "cdd-writing-docs"],
+    "round-failure-handling": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
     "prune-authorization": ["cdd-prune"],
   },
   authorityMembers: {
@@ -228,7 +228,7 @@ export const KAIROS_PROFILE: SkillProfile = {
   },
   authorBootstrap: {
     entries: [
-      { skill: "cdd-spec-writer", node: "author-spec" },
+      { skill: "cdd-writing-docs", node: "author-document" },
       { skill: "cdd-plan", node: "author-plan" },
     ],
     skeletonCommandPattern: "schema get \\S+ --output skeleton",

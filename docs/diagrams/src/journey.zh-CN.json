@@ -9,7 +9,7 @@
     "repository": {
       "url": "https://github.com/Oscaner/skills",
       "provider": "github",
-      "revision": "4efbe61f22a8ea2a4f24b01bd0d37e9a84d6aebf"
+      "revision": "4632c52fbf48abac2de6f026692841f965d524fa"
     }
   },
   "lanes": [
@@ -189,11 +189,11 @@
       "lane": "skills",
       "col": 1,
       "type": "backend",
-      "label": "cdd-spec-writer",
+      "label": "cdd-writing-docs",
       "sublabel": "decision · spec",
       "sources": [
         {
-          "path": "packages/kairos/skills/cdd-spec-writer/SKILL.md",
+          "path": "packages/kairos/skills/cdd-writing-docs/SKILL.md",
           "line": 1,
           "end_line": 4
         }
@@ -541,7 +541,7 @@
       "dot": "cyan",
       "title": "一条链，一次收口",
       "items": [
-        "五段编排器依次为：design → spec-writer → plan → dev → close；文档评审由引擎按 `TargetType` 派发，判定它们写出的文档",
+        "五段编排器依次为：design → writing-docs → plan → dev → close；文档评审由引擎按 `TargetType` 派发，判定它们写出的文档",
         "每个编排器都先呈上产物，并在首次派发前停下来等待作者的明确批准",
         "交接的依据是引擎的 next: 行——收敛的产物才继续，被阻断的不继续"
       ]

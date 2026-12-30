@@ -10,10 +10,11 @@ import { EXPECTED } from "./helpers.ts";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..", "..");
 
-// The sweep's scan set is the PUBLISHED surface — `packages/`, the README family and
-// `marketplace/source.json`. The internal program records under `docs/` are not a scan
-// root: a retired token written there is a record of what was retired, never a live
-// residual, so the sweep neither reads nor excludes them.
+// The sweep's scan set is the PUBLISHED surface — `packages/`, `README.md`,
+// `marketplace/source.json`, the issue templates, the report template source and the
+// diagram sources. The internal program records under `docs/kairos/` and `docs/research/`
+// are not a scan root: a retired token written there is a record of what was retired,
+// never a live residual, so the sweep neither reads nor excludes them.
 
 const grepCount = (pattern: string, extraArgs = "") => {
   // Five excludes share the one scan string:
@@ -25,7 +26,7 @@ const grepCount = (pattern: string, extraArgs = "") => {
   // - `presentation-surface.test.ts` — its OLD_KAIROS_SKILL_NAMES ban holds
   //   `writing-single-spec`, a retired skill name unrelated to the doc-type vocabulary.
   try {
-    const cmd = `grep -rn "${pattern}" ${extraArgs} packages/ README.md marketplace/source.json --include="*.md" --include="*.json" --include="*.ts" 2>/dev/null | grep -v "/CHANGELOG.md" | grep -v "grep-sweep-regression.test.ts" | grep -v "docs/identity/declared-type.ts" | grep -v "__tests__/" | grep -v "presentation-surface.test.ts" | wc -l`;
+    const cmd = `grep -rn "${pattern}" ${extraArgs} packages/ README.md marketplace/source.json .github/ISSUE_TEMPLATE/ templates/report/issue-body.json docs/diagrams/src/ --include="*.md" --include="*.json" --include="*.ts" --include="*.yml" 2>/dev/null | grep -v "/CHANGELOG.md" | grep -v "grep-sweep-regression.test.ts" | grep -v "docs/identity/declared-type.ts" | grep -v "__tests__/" | grep -v "presentation-surface.test.ts" | wc -l`;
     return parseInt(execSync(cmd, { cwd: REPO, encoding: "utf8" }).trim(), 10);
   } catch {
     return 0;
@@ -44,6 +45,10 @@ const TOKENS = [
   ["cli-code-review", "deleted skill"],
   ["review-dispatch", "dissolved doc"],
   ["single-spec", "renamed doc type (→ spec)"],
+  ["cdd-spec-writer", "renamed skill"],
+  ["spec-writer", "renamed role word"],
+  ["author-spec", "renamed node"],
+  ["commit-spec", "renamed node"],
 ];
 
 // Tokens requiring SKILL.md-only scope filter

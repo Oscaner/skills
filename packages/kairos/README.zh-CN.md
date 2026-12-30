@@ -40,21 +40,21 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | 阶段 | 编排器 | 交付给你什么 |
 |---|---|---|
 | 设计 | `cdd-design` | 设计对话，落定决策记录，并在需要时交出 spec |
-| 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec；决策记录则自查后经 `cdd decision land` 落账 |
+| 规格 | `cdd-writing-docs` | 评审至收敛并已提交的 spec；决策记录则自查后经 `cdd decision land` 落账 |
 | 计划 | `cdd-plan` | 任务波次——每波至多三个任务，由引擎强制执行 |
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-docs-review` 判每一种文档面（spec、plan）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档与会话。`cdd-spec-writer` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
+`cdd-docs-review` 判每一种文档面（spec、plan）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档与会话。`cdd-writing-docs` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
 
 ## 技能
 
-`cdd-*` 家族——`cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`。
+`cdd-*` 家族——`cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`。
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
-| `cdd-design` | 编排器 | 头脑风暴路由（explore → grilling → decision → spec?）；交给参数化 spec-writer |
-| `cdd-spec-writer` | Spec-writer | 参数化文档 writer（spec / decision）：spec 评审至收敛并提交，决策记录则自查后经 `cdd decision land` 落账 |
+| `cdd-design` | 编排器 | 头脑风暴路由（explore → grilling → decision → spec?）；交给参数化文档 writer |
+| `cdd-writing-docs` | Writer | 参数化文档 writer（spec / decision）：spec 评审至收敛并提交，决策记录则自查后经 `cdd decision land` 落账 |
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
@@ -62,7 +62,7 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | `cdd-docs-fix` | 工具 | 文档修复程序：验证一次派发轮次的发现与裁定，按它指名的类落地，普查每处改动的引用者，并为每条发现记一条处置 |
 | `cdd-prune` | 工具 | 退役程序：读取引擎的只读 prune 扫描，列出孤儿文档与阶段工作区，只执行已确认的删除 |
 
-走到评审循环的每条流程共用一个人工停点：`cdd-spec-writer` 的 `intent-window` 节点。窗口处，编排器在对话中复述合约的关键要点，并问有没有要补或要改；作者是这个流程里唯一的答复者，不经该节点的 hop 直接派发。答继续授权引擎的 `next:` 面沿整条相位线——合约评审、计划评审、派发与波次评审——走到闭合，不授权该线以外的轮次。窗口不是内容批准，也不留下「文档已批准」的事实。每答一次更改，重写后窗口重问一次；编排者自己的文档改写不经过窗口、不重开，直接回到评审循环。自查通过不授权任何事：它只是编排器对文档自身的通读，从来不是派发的来源。
+走到评审循环的每条流程共用一个人工停点：`cdd-writing-docs` 的 `intent-window` 节点。窗口处，编排器在对话中复述合约的关键要点，并问有没有要补或要改；作者是这个流程里唯一的答复者，不经该节点的 hop 直接派发。答继续授权引擎的 `next:` 面沿整条相位线——合约评审、计划评审、派发与波次评审——走到闭合，不授权该线以外的轮次。窗口不是内容批准，也不留下「文档已批准」的事实。每答一次更改，重写后窗口重问一次；编排者自己的文档改写不经过窗口、不重开，直接回到评审循环。自查通过不授权任何事：它只是编排器对文档自身的通读，从来不是派发的来源。
 
 ## 安装
 
@@ -104,7 +104,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 ## 快速开始
 
 1. 用 `cdd init --harness=<claude|pi>` 安装插件集——见[安装](#安装)。
-2. 调用第一个编排器。它会依次交接给 `cdd-spec-writer`、`cdd-plan`、`cdd-dev`、`cdd-close`，每一步都跟随引擎的 `next:` 行。
+2. 调用第一个编排器。它会依次交接给 `cdd-writing-docs`、`cdd-plan`、`cdd-dev`、`cdd-close`，每一步都跟随引擎的 `next:` 行。
 3. 需要看板时，`cdd inspect board --plan <path>` 会把同一个判定渲染成进度板。
 
 在 Claude Code 中按限定名调用技能；pi 使用裸形式：

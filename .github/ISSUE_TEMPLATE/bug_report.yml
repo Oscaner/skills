@@ -17,7 +17,7 @@ body:
         - kairos (general)
         - cdd-engine
         - kairos:cdd-design
-        - kairos:cdd-spec-writer
+        - kairos:cdd-writing-docs
         - kairos:cdd-plan
         - kairos:cdd-dev
         - kairos:cdd-docs-review

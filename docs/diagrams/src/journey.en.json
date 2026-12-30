@@ -9,7 +9,7 @@
     "repository": {
       "url": "https://github.com/Oscaner/skills",
       "provider": "github",
-      "revision": "4efbe61f22a8ea2a4f24b01bd0d37e9a84d6aebf"
+      "revision": "4632c52fbf48abac2de6f026692841f965d524fa"
     }
   },
   "lanes": [
@@ -189,11 +189,11 @@
       "lane": "skills",
       "col": 1,
       "type": "backend",
-      "label": "cdd-spec-writer",
+      "label": "cdd-writing-docs",
       "sublabel": "decision · spec",
       "sources": [
         {
-          "path": "packages/kairos/skills/cdd-spec-writer/SKILL.md",
+          "path": "packages/kairos/skills/cdd-writing-docs/SKILL.md",
           "line": 1,
           "end_line": 4
         }
@@ -541,7 +541,7 @@
       "dot": "cyan",
       "title": "One chain, one closure",
       "items": [
-        "Five orchestrators in order: design → spec-writer → plan → dev → close; the document review the engine dispatches by `TargetType` judges the documents they author",
+        "Five orchestrators in order: design → writing-docs → plan → dev → close; the document review the engine dispatches by `TargetType` judges the documents they author",
         "Each one presents its artifact and stops for the author's explicit approval before its first dispatch",
         "The handoff is the engine's next: line — a converged artifact moves on, a blocked one does not"
       ]

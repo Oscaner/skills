@@ -397,11 +397,6 @@ const docFixFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     attempt: 1,
   }) as unknown as Parameters<Preview["passBlock"]>[0]["frame"];
 
-/** The band contract's digest, over all six bands and the clause partials they reference: the
- *  declared row (its version line taken out, so the number can move on its own), the shared
- *  return zone, the round-context layout whose slots the child fills, and every clause the
- *  shells expand. The shells name clauses by slot, so the slot bytes alone cannot see a
- *  clause edit — the clause table is folded in under its own names to close that gap. */
 /** The band contract's digest over the declaration-side canonical byte set: each band's
  *  fixed bytes with the version line taken out, its shared return zone, its round-context
  *  layout serialized over every declared field in the order `line` · `absent` · `requiredOn`

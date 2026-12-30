@@ -524,7 +524,7 @@ const readGolden = (key: string): GoldenBand => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [45, "13a96e7b7e76f5c6050be170d8920bbeb8d1bc94f33f860c6cd3b2e80ef04580"],
+  [46, "e3cc937e792f81c6eeb42efc2c7f49aeef06e57fe4e2889df99c010306401830"],
 ]);
 
 describe("the prompt bands", () => {
@@ -815,18 +815,22 @@ describe("the prompt bands", () => {
     }
   });
 
-  it("orders every band's fixed sections as the named sections and the schema", () => {
+  it("orders every band's fixed sections as the named sections and the schema subheading", () => {
     for (const band of allBands()) {
-      const text = rowOfBand(band).shell.join("\n");
-      const headings = rowOfBand(band).shell.filter((line) => line.startsWith("## "));
+      const shell = rowOfBand(band).shell;
+      const text = shell.join("\n");
+      const headings = shell.filter((line) => line.startsWith("## "));
       expect(headings, `${band.family}:${band.key}: the fixed section headings`).toEqual([
         "## Round task",
         "## Capability",
         "## Evidence & checks",
         "## Discipline",
         "## Handoff",
-        "## Handoff schema",
       ]);
+      expect(
+        shell.indexOf("### Handoff schema"),
+        `${band.family}:${band.key}: the schema subheading sits under ## Handoff`,
+      ).toBeGreaterThan(shell.indexOf("## Handoff"));
       expect(text, `${band.family}:${band.key}: retired self-description`).not.toContain(
         "Fixed contract",
       );
@@ -845,6 +849,23 @@ describe("the prompt bands", () => {
           body.length,
           `${band.family}:${band.key}: section "${lines[start]}" renders no content line`,
         ).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("puts a blank line before every `###` subheading of every band", () => {
+    for (const band of allBands()) {
+      const lines = bandTextOf(band).split("\n");
+      const subheadings = lines.flatMap((line, index) => (line.startsWith("### ") ? [index] : []));
+      expect(
+        subheadings.length,
+        `${band.family}:${band.key}: no \`###\` subheading renders`,
+      ).toBeGreaterThan(0);
+      for (const index of subheadings) {
+        expect(
+          lines[index - 1],
+          `${band.family}:${band.key}: subheading "${lines[index] ?? ""}" has no blank line above`,
+        ).toBe("");
       }
     }
   });

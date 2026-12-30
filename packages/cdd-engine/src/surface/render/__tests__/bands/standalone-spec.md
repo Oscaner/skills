@@ -32,22 +32,25 @@ Anything that is not a round artifact — analysis scripts, one-off scans, inter
 - {{> cl:read-only-round}}
 - {{> cl:english-comments}}
 - {{> cl:eof-newline}}
+
 ### Tool use
 - {{> cl:no-full-tree-find}}
 - {{> cl:bash-stall-limit}}
 - {{> cl:no-infinite-loop}}
+
 ### Report & evidence
 - {{> cl:self-validate}}
 - {{> cl:sync-completion}}
 - {{> cl:check-document}}
+
 ### Safety
 - {{> cl:no-secret-access}}
 
 ## Handoff
 
-Write findings into the draft at `OUTPUT_HANDOFF` per `## Handoff schema` (never print them); empty `findings` = approved. The engine derives the conclusion from the draft's findings (blocker → CHANGES_REQUESTED · warn → REVIEW_FIX · none → APPROVED) — a review never declares its own status.
+Write findings into the draft at `OUTPUT_HANDOFF` per `### Handoff schema` (never print them); empty `findings` = approved. The engine derives the conclusion from the draft's findings (blocker → CHANGES_REQUESTED · warn → REVIEW_FIX · none → APPROVED) — a review never declares its own status.
 
-## Handoff schema
+### Handoff schema
 
 {{HANDOFF_SCHEMA}}
 ```

@@ -122,7 +122,7 @@ const promptOf = (fixture: Fixture): string => {
   ];
   if (fixture.dropContextHeading !== true) lines.push("## Round context", "");
   for (const [token, value] of fixture.cells) lines.push(`- \`${token}\`: ${value}`);
-  lines.push("", "## Handoff schema", "", "{…}");
+  lines.push("", "### Handoff schema", "", "{…}");
   return lines.join("\n");
 };
 

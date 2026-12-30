@@ -17,7 +17,7 @@
 
 ## Evidence & checks
 
-**Evidence gate:** write the test-evidence file at the prescribed `OUTPUT_EVIDENCE` path per the `test-evidence` schema in `## Handoff schema` — `command`/`exit_code`/`passed`/`warnings_count` + `typecheck` (`command`/`exit_code`/`passed`); `behavior_change` when applicable. Update the round's report after verification. Missing or schema-violating evidence → the engine rewrites the draft to `status: BLOCKED`. Reports, test output, diffs: files only, never the return.
+**Evidence gate:** write the test-evidence file at the prescribed `OUTPUT_EVIDENCE` path per the `test-evidence` schema in `### Handoff schema` — `command`/`exit_code`/`passed`/`warnings_count` + `typecheck` (`command`/`exit_code`/`passed`); `behavior_change` when applicable. Update the round's report after verification. Missing or schema-violating evidence → the engine rewrites the draft to `status: BLOCKED`. Reports, test output, diffs: files only, never the return.
 
 Anything that is not a round artifact — analysis scripts, one-off scans, intermediate JSON/TSV — goes under the round context's `WORKSPACE_DIR` in `scratch/<round-id>/` (create it with `mkdir -p` before writing), never at the workspace root, where `<round-id>` is the stem your `OUTPUT_HANDOFF` path in that same round context carries with its `-a<n>` attempt segment stripped, nothing there is evidence, nothing there is read back, and this round's artifacts are exactly the `OUTPUT_*` paths that round context lists.
 
@@ -31,21 +31,24 @@ Anything that is not a round artifact — analysis scripts, one-off scans, inter
 - {{> cl:atomic-commit}}
 - {{> cl:english-comments}}
 - {{> cl:eof-newline}}
+
 ### Tool use
 - {{> cl:no-full-tree-find}}
 - {{> cl:bash-stall-limit}}
 - {{> cl:no-infinite-loop}}
+
 ### Report & evidence
 - {{> cl:self-validate}}
 - {{> cl:sync-completion}}
+
 ### Safety
 - {{> cl:no-secret-access}}
 
 ## Handoff
 
-Write the handoff draft at `OUTPUT_HANDOFF` per `## Handoff schema` BEFORE the return block: `status` (APPROVED once applied, else BLOCKED + the reason in `notes`) and `artifacts` (the prescribed `OUTPUT_REPORT`/`OUTPUT_EVIDENCE` paths from the round context — the `{family}-{key}-` canonical names, zero free naming).
+Write the handoff draft at `OUTPUT_HANDOFF` per `### Handoff schema` BEFORE the return block: `status` (APPROVED once applied, else BLOCKED + the reason in `notes`) and `artifacts` (the prescribed `OUTPUT_REPORT`/`OUTPUT_EVIDENCE` paths from the round context — the `{family}-{key}-` canonical names, zero free naming).
 
-## Handoff schema
+### Handoff schema
 
 {{HANDOFF_SCHEMA}}
 ```

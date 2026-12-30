@@ -433,15 +433,17 @@ const clauseApplies = (decl: ClauseDecl, direction: BandDirection, face: BandFac
 /** One row's `## Discipline` bytes: each group heading followed by the `- ` clause slot lines
  *  of that group's exigible clauses, in the fixed group order and, inside a group, in
  *  `CLAUSES` declaration order. A group with no exigible member prints no heading. */
-const disciplineLines = (direction: BandDirection, face: BandFace): readonly string[] =>
-  CLAUSE_GROUP_ORDER.flatMap(([group, label]) => {
+const disciplineLines = (direction: BandDirection, face: BandFace): readonly string[] => {
+  const chunks: readonly (readonly string[])[] = CLAUSE_GROUP_ORDER.flatMap(([group, label]) => {
     const members = Object.entries(CLAUSES).filter(
       ([, decl]) => decl.group === group && clauseApplies(decl, direction, face),
     );
     return members.length === 0
       ? []
-      : [`### ${label}`, ...members.map(([name]) => `- {{> ${name}}}`)];
+      : [[`### ${label}`, ...members.map(([name]) => `- {{> ${name}}}`)]];
   });
+  return chunks.flatMap((chunk, index) => (index === 0 ? chunk : ["", ...chunk]));
+};
 
 /** The clause map the assembly resolves slots against — each declared name to its bytes. */
 const CLAUSE_TEXTS: Readonly<Record<string, string>> = Object.fromEntries(
@@ -487,7 +489,7 @@ const BLOCKS: Readonly<Record<string, readonly string[]>> = {
   "evidence-heading": ["## Evidence & checks"],
   "discipline-heading": ["## Discipline"],
   "handoff-heading": ["## Handoff"],
-  schema: ["## Handoff schema", "", "{{HANDOFF_SCHEMA}}"],
+  schema: ["### Handoff schema", "", "{{HANDOFF_SCHEMA}}"],
   "review-title": ["# CDD dispatch — review round"],
   cycle: [
     "- {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}",
@@ -496,7 +498,7 @@ const BLOCKS: Readonly<Record<string, readonly string[]>> = {
     "Anything that is not a round artifact — analysis scripts, one-off scans, intermediate JSON/TSV — goes under the round context's `WORKSPACE_DIR` in `scratch/<round-id>/` (create it with `mkdir -p` before writing), never at the workspace root, where `<round-id>` is the stem your `OUTPUT_HANDOFF` path in that same round context carries with its `-a<n>` attempt segment stripped, nothing there is evidence, nothing there is read back, and this round's artifacts are exactly the `OUTPUT_*` paths that round context lists.",
   ],
   "evidence-gate": [
-    "**Evidence gate:** write the test-evidence file at the prescribed `OUTPUT_EVIDENCE` path per the `test-evidence` schema in `## Handoff schema` — `command`/`exit_code`/`passed`/`warnings_count` + `typecheck` (`command`/`exit_code`/`passed`); `behavior_change` when applicable. Update the round's report after verification. Missing or schema-violating evidence → the engine rewrites the draft to `status: BLOCKED`. Reports, test output, diffs: files only, never the return.",
+    "**Evidence gate:** write the test-evidence file at the prescribed `OUTPUT_EVIDENCE` path per the `test-evidence` schema in `### Handoff schema` — `command`/`exit_code`/`passed`/`warnings_count` + `typecheck` (`command`/`exit_code`/`passed`); `behavior_change` when applicable. Update the round's report after verification. Missing or schema-violating evidence → the engine rewrites the draft to `status: BLOCKED`. Reports, test output, diffs: files only, never the return.",
   ],
   dispositions: [
     '**Dispositions:** every requested finding needs one disposition, keyed by the finding\'s ordinal in the requesting carrier (`"1"`, `"2"`, …) or by its summary text, valued `{ "status": "fixed" | "rejected", "reason"?: "…" }` — a missing or mis-keyed disposition fails the round, and one row answers one finding: two findings that resolve to the same key cover neither and fail the round.',
@@ -505,7 +507,7 @@ const BLOCKS: Readonly<Record<string, readonly string[]>> = {
     "**Rulings:** read the orchestrator's ruling file named by `INPUT_RULINGS` before touching a finding. Every ruling overrides the suggestion of the finding it answers (`REJECTED` = do not adopt that finding's fix), and each ruling names that finding by the same key a disposition uses — the finding's one-based ordinal in the requesting carrier or its summary text verbatim; `section` only disambiguates, it never names. The carrier itself is read-only, never rewritten. `INPUT_RULINGS` is a path, or the literal `none` when this round has no ruling sidecar.",
   ],
   "draft-fields": [
-    "**Draft fields:** every top-level field of the draft comes from the `## Handoff schema` declared `properties` — the declaration is the field source, zero extra keys.",
+    "**Draft fields:** every top-level field of the draft comes from the `### Handoff schema` declared `properties` — the declaration is the field source, zero extra keys.",
   ],
   "review-clause-code": [`**review:** ${CODE_CRITERIA}`],
   "review-clause-document": [`**review:** ${DOCUMENT_CRITERIA}`],
@@ -513,7 +515,7 @@ const BLOCKS: Readonly<Record<string, readonly string[]>> = {
     "**Read-only:** never mutate tracked content, the index, HEAD, or branch state — the prescribed `OUTPUT_*` artifacts are a review's only writes, and committing belongs to the orchestrator — read history through `git show` / `git diff` / `git log`, and inspect another revision in a separate directory rather than moving HEAD here; repairs belong to the fix round, never to a review. **Single agent:** do the whole review yourself — never spawn a subagent for part of the diff or for a second opinion; this overrides any dispatched skill's parallel-sub-agent default.",
   ],
   "review-findings": [
-    "Write findings into the draft at `OUTPUT_HANDOFF` per `## Handoff schema` (never print them); empty `findings` = approved. The engine derives the conclusion from the draft's findings (blocker → CHANGES_REQUESTED · warn → REVIEW_FIX · none → APPROVED) — a review never declares its own status.",
+    "Write findings into the draft at `OUTPUT_HANDOFF` per `### Handoff schema` (never print them); empty `findings` = approved. The engine derives the conclusion from the draft's findings (blocker → CHANGES_REQUESTED · warn → REVIEW_FIX · none → APPROVED) — a review never declares its own status.",
   ],
   "check-line-finding": [
     "**Check line = finding:** every line the check prints is one finding of this round, at the severity that line carries (`warn` → `warn`, `block` → `blocker`), under `lens: consistency` on the `judge` node.",
@@ -647,7 +649,7 @@ const WORK_ROW_DECLS: Readonly<Record<WorkModeRowKey, RowDecl>> = {
         "**implement:** read `INPUT_WAVE_BRIEF` (the complete plan mirror — every `### Task N:` of the wave + the plan's `## Constraints` section, plus the previous review round's `## Notes` section when it left any, fresh-extracted at dispatch). `WAVE` = this round's wave (the task list); implement ALL tasks of the wave, never a subset. `CONFIRMED_SEAMS` in the brief → apply as-is; else propose test boundaries in the report, then invoke **`mattpocock-skills:implement`**.",
       ],
       "row:handoff": [
-        "Write the handoff draft at `OUTPUT_HANDOFF` per `## Handoff schema` BEFORE the return block: `status` (APPROVED once applied, else BLOCKED + the reason in `notes`) and `artifacts` (the prescribed `OUTPUT_REPORT`/`OUTPUT_EVIDENCE` paths from the round context — the `{family}-{key}-` canonical names, zero free naming).",
+        "Write the handoff draft at `OUTPUT_HANDOFF` per `### Handoff schema` BEFORE the return block: `status` (APPROVED once applied, else BLOCKED + the reason in `notes`) and `artifacts` (the prescribed `OUTPUT_REPORT`/`OUTPUT_EVIDENCE` paths from the round context — the `{family}-{key}-` canonical names, zero free naming).",
       ],
       "row:capability": [
         "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code it writes and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
@@ -682,7 +684,7 @@ const WORK_ROW_DECLS: Readonly<Record<WorkModeRowKey, RowDecl>> = {
       "row:task": [
         "**Verify-then-apply:** verify each finding against the codebase's actual state before changing anything — apply a finding only when it is technically sound; a finding that does not hold up stays open with a note (never blind adoption). Apply findings one at a time and test each one before moving on.",
         "**Conditional TDD:** when a finding requires a behavior change and the change has no test coverage, write or adjust the tests first and drive the change red→green — the discipline applies conditionally, never as a blanket demand on every finding.",
-        "**fix:** read `INPUT_REVIEWS` (open findings) + the plan context (`INPUT_WAVE_BRIEF` on a wave line — the complete plan mirror plus the previous review round's notes, when it left any; `INPUT_PLAN` on the branch line — the plan document; `INPUT_SPEC` on the wave and branch lines — the design spec, a conformance reference, never the judged document; `INPUT_CHARTER` on those two lines — that spec's parent charter, a conformance reference too). Fix ALL findings (blocker/warn), verifying against `INPUT_REVIEWS` none remain open. Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; draft write failure → `status: BLOCKED`; retry = full re-run (idempotent).",
+        "**fix:** read `INPUT_REVIEWS` (open findings) + the plan context (`INPUT_WAVE_BRIEF` on a wave line — the complete plan mirror plus the previous review round's notes, when it left any; `INPUT_PLAN` on the branch line — the plan document; `INPUT_SPEC` on the wave and branch lines — the design spec, a conformance reference, never the judged document; `INPUT_CHARTER` on those two lines — that spec's parent charter, a conformance reference too). Fix ALL findings (blocker/warn), verifying against `INPUT_REVIEWS` none remain open. Fix + write the draft at `OUTPUT_HANDOFF` per `### Handoff schema` in one process; draft write failure → `status: BLOCKED`; retry = full re-run (idempotent).",
       ],
       "row:capability": [
         "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code its findings touch and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
@@ -715,7 +717,7 @@ const WORK_ROW_DECLS: Readonly<Record<WorkModeRowKey, RowDecl>> = {
     own: {
       "row:title": ["# CDD dispatch — docs-fix round"],
       "row:task": [
-        "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_CHARTER` on the charter line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).",
+        "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_CHARTER` on the charter line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `### Handoff schema` in one process; retry = full re-run (idempotent).",
         "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
         "**Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.",
         "**Escaped pipes:** a `## Change history` summary cell that needs a literal vertical bar carries `\\|` — a bare `|` splits the cell in two and the row stops matching the declared header.",
@@ -785,7 +787,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 45;
+const PROMPT_VERSION = 46;
 
 /** The prompt data plane — the band families, the shared return zone and the clause
  *  partials the shells name. */

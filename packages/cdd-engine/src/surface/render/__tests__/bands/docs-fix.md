@@ -9,7 +9,7 @@
 
 - {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}
 
-**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_CHARTER` on the charter line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `## Handoff schema` in one process; retry = full re-run (idempotent).
+**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_CHARTER` on the charter line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `### Handoff schema` in one process; retry = full re-run (idempotent).
 **Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).
 **Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.
 **Escaped pipes:** a `## Change history` summary cell that needs a literal vertical bar carries `\|` — a bare `|` splits the cell in two and the row stops matching the declared header.
@@ -33,14 +33,17 @@ Anything that is not a round artifact — analysis scripts, one-off scans, inter
 - {{> cl:atomic-commit}}
 - {{> cl:english-comments}}
 - {{> cl:eof-newline}}
+
 ### Tool use
 - {{> cl:no-full-tree-find}}
 - {{> cl:bash-stall-limit}}
 - {{> cl:no-infinite-loop}}
+
 ### Report & evidence
 - {{> cl:self-validate}}
 - {{> cl:sync-completion}}
 - {{> cl:check-document}}
+
 ### Safety
 - {{> cl:no-secret-access}}
 
@@ -50,9 +53,9 @@ Anything that is not a round artifact — analysis scripts, one-off scans, inter
 
 **Rulings:** read the orchestrator's ruling file named by `INPUT_RULINGS` before touching a finding. Every ruling overrides the suggestion of the finding it answers (`REJECTED` = do not adopt that finding's fix), and each ruling names that finding by the same key a disposition uses — the finding's one-based ordinal in the requesting carrier or its summary text verbatim; `section` only disambiguates, it never names. The carrier itself is read-only, never rewritten. `INPUT_RULINGS` is a path, or the literal `none` when this round has no ruling sidecar.
 
-**Draft fields:** every top-level field of the draft comes from the `## Handoff schema` declared `properties` — the declaration is the field source, zero extra keys.
+**Draft fields:** every top-level field of the draft comes from the `### Handoff schema` declared `properties` — the declaration is the field source, zero extra keys.
 
-## Handoff schema
+### Handoff schema
 
 {{HANDOFF_SCHEMA}}
 ```

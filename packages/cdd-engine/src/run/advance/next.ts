@@ -39,9 +39,8 @@ export type PipelineEntry =
   | { readonly kind: "literal"; readonly literal: string }
   | { readonly kind: "done" };
 
-/** THE face-to-face table — the one place a closed line's next entry is declared. The
- *  program's only terminal row is the charter; a standalone specification hands off like
- *  any other spec line. */
+/** THE face-to-face table — the one place a closed line's next entry is declared. Every
+ *  declared target type has one row, and `spec` is the pipeline's first face. */
 export const PIPELINE_NEXT: Readonly<Record<TargetType, PipelineEntry>> = {
   spec: { kind: "ref", ref: "kairos:cdd-plan" },
   plan: { kind: "ref", ref: "kairos:cdd-dev" },

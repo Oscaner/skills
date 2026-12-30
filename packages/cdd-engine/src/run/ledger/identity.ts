@@ -41,7 +41,7 @@ const WAVE_KEY = /^\d+(,\d+)*$/;
 
 /** The cells one round identity carries. */
 export interface RoundIdentityFacts {
-  /** The line word (`tasks-1,2` · `phase-spec` · `branch`). */
+  /** The line word (`tasks-1,2` · `spec` · `branch`). */
   readonly line: string;
   /** The op the round ran. */
   readonly op: RoundOp;

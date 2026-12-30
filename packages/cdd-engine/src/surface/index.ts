@@ -80,7 +80,7 @@ import { CommandTreeBuilder, ScopeGuard } from "./commands/projection.ts";
 import { PruneCommand, type PruneRead } from "./commands/prune.ts";
 import { ReviewCommand } from "./commands/review.ts";
 import { type RelativePath, SchemaCommand } from "./commands/schema.ts";
-import type { BoardDisplay, BoardShape, BoardValue } from "./render/board.ts";
+import type { BoardDisplay, BoardValue } from "./render/board.ts";
 import { BoardView, FOLDED_BOARD } from "./render/board.ts";
 import { BriefRenderer } from "./render/brief.ts";
 import type { CapsuleFacts } from "./render/capsule.ts";
@@ -112,7 +112,6 @@ export {
 export { VersionSource } from "./commands/version-source.ts";
 export {
   type BoardDisplay,
-  type BoardShape,
   type BoardValue,
   BoardView,
   FOLDED_BOARD,
@@ -322,14 +321,8 @@ export class Cli {
   }
 
   /** One tree's board rows. */
-  boardRows(
-    value: BoardValue,
-    shape: BoardShape = "node",
-    display: BoardDisplay = FOLDED_BOARD,
-  ): readonly string[] {
-    return shape === "program"
-      ? this.board.renderProgram(value, display)
-      : this.board.render(value, display);
+  boardRows(value: BoardValue, display: BoardDisplay = FOLDED_BOARD): readonly string[] {
+    return this.board.render(value, display);
   }
 
   /** The dry-run pass block. */
@@ -570,7 +563,10 @@ export class Cli {
     const lines: string[] = [];
     for (const row of this.#need("documents").ruleRows()) {
       if (row.scope !== "doc") continue;
-      const reason = skipReasonOf(row, value);
+      const reason = skipReasonOf(row, {
+        closed: false,
+        layersAvailable: value.layersAvailable,
+      });
       if (reason === null) continue;
       lines.push(`${row.id}: ${this.words.checkedSkip(reason)}`);
     }
@@ -607,6 +603,7 @@ export class Cli {
   static #checkTypeMissLine(reason: DeclaredTypeMiss, words: Words, raw?: string): string {
     if (reason === "unknown-value") {
       const retired = raw === undefined ? undefined : retiredDocTypeSpellingOf(raw);
+      if (retired === null) return words.checkUsage("retiredDocTypeNoSuccessor", raw ?? "");
       return retired === undefined
         ? words.checkUsage("unknownDocType", raw ?? "")
         : words.checkUsage("retiredDocType", raw ?? "");
@@ -621,8 +618,7 @@ export class Cli {
     return this.#write(report.stream, report.text, report.exitCode);
   }
 
-  /** One board read — the rows on stdout, or the declared usage value. The layout is picked
-   *  by the read's own phase rows (a charter answers them), never by an argv word.
+  /** One board read — the rows on stdout, or the declared usage value.
    *
    *  ONE face the old board carried is absent here, stated rather than left to be re-derived:
    *  a document line whose slug is missing, illegal or duplicated, or whose `doc-type:` is
@@ -632,8 +628,7 @@ export class Cli {
    *  exit 2 are a run-segment decision, not a render one. */
   #reportBoard(outcome: BoardOutcome, display: BoardDisplay, commandPath: string): number {
     if (outcome.kind !== "board") return this.#reportUsage(outcome, commandPath);
-    const shape: BoardShape = outcome.phases.length > 0 ? "program" : "node";
-    for (const line of this.boardRows(outcome, shape, display)) this.#io.stdout(`${line}\n`);
+    for (const line of this.boardRows(outcome, display)) this.#io.stdout(`${line}\n`);
     return 0;
   }
 

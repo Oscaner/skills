@@ -59,8 +59,6 @@ export interface DispatchSceneFacts {
   readonly planPath: string | null;
   /** The plan's `spec:` link target; null when the line declares none. */
   readonly specLink: string | null;
-  /** The parent charter the spec's `program:` names; null when it names none. */
-  readonly charterLink: string | null;
   /** The base artifact's branch name; null when absent. */
   readonly baseBranch: string | null;
   /** The engine-written brief's path — the name the producer wrote, never one derived
@@ -154,11 +152,6 @@ export const PATH_CELLS = {
     basis: "repo",
     anchor: "document",
   },
-  INPUT_CHARTER: {
-    producer: "the spec's `program:` link, or the judged charter",
-    basis: "repo",
-    anchor: "document",
-  },
   OUTPUT_REPORT: {
     producer: "the round identity's `report` name, through the workspace",
     basis: "repo",
@@ -238,7 +231,6 @@ export class DispatchValues {
             ? DispatchValues.#rel(scene, scene.planPath ?? "")
             : "",
       INPUT_SPEC: DispatchValues.#inputSpec(identity, scene, docPath),
-      INPUT_CHARTER: DispatchValues.#inputCharter(identity, scene, docPath),
       // The tree-review scope anchor — the two tree-review faces only.
       BASE_BRANCH:
         isReview && (identity.type === "branch" || identity.type === "wave")
@@ -281,9 +273,8 @@ export class DispatchValues {
     return identity.phase === "implement" ? "implement" : "review";
   }
 
-  /** The judged-doc anchor: the design-spec reference on the plan / branch / wave lines,
-   *  the judged document on the spec-shaped doc targets, and empty on the charter line —
-   *  the charter is never its own spec. */
+  /** The judged-doc anchor: the design-spec reference on the plan / branch / wave lines and
+   *  the judged document on the spec target. */
   static #inputSpec(
     identity: DispatchIdentity,
     scene: DispatchSceneFacts,
@@ -293,24 +284,5 @@ export class DispatchValues {
       return DispatchValues.#rel(scene, scene.specLink ?? "");
     }
     return DispatchValues.#rel(scene, docPath);
-  }
-
-  /** The parent charter: the charter line's own judged charter, the spec's declared
-   *  `program:` on the phase-spec line, and the same-slug identity document's `program:` on
-   *  the plan / branch / wave lines. */
-  static #inputCharter(
-    identity: DispatchIdentity,
-    scene: DispatchSceneFacts,
-    docPath: string,
-  ): string {
-    if (
-      identity.type === "spec" ||
-      identity.type === "plan" ||
-      identity.type === "branch" ||
-      identity.type === "wave"
-    ) {
-      return DispatchValues.#rel(scene, scene.charterLink ?? "");
-    }
-    return "";
   }
 }

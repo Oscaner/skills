@@ -60,9 +60,8 @@ export const WORKSPACE_ARTIFACTS = {
 export type WorkspaceArtifact = keyof typeof WORKSPACE_ARTIFACTS;
 
 /** The line words the name grammar READS BACK for the current tree — the waves' spine and the
- *  four fixed words. The document words come before nothing else that could swallow them, so
- *  `standalone-spec` never reads as `spec` and `phase-spec` keeps its tail. */
-const LINE_WORDS = "tasks-[\\d,]+|standalone-spec|phase-spec|charter|plan|branch";
+ *  three fixed words. */
+const LINE_WORDS = "tasks-[\\d,]+|spec|plan|branch";
 
 /** The same read, widened by the retired line words a consumer workspace written before the
  *  rename still holds on disk — READ-SIDE ONLY, never a write path: every rendered name spells

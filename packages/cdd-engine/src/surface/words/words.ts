@@ -370,49 +370,17 @@ export interface BoardTokenWords {
   readonly notes: string;
 }
 
-/** The SUB-ROW keys — one per line a phase row summarises. This is the second vocabulary:
- *  it names which child line a cell describes (`spec` / `plan` / `branch`) and never which
- *  display column it prints in. */
-export type PhaseCellKey = "spec" | "plan" | "branch";
-
-/** One display column of the two boards' shared table — the header's own vocabulary. The first
- *  column is `row`: its cells name a row (`P<n>` · `charter` · `spec` · `plan` · `wave W<n>` ·
- *  `branch`), and only one of those families is a phase, so the key and its value are `row`. */
+/** One display column of the board's table — the header's own vocabulary. The first column is
+ *  `row`: its cells name a row (`spec` · `plan` · `wave W<n>` · `branch`). */
 export type BoardColumn = "row" | "status" | "provenance" | "rounds" | "findings" | "blockers";
 
-/** The program board's row words — the six display columns with their ONE name each, the column
- *  order, the child order a phase row's segments follow, the joins between those cells, and the
- *  table's two tail lines. The board's `title:` annotation and its prose row are not here: the
- *  table replaced them, and the charter's registration table is a title's one home. */
-export interface BoardProgramWords {
-  /** The status a phase row prints when its document declares none. */
-  readonly pending: string;
-  /** One display name per column — the header row's ONE home, printed once per screen so a
-   *  cell below it prints a bare value. */
+/** The table's header words — the six display columns with their ONE name each and the column
+ *  order, so the header row is printed once per screen and a cell below it prints a bare value. */
+export interface BoardTableWords {
+  /** One display name per column — the header row's ONE home. */
   readonly columns: Readonly<Record<BoardColumn, string>>;
-  /** The column ORDER — the shared table's sequence, read by both boards' header. */
+  /** The column ORDER — the table's sequence, read by the header. */
   readonly cells: readonly BoardColumn[];
-  /** The SUB-ROW order a phase row's cells follow — `spec` → `plan` → `branch`, the second
-   *  vocabulary beside `cells`. Declared with the display columns so a reader of the table can
-   *  tell which words name a column and which name a child line. */
-  readonly subRows: readonly PhaseCellKey[];
-  /** The join between two of those columns — the row's own separator, never a note
-   *  composer's. */
-  readonly join: string;
-  /** The join between two `findings` segments (`31/31`) — the column's own byte, and a
-   *  different fact from the segment join above: one row's segments are sub-rows, not rounds. */
-  readonly findingsJoin: string;
-  /** A phase row's third cell — the wave column in TASK counts (`{done}` of `{total}`),
-   *  counted by the round layer and printed, never re-counted here. */
-  readonly wave: string;
-  /** The table's counting tail line — `{n}` is the Done row count or the absence glyph when the
-   *  registration table did not read (an unknown never prints as `0`). */
-  readonly done: string;
-  /** The identity the counting line appends — printed ONLY when the Done set has a last row, so
-   *  an empty set keeps the count alone rather than a dangling separator. */
-  readonly latest: string;
-  /** One `missing:` tail line — the `#` cell that names the file and the file name itself. */
-  readonly missing: string;
 }
 
 /** The two absence glyphs of the boards — one conclusion each: a value whose carrier could
@@ -472,22 +440,17 @@ export interface BoardWords {
   readonly stuck: StuckWords;
   /** The notes observation block — see `NoteWords`. */
   readonly note: NoteWords;
-  /** The program board's ONE line when the charter's registration table did not read: no phase
-   *  row exists there, so the table has no state column to print and this line is what the
-   *  `stuck:` slot carries instead. */
-  readonly charterUnreadable: string;
   /** The interruption family's advice, one sentence per word. */
   readonly diedAdvice: DiedAdviceWords;
-  /** The row label words — a phase specification and a single specification are both the
-   *  `spec` line, and a wave row's label is this word plus its ordinal (`wave W1`). */
-  readonly lines: Readonly<Record<"charter" | "spec" | "plan" | "wave", string>>;
+  /** The row label words, and a wave row's label is this word plus its ordinal (`wave W1`). */
+  readonly lines: Readonly<Record<"spec" | "plan" | "wave", string>>;
   /** The board's ONE absence word — a document row whose document does not read and a wave
    *  segment with no wave row both print it. */
   readonly absent: string;
   /** The two line-state words the branch row prints. */
   readonly states: Readonly<Record<"closed" | "open", string>>;
   readonly tokens: BoardTokenWords;
-  readonly program: BoardProgramWords;
+  readonly table: BoardTableWords;
   /** The preview's `reads:` row and its orphan-draft suffix. */
   readonly reads: {
     readonly label: string;
@@ -533,6 +496,7 @@ export type CheckUsageKind =
   | "unreadableTarget"
   | "unknownDocType"
   | "retiredDocType"
+  | "retiredDocTypeNoSuccessor"
   | "absentDocType"
   | "unparsableFrontMatter";
 
@@ -667,7 +631,7 @@ export const WORDS = {
     },
     note: { label: "notes:", line: "{row} · {op} {cycle}·a{attempt}" },
     absence: { unreadable: "?", none: "—" },
-    lines: { charter: "charter", spec: "spec", plan: "plan", wave: "wave" },
+    lines: { spec: "spec", plan: "plan", wave: "wave" },
     states: { closed: "closed", open: "open" },
     tokens: {
       judgement: { passed: "✓", failed: "✗" },
@@ -675,16 +639,16 @@ export const WORDS = {
       count: "+{count}",
       notes: "notes",
     },
-    program: {
-      pending: "Pending",
+    table: {
       cells: ["row", "status", "provenance", "rounds", "findings", "blockers"],
-      subRows: ["spec", "plan", "branch"],
-      join: " · ",
-      findingsJoin: "/",
-      wave: "wave {done}/{total}",
-      done: "done {n}",
-      latest: " · latest {id}",
-      missing: "missing: {id} ({file})",
+      columns: {
+        row: "row",
+        status: "status",
+        provenance: "version/tasks/wave",
+        rounds: "rounds",
+        findings: "findings",
+        blockers: "blockers",
+      },
     },
   },
   artifacts: {
@@ -704,7 +668,7 @@ export const WORDS = {
     handoffRef: "route to {ref} skill",
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:
-      "the doc declares no `doc-type:` key — add `doc-type: <charter|phase-spec|standalone-spec|plan>` to the doc's front-matter (spec §12 · D34) and re-run",
+      "the doc declares no `doc-type:` key — add `doc-type: <spec|plan|decision>` to the doc's front-matter (spec §12 · D34) and re-run",
     docTypeValue:
       "the doc declares `doc-type: {value}`, which is outside the declared domain — use one of {domain} and re-run",
     slugMissing:
@@ -1046,6 +1010,10 @@ export class Words {
           raw: "{raw}",
           type: "{type}",
         }),
+        retiredDocTypeNoSuccessor: this.#translate(
+          "surface.check.usage.retiredDocTypeNoSuccessor",
+          { raw: "{raw}" },
+        ),
         absentDocType: this.#translate("surface.check.usage.absentDocType"),
         unparsableFrontMatter: this.#translate("surface.check.usage.unparsableFrontMatter"),
       },
@@ -1076,6 +1044,9 @@ export class Words {
         raw: value,
         type: retiredDocTypeSpellingOf(value) ?? "",
       });
+    }
+    if (kind === "retiredDocTypeNoSuccessor") {
+      return this.#translate("surface.check.usage.retiredDocTypeNoSuccessor", { raw: value });
     }
     return this.#translate(`surface.check.usage.${kind}`);
   }
@@ -1247,7 +1218,6 @@ export class Words {
         unreadable: this.#translate("surface.board.stuck.unreadable"),
       },
       note: literal.note,
-      charterUnreadable: this.#translate("surface.board.charterUnreadable"),
       diedAdvice: {
         "child-exit": this.#translate("surface.board.diedAdvice.child-exit"),
         "spawn-failure": this.#translate("surface.board.diedAdvice.spawn-failure"),
@@ -1259,15 +1229,15 @@ export class Words {
       absent: this.#translate("surface.board.absent"),
       states: literal.states,
       tokens: literal.tokens,
-      program: {
-        ...literal.program,
+      table: {
+        cells: literal.table.cells,
         columns: {
-          row: this.#translate("surface.board.program.columns.row"),
-          status: this.#translate("surface.board.program.columns.status"),
-          provenance: this.#translate("surface.board.program.columns.provenance"),
-          rounds: this.#translate("surface.board.program.columns.rounds"),
-          findings: this.#translate("surface.board.program.columns.findings"),
-          blockers: this.#translate("surface.board.program.columns.blockers"),
+          row: this.#translate("surface.board.table.columns.row"),
+          status: this.#translate("surface.board.table.columns.status"),
+          provenance: this.#translate("surface.board.table.columns.provenance"),
+          rounds: this.#translate("surface.board.table.columns.rounds"),
+          findings: this.#translate("surface.board.table.columns.findings"),
+          blockers: this.#translate("surface.board.table.columns.blockers"),
         },
       },
       reads: {

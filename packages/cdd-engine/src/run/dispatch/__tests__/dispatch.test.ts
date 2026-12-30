@@ -1139,7 +1139,6 @@ describe("the value assembly — one composition, one basis", () => {
     docPath: "docs/kairos/plans/p9.md",
     planPath: "docs/kairos/plans/p9.md",
     specLink: "docs/kairos/specs/p9.md",
-    charterLink: "docs/kairos/charters/p9.md",
     baseBranch: "main",
     briefPath: ".kairos/cdd/p9/tasks-1,2-brief.md",
     // The one absolute cell production hands over — the workspace's own directory. Its fold is
@@ -1303,19 +1302,19 @@ describe("the value assembly — one composition, one basis", () => {
 
   it("passes the artifact read's own coordinate through — the snapshot is never re-spelled", () => {
     const values = DispatchValues.compose(
-      { op: "fix", type: "phase-spec", phase: "fix", tasks: "", cycle: 2, attempt: 1 },
+      { op: "fix", type: "spec", phase: "fix", tasks: "", cycle: 2, attempt: 1 },
       scene(),
       {
         kind: "read",
-        reviewsPath: "/repo/.kairos/cdd/p9/phase-spec-review-1.c1.json",
+        reviewsPath: "/repo/.kairos/cdd/p9/spec-review-1.c1.json",
         read: {
           kind: "ok",
-          path: ".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md" as RepoPath,
+          path: ".kairos/cdd/p9/spec-review-1.c1.rulings.md" as RepoPath,
         },
       },
     );
-    expect(values.INPUT_REVIEWS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.json");
-    expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
+    expect(values.INPUT_REVIEWS).toBe(".kairos/cdd/p9/spec-review-1.c1.json");
+    expect(values.INPUT_RULINGS).toBe(".kairos/cdd/p9/spec-review-1.c1.rulings.md");
     expect(values.ROLE).toBe("docs-fix");
   });
 

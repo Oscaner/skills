@@ -416,8 +416,8 @@ const writtenRefusals = (): readonly WrittenRefusal[] => {
       label: "doc-contract",
       fx: outOfOrder,
       ctx: contextOf({
-        type: "phase-spec",
-        doc: { docKey: "phase-spec", path: DOC_REL, content: "body" },
+        type: "spec",
+        doc: { docKey: "spec", path: DOC_REL, content: "body" },
         rows: [],
       }),
       detail: "section-order@section-order: section-order happened",
@@ -467,7 +467,7 @@ describe("the gate row set", () => {
     // A plan dispatch hits the whole set; every other face is a strict subset of it.
     expect(PreFlight.rowsOf("plan", { graph: true })).toEqual([...PRE_FLIGHT_GATE_NAMES]);
     const counts = new Map<string, number>();
-    for (const face of ["wave", "branch", "phase-spec", "charter"] as const) {
+    for (const face of ["wave", "branch", "spec"] as const) {
       const rows = PreFlight.rowsOf(face, { graph: true });
       expect(rows.length).toBeGreaterThan(0);
       expect(rows.length).toBeLessThan(PRE_FLIGHT_GATE_NAMES.length);
@@ -560,8 +560,8 @@ describe("the gate row set", () => {
     doc.docs.doc = [finding("presence")];
     const contract = await doc.gate.vet(
       contextOf({
-        type: "phase-spec",
-        doc: { docKey: "phase-spec", path: DOC_REL, content: "body" },
+        type: "spec",
+        doc: { docKey: "spec", path: DOC_REL, content: "body" },
         rows: [],
       }),
     );
@@ -613,14 +613,7 @@ describe("the route leg — the dispatch boundary", () => {
     // `has no leg` on EVERY dispatch that reaches it; walking each face's derived set is what
     // reds instead. The stations are the one exception: this fixture carries no input face, so
     // they stand down and are absent from the order.
-    for (const type of [
-      "wave",
-      "plan",
-      "branch",
-      "phase-spec",
-      "standalone-spec",
-      "charter",
-    ] as const) {
+    for (const type of ["wave", "plan", "branch", "spec"] as const) {
       const { gate } = fixture();
       const verdict = await gate.vet(contextOf({ type }));
       expect(verdict.ok, type).toBe(true);
@@ -898,11 +891,11 @@ describe("at most one refusal", () => {
   it("keeps ONE fact across two refusals, the second replacing the first", async () => {
     const { gate, refusal, root } = fixture({ clean: false });
     gate.settle(await gate.vet(contextOf({ type: "wave" })));
-    gate.settle(await gate.vet(contextOf({ type: "phase-spec", doc: null })));
+    gate.settle(await gate.vet(contextOf({ type: "spec", doc: null })));
     const state = refusal.readRaw();
     expect(state.kind).toBe("standing");
     expect(state.kind === "standing" ? state.facts.station : null).toBe("tree-clean");
-    expect(state.kind === "standing" ? state.facts.type : null).toBe("phase-spec");
+    expect(state.kind === "standing" ? state.facts.type : null).toBe("spec");
     // One record, not a queue.
     const names = readdirSync(path.join(root.path)).sort();
     expect(names).toEqual([Refusal.FILE]);
@@ -1111,8 +1104,8 @@ describe("the three takeover legs", () => {
     const verdict = await gate.vet(
       contextOf({
         cutover: true,
-        type: "phase-spec",
-        doc: { docKey: "phase-spec", path: DOC_REL, content: "body" },
+        type: "spec",
+        doc: { docKey: "spec", path: DOC_REL, content: "body" },
         rows: [],
       }),
     );
@@ -1311,29 +1304,6 @@ describe("the two yielding conditions", () => {
     );
     expect(yielding).toHaveLength(1);
   });
-
-  it("reads a proven-closed document as a yield on exactly the exempt rows", async () => {
-    const { gate, docs } = fixture();
-    docs.closed = true;
-    const verdict = await gate.vet(
-      contextOf({
-        type: "phase-spec",
-        doc: { docKey: "phase-spec", path: DOC_REL, content: "body" },
-        rows: [],
-      }),
-    );
-    expect(verdict.ok).toBe(true);
-    const exempt = RULE_REGISTRY.filter(
-      (row) =>
-        row.scope === "doc" &&
-        row.skipWhenClosed &&
-        (row.docTypes === "all" || row.docTypes.includes("phase-spec")),
-    );
-    const yielded = verdict.checked.filter(
-      (row) => row.reading.kind === "skipped" && row.reading.reason === "closed-document",
-    );
-    expect(yielded.map((row) => row.row).sort()).toEqual(exempt.map((row) => row.id).sort());
-  });
 });
 
 describe("the checked face's readings", () => {
@@ -1378,8 +1348,8 @@ describe("the checked face's readings", () => {
     });
     const verdict = await gate.vet(
       contextOf({
-        type: "phase-spec",
-        doc: { docKey: "phase-spec", path: DOC_REL, content: "body" },
+        type: "spec",
+        doc: { docKey: "spec", path: DOC_REL, content: "body" },
         rows: [],
       }),
     );

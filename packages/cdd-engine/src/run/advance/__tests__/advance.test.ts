@@ -83,16 +83,11 @@ import { InFlight, type InFlightRecord, type LivenessRead } from "../../dispatch
 import { Authority } from "../../gate/authority.ts";
 import { type DocJudgment, PreFlight } from "../../gate/preflight.ts";
 import { Refusal } from "../../gate/refusal.ts";
-import { type BoardOutcome, type BoardRow, Run, type RunOptions } from "../../index.ts";
+import { type BoardRow, Run, type RunOptions } from "../../index.ts";
 import { ArtifactIdentity, Artifacts } from "../../ledger/artifacts.ts";
 import { CarrierLine } from "../../ledger/carrier-line.ts";
 import { RoundIdentity } from "../../ledger/identity.ts";
-import {
-  Ledger,
-  type RoundLogTail,
-  type RoundRecord,
-  type RoundViolation,
-} from "../../ledger/ledger.ts";
+import { Ledger, type RoundLogTail, type RoundViolation } from "../../ledger/ledger.ts";
 import { ReviewedIdentity } from "../../ledger/reviewed.ts";
 import { DriftStation } from "../drift-station.ts";
 import { type DocFacts, Frame, type FrameFacts, type FrameRequest } from "../frame.ts";
@@ -139,7 +134,6 @@ const SLUG = "p9";
 const STUB_PROMPT = "/kairos:cdd-dev the stub prompt positional";
 const PLAN_REL = "docs/kairos/plans/p9.md" as RepoPath;
 const SPEC_REL = "docs/kairos/specs/2026-01-01-p9.md" as RepoPath;
-const CHARTER_REL = "docs/kairos/charters/2026-01-01-p9.md" as RepoPath;
 
 /** The ending's ONE sentence, as the fixture's end-note read answers it (see the `reads`
  *  literal): the record's hard messages and the capsule's `reason:` cell both print it. */
@@ -167,7 +161,7 @@ const tempRepo = (): string => {
   const directory = realpathSync(mkdtempSync(path.join(tmpdir(), "advance-")));
   created.push(directory);
   spawnSync("git", ["init", "-q"], { cwd: directory });
-  for (const root of ["charters", "specs", "plans"]) {
+  for (const root of ["decisions", "specs", "plans"]) {
     mkdirSync(path.join(directory, "docs/kairos", root), { recursive: true });
   }
   return directory;
@@ -181,7 +175,6 @@ const writeDoc = (
     readonly title: string;
     readonly docType: string;
     readonly slug: string;
-    readonly program?: string;
     readonly version?: string;
     readonly status?: string;
   },
@@ -189,11 +182,10 @@ const writeDoc = (
 ): void => {
   const absolute = path.join(repo, rel);
   mkdirSync(path.dirname(absolute), { recursive: true });
-  const program = head.program === undefined ? "" : `program: '${head.program}'\n`;
   const status = head.status === undefined ? "" : `status: ${head.status}\n`;
   writeFileSync(
     absolute,
-    `---\ntitle: '${head.title}'\ndoc-type: ${head.docType}\nslug: '${head.slug}'\nversion: ${head.version ?? "v0.1"}\n${status}${program}---\n\n${body}`,
+    `---\ntitle: '${head.title}'\ndoc-type: ${head.docType}\nslug: '${head.slug}'\nversion: ${head.version ?? "v0.1"}\n${status}---\n\n${body}`,
     "utf8",
   );
 };
@@ -212,19 +204,11 @@ const docFactsOf =
     try {
       const text = readFileSync(path.join(repo, rel), "utf8");
       const docType = /^doc-type:\s*(\S+)\s*$/m.exec(text)?.[1] ?? null;
-      const program = /^program:\s*'?([^'\n]+)'?\s*$/m.exec(text)?.[1] ?? null;
       const head = (key: string): string | null =>
         new RegExp(`^${key}:\\s*'?([^'\\n]+)'?\\s*$`, "m").exec(text)?.[1]?.trim() ?? null;
       return {
         slug: slugOf(text),
-        docType:
-          docType === "plan" ||
-          docType === "charter" ||
-          docType === "phase-spec" ||
-          docType === "standalone-spec"
-            ? docType
-            : null,
-        program,
+        docType: docType === "plan" || docType === "spec" ? docType : null,
         version: head("version"),
         status: head("status"),
         title: head("title"),
@@ -418,11 +402,6 @@ const fixture = (
     readonly takeable?: boolean;
     readonly namesThisRound?: boolean;
     readonly reopenRequested?: boolean;
-    /** The charter's own seat rounds. Empty by default; a NON-EMPTY list is the fact that
-     *  separates the two reads a charter row could take — the seat's (the program's
-     *  workspace) from this node ledger's (which records nothing for that word), so a case
-     *  that scripts rounds here asserts WHICH seat the row was read from. */
-    readonly charterRounds?: readonly RoundRecord[];
     /** The liveness script the occupancy judges dead records by; production by default. */
     readonly liveness?: LivenessRead;
   } = {},
@@ -727,28 +706,7 @@ const fixture = (
     stepReads: reads,
     briefName: () => "brief.md",
     host: () => "pi",
-    // The charter's seat: the charter's rounds live in the PROGRAM's workspace. The list is
-    // scripted (empty by default) rather than fixed, because the board's charter row reading
-    // the seat instead of this node's ledger is exactly what a non-empty list proves.
-    board: {
-      docFacts: docFactsOf(repo),
-      phases: async () => [],
-      charterSeat: () => ({
-        rounds: opts.charterRounds ?? [],
-        carrierPathOf: () => "" as RepoPath,
-        readText: () => null,
-        observedArtifacts: () => [],
-      }),
-      // The charter's registration table: this fixture's charter registers no phase, and its
-      // index is INCOMPLETE (the fixture's world is empty), so no absence reading is decided
-      // and no `planned` row can be invented from the empty table.
-      charterPhases: () => ({
-        rows: [],
-        readable: false,
-        complete: false,
-        hitsOf: () => [],
-      }),
-    },
+    board: { docFacts: docFactsOf(repo) },
   };
   return {
     repo,
@@ -791,14 +749,8 @@ const oneTaskPlan = (
 ): void => {
   writeDoc(
     fx.repo,
-    CHARTER_REL,
-    { title: "charter", docType: "charter", slug: "program-1" },
-    "# charter\n",
-  );
-  writeDoc(
-    fx.repo,
     SPEC_REL,
-    { title: "spec", docType: "phase-spec", slug: SLUG, program: "program-1" },
+    { title: "spec", docType: "spec", slug: SLUG },
     "# spec\n\nplan: p9\n",
   );
   writeFileSync(path.join(fx.repo, PLAN_REL), planDoc(tasks, files), "utf8");
@@ -850,8 +802,7 @@ describe("the scene assembly", () => {
     if (first.kind !== "frame") return;
     expect(first.slug).toBe(SLUG);
     expect(first.target).toEqual({ type: "wave", id: "1", plan: PLAN_REL });
-    expect(first.pipeline.specType).toBe("phase-spec");
-    expect(first.charter).toBe(CHARTER_REL);
+    expect(first.pipeline.specType).toBe("spec");
   });
 
   it("lands two spellings of one --plan on one slug", () => {
@@ -902,7 +853,7 @@ describe("the frontier is the ledger's projection", () => {
     // The two upstream lines are closed by their own clean reviews, so the wave face is the
     // frontier and its own entry predicate has not held yet: the rule-3 exchange hands over
     // the plan face's exit.
-    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 1 });
+    fx.ledger.recordRound("spec", { op: "review", cycle: 1 });
     fx.ledger.recordRound("plan", { op: "review", cycle: 1 });
     fx.carriedByKey.set("review:1", { findings: [], status: null });
     const before = fx.pipeline.frontierOf(assembled.pipeline);
@@ -977,36 +928,6 @@ describe("the declared failures", () => {
     expect(board.facts.refusal).toEqual({ kind: "absent" });
     expect(board.rows[0]?.kind).toBe("in-flight");
     expect(board.rows[1]?.kind).toBe("next");
-  });
-
-  it("reads the charter row's rounds off the PROGRAM seat, not this node's ledger", async () => {
-    // The row a charter's rounds live on is the program's, and this node's ledger records no
-    // `charter` line at all — so the seat's list is the only source that can produce a round
-    // here. A board that fell back to the node ledger answers an empty row and this case goes
-    // red; the empty default the other cases carry cannot tell the two reads apart.
-    const seatRounds: readonly RoundRecord[] = [
-      {
-        op: "review",
-        cycle: 3,
-        attempt: 1,
-        dispatchBase: null,
-        verdict: { treeClean: true, targetAction: true },
-        violations: [],
-        carrierDigest: null,
-      },
-    ];
-    const fx = fixture({ charterRounds: seatRounds });
-    oneTaskPlan(fx);
-    const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
-    expect(board.kind).toBe("board");
-    if (board.kind !== "board") return;
-    const charterRow = board.rows.find(
-      (row): row is Extract<BoardRow, { kind: "doc" }> =>
-        row.kind === "doc" && row.line === "charter",
-    );
-    expect(charterRow?.rounds.map((round) => [round.op, round.cycle, round.attempt])).toEqual([
-      ["review", 3, 1],
-    ]);
   });
 
   it("answers a plan read failure and a closed line as values", async () => {
@@ -1096,7 +1017,7 @@ describe("the declared failures", () => {
     fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
     const hop = await nextHopOf(fx, {
       command: "board",
-      type: "phase-spec",
+      type: "spec",
       spec: SPEC_REL,
       plan: PLAN_REL,
     });
@@ -1123,13 +1044,13 @@ describe("the declared failures", () => {
     oneTaskPlan(fx);
     fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
     expect(await printed(fx)).toEqual([
-      "  next:    round review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
+      "  next:    round review --type spec --spec docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
       "  reason:  task-open",
     ]);
     const open = fixture();
     oneTaskPlan(open);
     expect(await printed(open)).toEqual([
-      "  next:    round review --type phase-spec --spec docs/kairos/specs/2026-01-01-p9.md",
+      "  next:    round review --type spec --spec docs/kairos/specs/2026-01-01-p9.md",
       "  reason:  task-open",
     ]);
   });
@@ -1235,7 +1156,7 @@ describe("the declared failures", () => {
   it("answers the board's identity, a document row's header cells and the branch row", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
-    const request = { command: "review", type: "phase-spec" as const, spec: SPEC_REL };
+    const request = { command: "review", type: "spec" as const, spec: SPEC_REL };
     fx.carriedByKey.set("review:1", { findings: [], status: null });
     expect((await fx.run.advance(request)).kind).toBe("dispatch");
     const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
@@ -1245,8 +1166,7 @@ describe("the declared failures", () => {
     // declared header cells beside its label — the face spells neither.
     expect(board.slug).toBe(SLUG);
     const spec = board.rows.find(
-      (row): row is Extract<BoardRow, { kind: "doc" }> =>
-        row.kind === "doc" && row.line === "phase-spec",
+      (row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc" && row.line === "spec",
     );
     expect(spec?.doc).toEqual({
       name: "2026-01-01-p9.md",
@@ -1269,7 +1189,6 @@ describe("the declared failures", () => {
     ]);
     // The branch line is a row of its own, and a node board groups no phase.
     expect(board.rows.filter((row) => row.kind === "branch")).toHaveLength(1);
-    expect(board.phases).toEqual([]);
   });
 
   it("reads the board's findings and blockers cells round by round", async () => {
@@ -1284,8 +1203,8 @@ describe("the declared failures", () => {
     };
     // c1: a review round whose carrier holds three graded findings, two of them blocking —
     // the two cells count DIFFERENT things from one read.
-    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 1, attempt: 1 });
-    carrier("phase-spec-review-1.c1.json", {
+    fx.ledger.recordRound("spec", { op: "review", cycle: 1, attempt: 1 });
+    carrier("spec-review-1.c1.json", {
       status: "CHANGES_REQUESTED",
       findings: [
         { severity: "blocker", section: "§2", line: 31, summary: "the first one" },
@@ -1295,14 +1214,14 @@ describe("the declared failures", () => {
     });
     // c2: a fix round a ruling stopped — `round-blocked` is booked as the round's hard
     // violation, and the family is read off that STOP WORD, never the op.
-    fx.ledger.recordRound("phase-spec", {
+    fx.ledger.recordRound("spec", {
       op: "fix",
       cycle: 2,
       attempt: 1,
       violations: [{ grade: "hard", cause: "round-blocked", message: "the carrier refused" }],
     });
     // c3: a fix round that stopped on a hard `contract-violation` — the other ruling word.
-    fx.ledger.recordRound("phase-spec", {
+    fx.ledger.recordRound("spec", {
       op: "fix",
       cycle: 3,
       attempt: 1,
@@ -1310,34 +1229,34 @@ describe("the declared failures", () => {
     });
     // c4: a round whose carrier is not on the tree — the read answers `unreadable`, and the
     // unknown is never read as a zero.
-    fx.ledger.recordRound("phase-spec", { op: "fix", cycle: 4, attempt: 1 });
+    fx.ledger.recordRound("spec", { op: "fix", cycle: 4, attempt: 1 });
     // c5: a clean review round, carrier present and empty — `0`, the neighbour arm of c4.
-    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 5, attempt: 1 });
-    carrier("phase-spec-review-5.c5.json", { status: "APPROVED", findings: [] });
+    fx.ledger.recordRound("spec", { op: "review", cycle: 5, attempt: 1 });
+    carrier("spec-review-5.c5.json", { status: "APPROVED", findings: [] });
     // c6: BOTH conditions at once — a review round a ruling stopped AND a carrier that came
     // back with a blocker. A legal round the tree produces, and the one round that pins the
     // branch ORDER: the count is written first, so the reader is told this round RETURNED a
     // blocker rather than that a ruling held it.
-    fx.ledger.recordRound("phase-spec", {
+    fx.ledger.recordRound("spec", {
       op: "review",
       cycle: 6,
       attempt: 1,
       violations: [{ grade: "hard", cause: "round-blocked", message: "the door refused" }],
     });
-    carrier("phase-spec-review-6.c6.json", {
+    carrier("spec-review-6.c6.json", {
       status: "CHANGES_REQUESTED",
       findings: [{ severity: "blocker", summary: "the one blocker" }],
     });
     // c7: c6 with its one finding demoted — nothing blocks the review any more, so the same
     // stop word answers `held`. The two arms differ in ONE cell, which is what makes the
     // order load-bearing rather than incidental.
-    fx.ledger.recordRound("phase-spec", {
+    fx.ledger.recordRound("spec", {
       op: "review",
       cycle: 7,
       attempt: 1,
       violations: [{ grade: "hard", cause: "round-blocked", message: "the door refused" }],
     });
-    carrier("phase-spec-review-7.c7.json", {
+    carrier("spec-review-7.c7.json", {
       status: "CHANGES_REQUESTED",
       findings: [{ severity: "warn", summary: "the one warning" }],
     });
@@ -1347,7 +1266,7 @@ describe("the declared failures", () => {
     if (board.kind !== "board") return;
     const row = board.rows.find(
       (entry): entry is Extract<BoardRow, { kind: "doc" }> =>
-        entry.kind === "doc" && entry.line === "phase-spec",
+        entry.kind === "doc" && entry.line === "spec",
     );
     const rounds = row?.rounds ?? [];
     expect(rounds.map((round) => round.cycle)).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -1380,9 +1299,9 @@ describe("the declared failures", () => {
   it("caps the blocking rows at three and keeps the carrier's order", async () => {
     const fx = fixture();
     oneTaskPlan(fx);
-    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 1, attempt: 1 });
+    fx.ledger.recordRound("spec", { op: "review", cycle: 1, attempt: 1 });
     writeFileSync(
-      path.join(fx.repo, ".kairos/cdd/p9", "phase-spec-review-1.c1.json"),
+      path.join(fx.repo, ".kairos/cdd/p9", "spec-review-1.c1.json"),
       `${JSON.stringify(
         {
           status: "CHANGES_REQUESTED",
@@ -1402,7 +1321,7 @@ describe("the declared failures", () => {
     if (board.kind !== "board") return;
     const row = board.rows.find(
       (entry): entry is Extract<BoardRow, { kind: "doc" }> =>
-        entry.kind === "doc" && entry.line === "phase-spec",
+        entry.kind === "doc" && entry.line === "spec",
     );
     // The count is the whole set; the rows are the declared ceiling, in carrier order.
     expect(row?.rounds[0]?.blockers).toEqual({ kind: "count", n: 4 });
@@ -1418,7 +1337,7 @@ describe("the declared failures", () => {
     oneTaskPlan(fx);
     // A review round whose record froze a digest the bytes no longer digest to — the fifth
     // unreadable signal. It reaches the read face through the carrier read's own answer.
-    fx.ledger.recordRound("phase-spec", {
+    fx.ledger.recordRound("spec", {
       op: "review",
       cycle: 1,
       attempt: 1,
@@ -1429,7 +1348,7 @@ describe("the declared failures", () => {
       findings: [{ severity: "blocker", summary: "the guard" }],
     };
     writeFileSync(
-      path.join(fx.repo, ".kairos/cdd/p9", "phase-spec-review-1.c1.json"),
+      path.join(fx.repo, ".kairos/cdd/p9", "spec-review-1.c1.json"),
       `${JSON.stringify(tamperedValue, null, 2)}\n`,
     );
     const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
@@ -1438,7 +1357,7 @@ describe("the declared failures", () => {
     const roundOf = (rows: readonly BoardRow[]): BoardRow | undefined =>
       rows.find(
         (entry): entry is Extract<BoardRow, { kind: "doc" }> =>
-          entry.kind === "doc" && entry.line === "phase-spec",
+          entry.kind === "doc" && entry.line === "spec",
       );
     const row = roundOf(board.rows);
     if (row === undefined || row.kind !== "doc") throw new Error("unreachable");
@@ -1450,14 +1369,14 @@ describe("the declared failures", () => {
     // one graded finding, one of them blocking, so the two cells are counts and not `?`.
     const kept = fixture();
     oneTaskPlan(kept);
-    kept.ledger.recordRound("phase-spec", {
+    kept.ledger.recordRound("spec", {
       op: "review",
       cycle: 1,
       attempt: 1,
       carrierDigest: CarrierLine.digestOf(tamperedValue),
     });
     writeFileSync(
-      path.join(kept.repo, ".kairos/cdd/p9", "phase-spec-review-1.c1.json"),
+      path.join(kept.repo, ".kairos/cdd/p9", "spec-review-1.c1.json"),
       `${JSON.stringify(tamperedValue, null, 2)}\n`,
     );
     const clean = await kept.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
@@ -1467,129 +1386,6 @@ describe("the declared failures", () => {
     if (read === undefined || read.kind !== "doc") throw new Error("unreachable");
     expect(read.rounds[0]?.findings).toEqual({ kind: "count", n: 1 });
     expect(read.rounds[0]?.blockers).toEqual({ kind: "count", n: 1 });
-  });
-
-  it("composes a program row from the phase's board read and its registration row", () => {
-    const passing = {
-      op: "implement" as const,
-      cycle: 1,
-      attempt: 1,
-      passed: true,
-      findings: { kind: "count" as const, n: 0 },
-      blockers: { kind: "clear" as const },
-      blockerRows: [],
-      notes: [],
-    };
-    const own: BoardOutcome = {
-      kind: "board",
-      slug: SLUG,
-      rows: [
-        { kind: "in-flight", state: { kind: "absent", locked: false } },
-        {
-          kind: "next",
-          hop: {
-            face: null,
-            target: null,
-            hop: null,
-            to: null,
-            reason: "task-open",
-            route: null,
-          },
-        },
-        {
-          kind: "doc",
-          line: "phase-spec",
-          doc: { name: "2026-01-01-p9.md", version: "v0.1", title: "P9 spec" },
-          rounds: [],
-        },
-        {
-          kind: "wave",
-          line: "tasks-1,2",
-          tasks: [1, 2],
-          frontier: false,
-          closed: false,
-          rounds: [passing],
-        },
-        { kind: "wave", line: "tasks-3", tasks: [3], frontier: true, closed: false, rounds: [] },
-        { kind: "branch", state: "open", rounds: [] },
-      ],
-      facts: { orphans: [], crashed: [], refusal: { kind: "absent" } },
-      observed: [],
-      phases: [],
-      registration: null,
-      current: null,
-    };
-    const entry = {
-      slug: SLUG,
-      rel: "docs/kairos/specs/2026-01-01-p9-design.md" as RepoPath,
-      ordinal: [9],
-      board: own,
-    };
-    expect(
-      Run.phaseOf(entry, {
-        id: "P9",
-        ordinal: [9],
-        design: { readings: ["done"], files: ["2026-01-01-p9-design.md"] },
-        plan: { readings: ["pending"], files: [] },
-      }),
-    ).toEqual({
-      slug: SLUG,
-      // The short name is the registration row's `#` cell, and the status is the charter's two
-      // columns — a document's own declared `status:` is not a candidate for either.
-      shortName: "P9",
-      // The row sorts on the number its pairing met on, as a number array.
-      ordinal: [9],
-      status: { design: ["done"], plan: ["pending"] },
-      // ONE Done cell, forwarded from the registration row so the board filters rows on a
-      // single reading instead of re-deriving the rule from the two columns. A plan cell that
-      // is not Done keeps the row out of that judgment.
-      done: false,
-      title: "P9 spec",
-      // The wave cell counts a wave row's members only when that row's LAST `review` round
-      // reads clear. `{1,2}` ran an `implement` round (its `passed` flag is true, but that is
-      // not the judgement), `{3}` has not opened: no member is Done, out of 3.
-      waveDone: 0,
-      waveTotal: 3,
-      cells: [
-        { key: "spec", rounds: [] },
-        { key: "branch", rounds: [] },
-      ],
-    });
-    // The neighbour: the same wave row's last round is a `review` round whose blockers read
-    // clear, so its two members are Done — 2 of 3.
-    const reviewed = Run.phaseOf(
-      {
-        ...entry,
-        board: {
-          ...own,
-          rows: own.rows.map((row) =>
-            row.kind === "wave" && row.line === "tasks-1,2"
-              ? { ...row, rounds: [{ ...passing, op: "review" as const }] }
-              : row,
-          ),
-        },
-      },
-      {
-        id: "P9",
-        ordinal: [9],
-        design: { readings: ["done"], files: ["2026-01-01-p9-design.md"] },
-        plan: { readings: ["pending"], files: [] },
-      },
-    );
-    expect(reviewed?.waveDone).toBe(2);
-    expect(reviewed?.waveTotal).toBe(3);
-    // A document with no paired registration row answers a NULL short name — the render face
-    // prints `?` for it, never an empty string — and neither status column has a cell.
-    const unpaired = Run.phaseOf(entry, null);
-    expect(unpaired?.shortName).toBeNull();
-    expect(unpaired?.status).toEqual({ design: [], plan: [] });
-    // A usage answer is no row: a phase whose documents do not resolve never prints one.
-    expect(
-      Run.phaseOf(
-        { ...entry, board: { kind: "usage", reason: { kind: "missing-plan-or-spec" } } },
-        null,
-      ),
-    ).toBe(null);
   });
 
   it("names the unknown task from the plan, not from a literal list", async () => {
@@ -1616,22 +1412,21 @@ describe("the declared failures", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", { findings: [], status: null });
-    const request = { command: "review", type: "phase-spec" as const, spec: SPEC_REL };
+    const request = { command: "review", type: "spec" as const, spec: SPEC_REL };
     expect((await fx.run.advance(request)).kind).toBe("dispatch");
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("closed");
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("closed");
     // The document moves OUTSIDE the round: the line's state reopens — read at the document
     // the line is judged at, so another document's bytes can never answer for this line.
     const content = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     writeFileSync(path.join(fx.repo, SPEC_REL), `${content}\nmoved outside the round\n`, "utf8");
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("reopened");
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("reopened");
     // The board answers that line's row with its own rounds: the closure state is the
     // command's answer, and the row carries what it is judged on.
     const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
     expect(board.kind).toBe("board");
     if (board.kind !== "board") return;
     const docRow = board.rows.find(
-      (row): row is Extract<BoardRow, { kind: "doc" }> =>
-        row.kind === "doc" && row.line === "phase-spec",
+      (row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc" && row.line === "spec",
     );
     // The dispatched round wrote no carrier of its own (the child does), so the read face
     // answers `unreadable` — "could not read" is its own conclusion, never a zero.
@@ -1701,7 +1496,7 @@ describe("the pre-dispatch refusals", () => {
     // ONCE: no second reference judgment, and no brief composed for a round that lands none.
     const preview = await fx.run.previewOf({
       command: "review",
-      type: "phase-spec",
+      type: "spec",
       spec: SPEC_REL,
     });
     expect(preview.kind).toBe("pass");
@@ -2210,21 +2005,21 @@ describe("the drift reopen and the closure terminal", () => {
     // document line's own cell, under that line's word.
     const reviewed = await fx.run.advance({
       command: "review",
-      type: "phase-spec",
+      type: "spec",
       spec: SPEC_REL,
     });
     expect(reviewed.kind).toBe("dispatch");
-    expect(fx.ledger.docLines().map((line) => line.line)).toEqual(["phase-spec"]);
+    expect(fx.ledger.docLines().map((line) => line.line)).toEqual(["spec"]);
     const content = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-    expect(fx.ledger.docHashOf("phase-spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(content)));
+    expect(fx.ledger.docHashOf("spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(content)));
     // The booking hands the ledger the document's PATH beside the digest — the cell's two
     // layers, in the shape the shipped engine wrote. The line's own word would make the cell
     // name a face instead of the file the round read.
-    expect(fx.ledger.reviewedOf("phase-spec")?.path).toBe(SPEC_REL);
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("closed");
+    expect(fx.ledger.reviewedOf("spec")?.path).toBe(SPEC_REL);
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("closed");
     writeFileSync(path.join(fx.repo, SPEC_REL), `${content}\nagain\n`, "utf8");
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(true);
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("reopened");
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(true);
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("reopened");
   });
 
   it("reopens a pending fix onto its review when the document drifts, and keeps the fix when it does not", async () => {
@@ -2234,11 +2029,11 @@ describe("the drift reopen and the closure terminal", () => {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     const hopOf = () => {
-      const frame = fx.frame.of({ command: "review", type: "phase-spec", spec: SPEC_REL });
+      const frame = fx.frame.of({ command: "review", type: "spec", spec: SPEC_REL });
       if (frame.kind !== "frame") throw new Error("the fixture's frame did not assemble");
       return fx.pipeline.hopOf({ ...frame.pipeline, graph: null, planPath: null });
     };
@@ -2246,10 +2041,10 @@ describe("the drift reopen and the closure terminal", () => {
     // reason; a registration write leaves the reviewed BODY alone, so `driftPairOf` stays null
     // and the route does not move.
     const reviewed = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
-    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
-    expect(fx.lines.phaseOf("phase-spec", "phase-spec", SPEC_REL)).toBe("fix");
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.driftPairOf("spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.routeOf("spec", "spec", SPEC_REL)).toEqual({ kind: "fix" });
+    expect(fx.lines.phaseOf("spec", "spec", SPEC_REL)).toBe("fix");
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(false);
     expect(hopOf().route).toEqual({ kind: "fix" });
     expect(hopOf().reason).toBe("pending-fix");
     writeFileSync(
@@ -2257,56 +2052,56 @@ describe("the drift reopen and the closure terminal", () => {
       reviewed.replace("version: v0.1", "version: v0.2"),
       "utf8",
     );
-    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
-    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    expect(fx.lines.driftPairOf("spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.routeOf("spec", "spec", SPEC_REL)).toEqual({ kind: "fix" });
     expect(hopOf().reason).toBe("pending-fix");
     // Violation arm — the reviewed body moved, so drift outranks the pending fix: the route,
     // the line phase and the hop all name the review the movement owes, with the existing
     // `doc-drift` reason.
     const bumped = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     writeFileSync(path.join(fx.repo, SPEC_REL), `${bumped}\nbackfill in round\n`, "utf8");
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(true);
-    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "review" });
-    expect(fx.lines.phaseOf("phase-spec", "phase-spec", SPEC_REL)).toBe("review");
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(true);
+    expect(fx.lines.routeOf("spec", "spec", SPEC_REL)).toEqual({ kind: "review" });
+    expect(fx.lines.phaseOf("spec", "spec", SPEC_REL)).toBe("review");
     expect(hopOf().route).toEqual({ kind: "review" });
     expect(hopOf().reason).toBe("doc-drift");
     // The pending `fix` request is refused with the drift reason, while the `review` request
     // the hop names is the one that dispatches.
-    const refused = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const refused = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(refused.kind).toBe("blocked");
     if (refused.kind !== "blocked") return;
     expect(refused.leg).toBe("line");
     if (refused.leg !== "line") return;
     expect(refused.verdict.reason).toBe("doc-drift");
     fx.carriedByKey.set("review:2", { findings: [], status: null });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
   });
 
   it("keeps a pending fix when the drift read has no evidence", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     // No recorded digest: a pending-fix line nobody bound still answers `fix`.
-    fx.ledger.recordRound("phase-spec", { op: "review", cycle: 1 });
+    fx.ledger.recordRound("spec", { op: "review", cycle: 1 });
     fx.carriedByKey.set("review:1", {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
-    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    expect(fx.lines.driftPairOf("spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.routeOf("spec", "spec", SPEC_REL)).toEqual({ kind: "fix" });
     // An unreadable document: a digest is recorded, but today's bytes cannot be read — no
     // drift evidence, so the pending fix stays.
     fx.ledger.recordDocReview(
-      "phase-spec",
+      "spec",
       SPEC_REL,
       docBodyOf(readFileSync(path.join(fx.repo, SPEC_REL), "utf8")),
     );
     rmSync(path.join(fx.repo, SPEC_REL));
-    expect(fx.lines.driftPairOf("phase-spec", SPEC_REL)).toBeNull();
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
-    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    expect(fx.lines.driftPairOf("spec", SPEC_REL)).toBeNull();
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.routeOf("spec", "spec", SPEC_REL)).toEqual({ kind: "fix" });
   });
 
   it("holds the frontier at the drifted identity document, above an open branch line", () => {
@@ -2315,7 +2110,7 @@ describe("the drift reopen and the closure terminal", () => {
     // The two doc faces below the identity document are CLOSED: each reviewed the bytes it
     // then held. The wave face is drained, so the order's last face is the one in play.
     for (const [word, rel] of [
-      [RoundIdentity.lineWordOf("phase-spec"), SPEC_REL],
+      [RoundIdentity.lineWordOf("spec"), SPEC_REL],
       [RoundIdentity.lineWordOf("plan"), PLAN_REL],
     ] as const) {
       fx.ledger.recordRound(word, { op: "review", cycle: 1 });
@@ -2338,14 +2133,14 @@ describe("the drift reopen and the closure terminal", () => {
       status: null,
     });
     const input = () => ({
-      specType: "phase-spec" as const,
+      specType: "spec" as const,
       specPath: SPEC_REL,
       planPath: PLAN_REL,
       graph: TaskGraph.parse(readFileSync(path.join(fx.repo, PLAN_REL), "utf8"), translate),
     });
     expect(fx.pipeline.closedTasks()).toEqual(new Set([1]));
     // Nothing moved: the identity face is closed, so the frontier is the branch line's own.
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("closed");
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("closed");
     const downstream = fx.pipeline.hopOf(input());
     expect(downstream.target?.type).toBe("branch");
     expect(downstream.reason).toBe("pending-fix");
@@ -2354,9 +2149,9 @@ describe("the drift reopen and the closure terminal", () => {
     // waiting: `next:` names the review the identity document owes, never the branch's round.
     const spec = path.join(fx.repo, SPEC_REL);
     writeFileSync(spec, `${readFileSync(spec, "utf8")}\nagain\n`, "utf8");
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("reopened");
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("reopened");
     const upstream = fx.pipeline.hopOf(input());
-    expect(upstream.target).toEqual({ type: "phase-spec", id: SPEC_REL });
+    expect(upstream.target).toEqual({ type: "spec", id: SPEC_REL });
     expect(upstream.route).toEqual({ kind: "review" });
     expect(upstream.reason).toBe("doc-drift");
   });
@@ -2365,18 +2160,18 @@ describe("the drift reopen and the closure terminal", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", { findings: [], status: null });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     const reviewed = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     // The recorded cell is a digest of the document's BODY — the projection every consumer
     // workspace already holds — so a frozen 40-hex cell still compares here, and the raw file
     // is deliberately NOT what it digests.
-    const cell = fx.ledger.docHashOf("phase-spec");
+    const cell = fx.ledger.docHashOf("spec");
     expect(cell).toBe(ReviewedIdentity.hashOf(docBodyOf(reviewed)));
     expect(cell).toMatch(/^[0-9a-f]{40}$/);
     expect(cell).not.toBe(ReviewedIdentity.hashOf(reviewed));
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("closed");
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("closed");
     // The front-matter head is a closed-out registration: a version bump moves the file, never
     // the body the round read.
     writeFileSync(
@@ -2384,8 +2179,8 @@ describe("the drift reopen and the closure terminal", () => {
       reviewed.replace("version: v0.1", "version: v0.2"),
       "utf8",
     );
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("closed");
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("closed");
     // A `## Change history` row is the other registration face — the same answer.
     const bumped = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     writeFileSync(
@@ -2393,8 +2188,8 @@ describe("the drift reopen and the closure terminal", () => {
       `${bumped}\n## Change history\n\n- v0.3 — the review landed\n`,
       "utf8",
     );
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("closed");
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("closed");
     // A substantive body edit is the movement the reopen exists for.
     const registered = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     writeFileSync(
@@ -2402,8 +2197,8 @@ describe("the drift reopen and the closure terminal", () => {
       registered.replace("plan: p9", "plan: p9, edited"),
       "utf8",
     );
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(true);
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("reopened");
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(true);
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("reopened");
   });
 
   it("binds a completed fix's revision, so its own edits never reopen the line", async () => {
@@ -2415,9 +2210,9 @@ describe("the drift reopen and the closure terminal", () => {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     const postFix = `${preFix}\nthe fix's own edit\n`;
     fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
@@ -2433,14 +2228,14 @@ describe("the drift reopen and the closure terminal", () => {
     fx.touchedDoc.onRead = () => {
       writeFileSync(path.join(fx.repo, SPEC_REL), postFix, "utf8");
     };
-    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
     expect(fix.result.round.verdict.targetAction).toBe(true);
     // The binding moved with the round: the recorded digest is the POST-fix revision, so the
     // fix's own bytes are not a drift against the line it just concluded.
-    expect(fx.ledger.docHashOf("phase-spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(postFix)));
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).not.toBe("reopened");
+    expect(fx.ledger.docHashOf("spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(postFix)));
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).not.toBe("reopened");
     // The WRITE side projects too: a registration write after the fix (a version bump) is not
     // a body move, so the line keeps the digest the fix bound.
     writeFileSync(
@@ -2448,7 +2243,7 @@ describe("the drift reopen and the closure terminal", () => {
       postFix.replace("version: v0.1", "version: v0.2"),
       "utf8",
     );
-    expect(fx.lines.reopenedAt("phase-spec", "phase-spec", SPEC_REL)).toBe(false);
+    expect(fx.lines.reopenedAt("spec", "spec", SPEC_REL)).toBe(false);
     // ONE review batch, whatever the fix wrote: a fix moves the recorded digest, it is not a
     // second review of the line.
     expect(fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
@@ -2465,11 +2260,11 @@ describe("the drift reopen and the closure terminal", () => {
     // that digest is the document the round read — `frame.doc`, never the line's own word. A
     // word there would leave one column carrying two meanings and leave an identity derived
     // from the document's path unable to match its own row.
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
-    expect(fx.ledger.reviewedOf("phase-spec")?.path).toBe(SPEC_REL);
-    expect(fx.ledger.reviewedOf("phase-spec")?.kind).toBe("document");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
+    expect(fx.ledger.reviewedOf("spec")?.path).toBe(SPEC_REL);
+    expect(fx.ledger.reviewedOf("spec")?.kind).toBe("document");
     // …and the FIX writer moves the same cell on the same coordinate layer: the round that
     // edited the document hands over the document, so the two writers cannot disagree about
     // what the column means. Both halves are read back off the PERSISTED row, not off a cell
@@ -2481,11 +2276,11 @@ describe("the drift reopen and the closure terminal", () => {
       dispositions: { "1": { status: "fixed" } },
     });
     fx.touchedDoc.value = true;
-    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
-    expect(fx.ledger.reviewedOf("phase-spec")?.path).toBe(SPEC_REL);
-    expect(fx.ledger.reviewedOf("phase-spec")?.path).not.toBe("phase-spec");
-    expect(fx.ledger.reviewedOf("phase-spec")?.kind).toBe("document");
+    expect(fx.ledger.reviewedOf("spec")?.path).toBe(SPEC_REL);
+    expect(fx.ledger.reviewedOf("spec")?.path).not.toBe("spec");
+    expect(fx.ledger.reviewedOf("spec")?.kind).toBe("document");
   });
 
   it("routes a closed document line to the closure when its fix bound its own bytes, and to the review when it did not", async () => {
@@ -2499,9 +2294,9 @@ describe("the drift reopen and the closure terminal", () => {
         findings: [{ severity: "warn", summary: "a warn" }],
         status: null,
       });
-      expect(
-        (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-      ).toBe("dispatch");
+      expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+        "dispatch",
+      );
       const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
       fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
       fx.carriedByKey.set("fix:1", {
@@ -2515,10 +2310,10 @@ describe("the drift reopen and the closure terminal", () => {
       fx.touchedDoc.onRead = () => {
         writeFileSync(path.join(fx.repo, SPEC_REL), `${preFix}\nthe fix's own edit\n`, "utf8");
       };
-      expect(
-        (await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL })).kind,
-      ).toBe("dispatch");
-      const frame = fx.frame.of({ command: "review", type: "phase-spec", spec: SPEC_REL });
+      expect((await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL })).kind).toBe(
+        "dispatch",
+      );
+      const frame = fx.frame.of({ command: "review", type: "spec", spec: SPEC_REL });
       expect(frame.kind).toBe("frame");
       if (frame.kind !== "frame") throw new Error("the fixture's frame did not assemble");
       // The doc line's own seat: a phase whose plan is not written yet is exactly the #561
@@ -2546,15 +2341,15 @@ describe("the drift reopen and the closure terminal", () => {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     const reviewed = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
-    expect(fx.ledger.docHashOf("phase-spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(reviewed)));
+    expect(fx.ledger.docHashOf("spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(reviewed)));
     // The line is open at its pending fix hop — the fix hop is the one owed while the
     // document still equals the reviewed digest.
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("open");
-    expect(fx.lines.routeOf("phase-spec", "phase-spec", SPEC_REL)).toEqual({ kind: "fix" });
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("open");
+    expect(fx.lines.routeOf("spec", "spec", SPEC_REL)).toEqual({ kind: "fix" });
     // The document moves during the fix's own booking — an edit the fix round did NOT deliver
     // (its commits never touched the document it judges), so the untouched fix binds nothing:
     // the movement is NOT laundered into "reviewed", and the line keeps saying it moved.
@@ -2568,12 +2363,12 @@ describe("the drift reopen and the closure terminal", () => {
     fx.touchedDoc.onRead = () => {
       writeFileSync(path.join(fx.repo, SPEC_REL), `${reviewed}\namended out of round\n`, "utf8");
     };
-    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
     expect(fix.result.round.verdict.targetAction).toBe(true);
-    expect(fx.ledger.docHashOf("phase-spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(reviewed)));
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("reopened");
+    expect(fx.ledger.docHashOf("spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(reviewed)));
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("reopened");
     // No review batch was opened by the fix either.
     expect(fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
   });
@@ -2592,9 +2387,9 @@ describe("the drift reopen and the closure terminal", () => {
         findings: [{ severity: "warn", summary: "a warn" }],
         status: null,
       });
-      expect(
-        (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-      ).toBe("dispatch");
+      expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+        "dispatch",
+      );
       const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
       const postFix = `${preFix}\nthe fix's own edit\n`;
       fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
@@ -2614,11 +2409,11 @@ describe("the drift reopen and the closure terminal", () => {
       fx.touchedDoc.onRead = () => {
         writeFileSync(path.join(fx.repo, SPEC_REL), postFix, "utf8");
       };
-      const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+      const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
       expect(fix.kind).toBe("dispatch");
       if (fix.kind !== "dispatch") throw new Error("the fix round was not dispatched");
       expect(fix.result.round.verdict.targetAction).toBe(completed);
-      const frame = fx.frame.of({ command: "review", type: "phase-spec", spec: SPEC_REL });
+      const frame = fx.frame.of({ command: "review", type: "spec", spec: SPEC_REL });
       if (frame.kind !== "frame") throw new Error("the fixture's frame did not assemble");
       // The doc line's own seat: a phase whose plan is not written yet is the `#561` shape, so
       // the hop is read over that input (`planPath === null`).
@@ -2626,12 +2421,12 @@ describe("the drift reopen and the closure terminal", () => {
       return { fx, hop, postFix };
     };
     const covered = await afterFix(true);
-    expect(covered.fx.ledger.docHashOf("phase-spec")).toBe(
+    expect(covered.fx.ledger.docHashOf("spec")).toBe(
       ReviewedIdentity.hashOf(docBodyOf(covered.postFix)),
     );
     expect(covered.hop.reason).not.toBe("doc-drift");
     const uncovered = await afterFix(false);
-    expect(uncovered.fx.ledger.docHashOf("phase-spec")).toBe(
+    expect(uncovered.fx.ledger.docHashOf("spec")).toBe(
       ReviewedIdentity.hashOf(docBodyOf(uncovered.postFix)),
     );
     expect(uncovered.hop.reason).not.toBe("doc-drift");
@@ -2647,9 +2442,9 @@ describe("the drift reopen and the closure terminal", () => {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     const preFix = readFileSync(path.join(fx.repo, SPEC_REL), "utf8");
     const postFix = `${preFix}\nthe fix's own edit\n`;
     fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
@@ -2664,14 +2459,14 @@ describe("the drift reopen and the closure terminal", () => {
     fx.touchedDoc.onRead = () => {
       writeFileSync(path.join(fx.repo, SPEC_REL), postFix, "utf8");
     };
-    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
     expect(fix.result.round.verdict.targetAction).toBe(true);
     // An unmeasurable round keeps today's binding: the fix DID edit the document it judges, so
     // refusing to bind would reopen the line on bytes the round delivered.
-    expect(fx.ledger.docHashOf("phase-spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(postFix)));
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).not.toBe("reopened");
+    expect(fx.ledger.docHashOf("spec")).toBe(ReviewedIdentity.hashOf(docBodyOf(postFix)));
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).not.toBe("reopened");
     expect(fx.ledger.docLines().map((line) => line.batch)).toEqual([1]);
     // … and the blindness itself is on record, in the old tree's own sentence.
     const soft = fix.result.round.violations
@@ -3022,9 +2817,9 @@ describe("the capsule summary", () => {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     fx.requesting.findings = [
       { severity: "warn", summary: "a warn" },
       { severity: "warn", summary: "another" },
@@ -3037,7 +2832,7 @@ describe("the capsule summary", () => {
         "2": { status: "rejected", reason: "not a defect" },
       },
     });
-    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
     // Two counts, derived from the same table the round was judged by — data, never a sentence:
@@ -3055,9 +2850,9 @@ describe("the capsule summary", () => {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
@@ -3069,7 +2864,7 @@ describe("the capsule summary", () => {
         F9: { status: "fixed" },
       },
     });
-    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
     expect(fix.result.round.verdict.targetAction).toBe(false);
@@ -3105,13 +2900,13 @@ describe("the booked verdict", () => {
     // The doc face's own review: the binding's gate rides the BOOKED verdict, so a child that
     // never delivered its conclusion records no digest at all.
     fx.runner.code = 1;
-    const failed = await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL });
+    const failed = await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL });
     expect(failed.kind).toBe("dispatch");
     if (failed.kind !== "dispatch") return;
     expect(failed.result.round.verdict.targetAction).toBe(false);
-    expect(fx.ledger.docHashOf("phase-spec")).toBeNull();
-    expect(fx.ledger.reviewedOf("phase-spec")).toBeNull();
-    expect(fx.lines.stateOf("phase-spec", "phase-spec", SPEC_REL)).toBe("open");
+    expect(fx.ledger.docHashOf("spec")).toBeNull();
+    expect(fx.ledger.reviewedOf("spec")).toBeNull();
+    expect(fx.lines.stateOf("spec", "spec", SPEC_REL)).toBe("open");
   });
 
   it("withholds it from a carrier that concluded BLOCKED, under its own cause", async () => {
@@ -3307,7 +3102,7 @@ describe("the booked verdict", () => {
     fx.carriedByKey.set("review:1", { findings: [], status: null });
     const reviewed = await fx.run.advance({
       command: "review",
-      type: "phase-spec",
+      type: "spec",
       spec: SPEC_REL,
     });
     expect(reviewed.kind).toBe("dispatch");
@@ -3434,9 +3229,9 @@ describe("the round's recorded ending", () => {
       findings: [{ severity: "warn", summary: "a warn" }],
       status: null,
     });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     fx.requesting.findings = [{ severity: "warn", summary: "a warn" }];
     fx.carriedByKey.set("fix:1", {
       findings: null,
@@ -3444,7 +3239,7 @@ describe("the round's recorded ending", () => {
       // `F9` names no requested finding, so the round is refused for it.
       dispositions: { "1": { status: "fixed" }, F9: { status: "fixed" } },
     });
-    const fix = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const fix = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(fix.kind).toBe("dispatch");
     if (fix.kind !== "dispatch") return;
     // The hard entry exists — the record was refused — and the failure predicate still says no.
@@ -3561,9 +3356,9 @@ describe("the round state's committed-without-report judgment", () => {
       { severity: "warn" as const, summary: "c" },
     ];
     fx.carriedByKey.set("review:1", { findings: requested, status: null });
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     fx.requesting.findings = requested;
     fx.carriedByKey.set("fix:1", {
       findings: null,
@@ -3632,7 +3427,7 @@ describe("the round state's committed-without-report judgment", () => {
     idle.carriedByKey.set("review:1", { findings: [], status: null });
     const quiet = await idle.run.advance({
       command: "review",
-      type: "phase-spec",
+      type: "spec",
       spec: SPEC_REL,
     });
     expect(cellOf(quiet)).toBeUndefined();
@@ -3665,7 +3460,7 @@ describe("the round state's committed-without-report judgment", () => {
     await docAtFix(fx);
     fx.logTail.value = { kind: "tail", lines: [] };
     fx.growth.value = { kind: "range", added: 1, removed: 0, changedLines: [4] };
-    const moved = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const moved = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(moved.kind).toBe("dispatch");
     if (moved.kind !== "dispatch") return;
     expect(moved.face.committedWithoutReport).toBe(true);
@@ -3685,7 +3480,7 @@ describe("the round state's committed-without-report judgment", () => {
     committed.growth.value = { kind: "range", added: 0, removed: 0, changedLines: [] };
     const still = await committed.run.advance({
       command: "fix",
-      type: "phase-spec",
+      type: "spec",
       spec: SPEC_REL,
     });
     expect(still.kind).toBe("dispatch");
@@ -3700,7 +3495,7 @@ describe("the round state's committed-without-report judgment", () => {
     quiet.logTail.value = { kind: "tail", lines: [] };
     quiet.commits.count = 0;
     quiet.growth.value = { kind: "range", added: 2, removed: 1, changedLines: [4, 5] };
-    const moved = await quiet.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const moved = await quiet.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(moved.kind).toBe("dispatch");
     if (moved.kind !== "dispatch") return;
     expect(moved.face.committedWithoutReport).toBe(true);
@@ -3733,7 +3528,7 @@ describe("the round state's committed-without-report judgment", () => {
     fx.growth.value = { kind: "range", added: 0, removed: 0, changedLines: [] };
     const fingerprinted = await fx.run.advance({
       command: "fix",
-      type: "phase-spec",
+      type: "spec",
       spec: SPEC_REL,
     });
     expect(fingerprinted.kind).toBe("dispatch");
@@ -3770,7 +3565,7 @@ describe("the round state's committed-without-report judgment", () => {
     fx.commits.count = 0;
     fx.groupBase.calls = 0;
     fx.growth.value = { kind: "range", added: 1, removed: 1, changedLines: [4] };
-    const outcome = await fx.run.advance({ command: "fix", type: "phase-spec", spec: SPEC_REL });
+    const outcome = await fx.run.advance({ command: "fix", type: "spec", spec: SPEC_REL });
     expect(outcome.kind).toBe("dispatch");
     if (outcome.kind !== "dispatch") return;
     // Neither completion nor the round-state operand asked git for a commit count or a group
@@ -4098,12 +3893,12 @@ describe("the dry run", () => {
     oneTaskPlan(fx);
     // Neither face carries `--tasks`, so a wave gate applied here would read `split` on
     // every request; both entries skip it on the row's audit cell.
-    expect(
-      (await fx.run.previewOf({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("pass");
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.previewOf({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "pass",
+    );
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
   });
 
   it("writes the bound document's projected body into the workspace, and nothing when none is bound", async () => {
@@ -4134,7 +3929,7 @@ describe("the dry run", () => {
     const fx = fixture();
     oneTaskPlan(fx);
     fx.carriedByKey.set("review:1", { findings: [], status: null });
-    const request = { command: "review", type: "phase-spec" as const, spec: SPEC_REL };
+    const request = { command: "review", type: "spec" as const, spec: SPEC_REL };
     // A preview names no brief a doc dispatch would never write, and a real doc dispatch
     // writes none — `INPUT_WAVE_BRIEF` stays empty off the task face; the one write is the
     // dispatch snapshot.
@@ -4155,7 +3950,7 @@ describe("the dry run", () => {
     reprobe.writes.fail = true;
     expect(await reprobe.run.advance(request)).toEqual({
       kind: "write-failure",
-      target: "phase-spec-review-1.base.md",
+      target: "spec-review-1.base.md",
     });
   });
 
@@ -4320,35 +4115,34 @@ describe("the target table", () => {
   it("drives two rows through one lifecycle: the review-lead phase and the batch cell", async () => {
     // The cells the rows declare, in the table's own vocabulary.
     expect(TargetFaces.reviewLeadOf("branch")).toBe("branch-review");
-    expect(TargetFaces.reviewLeadOf("phase-spec")).toBe("review");
-    expect(TargetFaces.isDocShape("charter")).toBe(true);
+    expect(TargetFaces.reviewLeadOf("spec")).toBe("review");
     expect(TargetFaces.isDocShape("wave")).toBe(false);
     expect(TargetFaces.isTaskGraph("wave")).toBe(true);
     expect(TargetFaces.isTaskGraph("branch")).toBe(false);
     expect(TargetFaces.advancesBatch("wave")).toBe(true);
     expect(TargetFaces.advancesBatch("branch")).toBe(false);
-    expect(TargetFaces.rows().length).toBe(6);
+    expect(TargetFaces.rows().length).toBe(4);
 
     const fx = fixture();
     oneTaskPlan(fx);
     const branch = fx.frame.of({ command: "review", type: "branch", plan: PLAN_REL });
-    const doc = fx.frame.of({ command: "review", type: "phase-spec", spec: SPEC_REL });
+    const doc = fx.frame.of({ command: "review", type: "spec", spec: SPEC_REL });
     if (branch.kind !== "frame" || doc.kind !== "frame") throw new Error("no frame");
     // The phase word each row selects, read off one assembly.
     expect(branch.phase).toBe("branch-review");
     expect(doc.phase).toBe("review");
     expect(fx.lines.phaseOf("branch", "branch", PLAN_REL)).toBe("branch-review");
-    expect(fx.lines.phaseOf("phase-spec", "phase-spec", SPEC_REL)).toBe("review");
+    expect(fx.lines.phaseOf("spec", "spec", SPEC_REL)).toBe("review");
 
     // The SAME step, driven by both rows: neither closes a wave line (no batch cell).
     expect((await fx.run.advance({ command: "review", type: "branch", plan: PLAN_REL })).kind).toBe(
       "dispatch",
     );
-    expect(
-      (await fx.run.advance({ command: "review", type: "phase-spec", spec: SPEC_REL })).kind,
-    ).toBe("dispatch");
+    expect((await fx.run.advance({ command: "review", type: "spec", spec: SPEC_REL })).kind).toBe(
+      "dispatch",
+    );
     expect(fx.ledger.planTasksOf("branch")).toBeNull();
-    expect(fx.ledger.planTasksOf("phase-spec")).toBeNull();
+    expect(fx.ledger.planTasksOf("spec")).toBeNull();
 
     // The row that DOES advance a batch: the same step closes the wave line and records the
     // plan's own task snapshot (the fixture's one-task plan).
@@ -4603,19 +4397,13 @@ describe("the frozen task block's output check", () => {
  * set (or passed an empty one) rings here.
  */
 describe("the capability sentence's frozen clause", () => {
-  /** One temp tree carrying the one-task plan, its identity document and the charter above it. */
+  /** One temp tree carrying the one-task plan and its identity document. */
   const docsFixTree = (): string => {
     const repo = tempRepo();
     writeDoc(
       repo,
-      CHARTER_REL,
-      { title: "charter", docType: "charter", slug: "p9-charter", status: "Approved" },
-      "# charter\n",
-    );
-    writeDoc(
-      repo,
       SPEC_REL,
-      { title: "spec", docType: "phase-spec", slug: SLUG, program: "p9-charter" },
+      { title: "spec", docType: "spec", slug: SLUG },
       "# spec\n\nplan: p9\n",
     );
     writeFileSync(path.join(repo, PLAN_REL), planDoc([{ id: 1, dependsOn: "none" }]), "utf8");
@@ -4695,9 +4483,7 @@ describe("the capability sentence's frozen clause", () => {
       tasks: [1],
       target: { type: "plan", id: PLAN_REL },
       identity: { key: line, doc: PLAN_REL },
-      program: "p9-charter",
-      charter: CHARTER_REL,
-      pipeline: { specType: "phase-spec", specPath: SPEC_REL, planPath: PLAN_REL, graph },
+      pipeline: { specType: "spec", specPath: SPEC_REL, planPath: PLAN_REL, graph },
       workspace: { dir, id: SLUG },
       phase: "fix",
       openPhase: "fix",

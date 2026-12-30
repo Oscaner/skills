@@ -29,7 +29,6 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Boot } from "../../../bin.ts";
 import type {
-  DocType,
   DocumentJudgment,
   DocumentWorld,
   Finding,
@@ -156,31 +155,31 @@ const taskOf = (id: number, dependsOn: string, files = "- Create `a.ts`") => [
 
 const SPEC_PATH = "docs/kairos/specs/2026-01-15-fixture-design.md";
 const PLAN_PATH = "docs/kairos/plans/2026-01-15-fixture-design.md";
-const CHARTER_PATH = "docs/kairos/charters/2026-01-15-fixture-program.md";
 const SINGLE_PATH = "docs/kairos/specs/2026-01-15-fixture-single.md";
+const DECISION_PATH = "docs/kairos/decisions/d1-fixture-decision.md";
 
 const SPEC = [
   "---",
   "title: Fixture spec",
-  "doc-type: phase-spec",
+  "doc-type: spec",
   "version: v0.1",
   `date: ${RELEASE}`,
   "slug: 2026-01-15-fixture-design",
-  "program: 2026-01-15-fixture-program",
   "author: author",
+  "driven-by: [d1]",
   "---",
   "",
-  "## Design",
+  "## Background & root cause",
   "",
-  "### 1. First layer",
+  "Prose.",
   "",
-  "#### 1.1 First item",
+  "## Design decisions",
   "",
-  "Prose body.",
+  "Prose.",
   "",
-  "### Acceptance criteria",
+  "## Acceptance",
   "",
-  "- `it passes`",
+  "Prose.",
   "",
   "## Constraints",
   "",
@@ -212,124 +211,45 @@ const planOf = (...tasks: readonly (readonly string[])[]): string =>
 
 const PLAN = planOf(taskOf(1, "none"));
 
-const PHASE_HEADER = "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |";
-
-const PHASE_ROW_1 =
-  "| P1 | First phase | first outcome | [spec](docs/kairos/specs/2026-01-15-fixture-design.md) | [plan](docs/kairos/plans/2026-01-15-fixture-design.md) | [P1](docs/kairos/records/p1.md) | ‖（no hard dependency） |";
-const PHASE_ROW_2 =
-  "| P2 | Second phase | second outcome | [spec](docs/kairos/specs/2026-01-15-fixture-design.md) | [plan](docs/kairos/plans/2026-01-15-fixture-design.md) | [P2](docs/kairos/records/p2.md) | depends-on P1（hard：the second phase extends the first） |";
-
-const RECORD = "## 意图\n\nthe phase's intent.\n";
-
-const DECISION_ROW =
-  "| [D1](docs/kairos/records/d1.md) | One assertion | The ruling holds | accepted |";
-
-const CHARTER = [
+/** A clean decision — the head and the four required sections, in order. */
+const DECISION = [
   "---",
-  "title: Fixture program",
-  "doc-type: charter",
-  "version: v0.1",
+  "title: Fixture decision",
+  "doc-type: decision",
   `date: ${RELEASE}`,
-  "slug: 2026-01-15-fixture-program",
+  "slug: d1-fixture-decision",
   "author: author",
   "---",
   "",
-  "## Document scope",
+  "## Decision",
   "",
-  "Prose scope.",
+  "Prose.",
   "",
-  "## File paths",
+  "## Context",
   "",
-  "| File | Purpose |",
-  "| --- | --- |",
-  "| `a.ts` | the file |",
+  "Prose.",
   "",
-  "## Program charter",
+  "## Rejected approaches",
   "",
-  "### Goal",
+  "Prose.",
   "",
-  "the goal",
+  "## Consequences",
   "",
-  "### Non-goals",
-  "",
-  "none",
-  "",
-  "### Cross-cutting",
-  "",
-  "the axis",
-  "",
-  "## Decision index",
-  "",
-  "| # | Decision | Ruling | Status |",
-  "| --- | --- | --- | --- |",
-  DECISION_ROW,
-  "",
-  "## Issue inventory",
-  "",
-  "| Phase | Issue (ref) | Title summary |",
-  "| --- | --- | --- |",
-  "| P1 | none | first |",
-  "",
-  "## Phase inventory",
-  "",
-  PHASE_HEADER,
-  "| --- | --- | --- | --- | --- | --- | --- |",
-  PHASE_ROW_1,
-  PHASE_ROW_2,
-  "",
-  "## Boundary rules",
-  "",
-  "Prose boundary.",
-  "",
-  "## Constraints",
-  "",
-  "- one rule",
-  "",
-  "## Maintenance",
-  "",
-  "Prose maintenance.",
-  "",
-  ...HISTORY,
+  "Prose.",
 ].join("\n");
 
-const SINGLE = [
-  "---",
-  "title: Fixture single",
-  "doc-type: standalone-spec",
-  "version: v0.1",
-  `date: ${RELEASE}`,
+/** A second clean spec — the second identity document the fixtures judge. */
+const SINGLE = SPEC.replace("title: Fixture spec", "title: Fixture single").replace(
+  "slug: 2026-01-15-fixture-design",
   "slug: 2026-01-15-fixture-single",
-  "author: author",
-  "---",
-  "",
-  "## Background & root cause",
-  "",
-  "Prose.",
-  "",
-  "## Design decisions",
-  "",
-  "Prose.",
-  "",
-  "## Acceptance",
-  "",
-  "Prose.",
-  "",
-  "## Constraints",
-  "",
-  "- one rule",
-  "",
-  ...HISTORY,
-].join("\n");
+);
 
-/** The clean world — the four documents plus every record their addresses name. */
+/** The clean world — the three documents the specs and decisions live in. */
 const CLEAN_FILES: Readonly<Record<string, string>> = {
-  [CHARTER_PATH]: CHARTER,
   [PLAN_PATH]: PLAN,
   [SPEC_PATH]: SPEC,
   [SINGLE_PATH]: SINGLE,
-  "docs/kairos/records/p1.md": RECORD,
-  "docs/kairos/records/p2.md": RECORD,
-  "docs/kairos/records/d1.md": RECORD,
+  [DECISION_PATH]: DECISION,
 };
 
 /** The fixture set, with one file's bytes replaced and one added — the doctored arm. */
@@ -403,42 +323,55 @@ describe("the check command's declaration", () => {
   });
 
   it("takes the judged type from the document's own doc-type, so the rule set changes with it", async () => {
-    // One document, two declared faces: as a charter the Decision-index table is judged, as a
-    // phase-spec it is not. Same bytes, same tree — only the `doc-type:` line moves.
-    const files = withFile(CLEAN_FILES, SINGLE_PATH, SINGLE.replace("standalone-spec", "charter"));
-    const asCharter = await check(fixtureRepo(files), ["inspect", "check", "--spec", SINGLE_PATH]);
-    const asSingle = await check(fixtureRepo(CLEAN_FILES), [
+    // One document, two declared faces: as a decision its head is judged against the decision
+    // registry, as a spec it is clean. Same bytes, same tree — only the `doc-type:` line moves.
+    const files = withFile(
+      CLEAN_FILES,
+      SINGLE_PATH,
+      SINGLE.replace("doc-type: spec", "doc-type: decision"),
+    );
+    const asDecision = await check(fixtureRepo(files), ["inspect", "check", "--spec", SINGLE_PATH]);
+    const asSpec = await check(fixtureRepo(CLEAN_FILES), [
       "inspect",
       "check",
       "--spec",
       SINGLE_PATH,
     ]);
-    expect(linesOf(asCharter)).not.toEqual(linesOf(asSingle));
-    expect(asCharter.code).toBe(1);
-    expect(asSingle.code).toBe(0);
+    expect(linesOf(asDecision)).not.toEqual(linesOf(asSpec));
+    expect(asDecision.code).toBe(1);
+    expect(asSpec.code).toBe(0);
   });
 
-  it("refuses a retired doc-type spelling by name and points at standalone-spec", async () => {
-    // The retired spelling is outside the closed set: the read answers `unknown-value`, and
-    // the refusal names the replacement word rather than the generic unknown doc-type line.
-    const retired = SINGLE.replace("doc-type: standalone-spec", "doc-type: single-spec");
-    const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, retired)), [
+  it("normalizes a retired doc-type spelling with a successor to its new word", async () => {
+    // During the expand window `single-spec` normalizes to `spec`: the document is judged as
+    // a spec, so the read answers the spec verdict and no refusal.
+    const legacy = SINGLE.replace("doc-type: spec", "doc-type: single-spec");
+    const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, legacy)), [
       "inspect",
       "check",
       "--spec",
       SINGLE_PATH,
     ]);
-    expect(reading.code).toBe(2);
-    expect(reading.stderr).toBe(
-      `${translate("surface.check.usage.retiredDocType", {
-        raw: "single-spec",
-        type: "standalone-spec",
-      })}\n`,
-    );
-    expect(reading.stderr).toContain("standalone-spec");
-    expect(reading.stderr).not.toContain(
-      translate("surface.check.usage.unknownDocType", { raw: "single-spec" }),
-    );
+    expect(reading.code).toBe(0);
+    expect(reading.stderr).toBe("");
+  });
+
+  it("refuses a retired spelling with no successor, naming the retirement", async () => {
+    // `charter` and `phase-spec` are retired with no successor word: the refusal is the
+    // no-successor line, carrying no replacement type.
+    for (const raw of ["charter", "phase-spec"] as const) {
+      const retired = SINGLE.replace("doc-type: spec", `doc-type: ${raw}`);
+      const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, retired)), [
+        "inspect",
+        "check",
+        "--spec",
+        SINGLE_PATH,
+      ]);
+      expect(reading.code, raw).toBe(2);
+      expect(reading.stderr, raw).toBe(
+        `${translate("surface.check.usage.retiredDocTypeNoSuccessor", { raw })}\n`,
+      );
+    }
   });
 
   it("keeps the generic unknown line for a value naming an Object.prototype member", async () => {
@@ -446,7 +379,7 @@ describe("the check command's declaration", () => {
     // (`constructor`, `toString`) is still just unknown: it must never resolve through the
     // retired-spelling table and render the inherited function as the replacement word.
     for (const raw of ["constructor", "toString"]) {
-      const fixture = SINGLE.replace("doc-type: standalone-spec", `doc-type: ${raw}`);
+      const fixture = SINGLE.replace("doc-type: spec", `doc-type: ${raw}`);
       const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, fixture)), [
         "inspect",
         "check",
@@ -493,7 +426,7 @@ describe("the check command's definition domain", () => {
     const broken = [
       "---",
       "title: Broken spec",
-      "doc-type: phase-spec",
+      "doc-type: spec",
       "slug: 2026-01-15-broken-design",
       "---",
       "",
@@ -545,12 +478,14 @@ describe("the check command's definition domain", () => {
   it("answers 2 on a doc-type outside the closed set, naming the raw value", async () => {
     const unknown = "docs/kairos/specs/2026-01-15-unknown-design.md";
     const reading = await check(
-      fixtureRepo(withFile(CLEAN_FILES, unknown, SPEC.replace("phase-spec", "phase-specs"))),
+      fixtureRepo(
+        withFile(CLEAN_FILES, unknown, SPEC.replace("doc-type: spec", "doc-type: specs")),
+      ),
       ["inspect", "check", "--spec", unknown],
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(
-      `${translate("surface.check.usage.unknownDocType", { raw: "phase-specs" })}\n`,
+      `${translate("surface.check.usage.unknownDocType", { raw: "specs" })}\n`,
     );
   });
 
@@ -619,7 +554,7 @@ describe("the boot identity gate's read-face exclusion", () => {
 
   it("refuses a document face's unresolvable target before the command runs", async () => {
     for (const argv of [
-      ["round", "review", "--type", "phase-spec", "--spec", SLUGLESS],
+      ["round", "review", "--type", "spec", "--spec", SLUGLESS],
       ["base", "set", "--plan", SLUGLESS, "--base", "main", "--source", "plan-field"],
     ] as const) {
       const reading = await check(sluglessRepo(), argv);
@@ -663,7 +598,6 @@ const judged = (
   docKey: "plan",
   path: PATH,
   findings: [],
-  closed: false,
   layersAvailable: true,
   graphIssues: [],
   ...overrides,
@@ -747,24 +681,31 @@ describe("the check command's output face", () => {
   });
 
   it("states every exempted row as a yield, and never as a pass", () => {
-    const rows = [rowOf("change-history-date-shape")];
+    // The one document fact that yields today is a plan without topological layers, and the
+    // row it exempts is the layer rule.
+    const rows = [rowOf(LAYER_RULE)];
     const { cli, out } = surfaceOf(rows);
-    const code = cli.report({ kind: "check", value: judged({ closed: true }) }, "inspect check");
+    const code = cli.report(
+      { kind: "check", value: judged({ docKey: "plan", layersAvailable: false }) },
+      "inspect check",
+    );
     expect(code).toBe(0);
     expect(out.join("")).toContain(
-      `change-history-date-shape: ${translate("surface.checked.skipped.closed-document")}`,
+      `${LAYER_RULE}: ${translate("surface.checked.skipped.no-plan-layers")}`,
     );
-    // The same judgment the gate reads, over the same two document facts.
-    expect(skipReasonOf(rows[0] as RuleDeclaration, { closed: true, layersAvailable: true })).toBe(
-      "closed-document",
-    );
-    // The neighbour: a row on an OPEN document yields nothing — it is judged, so it leaves no
-    // yield line at all. This pair is the whole of what a synthetic row can prove.
+    // The same judgment the gate reads, over the same document fact.
+    expect(
+      skipReasonOf(rows[0] as RuleDeclaration, { closed: false, layersAvailable: false }),
+    ).toBe("no-plan-layers");
+    // The neighbour: with layers available the row judges, so it leaves no yield line at all.
     const open = surfaceOf(rows);
     expect(
-      open.cli.report({ kind: "check", value: judged({ closed: false }) }, "inspect check"),
+      open.cli.report(
+        { kind: "check", value: judged({ docKey: "plan", layersAvailable: true }) },
+        "inspect check",
+      ),
     ).toBe(0);
-    expect(open.out.join("")).not.toContain(translate("surface.checked.skipped.closed-document"));
+    expect(open.out.join("")).not.toContain(translate("surface.checked.skipped.no-plan-layers"));
     expect(
       skipReasonOf(rows[0] as RuleDeclaration, { closed: false, layersAvailable: true }),
     ).toBeNull();
@@ -815,7 +756,7 @@ describe("the check command's output face", () => {
 
 /** The three document roots the fixtures live under — the world's own path fact. */
 const DOC_ROOTS = {
-  charters: "docs/kairos/charters" as RepoPath,
+  decisions: "docs/kairos/decisions" as RepoPath,
   specs: "docs/kairos/specs" as RepoPath,
   plans: "docs/kairos/plans" as RepoPath,
 };
@@ -824,10 +765,10 @@ const DOC_ROOTS = {
  *  closure reads answer from this set, so the fixtures carry the identity pair their slugs name
  *  (`cross-doc-chain`) without a repository scan. */
 const CLEAN_INDEX: readonly IndexedDocument[] = [
-  { rel: CHARTER_PATH as RepoPath, slug: "2026-01-15-fixture-program", docType: "charter" },
-  { rel: SPEC_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "phase-spec" },
+  { rel: SPEC_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "spec" },
   { rel: PLAN_PATH as RepoPath, slug: "2026-01-15-fixture-design", docType: "plan" },
-  { rel: SINGLE_PATH as RepoPath, slug: "2026-01-15-fixture-single", docType: "standalone-spec" },
+  { rel: SINGLE_PATH as RepoPath, slug: "2026-01-15-fixture-single", docType: "spec" },
+  { rel: DECISION_PATH as RepoPath, slug: "d1-fixture-decision", docType: "decision" },
 ];
 
 /** The document world over one fixture file set — the read, existence, listing, index and
@@ -894,7 +835,7 @@ const graphOf = (text: string): TaskGraph | null => {
 /** One fixture the equality arm reads twice: the face it judges, its coordinate, and the file
  *  set it lives in. */
 interface JudgedFixture {
-  readonly type: DocType;
+  readonly type: "spec" | "plan";
   readonly path: string;
   readonly files: Readonly<Record<string, string>>;
 }
@@ -950,13 +891,9 @@ const judgeBoth = async (fixture: JudgedFixture) => {
 
 /** The fixture whose findings are blocking: the spec with none of its declared sections. */
 const BLOCK_FIXTURE: JudgedFixture = {
-  type: "phase-spec",
+  type: "spec",
   path: SPEC_PATH,
-  files: withFile(
-    CLEAN_FILES,
-    SPEC_PATH,
-    "---\ntitle: Broken\ndoc-type: phase-spec\n---\n\n## Else\n",
-  ),
+  files: withFile(CLEAN_FILES, SPEC_PATH, "---\ntitle: Broken\ndoc-type: spec\n---\n\n## Else\n"),
 };
 
 /** A plan whose single layer carries four tasks — one above the width ceiling. Every task owns
@@ -1031,20 +968,6 @@ const CLEAN_PLAN_FIXTURE: JudgedFixture = {
   files: withFile(CLEAN_FILES, PLAN_PATH, PLAN),
 };
 
-/** The clean charter with its first phase registered Done on the standalone-spec — the ONE fact
- *  that proves the standalone-spec closed (`ClosedDocument` reads the phase inventory's cells). */
-const CLOSED_CHARTER = CHARTER.replace(
-  "| [spec](docs/kairos/specs/2026-01-15-fixture-design.md) |",
-  "| ✔ Done（`2026-01-15-fixture-single.md` · 2026-01-15） |",
-);
-
-/** The proven-closed document — the exemption arm's fixture. */
-const CLOSED_FIXTURE: JudgedFixture = {
-  type: "standalone-spec",
-  path: SINGLE_PATH,
-  files: withFile(CLEAN_FILES, CHARTER_PATH, CLOSED_CHARTER),
-};
-
 /** The gate's document face over one dictated finding set — the arm the shipped table cannot
  *  express: no declared row is tiered `warn` today, so a warn-only fixture is an INJECTED tier
  *  (the same injection `judging.test.ts` uses for its tier arm). */
@@ -1052,17 +975,7 @@ const gateDocsOf = (findings: readonly Finding[]): DocJudgment => ({
   judge: () => findings,
   judgeLedger: () => [],
   ruleRows: () => [],
-  closedAt: () => false,
 });
-
-/** The rule rows a proven closure exempts — read off the real table, never typed. */
-const CLOSED_ROWS: readonly string[] = RULE_REGISTRY.filter(
-  (row) => row.scope === "doc" && row.skipWhenClosed,
-).map((row) => row.id);
-
-/** The yield line one exempted row prints — the word table's own reading. */
-const CLOSED_YIELD = (id: string): string =>
-  `${id}: ${translate("surface.checked.skipped.closed-document")}`;
 
 describe("the check command's verdict is the gate's verdict", () => {
   it("agrees on a block-finding document, byte for byte", async () => {
@@ -1102,7 +1015,7 @@ describe("the check command's verdict is the gate's verdict", () => {
       "inspect check",
     );
     const verdict = await gateAt(fixtureRepo(CLEAN_FILES), gateDocsOf([warn])).vet(
-      contextOf({ type: "phase-spec", path: SPEC_PATH, files: CLEAN_FILES }),
+      contextOf({ type: "spec", path: SPEC_PATH, files: CLEAN_FILES }),
     );
     expect(code).toBe(0);
     expect(verdict.ok).toBe(true);
@@ -1173,20 +1086,6 @@ describe("the check command's verdict is the gate's verdict", () => {
     expect(lines).toContain(
       `${LAYER_RULE}: ${translate("surface.checked.skipped.no-plan-layers")}`,
     );
-  });
-
-  it("agrees on a proven-closed document — exemption rows, never a pass", async () => {
-    const { reading, lines, verdict } = await judgeBoth(CLOSED_FIXTURE);
-    expect(reading.code).toBe(0);
-    expect(verdict.ok).toBe(true);
-    // Every `skipWhenClosed` row of the real table is STATED, in table order, and nothing else
-    // is: a closed document's silence is a list of exemptions, not a green verdict.
-    expect(CLOSED_ROWS.length).toBeGreaterThan(0);
-    const yieldLines = lines.filter((line) =>
-      line.includes(translate("surface.checked.skipped.closed-document")),
-    );
-    expect(yieldLines).toEqual(CLOSED_ROWS.map(CLOSED_YIELD));
-    expect(lines.at(-1)).toBe(`${CONCLUSION_PREFIX}passed`);
   });
 });
 

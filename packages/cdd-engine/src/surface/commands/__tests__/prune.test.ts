@@ -138,7 +138,7 @@ const worldOf = (root: RepoRoot): DocWorld => {
   const docRoots = docRootsOf(root);
   return new DocWorld({
     docs: {
-      charters: docRoots.at("charters"),
+      decisions: docRoots.at("decisions"),
       specs: docRoots.at("specs"),
       plans: docRoots.at("plans"),
     },

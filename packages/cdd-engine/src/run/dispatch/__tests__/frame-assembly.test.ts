@@ -37,7 +37,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { DOC_TYPE_VALUES, TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
+import { TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
 import { Paths } from "../../../env/index.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
@@ -117,10 +117,8 @@ const frameOf = (over: Partial<FrameFacts> = {}): FrameFacts => ({
     plan: "docs/kairos/plans/2026-01-01-demo-p39.md",
   },
   identity: { key: "wave", doc: null },
-  program: null,
-  charter: null,
   pipeline: {
-    specType: "phase-spec",
+    specType: "spec",
     specPath: "docs/kairos/specs/2026-01-01-demo-p39-design.md",
     planPath: "docs/kairos/plans/2026-01-01-demo-p39.md",
     graph: null,
@@ -255,7 +253,7 @@ const positionalForBand = (band: BandRef): string => {
   const frame =
     band.key === "implement"
       ? frameOf({ phase: "implement", type: "wave" })
-      : frameOf({ phase: "fix", type: "phase-spec" });
+      : frameOf({ phase: "fix", type: "spec" });
   return positionalOf(frameFor(inputsOf({ frame, values: valuesOf({ ROLE: band.key }) })));
 };
 
@@ -329,11 +327,11 @@ describe("the dispatch frame's prompt", () => {
     // positional is the ref and the band, two segments and nothing else. Byte-equal to the
     // render stays a direct comparison once the ref's segment is taken off the front.
     const host: HostId = "claude";
-    const values = valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "phase-spec" });
+    const values = valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "spec" });
     const frame = frameFor(
-      inputsOf({ host, frame: frameOf({ phase: "fix", type: "phase-spec" }), values }),
+      inputsOf({ host, frame: frameOf({ phase: "fix", type: "spec" }), values }),
     );
-    const ref = REFS[DISPATCH.fix["phase-spec"].ref]?.[host] ?? "";
+    const ref = REFS[DISPATCH.fix.spec.ref]?.[host] ?? "";
     const band = promptOf(values);
     const expected = `${ref} ${band}`;
     expect(ref.length).toBeGreaterThan(0);
@@ -558,8 +556,8 @@ describe("the round-context zone", () => {
     const docFrame = (over: DispatchValuesRecord) =>
       frameFor(
         inputsOf({
-          frame: frameOf({ phase: "fix", type: "phase-spec" }),
-          values: valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "phase-spec", ...over }),
+          frame: frameOf({ phase: "fix", type: "spec" }),
+          values: valuesOf({ ROLE: "docs-fix", TARGET_TYPE: "spec", ...over }),
         }),
       );
     const frozen = positionalOf(docFrame({ FROZEN_BLOCKS: " except blocks {3, 7}" }));
@@ -837,7 +835,7 @@ describe("the skill ref", () => {
     }
     // The four document faces resolve the document review's row, so each carries THAT ref's
     // prefix — the same rule the node faces get, read through the same table.
-    for (const type of ["phase-spec", "plan", "charter", "standalone-spec"] as const) {
+    for (const type of ["spec", "plan"] as const) {
       const values = valuesOf({ ROLE: "review", TARGET_TYPE: type });
       for (const host of HOST_IDS) {
         const frame = frameFor(
@@ -875,11 +873,11 @@ describe("the skill ref", () => {
   });
 
   it("prefixes every document fix target with the repair program's slash form", () => {
-    // The document half of the face, all four types on both hosts: the frame opens with the
+    // The document half of the face, both types on both hosts: the frame opens with the
     // host's own slash form of the key that target's row names. A face whose document rows
     // resolved no reference would leave the positional as the bare band.
     for (const host of HOST_IDS) {
-      for (const type of DOC_TYPE_VALUES) {
+      for (const type of ["spec", "plan"] as const) {
         const values = valuesOf({ ROLE: "docs-fix", TARGET_TYPE: type });
         const frame = frameFor(inputsOf({ host, frame: frameOf({ phase: "fix", type }), values }));
         const ref = REFS[DISPATCH.fix[type].ref]?.[host] ?? "";
@@ -904,14 +902,14 @@ describe("the skill ref", () => {
 
   it("gives every target on the fix face the program its own group launches", () => {
     // The row set's own content invariant, read off the table: each target answers exactly one
-    // program, and which group it belongs to is `DOC_TYPE_VALUES`'s membership — the same one
-    // `roleOf` splits the fix face by, never a second grouping table here. A document target
-    // naming the code group's program (or the reverse) fails this arm, and a missing row is
-    // named before any frame reads it.
+    // skill, and which group it belongs to is the document target set — the same one `roleOf`
+    // splits the fix face by, never a second grouping table here. A document target naming the
+    // code group's skill (or the reverse) fails this arm, and a missing row is named before any
+    // frame reads it.
     const rows = DISPATCH.fix as Readonly<Record<string, DispatchRow | undefined>>;
     expect(TARGET_TYPE_VALUES.filter((type) => rows[type] === undefined)).toEqual([]);
     for (const type of TARGET_TYPE_VALUES) {
-      const isDocument = (DOC_TYPE_VALUES as readonly string[]).includes(type);
+      const isDocument = type === "spec" || type === "plan";
       expect(rows[type]?.ref, type).toBe(
         isDocument ? "kairos:cdd-docs-fix" : "mattpocock-skills:diagnosing-bugs",
       );

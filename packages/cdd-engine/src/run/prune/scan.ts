@@ -9,8 +9,8 @@
 // skill's reading face.
 //
 // The output is one uniform entry shape `{ id, class, status, basis, blocked? }`. Ids are
-// class-prefixed and unique by construction: `batch:` · `doc:` · `workspace:` · `session:`
-// · `harness:` · `scan:`. A blocked entry carries exactly one token, chosen by the ordered
+// class-prefixed and unique by construction: `doc:` · `workspace:` · `session:` · `harness:`
+// · `scan:`. A blocked entry carries exactly one token, chosen by the ordered
 // priority table this file declares once.
 //
 // Module-level exports are types, declared constant tables and the scan class — zero
@@ -21,12 +21,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TARGET_TYPE_VALUES, type TargetType } from "../../docs/identity/types.ts";
-import {
-  type FrontMatter,
-  frontmatterOf,
-  type IndexedDocument,
-  PathShape,
-} from "../../docs/index.ts";
+import { type FrontMatter, frontmatterOf, PathShape } from "../../docs/index.ts";
 import type { DocumentWorld } from "../../docs/judging/closure.ts";
 import { RECORD_ROOT_SEGMENT } from "../../env/paths/doc-roots.ts";
 import type { RepoPath, RepoRoot } from "../../env/paths/root.ts";
@@ -42,14 +37,7 @@ import { ENDED_CAUSES, Ledger } from "../ledger/ledger.ts";
 export type PruneFace = "docs" | "sessions";
 
 /** The entry classes — one closed set, each with its own id prefix. */
-export const PRUNE_ENTRY_CLASSES = [
-  "batch",
-  "orphan",
-  "workspace",
-  "session",
-  "harness",
-  "scan",
-] as const;
+export const PRUNE_ENTRY_CLASSES = ["orphan", "workspace", "session", "harness", "scan"] as const;
 
 /** One prune entry class. */
 export type PruneEntryClass = (typeof PRUNE_ENTRY_CLASSES)[number];
@@ -61,8 +49,6 @@ export type PruneEntryStatus = "candidate" | "blocked";
 export const PRUNE_BLOCKED_TOKENS = [
   "blocked:in-flight",
   "blocked:index-incomplete",
-  "blocked:phase-unresolved",
-  "blocked:external-referrer",
   "blocked-by-link",
   "blocked:harness-store-unreadable",
   "blocked:session-unreadable",
@@ -83,8 +69,6 @@ export type PruneBlockedToken = (typeof PRUNE_BLOCKED_TOKENS)[number];
 export const PRUNE_BLOCKED_PRIORITY: readonly PruneBlockedToken[] = [
   "blocked:in-flight",
   "blocked:index-incomplete",
-  "blocked:phase-unresolved",
-  "blocked:external-referrer",
   "blocked-by-link",
   "blocked:harness-store-unreadable",
   "blocked:session-unreadable",
@@ -127,12 +111,6 @@ type WorkspaceOutcome =
   | { readonly kind: "absent" }
   | { readonly kind: "closed" }
   | { readonly kind: "blocked"; readonly blocked: PruneBlockedToken; readonly basis: string };
-
-/** One batch's entry and member set. */
-interface BatchResult {
-  readonly entry: PruneEntry;
-  readonly members: readonly string[];
-}
 
 /** One scan's injected reads. */
 export interface PruneScanOptions {
@@ -223,17 +201,12 @@ export class PruneScan {
   // documents face
   // -------------------------------------------------------------------------
 
-  /** Every entry the docs face emits: closed-program batches, orphan documents and
-   *  phase workspaces. */
+  /** Every entry the docs face emits: orphan documents and phase workspaces. */
   #scanDocs(held: InFlightRecord | null): PruneEntry[] {
     const docs = this.#scanDocuments();
-    const byRel = new Map(docs.map((doc) => [String(doc.rel), doc] as const));
-    const indexed = this.#world.documents();
-    const inbound = this.#inboundSources(docs, indexed);
-    const batches = this.#scanBatches(byRel, inbound, held);
-    const batchMembers = new Set(batches.flatMap((batch) => batch.members.map(String)));
-    const entries: PruneEntry[] = batches.map((batch) => batch.entry);
-    entries.push(...this.#scanOrphans(docs, batchMembers, inbound, held));
+    const inbound = this.#inboundSources(docs, this.#world.documents());
+    const entries: PruneEntry[] = [];
+    entries.push(...this.#scanOrphans(docs, inbound, held));
     entries.push(...this.#scanWorkspaces(held));
     return entries;
   }
@@ -242,7 +215,7 @@ export class PruneScan {
    *  or not. */
   #scanDocuments(): readonly ScanDoc[] {
     const roots = this.#world.roots();
-    const directories = [roots.charters, roots.specs, roots.plans, RECORD_ROOT_SEGMENT as RepoPath];
+    const directories = [roots.specs, roots.plans, RECORD_ROOT_SEGMENT as RepoPath];
     const indexedByRel = new Map(
       this.#world.documents().map((entry) => [String(entry.rel), entry] as const),
     );
@@ -286,11 +259,15 @@ export class PruneScan {
     return docs;
   }
 
-  /** Every inbound link edge over all existing docs: markdown links by path plus phase-spec
-   *  `program:` slug references. Self-links are never counted. */
+  /** Every inbound link edge over all existing docs: markdown links by path. Self-links are
+   *  never counted. */
   #inboundSources(
     docs: readonly ScanDoc[],
-    indexed: readonly { readonly rel: RepoPath; readonly slug: string; readonly docType: string }[],
+    _indexed: readonly {
+      readonly rel: RepoPath;
+      readonly slug: string;
+      readonly docType: string;
+    }[],
   ): Map<string, Set<string>> {
     const inbound = new Map<string, Set<string>>();
     const known = new Set(docs.map((doc) => String(doc.rel)));
@@ -300,31 +277,12 @@ export class PruneScan {
       set.add(source);
       inbound.set(target, set);
     };
-    const chartersBySlug = new Map<string, readonly string[]>();
-    for (const entry of indexed) {
-      if (entry.docType !== "charter") continue;
-      const group = chartersBySlug.get(entry.slug) ?? [];
-      chartersBySlug.set(entry.slug, [...group, String(entry.rel)]);
-    }
     for (const doc of docs) {
       if (doc.text === null) continue;
       for (const link of this.#linksIn(doc.text)) {
         if (link.startsWith("#") || link.includes("://")) continue;
         const target = this.#resolveLinkTarget(String(doc.rel), link, known);
         if (target !== null) addEdge(target, String(doc.rel));
-      }
-      if (doc.docType === "phase-spec") {
-        let head: FrontMatter | null = null;
-        try {
-          head = frontmatterOf(doc.text).head;
-        } catch {
-          head = null;
-        }
-        const program = typeof head?.program === "string" ? head.program : "";
-        if (program.length > 0) {
-          const charterRels = chartersBySlug.get(program) ?? [];
-          if (charterRels.length === 1) addEdge(charterRels[0]!, String(doc.rel));
-        }
       }
     }
     return inbound;
@@ -367,177 +325,10 @@ export class PruneScan {
     return known.has(String(resolved)) ? String(resolved) : null;
   }
 
-  /** Resolve one chain link to an existing file path through the engine's chain-link
-   *  resolution and the document world's existence probe. */
-  #resolveExisting(sourceRel: string, raw: string): string | null {
-    const target = (raw.split("#")[0] ?? "").trim();
-    if (target.length === 0) return null;
-    const resolved = this.#targetPath(sourceRel as RepoPath, target, (rel) =>
-      this.#world.exists(rel),
-    );
-    return this.#world.exists(resolved) ? String(resolved) : null;
-  }
-
-  /** Every document name one phase registration cell writes: markdown link targets plus the
-   *  Done-form backticked names of the one cell grammar (`ClosedDocument.filesOf`). */
-  #cellNames(cell: string): readonly string[] {
-    const names: string[] = [];
-    for (const link of this.#linksIn(cell)) {
-      const target = (link.split("#")[0] ?? "").trim();
-      if (target.length === 0) continue;
-      names.push(path.posix.basename(target));
-    }
-    if (/^✔\s*Done/.test(cell)) {
-      for (const match of cell.matchAll(/`([^`]+\.md)`/g)) {
-        const trimmed = (match[1] ?? "").trim();
-        if (trimmed.length > 0) names.push(trimmed);
-      }
-    }
-    return [...new Set(names)];
-  }
-
-  /** Resolve every name a phase cell writes by unique basename over the document index. */
-  #resolveIndexedByBasename(
-    cell: string,
-    indexed: readonly IndexedDocument[],
-  ): { readonly ok: true; readonly hits: readonly IndexedDocument[] } | { readonly ok: false } {
-    const names = this.#cellNames(cell);
-    if (names.length === 0) return { ok: false };
-    const hits: IndexedDocument[] = [];
-    for (const name of names) {
-      const matches = indexed.filter((entry) => path.posix.basename(entry.rel) === name);
-      if (matches.length !== 1) return { ok: false };
-      hits.push(matches[0]!);
-    }
-    return { ok: true, hits };
-  }
-
-  /** Parse a charter's phase-inventory rows — none after the charter retirement. */
-  #charterPhases(_doc: ScanDoc): null {
-    return null;
-  }
-
-  /** One charter's closed-program-batch entry and member set. */
-  #scanBatches(
-    byRel: ReadonlyMap<string, ScanDoc>,
-    inbound: ReadonlyMap<string, ReadonlySet<string>>,
-    held: InFlightRecord | null,
-  ): readonly BatchResult[] {
-    const results: BatchResult[] = [];
-    const indexed = this.#world.documents();
-    const complete = this.#world.complete();
-    const charters = indexed
-      .filter((entry) => entry.docType === "charter")
-      .sort((left, right) => (left.rel < right.rel ? -1 : left.rel > right.rel ? 1 : 0));
-    for (const charter of charters) {
-      const doc = byRel.get(String(charter.rel));
-      const failures = new Map<PruneBlockedToken, string>();
-      const fail = (token: PruneBlockedToken, reason: string): void => {
-        const previous = failures.get(token);
-        failures.set(token, previous === undefined ? reason : `${previous}; ${reason}`);
-      };
-      const members: string[] = [String(charter.rel)];
-      const planSlugs: string[] = [];
-      const planRels: string[] = [];
-      const phases = doc === undefined ? null : this.#charterPhases(doc);
-      if (phases === null) {
-        fail("blocked:phase-unresolved", "charter phase inventory could not be parsed");
-      } else {
-        for (const phase of phases ?? []) {
-          const design = this.#resolveIndexedByBasename(phase.designCell, indexed);
-          if (!design.ok) {
-            fail(
-              "blocked:phase-unresolved",
-              `phase ${phase.id} phase-spec does not resolve uniquely`,
-            );
-          } else {
-            for (const hit of design.hits) members.push(String(hit.rel));
-          }
-          const plan = this.#resolveIndexedByBasename(phase.planCell, indexed);
-          if (!plan.ok) {
-            fail("blocked:phase-unresolved", `phase ${phase.id} plan does not resolve uniquely`);
-          } else {
-            for (const hit of plan.hits) {
-              members.push(String(hit.rel));
-              planSlugs.push(hit.slug);
-              planRels.push(String(hit.rel));
-            }
-          }
-          const recordLinks = this.#linksIn(phase.recordCell);
-          if (recordLinks.length !== 1) {
-            fail("blocked:phase-unresolved", `phase ${phase.id} Record path does not resolve`);
-          } else {
-            const recordTarget = recordLinks[0]!;
-            const resolved =
-              recordTarget.length === 0
-                ? null
-                : this.#resolveExisting(String(charter.rel), recordTarget);
-            if (resolved === null) {
-              fail("blocked:phase-unresolved", `phase ${phase.id} Record path does not exist`);
-            } else {
-              members.push(resolved);
-            }
-          }
-        }
-      }
-      const memberSet = new Set(members);
-      const referrers = new Set<string>();
-      for (const member of memberSet) {
-        for (const source of inbound.get(member) ?? []) {
-          if (!memberSet.has(source)) referrers.add(source);
-        }
-      }
-      if (referrers.size > 0) {
-        fail("blocked:external-referrer", `external referrer: ${[...referrers].sort().join(", ")}`);
-      }
-      if (!complete) {
-        fail("blocked:index-incomplete", "document index is incomplete");
-      }
-      for (const planSlug of new Set(planSlugs)) {
-        const outcome = this.#workspaceOutcome(planSlug);
-        if (outcome.kind === "blocked") {
-          fail(outcome.blocked, `phase workspace ${planSlug}: ${outcome.basis}`);
-        }
-      }
-      const inFlightMatch = this.#heldMatch(held, {
-        slugs: [charter.slug, ...planSlugs],
-        plans: [String(charter.rel), ...planRels],
-      });
-      if (inFlightMatch !== null) {
-        fail("blocked:in-flight", `standing in-flight record: ${inFlightMatch}`);
-      }
-      const blocked = this.#pickBlocked(new Set(failures.keys()));
-      if (blocked !== null) {
-        results.push({
-          entry: {
-            id: `batch:${charter.slug}`,
-            class: "batch",
-            status: "blocked",
-            basis: [...failures.values()].join("; "),
-            blocked,
-          },
-          members,
-        });
-      } else {
-        results.push({
-          entry: {
-            id: `batch:${charter.slug}`,
-            class: "batch",
-            status: "candidate",
-            basis: `members: ${[...new Set(members)].join(", ")}`,
-          },
-          members,
-        });
-      }
-    }
-    return results;
-  }
-
   /** The orphan-document entries — every existing doc with no inbound link is a candidate;
    *  all others are blocked entries so the report states why they are held. */
   #scanOrphans(
     docs: readonly ScanDoc[],
-    batchMembers: ReadonlySet<string>,
     inbound: ReadonlyMap<string, ReadonlySet<string>>,
     held: InFlightRecord | null,
   ): readonly PruneEntry[] {
@@ -545,7 +336,6 @@ export class PruneScan {
     const complete = this.#world.complete();
     for (const doc of docs) {
       const rel = String(doc.rel);
-      if (batchMembers.has(rel)) continue;
       const failures = new Map<PruneBlockedToken, string>();
       const fail = (token: PruneBlockedToken, reason: string): void => {
         failures.set(token, reason);

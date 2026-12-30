@@ -62,9 +62,9 @@ export interface ChannelArgRow {
   readonly help: string;
 }
 
-/** The `--type` domain: the two node faces, then the four document faces in canonical
- *  order. The order is the value token's own rendering, so it is read off the declaration
- *  that holds the set rather than typed a second time. */
+/** The `--type` domain: the two node faces, then the document faces in canonical order. The
+ *  order is the value token's own rendering, so it is read off the declaration that holds the
+ *  set rather than typed a second time. */
 const TYPE_VALUES: readonly string[] = [
   "wave",
   "branch",
@@ -198,7 +198,10 @@ export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> =
     parse(raw, row) {
       if (row.values.includes(raw)) return raw;
       const retired = retiredDocTypeSpellingOf(raw);
-      if (retired !== undefined && row.values.includes(retired)) {
+      if (retired === null && row.flag === ARGV_CHANNEL.type.flag) {
+        throw new InvalidArgumentValue("cli.error.retiredDocTypeNoSuccessor", { raw });
+      }
+      if (retired !== undefined && retired !== null && row.values.includes(retired)) {
         throw new InvalidArgumentValue("cli.error.retiredDocType", { raw, type: retired });
       }
       throw new InvalidArgumentValue("cli.error.enumMustBeOneOf", {
@@ -523,14 +526,12 @@ export const RETIRED_SPELLINGS: Readonly<Record<string, string>> = {
   prune: "inspect prune",
 };
 
-/** The schema `<type>` vocabulary — the `get` leaf's ONE table: the primary document keys
- *  plus the legacy `phaseSpec` alias normalized to the kebab spelling. */
+/** The schema `<type>` vocabulary — the `get` leaf's ONE table, one key per document type the
+ *  schema face renders. */
 export const SCHEMA_TYPE_KEYS: Readonly<Record<string, string>> = {
-  charter: "charter",
+  decision: "decision",
   plan: "plan",
-  "phase-spec": "phase-spec",
-  "standalone-spec": "standalone-spec",
-  phaseSpec: "phase-spec",
+  spec: "spec",
 };
 
 /** The primary schema spellings — the alias-free rows, in the table's own order (the
@@ -549,18 +550,14 @@ export const REQUIRED_GROUPS: Readonly<
   "round review": {
     wave: ["--plan"],
     branch: ["--plan"],
-    "phase-spec": ["--spec"],
-    charter: ["--spec"],
+    spec: ["--spec"],
     plan: ["--plan"],
-    "standalone-spec": ["--spec"],
   },
   "round fix": {
     wave: ["--plan"],
     branch: ["--reviews", "--plan"],
-    "phase-spec": ["--spec"],
-    charter: ["--spec"],
+    spec: ["--spec"],
     plan: ["--plan"],
-    "standalone-spec": ["--spec"],
   },
 };
 

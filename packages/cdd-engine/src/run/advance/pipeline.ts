@@ -46,8 +46,8 @@ import type { RouteTarget, TargetType } from "./target-faces.ts";
 /** The frontier's whole input — the line's declared identity plus the caller's guarded plan
  *  read. */
 export interface PipelineInput {
-  /** The identity line's DECLARED document type (a null declaration reads as `phase-spec`,
-   *  the word the line carries when no document declares one). */
+  /** The identity line's DECLARED document type (a null declaration reads as `spec`, the
+   *  word the line carries when no document declares one). */
   readonly specType: TargetType | null;
   /** The identity document's path; null when the phase holds none. */
   readonly specPath: string | null;
@@ -220,7 +220,7 @@ export class Pipeline {
 
   /** One face's observed facts — the pivot onto the per-face readings below. */
   #stateOf(face: PhaseFaceKey, input: PipelineInput): PipelineFaceState {
-    if (face === "phase-spec") return this.#identityState(input);
+    if (face === "spec") return this.#identityState(input);
     if (face === "plan") return this.#planState(input);
     if (face === "wave") return this.#waveState(input);
     return this.#branchState(input);
@@ -229,7 +229,7 @@ export class Pipeline {
   /** The identity face — judged at its identity document, so a spec revision past the one
    *  the clean review bound reopens the face and the frontier holds here. */
   #identityState(input: PipelineInput): PipelineFaceState {
-    const type = input.specType ?? "phase-spec";
+    const type = input.specType ?? "spec";
     return {
       closed: this.#lines.stateOf(type, type, input.specPath) === "closed",
       active: input.specPath === null ? null : this.#lines.routeOf(type, type, input.specPath),

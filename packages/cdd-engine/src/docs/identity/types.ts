@@ -1,20 +1,21 @@
 // packages/cdd-engine/src/docs/identity/types.ts
 // The identity vocabulary: what a document IS, and where one of its elements sits.
 //
-//   · `DocType` — the four document shapes the engine validates, and its runtime
+//   · `DocType` — the three document shapes the engine validates, and its runtime
 //     companion `DOC_TYPE_VALUES`. The tuple is the single source: the record keys, the
 //     `doc-type:` value pattern, the projection loop and the parser table all derive
-//     from it, so a fifth type cannot enter through one of them alone.
-//   · `TargetType` — the target vocabulary of the parameterized lifecycle: the four
-//     document shapes plus the two node shapes (`wave` · `branch`). A dispatch target
-//     and a document type are different questions ("what is being audited" vs "what is
-//     this document"), which is why the two tuples are declared separately even though
-//     one contains the other.
+//     from it, so a fourth type cannot enter through one of them alone.
+//   · `TargetType` — the target vocabulary of the parameterized lifecycle: two document
+//     shapes plus the two node shapes (`wave` · `branch`). A dispatch target and a
+//     document type are different questions ("what is being audited" vs "what is this
+//     document"), which is why the two tuples are declared separately; their intersection
+//     is declared and asserted to be exactly `spec` · `plan` (`decision` is a document
+//     shape with no dispatch face).
 //   · `RegistryElement` / `ElementRegistry` — one declared element and one document
 //     type's whole registry. An element carries its anchor (its identity), presence, the
-//     value shape, the referential kind it takes part in, the surface it lives on and its
-//     LOCATION (`ElementLocation`: where it sits in a conforming document, never what it
-//     means).
+//     value shape, its cardinality (a scalar or a list of scalars), the referential kind
+//     it takes part in, the surface it lives on and its LOCATION (`ElementLocation`:
+//     where it sits in a conforming document, never what it means).
 //
 // Types and the two declared vocabularies only — no behaviour, so a consumer of the
 // vocabulary never pulls an implementation in through it.
@@ -25,54 +26,50 @@
  *  absence). */
 export type Presence = "required" | "optional" | "conditional" | "recommended";
 
-/** The four document types the engine validates — the members of `DOC_TYPE_VALUES`.
+/** The three document types the engine validates — the members of `DOC_TYPE_VALUES`.
  *  The tuple is the source and this union is its image: "a union gained a member the
  *  tuple never did" is not expressible, so the two cannot drift apart. */
 export type DocType = (typeof DOC_TYPE_VALUES)[number];
 
 /** The runtime companion of `DocType`, in canonical order — the single source of the
  *  type set (a record keyed by a doc type, a value pattern or a projection loop reads
- *  this tuple, never a second list). The `satisfies` clause is one check, not a second
- *  derivation: a document type that is not a target type is a compile error. */
-export const DOC_TYPE_VALUES = [
-  "charter",
-  "plan",
-  "phase-spec",
-  "standalone-spec",
-] as const satisfies readonly TargetType[];
+ *  this tuple, never a second list). */
+export const DOC_TYPE_VALUES = ["spec", "plan", "decision"] as const;
 
 /** The target types the parameterized lifecycle serves — the CLI `--type` vocabulary:
- *  the four document shapes plus the two node shapes. `wave` names the task-graph face
- *  whose dispatch unit is the derived wave (the type name is the unit, not the graph's
- *  node granularity); `branch` is the whole-branch review. */
+ *  two document shapes plus the two node shapes. `wave` names the task-graph face whose
+ *  dispatch unit is the derived wave (the type name is the unit, not the graph's node
+ *  granularity); `branch` is the whole-branch review. `decision` is a document shape
+ *  only: it has no dispatch face and never enters this tuple. */
 export type TargetType = (typeof TARGET_TYPE_VALUES)[number];
 
 /** The runtime companion of `TargetType`, in canonical order — the source of
  *  `TargetType`, exactly as `DOC_TYPE_VALUES` is of `DocType`. */
-export const TARGET_TYPE_VALUES = [
-  "phase-spec",
-  "charter",
+export const TARGET_TYPE_VALUES = ["spec", "plan", "wave", "branch"] as const;
+
+/** The document types that are also dispatch targets — the intersection of the two tuples,
+ *  which is exactly `spec` · `plan`. The record below is the assertion: it is keyed by the
+ *  derived intersection, so a member that moves into or out of either tuple is a compile
+ *  error here rather than a judgment drifting unnoticed. */
+export type SharedDocTargetType = Extract<DocType, TargetType>;
+
+/** The runtime companion of `SharedDocTargetType`, in canonical order. */
+export const SHARED_DOC_TARGET_VALUES = [
+  "spec",
   "plan",
-  "standalone-spec",
-  "wave",
-  "branch",
-] as const;
+] as const satisfies readonly SharedDocTargetType[];
+
+/** The table-level assertion of the intersection: one key per shared type, no key beside it. */
+export const SHARED_DOC_TARGET_SET: Readonly<Record<SharedDocTargetType, true>> = {
+  spec: true,
+  plan: true,
+};
 
 /** The referential kind an element takes part in — what its value points at. */
-export type RefKind =
-  "none" | "version-lineage" | "markdown-link" | "phase-id" | "issue-ref" | "slug-ref" | "task-id";
+export type RefKind = "none" | "version-lineage" | "slug-ref" | "task-id";
 
 /** The document surface an element belongs to — where its anchor lives. */
-export type Home =
-  | "frontmatter"
-  | "section"
-  | "facet"
-  | "table"
-  | "task-block"
-  | "task-field"
-  | "task-step"
-  | "design-body"
-  | "conditional";
+export type Home = "frontmatter" | "section" | "table" | "task-block" | "task-field" | "task-step";
 
 /** The structural walks a location is built from. */
 export type Walk =
@@ -110,8 +107,13 @@ export interface RegistryElement {
   /** Whether a conforming document must carry it, may carry it, or carries it only while
    *  its declared condition holds. */
   presence: Presence;
-  /** The value shape the element carries, when it carries one. */
+  /** The value shape the element carries, when it carries one. On a list element the
+   *  pattern applies to every item. */
   valuePattern?: string;
+  /** The value's cardinality on the head — a scalar (the default) or a list of scalars
+   *  (`values`). A list element's shape holds only for one string, a sequence of strings,
+   *  or an empty sequence; any other head value is a list-shape defect. */
+  cardinality?: "scalar" | "list";
   /** The referential kind the element takes part in (absent = presence only). */
   refKind?: RefKind;
   /** The document surface the element belongs to. */

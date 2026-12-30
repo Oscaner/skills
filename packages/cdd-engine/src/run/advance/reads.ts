@@ -114,9 +114,9 @@ const HOT_THRESHOLD = 3;
  * unfrozen and launder the very edit the freeze refuses.
  *
  * The TARGET TYPE is the gate, and the empty answer is a fact about the target rather than
- * about the document: only a `plan` target derives a set, so a `phase-spec` / `standalone-spec` /
- * `charter` target — even one whose `plan:` names a plan full of task blocks — answers the
- * empty set, as does a `wave` / `branch` target. No read face is opened here either: the
+ * about the document: only a `plan` target derives a set, so a `spec` target — even one whose
+ * `plan:` names a plan full of task blocks — answers the empty set, as does a `wave` /
+ * `branch` target. No read face is opened here either: the
  * caller hands the text it already holds, so the derivation opens no file, reads no clock and
  * touches no ledger of its own.
  */
@@ -155,7 +155,7 @@ export const frozenHopOf = (hop: NextHop, blocks: readonly number[]): NextHop =>
 /** One round-context declaration's exigibility arm, as the prompt band declares it. */
 export interface ExigibleArmRead {
   readonly types: "always" | readonly string[];
-  readonly when?: "program" | "identity";
+  readonly when?: "identity";
 }
 
 /** One round-context line, as the prompt band declares it — the two cells the frame assembly
@@ -194,7 +194,7 @@ export interface BriefReads {
 }
 
 /** The document face this file reads — the concrete `Documents` satisfies it. */
-export type DocumentJudgment = Pick<DocJudgment, "judge" | "judgeLedger" | "ruleRows" | "closedAt">;
+export type DocumentJudgment = Pick<DocJudgment, "judge" | "judgeLedger" | "ruleRows">;
 
 /** The station rows' wording — the word table's own cells, injected so this file spells no
  *  sentence. `identityWords` renders one round coordinate in the words plane's spelling. */
@@ -1274,10 +1274,10 @@ export class AdvanceReads implements LifecycleReads {
   #dispatchInputOf(frame: FrameFacts, values: Readonly<Record<string, string>>): string | null {
     const band = this.#bandOf(values);
     if (band === null) return null;
-    // The two DECLARED scene facts the arms read: the identity document declared a
-    // `program:` literal, and it declared an IDENTITY shape (`doc-type:` other than the
-    // plan's). A plan-only line declares no identity document, so the identity arms miss.
-    const scene = { program: frame.program !== null, docType: frame.pipeline.specType !== null };
+    // The DECLARED scene fact the arms read: the identity document declared an IDENTITY shape
+    // (`doc-type:` other than the plan's). A plan-only line declares no identity document, so
+    // the identity arms miss.
+    const scene = { docType: frame.pipeline.specType !== null };
     const segments: string[] = [];
     for (const cell of AdvanceReads.#exigibleOf(band.layout, scene, frame.type)) {
       const reason = this.#reasonOfCell(cell, values);
@@ -1345,11 +1345,10 @@ export class AdvanceReads implements LifecycleReads {
   }
 
   /** The cells one row's declarations make exigible on this dispatch. Arms are CONJUNCTIVE
-   *  within a cell: any hit makes it exigible, and a `program` hit is the `target-absent`
-   *  reason (the charter the declaration names did not resolve). */
+   *  within a cell: any hit makes it exigible. */
   static #exigibleOf(
     layout: readonly ContextDeclarationRead[],
-    scene: { readonly program: boolean; readonly docType: boolean },
+    scene: { readonly docType: boolean },
     type: TargetType,
   ): readonly ExigibleCell[] {
     const cells: ExigibleCell[] = [];
@@ -1362,22 +1361,21 @@ export class AdvanceReads implements LifecycleReads {
         token,
         path: declaration.path,
         written: declaration.written,
-        reason: hits.some((arm) => arm.when === "program") ? "target-absent" : "empty-value",
+        reason: "empty-value",
       });
     }
     return cells;
   }
 
   /** Whether one declared arm is exigible: the type hit plus, when the arm carries one, its
-   *  structural precondition read off the two DECLARED scene facts. */
+   *  structural precondition read off the DECLARED scene fact. */
   static #armHits(
     arm: ExigibleArmRead,
-    scene: { readonly program: boolean; readonly docType: boolean },
+    scene: { readonly docType: boolean },
     type: TargetType,
   ): boolean {
     const typed = arm.types === "always" || arm.types.includes(type);
     if (!typed) return false;
-    if (arm.when === "program") return scene.program;
     if (arm.when === "identity") return scene.docType;
     return true;
   }
@@ -1606,7 +1604,6 @@ export class AdvanceReads implements LifecycleReads {
       // The judged line's design-document anchor is the IDENTITY document's own path (the
       // same read the pipeline frontier names), never a link parsed out of the plan.
       specLink: frame.pipeline.specPath,
-      charterLink: frame.charter,
       baseBranch: this.#o.baseBranch(),
       briefPath,
       workspaceDir: this.#o.workspace.path,

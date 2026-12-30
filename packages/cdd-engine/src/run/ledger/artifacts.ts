@@ -60,9 +60,8 @@ export const WORKSPACE_ARTIFACTS = {
 export type WorkspaceArtifact = keyof typeof WORKSPACE_ARTIFACTS;
 
 /** The line words the name grammar READS BACK for the current tree — the waves' spine and the
- *  four fixed words. The document words come before nothing else that could swallow them, so
- *  `standalone-spec` never reads as `spec` and `phase-spec` keeps its tail. */
-const LINE_WORDS = "tasks-[\\d,]+|standalone-spec|phase-spec|charter|plan|branch";
+ *  three fixed words. */
+const LINE_WORDS = "tasks-[\\d,]+|spec|plan|branch";
 
 /** The same read, widened by the retired line words a consumer workspace written before the
  *  rename still holds on disk — READ-SIDE ONLY, never a write path: every rendered name spells
@@ -166,7 +165,7 @@ export class ArtifactIdentity {
    *  draft the child writes, the round's report and — where the naming rule prescribes
    *  one — the test-evidence file. Two conditions decide the evidence slot, and both read
    *  the identity's own cells: the round must be a WORK round (a review prescribes no
-   *  evidence) and its line must not be a document shape (the four document words never
+   *  evidence) and its line must not be a document shape (the document words never
    *  prescribe one). A caller holding the round therefore never restates the condition. */
   static prescribedOf(round: RoundIdentity): readonly ArtifactKind[] {
     const evidence = round.op !== "review" && round.lineKind !== "doc";

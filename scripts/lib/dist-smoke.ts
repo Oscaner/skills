@@ -1,5 +1,5 @@
 // scripts/lib/dist-smoke.ts — the published-package smoke (the `check:dist-smoke` step):
-// build the engine, run `schema get charter` out of `dist/` directly and through a
+// build the engine, run `schema get spec` out of `dist/` directly and through a
 // `cdd` symlink (the two outputs must match byte for byte), and load both shipped
 // locale catalogs from the built package. Each leg names itself on failure; the
 // symlink temp directory is removed in a `finally`. Collaborators are injectable so
@@ -75,7 +75,7 @@ export class DistSmoke {
     const loadCatalog = fixtures.loadCatalog ?? DistSmoke.loadDistCatalog;
     const createTempDir = fixtures.createTempDir ?? ((prefix: string) => mkdtempSync(prefix));
     const distBin = path.join(REPO_ROOT, "packages/cdd-engine/dist/bin.js");
-    const schemaArgs = ["schema", "get", "charter"] as const;
+    const schemaArgs = ["schema", "get", "spec"] as const;
 
     await DistSmoke.withLeg("build", () => {
       const outcome = runCommand("pnpm", ["-C", "packages/cdd-engine", "build"], {

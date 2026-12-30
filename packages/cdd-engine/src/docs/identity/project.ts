@@ -53,6 +53,10 @@ interface DerivedElement {
   home: Home;
   /** The declared value shape, when the element carries one. */
   valuePattern?: string;
+  /** The value's cardinality — the declared cell with its `scalar` default materialized. It
+   *  rides the derivation chain because the schema and reference faces read the DERIVED
+   *  registry. */
+  cardinality: "scalar" | "list";
   /** Whether the generated skeleton emits this element's key — the declared cell, with its
    *  `emit` default materialized. It rides the derivation chain because the skeleton face
    *  reads the DERIVED registry, so a cell dropped here would simply not be read. */
@@ -93,12 +97,31 @@ export interface DocShape {
 // schema — the JSON Schema face
 // ---------------------------------------------------------------------------
 
-/** One schema property — a registered element's value shape as a JSON Schema property. */
-export interface SchemaProperty {
-  /** Every declared element's line/cell is a string. */
+/** One schema property — a registered element's value shape as a JSON Schema property. A
+ *  scalar key declares its string pattern directly; a list key declares both spellings the
+ *  contract accepts: one matching string or a sequence of them. */
+export type SchemaProperty = ScalarSchemaProperty | ListSchemaProperty;
+
+/** A scalar head value — one string matching the declared pattern. */
+export interface ScalarSchemaProperty {
+  /** Every declared scalar element's line/cell is a string. */
   type: "string";
   /** The declared value pattern — matches the element's line/cell in a conforming document. */
   pattern: string;
+  /** The property description — the element's identity (presence · home · ref). */
+  description: string;
+}
+
+/** A list head value — one matching string (a one-item list) or a sequence of them. */
+export interface ListSchemaProperty {
+  /** The two legal spellings of a declared list key. */
+  anyOf: readonly [
+    { readonly type: "string"; readonly pattern: string },
+    {
+      readonly type: "array";
+      readonly items: { readonly type: "string"; readonly pattern: string };
+    },
+  ];
   /** The property description — the element's identity (presence · home · ref). */
   description: string;
 }
@@ -208,6 +231,8 @@ export interface ReferenceEntry {
   refKind: RefKind;
   /** The declared value pattern the reference rides on, when the element carries one. */
   valuePattern?: string;
+  /** The value's cardinality — a list reference carries its pattern on every item. */
+  cardinality: "scalar" | "list";
 }
 
 /** One doc type's reference projection — one entry per registered element, in registry order. */
@@ -229,8 +254,8 @@ export interface DocReference {
 export type SlotKind =
   /** A free-text value position — the ONLY `:::fill <slot>` landing class. */
   | "content"
-  /** A link-shaped anchor slot — the phase-spec `program:` slug reference renders as
-   *  a placeholder link (a `<…>` target on the exemption chain), never `:::fill`. */
+  /** A link-shaped anchor slot — a front-matter slug-reference key renders as a
+   *  placeholder link (a `<…>` target on the exemption chain), never `:::fill`. */
   | "link"
   /** A digit-family heading — `N.` / `N.M` / `Task N:` render with true numbers
    *  (a literal `N` would puncture the declared digit-shaped value pattern). */
@@ -329,32 +354,32 @@ export class Projector {
     this.#registries = registries;
   }
 
-  /** Derive all four doc types' section-skeleton faces. */
+  /** Derive all three doc types' section-skeleton faces. */
   shape(): ShapeProjection {
     return this.#projectAll((registry) => this.#projectDocShape(registry));
   }
 
-  /** Derive all four doc types' JSON Schema faces. */
+  /** Derive all three doc types' JSON Schema faces. */
   schema(): SchemaProjection {
     return this.#projectAll((registry) => this.#projectDocSchema(registry));
   }
 
-  /** Derive all four doc types' parse-regex faces. */
+  /** Derive all three doc types' parse-regex faces. */
   slices(): SlicesProjection {
     return this.#projectAll((registry) => this.#projectDocSlices(registry));
   }
 
-  /** Derive all four doc types' anchor lexicons. */
+  /** Derive all three doc types' anchor lexicons. */
   tokens(): TokensProjection {
     return this.#projectAll((registry) => this.#projectDocTokens(registry));
   }
 
-  /** Derive all four doc types' reference vocabularies. */
+  /** Derive all three doc types' reference vocabularies. */
   reference(): ReferenceProjection {
     return this.#projectAll((registry) => this.#projectDocReference(registry));
   }
 
-  /** Derive all four doc types' doc-skeleton faces (body slots + the front-matter
+  /** Derive all three doc types' doc-skeleton faces (body slots + the front-matter
    *  emission list). */
   skeleton(): SkeletonProjection {
     return this.#projectAll((registry) => this.#projectDocSkeleton(registry));
@@ -395,6 +420,7 @@ export class Projector {
       refKind: element.refKind ?? "none",
       home: element.home,
       valuePattern: element.valuePattern,
+      cardinality: element.cardinality ?? "scalar",
       skeleton: element.skeleton ?? "emit",
     };
   }
@@ -404,13 +430,13 @@ export class Projector {
     return registry.elements.map((element) => this.#deriveElement(element));
   }
 
-  /** Map a per-registry projector across the four injected registries, keyed by their record identity. */
+  /** Map a per-registry projector across the three injected registries, keyed by their record
+   *  identity. */
   #projectAll<T>(project: (registry: ElementRegistry) => T): Record<DocType, T> {
     return {
-      charter: project(this.#registries.charter),
+      spec: project(this.#registries.spec),
       plan: project(this.#registries.plan),
-      "phase-spec": project(this.#registries["phase-spec"]),
-      "standalone-spec": project(this.#registries["standalone-spec"]),
+      decision: project(this.#registries.decision),
     };
   }
 
@@ -445,11 +471,18 @@ export class Projector {
     const required: string[] = [];
     for (const element of elements) {
       if (element.valuePattern !== undefined) {
-        properties[element.anchor] = {
-          type: "string",
-          pattern: element.valuePattern,
-          description: `presence: ${element.presence} · home: ${element.home} · ref: ${element.refKind}`,
-        };
+        const description = `presence: ${element.presence} · home: ${element.home} · ref: ${element.refKind}`;
+        const pattern = element.valuePattern;
+        properties[element.anchor] =
+          element.cardinality === "list"
+            ? {
+                anyOf: [
+                  { type: "string", pattern },
+                  { type: "array", items: { type: "string", pattern } },
+                ],
+                description,
+              }
+            : { type: "string", pattern, description };
       }
       if (element.presence === "required") required.push(element.anchor);
     }
@@ -507,6 +540,7 @@ export class Projector {
         anchor: element.anchor,
         refKind: element.refKind,
         valuePattern: element.valuePattern,
+        cardinality: element.cardinality,
       })),
     };
   }
@@ -568,10 +602,9 @@ export class Projector {
 
   /** Classify one required element's slot kind — the placeholder-anchoring
    *  semantics of the element's value (spec §4.1):
-   *   · link            — the front-matter slug-reference anchors (the phase-spec
-   *                       `program:` key) render as placeholder links (`:::fill`
-   *                       never lands on them — a fill in a link slot is a
-   *                       guaranteed finding);
+   *   · link            — the front-matter slug-reference anchors render as placeholder
+   *                       links (`:::fill` never lands on them — a fill in a link slot
+   *                       is a guaranteed finding);
    *   · numeric-heading — the digit-family headings (`N.` / `N.M` / `Task N:`)
    *                       whose numbers are true values in the skeleton, never a
    *                       literal `N` (a literal `N` punctures the declared
@@ -586,13 +619,11 @@ export class Projector {
    *                       fully-anchored enum elements).
    */
   #skeletonSlotOf(element: DerivedElement): SlotKind {
-    // The link-typed anchor slots are the front-matter slug references (the
-    // phase-spec `program:` key) — their values render as placeholder links
-    // (`<…>` targets on the exemption chain), never `:::fill`. The enum-typed
-    // table cells (a phase-spec cell, a markdown-link plan cell)
-    // ride the generator-truth class, never a link slot — the home + ref-kind pair
-    // keys the class (the frontmatter-home anchors are now YAML keys, so the old
-    // `\[`-shape probe no longer applies).
+    // The link-typed anchor slots are the front-matter slug references — their values
+    // render as placeholder links (`<…>` targets on the exemption chain), never `:::fill`.
+    // The enum-typed table cells ride the generator-truth class, never a link slot — the
+    // home + ref-kind pair keys the class (the frontmatter-home anchors are YAML keys, so
+    // the old `\[`-shape probe no longer applies).
     if (element.home === "frontmatter" && element.refKind === "slug-ref") return "link";
     if (
       (element.anchor.startsWith("#") || element.anchor === "Task id token") &&

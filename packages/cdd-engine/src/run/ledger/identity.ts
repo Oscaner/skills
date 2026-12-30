@@ -13,7 +13,7 @@
 //
 // The line word is a plain string here on purpose: `run/ledger` is the fact layer, and it
 // knows no document type — a line is a KEY to it, never a shape it judges. The waves'
-// `tasks-<ids>` spine, the four document words and `branch` are what a caller passes; the
+// `tasks-<ids>` spine, the document words and `branch` are what a caller passes; the
 // only grammar this file owns is the one that reads a wave's task ids back off its own
 // word.
 
@@ -41,7 +41,7 @@ const WAVE_KEY = /^\d+(,\d+)*$/;
 
 /** The cells one round identity carries. */
 export interface RoundIdentityFacts {
-  /** The line word (`tasks-1,2` · `phase-spec` · `branch`). */
+  /** The line word (`tasks-1,2` · `spec` · `branch`). */
   readonly line: string;
   /** The op the round ran. */
   readonly op: RoundOp;

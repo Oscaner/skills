@@ -45,8 +45,6 @@ import type {
   BlockerState,
   BoardDoc,
   BoardFacts,
-  BoardPhase,
-  BoardRegistration,
   BoardRound,
   BoardRow,
   CrashedRound,
@@ -68,7 +66,6 @@ import {
   CALIBRATE_POINTER,
   CLAUSES,
   type ContextLine,
-  PROGRAM_CHARTER_CLAUSE,
   PromptBandsRenderer,
   REVIEW_VARIANTS,
   type RequiredArm,
@@ -141,8 +138,8 @@ const rel = (value: string): RepoPath => value as unknown as RepoPath;
 
 /** One fix hop over a phase specification — the same value the capsule and the board read. */
 const FIX_HOP: NextHop = {
-  face: "phase-spec",
-  target: { type: "phase-spec", id: "docs/spec.md" },
+  face: "spec",
+  target: { type: "spec", id: "docs/spec.md" },
   hop: "fix",
   to: null,
   reason: "pending-fix",
@@ -243,73 +240,13 @@ const cellsOf = (line: string): readonly string[] => line.trim().split(/ {2,}/);
 const columnsOf = (line: string): readonly number[] =>
   [...line.matchAll(/ {2,}/g)].map((match) => (match.index ?? 0) + match[0].length);
 
-/** One phase row at the charter's altitude — the cells the program board reads, with a status
- *  the charter's two document cells would produce and no round on either child line. */
-const programPhase = (over: Partial<BoardPhase> = {}): BoardPhase => ({
-  slug: "p9",
-  shortName: "P9",
-  ordinal: [9],
-  status: { design: ["done"], plan: ["pending"] },
-  done: false,
-  title: "P9 spec",
-  waveDone: null,
-  waveTotal: null,
-  cells: [],
-  ...over,
-});
-
-/** One registration read — the four carried values, each at its emptiest shape. */
-const registrationOf = (over: Partial<BoardRegistration> = {}): BoardRegistration => ({
-  planned: [],
-  unregistered: [],
-  missing: [],
-  done: { kind: "count", n: 0 },
-  ...over,
-});
-
-/** The program board's whole value — a charter row plus the phase rows, on a tree that recorded
- *  no artifact observation. */
-const programValue = (over: Partial<BoardValue> = {}): BoardValue =>
-  boardValue({
-    rows: [
-      { kind: "in-flight", state: { kind: "absent", locked: false } },
-      docRow("charter", { doc: { name: "p9-charter.md", version: "v1.0", title: null } }),
-    ],
-    phases: [],
-    registration: registrationOf(),
-    ...over,
-  });
-
-/** The phase rows' cells, read back as values — every line of the program table whose first
- *  cell is a short name (`P<n>`) or an unregistered document's `rel`. The table's head, the
- *  charter row (`charter`) and the two tail lines sit outside it. */
-const phaseCellsOf = (rows: readonly string[]): readonly (readonly string[])[] =>
-  rows.filter((row) => /^ {2}(P\d+(\.\d+)*|docs\/\S+)( {2,}|$)/.test(row)).map(cellsOf);
-
-/** The program board, built from the two module-level faces like every other pin here. */
-const programBoard = (): BoardView => new BoardView(words, route);
-
-/** The six cells of ONE phase row, on a board holding just that phase. */
-const programCellsOf = (phase: BoardPhase): readonly string[] =>
-  phaseCellsOf(programBoard().renderProgram(programValue({ phases: [phase] })))[0] ?? [];
-
-/** One round per cycle, `from`…`to` — a segment's cycle count is the rounds it holds, so a
- *  fourteen-cycle verb is fourteen rows rather than a number written into a fixture. */
-const cycles = (
-  op: BoardRound["op"],
-  from: number,
-  to: number,
-  over: Partial<BoardRound> = {},
-): readonly BoardRound[] =>
-  Array.from({ length: to - from + 1 }, (_, at) => round({ op, cycle: from + at, ...over }));
-
 /** One artifact observation. */
 const observation = (read: ArtifactRead): ArtifactObservation => ({
-  line: "phase-spec",
+  line: "spec",
   kind: "rulings",
   cycle: 1,
   attempt: 1,
-  carrier: rel(".kairos/cdd/p9/phase-spec-review-1.c1.json"),
+  carrier: rel(".kairos/cdd/p9/spec-review-1.c1.json"),
   read,
 });
 
@@ -362,8 +299,6 @@ const passFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     emptyFileTasks: new Set(),
     tasks: [1],
     target: { type: "wave", id: "1", plan: "docs/kairos/plans/p9.md" },
-    program: null,
-    charter: null,
     identity: { type: "wave", doc: null, plan: null },
     pipeline: { specType: null, specPath: null, planPath: null, graph: null },
     workspace: { dir: "p9", id: "p9" },
@@ -378,19 +313,17 @@ const docFixFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     kind: "frame",
     command: "fix",
     recover: false,
-    type: "phase-spec",
+    type: "spec",
     slug: "p9",
-    key: "phase-spec",
+    key: "spec",
     doc: "docs/kairos/specs/p9-design.md",
     planPath: null,
     planText: null,
     graph: null,
     emptyFileTasks: new Set(),
     tasks: [],
-    target: { type: "phase-spec", id: "docs/kairos/specs/p9-design.md" },
-    program: null,
-    charter: null,
-    identity: { type: "phase-spec", doc: null, plan: null },
+    target: { type: "spec", id: "docs/kairos/specs/p9-design.md" },
+    identity: { type: "spec", doc: null, plan: null },
     pipeline: { specType: null, specPath: null, planPath: null, graph: null },
     workspace: { dir: "p9", id: "p9" },
     phase: "fix",
@@ -473,10 +406,7 @@ const parseLayoutRow = (cells: readonly string[]): ContextLine => {
   const isToken = /^[A-Z][A-Z0-9_]*$/.test(lineCell ?? "");
   const line = isToken ? `- \`${lineCell}\`: {{${lineCell}}}` : (lineCell ?? "");
   const requiredOn: readonly RequiredArm[] = (requiredCell ?? "").split("; ").map((armText) => {
-    const when = / when (program|identity)$/.exec(armText)?.[1] as
-      | "program"
-      | "identity"
-      | undefined;
+    const when = / when (identity)$/.exec(armText)?.[1] as "identity" | undefined;
     const typesText = when === undefined ? armText : armText.slice(0, -(when.length + 6));
     const types: "always" | readonly TargetType[] =
       typesText === "always"
@@ -525,7 +455,7 @@ const readGolden = (key: string): GoldenBand => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [46, "e3cc937e792f81c6eeb42efc2c7f49aeef06e57fe4e2889df99c010306401830"],
+  [47, "ae5af8842bf320066a7de27f9a03df7cf69876d12e4615f4048406f03421b325"],
 ]);
 
 describe("the prompt bands", () => {
@@ -617,7 +547,7 @@ describe("the prompt bands", () => {
       expect(band, `${type} carries no lens label row`).toContain("**Lens labels:**");
       expect(band.split("\n").filter((line) => numbered.test(line)).length).toBe(5);
     }
-    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
+    for (const type of ["spec", "plan"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} still carries a lens label row`).not.toContain("**Lens labels:**");
       expect(
@@ -634,7 +564,7 @@ describe("the prompt bands", () => {
   // deletion. The code faces keep the rubric, because their procedure reads it here.
   it("points the document faces at the procedure, under the target's own word", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
+    for (const type of ["spec", "plan"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} lost its criteria line`).toContain(
         `**Criteria — ${type}:** ${CALIBRATE_POINTER}`,
@@ -673,7 +603,7 @@ describe("the prompt bands", () => {
   // only. Neither sentence promises the calibration in the band.
   it("names where a document face's criteria live, in the clause and in the line", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
+    for (const type of ["spec", "plan"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
       expect(
@@ -709,7 +639,7 @@ describe("the prompt bands", () => {
     for (const type of ["wave", "branch"] as const) {
       expect(renderer.review(type)).toContain("review the criteria below");
     }
-    for (const type of ["phase-spec", "standalone-spec", "plan", "charter"] as const) {
+    for (const type of ["spec", "plan"] as const) {
       const band = renderer.review(type);
       expect(band, `${type} still points below for criteria`).not.toContain(
         "review the criteria below",
@@ -717,34 +647,20 @@ describe("the prompt bands", () => {
       expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
     }
   });
-  // The program-conformance rule is one sentence both face families state. It lives in one
-  // constant, so this arm reads that constant instead of a second copy of its bytes: a band
-  // that loses it, or a family that grows a second spelling, goes red here.
-  it("states the program-conformance rule once per band, from its one home", () => {
-    const renderer = new PromptBandsRenderer();
-    for (const type of TARGET_TYPE_VALUES) {
-      const band = renderer.review(type);
-      const occurrences = band.split(PROGRAM_CHARTER_CLAUSE).length - 1;
-      expect(occurrences, `${type}: the program-conformance clause`).toBe(1);
-    }
-  });
-
   // -------------------------------------------------------------------------
-  // the check clause and the five bands that carry it
+  // the check clause and the three bands that carry it
   // -------------------------------------------------------------------------
 
   /** One band's coordinate — the family and the key the table declares it under. */
   type BandRef = { readonly family: BandFamily; readonly key: string };
 
-  /** The five bands a document-owning round reads: the docs-fix mode and the four document
+  /** The three bands a document-owning round reads: the docs-fix mode and the two document
    *  review faces. The two code faces and the two code-writing modes are absent on purpose —
    *  they judge no document, so no check line belongs in their prompt. */
   const CHECK_CARRYING: readonly BandRef[] = [
     { family: "work", key: "docs-fix" },
     { family: "review", key: "plan" },
-    { family: "review", key: "phase-spec" },
-    { family: "review", key: "standalone-spec" },
-    { family: "review", key: "charter" },
+    { family: "review", key: "spec" },
   ];
 
   /** Every band the table declares, derived from the two families' own rosters. */
@@ -885,10 +801,8 @@ describe("the prompt bands", () => {
       "docs-fix": 13,
       wave: 12,
       branch: 12,
-      "phase-spec": 13,
-      "standalone-spec": 13,
       plan: 13,
-      charter: 13,
+      spec: 13,
     };
     expect(Object.keys(pinned).sort()).toEqual(
       allBands()
@@ -949,7 +863,7 @@ describe("the prompt bands", () => {
     expect(names.filter((name) => CLAUSES[name]?.group !== undefined)).toHaveLength(15);
   });
 
-  it("carries the check clause once in the five document bands, and nowhere else", () => {
+  it("carries the check clause once in the three document bands, and nowhere else", () => {
     const reference = "- {{> cl:check-document}}";
     expect(checkClause().length, "the check clause is declared").toBeGreaterThan(0);
     for (const band of CHECK_CARRYING) {
@@ -1011,18 +925,18 @@ describe("the prompt bands", () => {
     }
   });
 
-  it("maps each round-context cell to its own flag, and the charter face to `--spec`", () => {
-    // The flag-to-cell pairing, read off the clause rather than typed beside it: three pairs,
+  it("maps each round-context cell to its own flag", () => {
+    // The flag-to-cell pairing, read off the clause rather than typed beside it: two pairs,
     // in the order the clause states them.
     const pairs = [...checkClause().matchAll(/--([a-z-]+) <([A-Z0-9_]+)>/g)].map(
       (match) => `${match[1]} ${match[2]}`,
     );
-    expect(pairs).toEqual(["plan INPUT_PLAN", "spec INPUT_SPEC", "spec INPUT_CHARTER"]);
-    // And the charter face reaches that pairing through its own band: `--spec` with the charter
+    expect(pairs).toEqual(["plan INPUT_PLAN", "spec INPUT_SPEC"]);
+    // The spec review face reaches that pairing through its own band: `--spec` with the spec
     // cell, never `--plan`.
-    const charter = expandClauses(bandTextOf({ family: "review", key: "charter" }));
-    expect(charter).toContain("--spec <INPUT_CHARTER>");
-    expect(charter).not.toContain("--plan <INPUT_CHARTER>");
+    const spec = expandClauses(bandTextOf({ family: "review", key: "spec" }));
+    expect(spec).toContain("--spec <INPUT_SPEC>");
+    expect(spec).not.toContain("--plan <INPUT_SPEC>");
   });
 
   it("names the consumer's invocation, never a path into this repository", () => {
@@ -1058,8 +972,8 @@ describe("the prompt bands", () => {
     expect(checkClause()).toContain(half);
     for (const band of CHECK_CARRYING) {
       const text = bandTextOf(band);
-      // A band that stated the half-sentence itself would say it to a charter or a spec face,
-      // where the `graph` line is never run.
+      // A band that stated the half-sentence itself would say it to a spec face, where the
+      // `graph` line is never run.
       expect(text, `${band.family}:${band.key} restates the plan-face half-sentence`).not.toContain(
         half,
       );
@@ -1086,7 +1000,7 @@ describe("the prompt bands", () => {
     }
   });
 
-  it("ships no engine-internal name into the five document bands", () => {
+  it("ships no engine-internal name into the three document bands", () => {
     // The two shapes an internal name takes: a module path into this tree, and a `Class#member`.
     const INTERNAL = /packages\/cdd-engine|src\/|\.ts\b|[A-Za-z]#[A-Za-z]/;
     for (const band of CHECK_CARRYING) {
@@ -1230,7 +1144,7 @@ describe("the route face — one assembly point", () => {
     expect(capsuleRows[1]).toBe(`reason: ${FIX_HOP.reason}`);
     expect(boardRows[1]).toBe(`  reason:  ${FIX_HOP.reason}`);
     // A different hop moves BOTH faces: the pair is read off one render, never stored.
-    const other: NextHop = { ...FIX_HOP, target: { type: "phase-spec", id: "docs/other.md" } };
+    const other: NextHop = { ...FIX_HOP, target: { type: "spec", id: "docs/other.md" } };
     expect(route.nextValue(other)).not.toBe(value);
     expect(route.capsuleRows(other)[0]).toBe(`next: ${route.nextValue(other)}`);
     expect(route.boardRows(other)[0]).toBe(`  next:    ${route.nextValue(other)}`);
@@ -1241,7 +1155,7 @@ describe("the route face — one assembly point", () => {
     // retired bare spellings must red on the bytes a consumer reads, not only on the word
     // table's own internal consistency.
     expect(route.nextValue(FIX_HOP)).toBe(
-      "round fix --type phase-spec --spec docs/spec.md --reviews .kairos/cdd/p9/spec-review-1.c1.json",
+      "round fix --type spec --spec docs/spec.md --reviews .kairos/cdd/p9/spec-review-1.c1.json",
     );
     const nextWave: NextHop = {
       face: "wave",
@@ -1663,8 +1577,8 @@ describe("the route face — one assembly point", () => {
         route: { kind: "done" },
       },
       {
-        face: "phase-spec",
-        target: { type: "phase-spec", id: "docs/spec.md" },
+        face: "spec",
+        target: { type: "spec", id: "docs/spec.md" },
         hop: null,
         to: entry,
         reason: NEXT_HOP_REASON.closedLine,
@@ -1936,13 +1850,13 @@ describe("the board", () => {
     const facts = WORDS.board.facts;
     const rows = board.render(
       boardValue({
-        rows: [docRow("charter"), waveRow([1]), docRow("standalone-spec")],
+        rows: [docRow("spec"), waveRow([1]), docRow("plan")],
         facts: {
           ...NO_FACTS,
           crashed: [
             crashCell({ line: "tasks-1", op: "fix", cycle: 2, attempt: 1 }),
             crashCell({
-              line: "standalone-spec",
+              line: "spec",
               op: "review",
               cycle: 1,
               attempt: 1,
@@ -1950,7 +1864,7 @@ describe("the board", () => {
               family: "blocked",
             }),
             crashCell({
-              line: "charter",
+              line: "plan",
               op: "review",
               cycle: 3,
               attempt: 1,
@@ -1968,11 +1882,10 @@ describe("the board", () => {
       `  ${facts.died.label} wave W1 · fix 2·a1 child-exit — ${words.boardWords().diedAdvice["child-exit"]}`,
     );
     const blocked = rows[index(facts.blocked.label)] ?? "";
-    // The cells run in the order the table above prints their rows — the charter line first,
-    // then the specification — and each names its OWN row: a single specification prints
-    // `spec` (never `standalone-spec`) and the charter line prints `charter`.
+    // The cells run in the order the table above prints their rows — the specification first,
+    // then the plan — and each names its OWN row.
     expect(blocked).toBe(
-      `  ${facts.blocked.label} charter · review 3·a1 round-blocked · spec · review 1·a1 contract-violation`,
+      `  ${facts.blocked.label} spec · review 1·a1 contract-violation · plan · review 3·a1 round-blocked`,
     );
     // Advice on a ruling would read a designed result as an accident: no tail, no em dash.
     expect(blocked).not.toContain(" — ");
@@ -2177,14 +2090,14 @@ describe("the board", () => {
       rows: [
         { kind: "in-flight", state: { kind: "absent", locked: false } },
         waveRow([1]),
-        docRow("phase-spec"),
+        docRow("spec"),
       ],
       facts: { ...NO_FACTS, orphans: ["draft.json"], crashed: [died] },
       observed: [
         observation({
           kind: "misplaced",
-          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
-          names: [rel(".kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md")],
+          path: rel(".kairos/cdd/p9/spec-review-1.c1.rulings.md"),
+          names: [rel(".kairos/cdd/p9/spec-review-1-a1.c1.rulings.md")],
         }),
       ],
     });
@@ -2200,45 +2113,43 @@ describe("the board", () => {
 
   it("prints the healthy round only at `--detail full`, with its coordinate and `ok`", () => {
     const healthy = boardValue({
-      rows: [docRow("phase-spec")],
+      rows: [docRow("spec")],
       observed: [observation({ kind: "ok", path: rel(".kairos/cdd/p9/rulings.json") })],
     });
     expect(board.render(healthy).join("\n")).not.toContain("art:");
     const open = board.render(healthy, { detail: "full" }).join("\n");
-    expect(open).toContain("art:     phase-spec · rulings · c1·a1   ok");
+    expect(open).toContain("art:     spec · rulings · c1·a1   ok");
   });
 
   it("prints an absent sidecar only at `--detail full`", () => {
     const absent = boardValue({
-      rows: [docRow("phase-spec")],
+      rows: [docRow("spec")],
       observed: [observation({ kind: "absent" })],
     });
     expect(board.render(absent).join("\n")).not.toContain("art:");
     expect(board.render(absent, { detail: "full" }).join("\n")).toContain(
-      "art:     phase-spec · rulings · c1·a1   absent",
+      "art:     spec · rulings · c1·a1   absent",
     );
   });
 
   it("prints an anomalous round at `standard`, both continuation rows at the frozen bytes", () => {
     const value = boardValue({
-      rows: [docRow("phase-spec")],
+      rows: [docRow("spec")],
       observed: [
         observation({
           kind: "misplaced",
-          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
-          names: [rel(".kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md")],
+          path: rel(".kairos/cdd/p9/spec-review-1.c1.rulings.md"),
+          names: [rel(".kairos/cdd/p9/spec-review-1-a1.c1.rulings.md")],
         }),
       ],
     });
     const rows = board.render(value);
-    expect(rows).toContain("  art:     phase-spec · rulings   ! misplaced");
+    expect(rows).toContain("  art:     spec · rulings   ! misplaced");
     // The block's two continuation rows, byte for byte against §2.2's face 6: the labels are
     // the board's own column (no colon, two spaces) and BOTH cells are repo-relative
     // coordinates — the `found` cell is the arm that once printed the bare workspace name.
-    expect(rows).toContain("           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
-    expect(rows).toContain(
-      "           found    .kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md",
-    );
+    expect(rows).toContain("           derived  .kairos/cdd/p9/spec-review-1.c1.rulings.md");
+    expect(rows).toContain("           found    .kairos/cdd/p9/spec-review-1-a1.c1.rulings.md");
   });
 
   it("prints an unreadable sidecar's reason on the `standard` face — the invalid state", () => {
@@ -2247,18 +2158,18 @@ describe("the board", () => {
     // sentence, so the two layers are pinned by the same bytes: one proves the read is still
     // produced, this one proves the board still shows it.
     const value = boardValue({
-      rows: [docRow("phase-spec")],
+      rows: [docRow("spec")],
       observed: [
         observation({
           kind: "invalid",
-          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
+          path: rel(".kairos/cdd/p9/spec-review-1.c1.rulings.md"),
           reason: "the sidecar answers no carrier",
         }),
       ],
     });
     const rows = board.render(value);
-    expect(rows).toContain("  art:     phase-spec · rulings   ! invalid");
-    expect(rows).toContain("           derived  .kairos/cdd/p9/phase-spec-review-1.c1.rulings.md");
+    expect(rows).toContain("  art:     spec · rulings   ! invalid");
+    expect(rows).toContain("           derived  .kairos/cdd/p9/spec-review-1.c1.rulings.md");
     expect(rows).toContain("           reason   the sidecar answers no carrier");
   });
 
@@ -2266,13 +2177,13 @@ describe("the board", () => {
     // One fixture, two depths: the difference between them is the whole observation set, so a
     // reader can tell "this round is healthy" from "this round was not observed".
     const value = boardValue({
-      rows: [docRow("phase-spec")],
+      rows: [docRow("spec")],
       observed: [
         observation({ kind: "ok", path: rel(".kairos/cdd/p9/rulings.json") }),
         observation({
           kind: "misplaced",
-          path: rel(".kairos/cdd/p9/phase-spec-review-1.c1.rulings.md"),
-          names: [rel(".kairos/cdd/p9/phase-spec-review-1-a1.c1.rulings.md")],
+          path: rel(".kairos/cdd/p9/spec-review-1.c1.rulings.md"),
+          names: [rel(".kairos/cdd/p9/spec-review-1-a1.c1.rulings.md")],
         }),
       ],
     });
@@ -2283,475 +2194,6 @@ describe("the board", () => {
     expect(full).toHaveLength(2);
     expect(full.join("\n")).toContain("ok");
     expect(full.join("\n")).toContain("! misplaced");
-  });
-
-  it("lays the program board out as one six-column table with its two tail lines", () => {
-    const phase = programPhase({
-      waveDone: 2,
-      waveTotal: 3,
-      cells: [
-        {
-          key: "spec",
-          rounds: [round({ op: "review", findings: { kind: "count", n: 31 } })],
-        },
-        {
-          key: "plan",
-          rounds: [
-            ...cycles("review", 1, 2),
-            round({
-              op: "review",
-              cycle: 3,
-              findings: { kind: "count", n: 31 },
-              blockers: { kind: "count", n: 1 },
-            }),
-          ],
-        },
-      ],
-    });
-    const rows = board.renderProgram(
-      programValue({
-        rows: [
-          { kind: "in-flight", state: { kind: "absent", locked: false } },
-          docRow("charter", {
-            doc: { name: "p9-charter.md", version: "v1.0", title: null },
-            rounds: [round({ op: "review" })],
-          }),
-        ],
-        phases: [phase],
-        registration: registrationOf({ done: { kind: "count", n: 2, latest: "P3" } }),
-      }),
-    );
-    // The conclusion segment opens the body; the table then opens on the shared header — the
-    // same six names the node board eats — and the charter row is the first six-cell line under
-    // it. Its state cell is the absence glyph: a charter answers "how many rounds", not "how
-    // far did it get".
-    expect(rows[2]).toContain("current: —");
-    expect(rows[2]).toContain("blockers: 1 (P9/plan)");
-    const at = rows.findIndex((line) => cellsOf(line)[0] === "row");
-    expect(cellsOf(rows[at] ?? "")).toEqual(HEADER_CELLS);
-    expect(cellsOf(rows[at + 1] ?? "")).toEqual(["charter", "—", "v1.0", "review 1 ✓", "0", "0"]);
-    // One column per fact: the third cell is the wave column in TASK counts, the round columns
-    // are segmented per child line, and the blockers cell takes the first stuck child.
-    expect(cellsOf(rows[at + 2] ?? "")).toEqual([
-      "P9",
-      "✔/○",
-      "wave 2/3",
-      "spec review 1 ✓ · plan review 3 ✗",
-      "31/31",
-      "1",
-    ]);
-    // The counting line names its latest Done row and prints no interval (the Done set may have
-    // a hole, and `done 2 · P1…P3` would be read as three rows).
-    expect(rows).toContain("  done 2 · latest P3");
-    // The program board carries no tree FACT block, but the three CONTRACT rows stand on it as
-    // they do on the node board — the holder sentence, the terminal and the declared `(none)`.
-    const body = rows.join("\n");
-    expect(body).toContain("in-flight:");
-    expect(body).toContain("next:    done");
-    expect(body).toContain("reason:  (none)");
-    expect(body).not.toContain("orphan:");
-    expect(rows[rows.length - 1]).toBe(words.legendTail("board"));
-    // The `stuck:` section reads the SAME first stuck child the row's cell does, and names the
-    // phase AND the child line: on this board a bare `plan` would name no phase.
-    expect(body).toContain("stuck: P9/plan · review 3 · blockers 1");
-  });
-
-  it("folds the program board's table, header and `missing:` line on `brief`, and keeps the counting line", () => {
-    const value = programValue({
-      phases: [programPhase({ status: { design: ["pending"], plan: ["pending"] } })],
-      registration: registrationOf({
-        done: { kind: "count", n: 1, latest: "P1" },
-        missing: [
-          {
-            id: "P1",
-            file: "2026-01-01-p1-design.md",
-            status: { design: ["done"], plan: ["pending"] },
-          },
-        ],
-      }),
-      observed: [
-        {
-          ...observation({
-            kind: "misplaced",
-            path: rel(".kairos/cdd/p9/charter-review-1.c1.rulings.md"),
-            names: [rel(".kairos/cdd/p9/charter-review-1-a1.c1.rulings.md")],
-          }),
-          line: "charter",
-        },
-      ],
-    });
-    const brief = board.renderProgram(value, { detail: "brief" }).join("\n");
-    const standard = board.renderProgram(value).join("\n");
-    // The two families that fold at `brief` are the table (phase rows AND its head) and the
-    // `missing:` defect line; the artifact rows and the legend fold with them.
-    for (const folded of ["version/tasks/wave", "missing:", "art:", "progress:"]) {
-      expect(brief, folded).not.toContain(folded);
-      expect(standard, folded).toContain(folded);
-    }
-    expect(brief).not.toContain("phase");
-    // The counting line is the one tail row EVERY depth prints (`done` is `brief`'s whole
-    // tail), and the program terminal is this board's contract row.
-    expect(brief).toContain("done 1 · latest P1");
-    expect(brief).toContain("next:    done");
-  });
-
-  it("prints a phase row's six cells: the `#` label, the two readings side by side, and four reads", () => {
-    // The status cell is the charter's two readings, never one composed value: the columns are
-    // juxtaposed in their own order and a one-to-many column keeps every item.
-    expect(programCellsOf(programPhase())[1]).toBe("✔/○");
-    expect(
-      programCellsOf(programPhase({ status: { design: ["pending"], plan: ["pending"] } }))[1],
-    ).toBe("○/○");
-    // A cell naming two documents answers two readings in ONE column, and the row is NOT Done
-    // (its design column still reads a `[Pending]` item), so it keeps its place in the table.
-    const twoNames = programCellsOf(
-      programPhase({ status: { design: ["done", "pending"], plan: ["done"] } }),
-    );
-    expect(twoNames[1]).toBe("✔○/✔");
-    expect(twoNames[0]).toBe("P9");
-    // The label is the registration row's `#` cell, printed as it stands — never a derived
-    // ordinal and never the slug.
-    expect(programCellsOf(programPhase({ shortName: "P53" }))[0]).toBe("P53");
-    // The third cell is the wave column in TASK counts, and a phase with no wave row prints the
-    // absence glyph rather than `wave 0/0`.
-    expect(programCellsOf(programPhase({ waveDone: 2, waveTotal: 3 }))[2]).toBe("wave 2/3");
-    expect(programCellsOf(programPhase())[2]).toBe("—");
-    // A row with no round at all prints the absence glyph in all three round columns — `0`
-    // would read as "this phase is healthy".
-    expect(programCellsOf(programPhase()).slice(3)).toEqual(["—", "—", "—"]);
-  });
-
-  it("segments a phase row's `rounds` cell per child line, and its `findings` cell in that same order", () => {
-    const spec = {
-      key: "spec" as const,
-      rounds: [round({ op: "review", findings: { kind: "count", n: 31 } })],
-    };
-    const plan = {
-      key: "plan" as const,
-      rounds: [
-        ...cycles("review", 1, 2),
-        round({
-          op: "review",
-          cycle: 3,
-          findings: { kind: "count", n: 31 },
-          blockers: { kind: "count", n: 2 },
-        }),
-      ],
-    };
-    // Two child lines, each segment carrying its OWN prefix.
-    const two = programCellsOf(programPhase({ cells: [spec, plan] }));
-    expect(two[3]).toBe("spec review 1 ✓ · plan review 3 ✗");
-    expect(two[4]).toBe("31/31");
-    // The graded count prints ONCE, in its own column: the `rounds` cell holds no `+<n>`.
-    expect(two[3]).not.toContain("31");
-    // A branch line's segment joins the same set when it recorded a round.
-    const three = programCellsOf(
-      programPhase({
-        cells: [
-          spec,
-          plan,
-          {
-            key: "branch",
-            rounds: [round({ op: "review", findings: { kind: "count", n: 14 } })],
-          },
-        ],
-      }),
-    );
-    expect(three[3]).toBe("spec review 1 ✓ · plan review 3 ✗ · branch review 1 ✓");
-    expect(three[4]).toBe("31/31/14");
-    // One child line with two verbs: the prefix is repeated on every segment, and a cycle count
-    // is cycles, not attempts.
-    const blocked = round({
-      op: "review",
-      findings: { kind: "count", n: 0 },
-      blockers: { kind: "count", n: 1 },
-    });
-    const four = programCellsOf(
-      programPhase({
-        cells: [
-          {
-            key: "spec",
-            rounds: [
-              ...cycles("review", 1, 13),
-              { ...blocked, cycle: 14 },
-              ...cycles("fix", 1, 14),
-            ],
-          },
-          {
-            key: "plan",
-            rounds: [...cycles("review", 1, 4), { ...blocked, cycle: 5 }, ...cycles("fix", 1, 4)],
-          },
-        ],
-      }),
-    );
-    expect(four[3]).toBe("spec review 14 ✗ · spec fix 14 · plan review 5 ✗ · plan fix 4");
-    // An empty child segment prints its prefix and the absence glyph; a child whose carrier
-    // could not be read prints `?` in its OWN segment, never for the whole cell.
-    const empty = programCellsOf(programPhase({ cells: [spec] }));
-    expect(empty[3]).toBe("spec review 1 ✓ · plan —");
-    expect(empty[4]).toBe("31/—");
-    const unread = programCellsOf(
-      programPhase({
-        cells: [
-          spec,
-          { key: "plan", rounds: [round({ op: "review", findings: { kind: "unreadable" } })] },
-        ],
-      }),
-    );
-    expect(unread[4]).toBe("31/?");
-    // No cell of a printed phase row is an empty string: every column answers something.
-    for (const cell of [...two, ...empty]) expect(cell).not.toBe("");
-  });
-
-  it("takes the `blockers` cell from the FIRST stuck child line, an unreadable child included", () => {
-    const blockersOf = (cells: BoardPhase["cells"]): string =>
-      programCellsOf(programPhase({ cells }))[5] ?? "";
-    const specRound = (blockers: BlockerState): BoardPhase["cells"] => [
-      { key: "spec", rounds: [round({ op: "review", blockers })] },
-    ];
-    const planRound = (blockers: BlockerState): BoardPhase["cells"] => [
-      { key: "plan", rounds: [round({ op: "review", blockers })] },
-    ];
-    // The five mutually exclusive bytes, one arm each.
-    expect(blockersOf(specRound({ kind: "count", n: 2 }))).toBe("2");
-    expect(blockersOf(specRound({ kind: "held" }))).toBe(words.boardWords().rulings);
-    expect(blockersOf(specRound({ kind: "unreadable" }))).toBe("?");
-    expect(blockersOf(specRound({ kind: "clear" }))).toBe("0");
-    expect(blockersOf([])).toBe("—");
-    // An earlier child whose last round could not be read is STUCK, so a later child's count can
-    // never reach this cell: the unreadable child wins because it comes first.
-    const earlierUnreadable: BoardPhase["cells"] = [
-      { key: "spec", rounds: [round({ op: "review", blockers: { kind: "unreadable" } })] },
-      { key: "plan", rounds: [round({ op: "review", blockers: { kind: "count", n: 2 } })] },
-    ];
-    expect(blockersOf(earlierUnreadable)).toBe("?");
-    expect(programCellsOf(programPhase({ cells: earlierUnreadable })).join(" ")).not.toContain("2");
-    // The neighbour: the stuck child is the earlier one and the unreadable carrier sits on a
-    // later child, so the earlier child's count is the reading.
-    const laterUnreadable: BoardPhase["cells"] = [
-      { key: "spec", rounds: [round({ op: "review", blockers: { kind: "count", n: 2 } })] },
-      { key: "plan", rounds: [round({ op: "review", blockers: { kind: "unreadable" } })] },
-    ];
-    expect(blockersOf(laterUnreadable)).toBe("2");
-    expect(programCellsOf(programPhase({ cells: laterUnreadable })).join(" ")).not.toContain("?");
-    // Nothing stuck: a row holding rounds prints `0`, and a row holding none prints `—`.
-    expect(blockersOf(planRound({ kind: "clear" }))).toBe("0");
-  });
-
-  it("prints the registered phases and the `planned` rows in registration order, then the `unregistered` rows", () => {
-    const value = programValue({
-      // The round layer hands the phase rows over in the phase-number order already; the merge
-      // exists so a `planned` row lands in its OWN place instead of after every document row.
-      phases: [
-        programPhase({ slug: "p2", shortName: "P2" }),
-        programPhase({ slug: "p3", shortName: "P3" }),
-      ],
-      registration: registrationOf({
-        planned: [{ id: "P1", ordinal: [1], status: { design: ["pending"], plan: ["pending"] } }],
-      }),
-    });
-    const cells = phaseCellsOf(board.renderProgram(value));
-    expect(cells.map((row) => row[0])).toEqual(["P1", "P2", "P3"]);
-    // A `planned` phase has no round to count, so its last four cells are the absence glyph —
-    // `0` would read as "this phase is healthy".
-    expect(cells[0]?.slice(1)).toEqual(["○/○", "—", "—", "—", "—"]);
-  });
-
-  it("orders two rows by their carried ordinal, so neither a label sort nor a first-segment key answers", () => {
-    // `P10` does not sort before `P2`: the merge reads the ordinals the carried values hand over
-    // ([2] and [10]), where a sort on the label bytes puts `P10` first.
-    const neighbour = phaseCellsOf(
-      programBoard().renderProgram(
-        programValue({
-          phases: [
-            programPhase({ slug: "p2", shortName: "P2", ordinal: [2] }),
-            programPhase({ slug: "p10", shortName: "P10", ordinal: [10] }),
-          ],
-        }),
-      ),
-    );
-    expect(neighbour.map((row) => row[0])).toEqual(["P2", "P10"]);
-    // Two multi-segment ordinals never collapse onto their FIRST segment: [2, 9] and [2, 10] are
-    // two keys, where a first-digit key would tie them and leave the phase row ahead of the
-    // `planned` one the registration puts earlier.
-    const multi = phaseCellsOf(
-      programBoard().renderProgram(
-        programValue({
-          phases: [programPhase({ slug: "p2.10", shortName: "P2.10", ordinal: [2, 10] })],
-          registration: registrationOf({
-            planned: [
-              {
-                id: "P2.9",
-                ordinal: [2, 9],
-                status: { design: ["pending"], plan: ["pending"] },
-              },
-            ],
-          }),
-        }),
-      ),
-    );
-    expect(multi.map((row) => row[0])).toEqual(["P2.9", "P2.10"]);
-  });
-
-  it("keeps the Done phases out of the table, and prints them on the counting line alone", () => {
-    const value = programValue({
-      phases: [
-        programPhase({
-          slug: "p1",
-          shortName: "P1",
-          done: true,
-          status: { design: ["done"], plan: ["done"] },
-        }),
-        programPhase({ slug: "p2", shortName: "P2" }),
-      ],
-      registration: registrationOf({ done: { kind: "count", n: 1, latest: "P1" } }),
-    });
-    const rows = board.renderProgram(value);
-    expect(phaseCellsOf(rows).map((cells) => cells[0])).toEqual(["P2"]);
-    expect(rows).toContain("  done 1 · latest P1");
-  });
-
-  it("keeps a Done phase's row when a name its registration writes is missing from the tree", () => {
-    // §2.3's ONE exception: the defect face outranks "a Done phase keeps no row", because the
-    // missing file has no other carrier on this screen. The phase's own status cell is
-    // deliberately the OPPOSITE reading: the row prints the `missing` value's two cells, so a
-    // cell read through the phase would red here.
-    const value = programValue({
-      phases: [
-        programPhase({
-          slug: "p4",
-          shortName: "P4",
-          done: true,
-          status: { design: ["pending"], plan: ["pending"] },
-        }),
-      ],
-      registration: registrationOf({
-        missing: [
-          {
-            id: "P4",
-            file: "2026-01-01-p4-design.md",
-            status: { design: ["done"], plan: ["done"] },
-          },
-        ],
-        done: { kind: "count", n: 1, latest: "P4" },
-      }),
-    });
-    const rows = board.renderProgram(value);
-    expect(phaseCellsOf(rows)).toEqual([["P4", "✔/✔", "—", "—", "—", "—"]]);
-    // The defect line precedes the counting line, and the Done row is counted there as well.
-    expect(rows.filter((row) => row.startsWith("  missing:") || row.startsWith("  done"))).toEqual([
-      "  missing: P4 (2026-01-01-p4-design.md)",
-      "  done 1 · latest P4",
-    ]);
-  });
-
-  it("prints the exception row's own cells when only one of the two is Done", () => {
-    // The same §2.3 exception in the OTHER status combination: one cell Done, one `[Pending]`.
-    // The phase's own readings are the opposite pair, so a status cell read through the phase
-    // would print `○/✔` and red here instead of agreeing with itself by accident.
-    const value = programValue({
-      phases: [
-        programPhase({
-          slug: "p7",
-          shortName: "P7",
-          done: true,
-          status: { design: ["pending"], plan: ["done"] },
-        }),
-      ],
-      registration: registrationOf({
-        missing: [
-          {
-            id: "P7",
-            file: "2026-01-01-p7-design.md",
-            status: { design: ["done"], plan: ["pending"] },
-          },
-        ],
-        done: { kind: "count", n: 1, latest: "P7" },
-      }),
-    });
-    const rows = programBoard().renderProgram(value);
-    expect(phaseCellsOf(rows)).toEqual([["P7", "✔/○", "—", "—", "—", "—"]]);
-    expect(rows.filter((row) => row.startsWith("  missing:") || row.startsWith("  done"))).toEqual([
-      "  missing: P7 (2026-01-01-p7-design.md)",
-      "  done 1 · latest P7",
-    ]);
-  });
-
-  it("prints one `rel` row per unregistered document, after every registered row", () => {
-    const unregistered = rel("docs/kairos/specs/2026-01-01-p9-design.md");
-    const value = programValue({
-      phases: [
-        programPhase({ slug: "p2", shortName: "P2" }),
-        // A document the registration table holds no row for: the phase read still enumerates
-        // it, and the registration names its coordinate — the row carries no data cell.
-        programPhase({
-          slug: "p9",
-          shortName: null,
-          ordinal: null,
-          status: { design: [], plan: [] },
-          cells: [{ key: "spec", rounds: [round({ op: "review" })] }],
-        }),
-      ],
-      registration: registrationOf({ unregistered: [{ rel: unregistered }] }),
-    });
-    const cells = phaseCellsOf(board.renderProgram(value));
-    // The first cell is the document's OWN coordinate — the one byte that names it — so two
-    // unregistered documents stay distinguishable; the `?` and `—` glyphs never appear there.
-    expect(cells.map((row) => row[0])).toEqual(["P2", unregistered]);
-    expect(cells[1]?.[0]).not.toBe("?");
-    expect(cells[1]?.[0]).not.toBe("—");
-    // The status cell stays EMPTY — there is no cell to read, and `—` would be a different
-    // conclusion — so the row reads back as five cells rather than six.
-    expect(cells[1]?.slice(1)).toEqual(["—", "—", "—", "—"]);
-    // The neighbour: the same unregistered document on a registration read that reports it is
-    // simply not a row at all — the family is the registration's reading, not the phase's.
-    const quiet = programValue({
-      phases: value.phases ?? [],
-      registration: registrationOf(),
-    });
-    expect(phaseCellsOf(board.renderProgram(quiet)).map((row) => row[0])).toEqual(["P2"]);
-  });
-
-  it("prints the counting line in its three shapes, with `missing:` ahead of it and no interval", () => {
-    const doneOf = (registration: BoardRegistration): readonly string[] =>
-      board.renderProgram(programValue({ registration })).filter((row) => row.startsWith("  done"));
-    // A Done set with a hole: the count and the last identity, never a range.
-    expect(doneOf(registrationOf({ done: { kind: "count", n: 2, latest: "P3" } }))).toEqual([
-      "  done 2 · latest P3",
-    ]);
-    // An empty Done set: the count alone, because `latest Pk` has no referent.
-    expect(doneOf(registrationOf({ done: { kind: "count", n: 0 } }))).toEqual(["  done 0"]);
-    // A table that did not read: the absence glyph, because an unknown is not a zero.
-    expect(doneOf(registrationOf({ done: { kind: "unreadable" } }))).toEqual(["  done —"]);
-    expect(doneOf(registrationOf())).toEqual(["  done 0"]);
-  });
-
-  it("prints no retired row byte on the program board, and eats the node board's own header", () => {
-    const value = programValue({
-      phases: [
-        programPhase({
-          cells: [
-            {
-              key: "spec",
-              rounds: [round({ op: "review", notes: ["a note the child wrote"], regrade: "held" })],
-            },
-          ],
-        }),
-      ],
-    });
-    const rows = board.renderProgram(value);
-    const body = rows.join("\n");
-    // The four retired things: the notes count, the truncated title, the wave literal and the
-    // `phase <slug>` prefix.
-    for (const retired of ["notes", "title:", "wave W", "phase p9"]) {
-      expect(body, retired).not.toContain(retired);
-    }
-    // ONE header row under one vocabulary: the two boards print the same six names in the same
-    // order, because they read the same word table's one column list.
-    const headerOf = (lines: readonly string[]): readonly string[] =>
-      cellsOf(lines.find((line) => cellsOf(line)[0] === "row") ?? "");
-    expect(headerOf(rows)).toEqual(HEADER_CELLS);
-    expect(headerOf(rows)).toEqual(headerOf(board.render(boardValue())));
   });
 
   it("prints the wave row's label, its own closure marker and its task set as the third cell", () => {
@@ -2801,10 +2243,7 @@ describe("the board", () => {
         rows: [
           { kind: "in-flight", state: { kind: "absent", locked: false } },
           { kind: "next", hop: FIX_HOP },
-          docRow("charter", {
-            doc: { name: "p9-charter.md", version: "v1.0", title: null },
-          }),
-          docRow("phase-spec", {
+          docRow("spec", {
             doc: { name: "p9-design.md", version: "v2.3", title: null },
             rounds: [round({ op: "review", findings: { kind: "count", n: 1 } })],
           }),
@@ -2819,12 +2258,10 @@ describe("the board", () => {
     );
     const lineOf = (label: string): readonly string[] =>
       cellsOf(rows.find((row) => row.startsWith(`  ${label}`)) ?? "");
-    // A phase specification is the `spec` line, never its `--type` spelling; the third cell is
-    // the registered VERSION alone — a document line has no status column, because 「which
-    // cell says where it got to」 has one answer on this table and it is the wave line's
-    // progress symbol — and the state cell answers 「how far did it go」 with the absence glyph,
-    // because that is not the question a document line answers.
-    expect(lineOf("charter")).toEqual(["charter", "—", "v1.0", "—", "—", "—"]);
+    // The third cell is the registered VERSION alone — a document line has no status column,
+    // because 「which cell says where it got to」 has one answer on this table and it is the
+    // wave line's progress symbol — and the state cell answers 「how far did it go」 with the
+    // absence glyph, because that is not the question a document line answers.
     expect(lineOf("spec")).toEqual([
       "spec",
       "—",
@@ -2856,7 +2293,7 @@ describe("the board", () => {
         boardValue({
           rows: [
             { kind: "in-flight", state: { kind: "absent", locked: false } },
-            docRow("phase-spec", { rounds: [round({ op: "review", cycle: 3 })] }),
+            docRow("spec", { rounds: [round({ op: "review", cycle: 3 })] }),
             docRow("plan"),
             waveRow([1, 2], false, true, [round({ op: "implement", cycle: 1 })]),
             branchRow("closed"),
@@ -3039,24 +2476,13 @@ describe("the board", () => {
     ]);
   });
 
-  it("prints the note segment on the node board alone, and only at `--detail full`", () => {
+  it("prints the note segment only at `--detail full`", () => {
     const notes = ["the guard is missing"];
     const nodeValue = boardValue({
       rows: [waveRow([1], false, true, [round({ op: "review", notes })])],
     });
     expect(board.render(nodeValue, { detail: "full" }).join("\n")).toContain("notes +1");
     expect(board.render(nodeValue).join("\n")).not.toContain("notes");
-    // The program board never opens them — the charter row's token is the same composition, so
-    // the scope has to travel with it.
-    const programValue = boardValue({
-      rows: [
-        docRow("charter", {
-          doc: { name: "p9-charter.md", version: "v1.0", title: null },
-          rounds: [round({ op: "review", notes })],
-        }),
-      ],
-    });
-    expect(board.renderProgram(programValue, { detail: "full" }).join("\n")).not.toContain("notes");
     // …and the round's BODY does not change with the depth: only the note segment does.
     const shallow = board.render(nodeValue).join("\n");
     const deep = board.render(nodeValue, { detail: "full" }).join("\n");
@@ -3151,7 +2577,7 @@ describe("the board's `stuck:` section and conclusion", () => {
     ];
     const rows = board.render(
       boardValue({
-        rows: [occupancy(), docRow("phase-spec", { rounds: [blocking({}, findings)] })],
+        rows: [occupancy(), docRow("spec", { rounds: [blocking({}, findings)] })],
         current: "spec",
       }),
     );
@@ -3172,7 +2598,7 @@ describe("the board's `stuck:` section and conclusion", () => {
       boardValue({
         rows: [
           occupancy(),
-          docRow("phase-spec", { rounds: [blocking({}, [{}, { summary: "the one real cell" }])] }),
+          docRow("spec", { rounds: [blocking({}, [{}, { summary: "the one real cell" }])] }),
         ],
         current: "spec",
       }),
@@ -3186,7 +2612,7 @@ describe("the board's `stuck:` section and conclusion", () => {
       board
         .render(
           boardValue({
-            rows: [occupancy(), docRow("phase-spec", { rounds: [blocking({}, [finding])] })],
+            rows: [occupancy(), docRow("spec", { rounds: [blocking({}, [finding])] })],
             current: "spec",
           }),
         )
@@ -3283,7 +2709,7 @@ describe("the board's `stuck:` section and conclusion", () => {
         rows: [
           occupancy(),
           docRow("charter"),
-          docRow("phase-spec", { rounds: [round({ op: "review", cycle: 1 })] }),
+          docRow("spec", { rounds: [round({ op: "review", cycle: 1 })] }),
           docRow("plan"),
           waveRow([1], false, true, [round({ op: "review", cycle: 1 })]),
           waveRow([2], false, true),
@@ -3299,151 +2725,22 @@ describe("the board's `stuck:` section and conclusion", () => {
     expect(conclusionOf(rows)).toBe("  current: plan · blockers: 2 (wave W3)");
   });
 
-  it("never falls back to `current:` when a LATER phase row is the one stuck", () => {
-    const healthy = programPhase({
-      shortName: "P54",
-      ordinal: [54],
-      cells: [{ key: "plan", rounds: [round({ op: "review", cycle: 1 })] }],
-    });
-    const stuck = programPhase({
-      shortName: "P55",
-      ordinal: [55],
-      cells: [{ key: "plan", rounds: [blocking()] }],
-    });
-    const rows = board.renderProgram(programValue({ phases: [healthy, stuck], current: "P54" }));
-    expect(rows).toContain("  stuck: P55/plan · review 3 · blockers 2");
-    expect(conclusionOf(rows)).toBe("  current: P54 · blockers: 2 (P55/plan)");
-  });
-
-  it("reports a `charter` row stuck while the read document is healthy — both boards", () => {
-    const node = board.render(
-      boardValue({
-        rows: [
-          occupancy(),
-          docRow("charter", { rounds: [blocking()] }),
-          docRow("phase-spec", { rounds: [round({ op: "review", cycle: 2 })] }),
-          docRow("plan"),
-        ],
-        current: "spec",
-      }),
-    );
-    expect(node).toContain("  stuck: charter · review 3 · blockers 2");
-    expect(rowCellsOf(node, "charter")[5]).toBe("2");
-    expect(rowCellsOf(node, "spec")[5]).toBe("0");
-    expect(conclusionOf(node)).toBe("  current: spec · blockers: 2 (charter)");
-    // The program board's candidate set opens with the same row, and its label has no phase
-    // child to name: it is `charter`, exactly as on the node board.
-    const program = board.renderProgram(
-      programValue({
-        rows: [occupancy(), docRow("charter", { rounds: [blocking()] })],
-        phases: [
-          programPhase({
-            shortName: "P54",
-            ordinal: [54],
-            cells: [{ key: "plan", rounds: [round({ op: "review", cycle: 1 })] }],
-          }),
-        ],
-        current: "P54",
-      }),
-    );
-    expect(program).toContain("  stuck: charter · review 3 · blockers 2");
-    expect(conclusionOf(program)).toBe("  current: P54 · blockers: 2 (charter)");
-  });
-
-  it("prints the stuck `charter` row when every phase is Done — the first arm over the third", () => {
-    const rows = board.renderProgram(
-      programValue({
-        rows: [occupancy(), docRow("charter", { rounds: [blocking()] })],
-        phases: [
-          programPhase({
-            shortName: "P54",
-            ordinal: [54],
-            done: true,
-            status: { design: ["done"], plan: ["done"] },
-          }),
-        ],
-        registration: registrationOf({ done: { kind: "count", n: 1, latest: "P54" } }),
-        current: null,
-      }),
-    );
-    expect(conclusionOf(rows)).toBe("  current: — · blockers: 2 (charter)");
-    expect(rows).toContain("  stuck: charter · review 3 · blockers 2");
-    expect(rows.join("\n")).not.toContain("blockers: —");
-    expect(rows.join("\n")).not.toContain("blockers: 0");
-  });
-
   it("prints `current: — · blockers: —` when no row is current and none is stuck", () => {
-    const docRel = "docs/kairos/specs/2026-01-01-x-p56-design.md";
-    const rows = board.renderProgram(
-      programValue({
-        phases: [
-          programPhase({
-            shortName: "P54",
-            ordinal: [54],
-            done: true,
-            status: { design: ["done"], plan: ["done"] },
-          }),
-        ],
-        registration: registrationOf({
-          done: { kind: "count", n: 1, latest: "P54" },
-          unregistered: [{ rel: docRel as unknown as RepoPath }],
-        }),
+    const rows = board.render(
+      boardValue({
+        rows: [occupancy(), docRow("plan")],
         current: null,
       }),
     );
     expect(conclusionOf(rows)).toBe("  current: — · blockers: —");
     expect(rows.join("\n")).not.toContain("stuck:");
     expect(rows.join("\n")).not.toContain("blockers: 0");
-    // The `unregistered` row prints its own `rel` in the table and nowhere else.
-    expect(conclusionOf(rows)).not.toContain("2026-01-01-x-p56-design");
-    expect(rows.join("\n")).toContain(docRel);
-  });
-
-  it("keeps an `unregistered` row out of the report-row set — its cell stays `—`", () => {
-    const docRel = "docs/kairos/specs/2026-01-01-x-p56-design.md";
-    const registered = programPhase({
-      shortName: "P54",
-      ordinal: [54],
-      cells: [{ key: "plan", rounds: [round({ op: "review", cycle: 1 })] }],
-    });
-    // The excluded row carries the only blocking round on this board; its `findings` are zero so
-    // the count cannot reach a cell from the other side either.
-    const unregistered = programPhase({
-      shortName: null,
-      ordinal: null,
-      cells: [
-        {
-          key: "plan",
-          rounds: [blocking({ findings: { kind: "count", n: 0 } }, [{ summary: "x" }])],
-        },
-      ],
-    });
-    const rows = board.renderProgram(
-      programValue({
-        phases: [registered, unregistered],
-        registration: registrationOf({ unregistered: [{ rel: docRel as unknown as RepoPath }] }),
-        current: "P54",
-      }),
-    );
-    // The row's state cell stays empty (there is no cell to read), so it reads back as five
-    // cells: the `rel`, then four absence glyphs.
-    expect(cellsOf(rows.find((row) => row.includes(docRel)) ?? "").slice(1)).toEqual([
-      "—",
-      "—",
-      "—",
-      "—",
-    ]);
-    expect(rows.join("\n")).not.toContain("stuck:");
-    expect(conclusionOf(rows)).toBe("  current: P54 · blockers: 0");
-    // The exclusion is a decision, not a consequence of the row holding no round: the count it
-    // carries appears on NO face of this board.
-    expect(rows.join("\n")).not.toMatch(/\b2\b/);
   });
 
   it("reads `current:` off the value, and keeps both cells on ONE line", () => {
     const rows = [
       occupancy(),
-      docRow("phase-spec", { rounds: [round({ op: "review", cycle: 1 })] }),
+      docRow("spec", { rounds: [round({ op: "review", cycle: 1 })] }),
       docRow("plan"),
     ];
     // The same rows, two targets: `current:` is the value's, never a guess off the printed rows.
@@ -3515,17 +2812,11 @@ describe("the board's `stuck:` section and conclusion", () => {
     const node = boardValue({ rows: [occupancy(), docRow("plan")], current: "plan" });
     for (const detail of ["standard", "full"] as const) {
       expect(tailOf(board.render(node, { detail })).startsWith("progress:"), detail).toBe(true);
-      expect(tailOf(board.renderProgram(programValue(), { detail })).startsWith("progress:")).toBe(
-        true,
-      );
     }
     expect(board.render(node, { detail: "brief" }).join("\n")).not.toContain("progress:");
-    expect(board.renderProgram(programValue(), { detail: "brief" }).join("\n")).not.toContain(
-      "progress:",
-    );
   });
 
-  it("prints the folded row set at `brief` — both boards", () => {
+  it("prints the folded row set at `brief`", () => {
     const node = board.render(
       boardValue({
         rows: [
@@ -3552,99 +2843,8 @@ describe("the board's `stuck:` section and conclusion", () => {
         row,
       ).toHaveLength(1);
     }
-    // The node board prints no `done` line: its row set has no charter registration in it.
-    expect(nodeBody).not.toContain("done");
-
-    const program = board.renderProgram(
-      programValue({
-        phases: [
-          programPhase({
-            shortName: "P54",
-            ordinal: [54],
-            cells: [{ key: "plan", rounds: [blocking()] }],
-          }),
-        ],
-        registration: registrationOf({
-          done: { kind: "count", n: 1, latest: "P53" },
-          missing: [
-            {
-              id: "P53",
-              file: "2026-01-01-p53-design.md",
-              status: { design: ["done"], plan: ["pending"] },
-            },
-          ],
-        }),
-        current: "P54",
-      }),
-      { detail: "brief" },
-    );
-    expect(program[2]).toContain("current: P54");
-    const programBody = program.join("\n");
-    expect(programBody).toContain("done 1 · latest P53");
-    for (const folded of ["version/tasks/wave", "missing:", "stuck:", "art:"])
-      expect(programBody, folded).not.toContain(folded);
-    for (const row of ["in-flight:", "next:    done", "reason:  (none)"]) {
-      expect(
-        program.filter((line) => line.startsWith(`  ${row}`)),
-        row,
-      ).toHaveLength(1);
-    }
   });
 
-  it("answers an unreadable charter table with one note line, no state column and `done —`", () => {
-    const rows = board.renderProgram(
-      programValue({
-        // A document that paired with no registration row: the table prints no phase row at all.
-        phases: [
-          programPhase({ shortName: null, ordinal: null, status: { design: [], plan: [] } }),
-        ],
-        registration: registrationOf({ done: { kind: "unreadable" } }),
-        current: null,
-      }),
-    );
-    const body = rows.join("\n");
-    const note = rows.findIndex((row) => row.startsWith("  phases: unreadable"));
-    expect(note).toBeGreaterThan(-1);
-    expect(rows[note]).toBe(`  ${words.boardWords().charterUnreadable}`);
-    // The counting line degrades to the same absent byte, and `done 0` never appears.
-    expect(body).toContain("done —");
-    expect(body).not.toContain("done 0");
-    // Zero phase rows: `?` never forms a state column, and the `unregistered` family is silent.
-    expect(phaseCellsOf(rows)).toHaveLength(0);
-    expect(body).not.toContain("unregistered");
-    expect(conclusionOf(rows)).toBe("  current: — · blockers: —");
-    // Its place is the `stuck:` slot: after the table region, before the contract rows.
-    expect(rows.findIndex((row) => row.startsWith("  done "))).toBeLessThan(note);
-    expect(rows.findIndex((row) => row.startsWith("  in-flight:"))).toBeGreaterThan(note);
-  });
-
-  it("reads the SAME first stuck child in the cell and in the section", () => {
-    const phase = programPhase({
-      cells: [
-        {
-          key: "spec",
-          rounds: [
-            round({
-              op: "review",
-              passed: false,
-              findings: { kind: "unreadable" },
-              blockers: { kind: "unreadable" },
-            }),
-          ],
-        },
-        // A LATER child blocking: the earlier unreadable one outranks it, and its count is printed
-        // on no face of this board.
-        { key: "plan", rounds: [blocking({ findings: { kind: "count", n: 0 } })] },
-      ],
-    });
-    const rows = board.renderProgram(programValue({ phases: [phase], current: "P9" }));
-    expect(phaseCellsOf(rows)[0]?.[5]).toBe("?");
-    expect(rows).toContain("  stuck: P9/spec · review 1 · carriers unreadable");
-    // The report row is the stuck CHILD line, not the phase row `current:` names — so the
-    // reading says whose it is.
-    expect(conclusionOf(rows)).toBe("  current: P9 · blockers: ? (P9/spec)");
-    expect(rows.join("\n")).not.toMatch(/\b2\b/);
-  });
   it("prints all three contract rows on a tree with no hop — one order, one row each", () => {
     // The contract family is §1.1's: three rows on both boards at every depth. The count is the
     // section's, never the hop's — an absent hop degrades BOTH value slots and drops no row.
@@ -3671,7 +2871,7 @@ describe("the board's `stuck:` section and conclusion", () => {
   it("reads a row's rounds off the ledger when its document head did not read", () => {
     const rows = board.render(
       boardValue({
-        rows: [occupancy(), docRow("phase-spec", { doc: null, rounds: [blocking()] })],
+        rows: [occupancy(), docRow("spec", { doc: null, rounds: [blocking()] })],
         current: "spec",
       }),
     );
@@ -3681,47 +2881,6 @@ describe("the board's `stuck:` section and conclusion", () => {
     // One row, one reading: the table's `blockers` cell and the section's count agree.
     expect(rows).toContain("  stuck: spec · review 3 · blockers 2");
     expect(conclusionOf(rows)).toBe("  current: spec · blockers: 2");
-  });
-
-  it("walks the table's own phase row set — a Done phase is no report row", () => {
-    const done = programPhase({
-      shortName: "P54",
-      ordinal: [54],
-      done: true,
-      status: { design: ["done"], plan: ["done"] },
-      cells: [{ key: "branch", rounds: [blocking()] }],
-    });
-    const counted = board.renderProgram(
-      programValue({
-        phases: [done],
-        registration: registrationOf({ done: { kind: "count", n: 1, latest: "P54" } }),
-        current: null,
-      }),
-    );
-    // The tail line counts a Done phase, so the table folds its row — and the search that names
-    // the report row walks the SAME set, so it cannot name a row the reader cannot find above.
-    expect(phaseCellsOf(counted)).toHaveLength(0);
-    expect(counted.join("\n")).not.toContain("stuck:");
-    expect(conclusionOf(counted)).toBe("  current: — · blockers: —");
-    // The neighbour arm: §2.3's `missing` exception prints that very row, so the search sees it.
-    const defective = board.renderProgram(
-      programValue({
-        phases: [done],
-        registration: registrationOf({
-          done: { kind: "count", n: 0 },
-          missing: [
-            {
-              id: "P54",
-              file: "2026-01-01-p54-design.md",
-              status: { design: ["done"], plan: ["pending"] },
-            },
-          ],
-        }),
-        current: "P54",
-      }),
-    );
-    expect(phaseCellsOf(defective)).toHaveLength(1);
-    expect(defective).toContain("  stuck: P54/branch · review 3 · blockers 2");
   });
 });
 
@@ -3875,25 +3034,22 @@ describe("the preview", () => {
   });
 
   it("prints a document round's two write slots and its own ledger row key", () => {
-    // The doc-shape arm: a `fix` round on a phase specification prescribes NO evidence file
+    // The doc-shape arm: a `fix` round on a specification prescribes NO evidence file
     // (`ArtifactIdentity.prescribedOf` drops it, and the renderer never adds one), and the
     // row key is the document word — the same spelling the persisted document holds.
     const rows = preview.passBlock(
       wavePass({
         frame: docFixFrame(),
         brief: "docs/kairos/specs/p9-design.md",
-        writes: [
-          ".kairos/cdd/p9/phase-spec-fix-1.json",
-          ".kairos/cdd/p9/phase-spec-fix-1-report.md",
-        ],
-        ledger: { row: 'progress.waves["phase-spec"]', op: "fix" },
+        writes: [".kairos/cdd/p9/spec-fix-1.json", ".kairos/cdd/p9/spec-fix-1-report.md"],
+        ledger: { row: 'progress.waves["spec"]', op: "fix" },
       }),
     );
     expect(rows[3]).toBe(
-      "  would write: .kairos/cdd/p9/phase-spec-fix-1.json · .kairos/cdd/p9/phase-spec-fix-1-report.md",
+      "  would write: .kairos/cdd/p9/spec-fix-1.json · .kairos/cdd/p9/spec-fix-1-report.md",
     );
     expect(rows[4]).toBe(
-      '  would record: progress.waves["phase-spec"].rounds += { op: fix, cycle: 1, attempt: 1 } · reviewedRevision(doc)',
+      '  would record: progress.waves["spec"].rounds += { op: fix, cycle: 1, attempt: 1 } · reviewedRevision(doc)',
     );
     expect(rows.join("\n")).not.toContain("test-evidence");
   });
@@ -4293,6 +3449,44 @@ describe("the surface door", () => {
   });
 });
 
+describe("the check face's retired-spelling rendering", () => {
+  /** One `declared-type-miss` rendered through the surface door — the check command's own
+   *  bytes, so a refusal a reader sees is judged here rather than assembled by the fixture. */
+  const rendered = (raw: string): { readonly stderr: string; readonly code: number } => {
+    const lines: string[] = [];
+    const cli = new Cli({
+      clock: CLOCK,
+      io: { stdout: () => {}, stderr: (text) => lines.push(text) },
+    });
+    const code = cli.report(
+      { kind: "check", value: { kind: "declared-type-miss", reason: "unknown-value", raw } },
+      "inspect check",
+    );
+    return { stderr: lines.join(""), code };
+  };
+
+  it("names the retirement of a spelling with no successor, and no replacement word", () => {
+    for (const raw of ["charter", "phase-spec"] as const) {
+      const reading = rendered(raw);
+      expect(reading.code, raw).toBe(2);
+      expect(reading.stderr, raw).toBe(
+        `${words.translate("surface.check.usage.retiredDocTypeNoSuccessor", { raw })}\n`,
+      );
+      expect(reading.stderr, raw).not.toContain("{type}");
+    }
+  });
+
+  it("points a spelling with a successor at its new word", () => {
+    for (const raw of ["single-spec", "standalone-spec"] as const) {
+      const reading = rendered(raw);
+      expect(reading.code, raw).toBe(2);
+      expect(reading.stderr, raw).toBe(
+        `${words.translate("surface.check.usage.retiredDocType", { raw, type: "spec" })}\n`,
+      );
+    }
+  });
+});
+
 describe("the render folder's wording discipline", () => {
   /** Every prose row of the word table, flat — the strings a renderer must READ, never copy. */
   const proseRows = (): readonly string[] => {
@@ -4339,7 +3533,6 @@ describe("the zh-CN render arm", () => {
     expect(zhWords.capsuleAbsentCarrier()).toBe("（无 — 本轮未写交接载体）");
     const [statusLine] = zhCapsule.emit({ status: "APPROVED", handoff: "", hop: null });
     expect(statusLine).toBe("status: APPROVED · handoff: （无 — 本轮未写交接载体）");
-    expect(zhRoute.programBoardRows()).toEqual(enRoute.programBoardRows());
     expect(zhRoute.boardRows(null)).toEqual(enRoute.boardRows(null));
     expect(zhWords.checkedWarned(2)).toBe("warned — 2 条警告");
     expect(zhWords.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
@@ -4381,7 +3574,6 @@ describe("the zh-CN render arm", () => {
     // Frozen tokens and labels stay byte-equal to the en table.
     expect(zhWords.capsuleSeparator()).toBe(words.capsuleSeparator());
     expect(zhWords.boardWords().progress.markers).toEqual(words.boardWords().progress.markers);
-    expect(zhWords.boardWords().program.cells).toEqual(words.boardWords().program.cells);
-    expect(zhWords.boardWords().program.join).toBe(words.boardWords().program.join);
+    expect(zhWords.boardWords().table.cells).toEqual(words.boardWords().table.cells);
   });
 });

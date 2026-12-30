@@ -37,6 +37,9 @@ const SLUG = "smoke";
 /** The fixture plan's repo-relative path — the `--plan` the preview reads. */
 const PLAN = `docs/kairos/plans/${SLUG}.md`;
 
+/** The fixture decision the spec's `driven-by` names — the required landing target. */
+const DECISION = "docs/kairos/decisions/d1.md";
+
 /** The fixture design specification's repo-relative path — the `--spec` the preview reads.
  *  A fresh tree's route head names the FIRST document's review, so the only request in turn
  *  on this fixture is that spec's review: the dispatch boundary refuses any other round. */
@@ -93,26 +96,26 @@ const PLAN_TEXT = [
 const SPEC_TEXT = [
   "---",
   "title: Smoke Spec",
-  "doc-type: phase-spec",
+  "doc-type: spec",
   "version: v1.0",
   "date: 2026-01-01",
   `slug: ${SLUG}`,
-  `program: ${SLUG}-charter`,
+  "driven-by: [d1]",
   "status: Draft",
   "author: '[human]'",
   "---",
   "",
-  "## Design",
+  "## Background & root cause",
   "",
-  "### 1. Data plane",
+  "prose",
   "",
-  "#### 1.1 Registry",
+  "## Design decisions",
   "",
-  "- text",
+  "prose",
   "",
-  "### Acceptance criteria",
+  "## Acceptance",
   "",
-  "- `c`",
+  "prose",
   "",
   "## Constraints",
   "",
@@ -126,53 +129,31 @@ const SPEC_TEXT = [
   "",
 ].join("\n");
 
-/** The fixture's program charter — the `program:` target the spec names, with its inventory
- *  linking the spec and the plan it groups. */
-const CHARTER_TEXT = [
+/** The fixture decision — clean against the decision doc-contract. */
+const DECISION_TEXT = [
   "---",
-  "title: Smoke Charter",
-  "doc-type: charter",
-  "version: v1.0",
+  "title: Smoke Decision",
+  "doc-type: decision",
   "date: 2026-01-01",
-  `slug: ${SLUG}-charter`,
-  "status: Approved",
-  "author: '[human]'",
+  "slug: d1",
+  "author: [human]",
   "---",
   "",
-  "## Document scope",
-  "scope prose",
+  "## Decision",
   "",
-  "## File paths",
+  "prose",
   "",
-  "| Artifact | Path |",
-  "| --- | --- |",
-  `| charter | docs/kairos/specs/${SLUG}-charter.md |`,
+  "## Context",
   "",
-  "## Program charter",
+  "prose",
   "",
-  "### Goal",
+  "## Rejected approaches",
   "",
-  "- goal text",
+  "prose",
   "",
-  "### Non-goals",
+  "## Consequences",
   "",
-  "- non-goal text",
-  "",
-  "### Cross-cutting",
-  "",
-  "- cross text",
-  "",
-  "## Issue inventory",
-  "",
-  "| Phase | Issue (ref) | Title summary |",
-  "| --- | --- | --- |",
-  `| ${SLUG} | #1 | the smoke phase |`,
-  "",
-  "## Phase inventory",
-  "",
-  "| # | Phase | Scope | phase-spec | plan | Acceptance criteria | Dependency |",
-  "| --- | --- | --- | --- | --- | --- | --- |",
-  `| ${SLUG} | the phase | scope a | [spec](docs/kairos/specs/${SLUG}-design.md) | [plan](${PLAN}) | criteria a |  |`,
+  "prose",
   "",
 ].join("\n");
 
@@ -224,8 +205,8 @@ const materialize = (): string => {
   };
   write(".gitignore", ".kairos\n");
   write(PLAN, PLAN_TEXT);
+  write(DECISION, DECISION_TEXT);
   write(`docs/kairos/specs/${SLUG}-design.md`, SPEC_TEXT);
-  write(`docs/kairos/specs/${SLUG}-charter.md`, CHARTER_TEXT);
   const git = (...args: string[]): void => {
     execFileSync("git", ["-C", repo, "-c", "maintenance.auto=false", "-c", "gc.auto=0", ...args], {
       encoding: "utf8",
@@ -328,7 +309,7 @@ describe("the composed process answers the consumer's two faces", () => {
         "round",
         "review",
         "--type",
-        "phase-spec",
+        "spec",
         "--spec",
         SPEC,
         "--dry-run",
@@ -369,7 +350,7 @@ describe("the carrier-only forecast prescribes the takeover only where it is mis
         "round",
         "review",
         "--type",
-        "phase-spec",
+        "spec",
         "--spec",
         SPEC,
         "--dry-run",
@@ -383,7 +364,7 @@ describe("the carrier-only forecast prescribes the takeover only where it is mis
         "round",
         "review",
         "--type",
-        "phase-spec",
+        "spec",
         "--spec",
         SPEC,
         "--dry-run",

@@ -1,5 +1,5 @@
 // packages/cdd-engine/src/env/paths/doc-roots.ts
-// The doc-root leaf: the three program-document directories as their OWN declared
+// The doc-root leaf: the three document directories as their OWN declared
 // constant, so the runtime roots, the CLI's example literals and every invariant
 // message derive from one value instead of re-spelling the segments.
 //
@@ -14,13 +14,13 @@ import type { RepoPath, RepoRoot } from "./root.ts";
 /** The declared doc-root segments, repo-relative — the ONE value of the doc-root
  *  fact. A second spelling anywhere is a drift, not a second implementation. */
 export const DOC_ROOT_SEGMENTS = {
-  charters: "docs/kairos/charters",
+  decisions: "docs/kairos/decisions",
   specs: "docs/kairos/specs",
   plans: "docs/kairos/plans",
 } as const;
 
 /** The three doc-root keys, in scan order. */
-export const DOC_ROOT_KEYS = ["charters", "specs", "plans"] as const;
+export const DOC_ROOT_KEYS = ["decisions", "specs", "plans"] as const;
 
 /** The record directory — the ONE path the methodology names OUTSIDE the document
  *  world. A program's difference records live here, and what makes them records is

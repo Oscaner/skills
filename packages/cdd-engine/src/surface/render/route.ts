@@ -192,7 +192,7 @@ export class RouteRenderer {
   }
 
   /** The board's contract pair for one hop — `next:` then `reason:`, ALWAYS two rows. The row
-   *  SET belongs to §1.1's contract family (three rows on both boards, at every depth), so the
+   *  SET belongs to §1.1's contract family (three rows, at every depth), so the
    *  count never follows the hop: an absent hop prints the declared `(none)` degradation in each
    *  value slot instead of dropping a row, and a reader finds the pair by position on any tree.
    *  The one row this face cannot answer is `in-flight:` — the occupancy cell the board composes
@@ -201,18 +201,9 @@ export class RouteRenderer {
     return this.#boardPair(this.nextValue(hop), hop === null ? null : this.reasonValue(hop));
   }
 
-  /** The PROGRAM board's pair for the same two rows: a program has no hop, so both cells are
-   *  the declared degradations — the program terminal word for `next:` and the no-hop literal
-   *  for `reason:`. The `reason:` row is printed on purpose: the three contract rows stand on
-   *  both boards, at every depth, so a reader finds them by position instead of remembering
-   *  which board carries which. */
-  programBoardRows(): readonly string[] {
-    return this.#boardPair(this.#words.routeWord("done"), null);
-  }
-
   /** One board contract pair, in the board's own two columns — the ONE composition of those
-   *  prefixes and of the `(none)` degradation, so the node board and the program board print the
-   *  same two-row shape and a missing value can never collapse it. */
+   *  prefixes and of the `(none)` degradation, so a missing value can never collapse the
+   *  two-row shape. */
   #boardPair(next: string | null, reason: string | null): readonly string[] {
     return [`${BOARD_NEXT}${next ?? BOARD_NO_NEXT}`, `${BOARD_REASON}${reason ?? BOARD_NO_NEXT}`];
   }

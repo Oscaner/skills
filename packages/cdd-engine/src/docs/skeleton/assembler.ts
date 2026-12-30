@@ -8,8 +8,8 @@
 // rendered bytes pass the doc contract's own pin.
 //
 // Two facts this file is the single home of:
-//   · the four families. `compose` is an exhaustive switch over `DocType`, and the type set
-//     is `DOC_TYPE_VALUES` — a fifth document type is a type error here, not a silent empty
+//   · the three families. `compose` is an exhaustive switch over `DocType`, and the type set
+//     is `DOC_TYPE_VALUES` — a fourth document type is a type error here, not a silent empty
 //     skeleton;
 //   · the DATE. The front-matter `date:` line and the change-history row come from the
 //     constructor's `today`, which has no default: the assembler never reads a clock, so a
@@ -21,9 +21,9 @@
 // the production writer; the repository-relative target is already the `RepoPath` basis, so
 // no path is spelled here.
 //
-// Rule zero (over the 200-line class limit): the four compositions are ONE rendering rule
+// Rule zero (over the 200-line class limit): the three compositions are ONE rendering rule
 // walking one projection — the families share every scaffold (front matter, tables,
-// sections, the join), and splitting them would copy the scaffolds four times.
+// sections, the join), and splitting them would copy the scaffolds three times.
 
 import { Pair, Scalar, stringify as stringifyYaml, YAMLMap } from "yaml";
 import type { RepoPath } from "../../env/paths/root.ts";
@@ -40,25 +40,14 @@ export type TextWriteOutcome =
 /** The injected text writer — `env/workspace#writeTextAt` in production. */
 export type TextWriter = (target: RepoPath, text: string) => TextWriteOutcome;
 
-/** The placeholder scalars of the front-matter slug-reference keys — the phase-spec
- *  `program:` head key renders a `<…>`-shaped value that rides the judge's
- *  placeholder-exemption chain, never a `:::fill` (a fill in a link slot is a guaranteed
- *  finding). Its inner shape is the SLUG of the parent charter document, which is exactly the
- *  form the consumer must fill. */
+/** The placeholder scalars of the front-matter slug-reference keys — a slug-reference head key
+ *  renders a `<…>`-shaped value that rides the judge's placeholder-exemption chain, never a
+ *  `:::fill` (a fill in a link slot is a guaranteed finding). Its inner shape is a decision
+ *  record's slug, which is exactly the form the consumer must fill. */
 const FRONT_MATTER_LINKS: Record<string, string> = {
-  program: "<charter-slug>",
-};
-
-/** The generator truths of the pattern-typed body slots — hand-pinned legal literals
- *  consistent with each declared value domain (the `none` issue-ref default, the two pending
- *  forms, the closed status vocabulary) and the shared history header. A record-address cell
- *  (`#`-shaped marker plus a link target) is NOT pinned here: its two halves must agree, so
- *  `#recordLink` composes both from the one marker. */
-const TRUTH_LINES: Record<string, string> = {
-  "Issue ref cell": "none",
-  "plan cell": "Pending",
-  "phase-spec cell": "[Pending]",
-  "Status cell": "accepted",
+  "driven-by": "<d-slug>",
+  supersedes: "<d-slug>",
+  related: "<d-slug>",
 };
 
 /** The change-history table scaffold — the shared header row. */
@@ -66,7 +55,7 @@ const HISTORY_HEADER = "| Version | date | summary | author |";
 
 /** The assembler's construction facts. */
 export interface SkeletonAssemblerOptions {
-  /** The four projections, one per document type — `Projector#skeleton()`. */
+  /** The three projections, one per document type — `Projector#skeleton()`. */
   readonly projection: SkeletonProjection;
   /** The day the skeleton's `date:` lines carry (`YYYY-MM-DD`) — required, no default. */
   readonly today: string;
@@ -75,7 +64,7 @@ export interface SkeletonAssemblerOptions {
 }
 
 /**
- * SkeletonAssembler — one skeleton renderer over the four projections. Invariant: the bytes
+ * SkeletonAssembler — one skeleton renderer over the three projections. Invariant: the bytes
  * are a pure function of (type, projection, today), and the only side effect this class can
  * have is the injected `textWriter`.
  */
@@ -119,18 +108,16 @@ export class SkeletonAssembler {
     return this.#textWriter(target, `${this.compose(type)}\n`);
   }
 
-  /** The exhaustive type dispatch — a fifth document type is a type error, not an empty
+  /** The exhaustive type dispatch — a fourth document type is a type error, not an empty
    *  skeleton. */
   #composeType(skeleton: DocSkeleton, probe: Set<string>): string[] {
     switch (skeleton.docType) {
-      case "charter":
-        return this.#renderCharter(skeleton, probe);
+      case "spec":
+        return this.#renderSpec(skeleton, probe);
       case "plan":
         return this.#renderPlan(skeleton, probe);
-      case "phase-spec":
-        return this.#renderPhaseSpec(skeleton, probe);
-      case "standalone-spec":
-        return this.#renderSingleSpec(skeleton, probe);
+      case "decision":
+        return this.#renderDecision(skeleton, probe);
     }
   }
 
@@ -160,30 +147,6 @@ export class SkeletonAssembler {
   // the per-type compositions — the document's section sequence
   // -------------------------------------------------------------------------
 
-  /** The charter skeleton: the head, the table sections, the charter facets, the decision
-   *  index, the Form-A constraints surface and the change history. */
-  #renderCharter(skeleton: DocSkeleton, probe: Set<string>): string[] {
-    const lines: string[] = [];
-    this.#pushFrontmatter(skeleton, lines);
-    lines.push(...this.#section("## Document scope", [":::fill document-scope"], probe));
-    lines.push(...this.#section("## Program charter", this.#programCharter(probe), probe));
-    lines.push(...this.#section("## Decision index", this.#decisionTable(probe), probe));
-    lines.push(...this.#section("## Issue inventory", this.#issueTable(probe), probe));
-    lines.push(...this.#section("## Phase inventory", this.#phaseTable(probe), probe));
-    lines.push(...this.#section("## Boundary rules", ["- :::fill boundary-rule"], probe));
-    lines.push(
-      ...this.#section(
-        "## Constraints",
-        ["- :::fill constraint"],
-        probe,
-        "Constraint delta bullet",
-      ),
-    );
-    lines.push(...this.#section("## Maintenance", ["- :::fill maintenance-note"], probe));
-    lines.push(...this.#section("## Change history", this.#historyTable(probe), probe));
-    return lines;
-  }
-
   /** The plan skeleton: the head, the constraints section, one task block and the change
    *  history — more blocks are appended when filling. */
   #renderPlan(skeleton: DocSkeleton, probe: Set<string>): string[] {
@@ -202,54 +165,9 @@ export class SkeletonAssembler {
     return lines;
   }
 
-  /** The phase-spec skeleton: the head, the Design double layer (one group, one item and the
-   *  acceptance surface), the alternative surface, the constraints section and the change
-   *  history. */
-  #renderPhaseSpec(skeleton: DocSkeleton, probe: Set<string>): string[] {
-    const lines: string[] = [];
-    this.#pushFrontmatter(skeleton, lines);
-    lines.push(
-      ...this.#section(
-        "## Design",
-        [
-          // The design intro is the section's one prose position: a rank-3 heading closes the
-          // rank-2 block, so the intro line (not a blank) keeps the section non-hollow.
-          ":::fill design-intro",
-          "",
-          "### 1. :::fill group-title",
-          "#### 1.1 :::fill item-title",
-          "- :::fill item-body",
-          "",
-          "### Acceptance criteria",
-          "",
-          // The acceptance entry carries its SHAPE in the line: the list marker plus the
-          // inline-code subject is what the declared pattern (`^- \``) locates, so a filled
-          // entry cannot lose it. Two slots, one line.
-          "- `:::fill subject` — :::fill claim",
-        ],
-        probe,
-        "### N. group heading",
-        "#### N.M item heading",
-        "### Acceptance criteria",
-        "Acceptance entry",
-      ),
-    );
-    lines.push(...this.#section("## Rejected approaches", [":::fill rejected-approaches"], probe));
-    lines.push(
-      ...this.#section(
-        "## Constraints",
-        ["- :::fill constraint"],
-        probe,
-        "Constraint delta bullet",
-      ),
-    );
-    lines.push(...this.#section("## Change history", this.#historyTable(probe), probe));
-    return lines;
-  }
-
-  /** The standalone-spec skeleton: the head, the prose sections and the change history. No
-   *  `### N.` outline and no `program:` key — the standalone-spec's deliberate deviations. */
-  #renderSingleSpec(skeleton: DocSkeleton, probe: Set<string>): string[] {
+  /** The spec skeleton: the head, the prose sections and the change history. It carries no
+   *  `### N.` outline. */
+  #renderSpec(skeleton: DocSkeleton, probe: Set<string>): string[] {
     const lines: string[] = [];
     this.#pushFrontmatter(skeleton, lines);
     lines.push(
@@ -260,6 +178,18 @@ export class SkeletonAssembler {
     lines.push(...this.#section("## Rejected approaches", [":::fill rejected-approaches"], probe));
     lines.push(...this.#section("## Constraints", [":::fill constraints"], probe));
     lines.push(...this.#section("## Change history", this.#historyTable(probe), probe));
+    return lines;
+  }
+
+  /** The decision skeleton: the head and the four prose sections. A landed decision is frozen,
+   *  so the skeleton emits no change register; the optional `## Related` section owns no slot. */
+  #renderDecision(skeleton: DocSkeleton, probe: Set<string>): string[] {
+    const lines: string[] = [];
+    this.#pushFrontmatter(skeleton, lines);
+    lines.push(...this.#section("## Decision", [":::fill decision"], probe));
+    lines.push(...this.#section("## Context", [":::fill context"], probe));
+    lines.push(...this.#section("## Rejected approaches", [":::fill rejected-approaches"], probe));
+    lines.push(...this.#section("## Consequences", [":::fill consequences"], probe));
     return lines;
   }
 
@@ -307,30 +237,6 @@ export class SkeletonAssembler {
     throw new Error(`no skeleton front-matter truth for the ${slot.anchor} anchor`);
   }
 
-  /** The generator truth of one pattern-typed body slot. */
-  static #truth(anchor: string): string {
-    const truth = TRUTH_LINES[anchor];
-    if (truth === undefined) throw new Error(`no skeleton truth for the ${anchor} anchor`);
-    return truth;
-  }
-
-  /** One record address — a marker and the link that carries it, composed together so the
-   *  marker and the target cannot disagree. The declared cell judges the WHOLE cell as a
-   *  link (`^\[[^\]]+\]\([^)]+\)$`), so the skeleton teaches the shape by being one.
-   *
-   *  The target carries a literal `N` rather than a number: the directory is the convention (one
-   *  records directory beside the doc roots), the FILE NAME is the author's — a sample that names
-   *  `d1.md` would teach a naming rule no judgment holds. `N` also keeps the sample from resolving
-   *  to whatever the first decision happens to be. Two sample rows need two distinct targets
-   *  (one address per row), hence `N` and `M` — both are placeholders, not a rule: the engine
-   *  judges the directory nowhere and the file name nowhere. The target is wrapped in angle
-   *  brackets so it IS one of the shared placeholder forms: both link judgments skip a
-   *  placeholder, so a generated charter is not refused for naming a file that does not exist
-   *  yet — which is exactly what a suggestion must not do. */
-  static #recordLink(marker: string): string {
-    return `[${marker}](<docs/kairos/records/${marker.slice(0, 1).toLowerCase()}${marker.slice(1)}.md>)`;
-  }
-
   /** One markdown section — the heading (probed), a blank, the body and a trailing blank. */
   #section(
     heading: string,
@@ -341,75 +247,6 @@ export class SkeletonAssembler {
     probe.add(heading);
     for (const anchor of bodyAnchors) probe.add(anchor);
     return [heading, "", ...body, ""];
-  }
-
-  /** The charter facets — the three required facet headings with their content bullets. */
-  #programCharter(probe: Set<string>): string[] {
-    probe.add("### Goal");
-    probe.add("### Non-goals");
-    probe.add("### Cross-cutting");
-    return [
-      "### Goal",
-      "",
-      "- :::fill goal-description",
-      "",
-      "### Non-goals",
-      "",
-      "- :::fill non-goal-description",
-      "",
-      "### Cross-cutting",
-      "",
-      "- :::fill cross-cutting-description",
-    ];
-  }
-
-  /** The Issue-inventory table — the registered columns, the minimal row. */
-  #issueTable(probe: Set<string>): string[] {
-    probe.add("Issue inventory columns");
-    probe.add("Issue row");
-    probe.add("Issue ref cell");
-    return [
-      "| Phase | Issue (ref) | Title summary |",
-      "| --- | --- | --- |",
-      `| P1 | ${SkeletonAssembler.#truth("Issue ref cell")} | :::fill issue-title |`,
-    ];
-  }
-
-  /** The Decision-index table — the registered four columns and one row: the marker cell
-   *  carries its address as the link itself, the two prose cells are fills, and the status
-   *  cell carries a true member of the closed vocabulary. */
-  #decisionTable(probe: Set<string>): string[] {
-    probe.add("Decision index columns");
-    probe.add("Decision row");
-    probe.add("Decision id token");
-    probe.add("Decision link cell");
-    probe.add("Status cell");
-    return [
-      "| # | Decision | Ruling | Status |",
-      "| --- | --- | --- | --- |",
-      `| ${SkeletonAssembler.#recordLink("DN")} | :::fill decision-title | :::fill decision-ruling | ${SkeletonAssembler.#truth("Status cell")} |`,
-    ];
-  }
-
-  /** The Phase-inventory table — the registered columns and two rows. The conclusion is the
-   *  row's one assertion, the record cell its address, and the dependency cell emits the
-   *  clause grammar (`‖` alone, or `depends-on <target>（<class>：<annotation>）`). */
-  #phaseTable(probe: Set<string>): string[] {
-    probe.add("Phase inventory columns");
-    probe.add("Phase row");
-    probe.add("Phase id token");
-    probe.add("plan cell");
-    probe.add("phase-spec cell");
-    probe.add("Phase record cell");
-    probe.add("Dependency cell");
-    const row = (phase: string, dependency: string, record: string): string =>
-      `| ${phase} | :::fill phase-name | :::fill conclusion | ${SkeletonAssembler.#truth("phase-spec cell")} | ${SkeletonAssembler.#truth("plan cell")} | ${SkeletonAssembler.#recordLink(record)} | ${dependency} |`;
-    return [
-      "| # | Phase | Conclusion | phase-spec | plan | Record | Dependency |",
-      "| --- | --- | --- | --- | --- | --- | --- |",
-      row("P1", "‖（no hard dependency）", "PN"),
-      row("P2", "depends-on P1（hard：delivers the seam P2 extends）", "PM"),
-    ];
   }
 
   /** The Change-history table — the header, the separator and the first-row scaffold. */

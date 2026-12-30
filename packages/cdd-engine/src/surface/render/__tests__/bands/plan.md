@@ -9,7 +9,7 @@
 
 - {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}
 
-**review:** this type's criteria and its calibration live in the `kairos:cdd-docs-review` procedure — in its entry and in its branch for this type; the reference face is the one the round context names (a face whose spec carries a `program:` also carries the parent charter at `INPUT_CHARTER`).
+**review:** this type's criteria and its calibration live in the `kairos:cdd-docs-review` procedure — in its entry and in its branch for this type; the reference face is the one the round context names.
 
 **Criteria — plan:** this type's criteria and its calibration live in the `kairos:cdd-docs-review` procedure — in its entry and in its branch for this type
 
@@ -80,8 +80,7 @@ JSON, or any fixed block.
 | WAVE | drop | wave |  |  |
 | INPUT_WAVE_BRIEF | drop | wave | yes | engine |
 | INPUT_PLAN | drop | plan,branch | yes |  |
-| INPUT_SPEC | drop | phase-spec,standalone-spec; plan,branch,wave when identity | yes |  |
-| INPUT_CHARTER | drop | charter; phase-spec,plan,branch,wave when program | yes |  |
+| INPUT_SPEC | drop | spec; plan,branch,wave when identity | yes |  |
 | BASE_BRANCH | drop | branch,wave |  |  |
 | OUTPUT_REPORT | drop | always |  |  |
 | OUTPUT_HANDOFF | drop | always |  |  |

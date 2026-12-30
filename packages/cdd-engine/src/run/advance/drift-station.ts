@@ -232,16 +232,15 @@ export class DriftStation {
     if (face === "plan" || face === "branch") {
       return pipeline.planPath === null ? null : { type: face, key: face, doc: pipeline.planPath };
     }
-    if (pipeline.specType === "charter") return null;
-    const type = pipeline.specType ?? "phase-spec";
+    const type = pipeline.specType ?? "spec";
     return pipeline.specPath === null ? null : { type, key: type, doc: pipeline.specPath };
   }
 
   /** The pipeline position of one target type — the request face's own index, so the upstream
    *  prefix is the faces ABOVE it. A standalone specification is the specification face; a
-   *  type the pipeline never walks (the charter) answers -1 and has no upstream at all. */
+   *  type the pipeline never walks answers -1 and has no upstream at all. */
   static faceIndexOf(type: TargetType): number {
-    const face = type === "standalone-spec" ? "phase-spec" : type;
+    const face = type;
     return (PIPELINE_FACES as readonly string[]).includes(face)
       ? PIPELINE_FACES.indexOf(face as PhaseFaceKey)
       : -1;

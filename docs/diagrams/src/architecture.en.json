@@ -578,7 +578,7 @@
       "dot": "emerald",
       "title": "Execution",
       "items": [
-        "The engine runs its commands — round · inspect · base · schema · init",
+        "The engine runs its commands — round · inspect · decision · base · schema · init",
         "Every dispatch passes the same gate order first: tree-clean → in-flight → graph → plan-ledger → wave → doc-contract",
         "The child receives a static shell, a frozen return block and one round-context zone, so the prompt-cache prefix stays byte-stable",
         "A plan's task waves are at most three tasks wide — the engine refuses a wider wave rather than splitting it"
@@ -610,7 +610,7 @@
       "items": [
         "Round records, per-round logs, the ledger and the handoffs live under .kairos/cdd in the consumer repo",
         "The workspace publishes .kairos/.gitignore with '*' at first dispatch, so run state never dirties the tree the gate reads",
-        "CDD documents live under docs/kairos/{charters,specs,plans}; the engine reads their declared slug identity, not their file names"
+        "CDD documents live under docs/kairos/{decisions,specs,plans}; the engine reads their declared slug identity, not their file names"
       ]
     }
   ]

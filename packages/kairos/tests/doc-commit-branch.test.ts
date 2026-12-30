@@ -22,8 +22,8 @@ const TWO_ARM_FLOWS = [
   {
     skill: "cdd-spec-writer",
     commitNode: "commit-spec",
-    commitTarget: "intent-window",
-    untrackedTarget: "intent-window",
+    commitTarget: "target?",
+    untrackedTarget: "target?",
   },
   {
     skill: "cdd-plan",
@@ -171,7 +171,46 @@ test("closeout-backfill writes only and carries no commit word", () => {
   expect(block).not.toBeNull();
   expect(block!).not.toMatch(/commit/i);
   expect(block!).toContain("## Change history");
-  expect(block!).toContain("Phase inventory");
+  expect(block!).not.toContain("Phase inventory");
+});
+
+test("closeout-backfill skips the backfill when no spec document exists on disk", () => {
+  const block = nodeBlock("cdd-close", "closeout-backfill");
+  expect(block, "cdd-close has no closeout-backfill definition").not.toBeNull();
+  expect(block!, "the emptied document root has no skip path in closeout-backfill").toMatch(
+    /no spec document exists on disk/,
+  );
+  expect(block!, "the skip path must still route into the rest of the flow").toContain(
+    "doc-tracked?",
+  );
+  const i4 = skillText("cdd-close")
+    .split("\n")
+    .find((line) => line.startsWith("| I4 |"));
+  expect(i4, "I4 still demands a backfilled spec with no emptied-root arm").toMatch(
+    /no spec document exists on disk/,
+  );
+});
+
+test("closeout-backfill's skip path reaches finish? without commit-closeout", () => {
+  const graph = digraphOf("cdd-close");
+  const backfill = graph.nodes.find((n) => n.label === "closeout-backfill")!;
+  const labeled = graph.edges.filter((e) => e.from === backfill.id && e.label !== "");
+  expect(
+    labeled.map((e) => graph.nodes.find((n) => n.id === e.to)?.label).sort(),
+    "closeout-backfill must branch to doc-tracked? and to finish? directly",
+  ).toEqual(["doc-tracked?", "finish?"]);
+  const skip = labeled.find((e) => graph.nodes.find((n) => n.id === e.to)?.label === "finish?")!;
+  expect(skip.label, "the skip edge must name its condition").toMatch(/no closeout/i);
+  const commitNode = graph.nodes.find((n) => n.label === "commit-closeout")!;
+  expect(
+    reachable(graph, "finish?", null).has(commitNode.id),
+    "the skip path can still reach commit-closeout",
+  ).toBe(false);
+  const exitLine = nodeBlock("cdd-close", "closeout-backfill")!
+    .split("\n")
+    .find((line) => line.startsWith("- **Exit**"));
+  expect(exitLine, "closeout-backfill Exit names no destination").toBeDefined();
+  expect(exitLine!, "the skip Exit must land on finish?").toContain("finish?");
 });
 
 test("the persisted 'reads a ref' review claim is zero across the five skills", () => {

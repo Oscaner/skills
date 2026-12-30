@@ -4,9 +4,9 @@
 // with the engine:
 //   · the wave width — "a plan's wave is at most three tasks wide" must equal the
 //     runtime constant `MAX_TASKS_PER_WAVE`;
-//   · the `--type` vocabulary — the six `TargetType` words, the retired `spec`
-//     spelling, and NO bare `spec` offered as a value (the union is read from
-//     `docs/identity/types.ts`, so the words and the runtime cannot drift apart);
+//   · the `--type` vocabulary — the `TargetType` words, every member offered as a value
+//     (the union is read from `docs/identity/types.ts`, so the words and the runtime
+//     cannot drift apart);
 //   · the log path — a round log lands under the runtime's workspace root
 //     (`WorkspaceRoot.DEFAULT_SEGMENT`) in `RoundLogLayout.SEGMENT`.
 // Each of the three legs carries a reverse case asserting that a WRONG value in a
@@ -28,9 +28,9 @@ import { WorkspaceRoot } from "../../packages/cdd-engine/src/env/workspace/works
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIAGRAM_SRC = path.join(ROOT, "docs", "diagrams", "src");
 
-/** The six target words the `--type` value domain must offer, in the engine's order — read
- *  off the engine's tuple rather than re-typed, so the diagram can disagree with the engine
- *  but this list cannot. */
+/** The target words the `--type` value domain must offer, in the engine's order — read off
+ *  the engine's tuple rather than re-typed, so the diagram can disagree with the engine but
+ *  this list cannot. */
 const TYPE_WORDS = TARGET_TYPE_VALUES;
 
 /** The numerals both locales write the wave width in — the only words the pin parses. */
@@ -51,9 +51,6 @@ const NUMERALS: Readonly<Record<string, number>> = {
 
 /** The wave-width sentence shapes — English cardinal, Chinese numeral + 个. */
 const WAVE_WIDTH = [/at most (\w+) tasks? wide/i, /至多\s*([一二三四五六])个\s*任务/];
-
-/** The retirement sentence — the `--type spec` spelling the diagram must call out. */
-const RETIRED = [/--type spec[^.]*retired/i, /--type spec[^，。]*退役/];
 
 /**
  * JourneyTwin — one journey source's three semantic legs. Pure reads over the
@@ -109,22 +106,15 @@ class JourneyTwin {
       : [`wave-width: ${this.name} states ${width} ≠ MAX_TASKS_PER_WAVE ${MAX_TASKS_PER_WAVE}`];
   }
 
-  /** The `--type` leg: all six words, the retirement sentence, no bare `spec` value. */
+  /** The `--type` leg: every target word is offered as a value. */
   targetVocabularyProblems(): string[] {
     const problems: string[] = [];
     const statements = this.carrying([/--type/]);
     if (statements.length === 0) return [`type-words: ${this.name} states no --type vocabulary`];
-    const values = statements
-      .flatMap((text) => (text.split("：").pop() ?? text).split(":").pop()?.split("·") ?? [])
-      .map((word) => word.trim());
     for (const word of TYPE_WORDS) {
       if (!statements.some((text) => text.includes(word))) {
         problems.push(`type-words: ${this.name} misses "${word}"`);
       }
-    }
-    if (values.includes("spec")) problems.push(`type-words: ${this.name} still offers a bare spec`);
-    if (this.carrying(RETIRED).length === 0) {
-      problems.push(`type-words: ${this.name} states no --type spec retirement`);
     }
     return problems;
   }
@@ -165,7 +155,7 @@ describe("the journey diagrams and the engine agree (the twin pin)", () => {
     for (const twin of JOURNEY) expect(twin.waveWidthProblems()).toEqual([]);
   });
 
-  it("the --type vocabulary is the six TargetType words, with spec retired and never offered", () => {
+  it("the --type vocabulary offers every TargetType word", () => {
     for (const twin of JOURNEY) expect(twin.targetVocabularyProblems()).toEqual([]);
   });
 
@@ -188,25 +178,16 @@ describe("the three legs can go red (reverse injection on copied strings)", () =
     expect(drifted.waveWidthProblems().join(" ")).toContain("wave-width:");
   });
 
-  it("a missing target word or an offered bare spec is reported", () => {
+  it("a missing target word is reported", () => {
     const words = JourneyTwin.fromStrings(
       "copied",
       source.strings.map((text) =>
-        text.includes("phase-spec · charter") ? text.replace(" · wave", "") : text,
+        text.includes("spec · plan") ? text.replace(" · wave", "") : text,
       ),
     );
     expect(words.targetVocabularyProblems().join(" ")).toContain(
       'type-words: copied misses "wave"',
     );
-    const bare = JourneyTwin.fromStrings(
-      "copied",
-      source.strings.map((text) =>
-        text.includes("phase-spec · charter")
-          ? text.replace("phase-spec · charter", "phase-spec · charter · spec")
-          : text,
-      ),
-    );
-    expect(bare.targetVocabularyProblems().join(" ")).toContain("bare spec");
   });
 
   it("a log path missing the logs directory is reported", () => {

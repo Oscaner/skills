@@ -192,7 +192,7 @@ export class Preview {
     return frame.target?.type === "wave" ? `wave ${frame.target.id}` : frame.type;
   }
 
-  /** Whether a target names a document (the four document faces; the branch line names the
+  /** Whether a target names a document (the two document faces; the branch line names the
    *  plan instead, and the wave line names a task group). */
   static #isDocTarget(target: RouteTarget | null): boolean {
     if (target === null) return false;
@@ -237,13 +237,7 @@ export class Preview {
   static #reviewedLegOf(phase: RoundPhase, kind: string | null): string | null {
     if (phase !== "review" && phase !== "branch-review" && phase !== "fix") return null;
     if (kind === "wave") return "reviewedRevision(brief)";
-    if (
-      kind === "plan" ||
-      kind === "phase-spec" ||
-      kind === "standalone-spec" ||
-      kind === "charter"
-    )
-      return "reviewedRevision(doc)";
+    if (kind === "plan" || kind === "spec") return "reviewedRevision(doc)";
     if (kind === "branch") return "reviewedRevision(doc)";
     return null;
   }

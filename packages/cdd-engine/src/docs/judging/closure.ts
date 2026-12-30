@@ -1,5 +1,5 @@
 // packages/cdd-engine/src/docs/judging/closure.ts
-// The document index and the PROVEN-closure reading over it.
+// The document index over the injected document world.
 //
 //   `DocumentWorld`  — the text-only seam the judging engine reads the repository through:
 //                      the documents an identity scan indexed, one read face, an existence
@@ -7,35 +7,15 @@
 //                      filesystem: `docs/` owns no descriptor, so a judgment reproduces over
 //                      a fabricated repository exactly as over the one on disk.
 //   `DocumentIndex`  — the slug → document relation read off that seam, plus the two reads
-//                      the chain rules ask it (a charter by program slug, whether ANY
-//                      identity document carries a slug). It answers a SET and never picks.
-//   `ClosedDocument` — the one POSITIVE closure reading: a charter's `## Phase inventory`
-//                      rows name a file in two cells (`phase-spec` · `plan`), and a
-//                      phase spec and its plan are two faces of ONE
-//                      registration. A cell's file name is resolved against the indexed
-//                      documents' basenames, and only a UNIQUE hit on the judged document
-//                      proves closure: zero hits and several hits prove nothing, because a
-//                      registration that no longer identifies one document cannot establish
-//                      that anything is closed. An index whose scan discarded a candidate
-//                      proves nothing either — a unique survivor over a truncated set is not
-//                      a unique identification, so an incomplete index answers `false` and
-//                      the closure-gated rows keep running.
+//                      the chain rules ask it (whether ANY identity document carries a
+//                      slug). It answers a SET and never picks.
 //
-// The polarity is deliberate and is the opposite of the retired pin face's `#closedBy`
-// (which read zero / several hits as CLOSED so a dead `✔ Done` row could not buy a silent
-// skip). The shape gate never inherits that tolerance: it closes only on positive
-// identification.
-//
-// Module-level exports are the types, the two path-fact readers and the two classes — zero
-// behaviour-carrying bare functions.
+// Module-level exports are the types and the index class — zero behaviour-carrying bare
+// functions.
 
-import path from "node:path";
 import type { RepoPath } from "../../env/paths/root.ts";
 import { frontmatterOf } from "../grammar/frontmatter.ts";
-import { MarkdownTree } from "../grammar/markdown-tree.ts";
-import { type ChainPhase, type CharterParsed, docTypeParsers } from "../identity/doc-parse.ts";
-import { DOC_TYPE_VALUES } from "../identity/types.ts";
-import { PathShape } from "./shape-rules.ts";
+import type { DocType } from "../identity/types.ts";
 
 /** One document an identity scan indexed: the coordinate, its declared `slug:` and its
  *  declared `doc-type:` ("" when it declares none). A document with no declared slug is
@@ -49,10 +29,10 @@ export interface IndexedDocument {
   readonly docType: string;
 }
 
-/** The three program-document directories, repo-relative — the document world's own path
- *  fact, so a judgment's message names the same roots the index scanned. */
+/** The three document directories, repo-relative — the document world's own path fact, so
+ *  a judgment's message names the same roots the index scanned. */
 export interface DocRootPaths {
-  readonly charters: RepoPath;
+  readonly decisions: RepoPath;
   readonly specs: RepoPath;
   readonly plans: RepoPath;
 }
@@ -81,23 +61,9 @@ export interface DocumentWorld {
   complete(): boolean;
 }
 
-/** The document types that identify a program — every declared type except a plan, whose
- *  chain is the identity document sharing its slug. */
-const IDENTITY_DOC_TYPES: ReadonlySet<string> = new Set(
-  DOC_TYPE_VALUES.filter((type) => type !== "plan"),
-);
-
-/** The namespace a repo-root form is written under (`docs/kairos`) — the common parent of
- *  the spec root, derived from the injected doc roots rather than a second literal. */
-export const docNamespaceOf = (roots: DocRootPaths): string =>
-  path.posix.dirname(PathShape.normalize(roots.specs));
-
-/** The `<segments>` form a sibling-scan message names (`charters/specs/plans`) — the doc
- *  roots' own base names, never a hand-written copy of them. */
-export const docRootNamesOf = (roots: DocRootPaths): string =>
-  [roots.charters, roots.specs, roots.plans]
-    .map((root) => path.posix.basename(PathShape.normalize(root)))
-    .join("/");
+/** The doc type that carries a plan's design identity — a plan is chained to the spec sharing
+ *  its slug; a decision or another plan never satisfies that chain. */
+const IDENTITY_DOC_TYPES: ReadonlySet<string> = new Set<DocType>(["spec"]);
 
 /**
  * DocumentIndex — the slug → document relation over one identity scan. Invariant: a slug
@@ -138,129 +104,138 @@ export class DocumentIndex {
   hasIdentity(slug: string): boolean {
     return this.withSlug(slug).some((entry) => IDENTITY_DOC_TYPES.has(entry.docType));
   }
-
-  /** The charter document declaring one program slug, or null. */
-  charterOf(slug: string): IndexedDocument | null {
-    return this.withSlug(slug).find((entry) => entry.docType === "charter") ?? null;
-  }
 }
 
-/** One charter's parsed Phase-inventory rows — the document plus the cells its rows name,
- *  read once per closure scan. */
-interface CharterRows {
-  readonly rel: RepoPath;
-  readonly phases: readonly ChainPhase[];
+/** The freeze comparison one document's caller reads against the decisions ledger. */
+export type DecisionComparison =
+  | { readonly kind: "absent" }
+  | { readonly kind: "match"; readonly digest: string }
+  | { readonly kind: "mismatch"; readonly recorded: string; readonly current: string }
+  | { readonly kind: "unreadable" };
+
+/** The decisions-ledger read port the document slice compares a decision against and reads
+ *  the landed slug set from. */
+export interface DecisionLedgerPort {
+  compare(slug: string, content: string): DecisionComparison;
+  /** The slugs the ledger carries a row for — the landed decisions. */
+  landedSlugs(): ReadonlySet<string>;
 }
 
-/** The registration cell's grammar, in its two halves — the form a Phase-inventory row's two
- *  named cells write, defined HERE ONCE so a change to it moves one reader rather than three:
- *  the Done marker (the glyph and the word, the whitespace between them typography rather than
- *  content) and the backticked `.md` tokens that are the documents a cell names. The closure
- *  reading and the board's status column are its two readers, and both read every name a cell
- *  writes — a one-to-many cell never loses its second item. */
-const DONE_MARK = /^✔\s*Done/;
-const NAMED_TOKEN = /`([^`]+\.md)`/g;
+/** One decision document's relation edges, as the current document declares them. */
+export interface DecisionEdges {
+  readonly slug: string;
+  readonly supersedes: readonly string[];
+  readonly related: readonly string[];
+}
 
-/**
- * ClosedDocument — the closure reading over one index. Invariant: the answer is PROVEN
- * closure only — a unique identification of the judged document by a phase registration's
- * named cell over a scan that discarded nothing — so no absent, ambiguous or incompletely
- * indexed cell ever exempts a document from a shape rule.
- */
-export class ClosedDocument {
-  readonly #index: DocumentIndex;
-  readonly #read: (rel: RepoPath) => string | null;
-  #charters: readonly CharterRows[] | null = null;
+/** DecisionRelations — the decision relation graph over one indexed document world.
+ *  Invariant: every answer reads the same edge map built once from the indexed decision
+ *  documents (with the judged document's own head overriding its stored copy) and the same
+ *  landed slug set, so the dangling, cycle, currency and supersession answers cannot
+ *  disagree about one edge — and currency counts only a landed owner's `supersedes` edge. */
+export class DecisionRelations {
+  readonly #edges: ReadonlyMap<string, DecisionEdges>;
+  readonly #landed: ReadonlySet<string>;
 
-  /** `read` is the world's text face, not a filesystem: the charter parse reads the same
-   *  seam every other judgment reads. */
-  constructor(opts: { index: DocumentIndex; read: (rel: RepoPath) => string | null }) {
-    this.#index = opts.index;
-    this.#read = opts.read;
+  private constructor(edges: ReadonlyMap<string, DecisionEdges>, landed: ReadonlySet<string>) {
+    this.#edges = edges;
+    this.#landed = landed;
   }
 
-  /** Whether the judged document is PROVEN closed by a phase inventory's named cells.
-   *  `rel` is the judged document's repo-relative path; a cell's file name is compared
-   *  against the indexed documents' basenames, and a cell that resolves to zero or several
-   *  documents proves nothing. A cell naming several documents is read one name at a time —
-   *  the second item is a registration in its own right and never loses to the first. Neither
-   *  does any cell over an INCOMPLETE index: a unique survivor of a scan that discarded a
-   *  same-named candidate is not a unique identification, and closure is what exempts the
-   *  closure-gated rows from running. */
-  closed(rel: RepoPath): boolean {
-    if (!this.#index.complete()) return false;
-    // The one path normalization of the rule plane, not a second spelling of it: the judged
-    // path and every indexed entry meet on the same form, so two writings of one location
-    // never read as two locations.
-    const judged = PathShape.normalize(rel);
-    for (const charter of this.#chartersOf()) {
-      for (const phase of charter.phases) {
-        const cells = [phase.designCell, phase.planCell];
-        const named = cells.flatMap((cell) => ClosedDocument.filesOf(cell));
-        if (named.some((name) => this.#namesDoc(name, judged))) return true;
+  /** Build the graph from the indexed decision documents; `current` replaces the stored
+   *  edges of the document under judgment, and `landed` names the owners whose `supersedes`
+   *  edge counts toward currency. */
+  static of(
+    world: DocumentWorld,
+    index: DocumentIndex,
+    landed: ReadonlySet<string>,
+    current?: DecisionEdges,
+  ): DecisionRelations {
+    const edges = new Map<string, DecisionEdges>();
+    for (const document of index.documents()) {
+      if (document.docType !== "decision") continue;
+      const text = world.read(document.rel);
+      if (text === null) {
+        edges.set(document.slug, {
+          slug: document.slug,
+          supersedes: [],
+          related: [],
+        });
+        continue;
+      }
+      try {
+        const head = frontmatterOf(text).head;
+        edges.set(document.slug, {
+          slug: document.slug,
+          supersedes: head.values("supersedes"),
+          related: head.values("related"),
+        });
+      } catch {
+        edges.set(document.slug, {
+          slug: document.slug,
+          supersedes: [],
+          related: [],
+        });
       }
     }
-    return false;
+    if (current !== undefined) edges.set(current.slug, current);
+    return new DecisionRelations(edges, landed);
   }
 
-  /** Whether one cell carries the Done marker at all — the axis every reader of the form turns
-   *  on: a `[Pending]` step, an empty cell and a bare scope note carry it not. */
-  static isDone(cell: string): boolean {
-    return DONE_MARK.test(cell);
+  /** Whether a decision document declares the slug. */
+  has(slug: string): boolean {
+    return this.#edges.has(slug);
   }
 
-  /** Every document name one cell writes, in the cell's own order. The ONE spelling of the
-   *  registration grammar: the closure reading above and the board's status column are its two
-   *  readers, so a change to the form moves one definition. A hotfix delivery's file slot is a
-   *  delivery identifier rather than a document, so such a cell names nothing and `missing` can
-   *  never be read off it. */
-  static filesOf(cell: string): readonly string[] {
-    if (!ClosedDocument.isDone(cell)) return [];
-    return [...cell.matchAll(NAMED_TOKEN)].map((match) => match[1] ?? "");
+  /** The decision slugs the graph knows. */
+  slugs(): readonly string[] {
+    return [...this.#edges.keys()].sort();
   }
 
-  /** Whether one cell's named file identifies the judged document — a UNIQUE hit whose
-   *  `rel` IS the judged document. Zero hits and several hits prove nothing, which is the
-   *  whole polarity: the shape gate closes only on positive identification. */
-  #namesDoc(named: string, judged: string): boolean {
-    const hits = this.#index
-      .documents()
-      .filter((entry) => path.posix.basename(PathShape.normalize(entry.rel)) === named);
-    const [only] = hits;
-    return hits.length === 1 && only !== undefined && PathShape.normalize(only.rel) === judged;
+  /** One decision's declared `supersedes` targets. */
+  supersedesOf(slug: string): readonly string[] {
+    return this.#edges.get(slug)?.supersedes ?? [];
   }
 
-  /** Every charter's Phase-inventory rows, read once. A document that declares another
-   *  type, or carries no such section, registers nothing; an unreadable one cannot prove
-   *  anything and is skipped — this reader is a positive reading, never a qualification. */
-  #chartersOf(): readonly CharterRows[] {
-    if (this.#charters !== null) return this.#charters;
-    const charters: CharterRows[] = [];
-    for (const entry of this.#index.documents()) {
-      if (entry.docType !== "charter") continue;
-      const text = this.#read(entry.rel);
-      if (text === null) continue;
-      const phases = ClosedDocument.#phaseRowsOf(text);
-      if (phases.length > 0) charters.push({ rel: entry.rel, phases });
+  /** One decision's declared `related` targets. */
+  relatedOf(slug: string): readonly string[] {
+    return this.#edges.get(slug)?.related ?? [];
+  }
+
+  /** Every landed decision slug whose `supersedes` points at the target. */
+  supersededBy(slug: string): readonly string[] {
+    const out: string[] = [];
+    for (const [owner, edges] of this.#edges) {
+      if (!this.#landed.has(owner)) continue;
+      if (edges.supersedes.includes(slug)) out.push(owner);
     }
-    this.#charters = charters;
-    return this.#charters;
+    return out.sort();
   }
 
-  /** One charter's Phase-inventory rows, parsed through the registry's own charter parser —
-   *  the tree holds no second table grammar. */
-  static #phaseRowsOf(text: string): readonly ChainPhase[] {
-    let body: string;
-    let head: ReturnType<typeof frontmatterOf>["head"];
-    try {
-      const split = frontmatterOf(text);
-      body = split.body;
-      head = split.head;
-    } catch {
-      return [];
-    }
-    const parsed = docTypeParsers.charter.parse(MarkdownTree.parse(body), head) as CharterParsed;
-    if (parsed.tables["Phase inventory"].headerRow === null) return [];
-    return parsed.chain.phases;
+  /** Whether no landed decision's `supersedes` points at the slug. */
+  isCurrent(slug: string): boolean {
+    return this.supersededBy(slug).length === 0;
+  }
+
+  /** The first supersedes cycle reachable from the slug, as its closed path, or null. */
+  cycleOf(slug: string): readonly string[] | null {
+    const trail: string[] = [];
+    const onTrail = new Set<string>();
+    const walk = (node: string): readonly string[] | null => {
+      if (onTrail.has(node)) {
+        return [...trail.slice(trail.indexOf(node)), node];
+      }
+      trail.push(node);
+      onTrail.add(node);
+      for (const next of this.supersedesOf(node)) {
+        if (!this.#edges.has(next)) continue;
+        const found = walk(next);
+        if (found !== null) return found;
+      }
+      trail.pop();
+      onTrail.delete(node);
+      return null;
+    };
+    return walk(slug);
   }
 }

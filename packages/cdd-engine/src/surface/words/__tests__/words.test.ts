@@ -177,7 +177,6 @@ describe("the checked face", () => {
       "no-doc-target",
       "doc-not-judged",
       "unreadable-doc",
-      "closed-document",
       "no-plan-layers",
       "no-ledger-facts",
     ] as const) {
@@ -346,11 +345,10 @@ describe("one spelling only", () => {
     expect(notes).toBe("notes");
   });
 
-  it("declares the six display columns once, with the old column words retired", () => {
-    const { columns, cells, subRows, join } = new Words({ clock: pinnedClock() }).boardWords()
-      .program;
+  it("declares the six display columns once", () => {
+    const { columns, cells } = new Words({ clock: pinnedClock() }).boardWords().table;
     // The header's six names, in one order, spelled once. The first column is `row` — its
-    // cells name a row, and only one of the row families is a phase.
+    // cells name a row.
     expect(cells).toEqual(["row", "status", "provenance", "rounds", "findings", "blockers"]);
     expect(cells.map((column) => columns[column])).toEqual([
       "row",
@@ -362,42 +360,15 @@ describe("one spelling only", () => {
     ]);
     // The set is the union's own members: a column without a name cannot type-check.
     expect(Object.keys(columns).sort()).toEqual([...cells].sort());
-    expect(join).toBe(WORDS.capsule.separator);
-    // The sub-row vocabulary is the OTHER declaration and keeps its own three words; none of
-    // them is a display column any more, and the wave word belongs to neither set (it is a
-    // cell VALUE, not a key). The retired first-column word `phase` is zero here too.
     for (const retired of ["phase", "spec", "plan", "wave", "branch"]) {
       expect(cells as readonly string[]).not.toContain(retired);
     }
-    expect(subRows).toEqual(["spec", "plan", "branch"]);
-    expect(cells as readonly string[]).not.toEqual(subRows as readonly string[]);
   });
 
   it("names the `findings` column once — the word lives in the table's header row", () => {
-    const { columns, cells } = new Words({ clock: pinnedClock() }).boardWords().program;
+    const { columns, cells } = new Words({ clock: pinnedClock() }).boardWords().table;
     const rendered = cells.map((column) => columns[column]);
     expect(rendered.filter((name) => name === "findings")).toHaveLength(1);
-  });
-
-  it("spells the program table's two tail lines, its wave cell and its segment joins", () => {
-    const program = WORDS.board.program;
-    // The counting line: one template whose `{n}` is the count OR the absence glyph, and an
-    // identity segment that is APPENDED only when there is one to name.
-    expect(program.done).toBe("done {n}");
-    expect(program.latest).toBe(" · latest {id}");
-    // The defect line: the `#` cell that names the file, then the file itself.
-    expect(program.missing).toBe("missing: {id} ({file})");
-    // The wave column is the two TASK counts, and the self-closing wave rows' `W<n>` label is
-    // NOT this word (it is a row label, and it is a constant per phase).
-    expect(program.wave).toBe("wave {done}/{total}");
-    expect(program.wave).not.toContain("W");
-    // One row's findings segments are sub-rows, so they join on their own byte — not on the
-    // segment join a row's verbs use.
-    expect(program.findingsJoin).toBe("/");
-    expect(program.findingsJoin).not.toBe(program.join);
-    // The retired prose-row vocabulary: the row and its title annotation have no word left.
-    expect(Object.keys(program)).not.toContain("title");
-    expect(Object.values(program)).not.toContain("title:");
   });
 
   it("spells the conclusion segment's two cells and the two absence glyphs apart", () => {
@@ -408,10 +379,10 @@ describe("one spelling only", () => {
     });
     // `blockers:` and the column's `blockers` are one word for one fact, one colon apart.
     expect(WORDS.board.conclusion.blockers).toBe(
-      `${new Words({ clock: pinnedClock() }).boardWords().program.columns.blockers}:`,
+      `${new Words({ clock: pinnedClock() }).boardWords().table.columns.blockers}:`,
     );
     // The attribution is a SHELL, not a word: the row label rides in its one placeholder.
-    expect(WORDS.board.conclusion.attribution.replace("{row}", "charter")).toBe("(charter)");
+    expect(WORDS.board.conclusion.attribution.replace("{row}", "plan")).toBe("(plan)");
     // Two conclusions, two glyphs: unread is not absent.
     expect(WORDS.board.absence).toEqual({ unreadable: "?", none: "—" });
     expect(WORDS.board.absence.unreadable).not.toBe(WORDS.board.absence.none);
@@ -434,8 +405,6 @@ describe("one spelling only", () => {
     // the line alone.
     expect(stuck.continuation).toBe("  - ");
     expect(stuck.position.replace("{section}", "§4.1").replace("{line}", "12")).toBe("§4.1:12");
-    // The charter-unreadable note is one sentence, and it says WHY the slot is empty.
-    expect(board.charterUnreadable.startsWith("phases: unreadable")).toBe(true);
   });
 
   it("gives every interruption word one sentence, and the two ruling words none", () => {
@@ -689,7 +658,7 @@ describe("the zh-CN injected arm", () => {
     expect(words.dispositionsSummary(1, 2)).toBe("已修复 1 · 已拒绝 2");
     expect(words.boardWords().titles.progress).toBe("进度:");
     expect(words.boardWords().absent).toBe("（无）");
-    expect(words.boardWords().program.columns.row).toBe("行");
+    expect(words.boardWords().table.columns.row).toBe("行");
     expect(words.checkedWarned(2)).toBe("warned — 2 条警告");
     expect(words.planFreezeClause([3, 7])).toBe(" 除区块 {3, 7} 外");
     expect(words.refusalReason("graph", { count: 2 })).toBe(

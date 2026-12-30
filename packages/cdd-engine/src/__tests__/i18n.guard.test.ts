@@ -505,7 +505,6 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
       "no-doc-target",
       "doc-not-judged",
       "unreadable-doc",
-      "closed-document",
       "no-plan-layers",
       "no-ledger-facts",
     ];
@@ -534,8 +533,8 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
 
   it("keeps schema get JSON and skeleton bytes byte-equal", async () => {
     const root = tempRepo();
-    const enJson = await runBoot(root, ["schema", "get", "charter"], "en");
-    const zhJson = await runBoot(root, ["schema", "get", "charter"], "zh-CN");
+    const enJson = await runBoot(root, ["schema", "get", "spec"], "en");
+    const zhJson = await runBoot(root, ["schema", "get", "spec"], "zh-CN");
     expect(zhJson.code).toBe(enJson.code);
     expect(zhJson.stdout).toBe(enJson.stdout);
     expect(zhJson.stderr).toBe(enJson.stderr);
@@ -584,14 +583,7 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
     for (const mode of ["implement", "fix", "docs-fix"] as const) {
       expect(zhCli.prompt(mode)).toBe(enCli.prompt(mode));
     }
-    for (const type of [
-      "wave",
-      "branch",
-      "phase-spec",
-      "standalone-spec",
-      "plan",
-      "charter",
-    ] as const) {
+    for (const type of ["wave", "branch", "spec", "plan"] as const) {
       expect(zhCli.review(type)).toBe(enCli.review(type));
     }
     expect(enCli.prompt("implement").split("\n")[0]).toBe(`$version ${TEMPLATE_PROMPT.$version}`);

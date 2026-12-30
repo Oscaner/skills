@@ -21,15 +21,15 @@
 //
 // Four segments are in place: `grammar/` (the markdown tree, the body projection, the
 // lineage read, the front matter and the task-block grammar, all pure text reads) ·
-// `identity/` (the four document types and their declared registries, the location
-// vocabulary, the six derived projections, the four parse faces and the `SKILL.md`
+// `identity/` (the three document types and their declared registries, the location
+// vocabulary, the six derived projections, the three parse faces and the `SKILL.md`
 // anatomy contract) ·
 // `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
 // table and the strategy family it points at, the coordinator, the locator engine, the WARN
 // observation face, the path grammar, the document index and its proven-closure reading,
 // the downgrade note's display composition, and the finding line every surface prints) ·
-// `skeleton/` (the four families' byte
+// `skeleton/` (the three families' byte
 // rendering). A skeleton write goes through the INJECTED writer for the same reason a read
 // goes through the injected reader: this slice owns no filesystem, and the day it renders
 // under is a construction fact, never a clock read.
@@ -46,6 +46,7 @@
 import { DOC_ROOT_SEGMENTS } from "../env/paths/doc-roots.ts";
 import type { RepoPath } from "../env/paths/root.ts";
 import { DocSyntaxError } from "./grammar/doc-syntax.ts";
+import { frontmatterOf } from "./grammar/frontmatter.ts";
 import type { MarkdownDocument } from "./grammar/markdown-document.ts";
 import { MarkdownTree } from "./grammar/markdown-tree.ts";
 import type { DeclaredTypeMiss } from "./identity/declared-type.ts";
@@ -53,7 +54,11 @@ import { declaredTypeOf } from "./identity/declared-type.ts";
 import { Projector } from "./identity/project.ts";
 import { declaredRegistries } from "./identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType, type ElementRegistry } from "./identity/types.ts";
-import { ClosedDocument, type DocumentWorld } from "./judging/closure.ts";
+import {
+  type DecisionLedgerPort,
+  DecisionRelations,
+  type DocumentWorld,
+} from "./judging/closure.ts";
 import {
   type CodeReviewKind,
   CRITERIA,
@@ -90,25 +95,19 @@ export {
   declaredTypeOf,
 } from "./identity/declared-type.ts";
 export {
-  type ChainLink,
-  type ChainPhase,
   type ChainRoot,
-  type CharterParsed,
-  CharterParser,
-  type DesignGroup,
-  type DesignItem,
+  type DecisionParsed,
+  DecisionParser,
   DocParser,
   DocSyntaxError,
   docTypeParsers,
   type ParsedDoc,
   type ParsedTable,
-  type PhaseSpecParsed,
-  PhaseSpecParser,
   type PlanParsed,
   PlanParser,
   type SectionBlock,
-  type SingleSpecParsed,
-  SingleSpecParser,
+  type SpecParsed,
+  SpecParser,
 } from "./identity/doc-parse.ts";
 export {
   type DocReference,
@@ -138,12 +137,13 @@ export {
   type TargetType,
 } from "./identity/types.ts";
 export {
-  ClosedDocument,
+  type DecisionComparison,
+  type DecisionEdges,
+  type DecisionLedgerPort,
+  DecisionRelations,
   type DocRootPaths,
   DocumentIndex,
   type DocumentWorld,
-  docNamespaceOf,
-  docRootNamesOf,
   type IndexedDocument,
 } from "./judging/closure.ts";
 export {
@@ -324,13 +324,14 @@ export type DocumentJudgment =
       readonly path: RepoPath;
       /** Every finding the declared rule rows produced, stamped by their own tier. */
       readonly findings: readonly Finding[];
-      /** Whether the document is PROVEN closed — the exemption the yield rows print. */
-      readonly closed: boolean;
       /** Whether the plan's topological layers reached the layer-reading rule. */
       readonly layersAvailable: boolean;
       /** The plan face's edge-validation issues, rendered by `TaskGraph#detailLine` — empty
        *  off the plan face, on a plan whose blocks do not parse, and on a clean graph. */
       readonly graphIssues: readonly string[];
+      /** The non-failing readings the decision face prints (landing state, relation currency,
+       *  weak-link and driven-by notes), already rendered through the injected translator. */
+      readonly readings: readonly string[];
     }
   | ReadFailure
   | {
@@ -357,6 +358,9 @@ export interface DocumentsOptions {
   readonly world?: DocumentWorld;
   /** The translation port every human-facing message is resolved through. */
   readonly translate: Translate;
+  /** The decisions ledger the decision face compares its freeze digest against. Absent →
+   *  every decision reads as not landed. */
+  readonly decisionLedger?: DecisionLedgerPort;
 }
 
 /**
@@ -376,17 +380,16 @@ export class Documents {
   readonly #criteria: ReviewCriteria = CRITERIA;
   readonly #skeleton: SkeletonAssembler;
   readonly #world: DocumentWorld;
+  readonly #decisionLedger: DecisionLedgerPort | undefined;
   /** Whether no world was injected — the construction fact `judge` refuses on. */
   readonly #degraded: boolean;
   readonly #judge: Judge;
-  /** The ONE closure reading of this slice — the judgment's exemption and the gate's
-   *  `checked:` yield line read the same instance, so a document's closure is computed once. */
-  readonly #closed: ClosedDocument;
   readonly #lint = new LintPass();
 
   constructor(opts: DocumentsOptions) {
     this.#readText = opts.readText;
     this.#translate = opts.translate;
+    this.#decisionLedger = opts.decisionLedger;
     this.#degraded = opts.world === undefined;
     this.#world = opts.world ?? Documents.#readerWorld(opts.readText);
     this.#skeleton = new SkeletonAssembler({
@@ -397,10 +400,7 @@ export class Documents {
     this.#judge = new Judge({
       world: this.#world,
       translate: this.#translate,
-    });
-    this.#closed = new ClosedDocument({
-      index: this.#judge.index,
-      read: (rel) => this.#world.read(rel),
+      landedDecisions: opts.decisionLedger?.landedSlugs() ?? new Set(),
     });
   }
 
@@ -420,7 +420,7 @@ export class Documents {
       exists: (rel) => textOf(rel) !== null,
       list: () => [],
       roots: () => ({
-        charters: DOC_ROOT_SEGMENTS.charters as RepoPath,
+        decisions: DOC_ROOT_SEGMENTS.decisions as RepoPath,
         specs: DOC_ROOT_SEGMENTS.specs as RepoPath,
         plans: DOC_ROOT_SEGMENTS.plans as RepoPath,
       }),
@@ -505,15 +505,13 @@ export class Documents {
   }
 
   /** One document's JUDGMENT — the declared rule rows applicable to its type, stamped by
-   *  their own tier, with the proven-closure exemption applied. The closure is read HERE,
-   *  once, from the SAME reading the gate's `checked:` yield line asks (`closedAt`). A
-   *  construction without a document world refuses with one `no-world` finding: the chain,
-   *  closure and sibling rules read that set, and an absent injection must not read as an
+   *  their own tier. A construction without a document world refuses with one `no-world`
+   *  finding: the chain rules read that set, and an absent injection must not read as an
    *  empty repository. */
   judge(input: JudgeInput): readonly Finding[] {
     this.registryOf(input.docKey);
     if (this.#degraded) return [this.#noWorld(input.path)];
-    return this.#judge.judge(input, this.closedAt(input.path));
+    return this.#judge.judge(input);
   }
 
   /** The ledger-scope judgment — the same document plus the ledger fact bundle, judged by the
@@ -553,15 +551,109 @@ export class Documents {
     // yield row says so.
     const usable = graph !== null && issues.length === 0;
     const input = judgeInputOf(declared.type, target, read.value, usable ? graph : null);
+    const findings = [...this.judge(input)];
+    const readings = this.#readingsOf(declared.type, read.value, target, findings);
     return {
       kind: "judged",
       docKey: declared.type,
       path: target,
-      findings: this.judge(input),
-      closed: this.closedAt(target),
+      findings,
       layersAvailable: declared.type !== "plan" || input.taskLayers !== undefined,
       graphIssues: issues.map((issue) => TaskGraph.detailLine(issue)),
+      readings,
     };
+  }
+
+  /** The decision face's freeze comparison and the relation readings both document faces
+   *  print — the one assembly site so the check command reads one value. */
+  #readingsOf(
+    docKey: DocType,
+    content: string,
+    target: RepoPath,
+    findings: Finding[],
+  ): readonly string[] {
+    if (docKey !== "decision" && docKey !== "spec") return [];
+    let head: ReturnType<typeof frontmatterOf>["head"];
+    try {
+      head = frontmatterOf(content).head;
+    } catch {
+      return [];
+    }
+    const readings: string[] = [];
+    const landed = this.#decisionLedger?.landedSlugs() ?? new Set<string>();
+    if (docKey === "decision") {
+      const slug = head.slug;
+      if (slug === null || slug.length === 0) return readings;
+      const comparison = this.#decisionLedger?.compare(slug, content) ?? {
+        kind: "absent" as const,
+      };
+      if (comparison.kind === "mismatch") {
+        findings.push({
+          path: target,
+          field: "slug",
+          message: this.#translate("judging.decisionFreeze.mismatch", {
+            slug,
+            recorded: comparison.recorded,
+            current: comparison.current,
+          }),
+          fix: "a landed decision is frozen — restore the landed bytes or record a new decision that supersedes it",
+          kind: "decision-freeze",
+          severity: "block",
+        });
+      }
+      if (comparison.kind === "unreadable") {
+        findings.push({
+          path: target,
+          field: "slug",
+          message: this.#translate("judging.decisionFreeze.unreadable"),
+          fix: "repair .kairos/decisions.json so the decision's freeze state can be compared",
+          kind: "decision-freeze",
+          severity: "block",
+        });
+      }
+      if (comparison.kind === "absent") {
+        readings.push(this.#translate("surface.check.reading.decisionNotLanded", { slug }));
+      }
+      const supersedes = head.values("supersedes").filter((value) => value.trim() !== "");
+      const related = head.values("related").filter((value) => value.trim() !== "");
+      const graph = DecisionRelations.of(this.#world, this.#judge.index, landed, {
+        slug,
+        supersedes,
+        related,
+      });
+      const by = graph.supersededBy(slug);
+      readings.push(
+        by.length === 0
+          ? this.#translate("surface.check.reading.decisionCurrent", { slug })
+          : this.#translate("surface.check.reading.decisionSupersededBy", {
+              slug,
+              by: by.join(", "),
+            }),
+      );
+      for (const candidate of related) {
+        if (graph.has(candidate)) continue;
+        readings.push(
+          this.#translate("surface.check.reading.relatedDangling", {
+            slug,
+            target: candidate,
+          }),
+        );
+      }
+      return readings;
+    }
+    const relations = DecisionRelations.of(this.#world, this.#judge.index, landed);
+    for (const dep of head.values("driven-by")) {
+      if (dep.trim() === "") continue;
+      const by = relations.supersededBy(dep);
+      if (by.length === 0) continue;
+      readings.push(
+        this.#translate("surface.check.reading.drivenByNotCurrent", {
+          slug: dep,
+          by: by.join(", "),
+        }),
+      );
+    }
+    return readings;
   }
 
   /** The plan face's task graph, built through the ONE nullable extraction — `null` on every
@@ -586,12 +678,6 @@ export class Documents {
       if (error instanceof DocSyntaxError) return [];
       throw error;
     }
-  }
-
-  /** Whether one document is PROVEN closed — the ONE closure reading of this slice, so the
-   *  judgment's exemption and the gate's `checked:` yield line answer from one computation. */
-  closedAt(target: RepoPath): boolean {
-    return this.#closed.closed(target);
   }
 
   /** Every declared rule row (both scopes) the judgment walks, in table order — the

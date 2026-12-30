@@ -38,17 +38,8 @@ import { type FrontMatter, frontmatterOf } from "./docs/grammar/frontmatter.ts";
 import { Lineage } from "./docs/grammar/lineage.ts";
 import type { TaskBlocks } from "./docs/grammar/task-blocks.ts";
 import { isLegalSlug } from "./docs/identity/registry.ts";
-import type { DocType } from "./docs/identity/types.ts";
-import {
-  type ChainPhase,
-  type CharterParsed,
-  Documents,
-  declaredTypeOf,
-  docTypeParsers,
-  MarkdownTree,
-  type Translate,
-} from "./docs/index.ts";
-import { ClosedDocument } from "./docs/judging/closure.ts";
+import type { DocType, TargetType } from "./docs/identity/types.ts";
+import { Documents, declaredTypeOf, type Translate } from "./docs/index.ts";
 import { TaskGraph } from "./docs/judging/task-graph.ts";
 import { DocWorld } from "./docs/world.ts";
 import { isThisProcess } from "./entry-guard.ts";
@@ -76,17 +67,9 @@ import { InFlight } from "./run/dispatch/inflight.ts";
 import { Authority } from "./run/gate/authority.ts";
 import { PreFlight } from "./run/gate/preflight.ts";
 import { Refusal } from "./run/gate/refusal.ts";
-import {
-  type BoardCharterCell,
-  type BoardCharterReads,
-  type BoardCharterRow,
-  type BoardPhaseEntry,
-  type BoardReads,
-  type DocSeat,
-  PruneScan,
-  Run,
-} from "./run/index.ts";
+import { type BoardReads, PruneScan, Run } from "./run/index.ts";
 import { Artifacts } from "./run/ledger/artifacts.ts";
+import { DecisionLedger } from "./run/ledger/decisions.ts";
 import { RoundIdentity } from "./run/ledger/identity.ts";
 import { Ledger } from "./run/ledger/ledger.ts";
 import type { BaseResolution } from "./surface/commands/base.ts";
@@ -305,11 +288,19 @@ export class Boot {
       return read.kind === "text" ? read.value : null;
     };
     const world = Boot.worldOf(env, readRepo);
+    const decisionLedger = new DecisionLedger({
+      read: (rel) => {
+        const read = family.readText(rel);
+        return read.kind === "text" ? read.value : null;
+      },
+      write: (rel, text) => family.writeTextAt(rel, text).kind === "written",
+    });
     const documents = new Documents({
       readText: (target) => family.readText(target),
       today: clock.dayOf(clock.now()),
       textWriter: (target, text) => family.writeTextAt(target, text),
       world,
+      decisionLedger,
       translate,
     });
     const target = Boot.targetOf(argv);
@@ -325,7 +316,14 @@ export class Boot {
     const nodeChain = Boot.#nodeChainOf(argv);
     const readFace = nodeChain.some((node) => (node as CliCommandSpec).readFace === true);
     const baseFace = nodeChain[0]?.name === "base";
-    const gateApplies = !readFace && (target?.flag === "--spec" || baseFace);
+    const decisionFace = nodeChain[0]?.name === "decision";
+    // A `--type` value outside the declared domain is a usage error the parse layer owns, so
+    // the document read never preempts it with a refusal of its own.
+    const gateApplies =
+      !readFace &&
+      !decisionFace &&
+      !Boot.#typeOffDomain(argv) &&
+      (target?.flag === "--spec" || baseFace);
     if (verdict !== null && gateApplies) {
       stderr(`${words.station("blocked")} ${words.slugRefusal(verdict)}\n`);
       return 1;
@@ -346,6 +344,7 @@ export class Boot {
         ? {}
         : { run: wiring.run, base: wiring.base, boardType: wiring.boardType }),
       documents,
+      decisionLedger,
       // The surface's ONE argv normalization seam — the reporting projection, so the pure
       // commands (`schema get --output skeleton <target>`) and the `--reviews` report read the
       // same out-of-tree fact the work commands' frame does.
@@ -606,11 +605,6 @@ export class Boot {
     });
     const board: BoardReads = {
       docFacts: (target) => Boot.docFactsOf(reads.readRepo, target),
-      phases: async (charterSlug) => Boot.phaseBoards(env, reads, charterSlug, translate),
-      // The charter's own seat: its `charter` row is recorded in the PROGRAM's workspace,
-      // never the phase's, so a node board reads that one line from there.
-      charterSeat: (charterSlug) => Boot.seatOf(env, charterSlug),
-      charterPhases: (charterSlug) => Boot.charterReadsOf(reads, charterSlug),
     };
     const run = new Run({
       translate,
@@ -673,9 +667,9 @@ export class Boot {
     });
   }
 
-  /** One workspace's fact ledger — the ONE construction site of a seat's ledger, so the
-   *  phase graph and the charter row read their records through the same
-   *  collaborators (the reserve set, the file listing, the artifact index). */
+  /** One workspace's fact ledger — the ONE construction site of a seat's ledger, so every
+   *  reader shares the same collaborators (the reserve set, the file listing, the artifact
+   *  index). */
   static ledgerAt(env: Env, slug: string, artifacts: Artifacts): Ledger {
     const workspace = env.workspace.at(slug);
     const rel = env.paths.root.relativize(workspace.path);
@@ -687,35 +681,11 @@ export class Boot {
     });
   }
 
-  /** The charter's own seat — the `charter` row as the program's workspace records it: the
-   *  rounds, their carrier paths and the carrier bytes, all on that workspace's basis. ONE
-   *  construction (the seat's ledger), so the row and its carriers never come from two
-   *  readings of one document. */
-  static seatOf(env: Env, charterSlug: string): DocSeat {
-    const workspace = env.workspace.at(charterSlug);
-    // The artifact index is intentionally PER SEAT: it caches the names one workspace
-    // registers, so a shared instance would answer another workspace's spellings. The
-    // index a graph reads and the index a seat reads are therefore the same CLASS, not the
-    // same object — see `Boot#phaseRun` for the node's own.
-    const ledger = Boot.ledgerAt(env, charterSlug, new Artifacts());
-    return {
-      rounds: ledger.rounds("charter"),
-      carrierPathOf: (record) => ledger.carrierPathOf("charter", "charter", record),
-      readText: (target) => {
-        const read = workspace.readText(target);
-        return read.kind === "text" ? read.value : null;
-      },
-      // The seat's own inventory scope: the `charter` line and nothing else — the
-      // program's workspace records no other line this tree reads.
-      observedArtifacts: () => ledger.observedArtifacts(["charter"]),
-    };
-  }
-
   /** The document world of one invocation — the scan every judgment reads through. */
   static worldOf(env: Env, readRepo: (rel: string) => string | null): DocWorld {
     return new DocWorld({
       docs: {
-        charters: env.paths.docs.at("charters"),
+        decisions: env.paths.docs.at("decisions"),
         specs: env.paths.docs.at("specs"),
         plans: env.paths.docs.at("plans"),
       },
@@ -823,165 +793,10 @@ export class Boot {
   /** The board's entry-document type — the document's OWN declared `doc-type:`, never the
    *  flag's spelling. A document declaring none reads as the plan face (the board's widest
    *  reading). */
-  static boardTypeOf(reads: GraphReads, parsed: ParsedCommand): DocType {
+  static boardTypeOf(reads: GraphReads, parsed: ParsedCommand): TargetType {
     const named = parsed.args.spec ?? parsed.args.plan;
     if (named === undefined) return "plan";
-    return Boot.docTypeOf(reads.readRepo(named as RepoPath)) ?? "plan";
-  }
-
-  /** Every phase a charter groups — the identity documents whose declared `program:` names
-   *  the charter slug, in program order (`-p<major>[.<minor>]` numerically, then rel order),
-   *  each with its OWN board read and the two identity cells the charter's pairing key reads.
-   *  A document that declares no `program:` belongs to no charter, so it contributes no phase
-   *  row. */
-  static async phaseBoards(
-    env: Env,
-    reads: GraphReads,
-    charterSlug: string,
-    translate: Translate,
-  ): Promise<readonly BoardPhaseEntry[]> {
-    const phases: {
-      readonly slug: string;
-      readonly rel: RepoPath;
-      readonly ordinal: readonly number[] | null;
-    }[] = [];
-    for (const slug of reads.index.slugs()) {
-      for (const rel of Boot.indexedRels(reads.index, slug)) {
-        const head = Boot.headOf(reads.readRepo(rel) ?? "");
-        if (head === null || head.program !== charterSlug) continue;
-        const declared = head.docType;
-        if (declared === "plan" || declared === null) continue;
-        phases.push({ slug, rel, ordinal: Boot.phaseOrdinalOf(slug) });
-      }
-    }
-    const boards: BoardPhaseEntry[] = [];
-    for (const phase of phases.sort(Boot.phaseCompare)) {
-      const own = Boot.phaseRun({ env, reads, slug: phase.slug, translate });
-      const board = await own.run.boardOf({
-        command: "board",
-        type: (Boot.docTypeOf(reads.readRepo(phase.rel)) ?? "phase-spec") as DocType,
-        spec: String(phase.rel),
-      });
-      boards.push({
-        slug: phase.slug,
-        rel: phase.rel,
-        ordinal: phase.ordinal,
-        board,
-      });
-    }
-    return boards;
-  }
-
-  /** One charter's registration read — the `## Phase inventory` rows with each cell resolved
-   *  to its readings and file names, plus the two facts that qualify EVERY absence reading:
-   *  whether the table read at all, and whether the document index discarded nothing.
-   *
-   *  The index facts come from the SAME world the judging face builds its index over
-   *  (`DocumentIndex(world.documents(), world.complete())`), so a bare name's hit set here
-   *  and a closure cell's hit count there can never disagree. The set, not a count: the
-   *  `missing` reading compares the hit's own coordinate with the row's paired document. */
-  static charterReadsOf(reads: GraphReads, charterSlug: string): BoardCharterReads {
-    const found = reads.index.lookup(charterSlug);
-    const text = found.kind === "unique" ? reads.readRepo(found.rel) : null;
-    const table = Boot.registrationOf(text);
-    return {
-      rows: table.rows,
-      readable: table.readable,
-      complete: reads.world.complete(),
-      hitsOf: (name) =>
-        reads.world
-          .documents()
-          .flatMap((entry) =>
-            path.posix.basename(entry.rel) === name
-              ? [{ rel: entry.rel, ordinal: Boot.phaseOrdinalOf(entry.slug) }]
-              : [],
-          ),
-    };
-  }
-
-  /** One charter's `## Phase inventory` table, read through the registry's own charter parser —
-   *  the tree holds no second table grammar. `readable` is the SAME gate `CharterParser`
-   *  applies to its rows (a table with no `phase` column answers none); the difference between
-   *  "no row registered" and "the table did not read" is the whole reason this read exists. */
-  static registrationOf(text: string | null): {
-    readonly rows: readonly BoardCharterRow[];
-    readonly readable: boolean;
-  } {
-    if (text === null) return { rows: [], readable: false };
-    let body: string;
-    let head: FrontMatter | null;
-    try {
-      const split = frontmatterOf(text);
-      body = split.body;
-      head = split.head;
-    } catch {
-      return { rows: [], readable: false };
-    }
-    const parsed = docTypeParsers.charter.parse(MarkdownTree.parse(body), head) as CharterParsed;
-    const header = parsed.tables["Phase inventory"].headerRow;
-    const readable = (header ?? []).some((cell) => cell.trim().toLowerCase() === "phase");
-    if (!readable) return { rows: [], readable: false };
-    return { rows: parsed.chain.phases.map(Boot.registrationRowOf), readable: true };
-  }
-
-  /** One registration row, with each document cell resolved to its readings and names. The
-   *  `#` cell's ordinal is read by the SAME derivation a phase slug's is (`phaseOrdinalOf`) —
-   *  one number has two spellings and one derivation, so a spelling that derivation learns is
-   *  never missed by the pairing it feeds. */
-  static registrationRowOf(phase: ChainPhase): BoardCharterRow {
-    return {
-      id: phase.id.trim(),
-      ordinal: Boot.phaseOrdinalOf(phase.id),
-      design: Boot.cellReadsOf(phase.designCell),
-      plan: Boot.cellReadsOf(phase.planCell),
-    };
-  }
-
-  /** One registration cell's four forms, read here ONCE (the row's two columns are the same
-   *  grammar): a `✔ Done（<name> · <date>）` registration is `done`, a `✔ Done（hotfix …）`
-   *  marker is `done` with no name (its file slot is a delivery identifier, not a document), a
-   *  `[Pending]` step is `pending`, an empty cell is `unread`, and a cell matching none of the
-   *  three forms cannot be read as any of them either. A cell naming several documents yields
-   *  one reading per name, in the cell's own order — a one-to-many cell never loses its
-   *  second item. WHICH tokens are names is not this reader's question: `ClosedDocument` holds
-   *  the form, so the closure reading of the same cells can never disagree about it. */
-  static cellReadsOf(cell: string): BoardCharterCell {
-    const trimmed = cell.trim();
-    if (trimmed === "") return { readings: ["unread"], files: [] };
-    if (trimmed.startsWith("[Pending]")) return { readings: ["pending"], files: [] };
-    if (!ClosedDocument.isDone(trimmed)) return { readings: ["unread"], files: [] };
-    const files = ClosedDocument.filesOf(trimmed);
-    if (files.length === 0) return { readings: ["done"], files: [] };
-    return { readings: files.map(() => "done" as const), files };
-  }
-
-  /** The phase ordinal a phase identity carries — ONE reader for the two forms the pairing key
-   *  meets on: a slug's `-p<n>` tail (the optional `-design` suffix the phase slugs carry) and
-   *  a registration `#` cell (`P53`). Two spellings of one number, one derivation. */
-  static phaseOrdinalOf(identity: string): readonly number[] | null {
-    const slug = /-p(\d+(?:\.\d+)*)(?:-design)?$/.exec(identity);
-    if (slug !== null) return slug[1].split(".").map(Number);
-    const id = /^P(\d+(?:\.\d+)*)$/.exec(identity.trim());
-    return id === null ? null : id[1].split(".").map(Number);
-  }
-
-  /** Program order: numbered slugs numerically, then the unnumbered, rel as the tie-break. */
-  static phaseCompare(
-    left: { readonly rel: RepoPath; readonly ordinal: readonly number[] | null },
-    right: { readonly rel: RepoPath; readonly ordinal: readonly number[] | null },
-  ): number {
-    if (left.ordinal !== null && right.ordinal !== null) {
-      const width = Math.max(left.ordinal.length, right.ordinal.length);
-      for (let index = 0; index < width; index += 1) {
-        const delta = (left.ordinal[index] ?? 0) - (right.ordinal[index] ?? 0);
-        if (delta !== 0) return delta;
-      }
-    } else if (left.ordinal !== null) {
-      return -1;
-    } else if (right.ordinal !== null) {
-      return 1;
-    }
-    return left.rel < right.rel ? -1 : left.rel > right.rel ? 1 : 0;
+    return Boot.targetTypeOf(reads.readRepo(named as RepoPath)) ?? "plan";
   }
 
   /** Whether one repo-relative target is present on disk — derived from the ONE listing read. */
@@ -1005,18 +820,16 @@ export class Boot {
     if (text === null) return null;
     const head = Boot.headOf(text);
     if (head === null) return null;
-    const declared = declaredTypeOf(text);
     return {
       slug: head.slug,
-      docType: declared.kind === "declared" ? declared.type : null,
-      program: head.program,
+      docType: Boot.targetTypeOf(text),
       // The version is DERIVED, never stored twice: the register's newest row (numeric order)
       // is the document's version, and the head key answers only when the register declares
       // no version at all — the bookkeeping face cannot hold a second authority over the
       // same bytes.
       version: Lineage.of(text).versionOf(head.version),
-      // The declared status is a head value, not a typed getter: the charter's own
-      // `status:` is an arbitrary scalar, and the board prints it verbatim.
+      // The declared status is a head value, not a typed getter: `status:` is an arbitrary
+      // scalar, so the board prints it verbatim.
       status: head.value("status"),
       title: head.title,
     };
@@ -1028,8 +841,14 @@ export class Boot {
     if (target.type === "plan") return "plan";
     if (target.type === "wave") return "wave";
     if (target.type === "branch") return "branch";
-    const declared = Boot.docTypeOf(reads.readRepo(target.id as RepoPath));
-    return declared ?? "blocked";
+    return Boot.targetTypeOf(reads.readRepo(target.id as RepoPath)) ?? "blocked";
+  }
+
+  /** One document's declared type narrowed to the dispatch target vocabulary — `decision` is
+   *  a document shape with no dispatch face, so it answers null like an undeclared head. */
+  static targetTypeOf(text: string | null): TargetType | null {
+    const declared = Boot.docTypeOf(text);
+    return declared === null || declared === "decision" ? null : declared;
   }
 
   /** One document's declared type, narrowed to the declared vocabulary — the entry's closed
@@ -1069,8 +888,9 @@ export class Boot {
     return typeof base === "string" ? base : "";
   }
 
-  /** The uniqueness ROLE of one declared document type: the four identity shapes share one
-   *  role, the plan alone forms the other (a phase's registration is one of each). */
+  /** The uniqueness ROLE of one declared document type: the identity shapes share one role,
+   *  the plan alone forms the other (a workspace slug holds one identity and at most one
+   *  plan). */
   static roleOf(declared: string | null): "identity" | "plan" {
     return declared === "plan" ? "plan" : "identity";
   }
@@ -1141,12 +961,10 @@ export class Boot {
     return null;
   }
 
-  /** The `--harness` value an argv names, read before `Env` is constructed because the
-   *  process host answer is memoised at construction: `--harness <value>` and
-   *  `--harness=<value>` both count, the last occurrence wins, and only a value in
-   *  `HOST_IDS` becomes a pin — an unknown value is left to the parse-time enum refusal. */
-  static #harnessPinOf(argv: readonly string[]): HostId | undefined {
-    const flag = ARGV_CHANNEL.harness.flag;
+  /** The value an argv names for one flag — `--flag <value>` and `--flag=<value>` both count,
+   *  the last occurrence wins, and the scan stops at the argv separator. Undefined when the
+   *  flag is absent. */
+  static #flagValueOf(argv: readonly string[], flag: string): string | undefined {
     let value: string | undefined;
     for (let at = 0; at < argv.length; at += 1) {
       const word = argv[at];
@@ -1161,6 +979,21 @@ export class Boot {
         value = word.slice(flag.length + 1);
       }
     }
+    return value;
+  }
+
+  /** Whether an argv carries a `--type` value outside the declared domain — both spellings
+   *  count, the last occurrence wins, and an absent flag is on the domain. */
+  static #typeOffDomain(argv: readonly string[]): boolean {
+    const value = Boot.#flagValueOf(argv, ARGV_CHANNEL.type.flag);
+    return value !== undefined && !ARGV_CHANNEL.type.values.includes(value);
+  }
+
+  /** The `--harness` value an argv names, read before `Env` is constructed because the
+   *  process host answer is memoised at construction: only a value in `HOST_IDS` becomes a
+   *  pin — an unknown value is left to the parse-time enum refusal. */
+  static #harnessPinOf(argv: readonly string[]): HostId | undefined {
+    const value = Boot.#flagValueOf(argv, ARGV_CHANNEL.harness.flag);
     return value !== undefined && isHostId(value) ? value : undefined;
   }
 

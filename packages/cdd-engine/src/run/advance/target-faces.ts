@@ -5,7 +5,7 @@
 // INVARIANT — a target type's difference lives in a ROW, never in a branch of the
 // lifecycle: the audit target (how the open item resolves), the product face (the
 // review-lead round mode the line's rounds count under) and the next-hop consumption
-// semantics. A seventh target type is a new row plus its own declaration upstream; the
+// semantics. A new target type is a new row plus its own declaration upstream; the
 // lifecycle that reads this table does not change.
 //
 // The phase ORDER is not a row: opening work → review lead → fix → re-review is the one
@@ -65,26 +65,14 @@ export interface TargetFace {
 /** THE table — one row per declared target type, and the runtime companion of the type
  *  vocabulary is the key set, so a new type fails to compile here until it has a row. */
 export const TARGET_FACES: Readonly<Record<TargetType, TargetFace>> = {
-  "phase-spec": {
-    type: "phase-spec",
-    audit: { kind: "doc-path" },
-    product: { reviewLead: "review" },
-    nextSemantics: { batch: false },
-  },
-  charter: {
-    type: "charter",
+  spec: {
+    type: "spec",
     audit: { kind: "doc-path" },
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },
   },
   plan: {
     type: "plan",
-    audit: { kind: "doc-path" },
-    product: { reviewLead: "review" },
-    nextSemantics: { batch: false },
-  },
-  "standalone-spec": {
-    type: "standalone-spec",
     audit: { kind: "doc-path" },
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },

@@ -1,6 +1,6 @@
 ---
 name: cdd-design
-description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context, runs grilling, lands the decision record as the only writer of one, and hands the request to the parameterized spec-writer（/kairos:cdd-spec-writer） when a spec is owed. Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
+description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context, runs grilling, lands the decision record as the only writer of one, and hands the request to the parameterized document writer（/kairos:cdd-writing-docs） when a spec is owed. Callable standalone; invoke as kairos:cdd-design（pi：/skill:cdd-design）.
 ---
 
 # Kairos CDD-Design
@@ -36,7 +36,7 @@ flowchart TD
 
 ### `run-cdd-decision`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the `decision` target; that program runs in this session and lands the decision record under `docs/kairos/decisions/` — front-matter `slug:` plus the `supersedes` / `related` links — then books its whole-file digest with `cdd decision land --spec <path>`. This node is the one entry that writes a decision record: every other flow that finds the direction must change comes back here to land a new record that `supersedes` the old one
+- **Do**: Import `/kairos:cdd-writing-docs`（pi：/skill:cdd-writing-docs） with the `decision` target; that program runs in this session and lands the decision record under `docs/kairos/decisions/` — front-matter `slug:` plus the `supersedes` / `related` links — then books its whole-file digest with `cdd decision land --spec <path>`. This node is the one entry that writes a decision record: every other flow that finds the direction must change comes back here to land a new record that `supersedes` the old one
 - **Read**: grilling output + exploration context + the decision records already landed
 - **Exit**: Decision record landed → `implement?`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
@@ -50,7 +50,7 @@ flowchart TD
 
 ### `run-cdd-spec`
 
-- **Do**: Import `/kairos:cdd-spec-writer`（pi：/skill:cdd-spec-writer） with the `spec` target; that program runs in this session and lands the document's front-matter identity — `slug:` and the `driven-by` decisions the spec is driven by. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the records carry the reasoning behind them
+- **Do**: Import `/kairos:cdd-writing-docs`（pi：/skill:cdd-writing-docs） with the `spec` target; that program runs in this session and lands the document's front-matter identity — `slug:` and the `driven-by` decisions the spec is driven by. The spec is self-checked by the same procedure that program imports — import `/kairos:cdd-docs-review`（pi：/skill:cdd-docs-review） and apply its self-check obligations. Every row the run registers follows one discipline — one line asserts, the record explains: the row carries the identity, the single-sentence conclusion, the status and the relation, and the records carry the reasoning behind them
 - **Read**: the landed decision record + grilling output + exploration context
 - **Exit**: Handoff executed → `handoff-next`
 - **Fail**: Target skill missing → BLOCKED (install kairos — see the kairos README's installation table)
@@ -66,7 +66,7 @@ flowchart TD
 
 | # | Invariant |
 |---|---|
-| I1 | **Design first** — this flow's only artefact is a verdict; the write boundary is the one stated in the `Write boundary` discipline under `## Disciplines`, and this row adds nothing to it. Zero implementation dispatch — no code commits, no implement dispatch; the flow ends in the spec-writer flows, never in implementation |
+| I1 | **Design first** — this flow's only artefact is a verdict; the write boundary is the one stated in the `Write boundary` discipline under `## Disciplines`, and this row adds nothing to it. Zero implementation dispatch — no code commits, no implement dispatch; the flow ends in the `cdd-writing-docs` flows, never in implementation |
 
 ## Failure Modes
 
@@ -107,7 +107,7 @@ flowchart TD
 ### Write boundary
 
 - **Applies to**: `explore-context` · `run-grilling-session` · `run-cdd-decision` · `implement?` · `run-cdd-spec` · `handoff-next`
-- **Rule**: While this skill is loaded, the agent itself writes no file outside `run-cdd-decision` and `run-cdd-spec`, and runs no command that changes the working tree, the history or a remote. Three writes sit inside that boundary, each named by the object it touches: the writer flow's own commit on the tracked arm (`cdd-spec-writer`'s `commit-spec`, which the `Document commit discipline` discipline makes immediate there), the decision ledger write inside `run-cdd-decision` (`cdd decision land --spec <path>`, which records the landed record's digest), and the review / fix rounds the engine's `next:` face dispatches — those take the tree, and the engine's in-flight record guards them. The writer takes over when one of those two nodes imports `/kairos:cdd-spec-writer`, and it is the same agent, in this session; past that point the boundary holds only that nothing writes the tree outside the writer flow and the `next:` face. Every request is a requirement to analyse: a destructive verb in it (delete, migrate, replace, rewrite history) is content the grilling asks scope, dependencies, acceptance and rollback of, and it lands in the spec or the decision record as a risk and a precondition — a backup, an explicit confirmation — never as a step this session performs. An answer to any question this flow asks decides what is built, never who runs it: execution reaches the tree only through the plan and dev lanes.
+- **Rule**: While this skill is loaded, the agent itself writes no file outside `run-cdd-decision` and `run-cdd-spec`, and runs no command that changes the working tree, the history or a remote. Three writes sit inside that boundary, each named by the object it touches: the writer flow's own commit on the tracked arm (`cdd-writing-docs`'s `commit-document`, which the `Document commit discipline` discipline makes immediate there), the decision ledger write inside `run-cdd-decision` (`cdd decision land --spec <path>`, which records the landed record's digest), and the review / fix rounds the engine's `next:` face dispatches — those take the tree, and the engine's in-flight record guards them. The writer takes over when one of those two nodes imports `/kairos:cdd-writing-docs`, and it is the same agent, in this session; past that point the boundary holds only that nothing writes the tree outside the writer flow and the `next:` face. Every request is a requirement to analyse: a destructive verb in it (delete, migrate, replace, rewrite history) is content the grilling asks scope, dependencies, acceptance and rollback of, and it lands in the spec or the decision record as a risk and a precondition — a backup, an explicit confirmation — never as a step this session performs. An answer to any question this flow asks decides what is built, never who runs it: execution reaches the tree only through the plan and dev lanes.
 - **Reason**: The boundary is a statement about this session's hand rather than about the flow's deliverables, so an admitted write is named by the object it touches instead of being left to a reader's judgement of scope.
 - **Authority**: procedure:self
 

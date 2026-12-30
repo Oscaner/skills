@@ -178,8 +178,8 @@ const REVIEW_RESULT: StepResult = {
 /** One line's next hop — the object both the capsule and the board render, so the pin asserts
  *  the two route rows come from ONE value. */
 const REVIEW_HOP: NextHop = {
-  face: "phase-spec",
-  target: { type: "phase-spec", id: "docs/kairos/specs/p9-design.md" },
+  face: "spec",
+  target: { type: "spec", id: "docs/kairos/specs/p9-design.md" },
   hop: "review",
   to: null,
   reason: "task-open",
@@ -224,6 +224,7 @@ describe("the declaration", () => {
     expect(CLI_COMMANDS.map((spec) => spec.name)).toEqual([
       "round",
       "inspect",
+      "decision",
       "base",
       "schema",
       "init",
@@ -241,6 +242,9 @@ describe("the declaration", () => {
     expect(CLI_COMMANDS.find((spec) => spec.name === "schema")?.leaves?.map((l) => l.name)).toEqual(
       ["get"],
     );
+    expect(
+      CLI_COMMANDS.find((spec) => spec.name === "decision")?.leaves?.map((l) => l.name),
+    ).toEqual(["land"]);
     // One spelling per flag: two rows claiming `--plan` would be two declarations of one
     // option, which is exactly the drift the single surface exists to prevent.
     const spells = Object.values(ARGV_CHANNEL).map((row) => row.flag);
@@ -271,23 +275,16 @@ describe("the declaration", () => {
     expect(orphan).toEqual([]);
   });
 
-  it("derives the --type domain as the two node faces then the four document faces", () => {
+  it("derives the --type domain as the two node faces then the two document faces", () => {
     // The order is the value token's own rendering, so it is read off the declaration that
     // already holds the set — never typed a second time.
-    expect(ARGV_CHANNEL.type.values).toEqual([
-      "wave",
-      "branch",
-      "phase-spec",
-      "charter",
-      "plan",
-      "standalone-spec",
-    ]);
+    expect(ARGV_CHANNEL.type.values).toEqual(["wave", "branch", "spec", "plan"]);
   });
 
-  it("keeps the schema key table's primary spellings equal to the closed document set", () => {
-    // `SCHEMA_TYPE_KEYS` cannot derive its key set (it carries the legacy `phaseSpec`
-    // alias), so this assertion is what holds the primary spellings to the closed set: a
-    // renamed type that nobody touched here leaves its OLD spelling as the only schema key.
+  it("keeps the schema key table's spellings equal to the closed document set", () => {
+    // `SCHEMA_TYPE_KEYS` is a table rather than a derivation, so this assertion is what holds
+    // its spellings to the closed set: a renamed type that nobody touched here leaves its OLD
+    // spelling as the only schema key.
     expect([...SCHEMA_PRIMARY_KEYS].sort()).toEqual([...DOC_TYPE_VALUES].sort());
   });
 
@@ -313,6 +310,8 @@ describe("the declaration", () => {
       "inspect check",
       "inspect board",
       "inspect prune",
+      "decision",
+      "decision land",
       "base",
       "base set",
       "base get",
@@ -366,13 +365,7 @@ describe("the declaration", () => {
     // The roster is spelled here because the spec is prose; what this arm holds is that the two
     // consumer-visible enumerations carry the same set — a family short on either face is a
     // reader taught a screen that is not there.
-    const printed = [
-      "the header",
-      "the conclusion segment",
-      "the contract rows",
-      "the done tail line",
-      "the charter-unreadable note",
-    ];
+    const printed = ["the header", "the conclusion segment", "the contract rows"];
     // The families `brief` folds. Naming one inside the parenthetical would teach the fold the
     // wrong way round, so each is a zero-hit here.
     const folded = ["table", "phase", "fact block", "notes", "stuck:", "artifact", "legend"];
@@ -560,12 +553,12 @@ describe("the shells — three actions and no fourth", () => {
     const calls: RunCalls = { advance: [], preview: [] };
     const report = new RecordingReporter();
     await new ReviewCommand({ run: stubRun(calls), report }).run(
-      parsed({ commandPath: "round review", args: { type: "phase-spec", spec: "s.md" } }),
+      parsed({ commandPath: "round review", args: { type: "spec", spec: "s.md" } }),
     );
     await new FixCommand({ run: stubRun(calls), report }).run(
       parsed({ commandPath: "round fix", args: { type: "wave", tasks: "3", plan: "p.md" } }),
     );
-    expect(calls.advance[0]).toEqual({ command: "review", type: "phase-spec", spec: "s.md" });
+    expect(calls.advance[0]).toEqual({ command: "review", type: "spec", spec: "s.md" });
     expect(calls.advance[1]).toEqual({ command: "fix", type: "wave", tasks: "3", plan: "p.md" });
   });
 
@@ -651,8 +644,6 @@ describe("the shells — three actions and no fourth", () => {
       ],
       facts: { orphans: [], crashed: [], refusal: { kind: "absent" } },
       observed: [],
-      phases: [],
-      registration: null,
       current: null,
     };
     const harness = new Harness({
@@ -864,8 +855,8 @@ describe("the three misuse layers", () => {
     // The document shape's own row went through the same rename: the group is looked up by
     // the target word, so a row left on the old word answers no flags and accepts the miss.
     const document = new Harness();
-    expect(await document.cli.run(["round", "review", "--type", "charter"])).toBe(2);
-    expect(document.stderr).toBe("error: --spec required when --type charter\n");
+    expect(await document.cli.run(["round", "review", "--type", "spec"])).toBe(2);
+    expect(document.stderr).toBe("error: --spec required when --type spec\n");
   });
 
   it("the body layer prefixes the command node's own usage line, and that line is its --help first line", async () => {
@@ -942,12 +933,12 @@ describe("the --type value domain", () => {
     expect(harness.stderr).toContain(`must be one of ${ARGV_CHANNEL.detail.values.join(" | ")}`);
   });
 
-  it("refuses the retired single-spec spelling on --type, naming standalone-spec", async () => {
+  it("refuses the retired single-spec spelling on --type, naming its successor", async () => {
     const harness = new Harness();
     expect(
       await harness.cli.run(["round", "review", "--type", "single-spec", "--spec", "s.md"]),
     ).toBe(2);
-    expect(harness.stderr).toContain("standalone-spec");
+    expect(harness.stderr).toContain("retired");
     expect(harness.stderr).not.toContain(
       translate("cli.error.enumMustBeOneOf", {
         values: ARGV_CHANNEL.type.values.join(" | "),
@@ -955,10 +946,10 @@ describe("the --type value domain", () => {
     );
   });
 
-  it("refuses the retired single-spec spelling on schema get, naming standalone-spec", async () => {
+  it("refuses the retired single-spec spelling on schema get, naming its successor", async () => {
     const harness = new Harness();
     expect(await harness.cli.run(["schema", "get", "single-spec"])).toBe(2);
-    expect(harness.stderr).toContain("standalone-spec");
+    expect(harness.stderr).toContain("retired");
     expect(harness.stderr).not.toContain(
       translate("cli.error.unknownSchemaType", {
         raw: "single-spec",
@@ -1381,7 +1372,7 @@ describe("the exit-code table", () => {
     expect(code).toBe(0);
     expect(harness.stdout.split("\n")).toEqual([
       "status: APPROVED · handoff: .kairos/cdd/p9/tasks-1-implement-1.c1.json",
-      "next: round review --type phase-spec --spec docs/kairos/specs/p9-design.md",
+      "next: round review --type spec --spec docs/kairos/specs/p9-design.md",
       // The `reason:` row carries the ending's coordinate in its own fixed `log: ` cell, so
       // the hop's own reason bytes stay where they were.
       "reason: task-open · log: round.log",
@@ -1724,8 +1715,6 @@ const passPreviewOutcome = (
     emptyFileTasks: new Set(),
     tasks: [1],
     target: { type: "wave", id: "1", plan: "docs/kairos/plans/p9.md" },
-    program: null,
-    charter: null,
     identity: { type: "wave", doc: null, plan: null },
     pipeline: { specType: null, specPath: null, planPath: null, graph: null },
     workspace: { dir: "p9", id: "p9" },

@@ -60,9 +60,11 @@ import type {
   PruneEntry,
   Run,
 } from "../run/index.ts";
+import type { DecisionLedger } from "../run/ledger/decisions.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
 import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
+import { DecisionCommand, type DecisionLandValue } from "./commands/decision.ts";
 import {
   type ChecksDisplay,
   CLI_COMMANDS,
@@ -80,7 +82,7 @@ import { CommandTreeBuilder, ScopeGuard } from "./commands/projection.ts";
 import { PruneCommand, type PruneRead } from "./commands/prune.ts";
 import { ReviewCommand } from "./commands/review.ts";
 import { type RelativePath, SchemaCommand } from "./commands/schema.ts";
-import type { BoardDisplay, BoardShape, BoardValue } from "./render/board.ts";
+import type { BoardDisplay, BoardValue } from "./render/board.ts";
 import { BoardView, FOLDED_BOARD } from "./render/board.ts";
 import { BriefRenderer } from "./render/brief.ts";
 import type { CapsuleFacts } from "./render/capsule.ts";
@@ -112,7 +114,6 @@ export {
 export { VersionSource } from "./commands/version-source.ts";
 export {
   type BoardDisplay,
-  type BoardShape,
   type BoardValue,
   BoardView,
   FOLDED_BOARD,
@@ -205,6 +206,8 @@ export interface CliOptions {
   readonly provisioner?: Provisioner;
   /** The read-only prune scan the `prune` face drives. */
   readonly prune?: PruneRead;
+  /** The decisions ledger the `decision land` face writes and the check face reads. */
+  readonly decisionLedger?: DecisionLedger;
 }
 
 /**
@@ -289,6 +292,7 @@ export class Cli {
       relative: opts.relative,
       provisioner: opts.provisioner,
       prune: opts.prune,
+      decisionLedger: opts.decisionLedger,
     };
     Cli.#wireOutput(this.#builder.program, this.#io);
     this.#wireActions();
@@ -322,14 +326,8 @@ export class Cli {
   }
 
   /** One tree's board rows. */
-  boardRows(
-    value: BoardValue,
-    shape: BoardShape = "node",
-    display: BoardDisplay = FOLDED_BOARD,
-  ): readonly string[] {
-    return shape === "program"
-      ? this.board.renderProgram(value, display)
-      : this.board.render(value, display);
+  boardRows(value: BoardValue, display: BoardDisplay = FOLDED_BOARD): readonly string[] {
+    return this.board.render(value, display);
   }
 
   /** The dry-run pass block. */
@@ -492,6 +490,8 @@ export class Cli {
         return this.#reportCheck(outcome.value);
       case "prune":
         return this.#reportPrune(outcome.value);
+      case "decision-land":
+        return this.#reportDecisionLand(outcome.value);
       default:
         return this.#reportUsage(outcome, commandPath);
     }
@@ -544,6 +544,7 @@ export class Cli {
     lines.push(...Cli.#checkGroupLines("block", blocking, this.words));
     lines.push(...Cli.#checkGroupLines("warn", warnings, this.words));
     lines.push(...this.#checkYieldLines(value));
+    lines.push(...value.readings);
     // A plan's graph issues refuse the document exactly as a blocking finding does: the
     // pre-dispatch `graph` row runs ahead of `doc-contract`, so an exit 0 here would read as
     // a pass the very next dispatch refuses.
@@ -564,13 +565,15 @@ export class Cli {
   }
 
   /** The rows that did NOT judge — the document slice's ONE yield judgment over every doc-scope
-   *  rule row, so an exempted row is stated rather than read as a green one (and the gate's
+   *  rule row, so a yielded row is stated rather than read as a green one (and the gate's
    *  `checked:` face reaches the same answer from the same facts). */
   #checkYieldLines(value: Extract<CheckValue, { kind: "judged" }>): readonly string[] {
     const lines: string[] = [];
     for (const row of this.#need("documents").ruleRows()) {
       if (row.scope !== "doc") continue;
-      const reason = skipReasonOf(row, value);
+      const reason = skipReasonOf(row, {
+        layersAvailable: value.layersAvailable,
+      });
       if (reason === null) continue;
       lines.push(`${row.id}: ${this.words.checkedSkip(reason)}`);
     }
@@ -583,6 +586,57 @@ export class Cli {
     return value.reason === "missing-target"
       ? words.checkUsage("missingTarget")
       : words.checkUsage("bothTargets");
+  }
+
+  /** One `decision land` answer — the success rows on stdout, every refusal named on stderr. */
+  #reportDecisionLand(value: DecisionLandValue): number {
+    if (value.kind === "landed") {
+      return this.#writeLines(
+        "stdout",
+        [this.words.decisionMessage("landed", { slug: value.slug, digest: value.digest })],
+        0,
+      );
+    }
+    if (value.kind === "unchanged") {
+      return this.#writeLines(
+        "stdout",
+        [this.words.decisionMessage("unchanged", { slug: value.slug, digest: value.digest })],
+        0,
+      );
+    }
+    if (value.kind === "conflict") {
+      return this.#writeLines(
+        "stderr",
+        [
+          this.words.decisionMessage("conflict", {
+            slug: value.slug,
+            recorded: value.recorded,
+            current: value.current,
+          }),
+        ],
+        1,
+      );
+    }
+    if (value.reason === "doc-contract") {
+      const lines = [
+        this.words.decisionMessage("docContract", { target: value.target }),
+        ...(value.findings ?? []).map((finding) => JudgingLine.of(finding)),
+      ];
+      return this.#writeLines("stderr", lines, 1);
+    }
+    const kind =
+      value.reason === "unreadable"
+        ? "unreadable"
+        : value.reason === "not-decision"
+          ? "notDecision"
+          : value.reason === "ledger-unreadable"
+            ? "ledgerUnreadable"
+            : "writeFailure";
+    return this.#writeLines(
+      "stderr",
+      [this.words.decisionMessage(kind, { target: value.target })],
+      1,
+    );
   }
 
   /** One prune scan — every entry printed as one JSON line of the uniform entry shape
@@ -607,6 +661,7 @@ export class Cli {
   static #checkTypeMissLine(reason: DeclaredTypeMiss, words: Words, raw?: string): string {
     if (reason === "unknown-value") {
       const retired = raw === undefined ? undefined : retiredDocTypeSpellingOf(raw);
+      if (retired === null) return words.checkUsage("retiredDocTypeNoSuccessor", raw ?? "");
       return retired === undefined
         ? words.checkUsage("unknownDocType", raw ?? "")
         : words.checkUsage("retiredDocType", raw ?? "");
@@ -621,8 +676,7 @@ export class Cli {
     return this.#write(report.stream, report.text, report.exitCode);
   }
 
-  /** One board read — the rows on stdout, or the declared usage value. The layout is picked
-   *  by the read's own phase rows (a charter answers them), never by an argv word.
+  /** One board read — the rows on stdout, or the declared usage value.
    *
    *  ONE face the old board carried is absent here, stated rather than left to be re-derived:
    *  a document line whose slug is missing, illegal or duplicated, or whose `doc-type:` is
@@ -632,8 +686,7 @@ export class Cli {
    *  exit 2 are a run-segment decision, not a render one. */
   #reportBoard(outcome: BoardOutcome, display: BoardDisplay, commandPath: string): number {
     if (outcome.kind !== "board") return this.#reportUsage(outcome, commandPath);
-    const shape: BoardShape = outcome.phases.length > 0 ? "program" : "node";
-    for (const line of this.boardRows(outcome, shape, display)) this.#io.stdout(`${line}\n`);
+    for (const line of this.boardRows(outcome, display)) this.#io.stdout(`${line}\n`);
     return 0;
   }
 
@@ -1016,6 +1069,13 @@ export class Cli {
         }).run(parsed);
       case "inspect prune":
         return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
+      case "decision land":
+        return new DecisionCommand({
+          documents: this.#need("documents"),
+          ledger: this.#need("decisionLedger"),
+          relative: (raw) => this.#need("relative")(raw),
+          report,
+        }).run(parsed);
       case "base set":
       case "base get":
         return new BaseCommand({
@@ -1236,4 +1296,5 @@ interface CommandEntries {
   readonly relative?: RelativePath;
   readonly provisioner?: Provisioner;
   readonly prune?: PruneRead;
+  readonly decisionLedger?: DecisionLedger;
 }

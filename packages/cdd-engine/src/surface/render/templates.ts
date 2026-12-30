@@ -82,9 +82,8 @@ export interface RequiredArm {
    *  an empty array names no type at all (`never`). */
   readonly types: "always" | readonly TargetType[];
   /** A structural precondition stacked on the same arm: the identity document DECLARED a
-   *  `program:` / a shape (`doc-type:`). The declaration is what is read, never the
-   *  resolved link value. */
-  readonly when?: "program" | "identity";
+   *  shape (`doc-type:`). The declaration is what is read, never a resolved link value. */
+  readonly when?: "identity";
 }
 
 /** One round-context line's declaration — the rendered line (a heading, a blank line, or a
@@ -242,10 +241,6 @@ const FIX_CONTEXT: readonly ContextLine[] = [
     path: true,
     requiredOn: [{ types: ["branch", "wave"], when: "identity" }],
   }),
-  cell("INPUT_CHARTER", {
-    path: true,
-    requiredOn: [{ types: ["branch", "wave"], when: "program" }],
-  }),
   cell("INPUT_REVIEWS", { path: true }),
   cell("INPUT_RULINGS", { path: true, requiredOn: NEVER, absent: "none" }),
   cell("OUTPUT_REPORT"),
@@ -266,14 +261,7 @@ const DOCS_FIX_CONTEXT: readonly ContextLine[] = [
   cell("INPUT_PLAN", { path: true, requiredOn: [{ types: ["plan"] }] }),
   cell("INPUT_SPEC", {
     path: true,
-    requiredOn: [
-      { types: ["phase-spec", "standalone-spec"] },
-      { types: ["plan"], when: "identity" },
-    ],
-  }),
-  cell("INPUT_CHARTER", {
-    path: true,
-    requiredOn: [{ types: ["charter"] }, { types: ["phase-spec", "plan"], when: "program" }],
+    requiredOn: [{ types: ["spec"] }, { types: ["plan"], when: "identity" }],
   }),
   cell("INPUT_REVIEWS", { path: true }),
   cell("INPUT_RULINGS", { path: true, requiredOn: NEVER, absent: "none" }),
@@ -297,17 +285,7 @@ const REVIEW_CONTEXT: readonly ContextLine[] = [
   cell("INPUT_PLAN", { path: true, requiredOn: [{ types: ["plan", "branch"] }] }),
   cell("INPUT_SPEC", {
     path: true,
-    requiredOn: [
-      { types: ["phase-spec", "standalone-spec"] },
-      { types: ["plan", "branch", "wave"], when: "identity" },
-    ],
-  }),
-  cell("INPUT_CHARTER", {
-    path: true,
-    requiredOn: [
-      { types: ["charter"] },
-      { types: ["phase-spec", "plan", "branch", "wave"], when: "program" },
-    ],
+    requiredOn: [{ types: ["spec"] }, { types: ["plan", "branch", "wave"], when: "identity" }],
   }),
   cell("BASE_BRANCH", { requiredOn: [{ types: ["branch", "wave"] }] }),
   cell("OUTPUT_REPORT"),
@@ -342,7 +320,7 @@ export const CLAUSES: Readonly<Record<string, ClauseDecl>> = {
     group: "write-surface",
   },
   "cl:own-document": {
-    text: "Write only your own documents: this round writes its own target document plus the files its own instruction names — an **implement** round writes the task files its wave brief names at `### Task N:`; a **fix** or **docs-fix** round writes the code files the findings view names (on a docs-fix round that is the judged document itself); a **review** round has no code write surface at all — its target document is read-only and its only writes are the prescribed `OUTPUT_*` artifacts, its `findings` carrier among them, never a document outside its own target — the `Read-only` sentence in this same prompt states the same rule from the carrier side. Every other document — the parent charter, a sibling spec, the plan — lies outside this round's write authority and lands through the orchestrator's backfill, never by the round's own hand. The division with `cl:plan-freeze`: that clause governs permission INSIDE the target document (may this document be changed at all), while this one governs the boundary of the document SET (which documents may be touched); when both are broken, the freeze clause is the one reported first.",
+    text: "Write only your own documents: this round writes its own target document plus the files its own instruction names — an **implement** round writes the task files its wave brief names at `### Task N:`; a **fix** or **docs-fix** round writes the code files the findings view names (on a docs-fix round that is the judged document itself); a **review** round has no code write surface at all — its target document is read-only and its only writes are the prescribed `OUTPUT_*` artifacts, its `findings` carrier among them, never a document outside its own target — the `Read-only` sentence in this same prompt states the same rule from the carrier side. Every other document — the parent spec, a sibling spec, the plan — lies outside this round's write authority and lands through the orchestrator's backfill, never by the round's own hand. The division with `cl:plan-freeze`: that clause governs permission INSIDE the target document (may this document be changed at all), while this one governs the boundary of the document SET (which documents may be touched); when both are broken, the freeze clause is the one reported first.",
     group: "write-surface",
   },
   "cl:atomic-commit": {
@@ -393,7 +371,7 @@ export const CLAUSES: Readonly<Record<string, ClauseDecl>> = {
   // The angle-bracketed names are round-context cells, so the child substitutes a value and
   // the line never reads as shell to expand.
   "cl:check-document": {
-    text: "**Check the document before you hand off:** run `npx -y @oscaner-skills/cdd-engine@latest inspect check` on the judged document — `--plan <INPUT_PLAN>` on the plan face, `--spec <INPUT_SPEC>` on a spec face, `--spec <INPUT_CHARTER>` on the charter face. An angle-bracketed name stands for that round-context cell's value, substituted as a value and never expanded as shell syntax. Exit 0 is the only passing answer: a non-zero exit, and every line the command prints, names a defect of this document. On the plan face exit 0 answers for both the `graph` and the `doc-contract` lines; on the other document faces it answers for `doc-contract` alone.",
+    text: "**Check the document before you hand off:** run `npx -y @oscaner-skills/cdd-engine@latest inspect check` on the judged document — `--plan <INPUT_PLAN>` on the plan face, `--spec <INPUT_SPEC>` on a spec face. An angle-bracketed name stands for that round-context cell's value, substituted as a value and never expanded as shell syntax. Exit 0 is the only passing answer: a non-zero exit, and every line the command prints, names a defect of this document. On the plan face exit 0 answers for both the `graph` and the `doc-contract` lines; on the other document faces it answers for `doc-contract` alone.",
     group: "report-evidence",
     requires: { face: "document" },
   },
@@ -454,15 +432,9 @@ const CLAUSE_TEXTS: Readonly<Record<string, string>> = Object.fromEntries(
 // the shared blocks and the review criteria
 // ---------------------------------------------------------------------------
 
-/** The program-conformance rule — a spec that declares a `program:` hands its parent charter
- *  to the same cell on either face family, so the sentence has one home here and each criteria
- *  sentence reads it. Exported for the arm that pins one occurrence per rendered band. */
-export const PROGRAM_CHARTER_CLAUSE =
-  "a face whose spec carries a `program:` also carries the parent charter at `INPUT_CHARTER`";
-
 /** The code faces' criteria sentence — the reviewer reads the criteria the band itself
  *  carries, on the reference face the round context names. */
-const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); the spec review judges the spec at \`INPUT_SPEC\`; the charter review judges the charter at \`INPUT_CHARTER\`; and ${PROGRAM_CHARTER_CLAUSE}.`;
+const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); and the spec review judges the spec at \`INPUT_SPEC\`.`;
 
 /** The pointer a document face's criteria line carries — the ONE declaration of where a
  *  type's criteria and calibration live, so the clause beside it and the line below it cannot
@@ -475,7 +447,7 @@ export const CALIBRATE_POINTER =
 /** The document faces' criteria sentence — there is nothing below to read, so it spells the
  *  pointer above and then names the reference face the round context carries. Each half is a
  *  reference: the home has one declaration above, and this sentence adds none. */
-const DOCUMENT_CRITERIA = `${CALIBRATE_POINTER}; the reference face is the one the round context names (${PROGRAM_CHARTER_CLAUSE}).`;
+const DOCUMENT_CRITERIA = `${CALIBRATE_POINTER}; the reference face is the one the round context names.`;
 
 /**
  * The shared fixed-text blocks — every sentence the bands share is declared ONCE here under
@@ -553,10 +525,8 @@ interface ReviewRowDecl {
 const REVIEW_ROWS: Readonly<Record<TargetType, ReviewRowDecl>> = {
   wave: { face: "code", own: reviewOwnOf("wave", "code") },
   branch: { face: "code", own: reviewOwnOf("branch", "code") },
-  "phase-spec": { face: "document", own: reviewOwnOf("phase-spec", "document") },
-  charter: { face: "document", own: reviewOwnOf("charter", "document") },
   plan: { face: "document", own: reviewOwnOf("plan", "document") },
-  "standalone-spec": { face: "document", own: reviewOwnOf("standalone-spec", "document") },
+  spec: { face: "document", own: reviewOwnOf("spec", "document") },
 };
 
 /** The ordered block ids a code review row selects. */
@@ -684,7 +654,7 @@ const WORK_ROW_DECLS: Readonly<Record<WorkModeRowKey, RowDecl>> = {
       "row:task": [
         "**Verify-then-apply:** verify each finding against the codebase's actual state before changing anything — apply a finding only when it is technically sound; a finding that does not hold up stays open with a note (never blind adoption). Apply findings one at a time and test each one before moving on.",
         "**Conditional TDD:** when a finding requires a behavior change and the change has no test coverage, write or adjust the tests first and drive the change red→green — the discipline applies conditionally, never as a blanket demand on every finding.",
-        "**fix:** read `INPUT_REVIEWS` (open findings) + the plan context (`INPUT_WAVE_BRIEF` on a wave line — the complete plan mirror plus the previous review round's notes, when it left any; `INPUT_PLAN` on the branch line — the plan document; `INPUT_SPEC` on the wave and branch lines — the design spec, a conformance reference, never the judged document; `INPUT_CHARTER` on those two lines — that spec's parent charter, a conformance reference too). Fix ALL findings (blocker/warn), verifying against `INPUT_REVIEWS` none remain open. Fix + write the draft at `OUTPUT_HANDOFF` per `### Handoff schema` in one process; draft write failure → `status: BLOCKED`; retry = full re-run (idempotent).",
+        "**fix:** read `INPUT_REVIEWS` (open findings) + the plan context (`INPUT_WAVE_BRIEF` on a wave line — the complete plan mirror plus the previous review round's notes, when it left any; `INPUT_PLAN` on the branch line — the plan document; `INPUT_SPEC` on the wave and branch lines — the design spec, a conformance reference, never the judged document). Fix ALL findings (blocker/warn), verifying against `INPUT_REVIEWS` none remain open. Fix + write the draft at `OUTPUT_HANDOFF` per `### Handoff schema` in one process; draft write failure → `status: BLOCKED`; retry = full re-run (idempotent).",
       ],
       "row:capability": [
         "**Capability — `capability: may.amend = code`:** this round may amend the code face — the code its findings touch and the tests it writes in place beside it. The document face is read-only, without exception: a finding that needs a document edit does not land here — it leaves the round as `needs-document-edit`, and the orchestrator batches it onto that document's own line.",
@@ -717,13 +687,13 @@ const WORK_ROW_DECLS: Readonly<Record<WorkModeRowKey, RowDecl>> = {
     own: {
       "row:title": ["# CDD dispatch — docs-fix round"],
       "row:task": [
-        "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line, `INPUT_CHARTER` on the charter line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `### Handoff schema` in one process; retry = full re-run (idempotent).",
+        "**docs-fix:** apply `INPUT_REVIEWS` (all severities) directly to the judged doc — `INPUT_PLAN` on a plan-doc line (where `INPUT_SPEC` is the design reference, never edited here), `INPUT_SPEC` on a spec-doc line — removing fixed findings; record the path in `artifacts.doc` and report the round in `status` (APPROVED once every finding is applied, else BLOCKED + the reason in `notes`). Fix + write the draft at `OUTPUT_HANDOFF` per `### Handoff schema` in one process; retry = full re-run (idempotent).",
         "**Change-history rows:** the newly added `## Change history` row IS this version — the register's newest row is the document's version, so no header key has to move for the edit to count. Only a document that still carries the front-matter `version:` key gets it bumped alongside, to that same newest row; a document without the key is left alone (an existing key stays legal).",
         "**Table cells:** never hard-wrap a table cell — a wrapped continuation parses as a row whose cell count disagrees with the header, and the lineage row it was meant to be stops registering.",
         "**Escaped pipes:** a `## Change history` summary cell that needs a literal vertical bar carries `\\|` — a bare `|` splits the cell in two and the row stops matching the declared header.",
       ],
       "row:capability": [
-        "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the content face of the ONE document it judges — the document its line reads at `INPUT_PLAN`, `INPUT_SPEC` or `INPUT_CHARTER` (facts, file lists, steps, acceptance detail, cited line numbers). No other document is its write surface, and no code is. The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
+        "**Capability — `capability: may.amend = content{{FROZEN_BLOCKS}}`:** this round may amend the content face of the ONE document it judges — the document its line reads at `INPUT_PLAN` or `INPUT_SPEC` (facts, file lists, steps, acceptance detail, cited line numbers). No other document is its write surface, and no code is. The structure face — the plan's Task id set and any task's `DependsOn` set — belongs to the orchestrator: the engine snapshots it at dispatch and compares it at the close, so changing it inside this round judges the round hard.",
       ],
       "row:evidence": [
         "**Check line = defect:** every line the check prints names a defect this round repairs in the judged document, and a non-zero exit is a round that is not finished.",
@@ -770,10 +740,8 @@ const bandRowOf = <K extends string>(key: K, decl: RowDecl): BandRow & { readonl
 export const REVIEW_VARIANTS: Readonly<Record<TargetType, ReviewVariantRow>> = {
   wave: bandRowOf("wave", reviewRowDecl("wave")),
   branch: bandRowOf("branch", reviewRowDecl("branch")),
-  "phase-spec": bandRowOf("phase-spec", reviewRowDecl("phase-spec")),
-  charter: bandRowOf("charter", reviewRowDecl("charter")),
   plan: bandRowOf("plan", reviewRowDecl("plan")),
-  "standalone-spec": bandRowOf("standalone-spec", reviewRowDecl("standalone-spec")),
+  spec: bandRowOf("spec", reviewRowDecl("spec")),
 };
 
 const RETURN_PROSE = [
@@ -787,7 +755,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 46;
+const PROMPT_VERSION = 47;
 
 /** The prompt data plane — the band families, the shared return zone and the clause
  *  partials the shells name. */

@@ -84,7 +84,6 @@ const zhTranslate = Messages.of("zh-CN").translate;
 const SLUG = "p9";
 const PLAN_REL = `docs/kairos/plans/${SLUG}.md` as RepoPath;
 const SPEC_REL = `docs/kairos/specs/${SLUG}-design.md` as RepoPath;
-const CHARTER_REL = `docs/kairos/charters/${SLUG}-charter.md` as RepoPath;
 const BRIEF_REL = `.kairos/cdd/${SLUG}/tasks-1-brief.md`;
 
 /** The temp trees this file made. */
@@ -150,11 +149,7 @@ const fixtureRepo = (): string => {
   write(PLAN_REL, PLAN_TEXT);
   write(
     SPEC_REL,
-    "---\ntitle: 'p9 spec'\ndoc-type: phase-spec\nversion: v0.1\nslug: 'p9'\nprogram: 'p9-charter'\nstatus: Draft\n---\n\n# spec\n",
-  );
-  write(
-    CHARTER_REL,
-    "---\ntitle: 'p9 charter'\ndoc-type: charter\nversion: v0.1\nslug: 'p9-charter'\nstatus: Approved\n---\n\n# charter\n",
+    "---\ntitle: 'p9 spec'\ndoc-type: spec\nversion: v0.1\nslug: 'p9'\ndriven-by: [d1]\nstatus: Draft\n---\n\n# spec\n",
   );
   const git = (...args: string[]): void => {
     spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" });
@@ -253,7 +248,7 @@ const wire = (
   // Which document lines the fixture records a REVIEW round on. The default walks past both
   // document faces, which is what a wave dispatch needs; a case that judges the head of an
   // unreviewed face records fewer, so the frontier stands exactly there.
-  reviewed: readonly ("phase-spec" | "plan")[] = ["phase-spec", "plan"],
+  reviewed: readonly ("spec" | "plan")[] = ["spec", "plan"],
   // The translator the whole wired step reads through; `en` pins today's bytes and a locale
   // arm injects the target catalog.
   translator: Translate = translate,
@@ -370,9 +365,7 @@ const wire = (
     tasks: [1],
     target: { type: "wave", id: "1", plan: PLAN_REL },
     identity: { key: "tasks-1", doc: SPEC_REL },
-    program: `${SLUG}-charter`,
-    charter: CHARTER_REL,
-    pipeline: { specType: "phase-spec", specPath: SPEC_REL, planPath: PLAN_REL, graph },
+    pipeline: { specType: "spec", specPath: SPEC_REL, planPath: PLAN_REL, graph },
     workspace: { dir: workspace.path, id: SLUG },
     phase: "implement",
     openPhase: "implement",
@@ -608,9 +601,7 @@ describe("the prompt record's landing", () => {
     expect(hostless.reads.dispatchFrame(hostless.frame, BRIEF_REL)).toEqual({ kind: "no-host" });
     expect(existsSync(promptsDirOf(hostless))).toBe(false);
 
-    const narrowed = wire(new PromptBandsRenderer(), "claude", undefined, undefined, [
-      "phase-spec",
-    ]);
+    const narrowed = wire(new PromptBandsRenderer(), "claude", undefined, undefined, ["spec"]);
     const refused = await narrowed.lifecycle.advance(narrowed.frame);
     expect(refused.kind).toBe("blocked");
     expect(existsSync(promptsDirOf(narrowed))).toBe(false);
@@ -1002,8 +993,8 @@ describe("the reopen's pending-fix read", () => {
     const exitSide = { ...wired.frame, type: "plan" as const, key: "plan", doc: PLAN_REL };
     const pendingFix = {
       ...wired.frame,
-      type: "phase-spec" as const,
-      key: "phase-spec",
+      type: "spec" as const,
+      key: "spec",
       doc: SPEC_REL,
     };
     // The fixture's two review rounds both bound the bytes they reviewed; neither line moved
@@ -1012,7 +1003,7 @@ describe("the reopen's pending-fix read", () => {
     expect(wired.reads.reopenRequested(pendingFix)).toBe(false);
     // The phase-spec review now carries a finding, so its ledger route is the pending fix hop
     // that drift reopens onto `review` — not yet drifted, so the route is still `fix`.
-    wired.workspace.writeJson("phase-spec-review-1.json", {
+    wired.workspace.writeJson("spec-review-1.json", {
       findings: [{ severity: "warn", summary: "a warn" }],
     });
     expect(wired.lines.routeOf(pendingFix.key, pendingFix.type, pendingFix.doc)?.kind).toBe("fix");
@@ -1548,12 +1539,12 @@ describe("the document line's committed-without-report judgment on the productio
     // The review that opened this fix cycle: a blocker finding recorded on the line, its
     // carrier and ruling sidecar on the workspace, and the document digest the line reviewed.
     const specNow = readFileSync(path.join(repo, SPEC_REL), "utf8");
-    wired.workspace.writeJson("phase-spec-review-1.json", {
+    wired.workspace.writeJson("spec-review-1.json", {
       findings: [{ severity: "blocker", lens: "correctness", summary: "a" }],
     });
-    wired.workspace.writeText("phase-spec-review-1.c1.rulings.md", "# rulings\n");
-    wired.ledger.recordDocReview("phase-spec", SPEC_REL, docBodyOf(specNow));
-    wired.ledger.recordRound("phase-spec", {
+    wired.workspace.writeText("spec-review-1.c1.rulings.md", "# rulings\n");
+    wired.ledger.recordDocReview("spec", SPEC_REL, docBodyOf(specNow));
+    wired.ledger.recordRound("spec", {
       op: "review",
       cycle: 1,
       attempt: 1,
@@ -1562,22 +1553,22 @@ describe("the document line's committed-without-report judgment on the productio
     });
     const fixFrame: FrameFacts = {
       ...wired.frame,
-      type: "phase-spec",
-      key: "phase-spec",
+      type: "spec",
+      key: "spec",
       command: "fix",
       phase: "fix",
       openPhase: "fix",
       round: 1,
       attempt: 1,
       doc: SPEC_REL,
-      target: { type: "phase-spec", id: SPEC_REL },
+      target: { type: "spec", id: SPEC_REL },
       reviews: null,
     };
     wired.runner.onRun = () => {
       if (opts.move) {
         repoWrite(wired.repo, SPEC_REL, `${specNow}the round's own line.\n`);
       }
-      wired.workspace.writeJson("phase-spec-fix-1.json", {
+      wired.workspace.writeJson("spec-fix-1.json", {
         status: "APPROVED",
         artifacts: {},
         dispositions: { a: { status: "fixed" } },
@@ -1739,7 +1730,7 @@ describe("the frozen task blocks", () => {
     repoWrite(wired.repo, TWO_TASKS_REL, TWO_TASKS);
     wired.ledger.closeWave("tasks-1", [1]);
     expect(frozenOf(wired, "plan", TWO_TASKS_REL)).toEqual([1]);
-    for (const type of ["phase-spec", "standalone-spec", "charter", "wave", "branch"] as const) {
+    for (const type of ["spec", "wave", "branch"] as const) {
       expect(frozenOf(wired, type, TWO_TASKS_REL), `type ${type}`).toEqual([]);
     }
     // The same tree through the REAL assembly: a phase-spec frame — the spec document is the
@@ -1747,7 +1738,7 @@ describe("the frozen task blocks", () => {
     // the empty set, and the hop the instruction value is built from carries no cell. Today and
     // after this change the fixture answers empty here: the arm is the neighbour half, and it
     // states that the type gate holds on a document whose own bytes carry no task block.
-    const specFrame: FrameFacts = { ...wired.frame, type: "phase-spec", doc: SPEC_REL };
+    const specFrame: FrameFacts = { ...wired.frame, type: "spec", doc: SPEC_REL };
     const context = wired.reads.preflight(specFrame, { kind: "absent", locked: false });
     expect(context.frozen).toEqual([]);
     // The hop the context carries is the producer's own value: read it through the producer's
@@ -1792,7 +1783,7 @@ describe("the route head's step", () => {
    *  (a readable carrier each, or the closure cannot be judged) and the plan's only wave closed
    *  over its task set, so the wave's closure hands the line to the branch review. */
   const walkToTheBranch = (wired: Wired): void => {
-    for (const line of ["phase-spec", "plan"] as const) {
+    for (const line of ["spec", "plan"] as const) {
       const rel = line === "plan" ? PLAN_REL : SPEC_REL;
       wired.ledger.recordRound(line, { op: "review", cycle: 1 });
       wired.ledger.recordDocReview(
@@ -1820,7 +1811,7 @@ describe("the route head's step", () => {
   it("reads the step off the hop, and answers nothing when the head names none", () => {
     const wired = wire(new PromptBandsRenderer());
     const pipeline = {
-      specType: "phase-spec" as const,
+      specType: "spec" as const,
       specPath: SPEC_REL,
       planPath: PLAN_REL,
       graph: TaskGraph.parse(PLAN_TEXT, translate),
@@ -1905,7 +1896,7 @@ describe("the route head's step", () => {
     // the frame asks for the wave's implement round. ONE assembly hands the context over, the
     // real boundary refuses it, and the surface renders that same verdict — so this case IS
     // the acceptance sentence: the refusal and the step it demands in one output.
-    const wired = wire(new PromptBandsRenderer(), "claude", undefined, undefined, ["phase-spec"]);
+    const wired = wire(new PromptBandsRenderer(), "claude", undefined, undefined, ["spec"]);
     const context = wired.reads.preflight(wired.frame, { kind: "absent", locked: false });
     // The gate carries the hop OPAQUELY — its segment may not name the advance segment's types,
     // type imports included — so this arm reads the cell back into the shape the assembly really
@@ -2199,9 +2190,9 @@ describe("the brief's material sections", () => {
     seedReviews(wired, [1, 2, 3], "§3");
     const docFrame: FrameFacts = {
       ...wired.frame,
-      type: "phase-spec",
+      type: "spec",
       command: "review",
-      target: { type: "phase-spec", id: String(SPEC_REL) },
+      target: { type: "spec", id: String(SPEC_REL) },
       round: 4,
     };
     const landing = await wired.reads.brief(docFrame);

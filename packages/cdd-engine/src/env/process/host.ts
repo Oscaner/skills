@@ -129,9 +129,9 @@ export interface HostRow {
  *  is that home. An exported, ordered list of the same words would read as a second canonical
  *  table, and the reconciliation pins only catch the one direction (a word added to the
  *  vocabulary and missing from the table), never "two tables exist". The order here is the
- *  review band's reading order, which is NOT the identity vocabulary's canonical order; nobody
- *  outside this file keys off either name. */
-const SLOT_WORDS = ["phase-spec", "standalone-spec", "plan", "charter", "wave", "branch"] as const;
+ *  identity vocabulary's canonical order (`spec` · `plan` · `wave` · `branch`); nobody outside
+ *  this file keys off either name. */
+const SLOT_WORDS = ["spec", "plan", "wave", "branch"] as const;
 
 /** One dispatch slot word — the key domain of both dispatch-table faces, module-local like the
  *  tuple it derives from. */
@@ -160,7 +160,7 @@ export interface DispatchTable {
    *  row hung on any other word is a compile error at this table's own `satisfies` rather than
    *  a slot no frame reads; `run/dispatch/frame-assembly.ts` re-pins the domain through the
    *  runtime target vocabulary on the consumer side. The fix face splits into two groups and
-   *  each group names its own program: the code-fix group the debugging discipline, the
+   *  each group names its own skill: the code-fix group the debugging discipline, the
    *  document group the repair procedure — one row shape, two references, neither group a
    *  pointer into the other. Which targets are documents is answered by the identity vocabulary
    *  (`run/dispatch/values.ts#DispatchValues.#roleOf` owns that grouping), never by a second
@@ -230,7 +230,7 @@ export const HOSTS = {
 
 /** The dispatch table — the phase/type → skill-ref resolution. Every face answers: the
  *  implement face its single key, the review rows split two ways (the two node faces onto
- *  the code review and the four document faces onto the document review), and the fix rows
+ *  the code review and the two document faces onto the document review), and the fix rows
  *  split on the same grouping — the code-fix group onto the debugging discipline, whose
  *  signal is a failing test or a reproduction, and the docs-fix group onto the document
  *  repair procedure, whose job is the structural gate's line already in hand. */
@@ -239,18 +239,14 @@ export const DISPATCH = {
   review: {
     wave: { ref: "mattpocock-skills:code-review" },
     branch: { ref: "mattpocock-skills:code-review" },
-    "phase-spec": { ref: "kairos:cdd-docs-review" },
-    "standalone-spec": { ref: "kairos:cdd-docs-review" },
     plan: { ref: "kairos:cdd-docs-review" },
-    charter: { ref: "kairos:cdd-docs-review" },
+    spec: { ref: "kairos:cdd-docs-review" },
   },
   fix: {
     wave: { ref: "mattpocock-skills:diagnosing-bugs" },
     branch: { ref: "mattpocock-skills:diagnosing-bugs" },
-    "phase-spec": { ref: "kairos:cdd-docs-fix" },
-    "standalone-spec": { ref: "kairos:cdd-docs-fix" },
     plan: { ref: "kairos:cdd-docs-fix" },
-    charter: { ref: "kairos:cdd-docs-fix" },
+    spec: { ref: "kairos:cdd-docs-fix" },
   },
 } as const satisfies DispatchTable;
 

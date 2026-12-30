@@ -1,14 +1,12 @@
 // packages/cdd-engine/src/docs/identity/doc-parse.ts
-// The four parse faces: one class per document type, each extracting structure into a
+// The three parse faces: one class per document type, each extracting structure into a
 // typed record and deciding nothing.
 //
-//   charter      → its declared table sections (File paths · Issue inventory · Phase
-//                  inventory · Decision index · Change history) and the chain root's anchor set;
+//   spec         → the prose section surface and the shared change register;
 //   plan         → the `### Task N:` blocks and their reserved fields, plus the shared
 //                  change register;
-//   phase-spec   → the `## Design` double layer (groups + items) and the head's chain
-//                  anchors;
-//   standalone-spec  → the prose section surface and the degraded chain root.
+//   decision     → the lightest face: the head and the prose sections, with no change
+//                  register at all (a landed decision is frozen).
 //
 // WHICH heading is a section, which line is a table row and which anchor a value belongs
 // to all come from the declared registry (its anchors and value shapes) and from the
@@ -31,7 +29,7 @@ import { declaredRegistries } from "./registry.ts";
 import type { DocType, ElementLocation, ElementRegistry } from "./types.ts";
 
 /** The projection carrier — one projector over the declared registries, shared by the
- *  four parsers (each binds its own document type's slice face). */
+ *  three parsers (each binds its own document type's slice face). */
 const projector = new Projector(declaredRegistries);
 
 /** One markdown heading block — a heading line and the lines up to the next heading. */
@@ -62,58 +60,21 @@ export interface ParsedTable {
   readonly rows: readonly (readonly string[])[];
 }
 
-/** One parsed phase-inventory row of a charter — the chain's anchor set. */
-export interface ChainPhase {
-  /** The registered phase id. */
-  readonly id: string;
-  /** The phase-spec cell text (link tokens). */
-  readonly designCell: string;
-  /** The plan cell text (link tokens). */
-  readonly planCell: string;
-  /** The Record cell text (link tokens) — the phase's record address, resolved by the same
-   *  chain read as the two document cells. */
-  readonly recordCell: string;
-  /** The Dependency cell text. */
-  readonly dependencyCell: string;
-}
-
-/** One link parsed from a line — the target only (nothing reads the link text). */
-export interface ChainLink {
-  /** The link's target. */
-  readonly target: string;
-}
-
 /** The cross-doc chain root a document carries — extracted and LEFT as an interface.
  *  Every resolution judgment (does the slug exist, is the version in the lineage)
  *  belongs to the judging face, never to a parse. */
 export interface ChainRoot {
   /** The document type of the chain root's own document. */
   readonly docType: DocType;
-  /** The `program:` slug reference (phase-spec only) — the parent charter's `slug:`
-   *  value, never a path. */
-  readonly programLink: ChainLink | null;
-  /** The charter's phase-inventory rows — the chain's anchor set (charter only). */
-  readonly phases: readonly ChainPhase[];
 }
 
-/** The charter parse record — the head, the table sections and the chain root. */
-export interface CharterParsed {
-  readonly docType: "charter";
-  /** The typed head, or null when parsed without one. */
+/** The spec parse record — the head and the prose section surface. */
+export interface SpecParsed {
+  readonly docType: "spec";
   readonly head: FrontMatter | null;
-  /** The title — the head's `title:` scalar ("" without a head). */
   readonly title: string;
-  /** The declared `##` sections in document order. */
   readonly sections: readonly SectionBlock[];
-  /** The parsed tables (each empty when its section is absent). */
-  readonly tables: {
-    readonly "File paths": ParsedTable;
-    readonly "Issue inventory": ParsedTable;
-    readonly "Phase inventory": ParsedTable;
-    readonly "Decision index": ParsedTable;
-    readonly "Change history": ParsedTable;
-  };
-  /** The cross-doc chain root (its Phase-inventory rows are the anchor set). */
+  readonly tables: { readonly "Change history": ParsedTable };
   readonly chain: ChainRoot;
 }
 
@@ -130,48 +91,18 @@ export interface PlanParsed {
   readonly chain: ChainRoot;
 }
 
-/** One `### N.` design group and its `#### N.M` items. */
-export interface DesignGroup {
-  /** The group's leading number token (`1` for `### 1. …`). */
-  readonly number: string;
-  /** The group's heading text (after the number token). */
-  readonly heading: string;
-  /** The group's items, in document order. */
-  readonly items: readonly DesignItem[];
-}
-
-/** One `#### N.M` design item. */
-export interface DesignItem {
-  /** The item's number token (`1.2` for `#### 1.2 …`). */
-  readonly number: string;
-  /** The item's heading text. */
-  readonly heading: string;
-}
-
-/** The phase-spec parse record — the head tuple and the design-body skeleton. */
-export interface PhaseSpecParsed {
-  readonly docType: "phase-spec";
+/** The decision parse record — the head and the prose sections: a frozen decision carries
+ *  no change register and no numbered outline. */
+export interface DecisionParsed {
+  readonly docType: "decision";
   readonly head: FrontMatter | null;
   readonly title: string;
   readonly sections: readonly SectionBlock[];
-  /** The `## Design` double layer, when the section is present. */
-  readonly design: readonly DesignGroup[];
-  readonly tables: { readonly "Change history": ParsedTable };
-  readonly chain: ChainRoot;
-}
-
-/** The standalone-spec parse record — the head and the prose section surface. */
-export interface SingleSpecParsed {
-  readonly docType: "standalone-spec";
-  readonly head: FrontMatter | null;
-  readonly title: string;
-  readonly sections: readonly SectionBlock[];
-  readonly tables: { readonly "Change history": ParsedTable };
   readonly chain: ChainRoot;
 }
 
 /** The parsed-document union — one record per document type. */
-export type ParsedDoc = CharterParsed | PlanParsed | PhaseSpecParsed | SingleSpecParsed;
+export type ParsedDoc = SpecParsed | PlanParsed | DecisionParsed;
 
 /** The parse face's rejection, re-exported from its one home (`grammar/doc-syntax.ts`). */
 export { DocSyntaxError } from "../grammar/doc-syntax.ts";
@@ -226,9 +157,9 @@ export abstract class DocParser<P extends ParsedDoc> {
   }
 
   /** The parsed table of one declared table section (empty when the section or its table
-   *  is absent) — the ONE table-section read all four document types expose. A section's
-   *  table may be split by interior blank lines (the repository's own inventories are):
-   *  the grammar's `tables()` already recovers each run a blank line detaches as a
+   *  is absent) — the ONE table-section read every document type with a register exposes. A
+   *  section's table may be split by interior blank lines (the repository's own inventories
+   *  are): the grammar's `tables()` already recovers each run a blank line detaches as a
    *  headerless record, so its first headed table and those headerless continuation runs
    *  read as ONE record here, while a separately-headed table stays its own read and is
    *  never blended in. */
@@ -329,68 +260,21 @@ export abstract class DocParser<P extends ParsedDoc> {
 }
 
 /**
- * CharterParser — the charter: the table sections and the chain's anchor set.
+ * SpecParser — the prose section surface and the shared change register. It carries no
+ * `### N.` outline, so its chain root is the degraded (linkless) face.
  */
-export class CharterParser extends DocParser<CharterParsed> {
-  readonly docTypeName = "charter" as const;
+export class SpecParser extends DocParser<SpecParsed> {
+  readonly docTypeName = "spec" as const;
 
-  parse(tree: MarkdownTree, head: FrontMatter | null = null): CharterParsed {
-    const tables: CharterParsed["tables"] = {
-      "File paths": this.tableSection(tree, "## File paths"),
-      "Issue inventory": this.tableSection(tree, "## Issue inventory"),
-      "Phase inventory": this.tableSection(tree, "## Phase inventory"),
-      "Decision index": this.tableSection(tree, "## Decision index"),
-      "Change history": this.tableSection(tree, "## Change history"),
-    };
+  parse(tree: MarkdownTree, head: FrontMatter | null = null): SpecParsed {
     return {
-      docType: "charter",
+      docType: "spec",
       head,
       title: head?.title ?? "",
       sections: this.sectionsOf(tree),
-      tables,
-      chain: {
-        docType: "charter",
-        programLink: null,
-        phases: this.#phaseRows(tables["Phase inventory"]),
-      },
+      tables: { "Change history": this.tableSection(tree, "## Change history") },
+      chain: { docType: "spec" },
     };
-  }
-
-  /** The Phase-inventory rows as chain phases — header-driven column mapping. The header is
-   *  not taken on trust: `phase-inventory-row-shape` holds it to the declared column set, so
-   *  a stale name reds there instead of answering "" here and switching two faces off. */
-  #phaseRows(table: ParsedTable): ChainPhase[] {
-    if (table.headerRow === null) return [];
-    const columns = new Map<string, number>();
-    for (const [index, cell] of table.headerRow.entries()) {
-      columns.set(cell.toLowerCase(), index);
-    }
-    if (columns.get("phase") === undefined) return [];
-    const design = columns.get("phase-spec");
-    const plan = columns.get("plan");
-    const record = columns.get("record");
-    const dependency = columns.get("dependency");
-    const phases: ChainPhase[] = [];
-    for (const row of table.rows) {
-      const id = this.#phaseId(row);
-      if (id === "") continue;
-      phases.push({
-        id,
-        designCell: design === undefined ? "" : (row[design] ?? ""),
-        planCell: plan === undefined ? "" : (row[plan] ?? ""),
-        recordCell: record === undefined ? "" : (row[record] ?? ""),
-        dependencyCell: dependency === undefined ? "" : (row[dependency] ?? ""),
-      });
-    }
-    return phases;
-  }
-
-  /** The phase id of one data row — the cell carrying a phase-id token, read through the
-   *  declared `Phase id token` value shape (no second literal grammar). */
-  #phaseId(row: readonly string[]): string {
-    const pattern = this.valuePatternOf("Phase id token");
-    const idCell = row.find((cell) => pattern?.test(cell.trim()) === true);
-    return idCell === undefined ? "" : idCell.trim();
   }
 }
 
@@ -410,120 +294,32 @@ export class PlanParser extends DocParser<PlanParsed> {
       sections: this.sectionsOf(tree),
       taskBlocks: this.taskBlocksOf(tree),
       tables: { "Change history": this.tableSection(tree, "## Change history") },
-      chain: { docType: "plan", programLink: null, phases: [] },
+      chain: { docType: "plan" },
     };
   }
 }
 
 /**
- * PhaseSpecParser — the head tuple and the `## Design` double layer.
+ * DecisionParser — the lightest face: the head and the four prose sections. A decision
+ * carries no change register (it is frozen on landing) and no numbered outline.
  */
-export class PhaseSpecParser extends DocParser<PhaseSpecParsed> {
-  readonly docTypeName = "phase-spec" as const;
+export class DecisionParser extends DocParser<DecisionParsed> {
+  readonly docTypeName = "decision" as const;
 
-  parse(tree: MarkdownTree, head: FrontMatter | null = null): PhaseSpecParsed {
-    const program = head?.program ?? null;
+  parse(tree: MarkdownTree, head: FrontMatter | null = null): DecisionParsed {
     return {
-      docType: "phase-spec",
+      docType: "decision",
       head,
       title: head?.title ?? "",
       sections: this.sectionsOf(tree),
-      design: this.designOf(tree),
-      tables: { "Change history": this.tableSection(tree, "## Change history") },
-      chain: {
-        docType: "phase-spec",
-        programLink: program === null ? null : { target: program },
-        phases: [],
-      },
-    };
-  }
-
-  /** The design double layer — the `### N.` groups and their `#### N.M` items of the
-   *  `## Design` section, located through the registry's declared design-body anchors
-   *  (WHICH heading is a group is declared data) and decomposed by the one numbered-line
-   *  split below. */
-  designOf(tree: MarkdownTree): DesignGroup[] {
-    const design = this.#locationOf("## Design");
-    const group = this.#locationOf("### N. group heading");
-    const item = this.#locationOf("#### N.M item heading");
-    if (design === undefined || group === undefined || item === undefined) return [];
-    const designLine = tree
-      .sections()
-      .find((section) => DocParser.headingMatches(design, section.text))?.line;
-    if (designLine === undefined) return [];
-    const groups: DesignGroup[] = [];
-    let open: DesignGroup | null = null;
-    for (const heading of tree.headings()) {
-      if (heading.line <= designLine) continue;
-      if (heading.depth === 2) break;
-      if (DocParser.headingMatches(group, heading.text)) {
-        const split = PhaseSpecParser.#splitHeading(heading.text, "### ".length, true);
-        open = { number: split.number, heading: split.heading, items: [] };
-        groups.push(open);
-        continue;
-      }
-      if (open !== null && DocParser.headingMatches(item, heading.text)) {
-        (open.items as DesignItem[]).push(
-          PhaseSpecParser.#splitHeading(heading.text, "#### ".length, false),
-        );
-      }
-    }
-    return groups;
-  }
-
-  /** The declared location of one registry anchor (undefined when unregistered). */
-  #locationOf(anchor: string): ElementLocation | undefined {
-    return this.registry.elements.find((element) => element.anchor === anchor)?.selector;
-  }
-
-  /** One numbered heading's number and text — the number runs to the first dot (group
-   *  form) or the first space (item form); the text is the trimmed rest. The ONE split
-   *  of the design double layer. */
-  static #splitHeading(
-    heading: string,
-    prefixLength: number,
-    dotTerminated: boolean,
-  ): { number: string; heading: string } {
-    const payload = heading.slice(prefixLength);
-    let end = 0;
-    while (end < payload.length) {
-      const char = payload[end];
-      if (dotTerminated && char === ".") break;
-      if (!dotTerminated && (char === " " || char === "\t")) break;
-      end += 1;
-    }
-    const number = payload.slice(0, end);
-    if (end >= payload.length) return { number, heading: "" };
-    let text = payload.slice(end);
-    if (dotTerminated && text.startsWith(".")) text = text.slice(1);
-    return { number, heading: text.trim() };
-  }
-}
-
-/**
- * SingleSpecParser — the lightest document type: the head and four prose sections. It
- * carries no parent charter and no `### N.` outline, so its chain root is the degraded
- * (linkless) face.
- */
-export class SingleSpecParser extends DocParser<SingleSpecParsed> {
-  readonly docTypeName = "standalone-spec" as const;
-
-  parse(tree: MarkdownTree, head: FrontMatter | null = null): SingleSpecParsed {
-    return {
-      docType: "standalone-spec",
-      head,
-      title: head?.title ?? "",
-      sections: this.sectionsOf(tree),
-      tables: { "Change history": this.tableSection(tree, "## Change history") },
-      chain: { docType: "standalone-spec", programLink: null, phases: [] },
+      chain: { docType: "decision" },
     };
   }
 }
 
 /** The composed parsers by document type — the ONE dispatch table of the parse face. */
 export const docTypeParsers: Record<DocType, DocParser<ParsedDoc>> = {
-  charter: new CharterParser("charter"),
+  spec: new SpecParser("spec"),
   plan: new PlanParser("plan"),
-  "phase-spec": new PhaseSpecParser("phase-spec"),
-  "standalone-spec": new SingleSpecParser("standalone-spec"),
+  decision: new DecisionParser("decision"),
 };

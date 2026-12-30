@@ -13,16 +13,16 @@
 //
 // Rule zero (over the 200-line class limit): this module is a DATA table, not a class.
 // It exceeds the limit because a registry is methodology contract data — one row per
-// declared element — and splitting the four registries into four modules would buy
+// declared element — and splitting the three registries into three modules would buy
 // navigation cost without removing a single variation.
 //
-// The same file carries the WORD declarations beside the element registries: the dependency
-// cell's head and class vocabulary, and the `Files` label vocabulary. They are judgment-slot
-// data — a reader reads a spelling against them at its own slot before it judges — and they are
-// not recognition rows: the skeleton has no locale path, so a declared word never rewrites a
-// whole body and never edits prose that merely carries the same spelling. Beside them sit the
-// placeholder FORMS — the shapes a holder value carries, read by the judgment plane's one
-// exemption (`Invariant#isPlaceholder`) rather than by a reader that normalizes a spelling.
+// The same file carries the WORD declarations beside the element registries: the `Files`
+// label vocabulary. They are judgment-slot data — a reader reads a spelling against them at
+// its own slot before it judges — and they are not recognition rows: the skeleton has no
+// locale path, so a declared word never rewrites a whole body and never edits prose that
+// merely carries the same spelling. Beside them sit the placeholder FORMS — the shapes a
+// holder value carries, read by the judgment plane's one exemption (`Invariant#isPlaceholder`)
+// rather than by a reader that normalizes a spelling.
 //
 // `Loc` is the location factory (a composed query reads as one expression at its row).
 
@@ -44,7 +44,7 @@ export const TASK_ID_VALUE_PATTERN = "^[1-9]\\d*$";
 const SLUG_VALUE = new RegExp(SLUG_VALUE_PATTERN);
 
 /** Whether a value is a legal slug — the ONE reading of the declared domain (a workspace
- *  directory name and a `program:` reference share it). */
+ *  directory name and a `driven-by` reference share it). */
 export const isLegalSlug = (value: string): boolean => SLUG_VALUE.test(value);
 
 /**
@@ -130,15 +130,16 @@ class Loc {
   }
 }
 /** The declaration clause every registry table satisfies: one row states EVERY element
- *  field, except the `skeleton` cell, which stays optional so a row that emits its key writes
- *  nothing at all. `Required<RegistryElement>` would make the optional cell mandatory and
- *  force an explicit `emit` on every row — the exact inverse of the declared default. */
-type RegistryRow = Required<Omit<RegistryElement, "skeleton">> & Pick<RegistryElement, "skeleton">;
+ *  field, except the `skeleton` and `cardinality` cells, which stay optional so a row that
+ *  emits its key as a scalar writes nothing at all. `Required<RegistryElement>` would make
+ *  those cells mandatory and force an explicit `emit` on every row — the exact inverse of the
+ *  declared default. */
+type RegistryRow = Required<Omit<RegistryElement, "skeleton" | "cardinality">> &
+  Pick<RegistryElement, "skeleton" | "cardinality">;
 
-const CHARTER = [
-  // charter — its head block, its charter facets and its table sections.
-  // Header block — YAML front-matter keys (a frontmatter-home anchor IS the
-  // front-matter key name; the value patterns are scalar shapes, §2.3).
+const SPEC = [
+  // spec — the lightest registry: the head block and the prose sections. A spec is driven by
+  // one or more landed decision records (`driven-by`, a required slug list).
   {
     anchor: "title",
     presence: "required",
@@ -155,9 +156,6 @@ const CHARTER = [
     home: "frontmatter",
     selector: Loc.frontmatter("doc-type"),
   },
-  // The version's home is the register's newest row: the head key is a coordinate the
-  // generator no longer emits, and a conforming document need not carry it. A document that
-  // still writes one keeps it, and its declared domain still judges the value.
   {
     anchor: "version",
     presence: "optional",
@@ -191,73 +189,59 @@ const CHARTER = [
     home: "frontmatter",
     selector: Loc.frontmatter("author"),
   },
-  // `##`-ranked sections.
+  // The decision records that drive this spec — one or more D slugs, in either the scalar or
+  // the sequence spelling. The list shape is declared here; the read face is `values`.
   {
-    anchor: "## Document scope",
+    anchor: "driven-by",
     presence: "required",
-    valuePattern: "^## Document scope$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Document scope"),
+    valuePattern: SLUG_VALUE_PATTERN,
+    cardinality: "list",
+    refKind: "slug-ref",
+    home: "frontmatter",
+    selector: Loc.frontmatter("driven-by"),
   },
   {
-    anchor: "## File paths",
+    anchor: "issues",
     presence: "optional",
-    valuePattern: "^## File paths$",
+    valuePattern: "^.+$",
     refKind: "none",
-    home: "section",
-    selector: Loc.heading("## File paths"),
+    home: "frontmatter",
+    selector: Loc.frontmatter("issues"),
   },
+  // The prose body surface — the four sections in document order.
   {
-    anchor: "## Program charter",
+    anchor: "## Background & root cause",
     presence: "required",
-    valuePattern: "^## Program charter$",
+    valuePattern: "^## Background & root cause$",
     refKind: "none",
     home: "section",
-    selector: Loc.heading("## Program charter"),
+    selector: Loc.heading("## Background & root cause"),
   },
-  // The decision ledger of the charter — the index whose rows carry one assertion each, with
-  // the reasoning living in the linked record file. Declared RECOMMENDED (the skeleton shows
-  // the position, the contract never refuses its absence): every charter document that
-  // predates this section legitimately lacks it, so `required` would refuse the whole corpus.
-  // The slot sits HERE, right after `## Program charter`: `SectionOrderInvariant` reads the
-  // `## ` anchors in registry order, so appending it would report an order fallback for
-  // every later section.
   {
-    anchor: "## Decision index",
+    anchor: "## Design decisions",
+    presence: "required",
+    valuePattern: "^## Design decisions$",
+    refKind: "none",
+    home: "section",
+    selector: Loc.heading("## Design decisions"),
+  },
+  {
+    anchor: "## Acceptance",
+    presence: "required",
+    valuePattern: "^## Acceptance$",
+    refKind: "none",
+    home: "section",
+    selector: Loc.heading("## Acceptance"),
+  },
+  // The alternative surface — RECOMMENDED: emitted into the skeleton, never required.
+  {
+    anchor: "## Rejected approaches",
     presence: "recommended",
-    valuePattern: "^## Decision index$",
+    valuePattern: "^## Rejected approaches$",
     refKind: "none",
     home: "section",
-    selector: Loc.heading("## Decision index"),
+    selector: Loc.heading("## Rejected approaches"),
   },
-  {
-    anchor: "## Issue inventory",
-    presence: "required",
-    valuePattern: "^## Issue inventory$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Issue inventory"),
-  },
-  {
-    anchor: "## Phase inventory",
-    presence: "required",
-    valuePattern: "^## Phase inventory$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Phase inventory"),
-  },
-  {
-    anchor: "## Boundary rules",
-    presence: "required",
-    valuePattern: "^## Boundary rules$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Boundary rules"),
-  },
-  // The constraint surface (Form A delta-only) — the retired charter Constraints
-  // header bullet normalised to the body section + its delta bullet (the body
-  // anchor must be declared before the skeleton composes it, §2.4).
   {
     anchor: "## Constraints",
     presence: "required",
@@ -266,22 +250,7 @@ const CHARTER = [
     home: "section",
     selector: Loc.heading("## Constraints"),
   },
-  {
-    anchor: "Constraint delta bullet",
-    presence: "required",
-    valuePattern: "^- ",
-    refKind: "none",
-    home: "section",
-    selector: Loc.list(Loc.heading("## Constraints"), /^- /),
-  },
-  {
-    anchor: "## Maintenance",
-    presence: "required",
-    valuePattern: "^## Maintenance$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Maintenance"),
-  },
+  // Change history — the version-lineage surface (same shape as the plan's).
   {
     anchor: "## Change history",
     presence: "required",
@@ -290,275 +259,6 @@ const CHARTER = [
     home: "section",
     selector: Loc.heading("## Change history"),
   },
-  // Charter facets (`###`/`####` leaves under the charter). The value patterns below are
-  // English canonicals, and the skeleton they judge carries no locale column — there is no
-  // recognition pass under the parse face, so no second hand-written zh pattern lives here
-  // either.
-  {
-    anchor: "### Goal",
-    presence: "required",
-    valuePattern: "^### Goal",
-    refKind: "none",
-    home: "facet",
-    selector: Loc.heading("### Goal"),
-  },
-  {
-    anchor: "### Non-goals",
-    presence: "required",
-    valuePattern: "^### Non-goals",
-    refKind: "none",
-    home: "facet",
-    selector: Loc.heading("### Non-goals"),
-  },
-  {
-    anchor: "### Cross-cutting",
-    presence: "required",
-    valuePattern: "^### Cross-cutting",
-    refKind: "none",
-    home: "facet",
-    selector: Loc.heading("### Cross-cutting"),
-  },
-  // The LEGACY registration facet of the charter — `### 设计决策留存`. It keeps its
-  // OPTIONAL declaration on purpose: the decision index above is the surface an author
-  // writes today, and this facet is what an earlier charter still carries, so retiring the
-  // element would refuse a document the program has not migrated. Its `valuePattern` is a
-  // PREFIX (the corpus writes a dated suffix after the heading), so a suffixed heading
-  // resolves — the judgment reads the pattern, never the anchor literal.
-  {
-    anchor: "### 设计决策留存",
-    presence: "optional",
-    valuePattern: "^### 设计决策留存",
-    refKind: "none",
-    home: "facet",
-    selector: Loc.heading("### 设计决策留存"),
-  },
-  {
-    anchor: "#### [MFRBEN] group",
-    presence: "optional",
-    valuePattern: "^#### [MFRBEN] group",
-    refKind: "none",
-    home: "facet",
-    selector: Loc.heading(/^#### [MFRBEN] group/),
-  },
-  {
-    anchor: "#### Upstream Endorsements",
-    presence: "optional",
-    valuePattern: "^#### Upstream Endorsements$",
-    refKind: "none",
-    home: "facet",
-    selector: Loc.heading("#### Upstream Endorsements"),
-  },
-  // Issue inventory — the anchor-registration domain.
-  {
-    anchor: "Issue inventory columns",
-    presence: "required",
-    valuePattern: "^\\| Phase \\| Issue \\(ref\\) \\| Title summary \\|$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.table(
-      Loc.heading("## Issue inventory"),
-      /^\| Phase \| Issue \(ref\) \| Title summary \|$/,
-    ),
-  },
-  {
-    anchor: "Issue row",
-    presence: "required",
-    valuePattern: "^\\|\\s*P\\d+(\\.\\d+)*\\s*\\|",
-    refKind: "issue-ref",
-    home: "table",
-    selector: Loc.table(Loc.heading("## Issue inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/),
-  },
-  {
-    anchor: "Issue ref cell",
-    presence: "required",
-    valuePattern: "^(none|#\\d+|\\[#\\d+\\]|#\\d+#issuecomment-\\d+|（[^）]*）|\\([^)]*\\))$",
-    refKind: "issue-ref",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Issue inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^(none|#\d+|\[#\d+\]|#\d+#issuecomment-\d+|（[^）]*）|\([^)]*\))$/,
-      2,
-    ),
-  },
-  {
-    anchor: "issuecomment anchor",
-    presence: "conditional",
-    valuePattern: "^#\\d+#issuecomment-\\d+$",
-    refKind: "issue-ref",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Issue inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^#\d+#issuecomment-\d+$/,
-      2,
-    ),
-  },
-  // Phase inventory row ledger.
-  {
-    anchor: "Phase inventory columns",
-    presence: "required",
-    valuePattern:
-      "^\\| # \\| Phase \\| Conclusion \\| phase-spec \\| plan \\| Record \\| Dependency \\|$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.table(
-      Loc.heading("## Phase inventory"),
-      /^\| # \| Phase \| Conclusion \| phase-spec \| plan \| Record \| Dependency \|$/,
-    ),
-  },
-  {
-    anchor: "Phase row",
-    presence: "required",
-    valuePattern: "^\\|\\s*P\\d+(\\.\\d+)*\\s*\\|",
-    refKind: "phase-id",
-    home: "table",
-    selector: Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/),
-  },
-  {
-    anchor: "Phase id token",
-    presence: "required",
-    valuePattern: "^P\\d+(\\.\\d+)*$",
-    refKind: "phase-id",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^P\d+(\.\d+)*$/,
-      1,
-    ),
-  },
-  {
-    anchor: "plan cell",
-    presence: "required",
-    valuePattern:
-      "^(?:✔\\s*)?(?:Pending|\\[Pending\\]|In-flight|\\[In-flight\\]|Done|\\[[^\\]]+\\]\\([^)]+\\))(?:\\s*[（(][^）)]*[）)])?(?:\\s+[\\s\\S]*)?$",
-    refKind: "markdown-link",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^(?:✔\s*)?(?:Pending|\[Pending\]|In-flight|\[In-flight\]|Done|\[[^\]]+\]\([^)]+\))/,
-      5,
-    ),
-  },
-  {
-    anchor: "phase-spec cell",
-    presence: "required",
-    valuePattern:
-      "^(?:✔\\s*)?(?:\\[[^\\]]+\\]\\([^)]+\\)|P\\d+(\\.\\d+)*-design|Done|\\[Pending\\])(?:\\s*[（(][^）)]*[）)])?(?:\\s+[\\s\\S]*)?$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^(?:✔\s*)?(?:\[[^\]]+\]\([^)]+\)|P\d+(\.\d+)*-design|Done|\[Pending\])/,
-      4,
-    ),
-  },
-  // The phase row's record address — the `Record` column the `Conclusion` / `Scope` swap
-  // introduced. Two halves: the `markdown-link` ref kind plus the whole-cell anchored link
-  // shape. `refKind` alone is a label (the judgment plane holds no refKind → shape map), so
-  // the shape lives in `valuePattern`; the CELL match is value-independent (`/.*/`) so an
-  // EMPTY cell is located too, and the anchored shape then runs on the blank arm — `/./`
-  // locates no empty cell, which would leave that arm permanently green.
-  {
-    anchor: "Phase record cell",
-    presence: "required",
-    valuePattern: "^\\[[^\\]]+\\]\\([^)]+\\)$",
-    refKind: "markdown-link",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /.*/,
-      6,
-    ),
-  },
-  // The dependency cell carries a clause grammar whose annotations are free text, so its
-  // shape is NOT declarable here: `valuePattern` bans the empty cell only (`^.+$`) and says
-  // nothing about the grammar — a pattern shaped like the grammar would red every legal
-  // annotation. It is not a dead declaration: the selector is value-independent (`.*`), so a
-  // blank cell is located too, and the `domain` face judges exactly one thing in this column —
-  // the cell is not empty. That is also why `^.+$` may not be dropped: a blank dependency cell
-  // slips past both halves at once, the grammar holding over zero clauses being vacuous. The
-  // clause grammar has exactly one home: the rule that reads the RAW cell text.
-  {
-    anchor: "Dependency cell",
-    presence: "required",
-    valuePattern: "^.+$",
-    refKind: "phase-id",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /.*/,
-      7,
-    ),
-  },
-  // Decision index table — the charter's decision ledger. Every row here is RECOMMENDED for
-  // the same reason the section row is: the skeleton emits the slot (only `required` and
-  // `recommended` generate one), while a charter document written before this section is
-  // never refused. The `#` cell is the marker AND the address: the cell must BE one link
-  // (whole-cell anchored — an unanchored pattern accepts `见 [D5](…)`), and the identity
-  // token declares the row's leading bracketed marker without constraining its spelling.
-  //
-  // The three CELL elements below locate by TABLE AND COLUMN only — their row locator
-  // carries no match. A row filter shaped like a link would drop every row whose first cell
-  // is blank or prose BEFORE the cell walk ran, so the whole-cell shapes would never execute
-  // on exactly the cells they exist to judge. `Loc.row`'s default `tableBody` guard keeps the
-  // header row out of the candidates, and `Decision row` stays the VALUE-SHAPED table locator
-  // (a `table` walk carries no such guard), so the first cell's shape is judged once by
-  // `Decision link cell` and never a second time by a row element.
-  {
-    anchor: "Decision index columns",
-    presence: "recommended",
-    valuePattern: "^\\| # \\| Decision \\| Ruling \\| Status \\|$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.table(
-      Loc.heading("## Decision index"),
-      /^\| # \| Decision \| Ruling \| Status \|$/,
-    ),
-  },
-  {
-    anchor: "Decision row",
-    presence: "recommended",
-    valuePattern: "^\\|\\s*\\[[^\\]]+\\]\\(",
-    refKind: "markdown-link",
-    home: "table",
-    selector: Loc.table(Loc.heading("## Decision index"), /^\|\s*\[[^\]]+\]\(/),
-  },
-  {
-    anchor: "Decision id token",
-    presence: "recommended",
-    valuePattern: "^\\[[^\\]]+\\]",
-    refKind: "markdown-link",
-    home: "table",
-    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 1),
-  },
-  {
-    anchor: "Decision link cell",
-    presence: "recommended",
-    valuePattern: "^\\[[^\\]]+\\]\\([^)]+\\)$",
-    refKind: "markdown-link",
-    home: "table",
-    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 1),
-  },
-  {
-    anchor: "Status cell",
-    presence: "recommended",
-    valuePattern: "^(accepted|superseded|deprecated)$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.cell(Loc.row(Loc.table(Loc.heading("## Decision index"))), /.*/, 4),
-  },
-  // File paths artifact table.
-  {
-    anchor: "File path row",
-    presence: "optional",
-    valuePattern: "^\\| [^|]+ \\| `[^`]+` \\|$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.table(Loc.heading("## File paths"), /^\| [^|]+ \| `[^`]+` \|$/),
-  },
-  // Change history — the version-lineage surface. Both the row selector and the
-  // version-cell read are anchored at the FIRST column: a row's identity is a cell
-  // that IS `v<n>.<m>`, never prose carrying a version token. The judgment plane's
-  // `lineageRows` / `lineageVersion` reads hold the same anchor (`invariants.ts`).
   {
     anchor: "Change history row",
     presence: "required",
@@ -589,42 +289,6 @@ const CHARTER = [
       Loc.row(Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/)),
       /^\d{4}-\d{2}-\d{2}$/,
       2,
-    ),
-  },
-  {
-    anchor: "Backfill clause",
-    presence: "conditional",
-    valuePattern: "(Pending|\\[Pending\\])\\s*(→|->)\\s*\\S+",
-    refKind: "version-lineage",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/)),
-      /(Pending|\[Pending\])\s*(→|->)\s*\S+/,
-      3,
-    ),
-  },
-  {
-    anchor: "Design claim token",
-    presence: "conditional",
-    valuePattern: "^P\\d+(\\.\\d+)*-design$",
-    refKind: "phase-id",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^P\d+(\.\d+)*-design$/,
-      4,
-    ),
-  },
-  {
-    anchor: "Phase range ref",
-    presence: "optional",
-    valuePattern: "^P\\d+(\\.\\d+)*\\s*[-–—]\\s*P\\d+(\\.\\d+)*$",
-    refKind: "phase-id",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Phase inventory"), /^\|\s*P\d+(\.\d+)*\s*\|/)),
-      /^P\d+(\.\d+)*\s*[-–—]\s*P\d+(\.\d+)*$/,
-      3,
     ),
   },
 ] as const satisfies readonly RegistryRow[];
@@ -727,10 +391,10 @@ const PLAN = [
     home: "task-block",
     selector: Loc.heading(/^### Task ([1-9]\d*):/),
   },
-  // Task block sections — the seven reserved `#### Key` headings (P21 §7). The
-  // legacy bullet shape (`- **Key**: …`) carries NO declaration of its own: the
-  // `PlanTaskBlocksReader` normalizes it into the same block record, so the field
-  // key/token surface below judges both shapes by one declaration.
+  // Task block sections — the seven reserved `#### Key` headings. The legacy bullet shape
+  // (`- **Key**: …`) carries NO declaration of its own: the `PlanTaskBlocksReader` normalizes
+  // it into the same block record, so the field key/token surface below judges both shapes by
+  // one declaration.
   {
     anchor: "#### Objective",
     presence: "required",
@@ -804,9 +468,6 @@ const PLAN = [
     home: "task-field",
     selector: Loc.taskField("#### Acceptance"),
   },
-  // The single directed edge — declares which other tasks this one depends on
-  // (any existing task id; forward references are legal — the anti-dependency gate
-  // retired, T24; the value prefix carries the list, §3.8).
   {
     anchor: "#### DependsOn",
     presence: "required",
@@ -842,10 +503,8 @@ const PLAN = [
     home: "task-field",
     selector: Loc.taskField(/\b(?:Task|T)\s*([1-9]\d*)\b(?!\.\d)/),
   },
-  // Change history — the version-lineage surface (P4.1 T2 · charter-isomorphic): the
-  // section heading + the row/version/date cells. Presence is required on the
-  // heading (since P4.1 every plan carries a Change-history table); the row cells are
-  // domain-judged on the table rows.
+  // Change history — the version-lineage surface: the section heading plus the
+  // row/version/date cells.
   {
     anchor: "## Change history",
     presence: "required",
@@ -887,12 +546,10 @@ const PLAN = [
     ),
   },
 ] as const satisfies readonly RegistryRow[];
-const PHASE_SPEC = [
-  // phase-spec — the head block, the design double layer and the acceptance/constraint
-  // surfaces.
-  // Header block — YAML front-matter keys (the frontmatter-home anchor IS the
-  // key name). The old line-scan phase-id fallback is retired — its anchor never
-  // appeared in any document literal and it had zero consumers.
+const DECISION = [
+  // decision — one landed decision record: the head block, two relation lists and four prose
+  // sections. A decision is frozen once landed, so it carries no `version` key and no
+  // change-history table.
   {
     anchor: "title",
     presence: "required",
@@ -908,15 +565,6 @@ const PHASE_SPEC = [
     refKind: "none",
     home: "frontmatter",
     selector: Loc.frontmatter("doc-type"),
-  },
-  {
-    anchor: "version",
-    presence: "optional",
-    valuePattern: "^v\\d+\\.\\d+$",
-    refKind: "version-lineage",
-    home: "frontmatter",
-    selector: Loc.frontmatter("version"),
-    skeleton: "omit",
   },
   {
     anchor: "date",
@@ -935,353 +583,85 @@ const PHASE_SPEC = [
     selector: Loc.frontmatter("slug"),
   },
   {
-    anchor: "program",
+    anchor: "author",
     presence: "required",
+    valuePattern: "^.+$",
+    refKind: "none",
+    home: "frontmatter",
+    selector: Loc.frontmatter("author"),
+  },
+  // The two relation keys — one or more D slugs, in either the scalar or the sequence
+  // spelling. `supersedes` marks the pointed-at records non-current; `related` is a weak
+  // link that takes part in no currency judgment.
+  {
+    anchor: "supersedes",
+    presence: "optional",
     valuePattern: SLUG_VALUE_PATTERN,
+    cardinality: "list",
     refKind: "slug-ref",
     home: "frontmatter",
-    selector: Loc.frontmatter("program"),
+    selector: Loc.frontmatter("supersedes"),
   },
   {
-    anchor: "author",
-    presence: "required",
-    valuePattern: "^.+$",
-    refKind: "none",
-    home: "frontmatter",
-    selector: Loc.frontmatter("author"),
-  },
-  // The double-layer design body.
-  {
-    anchor: "## Design",
-    presence: "required",
-    valuePattern: "^## Design$",
-    refKind: "none",
-    home: "design-body",
-    selector: Loc.heading("## Design"),
-  },
-  {
-    anchor: "### N. group heading",
-    presence: "required",
-    valuePattern: "^### \\d+\\. ",
-    refKind: "none",
-    home: "design-body",
-    selector: Loc.heading(/^### \d+\. /, Loc.heading("## Design")),
-  },
-  {
-    anchor: "#### N.M item heading",
-    presence: "required",
-    valuePattern: "^#### \\d+\\.\\d+ ",
-    refKind: "none",
-    home: "design-body",
-    selector: Loc.heading(/^#### \d+\.\d+ /, Loc.heading("## Design")),
-  },
-  {
-    anchor: "### Acceptance criteria",
-    presence: "required",
-    valuePattern: "^### Acceptance criteria$",
-    refKind: "none",
-    home: "design-body",
-    selector: Loc.heading("### Acceptance criteria"),
-  },
-  {
-    anchor: "Acceptance entry",
-    presence: "required",
-    valuePattern: "^- `",
-    refKind: "none",
-    home: "design-body",
-    selector: Loc.list(Loc.heading("### Acceptance criteria"), /^- `/),
-  },
-  // The alternative surface — RECOMMENDED: emitted into the skeleton, never required (the
-  // author may drop it; the presence rule skips every non-`required` value).
-  {
-    anchor: "## Rejected approaches",
-    presence: "recommended",
-    valuePattern: "^## Rejected approaches$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Rejected approaches"),
-  },
-  // The inheritance-point constraint surface (delta-only).
-  {
-    anchor: "## Constraints",
-    presence: "required",
-    valuePattern: "^## Constraints$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Constraints"),
-  },
-  {
-    anchor: "Constraint delta bullet",
-    presence: "required",
-    valuePattern: "^- ",
-    refKind: "none",
-    home: "section",
-    selector: Loc.list(Loc.heading("## Constraints"), /^- /),
-  },
-  // Conditional sections — written only when their condition holds, zero residue otherwise.
-  {
-    anchor: "## Deviations",
-    presence: "conditional",
-    valuePattern: "^## Deviations$",
-    refKind: "none",
-    home: "conditional",
-    selector: Loc.heading("## Deviations"),
-  },
-  {
-    anchor: "Deviations columns",
-    presence: "conditional",
-    valuePattern: "^\\| Charter assumption \\| Phase decision \\| Charter updated\\? \\|$",
-    refKind: "none",
-    home: "conditional",
-    selector: Loc.table(
-      "root",
-      /^\| Charter assumption \| Phase decision \| Charter updated\? \|$/,
-    ),
-  },
-  {
-    anchor: "Deviations row",
-    presence: "conditional",
-    valuePattern: "^\\|\\s*[^|]+\\s*\\|\\s*[^|]+\\s*\\|\\s*(Yes|No)\\b",
-    refKind: "none",
-    home: "conditional",
-    selector: Loc.table("root", /^\|\s*[^|]+\s*\|\s*[^|]+\s*\|\s*(Yes|No)\b/),
-  },
-  {
-    anchor: "Charter updated answer",
-    presence: "conditional",
-    valuePattern: "^Yes",
-    refKind: "none",
-    home: "conditional",
-    selector: Loc.cell(
-      Loc.row(Loc.table("root", /^\|\s*[^|]+\s*\|\s*[^|]+\s*\|\s*(Yes|No)\b/)),
-      /^Yes/,
-      3,
-    ),
-  },
-  {
-    anchor: "## Incremental warning",
-    presence: "conditional",
-    valuePattern: "^## Incremental warning$",
-    refKind: "none",
-    home: "conditional",
-    selector: Loc.heading("## Incremental warning"),
-  },
-  {
-    anchor: "## Notes for downstream",
-    presence: "conditional",
-    valuePattern: "^## Notes for downstream$",
-    refKind: "none",
-    home: "conditional",
-    selector: Loc.heading("## Notes for downstream"),
-  },
-  {
-    anchor: "## Review record",
-    presence: "conditional",
-    valuePattern: "^## Review record$",
-    refKind: "none",
-    home: "conditional",
-    selector: Loc.heading("## Review record"),
-  },
-  // Change history — the version-lineage surface (P4.1 T2 · charter-isomorphic): the
-  // section heading + the row/version/date cells. Presence is required on the
-  // heading (since P4.1 every phase-spec carries a Change-history table).
-  {
-    anchor: "## Change history",
-    presence: "required",
-    valuePattern: "^## Change history$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Change history"),
-  },
-  {
-    anchor: "Change history row",
-    presence: "required",
-    valuePattern: "^\\|\\s*v\\d+\\.\\d+\\s*\\|",
-    refKind: "version-lineage",
-    home: "table",
-    selector: Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/),
-  },
-  {
-    anchor: "Version token",
-    presence: "required",
-    valuePattern: "^v\\d+\\.\\d+$",
-    refKind: "version-lineage",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/)),
-      /^v\d+\.\d+$/,
-      1,
-    ),
-  },
-  {
-    anchor: "Change history date",
-    presence: "required",
-    valuePattern: "^\\d{4}-\\d{2}-\\d{2}$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/)),
-      /^\d{4}-\d{2}-\d{2}$/,
-      2,
-    ),
-  },
-] as const satisfies readonly RegistryRow[];
-const SINGLE_SPEC = [
-  // standalone-spec — the lightest registry: the head block and four prose sections.
-  // Header block — YAML front-matter keys (the frontmatter-home anchor IS the
-  // key name). The repaired/ruling carrier keeps the issue pointer as an
-  // optional `issues` scalar (standalone-spec only, §2.3).
-  {
-    anchor: "title",
-    presence: "required",
-    valuePattern: "^.+$",
-    refKind: "none",
-    home: "frontmatter",
-    selector: Loc.frontmatter("title"),
-  },
-  {
-    anchor: "doc-type",
-    presence: "required",
-    valuePattern: `^(${DOC_TYPE_VALUES.join("|")})$`,
-    refKind: "none",
-    home: "frontmatter",
-    selector: Loc.frontmatter("doc-type"),
-  },
-  {
-    anchor: "version",
+    anchor: "related",
     presence: "optional",
-    valuePattern: "^v\\d+\\.\\d+$",
-    refKind: "version-lineage",
-    home: "frontmatter",
-    selector: Loc.frontmatter("version"),
-    skeleton: "omit",
-  },
-  {
-    anchor: "date",
-    presence: "required",
-    valuePattern: "^\\d{4}-\\d{2}-\\d{2}$",
-    refKind: "none",
-    home: "frontmatter",
-    selector: Loc.frontmatter("date"),
-  },
-  {
-    anchor: "slug",
-    presence: "required",
     valuePattern: SLUG_VALUE_PATTERN,
-    refKind: "none",
+    cardinality: "list",
+    refKind: "slug-ref",
     home: "frontmatter",
-    selector: Loc.frontmatter("slug"),
+    selector: Loc.frontmatter("related"),
   },
+  // The prose body surface, in document order: the decision, its context, what was rejected
+  // and the consequences.
   {
-    anchor: "author",
+    anchor: "## Decision",
     presence: "required",
-    valuePattern: "^.+$",
-    refKind: "none",
-    home: "frontmatter",
-    selector: Loc.frontmatter("author"),
-  },
-  {
-    anchor: "issues",
-    presence: "optional",
-    valuePattern: "^.+$",
-    refKind: "none",
-    home: "frontmatter",
-    selector: Loc.frontmatter("issues"),
-  },
-  // The prose body surface — the free-form's four sections in document order.
-  {
-    anchor: "## Background & root cause",
-    presence: "required",
-    valuePattern: "^## Background & root cause$",
+    valuePattern: "^## Decision$",
     refKind: "none",
     home: "section",
-    selector: Loc.heading("## Background & root cause"),
+    selector: Loc.heading("## Decision"),
   },
   {
-    anchor: "## Design decisions",
+    anchor: "## Context",
     presence: "required",
-    valuePattern: "^## Design decisions$",
+    valuePattern: "^## Context$",
     refKind: "none",
     home: "section",
-    selector: Loc.heading("## Design decisions"),
+    selector: Loc.heading("## Context"),
   },
-  {
-    anchor: "## Acceptance",
-    presence: "required",
-    valuePattern: "^## Acceptance$",
-    refKind: "none",
-    home: "section",
-    selector: Loc.heading("## Acceptance"),
-  },
-  // The alternative surface — RECOMMENDED: emitted into the skeleton, never required.
   {
     anchor: "## Rejected approaches",
-    presence: "recommended",
+    presence: "required",
     valuePattern: "^## Rejected approaches$",
     refKind: "none",
     home: "section",
     selector: Loc.heading("## Rejected approaches"),
   },
   {
-    anchor: "## Constraints",
+    anchor: "## Consequences",
     presence: "required",
-    valuePattern: "^## Constraints$",
+    valuePattern: "^## Consequences$",
     refKind: "none",
     home: "section",
-    selector: Loc.heading("## Constraints"),
+    selector: Loc.heading("## Consequences"),
   },
-  // Change history — the version-lineage surface (same shape as the other types).
   {
-    anchor: "## Change history",
-    presence: "required",
-    valuePattern: "^## Change history$",
+    anchor: "## Related",
+    presence: "optional",
+    valuePattern: "^## Related$",
     refKind: "none",
     home: "section",
-    selector: Loc.heading("## Change history"),
-  },
-  {
-    anchor: "Change history row",
-    presence: "required",
-    valuePattern: "^\\|\\s*v\\d+\\.\\d+\\s*\\|",
-    refKind: "version-lineage",
-    home: "table",
-    selector: Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/),
-  },
-  {
-    anchor: "Version token",
-    presence: "required",
-    valuePattern: "^v\\d+\\.\\d+$",
-    refKind: "version-lineage",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/)),
-      /^v\d+\.\d+$/,
-      1,
-    ),
-  },
-  {
-    anchor: "Change history date",
-    presence: "required",
-    valuePattern: "^\\d{4}-\\d{2}-\\d{2}$",
-    refKind: "none",
-    home: "table",
-    selector: Loc.cell(
-      Loc.row(Loc.table(Loc.heading("## Change history"), /^\|\s*v\d+\.\d+\s*\|/)),
-      /^\d{4}-\d{2}-\d{2}$/,
-      2,
-    ),
+    selector: Loc.heading("## Related"),
   },
 ] as const satisfies readonly RegistryRow[];
 
-/** The four declared registries — the judgment data and the projection surfaces' single
+/** The three declared registries — the judgment data and the projection surfaces' single
  *  derivation source. */
 export const declaredRegistries: DeclaredRegistries = {
-  charter: { docType: "charter", elements: CHARTER },
+  spec: { docType: "spec", elements: SPEC },
   plan: { docType: "plan", elements: PLAN },
-  "phase-spec": { docType: "phase-spec", elements: PHASE_SPEC },
-  "standalone-spec": { docType: "standalone-spec", elements: SINGLE_SPEC },
+  decision: { docType: "decision", elements: DECISION },
 };
-
 // ---------------------------------------------------------------------------
 // the placeholder forms beside the registries
 // ---------------------------------------------------------------------------
@@ -1312,36 +692,6 @@ export const PLACEHOLDER_FORMS: readonly PlaceholderFormRow[] = [
 // ---------------------------------------------------------------------------
 // the word declarations beside the registries
 // ---------------------------------------------------------------------------
-
-/** One declared word of the dependency-cell grammar: the canonical spelling. A reader reads an
- *  observed spelling against these rows, so a declared spelling is accepted and a spelling the
- *  table does not carry stays outside the grammar. There is no alias column: the skeleton is
- *  monolingual, so there is no locale spelling to recognize to another. */
-export interface DependencyWordRow {
-  /** The canonical spelling — the value a reader answers. */
-  readonly canonical: string;
-}
-
-/** One declared dependency-clause HEAD: the word a clause opens with, plus the clause kind that
- *  word produces. The kind is the recognition result (`depends-on` carries a target, `none`
- *  stands alone), so the reader answers it from the row rather than from a code literal. */
-export interface DependencyHeadRow extends DependencyWordRow {
-  readonly kind: "depends-on" | "none";
-}
-
-/** The declared head vocabulary of a `Dependency` cell's clause grammar — the words a clause
- *  may open with. */
-export const DEPENDENCY_HEADS: readonly DependencyHeadRow[] = [
-  { canonical: "depends-on", kind: "depends-on" },
-  { canonical: "‖", kind: "none" },
-];
-
-/** The declared class vocabulary of a `depends-on` clause — the words a clause's body may open
- *  with, before its colon. */
-export const DEPENDENCY_CLASSES: readonly DependencyWordRow[] = [
-  { canonical: "hard" },
-  { canonical: "satisfied" },
-];
 
 /** One declared `Files` label spelling — one row per spelling, carrying the two facts that
  *  spelling answers: the VERB face (what the row states) and the CLAIM face (whether the path it

@@ -1,6 +1,6 @@
 // packages/cdd-engine/src/docs/grammar/frontmatter.ts
 // The front-matter head: a `---` fence split over the `yaml` engine, and a typed head
-// that carries only scalar facts.
+// whose accessors answer scalar facts and string lists.
 //
 // A parse failure is a TYPED, POSITIONED throw — never a null head. The distinction
 // matters: a null head reads as "this document declares no doc-type", which turns a
@@ -80,9 +80,7 @@ const errorOf = (raw: unknown, block: readonly string[]): FrontMatterError => {
 };
 
 /**
- * FrontMatter — one document's typed head. Invariant: every accessor answers a scalar
- * fact of the declared record, or null — a list, a mapping and a number are not head
- * values, and a document with no head answers null everywhere.
+ * FrontMatter — one document's typed head. Invariant: `value` answers a scalar; `values` answers a string list — a mapping and a number are not head values, and a document with no head answers empty everywhere.
  */
 export class FrontMatter {
   readonly #record: Readonly<Record<string, unknown>> | null;
@@ -99,9 +97,26 @@ export class FrontMatter {
   /** One key's scalar value, or null when the key is missing or its value is not a
    *  string. */
   value(key: string): string | null {
-    if (this.#record === null) return null;
-    const raw = this.#record[key];
+    const raw = this.raw(key);
     return typeof raw === "string" ? raw : null;
+  }
+
+  /** One key's string list: a string sequence answers its elements, a single string answers
+   *  a one-element list, and anything else — a mapping, a number, an absent key — answers
+   *  the empty list. This accessor never judges the shape: which key takes a list, and
+   *  whether a value has it at all, is the registry row's judgment. */
+  values(key: string): readonly string[] {
+    const raw = this.raw(key);
+    if (typeof raw === "string") return [raw];
+    if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === "string");
+    return [];
+  }
+
+  /** One key's raw head value as the head parsed it, or undefined when the key is absent.
+   *  `value` and `values` answer only the forms they accept, so the list-shape gate reads
+   *  this instead — it alone tells an empty sequence from a mapping or a number. */
+  raw(key: string): unknown {
+    return this.#record === null ? undefined : this.#record[key];
   }
 
   /** The document identity (`slug:`). */
@@ -112,11 +127,6 @@ export class FrontMatter {
   /** The document class (`doc-type:`). */
   get docType(): string | null {
     return this.value("doc-type");
-  }
-
-  /** The program slug reference (`program:`). */
-  get program(): string | null {
-    return this.value("program");
   }
 
   /** The version token (`version:`). */

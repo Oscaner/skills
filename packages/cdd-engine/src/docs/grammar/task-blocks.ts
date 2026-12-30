@@ -24,7 +24,7 @@
 // are read out rather than rejected here — whether a cycle blocks a wave is the gate's
 // judgment, not the grammar's. A reserved section declared TWICE inside one block IS
 // rejected here — but only in the `plan` scope: the reserved set is the PLAN's grammar, so a
-// charter or spec that carries a task-shaped appendix is judged by its own rule rows, never
+// spec or decision that carries a task-shaped appendix is judged by its own rule rows, never
 // refused for a grammar it does not own. The rejection is a typed `DocSyntaxError` the
 // judgment materializes as one finding.
 

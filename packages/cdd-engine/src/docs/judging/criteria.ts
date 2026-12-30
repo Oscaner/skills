@@ -235,10 +235,11 @@ export const RUBRIC_SLOTS = { artifact: "{artifact}", audience: "{audience}" } a
  *  reaches the two code-face shells and no others. */
 export const SEVERITY_RUBRIC = `${RUBRIC_PREAMBLE} ${CriteriaTiers.render()} ${CALIBRATION_TAIL}`;
 
-/** The kinds a review is dispatched for. Only the two code faces declare a criteria body
- *  here; a document kind's criteria live in the review procedure's branch for its type, and
- *  `spec` survives as the kind both spec-shaped targets resolve to. */
-export type ReviewKind = Exclude<TargetType, "phase-spec" | "standalone-spec"> | "spec";
+/** The kinds a review is dispatched for — the dispatch target vocabulary itself: the two
+ *  node faces (`wave` · `branch`) and the two document faces (`spec` · `plan`). Only the two
+ *  code faces declare a criteria body here; a document kind's criteria live in the review
+ *  procedure's branch for its type. `decision` has no review face and never enters here. */
+export type ReviewKind = TargetType;
 
 /** The code-face kinds, in declaration order — the ONE declaration of that set; the type is
  *  read off it, so a third entry could not enter the array without entering the type. */
@@ -252,11 +253,10 @@ export type CodeReviewKind = (typeof REVIEW_CODE_KINDS)[number];
 export const isCodeReviewKind = (kind: ReviewKind): kind is CodeReviewKind =>
   REVIEW_CODE_KINDS.includes(kind as CodeReviewKind);
 
-/** The ONE target → review-kind map: the two spec-shaped document targets resolve to the
- *  `spec` kind, so a target cannot silently drift onto another target's calibration slots or
- *  onto another target's label on the board. */
-export const reviewKindOf = (type: TargetType): ReviewKind =>
-  type === "phase-spec" || type === "standalone-spec" ? "spec" : type;
+/** The ONE target → review-kind map: a dispatch target IS its review kind, so a target
+ *  cannot silently drift onto another target's calibration slots or onto another target's
+ *  label on the board. */
+export const reviewKindOf = (type: TargetType): ReviewKind => type;
 
 /** The two code faces' slot values — one pair each, filled into the shared rubric. The map is
  *  keyed by `CodeReviewKind` on purpose: a document face's calibration lives in the review

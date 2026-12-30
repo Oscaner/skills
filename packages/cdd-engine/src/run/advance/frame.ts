@@ -123,8 +123,6 @@ export interface DocFacts {
   readonly slug: string | null;
   /** The `doc-type:` the document declares, when it declares one this engine knows. */
   readonly docType: TargetType | null;
-  /** The `program:` the document declares (the parent charter's slug). */
-  readonly program: string | null;
   /** The document's version cell — the `## Change history` register's newest row, ordered
    *  numerically (`v0.10` outranks `v0.9`); the head's declared `version:` answers only when
    *  the register carries no version row, and the cell is null when neither does. Derived at
@@ -132,7 +130,7 @@ export interface DocFacts {
   readonly version: string | null;
   /** The declared `status:`, when the document states one — the board row's second cell. */
   readonly status: string | null;
-  /** The declared `title:`, when the document states one — the program board's annotation. */
+  /** The declared `title:`, when the document states one. */
   readonly title: string | null;
 }
 
@@ -228,12 +226,6 @@ export interface FrameScene {
   readonly target: RouteTarget | null;
   /** The line identity cells. */
   readonly identity: LineIdentity;
-  /** The identity document's declared `program:` (the parent charter's slug), when it
-   *  declares one. */
-  readonly program: string | null;
-  /** The parent charter's coordinate, when the `program:` resolved to exactly one
-   *  document. */
-  readonly charter: string | null;
   /** The pipeline frontier's four declared cells. */
   readonly pipeline: PipelineInput;
   /** The phase's workspace directory and id — the dispatch's own coordinates. */
@@ -376,8 +368,6 @@ export class Frame {
       emptyFileTasks: emptyFilesOf(blocks),
       tasks: taskIds.ids,
       target,
-      program: identity.program,
-      charter: identity.charter,
       identity: this.#lines.walk.identityOf({
         type: request.type,
         doc,
@@ -529,40 +519,24 @@ export class Frame {
   }
 
   /** The same-slug IDENTITY document — the document of that slug which declares a
-   *  non-plan type word (the plan is the slug's plan, never the phase's identity), plus the
-   *  charter chain its `program:` names. An ambiguous slug is resolved by that DECLARATION,
-   *  never by a first pick: the path is the declaring document's own. */
+   *  non-plan type word (the plan is the slug's plan, never the phase's identity). An
+   *  ambiguous slug is resolved by that DECLARATION, never by a first pick: the path is the
+   *  declaring document's own. */
   #identityOf(
     slug: string,
     index: SlugIndex,
   ): {
     doc: string | null;
     docType: TargetType | null;
-    program: string | null;
-    charter: string | null;
   } {
     const entry = index.lookup(slug);
     const rels = entry.kind === "unique" ? [entry.rel] : entry.kind === "invalid" ? entry.rels : [];
     for (const rel of rels) {
       const facts = this.#reads.docFacts(rel);
       if (facts === null || facts.docType === null || facts.docType === "plan") continue;
-      return {
-        doc: rel,
-        docType: facts.docType,
-        program: facts.program,
-        charter: this.#charterOf(facts.program, index),
-      };
+      return { doc: rel, docType: facts.docType };
     }
-    return { doc: null, docType: null, program: null, charter: null };
-  }
-
-  /** The parent charter's coordinate, resolved by the slug the `program:` names — the
-   *  index's own set answer, so an ambiguous charter resolves to nothing rather than a
-   *  first pick. */
-  #charterOf(program: string | null, index: SlugIndex): string | null {
-    if (program === null) return null;
-    const entry = index.lookup(program);
-    return entry.kind === "unique" ? entry.rel : null;
+    return { doc: null, docType: null };
   }
 
   /** The document this frame JUDGES — the coordinate the caller named, never a derived one: a

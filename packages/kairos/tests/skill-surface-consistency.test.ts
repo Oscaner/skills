@@ -300,34 +300,6 @@ test("⑲ cdd-dev's Disciplines carry no roster of the CDD_BLOCKED channel's row
   }
 });
 
-/** The one token a site yields. Each site reads its own window, so a site that stops
- *  yielding names itself instead of blaming a neighbour. */
-const tokenAt = (window: string, pattern: RegExp, site: string): string => {
-  const match = window.match(pattern);
-  expect(match, `${site} yielded no token — the site's window no longer carries it`).toBeTruthy();
-  return match?.[1] ?? "";
-};
-
-/** The `## Failure Modes` row whose `behavior` cell carries a backticked token — the row a
- *  refusal's behavior and recovery action live in. `null` when no row carries the token, so a
- *  blocked token the table never explains reddens on its own name. */
-const failureRowOf = (
-  text: string,
-  token: string,
-): { failure: string; behavior: string; reason: string } | null => {
-  for (const match of sectionBodyOf(text, "Failure Modes").matchAll(
-    /^\|([^|\n]+)\|([^|\n]+)\|([^|\n]+)\|\s*$/gm,
-  )) {
-    const row = {
-      failure: match[1]!.trim(),
-      behavior: match[2]!.trim(),
-      reason: match[3]!.trim(),
-    };
-    if (row.behavior.includes(`\`${token}\``)) return row;
-  }
-  return null;
-};
-
 /** `I1`'s product sentence — this flow's boundary stated as the artefact it hands over. */
 const PRODUCT_SENTENCE = /this flow's only artefact is a verdict/;
 
@@ -417,7 +389,18 @@ const digraphNodeBodies = (digraph: string): Map<string, string> => {
  *  further along its body is a node whose name says something else. */
 const opensWithBlocked = (body: string): boolean => /^[\s([{*_`]*BLOCKED\b/.test(body);
 
-test("⑳ cdd-design states its write boundary once in its `Write boundary` discipline, points `I1` at it, retires the request-kind axis, and keeps its ledger failure face at one token", () => {
+/** The retired design-flow tokens: the ownership/registration/size gates and the charter branch
+ *  the old digraph carried, each read as its own zero arm over the whole file. */
+const RETIRED_FLOW_TOKENS: readonly string[] = [
+  "mode?",
+  "phase-registered?",
+  "run-cdd-charter",
+  "handoff-phase-design",
+  "size?",
+  "charter-ledger-unreadable",
+];
+
+test("⑳ cdd-design states its write boundary once in its `Write boundary` discipline, points `I1` at it, and walks the decision flow", () => {
   const text = readFileSync(path.join(SKILLS_DIR, "cdd-design", "SKILL.md"), "utf8");
 
   // ② The boundary is stated once, in the `Write boundary` discipline, and the invariant row
@@ -469,7 +452,7 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
 
   // ③ The retirement is total: each retired sentence is absent from the whole file, read one
   //    by one so a single restored sentence reddens on its own name — and so does each token
-  //    of the request-kind axis, which the flow no longer sorts its input by.
+  //    of the request-kind axis, and each node word the charter-era flow carried.
   for (const token of RETIRED_LOOP_TOKENS) {
     expect(
       text.includes(token),
@@ -482,105 +465,97 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
       `cdd-design/SKILL.md carries \`${token}\` — every request is a requirement to analyse, so the flow sorts its input by nothing before the analysis begins`,
     ).toBe(false);
   }
+  for (const token of RETIRED_FLOW_TOKENS) {
+    expect(
+      text.includes(token),
+      `cdd-design/SKILL.md carries the retired flow token \`${token}\` — the decision flow has no ownership/registration/size gate`,
+    ).toBe(false);
+  }
   expect(
     text.includes(RETIRED_OWNERSHIP_PHRASE),
     "cdd-design/SKILL.md carries the retired ownership opening phrase — ownership is one branch of the routing-mode gate, never its whole question",
   ).toBe(false);
-
-  // ④ The ledger failure face is ONE token at ONE branch: the branch count is read off
-  //    `explore-context`'s `Fail` first, then the token it carries must read byte-identically
-  //    in that bullet and in the `Failure Modes` `behavior` column. Counting before matching
-  //    is what makes a second blocked branch visible at all — a branch that carries its own
-  //    table row satisfies every per-token assertion below, so a first-match reading stays
-  //    green on the very shape this group exists to refuse. The blocking row's `behavior` cell
-  //    names no `none` at all: that cell states the stop and the recovery action, while `none`
-  //    is a verdict of the exit, defined there and never in the row that must not produce it.
+  expect(
+    text.includes("missing request"),
+    "cdd-design/SKILL.md names a `missing request` block — the request is always in hand, so that branch had neither a scenario nor a `Failure Modes` row",
+  ).toBe(false);
   const exploreFail = nodeSectionOf(
     sectionBodyOf(text, "Node Definitions"),
     "explore-context",
   ).match(/- \*\*Fail\*\*:([\s\S]*)/)?.[1];
   expect(exploreFail, "cdd-design carries no `explore-context` `Fail` bullet").toBeTruthy();
-  const blockedBranches = (exploreFail ?? "").match(/BLOCKED \(`[^`]+`\)/g) ?? [];
   expect(
-    blockedBranches.length,
-    `cdd-design's \`explore-context\` \`Fail\` carries ${blockedBranches.length} blocked branches (${blockedBranches.join(" · ") || "none"}) — the ledger failure face is exactly one token at one branch, so a second branch is a second failure mode this flow never declared`,
-  ).toBe(1);
-  const ledgerToken = tokenAt(
-    exploreFail ?? "",
-    /BLOCKED \(`([^`]+)`\)/,
-    "`explore-context`'s `Fail` branch",
-  );
-  const ledgerRow = failureRowOf(text, ledgerToken);
-  expect(
-    ledgerRow,
-    `cdd-design's \`Failure Modes\` table carries no row whose behavior cell names \`${ledgerToken}\` — a blocked token the table never explains leaves the operator with no declared recovery action`,
-  ).toBeTruthy();
-  expect(
-    tokenAt(
-      ledgerRow?.behavior ?? "",
-      /BLOCKED \(`([^`]+)`\)/,
-      "the ledger `Failure Modes` behavior column",
-    ),
-    `cdd-design's ledger failure token drifted: \`explore-context\`'s \`Fail\` reads \`${ledgerToken}\` while the \`Failure Modes\` behavior column reads another name — one token, two posts`,
-  ).toBe(ledgerToken);
-  expect(
-    text.includes("missing request"),
-    "cdd-design/SKILL.md names a `missing request` block — the request is always in hand, so that branch had neither a scenario nor a `Failure Modes` row",
-  ).toBe(false);
-  expect(
-    ledgerRow?.behavior?.includes("`none`") ?? true,
-    "the ledger blocking row's `behavior` cell names `none` — that cell states the stop and the recovery action; `none` is a verdict of the exit, defined there and never in the row that must not produce it",
+    (exploreFail ?? "").includes("BLOCKED"),
+    "cdd-design's `explore-context` blocks on a read — exploration is fail-open and gates nothing",
   ).toBe(false);
 
-  // ⑤ The gate's shape is a relation between rows, never a reading of the prose: `mode?` opens
-  //    exactly two labelled routes, each of which resolves through the digraph's node
-  //    definitions to a named node, lands on no blocking terminal, and the writer sentence says
-  //    who takes over. Resolving the target is what keeps a re-added blocking edge visible
-  //    without judging what any sentence means: a terminal's `BLOCKED` text lives in its
-  //    definition, never in its id, so a check over the bare id would only catch an author who
-  //    wrote the word into the edge label.
+  // ④ The digraph carries the decision node set, the `implement?` gate opens exactly two
+  //    labelled routes (yes -> run-cdd-spec, no -> handoff-next), and the blocking terminal
+  //    still hangs off `run-grilling-session` for the no-degradation policy.
   const digraph = sectionBodyOf(text, "Flow Digraph");
   const nodeBodies = digraphNodeBodies(digraph);
-  const modeEdges = [...digraph.matchAll(/^ {2}M -->(.+)$/gm)].map((match) => match[1]!.trim());
+  const nodeIds = new Map<string, string>();
+  for (const match of digraph.matchAll(/(\w+)\[([^\]]+)\]|(\w+)\{([^}]+)\}/g)) {
+    nodeIds.set((match[2] ?? match[4] ?? "").trim(), match[1] ?? match[3] ?? "");
+  }
+  const nodeBodyOf = (label: string): string => nodeBodies.get(nodeIds.get(label) ?? "") ?? "";
+  for (const node of [
+    "explore-context",
+    "run-grilling-session",
+    "run-cdd-decision",
+    "implement?",
+    "run-cdd-spec",
+    "handoff-next",
+  ]) {
+    expect(nodeBodyOf(node).length, `the digraph defines no \`${node}\` node`).toBeGreaterThan(0);
+  }
+  const nodeIdOf = (label: string): string => nodeIds.get(label) ?? "";
+  const implementId = nodeIdOf("implement?");
+  expect(implementId, "the digraph carries no `implement?` gate").not.toBe("");
+  const implementEdges = [
+    ...digraph.matchAll(new RegExp(`^ {2}${implementId} -->(.+)$`, "gm")),
+  ].map((match) => match[1]!.trim());
   expect(
-    modeEdges.length,
-    `cdd-design's \`mode?\` carries ${modeEdges.length} out-edges — ownership is one question with two answers, so the gate opens exactly two routes`,
+    implementEdges.length,
+    `\`implement?\` carries ${implementEdges.length} out-edges — one question with two answers, so the gate opens exactly two routes`,
   ).toBe(2);
-  const modeTargets = modeEdges.map((edge) => {
+  const routes = implementEdges.map((edge) => {
     const match = edge.match(/^\|([^|]+)\|\s*(\w+)/);
     expect(
       match,
-      `a \`mode?\` out-edge reads \`${edge}\` with no label or no target — an unlabelled decision edge names no route`,
+      `an \`implement?\` out-edge reads \`${edge}\` with no label or no target — an unlabelled decision edge names no route`,
     ).toBeTruthy();
     return { label: (match?.[1] ?? "").trim(), target: match?.[2] ?? "" };
   });
+  const specId = nodeIdOf("run-cdd-spec");
+  const handoffId = nodeIdOf("handoff-next");
   expect(
-    new Set(modeTargets.map(({ target }) => target)).size,
-    "both `mode?` out-edges land on the same node — two labelled routes that enter one node are one route with two names",
-  ).toBe(2);
-  const routeBodies = modeTargets.map(({ label, target }) => {
-    const body = nodeBodies.get(target);
+    new Set(routes.map(({ target }) => target)),
+    "the `implement?` routes do not land on `run-cdd-spec` and `handoff-next`",
+  ).toEqual(new Set([specId, handoffId]));
+  expect(
+    routes.find(({ target }) => target === specId)?.label.includes("yes"),
+    "the `run-cdd-spec` route carries no `yes` label",
+  ).toBe(true);
+  expect(
+    routes.find(({ target }) => target === handoffId)?.label.includes("no"),
+    "the `handoff-next` route carries no `no` label",
+  ).toBe(true);
+  for (const route of routes) {
     expect(
-      body,
-      `a \`mode?\` out-edge targets \`${target}\`, which the digraph never defines (\`${label}\`) — an edge whose target carries no definition names no route`,
-    ).toBeDefined();
-    expect(
-      opensWithBlocked(body ?? ""),
-      `a \`mode?\` out-edge lands on the terminal \`${body ?? target}\` (\`${label}\` → \`${target}\`) — every request is analysed, so the gate has no route that refuses one`,
+      opensWithBlocked(nodeBodies.get(route.target) ?? ""),
+      `an \`implement?\` out-edge lands on a blocking terminal (\`${route.target}\`) — every request is analysed, so the gate has no route that refuses one`,
     ).toBe(false);
-    return body ?? "";
-  });
-  expect(
-    [...routeBodies].sort(),
-    "the `mode?` routes do not land on `phase-registered?` and `run-grilling-session` — ownership's two answers are those two nodes, so an edge pointing anywhere else is a route this flow never declared",
-  ).toEqual(["phase-registered?", "run-grilling-session"]);
-  const routeWords = ["phase-within-program", "new-program"];
-  for (const word of routeWords) {
-    expect(
-      modeTargets.some(({ label }) => label.includes(word)),
-      `no \`mode?\` out-edge names \`${word}\` — the two routes are the ownership verdict's two answers, and each edge label carries its own`,
-    ).toBe(true);
   }
+  const grillingId = nodeIdOf("run-grilling-session");
+  expect(grillingId, "the digraph carries no `run-grilling-session` node").not.toBe("");
+  const grillingTargets = [
+    ...digraph.matchAll(new RegExp(`^ {2}${grillingId} -->\\s*(\\w+)`, "gm")),
+  ].map((match) => match[1]!);
+  expect(
+    grillingTargets.some((id) => opensWithBlocked(nodeBodies.get(id) ?? "")),
+    "the grilling node reaches no blocking terminal — the missing-plugin policy is no degradation",
+  ).toBe(true);
   const grillingBody = nodeSectionOf(
     sectionBodyOf(text, "Node Definitions"),
     "run-grilling-session",
@@ -588,6 +563,11 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
   expect(
     grillingBody.includes(GRILLING_IRREPLACEABLE),
     "`run-grilling-session` carries no irreplaceability sentence — an imported grilling is never stood in for by a one-shot questionnaire",
+  ).toBe(true);
+  const decisionBody = nodeSectionOf(sectionBodyOf(text, "Node Definitions"), "run-cdd-decision");
+  expect(
+    decisionBody.includes("cdd decision land --spec <path>"),
+    "`run-cdd-decision` books no digest — the only decision writer lands through `cdd decision land`",
   ).toBe(true);
   const description = text.match(/^description: (.+)$/m)?.[1] ?? "";
   expect(

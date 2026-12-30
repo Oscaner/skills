@@ -73,12 +73,7 @@ export interface RoundViolation {
  *  words are the dispatch seam's own termination vocabulary (`over-budget` · `stalled` ·
  *  `signal`); the first three are this record's — who ended the round. */
 export type EndedCause =
-  | "completed"
-  | "child-exit"
-  | "spawn-failure"
-  | "over-budget"
-  | "stalled"
-  | "signal";
+  "completed" | "child-exit" | "spawn-failure" | "over-budget" | "stalled" | "signal";
 
 /** The runtime companion of `EndedCause` — the ONE list of the six terminal causes, so a
  *  reader that tests `end.cause` against the closed set derives the words from here
@@ -117,8 +112,7 @@ export type RoundFamily = "died" | "blocked";
  *  (even with no non-blank line in it) and a log that could not be read at all. A single
  *  string list cannot carry both, and each face that prints a tail owes its own sentence. */
 export type RoundLogTail =
-  | { readonly kind: "tail"; readonly lines: readonly string[] }
-  | { readonly kind: "unreadable" };
+  { readonly kind: "tail"; readonly lines: readonly string[] } | { readonly kind: "unreadable" };
 
 /** How one round ended, as the booking step recorded it: the deciding cause, the log's own
  *  coordinate and the tail the step read at close time. */
@@ -288,7 +282,7 @@ export interface NodeRound {
 /** One crashed round's cell — the board's `died:` / `blocked:` rows take their cells here. */
 export interface CrashedRound {
   /** The row this round belongs to — the line word the ledger keys the row by. The board
-   *  prints its OWN label for it (`spec` · `wave W2` · `branch` · `charter`); this value
+   *  prints its OWN label for it (`spec` · `wave W2` · `branch`); this value
    *  spells no byte, and it is what keeps two rounds at one coordinate on two rows apart. */
   readonly line: string;
   readonly op: RoundOp;

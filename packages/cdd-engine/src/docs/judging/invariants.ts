@@ -4,20 +4,15 @@
 // exactly one class here, and the class's `name` is verbatim the row id.
 //
 //   doc scope    — presence · declared-section · domain · crosslink · section-order ·
-//                  continuity · residue · hollow · file-existence · sibling-scan ·
-//                  link-shape · slug-ref · cross-doc-chain · section-scoped-domain ·
-//                  phase-spec-cell-is-phase-spec;
+//                  continuity · hollow · cross-doc-chain;
 //                 the change-history family — change-history-version-unique ·
 //                  change-history-header-columns · change-history-row-shape ·
-//                  change-history-row-not-in-other-table · list-marker-not-doubled;
-//                 the identity legs — task-id-unique · phase-id-unique · decision-id-unique;
-//                 the decision index — decision-index-row-shape · decision-address-unique;
-//                 the table shapes — phase-inventory-row-shape;
-//                 the dependency cell — dependency-cell-grammar;
-//                 the record face — record-not-doc-root-entry;
-//                 the shape gate — change-history-date-shape;
+//                  change-history-row-not-in-other-table · change-history-date-shape ·
+//                  change-history-newest-last;
+//                 the identity leg — task-id-unique;
+//                 the observation leg — list-marker-not-doubled;
 //                 the graph legs — wave-width-at-most-three · single-create ·
-//                  dangling-task-ref · depends-on-cycle · change-history-newest-last;
+//                  dangling-task-ref · depends-on-cycle;
 //   ledger scope — closed-wave-fits-depends-on-layers · planned-tasks-vs-recorded-tasks
 //                  (a `LedgerRule`, judged with the ledger fact bundle).
 //
@@ -34,18 +29,13 @@
 // "the registry and the family it points at live together" is this phase's design decision,
 // and splitting the family per concern would reintroduce the registry-directory it removed.
 
-import path from "node:path";
 import type { RepoPath } from "../../env/paths/root.ts";
 import type { FrontMatter } from "../grammar/frontmatter.ts";
-import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { Lineage } from "../grammar/lineage.ts";
 import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
 import {
-  type ChainLink,
-  type CharterParsed,
-  type DesignGroup,
   DocParser,
   type ParsedDoc,
   type ParsedTable,
@@ -53,9 +43,6 @@ import {
 } from "../identity/doc-parse.ts";
 import type { DocShape, DocSkeleton, DocSlices, ElementSlice } from "../identity/project.ts";
 import {
-  DEPENDENCY_CLASSES,
-  DEPENDENCY_HEADS,
-  type DependencyHeadRow,
   FILE_LABEL_ROWS,
   type FileLabelRow,
   PLACEHOLDER_FORMS,
@@ -69,8 +56,7 @@ import type {
   RegistryElement,
 } from "../identity/types.ts";
 import type { Translate } from "../index.ts";
-import type { DocumentIndex, DocumentWorld } from "./closure.ts";
-import { docNamespaceOf, docRootNamesOf } from "./closure.ts";
+import { DecisionRelations, type DocumentIndex, type DocumentWorld } from "./closure.ts";
 import type { ResolvedNode, SelectorEngine } from "./selectors.ts";
 import { PathShape } from "./shape-rules.ts";
 import { MAX_TASKS_PER_WAVE } from "./wave-width.ts";
@@ -151,6 +137,9 @@ export interface JudgeContext {
   readonly world: DocumentWorld;
   /** The document index over that world — the slug / doc-type relation. */
   readonly index: DocumentIndex;
+  /** The slugs the decisions ledger carries a row for — the only owners whose `supersedes`
+   *  edge counts toward currency. Empty when no ledger is wired. */
+  readonly landedDecisions: ReadonlySet<string>;
   /** The translation port every finding message is resolved through. */
   readonly translate: Translate;
   /** The plan's topological layers (one task-id set per layer), injected by the caller —
@@ -199,25 +188,14 @@ export interface LedgerRule {
 // the abstract strategy base
 // ---------------------------------------------------------------------------
 
-/** The table section heading anchors of the charter the hollow rule reads. */
-const CHARTER_TABLE_NAMES = [
-  "Issue inventory",
-  "Phase inventory",
-  "Decision index",
-  "Change history",
-];
-
 /** Home surfaces the presence rule judges — the structural doc surface (table
- *  rows/columns/tokens are judged by hollow / section-scoped strategies). */
+ *  rows/columns/tokens are judged by the hollow strategy). */
 const PRESENCE_HOMES: ReadonlySet<string> = new Set([
   "frontmatter",
   "section",
-  "facet",
   "task-block",
   "task-field",
   "task-step",
-  "design-body",
-  "conditional",
 ]);
 
 /**
@@ -338,12 +316,12 @@ export abstract class Invariant {
     return this.record(ctx, "plan")?.taskBlocks ?? [];
   }
 
-  /** The doc's `## Change history` table — the ONE lineage read face all four doc types
-   *  expose. The record keeps the header and the body rows verbatim: a row whose cell count
-   *  disagrees with the header is judged by `change-history-row-shape`, never repaired or
-   *  dropped here. */
+  /** The doc's `## Change history` table — the ONE lineage read face every doc type with a
+   *  register exposes; a decision carries no register, so it reads the empty table. The record
+   *  keeps the header and the body rows verbatim: a row whose cell count disagrees with the
+   *  header is judged by `change-history-row-shape`, never repaired or dropped here. */
   protected changeHistory(ctx: JudgeContext): ParsedTable {
-    return ctx.parsed.tables["Change history"];
+    return ctx.parsed.docType === "decision" ? EMPTY_TABLE : ctx.parsed.tables["Change history"];
   }
 
   /** The version token of a lineage row — the FIRST cell read ANCHORED: the cell must BE the
@@ -379,54 +357,10 @@ export abstract class Invariant {
       .map((row) => this.lineageVersion(row))
       .filter((version) => version !== null) as readonly string[];
   }
-
-  /** The charter's table section heading anchors (registry-declared). */
-  protected charterTableHeadings(ctx: JudgeContext): readonly string[] {
-    if (ctx.docKey !== "charter") return [];
-    return ctx.registries.charter.elements
-      .filter(
-        (element) =>
-          element.home === "section" &&
-          element.anchor.startsWith("## ") &&
-          CHARTER_TABLE_NAMES.some((name) => element.anchor.includes(name)),
-      )
-      .map((element) => element.anchor);
-  }
-
-  /** The `[text](target)` targets of one line — the ONE link read of the rule plane (the
-   *  chain cells are the only surface that carries links). */
-  protected linksOnLine(line: string): readonly ChainLink[] {
-    const links: ChainLink[] = [];
-    for (const match of line.matchAll(MARKDOWN_LINK_GLOBAL)) {
-      links.push({ target: match[2] });
-    }
-    return links;
-  }
-
-  /** The link TEXT of the first `[text](target)` on one line — the marker read of the
-   *  decision `#` cell, whose link label is the row's identity. Null on a line that carries
-   *  no link. */
-  protected linkTextOnLine(line: string): string | null {
-    const match = MARKDOWN_LINK.exec(line);
-    return match === null ? null : (match[1] ?? "").trim();
-  }
-
-  /** The Decision-index `#` cells in row order — the ONE read of the decision marker column,
-   *  whose single link is both the row's identity and its record address. Empty when the
-   *  document carries no index. */
-  protected decisionMarkerCells(ctx: JudgeContext): readonly string[] {
-    const data = this.record(ctx, "charter");
-    if (data === null) return [];
-    return data.tables["Decision index"].rows.map((row) => row[0] ?? "");
-  }
 }
 
-/** The one `[text](target)` grammar of the rule plane — the chain and marker reads compile
- *  it, so a link's shape has a single expression. */
-const MARKDOWN_LINK = /\[([^\]]*)\]\(([^)]+)\)/;
-
-/** The global form of the same grammar — the multi-link read of one line. */
-const MARKDOWN_LINK_GLOBAL = new RegExp(MARKDOWN_LINK.source, "g");
+/** The empty change register a decision reads — no section, no header, no rows. */
+const EMPTY_TABLE: ParsedTable = { heading: "", headerRow: null, rows: [] };
 
 // ---------------------------------------------------------------------------
 // the ledger scope
@@ -543,7 +477,7 @@ export class PresenceInvariant extends Invariant {
       // The front-matter-home elements judge the typed head record — NEVER the body line
       // scan: front matter is data, and a body-line mention of a key is not an occurrence.
       if (slice.home === "frontmatter") {
-        if (ctx.head.value(element.anchor) !== null) continue;
+        if (PresenceInvariant.#presentOnHead(ctx, element)) continue;
         findings.push(
           this.finding(
             ctx,
@@ -579,6 +513,18 @@ export class PresenceInvariant extends Invariant {
     // "registers exactly once" judgment the missing side above reports.
     findings.push(...this.#headingUniqueness(ctx));
     return findings;
+  }
+
+  /** Whether a front-matter element is present on the head. A list element is present when it
+   *  carries at least one string item — an empty list reads as missing; a head value whose
+   *  list shape is broken is the `domain` face's finding, so presence does not repeat it. */
+  static #presentOnHead(ctx: JudgeContext, element: RegistryElement): boolean {
+    if (element.cardinality !== "list") return ctx.head.value(element.anchor) !== null;
+    const raw = ctx.head.raw(element.anchor);
+    if (raw === undefined) return false;
+    if (typeof raw === "string") return true;
+    if (Array.isArray(raw) && raw.every((item) => typeof item === "string")) return raw.length > 0;
+    return true;
   }
 
   /** Heading-style anchors: a duplicated heading line text is a duplicate registration. */
@@ -864,125 +810,6 @@ export class ChangeHistoryHeaderColumnsInvariant extends Invariant {
   }
 }
 
-/** The DECLARED `## Decision index` column set — the index header must equal it cell for cell
- *  (after `trim`), and every data row must carry its width. Four columns: the decision side
- *  has no `Record` column of its own, because the address lives inside the `#` cell's link. */
-export const DECISION_INDEX_COLUMNS = ["#", "Decision", "Ruling", "Status"] as const;
-
-/** The DECLARED `## Phase inventory` column set — same contract as the index: the header must
- *  equal it cell for cell (after `trim`), and every data row must carry its width. Seven
- *  columns, because `Scope` became `Conclusion` and `Acceptance criteria` became `Record`. */
-export const PHASE_INVENTORY_COLUMNS = [
-  "#",
-  "Phase",
-  "Conclusion",
-  "phase-spec",
-  "plan",
-  "Record",
-  "Dependency",
-] as const;
-
-/** The declared shape of one charter table: where its parse record lives, the column set its
- *  header must equal, and the labels its findings carry. */
-interface TableShape {
-  /** The parsed-table key this shape judges. */
-  readonly table: keyof CharterParsed["tables"];
-  /** The declared column set, in column order. */
-  readonly columns: readonly string[];
-  /** The table's name as the finding prose spells it (`Decision-index`). */
-  readonly title: string;
-  /** The finding's field. */
-  readonly field: string;
-}
-
-/** The two shape arms ONE charter table owes: its declared row width and its header's column
- *  set, read off the parser's table record (never a second per-line scan: the record already
- *  joins the headerless continuation runs a blank line detaches). Both are SHAPE facts the
- *  cell patterns cannot express: a row whose cell count disagrees with the declared columns (a
- *  dropped or hard-wrapped cell), and a header that does not carry the declared column set byte
- *  for byte (a renamed or reordered column silently redefines every row).
- *
- *  The header arm is what makes a NAME-KEYED cell read safe. `CharterParser.#phaseRows` takes
- *  the `Record` and `Dependency` cells by header name, so a header that kept the migration-era
- *  names would resolve neither: the two faces reading those cells would judge nothing while
- *  the contract reported zero findings. A lookup by name is only safe when the name is itself
- *  a judged fact — that is this arm. An absent section is not a shape defect: presence owns
- *  the missing table and `hollow` the present-but-empty one. */
-abstract class TableShapeInvariant extends Invariant {
-  /** The declared shape this judgment holds the table to. */
-  protected abstract readonly shape: TableShape;
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "charter");
-    if (data === null) return [];
-    const table = data.tables[this.shape.table];
-    // The parse record's empty table carries no heading: the section is absent, not broken.
-    if (table.heading === "") return [];
-    return [...this.#headerFindings(ctx, table), ...this.#widthFindings(ctx, table)];
-  }
-
-  /** The header arm: the table's own column line, cell for cell, after `trim`. */
-  #headerFindings(ctx: JudgeContext, table: ParsedTable): FindingDraft[] {
-    const header = table.headerRow;
-    if (header === null) return [];
-    const declared = this.shape.columns;
-    const cells = header.map((cell) => cell.trim());
-    const conforms =
-      cells.length === declared.length && cells.every((cell, index) => cell === declared[index]);
-    if (conforms) return [];
-    return [
-      this.finding(
-        ctx,
-        this.shape.field,
-        "judging.table.headerColumns",
-        { title: this.shape.title, cells: cells.join(" | "), declared: declared.join(" | ") },
-        `write the header as | ${declared.join(" | ")} | — the column set is declared, not free-form`,
-      ),
-    ];
-  }
-
-  /** The width arm: every data row against the declared column count. */
-  #widthFindings(ctx: JudgeContext, table: ParsedTable): FindingDraft[] {
-    const declared = this.shape.columns;
-    return table.rows
-      .filter((row) => row.length !== declared.length)
-      .map((row) =>
-        this.finding(
-          ctx,
-          this.shape.field,
-          "judging.table.rowShape",
-          { title: this.shape.title, cells: row.length, width: declared.length },
-          "keep the row on one line with one cell per declared column — a hard-wrapped cell parses as a row of its own",
-        ),
-      );
-  }
-}
-
-/** decision-index-row-shape — the `## Decision index` table's own shape. */
-export class DecisionIndexRowShapeInvariant extends TableShapeInvariant {
-  readonly name = "decision-index-row-shape";
-  protected readonly shape: TableShape = {
-    table: "Decision index",
-    columns: DECISION_INDEX_COLUMNS,
-    title: "Decision-index",
-    field: "## Decision index",
-  };
-}
-
-/** phase-inventory-row-shape — the `## Phase inventory` table's own shape. A charter that
- *  keeps the pre-rename header would otherwise never reach a judgment: the `Phase inventory
- *  columns` element's locator matches the declared line, so a stale one locates no candidate,
- *  while the parser's name-keyed cell reads answer "" for both renamed columns. */
-export class PhaseInventoryRowShapeInvariant extends TableShapeInvariant {
-  readonly name = "phase-inventory-row-shape";
-  protected readonly shape: TableShape = {
-    table: "Phase inventory",
-    columns: PHASE_INVENTORY_COLUMNS,
-    title: "Phase-inventory",
-    field: "Phase inventory",
-  };
-}
-
 /** change-history-row-not-in-other-table — a change-history row stays in its table. Any
  *  table row OUTSIDE `## Change history` whose first cell carries a version token (`v1.2`) is
  *  a lineage row parked in the wrong table. */
@@ -1112,66 +939,6 @@ export class TaskIdUniqueInvariant extends Invariant {
   }
 }
 
-/** phase-id-unique — every Phase-inventory phase id registers exactly once (charter). */
-export class PhaseIdUniqueInvariant extends Invariant {
-  readonly name = "phase-id-unique";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "charter");
-    if (data === null) return [];
-    const findings: FindingDraft[] = [];
-    const seenPhases = new Set<string>();
-    for (const phase of data.chain.phases) {
-      const lower = phase.id.toLowerCase();
-      if (seenPhases.has(lower)) {
-        findings.push(
-          this.finding(
-            ctx,
-            "Phase inventory",
-            "judging.phaseId.duplicate",
-            { id: phase.id },
-            "keep each phase id in exactly one Phase-inventory row",
-          ),
-        );
-      }
-      seenPhases.add(lower);
-    }
-    return findings;
-  }
-}
-
-/** decision-id-unique — every Decision-index marker registers exactly once. The marker is the
- *  LINK TEXT of the `#` cell (the cell's link is the row's identity AND its address), read
- *  off the raw cell: two rows carrying `D5` make every human reference to that ruling
- *  ambiguous. No judgment resolves a marker against anything, so this leg judges only that
- *  the marker set is a set. */
-export class DecisionIdUniqueInvariant extends Invariant {
-  readonly name = "decision-id-unique";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    const seen = new Set<string>();
-    for (const cell of this.decisionMarkerCells(ctx)) {
-      const marker = this.linkTextOnLine(cell);
-      if (marker === null || marker === "") continue;
-      const key = marker.toLowerCase();
-      if (seen.has(key)) {
-        findings.push(
-          this.finding(
-            ctx,
-            "Decision index",
-            "judging.decisionId.duplicate",
-            { marker },
-            "keep each decision marker in exactly one Decision-index row",
-          ),
-        );
-      }
-      seen.add(key);
-    }
-    return findings;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // domain — every value an anchor carries conforms to its declared shape
 // ---------------------------------------------------------------------------
@@ -1190,21 +957,57 @@ export class DomainInvariant extends Invariant {
       // the declared shape is the finding. The pattern is read from the REGISTRY ELEMENT:
       // the projection deliberately stops both slice RegExp compilations for front matter.
       if (slice.home === "frontmatter") {
+        // The skeleton's own placeholders (`:::fill <slot>` / `<…>`) are holder states, not
+        // values — the strict shapes judge a CONCRETE value. The exemption is SCOPED to the
+        // keys the skeleton actually fills, so a hand-written placeholder on a truth key (a
+        // fixed version / date literal) stays a finding.
+        const rawPattern = element.valuePattern;
+        if (element.cardinality === "list") {
+          const raw = ctx.head.raw(element.anchor);
+          // Absence is presence's surface; a value that is neither a string nor a sequence of
+          // strings is this list shape's own finding — never silently dropped.
+          if (raw === undefined) continue;
+          const items = DomainInvariant.#listItemsOf(raw);
+          if (items === null) {
+            findings.push(
+              this.finding(
+                ctx,
+                element.anchor,
+                "judging.domain.outside",
+                { value: JSON.stringify(raw) },
+                `write the front-matter ${element.anchor} as one string or a list of strings — its declared list shape`,
+              ),
+            );
+            continue;
+          }
+          if (rawPattern === undefined) continue;
+          const pattern = new RegExp(rawPattern);
+          for (const item of items) {
+            if (DomainInvariant.#skeletonFills(ctx, element.anchor) && this.isPlaceholder(item)) {
+              continue;
+            }
+            if (pattern.test(item)) continue;
+            findings.push(
+              this.finding(
+                ctx,
+                element.anchor,
+                "judging.domain.outside",
+                { value: item },
+                `make every ${element.anchor} item match ${rawPattern}`,
+              ),
+            );
+          }
+          continue;
+        }
         const raw = ctx.head.value(element.anchor);
         if (raw === null) continue;
-        // The skeleton's own placeholders (`:::fill <slot>` / `<…>`) are holder states, not
-        // values — the strict scalar shapes judge a CONCRETE value. The exemption is SCOPED
-        // to the keys the skeleton actually fills, so a hand-written placeholder on a truth
-        // key (a fixed version / date / status literal) stays a finding.
         if (DomainInvariant.#skeletonFills(ctx, element.anchor) && this.isPlaceholder(raw)) {
           continue;
         }
-        const rawPattern = element.valuePattern;
         if (rawPattern === undefined) continue;
-        // The `doc-type` key's value domain has ONE home (`declared-type.ts#declaredTypeOf`):
-        // the retired spelling is refused there (`unknown-value` carrying the old word), so this
-        // rule judges the raw head value against the registered pattern like every other
-        // front-matter key — a second normalization here would keep a retired word conforming.
+        // The `doc-type` key's value domain has ONE home (`declared-type.ts`): the registered
+        // pattern admits only the current vocabulary, so a retired spelling is refused here as
+        // well as by the declared-type read.
         if (!new RegExp(rawPattern).test(raw)) {
           findings.push(
             this.finding(
@@ -1258,6 +1061,17 @@ export class DomainInvariant extends Invariant {
     return value !== undefined && pattern.test(value);
   }
 
+  /** One head value read as the list a declared list shape expects: a single string answers
+   *  one item, a string sequence answers its elements, and any other value — a mapping, a
+   *  number, a sequence carrying a non-string — answers null. */
+  static #listItemsOf(raw: unknown): readonly string[] | null {
+    if (typeof raw === "string") return [raw];
+    if (Array.isArray(raw) && raw.every((item) => typeof item === "string")) {
+      return raw as readonly string[];
+    }
+    return null;
+  }
+
   /** Whether the skeleton fills the front-matter anchor with a placeholder — the
    *  projection's own slot classification (the link slots' `<…>` scalar and the content
    *  slots' `:::fill`), so the exemption covers exactly the keys that can legally carry a
@@ -1278,51 +1092,8 @@ export class CrosslinkInvariant extends Invariant {
   readonly name = "crosslink";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey === "charter") return this.#charterCrosslinks(ctx);
     if (ctx.docKey === "plan") return this.#planCrosslinks(ctx);
     return [];
-  }
-
-  /** The charter's in-doc reference surfaces: issue rows + dependency cells. */
-  #charterCrosslinks(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "charter");
-    if (data === null) return [];
-    const findings: FindingDraft[] = [];
-    const ids = new Set(data.chain.phases.map((phase) => phase.id.toLowerCase()));
-    for (const row of data.tables["Issue inventory"].rows) {
-      const phaseCell = row[0]?.trim() ?? "";
-      if (phaseCell !== "" && !ids.has(phaseCell.toLowerCase())) {
-        findings.push(
-          this.finding(
-            ctx,
-            "Issue inventory",
-            "judging.issueInventory.phaseUnknown",
-            { phase: JSON.stringify(phaseCell) },
-            "set the Issue-inventory Phase column to a registered phase id",
-          ),
-        );
-      }
-    }
-    // Phase-row dependency cells: every `depends-on` clause TARGET must be a registered
-    // phase id. The clause read is the dependency grammar's own — an annotation is free text
-    // (`§3.1`: reasons are preserved verbatim, and those reasons name phase numbers), so a
-    // number the annotation merely mentions is never a dependency assertion.
-    for (const phase of data.chain.phases) {
-      for (const token of DependencyClauses.targets(phase.dependencyCell)) {
-        if (!ids.has(token.toLowerCase())) {
-          findings.push(
-            this.finding(
-              ctx,
-              "Phase inventory",
-              "judging.phaseInventory.dependencyUnknown",
-              { phase: phase.id, token },
-              `register ${token} in the Phase inventory or fix the dependency cell`,
-            ),
-          );
-        }
-      }
-    }
-    return findings;
   }
 
   /** The plan's in-doc reference surfaces: the DependsOn ids — the single structural
@@ -1351,252 +1122,6 @@ export class CrosslinkInvariant extends Invariant {
           ),
         );
       }
-    }
-    return findings;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// the dependency cell — the clause grammar of one cell
-// ---------------------------------------------------------------------------
-
-/** One dependency clause as the declared grammar reads it. */
-export interface DependencyClause {
-  /** The clause as written (trimmed). */
-  readonly text: string;
-  /** The clause's spelled form: `depends-on` carries a target, `none` is the `‖` form, and
-   *  null means the clause's leading form is neither. */
-  readonly kind: "depends-on" | "none" | null;
-  /** The `P<n>` target of a `depends-on` clause — null on the other forms. */
-  readonly target: string | null;
-  /** Whether the whole clause falls inside the declared grammar. */
-  readonly valid: boolean;
-}
-
-/**
- * DependencyClauses — the ONE read of a `Dependency` cell's clause grammar. Invariant: the
- * cell is split at the separators OUTSIDE parentheses (an annotation is free text and carries
- * the separator itself), each clause is read against the declared literal, and the annotation
- * is never read for a number — the grammar's only target is the one a `depends-on` head
- * spells.
- *
- * ONE paren model serves both halves. The splitter (where a ` · ` separates two clauses) and
- * the reader (where a clause's body opens and closes) walk the same depth step, so a cell one
- * of them keeps whole is never read by the other as something else. Both paren widths count:
- * 「括号一律全角」 is the writing rule, not a judgment — an annotation written with an ASCII
- * pair is still one annotation, and a paren left unclosed is a depth that never returns to
- * zero under the same one model, whoever typed it.
- *
- * The two JUDGMENT vocabularies — the head words and the class words — are declared beside the
- * element registries (`identity/registry.ts#DEPENDENCY_HEADS` · `#DEPENDENCY_CLASSES`), never
- * written into this class: an observed spelling is read against those rows before it is judged,
- * so no head or class word exists as a code literal. Each declared word is read at its OWN slot
- * and nowhere else — there is no whole-body recognition pass, so a declared word never edits
- * prose that merely carries the same spelling.
- *
- * This grammar cannot live on the element's `valuePattern`: any pattern over free text is a
- * coarse "contains" filter that would refuse every legal annotation along with the illegal
- * clause. That is why the cell's declared value shape is a locator only and the judgment is
- * this class, reading the raw cell text.
- */
-// biome-ignore lint/complexity/noStaticOnlyClass: the clause grammar is a declared static reader set — the repo's zero-bare-function discipline admits no standalone parser.
-export class DependencyClauses {
-  /** The clause separators, tested one character at a time: only a ` · ` at paren depth ZERO
-   *  separates two clauses — a separator inside `<annotation>` belongs to the annotation. */
-  static readonly SEPARATOR = " · ";
-
-  /** Every clause of one cell, in written order. */
-  static of(cell: string): readonly DependencyClause[] {
-    return DependencyClauses.#split(cell).map((text) => DependencyClauses.#parse(text));
-  }
-
-  /** The `depends-on` targets of one cell, in written order — the ONLY numbers the grammar
-   *  reads out of a cell. A clause outside the grammar still yields its target: the shape
-   *  finding and the resolution finding are two faces, not one. */
-  static targets(cell: string): readonly string[] {
-    const targets: string[] = [];
-    for (const clause of DependencyClauses.of(cell)) {
-      if (clause.kind !== "depends-on" || clause.target === null) continue;
-      targets.push(clause.target);
-    }
-    return targets;
-  }
-
-  /** Whether one cell mixes the `‖` form with `depends-on` clauses — `‖` stands for the cell
-   *  with no hard dependency and therefore appears alone. */
-  static mixesForms(clauses: readonly DependencyClause[]): boolean {
-    return (
-      clauses.some((clause) => clause.kind === "none") &&
-      clauses.some((clause) => clause.kind === "depends-on")
-    );
-  }
-
-  /** The ONE paren model of this class: a character's contribution to the paren depth, both
-   *  widths present. The splitter and the reader read it through `#depthStep` and nothing
-   *  else, so the two can no longer hold two answers to "is this parenthesis structural". It
-   *  stays a CODE table, not a declaration row: it accepts both paren widths and refuses no
-   *  spelling, so it is a width model rather than a judgment word — nothing is recognized or
-   *  rejected by it. */
-  static readonly PAREN_DEPTH: ReadonlyMap<string, 1 | -1> = new Map<string, 1 | -1>([
-    ["（", 1],
-    ["(", 1],
-    ["）", -1],
-    [")", -1],
-  ]);
-
-  /** One character's paren-depth step — the single reader of `PAREN_DEPTH`. */
-  static #depthStep(char: string): 1 | -1 | 0 {
-    return DependencyClauses.PAREN_DEPTH.get(char) ?? 0;
-  }
-
-  /** The clauses of one cell — the separator split at depth ZERO, per the class's one paren
-   *  model: a separator inside ANY paren body belongs to the annotation, not between clauses. */
-  static #split(cell: string): readonly string[] {
-    const out: string[] = [];
-    let current = "";
-    let depth = 0;
-    for (let at = 0; at < cell.length; at += 1) {
-      const char = cell[at] ?? "";
-      const step = DependencyClauses.#depthStep(char);
-      if (step > 0) depth += step;
-      else if (step < 0 && depth > 0) depth += step;
-      if (depth === 0 && cell.startsWith(DependencyClauses.SEPARATOR, at)) {
-        out.push(current);
-        current = "";
-        at += DependencyClauses.SEPARATOR.length - 1;
-        continue;
-      }
-      current += char;
-    }
-    out.push(current);
-    return out.map((clause) => clause.trim()).filter((clause) => clause !== "");
-  }
-
-  /** One clause read — the head form, its target, and whether the whole clause holds. */
-  static #parse(text: string): DependencyClause {
-    const parts = DependencyClauses.#partsOf(text);
-    if (parts === null) return { text, kind: null, target: null, valid: false };
-    const head = DependencyClauses.#headOf(parts.head);
-    if (head === null) return { text, kind: null, target: null, valid: false };
-    const valid =
-      head.kind === "none"
-        ? parts.body.trim().length > 0
-        : DependencyClauses.#classAndAnnotationHold(parts.body);
-    return { text, kind: head.kind, target: head.target, valid };
-  }
-
-  /** One clause's head and its paren body — the body must be the clause's LAST span, so a
-   *  trailing token after the closing paren is outside the grammar. The body opens at the
-   *  declared `（` and closes where the class's one depth model returns to zero, which is what
-   *  keeps this reader on the same model as the splitter that handed it this clause. */
-  static #partsOf(text: string): { readonly head: string; readonly body: string } | null {
-    const open = text.indexOf("（");
-    if (open < 0) return null;
-    let depth = 0;
-    for (let at = open; at < text.length; at += 1) {
-      const step = DependencyClauses.#depthStep(text[at] ?? "");
-      if (step > 0) depth += step;
-      else if (step < 0) {
-        depth += step;
-        if (depth > 0) continue;
-        if (text.slice(at + 1).trim() !== "") return null;
-        return { head: text.slice(0, open).trim(), body: text.slice(open + 1, at) };
-      }
-    }
-    return null;
-  }
-
-  /** One clause's head — a declared HEAD spelling, then its `P<n>` target. The words come from
-   *  the declaration, so a spelling the table does not carry is outside the grammar. */
-  static #headOf(
-    head: string,
-  ): { readonly kind: "depends-on" | "none"; readonly target: string | null } | null {
-    const declared = DependencyClauses.#headRowOf(head);
-    if (declared === null) return null;
-    if (declared.row.kind === "none") {
-      return declared.rest === "" ? { kind: "none", target: null } : null;
-    }
-    const target = /^(P\d+(?:\.\d+)*)$/.exec(declared.rest)?.[1];
-    return target === undefined ? null : { kind: "depends-on", target };
-  }
-
-  /** The declared head row one head text opens with, plus the text after it. The longest
-   *  declared spelling wins at the position, so one declared head cannot shadow another. */
-  static #headRowOf(
-    text: string,
-  ): { readonly row: DependencyHeadRow; readonly rest: string } | null {
-    const spellings = DEPENDENCY_HEADS.map((row) => ({
-      row,
-      spelling: row.canonical,
-    })).sort((left, right) => right.spelling.length - left.spelling.length);
-    for (const { row, spelling } of spellings) {
-      if (!text.startsWith(spelling)) continue;
-      return { row, rest: text.slice(spelling.length).trim() };
-    }
-    return null;
-  }
-
-  /** Whether a `depends-on` clause's body reads `<class>：<annotation>` with a DECLARED class and
-   *  a non-empty annotation. The first colon separates the two; a colon inside the annotation
-   *  belongs to it, and the class spelling is read against the declaration, so an undeclared
-   *  spelling stays outside the grammar. */
-  static #classAndAnnotationHold(body: string): boolean {
-    const at = body.search(/[：:]/);
-    if (at < 0) return false;
-    const declared = body.slice(0, at).trim();
-    const annotation = body.slice(at + 1).trim();
-    return DependencyClauses.#classOf(declared) !== null && annotation.length > 0;
-  }
-
-  /** The canonical class one spelling stands for — a declared canonical form. Null when the
-   *  spelling is outside the declared class vocabulary. */
-  static #classOf(spelling: string): string | null {
-    for (const row of DEPENDENCY_CLASSES) {
-      if (row.canonical === spelling) return row.canonical;
-    }
-    return null;
-  }
-}
-
-/** dependency-cell-grammar — every `Dependency` cell's value falls inside the declared clause
- *  grammar, read off the RAW cell text. This is the one shape the declaration cannot carry
- *  (free text on a clause grammar), so the element's `valuePattern` stays a locator: `domain`
- *  only reads that locator's own minimal shape (a cell is non-empty), and the grammar lives
- *  here. A value pattern spelled as the grammar would refuse every legal annotation, and a
- *  cell it left empty is already the declared locator's finding.
- */
-export class DependencyCellGrammarInvariant extends Invariant {
-  readonly name = "dependency-cell-grammar";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "charter");
-    if (data === null) return [];
-    const findings: FindingDraft[] = [];
-    for (const phase of data.chain.phases) {
-      const clauses = DependencyClauses.of(phase.dependencyCell);
-      if (clauses.length === 0) continue;
-      for (const clause of clauses) {
-        if (clause.valid) continue;
-        findings.push(
-          this.finding(
-            ctx,
-            "Dependency cell",
-            "judging.dependencyCell.outsideGrammar",
-            { phase: phase.id, clause: clause.text },
-            "write each clause as `depends-on P<n>（hard|satisfied：<reason>）`, or the whole cell as `‖（<reason>）` when it has no hard dependency",
-          ),
-        );
-      }
-      if (!DependencyClauses.mixesForms(clauses)) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          "Dependency cell",
-          "judging.dependencyCell.mixedForm",
-          { phase: phase.id },
-          "write `‖（<reason>）` alone — it stands for the cell that carries no hard dependency",
-        ),
-      );
     }
     return findings;
   }
@@ -1657,7 +1182,6 @@ export class ContinuityInvariant extends Invariant {
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey === "plan") return this.#taskContinuity(ctx);
-    if (ctx.docKey === "phase-spec") return this.#groupContinuity(ctx);
     return [];
   }
 
@@ -1681,79 +1205,6 @@ export class ContinuityInvariant extends Invariant {
     });
     return findings;
   }
-
-  /** Phase-spec design groups (and their items) must be 1-indexed and contiguous. */
-  #groupContinuity(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "phase-spec");
-    if (data === null || data.design.length === 0) return [];
-    const findings: FindingDraft[] = [];
-    data.design.forEach((group, index) => {
-      if (Number(group.number) !== index + 1) {
-        findings.push(
-          this.finding(
-            ctx,
-            "### N. group heading",
-            "judging.numbering.designGroupContiguous",
-            { group: group.number, position: index + 1 },
-            "renumber the design groups so they run exactly 1..N",
-          ),
-        );
-      }
-      this.#itemContinuity(ctx, group, group.number, findings);
-    });
-    return findings;
-  }
-
-  #itemContinuity(
-    ctx: JudgeContext,
-    group: DesignGroup,
-    groupNumber: string,
-    findings: FindingDraft[],
-  ): void {
-    group.items.forEach((item, index) => {
-      if (item.number === `${groupNumber}.${index + 1}`) return;
-      findings.push(
-        this.finding(
-          ctx,
-          "#### N.M item heading",
-          "judging.numbering.designItemDrift",
-          { groupNumber, item: item.number, position: index + 1 },
-          "renumber the items within each group so they run N.1..N.M",
-        ),
-      );
-    });
-  }
-}
-
-/** residue — conditional content leaves zero residue when its condition does not hold. */
-export class ResidueInvariant extends Invariant {
-  readonly name = "residue";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    let owner: string | null = null;
-    for (const element of this.elementsOf(ctx)) {
-      if (element.home === "conditional" && element.anchor.startsWith("## ")) {
-        owner = element.anchor;
-        continue;
-      }
-      if (element.home !== "conditional" || owner === null) continue;
-      const slice = this.sliceOf(ctx, element.anchor);
-      if (slice === undefined || slice.valuePattern === undefined) continue;
-      if (this.occurrenceNodes(ctx, owner).length > 0) continue; // the condition holds
-      if (this.occurrenceNodes(ctx, element.anchor).length === 0) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          element.anchor,
-          "judging.conditional.residue",
-          { anchor: element.anchor, owner },
-          `remove the ${element.anchor} content or add the ${owner} section`,
-        ),
-      );
-    }
-    return findings;
-  }
 }
 
 /** hollow — a structural surface that is present but carries no content. */
@@ -1761,33 +1212,6 @@ export class HollowInvariant extends Invariant {
   readonly name = "hollow";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    return [...this.#tableHollow(ctx), ...this.#taskHollow(ctx), ...this.#designHollow(ctx)];
-  }
-
-  /** The charter's table sections: one that is present with zero data rows is hollow. */
-  #tableHollow(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey !== "charter") return [];
-    const findings: FindingDraft[] = [];
-    for (const anchor of this.charterTableHeadings(ctx)) {
-      const [section] = this.occurrenceNodes(ctx, anchor);
-      if (section === undefined) continue;
-      const table = ctx.selector.tableUnder(section.text);
-      if ((table?.body.length ?? 0) > 0) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          anchor,
-          "judging.hollow.table",
-          { anchor },
-          "either add the table's data rows or remove the empty section",
-        ),
-      );
-    }
-    return findings;
-  }
-
-  /** A task block that carries no keyed sections is a hollow shell. */
-  #taskHollow(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const findings: FindingDraft[] = [];
     for (const block of this.tasks(ctx)) {
@@ -1799,45 +1223,6 @@ export class HollowInvariant extends Invariant {
           "judging.hollow.task",
           { id: block.id },
           "fill the task block with its Objective/Files/Consumes/Produces/Steps/Acceptance/DependsOn fields or delete it",
-        ),
-      );
-    }
-    return findings;
-  }
-
-  /** The phase-spec skeleton: a present Design with no groups, or an empty conditional
-   *  section. */
-  #designHollow(ctx: JudgeContext): FindingDraft[] {
-    const data = this.record(ctx, "phase-spec");
-    if (data === null) return [];
-    const findings: FindingDraft[] = [];
-    const designSlice = this.sliceOf(ctx, "## Design");
-    if (
-      designSlice !== undefined &&
-      this.occurrenceNodes(ctx, "## Design").length > 0 &&
-      data.design.length === 0
-    ) {
-      findings.push(
-        this.finding(
-          ctx,
-          "## Design",
-          "judging.hollow.design",
-          {},
-          "add the double-layer design outline (### N. groups with #### N.M items) or remove the section",
-        ),
-      );
-    }
-    for (const section of data.sections) {
-      if (section.heading.trim().length === 0) continue;
-      const bodyCount = section.lines.filter((line) => line.trim().length > 0).length;
-      if (bodyCount > 0) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          section.heading,
-          "judging.hollow.section",
-          { heading: section.heading },
-          "add the section's content or remove the empty section",
         ),
       );
     }
@@ -1868,431 +1253,20 @@ export class ListMarkerInvariant extends Invariant {
   }
 }
 
-// ---------------------------------------------------------------------------
-// the context-seam strategies
-// ---------------------------------------------------------------------------
-
-/** The chain-link target shape contract (D2, shape judged at the boundary): a link target
- *  must be a BARE relative path (the repo-root form `docs/kairos/charters/…-charter.md` or a
- *  doc-relative file name) — never a markdown-link shell (`[label](path)`), a URL or a
- *  collation token (whitespace / parens / angle brackets). The ONE expression of the shape
- *  rule: `of()` yields either the accepted (trimmed) target or the reason the shape is
- *  invalid; the chain strategies judge the shape BEFORE any resolution, so a malformed fill
- *  reports the shape rule once and the confusing resolution cascade never fires. */
-export class LinkTargetShape {
-  /** The accepted, trimmed target — null when the shape is invalid. */
-  readonly target: string | null;
-  /** The shape-rule reason the target is invalid — null when accepted. */
-  readonly reason: string | null;
-
-  private constructor(target: string | null, reason: string | null) {
-    this.target = target;
-    this.reason = reason;
-  }
-
-  /** Judge one raw target — a bare relative path accepts; any collation token rejects with
-   *  the shape rule. */
-  static of(raw: string): LinkTargetShape {
-    const trimmed = raw.trim();
-    // The rejected collation tokens — whitespace, a markdown-link shell's brackets / parens
-    // (`[label](path)`), stray angle brackets and the `://` URL scheme. The path separators
-    // `/` and `:` alone stay legal for a relative spelling (a bare relative path carries
-    // both) — only the URL-scheme pairing rejects. A LEADING `/` is rejected too: a chain
-    // target names a repository coordinate, so an absolute spelling is a shape defect and
-    // this face is its ONE owner (the resolution faces never probe an absolute path that
-    // happens to exist).
-    if (trimmed.startsWith("/") || /[\s()[\]<>]|:\/\//.test(trimmed)) {
-      return new LinkTargetShape(
-        null,
-        "the value must be a bare relative path (e.g. `docs/kairos/charters/…-charter.md` or `xxx-charter.md`), not an absolute path, a markdown link or a URL",
-      );
-    }
-    return new LinkTargetShape(trimmed, null);
-  }
-}
-
-/** The chain link's FAMILY — a document link names a document of this repository's doc
- *  families (a sibling of the judged document), a RECORD link names a record file, which
- *  belongs to no family at all. The family is what the sibling rule exempts; it is read off
- *  the CELL the link was written in, never off the target's spelling. */
-export type ChainLinkFamily = "doc" | "record";
-
-/** One chain link of the judged document, with the source cell and the family it belongs to. */
-export interface ChainLinkEntry {
-  /** The cell the link was written in (the finding's field). */
-  readonly source: string;
-  /** The parsed link (its target). */
-  readonly link: ChainLink;
-  /** Whether the link names a document of a doc family or a record file. */
-  readonly family: ChainLinkFamily;
-}
-
-/** file-existence — every chain link target of the doc resolves to an existing file. */
-export class FileExistenceInvariant extends Invariant {
-  readonly name: string = "file-existence";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    for (const { source, link } of this.chainLinks(ctx)) {
-      if (this.isPlaceholder(link.target)) continue;
-      const shape = LinkTargetShape.of(link.target);
-      // D2: a malformed target is the link-shape face's call — the resolution faces never
-      // feed it to the path resolution as a literal.
-      if (shape.target === null) continue;
-      const resolved = FileExistenceInvariant.targetPath(ctx.path, shape.target, (rel) =>
-        ctx.world.exists(rel),
-      );
-      if (ctx.world.exists(resolved)) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          source,
-          "judging.chain.fileExistence",
-          { target: shape.target },
-          `fix the link target (repo-root form ${docNamespaceOf(ctx.world.roots())}/... or a file-relative path)`,
-        ),
-      );
-    }
-    return findings;
-  }
-
-  /** The chain links of the judged doc type — the four sources the chain resolves: the
-   *  Phase-inventory phase-spec and plan cells (a doc family each), the
-   *  phase's Record cell and the Decision-index `#` cell (both RECORD links, whose target is
-   *  a record file rather than a document). The doc-level chain keys (`program:` and the
-   *  retired path keys) never appear here: a slug reference is not a path. */
-  protected chainLinks(ctx: JudgeContext): readonly ChainLinkEntry[] {
-    const links: ChainLinkEntry[] = [];
-    const data = this.record(ctx, "charter");
-    if (data === null) return links;
-    for (const phase of data.chain.phases) {
-      for (const link of this.linksOnLine(phase.designCell)) {
-        links.push({ source: `Phase inventory · ${phase.id}`, link, family: "doc" });
-      }
-      for (const link of this.linksOnLine(phase.planCell)) {
-        links.push({ source: `Phase inventory · ${phase.id}`, link, family: "doc" });
-      }
-      for (const link of this.linksOnLine(phase.recordCell)) {
-        links.push({ source: `Phase inventory · ${phase.id}`, link, family: "record" });
-      }
-    }
-    for (const cell of this.decisionMarkerCells(ctx)) {
-      for (const link of this.linksOnLine(cell)) {
-        links.push({ source: "Decision index", link, family: "record" });
-      }
-    }
-    return links;
-  }
-
-  /** The ONE chain-link target-resolution chain over repo coordinates: the repo-root reading
-   *  when it exists, else the doc-dir (file-relative) reading. `exists` is the caller's world
-   *  probe — the resolution is the shared fact, the read is injected. When neither reading
-   *  exists the doc-dir path is answered (the caller owns the truly-missing case). An
-   *  absolute spelling never reaches this reading: `LinkTargetShape` rejects it as a shape
-   *  defect before any resolution. */
-  static targetPath(
-    docPath: RepoPath,
-    target: string,
-    exists: (rel: RepoPath) => boolean,
-  ): RepoPath {
-    const fromRoot = PathShape.relOf(target);
-    if (exists(fromRoot)) return fromRoot;
-    return PathShape.relOf(path.posix.join(path.posix.dirname(docPath), target));
-  }
-}
-
-/** link-shape — every chain link target of the doc is a bare relative path (D2). The shape
- *  rule reports ONCE here (single-responsibility strategy — the shared `LinkTargetShape`
- *  declaration): a malformed fill is judged BEFORE any resolution, so the file-existence /
- *  sibling-scan faces silently skip malformed targets. */
-export class LinkShapeInvariant extends FileExistenceInvariant {
-  readonly name = "link-shape";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    for (const { source, link } of this.chainLinks(ctx)) {
-      if (this.isPlaceholder(link.target)) continue;
-      const shape = LinkTargetShape.of(link.target);
-      if (shape.target !== null) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          source,
-          "judging.chain.linkShape",
-          { target: link.target },
-          shape.reason ?? "",
-        ),
-      );
-    }
-    return findings;
-  }
-}
-
-/** sibling-scan — every cross-linked doc must be a same-family sibling of this doc. */
-export class SiblingScanInvariant extends FileExistenceInvariant {
-  readonly name = "sibling-scan";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    const baseline = new Set<string>();
-    for (const root of SiblingScanInvariant.#scanRoots(ctx)) {
-      for (const entry of ctx.world.list(root)) {
-        if (entry.endsWith(".md")) baseline.add(entry);
-      }
-    }
-    for (const { source, link, family } of this.chainLinks(ctx)) {
-      // A RECORD link is not a family member: its basename is never in the sibling baseline,
-      // so judging it here would report one finding per record address the charter carries.
-      // The record face keeps its own halves (`file-existence` · `link-shape`) and its own
-      // ban on a direct doc-root entry.
-      if (family === "record") continue;
-      if (this.isPlaceholder(link.target)) continue;
-      const shape = LinkTargetShape.of(link.target);
-      // D2: a malformed target is the link-shape face's call — the sibling face never
-      // basenames a markdown shell.
-      if (shape.target === null) continue;
-      const basename = path.posix.basename(shape.target);
-      if (baseline.has(basename)) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          source,
-          "judging.chain.sibling",
-          { basename },
-          `link to a sibling doc under the same ${docRootNamesOf(ctx.world.roots())} family`,
-        ),
-      );
-    }
-    return findings;
-  }
-
-  /** The doc's own dir + the three declared doc-root dirs — the same-family scan roots, all
-   *  already repo-relative coordinates (the world resolved them once). */
-  static #scanRoots(ctx: JudgeContext): readonly RepoPath[] {
-    const roots = ctx.world.roots();
-    return [
-      PathShape.relOf(path.posix.dirname(ctx.path)),
-      roots.charters,
-      roots.specs,
-      roots.plans,
-    ];
-  }
-}
-
-/** record-not-doc-root-entry — a record link never names a DIRECT entry of one of the three
- *  document roots. A direct `.md` entry feeds the world scan's single shallow read of each
- *  root, which cannot recognize a record (a record carries no `doc-type`) ⇒ the candidate is
- *  discarded ⇒ the scan is incomplete ⇒ every judgment that reads an absence degrades
- *  silently. A file in a SUBdirectory of a root is never seen by that read, so the ban stops
- *  at the direct entry — it is not a ban on the prefix. */
-export class RecordNotDocRootEntryInvariant extends FileExistenceInvariant {
-  readonly name = "record-not-doc-root-entry";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const roots = ctx.world.roots();
-    const banned = new Set<string>([
-      PathShape.relOf(roots.charters),
-      PathShape.relOf(roots.specs),
-      PathShape.relOf(roots.plans),
-    ]);
-    const findings: FindingDraft[] = [];
-    for (const { source, link, family } of this.chainLinks(ctx)) {
-      if (family !== "record") continue;
-      if (this.isPlaceholder(link.target)) continue;
-      const shape = LinkTargetShape.of(link.target);
-      if (shape.target === null) continue;
-      const resolved = FileExistenceInvariant.targetPath(ctx.path, shape.target, (rel) =>
-        ctx.world.exists(rel),
-      );
-      if (!banned.has(path.posix.dirname(resolved))) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          source,
-          "judging.recordAddress.directRootEntry",
-          { target: shape.target },
-          "move the record out of the document root — a direct `.md` entry there is read as a document, cannot declare a doc-type, and drops the scan's completeness",
-        ),
-      );
-    }
-    return findings;
-  }
-}
-
-/** decision-address-unique — one ruling, one address. The Decision-index `#` cells carry the
- *  decision's record as a link, and the chain accepts two legal spellings of one file (the
- *  repo-root form and the file-relative form), so a STRING comparison would pass two rows that
- *  name the same record two ways. The judgment therefore compares the RESOLVED file identity —
- *  the same resolution `file-existence` uses — and reports the second row that reaches an
- *  address already taken. */
-export class DecisionAddressUniqueInvariant extends FileExistenceInvariant {
-  readonly name = "decision-address-unique";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    const taken = new Map<string, string>();
-    for (const cell of this.decisionMarkerCells(ctx)) {
-      for (const link of this.linksOnLine(cell)) {
-        if (this.isPlaceholder(link.target)) continue;
-        const shape = LinkTargetShape.of(link.target);
-        if (shape.target === null) continue;
-        const resolved = FileExistenceInvariant.targetPath(ctx.path, shape.target, (rel) =>
-          ctx.world.exists(rel),
-        );
-        const first = taken.get(resolved);
-        if (first === undefined) {
-          taken.set(resolved, shape.target);
-          continue;
-        }
-        findings.push(
-          this.finding(
-            ctx,
-            "Decision index",
-            "judging.decisionAddress.duplicate",
-            { first, target: shape.target },
-            "give each ruling its own record file — one ruling, one address",
-          ),
-        );
-      }
-    }
-    return findings;
-  }
-}
-
-/** phase-spec-cell-is-phase-spec — a Phase-inventory row's phase-spec cell must point at a
- *  document declaring `doc-type: phase-spec`. A phase row registered in a program's ledger
- *  cannot borrow a bespoke `standalone-spec` as its design: either the design belongs to the
- *  program (and is therefore a phase-spec) or the row must leave the inventory. Present facts
- *  only: a cell with no single bare link target, a placeholder, or a target the world cannot
- *  read is NOT judged — a missing file is `file-existence`'s call. */
-export class PhaseSpecCellIsPhaseSpecInvariant extends Invariant {
-  readonly name = "phase-spec-cell-is-phase-spec";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey !== "charter") return [];
-    const data = this.record(ctx, "charter");
-    if (data === null) return [];
-    const findings: FindingDraft[] = [];
-    for (const phase of data.chain.phases) {
-      const docType = this.#targetDocType(ctx, phase.designCell);
-      // `undefined` = not judged (no judgeable target); `null` = the target declares no
-      // doc-type, which is red — the cell must point at a phase-spec.
-      if (docType === undefined || docType === "phase-spec") continue;
-      findings.push(
-        this.finding(
-          ctx,
-          `Phase inventory · ${phase.id}`,
-          "judging.phaseDesignSpec.notPhaseSpec",
-          {
-            phaseId: phase.id,
-            declared: PhaseSpecCellIsPhaseSpecInvariant.#declaredOf(ctx, docType),
-          },
-          "either register this design as a phase document (doc-type: phase-spec, with the program: key naming this program) or drop the row from the Phase inventory",
-        ),
-      );
-    }
-    return findings;
-  }
-
-  /** The doc-type the target actually declares, as the catalog sentence that names it. A
-   *  target declaring no doc-type reads as that absence, never as an empty value. */
-  static #declaredOf(ctx: JudgeContext, docType: string | null): string {
-    return docType === null
-      ? ctx.translate("judging.phaseDesignSpec.noDocType")
-      : ctx.translate("judging.phaseDesignSpec.declaresDocType", { docType });
-  }
-
-  /** The `doc-type:` the cell's single link target declares — `undefined` when the cell
-   *  carries no judgeable target (no single link, a placeholder, a malformed target shape, or
-   *  an unreadable document), null when the readable target declares no doc-type. */
-  #targetDocType(ctx: JudgeContext, cell: string): string | null | undefined {
-    const links = this.linksOnLine(cell);
-    if (links.length !== 1) return undefined;
-    const link = links[0];
-    if (link === undefined) return undefined;
-    const shape = LinkTargetShape.of(link.target);
-    if (shape.target === null || this.isPlaceholder(shape.target)) return undefined;
-    const resolved = FileExistenceInvariant.targetPath(ctx.path, shape.target, (rel) =>
-      ctx.world.exists(rel),
-    );
-    const content = ctx.world.read(resolved);
-    if (content === null) return undefined;
-    return frontmatterOf(content).head.docType;
-  }
-}
-
-/** slug-ref — a `slug-ref` value names an on-disk identity document by `slug:`. The value is
- *  a SLUG, never a path, so this face judges it by identity lookup alone (zero path
- *  resolution, zero filename derivation); the skeleton's placeholder forms ride the shared
- *  `isPlaceholder` exemption so a freshly rendered document is never blocked by the hard gate
- *  its own skeleton emitted. */
-export class SlugRefInvariant extends Invariant {
-  readonly name = "slug-ref";
-
-  evaluate(ctx: JudgeContext): FindingDraft[] {
-    const findings: FindingDraft[] = [];
-    for (const element of this.elementsOf(ctx)) {
-      if (element.refKind !== "slug-ref" || element.home !== "frontmatter") continue;
-      const value = ctx.head.value(element.anchor);
-      if (value === null || this.isPlaceholder(value)) continue;
-      if (SlugRefInvariant.#resolves(ctx, value)) continue;
-      findings.push(
-        this.finding(
-          ctx,
-          element.anchor,
-          "judging.slugRef.unresolved",
-          { anchor: element.anchor, value },
-          `name the slug: of an existing charter document (${value} resolves to nothing)`,
-        ),
-      );
-    }
-    return findings;
-  }
-
-  /** Whether the reference resolves — a `slug-ref` value names an on-disk document by its
-   *  `slug:`, never by a path. The registry declares exactly ONE slug-ref key (`program`),
-   *  whose target class is the charter, so the lookup is the index's charter read. A second
-   *  slug-ref key would have to carry its target class into this resolution. */
-  static #resolves(ctx: JudgeContext, value: string): boolean {
-    return ctx.index.charterOf(value) !== null;
-  }
-}
-
 /** cross-doc-chain — the identity chain resolves. The chain is expressed in identity keys
- *  only: a plan is chained to the identity document sharing its `slug:`, and a dispatch phase
- *  must be registered in the parent charter's inventory. Two arms, one per chain-root face; a
- *  document that is neither roots no chain and is judged by no arm here. */
+ *  only: a plan is chained to the identity document sharing its `slug:`. A document that has
+ *  no chain root is judged by no arm here. */
 export class CrossDocChainInvariant extends Invariant {
   readonly name = "cross-doc-chain";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey === "charter") return this.#charterChain(ctx);
     if (ctx.docKey === "plan") return this.#planChain(ctx);
     return [];
   }
 
-  /** The charter chain-root face: a dispatch phase must be registered in the inventory. */
-  #charterChain(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.phaseId === undefined) return [];
-    const data = this.record(ctx, "charter");
-    if (data === null) return [];
-    const registered = new Set(data.chain.phases.map((phase) => phase.id.toLowerCase()));
-    if (registered.has(ctx.phaseId.toLowerCase())) return [];
-    return [
-      this.finding(
-        ctx,
-        "Phase inventory",
-        "judging.dispatchPhase.unregistered",
-        { phaseId: ctx.phaseId },
-        `register phase ${ctx.phaseId} in the Phase inventory`,
-      ),
-    ];
-  }
-
   /** The plan chain face — the plan's identity chain is the identity document sharing its
    *  `slug:`: a plan with no same-slug identity document has no design spec to dispatch
-   *  against, and the finding names the `slug` key. The positive half is any identity
-   *  document (charter / phase-spec / standalone-spec) carrying the same slug. */
+   *  against, and the finding names the `slug` key. The positive half is a same-slug `spec`. */
   #planChain(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const slug = ctx.head.slug;
@@ -2311,70 +1285,110 @@ export class CrossDocChainInvariant extends Invariant {
         "slug",
         "judging.planSlug.noIdentity",
         { slug },
-        `add a spec document declaring slug: ${slug} (its doc-type is charter / phase-spec / standalone-spec)`,
+        `add a spec document declaring slug: ${slug} (its doc-type: spec)`,
       ),
     ];
   }
 }
 
-/** section-scoped-domain — a value shape is enforced only inside its owning section. */
-export class SectionScopedDomainInvariant extends Invariant {
-  readonly name = "section-scoped-domain";
+/** decision-head-keys — a decision's front-matter key set is closed to the keys its registry
+ *  declares: every undeclared key (including a third relation word) is a named finding. */
+export class DecisionHeadKeysInvariant extends Invariant {
+  readonly name = "decision-head-keys";
 
   evaluate(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey === "charter") return this.#issueScopedRefs(ctx);
-    if (ctx.docKey === "phase-spec") return this.#designScoping(ctx);
-    return [];
-  }
-
-  /** Issue-ref forms are judged only within `## Issue inventory` (a content-wide rule would
-   *  misfire on legacy `## Requirement inventory` tables whose ref cells are prose). */
-  #issueScopedRefs(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey !== "charter") return [];
-    const slice = this.sliceOf(ctx, "Issue ref cell");
-    if (slice?.valuePattern === undefined) return [];
+    if (ctx.docKey !== "decision") return [];
+    const allowed = this.elementsOf(ctx)
+      .filter((element) => element.home === "frontmatter")
+      .map((element) => element.anchor);
+    const allowedSet = new Set(allowed);
     const findings: FindingDraft[] = [];
-    const [issueHead] = this.occurrenceNodes(ctx, "## Issue inventory");
-    const table = issueHead === undefined ? null : ctx.selector.tableUnder(issueHead.text);
-    for (const row of table?.body ?? []) {
-      const ref = row[1]?.trim() ?? "";
-      if (ref === "" || ref.toLowerCase() === "none") continue;
-      if (slice.valuePattern.test(ref)) continue;
+    for (const key of ctx.head.keys()) {
+      if (allowedSet.has(key)) continue;
       findings.push(
         this.finding(
           ctx,
-          "Issue inventory",
-          "judging.issueRef.outsideDomain",
-          { ref },
-          "use the anchored `#NNN#issuecomment-<digits>` / bare `#NNN` / `[#NNN]` / `none` or a parenthetical note",
+          key,
+          "judging.decisionHeadKeys.undeclared",
+          { key, allowed: allowed.join(", ") },
+          `remove the undeclared front-matter key "${key}" — a decision head declares only ${allowed.join(", ")}`,
         ),
       );
     }
     return findings;
   }
+}
 
-  /** `### N.` design-group headings may appear only inside `## Design`. */
-  #designScoping(ctx: JudgeContext): FindingDraft[] {
-    if (ctx.docKey !== "phase-spec") return [];
-    const element = this.elementOf(ctx, "### N. group heading");
-    if (element === undefined || element.valuePattern === undefined) return [];
-    const [design] = this.occurrenceNodes(ctx, "## Design");
-    const section = ctx.tree.sections().find((entry) => entry.line === design?.line);
+/** decision-relations — a decision's `supersedes` targets resolve to declared decisions and
+ *  the edge set closes no cycle. `related` stays a weak link: its dangling targets are a
+ *  reading, never a finding. */
+export class DecisionRelationsInvariant extends Invariant {
+  readonly name = "decision-relations";
+
+  evaluate(ctx: JudgeContext): FindingDraft[] {
+    if (ctx.docKey !== "decision") return [];
+    const slug = ctx.head.slug;
+    if (slug === null || this.isPlaceholder(slug)) return [];
+    const supersedes = ctx.head
+      .values("supersedes")
+      .filter((target) => !this.isPlaceholder(target));
+    const related = ctx.head.values("related").filter((target) => !this.isPlaceholder(target));
+    const relations = DecisionRelations.of(ctx.world, ctx.index, ctx.landedDecisions, {
+      slug,
+      supersedes,
+      related,
+    });
     const findings: FindingDraft[] = [];
-    for (const heading of ctx.tree.headings()) {
-      if (!ctx.selector.matches(element.selector, heading.text)) continue;
-      // A group heading inside the Design section is the surface's own content; the finding
-      // is the heading that sits OUTSIDE it.
-      if (section !== undefined && heading.line >= section.line) {
-        if (heading.line <= section.line + section.lines.length) continue;
+    if (ctx.index.complete()) {
+      for (const target of supersedes) {
+        if (relations.has(target)) continue;
+        findings.push(
+          this.finding(
+            ctx,
+            "supersedes",
+            "judging.decisionRelations.supersedesDangling",
+            { target },
+            `point supersedes at a declared decision record, or remove "${target}"`,
+          ),
+        );
       }
+    }
+    const cycle = relations.cycleOf(slug);
+    if (cycle !== null) {
       findings.push(
         this.finding(
           ctx,
-          "### N. group heading",
-          "judging.designGroup.outsideDesign",
-          { text: heading.text.trim() },
-          "move the group heading under ## Design (design-body surface only)",
+          "supersedes",
+          "judging.decisionRelations.supersedesCycle",
+          { cycle: cycle.join(" -> ") },
+          "break the supersedes cycle — a decision cannot supersede itself directly or through a chain",
+        ),
+      );
+    }
+    return findings;
+  }
+}
+
+/** driven-by-refs — every `driven-by` target on a spec resolves to a declared decision. */
+export class DrivenByRefsInvariant extends Invariant {
+  readonly name = "driven-by-refs";
+
+  evaluate(ctx: JudgeContext): FindingDraft[] {
+    if (ctx.docKey !== "spec") return [];
+    if (!ctx.index.complete()) return [];
+    const targets = ctx.head.values("driven-by").filter((target) => !this.isPlaceholder(target));
+    if (targets.length === 0) return [];
+    const relations = DecisionRelations.of(ctx.world, ctx.index, ctx.landedDecisions);
+    const findings: FindingDraft[] = [];
+    for (const target of targets) {
+      if (relations.has(target)) continue;
+      findings.push(
+        this.finding(
+          ctx,
+          "driven-by",
+          "judging.drivenBy.dangling",
+          { target },
+          `point driven-by at a declared decision record (docs/kairos/decisions/), or add the decision it names`,
         ),
       );
     }

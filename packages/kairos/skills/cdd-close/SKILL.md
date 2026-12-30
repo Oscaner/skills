@@ -1,6 +1,6 @@
 ---
 name: cdd-close
-description: Independent cdd-close orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Lands the closeout backfill first -- the shipped-state docs, in whichever of its two branches the branch carries (a registered phase row, or a standalone-spec's own version row and change history) -- so a merge decision ships the closeout with the branch. Then owns its Git finish menu (merge / PR / keep / discard), gates on the landed finish outcome, and closes related issues. Layers personal rules (no worktrees / conventional commits / typed-discard). Callable standalone; invoke as kairos:cdd-close（pi：/skill:cdd-close）.
+description: Independent cdd-close orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Lands the closeout backfill first -- the shipped-state spec, its own version row and change history -- so a merge decision ships the closeout with the branch. Then owns its Git finish menu (merge / PR / keep / discard), gates on the landed finish outcome, and closes related issues. Layers personal rules (no worktrees / conventional commits / typed-discard). Callable standalone; invoke as kairos:cdd-close（pi：/skill:cdd-close）.
 ---
 
 # Kairos CDD-Close
@@ -10,7 +10,8 @@ description: Independent cdd-close orchestrator -- Node-anchored flow with digra
 ```mermaid
 flowchart TD
   A[run-cdd-close-session] --> B[closeout-backfill]
-  B --> D{doc-tracked?}
+  B -->|closeout written| D{doc-tracked?}
+  B -->|no closeout written| F{finish?}
   D -->|tracked| E[commit-closeout]
   D -->|untracked| F{finish?}
   E --> F
@@ -30,22 +31,22 @@ flowchart TD
 
 ### `closeout-backfill`
 
-- **Do**: Write the closeout before any finish decision — the shipped-state docs, with the branch shape picked explicitly from what the branch actually carries; this node only writes, and how the written bytes are recorded belongs to `doc-tracked?`. **With a phase row** (the work completes a registered phase) ⇒ write the closeout version rows (plan / spec / parent charter version bumps · the parent-charter Phase inventory cells → Done · the acceptance delivery record · the change-history rows). **Without a phase row** (a standalone-spec) ⇒ write only the spec's own version row plus its `## Change history` row, and touch no charter's Phase inventory. A failure at this node stops before the menu, never runs the finish over an unwritten closeout
-- **Read**: whichever branch applies — with a phase row: the phase's plan / spec / charter version rows + the parent-charter Phase inventory; without one: the standalone spec's own version row + its `issues:` line — plus `git status`
-- **Exit**: closeout written → `doc-tracked?`
-- **Fail**: dirty tree / write error → stop + report (do not enter the finish menu with an unwritten closeout)
+- **Do**: Write the closeout before any finish decision — the shipped-state spec: its own version row plus its `## Change history` row. When no spec document exists on disk — the document root emptied before this dispatch — the backfill is skipped: nothing is written and the flow continues to `finish?` directly, so only the finish decision and `close-issues` land. On the written path this node only writes, and how the written bytes are recorded belongs to `doc-tracked?`. A failure at this node stops before the menu, never runs the finish over an unwritten closeout. A direction discovered here that must change is not written into the closeout: return to `/kairos:cdd-design`（pi：/skill:cdd-design） to land a new decision record that `supersedes` the old one, then come back
+- **Read**: whether a spec document exists on disk + that spec's own version row and `issues:` line + the issue scope the dispatch carried in + `git status`
+- **Exit**: closeout written → `doc-tracked?`; no spec document exists on disk → `finish?`
+- **Fail**: dirty tree / write error → stop + report (do not enter the finish menu with an unwritten closeout while a spec document exists on disk)
 
 ### `doc-tracked?`
 
-- **Do**: Determine whether the document root is tracked in git with one check over the whole root — `git ls-files -- docs/kairos/`: non-empty output ⇒ `tracked`; empty output ⇒ `untracked`. The question is the root's index membership, asked once for the repository and never per file and never an ignore check, so the written closeout documents of either branch stand on that one answer.
-- **Read**: the document root `docs/kairos/` (one answer per repository, covering both closeout branches)
+- **Do**: Determine whether the document root is tracked in git with one check over the whole root — `git ls-files -- docs/kairos/`: non-empty output ⇒ `tracked`; empty output ⇒ `untracked`. This node is reached only when `closeout-backfill` wrote a document, so the question is the root's index membership asked once for the repository — never per file and never an ignore check — and that one answer places the written closeout.
+- **Read**: the document root `docs/kairos/` (one answer per repository)
 - **Exit**: index entries exist → `tracked` ⇒ `commit-closeout`; none exist → `untracked` ⇒ `finish?`, leaving the written closeout on disk as the fact with no commit
 - **Fail**: the check command cannot run (git unavailable) → report and take the `untracked` arm (fail-open, never block the user's flow)
 
 ### `commit-closeout`
 
-- **Do**: `git add` the documents `closeout-backfill` wrote + one conventional `docs(kairos)` commit — this node writes nothing; every closeout edit already sits on disk, and the single answer from the document root covers the whole written set (a standalone-spec: the spec; a registered phase: the plan · spec · parent charter + the delivery record).
-- **Read**: the written closeout document paths (a standalone-spec: the spec; a registered phase: the plan · spec · parent charter + the delivery record)
+- **Do**: Entered only on the written path — an emptied document root skips this node with the rest of the recording. `git add` the document `closeout-backfill` wrote + one conventional `docs(kairos)` commit; this node writes nothing, every closeout edit already sits on disk, and the single answer from the document root covers the whole written set (the spec).
+- **Read**: the written closeout document path (the spec)
 - **Exit**: Commit complete → `finish?`
 - **Fail**: Git commit failure → report and stop before `finish?` (never carry an uncommitted closeout into the finish menu)
 
@@ -62,8 +63,8 @@ flowchart TD
 
 ### `close-issues`
 
-- **Do**: Close the issues that shipped with the finished work — for each `#NNN` in the finished work's scope, `gh issue close NNN` with the shipped state. The scope read follows the same two branches the closeout took: a registered phase reads the parent charter's item row for the phase, a standalone-spec reads its own `issues:` line
-- **Read**: the finished work's Issue inventory — a registered phase: the parent charter's item row for that phase + the spec's Issue inventory; a standalone-spec: the spec's own `issues:` front-matter line — plus the finished branch
+- **Do**: Close the issues that shipped with the finished work — for each `#NNN` in the finished work's scope, `gh issue close NNN` with the shipped state. The scope is the issue range the dispatch carried in plus the spec's own `issues:` front-matter line when a spec is still readable; once the document root has been emptied, the dispatch-carried range is the scope
+- **Read**: the finished work's issue scope — the range the dispatch carried in, and the spec's own `issues:` front-matter line when one is still readable — plus the finished branch
 - **Exit**: Issues closed → the APPROVED terminal
 - **Fail**: `gh` unavailable → report + fail-open (do not block the finish)
 
@@ -103,7 +104,7 @@ flowchart TD
 |---|---|
 | I1 | **No Worktrees** — work finishes in a normal repository, never in a worktree; worktree state is a pre-development violation (not cdd-close's scope), so the menu carries one form |
 | I2 | **Conventional Commits + No Attribution** — merge commit / PR title follows conventional commits; no trailers / footers / inline attribution |
-| I4 | **Closeout before finish** — the closeout backfill is on disk before the finish menu runs, in full for whichever branch shape the work carries: with a phase row, the closeout version rows + Phase inventory → Done; without one (a standalone-spec), only the spec's own version row + change-history row and no Phase inventory touched. On the tracked arm (the document root is tracked in git) one conventional `docs(kairos)` commit carries the written closeout and the tree is clean before the menu; on the untracked arm the closeout on disk is the fact and the tree is already clean — the finish decision never ships an un-backfilled branch |
+| I4 | **Closeout before finish** — the closeout backfill is on disk before the finish menu runs: the spec's own version row + change-history row. On the tracked arm (the document root is tracked in git) one conventional `docs(kairos)` commit carries the written closeout and the tree is clean before the menu; on the untracked arm the closeout on disk is the fact and the tree is already clean — the finish decision never ships an un-backfilled branch; when no spec document exists on disk (the emptied document root) the backfill is skipped, neither arm's recording runs, and only the finish decision and `close-issues` land |
 
 ## Failure Modes
 
@@ -111,4 +112,4 @@ flowchart TD
 |---|---|---|
 | Merge conflict / push rejected / PR open failure | implicit fail-open (stop + report; branch and base retained; user recovers then re-runs cdd-close) | Do not auto-resolve |
 | `mattpocock-skills` missing while the menu selected PR | report the readable missing the reference names, open the PR with a plainly authored body, and keep `close-issues` reachable | The reference owns the body's shape, never this merge's value |
-| Closeout backfill or its commit fails (dirty tree / write error / git error) | stop + report + fail-open | Do not enter the finish menu with the closeout unwritten, or uncommitted on the tracked arm (the untracked arm leaves it on disk as the fact) |
+| Closeout backfill or its commit fails (dirty tree / write error / git error) | stop + report + fail-open | Do not enter the finish menu with the closeout unwritten, or uncommitted on the tracked arm (the untracked arm leaves it on disk as the fact); an emptied document root has no closeout to write and reaches the menu directly |

@@ -4,56 +4,30 @@
 // INVARIANT — the board CONNECTS facts and judges none: every row it prints comes from the
 // value the round layer handed it (the tree's identity, the in-flight state, the one next
 // hop, the document lines with their header cells and round facts, the wave lines, the branch
-// line, the tree's three fact families, the charter's phase rows and the artifact observation
-// set), and every word it prints is a row of the word table. It reads no ledger, opens no
-// file and resolves no name, so a board can never disagree with the command that produced the
-// facts.
-//
-// Two render paths, one class, because a program board is the same board read at the
-// charter's altitude:
-//   · the NODE board — this tree's rows: the fact block (the occupancy row and the three
-//     observation families), one row per document line and per wave line, the branch row, the
-//     `stuck:` section and the artifact observations of the tree's own rounds;
-//   · the PROGRAM board — the charter's altitude: the charter's own row, one row per phase the
-//     charter's registration table and the document index jointly enumerate (the registered
-//     phases, the `planned` rows, the `unregistered` rows), the two tail lines (`missing:` and
-//     `done`), the charter-unreadable note, the `stuck:` section and the charter's own
-//     artifact rows. It prints no tree fact block: the charter row is that board's whole
-//     header.
-// Both paths print the conclusion segment, the three contract rows and the same legend, and
-// both carry the `stuck:` section from `standard` up; the observation blocks (the artifact
-// rows, and the node board's note block at `full`) hang between that section and the contract
-// rows. The two paths differ only in the rows between them, and the ONE order every section
-// stands in is stated once, in the paragraph below.
-//
-// The program board JUDGES one row set and no cell: which phases reach the table is read off
-// the phase's own `done` cell (the round layer's judgment, never re-derived here) and off the
-// registration's `missing` lines (the §2.3 exception), while the four tail/row families read
-// the registration value the round layer handed over. This face spells no filing decision and
-// counts no wave member.
+// line, the tree's three fact families and the artifact observation set), and every word it
+// prints is a row of the word table. It reads no ledger, opens no file and resolves no name,
+// so a board can never disagree with the command that produced the facts.
 //
 // One row's cells are its FACTS, never a pre-rendered string: every row is six cells — the
-// label, the state, the version / task set / wave, the rounds, the findings and the blockers —
-// and the two boards print them under ONE header row of six column names. A line's round cell
-// is composed HERE (the display site): one segment per verb in the declared order, each naming
-// that verb's CYCLE count, its last cycle's judgement (`review` only) and attempt superscript,
-// with the two appends — the downgrade note and `notes +M` — riding the segment they belong to,
-// in that order. A failed attempt is not a second segment. The graded findings count has a
-// column of its own, so it appears exactly once per row.
+// label, the state, the version / task set, the rounds, the findings and the blockers — and
+// they print under ONE header row of six column names. A line's round cell is composed HERE
+// (the display site): one segment per verb in the declared order, each naming that verb's
+// CYCLE count, its last cycle's judgement (`review` only) and attempt superscript, with the
+// two appends — the downgrade note and `notes +M` — riding the segment they belong to, in that
+// order. A failed attempt is not a second segment. The graded findings count has a column of
+// its own, so it appears exactly once per row.
 //
-// The sections below the header stand in ONE order, the same on both boards: the tree fact
-// block (node board alone), the conclusion segment, the table region with its tail lines, the
-// charter-unreadable note (program board alone), the `stuck:` section, the artifact observation
-// rows, then the three contract rows (`in-flight:` · `next:` · `reason:`) and the legend. Each
-// section is one block, and one blank column separates two blocks.
+// The sections below the header stand in ONE order: the tree fact block, the conclusion
+// segment, the table region, the `stuck:` section, the artifact observation rows, then the
+// three contract rows (`in-flight:` · `next:` · `reason:`) and the legend. Each section is one
+// block, and one blank column separates two blocks.
 //
-// The three render attachments, each with a named input:
+// The two render attachments beside the rows, each with a named input:
 //   · the tree fact block (`BoardFacts`) — the orphan drafts, the TWO stop-word rows (the
 //     interruption family, whose cells carry their advice, and the ruling family, whose cells
 //     do not) and the standing refusal, each already read by the ledger / refusal layer;
 //   · the artifact observation set (`ArtifactObservation[]`) — `standard` prints the ANOMALOUS
-//     rounds only, `full` prints every observation with its round coordinate;
-//   · the charter's phase rows (`BoardPhase[]`) — the program board's own cells.
+//     rounds only, `full` prints every observation with its round coordinate.
 //
 // Two round selectors, one question each: the row's LAST round (`#lastRoundOf`, the key
 // `(cycle, attempt, op)`) answers the `blockers` column and the `stuck:` section, while one
@@ -83,23 +57,18 @@ import {
   type BlockerRow,
   type BoardDoc,
   type BoardFacts,
-  type BoardPhase,
-  type BoardPhaseStatus,
-  type BoardPlannedRow,
-  type BoardRegistration,
   type BoardRound,
   type BoardRow,
-  type PhaseReading,
   Run,
 } from "../../run/index.ts";
 import type { ArtifactRead } from "../../run/ledger/artifact-reads.ts";
 import { BRANCH_LINE_WORD, RoundIdentity } from "../../run/ledger/identity.ts";
 import type { CrashedRound, RoundFamily } from "../../run/ledger/ledger.ts";
-import type { PhaseCellKey, Words } from "../words/words.ts";
+import type { Words } from "../words/words.ts";
 import type { RouteRenderer } from "./route.ts";
 
 /** The label column of the board's row block — `  ` plus the label padded to this width.
- *  `charter` is the longest verb the board prints, so every value starts in one column. */
+ *  `branch` is the longest verb the board prints, so every value starts in one column. */
 const LABEL_WIDTH = 9;
 
 /** The continuation column of an `art:` block — the value column of the rows beneath one
@@ -128,9 +97,8 @@ const CONTINUATION_LIMIT = 3;
 export interface BoardDisplay {
   /** The depth the reader asked for, stated by ROW FAMILY — the families the screen carries,
    *  never the module that folds them. The three stops: `brief` (the header, the conclusion
-   *  segment, the contract rows, and, on the program board alone, the done tail line and the
-   *  charter-unreadable note) · `standard` (every row, the `stuck:` section and the anomalous
-   *  artifact rows; the default) · `full` (every artifact observation, plus the node board's
+   *  segment, the contract rows) · `standard` (every row, the `stuck:` section and the
+   *  anomalous artifact rows; the default) · `full` (every artifact observation, plus the
    *  note count and its note observation block). */
   readonly detail: BoardDetail;
 }
@@ -153,19 +121,10 @@ export interface BoardValue {
   readonly facts: BoardFacts;
   /** The artifact observation set, already ordered by `(cycle, attempt)`. */
   readonly observed: readonly ArtifactObservation[];
-  /** The charter's phase rows — a program board's own cells, empty on a node board. */
-  readonly phases?: readonly BoardPhase[];
-  /** The charter registration table's four carried readings — a program board's own. Absent
-   *  (or null) on a value whose tree read no registration table, which the board prints as
-   *  "not read" rather than as an empty table. */
-  readonly registration?: BoardRegistration | null;
-  /** The `current:` identity cell — the node board's read document label, the program board's
-   *  first not-Done registered row label; null when no such row exists. */
+  /** The `current:` identity cell — the board's read document label; null when the tree
+   *  names none. */
   readonly current: string | null;
 }
-
-/** Which of the two layouts a board renders. */
-export type BoardShape = "node" | "program";
 
 /** One slot of the node board's table, in the place it prints in: a document line, a wave line,
  *  the branch line — or the wave family's ABSENCE, the `wave` row a tree with no wave line still
@@ -193,7 +152,7 @@ type TableSlot =
 /** One table row's six cells, in the header's declared column order. A row is built as CELLS
  *  and laid out once, so the column count and the column order cannot drift between rows. */
 interface RowCells {
-  /** The row label (`charter` / `spec` / `plan` / `wave W1` / `branch`). */
+  /** The row label (`spec` / `plan` / `wave W1` / `branch`). */
   readonly label: string;
   /** The state cell — progress glyphs on a wave row, `<marker> <word>` on the branch row, and
    *  the absence glyph on a document row, which answers a different question. */
@@ -209,28 +168,6 @@ interface RowCells {
   /** The blocking reading of the row's LAST round — the five bytes of §2.5. */
   readonly blockers: string;
 }
-
-/** One phase row the program table prints — the phase, the label it prints under (the
- *  registration's `#` cell), the status the row reads and the ordinal it sorts on. ONE row set:
- *  `#registeredCells` lays its cells out and the report-row search walks it, so the two faces
- *  cannot disagree about which phases the board carries. */
-interface PhaseRow {
-  readonly phase: BoardPhase;
-  readonly label: string;
-  readonly at: readonly number[] | null;
-  readonly status: BoardPhaseStatus;
-}
-
-/** The first stuck sub-row judgement — a discriminated union, so ONE accessor answers both
- *  halves the `blockers` cell needs: the stuck sub-row with its round (`?` is a reading and
- *  counts as stuck), or the absence of one together with whether the row holds any round. */
-type StuckSubRow =
-  | {
-      readonly kind: "stuck";
-      readonly subRow: PhaseCellKey;
-      readonly round: BoardRound;
-    }
-  | { readonly kind: "none"; readonly holdsRound: boolean };
 
 /** One report row's stuck arm — the label the section prints (`<row>`, in the board's own
  *  vocabulary) and the ONE round that blocks there. Null, on the accessor, means no row block:
@@ -270,20 +207,9 @@ export class BoardView {
     return BoardView.#joined([
       [this.#header(value)],
       this.#factRows(value, display),
-      this.#conclusionRows(value, "node"),
+      this.#conclusionRows(value),
       ...this.#nodeSections(value, display),
       this.#contractRows(value, display),
-      ...(display.detail === "brief" ? [] : [[this.#words.legendTail("board")]]),
-    ]);
-  }
-
-  /** The program board — the charter's altitude: the conclusion segment, the charter row with
-   *  its grouped phase rows, the program's terminal, and the same three contract rows. */
-  renderProgram(value: BoardValue, display: BoardDisplay = FOLDED_BOARD): readonly string[] {
-    return BoardView.#joined([
-      [this.#header(value)],
-      this.#conclusionRows(value, "program"),
-      ...this.#programSections(value, display),
       ...(display.detail === "brief" ? [] : [[this.#words.legendTail("board")]]),
     ]);
   }
@@ -337,10 +263,10 @@ export class BoardView {
    *  tree stands (`current:`) and the blocking reading of the report row (`blockers:`). Every
    *  depth prints it, so it is the first section below the header at `brief` and the section
    *  between the fact block and the table elsewhere. */
-  #conclusionRows(value: BoardValue, shape: BoardShape): readonly string[] {
+  #conclusionRows(value: BoardValue): readonly string[] {
     const words = this.#words.boardWords().conclusion;
     const current = value.current ?? this.#absence();
-    const blockers = this.#reportBlockersOf(value, shape);
+    const blockers = this.#reportBlockersOf(value);
     return [
       `  ${words.current} ${current}${this.#words.capsuleSeparator()}${words.blockers} ${blockers}`,
     ];
@@ -349,10 +275,10 @@ export class BoardView {
   /** The conclusion's `blockers:` cell — the ONE selector's reading, in its three arms: a stuck
    *  row's count (with that row's label when it is not the `current:` row), else the `current:`
    *  row's own `blockers` cell, else the absence glyph. The stuck arm precedes the absence arm,
-   *  so a charter whose every phase is Done still reports its stuck `charter` row. */
-  #reportBlockersOf(value: BoardValue, shape: BoardShape): string {
-    const stuck = this.#reportStuckOf(value, shape);
-    if (stuck === null) return this.#currentCellOf(value, shape) ?? this.#absence();
+   *  so a recovered tree never falls back on an earlier count. */
+  #reportBlockersOf(value: BoardValue): string {
+    const stuck = this.#reportStuckOf(value);
+    if (stuck === null) return this.#currentCellOf(value) ?? this.#absence();
     const reading = this.#blockersReading(stuck.round.blockers) ?? "0";
     if (stuck.label === value.current) return reading;
     const attribution = this.#words.boardWords().conclusion.attribution;
@@ -362,17 +288,9 @@ export class BoardView {
   /** The `blockers` cell of the row `current:` names — the fallback arm of the selector, read off
    *  the SAME cell the table prints for that row. Null when no row carries that label: the third
    *  arm, where the conclusion prints the absence glyph and no `stuck:` section appears. */
-  #currentCellOf(value: BoardValue, shape: BoardShape): string | null {
+  #currentCellOf(value: BoardValue): string | null {
     const current = value.current;
     if (current === null) return null;
-    if (shape === "program") {
-      const phase = (value.phases ?? []).find((row) => row.shortName === current);
-      if (phase !== undefined) return this.#phaseBlockersCell(phase);
-      // A `planned` row is registered with no document behind it: no round exists to count, so
-      // its cell is the absence glyph, exactly as the table prints it.
-      const planned = (value.registration?.planned ?? []).some((row) => row.id === current);
-      return planned ? this.#absence() : null;
-    }
     for (const slot of this.#tableOrderOf(value)) {
       if (slot.kind === "absent-wave") continue;
       const cells = this.#tableCellsOf(slot, FOLDED_BOARD);
@@ -444,7 +362,7 @@ export class BoardView {
     if (display.detail === "brief") return [];
     return [
       this.#nodeRows(value, display),
-      this.#stuckRows(value, "node", display),
+      this.#stuckRows(value, display),
       this.#noteRows(value, display),
       this.#artifactRows(value.observed, display),
     ];
@@ -470,8 +388,7 @@ export class BoardView {
    *  order and, inside a row, in `(cycle, attempt, op)` order (the fact block's order), so the
    *  key a reader reads at the head of a cell is the key the block sorted on. The bodies print
    *  HERE and never in a cell, which is what keeps the table's width independent of the depth.
-   *  `standard` folds the block, and the program board has no note face at all — not even its
-   *  charter row's (`#roundsCell` is handed `withNotes: false` there). */
+   *  `standard` folds the block. */
   #noteRows(value: BoardValue, display: BoardDisplay): readonly string[] {
     if (display.detail !== "full") return [];
     const label = this.#words.boardWords().note.label;
@@ -539,7 +456,7 @@ export class BoardView {
   #tableCellsOf(slot: TableSlot, display: BoardDisplay): RowCells {
     switch (slot.kind) {
       case "doc":
-        return this.#docCellsOf(slot.row, display, true);
+        return this.#docCellsOf(slot.row, display);
       case "wave":
         return this.#waveCellsOf(slot.row, slot.label, display);
       case "branch":
@@ -547,59 +464,6 @@ export class BoardView {
       case "absent-wave":
         return this.#waveAbsenceCells();
     }
-  }
-
-  /** The program board's sections, in the board's ONE order: the phase table with its `missing:`
-   *  defect line, the counting line, the charter-unreadable note, the `stuck:` section, the
-   *  program seat's artifact rows, and the three contract rows. `brief` folds the table and the
-   *  `missing:` line; every other family keeps the place it has at `standard`. */
-  #programSections(value: BoardValue, display: BoardDisplay): readonly (readonly string[])[] {
-    const charter = this.#charterRowOf(value);
-    const registration = value.registration ?? null;
-    const table: readonly string[] =
-      display.detail === "brief"
-        ? []
-        : [
-            ...this.#tableBlock([
-              ...(charter === null ? [] : [this.#docCellsOf(charter, display, false)]),
-              ...this.#registeredCells(value, registration),
-              ...this.#unregisteredCells(registration),
-            ]),
-            ...this.#missingRows(registration),
-          ];
-    return [
-      table,
-      this.#doneRows(registration),
-      this.#charterUnreadableRows(registration),
-      this.#stuckRows(value, "program", display),
-      this.#programArtifactRows(value, charter, display),
-      this.#programContractRows(value),
-    ];
-  }
-
-  /** The program seat's artifact rows — the charter's carrier sidecars, read in the program's
-   *  workspace, so a node board never reports another seat's files. */
-  #programArtifactRows(
-    value: BoardValue,
-    charter: Extract<BoardRow, { kind: "doc" }> | null,
-    display: BoardDisplay,
-  ): readonly string[] {
-    if (charter === null) return [];
-    return this.#artifactRows(
-      value.observed.filter((observation) => observation.line === charter.line),
-      display,
-    );
-  }
-
-  /** The three contract rows on the program board: the tree's holder sentence, then the
-   *  program's own terminal and its declared degradation. A program has no tree fact block, so
-   *  all three stand together — the same three rows, the same order, as the node board's. */
-  #programContractRows(value: BoardValue): readonly string[] {
-    const occupancy = this.#occupancyOf(value);
-    return [
-      ...(occupancy === null ? [] : [this.#inFlightRow(occupancy)]),
-      ...this.#route.programBoardRows(),
-    ];
   }
 
   /** The three contract rows on the node board — `in-flight:` · `next:` · `reason:`, at every
@@ -617,95 +481,13 @@ export class BoardView {
     ];
   }
 
-  /** The program board's charter row — the ONE document line whose doc kind is `charter`,
-   *  found through the same kind mapping the node board's labels use. */
-  #charterRowOf(value: BoardValue): Extract<BoardRow, { kind: "doc" }> | null {
-    return (
-      value.rows.find(
-        (row): row is Extract<BoardRow, { kind: "doc" }> =>
-          row.kind === "doc" && reviewKindOf(Run.docTypeOf(row.line)) === "charter",
-      ) ?? null
-    );
-  }
-
-  /** The registered family — one row per phase the table prints, merged with the `planned`
-   *  rows on the ordinal the carried values hand over: that number is the ordinal the
-   *  registration pairs a document with a row by, so it is also the key this merge sorts on.
-   *  The two lists arrive in that order already; the merge exists because `planned` rows belong
-   *  in their own position rather than pushed to the end of the table. Two families can never
-   *  share an ordinal — a `planned` row is precisely a registration row no document pairs
-   *  with. */
-  #registeredCells(value: BoardValue, registration: BoardRegistration | null): readonly RowCells[] {
-    const phases = this.#phaseRowsOf(value, registration).map((row) => ({
-      at: row.at,
-      row: this.#phaseCells(row.phase, row.status),
-    }));
-    const planned = (registration?.planned ?? []).map((row) => ({
-      at: row.ordinal,
-      row: this.#plannedCells(row),
-    }));
-    return [...phases, ...planned]
-      .sort((left, right) => Run.compareOrdinal(left.at, right.at))
-      .map((slot) => slot.row);
-  }
-
-  /** The phase rows the table prints, in registration order — the ONE row set, so a row the
-   *  `stuck:` section can name is always a row the table above it prints. Two phases are not
-   *  here, and both exclusions are §2.3's: a document the registration pairs with no row has no
-   *  `#` cell (its row is the `unregistered` family's, printed from its own `rel`), and a Done
-   *  phase is counted by the tail line alone — unless its own registration names a file the tree
-   *  does not hold, which is §2.3's one exception and a defect face. That exception's row reads
-   *  its status off the `missing` line's own two cells, never the phase's. */
-  #phaseRowsOf(value: BoardValue, registration: BoardRegistration | null): readonly PhaseRow[] {
-    const defects = new Map((registration?.missing ?? []).map((line) => [line.id, line]));
-    return (value.phases ?? [])
-      .flatMap((phase): readonly PhaseRow[] => {
-        const label = phase.shortName;
-        if (label === null) return [];
-        const defect = defects.get(label);
-        if (phase.done && defect === undefined) return [];
-        return [
-          {
-            phase,
-            label,
-            at: phase.ordinal,
-            status: defect === undefined ? phase.status : defect.status,
-          },
-        ];
-      })
-      .sort((left, right) => Run.compareOrdinal(left.at, right.at));
-  }
-
-  /** The `unregistered` family — the documents the registration table holds no row for. The
-   *  row prints the document's own `rel` in the first cell: the one byte that names it, so two
-   *  such documents are told apart and the `?` / `—` glyphs never appear there. Every data
-   *  cell is the absence glyph and the status cell stays empty — there is no `#` cell to read.
-   *  The family is the enumeration's own witness that a document went unregistered, and its
-   *  order is the registration's, never a second sort of the tree. */
-  #unregisteredCells(registration: BoardRegistration | null): readonly RowCells[] {
-    return (registration?.unregistered ?? []).map(
-      (row): RowCells => ({
-        label: row.rel,
-        state: "",
-        provenance: this.#absence(),
-        rounds: this.#absence(),
-        findings: this.#absence(),
-        blockers: this.#absence(),
-      }),
-    );
-  }
-
   /** One document row's six cells. A document line answers 「it was reviewed how many rounds」,
    *  never 「how far did it get」: its state cell is the absence glyph and does not derive from
    *  any round, so `passed` feeds no progress symbol here. Its third cell is the registered
    *  version alone — the document's declared `status:` is not a readable fact at this altitude
    *  (P22 · D75, and `BoardDoc` does not carry it at all) and the name has no column of its own
    *  on a table whose label already names the line. */
-  #docCellsOf(
-    row: Extract<BoardRow, { kind: "doc" }>,
-    display: BoardDisplay,
-    withNotes: boolean,
-  ): RowCells {
+  #docCellsOf(row: Extract<BoardRow, { kind: "doc" }>, display: BoardDisplay): RowCells {
     const doc: BoardDoc | null = row.doc;
     if (doc === null) {
       // The document's own head did not read, so its two header cells take the unreadable glyph
@@ -717,7 +499,7 @@ export class BoardView {
         label: this.#labelOf(row.line),
         state: this.#unreadable(),
         provenance: this.#unreadable(),
-        rounds: this.#roundsCell(row.rounds, display, withNotes),
+        rounds: this.#roundsCell(row.rounds, display),
         findings: this.#findingsCell(row.rounds),
         blockers: this.#blockersCell(row.rounds),
       };
@@ -726,7 +508,7 @@ export class BoardView {
       label: this.#labelOf(row.line),
       state: this.#absence(),
       provenance: doc.version ?? this.#absence(),
-      rounds: this.#roundsCell(row.rounds, display, withNotes),
+      rounds: this.#roundsCell(row.rounds, display),
       findings: this.#findingsCell(row.rounds),
       blockers: this.#blockersCell(row.rounds),
     };
@@ -740,7 +522,7 @@ export class BoardView {
     const kind = reviewKindOf(Run.docTypeOf(line));
     const lines = this.#words.boardWords().lines;
     if (kind === "branch") return line;
-    return kind === "charter" || kind === "plan" ? lines[kind] : lines.spec;
+    return kind === "plan" ? lines.plan : lines.spec;
   }
 
   /** One row's label, read off its line word — the ONE mapping for every row a fact cell can
@@ -819,7 +601,7 @@ export class BoardView {
       label,
       state: row.closed ? markers.done : row.frontier ? markers.current : markers.pending,
       provenance: `{${row.tasks.join(",")}}`,
-      rounds: this.#roundsCell(row.rounds, display, true),
+      rounds: this.#roundsCell(row.rounds, display),
       findings: this.#findingsCell(row.rounds),
       blockers: this.#blockersCell(row.rounds),
     };
@@ -839,8 +621,8 @@ export class BoardView {
     };
   }
 
-  /** The branch row, as CELLS — its state cell is `<marker> <word>`, the closure cell of the
-   *  line the two boards never derive from a round. A branch has no version, no task set and
+  /** The branch row, as CELLS — its state cell is `<marker> <word>`, the branch line's
+   *  closure, a cell never derived from a round. A branch has no version, no task set and
    *  no wave, so its third cell is the absence glyph, never an empty cell. */
   #branchCells(row: Extract<BoardRow, { kind: "branch" }>, display: BoardDisplay): RowCells {
     const markers = this.#words.boardWords().progress.markers;
@@ -856,134 +638,10 @@ export class BoardView {
       label: "branch",
       state: `${marker} ${word}`,
       provenance: this.#absence(),
-      rounds: this.#roundsCell(row.rounds, display, true),
+      rounds: this.#roundsCell(row.rounds, display),
       findings: this.#findingsCell(row.rounds),
       blockers: this.#blockersCell(row.rounds),
     };
-  }
-
-  /** One program-board phase row's six cells. Every value is a READ: the label is the
-   *  registration's `#` cell, the status is the charter's two cells side by side, the wave cell
-   *  is the two TASK counts the round layer already counted, and the three round columns are
-   *  composed per SUB-ROW (`spec → plan → branch`) so each segment names the child line it
-   *  describes. */
-  #phaseCells(phase: BoardPhase, status: BoardPhase["status"]): RowCells {
-    return {
-      label: phase.shortName ?? this.#unreadable(),
-      state: this.#statusCell(status),
-      provenance: this.#waveCell(phase),
-      rounds: this.#phaseRoundsCell(phase),
-      findings: this.#phaseFindingsCell(phase),
-      blockers: this.#phaseBlockersCell(phase),
-    };
-  }
-
-  /** One `planned` row — a registration row whose document the tree does not hold. Its short
-   *  name and its two readings are the row's own; the other four cells are the absence glyph
-   *  because there is no round to count yet, and `0` would read as "this phase is healthy". */
-  #plannedCells(row: BoardPlannedRow): RowCells {
-    return {
-      label: row.id,
-      state: this.#statusCell(row.status),
-      provenance: this.#absence(),
-      rounds: this.#absence(),
-      findings: this.#absence(),
-      blockers: this.#absence(),
-    };
-  }
-
-  /** One phase row's sub-rows in the declared child order, each with the rounds it holds. A
-   *  sub-row the phase holds no document for is still a segment (`plan —`); the `branch` one
-   *  is not, because its segment appears only once that line recorded a round. */
-  #subRowsOf(phase: BoardPhase): readonly { key: PhaseCellKey; rounds: readonly BoardRound[] }[] {
-    const program = this.#words.boardWords().program;
-    return program.subRows.map((key) => ({
-      key,
-      rounds: phase.cells.find((cell) => cell.key === key)?.rounds ?? [],
-    }));
-  }
-
-  /** One phase row's wave cell — the wave column in TASK terms: how many members of this
-   *  phase's wave rows already hold a passing round, out of their total. Both numbers were
-   *  counted by the round layer (`waveDone` / `waveTotal`), so this face re-counts no wave; a
-   *  phase with no wave row prints the absence glyph, never `wave 0/0`. */
-  #waveCell(phase: BoardPhase): string {
-    if (phase.waveDone === null || phase.waveTotal === null) return this.#absence();
-    return this.#words
-      .boardWords()
-      .program.wave.replace("{done}", String(phase.waveDone))
-      .replace("{total}", String(phase.waveTotal));
-  }
-
-  /** One phase row's `rounds` cell — one segment per sub-row holding a round, each carrying its
-   *  OWN child prefix (`spec review 1 ✓ · plan review 3 ✗`); an empty `spec` / `plan` segment
-   *  still prints its prefix and the absence glyph. A row holding no round at all prints the
-   *  absence glyph for the whole cell, never three empty segments. */
-  #phaseRoundsCell(phase: BoardPhase): string {
-    const segments: string[] = [];
-    let holds = false;
-    for (const sub of this.#subRowsOf(phase)) {
-      if (sub.rounds.length === 0) {
-        if (sub.key !== "branch") segments.push(`${sub.key} ${this.#absence()}`);
-        continue;
-      }
-      holds = true;
-      // No notes at any depth on this board (§3.3): the charter row's tokens carry none either.
-      for (const segment of this.#segmentsOf(sub.rounds, FOLDED_BOARD, false)) {
-        segments.push(`${sub.key} ${segment}`);
-      }
-    }
-    if (!holds) return this.#absence();
-    return segments.join(this.#words.capsuleSeparator());
-  }
-
-  /** One phase row's `findings` cell — the SAME segment set and order as the rounds cell, one
-   *  number per sub-row: the sum of that sub-row's graded findings, `?` when any carrier in it
-   *  could not be read, the absence glyph for a sub-row with no round. */
-  #phaseFindingsCell(phase: BoardPhase): string {
-    const segments: string[] = [];
-    let holds = false;
-    for (const sub of this.#subRowsOf(phase)) {
-      if (sub.rounds.length === 0) {
-        if (sub.key !== "branch") segments.push(this.#absence());
-        continue;
-      }
-      holds = true;
-      segments.push(this.#findingsCell(sub.rounds));
-    }
-    if (!holds) return this.#absence();
-    return segments.join(this.#words.boardWords().program.findingsJoin);
-  }
-
-  /** One phase row's `blockers` cell — the FIRST stuck sub-row in the declared order, read off
-   *  that sub-row's LAST round alone. A sub-row whose last round could not be read is stuck
-   *  too, so an earlier unreadable child outranks a later blocking one and a count from another
-   *  child can never reach this cell. No sub-row stuck: `0` when the row holds any round, the
-   *  absence glyph when it holds none. The sub-row set is walked once, by
-   *  `#firstStuckSubRow` — the `stuck:` section reads the same accessor. */
-  #phaseBlockersCell(phase: BoardPhase): string {
-    const stuck = this.#firstStuckSubRow(phase);
-    if (stuck.kind === "stuck") return this.#blockersReading(stuck.round.blockers) ?? "0";
-    return stuck.holdsRound ? "0" : this.#absence();
-  }
-
-  /** The first stuck sub-row of one phase row — the ONE judgement both the `blockers` cell and
-   *  the `stuck:` section read, so the sub-row set is traversed exactly once. Stuck means the
-   *  sub-row's LAST round does not read clear (`?` counts as stuck, so an earlier unreadable
-   *  child outranks a later blocking one). No sub-row stuck answers `none` with whether the
-   *  row holds any round at all — the two bytes `0` and `—` are decided from that. */
-  #firstStuckSubRow(phase: BoardPhase): StuckSubRow {
-    let holdsRound = false;
-    for (const sub of this.#subRowsOf(phase)) {
-      if (sub.rounds.length === 0) continue;
-      holdsRound = true;
-      const last = this.#lastRoundOf(sub.rounds);
-      if (last === null) continue;
-      if (this.#blockersReading(last.blockers) !== null) {
-        return { kind: "stuck", subRow: sub.key, round: last };
-      }
-    }
-    return { kind: "none", holdsRound };
   }
 
   /** The `stuck:` section — the four branches of the ONE selection (the report row's last
@@ -993,9 +651,9 @@ export class BoardView {
    *  phrase with no continuation rows. Any other round prints no section at all: a recovered
    *  tree keeps no stale block. `brief` carries no section — its row family keeps the
    *  conclusion's one reading instead. */
-  #stuckRows(value: BoardValue, shape: BoardShape, display: BoardDisplay): readonly string[] {
+  #stuckRows(value: BoardValue, display: BoardDisplay): readonly string[] {
     if (display.detail === "brief") return [];
-    const stuck = this.#reportStuckOf(value, shape);
+    const stuck = this.#reportStuckOf(value);
     if (stuck === null) return [];
     const words = this.#words.boardWords().stuck;
     const round = stuck.round;
@@ -1056,18 +714,10 @@ export class BoardView {
     return `${at} ${summary}`;
   }
 
-  /** The report row's stuck arm — the ONE selector, one candidate set per board: the node board
-   *  takes its rows in display order (`charter → spec → plan → wave W1… → branch`) and the
-   *  program board takes the charter row first, then its registered phase rows in registration
-   *  order. Null when no row blocks, which is the selector's second arm. */
-  #reportStuckOf(value: BoardValue, shape: BoardShape): StuckRow | null {
-    return shape === "program" ? this.#programStuckOf(value) : this.#nodeStuckOf(value);
-  }
-
-  /** The node board's first stuck row, in the order the table prints the rows — a wave row is
-   *  in the candidate set (its carriers hold graded findings, and the table's own `blockers` cell
-   *  reads it), and so is the `charter` row `--spec <phase>` opens on. */
-  #nodeStuckOf(value: BoardValue): StuckRow | null {
+  /** The report row's stuck arm — the ONE selector over the board's rows in display order
+   *  (`spec → plan → wave W1… → branch`). Null when no row blocks, which is the selector's
+   *  second arm. */
+  #reportStuckOf(value: BoardValue): StuckRow | null {
     for (const slot of this.#tableOrderOf(value)) {
       if (slot.kind === "absent-wave") continue;
       const last = this.#lastRoundOf(slot.row.rounds);
@@ -1076,88 +726,6 @@ export class BoardView {
       return { label, round: last };
     }
     return null;
-  }
-
-  /** The program board's first stuck row: the charter row (`charter`, which has no phase sub-row
-   *  and so stands as its own label), then the phase rows in registration order — the SAME set
-   *  `#phaseRowsOf` hands the table. A row the table folds away (a Done phase, or a document the
-   *  registration pairs with no row) is therefore not a row this search can name: `stuck:` and
-   *  `blockers:` point at a row the reader can find above them. */
-  #programStuckOf(value: BoardValue): StuckRow | null {
-    const charter = this.#charterRowOf(value);
-    if (charter !== null) {
-      const last = this.#lastRoundOf(charter.rounds);
-      if (last !== null && this.#blockersReading(last.blockers) !== null) {
-        return { label: this.#words.boardWords().lines.charter, round: last };
-      }
-    }
-    for (const row of this.#phaseRowsOf(value, value.registration ?? null)) {
-      const stuck = this.#firstStuckSubRow(row.phase);
-      if (stuck.kind === "stuck") {
-        return { label: `${row.label}/${stuck.subRow}`, round: stuck.round };
-      }
-    }
-    return null;
-  }
-
-  /** The charter-unreadable note — the program board's ONE line when the registration table did
-   *  not read: no phase row exists there, so the table has no state column to print and this
-   *  sentence says why. It stands where a reader looks for the stuck point (after the table
-   *  region, before `stuck:`) and every depth prints it, `brief` included. */
-  #charterUnreadableRows(registration: BoardRegistration | null): readonly string[] {
-    const read = registration !== null && registration.done.kind !== "unreadable";
-    return read ? [] : [`  ${this.#words.boardWords().charterUnreadable}`];
-  }
-
-  /** The table's `missing:` tail — one line per registration name the tree does not hold, in the
-   *  registration's own order. A defect line outranks the counting line it precedes (§1.1). */
-  #missingRows(registration: BoardRegistration | null): readonly string[] {
-    const template = this.#words.boardWords().program.missing;
-    return (registration?.missing ?? []).map(
-      (line) => `  ${template.replace("{id}", line.id).replace("{file}", line.file)}`,
-    );
-  }
-
-  /** The table's counting line — `done <n>` with the identity appended only when the Done set
-   *  has a last row, and the absence glyph (never `0`) when the registration table did not read.
-   *  The one row family every depth prints, `brief` included. */
-  #doneRows(registration: BoardRegistration | null): readonly string[] {
-    const program = this.#words.boardWords().program;
-    const line = registration?.done;
-    if (line === undefined || line.kind === "unreadable") {
-      return [`  ${program.done.replace("{n}", this.#absence())}`];
-    }
-    const head = program.done.replace("{n}", String(line.n));
-    const latest = line.latest;
-    return [
-      `  ${latest === undefined ? head : `${head}${program.latest.replace("{id}", latest)}`}`,
-    ];
-  }
-
-  /** One phase row's status cell — the charter's two columns beside each other, `/` between
-   *  them and the items of one column juxtaposed. Nothing is composed into one glyph: a `✔`
-   *  and a `○` are two readings of two cells. An empty status answers `""` — a document with
-   *  no registration row has no cell to print (the row's own label already says so). */
-  #statusCell(status: BoardPhase["status"]): string {
-    const column = (readings: readonly PhaseReading[]): string =>
-      readings.map((reading) => this.#reading(reading)).join("");
-    const [design, plan] = [column(status.design), column(status.plan)];
-    if (design === "" && plan === "") return "";
-    return `${design}/${plan}`;
-  }
-
-  /** One reading's glyph — the three conclusions keep the words layer's three symbols, and the
-   *  one that means "could not read" is the same `?` every other unreadable cell prints. */
-  #reading(reading: PhaseReading): string {
-    const words = this.#words.boardWords();
-    switch (reading) {
-      case "done":
-        return words.progress.markers.done;
-      case "pending":
-        return words.progress.markers.pending;
-      case "unread":
-        return words.absence.unreadable;
-    }
   }
 
   /** THE table: the six column names and one line per row, every cell padded to its column's
@@ -1174,8 +742,8 @@ export class BoardView {
   /** The header row's cells — the six column names, read off the words layer's ONE list, so a
    *  cell below prints a bare value and the name appears once per screen. */
   #headerCells(): readonly string[] {
-    const program = this.#words.boardWords().program;
-    return program.cells.map((column) => program.columns[column]);
+    const table = this.#words.boardWords().table;
+    return table.cells.map((column) => table.columns[column]);
   }
 
   /** One row's six values, in the header's declared column order. */
@@ -1184,7 +752,7 @@ export class BoardView {
   }
 
   /** The block's column widths — the widest value per column, with the label column's floor
-   *  (`charter` is the longest word a label column prints) so the labels never shrink a header
+   *  (`branch` is the longest word a label column prints) so the labels never shrink a header
    *  into the first value. */
   static #widthsOf(table: readonly (readonly string[])[]): readonly number[] {
     const widths = [LABEL_WIDTH, 0, 0, 0, 0, 0];
@@ -1211,19 +779,15 @@ export class BoardView {
    *  the ONE capsule separator. A failed attempt is not a second segment: a cycle that took
    *  three attempts is one `fix 2 (a3)`. A row with no round prints the absence glyph, never
    *  `0` — zero rounds is not zero findings. */
-  #roundsCell(rounds: readonly BoardRound[], display: BoardDisplay, withNotes: boolean): string {
+  #roundsCell(rounds: readonly BoardRound[], display: BoardDisplay): string {
     if (rounds.length === 0) return this.#absence();
-    return this.#segmentsOf(rounds, display, withNotes).join(this.#words.capsuleSeparator());
+    return this.#segmentsOf(rounds, display).join(this.#words.capsuleSeparator());
   }
 
   /** One row's round SEGMENTS, one per op in the declared verb order — the units the `rounds`
    *  cell joins, and the units a phase row prefixes with the child line it summarises, so a
    *  child holding two ops spells its prefix on BOTH segments. */
-  #segmentsOf(
-    rounds: readonly BoardRound[],
-    display: BoardDisplay,
-    withNotes: boolean,
-  ): readonly string[] {
+  #segmentsOf(rounds: readonly BoardRound[], display: BoardDisplay): readonly string[] {
     const extra = [...new Set(rounds.map((round) => round.op))].filter(
       (op) => !OP_ORDER.includes(op),
     );
@@ -1231,7 +795,7 @@ export class BoardView {
     for (const op of [...OP_ORDER, ...extra]) {
       const ofOp = rounds.filter((round) => round.op === op);
       if (ofOp.length === 0) continue;
-      segments.push(this.#segmentOf(op, ofOp, display, withNotes));
+      segments.push(this.#segmentOf(op, ofOp, display));
     }
     return segments;
   }
@@ -1240,33 +804,28 @@ export class BoardView {
    *  BEFORE the attempt superscript, so a cycle that took two attempts and closed with no
    *  blocking finding reads `review 1 ✓ (a2)`. The two appends follow the whole segment
    *  (`#segmentTailOf`). */
-  #segmentOf(
-    op: string,
-    ofOp: readonly BoardRound[],
-    display: BoardDisplay,
-    withNotes: boolean,
-  ): string {
+  #segmentOf(op: string, ofOp: readonly BoardRound[], display: BoardDisplay): string {
     const last = this.#lastCycleOf(ofOp);
     const cycles = new Set(ofOp.map((round) => round.cycle)).size;
     // The judgement's domain is `review` alone: a work round's carrier declares no findings,
     // so a glyph there would be an invented verdict.
     const mark = op === "review" && last !== null ? ` ${this.#markOf(last)}` : "";
     const attempt = this.#attemptSuffix(last);
-    const tail = this.#segmentTailOf(ofOp, display, withNotes);
+    const tail = this.#segmentTailOf(ofOp, display);
     return `${op} ${cycles}${mark}${attempt === "" ? "" : ` ${attempt}`}${tail}`;
   }
 
   /** One segment's two appends, in their fixed order: the downgrade note, then the child's
    *  `notes +M` count — the BODIES print in the observation block after the table (`#noteRows`),
-   *  never in a cell. `withNotes` is the node board's scope; the program board passes `false`.
+   *  never in a cell.
    *  The count has §3.3's three arms and no fourth: read with a non-zero count prints
    *  `notes +M`, read with none prints zero bytes (no invented `+0`), and an unreadable carrier
    *  prints `notes ?` — the same discriminant (`findings`) that answers the `findings` column,
    *  because one carrier answered both lists. */
-  #segmentTailOf(ofOp: readonly BoardRound[], display: BoardDisplay, withNotes: boolean): string {
+  #segmentTailOf(ofOp: readonly BoardRound[], display: BoardDisplay): string {
     const notes = [...new Set(ofOp.flatMap((round) => round.regrade ?? []))];
     const note = notes.length === 0 ? "" : ` ${notes.join(REGRADE_NOTE_SEPARATOR)}`;
-    if (!withNotes || display.detail !== "full") return note;
+    if (display.detail !== "full") return note;
     const tokens = this.#words.boardWords().tokens;
     if (ofOp.some((round) => round.findings.kind === "unreadable")) {
       return `${note} ${tokens.notes} ${this.#unreadable()}`;

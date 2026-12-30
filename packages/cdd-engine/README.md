@@ -26,8 +26,9 @@ Global option: `--dry-run` — preview the next dispatch step and the artifacts 
 
 | Subcommand | Usage | Purpose |
 |------------|-------|---------|
-| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|phase-spec\|charter\|plan\|standalone-spec>` · `cdd round fix --type=<wave\|branch\|phase-spec\|charter\|plan\|standalone-spec>` | Run one work round — implement, review or fix |
+| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|spec\|plan>` · `cdd round fix --type=<wave\|branch\|spec\|plan>` | Run one work round — implement, review or fix |
 | `inspect` | `cdd inspect check --spec <path> / --plan <path>` · `cdd inspect board --plan <path> / --spec <path> --detail <brief\|standard\|full>` · `cdd inspect prune --face=<docs\|sessions>` | Read-only inspection faces — check, board or prune |
+| `decision` | `cdd decision land --spec <path>` | Land one decision record — judge it, then freeze its whole-file digest in `.kairos/decisions.json` |
 | `base` | `cdd base set\|get` | Read/write the `base.json` artifact (single CDD `--plan` target) |
 | `schema` | `cdd schema get <type>` | Print the canonical doc-structure schema (discovery-only, zero enforcement) |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | Install or update the kairos plugin set for a harness (repo-independent, streams inherited) |
@@ -36,16 +37,19 @@ Use `cdd <command> --help` for a command's full option list (for example `cdd ro
 
 ### Review criteria
 
-The two code faces select a criteria body from this package; the four document faces read the branch file their type selects, which ships with the `kairos` plugin:
+The two code faces select a criteria body from this package; each document review face reads the branch file its type selects, which ships with the `kairos` plugin:
 
 | Target (`--type`) | Where its criteria live |
 |-------------------|-------------------------|
 | `wave`, `branch` (the node shapes) | the changed-surface axes — standards, spec, buildability, scope |
 | `plan` (the plan document) | `branches/plan.md`, in the installed `kairos:cdd-docs-review` |
-| `phase-spec`, `standalone-spec` (the spec-shaped documents) | `branches/phase-spec.md`, with `branches/standalone-spec.md` stating its one difference |
-| `charter` (the program charter) | `branches/charter.md` |
+| `spec` (the spec document) | `branches/spec.md` |
 
 Every review prompt carries the target type and the cross-type severity calibration, never that type's criteria prose, its node order or its lens words — those live in the branch file, and the name is the whole selector: the round context's `TARGET_TYPE` cell, the branch file's name and the procedure's branch are the same string, so there is no mapping table to keep in step. Each branch file opens by naming the type it serves, so a mismatched pair reads as a missing branch rather than as a document that passed. Upgrade this package and `@oscaner-skills/kairos` in the same batch: an engine newer than the installed plugin dispatches a document face with the calibration and the branch name, and nothing else to judge against.
+
+### Decision records
+
+`cdd decision land --spec <path>` judges a `decision` document and writes its whole-file digest to `.kairos/decisions.json`; `cdd inspect check --spec <path>` compares a landed record against that ledger. A decision record is a doc-type with its own schema and skeleton (`cdd schema get decision --output skeleton`) and carries no review or fix round (`--type decision` is refused). The document root `docs/kairos/` and `.kairos/` are not tracked in git, so the freeze protects against accidental edits inside the same working copy — it is not tamper-proof; on the tracked arm, git itself is the endorsement.
 
 ### Fix dispositions
 
@@ -80,7 +84,7 @@ Document identity is the front-matter `slug:` key. This retired the file-name-de
 
 - **Board entry is a document path.** `cdd inspect board --plan <path>` / `cdd inspect board --spec <path>` replace the retired positional-slug form.
 - **Grouped commands.** The six former top-level verbs now live under their group: implement → cdd round implement · review → cdd round review · fix → cdd round fix · check → cdd inspect check · board → cdd inspect board · prune → cdd inspect prune.
-- **Identity is declared, not derived.** A document is keyed by the `slug:` its front matter carries — the file name carries no identity meaning at all. The retired path keys are no longer read (leaving one in place is inert, not an error); a plan's program chain resolves through the identity document sharing its `slug:` — a phase-spec's `program:` names its charter, while a charter or standalone-spec is its own chain root.
+- **Identity is declared, not derived.** A document is keyed by the `slug:` its front matter carries — the file name carries no identity meaning at all. The retired path keys are no longer read (leaving one in place is inert, not an error); a plan resolves through the identity document sharing its `slug:` — the spec it plans — while a spec or a decision record is its own chain root.
 - **Per-run workspaces follow the key.** The `.kairos/cdd/<slug>/` directory is keyed by the plan document's `slug:`. A directory left under a retired file-name-derived key is **not reused** by any run — no run resumes or migrates it. A reporting session's ledger scan still reads its records, so delete it by hand once you no longer need that history.
 
 ### Rulings sidecars written before this release

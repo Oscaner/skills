@@ -174,7 +174,7 @@
       "col": 0,
       "type": "backend",
       "label": "cdd-design",
-      "sublabel": "模式 · 档位 · 质询",
+      "sublabel": "探索 · 质询 · 决策",
       "tag": "编排器",
       "sources": [
         {
@@ -190,7 +190,7 @@
       "col": 1,
       "type": "backend",
       "label": "cdd-spec-writer",
-      "sublabel": "standalone-spec·phase-spec·charter",
+      "sublabel": "decision · spec",
       "sources": [
         {
           "path": "packages/kairos/skills/cdd-spec-writer/SKILL.md",
@@ -342,7 +342,7 @@
       "col": 1,
       "type": "database",
       "label": "规格文档",
-      "sublabel": "phase-spec · standalone-spec",
+      "sublabel": "spec",
       "sources": [
         {
           "path": "packages/cdd-engine/src/env/paths/doc-roots.ts",
@@ -550,8 +550,8 @@
       "dot": "amber",
       "title": "一套目标词汇",
       "items": [
-        "--type 收的是产物自己声明的形状：phase-spec · charter · plan · standalone-spec · wave · branch",
-        "旧写法 --type spec 已退役，枚举会直接拒绝它",
+        "--type 收的是产物自己声明的形状：spec · plan · wave · branch",
+        "决策记录有 doc-type、schema 与 inspect check，没有评审回合",
         "doc-contract 门禁按文档声明的 doc-type: 判定形状，而不是按命令的 --type"
       ]
     },

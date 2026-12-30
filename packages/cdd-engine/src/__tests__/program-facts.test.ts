@@ -195,8 +195,8 @@ describe("A5 — the positional asymmetry", () => {
   });
 });
 
-describe("the program help — four role sections and the nine examples", () => {
-  it("prints the four sections in order, lists no retired spelling as a command and keeps nine examples", () => {
+describe("the program help — four role sections and the ten examples", () => {
+  it("prints the four sections in order, lists no retired spelling as a command and keeps ten examples", () => {
     const help = programHelp();
     const headings = ["Work rounds", "Read faces", "Artifacts", "Bootstrap"];
     const positions = headings.map((heading) => help.indexOf(`\n${heading}\n`));
@@ -211,7 +211,7 @@ describe("the program help — four role sections and the nine examples", () => 
     }
     const examples = help.slice(help.indexOf("Examples:")).split("\n");
     const exampleLines = examples.filter((line) => line.startsWith("  cdd "));
-    expect(exampleLines).toHaveLength(9);
+    expect(exampleLines).toHaveLength(10);
     for (const line of exampleLines)
       expect(line).not.toMatch(/cdd (implement|review|fix|check|board|prune)\b/);
   });

@@ -22,7 +22,7 @@
 //     DECLARED row, never `commander`'s default `unknown option` byte.
 //
 // Two spellings are derived rather than typed, because a typed copy drifts:
-//   · the `--type` domain is the two node faces followed by the four document faces in
+//   · the `--type` domain is the two node faces followed by the two document faces in
 //     their canonical order — one order, read off the two declarations that already hold
 //     the value sets;
 //   · `SCOPE_ROWS` is the `pure` command set, with the program flag's own spelling.
@@ -42,6 +42,7 @@ import type { InitLine } from "../render/init.ts";
 import type { CheckedDisplay } from "../render/route.ts";
 import type { UsageInput } from "../render/usage.ts";
 import type { CheckValue } from "./check.ts";
+import type { DecisionLandValue } from "./decision.ts";
 
 /** The component-value types of the argv channel (the CLI parse validates by these). */
 export type ChannelValueType = "string" | "path" | "int-list" | "enum" | "int" | "bool";
@@ -62,9 +63,9 @@ export interface ChannelArgRow {
   readonly help: string;
 }
 
-/** The `--type` domain: the two node faces, then the four document faces in canonical
- *  order. The order is the value token's own rendering, so it is read off the declaration
- *  that holds the set rather than typed a second time. */
+/** The `--type` domain: the two node faces, then the document faces in canonical order. The
+ *  order is the value token's own rendering, so it is read off the declaration that holds the
+ *  set rather than typed a second time. */
 const TYPE_VALUES: readonly string[] = [
   "wave",
   "branch",
@@ -198,7 +199,10 @@ export const VALUE_SHAPES: Readonly<Record<ShapedChannelValueType, ShapeRule>> =
     parse(raw, row) {
       if (row.values.includes(raw)) return raw;
       const retired = retiredDocTypeSpellingOf(raw);
-      if (retired !== undefined && row.values.includes(retired)) {
+      if (retired === null && row.flag === ARGV_CHANNEL.type.flag) {
+        throw new InvalidArgumentValue("cli.error.retiredDocTypeNoSuccessor", { raw });
+      }
+      if (retired !== undefined && retired !== null && row.values.includes(retired)) {
         throw new InvalidArgumentValue("cli.error.retiredDocType", { raw, type: retired });
       }
       throw new InvalidArgumentValue("cli.error.enumMustBeOneOf", {
@@ -248,6 +252,7 @@ export class InvalidArgumentValue extends Error {
 export type CliVerb =
   | "round"
   | "inspect"
+  | "decision"
   | "implement"
   | "review"
   | "fix"
@@ -259,7 +264,7 @@ export type CliVerb =
   | "init";
 
 /** The nested leaf words — the sub-command surfaces of the pure commands. */
-export type CliLeafName = "get" | "set";
+export type CliLeafName = "get" | "set" | "land";
 
 /** The program-help section identifiers — one heading per top-level role group. */
 export type CliSectionName = "workRounds" | "readFaces" | "artifacts" | "bootstrap";
@@ -424,6 +429,21 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     ],
   },
   {
+    name: "decision",
+    description: "cli.command.decision.description",
+    scope: "pure",
+    section: "artifacts",
+    example: "cli.command.decision.example",
+    keys: [],
+    leaves: [
+      {
+        name: "land",
+        description: "cli.command.decision.land.description",
+        keys: [{ key: "spec", required: true }],
+      },
+    ],
+  },
+  {
     name: "base",
     description: "cli.command.base.description",
     scope: "pure",
@@ -523,14 +543,12 @@ export const RETIRED_SPELLINGS: Readonly<Record<string, string>> = {
   prune: "inspect prune",
 };
 
-/** The schema `<type>` vocabulary — the `get` leaf's ONE table: the primary document keys
- *  plus the legacy `phaseSpec` alias normalized to the kebab spelling. */
+/** The schema `<type>` vocabulary — the `get` leaf's ONE table, one key per document type the
+ *  schema face renders. */
 export const SCHEMA_TYPE_KEYS: Readonly<Record<string, string>> = {
-  charter: "charter",
+  decision: "decision",
   plan: "plan",
-  "phase-spec": "phase-spec",
-  "standalone-spec": "standalone-spec",
-  phaseSpec: "phase-spec",
+  spec: "spec",
 };
 
 /** The primary schema spellings — the alias-free rows, in the table's own order (the
@@ -549,18 +567,14 @@ export const REQUIRED_GROUPS: Readonly<
   "round review": {
     wave: ["--plan"],
     branch: ["--plan"],
-    "phase-spec": ["--spec"],
-    charter: ["--spec"],
+    spec: ["--spec"],
     plan: ["--plan"],
-    "standalone-spec": ["--spec"],
   },
   "round fix": {
     wave: ["--plan"],
     branch: ["--reviews", "--plan"],
-    "phase-spec": ["--spec"],
-    charter: ["--spec"],
+    spec: ["--spec"],
     plan: ["--plan"],
-    "standalone-spec": ["--spec"],
   },
 };
 
@@ -647,7 +661,9 @@ export type CliOutcome =
    *  no byte and picks no stream. */
   | { readonly kind: "check"; readonly value: CheckValue }
   /** One `prune` scan's entries, in the uniform entry shape. */
-  | { readonly kind: "prune"; readonly value: readonly PruneEntry[] };
+  | { readonly kind: "prune"; readonly value: readonly PruneEntry[] }
+  /** One `decision land` invocation's closed answer. */
+  | { readonly kind: "decision-land"; readonly value: DecisionLandValue };
 
 /** The ONE output face a shell holds — the surface door's report method, as a shell sees it.
  *  `commandPath` is the caller's own node path, handed over rather than re-derived so the

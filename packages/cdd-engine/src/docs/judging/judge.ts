@@ -7,11 +7,9 @@
 // zero hand-written judgment branch in this module: the strategy family judges, the
 // coordinator assembles.
 //
-// Three facts this file is the single home of:
+// Two facts this file is the single home of:
 //   · the tier stamping point — a strategy hands back DRAFTS and the declaration says what a
 //     hit costs; `stamped` is the only join;
-//   · the closed-document exemption — a proven-closed document skips exactly the rows that
-//     carry `skipWhenClosed`, and nothing else;
 //   · the two entry shapes — `judge` (doc scope) and `judgeLedger` (doc + ledger facts). A doc
 //     judgment never runs a ledger rule, and the ledger facts never ride the context.
 //
@@ -115,13 +113,15 @@ export interface JudgeOptions {
   readonly world: DocumentWorld;
   /** The translation port every human-facing message is resolved through. */
   readonly translate: Translate;
+  /** The slugs the decisions ledger carries a row for — the only owners whose `supersedes`
+   *  edge counts toward currency. Absent → no decision is landed. */
+  readonly landedDecisions?: ReadonlySet<string>;
 }
 
 /**
  * Judge — the coordinator. Invariant: a document's verdict is the ordered product of the
- * declared rule rows applicable to its type, each stamped by its own declaration and each
- * exempted from skip only by a proven closure — so no caller can add, reorder or silence a
- * judgment without changing the table.
+ * declared rule rows applicable to its type, each stamped by its own declaration — so no
+ * caller can add, reorder or silence a judgment without changing the table.
  */
 export class Judge {
   /** The per-doc-type policy sets — the declaration-derived doc-scope strategy family, each
@@ -139,6 +139,8 @@ export class Judge {
   /** The document index over that world — one construction per instance, so the slug and
    *  doc-type relation a judgment reads is the same one its closure read saw. */
   readonly #index: DocumentIndex;
+  /** The landed decision slugs the currency answers read. */
+  readonly #landedDecisions: ReadonlySet<string>;
 
   constructor(opts: JudgeOptions) {
     this.#registry = opts.registry ?? RULE_REGISTRY;
@@ -146,6 +148,7 @@ export class Judge {
     this.#world = opts.world;
     this.#translate = opts.translate;
     this.#index = new Index(opts.world.documents(), opts.world.complete());
+    this.#landedDecisions = opts.landedDecisions ?? new Set();
   }
 
   /** The document index this instance judges through — the closure reading and the `checked:`
@@ -161,8 +164,8 @@ export class Judge {
 
   /** The declared doc-scope composition — derived from the injected table (only
    *  `scope: "doc"` rows: a doc judgment never runs a ledger rule). One strategy instance per
-   *  row per construction, handed back PAIRED with its own declaration so the tier and the
-   *  closed-document exemption travel with the strategy instead of being looked up twice. */
+   *  row per construction, handed back PAIRED with its own declaration so the tier travels with
+   *  the strategy instead of being looked up twice. */
   static policy(registry: readonly RuleDeclaration[]): Record<DocType, readonly DocRuleBinding[]> {
     const declarations = registry.filter(
       (declaration): declaration is DocRuleDeclaration => declaration.scope === "doc",
@@ -203,7 +206,7 @@ export class Judge {
     const tree = MarkdownTree.parse(body);
     // The selector face reads blocks as STRUCTURE for every document type: the reserved set
     // is the plan's grammar, and the plan's own parse below is where it is asserted — so a
-    // charter or spec carrying a task-shaped appendix is judged, never refused.
+    // spec or decision carrying a task-shaped appendix is judged, never refused.
     const blocks = TaskBlocks.of(tree);
     const parsed: ParsedDoc = docTypeParsers[input.docKey].parse(tree, head);
     return {
@@ -220,6 +223,7 @@ export class Judge {
       selector: new SelectorEngine(tree, blocks),
       world: this.#world,
       index: this.#index,
+      landedDecisions: this.#landedDecisions,
       translate: this.#translate,
       ...(input.taskLayers === undefined ? {} : { taskLayers: input.taskLayers }),
       ...(input.graphIssues === undefined ? {} : { graphIssues: input.graphIssues }),
@@ -284,12 +288,11 @@ export class Judge {
     }
   }
 
-  /** judge(input, closed) — the doc-scope entry. `closed` is the caller's proven-closure fact:
-   *  a closed document exempts every declaration carrying `skipWhenClosed`, and only those.
-   *  The context construction is the ONE caught step (its `DocSyntaxError` becomes one
-   *  `doc-syntax` finding); each strategy is then judged independently, so a rule that throws
-   *  refuses under its own name without discarding the findings around it. */
-  judge(input: JudgeInput, closed = false): readonly Finding[] {
+  /** judge(input) — the doc-scope entry. The context construction is the ONE caught step (its
+   *  `DocSyntaxError` becomes one `doc-syntax` finding); each strategy is then judged
+   *  independently, so a rule that throws refuses under its own name without discarding the
+   *  findings around it. */
+  judge(input: JudgeInput): readonly Finding[] {
     let context: JudgeContext;
     try {
       context = this.contextOf(input);
@@ -298,7 +301,6 @@ export class Judge {
     }
     const findings: Finding[] = [];
     for (const binding of this.#strategies[input.docKey]) {
-      if (closed && binding.declaration.skipWhenClosed) continue;
       Judge.#contain(input, binding.declaration, findings, this.#translate, () =>
         binding.strategy.evaluate(context),
       );

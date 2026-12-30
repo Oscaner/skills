@@ -356,13 +356,18 @@ export class CommandTreeBuilder {
     };
   }
 
-  /** The schema `<type>` vocabulary check — primary spellings normalize to themselves, the
-   *  legacy alias to its kebab key, a retired doc-type spelling rejects pointing at the word
-   *  that replaced it, and an unknown type rejects with the one vocabulary list. */
+  /** The schema `<type>` vocabulary check — a declared key answers itself, a retired doc-type
+   *  spelling rejects naming its successor or its retirement, and an unknown type rejects with
+   *  the one vocabulary list. */
   #parseTypeKey(raw: string): string {
     const key = SCHEMA_TYPE_KEYS[raw];
     if (key !== undefined) return key;
     const retired = retiredDocTypeSpellingOf(raw);
+    if (retired === null) {
+      throw new InvalidArgumentError(
+        this.#translate("cli.error.retiredDocTypeNoSuccessor", { raw }),
+      );
+    }
     if (retired !== undefined) {
       throw new InvalidArgumentError(
         this.#translate("cli.error.retiredDocType", { raw, type: retired }),

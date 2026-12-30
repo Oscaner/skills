@@ -47,8 +47,8 @@ const rel = (value: string): RepoPath => value as unknown as RepoPath;
 
 /** One fix hop over a document — the route rows the round's own line renders. */
 const FIX_HOP: NextHop = {
-  face: "phase-spec",
-  target: { type: "phase-spec", id: "docs/spec.md" },
+  face: "spec",
+  target: { type: "spec", id: "docs/spec.md" },
   hop: "fix",
   to: null,
   reason: "pending-fix",

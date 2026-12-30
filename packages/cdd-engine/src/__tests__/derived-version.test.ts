@@ -22,11 +22,10 @@ const documentOf = (head: readonly string[], rows: readonly string[]): string =>
   [
     "---",
     "title: Derived version fixture",
-    "doc-type: phase-spec",
+    "doc-type: spec",
     ...head,
     "date: 2026-01-15",
     "slug: 2026-01-15-fixture-derived",
-    "program: 2026-01-15-fixture-program",
     "author: author",
     "---",
     "",

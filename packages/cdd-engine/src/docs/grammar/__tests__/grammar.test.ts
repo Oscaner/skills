@@ -42,7 +42,7 @@ const zhTranslate = strictTranslateOf("zh-CN");
 const DOC = [
   "---",
   "title: Fixture",
-  "doc-type: phase-spec",
+  "doc-type: spec",
   "slug: fixture",
   "version: v0.1",
   "---",
@@ -104,12 +104,12 @@ const PLAN = [
 ].join("\n");
 
 /** A document whose inventory is SPLIT by an interior blank line — the shape the
- *  repository's own Phase / Issue inventories are written in — plus a fenced sample that
- *  shows the row shape and is therefore never data. */
+ *  repository's own tables are written in — plus a fenced sample that shows the row shape and
+ *  is therefore never data. */
 const SPLIT = [
-  "# Charter",
+  "# Inventory",
   "",
-  "## Issue inventory",
+  "## Step inventory",
   "| Phase | Issue (ref) | Title summary |",
   "| --- | --- | --- |",
   "| P1 | none | first |",
@@ -231,11 +231,43 @@ describe("front matter", () => {
     const { head, body } = frontmatterOf(DOC);
     expect(head.keys()).toEqual(["title", "doc-type", "slug", "version"]);
     expect(head.slug).toBe("fixture");
-    expect(head.docType).toBe("phase-spec");
+    expect(head.docType).toBe("spec");
     expect(body).toContain("## Design");
-    expect(body).not.toContain("doc-type: phase-spec");
+    expect(body).not.toContain("doc-type: spec");
     // A value outside the scalar set is not a head value.
     expect(head.value("title")).toBe("Fixture");
+  });
+
+  it("answers a key's string list through `values` and its raw value through `raw`", () => {
+    const { head } = frontmatterOf(
+      [
+        "---",
+        "title: Fixture",
+        "driven-by: [d1, d2]",
+        "supersedes: d1",
+        "related: []",
+        "count: 3",
+        "mixed: [d1, 4]",
+        "---",
+        "",
+        "## Decision",
+        "",
+      ].join("\n"),
+    );
+    // A string sequence answers its elements; a single string answers a one-element list.
+    expect(head.values("driven-by")).toEqual(["d1", "d2"]);
+    expect(head.values("supersedes")).toEqual(["d1"]);
+    // An empty sequence, a number and an absent key all answer the empty list, and `values`
+    // never judges the shape.
+    expect(head.values("related")).toEqual([]);
+    expect(head.values("count")).toEqual([]);
+    expect(head.values("missing")).toEqual([]);
+    // `values` answers only string elements — a mixed sequence drops the non-string.
+    expect(head.values("mixed")).toEqual(["d1"]);
+    // `raw` answers the head value as parsed, which is the read the list-shape gate takes.
+    expect(head.raw("driven-by")).toEqual(["d1", "d2"]);
+    expect(head.raw("count")).toBe(3);
+    expect(head.raw("missing")).toBeUndefined();
   });
 
   it("throws a positioned failure on an illegal block", () => {
@@ -267,7 +299,7 @@ describe("front matter", () => {
 describe("the record face", () => {
   it("drops the head and the change-history section from the reviewed body", () => {
     const body = docBodyOf(DOC);
-    expect(body).not.toContain("doc-type: phase-spec");
+    expect(body).not.toContain("doc-type: spec");
     expect(body).not.toContain("## Change history");
     expect(body).not.toContain("| v0.1 | 2026-01-01 |");
     expect(body).toContain("## Design");

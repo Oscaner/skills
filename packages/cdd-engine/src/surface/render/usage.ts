@@ -87,6 +87,13 @@ const missesOf = (
 
 /** THE byte table — one row per usage member, keyed by the member's own name. */
 export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = {
+  "missing-harness": {
+    shape: "single",
+    stream: "stderr",
+    exitCode: 2,
+    producer: "surface/commands/init.ts#InitCommand",
+    message: () => "error: required option '--harness <claude|pi>' not specified",
+  },
   "missing-tasks": {
     shape: "usage",
     stream: "stderr",

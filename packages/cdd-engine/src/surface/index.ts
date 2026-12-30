@@ -179,6 +179,9 @@ export interface CliOptions {
   readonly translate?: Translate;
   /** The dispatch host the route face renders skill references for (`""` = no harness). */
   readonly host?: string;
+  /** Whether `init` may open its interactive harness menu — stdin and stdout both TTY by
+   *  default. */
+  readonly interactive?: boolean;
   /** The usage line face — the ONE derivation of a command node's first help line. The
    *  command tree injects it; an unwired surface answers the empty line, which the usage face
    *  renders as no line at all rather than a fabricated one. */
@@ -238,6 +241,10 @@ export class Cli {
 
   /** The two writers every byte goes through. */
   readonly #io: TextStreams;
+  /** The detected harness answer handed to the `init` shell. */
+  readonly #host: string;
+  /** Whether the `init` shell may open its harness menu. */
+  readonly #interactive: boolean;
   /** The declaration's ONE projection — the parse tree and the usage line's home. */
   readonly #builder: CommandTreeBuilder;
   /** The pure commands' scope rejection. */
@@ -270,6 +277,9 @@ export class Cli {
     this.graph = new GraphView(this.words);
     this.prompts = new PromptBandsRenderer();
     this.#io = opts.io ?? Cli.#processWriters();
+    this.#host = opts.host ?? "";
+    this.#interactive =
+      opts.interactive ?? (process.stdin.isTTY === true && process.stdout.isTTY === true);
     this.#entries = {
       run: opts.run,
       documents: opts.documents,
@@ -1022,6 +1032,8 @@ export class Cli {
           provisioner: this.#need("provisioner"),
           renderer: this.init,
           report,
+          interactive: this.#interactive,
+          detectedHost: this.#host,
         }).run(parsed);
       default:
         return 2;

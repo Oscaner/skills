@@ -202,6 +202,9 @@ importers:
 
   packages/cdd-engine:
     dependencies:
+      '@clack/prompts':
+        specifier: ^1.9.1
+        version: 1.9.1
       commander:
         specifier: ^15.1.0
         version: 15.1.0
@@ -429,12 +432,12 @@ packages:
     resolution: {integrity: sha512-IZOnD8uQMPUmVSYZcr7wKtZ31xDFuI1ftpAqZ7oHkKmy681jJstugmVqL/mlKU6s4CjC3r3gv2W9go6wancHPA==}
     engines: {node: ^22.11 || ^24 || >=26}
 
-  '@clack/core@1.5.1':
-    resolution: {integrity: sha512-iHTrHA8MtVuLl2TfZySmcKv1qO2PoyC9Z7pfSDozEuV5vtY3/wcOPKJXlqJ5Oq2Cx5DDGQGAMVx6HZfRRoVEbQ==}
+  '@clack/core@1.6.1':
+    resolution: {integrity: sha512-/bJEvzXcgWuN0epIL1CEnGArWZFRa4wtLYKwI+yQzt/61sJUA6kpsF+Aj+bRIExVgmPBY5vC7ewMQGjMs+sKUg==}
     engines: {node: '>= 20.12.0'}
 
-  '@clack/prompts@1.8.1':
-    resolution: {integrity: sha512-dlT1m5e/0yUL0kRNcQn7yGLVThkgbB0Ga/1AmfDDC/8ik6AIiSf2QLQO2zPYvefsHP0aFgxO93cVLCCfDp7kzQ==}
+  '@clack/prompts@1.9.1':
+    resolution: {integrity: sha512-5eV7ldegYWfCsRp0N0Bb0UnK2N8hTZsxb9KfidjIGPHb1Q6boPAV2IIHtytHPltB3DFlmCJ/LtYT6iesjSiaGg==}
     engines: {node: '>= 20.12.0'}
 
   '@formatjs/fast-memoize@3.1.8':
@@ -1247,8 +1250,9 @@ packages:
     resolution: {integrity: sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==}
     engines: {node: '>=14'}
 
-  sisteransi@1.0.5:
-    resolution: {integrity: sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg==}
+  sisteransi@2.0.1:
+    resolution: {integrity: sha512-Xeg0ma58PRiVJnAZKotI4Re8LKcjRIvle3ynYviPguyb7NVYgMqnhCf0zQxxkKj26vxL0ZPsC9cicDyRDeZbwA==}
+    engines: {node: '>=20'}
 
   source-map-js@1.2.2:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
@@ -1494,7 +1498,7 @@ snapshots:
       '@changesets/should-skip-package': 1.0.1
       '@changesets/types': 7.1.0
       '@changesets/write': 1.1.1
-      '@clack/prompts': 1.8.1
+      '@clack/prompts': 1.9.1
       '@manypkg/get-packages': 3.1.0
       '@pnpm/deps.graph-sequencer': 1100.0.1
       cac: 7.1.0
@@ -1566,17 +1570,18 @@ snapshots:
       human-id: 4.2.2
       yaml: 2.9.1
 
-  '@clack/core@1.5.1':
+  '@clack/core@1.6.1':
     dependencies:
-      fast-wrap-ansi: 0.2.2
-      sisteransi: 1.0.5
-
-  '@clack/prompts@1.8.1':
-    dependencies:
-      '@clack/core': 1.5.1
       fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.2
-      sisteransi: 1.0.5
+      sisteransi: 2.0.1
+
+  '@clack/prompts@1.9.1':
+    dependencies:
+      '@clack/core': 1.6.1
+      fast-string-width: 3.0.2
+      fast-wrap-ansi: 0.2.2
+      sisteransi: 2.0.1
 
   '@formatjs/fast-memoize@3.1.8': {}
 
@@ -2386,7 +2391,7 @@ snapshots:
 
   signal-exit@4.1.0: {}
 
-  sisteransi@1.0.5: {}
+  sisteransi@2.0.1: {}
 
   source-map-js@1.2.2: {}
 

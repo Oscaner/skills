@@ -80,7 +80,9 @@ export type UsageReason =
   /** A board could not read the document one flag named. */
   | { readonly kind: "board-unreadable"; readonly flag: string; readonly target: string }
   /** The base artifact is absent or corrupt. */
-  | { readonly kind: "base-absent"; readonly target: string };
+  | { readonly kind: "base-absent"; readonly target: string }
+  /** `cdd init` needed a harness and neither the flag, the menu, nor detection answered one. */
+  | { readonly kind: "missing-harness" };
 
 /** The assembly's failure values — the usage union, or a plan read that failed at a
  *  coordinate. */

@@ -132,6 +132,35 @@ describe("the host probe", () => {
     expect(detectHost({ CLAUDE_CODE_SESSION_ID: "abc" })).toBe("claude");
     expect(detectHost({ AI_AGENT: "claude-code-1" })).toBe("claude");
   });
+
+  it("returns a pinned host without probing or reading the environment marker", () => {
+    const repo = tempRepo("proc-host-pin-");
+    let probes = 0;
+    const env = new Env({
+      cwd: repo,
+      baseName: "base.json",
+      host: "pi",
+      hostProbe: (view) => {
+        probes += 1;
+        return detectHost(view);
+      },
+      hostEnv: { CLAUDE_CODE_SESSION_ID: "abc" },
+    });
+    expect(env.process.host()).toBe("pi");
+    expect(env.process.host()).toBe("pi");
+    expect(probes).toBe(0);
+  });
+
+  it("detects through the probe when no pin is given, and keeps the empty answer legal", () => {
+    const repo = tempRepo("proc-host-default-");
+    const env = new Env({
+      cwd: repo,
+      baseName: "base.json",
+      hostProbe: (view) => detectHost(view),
+      hostEnv: {},
+    });
+    expect(env.process.host()).toBe("");
+  });
 });
 
 describe("the lock", () => {

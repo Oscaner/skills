@@ -23,6 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { Boot, main } from "../bin.ts";
+import { detectHost } from "../env/process/host.ts";
 import {
   CLI_COMMANDS,
   type CliCommandSpec,
@@ -413,5 +414,66 @@ describe("the declared boot flags — Boot#needsRun over the node path", () => {
     expect(Boot.needsRun(["round", "--dry-run", "implement"])).toBe(true);
     expect(Boot.needsRun(["inspect", "--dry-run", "board"])).toBe(true);
     expect(Boot.needsRun(["inspect", "--dry-run", "check"])).toBe(false);
+    expect(
+      Boot.needsRun(["--harness=pi", "round", "implement", "--tasks", "1", "--plan", "p.md"]),
+    ).toBe(true);
+    expect(
+      Boot.needsRun(["--harness", "pi", "round", "implement", "--tasks", "1", "--plan", "p.md"]),
+    ).toBe(true);
+  });
+});
+
+describe("the --harness host pin at boot", () => {
+  /** Boot one argv with a counting probe and an opposite-host marker in the environment. */
+  const boot = async (
+    argv: readonly string[],
+  ): Promise<{
+    readonly code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+    readonly probes: number;
+  }> => {
+    const out: string[] = [];
+    const err: string[] = [];
+    let probes = 0;
+    const code = await main(argv, {
+      io: { stdout: (text) => out.push(text), stderr: (text) => err.push(text) },
+      hostEnv: { CDD_LOCALE: "en", CLAUDE_CODE_SESSION_ID: "abc" },
+      hostProbe: (view) => {
+        probes += 1;
+        return detectHost(view);
+      },
+      stderrIsTTY: false,
+      registry: async () => ({ kind: "unanswered", reason: "connection" }),
+    });
+    return { code, stdout: out.join(""), stderr: err.join(""), probes };
+  };
+
+  it("pins the host before Env construction on both spellings and positions", async () => {
+    for (const argv of [
+      ["init", "--harness", "pi", "--dry-run"],
+      ["--harness", "pi", "init", "--dry-run"],
+      ["init", "--harness=pi", "--dry-run"],
+      ["--harness=pi", "init", "--dry-run"],
+    ] as const) {
+      const result = await boot(argv);
+      expect(result.code, argv.join(" ")).toBe(0);
+      expect(result.stdout, argv.join(" ")).toContain("(pi ·");
+      expect(result.probes, argv.join(" ")).toBe(0);
+    }
+  });
+
+  it("takes the last value for both the pin and the parsed flag", async () => {
+    const result = await boot(["--harness", "claude", "init", "--dry-run", "--harness", "pi"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("(pi ·");
+    expect(result.probes).toBe(0);
+  });
+
+  it("does not pin an unknown value and leaves it to the enum refusal", async () => {
+    const result = await boot(["init", "--harness", "bogus", "--dry-run"]);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("claude | pi");
+    expect(result.probes).toBe(1);
   });
 });

@@ -56,7 +56,7 @@ import { Env } from "./env/index.ts";
 import type { RepoPath } from "./env/paths/root.ts";
 import type { SlugIndex } from "./env/paths/slug-index.ts";
 import { Clock } from "./env/process/clock.ts";
-import { HOSTS, type HostEnv, REF_KEYS } from "./env/process/host.ts";
+import { HOSTS, type HostEnv, type HostId, isHostId, REF_KEYS } from "./env/process/host.ts";
 import { localeOf } from "./env/process/locale.ts";
 import type { PlanText } from "./env/vcs/plan-source.ts";
 import { Workspace } from "./env/workspace/workspace.ts";
@@ -278,10 +278,12 @@ export class Boot {
     const stderr = streams.stderr;
     const words = new Words({ clock, translate });
     const warned = new Set<string>();
+    const harness = Boot.#harnessPinOf(argv);
     const env = new Env({
       baseName: BASE_NAME,
       cwd: process.cwd(),
       clock,
+      ...(harness === undefined ? {} : { host: harness }),
       outside: (rel) => {
         const outside = String(rel);
         if (warned.has(outside)) return;
@@ -1139,6 +1141,29 @@ export class Boot {
     return null;
   }
 
+  /** The `--harness` value an argv names, read before `Env` is constructed because the
+   *  process host answer is memoised at construction: `--harness <value>` and
+   *  `--harness=<value>` both count, the last occurrence wins, and only a value in
+   *  `HOST_IDS` becomes a pin — an unknown value is left to the parse-time enum refusal. */
+  static #harnessPinOf(argv: readonly string[]): HostId | undefined {
+    const flag = ARGV_CHANNEL.harness.flag;
+    let value: string | undefined;
+    for (let at = 0; at < argv.length; at += 1) {
+      const word = argv[at];
+      if (word === undefined || word === ARGV_SEPARATOR) break;
+      if (word === flag) {
+        const next = argv[at + 1];
+        if (next !== undefined) {
+          value = next;
+          at += 1;
+        }
+      } else if (word.startsWith(`${flag}=`)) {
+        value = word.slice(flag.length + 1);
+      }
+    }
+    return value !== undefined && isHostId(value) ? value : undefined;
+  }
+
   /** Whether one invocation reads the phase graph — derived from the declaration: any node
    *  along the invocation's node path marked `needsRun` (the work members, `inspect board`
    *  and `base` with its leaves). `schema` and `init` carry no such mark. */
@@ -1148,8 +1173,8 @@ export class Boot {
 
   /** The declared node chain an argv's command words name, longest match first. Program-scope
    *  flags are accepted at any position, so a legal argv may put one between command words;
-   *  each declared program row (and a value it would carry) is skipped wherever it appears
-   *  while the node match walks argv. */
+   *  each declared program row (and a value it would carry, whether as the next word or after
+   *  `=`) is skipped wherever it appears while the node match walks argv. */
   static #nodeChainOf(argv: readonly string[]): readonly (CliCommandSpec | CliLeafSpec)[] {
     const chain: (CliCommandSpec | CliLeafSpec)[] = [];
     let level: readonly (CliCommandSpec | CliLeafSpec)[] = CLI_COMMANDS;
@@ -1159,10 +1184,14 @@ export class Boot {
       if (word === undefined || word === ARGV_SEPARATOR) break;
       const row = Object.values(ARGV_CHANNEL).find(
         (candidate) =>
-          candidate.scope === "program" && (candidate.flag === word || candidate.alias === word),
+          candidate.scope === "program" &&
+          (candidate.flag === word ||
+            candidate.alias === word ||
+            word.startsWith(`${candidate.flag}=`)),
       );
       if (row !== undefined) {
-        at += row.type === "bool" ? 1 : 2;
+        const inline = word.startsWith(`${row.flag}=`);
+        at += inline || row.type === "bool" ? 1 : 2;
         continue;
       }
       const spec = level.find((candidate) => candidate.name === word);

@@ -116,6 +116,7 @@ export const ARGV_CHANNEL: Readonly<Record<string, ChannelArgRow>> = {
     flag: "--harness",
     type: "enum",
     values: HOST_IDS,
+    scope: "program",
     help: "cli.arg.harness.help",
   },
   update: {
@@ -470,7 +471,7 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     scope: "preview",
     section: "bootstrap",
     example: "cli.command.init.example",
-    keys: [{ key: "harness", required: true }, { key: "update" }, { key: "includeRecommends" }],
+    keys: [{ key: "update" }, { key: "includeRecommends" }],
   },
 ];
 

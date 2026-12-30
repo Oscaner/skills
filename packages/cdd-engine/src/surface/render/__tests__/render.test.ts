@@ -97,6 +97,7 @@ const USAGE_MEMBERS: Readonly<{ readonly [M in UsageReason["kind"]]: M }> = {
   "board-unmatched": "board-unmatched",
   "board-unreadable": "board-unreadable",
   "base-absent": "base-absent",
+  "missing-harness": "missing-harness",
 };
 
 /** The declared failure values, closed the same way — the translation table's domain. */

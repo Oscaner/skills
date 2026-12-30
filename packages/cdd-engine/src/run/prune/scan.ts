@@ -20,18 +20,14 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
-import { MarkdownTree } from "../../docs/grammar/markdown-tree.ts";
 import { TARGET_TYPE_VALUES, type TargetType } from "../../docs/identity/types.ts";
 import {
-  type CharterParsed,
-  ClosedDocument,
-  docTypeParsers,
   type FrontMatter,
   frontmatterOf,
   type IndexedDocument,
+  PathShape,
 } from "../../docs/index.ts";
 import type { DocumentWorld } from "../../docs/judging/closure.ts";
-import { FileExistenceInvariant } from "../../docs/judging/invariants.ts";
 import { RECORD_ROOT_SEGMENT } from "../../env/paths/doc-roots.ts";
 import type { RepoPath, RepoRoot } from "../../env/paths/root.ts";
 import { HOST_IDS, HOSTS, type HostId, type HostSessionStore } from "../../env/process/host.ts";
@@ -355,10 +351,17 @@ export class PruneScan {
 
   /** Resolve one markdown link target to an existing document path through the engine's
    *  chain-link resolution (repo-root form first, then the source document's directory). */
+  /** Resolve one target path — repo-root form first, then relative to the source document. */
+  #targetPath(docPath: RepoPath, target: string, exists: (rel: RepoPath) => boolean): RepoPath {
+    const fromRoot = PathShape.relOf(target);
+    if (exists(fromRoot)) return fromRoot;
+    return PathShape.relOf(path.posix.join(path.posix.dirname(docPath), target));
+  }
+
   #resolveLinkTarget(sourceRel: string, raw: string, known: ReadonlySet<string>): string | null {
     const target = (raw.split("#")[0] ?? "").trim();
     if (target.length === 0) return null;
-    const resolved = FileExistenceInvariant.targetPath(sourceRel as RepoPath, target, (rel) =>
+    const resolved = this.#targetPath(sourceRel as RepoPath, target, (rel) =>
       known.has(String(rel)),
     );
     return known.has(String(resolved)) ? String(resolved) : null;
@@ -369,7 +372,7 @@ export class PruneScan {
   #resolveExisting(sourceRel: string, raw: string): string | null {
     const target = (raw.split("#")[0] ?? "").trim();
     if (target.length === 0) return null;
-    const resolved = FileExistenceInvariant.targetPath(sourceRel as RepoPath, target, (rel) =>
+    const resolved = this.#targetPath(sourceRel as RepoPath, target, (rel) =>
       this.#world.exists(rel),
     );
     return this.#world.exists(resolved) ? String(resolved) : null;
@@ -384,9 +387,11 @@ export class PruneScan {
       if (target.length === 0) continue;
       names.push(path.posix.basename(target));
     }
-    for (const name of ClosedDocument.filesOf(cell)) {
-      const trimmed = name.trim();
-      if (trimmed.length > 0) names.push(trimmed);
+    if (/^✔\s*Done/.test(cell)) {
+      for (const match of cell.matchAll(/`([^`]+\.md)`/g)) {
+        const trimmed = (match[1] ?? "").trim();
+        if (trimmed.length > 0) names.push(trimmed);
+      }
     }
     return [...new Set(names)];
   }
@@ -407,17 +412,9 @@ export class PruneScan {
     return { ok: true, hits };
   }
 
-  /** Parse a charter's phase-inventory rows through the engine's charter parser. */
-  #charterPhases(doc: ScanDoc): readonly CharterParsed["chain"]["phases"][number][] | null {
-    if (doc.text === null) return null;
-    try {
-      const split = frontmatterOf(doc.text);
-      const tree = MarkdownTree.parse(split.body);
-      const parsed = docTypeParsers.charter.parse(tree, split.head) as CharterParsed;
-      return parsed.chain.phases;
-    } catch {
-      return null;
-    }
+  /** Parse a charter's phase-inventory rows — none after the charter retirement. */
+  #charterPhases(_doc: ScanDoc): null {
+    return null;
   }
 
   /** One charter's closed-program-batch entry and member set. */

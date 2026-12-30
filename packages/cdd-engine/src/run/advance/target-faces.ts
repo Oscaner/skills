@@ -65,26 +65,14 @@ export interface TargetFace {
 /** THE table — one row per declared target type, and the runtime companion of the type
  *  vocabulary is the key set, so a new type fails to compile here until it has a row. */
 export const TARGET_FACES: Readonly<Record<TargetType, TargetFace>> = {
-  "phase-spec": {
-    type: "phase-spec",
-    audit: { kind: "doc-path" },
-    product: { reviewLead: "review" },
-    nextSemantics: { batch: false },
-  },
-  charter: {
-    type: "charter",
+  spec: {
+    type: "spec",
     audit: { kind: "doc-path" },
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },
   },
   plan: {
     type: "plan",
-    audit: { kind: "doc-path" },
-    product: { reviewLead: "review" },
-    nextSemantics: { batch: false },
-  },
-  "standalone-spec": {
-    type: "standalone-spec",
     audit: { kind: "doc-path" },
     product: { reviewLead: "review" },
     nextSemantics: { batch: false },

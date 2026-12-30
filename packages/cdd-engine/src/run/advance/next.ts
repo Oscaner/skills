@@ -43,22 +43,18 @@ export type PipelineEntry =
  *  program's only terminal row is the charter; a standalone specification hands off like
  *  any other spec line. */
 export const PIPELINE_NEXT: Readonly<Record<TargetType, PipelineEntry>> = {
-  "phase-spec": { kind: "ref", ref: "kairos:cdd-plan" },
-  charter: { kind: "done" },
+  spec: { kind: "ref", ref: "kairos:cdd-plan" },
   plan: { kind: "ref", ref: "kairos:cdd-dev" },
-  "standalone-spec": { kind: "ref", ref: "kairos:cdd-plan" },
   wave: { kind: "literal", literal: "round review --type branch --plan <plan>" },
   branch: { kind: "ref", ref: "kairos:cdd-close" },
 };
 
-/** The pipeline's phase-level faces — the walk order, declared once. The charter is the
- *  terminus (never walked) and a standalone specification is a spec line, so neither is a
- *  face of the traversal. */
-export type PhaseFaceKey = Exclude<PipelineKey, "charter" | "standalone-spec">;
+/** The pipeline's phase-level faces — the walk order, declared once. */
+export type PhaseFaceKey = PipelineKey;
 
 /** THE phase-level face order. The frontier iterates this tuple, so no consumer declares
  *  an order of its own. */
-export const PIPELINE_FACES: readonly PhaseFaceKey[] = ["phase-spec", "plan", "wave", "branch"];
+export const PIPELINE_FACES: readonly PhaseFaceKey[] = ["spec", "plan", "wave", "branch"];
 
 /** One pipeline face's observed facts — readings, never judgments. */
 export interface PipelineFaceState {

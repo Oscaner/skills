@@ -39,16 +39,7 @@ import { Lineage } from "./docs/grammar/lineage.ts";
 import type { TaskBlocks } from "./docs/grammar/task-blocks.ts";
 import { isLegalSlug } from "./docs/identity/registry.ts";
 import type { DocType } from "./docs/identity/types.ts";
-import {
-  type ChainPhase,
-  type CharterParsed,
-  Documents,
-  declaredTypeOf,
-  docTypeParsers,
-  MarkdownTree,
-  type Translate,
-} from "./docs/index.ts";
-import { ClosedDocument } from "./docs/judging/closure.ts";
+import { Documents, declaredTypeOf, type Translate } from "./docs/index.ts";
 import { TaskGraph } from "./docs/judging/task-graph.ts";
 import { DocWorld } from "./docs/world.ts";
 import { isThisProcess } from "./entry-guard.ts";
@@ -715,7 +706,7 @@ export class Boot {
   static worldOf(env: Env, readRepo: (rel: string) => string | null): DocWorld {
     return new DocWorld({
       docs: {
-        charters: env.paths.docs.at("charters"),
+        decisions: env.paths.docs.at("decisions"),
         specs: env.paths.docs.at("specs"),
         plans: env.paths.docs.at("plans"),
       },
@@ -908,33 +899,8 @@ export class Boot {
     readonly readable: boolean;
   } {
     if (text === null) return { rows: [], readable: false };
-    let body: string;
-    let head: FrontMatter | null;
-    try {
-      const split = frontmatterOf(text);
-      body = split.body;
-      head = split.head;
-    } catch {
-      return { rows: [], readable: false };
-    }
-    const parsed = docTypeParsers.charter.parse(MarkdownTree.parse(body), head) as CharterParsed;
-    const header = parsed.tables["Phase inventory"].headerRow;
-    const readable = (header ?? []).some((cell) => cell.trim().toLowerCase() === "phase");
-    if (!readable) return { rows: [], readable: false };
-    return { rows: parsed.chain.phases.map(Boot.registrationRowOf), readable: true };
-  }
-
-  /** One registration row, with each document cell resolved to its readings and names. The
-   *  `#` cell's ordinal is read by the SAME derivation a phase slug's is (`phaseOrdinalOf`) —
-   *  one number has two spellings and one derivation, so a spelling that derivation learns is
-   *  never missed by the pairing it feeds. */
-  static registrationRowOf(phase: ChainPhase): BoardCharterRow {
-    return {
-      id: phase.id.trim(),
-      ordinal: Boot.phaseOrdinalOf(phase.id),
-      design: Boot.cellReadsOf(phase.designCell),
-      plan: Boot.cellReadsOf(phase.planCell),
-    };
+    void text;
+    return { rows: [], readable: false };
   }
 
   /** One registration cell's four forms, read here ONCE (the row's two columns are the same
@@ -949,8 +915,8 @@ export class Boot {
     const trimmed = cell.trim();
     if (trimmed === "") return { readings: ["unread"], files: [] };
     if (trimmed.startsWith("[Pending]")) return { readings: ["pending"], files: [] };
-    if (!ClosedDocument.isDone(trimmed)) return { readings: ["unread"], files: [] };
-    const files = ClosedDocument.filesOf(trimmed);
+    if (!/^✔\s*Done/.test(trimmed)) return { readings: ["unread"], files: [] };
+    const files = [...trimmed.matchAll(/`([^`]+\.md)`/g)].map((match) => match[1] ?? "");
     if (files.length === 0) return { readings: ["done"], files: [] };
     return { readings: files.map(() => "done" as const), files };
   }

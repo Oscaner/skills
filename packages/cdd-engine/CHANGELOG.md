@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 5.1.0
+
+### Minor Changes
+
+- [#816](https://github.com/Oscaner/skills/pull/816) [`732bcc2`](https://github.com/Oscaner/skills/commit/732bcc29f0f55ce698d90a381ce443d87002e302) Thanks [@Oscaner](https://github.com/Oscaner)! - Rename the writing skill to `cdd-writing-docs`, its skill and node names, and the `role` union word across the engine, kairos skills and skill-anatomy contract.
+
 ## 5.0.0
 
 ### Major Changes

@@ -1,5 +1,11 @@
 # @oscaner-skills/cdd-engine
 
+## 4.55.0
+
+### Minor Changes
+
+- [#806](https://github.com/Oscaner/skills/pull/806) [`05ae48c`](https://github.com/Oscaner/skills/commit/05ae48cdf48a403a506d5db89ea3c97985035a99) Thanks [@Oscaner](https://github.com/Oscaner)! - `--harness <claude|pi>` is now a program-level flag, and `cdd init` prompts for a harness when it is omitted on a TTY (falling back to detection on a non-TTY).
+
 ## 4.54.0
 
 ### Minor Changes

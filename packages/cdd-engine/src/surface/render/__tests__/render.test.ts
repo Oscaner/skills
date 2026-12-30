@@ -524,7 +524,7 @@ const readGolden = (key: string): GoldenBand => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [44, "3ed3843af984cc753e07ff808ebe90b8a5593bd203833299660afc85a0a3d187"],
+  [45, "13a96e7b7e76f5c6050be170d8920bbeb8d1bc94f33f860c6cd3b2e80ef04580"],
 ]);
 
 describe("the prompt bands", () => {
@@ -831,6 +831,21 @@ describe("the prompt bands", () => {
         "Fixed contract",
       );
       expect(text, `${band.family}:${band.key}: retired section`).not.toContain("## Instructions");
+    }
+  });
+
+  it("gives every `##` section of every band at least one non-empty line", () => {
+    for (const band of allBands()) {
+      const lines = bandTextOf(band).split("\n");
+      const headings = lines.flatMap((line, index) => (line.startsWith("## ") ? [index] : []));
+      for (const [position, start] of headings.entries()) {
+        const end = headings[position + 1] ?? lines.length;
+        const body = lines.slice(start + 1, end).filter((line) => line.trim() !== "");
+        expect(
+          body.length,
+          `${band.family}:${band.key}: section "${lines[start]}" renders no content line`,
+        ).toBeGreaterThan(0);
+      }
     }
   });
 

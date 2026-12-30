@@ -194,7 +194,7 @@ export interface BriefReads {
 }
 
 /** The document face this file reads — the concrete `Documents` satisfies it. */
-export type DocumentJudgment = Pick<DocJudgment, "judge" | "judgeLedger" | "ruleRows" | "closedAt">;
+export type DocumentJudgment = Pick<DocJudgment, "judge" | "judgeLedger" | "ruleRows">;
 
 /** The station rows' wording — the word table's own cells, injected so this file spells no
  *  sentence. `identityWords` renders one round coordinate in the words plane's spelling. */

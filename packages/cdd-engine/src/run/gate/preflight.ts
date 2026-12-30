@@ -212,7 +212,7 @@ export interface TreeRead {
  *  `Documents` breaks here instead of drifting. A case that must dictate a finding nobody
  *  can produce satisfies the same projection, and at least one case judges a REAL
  *  `Documents` over the temp tree. */
-export type DocJudgment = Pick<Documents, "judge" | "judgeLedger" | "ruleRows" | "closedAt">;
+export type DocJudgment = Pick<Documents, "judge" | "judgeLedger" | "ruleRows">;
 
 /** The held record's reading — the three states the dispatch face judged, with the record's
  *  identity cells and its own target facts. The gate re-derives neither liveness nor the
@@ -713,7 +713,7 @@ export class PreFlight {
       doc: {
         kind: "judged" as const,
         findings,
-        closed: this.#docs.closedAt(input.path),
+        closed: false,
         // The layer fact is missing only where the graph gate never ran AND the document is
         // the plan itself: `wave-width-at-most-three` reads the plan's topological batches, so
         // a plan judged without them yields, while every other document key (a charter, a

@@ -776,6 +776,13 @@ describe("the prompt bands", () => {
       ? REVIEW_VARIANTS[band.key as TargetType]
       : TEMPLATE_PROMPT.modes[band.key as WorkModeRowKey];
 
+  /** The lines a `##` section declares on its own: non-empty lines that are neither a nested
+   *  heading nor a bare slot the renderer fills, so a shared tail never stands in for content. */
+  const ownContentLines = (lines: readonly string[]): readonly string[] =>
+    lines.filter(
+      (line) => line.trim() !== "" && !/^#{3,} /.test(line) && !/^\{\{[^{}]+\}\}$/.test(line),
+    );
+
   /** The non-empty lines of one shell section, between two `##` heading lines. */
   const sectionLines = (shell: readonly string[], from: string, to: string): readonly string[] => {
     const start = shell.indexOf(from);
@@ -844,7 +851,7 @@ describe("the prompt bands", () => {
       const headings = lines.flatMap((line, index) => (line.startsWith("## ") ? [index] : []));
       for (const [position, start] of headings.entries()) {
         const end = headings[position + 1] ?? lines.length;
-        const body = lines.slice(start + 1, end).filter((line) => line.trim() !== "");
+        const body = ownContentLines(lines.slice(start + 1, end));
         expect(
           body.length,
           `${band.family}:${band.key}: section "${lines[start]}" renders no content line`,

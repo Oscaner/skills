@@ -306,7 +306,7 @@ export class Handoff {
     return PLANE_SLOTS[plane];
   }
 
-  /** The `## Handoff schema` section text the dispatch prompt carries: the plane's writable
+  /** The `### Handoff schema` section text the dispatch prompt carries: the plane's writable
    *  subset as ONE compact JSON fence, plus (work plane) the evidence file's fence. The
    *  declaration is the field source — the fence lists exactly the slots the read-back
    *  validates, so a child is never shown a field the engine does not read. */

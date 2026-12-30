@@ -73,7 +73,7 @@ export interface DispatchSceneFacts {
   readonly reportPath: string;
   readonly evidencePath: string;
   readonly handoffPath: string;
-  /** The `## Handoff schema` section the prompt carries. */
+  /** The `### Handoff schema` section the prompt carries. */
   readonly handoffSchema: string;
   /** The capability sentence's frozen-block CLAUSE, already composed into the bytes the prompt
    *  carries — ` except blocks {3, 7}`, and the empty string when nothing is frozen. The words

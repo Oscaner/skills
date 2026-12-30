@@ -1619,7 +1619,7 @@ export class AdvanceReads implements LifecycleReads {
     };
   }
 
-  /** The `## Handoff schema` section of this dispatch's prompt — the plane's writable subset
+  /** The `### Handoff schema` section of this dispatch's prompt — the plane's writable subset
    *  (work rounds also carry the evidence contract). */
   #handoffSchemaOf(frame: FrameFacts): string {
     const op = AdvanceReads.#opOf(frame);

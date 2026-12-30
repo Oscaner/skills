@@ -1,5 +1,5 @@
 // packages/cdd-engine/src/run/dispatch/__tests__/handoff.test.ts
-// The `## Handoff schema` fence's bytes, pinned — the prompt text `Handoff#sectionText`
+// The `### Handoff schema` fence's bytes, pinned — the prompt text `Handoff#sectionText`
 // produces is what every dispatched child is told the engine reads back, and NOTHING else
 // pins it: the render band carries the `{{HANDOFF_SCHEMA}}` slot as a placeholder, and a real
 // prompt reaches only a spawned child. These four comparisons (plane × evidence arm) are the
@@ -49,7 +49,7 @@ const expected = (fence: string, evidence: boolean): string =>
     "\n",
   );
 
-describe("the `## Handoff schema` fence the dispatch prompt carries", () => {
+describe("the `### Handoff schema` fence the dispatch prompt carries", () => {
   it("pins the work plane's subset, with and without the evidence fence", () => {
     const withEvidence = Handoff.sectionText("work", true);
     const withoutEvidence = Handoff.sectionText("work", false);

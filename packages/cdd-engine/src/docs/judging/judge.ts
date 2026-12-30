@@ -7,11 +7,9 @@
 // zero hand-written judgment branch in this module: the strategy family judges, the
 // coordinator assembles.
 //
-// Three facts this file is the single home of:
+// Two facts this file is the single home of:
 //   · the tier stamping point — a strategy hands back DRAFTS and the declaration says what a
 //     hit costs; `stamped` is the only join;
-//   · the closed-document exemption — a proven-closed document skips exactly the rows that
-//     carry `skipWhenClosed`, and nothing else;
 //   · the two entry shapes — `judge` (doc scope) and `judgeLedger` (doc + ledger facts). A doc
 //     judgment never runs a ledger rule, and the ledger facts never ride the context.
 //
@@ -203,7 +201,7 @@ export class Judge {
     const tree = MarkdownTree.parse(body);
     // The selector face reads blocks as STRUCTURE for every document type: the reserved set
     // is the plan's grammar, and the plan's own parse below is where it is asserted — so a
-    // charter or spec carrying a task-shaped appendix is judged, never refused.
+    // spec or decision carrying a task-shaped appendix is judged, never refused.
     const blocks = TaskBlocks.of(tree);
     const parsed: ParsedDoc = docTypeParsers[input.docKey].parse(tree, head);
     return {
@@ -284,12 +282,11 @@ export class Judge {
     }
   }
 
-  /** judge(input, closed) — the doc-scope entry. `closed` is the caller's proven-closure fact:
-   *  a closed document exempts every declaration carrying `skipWhenClosed`, and only those.
-   *  The context construction is the ONE caught step (its `DocSyntaxError` becomes one
-   *  `doc-syntax` finding); each strategy is then judged independently, so a rule that throws
-   *  refuses under its own name without discarding the findings around it. */
-  judge(input: JudgeInput, closed = false): readonly Finding[] {
+  /** judge(input) — the doc-scope entry. The context construction is the ONE caught step (its
+   *  `DocSyntaxError` becomes one `doc-syntax` finding); each strategy is then judged
+   *  independently, so a rule that throws refuses under its own name without discarding the
+   *  findings around it. */
+  judge(input: JudgeInput): readonly Finding[] {
     let context: JudgeContext;
     try {
       context = this.contextOf(input);
@@ -298,7 +295,6 @@ export class Judge {
     }
     const findings: Finding[] = [];
     for (const binding of this.#strategies[input.docKey]) {
-      if (closed && binding.declaration.skipWhenClosed) continue;
       Judge.#contain(input, binding.declaration, findings, this.#translate, () =>
         binding.strategy.evaluate(context),
       );

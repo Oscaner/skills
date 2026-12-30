@@ -17,28 +17,36 @@
 //
 // An arrow const, not a `function`: this is a stateless pure read, the same form its sibling
 // `grammar/frontmatter.ts#frontmatterOf` takes.
+//
+// The retired spelling table carries three states per word: a successor type, `null` for a
+// retired word with no successor, and absence for a word that is no retired spelling at all.
+// During the expand window the read normalizes `standalone-spec` to `spec` and answers
+// `declared`; a word mapped to `null` falls to `unknown-value` carrying the raw word, and the
+// refusal renderer names the retirement from this one table.
 
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./types.ts";
 
-/** The retired doc-type spellings — the old word maps to the word the engine writes. This
- *  table is the ONE home of the retired doc-type spelling on the document-type side: the
- *  declared-type read no longer accepts an old word (it answers `unknown-value` carrying it
- *  in `raw`), and every refusal renderer that has to name the replacement reads this table
- *  instead of keeping a second copy. A word outside the table is no retired spelling at all:
- *  `retiredDocTypeSpellingOf` answers `undefined` and the declared-type read refuses the word
- *  as `unknown-value`. Nothing passes through unchanged. */
-export const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType>> = {
-  "single-spec": "standalone-spec",
+/** The retired doc-type spellings — the old word maps to the word the engine writes, `null`
+ *  to a word retired with no successor. This table is the ONE home of the retired doc-type
+ *  spelling on the document-type side: every refusal renderer that has to name the
+ *  replacement (or the retirement) reads this table instead of keeping a second copy. A word
+ *  outside the table is no retired spelling at all: `retiredDocTypeSpellingOf` answers
+ *  `undefined` and the declared-type read refuses the word as `unknown-value`. */
+export const RETIRED_DOC_TYPE_SPELLINGS: Readonly<Record<string, DocType | null>> = {
+  "single-spec": "spec",
+  "standalone-spec": "spec",
+  charter: null,
+  "phase-spec": null,
 };
 
 /** Read the retired-spelling table for one raw word — the ONE lookup every refusal renderer
  *  goes through. It is an OWN-property read: a raw value that names an inherited
  *  `Object.prototype` member (`constructor`, `toString`) answers `undefined` like any other
  *  unknown word, instead of resolving to the inherited function and rendering its source as
- *  the replacement type. A word outside the table answers `undefined` and stays an unknown
- *  value for the caller to refuse. */
-export const retiredDocTypeSpellingOf = (declared: string): DocType | undefined =>
+ *  the replacement type. `null` answers a retired word with no successor; a word outside the
+ *  table answers `undefined` and stays an unknown value for the caller to refuse. */
+export const retiredDocTypeSpellingOf = (declared: string): DocType | null | undefined =>
   Object.hasOwn(RETIRED_DOC_TYPE_SPELLINGS, declared)
     ? RETIRED_DOC_TYPE_SPELLINGS[declared]
     : undefined;
@@ -65,6 +73,15 @@ export type DeclaredTypeRead =
       readonly raw?: string;
     };
 
+/** The normalized reading of one declared `doc-type:` value: a current member answers itself,
+ *  a retired spelling with a successor answers the successor, and every other word answers
+ *  null (the caller refuses it, naming the raw word). */
+const normalizedTypeOf = (declared: string): DocType | null => {
+  if ((DOC_TYPE_VALUES as readonly string[]).includes(declared)) return declared as DocType;
+  const successor = retiredDocTypeSpellingOf(declared);
+  return successor ?? null;
+};
+
 /** Read one document's declared `doc-type:`, narrowed to the closed set. */
 export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   let declared: string | null;
@@ -76,7 +93,8 @@ export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   if (declared === null || declared.length === 0) {
     return { kind: "miss", reason: "absent-line" };
   }
-  return (DOC_TYPE_VALUES as readonly string[]).includes(declared)
-    ? { kind: "declared", type: declared as DocType }
-    : { kind: "miss", reason: "unknown-value", raw: declared };
+  const normalized = normalizedTypeOf(declared);
+  return normalized === null
+    ? { kind: "miss", reason: "unknown-value", raw: declared }
+    : { kind: "declared", type: normalized };
 };

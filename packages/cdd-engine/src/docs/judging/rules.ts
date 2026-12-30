@@ -16,9 +16,9 @@
 // a declaration row never hides a second rule.
 //
 // The registry and the strategy family it points at live TOGETHER (`invariants.ts`): a
-// registry directory of its own would be a second box over one fact, and the phase removed
-// that box on purpose. Deleting a row deletes one judgment; renaming a strategy breaks the
-// row's `create()` and the family pin names the rule id.
+// registry directory of its own would be a second box over one fact. Deleting a row deletes
+// one judgment; renaming a strategy breaks the row's `create()` and the family pin names the
+// rule id.
 //
 // Module-level exports are types / the declared data — zero behaviour-carrying bare functions.
 
@@ -34,31 +34,17 @@ import {
   CrossDocChainInvariant,
   CrosslinkInvariant,
   DanglingTaskRefInvariant,
-  DecisionAddressUniqueInvariant,
-  DecisionIdUniqueInvariant,
-  DecisionIndexRowShapeInvariant,
   DeclaredSectionInvariant,
-  DependencyCellGrammarInvariant,
   DependsOnCycleInvariant,
   DomainInvariant,
-  FileExistenceInvariant,
   HollowInvariant,
   LedgerLayeringRule,
   LedgerTaskSetRule,
-  LinkShapeInvariant,
   ListMarkerInvariant,
-  PhaseIdUniqueInvariant,
-  PhaseInventoryRowShapeInvariant,
-  PhaseSpecCellIsPhaseSpecInvariant,
   PresenceInvariant,
-  RecordNotDocRootEntryInvariant,
-  ResidueInvariant,
   RowHomeInvariant,
   SectionOrderInvariant,
-  SectionScopedDomainInvariant,
-  SiblingScanInvariant,
   SingleCreateInvariant,
-  SlugRefInvariant,
   TaskIdUniqueInvariant,
   WaveWidthInvariant,
 } from "./invariants.ts";
@@ -69,7 +55,7 @@ import {
 export interface RuleDeclarationBase {
   /** The rule id (kebab) — the strategy's `name` and the `checked` row's label. */
   readonly id: string;
-  /** The applicable doc types ("all" = the same judgment on all four). */
+  /** The applicable doc types ("all" = the same judgment on all three). */
   readonly docTypes: readonly DocType[] | "all";
   /** The tier a hit carries: `block` refuses the round, `warn` only annotates it. The value
    *  is stamped onto every finding this row produces (never filled by a strategy). */
@@ -155,36 +141,10 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     skipWhenClosed: false,
     create: () => new ChangeHistoryHeaderColumnsInvariant(),
   },
-  // The Decision-index table's own shape: its declared row width and its header's column
-  // set. One row for both arms — the index's four columns are one declaration and the spec
-  // fixes the shape, not the count of implementation rows.
-  {
-    scope: "doc",
-    id: "decision-index-row-shape",
-    docTypes: ["charter"],
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new DecisionIndexRowShapeInvariant(),
-  },
-  // The Phase-inventory table's own shape, the same two arms: its declared row width and its
-  // header's column set. The header arm is load-bearing beyond a cosmetic one — the parser
-  // takes the `Record` and `Dependency` cells BY HEADER NAME, so a header that kept the
-  // migration-era names would silently switch off the record and dependency faces while the
-  // contract reported zero findings. A lookup by name is safe only while the name is judged.
-  {
-    scope: "doc",
-    id: "phase-inventory-row-shape",
-    docTypes: ["charter"],
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new PhaseInventoryRowShapeInvariant(),
-  },
-  // The ORDER leg of the same table. Its id is historical (it names the retired "the newest
-  // row is last" assertion); the judgment is monotonicity, and the direction never enters
-  // it. A closed document is exempt: re-sorting a closed history is pure churn, and the rule
-  // targets a row misplaced in flight.
+  // The ORDER leg of the version lineage. Its id is historical (it names the retired "the
+  // newest row is last" assertion); the judgment is monotonicity, and the direction never
+  // enters it. A closed document is exempt: re-sorting a closed history is pure churn, and the
+  // rule targets a row misplaced in flight.
   {
     scope: "doc",
     id: "change-history-newest-last",
@@ -205,33 +165,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   },
   {
     scope: "doc",
-    id: "phase-id-unique",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new PhaseIdUniqueInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "decision-id-unique",
-    docTypes: ["charter"],
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new DecisionIdUniqueInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "decision-address-unique",
-    docTypes: ["charter"],
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new DecisionAddressUniqueInvariant(),
-  },
-  {
-    scope: "doc",
     id: "domain",
     docTypes: "all",
     severity: "block",
@@ -247,18 +180,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new CrosslinkInvariant(),
-  },
-  // The dependency cell's clause grammar — the one shape a declaration cannot carry: its
-  // annotations are free text, so the cell's `valuePattern` is a locator and this row reads
-  // the RAW cell. `domain` therefore never judges this column's grammar.
-  {
-    scope: "doc",
-    id: "dependency-cell-grammar",
-    docTypes: ["charter"],
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new DependencyCellGrammarInvariant(),
   },
   {
     scope: "doc",
@@ -280,15 +201,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   },
   {
     scope: "doc",
-    id: "residue",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new ResidueInvariant(),
-  },
-  {
-    scope: "doc",
     id: "hollow",
     docTypes: "all",
     severity: "block",
@@ -298,68 +210,12 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   },
   {
     scope: "doc",
-    id: "link-shape",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new LinkShapeInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "file-existence",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new FileExistenceInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "sibling-scan",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new SiblingScanInvariant(),
-  },
-  // The record face's own ban: a record link that names a DIRECT entry of a document root
-  // drops the world scan's completeness, so it is judged at the address, not at the family.
-  {
-    scope: "doc",
-    id: "record-not-doc-root-entry",
-    docTypes: ["charter"],
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new RecordNotDocRootEntryInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "slug-ref",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new SlugRefInvariant(),
-  },
-  {
-    scope: "doc",
     id: "cross-doc-chain",
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new CrossDocChainInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "section-scoped-domain",
-    docTypes: "all",
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new SectionScopedDomainInvariant(),
   },
   {
     scope: "doc",
@@ -417,15 +273,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     seat: ["dispatch", "close"],
     skipWhenClosed: false,
     create: () => new DependsOnCycleInvariant(),
-  },
-  {
-    scope: "doc",
-    id: "phase-spec-cell-is-phase-spec",
-    docTypes: ["charter"],
-    severity: "block",
-    seat: ["dispatch", "close"],
-    skipWhenClosed: false,
-    create: () => new PhaseSpecCellIsPhaseSpecInvariant(),
   },
   // The shape gate — the row below. A description of the tree as it stands is prose, not a
   // shape violation; this one is the shape.

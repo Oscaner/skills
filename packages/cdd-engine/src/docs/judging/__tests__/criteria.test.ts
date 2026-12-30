@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { strictTranslateOf } from "../../__tests__/strict-translator.ts";
+import { TARGET_TYPE_VALUES } from "../../identity/types.ts";
 import {
   CompletionCriteria,
   type CompletionFacts,
@@ -145,7 +146,7 @@ describe("the lens table", () => {
   it("answers a document kind with no lens row — that emptiness is the state, not a missing row", () => {
     // The document faces' questions live in the review procedure's branch for their type; a
     // row left here would be the second home this table just stopped being.
-    for (const kind of ["spec", "plan", "charter"] as const) {
+    for (const kind of ["spec", "plan"] as const) {
       expect(LENS_QUESTIONS.forKind(kind), kind).toEqual([]);
     }
   });
@@ -183,13 +184,10 @@ describe("the lens table", () => {
     expect(new ProductScan(SRC_DIR).filesMentioning(marker)).toEqual([]);
   });
 
-  it("maps the two spec-shaped targets onto ONE kind", () => {
-    expect(reviewKindOf("phase-spec")).toBe("spec");
-    expect(reviewKindOf("standalone-spec")).toBe("spec");
-    expect(reviewKindOf("plan")).toBe("plan");
-    expect(reviewKindOf("wave")).toBe("wave");
-    expect(reviewKindOf("branch")).toBe("branch");
-    expect(reviewKindOf("charter")).toBe("charter");
+  it("answers every dispatch target as its own review kind", () => {
+    for (const type of TARGET_TYPE_VALUES) {
+      expect(reviewKindOf(type)).toBe(type);
+    }
   });
 
   it("projects a code-face kind's lens list, each stored question at its own number", () => {

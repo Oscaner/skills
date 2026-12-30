@@ -21,15 +21,15 @@
 //
 // Four segments are in place: `grammar/` (the markdown tree, the body projection, the
 // lineage read, the front matter and the task-block grammar, all pure text reads) ·
-// `identity/` (the four document types and their declared registries, the location
-// vocabulary, the six derived projections, the four parse faces and the `SKILL.md`
+// `identity/` (the three document types and their declared registries, the location
+// vocabulary, the six derived projections, the three parse faces and the `SKILL.md`
 // anatomy contract) ·
 // `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
 // table and the strategy family it points at, the coordinator, the locator engine, the WARN
 // observation face, the path grammar, the document index and its proven-closure reading,
 // the downgrade note's display composition, and the finding line every surface prints) ·
-// `skeleton/` (the four families' byte
+// `skeleton/` (the three families' byte
 // rendering). A skeleton write goes through the INJECTED writer for the same reason a read
 // goes through the injected reader: this slice owns no filesystem, and the day it renders
 // under is a construction fact, never a clock read.
@@ -53,7 +53,7 @@ import { declaredTypeOf } from "./identity/declared-type.ts";
 import { Projector } from "./identity/project.ts";
 import { declaredRegistries } from "./identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType, type ElementRegistry } from "./identity/types.ts";
-import { ClosedDocument, type DocumentWorld } from "./judging/closure.ts";
+import type { DocumentWorld } from "./judging/closure.ts";
 import {
   type CodeReviewKind,
   CRITERIA,
@@ -90,25 +90,19 @@ export {
   declaredTypeOf,
 } from "./identity/declared-type.ts";
 export {
-  type ChainLink,
-  type ChainPhase,
   type ChainRoot,
-  type CharterParsed,
-  CharterParser,
-  type DesignGroup,
-  type DesignItem,
+  type DecisionParsed,
+  DecisionParser,
   DocParser,
   DocSyntaxError,
   docTypeParsers,
   type ParsedDoc,
   type ParsedTable,
-  type PhaseSpecParsed,
-  PhaseSpecParser,
   type PlanParsed,
   PlanParser,
   type SectionBlock,
-  type SingleSpecParsed,
-  SingleSpecParser,
+  type SpecParsed,
+  SpecParser,
 } from "./identity/doc-parse.ts";
 export {
   type DocReference,
@@ -138,7 +132,6 @@ export {
   type TargetType,
 } from "./identity/types.ts";
 export {
-  ClosedDocument,
   type DocRootPaths,
   DocumentIndex,
   type DocumentWorld,
@@ -324,8 +317,6 @@ export type DocumentJudgment =
       readonly path: RepoPath;
       /** Every finding the declared rule rows produced, stamped by their own tier. */
       readonly findings: readonly Finding[];
-      /** Whether the document is PROVEN closed — the exemption the yield rows print. */
-      readonly closed: boolean;
       /** Whether the plan's topological layers reached the layer-reading rule. */
       readonly layersAvailable: boolean;
       /** The plan face's edge-validation issues, rendered by `TaskGraph#detailLine` — empty
@@ -379,9 +370,6 @@ export class Documents {
   /** Whether no world was injected — the construction fact `judge` refuses on. */
   readonly #degraded: boolean;
   readonly #judge: Judge;
-  /** The ONE closure reading of this slice — the judgment's exemption and the gate's
-   *  `checked:` yield line read the same instance, so a document's closure is computed once. */
-  readonly #closed: ClosedDocument;
   readonly #lint = new LintPass();
 
   constructor(opts: DocumentsOptions) {
@@ -397,10 +385,6 @@ export class Documents {
     this.#judge = new Judge({
       world: this.#world,
       translate: this.#translate,
-    });
-    this.#closed = new ClosedDocument({
-      index: this.#judge.index,
-      read: (rel) => this.#world.read(rel),
     });
   }
 
@@ -420,7 +404,7 @@ export class Documents {
       exists: (rel) => textOf(rel) !== null,
       list: () => [],
       roots: () => ({
-        charters: DOC_ROOT_SEGMENTS.charters as RepoPath,
+        decisions: DOC_ROOT_SEGMENTS.decisions as RepoPath,
         specs: DOC_ROOT_SEGMENTS.specs as RepoPath,
         plans: DOC_ROOT_SEGMENTS.plans as RepoPath,
       }),
@@ -505,15 +489,13 @@ export class Documents {
   }
 
   /** One document's JUDGMENT — the declared rule rows applicable to its type, stamped by
-   *  their own tier, with the proven-closure exemption applied. The closure is read HERE,
-   *  once, from the SAME reading the gate's `checked:` yield line asks (`closedAt`). A
-   *  construction without a document world refuses with one `no-world` finding: the chain,
-   *  closure and sibling rules read that set, and an absent injection must not read as an
+   *  their own tier. A construction without a document world refuses with one `no-world`
+   *  finding: the chain rules read that set, and an absent injection must not read as an
    *  empty repository. */
   judge(input: JudgeInput): readonly Finding[] {
     this.registryOf(input.docKey);
     if (this.#degraded) return [this.#noWorld(input.path)];
-    return this.#judge.judge(input, this.closedAt(input.path));
+    return this.#judge.judge(input);
   }
 
   /** The ledger-scope judgment — the same document plus the ledger fact bundle, judged by the
@@ -558,7 +540,6 @@ export class Documents {
       docKey: declared.type,
       path: target,
       findings: this.judge(input),
-      closed: this.closedAt(target),
       layersAvailable: declared.type !== "plan" || input.taskLayers !== undefined,
       graphIssues: issues.map((issue) => TaskGraph.detailLine(issue)),
     };
@@ -586,12 +567,6 @@ export class Documents {
       if (error instanceof DocSyntaxError) return [];
       throw error;
     }
-  }
-
-  /** Whether one document is PROVEN closed — the ONE closure reading of this slice, so the
-   *  judgment's exemption and the gate's `checked:` yield line answer from one computation. */
-  closedAt(target: RepoPath): boolean {
-    return this.#closed.closed(target);
   }
 
   /** Every declared rule row (both scopes) the judgment walks, in table order — the

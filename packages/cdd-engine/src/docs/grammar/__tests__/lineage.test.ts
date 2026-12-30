@@ -79,11 +79,11 @@ describe("the lineage's three read faces", () => {
 describe("the lineage's section boundary", () => {
   it("reads only the Change-history section — a same-shaped row elsewhere is not lineage", () => {
     const content = [
-      "## Phase inventory",
+      "## Step inventory",
       "",
-      "| Phase | phase-spec | plan | Dependency |",
-      "| --- | --- | --- | --- |",
-      "| P1 | v9.9 | pending | none |",
+      "| Step | owner | status |",
+      "| --- | --- | --- |",
+      "| P1 | v9.9 | pending |",
       "",
       documentOf(["| v0.1 | 2026-01-15 | first | author |"]),
     ].join("\n");

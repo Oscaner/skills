@@ -229,8 +229,8 @@ export interface DocReference {
 export type SlotKind =
   /** A free-text value position — the ONLY `:::fill <slot>` landing class. */
   | "content"
-  /** A link-shaped anchor slot — the phase-spec `program:` slug reference renders as
-   *  a placeholder link (a `<…>` target on the exemption chain), never `:::fill`. */
+  /** A link-shaped anchor slot — a front-matter slug-reference key renders as a
+   *  placeholder link (a `<…>` target on the exemption chain), never `:::fill`. */
   | "link"
   /** A digit-family heading — `N.` / `N.M` / `Task N:` render with true numbers
    *  (a literal `N` would puncture the declared digit-shaped value pattern). */
@@ -329,32 +329,32 @@ export class Projector {
     this.#registries = registries;
   }
 
-  /** Derive all four doc types' section-skeleton faces. */
+  /** Derive all three doc types' section-skeleton faces. */
   shape(): ShapeProjection {
     return this.#projectAll((registry) => this.#projectDocShape(registry));
   }
 
-  /** Derive all four doc types' JSON Schema faces. */
+  /** Derive all three doc types' JSON Schema faces. */
   schema(): SchemaProjection {
     return this.#projectAll((registry) => this.#projectDocSchema(registry));
   }
 
-  /** Derive all four doc types' parse-regex faces. */
+  /** Derive all three doc types' parse-regex faces. */
   slices(): SlicesProjection {
     return this.#projectAll((registry) => this.#projectDocSlices(registry));
   }
 
-  /** Derive all four doc types' anchor lexicons. */
+  /** Derive all three doc types' anchor lexicons. */
   tokens(): TokensProjection {
     return this.#projectAll((registry) => this.#projectDocTokens(registry));
   }
 
-  /** Derive all four doc types' reference vocabularies. */
+  /** Derive all three doc types' reference vocabularies. */
   reference(): ReferenceProjection {
     return this.#projectAll((registry) => this.#projectDocReference(registry));
   }
 
-  /** Derive all four doc types' doc-skeleton faces (body slots + the front-matter
+  /** Derive all three doc types' doc-skeleton faces (body slots + the front-matter
    *  emission list). */
   skeleton(): SkeletonProjection {
     return this.#projectAll((registry) => this.#projectDocSkeleton(registry));
@@ -404,13 +404,13 @@ export class Projector {
     return registry.elements.map((element) => this.#deriveElement(element));
   }
 
-  /** Map a per-registry projector across the four injected registries, keyed by their record identity. */
+  /** Map a per-registry projector across the three injected registries, keyed by their record
+   *  identity. */
   #projectAll<T>(project: (registry: ElementRegistry) => T): Record<DocType, T> {
     return {
-      charter: project(this.#registries.charter),
+      spec: project(this.#registries.spec),
       plan: project(this.#registries.plan),
-      "phase-spec": project(this.#registries["phase-spec"]),
-      "standalone-spec": project(this.#registries["standalone-spec"]),
+      decision: project(this.#registries.decision),
     };
   }
 
@@ -568,10 +568,9 @@ export class Projector {
 
   /** Classify one required element's slot kind — the placeholder-anchoring
    *  semantics of the element's value (spec §4.1):
-   *   · link            — the front-matter slug-reference anchors (the phase-spec
-   *                       `program:` key) render as placeholder links (`:::fill`
-   *                       never lands on them — a fill in a link slot is a
-   *                       guaranteed finding);
+   *   · link            — the front-matter slug-reference anchors render as placeholder
+   *                       links (`:::fill` never lands on them — a fill in a link slot
+   *                       is a guaranteed finding);
    *   · numeric-heading — the digit-family headings (`N.` / `N.M` / `Task N:`)
    *                       whose numbers are true values in the skeleton, never a
    *                       literal `N` (a literal `N` punctures the declared
@@ -586,13 +585,11 @@ export class Projector {
    *                       fully-anchored enum elements).
    */
   #skeletonSlotOf(element: DerivedElement): SlotKind {
-    // The link-typed anchor slots are the front-matter slug references (the
-    // phase-spec `program:` key) — their values render as placeholder links
-    // (`<…>` targets on the exemption chain), never `:::fill`. The enum-typed
-    // table cells (a phase-spec cell, a markdown-link plan cell)
-    // ride the generator-truth class, never a link slot — the home + ref-kind pair
-    // keys the class (the frontmatter-home anchors are now YAML keys, so the old
-    // `\[`-shape probe no longer applies).
+    // The link-typed anchor slots are the front-matter slug references — their values
+    // render as placeholder links (`<…>` targets on the exemption chain), never `:::fill`.
+    // The enum-typed table cells ride the generator-truth class, never a link slot — the
+    // home + ref-kind pair keys the class (the frontmatter-home anchors are YAML keys, so
+    // the old `\[`-shape probe no longer applies).
     if (element.home === "frontmatter" && element.refKind === "slug-ref") return "link";
     if (
       (element.anchor.startsWith("#") || element.anchor === "Task id token") &&

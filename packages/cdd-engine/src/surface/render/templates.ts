@@ -139,9 +139,7 @@ export interface ClauseDecl {
 export interface BandRow {
   /** The row's key word — a work mode or a target type. */
   readonly key: string;
-  /** The row's write direction. */
   readonly direction: BandDirection;
-  /** The face the row works on. */
   readonly face: BandFace;
   /** The row's fixed prefix, line by line. */
   readonly shell: readonly string[];

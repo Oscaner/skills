@@ -80,12 +80,10 @@ const WORKSPACE_ID = "demo";
  *  can be omitted on purpose. */
 type Cells = readonly (readonly [string, string])[];
 
-/** The fixed prose every band carries above the round context. The backticked mention of the
- *  heading is deliberate: rule ③ must not mistake it for the line. */
-const INSTRUCTIONS = [
-  "## Instructions",
-  "",
-  "**Fixed contract:** everything above `## Round context` is this mode's fixed text.",
+/** A fixed-zone line every band carries above the round context. The backticked mention of
+ *  the heading is deliberate: rule ③ must not mistake it for the line. */
+const FIXED_ZONE = [
+  "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
 ];
 
 /** One synthetic prompt, rendered to the shape a dispatch produces. */
@@ -118,7 +116,7 @@ const promptOf = (fixture: Fixture): string => {
     ...(fixture.blankAfterVersion === true ? [""] : []),
     fixture.heading,
     "",
-    ...INSTRUCTIONS,
+    ...FIXED_ZONE,
     ...(fixture.strayVersion === undefined ? [] : [`$version ${fixture.strayVersion}`]),
     "",
   ];

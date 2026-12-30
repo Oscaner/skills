@@ -13,9 +13,10 @@
 //     A missing `--tasks`, a missing or extra skeleton target, a `--plan`/`--spec`
 //     combination miss, a task the plan does not declare, a pure command taking `--dry-run`,
 //     an unreadable or unwritable file and a base conflict all ride it;
-//   · the single-line shape — one line, no usage line, no `error:` prefix, exit 2 (the board's
-//     two attribution faces and the base artifact's absence) or exit 1 (a work command with
-//     no dispatchable frame). Folding these into the usage shape would change two frozen
+//   · the single-line shape — one line, no usage line and no prefix of the shape's own, exit 2
+//     (the board's two attribution faces, the base artifact's absence and the missing-harness
+//     refusal, whose frozen literal itself begins with `error: `) or exit 1 (a work command
+//     with no dispatchable frame). Folding these into the usage shape would change frozen
 //     faces at once.
 //
 // THE USAGE LINE IS INJECTED, never spelled here. The line is the command node's
@@ -75,7 +76,8 @@ export interface UsageByteRow {
   /** The member's producer landing — `<src-relative module>#<export name>`, two non-empty
    *  parts, so a pin can resolve it. */
   readonly producer: string;
-  /** The member's message — the bytes after the shape's own prefix. */
+  /** The member's message — the bytes the row prints: `usage` puts the injected usage line and
+   *  `error: ` ahead of it, `single` prints it alone. */
   readonly message: (reason: UsageReason, context: UsageContext, words: Words) => string;
 }
 

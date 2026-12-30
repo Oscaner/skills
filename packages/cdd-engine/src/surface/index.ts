@@ -170,14 +170,15 @@ export {
 } from "./words/words.ts";
 
 /** The surface's construction facts — the injected clock the in-flight rows are computed
- *  through, the host a routed skill reference renders for, and the usage line face the
- *  command tree owns. */
+ *  through, the detected harness host both a routed skill reference and `init`'s fallback
+ *  read, and the usage line face the command tree owns. */
 export interface CliOptions {
   /** The clock a pinned run injects. */
   readonly clock?: Clock;
   /** The translation port the word table resolves every human-facing sentence through. */
   readonly translate?: Translate;
-  /** The dispatch host the route face renders skill references for (`""` = no harness). */
+  /** The detected harness answer: the route face renders skill references for it and `init`
+   *  adopts it as its fallback when `--harness` is absent (`""` = no harness). */
   readonly host?: string;
   /** Whether `init` may open its interactive harness menu — stdin and stdout both TTY by
    *  default. */

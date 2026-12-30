@@ -5,6 +5,7 @@ import type { Run } from "../../../run/index.ts";
 import { Cli } from "../../index.ts";
 import type { InitFacts, InitLine } from "../../render/init.ts";
 import { Messages } from "../../words/messages.ts";
+import type { BaseResolution } from "../base.ts";
 import type { CliOutcome, CommandReporter, ParsedCommand } from "../declare.ts";
 import {
   type HarnessSelect,
@@ -303,5 +304,23 @@ describe("the other commands never open the menu", () => {
       expect(calls).toEqual([expected]);
       expect(harness.err.join("")).not.toContain("required option '--harness");
     }
+
+    const resolved: string[] = [];
+    const read = new CapturingCli({
+      interactive: true,
+      host: "",
+      run: stubRun([]),
+      base: (planArg: string): BaseResolution => {
+        resolved.push(planArg);
+        return {
+          kind: "refused",
+          outcome: { kind: "usage", reason: { kind: "read-failure", target: "x.md" } },
+        };
+      },
+    });
+    const readCode = await read.cli.run(["base", "get", "--plan", "p.md"]);
+    expect(readCode).toBe(2);
+    expect(resolved).toEqual(["p.md"]);
+    expect(read.err.join("")).not.toContain("required option '--harness");
   });
 });

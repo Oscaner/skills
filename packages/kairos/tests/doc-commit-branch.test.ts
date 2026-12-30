@@ -191,6 +191,28 @@ test("closeout-backfill skips the backfill when no spec document exists on disk"
   );
 });
 
+test("closeout-backfill's skip path reaches finish? without commit-closeout", () => {
+  const graph = digraphOf("cdd-close");
+  const backfill = graph.nodes.find((n) => n.label === "closeout-backfill")!;
+  const labeled = graph.edges.filter((e) => e.from === backfill.id && e.label !== "");
+  expect(
+    labeled.map((e) => graph.nodes.find((n) => n.id === e.to)?.label).sort(),
+    "closeout-backfill must branch to doc-tracked? and to finish? directly",
+  ).toEqual(["doc-tracked?", "finish?"]);
+  const skip = labeled.find((e) => graph.nodes.find((n) => n.id === e.to)?.label === "finish?")!;
+  expect(skip.label, "the skip edge must name its condition").toMatch(/no closeout/i);
+  const commitNode = graph.nodes.find((n) => n.label === "commit-closeout")!;
+  expect(
+    reachable(graph, "finish?", null).has(commitNode.id),
+    "the skip path can still reach commit-closeout",
+  ).toBe(false);
+  const exitLine = nodeBlock("cdd-close", "closeout-backfill")!
+    .split("\n")
+    .find((line) => line.startsWith("- **Exit**"));
+  expect(exitLine, "closeout-backfill Exit names no destination").toBeDefined();
+  expect(exitLine!, "the skip Exit must land on finish?").toContain("finish?");
+});
+
 test("the persisted 'reads a ref' review claim is zero across the five skills", () => {
   for (const skill of SKILLS) {
     expect(skillText(skill), `${skill} still claims a review reads a ref`).not.toMatch(

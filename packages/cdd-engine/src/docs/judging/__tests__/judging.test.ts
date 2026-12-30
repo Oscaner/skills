@@ -2196,15 +2196,13 @@ describe("the decision relation graph and its closed head", () => {
   });
 });
 
-describe("the expand-window spelling reads as spec", () => {
+describe("the retired doc-type spelling is refused at the doc-type domain", () => {
   const LEGACY_SPEC = doctored(SPEC, [["doc-type: spec", "doc-type: standalone-spec"]]);
 
-  it("admits the retired spelling and reports only the missing driven-by", () => {
-    expect(judgeOver({}).judge(inputOf("spec", LEGACY_SPEC))).toEqual([]);
-    const missing = doctored(LEGACY_SPEC, [["driven-by: [d1-fixture-decision]\n", ""]]);
-    const findings = judgeOver({}).judge(inputOf("spec", missing));
+  it("reports the retired spelling outside the doc-type value domain", () => {
+    const findings = judgeOver({}).judge(inputOf("spec", LEGACY_SPEC));
     expect(findings.map((finding) => `${finding.kind}@${finding.field}`)).toEqual([
-      "presence@driven-by",
+      "domain@doc-type",
     ]);
   });
 });

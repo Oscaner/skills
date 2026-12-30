@@ -20,9 +20,9 @@
 //
 // The retired spelling table carries three states per word: a successor type, `null` for a
 // retired word with no successor, and absence for a word that is no retired spelling at all.
-// During the expand window the read normalizes `standalone-spec` to `spec` and answers
-// `declared`; a word mapped to `null` falls to `unknown-value` carrying the raw word, and the
-// refusal renderer names the retirement from this one table.
+// The read accepts only `DOC_TYPE_VALUES`: every retired spelling falls to `unknown-value`
+// carrying the raw word, and the refusal renderer names the retirement or its successor from
+// this one table.
 
 import { frontmatterOf } from "../grammar/frontmatter.ts";
 import { DOC_TYPE_VALUES, type DocType } from "./types.ts";
@@ -73,21 +73,6 @@ export type DeclaredTypeRead =
       readonly raw?: string;
     };
 
-/** The normalized reading of one declared `doc-type:` value: a current member answers itself,
- *  a retired spelling with a successor answers the successor, and every other word answers
- *  null (the caller refuses it, naming the raw word). */
-const normalizedTypeOf = (declared: string): DocType | null => {
-  if ((DOC_TYPE_VALUES as readonly string[]).includes(declared)) return declared as DocType;
-  const successor = retiredDocTypeSpellingOf(declared);
-  return successor ?? null;
-};
-
-/** Whether a raw `doc-type:` value is a conforming spelling of `type` at the declared-type
- *  read: the current word itself, or a retired spelling the expand window normalizes to it.
- *  A word retired with no successor never conforms. */
-export const docTypeValueConformsTo = (declared: string, type: DocType): boolean =>
-  normalizedTypeOf(declared) === type;
-
 /** Read one document's declared `doc-type:`, narrowed to the closed set. */
 export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   let declared: string | null;
@@ -99,8 +84,7 @@ export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   if (declared === null || declared.length === 0) {
     return { kind: "miss", reason: "absent-line" };
   }
-  const normalized = normalizedTypeOf(declared);
-  return normalized === null
-    ? { kind: "miss", reason: "unknown-value", raw: declared }
-    : { kind: "declared", type: normalized };
+  return (DOC_TYPE_VALUES as readonly string[]).includes(declared)
+    ? { kind: "declared", type: declared as DocType }
+    : { kind: "miss", reason: "unknown-value", raw: declared };
 };

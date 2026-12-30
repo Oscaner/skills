@@ -4,10 +4,10 @@
 //     reader — one home, so a second narrowing cannot be reached through this import;
 //   · `absent-line` covers the two absences the reader defines it by — no head at all (no
 //     fence, no key) and a key whose value the reader cannot use (empty, or a list);
-//   · during the expand window a retired spelling with a successor (`standalone-spec` ·
-//     `single-spec`) normalizes to `spec` and answers `declared`;
-//   · a retired word with no successor (`charter` · `phase-spec`) falls to `unknown-value`
-//     carrying the raw word, which the refusal renderer names from the retired table;
+//   · every retired spelling falls to `unknown-value` carrying the raw word: a word with a
+//     successor (`standalone-spec` · `single-spec`) and a word with no successor (`charter` ·
+//     `phase-spec`) are both refused, and the refusal renderer names the retirement from the
+//     retired table;
 //   · `unknown-value` carries the offending string as `raw`, so a caller renders the word
 //     without re-reading the head;
 //   · `unparsable-front-matter` is the broken block, the one case the split throws on;
@@ -56,11 +56,12 @@ describe("the declared-type read", () => {
     expect(missOf(declaredTypeOf(documentOf(["doc-type: [plan, spec]"])))).toBe("absent-line");
   });
 
-  it("normalizes a retired spelling with a successor to that successor", () => {
+  it("refuses a retired spelling with a successor, carrying the raw word", () => {
     for (const old of ["standalone-spec", "single-spec"]) {
       expect(declaredTypeOf(documentOf([`doc-type: ${old}`]))).toEqual({
-        kind: "declared",
-        type: "spec",
+        kind: "miss",
+        reason: "unknown-value",
+        raw: old,
       });
     }
   });

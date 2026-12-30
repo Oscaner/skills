@@ -35,7 +35,6 @@ import { Lineage } from "../grammar/lineage.ts";
 import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
-import { docTypeValueConformsTo } from "../identity/declared-type.ts";
 import {
   DocParser,
   type ParsedDoc,
@@ -1006,13 +1005,10 @@ export class DomainInvariant extends Invariant {
           continue;
         }
         if (rawPattern === undefined) continue;
-        // The `doc-type` key's value domain has ONE home (`declared-type.ts`): every current
-        // vocabulary word matches the registered pattern, and the expand window also admits a
-        // retired spelling whose successor is the dispatched docKey.
-        const patternConforms = new RegExp(rawPattern).test(raw);
-        const expandConforms =
-          element.anchor === "doc-type" && docTypeValueConformsTo(raw, ctx.docKey);
-        if (!patternConforms && !expandConforms) {
+        // The `doc-type` key's value domain has ONE home (`declared-type.ts`): the registered
+        // pattern admits only the current vocabulary, so a retired spelling is refused here as
+        // well as by the declared-type read.
+        if (!new RegExp(rawPattern).test(raw)) {
           findings.push(
             this.finding(
               ctx,

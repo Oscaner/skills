@@ -354,18 +354,20 @@ describe("the check command's declaration", () => {
     expect(asSpec.code).toBe(0);
   });
 
-  it("normalizes a retired doc-type spelling with a successor to its new word", async () => {
-    // During the expand window `single-spec` normalizes to `spec`: the document is judged as
-    // a spec, so the read answers the spec verdict and no refusal.
-    const legacy = SINGLE.replace("doc-type: spec", "doc-type: single-spec");
-    const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, legacy)), [
-      "inspect",
-      "check",
-      "--spec",
-      SINGLE_PATH,
-    ]);
-    expect(reading.code).toBe(0);
-    expect(reading.stderr).toBe("");
+  it("refuses a retired spelling with a successor, naming its replacement", async () => {
+    for (const raw of ["standalone-spec", "single-spec"] as const) {
+      const legacy = SINGLE.replace("doc-type: spec", `doc-type: ${raw}`);
+      const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, legacy)), [
+        "inspect",
+        "check",
+        "--spec",
+        SINGLE_PATH,
+      ]);
+      expect(reading.code, raw).toBe(2);
+      expect(reading.stderr, raw).toBe(
+        `${translate("surface.check.usage.retiredDocType", { raw, type: "spec" })}\n`,
+      );
+    }
   });
 
   it("refuses a retired spelling with no successor, naming the retirement", async () => {

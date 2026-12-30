@@ -61,14 +61,49 @@ for (const [token, desc] of TOKENS) {
   });
 }
 
+// The four retired vocabulary tokens must not survive on the surfaces a consumer installs:
+// the three README pairs, the kairos skill prose and the two engine locale files. The scan
+// set is exactly those shipped roots — the engine's own `.ts` sources and tests carry the
+// retired words by design, and the two historical texts (`packages/cdd-engine/CHANGELOG.md`
+// and `docs/research/**`) are explicit exemptions, not live surfaces.
+test("grep sweep: the retired vocabulary on the shipped surfaces → 0 hits", () => {
+  const surfaces = [
+    "README.md",
+    "README.zh-CN.md",
+    "packages/kairos/README.md",
+    "packages/kairos/README.zh-CN.md",
+    "packages/cdd-engine/README.md",
+    "packages/cdd-engine/README.zh-CN.md",
+    "packages/kairos/skills/",
+    "packages/cdd-engine/locales/en.json",
+    "packages/cdd-engine/locales/zh-CN.json",
+  ].join(" ");
+  const hits = (pattern: string): number =>
+    parseInt(
+      execSync(
+        `grep -rn "${pattern}" ${surfaces} --include="*.md" --include="*.json" 2>/dev/null | wc -l`,
+        { cwd: REPO, encoding: "utf8" },
+      ).trim(),
+      10,
+    );
+  expect(
+    hits("spec"),
+    "the shipped surfaces must name the current doc type, or this scan set is empty",
+  ).toBeGreaterThan(0);
+  for (const token of ["charter", "phase-spec", "standalone-spec", "program:"]) {
+    const count = hits(token);
+    expect(count, `"${token}" has ${count} shipped-surface hits — expected 0`).toBe(0);
+  }
+});
+
 // The generated diagram sources are a published surface (they compile into the HTML
-// diagrams that ship beside the docs), so the retired doc-type spelling is pinned at zero
+// diagrams that ship beside the docs), so the retired doc-type vocabulary is pinned at zero
 // there too. This arm stands on its own rather than only through `emit:check` freshness:
-// the source could be edited to the old word and emitted freshly, and the sweep still trips.
-// A live control on `spec` proves the scan root is read, so the zero is the
-// sources' zero and not an empty read.
-test("grep sweep: the retired single-spec doc type in docs/diagrams/src → 0 hits", () => {
-  const count = (pattern: string): number =>
+// the source could be edited to an old word and emitted freshly, and the sweep still trips.
+// A live control on `spec` proves the scan root is read, so the zero is the sources' zero
+// and not an empty read.
+test("grep sweep: the retired vocabulary in docs/diagrams/src → 0 hits", () => {
+  const hits = (pattern: string): number =>
     parseInt(
       execSync(`grep -rn "${pattern}" docs/diagrams/src --include="*.json" 2>/dev/null | wc -l`, {
         cwd: REPO,
@@ -77,11 +112,13 @@ test("grep sweep: the retired single-spec doc type in docs/diagrams/src → 0 hi
       10,
     );
   expect(
-    count("spec"),
+    hits("spec"),
     "the diagram sources must name the current doc type, or this scan root is empty",
   ).toBeGreaterThan(0);
-  const retired = count("single-spec");
-  expect(retired, `"single-spec" has ${retired} hits in docs/diagrams/src — expected 0`).toBe(0);
+  for (const token of ["single-spec", "standalone-spec", "charter", "phase-spec", "program:"]) {
+    const count = hits(token);
+    expect(count, `"${token}" has ${count} hits in docs/diagrams/src — expected 0`).toBe(0);
+  }
 });
 
 // SKILL.md-only tokens (old format headings)

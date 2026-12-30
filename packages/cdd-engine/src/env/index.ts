@@ -93,15 +93,22 @@ export class Process {
    *  empty string is a real answer — "no harness detected"). */
   #host: HostId | "" | null = null;
 
-  constructor(opts: { clock?: Clock; runner?: ChildRunner; probe?: HostProbe; env?: HostEnv }) {
+  constructor(opts: {
+    clock?: Clock;
+    runner?: ChildRunner;
+    probe?: HostProbe;
+    env?: HostEnv;
+    host?: HostId;
+  }) {
     this.clock = opts.clock ?? new Clock();
     this.runner = opts.runner ?? new Terminator();
     this.#probe = opts.probe ?? detectHost;
     this.#env = opts.env ?? process.env;
+    this.#host = opts.host ?? null;
   }
 
-  /** The dispatch host of this machine — the probe's answer, read once and remembered,
-   *  so two reads can never disagree about the harness. */
+  /** The dispatch host of this machine — the pin when one was given, otherwise the probe's
+   *  answer read once and remembered, so two reads can never disagree about the harness. */
   host(): HostId | "" {
     if (this.#host === null) this.#host = this.#probe(this.#env);
     return this.#host;
@@ -152,8 +159,10 @@ export interface EnvOptions {
   /** Where a CALLER path that resolves outside the repository is reported — the composition
    *  root wires it to the word table; a caller that injects none keeps the silent form. */
   readonly outside?: OutsideRepo;
-  /** The host probe, when a caller needs to count or pin the detection. */
+  /** The host probe, when a caller needs to count the detection. */
   readonly hostProbe?: HostProbe;
+  /** The host pin — given, `Process#host` answers it without probing the environment. */
+  readonly host?: HostId;
   /** The environment view the host probe reads; `process.env` by default. */
   readonly hostEnv?: HostEnv;
   /** The child seam, when a caller drives a dispatch over a stub. */
@@ -189,6 +198,7 @@ export class Env {
       runner: opts.runner,
       probe: opts.hostProbe,
       env: opts.hostEnv,
+      host: opts.host,
     });
     this.workspace = new WorkspaceRoot({
       basis: this.paths.root,

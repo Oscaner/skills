@@ -154,7 +154,7 @@
   "cli.arg.source.help": "the base artifact's source channel",
   "cli.arg.force.help": "override the existing base artifact",
   "cli.arg.cutover.help": "take over a standing in-flight record nobody holds — a dead holder · an unreadable record · a leftover carrier (the only takeover path)",
-  "cli.arg.harness.help": "the harness whose plugin set is installed or updated",
+  "cli.arg.harness.help": "the harness to use — for init: the install target (interactive choice on a TTY, otherwise the detected host, refused when none is detected); for other commands: overrides the host detected from the environment",
   "cli.arg.update.help": "update the installed plugin set instead of installing it",
   "cli.arg.includeRecommends.help": "also install/update the recommended pi capability packages",
   "cli.arg.dryRun.help": "preview the next dispatch step and its expected artifacts — zero repo writes, no round consumed (round implement / round review / round fix / init)",

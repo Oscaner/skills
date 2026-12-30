@@ -121,7 +121,7 @@ export interface AnatomyHostCommands {
 /** One roster row — a shipped skill, named by its directory. */
 export interface SkillRosterRow {
   /** The skill's role in the workflow normalization. */
-  role: "orchestrator" | "spec-writer" | "executor" | "utility";
+  role: "orchestrator" | "writer" | "executor" | "utility";
   /** The flow family the guard asserts. */
   family: "loop" | "close" | "onepass";
 }

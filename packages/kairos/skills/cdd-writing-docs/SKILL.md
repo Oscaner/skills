@@ -1,17 +1,17 @@
 ---
-name: cdd-spec-writer
-description: Independent spec-writer -- Node-anchored flow with digraph as single control-flow source of truth. Writes the target document from the design decisions the session lands — spec / decision under one parameterized flow (the schema target, the scope gates and the authoring differ by variant, while the Invariants are shared) — and commits the authored document only when the document root is tracked in git (an untracked document root lands the document on disk as the fact). The `spec` target enters the review-fix loop and follows the engine's next face, which on closure carries the pipeline continuation; the `decision` target has no intent window and no loop — it is self-checked, lands on disk, and is booked through `cdd decision land`. Callable standalone; invoke as kairos:cdd-spec-writer（pi：/skill:cdd-spec-writer）.
+name: cdd-writing-docs
+description: Independent document writer -- Node-anchored flow with digraph as single control-flow source of truth. Writes the target document from the design decisions the session lands — spec / decision under one parameterized flow (the schema target, the scope gates and the authoring differ by variant, while the Invariants are shared) — and commits the authored document only when the document root is tracked in git (an untracked document root lands the document on disk as the fact). The `spec` target enters the review-fix loop and follows the engine's next face, which on closure carries the pipeline continuation; the `decision` target has no intent window and no loop — it is self-checked, lands on disk, and is booked through `cdd decision land`. Callable standalone; invoke as kairos:cdd-writing-docs（pi：/skill:cdd-writing-docs）.
 ---
 
-# Kairos CDD-Spec-Writer
+# Kairos CDD-Writing-Docs
 
 ## Flow Digraph
 
 ```mermaid
 flowchart TD
-  A[author-spec] --> S[run-cdd-docs-review-session]
+  A[author-document] --> S[run-cdd-docs-review-session]
   S --> D{doc-tracked?}
-  D -->|tracked| C[commit-spec]
+  D -->|tracked| C[commit-document]
   D -->|untracked| T{target?}
   C --> T
   T -->|spec| I[intent-window]
@@ -31,7 +31,7 @@ flowchart TD
 
 ## Node Definitions
 
-### `author-spec`
+### `author-document`
 
 - **Do**: Write the target document from the design decisions landed in this session — the `target` (spec / decision) is the session parameter: it selects the schema target, the scope gates and the handoff of the flow. A **spec** lands in `docs/kairos/specs/`, a **decision** record in `docs/kairos/decisions/`. Generate the canonical skeleton first for the target type (`npx -y @oscaner-skills/cdd-engine@latest schema get <spec|decision> --output skeleton <target path>`) and fill its slots in place; the structure stays as generated. The landed document carries its identity in the front-matter `slug:` key (the engine keys the workspace and the board on it, never on the file name). Per the target variant:
   - **spec** — the delivery contract; its front matter also declares `driven-by`, the decisions the spec is driven by (a single slug or a list), and its body states behavior, acceptance and the seams those claims rest on
@@ -72,10 +72,10 @@ flowchart TD
 
 - **Do**: Determine whether the document root is tracked in git with one check over the whole root — `git ls-files -- docs/kairos/`: non-empty output ⇒ `tracked`; empty output ⇒ `untracked`. The question is the root's index membership, asked once for the repository and never per file and never an ignore check, so a newly written file in a tracked root is still `tracked`.
 - **Read**: the document root `docs/kairos/` (one answer per repository)
-- **Exit**: index entries exist → `tracked` ⇒ `commit-spec`; none exist → `untracked` ⇒ `target?`, leaving the document on disk as the fact with no commit
+- **Exit**: index entries exist → `tracked` ⇒ `commit-document`; none exist → `untracked` ⇒ `target?`, leaving the document on disk as the fact with no commit
 - **Fail**: the check command cannot run (git unavailable) → report and take the `untracked` arm (fail-open, never block the user's flow)
 
-### `commit-spec`
+### `commit-document`
 
 - **Do**: On the tracked arm only — `git add` the document + one conventional commit, so the authored document commits before the first review round and the tree is clean when the review is dispatched. A rewrite that landed not one contract byte skips this node — no empty commit — and returns straight to `target?`.
 - **Read**: The document file path (a new file in a tracked document root belongs in this commit)
@@ -93,7 +93,7 @@ flowchart TD
 
 - **Do**: Restate the key points of the spec written in this session in the conversation, then ask the author whether anything should be added or changed — the restatement is spoken here, read straight off the contract in hand, never rendered by the engine and never landed as a second document. The four points and the sections they come from follow the spec's skeleton: the what-to-do and the explicit what-not-to-do come from `## Design decisions`, the acceptance comes from `## Acceptance`, and the rejected approaches come from `## Rejected approaches`.
 - **Read**: the spec written in this session
-- **Exit**: author answers continue → `review-round`; author answers one change → `author-spec`, whose rewrite runs the same path the first write ran — `run-cdd-docs-review-session` self-check, then `doc-tracked?`, the tracked arm through `commit-spec` as one standalone commit and the untracked arm onto disk as the fact — and returns here to restate the new contract and ask again; a rewrite that changed not one contract byte lands no empty commit: the tracked arm skips `commit-spec` and both arms return here directly
+- **Exit**: author answers continue → `review-round`; author answers one change → `author-document`, whose rewrite runs the same path the first write ran — `run-cdd-docs-review-session` self-check, then `doc-tracked?`, the tracked arm through `commit-document` as one standalone commit and the untracked arm onto disk as the fact — and returns here to restate the new contract and ask again; a rewrite that changed not one contract byte lands no empty commit: the tracked arm skips `commit-document` and both arms return here directly
 - **Fail**: an empty answer, the author declining to answer, or an answer that is neither continue nor one change → answered in the conversation and the flow stays at `intent-window` waiting again, with nothing dispatched — the window has only the two exits
 
 ### `land-decision`
@@ -137,42 +137,42 @@ flowchart TD
 
 ### Invocation discipline
 
-- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-spec` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `author-document` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-document` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Launch every invocation in the background, await its completion notification without polling, then read the whole output once before anything else touches that file — a later query rereads what the flow already holds and is never the first read. A round that takes the tree is dispatched like any other: left in the foreground it is killed, not slow, and the in-flight record it leaves behind blocks the next dispatch. That refusal names who blocks, so the reader judges liveness at that line and never by re-running the command: a live holder is identified there, a holder that is gone prints no identity instead, and an unreadable record names its own damage. Every shape that is not a live holder carries the `--cutover` step that takes it over, and a live holder is refused whatever the flag says. The read commands (`inspect board` · `base` · `schema` · `inspect check`) and the previews take no lock and write no record, so the only thing they cost in the foreground is their own running time.
 - **Reason**: A filtered first read is what a step that never ran looks like when it wants to look decided — whatever lines survived will still answer something.
 - **Authority**: words:CDD_BLOCKED:
 
 ### Dispatch boundary
 
-- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-spec` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `author-document` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-document` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Carry every verification and build invocation to completion inside the turn that launched it — a dispatched child never ends its own turn to await a background task it started, and the launching side certifies success by the terminal contract (a clean working tree and the target action actually completed), never by exit code 0. That contract is booked by line, not by process: a round this flow dispatches lands one row on the ledger its line belongs to, and a row is read by its `end.cause`, never by an exit code, because a row exists only where occupancy returned `ran` — the killed attempt books no row, so a missing row is a kill and never a counter-example to booking.
 - **Reason**: A child that ends its turn to wait is terminated before the notification arrives, so the round dies half-finished while still looking successful.
 - **Authority**: words:status:
 
 ### Round rhythm
 
-- **Applies to**: `doc-tracked?` · `commit-spec` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `doc-tracked?` · `commit-document` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: One review pass per dispatch; a fix round re-enters the review while the route is not done; on the tracked arm every commit this flow owes lands before the review round it precedes, and ensure the working tree is clean before entering review (dirty → BLOCKED) — on the untracked arm the document lands on disk as the fact and the tree stays clean without a commit; the orchestrator writes no tree during a dispatch.
 - **Reason**: A review round reads the document body as dispatched, so on the tracked arm a round dispatched over uncommitted work judges bytes no commit carries and the fix that follows lands on top of a document the review never saw; on the untracked arm the document on disk is the fact and git sees nothing to stage.
 - **Authority**: words:status:
 
 ### Intent window
 
-- **Applies to**: `commit-spec` · `target?` · `intent-window` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `commit-document` · `target?` · `intent-window` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: The unique approval stop is the `intent-window` node, and this discipline lives in this file alone — another skill that names the stop points here by name and copies none of this text. Only a hop that passes through `intent-window` stops for the author; a hop that does not pass through it dispatches directly. At the window the orchestrator restates the contract's key points in the conversation and asks whether anything should be added or changed, and the author is the only party in this flow who answers. An empty answer is not a continue and still waits; an answer that is neither continue nor one change is answered in the conversation and the flow stays at `intent-window` waiting again — the window has only the two exits, continue and change. The author's continue authorizes the engine's `next:` face along this whole phase line — the contract review, the plan review, the dispatch and the wave review — to closure (a terminal `next:`), and authorizes no round outside that line. The window is not an approval of the content and leaves behind no "document approved" fact: it asks nothing about whether the author read the document. Every answer of change is rewritten and the window asks again, restating the new contract. The orchestrator's own rewrite of the document — the review round's fix backfill or a `backfill-document` — passes through no window and reopens nothing: the flow returns straight to `review-round`. A self-check grants nothing: the author-side pass over the document writes it, carries no findings and reports no status, so it is never the source of a dispatch.
 - **Reason**: The window is a moment in time rather than a signature on the content — the contract just written is where a requirement is cheapest to add and a decision cheapest to take back, and the author's continue covers the whole phase line's `next:` face to closure, so a gate that stops again over review-fix writes asks for a continue already given, while a window that read an empty answer as a go would dispatch on an author who said nothing.
 - **Authority**: human-gate
 
 ### Write authority
 
-- **Applies to**: `author-spec` · `target?` · `intent-window` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `author-document` · `target?` · `intent-window` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Creation stays the orchestrator's: the flow's own documents are written in this session, never handed wholesale to a subagent that holds only a brief. A dispatched implement or fix round writes code and the tests it writes in place, so a document's content face is read-only to it — a finding that needs a document edit does not land in that round: it leaves the round's findings with its `fix` cell reading `needs-document-edit`, and the orchestrator batches it onto that document's own line. The structure face — the skeleton the engine generated and the section set the document is built on — is never the round's: the engine snapshots it at dispatch and judges hard on a round-internal change.
 - **Reason**: An in-place edit moves a document's digest off the version the review recorded, so the engine answers `doc-drift` and hands the same face back — the round is judged twice against two different documents.
 - **Authority**: procedure:self
 
 ### Failure face
 
-- **Applies to**: `author-spec` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-spec` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `author-document` · `run-cdd-docs-review-session` · `doc-tracked?` · `commit-document` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: Keep this skill's own cross-node failure handling in the Failure Modes table as its single source, and let a node's `Fail` element state only that node's local behaviour; cross-skill shared failure rules live in their discipline family.
 - **Reason**: Two homes for one failure give the same round two answers, and the one the reader finds is not the one that was maintained.
 - **Authority**: failure-modes:self
@@ -200,7 +200,7 @@ flowchart TD
 
 ### Document commit discipline
 
-- **Applies to**: `commit-spec` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
+- **Applies to**: `commit-document` · `target?` · `intent-window` · `land-decision` · `NEXT-LOOP` · `review-round` · `fix-round` · `backfill-document`
 - **Rule**: on the tracked arm (the document root is tracked in git) the authored document commits before the first review round and each fix round commits its own changes, so the loop closes on a committed state; on the untracked arm the authored document and each fix round land on disk as the fact, with no commit and the tree clean; do not wait for dev merge. On the tracked arm a fix round's terminal state is three facts together: the document changed by the number of rulings it declares, the working tree clean, and one commit — a round that never landed is not a round that found nothing to do. A git commit error reports and fails open: tracked arm only — on the untracked arm the document lands on disk and no commit runs; do not block user review.
 - **Reason**: A document reviewed over uncommitted work is a document no review read, and a commit error that blocked the user would trade a local tooling failure for a stuck flow.
 - **Authority**: words:doc:

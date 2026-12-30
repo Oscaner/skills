@@ -113,6 +113,9 @@ export interface JudgeOptions {
   readonly world: DocumentWorld;
   /** The translation port every human-facing message is resolved through. */
   readonly translate: Translate;
+  /** The slugs the decisions ledger carries a row for — the only owners whose `supersedes`
+   *  edge counts toward currency. Absent → no decision is landed. */
+  readonly landedDecisions?: ReadonlySet<string>;
 }
 
 /**
@@ -136,6 +139,8 @@ export class Judge {
   /** The document index over that world — one construction per instance, so the slug and
    *  doc-type relation a judgment reads is the same one its closure read saw. */
   readonly #index: DocumentIndex;
+  /** The landed decision slugs the currency answers read. */
+  readonly #landedDecisions: ReadonlySet<string>;
 
   constructor(opts: JudgeOptions) {
     this.#registry = opts.registry ?? RULE_REGISTRY;
@@ -143,6 +148,7 @@ export class Judge {
     this.#world = opts.world;
     this.#translate = opts.translate;
     this.#index = new Index(opts.world.documents(), opts.world.complete());
+    this.#landedDecisions = opts.landedDecisions ?? new Set();
   }
 
   /** The document index this instance judges through — the closure reading and the `checked:`
@@ -217,6 +223,7 @@ export class Judge {
       selector: new SelectorEngine(tree, blocks),
       world: this.#world,
       index: this.#index,
+      landedDecisions: this.#landedDecisions,
       translate: this.#translate,
       ...(input.taskLayers === undefined ? {} : { taskLayers: input.taskLayers }),
       ...(input.graphIssues === undefined ? {} : { graphIssues: input.graphIssues }),

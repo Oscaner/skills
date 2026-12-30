@@ -97,9 +97,11 @@ describe("DecisionLedger", () => {
     const absolute = path.join(repo, rel);
     const ledger = ledgerOver(repo);
     writeDoc(repo, rel, DECISION("d1"));
+    expect(ledger.landedSlugs().size).toBe(0);
     const first = ledger.land(rel);
     const digest = DecisionLedger.digestOf(DECISION("d1"));
     expect(first).toEqual({ kind: "landed", slug: "d1", digest });
+    expect([...ledger.landedSlugs()]).toEqual(["d1"]);
     const raw = readFileSync(path.join(repo, DecisionLedger.FILE), "utf8");
     expect(JSON.parse(raw)).toEqual({ d1: digest });
 

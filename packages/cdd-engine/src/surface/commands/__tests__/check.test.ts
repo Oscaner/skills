@@ -1225,6 +1225,43 @@ describe("the decision relation and driven-by judgments", () => {
     );
   });
 
+  it("counts only a landed superseder in the currency readings", async () => {
+    const root = fixtureRepo({
+      ...CLEAN_FILES,
+      [SECOND_DECISION_PATH]: decisionOf("d0-previous", "supersedes: [d1-fixture-decision]"),
+    });
+    const unlandedDecision = await check(root, ["inspect", "check", "--spec", DECISION_PATH]);
+    expect(unlandedDecision.code).toBe(0);
+    expect(unlandedDecision.stdout).toContain(
+      translate("surface.check.reading.decisionCurrent", { slug: "d1-fixture-decision" }),
+    );
+    const unlandedSpec = await check(root, ["inspect", "check", "--spec", SPEC_PATH]);
+    expect(unlandedSpec.code).toBe(0);
+    expect(unlandedSpec.stdout).not.toContain(
+      translate("surface.check.reading.drivenByNotCurrent", {
+        slug: "d1-fixture-decision",
+        by: "d0-previous",
+      }),
+    );
+
+    const landed = await check(root, ["decision", "land", "--spec", SECOND_DECISION_PATH]);
+    expect(landed.code).toBe(0);
+    const landedDecision = await check(root, ["inspect", "check", "--spec", DECISION_PATH]);
+    expect(landedDecision.stdout).toContain(
+      translate("surface.check.reading.decisionSupersededBy", {
+        slug: "d1-fixture-decision",
+        by: "d0-previous",
+      }),
+    );
+    const landedSpec = await check(root, ["inspect", "check", "--spec", SPEC_PATH]);
+    expect(landedSpec.stdout).toContain(
+      translate("surface.check.reading.drivenByNotCurrent", {
+        slug: "d1-fixture-decision",
+        by: "d0-previous",
+      }),
+    );
+  });
+
   it("reports missing and dangling driven-by, and reads a superseded driven-by as not current", async () => {
     const missing = await check(fixtureRepo(withFile(CLEAN_FILES, SPEC_PATH, withoutDrivenBy)), [
       "inspect",
@@ -1242,16 +1279,18 @@ describe("the decision relation and driven-by judgments", () => {
     expect(dangling.code).toBe(1);
     expect(dangling.stdout).toContain("driven-by-refs@driven-by");
 
-    const supersedingFiles = {
+    const supersedingRoot = fixtureRepo({
       ...CLEAN_FILES,
       [SECOND_DECISION_PATH]: decisionOf("d0-previous", "supersedes: [d1-fixture-decision]"),
-    };
-    const superseded = await check(fixtureRepo(supersedingFiles), [
-      "inspect",
-      "check",
+    });
+    const landed = await check(supersedingRoot, [
+      "decision",
+      "land",
       "--spec",
-      SPEC_PATH,
+      SECOND_DECISION_PATH,
     ]);
+    expect(landed.code).toBe(0);
+    const superseded = await check(supersedingRoot, ["inspect", "check", "--spec", SPEC_PATH]);
     expect(superseded.code).toBe(0);
     expect(superseded.stdout).toContain(
       translate("surface.check.reading.drivenByNotCurrent", {

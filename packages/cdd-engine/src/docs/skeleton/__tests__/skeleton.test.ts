@@ -49,7 +49,8 @@ const documentsWith = (opts: Partial<DocumentsOptions> = {}) => {
   return { documents, writes };
 };
 
-/** The empty document world — the three skeleton families are judged without reading one. */
+/** The document world the spec skeleton's `driven-by: d1` resolves against — one indexed
+ *  decision document, and a reader that answers no text. */
 const emptyWorld = () => ({
   documents: () => [
     { rel: "docs/kairos/decisions/d1.md" as RepoPath, slug: "d1", docType: "decision" },

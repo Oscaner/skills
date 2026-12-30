@@ -84,6 +84,11 @@ export class DecisionLedger {
     return Object.hasOwn(read.rows, slug) ? (read.rows[slug] ?? null) : null;
   }
 
+  /** The landed decision slugs — every slug the ledger carries a row for. */
+  landedSlugs(): ReadonlySet<string> {
+    return new Set(Object.keys(this.rows()));
+  }
+
   /** Every recorded slug → digest pair, in slug order. */
   rows(): Readonly<Record<string, string>> {
     const read = this.#read();

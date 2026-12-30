@@ -113,9 +113,12 @@ export type DecisionComparison =
   | { readonly kind: "mismatch"; readonly recorded: string; readonly current: string }
   | { readonly kind: "unreadable" };
 
-/** The decisions-ledger read port the document slice compares a decision against. */
+/** The decisions-ledger read port the document slice compares a decision against and reads
+ *  the landed slug set from. */
 export interface DecisionLedgerPort {
   compare(slug: string, content: string): DecisionComparison;
+  /** The slugs the ledger carries a row for — the landed decisions. */
+  landedSlugs(): ReadonlySet<string>;
 }
 
 /** One decision document's relation edges, as the current document declares them. */
@@ -127,20 +130,25 @@ export interface DecisionEdges {
 
 /** DecisionRelations — the decision relation graph over one indexed document world.
  *  Invariant: every answer reads the same edge map built once from the indexed decision
- *  documents (with the judged document's own head overriding its stored copy), so the
- *  dangling, cycle, currency and supersession answers cannot disagree about one edge. */
+ *  documents (with the judged document's own head overriding its stored copy) and the same
+ *  landed slug set, so the dangling, cycle, currency and supersession answers cannot
+ *  disagree about one edge — and currency counts only a landed owner's `supersedes` edge. */
 export class DecisionRelations {
   readonly #edges: ReadonlyMap<string, DecisionEdges>;
+  readonly #landed: ReadonlySet<string>;
 
-  private constructor(edges: ReadonlyMap<string, DecisionEdges>) {
+  private constructor(edges: ReadonlyMap<string, DecisionEdges>, landed: ReadonlySet<string>) {
     this.#edges = edges;
+    this.#landed = landed;
   }
 
   /** Build the graph from the indexed decision documents; `current` replaces the stored
-   *  edges of the document under judgment. */
+   *  edges of the document under judgment, and `landed` names the owners whose `supersedes`
+   *  edge counts toward currency. */
   static of(
     world: DocumentWorld,
     index: DocumentIndex,
+    landed: ReadonlySet<string>,
     current?: DecisionEdges,
   ): DecisionRelations {
     const edges = new Map<string, DecisionEdges>();
@@ -171,7 +179,7 @@ export class DecisionRelations {
       }
     }
     if (current !== undefined) edges.set(current.slug, current);
-    return new DecisionRelations(edges);
+    return new DecisionRelations(edges, landed);
   }
 
   /** Whether a decision document declares the slug. */
@@ -194,16 +202,17 @@ export class DecisionRelations {
     return this.#edges.get(slug)?.related ?? [];
   }
 
-  /** Every decision slug whose `supersedes` points at the target. */
+  /** Every landed decision slug whose `supersedes` points at the target. */
   supersededBy(slug: string): readonly string[] {
     const out: string[] = [];
     for (const [owner, edges] of this.#edges) {
+      if (!this.#landed.has(owner)) continue;
       if (edges.supersedes.includes(slug)) out.push(owner);
     }
     return out.sort();
   }
 
-  /** Whether no decision's `supersedes` points at the slug. */
+  /** Whether no landed decision's `supersedes` points at the slug. */
   isCurrent(slug: string): boolean {
     return this.supersededBy(slug).length === 0;
   }

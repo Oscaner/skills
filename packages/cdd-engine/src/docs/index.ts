@@ -400,6 +400,7 @@ export class Documents {
     this.#judge = new Judge({
       world: this.#world,
       translate: this.#translate,
+      landedDecisions: opts.decisionLedger?.landedSlugs() ?? new Set(),
     });
   }
 
@@ -579,7 +580,7 @@ export class Documents {
       return [];
     }
     const readings: string[] = [];
-    const relations = DecisionRelations.of(this.#world, this.#judge.index);
+    const landed = this.#decisionLedger?.landedSlugs() ?? new Set<string>();
     if (docKey === "decision") {
       const slug = head.slug;
       if (slug === null || slug.length === 0) return readings;
@@ -615,7 +616,7 @@ export class Documents {
       }
       const supersedes = head.values("supersedes").filter((value) => value.trim() !== "");
       const related = head.values("related").filter((value) => value.trim() !== "");
-      const graph = DecisionRelations.of(this.#world, this.#judge.index, {
+      const graph = DecisionRelations.of(this.#world, this.#judge.index, landed, {
         slug,
         supersedes,
         related,
@@ -640,6 +641,7 @@ export class Documents {
       }
       return readings;
     }
+    const relations = DecisionRelations.of(this.#world, this.#judge.index, landed);
     for (const dep of head.values("driven-by")) {
       if (dep.trim() === "") continue;
       const by = relations.supersededBy(dep);

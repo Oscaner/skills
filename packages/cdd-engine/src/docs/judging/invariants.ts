@@ -138,6 +138,9 @@ export interface JudgeContext {
   readonly world: DocumentWorld;
   /** The document index over that world — the slug / doc-type relation. */
   readonly index: DocumentIndex;
+  /** The slugs the decisions ledger carries a row for — the only owners whose `supersedes`
+   *  edge counts toward currency. Empty when no ledger is wired. */
+  readonly landedDecisions: ReadonlySet<string>;
   /** The translation port every finding message is resolved through. */
   readonly translate: Translate;
   /** The plan's topological layers (one task-id set per layer), injected by the caller —
@@ -1334,7 +1337,11 @@ export class DecisionRelationsInvariant extends Invariant {
       .values("supersedes")
       .filter((target) => !this.isPlaceholder(target));
     const related = ctx.head.values("related").filter((target) => !this.isPlaceholder(target));
-    const relations = DecisionRelations.of(ctx.world, ctx.index, { slug, supersedes, related });
+    const relations = DecisionRelations.of(ctx.world, ctx.index, ctx.landedDecisions, {
+      slug,
+      supersedes,
+      related,
+    });
     const findings: FindingDraft[] = [];
     if (ctx.index.complete()) {
       for (const target of supersedes) {
@@ -1375,7 +1382,7 @@ export class DrivenByRefsInvariant extends Invariant {
     if (!ctx.index.complete()) return [];
     const targets = ctx.head.values("driven-by").filter((target) => !this.isPlaceholder(target));
     if (targets.length === 0) return [];
-    const relations = DecisionRelations.of(ctx.world, ctx.index);
+    const relations = DecisionRelations.of(ctx.world, ctx.index, ctx.landedDecisions);
     const findings: FindingDraft[] = [];
     for (const target of targets) {
       if (relations.has(target)) continue;

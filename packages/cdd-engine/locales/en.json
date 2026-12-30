@@ -113,6 +113,7 @@
   "surface.render.init.recommendedInstallFailure": "init: {packageName} is a recommended package — the core plugin set is already installed",
   "surface.render.init.updateHint": "if the package is not installed, run cdd init --harness={host} without --update first",
   "surface.render.init.emptyTier": "init: no recommended packages for {host}",
+  "surface.render.init.selectMessage": "Select the harness:",
   "surface.render.route.lineRefusal": "cdd {verb}: cannot dispatch a {phase} round — {reject}",
   "surface.render.version.updateHint": "cdd: {package}@{newer} is available (installed: {local})",
   "surface.usage.missingTasks": "cdd {commandPath} --type wave: missing required --tasks '<n|n,n,…>'",

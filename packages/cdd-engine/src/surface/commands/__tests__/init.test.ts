@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import type { Translate } from "../../../docs/index.ts";
+import { Clock } from "../../../env/process/clock.ts";
 import { HOST_IDS, type HostId } from "../../../env/process/host.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
 import type { Run } from "../../../run/index.ts";
 import { Cli } from "../../index.ts";
-import type { InitFacts, InitLine } from "../../render/init.ts";
+import { type InitFacts, type InitLine, InitRenderer } from "../../render/init.ts";
 import { Messages } from "../../words/messages.ts";
+import { Words } from "../../words/words.ts";
 import type { BaseResolution } from "../base.ts";
 import type { CliOutcome, CommandReporter, ParsedCommand } from "../declare.ts";
 import {
@@ -53,6 +56,10 @@ class PreviewRenderer {
 
   failure(): readonly InitLine[] {
     return [{ stream: "stderr", text: "failure\n" }];
+  }
+
+  selectMessage(): string {
+    return "menu question";
   }
 }
 
@@ -141,6 +148,42 @@ describe("cdd init — the target host when --harness is absent", () => {
     expect(seen[0]?.initialValue).toBe("pi");
     expect(seen[0]?.message.length).toBeGreaterThan(0);
     expect(provisioner.planned.map((row) => row.host)).toEqual(["claude"]);
+  });
+
+  it("resolves the menu question through the word table in the active locale", async () => {
+    const menuMessageOf = async (translate: Translate): Promise<string | undefined> => {
+      const messages: string[] = [];
+      const shell = new InitCommand({
+        provisioner: new RecordingProvisioner() as never,
+        renderer: new InitRenderer(new Words({ clock: new Clock(() => 0), translate })),
+        report: new RecordingReporter(),
+        interactive: true,
+        select: async (input) => {
+          messages.push(input.message);
+          return input.initialValue;
+        },
+      });
+      expect(await shell.run(parsed({ dryRun: true }))).toBe(0);
+      return messages[0];
+    };
+    expect(await menuMessageOf(Messages.english().translate)).toBe("Select the harness:");
+    expect(await menuMessageOf(Messages.of("zh-CN").translate)).toBe("选择 harness:");
+  });
+
+  it("defaults to non-interactive when the caller does not say", async () => {
+    let calls = 0;
+    const shell = new InitCommand({
+      provisioner: new RecordingProvisioner() as never,
+      renderer: new PreviewRenderer() as never,
+      report: new RecordingReporter(),
+      detectedHost: "pi",
+      select: async () => {
+        calls += 1;
+        return "claude";
+      },
+    });
+    expect(await shell.run(parsed({ dryRun: true }))).toBe(0);
+    expect(calls).toBe(0);
   });
 
   it("falls back to HOST_IDS[0] as the initial value when detection misses", async () => {

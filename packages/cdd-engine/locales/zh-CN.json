@@ -113,6 +113,7 @@
   "surface.render.init.recommendedInstallFailure": "init: {packageName} 是推荐包 — 核心插件集已安装",
   "surface.render.init.updateHint": "如果包未安装，请先不带 --update 运行 cdd init --harness={host}",
   "surface.render.init.emptyTier": "init: {host} 没有推荐包",
+  "surface.render.init.selectMessage": "选择 harness:",
   "surface.render.route.lineRefusal": "cdd {verb}: 无法派发 {phase} 轮次 — {reject}",
   "surface.render.version.updateHint": "cdd: {package}@{newer} 有可用更新（当前已安装：{local}）",
   "surface.usage.missingTasks": "cdd {commandPath} --type wave: 缺少必需的 --tasks '<n|n,n,…>'",

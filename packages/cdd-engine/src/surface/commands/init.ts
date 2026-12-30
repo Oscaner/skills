@@ -39,9 +39,6 @@ export interface PromptsFace {
   readonly isCancel: (value: unknown) => boolean;
 }
 
-/** The menu question. */
-const SELECT_MESSAGE = "Select the harness:";
-
 /** InitCommand — the `init` shell. Invariant: one plan, one run, one report (see the file's
  *  header). */
 export class InitCommand {
@@ -64,8 +61,7 @@ export class InitCommand {
     this.#renderer = opts.renderer;
     this.#report = opts.report;
     this.#select = opts.select ?? InitCommand.lazyClackSelect();
-    this.#interactive =
-      opts.interactive ?? (process.stdin.isTTY === true && process.stdout.isTTY === true);
+    this.#interactive = opts.interactive ?? false;
     this.#detectedHost = opts.detectedHost ?? "";
   }
 
@@ -142,11 +138,12 @@ export class InitCommand {
   async #targetHostOf(parsed: ParsedCommand): Promise<HostId | null> {
     const given = parsed.args.harness;
     if (given !== undefined) return given as HostId;
-    // The shell imports type-only; the host vocabulary is read from its one runtime source.
+    // The shell imports types only (surface/commands/__tests__/commands.test.ts reads this
+    // file for that pin), so the host vocabulary comes from its one runtime source.
     const { HOST_IDS, isHostId } = await import("../../env/process/host.ts");
     if (this.#interactive) {
       return this.#select({
-        message: SELECT_MESSAGE,
+        message: this.#renderer.selectMessage(),
         options: HOST_IDS.map((id) => ({ value: id, label: id })),
         initialValue: isHostId(this.#detectedHost) ? this.#detectedHost : HOST_IDS[0],
       });

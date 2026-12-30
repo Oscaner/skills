@@ -51,7 +51,9 @@ const documentsWith = (opts: Partial<DocumentsOptions> = {}) => {
 
 /** The empty document world — the three skeleton families are judged without reading one. */
 const emptyWorld = () => ({
-  documents: () => [],
+  documents: () => [
+    { rel: "docs/kairos/decisions/d1.md" as RepoPath, slug: "d1", docType: "decision" },
+  ],
   read: () => null,
   exists: () => false,
   list: () => [],

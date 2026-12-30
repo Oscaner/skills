@@ -87,7 +87,7 @@ const SPEC = [
   "date: 2026-01-15",
   "slug: 2026-01-15-fixture-design",
   "author: author",
-  "driven-by: [d1]",
+  "driven-by: [d1-fixture-decision]",
   "---",
   "",
   "## Background & root cause",
@@ -569,6 +569,22 @@ const RULE_CASES: Readonly<Record<string, RuleCase>> = {
     violation: PLAN,
     graphIssues: [CYCLE_ISSUE],
   },
+  "decision-head-keys": {
+    docKey: "decision",
+    violation: doctored(DECISION, [
+      ["slug: d1-fixture-decision", "slug: d1-fixture-decision\nextends: d2"],
+    ]),
+  },
+  "decision-relations": {
+    docKey: "decision",
+    violation: doctored(DECISION, [
+      ["slug: d1-fixture-decision", "slug: d1-fixture-decision\nsupersedes: [d9]"],
+    ]),
+  },
+  "driven-by-refs": {
+    docKey: "spec",
+    violation: doctored(SPEC, [["driven-by: [d1-fixture-decision]", "driven-by: [d9]"]]),
+  },
   "change-history-date-shape": {
     docKey: "spec",
     violation: doctored(SPEC, [
@@ -657,7 +673,9 @@ const findingsOf = (
 
 describe("the placeholder exemption reads the declared forms", () => {
   it("reads the fill-slot row on a list key's items", () => {
-    const fill = doctored(SPEC, [["driven-by: [d1]", 'driven-by: ":::fill driven-by"']]);
+    const fill = doctored(SPEC, [
+      ["driven-by: [d1-fixture-decision]", 'driven-by: ":::fill driven-by"'],
+    ]);
     expect(findingsOf(new DomainInvariant(), "spec", fill)).toEqual([]);
     expect(
       findingsOf(new DomainInvariant(formsWithout("fill-slot")), "spec", fill).map(
@@ -692,16 +710,23 @@ describe("the list shape a declared list key carries", () => {
 
   it("judges each list item against the declared slug domain", () => {
     expect(
-      fieldsFor("spec", doctored(SPEC, [["driven-by: [d1]", "driven-by: [d1, 'not a slug']"]])),
+      fieldsFor(
+        "spec",
+        doctored(SPEC, [["driven-by: [d1-fixture-decision]", "driven-by: [d1, 'not a slug']"]]),
+      ),
     ).toEqual(["driven-by"]);
-    expect(fieldsFor("spec", doctored(SPEC, [["driven-by: [d1]", "driven-by: d1"]]))).toEqual([]);
+    expect(
+      fieldsFor("spec", doctored(SPEC, [["driven-by: [d1-fixture-decision]", "driven-by: d1"]])),
+    ).toEqual([]);
     // An empty list is a conforming list shape; its absence is presence's finding.
-    expect(fieldsFor("spec", doctored(SPEC, [["driven-by: [d1]", "driven-by: []"]]))).toEqual([]);
+    expect(
+      fieldsFor("spec", doctored(SPEC, [["driven-by: [d1-fixture-decision]", "driven-by: []"]])),
+    ).toEqual([]);
   });
 
   it("names a head value that is neither a string nor a string sequence", () => {
     for (const replacement of ["driven-by:\n  owner: d1", "driven-by: 7", "driven-by: [d1, 4]"]) {
-      const broken = doctored(SPEC, [["driven-by: [d1]", replacement]]);
+      const broken = doctored(SPEC, [["driven-by: [d1-fixture-decision]", replacement]]);
       expect(fieldsFor("spec", broken), replacement).toEqual(["driven-by"]);
     }
   });
@@ -727,18 +752,20 @@ describe("a required list key reads its absence as missing", () => {
       .map((finding) => finding.field);
 
   it("reports a required list key that is absent or empty", () => {
-    expect(fieldsFor(doctored(SPEC, [["driven-by: [d1]\n", ""]]))).toContain("driven-by");
-    expect(fieldsFor(doctored(SPEC, [["driven-by: [d1]", "driven-by: []"]]))).toContain(
+    expect(fieldsFor(doctored(SPEC, [["driven-by: [d1-fixture-decision]\n", ""]]))).toContain(
       "driven-by",
     );
+    expect(
+      fieldsFor(doctored(SPEC, [["driven-by: [d1-fixture-decision]", "driven-by: []"]])),
+    ).toContain("driven-by");
     // A single string answers a one-element list and is present; an invalid shape is the
     // domain face's finding, so presence does not repeat it.
-    expect(fieldsFor(doctored(SPEC, [["driven-by: [d1]", "driven-by: d1"]]))).not.toContain(
-      "driven-by",
-    );
-    expect(fieldsFor(doctored(SPEC, [["driven-by: [d1]", "driven-by: 7"]]))).not.toContain(
-      "driven-by",
-    );
+    expect(
+      fieldsFor(doctored(SPEC, [["driven-by: [d1-fixture-decision]", "driven-by: d1"]])),
+    ).not.toContain("driven-by");
+    expect(
+      fieldsFor(doctored(SPEC, [["driven-by: [d1-fixture-decision]", "driven-by: 7"]])),
+    ).not.toContain("driven-by");
   });
 });
 
@@ -2097,12 +2124,84 @@ describe("the plan's identity chain", () => {
   });
 });
 
+describe("the decision relation graph and its closed head", () => {
+  const D1_PATH = rel("docs/kairos/decisions/d1-a.md");
+  const D2_PATH = rel("docs/kairos/decisions/d2-b.md");
+  const decisionOf = (slug: string, extra = ""): string =>
+    [
+      "---",
+      "title: Decision",
+      "doc-type: decision",
+      "date: 2026-01-15",
+      `slug: ${slug}`,
+      "author: author",
+      ...(extra === "" ? [] : [extra]),
+      "---",
+      "",
+      "## Decision",
+      "",
+      "Prose.",
+      "",
+      "## Context",
+      "",
+      "Prose.",
+      "",
+      "## Rejected approaches",
+      "",
+      "Prose.",
+      "",
+      "## Consequences",
+      "",
+      "Prose.",
+    ].join("\n");
+
+  it("reports a supersedes cycle and keeps the clean decision neighbour silent", () => {
+    const files = new Map<string, string>([
+      [D1_PATH, decisionOf("d1", "supersedes: [d2]")],
+      [D2_PATH, decisionOf("d2", "supersedes: [d1]")],
+    ]);
+    const documents: readonly IndexedDocument[] = [
+      { rel: D1_PATH, slug: "d1", docType: "decision" },
+      { rel: D2_PATH, slug: "d2", docType: "decision" },
+    ];
+    const judge = judgeOver({ registry: [rowOf("decision-relations")], files, documents });
+    const cyclic = judge.judge({ docKey: "decision", path: D1_PATH, content: files.get(D1_PATH)! });
+    expect(cyclic.map((finding) => finding.kind)).toEqual(["decision-relations"]);
+    expect(cyclic[0]?.field).toBe("supersedes");
+
+    const cleanFiles = new Map<string, string>([[D1_PATH, decisionOf("d1")]]);
+    const clean = judgeOver({
+      registry: [rowOf("decision-relations")],
+      files: cleanFiles,
+      documents: [{ rel: D1_PATH, slug: "d1", docType: "decision" }],
+    });
+    expect(
+      clean.judge({ docKey: "decision", path: D1_PATH, content: cleanFiles.get(D1_PATH)! }),
+    ).toEqual([]);
+  });
+
+  it("refuses a third relation word and admits the two declared relation keys together", () => {
+    const third = doctored(DECISION, [
+      ["slug: d1-fixture-decision", "slug: d1-fixture-decision\nextends: d2"],
+    ]);
+    const findings = judgeOver({ registry: [rowOf("decision-head-keys")] }).judge(
+      inputOf("decision", third),
+    );
+    expect(findings.map((finding) => finding.field)).toEqual(["extends"]);
+
+    const declared = doctored(DECISION, [
+      ["slug: d1-fixture-decision", "slug: d1-fixture-decision\nsupersedes: []\nrelated: d2"],
+    ]);
+    expect(judgeOver({ registry: RULE_REGISTRY }).judge(inputOf("decision", declared))).toEqual([]);
+  });
+});
+
 describe("the expand-window spelling reads as spec", () => {
   const LEGACY_SPEC = doctored(SPEC, [["doc-type: spec", "doc-type: standalone-spec"]]);
 
   it("admits the retired spelling and reports only the missing driven-by", () => {
     expect(judgeOver({}).judge(inputOf("spec", LEGACY_SPEC))).toEqual([]);
-    const missing = doctored(LEGACY_SPEC, [["driven-by: [d1]\n", ""]]);
+    const missing = doctored(LEGACY_SPEC, [["driven-by: [d1-fixture-decision]\n", ""]]);
     const findings = judgeOver({}).judge(inputOf("spec", missing));
     expect(findings.map((finding) => `${finding.kind}@${finding.field}`)).toEqual([
       "presence@driven-by",

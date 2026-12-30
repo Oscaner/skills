@@ -18,8 +18,8 @@
 //     the `INPUT_RULINGS` row before, which is why these are arms and not prose;
 //   · the `docs-fix` fold: `ROLE: docs-fix` against a recorded `op: "fix"` — plus the red arm
 //     that a literal comparison would go red on, since most rounds of this phase have it;
-//   · the two `when` arms: a `fix` round carrying no `INPUT_CHARTER` reads `OK` (that cell's
-//     only arm is a frame precondition), while a `phase-spec` `docs-fix` round carrying no
+//   · the two `when` arms: a `fix` round whose `INPUT_SPEC` arm is a frame precondition reads
+//     `OK` (the cell is not-applicable), while a `spec` `docs-fix` round carrying no
 //     `INPUT_SPEC` reads `MISSING` (its plain arm still bites — this is not a blanket
 //     exemption);
 //   · `INPUT_REVIEWS` compared only against the review record on the same line and cycle, and
@@ -58,10 +58,10 @@ const ROOT = mkdtempSync(path.join(tmpdir(), "cdd-monitor-"));
 /** The three documents the fixtures' path cells name. */
 const PLAN = "docs/kairos/plans/demo.md";
 const SPEC = "docs/kairos/specs/demo-design.md";
-const CHARTER = "docs/kairos/charters/demo-charter.md";
+const DECISION = "docs/kairos/decisions/demo-decision.md";
 
 beforeAll(() => {
-  for (const rel of [PLAN, SPEC, CHARTER]) {
+  for (const rel of [PLAN, SPEC, DECISION]) {
     const absolute = path.join(ROOT, rel);
     mkdirSync(path.dirname(absolute), { recursive: true });
     writeFileSync(absolute, "# fixture\n", "utf8");
@@ -169,7 +169,7 @@ const LEDGER = LedgerFacts.of(
           { op: "fix", cycle: 2, attempt: 1 },
         ],
       },
-      { wave: "phase-spec", rounds: [{ op: "fix", cycle: 1, attempt: 1 }] },
+      { wave: "spec", rounds: [{ op: "fix", cycle: 1, attempt: 1 }] },
     ],
   },
   "synthetic ledger",
@@ -256,7 +256,7 @@ describe("the monitor reads a healthy dispatch as OK", () => {
     expect(read(review).verdict).toBe("OK");
   });
 
-  it("accepts a `fix` round whose `INPUT_RULINGS` is `none` and which carries no `INPUT_CHARTER`", () => {
+  it("accepts a `fix` round whose `INPUT_RULINGS` is `none` and whose `INPUT_SPEC` is frame-only", () => {
     const fix: Fixture = {
       heading: "# CDD dispatch — fix round",
       cells: [
@@ -275,10 +275,10 @@ describe("the monitor reads a healthy dispatch as OK", () => {
     };
     const reading = read(fix);
     expect(reading.verdict).toBe("OK");
-    // `INPUT_CHARTER`'s only arm on this row is a `program` precondition, which the prompt
-    // does not carry: the cell reads not-applicable rather than owed.
-    const charter = reading.cells.find((cell) => cell.token === "INPUT_CHARTER");
-    expect(charter?.state).toBe("not-applicable");
+    // `INPUT_SPEC`'s only arm on the branch fix row is a `when: identity` precondition,
+    // which the prompt does not carry: the cell reads not-applicable rather than owed.
+    const spec = reading.cells.find((cell) => cell.token === "INPUT_SPEC");
+    expect(spec?.state).toBe("not-applicable");
   });
 });
 
@@ -333,23 +333,23 @@ describe("each of the four rules is independently red", () => {
   });
 
   it("④ refuses an owed cell the prompt does not carry", () => {
-    // `INPUT_SPEC`'s plain arm covers a `phase-spec` target, so the omission is owed, not a
+    // `INPUT_SPEC`'s plain arm covers a `spec` target, so the omission is owed, not a
     // legal absence: the `when` exemption is per-cell, never per-row.
-    const phaseSpec: Fixture = {
+    const specFix: Fixture = {
       heading: "# CDD dispatch — docs-fix round",
       cells: [
         ["ROLE", "docs-fix"],
         ["CYCLE", "1"],
-        ["TARGET_TYPE", "phase-spec"],
-        ["INPUT_REVIEWS", `${WORKSPACE_DIR}/phase-spec-review-1.c1.json`],
+        ["TARGET_TYPE", "spec"],
+        ["INPUT_REVIEWS", `${WORKSPACE_DIR}/spec-review-1.c1.json`],
         ["INPUT_RULINGS", "none"],
-        ["OUTPUT_REPORT", "phase-spec-fix-1-report.md"],
-        ["OUTPUT_HANDOFF", "phase-spec-fix-1.c1.json"],
+        ["OUTPUT_REPORT", "spec-fix-1-report.md"],
+        ["OUTPUT_HANDOFF", "spec-fix-1.c1.json"],
         ["WORKSPACE_DIR", WORKSPACE_DIR],
         ["WORKSPACE_ID", WORKSPACE_ID],
       ],
     };
-    const reading = read(phaseSpec);
+    const reading = read(specFix);
     expect(reading.rule).toBe("cells");
     expect(reading.detail).toContain("INPUT_SPEC");
   });

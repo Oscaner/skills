@@ -46,6 +46,7 @@
 import { DOC_ROOT_SEGMENTS } from "../env/paths/doc-roots.ts";
 import type { RepoPath } from "../env/paths/root.ts";
 import { DocSyntaxError } from "./grammar/doc-syntax.ts";
+import { frontmatterOf } from "./grammar/frontmatter.ts";
 import type { MarkdownDocument } from "./grammar/markdown-document.ts";
 import { MarkdownTree } from "./grammar/markdown-tree.ts";
 import type { DeclaredTypeMiss } from "./identity/declared-type.ts";
@@ -53,7 +54,11 @@ import { declaredTypeOf } from "./identity/declared-type.ts";
 import { Projector } from "./identity/project.ts";
 import { declaredRegistries } from "./identity/registry.ts";
 import { DOC_TYPE_VALUES, type DocType, type ElementRegistry } from "./identity/types.ts";
-import type { DocumentWorld } from "./judging/closure.ts";
+import {
+  type DecisionLedgerPort,
+  DecisionRelations,
+  type DocumentWorld,
+} from "./judging/closure.ts";
 import {
   type CodeReviewKind,
   CRITERIA,
@@ -132,6 +137,10 @@ export {
   type TargetType,
 } from "./identity/types.ts";
 export {
+  type DecisionComparison,
+  type DecisionEdges,
+  type DecisionLedgerPort,
+  DecisionRelations,
   type DocRootPaths,
   DocumentIndex,
   type DocumentWorld,
@@ -320,6 +329,9 @@ export type DocumentJudgment =
       /** The plan face's edge-validation issues, rendered by `TaskGraph#detailLine` — empty
        *  off the plan face, on a plan whose blocks do not parse, and on a clean graph. */
       readonly graphIssues: readonly string[];
+      /** The non-failing readings the decision face prints (landing state, relation currency,
+       *  weak-link and driven-by notes), already rendered through the injected translator. */
+      readonly readings: readonly string[];
     }
   | ReadFailure
   | {
@@ -346,6 +358,9 @@ export interface DocumentsOptions {
   readonly world?: DocumentWorld;
   /** The translation port every human-facing message is resolved through. */
   readonly translate: Translate;
+  /** The decisions ledger the decision face compares its freeze digest against. Absent →
+   *  every decision reads as not landed. */
+  readonly decisionLedger?: DecisionLedgerPort;
 }
 
 /**
@@ -365,6 +380,7 @@ export class Documents {
   readonly #criteria: ReviewCriteria = CRITERIA;
   readonly #skeleton: SkeletonAssembler;
   readonly #world: DocumentWorld;
+  readonly #decisionLedger: DecisionLedgerPort | undefined;
   /** Whether no world was injected — the construction fact `judge` refuses on. */
   readonly #degraded: boolean;
   readonly #judge: Judge;
@@ -373,6 +389,7 @@ export class Documents {
   constructor(opts: DocumentsOptions) {
     this.#readText = opts.readText;
     this.#translate = opts.translate;
+    this.#decisionLedger = opts.decisionLedger;
     this.#degraded = opts.world === undefined;
     this.#world = opts.world ?? Documents.#readerWorld(opts.readText);
     this.#skeleton = new SkeletonAssembler({
@@ -533,14 +550,108 @@ export class Documents {
     // yield row says so.
     const usable = graph !== null && issues.length === 0;
     const input = judgeInputOf(declared.type, target, read.value, usable ? graph : null);
+    const findings = [...this.judge(input)];
+    const readings = this.#readingsOf(declared.type, read.value, target, findings);
     return {
       kind: "judged",
       docKey: declared.type,
       path: target,
-      findings: this.judge(input),
+      findings,
       layersAvailable: declared.type !== "plan" || input.taskLayers !== undefined,
       graphIssues: issues.map((issue) => TaskGraph.detailLine(issue)),
+      readings,
     };
+  }
+
+  /** The decision face's freeze comparison and the relation readings both document faces
+   *  print — the one assembly site so the check command reads one value. */
+  #readingsOf(
+    docKey: DocType,
+    content: string,
+    target: RepoPath,
+    findings: Finding[],
+  ): readonly string[] {
+    if (docKey !== "decision" && docKey !== "spec") return [];
+    let head: ReturnType<typeof frontmatterOf>["head"];
+    try {
+      head = frontmatterOf(content).head;
+    } catch {
+      return [];
+    }
+    const readings: string[] = [];
+    const relations = DecisionRelations.of(this.#world, this.#judge.index);
+    if (docKey === "decision") {
+      const slug = head.slug;
+      if (slug === null || slug.length === 0) return readings;
+      const comparison = this.#decisionLedger?.compare(slug, content) ?? {
+        kind: "absent" as const,
+      };
+      if (comparison.kind === "mismatch") {
+        findings.push({
+          path: target,
+          field: "slug",
+          message: this.#translate("judging.decisionFreeze.mismatch", {
+            slug,
+            recorded: comparison.recorded,
+            current: comparison.current,
+          }),
+          fix: "a landed decision is frozen — restore the landed bytes or record a new decision that supersedes it",
+          kind: "decision-freeze",
+          severity: "block",
+        });
+      }
+      if (comparison.kind === "unreadable") {
+        findings.push({
+          path: target,
+          field: "slug",
+          message: this.#translate("judging.decisionFreeze.unreadable"),
+          fix: "repair .kairos/decisions.json so the decision's freeze state can be compared",
+          kind: "decision-freeze",
+          severity: "block",
+        });
+      }
+      if (comparison.kind === "absent") {
+        readings.push(this.#translate("surface.check.reading.decisionNotLanded", { slug }));
+      }
+      const supersedes = head.values("supersedes").filter((value) => value.trim() !== "");
+      const related = head.values("related").filter((value) => value.trim() !== "");
+      const graph = DecisionRelations.of(this.#world, this.#judge.index, {
+        slug,
+        supersedes,
+        related,
+      });
+      const by = graph.supersededBy(slug);
+      readings.push(
+        by.length === 0
+          ? this.#translate("surface.check.reading.decisionCurrent", { slug })
+          : this.#translate("surface.check.reading.decisionSupersededBy", {
+              slug,
+              by: by.join(", "),
+            }),
+      );
+      for (const candidate of related) {
+        if (graph.has(candidate)) continue;
+        readings.push(
+          this.#translate("surface.check.reading.relatedDangling", {
+            slug,
+            target: candidate,
+          }),
+        );
+      }
+      return readings;
+    }
+    for (const dep of head.values("driven-by")) {
+      if (dep.trim() === "") continue;
+      const by = relations.supersededBy(dep);
+      if (by.length === 0) continue;
+      readings.push(
+        this.#translate("surface.check.reading.drivenByNotCurrent", {
+          slug: dep,
+          by: by.join(", "),
+        }),
+      );
+    }
+    return readings;
   }
 
   /** The plan face's task graph, built through the ONE nullable extraction — `null` on every

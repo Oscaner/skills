@@ -42,6 +42,7 @@ import type { InitLine } from "../render/init.ts";
 import type { CheckedDisplay } from "../render/route.ts";
 import type { UsageInput } from "../render/usage.ts";
 import type { CheckValue } from "./check.ts";
+import type { DecisionLandValue } from "./decision.ts";
 
 /** The component-value types of the argv channel (the CLI parse validates by these). */
 export type ChannelValueType = "string" | "path" | "int-list" | "enum" | "int" | "bool";
@@ -251,6 +252,7 @@ export class InvalidArgumentValue extends Error {
 export type CliVerb =
   | "round"
   | "inspect"
+  | "decision"
   | "implement"
   | "review"
   | "fix"
@@ -262,7 +264,7 @@ export type CliVerb =
   | "init";
 
 /** The nested leaf words — the sub-command surfaces of the pure commands. */
-export type CliLeafName = "get" | "set";
+export type CliLeafName = "get" | "set" | "land";
 
 /** The program-help section identifiers — one heading per top-level role group. */
 export type CliSectionName = "workRounds" | "readFaces" | "artifacts" | "bootstrap";
@@ -423,6 +425,21 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
         example: "cli.command.prune.example",
         readFace: true,
         keys: [{ key: "face" }],
+      },
+    ],
+  },
+  {
+    name: "decision",
+    description: "cli.command.decision.description",
+    scope: "pure",
+    section: "artifacts",
+    example: "cli.command.decision.example",
+    keys: [],
+    leaves: [
+      {
+        name: "land",
+        description: "cli.command.decision.land.description",
+        keys: [{ key: "spec", required: true }],
       },
     ],
   },
@@ -644,7 +661,9 @@ export type CliOutcome =
    *  no byte and picks no stream. */
   | { readonly kind: "check"; readonly value: CheckValue }
   /** One `prune` scan's entries, in the uniform entry shape. */
-  | { readonly kind: "prune"; readonly value: readonly PruneEntry[] };
+  | { readonly kind: "prune"; readonly value: readonly PruneEntry[] }
+  /** One `decision land` invocation's closed answer. */
+  | { readonly kind: "decision-land"; readonly value: DecisionLandValue };
 
 /** The ONE output face a shell holds — the surface door's report method, as a shell sees it.
  *  `commandPath` is the caller's own node path, handed over rather than re-derived so the

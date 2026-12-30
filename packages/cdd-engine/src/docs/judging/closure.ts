@@ -14,6 +14,7 @@
 // functions.
 
 import type { RepoPath } from "../../env/paths/root.ts";
+import { frontmatterOf } from "../grammar/frontmatter.ts";
 import type { DocType } from "../identity/types.ts";
 
 /** One document an identity scan indexed: the coordinate, its declared `slug:` and its
@@ -102,5 +103,130 @@ export class DocumentIndex {
    *  "no identity document" over an ambiguous set. */
   hasIdentity(slug: string): boolean {
     return this.withSlug(slug).some((entry) => IDENTITY_DOC_TYPES.has(entry.docType));
+  }
+}
+
+/** The freeze comparison one document's caller reads against the decisions ledger. */
+export type DecisionComparison =
+  | { readonly kind: "absent" }
+  | { readonly kind: "match"; readonly digest: string }
+  | { readonly kind: "mismatch"; readonly recorded: string; readonly current: string }
+  | { readonly kind: "unreadable" };
+
+/** The decisions-ledger read port the document slice compares a decision against. */
+export interface DecisionLedgerPort {
+  compare(slug: string, content: string): DecisionComparison;
+}
+
+/** One decision document's relation edges, as the current document declares them. */
+export interface DecisionEdges {
+  readonly slug: string;
+  readonly supersedes: readonly string[];
+  readonly related: readonly string[];
+}
+
+/** DecisionRelations — the decision relation graph over one indexed document world.
+ *  Invariant: every answer reads the same edge map built once from the indexed decision
+ *  documents (with the judged document's own head overriding its stored copy), so the
+ *  dangling, cycle, currency and supersession answers cannot disagree about one edge. */
+export class DecisionRelations {
+  readonly #edges: ReadonlyMap<string, DecisionEdges>;
+
+  private constructor(edges: ReadonlyMap<string, DecisionEdges>) {
+    this.#edges = edges;
+  }
+
+  /** Build the graph from the indexed decision documents; `current` replaces the stored
+   *  edges of the document under judgment. */
+  static of(
+    world: DocumentWorld,
+    index: DocumentIndex,
+    current?: DecisionEdges,
+  ): DecisionRelations {
+    const edges = new Map<string, DecisionEdges>();
+    for (const document of index.documents()) {
+      if (document.docType !== "decision") continue;
+      const text = world.read(document.rel);
+      if (text === null) {
+        edges.set(document.slug, {
+          slug: document.slug,
+          supersedes: [],
+          related: [],
+        });
+        continue;
+      }
+      try {
+        const head = frontmatterOf(text).head;
+        edges.set(document.slug, {
+          slug: document.slug,
+          supersedes: head.values("supersedes"),
+          related: head.values("related"),
+        });
+      } catch {
+        edges.set(document.slug, {
+          slug: document.slug,
+          supersedes: [],
+          related: [],
+        });
+      }
+    }
+    if (current !== undefined) edges.set(current.slug, current);
+    return new DecisionRelations(edges);
+  }
+
+  /** Whether a decision document declares the slug. */
+  has(slug: string): boolean {
+    return this.#edges.has(slug);
+  }
+
+  /** The decision slugs the graph knows. */
+  slugs(): readonly string[] {
+    return [...this.#edges.keys()].sort();
+  }
+
+  /** One decision's declared `supersedes` targets. */
+  supersedesOf(slug: string): readonly string[] {
+    return this.#edges.get(slug)?.supersedes ?? [];
+  }
+
+  /** One decision's declared `related` targets. */
+  relatedOf(slug: string): readonly string[] {
+    return this.#edges.get(slug)?.related ?? [];
+  }
+
+  /** Every decision slug whose `supersedes` points at the target. */
+  supersededBy(slug: string): readonly string[] {
+    const out: string[] = [];
+    for (const [owner, edges] of this.#edges) {
+      if (edges.supersedes.includes(slug)) out.push(owner);
+    }
+    return out.sort();
+  }
+
+  /** Whether no decision's `supersedes` points at the slug. */
+  isCurrent(slug: string): boolean {
+    return this.supersededBy(slug).length === 0;
+  }
+
+  /** The first supersedes cycle reachable from the slug, as its closed path, or null. */
+  cycleOf(slug: string): readonly string[] | null {
+    const trail: string[] = [];
+    const onTrail = new Set<string>();
+    const walk = (node: string): readonly string[] | null => {
+      if (onTrail.has(node)) {
+        return [...trail.slice(trail.indexOf(node)), node];
+      }
+      trail.push(node);
+      onTrail.add(node);
+      for (const next of this.supersedesOf(node)) {
+        if (!this.#edges.has(next)) continue;
+        const found = walk(next);
+        if (found !== null) return found;
+      }
+      trail.pop();
+      onTrail.delete(node);
+      return null;
+    };
+    return walk(slug);
   }
 }

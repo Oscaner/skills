@@ -57,7 +57,7 @@ import type {
   RegistryElement,
 } from "../identity/types.ts";
 import type { Translate } from "../index.ts";
-import type { DocumentIndex, DocumentWorld } from "./closure.ts";
+import { DecisionRelations, type DocumentIndex, type DocumentWorld } from "./closure.ts";
 import type { ResolvedNode, SelectorEngine } from "./selectors.ts";
 import { PathShape } from "./shape-rules.ts";
 import { MAX_TASKS_PER_WAVE } from "./wave-width.ts";
@@ -1289,6 +1289,107 @@ export class CrossDocChainInvariant extends Invariant {
         `add a spec document declaring slug: ${slug} (its doc-type: spec)`,
       ),
     ];
+  }
+}
+
+/** decision-head-keys — a decision's front-matter key set is closed to the keys its registry
+ *  declares: every undeclared key (including a third relation word) is a named finding. */
+export class DecisionHeadKeysInvariant extends Invariant {
+  readonly name = "decision-head-keys";
+
+  evaluate(ctx: JudgeContext): FindingDraft[] {
+    if (ctx.docKey !== "decision") return [];
+    const allowed = this.elementsOf(ctx)
+      .filter((element) => element.home === "frontmatter")
+      .map((element) => element.anchor);
+    const allowedSet = new Set(allowed);
+    const findings: FindingDraft[] = [];
+    for (const key of ctx.head.keys()) {
+      if (allowedSet.has(key)) continue;
+      findings.push(
+        this.finding(
+          ctx,
+          key,
+          "judging.decisionHeadKeys.undeclared",
+          { key, allowed: allowed.join(", ") },
+          `remove the undeclared front-matter key "${key}" — a decision head declares only ${allowed.join(", ")}`,
+        ),
+      );
+    }
+    return findings;
+  }
+}
+
+/** decision-relations — a decision's `supersedes` targets resolve to declared decisions and
+ *  the edge set closes no cycle. `related` stays a weak link: its dangling targets are a
+ *  reading, never a finding. */
+export class DecisionRelationsInvariant extends Invariant {
+  readonly name = "decision-relations";
+
+  evaluate(ctx: JudgeContext): FindingDraft[] {
+    if (ctx.docKey !== "decision") return [];
+    const slug = ctx.head.slug;
+    if (slug === null || this.isPlaceholder(slug)) return [];
+    const supersedes = ctx.head
+      .values("supersedes")
+      .filter((target) => !this.isPlaceholder(target));
+    const related = ctx.head.values("related").filter((target) => !this.isPlaceholder(target));
+    const relations = DecisionRelations.of(ctx.world, ctx.index, { slug, supersedes, related });
+    const findings: FindingDraft[] = [];
+    if (ctx.index.complete()) {
+      for (const target of supersedes) {
+        if (relations.has(target)) continue;
+        findings.push(
+          this.finding(
+            ctx,
+            "supersedes",
+            "judging.decisionRelations.supersedesDangling",
+            { target },
+            `point supersedes at a declared decision record, or remove "${target}"`,
+          ),
+        );
+      }
+    }
+    const cycle = relations.cycleOf(slug);
+    if (cycle !== null) {
+      findings.push(
+        this.finding(
+          ctx,
+          "supersedes",
+          "judging.decisionRelations.supersedesCycle",
+          { cycle: cycle.join(" -> ") },
+          "break the supersedes cycle — a decision cannot supersede itself directly or through a chain",
+        ),
+      );
+    }
+    return findings;
+  }
+}
+
+/** driven-by-refs — every `driven-by` target on a spec resolves to a declared decision. */
+export class DrivenByRefsInvariant extends Invariant {
+  readonly name = "driven-by-refs";
+
+  evaluate(ctx: JudgeContext): FindingDraft[] {
+    if (ctx.docKey !== "spec") return [];
+    if (!ctx.index.complete()) return [];
+    const targets = ctx.head.values("driven-by").filter((target) => !this.isPlaceholder(target));
+    if (targets.length === 0) return [];
+    const relations = DecisionRelations.of(ctx.world, ctx.index);
+    const findings: FindingDraft[] = [];
+    for (const target of targets) {
+      if (relations.has(target)) continue;
+      findings.push(
+        this.finding(
+          ctx,
+          "driven-by",
+          "judging.drivenBy.dangling",
+          { target },
+          `point driven-by at a declared decision record (docs/kairos/decisions/), or add the decision it names`,
+        ),
+      );
+    }
+    return findings;
   }
 }
 

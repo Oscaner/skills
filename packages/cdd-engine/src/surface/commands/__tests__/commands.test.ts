@@ -224,6 +224,7 @@ describe("the declaration", () => {
     expect(CLI_COMMANDS.map((spec) => spec.name)).toEqual([
       "round",
       "inspect",
+      "decision",
       "base",
       "schema",
       "init",
@@ -241,6 +242,9 @@ describe("the declaration", () => {
     expect(CLI_COMMANDS.find((spec) => spec.name === "schema")?.leaves?.map((l) => l.name)).toEqual(
       ["get"],
     );
+    expect(
+      CLI_COMMANDS.find((spec) => spec.name === "decision")?.leaves?.map((l) => l.name),
+    ).toEqual(["land"]);
     // One spelling per flag: two rows claiming `--plan` would be two declarations of one
     // option, which is exactly the drift the single surface exists to prevent.
     const spells = Object.values(ARGV_CHANNEL).map((row) => row.flag);
@@ -306,6 +310,8 @@ describe("the declaration", () => {
       "inspect check",
       "inspect board",
       "inspect prune",
+      "decision",
+      "decision land",
       "base",
       "base set",
       "base get",

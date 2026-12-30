@@ -60,9 +60,11 @@ import type {
   PruneEntry,
   Run,
 } from "../run/index.ts";
+import type { DecisionLedger } from "../run/ledger/decisions.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
 import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
+import { DecisionCommand, type DecisionLandValue } from "./commands/decision.ts";
 import {
   type ChecksDisplay,
   CLI_COMMANDS,
@@ -204,6 +206,8 @@ export interface CliOptions {
   readonly provisioner?: Provisioner;
   /** The read-only prune scan the `prune` face drives. */
   readonly prune?: PruneRead;
+  /** The decisions ledger the `decision land` face writes and the check face reads. */
+  readonly decisionLedger?: DecisionLedger;
 }
 
 /**
@@ -288,6 +292,7 @@ export class Cli {
       relative: opts.relative,
       provisioner: opts.provisioner,
       prune: opts.prune,
+      decisionLedger: opts.decisionLedger,
     };
     Cli.#wireOutput(this.#builder.program, this.#io);
     this.#wireActions();
@@ -485,6 +490,8 @@ export class Cli {
         return this.#reportCheck(outcome.value);
       case "prune":
         return this.#reportPrune(outcome.value);
+      case "decision-land":
+        return this.#reportDecisionLand(outcome.value);
       default:
         return this.#reportUsage(outcome, commandPath);
     }
@@ -537,6 +544,7 @@ export class Cli {
     lines.push(...Cli.#checkGroupLines("block", blocking, this.words));
     lines.push(...Cli.#checkGroupLines("warn", warnings, this.words));
     lines.push(...this.#checkYieldLines(value));
+    lines.push(...value.readings);
     // A plan's graph issues refuse the document exactly as a blocking finding does: the
     // pre-dispatch `graph` row runs ahead of `doc-contract`, so an exit 0 here would read as
     // a pass the very next dispatch refuses.
@@ -579,6 +587,57 @@ export class Cli {
     return value.reason === "missing-target"
       ? words.checkUsage("missingTarget")
       : words.checkUsage("bothTargets");
+  }
+
+  /** One `decision land` answer — the success rows on stdout, every refusal named on stderr. */
+  #reportDecisionLand(value: DecisionLandValue): number {
+    if (value.kind === "landed") {
+      return this.#writeLines(
+        "stdout",
+        [this.words.decisionMessage("landed", { slug: value.slug, digest: value.digest })],
+        0,
+      );
+    }
+    if (value.kind === "unchanged") {
+      return this.#writeLines(
+        "stdout",
+        [this.words.decisionMessage("unchanged", { slug: value.slug, digest: value.digest })],
+        0,
+      );
+    }
+    if (value.kind === "conflict") {
+      return this.#writeLines(
+        "stderr",
+        [
+          this.words.decisionMessage("conflict", {
+            slug: value.slug,
+            recorded: value.recorded,
+            current: value.current,
+          }),
+        ],
+        1,
+      );
+    }
+    if (value.reason === "doc-contract") {
+      const lines = [
+        this.words.decisionMessage("docContract", { target: value.target }),
+        ...(value.findings ?? []).map((finding) => JudgingLine.of(finding)),
+      ];
+      return this.#writeLines("stderr", lines, 1);
+    }
+    const kind =
+      value.reason === "unreadable"
+        ? "unreadable"
+        : value.reason === "not-decision"
+          ? "notDecision"
+          : value.reason === "ledger-unreadable"
+            ? "ledgerUnreadable"
+            : "writeFailure";
+    return this.#writeLines(
+      "stderr",
+      [this.words.decisionMessage(kind, { target: value.target })],
+      1,
+    );
   }
 
   /** One prune scan — every entry printed as one JSON line of the uniform entry shape
@@ -1011,6 +1070,13 @@ export class Cli {
         }).run(parsed);
       case "inspect prune":
         return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
+      case "decision land":
+        return new DecisionCommand({
+          documents: this.#need("documents"),
+          ledger: this.#need("decisionLedger"),
+          relative: (raw) => this.#need("relative")(raw),
+          report,
+        }).run(parsed);
       case "base set":
       case "base get":
         return new BaseCommand({
@@ -1231,4 +1297,5 @@ interface CommandEntries {
   readonly relative?: RelativePath;
   readonly provisioner?: Provisioner;
   readonly prune?: PruneRead;
+  readonly decisionLedger?: DecisionLedger;
 }

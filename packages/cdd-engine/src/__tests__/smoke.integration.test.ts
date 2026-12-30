@@ -37,6 +37,9 @@ const SLUG = "smoke";
 /** The fixture plan's repo-relative path — the `--plan` the preview reads. */
 const PLAN = `docs/kairos/plans/${SLUG}.md`;
 
+/** The fixture decision the spec's `driven-by` names — the required landing target. */
+const DECISION = "docs/kairos/decisions/d1.md";
+
 /** The fixture design specification's repo-relative path — the `--spec` the preview reads.
  *  A fresh tree's route head names the FIRST document's review, so the only request in turn
  *  on this fixture is that spec's review: the dispatch boundary refuses any other round. */
@@ -126,6 +129,34 @@ const SPEC_TEXT = [
   "",
 ].join("\n");
 
+/** The fixture decision — clean against the decision doc-contract. */
+const DECISION_TEXT = [
+  "---",
+  "title: Smoke Decision",
+  "doc-type: decision",
+  "date: 2026-01-01",
+  "slug: d1",
+  "author: [human]",
+  "---",
+  "",
+  "## Decision",
+  "",
+  "prose",
+  "",
+  "## Context",
+  "",
+  "prose",
+  "",
+  "## Rejected approaches",
+  "",
+  "prose",
+  "",
+  "## Consequences",
+  "",
+  "prose",
+  "",
+].join("\n");
+
 /** Every path inside one directory's WORKTREE face, sorted — how "nothing was written" is
  *  read. `.git/**` is excluded because git's own bookkeeping is not the engine's write: the
  *  fixture's `git commit` lets git's auto-maintenance take `objects/maintenance.lock`
@@ -174,6 +205,7 @@ const materialize = (): string => {
   };
   write(".gitignore", ".kairos\n");
   write(PLAN, PLAN_TEXT);
+  write(DECISION, DECISION_TEXT);
   write(`docs/kairos/specs/${SLUG}-design.md`, SPEC_TEXT);
   const git = (...args: string[]): void => {
     execFileSync("git", ["-C", repo, "-c", "maintenance.auto=false", "-c", "gc.auto=0", ...args], {

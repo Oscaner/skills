@@ -166,7 +166,7 @@ const SPEC = [
   `date: ${RELEASE}`,
   "slug: 2026-01-15-fixture-design",
   "author: author",
-  "driven-by: [d1]",
+  "driven-by: [d1-fixture-decision]",
   "---",
   "",
   "## Background & root cause",
@@ -243,6 +243,18 @@ const SINGLE = SPEC.replace("title: Fixture spec", "title: Fixture single").repl
   "slug: 2026-01-15-fixture-design",
   "slug: 2026-01-15-fixture-single",
 );
+
+/** A dedicated decision fixture for the landing arms — its own slug, outside the clean set. */
+const LANDING_PATH = "docs/kairos/decisions/d2-landing.md";
+const LANDING_DECISION = DECISION.replace(
+  "title: Fixture decision",
+  "title: Fixture landing",
+).replace("slug: d1-fixture-decision", "slug: d2-landing");
+
+/** A second decision — the superseder for the supersession readings. */
+const SECOND_DECISION_PATH = "docs/kairos/decisions/d0-previous.md";
+const decisionOf = (slug: string, extra = ""): string =>
+  DECISION.replace("slug: d1-fixture-decision", `slug: ${slug}${extra === "" ? "" : `\n${extra}`}`);
 
 /** The clean world — the three documents the specs and decisions live in. */
 const CLEAN_FILES: Readonly<Record<string, string>> = {
@@ -600,6 +612,7 @@ const judged = (
   findings: [],
   layersAvailable: true,
   graphIssues: [],
+  readings: [],
   ...overrides,
 });
 
@@ -1085,6 +1098,166 @@ describe("the check command's verdict is the gate's verdict", () => {
     // With no extraction there are no layers, so the layer rule yields and says so.
     expect(lines).toContain(
       `${LAYER_RULE}: ${translate("surface.checked.skipped.no-plan-layers")}`,
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// the decision freeze face and the relation readings
+// ---------------------------------------------------------------------------
+
+describe("the decision freeze face", () => {
+  const ledgerPath = (root: string): string => path.join(root, ".kairos/decisions.json");
+
+  it("reads an unlanded decision, lands it, and names a changed digest", async () => {
+    const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, LANDING_DECISION));
+    const unlanded = await check(root, ["inspect", "check", "--spec", LANDING_PATH]);
+    expect(unlanded.code).toBe(0);
+    expect(unlanded.stdout).toContain(
+      translate("surface.check.reading.decisionNotLanded", { slug: "d2-landing" }),
+    );
+    expect(unlanded.stdout).toContain(
+      translate("surface.check.reading.decisionCurrent", { slug: "d2-landing" }),
+    );
+    expect(fs.existsSync(ledgerPath(root))).toBe(false);
+
+    const landed = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    expect(landed.code).toBe(0);
+    const rows = JSON.parse(fs.readFileSync(ledgerPath(root), "utf8")) as Record<string, string>;
+    expect(Object.keys(rows)).toContain("d2-landing");
+    const rawLedger = fs.readFileSync(ledgerPath(root), "utf8");
+
+    const landedCheck = await check(root, ["inspect", "check", "--spec", LANDING_PATH]);
+    expect(landedCheck.code).toBe(0);
+    expect(landedCheck.stdout).not.toContain(
+      translate("surface.check.reading.decisionNotLanded", { slug: "d2-landing" }),
+    );
+
+    const repeat = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    expect(repeat.code).toBe(0);
+    expect(fs.readFileSync(ledgerPath(root), "utf8")).toBe(rawLedger);
+
+    fs.writeFileSync(
+      path.join(root, LANDING_PATH),
+      LANDING_DECISION.replace("Prose.", "Changed after landing."),
+      "utf8",
+    );
+    const changed = await check(root, ["inspect", "check", "--spec", LANDING_PATH]);
+    expect(changed.code).toBe(1);
+    expect(changed.stdout).toContain("decision-freeze@slug");
+    const conflict = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    expect(conflict.code).toBe(1);
+    expect(conflict.stderr).toContain(
+      translate("surface.decision.conflict", {
+        slug: "d2-landing",
+        recorded: rows["d2-landing"],
+        current: "",
+      }).split(", current")[0],
+    );
+    expect(fs.readFileSync(ledgerPath(root), "utf8")).toBe(rawLedger);
+  });
+
+  it("refuses to land a decision that fails its contract and records nothing", async () => {
+    const broken = LANDING_DECISION.replace("## Consequences\n\nProse.", "");
+    const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, broken));
+    const reading = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    expect(reading.code).toBe(1);
+    expect(reading.stderr).toContain(
+      translate("surface.decision.docContract", { target: LANDING_PATH }),
+    );
+    expect(fs.existsSync(ledgerPath(root))).toBe(false);
+  });
+});
+
+describe("the decision relation and driven-by judgments", () => {
+  const withoutDrivenBy = SPEC.replace("driven-by: [d1-fixture-decision]\n", "");
+  const withDrivenBy = (value: string): string =>
+    SPEC.replace("driven-by: [d1-fixture-decision]", `driven-by: ${value}`);
+
+  it("reports a dangling supersedes and a supersedes cycle", async () => {
+    const dangling = decisionOf("d1-fixture-decision", "supersedes: [d9]");
+    const danglingReading = await check(
+      fixtureRepo(withFile(CLEAN_FILES, DECISION_PATH, dangling)),
+      ["inspect", "check", "--spec", DECISION_PATH],
+    );
+    expect(danglingReading.code).toBe(1);
+    expect(danglingReading.stdout).toContain("decision-relations@supersedes");
+
+    const first = decisionOf("d1-fixture-decision", "supersedes: [d0-previous]");
+    const second = decisionOf("d0-previous", "supersedes: [d1-fixture-decision]");
+    const cyclicFiles = {
+      ...withFile(CLEAN_FILES, DECISION_PATH, first),
+      [SECOND_DECISION_PATH]: second,
+    };
+    const cyclic = await check(fixtureRepo(cyclicFiles), [
+      "inspect",
+      "check",
+      "--spec",
+      DECISION_PATH,
+    ]);
+    expect(cyclic.code).toBe(1);
+    expect(cyclic.stdout).toContain("decision-relations@supersedes");
+    expect(cyclic.stdout).toContain("cycle");
+  });
+
+  it("refuses a third relation word and admits declared keys with a related reading", async () => {
+    const third = decisionOf("d1-fixture-decision", "extends: d2");
+    const thirdReading = await check(fixtureRepo(withFile(CLEAN_FILES, DECISION_PATH, third)), [
+      "inspect",
+      "check",
+      "--spec",
+      DECISION_PATH,
+    ]);
+    expect(thirdReading.code).toBe(1);
+    expect(thirdReading.stdout).toContain("decision-head-keys@extends");
+
+    const declared = decisionOf("d1-fixture-decision", "supersedes: []\nrelated: [d9]");
+    const declaredReading = await check(
+      fixtureRepo(withFile(CLEAN_FILES, DECISION_PATH, declared)),
+      ["inspect", "check", "--spec", DECISION_PATH],
+    );
+    expect(declaredReading.code).toBe(0);
+    expect(declaredReading.stdout).toContain(
+      translate("surface.check.reading.relatedDangling", {
+        slug: "d1-fixture-decision",
+        target: "d9",
+      }),
+    );
+  });
+
+  it("reports missing and dangling driven-by, and reads a superseded driven-by as not current", async () => {
+    const missing = await check(fixtureRepo(withFile(CLEAN_FILES, SPEC_PATH, withoutDrivenBy)), [
+      "inspect",
+      "check",
+      "--spec",
+      SPEC_PATH,
+    ]);
+    expect(missing.code).toBe(1);
+    expect(missing.stdout).toContain("presence@driven-by");
+
+    const dangling = await check(
+      fixtureRepo(withFile(CLEAN_FILES, SPEC_PATH, withDrivenBy("[d9]"))),
+      ["inspect", "check", "--spec", SPEC_PATH],
+    );
+    expect(dangling.code).toBe(1);
+    expect(dangling.stdout).toContain("driven-by-refs@driven-by");
+
+    const supersedingFiles = {
+      ...CLEAN_FILES,
+      [SECOND_DECISION_PATH]: decisionOf("d0-previous", "supersedes: [d1-fixture-decision]"),
+    };
+    const superseded = await check(fixtureRepo(supersedingFiles), [
+      "inspect",
+      "check",
+      "--spec",
+      SPEC_PATH,
+    ]);
+    expect(superseded.code).toBe(0);
+    expect(superseded.stdout).toContain(
+      translate("surface.check.reading.drivenByNotCurrent", {
+        slug: "d1-fixture-decision",
+        by: "d0-previous",
+      }),
     );
   });
 });

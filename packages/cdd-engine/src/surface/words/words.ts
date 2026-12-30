@@ -1021,6 +1021,39 @@ export class Words {
     };
   }
 
+  /** One decision-land answer's message — one key per outcome kind. */
+  decisionMessage(
+    kind:
+      | "landed"
+      | "unchanged"
+      | "conflict"
+      | "unreadable"
+      | "notDecision"
+      | "docContract"
+      | "ledgerUnreadable"
+      | "writeFailure",
+    params: Readonly<Record<string, string>> = {},
+  ): string {
+    switch (kind) {
+      case "landed":
+        return this.#translate("surface.decision.landed", params);
+      case "unchanged":
+        return this.#translate("surface.decision.unchanged", params);
+      case "conflict":
+        return this.#translate("surface.decision.conflict", params);
+      case "unreadable":
+        return this.#translate("surface.decision.unreadable", params);
+      case "notDecision":
+        return this.#translate("surface.decision.notDecision", params);
+      case "docContract":
+        return this.#translate("surface.decision.docContract", params);
+      case "ledgerUnreadable":
+        return this.#translate("surface.decision.ledgerUnreadable", params);
+      case "writeFailure":
+        return this.#translate("surface.decision.writeFailure");
+    }
+  }
+
   /** One severity group's title. */
   checkGroup(kind: "block" | "warn"): string {
     return WORDS.check.groups[kind];

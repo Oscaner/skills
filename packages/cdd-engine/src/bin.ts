@@ -69,6 +69,7 @@ import { PreFlight } from "./run/gate/preflight.ts";
 import { Refusal } from "./run/gate/refusal.ts";
 import { type BoardReads, PruneScan, Run } from "./run/index.ts";
 import { Artifacts } from "./run/ledger/artifacts.ts";
+import { DecisionLedger } from "./run/ledger/decisions.ts";
 import { RoundIdentity } from "./run/ledger/identity.ts";
 import { Ledger } from "./run/ledger/ledger.ts";
 import type { BaseResolution } from "./surface/commands/base.ts";
@@ -287,11 +288,19 @@ export class Boot {
       return read.kind === "text" ? read.value : null;
     };
     const world = Boot.worldOf(env, readRepo);
+    const decisionLedger = new DecisionLedger({
+      read: (rel) => {
+        const read = family.readText(rel);
+        return read.kind === "text" ? read.value : null;
+      },
+      write: (rel, text) => family.writeTextAt(rel, text).kind === "written",
+    });
     const documents = new Documents({
       readText: (target) => family.readText(target),
       today: clock.dayOf(clock.now()),
       textWriter: (target, text) => family.writeTextAt(target, text),
       world,
+      decisionLedger,
       translate,
     });
     const target = Boot.targetOf(argv);
@@ -307,10 +316,14 @@ export class Boot {
     const nodeChain = Boot.#nodeChainOf(argv);
     const readFace = nodeChain.some((node) => (node as CliCommandSpec).readFace === true);
     const baseFace = nodeChain[0]?.name === "base";
+    const decisionFace = nodeChain[0]?.name === "decision";
     // A `--type` value outside the declared domain is a usage error the parse layer owns, so
     // the document read never preempts it with a refusal of its own.
     const gateApplies =
-      !readFace && !Boot.#typeOffDomain(argv) && (target?.flag === "--spec" || baseFace);
+      !readFace &&
+      !decisionFace &&
+      !Boot.#typeOffDomain(argv) &&
+      (target?.flag === "--spec" || baseFace);
     if (verdict !== null && gateApplies) {
       stderr(`${words.station("blocked")} ${words.slugRefusal(verdict)}\n`);
       return 1;
@@ -331,6 +344,7 @@ export class Boot {
         ? {}
         : { run: wiring.run, base: wiring.base, boardType: wiring.boardType }),
       documents,
+      decisionLedger,
       // The surface's ONE argv normalization seam — the reporting projection, so the pure
       // commands (`schema get --output skeleton <target>`) and the `--reviews` report read the
       // same out-of-tree fact the work commands' frame does.

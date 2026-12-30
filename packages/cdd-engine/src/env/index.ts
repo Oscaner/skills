@@ -89,8 +89,9 @@ export class Process {
   /** The host probe — `detectHost` in production; a counting stub in a pin. */
   readonly #probe: HostProbe;
 
-  /** The detected host, memoised: `null` until the first read, then the answer (an
-   *  empty string is a real answer — "no harness detected"). */
+  /** The host answer, memoised: the pin when one was given, otherwise `null` until the
+   *  first probe read, then the answer (an empty string is a real answer — "no harness
+   *  detected"). */
   #host: HostId | "" | null = null;
 
   constructor(opts: {

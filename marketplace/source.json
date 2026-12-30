@@ -11,7 +11,7 @@
     {
       "name": "kairos",
       "contentRoot": "packages/kairos",
-      "version": "1.41.0",
+      "version": "2.0.0",
       "description": "Standalone kairos skills: orchestration + cdd-* family + CDD engine.",
       "author": {
         "name": "Oscaner Miao",

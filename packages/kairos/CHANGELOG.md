@@ -1,5 +1,13 @@
 # @oscaner-skills/kairos
 
+## 2.0.0
+
+### Major Changes
+
+- [#810](https://github.com/Oscaner/skills/pull/810) [`06d012d`](https://github.com/Oscaner/skills/commit/06d012dad64419fba0a2be6e09feb730e0a2414a) Thanks [@Oscaner](https://github.com/Oscaner)! - Retire charter and phase-spec, make the decision record a frozen first-class document type, freeze a landed decision by its whole-file digest in `.kairos/decisions.json`, and require `driven-by` on every spec.
+  
+  Methodology: the document vocabulary collapses into decision → spec → plan, a landed decision is immutable, and every spec names the decisions that drive it — a change to the CDD methodology contract itself.
+
 ## 1.41.0
 
 ### Minor Changes

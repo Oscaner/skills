@@ -8,12 +8,9 @@
 // retired). That key is real machinery, not prose:
 //   - spec and plan resolve as one run (the engine keys the workspace
 //     `.kairos/cdd/<slug>/` and the board entry on the declared `slug:`);
-//   - the plan declares no attribution key of its own — a program attribution
-//     resolves through `progress.json#plan` → the plan's `slug:` → the spec of
-//     that slug → the spec's `program:` → the charter, with `progress.json#plan`
-//     as the chain's first hop. The SKILL states the first hop as "the workspace
-//     plan record" (orchestrating skills speak the record, never the ledger file
-//     name).
+//   - the plan declares no attribution key of its own — it resolves through the
+//     identity document for the same `slug:`, the plan record being the lookup's
+//     first hop and the identity document the spec it plans.
 //
 // ② The frozen-block discipline (P30 §2.7, re-anchored on the two dispositions, and again on
 // the family discipline that now owns them): a finding on an already-frozen task block is
@@ -103,11 +100,14 @@ test("author-plan node mandates the plan-header `slug:` identity key convention"
   expect(body, "the plan must not declare an attribution key of its own").toMatch(
     /no attribution key of its own/,
   );
-  expect(body, "the attribution chain must resolve through the same-slug spec `program:`").toMatch(
-    /`program:`/,
+  expect(body, "the plan must resolve through the identity document for the same slug").toMatch(
+    /identity document for the same `slug:`/,
   );
-  expect(body, "convention must state the plan record as its program chain's first hop").toMatch(
+  expect(body, "convention must state the plan record as its lookup's first hop").toMatch(
     /plan record.*first hop/,
+  );
+  expect(body, "retired charter/program attribution must not survive in author-plan").not.toMatch(
+    /charter|phase-spec|standalone-spec|`program:`/,
   );
   expect(body, "retired `spec:` header key must not survive in author-plan").not.toMatch(/`spec:`/);
   expect(body, "retired attribution keys must not survive in author-plan").not.toMatch(

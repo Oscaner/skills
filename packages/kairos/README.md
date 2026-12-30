@@ -21,7 +21,7 @@ The core loop is a chain: `implement` executes the brief, `review` judges the re
 
 ### Convergence discipline
 
-Every finding carries a severity — **blocker** or **warn** — and a lens. **Review Convergence** is the single closure rule: blockers route to `fix` and a re-review; warn-only closes as `REVIEW_FIX`; zero findings closes outright. The same rule closes wave, branch, phase-spec, charter, plan, and standalone-spec reviews, so no face invents a stopping condition of its own.
+Every finding carries a severity — **blocker** or **warn** — and a lens. **Review Convergence** is the single closure rule: blockers route to `fix` and a re-review; warn-only closes as `REVIEW_FIX`; zero findings closes outright. The same rule closes wave, branch, spec, and plan reviews, so no face invents a stopping condition of its own.
 
 ### kairos as the distribution vehicle
 
@@ -37,13 +37,13 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 
 | Stage | Orchestrator | What it hands you |
 |---|---|---|
-| Design | `cdd-design` | the design conversation, routed to one spec shape — standalone-spec, phase-spec, or the program charter |
-| Spec | `cdd-spec-writer` | the spec, reviewed to convergence and committed |
+| Design | `cdd-design` | the design conversation, landing the decision record and, when one is owed, the spec |
+| Spec | `cdd-spec-writer` | the spec (or the decision record), reviewed to convergence and committed |
 | Plan | `cdd-plan` | the task waves — at most three tasks per wave, enforced by the engine |
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-`cdd-docs-review` judges every document face (phase-spec, standalone-spec, plan, charter); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents, ledgers and sessions. `cdd-spec-writer` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
+`cdd-docs-review` judges every document face (spec, plan); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents and sessions. `cdd-spec-writer` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
 
 ## Skills
 
@@ -51,14 +51,14 @@ The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-d
 
 | Skill | Type | Description |
 |-------|------|-------------|
-| `cdd-design` | Orchestrator | Brainstorm routing (mode/register/size gates); hands off to the parameterized spec-writer (standalone-spec / phase-spec / program charter) |
-| `cdd-spec-writer` | Spec-writer | The merged standalone-spec / phase-spec / charter writer: authors, reviews, and commits the target spec under one parameterized flow |
+| `cdd-design` | Orchestrator | Brainstorm routing (explore → grilling → decision → spec?); hands off to the parameterized spec-writer |
+| `cdd-spec-writer` | Spec-writer | The parameterized document writer (spec / decision): authors, reviews, and commits the target document under one flow |
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
 | `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the self-check obligation ids |
 | `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
-| `cdd-prune` | Utility | The retirement procedure: reads the engine's read-only prune scan, adds the phase delivery verdict per closed-program batch, and applies only the confirmed deletions |
+| `cdd-prune` | Utility | The retirement procedure: reads the engine's read-only prune scan, lays out orphan documents and phase workspaces, and applies only the confirmed deletions |
 
 Every flow that reaches the review loop shares one approval stop: `cdd-spec-writer`'s `intent-window` node. At the window the orchestrator restates the contract's key points in the conversation and asks whether anything should be added or changed; the author is the only party who answers, and a hop that does not pass through the window dispatches directly. An answer of continue authorizes the engine's `next:` face along the whole phase line — the contract review, the plan review, the dispatch and the wave review — to closure, and authorizes no round outside that line. The window is not an approval of the content and leaves behind no "document approved" fact. Every answer of change is rewritten and the window asks again; the orchestrator's own rewrite of the document passes through no window and reopens nothing, returning straight to the review loop. A self-check that passed authorizes nothing: it is the orchestrator's own read of the document, never a source of dispatch.
 
@@ -116,11 +116,11 @@ In Claude Code, a skill is invoked by its qualified name; pi uses the bare form:
 /skill:cdd-design
 ```
 
-Nothing else needs setting up. Every skill fetches the engine on demand, and run state lives under `.kairos/cdd/` — the workspace publishes `.kairos/.gitignore` (content `*`) at first dispatch, so run artifacts stay out of your commits and out of the clean-tree gate the engine reads.
+Nothing else needs setting up. Every skill fetches the engine on demand, and run state lives under `.kairos/cdd/` — the workspace publishes `.kairos/.gitignore` (content `*`) at first dispatch, so run artifacts stay out of your commits and out of the clean-tree gate the engine reads. The document root `docs/kairos/` and `.kairos/` are not tracked in git, so a landed decision's freeze protects against accidental edits inside the same working copy — it is not tamper-proof; on the tracked arm, git itself is the endorsement.
 
 ## CDD engine CLI
 
-The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (round / inspect / base / schema / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
+The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (round / inspect / decision / base / schema / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
 
 | Identifier | CLI binary | Host marker | Ship |
 |------------|------------|-------------|------|

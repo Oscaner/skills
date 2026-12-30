@@ -20,7 +20,7 @@ const grepCount = (pattern: string, extraArgs = "") => {
   // - `/CHANGELOG.md` — release history, a frozen record of the past, never a live surface;
   // - `grep-sweep-regression.test.ts` — this file's own TOKENS list names every retired token;
   // - `docs/identity/declared-type.ts` — the sole home of the retired-spelling table that
-  //   rejects the old doc-type spelling and points at standalone-spec;
+  //   rejects the old doc-type spelling and points at spec;
   // - `__tests__/` — test files that assert the retired spelling is rejected;
   // - `presentation-surface.test.ts` — its OLD_KAIROS_SKILL_NAMES ban holds
   //   `writing-single-spec`, a retired skill name unrelated to the doc-type vocabulary.
@@ -43,7 +43,7 @@ const TOKENS = [
   ["executing-plans", "renamed skill"],
   ["cli-code-review", "deleted skill"],
   ["review-dispatch", "dissolved doc"],
-  ["single-spec", "renamed doc type (→ standalone-spec)"],
+  ["single-spec", "renamed doc type (→ spec)"],
 ];
 
 // Tokens requiring SKILL.md-only scope filter
@@ -65,7 +65,7 @@ for (const [token, desc] of TOKENS) {
 // diagrams that ship beside the docs), so the retired doc-type spelling is pinned at zero
 // there too. This arm stands on its own rather than only through `emit:check` freshness:
 // the source could be edited to the old word and emitted freshly, and the sweep still trips.
-// A live control on `standalone-spec` proves the scan root is read, so the zero is the
+// A live control on `spec` proves the scan root is read, so the zero is the
 // sources' zero and not an empty read.
 test("grep sweep: the retired single-spec doc type in docs/diagrams/src → 0 hits", () => {
   const count = (pattern: string): number =>
@@ -77,7 +77,7 @@ test("grep sweep: the retired single-spec doc type in docs/diagrams/src → 0 hi
       10,
     );
   expect(
-    count("standalone-spec"),
+    count("spec"),
     "the diagram sources must name the current doc type, or this scan root is empty",
   ).toBeGreaterThan(0);
   const retired = count("single-spec");

@@ -23,7 +23,7 @@
 
 ### 收敛纪律
 
-每条发现都带有严重级别——**blocker** 或 **warn**——以及一个 lens。**Review Convergence** 是唯一的收口规则：blocker 进入 `fix` 并重新评审；仅 warn 时以 `REVIEW_FIX` 收敛；零发现直接关闭。同一条规则关闭 wave、branch、phase-spec、charter、plan 与 standalone-spec 评审，因此没有任何一个面可以自造停止条件。
+每条发现都带有严重级别——**blocker** 或 **warn**——以及一个 lens。**Review Convergence** 是唯一的收口规则：blocker 进入 `fix` 并重新评审；仅 warn 时以 `REVIEW_FIX` 收敛；零发现直接关闭。同一条规则关闭 wave、branch、spec 与 plan 评审，因此没有任何一个面可以自造停止条件。
 
 ### kairos 作为分发载体
 
@@ -39,13 +39,13 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 
 | 阶段 | 编排器 | 交付给你什么 |
 |---|---|---|
-| 设计 | `cdd-design` | 设计对话，并落到一种 spec 形态——standalone-spec、phase-spec 或程序章程 |
-| 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec |
+| 设计 | `cdd-design` | 设计对话，落定决策记录，并在需要时交出 spec |
+| 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec（或决策记录） |
 | 计划 | `cdd-plan` | 任务波次——每波至多三个任务，由引擎强制执行 |
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-docs-review` 判每一种文档面（phase-spec、standalone-spec、plan、charter）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档、账本与会话。`cdd-spec-writer` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
+`cdd-docs-review` 判每一种文档面（spec、plan）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档与会话。`cdd-spec-writer` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
 
 ## 技能
 
@@ -53,14 +53,14 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
-| `cdd-design` | 编排器 | 头脑风暴路由（模式/档位/规模门禁）；交给参数化 spec-writer（standalone-spec / phase-spec / 程序章程） |
-| `cdd-spec-writer` | Spec-writer | 合并后的 standalone-spec / phase-spec / charter writer：在同一套参数化流程下撰写、评审并提交目标 spec |
+| `cdd-design` | 编排器 | 头脑风暴路由（explore → grilling → decision → spec?）；交给参数化 spec-writer |
+| `cdd-spec-writer` | Spec-writer | 参数化文档 writer（spec / decision）：在同一套流程下撰写、评审并提交目标文档 |
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
 | `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 自检义务 id |
 | `cdd-docs-fix` | 工具 | 文档修复程序：验证一次派发轮次的发现与裁定，按它指名的类落地，普查每处改动的引用者，并为每条发现记一条处置 |
-| `cdd-prune` | 工具 | 退役程序：读取引擎的只读 prune 扫描，为每个闭合程序批补上逐相位交付读数，只执行已确认的删除 |
+| `cdd-prune` | 工具 | 退役程序：读取引擎的只读 prune 扫描，列出孤儿文档与阶段工作区，只执行已确认的删除 |
 
 走到评审循环的每条流程共用一个人工停点：`cdd-spec-writer` 的 `intent-window` 节点。窗口处，编排器在对话中复述合约的关键要点，并问有没有要补或要改；作者是这个流程里唯一的答复者，不经该节点的 hop 直接派发。答继续授权引擎的 `next:` 面沿整条相位线——合约评审、计划评审、派发与波次评审——走到闭合，不授权该线以外的轮次。窗口不是内容批准，也不留下「文档已批准」的事实。每答一次更改，重写后窗口重问一次；编排者自己的文档改写不经过窗口、不重开，直接回到评审循环。自查通过不授权任何事：它只是编排器对文档自身的通读，从来不是派发的来源。
 
@@ -118,11 +118,11 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 /skill:cdd-design
 ```
 
-其余无需配置。每个技能都按需获取引擎，运行态保存在 `.kairos/cdd/` 下——工作区会在首次派发时自发布 `.kairos/.gitignore`（内容 `*`），因此运行产物既不进你的提交，也不会被引擎读取的干净树门禁看见。
+其余无需配置。每个技能都按需获取引擎，运行态保存在 `.kairos/cdd/` 下——工作区会在首次派发时自发布 `.kairos/.gitignore`（内容 `*`），因此运行产物既不进你的提交，也不会被引擎读取的干净树门禁看见。文档根 `docs/kairos/` 与 `.kairos/` 都不进 git，所以落定决策的冻结是同工作副本内的防误改，不是防篡改；在 tracked arm 上，git 自身就是背书。
 
 ## CDD 引擎 CLI
 
-引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（round / inspect / base / schema / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
+引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（round / inspect / decision / base / schema / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
 
 | 标识符 | CLI 二进制 | 宿主 marker | 交付状态 |
 |--------|------------|-------------|----------|

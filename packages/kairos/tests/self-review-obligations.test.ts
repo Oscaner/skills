@@ -283,11 +283,10 @@ const lensWordsOf = (text: string): readonly string[] => {
  *  type, and the same heading in every branch file so a reader finds it where it expects to. */
 const TIER_SECTION = "## Coordinate tier";
 
-/** One target type's tier row keys, in declaration order — one key is one criterion row. The arm
- *  reads the key column and the table's presence, never a sentence: a reworded row stays green
- *  and a deleted one is red. `standalone-spec` has no entry of its own — both spec types are one
- *  review kind, so its table carries the `phase-spec` keys and points at that file's wording. */
-const TIER_ROW_KEYS: Readonly<Record<Exclude<DocType, "standalone-spec">, readonly string[]>> = {
+/** One document type's tier row keys, in declaration order — one key is one criterion row. The
+ *  arm reads the key column and the table's presence, never a sentence: a reworded row stays
+ *  green and a deleted one is red. Every document type owns a branch file and its own table. */
+const TIER_ROW_KEYS: Readonly<Record<DocType, readonly string[]>> = {
   plan: [
     "coordinate-tier",
     "existence-by-verb",
@@ -295,8 +294,8 @@ const TIER_ROW_KEYS: Readonly<Record<Exclude<DocType, "standalone-spec">, readon
     "symbol-absent",
     "range-drift",
   ],
-  "phase-spec": ["coordinate-tier", "symbol-absent", "range-drift"],
-  charter: ["coordinate-tier", "symbol-absent", "range-drift"],
+  spec: ["coordinate-tier", "symbol-absent", "range-drift"],
+  decision: ["coordinate-tier", "symbol-absent", "range-drift"],
 };
 
 /** The first-column keys of the table under `TIER_SECTION`, in declaration order, and nothing
@@ -901,15 +900,11 @@ describe("P53 — every document type ships its branch file, and the reading nod
   it("each branch file carries this type's coordinate tier as a table of named rows", () => {
     // The tier is this type's criteria for coordinates, and its shape is one table with one row
     // per criterion: the arm reads the table's presence and its key column, never the wording.
-    // `standalone-spec` borrows the `phase-spec` keys — both types are one review kind, and that
-    // file keeps the wording, so a copy here would be the second home it forbids.
     for (const type of DOC_TYPE_VALUES) {
       const text = files.get(`${type}.md`) ?? "";
       expect(text, `branches/${type}.md carries no coordinate-tier table`).toContain(TIER_SECTION);
-      const expected =
-        type === "standalone-spec" ? TIER_ROW_KEYS["phase-spec"] : TIER_ROW_KEYS[type];
       expect(tierRowKeysOf(text), `branches/${type}.md coordinate-tier row keys`).toEqual([
-        ...expected,
+        ...TIER_ROW_KEYS[type],
       ]);
     }
   });
@@ -940,7 +935,7 @@ const PROMPT_POINTERS = [
 
 /** The six kind-specific slot nouns the block may not carry: it declares ONE pair of general
  *  nouns for every type, so a kind's own pair here would make one block print two meanings. */
-const KIND_NOUNS = ["spec", "plan", "charter", "downstream author", "implementer", "phase author"];
+const KIND_NOUNS = ["spec", "plan", "decision", "downstream author", "implementer", "phase author"];
 
 /** The clause's required parts — the Rule's pointer to where the rest of the clause sits, the
  *  stance, the criterion, the two tiers and the tail's six obligations (the `## Invariants` rows

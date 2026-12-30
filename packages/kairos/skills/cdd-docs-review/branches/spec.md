@@ -1,10 +1,10 @@
-# phase-spec branch
+# spec branch
 
-**This branch serves the target type `phase-spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string, so there is no table to consult and nothing to keep in step. It states the order a `phase-spec` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own; this file does not restate them. It does not restate the calibration either: outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline, and a copy here would be the second home.
+**This branch serves the target type `spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string, so there is no table to consult and nothing to keep in step. It states the order a `spec` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own; this file does not restate them. It does not restate the calibration either: outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline, and a copy here would be the second home.
 
 **A stale pair is visible, never silent.** The skill ships from one package and the engine from another, and a consumer's engine is usually the newer of the two. Because this file opens by naming the type it serves, a round reading it can tell that it is reading its own branch; a mismatch between what the engine sends and what this file expects shows up as a criterion this file does not carry, not as a round that quietly judged nothing.
 
-A `phase-spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — which is why this branch closes on a resolution node and why the `standalone-spec` branch, whose downstream is the implementation face directly, does not. One step down, that plan turns this document into tasks, and the person acting on this document is the implementer who builds from those tasks, so what they would build wrong is the code itself: a condition this document leaves unwritten becomes a task whose implementer guesses, and the code built against that guess is the wrong thing.
+A `spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — the `PIPELINE_NEXT` row for `spec` is `kairos:cdd-plan`, which is why this branch closes on a resolution node. One step down, that plan turns this document into tasks, and the person acting on this document is the implementer who builds from those tasks, so what they would build wrong is the code itself: a condition this document leaves unwritten becomes a task whose implementer guesses, and the code built against that guess is the wrong thing.
 
 ## Lens vocabulary
 
@@ -70,7 +70,7 @@ The table is where the tier lives. The `Present tense is refused` family below i
 
 ## Criteria carried
 
-The six families below are this type's criterion prose. The calibration block is not among them and is not repeated here. Each family names the nodes it binds to, so a family that is silently dropped leaves a visible gap rather than an evenly green round.
+The five families below are this type's criterion prose. The calibration block is not among them and is not repeated here. Each family names the nodes it binds to, so a family that is silently dropped leaves a visible gap rather than an evenly green round.
 
 ### URC — one cycle, lens-tagged findings
 
@@ -87,10 +87,6 @@ Every behaviour claim — a usage-line attribution, a semantic contract, a byte 
 ### Present tense is refused
 
 A present-tense description of the tree as it stands is refused in a spec and in a plan alike. What belongs to the plan is the work item — a `- Modify: <path>` line — and what belongs to the spec is the condition that must hold. Restate such a description as that condition. A coordinate is neither: never the substitute for a work item and never an assertion, and the coordinate tier above says what this type reads of one — a plan may carry one as a sight line, while in a spec its appearance is a writing observation a docs-fix round deletes. And ask of every assertion which layer would refute it: a statement only a reading of the implementation can refute — which symbol, which filter, what order, which file — is mechanism prose, so it takes one anchor at most or belongs to the plan. In a design spec a measurement input is a lens-tagged finding unless it is restated as a condition that must hold. Binds to: `carrier sweep`, `whole-doc self-read`.
-
-### Program conformance — the phase sits inside its charter's row
-
-A phase is not judged on its own. Judge it against its parent charter at `INPUT_CHARTER` — the charter its `program:` names: the phase must sit inside the row the charter's Phase inventory registered for it, and a phase that reaches beyond that row is a completeness finding. The same defect reads from the other side when no row registers the phase at all, and it is stated as that missing row rather than as an over-reach. Binds to: `advance face`, `resolution check`.
 
 ### Closed waves are history
 

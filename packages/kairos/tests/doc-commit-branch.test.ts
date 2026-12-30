@@ -22,8 +22,8 @@ const TWO_ARM_FLOWS = [
   {
     skill: "cdd-spec-writer",
     commitNode: "commit-spec",
-    commitTarget: "intent-window",
-    untrackedTarget: "intent-window",
+    commitTarget: "target?",
+    untrackedTarget: "target?",
   },
   {
     skill: "cdd-plan",
@@ -171,7 +171,7 @@ test("closeout-backfill writes only and carries no commit word", () => {
   expect(block).not.toBeNull();
   expect(block!).not.toMatch(/commit/i);
   expect(block!).toContain("## Change history");
-  expect(block!).toContain("Phase inventory");
+  expect(block!).not.toContain("Phase inventory");
 });
 
 test("the persisted 'reads a ref' review claim is zero across the five skills", () => {

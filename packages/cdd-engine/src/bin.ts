@@ -975,7 +975,7 @@ export class Boot {
     return {
       slug: head.slug,
       docType: declared.kind === "declared" ? declared.type : null,
-      program: head.program,
+      program: null,
       // The version is DERIVED, never stored twice: the register's newest row (numeric order)
       // is the document's version, and the head key answers only when the register declares
       // no version at all — the bookkeeping face cannot hold a second authority over the

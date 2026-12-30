@@ -340,6 +340,29 @@ describe("the six projections", () => {
     expect(projector.slices().decision.taskHeadingPattern()).toBeUndefined();
   });
 
+  it("declares a list key's schema and reference shape as a list of strings", () => {
+    const listKeys: readonly (readonly [DocType, string])[] = [
+      ["decision", "supersedes"],
+      ["decision", "related"],
+      ["spec", "driven-by"],
+    ];
+    for (const [type, key] of listKeys) {
+      const property = projector.schema()[type].properties[key];
+      expect(property !== undefined && "anyOf" in property, `${type}.${key} schema`).toBe(true);
+      if (property === undefined || !("anyOf" in property)) continue;
+      const [scalar, list] = property.anyOf;
+      expect(scalar.type).toBe("string");
+      expect(list.type).toBe("array");
+      expect(list.items).toEqual({ type: "string", pattern: scalar.pattern });
+      const entry = projector
+        .reference()
+        [type].entries.find((candidate) => candidate.anchor === key);
+      expect(entry?.cardinality, `${type}.${key} reference`).toBe("list");
+    }
+    const slug = projector.schema().decision.properties.slug;
+    expect(slug !== undefined && !("anyOf" in slug)).toBe(true);
+  });
+
   it("derives the projection from the table — a doctored row moves it", () => {
     const base = projector.schema().plan.required;
     const doctored: DeclaredRegistries = {

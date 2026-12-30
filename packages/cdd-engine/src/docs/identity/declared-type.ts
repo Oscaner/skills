@@ -82,6 +82,12 @@ const normalizedTypeOf = (declared: string): DocType | null => {
   return successor ?? null;
 };
 
+/** Whether a raw `doc-type:` value is a conforming spelling of `type` at the declared-type
+ *  read: the current word itself, or a retired spelling the expand window normalizes to it.
+ *  A word retired with no successor never conforms. */
+export const docTypeValueConformsTo = (declared: string, type: DocType): boolean =>
+  normalizedTypeOf(declared) === type;
+
 /** Read one document's declared `doc-type:`, narrowed to the closed set. */
 export const declaredTypeOf = (content: string): DeclaredTypeRead => {
   let declared: string | null;

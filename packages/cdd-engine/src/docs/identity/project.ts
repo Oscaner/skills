@@ -53,6 +53,10 @@ interface DerivedElement {
   home: Home;
   /** The declared value shape, when the element carries one. */
   valuePattern?: string;
+  /** The value's cardinality — the declared cell with its `scalar` default materialized. It
+   *  rides the derivation chain because the schema and reference faces read the DERIVED
+   *  registry. */
+  cardinality: "scalar" | "list";
   /** Whether the generated skeleton emits this element's key — the declared cell, with its
    *  `emit` default materialized. It rides the derivation chain because the skeleton face
    *  reads the DERIVED registry, so a cell dropped here would simply not be read. */
@@ -93,12 +97,31 @@ export interface DocShape {
 // schema — the JSON Schema face
 // ---------------------------------------------------------------------------
 
-/** One schema property — a registered element's value shape as a JSON Schema property. */
-export interface SchemaProperty {
-  /** Every declared element's line/cell is a string. */
+/** One schema property — a registered element's value shape as a JSON Schema property. A
+ *  scalar key declares its string pattern directly; a list key declares both spellings the
+ *  contract accepts: one matching string or a sequence of them. */
+export type SchemaProperty = ScalarSchemaProperty | ListSchemaProperty;
+
+/** A scalar head value — one string matching the declared pattern. */
+export interface ScalarSchemaProperty {
+  /** Every declared scalar element's line/cell is a string. */
   type: "string";
   /** The declared value pattern — matches the element's line/cell in a conforming document. */
   pattern: string;
+  /** The property description — the element's identity (presence · home · ref). */
+  description: string;
+}
+
+/** A list head value — one matching string (a one-item list) or a sequence of them. */
+export interface ListSchemaProperty {
+  /** The two legal spellings of a declared list key. */
+  anyOf: readonly [
+    { readonly type: "string"; readonly pattern: string },
+    {
+      readonly type: "array";
+      readonly items: { readonly type: "string"; readonly pattern: string };
+    },
+  ];
   /** The property description — the element's identity (presence · home · ref). */
   description: string;
 }
@@ -208,6 +231,8 @@ export interface ReferenceEntry {
   refKind: RefKind;
   /** The declared value pattern the reference rides on, when the element carries one. */
   valuePattern?: string;
+  /** The value's cardinality — a list reference carries its pattern on every item. */
+  cardinality: "scalar" | "list";
 }
 
 /** One doc type's reference projection — one entry per registered element, in registry order. */
@@ -395,6 +420,7 @@ export class Projector {
       refKind: element.refKind ?? "none",
       home: element.home,
       valuePattern: element.valuePattern,
+      cardinality: element.cardinality ?? "scalar",
       skeleton: element.skeleton ?? "emit",
     };
   }
@@ -445,11 +471,18 @@ export class Projector {
     const required: string[] = [];
     for (const element of elements) {
       if (element.valuePattern !== undefined) {
-        properties[element.anchor] = {
-          type: "string",
-          pattern: element.valuePattern,
-          description: `presence: ${element.presence} · home: ${element.home} · ref: ${element.refKind}`,
-        };
+        const description = `presence: ${element.presence} · home: ${element.home} · ref: ${element.refKind}`;
+        const pattern = element.valuePattern;
+        properties[element.anchor] =
+          element.cardinality === "list"
+            ? {
+                anyOf: [
+                  { type: "string", pattern },
+                  { type: "array", items: { type: "string", pattern } },
+                ],
+                description,
+              }
+            : { type: "string", pattern, description };
       }
       if (element.presence === "required") required.push(element.anchor);
     }
@@ -507,6 +540,7 @@ export class Projector {
         anchor: element.anchor,
         refKind: element.refKind,
         valuePattern: element.valuePattern,
+        cardinality: element.cardinality,
       })),
     };
   }

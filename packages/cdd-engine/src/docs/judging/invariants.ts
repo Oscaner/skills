@@ -35,6 +35,7 @@ import { Lineage } from "../grammar/lineage.ts";
 import type { HeadingBranch, MarkdownTree } from "../grammar/markdown-tree.ts";
 import { TaskBlocks } from "../grammar/task-blocks.ts";
 import type { TaskBlock } from "../grammar/types.ts";
+import { docTypeValueConformsTo } from "../identity/declared-type.ts";
 import {
   DocParser,
   type ParsedDoc,
@@ -1002,11 +1003,13 @@ export class DomainInvariant extends Invariant {
           continue;
         }
         if (rawPattern === undefined) continue;
-        // The `doc-type` key's value domain has ONE home (`declared-type.ts#declaredTypeOf`):
-        // the retired spelling is refused there (`unknown-value` carrying the old word), so this
-        // rule judges the raw head value against the registered pattern like every other
-        // front-matter key — a second normalization here would keep a retired word conforming.
-        if (!new RegExp(rawPattern).test(raw)) {
+        // The `doc-type` key's value domain has ONE home (`declared-type.ts`): every current
+        // vocabulary word matches the registered pattern, and the expand window also admits a
+        // retired spelling whose successor is the dispatched docKey.
+        const patternConforms = new RegExp(rawPattern).test(raw);
+        const expandConforms =
+          element.anchor === "doc-type" && docTypeValueConformsTo(raw, ctx.docKey);
+        if (!patternConforms && !expandConforms) {
           findings.push(
             this.finding(
               ctx,
@@ -1264,8 +1267,7 @@ export class CrossDocChainInvariant extends Invariant {
 
   /** The plan chain face — the plan's identity chain is the identity document sharing its
    *  `slug:`: a plan with no same-slug identity document has no design spec to dispatch
-   *  against, and the finding names the `slug` key. The positive half is any identity
-   *  document (spec / decision) carrying the same slug. */
+   *  against, and the finding names the `slug` key. The positive half is a same-slug `spec`. */
   #planChain(ctx: JudgeContext): FindingDraft[] {
     if (ctx.docKey !== "plan") return [];
     const slug = ctx.head.slug;

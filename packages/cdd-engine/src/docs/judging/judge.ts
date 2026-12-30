@@ -117,9 +117,8 @@ export interface JudgeOptions {
 
 /**
  * Judge — the coordinator. Invariant: a document's verdict is the ordered product of the
- * declared rule rows applicable to its type, each stamped by its own declaration and each
- * exempted from skip only by a proven closure — so no caller can add, reorder or silence a
- * judgment without changing the table.
+ * declared rule rows applicable to its type, each stamped by its own declaration — so no
+ * caller can add, reorder or silence a judgment without changing the table.
  */
 export class Judge {
   /** The per-doc-type policy sets — the declaration-derived doc-scope strategy family, each
@@ -159,8 +158,8 @@ export class Judge {
 
   /** The declared doc-scope composition — derived from the injected table (only
    *  `scope: "doc"` rows: a doc judgment never runs a ledger rule). One strategy instance per
-   *  row per construction, handed back PAIRED with its own declaration so the tier and the
-   *  closed-document exemption travel with the strategy instead of being looked up twice. */
+   *  row per construction, handed back PAIRED with its own declaration so the tier travels with
+   *  the strategy instead of being looked up twice. */
   static policy(registry: readonly RuleDeclaration[]): Record<DocType, readonly DocRuleBinding[]> {
     const declarations = registry.filter(
       (declaration): declaration is DocRuleDeclaration => declaration.scope === "doc",

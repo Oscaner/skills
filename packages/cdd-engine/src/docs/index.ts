@@ -135,8 +135,6 @@ export {
   type DocRootPaths,
   DocumentIndex,
   type DocumentWorld,
-  docNamespaceOf,
-  docRootNamesOf,
   type IndexedDocument,
 } from "./judging/closure.ts";
 export {

@@ -49,8 +49,8 @@ import {
   WaveWidthInvariant,
 } from "./invariants.ts";
 
-/** The cells both scopes declare: identity, applicability, tier and the closed-document
- *  exemption. A rule's tier is DECLARED here, beside the rule, so "does a hit refuse the
+/** The cells both scopes declare: identity, applicability, tier and the retired closed-document
+ *  cell. A rule's tier is DECLARED here, beside the rule, so "does a hit refuse the
  *  round or only warn" has exactly one home. */
 export interface RuleDeclarationBase {
   /** The rule id (kebab) — the strategy's `name` and the `checked` row's label. */
@@ -60,8 +60,9 @@ export interface RuleDeclarationBase {
   /** The tier a hit carries: `block` refuses the round, `warn` only annotates it. The value
    *  is stamped onto every finding this row produces (never filled by a strategy). */
   readonly severity: "block" | "warn";
-  /** Whether a CLOSED document exempts this row: the shape rows do, the long-standing
-   *  structural rules do not. */
+  /** Retired: the closed-document concept left the document world, so no judgment reads this
+   *  cell. The reading yield face still carries it until that arm retires with
+   *  `ReadingFacts.closed`. */
   readonly skipWhenClosed: boolean;
   /** WHERE this row's judgment runs — a non-empty subset of the closed seat vocabulary. A doc
    *  row carries the two doc-side seats; a ledger row carries `ledger`. The column is
@@ -93,8 +94,8 @@ export interface LedgerRuleDeclaration extends RuleDeclarationBase {
 export type RuleDeclaration = DocRuleDeclaration | LedgerRuleDeclaration;
 
 /** The rule registry — the doc-scope rows and the ledger-scope rows of one table. A row is
- *  the whole fact of one judgment: its id, the doc types it applies to, its tier, its
- *  closed-document exemption, its seat and the strategy class its `create()` builds. */
+ *  the whole fact of one judgment: its id, the doc types it applies to, its tier, its seat and
+ *  the strategy class its `create()` builds. */
 export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   {
     scope: "doc",
@@ -143,8 +144,7 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
   },
   // The ORDER leg of the version lineage. Its id is historical (it names the retired "the
   // newest row is last" assertion); the judgment is monotonicity, and the direction never
-  // enters it. A closed document is exempt: re-sorting a closed history is pure churn, and the
-  // rule targets a row misplaced in flight.
+  // enters it.
   {
     scope: "doc",
     id: "change-history-newest-last",

@@ -2073,6 +2073,43 @@ describe("the path grammar", () => {
   });
 });
 
+describe("the plan's identity chain", () => {
+  const slug = "d1-fixture-decision";
+  const plan = doctored(PLAN, [["slug: 2026-01-15-fixture-design", `slug: ${slug}`]]);
+  const chainOver = (documents: readonly IndexedDocument[]): Judge =>
+    judgeOver({ registry: [rowOf("cross-doc-chain")], documents });
+
+  it("reports slug when the only same-slug document is a decision", () => {
+    const findings = chainOver([
+      { rel: DECISION_PATH, slug, docType: "decision" },
+      { rel: PLAN_PATH, slug, docType: "plan" },
+    ]).judge(inputOf("plan", plan));
+    expect(findings.map((finding) => finding.kind)).toEqual(["cross-doc-chain"]);
+    expect(findings.map((finding) => finding.field)).toEqual(["slug"]);
+  });
+
+  it("passes a plan whose slug is carried by a spec", () => {
+    const documents: readonly IndexedDocument[] = [
+      { rel: SPEC_PATH, slug, docType: "spec" },
+      { rel: PLAN_PATH, slug, docType: "plan" },
+    ];
+    expect(chainOver(documents).judge(inputOf("plan", plan))).toEqual([]);
+  });
+});
+
+describe("the expand-window spelling reads as spec", () => {
+  const LEGACY_SPEC = doctored(SPEC, [["doc-type: spec", "doc-type: standalone-spec"]]);
+
+  it("admits the retired spelling and reports only the missing driven-by", () => {
+    expect(judgeOver({}).judge(inputOf("spec", LEGACY_SPEC))).toEqual([]);
+    const missing = doctored(LEGACY_SPEC, [["driven-by: [d1]\n", ""]]);
+    const findings = judgeOver({}).judge(inputOf("spec", missing));
+    expect(findings.map((finding) => `${finding.kind}@${finding.field}`)).toEqual([
+      "presence@driven-by",
+    ]);
+  });
+});
+
 describe("the identity chain over an incomplete scan", () => {
   /** A plan whose own identity pair is on disk but absent from the index — the scan discarded
    *  it, so the index's silence is not the disk's. */

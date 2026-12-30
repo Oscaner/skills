@@ -10,13 +10,11 @@
 //                      the chain rules ask it (whether ANY identity document carries a
 //                      slug). It answers a SET and never picks.
 //
-// Module-level exports are the types, the two path-fact readers and the index class — zero
-// behaviour-carrying bare functions.
+// Module-level exports are the types and the index class — zero behaviour-carrying bare
+// functions.
 
-import path from "node:path";
 import type { RepoPath } from "../../env/paths/root.ts";
-import { DOC_TYPE_VALUES } from "../identity/types.ts";
-import { PathShape } from "./shape-rules.ts";
+import type { DocType } from "../identity/types.ts";
 
 /** One document an identity scan indexed: the coordinate, its declared `slug:` and its
  *  declared `doc-type:` ("" when it declares none). A document with no declared slug is
@@ -62,23 +60,9 @@ export interface DocumentWorld {
   complete(): boolean;
 }
 
-/** The document types that identify a design — every declared type except a plan, whose
- *  chain is the identity document sharing its slug. */
-const IDENTITY_DOC_TYPES: ReadonlySet<string> = new Set(
-  DOC_TYPE_VALUES.filter((type) => type !== "plan"),
-);
-
-/** The namespace a repo-root form is written under (`docs/kairos`) — the common parent of
- *  the spec root, derived from the injected doc roots rather than a second literal. */
-export const docNamespaceOf = (roots: DocRootPaths): string =>
-  path.posix.dirname(PathShape.normalize(roots.specs));
-
-/** The `<segments>` form a sibling-scan message names (`decisions/specs/plans`) — the doc
- *  roots' own base names, never a hand-written copy of them. */
-export const docRootNamesOf = (roots: DocRootPaths): string =>
-  [roots.decisions, roots.specs, roots.plans]
-    .map((root) => path.posix.basename(PathShape.normalize(root)))
-    .join("/");
+/** The doc type that carries a plan's design identity — a plan is chained to the spec sharing
+ *  its slug; a decision or another plan never satisfies that chain. */
+const IDENTITY_DOC_TYPES: ReadonlySet<string> = new Set<DocType>(["spec"]);
 
 /**
  * DocumentIndex — the slug → document relation over one identity scan. Invariant: a slug

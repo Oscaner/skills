@@ -30,7 +30,7 @@
 //      doc-contract gate flags the leftovers: the gate's boundary is shape, not fill,
 //      and a freshly generated skeleton proves the claim false. The pinned bytes are
 //      that parenthetical's own words, one arm per skill file — never the token
-//      `doc-contract`, which `cdd-spec-writer`'s `author-spec` node names legitimately.
+//      `doc-contract`, which `cdd-writing-docs`'s `author-document` node names legitimately.
 //   ⑲ refusal-channel roster (retired, guarded by a zero-hit arm) — `cdd-dev` used to read
 //      the `CDD_BLOCKED_GATES` rows out one by one; the engine prints that set, so the
 //      instruction points at the channel instead. The arm now reads the `## Disciplines`
@@ -222,7 +222,7 @@ test("⑰ shipped skill prose carries zero sidecar file-name literal", () => {
  *  the sentence in one file reddens that side alone. */
 const RETIRED_SELF_REVIEW_CLAIMS: readonly { skill: string; claim: string }[] = [
   { skill: "cdd-plan", claim: "cheap hygiene the doc-contract gate would otherwise flag" },
-  { skill: "cdd-spec-writer", claim: "cheap hygiene the doc-contract gate would otherwise flag" },
+  { skill: "cdd-writing-docs", claim: "cheap hygiene the doc-contract gate would otherwise flag" },
 ];
 
 test.each(RETIRED_SELF_REVIEW_CLAIMS)(
@@ -571,11 +571,11 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
   ).toBe(true);
   const description = text.match(/^description: (.+)$/m)?.[1] ?? "";
   expect(
-    description.includes("hands the request to the parameterized spec-writer"),
-    "cdd-design's description does not hand the request to the spec-writer — the writer runs in this session, so the flow hands the request over rather than dispatching a child",
+    description.includes("hands the request to the parameterized document writer"),
+    "cdd-design's description does not hand the request to the document writer — the writer runs in this session, so the flow hands the request over rather than dispatching a child",
   ).toBe(true);
   expect(
     description.includes("dispatches"),
-    "cdd-design's description dispatches the spec-writer — the writer runs in this session, in the same agent, so a dispatch would name a child that never exists",
+    "cdd-design's description dispatches the document writer — the writer runs in this session, in the same agent, so a dispatch would name a child that never exists",
   ).toBe(false);
 });

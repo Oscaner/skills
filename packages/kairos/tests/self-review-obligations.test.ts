@@ -2,13 +2,13 @@
 // discipline clauses. The obligations are instruction prose, so they live on the shipped face
 // and nowhere else in the engine:
 //
-//   ① THE INTENT WINDOW (×1, `cdd-spec-writer`) — the family's one approval stop is the
-//      `intent-window` node, and the discipline lives in the spec-writer alone: the author is
+//   ① THE INTENT WINDOW (×1, `cdd-writing-docs`) — the family's one approval stop is the
+//      `intent-window` node, and the discipline lives in the document writer alone: the author is
 //      the only party who answers, an empty answer is not a continue and still waits, the
 //      author's continue authorizes the engine's `next:` face along the whole phase line to
 //      closure, and the window is no approval of the content;
 //   ② THE WRITE AUTHORITY (×3) — the three flows that dispatch the first NEXT-loop round
-//      (`cdd-spec-writer` / `cdd-plan` / `cdd-dev`) state the three-way split (creation to
+//      (`cdd-writing-docs` / `cdd-plan` / `cdd-dev`) state the three-way split (creation to
 //      the orchestrator, content-face amendment to the dispatched round, structure face
 //      to the orchestrator alone);
 //   ③ THE ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
@@ -86,16 +86,16 @@ const ROSTER = Object.keys(KAIROS_PROFILE.roster).sort();
 
 /** The flows that author + dispatch the first NEXT-loop round (§7.2's three landing
  *  points) — the write authority's three carriers. */
-const DISPATCH_OWNERS = ["cdd-spec-writer", "cdd-plan", "cdd-dev"] as const;
+const DISPATCH_OWNERS = ["cdd-writing-docs", "cdd-plan", "cdd-dev"] as const;
 
 /** The authoring flows whose `run-cdd-docs-review-session` node imports the review procedure
  *  instead of restating its obligations. */
-const SELF_REVIEW_IMPORTERS = ["cdd-spec-writer", "cdd-plan"] as const;
+const SELF_REVIEW_IMPORTERS = ["cdd-writing-docs", "cdd-plan"] as const;
 
 /** The flows that CITE a discipline id — the reference side of the one-directional check.
  *  `cdd-design` is here because its grilling node names `alternatives-before-design`; a pair
  *  of writer flows alone would leave that citation unwatched. */
-const CITING_SKILLS = ["cdd-design", "cdd-plan", "cdd-spec-writer"] as const;
+const CITING_SKILLS = ["cdd-design", "cdd-plan", "cdd-writing-docs"] as const;
 
 /** The one import's two spellings: the Claude Code plugin form and pi's flat namespace. */
 const DOCS_REVIEW_REF = "/kairos:cdd-docs-review";
@@ -118,9 +118,9 @@ const TOKENS = {
   blockedChannel: "`CDD_BLOCKED`",
 } as const;
 
-/** The Intent window discipline's one title — the check that it lives in the spec-writer alone
+/** The Intent window discipline's one title — the check that it lives in the document writer alone
  *  reads it as a `### ` discipline block, never as a bolded lead-in inside a paragraph. */
-const INTENT_WINDOW_OWNER = "cdd-spec-writer";
+const INTENT_WINDOW_OWNER = "cdd-writing-docs";
 
 /** The clauses the discipline states, each read inside its own block: the sole answering party,
  *  the empty answer that still waits, the continue that authorizes the engine's `next:` face to
@@ -177,7 +177,7 @@ const ID_SHAPE = /`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g;
 const CITATION_SITES: readonly (readonly [skill: string, opens: string])[] = [
   ["cdd-design", "State the alternatives before the frontier"],
   ["cdd-plan", "Registered disciplines bind while filling:"],
-  ["cdd-spec-writer", "Registered disciplines bind while filling:"],
+  ["cdd-writing-docs", "Registered disciplines bind while filling:"],
 ];
 
 /** The one sentence a declared site opens: from its opening words to the full stop that ends it
@@ -542,7 +542,7 @@ class SkillSurface {
 
 const SURFACE = SkillSurface.of();
 
-describe("the Intent window discipline lives in the spec-writer alone", () => {
+describe("the Intent window discipline lives in the document writer alone", () => {
   it("the discipline lands in one flow and in no other", () => {
     expect(SURFACE.carrying(TOKENS.intentWindow)).toEqual([INTENT_WINDOW_OWNER]);
   });

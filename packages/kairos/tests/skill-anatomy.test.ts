@@ -1037,7 +1037,7 @@ test("every Intent window carrier pins the intent-window node and its two exits"
       .map((e) => `${e.label} → ${labelOf(e.to)}`)
       .sort();
     expect(exits, `${name} intent-window out-edges`).toEqual([
-      "change → author-spec",
+      "change → author-document",
       "continue → review-round",
     ]);
   }

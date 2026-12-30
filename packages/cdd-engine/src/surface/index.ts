@@ -170,15 +170,19 @@ export {
 } from "./words/words.ts";
 
 /** The surface's construction facts — the injected clock the in-flight rows are computed
- *  through, the host a routed skill reference renders for, and the usage line face the
- *  command tree owns. */
+ *  through, the detected harness host both a routed skill reference and `init`'s fallback
+ *  read, and the usage line face the command tree owns. */
 export interface CliOptions {
   /** The clock a pinned run injects. */
   readonly clock?: Clock;
   /** The translation port the word table resolves every human-facing sentence through. */
   readonly translate?: Translate;
-  /** The dispatch host the route face renders skill references for (`""` = no harness). */
+  /** The detected harness answer: the route face renders skill references for it and `init`
+   *  adopts it as its fallback when `--harness` is absent (`""` = no harness). */
   readonly host?: string;
+  /** Whether `init` may open its interactive harness menu — stdin and stdout both TTY by
+   *  default. */
+  readonly interactive?: boolean;
   /** The usage line face — the ONE derivation of a command node's first help line. The
    *  command tree injects it; an unwired surface answers the empty line, which the usage face
    *  renders as no line at all rather than a fabricated one. */
@@ -238,6 +242,10 @@ export class Cli {
 
   /** The two writers every byte goes through. */
   readonly #io: TextStreams;
+  /** The detected harness answer handed to the `init` shell. */
+  readonly #host: string;
+  /** Whether the `init` shell may open its harness menu. */
+  readonly #interactive: boolean;
   /** The declaration's ONE projection — the parse tree and the usage line's home. */
   readonly #builder: CommandTreeBuilder;
   /** The pure commands' scope rejection. */
@@ -270,6 +278,9 @@ export class Cli {
     this.graph = new GraphView(this.words);
     this.prompts = new PromptBandsRenderer();
     this.#io = opts.io ?? Cli.#processWriters();
+    this.#host = opts.host ?? "";
+    this.#interactive =
+      opts.interactive ?? (process.stdin.isTTY === true && process.stdout.isTTY === true);
     this.#entries = {
       run: opts.run,
       documents: opts.documents,
@@ -1022,6 +1033,8 @@ export class Cli {
           provisioner: this.#need("provisioner"),
           renderer: this.init,
           report,
+          interactive: this.#interactive,
+          detectedHost: this.#host,
         }).run(parsed);
       default:
         return 2;

@@ -469,6 +469,7 @@ export const TRANSLATION_KEY_LIST: readonly string[] = [
   "surface.render.init.failureLine",
   "surface.render.init.recommendedInstallFailure",
   "surface.render.init.recommendedUpdateFailure",
+  "surface.render.init.selectMessage",
   "surface.render.init.summaryPreview",
   "surface.render.init.summaryRun",
   "surface.render.init.tierSplit",

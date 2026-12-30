@@ -400,6 +400,88 @@ describe("the declaration", () => {
   });
 });
 
+describe("the --harness program flag", () => {
+  /** Run one `--harness` argv through the parse face with a stub provisioner. */
+  const runInit = async (
+    argv: readonly string[],
+  ): Promise<{
+    readonly code: number;
+    readonly hosts: readonly string[];
+    readonly stderr: string;
+  }> => {
+    const hosts: string[] = [];
+    const harness = new Harness({
+      provisioner: {
+        plan: (host: string) => {
+          hosts.push(host);
+          return [];
+        },
+        apply: async () => ({ kind: "green" as const }),
+      } as never,
+    });
+    const code = await harness.cli.run(argv);
+    return { code, hosts, stderr: harness.stderr };
+  };
+
+  it("declares harness as a program-scope row and drops it from init's own keys", () => {
+    expect(ARGV_CHANNEL.harness.scope).toBe("program");
+    expect(commandNamed("init")?.keys.map((key) => key.key)).toEqual([
+      "update",
+      "includeRecommends",
+    ]);
+  });
+
+  it("lists --harness in the program flags and registers it once on init --help", async () => {
+    const line =
+      new CommandTreeBuilder(translate)
+        .programHelpText()
+        .split("\n")
+        .find((row) => row.includes("accepted at any position")) ?? "";
+    expect(line).toContain(ARGV_CHANNEL.harness.flag);
+
+    const harness = new Harness();
+    expect(await harness.cli.run(["init", "--help"])).toBe(0);
+    const optionLines = harness.stdout
+      .split("\n")
+      .filter((row) => row.includes("--harness <claude|pi>"));
+    expect(optionLines).toHaveLength(1);
+  });
+
+  it("accepts both spellings before and after the command, and takes the last occurrence", async () => {
+    for (const argv of [
+      ["init", "--harness", "pi", "--dry-run"],
+      ["--harness", "pi", "init", "--dry-run"],
+      ["init", "--harness=pi", "--dry-run"],
+      ["--harness=pi", "init", "--dry-run"],
+      ["--harness", "claude", "init", "--harness", "pi", "--dry-run"],
+    ] as const) {
+      const result = await runInit(argv);
+      expect(result.code, argv.join(" ")).toBe(0);
+      expect(result.hosts, argv.join(" ")).toEqual(["pi"]);
+    }
+  });
+
+  it("accepts the flag on a read command that does not consume it", async () => {
+    const harness = new Harness({
+      base: () => ({
+        kind: "refused",
+        outcome: { kind: "usage", reason: { kind: "read-failure", target: "p.md" } },
+      }),
+    });
+    await harness.cli.run(["base", "get", "--plan", "p.md", "--harness", "pi"]);
+    expect(harness.stderr).not.toContain("unknown option");
+  });
+
+  it("refuses an unknown value through the enum domain without running the command", async () => {
+    const result = await runInit(["init", "--harness", "bogus", "--dry-run"]);
+    expect(result.code).toBe(2);
+    expect(result.hosts).toEqual([]);
+    expect(result.stderr).toContain(
+      translate("cli.error.enumMustBeOneOf", { values: ARGV_CHANNEL.harness.values.join(" | ") }),
+    );
+  });
+});
+
 describe("the shells — three actions and no fourth", () => {
   it("implement: one advance, the value handed over unchanged, the request read off the flags", async () => {
     const calls: RunCalls = { advance: [], preview: [] };

@@ -122,6 +122,11 @@ export class InitRenderer {
     return lines;
   }
 
+  /** The interactive harness menu's question — the one prompt word the `init` face owns. */
+  selectMessage(): string {
+    return this.#words.translate("surface.render.init.selectMessage");
+  }
+
   /** One rendered line — the stream and the text, kept apart so a caller writes it where it
    *  belongs instead of choosing a stream of its own. */
   static #line(stream: "stdout" | "stderr", text: string): InitLine {

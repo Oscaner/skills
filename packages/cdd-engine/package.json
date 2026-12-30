@@ -26,6 +26,7 @@
     "smoke": "vitest run src/__tests__/smoke.integration.test.ts"
   },
   "dependencies": {
+    "@clack/prompts": "^1.9.1",
     "commander": "^15.1.0",
     "diff": "^10.0.1",
     "execa": "^10.2.1",

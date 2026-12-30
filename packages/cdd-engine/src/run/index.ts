@@ -366,7 +366,7 @@ export interface BoardDoc {
    *  head's declared `version:` answers only when the register carries no version row, and
    *  the cell is null when neither does. Derived at read time, never a stored second copy. */
   readonly version: string | null;
-  /** The declared `title:`, or null — the program board's phase annotation. */
+  /** The declared `title:`, or null when the document's head declares none. */
   readonly title: string | null;
 }
 

@@ -5,7 +5,7 @@
 // INVARIANT — a target type's difference lives in a ROW, never in a branch of the
 // lifecycle: the audit target (how the open item resolves), the product face (the
 // review-lead round mode the line's rounds count under) and the next-hop consumption
-// semantics. A seventh target type is a new row plus its own declaration upstream; the
+// semantics. A new target type is a new row plus its own declaration upstream; the
 // lifecycle that reads this table does not change.
 //
 // The phase ORDER is not a row: opening work → review lead → fix → re-review is the one

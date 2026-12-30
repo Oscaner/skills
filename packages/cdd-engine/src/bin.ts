@@ -947,10 +947,10 @@ export class Boot {
     return null;
   }
 
-  /** Whether an argv carries a `--type` value outside the declared domain — both spellings
-   *  count, the last occurrence wins, and an absent flag is on the domain. */
-  static #typeOffDomain(argv: readonly string[]): boolean {
-    const flag = ARGV_CHANNEL.type.flag;
+  /** The value an argv names for one flag — `--flag <value>` and `--flag=<value>` both count,
+   *  the last occurrence wins, and the scan stops at the argv separator. Undefined when the
+   *  flag is absent. */
+  static #flagValueOf(argv: readonly string[], flag: string): string | undefined {
     let value: string | undefined;
     for (let at = 0; at < argv.length; at += 1) {
       const word = argv[at];
@@ -965,29 +965,21 @@ export class Boot {
         value = word.slice(flag.length + 1);
       }
     }
+    return value;
+  }
+
+  /** Whether an argv carries a `--type` value outside the declared domain — both spellings
+   *  count, the last occurrence wins, and an absent flag is on the domain. */
+  static #typeOffDomain(argv: readonly string[]): boolean {
+    const value = Boot.#flagValueOf(argv, ARGV_CHANNEL.type.flag);
     return value !== undefined && !ARGV_CHANNEL.type.values.includes(value);
   }
 
   /** The `--harness` value an argv names, read before `Env` is constructed because the
-   *  process host answer is memoised at construction: `--harness <value>` and
-   *  `--harness=<value>` both count, the last occurrence wins, and only a value in
-   *  `HOST_IDS` becomes a pin — an unknown value is left to the parse-time enum refusal. */
+   *  process host answer is memoised at construction: only a value in `HOST_IDS` becomes a
+   *  pin — an unknown value is left to the parse-time enum refusal. */
   static #harnessPinOf(argv: readonly string[]): HostId | undefined {
-    const flag = ARGV_CHANNEL.harness.flag;
-    let value: string | undefined;
-    for (let at = 0; at < argv.length; at += 1) {
-      const word = argv[at];
-      if (word === undefined || word === ARGV_SEPARATOR) break;
-      if (word === flag) {
-        const next = argv[at + 1];
-        if (next !== undefined) {
-          value = next;
-          at += 1;
-        }
-      } else if (word.startsWith(`${flag}=`)) {
-        value = word.slice(flag.length + 1);
-      }
-    }
+    const value = Boot.#flagValueOf(argv, ARGV_CHANNEL.harness.flag);
     return value !== undefined && isHostId(value) ? value : undefined;
   }
 

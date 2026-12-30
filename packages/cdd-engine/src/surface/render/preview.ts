@@ -192,7 +192,7 @@ export class Preview {
     return frame.target?.type === "wave" ? `wave ${frame.target.id}` : frame.type;
   }
 
-  /** Whether a target names a document (the four document faces; the branch line names the
+  /** Whether a target names a document (the two document faces; the branch line names the
    *  plan instead, and the wave line names a task group). */
   static #isDocTarget(target: RouteTarget | null): boolean {
     if (target === null) return false;

@@ -22,7 +22,7 @@
 //     DECLARED row, never `commander`'s default `unknown option` byte.
 //
 // Two spellings are derived rather than typed, because a typed copy drifts:
-//   · the `--type` domain is the two node faces followed by the four document faces in
+//   · the `--type` domain is the two node faces followed by the two document faces in
 //     their canonical order — one order, read off the two declarations that already hold
 //     the value sets;
 //   · `SCOPE_ROWS` is the `pure` command set, with the program flag's own spelling.

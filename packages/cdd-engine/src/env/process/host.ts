@@ -129,8 +129,8 @@ export interface HostRow {
  *  is that home. An exported, ordered list of the same words would read as a second canonical
  *  table, and the reconciliation pins only catch the one direction (a word added to the
  *  vocabulary and missing from the table), never "two tables exist". The order here is the
- *  review band's reading order, which is NOT the identity vocabulary's canonical order; nobody
- *  outside this file keys off either name. */
+ *  identity vocabulary's canonical order (`spec` · `plan` · `wave` · `branch`); nobody outside
+ *  this file keys off either name. */
 const SLOT_WORDS = ["spec", "plan", "wave", "branch"] as const;
 
 /** One dispatch slot word — the key domain of both dispatch-table faces, module-local like the

@@ -204,7 +204,7 @@ export class PruneScan {
   /** Every entry the docs face emits: orphan documents and phase workspaces. */
   #scanDocs(held: InFlightRecord | null): PruneEntry[] {
     const docs = this.#scanDocuments();
-    const inbound = this.#inboundSources(docs, this.#world.documents());
+    const inbound = this.#inboundSources(docs);
     const entries: PruneEntry[] = [];
     entries.push(...this.#scanOrphans(docs, inbound, held));
     entries.push(...this.#scanWorkspaces(held));
@@ -261,14 +261,7 @@ export class PruneScan {
 
   /** Every inbound link edge over all existing docs: markdown links by path. Self-links are
    *  never counted. */
-  #inboundSources(
-    docs: readonly ScanDoc[],
-    _indexed: readonly {
-      readonly rel: RepoPath;
-      readonly slug: string;
-      readonly docType: string;
-    }[],
-  ): Map<string, Set<string>> {
+  #inboundSources(docs: readonly ScanDoc[]): Map<string, Set<string>> {
     const inbound = new Map<string, Set<string>>();
     const known = new Set(docs.map((doc) => String(doc.rel)));
     const addEdge = (target: string, source: string): void => {
@@ -307,8 +300,6 @@ export class PruneScan {
     return targets;
   }
 
-  /** Resolve one markdown link target to an existing document path through the engine's
-   *  chain-link resolution (repo-root form first, then the source document's directory). */
   /** Resolve one target path — repo-root form first, then relative to the source document. */
   #targetPath(docPath: RepoPath, target: string, exists: (rel: RepoPath) => boolean): RepoPath {
     const fromRoot = PathShape.relOf(target);

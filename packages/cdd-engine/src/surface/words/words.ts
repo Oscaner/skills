@@ -334,10 +334,11 @@ export interface NoteWords {
 }
 
 /** The board's progress vocabulary — the glyphs, the two scopes, the row annotation and the
- *  ONE legend template the two boards fill. */
+ *  ONE legend template the node board and the wave board fill. */
 export interface ProgressWords {
   readonly markers: Readonly<Record<"done" | "current" | "pending", string>>;
-  /** The one word the two boards differ by — the LEGEND's scope word, and nothing else. */
+  /** The one word the node board's and the wave board's legends differ by in their scope
+   *  slot — the LEGEND's scope word, and nothing else. */
   readonly scopes: Readonly<Record<"board" | "graph", string>>;
   /** The current wave's ROW annotation (`← <annotation>`) — a different word from the
    *  legend's scope, so the two cells can never be read as one. */

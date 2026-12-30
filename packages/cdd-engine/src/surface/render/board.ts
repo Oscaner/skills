@@ -621,8 +621,8 @@ export class BoardView {
     };
   }
 
-  /** The branch row, as CELLS — its state cell is `<marker> <word>`, the closure cell of the
-   *  line the two boards never derive from a round. A branch has no version, no task set and
+  /** The branch row, as CELLS — its state cell is `<marker> <word>`, the branch line's
+   *  closure, a cell never derived from a round. A branch has no version, no task set and
    *  no wave, so its third cell is the absence glyph, never an empty cell. */
   #branchCells(row: Extract<BoardRow, { kind: "branch" }>, display: BoardDisplay): RowCells {
     const markers = this.#words.boardWords().progress.markers;

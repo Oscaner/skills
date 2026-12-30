@@ -165,7 +165,7 @@ export class ArtifactIdentity {
    *  draft the child writes, the round's report and — where the naming rule prescribes
    *  one — the test-evidence file. Two conditions decide the evidence slot, and both read
    *  the identity's own cells: the round must be a WORK round (a review prescribes no
-   *  evidence) and its line must not be a document shape (the four document words never
+   *  evidence) and its line must not be a document shape (the document words never
    *  prescribe one). A caller holding the round therefore never restates the condition. */
   static prescribedOf(round: RoundIdentity): readonly ArtifactKind[] {
     const evidence = round.op !== "review" && round.lineKind !== "doc";

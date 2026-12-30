@@ -260,7 +260,7 @@ export const REF_KEYS = [
   "mattpocock-skills:grilling",
   "mattpocock-skills:pr",
   "kairos:cdd-design",
-  "kairos:cdd-spec-writer",
+  "kairos:cdd-writing-docs",
   "kairos:cdd-plan",
   "kairos:cdd-dev",
   "kairos:cdd-close",

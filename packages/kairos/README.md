@@ -38,21 +38,21 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 | Stage | Orchestrator | What it hands you |
 |---|---|---|
 | Design | `cdd-design` | the design conversation, landing the decision record and, when one is owed, the spec |
-| Spec | `cdd-spec-writer` | the spec, reviewed to convergence and committed; a decision record, self-checked and landed through `cdd decision land` |
+| Spec | `cdd-writing-docs` | the spec, reviewed to convergence and committed; a decision record, self-checked and landed through `cdd decision land` |
 | Plan | `cdd-plan` | the task waves — at most three tasks per wave, enforced by the engine |
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-`cdd-docs-review` judges every document face (spec, plan); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents and sessions. `cdd-spec-writer` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
+`cdd-docs-review` judges every document face (spec, plan); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents and sessions. `cdd-writing-docs` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
 
 ## Skills
 
-The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`.
+The `cdd-*` family — `cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`.
 
 | Skill | Type | Description |
 |-------|------|-------------|
-| `cdd-design` | Orchestrator | Brainstorm routing (explore → grilling → decision → spec?); hands off to the parameterized spec-writer |
-| `cdd-spec-writer` | Spec-writer | The parameterized document writer (spec / decision): the spec is reviewed to convergence and committed, while a decision record is self-checked and landed through `cdd decision land` |
+| `cdd-design` | Orchestrator | Brainstorm routing (explore → grilling → decision → spec?); hands off to the parameterized document writer |
+| `cdd-writing-docs` | Writer | The parameterized document writer (spec / decision): the spec is reviewed to convergence and committed, while a decision record is self-checked and landed through `cdd decision land` |
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
@@ -60,7 +60,7 @@ The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-d
 | `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
 | `cdd-prune` | Utility | The retirement procedure: reads the engine's read-only prune scan, lays out orphan documents and phase workspaces, and applies only the confirmed deletions |
 
-Every flow that reaches the review loop shares one approval stop: `cdd-spec-writer`'s `intent-window` node. At the window the orchestrator restates the contract's key points in the conversation and asks whether anything should be added or changed; the author is the only party who answers, and a hop that does not pass through the window dispatches directly. An answer of continue authorizes the engine's `next:` face along the whole phase line — the contract review, the plan review, the dispatch and the wave review — to closure, and authorizes no round outside that line. The window is not an approval of the content and leaves behind no "document approved" fact. Every answer of change is rewritten and the window asks again; the orchestrator's own rewrite of the document passes through no window and reopens nothing, returning straight to the review loop. A self-check that passed authorizes nothing: it is the orchestrator's own read of the document, never a source of dispatch.
+Every flow that reaches the review loop shares one approval stop: `cdd-writing-docs`'s `intent-window` node. At the window the orchestrator restates the contract's key points in the conversation and asks whether anything should be added or changed; the author is the only party who answers, and a hop that does not pass through the window dispatches directly. An answer of continue authorizes the engine's `next:` face along the whole phase line — the contract review, the plan review, the dispatch and the wave review — to closure, and authorizes no round outside that line. The window is not an approval of the content and leaves behind no "document approved" fact. Every answer of change is rewritten and the window asks again; the orchestrator's own rewrite of the document passes through no window and reopens nothing, returning straight to the review loop. A self-check that passed authorizes nothing: it is the orchestrator's own read of the document, never a source of dispatch.
 
 ## Installation
 
@@ -102,7 +102,7 @@ They are opt-in: `cdd init --harness=pi --include-recommends` installs them besi
 ## Quick start
 
 1. Install the plugin set with `cdd init --harness=<claude|pi>` — see [Installation](#installation).
-2. Invoke the first orchestrator. It hands off to `cdd-spec-writer`, `cdd-plan`, `cdd-dev` and `cdd-close` in turn, each one following the engine's `next:` line.
+2. Invoke the first orchestrator. It hands off to `cdd-writing-docs`, `cdd-plan`, `cdd-dev` and `cdd-close` in turn, each one following the engine's `next:` line.
 3. Watch the same judgment as a board with `cdd inspect board --plan <path>`.
 
 In Claude Code, a skill is invoked by its qualified name; pi uses the bare form:

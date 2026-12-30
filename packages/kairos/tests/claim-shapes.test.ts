@@ -1,7 +1,7 @@
 // packages/kairos/tests/claim-shapes.test.ts — the claim-shape vocabulary the two
 // authoring nodes carry, read as STRUCTURE (P42 §6).
 //
-// Two homes state the same three shapes here: `cdd-spec-writer`'s `author-spec` node and
+// Two homes state the same three shapes here: `cdd-writing-docs`'s `author-document` node and
 // `cdd-plan`'s `author-plan` node. The third is the document review rubric — the review
 // procedure's branch file for the document type, at
 // `packages/kairos/skills/cdd-docs-review/branches/<type>.md`. That is where the rubric lives:
@@ -35,12 +35,12 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SPEC_WRITER_SKILL = path.resolve(HERE, "../skills/cdd-spec-writer/SKILL.md");
+const WRITING_DOCS_SKILL = path.resolve(HERE, "../skills/cdd-writing-docs/SKILL.md");
 const PLAN_SKILL = path.resolve(HERE, "../skills/cdd-plan/SKILL.md");
 
 /** The two authoring nodes the vocabulary lives in — file and H3 node name. */
 const NODES = [
-  [SPEC_WRITER_SKILL, "author-spec"],
+  [WRITING_DOCS_SKILL, "author-document"],
   [PLAN_SKILL, "author-plan"],
 ] as const;
 
@@ -149,14 +149,14 @@ test("each node carries one bullet per claim shape (the existence arm)", () => {
 });
 
 test("the two nodes state ONE vocabulary, down to the list indent (the twin arm)", () => {
-  const specWriter = twinBytes(nodeText(SPEC_WRITER_SKILL, "author-spec"));
+  const writingDocs = twinBytes(nodeText(WRITING_DOCS_SKILL, "author-document"));
   const plan = twinBytes(nodeText(PLAN_SKILL, "author-plan"));
   // The compared set is the blank line, the lead sentence and the three bullets: any other
   // size means the sentence left its node or lost the blank line above it.
   const TWIN_LINES = SHAPE_PREFIXES.length + 2;
   expect(
-    specWriter.length,
-    "the cdd-spec-writer `author-spec` node carries no lead sentence above its claim shapes",
+    writingDocs.length,
+    "the cdd-writing-docs `author-document` node carries no lead sentence above its claim shapes",
   ).toBe(TWIN_LINES);
   expect(
     plan.length,
@@ -164,7 +164,7 @@ test("the two nodes state ONE vocabulary, down to the list indent (the twin arm)
   ).toBe(TWIN_LINES);
   // Byte-identical, wording included: the two nodes must not fork a second vocabulary.
   expect(plan, "the two nodes must state ONE vocabulary, down to the list indent").toEqual([
-    ...specWriter,
+    ...writingDocs,
   ]);
 });
 
@@ -203,7 +203,7 @@ test("each shape names exactly the rule ids its prefix maps to (the mapping arm)
 });
 
 test("the count shape states that no census registry exists", () => {
-  const countLine = shapesOf(nodeText(SPEC_WRITER_SKILL, "author-spec")).find(
+  const countLine = shapesOf(nodeText(WRITING_DOCS_SKILL, "author-document")).find(
     (entry) => entry.shape === "count",
   )?.line;
   expect(countLine).toBeDefined();

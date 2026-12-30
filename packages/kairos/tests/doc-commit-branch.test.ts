@@ -11,17 +11,17 @@ import { expect, test } from "vitest";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILLS_ROOT = path.resolve(HERE, "../skills");
 
-const SKILLS = ["cdd-spec-writer", "cdd-plan", "cdd-close", "cdd-design", "cdd-dev"] as const;
+const SKILLS = ["cdd-writing-docs", "cdd-plan", "cdd-close", "cdd-design", "cdd-dev"] as const;
 
 // The two arms converge on the loop: the tracked arm commits before it and the untracked arm
-// lands the document on disk as the fact before the same entry. `cdd-spec-writer` still passes
+// lands the document on disk as the fact before the same entry. `cdd-writing-docs` still passes
 // the intent window on the way in; `cdd-plan` enters the review loop directly. The loop lives
 // inside the `NEXT-LOOP` subgraph, so this parser reads the compound node and its inner nodes
 // from the same mermaid block.
 const TWO_ARM_FLOWS = [
   {
-    skill: "cdd-spec-writer",
-    commitNode: "commit-spec",
+    skill: "cdd-writing-docs",
+    commitNode: "commit-document",
     commitTarget: "target?",
     untrackedTarget: "target?",
   },
@@ -133,7 +133,7 @@ for (const flow of TWO_ARM_FLOWS) {
     const graph = digraphOf(flow.skill);
     const decision = graph.nodes.find((n) => n.label === "doc-tracked?")!;
     const trackedEdge = graph.edges.find((e) => e.from === decision.id && e.label === "tracked")!;
-    const entry = graph.nodes.find((n) => n.label === "author-spec");
+    const entry = graph.nodes.find((n) => n.label === "author-document");
     const candidates = [entry?.label, "backfill-design", "run-cdd-close-session"];
     const entryLabel = candidates.find((name) => graph.nodes.some((n) => n.label === name))!;
     const all = reachable(graph, entryLabel, null);

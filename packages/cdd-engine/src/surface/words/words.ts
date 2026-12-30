@@ -922,7 +922,6 @@ export class Words {
         "no-doc-target": this.#translate("surface.checked.skipped.no-doc-target"),
         "doc-not-judged": this.#translate("surface.checked.skipped.doc-not-judged"),
         "unreadable-doc": this.#translate("surface.checked.skipped.unreadable-doc"),
-        "closed-document": this.#translate("surface.checked.skipped.closed-document"),
         "no-plan-layers": this.#translate("surface.checked.skipped.no-plan-layers"),
         "no-ledger-facts": this.#translate("surface.checked.skipped.no-ledger-facts"),
       },

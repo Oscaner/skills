@@ -434,7 +434,6 @@ export const TRANSLATION_KEY_LIST: readonly string[] = [
   "surface.checked.planAhead",
   "surface.checked.planFreezeClause",
   "surface.checked.planFreezeRow",
-  "surface.checked.skipped.closed-document",
   "surface.checked.skipped.doc-not-judged",
   "surface.checked.skipped.no-doc-target",
   "surface.checked.skipped.no-ledger-facts",

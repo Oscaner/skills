@@ -299,8 +299,6 @@ const passFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
     emptyFileTasks: new Set(),
     tasks: [1],
     target: { type: "wave", id: "1", plan: "docs/kairos/plans/p9.md" },
-    program: null,
-    charter: null,
     identity: { type: "wave", doc: null, plan: null },
     pipeline: { specType: null, specPath: null, planPath: null, graph: null },
     workspace: { dir: "p9", id: "p9" },

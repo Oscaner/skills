@@ -625,7 +625,6 @@ const rowOf = (id: string): RuleDeclaration => ({
   docTypes: "all",
   severity: "block",
   seat: ["dispatch", "close"],
-  skipWhenClosed: true,
   create: () => {
     throw new Error("the yield arm instantiates no strategy");
   },
@@ -709,9 +708,9 @@ describe("the check command's output face", () => {
       `${LAYER_RULE}: ${translate("surface.checked.skipped.no-plan-layers")}`,
     );
     // The same judgment the gate reads, over the same document fact.
-    expect(
-      skipReasonOf(rows[0] as RuleDeclaration, { closed: false, layersAvailable: false }),
-    ).toBe("no-plan-layers");
+    expect(skipReasonOf(rows[0] as RuleDeclaration, { layersAvailable: false })).toBe(
+      "no-plan-layers",
+    );
     // The neighbour: with layers available the row judges, so it leaves no yield line at all.
     const open = surfaceOf(rows);
     expect(
@@ -721,9 +720,7 @@ describe("the check command's output face", () => {
       ),
     ).toBe(0);
     expect(open.out.join("")).not.toContain(translate("surface.checked.skipped.no-plan-layers"));
-    expect(
-      skipReasonOf(rows[0] as RuleDeclaration, { closed: false, layersAvailable: true }),
-    ).toBeNull();
+    expect(skipReasonOf(rows[0] as RuleDeclaration, { layersAvailable: true })).toBeNull();
   });
 
   it("keeps no declared row for either retired shape rule", () => {

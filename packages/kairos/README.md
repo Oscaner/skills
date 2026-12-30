@@ -38,7 +38,7 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 | Stage | Orchestrator | What it hands you |
 |---|---|---|
 | Design | `cdd-design` | the design conversation, landing the decision record and, when one is owed, the spec |
-| Spec | `cdd-spec-writer` | the spec (or the decision record), reviewed to convergence and committed |
+| Spec | `cdd-spec-writer` | the spec, reviewed to convergence and committed; a decision record, self-checked and landed through `cdd decision land` |
 | Plan | `cdd-plan` | the task waves — at most three tasks per wave, enforced by the engine |
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
@@ -52,7 +52,7 @@ The `cdd-*` family — `cdd-design` · `cdd-spec-writer` · `cdd-plan` · `cdd-d
 | Skill | Type | Description |
 |-------|------|-------------|
 | `cdd-design` | Orchestrator | Brainstorm routing (explore → grilling → decision → spec?); hands off to the parameterized spec-writer |
-| `cdd-spec-writer` | Spec-writer | The parameterized document writer (spec / decision): authors, reviews, and commits the target document under one flow |
+| `cdd-spec-writer` | Spec-writer | The parameterized document writer (spec / decision): the spec is reviewed to convergence and committed, while a decision record is self-checked and landed through `cdd decision land` |
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |

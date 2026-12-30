@@ -565,14 +565,13 @@ export class Cli {
   }
 
   /** The rows that did NOT judge — the document slice's ONE yield judgment over every doc-scope
-   *  rule row, so an exempted row is stated rather than read as a green one (and the gate's
+   *  rule row, so a yielded row is stated rather than read as a green one (and the gate's
    *  `checked:` face reaches the same answer from the same facts). */
   #checkYieldLines(value: Extract<CheckValue, { kind: "judged" }>): readonly string[] {
     const lines: string[] = [];
     for (const row of this.#need("documents").ruleRows()) {
       if (row.scope !== "doc") continue;
       const reason = skipReasonOf(row, {
-        closed: false,
         layersAvailable: value.layersAvailable,
       });
       if (reason === null) continue;

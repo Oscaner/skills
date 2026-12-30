@@ -52,9 +52,9 @@ import {
   WaveWidthInvariant,
 } from "./invariants.ts";
 
-/** The cells both scopes declare: identity, applicability, tier and the retired closed-document
- *  cell. A rule's tier is DECLARED here, beside the rule, so "does a hit refuse the
- *  round or only warn" has exactly one home. */
+/** The cells both scopes declare: identity, applicability, tier and seat. A rule's tier is
+ *  DECLARED here, beside the rule, so "does a hit refuse the round or only warn" has
+ *  exactly one home. */
 export interface RuleDeclarationBase {
   /** The rule id (kebab) — the strategy's `name` and the `checked` row's label. */
   readonly id: string;
@@ -63,10 +63,6 @@ export interface RuleDeclarationBase {
   /** The tier a hit carries: `block` refuses the round, `warn` only annotates it. The value
    *  is stamped onto every finding this row produces (never filled by a strategy). */
   readonly severity: "block" | "warn";
-  /** Retired: the closed-document concept left the document world, so no judgment reads this
-   *  cell. The reading yield face still carries it until that arm retires with
-   *  `ReadingFacts.closed`. */
-  readonly skipWhenClosed: boolean;
   /** WHERE this row's judgment runs — a non-empty subset of the closed seat vocabulary. A doc
    *  row carries the two doc-side seats; a ledger row carries `ledger`. The column is
    *  DECLARED here so a consumer can tell which gate faces a rule without reading its
@@ -106,7 +102,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new PresenceInvariant(),
   },
   {
@@ -115,7 +110,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new DeclaredSectionInvariant(),
   },
   {
@@ -124,7 +118,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new ChangeHistoryVersionUniqueInvariant(),
   },
   {
@@ -133,7 +126,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new ChangeHistoryRowShapeInvariant(),
   },
   {
@@ -142,7 +134,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new ChangeHistoryHeaderColumnsInvariant(),
   },
   // The ORDER leg of the version lineage. Its id is historical (it names the retired "the
@@ -154,7 +145,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: true,
     create: () => new ChangeHistoryNewestLastInvariant(),
   },
   {
@@ -163,7 +153,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new TaskIdUniqueInvariant(),
   },
   {
@@ -172,7 +161,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new DomainInvariant(),
   },
   {
@@ -181,7 +169,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new CrosslinkInvariant(),
   },
   {
@@ -190,7 +177,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new SectionOrderInvariant(),
   },
   {
@@ -199,7 +185,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new ContinuityInvariant(),
   },
   {
@@ -208,7 +193,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new HollowInvariant(),
   },
   {
@@ -217,7 +201,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new CrossDocChainInvariant(),
   },
   {
@@ -226,7 +209,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["decision"],
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new DecisionHeadKeysInvariant(),
   },
   {
@@ -235,7 +217,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["decision"],
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new DecisionRelationsInvariant(),
   },
   {
@@ -244,7 +225,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["spec"],
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new DrivenByRefsInvariant(),
   },
   {
@@ -253,7 +233,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new RowHomeInvariant(),
   },
   {
@@ -262,7 +241,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new ListMarkerInvariant(),
   },
   {
@@ -271,7 +249,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["plan"],
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new WaveWidthInvariant(),
   },
   {
@@ -280,7 +257,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["plan"],
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new SingleCreateInvariant(),
   },
   // The two task-graph judgments — graph PROPERTIES, not field shapes. Each owns its own
@@ -292,7 +268,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["plan"],
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new DanglingTaskRefInvariant(),
   },
   {
@@ -301,7 +276,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["plan"],
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: false,
     create: () => new DependsOnCycleInvariant(),
   },
   // The shape gate — the row below. A description of the tree as it stands is prose, not a
@@ -312,7 +286,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: "all",
     severity: "block",
     seat: ["dispatch", "close"],
-    skipWhenClosed: true,
     create: () => new ChangeHistoryDateShapeInvariant(),
   },
   {
@@ -321,7 +294,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["plan"],
     severity: "block",
     seat: ["ledger"],
-    skipWhenClosed: false,
     create: () => new LedgerLayeringRule(),
   },
   {
@@ -330,7 +302,6 @@ export const RULE_REGISTRY: readonly RuleDeclaration[] = [
     docTypes: ["plan"],
     severity: "block",
     seat: ["ledger"],
-    skipWhenClosed: false,
     create: () => new LedgerTaskSetRule(),
   },
 ];

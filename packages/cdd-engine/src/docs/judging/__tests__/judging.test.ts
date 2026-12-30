@@ -40,7 +40,6 @@ import {
   SingleCreateInvariant,
 } from "../invariants.ts";
 import { Judge, type JudgeInput } from "../judge.ts";
-import { skipReasonOf } from "../reading.ts";
 import {
   type DocRuleDeclaration,
   RULE_REGISTRY,
@@ -1584,19 +1583,6 @@ describe("declared-section — the structure a declared section has to claim", (
     expect(findingsOf("spec", SPEC)).toEqual([]);
     expect(DocParser.headingClaimed(declared, "## Foo", [])).toBe(false);
   });
-
-  it("keeps its row on a closed document — `check` reads no substitute yield row", () => {
-    const row = documentsOver()
-      .ruleRows()
-      .find((candidate) => candidate.id === "declared-section");
-    expect(row).toBeDefined();
-    if (row === undefined) return;
-    expect(row.skipWhenClosed).toBe(false);
-    expect(skipReasonOf(row, { closed: true, layersAvailable: true })).toBeNull();
-    expect(
-      skipReasonOf({ ...row, skipWhenClosed: true }, { closed: true, layersAvailable: true }),
-    ).toBe("closed-document");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1726,7 +1712,6 @@ const throwingLedgerRow = (): RuleDeclaration => ({
   docTypes: ["plan"],
   severity: "block",
   seat: ["ledger"],
-  skipWhenClosed: false,
   create: () => ({
     name: "throwing-ledger-rule",
     evaluate: () => {
@@ -1742,7 +1727,6 @@ const rowFor = (id: string, create: () => Invariant): RuleDeclaration => ({
   docTypes: "all",
   severity: "block",
   seat: ["dispatch", "close"],
-  skipWhenClosed: false,
   create,
 });
 

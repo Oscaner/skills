@@ -40,7 +40,7 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | 阶段 | 编排器 | 交付给你什么 |
 |---|---|---|
 | 设计 | `cdd-design` | 设计对话，落定决策记录，并在需要时交出 spec |
-| 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec（或决策记录） |
+| 规格 | `cdd-spec-writer` | 评审至收敛并已提交的 spec；决策记录则自查后经 `cdd decision land` 落账 |
 | 计划 | `cdd-plan` | 任务波次——每波至多三个任务，由引擎强制执行 |
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
@@ -54,7 +54,7 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | 技能 | 类型 | 说明 |
 |------|------|------|
 | `cdd-design` | 编排器 | 头脑风暴路由（explore → grilling → decision → spec?）；交给参数化 spec-writer |
-| `cdd-spec-writer` | Spec-writer | 参数化文档 writer（spec / decision）：在同一套流程下撰写、评审并提交目标文档 |
+| `cdd-spec-writer` | Spec-writer | 参数化文档 writer（spec / decision）：spec 评审至收敛并提交，决策记录则自查后经 `cdd decision land` 落账 |
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |

@@ -505,7 +505,6 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
       "no-doc-target",
       "doc-not-judged",
       "unreadable-doc",
-      "closed-document",
       "no-plan-layers",
       "no-ledger-facts",
     ];

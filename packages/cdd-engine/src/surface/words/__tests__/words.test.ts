@@ -177,7 +177,6 @@ describe("the checked face", () => {
       "no-doc-target",
       "doc-not-judged",
       "unreadable-doc",
-      "closed-document",
       "no-plan-layers",
       "no-ledger-facts",
     ] as const) {

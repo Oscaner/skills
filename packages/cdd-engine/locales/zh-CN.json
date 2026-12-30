@@ -18,7 +18,6 @@
   "surface.checked.skipped.no-doc-target": "skipped（没有文档目标）",
   "surface.checked.skipped.doc-not-judged": "skipped（未判定）",
   "surface.checked.skipped.unreadable-doc": "skipped（文档不可读）",
-  "surface.checked.skipped.closed-document": "skipped（文档已关闭）",
   "surface.checked.skipped.no-plan-layers": "info（计划分层：不可用）",
   "surface.checked.skipped.no-ledger-facts": "skipped（没有账本事实）",
   "surface.checked.planAhead": "plan-ledger: info（计划领先账本 {count} 个任务）",

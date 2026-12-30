@@ -26,7 +26,6 @@ const documentOf = (head: readonly string[], rows: readonly string[]): string =>
     ...head,
     "date: 2026-01-15",
     "slug: 2026-01-15-fixture-derived",
-    "program: 2026-01-15-fixture-program",
     "author: author",
     "---",
     "",

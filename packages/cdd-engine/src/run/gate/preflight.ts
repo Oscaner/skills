@@ -39,10 +39,10 @@
 // THE CHECKED FACE is data, not bytes: one row per gate and one per declared rule, each
 // carrying its reading as a value. The words a consumer prints for those readings belong to
 // the word table (`surface/words`), so this file spells no sentence. Three yield shapes are
-// distinct facts and stay distinct: a rule the CLOSED document exempted (`skipWhenClosed`
-// over the closure reading the document slice already owns) reads as a yield, a rule whose
-// input face is absent reads as a yield, and a row that never ran because an earlier row
-// refused is simply absent from the face. The `plan-ledger` gate row carries the count of
+// distinct facts and stay distinct: a rule whose input face is absent reads as a yield, a
+// rule with nothing to judge (the plan layer rule without layers) reads as a yield, and a row
+// that never ran because an earlier row refused is simply absent from the face. The
+// `plan-ledger` gate row carries the count of
 // plan tasks the ledger has not recorded yet (`LedgerTaskSetRule.planAhead`) — the old
 // seam's `plan-ahead: N` info line as a reading, so a plan that leads the ledger still has
 // a row of its own.
@@ -277,12 +277,7 @@ export type InFlightWord =
 
 /** Why a rule row yields instead of answering passed/failed — the closed skip vocabulary. */
 export type SkipReason =
-  | "no-doc-target"
-  | "doc-not-judged"
-  | "unreadable-doc"
-  | "closed-document"
-  | "no-plan-layers"
-  | "no-ledger-facts";
+  "no-doc-target" | "doc-not-judged" | "unreadable-doc" | "no-plan-layers" | "no-ledger-facts";
 
 /** One checked row's reading, as a value — the word table renders it, this file never does. */
 export type CheckedReading =
@@ -449,7 +444,6 @@ type DocOutcome =
   | {
       readonly kind: "judged";
       readonly findings: readonly Finding[];
-      readonly closed: boolean;
       readonly layersAvailable: boolean;
     }
   | { readonly kind: "no-doc-target" }
@@ -689,10 +683,8 @@ export class PreFlight {
     };
   }
 
-  /** `doc-contract` — the target document's shape, judged by the document slice. The closure
-   *  fact is read through the SAME reading the `checked:` yield rows quote, so a document is
-   *  never half-closed. Only `block` findings refuse; a `warn` row reports and the dispatch
-   *  proceeds. */
+  /** `doc-contract` — the target document's shape, judged by the document slice. Only
+   *  `block` findings refuse; a `warn` row reports and the dispatch proceeds. */
   #docContract(ctx: PreFlightContext, carried: RowCarried): RowStep {
     const input = ctx.doc;
     if (input === null) {
@@ -713,7 +705,6 @@ export class PreFlight {
       doc: {
         kind: "judged" as const,
         findings,
-        closed: false,
         // The layer fact is missing only where the graph gate never ran AND the document is
         // the plan itself: `wave-width-at-most-three` reads the plan's topological batches, so
         // a plan judged without them yields, while every other document key (a spec, a
@@ -909,10 +900,10 @@ export class PreFlight {
   }
 
   /** One doc-scope rule's reading — the yield that names WHY it did not judge, or its own
-   *  result. The two DOCUMENT facts (closure · missing layers) are the document slice's ONE
-   *  judgment (`skipReasonOf`), so the gate and the `check` command cannot decide an
-   *  exemption twice. The tier decides the word a hit earns, so a `warn` row never reads
-   *  `failed` and a clean row never reads `passed` while it reported something. */
+   *  result. The one DOCUMENT fact (missing layers) is the document slice's ONE judgment
+   *  (`skipReasonOf`), so the gate and the `check` command cannot decide a yield twice. The
+   *  tier decides the word a hit earns, so a `warn` row never reads `failed` and a clean row
+   *  never reads `passed` while it reported something. */
   static #docReadingOf(declaration: RuleDeclaration, doc: DocOutcome): CheckedReading {
     if (doc.kind === "no-doc-target") return { kind: "skipped", reason: "no-doc-target" };
     if (doc.kind === "not-judged") return { kind: "skipped", reason: "doc-not-judged" };

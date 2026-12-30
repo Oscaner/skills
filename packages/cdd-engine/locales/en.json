@@ -18,7 +18,6 @@
   "surface.checked.skipped.no-doc-target": "skipped (no doc target)",
   "surface.checked.skipped.doc-not-judged": "skipped (not judged)",
   "surface.checked.skipped.unreadable-doc": "skipped (unreadable doc)",
-  "surface.checked.skipped.closed-document": "skipped (closed document)",
   "surface.checked.skipped.no-plan-layers": "info (plan layers: unavailable)",
   "surface.checked.skipped.no-ledger-facts": "skipped (no ledger facts)",
   "surface.checked.planAhead": "plan-ledger: info (plan leads ledger by {count} tasks)",

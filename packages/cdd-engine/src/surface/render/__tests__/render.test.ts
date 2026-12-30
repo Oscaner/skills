@@ -17,7 +17,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
+import { TARGET_TYPE_VALUES, type TargetType } from "../../../docs/identity/types.ts";
 import {
   CRITERIA,
   REVIEW_BODY_TEXT,
@@ -64,12 +64,17 @@ import { Preview, type PreviewPass } from "../preview.ts";
 import { RouteRenderer, type RouteStop } from "../route.ts";
 import {
   type BandFamily,
+  type BandRow,
   CALIBRATE_POINTER,
+  CLAUSES,
+  type ContextLine,
   PROGRAM_CHARTER_CLAUSE,
   PromptBandsRenderer,
   REVIEW_VARIANTS,
+  type RequiredArm,
   TEMPLATE_PROMPT,
   WORK_MODES,
+  type WorkModeRowKey,
 } from "../templates.ts";
 import { FAILURE_REASONS, type FailureValue, USAGE_BYTES, UsageFace } from "../usage.ts";
 
@@ -397,22 +402,126 @@ const docFixFrame = (): Parameters<Preview["passBlock"]>[0]["frame"] =>
  *  return zone, the round-context layout whose slots the child fills, and every clause the
  *  shells expand. The shells name clauses by slot, so the slot bytes alone cannot see a
  *  clause edit — the clause table is folded in under its own names to close that gap. */
+/** The band contract's digest over the declaration-side canonical byte set: each band's
+ *  fixed bytes with the version line taken out, its shared return zone, its round-context
+ *  layout serialized over every declared field in the order `line` · `absent` · `requiredOn`
+ *  · `path` · `written`, and the `CLAUSES` table sorted by name. The shells name clauses by
+ *  slot, so the slot bytes alone cannot see a clause edit — the clause table is folded in
+ *  under its own names to close that gap. */
 const bandContractDigest = (): string => {
   const renderer = new PromptBandsRenderer();
+  const canonicalArm = (arm: RequiredArm): readonly unknown[] => [arm.types, arm.when ?? null];
+  const canonicalLayout = (layout: readonly ContextLine[]): readonly unknown[] =>
+    layout.map((line) => [
+      line.line,
+      line.absent,
+      line.requiredOn.map(canonicalArm),
+      line.path ?? null,
+      line.written ?? null,
+    ]);
   const bytesOf = (family: BandFamily, key: string): string => {
     const parts = renderer.bandOf(family, key);
-    return JSON.stringify([parts.fixed.slice(1), parts.returning, parts.layout]);
+    return JSON.stringify([parts.fixed.slice(1), parts.returning, canonicalLayout(parts.layout)]);
   };
   const bands = [
     ...WORK_MODES.map((mode) => `work:${mode}\n${bytesOf("work", mode)}`),
     ...TARGET_TYPE_VALUES.map((type) => `review:${type}\n${bytesOf("review", type)}`),
   ];
-  const clauses = Object.entries(renderer.clauses())
+  const clauses = Object.entries(CLAUSES)
     .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-    .map(([name, text]) => `clause:${name}\n${text}`);
+    .map(([name, decl]) =>
+      JSON.stringify([
+        name,
+        decl.text,
+        decl.group ?? null,
+        decl.requires?.direction ?? null,
+        decl.requires?.face ?? null,
+      ]),
+    );
   return createHash("sha256")
     .update([...bands, ...clauses].join("\n"), "utf8")
     .digest("hex");
+};
+
+/** One golden band fixture, parsed back to the declaration-side shape it records. */
+interface GoldenBand {
+  readonly fixed: string;
+  readonly returning: string;
+  readonly layout: readonly ContextLine[];
+  readonly layoutTable: readonly string[];
+}
+
+/** The golden band directory — one `<key>.md` fixture per declared band. */
+const BANDS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "bands");
+
+/** The canonical `requiredOn` cell spelling the golden layout table uses. */
+const requiredOnText = (arms: readonly RequiredArm[]): string =>
+  arms
+    .map((arm) => {
+      const types =
+        arm.types === "always" ? "always" : arm.types.length === 0 ? "never" : arm.types.join(",");
+      return arm.when === undefined ? types : `${types} when ${arm.when}`;
+    })
+    .join("; ");
+
+/** The canonical `line` cell spelling: a `cell()` line prints its token, every other line its
+ *  literal bytes. */
+const layoutLineCell = (line: string): string => {
+  const match = /^- `([A-Z0-9_]+)`: \{\{([A-Z0-9_]+)\}\}$/.exec(line);
+  return match !== null && match[1] === match[2] ? (match[1] ?? "") : line;
+};
+
+/** One layout table row, parsed back into its `ContextLine` declaration. */
+const parseLayoutRow = (cells: readonly string[]): ContextLine => {
+  const [lineCell, absentCell, requiredCell, pathCell, writtenCell] = cells;
+  const isToken = /^[A-Z][A-Z0-9_]*$/.test(lineCell ?? "");
+  const line = isToken ? `- \`${lineCell}\`: {{${lineCell}}}` : (lineCell ?? "");
+  const requiredOn: readonly RequiredArm[] = (requiredCell ?? "").split("; ").map((armText) => {
+    const when = / when (program|identity)$/.exec(armText)?.[1] as
+      | "program"
+      | "identity"
+      | undefined;
+    const typesText = when === undefined ? armText : armText.slice(0, -(when.length + 6));
+    const types: "always" | readonly TargetType[] =
+      typesText === "always"
+        ? "always"
+        : typesText === "never"
+          ? []
+          : (typesText.split(",") as readonly TargetType[]);
+    return when === undefined ? { types } : { types, when };
+  });
+  return {
+    line,
+    absent: absentCell === "none" ? "none" : "drop",
+    requiredOn,
+    ...(pathCell === "yes" ? { path: true as const } : {}),
+    ...(writtenCell === "engine" ? { written: "engine" as const } : {}),
+  };
+};
+
+/** One golden band file, parsed: the fixed bytes without the version line, the shared return
+ *  zone bytes, and the round-context layout table rows. */
+const readGolden = (key: string): GoldenBand => {
+  const text = readFileSync(path.join(BANDS_ROOT, `${key}.md`), "utf8");
+  const fixed = /## fixed\n\n```\n([\s\S]*?)\n```\n/.exec(text)?.[1];
+  const returning = /## returning\n\n```\n([\s\S]*?)\n```\n/.exec(text)?.[1];
+  expect(fixed, `${key}: golden fixed segment`).toBeDefined();
+  expect(returning, `${key}: golden returning segment`).toBeDefined();
+  const tableLines = (text.slice(text.indexOf("## layout\n")) ?? "")
+    .split("\n")
+    .filter((line) => line.startsWith("|"));
+  const table = tableLines.slice(2).map((line) =>
+    line
+      .split("|")
+      .slice(1, -1)
+      .map((cell) => cell.trim()),
+  );
+  return {
+    fixed: fixed ?? "",
+    returning: returning ?? "",
+    layout: table.map(parseLayoutRow),
+    layoutTable: tableLines,
+  };
 };
 
 /** One seal per shipped band contract, keyed by the `$version` that declares it. One row, never
@@ -420,7 +529,7 @@ const bandContractDigest = (): string => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [43, "98c7149664396c9a8ae2ffef326baba13e42783576b6ef329cf146953c534ce8"],
+  [44, "3ed3843af984cc753e07ff808ebe90b8a5593bd203833299660afc85a0a3d187"],
 ]);
 
 describe("the prompt bands", () => {
@@ -486,29 +595,14 @@ describe("the prompt bands", () => {
     expect(renderer.prompt("docs-fix")).not.toContain("kairos:cdd-docs-fix");
   });
 
-  // The review band's SHAPE — one expected line count per target type, typed here because
-  // the three blocks it composes (`REVIEW_FRAME`, the two derived lines, `REVIEW_TAIL`) are
-  // module-private: an inserted sentence moves a count even when it mentions none of the
-  // five obligations below, while a presence count alone would stay green and the band would
-  // then hand a dispatched child a second assignment beside its ref. Uniqueness is the line
-  // count's job; the five phrases only pin survival.
-  it("renders each review band at its pinned line count with the five obligations intact", () => {
+  // The five obligations a review band hands its child stay readable on every review band;
+  // the golden band files pin the full bytes, so this arm pins survival alone.
+  it("keeps the five review obligations readable on every review band", () => {
     const renderer = new PromptBandsRenderer();
-    const counts: Readonly<Record<string, number>> = {
-      wave: 44,
-      branch: 44,
-      "phase-spec": 39,
-      "standalone-spec": 39,
-      plan: 39,
-      charter: 39,
-    };
     const owed = ["Read-only", "Single agent", "The engine derives the conclusion"];
     const owedPaths = ["OUTPUT_HANDOFF", "scratch/"];
-    // Every declared type owes a count, and no count lands on a type the table does not hold.
-    expect(Object.keys(counts).sort()).toEqual([...TARGET_TYPE_VALUES].sort());
     for (const type of TARGET_TYPE_VALUES) {
       const band = renderer.review(type);
-      expect(band.split("\n").length, `${type}: band line count`).toBe(counts[type]);
       for (const phrase of [...owed, ...owedPaths]) {
         expect(band.includes(phrase), `${type} carries no "${phrase}"`).toBe(true);
       }
@@ -679,6 +773,142 @@ describe("the prompt bands", () => {
 
   /** The one check clause's declared bytes. */
   const checkClause = (): string => TEMPLATE_PROMPT.clauses["cl:check-document"] ?? "";
+
+  /** One band's declared row — the capability fields and the derived shell the membership
+   *  invariant reads. */
+  const rowOfBand = (band: BandRef): BandRow =>
+    band.family === "review"
+      ? REVIEW_VARIANTS[band.key as TargetType]
+      : TEMPLATE_PROMPT.modes[band.key as WorkModeRowKey];
+
+  /** The non-empty lines of one shell section, between two `##` heading lines. */
+  const sectionLines = (shell: readonly string[], from: string, to: string): readonly string[] => {
+    const start = shell.indexOf(from);
+    const end = shell.indexOf(to);
+    expect(start, `shell carries no ${from}`).toBeGreaterThanOrEqual(0);
+    expect(end, `shell carries no ${to}`).toBeGreaterThan(start);
+    return shell.slice(start + 1, end).filter((line) => line !== "");
+  };
+
+  it("renders every band byte for byte against its golden file", () => {
+    const renderer = new PromptBandsRenderer();
+    const goldenKeys = readdirSync(BANDS_ROOT)
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => name.slice(0, -3))
+      .sort();
+    expect(goldenKeys).toEqual(
+      allBands()
+        .map((band) => band.key)
+        .sort(),
+    );
+    for (const band of allBands()) {
+      const parts = renderer.bandOf(band.family, band.key);
+      const golden = readGolden(band.key);
+      expect(parts.fixed[0], `${band.key}: version line`).toBe(`$version ${renderer.version()}`);
+      expect(parts.fixed.slice(1).join("\n"), `${band.key}: fixed bytes`).toBe(golden.fixed);
+      expect(parts.returning.join("\n"), `${band.key}: shared return zone`).toBe(golden.returning);
+      expect(parts.layout, `${band.key}: round-context layout`).toEqual(golden.layout);
+      const layoutTable = [
+        "| line | absent | requiredOn | path | written |",
+        "| --- | --- | --- | --- | --- |",
+        ...parts.layout.map(
+          (line) =>
+            `| ${layoutLineCell(line.line)} | ${line.absent} | ${requiredOnText(line.requiredOn)} | ${line.path === true ? "yes" : ""} | ${line.written ?? ""} |`,
+        ),
+      ];
+      expect(golden.layoutTable, `${band.key}: layout table`).toEqual(layoutTable);
+    }
+  });
+
+  it("orders every band's fixed sections as the named sections and the schema", () => {
+    for (const band of allBands()) {
+      const text = rowOfBand(band).shell.join("\n");
+      const headings = rowOfBand(band).shell.filter((line) => line.startsWith("## "));
+      expect(headings, `${band.family}:${band.key}: the fixed section headings`).toEqual([
+        "## Round task",
+        "## Capability",
+        "## Evidence & checks",
+        "## Discipline",
+        "## Handoff",
+        "## Handoff schema",
+      ]);
+      expect(text, `${band.family}:${band.key}: retired self-description`).not.toContain(
+        "Fixed contract",
+      );
+      expect(text, `${band.family}:${band.key}: retired section`).not.toContain("## Instructions");
+    }
+  });
+
+  it("derives each row's discipline list from CLAUSES exigibility, at its pinned membership", () => {
+    const pinned: Readonly<Record<string, number>> = {
+      implement: 13,
+      fix: 13,
+      "docs-fix": 13,
+      wave: 12,
+      branch: 12,
+      "phase-spec": 13,
+      "standalone-spec": 13,
+      plan: 13,
+      charter: 13,
+    };
+    expect(Object.keys(pinned).sort()).toEqual(
+      allBands()
+        .map((band) => band.key)
+        .sort(),
+    );
+    const expectedLines = (row: BandRow): readonly string[] => {
+      const write = row.direction === "write";
+      const code = row.face === "code";
+      const groups: readonly (readonly [string, readonly string[]])[] = [
+        [
+          "Write surface",
+          [
+            "cl:scope-lock",
+            ...(write && code ? ["cl:code-carries-behaviour"] : []),
+            "cl:plan-freeze",
+            "cl:own-document",
+            ...(write ? ["cl:atomic-commit"] : ["cl:read-only-round"]),
+            "cl:english-comments",
+            "cl:eof-newline",
+          ],
+        ],
+        ["Tool use", ["cl:no-full-tree-find", "cl:bash-stall-limit", "cl:no-infinite-loop"]],
+        [
+          "Report & evidence",
+          ["cl:self-validate", "cl:sync-completion", ...(code ? [] : ["cl:check-document"])],
+        ],
+        ["Safety", ["cl:no-secret-access"]],
+      ];
+      return groups.flatMap(([label, names]) => [
+        `### ${label}`,
+        ...names.map((name) => `- {{> ${name}}}`),
+      ]);
+    };
+    for (const band of allBands()) {
+      const row = rowOfBand(band);
+      const discipline = sectionLines(row.shell, "## Discipline", "## Handoff");
+      expect(discipline, `${band.family}:${band.key}: the discipline groups`).toEqual(
+        expectedLines(row),
+      );
+      expect(
+        discipline.filter((line) => line.startsWith("- ")).length,
+        `${band.family}:${band.key}: the discipline membership`,
+      ).toBe(pinned[band.key]);
+    }
+  });
+
+  it("declares the scope-lock clause and groups every other discipline clause under a group", () => {
+    const names = Object.keys(CLAUSES);
+    expect(names).toContain("cl:scope-lock");
+    expect(names).toHaveLength(18);
+    const ungrouped = names.filter((name) => CLAUSES[name]?.group === undefined);
+    expect(ungrouped).toEqual([
+      "cl:cycle-of-op",
+      "cl:prior-carriers-context",
+      "cl:rejected-is-precedent",
+    ]);
+    expect(names.filter((name) => CLAUSES[name]?.group !== undefined)).toHaveLength(15);
+  });
 
   it("carries the check clause once in the five document bands, and nowhere else", () => {
     const reference = "- {{> cl:check-document}}";

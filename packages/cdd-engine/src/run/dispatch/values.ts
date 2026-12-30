@@ -292,7 +292,6 @@ export class DispatchValues {
     if (identity.type === "plan" || identity.type === "branch" || identity.type === "wave") {
       return DispatchValues.#rel(scene, scene.specLink ?? "");
     }
-    if (identity.type === "charter") return "";
     return DispatchValues.#rel(scene, docPath);
   }
 
@@ -304,9 +303,8 @@ export class DispatchValues {
     scene: DispatchSceneFacts,
     docPath: string,
   ): string {
-    if (identity.type === "charter") return DispatchValues.#rel(scene, docPath);
     if (
-      identity.type === "phase-spec" ||
+      identity.type === "spec" ||
       identity.type === "plan" ||
       identity.type === "branch" ||
       identity.type === "wave"

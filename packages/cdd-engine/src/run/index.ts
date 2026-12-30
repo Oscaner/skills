@@ -1230,7 +1230,7 @@ export class Run {
     const docs = own.rows.filter(
       (row): row is Extract<BoardRow, { kind: "doc" }> => row.kind === "doc",
     );
-    const spec = docs.find((row) => row.line === "phase-spec" || row.line === "standalone-spec");
+    const spec = docs.find((row) => row.line === "spec");
     const plan = docs.find((row) => row.line === "plan");
     const branch = own.rows.find(
       (row): row is Extract<BoardRow, { kind: "branch" }> => row.kind === "branch",
@@ -1662,7 +1662,7 @@ export class Run {
         word: "charter",
         doc: scene.type === "charter" ? scene.doc : scene.charter,
       },
-      { word: scene.pipeline.specType ?? "phase-spec", doc: scene.pipeline.specPath },
+      { word: scene.pipeline.specType ?? "spec", doc: scene.pipeline.specPath },
       { word: "plan", doc: scene.pipeline.planPath },
     ];
   }

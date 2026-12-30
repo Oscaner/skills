@@ -195,9 +195,7 @@ const FACE_ROWS: Readonly<Record<TargetType, FaceRows>> = {
   wave: { graph: true, ledger: true, docContract: false, planFreeze: false },
   plan: { graph: true, ledger: true, docContract: true, planFreeze: true },
   branch: { graph: false, ledger: true, docContract: false, planFreeze: false },
-  "phase-spec": { graph: false, ledger: false, docContract: true, planFreeze: true },
-  "standalone-spec": { graph: false, ledger: false, docContract: true, planFreeze: true },
-  charter: { graph: false, ledger: false, docContract: true, planFreeze: true },
+  spec: { graph: false, ledger: false, docContract: true, planFreeze: true },
 };
 
 /** The git read the `tree-clean` row judges — `env/vcs/git.ts#GitClient` in production. A

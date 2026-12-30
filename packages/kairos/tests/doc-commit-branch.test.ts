@@ -174,6 +174,23 @@ test("closeout-backfill writes only and carries no commit word", () => {
   expect(block!).not.toContain("Phase inventory");
 });
 
+test("closeout-backfill skips the backfill when no spec document exists on disk", () => {
+  const block = nodeBlock("cdd-close", "closeout-backfill");
+  expect(block, "cdd-close has no closeout-backfill definition").not.toBeNull();
+  expect(block!, "the emptied document root has no skip path in closeout-backfill").toMatch(
+    /no spec document exists on disk/,
+  );
+  expect(block!, "the skip path must still route into the rest of the flow").toContain(
+    "doc-tracked?",
+  );
+  const i4 = skillText("cdd-close")
+    .split("\n")
+    .find((line) => line.startsWith("| I4 |"));
+  expect(i4, "I4 still demands a backfilled spec with no emptied-root arm").toMatch(
+    /no spec document exists on disk/,
+  );
+});
+
 test("the persisted 'reads a ref' review claim is zero across the five skills", () => {
   for (const skill of SKILLS) {
     expect(skillText(skill), `${skill} still claims a review reads a ref`).not.toMatch(

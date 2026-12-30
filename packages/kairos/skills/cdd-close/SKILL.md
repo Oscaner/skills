@@ -30,9 +30,9 @@ flowchart TD
 
 ### `closeout-backfill`
 
-- **Do**: Write the closeout before any finish decision — the shipped-state spec: its own version row plus its `## Change history` row. This node only writes, and how the written bytes are recorded belongs to `doc-tracked?`. A failure at this node stops before the menu, never runs the finish over an unwritten closeout. A direction discovered here that must change is not written into the closeout: return to `/kairos:cdd-design`（pi：/skill:cdd-design） to land a new decision record that `supersedes` the old one, then come back
-- **Read**: the spec's own version row + its `issues:` line + the issue scope the dispatch carried in + `git status`
-- **Exit**: closeout written → `doc-tracked?`
+- **Do**: Write the closeout before any finish decision — the shipped-state spec: its own version row plus its `## Change history` row. When no spec document exists on disk — the document root emptied before this dispatch — the backfill is skipped: nothing is written and the flow continues to `doc-tracked?`, so only the finish decision and `close-issues` land. This node only writes, and how the written bytes are recorded belongs to `doc-tracked?`. A failure at this node stops before the menu, never runs the finish over an unwritten closeout. A direction discovered here that must change is not written into the closeout: return to `/kairos:cdd-design`（pi：/skill:cdd-design） to land a new decision record that `supersedes` the old one, then come back
+- **Read**: whether a spec document exists on disk + that spec's own version row and `issues:` line + the issue scope the dispatch carried in + `git status`
+- **Exit**: closeout written, or no spec document exists on disk → `doc-tracked?`
 - **Fail**: dirty tree / write error → stop + report (do not enter the finish menu with an unwritten closeout)
 
 ### `doc-tracked?`
@@ -103,7 +103,7 @@ flowchart TD
 |---|---|
 | I1 | **No Worktrees** — work finishes in a normal repository, never in a worktree; worktree state is a pre-development violation (not cdd-close's scope), so the menu carries one form |
 | I2 | **Conventional Commits + No Attribution** — merge commit / PR title follows conventional commits; no trailers / footers / inline attribution |
-| I4 | **Closeout before finish** — the closeout backfill is on disk before the finish menu runs: the spec's own version row + change-history row. On the tracked arm (the document root is tracked in git) one conventional `docs(kairos)` commit carries the written closeout and the tree is clean before the menu; on the untracked arm the closeout on disk is the fact and the tree is already clean — the finish decision never ships an un-backfilled branch |
+| I4 | **Closeout before finish** — the closeout backfill is on disk before the finish menu runs: the spec's own version row + change-history row. On the tracked arm (the document root is tracked in git) one conventional `docs(kairos)` commit carries the written closeout and the tree is clean before the menu; on the untracked arm the closeout on disk is the fact and the tree is already clean — the finish decision never ships an un-backfilled branch; when no spec document exists on disk (the emptied document root) the backfill is skipped and only the finish decision and `close-issues` land |
 
 ## Failure Modes
 

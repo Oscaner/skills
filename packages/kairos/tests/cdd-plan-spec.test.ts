@@ -71,13 +71,12 @@ const FROZEN_BLOCK_DISPOSITIONS = [
   "carry the work as a new task",
 ] as const;
 
-/** The no-charter reader's landing point. The discipline names two routes by program shape,
- *  and only one of them has a checked relation behind it: a charter program's `Record` cell
- *  names a file that must exist, while a program with no charter has nothing but these bytes.
- *  So the route is pinned with the place it arrives at — a path, and the header obligation that
- *  makes the record the reader's pointer target — because a route with no address is a rule its
- *  reader cannot execute. */
-const FROZEN_NO_CHARTER_ROUTE = [
+/** The frozen block's one reading route — the records pointer. A finding that lands on a frozen
+ *  block is answered through the record at `docs/kairos/records/<slug>.md`, whose header names the
+ *  spec and the plan as the only sources it is read against. The route is pinned with the place
+ *  it arrives at — a path, and the header obligation that makes the record the reader's pointer
+ *  target — because a route with no address is a rule its reader cannot execute. */
+const FROZEN_RECORD_ROUTE = [
   "docs/kairos/records/<slug>.md",
   "the only sources it is read against",
 ] as const;
@@ -142,8 +141,8 @@ test("the frozen-block discipline owns the two dispositions and applies to the f
   expect(block, "the discipline still disposes of a finding as an edit to the block").not.toContain(
     "amend the document",
   );
-  for (const route of FROZEN_NO_CHARTER_ROUTE) {
-    expect(block, `the no-charter route names no landing point: ${route}`).toContain(route);
+  for (const route of FROZEN_RECORD_ROUTE) {
+    expect(block, `the records route names no landing point: ${route}`).toContain(route);
   }
   // One home: the node that used to restate the duty points at it instead.
   const node = nodeText(skill, "NEXT-LOOP");

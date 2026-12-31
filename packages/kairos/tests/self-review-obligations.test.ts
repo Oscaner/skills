@@ -38,12 +38,14 @@
 //      Both procedures' severity sources name their own procedure's block and no type file path,
 //      and each type file of both procedures declares that type's lens words while neither entry
 //      declares any;
-//   ⑧ THE TYPE FILE SELECTOR (×1, `cdd-docs-review`) — the criteria leave the prompt, so the type
-//      file is the only place a document round reads its criteria from. Three structural facts
-//      keep that reachable: one file per document type, the reading node naming
-//      `types/<TARGET_TYPE>.md` with no mapping table beside it, and each file opening by
-//      naming the type it serves. A deleted pointer or a renamed file reddens here instead of
-//      reaching a published pair whose every document round starts with no criteria.
+//   ⑧ THE TYPE FILE SELECTOR (×2, `cdd-docs-review` · `cdd-code-review`) — the criteria leave the
+//      prompt, so the type file is the only place a round reads its criteria from. Three
+//      structural facts keep that reachable for both procedures: the type directory holds
+//      exactly the declared set (the document procedure's type files and the code procedure's),
+//      each procedure's reading node — `read-target` on the document face, `read-scope` on the
+//      code face — names `types/<TARGET_TYPE>.md` with no mapping table beside it, and each file
+//      opens by naming the type it serves. A deleted pointer or a renamed file reddens here
+//      instead of reaching a published pair whose every round starts with no criteria.
 //
 //   ⑨ THE CALIBRATION CLAUSE (×1, `cdd-docs-review`) — the document face's calibration lives
 //      in the `The document face's calibration` discipline, once: its `Rule` states the stance
@@ -56,7 +58,7 @@
 //   ⑩ THE REPAIR-PROGRAM POINTER (×1, `cdd-dev`) — the `NEXT-LOOP` hub is where a
 //      `needs-document-edit` row leaves the round for the orchestrator's own hand, so that
 //      node — and no whole-file read a sibling node could satisfy — names the document face's
-//      repair program in the family's two spellings. One pointer: the program's own entry is
+//      repair skill once, in backticks. One pointer: the program's own entry is
 //      its content's home, and the hub says only where the row is landed.
 //
 // Zero module-level bare functions — the reader is a class (the repo's zero-`function`
@@ -359,8 +361,8 @@ const tierRowKeysOf = (text: string): readonly string[] => {
 const entryLensWordsOf = (text: string, words: readonly string[]): readonly string[] =>
   words.filter((word) => text.includes(`\`${word}\``));
 
-/** How many times a segment states a token — the import pin counts ONE import, and its two
- *  harness spellings are the two tokens it is counted in. */
+/** How many times a segment states one token — the import pin counts one import, the
+ *  `NEXT-LOOP` hub one skill name. */
 const countOf = (segment: string, token: string): number => segment.split(token).length - 1;
 
 /** The section the `## Invariants` pins read — the heading's own bytes, spelled once so every

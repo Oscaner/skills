@@ -32,7 +32,7 @@ flowchart TD
 - **Do**: State the alternatives before the frontier — two or three candidate approaches, each with the reason it dies (`alternatives-before-design`). Then import the `grilling` skill of `mattpocock-skills`, one grilling pass over the design frontier: each approach's survival, the decisions it settles, and the trade-offs it refuses. **The grilling is the imported skill — a one-shot questionnaire never stands in for it, and what the user answers in one lands as an input to the grilling, never as its conclusion.** It lands the grilling outcome; `run-cdd-decision` writes the decision record from it
 - **Read**: landed grilling outcome + the exploration context
 - **Exit**: Grilling outcome landed → `run-cdd-decision`
-- **Fail**: Grilling plugin missing → BLOCKED (install mattpocock-skills — see the kairos README's installation table)
+- **Fail**: Grilling plugin missing → BLOCKED (install `mattpocock-skills` — see the kairos README's installation table)
 
 ### `run-cdd-decision`
 
@@ -72,7 +72,7 @@ flowchart TD
 
 | failure | behavior | reason |
 |---|---|---|
-| Grilling plugin missing | BLOCKED (install mattpocock-skills — see the kairos README's installation table) | Block policy: no degradation |
+| Grilling plugin missing | BLOCKED (install `mattpocock-skills` — see the kairos README's installation table) | Block policy: no degradation |
 
 ## Disciplines
 

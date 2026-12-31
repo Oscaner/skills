@@ -25,7 +25,7 @@ flowchart TD
 ### `run-cdd-close-session`
 
 - **Do**: Own the PRE-finish prerequisites here — verify the tests green, then read the base branch — as this node's own first steps, not a flow to follow elsewhere. The finish menu itself runs at `finish?` — AFTER the closeout backfill has landed, so the closeout state is part of whatever the menu ships.
-- **Read**: the tests' result + the base branch (`.kairos/cdd/<slug>/base.json`, or inferred per the cdd-dev base resolution)
+- **Read**: the tests' result + the base branch (`.kairos/cdd/<slug>/base.json`, or inferred per the `cdd-dev` base resolution)
 - **Exit**: prerequisites passed → `closeout-backfill`
 - **Fail**: tests red → BLOCKED (fix tests)
 

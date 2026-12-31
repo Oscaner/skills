@@ -1018,7 +1018,7 @@ export class Words {
     };
   }
 
-  /** One decision-land answer's message — one key per outcome kind. */
+  /** One decision-group answer's message — one key per outcome kind. */
   decisionMessage(
     kind:
       | "landed"
@@ -1026,6 +1026,7 @@ export class Words {
       | "conflict"
       | "unreadable"
       | "notDecision"
+      | "boardNotDecision"
       | "docContract"
       | "ledgerUnreadable"
       | "writeFailure",
@@ -1042,6 +1043,8 @@ export class Words {
         return this.#translate("surface.decision.unreadable", params);
       case "notDecision":
         return this.#translate("surface.decision.notDecision", params);
+      case "boardNotDecision":
+        return this.#translate("surface.decision.boardNotDecision", params);
       case "docContract":
         return this.#translate("surface.decision.docContract", params);
       case "ledgerUnreadable":

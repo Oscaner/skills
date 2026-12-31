@@ -307,16 +307,16 @@ export type ProjectionResult =
 export type SkeletonWrite = TextWriteOutcome | { readonly kind: "missing-target" };
 
 /** Why the freeze face cannot be keyed on its document's head — the head's YAML does not
- *  parse, or it declares no `slug:`. */
-export type DecisionHeadMiss = "unparsable-front-matter" | "missing-slug";
+ *  parse, its `doc-type:` is not `decision`, or it declares no `slug:`. */
+export type DecisionHeadMiss = "unparsable-front-matter" | "not-decision" | "missing-slug";
 
 /**
  * One decision's freeze face — the closed answer `decision board` prints, read with no rule
  * row walked: the declared slug, the findings the ledger comparison answered, the two
  * independent readings (`readings` — the ledger-status row and the currency row, both
  * printed, neither taking priority) and the decision's declared relations. A target whose
- * bytes cannot be read, whose head does not parse, or whose head declares no slug answers
- * its own refusal arm instead of an empty freeze face.
+ * bytes cannot be read, whose head does not parse, whose `doc-type:` is not `decision`, or
+ * whose head declares no slug answers its own refusal arm instead of an empty freeze face.
  */
 export type DecisionFreezeFace =
   | {
@@ -495,7 +495,7 @@ export class Documents {
     return declaredRegistries[type];
   }
 
-  /** One derived projection — the schema face's bytes (`schema get`'s json output). The
+  /** One derived projection — the schema face's bytes (`<group> schema`'s json output). The
    *  SAME type answers the SAME bytes twice by construction: the projection is derived
    *  from the declared registries on every read, never cached and never edited. A target
    *  is refused before any rendering: the json face takes no path. */
@@ -604,17 +604,20 @@ export class Documents {
    * still answers its freeze state, because no contract judgment runs here; the ledger
    * comparison and the relation reads are the same ones `judgeTarget` folds in, so the two
    * faces cannot disagree about a freeze state. The face is keyed by the declared slug, so a
-   * head that does not parse or declares no slug answers the `unusable-head` refusal.
+   * head that does not parse, declares a doc-type other than `decision`, or declares no slug
+   * answers the `unusable-head` refusal.
    */
   freezeFaceOf(target: RepoPath): DecisionFreezeFace {
     const read = this.#readText(target);
     if (read.kind !== "text") return read;
-    let head: ReturnType<typeof frontmatterOf>["head"];
-    try {
-      head = frontmatterOf(read.value).head;
-    } catch {
+    const declared = declaredTypeOf(read.value);
+    if (declared.kind === "miss" && declared.reason === "unparsable-front-matter") {
       return { kind: "unusable-head", target, reason: "unparsable-front-matter" };
     }
+    if (declared.kind !== "declared" || declared.type !== "decision") {
+      return { kind: "unusable-head", target, reason: "not-decision" };
+    }
+    const head = frontmatterOf(read.value).head;
     const slug = head.slug;
     if (slug === null || slug.length === 0) {
       return { kind: "unusable-head", target, reason: "missing-slug" };

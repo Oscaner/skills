@@ -6,7 +6,8 @@
 // the ledger write, and an already landed slug is never overwritten (the ledger only
 // compares). `board` judges no contract at all: it renders the freeze face the document slice
 // reads, so a decision whose contract fails still answers its freeze state, while a head the
-// face cannot key on (unparsable, or declaring no slug) is refused rather than rendered empty.
+// face cannot key on (unparsable, declaring a doc-type other than `decision`, or declaring no
+// slug) is refused rather than rendered empty.
 
 import type { DecisionFreezeFace, Documents, Finding } from "../../docs/index.ts";
 import type { DecisionLedger } from "../../run/ledger/decisions.ts";

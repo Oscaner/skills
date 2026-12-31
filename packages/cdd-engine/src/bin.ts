@@ -940,15 +940,9 @@ export class Boot {
         operands.push(...argv.slice(at + 1));
         break;
       }
-      const row = Object.values(ARGV_CHANNEL).find(
-        (candidate) =>
-          candidate.flag === word ||
-          candidate.alias === word ||
-          word.startsWith(`${candidate.flag}=`),
-      );
-      if (row !== undefined) {
-        const inline = word.startsWith(`${row.flag}=`);
-        at += inline || row.type === "bool" ? 0 : 1;
+      const match = Boot.#channelRowOf(word);
+      if (match !== undefined) {
+        at += match.inline || match.row.type === "bool" ? 0 : 1;
         continue;
       }
       if (word.startsWith("-")) continue;
@@ -988,12 +982,26 @@ export class Boot {
     for (const word of argv) {
       if (word === ARGV_SEPARATOR) break;
       if (!word.startsWith("-") || word === "-") continue;
-      const declared = Object.values(ARGV_CHANNEL).some(
-        (row) => row.flag === word || row.alias === word || word.startsWith(`${row.flag}=`),
-      );
-      if (!declared) return true;
+      if (Boot.#channelRowOf(word) === undefined) return true;
     }
     return false;
+  }
+
+  /** The channel row an argv word spells — the flag, its complement alias, or the inline
+   *  `--flag=value` form — narrowed to one scope when given. Undefined when no row declares
+   *  the word. */
+  static #channelRowOf(
+    word: string,
+    scope?: "program",
+  ): { readonly row: ChannelArgRow; readonly inline: boolean } | undefined {
+    const row = Object.values(ARGV_CHANNEL).find(
+      (candidate) =>
+        (scope === undefined || candidate.scope === scope) &&
+        (candidate.flag === word ||
+          candidate.alias === word ||
+          word.startsWith(`${candidate.flag}=`)),
+    );
+    return row === undefined ? undefined : { row, inline: word.startsWith(`${row.flag}=`) };
   }
 
   /** The `--harness` value an argv names, read before `Env` is constructed because the
@@ -1022,16 +1030,9 @@ export class Boot {
     while (at < argv.length) {
       const word = argv[at];
       if (word === undefined || word === ARGV_SEPARATOR) break;
-      const row = Object.values(ARGV_CHANNEL).find(
-        (candidate) =>
-          candidate.scope === "program" &&
-          (candidate.flag === word ||
-            candidate.alias === word ||
-            word.startsWith(`${candidate.flag}=`)),
-      );
-      if (row !== undefined) {
-        const inline = word.startsWith(`${row.flag}=`);
-        at += inline || row.type === "bool" ? 1 : 2;
+      const match = Boot.#channelRowOf(word, "program");
+      if (match !== undefined) {
+        at += match.inline || match.row.type === "bool" ? 1 : 2;
         continue;
       }
       const spec = level.find((candidate) => candidate.name === word);

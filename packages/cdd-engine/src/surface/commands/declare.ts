@@ -616,19 +616,6 @@ const pureRowsOf = (
  *  rejection), so a command can never be refused on a scope row of its own invention. */
 export const SCOPE_ROWS: readonly ScopeRow[] = pureRowsOf(CLI_COMMANDS, []);
 
-/** The schema type vocabulary — the ONE table, one key per document type the schema face
- *  renders. */
-export const SCHEMA_TYPE_KEYS: Readonly<Record<string, string>> = {
-  decision: "decision",
-  plan: "plan",
-  spec: "spec",
-};
-
-/** The primary schema spellings — the alias-free rows, in the table's own order. */
-export const SCHEMA_PRIMARY_KEYS: readonly string[] = Object.entries(SCHEMA_TYPE_KEYS)
-  .filter(([spelling, key]) => spelling === key)
-  .map(([spelling]) => spelling);
-
 /** The conditional-required flags per command path — the preAction hook's data face. Each
  *  path names the flags it owes before its body runs: the wave and branch faces carry
  *  `--plan`, and the branch fix carries the requesting carrier too. */

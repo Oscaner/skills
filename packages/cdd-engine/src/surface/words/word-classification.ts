@@ -460,6 +460,7 @@ export const TRANSLATION_KEY_LIST: readonly string[] = [
   "surface.checked.skipped.unreadable-doc",
   "surface.checked.summary",
   "surface.checked.warned",
+  "surface.decision.boardNotDecision",
   "surface.decision.conflict",
   "surface.decision.docContract",
   "surface.decision.landed",

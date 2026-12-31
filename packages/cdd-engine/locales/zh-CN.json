@@ -300,6 +300,7 @@
   "judging.decisionFreeze.unreadable": "无法读取 decisions 账本 — 无法比对该 decision 的冻结状态",
   "surface.decision.landed": "decision {slug} 已 land — {digest}",
   "surface.decision.unchanged": "decision {slug} 已 land — 未改动",
+  "surface.decision.boardNotDecision": "decision board 只接受 doc-type: decision 文档：{target}",
   "surface.decision.conflict": "decision {slug} 已以不同 digest land — 记录 {recorded}，当前 {current}",
   "surface.decision.unreadable": "无法读取 decision 文档：{target}",
   "surface.decision.notDecision": "decision land 只接受 doc-type: decision 文档：{target}",

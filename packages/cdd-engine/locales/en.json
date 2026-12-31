@@ -300,6 +300,7 @@
   "judging.decisionFreeze.unreadable": "the decisions ledger cannot be read — the decision's freeze state cannot be compared",
   "surface.decision.landed": "decision {slug} landed — {digest}",
   "surface.decision.unchanged": "decision {slug} is already landed — unchanged",
+  "surface.decision.boardNotDecision": "decision board takes a doc-type: decision document: {target}",
   "surface.decision.conflict": "decision {slug} is already landed with a different digest — recorded {recorded}, current {current}",
   "surface.decision.unreadable": "cannot read decision document: {target}",
   "surface.decision.notDecision": "decision land takes a doc-type: decision document: {target}",

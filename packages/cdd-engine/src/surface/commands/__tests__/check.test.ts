@@ -1252,6 +1252,18 @@ describe("the decision freeze face", () => {
       expect(contract.stdout).toContain("slug: d2-landing");
       expect(contract.stdout).not.toContain("presence@");
     });
+
+    it("refuses a target that does not declare doc-type: decision", async () => {
+      const root = fixtureRepo(CLEAN_FILES);
+      for (const target of [SPEC_PATH, PLAN_PATH]) {
+        const reading = await boardOf(root, target);
+        expect(reading.code, target).toBe(2);
+        expect(reading.stdout, target).toBe("");
+        expect(reading.stderr, target).toContain(
+          translate("surface.decision.boardNotDecision", { target }),
+        );
+      }
+    });
   });
 });
 

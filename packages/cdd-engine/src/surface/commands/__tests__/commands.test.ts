@@ -35,8 +35,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, it } from "vitest";
-import { DOC_TYPE_VALUES } from "../../../docs/identity/types.ts";
-import type { Documents } from "../../../docs/index.ts";
+import { Documents } from "../../../docs/index.ts";
 import { MAX_TASKS_PER_WAVE } from "../../../docs/judging/wave-width.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
@@ -64,10 +63,10 @@ import {
   CLI_COMMANDS,
   type CliCommandSpec,
   type CliOutcome,
+  CliPath,
   type CommandReporter,
   type ParsedCommand,
   REQUIRED_GROUPS,
-  SCHEMA_PRIMARY_KEYS,
   SCOPE_ROWS,
 } from "../declare.ts";
 import { FixCommand } from "../fix.ts";
@@ -271,13 +270,6 @@ describe("the declaration", () => {
       .filter(([key, row]) => !declared.has(key) && row.scope !== "program")
       .map(([key]) => key);
     expect(orphan).toEqual([]);
-  });
-
-  it("keeps the schema key table's spellings equal to the closed document set", () => {
-    // `SCHEMA_TYPE_KEYS` is a table rather than a derivation, so this assertion is what holds
-    // its spellings to the closed set: a renamed type that nobody touched here leaves its OLD
-    // spelling as the only schema key.
-    expect([...SCHEMA_PRIMARY_KEYS].sort()).toEqual([...DOC_TYPE_VALUES].sort());
   });
 
   it("covers every conditional-required row and names only declared command paths", () => {
@@ -563,35 +555,76 @@ describe("the shells — three actions and no fourth", () => {
   });
 
   it("schema: the --output value dispatches to ONE of the two entries, never a second branch", async () => {
-    const skeletonCalls: unknown[] = [];
-    const projectCalls: unknown[] = [];
-    const documents = {
-      skeletonAt: (type: string, target: string | undefined) => {
-        skeletonCalls.push([type, target]);
-        return { kind: "written", target: target ?? "" };
-      },
-      projectOf: (type: string, target: string | undefined) => {
-        projectCalls.push([type, target]);
-        return { kind: "projection", text: "{}\n" };
-      },
-    } as unknown as Documents;
-    const report = new RecordingReporter();
-    const shell = new SchemaCommand({
-      documents,
-      relative: (raw) => raw as RepoPath,
-      report,
+    for (const group of ["spec", "plan", "decision"] as const) {
+      const skeletonCalls: unknown[] = [];
+      const projectCalls: unknown[] = [];
+      const documents = {
+        skeletonAt: (type: string, target: string | undefined) => {
+          skeletonCalls.push([type, target]);
+          return { kind: "written", target: target ?? "" };
+        },
+        projectOf: (type: string, target: string | undefined) => {
+          projectCalls.push([type, target]);
+          return { kind: "projection", text: "{}\n" };
+        },
+      } as unknown as Documents;
+      const report = new RecordingReporter();
+      const shell = new SchemaCommand({
+        documents,
+        relative: (raw) => raw as RepoPath,
+        report,
+      });
+      shell.run(
+        parsed({
+          commandPath: `${group} schema`,
+          positionals: ["x.md"],
+          args: { output: "skeleton" },
+        }),
+      );
+      shell.run(parsed({ commandPath: `${group} schema` }));
+      expect(skeletonCalls, group).toEqual([[group, "x.md"]]);
+      expect(projectCalls, group).toEqual([[group, undefined]]);
+      expect(projectCalls, group).toHaveLength(1);
+    }
+  });
+
+  it("schema: each of the three document groups answers its json face and refuses a <type> positional", async () => {
+    const documents = new Documents({
+      readText: (target) => ({ kind: "text", target, value: "" }),
+      today: "2026-01-01",
+      textWriter: (target) => ({ kind: "written", target }),
+      translate,
     });
-    shell.run(
-      parsed({
-        commandPath: "spec schema",
-        positionals: ["x.md"],
-        args: { output: "skeleton" },
-      }),
-    );
-    shell.run(parsed({ commandPath: "spec schema" }));
-    expect(skeletonCalls).toEqual([["spec", "x.md"]]);
-    expect(projectCalls).toEqual([["spec", undefined]]);
-    expect(projectCalls).toHaveLength(1);
+    for (const group of ["spec", "plan", "decision"] as const) {
+      const json = new Harness({ documents, relative: (raw) => raw as RepoPath });
+      expect(await json.cli.run([group, "schema", "--output", "json"]), group).toBe(0);
+      expect(json.stderr, group).toBe("");
+      expect(json.stdout.startsWith("{\n"), group).toBe(true);
+      // The retired `<type>` positional is a target to the json face, which takes none.
+      const typed = new Harness({ documents, relative: (raw) => raw as RepoPath });
+      expect(await typed.cli.run([group, "schema", group]), group).toBe(2);
+      expect(typed.stderr, group).toContain(translate("surface.usage.extraTarget"));
+    }
+  });
+
+  it("schema: the wave and branch groups declare no schema leaf", async () => {
+    for (const group of ["wave", "branch"] as const) {
+      const harness = new Harness();
+      expect(await harness.cli.run([group, "schema"]), group).toBe(2);
+      expect(harness.stderr, group).toContain("error: unknown command 'schema'");
+      expect(harness.stdout, group).toBe("");
+    }
+  });
+
+  it("CliPath reads the invoking group word and throws outside its vocabulary", () => {
+    expect(CliPath.of(parsed({ commandPath: "decision schema" })).docType()).toBe("decision");
+    expect(CliPath.of(parsed({ commandPath: "wave implement" })).targetType()).toBe("wave");
+    for (const commandPath of ["wave schema", "branch schema", "prune", "init"]) {
+      expect(() => CliPath.of(parsed({ commandPath })).docType(), commandPath).toThrow();
+    }
+    for (const commandPath of ["decision board", "prune", "init"]) {
+      expect(() => CliPath.of(parsed({ commandPath })).targetType(), commandPath).toThrow();
+    }
   });
 
   it("board: the one depth flag is handed down as its own value, `standard` when absent", async () => {

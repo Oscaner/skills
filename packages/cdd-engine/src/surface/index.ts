@@ -643,7 +643,8 @@ export class Cli {
    *  answered, the two independent readings and the supersedes / related relations. No rule
    *  row runs here, so a decision whose contract fails still prints its freeze state; an
    *  unreadable target answers the same usage line `check` does, and a head that does not
-   *  parse or declares no slug answers its own refusal — the face is keyed by that slug. */
+   *  parse, declares a doc-type other than `decision`, or declares no slug answers its own
+   *  refusal — the face is keyed by that slug. */
   #reportDecisionBoard(value: DecisionBoardValue): number {
     if (value.kind === "unreadable") {
       return this.#writeLines(
@@ -653,6 +654,13 @@ export class Cli {
       );
     }
     if (value.kind === "unusable-head") {
+      if (value.reason === "not-decision") {
+        return this.#writeLines(
+          "stderr",
+          [this.words.decisionMessage("boardNotDecision", { target: String(value.target) })],
+          2,
+        );
+      }
       const line =
         value.reason === "unparsable-front-matter"
           ? this.words.checkUsage("unparsableFrontMatter")

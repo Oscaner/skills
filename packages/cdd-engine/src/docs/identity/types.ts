@@ -36,7 +36,7 @@ export type DocType = (typeof DOC_TYPE_VALUES)[number];
  *  this tuple, never a second list). */
 export const DOC_TYPE_VALUES = ["spec", "plan", "decision"] as const;
 
-/** The target types the parameterized lifecycle serves — the CLI `--type` vocabulary:
+/** The target types the parameterized lifecycle serves — the command group vocabulary:
  *  two document shapes plus the two node shapes. `wave` names the task-graph face whose
  *  dispatch unit is the derived wave (the type name is the unit, not the graph's node
  *  granularity); `branch` is the whole-branch review. `decision` is a document shape

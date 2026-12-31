@@ -174,10 +174,10 @@ export class Pipeline {
 
   /** The FIRST drifted OPEN batch's review hop — the wave face's `brief-drift` row, built the
    *  way every other hop is (`NextRoutes#nextOf`): the moved brief names the batch its own
-   *  review owes, so the refusal's `next:` is `review --type wave --tasks <batch>` even when
-   *  that batch is not the frontier (a plan regrouped after dispatch, a `DependsOn` edge added
-   *  mid-run). Null when the face was never entered, no open batch moved, or the plan is not
-   *  ready — a face nobody entered has no brief on record to compare.
+   *  review owes, so the refusal's `next:` is `wave review --tasks <batch> --plan <plan>` even
+   *  when that batch is not the frontier (a plan regrouped after dispatch, a `DependsOn` edge
+   *  added mid-run). Null when the face was never entered, no open batch moved, or the plan is
+   *  not ready — a face nobody entered has no brief on record to compare.
    *
    *  P29 §2.1 — the drift read is NOT retroactive: a batch whose tasks all closed is filtered
    *  out before the brief is compared. A closed wave has no round left to reopen, so its stale

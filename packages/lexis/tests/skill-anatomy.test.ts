@@ -220,9 +220,8 @@ const retiredRefShapeHits = (entries: readonly SurfaceFile[]): string[] => {
   return hits;
 };
 
-/** The retired type-file tokens a surface must not carry — the old directory path, the old
- *  file phrase and the old demonstrative. Built from halves so this file stays clean under the
- *  tree-wide sweep. */
+/** The retired type-file tokens a surface must not carry. Built from halves so this file stays
+ *  clean under the tree-wide sweep. */
 const RETIRED_TYPE_FILE_TOKENS = [
   "branch" + "es/",
   "branch " + "file",

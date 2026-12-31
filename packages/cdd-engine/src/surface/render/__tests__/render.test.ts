@@ -553,7 +553,7 @@ describe("the prompt bands", () => {
   });
 
   // Every review face's criteria line is a POINTER: it names the one home its criteria and
-  // calibration have — its own program's entry and its branch for the type — and carries
+  // calibration have — its own program's entry and its type file for the type — and carries
   // neither. The line itself stays — a band that dropped it would leave the reader no place
   // to learn either fact, and the zero-occurrence arms would stay green on that deletion.
   it("points each review face at its own program, under the target's own word", () => {
@@ -613,7 +613,7 @@ describe("the prompt bands", () => {
   });
 
   // The review clause names where the criteria live. No review face has a `below` any more:
-  // every clause points at its own program's entry and branch for the type instead of
+  // every clause points at its own program's entry and type file for the type instead of
   // promising criteria the band does not carry.
   it("points the review clause at its own criteria home, per face family", () => {
     const renderer = new PromptBandsRenderer();

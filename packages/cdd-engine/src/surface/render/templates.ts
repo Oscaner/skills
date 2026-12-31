@@ -23,7 +23,7 @@
 //     frame and one tail; what differs between one target and another is the TARGET TYPE it
 //     serves and the criteria home its clause names, never a second spelling of the criteria
 //     it is graded by: a review face's type-specific criteria AND its calibration live in its
-//     procedure — the entry and the branch for that type — so its criteria line is a POINTER
+//     procedure — the entry and the type file for that type — so its criteria line is a POINTER
 //     and the band carries neither the rubric nor a second grading table.
 //
 // `$version` is the band's own version: it rides the first line of every rendered prompt
@@ -428,9 +428,9 @@ const CLAUSE_TEXTS: Readonly<Record<string, string>> = Object.fromEntries(
 
 /** The pointer a review face's criteria line carries — the ONE declaration of where a
  *  type's criteria and calibration live, so the clause beside it and the line below it cannot
- *  settle on separate homes. It states WHERE they live and repeats neither: the type's branch
- *  is the home of its questions, and the procedure's entry the home of the block they are
- *  graded against. */
+ *  settle on separate homes. It states WHERE they live and repeats neither: the type file is
+ *  the home of its questions, and the procedure's entry the home of the block they are graded
+ *  against. */
 const pointerTo = (program: string): string =>
   `this type's criteria and its calibration live in the \`${program}\` procedure — in its entry and in its type file for this type`;
 
@@ -496,7 +496,7 @@ const BLOCKS: Readonly<Record<string, readonly string[]>> = {
 /**
  * One review row's own sentences — the criteria POINTER line its family prints. Both families
  * print a pointer and nothing else: a code face's criteria and calibration live in its own
- * program's entry and branch, a document face's in its procedure's, so the band never carries
+ * program's entry and type file, a document face's in its procedure's, so the band never carries
  * a second grading table.
  */
 const reviewOwnOf = (type: TargetType, face: BandFace): readonly string[] => [

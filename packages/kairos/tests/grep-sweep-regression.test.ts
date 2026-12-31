@@ -88,8 +88,8 @@ const grepCount = (
   }
 };
 
-// Tokens that must be zero in-scope
-const TOKENS = [
+// Tokens that must be zero in-scope; a third element scans case-insensitively.
+const TOKENS: readonly (readonly [token: string, desc: string, ignoreCase?: boolean])[] = [
   ["kairos:debugging", "deleted skill"],
   ["skills/debugging/", "deleted skill path"],
   ["kairos:verification", "deleted skill"],
@@ -130,10 +130,19 @@ const TOKENS = [
   ["face-select", "retired prune node"],
   ["--face=", "retired prune face flag"],
   // The per-type files are type files under `types/` now: the retired directory and the
-  // retired name are pinned across the whole scan set, the engine's own sources included.
-  ["branches/", "retired type-file directory (→ types/)"],
-  ["branch file", "retired type-file name (→ type file)"],
-  ["分支文件", "retired type-file name (zh) (→ type file)"],
+  // retired names are pinned across the whole scan set, the engine's own sources included.
+  // The third element scans case-insensitively, so a sentence-initial form is seen.
+  ["branches/", "retired type-file directory (→ types/)", true],
+  ["branch file", "retired type-file name (→ type file)", true],
+  ["分支文件", "retired type-file name (zh) (→ type file)", true],
+  ["this branch", "retired type-file reference", true],
+  ["this type's branch", "retired type-file reference", true],
+  ["which branch", "retired type-file reference", true],
+  ["branch selector", "retired type-file selector", true],
+  ["procedure's branch", "retired type-file reference", true],
+  ["the branch name", "retired type-file reference", true],
+  ["procedure 的分支", "retired type-file reference (zh)", true],
+  ["缺一支", "retired type-file reference (zh)", true],
 ];
 
 // Tokens requiring SKILL.md-only scope filter
@@ -144,9 +153,9 @@ const SKILL_ONLY_TOKENS = [
   ["## Checklist", "old format heading"],
 ];
 
-for (const [token, desc] of TOKENS) {
+for (const [token, desc, ignoreCase] of TOKENS) {
   test(`grep sweep: "${token}" (${desc}) → 0 hits`, () => {
-    const count = grepCount(token);
+    const count = grepCount(token, { ignoreCase: ignoreCase === true });
     expect(count, `"${token}" has ${count} in-scope hits — expected 0`).toBe(0);
   });
 }
@@ -179,10 +188,10 @@ test("grep sweep: the argv scan shape keeps a `--`-leading and a backtick patter
 });
 
 // The shipped prose surface — the markdown files a consumer reads: both plugins' skill prose,
-// the README family and the three AGENTS files. The type-file naming tokens scan this surface
-// alone: the engine's own `.ts` sources legitimately say `this branch` of a code condition, `a
-// missing branch` of a git repository and `own branch` of a tree, and the spec keeps those
-// legal.
+// the README family and the three AGENTS files. Only the three type-file naming tokens that
+// collide with legal git-branch prose scan this surface alone: the engine's own sources
+// legitimately say a `missing branch` of a repository, an `own branch` of a tree and `分支名`
+// of a base branch, and the spec keeps those legal.
 const SHIPPED_PROSE_ROOTS = [
   "packages/kairos/skills/",
   "packages/lexis/skills/",
@@ -199,23 +208,12 @@ const SHIPPED_PROSE_ROOTS = [
   "packages/lexis/AGENTS.md",
 ] as const;
 
-// The retired type-file naming — the per-type files are type files under `types/`, so the
-// shipped prose names none of them as a branch. Scanned case-insensitively so a
-// sentence-initial `This branch` is seen.
+// The retired type-file naming where a git branch is not the reading — `missing branch` ·
+// `own branch` · `分支名` are pinned by `TOKENS` across every scan root; these three keep to the
+// shipped prose, since the engine's own sources say them of a git branch legitimately.
 const RETIRED_TYPE_FILE_NAMING_TOKENS = [
-  ["branches/", "retired type-file directory (→ types/)"],
-  ["branch file", "retired type-file name (→ type file)"],
-  ["分支文件", "retired type-file name (zh) (→ type file)"],
-  ["this branch", "retired type-file reference"],
-  ["this type's branch", "retired type-file reference"],
-  ["which branch", "retired type-file reference"],
   ["missing branch", "retired type-file reference"],
   ["own branch", "retired type-file reference"],
-  ["branch selector", "retired type-file selector"],
-  ["procedure's branch", "retired type-file reference"],
-  ["the branch name", "retired type-file reference"],
-  ["procedure 的分支", "retired type-file reference (zh)"],
-  ["缺一支", "retired type-file reference (zh)"],
   ["分支名", "retired type-file reference (zh)"],
 ] as const;
 
@@ -268,19 +266,11 @@ test("grep sweep: the type-file naming and slash-reference groups bite", () => {
       ].join("\n"),
     );
     expect(
-      grepCount("branches/", {
-        roots: [fixture],
-        includes: ["--include=*.md"],
-        ignoreCase: true,
-      }),
+      grepCount("branches/", { roots: [fixture], ignoreCase: true }),
       "a planted type-file directory must go red",
     ).toBeGreaterThan(0);
     expect(
-      grepCount("this branch", {
-        roots: [fixture],
-        includes: ["--include=*.md"],
-        ignoreCase: true,
-      }),
+      grepCount("this branch", { roots: [fixture], ignoreCase: true }),
       "a planted sentence-initial `This branch` must go red",
     ).toBeGreaterThan(0);
     expect(

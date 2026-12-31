@@ -1,10 +1,11 @@
 // packages/kairos/tests/skill-surface-consistency.test.ts
 // P9 T15 (spec §3.5 ⑭/⑮ · gate domicile §3.6: engine ⇄ consumer cross-surface →
 // kairos suite) — the SKILL-prose ⇄ engine-contract consistency gates. These are
-// EXTERNAL comparison gates only (D29 black-box boundary held): they read the
-// shipped SKILL.md prose and pin its ref strings against the engine's `REFS`, and
-// its doc-root/workspace path literals against the engine's declared doc-root segments
-// and workspace segment — the SKILL.md
+// EXTERNAL comparison gates only (D29 black-box boundary held): they read the shipped
+// skill prose (`SKILL.md` plus each skill's `docs/*.md`), resolve its backticked skill
+// names against the kairos roster and the engine's declared upstream skill segments, and
+// pin its doc-root/workspace path literals against the engine's declared doc-root
+// segments and workspace segment — the skill
 // text itself carries ZERO changes (the gate observes, never injects implementation
 // into the shipped prose).
 //

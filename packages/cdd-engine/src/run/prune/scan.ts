@@ -2,22 +2,19 @@
 // The read-only prune scan — the structural facts behind `cdd prune`.
 //
 // INVARIANT — one scan, one answer set, zero writes: the scan reads the document index,
-// ledger, in-flight record and harness session stores and never creates, edits or removes
-// a file, takes no lock and writes no record. Every judgment it states is a structural
-// fact (index resolution, inbound links, ledger terminality, pending-fix state, in-flight
-// standing, session signature); the prose judgment "is this phase delivered" stays on the
-// skill's reading face.
+// ledger and in-flight record and never creates, edits or removes a file, takes no lock and
+// writes no record. Every judgment it states is a structural fact (index resolution, inbound
+// links, ledger terminality, pending-fix state, in-flight standing); the prose judgment "is
+// this phase delivered" stays on the skill's reading face.
 //
 // The output is one uniform entry shape `{ id, class, status, basis, blocked? }`. Ids are
-// class-prefixed and unique by construction: `doc:` · `workspace:` · `session:` · `harness:`
-// · `scan:`. A blocked entry carries exactly one token, chosen by the ordered
-// priority table this file declares once.
+// class-prefixed and unique by construction: `doc:` · `workspace:` · `scan:`. A blocked entry
+// carries exactly one token, chosen by the ordered priority table this file declares once.
 //
 // Module-level exports are types, declared constant tables and the scan class — zero
 // behaviour-carrying bare functions.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { MarkdownDocument } from "../../docs/grammar/markdown-document.ts";
 import { TARGET_TYPE_VALUES, type TargetType } from "../../docs/identity/types.ts";
@@ -25,7 +22,6 @@ import { type FrontMatter, frontmatterOf, PathShape } from "../../docs/index.ts"
 import type { DocumentWorld } from "../../docs/judging/closure.ts";
 import { RECORD_ROOT_SEGMENT } from "../../env/paths/doc-roots.ts";
 import type { RepoPath, RepoRoot } from "../../env/paths/root.ts";
-import { HOST_IDS, HOSTS, type HostId, type HostSessionStore } from "../../env/process/host.ts";
 import { WorkspaceRoot } from "../../env/workspace/workspace.ts";
 import { LinePhase, type LineReads } from "../advance/line-phase.ts";
 import { Handoff } from "../dispatch/handoff.ts";
@@ -33,11 +29,8 @@ import { InFlight, type InFlightRecord, type InFlightState } from "../dispatch/i
 import { RoundIdentity } from "../ledger/identity.ts";
 import { ENDED_CAUSES, Ledger } from "../ledger/ledger.ts";
 
-/** The two prune faces. */
-export type PruneFace = "docs" | "sessions";
-
 /** The entry classes — one closed set, each with its own id prefix. */
-export const PRUNE_ENTRY_CLASSES = ["orphan", "workspace", "session", "harness", "scan"] as const;
+export const PRUNE_ENTRY_CLASSES = ["orphan", "workspace", "scan"] as const;
 
 /** One prune entry class. */
 export type PruneEntryClass = (typeof PRUNE_ENTRY_CLASSES)[number];
@@ -50,8 +43,6 @@ export const PRUNE_BLOCKED_TOKENS = [
   "blocked:in-flight",
   "blocked:index-incomplete",
   "blocked-by-link",
-  "blocked:harness-store-unreadable",
-  "blocked:session-unreadable",
   "blocked:ledger-unreadable",
   "blocked:row-terminal-absent",
   "blocked:pending-fix-unreadable",
@@ -70,8 +61,6 @@ export const PRUNE_BLOCKED_PRIORITY: readonly PruneBlockedToken[] = [
   "blocked:in-flight",
   "blocked:index-incomplete",
   "blocked-by-link",
-  "blocked:harness-store-unreadable",
-  "blocked:session-unreadable",
   "blocked:ledger-unreadable",
   "blocked:row-terminal-absent",
   "blocked:pending-fix-unreadable",
@@ -116,14 +105,8 @@ type WorkspaceOutcome =
 export interface PruneScanOptions {
   readonly root: RepoRoot;
   readonly world: DocumentWorld;
-  /** The home directory the `~`-prefixed session store roots expand under. */
-  readonly home?: string;
   /** The three-state in-flight read; the composition root wires the engine's occupancy read. */
   readonly inflight?: () => Promise<InFlightState>;
-  /** Override a host's session store (a test seam — never a second production table). */
-  readonly sessionStores?: Partial<Readonly<Record<HostId, HostSessionStore>>>;
-  /** The environment view the current-session identity is read from (defaults to `{}`). */
-  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 /** A warning-free workspace directory listing; an absent or unreadable directory answers []. */
@@ -153,18 +136,12 @@ const firstPriority = (tokens: ReadonlySet<string>): PruneBlockedToken | null =>
 export class PruneScan {
   readonly #root: RepoRoot;
   readonly #world: DocumentWorld;
-  readonly #home: string;
   readonly #inflightRead: () => Promise<InFlightState>;
-  readonly #sessionStores: Partial<Readonly<Record<HostId, HostSessionStore>>>;
-  readonly #env: Readonly<Record<string, string | undefined>>;
   readonly #workspaceRoot: WorkspaceRoot;
 
   constructor(opts: PruneScanOptions) {
     this.#root = opts.root;
     this.#world = opts.world;
-    this.#home = opts.home ?? homedir();
-    this.#sessionStores = opts.sessionStores ?? {};
-    this.#env = opts.env ?? {};
     this.#workspaceRoot = new WorkspaceRoot({
       basis: opts.root,
       now: () => 0,
@@ -174,8 +151,8 @@ export class PruneScan {
       opts.inflight ?? (async () => InFlight.inspectReadOnly(this.#workspaceRoot));
   }
 
-  /** Run one scan, optionally filtered to one face. */
-  async run(face?: PruneFace): Promise<readonly PruneEntry[]> {
+  /** Run one scan — the orphan documents and the phase workspaces. */
+  async run(): Promise<readonly PruneEntry[]> {
     const inflight = await this.#inflightRead();
     if (inflight.kind === "corrupt") {
       return [
@@ -189,19 +166,11 @@ export class PruneScan {
       ];
     }
     const held = inflight.kind === "held" ? inflight.record : null;
-    const entries: PruneEntry[] = [];
-    const docs = face === undefined || face === "docs";
-    const sessions = face === undefined || face === "sessions";
-    if (docs) entries.push(...this.#scanDocs(held));
-    if (sessions) entries.push(...this.#scanSessions(held));
+    const entries: PruneEntry[] = [...this.#scanDocs(held)];
     return entries.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
   }
 
-  // -------------------------------------------------------------------------
-  // documents face
-  // -------------------------------------------------------------------------
-
-  /** Every entry the docs face emits: orphan documents and phase workspaces. */
+  /** Every entry the scan emits: orphan documents and phase workspaces. */
   #scanDocs(held: InFlightRecord | null): PruneEntry[] {
     const docs = this.#scanDocuments();
     const inbound = this.#inboundSources(docs);
@@ -567,182 +536,5 @@ export class PruneScan {
   /** The fixed-priority blocked token over one failure set. */
   #pickBlocked(tokens: ReadonlySet<string>): PruneBlockedToken | null {
     return firstPriority(tokens);
-  }
-
-  // -------------------------------------------------------------------------
-  // sessions face
-  // -------------------------------------------------------------------------
-
-  /** Every entry the sessions face emits: harness-store facts and dispatch transcripts. */
-  #scanSessions(held: InFlightRecord | null): PruneEntry[] {
-    const entries: PruneEntry[] = [];
-    const cwd = this.#root.absolute;
-    for (const hostId of HOST_IDS) {
-      const store = this.#sessionStores[hostId] ?? HOSTS[hostId].sessionStore;
-      const storeRoot = this.#expandHome(store.root);
-      const directory = path.join(storeRoot, store.encodeCwd(cwd));
-      let names: readonly string[];
-      try {
-        if (!existsSync(directory)) {
-          entries.push({
-            id: `harness:${hostId}`,
-            class: "harness",
-            status: "blocked",
-            basis: `session store missing: ${directory}`,
-            blocked: "blocked:harness-store-unreadable",
-          });
-          continue;
-        }
-        names = readdirSync(directory, { withFileTypes: true })
-          .filter((entry) => entry.isFile())
-          .map((entry) => entry.name)
-          .sort();
-      } catch {
-        entries.push({
-          id: `harness:${hostId}`,
-          class: "harness",
-          status: "blocked",
-          basis: `session store unreadable: ${directory}`,
-          blocked: "blocked:harness-store-unreadable",
-        });
-        continue;
-      }
-      for (const name of names) {
-        const absolute = path.resolve(directory, name);
-        if (this.#isCurrentSession(hostId, name, absolute)) continue;
-        const id = `session:${absolute}`;
-        let text: string;
-        try {
-          text = readFileSync(absolute, "utf8");
-        } catch {
-          entries.push({
-            id,
-            class: "session",
-            status: "blocked",
-            basis: "transcript is unreadable",
-            blocked: "blocked:session-unreadable",
-          });
-          continue;
-        }
-        const signature = this.#engineSignature(text);
-        if (signature.kind === "unparseable") {
-          entries.push({
-            id,
-            class: "session",
-            status: "blocked",
-            basis: "transcript is not parseable",
-            blocked: "blocked:session-unreadable",
-          });
-          continue;
-        }
-        if (signature.kind === "none") continue;
-        const workspaceId = signature.workspaceId;
-        const match = this.#heldMatch(held, { slugs: [workspaceId], plans: [] });
-        if (match !== null) {
-          entries.push({
-            id,
-            class: "session",
-            status: "blocked",
-            basis: `standing in-flight record: ${match}`,
-            blocked: "blocked:in-flight",
-          });
-          continue;
-        }
-        const outcome = this.#workspaceOutcome(workspaceId);
-        if (outcome.kind === "closed") {
-          entries.push({
-            id,
-            class: "session",
-            status: "candidate",
-            basis: "workspace-closed",
-          });
-        } else if (outcome.kind === "blocked") {
-          entries.push({
-            id,
-            class: "session",
-            status: "blocked",
-            basis: outcome.basis,
-            blocked: outcome.blocked,
-          });
-        } else {
-          entries.push({
-            id,
-            class: "session",
-            status: "candidate",
-            basis: "workspace-absent",
-          });
-        }
-      }
-    }
-    return entries;
-  }
-
-  /** Whether one transcript is the harness session this process is running inside — the
-   *  host row's identity keys in precedence order; a hit skips the transcript unread. */
-  #isCurrentSession(hostId: HostId, name: string, absolute: string): boolean {
-    for (const key of HOSTS[hostId].sessionIdentity.keys) {
-      const value = this.#env[key.env];
-      if (value === undefined || value.length === 0) continue;
-      if (key.match === "absolute-path") {
-        if (path.resolve(value) === absolute) return true;
-      } else if (key.match === "filename-suffix") {
-        if (name.endsWith(`_${value}.jsonl`)) return true;
-      } else if (name === `${value}.jsonl`) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /** Expand one `~`-prefixed store root under the scan's home. */
-  #expandHome(root: string): string {
-    if (root === "~") return this.#home;
-    if (root.startsWith("~/")) return path.join(this.#home, root.slice(2));
-    return root;
-  }
-
-  /** Read the first user message and decide whether it carries the engine dispatch
-   *  signature (`## Round context` + `WORKSPACE_ID`). */
-  #engineSignature(
-    text: string,
-  ):
-    | { readonly kind: "none" }
-    | { readonly kind: "engine"; readonly workspaceId: string }
-    | { readonly kind: "unparseable" } {
-    const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
-    let firstUser: string | null = null;
-    for (const line of lines) {
-      let value: unknown;
-      try {
-        value = JSON.parse(line);
-      } catch {
-        return { kind: "unparseable" };
-      }
-      if (firstUser !== null) continue;
-      if (!isRecord(value)) continue;
-      const message = isRecord(value.message) ? value.message : value;
-      if (message.role !== "user") continue;
-      firstUser = this.#textOfContent(message.content ?? value.content ?? value.text);
-    }
-    if (firstUser === null) return { kind: "none" };
-    if (!firstUser.includes("## Round context")) return { kind: "none" };
-    const match = firstUser.match(/WORKSPACE_ID[`*\s]*[:：]\s*[`"']?([A-Za-z0-9._-]+)/);
-    if (match === null || (match[1] ?? "").length === 0) return { kind: "none" };
-    return { kind: "engine", workspaceId: match[1]! };
-  }
-
-  /** Project one transcript message content (a string or content-block array) to text. */
-  #textOfContent(content: unknown): string {
-    if (typeof content === "string") return content;
-    if (!Array.isArray(content)) return "";
-    return content
-      .map((block) => {
-        if (typeof block === "string") return block;
-        if (!isRecord(block)) return "";
-        if (typeof block.text === "string") return block.text;
-        if (typeof block.content === "string") return block.content;
-        return "";
-      })
-      .join("\n");
   }
 }

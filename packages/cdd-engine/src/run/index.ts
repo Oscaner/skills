@@ -267,7 +267,6 @@ export {
   type PruneEntry,
   type PruneEntryClass,
   type PruneEntryStatus,
-  type PruneFace,
   PruneScan,
   type PruneScanOptions,
   WORKSPACE_BLOCKED_PRIORITY,
@@ -847,11 +846,7 @@ export class Run {
     if (assembled.kind === "read-failure") {
       return {
         kind: "usage",
-        reason: {
-          kind: "board-unreadable",
-          flag: request.plan === undefined ? "--spec" : "--plan",
-          target: assembled.target,
-        },
+        reason: { kind: "board-unreadable", target: assembled.target },
       };
     }
     if (assembled.kind === "usage") return assembled;

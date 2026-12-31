@@ -44,11 +44,9 @@ import { type RouteTarget, TargetFaces, type TargetType } from "./target-faces.t
 /** The work commands a frame can be assembled for. */
 export type WorkVerb = "implement" | "review" | "fix" | "docs-fix";
 
-/** One board miss — a flag spelling and the coordinate it named. */
+/** One board miss — the coordinate the request named that resolves no document. */
 export interface BoardMiss {
-  /** The flag spelling the caller used (`--plan` · `--spec`). */
-  readonly flag: string;
-  /** The coordinate the flag named. */
+  /** The coordinate the caller addressed. */
   readonly target: string;
 }
 
@@ -63,7 +61,7 @@ export type UsageReason =
   | { readonly kind: "missing-skeleton-target" }
   /** A json-face command was handed a target it does not take. */
   | { readonly kind: "extra-target"; readonly target: string }
-  /** A board command named neither `--plan` nor `--spec`. */
+  /** A board request named neither of its two target coordinates. */
   | { readonly kind: "missing-plan-or-spec" }
   /** `--tasks` named an id the plan does not declare. */
   | { readonly kind: "unknown-task"; readonly command: string; readonly task: number }
@@ -77,8 +75,8 @@ export type UsageReason =
   | { readonly kind: "base-conflict"; readonly existing: string }
   /** A board named targets the tree does not resolve — the ordered miss list. */
   | { readonly kind: "board-unmatched"; readonly misses: readonly BoardMiss[] }
-  /** A board could not read the document one flag named. */
-  | { readonly kind: "board-unreadable"; readonly flag: string; readonly target: string }
+  /** A board could not read the document the request named. */
+  | { readonly kind: "board-unreadable"; readonly target: string }
   /** The base artifact is absent or corrupt. */
   | { readonly kind: "base-absent"; readonly target: string }
   /** `cdd init` needed a harness and neither the flag, the menu, nor detection answered one. */
@@ -103,9 +101,10 @@ export interface FrameRequest {
   readonly type: TargetType;
   /** `--tasks`, verbatim (the wave face's task group). */
   readonly tasks?: string;
-  /** `--plan`, verbatim. */
+  /** The plan coordinate, verbatim — the `--plan` flag on the work scopes, the positional
+   *  path on the `plan` group. */
   readonly plan?: string;
-  /** `--spec`, verbatim. */
+  /** The spec coordinate, verbatim — the `spec` group's positional path. */
   readonly spec?: string;
   /** The explicit takeover flag. It authorizes a takeover of a record that does not read as a
    *  LIVE holder — the gate's own in-flight row and the liveness read decide that. */
@@ -410,25 +409,21 @@ export class Frame {
     };
   }
 
-  /** The flags among `--plan` / `--spec` whose coordinate resolves no document identity —
+  /** The coordinates among the request's two target cells that resolve no document identity —
    *  the ordered miss list a board reports. A read-only probe: it judges no parse and
    *  fabricates no identity. */
   missesOf(request: FrameRequest): readonly BoardMiss[] {
     const misses: BoardMiss[] = [];
-    const named: readonly (readonly [string, string | undefined])[] = [
-      ["--plan", request.plan],
-      ["--spec", request.spec],
-    ];
-    for (const [flag, value] of named) {
+    for (const value of [request.plan, request.spec]) {
       if (value === undefined) continue;
       const rel = this.#reads.root.callerPath(value);
       // A miss is "no document is here": outside the declared roots, or absent on disk. A
       // present-but-unreadable path is NOT a miss — the read failure is the board's own
-      // `cannot read` answer, and folding it into "no docs match" would name the wrong fact.
+      // `cannot read` answer, and folding it into "no document at" would name the wrong fact.
       if (!this.#reads.insideDocs(rel) || !this.#reads.exists(rel)) {
-        misses.push({ flag, target: value });
+        misses.push({ target: value });
       }
-      // A present coordinate whose bytes do not declare an identity is not "no docs match":
+      // A present coordinate whose bytes do not declare an identity is not "no document at":
       // the frame's own read names it (`cannot read`), and that is the byte a caller repairs
       // against.
     }

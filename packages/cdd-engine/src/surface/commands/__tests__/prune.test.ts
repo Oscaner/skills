@@ -1,9 +1,8 @@
 // packages/cdd-engine/src/surface/commands/__tests__/prune.test.ts
-// The `cdd prune` command face's pins: the declared `--face` domain reaches `--help`, the
-// default scan covers both faces while each `--face` narrows to its own, the report emits the
-// uniform entry shape line by line, an unknown face is a usage rejection (exit 2), and one
-// scan leaves every repository and host-store byte untouched (zero writes, zero locks, zero
-// records). Every fixture is a temporary repository and temporary session stores.
+// The `cdd prune` command face's pins: the retired `--face` flag is gone from `--help` and is
+// a usage rejection (exit 2) before any scan, the scan is docs-only (no session or harness
+// entry class), the report emits the uniform entry shape line by line, and one scan leaves
+// every repository byte untouched (zero writes, zero locks, zero records).
 
 import {
   mkdirSync,
@@ -21,11 +20,13 @@ import { DocWorld } from "../../../docs/world.ts";
 import { docRootsOf } from "../../../env/paths/doc-roots.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
 import { NodeDirectoryListing } from "../../../env/paths/slug-index.ts";
-import { HOSTS } from "../../../env/process/host.ts";
-import { type PruneEntry, type PruneFace, PruneScan } from "../../../run/prune/scan.ts";
+import { type PruneEntry, PruneScan } from "../../../run/prune/scan.ts";
 import { Cli } from "../../index.ts";
+import { Messages } from "../../words/messages.ts";
 import type { CliOutcome, CommandReporter, ParsedCommand } from "../declare.ts";
 import { PruneCommand } from "../prune.ts";
+
+const translate = Messages.english().translate;
 
 const created: string[] = [];
 
@@ -90,32 +91,12 @@ const writeWorkspace = (repo: string, slug: string): void => {
   );
 };
 
-const storeDirFor = (home: string, repo: string, hostId: "pi" | "claude"): string => {
-  const store = HOSTS[hostId].sessionStore;
-  const root = store.root.startsWith("~/") ? store.root.slice(2) : store.root;
-  return path.join(home, root, store.encodeCwd(new RepoRoot(repo).absolute));
-};
-
-const ensureStores = (home: string, repo: string): void => {
-  mkdirSync(storeDirFor(home, repo, "pi"), { recursive: true });
-  mkdirSync(storeDirFor(home, repo, "claude"), { recursive: true });
-};
-
-const engineTranscript = (workspaceId: string): string =>
-  `${JSON.stringify({
-    type: "message",
-    message: {
-      role: "user",
-      content: `## Round context\n\n- \`WORKSPACE_ID\`: ${workspaceId}\n`,
-    },
-  })}\n`;
-
 class Harness {
   readonly out: string[] = [];
   readonly err: string[] = [];
   readonly cli: Cli;
 
-  constructor(prune: (face?: PruneFace) => Promise<readonly PruneEntry[]>) {
+  constructor(prune: () => Promise<readonly PruneEntry[]>) {
     this.cli = new Cli({
       io: {
         stdout: (text) => this.out.push(text),
@@ -155,20 +136,14 @@ const worldOf = (root: RepoRoot): DocWorld => {
 
 interface Fixture {
   readonly repo: string;
-  readonly home: string;
-  readonly sessionPath: string;
 }
 
 const fixture = (): Fixture => {
   const repo = makeRepo();
-  const home = tempDir("prune-cli-home-");
-  ensureStores(home, repo);
   writeWorkspace(repo, "demo");
   writeSingleSpec(repo, "demo-orphan");
   writeSingleSpec(repo, "linked-target");
   writeSingleSpec(repo, "referrer", "[target](docs/kairos/specs/linked-target.md)\n");
-  const sessionPath = path.join(storeDirFor(home, repo, "pi"), "engine.jsonl");
-  writeFileSync(sessionPath, engineTranscript("demo"), "utf8");
   writeAt(
     repo,
     ".kairos/cdd/in-flight.json",
@@ -186,23 +161,13 @@ const fixture = (): Fixture => {
     })}\n`,
   );
   writeAt(repo, ".kairos/cdd/in-flight.json.lock", "carrier-bytes\n");
-  return { repo, home, sessionPath };
+  return { repo };
 };
 
 const cliFor = (parts: Fixture): Harness => {
   const root = new RepoRoot(parts.repo);
   const world = worldOf(root);
-  return new Harness((face) =>
-    new PruneScan({
-      root,
-      world,
-      home: parts.home,
-      sessionStores: {
-        claude: HOSTS.claude.sessionStore,
-        pi: HOSTS.pi.sessionStore,
-      },
-    }).run(face),
-  );
+  return new Harness(() => new PruneScan({ root, world }).run());
 };
 
 const entriesOf = (stdout: string): readonly Record<string, unknown>[] =>
@@ -242,46 +207,50 @@ class RecordingReporter implements CommandReporter {
 }
 
 describe("cdd prune — declaration and help", () => {
-  it("lists --face and both of its values on --help", async () => {
+  it("declares no --face flag and lists the command's own example on --help", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["inspect", "prune", "--help"])).toBe(0);
-    expect(harness.stdout).toContain("--face <docs|sessions>");
-    const faceLine = harness.stdout.split("\n").find((line) => line.includes("--face")) ?? "";
-    expect(faceLine).toContain("docs");
-    expect(faceLine).toContain("sessions");
+    expect(await harness.cli.run(["prune", "--help"])).toBe(0);
+    expect(harness.stdout).not.toContain("--face");
+    expect(harness.stdout).toContain("Usage: cdd prune [options]");
+    expect(harness.stdout).toContain(translate("cli.command.prune.example"));
   });
 
-  it("rejects an unknown --face value as a usage error (exit 2) before scanning", async () => {
-    let calls = 0;
-    const harness = new Harness(async () => {
-      calls += 1;
-      return [];
-    });
-    expect(await harness.cli.run(["inspect", "prune", "--face=bogus"])).toBe(2);
-    expect(harness.stderr).toContain("must be one of docs | sessions");
-    expect(calls).toBe(0);
+  it("rejects the retired --face flag as a usage error (exit 2) before scanning", async () => {
+    for (const argv of [
+      ["prune", "--face=docs"],
+      ["prune", "--face", "docs"],
+    ] as const) {
+      let calls = 0;
+      const harness = new Harness(async () => {
+        calls += 1;
+        return [];
+      });
+      expect(await harness.cli.run(argv), argv.join(" ")).toBe(2);
+      expect(harness.stderr, argv.join(" ")).toContain("unknown option '--face");
+      expect(calls, argv.join(" ")).toBe(0);
+    }
   });
 });
 
-describe("cdd prune — face selection and uniform entry output", () => {
-  it("scans both faces when --face is absent", async () => {
+describe("cdd prune — docs-only scan and uniform entry output", () => {
+  it("scans the document and ledger classes alone", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["inspect", "prune"])).toBe(0);
+    expect(await harness.cli.run(["prune"])).toBe(0);
     const entries = entriesOf(harness.stdout);
     const classes = new Set(entries.map((entry) => entry.class));
     expect(classes.has("workspace")).toBe(true);
     expect(classes.has("orphan")).toBe(true);
-    expect(classes.has("session")).toBe(true);
+    expect(classes.has("session")).toBe(false);
+    expect(classes.has("harness")).toBe(false);
     expect(entries.some((entry) => entry.id === "workspace:demo")).toBe(true);
-    expect(entries.some((entry) => entry.id === `session:${parts.sessionPath}`)).toBe(true);
   });
 
   it("emits every entry in the uniform shape with blocked present only on a blocked entry", async () => {
     const parts = fixture();
     const harness = cliFor(parts);
-    expect(await harness.cli.run(["inspect", "prune"])).toBe(0);
+    expect(await harness.cli.run(["prune"])).toBe(0);
     const entries = entriesOf(harness.stdout);
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
@@ -295,30 +264,6 @@ describe("cdd prune — face selection and uniform entry output", () => {
     const blocked = entries.find((entry) => entry.id === "doc:docs/kairos/specs/linked-target.md");
     expect(blocked).toMatchObject({ status: "blocked", blocked: "blocked-by-link" });
   });
-
-  it("--face=docs scans only the document and ledger classes", async () => {
-    const parts = fixture();
-    const harness = cliFor(parts);
-    expect(await harness.cli.run(["inspect", "prune", "--face=docs"])).toBe(0);
-    const classes = new Set(entriesOf(harness.stdout).map((entry) => entry.class));
-    expect(classes.has("workspace")).toBe(true);
-    expect(classes.has("orphan")).toBe(true);
-    expect(classes.has("session")).toBe(false);
-    expect(classes.has("harness")).toBe(false);
-  });
-
-  it("--face=sessions scans only the harness session classes", async () => {
-    const parts = fixture();
-    const harness = cliFor(parts);
-    expect(await harness.cli.run(["inspect", "prune", "--face=sessions"])).toBe(0);
-    const entries = entriesOf(harness.stdout);
-    const classes = new Set(entries.map((entry) => entry.class));
-    expect(classes.has("session")).toBe(true);
-    expect(classes.has("workspace")).toBe(false);
-    expect(classes.has("orphan")).toBe(false);
-    expect(classes.has("batch")).toBe(false);
-    expect(entries.some((entry) => entry.id === `session:${parts.sessionPath}`)).toBe(true);
-  });
 });
 
 describe("cdd prune — pure read", () => {
@@ -326,15 +271,13 @@ describe("cdd prune — pure read", () => {
     const parts = fixture();
     const harness = cliFor(parts);
     const beforeRepo = snapshot(parts.repo);
-    const beforeHome = snapshot(parts.home);
     const recordBefore = readFileSync(path.join(parts.repo, ".kairos/cdd/in-flight.json"), "utf8");
     const lockBefore = readFileSync(
       path.join(parts.repo, ".kairos/cdd/in-flight.json.lock"),
       "utf8",
     );
-    expect(await harness.cli.run(["inspect", "prune"])).toBe(0);
+    expect(await harness.cli.run(["prune"])).toBe(0);
     expect(snapshot(parts.repo)).toEqual(beforeRepo);
-    expect(snapshot(parts.home)).toEqual(beforeHome);
     expect(readFileSync(path.join(parts.repo, ".kairos/cdd/in-flight.json"), "utf8")).toBe(
       recordBefore,
     );
@@ -345,32 +288,31 @@ describe("cdd prune — pure read", () => {
 });
 
 describe("PruneCommand — the thin shell", () => {
-  it("hands the selected face to the scan and the entries to the output face", async () => {
-    const seen: (PruneFace | undefined)[] = [];
+  it("hands the scan's entries to the output face on the command's own path, taking no argument", async () => {
+    let calls = 0;
     const entries: readonly PruneEntry[] = [
       { id: "workspace:demo", class: "workspace", status: "candidate", basis: "workspace-closed" },
     ];
     const reporter = new RecordingReporter();
     const shell = new PruneCommand({
-      scan: async (face) => {
-        seen.push(face);
+      scan: async () => {
+        calls += 1;
         return entries;
       },
       report: reporter,
     });
     const invoke = (args: Record<string, string>): ParsedCommand => ({
-      commandPath: "inspect prune",
+      commandPath: "prune",
       leaf: null,
       args,
       positionals: [],
       dryRun: false,
     });
-    expect(await shell.run(invoke({ face: "docs" }))).toBe(0);
     expect(await shell.run(invoke({}))).toBe(0);
-    expect(seen).toEqual(["docs", undefined]);
+    expect(calls).toBe(1);
     expect(reporter.outcomes.map((entry) => entry.outcome)).toEqual([
       { kind: "prune", value: entries },
-      { kind: "prune", value: entries },
     ]);
+    expect(reporter.outcomes[0]?.commandPath).toBe("prune");
   });
 });

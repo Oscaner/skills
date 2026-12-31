@@ -157,15 +157,23 @@ test("CLAUDE.md: positioning sentence + surviving single-source wording", () => 
   // forces no second edit here.
   expect(md, "Package-as-source wording must remain").toMatch(/Package-as-source/);
   expect(md, "single-source wording must remain").toMatch(/single source/i);
-  const engineLine = md.split("\n").find((line) => /`packages\/cdd-engine\/`/.test(line));
+  // The two layout rows that name the engine package — the bullet in the package index and the
+  // row of the layout table — each enumerate the CLI surface; the changeset-obligation sentence
+  // further down names the same path without listing a command, so the filter anchors on the
+  // layout row heads (`-` / `|`) rather than on the path alone.
+  const engineLines = md
+    .split("\n")
+    .filter((line) => /^(?:-|\|)\s*`packages\/cdd-engine\/`/.test(line));
   expect(
-    engineLine,
-    "CLAUDE.md must keep its cdd-engine line in the repository layout",
-  ).toBeTruthy();
-  expect(
-    engineLine,
-    `CLAUDE.md engine line must enumerate the CLI surface in CLI_COMMANDS order (${CDD_SUBCOMMANDS.join(" / ")})`,
-  ).toContain(CDD_SUBCOMMANDS.join(" / "));
+    engineLines.length,
+    "CLAUDE.md must keep both cdd-engine layout rows (the package index bullet and the layout table row)",
+  ).toBe(2);
+  for (const line of engineLines) {
+    expect(
+      line,
+      `CLAUDE.md engine line must enumerate the CLI surface in CLI_COMMANDS order (${CDD_SUBCOMMANDS.join(" / ")})`,
+    ).toContain(CDD_SUBCOMMANDS.join(" / "));
+  }
 });
 
 test("kairos README: cdd philosophy and flow present", () => {
@@ -338,35 +346,38 @@ for (const rel of ENGINE_README_CLI_TABLES) {
   });
 }
 
-// P15 identity flip — the row-name loop above would stay green if a `board` row kept the
-// retired positional-slug form (the row is still named `board`), so the argument form is
-// pinned positively on both cdd-engine READMEs: the documented invocation must be the
-// path-flag form the engine's `board` command declares (zero positionals — a positional
-// argument is refused by the parser, so a stale row is a broken consumer instruction).
-// The depth flag rides the same cell: `--detail` is the board's ONE display axis, so a README
-// that teaches the target flags without it teaches a surface the engine does not have (the
-// retired `--notes` / `--artifacts` booleans are gone, and no README ever carried them).
-const BOARD_USAGE_PINS: Record<string, { usage: RegExp; retired: RegExp }> = {
+// The group-row loop above would stay green if a `spec` / `plan` row kept a positional-slug
+// board form (the row is still named for its group), so the board argument form is pinned
+// positively on both cdd-engine READMEs: each group row documents `cdd <group> board <path>`,
+// the path the engine's board leaf declares, and neither README resurfaces a retired board
+// command spelling.
+const BOARD_USAGE_PINS: Record<string, { usage: readonly RegExp[]; retired: RegExp }> = {
   "packages/cdd-engine/README.md": {
-    usage:
-      /^\|\s*`inspect`\s*\|[^\n]*`cdd inspect board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`[^\n]*\|\s*$/m,
-    retired: /cdd (?:board|inspect board) <slug>/,
+    usage: [
+      /^\|\s*`spec`\s*\|[^\n]*`cdd spec board <path>`[^\n]*\|\s*$/m,
+      /^\|\s*`plan`\s*\|[^\n]*`cdd plan board <path>`[^\n]*\|\s*$/m,
+    ],
+    retired: /cdd (?:inspect )?(?:board|check)\b|cdd (?:spec|plan|decision) (?:board|check) <slug>/,
   },
   "packages/cdd-engine/README.zh-CN.md": {
-    usage:
-      /^\|\s*`inspect`\s*\|[^\n]*`cdd inspect board --plan <path> \/ --spec <path> --detail <brief\\\|standard\\\|full>`[^\n]*\|\s*$/m,
-    retired: /cdd (?:board|inspect board) <slug>/,
+    usage: [
+      /^\|\s*`spec`\s*\|[^\n]*`cdd spec board <path>`[^\n]*\|\s*$/m,
+      /^\|\s*`plan`\s*\|[^\n]*`cdd plan board <path>`[^\n]*\|\s*$/m,
+    ],
+    retired: /cdd (?:inspect )?(?:board|check)\b|cdd (?:spec|plan|decision) (?:board|check) <slug>/,
   },
 };
 
 for (const [rel, pin] of Object.entries(BOARD_USAGE_PINS)) {
-  test(`P15 board usage: ${rel} documents the path-flag entry form`, () => {
+  test(`P15 board usage: ${rel} documents the group board entry form`, () => {
     const cli = sectionOf(read(rel), "## CLI");
-    expect(
-      cli,
-      `${rel} inspect row must document \`cdd inspect board --plan <path> / --spec <path>\``,
-    ).toMatch(pin.usage);
-    expect(cli, `${rel} must not resurface the retired positional-slug board form`).not.toMatch(
+    for (const usage of pin.usage) {
+      expect(
+        cli,
+        `${rel} spec / plan rows must document the group board form (\`cdd spec board <path>\` / \`cdd plan board <path>\`)`,
+      ).toMatch(usage);
+    }
+    expect(cli, `${rel} must not resurface the retired board command forms`).not.toMatch(
       pin.retired,
     );
   });
@@ -651,11 +662,13 @@ const KAIROS_README_SURFACES: Record<string, string> = {
 };
 
 for (const [rel, heading] of Object.entries(KAIROS_README_SURFACES)) {
-  test(`P4.1 behavior: ${rel} names the full CLI surface (cdd schema get included)`, () => {
+  test(`P4.1 behavior: ${rel} names the full CLI surface (the group schema commands included)`, () => {
     const cli = sectionOf(read(rel), heading);
     const surface = CDD_SUBCOMMANDS.join(" / ");
     expect(cli, `${rel}: must name the full CLI surface (${surface})`).toContain(surface);
-    expect(cli, `${rel}: must mention cdd schema get`).toMatch(/cdd schema get/);
+    for (const group of ["spec", "plan", "decision"]) {
+      expect(cli, `${rel}: must mention cdd ${group} schema`).toContain(`cdd ${group} schema`);
+    }
   });
 }
 

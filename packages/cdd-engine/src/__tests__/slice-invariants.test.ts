@@ -551,11 +551,16 @@ const shellFiles = (): readonly string[] =>
     .map((name) => name.slice(0, -".ts".length))
     .sort();
 
+/** The shell file that serves one declared member: the decision group's `land` member rides
+ *  the group's own shell module (`surface/commands/decision.ts`), so this is the ONE alias
+ *  between a declared command name and the file that implements it. */
+const SHELL_FILE_OF: Readonly<Record<string, string>> = { land: "decision" };
+
 /** The shell roster the declaration declares — every group flattened to its members, plus
  *  the leaf-command top-level nodes (`leaves` are no shell files). */
 const shellRoster = (): readonly string[] =>
   CLI_COMMANDS.flatMap((command) => command.members ?? [command])
-    .map((command) => command.name)
+    .map((command) => SHELL_FILE_OF[command.name] ?? command.name)
     .sort();
 
 /** The command shells: the flattened declaration's row set and the shell files are the

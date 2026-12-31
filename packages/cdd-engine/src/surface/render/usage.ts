@@ -10,9 +10,9 @@
 //
 // The two shapes are not one shape. Judged by the SHAPE, never by what the value lacks:
 //   · the usage shape — the command node's own usage line, then `error: <message>`, exit 2.
-//     A missing `--tasks`, a missing or extra skeleton target, a `--plan`/`--spec`
-//     combination miss, a task the plan does not declare, a pure command taking `--dry-run`,
-//     an unreadable or unwritable file and a base conflict all ride it;
+//     A missing `--tasks`, a missing or extra skeleton target, a missing document target, a
+//     task the plan does not declare, a pure command taking `--dry-run`, an unreadable or
+//     unwritable file and a base conflict all ride it;
 //   · the single-line shape — one line, no usage line and no prefix of the shape's own, exit 2
 //     (the board's two attribution faces, the base artifact's absence and the missing-harness
 //     refusal, whose frozen literal itself begins with `error: `) or exit 1 (a work command
@@ -60,7 +60,7 @@ export type FailureValue =
 /** The context one row renders with — the command path a message names and the injected
  *  usage line. */
 export interface UsageContext {
-  /** The command path the caller typed (`round implement` · `round review --type wave` · `base set`). */
+  /** The command path the caller typed (`wave implement` · `spec review` · `plan base set`). */
   readonly commandPath: string;
   /** The command node's own first help line — the injected face, never a literal. */
   readonly usageLine: (commandPath: string) => string;
@@ -81,11 +81,10 @@ export interface UsageByteRow {
   readonly message: (reason: UsageReason, context: UsageContext, words: Words) => string;
 }
 
-/** The board's missed-target list, as one byte: the items joined by the catalog connective. */
-const missesOf = (
-  misses: readonly { readonly flag: string; readonly target: string }[],
-  join: string,
-): string => misses.map((miss) => `${miss.flag} ${miss.target}`).join(join);
+/** The board's missed-target list, as one byte: the coordinates joined by the catalog
+ *  connective. */
+const missesOf = (misses: readonly { readonly target: string }[], join: string): string =>
+  misses.map((miss) => miss.target).join(join);
 
 /** THE byte table — one row per usage member, keyed by the member's own name. */
 export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = {
@@ -123,7 +122,8 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/index.ts#Run",
-    message: (_reason, _context, words) => words.translate("surface.usage.missingPlanOrSpec"),
+    message: (_reason, context, words) =>
+      words.translate("surface.usage.missingPlanOrSpec", { commandPath: context.commandPath }),
   },
   "unknown-task": {
     shape: "usage",
@@ -180,8 +180,9 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/advance/frame.ts#Frame",
-    message: (reason, _context, words) =>
+    message: (reason, context, words) =>
       words.translate("surface.usage.boardUnmatched", {
+        commandPath: context.commandPath,
         misses:
           reason.kind === "board-unmatched"
             ? missesOf(reason.misses, words.translate("surface.usage.boardUnmatchedJoin"))
@@ -193,10 +194,10 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/index.ts#Run",
-    message: (reason, _context, words) =>
+    message: (reason, context, words) =>
       reason.kind === "board-unreadable"
         ? words.translate("surface.usage.boardUnreadable", {
-            flag: reason.flag,
+            commandPath: context.commandPath,
             target: reason.target,
           })
         : "",

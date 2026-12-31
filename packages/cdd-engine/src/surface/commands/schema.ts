@@ -1,16 +1,15 @@
 // packages/cdd-engine/src/surface/commands/schema.ts
-// `cdd schema get <type> [<target>]` — the two schema faces behind one leaf.
+// `cdd spec|plan|decision schema [target]` — the two schema faces of one document group.
 //
 // INVARIANT — the ONE value-dispatching shell: `--output` picks between `Documents`' TWO
 // entries (`skeletonAt` when `--output skeleton`, `projectOf` for the json face), and there is
-// no second branch beneath that pick. The type word, the target's number and the write itself
-// are all the document slice's: the shell renders nothing, writes nothing and never asks how
-// many targets the json face takes.
+// no second branch beneath that pick. The document type is the invoking group's name, never a
+// positional; the target's number and the write itself are all the document slice's: the shell
+// renders nothing, writes nothing and never asks how many targets the json face takes.
 
-import type { DocType } from "../../docs/identity/types.ts";
 import type { Documents, ProjectionResult, SkeletonWrite } from "../../docs/index.ts";
 import type { RepoPath } from "../../env/paths/root.ts";
-import type { CliOutcome, CommandReporter, ParsedCommand } from "./declare.ts";
+import { type CliOutcome, CliPath, type CommandReporter, type ParsedCommand } from "./declare.ts";
 
 /** The shell's path face — the composition root's one relativize landing, so the shell never
  *  owns a repository basis. */
@@ -33,11 +32,11 @@ export class SchemaCommand {
     this.#report = opts.report;
   }
 
-  /** Run one `schema get` invocation. The two positional cells are the type (already
-   *  normalized by the parse) and the optional target. */
+  /** Run one `schema` invocation. The document type is the group the caller named; the one
+   *  positional cell is the optional target (`[target]`). */
   run(parsed: ParsedCommand): number {
-    const [rawType, rawTarget] = parsed.positionals;
-    const type = (rawType ?? "") as DocType;
+    const type = CliPath.of(parsed).docType();
+    const rawTarget = parsed.positionals[0];
     const outcome: CliOutcome =
       parsed.args.output === "skeleton"
         ? {

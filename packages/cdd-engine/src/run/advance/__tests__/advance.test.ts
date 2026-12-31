@@ -918,8 +918,8 @@ describe("the declared failures", () => {
     expect(both.reason).toEqual({
       kind: "board-unmatched",
       misses: [
-        { flag: "--plan", target: "docs/kairos/plans/missing.md" },
-        { flag: "--spec", target: "docs/kairos/specs/missing.md" },
+        { target: "docs/kairos/plans/missing.md" },
+        { target: "docs/kairos/specs/missing.md" },
       ],
     });
     const board = await fx.run.boardOf({ command: "board", type: "plan", plan: PLAN_REL });
@@ -1044,13 +1044,13 @@ describe("the declared failures", () => {
     oneTaskPlan(fx);
     fx.ledger.closeWave(RoundIdentity.lineWordOf("wave", "1"), [1]);
     expect(await printed(fx)).toEqual([
-      "  next:    round review --type spec --spec docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
+      "  next:    spec review docs/kairos/specs/2026-01-01-p9.md (plan-freeze: {1})",
       "  reason:  task-open",
     ]);
     const open = fixture();
     oneTaskPlan(open);
     expect(await printed(open)).toEqual([
-      "  next:    round review --type spec --spec docs/kairos/specs/2026-01-01-p9.md",
+      "  next:    spec review docs/kairos/specs/2026-01-01-p9.md",
       "  reason:  task-open",
     ]);
   });
@@ -3541,7 +3541,7 @@ describe("the round state's committed-without-report judgment", () => {
 
   it("reads the same bytes on the implementation line as the norm, and prints nothing", async () => {
     // The SAME counts and the SAME unmoved document cell on an implementation line: its document
-    // face is read-only, so the pair is what a healthy round prints there. Only the `--type`
+    // face is read-only, so the pair is what a healthy round prints there. Only the target type
     // differs from the arm above — a version that judged the fingerprint off the two operands
     // themselves could not tell the two arms apart.
     const fx = fixture();

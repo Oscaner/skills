@@ -64,7 +64,7 @@ export interface RefusalFacts {
   readonly slug: string;
   /** The round verb the refused dispatch would have consumed. */
   readonly op: RoundOp;
-  /** The target face (the dispatch's `--type` word). */
+  /** The target face (the invoking group's word). */
   readonly type: TargetType;
   /** The cycle the refused dispatch would have consumed — a CELL of the record, never a
    *  round: nothing is booked under it. */

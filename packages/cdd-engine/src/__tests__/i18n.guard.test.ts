@@ -525,16 +525,16 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
       expect(zhLine.slice(0, frozen.length), `zh-CN ${reason} prefix`).toBe(frozen);
       expect([" ", "（"]).toContain(zhLine[frozen.length]);
     });
-    expect(zhWords.checkConclusion("pass")).toBe(enWords.checkConclusion("pass"));
-    expect(zhWords.checkConclusion("fail")).toBe(enWords.checkConclusion("fail"));
+    expect(zhWords.checkConclusion("pass", "spec")).toBe(enWords.checkConclusion("pass", "spec"));
+    expect(zhWords.checkConclusion("fail", "plan")).toBe(enWords.checkConclusion("fail", "plan"));
     expect(zhWords.checkGroup("block")).toBe(enWords.checkGroup("block"));
     expect(zhWords.checkGroup("warn")).toBe(enWords.checkGroup("warn"));
   });
 
-  it("keeps schema get JSON and skeleton bytes byte-equal", async () => {
+  it("keeps the schema json and skeleton bytes byte-equal", async () => {
     const root = tempRepo();
-    const enJson = await runBoot(root, ["schema", "get", "spec"], "en");
-    const zhJson = await runBoot(root, ["schema", "get", "spec"], "zh-CN");
+    const enJson = await runBoot(root, ["spec", "schema"], "en");
+    const zhJson = await runBoot(root, ["spec", "schema"], "zh-CN");
     expect(zhJson.code).toBe(enJson.code);
     expect(zhJson.stdout).toBe(enJson.stdout);
     expect(zhJson.stderr).toBe(enJson.stderr);
@@ -543,12 +543,12 @@ describe("A2 — the frozen face is byte-equal under zh-CN", () => {
     const zhTarget = "zh-skeleton.md";
     const enSkeleton = await runBoot(
       root,
-      ["schema", "get", "plan", "--output", "skeleton", enTarget],
+      ["plan", "schema", "--output", "skeleton", enTarget],
       "en",
     );
     const zhSkeleton = await runBoot(
       root,
-      ["schema", "get", "plan", "--output", "skeleton", zhTarget],
+      ["plan", "schema", "--output", "skeleton", zhTarget],
       "zh-CN",
     );
     expect(zhSkeleton.code).toBe(enSkeleton.code);

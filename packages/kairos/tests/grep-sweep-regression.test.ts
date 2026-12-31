@@ -1,7 +1,9 @@
 // packages/kairos/tests/grep-sweep-regression.test.ts — P13 grep sweep regression guard
 // Verifies all deleted-skill tokens remain zero in the in-scope tree.
 
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
@@ -16,20 +18,55 @@ const REPO = path.resolve(HERE, "..", "..", "..");
 // are not a scan root: a retired token written there is a record of what was retired,
 // never a live residual, so the sweep neither reads nor excludes them.
 
-const grepCount = (pattern: string, extraArgs = "") => {
-  // Five excludes share the one scan string:
-  // - `/CHANGELOG.md` — release history, a frozen record of the past, never a live surface;
-  // - `grep-sweep-regression.test.ts` — this file's own TOKENS list names every retired token;
-  // - `docs/identity/declared-type.ts` — the sole home of the retired-spelling table that
-  //   rejects the old doc-type spelling and points at spec;
-  // - `__tests__/` — test files that assert the retired spelling is rejected;
-  // - `presentation-surface.test.ts` — its OLD_KAIROS_SKILL_NAMES ban holds
-  //   `writing-single-spec`, a retired skill name unrelated to the doc-type vocabulary.
+const SCAN_ROOTS = [
+  "packages/",
+  "README.md",
+  "marketplace/source.json",
+  ".github/ISSUE_TEMPLATE/",
+  "templates/report/issue-body.json",
+  "docs/diagrams/src/",
+];
+
+const SCAN_INCLUDES = ["--include=*.md", "--include=*.json", "--include=*.ts", "--include=*.yml"];
+
+// Five excludes share the one scan set:
+// - `CHANGELOG.md` — release history, a frozen record of the past, never a live surface;
+// - `grep-sweep-regression.test.ts` — this file's own TOKENS list names every retired token;
+// - `declared-type.ts` — the sole home of the retired-spelling table that rejects the old
+//   doc-type spelling and points at spec;
+// - `__tests__/` — test files that assert the retired spelling is rejected;
+// - `presentation-surface.test.ts` — its OLD_KAIROS_SKILL_NAMES ban holds
+//   `writing-single-spec`, a retired skill name unrelated to the doc-type vocabulary.
+const SCAN_EXCLUDES = [
+  "--exclude=CHANGELOG.md",
+  "--exclude=grep-sweep-regression.test.ts",
+  "--exclude=declared-type.ts",
+  "--exclude-dir=__tests__",
+  "--exclude=presentation-surface.test.ts",
+];
+
+/** The exit status an `execFileSync` failure carries, or null when the failure carries none. */
+const exitStatusOf = (error: unknown): number | null => {
+  if (typeof error !== "object" || error === null || !("status" in error)) return null;
+  const status = (error as { status?: number | null }).status;
+  return typeof status === "number" ? status : null;
+};
+
+/** The in-scope hit count for one pattern over `roots`. Grep receives the pattern through `-e`
+ *  in an argv array (no shell), so a backtick is a literal and a leading `--` is a pattern rather
+ *  than an option; exit 1 is grep's zero-hit answer, any other non-zero (2 is a real error) is
+ *  thrown instead of being read as a green zero. */
+const grepCount = (pattern: string, roots: readonly string[] = SCAN_ROOTS): number => {
   try {
-    const cmd = `grep -rn "${pattern}" ${extraArgs} packages/ README.md marketplace/source.json .github/ISSUE_TEMPLATE/ templates/report/issue-body.json docs/diagrams/src/ --include="*.md" --include="*.json" --include="*.ts" --include="*.yml" 2>/dev/null | grep -v "/CHANGELOG.md" | grep -v "grep-sweep-regression.test.ts" | grep -v "docs/identity/declared-type.ts" | grep -v "__tests__/" | grep -v "presentation-surface.test.ts" | wc -l`;
-    return parseInt(execSync(cmd, { cwd: REPO, encoding: "utf8" }).trim(), 10);
-  } catch {
-    return 0;
+    const out = execFileSync(
+      "grep",
+      ["-rn", ...SCAN_INCLUDES, ...SCAN_EXCLUDES, "-e", pattern, ...roots],
+      { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    return out.split("\n").filter((line) => line.length > 0).length;
+  } catch (error) {
+    if (exitStatusOf(error) === 1) return 0;
+    throw error;
   }
 };
 
@@ -49,6 +86,28 @@ const TOKENS = [
   ["spec-writer", "renamed role word"],
   ["author-spec", "renamed node"],
   ["commit-spec", "renamed node"],
+  // The command surface's retired spellings, anchored on the invocation form: the bare `round` /
+  // `inspect` / `base` / `schema get` / `decision land --spec` words also read as ordinary English
+  // (`a round reviewed`, `the round fixed`), so only the invocation shapes are pinned here.
+  ["@oscaner-skills/cdd-engine@latest round ", "retired round-axis invocation"],
+  ["@oscaner-skills/cdd-engine@latest inspect ", "retired inspect-axis invocation"],
+  ["@oscaner-skills/cdd-engine@latest base", "retired inspect-axis base invocation"],
+  ["@oscaner-skills/cdd-engine@latest schema get", "retired schema-get invocation"],
+  [
+    "@oscaner-skills/cdd-engine@latest decision land --spec",
+    "retired decision land --spec invocation",
+  ],
+  ["`cdd round ", "retired round-axis command"],
+  ["`cdd inspect ", "retired inspect-axis command"],
+  ["`cdd base", "retired inspect-axis base command"],
+  ["`cdd schema get", "retired schema-get command"],
+  ["`cdd decision land --spec", "retired decision land --spec command"],
+  ["`round fix`", "retired round-axis route word"],
+  ["`round review`", "retired round-axis route word"],
+  ["`round implement`", "retired round-axis route word"],
+  ["next: round fix", "retired next-line route word"],
+  ["face-select", "retired prune node"],
+  ["--face=", "retired prune face flag"],
 ];
 
 // Tokens requiring SKILL.md-only scope filter
@@ -65,6 +124,33 @@ for (const [token, desc] of TOKENS) {
     expect(count, `"${token}" has ${count} in-scope hits — expected 0`).toBe(0);
   });
 }
+
+// The two positive controls the argv scan shape owes: a pattern that starts with `--` and a
+// pattern carrying backticks. Both must reach grep as literal patterns and match the fixture,
+// so the zero above is the tree's zero and not a pattern the shell or option parsing ate.
+test("grep sweep: the argv scan shape keeps a `--`-leading and a backtick pattern live", () => {
+  const fixture = mkdtempSync(path.join(tmpdir(), "cdd-grep-sweep-"));
+  try {
+    writeFileSync(
+      path.join(fixture, "fixture.md"),
+      ["--face=docs", "`cdd round implement`", "`cdd base`"].join("\n"),
+    );
+    expect(
+      grepCount("--face=", [fixture]),
+      "a `--`-leading pattern must reach grep as a pattern",
+    ).toBeGreaterThan(0);
+    expect(
+      grepCount("`cdd round ", [fixture]),
+      "a backtick pattern must reach grep literally",
+    ).toBeGreaterThan(0);
+    expect(
+      grepCount("`cdd base", [fixture]),
+      "a backtick pattern must reach grep literally",
+    ).toBeGreaterThan(0);
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
+});
 
 // The four retired vocabulary tokens must not survive on the surfaces a consumer installs:
 // the three README pairs, the kairos skill prose and the two engine locale files. The scan

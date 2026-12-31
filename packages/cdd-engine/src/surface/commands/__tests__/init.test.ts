@@ -336,9 +336,9 @@ describe("the other commands never open the menu", () => {
 
   it("runs the work and read commands under an interactive predicate without prompting", async () => {
     for (const [argv, expected] of [
-      [["round", "implement", "--tasks", "1", "--plan", "p.md"], "implement"],
-      [["round", "review", "--type", "wave", "--plan", "p.md"], "review"],
-      [["round", "fix", "--type", "wave", "--plan", "p.md", "--reviews", "r.md"], "fix"],
+      [["wave", "implement", "--tasks", "1", "--plan", "p.md"], "implement"],
+      [["wave", "review", "--plan", "p.md"], "review"],
+      [["wave", "fix", "--plan", "p.md", "--reviews", "r.md"], "fix"],
     ] as const) {
       const calls: string[] = [];
       const harness = new CapturingCli({ interactive: true, host: "", run: stubRun(calls) });
@@ -361,7 +361,7 @@ describe("the other commands never open the menu", () => {
         };
       },
     });
-    const readCode = await read.cli.run(["base", "get", "--plan", "p.md"]);
+    const readCode = await read.cli.run(["plan", "base", "get", "p.md"]);
     expect(readCode).toBe(2);
     expect(resolved).toEqual(["p.md"]);
     expect(read.err.join("")).not.toContain("required option '--harness");

@@ -1,9 +1,9 @@
 // packages/cdd-engine/src/surface/commands/__tests__/commands.test.ts
 // The command face's pins — one group per fact this slice owns:
 //
-//   · the declaration: one flag spelling per row, the `--type` domain derived rather than
-//     typed, the scope rows derived from the command scopes, and no flag row carrying a
-//     reason of its own (a reason on a flag row would be a field no reader reaches);
+//   · the declaration: one flag spelling per row, the seven document-scope groups, the
+//     scope rows derived from the command scopes, and no flag row carrying a reason of its
+//     own (a reason on a flag row would be a field no reader reaches);
 //   · the shells: each does three things — read the parsed cells, call ONE entry, hand
 //     the value over — with the `schema` shell the one declared two-entry exception;
 //   · the three misuse layers, kept apart because their bytes are: the parse layer's single
@@ -21,14 +21,21 @@
 // A shell pin drives the shell over a STUB entry: the point of a shell is that it adds
 // nothing, so a stub that records its call is the sharper instrument than a real graph.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, it } from "vitest";
-import { DOC_TYPE_VALUES, TARGET_TYPE_VALUES } from "../../../docs/identity/types.ts";
-import type { Documents } from "../../../docs/index.ts";
+import { Documents } from "../../../docs/index.ts";
 import { MAX_TASKS_PER_WAVE } from "../../../docs/judging/wave-width.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import type { ProvisionRequest, ProvisionStep } from "../../../env/provision/init.ts";
@@ -56,11 +63,10 @@ import {
   CLI_COMMANDS,
   type CliCommandSpec,
   type CliOutcome,
+  CliPath,
   type CommandReporter,
   type ParsedCommand,
   REQUIRED_GROUPS,
-  RETIRED_SPELLINGS,
-  SCHEMA_PRIMARY_KEYS,
   SCOPE_ROWS,
 } from "../declare.ts";
 import { FixCommand } from "../fix.ts";
@@ -83,7 +89,7 @@ const commandNamed = (name: string): CliCommandSpec | undefined =>
 
 /** One parsed invocation, as a shell reads it — the shape every shell pin starts from. */
 const parsed = (over: Partial<ParsedCommand> = {}): ParsedCommand => ({
-  commandPath: "round implement",
+  commandPath: "wave implement",
   leaf: null,
   args: {},
   positionals: [],
@@ -222,44 +228,35 @@ class Harness {
 describe("the declaration", () => {
   it("declares the grouped command tree and one row per flag spelling", () => {
     expect(CLI_COMMANDS.map((spec) => spec.name)).toEqual([
-      "round",
-      "inspect",
+      "spec",
+      "plan",
       "decision",
-      "base",
-      "schema",
+      "wave",
+      "branch",
+      "prune",
       "init",
     ]);
-    expect(CLI_COMMANDS.find((spec) => spec.name === "round")?.members?.map((m) => m.name)).toEqual(
-      ["implement", "review", "fix"],
-    );
+    const membersOf = (name: string): readonly string[] | undefined =>
+      commandNamed(name)?.members?.map((member) => member.name);
+    const documentMembers = ["check", "review", "fix", "board", "schema"];
+    expect(membersOf("spec")).toEqual(documentMembers);
+    expect(membersOf("plan")).toEqual([...documentMembers, "base"]);
+    expect(membersOf("decision")).toEqual(["land", "check", "board", "schema"]);
+    expect(membersOf("wave")).toEqual(["implement", "review", "fix"]);
+    expect(membersOf("branch")).toEqual(["review", "fix"]);
     expect(
-      CLI_COMMANDS.find((spec) => spec.name === "inspect")?.members?.map((m) => m.name),
-    ).toEqual(["check", "board", "prune"]);
-    expect(CLI_COMMANDS.find((spec) => spec.name === "base")?.leaves?.map((l) => l.name)).toEqual([
-      "set",
-      "get",
-    ]);
-    expect(CLI_COMMANDS.find((spec) => spec.name === "schema")?.leaves?.map((l) => l.name)).toEqual(
-      ["get"],
-    );
-    expect(
-      CLI_COMMANDS.find((spec) => spec.name === "decision")?.leaves?.map((l) => l.name),
-    ).toEqual(["land"]);
+      commandNamed("plan")
+        ?.members?.find((member) => member.name === "base")
+        ?.leaves?.map((leaf) => leaf.name),
+    ).toEqual(["get", "set"]);
     // One spelling per flag: two rows claiming `--plan` would be two declarations of one
     // option, which is exactly the drift the single surface exists to prevent.
     const spells = Object.values(ARGV_CHANNEL).map((row) => row.flag);
     expect(new Set(spells).size).toBe(spells.length);
   });
 
-  it("declares the six retired spellings, each pointing at its new node path", () => {
-    expect(RETIRED_SPELLINGS).toEqual({
-      implement: "round implement",
-      review: "round review",
-      fix: "round fix",
-      check: "inspect check",
-      board: "inspect board",
-      prune: "inspect prune",
-    });
+  it("declares no --type flag — the group word carries the type", () => {
+    expect(Object.values(ARGV_CHANNEL).map((row) => row.flag)).not.toContain("--type");
   });
 
   it("carries every declared key in the channel and every non-program channel row on a command", () => {
@@ -275,48 +272,42 @@ describe("the declaration", () => {
     expect(orphan).toEqual([]);
   });
 
-  it("derives the --type domain as the two node faces then the two document faces", () => {
-    // The order is the value token's own rendering, so it is read off the declaration that
-    // already holds the set — never typed a second time.
-    expect(ARGV_CHANNEL.type.values).toEqual(["wave", "branch", "spec", "plan"]);
-  });
-
-  it("keeps the schema key table's spellings equal to the closed document set", () => {
-    // `SCHEMA_TYPE_KEYS` is a table rather than a derivation, so this assertion is what holds
-    // its spellings to the closed set: a renamed type that nobody touched here leaves its OLD
-    // spelling as the only schema key.
-    expect([...SCHEMA_PRIMARY_KEYS].sort()).toEqual([...DOC_TYPE_VALUES].sort());
-  });
-
-  it("covers every target type in both conditional-required rows and names no word outside the set", () => {
-    // `REQUIRED_GROUPS` is hand-written in both directions (no "target word → required
-    // flags" rule exists to derive it from), so the assertion is what keeps the rename
-    // whole: a row that kept the old word answers the empty set for the new one and lets
-    // `cdd round review --type charter` through with no `--spec`.
-    for (const path of ["round review", "round fix"] as const) {
-      const keys = Object.keys(REQUIRED_GROUPS[path]);
-      expect(
-        keys.filter((key) => !(TARGET_TYPE_VALUES as readonly string[]).includes(key)),
-      ).toEqual([]);
-      expect([...keys].sort()).toEqual([...TARGET_TYPE_VALUES].sort());
+  it("covers every conditional-required row and names only declared command paths", () => {
+    // `REQUIRED_GROUPS` is hand-written, so this assertion is what keeps a rename whole: a
+    // row left on an old command path answers no flags and lets the miss through.
+    expect(Object.keys(REQUIRED_GROUPS).sort()).toEqual([
+      "branch fix",
+      "branch review",
+      "wave fix",
+      "wave review",
+    ]);
+    for (const [path, flags] of Object.entries(REQUIRED_GROUPS)) {
+      expect(flags, path).toContain("--plan");
     }
-    expect(REQUIRED_GROUPS["round fix"].branch).toEqual(["--reviews", "--plan"]);
+    expect(REQUIRED_GROUPS["branch fix"]).toEqual(["--reviews", "--plan"]);
   });
 
   it("derives the scope rows from the command scopes, keyed by full node path", () => {
     expect(SCOPE_ROWS.map((row) => row.commandPath)).toEqual([
-      "round",
-      "inspect",
-      "inspect check",
-      "inspect board",
-      "inspect prune",
+      "spec",
+      "spec check",
+      "spec board",
+      "spec schema",
+      "plan",
+      "plan check",
+      "plan board",
+      "plan schema",
+      "plan base",
+      "plan base get",
+      "plan base set",
       "decision",
       "decision land",
-      "base",
-      "base set",
-      "base get",
-      "schema",
-      "schema get",
+      "decision check",
+      "decision board",
+      "decision schema",
+      "wave",
+      "branch",
+      "prune",
     ]);
     expect(SCOPE_ROWS.every((row) => row.flag === ARGV_CHANNEL.dryRun.flag)).toBe(true);
     const guard = new ScopeGuard();
@@ -324,16 +315,17 @@ describe("the declaration", () => {
       const rejection = guard.rejectionOf({ commandPath: row.commandPath, dryRun: true });
       expect(rejection?.reason.kind).toBe("dry-run-scope");
     }
-    // The preview-capable command and the three dispatch members take the flag.
-    for (const commandPath of ["round implement", "round review", "round fix", "init"]) {
+    // The preview-capable command and the dispatch members take the flag.
+    for (const commandPath of ["wave implement", "wave review", "branch review", "init"]) {
       expect(guard.rejectionOf({ commandPath, dryRun: true })).toBeNull();
     }
-    // The read face's explicit expectation: `inspect check` is a `pure` node, so `--dry-run`
+    // The read face's explicit expectation: `spec check` is a `pure` node, so `--dry-run`
     // is a usage rejection. Pinned by full path so a regression to the old bare word fails.
-    expect(guard.rejectionOf({ commandPath: "inspect check", dryRun: true })?.reason.kind).toBe(
+    expect(guard.rejectionOf({ commandPath: "spec check", dryRun: true })?.reason.kind).toBe(
       "dry-run-scope",
     );
-    expect(commandNamed("check")?.keys.map((key) => key.key)).toEqual(["spec", "plan"]);
+    expect(commandNamed("check")?.keys.map((key) => key.key)).toEqual([]);
+    expect(commandNamed("check")?.positionals?.map((arg) => arg.key)).toEqual(["path"]);
   });
 
   it("binds no reason onto a flag row — the declaration declares and does not fill", () => {
@@ -461,7 +453,7 @@ describe("the --harness program flag", () => {
         outcome: { kind: "usage", reason: { kind: "read-failure", target: "p.md" } },
       }),
     });
-    await harness.cli.run(["base", "get", "--plan", "p.md", "--harness", "pi"]);
+    await harness.cli.run(["plan", "base", "get", "p.md", "--harness", "pi"]);
     expect(harness.stderr).not.toContain("unknown option");
   });
 
@@ -497,7 +489,7 @@ describe("the shells — three actions and no fourth", () => {
       request: calls.advance[0],
       display: { checks: "failed" },
     });
-    expect(report.outcomes[0]?.commandPath).toBe("round implement");
+    expect(report.outcomes[0]?.commandPath).toBe("wave implement");
   });
 
   it("implement: --dry-run reaches the forecast entry and nothing else", async () => {
@@ -526,11 +518,11 @@ describe("the shells — three actions and no fourth", () => {
             verb === "implement"
               ? { tasks: "1", plan: "p.md", ...(flag === undefined ? {} : { checks: flag }) }
               : {
-                  type: "wave",
+                  tasks: "1",
                   plan: "p.md",
                   ...(flag === undefined ? {} : { checks: flag }),
                 };
-          const command = parsed({ commandPath: `round ${verb}`, args, dryRun });
+          const command = parsed({ commandPath: `wave ${verb}`, args, dryRun });
           if (verb === "implement") await new ImplementCommand({ run, report }).run(command);
           else if (verb === "review") await new ReviewCommand({ run, report }).run(command);
           else await new FixCommand({ run, report }).run(command);
@@ -549,49 +541,90 @@ describe("the shells — three actions and no fourth", () => {
     }
   });
 
-  it("review and fix read the --type and --spec cells the declaration validated", async () => {
+  it("review and fix read the positional path their group names, the wave group its --plan", async () => {
     const calls: RunCalls = { advance: [], preview: [] };
     const report = new RecordingReporter();
     await new ReviewCommand({ run: stubRun(calls), report }).run(
-      parsed({ commandPath: "round review", args: { type: "spec", spec: "s.md" } }),
+      parsed({ commandPath: "spec review", positionals: ["s.md"] }),
     );
     await new FixCommand({ run: stubRun(calls), report }).run(
-      parsed({ commandPath: "round fix", args: { type: "wave", tasks: "3", plan: "p.md" } }),
+      parsed({ commandPath: "wave fix", args: { tasks: "3", plan: "p.md" } }),
     );
     expect(calls.advance[0]).toEqual({ command: "review", type: "spec", spec: "s.md" });
     expect(calls.advance[1]).toEqual({ command: "fix", type: "wave", tasks: "3", plan: "p.md" });
   });
 
   it("schema: the --output value dispatches to ONE of the two entries, never a second branch", async () => {
-    const skeletonCalls: unknown[] = [];
-    const projectCalls: unknown[] = [];
-    const documents = {
-      skeletonAt: (type: string, target: string | undefined) => {
-        skeletonCalls.push([type, target]);
-        return { kind: "written", target: target ?? "" };
-      },
-      projectOf: (type: string, target: string | undefined) => {
-        projectCalls.push([type, target]);
-        return { kind: "projection", text: "{}\n" };
-      },
-    } as unknown as Documents;
-    const report = new RecordingReporter();
-    const shell = new SchemaCommand({
-      documents,
-      relative: (raw) => raw as RepoPath,
-      report,
+    for (const group of ["spec", "plan", "decision"] as const) {
+      const skeletonCalls: unknown[] = [];
+      const projectCalls: unknown[] = [];
+      const documents = {
+        skeletonAt: (type: string, target: string | undefined) => {
+          skeletonCalls.push([type, target]);
+          return { kind: "written", target: target ?? "" };
+        },
+        projectOf: (type: string, target: string | undefined) => {
+          projectCalls.push([type, target]);
+          return { kind: "projection", text: "{}\n" };
+        },
+      } as unknown as Documents;
+      const report = new RecordingReporter();
+      const shell = new SchemaCommand({
+        documents,
+        relative: (raw) => raw as RepoPath,
+        report,
+      });
+      shell.run(
+        parsed({
+          commandPath: `${group} schema`,
+          positionals: ["x.md"],
+          args: { output: "skeleton" },
+        }),
+      );
+      shell.run(parsed({ commandPath: `${group} schema` }));
+      expect(skeletonCalls, group).toEqual([[group, "x.md"]]);
+      expect(projectCalls, group).toEqual([[group, undefined]]);
+      expect(projectCalls, group).toHaveLength(1);
+    }
+  });
+
+  it("schema: each of the three document groups answers its json face and refuses a <type> positional", async () => {
+    const documents = new Documents({
+      readText: (target) => ({ kind: "text", target, value: "" }),
+      today: "2026-01-01",
+      textWriter: (target) => ({ kind: "written", target }),
+      translate,
     });
-    shell.run(
-      parsed({
-        commandPath: "schema get",
-        positionals: ["plan", "x.md"],
-        args: { output: "skeleton" },
-      }),
-    );
-    shell.run(parsed({ commandPath: "schema get", positionals: ["plan"] }));
-    expect(skeletonCalls).toEqual([["plan", "x.md"]]);
-    expect(projectCalls).toEqual([["plan", undefined]]);
-    expect(projectCalls).toHaveLength(1);
+    for (const group of ["spec", "plan", "decision"] as const) {
+      const json = new Harness({ documents, relative: (raw) => raw as RepoPath });
+      expect(await json.cli.run([group, "schema", "--output", "json"]), group).toBe(0);
+      expect(json.stderr, group).toBe("");
+      expect(json.stdout.startsWith("{\n"), group).toBe(true);
+      // The retired `<type>` positional is a target to the json face, which takes none.
+      const typed = new Harness({ documents, relative: (raw) => raw as RepoPath });
+      expect(await typed.cli.run([group, "schema", group]), group).toBe(2);
+      expect(typed.stderr, group).toContain(translate("surface.usage.extraTarget"));
+    }
+  });
+
+  it("schema: the wave and branch groups declare no schema leaf", async () => {
+    for (const group of ["wave", "branch"] as const) {
+      const harness = new Harness();
+      expect(await harness.cli.run([group, "schema"]), group).toBe(2);
+      expect(harness.stderr, group).toContain("error: unknown command 'schema'");
+      expect(harness.stdout, group).toBe("");
+    }
+  });
+
+  it("CliPath reads the invoking group word and throws outside its vocabulary", () => {
+    expect(CliPath.of(parsed({ commandPath: "decision schema" })).docType()).toBe("decision");
+    expect(CliPath.of(parsed({ commandPath: "wave implement" })).targetType()).toBe("wave");
+    for (const commandPath of ["wave schema", "branch schema", "prune", "init"]) {
+      expect(() => CliPath.of(parsed({ commandPath })).docType(), commandPath).toThrow();
+    }
+    for (const commandPath of ["decision board", "prune", "init"]) {
+      expect(() => CliPath.of(parsed({ commandPath })).targetType(), commandPath).toThrow();
+    }
   });
 
   it("board: the one depth flag is handed down as its own value, `standard` when absent", async () => {
@@ -602,10 +635,14 @@ describe("the shells — three actions and no fourth", () => {
     } as unknown as Run;
     const shell = new BoardCommand({ run, typeOf: () => "plan", report });
     // The declared default: an absent flag is `standard`, never a derived depth.
-    await shell.run(parsed({ commandPath: "inspect board" }));
+    await shell.run(parsed({ commandPath: "spec board", positionals: ["p.md"] }));
     // …and each declared value arrives unchanged.
-    await shell.run(parsed({ commandPath: "inspect board", args: { detail: "full" } }));
-    await shell.run(parsed({ commandPath: "inspect board", args: { detail: "brief" } }));
+    await shell.run(
+      parsed({ commandPath: "spec board", positionals: ["p.md"], args: { detail: "full" } }),
+    );
+    await shell.run(
+      parsed({ commandPath: "spec board", positionals: ["p.md"], args: { detail: "brief" } }),
+    );
     const displays = report.outcomes
       .map((entry) => entry.outcome)
       .filter((outcome) => outcome.kind === "board-entry")
@@ -650,7 +687,7 @@ describe("the shells — three actions and no fourth", () => {
       run: { boardOf: async () => board } as unknown as Run,
       boardType: () => "plan",
     });
-    const code = await harness.cli.run(["inspect", "board", "--plan", "docs/kairos/plans/p9.md"]);
+    const code = await harness.cli.run(["plan", "board", "docs/kairos/plans/p9.md"]);
     expect(code).toBe(0);
     expect(harness.stderr).toBe("");
     const line = harness.stdout.split("\n").find((row) => row.includes("review 1"));
@@ -679,12 +716,13 @@ describe("the shells — three actions and no fourth", () => {
       target: { artifact, plan: "p.md" as RepoPath },
     });
     const shell = new BaseCommand({ resolve: resolver, report });
-    shell.run(parsed({ commandPath: "base get", leaf: "get", args: { plan: "p.md" } }));
+    shell.run(parsed({ commandPath: "plan base get", leaf: "get", positionals: ["p.md"] }));
     shell.run(
       parsed({
-        commandPath: "base set",
+        commandPath: "plan base set",
         leaf: "set",
-        args: { plan: "p.md", base: "main", source: "plan-field" },
+        positionals: ["p.md"],
+        args: { base: "main", source: "plan-field" },
       }),
     );
     expect(seen).toEqual(["read", "write"]);
@@ -699,7 +737,7 @@ describe("the shells — three actions and no fourth", () => {
       resolve: () => ({ kind: "refused", outcome: refusal }),
       report,
     });
-    shell.run(parsed({ commandPath: "base get", leaf: "get", args: { plan: "p.md" } }));
+    shell.run(parsed({ commandPath: "plan base get", leaf: "get", positionals: ["p.md"] }));
     expect(report.outcomes[0]?.outcome).toEqual(refusal);
   });
 
@@ -814,14 +852,14 @@ class InitRendererStub {
 describe("the three misuse layers", () => {
   it("the parse layer answers one line, no usage line, exit 2 — and its neighbour passes", async () => {
     const harness = new Harness();
-    expect(await harness.cli.run(["base", "set"])).toBe(2);
-    expect(harness.stderr).toBe("error: required option '--plan <path>' not specified\n");
+    expect(await harness.cli.run(["plan", "base", "set"])).toBe(2);
+    expect(harness.stderr).toBe("error: required option '--base <branch>' not specified\n");
     const known = new Harness();
-    // The neighbour arm: the same command WITH the flag gets past the parse layer.
+    // The neighbour arm: the same command WITH the flags gets past the parse layer.
     const code = await known.cli.run([
+      "plan",
       "base",
       "set",
-      "--plan",
       "p.md",
       "--base",
       "main",
@@ -834,35 +872,41 @@ describe("the three misuse layers", () => {
 
   it("the parse layer refuses a missing positional and an unknown flag on the same one-line shape", async () => {
     const missing = new Harness();
-    expect(await missing.cli.run(["schema", "get"])).toBe(2);
-    expect(missing.stderr).toContain("error: missing required argument 'type'");
+    expect(await missing.cli.run(["spec", "check"])).toBe(2);
+    expect(missing.stderr).toContain("error: missing required argument 'path'");
     expect(missing.stderr.split("\n").filter((line) => line !== "")).toHaveLength(1);
     const unknown = new Harness();
-    expect(await unknown.cli.run(["base", "--plan", "p.md"])).toBe(2);
+    expect(await unknown.cli.run(["plan", "base", "--plan", "p.md"])).toBe(2);
     expect(unknown.stderr).toContain("error: unknown option '--plan'");
     expect(unknown.stderr.split("\n").filter((line) => line !== "")).toHaveLength(1);
   });
 
+  it("refuses the retired --type flag as a parse-layer misuse — exit 2", async () => {
+    const harness = new Harness();
+    expect(await harness.cli.run(["spec", "check", "--type", "spec", "s.md"])).toBe(2);
+    expect(harness.stderr).toBe("error: unknown option '--type'\n");
+  });
+
   it("the conditional-required layer answers one line, and its spelling comes from REQUIRED_GROUPS", async () => {
     const harness = new Harness();
-    expect(await harness.cli.run(["round", "review", "--type", "wave"])).toBe(2);
-    const flag = REQUIRED_GROUPS["round review"].wave?.[0] ?? "";
-    expect(harness.stderr).toBe(`error: ${flag} required when --type wave\n`);
+    expect(await harness.cli.run(["wave", "review", "--tasks", "1"])).toBe(2);
+    const flag = REQUIRED_GROUPS["wave review"]?.[0] ?? "";
+    expect(harness.stderr).toBe(`error: ${flag} required for cdd wave review\n`);
     const neighbour = new Harness();
-    const code = await neighbour.cli.run(["round", "review", "--type", "wave", "--plan", "p.md"]);
+    const code = await neighbour.cli.run(["wave", "review", "--tasks", "1", "--plan", "p.md"]);
     expect(code).not.toBe(2);
-    expect(neighbour.stderr).not.toContain("required when");
-    // The document shape's own row went through the same rename: the group is looked up by
-    // the target word, so a row left on the old word answers no flags and accepts the miss.
-    const document = new Harness();
-    expect(await document.cli.run(["round", "review", "--type", "spec"])).toBe(2);
-    expect(document.stderr).toBe("error: --spec required when --type spec\n");
+    expect(neighbour.stderr).not.toContain("required for cdd");
+    // The scope group carrying a second flag asks for both: the branch fix owes its
+    // carrier as well as the plan, so a row left holding one flag accepts the miss.
+    const branch = new Harness();
+    expect(await branch.cli.run(["branch", "fix", "--plan", "p.md"])).toBe(2);
+    expect(branch.stderr).toBe("error: --reviews required for cdd branch fix\n");
   });
 
   it("the body layer prefixes the command node's own usage line, and that line is its --help first line", async () => {
     for (const [command, argv] of [
-      ["inspect board", ["inspect", "board", "--dry-run"]],
-      ["schema get", ["schema", "get", "plan", "--dry-run"]],
+      ["spec board", ["spec", "board", "p.md", "--dry-run"]],
+      ["spec schema", ["spec", "schema", "--dry-run"]],
     ] as const) {
       const harness = new Harness();
       expect(await harness.cli.run(argv)).toBe(2);
@@ -887,10 +931,29 @@ describe("the three misuse layers", () => {
     expect(help.stderr).toBe("");
   });
 
+  it("retires the old group words and flag-addressed forms as unknown commands — exit 2, no alias", async () => {
+    for (const argv of [
+      ["round", "implement", "--tasks", "1", "--plan", "p.md"],
+      ["round", "review", "--type", "spec", "--spec", "s.md"],
+      ["inspect", "check", "--spec", "s.md"],
+      ["inspect", "board", "--plan", "p.md"],
+      ["inspect", "prune"],
+      ["base", "get", "--plan", "p.md"],
+      ["schema", "get", "plan"],
+    ] as const) {
+      const harness = new Harness();
+      expect(await harness.cli.run(argv), argv.join(" ")).toBe(2);
+      expect(harness.stderr, argv.join(" ")).toContain("error: unknown command");
+      expect(harness.stdout, argv.join(" ")).toBe("");
+    }
+  });
+
   it("classifies an unmatched word under a group node as an unknown command, not an excess argument", async () => {
     for (const [group, nearMiss, member] of [
-      ["round", "implemnt", "implement"],
-      ["inspect", "bord", "board"],
+      ["spec", "chek", "check"],
+      ["wave", "implemnt", "implement"],
+      ["decision", "lan", "land"],
+      ["branch", "revieww", "review"],
     ] as const) {
       const harness = new Harness();
       expect(await harness.cli.run([group, "frobnicate"]), group).toBe(2);
@@ -906,7 +969,7 @@ describe("the three misuse layers", () => {
   });
 
   it("answers the group's own help for its implicit help word, like the leaf-less nodes", async () => {
-    for (const group of ["round", "inspect"] as const) {
+    for (const group of ["spec", "plan", "decision", "wave", "branch"] as const) {
       const implicit = new Harness();
       expect(await implicit.cli.run([group, "help"]), group).toBe(0);
       const flag = new Harness();
@@ -917,45 +980,11 @@ describe("the three misuse layers", () => {
   });
 });
 
-describe("the --type value domain", () => {
-  it("renders the --type help list from the declared domain", async () => {
+describe("the value domains the parse layer enforces", () => {
+  it("leaves every enum channel on its own domain byte", async () => {
     const harness = new Harness();
-    expect(await harness.cli.run(["round", "review", "--help"])).toBe(0);
-    const line = harness.stdout.split("\n").find((text) => text.includes("--type")) ?? "";
-    // The domain token is the row's OWN rendering: a hand-written sentence would keep naming
-    // a word the domain no longer carries, and nothing would go red.
-    expect(line).toContain(`<${ARGV_CHANNEL.type.values.join("|")}>`);
-  });
-
-  it("leaves every other enum channel on its own domain byte", async () => {
-    const harness = new Harness();
-    expect(await harness.cli.run(["inspect", "board", "--detail", "nope"])).toBe(2);
+    expect(await harness.cli.run(["spec", "board", "p.md", "--detail", "nope"])).toBe(2);
     expect(harness.stderr).toContain(`must be one of ${ARGV_CHANNEL.detail.values.join(" | ")}`);
-  });
-
-  it("refuses the retired single-spec spelling on --type, naming its successor", async () => {
-    const harness = new Harness();
-    expect(
-      await harness.cli.run(["round", "review", "--type", "single-spec", "--spec", "s.md"]),
-    ).toBe(2);
-    expect(harness.stderr).toContain("retired");
-    expect(harness.stderr).not.toContain(
-      translate("cli.error.enumMustBeOneOf", {
-        values: ARGV_CHANNEL.type.values.join(" | "),
-      }),
-    );
-  });
-
-  it("refuses the retired single-spec spelling on schema get, naming its successor", async () => {
-    const harness = new Harness();
-    expect(await harness.cli.run(["schema", "get", "single-spec"])).toBe(2);
-    expect(harness.stderr).toContain("retired");
-    expect(harness.stderr).not.toContain(
-      translate("cli.error.unknownSchemaType", {
-        raw: "single-spec",
-        available: SCHEMA_PRIMARY_KEYS.join(", "),
-      }),
-    );
   });
 });
 
@@ -983,7 +1012,7 @@ describe("the exit-code table", () => {
         preview: { kind: "held", state: { kind: "absent", locked: false }, checked: [] },
       }),
     });
-    const code = await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+    const code = await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(1);
     expect(harness.stderr.startsWith("CDD_BLOCKED: ")).toBe(true);
     expect(harness.stderr).toContain("pid 42");
@@ -1023,7 +1052,7 @@ describe("the exit-code table", () => {
           },
         ),
       });
-      await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+      await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
       return harness.stderr;
     };
     const stale = translate("surface.checked.inFlight.stale", { pid: 42 });
@@ -1077,7 +1106,7 @@ describe("the exit-code table", () => {
       ),
     });
     const code = await harness.cli.run([
-      "round",
+      "wave",
       "implement",
       "--tasks",
       "1",
@@ -1087,7 +1116,7 @@ describe("the exit-code table", () => {
     ]);
     // A hold is a refusal, so the preview exits 1 with its block on the standard stream.
     expect(code).toBe(1);
-    expect(harness.stdout.split("\n")[0]).toBe("cdd round implement: preview (no repo changes)");
+    expect(harness.stdout.split("\n")[0]).toBe("cdd wave implement: preview (no repo changes)");
     expect(harness.stdout).toContain(stale);
     expect(harness.stdout).not.toContain("held by pid");
     expect(harness.stdout.split(stale)).toHaveLength(2);
@@ -1115,7 +1144,7 @@ describe("the exit-code table", () => {
       ),
     });
     expect(
-      await preview.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md", "--dry-run"]),
+      await preview.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md", "--dry-run"]),
     ).toBe(1);
     // The state has ONE home in the output — the `checked:` row — exactly as a dead record's
     // does: no `lock:` row (there is no holder to name) and no `would record:` claim. The row
@@ -1136,7 +1165,7 @@ describe("the exit-code table", () => {
           { advance: { kind: "held", state: { kind: "absent", locked }, checked: [] } },
         ),
       });
-      await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+      await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
       return harness.stderr;
     };
     const carried = await dispatch(true);
@@ -1180,7 +1209,7 @@ describe("the exit-code table", () => {
       ),
     });
     expect(
-      await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md", "--cutover"]),
+      await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md", "--cutover"]),
     ).toBe(0);
     expect(harness.stderr).toContain(inFlight.carrierOnly);
     expect(harness.stderr.split(inFlight.carrierOnly)).toHaveLength(2);
@@ -1211,7 +1240,7 @@ describe("the exit-code table", () => {
           },
         ),
       });
-      const argv = ["round", "implement", "--tasks", "1", "--plan", "p.md", "--dry-run"];
+      const argv = ["wave", "implement", "--tasks", "1", "--plan", "p.md", "--dry-run"];
       await preview.cli.run(cutover ? [...argv, "--cutover"] : argv);
       return `${preview.stdout}${preview.stderr}`;
     };
@@ -1239,7 +1268,7 @@ describe("the exit-code table", () => {
           { advance: { kind: "blocked", leg: "structure", verdict, checked: [] } },
         ),
       });
-      const code = await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+      const code = await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
       return { code, stderr: harness.stderr };
     };
     const anchored = await blocked({
@@ -1259,14 +1288,14 @@ describe("the exit-code table", () => {
       checked: [],
     });
     expect(bare.code).toBe(1);
-    expect(bare.stderr.startsWith("cdd round implement: graph")).toBe(true);
+    expect(bare.stderr.startsWith("cdd wave implement: graph")).toBe(true);
     expect(bare.stderr).not.toContain("CDD_BLOCKED");
     // The third cell is the one a row-shaped reading misses: no `gate`, one declared sentence,
     // and no byte degrading into `undefined`.
     const gap = await blocked({ ok: true, order: ["tree-clean"], checked: [] });
     expect(gap.code).toBe(1);
     expect(gap.stderr.split("\n")[0]).toBe(
-      `cdd round implement: ${translate("surface.refusal.doubleGap")}`,
+      `cdd wave implement: ${translate("surface.refusal.doubleGap")}`,
     );
     expect(gap.stderr).not.toContain("undefined");
   });
@@ -1283,10 +1312,10 @@ describe("the exit-code table", () => {
         },
       ),
     });
-    expect(await advance.cli.run(["round", "implement", "--tasks", "7", "--plan", "p.md"])).toBe(2);
+    expect(await advance.cli.run(["wave", "implement", "--tasks", "7", "--plan", "p.md"])).toBe(2);
     expect(advance.stderr.split("\n")).toEqual([
-      "Usage: cdd round implement [options]",
-      "error: cdd round implement: task 7 not found in the plan",
+      "Usage: cdd wave implement [options]",
+      "error: cdd wave implement: task 7 not found in the plan",
       "",
     ]);
 
@@ -1296,9 +1325,9 @@ describe("the exit-code table", () => {
       } as unknown as Run,
       boardType: () => "plan",
     });
-    expect(await board.cli.run(["inspect", "board"])).toBe(2);
+    expect(await board.cli.run(["spec", "board", "docs/kairos/specs/p9.md"])).toBe(2);
     expect(board.stderr).toBe(
-      "Usage: cdd inspect board [options]\nerror: cdd inspect board: pass --plan and/or --spec\n",
+      "Usage: cdd spec board [options] <path>\nerror: cdd spec board: pass the document's path\n",
     );
 
     const line = new Harness({
@@ -1316,9 +1345,9 @@ describe("the exit-code table", () => {
         },
       ),
     });
-    expect(await line.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"])).toBe(1);
+    expect(await line.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"])).toBe(1);
     expect(line.stderr.split("\n")[0]).toBe(
-      "cdd round implement: cannot dispatch a implement round — split",
+      "cdd wave implement: cannot dispatch a implement round — split",
     );
 
     const previewUsage = new Harness({
@@ -1329,7 +1358,7 @@ describe("the exit-code table", () => {
     });
     expect(
       await previewUsage.cli.run([
-        "round",
+        "wave",
         "implement",
         "--tasks",
         "1",
@@ -1339,7 +1368,7 @@ describe("the exit-code table", () => {
       ]),
     ).toBe(2);
     expect(previewUsage.stderr).toContain(
-      "error: cdd round implement --type wave: missing required --tasks <n|n,n,…>",
+      "error: cdd wave implement: missing required --tasks <n|n,n,…>",
     );
   });
 
@@ -1368,11 +1397,11 @@ describe("the exit-code table", () => {
         },
       }),
     });
-    const code = await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+    const code = await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(0);
     expect(harness.stdout.split("\n")).toEqual([
       "status: APPROVED · handoff: .kairos/cdd/p9/tasks-1-implement-1.c1.json",
-      "next: round review --type spec --spec docs/kairos/specs/p9-design.md",
+      "next: spec review docs/kairos/specs/p9-design.md",
       // The `reason:` row carries the ending's coordinate in its own fixed `log: ` cell, so
       // the hop's own reason bytes stay where they were.
       "reason: task-open · log: round.log",
@@ -1405,7 +1434,7 @@ describe("the exit-code table", () => {
         },
       }),
     });
-    const code = await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+    const code = await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(1);
     expect(harness.stdout).toBe(
       `status: BLOCKED\nreason: round-blocked · ${AdvanceReads.END_NOTE_EMPTY} · log: round.log\n`,
@@ -1444,16 +1473,7 @@ describe("the exit-code table", () => {
         },
       }),
     });
-    const code = await harness.cli.run([
-      "round",
-      "review",
-      "--type",
-      "wave",
-      "--tasks",
-      "1",
-      "--plan",
-      "p.md",
-    ]);
+    const code = await harness.cli.run(["wave", "review", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(1);
     expect(harness.stdout).toBe(
       [
@@ -1491,7 +1511,7 @@ describe("the exit-code table", () => {
           },
         ),
       });
-      const code = await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+      const code = await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
       expect(code).toBe(1);
       expect(harness.stdout).toBe("");
       expect(harness.stderr).toContain("the run's handoff read and its hop read are not wired");
@@ -1522,16 +1542,7 @@ describe("the exit-code table", () => {
         },
       ),
     });
-    const code = await harness.cli.run([
-      "round",
-      "review",
-      "--type",
-      "wave",
-      "--tasks",
-      "1",
-      "--plan",
-      "p.md",
-    ]);
+    const code = await harness.cli.run(["wave", "review", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(1);
     expect(harness.stdout).toBe("");
     expect(harness.stderr).toContain("the run's handoff read and its hop read are not wired");
@@ -1561,7 +1572,7 @@ describe("the exit-code table", () => {
         },
       ),
     });
-    const code = await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+    const code = await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(0);
     // Both slots stay on the line — the absence is stated, never shortened out of the shape —
     // and the VALUE that fills the carrier slot belongs to the word table, not to this face.
@@ -1597,7 +1608,7 @@ describe("the exit-code table", () => {
           },
         ),
       });
-      const code = await harness.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md"]);
+      const code = await harness.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md"]);
       expect(code, cause).toBe(1);
       expect(harness.stdout.split("\n")).toEqual([
         "status: APPROVED · handoff: .kairos/cdd/p9/tasks-1-implement-1.c1.json",
@@ -1627,16 +1638,7 @@ describe("the exit-code table", () => {
         },
       }),
     });
-    const code = await harness.cli.run([
-      "round",
-      "fix",
-      "--type",
-      "wave",
-      "--tasks",
-      "1",
-      "--plan",
-      "p.md",
-    ]);
+    const code = await harness.cli.run(["wave", "fix", "--tasks", "1", "--plan", "p.md"]);
     expect(code).toBe(0);
     expect(harness.stdout.split("\n")[1]).toBe("fixed 3 · rejected 1");
   });
@@ -1658,9 +1660,8 @@ const WORK_VERBS = ["implement", "review", "fix"] as const;
 
 /** One work verb's argv, with the optional `--checks` value appended last. */
 const workArgv = (verb: (typeof WORK_VERBS)[number], checks?: string): readonly string[] => [
-  "round",
+  "wave",
   verb,
-  ...(verb === "implement" ? [] : ["--type", "wave"]),
   "--tasks",
   "1",
   "--plan",
@@ -1827,30 +1828,30 @@ describe("the --checks flag", () => {
     const declaring = allCommands()
       .filter((spec) => spec.keys.some((key) => key.key === "checks"))
       .map((spec) => spec.name);
-    expect(declaring).toEqual([...WORK_VERBS]);
+    expect(new Set(declaring)).toEqual(new Set(WORK_VERBS));
   });
 
   it("prints the flag and its domain on the three work verbs, and not on the read commands", async () => {
     for (const verb of WORK_VERBS) {
       const harness = new Harness();
-      expect(await harness.cli.run(["round", verb, "--help"])).toBe(0);
+      expect(await harness.cli.run(["wave", verb, "--help"])).toBe(0);
       const flat = harness.stdout.replace(/\s+/g, " ");
       expect(flat, verb).toContain(`--checks <${ARGV_CHANNEL.checks.values.join("|")}>`);
       expect(flat, verb).toContain(translate(ARGV_CHANNEL.checks.help));
     }
     const board = new Harness();
-    expect(await board.cli.run(["inspect", "board", "--help"])).toBe(0);
+    expect(await board.cli.run(["spec", "board", "--help"])).toBe(0);
     expect(board.stdout).not.toContain("--checks");
   });
 
   it("refuses the flag on every command that does not declare it — exit 2", async () => {
     const invocations: readonly (readonly string[])[] = [
-      ["inspect", "check", "--plan", "p.md", "--checks", "all"],
-      ["inspect", "board", "--plan", "p.md", "--checks", "all"],
-      ["inspect", "prune", "--checks", "all"],
+      ["spec", "check", "p.md", "--checks", "all"],
+      ["spec", "board", "p.md", "--checks", "all"],
+      ["prune", "--checks", "all"],
       ["init", "--harness", "pi", "--checks", "all"],
-      ["base", "get", "--plan", "p.md", "--checks", "all"],
-      ["schema", "get", "plan", "--checks", "all"],
+      ["plan", "base", "get", "p.md", "--checks", "all"],
+      ["spec", "schema", "--checks", "all"],
     ];
     for (const argv of invocations) {
       const harness = new Harness();
@@ -1862,7 +1863,7 @@ describe("the --checks flag", () => {
   it("answers one error line on a --checks value outside its domain", async () => {
     const harness = new Harness();
     const code = await harness.cli.run([
-      "round",
+      "wave",
       "implement",
       "--tasks",
       "1",
@@ -1952,13 +1953,16 @@ const resolveOf = async (producer: string): Promise<unknown> => {
 };
 
 /** The shell pin's predicates over one shell's source — three actions, each written as the
- *  refusal of a fourth: a shell imports TYPES only (a value import is how a collaborator, a
- *  file or a gate gets inside the thin face), it constructs nothing, and it hands its outcome
- *  to the ONE output face. Kept apart from the arm so the arm can prove they bite. */
+ *  refusal of a fourth: a shell imports TYPES plus the `CliPath` value from the declaration
+ *  table (any other value import is how a collaborator, a file or a gate gets inside the thin
+ *  face), it constructs nothing, and it hands its outcome to the ONE output face. Kept apart
+ *  from the arm so the arm can prove they bite. */
 const shellViolations = (text: string): readonly string[] => {
   const violations: string[] = [];
   for (const line of text.split("\n")) {
-    if (/^import (?!type )/.test(line)) violations.push(`value import: ${line}`);
+    if (/^import (?!type )/.test(line) && !line.includes('"./declare.ts"')) {
+      violations.push(`value import: ${line}`);
+    }
   }
   if (text.includes("node:fs")) violations.push("reads the file system");
   if (text.includes("run/gate")) violations.push("reaches a gate");
@@ -1967,15 +1971,28 @@ const shellViolations = (text: string): readonly string[] => {
   return violations;
 };
 
+/** The command folder's modules that are NOT shells: the declaration table, the projection
+ *  and the two readers the version face owns. */
+const NON_SHELL_MODULES: readonly string[] = [
+  "declare.ts",
+  "projection.ts",
+  "version-check.ts",
+  "version-source.ts",
+];
+
 describe("the shells' call surface", () => {
   it("holds every shell to three actions, and goes red on a source that steps past them", async () => {
-    // The roster is the declaration's own shell set (each group flattened to its members) —
-    // a shell without a conforming source fails the read below rather than slipping past a
-    // hand-written list.
-    const roster = CLI_COMMANDS.flatMap((command) => command.members ?? [command]);
-    const shells = roster.map((command) => ({
-      verb: command.name,
-      text: readFileSync(fileOf(`surface/commands/${command.name}.ts`), "utf8"),
+    // The roster is the shell modules on disk — the same units the slice-invariants
+    // registration pins against the declaration — so a shell without a conforming source
+    // fails the read below rather than slipping past a hand-written list.
+    const roster = readdirSync(fileOf("surface/commands"))
+      .filter((name) => name.endsWith(".ts"))
+      .filter((name) => !NON_SHELL_MODULES.includes(name))
+      .map((name) => name.slice(0, -".ts".length))
+      .sort();
+    const shells = roster.map((verb) => ({
+      verb,
+      text: readFileSync(fileOf(`surface/commands/${verb}.ts`), "utf8"),
     }));
     expect(shells.length).toBe(roster.length);
     for (const shell of shells) {
@@ -2074,14 +2091,14 @@ describe("the skeleton landing", () => {
         documents,
         relative: (raw) => raw as RepoPath,
       });
-      const code = await harness.cli.run(["schema", "get", "plan", "--output", "skeleton", target]);
+      const code = await harness.cli.run(["spec", "schema", "--output", "skeleton", target]);
       expect(code).toBe(0);
       expect(harness.stdout).toBe(`${target}\n`);
       const absolute = path.join(repo, target);
       expect(existsSync(absolute)).toBe(true);
       const bytes = readFileSync(absolute, "utf8");
       expect(bytes.length).toBeGreaterThan(0);
-      expect(bytes).toBe(`${documents.skeletonOf("plan")}\n`);
+      expect(bytes).toBe(`${documents.skeletonOf("spec")}\n`);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -2152,9 +2169,9 @@ describe("the zh-CN command-tree arm", () => {
     walk(builder.program, CLI_COMMANDS, "");
     // Program-scope rows are registered on every node and speak the zh-CN catalog too.
     const implement = builder.program.commands
-      .find((candidate) => candidate.name() === "round")
+      .find((candidate) => candidate.name() === "wave")
       ?.commands.find((candidate) => candidate.name() === "implement");
-    expect(implement, "round implement node").toBeDefined();
+    expect(implement, "wave implement node").toBeDefined();
     for (const row of Object.values(ARGV_CHANNEL).filter((entry) => entry.scope === "program")) {
       if (row.flag === "--help") continue;
       const owner = row.flag === "--version" ? builder.program : implement;
@@ -2178,49 +2195,38 @@ describe("the zh-CN command-tree arm", () => {
       .map((row) => row.flag)
       .join(", ");
     expect(programOut).toContain(fromCatalog("cli.help.programFlags", { members }));
-    expect(programOut).toContain(fromCatalog("cli.command.round.description"));
-    expect(programOut).toContain(fromCatalog("cli.command.inspect.description"));
-    expect(programOut).toContain(fromCatalog("cli.help.sections.workRounds"));
-    expect(programOut).toContain(fromCatalog("cli.command.implement.example"));
+    expect(programOut).toContain(fromCatalog("cli.command.wave.description"));
+    expect(programOut).toContain(fromCatalog("cli.command.spec.description"));
+    expect(programOut).toContain(fromCatalog("cli.help.sections.wave"));
+    expect(programOut).toContain(fromCatalog("cli.command.wave.implement.example"));
 
     const implement = new Harness({ translate: zh });
-    expect(await implement.cli.run(["round", "implement", "--help"])).toBe(0);
+    expect(await implement.cli.run(["wave", "implement", "--help"])).toBe(0);
     const implementOut = flat(implement.stdout);
     expect(implementOut).toContain(fromCatalog("cli.arg.tasks.help", { max: MAX_TASKS_PER_WAVE }));
     expect(implementOut).toContain(fromCatalog("cli.help.requiredMarker"));
     expect(implementOut).toContain(fromCatalog("cli.help.examplesHeading"));
-    expect(implementOut).toContain(fromCatalog("cli.command.implement.example"));
+    expect(implementOut).toContain(fromCatalog("cli.command.wave.implement.example"));
 
     const baseSet = new Harness({ translate: zh });
-    expect(await baseSet.cli.run(["base", "set", "--help"])).toBe(0);
+    expect(await baseSet.cli.run(["plan", "base", "set", "--help"])).toBe(0);
     expect(flat(baseSet.stdout)).toContain(fromCatalog("cli.help.baseBranch"));
 
-    const schemaGet = new Harness({ translate: zh });
-    expect(await schemaGet.cli.run(["schema", "get", "--help"])).toBe(0);
-    expect(flat(schemaGet.stdout)).toContain(
-      fromCatalog("cli.help.schemaTypeArgument", { types: SCHEMA_PRIMARY_KEYS.join(" | ") }),
-    );
+    const schema = new Harness({ translate: zh });
+    expect(await schema.cli.run(["spec", "schema", "--help"])).toBe(0);
+    expect(flat(schema.stdout)).toContain(fromCatalog("cli.help.targetArgument"));
 
     const required = new Harness({ translate: zh });
-    expect(await required.cli.run(["round", "review", "--type", "wave"])).toBe(2);
+    expect(await required.cli.run(["wave", "review", "--tasks", "1"])).toBe(2);
     expect(required.stderr).toBe(
       `error: ${fromCatalog("cli.error.requiredWhenType", {
         missing: "--plan",
-        type: "wave",
+        commandPath: "wave review",
       })}\n`,
     );
 
-    const unknownType = new Harness({ translate: zh });
-    expect(await unknownType.cli.run(["schema", "get", "nope"])).toBe(2);
-    expect(unknownType.stderr).toContain(
-      fromCatalog("cli.error.unknownSchemaType", {
-        raw: "nope",
-        available: SCHEMA_PRIMARY_KEYS.join(", "),
-      }),
-    );
-
     const badEnum = new Harness({ translate: zh });
-    expect(await badEnum.cli.run(["inspect", "board", "--detail", "nope"])).toBe(2);
+    expect(await badEnum.cli.run(["spec", "board", "p.md", "--detail", "nope"])).toBe(2);
     expect(badEnum.stderr).toContain(
       fromCatalog("cli.error.enumMustBeOneOf", {
         values: ARGV_CHANNEL.detail.values.join(" | "),
@@ -2228,7 +2234,7 @@ describe("the zh-CN command-tree arm", () => {
     );
 
     const badList = new Harness({ translate: zh });
-    expect(await badList.cli.run(["round", "implement", "--tasks", "x", "--plan", "p.md"])).toBe(2);
+    expect(await badList.cli.run(["wave", "implement", "--tasks", "x", "--plan", "p.md"])).toBe(2);
     expect(badList.stderr).toContain(
       fromCatalog("cli.error.intListMustBeIntegers", { invalid: "x" }),
     );
@@ -2239,22 +2245,25 @@ describe("the zh-CN command-tree arm", () => {
     expect(await program.cli.run(["--help"])).toBe(0);
     expect(program.stdout).toContain("the CDD engine's command line");
     expect(program.stdout).toContain("Examples:");
-    expect(program.stdout).toContain("run one work round — implement | review | fix");
+    expect(program.stdout).toContain("the wave work-scope group — implement | review | fix");
     const node = new Harness({ translate: Messages.english().translate });
-    expect(await node.cli.run(["round", "implement", "--help"])).toBe(0);
+    expect(await node.cli.run(["wave", "implement", "--help"])).toBe(0);
     expect(node.stdout).toContain("run the task implement phase — at most 3 tasks per wave");
     expect(node.stdout).toContain(" (required)");
     expect(node.stdout).toContain("the CDD plan document path");
     const required = new Harness({ translate: Messages.english().translate });
-    expect(await required.cli.run(["round", "review", "--type", "wave"])).toBe(2);
-    expect(required.stderr).toBe("error: --plan required when --type wave\n");
+    expect(await required.cli.run(["wave", "review", "--tasks", "1"])).toBe(2);
+    expect(required.stderr).toBe("error: --plan required for cdd wave review\n");
   });
 });
 
 describe("the grouped command tree's help and scope faces", () => {
   const GROUPS = [
-    { name: "round", members: ["implement", "review", "fix"] },
-    { name: "inspect", members: ["check", "board", "prune"] },
+    { name: "spec", members: ["check", "review", "fix", "board", "schema"] },
+    { name: "plan", members: ["check", "review", "fix", "board", "schema", "base"] },
+    { name: "decision", members: ["land", "check", "board", "schema"] },
+    { name: "wave", members: ["implement", "review", "fix"] },
+    { name: "branch", members: ["review", "fix"] },
   ] as const;
 
   it("prints the group's own help on the usage stream for a bare group call, exit 2, no dispatch", async () => {
@@ -2291,16 +2300,30 @@ describe("the grouped command tree's help and scope faces", () => {
     }
   });
 
-  it("prints usage, options and Examples on every example-bearing node, and no Examples on a leaf", async () => {
+  it("prints usage, options and Examples on every example-bearing node, and no Examples on a group node", async () => {
     const exampleRows = [
-      { path: ["round", "implement"], key: "cli.command.implement.example" },
-      { path: ["round", "review"], key: "cli.command.review.example" },
-      { path: ["round", "fix"], key: "cli.command.fix.example" },
-      { path: ["inspect", "check"], key: "cli.command.check.example" },
-      { path: ["inspect", "board"], key: "cli.command.board.example" },
-      { path: ["inspect", "prune"], key: "cli.command.prune.example" },
-      { path: ["base"], key: "cli.command.base.example" },
-      { path: ["schema"], key: "cli.command.schema.example" },
+      { path: ["spec", "check"], key: "cli.command.spec.check.example" },
+      { path: ["spec", "review"], key: "cli.command.spec.review.example" },
+      { path: ["spec", "fix"], key: "cli.command.spec.fix.example" },
+      { path: ["spec", "board"], key: "cli.command.spec.board.example" },
+      { path: ["spec", "schema"], key: "cli.command.spec.schema.example" },
+      { path: ["plan", "check"], key: "cli.command.plan.check.example" },
+      { path: ["plan", "review"], key: "cli.command.plan.review.example" },
+      { path: ["plan", "fix"], key: "cli.command.plan.fix.example" },
+      { path: ["plan", "board"], key: "cli.command.plan.board.example" },
+      { path: ["plan", "schema"], key: "cli.command.plan.schema.example" },
+      { path: ["plan", "base", "get"], key: "cli.command.plan.base.get.example" },
+      { path: ["plan", "base", "set"], key: "cli.command.plan.base.set.example" },
+      { path: ["decision", "land"], key: "cli.command.decision.land.example" },
+      { path: ["decision", "check"], key: "cli.command.decision.check.example" },
+      { path: ["decision", "board"], key: "cli.command.decision.board.example" },
+      { path: ["decision", "schema"], key: "cli.command.decision.schema.example" },
+      { path: ["wave", "implement"], key: "cli.command.wave.implement.example" },
+      { path: ["wave", "review"], key: "cli.command.wave.review.example" },
+      { path: ["wave", "fix"], key: "cli.command.wave.fix.example" },
+      { path: ["branch", "review"], key: "cli.command.branch.review.example" },
+      { path: ["branch", "fix"], key: "cli.command.branch.fix.example" },
+      { path: ["prune"], key: "cli.command.prune.example" },
       { path: ["init"], key: "cli.command.init.example" },
     ] as const;
     for (const row of exampleRows) {
@@ -2312,11 +2335,7 @@ describe("the grouped command tree's help and scope faces", () => {
       expect(harness.stdout, commandPath).toContain("Examples:");
       expect(harness.stdout, commandPath).toContain(translate(row.key));
     }
-    for (const path of [
-      ["base", "set"],
-      ["base", "get"],
-      ["schema", "get"],
-    ] as const) {
+    for (const path of [["plan", "base"], ["spec"]] as const) {
       const harness = new Harness();
       expect(await harness.cli.run([...path, "--help"]), path.join(" ")).toBe(0);
       expect(harness.stdout, path.join(" ")).toContain(`Usage: cdd ${path.join(" ")}`);
@@ -2327,14 +2346,16 @@ describe("the grouped command tree's help and scope faces", () => {
 
   it("rejects the read faces' --dry-run with the full node path's usage line, and leaves dispatch members previewable", async () => {
     for (const [commandPath, argv] of [
-      ["inspect check", ["inspect", "check", "--dry-run"]],
-      ["inspect board", ["inspect", "board", "--dry-run"]],
-      ["inspect prune", ["inspect", "prune", "--dry-run"]],
+      ["spec check", ["spec", "check", "p.md", "--dry-run"]],
+      ["spec board", ["spec", "board", "p.md", "--dry-run"]],
+      ["spec schema", ["spec", "schema", "--dry-run"]],
+      ["decision check", ["decision", "check", "p.md", "--dry-run"]],
       [
-        "base set",
-        ["base", "set", "--plan", "p.md", "--base", "main", "--source", "plan-field", "--dry-run"],
+        "plan base set",
+        ["plan", "base", "set", "p.md", "--base", "main", "--source", "plan-field", "--dry-run"],
       ],
-      ["schema get", ["schema", "get", "plan", "--dry-run"]],
+      ["plan base get", ["plan", "base", "get", "p.md", "--dry-run"]],
+      ["prune", ["prune", "--dry-run"]],
     ] as const) {
       const harness = new Harness();
       expect(await harness.cli.run(argv), commandPath).toBe(2);
@@ -2355,7 +2376,7 @@ describe("the grouped command tree's help and scope faces", () => {
       ),
     });
     expect(
-      await preview.cli.run(["round", "implement", "--tasks", "1", "--plan", "p.md", "--dry-run"]),
+      await preview.cli.run(["wave", "implement", "--tasks", "1", "--plan", "p.md", "--dry-run"]),
     ).toBe(1);
     expect(preview.stderr).not.toContain(translate("surface.usage.dryRunScope"));
   });

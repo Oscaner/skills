@@ -54,7 +54,7 @@ The `cdd-*` family — `cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-
 | `cdd-design` | Orchestrator | Brainstorm routing (explore → grilling → decision → spec?); hands off to the parameterized document writer |
 | `cdd-writing-docs` | Writer | The parameterized document writer (spec / decision): the spec is reviewed to convergence and committed, while a decision record is self-checked and landed through `cdd decision land` |
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
-| `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `cdd base` artifact; final branch review |
+| `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `plan base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
 | `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the self-check obligation ids |
 | `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
@@ -103,7 +103,7 @@ They are opt-in: `cdd init --harness=pi --include-recommends` installs them besi
 
 1. Install the plugin set with `cdd init --harness=<claude|pi>` — see [Installation](#installation).
 2. Invoke the first orchestrator. It hands off to `cdd-writing-docs`, `cdd-plan`, `cdd-dev` and `cdd-close` in turn, each one following the engine's `next:` line.
-3. Watch the same judgment as a board with `cdd inspect board --plan <path>`.
+3. Watch the same judgment as a board with `cdd plan board <path>`.
 
 In Claude Code, a skill is invoked by its qualified name; pi uses the bare form:
 
@@ -120,14 +120,14 @@ Nothing else needs setting up. Every skill fetches the engine on demand, and run
 
 ## CDD engine CLI
 
-The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (round / inspect / decision / base / schema / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
+The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its single CLI runner is `cdd` (spec / plan / decision / wave / branch / prune / init). It dispatches each phase to the host harness CLI through its embedded harness registry — the per-harness invocation and output contract:
 
 | Identifier | CLI binary | Host marker | Ship |
 |------------|------------|-------------|------|
 | claude | `claude` | `CLAUDE_CODE_SESSION_ID` | full |
 | pi | `pi` | `AI_AGENT=pi` | full |
 
-`cdd schema get <type>` prints the engine's canonical doc-structure schema straight to stdout (discovery-only, byte-identical to the shipped schema). The full reference is [the cdd-engine README](../cdd-engine/README.md).
+`cdd spec schema` · `cdd plan schema` · `cdd decision schema` print the group's canonical doc-structure schema straight to stdout (discovery-only, byte-identical to the shipped schema). The full reference is [the cdd-engine README](../cdd-engine/README.md).
 
 ## Co-existing with upstream plugins
 
@@ -141,8 +141,8 @@ The code faces are not written here. Each one delegates to **mattpocock-skills**
 | Face | Delegates to |
 |---|---|
 | `implement` | `mattpocock-skills:implement` |
-| `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
-| `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
+| `wave review` · `branch review` | `mattpocock-skills:code-review` |
+| `wave fix` · `branch fix` | `mattpocock-skills:diagnosing-bugs` |
 
 The document faces do not delegate to an upstream plugin. Their review resolves to `kairos:cdd-docs-review` and their fix resolves to `kairos:cdd-docs-fix`; `cdd-design` opens `/mattpocock-skills:grilling` before the design frontier, and `cdd-close` authors a pull-request body with `/mattpocock-skills:pr`. Every cross-skill reference a shipped skill names in prose resolves to an installed plugin; when one does not, the dispatch is refused before a child process starts.
 

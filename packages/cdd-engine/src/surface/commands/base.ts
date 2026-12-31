@@ -1,5 +1,5 @@
 // packages/cdd-engine/src/surface/commands/base.ts
-// `cdd base set|get` — the base artifact's two leaves.
+// `cdd plan base get|set <path>` — the base artifact's two leaves.
 //
 // INVARIANT — three actions and no fourth: read the parsed flags, call ONE `env/` entry
 // (`BaseArtifact#read` or `#write`), hand its return value to the ONE output face. The
@@ -31,8 +31,8 @@ export type BaseResolution =
   | { readonly kind: "resolved"; readonly target: BaseTarget }
   | { readonly kind: "refused"; readonly outcome: CliOutcome };
 
-/** The resolver a shell is constructed with — the composition root's one path from an argv
- *  `--plan` to a workspace artifact. */
+/** The resolver a shell is constructed with — the composition root's one path from the argv
+ *  document path to a workspace artifact. */
 export type BaseResolver = (planArg: string) => BaseResolution;
 
 /** BaseCommand — the `base` shell. Invariant: one entry per leaf, one report (see the file's
@@ -46,9 +46,9 @@ export class BaseCommand {
     this.#report = opts.report;
   }
 
-  /** Run one `base set` / `base get` invocation — the leaf word picks the ONE entry. */
+  /** Run one `plan base set` / `plan base get` invocation — the leaf word picks the ONE entry. */
   run(parsed: ParsedCommand): number {
-    const resolved = this.#resolve(parsed.args.plan ?? "");
+    const resolved = this.#resolve(parsed.positionals[0] ?? "");
     if (resolved.kind === "refused") {
       return this.#report.report(resolved.outcome, parsed.commandPath);
     }

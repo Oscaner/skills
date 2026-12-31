@@ -56,7 +56,7 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | `cdd-design` | 编排器 | 头脑风暴路由（explore → grilling → decision → spec?）；交给参数化文档 writer |
 | `cdd-writing-docs` | Writer | 参数化文档 writer（spec / decision）：spec 评审至收敛并提交，决策记录则自查后经 `cdd decision land` 落账 |
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
-| `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `cdd base` 产物；最终分支评审 |
+| `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `plan base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
 | `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 自检义务 id |
 | `cdd-docs-fix` | 工具 | 文档修复程序：验证一次派发轮次的发现与裁定，按它指名的类落地，普查每处改动的引用者，并为每条发现记一条处置 |
@@ -105,7 +105,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 1. 用 `cdd init --harness=<claude|pi>` 安装插件集——见[安装](#安装)。
 2. 调用第一个编排器。它会依次交接给 `cdd-writing-docs`、`cdd-plan`、`cdd-dev`、`cdd-close`，每一步都跟随引擎的 `next:` 行。
-3. 需要看板时，`cdd inspect board --plan <path>` 会把同一个判定渲染成进度板。
+3. 需要看板时，`cdd plan board <path>` 会把同一个判定渲染成进度板。
 
 在 Claude Code 中按限定名调用技能；pi 使用裸形式：
 
@@ -122,14 +122,14 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 ## CDD 引擎 CLI
 
-引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（round / inspect / decision / base / schema / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
+引擎以独立 `@oscaner-skills/cdd-engine` 包发布；其唯一 CLI 运行器是 `cdd`（spec / plan / decision / wave / branch / prune / init）。它通过引擎内嵌的 harness 注册表（逐 harness 的调用与输出契约）把每个阶段派发给宿主 harness CLI：
 
 | 标识符 | CLI 二进制 | 宿主 marker | 交付状态 |
 |--------|------------|-------------|----------|
 | claude | `claude` | `CLAUDE_CODE_SESSION_ID` | full |
 | pi | `pi` | `AI_AGENT=pi` | full |
 
-`cdd schema get <type>` 直出引擎的 canonical 文档结构 schema（发现型、与原 schema 文件同字节）。完整参考见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
+`cdd spec schema` · `cdd plan schema` · `cdd decision schema` 直出该组的 canonical 文档结构 schema（发现型、与原 schema 文件同字节）。完整参考见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
 
 ## 与上游插件共存
 
@@ -143,8 +143,8 @@ kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性�
 | 面 | 交给 |
 |---|---|
 | `implement` | `mattpocock-skills:implement` |
-| `review --type wave` · `--type branch` | `mattpocock-skills:code-review` |
-| `fix --type wave` · `--type branch` | `mattpocock-skills:diagnosing-bugs` |
+| `wave review` · `branch review` | `mattpocock-skills:code-review` |
+| `wave fix` · `branch fix` | `mattpocock-skills:diagnosing-bugs` |
 
 文档面不外派给第三方插件。它们的评审解析到 `kairos:cdd-docs-review`，修复解析到 `kairos:cdd-docs-fix`；`cdd-design` 在设计前沿之前打开 `/mattpocock-skills:grilling`，`cdd-close` 用 `/mattpocock-skills:pr` 写 PR 描述。技能散文中点名的每个跨技能引用都解析到一个已安装的插件；引用到的插件没有安装行时，派发在子进程启动之前就被拒绝。
 

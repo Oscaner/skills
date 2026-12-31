@@ -566,8 +566,8 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
   ).toBe(true);
   const decisionBody = nodeSectionOf(sectionBodyOf(text, "Node Definitions"), "run-cdd-decision");
   expect(
-    decisionBody.includes("cdd decision land --spec <path>"),
-    "`run-cdd-decision` books no digest — the only decision writer lands through `cdd decision land`",
+    decisionBody.includes("cdd decision land <path>"),
+    "`run-cdd-decision` books no digest — the only decision writer lands through `cdd decision land <path>`",
   ).toBe(true);
   const description = text.match(/^description: (.+)$/m)?.[1] ?? "";
   expect(

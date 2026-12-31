@@ -231,7 +231,7 @@ export const KAIROS_PROFILE: SkillProfile = {
       { skill: "cdd-writing-docs", node: "author-document" },
       { skill: "cdd-plan", node: "author-plan" },
     ],
-    skeletonCommandPattern: "schema get \\S+ --output skeleton",
+    skeletonCommandPattern: "\\S+ schema --output skeleton \\S+",
   },
   edgeConditionWords: [
     "until next is terminal",

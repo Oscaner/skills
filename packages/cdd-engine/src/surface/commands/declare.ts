@@ -271,6 +271,8 @@ export interface CliLeafSpec {
   readonly description: string;
   readonly keys: readonly CliArgSpec[];
   readonly positionals?: readonly CliArgSpec[];
+  /** One minimal runnable example (the help face's Examples section). */
+  readonly example?: string;
 }
 
 /** A command's `--dry-run` relation — the one cell `SCOPE_ROWS` reads. */
@@ -300,8 +302,6 @@ export interface CliCommandSpec {
   readonly section?: CliSectionName;
   /** Whether one invocation of this node composes the phase graph (`Boot#needsRun`). */
   readonly needsRun?: boolean;
-  /** Whether this node is a read face the identity gate never blocks (`Boot#main`). */
-  readonly readFace?: boolean;
 }
 
 /** The document path positional every document-type leaf takes. */
@@ -330,7 +330,6 @@ const documentGroupMembers = (keys: DocumentGroupKeys): readonly CliCommandSpec[
     description: "cli.command.check.description",
     scope: "pure",
     example: keys.checkExample,
-    readFace: true,
     positionals: DOCUMENT_PATH,
     keys: [],
   },
@@ -358,7 +357,6 @@ const documentGroupMembers = (keys: DocumentGroupKeys): readonly CliCommandSpec[
     scope: "pure",
     example: keys.boardExample,
     needsRun: true,
-    readFace: true,
     positionals: DOCUMENT_PATH,
     keys: [{ key: "detail" }],
   },
@@ -423,12 +421,14 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
           {
             name: "get",
             description: "cli.command.base.get.description",
+            example: "cli.command.plan.base.get.example",
             keys: [],
             positionals: DOCUMENT_PATH,
           },
           {
             name: "set",
             description: "cli.command.base.set.description",
+            example: "cli.command.plan.base.set.example",
             keys: [
               { key: "base", required: true, valueType: "branch" },
               { key: "source", required: true },
@@ -460,7 +460,6 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
         description: "cli.command.check.description",
         scope: "pure",
         example: "cli.command.decision.check.example",
-        readFace: true,
         positionals: DOCUMENT_PATH,
         keys: [],
       },
@@ -470,7 +469,6 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
         scope: "pure",
         example: "cli.command.decision.board.example",
         needsRun: true,
-        readFace: true,
         positionals: DOCUMENT_PATH,
         keys: [{ key: "detail" }],
       },
@@ -559,7 +557,6 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
     scope: "pure",
     section: "prune",
     example: "cli.command.prune.example",
-    readFace: true,
     keys: [],
   },
   {

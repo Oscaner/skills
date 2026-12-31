@@ -160,10 +160,7 @@ export class CommandTreeBuilder {
     this.#bindOptions(node, spec.keys);
     this.#bindArguments(node, spec.positionals);
     this.#bindProgramScopes(node);
-    if (spec.example !== undefined) {
-      const heading = this.#translate("cli.help.examplesHeading");
-      node.addHelpText("after", `${heading}\n  ${this.#commandText(spec.example)}`);
-    }
+    this.#injectExample(node, spec.example);
     for (const leaf of spec.leaves ?? []) this.#projectLeaf(node, leaf);
     for (const member of spec.members ?? []) this.#projectCommand(node, member);
     if (spec.members !== undefined) {
@@ -185,6 +182,15 @@ export class CommandTreeBuilder {
     this.#bindOptions(node, leaf.keys);
     this.#bindArguments(node, leaf.positionals);
     this.#bindProgramScopes(node);
+    this.#injectExample(node, leaf.example);
+  }
+
+  /** The node's Examples section — one declared catalog key, rendered on the node that carries
+   *  the example. A node declaring none prints no section. */
+  #injectExample(node: Command, example: string | undefined): void {
+    if (example === undefined) return;
+    const heading = this.#translate("cli.help.examplesHeading");
+    node.addHelpText("after", `${heading}\n  ${this.#commandText(example)}`);
   }
 
   /** The option binding — declared keys → `.option()` / `.requiredOption()`. */

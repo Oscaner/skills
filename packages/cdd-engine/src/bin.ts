@@ -609,7 +609,7 @@ export class Boot {
     return {
       run,
       base: (planArg) => Boot.baseOf(env, reads, planArg),
-      boardType: (parsed) => Boot.boardTypeOf(reads, parsed),
+      boardType: Boot.boardTypeOf,
     };
   }
 
@@ -773,8 +773,7 @@ export class Boot {
 
   /** The board's entry-document type — the command path's group name (`spec` · `plan`),
    *  never an argv flag. */
-  static boardTypeOf(reads: GraphReads, parsed: ParsedCommand): TargetType {
-    void reads;
+  static boardTypeOf(parsed: ParsedCommand): TargetType {
     const group = parsed.commandPath.split(" ")[0];
     return group === "spec" ? "spec" : "plan";
   }

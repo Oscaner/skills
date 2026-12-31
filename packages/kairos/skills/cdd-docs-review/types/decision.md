@@ -1,8 +1,8 @@
-# decision branch
+# decision type
 
-**This branch serves the target type `decision`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. A decision record has no dispatched review round: the `decision` group carries no `review` leaf, and the author-side self-check reads no branch file — so nothing walks this file, and it claims no self-check consumer. It exists because every document type ships one branch file of its own, so the type that has no review face still declares its lens words, its coordinate tier and its calibration pointer here rather than borrowing another type's.
+**This type file serves the target type `decision`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's type file selector are the same string. A decision record has no dispatched review round: the `decision` group carries no `review` leaf, and the author-side self-check reads no type file — so nothing walks this file, and it claims no self-check consumer. It exists because every document type ships one type file of its own, so the type that has no review face still declares its lens words, its coordinate tier and its calibration pointer here rather than borrowing another type's.
 
-**A stale pair is visible, never silent.** The skill and the engine ship from separate packages and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes a mismatch legible: this file declares the type it serves, so a future round that reads it knows which branch it is in rather than judging by a file that quietly said nothing.
+**A stale pair is visible, never silent.** The skill and the engine ship from separate packages and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes a mismatch legible: this file declares the type it serves, so a future round that reads it knows which type it is judging rather than judging by a file that quietly said nothing.
 
 This file owns no calibration of its own — outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline, and a copy here would be the second home.
 
@@ -22,7 +22,7 @@ This is the closed set for the `lens` field: a finding carries one of these thre
 
 The discipline's only default is a pin: one fact points to one place, a module-level symbol written `<path>#<SYMBOL>` and a class member `<path>#<Class>#<member>`. A coordinate is a sight line and never an assertion, so this type's tier is fixed row by row below — one row is one criterion, and the row's key is its identity while its wording is this file's own.
 
-| row key | what this branch reads | this type's tier | where the disposition lands |
+| row key | what this type file reads | this type's tier | where the disposition lands |
 | --- | --- | --- | --- |
 | `coordinate-tier` | whether a coordinate may stand in this document at all, and what it is worth | not written: a landed decision is a frozen record of what was decided and why, and a coordinate is stale before the next reader arrives | no finding on a coordinate as such; a sentence written as one is restated as the condition it meant |
 | `symbol-absent` | whether the symbol a pin names sits where the sentence says it does | a blocker, whatever this document's type — a pin's failure, not a coordinate's | a blocker in the round's carrier |

@@ -450,7 +450,7 @@ const readGolden = (key: string): GoldenBand => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [49, "a7010f826e4a43c941cc8671d675d7614d1b656e3ae25f7cee7de0913c12521c"],
+  [50, "b6697801140802cbf95a65094f1d3b11fa98653cc8dedac722c2065dddfbeda3"],
 ]);
 
 /** The pointer a review face's criteria line and review clause spell — the code faces' own
@@ -866,8 +866,7 @@ describe("the prompt bands", () => {
     expect(clause.length, "the clause is declared").toBeGreaterThan(0);
     for (const phrase of [
       "clean-code-as-document",
-      "/kairos:cdd-code-review",
-      "/skill:cdd-code-review",
+      "cdd-code-review",
       "scope creep",
       "HEAD~1",
       "fix commit",
@@ -875,6 +874,10 @@ describe("the prompt bands", () => {
     ]) {
       expect(clause, `clause lost "${phrase}"`).toContain(phrase);
     }
+    expect(clause, "the clause spells a slash-form skill reference").not.toMatch(
+      /\/[A-Za-z0-9_-]+:[A-Za-z0-9_-]+/,
+    );
+    expect(clause, "the clause spells a harness-paired reference").not.toContain("(pi:");
     const slot = "- {{> cl:clean-code-as-document}}";
     const carrying: readonly BandRef[] = [
       { family: "work", key: "implement" },

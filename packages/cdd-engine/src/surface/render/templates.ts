@@ -305,7 +305,7 @@ export const CLAUSES: Readonly<Record<string, ClauseDecl>> = {
     group: "write-surface",
   },
   "cl:clean-code-as-document": {
-    text: "**Clean code as a document:** the concept `clean-code-as-document` lives in the `kairos:cdd-code-review` program's concept document (`docs/clean-code-as-document.md`) — read it. Deleting prose that restates its code inside this round's write surface is part of the change, not scope creep. Before this round ends, commit your changes to the current branch, then load `/kairos:cdd-code-review` (pi: `/skill:cdd-code-review`) by name and run its author-side self-check with `HEAD~1` as the fixed point over this round's write surface only — fix every defect in place, and land those fixes as a separate fix commit on top of this round's commit. The round's main commit still follows `cl:atomic-commit`'s one-atomic-commit rule; that fix commit is the one commit the rule explicitly exempts — a second commit in the same round.",
+    text: "**Clean code as a document:** the concept `clean-code-as-document` lives in the `kairos:cdd-code-review` program's concept document (`docs/clean-code-as-document.md`) — read it. Deleting prose that restates its code inside this round's write surface is part of the change, not scope creep. Before this round ends, commit your changes to the current branch, then load the `cdd-code-review` skill by name and run its author-side self-check with `HEAD~1` as the fixed point over this round's write surface only — fix every defect in place, and land those fixes as a separate fix commit on top of this round's commit. The round's main commit still follows `cl:atomic-commit`'s one-atomic-commit rule; that fix commit is the one commit the rule explicitly exempts — a second commit in the same round.",
     group: "write-surface",
     requires: { direction: "write", face: "code" },
   },
@@ -432,7 +432,7 @@ const CLAUSE_TEXTS: Readonly<Record<string, string>> = Object.fromEntries(
  *  is the home of its questions, and the procedure's entry the home of the block they are
  *  graded against. */
 const pointerTo = (program: string): string =>
-  `this type's criteria and its calibration live in the \`${program}\` procedure — in its entry and in its branch for this type`;
+  `this type's criteria and its calibration live in the \`${program}\` procedure — in its entry and in its type file for this type`;
 
 /** The document faces' pointer — their program is `kairos:cdd-docs-review`. */
 export const CALIBRATE_POINTER = pointerTo("kairos:cdd-docs-review");
@@ -743,7 +743,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 49;
+const PROMPT_VERSION = 50;
 
 /** The prompt data plane — the band families, the shared return zone and the clause
  *  partials the shells name. */

@@ -1,8 +1,8 @@
-# branch branch
+# branch type
 
-**This branch serves the target type `branch`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the axis differences a `branch` round judges, the lens words its findings carry, the tier rows it grades by, and the axis questions it answers. The procedure's nodes, its failure modes and its calibration block stay the entry's own and are not restated here.
+**This type file serves the target type `branch`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's type file selector are the same string. It states the axis differences a `branch` round judges, the lens words its findings carry, the tier rows it grades by, and the axis questions it answers. The procedure's nodes, its failure modes and its calibration block stay the entry's own and are not restated here.
 
-**A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a question the file does not carry reads as a missing branch rather than as a branch that passed.
+**A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this type file knows which type it judges, so a question the file does not carry reads as a missing type file rather than as a branch that passed.
 
 ## Lens vocabulary
 

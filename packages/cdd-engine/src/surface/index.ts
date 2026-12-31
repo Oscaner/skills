@@ -642,7 +642,8 @@ export class Cli {
   /** One decision's freeze face — the slug, the freeze findings the ledger comparison
    *  answered, the two independent readings and the supersedes / related relations. No rule
    *  row runs here, so a decision whose contract fails still prints its freeze state; an
-   *  unreadable target answers the same usage line `check` does. */
+   *  unreadable target answers the same usage line `check` does, and a head that does not
+   *  parse or declares no slug answers its own refusal — the face is keyed by that slug. */
   #reportDecisionBoard(value: DecisionBoardValue): number {
     if (value.kind === "unreadable") {
       return this.#writeLines(
@@ -650,6 +651,13 @@ export class Cli {
         [this.words.checkUsage("unreadableTarget", String(value.target))],
         2,
       );
+    }
+    if (value.kind === "unusable-head") {
+      const line =
+        value.reason === "unparsable-front-matter"
+          ? this.words.checkUsage("unparsableFrontMatter")
+          : this.words.slugRefusal({ kind: "missing" });
+      return this.#writeLines("stderr", [line], 2);
     }
     const lines: string[] = [`slug: ${value.slug}`];
     lines.push(...value.findings.map((finding) => JudgingLine.of(finding)));

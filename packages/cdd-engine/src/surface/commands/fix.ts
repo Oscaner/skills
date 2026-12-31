@@ -9,9 +9,8 @@
 // path of its own.
 
 import type { FrameRequest } from "../../run/advance/frame.ts";
-import type { TargetType } from "../../run/advance/target-faces.ts";
 import type { Run } from "../../run/index.ts";
-import type { CliOutcome, CommandReporter, ParsedCommand } from "./declare.ts";
+import { type CliOutcome, CliPath, type CommandReporter, type ParsedCommand } from "./declare.ts";
 
 /** FixCommand — the `fix` shell. Invariant: one frame request, one entry, one report (see the
  *  file's header). */
@@ -38,7 +37,7 @@ export class FixCommand {
    *  names the type; a document group addresses its own document positionally while the wave
    *  and branch groups carry `--plan`. */
   static requestOf(parsed: ParsedCommand): FrameRequest {
-    const type = parsed.commandPath.split(" ")[0] as TargetType;
+    const type = CliPath.of(parsed).targetType();
     const path = parsed.positionals[0] ?? parsed.args.plan;
     return {
       command: "fix",

@@ -306,16 +306,22 @@ export type ProjectionResult =
  *  word a consumer prints for it belongs to the face that knows the command. */
 export type SkeletonWrite = TextWriteOutcome | { readonly kind: "missing-target" };
 
+/** Why the freeze face cannot be keyed on its document's head — the head's YAML does not
+ *  parse, or it declares no `slug:`. */
+export type DecisionHeadMiss = "unparsable-front-matter" | "missing-slug";
+
 /**
  * One decision's freeze face — the closed answer `decision board` prints, read with no rule
  * row walked: the declared slug, the findings the ledger comparison answered, the two
  * independent readings (`readings` — the ledger-status row and the currency row, both
- * printed, neither taking priority) and the decision's declared relations.
+ * printed, neither taking priority) and the decision's declared relations. A target whose
+ * bytes cannot be read, whose head does not parse, or whose head declares no slug answers
+ * its own refusal arm instead of an empty freeze face.
  */
 export type DecisionFreezeFace =
   | {
       readonly kind: "freeze";
-      /** The decision's declared slug; empty when the head declares none. */
+      /** The decision's declared slug. */
       readonly slug: string;
       /** The ledger comparison's freeze findings (digest mismatch, unreadable ledger) — empty
        *  when the ledger row matches the bytes or names no row. */
@@ -326,6 +332,11 @@ export type DecisionFreezeFace =
       readonly supersedes: readonly string[];
       /** The decision slugs this decision declares related to itself. */
       readonly related: readonly string[];
+    }
+  | {
+      readonly kind: "unusable-head";
+      readonly target: RepoPath;
+      readonly reason: DecisionHeadMiss;
     }
   | ReadFailure;
 
@@ -592,24 +603,32 @@ export class Documents {
    * relation readings, read WITHOUT walking a rule row. A decision whose contract would fail
    * still answers its freeze state, because no contract judgment runs here; the ledger
    * comparison and the relation reads are the same ones `judgeTarget` folds in, so the two
-   * faces cannot disagree about a freeze state.
+   * faces cannot disagree about a freeze state. The face is keyed by the declared slug, so a
+   * head that does not parse or declares no slug answers the `unusable-head` refusal.
    */
   freezeFaceOf(target: RepoPath): DecisionFreezeFace {
     const read = this.#readText(target);
     if (read.kind !== "text") return read;
-    let head: ReturnType<typeof frontmatterOf>["head"] | null = null;
+    let head: ReturnType<typeof frontmatterOf>["head"];
     try {
       head = frontmatterOf(read.value).head;
     } catch {
-      head = null;
+      return { kind: "unusable-head", target, reason: "unparsable-front-matter" };
+    }
+    const slug = head.slug;
+    if (slug === null || slug.length === 0) {
+      return { kind: "unusable-head", target, reason: "missing-slug" };
     }
     const findings: Finding[] = [];
     const readings = this.#readingsOf("decision", read.value, target, findings);
     const relations = (key: string): readonly string[] =>
-      (head?.values(key) ?? []).map((value) => value.trim()).filter((value) => value !== "");
+      head
+        .values(key)
+        .map((value) => value.trim())
+        .filter((value) => value !== "");
     return {
       kind: "freeze",
-      slug: head?.slug ?? "",
+      slug,
       findings,
       readings,
       supersedes: relations("supersedes"),

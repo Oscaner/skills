@@ -5,7 +5,8 @@
 // INVARIANT — judge first, record second: `land` runs the document's own doc-contract before
 // the ledger write, and an already landed slug is never overwritten (the ledger only
 // compares). `board` judges no contract at all: it renders the freeze face the document slice
-// reads, so a decision whose contract fails still answers its freeze state.
+// reads, so a decision whose contract fails still answers its freeze state, while a head the
+// face cannot key on (unparsable, or declaring no slug) is refused rather than rendered empty.
 
 import type { DecisionFreezeFace, Documents, Finding } from "../../docs/index.ts";
 import type { DecisionLedger } from "../../run/ledger/decisions.ts";
@@ -34,10 +35,10 @@ export type DecisionLandValue =
       readonly findings?: readonly Finding[];
     };
 
-/** The `decision board` answer, as the shell hands it to the surface door: the freeze face,
- *  or the coordinate the read could not produce. */
+/** The `decision board` answer, as the shell hands it to the surface door: the freeze face, or
+ *  the coordinate the read could not key on. */
 export type DecisionBoardValue =
-  | Extract<DecisionFreezeFace, { kind: "freeze" }>
+  | Extract<DecisionFreezeFace, { kind: "freeze" } | { kind: "unusable-head" }>
   | { readonly kind: "unreadable"; readonly target: string };
 
 /** DecisionCommand — the `decision` group's shells. Invariant: one document judgment before

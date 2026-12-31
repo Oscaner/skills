@@ -80,7 +80,7 @@ import {
   CLI_COMMANDS,
   type CliCommandSpec,
   type CliLeafSpec,
-  type ParsedCommand,
+  CliPath,
   type TextStreams,
 } from "./surface/commands/declare.ts";
 import { CommandTreeBuilder } from "./surface/commands/projection.ts";
@@ -608,7 +608,7 @@ export class Boot {
     return {
       run,
       base: (planArg) => Boot.baseOf(env, reads, planArg),
-      boardType: Boot.boardTypeOf,
+      boardType: (parsed) => CliPath.of(parsed).targetType(),
     };
   }
 
@@ -768,13 +768,6 @@ export class Boot {
       kind: "resolved",
       target: { artifact: env.workspace.at(verdict.slug).baseOf(), plan: rel },
     };
-  }
-
-  /** The board's entry-document type — the command path's group name (`spec` · `plan`),
-   *  never an argv flag. */
-  static boardTypeOf(parsed: ParsedCommand): TargetType {
-    const group = parsed.commandPath.split(" ")[0];
-    return group === "spec" ? "spec" : "plan";
   }
 
   /** Whether one repo-relative target is present on disk — derived from the ONE listing read. */

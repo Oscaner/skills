@@ -27,6 +27,12 @@
 // Module-level exports are types and declared constant data — zero behaviour-carrying bare
 // functions (the projection algorithm lives in the one builder class beside this file).
 
+import {
+  DOC_TYPE_VALUES,
+  type DocType,
+  TARGET_TYPE_VALUES,
+  type TargetType,
+} from "../../docs/identity/types.ts";
 import type { ProjectionResult, SkeletonWrite } from "../../docs/index.ts";
 import { HOST_IDS } from "../../env/process/host.ts";
 import type { BaseRead, BaseWrite } from "../../env/workspace/base-artifact.ts";
@@ -468,7 +474,6 @@ export const CLI_COMMANDS: readonly CliCommandSpec[] = [
         description: "cli.command.board.description",
         scope: "pure",
         example: "cli.command.decision.board.example",
-        needsRun: true,
         positionals: DOCUMENT_PATH,
         keys: [{ key: "detail" }],
       },
@@ -653,6 +658,41 @@ export interface ParsedCommand {
   readonly positionals: readonly string[];
   /** The program `--dry-run` flag. */
   readonly dryRun: boolean;
+}
+
+/** One invocation's command path, read as the group word it opens with.
+ *  Invariant: a type is answered only when that word is a member of the type's vocabulary; a
+ *  word outside it is a declaration mismatch, so the narrowing throws instead of handing a
+ *  shell a type no declaration ever put on the path. */
+export class CliPath {
+  readonly #group: string;
+
+  constructor(commandPath: string) {
+    this.#group = commandPath.split(" ")[0] ?? "";
+  }
+
+  /** One parsed invocation's path. */
+  static of(parsed: ParsedCommand): CliPath {
+    return new CliPath(parsed.commandPath);
+  }
+
+  /** The group as a document type — the `schema` leaves' coordinate. */
+  docType(): DocType {
+    const type = DOC_TYPE_VALUES.find((value) => value === this.#group);
+    if (type === undefined) {
+      throw new Error(`cdd: command group "${this.#group}" names no document type`);
+    }
+    return type;
+  }
+
+  /** The group as a target type — the `review` · `fix` · `board` leaves' coordinate. */
+  targetType(): TargetType {
+    const type = TARGET_TYPE_VALUES.find((value) => value === this.#group);
+    if (type === undefined) {
+      throw new Error(`cdd: command group "${this.#group}" names no target type`);
+    }
+    return type;
+  }
 }
 
 // ---------------------------------------------------------------------------

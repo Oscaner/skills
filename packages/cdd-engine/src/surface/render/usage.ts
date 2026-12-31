@@ -81,11 +81,10 @@ export interface UsageByteRow {
   readonly message: (reason: UsageReason, context: UsageContext, words: Words) => string;
 }
 
-/** The board's missed-target list, as one byte: the items joined by the catalog connective. */
-const missesOf = (
-  misses: readonly { readonly flag: string; readonly target: string }[],
-  join: string,
-): string => misses.map((miss) => `${miss.flag} ${miss.target}`).join(join);
+/** The board's missed-target list, as one byte: the coordinates joined by the catalog
+ *  connective. */
+const missesOf = (misses: readonly { readonly target: string }[], join: string): string =>
+  misses.map((miss) => miss.target).join(join);
 
 /** THE byte table — one row per usage member, keyed by the member's own name. */
 export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = {
@@ -123,7 +122,8 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/index.ts#Run",
-    message: (_reason, _context, words) => words.translate("surface.usage.missingPlanOrSpec"),
+    message: (_reason, context, words) =>
+      words.translate("surface.usage.missingPlanOrSpec", { commandPath: context.commandPath }),
   },
   "unknown-task": {
     shape: "usage",
@@ -180,8 +180,9 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/advance/frame.ts#Frame",
-    message: (reason, _context, words) =>
+    message: (reason, context, words) =>
       words.translate("surface.usage.boardUnmatched", {
+        commandPath: context.commandPath,
         misses:
           reason.kind === "board-unmatched"
             ? missesOf(reason.misses, words.translate("surface.usage.boardUnmatchedJoin"))
@@ -193,10 +194,10 @@ export const USAGE_BYTES: Readonly<Record<UsageReason["kind"], UsageByteRow>> = 
     stream: "stderr",
     exitCode: 2,
     producer: "run/index.ts#Run",
-    message: (reason, _context, words) =>
+    message: (reason, context, words) =>
       reason.kind === "board-unreadable"
         ? words.translate("surface.usage.boardUnreadable", {
-            flag: reason.flag,
+            commandPath: context.commandPath,
             target: reason.target,
           })
         : "",

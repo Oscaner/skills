@@ -289,9 +289,8 @@ const allTypeTextsOf = (): ReadonlyMap<string, string> => {
   return texts;
 };
 
-/** The file stems each review procedure ships — the document face covers its three document
- *  types, the code face its two code types. The comparison runs against this declared set, so a
- *  missing file and a file no type names are each reported by name. */
+/** The file stems each review procedure ships — the declared set the directory comparison runs
+ *  against, so a missing file and a file no type names are each reported by name. */
 const TYPE_STEMS_BY_PROCEDURE: Readonly<Record<ReviewProcedure, readonly string[]>> = {
   [DOC_TYPE_PROCEDURE]: DOC_TYPE_VALUES,
   [CODE_FACE_PROCEDURE]: ["wave", "branch"],

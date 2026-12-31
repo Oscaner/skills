@@ -54,7 +54,8 @@ const exitStatusOf = (error: unknown): number | null => {
   return typeof status === "number" ? status : null;
 };
 
-/** The in-scope hit count for one pattern over `roots`. Grep receives the pattern through `-e`
+/** The in-scope hit count for one pattern over the shape's roots (defaulting to `SCAN_ROOTS`,
+ *  the file-type include set and case-sensitive matching). Grep receives the pattern through `-e`
  *  in an argv array (no shell), so a backtick is a literal and a leading `--` is a pattern rather
  *  than an option; exit 1 is grep's zero-hit answer, any other non-zero (2 is a real error) is
  *  thrown instead of being read as a green zero. */

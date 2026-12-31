@@ -1920,9 +1920,10 @@ const resolveOf = async (producer: string): Promise<unknown> => {
 };
 
 /** The shell pin's predicates over one shell's source — three actions, each written as the
- *  refusal of a fourth: a shell imports TYPES only (a value import is how a collaborator, a
- *  file or a gate gets inside the thin face), it constructs nothing, and it hands its outcome
- *  to the ONE output face. Kept apart from the arm so the arm can prove they bite. */
+ *  refusal of a fourth: a shell imports TYPES plus the `CliPath` value from the declaration
+ *  table (any other value import is how a collaborator, a file or a gate gets inside the thin
+ *  face), it constructs nothing, and it hands its outcome to the ONE output face. Kept apart
+ *  from the arm so the arm can prove they bite. */
 const shellViolations = (text: string): readonly string[] => {
   const violations: string[] = [];
   for (const line of text.split("\n")) {

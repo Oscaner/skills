@@ -1162,6 +1162,29 @@ describe("the decision freeze face", () => {
       ]);
     });
 
+    it("prints the declared supersedes and related relations beside the readings", async () => {
+      const root = fixtureRepo({
+        ...CLEAN_FILES,
+        [DECISION_PATH]: decisionOf(
+          "d1-fixture-decision",
+          "supersedes: [d0-previous]\nrelated: [d9]",
+        ),
+      });
+      const reading = await boardOf(root, DECISION_PATH);
+      expect(reading.code).toBe(0);
+      expect(reading.stdout.split("\n").filter((line) => line !== "")).toEqual([
+        "slug: d1-fixture-decision",
+        notLanded("d1-fixture-decision"),
+        current("d1-fixture-decision"),
+        translate("surface.check.reading.relatedDangling", {
+          slug: "d1-fixture-decision",
+          target: "d9",
+        }),
+        "supersedes: d0-previous",
+        "related: d9",
+      ]);
+    });
+
     it("prints only the currency reading for a landed, unchanged decision with no landed superseder", async () => {
       const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, LANDING_DECISION));
       expect((await check(root, ["decision", "land", LANDING_PATH])).code).toBe(0);

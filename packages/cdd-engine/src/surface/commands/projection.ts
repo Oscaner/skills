@@ -30,7 +30,6 @@
 // Module-level exports are types and classes — zero behaviour-carrying bare functions.
 
 import { Command, InvalidArgumentError } from "commander";
-import { retiredDocTypeSpellingOf } from "../../docs/identity/declared-type.ts";
 import type { Translate } from "../../docs/index.ts";
 import { MAX_TASKS_PER_WAVE } from "../../docs/judging/wave-width.ts";
 import type { Usage, UsageReason } from "../../run/advance/frame.ts";
@@ -47,8 +46,6 @@ import {
   InvalidArgumentValue,
   keyOfFlag,
   REQUIRED_GROUPS,
-  SCHEMA_PRIMARY_KEYS,
-  SCHEMA_TYPE_KEYS,
   SCOPE_ROWS,
   type ScopeRow,
   VALUE_SHAPES,
@@ -81,7 +78,7 @@ export class CommandTreeBuilder {
     // The exit override is wired FIRST: every `.command()` copies the inherited settings,
     // so a rejection anywhere in the tree throws instead of exiting the process.
     this.program.exitOverride();
-    // The four role sections are the only command groups the program face prints: the
+    // The seven group sections are the only command groups the program face prints: the
     // library's implicit `help` command still dispatches (`cdd help <node>`) but is not a
     // declared command and never earns a heading of its own.
     this.program.configureHelp({
@@ -114,8 +111,8 @@ export class CommandTreeBuilder {
 
   /** One command node's first help line — the usage byte every body-layer refusal
    *  prefixes, derived from the node itself. `commandPath` is the space-joined node path
-   *  (`board` · `base set` · `schema get`); an unknown path answers the empty line, which
-   *  the usage face renders as no line at all rather than a fabricated one. */
+   *  (`spec board` · `plan base set` · `spec schema`); an unknown path answers the empty
+   *  line, which the usage face renders as no line at all rather than a fabricated one. */
   usageLineOf(commandPath: string): string {
     const line = this.#nodeOf(commandPath).helpInformation().split("\n")[0] ?? "";
     return line;
@@ -220,16 +217,13 @@ export class CommandTreeBuilder {
     }
   }
 
-  /** The positional binding — `<name>` when required, `[name]` otherwise; the schema `type`
-   *  argument validates through the one vocabulary. */
+  /** The positional binding — `<name>` when required, `[name]` otherwise. */
   #bindArguments(node: Command, positionals: readonly CliArgSpec[] | undefined): void {
     for (const positional of positionals ?? []) {
       const raw = positional.key;
       const bracket = positional.required === true ? `<${raw}>` : `[${raw}]`;
       const description = this.#argumentDescription(raw);
-      if (raw === "type") {
-        node.argument(bracket, description, (value: string) => this.#parseTypeKey(value));
-      } else if (description === "") {
+      if (description === "") {
         node.argument(bracket);
       } else {
         node.argument(bracket, description);
@@ -275,25 +269,21 @@ export class CommandTreeBuilder {
     return names.join(" ");
   }
 
-  /** The conditional-required groups — the `round review` / `round fix` rows of
-   *  `REQUIRED_GROUPS`: the target type's required face must be present. Non-exclusive, and
-   *  a rejection is `commander`'s own error so the exit-code normalization needs no second
-   *  branch. */
+  /** The conditional-required rows — the `REQUIRED_GROUPS` rows by command path: the flags
+   *  that path owes must be present. A rejection is `commander`'s own error so the exit-code
+   *  normalization needs no second branch. */
   #assertRequiredGroups(action: Command): void {
-    const path = this.#pathOf(action);
-    const rows = (
-      REQUIRED_GROUPS as Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>
-    )[path];
-    if (rows === undefined) return;
+    const commandPath = this.#pathOf(action);
+    const required = REQUIRED_GROUPS[commandPath];
+    if (required === undefined) return;
     const opts = action.opts();
-    const type = typeof opts.type === "string" ? opts.type : undefined;
-    if (type === undefined) return;
-    const group = rows[type];
-    if (group === undefined) return;
-    const missing = group.filter((flag) => opts[keyOfFlag(flag)] === undefined);
+    const missing = required.filter((flag) => opts[keyOfFlag(flag)] === undefined);
     if (missing.length > 0) {
       throw new InvalidArgumentError(
-        this.#translate("cli.error.requiredWhenType", { missing: missing.join(" "), type }),
+        this.#translate("cli.error.requiredWhenType", {
+          missing: missing.join(" "),
+          commandPath,
+        }),
       );
     }
   }
@@ -356,39 +346,12 @@ export class CommandTreeBuilder {
     };
   }
 
-  /** The schema `<type>` vocabulary check — a declared key answers itself, a retired doc-type
-   *  spelling rejects naming its successor or its retirement, and an unknown type rejects with
-   *  the one vocabulary list. */
-  #parseTypeKey(raw: string): string {
-    const key = SCHEMA_TYPE_KEYS[raw];
-    if (key !== undefined) return key;
-    const retired = retiredDocTypeSpellingOf(raw);
-    if (retired === null) {
-      throw new InvalidArgumentError(
-        this.#translate("cli.error.retiredDocTypeNoSuccessor", { raw }),
-      );
-    }
-    if (retired !== undefined) {
-      throw new InvalidArgumentError(
-        this.#translate("cli.error.retiredDocType", { raw, type: retired }),
-      );
-    }
-    throw new InvalidArgumentError(
-      this.#translate("cli.error.unknownSchemaType", {
-        raw,
-        available: SCHEMA_PRIMARY_KEYS.join(", "),
-      }),
-    );
-  }
-
-  /** The `type` argument's description — the primary vocabulary, single-sourced from the
-   *  alias table. */
+  /** The positional help line — the two declared positional names each answer their own
+   *  catalog entry, and an undeclared one carries none. */
   #argumentDescription(raw: string): string {
-    return raw === "type"
-      ? this.#translate("cli.help.schemaTypeArgument", {
-          types: SCHEMA_PRIMARY_KEYS.join(" | "),
-        })
-      : "";
+    if (raw === "path") return this.#translate("cli.help.pathArgument");
+    if (raw === "target") return this.#translate("cli.help.targetArgument");
+    return "";
   }
 
   /** One command or leaf declaration's catalog text — the declared key resolved with the one
@@ -404,7 +367,7 @@ type ShapeParse = (raw: string, row: ChannelArgRow) => string;
 
 /** The program flag a `pure` command accepts at parse time — `ScopeGuard`'s request. */
 export interface ScopeRequest {
-  /** The command path the caller typed (`board` · `base set` · `schema get`). */
+  /** The command path the caller typed (`spec board` · `plan base set` · `spec schema`). */
   readonly commandPath: string;
   /** Whether the program `--dry-run` flag was given. */
   readonly dryRun: boolean;

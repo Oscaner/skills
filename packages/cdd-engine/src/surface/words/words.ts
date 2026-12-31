@@ -607,7 +607,7 @@ export const WORDS = {
   },
   check: {
     groups: { block: "block:", warn: "warn:" },
-    conclusion: "cdd inspect check: {verdict}",
+    conclusion: "cdd {group} check: {verdict}",
     verdicts: { pass: "passed", fail: "failed" },
   },
   inFlight: IN_FLIGHT,
@@ -663,9 +663,9 @@ export const WORDS = {
   },
   route: {
     done: "done",
-    review: "round review",
-    fix: "round fix",
-    implement: "round implement",
+    review: "review",
+    fix: "fix",
+    implement: "implement",
     handoffRef: "route to {ref} skill",
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:
@@ -1058,9 +1058,12 @@ export class Words {
     return WORDS.check.groups[kind];
   }
 
-  /** The conclusion row — the exit code stated once, in words. */
-  checkConclusion(verdict: "pass" | "fail"): string {
-    return WORDS.check.conclusion.replace("{verdict}", WORDS.check.verdicts[verdict]);
+  /** The conclusion row — the exit code stated once, in words. `group` is the judged
+   *  document's declared type (the command group the check belongs to). */
+  checkConclusion(verdict: "pass" | "fail", group: string): string {
+    return WORDS.check.conclusion
+      .replace("{group}", group)
+      .replace("{verdict}", WORDS.check.verdicts[verdict]);
   }
 
   /** One usage-class refusal, with its one fill slot (`{target}` or `{raw}`). A line that

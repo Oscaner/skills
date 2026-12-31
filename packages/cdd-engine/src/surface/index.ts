@@ -72,6 +72,7 @@ import {
   type CliLeafName,
   type CliOutcome,
   type CommandReporter,
+  GROUP_PATHS,
   type ParsedCommand,
   type TextStreams,
 } from "./commands/declare.ts";
@@ -195,8 +196,9 @@ export interface CliOptions {
   readonly run?: Run;
   /** The document slice's ONE entrance — the schema faces and the `check` gate. */
   readonly documents?: Documents;
-  /** The base artifact's resolver: an argv `--plan` to a workspace artifact. Absent leaves
-   *  `base` refusing with its own named error instead of guessing a workspace. */
+  /** The base artifact's resolver: a plan path argument to a workspace artifact. Absent
+   *  leaves the `plan base` leaves refusing with their own named error instead of guessing a
+   *  workspace. */
   readonly base?: (planArg: string) => BaseResolution;
   /** The board's entry-document type read — the board's one non-argv cell. */
   readonly boardType?: TargetTypeRead;
@@ -519,8 +521,8 @@ export class Cli {
    */
   #reportCheck(value: CheckValue): number {
     // The definition domain's three refusals are USAGE bytes — the same stream every other
-    // command's misuse lands on, so `check` with no flag and `check --type x` (commander's
-    // own unknown option) do not answer from two different streams.
+    // command's misuse lands on, so a `check` with no target and an undeclared option answer
+    // one stream.
     if (value.kind === "usage") {
       return this.#writeLines("stderr", [Cli.#checkUsageLine(value, this.words)], 2);
     }
@@ -549,7 +551,7 @@ export class Cli {
     // pre-dispatch `graph` row runs ahead of `doc-contract`, so an exit 0 here would read as
     // a pass the very next dispatch refuses.
     const failed = blocking.length > 0 || value.graphIssues.length > 0;
-    lines.push(this.words.checkConclusion(failed ? "fail" : "pass"));
+    lines.push(this.words.checkConclusion(failed ? "fail" : "pass", value.docKey));
     return this.#writeLines("stdout", lines, failed ? 1 : 0);
   }
 
@@ -1043,31 +1045,41 @@ export class Cli {
       dryRun: parsed.dryRun,
     });
     if (rejection !== null) return this.report(rejection, parsed.commandPath);
-    if (parsed.commandPath === "round" || parsed.commandPath === "inspect") {
+    if (GROUP_PATHS.includes(parsed.commandPath)) {
       this.#io.stderr(this.#groupHelpText(command));
       return 2;
     }
     const report = this.#reporter;
     switch (parsed.commandPath) {
-      case "round implement":
+      case "wave implement":
         return new ImplementCommand({ run: this.#need("run"), report }).run(parsed);
-      case "round review":
+      case "wave review":
+      case "branch review":
+      case "spec review":
+      case "plan review":
         return new ReviewCommand({ run: this.#need("run"), report }).run(parsed);
-      case "round fix":
+      case "wave fix":
+      case "branch fix":
+      case "spec fix":
+      case "plan fix":
         return new FixCommand({ run: this.#need("run"), report }).run(parsed);
-      case "inspect check":
+      case "spec check":
+      case "plan check":
+      case "decision check":
         return new CheckCommand({
           documents: this.#need("documents"),
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      case "inspect board":
+      case "spec board":
+      case "plan board":
+      case "decision board":
         return await new BoardCommand({
           run: this.#need("run"),
           typeOf: (request) => this.#need("boardType")(request),
           report,
         }).run(parsed);
-      case "inspect prune":
+      case "prune":
         return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
       case "decision land":
         return new DecisionCommand({
@@ -1076,13 +1088,15 @@ export class Cli {
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      case "base set":
-      case "base get":
+      case "plan base set":
+      case "plan base get":
         return new BaseCommand({
           resolve: (plan) => this.#need("base")(plan),
           report,
         }).run(parsed);
-      case "schema get":
+      case "spec schema":
+      case "plan schema":
+      case "decision schema":
         return new SchemaCommand({
           documents: this.#need("documents"),
           relative: (raw) => this.#need("relative")(raw),

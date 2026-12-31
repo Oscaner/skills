@@ -10,9 +10,9 @@
 //
 // The two shapes are not one shape. Judged by the SHAPE, never by what the value lacks:
 //   · the usage shape — the command node's own usage line, then `error: <message>`, exit 2.
-//     A missing `--tasks`, a missing or extra skeleton target, a `--plan`/`--spec`
-//     combination miss, a task the plan does not declare, a pure command taking `--dry-run`,
-//     an unreadable or unwritable file and a base conflict all ride it;
+//     A missing `--tasks`, a missing or extra skeleton target, a missing document target, a
+//     task the plan does not declare, a pure command taking `--dry-run`, an unreadable or
+//     unwritable file and a base conflict all ride it;
 //   · the single-line shape — one line, no usage line and no prefix of the shape's own, exit 2
 //     (the board's two attribution faces, the base artifact's absence and the missing-harness
 //     refusal, whose frozen literal itself begins with `error: `) or exit 1 (a work command
@@ -60,7 +60,7 @@ export type FailureValue =
 /** The context one row renders with — the command path a message names and the injected
  *  usage line. */
 export interface UsageContext {
-  /** The command path the caller typed (`round implement` · `round review --type wave` · `base set`). */
+  /** The command path the caller typed (`wave implement` · `spec review` · `plan base set`). */
   readonly commandPath: string;
   /** The command node's own first help line — the injected face, never a literal. */
   readonly usageLine: (commandPath: string) => string;

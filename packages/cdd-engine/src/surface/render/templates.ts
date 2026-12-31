@@ -371,7 +371,7 @@ export const CLAUSES: Readonly<Record<string, ClauseDecl>> = {
   // The angle-bracketed names are round-context cells, so the child substitutes a value and
   // the line never reads as shell to expand.
   "cl:check-document": {
-    text: "**Check the document before you hand off:** run `npx -y @oscaner-skills/cdd-engine@latest inspect check` on the judged document — `--plan <INPUT_PLAN>` on the plan face, `--spec <INPUT_SPEC>` on a spec face. An angle-bracketed name stands for that round-context cell's value, substituted as a value and never expanded as shell syntax. Exit 0 is the only passing answer: a non-zero exit, and every line the command prints, names a defect of this document. On the plan face exit 0 answers for both the `graph` and the `doc-contract` lines; on the other document faces it answers for `doc-contract` alone.",
+    text: "**Check the document before you hand off:** run `npx -y @oscaner-skills/cdd-engine@latest plan check <INPUT_PLAN>` on the plan face or `npx -y @oscaner-skills/cdd-engine@latest spec check <INPUT_SPEC>` on a spec face. An angle-bracketed name stands for that round-context cell's value, substituted as a value and never expanded as shell syntax. Exit 0 is the only passing answer: a non-zero exit, and every line the command prints, names a defect of this document. On the plan face exit 0 answers for both the `graph` and the `doc-contract` lines; on the other document faces it answers for `doc-contract` alone.",
     group: "report-evidence",
     requires: { face: "document" },
   },
@@ -755,7 +755,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 47;
+const PROMPT_VERSION = 48;
 
 /** The prompt data plane — the band families, the shared return zone and the clause
  *  partials the shells name. */

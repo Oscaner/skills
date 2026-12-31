@@ -508,7 +508,7 @@ export class RouteRenderer {
       case "handoff":
         return this.#handoffText(route, target);
       case "next-wave":
-        return `${this.#words.routeWord("implement")} ${this.#flag("plan")} ${this.#planOf(target)} ${this.#flag("tasks")} ${route.tasks}`;
+        return `wave ${this.#words.routeWord("implement")} ${this.#flag("tasks")} ${route.tasks} ${this.#flag("plan")} ${this.#planOf(target)}`;
       case "review":
         return this.#reviewText(target);
       case "fix":
@@ -576,28 +576,27 @@ export class RouteRenderer {
     return target?.plan === undefined ? "<plan>" : target.plan;
   }
 
-  /** The review hop's literal — `review --type <type> <type-arg>`. */
+  /** The review hop's literal — the document-type or work-scope group name, the bare verb
+   *  and the target's own addressing: the positional path on a document group, `--tasks` /
+   *  `--plan` on the wave and branch groups. */
   #reviewText(target?: RouteTarget | null): string {
     const verb = this.#words.routeWord("review");
     const type = target?.type ?? null;
+    if (type === null) return verb;
     if (type === "wave") {
-      return `${verb} ${this.#flag("type")} wave ${this.#flag("tasks")} ${target?.id ?? ""} ${this.#flag("plan")} ${this.#planOf(target)}`;
-    }
-    if (type === "plan") {
-      return `${verb} ${this.#flag("type")} plan ${this.#flag("plan")} ${target?.id ?? ""}`;
+      return `wave ${verb} ${this.#flag("tasks")} ${target?.id ?? ""} ${this.#flag("plan")} ${this.#planOf(target)}`;
     }
     if (type === "branch") {
-      return `${verb} ${this.#flag("type")} branch ${this.#flag("plan")} ${this.#planOf(target)}`;
+      return `branch ${verb} ${this.#flag("plan")} ${this.#planOf(target)}`;
     }
-    if (type === null) return verb;
-    return `${verb} ${this.#flag("type")} ${type} ${this.#flag("spec")} ${target?.id ?? ""}`;
+    return `${type} ${verb} ${target?.id ?? ""}`;
   }
 
-  /** The one-way fix hop's literal — `fix --type <type> <type-arg> --reviews <path>`, plus
-   *  the declared readback sentence when the hop carries the sidecar it consumed. The
-   *  sentence is the word table's row with the route's own `rulings` path in its slot, and a
-   *  hop that carries none omits it whole — this face derives no name and prints no empty
-   *  slot. */
+  /** The one-way fix hop's literal — the group name, the bare verb, the target's own
+   *  addressing and `--reviews <path>`, plus the declared readback sentence when the hop
+   *  carries the sidecar it consumed. The sentence is the word table's row with the route's
+   *  own `rulings` path in its slot, and a hop that carries none omits it whole — this face
+   *  derives no name and prints no empty slot. */
   #fixText(route: Extract<Route, { kind: "fix" }>, target?: RouteTarget | null): string {
     if (route.reviews === undefined) return this.#words.routeWord("fix");
     const verb = this.#words.routeWord("fix");
@@ -606,19 +605,16 @@ export class RouteRenderer {
     const reviews = route.reviews;
     const readback =
       route.rulings === undefined ? "" : ` ${this.#words.fixReadbackWord(route.rulings)}`;
-    if (type === "wave") {
-      return `${verb} ${this.#flag("type")} wave ${this.#flag("tasks")} ${id} ${this.#flag("plan")} ${this.#planOf(target)} ${this.#flag("reviews")} ${reviews}${readback}`;
-    }
-    if (type === "plan") {
-      return `${verb} ${this.#flag("type")} plan ${this.#flag("plan")} ${id} ${this.#flag("reviews")} ${reviews}${readback}`;
-    }
-    if (type === "branch") {
-      return `${verb} ${this.#flag("type")} branch ${this.#flag("plan")} ${this.#planOf(target)} ${this.#flag("reviews")} ${reviews}${readback}`;
-    }
     if (type === null) {
       return `${verb} ${this.#flag("reviews")} ${reviews}${readback}`;
     }
-    return `${verb} ${this.#flag("type")} ${type} ${this.#flag("spec")} ${id} ${this.#flag("reviews")} ${reviews}${readback}`;
+    if (type === "wave") {
+      return `wave ${verb} ${this.#flag("tasks")} ${id} ${this.#flag("plan")} ${this.#planOf(target)} ${this.#flag("reviews")} ${reviews}${readback}`;
+    }
+    if (type === "branch") {
+      return `branch ${verb} ${this.#flag("plan")} ${this.#planOf(target)} ${this.#flag("reviews")} ${reviews}${readback}`;
+    }
+    return `${type} ${verb} ${id} ${this.#flag("reviews")} ${reviews}${readback}`;
   }
 
   /** The face-to-face handoff — the pipeline entry: a skill reference fills the declared

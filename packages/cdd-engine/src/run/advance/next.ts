@@ -44,7 +44,7 @@ export type PipelineEntry =
 export const PIPELINE_NEXT: Readonly<Record<TargetType, PipelineEntry>> = {
   spec: { kind: "ref", ref: "kairos:cdd-plan" },
   plan: { kind: "ref", ref: "kairos:cdd-dev" },
-  wave: { kind: "literal", literal: "round review --type branch --plan <plan>" },
+  wave: { kind: "literal", literal: "branch review --plan <plan>" },
   branch: { kind: "ref", ref: "kairos:cdd-close" },
 };
 

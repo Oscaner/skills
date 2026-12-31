@@ -47,7 +47,7 @@ import { Env } from "./env/index.ts";
 import type { RepoPath } from "./env/paths/root.ts";
 import type { SlugIndex } from "./env/paths/slug-index.ts";
 import { Clock } from "./env/process/clock.ts";
-import { HOSTS, type HostEnv, type HostId, isHostId, REF_KEYS } from "./env/process/host.ts";
+import { type HostEnv, type HostId, isHostId, REF_KEYS } from "./env/process/host.ts";
 import { localeOf } from "./env/process/locale.ts";
 import type { PlanText } from "./env/vcs/plan-source.ts";
 import { Workspace } from "./env/workspace/workspace.ts";
@@ -81,7 +81,6 @@ import {
   type CliCommandSpec,
   type CliLeafSpec,
   type ParsedCommand,
-  RETIRED_SPELLINGS,
   type TextStreams,
 } from "./surface/commands/declare.ts";
 import { CommandTreeBuilder } from "./surface/commands/projection.ts";
@@ -98,9 +97,6 @@ const BASE_NAME = "base.json";
 /** The base artifact's name as the ledger's reserved set reads it (the same literal, one
  *  binding, so the two uses cannot drift). */
 export const BASE_ARTIFACT_NAME = BASE_NAME;
-
-/** The argv flags whose value names the workspace key's source document. */
-const TARGET_FLAGS: readonly string[] = ["--plan", "--spec"];
 
 /** The operand separator — a bare `--` ends the program flags, so the words after it are
  *  operands and never take part in the short circuit's judgment. */
@@ -246,13 +242,6 @@ export class Boot {
         Boot.#factSeamsOf(seams, asked, translate),
       );
     }
-    // The retired spellings' one-line redirect — after the program facts (so `--version`
-    // still answers) and before parsing (so an old word never reaches the tree).
-    const retired = Boot.#retiredRedirectOf(argv[0], translate);
-    if (retired !== null) {
-      streams.stderr(`${retired}\n`);
-      return 2;
-    }
     // The ONE word table and the ONE writer every seam below reports through: the out-of-tree
     // sink is wired HERE because `env/` reports the fact and spells no sentence. A path that
     // leaves the repository is warned about ONCE per invocation — several readers normalize the
@@ -303,27 +292,23 @@ export class Boot {
       decisionLedger,
       translate,
     });
-    const target = Boot.targetOf(argv);
-    const resolved = target === null ? null : Boot.workspaceKeyOf(env, index, readRepo, target);
+    const target = Boot.targetPathOf(argv);
+    const resolved =
+      target === null ? null : Boot.workspaceKeyOf(env, index, readRepo, { value: target });
     const verdict = resolved !== null && typeof resolved === "object" ? resolved : null;
-    // The identity gate is the DOCUMENT face's (`--spec`, and `base`, whose plan must name a
-    // workspace before it can read the artifact) — the faces whose workspace key has no other
-    // source. A `--plan` target's key comes from the plan read itself, so an unreadable plan
-    // reaches the frame and answers that frame's own declared failure. The read faces
-    // (`inspect check` / `inspect board` / `inspect prune`) are excluded by their node path:
-    // none depends on a document SLUG, so a slug the index cannot resolve is the document's
-    // own finding rather than a refusal before the command runs.
+    // The identity gate is the DOCUMENT face's — the faces whose workspace key has no other
+    // source: a spec work round and the plan base leaves. A work target's key comes from the
+    // plan read itself, so an unreadable plan reaches the frame and answers that frame's own
+    // declared failure. The read faces (check · board · schema) and the decision group are
+    // excluded by their node path: none depends on a document SLUG, so a slug the index
+    // cannot resolve is the document's own finding rather than a refusal before the command
+    // runs.
     const nodeChain = Boot.#nodeChainOf(argv);
-    const readFace = nodeChain.some((node) => (node as CliCommandSpec).readFace === true);
-    const baseFace = nodeChain[0]?.name === "base";
-    const decisionFace = nodeChain[0]?.name === "decision";
-    // A `--type` value outside the declared domain is a usage error the parse layer owns, so
-    // the document read never preempts it with a refusal of its own.
-    const gateApplies =
-      !readFace &&
-      !decisionFace &&
-      !Boot.#typeOffDomain(argv) &&
-      (target?.flag === "--spec" || baseFace);
+    const group = nodeChain[0]?.name;
+    const action = nodeChain[1]?.name;
+    const baseFace = group === "plan" && action === "base";
+    const specWorkFace = group === "spec" && (action === "review" || action === "fix");
+    const gateApplies = (specWorkFace || baseFace) && !Boot.#hasUnknownOption(argv);
     if (verdict !== null && gateApplies) {
       stderr(`${words.station("blocked")} ${words.slugRefusal(verdict)}\n`);
       return 1;
@@ -346,21 +331,17 @@ export class Boot {
       documents,
       decisionLedger,
       // The surface's ONE argv normalization seam — the reporting projection, so the pure
-      // commands (`schema get --output skeleton <target>`) and the `--reviews` report read the
+      // commands (`spec schema --output skeleton <target>`) and the `--reviews` report read the
       // same out-of-tree fact the work commands' frame does.
       relative: (raw) => env.paths.root.callerPath(raw),
       provisioner: env.provision,
-      prune: (face) =>
+      prune: () =>
         new PruneScan({
           root: env.paths.root,
           world,
           inflight: async () => InFlight.inspectReadOnly(env.workspace),
           env: process.env,
-          sessionStores: {
-            claude: HOSTS.claude.sessionStore,
-            pi: HOSTS.pi.sessionStore,
-          },
-        }).run(face),
+        }).run(),
       ...(seams.io === undefined ? {} : { io: seams.io }),
     });
     return cli.run(argv);
@@ -774,7 +755,7 @@ export class Boot {
     return entry.kind === "invalid" ? entry.rels : [];
   }
 
-  /** The base artifact's read/write resolution over one argv `--plan`. */
+  /** The base artifact's read/write resolution over one plan path argument. */
   static baseOf(env: Env, reads: GraphReads, planArg: string): BaseResolution {
     const rel = env.paths.root.callerPath(planArg);
     const verdict = Boot.verdictOf(reads.index, reads.readRepo, rel, reads.readRepo(rel));
@@ -790,13 +771,12 @@ export class Boot {
     };
   }
 
-  /** The board's entry-document type — the document's OWN declared `doc-type:`, never the
-   *  flag's spelling. A document declaring none reads as the plan face (the board's widest
-   *  reading). */
+  /** The board's entry-document type — the command path's group name (`spec` · `plan`),
+   *  never an argv flag. */
   static boardTypeOf(reads: GraphReads, parsed: ParsedCommand): TargetType {
-    const named = parsed.args.spec ?? parsed.args.plan;
-    if (named === undefined) return "plan";
-    return Boot.targetTypeOf(reads.readRepo(named as RepoPath)) ?? "plan";
+    void reads;
+    const group = parsed.commandPath.split(" ")[0];
+    return group === "spec" ? "spec" : "plan";
   }
 
   /** Whether one repo-relative target is present on disk — derived from the ONE listing read. */
@@ -942,23 +922,52 @@ export class Boot {
       : { kind: "ok", slug };
   }
 
-  /** The invocation's target document — the `--spec` value when one is named (the document
-   *  face's own key source), else the `--plan` value. Null when the argv names neither. */
-  static targetOf(
-    argv: readonly string[],
-  ): { readonly flag: string; readonly value: string } | null {
-    const found = new Map<string, string>();
+  /** The target document an invocation names — the positional `path` on a document-type
+   *  group, the `--plan` value on the wave and branch scope groups. Null when the argv names
+   *  none. */
+  static targetPathOf(argv: readonly string[]): string | null {
+    const chain = Boot.#nodeChainOf(argv);
+    const group = chain[0]?.name;
+    if (group === "wave" || group === "branch") {
+      return Boot.#flagValueOf(argv, ARGV_CHANNEL.plan.flag) ?? null;
+    }
+    if (group !== "spec" && group !== "plan" && group !== "decision") return null;
+    if (chain[1]?.name === "schema") return null;
+    return Boot.#operandsOf(argv)[0] ?? null;
+  }
+
+  /** The positional operands an argv carries, in order — declared flags (with the value a
+   *  non-boolean row takes) and the command words of the declared node chain are skipped. */
+  static #operandsOf(argv: readonly string[]): readonly string[] {
+    const commandWords = Boot.#nodeChainOf(argv).map((node) => node.name);
+    const operands: string[] = [];
+    let nextWord = 0;
     for (let at = 0; at < argv.length; at += 1) {
       const word = argv[at];
-      if (word === undefined || !TARGET_FLAGS.includes(word)) continue;
-      const value = argv[at + 1];
-      if (value !== undefined && !value.startsWith("-") && !found.has(word)) found.set(word, value);
+      if (word === undefined) break;
+      if (word === ARGV_SEPARATOR) {
+        operands.push(...argv.slice(at + 1));
+        break;
+      }
+      const row = Object.values(ARGV_CHANNEL).find(
+        (candidate) =>
+          candidate.flag === word ||
+          candidate.alias === word ||
+          word.startsWith(`${candidate.flag}=`),
+      );
+      if (row !== undefined) {
+        const inline = word.startsWith(`${row.flag}=`);
+        at += inline || row.type === "bool" ? 0 : 1;
+        continue;
+      }
+      if (word.startsWith("-")) continue;
+      if (commandWords[nextWord] === word) {
+        nextWord += 1;
+        continue;
+      }
+      operands.push(word);
     }
-    for (const flag of ["--spec", "--plan"]) {
-      const value = found.get(flag);
-      if (value !== undefined) return { flag, value };
-    }
-    return null;
+    return operands;
   }
 
   /** The value an argv names for one flag — `--flag <value>` and `--flag=<value>` both count,
@@ -982,11 +991,18 @@ export class Boot {
     return value;
   }
 
-  /** Whether an argv carries a `--type` value outside the declared domain — both spellings
-   *  count, the last occurrence wins, and an absent flag is on the domain. */
-  static #typeOffDomain(argv: readonly string[]): boolean {
-    const value = Boot.#flagValueOf(argv, ARGV_CHANNEL.type.flag);
-    return value !== undefined && !ARGV_CHANNEL.type.values.includes(value);
+  /** Whether an argv carries a flag spelling no channel row declares — such a word is the
+   *  parse layer's usage error, so the pre-command identity gate never preempts it. */
+  static #hasUnknownOption(argv: readonly string[]): boolean {
+    for (const word of argv) {
+      if (word === ARGV_SEPARATOR) break;
+      if (!word.startsWith("-") || word === "-") continue;
+      const declared = Object.values(ARGV_CHANNEL).some(
+        (row) => row.flag === word || row.alias === word || word.startsWith(`${row.flag}=`),
+      );
+      if (!declared) return true;
+    }
+    return false;
   }
 
   /** The `--harness` value an argv names, read before `Env` is constructed because the
@@ -998,8 +1014,8 @@ export class Boot {
   }
 
   /** Whether one invocation reads the phase graph — derived from the declaration: any node
-   *  along the invocation's node path marked `needsRun` (the work members, `inspect board`
-   *  and `base` with its leaves). `schema` and `init` carry no such mark. */
+   *  along the invocation's node path marked `needsRun` (the work commands, the board reads
+   *  and the plan base leaves). `check` and `schema` carry no such mark. */
   static needsRun(argv: readonly string[]): boolean {
     return Boot.#nodeChainOf(argv).some((node) => (node as CliCommandSpec).needsRun === true);
   }
@@ -1036,17 +1052,6 @@ export class Boot {
       at += 1;
     }
     return chain;
-  }
-
-  /** The retired-first-word redirect line, or null when the first word is not retired. Only
-   *  the first word is judged: flag values, positionals and operands after `--` never
-   *  trigger a redirect. */
-  static #retiredRedirectOf(first: string | undefined, translate: Translate): string | null {
-    if (first === undefined) return null;
-    if (!Object.hasOwn(RETIRED_SPELLINGS, first)) return null;
-    const movedTo = RETIRED_SPELLINGS[first];
-    if (movedTo === undefined) return null;
-    return translate("cli.error.commandMoved", { old: first, new: movedTo });
   }
 }
 

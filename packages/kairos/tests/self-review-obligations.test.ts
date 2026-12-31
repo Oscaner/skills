@@ -26,10 +26,11 @@
 //      in the flow is never read, so an ordinary name (a route station, a mode) needs no entry
 //      anywhere. The block may carry ids no flow cites: a discipline is cited where a step binds
 //      to it, so equality between the two sides is never the fact;
-//   ⑥ THE TWO MODES (×1, `cdd-docs-review`) — the procedure states its two modes as two
-//      `### ` disciplines, and the split is asserted as a pair: the dispatch mode names the
-//      carrier (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
-//      neither, the clauses both modes share name no carrier at all, and neither mode prints;
+//   ⑥ THE TWO MODES (×2, `cdd-docs-review` · `cdd-code-review`) — each procedure states its two
+//      modes as two `### ` disciplines, and the split is asserted as a pair: the dispatch mode
+//      names the carrier (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side
+//      mode names neither, the clauses both modes share name no carrier at all, and neither mode
+//      prints;
 //   ⑦ THE SEVERITY / LENS SPLIT (×2, `cdd-docs-review` · `cdd-code-review`) — the label set is
 //      per-type and lives in the branch; severity has one home per face family and neither home
 //      is a branch: a document finding is graded by the document procedure's own calibration
@@ -1084,14 +1085,14 @@ describe("P54 — the document face's calibration clause lives in the procedure'
   it("fills the block's two slots with one pair of general nouns and no kind's own", () => {
     // One block serves four types, so the pair is fixed here: a kind-specific pair would make
     // `--type plan` print a sentence about a spec, and neither the pointer scan nor the
-    // different-set arm below could see it.
+    // blocker-tier arm below could see it.
     expect(block).toContain("this document");
     expect(block).toContain("a reasonable reader");
     const offending = KIND_NOUNS.filter((noun) => new RegExp(`\\b${noun}\\b`).test(block));
     expect(offending, "the block carries a kind-specific noun").toEqual([]);
   });
 
-  it("is a different set from the code face's tiers — the code face's tiers are not these", () => {
+  it("does not restate the code face's blocker tier", () => {
     // Two grading tables, two homes: the document block grades a document's finding, and the
     // code faces' tiers live in `cdd-code-review`'s entry and branch files. A copy of the code
     // face's tier prose here would be the second home the split retired.

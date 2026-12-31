@@ -48,7 +48,7 @@ npm install @oscaner-skills/cdd-engine
 | `plan`（计划文档） | 已装 `kairos:cdd-docs-review` 的 `branches/plan.md` |
 | `spec`（spec 文档） | `branches/spec.md` |
 
-每份评审 prompt 只带目标类型与跨类型共享的严重度校准，不带该类型的判据散文、节点顺序与 lens 词——那三样住在该轮所派发程序的分支文件里（代码面是 `kairos:cdd-code-review`，文档面是 `kairos:cdd-docs-review`）；名字就是全部的选择器：轮次上下文的 `TARGET_TYPE` 格、分支文件名与 procedure 的分支是同一个字符串，没有需要对齐的映射表。每份分支文件开头点名它服务的类型，于是版本不配对时读起来是「缺一支」，而不是「文档通过了」。本包与 `@oscaner-skills/kairos` 同批升级：引擎新于已装插件时，评审面拿到的是校准与分支名，别的判据一样没有。
+每份评审 prompt 只带目标类型与指向判据之家的指针，不带该类型的判据散文、它的校准、节点顺序与 lens 词——那几样住在该轮所派发程序的分支文件里（代码面是 `kairos:cdd-code-review`，文档面是 `kairos:cdd-docs-review`）；名字就是全部的选择器：轮次上下文的 `TARGET_TYPE` 格、分支文件名与 procedure 的分支是同一个字符串，没有需要对齐的映射表。每份分支文件开头点名它服务的类型，于是版本不配对时读起来是「缺一支」，而不是「文档通过了」。本包与 `@oscaner-skills/kairos` 同批升级：引擎新于已装插件时，评审面拿到的是程序指针与分支名，别的判据一样没有。
 
 ### 决策记录
 

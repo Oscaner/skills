@@ -13,11 +13,13 @@
 //      to the orchestrator alone);
 //   ③ THE ROUND-LOG pointer (×1, `cdd-dev`) — where the dispatch child's output lands
 //      and which line names that path on failure;
-//   ④ ZERO RESTATEMENT — no shipped consumer file re-words the severity rubric's code-face
-//      tier prose (the engine's single source), so the surface carries no second copy to drift.
-//      The scan reads each skill's `SKILL.md` AND the branch files its review procedure ships.
-//      The calibration TAIL is not on that list: it moved into the review procedure's own block
-//      (⑨), so its phrases have a shipped home and are no longer the engine's alone;
+//   ④ ZERO RESTATEMENT — no shipped consumer file outside the code face's own procedure
+//      re-words the severity rubric's code-face tier prose (whose one home is `cdd-code-review`:
+//      its entry's calibration block and its branch files' tier rows), so the surface carries no
+//      second copy to drift. The scan reads every other skill's `SKILL.md` AND the branch files
+//      its review procedure ships. The calibration TAIL is not on that list: it moved into the
+//      document review procedure's own block (⑨), so its phrases have a shipped home and are no
+//      longer the engine's alone;
 //   ⑤ THE ID RESOLUTION (one direction) — every discipline id a writing flow cites at its
 //      declared citation site must resolve in the review procedure's own id block, which is the
 //      id's one definition home. The site is a POSITION, not a token: a kebab word anywhere else
@@ -28,12 +30,13 @@
 //      `### ` disciplines, and the split is asserted as a pair: the dispatch mode names the
 //      carrier (`OUTPUT_HANDOFF`) and hands the status to the engine, the author-side mode names
 //      neither, the clauses both modes share name no carrier at all, and neither mode prints;
-//   ⑦ THE SEVERITY / LENS SPLIT (×1, `cdd-docs-review`) — the label set is per-type and lives
-//      in the branch; severity has one home per face family and neither home is a branch: a
-//      document finding is graded by the procedure's own calibration block, a code finding by
-//      the rubric in `docs/judging/criteria.ts`. Both severity sources name the procedure's
-//      block and no branch path, and each branch file declares that type's lens words while
-//      the entry declares none;
+//   ⑦ THE SEVERITY / LENS SPLIT (×2, `cdd-docs-review` · `cdd-code-review`) — the label set is
+//      per-type and lives in the branch; severity has one home per face family and neither home
+//      is a branch: a document finding is graded by the document procedure's own calibration
+//      block, a code finding by the code procedure's calibration block in its entry. Both
+//      procedures' severity sources name their own procedure's block and no branch path, and
+//      each branch file of both procedures declares that type's lens words while neither entry
+//      declares any;
 //   ⑧ THE BRANCH SELECTOR (×1, `cdd-docs-review`) — the criteria leave the prompt, so the branch
 //      file is the only place a document round reads its criteria from. Three structural facts
 //      keep that reachable: one file per document type, the reading node naming
@@ -72,7 +75,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DOC_TYPE_VALUES, type DocType } from "../../cdd-engine/src/docs/identity/types.ts";
-import { SEVERITY_RUBRIC } from "../../cdd-engine/src/docs/judging/criteria.ts";
 import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 import { sectionBodyOf, subsectionBodyOf } from "./helpers.ts";
 
@@ -137,19 +139,36 @@ const INTENT_WINDOW_CLAUSES = [
  *  the whole file would let another section answer a pin the discipline itself must carry. */
 const DISCIPLINE_SECTION = "## Disciplines";
 
-/** The severity rubric's anchor phrases — the CODE-FACE tier prose, whose one home is the
- *  engine; a consumer file that repeats any of them has shipped a second copy. The calibration
- *  tail is deliberately not here: it moved into the review procedure's own block, so its
- *  phrases have a shipped home of their own. */
+/** The severity rubric's anchor phrases — the CODE-FACE tier prose, whose one home is the code
+ *  face's own procedure (`cdd-code-review`); a consumer file outside that procedure repeating
+ *  any of them has shipped a second copy. The calibration tail is deliberately not here: it
+ *  moved into the document review procedure's own block, so its phrases have a shipped home of
+ *  their own. */
 const RUBRIC_RESTATEMENTS = ["declared acceptance gate", "a legal input escapes"];
 
-/** The two `### ` discipline titles the procedure states its two modes under — the boundary this
+/** The two review procedures that ship branch files — the document face's and the code face's.
+ *  One reader covers both, so the branch-file views have no second owner. */
+const DOC_TYPE_PROCEDURE = "cdd-docs-review";
+const CODE_FACE_PROCEDURE = "cdd-code-review";
+const BRANCH_PROCEDURES = [DOC_TYPE_PROCEDURE, CODE_FACE_PROCEDURE] as const;
+
+type ReviewProcedure = (typeof BRANCH_PROCEDURES)[number];
+
+/** The two `### ` discipline titles each procedure states its two modes under — the boundary this
  *  pin reads. `dispatch` is the mode a review round runs in, `authorSide` the checklist a
  *  writing flow holds itself to before submitting. */
-const MODE_HEADS = {
-  dispatch: "### Dispatch round",
-  authorSide: "### Author-side self-check",
-} as const;
+const MODE_HEADS: Readonly<
+  Record<ReviewProcedure, { readonly dispatch: string; readonly authorSide: string }>
+> = {
+  [DOC_TYPE_PROCEDURE]: {
+    dispatch: "### Dispatch round",
+    authorSide: "### Author-side self-check",
+  },
+  [CODE_FACE_PROCEDURE]: {
+    dispatch: "### Dispatch review round",
+    authorSide: "### Code author-side self-check",
+  },
+};
 
 /** The round's findings carrier — a path only the dispatch mode may name. */
 const CARRIER_TOKEN = "OUTPUT_HANDOFF";
@@ -213,8 +232,8 @@ const CALIBRATION_TOKEN = "calibration block";
  *  never the severity scale. */
 const BRANCH_PATH_TOKEN = "branches/";
 
-/** The branches directory the review procedure ships its per-type files in. */
-const BRANCHES_DIR = path.join(SKILLS_DIR, "cdd-docs-review", "branches");
+/** The branches directory one review procedure ships its per-type files in. */
+const branchesDirOf = (procedure: string): string => path.join(SKILLS_DIR, procedure, "branches");
 
 /** The branch selector the reading node states — the round context's cell, expanded into the
  *  path shape, so the file's name IS the type rather than a lookup's answer. */
@@ -248,14 +267,26 @@ const clauseAround = (segment: string, token: string): string => {
   return segment.slice(start, end);
 };
 
-/** The procedure's branch files, read off the tree — a branch added later enters these pins
- *  without an edit here, which is what keeps a fifth target type from shipping an unread set. */
-const branchTextsOf = (): ReadonlyMap<string, string> => {
+/** One review procedure's branch files, read off the tree — a branch added later enters these
+ *  pins without an edit here, which is what keeps a new target type from shipping an unread
+ *  set. */
+const branchTextsOf = (procedure: string): ReadonlyMap<string, string> => {
   const texts = new Map<string, string>();
-  if (!existsSync(BRANCHES_DIR)) return texts;
-  for (const file of readdirSync(BRANCHES_DIR).sort()) {
+  const dir = branchesDirOf(procedure);
+  if (!existsSync(dir)) return texts;
+  for (const file of readdirSync(dir).sort()) {
     if (!file.endsWith(".md")) continue;
-    texts.set(file, readFileSync(path.join(BRANCHES_DIR, file), "utf8"));
+    texts.set(file, readFileSync(path.join(dir, file), "utf8"));
+  }
+  return texts;
+};
+
+/** Every review procedure's branch files, keyed `<procedure>/<file>` — one reader for both faces,
+ *  so a branch file's lens set and its opening declaration are read by the same pins. */
+const allBranchTextsOf = (): ReadonlyMap<string, string> => {
+  const texts = new Map<string, string>();
+  for (const procedure of BRANCH_PROCEDURES) {
+    for (const [file, text] of branchTextsOf(procedure)) texts.set(`${procedure}/${file}`, text);
   }
   return texts;
 };
@@ -406,7 +437,8 @@ class CitationSites {
  * reads: a skill ships a `SKILL.md`, and a review procedure ships its per-type branch files
  * beside it. A branch file carries the criteria prose for one target type, so it is a consumer
  * surface exactly like the SKILL.md that names it — and the scan root is the ship, not a list,
- * so a branch file cannot enter the package unread.
+ * so a branch file cannot enter the package unread. The code face's own procedure is the tier
+ * prose's home and is the one directory the scan skips.
  */
 class RubricScan {
   readonly #root: string;
@@ -415,13 +447,14 @@ class RubricScan {
     this.#root = root;
   }
 
-  /** The scanned consumer files, root-relative, in roster order — each vendor's `SKILL.md`
-   *  then its `branches/*.md`. A directory with neither contributes nothing. */
+  /** The scanned consumer files, root-relative, in roster order — each skill's `SKILL.md` then
+   *  its `branches/*.md`, minus the code face's own procedure. A directory with neither
+   *  contributes nothing. */
   files(): readonly string[] {
     if (!existsSync(this.#root)) return [];
     const found: string[] = [];
     for (const entry of readdirSync(this.#root, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
+      if (!entry.isDirectory() || entry.name === CODE_FACE_PROCEDURE) continue;
       const skill = path.join(this.#root, entry.name);
       if (existsSync(path.join(skill, "SKILL.md"))) {
         found.push(path.join(entry.name, "SKILL.md"));
@@ -449,11 +482,11 @@ class RubricScan {
 /**
  * SeveritySplit — the division of labour, read on the two clauses that state where a finding's
  * severity comes from: the mode a review round runs in and the node that writes the findings.
- * The split is severity → one home per face family (a document finding's is the procedure's own
- * calibration block, declared in its entry; a code finding's is the rubric in
- * `packages/cdd-engine/src/docs/judging/criteria.ts`, which the prompt folds in) and lens word →
- * this type's branch (per-type). This pin reads WHICH SIDE each clause points at, never how the sentence carrying
- * it is worded — judging wording is the class of gate this phase refuses.
+ * The split is severity → one home per face family (a document finding's is the document
+ * procedure's own calibration block; a code finding's is the code procedure's calibration block
+ * in its entry, `cdd-code-review`) and lens word → this type's branch (per-type). This pin
+ * reads WHICH SIDE each clause points at, never how the sentence carrying it is worded —
+ * judging wording is the class of gate this phase refuses.
  */
 class SeveritySplit {
   readonly #clauses: ReadonlyMap<string, string>;
@@ -612,11 +645,11 @@ describe("P22 §4 — the dispatch child's output has one named home (`cdd-dev`)
   });
 });
 
-describe("P22 §2 — the severity rubric is stated once, in the engine", () => {
-  it("no shipped consumer file restates a rubric anchor phrase", () => {
+describe("P22 §2 — the code-face tier prose is stated once, in its own procedure", () => {
+  it("no shipped consumer file outside the home restates a rubric anchor phrase", () => {
     // The scan root is the ship: each skill's SKILL.md plus the branch files its procedure
-    // carries. A restatement in a branch file is the same defect as one in the SKILL.md — the
-    // criteria prose is where a branch file speaks, so it is where a copy would land.
+    // carries, minus the code face's own procedure, whose entry and branch files are the tier
+    // prose's home. A restatement anywhere else — a branch file included — goes red.
     expect(new RubricScan(SKILLS_DIR).violations()).toEqual([]);
   });
 
@@ -636,6 +669,13 @@ describe("P22 §2 — the severity rubric is stated once, in the engine", () => 
       expect(scan.violations()).toEqual([branchFile]);
       writeFileSync(path.join(root, branchFile), "- every mapped task answers the spec\n");
       expect(scan.violations()).toEqual([]);
+      // The code face's own procedure is the tier prose's home: the same phrase planted there
+      // is not a violation, and the file is not on the scan's list.
+      const home = path.join(root, CODE_FACE_PROCEDURE);
+      mkdirSync(home, { recursive: true });
+      writeFileSync(path.join(home, "SKILL.md"), "- the declared acceptance gate holds\n");
+      expect(scan.violations()).toEqual([]);
+      expect(scan.files()).not.toContain(path.join(CODE_FACE_PROCEDURE, "SKILL.md"));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -711,17 +751,18 @@ describe("P53 — a cited discipline id resolves in the `## Invariants` obligati
   });
 });
 
-describe("P48 — the procedure's two modes are separated by name, one clause each", () => {
-  const text = SURFACE.text("cdd-docs-review");
-  const dispatch = subsectionBodyOf(text, MODE_HEADS.dispatch);
-  const authorSide = subsectionBodyOf(text, MODE_HEADS.authorSide);
+describe("P48 — the document procedure's two modes are separated by name, one clause each", () => {
+  const text = SURFACE.text(DOC_TYPE_PROCEDURE);
+  const heads = MODE_HEADS[DOC_TYPE_PROCEDURE];
+  const dispatch = subsectionBodyOf(text, heads.dispatch);
+  const authorSide = subsectionBodyOf(text, heads.authorSide);
   // The clauses the two modes share: from the `## Disciplines` heading line to whichever mode
   // discipline comes first. BOTH endpoints are declared here — the start is that section's
   // heading, never the top of the file. The section sits last in this entry, so a slice from the
   // file's start would cross `## Flow Digraph`, `## Node Definitions`, `## Invariants` and
   // `## Failure Modes`, and the `carry` node's `Do` names the round's carrier: the arm would then
   // redden somewhere that has nothing to do with the clauses both modes share.
-  const modeStarts = [MODE_HEADS.dispatch, MODE_HEADS.authorSide]
+  const modeStarts = [heads.dispatch, heads.authorSide]
     .map((head) => text.indexOf(head))
     .filter((at) => at !== -1);
   const sharedClauses = text.slice(
@@ -783,33 +824,45 @@ describe("P48 — the procedure's two modes are separated by name, one clause ea
 });
 
 describe("P53 — severity stays with the procedure, the lens set with the branch", () => {
-  const text = SURFACE.text("cdd-docs-review");
-  const branches = branchTextsOf();
+  const branches = allBranchTextsOf();
   const declared = new Map([...branches].map(([file, body]) => [file, lensWordsOf(body)] as const));
   const lens = [...new Set([...declared.values()].flat())].sort();
 
   /** The two segments that state where a finding's severity comes from — the mode a review round
    *  runs in, and the node that writes the findings. */
-  const severitySegments = (source: string): ReadonlyMap<string, string> =>
+  const severitySegments = (
+    source: string,
+    procedure: ReviewProcedure,
+  ): ReadonlyMap<string, string> =>
     new Map([
-      ["dispatch", subsectionBodyOf(source, MODE_HEADS.dispatch)],
+      ["dispatch", subsectionBodyOf(source, MODE_HEADS[procedure].dispatch)],
       ["carry", nodeOf(source, "carry")],
     ]);
 
-  it("every branch file declares the lens set its type's findings carry", () => {
-    expect(declared.size, "the procedure ships no branch file").toBeGreaterThan(0);
+  it("every branch file of both procedures declares the lens set its type's findings carry", () => {
+    expect(declared.size, "the procedures ship no branch file").toBeGreaterThan(0);
     for (const [file, words] of declared) {
-      expect(words.length, `branches/${file} declares no lens word`).toBeGreaterThan(0);
+      expect(words.length, `${file} declares no lens word`).toBeGreaterThan(0);
     }
   });
 
-  it("the entry declares no lens word of its own", () => {
-    // Which side owns the set is the fact — not how the entry phrases its pointer at it. The
+  it("neither entry declares a lens word of its own", () => {
+    // Which side owns the set is the fact — not how an entry phrases its pointer at it. Each
     // entry names `branches/<TARGET_TYPE>.md` and the `lens` field; a word list here would be a
     // second home, and the branch files would stop being the set's one owner.
     expect(lens.length, "no branch file declares a lens word").toBeGreaterThan(0);
-    expect(entryLensWordsOf(text, lens), "the entry restates a branch's lens word").toEqual([]);
-    expect(text, "the entry carries a lens vocabulary section").not.toContain(LENS_SECTION);
+    for (const procedure of BRANCH_PROCEDURES) {
+      const entry = SURFACE.text(procedure);
+      expect(
+        entryLensWordsOf(entry, lens),
+        `${procedure}'s entry restates a branch's lens word`,
+      ).toEqual([]);
+      // A heading line, not a backticked pointer at the branch file's own section heading.
+      expect(
+        entry.split("\n"),
+        `${procedure}'s entry carries a lens vocabulary section`,
+      ).not.toContain(LENS_SECTION);
+    }
   });
 
   it("bites on a word list moved back into the entry", () => {
@@ -820,18 +873,27 @@ describe("P53 — severity stays with the procedure, the lens set with the branc
     expect(entryLensWordsOf(planted, lens)).toEqual([first]);
   });
 
-  it("both severity sources name this procedure's calibration block", () => {
-    const split = new SeveritySplit(severitySegments(text), lens);
-    for (const [site, clause] of split.clauses()) {
-      expect(clause.length, `${site} states no severity source`).toBeGreaterThan(0);
-      expect(clause, `${site} does not name the shared calibration`).toContain(CALIBRATION_TOKEN);
+  it("both severity sources of each procedure name its own calibration block", () => {
+    for (const procedure of BRANCH_PROCEDURES) {
+      const split = new SeveritySplit(severitySegments(SURFACE.text(procedure), procedure), lens);
+      for (const [site, clause] of split.clauses()) {
+        expect(clause.length, `${procedure} ${site} states no severity source`).toBeGreaterThan(0);
+        expect(clause, `${procedure} ${site} does not name the shared calibration`).toContain(
+          CALIBRATION_TOKEN,
+        );
+      }
     }
   });
 
-  it("neither severity source points at a branch", () => {
+  it("neither severity source of either procedure points at a branch", () => {
     // The branch already owns the lens words; pointing severity there too makes the per-type
     // file the second home, which is the drift P53 retired.
-    expect(new SeveritySplit(severitySegments(text), lens).branchPointers()).toEqual([]);
+    for (const procedure of BRANCH_PROCEDURES) {
+      const split = new SeveritySplit(severitySegments(SURFACE.text(procedure), procedure), lens);
+      expect(split.branchPointers(), `${procedure} points a severity source at a branch`).toEqual(
+        [],
+      );
+    }
   });
 
   it("bites on a severity source moved onto the branch", () => {
@@ -845,18 +907,22 @@ describe("P53 — severity stays with the procedure, the lens set with the branc
     }
   });
 
-  it("the `carry` node states that a finding names its class, not one instance", () => {
+  it("each procedure's `carry` node states that a finding names its class, not one instance", () => {
     // A landing pin, not a word anywhere in the file: `carry` is the node a dispatched round
     // writes its findings from, and the same sentence moved to a neighbouring node would leave
     // that node free to cite one instance it never swept. The severity arm above reads the
     // node's calibration clause, so a move does not turn it red — this arm does.
-    expect(nodeOf(text, "carry")).toContain("A finding names its class");
+    for (const procedure of BRANCH_PROCEDURES) {
+      expect(nodeOf(SURFACE.text(procedure), "carry"), `${procedure}'s \`carry\` node`).toContain(
+        "A finding names its class",
+      );
+    }
   });
 });
 
 describe("P53 — every document type ships its branch file, and the reading node names it", () => {
-  const files = branchTextsOf();
-  const entry = SURFACE.text("cdd-docs-review");
+  const files = branchTextsOf(DOC_TYPE_PROCEDURE);
+  const entry = SURFACE.text(DOC_TYPE_PROCEDURE);
 
   it("ships one branch file per document type, and no file a type does not name", () => {
     // Both directions of one fact: a type whose file is missing has no criteria to read, and a
@@ -881,22 +947,6 @@ describe("P53 — every document type ships its branch file, and the reading nod
     expect(node, "`read-target` names no branch file for the type").toContain(BRANCH_SELECTOR);
   });
 
-  it("each branch file opens by naming the type it serves", () => {
-    // The stale-pair handling the pairing release relies on: a branch that says which type it
-    // serves makes an old skill under a new engine read as a missing branch rather than as a
-    // document that passed. Judged on the head, where the declaration lives.
-    for (const type of DOC_TYPE_VALUES) {
-      const text = files.get(`${type}.md`) ?? "";
-      const opening = text.split("\n\n").slice(0, BRANCH_OPENING_BLOCKS).join("\n\n");
-      expect(text.split("\n")[0], `branches/${type}.md does not open on its own type`).toBe(
-        `# ${type} branch`,
-      );
-      expect(opening, `branches/${type}.md does not declare the type it serves`).toContain(
-        `serves the target type \`${type}\``,
-      );
-    }
-  });
-
   it("each branch file carries this type's coordinate tier as a table of named rows", () => {
     // The tier is this type's criteria for coordinates, and its shape is one table with one row
     // per criterion: the arm reads the table's presence and its key column, never the wording.
@@ -906,6 +956,25 @@ describe("P53 — every document type ships its branch file, and the reading nod
       expect(tierRowKeysOf(text), `branches/${type}.md coordinate-tier row keys`).toEqual([
         ...TIER_ROW_KEYS[type],
       ]);
+    }
+  });
+});
+
+describe("P53 — each branch file of either procedure opens by naming the type it serves", () => {
+  it("names its type on the head, in its own file name", () => {
+    // The stale-pair handling the pairing release relies on: a branch that says which type it
+    // serves makes an old skill under a new engine read as a missing branch rather than as a
+    // document that passed. Judged on the head, where the declaration lives; both procedures'
+    // branch files are read by this one arm.
+    const branches = allBranchTextsOf();
+    expect(branches.size, "the procedures ship no branch file").toBeGreaterThan(0);
+    for (const [file, text] of branches) {
+      const type = file.slice(file.indexOf("/") + 1).replace(/\.md$/, "");
+      const opening = text.split("\n\n").slice(0, BRANCH_OPENING_BLOCKS).join("\n\n");
+      expect(text.split("\n")[0], `${file} does not open on its own type`).toBe(`# ${type} branch`);
+      expect(opening, `${file} does not declare the type it serves`).toContain(
+        `serves the target type \`${type}\``,
+      );
     }
   });
 });
@@ -982,10 +1051,12 @@ const RETIRED_CALIBRATION_PARTS = [
  *  send its round to a scale nobody reads, and the entry-side pin would stay green. */
 const procedureFiles = (): ReadonlyMap<string, string> => {
   const files = new Map<string, string>();
-  const root = path.join(SKILLS_DIR, "cdd-docs-review");
+  const root = path.join(SKILLS_DIR, DOC_TYPE_PROCEDURE);
   const entry = path.join(root, "SKILL.md");
   if (existsSync(entry)) files.set("SKILL.md", readFileSync(entry, "utf8"));
-  for (const [file, text] of branchTextsOf()) files.set(`branches/${file}`, text);
+  for (const [file, text] of branchTextsOf(DOC_TYPE_PROCEDURE)) {
+    files.set(`branches/${file}`, text);
+  }
   return files;
 };
 
@@ -1020,16 +1091,12 @@ describe("P54 — the document face's calibration clause lives in the procedure'
     expect(offending, "the block carries a kind-specific noun").toEqual([]);
   });
 
-  it("is a different set from the engine's rubric — the code face's tiers are not these", () => {
+  it("is a different set from the code face's tiers — the code face's tiers are not these", () => {
     // Two grading tables, two homes: the document block grades a document's finding, and the
-    // code faces' rubric is folded into their prompt from the engine. A copy of the rubric's
-    // tier prose here would be the second home the split retired.
-    expect(block).not.toContain(SEVERITY_RUBRIC);
+    // code faces' tiers live in `cdd-code-review`'s entry and branch files. A copy of the code
+    // face's tier prose here would be the second home the split retired.
     expect(block, "the block restates the code face's blocker tier").not.toContain(
       "the functional result departs from expectation",
-    );
-    expect(SEVERITY_RUBRIC, "the engine's rubric took the document face's criterion").not.toContain(
-      "changes what the person acting on this document has to do",
     );
   });
 
@@ -1088,5 +1155,144 @@ describe("P54 — the document face's calibration clause lives in the procedure'
       "branches/plan.md: Severity is the engine's",
       "branches/plan.md: the prompt's shared calibration carries it",
     ]);
+  });
+});
+
+/** The concept the code face judges by — its one home, beside the code-face procedure. */
+const CONCEPT_DOC = path.join(SKILLS_DIR, CODE_FACE_PROCEDURE, "docs", "clean-code-as-document.md");
+
+/** The four points the concept states, in the order it states them. */
+const CONCEPT_POINTS = [
+  "Write-surface boundary",
+  "Same-file mirror ban",
+  "Self-explanatory code",
+  "Round-end self-check",
+] as const;
+
+/** The three carriers the review face judges a point by — each point is mapped to one of them,
+ *  and none of the three restates the concept. */
+const CONCEPT_CARRIERS = ["tier row", "lens question", "write-surface clause"] as const;
+
+/** The write-surface clause the mapping's point-4 row points at — the engine prompt's clause
+ *  that binds an implement or fix round, not a branch file's. */
+const SELF_CHECK_CLAUSE = "cl:clean-code-as-document";
+
+/** The two modes the mapping names, one paragraph each. */
+const CONCEPT_MODES = ["dispatch review round", "author-side self-check"] as const;
+
+describe("the clean-code-as-document concept is the code face's standard, mapped onto its review face", () => {
+  const concept = readFileSync(CONCEPT_DOC, "utf8");
+  const points = sectionBodyOf(concept, "## The four points");
+  const mapping = sectionBodyOf(concept, "## The review-face mapping");
+
+  it("states the four points both modes judge by", () => {
+    expect(points.length, "the concept carries no four-points section").toBeGreaterThan(0);
+    for (const point of CONCEPT_POINTS) {
+      expect(points, `the concept dropped the point: ${point}`).toContain(point);
+    }
+  });
+
+  it("maps each point to one of the three carriers, point 4 to the write-surface clause, and names both modes", () => {
+    expect(mapping.length, "the concept carries no review-face mapping").toBeGreaterThan(0);
+    for (const carrier of CONCEPT_CARRIERS) {
+      expect(mapping, `the mapping names no ${carrier}`).toContain(carrier);
+    }
+    for (const point of CONCEPT_POINTS) {
+      expect(mapping.toLowerCase(), `the mapping judges no ${point}`).toContain(
+        point.toLowerCase(),
+      );
+    }
+    const pointFour = mapping.split("\n").find((row) => row.includes("round-end self-check")) ?? "";
+    expect(pointFour, "the mapping's point-4 row names no write-surface clause").toContain(
+      SELF_CHECK_CLAUSE,
+    );
+    for (const mode of CONCEPT_MODES) {
+      expect(mapping.toLowerCase(), `the mapping names no ${mode}`).toContain(mode);
+    }
+  });
+});
+
+describe("the code face's procedure separates its two modes and names the inputs each takes", () => {
+  const text = SURFACE.text(CODE_FACE_PROCEDURE);
+  const heads = MODE_HEADS[CODE_FACE_PROCEDURE];
+  const dispatch = subsectionBodyOf(text, heads.dispatch);
+  const authorSide = subsectionBodyOf(text, heads.authorSide);
+  const modeStarts = [heads.dispatch, heads.authorSide]
+    .map((head) => text.indexOf(head))
+    .filter((at) => at !== -1);
+  const sharedClauses = text.slice(
+    text.indexOf(DISCIPLINE_SECTION),
+    modeStarts.length === 0 ? text.length : Math.min(...modeStarts),
+  );
+
+  it("carries both modes, each as its own discipline", () => {
+    expect(dispatch.length, "the procedure carries no dispatch mode").toBeGreaterThan(0);
+    expect(authorSide.length, "the procedure carries no author-side mode").toBeGreaterThan(0);
+  });
+
+  it("the dispatch mode names the carrier and hands the status to the engine", () => {
+    expect(dispatch, "the dispatch mode names no carrier").toContain(CARRIER_TOKEN);
+    expect(dispatch, "the dispatch mode does not hand the status to the engine").toMatch(
+      /\bthe engine's to derive\b/,
+    );
+  });
+
+  it("the author-side mode names no carrier and no status of its own", () => {
+    expect(authorSide, "the author-side mode names the round's carrier").not.toContain("OUTPUT_");
+    for (const token of STATUS_TOKENS) {
+      expect(authorSide, `the author-side mode speaks the status word ${token}`).not.toContain(
+        token,
+      );
+    }
+    expect(authorSide, "the author-side mode does not deny itself a carrier").toMatch(
+      /\bno carrier\b/,
+    );
+    expect(authorSide, "the author-side mode does not deny itself a status").toMatch(
+      /\bno status\b/,
+    );
+  });
+
+  it("the clauses shared by both modes carry no carrier, which is one mode's alone", () => {
+    expect(
+      sharedClauses.length,
+      "the `## Disciplines` section opens before the mode disciplines",
+    ).toBeGreaterThan(0);
+    expect(sharedClauses, "the shared clauses carry the round's carrier").not.toContain(
+      CARRIER_TOKEN,
+    );
+  });
+
+  it("neither mode prints, and neither carries a print imperative", () => {
+    for (const [mode, segment] of [
+      ["dispatch", dispatch],
+      ["author-side", authorSide],
+    ] as const) {
+      expect(segment, `the ${mode} mode does not state that it prints nothing`).toMatch(NO_PRINT);
+      expect(segment, `the ${mode} mode carries a print imperative`).not.toMatch(PRINT_IMPERATIVE);
+    }
+  });
+
+  it("names the fixed point each mode runs against", () => {
+    // One node, two sources: the dispatched round takes the fixed point the round context names,
+    // the author-side self-check takes `HEAD~1`.
+    const session = nodeOf(text, "run-mattpocock-code-review-session");
+    expect(session.length, "the procedure carries no upstream session node").toBeGreaterThan(0);
+    expect(session, "the session node names no fixed point for a dispatch review round").toContain(
+      "a dispatch review round takes the fixed point the round context names",
+    );
+    expect(
+      session,
+      "the session node names no fixed point for the author-side self-check",
+    ).toContain("the author-side self-check takes `HEAD~1`");
+  });
+
+  it("names all four spec source cells a round can hand", () => {
+    // The spec source is a named input per round: the reading node names every cell a round's
+    // context can carry, so a cell the engine hands is never read as prose.
+    const scope = nodeOf(text, "read-scope");
+    expect(scope.length, "the procedure carries no `read-scope` node").toBeGreaterThan(0);
+    for (const cell of ["INPUT_WAVE_BRIEF", "INPUT_PLAN", "INPUT_SPEC", "INPUT_REVIEWS"] as const) {
+      expect(scope, `\`read-scope\` names no ${cell} cell`).toContain(`\`${cell}\``);
+    }
   });
 });

@@ -78,6 +78,9 @@ const TOKENS = [
   ["skills/verification/", "deleted skill path"],
   ["cli-task", "deleted skill"],
   ["subagent-lifecycle", "dissolved doc (excl. anti-regression guards + dissolution statements)"],
+  // The retired concept name: the concept now ships as `clean-code-as-document`, so the old
+  // spelling survives only on historical surfaces (CHANGELOG.md, the frozen records).
+  ["code-as-documentation", "retired concept name (→ clean-code-as-document)"],
   ["executing-plans", "renamed skill"],
   ["cli-code-review", "deleted skill"],
   ["review-dispatch", "dissolved doc"],

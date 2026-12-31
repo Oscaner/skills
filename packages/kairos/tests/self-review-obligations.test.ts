@@ -1273,8 +1273,8 @@ describe("the code face's procedure separates its two modes and names the inputs
   });
 
   it("names the fixed point each mode runs against", () => {
-    // One node, two sources: the dispatched round takes the fixed point the round context names,
-    // the author-side self-check takes `HEAD~1`.
+    // The node that hands the upstream its inputs is where both sources sit: a mode that stopped
+    // naming its fixed point would leave its round to guess one.
     const session = nodeOf(text, "run-mattpocock-code-review-session");
     expect(session.length, "the procedure carries no upstream session node").toBeGreaterThan(0);
     expect(session, "the session node names no fixed point for a dispatch review round").toContain(

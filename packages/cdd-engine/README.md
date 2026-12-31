@@ -38,15 +38,15 @@ Use `cdd <group> <leaf> --help` for a command's full option list (for example `c
 
 ### Review criteria
 
-The two code faces select a criteria body from this package; each document review face reads the branch file its group selects, which ships with the `kairos` plugin:
+The two code faces and the two document faces each read the branch file their group selects, which ships with the `kairos` plugin: the code faces read `kairos:cdd-code-review` (its entry plus `branches/wave.md` · `branches/branch.md`), the document faces read `kairos:cdd-docs-review`.
 
 | Group | Where its criteria live |
 |-------------------|-------------------------|
-| `wave`, `branch` (the node shapes) | the changed-surface axes — standards, spec, buildability, scope |
+| `wave`, `branch` (the node shapes) | `branches/wave.md` · `branches/branch.md`, in the installed `kairos:cdd-code-review` |
 | `plan` (the plan document) | `branches/plan.md`, in the installed `kairos:cdd-docs-review` |
 | `spec` (the spec document) | `branches/spec.md` |
 
-Every review prompt carries the target type and the cross-type severity calibration, never that type's criteria prose, its node order or its lens words — those live in the branch file, and the name is the whole selector: the round context's `TARGET_TYPE` cell, the branch file's name and the procedure's branch are the same string, so there is no mapping table to keep in step. Each branch file opens by naming the type it serves, so a mismatched pair reads as a missing branch rather than as a document that passed. Upgrade this package and `@oscaner-skills/kairos` in the same batch: an engine newer than the installed plugin dispatches a document face with the calibration and the branch name, and nothing else to judge against.
+Every review prompt carries the target type and the cross-type severity calibration, never that type's criteria prose, its node order or its lens words — those live in the branch file of whichever procedure the round dispatches to (`kairos:cdd-code-review` for the code faces, `kairos:cdd-docs-review` for the document faces), and the name is the whole selector: the round context's `TARGET_TYPE` cell, the branch file's name and the procedure's branch are the same string, so there is no mapping table to keep in step. Each branch file opens by naming the type it serves, so a mismatched pair reads as a missing branch rather than as a document that passed. Upgrade this package and `@oscaner-skills/kairos` in the same batch: an engine newer than the installed plugin dispatches a review face with the calibration and the branch name, and nothing else to judge against.
 
 ### Decision records
 

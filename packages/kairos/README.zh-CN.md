@@ -1,6 +1,6 @@
 # @oscaner-skills/kairos
 
-> 🔗 **Mirror 同步声明**：本文件（`README.zh-CN.md`）是英文源 [README.md](README.md) 的同步中文 **mirror**——顶层章节集合逐条一致（8 段，节点按位置一一对应）；语义以英文源为准。**同步时间戳**：2026-12-24。
+> 🔗 **Mirror 同步声明**：本文件（`README.zh-CN.md`）是英文源 [README.md](README.md) 的同步中文 **mirror**——顶层章节集合逐条一致（8 段，节点按位置一一对应）；语义以英文源为准。**同步时间戳**：2026-12-31。
 
 [English](README.md) | [中文](README.zh-CN.md)
 
@@ -45,11 +45,11 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | 开发 | `cdd-dev` | 每波的 implement / review / fix 轮次，以及关闭本次变更的分支评审 |
 | 收口 | `cdd-close` | 收尾决策，随后关闭相关 issue |
 
-`cdd-docs-review` 判每一种文档面（spec、plan）；`cdd-docs-fix` 修复其发现；`cdd-prune` 退役过期的文档与会话。`cdd-writing-docs` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
+`cdd-docs-review` 判每一种文档面（spec、plan）；`cdd-docs-fix` 修复其发现；`cdd-code-review` 判代码面（wave、branch）以及 implement 或 fix 轮对自己提交所跑的作者侧自查；`cdd-prune` 退役过期的文档与会话。`cdd-writing-docs` 停在它的 `intent-window` 节点，这是家族里唯一的人工批准停点，问的是有没有要补或要改。每轮如何判定、下一个去向如何依据证据推演，见 [cdd-engine README](../cdd-engine/README.zh-CN.md)。
 
 ## 技能
 
-`cdd-*` 家族——`cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`。
+`cdd-*` 家族——`cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-code-review` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`。
 
 | 技能 | 类型 | 说明 |
 |------|------|------|
@@ -58,6 +58,7 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `plan base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
+| `cdd-code-review` | 工具 | 代码评审程序：clean-code-as-document 概念、wave 与 branch 两个面的分支文件，以及 implement 或 fix 轮对自己提交所跑的作者侧自查 |
 | `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 自检义务 id |
 | `cdd-docs-fix` | 工具 | 文档修复程序：验证一次派发轮次的发现与裁定，按它指名的类落地，普查每处改动的引用者，并为每条发现记一条处置 |
 | `cdd-prune` | 工具 | 退役程序：读取引擎的只读 prune 扫描，列出孤儿文档与阶段工作区，只执行已确认的删除 |
@@ -138,12 +139,12 @@ kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性�
 
 ### 上游面
 
-代码面不写在本仓。它们各自交给 **mattpocock-skills**，由各宿主自己的包管理器安装，**从不 vendor 进本仓**：
+代码面不全写在本仓。`implement` 与 `fix` 交给 **mattpocock-skills**，由各宿主自己的包管理器安装，**从不 vendor 进本仓**；代码评审则解析到 `kairos:cdd-code-review`：
 
 | 面 | 交给 |
 |---|---|
 | `implement` | `mattpocock-skills:implement` |
-| `wave review` · `branch review` | `mattpocock-skills:code-review` |
+| `wave review` · `branch review` | `kairos:cdd-code-review`（内部按名调 `mattpocock-skills:code-review`） |
 | `wave fix` · `branch fix` | `mattpocock-skills:diagnosing-bugs` |
 
 文档面不外派给第三方插件。它们的评审解析到 `kairos:cdd-docs-review`，修复解析到 `kairos:cdd-docs-fix`；`cdd-design` 在设计前沿之前打开 `/mattpocock-skills:grilling`，`cdd-close` 用 `/mattpocock-skills:pr` 写 PR 描述。技能散文中点名的每个跨技能引用都解析到一个已安装的插件；引用到的插件没有安装行时，派发在子进程启动之前就被拒绝。

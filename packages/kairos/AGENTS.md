@@ -4,7 +4,7 @@ Package-specific guidance for the kairos plugin. Repository-wide rules stay in t
 
 ## Package boundaries
 
-- `skills/` carries the shipped `cdd-*` skill family (`cdd-close` · `cdd-design` · `cdd-dev` · `cdd-docs-fix` · `cdd-docs-review` · `cdd-plan` · `cdd-prune` · `cdd-writing-docs`); `SKILL.md` and its optional `docs/` are the consumer surface.
+- `skills/` carries the shipped `cdd-*` skill family (`cdd-close` · `cdd-code-review` · `cdd-design` · `cdd-dev` · `cdd-docs-fix` · `cdd-docs-review` · `cdd-plan` · `cdd-prune` · `cdd-writing-docs`); `SKILL.md` and its optional `docs/` are the consumer surface.
 - `tests/` carries the kairos suite: skill anatomy, word faces, behaviour trees, presentation-surface probes, grep sweeps and pi-package contract checks.
 - `README.md` / `README.zh-CN.md` are the package's installation, skill and coexistence reference (mirror pair kept in sync).
 - kairos and `packages/cdd-engine` ship as one release batch; `lexis` is a separate standalone plugin and is not installed by `cdd init`.

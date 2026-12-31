@@ -361,8 +361,7 @@ const tierRowKeysOf = (text: string): readonly string[] => {
 const entryLensWordsOf = (text: string, words: readonly string[]): readonly string[] =>
   words.filter((word) => text.includes(`\`${word}\``));
 
-/** How many times a segment states one token — the import pin counts one import, the
- *  `NEXT-LOOP` hub one skill name. */
+/** How many times a segment states one token. */
 const countOf = (segment: string, token: string): number => segment.split(token).length - 1;
 
 /** The section the `## Invariants` pins read — the heading's own bytes, spelled once so every

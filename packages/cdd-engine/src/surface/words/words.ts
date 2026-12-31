@@ -35,7 +35,7 @@
 //   · `route`    — the `next:` classifier's words and the skill-ref instruction template.
 //
 // NOT here, by the same rule: the re-grade note's mark, separator, reason fold and synthesis
-// live with the criteria that judge it (`docs/judging/criteria.ts`), and the board connects
+// live with the shared small pieces (`docs/judging/criteria.ts`), and the board connects
 // that composition into its token tail. A note row here would be a second copy of one
 // judgment.
 //

@@ -351,14 +351,13 @@ test("grep sweep: engine-internal names in the shipped prose → 0 hits", () => 
 });
 
 // P7 §8.4 — the consumer-face lexicon sweep. The engine retired the commit-sha scope
-// vocabulary (WAVE_BASE / FIX_BASE / INPUT_RANGE / OUTPUT_BRIEF) and the
-// branch review's `--head` flag; the consumer prose that ships to harness users (the
-// kairos skills + the README family, both languages) must carry zero residual. The
-// engine's own source face is pinned separately in its suite (cli.test.ts); this sweep
-// owns the shipped-prose surface, whose ownership is the kairos plane (the consumer
-// story lives here). The internal program records under `docs/` are outside this scan
-// set by construction — they are the phase history, and a retired form named there is a
-// record of what was retired, never a live residual.
+// vocabulary and the branch review's `--head` flag (both listed once, in the grep below);
+// the consumer prose that ships to harness users (the kairos skills + the README family,
+// both languages) must carry zero residual. This sweep owns the shipped-prose surface,
+// whose ownership is the kairos plane (the consumer story lives here). The internal
+// program records under `docs/` are outside this scan set by construction — they are the
+// phase history, and a retired form named there is a record of what was retired, never a
+// live residual.
 test("grep sweep: the retired consumer-face lexicon in shipped prose → 0 hits", () => {
   // The consumer-prose scan set — the kairos skills + the README family (root + the two
   // packages, EN + zh), where a consumer reads the CLI contract. `--head` is pinned as

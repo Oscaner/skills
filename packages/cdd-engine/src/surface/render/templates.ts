@@ -22,9 +22,9 @@
 //     prompt is a declared row rather than one row with a branch. A review row shares one
 //     frame and one tail; what differs between one target and another is the TARGET TYPE it
 //     serves and the criteria home its clause names, never a second spelling of the criteria
-//     it is graded by: a document face's type-specific criteria AND its calibration live in
-//     the review procedure — its entry and the branch for that type — so its criteria line
-//     is a POINTER and the band carries neither the rubric nor a second grading table.
+//     it is graded by: a review face's type-specific criteria AND its calibration live in its
+//     procedure — the entry and the branch for that type — so its criteria line is a POINTER
+//     and the band carries neither the rubric nor a second grading table.
 //
 // `$version` is the band's own version: it rides the first line of every rendered prompt
 // (`$version <n>`). A band IS the contract a dispatched child reads, so any byte of it that
@@ -58,12 +58,6 @@
 //
 // Module-level exports are types, the declared table and the class — zero bare functions.
 
-import {
-  CRITERIA,
-  isCodeReviewKind,
-  LENS_QUESTIONS,
-  reviewKindOf,
-} from "../../docs/judging/criteria.ts";
 import type { TargetType } from "../../run/advance/target-faces.ts";
 
 /** The work-mode rows of the dispatch table — every work mode except `review`, whose rows
@@ -310,8 +304,8 @@ export const CLAUSES: Readonly<Record<string, ClauseDecl>> = {
     text: "**Scope lock:** use only this round's inputs in `## Round context`. No full plan reads. No extra features, no tangential refactors, no scope creep.",
     group: "write-surface",
   },
-  "cl:code-carries-behaviour": {
-    text: "Comments carry only what the code cannot express: external constraints, platform-forced non-obvious behaviour, links. Everything else the code says itself: naming carries domain meaning, types encode constraints, one unit one responsibility, structure mirrors the domain. Remove surprise with rename, extract, type or restructure — never with prose that explains it. When this round writes a file, delete the comments in that file that restate its code and let the code say it instead — inside this round's write surface, that cleanup is part of the change, not scope creep.",
+  "cl:clean-code-as-document": {
+    text: "**Clean code as a document:** the concept `clean-code-as-document` lives in the `kairos:cdd-code-review` program's concept document (`docs/clean-code-as-document.md`) — read it. Deleting prose that restates its code inside this round's write surface is part of the change, not scope creep. Before this round ends, commit your changes to the current branch, then load `/kairos:cdd-code-review` (pi: `/skill:cdd-code-review`) by name and run its author-side self-check with `HEAD~1` as the fixed point over this round's write surface only — fix every defect in place, and land those fixes as a separate fix commit on top of this round's commit. The round's main commit still follows `cl:atomic-commit`'s one-atomic-commit rule; that fix commit is the one commit the rule explicitly exempts — a second commit in the same round.",
     group: "write-surface",
     requires: { direction: "write", face: "code" },
   },
@@ -432,21 +426,26 @@ const CLAUSE_TEXTS: Readonly<Record<string, string>> = Object.fromEntries(
 // the shared blocks and the review criteria
 // ---------------------------------------------------------------------------
 
-/** The code faces' criteria sentence — the reviewer reads the criteria the band itself
- *  carries, on the reference face the round context names. */
-const CODE_CRITERIA = `review the criteria below against the reference face named in the round context. A wave review judges \`INPUT_WAVE_BRIEF\` (the complete plan mirror, plus the previous review round's \`## Notes\` section when it left any — a note changes no conclusion); the plan review judges the plan at \`INPUT_PLAN\`; the branch review judges the live tree against its base branch (\`INPUT_PLAN\` is its plan-conformance reference); and the spec review judges the spec at \`INPUT_SPEC\`.`;
-
-/** The pointer a document face's criteria line carries — the ONE declaration of where a
+/** The pointer a review face's criteria line carries — the ONE declaration of where a
  *  type's criteria and calibration live, so the clause beside it and the line below it cannot
  *  settle on separate homes. It states WHERE they live and repeats neither: the type's branch
  *  is the home of its questions, and the procedure's entry the home of the block they are
  *  graded against. */
-export const CALIBRATE_POINTER =
-  "this type's criteria and its calibration live in the `kairos:cdd-docs-review` procedure — in its entry and in its branch for this type";
+const pointerTo = (program: string): string =>
+  `this type's criteria and its calibration live in the \`${program}\` procedure — in its entry and in its branch for this type`;
 
-/** The document faces' criteria sentence — there is nothing below to read, so it spells the
- *  pointer above and then names the reference face the round context carries. Each half is a
- *  reference: the home has one declaration above, and this sentence adds none. */
+/** The document faces' pointer — their program is `kairos:cdd-docs-review`. */
+export const CALIBRATE_POINTER = pointerTo("kairos:cdd-docs-review");
+
+/** The code faces' pointer — their program is `kairos:cdd-code-review`. */
+export const CODE_CALIBRATE_POINTER = pointerTo("kairos:cdd-code-review");
+
+/** The code faces' criteria sentence — there is nothing below to read, so it spells the code
+ *  pointer and then names the reference face the round context carries. */
+const CODE_CRITERIA = `${CODE_CALIBRATE_POINTER}; the reference face is the one the round context names.`;
+
+/** The document faces' criteria sentence — the same shape as the code faces', over the
+ *  document pointer. */
 const DOCUMENT_CRITERIA = `${CALIBRATE_POINTER}; the reference face is the one the round context names.`;
 
 /**
@@ -495,25 +494,14 @@ const BLOCKS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * One review row's own sentences — the criteria line its family prints, plus the lens labels
- * on a code face. A code face prints the lens vocabulary and the criteria body its foreign
- * review procedure is graded from; a document face prints the criteria POINTER its family
- * shares, since its type-specific criteria and calibration live in the review procedure.
+ * One review row's own sentences — the criteria POINTER line its family prints. Both families
+ * print a pointer and nothing else: a code face's criteria and calibration live in its own
+ * program's entry and branch, a document face's in its procedure's, so the band never carries
+ * a second grading table.
  */
-const reviewOwnOf = (type: TargetType, face: BandFace): readonly string[] => {
-  if (face !== "code") {
-    return [`**Criteria — ${type}:** ${CALIBRATE_POINTER}`];
-  }
-  const kind = reviewKindOf(type);
-  if (!isCodeReviewKind(kind)) {
-    throw new Error(`templates: review row "${type}" declares face code but is not a code review`);
-  }
-  const lenses = [...new Set(LENS_QUESTIONS.forKind(kind).map((row) => row.lens))];
-  return [
-    `**Lens labels:** one of \`${lenses.join(" | ")}\` — every finding MUST carry its \`lens\`.`,
-    `**Criteria — ${type}:** ${CRITERIA.textOf(kind)}`,
-  ];
-};
+const reviewOwnOf = (type: TargetType, face: BandFace): readonly string[] => [
+  `**Criteria — ${type}:** ${face === "code" ? CODE_CALIBRATE_POINTER : CALIBRATE_POINTER}`,
+];
 
 /** One review row's declaration — its target family selection and its own sentences. */
 interface ReviewRowDecl {
@@ -755,7 +743,7 @@ const RETURN_PROSE = [
   "(fail: an uncaught failure → exit non-zero with a one-line reason)",
 ] as const;
 
-const PROMPT_VERSION = 48;
+const PROMPT_VERSION = 49;
 
 /** The prompt data plane — the band families, the shared return zone and the clause
  *  partials the shells name. */

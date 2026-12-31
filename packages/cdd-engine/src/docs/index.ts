@@ -24,7 +24,7 @@
 // `identity/` (the three document types and their declared registries, the location
 // vocabulary, the six derived projections, the three parse faces and the `SKILL.md`
 // anatomy contract) ·
-// `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
+// `judging/` (the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
 // table and the strategy family it points at, the coordinator, the locator engine, the WARN
 // observation face, the path grammar, the document index and its proven-closure reading,
@@ -59,13 +59,6 @@ import {
   DecisionRelations,
   type DocumentWorld,
 } from "./judging/closure.ts";
-import {
-  type CodeReviewKind,
-  CRITERIA,
-  type LensQuestionRow,
-  type ReviewCriteria,
-  type ReviewKind,
-} from "./judging/criteria.ts";
 import type { Finding, LedgerFacts } from "./judging/invariants.ts";
 import { Judge, type JudgeInput, judgeInputOf } from "./judging/judge.ts";
 import { LintPass, type Warn } from "./judging/lint.ts";
@@ -168,32 +161,12 @@ export {
   type RequestedFinding,
 } from "./judging/completion.ts";
 export {
-  CALIBRATION_TAIL,
-  type CodeReviewKind,
-  CRITERIA,
-  CRITERIA_BODIES,
-  type CriteriaFace,
-  type CriteriaRow,
-  type CriteriaTier,
-  CriteriaTiers,
   displayReason,
-  isCodeReviewKind,
-  LENS_QUESTIONS,
-  type LensQuestionRow,
-  LensQuestions,
   REGRADE_MARK,
   REGRADE_NOTE_SEPARATOR,
-  REVIEW_BODY_TEXT,
-  REVIEW_CODE_KINDS,
-  ReviewCriteria,
   type ReviewKind,
-  RUBRIC_PREAMBLE,
-  RUBRIC_SLOTS,
   regradeNote,
-  reviewGuideOf,
   reviewKindOf,
-  SEVERITY_RUBRIC,
-  TIER_ORDER,
 } from "./judging/criteria.ts";
 export {
   CHANGE_HISTORY_COLUMNS,
@@ -411,7 +384,6 @@ export class Documents {
   readonly #readText: DocumentReader;
   readonly #translate: Translate;
   readonly #projector = new Projector(declaredRegistries);
-  readonly #criteria: ReviewCriteria = CRITERIA;
   readonly #skeleton: SkeletonAssembler;
   readonly #world: DocumentWorld;
   readonly #decisionLedger: DecisionLedgerPort | undefined;
@@ -506,19 +478,6 @@ export class Documents {
       kind: "projection",
       text: `${JSON.stringify(this.#projector.schema()[type], null, 2)}\n`,
     };
-  }
-
-  /** One CODE-face kind's criteria text — the body with its numbered lens list, the bytes
-   *  the prompt's `**Criteria — <type>:**` line carries. The parameter is the code-face key
-   *  set: a document face has no criteria text here, and passing one is a compile error
-   *  rather than a runtime refusal, because no caller can reach it with one. */
-  criteriaOf(kind: CodeReviewKind): string {
-    return this.#criteria.textOf(kind);
-  }
-
-  /** One review kind's lens questions, in declaration order. */
-  lensQuestionsOf(kind: ReviewKind): readonly LensQuestionRow[] {
-    return this.#criteria.lensQuestionsOf(kind);
   }
 
   /** One document type's skeleton BYTES — no trailing newline, so a caller that compares

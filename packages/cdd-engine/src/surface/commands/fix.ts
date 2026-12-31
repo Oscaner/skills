@@ -1,10 +1,12 @@
 // packages/cdd-engine/src/surface/commands/fix.ts
-// `cdd fix` — the findings face's dispatch shell.
+// `cdd spec|plan|wave|branch fix` — the findings face's dispatch shell.
 //
-// INVARIANT — three actions and no fourth: read the parsed flags, call ONE `run/` entry, hand
-// its return value to the ONE output face. The dispatch / forecast fork reads the program
-// flag's VALUE alone. The `--reviews` value the fix face consumes is carried by the frame's
-// argv-side input, so the shell never normalizes a carrier path of its own.
+// INVARIANT — three actions and no fourth: read the parsed flags and the positional path,
+// call ONE `run/` entry, hand its return value to the ONE output face. The dispatch /
+// forecast fork reads the program flag's VALUE alone; the target type is the invoking
+// group's name, so the shell reads no type flag at all. The `--reviews` value the fix face
+// consumes is carried by the frame's argv-side input, so the shell never normalizes a carrier
+// path of its own.
 
 import type { FrameRequest } from "../../run/advance/frame.ts";
 import type { TargetType } from "../../run/advance/target-faces.ts";
@@ -32,14 +34,17 @@ export class FixCommand {
     return this.#report.report(outcome, parsed.commandPath);
   }
 
-  /** The parsed flags, as the frame's argv-side input. */
+  /** The parsed flags and the positional path, as the frame's argv-side input. The group
+   *  names the type; a document group addresses its own document positionally while the wave
+   *  and branch groups carry `--plan`. */
   static requestOf(parsed: ParsedCommand): FrameRequest {
+    const type = parsed.commandPath.split(" ")[0] as TargetType;
+    const path = parsed.positionals[0] ?? parsed.args.plan;
     return {
       command: "fix",
-      type: (parsed.args.type ?? "wave") as TargetType,
+      type,
       ...(parsed.args.tasks === undefined ? {} : { tasks: parsed.args.tasks }),
-      ...(parsed.args.plan === undefined ? {} : { plan: parsed.args.plan }),
-      ...(parsed.args.spec === undefined ? {} : { spec: parsed.args.spec }),
+      ...(path === undefined ? {} : type === "spec" ? { spec: path } : { plan: path }),
       ...(parsed.args.reviews === undefined ? {} : { reviews: parsed.args.reviews }),
       ...(parsed.args.cutover === "true" ? { cutover: true } : {}),
     };

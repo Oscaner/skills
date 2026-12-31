@@ -307,6 +307,29 @@ export type ProjectionResult =
 export type SkeletonWrite = TextWriteOutcome | { readonly kind: "missing-target" };
 
 /**
+ * One decision's freeze face — the closed answer `decision board` prints, read with no rule
+ * row walked: the declared slug, the findings the ledger comparison answered, the two
+ * independent readings (`readings` — the ledger-status row and the currency row, both
+ * printed, neither taking priority) and the decision's declared relations.
+ */
+export type DecisionFreezeFace =
+  | {
+      readonly kind: "freeze";
+      /** The decision's declared slug; empty when the head declares none. */
+      readonly slug: string;
+      /** The ledger comparison's freeze findings (digest mismatch, unreadable ledger) — empty
+       *  when the ledger row matches the bytes or names no row. */
+      readonly findings: readonly Finding[];
+      /** The readings the freeze face prints, in their own order. */
+      readonly readings: readonly string[];
+      /** The decision slugs this decision declares it supersedes. */
+      readonly supersedes: readonly string[];
+      /** The decision slugs this decision declares related to itself. */
+      readonly related: readonly string[];
+    }
+  | ReadFailure;
+
+/**
  * One document's judged reading — the closed answer `cdd check` prints, and the ONE gate it
  * walks. The three arms are the three things a target read can be:
  *   · `judged` — the declared type, every stamped finding, the two document facts the yield
@@ -561,6 +584,36 @@ export class Documents {
       layersAvailable: declared.type !== "plan" || input.taskLayers !== undefined,
       graphIssues: issues.map((issue) => TaskGraph.detailLine(issue)),
       readings,
+    };
+  }
+
+  /**
+   * One decision document's freeze face — the slug, the ledger comparison's findings and the
+   * relation readings, read WITHOUT walking a rule row. A decision whose contract would fail
+   * still answers its freeze state, because no contract judgment runs here; the ledger
+   * comparison and the relation reads are the same ones `judgeTarget` folds in, so the two
+   * faces cannot disagree about a freeze state.
+   */
+  freezeFaceOf(target: RepoPath): DecisionFreezeFace {
+    const read = this.#readText(target);
+    if (read.kind !== "text") return read;
+    let head: ReturnType<typeof frontmatterOf>["head"] | null = null;
+    try {
+      head = frontmatterOf(read.value).head;
+    } catch {
+      head = null;
+    }
+    const findings: Finding[] = [];
+    const readings = this.#readingsOf("decision", read.value, target, findings);
+    const relations = (key: string): readonly string[] =>
+      (head?.values(key) ?? []).map((value) => value.trim()).filter((value) => value !== "");
+    return {
+      kind: "freeze",
+      slug: head?.slug ?? "",
+      findings,
+      readings,
+      supersedes: relations("supersedes"),
+      related: relations("related"),
     };
   }
 

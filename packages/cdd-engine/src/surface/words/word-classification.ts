@@ -222,6 +222,9 @@ export const FROZEN_LIST: readonly FrozenPoint[] = [
   { point: "surface/commands/projection.ts#valueToken.intList", literal: "<n|n,n,…>" },
   { point: "surface/commands/projection.ts#valueToken.int", literal: "<n>" },
   { point: "bin.ts#errorPrefix", literal: "cdd: " },
+  { point: "surface/index.ts#decisionBoardSlug", literal: "slug: " },
+  { point: "surface/index.ts#decisionBoardSupersedes", literal: "supersedes: " },
+  { point: "surface/index.ts#decisionBoardRelated", literal: "related: " },
 ];
 
 /** The translation key list — every catalog key the shipped message catalogs declare (the
@@ -434,7 +437,6 @@ export const TRANSLATION_KEY_LIST: readonly string[] = [
   "surface.check.reading.drivenByNotCurrent",
   "surface.check.reading.relatedDangling",
   "surface.check.usage.absentDocType",
-  "surface.check.usage.bothTargets",
   "surface.check.usage.missingTarget",
   "surface.check.usage.retiredDocType",
   "surface.check.usage.retiredDocTypeNoSuccessor",

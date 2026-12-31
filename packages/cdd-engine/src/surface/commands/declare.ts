@@ -37,7 +37,7 @@ import type { InitLine } from "../render/init.ts";
 import type { CheckedDisplay } from "../render/route.ts";
 import type { UsageInput } from "../render/usage.ts";
 import type { CheckValue } from "./check.ts";
-import type { DecisionLandValue } from "./decision.ts";
+import type { DecisionBoardValue, DecisionLandValue } from "./decision.ts";
 
 /** The component-value types of the argv channel (the CLI parse validates by these). */
 export type ChannelValueType = "string" | "path" | "int-list" | "enum" | "int" | "bool";
@@ -719,7 +719,10 @@ export type CliOutcome =
   /** One `prune` scan's entries, in the uniform entry shape. */
   | { readonly kind: "prune"; readonly value: readonly PruneEntry[] }
   /** One `decision land` invocation's closed answer. */
-  | { readonly kind: "decision-land"; readonly value: DecisionLandValue };
+  | { readonly kind: "decision-land"; readonly value: DecisionLandValue }
+  /** One `decision board` invocation's closed answer — the freeze face, or the coordinate the
+   *  read could not produce. */
+  | { readonly kind: "decision-board"; readonly value: DecisionBoardValue };
 
 /** The ONE output face a shell holds — the surface door's report method, as a shell sees it.
  *  `commandPath` is the caller's own node path, handed over rather than re-derived so the

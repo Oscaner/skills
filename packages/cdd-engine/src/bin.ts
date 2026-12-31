@@ -340,7 +340,6 @@ export class Boot {
           root: env.paths.root,
           world,
           inflight: async () => InFlight.inspectReadOnly(env.workspace),
-          env: process.env,
         }).run(),
       ...(seams.io === undefined ? {} : { io: seams.io }),
     });

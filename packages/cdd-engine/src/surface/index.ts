@@ -63,8 +63,12 @@ import type {
 import type { DecisionLedger } from "../run/ledger/decisions.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
-import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
-import { DecisionCommand, type DecisionLandValue } from "./commands/decision.ts";
+import { CheckCommand, type CheckValue } from "./commands/check.ts";
+import {
+  type DecisionBoardValue,
+  DecisionCommand,
+  type DecisionLandValue,
+} from "./commands/decision.ts";
 import {
   type ChecksDisplay,
   CLI_COMMANDS,
@@ -494,6 +498,8 @@ export class Cli {
         return this.#reportPrune(outcome.value);
       case "decision-land":
         return this.#reportDecisionLand(outcome.value);
+      case "decision-board":
+        return this.#reportDecisionBoard(outcome.value);
       default:
         return this.#reportUsage(outcome, commandPath);
     }
@@ -524,7 +530,7 @@ export class Cli {
     // command's misuse lands on, so a `check` with no target and an undeclared option answer
     // one stream.
     if (value.kind === "usage") {
-      return this.#writeLines("stderr", [Cli.#checkUsageLine(value, this.words)], 2);
+      return this.#writeLines("stderr", [this.words.checkUsage("missingTarget")], 2);
     }
     if (value.kind === "read-failure") {
       return this.#writeLines(
@@ -582,14 +588,6 @@ export class Cli {
     return lines;
   }
 
-  /** One invocation-shape refusal's line — the flag the caller has to pass, or the two it has
-   *  to choose between. */
-  static #checkUsageLine(value: CheckUsage, words: Words): string {
-    return value.reason === "missing-target"
-      ? words.checkUsage("missingTarget")
-      : words.checkUsage("bothTargets");
-  }
-
   /** One `decision land` answer — the success rows on stdout, every refusal named on stderr. */
   #reportDecisionLand(value: DecisionLandValue): number {
     if (value.kind === "landed") {
@@ -639,6 +637,26 @@ export class Cli {
       [this.words.decisionMessage(kind, { target: value.target })],
       1,
     );
+  }
+
+  /** One decision's freeze face — the slug, the freeze findings the ledger comparison
+   *  answered, the two independent readings and the supersedes / related relations. No rule
+   *  row runs here, so a decision whose contract fails still prints its freeze state; an
+   *  unreadable target answers the same usage line `check` does. */
+  #reportDecisionBoard(value: DecisionBoardValue): number {
+    if (value.kind === "unreadable") {
+      return this.#writeLines(
+        "stderr",
+        [this.words.checkUsage("unreadableTarget", String(value.target))],
+        2,
+      );
+    }
+    const lines: string[] = [`slug: ${value.slug}`];
+    lines.push(...value.findings.map((finding) => JudgingLine.of(finding)));
+    lines.push(...value.readings);
+    if (value.supersedes.length > 0) lines.push(`supersedes: ${value.supersedes.join(", ")}`);
+    if (value.related.length > 0) lines.push(`related: ${value.related.join(", ")}`);
+    return this.#writeLines("stdout", lines, 0);
   }
 
   /** One prune scan — every entry printed as one JSON line of the uniform entry shape
@@ -1073,7 +1091,6 @@ export class Cli {
         }).run(parsed);
       case "spec board":
       case "plan board":
-      case "decision board":
         return await new BoardCommand({
           run: this.#need("run"),
           typeOf: (request) => this.#need("boardType")(request),
@@ -1082,12 +1099,15 @@ export class Cli {
       case "prune":
         return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
       case "decision land":
-        return new DecisionCommand({
+      case "decision board": {
+        const shell = new DecisionCommand({
           documents: this.#need("documents"),
           ledger: this.#need("decisionLedger"),
           relative: (raw) => this.#need("relative")(raw),
           report,
-        }).run(parsed);
+        });
+        return parsed.commandPath === "decision board" ? shell.board(parsed) : shell.run(parsed);
+      }
       case "plan base set":
       case "plan base get":
         return new BaseCommand({

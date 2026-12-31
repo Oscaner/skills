@@ -1,10 +1,13 @@
 // packages/cdd-engine/src/surface/commands/decision.ts
-// `cdd decision land` — the one write leaf that freezes a decision record.
+// `cdd decision land <path>` and `cdd decision board <path>` — the decision group's two
+// shells.
 //
-// INVARIANT — judge first, record second: the document's own doc-contract runs before the
-// ledger write, and an already landed slug is never overwritten (the ledger only compares).
+// INVARIANT — judge first, record second: `land` runs the document's own doc-contract before
+// the ledger write, and an already landed slug is never overwritten (the ledger only
+// compares). `board` judges no contract at all: it renders the freeze face the document slice
+// reads, so a decision whose contract fails still answers its freeze state.
 
-import type { Documents, Finding } from "../../docs/index.ts";
+import type { DecisionFreezeFace, Documents, Finding } from "../../docs/index.ts";
 import type { DecisionLedger } from "../../run/ledger/decisions.ts";
 import type { CliOutcome, CommandReporter, ParsedCommand } from "./declare.ts";
 import type { RelativePath } from "./schema.ts";
@@ -31,8 +34,15 @@ export type DecisionLandValue =
       readonly findings?: readonly Finding[];
     };
 
-/** DecisionCommand — the `decision land` shell. Invariant: one document judgment before one
- *  ledger landing (see the file's header). */
+/** The `decision board` answer, as the shell hands it to the surface door: the freeze face,
+ *  or the coordinate the read could not produce. */
+export type DecisionBoardValue =
+  | Extract<DecisionFreezeFace, { kind: "freeze" }>
+  | { readonly kind: "unreadable"; readonly target: string };
+
+/** DecisionCommand — the `decision` group's shells. Invariant: one document judgment before
+ *  one ledger landing, and one freeze-face read with no judgment at all (see the file's
+ *  header). */
 export class DecisionCommand {
   readonly #documents: Documents;
   readonly #ledger: DecisionLedger;
@@ -51,14 +61,23 @@ export class DecisionCommand {
     this.#report = opts.report;
   }
 
-  /** Run one `decision land` invocation. */
+  /** Run one `decision land` invocation — the document path is the command's own positional. */
   run(parsed: ParsedCommand): number {
-    const raw = parsed.args.spec ?? "";
+    const raw = parsed.positionals[0] ?? "";
     const rel = this.#relative(raw);
     const outcome: CliOutcome = {
       kind: "decision-land",
       value: this.#valueOf(rel),
     };
+    return this.#report.report(outcome, parsed.commandPath);
+  }
+
+  /** Run one `decision board` invocation — the freeze face of the positional document. */
+  board(parsed: ParsedCommand): number {
+    const face = this.#documents.freezeFaceOf(this.#relative(parsed.positionals[0] ?? ""));
+    const value: DecisionBoardValue =
+      face.kind === "read-failure" ? { kind: "unreadable", target: String(face.target) } : face;
+    const outcome: CliOutcome = { kind: "decision-board", value };
     return this.#report.report(outcome, parsed.commandPath);
   }
 

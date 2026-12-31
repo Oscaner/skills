@@ -1,16 +1,15 @@
 // packages/cdd-engine/src/surface/commands/board.ts
-// `cdd board` — the progress board's pure read.
+// `cdd spec|plan board <path>` — the progress board's pure read.
 //
-// INVARIANT — three actions and no fourth: read the parsed flags, call `Run#boardOf` ONCE,
+// INVARIANT — three actions and no fourth: read the positional path, call `Run#boardOf` ONCE,
 // hand its value to the ONE output face with the depth the caller asked for. The shell judges
 // neither which family prints nor which round is anomalous: `--detail` is one VALUE the board
 // renderer reads, and the tree-level refusal, the in-flight record and the artifact inventory
 // are all the read's own cells.
 //
-// The entry document's target TYPE is not argv at all — it is the declaration the document
-// itself carries, so it arrives through the injected `TargetTypeRead` the composition root
-// resolves with one document read. A shell that guessed it would put a second document reader
-// behind one board.
+// The entry document's target TYPE is the invoking group's name (`spec` · `plan`), read off
+// the injected `TargetTypeRead` the composition root resolves from the command path — never
+// an argv flag.
 
 import type { FrameRequest } from "../../run/advance/frame.ts";
 import type { TargetType } from "../../run/advance/target-faces.ts";
@@ -56,13 +55,15 @@ export class BoardCommand {
     return { detail: detail === "brief" || detail === "full" ? detail : "standard" };
   }
 
-  /** The parsed flags, as the board read's argv-side input. */
+  /** The positional path and the group's type, as the board read's argv-side input. The
+   *  frame's two target cells name the document the group addresses: `spec` on the spec
+   *  group, `plan` on the plan group. */
   static requestOf(parsed: ParsedCommand, type: TargetType): FrameRequest {
+    const path = parsed.positionals[0];
     return {
       command: "board",
       type,
-      ...(parsed.args.plan === undefined ? {} : { plan: parsed.args.plan }),
-      ...(parsed.args.spec === undefined ? {} : { spec: parsed.args.spec }),
+      ...(path === undefined ? {} : type === "spec" ? { spec: path } : { plan: path }),
     };
   }
 }

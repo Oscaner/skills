@@ -493,7 +493,6 @@ export interface ArtifactWords {
  */
 export type CheckUsageKind =
   | "missingTarget"
-  | "bothTargets"
   | "unreadableTarget"
   | "unknownDocType"
   | "retiredDocType"
@@ -1001,7 +1000,6 @@ export class Words {
       verdicts: literal.verdicts,
       usage: {
         missingTarget: this.#translate("surface.check.usage.missingTarget"),
-        bothTargets: this.#translate("surface.check.usage.bothTargets"),
         unreadableTarget: this.#translate("surface.check.usage.unreadableTarget", {
           target: "{target}",
         }),

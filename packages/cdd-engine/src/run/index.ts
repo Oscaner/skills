@@ -267,7 +267,6 @@ export {
   type PruneEntry,
   type PruneEntryClass,
   type PruneEntryStatus,
-  type PruneFace,
   PruneScan,
   type PruneScanOptions,
   WORKSPACE_BLOCKED_PRIORITY,

@@ -1,6 +1,6 @@
 ---
 name: cdd-design
-description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context, runs `grilling`, lands the decision record as the only writer of one, and hands the request to the parameterized document writer `cdd-writing-docs` when a spec is owed. Callable standalone; invoke it by name as the `kairos` plugin's `cdd-design` skill.
+description: Independent brainstorm orchestrator -- Node-anchored flow with digraph as single control-flow source of truth. Explores the request's design context, runs the `grilling` skill of `mattpocock-skills`, lands the decision record as the only writer of one, and hands the request to the parameterized document writer `cdd-writing-docs` when a spec is owed. Callable standalone; invoke it by name as the `kairos` plugin's `cdd-design` skill.
 ---
 
 # Kairos CDD-Design

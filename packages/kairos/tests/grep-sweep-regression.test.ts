@@ -188,10 +188,8 @@ test("grep sweep: the argv scan shape keeps a `--`-leading and a backtick patter
 });
 
 // The shipped prose surface — the markdown files a consumer reads: both plugins' skill prose,
-// the README family and the three AGENTS files. Only the three type-file naming tokens that
-// collide with legal git-branch prose scan this surface alone: the engine's own sources
-// legitimately say a `missing branch` of a repository, an `own branch` of a tree and `分支名`
-// of a base branch, and the spec keeps those legal.
+// the README family and the three AGENTS files. Only the type-file naming that a git branch
+// legitimately carries scans this surface alone; the spec keeps that reading legal.
 const SHIPPED_PROSE_ROOTS = [
   "packages/kairos/skills/",
   "packages/lexis/skills/",
@@ -208,9 +206,9 @@ const SHIPPED_PROSE_ROOTS = [
   "packages/lexis/AGENTS.md",
 ] as const;
 
-// The retired type-file naming where a git branch is not the reading — `missing branch` ·
-// `own branch` · `分支名` are pinned by `TOKENS` across every scan root; these three keep to the
-// shipped prose, since the engine's own sources say them of a git branch legitimately.
+// The type-file naming a git branch legitimately carries: the engine's own sources say these
+// of a repository and a tree, so they keep to the shipped prose. Every other retired naming
+// token is pinned by `TOKENS` across the whole scan set.
 const RETIRED_TYPE_FILE_NAMING_TOKENS = [
   ["missing branch", "retired type-file reference"],
   ["own branch", "retired type-file reference"],
@@ -265,6 +263,9 @@ test("grep sweep: the type-file naming and slash-reference groups bite", () => {
         "/kairos" + ":cdd-design",
       ].join("\n"),
     );
+    // A source file of the fixture proves the naming group reads the engine's own `.ts` files,
+    // not only the markdown shipped prose.
+    writeFileSync(path.join(fixture, "fixture.ts"), "// this " + "type's branch");
     expect(
       grepCount("branches/", { roots: [fixture], ignoreCase: true }),
       "a planted type-file directory must go red",
@@ -272,6 +273,10 @@ test("grep sweep: the type-file naming and slash-reference groups bite", () => {
     expect(
       grepCount("this branch", { roots: [fixture], ignoreCase: true }),
       "a planted sentence-initial `This branch` must go red",
+    ).toBeGreaterThan(0);
+    expect(
+      grepCount("this type's branch", { roots: [fixture], ignoreCase: true }),
+      "a planted type-file reference in a `.ts` source must go red",
     ).toBeGreaterThan(0);
     expect(
       grepCount("/kairos:", { roots: [fixture] }),

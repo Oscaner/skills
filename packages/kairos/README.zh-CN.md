@@ -58,7 +58,7 @@ kairos 把该方法论打包成可安装技能，并在整个流程背后放上�
 | `cdd-plan` | 编排器 | 计划撰写（回填设计门禁 · 计划写入权）；计划评审-修复节奏；交接给 `cdd-dev` |
 | `cdd-dev` | 编排器 + 引擎 | 计划执行器（仅走 CLI）；派发 implement / review / fix 链与 `plan base` 产物；最终分支评审 |
 | `cdd-close` | 编排器 | 分支收尾 / PR；停在收尾门禁与终态；不用 worktree；conventional commits |
-| `cdd-code-review` | 工具 | 代码评审程序：clean-code-as-document 概念、wave 与 branch 两个面的分支文件，以及 implement 或 fix 轮对自己提交所跑的作者侧自查 |
+| `cdd-code-review` | 工具 | 代码评审程序：clean-code-as-document 概念、wave 与 branch 两个面的 type file，以及 implement 或 fix 轮对自己提交所跑的作者侧自查 |
 | `cdd-docs-review` | 工具 | 文档评审程序：三面判据（世界面 · 自洽面 · 契约符合面）+ 失败形态目录 + 自检义务 id |
 | `cdd-docs-fix` | 工具 | 文档修复程序：验证一次派发轮次的发现与裁定，按它指名的类落地，普查每处改动的引用者，并为每条发现记一条处置 |
 | `cdd-prune` | 工具 | 退役程序：读取引擎的只读 prune 扫描，列出孤儿文档与阶段工作区，只执行已确认的删除 |
@@ -134,7 +134,7 @@ Claude Code 原生具备六类能力，pi 则需要为每一类装一个包—�
 
 ## 与上游插件共存
 
-kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性的而非约定性的：pi 的扁平命名空间没有限定语法，而唯一的裸名让每个 kairos 技能在任意上游插件旁都无可歧义。inline 引用按 harness 条件化——Claude Code 会把 `/mattpocock-skills:*` 这类插件限定引用解析到属主包，pi 只调用裸 `/skill:<name>`，由 `cdd-*` 的唯一性承担同样的保证。
+kairos 把每个技能都放在 `cdd-*` 家族名下，所以共存是构造性的而非约定性的：唯一的裸名让每个 kairos 技能在任意上游插件旁都无可歧义，而那个裸技能名就是 shipped 引用唯一写下的身份。调用手势归 harness 所有——Claude Code 用 Skill 工具按名加载技能，pi 按名读取技能的 `SKILL.md`，或用 `/skill:<name>` 触发它——因此新增一个 harness 带来它自己的手势，技能散文零改。
 
 
 ### 上游面

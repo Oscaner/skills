@@ -268,6 +268,12 @@ describe("the host contract", () => {
     expect(REF_KEYS).toContain(DISPATCH.implement);
     expect(REF_KEYS).toContain(DISPATCH.review.wave.ref);
     expect(REF_KEYS).toContain(DISPATCH.review.branch.ref);
+    // Both review faces resolve to the code-review program; the upstream code-review
+    // skill stays registered by name because that program calls it.
+    expect(DISPATCH.review.wave.ref).toBe("kairos:cdd-code-review");
+    expect(DISPATCH.review.branch.ref).toBe("kairos:cdd-code-review");
+    expect(REF_KEYS).toContain("kairos:cdd-code-review");
+    expect(REF_KEYS).toContain("mattpocock-skills:code-review");
     // The fix face answers per target kind: every row carries a key that must be in the
     // registry — the code group the debugging discipline's, the document group the repair
     // procedure's.

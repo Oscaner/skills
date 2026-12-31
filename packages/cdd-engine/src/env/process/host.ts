@@ -217,8 +217,8 @@ export const HOSTS = {
 export const DISPATCH = {
   implement: "mattpocock-skills:implement",
   review: {
-    wave: { ref: "mattpocock-skills:code-review" },
-    branch: { ref: "mattpocock-skills:code-review" },
+    wave: { ref: "kairos:cdd-code-review" },
+    branch: { ref: "kairos:cdd-code-review" },
     plan: { ref: "kairos:cdd-docs-review" },
     spec: { ref: "kairos:cdd-docs-review" },
   },
@@ -246,6 +246,7 @@ export const REF_KEYS = [
   "kairos:cdd-close",
   "kairos:cdd-docs-review",
   "kairos:cdd-docs-fix",
+  "kairos:cdd-code-review",
 ] as const;
 
 /** One reference key. */

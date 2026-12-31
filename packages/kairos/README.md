@@ -43,11 +43,11 @@ A change moves through five stages. Each stage is an orchestrator that dispatche
 | Dev | `cdd-dev` | implement / review / fix rounds per wave, then the branch review that closes the change |
 | Close | `cdd-close` | the finish decision, then the linked issues |
 
-`cdd-docs-review` judges every document face (spec, plan); `cdd-docs-fix` repairs its findings; `cdd-prune` retires expired documents and sessions. `cdd-writing-docs` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
+`cdd-docs-review` judges every document face (spec, plan); `cdd-docs-fix` repairs its findings; `cdd-code-review` judges the code faces (wave, branch) and the author-side self-check an implement or fix round runs on its own commit; `cdd-prune` retires expired documents and sessions. `cdd-writing-docs` rests at its `intent-window` node, the family's one approval stop, and asks whether anything should be added or changed. The [cdd-engine README](../cdd-engine/README.md) describes how each round is judged and how the next hop is derived from evidence.
 
 ## Skills
 
-The `cdd-*` family — `cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`.
+The `cdd-*` family — `cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-dev` · `cdd-close` · `cdd-code-review` · `cdd-docs-review` · `cdd-docs-fix` · `cdd-prune`.
 
 | Skill | Type | Description |
 |-------|------|-------------|
@@ -56,6 +56,7 @@ The `cdd-*` family — `cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `plan base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
+| `cdd-code-review` | Utility | The code review procedure: the clean-code-as-document concept, the branch files for the wave and branch faces, and the author-side self-check an implement or fix round runs on its own commit |
 | `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the self-check obligation ids |
 | `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
 | `cdd-prune` | Utility | The retirement procedure: reads the engine's read-only prune scan, lays out orphan documents and phase workspaces, and applies only the confirmed deletions |
@@ -136,12 +137,12 @@ kairos ships every skill under the `cdd-*` family name, so coexistence is struct
 
 ### Upstream faces
 
-The code faces are not written here. Each one delegates to **mattpocock-skills**, provisioned through each harness's own package manager and never vendored into this repository:
+The code faces are not all written here. `implement` and `fix` delegate to **mattpocock-skills**, provisioned through each harness's own package manager and never vendored into this repository; the code review resolves to `kairos:cdd-code-review`:
 
 | Face | Delegates to |
 |---|---|
 | `implement` | `mattpocock-skills:implement` |
-| `wave review` · `branch review` | `mattpocock-skills:code-review` |
+| `wave review` · `branch review` | `kairos:cdd-code-review` (calls `mattpocock-skills:code-review` by name) |
 | `wave fix` · `branch fix` | `mattpocock-skills:diagnosing-bugs` |
 
 The document faces do not delegate to an upstream plugin. Their review resolves to `kairos:cdd-docs-review` and their fix resolves to `kairos:cdd-docs-fix`; `cdd-design` opens `/mattpocock-skills:grilling` before the design frontier, and `cdd-close` authors a pull-request body with `/mattpocock-skills:pr`. Every cross-skill reference a shipped skill names in prose resolves to an installed plugin; when one does not, the dispatch is refused before a child process starts.

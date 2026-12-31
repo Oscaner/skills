@@ -1,19 +1,13 @@
 // packages/cdd-engine/src/docs/judging/__tests__/criteria.test.ts
-// The judging tables' pins.
+// The judging module's pins.
 //
-// Five groups: the lens table (every kind answers with a lens list, every label is unique, a
-// stored question is never blank, and the referential question's home sits outside the engine)
-// · the wave guidance's scope
-// readings (the attribution clause stands byte for byte while the slice reading is added
-// beside it, and the slice's admission — one segment before the slash, three written forms
-// rejected — is pinned where the form is taught; arms that do not cover each other) · the completion criteria (an implement
-// round with no commit is a violation; a review whose findings array is empty is APPROVED,
-// and one that handed over no conclusion is refused by its own sentence) ·
-// the wave-width ceiling (an over-wide dependency layer is named, and the read follows the
-// graph's own decomposition) · the task graph's four edge-failure classes and its wave
-// decomposition / frontier.
+// Three groups: the shared small pieces (a dispatch target answers as its own review kind) ·
+// the completion criteria (an implement round with no commit is a violation; a review whose
+// findings array is empty is APPROVED, and one that handed over no conclusion is refused by
+// its own sentence) · the task graph's four edge-failure classes, its wave decomposition /
+// frontier and the wave-width ceiling that reads them.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -27,25 +21,12 @@ import {
   IMPLEMENT_VERIFICATION_WAVE,
   REVIEW_NO_CONCLUSION,
 } from "../completion.ts";
-import {
-  CRITERIA,
-  CRITERIA_BODIES,
-  CriteriaTiers,
-  LENS_QUESTION_ROWS,
-  LENS_QUESTIONS,
-  ReviewCriteria,
-  reviewKindOf,
-} from "../criteria.ts";
+import { reviewKindOf } from "../criteria.ts";
 import { TaskGraph } from "../task-graph.ts";
 import { MAX_TASKS_PER_WAVE, WaveWidth } from "../wave-width.ts";
 
 /** The `src`-relative judging directory this file pins. */
 const JUDGING_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-/** The `src`-relative product root — the whole tree a criterion's home is judged over, not
- *  the one slice that happens to hold the literal today. A cross-slice copy (`run/`,
- *  `surface/`, `env/`) is the likeliest second spelling, so the scan starts at `src`. */
-const SRC_DIR = path.resolve(JUDGING_DIR, "../..");
 
 /** The strict translator fixtures — a catalog lookup whose missing key throws instead of
  *  falling back to the key name. `en` pins today's bytes; `zh-CN` proves the injected port
@@ -55,37 +36,6 @@ const zh = strictTranslateOf("zh-CN");
 
 /** The criteria entry, bound once so the zh-CN arms reach the same entry without a new call site. */
 const judgeEntry = CompletionCriteria.judge.bind(CompletionCriteria);
-
-/** The product scan: which non-test modules carry one literal. A `__tests__` directory is
- *  the test surface and stays outside the scan; the pin judges where the product stores a
- *  sentence, never where a test quotes it. */
-class ProductScan {
-  readonly #root: string;
-
-  constructor(root: string) {
-    this.#root = root;
-  }
-
-  /** The `root`-relative paths of the `.ts` modules under it whose text mentions `needle`. */
-  filesMentioning(needle: string): string[] {
-    const found: string[] = [];
-    const walk = (directory: string): void => {
-      for (const entry of readdirSync(directory, { withFileTypes: true })) {
-        const child = path.join(directory, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name !== "__tests__") walk(child);
-          continue;
-        }
-        if (!entry.name.endsWith(".ts")) continue;
-        if (readFileSync(child, "utf8").includes(needle)) {
-          found.push(path.relative(this.#root, child));
-        }
-      }
-    };
-    walk(this.#root);
-    return found.sort();
-  }
-}
 
 /** One plan body with one `### Task N:` block per entry, `deps` written as its DependsOn line. */
 const planOf = (tasks: readonly { id: number; deps?: string }[]): string =>
@@ -129,174 +79,11 @@ const planOf = (tasks: readonly { id: number; deps?: string }[]): string =>
     "| v0.1 | 2026-01-01 | :::fill | :::fill |",
   ].join("\n");
 
-describe("the lens table", () => {
-  it("answers every code-face kind with unique labels, and a stored question is never blank", () => {
-    for (const kind of ["wave", "branch"] as const) {
-      const rows = LENS_QUESTIONS.forKind(kind);
-      expect(rows.length).toBeGreaterThan(0);
-      const labels = rows.map((row) => row.lens);
-      expect(new Set(labels).size).toBe(labels.length);
-      for (const row of rows) {
-        expect(row.question?.trim().length, row.id).toBeGreaterThan(0);
-        expect(row.reviewKinds).toContain(kind);
-      }
-    }
-  });
-
-  it("answers a document kind with no lens row — that emptiness is the state, not a missing row", () => {
-    // The document faces' questions live in the review procedure's branch for their type; a
-    // row left here would be the second home this table just stopped being.
-    for (const kind of ["spec", "plan"] as const) {
-      expect(LENS_QUESTIONS.forKind(kind), kind).toEqual([]);
-    }
-  });
-
-  it("stores a shared question once and expands it per kind", () => {
-    const wave = LENS_QUESTIONS.forKind("wave").map((row) => row.id);
-    const branch = LENS_QUESTIONS.forKind("branch").map((row) => row.id);
-    expect(branch).toEqual(wave);
-    // One row carries both kinds — the text is not duplicated per kind.
-    const shared = LENS_QUESTIONS.of("wave", "standards");
-    expect(shared.reviewKinds).toEqual(["wave", "branch"]);
-    expect(shared.question).toBe(LENS_QUESTIONS.of("branch", "standards").question);
-  });
-
-  it("keeps a stored question to a node-face row, and nothing more", () => {
-    // The set, never a grep: the eleven document questions left this table for the review
-    // procedure, so a document row that still stores one has shipped a second copy — while a
-    // node row that lost its text prints a bare `1. ` in the prompt it composes.
-    const stored = LENS_QUESTION_ROWS.filter((row) => row.question !== undefined).map(
-      (row) => row.id,
-    );
-    const nodeRows = LENS_QUESTION_ROWS.filter(
-      (row) => row.reviewKinds.includes("wave") || row.reviewKinds.includes("branch"),
-    ).map((row) => row.id);
-    expect(stored).toEqual(nodeRows);
-    expect(stored.length).toBeGreaterThan(0);
-  });
-
-  it("keeps the referential question out of the engine — its one home is the procedure", () => {
-    // The `spec-consistency` question's second half ("when a document gives a reading …
-    // which items does it count") now lives in the shipped `cdd-docs-review` procedure — the
-    // bytes the reviewer actually answers from. Zero hits in `src` is therefore the correct
-    // answer, and it stays green when that procedure rewords its own sentence.
-    const marker = "which items does it count";
-    expect(new ProductScan(SRC_DIR).filesMentioning(marker)).toEqual([]);
-  });
-
+describe("the review kind map", () => {
   it("answers every dispatch target as its own review kind", () => {
     for (const type of TARGET_TYPE_VALUES) {
       expect(reviewKindOf(type)).toBe(type);
     }
-  });
-
-  it("projects a code-face kind's lens list, each stored question at its own number", () => {
-    for (const kind of ["wave", "branch"] as const) {
-      const text = CRITERIA.textOf(kind);
-      expect(text).toContain(CRITERIA_BODIES[kind]);
-      LENS_QUESTIONS.forKind(kind).forEach((row, index) => {
-        expect(row.question, `${kind} · ${row.id} stores no question`).toBeTruthy();
-        expect(text, `${kind} · ${row.id}`).toContain(`${index + 1}. ${row.question}`);
-      });
-    }
-    // A blank body throws rather than rendering an empty criteria line.
-    const empty = new ReviewCriteria({ bodies: { ...CRITERIA_BODIES, wave: " " } });
-    expect(() => empty.textOf("wave")).toThrow(/blank/);
-  });
-
-  it("declares a criteria body for the two code faces alone, and names where a document one lives", () => {
-    // The key set is the fact: no empty string stands where a document body used to be, and
-    // the one accessor that still takes a document kind refuses by name instead of printing
-    // nothing or dying on `undefined`.
-    expect(Object.keys(CRITERIA_BODIES).sort()).toEqual(["branch", "wave"]);
-    expect(CRITERIA.bodyOf("wave").length).toBeGreaterThan(0);
-    expect(() => CRITERIA.bodyOf("plan")).toThrow(/kairos:cdd-docs-review/g);
-  });
-});
-
-describe("the code-documentation criteria", () => {
-  const READABILITY_QUESTION =
-    "Does this change make a reader learn the behaviour only from comments or prose?";
-
-  it("narrows the expression-only exemption to naming and layout inside one file", () => {
-    const body = CriteriaTiers.of("expression-only").body;
-    expect(body).toContain("naming");
-    expect(body).toContain("layout");
-    expect(body).toContain("`notes`");
-    expect(body).not.toContain("comment wording");
-    expect(body).toContain("restates its code");
-    expect(body).toContain("only from a comment or prose");
-    expect(body).toContain("outside this exemption");
-  });
-
-  it("declares prose-restates-code as a filled warn row beside debt-consequence", () => {
-    const row = CriteriaTiers.of("prose-restates-code");
-    expect(row.tier).toBe("warn");
-    expect(row.face).toBe("numbered");
-    expect(row.body.trim().length).toBeGreaterThan(0);
-    expect(row.duty.trim().length).toBeGreaterThan(0);
-    expect(row.counterExample.trim().length).toBeGreaterThan(0);
-    expect(row.body).toContain("restates what its code already says");
-    expect(row.body).toContain("debt-consequence");
-    expect(CriteriaTiers.of("debt-consequence").body).toContain("a stale docstring");
-  });
-
-  it("adds the readability lens question to both code kinds under its own lens", () => {
-    for (const kind of ["wave", "branch"] as const) {
-      const row = LENS_QUESTIONS.of(kind, "readability");
-      expect(row.id).toBe("readability-lens");
-      expect(row.reviewKinds).toEqual(["wave", "branch"]);
-      expect(row.face).toBe("numbered");
-      expect(row.question).toBe(READABILITY_QUESTION);
-      expect(CRITERIA.textOf(kind)).toContain(READABILITY_QUESTION);
-    }
-    expect(LENS_QUESTIONS.of("wave", "standards").question).toContain(
-      "Does the change break the repository's own standard",
-    );
-  });
-});
-
-describe("the wave guidance's scope readings", () => {
-  /** The attribution clause the wave body carries — the half the slice reading is a delta
-   *  beside, never a replacement for. Byte for byte, because the reviewed intent exemption
-   *  is the arm spec ⑮'s out-of-scope case relies on. */
-  const ATTRIBUTION =
-    "every changed file must fall within the wave brief's file surface (`**Files:**` seams) or be attributable to the plan / reviewed intent; an unattributable changed file is a candidate finding";
-
-  /** The delta's own sentence — a declared slice token widens the brief's file surface to
-   *  the subtree beneath it. */
-  const SLICE_READING = "makes the declared surface the whole subtree beneath it";
-
-  /** The admission the slice sentence teaches — the positive condition `#sliceOf` reads
-   *  before it answers a prefix: a trailing `/` behind a segment, never the bare one. */
-  const SLICE_SEGMENT = "a trailing `/` sits behind at least one non-empty segment";
-
-  /** The same admission's three rejections, named where the form is taught — the engine
-   *  admits none of them, so the guidance must not call them declarations. */
-  const SLICE_REJECTIONS =
-    "the bare `/`, an empty segment (`docs//`) and a pattern (`<slug>/`) declare no slice";
-
-  it("keeps the attribution clause byte for byte", () => {
-    // Its own arm: deleting the slice sentence leaves this one green.
-    expect(CRITERIA_BODIES.wave).toContain(ATTRIBUTION);
-  });
-
-  it("names the declared slice token's subtree as the surface", () => {
-    // Its own arm: rewording the attribution clause leaves this one green.
-    expect(CRITERIA_BODIES.wave).toContain(SLICE_READING);
-  });
-
-  it("reads a slice only behind at least one non-empty segment", () => {
-    // Its own arm: the positive condition the slice read answers before any prefix — the
-    // guidance teaches the machine's form rather than "anything ending in /".
-    expect(CRITERIA_BODIES.wave).toContain(SLICE_SEGMENT);
-  });
-
-  it("names the three written forms its slice read rejects", () => {
-    // Its own arm: `SingleCreateInvariant` keeps the three rejections (`/`, an empty segment,
-    // a pattern) out of the domain in judging.test.ts; this arm holds the guidance to the
-    // same three, so an author reading the criteria can predict the machine.
-    expect(CRITERIA_BODIES.wave).toContain(SLICE_REJECTIONS);
   });
 });
 

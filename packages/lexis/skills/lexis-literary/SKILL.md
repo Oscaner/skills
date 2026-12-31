@@ -1,6 +1,6 @@
 ---
 name: lexis-literary
-description: Plan, draft through the named upstream writing sessions, or audit the literary layer of prose and the personal essay (personal essay, reflective and lyric prose, prose sketch, and literary nonfiction shaped by theme, observation, association and voice) in English or Chinese across focus, material, shape, voice, texture and closure, with a gated review before polishing. Runs a hard prerequisite on lexis-style and reads the language file for the piece's language; excludes poetry, fiction, drama, narrative nonfiction, argumentative essays, explanatory writing, short-form copy, academic papers and practical writing.
+description: Plan, draft through the named upstream writing sessions, or audit the literary layer of prose and the personal essay (personal essay, reflective and lyric prose, prose sketch, and literary nonfiction shaped by theme, observation, association and voice) in English or Chinese across focus, material, shape, voice, texture and closure, with a gated review before polishing. Runs a hard prerequisite on `lexis-style` and reads the language file for the piece's language; excludes poetry, fiction, drama, narrative nonfiction, argumentative essays, explanatory writing, short-form copy, academic papers and practical writing.
 ---
 
 # Lexis Literary

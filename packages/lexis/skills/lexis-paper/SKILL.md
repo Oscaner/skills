@@ -1,6 +1,6 @@
 ---
 name: lexis-paper
-description: Plan, draft through the named upstream writing sessions, or audit the academic paper layer of academic papers, theses, dissertations and review articles in English or Chinese across focus, evidence, argument, shape, voice and closure, with a gated review before polishing. Runs a hard prerequisite on lexis-style and reads the language file for the paper's language; excludes argumentative essays, explanatory writing, narrative nonfiction, literary prose and the personal essay, short-form copy, practical writing and fiction; does not do topic research, data collection or statistical analysis, method design, citation formatting, submission templates or mechanical citation checking.
+description: Plan, draft through the named upstream writing sessions, or audit the academic paper layer of academic papers, theses, dissertations and review articles in English or Chinese across focus, evidence, argument, shape, voice and closure, with a gated review before polishing. Runs a hard prerequisite on `lexis-style` and reads the language file for the paper's language; excludes argumentative essays, explanatory writing, narrative nonfiction, literary prose and the personal essay, short-form copy, practical writing and fiction; does not do topic research, data collection or statistical analysis, method design, citation formatting, submission templates or mechanical citation checking.
 ---
 
 # Lexis Paper

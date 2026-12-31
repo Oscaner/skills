@@ -1,6 +1,6 @@
 ---
 name: lexis-copy
-description: Plan, draft through the named upstream writing sessions, or audit the copy layer of short copy (short social posts, short notes, short video or spoken scripts, product snippets) in English or Chinese across brief, hook, message, format, proof, voice and cta, with a gated review before polishing. Runs a hard prerequisite on lexis-style and reads one platform guide per run; excludes long landing pages, SEO longform, press releases, brand manifestos, the argument and exposition genres and literary prose.
+description: Plan, draft through the named upstream writing sessions, or audit the copy layer of short copy (short social posts, short notes, short video or spoken scripts, product snippets) in English or Chinese across brief, hook, message, format, proof, voice and cta, with a gated review before polishing. Runs a hard prerequisite on `lexis-style` and reads one platform guide per run; excludes long landing pages, SEO longform, press releases, brand manifestos, the argument and exposition genres and literary prose.
 ---
 
 # Lexis Copy

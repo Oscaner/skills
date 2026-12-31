@@ -1,6 +1,6 @@
 ---
 name: lexis-narrative
-description: Plan, draft through the named upstream writing sessions, or audit the narrative layer of narrative nonfiction (personal narrative, memoir fragments, experience recaps, people stories, narrative nonfiction) in English or Chinese across focus, sequence, scene, tension, voice and reflection, with a gated review before polishing. Runs a hard prerequisite on lexis-style and reads the language file for the piece's language; excludes poetry, fiction, drama, short-form copy, academic papers and practical writing.
+description: Plan, draft through the named upstream writing sessions, or audit the narrative layer of narrative nonfiction (personal narrative, memoir fragments, experience recaps, people stories, narrative nonfiction) in English or Chinese across focus, sequence, scene, tension, voice and reflection, with a gated review before polishing. Runs a hard prerequisite on `lexis-style` and reads the language file for the piece's language; excludes poetry, fiction, drama, short-form copy, academic papers and practical writing.
 ---
 
 # Lexis Narrative

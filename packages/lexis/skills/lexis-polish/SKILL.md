@@ -1,6 +1,6 @@
 ---
 name: lexis-polish
-description: Polish or diagnose a passage in English or Chinese against the lexis-style rule groups. Runs a hard prerequisite on loading lexis-style, diagnoses the passage group by group, repairs only when asked and only in a named file, and ends with a six-question final check before delivering a rewrite or a diagnostic report.
+description: Polish or diagnose a passage in English or Chinese against the `lexis-style` rule groups. Runs a hard prerequisite on loading `lexis-style`, diagnoses the passage group by group, repairs only when asked and only in a named file, and ends with a six-question final check before delivering a rewrite or a diagnostic report.
 ---
 
 # Lexis Polish

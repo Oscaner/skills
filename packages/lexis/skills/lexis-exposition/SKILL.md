@@ -1,6 +1,6 @@
 ---
 name: lexis-exposition
-description: Plan, draft through the named upstream writing sessions, or audit the explanation layer of explanatory writing (popular science, cultural interpretation, knowledge longform) in English or Chinese across focus, grounding, structure, evidence, terminology, register and closure, with a gated review before polishing. Explains concepts, classification, process, history and cultural context, and mechanism, and allows examples, narrative and closing commentary; excludes the argument layer, academic citation format, short social copy and literary prose. Runs a hard prerequisite on lexis-style.
+description: Plan, draft through the named upstream writing sessions, or audit the explanation layer of explanatory writing (popular science, cultural interpretation, knowledge longform) in English or Chinese across focus, grounding, structure, evidence, terminology, register and closure, with a gated review before polishing. Explains concepts, classification, process, history and cultural context, and mechanism, and allows examples, narrative and closing commentary; excludes the argument layer, academic citation format, short social copy and literary prose. Runs a hard prerequisite on `lexis-style`.
 ---
 
 # Lexis Exposition

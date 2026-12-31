@@ -3,7 +3,7 @@
 // composition and of the target → review-kind map.
 //
 // The code-face criteria live with the program that judges by them (`kairos:cdd-code-review`):
-// its entry carries the calibration and its branch for each type carries the tier rows, the
+// its entry carries the calibration and its type file for each type carries the tier rows, the
 // lens questions and the axis text. The engine keeps no second spelling of any of them.
 //
 //   · The downgrade mark is a DISPLAY token, not a rubric cell: the board's verb cell and the

@@ -60,10 +60,16 @@ describe("the CLI channel closure — command keys × the declared argv channel"
     expect(orphan).toEqual([]);
   });
 
-  it("keeps the `output` row on the schema get leaf — the two schema faces are one declaration", () => {
-    const schema = CLI_COMMANDS.find((command) => command.name === "schema");
-    const get = schema?.leaves?.find((leaf) => leaf.name === "get");
-    expect(get?.keys.map((declared) => declared.key)).toContain("output");
+  it("keeps the `output` row on each document group's schema leaf — the two schema faces are one declaration", () => {
+    for (const group of ["spec", "plan", "decision"] as const) {
+      const schema = CLI_COMMANDS.find((command) => command.name === group)?.members?.find(
+        (member) => member.name === "schema",
+      );
+      expect(
+        schema?.keys.map((declared) => declared.key),
+        group,
+      ).toContain("output");
+    }
     expect(ARGV_CHANNEL.output?.values).toEqual(["json", "skeleton"]);
   });
 

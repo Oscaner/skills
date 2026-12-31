@@ -1,12 +1,11 @@
 // packages/cdd-engine/src/run/prune/__tests__/prune.test.ts
-// The prune scan's paired fixtures. Every case builds its own temporary repository,
-// ledger and session store with neutral fixture slugs — no repository document is read
-// and no real harness store is touched.
+// The prune scan's paired fixtures. Every case builds its own temporary repository and ledger
+// with neutral fixture slugs — no repository document is read and no host store is touched.
 
 import {
-  chmodSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -14,14 +13,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { DocWorld } from "../../../docs/world.ts";
 import { docRootsOf } from "../../../env/paths/doc-roots.ts";
 import { RepoRoot } from "../../../env/paths/root.ts";
 import { NodeDirectoryListing } from "../../../env/paths/slug-index.ts";
-import { HOSTS } from "../../../env/process/host.ts";
 import type { InFlightRecord, InFlightState } from "../../../run/dispatch/inflight.ts";
-import { type PruneEntry, type PruneFace, PruneScan } from "../scan.ts";
+import { PRUNE_BLOCKED_TOKENS, PRUNE_ENTRY_CLASSES, type PruneEntry, PruneScan } from "../scan.ts";
 
 const created: string[] = [];
 
@@ -114,11 +113,7 @@ const pendingFixLedger = (): Record<string, unknown> =>
 
 const scanFor = (
   repo: string,
-  opts: {
-    readonly home?: string;
-    readonly inflight?: () => Promise<InFlightState>;
-    readonly env?: Readonly<Record<string, string | undefined>>;
-  } = {},
+  opts: { readonly inflight?: () => Promise<InFlightState> } = {},
 ): PruneScan => {
   const root = new RepoRoot(repo);
   const docRoots = docRootsOf(root);
@@ -140,21 +135,14 @@ const scanFor = (
   return new PruneScan({
     root,
     world,
-    home: opts.home ?? tempDir("prune-home-"),
     ...(opts.inflight === undefined ? {} : { inflight: opts.inflight }),
-    ...(opts.env === undefined ? {} : { env: opts.env }),
   });
 };
 
 const entriesOf = async (
   repo: string,
-  face?: PruneFace,
-  opts: {
-    readonly home?: string;
-    readonly inflight?: () => Promise<InFlightState>;
-    readonly env?: Readonly<Record<string, string | undefined>>;
-  } = {},
-): Promise<readonly PruneEntry[]> => scanFor(repo, opts).run(face);
+  opts: { readonly inflight?: () => Promise<InFlightState> } = {},
+): Promise<readonly PruneEntry[]> => scanFor(repo, opts).run();
 
 const byId = (entries: readonly PruneEntry[], id: string): PruneEntry => {
   const found = entries.find((entry) => entry.id === id);
@@ -187,30 +175,6 @@ const heldReader =
     targetGone: [],
   });
 
-const storeDirFor = (home: string, repo: string, hostId: "pi" | "claude"): string => {
-  const store = HOSTS[hostId].sessionStore;
-  const root = store.root.startsWith("~/") ? store.root.slice(2) : store.root;
-  return path.join(home, root, store.encodeCwd(new RepoRoot(repo).absolute));
-};
-
-const userTranscript = (text: string): string =>
-  `${JSON.stringify({ type: "message", message: { role: "user", content: text } })}\n`;
-
-const engineTranscript = (workspaceId: string): string =>
-  userTranscript(`## Round context\n\n- \`WORKSPACE_ID\`: ${workspaceId}\n`);
-
-const writeTranscript = (storeDir: string, name: string, text: string): string => {
-  mkdirSync(storeDir, { recursive: true });
-  const absolute = path.join(storeDir, name);
-  writeFileSync(absolute, text, "utf8");
-  return absolute;
-};
-
-const ensureStores = (home: string, repo: string): void => {
-  mkdirSync(storeDirFor(home, repo, "pi"), { recursive: true });
-  mkdirSync(storeDirFor(home, repo, "claude"), { recursive: true });
-};
-
 describe("orphan documents", () => {
   it("candidates a zero-inbound document and blocks an inbound document by link", async () => {
     const repo = makeRepo();
@@ -218,7 +182,7 @@ describe("orphan documents", () => {
     writeSingleSpec(repo, "linked");
     writeSingleSpec(repo, "source", "[target](docs/kairos/specs/linked.md)\n");
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     expect(byId(entries, "doc:docs/kairos/specs/lonely.md")).toMatchObject({
       class: "orphan",
       status: "candidate",
@@ -241,7 +205,7 @@ describe("orphan documents", () => {
     );
     writeSingleSpec(repo, "real-source", "[target](docs/kairos/specs/real-target.md)\n");
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     expect(byId(entries, "doc:docs/kairos/specs/fenced-target.md")).toMatchObject({
       status: "candidate",
       basis: "no inbound links",
@@ -260,7 +224,7 @@ describe("orphan documents", () => {
     writeSingleSpec(repo, "source", "[target](docs/kairos/specs/inbound.md)\n");
 
     const bySlug = inflightRecord({ slug: "in-flight-slug" });
-    const entries = await entriesOf(repo, "docs", { inflight: heldReader(bySlug, true) });
+    const entries = await entriesOf(repo, { inflight: heldReader(bySlug, true) });
     expect(byId(entries, "doc:docs/kairos/specs/in-flight-slug.md")).toMatchObject({
       status: "blocked",
       blocked: "blocked:in-flight",
@@ -268,13 +232,13 @@ describe("orphan documents", () => {
     expect(byId(entries, "doc:docs/kairos/specs/in-flight-plan.md").status).toBe("candidate");
 
     const byPlan = inflightRecord({ slug: "other", plan: "docs/kairos/specs/in-flight-plan.md" });
-    const planEntries = await entriesOf(repo, "docs", { inflight: heldReader(byPlan, false) });
+    const planEntries = await entriesOf(repo, { inflight: heldReader(byPlan, false) });
     expect(byId(planEntries, "doc:docs/kairos/specs/in-flight-plan.md").blocked).toBe(
       "blocked:in-flight",
     );
 
     const both = inflightRecord({ slug: "inbound" });
-    const bothEntries = await entriesOf(repo, "docs", { inflight: heldReader(both, false) });
+    const bothEntries = await entriesOf(repo, { inflight: heldReader(both, false) });
     expect(byId(bothEntries, "doc:docs/kairos/specs/inbound.md")).toMatchObject({
       status: "blocked",
       blocked: "blocked:in-flight",
@@ -286,25 +250,12 @@ describe("orphan documents", () => {
     writeSingleSpec(repo, "orphan");
     writeAt(repo, "docs/kairos/specs/no-slug.md", "---\ntitle: X\ndoc-type: spec\n---\n# X\n");
     writeWorkspace(repo, "w-closed", closedProgress());
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    const enginePath = writeTranscript(
-      storeDirFor(home, repo, "pi"),
-      "engine.jsonl",
-      engineTranscript("w-closed"),
-    );
-
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     expect(byId(entries, "doc:docs/kairos/specs/orphan.md")).toMatchObject({
       status: "blocked",
       blocked: "blocked:index-incomplete",
     });
     expect(byId(entries, "workspace:w-closed").status).toBe("candidate");
-    const sessions = await entriesOf(repo, "sessions", { home });
-    expect(byId(sessions, `session:${enginePath}`)).toMatchObject({
-      status: "candidate",
-      basis: "workspace-closed",
-    });
   });
 });
 
@@ -314,7 +265,7 @@ describe("workspaces", () => {
     const causes = ["completed", "child-exit", "spawn-failure", "over-budget", "stalled", "signal"];
     for (const cause of causes) writeWorkspace(repo, `w-${cause}`, closedProgress(cause));
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     for (const cause of causes) {
       const entry = byId(entries, `workspace:w-${cause}`);
       expect(entry.status).toBe("candidate");
@@ -328,7 +279,7 @@ describe("workspaces", () => {
     writeWorkspace(repo, "w-malformed", "{not json");
     writeWorkspace(repo, "w-shape", "---\n");
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     for (const slug of ["w-missing", "w-malformed", "w-shape"]) {
       expect(byId(entries, `workspace:${slug}`)).toMatchObject({
         status: "blocked",
@@ -370,7 +321,7 @@ describe("workspaces", () => {
     );
     writeWorkspace(repo, "w-valid", closedProgress());
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     for (const slug of ["w-no-end", "w-bogus", "w-shape", "w-shape-cause"]) {
       expect(byId(entries, `workspace:${slug}`)).toMatchObject({
         status: "blocked",
@@ -407,7 +358,7 @@ describe("workspaces", () => {
       `${JSON.stringify({ findings: [] })}\n`,
     );
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     expect(byId(entries, "workspace:w-pending")).toMatchObject({
       status: "blocked",
       blocked: "blocked:pending-fix",
@@ -435,7 +386,7 @@ describe("workspaces", () => {
       `${JSON.stringify({ findings: [] })}\n`,
     );
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     for (const slug of ["w-unknown", "w-carrier", "w-carrier-missing", "w-carrier-unreadable"]) {
       expect(byId(entries, `workspace:${slug}`)).toMatchObject({
         status: "blocked",
@@ -457,7 +408,7 @@ describe("workspaces", () => {
     );
     writeWorkspace(repo, "w-neighbor", closedProgress());
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     for (const slug of ["w-empty-waves", "w-no-rounds", "w-empty-rounds"]) {
       expect(byId(entries, `workspace:${slug}`)).toMatchObject({
         status: "blocked",
@@ -473,7 +424,7 @@ describe("workspaces", () => {
     writeWorkspace(repo, "w-live", closedProgress());
     const record = inflightRecord({ slug: "w-live" });
     for (const alive of [true, false]) {
-      const entries = await entriesOf(repo, "docs", { inflight: heldReader(record, alive) });
+      const entries = await entriesOf(repo, { inflight: heldReader(record, alive) });
       expect(byId(entries, "workspace:w-live")).toMatchObject({
         status: "blocked",
         blocked: "blocked:in-flight",
@@ -483,402 +434,15 @@ describe("workspaces", () => {
   });
 });
 
-describe("harness sessions", () => {
-  it("candidates a closed-workspace engine session and never admits a human session", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w1", closedProgress());
-    const piStore = storeDirFor(home, repo, "pi");
-    const enginePath = writeTranscript(piStore, "engine.jsonl", engineTranscript("w1"));
-    writeTranscript(piStore, "human.jsonl", userTranscript("plain human chat"));
-
-    const entries = await entriesOf(repo, "sessions", { home });
-    expect(byId(entries, `session:${enginePath}`)).toMatchObject({
-      class: "session",
-      status: "candidate",
-      basis: "workspace-closed",
-    });
-    expect(entries.filter((entry) => entry.class === "session")).toHaveLength(1);
-    expect(entries.some((entry) => entry.basis.includes("human"))).toBe(false);
-  });
-
-  it("candidates a session whose workspace is absent, proving no archive dependency", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    const piStore = storeDirFor(home, repo, "pi");
-    const enginePath = writeTranscript(piStore, "gone.jsonl", engineTranscript("w-gone"));
-
-    const entry = byId(await entriesOf(repo, "sessions", { home }), `session:${enginePath}`);
-    expect(entry).toMatchObject({ status: "candidate", basis: "workspace-absent" });
-  });
-
-  it("carries the workspace structure word for an unclosed workspace", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w-empty", progressOf([]));
-    writeWorkspace(
-      repo,
-      "w-pending",
-      progressOf([
-        {
-          wave: "spec",
-          rounds: [roundOf({ op: "review" })],
-        },
-      ]),
-    );
-    writeAt(
-      repo,
-      ".kairos/cdd/w-pending/spec-review-1.json",
-      `${JSON.stringify({ findings: [{ severity: "blocker", summary: "x" }] })}\n`,
-    );
-    const piStore = storeDirFor(home, repo, "pi");
-    const emptyPath = writeTranscript(piStore, "empty.jsonl", engineTranscript("w-empty"));
-    const pendingPath = writeTranscript(piStore, "pending.jsonl", engineTranscript("w-pending"));
-
-    const entries = await entriesOf(repo, "sessions", { home });
-    expect(byId(entries, `session:${emptyPath}`)).toMatchObject({
-      status: "blocked",
-      blocked: "blocked:ledger-empty",
-    });
-    expect(byId(entries, `session:${pendingPath}`)).toMatchObject({
-      status: "blocked",
-      blocked: "blocked:pending-fix",
-    });
-  });
-
-  it("blocks an in-flight-matched session identically for live and stale records", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w1", closedProgress());
-    const enginePath = writeTranscript(
-      storeDirFor(home, repo, "pi"),
-      "engine.jsonl",
-      engineTranscript("w1"),
-    );
-    const record = inflightRecord({ slug: "w1" });
-    for (const alive of [true, false]) {
-      const entry = byId(
-        await entriesOf(repo, "sessions", { home, inflight: heldReader(record, alive) }),
-        `session:${enginePath}`,
-      );
-      expect(entry).toMatchObject({ status: "blocked", blocked: "blocked:in-flight" });
-    }
-  });
-
-  it("blocks an unparseable transcript while classifying a readable neighbor", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w1", closedProgress());
-    const piStore = storeDirFor(home, repo, "pi");
-    const goodPath = writeTranscript(piStore, "good.jsonl", engineTranscript("w1"));
-    const badPath = writeTranscript(piStore, "bad.jsonl", "{not-json\n");
-
-    const entries = await entriesOf(repo, "sessions", { home });
-    expect(byId(entries, `session:${goodPath}`).status).toBe("candidate");
-    expect(byId(entries, `session:${badPath}`)).toMatchObject({
-      class: "session",
-      status: "blocked",
-      blocked: "blocked:session-unreadable",
-    });
-  });
-
-  it("blocks sessions whose workspace pending-fix carrier is missing or unreadable and keeps the clean neighbor", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w-mc", pendingFixLedger());
-    writeWorkspace(repo, "w-ur", pendingFixLedger());
-    mkdirSync(path.join(repo, ".kairos/cdd/w-ur/spec-review-1.json"), {
-      recursive: true,
-    });
-    writeWorkspace(repo, "w-ok", pendingFixLedger());
-    writeAt(repo, ".kairos/cdd/w-ok/spec-review-1.json", `${JSON.stringify({ findings: [] })}\n`);
-    const piStore = storeDirFor(home, repo, "pi");
-    const mcPath = writeTranscript(piStore, "mc.jsonl", engineTranscript("w-mc"));
-    const urPath = writeTranscript(piStore, "ur.jsonl", engineTranscript("w-ur"));
-    const okPath = writeTranscript(piStore, "ok.jsonl", engineTranscript("w-ok"));
-
-    const entries = await entriesOf(repo, "sessions", { home });
-    for (const transcript of [mcPath, urPath]) {
-      expect(byId(entries, `session:${transcript}`)).toMatchObject({
-        status: "blocked",
-        blocked: "blocked:pending-fix-unreadable",
-      });
-    }
-    expect(byId(entries, `session:${okPath}`)).toMatchObject({
-      status: "candidate",
-      basis: "workspace-closed",
-    });
-  });
-
-  it("gives the same leaf filename in two stores two distinct absolute-path ids", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    const piPath = writeTranscript(
-      storeDirFor(home, repo, "pi"),
-      "same.jsonl",
-      engineTranscript("w-absent"),
-    );
-    const claudePath = writeTranscript(
-      storeDirFor(home, repo, "claude"),
-      "same.jsonl",
-      engineTranscript("w-absent"),
-    );
-
-    const entries = await entriesOf(repo, "sessions", { home });
-    const piEntry = byId(entries, `session:${piPath}`);
-    const claudeEntry = byId(entries, `session:${claudePath}`);
-    expect(piEntry.id).not.toBe(claudeEntry.id);
-    expect(piEntry.id).toBe(`session:${piPath}`);
-    expect(claudeEntry.id).toBe(`session:${claudePath}`);
-    expect(piEntry.status).toBe("candidate");
-    expect(claudeEntry.status).toBe("candidate");
-  });
-
-  it("emits a harness-level blocked entry for a missing store without losing the other store's sessions", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    const piPath = writeTranscript(
-      storeDirFor(home, repo, "pi"),
-      "engine.jsonl",
-      engineTranscript("w-absent"),
-    );
-
-    const entries = await entriesOf(repo, "sessions", { home });
-    expect(byId(entries, "harness:claude")).toMatchObject({
-      class: "harness",
-      status: "blocked",
-      blocked: "blocked:harness-store-unreadable",
-    });
-    expect(entries.some((entry) => entry.id === "harness:pi")).toBe(false);
-    expect(byId(entries, `session:${piPath}`).status).toBe("candidate");
-  });
-
-  it("skips the current pi session by PI_SESSION_FILE and keeps its neighbor", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w1", closedProgress());
-    const piStore = storeDirFor(home, repo, "pi");
-    const currentPath = writeTranscript(
-      piStore,
-      "2026-01-01_current.jsonl",
-      engineTranscript("w1"),
-    );
-    const neighborPath = writeTranscript(
-      piStore,
-      "2026-01-01_neighbor.jsonl",
-      engineTranscript("w1"),
-    );
-
-    const entries = await entriesOf(repo, "sessions", {
-      home,
-      env: { PI_SESSION_FILE: currentPath },
-    });
-    expect(entries.some((entry) => entry.id === `session:${currentPath}`)).toBe(false);
-    expect(entries.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
-      `session:${neighborPath}`,
-    ]);
-    expect(byId(entries, `session:${neighborPath}`)).toMatchObject({
-      status: "candidate",
-      basis: "workspace-closed",
-    });
-  });
-
-  it("skips the current pi session by PI_SESSION_ID suffix and keeps its neighbor", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    const piStore = storeDirFor(home, repo, "pi");
-    const currentPath = writeTranscript(
-      piStore,
-      "2026-01-01_sess-abc.jsonl",
-      engineTranscript("w-gone"),
-    );
-    const neighborPath = writeTranscript(
-      piStore,
-      "2026-01-01_sess-other.jsonl",
-      engineTranscript("w-gone"),
-    );
-
-    const entries = await entriesOf(repo, "sessions", {
-      home,
-      env: { PI_SESSION_ID: "sess-abc" },
-    });
-    expect(entries.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
-      `session:${neighborPath}`,
-    ]);
-    expect(entries.some((entry) => entry.id === `session:${currentPath}`)).toBe(false);
-    expect(byId(entries, `session:${neighborPath}`)).toMatchObject({
-      status: "candidate",
-      basis: "workspace-absent",
-    });
-  });
-
-  it("skips the current claude session by CLAUDE_CODE_SESSION_ID stem and keeps its neighbor", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w1", closedProgress());
-    const claudeStore = storeDirFor(home, repo, "claude");
-    const currentPath = writeTranscript(claudeStore, "sess-claude.jsonl", engineTranscript("w1"));
-    const neighborPath = writeTranscript(claudeStore, "neighbor.jsonl", engineTranscript("w1"));
-
-    const entries = await entriesOf(repo, "sessions", {
-      home,
-      env: { CLAUDE_CODE_SESSION_ID: "sess-claude" },
-    });
-    expect(entries.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
-      `session:${neighborPath}`,
-    ]);
-    expect(entries.some((entry) => entry.id === `session:${currentPath}`)).toBe(false);
-    expect(byId(entries, `session:${neighborPath}`)).toMatchObject({
-      status: "candidate",
-      basis: "workspace-closed",
-    });
-  });
-
-  it("skips an unreadable or unparseable current session without emitting blocked", async () => {
-    const piRepo = makeRepo();
-    const piHome = tempDir("prune-home-");
-    ensureStores(piHome, piRepo);
-    writeWorkspace(piRepo, "w1", closedProgress());
-    const piStore = storeDirFor(piHome, piRepo, "pi");
-    const unreadablePath = writeTranscript(
-      piStore,
-      "2026-01-01_sess-ur.jsonl",
-      engineTranscript("w1"),
-    );
-    const piNeighbor = writeTranscript(piStore, "2026-01-01_sess-ok.jsonl", engineTranscript("w1"));
-    chmodSync(unreadablePath, 0o000);
-
-    const piEntries = await entriesOf(piRepo, "sessions", {
-      home: piHome,
-      env: { PI_SESSION_ID: "sess-ur" },
-    });
-    expect(piEntries.some((entry) => entry.id === `session:${unreadablePath}`)).toBe(false);
-    expect(piEntries.some((entry) => entry.blocked === "blocked:session-unreadable")).toBe(false);
-    expect(byId(piEntries, `session:${piNeighbor}`).status).toBe("candidate");
-
-    const claudeRepo = makeRepo();
-    const claudeHome = tempDir("prune-home-");
-    ensureStores(claudeHome, claudeRepo);
-    writeWorkspace(claudeRepo, "w1", closedProgress());
-    const claudeStore = storeDirFor(claudeHome, claudeRepo, "claude");
-    const unparseablePath = writeTranscript(claudeStore, "sess-bad.jsonl", "{not-json\n");
-    const claudeNeighbor = writeTranscript(claudeStore, "neighbor.jsonl", engineTranscript("w1"));
-
-    const claudeEntries = await entriesOf(claudeRepo, "sessions", {
-      home: claudeHome,
-      env: { CLAUDE_CODE_SESSION_ID: "sess-bad" },
-    });
-    expect(claudeEntries.some((entry) => entry.id === `session:${unparseablePath}`)).toBe(false);
-    expect(claudeEntries.some((entry) => entry.blocked === "blocked:session-unreadable")).toBe(
-      false,
-    );
-    expect(byId(claudeEntries, `session:${claudeNeighbor}`).status).toBe("candidate");
-  });
-
-  it("classifies a dispatch-signature transcript normally when no session identity env is set", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w1", closedProgress());
-    const piStore = storeDirFor(home, repo, "pi");
-    const enginePath = writeTranscript(
-      piStore,
-      "2026-01-01_sess-abc.jsonl",
-      engineTranscript("w1"),
-    );
-
-    const entries = await entriesOf(repo, "sessions", { home, env: {} });
-    expect(byId(entries, `session:${enginePath}`)).toMatchObject({
-      status: "candidate",
-      basis: "workspace-closed",
-    });
-  });
-
-  it("resolves pi PI_SESSION_FILE before falling back to PI_SESSION_ID when both are set", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    const piStore = storeDirFor(home, repo, "pi");
-    const fileTarget = writeTranscript(
-      piStore,
-      "2026-01-01_one.jsonl",
-      engineTranscript("w-absent"),
-    );
-    const idTarget = writeTranscript(
-      piStore,
-      "2026-01-01_sess-b.jsonl",
-      engineTranscript("w-absent"),
-    );
-    const neighbor = writeTranscript(
-      piStore,
-      "2026-01-01_neighbor.jsonl",
-      engineTranscript("w-absent"),
-    );
-
-    const fileOnly = await entriesOf(repo, "sessions", {
-      home,
-      env: { PI_SESSION_FILE: fileTarget },
-    });
-    expect(fileOnly.some((entry) => entry.id === `session:${fileTarget}`)).toBe(false);
-    expect(byId(fileOnly, `session:${idTarget}`).status).toBe("candidate");
-
-    const missFallsBack = await entriesOf(repo, "sessions", {
-      home,
-      env: {
-        PI_SESSION_FILE: path.join(piStore, "missing.jsonl"),
-        PI_SESSION_ID: "sess-b",
-      },
-    });
-    expect(missFallsBack.some((entry) => entry.id === `session:${idTarget}`)).toBe(false);
-    expect(byId(missFallsBack, `session:${fileTarget}`).status).toBe("candidate");
-
-    const both = await entriesOf(repo, "sessions", {
-      home,
-      env: { PI_SESSION_FILE: fileTarget, PI_SESSION_ID: "sess-b" },
-    });
-    expect(both.filter((entry) => entry.class === "session").map((entry) => entry.id)).toEqual([
-      `session:${neighbor}`,
-    ]);
-  });
-
-  it("filters entries by face", async () => {
-    const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
-    writeWorkspace(repo, "w1", closedProgress());
-    writeTranscript(storeDirFor(home, repo, "pi"), "engine.jsonl", engineTranscript("w1"));
-
-    const docs = await entriesOf(repo, "docs", { home });
-    expect(docs.some((entry) => entry.class === "session" || entry.class === "harness")).toBe(
-      false,
-    );
-    const sessions = await entriesOf(repo, "sessions", { home });
-    expect(sessions.some((entry) => entry.class === "workspace")).toBe(false);
-  });
-});
-
 describe("in-flight corrupt state and id domains", () => {
   it("emits only scan:in-flight for a corrupt record and no candidate of any class", async () => {
     const repo = makeRepo();
-    const home = tempDir("prune-home-");
-    ensureStores(home, repo);
     writeSingleSpec(repo, "demo-p1");
     writePlan(repo, "demo-p1");
     writeWorkspace(repo, "demo-p1", closedProgress());
-    writeTranscript(storeDirFor(home, repo, "pi"), "engine.jsonl", engineTranscript("demo-p1"));
     writeAt(repo, ".kairos/cdd/in-flight.json", "{not-json\n");
 
-    const entries = await entriesOf(repo, undefined, { home });
+    const entries = await entriesOf(repo);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       id: "scan:in-flight",
@@ -894,7 +458,7 @@ describe("in-flight corrupt state and id domains", () => {
     writePlan(repo, "S");
     writeWorkspace(repo, "S", closedProgress());
 
-    const entries = await entriesOf(repo, "docs");
+    const entries = await entriesOf(repo);
     const doc = byId(entries, "doc:docs/kairos/specs/S.md");
     const workspace = byId(entries, "workspace:S");
     expect(doc.class).toBe("orphan");
@@ -902,5 +466,52 @@ describe("in-flight corrupt state and id domains", () => {
     expect(doc.id).not.toBe(workspace.id);
     expect(entries.filter((entry) => entry.id === "doc:docs/kairos/specs/S.md")).toHaveLength(1);
     expect(entries.filter((entry) => entry.id === "workspace:S")).toHaveLength(1);
+  });
+});
+
+/** The engine package's `src/` root — the source sweep's base. */
+const SRC_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+
+/** The tokens the retired sessions face left behind: its two blocked words and the host-store
+ *  rows it read. None of them may survive anywhere in the engine's own sources. */
+const RETIRED_SESSION_TOKENS: readonly string[] = [
+  "blocked:session-unreadable",
+  "blocked:harness-store-unreadable",
+  "sessionStore",
+  "sessionStores",
+];
+
+describe("the sessions face is retired — zero residue", () => {
+  it("declares no session or harness entry class and no session-side blocked word", () => {
+    const classes: readonly string[] = PRUNE_ENTRY_CLASSES;
+    const blocked: readonly string[] = PRUNE_BLOCKED_TOKENS;
+    expect(classes).not.toContain("session");
+    expect(classes).not.toContain("harness");
+    expect(classes).toContain("orphan");
+    expect(classes).toContain("workspace");
+    for (const token of RETIRED_SESSION_TOKENS.slice(0, 2)) {
+      expect(blocked).not.toContain(token);
+    }
+  });
+
+  it("leaves no retired session-face token in the engine's own sources", () => {
+    const hits: string[] = [];
+    const walk = (directory: string): void => {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const absolute = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === "__tests__") continue;
+          walk(absolute);
+          continue;
+        }
+        if (!entry.name.endsWith(".ts")) continue;
+        const text = readFileSync(absolute, "utf8");
+        for (const token of RETIRED_SESSION_TOKENS) {
+          if (text.includes(token)) hits.push(`${path.relative(SRC_ROOT, absolute)}: ${token}`);
+        }
+      }
+    };
+    walk(SRC_ROOT);
+    expect(hits).toEqual([]);
   });
 });

@@ -224,9 +224,9 @@ describe("the composed process answers the consumer's two faces", () => {
   it("prints the command tree's own help and exits 0", () => {
     const repo = materialize();
     try {
-      const reading = smoke(repo, ["inspect", "board", "--help"]);
+      const reading = smoke(repo, ["spec", "board", "--help"]);
       expect(reading.code).toBe(0);
-      expect(reading.stdout).toContain("Usage: cdd inspect board");
+      expect(reading.stdout).toContain("Usage: cdd spec board");
       expect(reading.stdout).toContain("Options:");
       expect(reading.stderr).toBe("");
     } finally {
@@ -238,22 +238,22 @@ describe("the composed process answers the consumer's two faces", () => {
     const repo = materialize();
     try {
       const boardArgvs: readonly (readonly string[])[] = [
-        ["--dry-run", "inspect", "board", "--spec", "missing.md"],
-        ["inspect", "--dry-run", "board", "--spec", "missing.md"],
+        ["--dry-run", "spec", "board", "missing.md"],
+        ["spec", "--dry-run", "board", "missing.md"],
       ];
       for (const argv of boardArgvs) {
-        // `inspect board` is a read face, so the identity gate must not block a slugless
-        // target; the pure command's declared `dry-run-scope` usage rejection is the answer.
+        // `spec board` is a read face, so the identity gate must not block a slugless target;
+        // the pure command's declared `dry-run-scope` usage rejection is the answer.
         const board = smoke(repo, argv);
         expect(board.code).toBe(2);
-        expect(board.stderr).toContain("Usage: cdd inspect board [options]");
+        expect(board.stderr).toContain("Usage: cdd spec board [options] <path>");
         expect(board.stderr).toContain(translate("surface.usage.dryRunScope"));
         expect(board.stderr).not.toContain("CDD_BLOCKED");
       }
       const implementArgvs: readonly (readonly string[])[] = [
         [
           "--dry-run",
-          "round",
+          "wave",
           "implement",
           "--tasks",
           "1",
@@ -261,7 +261,7 @@ describe("the composed process answers the consumer's two faces", () => {
           "docs/kairos/plans/missing.md",
         ],
         [
-          "round",
+          "wave",
           "--dry-run",
           "implement",
           "--tasks",
@@ -275,7 +275,7 @@ describe("the composed process answers the consumer's two faces", () => {
         // of the surface reporting its run entry as unwired.
         const implement = smoke(repo, argv);
         expect(implement.code).toBe(2);
-        expect(implement.stderr).toContain("Usage: cdd round implement [options]");
+        expect(implement.stderr).toContain("Usage: cdd wave implement [options]");
         expect(implement.stderr).toContain("cannot read file");
         expect(implement.stderr).not.toContain("not wired");
       }
@@ -284,14 +284,14 @@ describe("the composed process answers the consumer's two faces", () => {
     }
   }, 120_000);
 
-  it("redirects a retired spelling with exit 2 and writes nothing", () => {
+  it("rejects a retired group word as an unknown command with exit 2 and writes nothing", () => {
     const repo = materialize();
     try {
       const before = treeOf(repo);
-      const reading = smoke(repo, ["implement", "--help"]);
+      const reading = smoke(repo, ["round", "review", "--type", "spec", "--spec", SPEC]);
       expect(reading.code).toBe(2);
       expect(reading.stdout).toBe("");
-      expect(reading.stderr).toBe("cdd implement has moved to cdd round implement\n");
+      expect(reading.stderr).toContain("error: unknown command 'round'");
       expect(treeOf(repo)).toEqual(before);
     } finally {
       rmSync(repo, { recursive: true, force: true });
@@ -305,15 +305,7 @@ describe("the composed process answers the consumer's two faces", () => {
       // The request IS the step this tree's route head names: a fixture carrying documents but
       // no round yet owes its identity document's first review, so any other round would be
       // refused at the dispatch boundary before the forecast was reached.
-      const reading = smoke(repo, [
-        "round",
-        "review",
-        "--type",
-        "spec",
-        "--spec",
-        SPEC,
-        "--dry-run",
-      ]);
+      const reading = smoke(repo, ["spec", "review", SPEC, "--dry-run"]);
       expect(reading.code).toBe(0);
       for (const label of ["step:", "reads:", "would write:", "would record:", "child:"]) {
         expect(reading.stdout).toContain(`  ${label}`);
@@ -346,30 +338,13 @@ describe("the carrier-only forecast prescribes the takeover only where it is mis
         free: translate("surface.checked.inFlight.free"),
       };
       const carrierOnlyStep = translate("surface.checked.carrierOnlyStep");
-      const unflagged = smoke(repo, [
-        "round",
-        "review",
-        "--type",
-        "spec",
-        "--spec",
-        SPEC,
-        "--dry-run",
-      ]);
+      const unflagged = smoke(repo, ["spec", "review", SPEC, "--dry-run"]);
       const held = `${unflagged.stdout}${unflagged.stderr}`;
       expect(unflagged.code).toBe(1);
       expect(held).toContain(`${inFlight.carrierOnly} ${carrierOnlyStep}`);
       // The held face claims no record: the tree is not free, so nothing would be booked.
       expect(held).not.toContain("would record:");
-      const flagged = smoke(repo, [
-        "round",
-        "review",
-        "--type",
-        "spec",
-        "--spec",
-        SPEC,
-        "--dry-run",
-        "--cutover",
-      ]);
+      const flagged = smoke(repo, ["spec", "review", SPEC, "--dry-run", "--cutover"]);
       const swept = `${flagged.stdout}${flagged.stderr}`;
       expect(flagged.code).toBe(0);
       expect(swept).toContain(inFlight.carrierOnly);

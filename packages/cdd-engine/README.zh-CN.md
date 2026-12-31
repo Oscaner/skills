@@ -24,24 +24,25 @@ npm install @oscaner-skills/cdd-engine
 
 ## CLI
 
-全局选项：`--dry-run`——预览下一步派发及其期望的产物，对 repo 零写入、不消耗轮次（round implement / round review / round fix / init）。
+全局选项：`--dry-run`——预览下一步派发及其期望的产物，对 repo 零写入、不消耗轮次（wave · branch · spec · plan 的工作命令与 init）。
 
 | 子命令 | 用法 | 用途 |
 |--------|------|------|
-| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|spec\|plan>` · `cdd round fix --type=<wave\|branch\|spec\|plan>` | 运行一个工作回合——implement、review 或 fix |
-| `inspect` | `cdd inspect check --spec <path> / --plan <path>` · `cdd inspect board --plan <path> / --spec <path> --detail <brief\|standard\|full>` · `cdd inspect prune --face=<docs\|sessions>` | 只读检视面——check、board 或 prune |
-| `decision` | `cdd decision land --spec <path>` | 落定一条决策记录——先判定文档，再把它整文件的 digest 冻结进 `.kairos/decisions.json` |
-| `base` | `cdd base set\|get` | 读写 `base.json` 产物（单一 CDD `--plan` 目标） |
-| `schema` | `cdd schema get <type>` | 打印 canonical 文档结构 schema（发现型、零执法） |
+| `spec` | `cdd spec check <path>` · `cdd spec review <path>` · `cdd spec fix <path> [--reviews <path>]` · `cdd spec board <path>` · `cdd spec schema [target]` | 判定、评审、修复、看板渲染或脚手架一份 spec 文档 |
+| `plan` | `cdd plan check <path>` · `cdd plan review <path>` · `cdd plan fix <path> [--reviews <path>]` · `cdd plan board <path>` · `cdd plan schema [target]` · `cdd plan base get <path>` · `cdd plan base set <path> --base <branch> --source <source> [--force]` | 判定、评审、修复、看板渲染或脚手架一份 plan 文档，并读写它的 `base.json` 产物 |
+| `decision` | `cdd decision land <path>` · `cdd decision check <path>` · `cdd decision board <path>` · `cdd decision schema [target]` | 落定一条决策记录——先判定文档，再把它整文件的 digest 冻结进 `.kairos/decisions.json`——并读它的 check、board 或 schema 面 |
+| `wave` | `cdd wave implement --tasks <ids> --plan <path>` · `cdd wave review [--tasks <ids>] --plan <path>` · `cdd wave fix [--tasks <ids>] --plan <path> [--reviews <path>]` | 在 wave 组上运行一个工作回合——implement、review 或 fix |
+| `branch` | `cdd branch review --plan <path>` · `cdd branch fix --plan <path> --reviews <path>` | 在分支树上运行一个工作回合——review 或 fix |
+| `prune` | `cdd prune` | 扫描过期文档与阶段工作区供退役（只读：无轮次、无锁、无记录、无删除选项） |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | 为指定 harness 安装或更新 kairos 插件集（与 repo 无关，三流继承） |
 
-用 `cdd <command> --help` 查看某命令的完整选项列表（例如 `cdd round review --tasks` / `--spec` / `--plan` / `--cutover`）。`cdd --version` 打印已安装引擎的版本——与 `cdd --help` 一样，它在任何命令运行之前作答，在任何目录下都成立，包括不是仓库的目录。在终端里，若发布了更新的版本，它还会在版本行之后往 stderr 打一行，点名那个版本。设 `CDD_NO_UPDATE_CHECK=1` 可关掉这条提示。
+用 `cdd <group> <leaf> --help` 查看某命令的完整选项列表（例如 `cdd wave review --help` 会点名 `--tasks` / `--plan` / `--cutover`）。`cdd --version` 打印已安装引擎的版本——与 `cdd --help` 一样，它在任何命令运行之前作答，在任何目录下都成立，包括不是仓库的目录。在终端里，若发布了更新的版本，它还会在版本行之后往 stderr 打一行，点名那个版本。设 `CDD_NO_UPDATE_CHECK=1` 可关掉这条提示。
 
 ### 评审判据
 
-代码面由本包选一份判据体；每个文档评审面读的是它那个类型选中的分支文件，随 `kairos` 插件发布：
+代码面由本包选一份判据体；每个文档评审面读的是它那个组选中的分支文件，随 `kairos` 插件发布：
 
-| 目标（`--type`） | 判据所在 |
+| 分组 | 判据所在 |
 |------------------|----------|
 | `wave`、`branch`（节点形状） | 变更面四轴——standards、spec、buildability、scope |
 | `plan`（计划文档） | 已装 `kairos:cdd-docs-review` 的 `branches/plan.md` |
@@ -51,7 +52,7 @@ npm install @oscaner-skills/cdd-engine
 
 ### 决策记录
 
-`cdd decision land --spec <path>` 判定一条 `decision` 文档，并把它的整文件 digest 写进 `.kairos/decisions.json`；`cdd inspect check --spec <path>` 把已落定的记录与账本比对。决策记录是有自己 schema 与骨架（`cdd schema get decision --output skeleton`）的 doc-type，没有评审或修复回合（`--type decision` 会被拒绝）。文档根 `docs/kairos/` 与 `.kairos/` 都不进 git，所以冻结是同工作副本内的防误改，不是防篡改；在 tracked arm 上，git 自身就是背书。
+`cdd decision land <path>` 判定一条 `decision` 文档，并把它的整文件 digest 写进 `.kairos/decisions.json`；`cdd decision check <path>` 把已落定的记录与账本比对，`cdd decision board <path>` 渲染该记录的冻结面。决策记录是有自己 schema 与骨架（`cdd decision schema --output skeleton <target>`）的 doc-type，没有评审或修复回合——`decision` 组没有 `review` 或 `fix` 叶子。文档根 `docs/kairos/` 与 `.kairos/` 都不进 git，所以冻结是同工作副本内的防误改，不是防篡改；在 tracked arm 上，git 自身就是背书。
 
 ### fix 的逐条处置
 
@@ -82,14 +83,14 @@ fix 轮逐条回答请求方 review 载体的 finding：每条 finding 一条处
 
 - **每次派发都以判定收尾。** 即便被阻断或超时，轮次也会登记记录，所以“这一轮什么都没做”永远是显式记录，而非沉默的缺席。
 - **完成与否按动词各自的判据裁定，绝不看子进程退出码。** `implement` 必须留下提交，`review` 必须留下能通过校验的 findings 载体，`fix` 必须回应请求里的每一条发现。
-- **下一个去向是推演出来的，并连同其原因一起打印。** 每次运行以 `next:` 行收尾，紧接着是它的原因行，而 `cdd inspect board --plan <path>` 会把同一个判定渲染成进度看板。
+- **下一个去向是推演出来的，并连同其原因一起打印。** 每次运行以 `next:` 行收尾，紧接着是它的原因行，而 `cdd plan board <path>` 会把同一个判定渲染成进度看板。
 
 ## 迁移
 
 文档身份即 front-matter 的 `slug:` 键。这退役了「按文件名推演文档身份」：属于 **major breaking** 变更，且**零双读**——旧键不再被读取，旧入口形也不再被接受。
 
-- **board 入口改为文档路径**：`cdd inspect board --plan <path>` / `cdd inspect board --spec <path>` 取代退役的 positional slug 形。
-- **分组命令**：六个原一级动词收进各自分组：implement → cdd round implement · review → cdd round review · fix → cdd round fix · check → cdd inspect check · board → cdd inspect board · prune → cdd inspect prune。
+- **board 入口改为文档路径**：`cdd spec board <path>` / `cdd plan board <path>` / `cdd decision board <path>` 以位置参取本组文档的路径，每个组渲染自己那份文档的看板。
+- **分组以所取的文档命名**：退役的 `round` · `inspect` · `base` · `schema` 四个组名一并消失，旧形一律按 unknown command 失败：implement / review / fix 住在 `wave` 与 `branch`（两个作用域组）以及 `spec` / `plan`（两个文档组）里，`check` / `board` / `schema` 在三个文档组各有入口，`base` 并入 `plan`。
 - **身份是声明出来的，不是推演出来的**：文档由 front-matter 所写的 `slug:` 定位，文件名不承载任何身份含义。旧路径键不再被读取（留着是惰性的，不报错）；plan 经「与它同 slug 的身份文档」解析——它计划的那份 spec——而 spec 或决策记录自身即链根。
 - **按 run 的工作区随键走**：`.kairos/cdd/<slug>/` 目录以 plan 文档的 `slug:` 为键。遗留在旧键命名下的目录**不复用**——没有 run 会续用或迁移它。但报告会话的台账扫描仍会读其记录，故在不再需要那段历史时手动删除。
 
@@ -128,7 +129,7 @@ done
 包位于 [Oscaner/skills](https://github.com/Oscaner/skills) monorepo 的 `packages/cdd-engine`（TypeScript，`tsc -p tsconfig.build.json` 发布构建，vitest 测试；测试与源码同地放置于 `src/**/__tests__/**/*.test.ts`）。
 
 ```bash
-node packages/cdd-engine/src/bin.ts schema get plan # 从工作树源面直接调用引擎（Node ≥22.18 原生类型剥离）
+node packages/cdd-engine/src/bin.ts plan schema # 从工作树源面直接调用引擎（Node ≥22.18 原生类型剥离）
 pnpm --filter @oscaner-skills/cdd-engine test       # 运行引擎测试套件
 pnpm --filter @oscaner-skills/cdd-engine build      # tsc 构建发布产物 dist/bin.js
 ```

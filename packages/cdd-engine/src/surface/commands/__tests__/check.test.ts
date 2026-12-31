@@ -56,7 +56,7 @@ import { Refusal } from "../../../run/gate/refusal.ts";
 import { Cli } from "../../index.ts";
 import { Messages } from "../../words/messages.ts";
 import { WORDS } from "../../words/words.ts";
-import { CLI_COMMANDS } from "../declare.ts";
+import { ARGV_CHANNEL, CLI_COMMANDS } from "../declare.ts";
 
 /** The pinned `en` translator the fixtures construct their readers with. */
 const translate = Messages.english().translate;
@@ -316,22 +316,25 @@ const BLOCK_TITLE = WORDS.check.groups.block;
 /** The warn group's title. */
 const WARN_TITLE = WORDS.check.groups.warn;
 
-/** The conclusion row's prefix — the command's own face, never the `CDD_BLOCKED` anchor. */
-const CONCLUSION_PREFIX = WORDS.check.conclusion.split("{verdict}")[0] ?? "";
+/** The conclusion row's prefix for one judged document type — the command's own face, never
+ *  the `CDD_BLOCKED` anchor. */
+const conclusionPrefix = (type: "spec" | "plan" | "decision"): string =>
+  WORDS.check.conclusion.replace("{group}", type).split("{verdict}")[0] ?? "";
 
 // ---------------------------------------------------------------------------
 // A1 + A2 — the declaration and the declared type
 // ---------------------------------------------------------------------------
 
 describe("the check command's declaration", () => {
-  it("is a pure command that takes no --type key", () => {
-    const inspect = CLI_COMMANDS.find((command) => command.name === "inspect");
-    const row = inspect?.members?.find((command) => command.name === "check");
+  it("is a pure command whose one address is the positional document path", () => {
+    const row = CLI_COMMANDS.find((command) => command.name === "spec")?.members?.find(
+      (command) => command.name === "check",
+    );
     expect(row?.scope).toBe("pure");
-    expect(row?.keys.map((key) => key.key)).toEqual(["spec", "plan"]);
-    // A `--type` key on the row would be the second hand-written home of the type word; the
-    // document's own head declares it.
-    expect(row?.keys.map((key) => key.key)).not.toContain("type");
+    expect(row?.keys.map((key) => key.key)).toEqual([]);
+    expect(row?.positionals?.map((arg) => arg.key)).toEqual(["path"]);
+    // No type flag anywhere in the channel: the invoking group names the type.
+    expect(ARGV_CHANNEL.type).toBeUndefined();
   });
 
   it("takes the judged type from the document's own doc-type, so the rule set changes with it", async () => {
@@ -342,13 +345,8 @@ describe("the check command's declaration", () => {
       SINGLE_PATH,
       SINGLE.replace("doc-type: spec", "doc-type: decision"),
     );
-    const asDecision = await check(fixtureRepo(files), ["inspect", "check", "--spec", SINGLE_PATH]);
-    const asSpec = await check(fixtureRepo(CLEAN_FILES), [
-      "inspect",
-      "check",
-      "--spec",
-      SINGLE_PATH,
-    ]);
+    const asDecision = await check(fixtureRepo(files), ["spec", "check", SINGLE_PATH]);
+    const asSpec = await check(fixtureRepo(CLEAN_FILES), ["spec", "check", SINGLE_PATH]);
     expect(linesOf(asDecision)).not.toEqual(linesOf(asSpec));
     expect(asDecision.code).toBe(1);
     expect(asSpec.code).toBe(0);
@@ -358,9 +356,8 @@ describe("the check command's declaration", () => {
     for (const raw of ["standalone-spec", "single-spec"] as const) {
       const legacy = SINGLE.replace("doc-type: spec", `doc-type: ${raw}`);
       const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, legacy)), [
-        "inspect",
+        "spec",
         "check",
-        "--spec",
         SINGLE_PATH,
       ]);
       expect(reading.code, raw).toBe(2);
@@ -376,9 +373,8 @@ describe("the check command's declaration", () => {
     for (const raw of ["charter", "phase-spec"] as const) {
       const retired = SINGLE.replace("doc-type: spec", `doc-type: ${raw}`);
       const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, retired)), [
-        "inspect",
+        "spec",
         "check",
-        "--spec",
         SINGLE_PATH,
       ]);
       expect(reading.code, raw).toBe(2);
@@ -395,9 +391,8 @@ describe("the check command's declaration", () => {
     for (const raw of ["constructor", "toString"]) {
       const fixture = SINGLE.replace("doc-type: spec", `doc-type: ${raw}`);
       const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SINGLE_PATH, fixture)), [
-        "inspect",
+        "spec",
         "check",
-        "--spec",
         SINGLE_PATH,
       ]);
       expect(reading.code).toBe(2);
@@ -408,11 +403,10 @@ describe("the check command's declaration", () => {
 
   it("refuses a --type flag as an unknown option", async () => {
     const reading = await check(fixtureRepo(CLEAN_FILES), [
-      "inspect",
+      "spec",
       "check",
       "--type",
       "plan",
-      "--spec",
       SPEC_PATH,
     ]);
     expect(reading.code).toBe(2);
@@ -425,15 +419,10 @@ describe("the check command's declaration", () => {
 
 describe("the check command's definition domain", () => {
   it("answers 0 for a clean document", async () => {
-    const reading = await check(fixtureRepo(CLEAN_FILES), [
-      "inspect",
-      "check",
-      "--spec",
-      SPEC_PATH,
-    ]);
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["spec", "check", SPEC_PATH]);
     expect(reading.code).toBe(0);
     expect(reading.stderr).toBe("");
-    expect(reading.stdout.trim()).toBe(`${CONCLUSION_PREFIX}passed`);
+    expect(reading.stdout.trim()).toBe(`${conclusionPrefix("spec")}passed`);
   });
 
   it("answers 1 for a document with blocking findings", async () => {
@@ -449,9 +438,8 @@ describe("the check command's definition domain", () => {
       "Prose.",
     ].join("\n");
     const reading = await check(fixtureRepo(withFile(CLEAN_FILES, SPEC_PATH, broken)), [
-      "inspect",
+      "spec",
       "check",
-      "--spec",
       SPEC_PATH,
     ]);
     expect(reading.code).toBe(1);
@@ -459,30 +447,22 @@ describe("the check command's definition domain", () => {
     expect(reading.stdout).not.toContain("CDD_BLOCKED");
   });
 
-  it("answers 2 when no target flag is given, naming both flags", async () => {
-    const reading = await check(fixtureRepo(CLEAN_FILES), ["inspect", "check"]);
+  it("answers 2 when no document path is given, naming the missing argument", async () => {
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["spec", "check"]);
     expect(reading.code).toBe(2);
-    expect(reading.stderr).toContain("--plan");
-    expect(reading.stderr).toContain("--spec");
+    expect(reading.stderr).toContain("missing required argument 'path'");
     expect(reading.stdout).toBe("");
   });
 
-  it("answers 2 when both target flags are given, naming the ambiguity", async () => {
-    const reading = await check(fixtureRepo(CLEAN_FILES), [
-      "inspect",
-      "check",
-      "--plan",
-      PLAN_PATH,
-      "--spec",
-      SPEC_PATH,
-    ]);
+  it("answers 2 when a second positional is given as an excess argument", async () => {
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["spec", "check", PLAN_PATH, SPEC_PATH]);
     expect(reading.code).toBe(2);
-    expect(reading.stderr).toBe(`${translate("surface.check.usage.bothTargets")}\n`);
+    expect(reading.stdout).toBe("");
   });
 
   it("answers 2 when the target cannot be read, naming the path", async () => {
     const missing = "docs/kairos/specs/absent.md";
-    const reading = await check(fixtureRepo(CLEAN_FILES), ["inspect", "check", "--spec", missing]);
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["spec", "check", missing]);
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(
       `${translate("surface.check.usage.unreadableTarget", { target: missing })}\n`,
@@ -495,7 +475,7 @@ describe("the check command's definition domain", () => {
       fixtureRepo(
         withFile(CLEAN_FILES, unknown, SPEC.replace("doc-type: spec", "doc-type: specs")),
       ),
-      ["inspect", "check", "--spec", unknown],
+      ["spec", "check", unknown],
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(
@@ -506,9 +486,8 @@ describe("the check command's definition domain", () => {
   it("answers 2 when the head carries no front matter fence, naming the doc-type key", async () => {
     const bare = "docs/kairos/specs/2026-01-15-bare-design.md";
     const reading = await check(fixtureRepo(withFile(CLEAN_FILES, bare, "## Design\n\nProse.\n")), [
-      "inspect",
+      "spec",
       "check",
-      "--spec",
       bare,
     ]);
     expect(reading.code).toBe(2);
@@ -519,7 +498,7 @@ describe("the check command's definition domain", () => {
     const empty = "docs/kairos/specs/2026-01-15-empty-design.md";
     const reading = await check(
       fixtureRepo(withFile(CLEAN_FILES, empty, `---\ndoc-type:\nslug: s\n---\n\n## Design\n`)),
-      ["inspect", "check", "--spec", empty],
+      ["spec", "check", empty],
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toContain("doc-type:");
@@ -529,7 +508,7 @@ describe("the check command's definition domain", () => {
     const broken = "docs/kairos/specs/2026-01-15-broken-yaml.md";
     const reading = await check(
       fixtureRepo(withFile(CLEAN_FILES, broken, "---\n- [unclosed\n---\n\n## Design\n")),
-      ["inspect", "check", "--spec", broken],
+      ["spec", "check", broken],
     );
     expect(reading.code).toBe(2);
     expect(reading.stderr).toBe(`${translate("surface.check.usage.unparsableFrontMatter")}\n`);
@@ -541,9 +520,8 @@ describe("the check command's definition domain", () => {
     const slugless = "docs/kairos/specs/2026-01-15-slugless-design.md";
     const text = SPEC.replace("slug: 2026-01-15-fixture-design\n", "");
     const reading = await check(fixtureRepo(withFile(CLEAN_FILES, slugless, text)), [
-      "inspect",
+      "spec",
       "check",
-      "--spec",
       slugless,
     ]);
     expect(reading.code).toBe(1);
@@ -568,8 +546,8 @@ describe("the boot identity gate's read-face exclusion", () => {
 
   it("refuses a document face's unresolvable target before the command runs", async () => {
     for (const argv of [
-      ["round", "review", "--type", "spec", "--spec", SLUGLESS],
-      ["base", "set", "--plan", SLUGLESS, "--base", "main", "--source", "plan-field"],
+      ["spec", "review", SLUGLESS],
+      ["plan", "base", "set", SLUGLESS, "--base", "main", "--source", "plan-field"],
     ] as const) {
       const reading = await check(sluglessRepo(), argv);
       expect(reading.code, argv.join(" ")).toBe(1);
@@ -579,15 +557,18 @@ describe("the boot identity gate's read-face exclusion", () => {
   });
 
   it("lets a read face's unresolvable target reach its own answer, with no slug refusal", async () => {
-    const board = await check(sluglessRepo(), ["inspect", "board", "--spec", SLUGLESS]);
+    const board = await check(sluglessRepo(), ["spec", "board", SLUGLESS]);
     expect(board.stderr).not.toContain(WORDS.route.slugMissing);
     expect(board.stderr).not.toContain(WORDS.capsule.stations.blocked);
     expect(board.stderr).toBe(
-      `${translate("surface.usage.boardUnreadable", { flag: "--spec", target: SLUGLESS })}\n`,
+      `${translate("surface.usage.boardUnreadable", {
+        commandPath: "spec board",
+        target: SLUGLESS,
+      })}\n`,
     );
     expect(board.code).toBe(2);
 
-    const prune = await check(sluglessRepo(), ["inspect", "prune", "--spec", SLUGLESS]);
+    const prune = await check(sluglessRepo(), ["prune", "--spec", SLUGLESS]);
     expect(prune.stderr).not.toContain(WORDS.route.slugMissing);
     expect(prune.stderr).not.toContain(WORDS.capsule.stations.blocked);
     expect(prune.stderr).toContain("unknown option");
@@ -660,14 +641,14 @@ describe("the check command's output face", () => {
           ],
         }),
       },
-      "inspect check",
+      "plan check",
     );
     expect(code).toBe(0);
     const printed = out.join("");
     expect(printed).toContain(WARN_TITLE);
     expect(printed).not.toContain(BLOCK_TITLE);
     // A warning row never refuses: the verdict is the exit code, and a warn is not a block.
-    expect(printed).toContain(`${CONCLUSION_PREFIX}passed`);
+    expect(printed).toContain(`${conclusionPrefix("plan")}passed`);
   });
 
   it("prints the block group first and no warn title when only blocks stand", () => {
@@ -682,7 +663,7 @@ describe("the check command's output face", () => {
     };
     const code = cli.report(
       { kind: "check", value: judged({ findings: [finding] }) },
-      "inspect check",
+      "plan check",
     );
     expect(code).toBe(1);
     const printed = out.join("");
@@ -691,7 +672,7 @@ describe("the check command's output face", () => {
     // The finding row is the ONE author's bytes, and the anchor is the command's own face.
     expect(printed).toContain(JudgingLine.of(finding));
     expect(printed).not.toContain("CDD_BLOCKED");
-    expect(printed).toContain(`${CONCLUSION_PREFIX}failed`);
+    expect(printed).toContain(`${conclusionPrefix("plan")}failed`);
   });
 
   it("states every exempted row as a yield, and never as a pass", () => {
@@ -701,7 +682,7 @@ describe("the check command's output face", () => {
     const { cli, out } = surfaceOf(rows);
     const code = cli.report(
       { kind: "check", value: judged({ docKey: "plan", layersAvailable: false }) },
-      "inspect check",
+      "plan check",
     );
     expect(code).toBe(0);
     expect(out.join("")).toContain(
@@ -716,7 +697,7 @@ describe("the check command's output face", () => {
     expect(
       open.cli.report(
         { kind: "check", value: judged({ docKey: "plan", layersAvailable: true }) },
-        "inspect check",
+        "plan check",
       ),
     ).toBe(0);
     expect(open.out.join("")).not.toContain(translate("surface.checked.skipped.no-plan-layers"));
@@ -742,11 +723,11 @@ describe("the check command's output face", () => {
     const issue = "cycle@T1: a directed dependency cycle closes over task 1";
     const code = cli.report(
       { kind: "check", value: judged({ graphIssues: [issue] }) },
-      "inspect check",
+      "plan check",
     );
     expect(code).toBe(1);
     expect(out.join("")).toContain(issue);
-    expect(out.join("")).toContain(`${CONCLUSION_PREFIX}failed`);
+    expect(out.join("")).toContain(`${conclusionPrefix("plan")}failed`);
   });
 });
 
@@ -891,12 +872,7 @@ const contextOf = (fixture: JudgedFixture): PreFlightContext => {
  *  bytes. */
 const judgeBoth = async (fixture: JudgedFixture) => {
   const root = fixtureRepo(fixture.files);
-  const reading = await check(root, [
-    "inspect",
-    "check",
-    fixture.type === "plan" ? "--plan" : "--spec",
-    fixture.path,
-  ]);
+  const reading = await check(root, [fixture.type, "check", fixture.path]);
   const verdict = await gateAt(root, documentsOver(fixture.files)).vet(contextOf(fixture));
   return { reading, lines: linesOf(reading), verdict };
 };
@@ -1022,10 +998,7 @@ describe("the check command's verdict is the gate's verdict", () => {
       severity: "warn",
     };
     const { cli, out } = surfaceOf();
-    const code = cli.report(
-      { kind: "check", value: judged({ findings: [warn] }) },
-      "inspect check",
-    );
+    const code = cli.report({ kind: "check", value: judged({ findings: [warn] }) }, "plan check");
     const verdict = await gateAt(fixtureRepo(CLEAN_FILES), gateDocsOf([warn])).vet(
       contextOf({ type: "spec", path: SPEC_PATH, files: CLEAN_FILES }),
     );
@@ -1110,7 +1083,7 @@ describe("the decision freeze face", () => {
 
   it("reads an unlanded decision, lands it, and names a changed digest", async () => {
     const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, LANDING_DECISION));
-    const unlanded = await check(root, ["inspect", "check", "--spec", LANDING_PATH]);
+    const unlanded = await check(root, ["spec", "check", LANDING_PATH]);
     expect(unlanded.code).toBe(0);
     expect(unlanded.stdout).toContain(
       translate("surface.check.reading.decisionNotLanded", { slug: "d2-landing" }),
@@ -1120,19 +1093,19 @@ describe("the decision freeze face", () => {
     );
     expect(fs.existsSync(ledgerPath(root))).toBe(false);
 
-    const landed = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    const landed = await check(root, ["decision", "land", LANDING_PATH]);
     expect(landed.code).toBe(0);
     const rows = JSON.parse(fs.readFileSync(ledgerPath(root), "utf8")) as Record<string, string>;
     expect(Object.keys(rows)).toContain("d2-landing");
     const rawLedger = fs.readFileSync(ledgerPath(root), "utf8");
 
-    const landedCheck = await check(root, ["inspect", "check", "--spec", LANDING_PATH]);
+    const landedCheck = await check(root, ["spec", "check", LANDING_PATH]);
     expect(landedCheck.code).toBe(0);
     expect(landedCheck.stdout).not.toContain(
       translate("surface.check.reading.decisionNotLanded", { slug: "d2-landing" }),
     );
 
-    const repeat = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    const repeat = await check(root, ["decision", "land", LANDING_PATH]);
     expect(repeat.code).toBe(0);
     expect(fs.readFileSync(ledgerPath(root), "utf8")).toBe(rawLedger);
 
@@ -1141,10 +1114,10 @@ describe("the decision freeze face", () => {
       LANDING_DECISION.replace("Prose.", "Changed after landing."),
       "utf8",
     );
-    const changed = await check(root, ["inspect", "check", "--spec", LANDING_PATH]);
+    const changed = await check(root, ["spec", "check", LANDING_PATH]);
     expect(changed.code).toBe(1);
     expect(changed.stdout).toContain("decision-freeze@slug");
-    const conflict = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    const conflict = await check(root, ["decision", "land", LANDING_PATH]);
     expect(conflict.code).toBe(1);
     expect(conflict.stderr).toContain(
       translate("surface.decision.conflict", {
@@ -1159,12 +1132,103 @@ describe("the decision freeze face", () => {
   it("refuses to land a decision that fails its contract and records nothing", async () => {
     const broken = LANDING_DECISION.replace("## Consequences\n\nProse.", "");
     const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, broken));
-    const reading = await check(root, ["decision", "land", "--spec", LANDING_PATH]);
+    const reading = await check(root, ["decision", "land", LANDING_PATH]);
     expect(reading.code).toBe(1);
     expect(reading.stderr).toContain(
       translate("surface.decision.docContract", { target: LANDING_PATH }),
     );
     expect(fs.existsSync(ledgerPath(root))).toBe(false);
+  });
+
+  describe("the decision board face — the five freeze states", () => {
+    const boardOf = async (root: string, target = LANDING_PATH): Promise<Reading> =>
+      check(root, ["decision", "board", target]);
+    const notLanded = (slug: string): string =>
+      translate("surface.check.reading.decisionNotLanded", { slug });
+    const current = (slug: string): string =>
+      translate("surface.check.reading.decisionCurrent", { slug });
+    const superseded = (slug: string, by: string): string =>
+      translate("surface.check.reading.decisionSupersededBy", { slug, by });
+
+    it("prints the slug and both readings for a decision with no ledger row, and no round rows", async () => {
+      const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, LANDING_DECISION));
+      const reading = await boardOf(root);
+      expect(reading.code).toBe(0);
+      expect(reading.stderr).toBe("");
+      expect(reading.stdout.split("\n").filter((line) => line !== "")).toEqual([
+        "slug: d2-landing",
+        notLanded("d2-landing"),
+        current("d2-landing"),
+      ]);
+    });
+
+    it("prints only the currency reading for a landed, unchanged decision with no landed superseder", async () => {
+      const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, LANDING_DECISION));
+      expect((await check(root, ["decision", "land", LANDING_PATH])).code).toBe(0);
+      const reading = await boardOf(root);
+      expect(reading.code).toBe(0);
+      expect(reading.stdout).toContain(current("d2-landing"));
+      expect(reading.stdout).not.toContain(notLanded("d2-landing"));
+      expect(reading.stdout).not.toContain("decision-freeze@");
+    });
+
+    it("prints the superseded currency reading once a landed superseder names the decision", async () => {
+      const root = fixtureRepo({
+        ...CLEAN_FILES,
+        [SECOND_DECISION_PATH]: decisionOf("d0-previous", "supersedes: [d1-fixture-decision]"),
+      });
+      expect((await check(root, ["decision", "land", SECOND_DECISION_PATH])).code).toBe(0);
+      expect((await check(root, ["decision", "land", DECISION_PATH])).code).toBe(0);
+      const reading = await boardOf(root, DECISION_PATH);
+      expect(reading.code).toBe(0);
+      expect(reading.stdout).toContain(superseded("d1-fixture-decision", "d0-previous"));
+      expect(reading.stdout).not.toContain(current("d1-fixture-decision"));
+    });
+
+    it("keeps the current reading while the superseder is declared but not landed", async () => {
+      const root = fixtureRepo({
+        ...CLEAN_FILES,
+        [SECOND_DECISION_PATH]: decisionOf("d0-previous", "supersedes: [d1-fixture-decision]"),
+      });
+      const reading = await boardOf(root, DECISION_PATH);
+      expect(reading.code).toBe(0);
+      expect(reading.stdout).toContain(current("d1-fixture-decision"));
+      expect(reading.stdout).not.toContain(superseded("d1-fixture-decision", "d0-previous"));
+    });
+
+    it("prints the freeze finding beside the currency reading when the landed bytes changed", async () => {
+      const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, LANDING_DECISION));
+      expect((await check(root, ["decision", "land", LANDING_PATH])).code).toBe(0);
+      fs.writeFileSync(
+        path.join(root, LANDING_PATH),
+        LANDING_DECISION.replace("Prose.", "Changed after landing."),
+        "utf8",
+      );
+      const reading = await boardOf(root);
+      expect(reading.code).toBe(0);
+      expect(reading.stdout).toContain("decision-freeze@slug");
+      expect(reading.stdout).toContain(current("d2-landing"));
+    });
+
+    it("prints the unreadable-ledger finding beside the currency reading, and judges no contract", async () => {
+      const root = fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, LANDING_DECISION));
+      expect((await check(root, ["decision", "land", LANDING_PATH])).code).toBe(0);
+      fs.writeFileSync(ledgerPath(root), "{not json", "utf8");
+      const broken = boardOf(root);
+      const unreadable = await broken;
+      expect(unreadable.stdout).toContain("decision-freeze@slug");
+      expect(unreadable.stdout).toContain(current("d2-landing"));
+
+      // A decision whose own contract fails still answers its freeze face: the board walks no
+      // rule row, and a missing section is not a board refusal.
+      const contractless = LANDING_DECISION.replace("## Consequences\n\nProse.", "");
+      const contract = await boardOf(
+        fixtureRepo(withFile(CLEAN_FILES, LANDING_PATH, contractless)),
+      );
+      expect(contract.code).toBe(0);
+      expect(contract.stdout).toContain("slug: d2-landing");
+      expect(contract.stdout).not.toContain("presence@");
+    });
   });
 });
 
@@ -1177,7 +1241,7 @@ describe("the decision relation and driven-by judgments", () => {
     const dangling = decisionOf("d1-fixture-decision", "supersedes: [d9]");
     const danglingReading = await check(
       fixtureRepo(withFile(CLEAN_FILES, DECISION_PATH, dangling)),
-      ["inspect", "check", "--spec", DECISION_PATH],
+      ["spec", "check", DECISION_PATH],
     );
     expect(danglingReading.code).toBe(1);
     expect(danglingReading.stdout).toContain("decision-relations@supersedes");
@@ -1188,12 +1252,7 @@ describe("the decision relation and driven-by judgments", () => {
       ...withFile(CLEAN_FILES, DECISION_PATH, first),
       [SECOND_DECISION_PATH]: second,
     };
-    const cyclic = await check(fixtureRepo(cyclicFiles), [
-      "inspect",
-      "check",
-      "--spec",
-      DECISION_PATH,
-    ]);
+    const cyclic = await check(fixtureRepo(cyclicFiles), ["spec", "check", DECISION_PATH]);
     expect(cyclic.code).toBe(1);
     expect(cyclic.stdout).toContain("decision-relations@supersedes");
     expect(cyclic.stdout).toContain("cycle");
@@ -1202,9 +1261,8 @@ describe("the decision relation and driven-by judgments", () => {
   it("refuses a third relation word and admits declared keys with a related reading", async () => {
     const third = decisionOf("d1-fixture-decision", "extends: d2");
     const thirdReading = await check(fixtureRepo(withFile(CLEAN_FILES, DECISION_PATH, third)), [
-      "inspect",
+      "spec",
       "check",
-      "--spec",
       DECISION_PATH,
     ]);
     expect(thirdReading.code).toBe(1);
@@ -1213,7 +1271,7 @@ describe("the decision relation and driven-by judgments", () => {
     const declared = decisionOf("d1-fixture-decision", "supersedes: []\nrelated: [d9]");
     const declaredReading = await check(
       fixtureRepo(withFile(CLEAN_FILES, DECISION_PATH, declared)),
-      ["inspect", "check", "--spec", DECISION_PATH],
+      ["spec", "check", DECISION_PATH],
     );
     expect(declaredReading.code).toBe(0);
     expect(declaredReading.stdout).toContain(
@@ -1229,12 +1287,12 @@ describe("the decision relation and driven-by judgments", () => {
       ...CLEAN_FILES,
       [SECOND_DECISION_PATH]: decisionOf("d0-previous", "supersedes: [d1-fixture-decision]"),
     });
-    const unlandedDecision = await check(root, ["inspect", "check", "--spec", DECISION_PATH]);
+    const unlandedDecision = await check(root, ["spec", "check", DECISION_PATH]);
     expect(unlandedDecision.code).toBe(0);
     expect(unlandedDecision.stdout).toContain(
       translate("surface.check.reading.decisionCurrent", { slug: "d1-fixture-decision" }),
     );
-    const unlandedSpec = await check(root, ["inspect", "check", "--spec", SPEC_PATH]);
+    const unlandedSpec = await check(root, ["spec", "check", SPEC_PATH]);
     expect(unlandedSpec.code).toBe(0);
     expect(unlandedSpec.stdout).not.toContain(
       translate("surface.check.reading.drivenByNotCurrent", {
@@ -1243,16 +1301,16 @@ describe("the decision relation and driven-by judgments", () => {
       }),
     );
 
-    const landed = await check(root, ["decision", "land", "--spec", SECOND_DECISION_PATH]);
+    const landed = await check(root, ["decision", "land", SECOND_DECISION_PATH]);
     expect(landed.code).toBe(0);
-    const landedDecision = await check(root, ["inspect", "check", "--spec", DECISION_PATH]);
+    const landedDecision = await check(root, ["spec", "check", DECISION_PATH]);
     expect(landedDecision.stdout).toContain(
       translate("surface.check.reading.decisionSupersededBy", {
         slug: "d1-fixture-decision",
         by: "d0-previous",
       }),
     );
-    const landedSpec = await check(root, ["inspect", "check", "--spec", SPEC_PATH]);
+    const landedSpec = await check(root, ["spec", "check", SPEC_PATH]);
     expect(landedSpec.stdout).toContain(
       translate("surface.check.reading.drivenByNotCurrent", {
         slug: "d1-fixture-decision",
@@ -1263,9 +1321,8 @@ describe("the decision relation and driven-by judgments", () => {
 
   it("reports missing and dangling driven-by, and reads a superseded driven-by as not current", async () => {
     const missing = await check(fixtureRepo(withFile(CLEAN_FILES, SPEC_PATH, withoutDrivenBy)), [
-      "inspect",
+      "spec",
       "check",
-      "--spec",
       SPEC_PATH,
     ]);
     expect(missing.code).toBe(1);
@@ -1273,7 +1330,7 @@ describe("the decision relation and driven-by judgments", () => {
 
     const dangling = await check(
       fixtureRepo(withFile(CLEAN_FILES, SPEC_PATH, withDrivenBy("[d9]"))),
-      ["inspect", "check", "--spec", SPEC_PATH],
+      ["spec", "check", SPEC_PATH],
     );
     expect(dangling.code).toBe(1);
     expect(dangling.stdout).toContain("driven-by-refs@driven-by");
@@ -1282,14 +1339,9 @@ describe("the decision relation and driven-by judgments", () => {
       ...CLEAN_FILES,
       [SECOND_DECISION_PATH]: decisionOf("d0-previous", "supersedes: [d1-fixture-decision]"),
     });
-    const landed = await check(supersedingRoot, [
-      "decision",
-      "land",
-      "--spec",
-      SECOND_DECISION_PATH,
-    ]);
+    const landed = await check(supersedingRoot, ["decision", "land", SECOND_DECISION_PATH]);
     expect(landed.code).toBe(0);
-    const superseded = await check(supersedingRoot, ["inspect", "check", "--spec", SPEC_PATH]);
+    const superseded = await check(supersedingRoot, ["spec", "check", SPEC_PATH]);
     expect(superseded.code).toBe(0);
     expect(superseded.stdout).toContain(
       translate("surface.check.reading.drivenByNotCurrent", {
@@ -1366,7 +1418,7 @@ describe("the check command touches neither the tree nor a round", () => {
     const before = Object.fromEntries(
       TREE_RECORDS.map((rel) => [rel, fs.readFileSync(path.join(root, rel), "utf8")]),
     );
-    const reading = await check(root, ["inspect", "check", "--plan", PLAN_PATH]);
+    const reading = await check(root, ["plan", "check", PLAN_PATH]);
     // The exit code is the document's verdict, not a gate's: a dirty tree and a live holder
     // are facts about a DISPATCH, and this command dispatches nothing.
     expect([0, 1]).toContain(reading.code);
@@ -1382,29 +1434,33 @@ describe("the zh-CN check arm", () => {
   const zh = Messages.of("zh-CN").translate;
 
   it("renders the command's help face from the zh-CN cli catalog", async () => {
-    const reading = await check(fixtureRepo(CLEAN_FILES), ["inspect", "check", "--help"], {
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["spec", "check", "--help"], {
       ...process.env,
       CDD_LOCALE: "zh-CN",
     });
     expect(reading.code).toBe(0);
     const flat = `${reading.stdout}${reading.stderr}`.replace(/\s+/g, " ").trim();
     expect(flat).toContain(zh("cli.command.check.description"));
-    expect(flat).toContain(zh("cli.arg.spec.help"));
+    expect(flat).toContain(zh("cli.help.pathArgument"));
     expect(flat).toContain(zh("cli.help.examplesHeading"));
-    expect(flat).toContain(zh("cli.command.check.example"));
+    expect(flat).toContain(zh("cli.command.spec.check.example"));
     expect(zh("cli.command.check.description")).not.toBe(
       translate("cli.command.check.description"),
     );
   });
 
   it("renders a check usage refusal from the zh-CN surface catalog", async () => {
-    const reading = await check(
-      fixtureRepo(CLEAN_FILES),
-      ["inspect", "check", "--plan", PLAN_PATH, "--spec", SPEC_PATH],
-      { ...process.env, CDD_LOCALE: "zh-CN" },
-    );
+    const missing = "docs/kairos/specs/absent.md";
+    const reading = await check(fixtureRepo(CLEAN_FILES), ["spec", "check", missing], {
+      ...process.env,
+      CDD_LOCALE: "zh-CN",
+    });
     expect(reading.code).toBe(2);
-    expect(reading.stderr).toBe(`${zh("surface.check.usage.bothTargets")}\n`);
-    expect(reading.stderr).not.toBe(`${translate("surface.check.usage.bothTargets")}\n`);
+    expect(reading.stderr).toBe(
+      `${zh("surface.check.usage.unreadableTarget", { target: missing })}\n`,
+    );
+    expect(reading.stderr).not.toBe(
+      `${translate("surface.check.usage.unreadableTarget", { target: missing })}\n`,
+    );
   });
 });

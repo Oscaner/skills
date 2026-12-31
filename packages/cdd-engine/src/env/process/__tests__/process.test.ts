@@ -228,21 +228,12 @@ describe("the host contract", () => {
     expect(HOSTS.pi.invoke).toContain("--no-session");
   });
 
-  it("carries each harness session store root and encodes the git top-level cwd", () => {
-    expect(HOSTS.pi.sessionStore.root).toBe("~/.pi/agent/sessions");
-    expect(HOSTS.claude.sessionStore.root).toBe("~/.claude/projects");
+  it("resolves the git top-level cwd from a nested directory", () => {
     const repo = tempRepo("proc-session-store-");
     const nested = path.join(repo, "nested");
     mkdirSync(nested, { recursive: true });
     const top = RepoRoot.of(nested).absolute;
     expect(top).toBe(repo);
-    expect(HOSTS.pi.sessionStore.encodeCwd(top)).toBe(
-      `--${top.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`,
-    );
-    expect(HOSTS.claude.sessionStore.encodeCwd(top)).toBe(top.replace(/[^A-Za-z0-9]/g, "-"));
-    expect(HOSTS.pi.sessionStore.encodeCwd(top)).not.toBe(
-      HOSTS.pi.sessionStore.encodeCwd(process.cwd()),
-    );
   });
 
   it("carries each harness's current-session identity env keys", () => {

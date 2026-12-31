@@ -22,24 +22,25 @@ npm install @oscaner-skills/cdd-engine
 
 ## CLI
 
-Global option: `--dry-run` — preview the next dispatch step and the artifacts it expects, with zero repo writes and no round consumed (round implement / round review / round fix / init).
+Global option: `--dry-run` — preview the next dispatch step and the artifacts it expects, with zero repo writes and no round consumed (the wave · branch · spec · plan work commands and init).
 
 | Subcommand | Usage | Purpose |
 |------------|-------|---------|
-| `round` | `cdd round implement --tasks=<n> [--plan=<path>]` · `cdd round review --type=<wave\|branch\|spec\|plan>` · `cdd round fix --type=<wave\|branch\|spec\|plan>` | Run one work round — implement, review or fix |
-| `inspect` | `cdd inspect check --spec <path> / --plan <path>` · `cdd inspect board --plan <path> / --spec <path> --detail <brief\|standard\|full>` · `cdd inspect prune --face=<docs\|sessions>` | Read-only inspection faces — check, board or prune |
-| `decision` | `cdd decision land --spec <path>` | Land one decision record — judge it, then freeze its whole-file digest in `.kairos/decisions.json` |
-| `base` | `cdd base set\|get` | Read/write the `base.json` artifact (single CDD `--plan` target) |
-| `schema` | `cdd schema get <type>` | Print the canonical doc-structure schema (discovery-only, zero enforcement) |
+| `spec` | `cdd spec check <path>` · `cdd spec review <path>` · `cdd spec fix <path> [--reviews <path>]` · `cdd spec board <path>` · `cdd spec schema [target]` | Judge, review, fix, board or scaffold one spec document |
+| `plan` | `cdd plan check <path>` · `cdd plan review <path>` · `cdd plan fix <path> [--reviews <path>]` · `cdd plan board <path>` · `cdd plan schema [target]` · `cdd plan base get <path>` · `cdd plan base set <path> --base <branch> --source <source> [--force]` | Judge, review, fix, board or scaffold one plan document, and read or write its `base.json` artifact |
+| `decision` | `cdd decision land <path>` · `cdd decision check <path>` · `cdd decision board <path>` · `cdd decision schema [target]` | Land one decision record — judge it, then freeze its whole-file digest in `.kairos/decisions.json` — and read its check, board or schema face |
+| `wave` | `cdd wave implement --tasks <ids> --plan <path>` · `cdd wave review [--tasks <ids>] --plan <path>` · `cdd wave fix [--tasks <ids>] --plan <path> [--reviews <path>]` | Run one work round on a wave group — implement, review or fix |
+| `branch` | `cdd branch review --plan <path>` · `cdd branch fix --plan <path> --reviews <path>` | Run one work round on the branch tree — review or fix |
+| `prune` | `cdd prune` | Scan expired documents and phase workspaces for retirement (a read: no round, no lock, no record, no deletion option) |
 | `init` | `cdd init --harness=<claude\|pi> [--update] [--include-recommends]` | Install or update the kairos plugin set for a harness (repo-independent, streams inherited) |
 
-Use `cdd <command> --help` for a command's full option list (for example `cdd round review --tasks` / `--spec` / `--plan` / `--cutover`). `cdd --version` prints the version of the installed engine — like `cdd --help`, it answers before any command runs, in any directory, including one that is not a repository. In a terminal, when a newer version has been published, it also prints one line to stderr after the version line, naming that version. Set `CDD_NO_UPDATE_CHECK=1` to switch that hint off.
+Use `cdd <group> <leaf> --help` for a command's full option list (for example `cdd wave review --help` names `--tasks` / `--plan` / `--cutover`). `cdd --version` prints the version of the installed engine — like `cdd --help`, it answers before any command runs, in any directory, including one that is not a repository. In a terminal, when a newer version has been published, it also prints one line to stderr after the version line, naming that version. Set `CDD_NO_UPDATE_CHECK=1` to switch that hint off.
 
 ### Review criteria
 
-The two code faces select a criteria body from this package; each document review face reads the branch file its type selects, which ships with the `kairos` plugin:
+The two code faces select a criteria body from this package; each document review face reads the branch file its group selects, which ships with the `kairos` plugin:
 
-| Target (`--type`) | Where its criteria live |
+| Group | Where its criteria live |
 |-------------------|-------------------------|
 | `wave`, `branch` (the node shapes) | the changed-surface axes — standards, spec, buildability, scope |
 | `plan` (the plan document) | `branches/plan.md`, in the installed `kairos:cdd-docs-review` |
@@ -49,7 +50,7 @@ Every review prompt carries the target type and the cross-type severity calibrat
 
 ### Decision records
 
-`cdd decision land --spec <path>` judges a `decision` document and writes its whole-file digest to `.kairos/decisions.json`; `cdd inspect check --spec <path>` compares a landed record against that ledger. A decision record is a doc-type with its own schema and skeleton (`cdd schema get decision --output skeleton`) and carries no review or fix round (`--type decision` is refused). The document root `docs/kairos/` and `.kairos/` are not tracked in git, so the freeze protects against accidental edits inside the same working copy — it is not tamper-proof; on the tracked arm, git itself is the endorsement.
+`cdd decision land <path>` judges a `decision` document and writes its whole-file digest to `.kairos/decisions.json`; `cdd decision check <path>` compares a landed record against that ledger, and `cdd decision board <path>` renders the record's freeze face. A decision record is a doc-type with its own schema and skeleton (`cdd decision schema --output skeleton <target>`) and carries no review or fix round — the `decision` group has no `review` or `fix` leaf. The document root `docs/kairos/` and `.kairos/` are not tracked in git, so the freeze protects against accidental edits inside the same working copy — it is not tamper-proof; on the tracked arm, git itself is the endorsement.
 
 ### Fix dispositions
 
@@ -76,14 +77,14 @@ The engine, not the orchestrator, decides what happens next, and it decides from
 
 - **Every dispatch closes with a verdict.** A round books a record even when it is blocked or times out, so "the round did nothing" is never a silent absence.
 - **Completion is a criterion per verb, never the child's exit code.** `implement` must leave a commit, `review` must leave a findings carrier that validates, and `fix` must answer every finding of the request.
-- **The next hop is derived, then printed with its reason.** Each run ends with its `next:` line and the reason line that follows it, and `cdd inspect board --plan <path>` renders that same judgment as a progress board.
+- **The next hop is derived, then printed with its reason.** Each run ends with its `next:` line and the reason line that follows it, and `cdd plan board <path>` renders that same judgment as a progress board.
 
 ## Migration
 
 Document identity is the front-matter `slug:` key. This retired the file-name-derived identity: a **major breaking** change with **zero dual-read** — the retired keys are simply not read, and the retired entry form is not accepted.
 
-- **Board entry is a document path.** `cdd inspect board --plan <path>` / `cdd inspect board --spec <path>` replace the retired positional-slug form.
-- **Grouped commands.** The six former top-level verbs now live under their group: implement → cdd round implement · review → cdd round review · fix → cdd round fix · check → cdd inspect check · board → cdd inspect board · prune → cdd inspect prune.
+- **Board entry is a document path.** `cdd spec board <path>` / `cdd plan board <path>` / `cdd decision board <path>` take the document's own path positionally, and each group renders the board of its own document.
+- **Groups are named by what they take.** The retired `round` · `inspect` · `base` · `schema` group words are gone and every old form is an unknown command: implement / review / fix live under `wave` and `branch` (the two work-scope groups) and under `spec` / `plan` (the document groups), `check` / `board` / `schema` under each of the three document groups, and `base` under `plan`.
 - **Identity is declared, not derived.** A document is keyed by the `slug:` its front matter carries — the file name carries no identity meaning at all. The retired path keys are no longer read (leaving one in place is inert, not an error); a plan resolves through the identity document sharing its `slug:` — the spec it plans — while a spec or a decision record is its own chain root.
 - **Per-run workspaces follow the key.** The `.kairos/cdd/<slug>/` directory is keyed by the plan document's `slug:`. A directory left under a retired file-name-derived key is **not reused** by any run — no run resumes or migrates it. A reporting session's ledger scan still reads its records, so delete it by hand once you no longer need that history.
 
@@ -123,7 +124,7 @@ Both listings come from `find` rather than from a shell glob, because the two sh
 The package lives in the [Oscaner/skills](https://github.com/Oscaner/skills) monorepo at `packages/cdd-engine` (TypeScript, emitted with `tsc -p tsconfig.build.json`, tested with vitest; tests are colocated at `src/**/__tests__/**/*.test.ts`).
 
 ```bash
-node packages/cdd-engine/src/bin.ts schema get plan # invoke the engine source-direct from the working tree (Node ≥22.18 native type stripping)
+node packages/cdd-engine/src/bin.ts plan schema # invoke the engine source-direct from the working tree (Node ≥22.18 native type stripping)
 pnpm --filter @oscaner-skills/cdd-engine test       # run the engine test suite
 pnpm --filter @oscaner-skills/cdd-engine build      # tsc-emit the published dist/bin.js
 ```

@@ -250,7 +250,7 @@
       "lane": "engine",
       "col": 3,
       "type": "messagebus",
-      "label": "cdd round implement",
+      "label": "cdd wave implement",
       "sublabel": "简报 + 派发",
       "tag": "已过门禁",
       "sources": [
@@ -266,7 +266,7 @@
       "lane": "engine",
       "col": 4,
       "type": "messagebus",
-      "label": "cdd round review",
+      "label": "cdd wave review",
       "sublabel": "findings 载体",
       "sources": [
         {
@@ -281,7 +281,7 @@
       "lane": "engine",
       "col": 5,
       "type": "messagebus",
-      "label": "cdd round fix",
+      "label": "cdd wave fix",
       "sublabel": "每条发现一个处置",
       "sources": [
         {
@@ -456,7 +456,7 @@
       "id": "dev-impl",
       "from": "dev",
       "to": "impl",
-      "label": "cdd round implement"
+      "label": "cdd wave implement"
     },
     {
       "id": "impl-implchild",
@@ -474,7 +474,7 @@
       "id": "impl-review",
       "from": "impl",
       "to": "review",
-      "label": "next: round review"
+      "label": "next: wave review"
     },
     {
       "id": "review-reviewchild",
@@ -550,9 +550,9 @@
       "dot": "amber",
       "title": "一套目标词汇",
       "items": [
-        "--type 收的是产物自己声明的形状：spec · plan · wave · branch",
-        "决策记录有 doc-type、schema 与 inspect check，没有评审回合",
-        "doc-contract 门禁按文档声明的 doc-type: 判定形状，而不是按命令的 --type"
+        "组名收的是产物自己声明的形状：spec · plan · wave · branch",
+        "决策记录有 doc-type、schema 与 decision check，没有评审回合",
+        "doc-contract 门禁按文档声明的 doc-type: 判定形状，而不是按命令的组名"
       ]
     },
     {
@@ -570,7 +570,7 @@
       "items": [
         "每次派发一条轮次记录：基线 HEAD、终态判定、分级违规与载体路径",
         "每个子进程自己的输出落在 .kairos/cdd/<slug>/logs/，被阻断的运行会在 stderr 上指名该文件",
-        "next: 与紧随其后的原因行一起收尾，而 cdd inspect board 从账本渲染同一个判定"
+        "next: 与紧随其后的原因行一起收尾，而 cdd plan board 从账本渲染同一个判定"
       ]
     }
   ]

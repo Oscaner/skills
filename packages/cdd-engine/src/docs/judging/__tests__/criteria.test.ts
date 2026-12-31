@@ -4,9 +4,8 @@
 // Three groups: the shared small pieces (a dispatch target answers as its own review kind) ·
 // the completion criteria (an implement round with no commit is a violation; a review whose
 // findings array is empty is APPROVED, and one that handed over no conclusion is refused by
-// its own sentence) · the wave-width ceiling (an over-wide dependency layer is named, and the
-// read follows the graph's own decomposition) · the task graph's four edge-failure classes and
-// its wave decomposition / frontier.
+// its own sentence) · the task graph's four edge-failure classes, its wave decomposition /
+// frontier and the wave-width ceiling that reads them.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";

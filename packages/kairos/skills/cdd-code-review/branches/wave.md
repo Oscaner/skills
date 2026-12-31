@@ -20,7 +20,7 @@ This is the closed set for the `lens` field: a finding carries one of these five
 
 ## Axis differences
 
-A `wave` round judges the wave brief's file surface and the plan's requirements:
+A `wave` round judges the wave brief's file surface and the plan's requirements. The wave brief at `INPUT_WAVE_BRIEF` is the complete plan mirror, plus the previous review round's `## Notes` section when it left any — a note changes no conclusion.
 
 Standards axis (repo coding standards + code-review smell baseline) + Spec axis (wave brief / plan requirements) + Buildability axis (the reviewer explicitly runs the repository's typecheck command — `tsc --noEmit`, or the repo equivalent — AND its test command; every buildability finding self-reports the dual evidence, both commands ran) + Scope axis (changed-surface reasonableness): run `git diff origin/<BASE_BRANCH>..HEAD` yourself (BASE_BRANCH as named in the round context; on a missing artifact judge the working tree) — every changed file must fall within the wave brief's file surface (`**Files:**` seams) or be attributable to the plan / reviewed intent; an unattributable changed file is a candidate finding. A `**Files:**` entry is a slice token when a trailing `/` sits behind at least one non-empty segment; the bare `/`, an empty segment (`docs//`) and a pattern (`<slug>/`) declare no slice. A brief that declares one makes the declared surface the whole subtree beneath it: a file added anywhere under a declared slice is in scope, and the attribution clause above still governs every file outside one. The reviewer is the changed-surface judge — the engine reconciles nothing.
 

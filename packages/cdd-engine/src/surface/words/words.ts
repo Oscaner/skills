@@ -35,7 +35,7 @@
 //   · `route`    — the `next:` classifier's words and the skill-ref instruction template.
 //
 // NOT here, by the same rule: the re-grade note's mark, separator, reason fold and synthesis
-// live with the criteria that judge it (`docs/judging/criteria.ts`), and the board connects
+// live with the shared small pieces (`docs/judging/criteria.ts`), and the board connects
 // that composition into its token tail. A note row here would be a second copy of one
 // judgment.
 //
@@ -493,7 +493,6 @@ export interface ArtifactWords {
  */
 export type CheckUsageKind =
   | "missingTarget"
-  | "bothTargets"
   | "unreadableTarget"
   | "unknownDocType"
   | "retiredDocType"
@@ -607,7 +606,7 @@ export const WORDS = {
   },
   check: {
     groups: { block: "block:", warn: "warn:" },
-    conclusion: "cdd inspect check: {verdict}",
+    conclusion: "cdd {group} check: {verdict}",
     verdicts: { pass: "passed", fail: "failed" },
   },
   inFlight: IN_FLIGHT,
@@ -663,9 +662,9 @@ export const WORDS = {
   },
   route: {
     done: "done",
-    review: "round review",
-    fix: "round fix",
-    implement: "round implement",
+    review: "review",
+    fix: "fix",
+    implement: "implement",
     handoffRef: "route to {ref} skill",
     fixReadback: "(confirm the reviews handoff · if a finding needs a ruling, record it at {path})",
     docType:
@@ -1001,7 +1000,6 @@ export class Words {
       verdicts: literal.verdicts,
       usage: {
         missingTarget: this.#translate("surface.check.usage.missingTarget"),
-        bothTargets: this.#translate("surface.check.usage.bothTargets"),
         unreadableTarget: this.#translate("surface.check.usage.unreadableTarget", {
           target: "{target}",
         }),
@@ -1020,7 +1018,7 @@ export class Words {
     };
   }
 
-  /** One decision-land answer's message — one key per outcome kind. */
+  /** One decision-group answer's message — one key per outcome kind. */
   decisionMessage(
     kind:
       | "landed"
@@ -1028,6 +1026,7 @@ export class Words {
       | "conflict"
       | "unreadable"
       | "notDecision"
+      | "boardNotDecision"
       | "docContract"
       | "ledgerUnreadable"
       | "writeFailure",
@@ -1044,6 +1043,8 @@ export class Words {
         return this.#translate("surface.decision.unreadable", params);
       case "notDecision":
         return this.#translate("surface.decision.notDecision", params);
+      case "boardNotDecision":
+        return this.#translate("surface.decision.boardNotDecision", params);
       case "docContract":
         return this.#translate("surface.decision.docContract", params);
       case "ledgerUnreadable":
@@ -1058,9 +1059,12 @@ export class Words {
     return WORDS.check.groups[kind];
   }
 
-  /** The conclusion row — the exit code stated once, in words. */
-  checkConclusion(verdict: "pass" | "fail"): string {
-    return WORDS.check.conclusion.replace("{verdict}", WORDS.check.verdicts[verdict]);
+  /** The conclusion row — the exit code stated once, in words. `group` is the judged
+   *  document's declared type (the command group the check belongs to). */
+  checkConclusion(verdict: "pass" | "fail", group: string): string {
+    return WORDS.check.conclusion
+      .replace("{group}", group)
+      .replace("{verdict}", WORDS.check.verdicts[verdict]);
   }
 
   /** One usage-class refusal, with its one fill slot (`{target}` or `{raw}`). A line that

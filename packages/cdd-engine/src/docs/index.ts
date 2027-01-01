@@ -24,7 +24,7 @@
 // `identity/` (the three document types and their declared registries, the location
 // vocabulary, the six derived projections, the three parse faces and the `SKILL.md`
 // anatomy contract) ·
-// `judging/` (the tier and lens tables the review prompt folds in, the completion criteria,
+// `judging/` (the completion criteria,
 // the wave-width ceiling over the graph's own decomposition, the task graph itself, the rule
 // table and the strategy family it points at, the coordinator, the locator engine, the WARN
 // observation face, the path grammar, the document index and its proven-closure reading,
@@ -59,13 +59,6 @@ import {
   DecisionRelations,
   type DocumentWorld,
 } from "./judging/closure.ts";
-import {
-  type CodeReviewKind,
-  CRITERIA,
-  type LensQuestionRow,
-  type ReviewCriteria,
-  type ReviewKind,
-} from "./judging/criteria.ts";
 import type { Finding, LedgerFacts } from "./judging/invariants.ts";
 import { Judge, type JudgeInput, judgeInputOf } from "./judging/judge.ts";
 import { LintPass, type Warn } from "./judging/lint.ts";
@@ -168,32 +161,12 @@ export {
   type RequestedFinding,
 } from "./judging/completion.ts";
 export {
-  CALIBRATION_TAIL,
-  type CodeReviewKind,
-  CRITERIA,
-  CRITERIA_BODIES,
-  type CriteriaFace,
-  type CriteriaRow,
-  type CriteriaTier,
-  CriteriaTiers,
   displayReason,
-  isCodeReviewKind,
-  LENS_QUESTIONS,
-  type LensQuestionRow,
-  LensQuestions,
   REGRADE_MARK,
   REGRADE_NOTE_SEPARATOR,
-  REVIEW_BODY_TEXT,
-  REVIEW_CODE_KINDS,
-  ReviewCriteria,
   type ReviewKind,
-  RUBRIC_PREAMBLE,
-  RUBRIC_SLOTS,
   regradeNote,
-  reviewGuideOf,
   reviewKindOf,
-  SEVERITY_RUBRIC,
-  TIER_ORDER,
 } from "./judging/criteria.ts";
 export {
   CHANGE_HISTORY_COLUMNS,
@@ -306,6 +279,40 @@ export type ProjectionResult =
  *  word a consumer prints for it belongs to the face that knows the command. */
 export type SkeletonWrite = TextWriteOutcome | { readonly kind: "missing-target" };
 
+/** Why the freeze face cannot be keyed on its document's head — the head's YAML does not
+ *  parse, its `doc-type:` is not `decision`, or it declares no `slug:`. */
+export type DecisionHeadMiss = "unparsable-front-matter" | "not-decision" | "missing-slug";
+
+/**
+ * One decision's freeze face — the closed answer `decision board` prints, read with no rule
+ * row walked: the declared slug, the findings the ledger comparison answered, the two
+ * independent readings (`readings` — the ledger-status row and the currency row, both
+ * printed, neither taking priority) and the decision's declared relations. A target whose
+ * bytes cannot be read, whose head does not parse, whose `doc-type:` is not `decision`, or
+ * whose head declares no slug answers its own refusal arm instead of an empty freeze face.
+ */
+export type DecisionFreezeFace =
+  | {
+      readonly kind: "freeze";
+      /** The decision's declared slug. */
+      readonly slug: string;
+      /** The ledger comparison's freeze findings (digest mismatch, unreadable ledger) — empty
+       *  when the ledger row matches the bytes or names no row. */
+      readonly findings: readonly Finding[];
+      /** The readings the freeze face prints, in their own order. */
+      readonly readings: readonly string[];
+      /** The decision slugs this decision declares it supersedes. */
+      readonly supersedes: readonly string[];
+      /** The decision slugs this decision declares related to itself. */
+      readonly related: readonly string[];
+    }
+  | {
+      readonly kind: "unusable-head";
+      readonly target: RepoPath;
+      readonly reason: DecisionHeadMiss;
+    }
+  | ReadFailure;
+
 /**
  * One document's judged reading — the closed answer `cdd check` prints, and the ONE gate it
  * walks. The three arms are the three things a target read can be:
@@ -377,7 +384,6 @@ export class Documents {
   readonly #readText: DocumentReader;
   readonly #translate: Translate;
   readonly #projector = new Projector(declaredRegistries);
-  readonly #criteria: ReviewCriteria = CRITERIA;
   readonly #skeleton: SkeletonAssembler;
   readonly #world: DocumentWorld;
   readonly #decisionLedger: DecisionLedgerPort | undefined;
@@ -461,7 +467,7 @@ export class Documents {
     return declaredRegistries[type];
   }
 
-  /** One derived projection — the schema face's bytes (`schema get`'s json output). The
+  /** One derived projection — the schema face's bytes (`<group> schema`'s json output). The
    *  SAME type answers the SAME bytes twice by construction: the projection is derived
    *  from the declared registries on every read, never cached and never edited. A target
    *  is refused before any rendering: the json face takes no path. */
@@ -472,19 +478,6 @@ export class Documents {
       kind: "projection",
       text: `${JSON.stringify(this.#projector.schema()[type], null, 2)}\n`,
     };
-  }
-
-  /** One CODE-face kind's criteria text — the body with its numbered lens list, the bytes
-   *  the prompt's `**Criteria — <type>:**` line carries. The parameter is the code-face key
-   *  set: a document face has no criteria text here, and passing one is a compile error
-   *  rather than a runtime refusal, because no caller can reach it with one. */
-  criteriaOf(kind: CodeReviewKind): string {
-    return this.#criteria.textOf(kind);
-  }
-
-  /** One review kind's lens questions, in declaration order. */
-  lensQuestionsOf(kind: ReviewKind): readonly LensQuestionRow[] {
-    return this.#criteria.lensQuestionsOf(kind);
   }
 
   /** One document type's skeleton BYTES — no trailing newline, so a caller that compares
@@ -561,6 +554,47 @@ export class Documents {
       layersAvailable: declared.type !== "plan" || input.taskLayers !== undefined,
       graphIssues: issues.map((issue) => TaskGraph.detailLine(issue)),
       readings,
+    };
+  }
+
+  /**
+   * One decision document's freeze face — the slug, the ledger comparison's findings and the
+   * relation readings, read WITHOUT walking a rule row. A decision whose contract would fail
+   * still answers its freeze state, because no contract judgment runs here; the ledger
+   * comparison and the relation reads are the same ones `judgeTarget` folds in, so the two
+   * faces cannot disagree about a freeze state. The face is keyed by the declared slug, so a
+   * head that does not parse, declares a doc-type other than `decision`, or declares no slug
+   * answers the `unusable-head` refusal.
+   */
+  freezeFaceOf(target: RepoPath): DecisionFreezeFace {
+    const read = this.#readText(target);
+    if (read.kind !== "text") return read;
+    const declared = declaredTypeOf(read.value);
+    if (declared.kind === "miss" && declared.reason === "unparsable-front-matter") {
+      return { kind: "unusable-head", target, reason: "unparsable-front-matter" };
+    }
+    if (declared.kind !== "declared" || declared.type !== "decision") {
+      return { kind: "unusable-head", target, reason: "not-decision" };
+    }
+    const head = frontmatterOf(read.value).head;
+    const slug = head.slug;
+    if (slug === null || slug.length === 0) {
+      return { kind: "unusable-head", target, reason: "missing-slug" };
+    }
+    const findings: Finding[] = [];
+    const readings = this.#readingsOf("decision", read.value, target, findings);
+    const relations = (key: string): readonly string[] =>
+      head
+        .values(key)
+        .map((value) => value.trim())
+        .filter((value) => value !== "");
+    return {
+      kind: "freeze",
+      slug,
+      findings,
+      readings,
+      supersedes: relations("supersedes"),
+      related: relations("related"),
     };
   }
 

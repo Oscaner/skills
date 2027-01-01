@@ -134,7 +134,7 @@ const land = async (
     relative: (raw) => raw as RepoPath,
     io: { stdout: (text) => out.push(text), stderr: (text) => err.push(text) },
   });
-  const code = await cli.run(["decision", "land", "--spec", target]);
+  const code = await cli.run(["decision", "land", target]);
   return { code, stdout: out.join(""), stderr: err.join(""), writes };
 };
 

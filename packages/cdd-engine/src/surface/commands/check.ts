@@ -1,7 +1,7 @@
 // packages/cdd-engine/src/surface/commands/check.ts
-// `cdd check` — one document's own judgment, printed for its editor.
+// `cdd spec|plan|decision check <path>` — one document's own judgment, printed for its editor.
 //
-// INVARIANT — three actions and no fourth: read the parsed target flags, call the document
+// INVARIANT — three actions and no fourth: read the positional path, call the document
 // slice's ONE gate (`Documents#judgeTarget`), and hand the closed value it answers to the
 // ONE output face. The shell reads no file, builds no graph, spells no rule row and
 // composes no byte: the read, the input assembly and the judgment are the slice's, and the
@@ -42,20 +42,16 @@ export class CheckCommand {
     this.#report = opts.report;
   }
 
-  /** Run one `check` invocation. Exactly one target flag locates the document; zero and two
-   *  are both usage rejections, and the outcome names which one (the surface renders it). */
+  /** Run one `check` invocation — the document path is the command's own positional. */
   run(parsed: ParsedCommand): number {
-    const plan = parsed.args.plan;
-    const spec = parsed.args.spec;
-    if ((plan === undefined) === (spec === undefined)) {
-      const reason = plan === undefined ? "missing-target" : "two-targets";
-      const outcome: CliOutcome = { kind: "check", value: { kind: "usage", reason } };
-      return this.#report.report(outcome, parsed.commandPath);
-    }
-    const outcome: CliOutcome = {
-      kind: "check",
-      value: this.#documents.judgeTarget(this.#relative(plan ?? spec ?? "")),
-    };
+    const raw = parsed.positionals[0];
+    const outcome: CliOutcome =
+      raw === undefined
+        ? { kind: "check", value: { kind: "usage", reason: "missing-target" } }
+        : {
+            kind: "check",
+            value: this.#documents.judgeTarget(this.#relative(raw)),
+          };
     return this.#report.report(outcome, parsed.commandPath);
   }
 }
@@ -64,10 +60,9 @@ export class CheckCommand {
  *  before any document was read. */
 export type CheckValue = DocumentJudgment | CheckUsage;
 
-/** The two invocation shapes the command's definition domain refuses before a read: no target
- *  flag at all, and both target flags (one invocation answers one document, so an ambiguous
- *  target is reported rather than resolved). */
+/** The invocation shape the command's definition domain refuses before a read: no document
+ *  path at all. */
 export interface CheckUsage {
   readonly kind: "usage";
-  readonly reason: "missing-target" | "two-targets";
+  readonly reason: "missing-target";
 }

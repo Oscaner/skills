@@ -4,9 +4,9 @@
 // with the engine:
 //   · the wave width — "a plan's wave is at most three tasks wide" must equal the
 //     runtime constant `MAX_TASKS_PER_WAVE`;
-//   · the `--type` vocabulary — the `TargetType` words, every member offered as a value
-//     (the union is read from `docs/identity/types.ts`, so the words and the runtime
-//     cannot drift apart);
+//   · the target vocabulary — the `TargetType` words, every member offered by the group
+//     word sentence (the union is read from `docs/identity/types.ts`, so the words and the
+//     runtime cannot drift apart);
 //   · the log path — a round log lands under the runtime's workspace root
 //     (`WorkspaceRoot.DEFAULT_SEGMENT`) in `RoundLogLayout.SEGMENT`.
 // Each of the three legs carries a reverse case asserting that a WRONG value in a
@@ -28,7 +28,7 @@ import { WorkspaceRoot } from "../../packages/cdd-engine/src/env/workspace/works
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIAGRAM_SRC = path.join(ROOT, "docs", "diagrams", "src");
 
-/** The target words the `--type` value domain must offer, in the engine's order — read off
+/** The target words the group-word vocabulary must offer, in the engine's order — read off
  *  the engine's tuple rather than re-typed, so the diagram can disagree with the engine but
  *  this list cannot. */
 const TYPE_WORDS = TARGET_TYPE_VALUES;
@@ -106,11 +106,11 @@ class JourneyTwin {
       : [`wave-width: ${this.name} states ${width} ≠ MAX_TASKS_PER_WAVE ${MAX_TASKS_PER_WAVE}`];
   }
 
-  /** The `--type` leg: every target word is offered as a value. */
+  /** The target vocabulary leg: every target word is offered by the group-word sentence. */
   targetVocabularyProblems(): string[] {
     const problems: string[] = [];
-    const statements = this.carrying([/--type/]);
-    if (statements.length === 0) return [`type-words: ${this.name} states no --type vocabulary`];
+    const statements = this.carrying([/spec · plan/]);
+    if (statements.length === 0) return [`type-words: ${this.name} states no target vocabulary`];
     for (const word of TYPE_WORDS) {
       if (!statements.some((text) => text.includes(word))) {
         problems.push(`type-words: ${this.name} misses "${word}"`);
@@ -155,7 +155,7 @@ describe("the journey diagrams and the engine agree (the twin pin)", () => {
     for (const twin of JOURNEY) expect(twin.waveWidthProblems()).toEqual([]);
   });
 
-  it("the --type vocabulary offers every TargetType word", () => {
+  it("the target vocabulary sentence offers every TargetType word", () => {
     for (const twin of JOURNEY) expect(twin.targetVocabularyProblems()).toEqual([]);
   });
 

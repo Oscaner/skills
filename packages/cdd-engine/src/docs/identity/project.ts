@@ -6,7 +6,7 @@
 //               first-occurrence order (the structure walk a judgment reads);
 //   schema    — a JSON Schema per document type (properties keyed by anchor, the required
 //               set read off the required-presence rows, each description carrying
-//               presence · home · ref-kind) — the `schema get` json face's bytes;
+//               presence · home · ref-kind) — the `<group> schema` json face's bytes;
 //   slices    — the parse face: every element's anchor-literal slice plus its declared
 //               value pattern compiled for line / cell matching. Front-matter elements
 //               are exempt from both compilations — their anchor is a YAML key, looked up

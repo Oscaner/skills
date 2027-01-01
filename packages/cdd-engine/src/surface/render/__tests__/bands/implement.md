@@ -25,7 +25,7 @@ Anything that is not a round artifact — analysis scripts, one-off scans, inter
 
 ### Write surface
 - {{> cl:scope-lock}}
-- {{> cl:code-carries-behaviour}}
+- {{> cl:clean-code-as-document}}
 - {{> cl:plan-freeze}}
 - {{> cl:own-document}}
 - {{> cl:atomic-commit}}

@@ -250,7 +250,7 @@
       "lane": "engine",
       "col": 3,
       "type": "messagebus",
-      "label": "cdd round implement",
+      "label": "cdd wave implement",
       "sublabel": "brief + dispatch",
       "tag": "gated",
       "sources": [
@@ -266,7 +266,7 @@
       "lane": "engine",
       "col": 4,
       "type": "messagebus",
-      "label": "cdd round review",
+      "label": "cdd wave review",
       "sublabel": "the findings carrier",
       "sources": [
         {
@@ -281,7 +281,7 @@
       "lane": "engine",
       "col": 5,
       "type": "messagebus",
-      "label": "cdd round fix",
+      "label": "cdd wave fix",
       "sublabel": "disposition per finding",
       "sources": [
         {
@@ -456,7 +456,7 @@
       "id": "dev-impl",
       "from": "dev",
       "to": "impl",
-      "label": "cdd round implement"
+      "label": "cdd wave implement"
     },
     {
       "id": "impl-implchild",
@@ -474,7 +474,7 @@
       "id": "impl-review",
       "from": "impl",
       "to": "review",
-      "label": "next: round review"
+      "label": "next: wave review"
     },
     {
       "id": "review-reviewchild",
@@ -550,9 +550,9 @@
       "dot": "amber",
       "title": "One target vocabulary",
       "items": [
-        "--type takes the document or node shape the artifact declares: spec · plan · wave · branch",
-        "A decision record carries a doc-type, a schema and an inspect check, with no review round",
-        "The doc-contract gate judges every document shape by its declared doc-type: key, not by the command's --type"
+        "The group word takes the document or node shape the artifact declares: spec · plan · wave · branch",
+        "A decision record carries a doc-type, a schema and a decision check, with no review round",
+        "The doc-contract gate judges every document shape by its declared doc-type: key, not by the command word"
       ]
     },
     {
@@ -570,7 +570,7 @@
       "items": [
         "A round record per dispatch: the baseline HEAD, a terminal verdict, the graded violations, the carrier path",
         "Each child's own output lands in .kairos/cdd/<slug>/logs/ and a blocked run names that file on stderr",
-        "next: and the reason line that follows it close the run, and cdd inspect board renders the same judgment from the ledger"
+        "next: and the reason line that follows it close the run, and cdd plan board renders the same judgment from the ledger"
       ]
     }
   ]

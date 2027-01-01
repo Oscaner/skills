@@ -3,8 +3,8 @@
 //
 // Two homes state the same three shapes here: `cdd-writing-docs`'s `author-document` node and
 // `cdd-plan`'s `author-plan` node. The third is the document review rubric — the review
-// procedure's branch file for the document type, at
-// `packages/kairos/skills/cdd-docs-review/branches/<type>.md`. That is where the rubric lives:
+// procedure's type file for the document type, at
+// `packages/kairos/skills/cdd-docs-review/types/<type>.md`. That is where the rubric lives:
 // one file per document type, shipped with this plugin, while the engine-side criteria table
 // declares the two code faces and no document face. The gate judges a document by the rule rows
 // those lines name, so a home that points at a different row teaches the author a shape the gate
@@ -60,7 +60,7 @@ const LEAD_SENTENCE =
  *  empty. The two shape rows that once carried a rule id retired together — no engine rule
  *  judges a claim's prose, so a rule id on any of these lines would name a criterion the tree
  *  no longer carries, and the coordinate discipline those rows used to state now lives as a
- *  per-document-type tier in the review procedure's branch files. */
+ *  per-document-type tier in the review procedure's type files. */
 const RULE_IDS_BY_SHAPE: Readonly<Record<ShapePrefix, readonly string[]>> = {
   pin: [],
   count: [],

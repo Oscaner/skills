@@ -1,17 +1,19 @@
 // packages/kairos/tests/skill-surface-consistency.test.ts
 // P9 T15 (spec §3.5 ⑭/⑮ · gate domicile §3.6: engine ⇄ consumer cross-surface →
 // kairos suite) — the SKILL-prose ⇄ engine-contract consistency gates. These are
-// EXTERNAL comparison gates only (D29 black-box boundary held): they read the
-// shipped SKILL.md prose and pin its ref strings against the engine's `REFS`, and
-// its doc-root/workspace path literals against the engine's declared doc-root segments
-// and workspace segment — the SKILL.md
+// EXTERNAL comparison gates only (D29 black-box boundary held): they read the shipped
+// skill prose (`SKILL.md` plus each skill's `docs/*.md`), resolve its backticked skill
+// names against the kairos roster and the engine's declared upstream skill segments, and
+// pin its doc-root/workspace path literals against the engine's declared doc-root
+// segments and workspace segment — the skill
 // text itself carries ZERO changes (the gate observes, never injects implementation
 // into the shipped prose).
 //
-//   ⑭ SKILL ref string ↔ REFS — every `/repo:skill` + `pi：/skill:bare` reference
-//      a SKILL authoring surface names must exist in the engine's `REFS` table with
-//      the exact per-host spelling (a ref the SKILL names but the engine cannot
-//      resolve, or a host-form drift, fails here).
+//   ⑭ SKILL skill names ↔ the declared rosters — every backticked inline-code token a shipped
+//      skill prose file carries that is a skill-name candidate (a `cdd-` name or an upstream
+//      skill name) must resolve to the kairos roster or the upstream candidate set the
+//      engine's `REF_KEYS` declares. A harness slash spelling is not a name and never
+//      resolves here.
 //   ⑮ SKILL path literal ↔ the declared segments — the `docs/kairos/…` and `.kairos/cdd`
 //      literals a SKILL names must match the engine's declared doc roots / workspace
 //      segment (a renamed root fails here, never silently drifting). The record
@@ -59,9 +61,10 @@ import {
   PRUNE_ROOT_SEGMENT,
   RECORD_ROOT_SEGMENT,
 } from "../../cdd-engine/src/env/paths/doc-roots.ts";
-import { REFS } from "../../cdd-engine/src/env/process/host.ts";
+import { REF_KEYS } from "../../cdd-engine/src/env/process/host.ts";
 import { WorkspaceRoot } from "../../cdd-engine/src/env/workspace/workspace.ts";
 import { CDD_BLOCKED_GATES } from "../../cdd-engine/src/surface/index.ts";
+import { KAIROS_PROFILE } from "./anatomy-profile.ts";
 import { sectionBodyOf, subsectionBodyOf } from "./helpers.ts";
 
 const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills");
@@ -81,61 +84,57 @@ const skillFiles = (): string[] =>
     })
     .sort();
 
-/** The ref rows the engine's REFS table carries, keyed by their per-host slash
- *  spellings — the reverse index the SKILL prose is pinned against (every host
- *  form of a declared ref key maps back to that key). */
-const refFormsBySpelling = (): Map<string, string> => {
-  const bySpelling = new Map<string, string>();
-  for (const [key, forms] of Object.entries(REFS)) {
-    for (const form of Object.values(forms)) bySpelling.set(form, key);
-  }
-  return bySpelling;
-};
+/** The kairos skill roster — the declared set a backticked `cdd-*` name resolves into. */
+const KAIROS_ROSTER = new Set(Object.keys(KAIROS_PROFILE.roster));
 
-/** The full-slash ref tokens a SKILL body names (`/namespace:skill`). */
-const refTokensOf = (text: string): string[] => {
+/** The upstream skill names the engine declares — the skill segment of every `REF_KEYS` entry
+ *  in the upstream plugin's namespace. The candidate set is derived from the declared keys, so
+ *  a new upstream skill needs no second list here. */
+const UPSTREAM_SKILLS = REF_KEYS.filter((key) => key.startsWith("mattpocock-skills:")).map((key) =>
+  key.slice(key.indexOf(":") + 1),
+);
+
+/** Every inline-code token a text carries — the backtick range a skill name is written in. */
+const inlineCodeTokensOf = (text: string): string[] => {
   const tokens = new Set<string>();
-  for (const match of text.matchAll(/\/[A-Za-z0-9_-]+:[A-Za-z0-9_-]+/g)) {
-    tokens.add(match[0]);
+  for (const match of text.matchAll(/`([^`\n]+)`/g)) {
+    const token = match[1];
+    if (token !== undefined) tokens.add(token);
   }
   return [...tokens].sort();
 };
 
-test("⑭ every SKILL ref string resolves to a declared engine REFS entry", () => {
-  const bySpelling = refFormsBySpelling();
-  for (const file of skillFiles()) {
+/** Whether a backticked token is a skill-name candidate: a kairos skill (`cdd-` prefix) or an
+ *  upstream skill name. Ordinary English inside backticks is neither. */
+const isSkillNameCandidate = (token: string): boolean =>
+  token.startsWith("cdd-") || UPSTREAM_SKILLS.includes(token);
+
+/** The backticked skill names a text carries that resolve into neither the kairos roster nor
+ *  the declared upstream candidate set. */
+const unresolvedSkillNames = (text: string): string[] => {
+  const upstream = new Set(UPSTREAM_SKILLS);
+  return inlineCodeTokensOf(text).filter(
+    (token) => isSkillNameCandidate(token) && !KAIROS_ROSTER.has(token) && !upstream.has(token),
+  );
+};
+
+test("⑭ every backticked skill name resolves to the kairos roster or a declared upstream name", () => {
+  for (const file of skillProseFiles()) {
     const text = readFileSync(file, "utf8");
-    for (const token of refTokensOf(text)) {
-      expect(
-        bySpelling.has(token),
-        `${path.relative(SKILLS_DIR, file)} names ${token}, which the engine's REFS table does not declare`,
-      ).toBe(true);
-    }
+    const unresolved = unresolvedSkillNames(text);
+    expect(
+      unresolved,
+      `${path.relative(SKILLS_DIR, file)} names a skill no roster declares: ${unresolved.join(", ")}`,
+    ).toEqual([]);
   }
 });
 
-test("⑭ the `pi：/skill:bare` companion form matches the ref's declared pi spelling", () => {
-  const bySpelling = refFormsBySpelling();
-  for (const file of skillFiles()) {
-    const text = readFileSync(file, "utf8");
-    // The prose pairs a slash ref with its pi flat form: `<ref>（pi：/<pi-form>）`.
-    for (const match of text.matchAll(
-      /(\/[A-Za-z0-9_-]+:[A-Za-z0-9_-]+)（pi：(\/skill:[A-Za-z0-9_-]+)）/g,
-    )) {
-      const [, primary, piForm] = match;
-      const key = bySpelling.get(primary!);
-      expect(
-        key,
-        `${path.relative(SKILLS_DIR, file)} pairs ${primary} with ${piForm}, but the engine declares no ref ${primary}`,
-      ).toBeDefined();
-      // The pi companion must be the SAME ref's declared pi spelling (never a
-      // mismatched pairing: `/superpowers:brainstorming（pi：/skill:writing-plans）`).
-      expect(
-        REFS[key as keyof typeof REFS]?.pi,
-        `${path.relative(SKILLS_DIR, file)} pairs ${primary} with ${piForm}, but that ref's declared pi form differs`,
-      ).toBe(piForm);
-    }
-  }
+test("⑭ bites on a planted bad skill name", () => {
+  // The arm the shipped-green check cannot give: a reader that matched nothing would still
+  // answer "empty". The planted name is built from halves so this file stays clean under the
+  // tree-wide sweep.
+  const planted = "the `cdd-docs-" + "reveiw` skill";
+  expect(unresolvedSkillNames(planted)).toEqual(["cdd-docs-reveiw"]);
 });
 
 test("⑮ every SKILL doc-root / workspace literal matches the engine's declared segments", () => {
@@ -566,8 +565,8 @@ test("⑳ cdd-design states its write boundary once in its `Write boundary` disc
   ).toBe(true);
   const decisionBody = nodeSectionOf(sectionBodyOf(text, "Node Definitions"), "run-cdd-decision");
   expect(
-    decisionBody.includes("cdd decision land --spec <path>"),
-    "`run-cdd-decision` books no digest — the only decision writer lands through `cdd decision land`",
+    decisionBody.includes("cdd decision land <path>"),
+    "`run-cdd-decision` books no digest — the only decision writer lands through `cdd decision land <path>`",
   ).toBe(true);
   const description = text.match(/^description: (.+)$/m)?.[1] ?? "";
   expect(

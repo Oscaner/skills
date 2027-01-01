@@ -36,7 +36,7 @@ import type { RoundOp } from "../ledger/identity.ts";
 export interface DispatchIdentity {
   /** The round verb, already folded (`branch-review` → `review`). */
   readonly op: RoundOp;
-  /** The target face (the dispatch's `--type` word). */
+  /** The target face (the invoking group's word). */
   readonly type: TargetType;
   /** The rendered phase word (`implement` · `fix` · `review` · `branch-review`). */
   readonly phase: string;

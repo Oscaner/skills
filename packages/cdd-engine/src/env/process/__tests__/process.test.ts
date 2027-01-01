@@ -228,21 +228,12 @@ describe("the host contract", () => {
     expect(HOSTS.pi.invoke).toContain("--no-session");
   });
 
-  it("carries each harness session store root and encodes the git top-level cwd", () => {
-    expect(HOSTS.pi.sessionStore.root).toBe("~/.pi/agent/sessions");
-    expect(HOSTS.claude.sessionStore.root).toBe("~/.claude/projects");
+  it("resolves the git top-level cwd from a nested directory", () => {
     const repo = tempRepo("proc-session-store-");
     const nested = path.join(repo, "nested");
     mkdirSync(nested, { recursive: true });
     const top = RepoRoot.of(nested).absolute;
     expect(top).toBe(repo);
-    expect(HOSTS.pi.sessionStore.encodeCwd(top)).toBe(
-      `--${top.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`,
-    );
-    expect(HOSTS.claude.sessionStore.encodeCwd(top)).toBe(top.replace(/[^A-Za-z0-9]/g, "-"));
-    expect(HOSTS.pi.sessionStore.encodeCwd(top)).not.toBe(
-      HOSTS.pi.sessionStore.encodeCwd(process.cwd()),
-    );
   });
 
   it("carries each harness's current-session identity env keys", () => {
@@ -277,6 +268,12 @@ describe("the host contract", () => {
     expect(REF_KEYS).toContain(DISPATCH.implement);
     expect(REF_KEYS).toContain(DISPATCH.review.wave.ref);
     expect(REF_KEYS).toContain(DISPATCH.review.branch.ref);
+    // Both review faces resolve to the code-review program; the upstream code-review
+    // skill stays registered by name because that program calls it.
+    expect(DISPATCH.review.wave.ref).toBe("kairos:cdd-code-review");
+    expect(DISPATCH.review.branch.ref).toBe("kairos:cdd-code-review");
+    expect(REF_KEYS).toContain("kairos:cdd-code-review");
+    expect(REF_KEYS).toContain("mattpocock-skills:code-review");
     // The fix face answers per target kind: every row carries a key that must be in the
     // registry — the code group the debugging discipline's, the document group the repair
     // procedure's.

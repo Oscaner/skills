@@ -68,15 +68,6 @@ export interface HostSessionIdentity {
   readonly keys: readonly SessionIdentityKey[];
 }
 
-/** One harness's session store — the root a harness writes its dispatch transcripts
- *  under, and the cwd encoding that selects the directory for one repository. */
-export interface HostSessionStore {
-  /** The store root, `~`-prefixed relative to the user's home directory. */
-  readonly root: string;
-  /** Encode the git top-level absolute repository path into the store's directory name. */
-  readonly encodeCwd: (cwd: string) => string;
-}
-
 /** How one host's argv carries a disabled-tool list — the flag token and the separator
  *  joining the names into one value token. */
 export interface HostDisableFlag {
@@ -108,9 +99,6 @@ export interface HostRow {
   readonly disableFlag?: HostDisableFlag;
   /** The per-host dispatch env the engine layers over the inherited one. */
   env: Readonly<Record<string, string>>;
-  /** The harness session store: where dispatch transcripts live and how the repo cwd
-   *  encodes into its directory name. */
-  readonly sessionStore: HostSessionStore;
   /** The env keys that name the session this process is running inside, in precedence order. */
   readonly sessionIdentity: HostSessionIdentity;
 }
@@ -196,10 +184,6 @@ export const HOSTS = {
       FORCE_PROMPT_CACHING_5M: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
     },
-    sessionStore: {
-      root: "~/.claude/projects",
-      encodeCwd: (cwd) => cwd.replace(/[^A-Za-z0-9]/g, "-"),
-    },
     sessionIdentity: {
       keys: [{ env: "CLAUDE_CODE_SESSION_ID", match: "filename-stem" }],
     },
@@ -215,10 +199,6 @@ export const HOSTS = {
     disabledTools: ["bg_*"],
     disableFlag: { flag: "--exclude-tools", separator: "," },
     env: { PI_CACHE_RETENTION: "short" },
-    sessionStore: {
-      root: "~/.pi/agent/sessions",
-      encodeCwd: (cwd) => `--${cwd.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`,
-    },
     sessionIdentity: {
       keys: [
         { env: "PI_SESSION_FILE", match: "absolute-path" },
@@ -237,8 +217,8 @@ export const HOSTS = {
 export const DISPATCH = {
   implement: "mattpocock-skills:implement",
   review: {
-    wave: { ref: "mattpocock-skills:code-review" },
-    branch: { ref: "mattpocock-skills:code-review" },
+    wave: { ref: "kairos:cdd-code-review" },
+    branch: { ref: "kairos:cdd-code-review" },
     plan: { ref: "kairos:cdd-docs-review" },
     spec: { ref: "kairos:cdd-docs-review" },
   },
@@ -266,6 +246,7 @@ export const REF_KEYS = [
   "kairos:cdd-close",
   "kairos:cdd-docs-review",
   "kairos:cdd-docs-fix",
+  "kairos:cdd-code-review",
 ] as const;
 
 /** One reference key. */

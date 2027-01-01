@@ -192,11 +192,11 @@ describe("the checked face", () => {
     expect(words.checkedPlanAhead(3)).toBe("plan-ledger: info (plan leads ledger by 3 tasks)");
   });
 
-  it("names the grouped command path in the check conclusion", () => {
+  it("names the invoking group in the check conclusion", () => {
     const words = new Words({ clock: pinnedClock() });
-    expect(WORDS.check.conclusion).toBe("cdd inspect check: {verdict}");
-    expect(words.checkConclusion("pass")).toBe("cdd inspect check: passed");
-    expect(words.checkConclusion("fail")).toBe("cdd inspect check: failed");
+    expect(WORDS.check.conclusion).toBe("cdd {group} check: {verdict}");
+    expect(words.checkConclusion("pass", "spec")).toBe("cdd spec check: passed");
+    expect(words.checkConclusion("fail", "plan")).toBe("cdd plan check: failed");
   });
 
   it("spells a block set in ONE home — the braces and the join live with the checked words", () => {

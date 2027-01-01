@@ -186,6 +186,7 @@ export const KAIROS_PROFILE: SkillProfile = {
     "cdd-close": { role: "orchestrator", family: "close" },
     "cdd-docs-review": { role: "utility", family: "onepass" },
     "cdd-docs-fix": { role: "utility", family: "onepass" },
+    "cdd-code-review": { role: "utility", family: "onepass" },
     "cdd-prune": { role: "utility", family: "onepass" },
   },
   disciplineFamilies: {
@@ -205,6 +206,9 @@ export const KAIROS_PROFILE: SkillProfile = {
     "Author-side self-check": "author-side-self-check",
     "Named by type, branched by type": "named-by-type",
     "The document face's calibration": "calibration",
+    "Dispatch review round": "code-dispatch-round",
+    "Code author-side self-check": "code-author-side-self-check",
+    "The code face's calibration": "code-calibration",
     "Frozen block": "frozen-block",
     "Review convergence": "review-convergence",
     "Mid-flight backfill": "mid-flight-backfill",
@@ -231,7 +235,7 @@ export const KAIROS_PROFILE: SkillProfile = {
       { skill: "cdd-writing-docs", node: "author-document" },
       { skill: "cdd-plan", node: "author-plan" },
     ],
-    skeletonCommandPattern: "schema get \\S+ --output skeleton",
+    skeletonCommandPattern: "\\S+ schema --output skeleton \\S+",
   },
   edgeConditionWords: [
     "until next is terminal",

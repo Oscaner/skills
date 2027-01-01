@@ -143,7 +143,102 @@ type GenreOrchestratorSpec = {
 
 const BLOCKED_TERMINALS = ["BLOCKED: load lexis-polish", "BLOCKED: load lexis-style"] as const;
 
-const DOCKING_TOKENS = ["disable-model-invocation", "/skill:", "/mattpocock-skills:"] as const;
+/** The docking line's own non-name tokens: the manual-only frontmatter flag. The skill a node
+ *  docks at is named bare in backticks, so its name is asserted from the node label instead. */
+const DOCKING_TOKENS = ["disable-model-invocation"] as const;
+
+/** The upstream drafting skills the lexis genre orchestrators dock at — the declared candidate
+ *  set a backticked upstream skill name resolves into. */
+const UPSTREAM_SKILLS = ["writing-fragments", "writing-shape", "writing-beats"] as const;
+
+/** One shipped surface file: its path and its bytes. */
+type SurfaceFile = { readonly path: string; readonly text: string };
+
+/** Every file under `packages/lexis/skills`, sorted — SKILL.md, locale guides and platform
+ *  guides alike. */
+const skillSurface = (): SurfaceFile[] => {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else files.push(full);
+    }
+  };
+  walk(SKILLS_ROOT);
+  return files.sort().map((file) => ({ path: file, text: readFileSync(file, "utf8") }));
+};
+
+/** Every inline-code token a text carries — the backtick range a skill name is written in. */
+const inlineCodeTokensOf = (text: string): string[] => {
+  const tokens = new Set<string>();
+  for (const match of text.matchAll(/`([^`\n]+)`/g)) {
+    const token = match[1];
+    if (token !== undefined) tokens.add(token);
+  }
+  return [...tokens].sort();
+};
+
+/** Whether a backticked token is a skill-name candidate: a lexis skill (`lexis-` prefix) or an
+ *  upstream drafting skill. Ordinary English inside backticks is neither. */
+const isSkillNameCandidate = (token: string): boolean =>
+  token.startsWith("lexis-") || (UPSTREAM_SKILLS as readonly string[]).includes(token);
+
+/** The backticked skill names a surface carries that resolve into neither the lexis roster nor
+ *  the declared upstream candidate set. */
+const unresolvedSkillNames = (entries: readonly SurfaceFile[]): string[] => {
+  const roster = new Set(Object.keys(LEXIS_PROFILE.roster));
+  const upstream = new Set<string>(UPSTREAM_SKILLS);
+  const unresolved: string[] = [];
+  for (const entry of entries) {
+    for (const token of inlineCodeTokensOf(entry.text)) {
+      if (!isSkillNameCandidate(token)) continue;
+      if (roster.has(token) || upstream.has(token)) continue;
+      unresolved.push(`${entry.path}: ${token}`);
+    }
+  }
+  return unresolved;
+};
+
+/** The slash skill-reference shape (`/<namespace>:<skill>`) a shipped lexis prose line must
+ *  not carry: a skill is named bare, in backticks, and belongs to no harness spelling. */
+const SLASH_REF_SHAPE = /\/[A-Za-z0-9_-]+:[A-Za-z0-9_-]+/g;
+
+/** The harness-paired companion shape (`（pi：…`), built from its halves so this file carries
+ *  no literal copy of the retired token the sweep scans for. */
+const PI_PAIR_SHAPE = "（pi" + "：";
+
+/** The slash-shape and harness-pair hits a surface carries. */
+const retiredRefShapeHits = (entries: readonly SurfaceFile[]): string[] => {
+  const hits: string[] = [];
+  for (const entry of entries) {
+    for (const match of entry.text.matchAll(SLASH_REF_SHAPE)) {
+      hits.push(`${entry.path}: ${match[0]}`);
+    }
+    if (entry.text.includes(PI_PAIR_SHAPE)) hits.push(`${entry.path}: harness pair`);
+  }
+  return hits;
+};
+
+/** The retired type-file tokens a surface must not carry. Built from halves so this file stays
+ *  clean under the tree-wide sweep. */
+const RETIRED_TYPE_FILE_TOKENS = [
+  "branch" + "es/",
+  "branch " + "file",
+  "this " + "branch",
+] as const;
+
+/** The case-insensitive hits of the retired type-file tokens a surface carries. */
+const retiredTypeFileHits = (entries: readonly SurfaceFile[]): string[] => {
+  const hits: string[] = [];
+  for (const entry of entries) {
+    const lowered = entry.text.toLowerCase();
+    for (const token of RETIRED_TYPE_FILE_TOKENS) {
+      if (lowered.includes(token)) hits.push(`${entry.path}: ${token}`);
+    }
+  }
+  return hits;
+};
 
 /** The terms a drafting node's `Do` may use for the working file path — the default
  *  placement's `<stem>-working.md` file the upstream skill writes into. */
@@ -280,6 +375,11 @@ const registerGenreOrchestratorChecks = (spec: GenreOrchestratorSpec): void => {
       for (const token of DOCKING_TOKENS) {
         expect(doText.includes(token), `${node} Do carries ${token}`).toBe(true);
       }
+      const dockedSkill = node.replace(/^run-/, "").replace(/-session$/, "");
+      expect(
+        doText.includes(`\`${dockedSkill}\``),
+        `${node} Do names the docked skill \`${dockedSkill}\` in backticks`,
+      ).toBe(true);
       expect(doText.includes("BLOCKED"), `${node} Do carries no BLOCKED state`).toBe(false);
     }
   });
@@ -606,3 +706,47 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
 ];
 
 for (const spec of GENRE_ORCHESTRATORS) registerGenreOrchestratorChecks(spec);
+
+test("every backticked lexis or upstream skill name in the lexis skills resolves by name", () => {
+  expect(unresolvedSkillNames(skillSurface()), "a backticked skill name resolves by name").toEqual(
+    [],
+  );
+});
+
+test("a planted misspelled lexis skill name is judged red by the name-resolution arm", () => {
+  expect(
+    unresolvedSkillNames([{ path: "planted.md", text: "run the `lexis-stlye` skill" }]),
+    "a misspelled skill name resolves nowhere and must be reported",
+  ).toHaveLength(1);
+});
+
+test("the lexis skill prose carries no slash skill reference and no harness-paired form", () => {
+  expect(retiredRefShapeHits(skillSurface()), "no slash form and no harness pair").toEqual([]);
+});
+
+test("planted slash and harness-paired forms are judged red by the reference-shape arm", () => {
+  const plantedSlash = { path: "planted.md", text: `run ${`/lexis` + `:lexis-style`}` };
+  const plantedPair = {
+    path: "planted.md",
+    text: `${PI_PAIR_SHAPE}${`/skill` + `:lexis-style`}）`,
+  };
+  expect(retiredRefShapeHits([plantedSlash]), "a slash form is red").toHaveLength(1);
+  expect(retiredRefShapeHits([plantedPair]), "a harness pair is red").toHaveLength(2);
+});
+
+test("the lexis skill prose carries no retired type-file path or phrase", () => {
+  expect(retiredTypeFileHits(skillSurface()), "no retired type-file token").toEqual([]);
+});
+
+test("planted retired type-file tokens are judged red by the zero-residue arm", () => {
+  const plantedPath = {
+    path: "planted.md",
+    text: `open ${`branch` + `es/`}wave.md`,
+  };
+  const plantedPhrase = {
+    path: "planted.md",
+    text: `a round reading it knows which ${`this ` + `branch`} it is in`,
+  };
+  expect(retiredTypeFileHits([plantedPath]), "a retired path is red").toHaveLength(1);
+  expect(retiredTypeFileHits([plantedPhrase]), "a retired phrase is red").toHaveLength(1);
+});

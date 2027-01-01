@@ -63,8 +63,12 @@ import type {
 import type { DecisionLedger } from "../run/ledger/decisions.ts";
 import { BaseCommand, type BaseResolution } from "./commands/base.ts";
 import { BoardCommand, type TargetTypeRead } from "./commands/board.ts";
-import { CheckCommand, type CheckUsage, type CheckValue } from "./commands/check.ts";
-import { DecisionCommand, type DecisionLandValue } from "./commands/decision.ts";
+import { CheckCommand, type CheckValue } from "./commands/check.ts";
+import {
+  type DecisionBoardValue,
+  DecisionCommand,
+  type DecisionLandValue,
+} from "./commands/decision.ts";
 import {
   type ChecksDisplay,
   CLI_COMMANDS,
@@ -72,6 +76,7 @@ import {
   type CliLeafName,
   type CliOutcome,
   type CommandReporter,
+  GROUP_PATHS,
   type ParsedCommand,
   type TextStreams,
 } from "./commands/declare.ts";
@@ -195,8 +200,9 @@ export interface CliOptions {
   readonly run?: Run;
   /** The document slice's ONE entrance — the schema faces and the `check` gate. */
   readonly documents?: Documents;
-  /** The base artifact's resolver: an argv `--plan` to a workspace artifact. Absent leaves
-   *  `base` refusing with its own named error instead of guessing a workspace. */
+  /** The base artifact's resolver: a plan path argument to a workspace artifact. Absent
+   *  leaves the `plan base` leaves refusing with their own named error instead of guessing a
+   *  workspace. */
   readonly base?: (planArg: string) => BaseResolution;
   /** The board's entry-document type read — the board's one non-argv cell. */
   readonly boardType?: TargetTypeRead;
@@ -492,6 +498,8 @@ export class Cli {
         return this.#reportPrune(outcome.value);
       case "decision-land":
         return this.#reportDecisionLand(outcome.value);
+      case "decision-board":
+        return this.#reportDecisionBoard(outcome.value);
       default:
         return this.#reportUsage(outcome, commandPath);
     }
@@ -519,10 +527,10 @@ export class Cli {
    */
   #reportCheck(value: CheckValue): number {
     // The definition domain's three refusals are USAGE bytes — the same stream every other
-    // command's misuse lands on, so `check` with no flag and `check --type x` (commander's
-    // own unknown option) do not answer from two different streams.
+    // command's misuse lands on, so a `check` with no target and an undeclared option answer
+    // one stream.
     if (value.kind === "usage") {
-      return this.#writeLines("stderr", [Cli.#checkUsageLine(value, this.words)], 2);
+      return this.#writeLines("stderr", [this.words.checkUsage("missingTarget")], 2);
     }
     if (value.kind === "read-failure") {
       return this.#writeLines(
@@ -549,7 +557,7 @@ export class Cli {
     // pre-dispatch `graph` row runs ahead of `doc-contract`, so an exit 0 here would read as
     // a pass the very next dispatch refuses.
     const failed = blocking.length > 0 || value.graphIssues.length > 0;
-    lines.push(this.words.checkConclusion(failed ? "fail" : "pass"));
+    lines.push(this.words.checkConclusion(failed ? "fail" : "pass", value.docKey));
     return this.#writeLines("stdout", lines, failed ? 1 : 0);
   }
 
@@ -578,14 +586,6 @@ export class Cli {
       lines.push(`${row.id}: ${this.words.checkedSkip(reason)}`);
     }
     return lines;
-  }
-
-  /** One invocation-shape refusal's line — the flag the caller has to pass, or the two it has
-   *  to choose between. */
-  static #checkUsageLine(value: CheckUsage, words: Words): string {
-    return value.reason === "missing-target"
-      ? words.checkUsage("missingTarget")
-      : words.checkUsage("bothTargets");
   }
 
   /** One `decision land` answer — the success rows on stdout, every refusal named on stderr. */
@@ -637,6 +637,42 @@ export class Cli {
       [this.words.decisionMessage(kind, { target: value.target })],
       1,
     );
+  }
+
+  /** One decision's freeze face — the slug, the freeze findings the ledger comparison
+   *  answered, the two independent readings and the supersedes / related relations. No rule
+   *  row runs here, so a decision whose contract fails still prints its freeze state; an
+   *  unreadable target answers the same usage line `check` does, and a head that does not
+   *  parse, declares a doc-type other than `decision`, or declares no slug answers its own
+   *  refusal — the face is keyed by that slug. */
+  #reportDecisionBoard(value: DecisionBoardValue): number {
+    if (value.kind === "unreadable") {
+      return this.#writeLines(
+        "stderr",
+        [this.words.checkUsage("unreadableTarget", String(value.target))],
+        2,
+      );
+    }
+    if (value.kind === "unusable-head") {
+      if (value.reason === "not-decision") {
+        return this.#writeLines(
+          "stderr",
+          [this.words.decisionMessage("boardNotDecision", { target: String(value.target) })],
+          2,
+        );
+      }
+      const line =
+        value.reason === "unparsable-front-matter"
+          ? this.words.checkUsage("unparsableFrontMatter")
+          : this.words.slugRefusal({ kind: "missing" });
+      return this.#writeLines("stderr", [line], 2);
+    }
+    const lines: string[] = [`slug: ${value.slug}`];
+    lines.push(...value.findings.map((finding) => JudgingLine.of(finding)));
+    lines.push(...value.readings);
+    if (value.supersedes.length > 0) lines.push(`supersedes: ${value.supersedes.join(", ")}`);
+    if (value.related.length > 0) lines.push(`related: ${value.related.join(", ")}`);
+    return this.#writeLines("stdout", lines, 0);
   }
 
   /** One prune scan — every entry printed as one JSON line of the uniform entry shape
@@ -1043,46 +1079,60 @@ export class Cli {
       dryRun: parsed.dryRun,
     });
     if (rejection !== null) return this.report(rejection, parsed.commandPath);
-    if (parsed.commandPath === "round" || parsed.commandPath === "inspect") {
+    if (GROUP_PATHS.includes(parsed.commandPath)) {
       this.#io.stderr(this.#groupHelpText(command));
       return 2;
     }
     const report = this.#reporter;
     switch (parsed.commandPath) {
-      case "round implement":
+      case "wave implement":
         return new ImplementCommand({ run: this.#need("run"), report }).run(parsed);
-      case "round review":
+      case "wave review":
+      case "branch review":
+      case "spec review":
+      case "plan review":
         return new ReviewCommand({ run: this.#need("run"), report }).run(parsed);
-      case "round fix":
+      case "wave fix":
+      case "branch fix":
+      case "spec fix":
+      case "plan fix":
         return new FixCommand({ run: this.#need("run"), report }).run(parsed);
-      case "inspect check":
+      case "spec check":
+      case "plan check":
+      case "decision check":
         return new CheckCommand({
           documents: this.#need("documents"),
           relative: (raw) => this.#need("relative")(raw),
           report,
         }).run(parsed);
-      case "inspect board":
+      case "spec board":
+      case "plan board":
         return await new BoardCommand({
           run: this.#need("run"),
           typeOf: (request) => this.#need("boardType")(request),
           report,
         }).run(parsed);
-      case "inspect prune":
+      case "prune":
         return await new PruneCommand({ scan: this.#need("prune"), report }).run(parsed);
       case "decision land":
-        return new DecisionCommand({
+      case "decision board": {
+        const shell = new DecisionCommand({
           documents: this.#need("documents"),
           ledger: this.#need("decisionLedger"),
           relative: (raw) => this.#need("relative")(raw),
           report,
-        }).run(parsed);
-      case "base set":
-      case "base get":
+        });
+        return parsed.commandPath === "decision board" ? shell.board(parsed) : shell.run(parsed);
+      }
+      case "plan base set":
+      case "plan base get":
         return new BaseCommand({
           resolve: (plan) => this.#need("base")(plan),
           report,
         }).run(parsed);
-      case "schema get":
+      case "spec schema":
+      case "plan schema":
+      case "decision schema":
         return new SchemaCommand({
           documents: this.#need("documents"),
           relative: (raw) => this.#need("relative")(raw),

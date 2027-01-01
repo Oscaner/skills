@@ -1804,7 +1804,7 @@ describe("the route head's step", () => {
     walkToTheBranch(wired);
     // The head names `branch-review` — the branch face's open review hop — and the cell carries
     // `review`, the op that word folds onto. A cell that kept the head's own word would refuse
-    // every `review --type branch` request as out of turn.
+    // every `branch review` request as out of turn.
     expect(headOf(wired, wired.frame.pipeline)).toEqual({ op: "review", type: "branch" });
   }, 120_000);
 
@@ -2677,7 +2677,7 @@ describe("the zh-CN material wording arm", () => {
     const preview = new Preview(zhWords, new RouteRenderer(zhWords));
     const rows = preview.passBlock({
       frame: { ...wired.frame, round: 5 },
-      commandPath: "round implement",
+      commandPath: "wave implement",
       host: "",
       brief: "",
       writes: [],

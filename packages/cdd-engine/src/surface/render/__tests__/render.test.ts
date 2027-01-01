@@ -18,13 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { TARGET_TYPE_VALUES, type TargetType } from "../../../docs/identity/types.ts";
-import {
-  CRITERIA,
-  REVIEW_BODY_TEXT,
-  regradeNote,
-  reviewGuideOf,
-  SEVERITY_RUBRIC,
-} from "../../../docs/judging/criteria.ts";
+import { regradeNote } from "../../../docs/judging/criteria.ts";
 import type { RepoPath } from "../../../env/paths/root.ts";
 import { Clock } from "../../../env/process/clock.ts";
 import type { ProvisionStep } from "../../../env/provision/init.ts";
@@ -65,6 +59,7 @@ import {
   type BandRow,
   CALIBRATE_POINTER,
   CLAUSES,
+  CODE_CALIBRATE_POINTER,
   type ContextLine,
   PromptBandsRenderer,
   REVIEW_VARIANTS,
@@ -455,8 +450,13 @@ const readGolden = (key: string): GoldenBand => {
  *  claim a check it does not run. The bump and the reseal are one move: run the arm below, take
  *  the received digest and land it under the new number in the same commit. */
 const BAND_CONTRACT_SEALS: ReadonlyMap<number, string> = new Map([
-  [47, "ae5af8842bf320066a7de27f9a03df7cf69876d12e4615f4048406f03421b325"],
+  [50, "b6697801140802cbf95a65094f1d3b11fa98653cc8dedac722c2065dddfbeda3"],
 ]);
+
+/** The pointer a review face's criteria line and review clause spell — the code faces' own
+ *  program for wave/branch, the document procedure's for spec/plan. */
+const pointerOfReview = (type: TargetType): string =>
+  type === "wave" || type === "branch" ? CODE_CALIBRATE_POINTER : CALIBRATE_POINTER;
 
 describe("the prompt bands", () => {
   it("declares one row per work mode and one per declared target type", () => {
@@ -535,19 +535,14 @@ describe("the prompt bands", () => {
     }
   });
 
-  // The prompt carries the TARGET TYPE and a POINTER to where a document review's criteria
-  // and calibration live, never a second spelling of either: the tool whose procedure owns
-  // them holds them, and the lens vocabulary departs with them. The two code faces keep the
-  // rubric and the list, because their procedure is a foreign code review that read them here.
-  it("keeps the lens labels and the numbered list on the code faces alone", () => {
+  // The prompt carries the TARGET TYPE and a POINTER to where a review face's criteria and
+  // calibration live, never a second spelling of either: the program whose procedure owns
+  // them holds them, and the lens vocabulary departs with them. No review band carries a lens
+  // label row or a numbered criteria list.
+  it("keeps the lens labels and the numbered list out of every review band", () => {
     const renderer = new PromptBandsRenderer();
     const numbered = /^\d+\. /;
-    for (const type of ["wave", "branch"] as const) {
-      const band = renderer.review(type);
-      expect(band, `${type} carries no lens label row`).toContain("**Lens labels:**");
-      expect(band.split("\n").filter((line) => numbered.test(line)).length).toBe(5);
-    }
-    for (const type of ["spec", "plan"] as const) {
+    for (const type of TARGET_TYPE_VALUES) {
       const band = renderer.review(type);
       expect(band, `${type} still carries a lens label row`).not.toContain("**Lens labels:**");
       expect(
@@ -557,57 +552,43 @@ describe("the prompt bands", () => {
     }
   });
 
-  // The document faces' criteria line is a POINTER: it names the one home their criteria and
-  // their calibration have (the review procedure's entry and its branch for the type) and
-  // carries neither. The line itself stays — a band that dropped it would leave the reader no
-  // place to learn either fact, and every zero-occurrence arm below would stay green on that
-  // deletion. The code faces keep the rubric, because their procedure reads it here.
-  it("points the document faces at the procedure, under the target's own word", () => {
+  // Every review face's criteria line is a POINTER: it names the one home its criteria and
+  // calibration have — its own program's entry and its type file for the type — and carries
+  // neither. The line itself stays — a band that dropped it would leave the reader no place
+  // to learn either fact, and the zero-occurrence arms would stay green on that deletion.
+  it("points each review face at its own program, under the target's own word", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["spec", "plan"] as const) {
+    for (const type of TARGET_TYPE_VALUES) {
       const band = renderer.review(type);
       expect(band, `${type} lost its criteria line`).toContain(
-        `**Criteria — ${type}:** ${CALIBRATE_POINTER}`,
+        `**Criteria — ${type}:** ${pointerOfReview(type)}`,
       );
-      expect(band, `${type} still prints the code face's rubric`).not.toContain(
+      expect(band, `${type} still prints a rubric`).not.toContain(
         "Calibrate findings by real severity",
       );
     }
-    // The paired half: the two code faces still carry the composed rubric and the lens list.
     for (const type of ["wave", "branch"] as const) {
       const band = renderer.review(type);
-      expect(band, `${type} lost its rubric`).toContain("Calibrate findings by real severity");
-      expect(band, `${type} took the pointer`).not.toContain(CALIBRATE_POINTER);
+      expect(band, `${type} names no code-review home`).toContain("kairos:cdd-code-review");
+      expect(band, `${type} took the document pointer`).not.toContain(CALIBRATE_POINTER);
     }
-  });
-
-  // The calibration's slot pairs are the CODE faces' alone: a document face reads its block
-  // out of the procedure, whose two slots carry one pair of general nouns, so a kind-specific
-  // pair here would be the second spelling that block exists to prevent.
-  it("keeps the rubric's slot pairs to the two code faces, and the fragment's bytes whole", () => {
-    expect(Object.keys(REVIEW_BODY_TEXT).sort()).toEqual(["branch", "wave"]);
-    for (const kind of ["wave", "branch"] as const) {
-      expect(reviewGuideOf(kind)).toContain("Calibrate findings by real severity");
-      expect(reviewGuideOf(kind)).not.toContain("{artifact}");
-      expect(CRITERIA.textOf(kind)).toContain(reviewGuideOf(kind));
+    for (const type of ["spec", "plan"] as const) {
+      const band = renderer.review(type);
+      expect(band, `${type} names no document-review home`).toContain("kairos:cdd-docs-review");
+      expect(band, `${type} took the code pointer`).not.toContain(CODE_CALIBRATE_POINTER);
     }
-    // The fragment itself is unchanged prose: the two slots are its only fill points, and a
-    // document face never renders it.
-    expect(SEVERITY_RUBRIC).toContain("{artifact}");
-    expect(SEVERITY_RUBRIC).toContain("{audience}");
-    expect(SEVERITY_RUBRIC.startsWith("Calibrate findings by real severity")).toBe(true);
   });
 
   // The band's own criteria sentence points at the same home, from the same declaration: the
   // clause and the line spell it with one literal, so a future move cannot land on one of them
   // only. Neither sentence promises the calibration in the band.
-  it("names where a document face's criteria live, in the clause and in the line", () => {
+  it("names where a review face's criteria live, in the clause and in the line", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["spec", "plan"] as const) {
+    for (const type of TARGET_TYPE_VALUES) {
+      const pointer = pointerOfReview(type);
       const band = renderer.review(type);
-      expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
       expect(
-        band.split(CALIBRATE_POINTER).length - 1,
+        band.split(pointer).length - 1,
         `${type} spells its criteria home on one line only`,
       ).toBe(2);
       expect(band, `${type} still promises the calibration here`).not.toContain(
@@ -618,7 +599,7 @@ describe("the prompt bands", () => {
 
   // A comment that still describes the retired home teaches the next reader the wrong one.
   // The two modules' own prose is judged here — the same fact the rendered bands carry.
-  it("leaves no docstring sending a document face to the rubric", () => {
+  it("leaves no docstring sending a review face to the rubric", () => {
     const templates = readFileSync(path.join(RENDER_ROOT, "templates.ts"), "utf8");
     expect(templates).not.toContain(
       "a DOCUMENT face prints the shared cross-type severity calibration alone",
@@ -631,20 +612,19 @@ describe("the prompt bands", () => {
     expect(criteria).not.toContain("a document face prints it alone");
   });
 
-  // The review clause names where the criteria live. The code faces still read them below;
-  // a document face no longer has a `below`, so its clause points at the review procedure's
-  // branch for that type instead of promising criteria the band does not carry.
+  // The review clause names where the criteria live. No review face has a `below` any more:
+  // every clause points at its own program's entry and type file for the type instead of
+  // promising criteria the band does not carry.
   it("points the review clause at its own criteria home, per face family", () => {
     const renderer = new PromptBandsRenderer();
-    for (const type of ["wave", "branch"] as const) {
-      expect(renderer.review(type)).toContain("review the criteria below");
-    }
-    for (const type of ["spec", "plan"] as const) {
+    for (const type of TARGET_TYPE_VALUES) {
       const band = renderer.review(type);
       expect(band, `${type} still points below for criteria`).not.toContain(
         "review the criteria below",
       );
-      expect(band, `${type} names no criteria home`).toContain("cdd-docs-review");
+      expect(band, `${type} names no criteria home`).toContain(
+        `**review:** ${pointerOfReview(type)}`,
+      );
     }
   });
   // -------------------------------------------------------------------------
@@ -817,7 +797,7 @@ describe("the prompt bands", () => {
           "Write surface",
           [
             "cl:scope-lock",
-            ...(write && code ? ["cl:code-carries-behaviour"] : []),
+            ...(write && code ? ["cl:clean-code-as-document"] : []),
             "cl:plan-freeze",
             "cl:own-document",
             ...(write ? ["cl:atomic-commit"] : ["cl:read-only-round"]),
@@ -881,27 +861,24 @@ describe("the prompt bands", () => {
     }
   });
 
-  it("carries the code-carries-behaviour clause on the two code-writing shells and nowhere else", () => {
-    const clause = TEMPLATE_PROMPT.clauses["cl:code-carries-behaviour"] ?? "";
+  it("carries the clean-code-as-document clause on the two code-writing shells and nowhere else", () => {
+    const clause = TEMPLATE_PROMPT.clauses["cl:clean-code-as-document"] ?? "";
     expect(clause.length, "the clause is declared").toBeGreaterThan(0);
     for (const phrase of [
-      "external constraints",
-      "platform",
-      "links",
-      "naming",
-      "types",
-      "one unit one responsibility",
-      "structure",
-      "rename",
-      "extract",
-      "type",
-      "restructure",
-      "write surface",
+      "clean-code-as-document",
+      "cdd-code-review",
       "scope creep",
+      "HEAD~1",
+      "fix commit",
+      "cl:atomic-commit",
     ]) {
       expect(clause, `clause lost "${phrase}"`).toContain(phrase);
     }
-    const slot = "- {{> cl:code-carries-behaviour}}";
+    expect(clause, "the clause spells a slash-form skill reference").not.toMatch(
+      /\/[A-Za-z0-9_-]+:[A-Za-z0-9_-]+/,
+    );
+    expect(clause, "the clause spells a harness-paired reference").not.toContain("(pi:");
+    const slot = "- {{> cl:clean-code-as-document}}";
     const carrying: readonly BandRef[] = [
       { family: "work", key: "implement" },
       { family: "work", key: "fix" },
@@ -910,7 +887,7 @@ describe("the prompt bands", () => {
       const raw = bandTextOf(band);
       expect(raw.split(slot).length - 1, `${band.family}:${band.key}: the clause slot`).toBe(1);
       const expanded = expandClauses(raw);
-      for (const phrase of ["external constraints", "one unit one responsibility", "rename"]) {
+      for (const phrase of ["clean-code-as-document", "HEAD~1", "fix commit"]) {
         expect(expanded, `${band.family}:${band.key}: expanded clause`).toContain(phrase);
       }
     }
@@ -921,27 +898,42 @@ describe("the prompt bands", () => {
       expect(
         expandClauses(raw),
         `${band.family}:${band.key} carries the code clause text`,
-      ).not.toContain("one unit one responsibility");
+      ).not.toContain("clean-code-as-document");
     }
   });
 
-  it("maps each round-context cell to its own flag", () => {
-    // The flag-to-cell pairing, read off the clause rather than typed beside it: two pairs,
+  it("retires the code-carries-behaviour clause from the declaration and the golden bands", () => {
+    const retired = "code-carries-behaviour";
+    const templates = readFileSync(path.join(RENDER_ROOT, "templates.ts"), "utf8");
+    expect(templates, "templates.ts still names the retired clause").not.toContain(retired);
+    const names = readdirSync(BANDS_ROOT).filter((name) => name.endsWith(".md"));
+    expect(names.length, "the golden band set is empty").toBeGreaterThan(0);
+    for (const name of names) {
+      expect(
+        readFileSync(path.join(BANDS_ROOT, name), "utf8"),
+        `${name} still carries the retired clause`,
+      ).not.toContain(retired);
+    }
+  });
+
+  it("maps each round-context cell to its own group check invocation", () => {
+    // The group-to-cell pairing, read off the clause rather than typed beside it: two pairs,
     // in the order the clause states them.
-    const pairs = [...checkClause().matchAll(/--([a-z-]+) <([A-Z0-9_]+)>/g)].map(
-      (match) => `${match[1]} ${match[2]}`,
-    );
+    const pairs = [
+      ...checkClause().matchAll(/cdd-engine@latest ([a-z]+) check <([A-Z0-9_]+)>/g),
+    ].map((match) => `${match[1]} ${match[2]}`);
     expect(pairs).toEqual(["plan INPUT_PLAN", "spec INPUT_SPEC"]);
-    // The spec review face reaches that pairing through its own band: `--spec` with the spec
-    // cell, never `--plan`.
+    // The spec review face reaches that pairing through its own band: `spec check` with the
+    // spec cell, never `plan check`.
     const spec = expandClauses(bandTextOf({ family: "review", key: "spec" }));
-    expect(spec).toContain("--spec <INPUT_SPEC>");
-    expect(spec).not.toContain("--plan <INPUT_SPEC>");
+    expect(spec).toContain("spec check <INPUT_SPEC>");
+    expect(spec).not.toContain("plan check <INPUT_SPEC>");
   });
 
   it("names the consumer's invocation, never a path into this repository", () => {
     const clause = checkClause();
-    expect(clause).toContain("npx -y @oscaner-skills/cdd-engine@latest inspect check");
+    expect(clause).toContain("npx -y @oscaner-skills/cdd-engine@latest plan check");
+    expect(clause).toContain("npx -y @oscaner-skills/cdd-engine@latest spec check");
     expect(clause, "the clause names this repo's source").not.toContain("packages/cdd-engine");
     expect(clause, "the clause names a path into the tree").not.toContain("src/");
     // The cells are prompt values, never shell variables: an exported name would be expanded
@@ -1009,8 +1001,8 @@ describe("the prompt bands", () => {
     }
     // The arm bites: a copy whose clause names the module that implements the reading goes red.
     const injected = expandClauses(bandTextOf({ family: "work", key: "docs-fix" })).replace(
-      "cdd-engine@latest inspect check`",
-      "cdd-engine@latest inspect check` (`packages/cdd-engine/src/docs/index.ts`)",
+      "cdd-engine@latest plan check <INPUT_PLAN>`",
+      "cdd-engine@latest plan check <INPUT_PLAN>` (`packages/cdd-engine/src/docs/index.ts`)",
     );
     expect(INTERNAL.test(injected)).toBe(true);
   });
@@ -1155,7 +1147,7 @@ describe("the route face — one assembly point", () => {
     // retired bare spellings must red on the bytes a consumer reads, not only on the word
     // table's own internal consistency.
     expect(route.nextValue(FIX_HOP)).toBe(
-      "round fix --type spec --spec docs/spec.md --reviews .kairos/cdd/p9/spec-review-1.c1.json",
+      "spec fix docs/spec.md --reviews .kairos/cdd/p9/spec-review-1.c1.json",
     );
     const nextWave: NextHop = {
       face: "wave",
@@ -1166,7 +1158,7 @@ describe("the route face — one assembly point", () => {
       route: { kind: "next-wave", tasks: "1,2" },
     };
     expect(route.nextValue(nextWave)).toBe(
-      "round implement --plan docs/kairos/plans/p9.md --tasks 1,2",
+      "wave implement --tasks 1,2 --plan docs/kairos/plans/p9.md",
     );
   });
 
@@ -1351,11 +1343,11 @@ describe("the route face — one assembly point", () => {
     };
     expect(route.refusalBody(verdict)).toBe(`tree-clean · ${words.refusalReason("dirty-tree")}`);
     const line: WaveVerdict = { ok: false, reason: "split", open: [1], phases: [] };
-    expect(route.lineRefusalText("round implement", "implement", line, FIX_HOP)).toBe(
-      `cdd round implement: cannot dispatch a implement round — split · next: ${route.nextValue(FIX_HOP)}`,
+    expect(route.lineRefusalText("wave implement", "implement", line, FIX_HOP)).toBe(
+      `cdd wave implement: cannot dispatch a implement round — split · next: ${route.nextValue(FIX_HOP)}`,
     );
-    expect(route.lineRefusalText("round implement", "implement", line)).toBe(
-      "cdd round implement: cannot dispatch a implement round — split",
+    expect(route.lineRefusalText("wave implement", "implement", line)).toBe(
+      "cdd wave implement: cannot dispatch a implement round — split",
     );
     // A held refusal never prints a template slot: the caller's filled report when it has
     // one, the checked face's closed row otherwise.
@@ -1553,7 +1545,7 @@ describe("the route face — one assembly point", () => {
     // The body keeps the row's own sentence: the new row is a detail, never a second cause.
     expect(route.refusalBody(verdict)).toBe(`route · ${words.refusalReason("not-your-turn")}`);
     const value = route.nextValue(PLAN_REVIEW);
-    expect(value).toBe("round review --type plan --plan docs/kairos/plans/p9.md");
+    expect(value).toBe("plan review docs/kairos/plans/p9.md");
     // Exactly ONE row, indented like every other detail row, carrying that value verbatim.
     expect(route.refusalDetails(verdict)).toEqual([`  ${words.capsuleLine("next")} ${value}`]);
     // The record's conclusion cell is untouched: the new row never joins `details`.
@@ -2832,7 +2824,7 @@ describe("the board's `stuck:` section and conclusion", () => {
       }),
       { detail: "brief" },
     );
-    expect(node[0]).toBe("cdd inspect board: p9");
+    expect(node[0]).toBe("board: p9");
     expect(node[2]).toBe("  current: plan · blockers: 2");
     const nodeBody = node.join("\n");
     for (const folded of ["version/tasks/wave", "stuck:", "art:", "orphan:", "notes:"])
@@ -2974,7 +2966,7 @@ describe("the brief", () => {
  *  the repo-relative basis. */
 const wavePass = (over: Partial<PreviewPass> = {}): PreviewPass => ({
   frame: passFrame(),
-  commandPath: "round implement",
+  commandPath: "wave implement",
   host: "pi",
   brief: ".kairos/cdd/p9/tasks-1-brief.md",
   writes: [
@@ -2991,7 +2983,7 @@ describe("the preview", () => {
 
   it("renders the pass block as the header plus five rows, with no route and no checked face", () => {
     const rows = preview.passBlock(wavePass());
-    expect(rows[0]).toBe("cdd round implement: preview (no repo changes)");
+    expect(rows[0]).toBe("cdd wave implement: preview (no repo changes)");
     const labels = rows.slice(1).map((row) => row.trim().split(":")[0]);
     expect(labels).toEqual(["step", "reads", "would write", "would record", "child"]);
     expect(rows.join("\n")).not.toContain("next:");
@@ -3007,7 +2999,7 @@ describe("the preview", () => {
     // or that appended a slot the naming rule does not prescribe — reds here.
     expect(preview.passBlock(wavePass()).join("\n")).toBe(
       [
-        "cdd round implement: preview (no repo changes)",
+        "cdd wave implement: preview (no repo changes)",
         "  step:        implement round 1 — wave 1",
         "  reads:       .kairos/cdd/p9/tasks-1-brief.md (would re-render from the current plan)",
         "  would write: .kairos/cdd/p9/tasks-1-implement-1.json · .kairos/cdd/p9/tasks-1-implement-1-report.md · .kairos/cdd/p9/tasks-1-implement-1-test-evidence.json",
@@ -3084,11 +3076,11 @@ describe("the preview", () => {
 
   it("renders the lock row for a live holder and leaves a dead record to the checked face", () => {
     const summary = words.checkedSummary(0, 0, 0);
-    const free = preview.heldBlock("round implement", { kind: "absent", locked: false }, []);
+    const free = preview.heldBlock("wave implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
     expect(free[2]).toBe(summary);
     const held = preview.heldBlock(
-      "round implement",
+      "wave implement",
       { kind: "held", record: holder(), alive: true, targetGone: [] },
       [],
     );
@@ -3099,13 +3091,13 @@ describe("the preview", () => {
     // title alone is left with no rows checked). The fourth state rides the same row's own
     // reading, so the block is byte-identical whether a target fact is missing or not.
     const dead = preview.heldBlock(
-      "round implement",
+      "wave implement",
       { kind: "held", record: holder(), alive: false, targetGone: [] },
       [],
     );
-    expect(dead).toEqual(["cdd round implement: preview (no repo changes)", summary]);
+    expect(dead).toEqual(["cdd wave implement: preview (no repo changes)", summary]);
     const gone = preview.heldBlock(
-      "round implement",
+      "wave implement",
       { kind: "held", record: holder(), alive: false, targetGone: ["plan"] },
       [],
     );
@@ -3118,22 +3110,22 @@ describe("the preview", () => {
     // record's — the lock row would name a holder that does not exist — while a bare absence
     // prints the free row: not every absence is a holder's ghost.
     const summary = words.checkedSummary(0, 0, 0);
-    const carrierOnly = preview.heldBlock("round implement", { kind: "absent", locked: true }, []);
-    expect(carrierOnly).toEqual(["cdd round implement: preview (no repo changes)", summary]);
-    const free = preview.heldBlock("round implement", { kind: "absent", locked: false }, []);
+    const carrierOnly = preview.heldBlock("wave implement", { kind: "absent", locked: true }, []);
+    expect(carrierOnly).toEqual(["cdd wave implement: preview (no repo changes)", summary]);
+    const free = preview.heldBlock("wave implement", { kind: "absent", locked: false }, []);
     expect(free[1]).toBe(`  lock: ${words.inFlightWords().free}`);
   });
 
   it("appends the corrupt-lock sentence after the lock row when the lock is still on disk", () => {
-    const rows = preview.heldBlock("round implement", { kind: "corrupt", locked: true }, []);
+    const rows = preview.heldBlock("wave implement", { kind: "corrupt", locked: true }, []);
     expect(rows.slice(0, 3)).toEqual([
-      "cdd round implement: preview (no repo changes)",
+      "cdd wave implement: preview (no repo changes)",
       `  lock: ${words.inFlightWords().lockOnly}`,
       words.inFlightWords().corruptLocked,
     ]);
     expect(rows.at(-1)).toBe(words.checkedSummary(0, 0, 0));
     expect(
-      preview.heldBlock("round implement", { kind: "corrupt", locked: false }, []),
+      preview.heldBlock("wave implement", { kind: "corrupt", locked: false }, []),
     ).toHaveLength(3);
   });
 
@@ -3147,11 +3139,11 @@ describe("the preview", () => {
       checked: [{ row: "tree-clean", reading: { kind: "ran" } }],
     };
     const rows = preview.blockedBlock(
-      "round review",
+      "wave review",
       { body: route.refusalBody(verdict), details: route.refusalDetails(verdict) },
       verdict.checked,
     );
-    expect(rows[0]).toBe("cdd round review: preview (no repo changes)");
+    expect(rows[0]).toBe("cdd wave review: preview (no repo changes)");
     expect(rows[1]).toBe(`  ${words.refusalWords().token}  ${route.refusalBody(verdict)}`);
     expect(rows[2]).toBe("  presence@title: the title is missing");
     expect(rows.slice(3)).toEqual(route.checkedBlock(verdict.checked));
@@ -3162,12 +3154,12 @@ describe("the preview", () => {
     const block = route.checkedBlock(checked);
     expect(
       preview
-        .heldBlock("round implement", { kind: "absent", locked: false }, checked)
+        .heldBlock("wave implement", { kind: "absent", locked: false }, checked)
         .slice(-block.length),
     ).toEqual(block);
     expect(
       preview
-        .blockedBlock("round implement", { body: "body", details: [] }, checked)
+        .blockedBlock("wave implement", { body: "body", details: [] }, checked)
         .slice(-block.length),
     ).toEqual(block);
   });
@@ -3179,20 +3171,20 @@ describe("the preview", () => {
     ];
     const folded = ["checked: 1 passed · 1 failed · 0 skipped", "  link: failed"];
     const full = ["checked:", "  tree-clean", "  link: failed"];
-    const held = preview.heldBlock("round implement", { kind: "absent", locked: false }, checked);
+    const held = preview.heldBlock("wave implement", { kind: "absent", locked: false }, checked);
     expect(held.slice(-folded.length)).toEqual(folded);
     const heldAll = preview.heldBlock(
-      "round implement",
+      "wave implement",
       { kind: "absent", locked: false },
       checked,
       false,
       "all",
     );
     expect(heldAll.slice(-full.length)).toEqual(full);
-    const blocked = preview.blockedBlock("round implement", { body: "body", details: [] }, checked);
+    const blocked = preview.blockedBlock("wave implement", { body: "body", details: [] }, checked);
     expect(blocked.slice(-folded.length)).toEqual(folded);
     const blockedAll = preview.blockedBlock(
-      "round implement",
+      "wave implement",
       { body: "body", details: [] },
       checked,
       false,
@@ -3309,24 +3301,24 @@ describe("the usage face", () => {
     };
     for (const [name, reason] of Object.entries(members)) {
       recorded.length = 0;
-      const report = face.report({ kind: "usage", reason: reason as never }, "round implement");
+      const report = face.report({ kind: "usage", reason: reason as never }, "wave implement");
       expect(report.exitCode, name).toBe(2);
       expect(report.stream, name).toBe("stderr");
       const lines = report.text.split("\n").filter((line) => line !== "");
       expect(lines).toHaveLength(2);
-      expect(lines[0], name).toBe("Usage: cdd round implement [options]");
+      expect(lines[0], name).toBe("Usage: cdd wave implement [options]");
       expect(lines[1], name).toMatch(/^error: /);
-      expect(recorded, name).toEqual(["round implement"]);
+      expect(recorded, name).toEqual(["wave implement"]);
       if (name === "unknown-task") {
-        expect(lines[1]).toBe("error: cdd round implement: task 7 not found in the plan");
+        expect(lines[1]).toBe("error: cdd wave implement: task 7 not found in the plan");
       }
     }
     expect(
       face.report(
         { kind: "usage", reason: { kind: "base-conflict", existing: "develop" } },
-        "base set",
+        "plan base set",
       ).text,
-    ).toContain("error: cdd base set: base already set to develop — pass --force to override");
+    ).toContain("error: cdd plan base set: base already set to develop — pass --force to override");
     expect(
       face.report(
         { kind: "usage", reason: { kind: "read-failure", target: "docs/a.md" } },
@@ -3336,30 +3328,25 @@ describe("the usage face", () => {
   });
 
   it("prints the single-line family with no usage line and no error prefix", () => {
-    const misses = [
-      { flag: "--plan", target: "docs/a.md" },
-      { flag: "--spec", target: "docs/b.md" },
-    ];
+    const misses = [{ target: "docs/a.md" }, { target: "docs/b.md" }];
     recorded.length = 0;
     const unmatched = face.report(
       { kind: "usage", reason: { kind: "board-unmatched", misses } },
-      "inspect board",
+      "spec board",
     );
-    expect(unmatched.text).toBe(
-      "cdd inspect board: no docs match --plan docs/a.md and --spec docs/b.md\n",
-    );
+    expect(unmatched.text).toBe("cdd spec board: no document at docs/a.md and docs/b.md\n");
     const unreadable = face.report(
-      { kind: "usage", reason: { kind: "board-unreadable", flag: "--plan", target: "docs/a.md" } },
-      "inspect board",
+      { kind: "usage", reason: { kind: "board-unreadable", target: "docs/a.md" } },
+      "spec board",
     );
-    expect(unreadable.text).toBe("cdd inspect board: cannot read --plan docs/a.md\n");
+    expect(unreadable.text).toBe("cdd spec board: cannot read docs/a.md\n");
     expect(unreadable.exitCode).toBe(2);
     const absent = face.report(
       { kind: "usage", reason: { kind: "base-absent", target: ".kairos/cdd/p9/base.json" } },
-      "base get",
+      "plan base get",
     );
     expect(absent.text).toBe(
-      "cdd base get: missing or corrupt base artifact at .kairos/cdd/p9/base.json\n",
+      "cdd plan base get: missing or corrupt base artifact at .kairos/cdd/p9/base.json\n",
     );
     expect(recorded).toEqual([]);
   });
@@ -3384,16 +3371,20 @@ describe("the usage face", () => {
     }
     // The base artifact's two read variants land on ONE member, each carrying its own target.
     for (const target of ["one.json", "two.json"]) {
-      expect(face.report({ kind: "absent", target }, "base get").text).toContain(`at ${target}`);
-      expect(face.report({ kind: "corrupt", target }, "base get").text).toContain(`at ${target}`);
+      expect(face.report({ kind: "absent", target }, "plan base get").text).toContain(
+        `at ${target}`,
+      );
+      expect(face.report({ kind: "corrupt", target }, "plan base get").text).toContain(
+        `at ${target}`,
+      );
     }
     // The document slice's two values land on the two skeleton rows.
-    expect(face.report({ kind: "missing-target" }, "schema get").text).toContain(
+    expect(face.report({ kind: "missing-target" }, "spec schema").text).toContain(
       "missing <target>",
     );
     // The row names the SHAPE the json face takes, never the caller's path: `unexpected
     // <target>` is the declared spelling, and the value adds nothing a reader repairs against.
-    expect(face.report({ kind: "extra-target", target: "x.md" }, "schema get").text).toContain(
+    expect(face.report({ kind: "extra-target", target: "x.md" }, "spec schema").text).toContain(
       "unexpected <target>",
     );
   });
@@ -3442,9 +3433,9 @@ describe("the surface door", () => {
       cli.usageReport({ kind: "usage", reason: { kind: "read-failure", target: "a.md" } }).text,
     ).toContain("cannot read file: a.md");
     expect(
-      cli.usageReport({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }, "inspect board")
+      cli.usageReport({ kind: "usage", reason: { kind: "missing-plan-or-spec" } }, "spec board")
         .text,
-    ).toBe("Usage: cdd inspect board\nerror: cdd inspect board: pass --plan and/or --spec\n");
+    ).toBe("Usage: cdd spec board\nerror: cdd spec board: pass the document's path\n");
     expect(cli.briefName(passFrame())).toBe("tasks-1-brief.md");
   });
 });
@@ -3460,7 +3451,7 @@ describe("the check face's retired-spelling rendering", () => {
     });
     const code = cli.report(
       { kind: "check", value: { kind: "declared-type-miss", reason: "unknown-value", raw } },
-      "inspect check",
+      "spec check",
     );
     return { stderr: lines.join(""), code };
   };
@@ -3559,17 +3550,12 @@ describe("the zh-CN render arm", () => {
         kind: "usage",
         reason: {
           kind: "board-unmatched",
-          misses: [
-            { flag: "--plan", target: "missing1.md" },
-            { flag: "--spec", target: "missing2.md" },
-          ],
+          misses: [{ target: "missing1.md" }, { target: "missing2.md" }],
         },
       },
-      "inspect board",
+      "spec board",
     );
-    expect(unmatched.text).toBe(
-      "cdd inspect board: 没有文档匹配 --plan missing1.md、--spec missing2.md\n",
-    );
+    expect(unmatched.text).toBe("cdd spec board: 没有文档位于 missing1.md、missing2.md\n");
     expect(unmatched.text).not.toContain(" and ");
     // Frozen tokens and labels stay byte-equal to the en table.
     expect(zhWords.capsuleSeparator()).toBe(words.capsuleSeparator());

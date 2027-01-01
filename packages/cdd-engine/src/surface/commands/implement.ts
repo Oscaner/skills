@@ -1,5 +1,5 @@
 // packages/cdd-engine/src/surface/commands/implement.ts
-// `cdd implement` — the task face's dispatch shell.
+// `cdd wave implement --tasks <ids> --plan <path>` — the task face's dispatch shell.
 //
 // INVARIANT — three actions and no fourth: read the parsed flags, call ONE `run/` entry, hand
 // its return value to the ONE output face. The dispatch / forecast fork reads the program
@@ -20,8 +20,8 @@ export class ImplementCommand {
     this.#report = opts.report;
   }
 
-  /** Run one `implement` invocation. The task face is always `wave`: the verb declares no
-   *  `--type`, so the type cell is the verb's own. */
+  /** Run one `wave implement` invocation. The task face is always `wave`: the invoking group
+   *  names the type, so the type cell is the group's own. */
   async run(parsed: ParsedCommand): Promise<number> {
     const request: FrameRequest = {
       command: "implement",

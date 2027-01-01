@@ -60,10 +60,16 @@ describe("the CLI channel closure — command keys × the declared argv channel"
     expect(orphan).toEqual([]);
   });
 
-  it("keeps the `output` row on the schema get leaf — the two schema faces are one declaration", () => {
-    const schema = CLI_COMMANDS.find((command) => command.name === "schema");
-    const get = schema?.leaves?.find((leaf) => leaf.name === "get");
-    expect(get?.keys.map((declared) => declared.key)).toContain("output");
+  it("keeps the `output` row on each document group's schema leaf — the two schema faces are one declaration", () => {
+    for (const group of ["spec", "plan", "decision"] as const) {
+      const schema = CLI_COMMANDS.find((command) => command.name === group)?.members?.find(
+        (member) => member.name === "schema",
+      );
+      expect(
+        schema?.keys.map((declared) => declared.key),
+        group,
+      ).toContain("output");
+    }
     expect(ARGV_CHANNEL.output?.values).toEqual(["json", "skeleton"]);
   });
 
@@ -120,14 +126,14 @@ describe("the dispatch and refs derivation", () => {
     // program — the code group the debugging discipline, the document group the repair one.
     for (const slot of Object.values(DISPATCH.fix)) push(slot.ref);
     // The roster, member by member: the implement face names `mattpocock-skills:implement`;
-    // the review rows resolve two keys — the two node faces name
-    // `mattpocock-skills:code-review`, the document faces `kairos:cdd-docs-review`; the fix
-    // face's code group names `mattpocock-skills:diagnosing-bugs` and its document group
-    // `kairos:cdd-docs-fix`. Each member must be registered in the per-harness table.
+    // the review rows resolve two keys — the two node faces name `kairos:cdd-code-review`,
+    // the document faces `kairos:cdd-docs-review`; the fix face's code group names
+    // `mattpocock-skills:diagnosing-bugs` and its document group `kairos:cdd-docs-fix`. Each
+    // member must be registered in the per-harness table.
     expect([...new Set(refs)].sort()).toEqual([
+      "kairos:cdd-code-review",
       "kairos:cdd-docs-fix",
       "kairos:cdd-docs-review",
-      "mattpocock-skills:code-review",
       "mattpocock-skills:diagnosing-bugs",
       "mattpocock-skills:implement",
     ]);

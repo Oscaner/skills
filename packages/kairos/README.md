@@ -56,7 +56,7 @@ The `cdd-*` family — `cdd-design` · `cdd-writing-docs` · `cdd-plan` · `cdd-
 | `cdd-plan` | Orchestrator | Plan authoring (backfill-design gate · plan write authority); plan review-fix rhythm; hands off to `cdd-dev` |
 | `cdd-dev` | Orchestrator + Engine | Plan executor (CLI-only); dispatches the implement / review / fix chain + the `plan base` artifact; final branch review |
 | `cdd-close` | Orchestrator | Branch finish / PR; ends at the finish gate + terminal; no worktrees; conventional commits |
-| `cdd-code-review` | Utility | The code review procedure: the clean-code-as-document concept, the branch files for the wave and branch faces, and the author-side self-check an implement or fix round runs on its own commit |
+| `cdd-code-review` | Utility | The code review procedure: the clean-code-as-document concept, the type files for the wave and branch faces, and the author-side self-check an implement or fix round runs on its own commit |
 | `cdd-docs-review` | Utility | The document review procedure: three-face judgment (world · self-consistency · contract conformance), the failure catalogue, and the self-check obligation ids |
 | `cdd-docs-fix` | Utility | The document repair procedure: verifies a dispatched round's findings and rulings, applies each as the class it names, sweeps the referrers of every edit, and records one disposition per finding |
 | `cdd-prune` | Utility | The retirement procedure: reads the engine's read-only prune scan, lays out orphan documents and phase workspaces, and applies only the confirmed deletions |
@@ -132,7 +132,7 @@ The engine ships as the standalone `@oscaner-skills/cdd-engine` package; its sin
 
 ## Co-existing with upstream plugins
 
-kairos ships every skill under the `cdd-*` family name, so coexistence is structural rather than a convention: pi's flat namespace has no qualification syntax, and the unique bare names keep every kairos skill unambiguous beside any upstream plugin. Inline references are harness-conditional — Claude Code resolves a plugin-qualified import such as `/mattpocock-skills:*` to the owning package, while pi invokes the bare `/skill:<name>`, where `cdd-*` uniqueness does the same job.
+kairos ships every skill under the `cdd-*` family name, so coexistence is structural rather than a convention: the unique bare names keep every kairos skill unambiguous beside any upstream plugin, and that bare skill name is the one identity a shipped reference writes. The invocation gesture belongs to the harness — Claude Code loads a skill by name through the Skill tool, while pi reads the skill's `SKILL.md` by name or triggers it with `/skill:<name>` — so adding a harness brings its own gesture and leaves the shipped prose untouched.
 
 
 ### Upstream faces

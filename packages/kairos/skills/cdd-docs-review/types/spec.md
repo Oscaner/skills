@@ -1,14 +1,14 @@
-# spec branch
+# spec type
 
-**This branch serves the target type `spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string, so there is no table to consult and nothing to keep in step. It states the order a `spec` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own; this file does not restate them. It does not restate the calibration either: outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline, and a copy here would be the second home.
+**This type file serves the target type `spec`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's type file selector are the same string, so there is no table to consult and nothing to keep in step. It states the order a `spec` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own; this file does not restate them. It does not restate the calibration either: outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline, and a copy here would be the second home.
 
-**A stale pair is visible, never silent.** The skill ships from one package and the engine from another, and a consumer's engine is usually the newer of the two. Because this file opens by naming the type it serves, a round reading it can tell that it is reading its own branch; a mismatch between what the engine sends and what this file expects shows up as a criterion this file does not carry, not as a round that quietly judged nothing.
+**A stale pair is visible, never silent.** The skill ships from one package and the engine from another, and a consumer's engine is usually the newer of the two. Because this file opens by naming the type it serves, a round reading it can tell that it is reading its own type file; a mismatch between what the engine sends and what this file expects shows up as a criterion this file does not carry, not as a round that quietly judged nothing.
 
-A `spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — the `PIPELINE_NEXT` row for `spec` is `kairos:cdd-plan`, which is why this branch closes on a resolution node. One step down, that plan turns this document into tasks, and the person acting on this document is the implementer who builds from those tasks, so what they would build wrong is the code itself: a condition this document leaves unwritten becomes a task whose implementer guesses, and the code built against that guess is the wrong thing.
+A `spec` is the design contract a plan consumes. Its downstream is the plan, one resolution step below it — the `PIPELINE_NEXT` row for `spec` is `kairos:cdd-plan`, which is why this type file closes on a resolution node. One step down, that plan turns this document into tasks, and the person acting on this document is the implementer who builds from those tasks, so what they would build wrong is the code itself: a condition this document leaves unwritten becomes a task whose implementer guesses, and the code built against that guess is the wrong thing.
 
 ## Lens vocabulary
 
-A finding's `lens` field is drawn from this table and from nowhere else; the three words are the whole set this branch may attach to a defect.
+A finding's `lens` field is drawn from this table and from nowhere else; the three words are the whole set this type file may attach to a defect.
 
 | lens | the question it asks |
 | --- | --- |
@@ -54,13 +54,13 @@ Five nodes, walked in this order, in one pass. A defect is carried from the node
 
 - **Do**: Judge the resolution the plan's author will need to act on. A closing criterion stated so coarsely that the plan must invent the missing part, and one stated so finely that it spells mechanism the implementation owns, fail from opposite sides. This node closes the conclusion the `carrier sweep` computed: it does not recompute the carrier list, it lands it.
 - **Read**: the criteria the document's closing section states; the carrier list the `carrier sweep` produced; every reading that carries a parameter.
-- **Exit**: the conclusion this branch owes — the per-item verdict of the carrier list, and for every parameterised reading the substituted result (the parameter, the value put in its place, and the count it produces) — with both sides' member counts reported for each comparison the sweep made: the carriers named against the carriers concluded, and the items the document counts against the items the tree holds. A retirement owes a red assertion — the retired thing zero times in the output — so beside that pair: the retired items against the retired items carrying a red zero-occurrence arm, a retirement whose only trace is prose counting as no retirement at all. And an acceptance line that asks for a new red assertion owes two names — the mechanism it judges and the existing arm it does not duplicate, the line pointing at that arm whenever one already holds the same invariant, because a second arm over one invariant is a second owner that keeps half the judgement when one side moves: the acceptance items that require a new red assertion against the acceptance items that name an existing arm or show that none holds the invariant. A conclusion that says only that the difference is empty cannot be refuted by the next round; a pair of side counts can.
+- **Exit**: the conclusion this type file owes — the per-item verdict of the carrier list, and for every parameterised reading the substituted result (the parameter, the value put in its place, and the count it produces) — with both sides' member counts reported for each comparison the sweep made: the carriers named against the carriers concluded, and the items the document counts against the items the tree holds. A retirement owes a red assertion — the retired thing zero times in the output — so beside that pair: the retired items against the retired items carrying a red zero-occurrence arm, a retirement whose only trace is prose counting as no retirement at all. And an acceptance line that asks for a new red assertion owes two names — the mechanism it judges and the existing arm it does not duplicate, the line pointing at that arm whenever one already holds the same invariant, because a second arm over one invariant is a second owner that keeps half the judgement when one side moves: the acceptance items that require a new red assertion against the acceptance items that name an existing arm or show that none holds the invariant. A conclusion that says only that the difference is empty cannot be refuted by the next round; a pair of side counts can.
 
 ## Coordinate tier
 
 The discipline's only default is a pin: one fact points to one place, a module-level symbol written `<path>#<SYMBOL>` and a class member `<path>#<Class>#<member>`. A coordinate is a sight line and never an assertion, so this type's tier is fixed row by row below — one row is one criterion, and the row's key is its identity while its wording is this file's own.
 
-| row key | what this branch reads | this type's tier | where the disposition lands |
+| row key | what this type file reads | this type's tier | where the disposition lands |
 | --- | --- | --- | --- |
 | `coordinate-tier` | whether a coordinate may stand in this document at all, and what it is worth | avoided while the document is written; an occurrence is a writing observation and never an accuracy judgment — a spec fixes direction and a design decision, and a line number is the implementation detail it does not own | a docs-fix round deletes the occurrence, and no round grades its accuracy |
 | `symbol-absent` | whether the symbol a pin names sits where the sentence says it does | a blocker, whatever this document's type — a pin's failure, not a coordinate's | a blocker in the round's carrier |
@@ -74,7 +74,7 @@ The five families below are this type's criterion prose. The calibration block i
 
 ### URC — one cycle, lens-tagged findings
 
-Follow URC: single-cycle, lens-tagged findings. The round walks this branch's nodes once, in the order above; a second pass over the same evidence is a new round, not a retry inside this one. Every finding carries exactly one word from the lens table and nothing else in that field, and a finding raised by a node is attributed to that node. Binds to: all five nodes.
+Follow URC: single-cycle, lens-tagged findings. The round walks this type file's nodes once, in the order above; a second pass over the same evidence is a new round, not a retry inside this one. Every finding carries exactly one word from the lens table and nothing else in that field, and a finding raised by a node is attributed to that node. Binds to: all five nodes.
 
 ### Verification evidence — both sides reported
 
@@ -82,7 +82,7 @@ The reviewer runs the repository's typecheck command and its test command itself
 
 ### Claimed to pin — every behaviour claim is pinned where it lives
 
-Every behaviour claim — a usage-line attribution, a semantic contract, a byte face — cites a pin where the thing it claims lives, and how a pin is written is stated once: in the `pin` declaration line that `author-document` carries in `cdd-writing-docs` and that `author-plan` carries in `cdd-plan`, and this branch points there instead of restating the spelling. A count carries no mechanical face — no census registry exists and no gate compares the value — so a bare integer plus a count unit in prose is a writing convention rather than a refusal, while an arithmetic over live counts still is a refusal. Naming the guard that maintains a value is the reason for a reference, not its form. The round checks every claim against its pin, claim by claim, and a claim with no pin is a finding under the lens its subject belongs to. Binds to: `carrier sweep`, `reading evaluation`, `resolution check`.
+Every behaviour claim — a usage-line attribution, a semantic contract, a byte face — cites a pin where the thing it claims lives, and how a pin is written is stated once: in the `pin` declaration line that `author-document` carries in `cdd-writing-docs` and that `author-plan` carries in `cdd-plan`, and this type file points there instead of restating the spelling. A count carries no mechanical face — no census registry exists and no gate compares the value — so a bare integer plus a count unit in prose is a writing convention rather than a refusal, while an arithmetic over live counts still is a refusal. Naming the guard that maintains a value is the reason for a reference, not its form. The round checks every claim against its pin, claim by claim, and a claim with no pin is a finding under the lens its subject belongs to. Binds to: `carrier sweep`, `reading evaluation`, `resolution check`.
 
 ### Present tense is refused
 
@@ -90,7 +90,7 @@ A present-tense description of the tree as it stands is refused in a spec and in
 
 ### Closed waves are history
 
-A closed wave is history: what it delivered is settled. What that settlement is, and where a difference between the plan and what was built goes, is the plan face's `Frozen block` discipline — this branch states neither a second time. What this branch owes is its own question: a finding on a clause the plan that consumes this spec has already delivered against states the difference, and it never becomes an instruction to re-open the split, to carry work into the closed wave or to carry work out of it. Binds to: `resolution check`.
+A closed wave is history: what it delivered is settled. What that settlement is, and where a difference between the plan and what was built goes, is the plan face's `Frozen block` discipline — this type file states neither a second time. What this type file owes is its own question: a finding on a clause the plan that consumes this spec has already delivered against states the difference, and it never becomes an instruction to re-open the split, to carry work into the closed wave or to carry work out of it. Binds to: `resolution check`.
 
 ## Enumeration obligation
 

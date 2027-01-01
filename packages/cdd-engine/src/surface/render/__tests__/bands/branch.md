@@ -9,9 +9,9 @@
 
 - {{> cl:cycle-of-op}} · {{> cl:prior-carriers-context}} · {{> cl:rejected-is-precedent}}
 
-**review:** this type's criteria and its calibration live in the `kairos:cdd-code-review` procedure — in its entry and in its branch for this type; the reference face is the one the round context names.
+**review:** this type's criteria and its calibration live in the `kairos:cdd-code-review` procedure — in its entry and in its type file for this type; the reference face is the one the round context names.
 
-**Criteria — branch:** this type's criteria and its calibration live in the `kairos:cdd-code-review` procedure — in its entry and in its branch for this type
+**Criteria — branch:** this type's criteria and its calibration live in the `kairos:cdd-code-review` procedure — in its entry and in its type file for this type
 
 ## Capability
 

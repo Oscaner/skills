@@ -1,6 +1,6 @@
 # clean-code-as-document
 
-The concept this procedure judges by, and the standard an `implement` or `fix` round self-checks against. It is the one home of the concept: the engine prompt points here, the branch files' tier rows and lens questions judge by it, and no other file restates it.
+The concept this procedure judges by, and the standard an `implement` or `fix` round self-checks against. It is the one home of the concept: the engine prompt points here, the type files' tier rows and lens questions judge by it, and no other file restates it.
 
 ## The four points
 
@@ -10,7 +10,7 @@ The concept this procedure judges by, and the standard an `implement` or `fix` r
 
 3. **Self-explanatory code.** Naming carries domain meaning, types encode constraints, one unit one responsibility, structure mirrors the domain. Surprise is removed with a rename, an extract, a type or a restructure — never with prose that explains the code.
 
-4. **Round-end self-check.** An `implement` or `fix` round commits its change to the current branch, then loads this procedure by name (`/kairos:cdd-code-review`, pi `/skill:cdd-code-review`) and runs its author-side self-check over this round's write surface alone, with `HEAD~1` as the fixed point. Every defect is fixed in place, and the fixes land as a separate fix commit on top of the round's commit.
+4. **Round-end self-check.** An `implement` or `fix` round commits its change to the current branch, then loads the `cdd-code-review` skill by name and runs its author-side self-check over this round's write surface alone, with `HEAD~1` as the fixed point. Every defect is fixed in place, and the fixes land as a separate fix commit on top of the round's commit.
 
 ## The review-face mapping
 
@@ -18,14 +18,14 @@ Each point is judged on the review face by one of three carriers — a tier row,
 
 | point | judged by | where |
 | --- | --- | --- |
-| 1 — write-surface boundary | the tier rows `prose-restates-code` (its counter-example draws the line: an external constraint, a platform-forced non-obvious behaviour, a link) and `expression-only` (a comment or docstring that restates its code sits outside its exemption) | this procedure's branch files |
-| 2 — same-file mirror ban | the tier row `prose-restates-code` (its body and duty name the mirror pair and its report) and the `readability` lens question (a change to a data symbol against the docstring in the same file) | this procedure's branch files |
-| 3 — self-explanatory code | the `readability` lens question (does a reader learn the behaviour only from comments or prose) and the `standards` lens question where the repository's own writing standard names it | this procedure's branch files |
+| 1 — write-surface boundary | the tier rows `prose-restates-code` (its counter-example draws the line: an external constraint, a platform-forced non-obvious behaviour, a link) and `expression-only` (a comment or docstring that restates its code sits outside its exemption) | this procedure's type files |
+| 2 — same-file mirror ban | the tier row `prose-restates-code` (its body and duty name the mirror pair and its report) and the `readability` lens question (a change to a data symbol against the docstring in the same file) | this procedure's type files |
+| 3 — self-explanatory code | the `readability` lens question (does a reader learn the behaviour only from comments or prose) and the `standards` lens question where the repository's own writing standard names it | this procedure's type files |
 | 4 — round-end self-check | the write-surface clause `cl:clean-code-as-document` | the engine prompt of an `implement` or `fix` round |
 
 The two modes judge the four points differently:
 
-- **A dispatch review round** reads the branch file for its target type and answers its axis questions and `## Lens vocabulary` questions; the four points arrive through those questions and the tier rows, so the round grades points 1–3 against the change and reads point 4 as whether the writing round ran its own self-check.
-- **The author-side self-check** reads no branch file. It judges the changes of its own commit (`HEAD~1..HEAD`) against the four points directly, fixes every defect in place, and lands the fixes as a separate fix commit.
+- **A dispatch review round** reads the type file for its target type and answers its axis questions and `## Lens vocabulary` questions; the four points arrive through those questions and the tier rows, so the round grades points 1–3 against the change and reads point 4 as whether the writing round ran its own self-check.
+- **The author-side self-check** reads no type file. It judges the changes of its own commit (`HEAD~1..HEAD`) against the four points directly, fixes every defect in place, and lands the fixes as a separate fix commit.
 
-The clause binds the writing round and the branch files bind the reviewing round; the concept itself lives only here.
+The clause binds the writing round and the type files bind the reviewing round; the concept itself lives only here.

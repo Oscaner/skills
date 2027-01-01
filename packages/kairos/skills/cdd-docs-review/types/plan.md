@@ -1,10 +1,10 @@
-# plan branch
+# plan type
 
-**This branch serves the target type `plan`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's branch selector are the same string. It states the order a `plan` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here; nowhere does this file restate the calibration either — outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline.
+**This type file serves the target type `plan`** — the round context's `TARGET_TYPE` cell, this file's own name, and the procedure's type file selector are the same string. It states the order a `plan` round walks, the labels its findings carry, and the criteria sentences that are this type's alone. The three faces, the failure catalogue and the self-check obligations stay the review procedure's own and are not restated here; nowhere does this file restate the calibration either — outside the type criteria this file owns, the calibration lives in the procedure's `The document face's calibration` discipline.
 
-**A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which branch it is in, so a criterion the file does not carry reads as a missing branch rather than as a plan that passed.
+**A stale pair is visible, never silent.** The skill and the engine ship from separate packages, and a consumer's engine is usually the newer of the two. Naming the type this file serves is what makes the mismatch legible: a round reading this file knows which type it is judging, so a criterion the file does not carry reads as a missing type file rather than as a plan that passed.
 
-A plan is judged against its design spec at `INPUT_SPEC` — the round context cell that names the design document the plan's `slug` resolves to, never a key the plan's front-matter carries. This branch therefore starts with the arithmetic that comparison permits and ends with prose: the reading set and the attribution union are computed first, so the round begins with a difference rather than with an impression. Judged from that difference, the person acting on this document is the dispatcher who turns it into waves, so what they would build wrong is the dispatch: the wrong wave, when a requirement owned by no task or a step that cannot run goes unnoticed, or the wrong home for a difference, when a finding that lands on a frozen block is answered anywhere but where the `Frozen block` discipline sends it.
+A plan is judged against its design spec at `INPUT_SPEC` — the round context cell that names the design document the plan's `slug` resolves to, never a key the plan's front-matter carries. This type file therefore starts with the arithmetic that comparison permits and ends with prose: the reading set and the attribution union are computed first, so the round begins with a difference rather than with an impression. Judged from that difference, the person acting on this document is the dispatcher who turns it into waves, so what they would build wrong is the dispatch: the wrong wave, when a requirement owned by no task or a step that cannot run goes unnoticed, or the wrong home for a difference, when a finding that lands on a frozen block is answered anywhere but where the `Frozen block` discipline sends it.
 
 ## Lens vocabulary
 
@@ -53,13 +53,13 @@ The three kinds are listed separately rather than mixed in one list, because a m
 
 - **Do**: Read the tenses and the markers last. A plan states work — `- Modify: <path>` — and never a present-tense description of the tree as it stands, and never a prose `path:line` in place of a work item; where such a description sits, it is restated as the condition that must hold. Then close the conclusion `mapping sweep` computed: this node lands that difference, it does not recompute it.
 - **Read**: the plan's sentences for tense and for marker shape; the difference the `mapping sweep` produced.
-- **Exit**: the conclusion this branch owes — the size of the reading set `R` and the size of the attribution union `U`, with the difference enumerated member by member and each marker verdict stated in one line. Both member counts are owed here even when the difference is empty: the counts are what a later round can contradict, and an empty difference with no counts is a claim nothing can refute.
+- **Exit**: the conclusion this type file owes — the size of the reading set `R` and the size of the attribution union `U`, with the difference enumerated member by member and each marker verdict stated in one line. Both member counts are owed here even when the difference is empty: the counts are what a later round can contradict, and an empty difference with no counts is a claim nothing can refute.
 
 ## Coordinate tier
 
 The discipline's only default is a pin: one fact points to one place, a module-level symbol written `<path>#<SYMBOL>` and a class member `<path>#<Class>#<member>`. A coordinate is a sight line and never an assertion, so what this type reads of one is fixed row by row below — one row is one criterion, and the row's key is its identity while its wording is this file's own.
 
-| row key | what this branch reads | this type's tier | where the disposition lands |
+| row key | what this type file reads | this type's tier | where the disposition lands |
 | --- | --- | --- | --- |
 | `coordinate-tier` | whether a coordinate may stand in this document at all, and what it is worth | allowed, optional, and never judged for accuracy — a sight line at most, never the substitute for the work item a `- Modify: <path>` line states and never an assertion | no finding on the coordinate itself; the reading question it opens is the `range-drift` row |
 | `existence-by-verb` | whether a path a `Files` line declares is on the tree, read by that line's own verb | a `Create:` path already on the tree is a blocker; a `Modify:` · `Delete:` or `Test:` path absent from it is a blocker | a blocker in the round's carrier |
@@ -87,7 +87,7 @@ The reviewer runs the repository's typecheck command and its test command itself
 
 ### Claimed to pin — every behaviour claim is pinned where it lives
 
-Every behaviour claim — a usage-line attribution, a semantic contract, a byte face — cites a pin where the thing it claims lives, and how a pin is written is stated once: in the `pin` declaration line that `author-plan` carries in `cdd-plan` and that `author-document` carries in `cdd-writing-docs`, and this branch points there for it. The round checks every claim against its pin, claim by claim, and a claim with no pin is a finding under the lens of the node that read it. A count carries no mechanical face — no census registry exists and no gate compares the value — so a bare integer plus a count unit in prose is a writing convention rather than a refusal, while an arithmetic over live counts still is a refusal; and naming the guard that maintains a value is the reason for a reference, not its form. Binds to: `write-surface sweep`, `spec-literal sweep`.
+Every behaviour claim — a usage-line attribution, a semantic contract, a byte face — cites a pin where the thing it claims lives, and how a pin is written is stated once: in the `pin` declaration line that `author-plan` carries in `cdd-plan` and that `author-document` carries in `cdd-writing-docs`, and this type file points there for it. The round checks every claim against its pin, claim by claim, and a claim with no pin is a finding under the lens of the node that read it. A count carries no mechanical face — no census registry exists and no gate compares the value — so a bare integer plus a count unit in prose is a writing convention rather than a refusal, while an arithmetic over live counts still is a refusal; and naming the guard that maintains a value is the reason for a reference, not its form. Binds to: `write-surface sweep`, `spec-literal sweep`.
 
 ### Present tense is refused
 
@@ -95,16 +95,16 @@ A present-tense description of the tree as it stands is refused in a spec and in
 
 A sentence of that shape names a mechanism the tree already carries — a test, an arm, a criteria table, a rendered line, a suffix, a path. Written before that place was read, the sentence asserts the tree in the author's memory, and the cell between that tree and the tree is exactly the defect this family catches. So such a sentence carries one anchor written in the `pin` form the two authoring skills declare — `<path>#<SYMBOL>` — and one condition that must hold; the shape read (which lines it reads, what it asserts, what it judges) belongs to the round's report as its evidence, and the anchor is never a second home for it. Binds to: `marker sweep`.
 
-### Frozen blocks — what this branch judges of one
+### Frozen blocks — what this type file judges of one
 
 Two questions, split by whether the block's wave has closed:
 
 - **A task block the plan has not dispatched** — is this sentence executable against the tree as it stands today? A missing prerequisite, a path the tree does not have, an order no dependency edge permits is a buildability finding: a prediction has to be executable.
 - **A task block an already-closed wave froze** — judge it for consistency with itself and nothing else: does the block contradict itself, and is there a sentence that cancels its own `Acceptance`? Nobody reads "the tree as it stood when this block froze" — that moment is a boolean, it holds no snapshot — so it is not judged, on either side.
 
-Where a finding on a frozen block goes is the plan face's `Frozen block` discipline, and this branch states none of it a second time — that discipline's record takes the difference, and the block is never brought back into line with what was delivered. A third shape sits beside those routes and is neither a finding nor this round's to raise: a user's ruling that re-scopes a closed task is the orchestrator's own edit, landed outside any round — that is not an exemption from this family, it is outside the face the family reads.
+Where a finding on a frozen block goes is the plan face's `Frozen block` discipline, and this type file states none of it a second time — that discipline's record takes the difference, and the block is never brought back into line with what was delivered. A third shape sits beside those routes and is neither a finding nor this round's to raise: a user's ruling that re-scopes a closed task is the orchestrator's own edit, landed outside any round — that is not an exemption from this family, it is outside the face the family reads.
 
-Whether delivery satisfied the block is not a question this branch asks: it reads a block, never a block's delivery. Binds to: `write-surface sweep`, `marker sweep`.
+Whether delivery satisfied the block is not a question this type file asks: it reads a block, never a block's delivery. Binds to: `write-surface sweep`, `marker sweep`.
 
 ### Program conformance — not applicable to this type
 

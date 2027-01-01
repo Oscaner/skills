@@ -1,6 +1,6 @@
 ---
 name: lexis-polish
-description: Polish or diagnose a passage in English or Chinese against the lexis-style rule groups. Runs a hard prerequisite on loading lexis-style, diagnoses the passage group by group, repairs only when asked and only in a named file, and ends with a six-question final check before delivering a rewrite or a diagnostic report.
+description: Polish or diagnose a passage in English or Chinese against the `lexis-style` rule groups. Runs a hard prerequisite on loading `lexis-style`, diagnoses the passage group by group, repairs only when asked and only in a named file, and ends with a six-question final check before delivering a rewrite or a diagnostic report.
 ---
 
 # Lexis Polish
@@ -24,7 +24,7 @@ flowchart TD
 
 ### `run-lexis-style-session`
 
-- **Do**: Load the `lexis-style` rule contract before any judgment. In Claude Code run `/lexis:lexis-style`; in pi run `/skill:lexis-style`. Read its four rule groups (`paragraphs`, `connectives`, `reference`, `punctuation`) into the current context and do not proceed on memory of a rule; if the skill is missing, stop with `BLOCKED (load lexis-style)`.
+- **Do**: Load the `lexis-style` rule contract before any judgment. Run the `lexis-style` skill by name. Read its four rule groups (`paragraphs`, `connectives`, `reference`, `punctuation`) into the current context and do not proceed on memory of a rule; if the skill is missing, stop with `BLOCKED (load lexis-style)`.
 - **Read**: the current context; the passage or file the author named, if any.
 - **Exit**: the `lexis-style` rule contract is present in context → `mode?`.
 - **Fail**: `lexis-style` is missing or cannot be loaded → `BLOCKED (load lexis-style)`.
@@ -101,7 +101,7 @@ flowchart TD
 
 | failure | behavior | reason | recovery |
 |---|---|---|---|
-| `lexis-style` is missing | stop with `BLOCKED (load lexis-style)` | the rule contract is the prerequisite and no judgment runs without it | load it with `/lexis:lexis-style` in Claude Code or `/skill:lexis-style` in pi, then rerun |
+| `lexis-style` is missing | stop with `BLOCKED (load lexis-style)` | the rule contract is the prerequisite and no judgment runs without it | load the `lexis-style` skill by name, then rerun |
 | no text is available to diagnose | ask the author for the passage instead of inventing one | invented text teaches a made-up case rather than the draft | request the passage or file the author wants diagnosed, then run the rule groups on it |
 | the author asks for an edit without naming a file | deliver the rewrite in the reply and ask before touching any file | an unnamed edit writes where the author did not ask | ask which file to edit, or leave the change in the reply |
 | the final check finds a remaining seam | name the seam and return to `repair` before delivery | a delivered rewrite that still fails the check is an unfinished repair | fix the named seam, then rerun the six-question final check |

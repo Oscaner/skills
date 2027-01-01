@@ -1,5 +1,11 @@
 # @oscaner-skills/lexis
 
+## 0.7.0
+
+### Minor Changes
+
+- [#826](https://github.com/Oscaner/skills/pull/826) [`faf3af7`](https://github.com/Oscaner/skills/commit/faf3af7ee4bea6f946437c1f6aaf074e96aa0b8f) Thanks [@Oscaner](https://github.com/Oscaner)! - Name cross-skill references in the lexis skill prose by bare skill name instead of harness slash spellings.
+
 ## 0.6.0
 
 ### Minor Changes

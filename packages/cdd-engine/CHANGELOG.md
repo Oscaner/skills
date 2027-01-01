@@ -1,5 +1,15 @@
 # @oscaner-skills/cdd-engine
 
+## 5.2.0
+
+### Minor Changes
+
+- [#823](https://github.com/Oscaner/skills/pull/823) [`39d072d`](https://github.com/Oscaner/skills/commit/39d072d4d6a0d491e377438248db14afaa8e4eca) Thanks [@Oscaner](https://github.com/Oscaner)! - Carry code review on its own kairos procedure: `cdd-code-review` judges the wave and branch faces against the clean-code-as-document concept, and the engine dispatch points at it instead of folding the code-face criteria into the prompt.
+
+- [#822](https://github.com/Oscaner/skills/pull/822) [`5429e59`](https://github.com/Oscaner/skills/commit/5429e59c533f2fc4cd8cb87b620a800cfb22d05f) Thanks [@Oscaner](https://github.com/Oscaner)! - Realign the CLI command surface on the document type: the `spec` / `plan` / `decision` groups carry the `check` / `review` / `fix` / `board` / `schema` leaves, `wave` and `branch` carry the round verbs, `prune` is the single docs scan, and the retired `round` / `inspect` / `schema get` spellings are gone.
+
+- [#826](https://github.com/Oscaner/skills/pull/826) [`faf3af7`](https://github.com/Oscaner/skills/commit/faf3af7ee4bea6f946437c1f6aaf074e96aa0b8f) Thanks [@Oscaner](https://github.com/Oscaner)! - Call the per-type files type files: the calibration pointer reads `in its entry and in its type file for this type`, and the `cl:clean-code-as-document` clause names the `cdd-code-review` skill without a harness slash form.
+
 ## 5.1.0
 
 ### Minor Changes

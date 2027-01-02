@@ -1,5 +1,11 @@
 # @oscaner-skills/skill-anatomy
 
+## 0.6.0
+
+### Minor Changes
+
+- [#832](https://github.com/Oscaner/skills/pull/832) [`df83c7b`](https://github.com/Oscaner/skills/commit/df83c7b73257c538ba5d564c804666a9e3b2ba39) Thanks [@Oscaner](https://github.com/Oscaner)! - Declare each discipline family by its carriers, so one shared title can belong to two families whose carrier sets do not intersect.
+
 ## 0.5.0
 
 ### Minor Changes

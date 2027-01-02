@@ -2,7 +2,7 @@
 // The kairos skill-anatomy profile: the plugin-specific data the shared
 // `SkillAnatomyCheck` consumes beside the plugin-independent contract.
 //
-// Roster, discipline families and carriers, authority members, author bootstrap
+// Roster, discipline family records, authority members, author bootstrap
 // entries and edge-condition words live here as data. The rendered-label provider
 // derives the `words:` member class from cdd-engine's declaration faces (the render
 // slice, the word table, the dispatch command table, the pre-flight gate names and
@@ -190,41 +190,106 @@ export const KAIROS_PROFILE: SkillProfile = {
     "cdd-prune": { role: "utility", family: "onepass" },
   },
   disciplineFamilies: {
-    "Invocation discipline": "invocation-discipline",
-    "Dispatch boundary": "dispatch-boundary",
-    "Failure face": "failure-face",
-    "Finish is the terminal gate": "finish-gate",
-    "The division with the dispatch band": "band-division",
-    "Round rhythm": "round-rhythm",
-    "Intent window": "intent-window",
-    "Write authority": "write-authority",
-    "Round logs": "round-logs",
-    "Output contract": "output-contract",
-    "Position discipline": "position-discipline",
-    "Write boundary": "write-boundary",
-    "Dispatch round": "dispatch-round",
-    "Author-side self-check": "author-side-self-check",
-    "Named by type, branched by type": "named-by-type",
-    "The document face's calibration": "calibration",
-    "Dispatch review round": "code-dispatch-round",
-    "Code author-side self-check": "code-author-side-self-check",
-    "The code face's calibration": "code-calibration",
-    "Frozen block": "frozen-block",
-    "Review convergence": "review-convergence",
-    "Mid-flight backfill": "mid-flight-backfill",
-    "Ruling landing": "ruling-landing",
-    "Document commit discipline": "document-commit-discipline",
-    "Round failure handling": "round-failure-handling",
-    "Prune authorization": "prune-authorization",
-  },
-  disciplineCarriers: {
-    "frozen-block": ["cdd-plan", "cdd-dev"],
-    "review-convergence": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
-    "mid-flight-backfill": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
-    "ruling-landing": ["cdd-dev", "cdd-plan", "cdd-writing-docs"],
-    "document-commit-discipline": ["cdd-design", "cdd-plan", "cdd-writing-docs"],
-    "round-failure-handling": ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
-    "prune-authorization": ["cdd-prune"],
+    "invocation-discipline": {
+      title: "Invocation discipline",
+      carriers: [
+        "cdd-close",
+        "cdd-code-review",
+        "cdd-design",
+        "cdd-dev",
+        "cdd-docs-review",
+        "cdd-plan",
+        "cdd-prune",
+        "cdd-writing-docs",
+      ],
+    },
+    "dispatch-boundary": {
+      title: "Dispatch boundary",
+      carriers: [
+        "cdd-close",
+        "cdd-code-review",
+        "cdd-design",
+        "cdd-dev",
+        "cdd-docs-review",
+        "cdd-plan",
+        "cdd-writing-docs",
+      ],
+    },
+    "failure-face": {
+      title: "Failure face",
+      carriers: [
+        "cdd-close",
+        "cdd-code-review",
+        "cdd-design",
+        "cdd-dev",
+        "cdd-docs-review",
+        "cdd-plan",
+        "cdd-prune",
+        "cdd-writing-docs",
+      ],
+    },
+    "finish-gate": { title: "Finish is the terminal gate", carriers: ["cdd-close"] },
+    "band-division": {
+      title: "The division with the dispatch band",
+      carriers: ["cdd-docs-fix"],
+    },
+    "round-rhythm": {
+      title: "Round rhythm",
+      carriers: ["cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    },
+    "intent-window": { title: "Intent window", carriers: ["cdd-writing-docs"] },
+    "write-authority": {
+      title: "Write authority",
+      carriers: ["cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    },
+    "round-logs": { title: "Round logs", carriers: ["cdd-dev"] },
+    "output-contract": { title: "Output contract", carriers: ["cdd-dev"] },
+    "position-discipline": { title: "Position discipline", carriers: ["cdd-design"] },
+    "write-boundary": { title: "Write boundary", carriers: ["cdd-design"] },
+    "dispatch-round": { title: "Dispatch round", carriers: ["cdd-docs-review"] },
+    "author-side-self-check": {
+      title: "Author-side self-check",
+      carriers: ["cdd-docs-review"],
+    },
+    "named-by-type": {
+      title: "Named by type, branched by type",
+      carriers: ["cdd-code-review", "cdd-docs-review"],
+    },
+    calibration: {
+      title: "The document face's calibration",
+      carriers: ["cdd-docs-review"],
+    },
+    "code-dispatch-round": { title: "Dispatch review round", carriers: ["cdd-code-review"] },
+    "code-author-side-self-check": {
+      title: "Code author-side self-check",
+      carriers: ["cdd-code-review"],
+    },
+    "code-calibration": {
+      title: "The code face's calibration",
+      carriers: ["cdd-code-review"],
+    },
+    "frozen-block": { title: "Frozen block", carriers: ["cdd-plan", "cdd-dev"] },
+    "review-convergence": {
+      title: "Review convergence",
+      carriers: ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    },
+    "mid-flight-backfill": {
+      title: "Mid-flight backfill",
+      carriers: ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    },
+    "ruling-landing": {
+      title: "Ruling landing",
+      carriers: ["cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    },
+    "document-commit-discipline": {
+      title: "Document commit discipline",
+      carriers: ["cdd-design", "cdd-plan", "cdd-writing-docs"],
+    },
+    "round-failure-handling": {
+      title: "Round failure handling",
+      carriers: ["cdd-design", "cdd-dev", "cdd-plan", "cdd-writing-docs"],
+    },
+    "prune-authorization": { title: "Prune authorization", carriers: ["cdd-prune"] },
   },
   authorityMembers: {
     words: { kind: "rendered-label" },

@@ -53,8 +53,20 @@ These pairs show the shape of an explanation gap, not wording for a particular m
 | Grounding | Reviewers approve changes, so teams decide faster. | A reviewer approves a change before it merges; this piece first explains what the review step adds to that path. |
 | Structure | It is a process, so I list every fact I found in order. | The explanation moves from the single review step to the queue it creates, then to the delay it adds. |
 | Evidence | Everyone knows this makes teams faster. | In the two teams observed, changes waited for a reviewer; the observed delay is a fact, while the claim that reviewing causes slower delivery remains an inference. |
+| Evidence | The new flow raised completion by 12%, which is 3% more than the control group. | The new flow raised completion from 40% to 52%, a rise of 12 percentage points; over the same period the control group rose from 40% to 43%, a rise of 3 percentage points. |
 | Terminology | The team uses a gate, a checkpoint, and a seal. | This piece calls the approval step a `review gate` throughout. |
 | Closure | So asynchronous work is the future. | The delay comes from waiting for a reviewer; shortening that wait keeps the review step's check on changes. |
+
+## Data-claim conventions
+
+When an explanation cites data, statistics or task material, these conventions give the checkable English wording; write from the sources the author gives and ask for anything the source lacks.
+
+- **Source labels to working names.** Keep a table from the source label to the working name to the operational definition, one term for one thing throughout, with the definition at first use. When the source gives no operational definition, mark the gap in the table and ask the author rather than inventing one. A modifier the source does not carry (such as `direct`) is marked as this piece's working name, never written as the source's word. A dominant term coined in the working file is marked in the terminology section as the piece's name rather than the source's term; the body keeps the negative constraint that the naming is not attributed to the source, with no fixed literal phrase required.
+- **Percentage and percentage points.** Keep a percentage change apart from a percentage-point difference and never use one wording for both. Name both values behind every difference, and check the source's rounding before quoting a figure.
+- **Comparison closure.** State the reference condition and the other side compared; put the direction, statistic and significance of a paired comparison in the same sentence or the one right after, and never drop a non-significant contrast.
+- **Quotation and paraphrase.** Quoted text must trace back to the source's own sentence or original term; a paraphrase carries no quotation marks.
+- **Statistic expansion.** Expand a statistical claim into readable form: independent variable → mediator → dependent variable, the indirect effect and whether its confidence interval includes 0. Keep the caution the source itself marks, such as an exploratory analysis or full mediation, and do not promote an exploratory finding to a settled causal claim.
+- **Material names.** Task material names (stimulus types, task names) and a dominant term coined in the working file enter the grounding list and are introduced before they are used.
 
 ## Sources
 

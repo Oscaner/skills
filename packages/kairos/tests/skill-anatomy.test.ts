@@ -333,6 +333,7 @@ test("the discipline read starts after the front-matter block — a `## Discipli
   ).toEqual([]);
   expect(
     SkillAnatomyCheck.disciplineFamilyProblem(
+      PROBE_SKILL,
       FRONTMATTER_SECTION_COMMENTS,
       KAIROS_PROFILE,
       KAIROS_ANATOMY,
@@ -358,6 +359,13 @@ test("the discipline read starts after the front-matter block — a `## Discipli
 // points at a repository document, and no case touches `SKILL_DIRS`: each judgment is called
 // directly with its source.
 const PROBE_SLUG = "2026-01-01-demo-p39-design";
+
+/** The skill a probe's `Invocation discipline` block is judged as — the first carrier the
+ *  profile's record of that title names, so no skill name is spelled here. */
+const PROBE_SKILL =
+  Object.values(KAIROS_PROFILE.disciplineFamilies).find(
+    (record) => record.title === "Invocation discipline",
+  )?.carriers[0] ?? "";
 
 /** One `### ` discipline block — its title and its four field lines. Field ORDER is the
  *  caller's; every judgment reads presence, never order. */
@@ -458,25 +466,40 @@ const FRONTMATTER_SECTION_COMMENTS = [
 test("arm (a): a discipline title outside the family table is red — the registered neighbour is green", () => {
   const unregistered = probeSkill({ disciplines: disciplineLines("Unregistered discipline") });
   expect(
-    SkillAnatomyCheck.disciplineFamilyProblem(unregistered, KAIROS_PROFILE, KAIROS_ANATOMY),
+    SkillAnatomyCheck.disciplineFamilyProblem(
+      PROBE_SKILL,
+      unregistered,
+      KAIROS_PROFILE,
+      KAIROS_ANATOMY,
+    ),
   ).toEqual([
     'arm (a): discipline title "Unregistered discipline" carries no row in the discipline family table',
   ]);
   const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
   expect(
-    SkillAnatomyCheck.disciplineFamilyProblem(registered, KAIROS_PROFILE, KAIROS_ANATOMY),
+    SkillAnatomyCheck.disciplineFamilyProblem(
+      PROBE_SKILL,
+      registered,
+      KAIROS_PROFILE,
+      KAIROS_ANATOMY,
+    ),
   ).toEqual([]);
 });
 
-test("arm (a): a title naming an inherited object member carries no row — the family table is asked for its OWN keys", () => {
+test("arm (a): a title naming an inherited object member carries no row — the family table is asked for its OWN records", () => {
   // `disciplineFamilies` is a plain object, so an `in`-shaped read answers for `Object.prototype`
-  // too. A discipline titled after an inherited member carries no row and must be red like any
-  // other row-less title; a read that consults the prototype chain silences arm (a) here and puts
-  // a function into the derived `family` column the family equation groups on.
+  // too. A discipline titled after an inherited member matches no family record and must be red
+  // like any other row-less title; a read that consults the prototype chain silences arm (a) here
+  // and puts a function into the derived `family` column the family equation groups on.
   for (const title of ["constructor", "toString", "valueOf", "__proto__"]) {
     const inherited = probeSkill({ disciplines: disciplineLines(title) });
     expect(
-      SkillAnatomyCheck.disciplineFamilyProblem(inherited, KAIROS_PROFILE, KAIROS_ANATOMY),
+      SkillAnatomyCheck.disciplineFamilyProblem(
+        PROBE_SKILL,
+        inherited,
+        KAIROS_PROFILE,
+        KAIROS_ANATOMY,
+      ),
       `\`${title}\` is no row of the discipline family table`,
     ).toEqual([
       `arm (a): discipline title "${title}" carries no row in the discipline family table`,
@@ -493,8 +516,8 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
     reason: "",
     authority: "",
   });
-  const declaredPairs = Object.entries(KAIROS_PROFILE.disciplineCarriers).flatMap(
-    ([family, carriers]) => carriers.map((carrier) => ({ carrier, family })),
+  const declaredPairs = Object.entries(KAIROS_PROFILE.disciplineFamilies).flatMap(
+    ([family, record]) => record.carriers.map((carrier) => ({ carrier, family })),
   );
   const carried = (
     pairs: ReadonlyArray<{ carrier: string; family: string }>,
@@ -522,17 +545,18 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
   );
   const emptyCarrier = rankedCarriers[0]![0];
   const missingCarrier = rankedCarriers[1]![0];
-  // A family name that is declared but carries no carrier row — the wrong family these rows
-  // carry, derived so no declared carrier family is spelled here.
-  const wrongFamily = Object.values(KAIROS_PROFILE.disciplineFamilies).find(
-    (family) => !(family in KAIROS_PROFILE.disciplineCarriers),
-  )!;
+  // A family id whose own `carriers` never names the skill it is handed — a row hung on it
+  // belongs to no family that skill owes, so every declaration stays unmet.
+  const wrongFamilyFor = (skill: string): string =>
+    Object.entries(KAIROS_PROFILE.disciplineFamilies).find(
+      ([, record]) => !record.carriers.includes(skill),
+    )![0];
 
-  // The same carriers with nothing of that family — every row carries a different family, so
-  // the declaration is the only fact that makes each pair red.
+  // The same carriers with nothing of their family — every row carries a family the skill owes
+  // nothing of, so the declaration is the only fact that makes each pair red.
   expect(
     SkillAnatomyCheck.carrierPresenceProblem(
-      carried(declaredPairs.map((pair) => ({ ...pair, family: wrongFamily }))),
+      carried(declaredPairs.map(({ carrier }) => ({ carrier, family: wrongFamilyFor(carrier) }))),
       KAIROS_PROFILE,
     ),
   ).toEqual(
@@ -567,20 +591,14 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
       })),
   );
 
-  // A skill the table names as no carrier is not judged by this arm at any point.
-  const named = new Set<string>(declaredPairs.map(({ carrier }) => carrier));
-  const bystanders = carried(declaredPairs);
-  for (const skill of SKILL_DIRS.filter((name) => !named.has(name))) {
-    bystanders.set(skill, [row(skill, wrongFamily)]);
-  }
-  expect(SkillAnatomyCheck.carrierPresenceProblem(bystanders, KAIROS_PROFILE)).toEqual([]);
-
   // A family whose carrier set is empty is owed by nobody.
-  const emptyFamily = Object.keys(KAIROS_PROFILE.disciplineCarriers)[0]!;
+  const emptyFamily = Object.keys(KAIROS_PROFILE.disciplineFamilies)[0]!;
   expect(
     SkillAnatomyCheck.carrierPresenceProblem(new Map(), {
       ...KAIROS_PROFILE,
-      disciplineCarriers: { [emptyFamily]: [] },
+      disciplineFamilies: {
+        [emptyFamily]: { ...KAIROS_PROFILE.disciplineFamilies[emptyFamily]!, carriers: [] },
+      },
     }),
   ).toEqual([]);
 });

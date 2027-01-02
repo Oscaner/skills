@@ -5,9 +5,10 @@
 // body resolve to existing files, lexis-copy links its six platform guides under
 // platforms/ and they exist non-empty, no SKILL.md carries the retired
 // `install mattpocock-skills` directive or a retired working-file placement stem, both READMEs
-// carry a skill-table row for every skill directory, and packages/lexis/package.json declares
-// the pi package contract. No repository-path or engine-symbol scan lives here — the
-// consumer surface purity sweep owns that invariant.
+// carry a skill-table row for every skill directory, the exposition locales and the package
+// AGENTS.md carry the data-claim conventions and the fusion discipline, and
+// packages/lexis/package.json declares the pi package contract. No repository-path or
+// engine-symbol scan lives here — the consumer surface purity sweep owns that invariant.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -207,6 +208,23 @@ test("both lexis READMEs list a skill-table row for every skill directory", () =
       expect(rows.includes(dir), `${readme} skill table must include a row for ${dir}`).toBe(true);
     }
   }
+});
+
+test("the exposition locales and the package AGENTS.md carry the data-claim conventions", () => {
+  const exposition = path.join(SKILLS_DIR, "lexis-exposition", "locales");
+  const chinese = readFileSync(path.join(exposition, "chinese.md"), "utf8");
+  const english = readFileSync(path.join(exposition, "english.md"), "utf8");
+  for (const token of ["数据型说明约定", "百分点", "条件标签"]) {
+    expect(chinese.includes(token), `chinese.md must carry ${token}`).toBe(true);
+  }
+  for (const token of ["Data-claim conventions", "percentage point", "source label"]) {
+    expect(english.includes(token), `english.md must carry ${token}`).toBe(true);
+  }
+  const agents = readFileSync(path.join(PKG_DIR, "AGENTS.md"), "utf8");
+  expect(
+    agents.includes("Tune by semantic fusion, not discipline stacking"),
+    "packages/lexis/AGENTS.md must carry the fusion discipline",
+  ).toBe(true);
 });
 
 test("packages/lexis/package.json declares the pi package contract", () => {

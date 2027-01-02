@@ -6,14 +6,17 @@
 // case-specific fields stay here.
 
 import { describe, expect, it } from "vitest";
+import { partitionRows } from "../disciplines.ts";
 import { type DisciplineRow, SkillAnatomyCheck, type SkillProfile } from "../index.ts";
 import { PROBE_PROFILE as BASE_PROBE_PROFILE, PROBE_ANATOMY } from "./probe-anatomy.ts";
 
-/** The probe profile — the base profile plus the discipline families, authority members and
- *  label provider the discipline judgments read. */
+/** The probe profile — the base profile plus the discipline family records, authority members
+ *  and label provider the discipline judgments read. */
 const PROBE_PROFILE: SkillProfile = {
   ...BASE_PROBE_PROFILE,
-  disciplineFamilies: { "Invocation discipline": "invocation-discipline" },
+  disciplineFamilies: {
+    "invocation-discipline": { title: "Invocation discipline", carriers: ["probe-a"] },
+  },
   authorityMembers: {
     words: { kind: "rendered-label" },
     typed: ["failure-modes:self", "human-gate", "procedure:self"],
@@ -23,6 +26,10 @@ const PROBE_PROFILE: SkillProfile = {
     renderedLabels: () => ["status:", "doc:", "step:", "lock:", "init:", "reads:", "log:"],
   },
 };
+
+/** The probe skill every `(skill, title)` resolution in this file asks about — the carrier the
+ *  base profile's one family record names. */
+const PROBE_SKILL = "probe-a";
 
 const PROBE_SLUG = "2026-01-01-demo-p39-design";
 
@@ -176,6 +183,7 @@ describe("the discipline four-field presence judgment", () => {
     ).toEqual([]);
     expect(
       SkillAnatomyCheck.disciplineFamilyProblem(
+        PROBE_SKILL,
         FRONTMATTER_SECTION_COMMENTS,
         PROBE_PROFILE,
         PROBE_ANATOMY,
@@ -188,26 +196,137 @@ describe("arm (a) — the discipline-title closure", () => {
   it("reds a title outside the family table and keeps the registered neighbour green", () => {
     const unregistered = probeSkill({ disciplines: disciplineLines("Unregistered discipline") });
     expect(
-      SkillAnatomyCheck.disciplineFamilyProblem(unregistered, PROBE_PROFILE, PROBE_ANATOMY),
+      SkillAnatomyCheck.disciplineFamilyProblem(
+        PROBE_SKILL,
+        unregistered,
+        PROBE_PROFILE,
+        PROBE_ANATOMY,
+      ),
     ).toEqual([
       'arm (a): discipline title "Unregistered discipline" carries no row in the discipline family table',
     ]);
     const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
     expect(
-      SkillAnatomyCheck.disciplineFamilyProblem(registered, PROBE_PROFILE, PROBE_ANATOMY),
+      SkillAnatomyCheck.disciplineFamilyProblem(
+        PROBE_SKILL,
+        registered,
+        PROBE_PROFILE,
+        PROBE_ANATOMY,
+      ),
     ).toEqual([]);
   });
 
-  it("asks the family table for its OWN keys — an inherited object-member title carries no row", () => {
+  it("asks the family table for its OWN records — an inherited object-member title carries no row", () => {
     for (const title of ["constructor", "toString", "valueOf", "__proto__"]) {
       const inherited = probeSkill({ disciplines: disciplineLines(title) });
       expect(
-        SkillAnatomyCheck.disciplineFamilyProblem(inherited, PROBE_PROFILE, PROBE_ANATOMY),
+        SkillAnatomyCheck.disciplineFamilyProblem(
+          PROBE_SKILL,
+          inherited,
+          PROBE_PROFILE,
+          PROBE_ANATOMY,
+        ),
         `\`${title}\` is no row of the discipline family table`,
       ).toEqual([
         `arm (a): discipline title "${title}" carries no row in the discipline family table`,
       ]);
     }
+  });
+
+  it("resolves by (skill, title) — a title whose carriers name another skill carries no row here", () => {
+    const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
+    expect(
+      SkillAnatomyCheck.disciplineFamilyProblem(
+        "probe-b",
+        registered,
+        PROBE_PROFILE,
+        PROBE_ANATOMY,
+      ),
+      "probe-b carries no record of the Invocation discipline family",
+    ).toEqual([
+      'arm (a): discipline title "Invocation discipline" carries no row in the discipline family table',
+    ]);
+  });
+
+  it("reds a title matching more than one family record for the same skill", () => {
+    const ambiguous: SkillProfile = {
+      ...PROBE_PROFILE,
+      disciplineFamilies: {
+        "invocation-discipline": { title: "Invocation discipline", carriers: ["probe-a"] },
+        "invocation-discipline-shadow": {
+          title: "Invocation discipline",
+          carriers: ["probe-a", "probe-b"],
+        },
+      },
+    };
+    const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
+    expect(
+      SkillAnatomyCheck.disciplineFamilyProblem(PROBE_SKILL, registered, ambiguous, PROBE_ANATOMY),
+    ).toEqual([
+      'arm (a): discipline title "Invocation discipline" matches 2 families in the discipline family table',
+    ]);
+  });
+
+  it("planted: dropping a skill from its family record reds the zero-match arm", () => {
+    const registered = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
+    const withoutCarrier: SkillProfile = {
+      ...PROBE_PROFILE,
+      disciplineFamilies: {
+        "invocation-discipline": { title: "Invocation discipline", carriers: ["probe-b"] },
+      },
+    };
+    expect(
+      SkillAnatomyCheck.disciplineFamilyProblem(
+        PROBE_SKILL,
+        registered,
+        PROBE_PROFILE,
+        PROBE_ANATOMY,
+      ),
+      "the shipped carrier keeps the arm green",
+    ).toEqual([]);
+    expect(
+      SkillAnatomyCheck.disciplineFamilyProblem(
+        PROBE_SKILL,
+        registered,
+        withoutCarrier,
+        PROBE_ANATOMY,
+      ),
+      "planted: the same block with probe-a dropped from carriers must be red",
+    ).toEqual([
+      'arm (a): discipline title "Invocation discipline" carries no row in the discipline family table',
+    ]);
+  });
+});
+
+describe("the (skill, title) partition — one title, two families with disjoint carriers", () => {
+  const twoFamilyProfile: SkillProfile = {
+    ...PROBE_PROFILE,
+    disciplineFamilies: {
+      "invocation-discipline": { title: "Invocation discipline", carriers: ["probe-a"] },
+      "invocation-discipline-b": { title: "Invocation discipline", carriers: ["probe-b"] },
+    },
+  };
+
+  it("lands each skill's row in its own family and compares only same-family rows", () => {
+    const skillA = probeSkill({ disciplines: disciplineLines("Invocation discipline") });
+    const skillB = probeSkill({
+      disciplines: disciplineLines("Invocation discipline", { Rule: "another rule" }),
+    });
+    const rowsA = partitionRows("probe-a", skillA, twoFamilyProfile, PROBE_ANATOMY);
+    const rowsB = partitionRows("probe-b", skillB, twoFamilyProfile, PROBE_ANATOMY);
+    expect(rowsA.map((row) => row.family)).toEqual(["invocation-discipline"]);
+    expect(rowsB.map((row) => row.family)).toEqual(["invocation-discipline-b"]);
+    expect(
+      SkillAnatomyCheck.familyEquality([...rowsA, ...rowsB]),
+      "two families sharing a title are not compared against each other",
+    ).toEqual([]);
+    expect(
+      SkillAnatomyCheck.familyEquality([
+        ...rowsA,
+        ...rowsB.map((row) => ({ ...row, family: "invocation-discipline" })),
+      ]),
+      "the same two rows inside ONE family are red",
+    ).toHaveLength(1);
   });
 });
 
@@ -224,10 +343,9 @@ describe("the carrier arm", () => {
     const carrierProfile: SkillProfile = {
       ...PROBE_PROFILE,
       disciplineFamilies: {
-        "Invocation discipline": "invocation-discipline",
-        "Frozen block": "frozen-block",
+        "invocation-discipline": { title: "Invocation discipline", carriers: ["probe-a"] },
+        "frozen-block": { title: "Frozen block", carriers: ["probe-a", "probe-b"] },
       },
-      disciplineCarriers: { "frozen-block": ["probe-a", "probe-b"] },
     };
     const carried = (
       pairs: ReadonlyArray<{ carrier: string; family: string }>,
@@ -238,8 +356,8 @@ describe("the carrier arm", () => {
       }
       return rows;
     };
-    const declaredPairs = Object.entries(carrierProfile.disciplineCarriers).flatMap(
-      ([family, carriers]) => carriers.map((carrier) => ({ carrier, family })),
+    const declaredPairs = Object.entries(carrierProfile.disciplineFamilies).flatMap(
+      ([family, record]) => record.carriers.map((carrier) => ({ carrier, family })),
     );
 
     expect(
@@ -251,16 +369,24 @@ describe("the carrier arm", () => {
         carried(declaredPairs.map((pair) => ({ ...pair, family: "invocation-discipline" }))),
         carrierProfile,
       ),
+      "every row landed in invocation-discipline, so each frozen-block declaration is unmet",
     ).toEqual(
-      declaredPairs.map(({ carrier, family }) => ({
-        label: `carrier: ${carrier} is a declared carrier of family ${family} and carries none of it`,
-        skill: carrier,
-      })),
+      declaredPairs
+        .filter(({ family }) => family === "frozen-block")
+        .map(({ carrier, family }) => ({
+          label: `carrier: ${carrier} is a declared carrier of family ${family} and carries none of it`,
+          skill: carrier,
+        })),
     );
 
     const empty = carried(declaredPairs);
     empty.set("probe-a", []);
     expect(SkillAnatomyCheck.carrierPresenceProblem(empty, carrierProfile)).toEqual([
+      {
+        label:
+          "carrier: probe-a is a declared carrier of family invocation-discipline and carries none of it",
+        skill: "probe-a",
+      },
       {
         label:
           "carrier: probe-a is a declared carrier of family frozen-block and carries none of it",
@@ -277,15 +403,24 @@ describe("the carrier arm", () => {
       },
     ]);
 
+    // The bystander's row sits in a family its skill owes nothing of, so only a declaration
+    // naming it as a carrier could make this arm judge it.
     const bystanders = carried(declaredPairs);
     bystanders.set("bystander", [row("bystander", "invocation-discipline")]);
-    expect(SkillAnatomyCheck.carrierPresenceProblem(bystanders, carrierProfile)).toEqual([]);
+    expect(
+      SkillAnatomyCheck.carrierPresenceProblem(bystanders, carrierProfile),
+      "a skill no family names as a carrier is not judged by this arm",
+    ).toEqual([]);
 
     expect(
       SkillAnatomyCheck.carrierPresenceProblem(new Map(), {
         ...carrierProfile,
-        disciplineCarriers: { "frozen-block": [] },
+        disciplineFamilies: {
+          "invocation-discipline": { title: "Invocation discipline", carriers: [] },
+          "frozen-block": { title: "Frozen block", carriers: [] },
+        },
       }),
+      "a family record with no carrier owes no discipline",
     ).toEqual([]);
   });
 });
@@ -463,7 +598,6 @@ describe("arm (d) — the `Authority` member judgment", () => {
     const typedOnly: SkillProfile = {
       roster: {},
       disciplineFamilies: PROBE_PROFILE.disciplineFamilies,
-      disciplineCarriers: {},
       authorityMembers: { typed: PROBE_PROFILE.authorityMembers.typed },
       authorBootstrap: { entries: [] },
       edgeConditionWords: PROBE_PROFILE.edgeConditionWords,

@@ -95,7 +95,6 @@ export const PROBE_ANATOMY: SkillAnatomyContract = {
 export const PROBE_PROFILE: SkillProfile = {
   roster: {},
   disciplineFamilies: {},
-  disciplineCarriers: {},
   authorityMembers: { typed: [] },
   authorBootstrap: { entries: [] },
   edgeConditionWords: [],

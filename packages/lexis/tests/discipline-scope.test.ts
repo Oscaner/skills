@@ -1,9 +1,9 @@
 // packages/lexis/tests/discipline-scope.test.ts
-// The discipline-scope probe: the lexis profile declares the shared author-material
-// discipline title as two families whose carriers do not intersect, the genre
-// carriers' Rule line still matches `origin/develop` byte for byte, and the root
-// AGENTS.md conventions section carries the skill-scope discipline beside the two
-// anchors it already had.
+// The discipline-scope probe: the delivered scope of the author-material discipline
+// rule — which carriers each of the two families declares, the genre Rule bytes as
+// `origin/develop` shipped them, and the root conventions section the skill-scope
+// sentence landed in. The family model's own judgments belong to the skill-anatomy
+// suite; this file holds only the lexis-side scope pins.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

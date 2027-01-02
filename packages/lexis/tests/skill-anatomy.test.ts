@@ -881,7 +881,7 @@ const POLISH_SIX_QUESTION_TOKENS: readonly (readonly [
 ])[] = [
   [1, ["no sentence before it"]],
   [4, ["nearest compatible noun", "measure name"]],
-  [6, ["verbatim", "n/a"]],
+  [6, ["verbatim", "paraphrase", "n/a"]],
 ] as const;
 
 /** The number of questions the `lexis-polish` final check carries. */

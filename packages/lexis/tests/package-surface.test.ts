@@ -228,10 +228,9 @@ test("the exposition locales and the package AGENTS.md carry the data-claim conv
 });
 
 /**
- * The four syntax-gap markers each locale file owes, one per gap shape. The two
- * `lexis-style` locales pin the opening entry's own headword rather than the bare
- * `引导语` / `lead-in` word the punctuation section already carried before this shape
- * landed; the `lexis-polish` locales carry no such earlier occurrence.
+ * The four syntax-gap markers each locale file owes, one per gap shape. Each marker is
+ * absent from its locale file at the base tree, so deleting the entry that carries it
+ * turns the arm red.
  */
 const SYNTAX_GAP_LOCALE_MARKERS: readonly (readonly [
   locale: string,

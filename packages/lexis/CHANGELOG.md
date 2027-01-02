@@ -1,5 +1,11 @@
 # @oscaner-skills/lexis
 
+## 0.8.0
+
+### Minor Changes
+
+- [#832](https://github.com/Oscaner/skills/pull/832) [`e74b5a8`](https://github.com/Oscaner/skills/commit/e74b5a8b8a5da41dc601f22c8e2df75df477e303) Thanks [@Oscaner](https://github.com/Oscaner)! - Fold the exposition data-claim checks into `lexis-exposition` and its two locale files, and keep the author's material intact as the exposition skill's own scoped rule.
+
 ## 0.7.0
 
 ### Minor Changes

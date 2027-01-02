@@ -60,13 +60,12 @@ const disciplineBlocks = (src: string, anatomy: SkillAnatomyContract): Disciplin
 };
 
 /** One discipline's family resolution — the family id its `(skill, title)` row lands in, and how
- *  many family records that pair matched. `family` is the id only on a single match, so a zero
- *  match and an ambiguous match both read `null` while `matches` tells them apart. */
+ *  many family records that pair matched. */
 type FamilyResolution = { family: string | null; matches: number };
 
-/** One discipline's family — the family record whose `title` equals the block title and whose
- *  `carriers` names the skill. A title alone identifies nothing: the same title may belong to
- *  two families whose carriers are disjoint. */
+/** One discipline's family — the family record its `(skill, title)` pair resolves to. A title
+ *  alone identifies nothing: the same title may belong to two families whose carriers are
+ *  disjoint. */
 const familyOf = (skill: string, title: string, profile: SkillProfile): FamilyResolution => {
   const matched = Object.entries(profile.disciplineFamilies)
     .filter(([, record]) => record.title === title && record.carriers.includes(skill))
@@ -129,8 +128,7 @@ export const disciplinePresenceProblem = (src: string, anatomy: SkillAnatomyCont
 };
 
 /** Arm (a) — the discipline-title closure: every `### ` discipline title resolves to exactly one
- *  family record for this skill's `(skill, title)` pair. Zero matches leaves the title outside the
- *  family table and more than one leaves the row in no single family; both are red. */
+ *  family record for this skill's `(skill, title)` pair. */
 export const disciplineFamilyProblem = (
   skill: string,
   src: string,
@@ -215,7 +213,7 @@ export const appliesToProblem = (src: string, anatomy: SkillAnatomyContract): st
 };
 
 /** Arm (c) — the same-family equation over the derived partition rows; each row carries its
- *  own `skill`, and only rows resolved into the same family are compared. */
+ *  own `skill`. */
 export const familyEquality = (rows: readonly DisciplineRow[]): AnatomyFinding[] => {
   const findings: AnatomyFinding[] = [];
   const groups = new Map<string, DisciplineRow[]>();

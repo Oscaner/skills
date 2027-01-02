@@ -707,7 +707,7 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
 
 for (const spec of GENRE_ORCHESTRATORS) registerGenreOrchestratorChecks(spec);
 
-/** The six data-claim check names the exposition skill ships. */
+/** The data-claim check names the exposition skill ships. */
 const EXPOSITION_CLAIMS = [
   "condition-label cross-reference",
   "statistic expansion",
@@ -727,15 +727,14 @@ const EXPOSITION_CLAIM_BLOCKS: readonly (readonly [node: string, claims: readonl
   ["audit-terminology", ["condition-label cross-reference", "statistic expansion"]],
 ] as const;
 
-/** The three duties a data-claim row names and the three closure states a row may carry. */
+/** The duties a data-claim row names and the closure states a row may carry. */
 const REVIEW_DUTIES = ["terminology", "evidence", "grounding"] as const;
 const REVIEW_STATES = ["open", "closed", "n/a"] as const;
 
 /** The source-fidelity tokens the discipline layer's Rule must carry. */
 const SOURCE_FIDELITY_TOKENS = ["source label", "comparison", "unit", "quotation"] as const;
 
-/** The `### ` discipline blocks of a skill's `## Disciplines` section — each title with the
- *  `- **Rule**:` line it carries. */
+/** The `### ` discipline blocks of a skill's `## Disciplines` section, each with its Rule line. */
 const disciplineBlocks = (source: string): Array<{ title: string; rule: string }> => {
   const marker = "\n## Disciplines\n";
   const start = source.indexOf(marker);
@@ -755,8 +754,8 @@ const disciplineBlocks = (source: string): Array<{ title: string; rule: string }
 };
 
 /** The exposition data-claim findings — each shipped check name in its own node definition block
- *  and its audit twin, the five-row template and the cell-by-cell gate in the two review blocks,
- *  and the source-fidelity Rule inside a four-block discipline layer. */
+ *  and its audit twin, the review template and its gate, and the source-fidelity Rule in the
+ *  discipline layer. */
 const expositionDataClaimFindings = (source: string): string[] => {
   const findings: string[] = [];
   const blocks = new Map(nodeBlocks(source).map((entry) => [entry.name, entry.block] as const));

@@ -842,9 +842,7 @@ test("planted: dropping a shipped name from review? or its n/a exemption half-se
   ).toContain("`review?` omits n/a");
 });
 
-/** The four syntax-gap tokens each `lexis-style` node block owes: the opening lead-in in
- *  `paragraphs`, the anaphora and measure-name mechanisms in `reference`, and the quotation
- *  promise in `punctuation`. */
+/** The four syntax-gap tokens each `lexis-style` node block owes. */
 const STYLE_SYNTAX_GAP_BLOCKS: readonly (readonly [node: string, tokens: readonly string[]])[] = [
   [
     "paragraphs",
@@ -875,9 +873,8 @@ const POLISH_DIAGNOSE_TOKENS = [
   "verbatim",
 ] as const;
 
-/** The literal tokens the `lexis-polish` six-question check owes at the questions it names: (1)
- *  the opening lead-in, (4) the anaphora and measure-name mechanisms, (6) the quotation promise
- *  and its `n/a` exemption. */
+/** The literal tokens the `lexis-polish` six-question check owes at the questions that name a
+ *  syntax gap. */
 const POLISH_SIX_QUESTION_TOKENS: readonly (readonly [
   question: number,
   tokens: readonly string[],
@@ -890,8 +887,9 @@ const POLISH_SIX_QUESTION_TOKENS: readonly (readonly [
 /** The number of questions the `lexis-polish` final check carries. */
 const POLISH_SIX_QUESTION_COUNT = 6;
 
-/** The `lexis-polish` description literal that names the final check. */
-const POLISH_DESCRIPTION_TOKEN = "six-question final check";
+/** The `lexis-polish` phrase that names the final check, in its description and its deliver
+ *  block. */
+const SIX_QUESTION_CHECK_TOKEN = "six-question final check";
 
 /** The two `lexis-exposition` node blocks that carry the quotation-attribution pointer, the
  *  tokens that pointer owes, and the rule sentence they no longer restate. */
@@ -909,7 +907,7 @@ const descriptionOf = (source: string): string => {
 
 /** The numbered questions of a `lexis-polish` deliver block's six-question final check. */
 const sixQuestionSegments = (block: string): string[] => {
-  const start = block.indexOf(POLISH_DESCRIPTION_TOKEN);
+  const start = block.indexOf(SIX_QUESTION_CHECK_TOKEN);
   if (start < 0) return [];
   return block
     .slice(start)
@@ -966,8 +964,8 @@ const polishSyntaxGapFindings = (source: string): string[] => {
       }
     }
   }
-  if (!descriptionOf(source).includes(POLISH_DESCRIPTION_TOKEN)) {
-    findings.push(`the description omits \`${POLISH_DESCRIPTION_TOKEN}\``);
+  if (!descriptionOf(source).includes(SIX_QUESTION_CHECK_TOKEN)) {
+    findings.push(`the description omits \`${SIX_QUESTION_CHECK_TOKEN}\``);
   }
   return findings;
 };

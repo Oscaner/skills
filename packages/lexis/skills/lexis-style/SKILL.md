@@ -1,6 +1,6 @@
 ---
 name: lexis-style
-description: The reader-oriented prose rulebook for English and Chinese writing. States the four rule groups for paragraphs and transitions, connectives, reference and terms, and punctuation, with reasons, sources and the confirmed, disputed and house-style distinctions made explicit. Rules only; never rewrites a manuscript or delivers a revised draft.
+description: The reader-oriented prose rulebook for English and Chinese writing. States the four rule groups for paragraphs and transitions, connectives, reference and terms, and punctuation, with reasons, sources and the confirmed, disputed, house-style or judgment distinctions made explicit. Rules only; never rewrites a manuscript or delivers a revised draft.
 ---
 
 # Lexis Style

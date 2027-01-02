@@ -227,16 +227,25 @@ test("the exposition locales and the package AGENTS.md carry the data-claim conv
   ).toBe(true);
 });
 
-/** The four syntax-gap markers each locale file owes, one per gap shape. */
+/**
+ * The four syntax-gap markers each locale file owes, one per gap shape. The two
+ * `lexis-style` locales pin the opening entry's own headword rather than the bare
+ * `引导语` / `lead-in` word the punctuation section already carried before this shape
+ * landed; the `lexis-polish` locales carry no such earlier occurrence.
+ */
 const SYNTAX_GAP_LOCALE_MARKERS: readonly (readonly [
   locale: string,
   markers: readonly string[],
 ])[] = [
-  ["lexis-style/locales/chinese.md", ["引导语", "最近", "指标", "引号"]],
+  ["lexis-style/locales/chinese.md", ["开头引导语", "最近", "指标", "引号"]],
   ["lexis-polish/locales/chinese.md", ["引导语", "最近", "指标", "引号"]],
-  ["lexis-style/locales/english.md", ["lead-in", "nearest", "measure", "verbatim"]],
+  ["lexis-style/locales/english.md", ["The opening lead-in", "nearest", "measure", "verbatim"]],
   ["lexis-polish/locales/english.md", ["lead-in", "nearest", "measure", "verbatim"]],
 ] as const;
+
+/** The markers a locale text lacks; an empty list means the text carries every one. */
+const missingLocaleMarkers = (src: string, markers: readonly string[]): string[] =>
+  markers.filter((marker) => !src.includes(marker));
 
 /** The two `lexis-style` locale files whose header sentence declares the rule status set. */
 const STYLE_LOCALES = ["lexis-style/locales/chinese.md", "lexis-style/locales/english.md"] as const;
@@ -259,9 +268,7 @@ const localeHeader = (src: string): string => {
 test("the four syntax-gap locale files carry their markers, the lexis-style headers carry judgment, and the fixture carries its four sections", () => {
   for (const [locale, markers] of SYNTAX_GAP_LOCALE_MARKERS) {
     const src = readFileSync(path.join(SKILLS_DIR, locale), "utf8");
-    for (const marker of markers) {
-      expect(src.includes(marker), `${locale} must carry ${marker}`).toBe(true);
-    }
+    expect(missingLocaleMarkers(src, markers), `${locale} must carry every marker`).toEqual([]);
   }
   for (const locale of STYLE_LOCALES) {
     const header = localeHeader(readFileSync(path.join(SKILLS_DIR, locale), "utf8"));
@@ -271,6 +278,22 @@ test("the four syntax-gap locale files carry their markers, the lexis-style head
   for (const section of SYNTAX_GAP_FIXTURE_SECTIONS) {
     const hits = fixture.split("\n").filter((line) => line.trim() === section).length;
     expect(hits, `the four-syntax-gap fixture must carry ${section} once`).toBe(1);
+  }
+});
+
+test("the locale-marker arm goes red when a locale loses any one marker", () => {
+  for (const [locale, markers] of SYNTAX_GAP_LOCALE_MARKERS) {
+    const src = readFileSync(path.join(SKILLS_DIR, locale), "utf8");
+    for (const marker of markers) {
+      const planted = src
+        .split("\n")
+        .filter((line) => !line.includes(marker))
+        .join("\n");
+      expect(
+        missingLocaleMarkers(planted, markers),
+        `${locale} must report the deleted ${marker} marker`,
+      ).toContain(marker);
+    }
   }
 });
 

@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyzeSkill, SkillAnatomyCheck } from "@oscaner-skills/skill-anatomy";
+import { analyzeSkill, nodeBlocks, SkillAnatomyCheck } from "@oscaner-skills/skill-anatomy";
 import { expect, test } from "vitest";
 import { LEXIS_ANATOMY } from "./anatomy-contract.ts";
 import { LEXIS_PROFILE } from "./anatomy-profile.ts";
@@ -706,6 +706,142 @@ const GENRE_ORCHESTRATORS: readonly GenreOrchestratorSpec[] = [
 ];
 
 for (const spec of GENRE_ORCHESTRATORS) registerGenreOrchestratorChecks(spec);
+
+/** The six data-claim check names the exposition skill ships. */
+const EXPOSITION_CLAIMS = [
+  "condition-label cross-reference",
+  "statistic expansion",
+  "comparison closure",
+  "unit and referent",
+  "quotation attribution",
+  "material name",
+] as const;
+
+/** The node blocks that owe each data-claim check name — the compose node and its audit twin. */
+const EXPOSITION_CLAIM_BLOCKS: readonly (readonly [node: string, claims: readonly string[]])[] = [
+  ["grounding", ["material name"]],
+  ["evidence", ["comparison closure", "unit and referent", "quotation attribution"]],
+  ["terminology", ["condition-label cross-reference", "statistic expansion"]],
+  ["audit-grounding", ["material name"]],
+  ["audit-evidence", ["comparison closure", "unit and referent", "quotation attribution"]],
+  ["audit-terminology", ["condition-label cross-reference", "statistic expansion"]],
+] as const;
+
+/** The three duties a data-claim row names and the three closure states a row may carry. */
+const REVIEW_DUTIES = ["terminology", "evidence", "grounding"] as const;
+const REVIEW_STATES = ["open", "closed", "n/a"] as const;
+
+/** The source-fidelity tokens the discipline layer's Rule must carry. */
+const SOURCE_FIDELITY_TOKENS = ["source label", "comparison", "unit", "quotation"] as const;
+
+/** The `### ` discipline blocks of a skill's `## Disciplines` section — each title with the
+ *  `- **Rule**:` line it carries. */
+const disciplineBlocks = (source: string): Array<{ title: string; rule: string }> => {
+  const marker = "\n## Disciplines\n";
+  const start = source.indexOf(marker);
+  if (start < 0) return [];
+  const rest = source.slice(start + marker.length);
+  const nextHeading = rest.search(/\n## /);
+  const section = nextHeading < 0 ? rest : rest.slice(0, nextHeading);
+  const heads = [...section.matchAll(/^### ([^\n]*)$/gm)];
+  return heads.map((head, i) => ({
+    title: head[1]!.trim(),
+    rule:
+      section
+        .slice(head.index! + head[0].length, heads[i + 1]?.index)
+        .split("\n")
+        .find((line) => line.startsWith("- **Rule**:")) ?? "",
+  }));
+};
+
+/** The exposition data-claim findings — each shipped check name in its own node definition block
+ *  and its audit twin, the five-row template and the cell-by-cell gate in the two review blocks,
+ *  and the source-fidelity Rule inside a four-block discipline layer. */
+const expositionDataClaimFindings = (source: string): string[] => {
+  const findings: string[] = [];
+  const blocks = new Map(nodeBlocks(source).map((entry) => [entry.name, entry.block] as const));
+  for (const [node, claims] of EXPOSITION_CLAIM_BLOCKS) {
+    const block = blocks.get(node);
+    if (block === undefined) {
+      findings.push(`node \`${node}\` has no definition block`);
+      continue;
+    }
+    for (const claim of claims) {
+      if (!block.includes(claim)) findings.push(`node \`${node}\` omits the \`${claim}\` check`);
+    }
+  }
+  const review = blocks.get("exposition-review");
+  if (review === undefined) findings.push("node `exposition-review` has no definition block");
+  else {
+    for (const token of [...EXPOSITION_CLAIMS, ...REVIEW_DUTIES, ...REVIEW_STATES]) {
+      if (!review.includes(token)) findings.push(`\`exposition-review\` omits ${token}`);
+    }
+  }
+  const route = blocks.get("review?");
+  if (route === undefined) findings.push("node `review?` has no definition block");
+  else {
+    for (const token of [...EXPOSITION_CLAIMS, "n/a" as const]) {
+      if (!route.includes(token)) findings.push(`\`review?\` omits ${token}`);
+    }
+  }
+  const disciplines = disciplineBlocks(source);
+  if (disciplines.length !== 4) {
+    findings.push(`the discipline layer carries ${disciplines.length} blocks, not 4`);
+  }
+  const material = disciplines.find((entry) => entry.title === "Keep the author's material intact");
+  if (material === undefined) {
+    findings.push("the `Keep the author's material intact` discipline is absent");
+  } else {
+    for (const token of SOURCE_FIDELITY_TOKENS) {
+      if (!material.rule.includes(token)) {
+        findings.push(`the source-fidelity rule omits \`${token}\``);
+      }
+    }
+  }
+  return findings;
+};
+
+test("lexis-exposition carries the six data-claim checks in their node blocks, both review blocks and a four-block discipline layer", () => {
+  const findings = expositionDataClaimFindings(readSkill("lexis-exposition"));
+  expect(findings, `exposition data-claim findings:\n  ${findings.join("\n  ")}`).toEqual([]);
+});
+
+test("planted: dropping any shipped data-claim name from its node definition block is red", () => {
+  const source = readSkill("lexis-exposition");
+  for (const [node, claims] of EXPOSITION_CLAIM_BLOCKS) {
+    for (const claim of claims) {
+      const block = nodeBlocks(source).find((entry) => entry.name === node)?.block ?? "";
+      expect(block, `node \`${node}\` has a definition block`).not.toBe("");
+      const planted = source.replace(block, () => block.split(claim).join(""));
+      expect(
+        expositionDataClaimFindings(planted),
+        `${node} without \`${claim}\` must be red`,
+      ).toContain(`node \`${node}\` omits the \`${claim}\` check`);
+    }
+  }
+});
+
+test("planted: dropping a shipped name from review? or its n/a exemption half-sentence is red", () => {
+  const source = readSkill("lexis-exposition");
+  const route = nodeBlocks(source).find((entry) => entry.name === "review?")?.block ?? "";
+  expect(route, "the review? block has a definition").not.toBe("");
+  for (const claim of EXPOSITION_CLAIMS) {
+    const planted = source.replace(route, () => route.split(claim).join(""));
+    expect(
+      expositionDataClaimFindings(planted),
+      `review? without \`${claim}\` must be red`,
+    ).toContain(`\`review?\` omits ${claim}`);
+  }
+  const sentences = route.split(". ");
+  const exemption = sentences.findIndex((sentence) => sentence.includes("n/a"));
+  expect(exemption, "the review? block carries an n/a half-sentence").toBeGreaterThan(-1);
+  const withoutExemption = [...sentences.slice(0, exemption), ...sentences.slice(exemption + 1)];
+  const planted = source.replace(route, () => withoutExemption.join(". "));
+  expect(
+    expositionDataClaimFindings(planted),
+    "review? without its n/a exemption half-sentence must be red",
+  ).toContain("`review?` omits n/a");
+});
 
 test("every backticked lexis or upstream skill name in the lexis skills resolves by name", () => {
   expect(unresolvedSkillNames(skillSurface()), "a backticked skill name resolves by name").toEqual(

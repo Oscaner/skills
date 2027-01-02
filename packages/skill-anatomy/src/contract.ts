@@ -52,16 +52,17 @@ export interface AnatomyDisciplineElements {
   [field: string]: { pattern: string };
 }
 
-/** The discipline family table — the discipline title (the `### ` text, verbatim) as the key,
- *  the family it belongs to as the value. */
-export interface AnatomyDisciplineFamilies {
-  [title: string]: string;
+/** One discipline family record — the discipline title (the `### ` text, verbatim) the family
+ *  carries and the skills that carry it. A discipline's identity is the `(skill, title)` pair,
+ *  so one title may belong to two families whose carriers are disjoint. */
+export interface AnatomyDisciplineFamily {
+  title: string;
+  carriers: readonly string[];
 }
 
-/** The discipline carriers — the family slug as the key, the skills that must carry that
- *  family as the value. */
-export interface AnatomyDisciplineCarriers {
-  [family: string]: readonly string[];
+/** The discipline family table — the family id as the key, its record as the value. */
+export interface AnatomyDisciplineFamilies {
+  [family: string]: AnatomyDisciplineFamily;
 }
 
 /** The `Authority` members a discipline may name — the optional rendered-label class and the
@@ -152,7 +153,6 @@ export interface SkillAnatomyContract {
 export interface SkillProfile {
   roster: Readonly<Record<string, SkillRosterRow>>;
   disciplineFamilies: AnatomyDisciplineFamilies;
-  disciplineCarriers: AnatomyDisciplineCarriers;
   authorityMembers: AnatomyAuthorityMembers;
   authorBootstrap: AnatomyAuthorBootstrap;
   edgeConditionWords: readonly string[];
@@ -207,7 +207,8 @@ export interface DisciplineBlock {
 }
 
 /** One partition row — a discipline's family (derived by `check()` from the profile's
- *  `disciplineFamilies`), its `Applies to` reading and the three field values arm (c) compares. */
+ *  `disciplineFamilies` record for this skill's `(skill, title)` row), its `Applies to` reading
+ *  and the three field values arm (c) compares. */
 export interface DisciplineRow {
   skill: string;
   family: string;

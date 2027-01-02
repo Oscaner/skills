@@ -41,7 +41,7 @@ import { analyzeSkill } from "./source.ts";
 
 /** SkillAnatomyCheck — the anatomy judging driven by a plugin profile, a skills root and a
  *  concrete anatomy contract. The generic structure grammar comes from the contract; the
- *  plugin-specific roster, discipline families and carriers, authority members, author
+ *  plugin-specific roster, discipline family records, authority members, author
  *  bootstrap entries, growth boundary, edge-condition words and the optional rendered-label
  *  provider come from the profile. The constructor discovers the live skills; check() returns
  *  the aggregated findings (empty = pass). */
@@ -100,7 +100,7 @@ export class SkillAnatomyCheck {
       for (const label of disciplinePresence(an.src, anatomy)) {
         this.#findings.push({ label, skill: name });
       }
-      for (const label of disciplineFamily(an.src, profile, anatomy)) {
+      for (const label of disciplineFamily(name, an.src, profile, anatomy)) {
         this.#findings.push({ label, skill: name });
       }
       for (const label of appliesTo(an.src, anatomy)) {
@@ -234,18 +234,19 @@ export class SkillAnatomyCheck {
     return disciplinePresence(src, anatomy);
   }
 
-  /** Arm (a) — the discipline-title closure: every `### ` discipline title carries a row in the
-   *  profile's `disciplineFamilies`. */
+  /** Arm (a) — the discipline-title closure: every `### ` discipline title resolves to exactly
+   *  one family record for this skill's `(skill, title)` pair. */
   static disciplineFamilyProblem(
+    skill: string,
     src: string,
     profile: SkillProfile,
     anatomy: SkillAnatomyContract,
   ): string[] {
-    return disciplineFamily(src, profile, anatomy);
+    return disciplineFamily(skill, src, profile, anatomy);
   }
 
-  /** The CARRIER arm — the profile's `disciplineCarriers` declares which skills owe which
-   *  family, and this reads that declaration as the outer iteration. */
+  /** The CARRIER arm — each family record declares the skills that owe it, and this reads those
+   *  declarations as the outer iteration. */
   static carrierPresenceProblem(
     rowsBySkill: ReadonlyMap<string, readonly DisciplineRow[]>,
     profile: SkillProfile,

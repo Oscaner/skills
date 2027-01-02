@@ -5,7 +5,7 @@ The shared test-utility package consumed by the plugin suites to judge skill ana
 ## What it provides
 
 - **`SkillAnatomyContract`** — the structure grammar (sections, node elements, discipline fields, digraph syntax, front-matter rule, host-command patterns, diagnostic wording).
-- **`SkillProfile`** — the consumer's plugin-specific data: roster, discipline families and carriers, authority members, author bootstrap entries, edge-condition words, and `growthBoundary`.
+- **`SkillProfile`** — the consumer's plugin-specific data: roster, discipline family records (`{ title, carriers }` per family id, the carriers naming the skills that owe that family), authority members, author bootstrap entries, edge-condition words, and `growthBoundary`.
 - **`SkillAnatomyCheck`** — the orchestrating check: discovers the live skills under a skills root, runs every judgment over each skill, and returns the aggregated findings (empty means pass).
 
 `src/index.ts` is a pure public gate over the mechanism modules:
@@ -28,6 +28,8 @@ The shared test-utility package consumed by the plugin suites to judge skill ana
 - [`packages/lexis/tests/anatomy-contract.ts`](../lexis/tests/anatomy-contract.ts) (`LEXIS_ANATOMY`) and [`packages/lexis/tests/anatomy-profile.ts`](../lexis/tests/anatomy-profile.ts)
 
 Every parser, predicate and `SkillAnatomyCheck` constructor takes the concrete `SkillAnatomyContract` explicitly; the package exports no default contract and no concrete contract value such as `KAIROS_ANATOMY` or `LEXIS_ANATOMY`. `growthBoundary` (`nodeLimit`, `edgeLimit`, optional `crossings`) belongs to `SkillProfile`, so the repository's limits and crossing rationales live on the owning profile rather than in the package.
+
+A discipline family record is keyed by its family id and carries `{ title, carriers }`: the title is the `### ` discipline text verbatim and the carriers are the skills that owe that family. A discipline's identity is therefore the `(skill, title)` pair, so one title may belong to two families whose carriers are disjoint; a title resolving to no family record or to more than one for the same skill is a finding.
 
 ## Usage
 

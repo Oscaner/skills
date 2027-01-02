@@ -59,11 +59,19 @@ const disciplineBlocks = (src: string, anatomy: SkillAnatomyContract): Disciplin
   }));
 };
 
-/** One discipline title's family — `null` when the profile's table carries no own row. */
-const familyOf = (title: string, profile: SkillProfile): string | null =>
-  Object.hasOwn(profile.disciplineFamilies, title)
-    ? (profile.disciplineFamilies[title] ?? null)
-    : null;
+/** One discipline's family resolution — the family id its `(skill, title)` row lands in, and how
+ *  many family records that pair matched. */
+type FamilyResolution = { family: string | null; matches: number };
+
+/** One discipline's family — the family record its `(skill, title)` pair resolves to. A title
+ *  alone identifies nothing: the same title may belong to two families whose carriers are
+ *  disjoint. */
+const familyOf = (skill: string, title: string, profile: SkillProfile): FamilyResolution => {
+  const matched = Object.entries(profile.disciplineFamilies)
+    .filter(([, record]) => record.title === title && record.carriers.includes(skill))
+    .map(([family]) => family);
+  return { family: matched.length === 1 ? matched[0]! : null, matches: matched.length };
+};
 
 /** The node names one `Applies to` value carries — a `·`-separated list, backticks optional. */
 const appliesToNames = (values: Record<string, string | null>): string[] => {
@@ -90,7 +98,7 @@ const doElementText = (block: string, anatomy: SkillAnatomyContract): string | n
 };
 
 /** The partition rows one skill contributes — the family derived from the profile's
- *  `disciplineFamilies`. */
+ *  `disciplineFamilies` for this skill's `(skill, title)` rows. */
 export const partitionRows = (
   skill: string,
   src: string,
@@ -99,7 +107,7 @@ export const partitionRows = (
 ): DisciplineRow[] =>
   disciplineBlocks(src, anatomy).map(({ title, values }) => ({
     skill,
-    family: familyOf(title, profile) ?? "",
+    family: familyOf(skill, title, profile).family ?? "",
     applies: fieldValue(values, "applies") ?? "",
     rule: fieldValue(values, "rule") ?? "",
     reason: fieldValue(values, "reason") ?? "",
@@ -119,29 +127,39 @@ export const disciplinePresenceProblem = (src: string, anatomy: SkillAnatomyCont
   return labels;
 };
 
-/** Arm (a) — the discipline-title closure: every `### ` discipline title carries a row in the
- *  profile's `disciplineFamilies`. */
+/** Arm (a) — the discipline-title closure: every `### ` discipline title resolves to exactly one
+ *  family record for this skill's `(skill, title)` pair. */
 export const disciplineFamilyProblem = (
+  skill: string,
   src: string,
   profile: SkillProfile,
   anatomy: SkillAnatomyContract,
-): string[] =>
-  disciplineBlocks(src, anatomy)
-    .filter(({ title }) => familyOf(title, profile) === null)
-    .map(
-      ({ title }) =>
+): string[] => {
+  const labels: string[] = [];
+  for (const { title } of disciplineBlocks(src, anatomy)) {
+    const { matches } = familyOf(skill, title, profile);
+    if (matches === 0) {
+      labels.push(
         `arm (a): discipline title "${title}" carries no row in the discipline family table`,
-    );
+      );
+    } else if (matches > 1) {
+      labels.push(
+        `arm (a): discipline title "${title}" matches ${matches} families in the discipline family table`,
+      );
+    }
+  }
+  return labels;
+};
 
-/** The CARRIER arm — the profile's `disciplineCarriers` declares which skills owe which
- *  family, and this reads that declaration as the outer iteration. */
+/** The CARRIER arm — each family record declares the skills that owe it, and this reads those
+ *  declarations as the outer iteration. */
 export const carrierPresenceProblem = (
   rowsBySkill: ReadonlyMap<string, readonly DisciplineRow[]>,
   profile: SkillProfile,
 ): AnatomyFinding[] => {
   const findings: AnatomyFinding[] = [];
-  for (const [family, carriers] of Object.entries(profile.disciplineCarriers)) {
-    for (const carrier of carriers) {
+  for (const [family, record] of Object.entries(profile.disciplineFamilies)) {
+    for (const carrier of record.carriers) {
       const ownRows = rowsBySkill.get(carrier);
       if (ownRows === undefined) {
         findings.push({

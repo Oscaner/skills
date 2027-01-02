@@ -88,9 +88,9 @@ flowchart TD
 
 ### `grounding`
 
-- **Do**: Establish the reader's starting point and the prerequisite concepts the piece assumes; ground every term and concept before its first use so no explanation rests on an unstated idea. Write the grounding notes into the grounding section of the working file. Read the language-specific conventions in the piece's language file when the order of prerequisites follows a language-specific habit.
+- **Do**: Establish the reader's starting point and the prerequisite concepts the piece assumes; ground every term and concept before its first use so no explanation rests on an unstated idea. Write the grounding notes into the grounding section of the working file. Apply `material name`: list the task material's names (stimulus types, task names) and any dominant term coined in the working file into the grounding list, so a material name is introduced before it is used. Read the language-specific conventions in the piece's language file when the order of prerequisites follows a language-specific habit.
 - **Read**: the working file's focus section, the author's material, and the language file for the piece's language.
-- **Exit**: the reader's starting point and prerequisite concepts are written into the working file's grounding section → `structure`.
+- **Exit**: the reader's starting point, prerequisite concepts and the `material name` list are written into the working file's grounding section → `structure`.
 - **Fail**: the reader's starting point or a prerequisite concept cannot be identified → ask the author or narrow the scope; never assume knowledge the piece has not established.
 
 ### `structure`
@@ -102,16 +102,16 @@ flowchart TD
 
 ### `evidence`
 
-- **Do**: Supply facts, examples, mechanisms and sources for every point in the outline and check their accuracy; distinguish fact, inference and uncertainty, and never fabricate data, quotations, examples or sources. Record evidence notes and source references into the evidence section of the working file. Do not perform topic research or check citation format; ask the author for a missing fact or source instead of supplying it. Calibrate against the terminology and minimal neutral examples in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) for the piece's language.
+- **Do**: Supply facts, examples, mechanisms and sources for every point in the outline and check their accuracy; distinguish fact, inference and uncertainty, and never fabricate data, quotations, examples or sources. Record evidence notes and source references into the evidence section of the working file. Apply three claims checks. `comparison closure`: every comparison of a condition names the reference condition and the other side compared; the direction, statistic and significance of a paired comparison sit in the same sentence or the sentence right after, and a non-significant contrast is never omitted. `unit and referent`: keep a percentage change apart from a percentage-point difference, name both compared values behind every difference, and check the source's rounding. `quotation attribution`: every quoted passage traces back to the source's own sentence or original term, and a paraphrase carries no quotation marks. Do not perform topic research or check citation format; ask the author for a missing fact or source instead of supplying it. Calibrate against the data-claim conventions, terminology and minimal neutral examples in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) for the piece's language.
 - **Read**: the working file's outline, the author's material and existing sources, and the language file for the piece's language.
-- **Exit**: every outline point carries an evidence note or a named gap, written into the working file → `terminology`.
+- **Exit**: every outline point carries an evidence note with the `comparison closure`, `unit and referent` and `quotation attribution` checks recorded, or a named gap, written into the working file → `terminology`.
 - **Fail**: no fact, example or source is in hand for a point → ask the author for it and never invent support.
 
 ### `terminology`
 
-- **Do**: Define each key term at first use, keep one term for one thing, and use as few unexplained terms as possible; never replace a concrete word already given with a fresh metaphor. Record term decisions into the terminology section of the working file. Use the term tables and minimal neutral examples in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) for the piece's language.
+- **Do**: Define each key term at first use, keep one term for one thing, and use as few unexplained terms as possible; never replace a concrete word already given with a fresh metaphor. Record term decisions into the terminology section of the working file. Apply two claims checks. `condition-label cross-reference`: keep a table from the source label to the working-language name to the operational definition, one term for one thing throughout and the definition at first use; when the source gives no operational definition, mark that gap in the table and ask the author for it instead of inventing one, and when a modifier is absent from the source, mark it as this piece's working name and never write it as the source's word. `statistic expansion`: expand a statistical claim into readable form — independent variable → mediator → dependent variable, the indirect effect and whether its confidence interval includes 0 — keep the caution the source itself marks such as an exploratory analysis or full mediation, and never promote an exploratory finding to a settled causal claim. Mark a coined term in the working file's terminology section as this piece's name rather than the source's term, keep the body sentence to a negative constraint that the naming is not attributed to the source, and require no fixed literal phrase. Use the term tables and minimal neutral examples in [locales/english.md](./locales/english.md) or [locales/chinese.md](./locales/chinese.md) for the piece's language.
 - **Read**: the working file's focus through evidence sections, the author's material, and the language file for the piece's language.
-- **Exit**: every key term is defined at first use and one term per thing is recorded in the working file's terminology section → `register`.
+- **Exit**: the `condition-label cross-reference` table, the coined-term marking and `statistic expansion` are recorded in the working file's terminology section → `register`.
 - **Fail**: a key term cannot be defined from the author's material → ask the author or return to `grounding`; never invent a definition.
 
 ### `register`
@@ -158,14 +158,14 @@ flowchart TD
 
 ### `exposition-review`
 
-- **Do**: After drafting, recheck the finished piece against the seven explanation duties (focus, grounding, structure, evidence, terminology, register, closure) and the working plan, and record the review result. Recheck the piece's register against the register decision and reader profile recorded in the working file. Name every gap with the planning node that owns it: a focus gap, grounding gap, structure gap, evidence gap, terminology gap, register gap or closure gap. Do not rewrite the piece body.
+- **Do**: After drafting, recheck the finished piece against the seven explanation duties (focus, grounding, structure, evidence, terminology, register, closure) and the working plan, and record the review result. Recheck the piece's register against the register decision and reader profile recorded in the working file. Name every gap with the planning node that owns it: a focus gap, grounding gap, structure gap, evidence gap, terminology gap, register gap or closure gap. Record the data-claim checks as a five-row template, each row naming the check, its owning duty, its closure status (`open` / `closed` / `n/a`) and its gap word (`terminology gap` · `evidence gap` · `grounding gap`), where `n/a` means the manuscript has no instance of that check: row 1 `condition-label cross-reference` on `terminology` · `terminology gap`; row 2 `comparison closure` on `evidence` · `evidence gap`; row 3 `unit and referent` on `evidence` · `evidence gap`; row 4 carries two cells, each with its own closure status — `statistic expansion` on `terminology` · `terminology gap` and `material name` on `grounding` · `grounding gap`; row 5 `quotation attribution` on `evidence` · `evidence gap`. Do not rewrite the piece body.
 - **Read**: the finished essay file, the working plan, and the language file for the piece's language.
 - **Exit**: a review record with either a pass or named gaps, each carrying its owning planning node → `review?`.
 - **Fail**: the essay file or the working plan is unavailable → ask the author for it; a gap fits none of the seven duties → stop and report it rather than silently passing.
 
 ### `review?`
 
-- **Do**: Route the review record. On a pass, continue to `run-lexis-polish-session`. On a named gap, return along the labeled edge to its owning planning node — `focus gap` → `focus`, `grounding gap` → `grounding`, `structure gap` → `structure`, `evidence gap` → `evidence`, `terminology gap` → `terminology`, `register gap` → `register`, `closure gap` → `closure` — after the author confirms the plan update, then rerun the downstream nodes. Never pass a piece with an open gap to polish.
+- **Do**: Route the review record. On a pass, continue to `run-lexis-polish-session`. Rule on the five-row template cell by cell: any cell still `open` blocks a pass and returns along that cell's gap edge to its owning node — `terminology gap` → `terminology` for `condition-label cross-reference` and `statistic expansion`, `evidence gap` → `evidence` for `comparison closure`, `unit and referent` and `quotation attribution`, `grounding gap` → `grounding` for `material name`; when both cells of the two-cell row are `open`, take both edges; a cell marked `n/a` does not block a pass. On a named gap, return along the labeled edge to its owning planning node — `focus gap` → `focus`, `grounding gap` → `grounding`, `structure gap` → `structure`, `evidence gap` → `evidence`, `terminology gap` → `terminology`, `register gap` → `register`, `closure gap` → `closure` — after the author confirms the plan update, then rerun the downstream nodes. Never pass a piece with an open gap to polish.
 - **Read**: the `exposition-review` record and the author's confirmation of any plan update.
 - **Exit**: `pass` → `run-lexis-polish-session`; a named gap → its owning planning node.
 - **Fail**: a gap cannot be classified or the author declines to update the plan → stop and report the findings instead of routing or silently passing.
@@ -193,7 +193,7 @@ flowchart TD
 
 ### `audit-grounding`
 
-- **Do**: Read the manuscript and judge only the grounding duty: whether the reader's starting point is addressed and whether every prerequisite concept and term is grounded before first use. Record grounding findings only; do not rewrite the manuscript.
+- **Do**: Read the manuscript and judge only the grounding duty: whether the reader's starting point is addressed and whether every prerequisite concept and term is grounded before first use, and whether every task material name and coined dominant term is listed in the grounding list (`material name`). Record grounding findings only; do not rewrite the manuscript.
 - **Read**: the manuscript and the recorded focus findings.
 - **Exit**: the grounding findings are recorded → `audit-structure`.
 - **Fail**: no manuscript is in hand → ask the author for it; a prerequisite concept cannot be identified in the text → record the missing grounding as the finding rather than assuming it.
@@ -207,14 +207,14 @@ flowchart TD
 
 ### `audit-evidence`
 
-- **Do**: Read the manuscript and judge only the evidence duty: whether facts, examples, mechanisms and sources support each point, whether fact, inference and uncertainty are distinguished, and whether any data, quotation, example or source is missing. Record evidence findings only; do not check citation format, do not rewrite, and never invent evidence or sources.
+- **Do**: Read the manuscript and judge only the evidence duty: whether facts, examples, mechanisms and sources support each point, whether fact, inference and uncertainty are distinguished, and whether any data, quotation, example or source is missing. Apply the same three claims checks as the compose face: `comparison closure` (the reference condition named, direction, statistic and significance together, no omitted non-significant contrast), `unit and referent` (percentage change apart from percentage-point difference, both compared values named, the source's rounding checked) and `quotation attribution` (quoted text traces to the source's own sentence or term, paraphrase unquoted). Record evidence findings only; do not check citation format, do not rewrite, and never invent evidence or sources.
 - **Read**: the manuscript and the language file for the manuscript's language.
 - **Exit**: the evidence findings are recorded → `audit-terminology`.
 - **Fail**: no manuscript or no visible evidence is in hand → ask the author for it and fabricate nothing.
 
 ### `audit-terminology`
 
-- **Do**: Read the manuscript and judge only the terminology duty: whether each key term is defined at first use, whether one term holds one thing, whether unexplained terms crowd the text, and whether a fresh metaphor replaces an already-given concrete word. Record terminology findings only; do not rewrite the manuscript.
+- **Do**: Read the manuscript and judge only the terminology duty: whether each key term is defined at first use, whether one term holds one thing, whether unexplained terms crowd the text, and whether a fresh metaphor replaces an already-given concrete word. Apply the same two claims checks as the compose face: `condition-label cross-reference` (source label to working name to operational definition, a missing source definition marked rather than invented, a modifier absent from the source marked as the piece's working name) and `statistic expansion` (the claim expanded into readable form with its confidence interval read, the source's own caution kept, an exploratory finding not promoted to a settled causal claim, a coined term marked as the piece's name under a negative non-attribution constraint). Record terminology findings only; do not rewrite the manuscript.
 - **Read**: the manuscript, the term tables in the manuscript's language file, and all prior audit findings.
 - **Exit**: the terminology findings are recorded → `audit-register`.
 - **Fail**: no manuscript is in hand → ask the author for it; a term's meaning cannot be determined from the manuscript → record the undefined term as the finding instead of inventing a definition.
@@ -266,7 +266,7 @@ flowchart TD
 ### Keep the author's material intact
 
 - **Applies to**: `evidence` · `terminology` · `run-writing-fragments-session` · `run-writing-shape-session` · `audit-focus` · `audit-grounding` · `audit-structure` · `audit-evidence` · `audit-terminology` · `audit-register` · `audit-closure` · `deliver-report`
-- **Rule**: Preserve the author's facts, stance, degree of certainty, quotations and existing citations, edit only files the author named, except the working file path derived by the default placement, and never overwrite the author's original manuscript; ask for missing material instead of inventing it.
+- **Rule**: Preserve the author's facts, stance, degree of certainty and existing citations, and keep source fidelity: a source label, comparison, unit and quotation land in the piece as the source gives them, while any modifier or naming the source lacks is marked as the piece's own. Edit only files the author named, except the working file path derived by the default placement, and never overwrite the author's original manuscript; ask for missing material instead of inventing it.
 - **Reason**: The argument layer judges and plans the author's own argument, not a replacement; invented facts or a silent rewrite change what is being claimed.
 - **Authority**: procedure:self
 

@@ -403,9 +403,15 @@ describe("the carrier arm", () => {
       },
     ]);
 
+    // The declaration is the iteration: a skill no family record names as a carrier is not
+    // judged by this arm, whatever rows it carries. An arm that iterates the scanned rows
+    // instead of the declaration reds here.
     const bystanders = carried(declaredPairs);
     bystanders.set("bystander", [row("bystander", "invocation-discipline")]);
-    expect(SkillAnatomyCheck.carrierPresenceProblem(bystanders, carrierProfile)).toEqual([]);
+    expect(
+      SkillAnatomyCheck.carrierPresenceProblem(bystanders, carrierProfile),
+      "a skill no family names as a carrier is not judged by this arm",
+    ).toEqual([]);
 
     expect(
       SkillAnatomyCheck.carrierPresenceProblem(new Map(), {

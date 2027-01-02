@@ -591,14 +591,6 @@ test("the carrier arm: the declaration is the iteration — a carrier carrying n
       })),
   );
 
-  // A skill the table names as no carrier is not judged by this arm at any point.
-  const named = new Set<string>(declaredPairs.map(({ carrier }) => carrier));
-  const bystanders = carried(declaredPairs);
-  for (const skill of SKILL_DIRS.filter((name) => !named.has(name))) {
-    bystanders.set(skill, [row(skill, wrongFamilyFor(skill))]);
-  }
-  expect(SkillAnatomyCheck.carrierPresenceProblem(bystanders, KAIROS_PROFILE)).toEqual([]);
-
   // A family whose carrier set is empty is owed by nobody.
   const emptyFamily = Object.keys(KAIROS_PROFILE.disciplineFamilies)[0]!;
   expect(

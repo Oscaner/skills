@@ -18,6 +18,7 @@ Package-specific guidance for the lexis plugin. Repository-wide rules stay in th
 ## Skill discipline
 
 - Tune by semantic fusion, not discipline stacking. A lexis skill carries no length cap, yet every new requirement first asks whether an existing sentence can be rewritten to absorb it; only a requirement no existing sentence can carry gains a new line, so similar disciplines do not pile up into a bloated skill.
+- Merge when the boundary blurs. As a lexis skill's disciplines and other content grow and evolve, adjacent rules drift toward each other; once two disciplines or rules no longer draw a clean line between them, fold them into one merged discipline or rule instead of keeping both — the set stays bounded by what still divides, not by what has accumulated.
 
 ## Commands
 

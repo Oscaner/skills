@@ -1,5 +1,11 @@
 # @oscaner-skills/lexis
 
+## 0.9.0
+
+### Minor Changes
+
+- [#839](https://github.com/Oscaner/skills/pull/839) [`294e131`](https://github.com/Oscaner/skills/commit/294e1318ddc01ea3ad7d835ff5c0acfe66346fbd) Thanks [@Oscaner](https://github.com/Oscaner)! - Land the four syntax-gap rules in `lexis-style`'s `paragraphs`, `reference` and `punctuation` rule groups, name them in `lexis-polish`'s `diagnose` block and six-question check, point `lexis-exposition`'s quotation attribution at the `punctuation` rule group, and carry the four shapes in both language files of `lexis-style` and `lexis-polish`.
+
 ## 0.8.0
 
 ### Minor Changes

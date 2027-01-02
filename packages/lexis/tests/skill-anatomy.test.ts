@@ -842,6 +842,222 @@ test("planted: dropping a shipped name from review? or its n/a exemption half-se
   ).toContain("`review?` omits n/a");
 });
 
+/** The four syntax-gap tokens each `lexis-style` node block owes: the opening lead-in in
+ *  `paragraphs`, the anaphora and measure-name mechanisms in `reference`, and the quotation
+ *  promise in `punctuation`. */
+const STYLE_SYNTAX_GAP_BLOCKS: readonly (readonly [node: string, tokens: readonly string[]])[] = [
+  [
+    "paragraphs",
+    [
+      "no sentence before it",
+      "tells the reader what the piece is about",
+      "a scene or a quotation may open",
+      "judgment",
+    ],
+  ],
+  [
+    "reference",
+    [
+      "exactly one compatible candidate",
+      "nearest compatible noun",
+      "elided subject",
+      "measure name",
+    ],
+  ],
+  ["punctuation", ["quotation mark", "verbatim", "paraphrase"]],
+] as const;
+
+/** The four syntax-gap tokens the `lexis-polish` `diagnose` block owes. */
+const POLISH_DIAGNOSE_TOKENS = [
+  "no sentence before it",
+  "nearest compatible noun",
+  "measure name",
+  "verbatim",
+] as const;
+
+/** The literal tokens the `lexis-polish` six-question check owes at the questions it names: (1)
+ *  the opening lead-in, (4) the anaphora and measure-name mechanisms, (6) the quotation promise
+ *  and its `n/a` exemption. */
+const POLISH_SIX_QUESTION_TOKENS: readonly (readonly [
+  question: number,
+  tokens: readonly string[],
+])[] = [
+  [1, ["no sentence before it"]],
+  [4, ["nearest compatible noun", "measure name"]],
+  [6, ["verbatim", "n/a"]],
+] as const;
+
+/** The number of questions the `lexis-polish` final check carries. */
+const POLISH_SIX_QUESTION_COUNT = 6;
+
+/** The `lexis-polish` description literal that names the final check. */
+const POLISH_DESCRIPTION_TOKEN = "six-question final check";
+
+/** The two `lexis-exposition` node blocks that carry the quotation-attribution pointer, the
+ *  tokens that pointer owes, and the rule sentence they no longer restate. */
+const EXPOSITION_POINTER_BLOCKS = ["evidence", "audit-evidence"] as const;
+const EXPOSITION_POINTER_TOKENS = ["punctuation", "quotation attribution"] as const;
+const EXPOSITION_RETIRED_RULE_TEXT = "paraphrase unquoted";
+
+/** The frontmatter description a SKILL.md declares, or the empty string when it declares none. */
+const descriptionOf = (source: string): string => {
+  const fence = source.match(/^---\n([\s\S]*?)\n---/);
+  if (fence === null) return "";
+  const line = fence[1]!.split("\n").find((entry) => entry.startsWith("description:"));
+  return line?.slice("description:".length).trim() ?? "";
+};
+
+/** The numbered questions of a `lexis-polish` deliver block's six-question final check. */
+const sixQuestionSegments = (block: string): string[] => {
+  const start = block.indexOf(POLISH_DESCRIPTION_TOKEN);
+  if (start < 0) return [];
+  return block
+    .slice(start)
+    .split(/(?=\(\d\))/)
+    .slice(1);
+};
+
+/** The `lexis-style` four syntax-gap findings — every token present in its own node block. */
+const styleSyntaxGapFindings = (source: string): string[] => {
+  const findings: string[] = [];
+  const blocks = new Map(nodeBlocks(source).map((entry) => [entry.name, entry.block] as const));
+  for (const [node, tokens] of STYLE_SYNTAX_GAP_BLOCKS) {
+    const block = blocks.get(node);
+    if (block === undefined) {
+      findings.push(`node \`${node}\` has no definition block`);
+      continue;
+    }
+    for (const token of tokens) {
+      if (!block.includes(token)) findings.push(`node \`${node}\` omits \`${token}\``);
+    }
+  }
+  return findings;
+};
+
+/** The `lexis-polish` four syntax-gap findings — the `diagnose` tokens, the six numbered
+ *  questions with their literal tokens, and the description literal. */
+const polishSyntaxGapFindings = (source: string): string[] => {
+  const findings: string[] = [];
+  const blocks = new Map(nodeBlocks(source).map((entry) => [entry.name, entry.block] as const));
+  const diagnose = blocks.get("diagnose");
+  if (diagnose === undefined) findings.push("node `diagnose` has no definition block");
+  else {
+    for (const token of POLISH_DIAGNOSE_TOKENS) {
+      if (!diagnose.includes(token)) findings.push(`node \`diagnose\` omits \`${token}\``);
+    }
+  }
+  const deliver = blocks.get("deliver");
+  if (deliver === undefined) findings.push("node `deliver` has no definition block");
+  else {
+    const questions = sixQuestionSegments(deliver);
+    if (questions.length !== POLISH_SIX_QUESTION_COUNT) {
+      findings.push(
+        `the six-question check carries ${questions.length} questions, not ${POLISH_SIX_QUESTION_COUNT}`,
+      );
+    }
+    for (const [question, tokens] of POLISH_SIX_QUESTION_TOKENS) {
+      const segment = questions[question - 1];
+      if (segment === undefined) {
+        findings.push(`question (${question}) is absent from the six-question check`);
+        continue;
+      }
+      for (const token of tokens) {
+        if (!segment.includes(token)) findings.push(`question (${question}) omits \`${token}\``);
+      }
+    }
+  }
+  if (!descriptionOf(source).includes(POLISH_DESCRIPTION_TOKEN)) {
+    findings.push(`the description omits \`${POLISH_DESCRIPTION_TOKEN}\``);
+  }
+  return findings;
+};
+
+/** The `lexis-exposition` pointer findings — both node blocks point at the `punctuation` rule
+ *  group of `lexis-style` and neither restates the rule sentence. */
+const expositionPointerFindings = (source: string): string[] => {
+  const findings: string[] = [];
+  const blocks = new Map(nodeBlocks(source).map((entry) => [entry.name, entry.block] as const));
+  for (const node of EXPOSITION_POINTER_BLOCKS) {
+    const block = blocks.get(node);
+    if (block === undefined) {
+      findings.push(`node \`${node}\` has no definition block`);
+      continue;
+    }
+    for (const token of EXPOSITION_POINTER_TOKENS) {
+      if (!block.includes(token)) findings.push(`node \`${node}\` omits \`${token}\``);
+    }
+    if (block.includes(EXPOSITION_RETIRED_RULE_TEXT)) {
+      findings.push(`node \`${node}\` restates \`${EXPOSITION_RETIRED_RULE_TEXT}\``);
+    }
+  }
+  return findings;
+};
+
+test("lexis-style carries the four syntax-gap tokens in their node blocks", () => {
+  const findings = styleSyntaxGapFindings(readSkill("lexis-style"));
+  expect(findings, `lexis-style syntax-gap findings:\n  ${findings.join("\n  ")}`).toEqual([]);
+});
+
+test("lexis-polish carries the four syntax-gap tokens in diagnose, the six questions and its description", () => {
+  const findings = polishSyntaxGapFindings(readSkill("lexis-polish"));
+  expect(findings, `lexis-polish syntax-gap findings:\n  ${findings.join("\n  ")}`).toEqual([]);
+});
+
+test("lexis-exposition's evidence and audit-evidence blocks point at the punctuation rule group and restate no rule", () => {
+  const findings = expositionPointerFindings(readSkill("lexis-exposition"));
+  expect(findings, `lexis-exposition pointer findings:\n  ${findings.join("\n  ")}`).toEqual([]);
+});
+
+test("planted: dropping a four-syntax-gaps token from its node block is red", () => {
+  const style = readSkill("lexis-style");
+  for (const [node, tokens] of STYLE_SYNTAX_GAP_BLOCKS) {
+    const block = nodeBlocks(style).find((entry) => entry.name === node)?.block ?? "";
+    expect(block, `node \`${node}\` has a definition block`).not.toBe("");
+    for (const token of tokens) {
+      const planted = style.replace(block, () => block.split(token).join(""));
+      expect(styleSyntaxGapFindings(planted), `${node} without \`${token}\` must be red`).toContain(
+        `node \`${node}\` omits \`${token}\``,
+      );
+    }
+  }
+  const polish = readSkill("lexis-polish");
+  const diagnose = nodeBlocks(polish).find((entry) => entry.name === "diagnose")?.block ?? "";
+  expect(diagnose, "node `diagnose` has a definition block").not.toBe("");
+  for (const token of POLISH_DIAGNOSE_TOKENS) {
+    const planted = polish.replace(diagnose, () => diagnose.split(token).join(""));
+    expect(polishSyntaxGapFindings(planted), `diagnose without \`${token}\` must be red`).toContain(
+      `node \`diagnose\` omits \`${token}\``,
+    );
+  }
+  const exposition = readSkill("lexis-exposition");
+  for (const node of EXPOSITION_POINTER_BLOCKS) {
+    const block = nodeBlocks(exposition).find((entry) => entry.name === node)?.block ?? "";
+    expect(block, `node \`${node}\` has a definition block`).not.toBe("");
+    for (const token of EXPOSITION_POINTER_TOKENS) {
+      const planted = exposition.replace(block, () => block.split(token).join(""));
+      expect(
+        expositionPointerFindings(planted),
+        `${node} without \`${token}\` must be red`,
+      ).toContain(`node \`${node}\` omits \`${token}\``);
+    }
+  }
+});
+
+test("planted: dropping the n/a half-sentence from the six-question check is red", () => {
+  const source = readSkill("lexis-polish");
+  const deliver = nodeBlocks(source).find((entry) => entry.name === "deliver")?.block ?? "";
+  expect(deliver, "node `deliver` has a definition block").not.toBe("");
+  const sixth = sixQuestionSegments(deliver)[POLISH_SIX_QUESTION_COUNT - 1] ?? "";
+  const exemptionAt = sixth.indexOf("answering");
+  expect(exemptionAt, "question (6) carries the n/a exemption half-sentence").toBeGreaterThan(-1);
+  const withoutExemption = sixth.slice(0, exemptionAt);
+  const planted = source.replace(deliver, () => deliver.replace(sixth, () => withoutExemption));
+  expect(
+    polishSyntaxGapFindings(planted),
+    "question (6) without its n/a exemption half-sentence must be red",
+  ).toContain("question (6) omits `n/a`");
+});
+
 test("every backticked lexis or upstream skill name in the lexis skills resolves by name", () => {
   expect(unresolvedSkillNames(skillSurface()), "a backticked skill name resolves by name").toEqual(
     [],
